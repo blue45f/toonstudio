@@ -121,25 +121,41 @@ describe("horizontal-scroll-ergonomics", () => {
     expect(normalizeWheelDeltaPx(0, 0, 400)).toBe(0);
   });
 
-  it("일반 휠 마우스의 세로 deltaY를 가로 스크롤로 부드럽게 전환하고 연속 휠을 누적한다", () => {
+  it("일반 휠 마우스의 세로 deltaY를 단일 rAF 루프로 누적·보간해 가로 스크롤한다", () => {
     stubReducedMotion(false);
     const element = createScrollableElement({ scrollWidth: 1200, clientWidth: 400, scrollLeft: 0 });
-    const scrollToSpy = vi.fn((options?: ScrollToOptions | number) => {
-      if (typeof options === "object" && typeof options.left === "number") {
-        element.scrollLeft = options.left;
-      }
-    });
+    const scrollToSpy = vi.fn();
     element.scrollTo = scrollToSpy;
+
+    const rafQueue: FrameRequestCallback[] = [];
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn((cb: FrameRequestCallback) => {
+        rafQueue.push(cb);
+        return rafQueue.length;
+      }),
+    );
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
 
     const controller = attachHorizontalScrollErgonomics(element);
     const wheel1 = new WheelEvent("wheel", { deltaY: 120, cancelable: true });
     element.dispatchEvent(wheel1);
     expect(wheel1.defaultPrevented).toBe(true);
-    expect(scrollToSpy).toHaveBeenCalledWith({ left: 120, behavior: "smooth" });
 
+    // 두 번째 휠도 별도의 rAF·smooth scrollTo를 재시작하지 않고 목표 위치만 누적한다.
     const wheel2 = new WheelEvent("wheel", { deltaY: 120, cancelable: true });
     element.dispatchEvent(wheel2);
-    expect(scrollToSpy).toHaveBeenLastCalledWith({ left: 240, behavior: "smooth" });
+    expect(scrollToSpy).not.toHaveBeenCalled();
+    expect(rafQueue).toHaveLength(1);
+
+    let now = performance.now();
+    for (let step = 0; step < 30 && rafQueue.length > 0; step += 1) {
+      const nextCb = rafQueue.shift()!;
+      now += 16.67;
+      nextCb(now);
+    }
+    expect(element.scrollLeft).toBeGreaterThan(200);
+    expect(element.scrollLeft).toBeLessThanOrEqual(240);
 
     controller.destroy();
   });

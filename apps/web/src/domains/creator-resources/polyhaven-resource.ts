@@ -18,7 +18,7 @@ export type PolyHavenKind = "hdri" | "texture" | "model";
 
 /** 종류 라벨 — 서버 provider의 typeLabel과 같은 문자열을 쓴다. */
 export const POLYHAVEN_KIND_LABELS: Record<PolyHavenKind, string> = {
-  hdri: "HDRI",
+  hdri: "360° 조명 배경 (HDRI)",
   texture: "텍스처",
   model: "3D 모델",
 };

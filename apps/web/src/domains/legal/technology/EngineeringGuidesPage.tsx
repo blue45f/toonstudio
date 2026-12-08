@@ -178,7 +178,7 @@ export function EngineeringGuidesPage() {
     <EngineeringPageFrame pageId="guides">
       <EngineeringPageIntro
         pageId="guides"
-        eyebrow="IMPLEMENTATION GUIDES"
+        eyebrow={bi("구현 가이드", "IMPLEMENTATION GUIDES")}
         title={bi("다른 서비스에 옮길 수 있는 단계로 정리했습니다.", "Steps another service can actually adopt.")}
         description={bi(
           "먼저 재사용 청사진으로 첫 경계와 첫 완료 기준을 정합니다. 그다음 가이드마다 완성 결과, 구현 순서, 완료 체크를 차례로 따라 합니다.",
@@ -228,7 +228,7 @@ export function EngineeringGuidesPage() {
         <div className="grid gap-14">
           <section id="blueprints" aria-labelledby="guides-blueprints-title" className="grid gap-5">
             <header className="grid gap-3">
-              <p className="eyebrow text-accent">REUSE BLUEPRINTS</p>
+              <p className="eyebrow text-accent">{bi("재사용 설계 청사진", "REUSE BLUEPRINTS")}</p>
               <h2 id="guides-blueprints-title" className="max-w-4xl text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {bi("시작 전: 서비스 유형별 첫 경계, 첫 완료, 장애 훈련", "Before you start: first boundary, milestone and failure drill by product type")}
               </h2>
@@ -264,7 +264,7 @@ export function EngineeringGuidesPage() {
           <section aria-labelledby="guides-list-title" className="grid gap-5">
             <header className="flex flex-wrap items-end justify-between gap-4">
               <div className="grid gap-3">
-                <p className="eyebrow text-accent">GUIDES</p>
+                <p className="eyebrow text-accent">{bi("구현 가이드", "GUIDES")}</p>
                 <h2 id="guides-list-title" className="text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                   {bi("기능별 적용 가이드", "Guides by capability")}
                 </h2>

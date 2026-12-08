@@ -25,6 +25,7 @@ import {
 import { formatProductionDay } from "./production-format";
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
 import { ProductionLandingOverview } from "./ProductionLandingOverview";
+import { ProductionPortfolioVisualBar } from "./ProductionPortfolioVisualBar";
 import { ProductionCreateProjectEntry } from "./ProductionCreateProjectEntry";
 import { ProductionGrandAtelierCollabHub } from "./ProductionGrandAtelierCollabHub";
 import { ProductionMyReviewTriageSection } from "./ProductionMyReviewTriageSection";
@@ -248,13 +249,10 @@ function PortfolioSection({
   const bt = useBilingual("ProductionLandingPage");
   const { pathname } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [healthFilter, setHealthFilter] = useState<PortfolioHealthFilter>(() =>
-    parsePortfolioHealthFilterParam(searchParams.get("health")),
-  );
+  const healthFilter = parsePortfolioHealthFilterParam(searchParams.get("health"));
   const [copiedPortfolioUrl, setCopiedPortfolioUrl] = useState(false);
 
   const selectHealthFilter = (nextHealth: PortfolioHealthFilter) => {
-    setHealthFilter(nextHealth);
     setCopiedPortfolioUrl(false);
     setSearchParams(
       (prev) => {
@@ -318,6 +316,12 @@ function PortfolioSection({
         </div>
       ) : projects.length > 0 ? (
         <div className="space-y-5">
+          <ProductionPortfolioVisualBar
+            totalCount={projects.length}
+            blockedOrRiskCount={projects.filter((project) => project.healthScore < 64).length}
+            reviewOrActiveCount={projects.filter((project) => project.healthScore >= 64).length}
+            titleKo={bt("작품 포트폴리오 건강도 분포", "Portfolio Health Balance")}
+          />
           <ProductionLandingOverview projects={projects} inboxItems={inboxItems} />
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-xs tabular-nums text-fg-2">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

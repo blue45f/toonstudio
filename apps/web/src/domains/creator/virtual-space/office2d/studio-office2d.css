@@ -51,6 +51,8 @@
   border: 1px solid var(--space-border, var(--color-line));
   border-radius: 999px;
   background: color-mix(in oklch, var(--color-panel) 95%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   box-shadow: var(--space-shadow, 0 10px 30px color-mix(in srgb, var(--color-fg) 18%, transparent));
   font-family: var(--font-sans);
   word-break: keep-all;

@@ -174,6 +174,8 @@ export function inspectWasmBinaryMemorySection(bytes) {
  * `wasm64-unknown-unknown`에서 `i64`로 매핑되는 포인터/`usize` 인자 인덱스 테이블.
  */
 export const WASM64_PTR_PARAM_INDICES = Object.freeze({
+  toonstudio_batch_trs_obb_3d: [0, 1, 4, 5],
+  toonstudio_spatial_hash_hit_test_2d: [0, 6],
   wasm_apply_alpha_lock_rgba: [0, 1, 2, 3],
   wasm_apply_color_to_alpha_rgba: [0],
   wasm_apply_cross_media_rgba: [1, 2, 3, 4, 5, 8, 9, 10],
@@ -185,6 +187,7 @@ export const WASM64_PTR_PARAM_INDICES = Object.freeze({
   wasm_generate_dual_brush_texture_tile: [3],
   wasm_impasto_bingham_and_normals: [3, 4, 5, 6, 7, 8, 9, 10],
   wasm_impasto_oil_deposit_and_push: [3, 4, 5, 6, 7, 8, 9, 10, 11],
+  wasm_interpolate_stroke_path_2d: [0, 3],
   wasm_linked_ink_barycentric_eval: [0, 2, 4, 5, 6],
   wasm_project_world_points_screen: [0, 2, 3],
   wasm_scan_and_seal_pinhole_bleed_rgba: [1, 2, 5, 6, 7, 9, 10],
@@ -201,6 +204,7 @@ export const WASM64_PTR_PARAM_INDICES = Object.freeze({
   wasm_audio_mix_master_stereo: [0, 3, 4, 5, 6, 7],
   wasm_audio_resample_mono: [0, 2],
   wasm_audio_schroeder_reverb_stereo: [0, 1, 2, 3, 5],
+  wasm_batch_bone_transform_obb_3d: [0, 1, 4, 5],
   wasm_box_blur_rgb_f32: [0, 1],
   wasm_cielab_batch_convert: [0, 1],
   wasm_color_extract_palette_median_cut: [0, 4],
@@ -213,6 +217,7 @@ export const WASM64_PTR_PARAM_INDICES = Object.freeze({
   wasm_cull_stage_frustum_hiz: [0, 1, 2, 4, 5, 6],
   wasm_delaunay_triangulate_2d: [0, 2],
   wasm_dodge_burn_stroke_rgba: [0, 3, 8],
+  wasm_eval_spatial_audio_occlusion_2d: [0, 2, 4, 6],
   wasm_evaluate_stage_acoustics_and_lighting: [0, 1, 2, 3, 7, 8],
   wasm_expand_dihedral_symmetry_points: [0, 6],
   wasm_extract_lt_lineart_from_gbuffer: [0, 1, 2, 5],
@@ -250,10 +255,14 @@ export const WASM64_PTR_PARAM_INDICES = Object.freeze({
   wasm_solve_ccd_spine_ik_3d: [0, 2, 5],
   wasm_solve_crowd_avatars_batch_3d: [1, 2, 3, 4, 5, 7, 9, 11],
   wasm_solve_finger_fabrik_chain: [0, 1, 2, 4],
+  wasm_solve_multi_actor_stage_aabb_3d: [0, 2, 6],
   wasm_solve_two_bone_ik_3d: [0, 2],
+  wasm_spatial_hash_hit_test_2d: [0, 6],
   wasm_stabilize_stroke_samples: [0, 4],
   wasm_stamp_tactile_bristle: [0, 1, 8],
+  wasm_step_office2d_physics_soa: [0, 2, 4, 6, 8, 10],
   wasm_step_verlet_spring_chains_soa: [0, 1, 2, 3, 4, 8],
+  wasm_step_virtual_space_npc_steering: [0, 2, 4],
   wasm_unsharp_mask_rgba: [0, 1],
   wasm_vector_expand_stroke_outline: [0, 4],
   wasm_vector_flatten_bezier_arc_len: [0, 2, 3],
@@ -306,6 +315,13 @@ export function createDualWidthExportsAdapter(rawExports, isMemory64) {
     if (key === "wasm_alloc") {
       adapted[key] = (byteLen) => {
         const ptr = value(toI64Arg(byteLen));
+        return toSafeOffsetNumber(typeof ptr === "bigint" ? ptr : BigInt(ptr >>> 0));
+      };
+      continue;
+    }
+    if (key === "wasm_alloc_slab") {
+      adapted[key] = (byteLen, align = 16) => {
+        const ptr = value(Number(byteLen) >>> 0, Number(align) >>> 0);
         return toSafeOffsetNumber(typeof ptr === "bigint" ? ptr : BigInt(ptr >>> 0));
       };
       continue;

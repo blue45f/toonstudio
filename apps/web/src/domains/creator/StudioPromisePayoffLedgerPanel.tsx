@@ -180,7 +180,7 @@ function StoryLinkEditor({
           />
         </label>
         <label className={LABEL_CLASS} htmlFor={`${prefix}-scene`}>
-          장면 바이블
+          장면 설정집
           <select
             id={`${prefix}-scene`}
             value={link.sceneId ?? ""}

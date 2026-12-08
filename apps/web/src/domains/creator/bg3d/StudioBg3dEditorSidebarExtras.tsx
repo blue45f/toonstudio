@@ -504,7 +504,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                 inplaceTools={h.inplaceTools}
                 onEnginePreferenceChange={engineRuntime.setPreference}
                 onSetCaptureAspectRatio={updateLtExportAspectRatio} onSetSixPassLt={h.updateSixPassLt} sixPassLtUnavailableReason={h.sixPassLtUnavailableReason}
-                onOpenPrecisionModeler={handleOpenPrecisionModeler}
+                onOpenPrecisionModeler={handleOpenPrecisionModeler} onSyncCameraTo2dPerspective={h.onSyncCameraTo2dPerspective}
                 {...createStudioBg3dWorkbenchHostPorts(h)}
                 {...createStudioBg3dPrimitiveEditHostPorts(h)} {...createStudioBg3dSceneGlbHostPorts(h)} sceneSnapshotPorts={sceneSnapshotPorts}
                 aiReferenceBusy={isCapturing} aiReferenceDisabled={insertBlocked || (primitives.length === 0 && customModels.length === 0)}

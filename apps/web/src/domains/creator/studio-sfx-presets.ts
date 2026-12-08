@@ -172,3 +172,87 @@ export function searchSfx(query: string): SfxPreset[] {
     return terms.every((term) => searchable.includes(term));
   });
 }
+
+/** 웹툰 스튜디오 통합 10종 효과음(SFX) 카테고리 — 사랑 · 조용 · 큰소리 · 놀람 · 분노 · 슬픔 · 웃음 · 액션 · 사물 · 전투 */
+export type WebtoonSfx10CategoryId =
+  | "love"
+  | "quiet"
+  | "loud"
+  | "surprise"
+  | "anger"
+  | "sadness"
+  | "laughter"
+  | "action"
+  | "object"
+  | "combat";
+
+export interface WebtoonSfx10Preset {
+  readonly id: string;
+  readonly category10: WebtoonSfx10CategoryId;
+  readonly labelKo: string;
+  readonly text: string;
+  readonly style: SfxStyle;
+}
+
+export const WEBTOON_SFX_10_CATEGORIES: readonly {
+  readonly id: WebtoonSfx10CategoryId;
+  readonly labelKo: string;
+}[] = Object.freeze([
+  { id: "love", labelKo: "사랑" },
+  { id: "quiet", labelKo: "조용" },
+  { id: "loud", labelKo: "큰소리" },
+  { id: "surprise", labelKo: "놀람" },
+  { id: "anger", labelKo: "분노" },
+  { id: "sadness", labelKo: "슬픔" },
+  { id: "laughter", labelKo: "웃음" },
+  { id: "action", labelKo: "액션" },
+  { id: "object", labelKo: "사물" },
+  { id: "combat", labelKo: "전투" },
+]);
+
+export const WEBTOON_SFX_10_LIBRARY: readonly WebtoonSfx10Preset[] = Object.freeze([
+  // 1. 사랑
+  { id: "sfx10-dugeun", category10: "love", labelKo: "두근두근", text: "두근두근", style: EMOTION },
+  { id: "sfx10-kongdak", category10: "love", labelKo: "콩닥", text: "콩닥!", style: { ...EMOTION, rotation: -3 } },
+  { id: "sfx10-sareureu", category10: "love", labelKo: "사르르", text: "사르르…", style: { ...EMOTION, fill: "#ffb8d2", font: "Gaegu" } },
+  // 2. 조용
+  { id: "sfx10-sogon", category10: "quiet", labelKo: "소곤소곤", text: "소곤소곤…", style: QUIET },
+  { id: "sfx10-sabat", category10: "quiet", labelKo: "사박사박", text: "사박사박", style: { ...QUIET, fill: "#6f7785" } },
+  { id: "sfx10-goyo", category10: "quiet", labelKo: "고요", text: "…고요…", style: { ...QUIET, letterSpacing: 4 } },
+  // 3. 큰소리
+  { id: "sfx10-kwaang", category10: "loud", labelKo: "콰아앙!", text: "콰아앙!", style: IMPACT },
+  { id: "sfx10-ureureung", category10: "loud", labelKo: "우르릉!", text: "우르릉!", style: { ...IMPACT, rotation: -2 } },
+  { id: "sfx10-jjeoreong", category10: "loud", labelKo: "쩌렁!", text: "쩌렁!!", style: IMPACT_RED },
+  // 4. 놀람
+  { id: "sfx10-heok", category10: "surprise", labelKo: "헉!", text: "헉!", style: { ...TENSION, fontStyle: "bold", rotation: -9 } },
+  { id: "sfx10-kkamjjak", category10: "surprise", labelKo: "깜짝!", text: "깜짝!", style: { ...EMOTION, fill: "#ffd56b", stroke: "#2b1608" } },
+  { id: "sfx10-beonjjeok", category10: "surprise", labelKo: "번쩍!", text: "번쩍!", style: { ...MOTION, fill: "#fff2a6", stroke: "#2c1e04" } },
+  // 5. 분노
+  { id: "sfx10-ppajik", category10: "anger", labelKo: "빠직!", text: "빠직!", style: IMPACT_RED },
+  { id: "sfx10-eudeudeuk", category10: "anger", labelKo: "으드득", text: "으드득…", style: { ...IMPACT_RED, rotation: 3 } },
+  { id: "sfx10-budeul", category10: "anger", labelKo: "부들부들", text: "부들부들", style: { ...IMPACT_RED, fill: "#ff667a", rotation: 4 } },
+  // 6. 슬픔
+  { id: "sfx10-huljjeok", category10: "sadness", labelKo: "훌쩍", text: "훌쩍…", style: { ...AMBIENT, fill: "#7ab8e8", stroke: "#18334a" } },
+  { id: "sfx10-jureuk", category10: "sadness", labelKo: "주륵", text: "주륵…", style: { ...QUIET, fill: "#6e90b3" } },
+  { id: "sfx10-teolsseok", category10: "sadness", labelKo: "털썩", text: "털썩", style: { ...QUIET, fill: "#727987", font: "Jua" } },
+  // 7. 웃음
+  { id: "sfx10-hahaha", category10: "laughter", labelKo: "하하핫!", text: "하하핫!", style: { ...EMOTION, fill: "#ffd25a", stroke: "#3a1b04" } },
+  { id: "sfx10-kickkick", category10: "laughter", labelKo: "킥킥", text: "킥킥", style: { ...EMOTION, fill: "#ffa8c6", rotation: 6 } },
+  { id: "sfx10-puhup", category10: "laughter", labelKo: "푸흡!", text: "푸흡!", style: { ...EMOTION, fill: "#ffbf80", stroke: "#381c08" } },
+  // 8. 액션
+  { id: "sfx10-syuuk", category10: "action", labelKo: "슈우욱!", text: "슈우욱!", style: MOTION },
+  { id: "sfx10-tadat", category10: "action", labelKo: "타닷!", text: "타닷!", style: { ...MOTION, rotation: -12 } },
+  { id: "sfx10-hwirik", category10: "action", labelKo: "휘릭", text: "휘릭!", style: { ...MOTION, rotation: -18 } },
+  // 9. 사물
+  { id: "sfx10-ddalkkak", category10: "object", labelKo: "딸깍", text: "딸깍", style: AMBIENT },
+  { id: "sfx10-deureureuk", category10: "object", labelKo: "드르륵", text: "드르륵", style: { ...AMBIENT, fill: "#e6d8c3" } },
+  { id: "sfx10-jjaenggeurang", category10: "object", labelKo: "쨍그랑!", text: "쨍그랑!", style: { ...MOTION, fill: "#bfe6ff", stroke: "#10324c" } },
+  // 10. 전투
+  { id: "sfx10-pababak", category10: "combat", labelKo: "파바박!", text: "파바박!!", style: IMPACT_RED },
+  { id: "sfx10-piing", category10: "combat", labelKo: "피이잉!", text: "피이잉!", style: { ...MOTION, fill: "#ff9b70", stroke: "#2d0c06" } },
+  { id: "sfx10-chwaak", category10: "combat", labelKo: "촤아악!", text: "촤아악!", style: { ...IMPACT, rotation: -15 } },
+]);
+
+export function webtoonSfxByCategory10(category: WebtoonSfx10CategoryId): readonly WebtoonSfx10Preset[] {
+  return WEBTOON_SFX_10_LIBRARY.filter((item) => item.category10 === category);
+}

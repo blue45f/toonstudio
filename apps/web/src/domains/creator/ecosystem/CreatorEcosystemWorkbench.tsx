@@ -11,6 +11,24 @@ import { applyApprovedTranslations, applyWorldChange, dialogueRows, pageFingerpr
 
 const STAGES: readonly ProcessStage[] = ["storyboard", "ink", "color", "final"];
 const STAGE_LABELS: Record<ProcessStage, string> = { storyboard: "콘티", ink: "선화", color: "채색", final: "완성" };
+const TRANSLATION_STATE_LABELS: Record<ReturnType<typeof translationState>, string> = {
+  missing: "미번역",
+  stale: "원문 변경 · 재번역 필요",
+  draft: "초안 저장됨",
+  approved: "검토 승인됨",
+};
+const WORLD_TOKEN_LABELS: Record<string, string> = {
+  nari: "나리",
+  haru: "하루",
+  parcel: "소포 소품",
+  coat: "외투 색상",
+  appearance: "외관 색상",
+};
+function formatWorldEntityLabel(entity: string): string {
+  if (!entity.startsWith("world:")) return entity;
+  const parts = entity.slice("world:".length).split(":").filter(Boolean);
+  return parts.map((part) => WORLD_TOKEN_LABELS[part] ?? part).join(" · ");
+}
 const CONTROL = "min-h-11 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent";
 const BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-bold hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
 
@@ -211,7 +229,7 @@ export function CreatorEcosystemWorkbench() {
               const draft = drafts.find(item => item.elementId === row.elementId && item.locale === locale);
               const state = translationState(row, draft);
               return <article key={row.elementId} className="grid gap-2 rounded-xl border border-line bg-panel/60 p-3 sm:grid-cols-2">
-                <div><span className="text-xs font-bold uppercase tracking-wide text-accent">{state}</span><p className="mt-1 text-sm leading-6 text-fg">{row.source}</p></div>
+                <div><span className="text-xs font-bold text-accent">{TRANSLATION_STATE_LABELS[state]}</span><p className="mt-1 text-sm leading-6 text-fg">{row.source}</p></div>
                 <div><textarea className={CONTROL} rows={2} value={draft?.text ?? ""} placeholder={`${locale} 번역문`} onChange={event => patchDraft(row, { text: event.target.value, approved: false })} />
                   <label className="mt-1 flex min-h-11 items-center gap-2 text-xs font-bold text-fg-2"><input type="checkbox" checked={draft?.approved ?? false} disabled={!draft?.text.trim()} onChange={event => patchDraft(row, { approved: event.target.checked })} /> 검토·승인</label></div>
               </article>;
@@ -223,7 +241,7 @@ export function CreatorEcosystemWorkbench() {
           <p className="mt-1 text-xs text-fg-3">캐릭터 의상·소품처럼 이름이 붙은 설정의 사용 위치를 찾아 선택한 페이지에만 반영해요.</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem_auto]">
             <select className={CONTROL} value={worldEntity} onChange={event => setWorldEntity(event.target.value)}>
-              {choices.map(item => <option key={`${item.entity}:${item.value}`} value={item.entity}>{item.entity} · {item.value}</option>)}
+              {choices.map(item => <option key={`${item.entity}:${item.value}`} value={item.entity}>{formatWorldEntityLabel(item.entity)} ({item.value})</option>)}
             </select>
             <input className={CONTROL} type="color" value={worldColor} aria-label="변경할 설정 색상" onChange={event => setWorldColor(event.target.value)} />
             <button type="button" className={BUTTON} onClick={applyWorld}>선택 위치에 적용</button>

@@ -9,6 +9,7 @@ import { Bookmark, BookmarkPlus, Camera, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { StudioBg3dCameraSettings } from "../bg3d/studio-bg3d-scene-document";
+import { CameraAngleDiagramSvg } from "../components/StudioShotAngleVisualGuide";
 import {
   WEBTOON_CAMERA_CATEGORY_LABELS,
   WEBTOON_SIGNATURE_CAMERA_ANGLES,
@@ -42,6 +43,21 @@ const CATEGORIES: readonly ("all" | WebtoonCameraAngleCategory)[] = [
   "establishing",
 ];
 
+function resolveAngleDiagramId(pose: {
+  readonly id?: string;
+  readonly pitchDeg: number;
+  readonly rollDeg: number;
+}): string {
+  if (pose.id?.includes("ots")) return "over-shoulder";
+  if (pose.id?.includes("pov")) return "pov";
+  if (Math.abs(pose.rollDeg) >= 5) return "dutch";
+  if (pose.pitchDeg >= 35) return "high";
+  if (pose.pitchDeg >= 14) return "high";
+  if (pose.pitchDeg <= -28) return "worms-eye";
+  if (pose.pitchDeg <= -10) return "low";
+  return "eye-level";
+}
+
 function formatPoseSummary(pose: {
   readonly fovDeg: number;
   readonly pitchDeg: number;
@@ -49,14 +65,20 @@ function formatPoseSummary(pose: {
   readonly rollDeg: number;
   readonly distance: number;
 }): string {
+  const elevText =
+    Math.abs(Math.round(pose.pitchDeg)) < 2
+      ? "눈높이"
+      : pose.pitchDeg > 0
+        ? `위 ${Math.round(pose.pitchDeg)}°`
+        : `아래 ${Math.abs(Math.round(pose.pitchDeg))}°`;
   const parts = [
-    `FOV ${Math.round(pose.fovDeg)}°`,
-    `피치 ${pose.pitchDeg >= 0 ? "+" : ""}${Math.round(pose.pitchDeg)}°`,
-    `요 ${Math.round(pose.yawDeg)}°`,
+    `화각 ${Math.round(pose.fovDeg)}°`,
+    elevText,
+    `방향 ${Math.round(pose.yawDeg)}°`,
     `거리 ${pose.distance.toFixed(1)}m`,
   ];
   if (Math.abs(pose.rollDeg) >= 0.5) {
-    parts.push(`롤 ${pose.rollDeg >= 0 ? "+" : ""}${Math.round(pose.rollDeg)}°`);
+    parts.push(`기울기 ${pose.rollDeg >= 0 ? "+" : ""}${Math.round(pose.rollDeg)}°`);
   }
   return parts.join(" · ");
 }
@@ -199,10 +221,18 @@ export function StudioCameraAngleBookmarkPanel({
                   : "border-line bg-card text-fg hover:bg-raised",
               )}
             >
-              <span className="flex w-full items-center justify-between gap-2 text-xs font-bold">
-                <span>{preset.nameKo}</span>
-                <span className="shrink-0 text-xs font-medium text-fg-3">
-                  {preset.sceneCueKo}
+              <span className="flex w-full items-center gap-2">
+                <CameraAngleDiagramSvg angleId={resolveAngleDiagramId(preset)} className="h-7 w-10 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="flex w-full items-center justify-between gap-2 text-xs font-bold">
+                    <span className="truncate">{preset.nameKo}</span>
+                    <span className="shrink-0 text-xs font-medium text-fg-3">
+                      {preset.sceneCueKo}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 block text-[11px] font-normal leading-snug text-fg-3">
+                    {preset.descriptionKo}
+                  </span>
                 </span>
               </span>
               <span className="text-xs tabular-nums text-fg-2">

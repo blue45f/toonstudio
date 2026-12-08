@@ -1,4 +1,6 @@
+import { CalendarPlus, Layers, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ScheduleCapacityTimelineSvg } from "./ProductionVisualCharts";
 import {
   batchDeleteDeadlines,
   computeBatchEpisodeNumbers,
@@ -247,21 +249,15 @@ export function ProductionBatchScheduleSuite() {
     <section
       aria-label="에피소드 복수 생성, 특별편, 회차 당기기 삭제, 데드라인 일괄 관리"
       data-testid="production-batch-schedule-suite"
-      style={{
-        display: "grid",
-        gap: "0.85rem",
-        padding: "1rem",
-        borderRadius: "12px",
-        border: "1px solid var(--border-subtle, #cbd5e1)",
-        background: "var(--surface-elevated, #ffffff)",
-      }}
+      className="grid gap-3 rounded-xl border border-line bg-card p-4 text-fg"
     >
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <strong style={{ fontSize: "0.95rem" }}>
+          <strong className="inline-flex items-center gap-1.5 text-sm font-semibold">
+            <Layers className="size-4 text-accent" aria-hidden="true" />
             에피소드 단일(일반/특별편)·복수 추가 &amp; 데드라인 일괄 생성·연쇄 이동
           </strong>
-          <p style={{ margin: "0.15rem 0 0", fontSize: "0.78rem", color: "#475569" }}>
+          <p className="mt-0.5 text-xs text-fg-2">
             중복 회차 번호 자동 건너뛰기, 삭제 시 기존 회차 당기기(-1), 주말·특별편 제외 데드라인 일괄 주기를 지원해요.
           </p>
         </div>
@@ -270,39 +266,23 @@ export function ProductionBatchScheduleSuite() {
           type="button"
           data-testid="open-batch-deadline-modal-btn"
           onClick={() => batchModalRef.current?.showModal()}
-          style={{
-            padding: "0.32rem 0.7rem",
-            fontSize: "0.78rem",
-            borderRadius: "8px",
-            border: "1px solid var(--spectrum-pigment-3d, #2563eb)",
-            background: "#eef2ff",
-            color: "#312e81",
-            fontWeight: 600,
-          }}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
         >
+          <SlidersHorizontal className="size-3.5" aria-hidden="true" />
           데드라인 일괄 설정 모달 열기
         </button>
       </div>
 
       {/* 1. 단일 에피소드(일반/특별 회차) 및 복수 에피소드 추가 */}
-      <div
-        style={{
-          display: "grid",
-          gap: "0.55rem",
-          padding: "0.7rem",
-          borderRadius: "8px",
-          border: "1px solid #e2e8f0",
-          background: "#f8fafc",
-        }}
-      >
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" }}>
-          <strong style={{ fontSize: "0.8rem" }}>단일 추가:</strong>
+      <div className="grid gap-2 rounded-lg border border-line bg-panel p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <strong className="text-xs font-semibold">단일 추가:</strong>
           <select
             aria-label="단일 에피소드 유형"
             data-testid="single-episode-kind-select"
             value={singleKind}
             onChange={(e) => setSingleKind(e.target.value as EpisodeCreationKind)}
-            style={{ fontSize: "0.75rem", padding: "0.2rem 0.4rem" }}
+            className="rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
           >
             <option value="normal">일반 회차 (마지막 번호 +1)</option>
             <option value="special">특별 회차 (외전·휴재공지: 번호 미부여)</option>
@@ -314,7 +294,7 @@ export function ProductionBatchScheduleSuite() {
             value={singleTitle}
             onChange={(e) => setSingleTitle(e.target.value)}
             placeholder="회차 제목"
-            style={{ fontSize: "0.75rem", padding: "0.2rem 0.45rem", width: "10rem" }}
+            className="w-40 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
           />
           <input
             type="text"
@@ -322,7 +302,7 @@ export function ProductionBatchScheduleSuite() {
             value={singleTreatment}
             onChange={(e) => setSingleTreatment(e.target.value)}
             placeholder="트리트먼트(시놉시스)"
-            style={{ fontSize: "0.75rem", padding: "0.2rem 0.45rem", width: "14rem" }}
+            className="w-56 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
           />
 
           {singleKind === "special" && (
@@ -331,7 +311,7 @@ export function ProductionBatchScheduleSuite() {
                 aria-label="특별 회차 기준 에피소드"
                 value={specialRefEpisodeId}
                 onChange={(e) => setSpecialRefEpisodeId(e.target.value)}
-                style={{ fontSize: "0.75rem", padding: "0.2rem 0.4rem" }}
+                className="rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
               >
                 {episodes.map((ep) => (
                   <option key={ep.episodeId} value={ep.episodeId}>
@@ -343,7 +323,7 @@ export function ProductionBatchScheduleSuite() {
                 aria-label="특별 회차 배치 위치"
                 value={specialPlacement}
                 onChange={(e) => setSpecialPlacement(e.target.value as SpecialEpisodePlacement)}
-                style={{ fontSize: "0.75rem", padding: "0.2rem 0.4rem" }}
+                className="rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
               >
                 <option value="before">앞에 배치</option>
                 <option value="after">뒤에 배치</option>
@@ -355,15 +335,16 @@ export function ProductionBatchScheduleSuite() {
             type="button"
             data-testid="add-single-episode-btn"
             onClick={handleAddSingleEpisode}
-            style={{ padding: "0.22rem 0.55rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #0284c7" }}
+            className="inline-flex items-center gap-1 rounded-md border border-accent bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent"
           >
+            <CalendarPlus className="size-3.5" aria-hidden="true" />
             단일 회차 추가
           </button>
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" }}>
-          <strong style={{ fontSize: "0.8rem" }}>복수 범위 추가:</strong>
-          <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+        <div className="flex flex-wrap items-center gap-2">
+          <strong className="text-xs font-semibold">복수 범위 추가:</strong>
+          <label className="inline-flex items-center gap-1 text-xs">
             시작 화:
             <input
               type="number"
@@ -371,10 +352,10 @@ export function ProductionBatchScheduleSuite() {
               min={1}
               value={batchStartNum}
               onChange={(e) => setBatchStartNum(Number(e.target.value) || 1)}
-              style={{ width: "3.5rem", fontSize: "0.75rem", padding: "0.15rem 0.3rem" }}
+              className="w-14 rounded-md border border-line bg-card px-1.5 py-0.5 text-xs text-fg"
             />
           </label>
-          <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+          <label className="inline-flex items-center gap-1 text-xs">
             종료 화:
             <input
               type="number"
@@ -382,10 +363,10 @@ export function ProductionBatchScheduleSuite() {
               min={1}
               value={batchEndNum}
               onChange={(e) => setBatchEndNum(Number(e.target.value) || 1)}
-              style={{ width: "3.5rem", fontSize: "0.75rem", padding: "0.15rem 0.3rem" }}
+              className="w-14 rounded-md border border-line bg-card px-1.5 py-0.5 text-xs text-fg"
             />
           </label>
-          <span data-testid="batch-episode-preview-readout" style={{ fontSize: "0.75rem", color: "#334155" }}>
+          <span data-testid="batch-episode-preview-readout" className="text-xs text-fg-2">
             생성 예정: <strong>{batchPreview.createdNumbers.join(", ") || "없음"}화</strong> (기존 번호 자동 건너뜀:{" "}
             {batchPreview.skippedNumbers.join(", ") || "없음"})
           </span>
@@ -393,14 +374,7 @@ export function ProductionBatchScheduleSuite() {
             type="button"
             data-testid="add-batch-episodes-btn"
             onClick={handleAddBatchEpisodes}
-            style={{
-              padding: "0.22rem 0.6rem",
-              fontSize: "0.75rem",
-              borderRadius: "6px",
-              border: "1px solid #0f766e",
-              background: "#ccfbf1",
-              color: "#115e59",
-            }}
+            className="rounded-md border border-good/40 bg-good/10 px-2.5 py-1 text-xs font-medium text-good"
           >
             복수 추가 실행
           </button>
@@ -408,10 +382,11 @@ export function ProductionBatchScheduleSuite() {
       </div>
 
       {/* 2. 트리트먼트 검색 및 회차 당기기 삭제 */}
-      <div style={{ display: "grid", gap: "0.45rem" }}>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" }}>
-            <label style={{ fontSize: "0.76rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+      <div className="grid gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 text-xs">
+              <Search className="size-3.5 text-fg-2" aria-hidden="true" />
               트리트먼트·제목 검색:
               <input
                 type="search"
@@ -420,10 +395,10 @@ export function ProductionBatchScheduleSuite() {
                 value={treatmentQuery}
                 onChange={(e) => setTreatmentQuery(e.target.value)}
                 placeholder="시놉시스 키워드 검색 (예: 봉인석, 추격전)"
-                style={{ width: "15rem", padding: "0.2rem 0.45rem", fontSize: "0.75rem" }}
+                className="w-60 rounded-md border border-line bg-panel px-2 py-1 text-xs text-fg"
               />
             </label>
-            <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+            <label className="inline-flex items-center gap-1 text-xs">
               <input
                 type="checkbox"
                 checked={pullSubsequentOnDelete}
@@ -433,8 +408,8 @@ export function ProductionBatchScheduleSuite() {
             </label>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.75rem" }}>
-            <span>타임라인 빈 슬롯 퀵 추가 모드:</span>
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="text-fg-2">타임라인 빈 슬롯 퀵 추가 모드:</span>
             {(
               [
                 { id: "schedule", label: "일정 추가" },
@@ -447,14 +422,11 @@ export function ProductionBatchScheduleSuite() {
                 type="button"
                 aria-pressed={quickAddKind === slotMode.id}
                 onClick={() => setQuickAddKind(slotMode.id)}
-                style={{
-                  padding: "0.18rem 0.45rem",
-                  fontSize: "0.75rem",
-                  borderRadius: "4px",
-                  border: "1px solid #94a3b8",
-                  background: quickAddKind === slotMode.id ? "#334155" : "#ffffff",
-                  color: quickAddKind === slotMode.id ? "#ffffff" : "#1e293b",
-                }}
+                className={`rounded border px-2 py-0.5 text-xs ${
+                  quickAddKind === slotMode.id
+                    ? "border-accent bg-accent-soft font-semibold text-accent"
+                    : "border-line bg-panel text-fg"
+                }`}
               >
                 {slotMode.label}
               </button>
@@ -462,40 +434,24 @@ export function ProductionBatchScheduleSuite() {
           </div>
         </div>
 
-        <div style={{ display: "grid", gap: "0.3rem" }}>
+        <div className="grid gap-1.5">
           {filteredEpisodes.map((ep) => (
             <div
               key={ep.episodeId}
               data-testid={`managed-episode-row-${ep.episodeId}`}
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "0.5rem",
-                padding: "0.35rem 0.6rem",
-                borderRadius: "6px",
-                border: "1px solid #e2e8f0",
-                fontSize: "0.75rem",
-              }}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs"
             >
               <div>
                 <strong>{ep.episodeNumber !== null ? `${ep.episodeNumber}화` : "[특별 회차]"}</strong>{" "}
-                <span>{ep.title}</span> — <span style={{ color: "#475569" }}>{ep.treatment}</span>
+                <span>{ep.title}</span> — <span className="text-fg-2">{ep.treatment}</span>
               </div>
               <button
                 type="button"
                 data-testid={`delete-episode-btn-${ep.episodeId}`}
                 onClick={() => handleDeleteEpisode(ep.episodeId)}
-                style={{
-                  padding: "0.15rem 0.45rem",
-                  fontSize: "0.75rem",
-                  borderRadius: "4px",
-                  border: "1px solid #ef4444",
-                  color: "#b91c1c",
-                  background: "#fef2f2",
-                }}
+                className="inline-flex items-center gap-1 rounded border border-bad/40 bg-bad/10 px-2 py-0.5 text-xs text-bad"
               >
+                <Trash2 className="size-3" aria-hidden="true" />
                 {pullSubsequentOnDelete ? "삭제 + 번호 당기기" : "단순 삭제"}
               </button>
             </div>
@@ -504,37 +460,28 @@ export function ProductionBatchScheduleSuite() {
       </div>
 
       {/* 3. 인라인 데드라인 연쇄 이동 및 일괄 제어 바 */}
-      <div
-        style={{
-          display: "grid",
-          gap: "0.45rem",
-          padding: "0.65rem",
-          borderRadius: "8px",
-          border: "1px solid #e2e8f0",
-          background: "#f8fafc",
-        }}
-      >
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.45rem" }}>
-            <strong style={{ fontSize: "0.8rem" }}>데드라인 목록 ({deadlines.length}건)</strong>
+      <div className="grid gap-2 rounded-lg border border-line bg-panel p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <strong className="text-xs font-semibold">데드라인 목록 ({deadlines.length}건)</strong>
             <select
               aria-label="데드라인 이동 시 연쇄 반영 모드"
               data-testid="deadline-cascade-mode-select"
               value={cascadeMode}
               onChange={(e) => setCascadeMode(e.target.value as DeadlineShiftCascadeMode)}
-              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
+              className="rounded border border-line bg-card px-2 py-0.5 text-xs text-fg"
             >
               <option value="cascade">일괄 수정 (후속 회차 동일 공정 데드라인 연쇄 이동)</option>
               <option value="single">해당 일정만 수정 (단일 이동)</option>
             </select>
           </div>
 
-          <div style={{ display: "flex", gap: "0.4rem" }}>
+          <div className="flex gap-1.5">
             <button
               type="button"
               data-testid="batch-generate-deadlines-inline-btn"
               onClick={handleApplyBatchDeadlines}
-              style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #0284c7" }}
+              className="rounded-md border border-accent bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent"
             >
               주기 데드라인 일괄 생성·갱신
             </button>
@@ -542,28 +489,27 @@ export function ProductionBatchScheduleSuite() {
               type="button"
               data-testid="batch-delete-coloring-deadlines-btn"
               onClick={handleBatchDeleteDeadlines}
-              style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #dc2626", color: "#b91c1c" }}
+              className="rounded-md border border-bad/40 bg-bad/10 px-2.5 py-1 text-xs font-medium text-bad"
             >
               채색 공정 데드라인 일괄 삭제
             </button>
           </div>
         </div>
+        <ScheduleCapacityTimelineSvg
+          items={deadlines.slice(0, 4).map((item, idx) => ({
+            label: `${item.episodeLabel} ${item.processLabel}`,
+            startRatio: idx * 0.16,
+            spanRatio: 0.28,
+            tone: item.processKey === "coloring" ? "warn" : "accent",
+          }))}
+        />
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+        <div className="flex flex-wrap gap-1.5">
           {deadlines.slice(0, 6).map((item) => (
             <div
               key={item.id}
               data-testid={`deadline-chip-${item.id}`}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.35rem",
-                padding: "0.22rem 0.5rem",
-                borderRadius: "6px",
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                fontSize: "0.75rem",
-              }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-line bg-card px-2 py-1 text-xs"
             >
               <span>
                 {item.episodeLabel} · <strong>{item.processLabel}</strong>: {item.dueDateIso}
@@ -572,7 +518,7 @@ export function ProductionBatchScheduleSuite() {
                 type="button"
                 data-testid={`shift-deadline-plus2-${item.id}`}
                 onClick={() => handleShiftDeadline(item.id, 2)}
-                style={{ padding: "0.1rem 0.3rem", fontSize: "0.75rem", borderRadius: "4px", border: "1px solid #94a3b8" }}
+                className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs text-fg"
               >
                 +2일
               </button>
@@ -582,7 +528,7 @@ export function ProductionBatchScheduleSuite() {
       </div>
 
       {statusMessage && (
-        <p data-testid="batch-schedule-status-message" style={{ margin: 0, fontSize: "0.75rem", color: "#0f766e" }}>
+        <p data-testid="batch-schedule-status-message" className="text-xs font-medium text-good">
           {statusMessage}
         </p>
       )}
@@ -593,41 +539,38 @@ export function ProductionBatchScheduleSuite() {
         {...({ closedby: "any" } as Record<string, string>)}
         aria-labelledby="batch-deadline-modal-title"
         data-testid="batch-deadline-generator-dialog"
-        style={{
-          borderRadius: "12px",
-          border: "1px solid #cbd5e1",
-          padding: "1rem 1.25rem",
-          maxWidth: "34rem",
-        }}
+        className="max-w-lg rounded-xl border border-line bg-card p-5 text-fg"
       >
-        <div style={{ display: "grid", gap: "0.65rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3 id="batch-deadline-modal-title" style={{ margin: 0, fontSize: "0.95rem" }}>
+        <div className="grid gap-2.5">
+          <div className="flex items-center justify-between">
+            <h3 id="batch-deadline-modal-title" className="text-sm font-semibold">
               데드라인 일괄 추가 &amp; 반복 주기 수정
             </h3>
             <button
               type="button"
               onClick={() => batchModalRef.current?.close()}
-              style={{ padding: "0.2rem 0.5rem", fontSize: "0.75rem" }}
+              className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
             >
               닫기
             </button>
           </div>
 
-          <div style={{ display: "grid", gap: "0.45rem", fontSize: "0.78rem" }}>
-            <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div className="grid gap-2 text-xs">
+            <label className="flex items-center justify-between">
               시작 기준일:
               <input
                 type="date"
+                className="rounded border border-line bg-panel px-2 py-1 text-xs text-fg"
                 value={startDateIso}
                 onChange={(e) => setStartDateIso(e.target.value)}
               />
             </label>
 
-            <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <label className="flex items-center justify-between">
               반복 주기 (일):
               <input
                 type="number"
+                className="rounded border border-line bg-panel px-2 py-1 text-xs text-fg"
                 min={1}
                 max={30}
                 value={intervalDays}
@@ -635,7 +578,7 @@ export function ProductionBatchScheduleSuite() {
               />
             </label>
 
-            <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+            <label className="inline-flex items-center gap-1.5">
               <input
                 type="checkbox"
                 checked={includeWeekends}
@@ -644,7 +587,7 @@ export function ProductionBatchScheduleSuite() {
               주말(토·일) 포함하여 계산
             </label>
 
-            <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+            <label className="inline-flex items-center gap-1.5">
               <input
                 type="checkbox"
                 checked={ignoreSpecialEpisodes}
@@ -653,7 +596,7 @@ export function ProductionBatchScheduleSuite() {
               특별 회차 무시 (정규 번호 회차에만 데드라인 배치)
             </label>
 
-            <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+            <label className="inline-flex items-center gap-1.5">
               <input
                 type="checkbox"
                 checked={overwriteExisting}
@@ -663,21 +606,14 @@ export function ProductionBatchScheduleSuite() {
             </label>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.4rem" }}>
+          <div className="flex justify-end gap-1.5">
             <button
               type="button"
               onClick={() => {
                 handleApplyBatchDeadlines();
                 batchModalRef.current?.close();
               }}
-              style={{
-                padding: "0.3rem 0.7rem",
-                fontSize: "0.78rem",
-                borderRadius: "6px",
-                border: "1px solid var(--spectrum-pigment-3d, #2563eb)",
-                background: "var(--spectrum-pigment-3d, #2563eb)",
-                color: "#ffffff",
-              }}
+              className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent"
             >
               데드라인 일괄 적용
             </button>

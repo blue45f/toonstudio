@@ -14,7 +14,9 @@ import {
 } from "./studio-selection-chrome-mirror";
 import {
   constrainStudioTransformBox,
+  snapResizeTransformBox,
   studioTransformMinimumDocumentSize,
+  type StudioResizeSnapReferenceBox,
 } from "./studio-transform-interaction";
 import { StudioNaturalTransformer } from "./StudioNaturalTransformer";
 
@@ -79,25 +81,8 @@ export interface StudioGroupUniformResizeProxyProps {
    * affine exactly, so the extra degrees of freedom cost it nothing.
    */
   readonly freeTransform?: boolean;
-  /**
-   * Opt in to the rotation handle.
-   *
-   * Separate from `freeTransform` because the two are independently safe. A multi-selection can
-   * turn as a rigid body — uniform scale commutes with rotation, so each member's own angle is
-   * just its stored one plus the gesture's — while still being unable to take a non-uniform
-   * scale. The planner refuses the angle anyway when a member cannot represent one, so this is
-   * the affordance, not the authority.
-   */
   readonly rotatable?: boolean;
-  /**
-   * Optional renderer claim for live ink. Route thresholds, arrow semantics, clip ownership,
-   * Layer lift and chrome parking are compiled behind the Konva adapters at gesture begin.
-   *
-   * `mode` is explicit rather than inferred from the payload, because the two lanes commit
-   * differently: a single stroke absorbs a full affine and SCALES its width, while a
-   * multi-selection takes the uniform group planner and PRESERVES it. Picking the wrong adapter
-   * would show ink the release does not produce, so the caller has to name the lane it means.
-   */
+  readonly resizeSnapBoxes?: readonly StudioResizeSnapReferenceBox[];
   readonly livePreview?: {
     readonly scope: string;
     readonly elements: readonly El[];
@@ -146,6 +131,7 @@ export function StudioGroupUniformResizeProxy({
   enabled,
   freeTransform = false,
   rotatable = false,
+  resizeSnapBoxes = [],
   livePreview,
   gestureBinding,
 }: StudioGroupUniformResizeProxyProps) {
@@ -576,7 +562,11 @@ export function StudioGroupUniformResizeProxy({
           anchor.shadowOffsetY(1 / scale);
         }}
         boundBoxFunc={(oldBox: KonvaTransformerBox, newBox: KonvaTransformerBox) =>
-          constrainStudioTransformBox(oldBox, newBox, minimumSize)
+          snapResizeTransformBox(oldBox, constrainStudioTransformBox(oldBox, newBox, minimumSize), resizeSnapBoxes, {
+            minimumSize,
+            snapThreshold: 6,
+            preserveAspectRatio: !freeTransform,
+          })
         }
       />
     </Fragment>

@@ -1,7 +1,5 @@
 /**
- * 포스타입 Postype (공동창작 시리즈 유료 회차·후원금 RS 정산) +
- * Monday.com (크로스보드 미러 컬럼 & 100% 배터리 지분 게이지)
- * 역공학 내재화 스위트 (`CollaborationEditorPage.tsx` 탑재).
+ * 공동창작 시리즈 유료 회차·후원금 RS 정산 및 크로스보드 미러링 스위트 (`CollaborationEditorPage.tsx` 탑재).
  */
 
 import { useId, useMemo, useState } from "react";
@@ -47,7 +45,7 @@ export function CollaborationCoauthorRevenueMirrorSuite({
   const tableCaptionId = useId();
   const ledgerCodeId = useId();
 
-  const [ledgerCode, setLedgerCode] = useState("POSTYPE-RS-2026");
+  const [ledgerCode, setLedgerCode] = useState("COAUTHOR-RS-2026");
   const [settlementCycle, setSettlementCycle] =
     useState<CoauthorSettlementCycle>("monthly-25th");
   const [projectedGrossKrw, setProjectedGrossKrw] = useState<number>(12_000_000);
@@ -89,17 +87,17 @@ export function CollaborationCoauthorRevenueMirrorSuite({
     <section
       data-testid="collaboration-coauthor-revenue-mirror-suite"
       aria-label={bt(
-        "포스타입·Monday.com 역공학 공동창작 수익배분(RS) 및 크로스보드 미러링 원장",
-        "Postype & Monday.com Co-Author Revenue Share & Cross-Board Mirror Ledger",
+        "공동창작 수익배분(RS) 및 크로스보드 미러링 원장",
+        "Co-Author Revenue Share & Cross-Board Mirror Ledger",
       )}
-      className="rounded-2xl border border-line bg-panel p-5 sm:p-6"
+      className="rounded-2xl border border-line bg-panel p-5 sm:p-6 [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-accent">
               <Coins className="size-3.5" aria-hidden="true" />
-              {bt("Postype Co-Author RS · Monday.com Mirror Column 내재화", "Postype Co-Author RS · Monday.com Mirror Column")}
+              {bt("공동창작 RS · 크로스보드 원장 동기화", "Co-Author RS · Cross-Board Ledger")}
             </span>
             <span
               data-testid="coauthor-rs-battery-badge"
@@ -114,13 +112,13 @@ export function CollaborationCoauthorRevenueMirrorSuite({
           </div>
           <h2 className="mt-2 text-base font-bold text-fg sm:text-lg">
             {bt(
-              "공동창작 시리즈 4대 공정 수익배분(RS) 배터리 & Monday.com 크로스보드 미러링",
-              "Co-Authored Series 4-Lane Revenue Share Battery & Cross-Board Mirroring",
+              "공동창작 시리즈 4대 공정 수익배분(RS) 비율 & 크로스보드 미러링",
+              "Co-Authored Series 4-Lane Revenue Share & Cross-Board Mirroring",
             )}
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {bt(
-              "유료 회차 미리보기·소장권·포스타입 팬 후원금·2차 판권 지분을 4대 공정별로 투명하게 설계하고, 정합성 100% 검증 결과를 공고 본문과 프로덕션 정산 미러 컬럼에 즉시 동기화해요.",
+              "유료 회차 미리보기·소장권·팬 후원금·2차 판권 지분을 4대 공정별로 투명하게 설계하고, 정합성 100% 검증 결과를 공고 본문과 프로덕션 정산 미러 컬럼에 즉시 동기화해요.",
               "Design transparent revenue splits across 4 webtoon production lanes and sync 100%-verified share ratios to your gig post and production mirror columns.",
             )}
           </p>
@@ -151,7 +149,7 @@ export function CollaborationCoauthorRevenueMirrorSuite({
       <div className="mt-4 grid gap-4 rounded-xl border border-line bg-raised/40 p-3.5 lg:grid-cols-[minmax(0,1fr)_220px]">
         <fieldset className="space-y-2">
           <legend className="text-xs font-bold text-fg">
-            {bt("포스타입·연재 정산 정산 주기 선택", "Settlement Payout Cycle")}
+            {bt("연재 정산 주기 선택", "Settlement Payout Cycle")}
           </legend>
           <div className="flex flex-wrap gap-2.5 pt-1">
             {SETTLEMENT_CYCLE_OPTIONS.map((option) => (
@@ -184,8 +182,8 @@ export function CollaborationCoauthorRevenueMirrorSuite({
               />
               <span>
                 {bt(
-                  "포스타입 팬 후원금·멤버십 보너스 풀(+8%) 공동 배분 포함",
-                  "Include Postype fan sponsorship bonus pool (+8%)",
+                  "팬 후원금·멤버십 보너스 풀(+8%) 공동 배분 포함",
+                  "Include fan sponsorship bonus pool (+8%)",
                 )}
               </span>
             </label>
@@ -219,6 +217,48 @@ export function CollaborationCoauthorRevenueMirrorSuite({
             )}
           </button>
         </div>
+      </div>
+
+      {/* 100% 누적 RS 지분 막대 SVG */}
+      <div className="mt-4 rounded-xl border border-line bg-raised/35 p-3">
+        <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-fg-2">
+          <span>{bt("공정별 연재 수익배분(RS) 비중 (합계 100%)", "Episode RS Split Ratio (100% Stacked)")}</span>
+          <span className="tabular-nums text-fg-3">
+            {evaluation.lanes.map((l) => `${l.revenueSharePct}%`).join(" : ")}
+          </span>
+        </div>
+        <svg viewBox="0 0 400 26" className="h-6 w-full" aria-hidden="true">
+          <rect x="0" y="3" width="400" height="20" rx="6" fill="var(--color-panel)" stroke="var(--color-line)" strokeWidth="1" />
+          {(() => {
+            const total = Math.max(100, evaluation.totalSharePct);
+            const opacities = [0.85, 0.62, 0.42, 0.25];
+            return evaluation.lanes.map((lane, idx) => {
+              const prevPct = evaluation.lanes
+                .slice(0, idx)
+                .reduce((sum, prev) => sum + prev.revenueSharePct, 0);
+              const x = (prevPct / total) * 400;
+              const width = Math.max(0, (lane.revenueSharePct / total) * 400);
+              return (
+                <g key={lane.laneId}>
+                  <rect
+                    x={x}
+                    y="3"
+                    width={width}
+                    height="20"
+                    rx={idx === 0 || idx === evaluation.lanes.length - 1 ? 4 : 0}
+                    fill={idx === 3 ? "var(--color-good)" : "var(--color-accent)"}
+                    fillOpacity={opacities[idx] ?? 0.5}
+                  />
+                  {width >= 36 ? (
+                    <text x={x + width / 2} y="16.5" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontWeight="700">
+                      {lane.revenueSharePct}%
+                    </text>
+                  ) : null}
+                </g>
+              );
+            });
+          })()}
+        </svg>
       </div>
 
       {/* 반응형 지분 배분 테이블 (modern-web-guidance: responsive-table — tabindex="0" role="region" aria-labelledby + sticky headers) */}

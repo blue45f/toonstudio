@@ -1,3 +1,4 @@
+import { GraduationCap } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-store";
@@ -26,6 +27,7 @@ import {
   type RubricAxisId,
 } from "./classroom-critique-catalog";
 import { EducationPortfolioExportSection } from "./EducationPortfolioExportSection";
+import { FiveAxisRubricVisualizer } from "./LearnVisualDiagrams";
 import {
   parseClassroomPlan,
   type ClassroomPlan,
@@ -407,6 +409,18 @@ export function EducationClassroomPanel({
       className="academy-education-classroom"
       aria-labelledby="academy-education-classroom-title"
     >
+      <div className="mb-3 flex items-center gap-3 rounded-xl border border-line bg-panel p-2.5">
+        <img
+          src="/brand/illustrated-20260928/background-classroom-640.webp"
+          alt={bt("웹툰 클래스룸 수업 배경 일러스트", "Webtoon classroom illustration")}
+          loading="lazy" decoding="async"
+          className="h-14 w-24 shrink-0 rounded-lg border border-line object-cover"
+        />
+        <div className="min-w-0 text-xs text-fg-2 [word-break:keep-all]">
+          <strong className="inline-flex items-center gap-1.5 text-fg"><GraduationCap size={14} aria-hidden="true" />{bt("5축 루브릭 첨삭·과제 워크스페이스", "Five-axis rubric & assignment workspace")}</strong>
+          <p className="mt-0.5">{bt("과제 배포, 제출 확인, 5축 채점과 수업 계획 동기화를 한 화면에서 이어가요.", "Manage assignments, submissions, 5-axis grading, and lesson sync together.")}</p>
+        </div>
+      </div>
       <div className="learn-section-heading">
         <div>
           <p className="learn-eyebrow">{bt("반 과제·채점", "Class assignments")}</p>
@@ -677,6 +691,7 @@ export function EducationClassroomPanel({
                 {gradingSubmissionId === submission.id && (
                   <form className="academy-assignment-form" onSubmit={handleGrade}>
                     <h5>{bt("5축 루브릭 채점", "Five-axis rubric grading")}</h5>
+                    <FiveAxisRubricVisualizer scores={gradeScores} title={bt("5축 채점 균형", "Five-axis balance")} />
                     {FIVE_AXIS_RUBRIC_SPECS.map((axis) => (
                       <label key={axis.id} htmlFor={`academy-grade-${axis.id}-${submission.id}`}>
                         {axis.labelKo}

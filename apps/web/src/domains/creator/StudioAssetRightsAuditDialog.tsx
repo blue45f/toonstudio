@@ -171,7 +171,7 @@ export function StudioAssetRightsAuditDialog({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
               <div>
                 <h3 className="text-sm font-bold text-fg">
-                  창작자 IP 보호 · 컷 Alt-Text · 온디바이스 습관 점검 (서버 전송 0건)
+                  창작자 권리 보호 · 시각장애 독자용 컷 해설 · 내 기기 점검 (서버 전송 없음)
                 </h3>
                 <p className="mt-0.5 text-xs text-fg-2">
                   {creatorTrustSummary.provenanceVerification.summaryKo}
@@ -206,13 +206,13 @@ export function StudioAssetRightsAuditDialog({
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-line bg-card/70 p-3">
                 <p className="text-xs font-semibold text-fg-2">
-                  AI 학습 방어 · SHA-256 증명서
+                  AI 학습 방지 · 원본 진위 증명서
                 </p>
                 <p className="mt-1 text-xs text-fg">
                   {activeShieldSpec.labelKo} · {activeShieldSpec.targetPsnrRangeKo}
                 </p>
                 <p className="mt-1 truncate font-mono text-xs text-fg-3">
-                  SHA-256: {creatorTrustSummary.provenanceManifest.contentSha256}
+                  고유 확인 번호: {creatorTrustSummary.provenanceManifest.contentSha256}
                 </p>
                 <button
                   type="button"
@@ -235,8 +235,12 @@ export function StudioAssetRightsAuditDialog({
 
               <div className="rounded-xl border border-line bg-card/70 p-3">
                 <p className="text-xs font-semibold text-fg-2">
-                  웹툰 컷 Alt-Text (WCAG 2.2 AA)
+                  시각장애 독자용 컷 해설 글
                 </p>
+                <details className="mt-0.5 text-[11px] text-fg-3">
+                  <summary className="cursor-pointer select-none hover:underline">접근성 규격 상세</summary>
+                  <span>웹툰 컷 Alt-Text 및 WCAG 2.2 AA 접근성 기준에 맞춰 생성돼요.</span>
+                </details>
                 <p className="mt-1 line-clamp-3 text-xs text-fg">
                   {creatorTrustSummary.altTextBundle.cuts[0]?.altText ??
                     "배치된 컷이 없어요."}

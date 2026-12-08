@@ -332,8 +332,8 @@ export const THREE_D_INTERNALIZATION_TAKEAWAYS: readonly ThreeDInternalizationTa
       en: "ABLER's scene-tab multi-pass PSD export and Snaptoon's live noon/dusk/rain/fog presets remove tedious post-processing.",
     },
     currentStatus: {
-      ko: "현재 구현: OpenSKP `.skp` 로컬 변환, 6패스 툰/선화/음영 추출, 3D↔2D 광원·색온도 동기화.",
-      en: "Current: Local OpenSKP `.skp` conversion, 6-pass toon/line/shadow export and 3D-to-2D light/Kelvin sync.",
+      ko: "현재 구현: OpenSKP `.skp` 로컬 변환, 6패스 툰/선화/음영 씬 일괄 렌더, 3D↔2D 광원·색온도 동기화.",
+      en: "Current: Local OpenSKP `.skp` conversion, batch 6-pass toon/line/shadow export and 3D-to-2D light/Kelvin sync.",
     },
     targetUpgrade: {
       ko: "고도화 목표: 건축 엣지 각도별 크리즈 가중치 자동 정제와 웹툰 장르별(로판·현대·무협) 1클릭 대기·날씨 번들 확장.",
@@ -341,6 +341,7 @@ export const THREE_D_INTERNALIZATION_TAKEAWAYS: readonly ThreeDInternalizationTa
     },
     evidencePaths: [
       "apps/web/src/domains/creator/bg3d/studio-bg3d-skp-converter.ts",
+      "apps/web/src/domains/creator/bg3d/StudioBg3dProductionMultiPassExporterPanel.tsx",
       "apps/web/src/domains/creator/scene-3d/studio-3d-webtoon-multipass-exporter.ts",
       "apps/web/src/domains/creator/bg3d/studio-bg3d-2d-character-light-sync.ts",
     ],
@@ -384,15 +385,17 @@ export const THREE_D_INTERNALIZATION_TAKEAWAYS: readonly ThreeDInternalizationTa
       en: "VRoid's strand hair brush and SpringBone physics paired with stylized webtoon face/body sliders lock down character consistency.",
     },
     currentStatus: {
-      ko: "현재 구현: VRM 1.0/0.x 불러오기, 전신 IK·표정 제어, 캐릭터 턴어라운드 시트 설계기.",
-      en: "Current: VRM 1.0/0.x intake, full-body IK & expression controls, plus turnaround sheet planning.",
+      ko: "현재 구현: VRM 1.0/0.x 불러오기, 가닥 헤어 실루엣/흔들림 프리셋, 파라메트릭 CAD GLB 직접 출력, 등신 체형 슬라이더.",
+      en: "Current: VRM 1.0/0.x intake, strand hair silhouette/sway presets, direct parametric CAD GLB export and head-unit sliders.",
     },
     targetUpgrade: {
-      ko: "고도화 목표: 브라우저 가닥 헤어 실루엣 프리셋·의상 레이어 스왑과 얼굴 랜드마크 기반 화풍 비율 슬라이더 내재화.",
-      en: "Target: Browser strand-hair silhouette editing, modular outfit swaps and stylized facial proportion sliders.",
+      ko: "고도화 목표: 10만 폴리곤 쿼드 스컬핑 브러시·의상 천 물리 시뮬레이션·STEP/IGES OpenCASCADE 교환.",
+      en: "Target: 100k-poly quad sculpting brushes, cloth simulation and OpenCASCADE STEP/IGES round-trip.",
     },
     evidencePaths: [
       "apps/web/src/domains/creator/vrm/studio-vrm-full-body-ik.ts",
+      "apps/web/src/domains/creator/vrm/StudioVrmAvatarForgePanel.tsx",
+      "apps/web/src/domains/creator/shapr3d-parametric-cad/parametric-cad-glb.ts",
     ],
   },
   {
@@ -408,15 +411,16 @@ export const THREE_D_INTERNALIZATION_TAKEAWAYS: readonly ThreeDInternalizationTa
       en: "DesignDoll unlocks dramatic punch-toward-lens foreshortening and localized limb scaling that standard physical cameras flatten.",
     },
     currentStatus: {
-      ko: "현재 구현: 웹툰 시그니처 카메라 앵글 12종(로우/하이/더치틸트/OTS)과 컷 북마크.",
-      en: "Current: 12 signature webtoon camera presets (low/high/Dutch tilt/OTS) with cut bookmarks.",
+      ko: "현재 구현: 웹툰 시그니처 카메라 앵글 14종, 2점 투시 렌즈 시프트, 1클릭 3D 카메라→2D 투시 자 동기화.",
+      en: "Current: 14 signature webtoon camera angles, 2-point lens shift and 1-click 3D-to-2D perspective ruler sync.",
     },
     targetUpgrade: {
-      ko: "고도화 목표: 부위별 강원근 과장 슬라이더와 5점 어안 2D 투시자 연동 컷 가이드 추가.",
-      en: "Target: Per-limb foreshortening boost sliders paired with 5-point fisheye 2D perspective guides.",
+      ko: "고도화 목표: 부위별 강원근 과장 슬라이더와 5점 어안 2D 투시 자 상시 양방향 드래그 연동.",
+      en: "Target: Per-limb foreshortening distortion sliders and live bidirectional 5-point fisheye ruler sync.",
     },
     evidencePaths: [
       "apps/web/src/domains/creator/camera-angles-pro/webtoon-camera-angles.ts",
+      "apps/web/src/domains/creator/bg3d/StudioBg3dPerspectiveSyncControl.tsx",
     ],
   },
   {
@@ -432,15 +436,17 @@ export const THREE_D_INTERNALIZATION_TAKEAWAYS: readonly ThreeDInternalizationTa
       en: "EasyPoser/Poseit's instant action and couple pose libraries plus Magic Poser's intuitive drag-to-pose keep setup friction near zero.",
     },
     currentStatus: {
-      ko: "현재 구현: VRM 전신 IK 포저, 다인 Shared 3D Stage 배치, 기본 포즈/손 스탬프 세트.",
-      en: "Current: VRM full-body IK poser, multi-actor Shared 3D Stage and starter pose/hand stamp kits.",
+      ko: "현재 구현: VRM 전신 IK 포저, 2인 구도/손 접촉 스냅 프리셋, 내장 `.vrma` 6종 리타게팅/미러, 24종 손 스탬프.",
+      en: "Current: VRM full-body IK, 2-person duo/contact snaps, 6 built-in `.vrma` retarget/mirror clips and 24 hand stamps.",
     },
     targetUpgrade: {
-      ko: "고도화 목표: 풀바디 `.vrma` 40종 포즈·모션 번들, 2인 상호작용(악수·대치·포옹) 스냅 프리셋, 터치 친화 IK 핸들 확대.",
-      en: "Target: 40 full-body `.vrma` motion/pose presets, 2-actor interaction snaps and touch-friendly IK handles.",
+      ko: "고도화 목표: 외부 풀바디 `.vrma` 40종 확장 모션 번들, 실시간 물리 드래그 천 시뮬레이션.",
+      en: "Target: 40+ external full-body `.vrma` motion packs and live cloth physics drag.",
     },
     evidencePaths: [
       "apps/web/src/domains/creator/vrm/studio-vrm-full-body-ik.ts",
+      "apps/web/src/domains/creator/vrm/StudioVrmMotionClipSection.tsx",
+      "apps/web/src/domains/creator/scene-3d/StudioMannequinDuoPartnerCard.tsx",
       "apps/web/src/domains/creator/studio-shared-3d-stage-document.ts",
     ],
   },

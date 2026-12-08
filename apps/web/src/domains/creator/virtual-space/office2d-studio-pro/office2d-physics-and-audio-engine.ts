@@ -8,6 +8,7 @@
 import {
   OFFICE2D_PHYSICS_LIMITS,
   packOffice2dBodiesToSoa,
+  unpackOffice2dBodiesFromSoa,
   type Office2dAvatarBody,
   type Office2dMoveInput,
   type Office2dPhysicsStepResult,
@@ -17,8 +18,10 @@ import {
 import {
   findPrivateRoomForPoint,
   normalizeWallAabb,
+  setSpatialAudioWasm64Runtime,
   type Office2dWallAabb,
 } from "./office2d-spatial-audio-occlusion";
+import type { StudioWasm64ExtendedSuiteRuntime } from "../../wasm64-runtime-bridge/wasm64-extended-suite-types";
 
 export {
   createDefaultOffice2dPhysicsWorld,
@@ -54,6 +57,39 @@ export {
 const MAX_SUBSTEP_DT = 1 / 60;
 const MAX_STEP_DT = 0.05;
 const STOP_SPEED_EPS = 0.75;
+
+let activeOffice2dWasmRuntime: StudioWasm64ExtendedSuiteRuntime | null = null;
+let sharedOffice2dWarmUpPromise: Promise<boolean> | null = null;
+
+/** Office2D 물리·음향 엔진이 사용할 Rust WASM64 런타임을 주입(또는 해제)한다. */
+export function setOffice2dPhysicsWasm64Runtime(
+  runtime: StudioWasm64ExtendedSuiteRuntime | null,
+): void {
+  activeOffice2dWasmRuntime = runtime;
+  setSpatialAudioWasm64Runtime(runtime);
+}
+
+/** 현재 등록된 Office2D WASM64 런타임 여부를 반환한다. */
+export function getOffice2dPhysicsWasm64Runtime(): StudioWasm64ExtendedSuiteRuntime | null {
+  return activeOffice2dWasmRuntime;
+}
+
+/** 동적 import로 WASM64 확장 스위트를 예열한다(실패 시 순수 TS 폴백 유지). */
+export function warmUpOffice2dPhysicsWasm64(): Promise<boolean> {
+  if (activeOffice2dWasmRuntime?.virtualSpaceSim) return Promise.resolve(true);
+  if (typeof fetch !== "function") return Promise.resolve(false);
+  if (!sharedOffice2dWarmUpPromise) {
+    sharedOffice2dWarmUpPromise = import("../../wasm64-runtime-bridge/wasm64-extended-suite-loader")
+      .then((mod) => mod.loadStudioWasm64ExtendedSuiteRuntime())
+      .then((runtime) => {
+        if (!runtime?.virtualSpaceSim) return false;
+        setOffice2dPhysicsWasm64Runtime(runtime);
+        return true;
+      })
+      .catch(() => false);
+  }
+  return sharedOffice2dWarmUpPromise;
+}
 
 function safeFinite(value: number, fallback = 0): number {
   return Number.isFinite(value) ? value : fallback;
@@ -217,6 +253,70 @@ export function stepOffice2dPhysicsWorld(
       activePrivateRoomId: findPrivateRoomForPoint(world.avatar.x, world.avatar.y, world.privateRooms)?.id ?? null,
       soaBuffer: packOffice2dBodiesToSoa(world.avatar, world.props),
     };
+  }
+
+  if (activeOffice2dWasmRuntime?.virtualSpaceSim) {
+    try {
+      const bodiesSoa = packOffice2dBodiesToSoa(world.avatar, world.props);
+      const wallsSoa = new Float32Array(world.walls.length * 5);
+      for (let w = 0; w < world.walls.length; w += 1) {
+        const wall = world.walls[w];
+        if (!wall) continue;
+        const box = normalizeWallAabb(wall);
+        const base = w * 5;
+        wallsSoa[base] = box.minX;
+        wallsSoa[base + 1] = box.minY;
+        wallsSoa[base + 2] = box.maxX;
+        wallsSoa[base + 3] = box.maxY;
+        wallsSoa[base + 4] = wall.blocksMovement ? 1 : 0;
+      }
+      const wasmRes = activeOffice2dWasmRuntime.virtualSpaceSim.stepOffice2dPhysicsSoa({
+        bodiesSoa,
+        bodyCount: 1 + world.props.length,
+        wallsSoa,
+        wallCount: world.walls.length,
+        worldWidth,
+        worldHeight,
+        dtSec: rawDt,
+        moveX: safeFinite(input.inputX, 0),
+        moveY: safeFinite(input.inputY, 0),
+        sprint: Boolean(input.sprint),
+      });
+      const unpacked = unpackOffice2dBodiesFromSoa(
+        wasmRes.bodiesSoa,
+        world.avatar,
+        world.props,
+        world.privateRooms,
+      );
+      const collidedWallIds: string[] = [];
+      for (let w = 0; w < world.walls.length; w += 1) {
+        if ((wasmRes.collidedWallFlags[w] ?? 0) !== 0 && world.walls[w]) {
+          collidedWallIds.push(world.walls[w]!.id);
+        }
+      }
+      const pushedPropIds: string[] = [];
+      for (let p = 0; p < world.props.length; p += 1) {
+        if ((wasmRes.pushedPropFlags[p] ?? 0) !== 0 && world.props[p]) {
+          pushedPropIds.push(world.props[p]!.id);
+        }
+      }
+      return {
+        state: {
+          ...world,
+          width: worldWidth,
+          height: worldHeight,
+          avatar: unpacked.avatar,
+          props: unpacked.props,
+        },
+        avatarMovedDistancePx: wasmRes.avatarMovedDistancePx,
+        collidedWallIds,
+        pushedPropIds,
+        activePrivateRoomId: unpacked.avatar.privateRoomId,
+        soaBuffer: wasmRes.bodiesSoa,
+      };
+    } catch {
+      // 런타임이 해제되었거나 예외가 발생하면 투명하게 순수 TypeScript 솔버로 폴백한다.
+    }
   }
 
   const clampedDt = Math.min(rawDt, MAX_STEP_DT);

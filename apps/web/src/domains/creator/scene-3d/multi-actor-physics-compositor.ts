@@ -5,6 +5,7 @@
  * 비관통 AABB 충돌 해소, 스프링 물리 및 3점 조명 스냅샷 내보내기를 제공한다.
  */
 
+import { getCachedExtendedSuiteRuntimeSlot } from "../wasm64-runtime-bridge/wasm64-cached-runtime-slots";
 import {
   MAX_HEAD_COUNT,
   MAX_STAGE_ACTORS,
@@ -232,6 +233,49 @@ export function resolveStageCollisions(stage: MultiActorStageState): StageCollis
   let props = [...rebindDependentProps(actors, stage.props)];
   const resolvedPairs: CollisionOverlapPair[] = [];
   let iterations = 0;
+
+  // Rust WASM64 가속기가 예열돼 있으면 초기 다중 캐릭터 AABB 분리 루프를 선형 메모리 커널로 선행 처리한다.
+  const wasmRuntime = getCachedExtendedSuiteRuntimeSlot();
+  if (wasmRuntime?.virtualSpaceSim?.solveMultiActorStageAabb3d && actors.length >= 2) {
+    try {
+      const count = actors.length;
+      const actorsSoa = new Float32Array(count * 8);
+      for (let i = 0; i < count; i += 1) {
+        const actor = actors[i]!;
+        const box = getActorAabb(actor);
+        const halfH = round3((box.maxY - box.minY) * 0.5);
+        const b = i * 8;
+        actorsSoa[b] = actor.position[0];
+        actorsSoa[b + 1] = halfH;
+        actorsSoa[b + 2] = actor.position[2];
+        actorsSoa[b + 3] = actor.halfExtents[0];
+        actorsSoa[b + 4] = halfH;
+        actorsSoa[b + 5] = actor.halfExtents[2];
+        actorsSoa[b + 6] = 0;
+        actorsSoa[b + 7] = 0;
+      }
+      const solved = wasmRuntime.virtualSpaceSim.solveMultiActorStageAabb3d({
+        actorsSoa,
+        actorCount: count,
+        propsSoa: new Float32Array(0),
+        propCount: 0,
+        snapGround: true,
+        maxIterations: 16,
+      });
+      if (solved.resolvedPairs > 0) {
+        actors = actors.map((actor, index) => ({
+          ...actor,
+          position: [
+            round3(solved.actorsSoa[index * 8] ?? actor.position[0]),
+            0,
+            round3(solved.actorsSoa[index * 8 + 2] ?? actor.position[2]),
+          ],
+        }));
+      }
+    } catch {
+      // WASM linear memory boundary or teardown fallback to pure JS solver below.
+    }
+  }
 
   for (let iter = 0; iter < 24; iter += 1) {
     let movedAny = false;

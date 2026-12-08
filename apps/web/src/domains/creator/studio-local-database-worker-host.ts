@@ -169,9 +169,17 @@ export function attachStudioLocalDatabaseWorkerHost(
         const value = await Reflect.apply(method, database, request.args);
         postSuccessOrTransportFailure(request, value);
       } catch (error) {
-        const { isStudioSqliteCorruption, wipeStudioSqliteOpfsDirectory } = await import("./studio-local-database"
-        );
+        const {
+          isStudioSqliteCorruption,
+          quarantineCorruptStudioSqliteImage,
+          wipeStudioSqliteOpfsDirectory,
+        } = await import("./studio-local-database");
         if (!isStudioSqliteCorruption(error) || request.kind !== "call") throw error;
+        try {
+          await quarantineCorruptStudioSqliteImage(undefined, `worker-rpc:${request.method}`);
+        } catch {
+          // Best-effort quarantine before closing & resetting the corrupt DB.
+        }
         try {
           await database.close();
         } catch {

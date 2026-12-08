@@ -1,16 +1,16 @@
 import { useCallback, useLayoutEffect, useRef, type UIEvent } from "react";
 import { readReviewScrollPosition, reviewScrollTarget, REVIEW_SCROLL_ORIGIN, type ReviewScrollPosition } from "./studio-review-viewport";
 
-export type ReviewComparePane = "left" | "right" | "overlay";
-const PANES: readonly ReviewComparePane[] = ["left", "right", "overlay"];
+export type ReviewComparePane = "left" | "right" | "overlay" | "wipe";
+const PANES: readonly ReviewComparePane[] = ["left", "right", "overlay", "wipe"];
 type PositionMap = Record<ReviewComparePane, ReviewScrollPosition>;
-const origin = (): PositionMap => ({ left: REVIEW_SCROLL_ORIGIN, right: REVIEW_SCROLL_ORIGIN, overlay: REVIEW_SCROLL_ORIGIN });
+const origin = (): PositionMap => ({ left: REVIEW_SCROLL_ORIGIN, right: REVIEW_SCROLL_ORIGIN, overlay: REVIEW_SCROLL_ORIGIN, wipe: REVIEW_SCROLL_ORIGIN });
 
 /** Ephemeral viewport only. No pixels, source URLs, draft text or authorization are persisted. */
 export function useReviewCompareViewport(layoutKey: string, linkMatchingPages: boolean, onResize?: () => void) {
   const onResizeRef = useRef(onResize);
   useLayoutEffect(() => { onResizeRef.current = onResize; }, [onResize]);
-  const nodes = useRef<Record<ReviewComparePane, HTMLDivElement | null>>({ left: null, right: null, overlay: null });
+  const nodes = useRef<Record<ReviewComparePane, HTMLDivElement | null>>({ left: null, right: null, overlay: null, wipe: null });
   const positions = useRef<PositionMap>(origin());
   const dimensions = useRef<Record<string, string>>({});
   const applied = useRef<Record<string, { left: number; top: number } | undefined>>({});
@@ -50,7 +50,7 @@ export function useReviewCompareViewport(layoutKey: string, linkMatchingPages: b
     if (target && Math.abs(node.scrollLeft - target.left) < 1 && Math.abs(node.scrollTop - target.top) < 1) return;
     const next = readReviewScrollPosition(node, positions.current[side]);
     positions.current[side] = next;
-    if (side === "overlay") return;
+    if (side === "overlay" || side === "wipe") return;
     lastSide.current = side;
     if (linkMatchingPages) {
       const other = side === "left" ? "right" : "left";
@@ -59,9 +59,11 @@ export function useReviewCompareViewport(layoutKey: string, linkMatchingPages: b
     }
   };
   const transition = (from: string, to: string) => {
-    if (to === "overlay" && from !== "overlay") positions.current.overlay = positions.current[lastSide.current];
-    if (from === "overlay" && to !== "overlay") {
-      positions.current.left = positions.current.overlay; positions.current.right = positions.current.overlay;
+    if ((to === "overlay" || to === "wipe") && from !== "overlay" && from !== "wipe") {
+      positions.current[to] = positions.current[lastSide.current];
+    }
+    if ((from === "overlay" || from === "wipe") && to !== "overlay" && to !== "wipe") {
+      positions.current.left = positions.current[from]; positions.current.right = positions.current[from];
     }
   };
   const reset = () => {

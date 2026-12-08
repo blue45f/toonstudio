@@ -651,6 +651,7 @@ export function StudioInspectorAsideShell({
                         groupId: element.groupId,
                       }))}
                       onApplyComp={model.onApplyLayerComp}
+                      onBatchExportPlan={(plan) => void model.onBatchExportLayerComps?.(plan)}
                       onApplyLayerTemplate={(inst, tpl) => {
                         setSharedDocumentNotice(null);
                         const nextEls = buildPageElementsFromInstantiatedTemplate(inst, { width: CANVAS_W, height: canvasH });

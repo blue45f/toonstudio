@@ -46,7 +46,7 @@ import {
 } from "./studio-animated-image-filter-runtime";
 import { resizableNodeProps } from "./studio-node-props";
 import { computePanelAutoFitPatch } from "./studio-panel-autofit";
-import { frozenStatus4Text } from "./studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "./status-i18n/studio-frozen4-status-i18n-core";
 import { resolveStudioImageFilterWorkerErrorFromCause } from "./status-i18n/studio-producer-error-i18n-filter-worker";
 import { sha256HexPortable } from "./studio-sha256";
 import { toKonvaSkewAttrs } from "./studio-skew";

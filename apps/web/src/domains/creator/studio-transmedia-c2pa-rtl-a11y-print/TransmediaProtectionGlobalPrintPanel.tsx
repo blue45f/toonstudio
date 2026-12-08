@@ -424,7 +424,7 @@ export function TransmediaProtectionGlobalPrintPanel(props: TransmediaProtection
             </label>
           </div>
           <p data-testid="tategaki-summary" role="status" className="text-xs text-fg-2 tabular-nums [word-break:keep-all]">
-            총 {tategakiResult.totalColumns}열 · 루비 {tategakiResult.rubyGroupCount}쌍 · 縦中横 {tategakiResult.tateChuYokoCount}건 · 금칙 보정 {tategakiResult.kinsokuAdjustments.length}건
+            총 {tategakiResult.totalColumns}열 · 작은 윗글자 {tategakiResult.rubyGroupCount}쌍 · 세로칸 가로눕힘 {tategakiResult.tateChuYokoCount}건 · 줄바꿈 보정 {tategakiResult.kinsokuAdjustments.length}건
             {tategakiResult.hasOverflow ? ` · 넘침 ${tategakiResult.overflowColumnCount}열` : " · 말풍선 내 수납"}
           </p>
         </div>

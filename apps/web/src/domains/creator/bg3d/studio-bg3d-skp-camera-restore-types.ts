@@ -6,6 +6,8 @@ import type { StudioBg3dThreeHierarchyEntity } from "./studio-bg3d-three-hierarc
 export interface StudioBg3dSkpCameraRequest {
   readonly scopeKey: string;
   readonly pageKey: string;
+  /** 원근 카메라의 FOV를 세로 화각 기준으로 해석해 추정 적용할 때 true. 기본값 false(원본 계약 유지). */
+  readonly allowPerspectiveVerticalFovEstimate?: boolean;
 }
 
 export type StudioBg3dSkpCameraResult =

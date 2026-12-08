@@ -1,12 +1,23 @@
 "use no memo";
 import { Eye, EyeOff, Film, MessageSquarePlus, PenTool, Compass, SunMedium, Wand2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { CHARACTER_CAMERA_FOCAL_PRESETS } from "../character-shaper/character-camera-optics-metrics";
 import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { getSharedShaderPipelinePrewarmer } from "@/shared/runtime/shader-pipeline-prewarmer";
 
+import { StudioShotReverseCameraDropper } from "./StudioShotReverseCameraDropper";
+
+import {
+  computeStageCameraMatrixTransform,
+  type StageCameraAngleId,
+  type StageCameraLensCategoryId,
+  type StageCameraOrbitDirId,
+  type StageCameraShotSizeId,
+} from "./studio-bg3d-camera-matrix";
+import { StudioUnifiedStageCameraMatrixPanel } from "./StudioUnifiedStageCameraMatrixPanel";
 import { STUDIO_BG3D_COMPOSITION_LENSES } from "./studio-bg3d-lens-composition";
 import {
   STUDIO_BG3D_WEBTOON_ATMOSPHERE_PRESETS,
@@ -41,6 +52,7 @@ import { QUICK_CAMERA_ANGLES, type StudioUnifiedStageHostLike } from "./studio-u
 import type { Bg3dWallCutawayConfig } from "./studio-bg3d-wall-cutaway-runtime";
 
 import { StageDialogueAxisGuard } from "./StageDialogueAxisGuard";
+import { StudioBg3dPerspectiveSyncControl } from "./StudioBg3dPerspectiveSyncControl";
 import { suggestScrollBalloonOrder } from "./studio-stage-continuity";
 
 type StageCastModels = NonNullable<StudioUnifiedStageHostLike["customModels"]>;
@@ -71,6 +83,63 @@ export function StudioUnifiedStageShotSection({
 }: StageCameraSectionProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
   const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
+  const [matrixShot, setMatrixShot] = useState<StageCameraShotSizeId>("bust");
+  const [matrixAngle, setMatrixAngle] = useState<StageCameraAngleId>("eye-level");
+  const [matrixOrbit, setMatrixOrbit] = useState<StageCameraOrbitDirId>("front-left");
+  const [matrixLens, setMatrixLens] = useState<StageCameraLensCategoryId>("standard");
+
+  useEffect(() => {
+    getSharedShaderPipelinePrewarmer().scheduleIdlePrewarm();
+  }, []);
+
+  const applyCameraMatrix = (patch: Partial<{
+    readonly shotId: StageCameraShotSizeId;
+    readonly angleId: StageCameraAngleId;
+    readonly orbitId: StageCameraOrbitDirId;
+    readonly lensId: StageCameraLensCategoryId;
+  }>) => {
+    const nextShot = patch.shotId ?? matrixShot;
+    const nextAngle = patch.angleId ?? matrixAngle;
+    const nextOrbit = patch.orbitId ?? matrixOrbit;
+    const nextLens = patch.lensId ?? matrixLens;
+    setMatrixShot(nextShot);
+    setMatrixAngle(nextAngle);
+    setMatrixOrbit(nextOrbit);
+    setMatrixLens(nextLens);
+
+    const subject = h.selectedCustomModel;
+    const subjectCenter: readonly [number, number, number] | undefined = subject?.position
+      ? [subject.position[0] ?? 0, subject.position[1] ?? 0, subject.position[2] ?? 0]
+      : undefined;
+    const subjectHeight = (subject?.scale?.[1] ?? 1) * 1.7;
+    const camTransform = computeStageCameraMatrixTransform({
+      shotId: nextShot,
+      angleId: nextAngle,
+      orbitId: nextOrbit,
+      lensId: nextLens,
+      subjectCenter,
+      subjectHeightMeters: subjectHeight,
+    });
+    const baseCamera = (h.sceneBaseDocument?.camera as Record<string, unknown> | undefined) ?? {};
+    const nextView = {
+      ...baseCamera,
+      position: [...camTransform.position] as [number, number, number],
+      target: [...camTransform.target] as [number, number, number],
+      fovDegrees: camTransform.fovDegrees,
+    };
+    const viewportApi = (
+      h.viewportApiRef as { readonly current?: { readonly applyView?: (view: unknown) => boolean } | null } | undefined
+    )?.current;
+    viewportApi?.applyView?.(nextView);
+    const commitCamera = h.commitCameraViewCommand as ((view: unknown, label?: string) => void) | undefined;
+    commitCamera?.(nextView, "4축 카메라 구도");
+    h.updateCameraLens?.((prev) => ({
+      ...prev,
+      position: [...camTransform.position],
+      target: [...camTransform.target],
+      fovDegrees: camTransform.fovDegrees,
+    }));
+  };
 
   const foreshorteningPlan = useMemo(
     () => computeForeshorteningCameraPlan(currentFov),
@@ -349,6 +418,15 @@ export function StudioUnifiedStageShotSection({
             </button>
           ) : null}
         </div>
+        {h.sceneBaseDocument?.camera ? (
+          <StudioBg3dPerspectiveSyncControl
+            camera={h.sceneBaseDocument.camera}
+            exportAspectRatio={h.sceneBaseDocument.output?.exportAspectRatio ?? null}
+            disabled={busy}
+            compact
+            onSyncCameraTo2dPerspective={h.onSyncCameraTo2dPerspective}
+          />
+        ) : null}
       </section>
 
       <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-angles-heading">
@@ -378,6 +456,15 @@ export function StudioUnifiedStageShotSection({
             </button>
           ))}
         </div>
+
+        <StudioUnifiedStageCameraMatrixPanel
+          matrixShot={matrixShot}
+          matrixAngle={matrixAngle}
+          matrixOrbit={matrixOrbit}
+          matrixLens={matrixLens}
+          busy={busy}
+          onApply={applyCameraMatrix}
+        />
         {Array.isArray(h.savedShots) && h.savedShots.length > 0 ? (
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {h.savedShots.map((shot, idx: number) => (
@@ -393,6 +480,8 @@ export function StudioUnifiedStageShotSection({
           </div>
         ) : null}
       </section>
+
+      <StudioShotReverseCameraDropper h={h} busy={busy} />
 
       <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-lighting-heading">
         <div className="mb-2 flex items-center gap-1.5">

@@ -1,3 +1,8 @@
+import {
+  downloadProductionCsv,
+  escapeProductionCsvCell,
+  serializeProductionCsvRows,
+} from "./production-csv-utils";
 import type {
   ProductionPersonalInboxItem,
   ProductionProjectSummary,
@@ -5,18 +10,7 @@ import type {
 
 export type PortfolioHealthFilter = "all" | "risk" | "healthy";
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
-export function escapeProductionLandingCsvCell(
-  raw: string | number | boolean | null | undefined,
-): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
+export const escapeProductionLandingCsvCell = escapeProductionCsvCell;
 
 export function parsePortfolioHealthFilterParam(
   raw: string | null,
@@ -55,22 +49,7 @@ export function buildProductionPortfolioCsv(
     item.processKey,
     item.dueAt ?? "",
   ]);
-  const lines = [header, ...projectRows, ...inboxRows].map((cols) =>
-    cols.map(escapeProductionLandingCsvCell).join(","),
-  );
-  return `\uFEFF${lines.join("\r\n")}`;
+  return serializeProductionCsvRows([header, ...projectRows, ...inboxRows]);
 }
 
-export function downloadProductionPortfolioCsv(
-  filename: string,
-  csvContent: string,
-): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  anchor.click();
-  globalThis.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
-}
+export const downloadProductionPortfolioCsv = downloadProductionCsv;

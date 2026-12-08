@@ -506,8 +506,31 @@ export function ComicLibraryPage() {
               </button>
             ) : null}
             <label className="w-full max-w-xs text-xs font-bold text-fg-3">
-              {bt("도서관 지역코드 (선택)", "Library region code (optional)")}
-              <input className={`${INPUT} mt-1`} value={region} onChange={(event) => setRegion(event.target.value)} placeholder={bt("예: 11 (서울), 비우면 전체", "E.g. 11 (Seoul); blank = all")} />
+              {bt("도서관 지역 (선택)", "Library region (optional)")}
+              <select
+                className={`${INPUT} mt-1`}
+                value={region}
+                onChange={(event) => setRegion(event.target.value)}
+              >
+                <option value="">{bt("전체 지역", "All regions")}</option>
+                <option value="11">{bt("서울", "Seoul")}</option>
+                <option value="21">{bt("부산", "Busan")}</option>
+                <option value="22">{bt("대구", "Daegu")}</option>
+                <option value="23">{bt("인천", "Incheon")}</option>
+                <option value="24">{bt("광주", "Gwangju")}</option>
+                <option value="25">{bt("대전", "Daejeon")}</option>
+                <option value="26">{bt("울산", "Ulsan")}</option>
+                <option value="29">{bt("세종", "Sejong")}</option>
+                <option value="31">{bt("경기", "Gyeonggi")}</option>
+                <option value="32">{bt("강원", "Gangwon")}</option>
+                <option value="33">{bt("충북", "Chungbuk")}</option>
+                <option value="34">{bt("충남", "Chungnam")}</option>
+                <option value="35">{bt("전북", "Jeonbuk")}</option>
+                <option value="36">{bt("전남", "Jeonnam")}</option>
+                <option value="37">{bt("경북", "Gyeongbuk")}</option>
+                <option value="38">{bt("경남", "Gyeongnam")}</option>
+                <option value="39">{bt("제주", "Jeju")}</option>
+              </select>
             </label>
           </div>
         </div>

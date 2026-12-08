@@ -190,6 +190,7 @@ const MODE_TIER_CATALOG: Readonly<Record<InferenceKind, ModeTierCatalog>> = Obje
     freePoolProviders: Object.freeze([
       "Cloudflare Workers AI (FLUX.1-schnell · FLUX.2-klein-4b)",
       "Google AI Studio 무료 티어",
+      "Canva 무료·팀 시안 템플릿",
     ]),
     freePoolQuota: {
       ko: "일 10,000 Neurons 무료 풀 + Google AI Studio 무료 할당 우선 소진",

@@ -162,7 +162,7 @@ export function ContactPage() {
       <SitePageHeader
         size="hero"
         icon={Mail}
-        eyebrow="CONTACT · CREATE SOMETHING TOGETHER"
+        eyebrow={bi("문의 · 함께 만드는 웹툰 환경", "CONTACT · CREATE SOMETHING TOGETHER")}
         title={bi("웹툰을 만드는 더 나은 환경, 함께.", "A better environment for making webtoons, together.")}
         description={bi(
           "문의 성격에 맞는 경로를 고르면 가장 빠르게 답을 받을 수 있어요. 이용 문제는 지원 센터에서, 투자와 제휴, 스폰서십은 비공개 비즈니스 센터에서 받아요.",
@@ -219,7 +219,7 @@ export function ContactPage() {
       </div>
 
       <section aria-labelledby="contact-after-title" className="mt-8 rounded-2xl border border-line/80 bg-panel/45 p-5 sm:mt-10 sm:p-6">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">AFTER YOU SEND</p>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{bi("문의 접수 후 진행 안내", "AFTER YOU SEND")}</p>
         <h2 id="contact-after-title" className="mt-2 font-display text-lg font-bold text-fg">
           {bi("보낸 뒤에는 이렇게 진행돼요", "What happens after you send")}
         </h2>
@@ -254,7 +254,7 @@ export function ContactPage() {
 
       <Section
         className="mt-10 sm:mt-12"
-        eyebrow="CHOOSE A PATH"
+        eyebrow={bi("문의 경로 선택", "CHOOSE A PATH")}
         title={bi("문의 성격에 맞는 전용 경로", "Dedicated paths matched to your inquiry")}
         desc={bi("공개해도 되는 제안과 오류는 제보 보드, 연락처가 담기는 사업 문의는 비공개 센터를 이용해 주세요.", "Use the feedback board for public-safe ideas and bugs, and the private center for business inquiries with contact details.")}
       >
@@ -268,7 +268,7 @@ export function ContactPage() {
 
       <Section
         className="mt-12 sm:mt-14"
-        eyebrow="WHAT WE WELCOME"
+        eyebrow={bi("환영하는 협업 주제", "WHAT WE WELCOME")}
         title={bi("이런 문의를 받아요", "We welcome these kinds of inquiries")}
         desc={bi("아래 주제라면 비즈니스 센터에서 비공개로 제안해 주세요.", "For these topics, send a private proposal through the business center.")}
       >

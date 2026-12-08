@@ -200,47 +200,47 @@
 [data-spectrum-palette="editorial-paper"] {
   color-scheme: light;
 
-  /* 85% 따뜻한 한지·아카이브 페이퍼 표면 (퍼플·네이비 틴트 0%) */
-  --spectrum-surface-canvas: oklch(0.98 0.006 85);
-  --spectrum-surface-panel: oklch(0.962 0.007 84);
-  --spectrum-surface-card: oklch(0.994 0.004 85);
-  --spectrum-surface-raised: oklch(0.935 0.009 82);
-  --spectrum-line: oklch(0.865 0.01 80);
+  /* 85% 따뜻한 한지·아카이브 페이퍼 표면 (#FAF8F3 -> #F3F0E8 -> #FFFFFF 대응, 퍼플·네이비 틴트 0%) */
+  --spectrum-surface-canvas: oklch(0.979 0.007 88);
+  --spectrum-surface-panel: oklch(0.953 0.011 85);
+  --spectrum-surface-card: oklch(0.999 0.002 85);
+  --spectrum-surface-raised: oklch(0.938 0.013 84);
+  --spectrum-line: oklch(0.875 0.013 82);
   --spectrum-line-strong: oklch(0.575 0.012 75);
   --spectrum-fg: oklch(0.185 0.01 65);
   --spectrum-fg-2: oklch(0.365 0.012 68);
   --spectrum-fg-3: oklch(0.465 0.012 70);
 
-  /* 10% 5대 도메인 딥 잉크 안료 시그니처 (한지 표면 WCAG AA >= 4.5:1) */
-  --spectrum-pigment-draw: oklch(0.495 0.175 28);
-  --spectrum-pigment-draw-soft: oklch(0.495 0.175 28 / 0.12);
-  --spectrum-pigment-draw-border: oklch(0.495 0.175 28 / 0.34);
-  --spectrum-pigment-draw-on: oklch(0.988 0.004 85);
+  /* 10% 5대 도메인 생동 안료 시그니처 (Zero-Violet · 한지 표면 WCAG AA >= 4.5:1) */
+  --spectrum-pigment-draw: oklch(0.495 0.18 28);
+  --spectrum-pigment-draw-soft: oklch(0.495 0.18 28 / 0.12);
+  --spectrum-pigment-draw-border: oklch(0.495 0.18 28 / 0.36);
+  --spectrum-pigment-draw-on: oklch(0.992 0.004 85);
 
-  --spectrum-pigment-3d: oklch(0.465 0.115 245);
-  --spectrum-pigment-3d-soft: oklch(0.465 0.115 245 / 0.12);
-  --spectrum-pigment-3d-border: oklch(0.465 0.115 245 / 0.34);
-  --spectrum-pigment-3d-on: oklch(0.988 0.004 85);
+  --spectrum-pigment-3d: oklch(0.465 0.138 245);
+  --spectrum-pigment-3d-soft: oklch(0.465 0.138 245 / 0.12);
+  --spectrum-pigment-3d-border: oklch(0.465 0.138 245 / 0.36);
+  --spectrum-pigment-3d-on: oklch(0.992 0.004 85);
 
-  --spectrum-pigment-character: oklch(0.475 0.098 72);
-  --spectrum-pigment-character-soft: oklch(0.475 0.098 72 / 0.12);
-  --spectrum-pigment-character-border: oklch(0.475 0.098 72 / 0.34);
-  --spectrum-pigment-character-on: oklch(0.988 0.004 85);
+  --spectrum-pigment-character: oklch(0.475 0.125 72);
+  --spectrum-pigment-character-soft: oklch(0.475 0.125 72 / 0.12);
+  --spectrum-pigment-character-border: oklch(0.475 0.125 72 / 0.36);
+  --spectrum-pigment-character-on: oklch(0.992 0.004 85);
 
-  --spectrum-pigment-market: oklch(0.46 0.106 158);
-  --spectrum-pigment-market-soft: oklch(0.46 0.106 158 / 0.12);
-  --spectrum-pigment-market-border: oklch(0.46 0.106 158 / 0.34);
-  --spectrum-pigment-market-on: oklch(0.988 0.004 85);
+  --spectrum-pigment-market: oklch(0.455 0.132 158);
+  --spectrum-pigment-market-soft: oklch(0.455 0.132 158 / 0.12);
+  --spectrum-pigment-market-border: oklch(0.455 0.132 158 / 0.36);
+  --spectrum-pigment-market-on: oklch(0.992 0.004 85);
 
-  --spectrum-pigment-collab: oklch(0.465 0.078 198);
-  --spectrum-pigment-collab-soft: oklch(0.465 0.078 198 / 0.12);
-  --spectrum-pigment-collab-border: oklch(0.465 0.078 198 / 0.34);
-  --spectrum-pigment-collab-on: oklch(0.988 0.004 85);
+  --spectrum-pigment-collab: oklch(0.46 0.105 198);
+  --spectrum-pigment-collab-soft: oklch(0.46 0.105 198 / 0.12);
+  --spectrum-pigment-collab-border: oklch(0.46 0.105 198 / 0.36);
+  --spectrum-pigment-collab-on: oklch(0.992 0.004 85);
 
   --spectrum-accent: var(--spectrum-pigment-draw);
   --spectrum-accent-2: var(--spectrum-pigment-3d);
   --spectrum-accent-soft: var(--spectrum-pigment-draw-soft);
-  --spectrum-on-accent: oklch(0.988 0.004 85);
+  --spectrum-on-accent: oklch(0.992 0.004 85);
 
   /* 스코프 내부 의미 토큰 브리지 */
   --color-canvas: var(--spectrum-surface-canvas);
@@ -668,23 +668,23 @@
   :root:where(:not([data-design-theme="contrast"])) [data-spectrum-palette="editorial-paper"] {
     --spectrum-pigment-draw: oklch(0.495 0.205 28);
     --spectrum-pigment-draw-soft: oklch(0.495 0.205 28 / 0.12);
-    --spectrum-pigment-draw-border: oklch(0.495 0.205 28 / 0.34);
+    --spectrum-pigment-draw-border: oklch(0.495 0.205 28 / 0.36);
 
-    --spectrum-pigment-3d: oklch(0.465 0.14 245);
-    --spectrum-pigment-3d-soft: oklch(0.465 0.14 245 / 0.12);
-    --spectrum-pigment-3d-border: oklch(0.465 0.14 245 / 0.34);
+    --spectrum-pigment-3d: oklch(0.465 0.165 245);
+    --spectrum-pigment-3d-soft: oklch(0.465 0.165 245 / 0.12);
+    --spectrum-pigment-3d-border: oklch(0.465 0.165 245 / 0.36);
 
-    --spectrum-pigment-character: oklch(0.475 0.122 72);
-    --spectrum-pigment-character-soft: oklch(0.475 0.122 72 / 0.12);
-    --spectrum-pigment-character-border: oklch(0.475 0.122 72 / 0.34);
+    --spectrum-pigment-character: oklch(0.475 0.15 72);
+    --spectrum-pigment-character-soft: oklch(0.475 0.15 72 / 0.12);
+    --spectrum-pigment-character-border: oklch(0.475 0.15 72 / 0.36);
 
-    --spectrum-pigment-market: oklch(0.46 0.132 158);
-    --spectrum-pigment-market-soft: oklch(0.46 0.132 158 / 0.12);
-    --spectrum-pigment-market-border: oklch(0.46 0.132 158 / 0.34);
+    --spectrum-pigment-market: oklch(0.455 0.158 158);
+    --spectrum-pigment-market-soft: oklch(0.455 0.158 158 / 0.12);
+    --spectrum-pigment-market-border: oklch(0.455 0.158 158 / 0.36);
 
-    --spectrum-pigment-collab: oklch(0.465 0.102 198);
-    --spectrum-pigment-collab-soft: oklch(0.465 0.102 198 / 0.12);
-    --spectrum-pigment-collab-border: oklch(0.465 0.102 198 / 0.34);
+    --spectrum-pigment-collab: oklch(0.46 0.13 198);
+    --spectrum-pigment-collab-soft: oklch(0.46 0.13 198 / 0.12);
+    --spectrum-pigment-collab-border: oklch(0.46 0.13 198 / 0.36);
   }
 }
 

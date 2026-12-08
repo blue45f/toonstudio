@@ -5,7 +5,7 @@
  * 카드 배치, 키보드/버튼 위치 스냅 이동, 화살표 연결, 서브보드 계층 드릴다운을 제공한다.
  */
 import { ArrowRight, FolderPlus, Link2, Move, Plus } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type PointerEvent } from "react";
 import {
   countNodesInSubtree,
   createNestedSubBoard,
@@ -17,11 +17,18 @@ import {
   type SpatialBoardNodeKind,
   type SpatialStoryBoardDocument,
 } from "../studio-spatial-story-board-canvas";
+import { StudioInfiniteMindmapViewport } from "./StudioInfiniteMindmapViewport";
+import {
+  buildCubicBezierEdgePath,
+  compileSpatialMindmapBranchToConti,
+  type CompiledMindmapBranchResult,
+} from "./studio-infinite-mindmap-engine";
 import "./plotr-story-atelier.css";
 
 export interface PlotrSpatialBoardViewProps {
   readonly document: SpatialStoryBoardDocument;
   readonly onChange: (next: SpatialStoryBoardDocument) => void;
+  readonly onCompileBranchToConti?: (compiled: CompiledMindmapBranchResult) => void;
 }
 
 const NODE_KIND_LABELS: Readonly<Record<SpatialBoardNodeKind, string>> = Object.freeze({
@@ -38,6 +45,7 @@ const BTN_BASE =
 export function PlotrSpatialBoardView({
   document,
   onChange,
+  onCompileBranchToConti,
 }: PlotrSpatialBoardViewProps) {
   const [activeBoardId, setActiveBoardId] = useState<string>(document.rootBoardId);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -47,6 +55,17 @@ export function PlotrSpatialBoardView({
   const [newBody, setNewBody] = useState("");
   const [newKind, setNewKind] = useState<Exclude<SpatialBoardNodeKind, "sub-board">>("scene-card");
   const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [compiledPreview, setCompiledPreview] = useState<CompiledMindmapBranchResult | null>(null);
+  const dragNodeRef = useRef<{
+    readonly pointerId: number;
+    readonly nodeId: string;
+    readonly startClientX: number;
+    readonly startClientY: number;
+    readonly originX: number;
+    readonly originY: number;
+    readonly zoom: number;
+    moved: boolean;
+  } | null>(null);
 
   const idCounterRef = useRef(1);
   const nextLocalId = (prefix: string) => {
@@ -171,6 +190,75 @@ export function PlotrSpatialBoardView({
     }
     setSelectedNodeId(node.id);
     setActiveGuides([]);
+  };
+
+  const handleCompileSelectedBranch = () => {
+    const compiled = compileSpatialMindmapBranchToConti({
+      nodes: boardNodes,
+      arrows: boardArrows,
+      selectedNodeId: selectedNode?.id ?? null,
+    });
+    setCompiledPreview(compiled);
+    setStatusNote(compiled.summaryKo);
+    onCompileBranchToConti?.(compiled);
+  };
+
+  const handleNodePointerDown = (
+    event: PointerEvent<HTMLDivElement>,
+    node: SpatialBoardNode,
+    zoom: number,
+  ) => {
+    dragNodeRef.current = {
+      pointerId: event.pointerId,
+      nodeId: node.id,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      originX: node.x,
+      originY: node.y,
+      zoom,
+      moved: false,
+    };
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // jsdom 등 포인터 캡처 미지원 환경 폴백
+    }
+  };
+
+  const handleNodePointerMove = (event: PointerEvent<HTMLDivElement>, node: SpatialBoardNode) => {
+    const drag = dragNodeRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || drag.nodeId !== node.id) return;
+    const dx = (event.clientX - drag.startClientX) / Math.max(0.25, drag.zoom);
+    const dy = (event.clientY - drag.startClientY) / Math.max(0.25, drag.zoom);
+    if (Math.hypot(dx, dy) > 3) drag.moved = true;
+    const snapped = snapCardWithElasticGuides(
+      node,
+      Math.max(12, Math.round(drag.originX + dx)),
+      Math.max(12, Math.round(drag.originY + dy)),
+      boardNodes.filter((n) => n.id !== node.id),
+      { snapThresholdPx: 14, preferredGapPx: 24 },
+    );
+    setActiveGuides(snapped.guides);
+    onChange({
+      ...document,
+      nodes: document.nodes.map((item) =>
+        item.id === node.id ? { ...item, x: snapped.x, y: snapped.y } : item,
+      ),
+    });
+  };
+
+  const handleNodePointerUp = (event: PointerEvent<HTMLDivElement>, node: SpatialBoardNode) => {
+    const drag = dragNodeRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || drag.nodeId !== node.id) return;
+    dragNodeRef.current = null;
+    if (drag.moved) {
+      setStatusNote(`"${node.titleKo}" 노드를 새 위치로 옮겼어요.`);
+    }
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // noop
+    }
   };
 
   const stageWidth = Math.max(760, ...boardNodes.map((n) => n.x + n.width + 64));
@@ -335,105 +423,143 @@ export function PlotrSpatialBoardView({
         </div>
       ) : null}
 
-      {/* 무한 공간 캔버스 스테이지 */}
-      <div className="plotr-spatial-stage max-h-[26rem]">
-        <div className="relative" style={{ width: `${stageWidth}px`, height: `${stageHeight}px` }}>
-          <svg
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full"
-          >
-            {activeGuides.map((guide, idx) =>
-              guide.axis === "x" ? (
-                <line
-                  key={`gx-${idx}`}
-                  x1={guide.positionPx}
-                  y1={0}
-                  x2={guide.positionPx}
-                  y2={stageHeight}
-                  stroke="var(--color-accent)"
-                  strokeDasharray="4 4"
-                  strokeWidth={1.5}
-                />
-              ) : (
-                <line
-                  key={`gy-${idx}`}
-                  x1={0}
-                  y1={guide.positionPx}
-                  x2={stageWidth}
-                  y2={guide.positionPx}
-                  stroke="var(--color-accent)"
-                  strokeDasharray="4 4"
-                  strokeWidth={1.5}
-                />
-              ),
-            )}
-            {resolvedArrows.map(({ arrow, geom }) => {
-              if (!geom) return null;
-              const d = `M ${geom.start[0]} ${geom.start[1]} Q ${geom.controlPoint[0]} ${geom.controlPoint[1]} ${geom.end[0]} ${geom.end[1]}`;
-              return (
-                <g key={arrow.id}>
-                  <path
-                    d={d}
-                    fill="none"
+      {/* 무한 팬/줌 마인드맵 스테이지 */}
+      <StudioInfiniteMindmapViewport
+        stageWidth={stageWidth}
+        stageHeight={stageHeight}
+        selectedNodeTitle={selectedNode?.titleKo ?? null}
+        nodeCount={boardNodes.length}
+        onCompileToConti={handleCompileSelectedBranch}
+      >
+        {(viewport) => (
+          <>
+            <svg
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+            >
+              {activeGuides.map((guide, idx) =>
+                guide.axis === "x" ? (
+                  <line
+                    key={`gx-${idx}`}
+                    x1={guide.positionPx}
+                    y1={0}
+                    x2={guide.positionPx}
+                    y2={stageHeight}
                     stroke="var(--color-accent)"
-                    strokeWidth={2}
+                    strokeDasharray="4 4"
+                    strokeWidth={1.5}
                   />
-                  <circle cx={geom.end[0]} cy={geom.end[1]} r={4} fill="var(--color-accent)" />
-                </g>
-              );
-            })}
-          </svg>
+                ) : (
+                  <line
+                    key={`gy-${idx}`}
+                    x1={0}
+                    y1={guide.positionPx}
+                    x2={stageWidth}
+                    y2={guide.positionPx}
+                    stroke="var(--color-accent)"
+                    strokeDasharray="4 4"
+                    strokeWidth={1.5}
+                  />
+                ),
+              )}
+              {resolvedArrows.map(({ arrow, geom }) => {
+                if (!geom) return null;
+                const bezier = buildCubicBezierEdgePath(
+                  geom.start,
+                  geom.end,
+                  arrow.curveOffsetPx ?? 0,
+                );
+                return (
+                  <g key={arrow.id}>
+                    <path
+                      data-testid={`mindmap-bezier-edge-${arrow.id}`}
+                      d={bezier.pathD}
+                      fill="none"
+                      stroke="var(--color-accent)"
+                      strokeWidth={2}
+                    />
+                    <circle cx={geom.end[0]} cy={geom.end[1]} r={4} fill="var(--color-accent)" />
+                  </g>
+                );
+              })}
+            </svg>
 
-          {boardNodes.map((node) => {
-            const isSelected = selectedNode?.id === node.id;
-            const isConnectSource = connectFromId === node.id;
-            return (
-              <div
-                key={node.id}
-                data-testid={`spatial-node-${node.id}`}
-                style={{
-                  left: `${node.x}px`,
-                  top: `${node.y}px`,
-                  width: `${node.width}px`,
-                  minHeight: `${node.height}px`,
-                }}
-                className={`absolute flex flex-col justify-between rounded-xl border p-2.5 text-left ${
-                  isConnectSource
-                    ? "border-cool bg-cool/10"
-                    : isSelected
-                      ? "border-accent bg-raised shadow-[inset_3px_0_0_var(--color-accent)]"
-                      : "border-line bg-card"
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => handleClickNode(node)}
-                  className="min-h-11 w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            {boardNodes.map((node) => {
+              const isSelected = selectedNode?.id === node.id;
+              const isConnectSource = connectFromId === node.id;
+              return (
+                <div
+                  key={node.id}
+                  data-testid={`spatial-node-${node.id}`}
+                  data-mindmap-interactive="true"
+                  onPointerDown={(e) => handleNodePointerDown(e, node, viewport.zoom)}
+                  onPointerMove={(e) => handleNodePointerMove(e, node)}
+                  onPointerUp={(e) => handleNodePointerUp(e, node)}
+                  style={{
+                    left: `${node.x}px`,
+                    top: `${node.y}px`,
+                    width: `${node.width}px`,
+                    minHeight: `${node.height}px`,
+                  }}
+                  className={`absolute flex cursor-move flex-col justify-between rounded-xl border p-2.5 text-left ${
+                    isConnectSource
+                      ? "border-cool bg-cool/10"
+                      : isSelected
+                        ? "border-accent bg-raised shadow-[inset_3px_0_0_var(--color-accent)]"
+                        : "border-line bg-card"
+                  }`}
                 >
-                  <span className="text-xs font-semibold text-accent">
-                    {NODE_KIND_LABELS[node.kind]}
-                  </span>
-                  <h4 className="mt-0.5 text-xs font-bold text-fg">{node.titleKo}</h4>
-                  <p className="mt-1 line-clamp-2 text-xs text-fg-2">{node.bodyKo}</p>
-                </button>
-                {node.kind === "sub-board" && node.targetSubBoardId ? (
                   <button
                     type="button"
-                    data-testid={`open-subboard-${node.targetSubBoardId}`}
-                    onClick={() => {
-                      setActiveBoardId(node.targetSubBoardId!);
-                      setSelectedNodeId(null);
-                    }}
-                    className={`${BTN_BASE} mt-2 w-full border-accent/40 bg-accent-soft text-accent`}
+                    onClick={() => handleClickNode(node)}
+                    className="min-h-11 w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
-                    하위 보드 열기
+                    <span className="text-xs font-semibold text-accent">
+                      {NODE_KIND_LABELS[node.kind]}
+                    </span>
+                    <h4 className="mt-0.5 text-xs font-bold text-fg">{node.titleKo}</h4>
+                    <p className="mt-1 line-clamp-2 text-xs text-fg-2">{node.bodyKo}</p>
                   </button>
-                ) : null}
-              </div>
-            );
-          })}
+                  {node.kind === "sub-board" && node.targetSubBoardId ? (
+                    <button
+                      type="button"
+                      data-testid={`open-subboard-${node.targetSubBoardId}`}
+                      onClick={() => {
+                        setActiveBoardId(node.targetSubBoardId!);
+                        setSelectedNodeId(null);
+                      }}
+                      className={`${BTN_BASE} mt-2 w-full border-accent/40 bg-accent-soft text-accent`}
+                    >
+                      하위 보드 열기
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </>
+        )}
+      </StudioInfiniteMindmapViewport>
+
+      {compiledPreview ? (
+        <div
+          data-testid="mindmap-compiled-preview"
+          className="space-y-1.5 rounded-xl border border-line bg-card p-3 text-xs"
+        >
+          <div className="flex items-center justify-between font-semibold text-fg">
+            <span>컴파일된 Plotr 대본 · {compiledPreview.cutCount}컷</span>
+            <button
+              type="button"
+              onClick={() => setCompiledPreview(null)}
+              className="min-h-8 rounded-md border border-line bg-panel px-2 text-xs text-fg-2"
+            >
+              미리보기 접기
+            </button>
+          </div>
+          <pre className="whitespace-pre-wrap rounded-lg border border-line bg-panel p-2 text-xs text-fg-2">
+            {compiledPreview.compiledScript}
+          </pre>
         </div>
-      </div>
+      ) : null}
     </section>
   );
 }

@@ -609,8 +609,8 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
           <div className="mt-2.5 border-t border-line pt-2.5">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="rounded border border-line bg-panel p-2">
-                <div className="text-xs font-bold text-fg">
-                  크리에이터 다이내믹 이모트 & 보행 스프라이트 (v13 RGBA)
+                <div className="text-xs font-bold text-fg [word-break:keep-all]">
+                  크리에이터 동적 감정 표현 & 보행 스프라이트
                 </div>
                 <div className="mt-1.5 grid grid-cols-2 gap-1.5">
                   {engineState.v13Emotes.map((emote) => {
@@ -652,8 +652,8 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
               </div>
 
               <div className="rounded border border-line bg-panel p-2">
-                <div className="text-xs font-bold text-fg">
-                  2.5D 아이소메트릭 인터랙티브 스튜디오 가구·존 프롭 (v13 RGBA)
+                <div className="text-xs font-bold text-fg [word-break:keep-all]">
+                  입체 작업실 상호작용 가구 · 공간 소품
                 </div>
                 <div className="mt-1.5 grid grid-cols-2 gap-1.5">
                   {engineState.v13Props.map((prop) => {

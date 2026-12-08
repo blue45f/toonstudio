@@ -242,6 +242,27 @@ function resolveShieldedExportCanvas(canvas: HTMLCanvasElement): HTMLCanvasEleme
   return copy;
 }
 
+export interface StudioExportC2paRuntimeConfig {
+  readonly enabled: boolean;
+  readonly aiContributionSource: "human" | "ai-assisted" | "ai-colorize" | "text-to-image" | "generative-fill" | "ai-background" | "ai-upscale";
+  readonly tdmOptOut: boolean;
+  readonly episodeTitle?: string;
+}
+
+let c2paRuntimeConfig: StudioExportC2paRuntimeConfig = {
+  enabled: false,
+  aiContributionSource: "human",
+  tdmOptOut: true,
+};
+
+export function setStudioExportC2paRuntimeConfig(next: StudioExportC2paRuntimeConfig): void {
+  c2paRuntimeConfig = { ...next };
+}
+
+export function getStudioExportC2paRuntimeConfig(): StudioExportC2paRuntimeConfig {
+  return c2paRuntimeConfig;
+}
+
 export async function canvasToBlob(
   canvas: HTMLCanvasElement,
   type = "image/png",
@@ -297,13 +318,23 @@ export async function canvasToBlob(
       const { embedRightsBomIntoPngBytes } = await import("./studio-unified-preflight-contract");
       const bytes = new Uint8Array(await taggedBlob.arrayBuffer());
       const embedded = embedRightsBomIntoPngBytes(bytes);
-      if (embedded.embedded) {
-        const owned = new Uint8Array(embedded.bytes.byteLength);
-        owned.set(embedded.bytes);
+      let workingBytes = embedded.embedded ? embedded.bytes : bytes;
+      if (c2paRuntimeConfig.enabled) {
+        const { injectPngC2paMetadataChunk } = await import("./studio-export-c2pa-embedder");
+        const injected = injectPngC2paMetadataChunk(workingBytes, {
+          episodeTitle: c2paRuntimeConfig.episodeTitle,
+          aiContributionSource: c2paRuntimeConfig.aiContributionSource,
+          tdmOptOut: c2paRuntimeConfig.tdmOptOut,
+        });
+        workingBytes = injected.bytes;
+      }
+      if (embedded.embedded || c2paRuntimeConfig.enabled) {
+        const owned = new Uint8Array(workingBytes.byteLength);
+        owned.set(workingBytes);
         return new Blob([owned.buffer], { type: "image/png" });
       }
     } catch {
-      // PNG 권한 청크 부착은 보조 메타데이터이므로 원본 PNG 출력을 깨뜨리지 않는다.
+      // PNG 권한/C2PA 청크 부착은 보조 메타데이터이므로 원본 PNG 출력을 깨뜨리지 않는다.
     }
   }
   return taggedBlob;

@@ -5,10 +5,12 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import type { PlatformId, Title, TitleCard } from "@/shared/lib/types";
 
+import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { AdultOverlay } from "@/shared/components/adult-overlay";
 import { AvailabilityDots } from "@/shared/components/availability";
 import { CoverImage } from "@/shared/components/cover-image";
+import { EditorialCoverMotif } from "@/shared/components/editorial-cover-motif";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { MiniPoster } from "@/shared/components/rank-row";
 import { Container } from "@/shared/components/section";
@@ -16,6 +18,7 @@ import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { RatingInline } from "@/shared/components/ui/stars";
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
+import { buildSafeCoverBackground } from "@/shared/lib/cover-fallback-palette";
 import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { buildWeeklyIcs, downloadIcs, titleToWeeklyIcsEvent } from "@/shared/lib/ics";
@@ -105,8 +108,21 @@ function CalendarCoverTile({
   readonly day: string;
   readonly index: number;
 }) {
-  const [coverFrom, coverTo] = title.cover ?? ["var(--color-panel)", "var(--color-canvas)"];
+  const safeBackground = buildSafeCoverBackground({ cover: title.cover, genres: title.genres, angleDeg: 145 });
   const glyph = title.title.replace(/[^\p{L}\p{N}]/gu, "").charAt(0) || "T";
+  const tileFallback = (
+    <span
+      aria-hidden="true"
+      data-cover-fallback="true"
+      className="relative grid size-full place-items-center overflow-hidden p-2 text-center"
+    >
+      <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-[oklch(0.96_0.012_85/0.28)]" />
+      <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,oklch(0.14_0.015_70/0)_20%,oklch(0.14_0.015_70/0.72)_100%)]" />
+      <span className="relative font-display text-3xl font-bold text-[oklch(0.97_0.012_85)] drop-shadow-[0_1px_8px_oklch(0.1_0.02_70/0.72)]">
+        {glyph}
+      </span>
+    </span>
+  );
 
   return (
     <Link
@@ -117,9 +133,7 @@ function CalendarCoverTile({
     >
       <span
         className="ink-cover ink-sheen relative block aspect-[3/4] w-full overflow-hidden rounded-lg bg-panel"
-        style={{
-          background: `linear-gradient(145deg, color-mix(in oklch, ${coverFrom} 82%, var(--color-panel)), color-mix(in oklch, ${coverTo} 78%, var(--color-canvas)))`,
-        }}
+        style={{ background: safeBackground }}
       >
         {isRenderableCoverUrl(title.coverImage) ? (
           <CoverImage
@@ -128,17 +142,11 @@ function CalendarCoverTile({
             priority={index < 6}
             srcSet={coverStandardSrcSet(title.coverImage)}
             sizes="(max-width: 639px) 46vw, (max-width: 1023px) 30vw, 14rem"
-            fallback={
-              <span aria-hidden="true" className="grid size-full place-items-center font-display text-3xl font-semibold text-fg/65">
-                {glyph}
-              </span>
-            }
+            fallback={tileFallback}
             className="absolute inset-0 size-full object-cover"
           />
         ) : (
-          <span aria-hidden="true" className="grid size-full place-items-center font-display text-3xl font-semibold text-fg/65">
-            {glyph}
-          </span>
+          tileFallback
         )}
         <span
           aria-hidden="true"
@@ -519,6 +527,8 @@ export function CalendarPage() {
         }
       />
 
+      <DiscoverHubNavTabs current="calendar" className="mb-4" />
+
       {!loading && !error ? (
         <details
           data-testid="calendar-today-pulse-disclosure"
@@ -532,7 +542,7 @@ export function CalendarPage() {
             className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden"
           >
             <span>{bt("오늘의 연재 펄스 · 7요일 컬러 리듬", "Today's release pulse · 7-day color rhythm")}</span>
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-fg-3">
+            <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-fg-3">
               <span>{todayLabel} · {todayCount.toLocaleString(locale)}{bt("편", "")}</span>
               <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
             </span>
@@ -688,7 +698,7 @@ export function CalendarPage() {
           <details className="group mt-10 hidden rounded-2xl border border-line bg-panel p-4 xl:block">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors hover:bg-raised [&::-webkit-details-marker]:hidden">
               <span>{bt("주간 전체 시간표 펼쳐 보기 (7요일 한눈에)", "Expand full weekly board (all 7 days)")}</span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-fg-3">
+              <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-fg-3">
                 <span>{totalScheduled.toLocaleString(locale)}{bt("편", " series")}</span>
                 <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
               </span>

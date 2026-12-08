@@ -1,4 +1,13 @@
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Check,
+  Maximize2,
+  MoveVertical,
+  X,
+} from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -25,6 +34,56 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 const OVERLAY_BUBBLE_TEXT_MEASURER = createCanvasBubbleTextMeasurer();
 
 type EditableEl = Extract<El, { type: "text" | "bubble" | "sticker" }>;
+
+function LetteringFormatIndicators({
+  align,
+  vertical,
+  autoShrinkText,
+}: {
+  readonly align: string;
+  readonly vertical: boolean;
+  readonly autoShrinkText: boolean;
+}) {
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-lg border border-line/70 bg-card/80 px-1.5 py-0.5 text-[11px] text-fg-2"
+      aria-label={`정렬 ${align === "right" ? "우측" : align === "center" ? "가운데" : "좌측"}, ${vertical ? "세로쓰기" : "가로쓰기"}, ${autoShrinkText ? "자동 맞춤 켜짐" : "기본 크기"}`}
+    >
+      <span
+        className={`inline-flex items-center rounded px-0.5 py-0.5 ${align === "left" ? "bg-accent-soft text-accent" : "text-fg-3"}`}
+        title="왼쪽 정렬"
+      >
+        <AlignLeft className="size-3" aria-hidden="true" />
+      </span>
+      <span
+        className={`inline-flex items-center rounded px-0.5 py-0.5 ${align === "center" || (align !== "left" && align !== "right") ? "bg-accent-soft text-accent" : "text-fg-3"}`}
+        title="가운데 정렬"
+      >
+        <AlignCenter className="size-3" aria-hidden="true" />
+      </span>
+      <span
+        className={`inline-flex items-center rounded px-0.5 py-0.5 ${align === "right" ? "bg-accent-soft text-accent" : "text-fg-3"}`}
+        title="오른쪽 정렬"
+      >
+        <AlignRight className="size-3" aria-hidden="true" />
+      </span>
+      <span
+        className={`inline-flex items-center gap-0.5 rounded px-1 py-0.5 [word-break:keep-all] ${vertical ? "bg-accent-soft font-semibold text-accent" : "text-fg-3"}`}
+        title={vertical ? "세로쓰기" : "가로쓰기"}
+      >
+        <MoveVertical className="size-3" aria-hidden="true" />
+        <span>{vertical ? "세로" : "가로"}</span>
+      </span>
+      <span
+        className={`inline-flex items-center gap-0.5 rounded px-1 py-0.5 [word-break:keep-all] ${autoShrinkText ? "bg-accent-soft font-semibold text-accent" : "text-fg-3"}`}
+        title="상자 자동 맞춤"
+      >
+        <Maximize2 className="size-3" aria-hidden="true" />
+        <span>맞춤</span>
+      </span>
+    </span>
+  );
+}
 
 function editableElement(el: El | undefined): EditableEl | null {
   return el && (el.type === "text" || el.type === "bubble" || el.type === "sticker") ? el : null;
@@ -329,7 +388,12 @@ export default function StudioTextEditOverlay({
       <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
         {el.type === "bubble" ? "말풍선 편집 중" : "글자 편집 중"}
       </span>
-      <span className="text-xs text-fg-2">
+      <LetteringFormatIndicators
+        align={visual.align}
+        vertical={Boolean("vertical" in el && el.vertical)}
+        autoShrinkText={Boolean("autoShrinkText" in el && el.autoShrinkText)}
+      />
+      <span className="text-xs text-fg-2 [word-break:keep-all]">
         단일 키(<kbd className="font-mono font-semibold text-fg">B·V·Space</kbd> 등)는 글자로 입력 ·{" "}
         <kbd className="font-mono font-semibold text-fg">Enter</kbd> 줄바꿈
       </span>
@@ -339,18 +403,20 @@ export default function StudioTextEditOverlay({
           data-testid="studio-text-edit-cancel"
           onMouseDown={(event) => event.preventDefault()}
           onClick={cancel}
-          className={`${buttonClass({ size: "sm", variant: "quiet" })} min-h-11 sm:min-h-8 pointer-coarse:min-h-11`}
+          className={`${buttonClass({ size: "sm", variant: "quiet" })} inline-flex items-center gap-1 min-h-11 sm:min-h-8 pointer-coarse:min-h-11`}
         >
-          취소 (Esc)
+          <X className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>취소 (Esc)</span>
         </button>
         <button
           type="button"
           data-testid="studio-text-edit-commit"
           onMouseDown={(event) => event.preventDefault()}
           onClick={commit}
-          className={`${buttonClass({ size: "sm", variant: "solid" })} min-h-11 sm:min-h-8 pointer-coarse:min-h-11`}
+          className={`${buttonClass({ size: "sm", variant: "solid" })} inline-flex items-center gap-1 min-h-11 sm:min-h-8 pointer-coarse:min-h-11`}
         >
-          편집 완료 (⌘Enter)
+          <Check className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>편집 완료 (⌘Enter)</span>
         </button>
       </div>
     </div>
@@ -457,7 +523,14 @@ export function StudioTextEditFallbackModal({
 
   const form = (
       <div className="w-full max-w-sm rounded-2xl border border-line bg-panel p-4">
-        <p className="mb-1 text-sm font-medium text-fg">{pendingText ? bt("새 글자", "Add text") : bt("텍스트 편집", "Edit text")}</p>
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-medium text-fg">{pendingText ? bt("새 글자", "Add text") : bt("텍스트 편집", "Edit text")}</p>
+          <LetteringFormatIndicators
+            align={"align" in el && typeof el.align === "string" ? el.align : "center"}
+            vertical={Boolean("vertical" in el && el.vertical)}
+            autoShrinkText={Boolean("autoShrinkText" in el && el.autoShrinkText)}
+          />
+        </div>
         <p className="mb-2 text-xs text-fg-3">
           단일 키(B·V·Space 등)는 글자로 입력 · Enter 줄바꿈 · 완료 ⌘Enter · 취소 Esc
         </p>
@@ -489,16 +562,18 @@ export function StudioTextEditFallbackModal({
         />
         {insertError && <p role="alert" className="mt-2 text-sm text-fg">{insertError}</p>}
         <div className="mt-2 flex justify-end gap-2">
-          <button type="button" onClick={onCancel} className={`${buttonClass({ size: "sm", variant: "quiet" })} min-h-11`}>
-            {bt("취소", "Cancel")}
+          <button type="button" onClick={onCancel} className={`${buttonClass({ size: "sm", variant: "quiet" })} inline-flex items-center gap-1 min-h-11`}>
+            <X className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>{bt("취소", "Cancel")}</span>
           </button>
           <button
             type="button"
             disabled={!canApply}
             onClick={apply}
-            className={`${buttonClass({ size: "sm", variant: "solid" })} min-h-11`}
+            className={`${buttonClass({ size: "sm", variant: "solid" })} inline-flex items-center gap-1 min-h-11`}
           >
-            {pendingText ? bt("원고에 추가", "Add to manuscript") : bt("적용", "Apply")}
+            <Check className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>{pendingText ? bt("원고에 추가", "Add to manuscript") : bt("적용", "Apply")}</span>
           </button>
         </div>
       </div>

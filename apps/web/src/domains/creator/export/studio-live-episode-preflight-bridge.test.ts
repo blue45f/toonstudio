@@ -356,7 +356,7 @@ describe("StudioWave100MasterCockpitCard 1-클릭 실원고 6대 출고 게이�
     );
 
     expect(screen.getByTestId("wave100-master-status-badge").textContent).toContain(
-      "Wave 100 Grand Mastery PASS",
+      "출고 준비 완료",
     );
     const btn = screen.getByTestId("wave100-run-live-preflight-btn");
     expect(btn.textContent).toContain("실원고 6대 출고 게이트 점검");
@@ -380,7 +380,7 @@ describe("StudioWave100MasterCockpitCard 1-클릭 실원고 6대 출고 게이�
     });
 
     const passportEl = screen.getByTestId("wave100-live-passport-hash");
-    expect(passportEl.textContent).toMatch(/출고 여권 SHA-256: [0-9a-f]{12} \(검증 완료\)/);
+    expect(passportEl.textContent).toMatch(/출고 진위 확인: [0-9a-f]{12} \(검증 완료\)/);
     expect(screen.getByTestId("wave100-live-preflight-summary").textContent).toContain("6/6 통과");
   });
 

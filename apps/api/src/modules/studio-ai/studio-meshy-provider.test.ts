@@ -182,7 +182,11 @@ describe("Meshy3dProvider", () => {
     await provider.submit({ schemaVersion, requestId: "legacy-views", mode: "multiview-to-3d", images: [image, image], options: { aiModel: "meshy-7" } } as never, signal);
     await provider.submit({ schemaVersion, requestId: "current-geometry", mode: "text-to-3d", prompt: "prop", options: { aiModel: "meshy-7.1" } } as never, signal);
     await provider.submit({ schemaVersion, requestId: "texture", mode: "texture-only", prompt: "ceramic", options: { inputTaskId: "task-1", aiModel: "meshy-7" } } as never, signal);
-    expect(bodies.map(body => body.ai_model)).toEqual(["meshy-7.1", "meshy-7.1", "meshy-7.1", "meshy-7.1", undefined]);
+    await provider.submit({ schemaVersion, requestId: "default-text", mode: "text-to-3d", prompt: "prop" } as never, signal);
+    await provider.submit({ schemaVersion, requestId: "default-img", mode: "image-to-3d", images: [image] } as never, signal);
+    await provider.submit({ schemaVersion, requestId: "default-views", mode: "multiview-to-3d", images: [image, image] } as never, signal);
+    await provider.submit({ schemaVersion, requestId: "explicit-latest", mode: "text-to-3d", prompt: "prop", options: { aiModel: "latest" } } as never, signal);
+    expect(bodies.map(body => body.ai_model)).toEqual(["meshy-7.1", "meshy-7.1", "meshy-7.1", "meshy-7.1", undefined, "meshy-7.1", "meshy-7.1", "meshy-7.1", "latest"]);
     expect(bodies[4]?.texture_model).toBe("meshy-7");
   });
 

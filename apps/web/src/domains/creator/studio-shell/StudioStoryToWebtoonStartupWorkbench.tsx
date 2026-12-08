@@ -3,6 +3,14 @@ import { useMemo, useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
+import type { PendingMotionTimelineSeedPayload } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+import type { PendingStudioScriptSeedPayload } from "../lettering/studio-pending-script-seed";
+import {
+  compileStoryToProductionFormats,
+  stageStoryToCanvasScriptSeed,
+  stageStoryToMotionSeed,
+  type BidirectionalStoryPanel,
+} from "../storyworld/studio-bidirectional-story-bridge";
 import type { StudioDefaultWorkspaceId } from "../studio-workspaces";
 import { TooningPlusAllInOneSection } from "./TooningPlusAllInOneSection";
 
@@ -260,11 +268,16 @@ function parseStoryOrFountainToWebtoonCuts(
 export function StudioStoryToWebtoonStartupWorkbench({
   locale,
   onSelectWorkspacePreset,
+  onInsertCanvasCuts,
+  onOpenMotionWebtoon,
 }: {
   readonly locale: "ko" | "en";
   readonly onSelectWorkspacePreset?: (workspaceId: StudioDefaultWorkspaceId) => void;
+  readonly onInsertCanvasCuts?: (seed: PendingStudioScriptSeedPayload) => void;
+  readonly onOpenMotionWebtoon?: (seed: PendingMotionTimelineSeedPayload) => void;
 }) {
   const ko = locale === "ko";
+  const [bridgeNote, setBridgeNote] = useState<string | null>(null);
   const [engineMode, setEngineMode] = useState<StoryToWebtoonEngineModeId>("llamagen-tooning-ai");
   const [layoutFormat, setLayoutFormat] = useState<StoryToWebtoonLayoutFormatId>("vertical-webtoon-scroll");
   const [selectedPresetId, setSelectedPresetId] = useState<string>(STORY_PRESETS[0].id);
@@ -685,11 +698,47 @@ export function StudioStoryToWebtoonStartupWorkbench({
                 ? `자동 분할 ${generatedCuts.length}컷 · 포맷: ${layoutFormat} · 총 쇼츠 길이 ${generatedCuts.reduce((acc, c) => acc + c.shortsDurationSec, 0).toFixed(1)}초`
                 : `Auto-split ${generatedCuts.length} panels · Format: ${layoutFormat} · Shorts duration ${generatedCuts.reduce((acc, c) => acc + c.shortsDurationSec, 0).toFixed(1)}s`}
             </span>
-            {onSelectWorkspacePreset ? (
-              <button type="button" data-testid="story-to-webtoon-apply-canvas" onClick={() => onSelectWorkspacePreset("storyboard")} className="rounded-md bg-accent px-2.5 py-1 text-xs font-bold text-on-accent hover:opacity-95">
-                {ko ? "이 컷 구성을 스튜디오 캔버스로 열기" : "Open Panel Plan in Studio Canvas"}
-              </button>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(() => {
+                const mapCuts = (): BidirectionalStoryPanel[] => generatedCuts.map((cut) => ({ cutNumber: cut.cutNumber, sceneTag: ko ? activePreset.labelKo : activePreset.labelEn, caption: ko ? cut.pose3dPresetKo : cut.pose3dPresetEn, speaker: ko ? cut.speakerKo : cut.speakerEn, dialogue: ko ? cut.dialogueKo : cut.dialogueEn, sfx: ko ? cut.sfxKo : cut.sfxEn, shot: cut.aspectRatio, cameraAngle: ko ? cut.shotAngleKo : cut.shotAngleEn, dwellSeconds: cut.shortsDurationSec }));
+                const title = ko ? activePreset.labelKo : activePreset.labelEn;
+                return (
+                  <>
+                    <button
+                      type="button"
+                      data-testid="story-to-webtoon-insert-canvas-cuts"
+                      onClick={() => {
+                        const seed = stageStoryToCanvasScriptSeed({ title, panels: mapCuts() });
+                        onInsertCanvasCuts?.(seed);
+                        setBridgeNote(ko ? `${seed.cutCount}컷을 캔버스 대기열에 담았어요.` : `Staged ${seed.cutCount} panels for Studio Canvas.`);
+                      }}
+                      className="min-h-11 rounded-md border border-accent/40 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent hover:brightness-110"
+                    >
+                      {ko ? "캔버스 컷 넣기" : "Insert Cuts to Canvas"}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="story-to-webtoon-open-motion-webtoon"
+                      onClick={() => {
+                        const { motionSeed } = compileStoryToProductionFormats({ title, panels: mapCuts() });
+                        const staged = stageStoryToMotionSeed(motionSeed);
+                        onOpenMotionWebtoon?.(staged);
+                        setBridgeNote(ko ? `${staged.episode.cuts.length}컷 모션 웹툰 시드를 준비했어요.` : `Prepared ${staged.episode.cuts.length}-panel Motion Webtoon seed.`);
+                      }}
+                      className="min-h-11 rounded-md border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg hover:border-accent/40"
+                    >
+                      {ko ? "모션 웹툰 열기" : "Open Motion Webtoon"}
+                    </button>
+                  </>
+                );
+              })()}
+              {onSelectWorkspacePreset ? (
+                <button type="button" data-testid="story-to-webtoon-apply-canvas" onClick={() => onSelectWorkspacePreset("storyboard")} className="min-h-11 rounded-md bg-accent px-2.5 py-1 text-xs font-bold text-on-accent hover:opacity-95">
+                  {ko ? "이 컷 구성을 스튜디오 캔버스로 열기" : "Open Panel Plan in Studio Canvas"}
+                </button>
+              ) : null}
+            </div>
+            {bridgeNote ? <p className="w-full text-[11px] font-semibold text-good">{bridgeNote}</p> : null}
           </div>
         </div>
 

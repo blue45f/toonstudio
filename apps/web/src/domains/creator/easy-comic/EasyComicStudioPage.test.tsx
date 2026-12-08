@@ -87,11 +87,31 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", () => {
     fireEvent.click(within(customizer).getByRole("button", { name: "머리색 버건디" }));
     expect(screen.getByTestId("easy-comic-status").textContent).toContain("모든 컷에 똑같이 반영");
 
-    // JSON 저장 및 예고편/프로 에디터 링크 확인
+    // JSON 저장 및 예고편/프로 에디터 링크 확인 + 실제 프로 에디터 핸드오프 클릭 크래시 없음 검증
     fireEvent.click(screen.getByRole("button", { name: "JSON 저장" }));
     expect(downloadSpy).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("link", { name: /예고편\(Google Flow\) 연결/ }).getAttribute("href")).toMatch(/^\/showcase\/promo\?/u);
-    expect(screen.getByRole("link", { name: /프로 에디터로 열기/ }).getAttribute("href")).toMatch(/^\/studio\/new\?/u);
+    const proLink = screen.getByRole("link", { name: /프로 에디터로 열기/ });
+    expect(proLink.getAttribute("href")).toMatch(/^\/studio\/new\?/u);
+    fireEvent.click(proLink);
+    const stagedRaw = window.sessionStorage.getItem("toonstudio.easy-comic.pending-handoff.v1");
+    expect(stagedRaw).toBeTruthy();
+    const staged = JSON.parse(stagedRaw!) as { cutCount: number; dialogueCount: number; panels: unknown[]; scriptText: string };
+    expect(staged.cutCount).toBe(4);
+    expect(staged.dialogueCount).toBeGreaterThan(0);
+    expect(staged.panels).toHaveLength(4);
+    expect(staged.scriptText).toContain("[컷 2 -");
+
+    const motionLink = screen.getByTestId("easy-comic-open-motion-link");
+    expect(motionLink.getAttribute("href")).toBe("/studio/motion-webtoon");
+    fireEvent.click(motionLink);
+    const motionSeedRaw = window.sessionStorage.getItem("toonstudio:pending-motion-timeline-seed");
+    expect(motionSeedRaw).toBeTruthy();
+    const motionSeed = JSON.parse(motionSeedRaw!) as {
+      episode: { cuts: Array<{ imageUrl: string }> };
+    };
+    expect(motionSeed.episode.cuts).toHaveLength(4);
+    expect(motionSeed.episode.cuts[0]?.imageUrl).toContain("data:image/svg+xml");
   });
 
   it("/studio/easy-comic 경로가 스튜디오 레지스트리에 정식으로 등록되고 /create 입구 카드와 연결된다", () => {
@@ -138,5 +158,31 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", () => {
     fireEvent.click(screen.getByTestId("easy-comic-readability-autofix-btn"));
     expect(screen.getByTestId("easy-comic-readability-badge").textContent).toBe("이슈 0건 · 통과");
     expect(screen.getByTestId("easy-comic-status").textContent).toContain("3번 컷 말풍선 위치를 다듬었어요");
+  });
+
+  it("세로 2분할, 다국어 말풍선 인플레이스 재생성, 출연진 회차 간 캐논 고정이 동작한다", () => {
+    window.localStorage.clear();
+    render(
+      <MemoryRouter initialEntries={["/studio/easy-comic"]}>
+        <EasyComicStudioPage />
+      </MemoryRouter>,
+    );
+
+    // 1. 세로 2분할
+    fireEvent.click(screen.getByTestId("easy-comic-split-vertical-btn"));
+    expect(screen.getByTestId("easy-comic-panel-5")).toBeTruthy();
+    expect(screen.getByTestId("easy-comic-status").textContent).toContain("세로 스크롤 2컷으로 나눴어요");
+
+    // 2. 다국어 말풍선 재생성 (원화 유지 + 겹침 회피)
+    fireEvent.click(screen.getByTestId("easy-comic-localize-bubble-btn"));
+    const dialogue = screen.getByLabelText("선택한 컷 대사 입력") as HTMLTextAreaElement;
+    expect(dialogue.value.length).toBeGreaterThan(0);
+
+    // 3. 출연진 외형 고정 저장 -> CharacterCanonSheet 기록
+    const customizer = screen.getByTestId("easy-comic-character-customizer");
+    fireEvent.click(within(customizer).getByText("캐릭터 외형 맞춤 (전 컷 일관 유지)"));
+    fireEvent.click(screen.getByTestId("easy-comic-save-cast-canon-btn"));
+    expect(screen.getByTestId("easy-comic-status").textContent).toContain("캐논 시트에 고정했어요");
+    expect(window.localStorage.getItem("toonspectrum:studio-character-canon:v1")).toContain("하늘");
   });
 });

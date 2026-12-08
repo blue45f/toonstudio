@@ -57,8 +57,8 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
             <p className="text-xs font-bold text-fg">
               CC0 2K PBR 표면 재질 카탈로그 ({STUDIO_BG3D_CC0_SURFACE_MATERIAL_CATALOG.length}종)
             </p>
-            <p className="text-xs text-fg-3">
-              Poly Haven 80 · ambientCG 2 · 2K 노멀/거칠기/AO/변위 320맵 연동
+            <p className="text-xs text-fg-3 [word-break:keep-all]">
+              돌·나무·바닥 등 실감 나는 표면 질감({STUDIO_BG3D_CC0_SURFACE_MATERIAL_CATALOG.length}종)을 한 번에 입혀 보세요.
             </p>
           </div>
           <button
@@ -159,7 +159,7 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
             <div
               className="grid max-h-56 grid-cols-2 gap-1.5 overflow-y-auto pr-1"
               role="group"
-              aria-label="CC0 2K PBR 표면 재질 목록"
+              aria-label="표면 질감 재질 목록"
             >
               {visibleMaterials.map((entry) => {
                 const isSelected = activeMaterialId === entry.id;
@@ -189,9 +189,11 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
                         {entry.labelKo}
                       </span>
                       <span className="mt-0.5 flex items-center gap-1 text-xs text-fg-3">
-                        <span>{entry.pbrMaps ? "2K PBR 4맵" : "2K 컬러"}</span>
+                        <span>{entry.pbrMaps ? "입체 질감 4종" : "기본 질감"}</span>
                         <span>·</span>
-                        <span>R {entry.roughness}</span>
+                        <span title={`거칠기 수치 ${entry.roughness}`}>
+                          {entry.roughness >= 0.7 ? "무광" : entry.roughness <= 0.3 ? "유광" : "보통"}
+                        </span>
                       </span>
                     </span>
                   </button>

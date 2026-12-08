@@ -137,7 +137,7 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
     { key: "curl", label: t("studio.character.groom.curl", "말림"), min: 0, max: 1, step: 0.05 },
     { key: "wave", label: t("studio.character.groom.wave", "물결"), min: 0, max: 1, step: 0.05 },
     { key: "taper", label: t("studio.character.groom.taper", "끝 가늘기"), min: 0, max: 1, step: 0.05 },
-    { key: "rootRotation", label: t("studio.character.groom.rotation", "뿌리 회전 (rad)"), min: -Math.PI, max: Math.PI, step: 0.05 },
+    { key: "rootRotation", label: t("studio.character.groom.rotation", "머리카락 시작 각도 (회전)"), min: -Math.PI, max: Math.PI, step: 0.05 },
   ] as const;
 
   return <section aria-label={t("studio.character.groom.panel", "헤어 가이드 편집")} className="space-y-3">

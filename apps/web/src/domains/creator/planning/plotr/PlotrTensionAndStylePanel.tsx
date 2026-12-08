@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import { PLOTR_ART_STYLE_PRESETS } from "./plotr-consistency-and-batch";
 import type { PlotrArtStyleDna, PlotrDocumentState } from "./plotr-types";
+import { ArtStyleVisualCards } from "./StoryVisualControlCards";
 
 export interface PlotrTensionAndStylePanelProps {
   readonly document: PlotrDocumentState;
@@ -101,32 +102,17 @@ export function PlotrTensionAndStylePanel({
         </div>
 
         <div className="space-y-2.5 rounded-xl border border-line bg-card p-3">
-          <h4 className="text-xs font-bold text-fg">작품 공통 그림체 (8종 + 내 프리셋)</h4>
-          <div className="flex flex-wrap gap-1.5">
-            {[...PLOTR_ART_STYLE_PRESETS, ...document.customStylePresets].map((preset) => {
-              const active = document.artStyle.labelKo === preset.labelKo;
-              return (
-                <button
-                  key={`${preset.presetId}-${preset.labelKo}`}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() =>
-                    onUpdateDocument(
-                      (prev) => ({ ...prev, artStyle: preset }),
-                      `작품 전체 그림체를 '${preset.labelKo}'로 설정했어요.`,
-                    )
-                  }
-                  className={`${BTN} ${
-                    active
-                      ? "border-accent bg-accent text-on-accent"
-                      : "border-line bg-panel text-fg-2 hover:text-fg"
-                  }`}
-                >
-                  {preset.labelKo}
-                </button>
-              );
-            })}
-          </div>
+          <h4 className="text-xs font-bold text-fg">작품 공통 그림체 (8종 비주얼 DNA + 내 프리셋)</h4>
+          <ArtStyleVisualCards
+            presets={[...PLOTR_ART_STYLE_PRESETS, ...document.customStylePresets]}
+            activeLabelKo={document.artStyle.labelKo}
+            onSelect={(preset) =>
+              onUpdateDocument(
+                (prev) => ({ ...prev, artStyle: preset }),
+                `작품 전체 그림체를 '${preset.labelKo}'로 설정했어요.`,
+              )
+            }
+          />
           <div className="flex gap-1.5">
             <input
               type="text"

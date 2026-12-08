@@ -340,4 +340,14 @@ describe("CreatorAdaptiveOnboardingGate", () => {
     await act(async () => { render(gateUi()); });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("renders AiNextStepCopilotBar on preview step and jumps to recommended step in 1 click", async () => {
+    render(gateUi());
+    await fillWorkspace();
+    expect(screen.getByTestId("ai-next-step-copilot-bar")).toBeTruthy();
+    expect(screen.getByText("지금 상황에 가장 빠른 다음 1단계")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("ai-copilot-primary-action"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByTestId("gate-location").textContent).toMatch(/^\/(?:studio|production|story-lab)/);
+  });
 });

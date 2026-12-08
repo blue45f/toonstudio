@@ -96,7 +96,7 @@ export function RandomPage() {
       <SiteContextualSubNav pathnameOverride="/random" className="mb-6" />
       <header className="mx-auto max-w-2xl text-center">
         <span className="mx-auto grid size-14 place-items-center rounded-2xl border border-accent/30 bg-accent-soft text-accent">
-          <Shuffle size={26} className={phase === "loading" ? "motion-safe:animate-pulse" : ""} aria-hidden="true" />
+          <Shuffle size={26} className={phase === "loading" ? "text-accent transition-transform duration-200 motion-reduce:transition-none" : ""} aria-hidden="true" />
         </span>
         <p className="eyebrow mt-4 text-accent">RANDOM DISCOVERY</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl">

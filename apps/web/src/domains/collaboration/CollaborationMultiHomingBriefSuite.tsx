@@ -1,6 +1,5 @@
 /**
- * Asana (멀티호밍 단일 과업 다중 보드 연결) + Notion (동기화 브리프 블록 & 최소 권한 원고 격리)
- * 역공학 내재화 컴포넌트 (`CollaborationPostPage.tsx` 탑재).
+ * 멀티 보드 브리프 동기화 및 최소 권한 원고 격리 컴포넌트 (`CollaborationPostPage.tsx` 탑재).
  */
 
 import { useMemo, useState } from "react";
@@ -64,17 +63,17 @@ export function CollaborationMultiHomingBriefSuite({
     <section
       data-testid="collaboration-multi-homing-brief-suite"
       aria-label={bt(
-        "Asana·Notion 역공학 멀티호밍 과업 브리프 및 최소 권한 원고 격리",
-        "Multi-Homing Task Brief & Least-Privilege Manuscript Isolation"
+        "멀티 보드 과업 브리프 동기화 및 최소 권한 원고 격리",
+        "Multi-Board Task Brief Sync & Least-Privilege Manuscript Isolation"
       )}
-      className="rounded-2xl border border-line bg-panel p-6"
+      className="rounded-2xl border border-line bg-panel p-6 [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-accent">
               <Compass className="size-3.5" aria-hidden="true" />
-              {bt("Asana Multi-Homing · Notion Synced Block 내재화", "Asana Multi-Homing · Notion Synced Block")}
+              {bt("멀티 보드 동기화 · 최소 권한 원고 격리", "Multi-Board Sync · Scoped Brief Blocks")}
             </span>
             <span
               data-testid="multi-homing-score-badge"
@@ -102,6 +101,60 @@ export function CollaborationMultiHomingBriefSuite({
         </div>
       </div>
 
+      {/* 4노드 브리프 동기화 허브 SVG */}
+      <div className="mt-4 rounded-xl border border-line bg-raised/35 p-3">
+        <svg viewBox="0 0 600 92" className="w-full" aria-hidden="true">
+          {[
+            { idx: 0, x: 10, label: bt("공고 보드", "Public Gig") },
+            { idx: 1, x: 158, label: bt("채용 슬롯", "Recruiting") },
+            { idx: 2, x: 306, label: bt("제작 칸반", "Production") },
+            { idx: 3, x: 454, label: bt("스튜디오 좌석", "Studio Seat") },
+          ].map((node) => {
+            const active = evaluation.boards[node.idx]?.synced ?? false;
+            const cx = node.x + 68;
+            return (
+              <g key={node.idx}>
+                <path
+                  d={`M300 28 C 300 44, ${cx} 36, ${cx} 52`}
+                  fill="none"
+                  stroke={active ? "var(--color-accent)" : "var(--color-line-strong)"}
+                  strokeWidth={active ? "2" : "1.2"}
+                  strokeDasharray={active ? undefined : "4 3"}
+                />
+                <rect
+                  x={node.x}
+                  y="52"
+                  width="136"
+                  height="32"
+                  rx="8"
+                  fill={active ? "var(--color-accent)" : "var(--color-panel)"}
+                  fillOpacity={active ? 0.14 : 1}
+                  stroke={active ? "var(--color-accent)" : "var(--color-line)"}
+                  strokeWidth="1.2"
+                />
+                <text x={cx} y="72" textAnchor="middle" fill="var(--color-fg)" fontSize="11" fontWeight="700">
+                  {node.label}
+                </text>
+              </g>
+            );
+          })}
+          <rect
+            x="196"
+            y="6"
+            width="208"
+            height="26"
+            rx="13"
+            fill={evaluation.isolationSafe ? "var(--color-good)" : "var(--color-warn)"}
+            fillOpacity="0.16"
+            stroke={evaluation.isolationSafe ? "var(--color-good)" : "var(--color-warn)"}
+            strokeWidth="1.4"
+          />
+          <text x="300" y="23" textAnchor="middle" fill="var(--color-fg)" fontSize="11" fontWeight="700">
+            {bt("단일 브리프 원장", "Unified Brief Ledger")} ({evaluation.syncedBoardCount}/4)
+          </text>
+        </svg>
+      </div>
+
       {/* 4대 멀티호밍 보드 카드 */}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {evaluation.boards.map((board) => (
@@ -122,7 +175,7 @@ export function CollaborationMultiHomingBriefSuite({
                   aria-pressed={board.synced}
                   data-testid={`toggle-multi-home-${board.id}`}
                   onClick={() => toggleBoard(board.id)}
-                  className={`rounded-lg border px-2 py-0.5 text-xs font-bold ${
+                  className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 py-1 text-xs font-bold ${
                     board.synced
                       ? "border-good/40 bg-good/10 text-good"
                       : "border-line bg-panel text-fg-3"
@@ -137,10 +190,10 @@ export function CollaborationMultiHomingBriefSuite({
               </p>
             </div>
             <div className="mt-2.5 flex items-center justify-between border-t border-line/60 pt-2">
-              <span className="font-mono text-xs text-fg-3">{board.routePath}</span>
+              <span className="text-xs font-medium text-fg-3">{bt(board.destinationLabelKo, board.destinationLabelEn)}</span>
               <Link
                 href={board.routePath}
-                className="text-xs font-bold text-accent hover:underline"
+                className="inline-flex min-h-11 items-center text-xs font-bold text-accent hover:underline"
               >
                 {bt("보드 열기 →", "Open board →")}
               </Link>
@@ -149,7 +202,7 @@ export function CollaborationMultiHomingBriefSuite({
         ))}
       </div>
 
-      {/* Notion 스타일 동기화 브리프 블록 옵션 */}
+      {/* 동기화 브리프 블록 옵션 */}
       <div className="mt-4 flex flex-wrap gap-3 rounded-xl border border-line bg-raised/40 p-3 text-xs text-fg-2">
         <label className="inline-flex items-center gap-1.5">
           <input

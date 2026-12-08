@@ -26,11 +26,8 @@ import { pageDisplayName } from "./studio-page-meta";
 import { parseStudioProjectFile } from "./studio-project-file";
 import { normalizeStudioPublishCompliance } from "./studio-publish-compliance";
 import { StudioDocumentRuntimeContext } from "./studio-router/studio-document-runtime-context";
-import { normalizeStudioWriterRoomDocument } from "./studio-writer-room";
-import {
-  StudioScrollScenarioPreviewPanelStack,
-  StudioThreeDPreviewPanelStack,
-} from "./StudioThreeDPreviewPanelStack";
+import { normalizeStudioWriterRoomDocument } from "./writer-room/studio-writer-room-normalize";
+import { StudioScrollScenarioPreviewPanelStack, StudioThreeDPreviewPanelStack } from "./StudioThreeDPreviewPanelStack";
 
 import type { StudioAiSettings, StudioTextAiProvenance } from "./ai/studio-ai-client";
 import type { StudioAiComicComposerHandoff } from "./ai/studio-ai-comic-composer-handoff";
@@ -42,9 +39,7 @@ import type { StudioDrawingPracticeStartRequest } from "./StudioReferencePanel";
 import type { StudioBg3dSceneDocument } from "./bg3d/studio-bg3d-scene-document";
 import type { StudioBg3dShotBatchRecoveryScope } from "./bg3d/studio-bg3d-shot-batch-plan";
 import type { MotionCutImage } from "./export/studio-motion-export";
-import type {
-  StudioBg3dAiMethodReferenceCapture,
-} from "./scene-3d/studio-3d-ai-reference-handoff";
+import type { StudioBg3dAiMethodReferenceCapture } from "./scene-3d/studio-3d-ai-reference-handoff";
 import type { StudioBg3dInsertHandler, StudioVrmInsertHandler } from "./scene-3d/studio-3d-insert-controller";
 import type {
   StudioAutoActionExecutionProgress,
@@ -82,8 +77,10 @@ import type {
   StudioPublishComplianceResult,
 } from "./studio-publish-compliance";
 import type {
-  StudioPublishPackagePlan,
   StudioPublishPackageSettings,
+} from "./publish-package/settings";
+import type {
+  StudioPublishPackagePlan,
 } from "./studio-publish-package";
 import type {
   StudioPublishAiUsage,

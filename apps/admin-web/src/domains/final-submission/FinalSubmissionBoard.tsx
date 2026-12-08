@@ -46,7 +46,7 @@ function FinalSubmissionWorkspace({ userIdentity }: { userIdentity: string }) {
   if (denied) return <div className="final-submission"><SubmissionError error={error || "개인 점검 보드 접근 권한을 확인하지 못했어요."} /></div>;
 
   return <div className="final-submission">
-    <div className="fs-heading"><div><p className="fs-eyebrow">TOONSTUDIO · SUBMISSION READINESS</p><h1>모두의 창업 1R 최종 제출</h1><p className="fs-muted">최신 파일, 실제 제출 근거, 남은 보완사항을 한곳에서 확인해요.</p></div><span className="fs-privacy">현재 관리자 계정의 개인 보드</span></div>
+    <div className="fs-heading"><div><p className="fs-eyebrow">툰스튜디오 · 최종 제출 점검</p><h1>모두의 창업 1R 최종 제출</h1><p className="fs-muted">최신 파일, 실제 제출 근거, 남은 보완사항을 한곳에서 확인해요.</p></div><span className="fs-privacy">현재 관리자 계정의 개인 보드</span></div>
     {loading && <p className="fs-notice" role="status">관리자 권한과 개인 저장 기록을 확인하고 있어요. 확인하는 동안에는 기록을 숨겨요.</p>}
     {!accessVerified && !loading && <><SubmissionError error={error} /><button type="button" className="fs-button" onClick={() => void reload(true)}>권한과 저장 기록 다시 확인</button></>}
     <div hidden={!accessVerified} inert={!accessVerified || loading} aria-busy={loading}>

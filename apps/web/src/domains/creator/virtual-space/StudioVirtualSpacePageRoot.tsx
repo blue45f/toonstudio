@@ -1,5 +1,7 @@
+import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { SpaceAccessGuardGlyph } from "./VirtualOfficeVisualDiagrams";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { Container } from "@/shared/components/section";
@@ -256,11 +258,27 @@ export function StudioVirtualSpacePage({ projectIdOverride, homeHeader, personal
     ? readStudioVirtualSpaceLastPosition(decodedProjectId)
     : null;
   const resumeDecision = studioVirtualSpaceResumeDecision(resumeRecord, currentPlaceId);
-  // 게이트는 입장 전에만 평가한다. 이미 들어간 뒤에는 장소가 바뀔 때마다
-  // 직전 기록이 잠시 어긋나 보여도 로비로 되돌리지 않는다.
+  const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const sessionActiveKey = `toonspectrum:virtual-space:session-active:${decodedProjectId}`;
+  const returningInSession = useMemo(() => {
+    if (searchParams.has("zone") || searchParams.has("place") || searchParams.get("worldEdit") === "1") return true;
+    try {
+      return typeof window !== "undefined" && window.sessionStorage.getItem(sessionActiveKey) === "1";
+    } catch {
+      return false;
+    }
+  }, [searchParams, sessionActiveKey]);
+  // 게이트는 새 탭 최초 입장 전에만 평가한다. 3D 작업실 등 하위 경로를 다녀왔거나 이미 입장한 뒤에는 로비로 되돌리지 않는다.
   const enteredRef = useRef(false);
-  const resumeGate = resumeDecision === "ask" && !resumeChoiceMade && !enteredRef.current;
-  if (!entryOpen && !resumeGate) enteredRef.current = true;
+  const resumeGate = resumeDecision === "ask" && !resumeChoiceMade && !enteredRef.current && !returningInSession && !lobbyRequested;
+  if (!entryOpen && !resumeGate) {
+    enteredRef.current = true;
+    try {
+      if (typeof window !== "undefined") window.sessionStorage.setItem(sessionActiveKey, "1");
+    } catch {
+      // sessionStorage 접근 불가 환경에서는 ref 가드만 유지한다.
+    }
+  }
   // 같은 장소 복원은 묻지 않는다: Experience가 마운트되기 전, 렌더 단계에서 세션 위치로 심어 둔다.
   const seededResumeRef = useRef<string | null>(null);
   if (
@@ -338,8 +356,13 @@ export function StudioVirtualSpacePage({ projectIdOverride, homeHeader, personal
     return (
       <Container size="wide" className="py-10">
         <section className="rounded-3xl border border-line bg-card p-6" role="alert">
-          <h1 className="text-xl font-bold">{bt("프로젝트를 찾을 수 없어요.", "Project not found.")}</h1>
-          <Link href="/studio" className={buttonClass({ className: "mt-5" })}>
+          <SpaceAccessGuardGlyph />
+          <h1 className="inline-flex items-center gap-2 text-xl font-bold">
+            <AlertTriangle className="size-5 text-warn" aria-hidden="true" />
+            {bt("프로젝트를 찾을 수 없어요.", "Project not found.")}
+          </h1>
+          <Link href="/studio" className={buttonClass({ className: "mt-5 inline-flex items-center gap-1.5" })}>
+            <ArrowLeft className="size-4" aria-hidden="true" />
             {bt("내 작업으로", "Go to My work")}
           </Link>
         </section>

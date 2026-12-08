@@ -295,8 +295,8 @@ export function MotionWebtoonAudioEnvelopeScrubber(
         data-testid="mw-envelope-stage"
         role="group"
         aria-label={t(
-          "BGM 덕킹 엔벨로프 및 효과음·대사 타임라인 스크럽 바",
-          "BGM ducking envelope and SFX/dialogue timeline scrubber",
+          "배경음악 볼륨 자동 조절 및 효과음·대사 위치 조절 바",
+          "BGM volume ducking and SFX/dialogue timeline scrubber",
         )}
         onPointerDown={(e) => startDrag({ kind: "playhead" }, e)}
         onPointerMove={handleStagePointerMove}
@@ -375,7 +375,7 @@ export function MotionWebtoonAudioEnvelopeScrubber(
           type="button"
           data-testid="mw-envelope-ducking-handle"
           aria-label={t(
-            `BGM 덕킹 깊이 조절 (${geometry.duckingDb}dB)`,
+            `대사 중 배경음악 줄이기 깊이 (${geometry.duckingDb}dB)`,
             `Adjust BGM ducking depth (${geometry.duckingDb}dB)`,
           )}
           onPointerDown={(e) => startDrag({ kind: "ducking" }, e)}

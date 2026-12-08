@@ -1,4 +1,6 @@
+import { Headphones, Radio, Sun, Volume2, VolumeX, Waves } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { AmbientAudioWaveBarsSvg, SpatialSoundIsolationConeSvg } from "./VirtualOfficeVisualDiagrams";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { studioHuddleAudioFocusSnapshot, subscribeStudioHuddleAudioFocus } from "../live/huddle/studio-p2p-huddle-audio-focus";
 import { StudioVirtualAmbientAudioController, type StudioAmbientAudioSnapshot, type StudioAmbientPauseReason } from "./studio-virtual-space-ambient-audio";
@@ -230,14 +232,21 @@ export function StudioVirtualSpaceAmbientAudio({
     data-daylight-period={daylightAmbience.daylight.period}
     data-daylight-ambience-mode={daylightMode}
   >
-    <h2>{bt("환경음", "Ambient sound")}</h2>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="inline-flex items-center gap-1.5">
+        {audio.enabled ? <Volume2 className="size-4 text-accent" aria-hidden="true" /> : <VolumeX className="size-4 text-fg-2" aria-hidden="true" />}
+        {bt("환경음", "Ambient sound")}
+      </h2>
+      <AmbientAudioWaveBarsSvg active={audio.phase === "playing" || audio.enabled} ducked={ducked} gainPercent={clampedVolumePercent} maxPercent={maxGainPercent} />
+    </div>
     <p>{bt("기본은 꺼짐 상태예요. 직접 켠 환경음은 내 기기에서만 들리며 음량은 최대 25% 이하로 잔잔하게 제한돼요.", "Off by default. Ambient sound plays only when you turn it on, on this device, capped at 25% gain.")}</p>
     <div
       className="my-2 rounded-lg border border-line bg-card p-2.5"
       data-testid="studio-vspace-daylight-ambience-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-fg">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+          <Sun className="size-3.5 text-warn" aria-hidden="true" />
           {bt("24시간 자연광 연동 빗소리·연필 사각임", "24h daylight-linked rain & pencil ambience")}
         </span>
         <span className="tabular-nums text-fg-2" data-testid="studio-vspace-daylight-ambience-readout">
@@ -321,7 +330,7 @@ export function StudioVirtualSpaceAmbientAudio({
       <p className="text-xs">{bt("이 소리는 녹음 파일 없이 이 기기에서 실시간으로 합성해요.", "This sound is synthesized on this device in real time — no recording file.")}</p>
     ) : null}
     <div className="mt-2 border-t border-line pt-2">
-      <p className="text-sm font-medium">{bt("효과음", "Sound effects")}</p>
+      <p className="inline-flex items-center gap-1.5 text-sm font-medium"><Waves className="size-4 text-cool" aria-hidden="true" />{bt("효과음", "Sound effects")}</p>
       <p className="text-xs">{bt("발소리, 오브젝트, 입퇴장 소리는 이 기기에서만 나요. 가까운 동료의 소리만 들리고, 멀면 자연스럽게 작아져요.", "Footsteps, object, and join/leave sounds play only on this device. You hear nearby teammates; distance makes them fade.")}</p>
       <button className="mt-2 min-h-11 rounded-lg border border-line px-3 text-sm" type="button" aria-pressed={sound.effectsEnabled}
         onClick={() => updateSound({ ...sound, effectsEnabled: !sound.effectsEnabled })}>
@@ -373,8 +382,18 @@ export function StudioVirtualSpaceAmbientAudio({
       </div>
     </div>
     <div className="mt-2 border-t border-line pt-2">
-      <p className="text-sm font-medium">{bt("근접 음성", "Proximity voice")}</p>
+      <p className="inline-flex items-center gap-1.5 text-sm font-medium"><Radio className="size-4 text-accent" aria-hidden="true" />{bt("근접 음성", "Proximity voice")}</p>
       <p className="text-xs">{bt("가까운 팀원의 목소리는 거리에 따라 자연스럽게 작아져요. 가까울수록 또렷하게 들려요.", "Nearby teammates fade naturally with distance — clearer the closer they are.")}</p>
+      <div className="my-2">
+        <SpatialSoundIsolationConeSvg
+          headingDeg={0}
+          distancePx={proximityPreset.nearRadius}
+          gainPct={Math.round((proximityPreset.nearRadius / Math.max(1, proximityPreset.farRadius)) * 100)}
+          inFrontCone={!proximity.radiusVisible || proximityPreset.nearRadius <= proximityPreset.farRadius}
+          megaphoneActive={proximity.radiusVisible}
+          maxRadiusPx={proximityPreset.farRadius}
+        />
+      </div>
       <div className="my-2 flex flex-wrap gap-2" role="group" aria-label={bt("대화 거리", "Conversation distance")}>
         {STUDIO_PROXIMITY_PRESETS.map((preset) => (
           <button key={preset.id} type="button" aria-pressed={proximity.presetId === preset.id}
@@ -393,7 +412,7 @@ export function StudioVirtualSpaceAmbientAudio({
           {bt("곡선 디버그", "Curve debug")}
         </button>
       </div>
-      <p className="text-xs">{bt("대화 반경", "Conversation radius")}: {proximityPreset.nearRadius}px</p>
+      <p className="inline-flex items-center gap-1.5 text-xs"><Headphones className="size-3.5 text-fg-2" aria-hidden="true" />{bt("대화 반경", "Conversation radius")}: {proximityPreset.nearRadius}px</p>
       {curveSamples ? (
         <div className="text-xs" data-proximity-debug="true" data-proximity-preset={proximityPreset.id}
           data-proximity-curve={proximityPreset.curve} data-proximity-near={proximityPreset.nearRadius} data-proximity-far={proximityPreset.farRadius}>

@@ -11,7 +11,10 @@ import {
   validateStudioLinked3dRenderDocumentAgainstPage,
   type StudioLinked3dRenderElementLike,
 } from "../studio-linked-3d-render-document";
-import { studioShared3dStageCollectionEntries, type StudioShared3dStagePersistedState } from "../studio-shared-3d-stage-collection";
+import {
+  studioShared3dStageCollectionEntries,
+  type StudioShared3dStagePersistedState,
+} from "./studio-shared-3d-stage-collection-normalize";
 import type { StudioShared3dStageElementSource } from "../studio-shared-3d-stage-document";
 
 type LinkedLayerElement = StudioLinked3dRenderElementLike & StudioShared3dStageElementSource;

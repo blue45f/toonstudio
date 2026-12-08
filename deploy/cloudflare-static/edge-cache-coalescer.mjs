@@ -200,7 +200,7 @@ function adaptMapToEdgeCache(map) {
   };
 }
 
-function resolveEdgeCacheStore(cacheOption) {
+export function resolveEdgeCacheStore(cacheOption) {
   if (cacheOption === null) return null;
   if (cacheOption === undefined) {
     const candidate = globalThis.caches?.default;

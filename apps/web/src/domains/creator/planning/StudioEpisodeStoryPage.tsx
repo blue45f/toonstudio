@@ -11,6 +11,7 @@ import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
+import { EpisodePacingVisualStrip } from "./StudioStoryPlanningVisuals";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
 import type { SeasonPlan } from "@toonstudio/core/production";
 import {
@@ -70,6 +71,7 @@ export interface StudioEpisodeStoryPageProps {
   readonly lore?: StudioWorldLore | null;
   readonly loreHubHref?: string;
   readonly atelierOpenSignal?: number;
+  readonly showVisualHeaderStrip?: boolean;
 }
 
 const INPUT_CLASS =
@@ -90,6 +92,7 @@ export function StudioEpisodeStoryPage({
   lore,
   loreHubHref,
   atelierOpenSignal = 0,
+  showVisualHeaderStrip = true,
 }: StudioEpisodeStoryPageProps) {
   const t = useT();
   const arc = useMemo(() => seasonArcView(season, plans), [season, plans]);
@@ -139,6 +142,10 @@ export function StudioEpisodeStoryPage({
           </button>
         </div>
       </header>
+
+      {showVisualHeaderStrip ? (
+        <EpisodePacingVisualStrip episodes={plans} selectedEpisodeId={selectedId} title={`${arc.title} · 회차 호흡 리듬`} />
+      ) : null}
 
       {genreSkeletonOpen ? (
         <Suspense

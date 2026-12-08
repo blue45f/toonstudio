@@ -28,52 +28,46 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [unsupported, setUnsupported] = useState(false);
 
+  const sceneRefs = useRef<{
+    renderer: THREE.WebGLRenderer;
+    scene: THREE.Scene;
+    camera: THREE.PerspectiveCamera;
+    mesh: THREE.Mesh;
+    geometry: THREE.BufferGeometry;
+    material: THREE.Material;
+    texture: THREE.Texture | null;
+    applyCamera: () => void;
+    scheduleRender: () => void;
+    setRadius: (nextRadius: number) => void;
+  } | null>(null);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) return;
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, canvas });
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        powerPreference: "high-performance",
+        canvas,
+      });
     } catch {
       setUnsupported(true);
       return;
     }
     setUnsupported(false);
-    renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
+    // Cap interactive pixel ratio to 1.5x so Retina viewports avoid unnecessary 4x fragment fill work.
+    renderer.setPixelRatio(Math.min(1.5, globalThis.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.BufferAttribute(buffers.positions, 3));
-    geometry.setAttribute("normal", new THREE.BufferAttribute(buffers.normals, 3));
-    geometry.setAttribute("uv", new THREE.BufferAttribute(buffers.uvs, 2));
-    geometry.setIndex(new THREE.BufferAttribute(buffers.indices, 1));
-    geometry.computeBoundingSphere();
-
-    let dirty = true;
-    let texture: THREE.Texture | null = null;
-    if (textureUrl !== null) {
-      // 텍스처는 비동기로 도착한다. 도착을 알리지 않으면 루프가 이미 한 프레임을 그리고
-      // 멈춘 뒤라, 사용자가 드래그하기 전까지 모델이 무채색으로 남는다.
-      texture = new THREE.TextureLoader().load(textureUrl, () => {
-        dirty = true;
-      });
-      texture.colorSpace = THREE.SRGBColorSpace;
-      // 이 파이프라인의 UV 는 glTF 규약(좌상단 원점)이라 three 의 기본 뒤집기를 꺼야 맞는다.
-      texture.flipY = false;
-      texture.wrapS = THREE.ClampToEdgeWrapping;
-      texture.wrapT = THREE.ClampToEdgeWrapping;
-    }
-
-    const material = unlit
-      ? new THREE.MeshBasicMaterial({ color: 0xffffff, map: texture })
-      : new THREE.MeshStandardMaterial({
-        color: texture === null ? 0xc9c4bc : 0xffffff,
-        map: texture,
-        metalness: 0,
-        roughness: 0.85,
-      });
-
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xc9c4bc,
+      metalness: 0,
+      roughness: 0.85,
+    });
     const mesh = new THREE.Mesh(geometry, material);
     const pivot = new THREE.Group();
     pivot.add(mesh);
@@ -88,15 +82,14 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
     fill.position.set(-3, 1, -2);
     scene.add(fill);
 
-    const sphere = geometry.boundingSphere ?? new THREE.Sphere(new THREE.Vector3(), 1);
-    const radius = Math.max(0.001, sphere.radius);
-    // 모델 중심을 원점으로 옮겨 회전이 화면 밖으로 튀지 않게 한다.
-    mesh.position.set(-sphere.center.x, -sphere.center.y, -sphere.center.z);
-
-    const camera = new THREE.PerspectiveCamera(38, 1, radius / 100, radius * 100);
-    let distance = radius * 2.6;
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 100);
+    let radius = 1;
+    let distance = 2.6;
     let yaw = 0;
     let pitch = 0.12;
+    let frame = 0;
+    let disposed = false;
+    let contextLost = false;
 
     const applyCamera = () => {
       camera.position.set(
@@ -107,22 +100,49 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
       camera.lookAt(0, 0, 0);
     };
 
-    let frame = 0;
-    const render = () => {
-      frame = globalThis.requestAnimationFrame(render);
-      if (!dirty) return;
-      dirty = false;
+    const renderFrame = () => {
+      frame = 0;
+      if (disposed || contextLost) return;
       applyCamera();
       renderer.render(scene, camera);
+    };
+
+    // True on-demand RAF scheduling: zero idle animation frames until geometry, texture, resize, or input dirties the frame.
+    const scheduleRender = () => {
+      if (disposed || contextLost || frame !== 0) return;
+      frame = globalThis.requestAnimationFrame(renderFrame);
+    };
+
+    const setRadius = (nextRadius: number) => {
+      radius = Math.max(0.001, nextRadius);
+      distance = Math.max(radius * MIN_DISTANCE_FACTOR, Math.min(radius * MAX_DISTANCE_FACTOR, radius * 2.6));
+      camera.near = radius / 100;
+      camera.far = radius * 100;
+      camera.updateProjectionMatrix();
+      scheduleRender();
+    };
+
+    sceneRefs.current = {
+      renderer,
+      scene,
+      camera,
+      mesh,
+      geometry,
+      material,
+      texture: null,
+      applyCamera,
+      scheduleRender,
+      setRadius,
     };
 
     const resize = () => {
       const width = Math.max(1, canvas.clientWidth);
       const height = Math.max(1, canvas.clientHeight);
+      renderer.setPixelRatio(Math.min(1.5, globalThis.devicePixelRatio || 1));
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      dirty = true;
+      scheduleRender();
     };
 
     const observer = typeof ResizeObserver === "function"
@@ -130,7 +150,20 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
       : null;
     observer?.observe(canvas);
     resize();
-    frame = globalThis.requestAnimationFrame(render);
+
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      contextLost = true;
+      if (frame !== 0) {
+        globalThis.cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    };
+    const onContextRestored = () => {
+      contextLost = false;
+      renderer.resetState?.();
+      scheduleRender();
+    };
 
     let dragPointer: number | null = null;
     let lastX = 0;
@@ -149,7 +182,7 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
       pitch = Math.max(-1.4, Math.min(1.4, pitch + (event.clientY - lastY) * 0.01));
       lastX = event.clientX;
       lastY = event.clientY;
-      dirty = true;
+      scheduleRender();
     };
     const endDrag = (event: PointerEvent) => {
       if (dragPointer !== event.pointerId) return;
@@ -162,7 +195,7 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
         radius * MIN_DISTANCE_FACTOR,
         Math.min(radius * MAX_DISTANCE_FACTOR, distance * (event.deltaY > 0 ? 1.12 : 0.9)),
       );
-      dirty = true;
+      scheduleRender();
     };
     const onKeyDown = (event: KeyboardEvent) => {
       const step = event.shiftKey ? 0.3 : 0.12;
@@ -172,9 +205,11 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
       else if (event.key === "ArrowDown") pitch = Math.max(-1.4, pitch - step);
       else return;
       event.preventDefault();
-      dirty = true;
+      scheduleRender();
     };
 
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    canvas.addEventListener("webglcontextrestored", onContextRestored);
     canvas.addEventListener("pointerdown", onPointerDown);
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerup", endDrag);
@@ -183,20 +218,82 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
     canvas.addEventListener("keydown", onKeyDown);
 
     return () => {
-      globalThis.cancelAnimationFrame(frame);
+      disposed = true;
+      if (frame !== 0) globalThis.cancelAnimationFrame(frame);
       observer?.disconnect();
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("webglcontextrestored", onContextRestored);
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", endDrag);
       canvas.removeEventListener("pointercancel", endDrag);
       canvas.removeEventListener("wheel", onWheel);
       canvas.removeEventListener("keydown", onKeyDown);
-      geometry.dispose();
-      material.dispose();
-      texture?.dispose();
+      const active = sceneRefs.current;
+      sceneRefs.current = null;
+      active?.geometry.dispose();
+      active?.material.dispose();
+      active?.texture?.dispose();
       renderer.dispose();
     };
-  }, [buffers, textureUrl, unlit]);
+  }, []);
+
+  useEffect(() => {
+    const active = sceneRefs.current;
+    if (!active) return;
+    const { geometry, mesh, setRadius } = active;
+    geometry.setAttribute("position", new THREE.BufferAttribute(buffers.positions, 3));
+    geometry.setAttribute("normal", new THREE.BufferAttribute(buffers.normals, 3));
+    geometry.setAttribute("uv", new THREE.BufferAttribute(buffers.uvs, 2));
+    geometry.setIndex(new THREE.BufferAttribute(buffers.indices, 1));
+    geometry.computeBoundingSphere();
+
+    const sphere = geometry.boundingSphere ?? new THREE.Sphere(new THREE.Vector3(), 1);
+    mesh.position.set(-sphere.center.x, -sphere.center.y, -sphere.center.z);
+    setRadius(sphere.radius);
+  }, [buffers]);
+
+  useEffect(() => {
+    const active = sceneRefs.current;
+    if (!active) return;
+
+    let cancelled = false;
+    active.texture?.dispose();
+    active.texture = null;
+
+    let nextTexture: THREE.Texture | null = null;
+    if (textureUrl !== null) {
+      // 텍스처는 비동기로 도착한다. 도착을 알리지 않으면 온디맨드 루프가 그리지 않아 무채색으로 남는다.
+      nextTexture = new THREE.TextureLoader().load(textureUrl, () => {
+        if (!cancelled) active.scheduleRender();
+      });
+      nextTexture.colorSpace = THREE.SRGBColorSpace;
+      // 이 파이프라인의 UV 는 glTF 규약(좌상단 원점)이라 three 의 기본 뒤집기를 꺼야 맞는다.
+      nextTexture.flipY = false;
+      nextTexture.wrapS = THREE.ClampToEdgeWrapping;
+      nextTexture.wrapT = THREE.ClampToEdgeWrapping;
+      active.texture = nextTexture;
+    }
+
+    const nextMaterial = unlit
+      ? new THREE.MeshBasicMaterial({ color: 0xffffff, map: nextTexture })
+      : new THREE.MeshStandardMaterial({
+          color: nextTexture === null ? 0xc9c4bc : 0xffffff,
+          map: nextTexture,
+          metalness: 0,
+          roughness: 0.85,
+        });
+
+    const previousMaterial = active.material;
+    active.mesh.material = nextMaterial;
+    active.material = nextMaterial;
+    previousMaterial.dispose();
+    active.scheduleRender();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [textureUrl, unlit]);
 
   return (
     <div className="relative h-full w-full">

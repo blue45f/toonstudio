@@ -339,4 +339,83 @@ describe("Studio3dGenerationService Meshy integration", () => {
       ),
     ).rejects.toThrow(/daily 3D generation credit budget exceeded/u);
   });
+
+  it("attest3dRightsBom은 완료된 본인 작업 + HMAC-SHA256 서명만 허용하고 타인/미검증 외부 3D 위조를 차단한다(SEC-001)", async () => {
+    delete process.env.DATABASE_URL;
+    process.env.NODE_ENV = "test";
+    process.env.STUDIO_3D_JOB_SECRET = "service-rights-bom-hmac-secret-0123456789";
+
+    const glbBytes = createValidGlbBytes();
+    const capturedAuth: string[] = [];
+    const service = new Studio3dGenerationService();
+    service.setMeshy3dFetchForTesting(makeMeshyMockFetch(glbBytes, capturedAuth));
+    const controller = new Studio3dGenerationController(service);
+
+    const fakeReq = { once: () => undefined, off: () => undefined, aborted: false } as never;
+    const fakeRes = { once: () => undefined, off: () => undefined, writableEnded: false, destroyed: false } as never;
+
+    const created = await controller.create(
+      "owner-user",
+      "idem-rights-1",
+      "meshy:valid-user-key-123456",
+      {
+        mode: "text-to-3d",
+        prompt: "cathedral pillar",
+        transport: "byok",
+        options: { provider: MESHY_3D_PROVIDER_ID },
+      },
+      fakeReq,
+      fakeRes,
+    );
+    const ready = await controller.advance("owner-user", "meshy:valid-user-key-123456", created.id, fakeReq, fakeRes);
+    expect(ready.state).toBe("ready");
+    const outputSha = ready.artifactRevision!.contentHashSha256;
+    const artworkSha = "1".repeat(64);
+
+    // 1) 미존재/미검증 외부 AI 에셋 위조 시도 차단
+    await expect(
+      controller.attestRightsBom("attacker-user", {
+        assetId: "forged-asset",
+        providerId: MESHY_3D_PROVIDER_ID,
+        licenseTier: "paid-api-commercial",
+        sourceArtworkSha256: artworkSha,
+        outputGlbSha256: "2".repeat(64),
+        no3dAiTrainingClause: true,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    // 2) 타인의 jobId로 Rights BOM 증적 발급 시도 차단 (403)
+    await expect(
+      controller.attestRightsBom("attacker-user", {
+        jobId: ready.id,
+        assetId: ready.artifactRevision!.id,
+        providerId: MESHY_3D_PROVIDER_ID,
+        licenseTier: "paid-api-commercial",
+        sourceArtworkSha256: artworkSha,
+        outputGlbSha256: outputSha,
+        no3dAiTrainingClause: true,
+      }),
+    ).rejects.toThrow();
+
+    // 3) 본인 작업에 대한 서버 HMAC-SHA256 발급 및 검증 통과 + 키 없는 클라이언트 자체 해시 거부
+    const signed = await controller.attestRightsBom("owner-user", {
+      jobId: ready.id,
+      assetId: ready.artifactRevision!.id,
+      providerId: MESHY_3D_PROVIDER_ID,
+      licenseTier: "paid-api-commercial",
+      sourceArtworkSha256: artworkSha,
+      outputGlbSha256: outputSha,
+      no3dAiTrainingClause: true,
+    });
+    expect(signed.signatureAlgorithm).toBe("HMAC-SHA256");
+    expect(signed.verifiedJobId).toBe(ready.id);
+    expect(controller.verifyRightsBom("owner-user", signed).valid).toBe(true);
+    expect(
+      controller.verifyRightsBom("owner-user", {
+        ...signed,
+        signatureAlgorithm: "SHA-256",
+        attestationHmacSha256: undefined,
+      }).valid,
+    ).toBe(false);
+  });
 });

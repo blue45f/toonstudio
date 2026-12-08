@@ -5,7 +5,6 @@ import { lazy, Suspense, useMemo } from "react";
 import {
   findStudioBrushGrainSourceEntryV1,
   listStudioBrushGrainSourcesV1,
-  studioBrushGrainSourceRegistrationsV1,
 } from "./studio-brush-grain-source-catalog-v1";
 import {
   findStudioBrushDynamicsMapping,
@@ -59,14 +58,45 @@ const OUTPUTS: readonly {
   label: string;
   description: string;
 }[] = [
-  { id: "width", label: "굵기", description: "획과 펜촉의 지름" },
-  { id: "opacity", label: "불투명도", description: "도장 하나의 최대 농도" },
-  { id: "flow", label: "유량", description: "겹쳐 쌓이는 색의 양" },
-  { id: "spacing", label: "간격", description: "연속 도장 사이의 거리" },
-  { id: "scatter", label: "산포", description: "진행 경로 주변의 퍼짐" },
-  { id: "angle", label: "각도", description: "타원형 펜촉이 향하는 방향" },
-  { id: "roundness", label: "원형도", description: "펜촉의 납작한 정도" },
+  { id: "width", label: "굵기", description: "선과 펜촉의 지름 크기" },
+  { id: "opacity", label: "불투명도", description: "한 번 찍히는 점의 최대 진하기" },
+  { id: "flow", label: "물감 나오는 양(유량)", description: "덧칠할수록 쌓이는 색의 진하기" },
+  { id: "spacing", label: "간격", description: "연속으로 찍히는 도장 사이의 거리" },
+  { id: "scatter", label: "산포", description: "그린 선 주변으로 번지듯 흩어지는 폭" },
+  { id: "angle", label: "각도", description: "납작한 펜촉이 향하는 방향" },
+  { id: "roundness", label: "원형도", description: "펜촉의 둥근 정도와 납작함" },
 ] as const;
+
+function DynamicsOutputMiniGlyph({ id }: { readonly id: StudioBrushDynamicsPropertyKey }) {
+  if (id === "spacing") {
+    return (
+      <svg viewBox="0 0 28 12" className="h-3 w-6 shrink-0 text-fg-3" aria-hidden="true">
+        <circle cx="4" cy="6" r="2.2" fill="currentColor" />
+        <circle cx="14" cy="6" r="2.2" fill="currentColor" />
+        <circle cx="24" cy="6" r="2.2" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (id === "scatter") {
+    return (
+      <svg viewBox="0 0 28 12" className="h-3 w-6 shrink-0 text-fg-3" aria-hidden="true">
+        <circle cx="5" cy="8" r="1.6" fill="currentColor" />
+        <circle cx="11" cy="3" r="1.8" fill="currentColor" />
+        <circle cx="17" cy="9" r="1.5" fill="currentColor" />
+        <circle cx="23" cy="4" r="1.7" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (id === "roundness") {
+    return (
+      <svg viewBox="0 0 28 12" className="h-3 w-6 shrink-0 text-fg-3" aria-hidden="true">
+        <circle cx="7" cy="6" r="4.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        <ellipse cx="20" cy="6" rx="5" ry="2.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      </svg>
+    );
+  }
+  return null;
+}
 
 type StudioBrushDynamicsSourceI18nKey = keyof typeof STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO;
 
@@ -107,7 +137,7 @@ function defaultMapping(
   source: StudioBrushDynamicsSource
 ): StudioBrushDynamicsMappingSettings {
   if (property === "angle") {
-    // Procreate Shape "Randomized": a whole-turn rotation drawn once at stroke start, centred on base.
+    // 획 시작 시 한 번 뽑는 전체 회전 각도 보정.
     if (source === "stroke-random") return { source, mode: "add", from: -180, to: 180, amount: 1, curve: 1 };
     if (source === "direction" || source === "twist" || source === "tilt-azimuth") {
       return { source, mode: "add", from: 0, to: 360, amount: 1, curve: 1 };
@@ -386,7 +416,7 @@ export function StudioBrushDynamicsInputMatrix({
           켠 입력은 위에서 아래 순서로 누적돼요. 랜덤은 같은 획을 다시 열거나 협업으로
           재생해도 동일하게 복원돼요.
         </p>
-        {/* 필압 평활(Krita Smooth Pressure)과 모션 필터링(Procreate Motion Filtering·Expression). */}
+        {/* 필압 평활과 획 안정화 필터 */}
         <StudioBrushStrokeInputFilterControls settings={settings} onSettingsChange={onSettingsChange} />
         {OUTPUTS.map((output) => {
           const activeSources = sources.filter((source) => (
@@ -398,6 +428,7 @@ export function StudioBrushDynamicsInputMatrix({
               className="group/output rounded-xl border border-line bg-canvas/35"
             >
               <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                <DynamicsOutputMiniGlyph id={output.id} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs font-bold text-fg-2">{output.label}</span>
                   <span className="block truncate text-xs text-fg-3">{output.description}</span>
@@ -447,7 +478,7 @@ export function StudioBrushTaperAdvancedControls({
         <Waves size={15} className="shrink-0 text-accent" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-bold text-fg-2">테이퍼 세부 조정</span>
-          <span className="block text-xs text-fg-3">끝 농도와 가늘어지는 곡선</span>
+          <span className="block text-xs text-fg-3">선 끝이 가늘어지고 흐려지는 정도</span>
         </span>
         <ChevronDown
           size={14}
@@ -478,7 +509,7 @@ export function StudioBrushTaperAdvancedControls({
             updateStudioBrushDynamicsTaper(settings, { curve })
           )}
         />
-        {/* 테이퍼와 따로, 획 시작부터 걸어간 거리만큼 흐려진다(Procreate Stroke path › Fall Off). */}
+        {/* 테이퍼와 별개로 획 시작부터 이동 거리만큼 점점 흐려진다 */}
         <CompactRange
           label={t("studio.brushTaper.strokeFalloff", STUDIO_BRUSH_TAPER_I18N_KO["studio.brushTaper.strokeFalloff"])}
           value={strokeFalloff}
@@ -501,20 +532,14 @@ export function StudioBrushGrainControls({
   // 소스 목록은 베이크 메모이즈를 공유한다 — 첫 렌더에서만 10종 타일을 굽는다.
   const grainSources = useMemo(() => listStudioBrushGrainSourcesV1(), []);
   const selectedGrainSource = findStudioBrushGrainSourceEntryV1(settings.grain.source);
-  // 등록 영수증이 있으면 그 해시를, 없으면(랩 초기화 전) 카탈로그 계약 해시를 보여준다 — 둘은 같은 값이다.
-  const selectedGrainReceiptHash = selectedGrainSource
-    ? (studioBrushGrainSourceRegistrationsV1().find(
-        (registration) => registration.entry.id === selectedGrainSource.id,
-      )?.receipt?.decodedSha256 ?? selectedGrainSource.decodedSha256)
-    : null;
   return (
     <details className="group rounded-xl border border-line bg-card/45">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
         <Shuffle size={15} className="shrink-0 text-accent" aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-bold text-fg-2">표면 그레인</span>
+          <span className="block text-xs font-bold text-fg-2">종이 결 무늬</span>
           <span className="block text-xs text-fg-3">
-            캔버스나 획에 고정되는 재현 가능한 질감
+            캔버스나 선을 따라 자연스럽게 비치는 종이 질감
           </span>
         </span>
         <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs tabular-nums text-fg-3">
@@ -603,45 +628,15 @@ export function StudioBrushGrainControls({
             ))}
           </div>
           {selectedGrainSource ? (
-            <p className="text-xs tabular-nums text-fg-3">
-              소스 해시 {selectedGrainReceiptHash}
+            <p className="text-xs text-fg-3">
+              적용 중인 종이 결: {selectedGrainSource.label}
             </p>
           ) : null}
         </div>
         <div className="grid gap-1.5 sm:grid-cols-2">
-          <CompactRange
-            label="그레인 강도"
-            value={settings.grain.amount}
-            min={0}
-            max={1}
-            step={0.01}
-            display={`${Math.round(settings.grain.amount * 100)}%`}
-            onChange={(amount) => onSettingsChange(
-              updateStudioBrushDynamicsGrain(settings, { amount })
-            )}
-          />
-          <CompactRange
-            label="그레인 크기"
-            value={settings.grain.scale}
-            min={0.25}
-            max={512}
-            step={0.25}
-            display={`${Math.round(settings.grain.scale * 100) / 100}px`}
-            onChange={(scale) => onSettingsChange(
-              updateStudioBrushDynamicsGrain(settings, { scale })
-            )}
-          />
-          <CompactRange
-            label="그레인 대비"
-            value={settings.grain.contrast}
-            min={0}
-            max={1}
-            step={0.01}
-            display={`${Math.round(settings.grain.contrast * 100)}%`}
-            onChange={(contrast) => onSettingsChange(
-              updateStudioBrushDynamicsGrain(settings, { contrast })
-            )}
-          />
+          <CompactRange label="질감 진하기" value={settings.grain.amount} min={0} max={1} step={0.01} display={`${Math.round(settings.grain.amount * 100)}%`} onChange={(amount) => onSettingsChange(updateStudioBrushDynamicsGrain(settings, { amount }))} />
+          <CompactRange label="질감 크기" value={settings.grain.scale} min={0.25} max={512} step={0.25} display={`${Math.round(settings.grain.scale * 100) / 100}px`} onChange={(scale) => onSettingsChange(updateStudioBrushDynamicsGrain(settings, { scale }))} />
+          <CompactRange label="질감 선명도(대비)" value={settings.grain.contrast} min={0} max={1} step={0.01} display={`${Math.round(settings.grain.contrast * 100)}%`} onChange={(contrast) => onSettingsChange(updateStudioBrushDynamicsGrain(settings, { contrast }))} />
           <StudioBrushGrainMovementRange settings={settings} onSettingsChange={onSettingsChange} />
           <label className="col-span-2 flex min-h-11 items-center gap-2 text-xs font-semibold text-fg-2">
             <input type="checkbox" aria-label="부드러운 질감" checked={settings.grain.texture?.soft === true} onChange={(event) => onSettingsChange(updateStudioBrushDynamicsGrain(settings, { texture: { ...(settings.grain.texture ?? { mode: "multiply", depth: settings.grain.amount || 0.5 }), soft: event.target.checked } }))} />
@@ -684,10 +679,10 @@ export function StudioBrushColorDynamicsControls({
         <Compass size={15} className="shrink-0 text-accent" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-bold text-fg-2">
-            색상 변화 및 지터 (Color Jitter)
+            색상 흔들림(지터)
           </span>
           <span className="block text-xs text-fg-3">
-            CSP 1.10.5 펜촉/획 단위 색조·채도·명도 무작위 변화
+            펜을 찍거나 그을 때마다 색조·채도·밝기가 자연스럽게 살짝 달라져요
           </span>
         </span>
         <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs tabular-nums text-fg-3">
@@ -700,77 +695,12 @@ export function StudioBrushColorDynamicsControls({
         />
       </summary>
       <div className="grid gap-1.5 border-t border-line p-2 sm:grid-cols-2">
-        <CompactRange
-          label="색조 지터 (Hue Jitter)"
-          value={colorDynamics.hueJitter}
-          min={0}
-          max={180}
-          step={1}
-          display={`${Math.round(colorDynamics.hueJitter)}°`}
-          onChange={(hueJitter) =>
-            onSettingsChange(
-              updateStudioBrushDynamicsColorDynamics(settings, { hueJitter }),
-            )
-          }
-        />
-        <CompactRange
-          label="채도 지터 (Saturation Jitter)"
-          value={colorDynamics.saturationJitter}
-          min={0}
-          max={1}
-          step={0.01}
-          display={`${Math.round(colorDynamics.saturationJitter * 100)}%`}
-          onChange={(saturationJitter) =>
-            onSettingsChange(
-              updateStudioBrushDynamicsColorDynamics(settings, {
-                saturationJitter,
-              }),
-            )
-          }
-        />
-        {/* 명도 지터를 밝게·어둡게 두 범위로 나눈다(Procreate Lightness·Darkness). 같으면 예전 명도 지터와 같다. */}
-        <CompactRange
-          label={t("studio.brushColorJitter.lightness", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.lightness"])}
-          value={lightness}
-          min={0}
-          max={1}
-          step={0.01}
-          display={`${Math.round(lightness * 100)}%`}
-          onChange={(next) => setValueRange(next, darkness)}
-        />
-        <CompactRange
-          label={t("studio.brushColorJitter.darkness", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.darkness"])}
-          value={darkness}
-          min={0}
-          max={1}
-          step={0.01}
-          display={`${Math.round(darkness * 100)}%`}
-          onChange={(next) => setValueRange(lightness, next)}
-        />
-        <CompactRange
-          label="전경/배경색 혼합 지터"
-          value={colorDynamics.foregroundBackgroundJitter}
-          min={0}
-          max={1}
-          step={0.01}
-          display={`${Math.round(colorDynamics.foregroundBackgroundJitter * 100)}%`}
-          onChange={(foregroundBackgroundJitter) =>
-            onSettingsChange(
-              updateStudioBrushDynamicsColorDynamics(settings, {
-                foregroundBackgroundJitter,
-              }),
-            )
-          }
-        />
-        <CompactRange
-          label={t("studio.brushColorJitter.strokeSecondary", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.strokeSecondary"])}
-          value={colorDynamics.strokeSecondaryJitter ?? 0}
-          min={0}
-          max={1}
-          step={0.01}
-          display={`${Math.round((colorDynamics.strokeSecondaryJitter ?? 0) * 100)}%`}
-          onChange={(strokeSecondaryJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { strokeSecondaryJitter }))}
-        />
+        <CompactRange label="색조 지터 (Hue Jitter)" value={colorDynamics.hueJitter} min={0} max={180} step={1} display={`${Math.round(colorDynamics.hueJitter)}°`} onChange={(hueJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { hueJitter }))} />
+        <CompactRange label="채도 지터 (Saturation Jitter)" value={colorDynamics.saturationJitter} min={0} max={1} step={0.01} display={`${Math.round(colorDynamics.saturationJitter * 100)}%`} onChange={(saturationJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { saturationJitter }))} />
+        <CompactRange label={t("studio.brushColorJitter.lightness", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.lightness"])} value={lightness} min={0} max={1} step={0.01} display={`${Math.round(lightness * 100)}%`} onChange={(next) => setValueRange(next, darkness)} />
+        <CompactRange label={t("studio.brushColorJitter.darkness", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.darkness"])} value={darkness} min={0} max={1} step={0.01} display={`${Math.round(darkness * 100)}%`} onChange={(next) => setValueRange(lightness, next)} />
+        <CompactRange label="전경/배경색 혼합 지터" value={colorDynamics.foregroundBackgroundJitter} min={0} max={1} step={0.01} display={`${Math.round(colorDynamics.foregroundBackgroundJitter * 100)}%`} onChange={(foregroundBackgroundJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { foregroundBackgroundJitter }))} />
+        <CompactRange label={t("studio.brushColorJitter.strokeSecondary", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.strokeSecondary"])} value={colorDynamics.strokeSecondaryJitter ?? 0} min={0} max={1} step={0.01} display={`${Math.round((colorDynamics.strokeSecondaryJitter ?? 0) * 100)}%`} onChange={(strokeSecondaryJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { strokeSecondaryJitter }))} />
       </div>
       <div className="grid gap-2 border-t border-line/70 p-2">
         <Suspense fallback={null}>

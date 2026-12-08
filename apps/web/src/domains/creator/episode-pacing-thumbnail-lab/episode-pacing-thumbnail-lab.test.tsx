@@ -396,6 +396,24 @@ describe("3. StudioEpisodePacingThumbnailPanel UI · 2탭 상호작용 · 실시
     expect(afterCliff).toBeGreaterThan(beforeCliff);
   });
 
+  it("감정·행동·말미 클리프행어 시각 배지와 썸네일 톤 스와치 카드 클릭이 기존 select와 양방향 동기화된다", () => {
+    render(<StudioEpisodePacingThumbnailPanel />);
+    fireEvent.click(screen.getByTestId("cut-emotion-pick-1-shock"));
+    expect((screen.getByTestId("cut-emotion-1") as HTMLSelectElement).value).toBe("shock");
+    expect(screen.getByTestId("cut-emotion-pick-1-shock").getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByTestId("cut-action-pick-1-impact"));
+    expect((screen.getByTestId("cut-action-1") as HTMLSelectElement).value).toBe("impact");
+
+    fireEvent.click(screen.getByTestId("closing-hook-pick-threat"));
+    expect((screen.getByTestId("closing-hook-select") as HTMLSelectElement).value).toBe("threat");
+
+    fireEvent.click(screen.getByTestId("lab-tab-thumbnail-ab"));
+    fireEvent.click(screen.getByTestId("thumb-tone-swatch-A-crimson-white"));
+    expect((screen.getByTestId("thumb-tone-select-A") as HTMLSelectElement).value).toBe("crimson-white");
+    expect(screen.getByTestId("thumb-tone-swatch-A-crimson-white").getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("2번째 탭 전환 시 3종 플랫폼 전환과 후보 A/B 축소 SVG 프리뷰 크기가 즉시 갱신된다", () => {
     render(<StudioEpisodePacingThumbnailPanel />);
     fireEvent.click(screen.getByTestId("lab-tab-thumbnail-ab"));

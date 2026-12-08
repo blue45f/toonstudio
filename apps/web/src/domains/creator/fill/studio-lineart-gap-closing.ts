@@ -7,6 +7,11 @@
  * - 원본 선화 두께를 두껍게 뭉개지 않고 틈새 중앙선에만 최소 수밀 브리지를 생성
  */
 
+import {
+  tryWasmMeijsterEdt2dSqF32,
+  tryWasmSdfGapCloseFloodFillU8,
+} from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+
 export const DEFAULT_MICRO_DETAIL_PROTECTION_AREA_PX = 24;
 export const MAX_GAP_CLOSE_RADIUS_PX = 12;
 export const DEFAULT_LINEART_INK_THRESHOLD = 185;
@@ -159,8 +164,19 @@ export function computeExactSquaredDistanceField(
   height: number,
 ): Float32Array {
   const total = width * height;
+  if (width <= 0 || height <= 0) return new Float32Array(total);
+  let hasAnyFeature = false;
+  for (let i = 0; i < total; i += 1) {
+    if (featureMask[i]! > 0) {
+      hasAnyFeature = true;
+      break;
+    }
+  }
+  if (hasAnyFeature) {
+    const wasmDist = tryWasmMeijsterEdt2dSqF32(featureMask, width, height);
+    if (wasmDist && wasmDist.length === total) return wasmDist;
+  }
   const distSq = new Float32Array(total);
-  if (width <= 0 || height <= 0) return distSq;
 
   const maxDim = Math.max(width, height);
   const f = new Float32Array(maxDim);
@@ -632,6 +648,24 @@ export function floodFillWithGapClosing(
   const startIdx = sy * width + sx;
   if (gapClose.closedBarrier[startIdx]! > 0) {
     return { mask, filledPixelCount: 0, leakedToBorder: false, gapClose };
+  }
+
+  const wasmFill = tryWasmSdfGapCloseFloodFillU8(gapClose.closedBarrier, width, height, sx, sy, 0);
+  if (wasmFill) {
+    const raw = wasmFill.mask;
+    let filledPixelCount = 0;
+    let leakedToBorder = false;
+    for (let i = 0; i < total; i += 1) {
+      // `1` = 본체 4-연결 채색 영역 (`2` = 선화 경계 트래핑이므로 미세 디테일 보호를 위해 `1`만 반영).
+      if (raw[i] === 1) {
+        mask[i] = 255;
+        filledPixelCount += 1;
+        const x = i % width;
+        const y = (i - x) / width;
+        if (x === 0 || x === width - 1 || y === 0 || y === height - 1) leakedToBorder = true;
+      }
+    }
+    return { mask, filledPixelCount, leakedToBorder, gapClose };
   }
 
   const queue = new Int32Array(total);

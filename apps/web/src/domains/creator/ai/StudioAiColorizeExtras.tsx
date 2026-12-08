@@ -6,8 +6,9 @@
  * (StudioAiColorizePanel의 "선택 이미지 채색")는 건드리지 않는다.
  */
 
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
@@ -40,6 +41,11 @@ const INPUT =
   "w-full rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent disabled:opacity-60";
 const SMALL_BUTTON =
   "inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-semibold text-fg hover:border-accent/40 disabled:opacity-50";
+
+const LazyStudioColorizeMaskRetryDrawer = lazyRetry(
+  () => import("./StudioColorizeMaskRetryDrawer").then((mod) => ({ default: mod.StudioColorizeMaskRetryDrawer })),
+  "StudioColorizeMaskRetryDrawer",
+);
 
 export function StudioAiColorizeExtras({
   wiring,
@@ -137,6 +143,7 @@ export function StudioAiColorizeExtras({
   const [retryY, setRetryY] = useState("0.1");
   const [retryW, setRetryW] = useState("0.5");
   const [retryH, setRetryH] = useState("0.5");
+  const [maskDrawerOpen, setMaskDrawerOpen] = useState(false);
   const [retryResult, setRetryResult] = useState<
     | { ok: true; request: StudioAiPartialRetryRequest }
     | { ok: false; reason: string }
@@ -332,12 +339,37 @@ export function StudioAiColorizeExtras({
 
       {/* 4. 부분 재시도 */}
       <section className={SECTION} aria-label="부분 재시도">
-        <p className={LABEL}>부분 재시도: 영역 지정 다시 채색 (요청까지만)</p>
+        <p className={LABEL}>부분 재시도: 마스크 또는 좌표로 영역 지정 다시 채색</p>
         <p className="text-xs leading-relaxed text-fg-3">
-          정규화 좌표(0~1)로 영역을 지정해요. 캔버스 드래그 오버레이는 아직
-          없고, 숫자 입력으로 영역을 정해요. 정식 인페인팅이 아니라 전체
-          재생성 후 선택 영역만 합성하는 폴백이에요.
+          직접 붓·클릭 물체 선택으로 마스크 영역을 칠하거나 아래 좌표(0~1)를 조절해 부분 다시 채색을 실행할 수 있어요.
         </p>
+        {selectedSrc ? (
+          <div>
+            <button
+              type="button"
+              className={cn(SMALL_BUTTON, "min-h-11", STUDIO_EASE, STUDIO_FOCUS_RING)}
+              aria-expanded={maskDrawerOpen}
+              onClick={() => setMaskDrawerOpen((open) => !open)}
+            >
+              {maskDrawerOpen ? "마스크 그리기 닫기" : "마스크로 영역 직접 칠하기"}
+            </button>
+          </div>
+        ) : null}
+        {maskDrawerOpen && selectedSrc ? (
+          <Suspense fallback={<p className="text-xs text-fg-3">마스크 편집기를 준비하고 있어요…</p>}>
+            <LazyStudioColorizeMaskRetryDrawer
+              selectedSrc={selectedSrc}
+              prompt={prompt}
+              busy={busy}
+              onSyncRegion={(region) => {
+                setRetryX(region.x.toFixed(2));
+                setRetryY(region.y.toFixed(2));
+                setRetryW(region.width.toFixed(2));
+                setRetryH(region.height.toFixed(2));
+              }}
+            />
+          </Suspense>
+        ) : null}
         <div className="grid grid-cols-4 gap-1.5">
           <label className="space-y-1"><span className={LABEL}>x</span><input className={INPUT} inputMode="decimal" value={retryX} onChange={(e) => setRetryX(e.target.value)} /></label>
           <label className="space-y-1"><span className={LABEL}>y</span><input className={INPUT} inputMode="decimal" value={retryY} onChange={(e) => setRetryY(e.target.value)} /></label>

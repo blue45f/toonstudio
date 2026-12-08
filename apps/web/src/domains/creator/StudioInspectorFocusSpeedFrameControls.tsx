@@ -5,9 +5,14 @@
  * - ev_ddb41ced2767b5780b22fb835ba93870d61c17a55583bf40f277aef4d9b6ef68
  * - ev_4571415adae1548e2078cdaf17fdc17fc7b43d1c9bdbbb5a58461c885bbdd64d
  */
+import { Columns2, Frame, Rows2, Scissors, Wind, Zap } from "lucide-react";
 import { lazy, Suspense } from "react";
 
 import { STUDIO_CUT_GUTTER_PRESETS_PX } from "./canvas/studio-frame-cut-production";
+import {
+  StudioComicEffectPreviewDiagram,
+  StudioCutQuickAlignIcon,
+} from "./comic/StudioComicPanelDiagramPrimitives";
 import { StudioContinuityMetadataEditor, StudioPanelSplitPanel } from "./studio-page-lazy-ui";
 import { studioServerAiProviderLabel } from "./studio-server-ai-client";
 import { SCENARIO_BEAT_LABELS, SCENARIO_BEAT_TYPES } from "./studio-story-beats";
@@ -70,7 +75,15 @@ export function StudioInspectorFocusSpeedFrameControls({
       {/* 집중선 및 속도선 선 효과 설정 */}
       {selected.type === "focusLines" && (
         <div className="mt-3 space-y-3 border-t border-line/50 pt-3">
-          <p className="text-xs font-semibold text-fg-3">집중선 설정</p>
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
+            <Zap className="size-3.5 text-accent" aria-hidden="true" />
+            <span>집중선 설정</span>
+          </p>
+          <StudioComicEffectPreviewDiagram
+            selected={selected}
+            panelGutter={panelGutter}
+            panelSplitRatio={panelSplitRatio}
+          />
 
           <div className="space-y-1 rounded-lg border border-line bg-card/45 p-2">
             <p className="text-xs font-semibold text-fg-3">집중선 프리셋</p>
@@ -228,7 +241,15 @@ export function StudioInspectorFocusSpeedFrameControls({
 
       {selected.type === "speedLines" && (
         <div className="mt-3 space-y-3 border-t border-line/50 pt-3">
-          <p className="text-xs font-semibold text-fg-3">속도선 설정</p>
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
+            <Wind className="size-3.5 text-cool" aria-hidden="true" />
+            <span>속도선 설정</span>
+          </p>
+          <StudioComicEffectPreviewDiagram
+            selected={selected}
+            panelGutter={panelGutter}
+            panelSplitRatio={panelSplitRatio}
+          />
 
           <div className="space-y-1 rounded-lg border border-line bg-card/45 p-2">
             <p className="text-xs font-semibold text-fg-3">속도선 프리셋</p>
@@ -427,7 +448,10 @@ export function StudioInspectorFocusSpeedFrameControls({
           </div>
           <div className="border-t border-line/40" />
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-fg-3">패널 컷 분할</p>
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
+              <Scissors className="size-3.5 text-accent" aria-hidden="true" />
+              <span>패널 컷 분할</span>
+            </p>
             {onUndoCutAction ? (
               <button
                 type="button"
@@ -440,6 +464,11 @@ export function StudioInspectorFocusSpeedFrameControls({
               </button>
             ) : null}
           </div>
+          <StudioComicEffectPreviewDiagram
+            selected={selected}
+            panelGutter={panelGutter}
+            panelSplitRatio={panelSplitRatio}
+          />
           <label className="block">
             <span className="flex items-center justify-between text-xs text-fg-2 mb-1">
               <span>컷 여백 (Gutter)</span>
@@ -494,22 +523,27 @@ export function StudioInspectorFocusSpeedFrameControls({
             <button
               type="button"
               onClick={() => onSplitFrame("vertical")}
-              className={cn(buttonClass({ size: "sm", variant: "solid" }), "min-h-9 w-full justify-center text-xs")}
+              className={cn(buttonClass({ size: "sm", variant: "solid" }), "min-h-9 w-full justify-center gap-1.5 text-xs")}
             >
-              세로로 분할
+              <Columns2 className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>세로로 분할</span>
             </button>
             <button
               type="button"
               onClick={() => onSplitFrame("horizontal")}
-              className={cn(buttonClass({ size: "sm", variant: "solid" }), "min-h-9 w-full justify-center text-xs")}
+              className={cn(buttonClass({ size: "sm", variant: "solid" }), "min-h-9 w-full justify-center gap-1.5 text-xs")}
             >
-              가로로 분할
+              <Rows2 className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>가로로 분할</span>
             </button>
           </div>
 
           {onQuickAlignCut ? (
             <div className="space-y-1.5 rounded-lg border border-line/70 bg-card/45 p-2">
-              <p className="text-xs font-semibold text-fg-3">컷 정렬 (페이지 여백 기준)</p>
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
+                <Frame className="size-3.5 text-accent" aria-hidden="true" />
+                <span>컷 정렬 (페이지 여백 기준)</span>
+              </p>
               <div className="grid grid-cols-4 gap-1">
                 {([
                   { id: "left", label: "좌측" },
@@ -521,9 +555,10 @@ export function StudioInspectorFocusSpeedFrameControls({
                     key={item.id}
                     type="button"
                     onClick={() => onQuickAlignCut(item.id)}
-                    className="rounded border border-line bg-panel py-1 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/40 hover:text-fg"
+                    className="inline-flex items-center justify-center gap-1 rounded border border-line bg-panel py-1 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/40 hover:text-fg"
                   >
-                    {item.label}
+                    <StudioCutQuickAlignIcon mode={item.id} />
+                    <span>{item.label}</span>
                   </button>
                 ))}
               </div>

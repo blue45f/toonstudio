@@ -134,6 +134,12 @@ export function HomeSceneReelHero() {
         </div>
 
         <div className="home-reel__copy">
+          <p data-testid="home-hero-identity-pill" className="home-reel__identity-eyebrow">
+            {bi(
+              "툰스튜디오 · 웹툰 원고 · 3D 배경 · 실시간 팀 협업",
+              "ToonStudio · Webtoon Drawing, 3D Stage & Team Hub",
+            )}
+          </p>
           <h1 id="creator-hero-title" className="home-reel__title">
             <span className="home-reel__line"><span>{bi("웹툰의 첫 컷부터,", "Make your webtoon,")}</span></span>
             <span className="home-reel__line home-reel__line--accent"><span>{bi("내보내기까지.", "from sketch to export.")}</span></span>

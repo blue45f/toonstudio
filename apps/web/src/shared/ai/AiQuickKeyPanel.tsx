@@ -44,6 +44,7 @@ import {
 import {
   EMPTY_AI_CONNECTION,
   userAiConnectionApiKeys,
+  userAiConnectionModels,
   type UserAiConfiguration,
   type UserAiConnection,
   type UserAiResolvedConnection,
@@ -341,6 +342,23 @@ export function AiQuickKeyPanel({ poolStatus, poolCheckFailed = false, onOpenAdv
     setUserAiConfiguration(removeQuickKey(getUserAiSnapshot().configuration, connection.id, keyId));
   };
 
+  const updateConnectionDefaultModel = (connection: UserAiConnection, nextModel: string) => {
+    const trimmed = nextModel.trim();
+    if (!trimmed) return;
+    const snapshot = getUserAiSnapshot().configuration;
+    const nextConnections = snapshot.connections.map((item) => {
+      if (item.id !== connection.id) return item;
+      const models = userAiConnectionModels(item);
+      const textModels = models.filter((entry) => entry.capability === "text");
+      const activeText = [...textModels].filter((entry) => entry.enabled).sort((a, b) => a.priority - b.priority)[0] ?? textModels[0] ?? null;
+      const nextModels = activeText
+        ? models.map((entry) => (entry.id === activeText.id ? { ...entry, model: trimmed, label: trimmed, enabled: true } : entry))
+        : [...models, { id: "text-1", label: trimmed, model: trimmed, capability: "text" as const, enabled: true, priority: 100 }];
+      return { ...item, textModel: trimmed, models: nextModels };
+    });
+    setUserAiConfiguration({ ...snapshot, connections: nextConnections });
+  };
+
   return (
     <section className="space-y-4" aria-labelledby={`${idBase}-title`} data-ai-quick-key-panel="true">
       <div className="rounded-2xl border border-line bg-panel/50 p-4 sm:p-5">
@@ -547,12 +565,36 @@ export function AiQuickKeyPanel({ poolStatus, poolCheckFailed = false, onOpenAdv
               const provider = quickKeyProviderOf(connection);
               // 꺼 둔 키도 보여 줘야 상태를 알고 지울 수 있다.
               const keys = allKeysOf(connection);
+              const preset = provider ? QUICK_KEY_PRESETS[provider] : null;
+              const showModelSwitcher = Boolean(provider && preset && preset.preferredModels.length > 1 && !preset.fixedModel);
+              const currentTextModel = connection.textModel || preset?.model || "";
+              const modelOptions = preset
+                ? (currentTextModel && !preset.preferredModels.includes(currentTextModel)
+                  ? [currentTextModel, ...preset.preferredModels]
+                  : preset.preferredModels)
+                : [];
               return (
                 <li key={connection.id} className="rounded-xl border border-line bg-card/60 p-3" data-ai-registered-connection={provider ?? "custom"}>
                   <div className="flex flex-wrap items-center gap-2">
                     <strong className="text-sm">{provider ? providerName(provider) : connection.label}</strong>
                     {costBadge(connectionCostKind(connection))}
-                    <span className="truncate text-xs text-fg-3">{connection.textModel || connection.imageModel}</span>
+                    {showModelSwitcher ? (
+                      <select
+                        className="min-h-11 max-w-full rounded-lg border border-line bg-panel px-2.5 py-1 text-xs font-medium text-fg outline-none transition-colors focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+                        aria-label={`${provider ? providerName(provider) : connection.label} 기본 모델 변경`}
+                        value={currentTextModel}
+                        disabled={busy}
+                        onChange={(event) => updateConnectionDefaultModel(connection, event.target.value)}
+                      >
+                        {modelOptions.map((modelId) => (
+                          <option key={modelId} value={modelId}>
+                            {modelId}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="truncate text-xs text-fg-3">{connection.textModel || connection.imageModel}</span>
+                    )}
                     {connection.enabled === false && <span className="text-xs font-semibold text-warn">꺼짐</span>}
                   </div>
                   <ul className="mt-2 space-y-1">

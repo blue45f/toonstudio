@@ -10,7 +10,7 @@ vi.mock("@/platform/use-api-resource", () => ({ useApiResource: resource.read })
 
 function LocationProbe() {
   const loc = useLocation();
-  return <output data-testid="news-location">{`${loc.pathname}${loc.search}`}</output>;
+  return <span data-testid="news-location">{`${loc.pathname}${loc.search}`}</span>;
 }
 
 const SAMPLE_NEWS = [

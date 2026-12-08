@@ -347,7 +347,7 @@ function PolicyPageShell({ slug, eyebrow, fallbackName }: { slug: PolicySlug; ey
 }
 
 export function TermsPage() {
-  return <PolicyPageShell slug="terms-of-service" eyebrow="TERMS" fallbackName="이용약관" />;
+  return <PolicyPageShell slug="terms-of-service" eyebrow={bi("이용약관", "TERMS")} fallbackName="이용약관" />;
 }
 
 export function PrivacyPage() {

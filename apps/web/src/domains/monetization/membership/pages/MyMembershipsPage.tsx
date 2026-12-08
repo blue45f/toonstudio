@@ -227,8 +227,8 @@ export function MyMembershipsPage() {
                 data-testid="my-memberships-search"
                 value={searchQuery}
                 onChange={(event) => updateFilter("q", event.target.value)}
-                placeholder={bt("창작자·티어 ID 검색", "Search creator or tier ID")}
-                aria-label={bt("창작자·티어 ID 검색", "Search creator or tier ID")}
+                placeholder={bt("창작자·후원 등급 이름 검색", "Search creator or tier name")}
+                aria-label={bt("창작자·후원 등급 이름 검색", "Search creator or tier name")}
                 className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg"
               />
             </label>

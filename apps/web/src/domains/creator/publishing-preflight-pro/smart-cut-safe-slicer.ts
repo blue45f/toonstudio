@@ -10,6 +10,10 @@
  */
 
 import type { EpisodeCutInput } from "./platform-publishing-specs";
+import {
+  tryWasmWebtoonDedupTilesFnv64,
+  tryWasmWebtoonPlanSmartSlices,
+} from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
 
 export const SMART_SLICE_DEFAULT_TARGET_HEIGHT_PX = 1280;
 export const SMART_SLICE_MIN_HEIGHT_RATIO = 0.45;
@@ -545,5 +549,142 @@ export function planSmartCutSafeSlices(
     maxSeamEnergy: round3(maxEnergy),
     slices: Object.freeze(slices),
     fingerprint: computeSlicerFingerprint(fpSeed),
+  });
+}
+
+export interface PixelStripSmartSliceSpan {
+  readonly startY: number;
+  readonly endY: number;
+  readonly heightPx: number;
+  readonly cutCost: number;
+  readonly isCleanGutter: boolean;
+}
+
+export interface WebtoonTileDedupSummary {
+  readonly tilesX: number;
+  readonly tilesY: number;
+  readonly totalTiles: number;
+  readonly uniqueTiles: number;
+  readonly duplicateTiles: number;
+  readonly emptyTransparentTiles: number;
+  readonly solidColorTiles: number;
+  readonly contentTiles: number;
+  readonly usedWasm: boolean;
+}
+
+/**
+ * 실제 RGBA 세로 웹툰 스트립 픽셀에서 스마트 슬라이스 구간을 산출한다(Rust WASM64/32 우선, 미예열 시 JS 폴백).
+ */
+export function planSmartPixelStripSlices(
+  rgba: Uint8Array | Uint8ClampedArray,
+  width: number,
+  height: number,
+  options: {
+    readonly targetHeightPx?: number;
+    readonly minHeightPx?: number;
+    readonly maxHeightPx?: number;
+    readonly searchWindowPx?: number;
+    readonly inkL1Threshold?: number;
+    readonly continuityWeight?: number;
+  } = {},
+): readonly PixelStripSmartSliceSpan[] {
+  if (width <= 0 || height <= 0 || rgba.length < width * height * 4) return [];
+  const targetH = Math.max(1, Math.round(options.targetHeightPx ?? SMART_SLICE_DEFAULT_TARGET_HEIGHT_PX));
+  const maxH = Math.max(targetH, Math.round(options.maxHeightPx ?? targetH));
+  const minH = Math.max(1, Math.min(maxH, Math.round(options.minHeightPx ?? Math.round(targetH * SMART_SLICE_MIN_HEIGHT_RATIO))));
+  const searchWin = Math.max(0, Math.round(options.searchWindowPx ?? Math.round(targetH * 0.25)));
+  const inkL1 = Math.max(0, Math.round(options.inkL1Threshold ?? 28));
+  const contW = options.continuityWeight ?? 0.35;
+  const params6 = new Float32Array([targetH, minH, maxH, searchWin, inkL1, contW]);
+  const wasmSpans = tryWasmWebtoonPlanSmartSlices(rgba, width, height, params6);
+  if (wasmSpans && wasmSpans.length >= 5) {
+    const out: PixelStripSmartSliceSpan[] = [];
+    for (let i = 0; i + 4 < wasmSpans.length; i += 5) {
+      out.push(Object.freeze({
+        startY: Math.round(wasmSpans[i]!),
+        endY: Math.round(wasmSpans[i + 1]!),
+        heightPx: Math.round(wasmSpans[i + 2]!),
+        cutCost: round3(wasmSpans[i + 3]!),
+        isCleanGutter: (wasmSpans[i + 4] ?? 0) >= 0.5,
+      }));
+    }
+    return Object.freeze(out);
+  }
+  const rowEnergy = new Array<number>(height);
+  for (let y = 0; y < height; y += 1) {
+    let diffSum = 0;
+    const rowOff = y * width * 4;
+    for (let x = 1; x < width; x += 1) {
+      const o = rowOff + x * 4, p = o - 4;
+      diffSum += Math.abs(rgba[o]! - rgba[p]!) + Math.abs(rgba[o + 1]! - rgba[p + 1]!) + Math.abs(rgba[o + 2]! - rgba[p + 2]!);
+    }
+    rowEnergy[y] = clamp(diffSum / Math.max(1, (width - 1) * 765), 0, 1);
+  }
+  const spans: PixelStripSmartSliceSpan[] = [];
+  let cursor = 0;
+  while (cursor < height) {
+    const seam = findSmartCutSafeSeam({
+      totalHeightPx: height, sliceStartY: cursor, targetSliceHeightPx: targetH, maxSliceHeightPx: maxH, minSliceHeightPx: minH,
+      balloons: [], eyeLevelBands: [], rowEnergyProfile: rowEnergy,
+    });
+    const endY = Math.max(cursor + 1, Math.min(height, seam.endY));
+    spans.push(Object.freeze({ startY: cursor, endY, heightPx: endY - cursor, cutCost: seam.seamEnergy, isCleanGutter: seam.snappedToGutter }));
+    cursor = endY;
+  }
+  return Object.freeze(spans);
+}
+
+/**
+ * 64비트 FNV-1a 타일 중복 제거 및 빈/단색 타일 분류 (Rust WASM64/32 우선, 미예열 시 JS 폴백).
+ */
+export function dedupWebtoonStripTilesFnv64(
+  rgba: Uint8Array | Uint8ClampedArray,
+  width: number,
+  height: number,
+  tileSize = 256,
+): WebtoonTileDedupSummary {
+  const safeTile = Math.max(8, Math.round(tileSize));
+  const wasm = tryWasmWebtoonDedupTilesFnv64(rgba, width, height, safeTile);
+  if (wasm && wasm.summary.length >= 8) {
+    const s = wasm.summary;
+    return Object.freeze({
+      tilesX: s[0]!, tilesY: s[1]!, totalTiles: s[2]!, uniqueTiles: s[3]!,
+      duplicateTiles: s[4]!, emptyTransparentTiles: s[5]!, solidColorTiles: s[6]!, contentTiles: s[7]!,
+      usedWasm: true,
+    });
+  }
+  const tilesX = Math.max(1, Math.ceil(width / safeTile));
+  const tilesY = Math.max(1, Math.ceil(height / safeTile));
+  const seen = new Set<string>();
+  let emptyTransparentTiles = 0, solidColorTiles = 0, contentTiles = 0, duplicateTiles = 0;
+  for (let ty = 0; ty < tilesY; ty += 1) {
+    for (let tx = 0; tx < tilesX; tx += 1) {
+      const x0 = tx * safeTile, y0 = ty * safeTile;
+      const x1 = Math.min(width, x0 + safeTile), y1 = Math.min(height, y0 + safeTile);
+      let h1 = 0x811c9dc5, h2 = 0x9e3779b1;
+      let allTransparent = true, allSolid = true;
+      const firstOff = (y0 * width + x0) * 4;
+      const r0 = rgba[firstOff] ?? 0, g0 = rgba[firstOff + 1] ?? 0, b0 = rgba[firstOff + 2] ?? 0, a0 = rgba[firstOff + 3] ?? 0;
+      for (let y = y0; y < y1; y += 1) {
+        for (let x = x0; x < x1; x += 1) {
+          const o = (y * width + x) * 4;
+          const r = rgba[o] ?? 0, g = rgba[o + 1] ?? 0, b = rgba[o + 2] ?? 0, a = rgba[o + 3] ?? 0;
+          if (a !== 0) allTransparent = false;
+          if (r !== r0 || g !== g0 || b !== b0 || a !== a0) allSolid = false;
+          h1 = Math.imul(h1 ^ r ^ (g << 8) ^ (b << 16) ^ (a << 24), 0x01000193) >>> 0;
+          h2 = Math.imul(h2 ^ ((r * 31 + g * 17 + b * 13 + a * 7) & 0xff), 0x85ebca6b) >>> 0;
+        }
+      }
+      if (allTransparent) emptyTransparentTiles += 1;
+      else if (allSolid) solidColorTiles += 1;
+      else contentTiles += 1;
+      const key = `${x1 - x0}x${y1 - y0}:${h1}:${h2}`;
+      if (seen.has(key)) duplicateTiles += 1; else seen.add(key);
+    }
+  }
+  const totalTiles = tilesX * tilesY;
+  return Object.freeze({
+    tilesX, tilesY, totalTiles, uniqueTiles: seen.size, duplicateTiles,
+    emptyTransparentTiles, solidColorTiles, contentTiles, usedWasm: false,
   });
 }

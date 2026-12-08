@@ -128,7 +128,7 @@ export function FortuneResultPanel({
               </svg>
               <div className="absolute flex flex-col items-center">
                 <CountUp value={fortuneResult.today.score} className="text-3xl font-extrabold font-display text-fg" />
-                <span className="text-xs font-bold text-accent">SCORE</span>
+                <span className="text-xs font-bold text-accent">오늘의 지수</span>
               </div>
             </div>
             <p className="mt-3 text-xs font-semibold text-fg-2">

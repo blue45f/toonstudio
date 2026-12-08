@@ -10,6 +10,7 @@ import type { BgmMood } from "@/shared/bgm/bgm-engine";
 import type { VoiceCharacterPresetId } from "@/shared/voice/voice-character-presets";
 
 import type { MotionEasingPresetId } from "./motion-webtoon-easing";
+import type { LivingPanelPresetId } from "./director-timeline/studio-motion-trajectory-director";
 
 /** 씬 분위기 — BGM/연출 자동 추천의 기준. */
 export type MotionSceneMood =
@@ -97,6 +98,8 @@ export interface CutDirection {
   readonly focusStart?: CutCameraFocusPoint;
   /** 컷 종료 시점 카메라 포커스 중심점(0~1). 미지정 시 화면 정중앙(0.5, 0.5). */
   readonly focusEnd?: CutCameraFocusPoint;
+  /** LTX/Flow 식 Living Panel 결정론적 미세 모션·궤적 프리셋. */
+  readonly livingPreset?: LivingPanelPresetId;
 }
 
 /** 대사 한 줄. */

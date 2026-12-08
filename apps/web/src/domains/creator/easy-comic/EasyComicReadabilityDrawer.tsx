@@ -129,7 +129,7 @@ export function EasyComicReadabilityDrawer({
 
       <div className="space-y-3 border-t border-line p-3">
         {/* 로컬 기하 요약 수치 */}
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
           <div className="rounded-lg border border-line bg-canvas p-2">
             <p className="text-xs font-medium text-fg-2 [word-break:keep-all]">얼굴 겹침</p>
             <p className="mt-0.5 font-mono text-xs font-semibold tabular-nums text-fg">

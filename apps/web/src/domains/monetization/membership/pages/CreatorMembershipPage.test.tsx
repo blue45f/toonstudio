@@ -49,7 +49,7 @@ describe("CreatorMembershipPage", () => {
   it("첫 화면에 독자에게 공개 중인 티어 수와 미리보기 앵커를 보여 준다", () => {
     const { container } = render(<CreatorMembershipPage />);
     // 전체 티어 2개 중 활성은 1개 — 통계 카드의 전체 수와 다른 '공개 중' 상태가 첫 화면의 주인공이다.
-    expect(screen.getByText(/티어 1개가 공개 중이에요/)).toBeTruthy();
+    expect(screen.getByText(/후원 등급 1개가 공개 중이에요/)).toBeTruthy();
     const anchor = screen.getByRole("link", { name: "독자 뷰 전체 미리보기" });
     expect(anchor.getAttribute("href")).toBe("#creator-membership-preview");
     expect(container.querySelector("#creator-membership-preview")).not.toBeNull();

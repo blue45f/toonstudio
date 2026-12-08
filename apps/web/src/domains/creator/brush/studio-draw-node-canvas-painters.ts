@@ -182,6 +182,57 @@ export function paintStudioDrawAngledNibCoverage(
   context.fillStrokeShape(shape);
 }
 
+type CachedDiffuseDabSprite = OffscreenCanvas | HTMLCanvasElement;
+const WATERCOLOR_DIFFUSE_DAB_SPRITE_CACHE = new Map<string, CachedDiffuseDabSprite>();
+const WATERCOLOR_DIFFUSE_DAB_CACHE_MAX = 96;
+
+function createDiffuseDabCanvas(sizePx: number): CachedDiffuseDabSprite | null {
+  if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(sizePx, sizePx);
+  if (typeof document !== "undefined" && typeof document.createElement === "function") {
+    const canvas = document.createElement("canvas");
+    canvas.width = sizePx;
+    canvas.height = sizePx;
+    return canvas;
+  }
+  return null;
+}
+
+function getDiffuseWatercolorDabSprite(
+  radius: number,
+  stroke: string,
+): { readonly sprite: CachedDiffuseDabSprite; readonly spriteRadius: number } | null {
+  if (!(radius > 0.25)) return null;
+  const spriteRadius = Math.max(2, Math.min(256, Math.round(radius * 2) / 2));
+  const key = `${stroke}|${spriteRadius}`;
+  const existing = WATERCOLOR_DIFFUSE_DAB_SPRITE_CACHE.get(key);
+  if (existing) {
+    WATERCOLOR_DIFFUSE_DAB_SPRITE_CACHE.delete(key);
+    WATERCOLOR_DIFFUSE_DAB_SPRITE_CACHE.set(key, existing);
+    return { sprite: existing, spriteRadius };
+  }
+  const sizePx = Math.max(4, Math.ceil(spriteRadius * 2 + 2));
+  const sprite = createDiffuseDabCanvas(sizePx);
+  if (!sprite) return null;
+  const sctx = sprite.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+  if (!sctx || typeof sctx.createRadialGradient !== "function") return null;
+  const center = sizePx * 0.5;
+  const gradient = sctx.createRadialGradient(center, center, 0, center, center, spriteRadius);
+  gradient.addColorStop(0, stroke);
+  gradient.addColorStop(0.45, stroke);
+  gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+  sctx.fillStyle = gradient;
+  sctx.beginPath();
+  sctx.arc(center, center, spriteRadius, 0, Math.PI * 2);
+  sctx.fill();
+  while (WATERCOLOR_DIFFUSE_DAB_SPRITE_CACHE.size >= WATERCOLOR_DIFFUSE_DAB_CACHE_MAX) {
+    const oldest = WATERCOLOR_DIFFUSE_DAB_SPRITE_CACHE.keys().next().value;
+    if (oldest === undefined) break;
+    WATERCOLOR_DIFFUSE_DAB_SPRITE_CACHE.delete(oldest);
+  }
+  WATERCOLOR_DIFFUSE_DAB_SPRITE_CACHE.set(key, sprite);
+  return { sprite, spriteRadius };
+}
+
 export function paintStudioDrawWatercolorDab(
   context: StudioCanvasContextLike,
   dab: WatercolorBrushDab,
@@ -189,9 +240,25 @@ export function paintStudioDrawWatercolorDab(
   opacity: number,
 ): void {
   context.globalAlpha = Math.min(1, Math.max(0, dab.opacity * opacity));
-  context.beginPath();
-  context.arc(dab.x, dab.y, dab.radius, 0, Math.PI * 2);
   if (dab.role === "diffuse") {
+    const cached = getDiffuseWatercolorDabSprite(dab.radius, stroke);
+    if (cached && typeof context.drawImage === "function") {
+      const halfExtent = (cached.sprite.width * 0.5) * (dab.radius / cached.spriteRadius);
+      context.drawImage(
+        cached.sprite as CanvasImageSource,
+        0,
+        0,
+        cached.sprite.width,
+        cached.sprite.height,
+        dab.x - halfExtent,
+        dab.y - halfExtent,
+        halfExtent * 2,
+        halfExtent * 2,
+      );
+      return;
+    }
+    context.beginPath();
+    context.arc(dab.x, dab.y, dab.radius, 0, Math.PI * 2);
     // 외곽이 0 alpha로 사라지는 방사 그라디언트라, 별도 blur 필터 없이도 젖은
     // 종이 가장자리처럼 퍼진다. 중심 dab과 함께 그려져 단일 탭도 자연스러운 점이 된다.
     const gradient = context.createRadialGradient(
@@ -206,9 +273,12 @@ export function paintStudioDrawWatercolorDab(
     gradient.addColorStop(0.45, stroke);
     gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
     context.fillStyle = gradient;
-  } else {
-    context.fillStyle = stroke;
+    context.fill();
+    return;
   }
+  context.beginPath();
+  context.arc(dab.x, dab.y, dab.radius, 0, Math.PI * 2);
+  context.fillStyle = stroke;
   context.fill();
 }
 

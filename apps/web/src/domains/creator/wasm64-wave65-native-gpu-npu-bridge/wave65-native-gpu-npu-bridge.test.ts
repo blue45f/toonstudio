@@ -2,20 +2,24 @@ import { describe, expect, it } from "vitest";
 
 import {
   BUILTIN_STUDIO_BRUSH_SHADERS,
+  HISTOGRAM_BUCKET_UPPER_US,
   IPC_FLAGS,
   IPC_HEADER_BYTES,
   IPC_MIN_PACKET_BYTES,
   IPC_PROTOCOL_VERSION,
   IpcProtocolError,
+  LatencyHistogram,
   NativeBridgeIpcClient,
   StudioGpuNpuBridgeRuntime,
   WebGpuShaderPsoPrewarmer,
+  ZeroCopyRingScheduler,
   computeCrc32Ieee,
   computePsoCacheKey,
   decodeIpcFramePacket,
   encodeIpcFramePacket,
   formatHostProbeDescriptor,
   negotiateNativeBridgeSession,
+  selectBackendPriorityPlan,
   type HostHardwareProbe,
   type IpcFramePacket,
   type NativeBridgeTransport,
@@ -743,7 +747,49 @@ describe("wasm64-wave65-native-gpu-npu-bridge", () => {
       const recovered = await runtime.dispatchFrame({ brushShaderId: "brush-ink-sdf-aa" });
       expect(recovered.executionPath).toBe("native-bridge");
       expect(recovered.circuitState).toBe("closed");
-      expect(runtime.getRuntimeTelemetry().psoStats.hitRate).toBe(1);
+      const finalTelemetry = runtime.getRuntimeTelemetry();
+      expect(finalTelemetry.psoStats.hitRate).toBe(1);
+      expect(finalTelemetry.latencyHistogram.sampleCount).toBeGreaterThanOrEqual(2);
+      expect(finalTelemetry.schedulerStats.totalCompleted).toBeGreaterThanOrEqual(2);
+    });
+
+    it("ZeroCopyRingScheduler 배압·만료 회수 및 LatencyHistogram p50/p95 집계와 열 압력 백엔드 선택이 정확하다", () => {
+      const ring = new ZeroCopyRingScheduler(2);
+      const hist = new LatencyHistogram();
+      const shm = { handleId: BigInt(99), byteOffset: 0, byteLength: 4096 };
+
+      const a = ring.tryAcquireSlot(1, shm, 1_000, 8_333);
+      const b = ring.tryAcquireSlot(2, shm, 2_000, 8_333);
+      expect(a.ok && b.ok).toBe(true);
+      const full = ring.tryAcquireSlot(3, shm, 3_000, 8_333);
+      expect(full).toEqual({ ok: false, reason: "backpressure-ring-full" });
+
+      if (a.ok) {
+        expect(ring.markSubmittedGpu(a.slotIndex, 1)).toBe(true);
+        const done = ring.completeSlot(a.slotIndex, 1, 4_200, 8_333, hist);
+        expect(done?.latencyUs).toBe(3_200);
+        expect(ring.reclaimPresentedSlot(a.slotIndex, 1)).toBe(true);
+      }
+
+      // 데드라인 초과 슬롯 회수 후 획득 확인
+      const recovered = ring.tryAcquireSlot(3, shm, 12_000, 8_333);
+      expect(recovered.ok).toBe(true);
+      expect(ring.getStats().totalDroppedDeadline).toBe(1);
+
+      hist.record(9_100, 8_333);
+      const snap = hist.snapshot();
+      expect(HISTOGRAM_BUCKET_UPPER_US.length).toBe(15);
+      expect(snap.sampleCount).toBe(2);
+      expect(snap.overrunCount).toBe(1);
+      expect(snap.p95Us).toBeGreaterThanOrEqual(9_100);
+
+      const criticalPlan = selectBackendPriorityPlan(
+        createBaseProbe({ os: "macos", vendor: "apple", supportsMetal3: true, unifiedMemory: true }),
+        { thermalPressure: "critical", batterySaver: true },
+      );
+      expect(criticalPlan.selectedGpu).toBe("webgpu-wgsl");
+      expect(criticalPlan.selectedNpu).toBe("webgpu-compute-fallback");
+      expect(criticalPlan.fallbackReason).toBeTruthy();
     });
   });
 });

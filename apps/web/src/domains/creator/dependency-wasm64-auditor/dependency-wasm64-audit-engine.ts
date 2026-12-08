@@ -13,7 +13,7 @@ export const AUDIT_SCANNED_DIRECTORY = "apps/web/src" as const;
 export const AUDIT_SCANNED_FILE_COUNT = 20069 as const;
 export const AUDIT_ROOT_RUNTIME_DEP_COUNT = 106 as const;
 export const RUST_CORE_WASM_ARTIFACT_PATH = "apps/web/public/wasm/studio-wasm64-drawing-core.wasm" as const;
-export const RUST_CORE_WASM_MEASURED_BYTES = 48972 as const;
+export const RUST_CORE_WASM_MEASURED_BYTES = 48959 as const;
 
 export type DependencyAuditCategory =
   | "2d-canvas-renderer"

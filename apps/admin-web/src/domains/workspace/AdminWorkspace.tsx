@@ -87,7 +87,7 @@ function WorkspaceSession({ actor }: { actor: WorkspaceActor }) {
     if (await session.reload(scope)) { setModule(scope === "business" ? "business" : "coordination"); setPage("tasks"); setModal(null); }
   };
   return <section className="admin-workspace" aria-label="사업계획·운영 작업실">
-    <header className="workspace-heading"><div><p className="workspace-eyebrow">TOONSTUDIO · ADMIN WORKSPACE</p><h1>사업계획·운영 작업실</h1><p>업무별 보드를 연결하고 검증 증거와 다음 조치를 함께 확인해요.</p></div><div className="workspace-heading-actions">
+    <header className="workspace-heading"><div><p className="workspace-eyebrow">툰스튜디오 · 관리자 작업실</p><h1>사업계획·운영 작업실</h1><p>업무별 보드를 연결하고 검증 증거와 다음 조치를 함께 확인해요.</p></div><div className="workspace-heading-actions">
       <WorkspaceBadge tone={session.dirty ? "warn" : "neutral"}>{session.dirty ? "미저장 편집 있음" : session.revision ? "공유 기록 저장됨" : "초기 템플릿"}</WorkspaceBadge>
       {(actor.role === "operator" && session.scope === "operations") || !session.serverCanEdit ? <WorkspaceBadge tone="info">읽기 전용</WorkspaceBadge> : null}
       {session.canExport ? <button onClick={() => void exportCurrent()} disabled={busy}>JSON 백업</button> : null}

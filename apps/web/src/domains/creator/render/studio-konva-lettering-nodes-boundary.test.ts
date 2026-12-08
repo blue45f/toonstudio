@@ -212,6 +212,11 @@ describe("Studio Konva lettering node boundary", () => {
       "./lettering/studio-bubble-text-runtime",
       // Shared horizontal + vertical-rl ruby overlay planners.
       "./lettering/studio-dialogue-ruby-layout",
+      "./lettering/studio-text-baseline-shift",
+      "./lettering/studio-glyph-offset",
+      "./lettering/studio-text-range-runs",
+      "./lettering/studio-text-box-wrap",
+      "./lettering/studio-text-ellipse-flow",
       "./lettering/studio-text-path",
       "./studio-gradient-engine",
       "./studio-node-props",

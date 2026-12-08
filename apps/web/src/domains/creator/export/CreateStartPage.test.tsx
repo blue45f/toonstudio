@@ -693,4 +693,27 @@ describe("CreateStartPage — \"바로 그리기\"는 어디서나 같은 일", 
     expect(alert.textContent).toContain("Draw without saving");
     expect(alert.textContent).not.toMatch(/[가-힣]/u);
   });
+
+  it("나만의 화풍 · Style DNA 5종 엔진 접이는 기본 닫힘을 유지하고 펼칠 때만 지연 허브를 불러온다", async () => {
+    renderStartSheet("/create");
+    const styleDisclosure = screen.getByTestId("create-personal-style-disclosure") as HTMLDetailsElement;
+    expect(styleDisclosure.open).toBe(false);
+    expect(screen.queryByTestId("personal-style-quick-hub")).toBeNull();
+    expect(within(styleDisclosure).getByText("나만의 화풍 · Style DNA (5종 엔진)")).toBeTruthy();
+
+    await act(async () => {
+      const toggled = new Promise<Event>((resolve) => styleDisclosure.addEventListener("toggle", resolve, { once: true }));
+      fireEvent.click(within(styleDisclosure).getByText("나만의 화풍 · Style DNA (5종 엔진)"));
+      await toggled;
+    });
+    expect(styleDisclosure.open).toBe(true);
+    expect(await screen.findByTestId("personal-style-quick-hub", undefined, { timeout: 10_000 })).toBeTruthy();
+
+    useI18n.setState({ lang: "en" });
+    cleanup();
+    renderStartSheet("/create");
+    const enDisclosure = screen.getByTestId("create-personal-style-disclosure") as HTMLDetailsElement;
+    expect(enDisclosure.open).toBe(false);
+    expect(enDisclosure.textContent).not.toMatch(/[가-힣]/u);
+  });
 });

@@ -63,7 +63,22 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "toonstudio_wet_paper_capillary_step",
   "toonstudio_photo_sketch_extract_lines",
   "toonstudio_foley_biquad_friction_block",
+  "wasm_alloc_slab",
+  "wasm_reset_arena",
+  "wasm_slab_arena_used_bytes",
+  "toonstudio_batch_trs_obb_3d",
+  "toonstudio_spatial_hash_hit_test_2d",
+  "wasm_crc32_ieee_u8",
+  "wasm_png_unfilter_scanlines_u8",
+  "wasm_ycbcr_ssim_windowed_f32",
+  "wasm_tile_ssd_inpaint_match_rgba",
+  "wasm_polyline_intersect_erase_spans_f32",
+  "wasm_kuwahara_ink_smooth_rgba",
+  "wasm_rgba_to_cmyk_gcr_u8",
+  "wasm_halftone_rot_screen_u8",
 ]);
+
+const MAX_WASM_BYTE_LENGTH = 128 * 1024;
 
 const FORBIDDEN_PATH_MARKERS = Object.freeze(["/Users/", "/home/", "\\Users\\"]);
 
@@ -158,7 +173,11 @@ function buildToolchainEnv(extraRustFlags) {
   ];
   const currentPath = (process.env.PATH ?? "").split(":").filter(Boolean);
   for (const dir of [...preferredDirs].reverse()) {
-    if (existsSync(dir) && !currentPath.includes(dir)) {
+    if (existsSync(dir)) {
+      const idx = currentPath.indexOf(dir);
+      if (idx !== -1) {
+        currentPath.splice(idx, 1);
+      }
       currentPath.unshift(dir);
     }
   }
@@ -287,6 +306,245 @@ function verifyAllocatorReuse(exportsObj, memory64) {
   free(last, 64);
 }
 
+function verifyPoolAndSpatialFastKernels(exportsObj, memory64) {
+  const ptrArg = (addrNum) => (memory64 ? BigInt(addrNum) : addrNum);
+  const slabA = Number(exportsObj.wasm_alloc_slab(256, 16));
+  const slabB = Number(exportsObj.wasm_alloc_slab(128, 16));
+  if (slabA <= 0 || slabB <= slabA || Number(exportsObj.wasm_slab_arena_used_bytes()) < 384) {
+    throw new Error("fast-kernels wasm_alloc_slab 아레나 할당 검증 실패");
+  }
+  exportsObj.wasm_reset_arena();
+  if (Number(exportsObj.wasm_slab_arena_used_bytes()) !== 0) {
+    throw new Error("fast-kernels wasm_reset_arena 초기화 실패");
+  }
+
+  const trsPtr = Number(exportsObj.wasm_alloc_slab(2 * 10 * 4, 16));
+  const hePtr = Number(exportsObj.wasm_alloc_slab(2 * 3 * 4, 16));
+  const matsPtr = Number(exportsObj.wasm_alloc_slab(2 * 16 * 4, 16));
+  const flagsPtr = Number(exportsObj.wasm_alloc_slab(2 * 4, 16));
+  const s45 = Math.SQRT1_2;
+  new Float32Array(exportsObj.memory.buffer, trsPtr, 20).set([
+    0, 2, 0, 0, s45, 0, s45, 1, 1, 1,
+    0.25, 2, 0, 0, 0, 0, 1, 1, 1, 1,
+  ]);
+  new Float32Array(exportsObj.memory.buffer, hePtr, 6).set([0.4, 0.9, 0.3, 0.4, 0.9, 0.3]);
+  const overlaps = Number(
+    exportsObj.toonstudio_batch_trs_obb_3d(
+      ptrArg(trsPtr),
+      ptrArg(hePtr),
+      2,
+      1,
+      ptrArg(matsPtr),
+      ptrArg(flagsPtr),
+    ),
+  );
+  if (overlaps !== 1) {
+    throw new Error(`toonstudio_batch_trs_obb_3d 겹침 수 불일치: expected=1, actual=${overlaps}`);
+  }
+
+  const ptsPtr = Number(exportsObj.wasm_alloc_slab(6 * 4, 4));
+  const outIdxPtr = Number(exportsObj.wasm_alloc_slab(4 * 4, 4));
+  new Float32Array(exportsObj.memory.buffer, ptsPtr, 6).set([0, 0, 10, 5, 20, 0]);
+  const hits = Number(
+    exportsObj.toonstudio_spatial_hash_hit_test_2d(
+      ptrArg(ptsPtr),
+      3,
+      10,
+      5,
+      1.5,
+      4.0,
+      ptrArg(outIdxPtr),
+      4,
+    ),
+  );
+  if (hits < 1 || new Uint32Array(exportsObj.memory.buffer, outIdxPtr, 1)[0] !== 1) {
+    throw new Error(`toonstudio_spatial_hash_hit_test_2d 검증 실패: hits=${hits}`);
+  }
+  exportsObj.wasm_reset_arena();
+}
+
+function verifyCodecAndQaFastKernels(exportsObj, expectMemory64) {
+  const ptrArg = (ptrNum) => (expectMemory64 ? BigInt(ptrNum) : ptrNum >>> 0);
+  exportsObj.wasm_reset_arena();
+
+  const crcInput = new TextEncoder().encode("123456789");
+  const crcPtr = Number(exportsObj.wasm_alloc_slab(crcInput.length, 4));
+  new Uint8Array(exportsObj.memory.buffer, crcPtr, crcInput.length).set(crcInput);
+  const crc = Number(exportsObj.wasm_crc32_ieee_u8(ptrArg(crcPtr), crcInput.length, 0)) >>> 0;
+  if (crc !== 0xcbf43926) {
+    throw new Error(`wasm_crc32_ieee_u8 검증 실패: expected=0xcbf43926, actual=0x${crc.toString(16)}`);
+  }
+
+  const scanlines = new Uint8Array([4, 250, 10, 240, 20, 4, 200, 100, 50, 10]);
+  const scanPtr = Number(exportsObj.wasm_alloc_slab(scanlines.length, 4));
+  const outPngPtr = Number(exportsObj.wasm_alloc_slab(8, 4));
+  new Uint8Array(exportsObj.memory.buffer, scanPtr, scanlines.length).set(scanlines);
+  const pngWritten = Number(
+    exportsObj.wasm_png_unfilter_scanlines_u8(ptrArg(scanPtr), ptrArg(outPngPtr), 4, 2, 1),
+  );
+  const pngDecoded = new Uint8Array(exportsObj.memory.buffer, outPngPtr, 8);
+  if (pngWritten !== 8 || pngDecoded[0] !== 250 || pngDecoded[1] !== 4 || pngDecoded[4] !== 194) {
+    throw new Error(
+      `wasm_png_unfilter_scanlines_u8 검증 실패: written=${pngWritten}, decoded=${Array.from(pngDecoded).join(",")}`,
+    );
+  }
+
+  const pxCount = 64;
+  const rgbaPtrA = Number(exportsObj.wasm_alloc_slab(pxCount * 4, 4));
+  const rgbaPtrB = Number(exportsObj.wasm_alloc_slab(pxCount * 4, 4));
+  const metricsPtr = Number(exportsObj.wasm_alloc_slab(3 * 4, 4));
+  const viewA = new Uint8Array(exportsObj.memory.buffer, rgbaPtrA, pxCount * 4);
+  const viewB = new Uint8Array(exportsObj.memory.buffer, rgbaPtrB, pxCount * 4);
+  for (let i = 0; i < pxCount; i += 1) {
+    const v = ((i * 29 + (i >> 3) * 17) & 0xff);
+    viewA[i * 4] = v;
+    viewA[i * 4 + 1] = (v * 3) & 0xff;
+    viewA[i * 4 + 2] = 255 - v;
+    viewA[i * 4 + 3] = 255;
+    viewB[i * 4] = 255 - v;
+    viewB[i * 4 + 1] = 255 - viewA[i * 4 + 1];
+    viewB[i * 4 + 2] = v;
+    viewB[i * 4 + 3] = 255;
+  }
+  const sameWins = Number(
+    exportsObj.wasm_ycbcr_ssim_windowed_f32(ptrArg(rgbaPtrA), ptrArg(rgbaPtrA), 8, 8, ptrArg(metricsPtr)),
+  );
+  const sameMetrics = new Float32Array(exportsObj.memory.buffer, metricsPtr, 3);
+  if (sameWins < 1 || Math.abs(sameMetrics[0] - 1.0) > 1e-5 || sameMetrics[2] !== 0) {
+    throw new Error(`wasm_ycbcr_ssim_windowed_f32 동일 프레임 검증 실패: wins=${sameWins}, metrics=${Array.from(sameMetrics)}`);
+  }
+  const invWins = Number(
+    exportsObj.wasm_ycbcr_ssim_windowed_f32(ptrArg(rgbaPtrA), ptrArg(rgbaPtrB), 8, 8, ptrArg(metricsPtr)),
+  );
+  const invMetrics = new Float32Array(exportsObj.memory.buffer, metricsPtr, 3);
+  if (invWins < 1 || invMetrics[0] >= 0.1 || invMetrics[1] <= 10) {
+    throw new Error(`wasm_ycbcr_ssim_windowed_f32 반전 프레임 검증 실패: wins=${invWins}, metrics=${Array.from(invMetrics)}`);
+  }
+
+  const iw = 16;
+  const ih = 16;
+  const inpaintRgbaPtr = Number(exportsObj.wasm_alloc_slab(iw * ih * 4, 4));
+  const inpaintMaskPtr = Number(exportsObj.wasm_alloc_slab(iw * ih, 4));
+  const outXyPtr = Number(exportsObj.wasm_alloc_slab(2 * 4, 4));
+  const inRgba = new Uint8Array(exportsObj.memory.buffer, inpaintRgbaPtr, iw * ih * 4);
+  const inMask = new Uint8Array(exportsObj.memory.buffer, inpaintMaskPtr, iw * ih);
+  inMask.fill(0);
+  for (let y = 0; y < ih; y += 1) {
+    for (let x = 0; x < iw; x += 1) {
+      const off = (y * iw + x) * 4;
+      const base = x % 2 === 0 ? 30 : 210;
+      inRgba[off] = base;
+      inRgba[off + 1] = base;
+      inRgba[off + 2] = base;
+      inRgba[off + 3] = 255;
+    }
+  }
+  const stamp = (cx, cy) => {
+    for (let dy = -2; dy <= 2; dy += 1) {
+      for (let dx = -2; dx <= 2; dx += 1) {
+        const off = ((cy + dy) * iw + (cx + dx)) * 4;
+        inRgba[off] = 40 + (dy + 2) * 45;
+        inRgba[off + 1] = 80;
+        inRgba[off + 2] = 190;
+      }
+    }
+  };
+  stamp(4, 4);
+  stamp(12, 4);
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      const idx = (4 + dy) * iw + (4 + dx);
+      inMask[idx] = 255;
+      inRgba[idx * 4] = 255;
+    }
+  }
+  const matchHit = Number(
+    exportsObj.wasm_tile_ssd_inpaint_match_rgba(
+      ptrArg(inpaintRgbaPtr),
+      ptrArg(inpaintMaskPtr),
+      iw,
+      ih,
+      4,
+      4,
+      2,
+      12,
+      ptrArg(outXyPtr),
+    ),
+  );
+  const matchXy = new Int32Array(exportsObj.memory.buffer, outXyPtr, 2);
+  if (matchHit !== 1 || matchXy[0] !== 12 || matchXy[1] !== 4) {
+    throw new Error(`wasm_tile_ssd_inpaint_match_rgba 검증 실패: hit=${matchHit}, xy=${matchXy[0]},${matchXy[1]}`);
+  }
+  exportsObj.wasm_reset_arena();
+}
+
+function verifySupergapDrawingKernels(exportsObj, expectMemory64) {
+  const ptrArg = (ptrNum) => (expectMemory64 ? BigInt(ptrNum) : ptrNum >>> 0);
+  exportsObj.wasm_reset_arena();
+
+  // 1. wasm_polyline_intersect_erase_spans_f32
+  const ptsPtr = Number(exportsObj.wasm_alloc_slab(8 * 4, 4));
+  const metaPtr = Number(exportsObj.wasm_alloc_slab(8 * 4, 4));
+  const erPtr = Number(exportsObj.wasm_alloc_slab(2 * 4, 4));
+  const paramsPtr = Number(exportsObj.wasm_alloc_slab(6 * 4, 4));
+  const spansPtr = Number(exportsObj.wasm_alloc_slab(16 * 4, 4));
+  const ixPtr = Number(exportsObj.wasm_alloc_slab(20 * 4, 4));
+  const statsPtr = Number(exportsObj.wasm_alloc_slab(8 * 4, 4));
+  new Float32Array(exportsObj.memory.buffer, ptsPtr, 8).set([0, 50, 100, 50, 50, 0, 50, 100]);
+  new Uint32Array(exportsObj.memory.buffer, metaPtr, 8).set([0, 2, 6, 0, 2, 2, 6, 0]);
+  new Float32Array(exportsObj.memory.buffer, erPtr, 2).set([80, 50]);
+  new Float32Array(exportsObj.memory.buffer, paramsPtr, 6).set([4, 1e-6, 1e-3, 0.5, 0, 0]);
+  const keptSpans = Number(
+    exportsObj.wasm_polyline_intersect_erase_spans_f32(
+      ptrArg(ptsPtr), ptrArg(metaPtr), 2, 4, ptrArg(erPtr), 1, ptrArg(0),
+      ptrArg(paramsPtr), ptrArg(spansPtr), 4, ptrArg(ixPtr), 2, ptrArg(statsPtr),
+    ),
+  );
+  const outSpans = new Float32Array(exportsObj.memory.buffer, spansPtr, 8);
+  const outStats = new Uint32Array(exportsObj.memory.buffer, statsPtr, 8);
+  if (keptSpans !== 2 || outStats[1] !== 1 || outStats[2] !== 1 || Math.abs(outSpans[2] - 50) > 1e-3) {
+    throw new Error(`wasm_polyline_intersect_erase_spans_f32 검증 실패: kept=${keptSpans}, stats=${Array.from(outStats).join(",")}`);
+  }
+
+  // 2. wasm_kuwahara_ink_smooth_rgba
+  const kSrcPtr = Number(exportsObj.wasm_alloc_slab(64 * 4, 4));
+  const kDstPtr = Number(exportsObj.wasm_alloc_slab(64 * 4, 4));
+  const kSrc = new Uint8Array(exportsObj.memory.buffer, kSrcPtr, 64 * 4);
+  for (let y = 0; y < 8; y += 1) {
+    for (let x = 0; x < 8; x += 1) {
+      const o = (y * 8 + x) * 4;
+      const v = x < 4 ? 30 : 220;
+      kSrc[o] = v; kSrc[o + 1] = v; kSrc[o + 2] = v; kSrc[o + 3] = 255;
+    }
+  }
+  const kPx = Number(exportsObj.wasm_kuwahara_ink_smooth_rgba(ptrArg(kSrcPtr), ptrArg(kDstPtr), 8, 8, 2));
+  const kDst = new Uint8Array(exportsObj.memory.buffer, kDstPtr, 64 * 4);
+  if (kPx !== 64 || kDst[(4 * 8 + 3) * 4] !== 30 || kDst[(4 * 8 + 4) * 4] !== 220) {
+    throw new Error(`wasm_kuwahara_ink_smooth_rgba 검증 실패: px=${kPx}`);
+  }
+
+  // 3. wasm_rgba_to_cmyk_gcr_u8
+  // 나눗셈을 역수 곱셈으로 바꾸면 반올림 경계의 CMYK 바이트가 달라진다.
+  const cSrc = [255, 255, 255, 255, 0, 0, 0, 255, 68, 136, 132, 255, 144, 56, 240, 255, 200, 180, 56, 255];
+  const cExpected = [0, 0, 0, 0, 0, 0, 0, 255, 128, 0, 7, 119, 102, 196, 0, 15, 0, 25, 184, 55];
+  const cSrcPtr = Number(exportsObj.wasm_alloc_slab(cSrc.length, 4));
+  const cDstPtr = Number(exportsObj.wasm_alloc_slab(cSrc.length, 4));
+  new Uint8Array(exportsObj.memory.buffer, cSrcPtr, cSrc.length).set(cSrc);
+  const cPx = Number(exportsObj.wasm_rgba_to_cmyk_gcr_u8(ptrArg(cSrcPtr), ptrArg(cDstPtr), cSrc.length / 4, 400));
+  const cDst = new Uint8Array(exportsObj.memory.buffer, cDstPtr, cSrc.length);
+  if (cPx !== cSrc.length / 4 || cExpected.some((value, index) => value !== cDst[index])) {
+    throw new Error(`wasm_rgba_to_cmyk_gcr_u8 검증 실패: px=${cPx}, dst=${Array.from(cDst).join(",")}`);
+  }
+
+  // 4. wasm_halftone_rot_screen_u8
+  const hDstPtr = Number(exportsObj.wasm_alloc_slab(64 * 4, 4));
+  const hPx = Number(exportsObj.wasm_halftone_rot_screen_u8(ptrArg(kSrcPtr), ptrArg(hDstPtr), 8, 8, 4, 15, 100, 0x08));
+  if (hPx !== 64) {
+    throw new Error(`wasm_halftone_rot_screen_u8 검증 실패: px=${hPx}`);
+  }
+  exportsObj.wasm_reset_arena();
+}
+
 export async function verifyFastKernelBinary(wasmPath, { expectMemory64 }) {
   if (!existsSync(wasmPath)) {
     throw new Error(`.wasm 바이너리가 존재하지 않습니다: ${wasmPath}`);
@@ -350,7 +608,16 @@ export async function verifyFastKernelBinary(wasmPath, { expectMemory64 }) {
     throw new Error(`포인터 비트폭 불일치: expected=${expectedBits}, actual=${pointerBits}`);
   }
 
+  if (bytes.byteLength > MAX_WASM_BYTE_LENGTH) {
+    throw new Error(
+      `WASM 바이너리 크기 상한(${MAX_WASM_BYTE_LENGTH} B) 초과: ${bytes.byteLength} B (${wasmPath})`,
+    );
+  }
+
   verifyAllocatorReuse(exportsObj, expectMemory64);
+  verifyPoolAndSpatialFastKernels(exportsObj, expectMemory64);
+  verifyCodecAndQaFastKernels(exportsObj, expectMemory64);
+  verifySupergapDrawingKernels(exportsObj, expectMemory64);
 
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   return {
@@ -377,7 +644,7 @@ async function buildAndVerifyAll() {
       toolchain: "nightly",
       target: "wasm64-unknown-unknown",
       buildStd: true,
-      extraRustFlags: "-C target-feature=+simd128,+bulk-memory",
+      extraRustFlags: "-C opt-level=s -C target-feature=+simd128,+bulk-memory",
     });
     const optWasm64 = join(scratchDir, "studio-wasm64-fast-kernels-memory64.wasm");
     runWasmOpt({ input: rawWasm64, output: optWasm64, enableMemory64: true });
@@ -388,7 +655,7 @@ async function buildAndVerifyAll() {
       toolchain: "nightly",
       target: "wasm32-unknown-unknown",
       buildStd: true,
-      extraRustFlags: "-C target-feature=+simd128,+bulk-memory",
+      extraRustFlags: "-C opt-level=s -C target-feature=+simd128,+bulk-memory",
     });
     const optWasm32 = join(scratchDir, "studio-wasm64-fast-kernels.wasm");
     runWasmOpt({ input: rawWasm32, output: optWasm32, enableMemory64: false });

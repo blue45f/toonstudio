@@ -192,6 +192,9 @@ export function StudioColorSlidersPanel({
       {/* HSV / HSB Mode */}
       {colorSpace === "hsv" && (
         <div className="space-y-2.5">
+          <p className="text-xs text-fg-3 [word-break:keep-all]">
+            HSV/HSB: 채도 0%·명도 V 100%면 순수 흰색, 명도 0%면 검정이에요.
+          </p>
           {/* Hue */}
           <div className="flex items-center gap-2">
             <span className="w-5 shrink-0 rounded bg-raised py-0.5 text-center font-mono text-xs font-bold text-fg-2 border border-line/70">
@@ -262,9 +265,12 @@ export function StudioColorSlidersPanel({
       {colorSpace === "lab" && (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between text-xs text-fg-3 px-0.5">
-            <span>지각 균일 색공간 (CIELAB)</span>
+            <span>사람 눈 기준 색공간 (CIELAB)</span>
             <span className="font-mono text-fg-2 font-medium">{formatLabString(lab)}</span>
           </div>
+          <p className="text-xs text-fg-3 [word-break:keep-all]">
+            L*은 밝기(0~100), a*는 초록(−)↔자홍(+), b*는 파랑(−)↔노랑(+) 축이에요.
+          </p>
 
           {/* L* */}
           <div className="flex items-center gap-2">

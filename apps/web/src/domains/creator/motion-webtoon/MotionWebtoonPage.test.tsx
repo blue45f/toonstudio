@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -120,7 +120,7 @@ describe("MotionWebtoonPage", () => {
     fireEvent.click(advanced.querySelector("summary")!);
     expect(advanced.open).toBe(true);
     expect(bar.hasAttribute("data-own-control-size")).toBe(true);
-    expect(bar.textContent).toContain("Rive · Spine 2D · Live2D Cubism · Naver Smartoon/Effectoon");
+    expect(bar.textContent).toContain("다층 깊이감(패럴랙스) · 스프링 말풍선 · 컷 전환 엔진");
 
     const rigGroup = screen.getByRole("group", { name: "스크롤 리그 프리셋" });
     const pacingGroup = screen.getByRole("group", { name: "동기화 페이싱 프리셋" });
@@ -159,5 +159,22 @@ describe("MotionWebtoonPage", () => {
     expect(screen.getByRole("group", { name: "Scroll Rig Presets" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Sync Pacing Presets" })).toBeTruthy();
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
+  });
+
+  it("상·하단 Calm Atelier 이동 바에서 작업실·쉬운 웹툰·프로 캔버스·홍보 쇼케이스·출고로 바로 이동할 수 있다", () => {
+    render(<MotionWebtoonPage />);
+    const expectedHrefs = ["/studio", "/studio/easy-comic", "/studio/canvas", "/showcase/promo", "/studio/publish"];
+    for (const testId of ["motion-webtoon-top-nav", "motion-webtoon-footer-nav"]) {
+      const nav = screen.getByTestId(testId);
+      const links = within(nav).getAllByRole("link");
+      expect(links.map((link) => link.getAttribute("href"))).toEqual(expectedHrefs);
+    }
+    expect(screen.getAllByRole("heading")[0]?.tagName).toBe("H1");
+
+    act(() => {
+      useI18n.setState({ lang: "en" });
+    });
+    expect(screen.getByTestId("motion-webtoon-top-nav").textContent).not.toMatch(/[가-힣]/u);
+    expect(screen.getByTestId("motion-webtoon-footer-nav").textContent).not.toMatch(/[가-힣]/u);
   });
 });

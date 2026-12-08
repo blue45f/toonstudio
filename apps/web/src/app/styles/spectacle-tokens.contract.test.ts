@@ -110,6 +110,7 @@ describe("표현 토큰 층 계약 (S3-15)", () => {
     ]);
     expect(assignments(dashboardCss, "--rd-on-art")).toEqual([
       "var(--art-on, oklch(0.97 0.012 285))",
+      "var(--color-fg)",
       "CanvasText", // 강제 색상 블록의 기존 재정의
     ]);
   });

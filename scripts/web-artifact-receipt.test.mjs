@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test from "node:test";
+const { test, onTestFinished } = process.env.VITEST ? await import("vitest") : await import("node:test");
 import { fileURLToPath } from "node:url";
 import { buildWebArtifactReceipt, verifyWebArtifactReceipt } from "./web-artifact-receipt.mjs";
 
@@ -14,7 +14,12 @@ const secretFixture = "example-value-never-output";
 const cli = fileURLToPath(new URL("./web-artifact-receipt.mjs", import.meta.url));
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), "web-receipt-test-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cleanup = () => rmSync(dir, { recursive: true, force: true });
+  if (typeof t?.after === "function") {
+    t.after(cleanup);
+  } else if (typeof onTestFinished === "function") {
+    onTestFinished(cleanup);
+  }
   const distDirectory = join(dir, "dist");
   mkdirSync(join(distDirectory, ".vite"), { recursive: true });
   mkdirSync(join(distDirectory, "assets"));

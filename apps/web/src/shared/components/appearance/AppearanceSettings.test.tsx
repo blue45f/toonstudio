@@ -124,6 +124,29 @@ describe("appearance controls", () => {
     expect(result.container.querySelectorAll(".appearance-preview-scene")).toHaveLength(8);
   });
 
+  it("changes only the selected Studio scope from Site settings", () => {
+    useTheme.getState().setPreference("light");
+    useTheme.getState().setStudioPreference("dark");
+    render(<AppearanceSettings />);
+    fireEvent.click(screen.getByRole("button", { name: "스튜디오" }));
+    fireEvent.click(screen.getByRole("button", { name: "밝은 화면으로 전환" }));
+    expect(useTheme.getState().studioPreference).toBe("light");
+    expect(useTheme.getState().preference).toBe("light");
+    expect(screen.getByRole("button", { name: "어두운 화면으로 전환" })).toBeTruthy();
+  });
+
+  it("preserves an explicit Studio theme when changing Site brightness from Studio", () => {
+    useTheme.getState().setPreference("light");
+    useTheme.getState().setStudioPreference("graphite");
+    setAppearanceScope("studio");
+    render(<AppearanceSettings initialScope="studio" />);
+    fireEvent.click(screen.getByRole("button", { name: "사이트" }));
+    fireEvent.click(screen.getByRole("button", { name: "어두운 화면으로 전환" }));
+    expect(useTheme.getState().preference).toBe("dark");
+    expect(useTheme.getState().studioPreference).toBe("graphite");
+    expect(useTheme.getState().resolvedTheme).toBe("graphite");
+  });
+
   it("exposes the active theme in AppearanceTrigger tooltip and toggles brightness in one click", () => {
     render(<><AppearanceTrigger scope="site" /><AppearanceSettings /></>);
     const trigger = screen.getByRole("button", { name: "디자인 테마" });

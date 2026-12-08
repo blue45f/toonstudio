@@ -314,8 +314,8 @@ describe("importModelFiles with a SketchUp file", () => {
     expect(root.scale.toArray()).toEqual([2, 2, 2]);
 
     expect(await h.actions().importModelFiles([file("chair.glb")], RIGHTS)).toBe(true);
-    const upload = h.context.replaceCanonicalDocumentState.mock.calls[1]?.[0]?.customModels[0];
-    expect(upload).toMatchObject({ position: [0, 0, 0], scale: [1, 1, 1] });
+    const upload = h.context.replaceCanonicalDocumentState.mock.calls[1]?.[0]?.customModels[1];
+    expect(upload).toMatchObject({ position: [0.8, 0, 0], scale: [1, 1, 1] });
   });
 
   it("기존 연결 정책을 유지하며 새 천장등의 상단만 설치 높이에 맞춘다", async () => {

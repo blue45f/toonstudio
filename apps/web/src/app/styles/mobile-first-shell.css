@@ -413,8 +413,8 @@ body,
     overflow-x: clip;
   }
   .workspace-nav > [data-workspace-menu-trigger] { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; min-height:66px; gap:3px; padding:5px 2px; border:1px solid transparent; border-radius:12px; background:transparent; color:var(--color-fg-2); font-size:12px; word-break:keep-all; overflow-wrap:break-word; }
-  /* 작업공간 폰 탭도 공개 셸과 같은 4칸·같은 높이 변수·불투명 면이다(WorkspaceNavigation). */
-  .workspace-sidebar .workspace-nav[data-workspace-mobile-tabs] { box-sizing: border-box; grid-template-columns: repeat(4, minmax(0, 1fr)); block-size: var(--site-bottom-tabs-height); min-height: 0; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); background: var(--color-panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* 작업공간 폰 탭은 WorkspaceNavigation의 5열 하단 탭(홈·탐색·만들기·내 작업·더보기)과 맞춘다. */
+  .workspace-sidebar .workspace-nav[data-workspace-mobile-tabs] { box-sizing: border-box; grid-template-columns: repeat(5, minmax(0, 1fr)); block-size: var(--site-bottom-tabs-height); min-height: 0; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); background: var(--color-panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .workspace-sidebar .workspace-nav[data-workspace-mobile-tabs] > :is(a, button) { block-size: 100%; min-height: 44px; border-color: transparent; background: transparent; box-shadow: none; }
   .workspace-sidebar .workspace-nav[data-workspace-mobile-tabs] .workspace-nav-visual { display: grid; place-items: center; inline-size: 44px; block-size: 28px; border-radius: 999px; }
   :root .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"][data-workspace-mobile-tabs] > a[aria-current="page"] { border-color: transparent; background: transparent; box-shadow: none; color: var(--color-accent); font-weight: 650; }

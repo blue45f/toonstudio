@@ -1,41 +1,9 @@
 import {
-  BarChart3,
-  Bell,
-  BookOpen,
-  Briefcase,
-  CalendarDays,
-  Compass,
-  Cpu,
-  FlaskConical,
-  Gamepad2,
-  Grip,
-  Home,
-  Images,
-  Layers,
-  LayoutGrid,
-  Library,
-  LifeBuoy,
-  Lightbulb,
-  Map as MapIcon,
-  MessageCircle,
-  MessageSquareQuote,
-  Moon,
-  Mountain,
-  PackageCheck,
-  Palette,
-  Settings,
-  Shapes,
-  SlidersHorizontal,
-  SquarePen,
-  Store,
-  Telescope,
-  TrendingUp,
-  Trophy,
-  UserRound,
-  UserRoundPen,
-  Workflow,
-  Users,
-  type LucideIcon,
+  BarChart3, Bell, BookOpen, Briefcase, CalendarDays, Clapperboard, Compass, Cpu, FlaskConical, Gamepad2,
+  GitBranch, Grip, Home, Images, Layers, LayoutGrid, Library, LifeBuoy, Lightbulb, Map as MapIcon,
+  MessageCircle, MessageSquareQuote, Moon, Mountain, PackageCheck, Palette, PanelsTopLeft, PersonStanding,
+  Settings, Shapes, SlidersHorizontal, SquarePen, Store, Telescope, TrendingUp, Trophy, UserRound,
+  UserRoundPen, Users, Workflow, type LucideIcon,
 } from "lucide-react";
 
 import {
@@ -116,6 +84,16 @@ const item = (
   description: { ko: koDescription, en: enDescription },
 });
 
+const creationItem = (
+  id: string,
+  href: string,
+  icon: LucideIcon,
+  ko: string,
+  en: string,
+  koDescription: string,
+  enDescription: string,
+): SiteNavigationItem => item(id, href, icon, ko, en, koDescription, enDescription, false, "creation");
+
 const primaryItem = (
   id: string,
   routeId: SitePrimaryRouteId,
@@ -162,321 +140,54 @@ export const SITE_NAVIGATION_ITEMS = {
   // siteNavigationGroupForPath("/") === "personal" 계약은 그대로 유지된다.
   // 푸터는 브랜드 링크가 "/"를 이미 소유해 이 항목을 렌더링에서 제외하므로(유지),
   // 이 구분이 실제로 보이는 곳은 디렉터리 표면과 공개 셸 1차 내비다.
-  home: item(
-    "home",
-    "/",
-    Home,
-    "사이트 홈",
-    "Site home",
-    "작품 탐색과 서비스 소개",
-    "Discover stories and explore the service",
-    true, "reference", "primary", "public",
-  ),
+  home: item("home", "/", Home, "사이트 홈", "Site home", "작품 탐색과 서비스 소개", "Discover stories and explore the service", true, "reference", "primary"),
   production: primaryItem("production", "production", Workflow, true, "destination", "contextual", "project"),
   // 작품 시작의 정문은 /create 시작 시트 하나다. /studio/new는 시트에서
   // "새 작품"을 골랐을 때 닿는 2단계 생성 양식이라 내비가 직접 가리키지 않는다.
-  make: item(
-    "make",
-    "/create",
-    SquarePen,
-    "작품 시작하기",
-    "Start a work",
-    "새 작품, 템플릿, 이어 하기를 한 화면에서 고르기",
-    "Start new, begin from a template or continue — in one place",
-    true, "creation", "contextual", "public",
-  ),
-  studio: primaryItem("studio", "studio-home", Palette, true, "creation", "primary", "public"),
-  studioAssets: primaryItem("studio-assets", "studio-assets", Layers, false, "creation", "contextual", "public"),
-  publish: primaryItem("publish", "studio-publish", PackageCheck, false, "creation", "contextual", "public"),
-  learn: item(
-    "learn",
-    "/learn",
-    BookOpen,
-    "배우기",
-    "Learn",
-    "처음 시작부터 전문 제작과 문제 해결까지",
-    "From first steps to professional workflows and troubleshooting",
-    false, "reference", "primary", "public",
-  ),
-  technology: item(
-    "technology",
-    "/about/technology",
-    Cpu,
-    "제작 기술",
-    "Engineering",
-    "제작 과정과 아키텍처, 오픈소스, 적용 가이드",
-    "Build process, architecture, open source and implementation guides",
-  ),
-  comic: item(
-    "comic",
-    "/studio/comic",
-    LayoutGrid,
-    "웹툰 만들기",
-    "Webtoon",
-    "컷과 말풍선, 대사를 한 화면에서",
-    "Arrange panels, dialogue and balloons",
-    false, "creation", "contextual", "public",
-  ),
-  shaper: item(
-    "shaper",
-    "/studio/assets/characters/new",
-    UserRoundPen,
-    "3D 캐릭터 작업실",
-    "3D Character Studio",
-    "캐릭터의 표정과 포즈, 3D 참고 자료",
-    "Build characters, expressions, poses and 3D reference",
-    false, "creation", "contextual", "public",
-  ),
-  virtualStudio: item(
-    "virtual-studio",
-    "/studio/space",
-    MapIcon,
-    "가상 스튜디오",
-    "Virtual studio",
-    "내 캐릭터로 걷고 만나고 함께 작업하는 공간",
-    "Walk, meet and work together as your character",
-    false, "destination", "contextual", "signed-in",
-  ),
-  market: item(
-    "market",
-    "/market",
-    Store,
-    "소재 찾기",
-    "Assets",
-    "호환성과 사용 권리를 확인하고 새 소재 찾기",
-    "Discover assets with compatibility and rights information",
-    false, "discovery", "primary", "public",
-  ),
-  gallery: item(
-    "gallery",
-    "/showcase",
-    Images,
-    "창작 갤러리",
-    "Showcase",
-    "다른 창작자의 작품과 제작 흐름",
-    "Meet creators and their work",
-    false, "discovery", "contextual", "public",
-  ),
-  explore: item(
-    "explore",
-    "/discover",
-    Compass,
-    "작품 찾기",
-    "Discover",
-    "검색이나 취향, 추천으로 원하는 작품 찾기",
-    "Find stories through search, taste and recommendations",
-    false, "discovery", "primary", "public",
-  ),
-  ranking: item(
-    "ranking",
-    "/ranking",
-    TrendingUp,
-    "랭킹",
-    "Rankings",
-    "기간과 지표별 인기 흐름",
-    "See trends across periods and signals",
-    false, "discovery", "contextual", "public",
-  ),
-  calendar: item(
-    "calendar",
-    "/calendar",
-    CalendarDays,
-    "연재 캘린더",
-    "Release calendar",
-    "요일별 신작과 연재 일정",
-    "Track releases by day",
-    false, "discovery", "contextual", "public",
-  ),
-  recommend: item(
-    "recommend",
-    "/recommend",
-    SlidersHorizontal,
-    "맞춤 추천",
-    "Recommendations",
-    "지금 취향에 맞는 작품",
-    "Find stories matched to your taste",
-    false, "discovery", "contextual", "public",
-  ),
-  now: item(
-    "now",
-    "/now",
-    Lightbulb,
-    "오늘의 영감",
-    "Daily inspiration",
-    "빈 화면 앞에서도 부담 없이 짧게 시작하기",
-    "A small creative prompt to overcome the blank page",
-    false, "discovery", "contextual", "public",
-  ),
-  fortune: item(
-    "fortune",
-    "/fortune",
-    Moon,
-    "운세",
-    "Fortune",
-    "오늘의 운세와 별자리, 사주, 궁합, 타로, 독서 처방",
-    "Explore daily fortune, zodiac, saju, compatibility, tarot and reading prescriptions",
-    false, "reference", "directory", "public",
-  ),
-  bg3d: item(
-    "bg3d",
-    "/studio/bg3d",
-    Mountain,
-    "배경 · 3D",
-    "Background · 3D",
-    "장면과 카메라, 원근을 잡아 배경 완성하기",
-    "Frame scenes, cameras and perspective to finish backgrounds",
-    false, "creation", "contextual", "public",
-  ),
-  research: item(
-    "research",
-    "/research",
-    Telescope,
-    "리서치 데스크",
-    "Research desk",
-    "출처와 작품, 트렌드 자료를 창작 소재와 판단으로 잇기",
-    "Turn sourced references, works and trends into creative direction",
-    false, "reference", "contextual", "public",
-  ),
-  opportunities: item(
-    "opportunities",
-    "/opportunities",
-    Trophy,
-    "창작 기회",
-    "Opportunities",
-    "공모전과 지원사업, 제작 기회",
-    "Find contests, programs and opportunities",
-    false, "social", "contextual", "public",
-  ),
-  insights: item(
-    "insights",
-    "/insights",
-    BarChart3,
-    "트렌드",
-    "Trends",
-    "장르·플랫폼 흐름을 데이터로",
-    "Read genre and platform trends",
-    false, "reference", "contextual", "public",
-  ),
-  reviews: item(
-    "reviews",
-    "/reviews",
-    MessageSquareQuote,
-    "리뷰",
-    "Reviews",
-    "작품을 깊게 읽고 기록하기",
-    "Read and write thoughtful reviews",
-    false, "social", "contextual", "public",
-  ),
-  collaborate: item("collaborate", "/collaborate", Briefcase, "구인·의뢰", "Collaborate", "웹툰 팀원 모집과 작업 의뢰, 작업자 홍보", "Find teammates, commission work and share your skills", false, "social", "contextual", "public"),
-  community: item(
-    "community",
-    "/community",
-    MessageCircle,
-    "커뮤니티",
-    "Community",
-    "창작과 감상을 함께 나누기",
-    "Share creation and discovery",
-    false, "social", "primary", "public",
-  ),
-  play: item(
-    "play",
-    "/play",
-    Gamepad2,
-    "놀이터",
-    "Playground",
-    "가볍게 즐기는 인터랙티브 콘텐츠",
-    "Enjoy playful interactive content",
-    false, "social", "contextual", "public",
-  ),
-  library: item(
-    "library",
-    "/library",
-    Library,
-    "내 서재",
-    "My library",
-    "저장한 작품과 취향을 한곳에서",
-    "Keep saved stories and taste in one place",
-    false, "personal", "contextual", "signed-in",
-  ),
-  notifications: item(
-    "notifications",
-    "/notifications",
-    Bell,
-    "알림 센터",
-    "Notifications",
-    "연재와 제공처 변화, 제작 업무를 한곳에서",
-    "Release, availability and production updates in one place",
-    false, "personal", "contextual", "signed-in",
-  ),
-  growthLab: item(
-    "growth-lab",
-    "/studio/growth",
-    FlaskConical,
-    "성장 실험",
-    "Growth lab",
-    "썸네일·제목 실험과 익명 독자 퍼널",
-    "Thumbnail and title experiments with aggregate audience funnels",
-    false, "creation", "contextual", "public",
-  ),
-  me: item(
-    "me",
-    "/my",
-    UserRound,
-    "내 정보",
-    "My account",
-    "작품과 활동, 프로필, 계정 관리",
-    "Works, activity, profile and account",
-    false, "personal", "contextual", "signed-in",
-  ),
-  settings: item(
-    "settings",
-    "/settings",
-    Settings,
-    "설정",
-    "Settings",
-    "언어와 데이터, 서비스 환경",
-    "Language, data and service preferences",
-    false, "personal", "contextual", "signed-in",
-  ),
-  allMenu: item(
-    "all-menu",
-    "/sitemap",
-    Grip,
-    "전체 메뉴",
-    "All menu",
-    "모든 기능과 신규 콘텐츠를 한곳에서",
-    "Open every tool, destination and new experience",
-    true, "reference", "primary", "public",
-  ),
-  help: item(
-    "help",
-    "/help",
-    LifeBuoy,
-    "도움말",
-    "Help",
-    "하던 작업에서 바로 해결 방법 찾기",
-    "Find help from the task or problem",
-  ),
+  make: item("make", "/create", SquarePen, "작품 시작하기", "Start a work", "새 작품, 템플릿, 이어 하기를 한 화면에서 고르기", "Start new, begin from a template or continue — in one place", true, "creation"),
+  studio: primaryItem("studio", "studio-home", Palette, true, "creation", "primary"),
+  studioAssets: primaryItem("studio-assets", "studio-assets", Layers, false, "creation"),
+  publish: primaryItem("publish", "studio-publish", PackageCheck, false, "creation"),
+  learn: item("learn", "/learn", BookOpen, "배우기", "Learn", "처음 시작부터 전문 제작과 문제 해결까지", "From first steps to professional workflows and troubleshooting", false, "reference", "primary"),
+  technology: item("technology", "/about/technology", Cpu, "제작 기술", "Engineering", "제작 과정과 아키텍처, 오픈소스, 적용 가이드", "Build process, architecture, open source and implementation guides"),
+  comic: creationItem("comic", "/studio/comic", LayoutGrid, "웹툰 만들기", "Webtoon", "컷과 말풍선, 대사를 한 화면에서", "Arrange panels, dialogue and balloons"),
+  shaper: creationItem("shaper", "/studio/assets/characters/new", UserRoundPen, "3D 캐릭터 작업실", "3D Character Studio", "캐릭터의 표정과 포즈, 3D 참고 자료", "Build characters, expressions, poses and 3D reference"),
+  virtualStudio: item("virtual-studio", "/studio/space", MapIcon, "가상 스튜디오", "Virtual studio", "내 캐릭터로 걷고 만나고 함께 작업하는 공간", "Walk, meet and work together as your character", false, "destination", "contextual", "signed-in"),
+  market: item("market", "/market", Store, "소재 찾기", "Assets", "호환성과 사용 권리를 확인하고 새 소재 찾기", "Discover assets with compatibility and rights information", false, "discovery", "primary"),
+  gallery: item("gallery", "/showcase", Images, "창작 갤러리", "Showcase", "다른 창작자의 작품과 제작 흐름", "Meet creators and their work", false, "discovery"),
+  explore: item("explore", "/discover", Compass, "작품 찾기", "Discover", "검색이나 취향, 추천으로 원하는 작품 찾기", "Find stories through search, taste and recommendations", false, "discovery", "primary"),
+  ranking: item("ranking", "/ranking", TrendingUp, "랭킹", "Rankings", "기간과 지표별 인기 흐름", "See trends across periods and signals", false, "discovery"),
+  calendar: item("calendar", "/calendar", CalendarDays, "연재 캘린더", "Release calendar", "요일별 신작과 연재 일정", "Track releases by day", false, "discovery"),
+  recommend: item("recommend", "/recommend", SlidersHorizontal, "맞춤 추천", "Recommendations", "지금 취향에 맞는 작품", "Find stories matched to your taste", false, "discovery"),
+  now: item("now", "/now", Lightbulb, "오늘의 영감", "Daily inspiration", "빈 화면 앞에서도 부담 없이 짧게 시작하기", "A small creative prompt to overcome the blank page", false, "discovery"),
+  fortune: item("fortune", "/fortune", Moon, "운세", "Fortune", "오늘의 운세와 별자리, 사주, 궁합, 타로, 독서 처방", "Explore daily fortune, zodiac, saju, compatibility, tarot and reading prescriptions", false, "reference", "directory"),
+  bg3d: creationItem("bg3d", "/studio/bg3d", Mountain, "배경 · 3D", "Background · 3D", "장면과 카메라, 원근을 잡아 배경 완성하기", "Frame scenes, cameras and perspective to finish backgrounds"),
+  poser: creationItem("poser", "/studio/poser", PersonStanding, "3D 포즈", "3D Pose", "인체 포즈와 카메라 구도 참고 잡기", "Create figure poses and composition references"),
+  easyComic: creationItem("easy-comic", "/studio/easy-comic", PanelsTopLeft, "쉬운 웹툰", "Easy Comic", "컷과 대사 중심으로 4컷·세로 웹툰 빠르게 완성하기", "Assemble 4-panel and vertical webtoons fast with cuts and dialogue"),
+  motionWebtoon: creationItem("motion-webtoon", "/studio/motion-webtoon", Clapperboard, "모션 웹툰", "Motion Webtoon", "컷에 움직임과 자막을 더해 영상으로 내보내기", "Add motion and captions to cuts and export a video"),
+  storyworld: creationItem("storyworld", "/studio/storyworld", GitBranch, "스토리월드", "Storyworld", "인물·장소·사건 관계와 설정 한곳에 정리하기", "Organize characters, locations and story relationships"),
+  research: item("research", "/research", Telescope, "리서치 데스크", "Research desk", "출처와 작품, 트렌드 자료를 창작 소재와 판단으로 잇기", "Turn sourced references, works and trends into creative direction"),
+  opportunities: item("opportunities", "/opportunities", Trophy, "창작 기회", "Opportunities", "공모전과 지원사업, 제작 기회", "Find contests, programs and opportunities", false, "social"),
+  insights: item("insights", "/insights", BarChart3, "트렌드", "Trends", "장르·플랫폼 흐름을 데이터로", "Read genre and platform trends"),
+  reviews: item("reviews", "/reviews", MessageSquareQuote, "리뷰", "Reviews", "작품을 깊게 읽고 기록하기", "Read and write thoughtful reviews", false, "social"),
+  collaborate: item("collaborate", "/collaborate", Briefcase, "구인·의뢰", "Collaborate", "웹툰 팀원 모집과 작업 의뢰, 작업자 홍보", "Find teammates, commission work and share your skills", false, "social"),
+  community: item("community", "/community", MessageCircle, "커뮤니티", "Community", "창작과 감상을 함께 나누기", "Share creation and discovery", false, "social", "primary"),
+  play: item("play", "/play", Gamepad2, "놀이터", "Playground", "가볍게 즐기는 인터랙티브 콘텐츠", "Enjoy playful interactive content", false, "social"),
+  library: item("library", "/library", Library, "내 서재", "My library", "저장한 작품과 취향을 한곳에서", "Keep saved stories and taste in one place", false, "personal", "contextual", "signed-in"),
+  notifications: item("notifications", "/notifications", Bell, "알림 센터", "Notifications", "연재와 제공처 변화, 제작 업무를 한곳에서", "Release, availability and production updates in one place", false, "personal", "contextual", "signed-in"),
+  growthLab: creationItem("growth-lab", "/studio/growth", FlaskConical, "성장 실험", "Growth lab", "썸네일·제목 실험과 익명 독자 퍼널", "Thumbnail and title experiments with aggregate audience funnels"),
+  me: item("me", "/my", UserRound, "내 정보", "My account", "작품과 활동, 프로필, 계정 관리", "Works, activity, profile and account", false, "personal", "contextual", "signed-in"),
+  settings: item("settings", "/settings", Settings, "설정", "Settings", "언어와 데이터, 서비스 환경", "Language, data and service preferences", false, "personal", "contextual", "signed-in"),
+  allMenu: item("all-menu", "/sitemap", Grip, "전체 메뉴", "All menu", "모든 기능과 신규 콘텐츠를 한곳에서", "Open every tool, destination and new experience", true, "reference", "primary"),
+  help: item("help", "/help", LifeBuoy, "도움말", "Help", "하던 작업에서 바로 해결 방법 찾기", "Find help from the task or problem"),
 } as const satisfies Record<string, SiteNavigationItem>;
 
 const I = SITE_NAVIGATION_ITEMS;
 
 /** Public and personal shells share the same five purposes but keep different home contracts. */
-export const TOONSTUDIO_PRIMARY_NAVIGATION = [
-  I.workspaceHome,
-  I.studio,
-  I.explore,
-  I.community,
-  I.allMenu,
-] as const;
+export const TOONSTUDIO_PRIMARY_NAVIGATION = [I.workspaceHome, I.studio, I.explore, I.community, I.allMenu] as const;
 
-export const TOONSPECTRUM_PRIMARY_NAVIGATION = [
-  I.home,
-  I.studio,
-  I.explore,
-  I.community,
-  I.allMenu,
-] as const;
+export const TOONSPECTRUM_PRIMARY_NAVIGATION = [I.home, I.studio, I.explore, I.community, I.allMenu] as const;
 
 /** Compatibility exports retain the public navigation contract. */
 export const UNIFIED_PRIMARY_NAVIGATION = TOONSPECTRUM_PRIMARY_NAVIGATION;
@@ -514,7 +225,10 @@ export const SITE_NAVIGATION_GROUPS: readonly SiteNavigationGroup[] = [
       en: "Draw, compose and work together",
     },
     journey: "create",
-    items: [I.studio, I.make, I.comic, I.shaper, I.bg3d, I.virtualStudio, I.studioAssets, I.production],
+    items: [
+      I.studio, I.make, I.easyComic, I.comic, I.shaper, I.poser, I.bg3d,
+      I.motionWebtoon, I.storyworld, I.virtualStudio, I.studioAssets, I.production,
+    ],
   },
   {
     id: "grow",
@@ -760,21 +474,20 @@ export function resolveNavigationFor(context: SiteNavigationExposureContext): Si
   });
 }
 
+function navigationComparator(context: SiteNavigationExposureContext) {
+  const orderIndex = new Map(directoryNavigationOrder().map((entry, index) => [entry.id, index]));
+  const rankOf = (entry: SiteNavigationItem) => NAVIGATION_TIER_RANK[effectiveNavigationTier(entry, context)];
+  const at = (entry: SiteNavigationItem) => orderIndex.get(entry.id) ?? Number.MAX_SAFE_INTEGER;
+  return (a: SiteNavigationItem, b: SiteNavigationItem) => rankOf(a) - rankOf(b) || at(a) - at(b);
+}
+
 export function resolveNavigationGroupsFor(
   context: SiteNavigationExposureContext = DIRECTORY_NAVIGATION_EXPOSURE_CONTEXT,
 ): readonly SiteNavigationGroup[] {
-  const orderIndex = new Map(directoryNavigationOrder().map((item, index) => [item.id, index]));
-  const rankOf = (item: SiteNavigationItem): number =>
-    NAVIGATION_TIER_RANK[effectiveNavigationTier(item, context)];
-  const at = (item: SiteNavigationItem): number => orderIndex.get(item.id) ?? Number.MAX_SAFE_INTEGER;
+  const compare = navigationComparator(context);
   return Object.freeze(
     SITE_NAVIGATION_GROUPS.map((group) =>
-      Object.freeze({
-        ...group,
-        items: Object.freeze(
-          [...group.items].sort((a, b) => rankOf(a) - rankOf(b) || at(a) - at(b)),
-        ),
-      }),
+      Object.freeze({ ...group, items: Object.freeze([...group.items].sort(compare)) }),
     ),
   );
 }
@@ -782,11 +495,5 @@ export function resolveNavigationGroupsFor(
 export function resolveNavigationOrder(
   context: SiteNavigationExposureContext = DIRECTORY_NAVIGATION_EXPOSURE_CONTEXT,
 ): readonly SiteNavigationItem[] {
-  const orderIndex = new Map(directoryNavigationOrder().map((item, index) => [item.id, index]));
-  const rankOf = (item: SiteNavigationItem): number =>
-    NAVIGATION_TIER_RANK[effectiveNavigationTier(item, context)];
-  const at = (item: SiteNavigationItem): number => orderIndex.get(item.id) ?? Number.MAX_SAFE_INTEGER;
-  return Object.freeze(
-    [...directoryNavigationOrder()].sort((a, b) => rankOf(a) - rankOf(b) || at(a) - at(b)),
-  );
+  return Object.freeze([...directoryNavigationOrder()].sort(navigationComparator(context)));
 }

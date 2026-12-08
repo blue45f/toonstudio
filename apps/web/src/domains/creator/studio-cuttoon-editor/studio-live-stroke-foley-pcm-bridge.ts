@@ -61,17 +61,45 @@ export interface StudioLiveFoleyPcmBlockResult {
 }
 
 let registeredWasm64FoleyAccelerator: StudioFoleyFrictionWasm64Accelerator | null = null;
+let foleyWarmupPromise: Promise<StudioFoleyFrictionWasm64Accelerator | null> | null = null;
 
 /** 실물 컴파일 Rust WASM64 Foley 마찰 DSP 가속기를 등록하거나 해제(`null`)한다. */
 export function registerStudioFoleyWasm64Accelerator(
   accelerator: StudioFoleyFrictionWasm64Accelerator | null,
 ): void {
   registeredWasm64FoleyAccelerator = accelerator;
+  if (!accelerator) foleyWarmupPromise = null;
 }
 
 /** 현재 등록된 Rust WASM64 Foley 마찰 DSP 가속기를 조회한다. */
 export function getStudioFoleyWasm64Accelerator(): StudioFoleyFrictionWasm64Accelerator | null {
   return registeredWasm64FoleyAccelerator;
+}
+
+/** 순환 import 없이 Rust WASM64 Foley 마찰 DSP 가속기를 비차단 예열한다. */
+export function ensureStudioFoleyWasm64AcceleratorReady(): Promise<StudioFoleyFrictionWasm64Accelerator | null> {
+  if (registeredWasm64FoleyAccelerator && registeredWasm64FoleyAccelerator.backend !== "js") {
+    return Promise.resolve(registeredWasm64FoleyAccelerator);
+  }
+  if (!foleyWarmupPromise) {
+    foleyWarmupPromise = import("../wasm64-runtime-bridge/wasm64-extended-kernels-loader")
+      .then((m) => m.warmExtendedKernelsRuntime())
+      .then((rt) => (rt.backend === "js" ? null : rt))
+      .catch(() => {
+        foleyWarmupPromise = null;
+        return null;
+      });
+  }
+  return foleyWarmupPromise;
+}
+
+function triggerFoleyBrowserWarmup(): void {
+  if (registeredWasm64FoleyAccelerator || foleyWarmupPromise) return;
+  const hasHttp =
+    typeof fetch === "function" &&
+    typeof location !== "undefined" &&
+    (location.protocol === "http:" || location.protocol === "https:");
+  if (hasHttp) void ensureStudioFoleyWasm64AcceleratorReady();
 }
 
 /**
@@ -96,6 +124,9 @@ export function synthesizeLiveStrokeFoleyPcmBlock(
   const pcm = new Float32Array(frames * channels);
   const accel =
     options.accelerator !== undefined ? options.accelerator : registeredWasm64FoleyAccelerator;
+  if (options.accelerator === undefined && !accel) {
+    triggerFoleyBrowserWarmup();
+  }
 
   if (accel) {
     const renderedFrames = accel.foleyBiquadFrictionBlock(

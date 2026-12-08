@@ -81,7 +81,7 @@ describe("StudioAdjustmentLayerInspector", () => {
       expect.objectContaining({ clipToBelow: true }),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /PSD 직렬화/u }));
+    fireEvent.click(screen.getByRole("button", { name: /조정 정보 내보내기/u }));
     expect(onExportPsdDescriptors).toHaveBeenCalledWith(
       expect.objectContaining({
         stats: expect.objectContaining({ exportedCount: 1, total: 1 }),

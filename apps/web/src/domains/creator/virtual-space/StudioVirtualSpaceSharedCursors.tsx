@@ -24,6 +24,9 @@ export interface StudioSharedCursorView {
   /** 클릭 하이라이트 (스크린 좌표). 만료 판단은 브리지가
    * sharedCursorClickVisible/prune으로 처리하고, 여기엔 신선한 값만 내려온다. */
   readonly click?: { readonly x: number; readonly y: number; readonly at: number } | null;
+  /** 피어가 입력 중이거나 커서 옆에 띄우는 일회성 라이브 말풍선 텍스트. */
+  readonly chatText?: string | null;
+  readonly typing?: boolean;
 }
 
 export interface StudioVirtualSpaceSharedCursorsProps {
@@ -132,6 +135,14 @@ function SharedCursorMark({
       >
         {cursor.displayName}
       </span>
+      {cursor.chatText?.trim() || cursor.typing ? (
+        <span
+          data-testid={`shared-cursor-bubble-${cursor.sessionId}`}
+          className="relative ml-2 inline-block max-w-[180px] truncate rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-medium text-fg shadow-sm"
+        >
+          {cursor.chatText?.trim() ? cursor.chatText : "입력 중…"}
+        </span>
+      ) : null}
     </div>
   );
 }

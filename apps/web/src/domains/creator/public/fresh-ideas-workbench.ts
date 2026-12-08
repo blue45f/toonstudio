@@ -130,6 +130,7 @@ export {
 export {
   buildBg3dEpisodeTelemetrySource,
   buildGrowthIpEpisodeTelemetrySource,
+  buildMotionWebtoonEpisodeTelemetrySource,
   buildStoryPlanningEpisodeTelemetrySource,
 } from "../fresh-ideas/fresh-ideas-studio-host-telemetry";
 export {
@@ -281,3 +282,15 @@ export {
   type PendingMotionSeasonArcSeedPayload,
   type ShotCameraChoreography,
 } from "../fresh-ideas/fresh-ideas-motion-season-bridge";
+export {
+  buildMotionEpisodeFromChannelDraft,
+  buildMotionToFreshIdeasHandoff,
+  stageMotionEpisodeToFreshIdeas,
+  stagePendingMotionChannelSeed,
+  type BuildMotionEpisodeFromChannelOptions,
+  type BuiltChannelMotionEpisodePack,
+} from "../fresh-ideas/fresh-ideas-channel-motion-bridge";
+export {
+  publishMotionHandoffToFreshIdeas,
+  type MotionToFreshIdeasHandoffPacket,
+} from "../fresh-ideas/fresh-ideas-spark-pace-bridge";

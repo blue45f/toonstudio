@@ -366,29 +366,40 @@ export function GuidePage() {
         <p className="mt-1.5 text-sm leading-relaxed text-fg-2">
           {t("guide.axes.desc")}
         </p>
-        <ol className="mt-4 flex flex-col gap-2.5">
-          {RANK_AXES.map((a) => (
-            <li key={a.key} className="rounded-2xl border border-line bg-card/30 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                  <h3 className="font-bold text-fg">{t(`guide.axis.${a.key}.label`, a.label)}</h3>
-                  <span className="text-[0.78rem] text-fg-3">{t(`guide.axis.${a.key}.desc`, a.desc)}</span>
+        <details
+          data-testid="guide-axes-details"
+          className="mt-4 rounded-2xl border border-line bg-panel/40 px-4 py-1"
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-sm font-semibold text-fg transition-colors hover:text-accent motion-reduce:transition-none">
+            <span>{pickLang("8개 랭킹 축 산식·바로가기 펼치기", "Expand all 8 ranking axes & links")}</span>
+            <span className="text-xs tabular-nums text-fg-3">
+              {pickLang(`${RANK_AXES.length}개 축`, `${RANK_AXES.length} axes`)}
+            </span>
+          </summary>
+          <ol className="flex flex-col gap-2.5 border-t border-line/60 pb-4 pt-3">
+            {RANK_AXES.map((a) => (
+              <li key={a.key} className="rounded-2xl border border-line bg-card/30 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                    <h3 className="font-bold text-fg">{t(`guide.axis.${a.key}.label`, a.label)}</h3>
+                    <span className="text-[0.78rem] text-fg-3">{t(`guide.axis.${a.key}.desc`, a.desc)}</span>
+                  </div>
+                  <Link
+                    href={`/ranking?axis=${encodeURIComponent(a.key)}`}
+                    data-testid={`guide-axis-link-${a.key}`}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-medium text-accent hover:border-accent/55"
+                  >
+                    <span>{pickLang("이 축 랭킹 보기", "Open axis")}</span>
+                    <ArrowRight size={12} aria-hidden="true" />
+                  </Link>
                 </div>
-                <Link
-                  href={`/ranking?axis=${encodeURIComponent(a.key)}`}
-                  data-testid={`guide-axis-link-${a.key}`}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-medium text-accent hover:border-accent/55"
-                >
-                  <span>{pickLang("이 축 랭킹 보기", "Open axis")}</span>
-                  <ArrowRight size={12} aria-hidden="true" />
-                </Link>
-              </div>
-              <code className="mt-2 block rounded-lg border border-line/70 bg-raised px-3 py-2 text-xs leading-relaxed text-fg-2">
-                {t(`guide.axis.${a.key}.formula`, a.formula)}
-              </code>
-            </li>
-          ))}
-        </ol>
+                <code className="mt-2 block rounded-lg border border-line/70 bg-raised px-3 py-2 text-xs leading-relaxed text-fg-2">
+                  {t(`guide.axis.${a.key}.formula`, a.formula)}
+                </code>
+              </li>
+            ))}
+          </ol>
+        </details>
       </section>
 
       <section id="guide-example" className="mt-10 scroll-mt-24 rounded-2xl border border-line bg-panel/40 p-5 sm:p-6">
@@ -441,21 +452,64 @@ export function GuidePage() {
           {t("guide.example.note")}
         </p>
 
-        <div
+        <details
           data-testid="guide-score-simulator"
-          className="mt-5 rounded-2xl border border-line bg-card p-4"
+          className="mt-5 rounded-2xl border border-line bg-card px-4 py-1"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-fg">
+          <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 py-2.5">
+            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
               <Calculator size={15} className="text-accent" aria-hidden="true" />
-              <span>{pickLang("대화형 보정 점수 검산기", "Interactive score simulator")}</span>
+              <span>{pickLang("대화형 보정 점수 검산기 열어보기", "Interactive score simulator")}</span>
             </span>
-            <span data-testid="guide-sim-output" className="font-mono text-xs font-semibold tabular-nums text-accent">
+            <span data-testid="guide-sim-output" className="text-xs font-semibold tabular-nums text-accent [word-break:keep-all]">
               {pickLang(
-                `베이지안 ${bayesianRating.toFixed(2)}점 · 보정 지수 ${calibratedIndex}`,
-                `Bayesian ${bayesianRating.toFixed(2)} · Calibrated index ${calibratedIndex}`,
+                `베이지안 ${bayesianRating.toFixed(2)}점 (적은 평가 보정) · 보정 지수 ${calibratedIndex}`,
+                `Bayesian ${bayesianRating.toFixed(2)} (sample-adjusted) · Calibrated index ${calibratedIndex}`,
               )}
             </span>
+          </summary>
+          <div className="border-t border-line/60 pb-4 pt-3">
+          <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+            {pickLang(
+              "평가 수가 적을수록 전체 평균(4.0점) 쪽으로 부드럽게 당겨 우연한 별점 쏠림을 줄이고, 평가가 쌓일수록 실제 별점에 가까워져요.",
+              "When vote counts are small, scores pull smoothly toward the catalog average (4.0); as votes grow, the score converges toward the raw average.",
+            )}
+          </p>
+          <div className="mt-2.5 rounded-xl border border-line/70 bg-panel/60 px-3 py-2">
+            <svg viewBox="0 0 360 58" className="h-auto w-full text-fg-2" aria-hidden="true">
+              <line x1="24" y1="42" x2="336" y2="42" stroke="currentColor" strokeOpacity="0.22" strokeWidth="1.5" strokeDasharray="3 3" />
+              <path
+                d="M24 42 Q 160 39 336 16"
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity="0.38"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              {(() => {
+                const ratio = Math.min(1, Math.log10(Math.max(1, simVotes)) / 4);
+                const px = 24 + ratio * 312;
+                const py = 42 - ratio * 26;
+                return (
+                  <g className="text-accent">
+                    <path
+                      d={`M24 42 Q ${24 + ratio * 136} ${42 - ratio * 3} ${px.toFixed(1)} ${py.toFixed(1)}`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                    <circle cx={px} cy={py} r="4.5" fill="currentColor" />
+                    <text x="24" y="14" fontSize="10" fill="currentColor" fontWeight="600">
+                      {pickLang(`사전 평균 4.00 → 보정 ${bayesianRating.toFixed(2)}`, `Prior 4.00 → Adjusted ${bayesianRating.toFixed(2)}`)}
+                    </text>
+                  </g>
+                );
+              })()}
+              <text x="336" y="54" textAnchor="end" fontSize="9.5" fill="currentColor" fillOpacity="0.8">
+                {pickLang("평가 수 증가 → 실제 별점 수렴", "More votes → raw rating")}
+              </text>
+            </svg>
           </div>
 
           <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
@@ -467,11 +521,36 @@ export function GuidePage() {
                 onChange={(e) => setSimPlatformId(e.target.value as PlatformId)}
                 className="min-h-11 rounded-xl border border-line bg-panel px-2.5 text-xs font-medium text-fg"
               >
-                {reachRows.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {(isKo ? row.p.name : row.id)} (×{row.w.toFixed(2)})
-                  </option>
-                ))}
+                {reachRows.map((row) => {
+                  const enNameMap: Partial<Record<PlatformId, string>> = {
+                    "naver-webtoon": "Naver Webtoon",
+                    "naver-series": "Naver Series",
+                    "kakao-page": "KakaoPage",
+                    "kakao-webtoon": "Kakao Webtoon",
+                    ridi: "RIDI",
+                    munpia: "Munpia",
+                    joara: "Joara",
+                    novelpia: "Novelpia",
+                    lezhin: "Lezhin Comics",
+                    bomtoon: "Bomtoon",
+                    toptoon: "Toptoon",
+                    postype: "Postype",
+                    mrblue: "Mr.Blue",
+                    comico: "Comico",
+                    toomics: "Toomics",
+                    bookcube: "Bookcube",
+                    onestory: "Onestory",
+                    kyobo: "Kyobo Book",
+                    yes24: "YES24",
+                    kmas: "KMAS Archive",
+                  };
+                  const label = isKo ? row.p.name : (enNameMap[row.id] ?? row.p.name);
+                  return (
+                    <option key={row.id} value={row.id}>
+                      {label} (×{row.w.toFixed(2)})
+                    </option>
+                  );
+                })}
               </select>
             </label>
 
@@ -516,6 +595,26 @@ export function GuidePage() {
                   </button>
                 ))}
               </div>
+              <div className="mt-1 space-y-1 text-[11px] text-fg-3" aria-hidden="true">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-14 shrink-0">{pickLang("실측 가중", "Measured")}</span>
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line/60">
+                    <span
+                      className={simProvenance === "real" ? "block h-full rounded-full bg-accent" : "block h-full rounded-full bg-fg-3/50"}
+                      style={{ width: "100%" }}
+                    />
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="w-14 shrink-0">{pickLang("추정 가중", "Estimated")}</span>
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line/60">
+                    <span
+                      className={simProvenance === "estimated" ? "block h-full rounded-full bg-accent" : "block h-full rounded-full bg-fg-3/50"}
+                      style={{ width: "75%" }}
+                    />
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -530,15 +629,16 @@ export function GuidePage() {
                 onClick={() => setSimVotes(v)}
                 className={
                   simVotes === v
-                    ? "min-h-11 rounded-full border border-accent/55 bg-accent-soft px-3 font-mono text-xs font-semibold tabular-nums text-accent"
-                    : "min-h-11 rounded-full border border-line bg-panel px-3 font-mono text-xs tabular-nums text-fg-2 hover:bg-raised"
+                    ? "min-h-11 rounded-full border border-accent/55 bg-accent-soft px-3 text-xs font-semibold tabular-nums text-accent"
+                    : "min-h-11 rounded-full border border-line bg-panel px-3 text-xs tabular-nums text-fg-2 hover:bg-raised"
                 }
               >
                 {v.toLocaleString(isKo ? "ko-KR" : "en-US")}
               </button>
             ))}
           </div>
-        </div>
+          </div>
+        </details>
       </section>
 
       <details
@@ -552,7 +652,7 @@ export function GuidePage() {
               "UX intuitiveness, usability & complexity scorecard",
             )}
           </span>
-          <span className="font-mono text-xs tabular-nums text-fg-3">
+          <span className="text-xs tabular-nums text-fg-3">
             {pickLang("실측 5개 화면", "5 audited screens")}
           </span>
         </summary>

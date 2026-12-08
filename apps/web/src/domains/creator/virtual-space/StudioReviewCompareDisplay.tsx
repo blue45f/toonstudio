@@ -10,7 +10,7 @@ import type { StudioVirtualSpaceReviewPreview } from "./studio-virtual-space-rev
 
 const control = "min-h-11 rounded-lg border border-line bg-card px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 type Side = "left" | "right";
-type CompareMode = "side-by-side" | "single" | "overlay";
+type CompareMode = "side-by-side" | "single" | "overlay" | "wipe";
 const BACKGROUNDS = { neutral: "#777777", light: "#f7f7f7", dark: "#171717" } as const;
 interface CompareDisplayProps {
   readonly left: StudioVirtualSpaceReviewPreview;
@@ -37,14 +37,15 @@ function CompareDisplayForPages({ left, right, linked, leftAllPages, rightAllPag
   const [background, setBackground] = useState<keyof typeof BACKGROUNDS>("neutral");
   const [active, setActive] = useState<Side>("left");
   const [opacity, setOpacity] = useState(50);
+  const [wipePosition, setWipePosition] = useState(50);
   const [zoom, setZoom] = useState(100);
 
   const allowed = reviewOverlayAllowed(left, right);
-  const layout = mode === "overlay" && !allowed ? "side-by-side" : mode;
+  const layout = (mode === "overlay" || mode === "wipe") && !allowed ? "side-by-side" : mode;
   const labels = { left: bt("기준 검수본 페이지", "Original snapshot page"), right: bt("비교 검수본 페이지", "Comparison snapshot page") };
   const viewport = useReviewCompareViewport(`${layout}:${active}:${zoom}`, linked && sameReviewSourcePage(left, right));
   const changeMode = (next: CompareMode) => { viewport.transition(layout, next); setMode(next); };
-  const reset = () => { viewport.reset(); setZoom(100); setOpacity(50); setActive("left"); };
+  const reset = () => { viewport.reset(); setZoom(100); setOpacity(50); setWipePosition(50); setActive("left"); };
   const image = (side: Side) => {
     const page = side === "left" ? left : right;
     return <StudioReviewImage key={`${side}:${page.sha256}`} preview={page} label={labels[side]}
@@ -62,6 +63,7 @@ function CompareDisplayForPages({ left, right, linked, leftAllPages, rightAllPag
       <button type="button" className={control} aria-pressed={layout === "side-by-side"} onClick={() => changeMode("side-by-side")}>{bt("나란히 보기", "Side by side")}</button>
       <button type="button" className={control} aria-pressed={layout === "single"} onClick={() => changeMode("single")}>{bt("A/B 전환", "A/B view")}</button>
       <button type="button" className={control} aria-pressed={layout === "overlay"} disabled={!allowed} onClick={() => changeMode("overlay")}>{bt("겹쳐 보기", "Overlay")}</button>
+      <button type="button" className={control} aria-pressed={layout === "wipe"} disabled={!allowed} onClick={() => changeMode("wipe")}>{bt("커튼 와이프", "Curtain wipe")}</button>
       <label className="flex items-center gap-2 text-sm">{bt("확대", "Zoom")}
         <select className={control} value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
           {[75, 100, 125, 150, 200].map((value) => <option key={value} value={value}>{value}%</option>)}
@@ -94,6 +96,21 @@ function CompareDisplayForPages({ left, right, linked, leftAllPages, rightAllPag
         <div className="grid" style={{ width: `${zoom}%` }}>
           <div className="col-start-1 row-start-1">{image("left")}</div>
           <div className="col-start-1 row-start-1" style={{ opacity: opacity / 100 }}>{image("right")}</div>
+        </div>
+      </div>
+    </> : layout === "wipe" ? <>
+      <label className="block text-sm">{bt("기준본 ↔ 비교본 커튼 분할", "Original / comparison wipe split")} · {wipePosition}%
+        <input type="range" data-testid="review-compare-wipe-slider" className="mt-2 block min-h-11 w-full" min={0} max={100} step={1} value={wipePosition}
+          onChange={(event) => setWipePosition(Number(event.target.value))} />
+      </label>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Read-only image scroll regions require keyboard focus. */}
+      <div tabIndex={0} ref={(node) => viewport.setNode("wipe", node)} data-review-compare-pane="wipe"
+        onScroll={(event) => viewport.onScroll("wipe", event)} onLoadCapture={() => viewport.restore("wipe")}
+        style={{ backgroundColor: BACKGROUNDS[background] }} className="max-h-[65vh] overflow-auto rounded-lg border border-line" role="region" aria-label={bt("커튼 분할 비교", "Wipe comparison")} aria-describedby={hint}>
+        <div className="relative grid" style={{ width: `${zoom}%` }}>
+          <div className="col-start-1 row-start-1">{image("left")}</div>
+          <div className="col-start-1 row-start-1" style={{ clipPath: `inset(0 ${100 - wipePosition}% 0 0)` }}>{image("right")}</div>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-accent" style={{ left: `${wipePosition}%` }} />
         </div>
       </div>
     </> : <div className={layout === "side-by-side" ? "grid min-w-0 gap-3 sm:grid-cols-2" : "min-w-0"}>

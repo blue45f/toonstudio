@@ -1,4 +1,4 @@
-import { BookOpen, Check, ExternalLink, FileSpreadsheet, Link2, Search, X } from "lucide-react";
+import { ArrowRight, BookOpen, Check, FileSpreadsheet, Link2, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 
@@ -232,9 +232,10 @@ export function StudioManualPage() {
             <FileSpreadsheet size={14} aria-hidden="true" />
             {bt("매뉴얼 목차 CSV", "Export guide CSV")}
           </button>
-          <a className="manual-open" href={manualStudioHref(article)} target="_blank" rel="noopener noreferrer">
-            {bt("스튜디오 열기", "Open Studio")}<span className="manual-sr-only">{bt(" (새 탭)", " (new tab)")}</span><ExternalLink size={15} aria-hidden="true" />
-          </a>
+          <Link className="manual-open" to={manualStudioHref(article)}>
+            {bt("스튜디오 열기", "Open Studio")}
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </div>
       </header>
       <div className="manual-layout">

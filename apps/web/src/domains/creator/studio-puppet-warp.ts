@@ -24,7 +24,11 @@
  * 와 동일하게 캔버스 팩토리를 주입받는다(PuppetWarpCanvasFactory). 모두 결정적(랜덤·Date 없음).
  */
 import { flipNormalizedPoint } from "./studio-magic-wand";
-import { tryWasmDelaunayTriangulate2d } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import {
+  isStudioWasmDrawingToolsAccelerationEnabled,
+  tryWasmDelaunayTriangulate2d,
+} from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import { tryWasmWarpMeshRigidMls } from "./wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
 
 import type { MaskCanvasLike, MaskCtx2DLike, MaskImageSource, SelPoint } from "./studio-selection-tools";
 
@@ -40,6 +44,8 @@ export type PuppetPin = {
   restY: number;
   x: number;
   y: number;
+  locked?: boolean;
+  rotationDeg?: number;
 };
 
 /** 삼각형 1개 — 정점 배열(코너 4개 + 핀들)의 인덱스 3개. 항상 반시계 방향이 되도록 만들어진다. */
@@ -135,27 +141,47 @@ export function movePuppetPin(pins: readonly PuppetPin[], id: string, x: number,
   const cy = clamp01(y);
   let changed = false;
   const next = pins.map((p) => {
-    if (p.id !== id || (p.x === cx && p.y === cy)) return p;
+    if (p.id !== id || p.locked || (p.x === cx && p.y === cy)) return p;
     changed = true;
     return { ...p, x: cx, y: cy };
   });
   return changed ? next : (pins as PuppetPin[]);
 }
 
-/** 모든 핀의 현재 위치를 원본(rest) 위치로 되돌린다("초기화" 버튼) — 핀 자체는 지우지 않는다. */
+/** 모든 핀의 현재 위치를 원본(rest) 위치 및 회전 0으로 되돌린다("초기화" 버튼) — 핀 자체는 지우지 않는다. */
 export function resetPuppetPinPositions(pins: readonly PuppetPin[]): PuppetPin[] {
   let changed = false;
   const next = pins.map((p) => {
-    if (p.x === p.restX && p.y === p.restY) return p;
+    const hasRotation = (p.rotationDeg ?? 0) !== 0;
+    if (p.x === p.restX && p.y === p.restY && !hasRotation) return p;
     changed = true;
-    return { ...p, x: p.restX, y: p.restY };
+    const base: PuppetPin = { ...p, x: p.restX, y: p.restY };
+    if (base.rotationDeg !== undefined) base.rotationDeg = 0;
+    return base;
   });
   return changed ? next : (pins as PuppetPin[]);
 }
 
-/** 구울 변형이 없는지 — 핀이 없거나, 모든 핀이 원본 위치 그대로다(crop 의 isCropRectNoop 과 동일 역할). */
+/** 구울 변형이 없는지 — 핀이 없거나, 모든 활성 핀이 원본 위치·회전 0 그대로다. */
 export function isPuppetWarpNoop(pins: readonly PuppetPin[]): boolean {
-  return pins.length === 0 || pins.every((p) => p.x === p.restX && p.y === p.restY);
+  if (pins.length === 0) return true;
+  return pins.every((p) => {
+    if (p.locked) return true;
+    return p.x === p.restX && p.y === p.restY && Math.abs(p.rotationDeg ?? 0) < 0.5;
+  });
+}
+
+export function togglePuppetPinLock(pins: readonly PuppetPin[], id: string): PuppetPin[] {
+  return pins.map((p) => (p.id === id ? { ...p, locked: !p.locked } : p));
+}
+
+export function rotatePuppetPin(pins: readonly PuppetPin[], id: string, deltaDeg: number): PuppetPin[] {
+  if (!Number.isFinite(deltaDeg)) return [...pins];
+  return pins.map((p) => {
+    if (p.id !== id || p.locked) return p;
+    const nextDeg = Math.max(-180, Math.min(180, (p.rotationDeg ?? 0) + deltaDeg));
+    return { ...p, rotationDeg: nextDeg };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -167,12 +193,76 @@ export function isPuppetWarpNoop(pins: readonly PuppetPin[]): boolean {
  * 인덱스 4.. 는 pins 순서 그대로(rest=restX/restY, current=x/y). 이 인덱스 배치 규약은
  * delaunayTriangulate/triangleAffineTransform 을 호출하는 모든 코드가 공유한다.
  */
-export function puppetMeshVertices(pins: readonly PuppetPin[]): PuppetMeshVertices {
+export function deformPuppetPointsRigidMls(
+  points: readonly SelPoint[],
+  pins: readonly PuppetPin[],
+  alpha = 1.5,
+): SelPoint[] {
+  if (points.length === 0 || pins.length === 0) return points.map((p) => ({ x: p.x, y: p.y }));
+  if (isStudioWasmDrawingToolsAccelerationEnabled()) {
+    const vertsXy = new Float32Array(points.length * 2);
+    for (let i = 0; i < points.length; i += 1) {
+      vertsXy[i * 2] = points[i]!.x;
+      vertsXy[i * 2 + 1] = points[i]!.y;
+    }
+    const controlPins = [...PUPPET_WARP_CORNERS.map((c) => ({ restX: c.x, restY: c.y, x: c.x, y: c.y })), ...pins];
+    const pinsF32 = new Float32Array(controlPins.length * 5);
+    for (let i = 0; i < controlPins.length; i += 1) {
+      const p = controlPins[i]!;
+      pinsF32[i * 5] = p.restX;
+      pinsF32[i * 5 + 1] = p.restY;
+      pinsF32[i * 5 + 2] = p.x;
+      pinsF32[i * 5 + 3] = p.y;
+      pinsF32[i * 5 + 4] = 1.0;
+    }
+    const warped = tryWasmWarpMeshRigidMls(vertsXy, pinsF32, alpha);
+    if (warped && warped.length >= points.length * 2) {
+      const out: SelPoint[] = [];
+      for (let i = 0; i < points.length; i += 1) {
+        out.push({ x: warped[i * 2]!, y: warped[i * 2 + 1]! });
+      }
+      return out;
+    }
+  }
+  const anchors = [...PUPPET_WARP_CORNERS.map((c) => ({ rx: c.x, ry: c.y, tx: c.x, ty: c.y })), ...pins.map((p) => ({ rx: p.restX, ry: p.restY, tx: p.x, ty: p.y }))];
+  return points.map((v) => {
+    let wSum = 0;
+    let dxSum = 0;
+    let dySum = 0;
+    for (const a of anchors) {
+      const distSq = (v.x - a.rx) ** 2 + (v.y - a.ry) ** 2;
+      if (distSq < 1e-12) return { x: a.tx, y: a.ty };
+      const w = 1 / Math.pow(distSq, alpha);
+      wSum += w;
+      dxSum += w * (a.tx - a.rx);
+      dySum += w * (a.ty - a.ry);
+    }
+    return { x: v.x + dxSum / wSum, y: v.y + dySum / wSum };
+  });
+}
+
+export function puppetMeshVertices(
+  pins: readonly PuppetPin[],
+  options?: { readonly rigidMlsGrid?: number },
+): PuppetMeshVertices {
   const rest: SelPoint[] = [...PUPPET_WARP_CORNERS];
   const current: SelPoint[] = [...PUPPET_WARP_CORNERS];
   for (const p of pins) {
     rest.push({ x: p.restX, y: p.restY });
     current.push({ x: p.x, y: p.y });
+  }
+  const gridN = Math.max(0, Math.min(16, Math.trunc(options?.rigidMlsGrid ?? 0)));
+  if (gridN >= 2 && pins.length > 0) {
+    const interiorRest: SelPoint[] = [];
+    for (let gy = 1; gy < gridN; gy += 1) {
+      for (let gx = 1; gx < gridN; gx += 1) {
+        const pt = { x: gx / gridN, y: gy / gridN };
+        if (!isTooCloseToExisting(pt, pins)) interiorRest.push(pt);
+      }
+    }
+    const interiorDef = deformPuppetPointsRigidMls(interiorRest, pins);
+    rest.push(...interiorRest);
+    current.push(...interiorDef);
   }
   return { rest, current };
 }
@@ -417,7 +507,7 @@ export function bakePuppetWarpToCanvas(
   naturalHeight: number,
   pins: readonly PuppetPin[],
   createCanvas: PuppetWarpCanvasFactory,
-  opts?: { flipX?: boolean; flipY?: boolean }
+  opts?: { flipX?: boolean; flipY?: boolean; rigidMlsGrid?: number }
 ): (MaskCanvasLike & MaskImageSource) | null {
   if (!Number.isFinite(naturalWidth) || !Number.isFinite(naturalHeight) || naturalWidth <= 0 || naturalHeight <= 0) {
     return null;
@@ -429,7 +519,7 @@ export function bakePuppetWarpToCanvas(
   const flipX = opts?.flipX ?? false;
   const flipY = opts?.flipY ?? false;
 
-  const { rest, current } = puppetMeshVertices(pins);
+  const { rest, current } = puppetMeshVertices(pins, { rigidMlsGrid: opts?.rigidMlsGrid });
   const triangles = delaunayTriangulate(rest);
 
   const toDevice = (p: SelPoint): SelPoint => {

@@ -12,6 +12,7 @@ import {
   Download,
   FileText,
   GitMerge,
+  Layers,
   LayoutGrid,
   Send,
   SlidersHorizontal,
@@ -23,6 +24,7 @@ import Link from "@/shared/navigation/router-link";
 import type { EpisodePlanWithSynopsis } from "../studio-episode-synopsis";
 import {
   buildEpisodePlanPatchFromPlotr,
+  createConsistencyAsset,
   exportPlotrTextConti,
 } from "./plotr-consistency-and-batch";
 import {
@@ -46,11 +48,26 @@ import {
   type PlotrDocumentState,
   type PlotrGenreTemplateId,
   type PlotrInputMode,
-  type PlotrOutputFormat,
 } from "./plotr-types";
 import { PlotrCutStripAndAssetsPane } from "./PlotrCutStripAndAssetsPane";
 import { PlotrIdeaToWebtoonBar } from "./PlotrIdeaToWebtoonBar";
 import { PlotrScriptHelperDrawer } from "./PlotrScriptHelperDrawer";
+import type { AttachedReferenceImagePayload } from "./StoryMultimodalComposerBar";
+import {
+  buildSpeechPreviewText,
+  handoffStoryToMotionWebtoon,
+  serializeSeparatedLayerCutBundle,
+  triggerStoryTextDownload,
+} from "./story-motion-and-layered-export";
+import {
+  applyAudiencePresetToDocument,
+  type StoryAudienceQuickPreset,
+} from "./story-atelier-presets-and-blocking";
+import {
+  StoryExportPreviewDrawer,
+  StoryMotionHandoffControl,
+  StoryVisualFormatCards,
+} from "./StoryVisualFormatCards";
 import "./plotr-story-atelier.css";
 
 const LazyScriveningsCodexView = lazy(() =>
@@ -132,6 +149,8 @@ export function PlotrStoryAtelierWorkbench({
   const [rewriteDirective, setRewriteDirective] = useState("");
   const [noticeKo, setNoticeKo] = useState<string | null>(null);
   const [exportedContiPreview, setExportedContiPreview] = useState<string | null>(null);
+  const [layeredBundlePreview, setLayeredBundlePreview] = useState<string | null>(null);
+  const [motionHandoffHref, setMotionHandoffHref] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -187,7 +206,7 @@ export function PlotrStoryAtelierWorkbench({
           format: prev.format,
           baseDocument: prev,
         }),
-      "한 문장 아이디어로 4컷 비주얼 웹툰, 인물 바이블, 구도, 말풍선을 즉시 조립했어요.",
+      "한 문장 아이디어로 4컷 비주얼 웹툰, 인물 설정집, 구도, 말풍선을 즉시 조립했어요.",
     );
     setExportedContiPreview(null);
   };
@@ -271,6 +290,72 @@ export function PlotrStoryAtelierWorkbench({
     setNoticeKo("글콘티(.txt)를 만들었어요. 그림이 없어도 바로 복사·저장할 수 있어요.");
   };
 
+  const handleExportLayeredBundle = () => {
+    const jsonText = serializeSeparatedLayerCutBundle(doc);
+    setLayeredBundlePreview(jsonText);
+    const safeName = (doc.title.trim() || "story-conti").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+    triggerStoryTextDownload(`${safeName}-layered-cuts.json`, jsonText);
+    setNoticeKo(
+      "선화·밑색·말풍선·대사 분리 레이어 번들(.json)과 1:1·9:16 컷 메타데이터를 생성했어요.",
+    );
+  };
+
+  const handleHandoffToMotionWebtoon = (): string | null => {
+    if (doc.cuts.length === 0) return null;
+    const result = handoffStoryToMotionWebtoon(doc);
+    setMotionHandoffHref(result.href);
+    setNoticeKo(
+      `모션 웹툰 초안(${result.episode.cuts.length}컷 · 검증 오류 ${result.validationIssueCount}건)을 저장했어요. 모션 웹툰 스튜디오로 이동해요.`,
+    );
+    return result.href;
+  };
+
+  const handleApplyAudiencePreset = (preset: StoryAudienceQuickPreset) => {
+    commitDocument(
+      (prev) => applyAudiencePresetToDocument(prev, preset),
+      `‘${preset.labelKo}’ 프리셋(${PLOTR_FORMAT_META[preset.format].aspectRatioCode})으로 대본과 컷을 세팅했어요.`,
+    );
+    setExportedContiPreview(null);
+    setLayeredBundlePreview(null);
+  };
+
+  const handleAttachManuscript = (text: string, fileName: string) => {
+    const nextInputMode: PlotrInputMode = /\[컷\s*\d+\]/u.test(text) ? "script" : "webnovel-story";
+    commitDocument(
+      (prev) => ({ ...prev, rawScript: text, inputMode: nextInputMode }),
+      `원고 파일 '${fileName}'을 대본 편집기에 불러왔어요.`,
+    );
+  };
+
+  const handleAttachReferenceImage = (payload: AttachedReferenceImagePayload) => {
+    commitDocument(
+      (prev) => ({
+        ...prev,
+        assets: createConsistencyAsset(prev.assets, {
+          category: payload.category,
+          name: payload.name,
+          visualNote: `${payload.fileName} 참조 이미지 고정`,
+          costumeOrMaterial: `참조 이미지(${payload.fileName})`,
+          swatchOklch: payload.swatchOklch,
+          referenceImageDataUrl: payload.dataUrl,
+        }),
+      }),
+      `참조 이미지 '${payload.name}'를 대표 OKLCH 색과 함께 일관성 소재로 등록했어요.`,
+    );
+  };
+
+  const handleVoiceTranscript = (transcript: string) => {
+    commitDocument(
+      (prev) => ({
+        ...prev,
+        rawScript: prev.rawScript.trim() ? `${prev.rawScript.trim()}\n${transcript}` : transcript,
+      }),
+      "음성으로 말한 줄거리를 대본 편집기에 추가했어요.",
+    );
+  };
+
+  const speechPreviewText = useMemo(() => buildSpeechPreviewText(doc), [doc]);
+
   const handleApplyToEpisode = () => {
     if (!activeEpisodePlan || !onApplyToEpisodePlan) return;
     const patch = buildEpisodePlanPatchFromPlotr(activeEpisodePlan, doc);
@@ -341,11 +426,15 @@ export function PlotrStoryAtelierWorkbench({
           ) : null}
         </div>
 
-        {/* 1문장 아이디어 → 4컷 비주얼 웹툰 즉시 생성 바 */}
+        {/* 1문장 아이디어 → 4컷 비주얼 웹툰 즉시 생성 바 + 멀티모달·음성 바 */}
         <PlotrIdeaToWebtoonBar
           initialIdea={doc.helper.logline}
           cutCount={doc.cuts.length}
           onGenerateFromIdea={handleGenerateFourCutFromIdea}
+          onAttachManuscript={handleAttachManuscript}
+          onAttachReferenceImage={handleAttachReferenceImage}
+          onVoiceTranscript={handleVoiceTranscript}
+          speechPreviewText={speechPreviewText}
         />
 
         {/* 1클릭 장르 샘플 시작 카드 4종 */}
@@ -384,37 +473,28 @@ export function PlotrStoryAtelierWorkbench({
           aria-label="대본 입력과 컷 나누기"
           className="space-y-3 rounded-xl border border-line bg-card p-3.5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div role="group" aria-label="출력 형식" className="flex flex-wrap gap-1.5">
-              {(Object.keys(PLOTR_FORMAT_META) as PlotrOutputFormat[]).map((fmt) => (
-                <button
-                  key={fmt}
-                  type="button"
-                  aria-pressed={doc.format === fmt}
-                  data-testid={`plotr-format-${fmt}`}
-                  onClick={() =>
-                    commitDocument((prev) => ({ ...prev, format: fmt }))
-                  }
-                  className={`${BTN} ${
-                    doc.format === fmt
-                      ? "border-accent bg-accent text-on-accent"
-                      : "border-line bg-panel text-fg-2 hover:text-fg"
-                  }`}
-                >
-                  {PLOTR_FORMAT_META[fmt].shortKo}
-                </button>
-              ))}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-fg">
+                빠른 제작 형식 6종 (화면비 미니어처)
+              </span>
+              <button
+                type="button"
+                data-testid="plotr-open-script-helper"
+                onClick={() => setShowScriptHelper((v) => !v)}
+                className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+              >
+                <Wand2 className="size-3.5 text-accent" aria-hidden="true" />
+                <span>{showScriptHelper ? "대본 도우미 닫기" : "대본이 없어요 · 초안 만들기"}</span>
+              </button>
             </div>
-
-            <button
-              type="button"
-              data-testid="plotr-open-script-helper"
-              onClick={() => setShowScriptHelper((v) => !v)}
-              className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
-            >
-              <Wand2 className="size-3.5 text-accent" aria-hidden="true" />
-              <span>{showScriptHelper ? "대본 도우미 닫기" : "대본이 없어요 · 초안 만들기"}</span>
-            </button>
+            <StoryVisualFormatCards
+              activeFormat={doc.format}
+              onSelectFormat={(fmt) =>
+                commitDocument((prev) => ({ ...prev, format: fmt }))
+              }
+              onSelectAudiencePreset={handleApplyAudiencePreset}
+            />
           </div>
 
           {showScriptHelper ? (
@@ -486,6 +566,25 @@ export function PlotrStoryAtelierWorkbench({
               <span>글콘티(.txt) 뽑기</span>
             </button>
 
+            <button
+              type="button"
+              data-testid="story-export-layered-btn"
+              disabled={doc.cuts.length === 0}
+              title={doc.cuts.length === 0 ? "먼저 컷을 나눠 주세요" : undefined}
+              onClick={handleExportLayeredBundle}
+              className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+            >
+              <Layers className="size-3.5 text-accent" aria-hidden="true" />
+              <span>분리 레이어 번들(.json)</span>
+            </button>
+
+            <StoryMotionHandoffControl
+              disabled={doc.cuts.length === 0}
+              handoffHref={motionHandoffHref}
+              btnClass={BTN}
+              onTrigger={handleHandoffToMotionWebtoon}
+            />
+
             {activeEpisodePlan && onApplyToEpisodePlan ? (
               <button
                 type="button"
@@ -554,26 +653,15 @@ export function PlotrStoryAtelierWorkbench({
           </p>
         ) : null}
 
-        {exportedContiPreview ? (
-          <div className="space-y-1.5 rounded-xl border border-line bg-card p-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-fg">글콘티(.txt) 미리보기</span>
-              <button
-                type="button"
-                onClick={() => setExportedContiPreview(null)}
-                className={`${BTN} border-line bg-panel text-fg-2`}
-              >
-                닫기
-              </button>
-            </div>
-            <pre
-              data-testid="plotr-text-conti-preview"
-              className="max-h-48 overflow-auto overscroll-contain whitespace-pre-wrap rounded-lg border border-line bg-panel p-2.5 font-mono text-xs text-fg"
-            >
-              {exportedContiPreview}
-            </pre>
-          </div>
-        ) : null}
+        <StoryExportPreviewDrawer
+          textContiPreview={exportedContiPreview}
+          layeredBundlePreview={layeredBundlePreview}
+          btnClass={BTN}
+          onClose={() => {
+            setExportedContiPreview(null);
+            setLayeredBundlePreview(null);
+          }}
+        />
 
         {/* 전문가 모드 탭 전환기 */}
         {expertMode ? (
@@ -585,7 +673,7 @@ export function PlotrStoryAtelierWorkbench({
             {(
               [
                 { id: "cuts", label: "컷 · 소재 · 그림체", icon: Sparkles },
-                { id: "scrivenings", label: "연속 대본 · 스냅샷 · 설정 탐지", icon: FileText },
+                { id: "scrivenings", label: "연속 대본 · 버전 보관 · 설정 탐지", icon: FileText },
                 { id: "subway", label: "이중 지하철 타임라인", icon: GitMerge },
                 { id: "spatial", label: "자유 공간 스토리보드", icon: LayoutGrid },
               ] as const
@@ -654,6 +742,22 @@ export function PlotrStoryAtelierWorkbench({
                 onChange={(spatialBoard) =>
                   commitDocument((prev) => ({ ...prev, spatialBoard }))
                 }
+                onCompileBranchToConti={(compiled) => {
+                  if (!compiled.compiledScript.trim()) return;
+                  commitDocument((prev) => {
+                    const enrichedAssets = extractConsistencyAssetsFromScript(compiled.compiledScript, prev.assets);
+                    const nextCuts = parseScriptToPlotrCuts({
+                      script: compiled.compiledScript,
+                      format: prev.format,
+                      inputMode: prev.inputMode,
+                      worldSettingNote: prev.helper.worldSettingNote,
+                      assets: enrichedAssets,
+                      panelBorderEnabled: prev.panelBorderEnabled,
+                      panelBorderWidthPx: prev.panelBorderWidthPx,
+                    });
+                    return { ...prev, rawScript: compiled.compiledScript, assets: enrichedAssets, cuts: nextCuts };
+                  }, compiled.summaryKo);
+                }}
               />
             )}
           </Suspense>

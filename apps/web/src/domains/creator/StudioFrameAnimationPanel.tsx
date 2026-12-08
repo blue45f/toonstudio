@@ -10,40 +10,18 @@ import { useEffect, useRef, useState } from "react";
 
 import { downloadBlob } from "./export/studio-export";
 import {
-  FRAME_ANIM_EXPORT_SCALE_PRESETS,
-  FRAME_ANIM_LOOP_COUNT_PRESETS,
-  GIF_DITHER_PRESETS,
-  frameAnimMediaFileName,
-  frameAnimationExportFileName,
-  isFrameAnimMediaExportSupported,
-  isMotionExportCancelled,
-  isMotionExportSupported,
-  loadMotionCutImages, resolveStudioMotionExportErrorFromCause,
-  planFrameAnimationExport,
-  startFrameAnimationExport,
-  startFrameAnimMediaExport,
-  type FrameAnimMediaProgress,
-  type GifDitherMode,
-  type MotionExportProgress,
+  FRAME_ANIM_EXPORT_SCALE_PRESETS, FRAME_ANIM_LOOP_COUNT_PRESETS, GIF_DITHER_PRESETS,
+  frameAnimMediaFileName, frameAnimationExportFileName, isFrameAnimMediaExportSupported,
+  isMotionExportCancelled, isMotionExportSupported, loadMotionCutImages,
+  resolveStudioMotionExportErrorFromCause, planFrameAnimationExport, startFrameAnimationExport,
+  startFrameAnimMediaExport, type FrameAnimMediaProgress, type GifDitherMode, type MotionExportProgress,
 } from "./export/studio-frame-animation-export";
 import { confirmStudioDestructiveAction } from "./studio-destructive-action-preview";
 import { studioRemoveFrameAnimationRequest } from "./studio-destructive-command-catalog";
 import {
-  DEFAULT_FRAME_FPS,
-  MAX_ANIM_FRAMES,
-  MAX_FRAME_FPS,
-  MIN_FRAME_FPS,
-  clampFrameIndex,
-  duplicateFrame,
-  frameDurationsMs,
-  frameIndexAtElapsed,
-  frameIndexOf,
-  normalizeFrameFps,
-  removeFrame,
-  reorderFrame,
-  setFrameDuration,
-  type OnionSkinSettings,
-  type StudioAnimFrame,
+  DEFAULT_FRAME_FPS, MAX_ANIM_FRAMES, MAX_FRAME_FPS, MIN_FRAME_FPS, clampFrameIndex,
+  duplicateFrame, frameDurationsMs, frameIndexAtElapsed, frameIndexOf, normalizeFrameFps,
+  removeFrame, reorderFrame, setFrameDuration, type OnionSkinSettings, type StudioAnimFrame,
 } from "./studio-frame-animation";
 import { PANEL_LABEL_ROW, StudioSliderRow, StudioToggleChip } from "./studio-panel-ui";
 import { frozenStatus4Text } from "./studio-frozen4-status-i18n";
@@ -547,10 +525,17 @@ export function StudioFrameAnimationPanel({
 
             {/* 어니언스키닝 */}
             <div className="space-y-1.5 border-t border-line/60 pt-2">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
-                <Ghost size={12} aria-hidden />
-                어니언스키닝
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
+                  <Ghost size={12} aria-hidden />
+                  어니언스키닝 · 앞뒤 그림 비춰 보기
+                </p>
+                <svg viewBox="0 0 56 26" fill="none" aria-hidden="true" className="h-6 w-14 shrink-0 text-fg">
+                  <circle cx="17" cy="13" r="6" fill="var(--color-bad)" fillOpacity="0.22" stroke="var(--color-bad)" strokeOpacity="0.65" strokeDasharray="2 1.5" strokeWidth="1" />
+                  <circle cx="39" cy="13" r="6" fill="var(--color-cool)" fillOpacity="0.22" stroke="var(--color-cool)" strokeOpacity="0.65" strokeDasharray="2 1.5" strokeWidth="1" />
+                  <circle cx="28" cy="13" r="6.5" fill="var(--color-accent)" fillOpacity="0.28" stroke="var(--color-accent)" strokeWidth="1.5" />
+                </svg>
+              </div>
               <StudioToolHintTarget
                 preferredSide="left"
                 hint={{
@@ -727,8 +712,8 @@ export function StudioFrameAnimationPanel({
                     )}
 
                     {format === "gif" && (
-                      <label className="flex flex-col gap-1 text-xs text-fg-2">
-                        디더링 (256색 축소 방식)
+                      <label className="flex flex-col gap-1 text-xs text-fg-2 [word-break:keep-all]">
+                        색상 점묘 보정 (256색을 점으로 섞어 부드럽게 표현)
                         <select
                           value={ditherId}
                           onChange={(e) => setDitherId(e.target.value as GifDitherMode)}

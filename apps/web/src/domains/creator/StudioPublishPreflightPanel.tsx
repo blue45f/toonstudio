@@ -25,6 +25,7 @@ import {
   type StudioExportTargetId,
 } from "./export/studio-unified-preflight-contract";
 import type { StudioFloatingSurfaceLayout } from "./studio-floating-surface";
+import { PublishReadinessThreePillarSvg } from "./components/StudioWorkflowVisualDiagrams";
 import { STUDIO_DESKTOP_FLOATING_QUERY, StudioDesktopFloatingSurface } from "./StudioDesktopFloatingSurface";
 import type {
   StudioPublishComplianceChecklist,
@@ -222,7 +223,7 @@ export function StudioPublishPreflightPanel({
       ref={isDesktop ? undefined : dialogRef}
       role={isDesktop ? undefined : "dialog"}
       aria-modal={isDesktop ? undefined : true}
-      aria-label={isDesktop ? undefined : "Publish Pack 사전검사"}
+      aria-label={isDesktop ? undefined : "게시용 묶음 파일 사전검사"}
       tabIndex={isDesktop ? undefined : -1}
       className={isDesktop
         ? "contents"
@@ -253,13 +254,13 @@ export function StudioPublishPreflightPanel({
               원스톱 출고 · 게시 사전검사
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-fg-3 break-keep">
-              내보내기 대상 8개와 게시 프로필 3개를 한 화면에서 바꿔 가며, 모바일 가독성, 스마트 컷, 소재 권리(Rights BOM)를 함께 검사해요.
+              내보내기 대상 8개와 게시 프로필 3개를 한 화면에서 바꿔 가며, 스마트폰 작은 화면 가독성, 컷 자동 분할, 사용한 소재 상업 이용 가능 여부를 함께 검사해요.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Publish Pack 사전검사 닫기"
+            aria-label="게시용 묶음 파일 사전검사 닫기"
             className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-3 transition-colors duration-150 hover:bg-raised hover:text-fg active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none"
           >
             <X size={16} aria-hidden />
@@ -372,6 +373,13 @@ export function StudioPublishPreflightPanel({
                 {commercialReport.exportMode === "commercial" ? "상업 연재 모드" : "개인 백업 모드"}
               </span>
             </div>
+            <div className="mt-2.5">
+              <PublishReadinessThreePillarSvg
+                layoutOk={commercialReport.mobileLegibility.status !== "warning"}
+                rightsOk={commercialReport.rightsBom.status !== "blocked"}
+                altTextOk={ready}
+              />
+            </div>
 
             <ul className="mt-2.5 divide-y divide-line/60 text-xs">
               <li
@@ -391,7 +399,7 @@ export function StudioPublishPreflightPanel({
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-bold text-fg">375px 모바일 말풍선 가독성</span>
+                    <span className="font-bold text-fg">스마트폰 작은 화면 가독성</span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                         commercialReport.mobileLegibility.status === "pass"
@@ -455,7 +463,7 @@ export function StudioPublishPreflightPanel({
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-bold text-fg">Rights BOM 상업 라이선스 (NC·GPL 차단)</span>
+                    <span className="font-bold text-fg">사용한 소재 상업 이용 가능 여부</span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                         commercialReport.rightsBom.status === "blocked"
@@ -487,7 +495,7 @@ export function StudioPublishPreflightPanel({
                   권리·등급 자체 점검
                 </h3>
                 <p className="mt-0.5 text-xs leading-relaxed text-fg-3 break-keep">
-                  작품 내용과 사용한 소재를 직접 확인한 결과를 Publish Pack에 함께 보관해요.
+                  작품 내용과 사용한 소재를 직접 확인한 결과를 게시용 묶음 파일에 함께 보관해요.
                 </p>
               </div>
               <span className="rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-3">
@@ -680,8 +688,8 @@ export function StudioPublishPreflightPanel({
                   ? commercialReport.mobileLegibility.status === "pass"
                     ? "출고·게시 필수 실검사를 모두 통과했어요"
                     : commercialReport.mobileLegibility.status === "warning"
-                      ? "출고 차단은 없지만 375px 모바일 대사 경고를 확인하세요"
-                      : "필수 차단 항목은 없지만 375px 모바일 대사 확인이 남아 있어요"
+                      ? "출고 차단은 없지만 스마트폰 작은 화면 대사 경고를 확인하세요"
+                      : "필수 차단 항목은 없지만 스마트폰 작은 화면 대사 확인이 남아 있어요"
                   : `내보내기를 막는 항목 ${errorCount}개를 해결해야 해요`}
               </p>
               <p className="mt-0.5 text-xs tabular-nums text-fg-3">
@@ -699,7 +707,7 @@ export function StudioPublishPreflightPanel({
             </p>
           ) : issues.length === 0 ? (
             <p className="mt-4 rounded-xl border border-cool/35 bg-cool/10 px-3 py-3 text-xs leading-relaxed text-fg-2 break-keep">
-              구조·권리 차단 오류는 없으나, 대사 텍스트 박스가 연결되지 않아 375px 모바일 말풍선 크기는 미리보기에서 한 번 더 확인하세요.
+              구조·권리 차단 오류는 없으나, 대사 텍스트 박스가 연결되지 않아 스마트폰 작은 화면 말풍선 크기는 미리보기에서 한 번 더 확인하세요.
             </p>
           ) : (
             <ol className="mt-4 space-y-2" aria-label="게시 사전검사 결과">
@@ -757,7 +765,7 @@ export function StudioPublishPreflightPanel({
     isDesktop ? (
       <StudioDesktopFloatingSurface
         surfaceId="publish-preflight"
-        label="Publish Pack 사전검사"
+        label="게시용 묶음 파일 사전검사"
         defaultLayout={PREFLIGHT_DEFAULT_LAYOUT}
         onClose={onClose}
         minWidth={480}

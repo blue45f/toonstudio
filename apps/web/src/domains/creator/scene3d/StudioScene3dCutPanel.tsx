@@ -3,6 +3,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { isStudioLocalDatabaseOwnershipBusyError } from "../studio-local-database-ownership";
 import { StudioScene3dCutSession } from "./studio-scene3d-cut-session";
 import { StudioScene3dShotList } from "./StudioScene3dShotList";
+import { LensFovFrustumGuide } from "./StudioSceneVisualWidgets";
 import type { compareStudioScene3dCutSource } from "./studio-scene3d-shot-versions";
 
 const LazyStudio3dBgCharacterCompositorPanel = lazy(
@@ -150,6 +151,11 @@ export function StudioScene3dCutPanel({
             "Each cut preserves its scene, model pose and camera. Other approved cuts stay unchanged."
           )}
         </p>
+        <LensFovFrustumGuide
+          focalLengthMm={selected?.camera.projection === "perspective" ? selected.camera.focalLengthMm : undefined}
+          isOrthographic={selected?.camera.projection === "orthographic"}
+          english={t("ko", "en") === "en"}
+        />
         <div
           role={state.phase === "error" ? "alert" : "status"}
           aria-live="polite"

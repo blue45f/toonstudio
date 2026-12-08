@@ -60,7 +60,7 @@ describe("네이티브 제작 변경 보드", () => {
     expect((within(dialog).getByLabelText("요청 제목 *") as HTMLInputElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "기록 저장" })).toBeNull();
     expect(screen.queryByRole("button", { name: "요청 제출" })).toBeNull();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Conflict Center" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "충돌 비교" }));
     expect(within(dialog).getByRole("heading", { name: "로컬 변경" })).toBeTruthy();
     expect(within(dialog).getByRole("heading", { name: "원격 변경" })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "적용·검증" }));

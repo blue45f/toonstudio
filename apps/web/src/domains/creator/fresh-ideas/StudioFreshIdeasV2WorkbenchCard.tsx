@@ -28,7 +28,7 @@ import {
 import {
   buildFreshIdeasToPaceStoryboardSync, clearFreshIdeasInboundHandoff, loadFreshIdeasBridgeEnvelope,
   publishStoryboardToPaceBoard, subscribeFreshIdeasBridgeSync,
-  type PaceToFreshIdeasHandoffPacket, type SparkToFreshIdeasHandoffPacket,
+  type MotionToFreshIdeasHandoffPacket, type PaceToFreshIdeasHandoffPacket, type SparkToFreshIdeasHandoffPacket,
 } from "./fresh-ideas-spark-pace-bridge";
 import type { SerializedArcBiblePack } from "./fresh-ideas-series-arc-and-sharpen";
 import { buildFreshIdeasStorySeedPayload, type FreshIdeasStorySeedPayload } from "./fresh-ideas-story-seed-bridge";
@@ -122,13 +122,17 @@ export function StudioFreshIdeasV2WorkbenchCard({
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const [savedRecords, setSavedRecords] = useState<readonly StoredIdeaBankRecord[]>([]);
   const [bankError, setBankError] = useState("");
-  const [sourceBeforeBankRecall, setSourceBeforeBankRecall] = useState<CustomSourceDraftState | null>(null);
+  const [sourceBeforeBankRecall, setSourceBeforeBankRecall] = useState<{
+    readonly draft: CustomSourceDraftState;
+    readonly motionFeedback: FreshIdeasReviewFeedbackSignal | null | undefined;
+  } | null>(null);
   const [exportNoticeKo, setExportNoticeKo] = useState<string>("");
   const [storyboardPacketState, setStoryboardPacketState] = useState<{
     readonly key: string;
     readonly packet: FreshIdeasThreeCutStoryboardPacket;
   } | null>(null);
   const [bridgeEnvelope, setBridgeEnvelope] = useState(() => loadFreshIdeasBridgeEnvelope());
+  const [inboundMotionFeedback, setInboundMotionFeedback] = useState<FreshIdeasReviewFeedbackSignal | null | undefined>(undefined);
   const streamAbortRef = useRef<AbortController | null>(null);
   const userTouchedPrefsRef = useRef<boolean>(false);
   const lensCardRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -177,11 +181,13 @@ export function StudioFreshIdeasV2WorkbenchCard({
     () => extractEpisodeTelemetryForFreshIdeas(episodeTelemetrySource ?? { episodeTitleKo: sourceTitle, pages: [] }),
     [episodeTelemetrySource, sourceTitle],
   );
-  const effectiveBlindSpotAxis = selectedBlindSpotAxis ?? reviewFeedback?.recommendedBlindSpotAxis;
+  // undefined는 라이브 원고, null은 가져온 모션 회차의 검수 통과를 뜻한다.
+  const effectiveReviewFeedback = inboundMotionFeedback === undefined ? reviewFeedback : inboundMotionFeedback;
+  const effectiveBlindSpotAxis = selectedBlindSpotAxis ?? effectiveReviewFeedback?.recommendedBlindSpotAxis;
 
   const pipeline = useMemo(
     () => computeFreshIdeasWorkbenchPipeline({
-      sourceTitle, sourceSummaryKo, sourceMetricsSummaryKo, episodeTelemetry, customDraft, reviewFeedback,
+      sourceTitle, sourceSummaryKo, sourceMetricsSummaryKo, episodeTelemetry, customDraft, reviewFeedback: effectiveReviewFeedback,
       contrarianMode, preferredCoreLensId, selectedBlindSpotAxis, includeExtendedLens,
       swapCoreWithExtended, selectedExtendedLensId, crossLabsUnified, crossLabsEnvelope,
       selectedLensIndex, promotedHybridLens, selectedChannelId, selectedRegister, bridgeForeignToKorea,
@@ -189,7 +195,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
       personalExperienceNoteKo: userConfig.personalExperienceNoteKo,
     }),
     [
-      sourceTitle, sourceSummaryKo, sourceMetricsSummaryKo, episodeTelemetry, customDraft, reviewFeedback,
+      sourceTitle, sourceSummaryKo, sourceMetricsSummaryKo, episodeTelemetry, customDraft, effectiveReviewFeedback,
       contrarianMode, preferredCoreLensId, selectedBlindSpotAxis, includeExtendedLens,
       swapCoreWithExtended, selectedExtendedLensId, crossLabsUnified, crossLabsEnvelope,
       selectedLensIndex, promotedHybridLens, selectedChannelId, selectedRegister, bridgeForeignToKorea,
@@ -326,7 +332,8 @@ export function StudioFreshIdeasV2WorkbenchCard({
     }, "아이디어 뱅크 시드를 삭제하지 못했어요.");
   const handleRecallBankSource = (record: StoredIdeaBankRecord) => {
     const { matchedLensIndex } = rehydrateIdeaBankRecordForModeB(record, pipeline.activeLenses);
-    setSourceBeforeBankRecall(customDraft);
+    setSourceBeforeBankRecall({ draft: customDraft, motionFeedback: inboundMotionFeedback });
+    setInboundMotionFeedback(undefined);
     setCustomDraft(buildIdeaBankSourceDraft(record));
     if (matchedLensIndex !== null) setSelectedLensIndex(matchedLensIndex);
     setPromotedHybridLens(null);
@@ -466,6 +473,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
     if (noticeKo) onStatusChange?.(noticeKo);
   };
   const handleImportSparkHandoff = (spark: SparkToFreshIdeasHandoffPacket) => {
+    setInboundMotionFeedback(undefined);
     setPromotedHybridLens(null);
     setCustomDraft((prev) => ({
       ...prev, enabled: true, kind: "visual-diagram",
@@ -479,6 +487,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
     onStatusChange?.(`챌린지 3컷 스파크 연동 완료: ${spark.challengeTitle}`);
   };
   const handleImportPaceHandoff = (pace: PaceToFreshIdeasHandoffPacket) => {
+    setInboundMotionFeedback(undefined);
     setPromotedHybridLens(null);
     setCustomDraft((prev) => ({
       ...prev, enabled: true, kind: "sheet-csv",
@@ -490,6 +499,22 @@ export function StudioFreshIdeasV2WorkbenchCard({
     setActiveMode("mode-a-5-lens");
     setBridgeEnvelope(clearFreshIdeasInboundHandoff("pace"));
     onStatusChange?.(`연재 마감 페이스 시드 연동 완료: ${pace.episodeLabel}`);
+  };
+  const handleImportMotionHandoff = (motion: MotionToFreshIdeasHandoffPacket) => {
+    setSourceBeforeBankRecall({ draft: customDraft, motionFeedback: inboundMotionFeedback });
+    setPromotedHybridLens(null);
+    setInboundMotionFeedback(motion.reviewFeedback);
+    setCustomDraft((prev) => ({
+      ...prev, enabled: true, kind: "youtube-transcript",
+      titleKo: motion.sourceTitleKo, contentKo: motion.sourceContentKo,
+      secondDocTitleKo: "", secondDocContentKo: "",
+    }));
+    setSelectedLensIndex(motion.recommendedLensIndex);
+    setStoryboardCutCount(motion.recommendedCutCount);
+    setSelectedChannelId(motion.recommendedChannelId);
+    setActiveMode("mode-a-5-lens");
+    setBridgeEnvelope(clearFreshIdeasInboundHandoff("motion"));
+    onStatusChange?.(`모션 웹툰 회차 리믹스·홍보 시드 연동 완료: ${motion.episodeTitleKo}`);
   };
   const handlePromoteHybridToModeB = (hybridLens: FreshIdeaLensCardV2) => {
     setPromotedHybridLens(hybridLens);
@@ -535,10 +560,12 @@ export function StudioFreshIdeasV2WorkbenchCard({
           onDismissSpark={() => setBridgeEnvelope(clearFreshIdeasInboundHandoff("spark"))}
           onImportPace={handleImportPaceHandoff}
           onDismissPace={() => setBridgeEnvelope(clearFreshIdeasInboundHandoff("pace"))}
+          onImportMotion={handleImportMotionHandoff}
+          onDismissMotion={() => setBridgeEnvelope(clearFreshIdeasInboundHandoff("motion"))}
         />
         <FreshIdeasReviewFeedbackBanner
           disabled={disabled}
-          reviewFeedback={reviewFeedback}
+          reviewFeedback={effectiveReviewFeedback}
           onApplyReviewFocus={(s) => {
             setPromotedHybridLens(null);
             setSelectedBlindSpotAxis(s.recommendedBlindSpotAxis);
@@ -561,6 +588,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
           deconstruction={pipeline.deconstruction} blindSpotAxes={pipeline.blindSpotAxes}
           selectedBlindSpotAxis={effectiveBlindSpotAxis} onChangeDraft={setCustomDraft}
           onResetToLiveSource={() => {
+            setInboundMotionFeedback(undefined);
             setCustomDraft((prev) => ({ ...prev, enabled: false, secondDocTitleKo: "", secondDocContentKo: "" }));
             onStatusChange?.("원본 라이브 원고 바인딩 복원 완료");
           }}
@@ -578,7 +606,8 @@ export function StudioFreshIdeasV2WorkbenchCard({
         <FreshIdeasSourceRecallNotice
           disabled={disabled}
           onUndo={sourceBeforeBankRecall === null ? undefined : () => {
-            setCustomDraft(sourceBeforeBankRecall);
+            setInboundMotionFeedback(sourceBeforeBankRecall.motionFeedback);
+            setCustomDraft(sourceBeforeBankRecall.draft);
             setSourceBeforeBankRecall(null);
           }}
         />
@@ -663,6 +692,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
               text, (copied) => `${pipeline.modeBDraft.channelLabelKo} 초안 준비 완료 (${text.length}자${copied ? " · 복사됨" : ""})`, "mode-b",
             )
           }
+          onNotifyStatus={(noticeKo) => { setModeBCopyNoticeKo(noticeKo); onStatusChange?.(noticeKo); }}
           onRelayToSkillChain={handleRelayModeBToSkillChain}
           onGenerateStoryboardFromModeB={() => {
             setActiveMode("mode-a-5-lens");

@@ -124,7 +124,7 @@ export function EngineeringGlossaryPage() {
     <EngineeringPageFrame pageId="glossary">
       <EngineeringPageIntro
         pageId="glossary"
-        eyebrow="GLOSSARY · FOR SEMINAR Q&A"
+        eyebrow={bi("세미나 Q&A 기술 용어집", "GLOSSARY · FOR SEMINAR Q&A")}
         title={bi("기술 용어집", "Technology glossary")}
         description={bi(
           "발표에 나오는 기술 용어를 쉬운 말로 풀었습니다. 정의는 한 줄, 비유는 일상 사물, ‘툰스튜디오에서는’에는 실제 적용 위치와 선택 이유를 적었습니다.",

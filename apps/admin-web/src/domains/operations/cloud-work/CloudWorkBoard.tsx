@@ -75,7 +75,7 @@ export function CloudWorkBoard({ onAccessDenied }: Props) {
   };
   const reload = () => { setNotice(""); void state.reload(); };
   return <section className="cloud-workboard" aria-label="클라우드 작업 보드">
-    <header className="cw-page-header"><div><span className="cw-eyebrow"><WorkIcon name="cloud" />CLOUD WORKSPACE</span><h1>클라우드 작업 보드</h1><p>남은 작업부터 main 병합 이력까지, 확인한 근거로 이어가는 작업 기록</p></div><WorkBadge tone="teal">관리자 전용</WorkBadge></header>
+    <header className="cw-page-header"><div><span className="cw-eyebrow"><WorkIcon name="cloud" />클라우드 작업실</span><h1>클라우드 작업 보드</h1><p>남은 작업부터 main 병합 이력까지, 확인한 근거로 이어가는 작업 기록</p></div><WorkBadge tone="teal">관리자 전용</WorkBadge></header>
     <div className="cw-workspace">
       <aside className="cw-sidebar" aria-label="보드 탐색"><span className="cw-sidebar-label">작업 공간</span>
         {(Object.keys(VIEW_NAMES) as WorkView[]).map(key => <button type="button" key={key} aria-pressed={view === key} onClick={() => setView(key)}><WorkIcon name={VIEW_ICONS[key]} />{VIEW_NAMES[key]}{key === "approvals" && <span>{counts.approvals}</span>}</button>)}

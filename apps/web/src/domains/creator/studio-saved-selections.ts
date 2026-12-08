@@ -1,8 +1,7 @@
-import { isStudioColorRangeWorkerSelection } from "./studio-color-range-worker-protocol";
-/** 작품에 포함되는 이름 있는 선택과 기존 기기 저장소 호환 읽기. */
 import {
+  isStudioColorRangeWorkerSelection,
   normalizePixelSelection,
-} from "./studio-pixel-selection-history";
+} from "./selection/studio-selection-normalize";
 import {
   isSelectionUsable,
   type PixelSelection,

@@ -1,20 +1,14 @@
-import { useBilingual,
-  formatI18nTemplate,
-  translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
+import { useBilingual, formatI18nTemplate, translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import type { Scene3dInplaceToolsBridge } from "../scene3d/integration/scene3d-inplace-contract";
 import { CheckCircle2, Cpu, Loader2, RotateCcw, TriangleAlert } from "lucide-react";
 import { useId } from "react";
 import { StudioBg3dPsdOutputNotice } from "./StudioBg3dPsdOutputNotice";
 import { resolveStudioBg3dShotBatchRecoveryDegradedReason } from "../status-i18n/studio-producer-error-i18n-shot-batch-recovery";
 import {
-  STUDIO_BG3D_CAMERA_DEFAULT_NEAR_CLIP,
-  STUDIO_BG3D_CAMERA_MAX_DUTCH_ROLL_DEGREES,
-  STUDIO_BG3D_CAMERA_MAX_NEAR_CLIP,
-  STUDIO_BG3D_CAMERA_MIN_DUTCH_ROLL_DEGREES,
-  STUDIO_BG3D_CAMERA_MIN_NEAR_CLIP,
-  createStudioBg3dCameraUpForDutchRoll,
-  readStudioBg3dCameraDutchRollDegrees,
-  resolveStudioBg3dCameraNearClip,
+  STUDIO_BG3D_CAMERA_DEFAULT_NEAR_CLIP, STUDIO_BG3D_CAMERA_MAX_DUTCH_ROLL_DEGREES,
+  STUDIO_BG3D_CAMERA_MAX_NEAR_CLIP, STUDIO_BG3D_CAMERA_MIN_DUTCH_ROLL_DEGREES,
+  STUDIO_BG3D_CAMERA_MIN_NEAR_CLIP, createStudioBg3dCameraUpForDutchRoll,
+  readStudioBg3dCameraDutchRollDegrees, resolveStudioBg3dCameraNearClip,
 } from "./studio-bg3d-camera-orientation";
 import {
   STUDIO_BG3D_CONTROL_BUTTON as CONTROL_BUTTON,
@@ -30,12 +24,7 @@ import { StudioBg3dSceneCompositionPresetPanel } from "./StudioBg3dSceneComposit
 import type { StudioBg3dEnginePreference, StudioBg3dEngineSelectionPlan } from "./studio-bg3d-engine-selection";
 import type { StudioBg3dInAppBrowserProfile } from "./studio-bg3d-inapp-browser";
 import type { StudioBg3dPhysicsGravityPreset, StudioBg3dPhysicsPhase } from "./studio-bg3d-physics-ui";
-import type {
-  StudioBg3dBackgroundSettings,
-  StudioBg3dCameraSettings,
-  StudioBg3dLightingSettings,
-  StudioBg3dSceneDocument,
-} from "./studio-bg3d-scene-document";
+import type { StudioBg3dBackgroundSettings, StudioBg3dCameraSettings, StudioBg3dLightingSettings, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import type { StudioBg3dSectionPlaneState } from "./studio-bg3d-section-plane";
 import type { StudioBg3dShotBatchRecoveryScope } from "./studio-bg3d-shot-batch-plan";
 import type { StudioBg3dProfessionalRuntimeReadiness } from "./studio-bg3d-professional-runtime-readiness";
@@ -46,24 +35,10 @@ import { formatNumber } from "@toonstudio/core/format";
 
 export type StudioBg3dBabylonDiagnosticBackend = "webgl2" | "webgpu";
 export type StudioBg3dBabylonDiagnosticState =
-  | {
-      readonly status: "idle";
-      readonly backend: null;
-    }
-  | {
-      readonly status: "loading";
-      readonly backend: StudioBg3dBabylonDiagnosticBackend;
-    }
-  | {
-      readonly status: "success";
-      readonly backend: StudioBg3dBabylonDiagnosticBackend;
-      readonly durationMs: number;
-    }
-  | {
-      readonly status: "error";
-      readonly backend: StudioBg3dBabylonDiagnosticBackend;
-      readonly message: string;
-    };
+  | { readonly status: "idle"; readonly backend: null }
+  | { readonly status: "loading"; readonly backend: StudioBg3dBabylonDiagnosticBackend }
+  | { readonly status: "success"; readonly backend: StudioBg3dBabylonDiagnosticBackend; readonly durationMs: number }
+  | { readonly status: "error"; readonly backend: StudioBg3dBabylonDiagnosticBackend; readonly message: string };
 interface StudioBg3dViewPanelContext {
   readonly VIEW_EDITOR_SECTIONS: readonly [{ readonly id: "camera"; readonly label: "카메라 · 환경"; }, { readonly id: "physics"; readonly label: "물리 배치"; }];
   readonly viewEditorSection: ViewEditorSection;
@@ -203,6 +178,7 @@ export interface StudioBg3dViewPanelProps extends StudioBg3dWorkbenchHostPorts {
   readonly aiReferenceBusy?: boolean;
   readonly aiReferenceDisabled?: boolean;
   readonly onOpenPrecisionModeler?: () => void;
+  readonly onSyncCameraTo2dPerspective?: (sync: import("./studio-bg3d-perspective-sync").StudioBg3dCameraPerspectiveSyncPayload) => void;
   /** 시네마틱 디렉터의 컷 비율을 문서 캡처 프레임 비율(output.exportAspectRatio)에 잇는 명령. */
   readonly onSetCaptureAspectRatio?: (ratio: number | null) => void;
   /**
@@ -435,7 +411,7 @@ export function StudioBg3dViewPanel({
   onUseCurrentFrameAsAiReference,
   aiReferenceBusy = false,
   aiReferenceDisabled = false,
-  onOpenPrecisionModeler,
+  onOpenPrecisionModeler, onSyncCameraTo2dPerspective,
   onCaptureMultiAngleBatch,
 }: StudioBg3dViewPanelProps) {
   const tiledCopy = useBilingual("scene3d-tiled-output");
@@ -826,8 +802,8 @@ export function StudioBg3dViewPanel({
                           className="mt-0.5 size-3.5 accent-accent"
                         />
                         <span>
-                          {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷 검수용 콘택트 시트 포함")}<span className="mt-0.5 block font-normal leading-relaxed text-fg-3">
-                            {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷당 LT 합성, 원본, 분리 패스 순으로 대표 PNG를 고르고, Worker에서 12컷씩 검수 시트를 만들어요. 미지원 브라우저에서는 PNG 패키지만 유지해요.")}</span>
+                          {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷 검수용 모음 시트 포함")}<span className="mt-0.5 block font-normal leading-relaxed text-fg-3">
+                            {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷마다 선·음영 합성본, 원본, 분리 그림 순으로 대표 PNG를 모으고, 12컷씩 한눈에 보는 검수용 모음 시트를 만들어요. 미지원 브라우저에서는 PNG 패키지만 유지해요.")}</span>
                         </span>
                       </label>
                     </fieldset>
@@ -851,16 +827,16 @@ export function StudioBg3dViewPanel({
                     {shotBatchRecoverySummary ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "보존 작업 확인 · ") : ""}
                     {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "선택 ")}{shotBatchSelectedIds.length}{translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷 · ")}{selectedShotBatchPasses.length}{translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "패스")}{shotBatchIncludeContactSheet ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", " + 콘택트") : ""}
                     {shotBatchIncludeLayeredPsd ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "en", " + PSD") : ""} {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "en", "ZIP")}</button>
-                  <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
-                    {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "GPU 캡처 한 번으로 원본, LT 분리 레이어, 깊이를 만들어요. 꺼 둔 레이어는 빠진 이유를 manifest에 남겨요. 기기 한도 때문에 크기가 줄면 요청한 높이와 실제 높이를 artifact에 함께 적어요. 한 번에 최대 64컷, PNG 448장, PSD 64개, 콘택트 시트 6장(장당 12컷), 384 MiB까지 만들어요.")}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+                    {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "한 번의 화면 캡처로 원본·선화·음영·깊이 이미지를 함께 만들어요. 끄고 내보낸 레이어는 빠진 이유를 기록하며, 한 번에 최대 64컷(총 384MB 이하, PNG 448장·PSD 64개·모음 시트 6장)까지 내려받을 수 있어요.")}</p>
                   {shotBatchRecoverySummary ? (
-                    <p className="mt-1.5 rounded-lg border border-accent/35 bg-accent-soft px-2.5 py-2 text-xs leading-relaxed text-accent">
-                      {tiledCopy("산출물이 준비된 ", "Artifacts prepared for ")}{shotBatchRecoverySummary.completedShots}/{shotBatchRecoverySummary.totalShots}{translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷을")}{shotBatchRecoverySummary.mode === "durable"
-                        ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", " 브라우저 복구 저장소에")
-                        : translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", " 현재 탭 메모리에")} {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "보존했어요. 장면, 선택, 패스, 해상도, 엔진 및 캡처 프로필까지 같아 새 계획의 digest가 일치할 때만 완료 컷을 재사용해요.")}{shotBatchRecoverySummary.downloadRequested
+                    <p className="mt-1.5 rounded-lg border border-accent/35 bg-accent-soft px-2.5 py-2 text-xs leading-relaxed text-accent [word-break:keep-all]">
+                      {tiledCopy("완성된 ", "Prepared ")} {shotBatchRecoverySummary.completedShots}/{shotBatchRecoverySummary.totalShots}{translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷 결과를")}{shotBatchRecoverySummary.mode === "durable"
+                        ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", " 브라우저 안전 저장소에")
+                        : translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", " 현재 탭 메모리에")} {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "보관했어요. 장면과 선택·해상도·렌더 설정이 같으면 이미 만든 컷은 다시 그리지 않고 재사용해요.")}{shotBatchRecoverySummary.downloadRequested
                         ? shotBatchRecoverySummary.mode === "durable"
-                          ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", " 다운로드 요청 뒤에도 이 브라우저에서 최대 24시간 검증된 artifact를 다시 패키징할 수 있어요.")
-                          : translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", " 다운로드 요청 뒤 현재 탭을 유지하는 동안 최대 24시간 다시 패키징할 수 있어요. 새로고침하거나 탭을 닫으면 사라져요.")
+                          ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", " 내려받기 요청 후에도 이 브라우저에서 최대 24시간 다시 패키징할 수 있어요.")
+                          : translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", " 내려받기 요청 후 현재 탭을 유지하는 동안 최대 24시간 다시 패키징할 수 있어요. 새로고침하거나 탭을 닫으면 사라져요.")
                         : ""}
                       {shotBatchRecoverySummary.degradedReason
                         ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", " {v0} 새로고침 전에 ZIP을 저장해 주세요."), { v0: resolveStudioBg3dShotBatchRecoveryDegradedReason(shotBatchRecoverySummary.degradedReason) })
@@ -1112,6 +1088,27 @@ export function StudioBg3dViewPanel({
                       projection: orthographic ? "orthographic" : "perspective",
                     }))}
                   />
+                  <div className="mt-1.5 flex items-center gap-2.5 rounded-lg border border-line/70 bg-panel/60 px-2.5 py-1.5 [word-break:keep-all]">
+                    <svg viewBox="0 0 88 34" fill="none" aria-hidden="true" className="h-8 w-[88px] shrink-0 text-fg">
+                      {/* 원근 투영 */}
+                      <rect x="1" y="1" width="40" height="32" rx="3" fill={!isMainOrtho ? "var(--color-accent)" : "currentColor"} fillOpacity={!isMainOrtho ? "0.1" : "0.04"} stroke={!isMainOrtho ? "var(--color-accent)" : "currentColor"} strokeOpacity={!isMainOrtho ? "0.8" : "0.24"} strokeWidth="1.1" />
+                      <polygon points="8,26 17,10 25,10 34,26" stroke={!isMainOrtho ? "var(--color-accent)" : "currentColor"} strokeWidth="1.2" fill="none" />
+                      <line x1="17" y1="10" x2="21" y2="5" stroke="currentColor" strokeOpacity="0.3" strokeDasharray="2 1.5" strokeWidth="0.9" />
+                      <line x1="25" y1="10" x2="21" y2="5" stroke="currentColor" strokeOpacity="0.3" strokeDasharray="2 1.5" strokeWidth="0.9" />
+                      {/* 직교 투영 */}
+                      <rect x="47" y="1" width="40" height="32" rx="3" fill={isMainOrtho ? "var(--color-accent)" : "currentColor"} fillOpacity={isMainOrtho ? "0.1" : "0.04"} stroke={isMainOrtho ? "var(--color-accent)" : "currentColor"} strokeOpacity={isMainOrtho ? "0.8" : "0.24"} strokeWidth="1.1" />
+                      <polygon points="56,24 66,18 78,18 68,24" stroke={isMainOrtho ? "var(--color-accent)" : "currentColor"} strokeWidth="1.1" fill="none" />
+                      <polygon points="56,14 66,8 78,8 68,14" stroke={isMainOrtho ? "var(--color-accent)" : "currentColor"} strokeWidth="1.2" fill={isMainOrtho ? "var(--color-accent)" : "currentColor"} fillOpacity="0.12" />
+                      <line x1="56" y1="14" x2="56" y2="24" stroke="currentColor" strokeWidth="1.1" />
+                      <line x1="68" y1="14" x2="68" y2="24" stroke="currentColor" strokeWidth="1.1" />
+                      <line x1="78" y1="8" x2="78" y2="18" stroke="currentColor" strokeWidth="1.1" />
+                    </svg>
+                    <p className="text-[11px] leading-snug text-fg-3">
+                      {isMainOrtho
+                        ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "직교 투영: 먼 물체도 크기가 줄지 않아 도면·가구 배치 확인에 좋아요.")
+                        : translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "원근 투영: 눈으로 보는 것처럼 거리감과 소실점이 자연스럽게 잡혀요.")}
+                    </p>
+                  </div>
 
                   <div className="mt-2 rounded-xl border border-line bg-card/70 px-3 py-2">
                     <LtRangeControl
@@ -1194,6 +1191,8 @@ export function StudioBg3dViewPanel({
                     onFinishShift={finishCameraLensGesture}
                     onResetShift={() => updateCameraLens(() => ({ lensShift: [0, 0] }))}
                     onApplyTwoPointPerspective={applyTwoPointPerspective}
+                    camera={sceneBaseDocument.camera} exportAspectRatio={sceneBaseDocument.output.exportAspectRatio ?? null}
+                    onSyncCameraTo2dPerspective={onSyncCameraTo2dPerspective}
                   />
                 </div>
 

@@ -72,8 +72,10 @@ class DiagnosticTimeoutError extends Error {
 }
 class BrowserDiagnosticError extends Error {
   readonly code: string | null;
-  constructor(readonly raw: Record<string, unknown>) {
+  readonly raw: Record<string, unknown>;
+  constructor(raw: Record<string, unknown>) {
     super(typeof raw.message === "string" ? raw.message : "브라우저 GPU 진단 오류");
+    this.raw = raw;
     this.name = typeof raw.name === "string" ? raw.name : "BrowserDiagnosticError";
     this.code = typeof raw.code === "string" ? raw.code : null;
     if (typeof raw.stack === "string") this.stack = raw.stack;

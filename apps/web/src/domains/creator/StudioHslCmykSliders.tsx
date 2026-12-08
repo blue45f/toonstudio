@@ -70,8 +70,11 @@ export function StudioHslCmykSliders({ mode, value, onChange }: {
 
   return (
     <div className="space-y-2.5">
+      {mode === "hsl" && (
+        <p className="text-xs text-fg-3 [word-break:keep-all]">HSL: L 50%에서 가장 선명하고, 100%면 항상 흰색이에요.</p>
+      )}
       {mode === "cmyk" && (
-        <p className="text-xs text-fg-3">장치 CMYK 근삿값이에요. 고른 색은 RGB로 저장되고, 인쇄용 ICC 프로필은 적용되지 않아요.</p>
+        <p className="text-xs text-fg-3 [word-break:keep-all]">장치 CMYK 근삿값이에요. 고른 색은 RGB로 저장되고, 인쇄용 ICC 프로필은 적용되지 않아요.</p>
       )}
       {CHANNELS[mode].map(({ name, max }, index) => {
         const label = `${mode.toUpperCase()} ${name}`;

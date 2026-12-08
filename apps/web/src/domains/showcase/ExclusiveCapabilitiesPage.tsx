@@ -428,17 +428,17 @@ export function ExclusiveCapabilitiesPage(
                   </div>
                 </div>
                 <div className="space-y-3 border-t eb-divider pt-3">
-                  <div className="space-y-1">
-                    <p className="eb-subtle inline-flex items-center gap-1.5 text-xs font-bold">
+                  <details className="rounded-lg border border-line/60 bg-panel/50 px-3 py-1.5">
+                    <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-semibold eb-subtle [word-break:keep-all]">
                       <FileCode2 size={13} aria-hidden="true" />
                       <span>{copy.evidenceLabel}</span>
-                    </p>
-                    <ul className="space-y-0.5 font-mono text-xs eb-muted">
+                    </summary>
+                    <ul className="mt-1.5 space-y-0.5 pb-1 font-mono text-xs eb-muted">
                       {item.evidencePaths.map((path) => (
                         <li key={path} className="truncate" title={path}>{path}</li>
                       ))}
                     </ul>
-                  </div>
+                  </details>
                   <div className="flex justify-end">
                     <Link href={item.relatedRoute} className="eb-outline-btn eb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold">
                       <span>{pick(item.relatedRouteLabel, locale)}</span>

@@ -148,7 +148,10 @@ import {
 } from "./studio-fx-luminous-retained-path";
 import { resolveStudioDrawTapRadius } from "./studio-live-visible-tap";
 import {
-  paintStudioOilRibbonCarrier,
+  paintStudioOilCommitConsistent,
+  resolveStudioOilRetainedPrograms,
+} from "./studio-oil-commit-cache";
+import {
   paintStudioOilRibbonHit,
   planStudioOilRibbonCarrier,
   planStudioOilRibbonCarrierIncremental,
@@ -186,8 +189,8 @@ import {
 } from "./studio-wet-ink-brush-runtime";
 import {
   planStudioWetRibbonCarrier,
-  traceStudioWetRibbonCarrierBatch,
 } from "./studio-wet-ribbon-carrier";
+import { paintStudioWetRibbonPlanFast } from "./studio-wet-ribbon-canvas-cache";
 import { planStudioWetWashLivePipeline } from "./studio-wet-wash-live-pipeline";
 import { drawStudioWetPaperBake, releaseStudioWetPaperBakeRequesters, resolveStudioWatercolorSettledSurface, resolveStudioWetPaperBakeProgramIdForBrush } from "./wet-paper/studio-watercolor-settled-surface";
 
@@ -1518,7 +1521,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
             };
             // 초안의 플래너·재질·carrier는 요소별 안정 prefix를 재사용한다. 갈필의 침착 표면은
             // 같은 재질 입력을 별도로 받으며, bloom·living-ink와 커밋은 기존 배치 경로를 쓴다.
-            const liveWetWashPlan = causalWatercolor && activeDraft
+            const liveWetWashPlan = causalWatercolor && (activeDraft || !durableDocumentRender)
               // 변형 인덱스로 키 격리 — 변형 간 내부 보관 배열 공유 금지(P2 리뷰).
               ? planStudioWetWashLivePipeline(`${el.id}#${index}`, {
                   brushId: brush,
@@ -1591,16 +1594,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
                   if (wetRibbonPlan) {
                     // The v2 fail-closed carrier is a connected, direction-following ribbon. Its
                     // four pigment bands soften the wet edge without exposing repeated circles.
-                    for (const batch of wetRibbonPlan.batches) {
-                      context.globalAlpha = Math.min(
-                        1,
-                        Math.max(0, batch.opacity * opacity),
-                      );
-                      context.beginPath();
-                      traceStudioWetRibbonCarrierBatch(context, batch);
-                      context.fillStyle = stroke;
-                      context.fill();
-                    }
+                    paintStudioWetRibbonPlanFast(context, wetRibbonPlan.batches, stroke, opacity, activeDraft);
                     context.restore();
                     return;
                   }
@@ -1979,10 +1973,12 @@ export const StudioDrawNode = memo(function StudioDrawNode({
             // SVG 내보내기의 유화 분기와 입력(대브·시드)이 같아 두 렌더러가 픽셀 일치한다. 라이브 retained
             // 오버레이(studio-live-retained-media-overlay)는 같은 매트릭스를 부르지만 대브 입력(원시 점·
             // 비alias 폭)이 달라 이 패리티 주장의 범위 밖이다.
-            const oilPrograms = studioOilRibbonProgramsForBrush(
-              brush,
-              fxBrushSeedFromKey(el.id),
-              runtimeEnginePrograms?.oil,
+            const oilPrograms = resolveStudioOilRetainedPrograms(
+              studioOilRibbonProgramsForBrush(
+                brush,
+                fxBrushSeedFromKey(el.id),
+                runtimeEnginePrograms?.oil,
+              ),
             );
             const carrier = oilDraftPlannersRetained
               ? planStudioOilRibbonCarrierIncremental(el.id, index, dabs, oilPrograms)
@@ -2031,7 +2027,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
                     });
                     return;
                   }
-                  paintStudioOilRibbonCarrier(context, paintInput);
+                  paintStudioOilCommitConsistent(context, paintInput, dabs.reduce((maxR, dab) => Math.max(maxR, Math.hypot(dab.radiusX, dab.radiusY)), 0));
                 }}
                 hitFunc={(context, shape) => {
                   paintStudioOilRibbonHit(context, carrier, shape);

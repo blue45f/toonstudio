@@ -23,6 +23,11 @@ import {
   type ThumbnailPlatformId, type ThumbnailTonePresetId, type WarningSeverity,
 } from "./episode-pacing-thumbnail-engine";
 
+import {
+  EndingHookBadgeGlyph,
+  PacingActionGlyph,
+  PacingEmotionGlyph,
+} from "../components/MotionAndBenchmarkVisuals";
 import { CandidateControlCard } from "./ThumbnailControls";
 import { OperationStatus } from "./OperationStatus";
 import { MAX_EPISODE_CUTS, MAX_CUT_BALLOONS, MAX_BALLOON_TEXT, MAX_EPISODE_TEXT, uniqueEpisodeId } from "./episode-dialogue-contract";
@@ -450,17 +455,39 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
                   </div>
 
                   <div className="grid gap-2.5 sm:grid-cols-3">
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <label htmlFor={emotionId} className="block text-xs font-medium text-fg-2">{pick("감정 상태", "Emotion")}</label>
                       <select id={emotionId} data-testid={`cut-emotion-${cut.index}`} value={cut.emotion} onChange={(e) => handleUpdateCut(cut.index, { emotion: e.target.value as CutEmotionState })} className={`min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg ${FOCUS_RING}`}>
                         {EMOTION_OPTIONS.map((opt) => <option key={opt.id} value={opt.id}>{isEn ? opt.en : opt.ko}</option>)}
                       </select>
+                      <div role="group" aria-label={pick(`${cut.index + 1}컷 감정 시각 선택`, `Cut ${cut.index + 1} visual emotion picker`)} className="grid grid-cols-4 gap-1">
+                        {EMOTION_OPTIONS.map((opt) => {
+                          const active = cut.emotion === opt.id;
+                          return (
+                            <button key={opt.id} type="button" data-testid={`cut-emotion-pick-${cut.index}-${opt.id}`} aria-pressed={active} title={isEn ? opt.en : opt.ko} aria-label={isEn ? opt.en : opt.ko} onClick={() => handleUpdateCut(cut.index, { emotion: opt.id })} className={`${active ? BTN_ACTIVE : BTN_OUTLINE} flex-col gap-0.5 px-1 py-1 text-[11px]`}>
+                              <PacingEmotionGlyph emotion={opt.id} />
+                              <span className="max-w-full truncate">{isEn ? opt.en : opt.ko}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <label htmlFor={actionId} className="block text-xs font-medium text-fg-2">{pick("행동·사건 변화", "Action Shift")}</label>
                       <select id={actionId} data-testid={`cut-action-${cut.index}`} value={cut.actionShift} onChange={(e) => handleUpdateCut(cut.index, { actionShift: e.target.value as CutActionShift })} className={`min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg ${FOCUS_RING}`}>
                         {ACTION_OPTIONS.map((opt) => <option key={opt.id} value={opt.id}>{isEn ? opt.en : opt.ko}</option>)}
                       </select>
+                      <div role="group" aria-label={pick(`${cut.index + 1}컷 행동 변화 시각 선택`, `Cut ${cut.index + 1} visual action picker`)} className="grid grid-cols-2 gap-1">
+                        {ACTION_OPTIONS.map((opt) => {
+                          const active = cut.actionShift === opt.id;
+                          return (
+                            <button key={opt.id} type="button" data-testid={`cut-action-pick-${cut.index}-${opt.id}`} aria-pressed={active} onClick={() => handleUpdateCut(cut.index, { actionShift: opt.id })} className={`${active ? BTN_ACTIVE : BTN_OUTLINE} gap-1 px-1.5 py-1 text-[11px]`}>
+                              <PacingActionGlyph action={opt.id} />
+                              <span className="truncate">{isEn ? opt.en : opt.ko}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                     <div className="space-y-1">
                       <div className="flex justify-between text-xs"><label htmlFor={tensionId} className="font-medium text-fg-2">{pick("컷 긴장도", "Tension")}</label><span className="font-bold tabular-nums text-accent">{cut.tensionLevel}</span></div>
@@ -469,11 +496,22 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
                   </div>
 
                   {cut.isClosingCut ? (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <label htmlFor={hookId} className="block text-xs font-medium text-fg-2">{pick("말미 클리프행어 훅 유형", "Ending Cliffhanger Hook")}</label>
                       <select id={hookId} data-testid="closing-hook-select" value={rawCut?.endingHookKind ?? "none"} onChange={(e) => handleUpdateCut(cut.index, { endingHookKind: e.target.value as EndingHookKind, role: e.target.value === "none" ? "dialogue" : "cliffhanger" })} className={`min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg ${FOCUS_RING}`}>
                         {ENDING_HOOK_OPTIONS.map((opt) => <option key={opt.id} value={opt.id}>{isEn ? opt.en : opt.ko}</option>)}
                       </select>
+                      <div role="group" aria-label={pick("말미 클리프행어 배지 선택", "Ending cliffhanger visual badges")} className="flex flex-wrap gap-1.5">
+                        {ENDING_HOOK_OPTIONS.map((opt) => {
+                          const active = (rawCut?.endingHookKind ?? "none") === opt.id;
+                          return (
+                            <button key={opt.id} type="button" data-testid={`closing-hook-pick-${opt.id}`} aria-pressed={active} onClick={() => handleUpdateCut(cut.index, { endingHookKind: opt.id, role: opt.id === "none" ? "dialogue" : "cliffhanger" })} className={`${active ? BTN_ACTIVE : BTN_OUTLINE} px-2.5 py-1.5`}>
+                              <EndingHookBadgeGlyph hook={opt.id} />
+                              <span>{isEn ? opt.en : opt.ko}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   ) : null}
 

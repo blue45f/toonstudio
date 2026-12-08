@@ -215,7 +215,7 @@ export function StudioIsometricGridPanel({
   return (
     <div className="pt-2.5 border-t border-line/35 space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-fg-3">아이소메트릭 그리드</p>
+        <p className="text-xs font-semibold text-fg-3">아이소메트릭 그리드 (입체 격자)</p>
         <StudioToggleChip
           active={active}
           disabled={disabled}

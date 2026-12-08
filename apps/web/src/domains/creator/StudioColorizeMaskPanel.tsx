@@ -183,7 +183,7 @@ export function StudioColorizeMaskPanel({
           {params ? (
             <div className="space-y-1.5">
               <StudioSliderRow
-                label="틈 메우기"
+                label={<span title="끊긴 선 사이를 몇 px까지 막아 색이 새지 않게 할지 정해요">틈 메우기</span>}
                 min={COLORIZE_MASK_PARAM_LIMITS.gapCloseHintPx.min}
                 max={COLORIZE_MASK_PARAM_LIMITS.gapCloseHintPx.max}
                 step={1}
@@ -193,7 +193,7 @@ export function StudioColorizeMaskPanel({
                 onChange={(v) => onParamsChange({ gapCloseHintPx: v })}
               />
               <StudioSliderRow
-                label="선 감지"
+                label={<span title="흐린 선화나 연필선 경계를 얼마나 넓게 찾아낼지 정해요">선 감지</span>}
                 min={COLORIZE_MASK_PARAM_LIMITS.edgeDetectionPx.min}
                 max={COLORIZE_MASK_PARAM_LIMITS.edgeDetectionPx.max}
                 step={1}
@@ -203,7 +203,7 @@ export function StudioColorizeMaskPanel({
                 onChange={(v) => onParamsChange({ edgeDetectionPx: v })}
               />
               <StudioSliderRow
-                label="정리 강도"
+                label={<span title="선 밑이나 좁은 틈에 남은 빈 점들을 얼마나 매끈하게 정리할지 정해요">정리 강도</span>}
                 min={COLORIZE_MASK_PARAM_LIMITS.cleanupPercent.min}
                 max={COLORIZE_MASK_PARAM_LIMITS.cleanupPercent.max}
                 step={5}

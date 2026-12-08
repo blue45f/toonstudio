@@ -65,12 +65,14 @@ const WORKSPACE_SHORTCUTS: readonly SiteNavigationItem[] = [
  */
 const WORKSPACE_MOBILE_TABS: readonly SiteNavigationItem[] = [
   SITE_NAVIGATION_ITEMS.home,
+  SITE_NAVIGATION_ITEMS.explore,
   SITE_NAVIGATION_ITEMS.make,
   SITE_NAVIGATION_ITEMS.studio,
   SITE_NAVIGATION_ITEMS.allMenu,
 ];
 const MOBILE_TAB_LABELS: Readonly<Record<string, { readonly ko: string; readonly en: string }>> = {
   home: { ko: "홈", en: "Home" },
+  explore: { ko: "탐색", en: "Discover" },
   make: { ko: "만들기", en: "Create" },
   "all-menu": { ko: "더보기", en: "More" },
 };
@@ -206,15 +208,17 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
   const detailsOpen = shortcutsExpanded || shortcutActive !== null;
   const mobileTabs = useMediaQuery("(max-width: 767px)");
   const primaryItems = mobileTabs ? WORKSPACE_MOBILE_TABS : TOONSTUDIO_PRIMARY_NAVIGATION;
-  // 폰 탭의 현재 위치(공개 셸 하단 탭과 같은 규칙): 시작 시트는 만들기, 내 작업(/studio 아래·제작 관리)은 내 작업,
-  // 홈·만들기·내 작업 어디에도 속하지 않아 더보기로만 닿는 화면(작업 홈·창작자 지원·자동화·내 정보 등)은 더보기.
+  // 폰 탭의 현재 위치(5열 하단 탭): 홈(/), 작품 탐색(explore 그룹), 만들기(/create), 내 작업(/studio·/production),
+  // 그 외 보조 경로(작업 홈·창작자 지원·자동화·내 정보 등)는 더보기.
   const mobilePath = canonicalSitePath(pathname);
   const inMyWork = ["/studio", "/production"].some((prefix) => mobilePath === prefix || mobilePath.startsWith(`${prefix}/`));
   const current = !mobileTabs ? selected
-    : mobilePath === "/create" ? "make"
-      // 폰에는 제작 바로가기 묶음이 없으므로 바로가기가 물린 주 메뉴 판정(autoSelected)을 그대로 쓴다.
-      : autoSelected === "studio" && inMyWork ? "studio"
-        : "all-menu";
+    : mobilePath === "/" ? "home"
+      : autoSelected === "explore" ? "explore"
+        : mobilePath === "/create" ? "make"
+          // 폰에는 제작 바로가기 묶음이 없으므로 바로가기가 물린 주 메뉴 판정(autoSelected)을 그대로 쓴다.
+          : autoSelected === "studio" && inMyWork ? "studio"
+            : "all-menu";
   const ink = useWorkspaceRailInk(railRef, shortcutActive, selected, detailsOpen);
 
   return (

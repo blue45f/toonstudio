@@ -20,7 +20,7 @@
  * 생략하면 `brush/studio-wet-mix-model` 의 탭 단위 선택을 직접 읽고 쓴다(호스트가 획을 보낼 때 같은 값을 읽는다).
  */
 import { Droplets } from "lucide-react";
-import { useId, useSyncExternalStore } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 
 import {
   WET_MIX_HARDNESS_RANGE,
@@ -42,6 +42,14 @@ import {
   subscribeStudioWetMixTexturePreference,
 } from "./brush/studio-wet-mix-texture";
 import { STUDIO_WET_MIX_TEXTURE_I18N_KO as TEXTURE_KO } from "./brush/studio-wet-mix-texture-i18n";
+import {
+  getStudioRebelleEnvironment,
+  setStudioRebelleEnvironment,
+  subscribeStudioRebelleEnvironment,
+  triggerStudioWetPaperDryPulse,
+  triggerStudioWetPaperRewetPulse,
+} from "./brush/studio-rebelle-physics-store";
+import { RebelleGravityCompassSvg } from "./brush/StudioRebelleVisualWidgets";
 import { StudioSliderRow, StudioToggleChip } from "./studio-panel-ui";
 import { studioRetouchToolHelp } from "./studio-retouch-help";
 import { StudioRetouchQuickGuide } from "./StudioRetouchQuickGuide";
@@ -140,6 +148,12 @@ export function StudioWetMixPanel({
     getStudioWetMixTexturePreference,
     getStudioWetMixTexturePreference,
   );
+  const rebelleEnv = useSyncExternalStore(
+    subscribeStudioRebelleEnvironment,
+    getStudioRebelleEnvironment,
+    getStudioRebelleEnvironment,
+  );
+  const [tiltOpen, setTiltOpen] = useState(false);
 
   return (
     <section
@@ -240,6 +254,9 @@ export function StudioWetMixPanel({
         onChange={onHardnessChange}
         readout={`${Math.round(hardness * 100)}%`}
       />
+      <p className="text-[11px] leading-snug text-fg-3 [word-break:keep-all]">
+        칠하는 양(새 색)과 바닥색 섞기·색 줍기(이전 색 끌어오기)를 조절해 자연스럽게 블렌딩해요.
+      </p>
 
       {/* Procreate Wet Mix › Dilution·Charge·Grade·Blur·Blur Jitter·Wetness Jitter: 탭 단위 선택이라 호스트가 획을 보낼 때 읽는다. */}
       {(["dilution", "charge", "grade", "blur", "blurJitter", "wetnessJitter"] as const).map((key) => (
@@ -284,6 +301,73 @@ export function StudioWetMixPanel({
         disabled={disabled}
         onOpenTutorial={onOpenTutorial}
       />
+
+      <details
+        open={tiltOpen}
+        onToggle={(event) => setTiltOpen(event.currentTarget.open)}
+        data-testid="wet-mix-gravity-tilt-section"
+        className="rounded-xl border border-line/70 bg-panel/50 p-2.5 space-y-2"
+      >
+        <summary className="flex min-h-10 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 [word-break:keep-all]">
+          <span>중력 번짐 기울기 · 건조 조절</span>
+          <span className="rounded-md bg-raised px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-fg-3">
+            {rebelleEnv.tiltXDeg === 0 && rebelleEnv.tiltYDeg === 0
+              ? rebelleEnv.dryingMode === "dry" ? "건조" : rebelleEnv.dryingMode === "rewet" ? "재적심" : "수평"
+              : `${rebelleEnv.tiltXDeg}°/${rebelleEnv.tiltYDeg}°`}
+          </span>
+        </summary>
+        {tiltOpen ? (
+          <div className="space-y-2 pt-1">
+            <RebelleGravityCompassSvg tiltXDeg={rebelleEnv.tiltXDeg} tiltYDeg={rebelleEnv.tiltYDeg} />
+            <StudioSliderRow
+              label="좌우 기울기"
+              min={-60}
+              max={60}
+              step={1}
+              value={rebelleEnv.tiltXDeg}
+              disabled={locked}
+              onChange={(value) => setStudioRebelleEnvironment({ tiltXDeg: value })}
+              readout={`${rebelleEnv.tiltXDeg}°`}
+            />
+            <StudioSliderRow
+              label="상하 기울기"
+              min={-60}
+              max={60}
+              step={1}
+              value={rebelleEnv.tiltYDeg}
+              disabled={locked}
+              onChange={(value) => setStudioRebelleEnvironment({ tiltYDeg: value })}
+              readout={`${rebelleEnv.tiltYDeg}°`}
+            />
+            <div className="flex flex-wrap gap-1.5">
+              <StudioToggleChip
+                active={rebelleEnv.dryingMode === "dry"}
+                disabled={locked}
+                onClick={() => triggerStudioWetPaperDryPulse()}
+                aria-label="종이 말리기"
+              >
+                말리기
+              </StudioToggleChip>
+              <StudioToggleChip
+                active={rebelleEnv.dryingMode === "rewet"}
+                disabled={locked}
+                onClick={() => triggerStudioWetPaperRewetPulse()}
+                aria-label="종이 다시 적시기"
+              >
+                다시 적시기
+              </StudioToggleChip>
+              <StudioToggleChip
+                active={rebelleEnv.tiltXDeg === 0 && rebelleEnv.tiltYDeg === 0 && rebelleEnv.dryingMode === "auto"}
+                disabled={locked}
+                onClick={() => setStudioRebelleEnvironment({ tiltXDeg: 0, tiltYDeg: 0, dryingMode: "auto" })}
+                aria-label="기울기 및 건조 초기화"
+              >
+                수평 복원
+              </StudioToggleChip>
+            </div>
+          </div>
+        ) : null}
+      </details>
     </section>
   );
 }

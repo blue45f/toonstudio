@@ -1,4 +1,6 @@
+import { Building, Globe, KeyRound, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
+import { SsoAuthFlowDiagram } from "./ProductionVisualCharts";
 import { canManageOrganizationSso, type OrganizationSsoProviderSummary } from "@toonstudio/contracts/organization-sso";
 import type { OrganizationRole } from "@toonstudio/contracts/production-organization";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -193,6 +195,11 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
 
   return (
     <div className="space-y-4">
+      <SsoAuthFlowDiagram
+        protocol={selected?.kind ?? kind}
+        providerCount={providers.length}
+        linkedMemberCount={providers.reduce((sum, item) => sum + item.linkedMemberCount, 0)}
+      />
       <p className="text-sm leading-6 text-fg-2">
         {bt("구글 워크스페이스·Entra ID 같은 회사 계정(OIDC)이나 Okta·OneLogin·ADFS 같은 SAML IdP로 로그인하게 해요.", "Let members sign in with a company account (OIDC, such as Google Workspace or Entra ID) or a SAML IdP (such as Okta, OneLogin, or ADFS).")}
       </p>
@@ -214,7 +221,10 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
               onClick={() => setSelectedId(selectedId === provider.id ? null : provider.id)}
               className="w-full rounded-lg border border-line bg-card px-3 py-2 text-left text-sm text-fg"
             >
-              <span className="font-bold">{provider.displayName}</span>
+              <span className="inline-flex items-center gap-1.5 font-bold">
+                {provider.kind === "saml" ? <Building className="size-3.5 text-accent" aria-hidden="true" /> : <Globe className="size-3.5 text-cool" aria-hidden="true" />}
+                {provider.displayName}
+              </span>
               {" · "}
               <span>{provider.kind === "saml" ? "SAML" : "OIDC"}</span>
               {" · "}
@@ -229,7 +239,7 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
 
       {selected && detail && (
         <section aria-label={bt("선택한 제공자", "Selected provider")} className="space-y-3 rounded-xl border border-line bg-raised p-4">
-          <h3 className="text-sm font-bold">{selected.displayName}</h3>
+          <h3 className="inline-flex items-center gap-1.5 text-sm font-bold"><ShieldCheck className="size-4 text-good" aria-hidden="true" />{selected.displayName}</h3>
           <dl className="space-y-1 text-sm text-fg-2">
             <div><dt className="inline font-bold">{bt("제공자", "Provider")}: </dt><dd className="inline">{selected.issuerHost}</dd></div>
             {selected.kind === "oidc" ? (
@@ -338,7 +348,7 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
       )}
 
       <section aria-label={bt("제공자 등록", "Register a provider")} className="space-y-3 rounded-xl border border-line bg-raised p-4">
-        <h3 className="text-sm font-bold">{bt("회사 계정 제공자 등록", "Register a company account provider")}</h3>
+        <h3 className="inline-flex items-center gap-1.5 text-sm font-bold"><KeyRound className="size-4 text-accent" aria-hidden="true" />{bt("회사 계정 제공자 등록", "Register a company account provider")}</h3>
         <div>
           <label className="mb-1 block text-sm font-bold" htmlFor="sso-kind">{bt("종류", "Type")}</label>
           <select id="sso-kind" className={inputClass} value={kind} onChange={(event) => setKind(event.target.value === "saml" ? "saml" : "oidc")}>

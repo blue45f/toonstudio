@@ -56,7 +56,52 @@ export function WorkspaceAccessManager({ onClose, onDenied }: { onClose: () => v
     <div className="workspace-dialog-body"><WorkspaceFormError error={error} /><p role="status">{notice}</p>
       {!access ? <p>소유자 권한을 확인하고 있어요.</p> : <>
         <p>소유자: {access.ownerUserId}</p>
-        <ul>{access.grants.map(grant => <li key={grant.userId}><button type="button" disabled={busy} onClick={() => { setUserId(grant.userId); setRead(true); setWrite(grant.canWrite); setExport(grant.canExport); }}>{grant.userId}</button> · 읽기{grant.canWrite ? " · 편집" : ""}{grant.canExport ? " · 내보내기" : ""}</li>)}</ul>
+        <div role="region" aria-label="허용 계정 권한 매트릭스" style={{ overflowX: "auto", marginBottom: "12px" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem", textAlign: "left" }}>
+            <thead>
+              <tr style={{ borderBottom: "1px solid var(--admin-line, rgba(128,128,128,0.25))" }}>
+                <th scope="col" style={{ padding: "8px 6px" }}>계정</th>
+                <th scope="col" style={{ padding: "8px 6px", textAlign: "center" }}>자료 읽기</th>
+                <th scope="col" style={{ padding: "8px 6px", textAlign: "center" }}>가져오기</th>
+                <th scope="col" style={{ padding: "8px 6px", textAlign: "center" }}>내보내기</th>
+              </tr>
+            </thead>
+            <tbody>
+              {access.grants.map(grant => (
+                <tr key={grant.userId} style={{ borderBottom: "1px solid var(--admin-line, rgba(128,128,128,0.15))" }}>
+                  <td style={{ padding: "6px" }}>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => { setUserId(grant.userId); setRead(true); setWrite(grant.canWrite); setExport(grant.canExport); }}
+                    >
+                      {grant.userId}
+                    </button>
+                  </td>
+                  <td style={{ padding: "6px", textAlign: "center" }} aria-label="읽기 허용">
+                    <svg viewBox="0 0 16 16" width="14" height="14" style={{ display: "inline-block", verticalAlign: "middle" }} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                      <path d="M3 8.5 6.5 12 13 4.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </td>
+                  <td style={{ padding: "6px", textAlign: "center" }} aria-label={grant.canWrite ? "가져오기 허용" : "가져오기 제한"}>
+                    {grant.canWrite ? (
+                      <svg viewBox="0 0 16 16" width="14" height="14" style={{ display: "inline-block", verticalAlign: "middle" }} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                        <path d="M3 8.5 6.5 12 13 4.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    ) : "—"}
+                  </td>
+                  <td style={{ padding: "6px", textAlign: "center" }} aria-label={grant.canExport ? "내보내기 허용" : "내보내기 제한"}>
+                    {grant.canExport ? (
+                      <svg viewBox="0 0 16 16" width="14" height="14" style={{ display: "inline-block", verticalAlign: "middle" }} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                        <path d="M3 8.5 6.5 12 13 4.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    ) : "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <fieldset disabled={busy}><legend>허용 계정 변경</legend>
           <label>사용자 ID<input value={userId} onChange={event => setUserId(event.target.value)} /></label>
           <label><input type="checkbox" checked={canRead} onChange={event => { setRead(event.target.checked); if (!event.target.checked) { setWrite(false); setExport(false); } }} />자료 읽기 허용</label>

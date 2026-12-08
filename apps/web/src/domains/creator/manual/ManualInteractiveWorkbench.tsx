@@ -5,7 +5,6 @@ import {
   Check,
   Compass,
   Copy,
-  ExternalLink,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -397,15 +396,13 @@ export function ManualCrossToolTranslator({
                     {bt("문서 보기", "Read guide")}
                     <ArrowRight size={13} aria-hidden="true" />
                   </Link>
-                  <a
-                    href={launchHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    to={launchHref}
                     className="manual-translator-link"
                   >
                     {bt("열기", "Open")}
-                    <ExternalLink size={12} aria-hidden="true" />
-                  </a>
+                    <ArrowRight size={12} aria-hidden="true" />
+                  </Link>
                   {onApplySearchKeyword ? (
                     <button
                       type="button"
@@ -605,25 +602,21 @@ export function ManualSixStageCompass({
           </div>
 
           <div className="manual-serial-actions">
-            <a
-              href={primaryLaunchHref}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              to={primaryLaunchHref}
               className="manual-primary"
             >
               {bt(activeStage.primaryLabel.ko, activeStage.primaryLabel.en)}
-              <ExternalLink size={14} aria-hidden="true" />
-            </a>
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
             {secondaryLaunchHref && activeStage.secondaryLabel ? (
-              <a
-                href={secondaryLaunchHref}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                to={secondaryLaunchHref}
                 className="manual-secondary"
               >
                 {bt(activeStage.secondaryLabel.ko, activeStage.secondaryLabel.en)}
-                <ExternalLink size={14} aria-hidden="true" />
-              </a>
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
             ) : null}
             <Link to={docHref} onClick={onNavigate} className="manual-secondary">
               {bt("상세 가이드 보기", "Read guide")}

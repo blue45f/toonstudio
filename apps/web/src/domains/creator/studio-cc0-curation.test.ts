@@ -163,6 +163,7 @@ describe("visually reviewed CC0 selection", () => {
     expect(source).toContain("if (added) setPreview(null)");
     expect(source).toContain('asset.kind === "effect-mask" ? "bg-panel" : "bg-raised"');
     expect(source).toContain("focus-visible:ring-accent");
+    expect(source).not.toMatch(/\bbg-slate-/u);
     expect(source).toContain("조립부품 포함");
   });
 });

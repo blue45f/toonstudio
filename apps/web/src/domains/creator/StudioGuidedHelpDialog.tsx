@@ -42,6 +42,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { HelpStarterVisualBanner, StudioWorkspaceMiniMapCard } from "./manual/HelpDialogVisualCards";
 import { buildStudioToolHelp } from "./studio-current-tool-help";
 import { frozenStatus5Text } from "./status-i18n/studio-frozen5-status-i18n";
 import {
@@ -89,70 +90,27 @@ const CATEGORY_ICON: Readonly<
   recovery: LifeBuoy,
 });
 
-const SUPPORT_ACTIONS: readonly Readonly<{
-  section: StudioGuidedHelpSupportSection;
-  label: string;
-  description: string;
-  icon: typeof HelpCircle;
-}>[] = Object.freeze([
-  {
-    section: "terminology",
-    label: "다른 앱 용어",
-    description: "쓰던 이름을 ToonStudio 기능으로 연결",
-    icon: Command,
-  },
-  {
-    section: "diagnostics",
-    label: "기기·브라우저 진단",
-    description: "GPU, 저장소, 렌더 상태를 실제로 측정",
-    icon: Stethoscope,
-  },
-  {
-    section: "recovery",
-    label: "복구 가이드",
-    description: "임시저장, 체크포인트, 안전 모드",
-    icon: LifeBuoy,
-  },
-  {
-    section: "bug-report",
-    label: "버그 리포트",
-    description: "개인정보를 제외한 진단 패키지",
-    icon: Bug,
-  },
+const SUPPORT_ACTIONS: readonly Readonly<{ section: StudioGuidedHelpSupportSection; label: string; description: string; icon: typeof HelpCircle }>[] = Object.freeze([
+  { section: "terminology", label: "다른 앱 용어", description: "쓰던 이름을 ToonStudio 기능으로 연결", icon: Command },
+  { section: "diagnostics", label: "기기·브라우저 진단", description: "GPU, 저장소, 렌더 상태를 실제로 측정", icon: Stethoscope },
+  { section: "recovery", label: "복구 가이드", description: "임시저장, 체크포인트, 안전 모드", icon: LifeBuoy },
+  { section: "bug-report", label: "버그 리포트", description: "개인정보를 제외한 진단 패키지", icon: Bug },
 ]);
 
-function SurfaceButton({
-  icon: Icon,
-  title,
-  description,
-  onClick,
-  active = false,
-  trailing,
-}: {
-  icon: typeof HelpCircle;
-  title: string;
-  description?: string;
-  onClick: () => void;
-  active?: boolean;
-  trailing?: ReactNode;
+function SurfaceButton({ icon: Icon, title, description, onClick, active = false, trailing }: {
+  icon: typeof HelpCircle; title: string; description?: string; onClick: () => void; active?: boolean; trailing?: ReactNode;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       data-active={active || undefined}
-      className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active
-          ? "border-accent/55 bg-accent-soft text-fg"
-          : "border-transparent text-fg-2 hover:border-line hover:bg-raised hover:text-fg"}`}
+      className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active ? "border-accent/55 bg-accent-soft text-fg" : "border-transparent text-fg-2 hover:border-line hover:bg-raised hover:text-fg"}`}
     >
       <Icon size={17} aria-hidden className={active ? "text-accent" : "text-fg-3"} />
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-semibold">{title}</span>
-        {description ? (
-          <span className="mt-0.5 block text-xs leading-snug text-fg-3">
-            {description}
-          </span>
-        ) : null}
+        {description ? <span className="mt-0.5 block text-xs leading-snug text-fg-3">{description}</span> : null}
       </span>
       {trailing ?? <ChevronRight size={15} aria-hidden className="shrink-0 text-fg-3" />}
     </button>
@@ -160,11 +118,7 @@ function SurfaceButton({
 }
 
 function ArticleBadge({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-flex min-h-6 items-center rounded-full border border-line bg-card px-2 text-xs font-medium text-fg-3">
-      {children}
-    </span>
-  );
+  return <span className="inline-flex min-h-6 items-center rounded-full border border-line bg-card px-2 text-xs font-medium text-fg-3">{children}</span>;
 }
 
 function EmptySearch({ onOpenCommandSearch }: { onOpenCommandSearch: () => void }) {
@@ -213,49 +167,23 @@ function GuidedHelpHome({
   return (
     <div className="space-y-5 p-4 sm:p-6">
       <section className="overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="relative px-4 py-5 sm:px-6 sm:py-6">
-          <div className="pointer-events-none absolute -right-10 -top-14 size-40 rounded-full bg-accent/10 blur-3xl" />
-          <div className="relative">
+        <div className="space-y-4 px-4 py-5 sm:px-6">
+          <div>
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-              <Compass size={14} aria-hidden />
-              Contextual guided help
+              <Compass size={14} aria-hidden />Contextual guided help
             </span>
-            <h2 className="mt-2 text-xl font-bold tracking-tight text-fg sm:text-2xl">
-              막힌 작업을 설명해 보세요
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-3">
-              현재 도구의 30초 시작법과 잘 안 될 때의 원인, 해결 순서를 먼저 보여 줘요. 더 넓은 기능은 F1 검색과 실측 진단으로 이어 줘요.
-            </p>
-            <label htmlFor={inputId} className="sr-only">
-              도움말 검색
-            </label>
+            <h2 className="mt-2 text-xl font-bold tracking-tight text-fg sm:text-2xl">막힌 작업을 설명해 보세요</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-3">현재 도구의 30초 시작법과 잘 안 될 때의 원인, 해결 순서를 먼저 보여 줘요. 더 넓은 기능은 F1 검색과 실측 진단으로 이어 줘요.</p>
+            <label htmlFor={inputId} className="sr-only">도움말 검색</label>
             <div className="mt-4 flex min-h-12 items-center gap-2 rounded-xl border border-line bg-panel px-3 focus-within:border-accent/70 focus-within:ring-2 focus-within:ring-accent/20">
               <Search size={18} aria-hidden className="shrink-0 text-fg-3" />
-              <input
-                ref={searchInputRef}
-                id={inputId}
-                type="search"
-                value={query}
-                autoComplete="off"
-                onChange={(event: ChangeEvent<HTMLInputElement>) => onQueryChange(event.currentTarget.value)}
-                placeholder="예: 색이 새요, Paint Bucket, 퀵 마스크, 저장 복구"
-                className="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3"
-              />
-              {query ? (
-                <button
-                  type="button"
-                  onClick={() => onQueryChange("")}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <X size={16} aria-hidden />
-                  <span className="sr-only">검색어 지우기</span>
-                </button>
-              ) : (
-                <kbd className="shrink-0 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg-3">
-                  F1
-                </kbd>
-              )}
+              <input ref={searchInputRef} id={inputId} type="search" value={query} autoComplete="off" onChange={(event: ChangeEvent<HTMLInputElement>) => onQueryChange(event.currentTarget.value)} placeholder="예: 색이 새요, Paint Bucket, 퀵 마스크, 저장 복구" className="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3" />
+              {query ? <button type="button" onClick={() => onQueryChange("")} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"><X size={16} aria-hidden /><span className="sr-only">검색어 지우기</span></button> : <kbd className="shrink-0 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg-3">F1</kbd>}
             </div>
+          </div>
+          <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1.15fr)_minmax(15rem,0.85fr)]">
+            <HelpStarterVisualBanner compact />
+            <StudioWorkspaceMiniMapCard toolCommandId={initialArticle?.commandId} compact />
           </div>
         </div>
       </section>
@@ -455,6 +383,7 @@ function GuidedHelpArticle({
         </div>
       </header>
 
+      <div className="mt-3"><StudioWorkspaceMiniMapCard toolCommandId={article.commandId} compact /></div>
       <section aria-labelledby="guided-steps-heading" className="mt-5">
         <div className="flex items-center gap-2">
           <Compass size={17} aria-hidden className="text-accent" />

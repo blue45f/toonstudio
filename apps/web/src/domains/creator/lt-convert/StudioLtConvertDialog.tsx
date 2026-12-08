@@ -18,6 +18,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { LtThreeLayerStackGlyph } from "../components/StudioVisualControlGlyphs";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { useStudioModalSheet } from "../useStudioModalSheet";
 
@@ -344,7 +345,7 @@ export function StudioLtConvertDialog({
         data-studio-lt-convert-dialog="true"
         data-studio-shortcut-boundary="true"
         tabIndex={-1}
-        className="relative flex h-[100dvh] min-h-0 w-full min-w-0 flex-col overflow-hidden border-line-strong bg-panel pb-[env(safe-area-inset-bottom)] text-fg shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:max-w-3xl sm:rounded-2xl sm:border sm:pb-0"
+        className="relative flex h-[100dvh] min-h-0 w-full min-w-0 flex-col overflow-hidden border-line-strong bg-panel pb-[env(safe-area-inset-bottom)] text-fg shadow-2xl [word-break:keep-all] sm:h-auto sm:max-h-[92dvh] sm:max-w-3xl sm:rounded-2xl sm:border sm:pb-0"
       >
         <header className="flex items-start justify-between gap-3 border-b border-line/70 px-4 py-3">
           <div>
@@ -390,7 +391,7 @@ export function StudioLtConvertDialog({
                   onClick={() => setTab(previewTab)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
                   className={cn(
-                    "rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none",
+                    "min-h-11 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none",
                     STUDIO_FOCUS_RING,
                     tab === previewTab
                       ? "border-accent/60 bg-accent text-on-accent"
@@ -438,6 +439,31 @@ export function StudioLtConvertDialog({
                   role="img"
                 />
               )}
+            </div>
+            <div
+              data-testid="lt-three-layer-stack-preview"
+              className="mt-3 space-y-1.5 rounded-xl border border-line/70 bg-card/85 p-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-fg">실시간 3층 분리 예상도</span>
+                <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+                  선 {lineThickness}px · 임계 {lineThresholdPercent}% · 먹베타 {extractBlackFill ? "ON" : "OFF"} · {screentone ? "도트" : "계조"} {toneDensity}단
+                </span>
+              </div>
+              <LtThreeLayerStackGlyph
+                lineThickness={lineThickness}
+                lineThreshold={lineThresholdPercent / 100}
+                extractBlackFill={extractBlackFill}
+                blackFillThreshold={blackFillThresholdPercent / 100}
+                toneDensity={toneDensity}
+                screentone={screentone}
+              />
+              <div className="grid grid-cols-4 gap-1 text-center text-[11px] font-medium text-fg-3">
+                <span>1. 외곽선</span>
+                <span className={extractBlackFill ? "text-fg" : "opacity-60"}>2. 먹베타</span>
+                <span className="text-cool">3. {screentone ? "스크린톤" : "계조 톤"}</span>
+                <span className="font-semibold text-accent">합성 결과</span>
+              </div>
             </div>
             <input
               ref={fileInputRef}
@@ -493,7 +519,7 @@ export function StudioLtConvertDialog({
               disabled={slidersDisabled}
               onChange={setLineThresholdPercent}
             />
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">
               <input
                 type="checkbox"
                 checked={screentone}
@@ -503,7 +529,7 @@ export function StudioLtConvertDialog({
               />
               {t("studio.ltConvert.screentone", "도트 스크린톤")}
             </label>
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">
               <input
                 type="checkbox"
                 checked={edgeThinning}
@@ -513,7 +539,7 @@ export function StudioLtConvertDialog({
               />
               {t("studio.ltConvert.edgeThinning", "선 세선화 (NMS)")}
             </label>
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">
               <input
                 type="checkbox"
                 checked={extractBlackFill}
@@ -536,7 +562,7 @@ export function StudioLtConvertDialog({
                 onChange={setBlackFillThresholdPercent}
               />
             ) : null}
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">
               <input
                 type="checkbox"
                 checked={enableDepthAttenuation}
@@ -557,7 +583,7 @@ export function StudioLtConvertDialog({
                   value={depthPreset}
                   disabled={slidersDisabled}
                   onChange={(event) => setDepthPreset(event.currentTarget.value as LtDepthAttenuationPresetId)}
-                  className={cn("rounded-lg border border-line bg-card px-2 py-1 text-xs text-fg", STUDIO_FOCUS_RING)}
+                  className={cn("min-h-11 rounded-lg border border-line bg-card px-2 py-1 text-xs text-fg", STUDIO_FOCUS_RING)}
                 >
                   {LT_DEPTH_PRESET_LIST.map((preset) => (
                     <option key={preset.id} value={preset.id}>{preset.labelKo}</option>
@@ -565,7 +591,7 @@ export function StudioLtConvertDialog({
                 </select>
               </div>
             ) : null}
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">
               <input
                 type="checkbox"
                 checked={separateAlphaCutoutMask}

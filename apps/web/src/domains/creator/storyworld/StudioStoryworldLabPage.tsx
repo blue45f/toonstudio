@@ -43,6 +43,7 @@ import {
   OverviewTab,
 } from "./StudioStoryworldLabTabs";
 import { StudioIpExpansionPanel } from "./StudioIpExpansionPanel";
+import { StudioStoryPreRenderContiGate } from "./StudioStoryPreRenderContiGate";
 import { StudioStoryworldSettings, type StoryworldSettingsFocus } from "./StudioStoryworldSettings";
 import { StudioStoryworldUniverse } from "./StudioStoryworldUniverse";
 import { analyzeStoryworldContinuity } from "./studio-storyworld-continuity";
@@ -365,7 +366,16 @@ export function StudioStoryworldLabPage(props: StudioStoryworldLabPageProps) {
       </div>
     );
   }
-  return <StudioStoryworldLabEditor key={key} {...props} initialProject={loaded.project} reaBar={reaBar} />;
+  return (
+    <StudioStoryworldLabEditor
+      key={key}
+      {...props}
+      canonScope={canonScope}
+      checkerLens={checkerLens}
+      initialProject={loaded.project}
+      reaBar={reaBar}
+    />
+  );
 }
 
 function StudioStoryworldLabEditor({
@@ -373,8 +383,15 @@ function StudioStoryworldLabEditor({
   remixSourceWorkId,
   initialProject,
   initialView = null,
+  checkerLens,
+  canonScope,
   reaBar,
-}: StudioStoryworldLabPageProps & { readonly initialProject: StoryworldProject; readonly reaBar: ReactNode }) {
+}: StudioStoryworldLabPageProps & {
+  readonly initialProject: StoryworldProject;
+  readonly checkerLens: CheckerLensId;
+  readonly canonScope: CanonScopeId;
+  readonly reaBar: ReactNode;
+}) {
   const storageKey = useMemo(() => projectStorageKey(workId, remixSourceWorkId), [workId, remixSourceWorkId]);
   const [project, setProject] = useState<StoryworldProject>(initialProject);
   const [activeTab, setActiveTab] = useState<StoryworldTab>(
@@ -668,6 +685,17 @@ function StudioStoryworldLabEditor({
             </Suspense>
           ) : null}
           {activeTab === "overview" ? <OverviewTab onEditElement={openInSettings} onOpenData={() => setActiveTab("json")} onOpenIssues={() => setActiveTab("issues")} project={project} result={result} /> : null}
+          {activeTab === "overview" || activeTab === "plausibility" ? (
+            <StudioStoryPreRenderContiGate
+              canonScope={canonScope}
+              checkerLens={checkerLens}
+              onOpenSettings={openInSettings}
+              project={project}
+              remixSourceWorkId={remixSourceWorkId}
+              result={result}
+              workId={workId}
+            />
+          ) : null}
           {activeTab === "settings" ? (
             <StudioStoryworldSettings
               focusRequest={settingsFocus}

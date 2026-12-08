@@ -15,6 +15,13 @@
 import { resolveStudioBrushRenderFamily } from "../studio-brush";
 import { tryWasmApplyImpastoSobelReliefRgba } from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 import { resolveStudioDocumentPaperSurface } from "./studio-paper-granulation-runtime";
+import {
+  DEFAULT_REBELLE_LIGHT_AZIMUTH_DEG,
+  DEFAULT_REBELLE_LIGHT_ELEVATION_DEG,
+  getStudioRebelleEnvironment,
+  STUDIO_METALLIC_FOIL_PRESETS,
+  type StudioMetallicFoilId,
+} from "./studio-rebelle-physics-store";
 
 export type StudioTactileReliefMode = "off" | "sculpted" | "vivid";
 
@@ -38,6 +45,9 @@ export interface StudioTactileReliefRgbaOptions {
   readonly innerY?: number;
   readonly innerWidth?: number;
   readonly innerHeight?: number;
+  readonly lightAzimuthDeg?: number;
+  readonly lightElevationDeg?: number;
+  readonly metallicPigment?: StudioMetallicFoilId;
 }
 
 // 35도 좌상단 측면 광원(Raking Light) 단위 벡터 및 Rust WASM64 Sobel 셰이더 방위/고도각
@@ -90,23 +100,81 @@ function clampByteRoundHalfUp(value: number): number {
 function resolveImpastoSobelParams5(
   profile: "impasto-oil" | "wet-bristle-ink",
   mode: Exclude<StudioTactileReliefMode, "off">,
+  lightAzimuthDeg?: number,
+  lightElevationDeg?: number,
 ): readonly [number, number, number, number, number] {
+  const env = getStudioRebelleEnvironment();
+  const az = lightAzimuthDeg ?? env.lightAzimuthDeg;
+  const el = lightElevationDeg ?? env.lightElevationDeg;
+  const useDefaultAzEl =
+    az === DEFAULT_REBELLE_LIGHT_AZIMUTH_DEG && el === DEFAULT_REBELLE_LIGHT_ELEVATION_DEG;
+  const resolvedAz = useDefaultAzEl ? IMPASTO_LIGHT_AZIMUTH_DEG : Math.fround(az);
+  const resolvedEl = useDefaultAzEl ? IMPASTO_LIGHT_ELEVATION_DEG : Math.fround(Math.max(15, Math.min(82, el)));
   if (profile === "impasto-oil") {
     return [
-      IMPASTO_LIGHT_AZIMUTH_DEG,
-      IMPASTO_LIGHT_ELEVATION_DEG,
+      resolvedAz,
+      resolvedEl,
       Math.fround(mode === "vivid" ? 1.35 : 0.95),
       Math.fround(mode === "vivid" ? 0.85 : 0.68),
       Math.fround(mode === "vivid" ? 0.92 : 0.78),
     ];
   }
   return [
-    IMPASTO_LIGHT_AZIMUTH_DEG,
-    IMPASTO_LIGHT_ELEVATION_DEG,
+    resolvedAz,
+    resolvedEl,
     Math.fround(mode === "vivid" ? 0.72 : 0.48),
     Math.fround(mode === "vivid" ? 0.44 : 0.28),
     Math.fround(mode === "vivid" ? 0.62 : 0.48),
   ];
+}
+
+function applyMetallicFoilHighlightSlice(
+  rgba: Uint8ClampedArray,
+  heightField: Float32Array,
+  width: number,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  metallicId: StudioMetallicFoilId,
+  params5: readonly [number, number, number, number, number],
+): void {
+  if (metallicId === "none") return;
+  const descriptor = STUDIO_METALLIC_FOIL_PRESETS[metallicId];
+  const azRad = (params5[0] * Math.PI) / 180;
+  const elRad = (Math.max(12, Math.min(82, params5[1])) * Math.PI) / 180;
+  const lx = Math.cos(elRad) * Math.cos(azRad);
+  const ly = Math.cos(elRad) * Math.sin(azRad);
+  const lz = Math.sin(elRad);
+  const hLen = Math.hypot(lx, ly, lz + 1);
+  const hx = lx / hLen;
+  const hy = ly / hLen;
+  const hz = (lz + 1) / hLen;
+  const lastX = width - 1;
+  const lastY = Math.max(0, Math.floor(heightField.length / width) - 1);
+  const [br, bg, bb] = descriptor.baseReflectance;
+  const [ir, ig, ib] = descriptor.iridescenceTint;
+  const glintScale = 92 * descriptor.flakeSparkle;
+  for (let y = y0; y < y1; y += 1) {
+    const row = y * width;
+    const rowM1 = (y > 0 ? y - 1 : 0) * width;
+    const rowP1 = (y < lastY ? y + 1 : lastY) * width;
+    for (let x = x0; x < x1; x += 1) {
+      const idx = row + x;
+      const p = idx * 4;
+      if ((rgba[p + 3] ?? 0) <= 0) continue;
+      const xm1 = x > 0 ? x - 1 : 0;
+      const xp1 = x < lastX ? x + 1 : lastX;
+      const gx = (heightField[row + xp1] ?? 0) - (heightField[row + xm1] ?? 0);
+      const gy = (heightField[rowP1 + x] ?? 0) - (heightField[rowM1 + x] ?? 0);
+      const invN = 1 / Math.hypot(-gx * 3.2, -gy * 3.2, 1);
+      const ndoth = clamp01((-gx * 3.2 * hx - gy * 3.2 * hy + hz) * invN);
+      const foil = Math.pow(ndoth, 10);
+      rgba[p] = clampByteRoundHalfUp((rgba[p] ?? 0) * (0.72 + 0.38 * br) + foil * glintScale * ir);
+      rgba[p + 1] = clampByteRoundHalfUp((rgba[p + 1] ?? 0) * (0.72 + 0.38 * bg) + foil * glintScale * ig);
+      rgba[p + 2] = clampByteRoundHalfUp((rgba[p + 2] ?? 0) * (0.72 + 0.38 * bb) + foil * glintScale * ib);
+    }
+  }
 }
 
 function applyImpastoSobelFallbackSlice(
@@ -403,7 +471,13 @@ export function applyStudioTactilePhysicalReliefToRgba(
   const y1 = Math.min(height, y0 + (options.innerHeight ?? height));
 
   if (profile === "impasto-oil" || profile === "wet-bristle-ink") {
-    const params5 = resolveImpastoSobelParams5(profile, mode);
+    const metallicId = options.metallicPigment ?? getStudioRebelleEnvironment().metallicPigment;
+    const params5 = resolveImpastoSobelParams5(
+      profile,
+      mode,
+      options.lightAzimuthDeg,
+      options.lightElevationDeg,
+    );
     const fullFrame = x0 === 0 && y0 === 0 && x1 === width && y1 === height;
     const wasmLit = tryWasmApplyImpastoSobelReliefRgba(
       rgba,
@@ -422,9 +496,11 @@ export function applyStudioTactilePhysicalReliefToRgba(
           rgba.set(wasmLit.rgba.subarray(offset, offset + rowBytes), offset);
         }
       }
+      applyMetallicFoilHighlightSlice(rgba, heightField, width, x0, y0, x1, y1, metallicId, params5);
       return touchedPixels;
     }
     applyImpastoSobelFallbackSlice(rgba, heightField, width, height, x0, y0, x1, y1, params5);
+    applyMetallicFoilHighlightSlice(rgba, heightField, width, x0, y0, x1, y1, metallicId, params5);
     return touchedPixels;
   }
 

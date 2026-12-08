@@ -58,6 +58,10 @@ export function PageRoleAndJourneyNavigator({
   const bt = useBilingual("PageRoleAndJourneyNavigator");
   const isKo = useI18n((state) => state.lang.toLowerCase().startsWith("ko"));
   const entry = resolvePageRoleJourney(pathname);
+  const activeStage =
+    CREATOR_JOURNEY_STAGES.find((stage) => stage.stageNumber === entry.stageNumber) ??
+    CREATOR_JOURNEY_STAGES[0]!;
+  const primaryNext = entry.recommendedNextSteps[0];
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [narrowOrTablet, setNarrowOrTablet] = useState<boolean>(readNarrowOrTabletViewport);
 
@@ -111,6 +115,25 @@ export function PageRoleAndJourneyNavigator({
 
   const body = (
     <>
+      <div
+        aria-hidden="true"
+        data-journey-progress-rail={entry.stageNumber}
+        className="mb-2 grid grid-cols-5 gap-1.5"
+      >
+        {CREATOR_JOURNEY_STAGES.map((stage) => {
+          const isCurrent = stage.stageNumber === entry.stageNumber;
+          const isCompleted = stage.stageNumber < entry.stageNumber;
+          return (
+            <span
+              key={stage.stageId}
+              data-accent-tone={stage.accentTone}
+              data-stage-state={isCurrent ? "current" : isCompleted ? "completed" : "upcoming"}
+              className="block h-1 rounded-xs bg-line"
+            />
+          );
+        })}
+      </div>
+
       <ol
         aria-label={bt("5단계 창작 여정", "5-stage creation journey")}
         className="flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1 snap-x lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0"
@@ -136,9 +159,18 @@ export function PageRoleAndJourneyNavigator({
                   accentToneChipClasses(stage.accentTone, isCurrent),
                 )}
               >
-                {isCompleted ? (
-                  <Check aria-hidden="true" size={14} strokeWidth={2.25} className="shrink-0 text-success" />
-                ) : null}
+                <span
+                  data-stage-step-code={stage.stepCode}
+                  data-stage-state={isCurrent ? "current" : isCompleted ? "completed" : "upcoming"}
+                  data-accent-tone={stage.accentTone}
+                  className="grid size-6 shrink-0 place-items-center rounded-lg border border-line text-xs font-bold tabular-nums text-fg-2"
+                >
+                  {isCompleted ? (
+                    <Check aria-hidden="true" size={13} strokeWidth={2.4} />
+                  ) : (
+                    stage.stepCode
+                  )}
+                </span>
                 <span className="min-w-0">
                   <span className="block truncate text-xs font-semibold leading-tight text-fg">
                     {stageLabel}
@@ -208,7 +240,7 @@ export function PageRoleAndJourneyNavigator({
           className="min-w-0 lg:max-w-[52%] lg:shrink-0"
         >
           <span className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">
-            {bt("도움이 필요할 때", "Helpful links")}
+            {bt("다음 추천 작업 · 바로 이동", "Next steps · Jump to")}
           </span>
           <ul className="grid grid-cols-1 gap-1.5 sm:flex sm:flex-wrap">
             {entry.recommendedNextSteps.map((next) => {
@@ -256,11 +288,19 @@ export function PageRoleAndJourneyNavigator({
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-3 py-1.5 text-xs font-semibold text-fg-2 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-center gap-2">
+            <span className="shrink-0 rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs tabular-nums text-fg-2">
+              {activeStage.stepCode}
+            </span>
             <span className="truncate text-fg [word-break:keep-all]">
-              {isKo ? entry.pageLabelKo : entry.pageLabelEn}
+              {isKo ? `${activeStage.shortLabelKo} · ${entry.pageLabelKo}` : `${activeStage.shortLabelEn} · ${entry.pageLabelEn}`}
             </span>
           </span>
           <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-fg-2 [word-break:keep-all]">
+            {primaryNext ? (
+              <span className="hidden md:inline">
+                {bt("다음", "Next")}: {isKo ? primaryNext.labelKo : primaryNext.labelEn}
+              </span>
+            ) : null}
             <span className="hidden font-mono text-xs tabular-nums sm:inline">⌘⇧K</span>
             <span>{bt("공간 안내", "Space guide")}</span>
             <ChevronDown

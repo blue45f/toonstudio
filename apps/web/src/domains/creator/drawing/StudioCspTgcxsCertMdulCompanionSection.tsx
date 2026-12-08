@@ -155,7 +155,7 @@ export function StudioCspTgcxsCertMdulCompanionSection(): ReactElement {
       {/* Column 1: TGCxsPlugIn.cfpi Vector V4 Cut/Smooth/Thinning & .cxs TextStyle */}
       <div className="rounded border border-line bg-panel p-2.5">
         <div className="mb-1.5 font-semibold text-fg">
-          1. TGCxsPlugIn.cfpi 벡터 교차 지우개·세선화·.cxs 서식
+          1. 벡터 교차 지우개 · 선 가늘게 · 텍스트 서식
         </div>
         <div className="mb-2 flex flex-wrap gap-1">
           {(["up_to_intersection", "touch_point", "whole_line"] as const).map((mode) => (
@@ -233,7 +233,7 @@ export function StudioCspTgcxsCertMdulCompanionSection(): ReactElement {
       {/* Column 2: CertMdul.app ICC v4 / Spectral PCS Multi-Step & MRU Cache */}
       <div className="rounded border border-line bg-panel p-2.5">
         <div className="mb-1.5 font-semibold text-fg">
-          2. CertMdul.app ICC v4 NamedColor &amp; PCS Step 파이프라인
+          2. ICC v4 별색 및 색관리(PCS) 단계 파이프라인
         </div>
         <select
           aria-label="ICC NamedColor 별색 선택"

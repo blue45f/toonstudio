@@ -1,7 +1,6 @@
 /**
- * 아트머그(Artmug `lib.ckForm.js`, `lib.messageBox.js` 4단계 공정 컨펌 및 이전 단계 역행 수정 할증 가드) +
- * 라우드소싱(Loudsourcing `ExpertCard`, `SearchDesignerSlider` NDA 대외비·유급 파일럿 3컷 검증) +
- * 노션(Notion 동기화 스타일시트·브러시·레이어 명명 규칙 DB 블록) 역공학 내재화 순수 모델.
+ * 4단계 공정 컨펌 게이트(러프→선화→밑색→완성) · 역행 수정 보전 할증 가드 및
+ * NDA 비밀유지·유급 파일럿 3컷 보증·동기화 사양서 블록 검증 순수 모델.
  */
 
 export type StepConfirmStageId =

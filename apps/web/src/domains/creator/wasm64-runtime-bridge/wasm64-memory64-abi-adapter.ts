@@ -367,6 +367,13 @@ export function createDualAddressWidthWasmAdapter<TExports>(
       };
       continue;
     }
+    if (name === "wasm_alloc_slab") {
+      adaptedRecord[name] = (byteLen: number | bigint, align = 16): number => {
+        const res = fn(Number(byteLen) >>> 0, Number(align) >>> 0);
+        return toSafeByteOffset(typeof res === "bigint" ? res : Number(res) >>> 0);
+      };
+      continue;
+    }
     if (name === "wasm_free") {
       adaptedRecord[name] = (ptr: number | bigint, byteLen: number | bigint): void => {
         fn(toI64Arg(ptr), toI64Arg(byteLen));

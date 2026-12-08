@@ -10,6 +10,11 @@ import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-co
 
 import { LtRangeControl } from "./studio-bg3d-control-fields";
 import { STUDIO_BG3D_CONTROL_BUTTON, studioBg3dClassNames as cx } from "./studio-bg3d-editor-ui";
+import { StudioBg3dPerspectiveSyncControl } from "./StudioBg3dPerspectiveSyncControl";
+import type {
+  StudioBg3dCameraPerspectiveInput,
+  StudioBg3dCameraPerspectiveSyncPayload,
+} from "./studio-bg3d-perspective-sync";
 import {
   STUDIO_BG3D_LENS_SHIFT_LIMIT,
   formatStudioBg3dLensShiftValue,
@@ -39,6 +44,9 @@ export interface StudioBg3dLensShiftControlsProps {
   readonly onFinishShift: () => void;
   readonly onResetShift: () => void;
   readonly onApplyTwoPointPerspective: () => void;
+  readonly camera?: StudioBg3dCameraPerspectiveInput | null;
+  readonly exportAspectRatio?: number | null;
+  readonly onSyncCameraTo2dPerspective?: (sync: StudioBg3dCameraPerspectiveSyncPayload) => void;
 }
 
 export function StudioBg3dLensShiftControls({
@@ -49,6 +57,9 @@ export function StudioBg3dLensShiftControls({
   onFinishShift,
   onResetShift,
   onApplyTwoPointPerspective,
+  camera,
+  exportAspectRatio,
+  onSyncCameraTo2dPerspective,
 }: StudioBg3dLensShiftControlsProps) {
   const shift = readStudioBg3dLensShift({ lensShift });
   const preview = (axis: StudioBg3dLensShiftAxis, value: number) => {
@@ -59,8 +70,20 @@ export function StudioBg3dLensShiftControls({
     <div
       role="group"
       aria-label={copy("렌즈 시프트")}
-      className="mt-2 rounded-xl border border-line bg-card/70 px-3 py-2"
+      className="mt-2 rounded-xl border border-line bg-card/70 px-3 py-2 [word-break:keep-all]"
     >
+      <div className="mb-2 flex items-center gap-2.5 rounded-lg border border-line/70 bg-panel/70 px-2.5 py-1.5">
+        <svg viewBox="0 0 84 34" fill="none" aria-hidden="true" className="h-8 w-20 shrink-0 text-fg">
+          <rect x="1" y="1" width="38" height="32" rx="3" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.24" strokeWidth="1" />
+          <polygon points="10,29 14,7 26,7 30,29" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.2" fill="currentColor" fillOpacity="0.08" />
+          <path d="M40 17h4m-1.5-2 1.8 2-1.8 2" stroke="var(--color-accent)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="45" y="1" width="38" height="32" rx="3" fill={twoPointPerspectiveActive || Math.abs(shift[1]) >= 0.02 ? "var(--color-accent)" : "currentColor"} fillOpacity={twoPointPerspectiveActive || Math.abs(shift[1]) >= 0.02 ? "0.1" : "0.04"} stroke={twoPointPerspectiveActive || Math.abs(shift[1]) >= 0.02 ? "var(--color-accent)" : "currentColor"} strokeOpacity={twoPointPerspectiveActive || Math.abs(shift[1]) >= 0.02 ? "0.8" : "0.24"} strokeWidth="1.2" />
+          <rect x="55" y="7" width="18" height="22" stroke="var(--color-accent)" strokeWidth="1.4" fill="var(--color-accent)" fillOpacity="0.16" />
+        </svg>
+        <p className="text-[11px] leading-snug text-fg-3">
+          {copy("카메라는 그대로 둔 채 화면 틀만 밀어 건물 세로선이 안쪽으로 쓰러지지 않게 바로 세워요.")}
+        </p>
+      </div>
       <LtRangeControl
         id="bg3d-lens-shift-x"
         label={copy("가로 시프트")}
@@ -118,6 +141,14 @@ export function StudioBg3dLensShiftControls({
       <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
         {copy(STUDIO_BG3D_LENS_SHIFT_USAGE_HELP)}
       </p>
+      {camera ? (
+        <StudioBg3dPerspectiveSyncControl
+          camera={camera}
+          exportAspectRatio={exportAspectRatio}
+          disabled={disabled}
+          onSyncCameraTo2dPerspective={onSyncCameraTo2dPerspective}
+        />
+      ) : null}
     </div>
   );
 }

@@ -18,6 +18,12 @@ import {
   resolveShallowWaterFluidConfig,
   type ShallowWaterFluidConfig,
 } from "./shallow-water-fluid-solver";
+import {
+  collectWgslComputeEntryPoints,
+  inspectWgslDelimiterBalance,
+  scanWgslBindingDeclarations,
+  stripWgslLineComments,
+} from "../wasm64-runtime-bridge/wgsl-static-contract-utils";
 
 export const FLUID_WGSL_WORKGROUP_SIZE = 8 as const;
 
@@ -449,20 +455,20 @@ export function buildFluidPingPongDispatchPlan(
         shaderName: "velocity",
         entryPoint: "advect_water_flux",
         readSlots: [`water_${ping}`, `vel_${pong}`],
-        writeSlots: [`water_${pong}`],
+        writeSlots: ["water_flux"],
       },
       {
         passId: "pigment-advect-dry",
         shaderName: "advection",
         entryPoint: "advect_and_dry_pigment",
-        readSlots: [`vel_${pong}`, `water_${pong}`, "paper_grain", `mobile_${ping}`],
-        writeSlots: [`mobile_${pong}`, "deposited", "paper_saturation", `water_${ping}`],
+        readSlots: [`vel_${pong}`, "water_flux", "paper_grain", `mobile_${ping}`],
+        writeSlots: [`mobile_${pong}`, "deposited", "paper_saturation", `water_${pong}`],
       },
       {
         passId: "wet-media-composite",
         shaderName: "composite",
         entryPoint: "composite_wet_media",
-        readSlots: [`mobile_${pong}`, "deposited", `water_${ping}`, "impasto_relief", "paper_grain"],
+        readSlots: [`mobile_${pong}`, "deposited", `water_${pong}`, "impasto_relief", "paper_grain"],
         writeSlots: ["rgba_out"],
       },
     ],
@@ -499,28 +505,6 @@ export interface FluidWgslShaderBundle {
   readonly compositeWgsl?: string;
 }
 
-function checkBalancedDelimiters(source: string): boolean {
-  const stack: string[] = [];
-  const lines = source.split("\n");
-  for (let li = 0; li < lines.length; li += 1) {
-    const raw = lines[li] ?? "";
-    const commentIdx = raw.indexOf("//");
-    const line = commentIdx >= 0 ? raw.slice(0, commentIdx) : raw;
-    for (let ci = 0; ci < line.length; ci += 1) {
-      const ch = line.charAt(ci);
-      if (ch === "(" || ch === "{" || ch === "[") {
-        stack.push(ch);
-      } else if (ch === ")" || ch === "}" || ch === "]") {
-        const last = stack.pop();
-        if ((ch === ")" && last !== "(") || (ch === "}" && last !== "{") || (ch === "]" && last !== "[")) {
-          return false;
-        }
-      }
-    }
-  }
-  return stack.length === 0;
-}
-
 function validateSingleShaderContract(
   shaderId: string,
   source: string,
@@ -528,38 +512,33 @@ function validateSingleShaderContract(
   expectedBindingCount: number,
 ): SingleFluidWgslValidation {
   const errors: string[] = [];
-  const balancedDelimiters = checkBalancedDelimiters(source);
+  const stripped = stripWgslLineComments(source);
+  const balancedDelimiters = inspectWgslDelimiterBalance(stripped).balanced;
   if (!balancedDelimiters) errors.push(`${shaderId}: 괄호/중괄호 균형이 맞지 않음`);
   if (source.includes("${") || /\bNaN\b/.test(source) || /\bundefined\b/.test(source)) {
     errors.push(`${shaderId}: 미치환 템플릿 토큰 또는 금지 식별자 포함`);
   }
 
-  const entryPoints: string[] = [];
-  const entryRegex = /@compute\s+@workgroup_size\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)\s+fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/g;
-  let eMatch = entryRegex.exec(source);
-  while (eMatch !== null) {
-    if (eMatch[1]) entryPoints.push(eMatch[1]);
-    eMatch = entryRegex.exec(source);
-  }
+  const entryPoints = collectWgslComputeEntryPoints(stripped, { requireWorkgroup3D: true });
   for (const req of requiredEntryPoints) {
     if (!entryPoints.includes(req)) errors.push(`${shaderId}: 필수 @compute 엔트리포인트 누락 (${req})`);
   }
 
+  const scannedBindings = scanWgslBindingDeclarations(stripped, { requireBufferVarSpace: true });
   const bindings: WgslBindingContract[] = [];
-  const seen = new Set<string>();
-  const bRegex = /@group\((\d+)\)\s+@binding\((\d+)\)\s+var<(uniform|storage(?:\s*,\s*(?:read|read_write))?)>\s+([A-Za-z_][A-Za-z0-9_]*)\s*:/g;
-  let bMatch = bRegex.exec(source);
-  while (bMatch !== null) {
-    const group = Number(bMatch[1]);
-    const binding = Number(bMatch[2]);
-    const rawSpace = (bMatch[3] ?? "").replace(/\s+/g, "");
-    const key = `${group}:${binding}`;
-    if (seen.has(key)) errors.push(`${shaderId}: 중복 바인딩 선언 (@group(${group}) @binding(${binding}))`);
-    seen.add(key);
-    const accessMode: "uniform" | "read" | "read_write" =
-      rawSpace === "storage,read" ? "read" : rawSpace === "storage,read_write" ? "read_write" : "uniform";
-    bindings.push({ group, binding, addressSpace: rawSpace, accessMode, name: bMatch[4] ?? "" });
-    bMatch = bRegex.exec(source);
+  for (const decl of scannedBindings) {
+    if (decl.duplicate) {
+      errors.push(`${shaderId}: 중복 바인딩 선언 (@group(${decl.group}) @binding(${decl.binding}))`);
+    }
+    if (decl.accessMode !== "texture_or_sampler") {
+      bindings.push({
+        group: decl.group,
+        binding: decl.binding,
+        addressSpace: decl.addressSpace,
+        accessMode: decl.accessMode,
+        name: decl.name,
+      });
+    }
   }
 
   if (bindings.length !== expectedBindingCount) {

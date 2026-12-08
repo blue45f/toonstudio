@@ -794,8 +794,8 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
   [class~="text-[8px]"],
   [class~="text-[9px]"]
 ):not(.sr-only) {
-  font-size: 0.625rem !important;
-  line-height: 1.35;
+  font-size: 0.75rem !important;
+  line-height: 1.4;
 }
 
 /* 휴대폰 공개 화면의 글자 바닥선: 임의 크기 유틸리티(text-[0.6rem] 등)로 12px 아래가 된 설명·라벨을 12px로 올린다.
@@ -823,7 +823,7 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
   [class~="text-[8px]"],
   [class~="text-[9px]"]
 ):not(.sr-only) {
-  font-size: 0.6875rem !important;
+  font-size: 0.75rem !important;
   font-weight: 600;
   letter-spacing: normal;
 }

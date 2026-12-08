@@ -1,5 +1,5 @@
 /**
- * 자동 명암 "선화 참조"(REA 10회차)와 확장 도구 3층 언더페인팅 안내 카드의 ko/en 문구 사전.
+ * 자동 명암 "선화 참조"(REA 10회차) ko/en 문구 사전.
  *
  * REA 7·8·9와 같은 지연 등록 패턴이다. 화면은 `t(key, 한국어 기본 문구)`로 부르므로 키가 없어도 한국어가 보이고, 기본 문구는
  * 아래 ko 값과 같아야 한다. 이 문구를 그리는 청크(선화 참조 컨트롤·자동 명암 패널·확장 도구 무대)가 이 모듈을 side-effect
@@ -40,10 +40,7 @@ registerI18nLocaleEntries("ko", {
   "studio.shadingLineArt.role.below": "아래",
   "studio.shadingLineArt.role.reference": "참조",
   "studio.shadingLineArt.role.lineart": "선화 역할",
-  "studio.expandedUnderpainting.body": "3층 자동 채색은 아직 문서에 그리지 않아요. 선화를 '참조'로 두고 밑색 레이어에서 '자동 명암'을 쓰면 그림자·빛 레이어를 실제로 만들어요.",
-  "studio.expandedUnderpainting.open": "선택한 그림에서 자동 명암 열기",
   "studio.expandedUnderpainting.opened": "자동 명암을 열었어요. 선화 레이어를 '참조'로 두면 선으로 부위를 나눠 읽어요.",
-  "studio.expandedUnderpainting.history": "이전 기록(문서에는 반영되지 않았어요)",
 });
 
 registerI18nLocaleEntries("en", {
@@ -78,8 +75,5 @@ registerI18nLocaleEntries("en", {
   "studio.shadingLineArt.role.below": "below",
   "studio.shadingLineArt.role.reference": "reference",
   "studio.shadingLineArt.role.lineart": "line art role",
-  "studio.expandedUnderpainting.body": "3-layer auto coloring doesn't draw into the document yet. Mark the line art as \"Reference\" and use \"Auto shading\" on the flat-color layer to make real shadow and light layers.",
-  "studio.expandedUnderpainting.open": "Open auto shading on the selected image",
   "studio.expandedUnderpainting.opened": "Opened auto shading. Mark the line art layer as \"Reference\" to shape each part separated by lines.",
-  "studio.expandedUnderpainting.history": "Earlier records (not applied to the document)",
 });

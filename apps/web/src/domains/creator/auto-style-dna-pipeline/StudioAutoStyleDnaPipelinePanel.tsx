@@ -48,6 +48,7 @@ import {
   generateEpisode3dStagingPlan,
   type Episode3dStagingPlan,
 } from "./script-to-3d-staging-engine";
+import { StudioStyleDnaVisualDiagram } from "./StudioStyleDnaVisualDiagram";
 
 export type AutoStyleDnaPipelineTabId = "style-dna" | "script-3d" | "balloon-rating" | "crypto-vfs";
 export type RatingScenarioPresetId = "safe-daily" | "action-blood" | "gamble-strobe";
@@ -343,6 +344,14 @@ export function StudioAutoStyleDnaPipelinePanel({
           </span>
         </div>
       </header>
+
+      <StudioStyleDnaVisualDiagram
+        version={activeDna?.version ?? 1}
+        driftScore01={liveDrift ? (100 - liveDrift.consistencyScore) / 100 : 0.12}
+        toneScore01={liveDrift ? Math.max(0.2, 1 - liveDrift.contrastRangeDelta * 2) : 0.85}
+        edgeSharpness01={liveDrift ? Math.max(0.2, 1 - Math.abs(1 - liveDrift.lineThicknessRatio)) : 0.88}
+        allRegionsCompliant={ratingReport.allRegionsCompliant}
+      />
 
       <div role="tablist" aria-label={pick("자동 화풍 및 글로벌 파이프라인 탭", "Auto style and global pipeline tabs")} className="flex flex-wrap gap-2">
         {TABS.map((tab) => (

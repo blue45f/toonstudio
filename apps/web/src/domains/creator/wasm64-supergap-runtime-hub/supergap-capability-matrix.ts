@@ -38,8 +38,8 @@ import {
 
 export const SUPER_GAP_TOTAL_CAPABILITIES = 35 as const;
 export const WASM64_CORE_EXPECTED_EXPORTS = 16 as const;
-export const WASM64_EXTENDED_EXPECTED_EXPORTS = 62 as const;
-export const WASM64_EXTENDED_EXPECTED_C_ABI_FUNCTIONS = 61 as const;
+export const WASM64_EXTENDED_EXPECTED_EXPORTS = 121 as const;
+export const WASM64_EXTENDED_EXPECTED_C_ABI_FUNCTIONS = 120 as const;
 
 export type SuperGapPillarId = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I";
 

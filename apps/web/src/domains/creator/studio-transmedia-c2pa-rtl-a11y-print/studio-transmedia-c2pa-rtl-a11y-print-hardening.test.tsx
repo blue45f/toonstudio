@@ -5,8 +5,10 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-  SAMPLE_TRANSMEDIA_EPISODE,
   TransmediaProtectionGlobalPrintPanel,
+} from "./TransmediaProtectionGlobalPrintPanel";
+import {
+  SAMPLE_TRANSMEDIA_EPISODE,
   UNICODE_LRI,
   UNICODE_PDI,
   UNICODE_RLI,

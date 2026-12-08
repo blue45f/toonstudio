@@ -68,7 +68,7 @@ const INTAKE_SOUND_FORMATS: ReadonlySet<StudioImportPlanItem["format"]> = new Se
 
 /** 편집기로 넘길 길이 없는 형식마다 사용자가 다음에 할 수 있는 일. 3D 안내는 정밀 3D 모델링의 가져오기가 실제로 받는 형식(glb·gltf·vrm·obj)에만 붙인다. */
 const INTAKE_NEXT_STEP: Readonly<Partial<Record<StudioImportPlanItem["format"], string>>> = Object.freeze({
-  clip: "Keep your original .clip file. In CLIP STUDIO PAINT, export a layered PSD copy to keep editing, or a PNG copy if you only need the image.",
+  clip: "Keep your original .clip file. Export a layered PSD copy to keep editing, or a PNG copy if you only need the image.",
   psb: "Keep your original .psb file. Save a copy as PSD, then import that copy.",
   pdf: "Export each page as a PNG image, then import that image.",
   epub: "Save the pictures you need from the book as PNG images, then import them.",
@@ -216,8 +216,8 @@ const importDetailKo: Readonly<Record<string, string>> = Object.freeze({
   "PBR material data": "PBR 재질 데이터",
   "original color depth": "원본 색 심도",
   "direct .clip import is not available": ".clip 직접 가져오기는 아직 지원하지 않아요",
-  "Keep your original .clip file. In CLIP STUDIO PAINT, export a layered PSD copy to keep editing, or a PNG copy if you only need the image.":
-    "원본 .clip은 그대로 보관하세요. CLIP STUDIO PAINT에서 레이어를 계속 편집하려면 PSD 사본을, 그림만 필요하면 PNG 사본을 내보낸 뒤 선택하세요.",
+  "Keep your original .clip file. Export a layered PSD copy to keep editing, or a PNG copy if you only need the image.":
+    "원본 .clip은 그대로 보관하세요. 기존 만화 작업 프로그램에서 레이어를 계속 편집하려면 PSD 사본을, 그림만 필요하면 PNG 사본을 내보낸 뒤 선택하세요.",
   [INTAKE_OTHER_REASON]: "이 화면에서는 가져오지 않는 형식",
   "Export each page as a PNG image, then import that image.": "쪽마다 PNG 이미지로 내보낸 뒤 그 이미지를 가져오세요.",
   "Save the pictures you need from the book as PNG images, then import them.": "책에서 필요한 그림을 PNG 이미지로 저장한 뒤 가져오세요.",
@@ -567,7 +567,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
 
       <details className="mt-3 text-xs leading-5 text-fg-2">
         <summary className="min-h-12 cursor-pointer content-center font-semibold">{bi("지원 파일 형식", "Supported file formats")}</summary>
-        <p>{bi("ToonStudio 프로젝트(.toonstudio), 아카이브(.toonproject.zip), JSON, PSD, ORA, CBZ, 브러시 팩과 이미지 파일을 확인할 수 있어요. 실제 보존 내용과 제한은 파일을 선택한 뒤 표시돼요. CLIP STUDIO(.clip) 원고는 PSD나 PNG 사본으로 내보낸 뒤 선택해 주세요.", "You can preview ToonStudio projects (.toonstudio), archives (.toonproject.zip), JSON, PSD, ORA, CBZ, brush packs and image files. Preservation details and limitations appear after you select a file. For CLIP STUDIO (.clip) files, export a PSD or PNG copy first.")}</p>
+        <p>{bi("ToonStudio 프로젝트(.toonstudio), 아카이브(.toonproject.zip), JSON, PSD, ORA, CBZ, 브러시 팩과 이미지 파일을 확인할 수 있어요. 실제 보존 내용과 제한은 파일을 선택한 뒤 표시돼요. 기존 .clip 원고는 PSD나 PNG 사본으로 내보낸 뒤 선택해 주세요.", "You can preview ToonStudio projects (.toonstudio), archives (.toonproject.zip), JSON, PSD, ORA, CBZ, brush packs and image files. Preservation details and limitations appear after you select a file. For .clip files, export a PSD or PNG copy first.")}</p>
       </details>
 
       {selection ? (

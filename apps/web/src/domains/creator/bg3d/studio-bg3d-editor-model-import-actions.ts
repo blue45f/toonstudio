@@ -556,6 +556,10 @@ export function createStudioBg3dModelImportActions(
           }
           if (placements.length > 0) {
             const nextCustomModels = [...current.customModels, ...placements];
+            physicsRuntimeSourceRef.current = {
+              ...current,
+              customModels: nextCustomModels,
+            };
             ctx.commitImmediateHistoryTransition(current.primitives, nextCustomModels, current.document, current, {
               commandId: "studio.bg3d.model.import", label: "3D 모델 가져오기", source: "menu",
             });

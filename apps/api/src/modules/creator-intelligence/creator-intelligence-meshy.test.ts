@@ -27,7 +27,7 @@ function task(overrides: Record<string, unknown> = {}) {
 }
 
 describe("creator intelligence Meshy 계약", () => {
-  it("기존 키로 텍스처 모델을 지정하고 202 작업 객체의 id를 읽는다", async () => {
+  it("기존 키로 표준 지오메트리와 텍스처 모델을 별도로 지정하고 202 작업 ID를 읽는다", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json(task({ result: "legacy-result" }), { status: 202 }));
     const core = createCreatorIntelligenceCore({ fetch: fetcher, env: () => env });
 
@@ -44,6 +44,7 @@ describe("creator intelligence Meshy 계약", () => {
     expect(JSON.parse(String(init?.body))).toEqual({
       image_url: imageUrl,
       target_formats: ["glb"],
+      ai_model: "meshy-7.1",
       moderation: true,
       should_remesh: true,
       should_texture: true,

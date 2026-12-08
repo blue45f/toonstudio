@@ -57,6 +57,15 @@ export function useStudioSharedDocumentRevalidation({
   useEffect(() => {
     if (!workHydrated || !workId || !studioAuthUserId || !sharedDocument) return;
     const requestScope = { authScopeKey: studioAuthUserId, workId };
+    let unmounted = false;
+    let transientRetries = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearRetryTimer = (): void => {
+      if (retryTimer !== null) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+    };
 
     const revalidate = async (): Promise<void> => {
       documentRevalidateAbortRef.current?.abort();
@@ -74,6 +83,8 @@ export function useStudioSharedDocumentRevalidation({
         if (!requestIsCurrent()) return;
         const fresh = await getStudioSharedDocumentMeta(workId, controller.signal);
         if (!requestIsCurrent()) return;
+        transientRetries = 0;
+        clearRetryTimer();
         if (fresh.role !== "owner") forgetOfflineOwnerReceipt(workId);
         const revisionChanged = fresh.revision !== sharedDocument.revision;
         let roleNotice: string | null = null;
@@ -120,8 +131,10 @@ export function useStudioSharedDocumentRevalidation({
           );
         }
       } catch (error) {
+        if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) return;
         if (!requestIsCurrent()) return;
-        if (error instanceof Error && "status" in error && [401, 403, 404].some(status => status === error.status)) {
+        const authDenied = error instanceof Error && "status" in error && [401, 403, 404].some(status => status === error.status);
+        if (authDenied) {
           forgetOfflineOwnerReceipt(workId);
         }
         lockMutationsEvent();
@@ -140,8 +153,18 @@ export function useStudioSharedDocumentRevalidation({
             : current,
         );
         reportErrorEvent(
-          "팀 권한을 다시 확인하지 못해 안전하게 읽기 전용으로 전환했어요. 로컬 변경은 내보낸 뒤 다시 접속해 주세요.",
+          authDenied
+            ? "팀 권한을 다시 확인하지 못해 안전하게 읽기 전용으로 전환했어요. 로컬 변경은 내보낸 뒤 다시 접속해 주세요."
+            : "연결이 불안정해 임시로 읽기 전용으로 보호 중이에요. 연결이 돌아오면 자동으로 편집 권한을 다시 확인해요.",
         );
+        if (!authDenied && !unmounted && transientRetries < 3 && retryTimer === null) {
+          const delayMs = 2_500 * 2 ** transientRetries;
+          transientRetries += 1;
+          retryTimer = setTimeout(() => {
+            retryTimer = null;
+            if (!unmounted) void revalidate();
+          }, delayMs);
+        }
       } finally {
         if (documentRevalidateAbortRef.current === controller) {
           documentRevalidateAbortRef.current = null;
@@ -150,13 +173,22 @@ export function useStudioSharedDocumentRevalidation({
     };
 
     const onFocus = (): void => void revalidate();
+    const onOnline = (): void => {
+      transientRetries = 0;
+      clearRetryTimer();
+      void revalidate();
+    };
     const onVisibilityChange = (): void => {
       if (document.visibilityState === "visible") void revalidate();
     };
     globalThis.addEventListener("focus", onFocus);
+    globalThis.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
+      unmounted = true;
+      clearRetryTimer();
       globalThis.removeEventListener("focus", onFocus);
+      globalThis.removeEventListener("online", onOnline);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       documentRevalidateAbortRef.current?.abort();
     };

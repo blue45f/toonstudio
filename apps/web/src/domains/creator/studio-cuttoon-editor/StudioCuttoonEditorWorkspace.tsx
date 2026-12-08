@@ -40,6 +40,14 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
   const [pinnedToolHost, setPinnedToolHost] = useState<HTMLDivElement | null>(null);
   const compactViewport = useMediaQuery("(max-width: 1279px)");
   const [compactBrushPanelWidth, setCompactBrushPanelWidth] = useState(224);
+  const heavy3dOverlayOpen = Boolean(
+    s.admittedBg3dOpen
+    || s.hybridDccOpen
+    || s.hybridDccRouteRequested
+    || s.admittedMannequinPoserOpen
+    || s.admittedPoserVrmOpen
+    || s.admittedCharacterShaperOpen,
+  );
   const setClarityPanelOpen = (panel: "layers" | "pages", next: import("react").SetStateAction<boolean>) => {
     if (!clarity) return;
     const shouldOpen = typeof next === "function" ? next(clarity.panel === panel) : next;
@@ -245,7 +253,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
             verdict unchanged, so the pane renders exactly as before until a
             mode actually folds it. An unwired host (no uiChromeExposure)
             keeps the pane mounted, as before. */}
-        {!compact && uiChromeExposure
+        {heavy3dOverlayOpen ? null : !compact && uiChromeExposure
           && (uiChromeExposure("page-strip") === "folded" || uiChromeExposure("left-panel") === "folded") ? (
           <div
             data-studio-page-list-folded={workMode ?? undefined}
@@ -310,7 +318,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
             advanced-expansion choice, so expanding restores the rail without
             changing the work mode. An unwired host (no uiChromeExposure)
             keeps the rail mounted, as before. */}
-        {!compact && uiChromeExposure && uiChromeExposure("tool-rail") === "folded" ? (
+        {heavy3dOverlayOpen ? null : !compact && uiChromeExposure && uiChromeExposure("tool-rail") === "folded" ? (
           <div
             data-studio-tool-rail-folded={workMode ?? undefined}
             className="hidden w-12 shrink-0 flex-col items-center border-r border-line bg-panel py-2 lg:flex"
@@ -355,7 +363,10 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
         <div id={compact ? "studio-drawing-clarity-panel-brush" : undefined} hidden={compact && clarity.panel !== "brush"}
           className={compact ? "studio-drawing-clarity-pane studio-drawing-clarity-pane--brush" : "contents"}>
           {compact && clarity.panel === "brush" ? <Suspense fallback={null}><LazyStudioDrawingClarityPaneHeading panel="brush" /></Suspense> : null}
-        {!phoneMobile && !canvasOnlyMode && !mobileImmersive && (compact || !presentationPanelsHidden)
+        {!phoneMobile && !canvasOnlyMode && !mobileImmersive
+          && !admittedBg3dOpen && !hybridDccOpen && !s.hybridDccRouteRequested
+          && !admittedMannequinPoserOpen && !admittedPoserVrmOpen && !admittedCharacterShaperOpen
+          && (compact || !presentationPanelsHidden)
           && (compact ? clarity.panel === "brush" : s.studioOptionsBarsDrawModel.libraryDockOpen) ? (
           <Suspense fallback={<div role="status" className="hidden w-64 shrink-0 border-r border-line bg-panel p-3 text-sm text-fg-2 lg:block xl:w-[17rem]">{editorShellStatusText("studio.editorShellStatus.workspace.brushLibraryOpening", "브러시 라이브러리를 여는 중…")}</div>}>
             <LazyStudioBrushWorkbenchDock

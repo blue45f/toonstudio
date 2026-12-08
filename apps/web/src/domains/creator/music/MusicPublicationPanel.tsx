@@ -49,7 +49,7 @@ export function MusicPublicationPanel({
       const work = await getWork(workId);
       await updateWork(workId, buildMusicWorkBgmPatch(work, track, url));
       setUrl(normalizeHostedMusicUrl(url));
-      setStatus(bt("작품 문서에 독자용 BGM을 저장했어요. 공개 작품의 효과툰 플레이어가 이 HTTPS 음원을 사용해요.", "Saved the reader BGM to the work. The published effect-toon player will use this HTTPS audio."));
+      setStatus(bt("작품 문서에 독자용 BGM을 저장했어요. 공개 작품의 효과툰 플레이어에서 연결된 보안 웹 음원을 재생해요.", "Saved the reader BGM to the work. The published effect-toon player will use this secure web audio."));
       onLinked(track.metadata.id);
     } catch (reason) {
       setStatus(await getApiErrorMessage(reason, bt("작품 BGM 연결을 완료하지 못했어요.", "Couldn't finish linking the work's BGM.")));
@@ -71,7 +71,7 @@ export function MusicPublicationPanel({
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(href), CANDIDATE_URL_LIFETIME_MS);
-      setStatus(bt("사이트 전역 OST는 자동 승격하지 않아요. 검수·권리 확인용 후보 manifest를 저장했어요.", "The site-wide OST is never promoted automatically. Saved a candidate manifest for review and rights checks."));
+      setStatus(bt("사이트 대표 배경음으로는 자동 등록되지 않아요. 운영자 검수·저작권 확인용 제출 파일을 저장했어요.", "The site-wide OST is never promoted automatically. Saved a candidate submission file for review and rights checks."));
     } catch (reason) {
       setStatus(reason instanceof Error ? reason.message : bt("사이트 OST 후보 정보를 만들지 못했어요.", "Couldn't build the site OST candidate."));
     }
@@ -85,7 +85,7 @@ export function MusicPublicationPanel({
       className="scroll-mt-24 space-y-3 rounded-2xl border border-accent/30 bg-accent/5 p-4 focus:outline-none"
     >
       <h3 className="flex items-center gap-2 font-semibold"><Link2 size={16} aria-hidden="true" />{bt("독자용 BGM 게시 연결", "Reader BGM publishing")}</h3>
-      <p className="text-xs leading-5 text-fg-2">{bt("생성 음원은 먼저 MP3로 저장해 지속적인 HTTPS 주소에 호스팅하세요. 여기서 저장한 URL은 작품 문서의 효과툰 BGM으로 들어가 실제 독자 플레이어가 사용해요.", "Save the audio as MP3 and host it at a stable HTTPS address first. The URL saved here becomes the work's effect-toon BGM used by the real reader player.")}</p>
+      <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">{bt("만든 음원은 먼저 MP3 파일로 저장해 웹에서 열 수 있는 보안 웹 주소(HTTPS)에 올려 주세요. 여기에 입력한 주소가 작품의 효과툰 독자용 배경음으로 연결돼요.", "Save the audio as an MP3 at a stable HTTPS web address first. The URL saved here becomes the work's effect-toon reader background music.")}</p>
       <label className="block space-y-1.5 text-xs font-medium">
         {bt("연결할 음원", "Audio to link")}
         <select aria-label={bt("독자용 BGM 음원", "Reader BGM audio")} className={INPUT} value={track?.metadata.id ?? ""} onChange={(event) => setSelectedId(event.target.value)}>
@@ -96,10 +96,10 @@ export function MusicPublicationPanel({
           ))}
         </select>
       </label>
-      <label className="block space-y-1.5 text-xs font-medium">
-        {bt("배포용 HTTPS MP3 URL", "Hosted HTTPS MP3 URL")}
+      <label className="block space-y-1.5 text-xs font-medium [word-break:keep-all]">
+        {bt("연결할 보안 웹 주소 (HTTPS MP3)", "Hosted HTTPS MP3 URL")}
         <input
-          aria-label={bt("배포용 HTTPS MP3 URL", "Hosted HTTPS MP3 URL")}
+          aria-label={bt("연결할 보안 웹 주소 (HTTPS MP3)", "Hosted HTTPS MP3 URL")}
           type="url"
           inputMode="url"
           className={INPUT}

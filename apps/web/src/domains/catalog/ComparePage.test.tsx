@@ -44,24 +44,24 @@ describe("ComparePage multi-axis comparison & cohort focus wiring", () => {
     expect(defaultCohort.getAttribute("aria-pressed")).toBe("true");
 
     const status = screen.getByTestId("compare-rea-multi-axis-status");
-    expect(status.textContent).toContain("Naver Webtoon");
-    expect(status.textContent).toContain("KakaoPage");
-    expect(status.textContent).toContain("Piccoma");
-    expect(status.textContent).toContain("AniList");
-    expect(status.textContent).toContain("MangaUpdates");
-    expect(status.textContent).toContain("Tapas");
+    expect(status.textContent).toContain("네이버 웹툰");
+    expect(status.textContent).toContain("카카오페이지");
+    expect(status.textContent).toContain("픽코마");
+    expect(status.textContent).toContain("애니리스트");
+    expect(status.textContent).toContain("망가업데이트");
+    expect(status.textContent).toContain("타파스");
 
     fireEvent.click(screen.getByTestId("compare-rea-lens-global-simulrelease"));
     expect(screen.getByTestId("compare-rea-lens-global-simulrelease").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("compare-rea-lens-retention-completion").getAttribute("aria-pressed")).toBe("false");
     expect(compareView.getAttribute("data-lens")).toBe("global-simulrelease");
-    expect(status.textContent).toContain("AniList·MangaUpdates");
+    expect(status.textContent).toContain("애니리스트·망가업데이트");
 
     fireEvent.click(screen.getByTestId("compare-rea-cohort-ep10-lock-in"));
     expect(screen.getByTestId("compare-rea-cohort-ep10-lock-in").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("compare-rea-cohort-ep1-to-ep3").getAttribute("aria-pressed")).toBe("false");
     expect(compareView.getAttribute("data-cohort")).toBe("ep10-lock-in");
-    expect(status.textContent).toContain("10화 유료 전환 락인");
+    expect(status.textContent).toContain("10화 유료 전환 구간");
 
     act(() => {
       useI18n.getState().setLang("en");

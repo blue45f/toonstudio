@@ -447,8 +447,8 @@ export function CharacterChatManagePage() {
       {!actorId ? (
         <p className="mb-5 rounded-xl border border-line bg-panel px-4 py-3 text-xs leading-relaxed text-fg-2">
           {t(
-            "게스트로 쓰는 중이에요. 프로필은 이 브라우저에만 저장돼요. 로그인하면 서버에도 보관돼서 다른 기기에서 이어 쓸 수 있어요(파일럿).",
-            "You're browsing as a guest — profiles live in this browser only. Sign in to also keep them on the server and continue on other devices (pilot).",
+            "게스트로 쓰는 중이에요. 프로필은 이 브라우저에만 저장돼요. 로그인하면 계정에 동기화되어 다른 기기에서도 이어 쓸 수 있어요.",
+            "You're browsing as a guest — profiles live in this browser only. Sign in to sync with your account across devices.",
           )}
         </p>
       ) : null}

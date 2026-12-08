@@ -410,7 +410,7 @@ export function StudioCameraLensBlockingPanel({
                 textAnchor="middle"
                 className="fill-accent text-xs font-bold"
               >
-                180° 액션 라인 ({report.lineOfAction.lengthM}m)
+                대화 시선 기준선 ({report.lineOfAction.lengthM}m)
               </text>
 
               {/* 카메라 프러스텀(시야각 콘) 및 마커 */}
@@ -468,7 +468,7 @@ export function StudioCameraLensBlockingPanel({
                         isViolation || isSelected ? "fill-on-accent" : "fill-fg"
                       }`}
                     >
-                      C{cut.cutNumber}
+                      컷{cut.cutNumber}
                     </text>
                   </g>
                 );

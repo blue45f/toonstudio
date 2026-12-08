@@ -5,14 +5,14 @@
   "rustflags": "-C target-feature=+simd128",
   "freshTargetDirectory": true,
   "toolchain": {
-    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: x86_64-unknown-linux-gnu\nrelease: 1.97.0\nLLVM version: 22.1.6",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
     "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
     "wasmPack": "wasm-pack 0.15.0",
     "wasmBindgen": "wasm-bindgen 0.2.129",
-    "wasmBindgenBinarySha256": "b8301908eefd286dac266d9fbbb32bafa1e3b19779e1e964c35eebefe70625bf"
+    "wasmBindgenBinarySha256": "6528865c149da887f7606d8684d5aba9323724679257c722e6365dab5796a108"
   },
   "source": {
-    "sha256": "570a9d8a3b1a275d0ecc32f39401cef2de3705c5704d513ab1998ba091e9da7d",
+    "sha256": "40ae6ca85177ec9841fb012e54791f709ee79305c8a08123fe7213677382786f",
     "roots": [
       {
         "path": "crates/studio-engine-vello/Cargo.lock",
@@ -22,12 +22,12 @@
       {
         "path": "crates/studio-engine-vello/Cargo.toml",
         "files": 1,
-        "sha256": "2708a492235f41c487c6b01bcdab37477806aae49383adb5ca32b130cf59a823"
+        "sha256": "32dbde661a551b37cfc0aa69c12456fe9f559ac9b65e4055d9fb750bb602ec55"
       },
       {
         "path": "crates/studio-engine-vello/src",
-        "files": 11,
-        "sha256": "e9b7cb3ac3f84e88036cd298827831899dd1988b318e1133de49ce2f3931dd05"
+        "files": 13,
+        "sha256": "21a8d84ff31b27be7a5dc321299c8bafb418ea30d9f8b49a1ad39cec0b802997"
       },
       {
         "path": "crates/vendor/velato",
@@ -136,6 +136,7 @@
         "quote@1.0.47",
         "read-fonts@0.46.0",
         "read-fonts@0.47.0",
+        "roxmltree@0.21.2",
         "serde@1.0.229",
         "serde_core@1.0.229",
         "serde_derive@1.0.229",
@@ -176,19 +177,19 @@
         },
         {
           "path": "pkg/studio_engine_vello.d.ts",
-          "sha256": "d0145c0ce3804a851f3742c7c9c9a92f60b42cbeb3b7134e546a028e53944848"
+          "sha256": "cc66f7f65c9a2c752e6de7fa97f7abd51ac0599345b1b9804ccac4dcb628c96f"
         },
         {
           "path": "pkg/studio_engine_vello.js",
-          "sha256": "aee09c4729ddb6804882577f752b30948b2c4f2282e7b95ac23dc4311eb2c330"
+          "sha256": "d1646658215a05bb97343903360c3ab4744369d52a5a5a34255155dff7758685"
         },
         {
           "path": "pkg/studio_engine_vello_bg.wasm",
-          "sha256": "b9e79e973f77e44e92bc3dcb7b2b2fd53d06acc06a2179b728fef8ebc29088e7"
+          "sha256": "66dfb198a0043f6b80249e2265d97d57c77e96afa42b43f8d64f3b61fd387e35"
         },
         {
           "path": "pkg/studio_engine_vello_bg.wasm.d.ts",
-          "sha256": "849de490c11e311398a54ed6edf90e99d66cd0b0c55e659a6cee08d05d4ae4b7"
+          "sha256": "73085c43011b953975c0269540f71f63d86c63bc98ecf090db16d7c85aa9c9b9"
         }
       ]
     },
@@ -371,19 +372,19 @@
         },
         {
           "path": "pkg-gpu/studio_engine_vello.d.ts",
-          "sha256": "d29b4a2e78d61d39e766b88f753a1c0bdd36136dcdafc2d71b7c86447bbe89f4"
+          "sha256": "c604e44cd5cfdcbdde87cd9626ce199c49122e21efad9db4916fd160f1282fb8"
         },
         {
           "path": "pkg-gpu/studio_engine_vello.js",
-          "sha256": "4214b779b90256c2794d12b89a2a62701462b9c80f560845a62b8dd28f01fd3d"
+          "sha256": "401ea86e7fb1d9996556ef8977c67ab210714af624a7f13714ebbb577f88b874"
         },
         {
           "path": "pkg-gpu/studio_engine_vello_bg.wasm",
-          "sha256": "6714d9437067fcf78c4031da0c6f94fb92629b37ed80ff71b86bd1925b62ef02"
+          "sha256": "64ae9d2eb84cd479091754556bdd398fc994c10376e0aa949e0a58224fdfcb0a"
         },
         {
           "path": "pkg-gpu/studio_engine_vello_bg.wasm.d.ts",
-          "sha256": "bd1c24ecab42e889329a3e2b7494037a2fe403f371b9b6ac241c37b3b4a7160a"
+          "sha256": "584ddf63c8866008ce0fbccdb530b588a47ced60a798cf3638b70fcd5c6e8182"
         }
       ]
     }

@@ -19,14 +19,16 @@ import {
 } from "../webgpu-xpbd-lighting/webgpu-xpbd-solver";
 import {
   createDualAddressWidthWasmAdapter,
+  inspectWasmBinaryMemorySection,
+  WASM_MEMORY64_FLAG,
+  WASM_SCALAR_PROBE_BYTES,
+} from "./index";
+import {
   createWave2KernelsFromBytes,
   createWave2KernelsJsFallbackRuntime,
-  inspectWasmBinaryMemorySection,
   loadWave2KernelsRuntime,
   STUDIO_WASM64_WAVE2_MEMORY64_URL,
   STUDIO_WASM64_WAVE2_URL,
-  WASM_MEMORY64_FLAG,
-  WASM_SCALAR_PROBE_BYTES,
   WAVE2_FOLEY_STATE_LEN,
   WAVE2_KERNELS_CAP_BIT,
   WAVE2_KERNELS_EXPECTED_ABI,
@@ -34,7 +36,7 @@ import {
   WAVE2_KERNELS_EXPECTED_EXT_CAPS,
   WAVE2_KERNELS_EXPECTED_WAVE2_CAPS,
   type Wave2KernelsRuntime,
-} from "./index";
+} from "./wasm64-extended-kernels-loader";
 import { WASM64_PTR_PARAM_INDICES } from "./wasm64-memory64-abi-adapter";
 
 const REPO_ROOT = path.resolve(process.cwd());

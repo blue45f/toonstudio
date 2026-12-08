@@ -85,7 +85,7 @@ const CONSUMERS = [
 ] as const;
 
 const CALL_PATTERN =
-  /(?:catalogStatusText|communityStatusText|engagementStatusText|marketStatusText)\("([^"]+)",\s*(?:\{[^}]*\},\s*)?"((?:[^"\\]|\\.)*)"\)/g;
+  /(?:catalogStatusText|communityStatusText|engagementStatusText|marketStatusText)\(\s*"([^"]+)",\s*(?:\{[^}]*\},\s*)?"((?:[^"\\]|\\.)*)",?\s*\)/g;
 
 function collectCalls(): Array<{ key: string; fallback: string; file: string }> {
   const calls: Array<{ key: string; fallback: string; file: string }> = [];

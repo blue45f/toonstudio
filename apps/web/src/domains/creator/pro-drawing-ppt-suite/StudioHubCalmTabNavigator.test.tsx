@@ -330,7 +330,7 @@ describe("5대 프로 허브 실물 리디자인 & ToonStudio 고유 브랜드 �
     const hub = screen.getByTestId("auto-qa-collab-hub-panel");
     expect(within(hub).getAllByRole("tab")).toHaveLength(6);
     expect(within(hub).getByTestId("studio-hub-calm-hidden-badge").textContent).toBe("+20종 숨김");
-    expect(within(hub).getByRole("tab", { name: "협업 드로잉 타일 동기화·병합 예제" })).toBeTruthy();
+    expect(within(hub).getByRole("tab", { name: "협업 드로잉 타일 동기화·병합" })).toBeTruthy();
   });
 
   it("5대 프로 허브의 161개 모듈 중 초기 30개(허브당 6핀)를 노출한다", async () => {

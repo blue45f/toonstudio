@@ -34,6 +34,8 @@ export const STUDIO_OPFS_ROOTS: readonly string[] = Object.freeze([
   "toonstudio-studio-sqlite",
   // studio-local-database.ts STUDIO_SQLITE_OPFS_RECOVERY_DIRECTORY (locked-SAH fallback)
   "toonstudio-studio-sqlite-r1",
+  // studio-local-database.ts STUDIO_SQLITE_OPFS_QUARANTINE_DIRECTORY (1-gen corrupt quarantine backup)
+  "toonstudio-studio-sqlite-quarantine",
   // studio-opfs-filesystem.ts default + asset/BG3D shot SHA-256 CAS
   "toonstudio-studio-assets",
   // studio-opfs-sync-access-store.ts large-document binary authority

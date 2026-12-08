@@ -45,7 +45,7 @@ describe("material brush controls inside Studio", () => {
     expect(screen.queryByText("원하는 질감으로 고르기")).toBeNull();
     expect(screen.queryByText("전문 엔진 그래프")).toBeNull();
     expect(screen.queryByRole("slider", { name: /수분/u })).toBeNull();
-    fireEvent.change(screen.getByRole("slider", { name: /안료 저장량/u }), { target: { value: "0.1" } });
+    fireEvent.change(screen.getByRole("slider", { name: /붓에 머금은 물감량/u }), { target: { value: "0.1" } });
     const next = onChange.mock.calls[0]![0] as StudioBrushEngineProgramSet;
     expect(next.material?.tuning.reservoir).toBe(0.1);
     expect(next.material?.seed).toBe(material.seed);

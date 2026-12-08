@@ -33,6 +33,7 @@ import {
   type MembershipPlanFilterId,
 } from "./membership-policy-csv";
 import { IntroActions } from "./public/intro-primitives";
+import { CloudCreditHubDisclosure } from "@/domains/creator/public/cloud-credit-hub";
 import { IntroTabs, type IntroTab } from "./public/intro-tabs";
 
 /** 멤버십 정책의 네 묶음. '내 현황'은 로그인한 사람에게만 열린다. */
@@ -184,6 +185,25 @@ export function MembershipPolicyPage() {
         </section>
 
         <MembershipCreditGatePanel formatter={formatter} />
+
+        <div
+          data-testid="membership-route-scope-callout"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-panel/75 px-4 py-3 text-xs text-fg-2 [word-break:keep-all]"
+        >
+          <span>
+            {isEnglish
+              ? "This page covers platform workspace tiers & AI credits (Free–Team). Looking to set up fan sponsorship tiers for your comics?"
+              : "이 화면은 스튜디오 작업 등급(Free · Creator · Pro · Team)과 무료 AI 크레딧 정책 안내입니다. 독자 후원·구독 티어를 개설하려면 작가 멤버십 설정을 이용하세요."}
+          </span>
+          <Link
+            href="/creator/membership"
+            className="inline-flex min-h-11 shrink-0 items-center font-bold text-accent hover:underline"
+          >
+            {isEnglish ? "Go to Creator Membership (/creator/membership) →" : "작가 후원 멤버십 설정(/creator/membership) →"}
+          </Link>
+        </div>
+
+        <CloudCreditHubDisclosure dataTestId="membership-cloud-credit-hub" className="mt-3" />
 
         <IntroTabs
           tabs={tabs}

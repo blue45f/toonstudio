@@ -348,4 +348,70 @@ describe("ProductionExternalReviewPage", () => {
     fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "외부PD_지민" } });
     expect(screen.getByTestId("extreview-dynamic-watermark").textContent).toContain("외부PD_지민");
   });
+
+  it("무좌석 게스트 배지와 유료 팀 좌석 분리 안내, 이미지 좌표 핀 코멘트 제출을 지원한다", async () => {
+    getProductionExternalReview.mockResolvedValue(reviewView);
+    submitProductionExternalReview.mockResolvedValue({
+      ...reviewView,
+      review: {
+        ...reviewView.review,
+        responses: [{
+          id: "pin-resp-1",
+          reviewerName: "게스트 편집자",
+          decision: "comment",
+          note: "[pin: 70%, 40%] 말풍선 간격을 넓혀 주세요",
+          createdAt: "2026-09-17T01:00:00.000Z",
+        }],
+      },
+    });
+
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
+    expect(screen.getByText("무좌석 게스트 검수 · 0석")).toBeTruthy();
+    expect(screen.getByText(/팀 유료 좌석 0석 차감/u)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "이미지 1 핀 찍기" }));
+    const pinSurface = screen.getByRole("button", { name: "이미지 1 핀 위치 선택" });
+    vi.spyOn(pinSurface, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 200,
+      height: 100,
+      right: 200,
+      bottom: 100,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    fireEvent.click(pinSurface, { clientX: 140, clientY: 40 });
+    expect(screen.getByText("선택된 핀 좌표: X 70% · Y 40%")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "게스트 편집자" } });
+    fireEvent.change(screen.getByLabelText("의견"), { target: { value: "말풍선 간격을 넓혀 주세요" } });
+    fireEvent.click(screen.getByRole("button", { name: "댓글 기록" }));
+
+    await waitFor(() => expect(submitProductionExternalReview).toHaveBeenCalledWith(
+      "project-1",
+      "review-1",
+      expect.objectContaining({
+        reviewerName: "게스트 편집자",
+        decision: "comment",
+        note: "[pin: 70%, 40%] 말풍선 간격을 넓혀 주세요",
+      }),
+    ));
+    expect(await screen.findByText("X 70% · Y 40%")).toBeTruthy();
+    expect(screen.getByText("말풍선 간격을 넓혀 주세요")).toBeTruthy();
+  });
+
+  it("mode=pin-comment 쿼리 시 핀 코멘트 전용 무좌석 게스트 배지를 표시한다", async () => {
+    getProductionExternalReview.mockResolvedValue(reviewView);
+    render(
+      <MemoryRouter initialEntries={["/production/review/project-1/review-1?token=" + "a".repeat(64) + "&mode=pin-comment&seat=guest-zero"]}>
+        <Routes>
+          <Route path="/production/review/:projectId/:reviewId" element={<ProductionExternalReviewPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("핀 코멘트 전용 · 무좌석 게스트 (0석)")).toBeTruthy();
+  });
 });

@@ -237,7 +237,7 @@ export function PublicCollectionPage() {
           <div className="flex min-w-0 items-start gap-4">
             <CollectionIcon value={snapshot.emoji} size="lg" />
             <div className="min-w-0">
-              <p className="eyebrow text-accent">PUBLIC COLLECTION SNAPSHOT</p>
+              <p className="eyebrow text-accent">{bt("공개 컬렉션 모음", "PUBLIC COLLECTION SNAPSHOT")}</p>
               <h1 className="mt-2 break-words text-3xl font-bold tracking-tight text-fg [word-break:keep-all]">{snapshot.name}</h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2 [word-break:keep-all]">{snapshot.description}</p>
               <p className="mt-3 text-xs text-fg-3 [word-break:keep-all]">
@@ -248,7 +248,7 @@ export function PublicCollectionPage() {
               </p>
               <p
                 data-testid="public-collection-share-url"
-                className="mt-1.5 truncate font-mono text-xs text-fg-3"
+                className="mt-1.5 truncate text-xs text-fg-3"
               >
                 {liveSharePath}
               </p>

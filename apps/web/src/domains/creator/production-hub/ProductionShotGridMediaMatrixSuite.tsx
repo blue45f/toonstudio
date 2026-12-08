@@ -131,7 +131,7 @@ export function ProductionShotGridMediaMatrixSuite() {
       ),
     );
     setHandoffBanner(
-      "선택한 컷 버전의 업스트림 소재 핀을 최신 PublishedFile 리비전으로 일괄 리바인딩하고 새 리비전(REV)으로 승격했어요.",
+      "선택한 컷의 공용 소재 연결을 최신 버전으로 일괄 업데이트하고 검수 중 상태로 올렸어요.",
     );
   };
 
@@ -147,7 +147,7 @@ export function ProductionShotGridMediaMatrixSuite() {
           : asset,
       ),
     );
-    setHandoffBanner("업스트림 소재의 신규 리비전을 퍼블리시했어요. 하위 컷 버전의 Out-of-Date 경고를 확인하세요.");
+    setHandoffBanner("공용 소재의 새 버전을 등록했어요. 하위 컷의 이전 소재 알림을 확인하세요.");
   };
 
   const handleMatrixStatusChange = (
@@ -160,18 +160,18 @@ export function ProductionShotGridMediaMatrixSuite() {
     if (result.autoPromotedStep) {
       const promotedMeta = getShotGridStepMeta(result.autoPromotedStep);
       setHandoffBanner(
-        `${cutCode}의 ${getShotGridStepMeta(step).labelKo} 공정이 승인/확정되어 후속 공정 '${promotedMeta.labelKo}' 상태가 자동으로 [WTG → RDY(착수 가능)]로 인계됐어요.`,
+        `${cutCode}의 ${getShotGridStepMeta(step).labelKo} 공정이 승인/확정되어 후속 공정 '${promotedMeta.labelKo}' 상태가 자동으로 [대기 → 작업 가능]으로 이어졌어요.`,
       );
     } else {
       setHandoffBanner(
-        `${cutCode} · ${getShotGridStepMeta(step).labelKo} 상태가 [${getShotGridStatusMeta(nextStatus).shortCode}]로 변경됐어요.`,
+        `${cutCode} · ${getShotGridStepMeta(step).labelKo} 상태가 [${getShotGridStatusMeta(nextStatus).labelKo}]로 변경됐어요.`,
       );
     }
   };
 
   return (
     <section
-      aria-label="샷그리드 미디어 버전 계보 및 파이프라인 매트릭스 스위트"
+      aria-label="컷 버전 이력 및 공용 소재 최신 반영 현황"
       data-testid="shotgrid-version-lineage-suite"
       className="rounded-2xl border border-line bg-card p-5 shadow-xs space-y-5"
     >
@@ -179,14 +179,14 @@ export function ProductionShotGridMediaMatrixSuite() {
         <div>
           <div className="flex items-center gap-2">
             <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
-              ShotGrid / Flow Production Tracking 내재화
+              컷 버전 이력 · 공용 소재 최신 반영 현황
             </span>
             <span className="text-xs text-fg-3">
-              고사양 미디어 버전 · PublishedFile 소재 계보 · Screening Room 슬레이트
+              컷별 완성본 · 공용 배경·캐릭터 연결 · 컷 정보 표기판
             </span>
           </div>
           <h3 className="mt-1 text-base font-bold text-fg">
-            컷 미디어 버전 트리 & 업스트림 소재 리비전 계보(Lineage) 관제실
+            컷 버전 이력 &amp; 공용 소재 최신 반영 현황
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -197,7 +197,7 @@ export function ProductionShotGridMediaMatrixSuite() {
             전체 파이프라인 공정률: {matrixSummary.overallProgressPercent}%
           </span>
           <span className="rounded-lg border border-line bg-raised px-2.5 py-1.5 text-fg-2">
-            착수 가능(RDY) {matrixSummary.readyToStartCount} · 검수 대기(REV) {matrixSummary.pendingReviewCount} · 보완 권고(CBB) {matrixSummary.cbbCount}
+            작업 가능 {matrixSummary.readyToStartCount} · 검수 중 {matrixSummary.pendingReviewCount} · 보완 권장 {matrixSummary.cbbCount}
           </span>
           <button
             type="button"
@@ -205,7 +205,7 @@ export function ProductionShotGridMediaMatrixSuite() {
             onClick={() => slateDialogRef.current?.showModal()}
             className="rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 font-semibold text-accent hover:bg-accent/20"
           >
-            Burn-in Slate 전체 규격 보기
+            컷 정보 표기판 상세 보기
           </button>
         </div>
       </header>
@@ -220,7 +220,7 @@ export function ProductionShotGridMediaMatrixSuite() {
         </div>
       ) : null}
 
-      {/* 1. Screening Room 미디어 버전 선택 & PublishedFile 업스트림 에셋 계보 검사 */}
+      {/* 1. 컷 버전 선택 & 공용 소재 최신 여부 검사 */}
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="lg:col-span-5 space-y-3 rounded-xl border border-line bg-panel p-4">
           <div className="flex items-center justify-between">
@@ -278,15 +278,15 @@ export function ProductionShotGridMediaMatrixSuite() {
           </div>
         </div>
 
-        {/* 선택된 버전의 Burn-in Slate 및 업스트림 의존성 계보(Lineage) */}
+        {/* 선택된 버전의 컷 정보 표기판 및 연결 공용 소재 현황 */}
         <div className="lg:col-span-7 space-y-3 rounded-xl border border-line bg-panel p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-                선택 버전 소재 계보(PublishedFile Lineage) & 슬레이트
+                선택 버전 공용 소재 연결 현황 &amp; 컷 정보 표기판
               </h4>
               <p className="text-xs text-fg-3">
-                3D 배경·캐릭터 시트 업스트림 리비전 불일치 시 즉시 감지하여 리바인딩해요.
+                3D 배경·캐릭터 시트 공용 소재가 새로 바뀌면 바로 감지해 최신 버전으로 맞춰요.
               </p>
             </div>
             {!lineageHealth.isUpToDate ? (
@@ -296,12 +296,12 @@ export function ProductionShotGridMediaMatrixSuite() {
                 onClick={() => handleSyncUpstreamPins(selectedVersion.versionId)}
                 className="rounded-lg bg-warn px-3 py-1.5 text-xs font-bold text-canvas hover:opacity-90"
               >
-                최신 업스트림 소재로 일괄 리바인딩 (+v00{selectedVersion.revisionNumber + 1})
+                최신 공용 소재로 한 번에 맞추기 (+v00{selectedVersion.revisionNumber + 1})
               </button>
             ) : null}
           </div>
 
-          {/* Burn-in Slate 미니 프리뷰 */}
+          {/* 컷 정보 표기판 미니 프리뷰 */}
           <div
             data-testid="shotgrid-burnin-slate-preview"
             className="rounded-xl border border-line bg-canvas p-3.5 font-mono text-xs text-fg space-y-2"
@@ -328,7 +328,7 @@ export function ProductionShotGridMediaMatrixSuite() {
             </div>
           </div>
 
-          {/* 참조 중인 PublishedFile 에셋 목록 */}
+          {/* 연결된 공용 소재 목록 */}
           <div className="grid gap-2 sm:grid-cols-2">
             {publishedAssets.map((asset) => {
               const pin = selectedVersion.upstreamPins.find((p) => p.assetId === asset.assetId);
@@ -351,7 +351,7 @@ export function ProductionShotGridMediaMatrixSuite() {
                       onClick={() => handlePublishNewAssetRevision(asset.assetId)}
                       className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2 hover:text-fg"
                     >
-                      +신규 리비전 배포(v{asset.latestRevision + 1})
+                      +새 버전 배포(v{asset.latestRevision + 1})
                     </button>
                   </div>
                   <p className="mt-0.5 font-medium text-fg">{asset.assetName}</p>
@@ -370,11 +370,11 @@ export function ProductionShotGridMediaMatrixSuite() {
         </div>
       </div>
 
-      {/* 2. A/B 버전 리비전 스펙 비교기 */}
+      {/* 2. A/B 버전 사양 비교기 */}
       <div className="rounded-xl border border-line bg-panel p-4 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-            Screening Room A/B 리비전 사양 비교기
+            A/B 버전 사양 비교기
           </h4>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <label className="flex items-center gap-1 text-fg-2">
@@ -459,7 +459,7 @@ export function ProductionShotGridMediaMatrixSuite() {
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-            컷 × 파이프라인 스텝 상태 매트릭스 (선행 공정 승인 시 후행 WTG → RDY 자동 인계)
+            컷 × 공정 단계 상태 표 (선행 공정 승인 시 다음 단계 대기 → 작업 가능 자동 전환)
           </h4>
         </div>
         <div
@@ -521,7 +521,7 @@ export function ProductionShotGridMediaMatrixSuite() {
                             const optMeta = getShotGridStatusMeta(code);
                             return (
                               <option key={code} value={code}>
-                                {optMeta.shortCode} ({optMeta.labelKo})
+                                {optMeta.labelKo}
                               </option>
                             );
                           })}
@@ -553,7 +553,7 @@ export function ProductionShotGridMediaMatrixSuite() {
         <div className="space-y-4">
           <div className="flex items-center justify-between border-b border-line pb-3">
             <h4 id={slateDialogTitleId} className="text-sm font-bold text-fg">
-              ShotGrid Screening Room · Burn-in Slate 상세 규격
+              컷 정보 표기판 상세 규격
             </h4>
             <button
               type="button"

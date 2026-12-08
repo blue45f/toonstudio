@@ -8,7 +8,12 @@ import { LoadingState } from "@/shared/components/LoadingState";
 import type { WorkflowVisual } from "@/shared/components/site-experience/workflow-illustration";
 import { SitePageArt } from "@/domains/legal/public/site-page-art";
 
-import { INTEGRATION_CATEGORY_LABELS, INTEGRATION_PROVIDER_STATUS_LABELS } from "./integration-platform-copy";
+import {
+  formatIntegrationCapability,
+  formatIntegrationConnectionMode,
+  INTEGRATION_CATEGORY_LABELS,
+  INTEGRATION_PROVIDER_STATUS_LABELS,
+} from "./integration-platform-copy";
 import type { IntegrationProviderStatus } from "./integration-platform-types";
 
 const NAVIGATION = [
@@ -99,19 +104,19 @@ export function ProviderCard({ provider }: { provider: IntegrationProviderStatus
       <div className="mt-4 flex flex-wrap gap-1.5">
         {provider.capabilities.slice(0, 5).map((capability) => (
           <span key={capability} className="rounded-full border border-line px-2 py-1 text-xs text-fg-3">
-            {capability}
+            {formatIntegrationCapability(capability)}
           </span>
         ))}
       </div>
       <p className="mt-4 text-xs leading-5 text-fg-3">{provider.statusReason}</p>
       <div className="mt-auto pt-5">
         {provider.existingPath ? (
-          <Link className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold text-accent" to={provider.existingPath}>
+          <Link className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold text-accent" to={provider.existingPath}>
             기존 기능 열기 <ArrowUpRight size={14} aria-hidden />
           </Link>
         ) : (
-          <span className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-medium text-fg-2">
-            <Settings2 size={14} aria-hidden /> {provider.connectionMode}
+          <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-medium text-fg-2">
+            <Settings2 size={14} aria-hidden /> {formatIntegrationConnectionMode(provider.connectionMode)}
           </span>
         )}
       </div>

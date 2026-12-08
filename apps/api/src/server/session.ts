@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { createHmac, randomUUID, timingSafeEqual } from "crypto";
+import { isUpstashRestConfigured, upstashGet, upstashSetEx } from "./upstash-rest-cache";
 
 import {
   STUDIO_LIVE_AUTH_TICKET_MAX_CODE_UNITS,
@@ -390,8 +391,13 @@ export function verifySession(token: string | null | undefined): string | null {
 export const SESSION_USER_CACHE_TTL_MS = 30_000;
 export const SESSION_USER_CACHE_MAX_ENTRIES = 500;
 
-type SessionUserCacheEntry = { value: unknown; expiresAt: number };
+type SessionUserCacheEntry = { value: unknown; cachedAt: number; expiresAt: number };
 const SESSION_USER_CACHE = new Map<string, SessionUserCacheEntry>();
+
+function sessionUserRevocationKey(userId: string): string {
+  const baseId = userId.includes(":") ? userId.slice(0, userId.indexOf(":")) : userId;
+  return `toonstudio:session-rev:${baseId}`;
+}
 
 // 가득 찼을 때: 만료 항목 → 가장 오래 사용되지 않은 항목(Map 앞쪽) 순으로 정리(LRU성).
 function pruneSessionUserCache(now: number) {
@@ -416,14 +422,26 @@ export async function getSessionUserCached<T>(
   const now = Date.now();
   const hit = SESSION_USER_CACHE.get(userId);
   if (hit && hit.expiresAt > now) {
-    // LRU 터치: 최근 사용 항목을 Map 뒤로 보내 정리 시 오래된 항목부터 빠지게 한다.
-    SESSION_USER_CACHE.delete(userId);
-    SESSION_USER_CACHE.set(userId, hit);
-    return hit.value as T;
+    if (isUpstashRestConfigured()) {
+      const revoked = await upstashGet(sessionUserRevocationKey(userId));
+      const revokedAt = revoked.ok && revoked.value ? Number(revoked.value) : 0;
+      if (Number.isFinite(revokedAt) && revokedAt >= hit.cachedAt) {
+        SESSION_USER_CACHE.delete(userId);
+      } else {
+        SESSION_USER_CACHE.delete(userId);
+        SESSION_USER_CACHE.set(userId, hit);
+        return hit.value as T;
+      }
+    } else {
+      // LRU 터치: 최근 사용 항목을 Map 뒤로 보내 정리 시 오래된 항목부터 빠지게 한다.
+      SESSION_USER_CACHE.delete(userId);
+      SESSION_USER_CACHE.set(userId, hit);
+      return hit.value as T;
+    }
   }
   const value = await loader(userId);
   pruneSessionUserCache(now);
-  SESSION_USER_CACHE.set(userId, { value, expiresAt: now + ttlMs });
+  SESSION_USER_CACHE.set(userId, { value, cachedAt: Date.now(), expiresAt: now + ttlMs });
   return value;
 }
 
@@ -433,6 +451,9 @@ export function invalidateSessionUser(userId: string | null | undefined): void {
   SESSION_USER_CACHE.delete(userId);
   for (const key of SESSION_USER_CACHE.keys()) {
     if (key.startsWith(`${userId}:`)) SESSION_USER_CACHE.delete(key);
+  }
+  if (isUpstashRestConfigured()) {
+    void upstashSetEx(sessionUserRevocationKey(userId), String(Date.now()), SESSION_USER_CACHE_TTL_MS);
   }
 }
 

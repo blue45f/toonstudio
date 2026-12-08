@@ -81,7 +81,13 @@ function SourceList<T>({ label, items, name, itemKey, renderItem, initiallyOpen 
   );
 }
 
-function SourceContent({ source, renderCameraAction }: { readonly source: StudioBg3dSkpSceneSource; readonly renderCameraAction: (pageKey: string) => ReactNode }) {
+function SourceContent({
+  source,
+  renderCameraAction,
+}: {
+  readonly source: StudioBg3dSkpSceneSource;
+  readonly renderCameraAction: (pageKey: string, isPerspective: boolean, fovDegrees: number) => ReactNode;
+}) {
   const t = useT();
   if (source.status === "legacy") return <p data-testid="bg3d-skp-source-legacy" role="status" className="rounded-lg border border-line bg-panel p-3 text-fg-2">{t("studio.bg3d.skpSource.legacy", "이 자산에는 원본 장면 정보가 기록되어 있지 않아요. 기존 가져오기 자산은 원본 카메라·태그 정보를 확인할 수 없어요.")}</p>;
   if (source.status === "unavailable") return <div data-testid="bg3d-skp-source-unavailable" className="space-y-1 rounded-lg border border-line bg-panel p-3 text-fg-2">
@@ -106,7 +112,8 @@ function SourceContent({ source, renderCameraAction }: { readonly source: Studio
         {page.eye && page.target ? <>
           <p className="text-fg-2">{page.parallel ? t("studio.bg3d.skpSource.parallel", "평행 투영") : t("studio.bg3d.skpSource.perspective", "원근 투영")}</p>
           <p className="text-fg-2">{t("studio.bg3d.skpSource.originalFov", { value: page.fov }, "원본 FOV {value}° · 기준 미확인")}</p>
-          {page.parallel ? <><p className="text-fg-2">{t("studio.bg3d.skpSource.originalOrthoHeight", { value: page.orthoHeight }, "원본 평행 높이 {value} in")}</p>{renderCameraAction(page.key)}</> : null}
+          {page.parallel ? <p className="text-fg-2">{t("studio.bg3d.skpSource.originalOrthoHeight", { value: page.orthoHeight }, "원본 평행 높이 {value} in")}</p> : null}
+          {renderCameraAction(page.key, !page.parallel, page.fov)}
         </> : <p className="text-fg-2">{t("studio.bg3d.skpSource.noSavedCamera", "저장된 카메라 정보 없음")}</p>}
       </>} />
     <SourceList label={t("studio.bg3d.skpSource.tagLabel", "태그")} items={manifest.tags.items} name={(tag) => tag.name} itemKey={(tag) => tag.key}
@@ -129,6 +136,7 @@ function SkpSourceInfoScope({ disabled = false, selection, onReadSource, onApply
   const busy = useRef(false);
   const [readState, setReadState] = useState<ReadState>({ status: "idle" });
   const [downloadState, setDownloadState] = useState<DownloadState>("idle");
+  const [allowPerspectiveFov, setAllowPerspectiveFov] = useState(false);
   const [cameraState, setCameraState] = useState<{ readonly loading: boolean; readonly message: string; readonly error: boolean }>({ loading: false, message: "", error: false });
   useEffect(() => {
     mounted.current = true;
@@ -177,16 +185,22 @@ function SkpSourceInfoScope({ disabled = false, selection, onReadSource, onApply
       if (mounted.current && request === requestSequence.current) setDownloadState("error");
     }
   };
-  const applyCamera = async (pageKey: string) => {
+  const applyCamera = async (pageKey: string, isPerspective = false) => {
     if (!source || busy.current || cameraDisabled || disabled || !selection?.scopeKey || !onApplyCamera) return;
     busy.current = true;
     const request = requestSequence.current;
     setCameraState({ loading: true, message: "", error: false });
     try {
-      const result = await onApplyCamera({ scopeKey: selection.scopeKey, pageKey });
+      const result = await onApplyCamera({
+        scopeKey: selection.scopeKey,
+        pageKey,
+        ...(isPerspective ? { allowPerspectiveVerticalFovEstimate: true } : {}),
+      });
       if (!mounted.current || request !== requestSequence.current) return;
       setCameraState({ loading: false, error: !result.ok, message: result.ok
-        ? t("studio.bg3d.skpSource.cameraApplied", { name: result.pageName }, "파서가 읽은 평행 카메라 ‘{name}’를 적용했어요. 다른 Page 상태는 적용하지 않았어요.")
+        ? isPerspective
+          ? t("studio.bg3d.skpSource.perspectiveCameraApplied", { name: result.pageName }, "원근 카메라 ‘{name}’의 구도를 세로 화각 추정으로 적용했어요.")
+          : t("studio.bg3d.skpSource.cameraApplied", { name: result.pageName }, "파서가 읽은 평행 카메라 ‘{name}’를 적용했어요. 다른 Page 상태는 적용하지 않았어요.")
         : translateCurrentStaticSourceText("domains.creator.bg3d.skpSource.cameraFailure", "ko", result.messageKo) });
     } catch {
       if (mounted.current && request === requestSequence.current) setCameraState({ loading: false, error: true, message: t("studio.bg3d.skpSource.cameraError", "원본 카메라를 적용하지 못했어요. 다시 시도하세요.") });
@@ -207,10 +221,29 @@ function SkpSourceInfoScope({ disabled = false, selection, onReadSource, onApply
     {!blockedReason && loading ? <p role="status" aria-live="polite" className="text-fg-2">{t("studio.bg3d.skpSource.loading", "선택 모델의 원본 정보를 읽고 있어요.")}</p> : null}
     {!blockedReason && readState.status === "error" ? <p role="alert" className="text-danger">{readState.message}</p> : null}
     {source ? <div className="space-y-3">
-      <SourceContent source={source} renderCameraAction={(pageKey) => onApplyCamera ? <button type="button" className={BUTTON}
-        disabled={cameraDisabled || disabled || cameraState.loading} onClick={() => { void applyCamera(pageKey); }}>
-        {cameraState.loading ? t("studio.bg3d.skpSource.applyingCamera", "평행 카메라 적용 중") : t("studio.bg3d.skpSource.applyCamera", "이 평행 카메라 적용")}
-      </button> : null} />
+      {source.status === "available" && source.manifest.pages.items.some((p) => !p.parallel && p.eye && p.target) && onApplyCamera ? (
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-fg-2">
+          <input
+            type="checkbox"
+            checked={allowPerspectiveFov}
+            onChange={(event) => setAllowPerspectiveFov(event.target.checked)}
+            className="size-4 accent-accent"
+          />
+          <span>원근 장면 FOV를 세로 화각 기준으로 추정 적용하기</span>
+        </label>
+      ) : null}
+      <SourceContent source={source} renderCameraAction={(pageKey, isPerspective) => {
+        if (!onApplyCamera) return null;
+        if (isPerspective && !allowPerspectiveFov) return null;
+        return (
+          <button type="button" className={BUTTON}
+            disabled={cameraDisabled || disabled || cameraState.loading} onClick={() => { void applyCamera(pageKey, isPerspective); }}>
+            {cameraState.loading
+              ? (isPerspective ? "원근 카메라 적용 중" : t("studio.bg3d.skpSource.applyingCamera", "평행 카메라 적용 중"))
+              : (isPerspective ? "이 원근 카메라 추정 적용" : t("studio.bg3d.skpSource.applyCamera", "이 평행 카메라 적용"))}
+          </button>
+        );
+      }} />
       {cameraState.message ? <p role={cameraState.error ? "alert" : "status"} className={cameraState.error ? "text-danger" : "text-fg-2"}>{cameraState.message}</p> : null}
       <button type="button" onClick={() => { void downloadSource(); }} disabled={downloadState === "loading"} className={BUTTON}><FileDown className="size-4" aria-hidden />{t("studio.bg3d.skpSource.download", "검증된 원본 정보 JSON 내려받기")}</button>
       {downloadState === "requested" ? <p role="status" className="text-fg-2">{t("studio.bg3d.skpSource.downloadRequested", "원본 정보 JSON 다운로드를 요청했어요.")}</p> : null}

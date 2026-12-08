@@ -8,6 +8,13 @@
  */
 
 import {
+  POLYLINE_ERASE_FLAG_CLOSED,
+  POLYLINE_ERASE_FLAG_REFER_OTHER,
+  POLYLINE_ERASE_FLAG_SELF_INTERSECT,
+  POLYLINE_ERASE_FLAG_TARGET,
+  tryWasmPolylineIntersectEraseSpansF32,
+} from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+import {
   DEFAULT_MERGE_CUT_EPS,
   aabbsOverlap,
   clamp01,
@@ -441,6 +448,133 @@ export function eraseVectorPolylinesAtIntersections(
   }
 
   const indexedList = strokes.map(indexPolylineStroke);
+
+  // Rust WASM 고속 평면 교차 + 최근접 교차 구간 지우개 경로 (미예열 시 순수 JS로 무중단 폴백)
+  let totalPts = 0;
+  for (const s of strokes) totalPts += s.points.length;
+  const ptsXy = new Float32Array(totalPts * 2);
+  const halfWidths = includeStrokeWidth ? new Float32Array(totalPts) : null;
+  const strokeMeta = new Uint32Array(strokes.length * 4);
+  const referOther = options.referOtherStrokes ?? true;
+  const includeSelf = options.includeSelfIntersections ?? true;
+  let ptCursor = 0;
+  for (let si = 0; si < strokes.length; si += 1) {
+    const st = strokes[si]!;
+    const isTarget = !targetScope || targetScope.has(st.id);
+    const flags =
+      (st.closed ? POLYLINE_ERASE_FLAG_CLOSED : 0)
+      | (isTarget ? POLYLINE_ERASE_FLAG_TARGET : 0)
+      | (referOther ? POLYLINE_ERASE_FLAG_REFER_OTHER : 0)
+      | (includeSelf ? POLYLINE_ERASE_FLAG_SELF_INTERSECT : 0);
+    strokeMeta[si * 4] = ptCursor;
+    strokeMeta[si * 4 + 1] = st.points.length;
+    strokeMeta[si * 4 + 2] = flags;
+    strokeMeta[si * 4 + 3] = 0;
+    for (let pi = 0; pi < st.points.length; pi += 1) {
+      const p = st.points[pi]!;
+      ptsXy[ptCursor * 2] = p.x;
+      ptsXy[ptCursor * 2 + 1] = p.y;
+      if (halfWidths) halfWidths[ptCursor] = finiteNumber(p.width, 0) * 0.5;
+      ptCursor += 1;
+    }
+  }
+  const eraserXy = new Float32Array(eraserPath.length * 2);
+  for (let ei = 0; ei < eraserPath.length; ei += 1) {
+    eraserXy[ei * 2] = eraserPath[ei]!.x;
+    eraserXy[ei * 2 + 1] = eraserPath[ei]!.y;
+  }
+  const modeCode = mode === "whole-stroke" ? 1 : mode === "touched-area" ? 2 : 0;
+  const policyCode = hitPolicy === "all-touched-spans" ? 1 : 0;
+  const params6 = new Float32Array([
+    radiusPx,
+    Math.max(1e-12, finiteNumber(options.intersectionEpsilon, 1e-6)),
+    mergeCutEps,
+    minRemainingLength,
+    modeCode,
+    policyCode,
+  ]);
+  const wasmRes = tryWasmPolylineIntersectEraseSpansF32(
+    ptsXy,
+    strokeMeta,
+    strokes.length,
+    eraserXy,
+    halfWidths,
+    params6,
+    Math.max(64, totalPts * 2 + strokes.length * 4),
+    Math.max(64, totalPts * 4),
+  );
+  if (wasmRes) {
+    const spansByStroke = new Map<number, Array<{ startArc: number; endArc: number; untouched: boolean; wrapsSeam: boolean }>>();
+    for (let k = 0; k < wasmRes.keptCount; k += 1) {
+      const si = Math.round(wasmRes.keptSpans[k * 4] ?? -1);
+      const startArc = wasmRes.keptSpans[k * 4 + 1] ?? 0;
+      const endArc = wasmRes.keptSpans[k * 4 + 2] ?? 0;
+      const flagBits = Math.round(wasmRes.keptSpans[k * 4 + 3] ?? 0);
+      const list = spansByStroke.get(si) ?? [];
+      list.push({ startArc, endArc, untouched: (flagBits & 2) !== 0, wrapsSeam: (flagBits & 1) !== 0 });
+      spansByStroke.set(si, list);
+    }
+    const wasmStrokes: VectorPolylineStroke[] = [];
+    const wasmRemoved: string[] = [];
+    let wasmSplit = 0;
+    for (let si = 0; si < indexedList.length; si += 1) {
+      const indexed = indexedList[si]!;
+      const kept = spansByStroke.get(si);
+      if (!kept || kept.length === 0) {
+        wasmRemoved.push(indexed.stroke.id);
+        continue;
+      }
+      if (kept.length === 1 && kept[0]!.untouched) {
+        wasmStrokes.push(indexed.stroke);
+        continue;
+      }
+      const rebuilt = materializeKeptSpans(
+        indexed,
+        kept.map((sp) => ({ startArc: sp.startArc, endArc: sp.endArc, wrapsSeam: sp.wrapsSeam })),
+        minRemainingLength,
+      );
+      if (rebuilt.length === 0) wasmRemoved.push(indexed.stroke.id);
+      else {
+        if (rebuilt.length > 1) wasmSplit += 1;
+        wasmStrokes.push(...rebuilt);
+      }
+    }
+    const wasmIx: PolylineIntersectionRecord[] = [];
+    for (let i = 0; i < wasmRes.intersectionCount; i += 1) {
+      const o = i * 10;
+      const sa = Math.round(wasmRes.intersections[o] ?? 0);
+      const sb = Math.round(wasmRes.intersections[o + 4] ?? 0);
+      const strokeA = strokes[sa];
+      const strokeB = strokes[sb];
+      if (!strokeA || !strokeB) continue;
+      wasmIx.push({
+        strokeAId: strokeA.id,
+        segmentAIndex: Math.round(wasmRes.intersections[o + 1] ?? 0),
+        tA: wasmRes.intersections[o + 2] ?? 0,
+        arcA: wasmRes.intersections[o + 3] ?? 0,
+        strokeBId: strokeB.id,
+        segmentBIndex: Math.round(wasmRes.intersections[o + 5] ?? 0),
+        tB: wasmRes.intersections[o + 6] ?? 0,
+        arcB: wasmRes.intersections[o + 7] ?? 0,
+        point: { x: wasmRes.intersections[o + 8] ?? 0, y: wasmRes.intersections[o + 9] ?? 0 },
+        selfIntersection: sa === sb,
+      });
+    }
+    return {
+      strokes: wasmStrokes,
+      intersections: wasmIx,
+      erasedSpanCount: wasmRes.stats[1] ?? 0,
+      splitStrokeCount: wasmSplit,
+      removedStrokeIds: wasmRemoved,
+      stats: {
+        strokePairsTested: wasmRes.stats[3] ?? 0,
+        strokePairsCulledByAabb: wasmRes.stats[4] ?? 0,
+        segmentPairsTested: wasmRes.stats[5] ?? 0,
+        segmentPairsCulledByAabb: wasmRes.stats[6] ?? 0,
+      },
+    };
+  }
+
   const intersectionPass =
     mode === "up-to-intersection"
       ? findPolylineIntersections(strokes, options)

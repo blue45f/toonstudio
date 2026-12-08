@@ -4,12 +4,15 @@ import { BadgeCheck, Check, ChevronDown, Minus } from "lucide-react";
 import { MEMBERSHIP_ECONOMY_POLICY, MEMBERSHIP_PLAN_POLICIES } from "@toonstudio/core/membership-wallet";
 
 import { CountUp, PulseCta, TiltCard } from "@/domains/marketing/PricingPolish";
+import { CreditSubscriptionSynergyCard } from "@/domains/marketing/membership/CreditSubscriptionSynergyCard";
 import { PricingWorkstyleMatcher } from "@/domains/marketing/PricingWorkstyleMatcher";
 import {
   getDefaultInputForWorkstyle,
   matchMembershipPlanByWorkstyle,
   type PricingWorkstyleInput,
 } from "@/domains/marketing/pricing-workstyle-matcher";
+import { AppBreadcrumb } from "@/app/components/breadcrumb";
+import { resolveBreadcrumbTrail } from "@/app/routes/route-breadcrumb";
 import { LAYOUT_TOKENS } from "@/shared/components/layout/layout-tokens";
 import { HeroBlock, PageShell, SectionContainer } from "@/shared/components/layout";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -224,11 +227,16 @@ export function PricingPage() {
   return (
     <PageShell
       hero={
-        <HeroBlock
-          eyebrow={t(COPY.eyebrow)}
-          title={title}
-          lede={description}
-        />
+        <>
+          <div className="pt-4">
+            <AppBreadcrumb items={resolveBreadcrumbTrail("/pricing")} />
+          </div>
+          <HeroBlock
+            eyebrow={t(COPY.eyebrow)}
+            title={title}
+            lede={description}
+          />
+        </>
       }
     >
       {!MEMBERSHIP_ECONOMY_POLICY.paymentsEnabled ? (
@@ -372,6 +380,14 @@ export function PricingPage() {
             </tbody>
           </table>
         </div>
+      </SectionContainer>
+
+      <SectionContainer
+        id="credit-synergy-section"
+        spacing="compact"
+        className="mx-auto max-w-6xl"
+      >
+        <CreditSubscriptionSynergyCard />
       </SectionContainer>
 
       <SectionContainer

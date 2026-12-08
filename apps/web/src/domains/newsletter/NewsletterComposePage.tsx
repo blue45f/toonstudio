@@ -56,8 +56,8 @@ const CAMPAIGN_TEMPLATE_OPTIONS: readonly {
     id: "new-episode-drop",
     ko: "신규 회차 업로드 알림",
     en: "New Episode Drop",
-    detailKo: "새 에피소드 대표 컷 미리보기와 바로 읽기 CTA를 포함한 주간 연재 발송 포맷",
-    detailEn: "Weekly release digest featuring key panel preview and direct episode reader CTA",
+    detailKo: "새 에피소드 대표 컷 미리보기와 바로 읽기 버튼을 포함한 주간 연재 발송 포맷",
+    detailEn: "Weekly release digest featuring key panel preview and direct episode reader link",
   },
   {
     id: "behind-the-scenes-sketch",
@@ -91,7 +91,7 @@ const AUDIENCE_SEGMENT_OPTIONS: readonly {
   },
   {
     id: "superfan-top10pct",
-    ko: "상위 10% 열혈 팬 세그먼트",
+    ko: "상위 10% 열혈 팬 그룹",
     en: "Top 10% Superfans",
     detailKo: "최근 5회 연속 열람·완독률을 기록한 상위 10% 코어 독자층에 우선 발송해요.",
     detailEn: "Targets the top 10% core readers with 5+ consecutive issue opens and full reads.",
@@ -362,7 +362,7 @@ export function NewsletterComposePage() {
           <span className="text-xs font-semibold text-accent">
             {pickLang("캠페인 템플릿 · 독자 분류 미리보기", "Campaign template and audience preview")}
           </span>
-          <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-3">
+          <span className="rounded-lg border border-line bg-panel px-3 py-1.5 text-xs text-fg-3">
             {t("미리보기 전용 · 실제 발송 대상에 반영되지 않음", "Preview only · does not change recipients")}
           </span>
         </div>
@@ -397,10 +397,10 @@ export function NewsletterComposePage() {
         <div
           className="mt-2 flex flex-wrap items-center gap-2"
           role="group"
-          aria-label={pickLang("수신 독자 세그먼트", "Audience segment")}
+          aria-label={pickLang("수신 독자 그룹", "Audience group")}
         >
           <span className="text-xs font-semibold text-fg-2">
-            {pickLang("독자 세그먼트", "Segment")}
+            {pickLang("독자 그룹", "Audience")}
           </span>
           {AUDIENCE_SEGMENT_OPTIONS.map((item) => {
             const active = item.id === audienceSegment;
@@ -425,7 +425,7 @@ export function NewsletterComposePage() {
         <p
           data-testid="newsletter-compose-rea-status"
           aria-live="polite"
-          className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg"
+          className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs leading-relaxed text-fg [word-break:keep-all]"
         >
           {pickLang(
             `${activeTemplate.ko} + ${activeSegment.ko} · ${activeTemplate.detailKo} (${activeSegment.detailKo})`,
@@ -488,10 +488,10 @@ export function NewsletterComposePage() {
                   `현재 구독자 ${formatCount(subscriberCount)}명`,
                   `${formatCount(subscriberCount)} subscribers`,
                 )}
-                <span className="text-xs text-fg-3">
+                <span className="text-xs text-fg-3 [word-break:keep-all]">
                   {t(
-                    "(데모 기준 + 이 브라우저 구독 합산, 서버 집계 연결 전 로컬 기준)",
-                    "(demo baseline plus this browser's subscriptions, local until server counts are connected)",
+                    "(기본 안내 수와 이 브라우저의 구독을 합산한 표시 수치예요)",
+                    "(Includes starter sample count plus subscriptions in this browser)",
                   )}
                 </span>
               </p>
@@ -666,6 +666,27 @@ export function NewsletterComposePage() {
             <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
               <Eye size={16} className="text-accent" /> {t("메일 미리보기", "Email preview")}
             </h2>
+            <div className="mt-3 rounded-xl border border-line/70 bg-card/60 p-3">
+              <p className="mb-1.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+                {t("수신 메일 구성 배치", "Delivered email layout preview")}
+              </p>
+              <svg viewBox="0 0 360 92" className="h-auto w-full max-w-md text-fg-2" aria-hidden="true">
+                <rect x="4" y="4" width="352" height="84" rx="10" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.24" strokeWidth="1.2" />
+                <g className="text-accent">
+                  <rect x="16" y="14" width="84" height="14" rx="7" fill="currentColor" fillOpacity="0.18" />
+                  <text x="58" y="24" textAnchor="middle" fill="currentColor" fontSize="8.5" fontWeight="700">
+                    {t("작가 소식지", "Author Note")}
+                  </text>
+                </g>
+                <rect x="16" y="34" width="210" height="9" rx="4.5" fill="currentColor" fillOpacity="0.52" />
+                <rect x="16" y="49" width="324" height="6" rx="3" fill="currentColor" fillOpacity="0.22" />
+                <rect x="16" y="59" width="286" height="6" rx="3" fill="currentColor" fillOpacity="0.22" />
+                <line x1="16" y1="71" x2="340" y2="71" stroke="currentColor" strokeOpacity="0.18" strokeWidth="1" />
+                <text x="16" y="82" fill="currentColor" fontSize="8" fillOpacity="0.72">
+                  {t("하단: 발신자 안내 및 구독 해지 링크", "Footer: author info & unsubscribe link")}
+                </text>
+              </svg>
+            </div>
             <div className="mt-4 rounded-xl border border-line bg-card p-5">
               <p className="text-xs text-fg-3">
                 {t("보낸 사람", "From")}: {preview.fromName || t("(작가 이름)", "(author name)")}
@@ -685,10 +706,10 @@ export function NewsletterComposePage() {
                 )}
               </div>
               <hr className="my-5 border-line" />
-              <p className="text-xs leading-relaxed text-fg-3">
+              <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
                 {t(
-                  `이 메일은 ${preview.fromName || "작가"} 뉴스레터를 구독해서 받았어요. 더 이상 받고 싶지 않으면 구독 해지(${preview.unsubscribePath})에서 끌 수 있어요.`,
-                  `You received this because you subscribed to this author's newsletter. You can unsubscribe anytime at ${preview.unsubscribePath}.`,
+                  `이 메일은 ${preview.fromName || "작가"} 뉴스레터를 구독해서 받았어요. 더 이상 받고 싶지 않으면 뉴스레터 구독 설정에서 언제든 끌 수 있어요.`,
+                  "You received this because you subscribed to this author's newsletter. You can turn off subscriptions anytime from newsletter settings.",
                 )}
               </p>
             </div>
@@ -734,16 +755,30 @@ export function NewsletterComposePage() {
               {myHistory.length > 0 && (
                 <ul className="mt-4 flex flex-col gap-1.5 border-t border-line pt-4">
                   {myHistory.map((record) => (
-                    <li key={record.id} className="text-xs text-fg-3">
-                      {record.failed
-                        ? t(
-                            `${new Date(record.sentAt).toLocaleString()} · 「${record.issueTitle}」 발송 실패 · ${record.adapterId} · ${record.failureMessage ?? ""}`,
-                            `${new Date(record.sentAt).toLocaleString()} · “${record.issueTitle}” delivery failed · ${record.adapterId}`,
-                          )
-                        : t(
-                            `${new Date(record.sentAt).toLocaleString()} · 「${record.issueTitle}」 수신 ${record.recipientCount}명 · ${record.adapterId === "local-log" ? "로컬 기록 전용" : record.adapterId}`,
-                            `${new Date(record.sentAt).toLocaleString()} · “${record.issueTitle}” to ${record.recipientCount} recipients · ${record.adapterId === "local-log" ? "local record only" : record.adapterId}`,
-                          )}
+                    <li key={record.id} className="text-xs text-fg-3 [word-break:keep-all]">
+                      {(() => {
+                        const methodKo =
+                          record.adapterId === "local-log"
+                            ? "이 기기 임시 기록"
+                            : record.adapterId === "resend"
+                              ? "이메일 직접 발송"
+                              : "발송 기록";
+                        const methodEn =
+                          record.adapterId === "local-log"
+                            ? "Saved on this device"
+                            : record.adapterId === "resend"
+                              ? "Direct email delivery"
+                              : "Delivery record";
+                        return record.failed
+                          ? t(
+                              `${new Date(record.sentAt).toLocaleString()} · 「${record.issueTitle}」 발송 실패 · ${methodKo} · ${record.failureMessage ?? ""}`,
+                              `${new Date(record.sentAt).toLocaleString()} · “${record.issueTitle}” delivery failed · ${methodEn}`,
+                            )
+                          : t(
+                              `${new Date(record.sentAt).toLocaleString()} · 「${record.issueTitle}」 수신 ${record.recipientCount}명 · ${methodKo}`,
+                              `${new Date(record.sentAt).toLocaleString()} · “${record.issueTitle}” to ${record.recipientCount} recipients · ${methodEn}`,
+                            );
+                      })()}
                     </li>
                   ))}
                 </ul>

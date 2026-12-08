@@ -112,10 +112,10 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
       name: "three.js",
       kind: "library",
       package: "three",
-      oneLine: t("브라우저에서 3D 장면을 그리는 라이브러리", "A library that draws 3D scenes in the browser"),
+      oneLine: t("브라우저에서 3D 장면을 그리는 라이브러리(three.js 0.187.0)", "A library that draws 3D scenes in the browser (three.js 0.187.0)"),
       usedFor: t(
-        "3D 배경 편집기·캐릭터 포저·하이브리드 DCC 뷰포트에서 배경, 마네킹, 포즈를 그리고 카메라와 기즈모를 다룹니다.",
-        "Draws backgrounds, mannequins and poses in the 3D background editor, the character poser and the hybrid DCC viewport, and handles cameras and gizmos.",
+        "3D 배경·캐릭터 포저·하이브리드 DCC 뷰포트에서 장면과 기즈모를 그리고, Blender 5.3·glbforge로 검증한 GLB를 불러옵니다.",
+        "Draws backgrounds, mannequins and poses across the 3D background editor, character poser, unified 3D stage and hybrid DCC viewport, alongside cameras and gizmos. Offline asset pipelines refine GLBs via dual Blender 5.3 MCP ports (9876/9877) and glbforge checks before import.",
       ),
       why: t(
         "대화형 편집 장면의 주인을 three/R3F 하나로 두면 선택, 기즈모, GPU 자원·캡처 시점이 충돌하지 않습니다. 상태는 문서에 두어 엔진 객체가 아니라 작품이 남습니다.",

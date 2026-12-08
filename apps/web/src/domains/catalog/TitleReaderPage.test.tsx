@@ -643,7 +643,7 @@ describe("리더 시안의 공식 감상 동선", () => {
     expect(bar.hasAttribute("open")).toBe(true);
     expect(within(bar).getAllByRole("link")).toHaveLength(3);
     expect(within(bar).getByRole("link", { name: "공간 뷰어 체험" }).getAttribute("href")).toBe("/read/spatial");
-    expect(within(bar).getByRole("link", { name: "3컷 이야기 만들기" }).getAttribute("href")).toBe("/create");
+    expect(within(bar).getByRole("link", { name: "3컷 이야기 만들기" }).getAttribute("href")).toBe("/create?genre=%EB%AF%B8%EC%8A%A4%ED%84%B0%EB%A6%AC&refWork=fog-signal");
     expect(within(bar).getByRole("link", { name: "사용법 둘러보기" }).getAttribute("href")).toBe("/product-tour");
     expect(within(bar).getAllByRole("link").every((link) => link.className.includes("min-h-11"))).toBe(true);
 
@@ -658,7 +658,7 @@ describe("리더 시안의 공식 감상 동선", () => {
     expect(enBar.hasAttribute("open")).toBe(false);
     fireEvent.click(within(enBar).getByText("Create or try the viewer", { selector: "summary" }));
     expect(within(enBar).getByRole("link", { name: "Try the spatial viewer" }).getAttribute("href")).toBe("/read/spatial");
-    expect(within(enBar).getByRole("link", { name: "Create a 3-panel story" }).getAttribute("href")).toBe("/create");
+    expect(within(enBar).getByRole("link", { name: "Create a 3-panel story" }).getAttribute("href")).toBe("/create?genre=%EB%AF%B8%EC%8A%A4%ED%84%B0%EB%A6%AC&refWork=fog-signal");
     expect(within(enBar).getByRole("link", { name: "Take a product tour" }).getAttribute("href")).toBe("/product-tour");
   });
 });

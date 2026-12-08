@@ -11,12 +11,9 @@ import { TypographicCover } from "@/shared/components/typographic-cover";
 import { RESOURCE_LABELS } from "@/shared/lib/creator-resources";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-const BADGE_CODE: Readonly<Record<ResourceLicense, string>> = {
+const BADGE_CODE: Readonly<Partial<Record<ResourceLicense, string>>> = {
   CC0: "CC0",
   "CC-BY-4.0": "CC BY 4.0",
-  "reference-only": "REF",
-  "book-promotion": "BOOK",
-  "metadata-only": "META",
 };
 
 const BADGE_TONE: Readonly<Record<ResourceLicense, string>> = {
@@ -73,8 +70,8 @@ export function MaterialHubResultCard({ item, saved, saveDisabled, studioAsset, 
         <p className="text-xs leading-5 text-fg-2">{item.creator || bt("저작자·기관 원문 확인", "Check the source for the creator")}{item.dateLabel ? ` · ${item.dateLabel}` : ""}</p>
         <p className="flex flex-wrap items-center gap-1.5 text-xs">
           <span className={`inline-flex min-h-7 items-center gap-1 rounded-md border px-2 font-medium text-fg ${BADGE_TONE[item.license]}`}>
-            <span aria-hidden="true">{BADGE_CODE[item.license]}</span>
             <span>{bt(resourceUsageLabel(item), USAGE_LABEL_EN[item.license])}</span>
+            {BADGE_CODE[item.license] ? <span aria-hidden="true" className="text-[11px] opacity-80">{BADGE_CODE[item.license]}</span> : null}
           </span>
         </p>
         <p className="text-xs leading-5 text-fg-2">

@@ -271,7 +271,7 @@ describe("StudioAnimaticTimelinePanel local commercial workflow", () => {
       onDocumentChange.mock.calls.at(-1)?.[0].segments[0].transition
     ).toEqual({ kind: "pan", durationMs: 400 });
 
-    fireEvent.change(screen.getByLabelText("끝 카메라 Zoom (×)"), {
+    fireEvent.change(screen.getByLabelText("끝 카메라 확대·축소 (배율)"), {
       target: { value: "1.5" },
     });
     expect(

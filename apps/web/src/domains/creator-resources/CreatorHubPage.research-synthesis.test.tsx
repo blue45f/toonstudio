@@ -83,7 +83,7 @@ describe("research synthesis workspace", () => {
     });
 
     fireEvent.change(within(synthesis).getByLabelText(`${noteText} 노트 유형`), { target: { value: "decision" } });
-    expect(await within(synthesis).findByRole("link", { name: "Story Lab에 반영" })).toBeTruthy();
+    expect(await within(synthesis).findByRole("link", { name: "스토리 연구실에 반영" })).toBeTruthy();
     await waitFor(() => {
       const persisted = JSON.parse(localStorage.getItem(GUEST_NOTEBOOK_KEY)!) as { entries: Array<{ kind: string }> };
       expect(persisted.entries[0]!.kind).toBe("decision");

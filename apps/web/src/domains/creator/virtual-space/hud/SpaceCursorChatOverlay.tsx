@@ -131,6 +131,14 @@ export function SpaceCursorChatOverlay({
           <X size={14} aria-hidden />
         </button>
       </form>
+      {text.trim() ? (
+        <p
+          data-testid="space-cursor-chat-live-preview"
+          className="mt-1.5 truncate rounded-full border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent"
+        >
+          {text}
+        </p>
+      ) : null}
       {onStamp ? (
         <div className="mt-1.5 flex flex-wrap gap-1 border-t border-line pt-1.5" role="group" aria-label={bt("빠른 스탬프", "Quick stamps")}>
           {QUICK_STAMPS.map((stamp) => (

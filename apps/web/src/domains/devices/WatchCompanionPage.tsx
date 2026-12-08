@@ -23,7 +23,6 @@ import {
   Smartphone,
   Trash2,
   Undo2,
-  Watch,
   Wifi,
   WifiOff,
 } from "lucide-react";
@@ -310,8 +309,11 @@ export function WatchCompanionPage(): ReactElement {
                 aria-pressed={bezelShape === "rounded-square"}
                 onClick={() => selectBezelShape("rounded-square")}
               >
-                <Watch size={16} aria-hidden="true" />
-                <span>라운드 스퀘어</span>
+                <svg viewBox="0 0 20 20" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+                  <rect x="4" y="4" width="12" height="12" rx="3.5" />
+                  <path d="M8 2h4M8 18h4" strokeLinecap="round" opacity="0.65" />
+                </svg>
+                <span>사각 화면</span>
               </button>
               <button
                 type="button"
@@ -319,8 +321,11 @@ export function WatchCompanionPage(): ReactElement {
                 aria-pressed={bezelShape === "circular"}
                 onClick={() => selectBezelShape("circular")}
               >
-                <Clock size={16} aria-hidden="true" />
-                <span>원형 OLED</span>
+                <svg viewBox="0 0 20 20" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+                  <circle cx="10" cy="10" r="6" />
+                  <path d="M8 2h4M8 18h4" strokeLinecap="round" opacity="0.65" />
+                </svg>
+                <span>원형 화면</span>
               </button>
               <SafeAppLink href="/devices" className="watch-companion-bezel-btn">
                 <Smartphone size={16} aria-hidden="true" />
@@ -488,7 +493,7 @@ export function WatchCompanionPage(): ReactElement {
                       {timerCompleted
                         ? "25분 컷 집중 완료 · 손목을 가볍게 풀어 주세요."
                         : timerRunning
-                          ? "집중 진행 중 · 비의료 작업 리마인더 전용"
+                          ? "집중 진행 중 · 작업 집중과 휴식 안내용"
                           : "25분 컷 집중 타이머 대기 중"}
                     </p>
                   </div>

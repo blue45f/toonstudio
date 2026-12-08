@@ -23,6 +23,7 @@ import {
   type FeatureEvalStatus, type ParametricCadParams, type SectionAxis, type Shapr3dCadEvaluationResult,
   type Shapr3dPresetId, type SketchDofStatus, type Vec2,
 } from "./shapr3d-cad-engine";
+import { exportShapr3dCadGlb, triggerShapr3dCadGlbDownload, type Shapr3dCadGlbExportResult } from "./parametric-cad-glb";
 
 export type Shapr3dViewMode = "isometric-3d" | "section-cut" | "technical-drawing" | "parity-gap";
 
@@ -33,6 +34,7 @@ export interface StudioShapr3dCadPanelProps {
   readonly className?: string;
   readonly onCadModelChange?: (model: Shapr3dCadEvaluationResult) => void;
   readonly onExportSvg?: (svg: string, model: Shapr3dCadEvaluationResult) => void | Promise<void>;
+  readonly onExportGlb?: (glb: Shapr3dCadGlbExportResult, model: Shapr3dCadEvaluationResult) => void | Promise<void>;
 }
 
 const FOCUS_RING =
@@ -354,6 +356,17 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
     setStatusMessage(notified ? message : `${message} ${pick("내보내기 알림을 전달하지 못했어요.", "The export receiver was not notified.")}`);
   };
 
+  const handleExportGlb = async (): Promise<void> => {
+    try {
+      const glb = exportShapr3dCadGlb(model);
+      triggerShapr3dCadGlbDownload(glb);
+      await props.onExportGlb?.(glb, model);
+      setStatusMessage(pick(`GLB 3D 파일을 내보냈어요 (${glb.fileName} · 정점 ${glb.vertexCount} · 삼각형 ${glb.triangleCount} · 비다양체 0).`, `Exported GLB 3D file (${glb.fileName} · ${glb.vertexCount} verts · ${glb.triangleCount} tris · 0 non-manifold).`));
+    } catch {
+      setStatusMessage(pick("GLB 3D 내보내기를 완료하지 못했어요.", "Could not export the GLB 3D file."));
+    }
+  };
+
   const handleReset = (): void => {
     copyRequest.current += 1;
     setPresetId(initialPreset.id);
@@ -409,18 +422,10 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" data-testid="shapr3d-export-svg-btn" onClick={() => void copyOutput("svg")} className={BTN_SOLID}>
-            <Ruler className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {pick("2D 도면 SVG 복사", "Copy 2D Drawing SVG")}
-          </button>
-          <button type="button" data-testid="shapr3d-export-json-btn" onClick={() => void copyOutput("json")} className={BTN_OUTLINE}>
-            <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {pick("JSON 복사", "Copy JSON")}
-          </button>
-          <button type="button" data-testid="shapr3d-reset-btn" onClick={handleReset} className={BTN_OUTLINE}>
-            <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {pick("초기화", "Reset")}
-          </button>
+          <button type="button" data-testid="shapr3d-export-svg-btn" onClick={() => void copyOutput("svg")} className={BTN_SOLID}><Ruler className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{pick("2D 도면 SVG 복사", "Copy 2D Drawing SVG")}</button>
+          <button type="button" data-testid="shapr3d-export-glb-btn" onClick={() => void handleExportGlb()} className={BTN_SOLID}><Box className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{pick("GLB 3D 파일 내보내기", "Export GLB 3D")}</button>
+          <button type="button" data-testid="shapr3d-export-json-btn" onClick={() => void copyOutput("json")} className={BTN_OUTLINE}><Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{pick("JSON 복사", "Copy JSON")}</button>
+          <button type="button" data-testid="shapr3d-reset-btn" onClick={handleReset} className={BTN_OUTLINE}><RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{pick("초기화", "Reset")}</button>
         </div>
       </header>
 

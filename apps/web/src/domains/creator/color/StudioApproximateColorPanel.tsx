@@ -1,10 +1,8 @@
 /**
  * StudioApproximateColorPanel.tsx
  *
- * Clip Studio Paint Approximate Color Palette (근사색 팔레트).
- * Displays systematic variations around the active reference color by varying
- * Saturation, Value/Luminance, and Hue, enabling instant picking of subtle
- * highlights, midtones, and shadows without manual color wheel adjustments.
+ * 근사색 팔레트 — 현재 선택한 기준 색을 중심으로 채도·명도·색조·색온도를
+ * 조금씩 변화시킨 타일을 펼쳐 미묘한 하이라이트·중간톤·그림자 색을 바로 고른다.
  */
 
 import { SlidersHorizontal, Compass } from "lucide-react";
@@ -23,12 +21,12 @@ export interface StudioApproximateColorPanelProps {
   readonly className?: string;
 }
 
-const MODES: readonly { readonly id: ApproximateColorMode; readonly label: string }[] = [
-  { id: "sat-val", label: "채도·명도 (S×V)" },
-  { id: "hue-val", label: "색조·명도 (H×V)" },
-  { id: "hue-sat", label: "색조·채도 (H×S)" },
-  { id: "temp-val", label: "색온도·명도 (T×V)" },
-  { id: "val-only", label: "명도 (V)" },
+const MODES: readonly { readonly id: ApproximateColorMode; readonly label: string; readonly hint: string }[] = [
+  { id: "sat-val", label: "채도·명도 (S×V)", hint: "가로로 선명함(채도), 세로로 밝기(명도)가 변해요" },
+  { id: "hue-val", label: "색조·명도 (H×V)", hint: "가로로 인접 색조, 세로로 밝기가 변해요" },
+  { id: "hue-sat", label: "색조·채도 (H×S)", hint: "가로로 색조, 세로로 선명함(채도)이 변해요" },
+  { id: "temp-val", label: "색온도·명도 (T×V)", hint: "오른쪽은 따뜻한 빛, 왼쪽은 차가운 그늘 색감을 만들어요" },
+  { id: "val-only", label: "명도 (V)", hint: "기준 색의 밝고 어두운 명암 단계만 나열해요" },
 ];
 
 const DELTAS: readonly number[] = [3, 5, 8, 12];
@@ -126,9 +124,6 @@ export function StudioApproximateColorPanel({
         <div className="flex items-center gap-1.5 min-w-0">
           <SlidersHorizontal size={14} className="text-good shrink-0" aria-hidden />
           <span className="font-semibold truncate text-fg">근사색 (Approximate Color)</span>
-          <span className="px-1 py-0.2 text-xs rounded font-semibold bg-good/15 text-good border border-good/30 shrink-0">
-            CSP
-          </span>
         </div>
 
         {/* Steps Selector */}
@@ -161,13 +156,14 @@ export function StudioApproximateColorPanel({
       </div>
 
       {/* Mode & Delta Selectors */}
-      <div className="flex items-center justify-between gap-1 my-2">
+      <div className="flex items-center justify-between gap-1 mt-2 mb-1">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
           {MODES.map((m) => (
             <button
               key={m.id}
               type="button"
               aria-pressed={mode === m.id}
+              title={m.hint}
               onClick={() => setMode(m.id)}
               className={cn(
                 "px-2 py-0.5 rounded-full text-xs whitespace-nowrap transition-colors border",
@@ -182,8 +178,8 @@ export function StudioApproximateColorPanel({
         </div>
 
         {/* Delta Step Selector */}
-        <div className="flex items-center gap-0.5 shrink-0">
-          <span className="text-xs text-fg-3 mr-0.5">±</span>
+        <div className="flex items-center gap-0.5 shrink-0" title="타일 한 칸당 색상 변화 간격">
+          <span className="text-xs text-fg-3 mr-0.5">간격 ±</span>
           {DELTAS.map((d) => (
             <button
               key={d}
@@ -202,6 +198,9 @@ export function StudioApproximateColorPanel({
           ))}
         </div>
       </div>
+      <p className="mb-2 text-xs text-fg-3 [word-break:keep-all]">
+        {MODES.find((m) => m.id === mode)?.hint}
+      </p>
 
       {/* NxN Approximate Color Grid with Roving Tabindex Spatial Navigation */}
       <div

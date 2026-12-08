@@ -69,17 +69,27 @@ export function RouteStage({ pathname, search, accessibleTitle, children }: Rout
   useLayoutEffect(() => {
     const root = stageRef.current;
     if (!root) return;
+    let frame = 0;
     const syncHeading = () => {
+      frame = 0;
       const realHeadings = root.querySelectorAll("h1:not([data-route-semantic-heading])");
-      setNeedsHeading(realHeadings.length === 0);
+      const missing = realHeadings.length === 0;
+      setNeedsHeading((current) => (current === missing ? current : missing));
       if (import.meta.env.DEV && realHeadings.length > 1) {
         console.warn(`[route semantics] ${pathname} rendered ${realHeadings.length} h1 elements.`);
       }
     };
+    const scheduleHeading = () => {
+      if (frame !== 0) return;
+      frame = window.requestAnimationFrame(syncHeading);
+    };
     syncHeading();
-    const observer = new MutationObserver(syncHeading);
+    const observer = new MutationObserver(scheduleHeading);
     observer.observe(root, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    return () => {
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [pathname, stageKey]);
 
   useEffect(() => {
@@ -88,22 +98,39 @@ export function RouteStage({ pathname, search, accessibleTitle, children }: Rout
     setRouteState("pending");
     setReadinessSource("none");
     const delay = routeStageTimeoutMs(pathname);
+    let observer: MutationObserver | null = null;
+    let frame = 0;
     const inspect = () => {
+      frame = 0;
       const inspection = inspectRouteContent(root);
-      if (inspection.state === "pending" || inspection.state === "empty") return false;
+      if (inspection.state === "pending" || inspection.state === "empty") return null;
       setRouteState(inspection.state);
       setReadinessSource(inspection.source);
-      return true;
+      if (inspection.source === "explicit") {
+        observer?.disconnect();
+      }
+      return inspection;
     };
-    inspect();
-    const timeoutId = window.setTimeout(() => {
-      if (!inspect()) setRouteState("stalled");
-    }, delay);
-    const observer = new MutationObserver(inspect);
-    observer.observe(root, { childList: true, subtree: true, characterData: true });
+    const scheduleInspect = () => {
+      if (frame !== 0) return;
+      frame = window.requestAnimationFrame(() => {
+        inspect();
+      });
+    };
+    const initialInspection = inspect();
+    const timeoutId = initialInspection
+      ? 0
+      : window.setTimeout(() => {
+          if (!inspect()) setRouteState("stalled");
+        }, delay);
+    if (!initialInspection || initialInspection.source !== "explicit") {
+      observer = new MutationObserver(scheduleInspect);
+      observer.observe(root, { childList: true, subtree: true });
+    }
     return () => {
-      window.clearTimeout(timeoutId);
-      observer.disconnect();
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+      if (timeoutId !== 0) window.clearTimeout(timeoutId);
+      observer?.disconnect();
     };
   }, [pathname, search, stageKey]);
 

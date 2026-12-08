@@ -82,7 +82,7 @@ export function EngineeringVideosPage() {
     <EngineeringPageFrame pageId="videos">
       <EngineeringPageIntro
         pageId="videos"
-        eyebrow="REMOTION · SINGLE SOURCE · REVIEWABLE FILM"
+        eyebrow={bi("단일 원본 기반 검수형 소개 영상", "REMOTION · SINGLE SOURCE · REVIEWABLE FILM")}
         title={
           bi("서비스 설명, 발표 화면, 자막과 영상이 같은 장면 원본을 사용합니다.", "Service copy, presentation screens, captions and film share one scene source.")
         }
@@ -294,7 +294,7 @@ export function EngineeringVideosPage() {
       </section>
 
       <section className="py-14 sm:py-20" aria-labelledby="storyboard-title">
-        <p className="eyebrow text-accent">{`${OVERVIEW_FILM.durationSeconds}-SECOND STORYBOARD`}</p>
+        <p className="eyebrow text-accent">{formatI18nTemplate(String(bi("{value0}초 스토리보드", "{value0}-SECOND STORYBOARD")), { value0: OVERVIEW_FILM.durationSeconds })}</p>
         <h2 id="storyboard-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
           {bi("장면마다 하나의 판단만 설명합니다.", "Each scene explains one decision.")}
         </h2>
@@ -361,7 +361,7 @@ export function EngineeringVideosPage() {
       </section>
 
       <section id="film-treatments" className="scroll-mt-32 py-14 sm:py-16" aria-labelledby="film-treatments-title">
-        <p className="eyebrow text-accent">FILM TREATMENTS</p>
+        <p className="eyebrow text-accent">{bi("영상 구성안 4편", "FILM TREATMENTS")}</p>
         <h2 id="film-treatments-title" className="mt-3 max-w-4xl text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
           {bi("길이만 줄이는 것이 아니라 관객의 질문을 바꾸는 네 가지 영상", "Four films that change the audience question, not only the duration")}
         </h2>

@@ -133,47 +133,57 @@ function NativePipelineAndArenaSvg(props: {
       aria-label={isEn ? `3-stage native pipeline (${evaluation.tierLabelEn}) and 256px tile memory arena gauge` : `3단 네이티브 파이프라인(${evaluation.tierLabelKo}) 및 256px 타일 메모리 아레나 게이지`}
     >
       <rect x="10" y="10" width="660" height="164" rx="10" fill="none" stroke="currentColor" strokeOpacity={0.14} />
-      <text x="24" y="30" fill="currentColor" fillOpacity={0.76} fontSize="11" fontWeight="700">
-        {isEn ? "3-STAGE NATIVE PIPELINE DESIGN EXAMPLE" : "3단 네이티브 파이프라인 설계 예제"}
+      <text x="24" y="29" fill="currentColor" fillOpacity={0.78} fontSize="10.5" fontWeight="700">
+        {isEn ? "4-LAYER ENGINE STACK · 3-STAGE NATIVE PIPELINE DESIGN EXAMPLE" : "4계층 엔진 스택 다이어그램 · 네이티브 파이프라인 설계 예제"}
       </text>
-      <text x="656" y="30" textAnchor="end" fill={alertInk} fontSize="10" fontWeight="700">
+      <text x="656" y="29" textAnchor="end" fill={alertInk} fontSize="10" fontWeight="700">
         {isEn ? `TARGET: ${evaluation.selectedWasmTarget.toUpperCase()}` : `활성 타깃: ${evaluation.selectedWasmTarget}`}
       </text>
 
-      {/* Stage 1: React/TS 경량 어댑터 */}
-      <rect x="24" y="44" width="178" height="92" rx="8" fill={SVG_INK_ADAPTER} fillOpacity={0.08} stroke={SVG_INK_ADAPTER} strokeWidth="1.8" />
-      <text x="36" y="63" fill={SVG_INK_ADAPTER} fontSize="10" fontWeight="700">{isEn ? "STAGE 1 · TS ADAPTER (~18%)" : "1단 · TS 경량 어댑터 (18%)"}</text>
-      <text x="36" y="81" fill="currentColor" fontSize="11" fontWeight="700">{isEn ? "React A11y · IME · Gizmo" : "React UI · 한글 IME · 기즈모"}</text>
-      <text x="36" y="99" fill="currentColor" fillOpacity={0.68} fontSize="9.5">{isEn ? "Coalesced Pointer Capture" : "포인터 배치 수집 · WCAG 포커스"}</text>
-      <text x="36" y="122" fill={SVG_INK_ADAPTER} fontSize="9.5" fontWeight="600">{isSab ? "→ SAB 3-Slot Ring" : "→ Transferable Ring"}</text>
+      {/* Layer 1: React Thin UI */}
+      <rect x="20" y="42" width="146" height="94" rx="8" fill={SVG_INK_ADAPTER} fillOpacity={0.09} stroke={SVG_INK_ADAPTER} strokeWidth="1.8" />
+      <text x="30" y="60" fill={SVG_INK_ADAPTER} fontSize="9.5" fontWeight="700">{isEn ? "L1 · REACT THIN UI" : "1계층 · React Thin UI"}</text>
+      <text x="30" y="78" fill="currentColor" fontSize="10.5" fontWeight="700">{isEn ? "A11y · IME · Gizmo" : "접근성 · 한글 IME · 기즈모"}</text>
+      <text x="30" y="96" fill="currentColor" fillOpacity={0.68} fontSize="9">{isEn ? "TS Adapter (~18%)" : "TS 경량 어댑터 (18%)"}</text>
+      <text x="30" y="120" fill={SVG_INK_ADAPTER} fontSize="9" fontWeight="600">{isSab ? "→ SAB 0-Copy" : "→ Xfer Ring"}</text>
 
-      <line x1="202" y1="90" x2="240" y2="90" stroke={isSab ? SVG_INK_NATIVE : SVG_INK_ADAPTER} strokeWidth="2.2" strokeDasharray={isSab ? undefined : "4 3"} />
-      <polygon points="244,90 236,85 236,95" fill={isSab ? SVG_INK_NATIVE : SVG_INK_ADAPTER} />
-      <text x="222" y="79" textAnchor="middle" fill="currentColor" fillOpacity={0.65} fontSize="8.5">{isSab ? "0-Copy" : "Xfer"}</text>
+      <line x1="166" y1="89" x2="180" y2="89" stroke={isSab ? SVG_INK_NATIVE : SVG_INK_ADAPTER} strokeWidth="2" />
+      <polygon points="184,89 178,85 178,93" fill={isSab ? SVG_INK_NATIVE : SVG_INK_ADAPTER} />
 
-      {/* Stage 2: Rust WASM32/64 듀얼 코어 */}
-      <rect x="246" y="44" width="194" height="92" rx="8" fill={wasmInk} fillOpacity={0.1} stroke={wasmInk} strokeWidth="2" />
-      <text x="258" y="63" fill={wasmInk} fontSize="10" fontWeight="700">
-        {isWasm64 ? (isEn ? "STAGE 2 · RUST WASM64 (u64)" : "2단 · RUST WASM64 (64비트)") : (isEn ? "STAGE 2 · RUST WASM32" : "2단 · RUST WASM32 코어")}
+      {/* Layer 2: Shared Memory64 Arena */}
+      <rect x="185" y="42" width="152" height="94" rx="8" fill={wasmInk} fillOpacity={0.1} stroke={wasmInk} strokeWidth="1.9" />
+      <text x="195" y="60" fill={wasmInk} fontSize="9.5" fontWeight="700">
+        {isWasm64 ? (isEn ? "L2 · MEMORY64 ARENA" : "2계층 · Memory64 아레나") : (isEn ? "L2 · LINEAR32 ARENA" : "2계층 · 32비트 선형 아레나")}
       </text>
-      <text x="258" y="81" fill="currentColor" fontSize="11" fontWeight="700">{isEn ? "256px Sparse Tile Arena" : "256px 희소 타일 · 코덱 · 워프"}</text>
-      <text x="258" y="99" fill="currentColor" fillOpacity={0.68} fontSize="9.5">
-        {isEn ? `${evaluation.sparseActiveTiles.toLocaleString("en-US")} active tiles (${arena.tileSizeKb}KB)` : `활성 ${evaluation.sparseActiveTiles.toLocaleString("en-US")}타일 (${arena.tileSizeKb}KB/타일)`}
+      <text x="195" y="78" fill="currentColor" fontSize="10.5" fontWeight="700">{isEn ? "Shared 256px Tile Ring" : "공유 256px 타일 링버퍼"}</text>
+      <text x="195" y="96" fill="currentColor" fillOpacity={0.68} fontSize="9">
+        {isEn ? `${arena.ringBuffer.slotCount}×${arena.ringBuffer.viewportTileWindow}T (${arena.ringBuffer.totalRingMb}MB)` : `${arena.ringBuffer.slotCount}슬롯×${arena.ringBuffer.viewportTileWindow}타일 (${arena.ringBuffer.totalRingMb}MB)`}
       </text>
-      <text x="258" y="122" fill={hasSpill ? SVG_INK_OPFS : SVG_INK_NATIVE} fontSize="9.5" fontWeight="600">
-        {hasSpill ? (isEn ? `OPFS LRU Spill: ${evaluation.opfsSpillRequiredMb}MB` : `OPFS LRU 스필: ${evaluation.opfsSpillRequiredMb}MB`) : (isEn ? "All Active Tiles in Assumed RAM" : "활성 타일 전원 RAM 상주")}
+      <text x="195" y="120" fill={wasmInk} fontSize="9" fontWeight="600">{arena.offsetAddressMode}</text>
+
+      <line x1="337" y1="89" x2="351" y2="89" stroke={SVG_INK_NATIVE} strokeWidth="2" />
+      <polygon points="355,89 349,85 349,93" fill={SVG_INK_NATIVE} />
+
+      {/* Layer 3: Rust SIMD128 Kernels */}
+      <rect x="356" y="42" width="148" height="94" rx="8" fill={SVG_INK_NATIVE} fillOpacity={0.1} stroke={SVG_INK_NATIVE} strokeWidth="1.9" />
+      <text x="366" y="60" fill={SVG_INK_NATIVE} fontSize="9.5" fontWeight="700">{isEn ? "L3 · RUST SIMD128" : "3계층 · Rust SIMD128"}</text>
+      <text x="366" y="78" fill="currentColor" fontSize="10.5" fontWeight="700">{isEn ? "Codec · Warp · XOR" : "코덱 · 워프 · XOR 커널"}</text>
+      <text x="366" y="96" fill="currentColor" fillOpacity={0.68} fontSize="9">
+        {isEn ? `${evaluation.sparseActiveTiles.toLocaleString("en-US")} active tiles` : `활성 ${evaluation.sparseActiveTiles.toLocaleString("en-US")}타일`}
       </text>
+      <text x="366" y="120" fill={SVG_INK_NATIVE} fontSize="9" fontWeight="600">{evaluation.selectedWasmTarget}</text>
 
-      <line x1="440" y1="90" x2="478" y2="90" stroke={gpuInk} strokeWidth="2.2" strokeDasharray={isWebGpu ? undefined : "4 3"} />
-      <polygon points="482,90 474,85 474,95" fill={gpuInk} />
-      <text x="460" y="79" textAnchor="middle" fill="currentColor" fillOpacity={0.65} fontSize="8.5">{isWebGpu ? "WGSL" : "CPU"}</text>
+      <line x1="504" y1="89" x2="518" y2="89" stroke={gpuInk} strokeWidth="2" strokeDasharray={isWebGpu ? undefined : "3 2"} />
+      <polygon points="522,89 516,85 516,93" fill={gpuInk} />
 
-      {/* Stage 3: WebGPU WGSL / CPU 폴백 */}
-      <rect x="484" y="44" width="172" height="92" rx="8" fill={gpuInk} fillOpacity={0.1} stroke={gpuInk} strokeWidth="2" />
-      <text x="496" y="63" fill={gpuInk} fontSize="10" fontWeight="700">{isWebGpu ? (isEn ? "STAGE 3 · WEBGPU WGSL" : "3단 · WEBGPU WGSL") : (isEn ? "STAGE 3 · WASM CPU" : "3단 · WASM CPU 폴백")}</text>
-      <text x="496" y="81" fill="currentColor" fontSize="11" fontWeight="700">{isEn ? "Brush · Relief · Blend" : "브러시 · 요철 · 타일 합성"}</text>
-      <text x="496" y="99" fill="currentColor" fillOpacity={0.68} fontSize="9.5">{isWebGpu ? (isEn ? "256B Aligned Compute Pass" : "256B 정렬 Compute 패스") : (isEn ? "Byte-Exact Scalar/SIMD" : "바이트 동등 CPU 커널")}</text>
-      <text x="496" y="122" fill={gpuInk} fontSize="9.5" fontWeight="600">{isEn ? "Illustrative target: Konva 0%" : "예시 목표: Konva 의존 0%"}</text>
+      {/* Layer 4: WebGPU / OPFS */}
+      <rect x="523" y="42" width="137" height="94" rx="8" fill={gpuInk} fillOpacity={0.1} stroke={gpuInk} strokeWidth="1.9" />
+      <text x="533" y="60" fill={gpuInk} fontSize="9.5" fontWeight="700">{isEn ? "L4 · WEBGPU / OPFS" : "4계층 · WebGPU / OPFS"}</text>
+      <text x="533" y="78" fill="currentColor" fontSize="10.5" fontWeight="700">{isWebGpu ? (isEn ? "WGSL Compute" : "WGSL 브러시·합성") : (isEn ? "WASM CPU Parity" : "CPU 폴백 커널")}</text>
+      <text x="533" y="96" fill="currentColor" fillOpacity={0.68} fontSize="9">
+        {hasSpill ? (isEn ? `Spill ${evaluation.opfsSpillRequiredMb}MB` : `스필 ${evaluation.opfsSpillRequiredMb}MB`) : (isEn ? "0MB OPFS Spill" : "OPFS 스필 0MB")}
+      </text>
+      <text x="533" y="120" fill={hasSpill ? SVG_INK_OPFS : gpuInk} fontSize="9" fontWeight="600">{isEn ? "Target: Konva 0%" : "목표: Konva 0%"}</text>
 
       <text x="24" y="160" fill="currentColor" fillOpacity={0.65} fontSize="9.5">
         {isEn
@@ -316,7 +326,44 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
           <span>{pick("초기값 복원", "Reset")}</span>
         </button>
       </header>
-      <p data-testid="native-migration-example-notice" role="note" className="rounded-lg border border-line bg-canvas p-3 text-xs text-fg-2">{pick("수동 가정으로 계산하는 설계 예제예요. 실행·저장 미검증: 브라우저 기능 탐지, WASM/GPU 실행, SAB 제로카피, OPFS 저장, 실제 렌더러·메모리 제한을 변경하지 않아요. 비율·예산은 예시 목표이며 검증된 안전 한도가 아니에요.", "Planning example using manual assumptions. Execution and storage are unverified: no browser capability probe, WASM/GPU execution, SAB zero-copy, OPFS persistence, renderer switch or memory enforcement occurs. Shares and budgets are illustrative targets, not verified safe limits.")}</p>
+      <p data-testid="native-migration-example-notice" role="note" className="rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">{pick("수동 가정 설계 시뮬레이터 (실행·저장 미검증 · 예시 목표 비율이며 실제 런타임이나 메모리를 바꾸지 않아요).", "Planning simulator from manual assumptions (Execution and storage are unverified · illustrative targets only).")}</p>
+
+      {/* 커널 가속 · 폴백 · 64비트 메모리 실시간 게이지 스트립 */}
+      <div data-testid="native-kernel-live-gauges" className="grid grid-cols-1 gap-2 rounded-xl border border-line bg-card p-3 sm:grid-cols-3">
+        {[
+          {
+            id: "wasm-path",
+            label: pick("WASM 커널 가속 상태", "WASM Kernel Acceleration"),
+            badge: evaluation.selectedWasmTarget,
+            pct: runtimeInput.wasmMemory64Available ? 100 : runtimeInput.wasmSimd128Available ? 82 : 45,
+            tone: "bg-good",
+          },
+          {
+            id: "fallback-state",
+            label: pick("GPU / 폴백 경로", "GPU / Fallback Route"),
+            badge: evaluation.gpuPath === "webgpu-wgsl" ? "WebGPU WGSL" : pick("WASM CPU 폴백", "WASM CPU Fallback"),
+            pct: evaluation.gpuPath === "webgpu-wgsl" ? 100 : 58,
+            tone: evaluation.gpuPath === "webgpu-wgsl" ? "bg-accent" : "bg-warn",
+          },
+          {
+            id: "memory64-state",
+            label: pick("64비트 선형 메모리 상태", "64-Bit Memory Arena"),
+            badge: `${arenaPlan.offsetAddressMode} · ${Math.min(100, Math.round((evaluation.estimatedTileRamMb / WASM64_OFFSET_THRESHOLD_MB) * 100))}%`,
+            pct: Math.min(100, Math.max(8, Math.round((evaluation.estimatedTileRamMb / WASM64_OFFSET_THRESHOLD_MB) * 100))),
+            tone: arenaPlan.exceeds4096MbThreshold ? "bg-bad" : "bg-cool",
+          },
+        ].map((g) => (
+          <div key={g.id} data-testid={`native-gauge-${g.id}`} className="space-y-1.5 rounded-lg border border-line bg-canvas p-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-fg-2 [word-break:keep-all]">{g.label}</span>
+              <span className="font-mono font-bold tabular-nums text-fg">{g.badge}</span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-raised" aria-hidden="true">
+              <div className={`h-full rounded-full ${g.tone}`} style={{ width: `${g.pct}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
 
       {/* 4종 작업 환경 시나리오 프리셋 */}
       <div className="space-y-2">
@@ -535,8 +582,13 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
                       {isEn ? layer.targetRuntimeLabelEn : layer.targetRuntimeLabelKo}
                     </span>
                   </td>
-                  <td className="px-2.5 py-2.5 font-mono font-bold tabular-nums">
-                    {layer.nativePromotionPct === 100 ? <span className="text-fg-2">{pick("예시 목표 100%", "Illustrative target 100%")}</span> : <span className="text-warn">TS {layer.tsAdapterSharePct}%</span>}
+                  <td className="space-y-1 px-2.5 py-2.5 font-mono font-bold tabular-nums">
+                    <div>
+                      {layer.nativePromotionPct === 100 ? <span className="text-fg-2">{pick("예시 목표 100%", "Illustrative target 100%")}</span> : <span className="text-warn">TS {layer.tsAdapterSharePct}%</span>}
+                    </div>
+                    <div className="h-1.5 w-24 overflow-hidden rounded-full bg-raised" aria-hidden="true">
+                      <div className={`h-full rounded-full ${layer.nativePromotionPct === 100 ? "bg-good" : "bg-warn"}`} style={{ width: `${layer.nativePromotionPct === 100 ? 100 : layer.tsAdapterSharePct}%` }} />
+                    </div>
                   </td>
                   <td className="space-y-1 px-2.5 py-2.5 text-xs text-fg-2 [word-break:keep-all]">
                     <div>{isEn ? layer.currentStateEn : layer.currentStateKo}</div>

@@ -211,8 +211,11 @@ function makeMockCanvas(width = 1920, height = 1080): HTMLCanvasElement {
 
 class SoakFakeRoom implements StudioLiveGesturePreviewRoomSource {
   private readonly listeners = new Set<(event: StudioLiveRoomEvent) => void>();
+  private peers: StudioLivePeer[];
 
-  constructor(private peers: StudioLivePeer[]) {}
+  constructor(peers: StudioLivePeer[]) {
+    this.peers = peers;
+  }
 
   subscribe(listener: (event: StudioLiveRoomEvent) => void): () => void {
     this.listeners.add(listener);

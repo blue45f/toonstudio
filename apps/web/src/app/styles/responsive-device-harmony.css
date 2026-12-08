@@ -273,3 +273,153 @@ body,
     border-color: Highlight;
   }
 }
+
+/* ── 유동 타이포그래피 스케일 · 에디토리얼 폰트 페어링 · 전역 다중 기기 가독성 바닥선 ── */
+:root {
+  --ts-text-xs: clamp(0.75rem, 0.73rem + 0.1vw, 0.8125rem);
+  --ts-text-sm: clamp(0.875rem, 0.84rem + 0.16vw, 0.9375rem);
+  --ts-text-base: clamp(0.9375rem, 0.89rem + 0.22vw, 1.0625rem);
+  --ts-text-lg: clamp(1.0625rem, 0.98rem + 0.42vw, 1.3125rem);
+  --ts-text-xl: clamp(1.375rem, 1.15rem + 1.1vw, 2rem);
+  --ts-text-2xl: clamp(1.75rem, 1.3rem + 2.1vw, 3rem);
+  --ts-leading-tight: 1.24;
+  --ts-leading-snug: 1.4;
+  --ts-leading-normal: 1.62;
+  --ts-leading-relaxed: 1.75;
+}
+
+/* 자체 호스팅 폰트 페어링: 에디토리얼 대제목(Nanum Myeongjo) + UI 본문(Pretendard) + 수치(Space Grotesk) */
+.discover-hub-title,
+.discover-spotlight-title,
+.creator-home .ch-hero h1,
+.studio-intro-hero h1 {
+  font-family: var(--font-serif), var(--font-sans);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
+.numeral,
+.tnum,
+[data-stage-step-code] {
+  font-family: var(--font-display), var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 전 화면 한국어 어절 줄바꿈 · 14px 본문/12px 캡션 바닥선 · 가로 넘침 차단 */
+html,
+body,
+#root,
+#main-content {
+  max-inline-size: 100%;
+  overflow-x: clip;
+}
+
+#main-content :where(h1, h2, h3, h4, h5, h6, button, [role="tab"], summary, [data-role-journey-bar]) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+#main-content :where(h1, h2, h3, h4) {
+  text-wrap: balance;
+}
+
+#main-content[data-public-experience] :where(p, li, dd, blockquote):not([class*="text-xs"]):not([class*="text-[0.75"]):not(.sr-only) {
+  font-size: max(0.875rem, 1em);
+  line-height: var(--ts-leading-relaxed);
+}
+
+#main-content[data-public-experience] :is(small, [class*="text-[10px]"], [class*="text-[11px]"]):not(.sr-only) {
+  font-size: max(0.75rem, 1em);
+  line-height: var(--ts-leading-normal);
+}
+
+#main-content [data-responsive-table-wrap] {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+@media (max-width: 1023px) {
+  :is(
+    [data-role-journey-bar] a,
+    [data-role-journey-bar] button,
+    .discover-spotlight-actions a,
+    .explore-page-toolbar :is(a, button, select),
+    .search-page-methods-summary
+  ) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
+/* 비비드 아틀리에 컷-스트립 & 5단계 여정 스텝퍼 시각 리듬 (장식 글로우 없음 · 180ms 물리 감각) */
+.discover-spotlight-card,
+[data-role-journey-bar] [data-journey-stage] {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.discover-spotlight-card:hover {
+  border-color: var(--spectrum-pigment-draw, var(--color-accent));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .discover-spotlight-card:hover,
+  [data-role-journey-bar] [data-journey-stage]:hover {
+    transform: translateY(-2px);
+  }
+  .discover-spotlight-card:hover img {
+    transform: scale(1.03);
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discover-spotlight-card,
+  [data-role-journey-bar] [data-journey-stage],
+  .discover-spotlight-card img {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ── 5단계 공정 스텝퍼: 단계별 광물 안료 구분 · 연결 진행 레일 · 완료/현재 상태 강조 ── */
+:root:not([data-design-theme="contrast"]) [data-role-journey-bar] [data-accent-tone="creation"] {
+  --ts-step-pigment: var(--ts-spectrum-creation, var(--spectrum-pigment-draw));
+}
+:root:not([data-design-theme="contrast"]) [data-role-journey-bar] [data-accent-tone="three-d"] {
+  --ts-step-pigment: var(--ts-spectrum-3d, var(--spectrum-pigment-3d));
+}
+:root:not([data-design-theme="contrast"]) [data-role-journey-bar] [data-accent-tone="collab"] {
+  --ts-step-pigment: var(--ts-spectrum-collab, var(--spectrum-pigment-collab));
+}
+:root:not([data-design-theme="contrast"]) [data-role-journey-bar] [data-accent-tone="market"] {
+  --ts-step-pigment: var(--ts-spectrum-market, var(--spectrum-pigment-market));
+}
+:root:not([data-design-theme="contrast"]) [data-role-journey-bar] [data-accent-tone="support"] {
+  --ts-step-pigment: var(--ts-spectrum-support, var(--spectrum-pigment-character));
+}
+
+:root:not([data-design-theme="contrast"]) [data-journey-progress-rail] > span[data-stage-state="completed"] {
+  background: color-mix(in oklch, var(--ts-step-pigment, var(--color-accent)) 68%, var(--color-line));
+}
+:root:not([data-design-theme="contrast"]) [data-journey-progress-rail] > span[data-stage-state="current"] {
+  background: var(--ts-step-pigment, var(--color-accent));
+}
+
+:root:not([data-design-theme="contrast"]) [data-role-journey-bar] [data-journey-stage][data-stage-state="current"] {
+  border-color: color-mix(in oklch, var(--ts-step-pigment, var(--color-accent)) 64%, var(--color-line-strong));
+  background: color-mix(in oklch, var(--ts-step-pigment, var(--color-accent)) 14%, var(--color-raised));
+}
+:root:not([data-design-theme="contrast"]) [data-role-journey-bar] [data-stage-step-code][data-stage-state="current"] {
+  border-color: var(--ts-step-pigment, var(--color-accent));
+  background: var(--ts-step-pigment, var(--color-accent));
+  color: var(--color-canvas);
+}
+:root:not([data-design-theme="contrast"]) [data-role-journey-bar] [data-stage-step-code][data-stage-state="completed"] {
+  border-color: color-mix(in oklch, var(--ts-step-pigment, var(--color-good)) 48%, var(--color-line));
+  background: color-mix(in oklch, var(--ts-step-pigment, var(--color-good)) 14%, var(--color-card));
+  color: var(--ts-step-pigment, var(--color-good));
+}

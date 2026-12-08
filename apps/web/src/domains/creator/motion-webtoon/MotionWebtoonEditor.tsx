@@ -14,8 +14,10 @@ import {
   type PendingMotionTimelineSeedPayload,
 } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
 
+import { MotionVisualDirectionPicker } from "../components/MotionAndBenchmarkVisuals";
 import { MotionWebtoonAspectSafeZoneBar } from "./MotionWebtoonAspectSafeZoneBar";
 import { MotionWebtoonCameraFocusPicker } from "./MotionWebtoonCameraFocusPicker";
+import { MotionWebtoonDirectorRetakePanel } from "./MotionWebtoonDirectorRetakePanel";
 import { MotionWebtoonCaptionPanel } from "./MotionWebtoonCaptionPanel";
 import { MotionWebtoonCutAudioControls } from "./MotionWebtoonCutAudioControls";
 import { MotionWebtoonCutListPanel } from "./MotionWebtoonCutListPanel";
@@ -142,7 +144,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
     props.initialEpisode.cuts[0]?.id ?? null,
   );
   const [aiNotice, setAiNotice] = useState(false);
-  const [sampleBackup, setSampleBackup] = useState<MotionEpisode | null>(null);
+  const [sampleBackup, setSampleBackup] = useState<{ readonly episode: MotionEpisode; readonly aspectRatio: MotionAspectRatioId } | null>(null);
   const [bgmEnabled, setBgmEnabled] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [captionStyle, setCaptionStyle] = useState<CaptionStyle>(DEFAULT_CAPTION_STYLE);
@@ -168,7 +170,8 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
     const consumed = consumePendingMotionTimelineSeed();
     setPendingMotionSeed(null);
     if (!consumed) return;
-    if (episode.cuts.length > 0) setSampleBackup(episode);
+    if (episode.cuts.length > 0) setSampleBackup({ episode, aspectRatio });
+    if (consumed.recommendedAspectRatio) setAspectRatio(consumed.recommendedAspectRatio);
     update(consumed.episode);
     setSelectedCutId(consumed.episode.cuts[0]?.id ?? null);
     setStudioImportError(null);
@@ -209,7 +212,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
       setStudioImportNotice(null);
       return;
     }
-    if (episode.cuts.length > 0) setSampleBackup(episode);
+    if (episode.cuts.length > 0) setSampleBackup({ episode, aspectRatio });
     update(mapped.episode);
     setSelectedCutId(mapped.episode.cuts[0]?.id ?? null);
     setStudioImportError(null);
@@ -260,7 +263,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
   };
 
   const loadSamples = () => {
-    if (episode.cuts.length > 0) setSampleBackup(episode);
+    if (episode.cuts.length > 0) setSampleBackup({ episode, aspectRatio });
     const samples = sampleEpisode();
     update(samples);
     setSelectedCutId(samples.cuts[0]?.id ?? null);
@@ -268,8 +271,9 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
 
   const restoreSampleBackup = () => {
     if (!sampleBackup) return;
-    update(sampleBackup);
-    setSelectedCutId(sampleBackup.cuts[0]?.id ?? null);
+    update(sampleBackup.episode);
+    setAspectRatio(sampleBackup.aspectRatio);
+    setSelectedCutId(sampleBackup.episode.cuts[0]?.id ?? null);
     setSampleBackup(null);
   };
 
@@ -510,6 +514,20 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
               <MotionWebtoonCameraFocusPicker
                 cut={selectedCut}
                 onChangeDirection={(nextDirection) => updateCut(selectedCut.id, { direction: nextDirection })}
+              />
+              <MotionVisualDirectionPicker
+                cameraMove={selectedCut.direction.cameraMove}
+                transitionIn={selectedCut.transitionIn}
+                cameraOptions={CAMERA_MOVES.map((move) => ({ id: move, label: labelOf(CAMERA_MOVE_LABELS, move) }))}
+                transitionOptions={CUT_TRANSITIONS.map((tr) => ({ id: tr, label: labelOf(CUT_TRANSITION_LABELS, tr) }))}
+                cameraGroupLabel={t("카메라 무브 시각 선택", "Camera move quick pick")}
+                transitionGroupLabel={t("전환 효과 시각 선택", "Transition quick pick")}
+                onSelectCameraMove={(cameraMove) => updateCut(selectedCut.id, { direction: { ...selectedCut.direction, cameraMove } })}
+                onSelectTransition={(transitionIn) => updateCut(selectedCut.id, { transitionIn })}
+              />
+              <MotionWebtoonDirectorRetakePanel
+                cut={selectedCut}
+                onUpdateCut={(patch) => updateCut(selectedCut.id, patch)}
               />
 
               {/* 복잡한 설정은 고급 설정으로 접기 */}

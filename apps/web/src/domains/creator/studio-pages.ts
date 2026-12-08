@@ -23,7 +23,7 @@ import {
 import {
   remapStudioShared3dStageCollectionElementIds,
   studioShared3dStageLinkedCharacterElementIds,
-} from "./studio-shared-3d-stage-collection";
+} from "./contracts/studio-shared-3d-stage-collection-eager-ops";
 import { DEFAULT_BG } from "./page/studio-page-constants";
 import { copyStudioSmartShapeSnapshot } from "./studio-smart-shape-copy";
 

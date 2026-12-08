@@ -513,8 +513,8 @@ export function StudioVrmPoseMaterialPanel({
         </span>
       </summary>
 
-      <p className="mt-1 text-xs leading-relaxed text-fg-3">
-        VRM normalized 55본 회전만 저장해 체형이 다른 캐릭터에도 이식해요. 높이, 표정, 캐릭터 회전은 v1 소재에 포함하지 않아요.
+      <p className="mt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+        표준 55개 관절 각도만 저장해 키·체형이 다른 캐릭터에도 그대로 적용해요. 캐릭터 높이·표정·전체 방향은 저장하지 않아요.
       </p>
 
       <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem]">

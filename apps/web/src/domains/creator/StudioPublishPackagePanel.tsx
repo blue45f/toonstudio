@@ -91,7 +91,7 @@ const TABS: readonly PanelTab[] = ["settings", "validation", "artifacts"];
 const TAB_META: Record<PanelTab, TabMeta> = {
   settings: { label: "패키지 설정", description: "목적지, 파일 형식과 고지 범위" },
   validation: { label: "검증 결과", description: "차단 오류와 사람이 확인할 항목" },
-  artifacts: { label: "파일 계획", description: "렌더·보조 파일과 공개 manifest" },
+  artifacts: { label: "파일 계획", description: "렌더·보조 파일과 파일 목록·출처 명세서" },
 };
 
 const DESTINATION_LABELS: Record<StudioPublishPackageDestination, string> = {
@@ -127,7 +127,7 @@ const ARTIFACT_ROLE_LABELS: Record<StudioPublishArtifactRole, string> = {
   credits: "출처·라이선스",
   "ai-disclosure": "AI 사용 고지",
   "validation-report": "검증 보고서",
-  manifest: "공개 manifest",
+  manifest: "파일 목록·출처 명세서",
 };
 
 const ARTIFACT_STATE_META: Record<
@@ -558,7 +558,7 @@ export function StudioPublishPackagePanel({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id="studio-publish-package-title" className="text-base font-bold tracking-tight text-fg">
-                  Publish Package
+                  게시용 묶음 파일
                 </h2>
                 <span
                   className={`inline-flex min-h-6 items-center rounded-full border px-2 text-xs font-bold ${
@@ -580,7 +580,7 @@ export function StudioPublishPackagePanel({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Publish Package 닫기"
+              aria-label="게시용 묶음 파일 닫기"
               className={ICON_BUTTON_CLASS}
             >
               <X size={17} aria-hidden />
@@ -592,7 +592,7 @@ export function StudioPublishPackagePanel({
         </header>
 
         <nav
-          aria-label="Publish Package 단계"
+          aria-label="게시용 묶음 파일 단계"
           className="grid shrink-0 grid-cols-3 border-b border-line bg-card/35"
         >
           {TABS.map((tab) => {
@@ -787,7 +787,7 @@ export function StudioPublishPackagePanel({
                       </p>
                       <p className="mt-2 flex min-h-11 items-center gap-2 rounded-lg border border-warn/35 bg-warn/10 px-3 text-xs leading-relaxed text-warn">
                         <ShieldCheck size={15} className="shrink-0" aria-hidden />
-                        내부 전용: 담당자, 검토 메모, 갱신 시각은 고른 review.pdf에만 그리고, 공개 manifest에는 기록하지 않아요.
+                        내부 전용: 담당자, 검토 메모, 갱신 시각은 고른 review.pdf에만 그리고, 공개 파일 목록 명세서에는 기록하지 않아요.
                       </p>
                     </div>
                   ) : null}
@@ -848,7 +848,7 @@ export function StudioPublishPackagePanel({
                       checked={settings.policyReviewConfirmed}
                       onChange={(policyReviewConfirmed) => updateSettings({ policyReviewConfirmed })}
                       label={`${preset.label} 최신 정책을 직접 확인했어요`}
-                      description={`기준 스냅샷 ${formatPolicyDate(preset.policySnapshotDate)} 이후 바뀐 점과 계정별 조건을 공식 원문에서 검토했어요.`}
+                      description={`기준 검토일 ${formatPolicyDate(preset.policySnapshotDate)} 이후 바뀐 점과 계정별 조건을 공식 원문에서 검토했어요.`}
                     />
                   )}
                   {thumbnailArtifactCount > 0 && (
@@ -971,7 +971,7 @@ export function StudioPublishPackagePanel({
               <section aria-labelledby="publish-artifact-title">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
-                    <h3 id="publish-artifact-title" className="text-sm font-bold text-fg">산출물 manifest</h3>
+                    <h3 id="publish-artifact-title" className="text-sm font-bold text-fg">생성될 파일 목록 명세서</h3>
                     <p className="mt-0.5 text-xs text-fg-3">
                       파일명은 경로 문자를 뺀, 어느 기기에서나 쓸 수 있는 이름으로 정해져요.
                     </p>
@@ -1003,7 +1003,7 @@ export function StudioPublishPackagePanel({
                 )}
                 {plan.artifacts.length > VISIBLE_ARTIFACT_LIMIT && (
                   <p className="mt-2 text-right text-xs text-fg-3">
-                    화면 성능을 위해 처음 {VISIBLE_ARTIFACT_LIMIT.toLocaleString("ko-KR")}개만 보여 줘요. 전체 {plan.artifacts.length.toLocaleString("ko-KR")}개 파일은 manifest에 그대로 있어요.
+                    화면 성능을 위해 처음 {VISIBLE_ARTIFACT_LIMIT.toLocaleString("ko-KR")}개만 보여 줘요. 전체 {plan.artifacts.length.toLocaleString("ko-KR")}개 파일은 명세서에 그대로 있어요.
                   </p>
                 )}
               </section>
@@ -1017,10 +1017,10 @@ export function StudioPublishPackagePanel({
                   </span>
                   <div>
                     <h3 id="publish-manifest-privacy-title" className="text-sm font-bold text-fg">
-                      공개 manifest 경계
+                      공개 파일 명세서 경계
                     </h3>
                     <p className="mt-0.5 max-w-[70ch] text-xs leading-relaxed text-fg-3">
-                      다운로드되는 manifest에는 파일 역할·공개 파일명·규격·체크섬·검증 결과와 작가가 밝힌 AI 사용 고지·AI 학습 허용
+                      내려받는 파일 명세서에는 파일 역할·공개 파일명·규격·무결성 값·검증 결과와 작가가 밝힌 AI 사용 고지·AI 학습 허용
                       표기만 넣어요. 내부 source ID, 로컬 경로, API 키, 원문 프롬프트, 공급자 요청 ID는 넣지 않아요.
                     </p>
                   </div>
@@ -1064,7 +1064,7 @@ export function StudioPublishPackagePanel({
                   onClick={() => onDownloadManifest(plan.manifest)}
                   className={BUTTON_CLASS}
                 >
-                  <Download size={15} aria-hidden /> manifest
+                  <Download size={15} aria-hidden /> 파일 목록 명세서
                 </button>
               )}
               {onBeginExport && (

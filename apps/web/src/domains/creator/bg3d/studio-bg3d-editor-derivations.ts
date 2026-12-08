@@ -388,18 +388,27 @@ export function collectDeviceSignals(host?: HTMLElement | null): StudioBg3dDevic
   if (typeof window === "undefined" || typeof navigator === "undefined") return {};
   const browserNavigator = navigator as BrowserNavigatorCapabilities;
   const rect = host?.getBoundingClientRect();
+  const cssWidth = rect && rect.width >= 1 ? rect.width : window.innerWidth;
+  const cssHeight = rect && rect.height >= 1 ? rect.height : window.innerHeight;
   let pointer: StudioBg3dDeviceSignals["pointer"] = "none";
   if (typeof window.matchMedia === "function") {
     if (window.matchMedia("(pointer: coarse)").matches) pointer = "coarse";
     else if (window.matchMedia("(pointer: fine)").matches) pointer = "fine";
   }
+  // Safari/Firefox omit NetworkInformation.saveData and navigator.deviceMemory; treat wide fine-pointer desktop views as 8GB non-saveData instead of downgrading to mobile.
+  const deviceMemoryGb =
+    typeof browserNavigator.deviceMemory === "number"
+      ? browserNavigator.deviceMemory
+      : pointer === "fine" && cssWidth > 767
+        ? 8
+        : undefined;
   return {
-    cssWidth: rect && rect.width >= 1 ? rect.width : window.innerWidth,
-    cssHeight: rect && rect.height >= 1 ? rect.height : window.innerHeight,
+    cssWidth,
+    cssHeight,
     devicePixelRatio: window.devicePixelRatio,
     pointer,
-    saveData: browserNavigator.connection?.saveData,
-    deviceMemoryGb: browserNavigator.deviceMemory,
+    saveData: browserNavigator.connection?.saveData ?? false,
+    deviceMemoryGb,
     hardwareConcurrency: browserNavigator.hardwareConcurrency,
   };
 }

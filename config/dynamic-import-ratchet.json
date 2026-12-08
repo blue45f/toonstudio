@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "toonstudio.dynamic-import-ratchet/1",
+  "note": "동적 import 일관성 및 lazyRetry/정적+동적 분할 회귀 차단 기준선. 값은 수동 상향하지 않고 개선 시에만 --write-baseline 또는 수동 하향으로 조인다.",
+  "maxRawLazyCalls": 467,
+  "maxRawLazyFiles": 150,
+  "maxStaticDynamicSplits": 390,
+  "requiredLazyRetryFiles": [
+    "apps/web/src/shared/components/site-header.tsx",
+    "apps/web/src/domains/creator/studio-shell/CreateStartGrandAtelierSection.tsx",
+    "apps/web/src/domains/creator/virtual-space/StudioCollaborationSessionTools.tsx",
+    "apps/web/src/domains/creator/studio-shell/StudioProjectIntegratedPage.tsx",
+    "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorHosts.tsx",
+    "apps/web/src/domains/creator/motion-webtoon/MotionWebtoonPage.tsx"
+  ],
+  "criticalLazyBoundaries": [
+    "apps/web/src/domains/creator/studio-shell/StudioFrontDoorPages.tsx",
+    "apps/web/src/domains/creator/virtual-space/StudioVirtualSpacePage.tsx",
+    "apps/web/src/domains/creator/live/StudioLiveCollaborationPanel.tsx",
+    "apps/web/src/domains/creator/motion-webtoon/MotionInteractiveDirectorPanel.tsx"
+  ]
+}

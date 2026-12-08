@@ -15,6 +15,7 @@ import {
   type StudioPerspectiveCameraMode,
   type StudioSyncedPerspectiveRig,
 } from "./drawing/studio-perspective-3d-camera-sync";
+import { PerspectiveVanishingIcon } from "./components/StudioDrawingConceptIcons";
 import { StudioCoordinateInput, StudioToggleChip } from "./studio-panel-ui";
 import {
   canAddVanishingPoint,
@@ -374,6 +375,7 @@ export function StudioPerspectivePanel({
             <div className="flex items-center justify-between gap-1.5">
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2">
                 <Camera className="size-3 text-accent" aria-hidden />
+                <PerspectiveVanishingIcon points={cameraMode === "1p" ? 1 : cameraMode === "2p" ? 2 : 3} />
                 3D 카메라 구도 연동
               </span>
               <div className="inline-flex rounded border border-line/60 bg-panel p-0.5">
@@ -391,7 +393,7 @@ export function StudioPerspectivePanel({
                         : "text-fg-3 hover:text-fg",
                     )}
                   >
-                    {modeId.toUpperCase()}
+                    {`${modeId[0]}점`}
                   </button>
                 ))}
               </div>

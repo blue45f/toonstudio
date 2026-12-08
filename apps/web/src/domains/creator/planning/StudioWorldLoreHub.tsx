@@ -21,7 +21,9 @@
  *   로어까지 확장). 슬롯이 없으면 배지·목록 없이 기존과 동일하게 동작한다.
  */
 import { useMemo, useState, type ReactNode } from "react";
+import { BookOpen, MapPin, ShieldAlert, Users } from "lucide-react";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { WorldLoreVisualHeaderAndGraph } from "./StudioStoryPlanningVisuals";
 
 import type { StudioStoryCharacter } from "../studio-story-bible";
 import {
@@ -163,6 +165,10 @@ export function StudioWorldLoreHub({
       : searched.filter((entry) => entry.status === statusFilter);
   }, [lore, query, statusFilter]);
   const timeline = useMemo(() => loreTimeline(lore), [lore]);
+  const linkCount = useMemo(
+    () => lore.entries.reduce((sum, entry) => sum + entry.relatedEntryIds.length + entry.characterIds.length, 0),
+    [lore.entries],
+  );
   const characterName = (id: string) =>
     characters.find((character) => character.id === id)?.name ?? id;
   const hasExamples = lore.entries.some((entry) => entry.origin === "example");
@@ -253,6 +259,13 @@ export function StudioWorldLoreHub({
           흔들리지 않아요. 이름은 여기서 적은 표기가 정본이 돼요.
         </p>
       </header>
+
+      <WorldLoreVisualHeaderAndGraph
+        characterCount={characters.length}
+        kindCounts={counts}
+        linkCount={linkCount}
+        totalEntries={lore.entries.length}
+      />
 
       {loreChangeImpact && (
         <div>
@@ -572,7 +585,11 @@ export function StudioWorldLoreHub({
         if (entries.length === 0) return null;
         return (
           <section key={kind} aria-label={STUDIO_LORE_KIND_LABELS[kind].ko}>
-            <h2>
+            <h2 className="inline-flex items-center gap-1.5">
+              {kind === "place" ? <MapPin size={15} className="text-accent" aria-hidden />
+                : kind === "event" ? <BookOpen size={15} className="text-good" aria-hidden />
+                  : kind === "rule" ? <ShieldAlert size={15} className="text-warn" aria-hidden />
+                    : <Users size={15} className="text-cool" aria-hidden />}
               {STUDIO_LORE_KIND_LABELS[kind].ko} {entries.length}
             </h2>
             <ul>

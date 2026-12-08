@@ -89,6 +89,10 @@ describe("Studio document interchange UI boundary", () => {
   });
 
   it("loads archive codecs and the loss adapter only after selection and makes parsing cancellable", () => {
+    const interchangeCancel = readFileSync(
+      new URL("./runtime-leaves/studio-interchange-import-cancel.ts", import.meta.url),
+      "utf8",
+    );
     const cancelFlow = sourceSection(
       studioPage,
       "function cancelInterchangeImport()",
@@ -100,8 +104,10 @@ describe("Studio document interchange UI boundary", () => {
       "// PSD 레이어 가져오기",
     );
 
-    expect(cancelFlow).toContain("interchangeImportAbortRef.current?.abort()");
-    expect(cancelFlow).toContain("setInterchangeImportBusy(false)");
+    expect(cancelFlow).toContain("cancelStudioInterchangeImport(input)");
+    expect(interchangeCancel).toContain("export function cancelStudioInterchangeImport");
+    expect(interchangeCancel).toContain("interchangeImportAbortRef.current?.abort()");
+    expect(interchangeCancel).toContain("setInterchangeImportBusy(false)");
     expect(importFlow).toContain("const controller = new AbortController()");
     expect(importFlow).toMatch(/import\("\.\.\/studio-document-interchange-commit"\)/u);
     expect(importFlow).toMatch(/import\("\.\.\/studio-document-import-device-profile"\)/u);
@@ -173,7 +179,7 @@ describe("Studio document interchange UI boundary", () => {
     const dialog = sourceSection(
       studioPage,
       "{pendingInterchangeImport ? (",
-      "{pendingBrushDelete ? (",
+      "\n    </>\n  );\n}",
     );
 
     expect(studioPage).toContain("./studio-page-modal-lazy-boundaries");

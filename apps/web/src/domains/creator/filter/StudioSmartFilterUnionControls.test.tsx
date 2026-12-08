@@ -51,8 +51,8 @@ describe("StudioSmartFilterUnionControls", () => {
     );
     expect(material).toContain("셀 크기");
     expect(material).toContain("납선 농도");
-    expect(material).toContain("시드");
-    expect(material.match(/type="range"/g)?.length).toBe(4);
+    expect(material).toContain("무늬 다시 섞기");
+    expect(material.match(/type="range"/g)?.length).toBe(3);
   });
 
   it.each(["levels", "gaussian-blur", "not-a-filter"])(

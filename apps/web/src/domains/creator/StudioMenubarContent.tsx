@@ -1,3 +1,4 @@
+import { studioExportPrefetchProps } from "./studio-shell/studio-chrome-prefetch-tools";
 import { useStudioMenubarRole } from "./studio-menubar-role/use-studio-menubar-role";
 import { StudioPsdSourceDownloads } from "./export/StudioPsdSourceDownloads";
 import { StudioDocumentChromeSlot } from "./studio-shell/StudioDocumentChromeSlot";
@@ -2228,8 +2229,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
           >
             <StudioToolHintTarget hint={MENUBAR_HINTS.download} preferredSide="bottom">
               <button
-                type="button"
-                onClick={() => handleDownload()}
+                type="button" onClick={() => handleDownload()} {...studioExportPrefetchProps(preloadStudioExportMenuPanel)}
                 data-studio-primary-action="export"
                 aria-label={`다운로드 ${exportScale}× ${exportFormat.toUpperCase()}${exportTransparent && exportFormat === "png" ? " · 투명" : ""} · 현재 페이지`}
                 className={cn(
@@ -2256,8 +2256,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                   setProjectActionsOpen(false);
                   setExportMenuOpen((open) => !open);
                 }}
-                onMouseEnter={preloadStudioExportMenuPanel}
-                onFocus={preloadStudioExportMenuPanel}
+                {...studioExportPrefetchProps(preloadStudioExportMenuPanel)}
                 aria-expanded={exportMenuOpen}
                 aria-label="내보내기 옵션"
                 style={isMobile ? { minWidth: 44 } : undefined}

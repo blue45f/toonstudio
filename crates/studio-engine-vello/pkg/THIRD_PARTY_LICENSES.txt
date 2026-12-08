@@ -3,7 +3,7 @@ ToonStudio shipped Rust/WASM third-party license bundle
 Artifact: pkg
 Target: wasm32-unknown-unknown
 Cargo features: (none)
-External crates: 88
+External crates: 89
 
 The text between every BEGIN/END marker is copied verbatim from the locally
 resolved crate archive or reviewed vendored source after CRLF-to-LF and final
@@ -1819,6 +1819,32 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ----- END LICENSE 92c666480f818e051a4c16f0d8d29d1cc47fc5abaa6e89c681e5024dd6291e7c -----
 
+Packages: roxmltree@0.21.2
+Sources: https://crates.io/crates/roxmltree/0.21.2/source/LICENSE-MIT
+----- BEGIN LICENSE 92f2a160c78f21187374d5c315addf57b70e80b286976b66baa62da60f6ca032 -----
+The MIT License (MIT)
+
+Copyright (c) 2018 Yevhenii Reizner
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+----- END LICENSE 92f2a160c78f21187374d5c315addf57b70e80b286976b66baa62da60f6ca032 -----
+
 Packages: bytemuck@1.25.2, bytemuck_derive@1.12.0
 Sources: https://crates.io/crates/bytemuck/1.25.2/source/LICENSE-ZLIB, https://crates.io/crates/bytemuck_derive/1.12.0/source/LICENSE-ZLIB, https://crates.io/crates/tinyvec/1.12.0/source/LICENSE-ZLIB.md
 ----- BEGIN LICENSE 943f36fd309fb5ea67a82f577433f4ed3bc877e5b00f9b874e2f8b7f72bf0bdc -----
@@ -1835,7 +1861,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ----- END LICENSE 943f36fd309fb5ea67a82f577433f4ed3bc877e5b00f9b874e2f8b7f72bf0bdc -----
 
-Packages: arrayvec@0.7.8, bitflags@2.13.1, bumpalo@3.20.3, cfg-if@1.0.4, displaydoc@0.2.7, euclid@0.22.14, flate2@1.1.9, fontique@0.14.0, hashbrown@0.17.1, log@0.4.33, num-traits@0.2.19, once_cell@1.21.4, parlance@0.1.2, parley@0.14.0, parley_data@0.14.0, png@0.18.1, smallvec@1.16.5, stable_deref_trait@1.2.1, wasm-bindgen-macro-support@0.2.129, wasm-bindgen-macro@0.2.129, wasm-bindgen-shared@0.2.129, wasm-bindgen@0.2.129
+Packages: arrayvec@0.7.8, bitflags@2.13.1, bumpalo@3.20.3, cfg-if@1.0.4, displaydoc@0.2.7, euclid@0.22.14, flate2@1.1.9, fontique@0.14.0, hashbrown@0.17.1, log@0.4.33, num-traits@0.2.19, once_cell@1.21.4, parlance@0.1.2, parley@0.14.0, parley_data@0.14.0, png@0.18.1, roxmltree@0.21.2, smallvec@1.16.5, stable_deref_trait@1.2.1, wasm-bindgen-macro-support@0.2.129, wasm-bindgen-macro@0.2.129, wasm-bindgen-shared@0.2.129, wasm-bindgen@0.2.129
 Sources: https://crates.io/crates/arrayvec/0.7.8/source/LICENSE-APACHE, https://crates.io/crates/base64/0.23.1/source/LICENSE-APACHE, https://crates.io/crates/bitflags/2.13.1/source/LICENSE-APACHE, https://crates.io/crates/bumpalo/3.20.3/source/LICENSE-APACHE, https://crates.io/crates/cfg-if/1.0.4/source/LICENSE-APACHE, https://crates.io/crates/data-url/0.3.2/source/LICENSE-APACHE, https://crates.io/crates/displaydoc/0.2.7/source/LICENSE-APACHE, https://crates.io/crates/equivalent/1.0.2/source/LICENSE-APACHE, https://crates.io/crates/euclid/0.22.14/source/LICENSE-APACHE, https://crates.io/crates/flate2/1.1.9/source/LICENSE-APACHE, https://crates.io/crates/fontique/0.14.0/source/LICENSE-APACHE, https://crates.io/crates/hashbrown/0.17.1/source/LICENSE-APACHE, https://crates.io/crates/indexmap/2.14.0/source/LICENSE-APACHE, https://crates.io/crates/js-sys/0.3.106/source/LICENSE-APACHE, https://crates.io/crates/lock_api/0.4.14/source/LICENSE-APACHE, https://crates.io/crates/log/0.4.33/source/LICENSE-APACHE, https://crates.io/crates/num-traits/0.2.19/source/LICENSE-APACHE, https://crates.io/crates/once_cell/1.21.4/source/LICENSE-APACHE, https://crates.io/crates/parking_lot/0.12.5/source/LICENSE-APACHE, https://crates.io/crates/parking_lot_core/0.9.12/source/LICENSE-APACHE, https://crates.io/crates/parlance/0.1.2/source/LICENSE-APACHE, https://crates.io/crates/parley/0.14.0/source/LICENSE-APACHE, https://crates.io/crates/parley_data/0.14.0/source/LICENSE-APACHE, https://crates.io/crates/png/0.18.1/source/LICENSE-APACHE, https://crates.io/crates/roxmltree/0.21.2/source/LICENSE-APACHE, https://crates.io/crates/rustc-hash/1.1.0/source/LICENSE-APACHE, https://crates.io/crates/scopeguard/1.2.0/source/LICENSE-APACHE, https://crates.io/crates/simplecss/0.2.2/source/LICENSE-APACHE, https://crates.io/crates/smallvec/1.16.5/source/LICENSE-APACHE, https://crates.io/crates/stable_deref_trait/1.2.1/source/LICENSE-APACHE, https://crates.io/crates/svgtypes/0.16.1/source/LICENSE-APACHE, https://crates.io/crates/unicode-bidi/0.3.18/source/LICENSE-APACHE, https://crates.io/crates/unicode-vo/0.1.0/source/LICENSE-APACHE, https://crates.io/crates/wasm-bindgen-futures/0.4.79/source/LICENSE-APACHE, https://crates.io/crates/wasm-bindgen-macro-support/0.2.129/source/LICENSE-APACHE, https://crates.io/crates/wasm-bindgen-macro/0.2.129/source/LICENSE-APACHE, https://crates.io/crates/wasm-bindgen-shared/0.2.129/source/LICENSE-APACHE, https://crates.io/crates/wasm-bindgen/0.2.129/source/LICENSE-APACHE, https://crates.io/crates/web-sys/0.3.106/source/LICENSE-APACHE
 ----- BEGIN LICENSE 954f335b8baf5e1a5748b3a1bf6eeb2ec0b28ae19813f02063d64be005765a76 -----
 Apache License

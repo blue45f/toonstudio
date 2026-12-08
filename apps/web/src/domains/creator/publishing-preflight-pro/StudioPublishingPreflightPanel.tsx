@@ -166,9 +166,9 @@ export function StudioPublishingPreflightPanel({
 
   const tabs: ReadonlyArray<{ readonly id: PreflightSuiteTabId; readonly labelKo: string; readonly icon: typeof FileCheck2 }> = [
     { id: "preflight", labelKo: "6대 플랫폼 프리플라이트", icon: FileCheck2 },
-    { id: "reflow", labelKo: "멀티포맷 리플로우", icon: Film },
+    { id: "reflow", labelKo: "매체별 판형 자동 변환", icon: Film },
     { id: "reader", labelKo: "독자 이탈·호흡", icon: Eye },
-    { id: "crash-guard", labelKo: "OOM·GPU 크래시 가드", icon: Cpu },
+    { id: "crash-guard", labelKo: "저사양 기기 안정화", icon: Cpu },
     { id: "outsource", labelKo: "10분 외주 샘플 검증", icon: UserCheck },
   ];
 
@@ -191,7 +191,7 @@ export function StudioPublishingPreflightPanel({
             {seriesTitle} {episodeNumber}화 · 출판 프리플라이트 &amp; 품질 관제
           </h3>
           <p className="ppf-subtitle">
-            원고 {activeCuts.length}컷 기준으로 6대 플랫폼 규격 패키징, 3종 멀티포맷 리플로우, 독자 이탈 예측, 크래시 보호, 외주 3컷 검증을 한 자리에서 점검해요.
+            원고 {activeCuts.length}컷 기준으로 6대 플랫폼 규격 패키징, 3종 매체별 자동 변환, 독자 이탈 예측, 저사양 기기 보호, 외주 3컷 검증을 한 자리에서 점검해요.
           </p>
         </div>
         <span className={verdictBadgeClass(preflightResult.status)} data-testid="ppf-overall-status">
@@ -298,7 +298,7 @@ export function StudioPublishingPreflightPanel({
               data-testid="ppf-toggle-manifest"
               onClick={() => setShowManifestJson((prev) => !prev)}
             >
-              {showManifestJson ? "매니페스트 JSON 닫기" : "납품 매니페스트 JSON 보기"}
+              {showManifestJson ? "파일 목록·출처 명세서 닫기" : "파일 목록·출처 명세서(JSON) 보기"}
             </button>
           </div>
 

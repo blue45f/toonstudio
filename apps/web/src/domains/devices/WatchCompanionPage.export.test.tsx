@@ -66,7 +66,7 @@ describe("WatchCompanionPage URL sync & CSV export (router-less safe)", () => {
     expect(container.querySelector('[data-bezel-shape="circular"]')).not.toBeNull();
     expect(screen.getByText(/완료 컷 \+1/u)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "라운드 스퀘어" }));
+    fireEvent.click(screen.getByRole("button", { name: "사각 화면" }));
     expect(window.location.search).toBe("?panel=studio-status");
 
     fireEvent.click(screen.getByRole("button", { name: "워치 뷰 링크 복사" }));

@@ -214,7 +214,7 @@ export function HandoffProofGuestDiffPanel({
             <p className="mt-1.5 text-xs tabular-nums text-fg-2">
               {guestRevoked
                 ? "링크 회수됨 · 외부 열람 차단 완료"
-                : `활성 토큰: ${guestToken}`}
+                : "무가입 검수 링크 활성 (48시간 유효 · 외부 열람 가능)"}
             </p>
           ) : null}
         </div>

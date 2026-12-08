@@ -183,6 +183,7 @@ export interface StudioOilRibbonPaintInput {
   readonly opacity: number;
   readonly points: readonly { readonly x: number; readonly y: number }[];
   readonly radiusPx: number;
+  readonly paddingRadiusPx?: number;
   readonly destination?: {
     readonly data: Uint8ClampedArray;
     readonly width: number;

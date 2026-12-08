@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { STUDIO_SHORTCUT_ACTIONS, formatStudioShortcutChord } from "./studio-app-settings";
 import { buildStudioToolHelp } from "./studio-current-tool-help";
 import { HelpHubPipelineQuickGuide } from "./manual/ManualPipelineCompassSection";
+import { HelpStarterVisualBanner, StudioWorkspaceMiniMapCard } from "./manual/HelpDialogVisualCards";
 import { resolveContextualManualHref } from "./manual/manual-pipeline-compass";
 import { requestStudioCommandSearch } from "./studio-help-center-channel";
 import { STUDIO_HELP_ARTICLES, STUDIO_HELP_CATEGORY_LABELS, STUDIO_HELP_GUIDES, STUDIO_HELP_UPDATES, findStudioHelpArticle, recommendStudioHelpArticles, searchStudioHelpArticles, studioHelpText, type StudioHelpArticle, type StudioHelpLocale } from "./studio-help-knowledge";
@@ -186,46 +187,20 @@ function writeStoredJson(key: string, value: unknown): void {
 
 function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   useBilingualI18nRevision();
-  return (
-    <div className="mb-2 flex items-center justify-between gap-3">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-3">{children}</h3>
-      {action}
-    </div>
-  );
+  return <div className="mb-2 flex items-center justify-between gap-3"><h3 className="text-xs font-semibold uppercase tracking-wide text-fg-3">{children}</h3>{action}</div>;
 }
 
-function ArticleCard({
-  article,
-  locale,
-  copy,
-  bookmarked,
-  onOpen,
-  onToggleBookmark,
-}: {
-  article: StudioHelpArticle;
-  locale: StudioHelpLocale;
-  copy: HelpHubCopy;
-  bookmarked: boolean;
-  onOpen: () => void;
-  onToggleBookmark: () => void;
+function ArticleCard({ article, locale, copy, bookmarked, onOpen, onToggleBookmark }: {
+  article: StudioHelpArticle; locale: StudioHelpLocale; copy: HelpHubCopy; bookmarked: boolean; onOpen: () => void; onToggleBookmark: () => void;
 }) {
   useBilingualI18nRevision();
   return (
     <article className="group relative rounded-xl border border-line bg-card p-3 transition hover:border-accent/40 hover:bg-raised/60">
       <button type="button" className="block w-full pr-9 text-left" onClick={onOpen}>
-        <span className="text-xs font-medium text-accent">
-          {studioHelpText(STUDIO_HELP_CATEGORY_LABELS[article.category], locale)}
-        </span>
-        <span className="mt-1 block text-sm font-semibold text-fg">
-          {studioHelpText(article.title, locale)}
-        </span>
-        <span className="mt-1 block text-xs leading-relaxed text-fg-3">
-          {studioHelpText(article.summary, locale)}
-        </span>
-        <span className="mt-2 inline-flex items-center gap-1 text-xs text-fg-3">
-          <Clock3 className="size-3" aria-hidden />
-          {copy.readMinutes(article.readMinutes)}
-        </span>
+        <span className="text-xs font-medium text-accent">{studioHelpText(STUDIO_HELP_CATEGORY_LABELS[article.category], locale)}</span>
+        <span className="mt-1 block text-sm font-semibold text-fg">{studioHelpText(article.title, locale)}</span>
+        <span className="mt-1 block text-xs leading-relaxed text-fg-3">{studioHelpText(article.summary, locale)}</span>
+        <span className="mt-2 inline-flex items-center gap-1 text-xs text-fg-3"><Clock3 className="size-3" aria-hidden />{copy.readMinutes(article.readMinutes)}</span>
       </button>
       <button
         type="button"
@@ -470,63 +445,22 @@ export function StudioHelpHubDialog({
         <ol className="mt-3 space-y-3">
           {article.steps.map((step, index) => (
             <li key={`${article.id}:${index}`} className="flex gap-3 rounded-xl border border-line/70 bg-panel/50 p-3">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent">
-                {index + 1}
-              </span>
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent">{index + 1}</span>
               <p className="pt-0.5 text-sm leading-relaxed text-fg-2">{studioHelpText(step, locale)}</p>
             </li>
           ))}
         </ol>
         <div className="mt-5 flex flex-wrap gap-2 border-t border-line/60 pt-4">
-          <button
-            type="button"
-            onClick={openCommandSearch}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <Command className="size-4" aria-hidden />
-            F1
-          </button>
-          {article.technicalSection ? (
-            <button
-              type="button"
-              onClick={() => onOpenLegacySection(article.technicalSection!)}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <LifeBuoy className="size-4" aria-hidden />
-              {bi((TECHNICAL_SECTION_LABELS[article.technicalSection]).ko, (TECHNICAL_SECTION_LABELS[article.technicalSection]).en)}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={openManual}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <ExternalLink className="size-4" aria-hidden />
-            {bi("전체 매뉴얼", "Full manual")}
-          </button>
+          <button type="button" onClick={openCommandSearch} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"><Command className="size-4" aria-hidden />F1</button>
+          {article.technicalSection ? <button type="button" onClick={() => onOpenLegacySection(article.technicalSection!)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"><LifeBuoy className="size-4" aria-hidden />{bi((TECHNICAL_SECTION_LABELS[article.technicalSection]).ko, (TECHNICAL_SECTION_LABELS[article.technicalSection]).en)}</button> : null}
+          <button type="button" onClick={openManual} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"><ExternalLink className="size-4" aria-hidden />{bi("전체 매뉴얼", "Full manual")}</button>
         </div>
       </div>
       <div className="mt-3 rounded-2xl border border-line bg-card p-4">
         <p className="text-sm font-semibold text-fg">{copy.helpful}</p>
         <div className="mt-2 flex gap-2">
-          <button
-            type="button"
-            onClick={() => setArticleFeedback(article.id, "yes")}
-            aria-pressed={feedback[article.id] === "yes"}
-            className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.StudioHelpHubDialog", "en", "inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent {v0}"), { v0: String(feedback[article.id] === "yes" ? "border-accent bg-accent-soft text-accent" : "border-line text-fg-2 hover:bg-raised") })}
-          >
-            <ThumbsUp className="size-4" aria-hidden />
-            {bi("예", "Yes")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setArticleFeedback(article.id, "no")}
-            aria-pressed={feedback[article.id] === "no"}
-            className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.StudioHelpHubDialog", "en", "inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent {v0}"), { v0: String(feedback[article.id] === "no" ? "border-accent bg-accent-soft text-accent" : "border-line text-fg-2 hover:bg-raised") })}
-          >
-            <ThumbsDown className="size-4" aria-hidden />
-            {bi("아니요", "No")}
-          </button>
+          <button type="button" onClick={() => setArticleFeedback(article.id, "yes")} aria-pressed={feedback[article.id] === "yes"} className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.StudioHelpHubDialog", "en", "inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent {v0}"), { v0: String(feedback[article.id] === "yes" ? "border-accent bg-accent-soft text-accent" : "border-line text-fg-2 hover:bg-raised") })}><ThumbsUp className="size-4" aria-hidden />{bi("예", "Yes")}</button>
+          <button type="button" onClick={() => setArticleFeedback(article.id, "no")} aria-pressed={feedback[article.id] === "no"} className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.StudioHelpHubDialog", "en", "inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent {v0}"), { v0: String(feedback[article.id] === "no" ? "border-accent bg-accent-soft text-accent" : "border-line text-fg-2 hover:bg-raised") })}><ThumbsDown className="size-4" aria-hidden />{bi("아니요", "No")}</button>
         </div>
         {feedback[article.id] ? <p className="mt-2 text-xs text-fg-3">{copy.helpfulThanks}</p> : null}
       </div>
@@ -627,6 +561,11 @@ export function StudioHelpHubDialog({
           </div>
         </section>
       ) : null}
+
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)]">
+        <HelpStarterVisualBanner locale={locale} />
+        <StudioWorkspaceMiniMapCard toolCommandId={toolCommandId} compact locale={locale} />
+      </div>
 
       <section>
         <SectionTitle>{copy.quickActions}</SectionTitle>

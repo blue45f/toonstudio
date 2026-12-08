@@ -1,22 +1,7 @@
-import {
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
-  type ReactElement,
-} from "react";
-
-import {
-  DEFAULT_STUDIO_PEN_BUTTON_POLICY,
-} from "./brush/studio-pen-button-policy";
-import {
-  getStudioPenButtonPolicySnapshot,
-  setStudioPenButtonPolicy,
-  subscribeStudioPenButtonPolicy,
-} from "./brush/studio-pen-button-policy-store";
+import { useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
+import { StylusPressureZonesSvg } from "./components/StudioWorkflowVisualDiagrams";
+import { DEFAULT_STUDIO_PEN_BUTTON_POLICY } from "./brush/studio-pen-button-policy";
+import { getStudioPenButtonPolicySnapshot, setStudioPenButtonPolicy, subscribeStudioPenButtonPolicy } from "./brush/studio-pen-button-policy-store";
 
 import {
   DEFAULT_STUDIO_STYLUS_PRESSURE_PROFILE,
@@ -490,22 +475,14 @@ export function StudioStylusPressurePanel({
       data-studio-stylus-pressure-panel="true"
       className="group mt-2.5 rounded-lg border border-line/55 bg-canvas/45 p-2"
     >
-      <summary
-        className={cn(
-          "flex cursor-pointer list-none items-center justify-between gap-2 rounded-md text-xs font-bold text-fg-2 outline-none focus-visible:ring-2 focus-visible:ring-accent/45 [&::-webkit-details-marker]:hidden",
-          touch ? "min-h-11" : "min-h-9",
-        )}
-      >
+      <summary className={cn("flex cursor-pointer list-none items-center justify-between gap-2 rounded-md text-xs font-bold text-fg-2 outline-none focus-visible:ring-2 focus-visible:ring-accent/45 [&::-webkit-details-marker]:hidden", touch ? "min-h-11" : "min-h-9")}>
         <span>장치 필압 프로필 · 입력 진단</span>
-        <span className="text-xs font-semibold text-fg-3 group-open:hidden">
-          다중 제어점 · 데드존 · 포화점
-        </span>
-        <span className="hidden text-xs font-semibold text-fg-3 group-open:inline">
-          접기
-        </span>
+        <span className="text-xs font-semibold text-fg-3 group-open:hidden">약한 터치 무시 · 부드러운 필압 · 최대 굵기</span>
+        <span className="hidden text-xs font-semibold text-fg-3 group-open:inline">접기</span>
       </summary>
 
-      <div className="mt-2 border-t border-line/45 pt-2">
+      <div className="mt-2 space-y-2 border-t border-line/45 pt-2">
+        <StylusPressureZonesSvg />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs font-bold text-fg-2">장치 전처리</p>
@@ -653,42 +630,12 @@ export function StudioStylusPressurePanel({
 
         <div className="mt-2 grid grid-cols-2 gap-2">
           <label className="text-xs font-semibold text-fg-3">
-            <span className="mb-1 flex justify-between gap-2">
-              <span>데드존</span>
-              <span className="tabular-nums">{pressurePercent(profile.deadZone)}</span>
-            </span>
-            <input
-              type="range"
-              aria-label="장치 필압 데드존"
-              min={0}
-              max={20}
-              step={0.5}
-              value={profile.deadZone * 100}
-              onChange={(event) => updateProfile({
-                ...profile,
-                deadZone: Number(event.currentTarget.value) / 100,
-              })}
-              className="w-full accent-accent"
-            />
+            <span className="mb-1 flex justify-between gap-2"><span>약한 터치 무시</span><span className="tabular-nums">{pressurePercent(profile.deadZone)}</span></span>
+            <input type="range" aria-label="장치 필압 약한 터치 무시 범위" min={0} max={20} step={0.5} value={profile.deadZone * 100} onChange={(event) => updateProfile({ ...profile, deadZone: Number(event.currentTarget.value) / 100 })} className="w-full accent-accent" />
           </label>
           <label className="text-xs font-semibold text-fg-3">
-            <span className="mb-1 flex justify-between gap-2">
-              <span>포화점</span>
-              <span className="tabular-nums">{pressurePercent(profile.saturation)}</span>
-            </span>
-            <input
-              type="range"
-              aria-label="장치 필압 포화점"
-              min={70}
-              max={100}
-              step={0.5}
-              value={profile.saturation * 100}
-              onChange={(event) => updateProfile({
-                ...profile,
-                saturation: Number(event.currentTarget.value) / 100,
-              })}
-              className="w-full accent-accent"
-            />
+            <span className="mb-1 flex justify-between gap-2"><span>최대 굵기</span><span className="tabular-nums">{pressurePercent(profile.saturation)}</span></span>
+            <input type="range" aria-label="장치 필압 최대 굵기 도달점" min={70} max={100} step={0.5} value={profile.saturation * 100} onChange={(event) => updateProfile({ ...profile, saturation: Number(event.currentTarget.value) / 100 })} className="w-full accent-accent" />
           </label>
         </div>
 

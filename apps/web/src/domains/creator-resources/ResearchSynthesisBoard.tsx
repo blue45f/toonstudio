@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { Download, Eye, LayoutGrid, Lightbulb, Save, Search } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type {
@@ -54,6 +55,12 @@ function sourceSearchText(resource: CreatorResource): string {
     .toLocaleLowerCase("ko-KR");
 }
 
+const KIND_ICONS: Readonly<Record<ResearchNoteKind, typeof Eye>> = {
+  observation: Eye,
+  question: Lightbulb,
+  decision: LayoutGrid,
+};
+
 export function ResearchSynthesisBoard({
   notebook,
   resources,
@@ -75,6 +82,7 @@ export function ResearchSynthesisBoard({
   onRestore: (raw: string, mode: ResearchNotebookRestoreMode) => boolean;
   onInvestigate: (query: string) => void;
 }) {
+  const cycleTitleId = useId();
   const [kind, setKind] = useState<ResearchNoteKind>("observation");
   const [text, setText] = useState("");
   const [sourceQuery, setSourceQuery] = useState("");
@@ -162,12 +170,41 @@ export function ResearchSynthesisBoard({
     </header>
 
     <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-      <div className="rounded-xl border border-line bg-panel p-4"><dt className="text-xs text-fg-2">전체 판단 노트</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{summary.total}<span className="ml-1 text-sm font-normal text-fg-2">개</span></dd></div>
-      <div className="rounded-xl border border-line bg-panel p-4"><dt className="text-xs text-fg-2">확인한 관찰</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{summary.observationCount}<span className="ml-1 text-sm font-normal text-fg-2">개</span></dd></div>
-      <div className="rounded-xl border border-line bg-panel p-4"><dt className="text-xs text-fg-2">남은 질문</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{summary.questionCount}<span className="ml-1 text-sm font-normal text-fg-2">개</span></dd></div>
-      <div className="rounded-xl border border-line bg-panel p-4"><dt className="text-xs text-fg-2">장면 결정</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{summary.decisionCount}<span className="ml-1 text-sm font-normal text-fg-2">개</span></dd></div>
+      <div className="rounded-xl border border-line bg-panel p-4"><dt className="inline-flex items-center gap-1.5 text-xs text-fg-2"><LayoutGrid size={13} className="text-accent" aria-hidden="true" />전체 판단 노트</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{summary.total}<span className="ml-1 text-sm font-normal text-fg-2">개</span></dd></div>
+      <div className="rounded-xl border border-line bg-panel p-4"><dt className="inline-flex items-center gap-1.5 text-xs text-fg-2"><Eye size={13} className="text-cool" aria-hidden="true" />확인한 관찰</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{summary.observationCount}<span className="ml-1 text-sm font-normal text-fg-2">개</span></dd></div>
+      <div className="rounded-xl border border-line bg-panel p-4"><dt className="inline-flex items-center gap-1.5 text-xs text-fg-2"><Lightbulb size={13} className="text-warn" aria-hidden="true" />남은 질문</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{summary.questionCount}<span className="ml-1 text-sm font-normal text-fg-2">개</span></dd></div>
+      <div className="rounded-xl border border-line bg-panel p-4"><dt className="inline-flex items-center gap-1.5 text-xs text-fg-2"><Search size={13} className="text-good" aria-hidden="true" />장면 결정</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{summary.decisionCount}<span className="ml-1 text-sm font-normal text-fg-2">개</span></dd></div>
       <div className="rounded-xl border border-line bg-panel p-4 sm:col-span-2 xl:col-span-1"><dt className="text-xs text-fg-2">자료가 연결된 노트</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{summary.linkedCount}<span className="ml-1 text-sm font-normal text-fg-2">개</span></dd>{summary.unlinkedDecisionCount > 0 && <dd className="mt-1 text-xs text-fg-2 tabular-nums">근거 미연결 결정 {summary.unlinkedDecisionCount}개</dd>}</div>
     </dl>
+
+    <svg viewBox="0 0 600 72" className="w-full rounded-xl border border-line bg-panel" role="img" aria-labelledby={cycleTitleId}>
+      <title id={cycleTitleId}>4단계 탐구 순환: 질문 → 원문 관찰 → 가설 → 5컷 실험</title>
+      <rect x="0" y="0" width="600" height="72" rx="10" fill="var(--color-panel)" />
+      {[
+        { step: "01", label: "질문", active: summary.questionCount > 0 },
+        { step: "02", label: "원문 관찰", active: summary.observationCount > 0 },
+        { step: "03", label: "가설", active: summary.linkedCount > 0 },
+        { step: "04", label: "5컷 실험", active: summary.decisionCount > 0 },
+      ].map((node, idx) => {
+        const x = 16 + idx * 146;
+        return (
+          <g key={node.step}>
+            {idx > 0 && (
+              <path d={`M${x - 16} 36 L${x - 4} 36 M${x - 9} 31 L${x - 4} 36 L${x - 9} 41`} fill="none" stroke="var(--color-line-strong)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            )}
+            <rect
+              x={x} y="12" width="124" height="48" rx="9"
+              fill={node.active ? "var(--color-accent)" : "var(--color-card)"}
+              fillOpacity={node.active ? 0.14 : 1}
+              stroke={node.active ? "var(--color-accent)" : "var(--color-line-strong)"}
+              strokeWidth={node.active ? 1.8 : 1.2}
+            />
+            <text x={x + 62} y="31" textAnchor="middle" fill={node.active ? "var(--color-accent)" : "var(--color-fg-2)"} fontSize="10" fontWeight="700">{node.step}</text>
+            <text x={x + 62} y="48" textAnchor="middle" fill="var(--color-fg)" fontSize="12" fontWeight="700">{node.label}</text>
+          </g>
+        );
+      })}
+    </svg>
 
     <form className="grid gap-6 rounded-2xl border border-line bg-panel p-5 sm:p-6 xl:grid-cols-5" onSubmit={submitEntry} noValidate>
       <div className="space-y-4 xl:col-span-3">
@@ -176,16 +213,19 @@ export function ResearchSynthesisBoard({
           <h3 className="mt-1 text-lg font-semibold">한 문장으로 기록하고 근거를 연결하세요</h3>
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="판단 노트 유형">
-          {RESEARCH_NOTE_KINDS.map((entry) => <button
-            key={entry.id}
-            type="button"
-            aria-pressed={kind === entry.id}
-            className={`${RESOURCE_BUTTON} ${kind === entry.id ? "border-accent bg-accent-soft text-accent" : "bg-canvas"}`}
-            onClick={() => {
-              setKind(entry.id);
-              setNotice("");
-            }}
-          >{entry.label}</button>)}
+          {RESEARCH_NOTE_KINDS.map((entry) => {
+            const KindIcon = KIND_ICONS[entry.id];
+            return <button
+              key={entry.id}
+              type="button"
+              aria-pressed={kind === entry.id}
+              className={`${RESOURCE_BUTTON} inline-flex items-center gap-1.5 ${kind === entry.id ? "border-accent bg-accent-soft text-accent" : "bg-canvas"}`}
+              onClick={() => {
+                setKind(entry.id);
+                setNotice("");
+              }}
+            ><KindIcon size={14} aria-hidden="true" />{entry.label}</button>;
+          })}
         </div>
         <p className="text-sm leading-6 text-fg-2">{selectedKind.description}</p>
         <label htmlFor="research-note-text" className="block text-sm font-semibold">{selectedKind.eyebrow}
@@ -215,7 +255,7 @@ export function ResearchSynthesisBoard({
         </label>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p id="research-note-help" className="text-xs text-fg-2">⌘/Ctrl + Enter로 저장 · {text.length}/{RESEARCH_NOTE_TEXT_LIMIT}자 · 연결 자료 {selectedSourceIds.length}/{RESEARCH_NOTE_SOURCE_LIMIT}개</p>
-          <button type="submit" className={`${RESOURCE_BUTTON} border-accent bg-accent-soft text-accent`} disabled={!canAdd || !ready}>노트 저장</button>
+          <button type="submit" className={`${RESOURCE_BUTTON} inline-flex items-center gap-1.5 border-accent bg-accent-soft text-accent`} disabled={!canAdd || !ready}><Save size={15} aria-hidden="true" />노트 저장</button>
         </div>
       </div>
 
@@ -296,8 +336,8 @@ export function ResearchSynthesisBoard({
                   <span className="text-xs text-fg-2">{noteTimeLabel(entry.updatedAt)}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {entry.kind === "question" && <button type="button" className={RESOURCE_BUTTON} disabled={searchQuery.length < 2} onClick={() => onInvestigate(searchQuery)}>이 질문 조사</button>}
-                  {entry.kind === "decision" && <Link className={RESOURCE_BUTTON} to="/story-lab">Story Lab에 반영</Link>}
+                  {entry.kind === "question" && <button type="button" className={`${RESOURCE_BUTTON} inline-flex items-center gap-1.5`} disabled={searchQuery.length < 2} onClick={() => onInvestigate(searchQuery)}><Search size={14} aria-hidden="true" />이 질문 조사</button>}
+                  {entry.kind === "decision" && <Link className={RESOURCE_BUTTON} to="/story-lab">스토리 연구실에 반영</Link>}
                   <button type="button" className={RESOURCE_BUTTON} onClick={() => {
                     if (!window.confirm("이 판단 노트를 삭제할까요?")) return;
                     onChange((current) => removeResearchNotebookEntry(current, entry.id));
@@ -317,7 +357,7 @@ export function ResearchSynthesisBoard({
       <div className="mt-4 space-y-4 border-t border-line pt-4">
         <p className="text-sm leading-6 text-fg-2">판단 노트는 기존 자료와 기획서 백업과는 따로 저장되는 버전형 JSON이에요. 합치기는 현재 노트를 먼저 보존하고, 완전 대체는 명시적으로 확인한 뒤 실행해요.</p>
         <div className="flex flex-wrap gap-3">
-          <button type="button" className={RESOURCE_BUTTON} disabled={!notebook.entries.length} onClick={() => downloadText("toonstudio-research-notes.json", serializeResearchNotebook(notebook), "application/json")}>판단 노트 백업</button>
+          <button type="button" className={`${RESOURCE_BUTTON} inline-flex items-center gap-1.5`} disabled={!notebook.entries.length} onClick={() => downloadText("toonstudio-research-notes.json", serializeResearchNotebook(notebook), "application/json")}><Download size={15} aria-hidden="true" />판단 노트 백업</button>
           <button type="button" className={RESOURCE_BUTTON} disabled={!notebook.entries.length} onClick={() => {
             if (!window.confirm("현재 관찰·질문·결정 노트를 모두 초기화할까요? 저장 자료와 기획서는 유지돼요.")) return;
             onReset();

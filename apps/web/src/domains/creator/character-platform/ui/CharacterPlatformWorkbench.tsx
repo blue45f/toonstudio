@@ -142,6 +142,18 @@ function passTone(status: "available" | "conditional" | "unavailable"): string {
   return "text-bad";
 }
 
+const PASS_AVAILABILITY_LABEL: Readonly<Record<"available" | "conditional" | "unavailable", string>> = {
+  available: "사용 가능",
+  conditional: "조건부 가능",
+  unavailable: "현재 비활성",
+};
+
+const KERNEL_STATUS_LABEL: Readonly<Record<"ready" | "degraded" | "unavailable", string>> = {
+  ready: "준비됨",
+  degraded: "일부 제한",
+  unavailable: "미지원",
+};
+
 function kernelTone(status: "ready" | "degraded" | "unavailable"): string {
   if (status === "ready") return "border-good/40 bg-good/10 text-good";
   if (status === "degraded") return "border-warn/45 bg-warn/10 text-warn";
@@ -504,12 +516,12 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   );
 
   const renderPanel = (
-    <div className="space-y-3">
-      <Section title={`${workbench.renderGraph.mode === "canonical" ? "Canonical" : "Compatibility"} Render Graph`} description={`${workbench.renderGraph.enabled.length}개 패스가 현재 작업에 활성화돼요.`}>
+    <div className="space-y-3 [word-break:keep-all]">
+      <Section title={workbench.renderGraph.mode === "canonical" ? "표준 3D 화면 구성" : "호환 3D 화면 구성"} description={`지금 화면에서 ${workbench.renderGraph.enabled.length}가지 표현 단계가 켜져 있어요.`}>
         <ul className="space-y-1.5">
           {workbench.renderGraph.passes.map((pass) => (
             <li key={pass.id} className="rounded-xl border border-line bg-panel/70 px-2.5 py-2">
-              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-fg">{pass.label}</span><span className={cn("text-xs font-bold", passTone(pass.availability))}>{pass.availability}</span></div>
+              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-fg">{pass.label}</span><span className={cn("text-xs font-bold", passTone(pass.availability))}>{PASS_AVAILABILITY_LABEL[pass.availability]}</span></div>
               {pass.reason ? <p className="mt-1 text-xs leading-relaxed text-fg-3">{pass.reason}</p> : null}
             </li>
           ))}
@@ -536,19 +548,19 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   );
 
   const runtimePanel = (
-    <div className="space-y-3">
-      <Section title="Browser-first 3D Runtime" description="WASM도 브라우저 module Worker에서 실행해요. 프로젝트를 열고 편집하고 저장하고 렌더하는 데 네이티브 호스트가 필요하지 않아요.">
+    <div className="space-y-3 [word-break:keep-all]">
+      <Section title="브라우저 3D 실행 상태" description="별도 프로그램 설치 없이 웹 브라우저 안에서 캐릭터 편집·저장·렌더를 모두 처리해요.">
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl bg-good/10 p-2"><strong className="block text-good">WEB</strong><span className="text-xs text-fg-3">기본 환경</span></div>
-          <div className="rounded-xl bg-good/10 p-2"><strong className="block text-good">NO</strong><span className="text-xs text-fg-3">Native 필수</span></div>
-          <div className={cn("rounded-xl p-2", workbench.webRuntime.offlineCapable ? "bg-good/10" : "bg-warn/10")}><strong className={cn("block", workbench.webRuntime.offlineCapable ? "text-good" : "text-warn")}>{workbench.webRuntime.offlineCapable ? "YES" : "LIMIT"}</strong><span className="text-xs text-fg-3">오프라인</span></div>
+          <div className="rounded-xl bg-good/10 p-2"><strong className="block text-good">웹 실행</strong><span className="text-xs text-fg-3">기본 환경</span></div>
+          <div className="rounded-xl bg-good/10 p-2"><strong className="block text-good">설치 불필요</strong><span className="text-xs text-fg-3">바로 사용</span></div>
+          <div className={cn("rounded-xl p-2", workbench.webRuntime.offlineCapable ? "bg-good/10" : "bg-warn/10")}><strong className={cn("block", workbench.webRuntime.offlineCapable ? "text-good" : "text-warn")}>{workbench.webRuntime.offlineCapable ? "지원" : "일부 제한"}</strong><span className="text-xs text-fg-3">오프라인</span></div>
         </div>
         <ul className="space-y-1.5">
           {workbench.webRuntime.kernels.map((kernel) => (
             <li key={kernel.id} className="rounded-xl border border-line bg-panel/70 px-2.5 py-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0"><p className="truncate text-xs font-semibold text-fg">{kernel.label}</p><p className="truncate text-xs text-fg-3">{kernel.providerId} · {kernel.execution}</p></div>
-                <span className={cn("rounded-full border px-1.5 py-0.5 text-xs font-bold", kernelTone(kernel.status))}>{kernel.status}</span>
+                <span className={cn("rounded-full border px-1.5 py-0.5 text-xs font-bold", kernelTone(kernel.status))}>{KERNEL_STATUS_LABEL[kernel.status]}</span>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-fg-3">{kernel.reasons.join(" ")}</p>
             </li>
@@ -556,17 +568,17 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         </ul>
         {workbench.webRuntime.warnings.slice(0, 3).map((warning) => <p key={warning} className="rounded-lg border border-warn/35 bg-warn/10 p-2 text-xs text-warn">{warning}</p>)}
       </Section>
-      <Section title={`CharacterDocument V3 · r${workbench.documentV3.revision}`} description={`${workbench.documentV3.topology.family} · ${workbench.documentV3.topology.revision}`}>
+      <Section title={`캐릭터 문서 v3 · 수정 ${workbench.documentV3.revision}회`} description={`${workbench.documentV3.topology.family} · ${workbench.documentV3.topology.revision}`}>
         {workbench.hostRuntime.unsupported.length > 0 ? <p role="status" className="text-xs text-warn">
           {workbench.hostRuntime.unsupported.join(" · ")} · {t("studio.character.authoring.preservedUnsupported", "원본은 저장하지만 현재 호환 모델 화면에는 표시할 수 없어요.")}
         </p> : null}
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-xs">
-          <dt className="font-semibold text-fg-2">변형 레이어</dt><dd className="text-fg-3">{workbench.documentV3.deformation.layers.length}개</dd>
-          <dt className="font-semibold text-fg-2">Groom</dt><dd className="text-fg-3">{workbench.documentV3.groom.groups.reduce((sum, group) => sum + group.guides.length, 0)} guides</dd>
+          <dt className="font-semibold text-fg-2">체형·얼굴 변형</dt><dd className="text-fg-3">{workbench.documentV3.deformation.layers.length}개</dd>
+          <dt className="font-semibold text-fg-2">머리카락 가닥</dt><dd className="text-fg-3">{workbench.documentV3.groom.groups.reduce((sum, group) => sum + group.guides.length, 0)}가닥</dd>
           <dt className="font-semibold text-fg-2">표면 펜선</dt><dd className="text-fg-3">{workbench.documentV3.surfaceInk.layers.reduce((sum, layer) => sum + layer.strokes.length, 0)}획</dd>
-          <dt className="font-semibold text-fg-2">Geometry Stroke</dt><dd className="text-fg-3">{workbench.documentV3.geometryStrokes.strokes.length}획</dd>
-          <dt className="font-semibold text-fg-2">Linked Layer</dt><dd className="text-fg-3">{workbench.documentV3.linkedLayers.length}개</dd>
-          <dt className="font-semibold text-fg-2">저장</dt><dd className={workbench.authoring.persistenceStatus === "error" ? "text-bad" : "text-fg-3"}>{persistenceLabels[workbench.authoring.persistenceStatus]}</dd>
+          <dt className="font-semibold text-fg-2">입체 펜선</dt><dd className="text-fg-3">{workbench.documentV3.geometryStrokes.strokes.length}획</dd>
+          <dt className="font-semibold text-fg-2">연결 레이어</dt><dd className="text-fg-3">{workbench.documentV3.linkedLayers.length}개</dd>
+          <dt className="font-semibold text-fg-2">저장 상태</dt><dd className={workbench.authoring.persistenceStatus === "error" ? "text-bad" : "text-fg-3"}>{persistenceLabels[workbench.authoring.persistenceStatus]}</dd>
         </dl>
         {workbench.authoring.persistenceError ? <div className="space-y-2">
           <p role={workbench.authoring.hydrated ? "status" : "alert"} className={cn("text-[0.75rem]", workbench.authoring.hydrated ? "text-warn" : "text-bad")}>{workbench.authoring.persistenceError}</p>

@@ -77,6 +77,32 @@ function usePolyHavenCategories(): Record<PolyHavenKind, CategoryState> {
   return states;
 }
 
+function CategoryKindGlyph({ kind }: { kind: PolyHavenKind }) {
+  if (kind === "hdri") {
+    return (
+      <svg viewBox="0 0 20 20" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <path d="M3 13a7 7 0 0 1 14 0" />
+        <ellipse cx="10" cy="13" rx="7" ry="2.2" />
+        <circle cx="10" cy="6" r="1.4" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (kind === "texture") {
+    return (
+      <svg viewBox="0 0 20 20" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <rect x="3" y="3" width="14" height="14" rx="2.5" />
+        <path d="M3 10h14M10 3v14" opacity="0.65" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 20 20" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M10 2.5 16.5 6.2v7.6L10 17.5l-6.5-3.7V6.2Z" />
+      <path d="M10 10v7.5M10 10l6.5-3.8M10 10 3.5 6.2" opacity="0.7" />
+    </svg>
+  );
+}
+
 function CategoryTile({ item, category, onRunSearch }: { item: CreatorResource; category: PolyHavenCategory; onRunSearch: (q: string) => void }) {
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = Boolean(item.imageUrl) && !imageFailed;
@@ -86,7 +112,10 @@ function CategoryTile({ item, category, onRunSearch }: { item: CreatorResource; 
       <span className={`relative block w-full overflow-hidden bg-raised ${category.kind === "hdri" ? "aspect-[2/1]" : "aspect-[4/3]"}`}>
         {showImage ? <img src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
           : <TypographicCover title={item.title} seed={item.id} className="absolute inset-0" />}
-        <span className="absolute left-3 top-3 rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">{POLYHAVEN_KIND_LABELS[category.kind]}</span>
+        <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">
+          <CategoryKindGlyph kind={category.kind} />
+          <span>{POLYHAVEN_KIND_LABELS[category.kind]}</span>
+        </span>
         <span className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-1.5 bg-gradient-to-t from-scrim/55 via-scrim/25 to-transparent p-3 pt-8">
           <span className="rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">{RESOURCE_LABELS.polyhaven}</span>
           <span className="rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-semibold text-on-scrim/90 backdrop-blur-sm">{resourceUsageLabel(item)}</span>
@@ -135,7 +164,10 @@ export function PolyHavenCategoryGuide({ onRunSearch }: { onRunSearch: (q: strin
         return (
           <section key={category.kind} aria-label={`${POLYHAVEN_KIND_LABELS[category.kind]} 대표 자료`}>
             <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h4 className="text-sm font-bold">{POLYHAVEN_KIND_LABELS[category.kind]}</h4>
+              <h4 className="inline-flex items-center gap-1.5 text-sm font-bold">
+                <CategoryKindGlyph kind={category.kind} />
+                <span>{POLYHAVEN_KIND_LABELS[category.kind]}</span>
+              </h4>
               <p className="text-xs text-fg-2">{category.blurb}</p>
             </div>
             {state.phase === "loading"

@@ -465,4 +465,36 @@ describe("AiQuickKeyPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "목록에 없는 서비스 직접 연결" }));
     expect(onOpenAdvancedWizard).toHaveBeenCalledTimes(1);
   });
+
+  it("추천 모델이 여러 개인 공급자는 등록된 키 행에서 인라인으로 기본 모델을 바꿀 수 있다", () => {
+    const geminiAdded = addQuickKey(EMPTY_AI_CONFIGURATION, "gemini", GEMINI, { model: "gemini-3.8-flash" });
+    setUserAiConfiguration(geminiAdded.configuration);
+    renderPanel();
+
+    const selector = screen.getByRole("combobox", { name: /기본 모델 변경/u }) as HTMLSelectElement;
+    expect(selector.className).toContain("min-h-11");
+    expect(selector.value).toBe("gemini-3.8-flash");
+    expect(Array.from(selector.options).map((option) => option.value)).toEqual([
+      "gemini-3.8-flash",
+      "gemini-3-flash",
+      "gemini-2.5-flash",
+    ]);
+
+    fireEvent.change(selector, { target: { value: "gemini-2.5-flash" } });
+    expect(selector.value).toBe("gemini-2.5-flash");
+
+    const saved = getUserAiSnapshot().configuration.connections[0];
+    expect(saved?.textModel).toBe("gemini-2.5-flash");
+    expect(saved?.models?.find((model) => model.capability === "text")?.model).toBe("gemini-2.5-flash");
+    expect(userAiConnectionsForCapability("text")[0]?.textModel).toBe("gemini-2.5-flash");
+  });
+
+  it("고정 모델이나 단일 모델 공급자는 인라인 기본 모델 선택기를 렌더링하지 않는다", () => {
+    const claudeAdded = addQuickKey(EMPTY_AI_CONFIGURATION, "anthropic", CLAUDE);
+    setUserAiConfiguration(claudeAdded.configuration);
+    renderPanel();
+
+    expect(screen.queryByRole("combobox", { name: /기본 모델 변경/u })).toBeNull();
+    expect(screen.getByText(claudeAdded.configuration.connections[0]!.textModel)).toBeTruthy();
+  });
 });

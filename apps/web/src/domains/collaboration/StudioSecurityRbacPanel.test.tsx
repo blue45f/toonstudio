@@ -16,6 +16,6 @@ describe("StudioSecurityRbacPanel", () => {
     });
 
     expect(onRoleChanged).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/role\.changed:line_assistant->main_author/u)).toBeTruthy();
+    expect(screen.getByText(/역할 변경: 선화 어시스턴트 → 메인 작가/u)).toBeTruthy();
   });
 });

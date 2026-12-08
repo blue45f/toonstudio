@@ -183,7 +183,7 @@ export function PlotrScriveningsCodexView({
       setCompareSnapshotId(firstSnap.snapshotId);
     }
     setStatusMessage(
-      `${applied.changedSceneIds.length}개 장면의 지문·연출 노트를 3단계 한국어 교열로 다듬고 원본 스냅샷을 자동 보관했어요.`,
+      `${applied.changedSceneIds.length}개 장면의 지문·연출 노트를 3단계 한국어 교열로 다듬고 교열 전 원본을 자동 보관했어요.`,
     );
   };
 
@@ -214,7 +214,7 @@ export function PlotrScriveningsCodexView({
 
   return (
     <section
-      aria-label="연속 대본과 스냅샷·설정 탐지"
+      aria-label="연속 대본과 버전 보관·설정 탐지"
       data-testid="plotr-scrivenings-codex-view"
       className="space-y-4 rounded-xl border border-line bg-panel p-4 text-fg [word-break:keep-all]"
     >
@@ -222,10 +222,10 @@ export function PlotrScriveningsCodexView({
         <div>
           <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
             <BookOpen className="size-4 text-accent" aria-hidden="true" />
-            <span>연속 대본 편집 · 스냅샷 비교 · 설정 자동 탐지</span>
+            <span>연속 대본 편집 · 바뀐 글자 비교 · 설정 자동 탐지</span>
           </h3>
           <p className="mt-0.5 text-xs text-fg-2">
-            여러 장면을 한 번에 고치고, 대수술 전에 스냅샷을 남겨 단어 변경점과 설정 오류를 즉시 확인해요.
+            여러 장면을 한 번에 고치고, 크게 고치기 전에 지금 버전을 보관해 바뀐 글자와 설정 오류를 즉시 확인해요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -342,14 +342,14 @@ export function PlotrScriveningsCodexView({
             <section className="space-y-2.5 rounded-xl border border-line bg-card p-3">
               <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg">
                 <Camera className="size-3.5 text-accent" aria-hidden="true" />
-                <span>장면 스냅샷 · 단어 Diff 비교</span>
+                <span>장면 버전 보관 · 바뀐 글자 비교</span>
               </h4>
               <div className="flex gap-1.5">
                 <input
                   type="text"
                   value={snapshotLabel}
                   onChange={(e) => setSnapshotLabel(e.target.value)}
-                  aria-label="스냅샷 이름"
+                  aria-label="보관 버전 이름"
                   placeholder="예: 대사 수정 전"
                   className="min-h-11 flex-1 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg"
                 />
@@ -361,7 +361,7 @@ export function PlotrScriveningsCodexView({
                   title={!activeScene ? "보관할 장면을 선택해 주세요" : undefined}
                   className={`${BTN_BASE} border-accent/50 bg-accent-soft text-accent disabled:opacity-40`}
                 >
-                  스냅샷 찍기
+                  지금 버전 보관
                 </button>
               </div>
 
@@ -392,7 +392,7 @@ export function PlotrScriveningsCodexView({
                 </ul>
               ) : (
                 <p className="text-xs text-fg-3">
-                  수정 전에 스냅샷을 찍어 두면 언제든 단어 변경점을 비교하고 안전하게 되돌릴 수 있어요.
+                  수정 전에 지금 버전을 보관해 두면 언제든 바뀐 글자를 비교하고 안전하게 되돌릴 수 있어요.
                 </p>
               )}
 
@@ -448,7 +448,7 @@ export function PlotrScriveningsCodexView({
                 </span>
               </div>
               <p className="text-xs text-fg-3">
-                캐릭터 대사 줄과 Codex 고유명사는 건드리지 않고, 지문·연출 노트만 교열 전 자동 스냅샷과 함께 다듬어요.
+                고유명사와 캐릭터 대사 줄은 건드리지 않고, 지문·연출 노트만 교열 전 자동 보관본과 함께 다듬어요.
               </p>
               {editorialAudit.actionableSceneCount > 0 ? (
                 <button
@@ -457,7 +457,7 @@ export function PlotrScriveningsCodexView({
                   onClick={handleApplyKoreanEditorial}
                   className={`${BTN_BASE} w-full border-accent bg-accent-soft text-accent hover:bg-raised`}
                 >
-                  지문·연출노트 3단계 교열 반영 ({editorialAudit.actionableSceneCount}개 장면 · 스냅샷 자동 보관)
+                  지문·연출노트 3단계 교열 반영 ({editorialAudit.actionableSceneCount}개 장면 · 원본 자동 보관)
                 </button>
               ) : null}
               {editorialAudit.codexVoiceMismatches.length > 0 ? (

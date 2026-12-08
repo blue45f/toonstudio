@@ -4,6 +4,7 @@
 //! golden images and GPU-failure recovery. The canonical SceneIR schema lives
 //! in `packages/studio-project-model`; this crate consumes its JSON form.
 
+pub mod balloon_layout;
 pub mod geometry;
 #[cfg(feature = "gpu")]
 pub mod gpu_scene;
@@ -17,9 +18,16 @@ pub mod render;
 pub mod scene;
 #[cfg(feature = "svg")]
 pub mod svg;
+pub mod svg_safety;
 pub mod text;
 pub mod text_vertical;
 
+pub use balloon_layout::{
+    build_balloon_body_svg_path, compute_balloon_safe_zone, compute_balloon_tail_anchor,
+    layout_balloon_batch, verify_svg_safety, BalloonLayoutItemInput, BalloonLayoutItemResult,
+    BalloonSafeZone, BalloonShapeKind, BalloonTailAnchor, BalloonWritingMode,
+    BatchBalloonLayoutResult, BatchProfileMetrics, SvgSafetyAuditReport,
+};
 pub use geometry::{bez_path_to_path_ir_json, fit_polyline, segment_count};
 pub use render::{parse_scene, render_scene, RenderError};
 pub use scene::SceneIR;
@@ -57,6 +65,30 @@ pub fn shape_text_json(
     let shaped = shape_text(text, font_bytes, font_size, max_width)
         .map_err(|error| JsError::new(&error.to_string()))?;
     Ok(shaped_text_to_json(&shaped))
+}
+
+/// Batch-lays out horizontal and vertical webtoon speech balloons, auto safe-zone
+/// margins, outer-contour tail anchors, and deterministic snapshot digests.
+#[wasm_bindgen]
+pub fn layout_balloon_batch_json(
+    items_json: &str,
+    font_bytes: Option<Vec<u8>>,
+) -> Result<String, JsError> {
+    let inputs: Vec<BalloonLayoutItemInput> = serde_json::from_str(items_json)
+        .map_err(|error| JsError::new(&format!("invalid balloon batch json: {error}")))?;
+    let result = layout_balloon_batch(&inputs, font_bytes.as_deref())
+        .map_err(|error| JsError::new(&error.to_string()))?;
+    serde_json::to_string(&result)
+        .map_err(|error| JsError::new(&format!("serialize balloon batch: {error}")))
+}
+
+/// Audits an authored SVG document for webtoon balloon/SFX export safety and
+/// transparent background status, returning JSON `SvgSafetyAuditReport`.
+#[wasm_bindgen]
+pub fn verify_svg_safety_json(svg_source: &str) -> Result<String, JsError> {
+    let report = verify_svg_safety(svg_source);
+    serde_json::to_string(&report)
+        .map_err(|error| JsError::new(&format!("serialize svg audit: {error}")))
 }
 
 /// Provider identity string surfaced in descriptors and benchmark reports.

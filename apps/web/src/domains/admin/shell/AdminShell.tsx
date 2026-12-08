@@ -398,7 +398,7 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
                   : "border-good/35 bg-good/10 text-good",
               )}
             >
-              {production ? "PROD" : "DEV"}
+              {lang.toLowerCase().startsWith("ko") ? (production ? "운영" : "개발") : (production ? "PROD" : "DEV")}
             </span>
             <AdminQuickPalette userId={userId} />
             <Link

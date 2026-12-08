@@ -496,7 +496,7 @@ describe("StudioBrushStudio", () => {
       <StudioBrushDualBrushControls settings={settings} onSettingsChange={vi.fn()} />
     );
     expect(html).toContain("듀얼 브러시 사용");
-    expect(html).toContain("간격·산포는 1차 브러시를 따라요");
+    expect(html).toContain("찍힘 간격·퍼짐은 첫 번째 붓과 같아요");
     expect(html).toContain('aria-label="듀얼 브러시 합성 모드"');
     expect(html).toContain("곱하기");
     expect(html).toContain("스크린");
@@ -602,17 +602,17 @@ describe("StudioBrushStudio", () => {
     fireEvent.click(screen.getByRole("button", { name: /현재 브러시 편집/ }));
     expect(screen.queryByText("입자 브러시를 먼저 선택하세요")).toBeNull();
 
-    // 동적 반응 탭: 차단 없이 필압·유량 + 자연매체 통합 물성(임파스토·38밴드 KM·레일로딩) 즉시 노출
+    // 동적 반응 탭: 차단 없이 필압·유량 + 자연매체 통합 물성(두께감·물감 번짐 섞기·펜촉 갈라짐) 즉시 노출
     fireEvent.click(await screen.findByRole("tab", { name: /동적 반응/ }));
     expect(screen.queryByText("입자 브러시를 먼저 선택하세요")).toBeNull();
-    expect(screen.getByLabelText("유량")).toBeTruthy();
+    expect(screen.getByLabelText("물감 나오는 양(유량)")).toBeTruthy();
     expect(screen.getByLabelText("임파스토 깊이")).toBeTruthy();
-    expect(screen.getByLabelText("38밴드 KM 습식 혼색 강도")).toBeTruthy();
+    expect(screen.getByLabelText("물감 번짐 섞기 강도")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("임파스토 깊이"), { target: { value: "0.7" } });
     expect(onEngineProgramsChange).toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText("38밴드 KM 습식 혼색 강도"), { target: { value: "0.55" } });
+    fireEvent.change(screen.getByLabelText("물감 번짐 섞기 강도"), { target: { value: "0.55" } });
     expect(onSettingsChange).toHaveBeenCalled();
 
     // 도장 탭: 차단 없이 테이퍼 + CSP 고급 섹션 노출

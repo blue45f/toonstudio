@@ -10,7 +10,7 @@ import type { BusinessPlanApproval, BusinessPlanManualCheck, BusinessPlanMentorR
 
 export function BusinessPlanReadiness({ board, now }: { board: BusinessPlanState; now: Date }) {
   const checks = getChecks(board, now); const complete = checks.filter((item) => item.pass).length;
-  return <BusinessPlanPanel title="제출 전 자동 점검" eyebrow="READINESS" description="기록이 빠졌는지, 형식과 버전이 맞는지 검사해요.">
+  return <BusinessPlanPanel title="제출 전 자동 점검" eyebrow="제출 준비 점검" description="기록이 빠졌는지, 형식과 버전이 맞는지 검사해요.">
     <div className="bp-readiness"><span className="bp-readiness-ring" aria-label={`${checks.length}개 검사 중 ${complete}개 통과`}>{complete}/{checks.length}</span><div><h3>{complete === checks.length ? "누락 점검 통과" : `${checks.length - complete}개 점검 필요`}</h3><p>주장이 사실인지, 첨부 파일 내용이 맞는지는 직접 확인해야 해요.</p></div></div>
     <ul className="bp-check-list">{checks.map((item) => <li key={item.id}><span className="bp-check-symbol" data-pass={item.pass} aria-label={item.pass ? "통과" : "확인 필요"}>{item.pass ? "✓" : "!"}</span><span className="bp-check-copy"><strong><a href={`#bp-${item.target}`}>{item.title}</a></strong><small>{item.detail}</small></span></li>)}</ul>
   </BusinessPlanPanel>;
@@ -18,7 +18,7 @@ export function BusinessPlanReadiness({ board, now }: { board: BusinessPlanState
 
 export function BusinessPlanApprovalPanel({ board, onCommit }: { board: BusinessPlanState; onCommit: BusinessPlanCommit }) {
   const [editing, setEditing] = useState<BusinessPlanApproval | null>(null);
-  return <BusinessPlanPanel title="승인 대기" eyebrow="APPROVAL ONLY" description="아래 작업 4개는 제안과 메모만 기록해요."><div className="bp-approval-list">{board.approvals.map((item) => <button type="button" className="bp-approval-row" key={item.id} onClick={() => setEditing(item)} aria-label={`${item.type} 승인 메모 편집`}><span><strong>{item.type}</strong><small>{item.note ? "검토 메모 있음" : "실행 기능 없음"}</small></span><BusinessPlanBadge tone="warn">승인 대기</BusinessPlanBadge></button>)}</div>{editing && <ApprovalEditor key={editing.id} approval={editing} board={board} onCommit={onCommit} onClose={() => setEditing(null)} />}</BusinessPlanPanel>;
+  return <BusinessPlanPanel title="승인 대기" eyebrow="승인 대기 메모" description="아래 작업 4개는 제안과 메모만 기록해요."><div className="bp-approval-list">{board.approvals.map((item) => <button type="button" className="bp-approval-row" key={item.id} onClick={() => setEditing(item)} aria-label={`${item.type} 승인 메모 편집`}><span><strong>{item.type}</strong><small>{item.note ? "검토 메모 있음" : "실행 기능 없음"}</small></span><BusinessPlanBadge tone="warn">승인 대기</BusinessPlanBadge></button>)}</div>{editing && <ApprovalEditor key={editing.id} approval={editing} board={board} onCommit={onCommit} onClose={() => setEditing(null)} />}</BusinessPlanPanel>;
 }
 
 export function BusinessPlanReview({ board, onCommit }: { board: BusinessPlanState; onCommit: BusinessPlanCommit }) {
@@ -27,11 +27,11 @@ export function BusinessPlanReview({ board, onCommit }: { board: BusinessPlanSta
   const [manual, setManual] = useState<BusinessPlanManualCheck | null>(null);
   const documentIds = new Set(board.documents.map((document) => document.id));
   return <div className="bp-review-grid bp-section">
-    <BusinessPlanPanel id="bp-mentor" title="멘토 요청사항" eyebrow="FEEDBACK CHECKLIST" description="요청 원문을 반영 문서, 위치, 변경 근거와 연결해요." actions={<button type="button" className="bp-button bp-button--small" disabled={!canWrite} onClick={() => setMentor({ id: businessPlanId("mentor"), title: "", request: "", round: "", sourceUrl: "", taskId: "", documentId: "", location: "", reflected: false, evidence: "", note: "" })}>요청 추가</button>}>
+    <BusinessPlanPanel id="bp-mentor" title="멘토 요청사항" eyebrow="멘토 요청 점검" description="요청 원문을 반영 문서, 위치, 변경 근거와 연결해요." actions={<button type="button" className="bp-button bp-button--small" disabled={!canWrite} onClick={() => setMentor({ id: businessPlanId("mentor"), title: "", request: "", round: "", sourceUrl: "", taskId: "", documentId: "", location: "", reflected: false, evidence: "", note: "" })}>요청 추가</button>}>
       <ul className="bp-review-list">{board.mentor.map((item) => <li key={item.id}><div><strong>{item.title}</strong><small>{item.round || "회차 미등록"} · {item.location || "반영 위치 미등록"}</small><BusinessPlanBadge tone={mentorComplete(item, documentIds) ? "good" : "warn"}>{mentorComplete(item, documentIds) ? "반영 기록 완료" : "반영 검토 필요"}</BusinessPlanBadge></div><button type="button" className="bp-button bp-button--small" onClick={() => setMentor(item)} aria-label={`${item.title} 멘토 요청 편집`}>검토</button></li>)}</ul>
       {!board.mentor.length && <p className="bp-empty">등록된 멘토 요청이 없어요.<br />실제로 받은 요청을 추가하고 반영됐는지 확인하세요.</p>}
     </BusinessPlanPanel>
-    <BusinessPlanPanel id="bp-review" title="최종 제출 전 수동 점검" eyebrow="FINAL REVIEW" description="캡처, 첨부, 서식, 수치, 파일을 실제로 확인한 기록을 남겨요.">
+    <BusinessPlanPanel id="bp-review" title="최종 제출 전 수동 점검" eyebrow="최종 수동 점검" description="캡처, 첨부, 서식, 수치, 파일을 실제로 확인한 기록을 남겨요.">
       <ul className="bp-review-list">{board.checks.map((item) => <li key={item.id}><div><strong>{item.title}</strong><small>{item.group} · {item.note || "확인 메모 미등록"}</small><BusinessPlanBadge tone={manualComplete(item) ? "good" : "neutral"}>{manualComplete(item) ? "점검 기록 완료" : item.checked ? "확인 근거 보완 필요" : "미점검"}</BusinessPlanBadge></div><button type="button" className="bp-button bp-button--small" onClick={() => setManual(item)} aria-label={`${item.title} 수동 점검 편집`}>점검</button></li>)}</ul>
       {!board.checks.length && <p className="bp-empty">점검 항목이 없어요. 기본 점검 목록이 있는 백업을 확인하세요.</p>}
     </BusinessPlanPanel>

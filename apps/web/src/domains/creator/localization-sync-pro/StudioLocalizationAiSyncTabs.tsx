@@ -293,16 +293,16 @@ export function JapanPrintExportTab({
         <div className="flex items-center justify-between gap-2">
           <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
             <BookOpen className="size-4 text-accent" aria-hidden="true" />
-            일본 세로쓰기(縦書き) · 루비 후리가나
+            일본어 세로쓰기 · 작은 읽기 글자(루비)
           </h4>
           <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-bold text-fg-2 tabular-nums">
-            루비 {tategaki.rubyCount} · 세로중가로 {tategaki.tcyCount} · {tategaki.estimatedColumns}열
+            작은 읽기 {tategaki.rubyCount} · 세로칸 가로눕힘 {tategaki.tcyCount} · {tategaki.estimatedColumns}줄
           </span>
         </div>
 
         <div>
           <label htmlFor="loc-pro-jp-text" className="block text-xs font-bold text-fg-2 [word-break:keep-all]">
-            일본어 대사 입력 (루비 표기: 漢字(かんじ) 또는 ｜漢字《かんじ》)
+            일본어 대사 입력 (읽기 표시: 漢字(かんじ) 또는 ｜漢字《かんじ》)
           </label>
           <textarea
             id="loc-pro-jp-text"
@@ -320,7 +320,7 @@ export function JapanPrintExportTab({
             checked={autoTcy}
             onChange={(e) => onToggleAutoTcy(e.target.checked)}
           />
-          1~2자리 숫자 · !? · 2글자 약어 자동 세로 중 가로(text-combine-upright) 적용
+          1~2자리 숫자·!?·짧은 약어를 세로 줄 한 칸 안에 가로로 눕혀 넣기
         </label>
 
         {/* 실시간 세로쓰기 미리보기 */}

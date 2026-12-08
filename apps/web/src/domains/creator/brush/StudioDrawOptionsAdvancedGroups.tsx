@@ -53,9 +53,9 @@ export function StudioDrawAdvancedDisclosure({
 }
 
 const STAMP_TUNING_FIELDS = [
-  { key: "flow", label: "칠 농도" },
-  { key: "hardness", label: "테두리 선명도" },
-  { key: "minSize", label: "최소 굵기" },
+  { key: "flow", label: "칠 농도", hint: "한 번 지날 때 쌓이는 색 진하기예요" },
+  { key: "hardness", label: "테두리 선명도", hint: "낮을수록 가장자리가 부드럽게 퍼져요" },
+  { key: "minSize", label: "최소 굵기", hint: "힘을 빼고 그을 때 가장 얇아지는 한계예요" },
 ] as const;
 
 export interface StudioDrawStampTuningControlsProps {
@@ -78,6 +78,7 @@ export function StudioDrawStampTuningControls({
       {STAMP_TUNING_FIELDS.map((item) => (
         <label
           key={item.key}
+          title={item.hint}
           className="flex min-h-11 items-center gap-1.5 text-xs font-semibold text-fg-3 [word-break:keep-all]"
         >
           <span className="shrink-0">{item.label}</span>

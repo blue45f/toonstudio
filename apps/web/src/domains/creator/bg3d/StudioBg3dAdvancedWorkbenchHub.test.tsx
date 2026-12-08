@@ -559,4 +559,13 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
     expect(next.read).not.toHaveBeenCalled();
   });
 
+  it("헤더에 실제 3D 장면 연동 여부 배지를 정확히 표시한다", () => {
+    const unbound = render(<StudioBg3dAdvancedWorkbenchHub />);
+    expect(screen.getByTestId("bg3d-workbench-live-scene-badge").getAttribute("data-live-scene-bound")).toBe("false");
+    unbound.unmount();
+
+    render(<StudioBg3dAdvancedWorkbenchHub onApplySceneCamera={vi.fn()} />);
+    expect(screen.getByTestId("bg3d-workbench-live-scene-badge").getAttribute("data-live-scene-bound")).toBe("true");
+  });
+
 });

@@ -287,7 +287,7 @@ describe("generated third-party notice inventory", () => {
   it("validates both Vello feature inventories and every opaque WASM provenance boundary", () => {
     const result = validateShippedEngineNotices();
 
-    expect(result.vello.cpuPackageCount).toBe(88);
+    expect(result.vello.cpuPackageCount).toBe(89);
     expect(result.vello.gpuPackageCount).toBe(147);
     expect(result.opaque).toHaveLength(3);
     expect(
@@ -591,7 +591,7 @@ describe("generated third-party notice inventory", () => {
     );
 
     expect(output).toMatch(
-      /^License audit passed \(\d+ pnpm entries, 88\/147 Vello CPU\/GPU crates, 3 opaque WASM inventories, \d+ license texts, \d+ npm packages without a root license file\)\.\n$/u,
+      /^License audit passed \(\d+ pnpm entries, 89\/147 Vello CPU\/GPU crates, 3 opaque WASM inventories, \d+ license texts, \d+ npm packages without a root license file\)\.\n$/u,
     );
   });
 

@@ -29,7 +29,7 @@ import {
 // ── StudioCharacterBiblePanel
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus5.bible.relationSaveFailed": "관계를 저장하지 못했어요.",
-  "studio.frozenStatus5.bible.saveFailed": "캐릭터 바이블을 저장하지 못했어요.",
+  "studio.frozenStatus5.bible.saveFailed": "캐릭터 설정집을 저장하지 못했어요.",
   "studio.frozenStatus5.bible.addFailed": "캐릭터를 추가하지 못했어요.",
   "studio.frozenStatus5.bible.relationsEmpty": "아직 등록된 관계가 없어요. 아래에서 첫 관계를 추가하세요.",
   "studio.frozenStatus5.bible.mapEmpty": "관계를 추가하면 이곳에 관계 맵이 그려져요.",
@@ -37,7 +37,7 @@ registerI18nLocaleEntries("ko", {
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.bible.relationSaveFailed": "Could not save the relationship.",
-  "studio.frozenStatus5.bible.saveFailed": "Could not save the character bible.",
+  "studio.frozenStatus5.bible.saveFailed": "Could not save the character profile guide.",
   "studio.frozenStatus5.bible.addFailed": "Could not add the character.",
   "studio.frozenStatus5.bible.relationsEmpty": "No relationships registered yet. Add your first relationship below.",
   "studio.frozenStatus5.bible.mapEmpty": "Add a relationship and the relationship map will be drawn here.",
@@ -62,8 +62,8 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioWriterRoomPanel
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.writer.emptyBeatLink": "비트 단계에서 항목을 만들면 이 장면에 연결할 수 있어요.",
-  "studio.frozenStatus5.writer.charactersEmptyGuide": "캐릭터 바이블에 등장인물을 먼저 등록하세요.",
+  "studio.frozenStatus5.writer.emptyBeatLink": "사건 흐름 단계에서 항목을 만들면 이 장면에 연결할 수 있어요.",
+  "studio.frozenStatus5.writer.charactersEmptyGuide": "캐릭터 설정집에 등장인물을 먼저 등록하세요.",
   "studio.frozenStatus5.writer.budgetExceeded": "Writer Room 문서가 2,000,000바이트 저장 예산을 초과해 변경하지 않았어요.",
   "studio.frozenStatus5.writer.unreadable": "Writer Room 변경을 안전하게 읽을 수 없어 기존 문서를 유지했어요.",
   "studio.frozenStatus5.writer.saveFailed": "Writer Room 변경을 저장하지 못했어요.",
@@ -71,8 +71,8 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus5.writer.stageToggleFailed": "단계 완료 상태를 바꾸지 못했어요.",
 });
 registerI18nLocaleEntries("en", {
-  "studio.frozenStatus5.writer.emptyBeatLink": "Create an item in the beat stage to link it to this scene.",
-  "studio.frozenStatus5.writer.charactersEmptyGuide": "Register characters in the character bible first.",
+  "studio.frozenStatus5.writer.emptyBeatLink": "Create an item in the story beats stage to link it to this scene.",
+  "studio.frozenStatus5.writer.charactersEmptyGuide": "Register characters in the character profile guide first.",
   "studio.frozenStatus5.writer.budgetExceeded": "The Writer Room document exceeds the 2,000,000-byte storage budget, so nothing was changed.",
   "studio.frozenStatus5.writer.unreadable": "The Writer Room changes could not be read safely, so the existing document was kept.",
   "studio.frozenStatus5.writer.saveFailed": "Could not save the Writer Room changes.",

@@ -41,7 +41,7 @@ import { collectStudioSoakBrowserLaunchEvidence, createStudioSoakBrowserLaunchEv
 import { closeStudioSoakBrushSurfaces, selectStudioSoakDesktopBrush } from "./lib/studio-soak-brush-selection";
 import { createStudioSoakCpuDiagnostic } from "./lib/studio-soak-cpu-diagnostic";
 import { ensureStudioSoakDesktopPen } from "./lib/studio-soak-desktop-pen";
-import { evaluateStudioSoakCompletion, parseStudioSoakWorkload, readStudioSoakBuildEvidence, shouldChurnStudioSoakHistory, studioSoakDocumentAdvanced, type StudioSoakBuildEvidence } from "./lib/studio-soak-evidence";
+import { createStudioSoakBrushSelection, evaluateStudioSoakCompletion, parseStudioSoakWorkload, readStudioSoakBuildEvidence, shouldChurnStudioSoakHistory, studioSoakDocumentAdvanced, studioSoakOrdinaryBrush, type StudioSoakBuildEvidence } from "./lib/studio-soak-evidence";
 import { createStudioFirstContactTraceTransport } from "./lib/studio-soak-first-contact-trace";
 import { exerciseBoundedHistoryChurn, readStudioHistoryDepth, readStudioHistoryDiagnostics, readStudioVisibleCommitError } from "./lib/studio-soak-history-ui";
 import { evaluateStudioSoakLatencyRegression, STUDIO_SOAK_LATENCY_REGRESSION_POLICY, type StudioSoakLatencyRegressionStroke } from "./lib/studio-soak-latency-regression";
@@ -495,7 +495,7 @@ let consecutivePenBlocked = 0;
 let strokesSinceHistoryChurn = 0;
 let boundedLayerBaseline: number | null = null;
 let nextCheckpoint = CHECKPOINT_MS;
-let activeBrush: StudioBrushCatalogItem | null = null;
+const brushState = createStudioSoakBrushSelection(selectBrush, () => { report.brushSwitches += 1; });
 let persistenceCheckpoint: Awaited<ReturnType<typeof captureStudioSoakPersistenceCheckpoint>> | null = null;
 let runtimeCollector: Awaited<ReturnType<typeof collectStudioInAppRuntimeErrors>> | null = null;
 
@@ -593,8 +593,8 @@ async function recordEvidenceStroke(page: Page, cycle: number, routeCycle?: numb
     cycle,
     atMs: nowMs(startedAt),
     changedPixels: evidence.changed,
-    brushId: activeBrush?.id ?? null,
-    brushName: activeBrush?.name ?? null,
+    brushId: brushState.active?.id ?? null,
+    brushName: brushState.active?.name ?? null,
     inputMode: evidence.pointer.mode,
     pointerPoints: evidence.pointer.points,
     pressureMin: evidence.pointer.pressureMin,
@@ -662,37 +662,44 @@ async function restoreBoundedDocument(page: Page): Promise<void> {
 
 async function selectProofBrush(page: Page): Promise<StudioBrushCatalogItem> {
   const brush = PAINT_BRUSHES.find((candidate) => candidate.id === "pen");
-  if (!brush || !await ensurePenReady(page) || !await selectBrush(page, brush)) {
+  if (!brush || !await ensurePenReady(page)) {
     throw new Error("장시간 비교·저장 검사에 사용할 기본 펜을 실제 UI에서 선택하지 못했습니다.");
   }
-  activeBrush = brush;
-  report.brushSwitches += 1;
+  await brushState.activate(page, brush);
   return brush;
 }
 
 async function collectLatencyProbe(page: Page, phase: "baseline" | "terminal"): Promise<void> {
-  await restoreBoundedDocument(page);
-  const brush = await selectProofBrush(page);
-  for (let index = 0; index < STUDIO_SOAK_LATENCY_REGRESSION_POLICY.minimumStrokes; index += 1) {
-    const document = await readStudioSoakLiveDocument(page);
-    const history = await readStudioHistoryDepth(page);
-    if (history.undoDepth === null) throw new Error("비교 검사 전 Undo 깊이를 읽지 못했습니다.");
-    const documentStateKey = createHash("sha256").update(JSON.stringify({
-      document: document.semanticSha256, undoDepth: history.undoDepth,
-    })).digest("hex");
-    report.cycles += 1;
-    runtimeCollector?.setStep(`latency-${phase}-${index + 1}`);
-    const actionStarted = Date.now();
-    try {
-      const evidence = await recordEvidenceStroke(page, report.cycles, 1);
-      if (!evidence.pointerLatency) throw new Error("비교 획의 포인터 계측이 없습니다.");
-      report.latencyProbes[phase].push({ brushId: brush.id, routeKey: evidence.routeKey,
-        documentStateKey, acceptedByDocument: evidence.acceptedByDocument, pointerLatency: evidence.pointerLatency });
-      await restoreBoundedDocument(page);
-    } finally {
-      await recordTelemetry();
-      recordRuntimeErrors();
-      report.actionDurationMs += Date.now() - actionStarted;
+  const previousBrush = brushState.active;
+  try {
+    await restoreBoundedDocument(page);
+    const brush = await selectProofBrush(page);
+    for (let index = 0; index < STUDIO_SOAK_LATENCY_REGRESSION_POLICY.minimumStrokes; index += 1) {
+      const document = await readStudioSoakLiveDocument(page);
+      const history = await readStudioHistoryDepth(page);
+      if (history.undoDepth === null) throw new Error("비교 검사 전 Undo 깊이를 읽지 못했습니다.");
+      const documentStateKey = createHash("sha256").update(JSON.stringify({
+        document: document.semanticSha256, undoDepth: history.undoDepth,
+      })).digest("hex");
+      report.cycles += 1;
+      runtimeCollector?.setStep(`latency-${phase}-${index + 1}`);
+      const actionStarted = Date.now();
+      try {
+        const evidence = await recordEvidenceStroke(page, report.cycles, 1);
+        if (!evidence.pointerLatency) throw new Error("비교 획의 포인터 계측이 없습니다.");
+        report.latencyProbes[phase].push({ brushId: brush.id, routeKey: evidence.routeKey,
+          documentStateKey, acceptedByDocument: evidence.acceptedByDocument, pointerLatency: evidence.pointerLatency });
+        await restoreBoundedDocument(page);
+      } finally {
+        await recordTelemetry();
+        recordRuntimeErrors();
+        report.actionDurationMs += Date.now() - actionStarted;
+      }
+    }
+  } finally {
+    if (phase === "baseline" && previousBrush && brushState.active?.id !== previousBrush.id) {
+      try { await brushState.activate(page, previousBrush); }
+      catch (error) { collectionFailed("latency-baseline-restore-brush", error); }
     }
   }
 }
@@ -766,6 +773,7 @@ try {
   const deadline = sessionStartedAt + MINUTES * 60_000;
   let terminalLatencyCycleAttempted = false;
   let baselineProbeAttempted = false;
+  let ordinaryCycle = 0;
   await recordTelemetry();
   await recordHeapCheckpoint("initial", 0);
   writeReport();
@@ -780,6 +788,7 @@ try {
     if (cycleStarted >= deadline) terminalLatencyCycleAttempted = true;
     report.cycles += 1;
     const cycle = report.cycles;
+    ordinaryCycle += 1;
     errors.setStep(`cycle-${cycle}`);
 
     try {
@@ -792,23 +801,11 @@ try {
         });
       }
 
-      if (penReady && (cycle - 1) % BRUSH_CYCLES === 0) {
-        activeBrush = FORCED_BRUSH_ID
-          ? PAINT_BRUSHES.find((brush) => brush.id === FORCED_BRUSH_ID) ?? null
-          : PAINT_BRUSHES[Math.floor((cycle - 1) / BRUSH_CYCLES) % PAINT_BRUSHES.length] ?? null;
-        if (FORCED_BRUSH_ID && !activeBrush) {
-          throw new Error(`Unknown forced soak brush: ${FORCED_BRUSH_ID}`);
-        }
-        if (activeBrush && await selectBrush(page, activeBrush)) report.brushSwitches += 1;
-        else if (activeBrush) {
-          const failedBrush = activeBrush;
-          activeBrush = null;
-          throw new Error(`브러시 선택 실패: ${failedBrush.id} (${failedBrush.name}). 실제 선택되지 않은 브러시를 검증한 것으로 기록하지 않습니다.`);
-        }
-      }
-
       if (penReady) {
-        await recordEvidenceStroke(page, cycle);
+        const brush = studioSoakOrdinaryBrush(PAINT_BRUSHES, ordinaryCycle, BRUSH_CYCLES, FORCED_BRUSH_ID);
+        if (!brush) throw new Error(`No brush for ordinary soak cycle ${ordinaryCycle} (forced: ${FORCED_BRUSH_ID ?? "none"})`);
+        if (brushState.active?.id !== brush.id) await brushState.activate(page, brush);
+        await recordEvidenceStroke(page, cycle, ordinaryCycle);
       }
 
       if (shouldChurnStudioSoakHistory(WORKLOAD, strokesSinceHistoryChurn, HISTORY_CHURN_INTERVAL)) {

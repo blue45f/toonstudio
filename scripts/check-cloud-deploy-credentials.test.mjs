@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { test } from "node:test";
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 import { fileURLToPath } from "node:url";
 import { requiredCloudDeploymentInputs } from "./check-cloud-deploy-credentials.mjs";
 

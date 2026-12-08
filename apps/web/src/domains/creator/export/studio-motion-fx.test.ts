@@ -32,15 +32,27 @@ import {
   type WorkCutSeqMark,
   type WorkFxSettings,
 } from "../studio-motion-fx";
+import {
+  AMBIENT_WORK_FX_IDS,
+  EMPHASIS_WORK_FX_IDS,
+  REVEAL_WORK_FX_IDS,
+  SEQ_MARK_WORK_FX_ANIMS,
+  SFX_STINGER_WORK_FX_IDS,
+} from "../runtime-leaves/studio-work-fx-normalize";
 
 describe("프리셋 데이터", () => {
-  it("리빌·앰비언트 id는 유일하고 'none'을 포함한다", () => {
+  it("리빌·앰비언트·강조·스팅어·마크 id는 정규화 리프와 1:1 일치하고 유일하다", () => {
     const r = REVEAL_PRESETS.map((p) => p.id);
     const a = AMBIENT_PRESETS.map((p) => p.id);
     expect(new Set(r).size).toBe(r.length);
     expect(new Set(a).size).toBe(a.length);
     expect(r).toContain("none");
     expect(a).toContain("none");
+    expect(r).toEqual([...REVEAL_WORK_FX_IDS]);
+    expect(a).toEqual([...AMBIENT_WORK_FX_IDS]);
+    expect(EMPHASIS_PRESETS.map((p) => p.id)).toEqual([...EMPHASIS_WORK_FX_IDS]);
+    expect(SFX_STINGER_PRESETS.map((p) => p.id)).toEqual([...SFX_STINGER_WORK_FX_IDS]);
+    expect(SEQ_MARK_ANIMS.map((p) => p.id)).toEqual([...SEQ_MARK_WORK_FX_ANIMS]);
   });
 });
 

@@ -188,6 +188,9 @@
 @media (max-width:767px){
   .workspace-pipeline-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
   .workspace-explore-stage-grid{grid-template-columns:1fr}
+  .workspace-library-empty{padding:1.875rem 1.25rem}
+  .workspace-library-empty-actions{width:100%;flex-direction:column}
+  .workspace-library-empty-actions a{justify-content:center}
 }
 
 /* ---------- Compact empty-state launcher with 5-pigment top hairline ---------- */

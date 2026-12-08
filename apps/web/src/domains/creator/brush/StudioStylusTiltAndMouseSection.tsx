@@ -198,7 +198,7 @@ export function StudioStylusTiltAndMouseSection({
           ["defaultTiltXDeg", "기울기 없을 때 X", -60, 60],
           ["defaultTiltYDeg", "기울기 없을 때 Y", -60, 60],
         ] as const).map(([key, label, min, max]) => (
-          <label key={key} className="text-[0.54rem] font-semibold text-fg-3">
+          <label key={key} className="text-xs font-semibold text-fg-3">
             <span className="mb-0.5 flex justify-between">
               <span>{label}</span>
               <span className="tabular-nums text-fg-2">{policy[key]}°</span>
@@ -243,9 +243,9 @@ export function StudioStylusTiltAndMouseSection({
         </svg>
 
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-xs font-semibold text-fg-3">
+          <label className="text-xs font-semibold text-fg-3" title="값이 작을수록 펜을 살짝만 눕혀도 붓 면적이 넓어져요">
             <span className="mb-0.5 flex justify-between">
-              <span>기울기 곡선 감마</span>
+              <span>눕힘 반응 강도(감마)</span>
               <span className="tabular-nums">{policy.tiltExponent.toFixed(2)}</span>
             </span>
             <input
@@ -263,8 +263,9 @@ export function StudioStylusTiltAndMouseSection({
               }
               className="w-full accent-accent"
             />
+            <span className="block text-[11px] font-normal text-fg-3">낮을수록 살짝 눕혀도 넓게 칠해져요</span>
           </label>
-          <label className="text-xs font-semibold text-fg-3">
+          <label className="text-xs font-semibold text-fg-3" title="펜을 최대로 눕혔을 때 굵기가 늘어나는 최대 배율이에요">
             <span className="mb-0.5 flex justify-between">
               <span>최대 번짐 배율</span>
               <span className="tabular-nums">{policy.maxTiltBroadening.toFixed(2)}×</span>
@@ -284,6 +285,7 @@ export function StudioStylusTiltAndMouseSection({
               }
               className="w-full accent-accent"
             />
+            <span className="block text-[11px] font-normal text-fg-3">펜을 눕혔을 때 최대 몇 배까지 굵어질지 정해요</span>
           </label>
         </div>
       </div>

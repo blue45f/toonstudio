@@ -15,7 +15,7 @@ import {
   studioDrawingPracticeHasContent,
 } from "./studio-drawing-practice-document";
 import { parseStudioLayerComps } from "./layer/studio-layer-comps-document";
-import { normalizeStudioPublishPackageSettings } from "./studio-publish-package";
+import { normalizeStudioPublishPackageSettings } from "./publish-package/settings";
 import { normalizeStudioPublishPackSettings } from "./studio-publish-preflight";
 import { hasStudioSixPassBundleProjectContent, minimumStudioProjectFileVersion, resolveStudioProjectFileVersion, type StudioProjectFileVersion } from "./studio-project-version";
 import { hasStudioBg3dSixPassBundleStateEnvelope } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
@@ -24,7 +24,7 @@ import {
   studioReferenceBoardHasContent,
   type StudioReferenceBoardDocument,
 } from "./studio-reference-board";
-import { migrateStudioShared3dStageCollectionDocument } from "./studio-shared-3d-stage-collection";
+import { migrateStudioShared3dStageCollectionDocument } from "./contracts/studio-shared-3d-stage-collection-normalize";
 
 export const LEGACY_STUDIO_AUTOSAVE_KEY = "toonstudio-studio-autosave";
 const STUDIO_AUTOSAVE_PREFIX = "toonstudio-studio-autosave:v12";

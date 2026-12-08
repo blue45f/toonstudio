@@ -13,6 +13,7 @@ import {
   StudioIsometricGridPanel,
   StudioPerspectivePanel,
 } from "./studio-page-lazy-ui";
+import { SymmetryModeIcon } from "./components/StudioDrawingConceptIcons";
 import { StudioInspectorSection } from "./StudioInspectorSection";
 import { MAX_VANISHING_POINTS, type VanishingPoint } from "./studio-perspective-guide";
 
@@ -67,11 +68,14 @@ export function StudioInspectorSymmetrySection({
               type="button"
               onClick={() => setSymmetryType(type.id)}
               className={cn(
-                "min-h-11 rounded py-1 text-xs font-semibold border transition-colors cursor-pointer",
+                "min-h-11 inline-flex items-center justify-center gap-1 rounded py-1 text-xs font-semibold border transition-colors cursor-pointer",
                 symmetryType === type.id ? "border-accent bg-accent/15 text-accent" : "border-line text-fg-2 hover:bg-raised",
               )}
             >
-              {type.label}
+              {(type.id === "radial" || type.id === "kaleidoscope" || type.id === "interval") ? (
+                <SymmetryModeIcon mode={type.id === "interval" ? "spacing" : type.id} />
+              ) : null}
+              <span>{type.label}</span>
             </button>
           ))}
         </div>

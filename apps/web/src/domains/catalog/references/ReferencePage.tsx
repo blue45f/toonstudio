@@ -238,6 +238,7 @@ function SearchResults({ query, notes, onSave, onOpen, onPage }: {
   query: ReferenceQuery; notes: ReferenceNote[]; onSave: (item: ReferenceItem) => void; onOpen: OpenReference; onPage: (page: number) => void;
 }) {
   const t = useT();
+  const bt = useBilingual("domains.catalog.references.ReferencePage");
   const [state, setState] = useState<SearchState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const { field, q, page } = query;
@@ -266,7 +267,7 @@ function SearchResults({ query, notes, onSave, onOpen, onPage }: {
   const { data } = state;
   const pageText = `${t("ref.page")} ${page}`;
   return <section className="ref-result-section" aria-labelledby="ref-results-heading">
-    <header className="ref-results-header"><div><p className="ref-eyebrow">SEARCH INDEX</p>
+    <header className="ref-results-header"><div><p className="ref-eyebrow">{bt("검색 색인", "SEARCH INDEX")}</p>
       <h2 id="ref-results-heading">{t("ref.results")} <span className="ref-result-count">{data.total === null ? t("ref.totalUnknown") : `${formatNumber(data.total)} ${t("ref.countUnit")}`}</span></h2>
     </div><span className="ref-small">{pageText}</span></header>
     <p className="ref-small">{t("ref.pageScope")}</p>
@@ -284,7 +285,8 @@ function SearchResults({ query, notes, onSave, onOpen, onPage }: {
 
 function ReferenceGuide() {
   const t = useT();
-  return <section className="ref-guide" aria-labelledby="ref-guide-heading"><p className="ref-eyebrow">SOURCE & METHOD</p>
+  const bt = useBilingual("domains.catalog.references.ReferenceGuide");
+  return <section className="ref-guide" aria-labelledby="ref-guide-heading"><p className="ref-eyebrow">{bt("출처·안내", "SOURCE & METHOD")}</p>
     <h2 id="ref-guide-heading">{t("ref.guideTitle")}</h2>
     {REFERENCE_GUIDE_SECTIONS.map(({ title, body }, index) => <article key={title}>
       <span className="ref-guide-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
@@ -300,6 +302,7 @@ function ReferenceDetails({ item, fromNotes, note, onCommit, onRemove, onNotice,
   onDirty: (dirty: boolean) => void; onDraftChange: () => void; saving: boolean;
 }) {
   const t = useT();
+  const bt = useBilingual("domains.catalog.references.ReferenceDetails");
   const [confirmRemove, setConfirmRemove] = useState<ReferenceNote | null>(null);
   const citation = referenceCitation(item);
   const copy = async () => {
@@ -307,7 +310,7 @@ function ReferenceDetails({ item, fromNotes, note, onCommit, onRemove, onNotice,
     catch { onNotice("copyFailed"); }
   };
   return <>
-    <p className="ref-eyebrow">KMAS / REFERENCE</p><Dialog.Title className="ref-dialog-title">{item.title}</Dialog.Title>
+    <p className="ref-eyebrow">{bt("만화규장각 레퍼런스", "KMAS / REFERENCE")}</p><Dialog.Title className="ref-dialog-title">{item.title}</Dialog.Title>
     <Dialog.Description className="ref-small">{t("ref.detailsDescription")}</Dialog.Description>
     <dl className="ref-metadata">{REFERENCE_METADATA_FIELDS.map((key) => <div key={key}><dt>{t(REFERENCE_METADATA_LABEL_KEYS[key])}</dt><dd>{item[key] || t("ref.missing")}</dd></div>)}</dl>
     <section className="ref-synopsis"><h3>{t("ref.outline")}</h3><p>{item.outline || t(fromNotes ? "ref.noStoredOutline" : "ref.noOutline")}</p></section>
@@ -537,7 +540,7 @@ export function ReferencePage() {
         </button>
       </div>
     </div><aside className="ref-journey" aria-label={t("ref.journeyTitle")}>
-      <p className="ref-eyebrow">FIELD NOTES / 01—03</p>
+      <p className="ref-eyebrow">{bt("연구 단계 · 01—03", "FIELD NOTES / 01—03")}</p>
       {REFERENCE_JOURNEY_STEPS.map(({ title, body }, index) => <div key={title}><span className="ref-step-number" aria-hidden="true">0{index + 1}</span><div><h2>{t(title)}</h2><p>{t(body)}</p></div></div>)}
     </aside></header>
     <nav className="ref-tabs" aria-label={t("ref.nav")}>
@@ -561,7 +564,7 @@ export function ReferencePage() {
         : <section className="ref-empty ref-start"><p className="ref-eyebrow">{t("ref.emptyTag")}</p><BookOpen size={34} aria-hidden="true" /><RefEmptyArt art="search" /><h2>{t("ref.emptyTitle")}</h2><p>{t("ref.emptyBody")}</p></section>}
     </>}
     {view === "notes" && <section className="ref-notebook" aria-labelledby="ref-notes-heading">
-      <div className="ref-results-header"><div><p className="ref-eyebrow">PERSONAL RESEARCH</p><h2 id="ref-notes-heading">{t("ref.notesTitle")}</h2><p className="ref-small">{t("ref.noteHelp")}</p></div>
+      <div className="ref-results-header"><div><p className="ref-eyebrow">{bt("개인 자료 노트", "PERSONAL RESEARCH")}</p><h2 id="ref-notes-heading">{t("ref.notesTitle")}</h2><p className="ref-small">{t("ref.noteHelp")}</p></div>
         <div className="ref-actions">
           <button
             type="button"

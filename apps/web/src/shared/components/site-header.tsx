@@ -5,7 +5,6 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import { Menu, Music2, Palette, Search, X } from "lucide-react";
 import {
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -14,6 +13,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { HeaderPrimaryNavigationEntry } from "./site-header-primary-entry";
 import { HEADER_PRIMARY_NAVIGATION, VIRTUAL_STUDIO_PATTERN, headerSectionForPath } from "./site-header-navigation";
@@ -42,10 +43,11 @@ import "./public-site-shell.css";
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("site-header", ko, en);
 
-const MobileHeaderNavigation = lazy(() =>
-  import("./site-header-mobile-nav").then((mod) => ({
+const MobileHeaderNavigation = lazyRetry(
+  () => import("./site-header-mobile-nav").then((mod) => ({
     default: mod.MobileHeaderNavigation,
-  }))
+  })),
+  "MobileHeaderNavigation",
 );
 
 /**
@@ -164,17 +166,20 @@ export function SiteHeader({
 
   useEffect(() => {
     let frame = 0;
-    const syncScrolled = () => {
-      window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(() =>
-        setScrolled(window.scrollY > 8)
-      );
+    const sync = () => {
+      frame = 0;
+      const next = window.scrollY > 8;
+      setScrolled((current) => (current === next ? current : next));
     };
-    syncScrolled();
-    window.addEventListener("scroll", syncScrolled, { passive: true });
+    const onScroll = () => {
+      if (frame !== 0) return;
+      frame = window.requestAnimationFrame(sync);
+    };
+    sync();
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", syncScrolled);
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
     };
   }, []);
 

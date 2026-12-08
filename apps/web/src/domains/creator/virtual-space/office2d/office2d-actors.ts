@@ -24,6 +24,8 @@ export interface Office2dActorAfterimage {
   readonly alpha: number;
 }
 
+export type Office2dActorMood = "smile" | "wave" | "wink" | "focus" | "sparkle" | "coffee" | "sleepy";
+
 export interface Office2dActor {
   readonly id: string;
   readonly kind: Office2dActorKind;
@@ -76,6 +78,8 @@ export interface Office2dActor {
   emote: { readonly glyph: string; readonly until: number; readonly kind: string; readonly startedAt?: number } | null;
   /** 이모트에 딸린 몸짓(손 흔들기·만세·엄지·생각). 서서 멈춰 있을 때만 작업 자세 시트 제스처 행으로 보인다. */
   gesture: { readonly kind: Office2dGesture; readonly until: number } | null;
+  /** NPC·아바타 실시간 기분/표정 배지 (근접 손인사·집중·반짝임·휴식). */
+  mood?: Office2dActorMood | null;
   /** 대화 가능 NPC 강조. */
   highlighted: boolean;
   spawnedAt: number;
@@ -140,6 +144,7 @@ export function createOffice2dActor(input: {
     typing: false,
     emote: null,
     gesture: null,
+    mood: null,
     highlighted: false,
     spawnedAt: input.now,
     leavingAt: null,
@@ -186,7 +191,7 @@ export function advanceOffice2dActor(actor: Office2dActor, nextX: number, nextY:
   actor.squash = 0;
 
   actor.facingHold = Math.max(0, actor.facingHold - dt);
-  actor.turnTransition = dt > 0 ? actor.turnTransition * Math.exp(-dt * 14) : 0;
+  actor.turnTransition = dt > 0 ? actor.turnTransition * Math.exp(-dt * 10) : 0;
   if (actor.turnTransition < 0.01) actor.turnTransition = 0;
 
   const currentlySeated = actor.seat !== null;
@@ -203,7 +208,7 @@ export function advanceOffice2dActor(actor: Office2dActor, nextX: number, nextY:
   if (actor.moving) {
     const candidate = office2dFacingFromVector(dx, dy, actor.facing);
     if (candidate !== actor.facing) {
-      // 반대 방향 전환은 즉시 반영하고, 인접 축 전환은 최소 0.055초 유지 후 바꾼다.
+      // 반대 방향 전환은 즉시 반영하고, 인접 축 전환은 최소 0.065초 유지 후 바꾼다.
       const opposite =
         (actor.facing === "left" && candidate === "right") ||
         (actor.facing === "right" && candidate === "left") ||
@@ -211,7 +216,7 @@ export function advanceOffice2dActor(actor: Office2dActor, nextX: number, nextY:
         (actor.facing === "down" && candidate === "up");
       if (opposite || actor.facingHold <= 0) {
         actor.facing = candidate;
-        actor.facingHold = 0.065;
+        actor.facingHold = opposite ? 0.09 : 0.065;
         actor.turnTransition = 1;
         if (opposite && prevSpeed >= 120 && !actor.seat) {
           actor.skidTriggered = true;
@@ -230,8 +235,8 @@ export function advanceOffice2dActor(actor: Office2dActor, nextX: number, nextY:
         actor.footstepSide = nextHalfStep % 2 === 0 ? 1 : -1;
       }
     }
-    const blendTarget = clamp(speed / 160, 0.28, 1);
-    actor.gaitBlend += (blendTarget - actor.gaitBlend) * (dt > 0 ? 1 - Math.exp(-dt * 16) : 1);
+    const blendTarget = clamp(speed / 150, 0.28, 1);
+    actor.gaitBlend += (blendTarget - actor.gaitBlend) * (dt > 0 ? 1 - Math.exp(-dt * 12) : 1);
   } else {
     // 고속 질주 직후 급정지하면 슬라이드 먼지 버스트 신호를 한 번 발화한다.
     if (prevSpeed >= 220 && speed < 60 && !actor.seat) {
@@ -239,9 +244,9 @@ export function advanceOffice2dActor(actor: Office2dActor, nextX: number, nextY:
     }
     // 멈추면 가장 가까운 반주기(양발 교차 착지 지점)로 부드럽게 수렴시켜 발이 공중에 멈추지 않게 한다.
     const nearestLanding = Math.round(actor.stride / HALF_STRIDE) * HALF_STRIDE;
-    const settleRate = dt > 0 ? 1 - Math.exp(-dt * 14) : 1;
+    const settleRate = dt > 0 ? 1 - Math.exp(-dt * 12) : 1;
     actor.stride += (nearestLanding - actor.stride) * settleRate;
-    actor.gaitBlend *= dt > 0 ? Math.exp(-dt * 14) : 0;
+    actor.gaitBlend *= dt > 0 ? Math.exp(-dt * 11) : 0;
     if (actor.gaitBlend < 0.04) {
       actor.gaitBlend = 0;
       actor.stride = 0;
@@ -341,6 +346,98 @@ export function office2dActorBob(
   return { offsetY: idleOffsetY, scaleX: 1, scaleY: 1, tiltRad: lean, shadowScale: jumpShadowFactor };
 }
 
+export interface Office2dActorGaitKinematics {
+  readonly phaseRad: number;
+  readonly blend: number;
+  readonly leftLegPhase: number;
+  readonly rightLegPhase: number;
+  readonly leftArmSwingRad: number;
+  readonly rightArmSwingRad: number;
+  readonly bodyBounceY: number;
+  readonly idleBreathOffsetY: number;
+  readonly idleBreathScale: number;
+  readonly shadowBreathScale: number;
+  readonly turnPivotScaleX: number;
+  readonly walkLeanRad: number;
+}
+
+const NEUTRAL_GAIT: Office2dActorGaitKinematics = Object.freeze({
+  phaseRad: 0,
+  blend: 0,
+  leftLegPhase: 0,
+  rightLegPhase: 0,
+  leftArmSwingRad: 0,
+  rightArmSwingRad: 0,
+  bodyBounceY: 0,
+  idleBreathOffsetY: 0,
+  idleBreathScale: 1,
+  shadowBreathScale: 1,
+  turnPivotScaleX: 1,
+  walkLeanRad: 0,
+});
+
+/**
+ * 속도 비례 좌우 보행 위상, 반대쪽 팔 흔들기(Contralateral Arm Swing),
+ * 상체 리듬 바운스(1.5~2.5px), 접지 그림자 호흡, 정지 숨쉬기 보간을 계산한다.
+ */
+export function office2dActorGaitKinematics(
+  actor: Pick<Office2dActor, "moving" | "stride" | "seat">
+    & Partial<Pick<Office2dActor, "id" | "gaitBlend" | "speed" | "turnTransition">>,
+  time: number,
+  reducedMotion: boolean,
+): Office2dActorGaitKinematics {
+  if (reducedMotion || !Number.isFinite(time)) return NEUTRAL_GAIT;
+  const seed = actor.id ? office2dHashIndex(actor.id, 997) : 73;
+  const seedRad = (seed / 997) * Math.PI * 2;
+  const idleWave = Math.sin(time * 2.1 + seedRad);
+  const turnTrans = clamp(actor.turnTransition ?? 0, 0, 1);
+  const turnPivotScaleX = turnTrans <= 0 ? 1 : 1 - Math.sin(Math.min(1, turnTrans * 0.88) * Math.PI) * 0.18;
+
+  if (actor.seat) {
+    return {
+      ...NEUTRAL_GAIT,
+      idleBreathOffsetY: idleWave * 0.55,
+      idleBreathScale: 1 + idleWave * 0.012,
+      turnPivotScaleX,
+    };
+  }
+
+  const blend = clamp(actor.gaitBlend ?? (actor.moving ? 1 : 0), 0, 1);
+  const phaseRad = (actor.stride / OFFICE2D_GAIT_DISTANCE) * Math.PI * 2;
+  const speedFactor = clamp((actor.speed ?? (actor.moving ? 120 : 0)) / 140, 0.38, 1.32);
+  const strideWave = Math.sin(phaseRad);
+  const stepLift = Math.abs(strideWave);
+
+  // 왼발 전진(+leftLegPhase) 시 오른팔 전진(+rightArmSwingRad), 왼팔 후진(-leftArmSwingRad)
+  const leftLegPhase = strideWave * blend;
+  const rightLegPhase = -leftLegPhase;
+  const armAmp = 0.42 * speedFactor * blend;
+  const leftArmSwingRad = -strideWave * armAmp;
+  const rightArmSwingRad = strideWave * armAmp;
+
+  const bodyBounceY = -1.9 * stepLift * blend;
+  const idleWeight = 1 - blend;
+  const idleBreathOffsetY = idleWave * 0.85 * idleWeight;
+  const idleBreathScale = 1 + idleWave * 0.015 * idleWeight;
+  const shadowBreathScale = 1 - stepLift * 0.11 * blend + idleWave * 0.045 * idleWeight;
+  const walkLeanRad = Math.cos(phaseRad) * 0.022 * blend;
+
+  return {
+    phaseRad,
+    blend,
+    leftLegPhase,
+    rightLegPhase,
+    leftArmSwingRad,
+    rightArmSwingRad,
+    bodyBounceY,
+    idleBreathOffsetY,
+    idleBreathScale,
+    shadowBreathScale,
+    turnPivotScaleX,
+    walkLeanRad,
+  };
+}
+
 /**
  * 배우마다 고유 위상으로 4.2초 주기의 자연스러운 눈 깜빡임(0 = 눈 뜸 ~ 1 = 눈 감음)을 계산한다.
  * 뒷모습(up)이나 reducedMotion에서는 0을 돌려준다.
@@ -382,6 +479,43 @@ const EMOTE_GLYPHS: Readonly<Record<string, string>> = Object.freeze({
   "yoga-tree": "🧘", "yoga-warrior": "🧘", "gymnastics-jump": "🤸", "gymnastics-handstand": "🤸",
   "dance-groove": "🕺", "high-five-wave": "🙌",
 });
+
+const MOOD_BADGE_META: Readonly<Record<Office2dActorMood, { readonly glyph: string; readonly bg: string }>> = Object.freeze({
+  wave: { glyph: "👋", bg: "rgba(31, 68, 53, 0.88)" },
+  wink: { glyph: "😉", bg: "rgba(217, 119, 6, 0.88)" },
+  focus: { glyph: "✏️", bg: "rgba(37, 99, 235, 0.84)" },
+  sparkle: { glyph: "✨", bg: "rgba(15, 118, 110, 0.88)" },
+  coffee: { glyph: "☕", bg: "rgba(146, 64, 14, 0.86)" },
+  sleepy: { glyph: "💤", bg: "rgba(71, 85, 105, 0.86)" },
+  smile: { glyph: "", bg: "" },
+});
+
+/** 보행·대기 중 배우 머리 곁에 절제된 표정/상태 배지를 띄워 생동감을 높인다. */
+export function paintOffice2dActorMoodBadge(
+  ctx: Pick<CanvasRenderingContext2D, "save" | "restore" | "beginPath" | "arc" | "fill" | "fillText" | "fillStyle" | "font" | "textAlign" | "textBaseline" | "globalAlpha">,
+  actor: Pick<Office2dActor, "mood" | "emote" | "seat">,
+  x: number,
+  y: number,
+  time: number,
+  reducedMotion: boolean,
+): void {
+  if (!actor.mood || actor.emote || actor.mood === "smile") return;
+  const meta = MOOD_BADGE_META[actor.mood];
+  if (!meta.glyph) return;
+  const floatY = reducedMotion ? 0 : Math.sin(time * 3.4) * 1.8;
+  ctx.save();
+  ctx.globalAlpha = 0.94;
+  ctx.fillStyle = meta.bg;
+  ctx.beginPath();
+  ctx.arc(x + 15, y - 54 + floatY, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.font = "11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(meta.glyph, x + 15, y - 53.5 + floatY);
+  ctx.restore();
+}
 
 export function office2dEmoteGlyph(kind: string | null | undefined): string | null {
   if (!kind) return null;

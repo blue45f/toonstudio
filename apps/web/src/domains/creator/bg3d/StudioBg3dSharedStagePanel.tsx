@@ -1,4 +1,5 @@
 import { StudioBg3dSharedCharacterPlacementPanel } from "./StudioBg3dSharedCharacterPlacementPanel";
+import { SharedStageCompositionBanner } from "./StudioBg3dVisualGuides";
 
 import type { StudioBg3dSharedCharacterGroundingResult } from "./studio-bg3d-shared-character-grounding";
 import type {
@@ -171,6 +172,10 @@ export function StudioBg3dSharedStagePanel({
 
   return (
     <>
+      <SharedStageCompositionBanner
+        characterCount={captureElementCount}
+        includeCharacters={includeCharactersInCapture}
+      />
       <div
         className={cx(
           "mb-4 rounded-xl border px-3 py-2.5 text-xs leading-relaxed",

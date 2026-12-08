@@ -1,7 +1,5 @@
 /**
- * 포스타입 Postype (`ev_1658697c3873a26ba941c5c1cd68ff985aa5a3e181633a377f953121af72cc87` — 공동집필 시리즈 유료 회차·후원금 RS 정산) +
- * Monday.com (`ev_095c1d4126a37583d8b7c3d2f5f026e21af18d5d96e862473125c9f16f5349bb` — 크로스보드 미러 컬럼 & 100% 배터리 정합성 게이지)
- * 역공학 내재화 순수 도메인 모델.
+ * 공동창작 시리즈 유료 회차·후원금 RS 정산 및 크로스보드 미러 컬럼 정합성 검증 순수 도메인 모델.
  */
 
 export type CoauthorSettlementCycle =
@@ -81,7 +79,7 @@ export const DEFAULT_COAUTHOR_LANES: readonly CoauthorLaneShareInput[] = Object.
 export function evaluateCoauthorRevenueMirror(
   input: CoauthorRevenueMirrorInput,
 ): CoauthorRevenueMirrorEvaluation {
-  const safeCode = input.ledgerCode.trim() || "POSTYPE-RS-2026";
+  const safeCode = input.ledgerCode.trim() || "COAUTHOR-RS-2026";
   const safeGross = Math.max(0, Math.round(input.projectedGrossKrw));
   const safeFeePct = Math.min(50, Math.max(0, input.platformFeePct));
   const sponsorshipBonusKrw = input.includeFanSponsorshipPool
@@ -114,12 +112,12 @@ export function evaluateCoauthorRevenueMirror(
   }));
 
   const statusSummaryKo = !allocationBalanced
-    ? `배터리 지분 불일치 경고: 연재 RS 합계(${totalSharePct}%) 및 2차 판권 합계(${totalSecondaryRightsPct}%)가 각각 정확히 100%여야 Monday.com 미러 원장에 게시돼요.`
-    : `포스타입·Monday.com 공동창작 RS 원장 정합성 통과 (100% 배분 완료 · 미러 컬럼 ${mirroredLaneCount}/4개 동기화 · 월 배분 가능 순수익 ${netDistributableKrw.toLocaleString("ko-KR")}원)`;
+    ? `지분 합계 불일치 경고: 연재 RS 합계(${totalSharePct}%) 및 2차 판권 합계(${totalSecondaryRightsPct}%)가 각각 정확히 100%여야 통합 정산 원장에 게시돼요.`
+    : `공동창작 RS 정산 원장 정합성 통과 (100% 배분 완료 · 미러 컬럼 ${mirroredLaneCount}/4개 동기화 · 월 배분 가능 순수익 ${netDistributableKrw.toLocaleString("ko-KR")}원)`;
 
   const statusSummaryEn = !allocationBalanced
-    ? `Battery Share Mismatch: Episode RS (${totalSharePct}%) and Secondary Rights (${totalSecondaryRightsPct}%) must each equal 100% before syncing to Monday.com mirror columns.`
-    : `Postype & Monday.com Co-Author RS Ledger Verified (100% balanced · ${mirroredLaneCount}/4 mirror columns synced · Net pool KRW ${netDistributableKrw.toLocaleString("en-US")})`;
+    ? `Share Mismatch Warning: Episode RS (${totalSharePct}%) and Secondary Rights (${totalSecondaryRightsPct}%) must each equal 100% before syncing to mirror columns.`
+    : `Co-Author RS Ledger Verified (100% balanced · ${mirroredLaneCount}/4 mirror columns synced · Net pool KRW ${netDistributableKrw.toLocaleString("en-US")})`;
 
   return Object.freeze({
     ledgerCode: safeCode,

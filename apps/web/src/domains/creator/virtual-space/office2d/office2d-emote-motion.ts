@@ -325,8 +325,15 @@ export class Office2dActorSmoothingCache {
     track.x = damped.x;
     track.y = damped.y;
     track.facing = actor.moving
-      ? stepStudioFacingHysteresis(track.facing, actor.vx, actor.vy, this.nowMs)
-      : createStudioFacingHysteresis(actor.facing, this.nowMs);
+      ? stepStudioFacingHysteresis(track.facing, actor.vx, actor.vy, this.nowMs, {
+          reversalMinHoldMs: actor.kind === "npc" ? 95 : 24,
+          minHoldMs: actor.kind === "npc" ? 120 : 85,
+        })
+      : track.facing.facing === actor.facing
+        ? track.facing
+        : this.nowMs - track.facing.lastChangedAtMs >= (actor.kind === "npc" ? 130 : 40)
+          ? createStudioFacingHysteresis(actor.facing, this.nowMs)
+          : track.facing;
     return { x: track.x, y: track.y, facing: track.facing.facing };
   }
 

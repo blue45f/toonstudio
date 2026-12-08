@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   STUDIO_AI_IMAGE_REFERENCE_LIMITS,
+  buildPreviousCutVisualAnchorReference,
   compileStudioAiCharacterReferenceContext,
   compileStudioAiImageReferencePromptContexts,
+  compileStudioAiLocationReferenceContext,
   compileStudioAiMethodReferenceContext,
+  compileStudioAiPropReferenceContext,
   compileStudioAiStyleReferenceContext,
   createEmptyStudioAiImageReferenceDocument,
   hydrateStudioAiImageReferenceDocument,
@@ -310,6 +313,34 @@ describe("Studio AI image reference roles", () => {
 
     expect(references).toHaveLength(
       STUDIO_AI_IMAGE_REFERENCE_LIMITS.maxReferencesPerRole,
+    );
+  });
+
+  it("supports prop and location roles plus previous-cut continuity anchors in canonical order", () => {
+    const anchor = buildPreviousCutVisualAnchorReference({
+      cutIndex: 0,
+      candidateId: "cand-1",
+      sha256: HASH_B,
+      summary: "빗물 젖은 기차역 플랫폼",
+    });
+    expect(anchor?.role).toBe("location");
+
+    const contexts = compileStudioAiImageReferencePromptContexts({
+      references: [
+        { id: "bg-1", role: "environment", assetId: "station.bg", guidance: "비 오는 기차역" },
+        { id: "sword-1", role: "item", sha256: HASH_A, label: "청동 열쇠" },
+        ...(anchor ? [anchor] : []),
+      ],
+    });
+
+    const propCtx = compileStudioAiPropReferenceContext({ references: [{ id: "sword-1", role: "prop", sha256: HASH_A }] });
+    const locationCtx = compileStudioAiLocationReferenceContext({ references: [{ id: "bg-1", role: "location", assetId: "station.bg" }] });
+    expect(propCtx.bindings[0]?.token).toBe("prop-1");
+    expect(locationCtx.bindings[0]?.token).toBe("location-1");
+    expect(contexts.prop.bindings).toHaveLength(1);
+    expect(contexts.location.bindings).toHaveLength(2);
+    expect(contexts.combinedPrompt.indexOf(":prop]")).toBeLessThan(
+      contexts.combinedPrompt.indexOf(":location]"),
     );
   });
 });

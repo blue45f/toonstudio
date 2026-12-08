@@ -76,6 +76,10 @@ html[data-studio-canvas-only="true"] body {
   --studio-z-help: 110;
   color-scheme: inherit;
   font-feature-settings: "ss01" on, "cv11" on;
+  font-optical-sizing: auto;
+  /* 한국어 도구 라벨·상태 칩의 어절 깨짐을 막고 치수·배율 숫자의 폭 흔들림을 제거한다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   /* Own stacking context so studio menus never fight site header isolation rules. */
   isolation: isolate;
   position: relative;

@@ -1,5 +1,7 @@
 import { AlertTriangle, CheckCircle2, FileText, Package, QrCode } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import {
   GOODS_SKU_CATALOG,
@@ -9,6 +11,11 @@ import {
   type GoodsSkuId,
   type MultiFormatTargetId,
 } from "./studio-multiformat-ip-kit";
+
+const LazyStudioMultimodalConverterPanel = lazyRetry(
+  () => import("./StudioMultimodalConverterPanel"),
+  "StudioMultimodalConverterPanel",
+);
 
 export interface StudioMultiFormatIpKitPanelProps {
   readonly workTitle: string;
@@ -80,7 +87,26 @@ export function StudioMultiFormatIpKitPanel({
                     : "bg-card text-fg hover:bg-raised"
                 }`}
               >
-                <span className="font-semibold leading-[1.4]">{spec.labelKo}</span>
+                <span className="inline-flex items-center gap-2 font-semibold leading-[1.4]">
+                  <svg width="24" height="28" viewBox="0 0 24 28" aria-hidden="true" className="shrink-0">
+                    {spec.id === "vertical-webtoon" ? (
+                      <>
+                        <rect x="4" y="1" width="16" height="26" rx="3" fill="var(--color-panel)" stroke="var(--color-accent)" strokeWidth="1.3" />
+                        <line x1="6" y1="14" x2="18" y2="14" stroke="var(--color-warn)" strokeWidth="1.2" strokeDasharray="2 2" />
+                      </>
+                    ) : spec.id === "shortform-9x16" ? (
+                      <rect x="5" y="2" width="14" height="24" rx="2.5" fill="var(--color-panel)" stroke="var(--color-accent)" strokeWidth="1.3" />
+                    ) : spec.id === "four-panel-sns" ? (
+                      <rect x="2" y="4" width="20" height="20" rx="2.5" fill="var(--color-panel)" stroke="var(--color-accent)" strokeWidth="1.3" />
+                    ) : (
+                      <>
+                        <rect x="2" y="2" width="20" height="24" rx="2" fill="var(--color-panel)" stroke="var(--color-line-strong)" strokeWidth="1.2" />
+                        <rect x="5" y="5" width="14" height="18" rx="1" fill="none" stroke="var(--color-accent)" strokeWidth="1" strokeDasharray="2 1.5" />
+                      </>
+                    )}
+                  </svg>
+                  <span>{spec.labelKo}</span>
+                </span>
                 <span className="font-mono text-xs tabular-nums text-fg-2">
                   {spec.resolutionLabel} · 권장 {spec.recommendedCuts}컷
                 </span>
@@ -248,6 +274,10 @@ export function StudioMultiFormatIpKitPanel({
           ) : null}
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        <LazyStudioMultimodalConverterPanel workTitle={workTitle} initialSourceText={sourceText} />
+      </Suspense>
     </div>
   );
 }

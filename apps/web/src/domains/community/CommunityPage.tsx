@@ -240,7 +240,7 @@ const COPY = {
   tagline: defineBilingualText(
     "communityPage",
     "tagline",
-    "Together, We Create More",
+    "함께 읽고 함께 그리는 웹툰 공간",
     "Together, We Create More",
   ),
   ctaGallery: defineBilingualText("communityPage", "ctaGallery", "창작자 갤러리", "Creator gallery"),
@@ -586,13 +586,36 @@ export function CommunityPage() {
                     {t(COPY.leagueHeading)}
                   </h2>
                 </div>
-                <Link
-                  href="/community/promote"
-                  className={buttonClass({ size: "sm", className: "min-h-11 gap-1.5 rounded-lg px-3.5 text-xs font-medium" })}
-                >
-                  {t(COPY.leaguePromoteCta)}
-                  <ArrowRight size={13} aria-hidden="true" />
-                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  <svg viewBox="0 0 180 34" className="h-8 w-44 text-fg-2" aria-hidden="true">
+                    {COMMUNITY_PROMOTION_LEAGUE_TIERS.map((tier, idx) => {
+                      const copyKeys = LEAGUE_TIER_COPY_KEYS[tier.id];
+                      const x = 8 + idx * 44;
+                      const fillH = Math.max(6, Math.round((copyKeys.fillPct / 100) * 20));
+                      return (
+                        <g key={tier.id} className={idx === COMMUNITY_PROMOTION_LEAGUE_TIERS.length - 1 ? "text-accent" : "text-fg-2"}>
+                          <rect
+                            x={x}
+                            y={26 - fillH}
+                            width="28"
+                            height={fillH}
+                            rx="4"
+                            fill="currentColor"
+                            fillOpacity={0.22 + idx * 0.18}
+                          />
+                          <line x1={x} y1="29" x2={x + 28} y2="29" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" />
+                        </g>
+                      );
+                    })}
+                  </svg>
+                  <Link
+                    href="/community/promote"
+                    className={buttonClass({ size: "sm", className: "min-h-11 gap-1.5 rounded-lg px-3.5 text-xs font-medium" })}
+                  >
+                    {t(COPY.leaguePromoteCta)}
+                    <ArrowRight size={13} aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
               <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" data-ink-stagger>
                 {COMMUNITY_PROMOTION_LEAGUE_TIERS.map((tier, index) => {

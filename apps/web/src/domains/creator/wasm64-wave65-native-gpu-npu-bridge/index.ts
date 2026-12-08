@@ -76,3 +76,20 @@ export {
   type WebGpuShaderModuleLike,
   type WebGpuShaderPsoPrewarmerOptions,
 } from "./webgpu-shader-pipeline-prewarmer";
+
+export {
+  HISTOGRAM_BUCKET_UPPER_US,
+  LatencyHistogram,
+  ZeroCopyRingScheduler,
+  selectBackendPriorityPlan,
+  type BackendPriorityPlan,
+  type BackendPriorityPolicy,
+  type LatencyHistogramSnapshot,
+  type RingAcquireRejectReason,
+  type RingSchedulerStats,
+  type RingSlot,
+  type RingSlotState,
+  type ScoredGpuBackend,
+  type ScoredNpuBackend,
+  type ThermalPressureTier,
+} from "./frame-ring-scheduler";

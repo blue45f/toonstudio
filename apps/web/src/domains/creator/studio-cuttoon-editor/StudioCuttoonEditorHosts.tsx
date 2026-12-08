@@ -11,17 +11,19 @@ import { STUDIO_CANVAS_IMAGE_ACCEPT } from "../studio-legacy-editor-runtime-help
 import { StudioDestructiveConfirmHost } from "../StudioDestructiveConfirmHost";
 import { StudioSupergapRuntimeHubLazyHost } from "../runtime-leaves/studio-supergap-runtime-hub-lazy";
 import { StudioVrmProjectArchiveAttestationHost } from "../runtime-leaves/studio-vrm-archive-attestation-lazy";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { useLocation } from "react-router-dom";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { POSER_CUT_QUERY } from "../studio-workspace-route";
 import { StudioImportHandoffEntry } from "./StudioImportHandoffEntry";
 import { StudioMobileBackStackHost } from "./StudioMobileBackStackHost";
 import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n-r3c11";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
-const PoserCutHandoff = lazy(() => import("./StudioPoserCutHandoffHost").then(({ StudioPoserCutHandoffHost: defaultExport }) => ({ default: defaultExport })));
-const TemplateHandoff = lazy(() => import("./StudioTemplateHandoffHost").then(({ StudioTemplateHandoffHost: defaultExport }) => ({ default: defaultExport })));
-const StoryRemixToolHost = lazy(() => import("./StudioStoryRemixToolHost").then(({ StudioStoryRemixToolHost: defaultExport }) => ({ default: defaultExport })));
+const PoserCutHandoff = lazyRetry(() => import("./StudioPoserCutHandoffHost").then(({ StudioPoserCutHandoffHost: defaultExport }) => ({ default: defaultExport })), "StudioPoserCutHandoffHost");
+const TemplateHandoff = lazyRetry(() => import("./StudioTemplateHandoffHost").then(({ StudioTemplateHandoffHost: defaultExport }) => ({ default: defaultExport })), "StudioTemplateHandoffHost");
+const StoryRemixToolHost = lazyRetry(() => import("./StudioStoryRemixToolHost").then(({ StudioStoryRemixToolHost: defaultExport }) => ({ default: defaultExport })), "StudioStoryRemixToolHost");
 
 export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
   const locationSearchParams = new URLSearchParams(useLocation().search);

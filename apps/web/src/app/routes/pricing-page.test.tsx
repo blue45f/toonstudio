@@ -176,4 +176,12 @@ describe("pricing polish integration", () => {
     fireEvent.click(screen.getByTestId("workstyle-market-hires-toggle"));
     expect(document.querySelector('[data-plan-id="creator"]')?.getAttribute("data-matched-plan")).toBe("true");
   });
+
+  it("구독·크레딧 통합 계산기 카드(#credit-synergy)를 포함하면서도 4개 플랜 article 계약을 유지한다", () => {
+    renderPricing();
+    expect(screen.getAllByRole("article")).toHaveLength(4);
+    const synergy = screen.getByTestId("credit-subscription-synergy-card");
+    expect(synergy.getAttribute("id")).toBe("credit-synergy");
+    expect(within(synergy).getByTestId("synergy-ranking-fairness-note")).toBeTruthy();
+  });
 });

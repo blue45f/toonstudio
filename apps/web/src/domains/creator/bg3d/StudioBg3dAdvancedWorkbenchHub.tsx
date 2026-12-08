@@ -207,6 +207,16 @@ export function StudioBg3dAdvancedWorkbenchHub({
   const t = useT();
   const bt = useBilingual("StudioBg3dAdvancedWorkbenchHub");
   const proSuiteRuntime = useStudioBg3dProSuiteRuntime();
+  const liveSceneBound = Boolean(
+    proSuiteRuntime
+    || onInsertScenePrimitives
+    || onApplySceneCamera
+    || onApplySurfaceMaterial
+    || onExecuteSelectionArray
+    || onBeginPrimitiveEdit
+    || onApplyPrimitiveEdit
+    || onExportCurrentSceneGlb,
+  );
   const [activeTab, setActiveTab] = useState<StudioBg3dWorkbenchTabId>(defaultTab);
   const [groupFilter, setGroupFilter] = useState<string>("전체");
   const [tabQuery, setTabQuery] = useState("");
@@ -357,6 +367,19 @@ export function StudioBg3dAdvancedWorkbenchHub({
           <span>3D 웹툰·DCC 스페셜리스트 워크벤치 (14종 도구)</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <span
+            data-testid="bg3d-workbench-live-scene-badge"
+            data-live-scene-bound={liveSceneBound ? "true" : "false"}
+            className={
+              liveSceneBound
+                ? "rounded-full border border-good/40 bg-good/12 px-2.5 py-0.5 text-xs font-semibold text-fg"
+                : "rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-medium text-fg-2"
+            }
+          >
+            {liveSceneBound
+              ? bt("실시간 3D 장면 연동됨", "Live 3D scene bound")
+              : bt("샘플 미리보기 모드", "Sample preview mode")}
+          </span>
           <span
             data-testid="bg3d-workbench-dcc-compat-badge"
             className="rounded bg-raised px-2 py-0.5 font-mono text-xs text-fg-2"

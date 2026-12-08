@@ -250,6 +250,50 @@ export function ReaderInsightSimulatorPanel() {
           className="mt-1.5 w-full rounded-xl border border-line bg-card px-3 py-2.5 text-sm leading-6 text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none"
         />
 
+        {/* 3단계 빠른 점검 흐름 SVG */}
+        <div className="mt-3 rounded-xl border border-line/70 bg-card/75 px-3 py-2">
+          <svg viewBox="0 0 600 54" className="h-auto w-full text-fg-2" aria-hidden="true">
+            {simulation.improvementActions.slice(0, 3).map((action, idx) => {
+              const x = 10 + idx * 200;
+              const passed = !action.recommended;
+              return (
+                <g key={action.id} className={passed ? "text-accent" : "text-fg-2"}>
+                  <circle
+                    cx={x + 14}
+                    cy="27"
+                    r="11"
+                    fill="currentColor"
+                    fillOpacity={passed ? 0.16 : 0.08}
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                  <text x={x + 14} y="31" textAnchor="middle" fill="currentColor" fontSize="11" fontWeight="700">
+                    {passed ? "✓" : String(idx + 1)}
+                  </text>
+                  <text x={x + 32} y="25" fill="currentColor" fontSize="11" fontWeight="700">
+                    {action.label}
+                  </text>
+                  <text x={x + 32} y="39" fill="currentColor" fontSize="10" fillOpacity="0.8">
+                    {passed ? "점검 충족" : "보강 권장"}
+                  </text>
+                  {idx < 2 ? (
+                    <line
+                      x1={x + 174}
+                      y1="27"
+                      x2={x + 194}
+                      y2="27"
+                      stroke="currentColor"
+                      strokeOpacity="0.35"
+                      strokeWidth="1.5"
+                      strokeDasharray="3 3"
+                    />
+                  ) : null}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
         {/* 개별 개선 액션 버튼 3종 */}
         <div
           role="group"

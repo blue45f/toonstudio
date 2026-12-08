@@ -198,7 +198,7 @@ export const STUDIO_WET_PAPER_BAKE_PROGRAMS: Readonly<
       }),
     ] as const),
     dryBrush: 0, dryLengthWidths: 8, cellsAcross: 10,
-    referenceDensity: 0.9, grainDetail: 0.12,
+    referenceDensity: 1.65, grainDetail: 0.12,
   }),
   "curtis-granulating-wash": Object.freeze({
     sheet: Object.freeze({
@@ -207,11 +207,11 @@ export const STUDIO_WET_PAPER_BAKE_PROGRAMS: Readonly<
       fiberBlocking: 0.32, fiberAnisotropy: 0.2, fiberRoughness: 0.3, absorbency: 0.5,
     }),
     steps: 60, depositFraction: 0.35,
-    coreWater: 1.1, haloWater: 0.15, endPoolWater: 0, endPoolAt: 0.5,
-    pigmentLoad: 1.05, haloPigment: 0.05,
+    coreWater: 1.1, haloWater: 0.24, endPoolWater: 0.45, endPoolAt: 0.5,
+    pigmentLoad: 1.05, haloPigment: 0.06,
     pinning: 0.6, surfaceTension: 0.2,
-    seepRate: 0.1, seepSplit: 0.5, capillaryDiffusion: 0.1, capillaryThreshold: 0.35,
-    capillaryForce: 0.04, evaporation: 0.007, dryRampStart: 0.5, dryRampGain: 4, edgeDarkening: 0.7,
+    seepRate: 0.1, seepSplit: 0.5, capillaryDiffusion: 0.14, capillaryThreshold: 0.32,
+    capillaryForce: 0.06, evaporation: 0.007, dryRampStart: 0.5, dryRampGain: 4, edgeDarkening: 0.7,
     rewet: 0.45, cureSteps: 10,
     pigments: Object.freeze([
       Object.freeze({
@@ -222,7 +222,7 @@ export const STUDIO_WET_PAPER_BAKE_PROGRAMS: Readonly<
       }),
     ] as const),
     dryBrush: 0, dryLengthWidths: 8, cellsAcross: 10,
-    referenceDensity: 0.9, grainDetail: 0.45,
+    referenceDensity: 1.25, grainDetail: 0.45,
   }),
   "chu-tai-dry-brush": Object.freeze({
     sheet: Object.freeze({

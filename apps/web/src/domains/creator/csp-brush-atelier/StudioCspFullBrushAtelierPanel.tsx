@@ -248,7 +248,7 @@ export function StudioCspFullBrushAtelierPanel({
       className="cba-shell"
       data-testid="studio-csp-full-brush-atelier-panel"
       data-studio-vibrant-theme={vibrantTheme}
-      aria-label="클립스튜디오 9대 카테고리 36종 풀 브러시 아틀리에"
+      aria-label="9대 카테고리 36종 풀 브러시 아틀리에"
     >
       <div className="cba-body">
         <header className="cba-header">
@@ -257,7 +257,7 @@ export function StudioCspFullBrushAtelierPanel({
               물리 질감 합성 엔진 · {CSP_BRUSH_CATEGORY_IDS.length}대 카테고리 ×{" "}
               {CSP_ALL_36_BRUSH_CATALOG.length}종 브러시
             </p>
-            <h2 className="cba-title">클립스튜디오 9대 카테고리 36종 풀 브러시 아틀리에</h2>
+            <h2 className="cba-title">9대 카테고리 36종 풀 브러시 아틀리에</h2>
             <p className="cba-subtitle">
               펜·연필·파스텔/크레용·수채·유화·먹붓·에어브러시·데코레이션·지우개/혼색 전 9대
               카테고리의 종이 요철·브리슬 갈라짐·물 번짐 엣지·임파스토 리지를 실시간 픽셀로

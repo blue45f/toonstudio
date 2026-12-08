@@ -113,7 +113,7 @@ describe("DeveloperPlatformPage", () => {
     expect(screen.getByText(/"signature": "hmac-sha256"/)).toBeTruthy();
   });
 
-  it("REA 서명 웹훅·플러그인 샌드박스 워크벤치를 렌더링하고 양방향 상태를 전환한다", async () => {
+  it("서명 웹훅·플러그인 샌드박스 워크벤치를 렌더링하고 양방향 상태를 전환한다", async () => {
     mocks.developerManifest.mockResolvedValueOnce(manifestFixture);
 
     render(
@@ -123,28 +123,28 @@ describe("DeveloperPlatformPage", () => {
     );
 
     fireEvent.click(screen.getByRole("link", { name: mocks.lang === "ko" ? "연결 미리보기" : "Connection preview" }));
-    const bar = screen.getByTestId("developer-platform-rea-webhook-bar");
+    const bar = screen.getByTestId("developer-platform-webhook-bar");
     expect(bar.textContent).toContain("선택 예시 · 실제 전송·권한 변경 없음");
-    const detail = screen.getByText("선택한 연결의 기술 정보", { selector: "summary" }).closest("details");
+    const detail = screen.getByText("개발자 상세 (선택한 연결의 기술 정보)", { selector: "summary" }).closest("details");
     expect(detail?.open).toBe(false);
 
-    const evPublished = screen.getByTestId("dev-platform-rea-event-episode-published-hmac");
-    const evAsset = screen.getByTestId("dev-platform-rea-event-asset-bundle-verified");
-    const evCrdt = screen.getByTestId("dev-platform-rea-event-crdt-snapshot-sealed");
+    const evPublished = screen.getByTestId("dev-platform-event-episode-published-hmac");
+    const evAsset = screen.getByTestId("dev-platform-event-asset-bundle-verified");
+    const evCrdt = screen.getByTestId("dev-platform-event-crdt-snapshot-sealed");
 
     expect(evPublished.getAttribute("aria-pressed")).toBe("true");
     expect(evAsset.getAttribute("aria-pressed")).toBe("false");
     expect(evCrdt.getAttribute("aria-pressed")).toBe("false");
 
-    const scopeAst = screen.getByTestId("dev-platform-rea-scope-readonly-canvas-ast");
-    const scopeWorker = screen.getByTestId("dev-platform-rea-scope-layer-filter-worker");
-    const scopeExport = screen.getByTestId("dev-platform-rea-scope-signed-export-webhook");
+    const scopeAst = screen.getByTestId("dev-platform-scope-readonly-canvas-ast");
+    const scopeWorker = screen.getByTestId("dev-platform-scope-layer-filter-worker");
+    const scopeExport = screen.getByTestId("dev-platform-scope-signed-export-webhook");
 
     expect(scopeAst.getAttribute("aria-pressed")).toBe("true");
     expect(scopeWorker.getAttribute("aria-pressed")).toBe("false");
     expect(scopeExport.getAttribute("aria-pressed")).toBe("false");
 
-    const status = screen.getByTestId("developer-platform-rea-status");
+    const status = screen.getByTestId("developer-platform-status");
     expect(status.getAttribute("aria-live")).toBe("polite");
     expect(status.textContent).toContain("회차 발행 HMAC 서명 웹훅");
     expect(status.textContent).toContain("읽기 전용 캔버스 AST");
@@ -169,7 +169,7 @@ describe("DeveloperPlatformPage", () => {
     await screen.findByText("웹훅 계약 JSON");
   });
 
-  it("영어 로케일(en)에서 REA 워크벤치에 한글이 섞이지 않는다", async () => {
+  it("영어 로케일(en)에서 워크벤치에 한글이 섞이지 않는다", async () => {
     mocks.lang = "en";
     mocks.developerManifest.mockResolvedValueOnce(manifestFixture);
 
@@ -180,14 +180,14 @@ describe("DeveloperPlatformPage", () => {
     );
 
     fireEvent.click(screen.getByRole("link", { name: mocks.lang === "ko" ? "연결 미리보기" : "Connection preview" }));
-    const bar = screen.getByTestId("developer-platform-rea-webhook-bar");
+    const bar = screen.getByTestId("developer-platform-webhook-bar");
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
 
-    fireEvent.click(screen.getByTestId("dev-platform-rea-event-crdt-snapshot-sealed"));
-    fireEvent.click(screen.getByTestId("dev-platform-rea-scope-signed-export-webhook"));
+    fireEvent.click(screen.getByTestId("dev-platform-event-crdt-snapshot-sealed"));
+    fireEvent.click(screen.getByTestId("dev-platform-scope-signed-export-webhook"));
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
-    expect(screen.getByTestId("developer-platform-rea-status").textContent).toContain("CRDT Snapshot Sealed");
-    expect(screen.getByTestId("developer-platform-rea-status").textContent).toContain("Signed Export Webhook");
+    expect(screen.getByTestId("developer-platform-status").textContent).toContain("CRDT Snapshot Sealed");
+    expect(screen.getByTestId("developer-platform-status").textContent).toContain("Signed Export Webhook");
     fireEvent.click(screen.getByRole("link", { name: "API contract" }));
     await screen.findByText("Webhook contract JSON");
   });

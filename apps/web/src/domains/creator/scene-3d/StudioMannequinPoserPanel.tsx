@@ -67,7 +67,6 @@ import { StudioMannequinBodySection, StudioMannequinJointSection } from "./Studi
 import { StudioMagicPoserPanel, type StudioMagicPoserScene } from "./StudioMagicPoserPanel";
 import { createStudioPoseHistory, describeStudioPoseHistory, recordStudioPoseHistory, type StudioMannequinPoseSemanticMeta, type StudioPoseHistory } from "./studio-pose-history";
 import { createStudioMannequinScene, type StudioMannequinCameraPreset, type StudioMannequinCaptureResult, type StudioMannequinProjection, type StudioMannequinSceneHandle } from "./studio-mannequin-scene";
-import { StudioCompositionGenerationBriefPanel } from "../ai/StudioCompositionGenerationBriefPanel";
 import type { CompositionCameraSnapshot } from "../ai/studio-composition-generation-brief";
 import { buildStudioMannequinCompositionSnapshot } from "./studio-mannequin-composition-snapshot";
 import { applyStudioMannequinTimeOfDay, type StudioMannequinLightingRig, type StudioMannequinTimeOfDay } from "./studio-mannequin-lighting";
@@ -91,11 +90,12 @@ import {
   SHAPER_MANNEQUIN_SUPPORTED_CATEGORIES,
   type ShaperPresetSelection,
 } from "./studio-shaper-model";
-import { StudioShaperPanel } from "./StudioShaperPanel";
 import { createWebcamPreflightError, downloadTextBlob, getErrorText } from "./studio-mannequin-poser-io";
 import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-character-lab-diorama-catalog";
 import { resolveStudioMannequinWorkbenchPose } from "./studio-mannequin-workbench-pose";
 import { StudioMannequinPoseSection } from "./StudioMannequinPoserPoseSection";
+import { StudioShaperPanel } from "./StudioShaperPanel";
+import { StudioCompositionGenerationBriefPanel } from "../ai/StudioCompositionGenerationBriefPanel";
 import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
 import "../studio-3d-ui/studio-3d-reference-workspace.css";
 

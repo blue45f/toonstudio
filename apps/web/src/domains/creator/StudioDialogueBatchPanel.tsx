@@ -1589,7 +1589,7 @@ export function StudioDialogueBatchPanel({
                               {onApplyDialogueRuby ? (
                                 <>
                                   <label className="col-span-2 text-xs font-medium text-fg-3">
-                                    루비 읽기
+                                    작은 윗글자(루비·후리가나)
                                     <input
                                       type="text"
                                       value={rubyReadingByItem[item.id] ?? ""}
@@ -1612,7 +1612,7 @@ export function StudioDialogueBatchPanel({
                                     onClick={() => applyRubyAtSelection(item)}
                                     disabled={!(rubyReadingByItem[item.id] ?? "").trim()}
                                     className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-2 text-xs font-semibold text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
-                                    title="선택한 글자에 루비(후리가나)를 달아요"
+                                    title="고른 글자 위(세로쓰기면 오른쪽)에 작은 읽기 글자를 달아요"
                                   >
                                     루비 달기
                                   </button>

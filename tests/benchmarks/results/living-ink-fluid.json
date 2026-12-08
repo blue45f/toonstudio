@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-04",
+  "generatedAt": "2026-12-07",
   "revision": "wgsl-field-v2",
   "oracle": "cpu-reference-mirror-of-wgsl-kernels",
   "sections": [
@@ -84,67 +84,67 @@
           {
             "iterations": 0,
             "reduction": 0,
-            "milliseconds": 5.90133400000002
+            "milliseconds": 6.374875000000088
           },
           {
             "iterations": 1,
             "reduction": 0.09157809105755532,
-            "milliseconds": 11.345167000000004
+            "milliseconds": 3.330332999999996
           },
           {
             "iterations": 2,
             "reduction": 0.1710620993891092,
-            "milliseconds": 2.852291999999977
+            "milliseconds": 6.820082999999954
           },
           {
             "iterations": 4,
             "reduction": 0.30219825390513855,
-            "milliseconds": 5.139957999999979
+            "milliseconds": 6.014999999999986
           },
           {
             "iterations": 6,
             "reduction": 0.40425424418057165,
-            "milliseconds": 6.250625000000014
+            "milliseconds": 7.821375000000103
           },
           {
             "iterations": 8,
             "reduction": 0.4843866060113574,
-            "milliseconds": 0.7230829999999742
+            "milliseconds": 0.7223750000000564
           },
           {
             "iterations": 10,
             "reduction": 0.5477456922481041,
-            "milliseconds": 0.8130419999999958
+            "milliseconds": 0.8043749999999363
           },
           {
             "iterations": 12,
             "reduction": 0.5981555168352946,
-            "milliseconds": 0.9207920000000058
+            "milliseconds": 0.898708000000056
           },
           {
             "iterations": 16,
             "reduction": 0.671024677911479,
-            "milliseconds": 1.0800839999999994
+            "milliseconds": 1.3464999999999918
           },
           {
             "iterations": 22,
             "reduction": 0.7367943246945253,
-            "milliseconds": 1.3584160000000338
+            "milliseconds": 1.3183749999999463
           },
           {
             "iterations": 32,
             "reduction": 0.7915652504810287,
-            "milliseconds": 1.73195800000002
+            "milliseconds": 1.7779590000000098
           },
           {
             "iterations": 48,
             "reduction": 0.8296844726518429,
-            "milliseconds": 2.460834000000034
+            "milliseconds": 2.4985840000000508
           },
           {
             "iterations": 64,
             "reduction": 0.8486755997786537,
-            "milliseconds": 3.202624999999955
+            "milliseconds": 3.1670839999999316
           }
         ]
       },
@@ -154,67 +154,67 @@
           {
             "iterations": 0,
             "reduction": 0,
-            "milliseconds": 0.38862499999999045
+            "milliseconds": 0.3695830000000342
           },
           {
             "iterations": 1,
             "reduction": 0.30563398215041204,
-            "milliseconds": 0.4058750000000373
+            "milliseconds": 0.41487500000005184
           },
           {
             "iterations": 2,
             "reduction": 0.2962978357841195,
-            "milliseconds": 0.4673750000000041
+            "milliseconds": 0.452666000000022
           },
           {
             "iterations": 4,
             "reduction": 0.3355845897673906,
-            "milliseconds": 0.6066250000000082
+            "milliseconds": 0.6372499999999945
           },
           {
             "iterations": 6,
             "reduction": 0.34731879499911156,
-            "milliseconds": 0.6265000000000214
+            "milliseconds": 0.6354169999999613
           },
           {
             "iterations": 8,
             "reduction": 0.35215282069056286,
-            "milliseconds": 0.7043330000000196
+            "milliseconds": 0.72037499999999
           },
           {
             "iterations": 10,
             "reduction": 0.3545482622428314,
-            "milliseconds": 0.7967089999999644
+            "milliseconds": 0.8060829999999441
           },
           {
             "iterations": 12,
             "reduction": 0.3558880952814777,
-            "milliseconds": 0.8860829999999851
+            "milliseconds": 0.8841660000000502
           },
           {
             "iterations": 16,
             "reduction": 0.35723549964096657,
-            "milliseconds": 1.059582999999975
+            "milliseconds": 1.0773329999999532
           },
           {
             "iterations": 22,
             "reduction": 0.35804519083805164,
-            "milliseconds": 1.3249999999999886
+            "milliseconds": 1.3567910000000438
           },
           {
             "iterations": 32,
             "reduction": 0.3585113316963854,
-            "milliseconds": 1.7595000000000027
+            "milliseconds": 1.7263749999999618
           },
           {
             "iterations": 48,
             "reduction": 0.3587356221652306,
-            "milliseconds": 2.582375000000013
+            "milliseconds": 2.4577919999999267
           },
           {
             "iterations": 64,
             "reduction": 0.3588133146187308,
-            "milliseconds": 3.228666999999973
+            "milliseconds": 3.312000000000012
           }
         ]
       }

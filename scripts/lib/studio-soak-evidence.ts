@@ -27,6 +27,36 @@ export function shouldChurnStudioSoakHistory(
   return workload === "bounded-churn" && acceptedStrokes >= interval;
 }
 
+/** Proof strokes share report cycle IDs, not slots in the ordinary brush rotation. */
+export function studioSoakOrdinaryBrush<T extends { id: string }>(
+  catalog: readonly T[],
+  ordinaryCycle: number,
+  cyclesPerBrush: number,
+  forcedId: string | null,
+): T | undefined {
+  if (forcedId) return catalog.find((brush) => brush.id === forcedId);
+  return catalog[Math.floor((ordinaryCycle - 1) / cyclesPerBrush) % catalog.length];
+}
+
+export function createStudioSoakBrushSelection<TPage, TBrush extends { id: string; name: string }>(
+  select: (page: TPage, brush: TBrush) => Promise<boolean>,
+  onSwitch: () => void,
+) {
+  const state = {
+    active: null as TBrush | null,
+    async activate(page: TPage, brush: TBrush): Promise<void> {
+      // An unsuccessful selection can still have changed the UI.
+      state.active = null;
+      if (!await select(page, brush)) {
+        throw new Error(`브러시 선택 실패: ${brush.id} (${brush.name}). 실제 선택되지 않은 브러시를 검증한 것으로 기록하지 않습니다.`);
+      }
+      state.active = brush;
+      onSwitch();
+    },
+  };
+  return state;
+}
+
 interface AdvanceEvidence {
   layerCountBefore: number | null;
   layerCountAfter: number | null;

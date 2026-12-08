@@ -14,7 +14,7 @@ afterEach(() => {
 describe("evaluateCoauthorRevenueMirror", () => {
   it("verifies 100% balanced RS & secondary rights and computes net distributable pool with sponsorship bonus", () => {
     const result = evaluateCoauthorRevenueMirror({
-      ledgerCode: "POSTYPE-RS-2026",
+      ledgerCode: "COAUTHOR-RS-2026",
       settlementCycle: "monthly-25th",
       projectedGrossKrw: 10_000_000,
       platformFeePct: 10,
@@ -36,7 +36,7 @@ describe("evaluateCoauthorRevenueMirror", () => {
     );
 
     const result = evaluateCoauthorRevenueMirror({
-      ledgerCode: "POSTYPE-RS-2026",
+      ledgerCode: "COAUTHOR-RS-2026",
       settlementCycle: "per-episode-release",
       projectedGrossKrw: 10_000_000,
       platformFeePct: 10,
@@ -46,12 +46,12 @@ describe("evaluateCoauthorRevenueMirror", () => {
 
     expect(result.totalSharePct).toBe(115);
     expect(result.allocationBalanced).toBe(false);
-    expect(result.statusSummaryKo).toContain("배터리 지분 불일치 경고");
+    expect(result.statusSummaryKo).toContain("지분 합계 불일치 경고");
   });
 });
 
 describe("CollaborationCoauthorRevenueMirrorSuite", () => {
-  it("renders Postype & Monday.com co-author RS suite, switches to 4-way equal split, and inserts summary into terms", () => {
+  it("renders Co-author RS suite, switches to 4-way equal split, and inserts summary into terms", () => {
     const onApplySummary = vi.fn();
     render(<CollaborationCoauthorRevenueMirrorSuite onApplySummaryToTerms={onApplySummary} />);
 

@@ -9,6 +9,8 @@ import {
 
 import { apiPath } from "@/platform/api";
 import { SERVICE_CAPABILITY_RECOVERY_EVENT } from "@/platform/api-error";
+import { getRuntimeApiBase } from "@/platform/runtime-api-base";
+import { getServiceCapabilitySnapshot } from "@/platform/service-capability-state";
 import { withCsrfHeader } from "@/shared/lib/csrf";
 import { runOnlineBackgroundRequest } from "@/shared/lib/online-background-request";
 
@@ -80,9 +82,86 @@ export interface StudioRealtimeHttpTicketIssuerOptions {
   readonly fetch?: typeof globalThis.fetch;
   readonly timeoutMs?: number;
   readonly circuitCooldownMs?: number;
+  readonly standalone?: boolean;
+  readonly demoPreview?: boolean;
   readonly now?: () => number;
   readonly setTimeout?: (handler: () => void, delay: number) => unknown;
   readonly clearTimeout?: (handle: unknown) => void;
+}
+
+const STATIC_WEB_HOSTS = new Set(["www.toonstudio.cloud", "toonstudio.cloud"]);
+const CAPABILITIES_STORAGE_KEY = "toonspectrum:service-capabilities:v1";
+
+function trimOptional(value: string | undefined): string {
+  return value?.trim() ?? "";
+}
+
+function readStoredRealtimeCapability(): { readonly unavailable: boolean; readonly offlineFallback: boolean } {
+  try {
+    const raw = globalThis.localStorage?.getItem?.(CAPABILITIES_STORAGE_KEY);
+    if (!raw) return { unavailable: false, offlineFallback: false };
+    const parsed = JSON.parse(raw) as {
+      readonly capabilities?: { readonly realtimeCollaboration?: unknown };
+      readonly offlineFallback?: unknown;
+    } | null;
+    return {
+      unavailable: parsed?.capabilities?.realtimeCollaboration === "unavailable",
+      offlineFallback: parsed?.offlineFallback === true,
+    };
+  } catch {
+    return { unavailable: false, offlineFallback: false };
+  }
+}
+
+function isDemoPreviewEnvironment(): boolean {
+  if (trimOptional(import.meta.env.VITE_DEMO_PREVIEW) === "true") return true;
+  if (trimOptional(import.meta.env.MODE) === "demo") return true;
+  const globalFlags = globalThis as { readonly __TOONSTUDIO_DEMO_PREVIEW__?: unknown };
+  if (globalFlags.__TOONSTUDIO_DEMO_PREVIEW__ === true) return true;
+  try {
+    const search = globalThis.location?.search ?? "";
+    if (search && new URLSearchParams(search).get("demoPreview") === "1") return true;
+  } catch {
+    // non-browser or synthetic location
+  }
+  return false;
+}
+
+function isStaticOrStandaloneHostWithoutBackend(endpoint: string): boolean {
+  if (/^https?:\/\//iu.test(endpoint)) return false;
+  const hasLiveBackendTarget = Boolean(
+    trimOptional(import.meta.env.VITE_API_BASE)
+    || getRuntimeApiBase()
+    || trimOptional(import.meta.env.VITE_STUDIO_REALTIME_ORIGIN),
+  );
+  if (hasLiveBackendTarget) return false;
+  if (trimOptional(import.meta.env.VITE_CATALOG_SOURCE) === "static") return true;
+  try {
+    const hostname = globalThis.location?.hostname?.toLowerCase() ?? "";
+    if (hostname && STATIC_WEB_HOSTS.has(hostname)) return true;
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
+function isStandaloneRealtimeUnavailable(
+  options: Pick<StudioRealtimeHttpTicketIssuerOptions, "standalone" | "demoPreview">,
+  endpoint: string,
+): boolean {
+  if (options.standalone === true || options.demoPreview === true) return true;
+  if (isDemoPreviewEnvironment()) return true;
+  const report = getServiceCapabilitySnapshot().report;
+  const stored = readStoredRealtimeCapability();
+  if (
+    report?.capabilities?.realtimeCollaboration === "unavailable"
+    || (report as { readonly offlineFallback?: unknown } | null)?.offlineFallback === true
+    || stored.unavailable
+    || stored.offlineFallback
+  ) {
+    return true;
+  }
+  return isStaticOrStandaloneHostWithoutBackend(endpoint);
 }
 
 function abortError(): Error {
@@ -150,6 +229,8 @@ implements StudioRealtimeTicketIssuer {
   private readonly fetchKey: typeof globalThis.fetch;
   private readonly timeoutMs: number;
   private readonly circuitCooldownMs: number;
+  private readonly standaloneOverride: boolean | undefined;
+  private readonly demoPreviewOverride: boolean | undefined;
   private readonly now: () => number;
   private readonly scheduleTimeout: (handler: () => void, delay: number) => unknown;
   private readonly cancelTimeout: (handle: unknown) => void;
@@ -170,6 +251,8 @@ implements StudioRealtimeTicketIssuer {
       0,
       Math.trunc(options.circuitCooldownMs ?? STUDIO_REALTIME_TICKET_CIRCUIT_COOLDOWN_MS),
     );
+    this.standaloneOverride = options.standalone;
+    this.demoPreviewOverride = options.demoPreview;
     this.now = options.now ?? Date.now;
     this.scheduleTimeout =
       options.setTimeout ??
@@ -190,95 +273,146 @@ implements StudioRealtimeTicketIssuer {
     if (!request.success) {
       throw new Error("실시간 입장권 요청이 올바르지 않아요.");
     }
+    if (
+      isStandaloneRealtimeUnavailable(
+        { standalone: this.standaloneOverride, demoPreview: this.demoPreviewOverride },
+        this.endpoint,
+      )
+    ) {
+      tripTicketCircuit(this.endpoint, this.fetchKey, this.now(), this.circuitCooldownMs);
+      throw new StudioRealtimeTicketStandaloneModeError();
+    }
     if (isTicketCircuitOpen(this.endpoint, this.fetchKey, this.now())) {
       throw new StudioRealtimeTicketStandaloneModeError();
     }
     return runOnlineBackgroundRequest(() => this.fetchTicket(request.data, signal), signal);
   }
 
-  private async fetchTicket(request: StudioRealtimeTicketRequest, signal: AbortSignal): Promise<unknown> {
-    if (isTicketCircuitOpen(this.endpoint, this.fetchKey, this.now())) {
-      throw new StudioRealtimeTicketStandaloneModeError();
+  private fetchTicket(request: StudioRealtimeTicketRequest, signal: AbortSignal): Promise<unknown> {
+    if (
+      isStandaloneRealtimeUnavailable(
+        { standalone: this.standaloneOverride, demoPreview: this.demoPreviewOverride },
+        this.endpoint,
+      )
+      || isTicketCircuitOpen(this.endpoint, this.fetchKey, this.now())
+    ) {
+      return Promise.reject(new StudioRealtimeTicketStandaloneModeError());
     }
-    const controller = new AbortController();
-    const abort = () => controller.abort();
-    signal.addEventListener("abort", abort, { once: true });
-    const timeout = this.scheduleTimeout(abort, this.timeoutMs);
-    try {
-      let response: Response;
-      try {
-        response = await this.fetchRequest(this.endpoint, {
-          method: "POST",
-          headers: withCsrfHeader({
-            "Content-Type": "application/json",
-          }),
-          body: JSON.stringify(request),
-          cache: "no-store",
-          credentials: "include",
-          redirect: "error",
-          referrerPolicy: "no-referrer",
-          signal: controller.signal,
-        });
-      } catch (_networkError) {
-        if (controller.signal.aborted) throw abortError();
-        tripTicketCircuit(this.endpoint, this.fetchKey, this.now(), this.circuitCooldownMs);
-        throw new StudioRealtimeTicketStandaloneModeError();
-      }
-      const offlineHeader = response.headers.get("X-Toonstudio-Offline-Fallback") ?? "";
-      if (
-        response.status === 204
-        || offlineHeader === "realtime-standalone"
-        || offlineHeader === "realtime-offline"
-      ) {
-        tripTicketCircuit(this.endpoint, this.fetchKey, this.now(), this.circuitCooldownMs);
-        throw new StudioRealtimeTicketStandaloneModeError();
-      }
-      if (response.status === 401 || response.status === 403) {
-        throw new StudioRealtimeTicketDeniedError();
-      }
-      if (response.status >= 500) {
-        tripTicketCircuit(this.endpoint, this.fetchKey, this.now(), this.circuitCooldownMs);
-        throw new StudioRealtimeTicketStandaloneModeError();
-      }
-      if (!response.ok) {
-        throw new Error("실시간 작업실 입장권을 받지 못했어요.");
-      }
-      const declaredLength = Number(response.headers.get("Content-Length"));
-      if (
-        Number.isFinite(declaredLength) &&
-        declaredLength > MAX_TICKET_RESPONSE_BYTES
-      ) {
-        throw new Error("실시간 입장권 응답이 허용 크기를 넘었어요.");
-      }
-      const source = await readBoundedResponseBody(response);
-      if (
-        source.length === 0 ||
-        responseByteLength(source) > MAX_TICKET_RESPONSE_BYTES
-      ) {
-        throw new Error("실시간 입장권 응답이 올바르지 않아요.");
-      }
-      let parsedBody: unknown;
-      try {
-        parsedBody = JSON.parse(source) as unknown;
-      } catch {
-        throw new Error("실시간 입장권 응답을 해석하지 못했어요.");
-      }
-      if (
-        parsedBody
-        && typeof parsedBody === "object"
-        && (parsedBody as { offlineFallback?: unknown }).offlineFallback === true
-      ) {
-        tripTicketCircuit(this.endpoint, this.fetchKey, this.now(), this.circuitCooldownMs);
-        throw new StudioRealtimeTicketStandaloneModeError();
-      }
-      return parsedBody;
-    } catch (error) {
-      if (controller.signal.aborted) throw abortError();
-      throw error;
-    } finally {
-      this.cancelTimeout(timeout);
-      signal.removeEventListener("abort", abort);
+    if (signal.aborted) {
+      return Promise.reject(abortError());
     }
+
+    // 타임아웃만 네트워크 요청 AbortSignal에 연결하고, 라우트 언마운트 등 호출자 취소는
+    // 진행 중인 요청을 강제 취소(Chromium net::ERR_ABORTED)하지 않은 채 즉시 AbortError로 정리한다.
+    const timeoutController = new AbortController();
+    const abortTimeout = () => timeoutController.abort();
+    const timeout = this.scheduleTimeout(abortTimeout, this.timeoutMs);
+
+    const requestPromise = (async (): Promise<unknown> => {
+      try {
+        let response: Response;
+        try {
+          response = await this.fetchRequest(this.endpoint, {
+            method: "POST",
+            headers: withCsrfHeader({
+              "Content-Type": "application/json",
+            }),
+            body: JSON.stringify(request),
+            cache: "no-store",
+            credentials: "include",
+            redirect: "error",
+            referrerPolicy: "no-referrer",
+            signal: timeoutController.signal,
+          });
+        } catch (_networkError) {
+          if (timeoutController.signal.aborted) throw abortError();
+          tripTicketCircuit(this.endpoint, this.fetchKey, this.now(), this.circuitCooldownMs);
+          throw new StudioRealtimeTicketStandaloneModeError();
+        }
+        const offlineHeader = response.headers.get("X-Toonstudio-Offline-Fallback") ?? "";
+        if (
+          response.status === 204
+          || offlineHeader === "realtime-standalone"
+          || offlineHeader === "realtime-offline"
+        ) {
+          tripTicketCircuit(this.endpoint, this.fetchKey, this.now(), this.circuitCooldownMs);
+          throw new StudioRealtimeTicketStandaloneModeError();
+        }
+        if (response.status === 401 || response.status === 403) {
+          throw new StudioRealtimeTicketDeniedError();
+        }
+        if (response.status >= 500) {
+          tripTicketCircuit(this.endpoint, this.fetchKey, this.now(), this.circuitCooldownMs);
+          throw new StudioRealtimeTicketStandaloneModeError();
+        }
+        if (!response.ok) {
+          throw new Error("실시간 작업실 입장권을 받지 못했어요.");
+        }
+        const declaredLength = Number(response.headers.get("Content-Length"));
+        if (
+          Number.isFinite(declaredLength) &&
+          declaredLength > MAX_TICKET_RESPONSE_BYTES
+        ) {
+          throw new Error("실시간 입장권 응답이 허용 크기를 넘었어요.");
+        }
+        const source = await readBoundedResponseBody(response);
+        if (
+          source.length === 0 ||
+          responseByteLength(source) > MAX_TICKET_RESPONSE_BYTES
+        ) {
+          throw new Error("실시간 입장권 응답이 올바르지 않아요.");
+        }
+        let parsedBody: unknown;
+        try {
+          parsedBody = JSON.parse(source) as unknown;
+        } catch {
+          throw new Error("실시간 입장권 응답을 해석하지 못했어요.");
+        }
+        if (
+          parsedBody
+          && typeof parsedBody === "object"
+          && (parsedBody as { offlineFallback?: unknown }).offlineFallback === true
+        ) {
+          tripTicketCircuit(this.endpoint, this.fetchKey, this.now(), this.circuitCooldownMs);
+          throw new StudioRealtimeTicketStandaloneModeError();
+        }
+        return parsedBody;
+      } catch (error) {
+        if (timeoutController.signal.aborted) throw abortError();
+        throw error;
+      } finally {
+        this.cancelTimeout(timeout);
+      }
+    })();
+
+    // 호출자 언마운트 뒤 백그라운드 응답/오류가 UnhandledRejection으로 번지지 않게 안전하게 흡수한다.
+    requestPromise.catch(() => undefined);
+
+    return new Promise<unknown>((resolve, reject) => {
+      const cleanup = () => {
+        signal.removeEventListener("abort", onCallerAbort);
+      };
+      const onCallerAbort = () => {
+        cleanup();
+        this.cancelTimeout(timeout);
+        reject(abortError());
+      };
+      signal.addEventListener("abort", onCallerAbort, { once: true });
+      requestPromise.then(
+        (value) => {
+          cleanup();
+          if (signal.aborted) {
+            reject(abortError());
+            return;
+          }
+          resolve(value);
+        },
+        (error) => {
+          cleanup();
+          reject(signal.aborted ? abortError() : error);
+        },
+      );
+    });
   }
 }
 

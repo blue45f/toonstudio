@@ -290,13 +290,27 @@ export function StudioNextGenPerfTelemetryCard({
 
   const meterPercent = Math.min(100, Math.round(activeMemoryPlan.budgetUtilizationRatio * 100));
 
+  const friendlyPerfSummary =
+    capabilities.readinessTier === "nextgen-ready" || capabilities.readinessTier === "hybrid-accelerated"
+      ? "내 기기 성능 상태: 원활 (큰 캔버스·3D 작업 가능)"
+      : "내 기기 성능 상태: 보통 (기본 웹툰·일러스트 작업 가능)";
+
   return (
     <section
       className="ngp-card"
       data-testid="studio-nextgen-perf-telemetry-card"
       data-ngp-reduce-motion={reduceMotion ? "true" : "false"}
-      aria-label="고성능 크롬 엔진 진단 HUD"
+      aria-label="내 기기 성능 상태 및 엔진 진단"
     >
+      <p className="text-xs font-semibold text-fg [word-break:keep-all]" data-testid="ngp-friendly-summary">
+        {friendlyPerfSummary}
+      </p>
+      <details className="mt-2">
+        <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+          <span>기기 성능·고급 엔진 진단 보기</span>
+          <span className="ngp-num text-fg-3">준비도 {capabilities.readinessScore}/100</span>
+        </summary>
+        <div className="mt-3 space-y-3">
       <header className="ngp-header">
         <div className="ngp-header-lead">
           <div className="ngp-sprite-frame" aria-hidden="true">
@@ -570,6 +584,8 @@ export function StudioNextGenPerfTelemetryCard({
           </p>
         </section>
       </div>
+        </div>
+      </details>
     </section>
   );
 }

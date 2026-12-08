@@ -154,7 +154,7 @@ describe("Spectrum 차별화 코어 카탈로그·공용 UI 검증 (AC-013)", ()
 
     expect(screen.getByTestId("read-state-btn-hiatus").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("tab", { name: /휴재 대기 1/u })).toBeTruthy();
-    expect(await screen.findByText("휴재 대기 테스트작")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "휴재 대기 테스트작" })).toBeTruthy();
   });
 
   it("⑥ AdaptationGraph 결말 차이, PriceTransitionTimeline 스냅샷 diff, 키워드/트리거워닝 파인더, ReviewTrustCard+reader-trust-ecosystem 실연결을 검증한다", () => {

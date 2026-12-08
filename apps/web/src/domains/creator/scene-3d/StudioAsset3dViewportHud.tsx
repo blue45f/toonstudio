@@ -256,9 +256,19 @@ export function StudioAsset3dViewportHud({
               onClick={() => handleAxisClick(entry.axis)}
               aria-label={`카메라 ${entry.labelKo} (${entry.axis.toUpperCase()}) 스냅`}
               title={`${entry.labelKo} (${entry.axis.toUpperCase()})`}
-              className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-bold uppercase text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
+              className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
             >
-              {entry.axis}
+              {entry.axis === "+x"
+                ? "우"
+                : entry.axis === "-x"
+                  ? "좌"
+                  : entry.axis === "+y"
+                    ? "위"
+                    : entry.axis === "-y"
+                      ? "아래"
+                      : entry.axis === "+z"
+                        ? "앞"
+                        : "뒤"}
             </button>
           ))}
         </div>
@@ -285,7 +295,7 @@ export function StudioAsset3dViewportHud({
             )}
           >
             <Layers size={13} aria-hidden="true" />
-            <span>맵 (M)</span>
+            <span>질감 보기 (M)</span>
           </button>
           {STUDIO_ASSET3D_MAP_CHANNELS.map((channel) => {
             const active = state.mapPreviewMode === channel.mode;

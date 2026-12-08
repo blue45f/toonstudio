@@ -243,6 +243,47 @@ describe("build3dAssetRightsBomAttestation", () => {
       }),
     ).toThrow(RangeError);
   });
+
+  it("서버 HMAC-SHA256 서명 시 키 없는 클라이언트 자체 위조를 차단한다(SEC-001)", () => {
+    const serverSecret = "toonstudio-test-rights-bom-hmac-secret-32b";
+    const signed = build3dAssetRightsBomAttestation(
+      {
+        assetId: "asset-hmac-01",
+        providerId: MESHY_3D_PROVIDER_ID,
+        licenseTier: "paid-api-commercial",
+        sourceArtworkSha256: artworkHash,
+        outputGlbSha256: glbHash,
+        no3dAiTrainingClause: true,
+        issuedAtIso: "2026-12-01T15:00:00.000Z",
+        creatorId: "creator-hana",
+      },
+      { hmacSecret: serverSecret, verifiedJobId: "job_3d_001", verifiedTransport: "byok" },
+    );
+    expect(signed.signatureAlgorithm).toBe("HMAC-SHA256");
+    expect(signed.attestationHmacSha256).toMatch(/^[a-f0-9]{64}$/u);
+    expect(
+      verify3dAssetRightsBomAttestation(signed, { hmacSecret: serverSecret, requireHmacSignature: true }),
+    ).toBe(true);
+
+    // 다른 키·위조 HMAC·키 없는 해시만 맞춘 위조는 거부
+    expect(
+      verify3dAssetRightsBomAttestation(signed, {
+        hmacSecret: "attacker-wrong-secret-0123456789abcd",
+        requireHmacSignature: true,
+      }),
+    ).toBe(false);
+    const unsignedForged = build3dAssetRightsBomAttestation({
+      assetId: "asset-forged-01",
+      providerId: MESHY_3D_PROVIDER_ID,
+      licenseTier: "paid-api-commercial",
+      sourceArtworkSha256: artworkHash,
+      outputGlbSha256: glbHash,
+      no3dAiTrainingClause: true,
+    });
+    expect(
+      verify3dAssetRightsBomAttestation(unsignedForged, { hmacSecret: serverSecret, requireHmacSignature: true }),
+    ).toBe(false);
+  });
 });
 
 describe("planCrossMcpTwoStagePipeline", () => {

@@ -143,4 +143,18 @@ describe("useStudioCollaborationAccessRuntime invite role", () => {
     expect(result.current.studioLiveParticipant?.role).toBe("editor");
     unmount();
   });
+
+  it("sets collaborationOperationSyncPending to false for a solo unsaved local workspace", () => {
+    const { result, unmount } = renderAccessRuntime({
+      instantWorkId: "instant-solo-1",
+      liveInviteRole: null,
+      liveRoomQueryParam: null,
+      studioAuthUserId: null,
+      workId: null,
+    });
+    expect(result.current.joinedStudioLiveJam).toBe(false);
+    expect(result.current.expectsSharedDocument).toBe(false);
+    expect(result.current.collaborationOperationSyncPending).toBe(false);
+    unmount();
+  });
 });

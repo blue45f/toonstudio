@@ -3,7 +3,14 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
-import { buildOfflineDispatchPlan, buildWorkflowDispatchFields, dispatchCloudWorkflow, parseCloudDispatchArgs } from "./dispatch-cloud-deploy.mjs";
+import {
+  buildOfflineDispatchPlan,
+  buildWorkflowDispatchFields,
+  dispatchCloudWorkflow,
+  dispatchCloudWorkflowViaFetch,
+  parseCloudDispatchArgs,
+  resolveOriginMainSha,
+} from "./dispatch-cloud-deploy.mjs";
 
 const fields = { ref: "a".repeat(40), deploy_web: "true" };
 
@@ -155,4 +162,99 @@ test("real offline entrypoint emits JSON with no gh, git or environment value re
   });
   assert.doesNotMatch(stdout, /synthetic-value-never-print/u);
   assert.equal(JSON.parse(stdout).status, "unverified-offline");
+});
+
+test("bare gh CLI가 macOS x509 인증서 오류를 내면 gh auth token + curl REST로 디스패치·감시 폴백한다", () => {
+  const calls = [];
+  let runPollCount = 0;
+  const runUrl = dispatchCloudWorkflow(fields, {
+    watch: true,
+    watchIntervalSec: 5,
+    sleepSync: () => {},
+    log: () => {},
+    exec(program, args, options) {
+      calls.push({ program, args, input: options?.input ?? "" });
+      if (program === "gh" && args[0] === "api") {
+        const err = new Error("Post https://api.github.com/...: tls: failed to verify certificate: x509: certificate signed by unknown authority");
+        err.stderr = "x509: certificate signed by unknown authority";
+        throw err;
+      }
+      if (program === "gh" && args[0] === "auth" && args[1] === "token") {
+        return "gho_test_token_never_on_argv\n";
+      }
+      if (program === "curl") {
+        assert.ok(!args.join(" ").includes("gho_test_token_never_on_argv"));
+        assert.match(options.input, /Authorization: Bearer gho_test_token_never_on_argv/u);
+        const url = args[args.length - 1];
+        if (url.endsWith("/dispatches")) {
+          assert.ok(args.includes("POST"));
+          assert.deepEqual(JSON.parse(args[args.indexOf("--data-raw") + 1]), { ref: "main", inputs: fields });
+          return '{"workflow_run_id":789}';
+        }
+        if (url.endsWith("/actions/runs/789")) {
+          runPollCount += 1;
+          return runPollCount === 1
+            ? '{"status":"in_progress","conclusion":null}'
+            : '{"status":"completed","conclusion":"success"}';
+        }
+      }
+      if (program === "gh" && args[0] === "run" && args[1] === "watch") {
+        throw new Error("x509: certificate signed by unknown authority");
+      }
+      throw new Error(`unexpected exec: ${program} ${args.join(" ")}`);
+    },
+  });
+
+  assert.equal(runUrl, "https://github.com/blue45f/toonstudio/actions/runs/789");
+  assert.equal(runPollCount, 2);
+  assert.ok(calls.some((c) => c.program === "curl" && c.args.at(-1).endsWith("/dispatches")));
+  assert.ok(calls.some((c) => c.program === "curl" && c.args.at(-1).endsWith("/actions/runs/789")));
+});
+
+test("resolveOriginMainSha와 dispatchCloudWorkflowViaFetch는 x509 오류 시 gh auth token + native REST를 지원한다", async () => {
+  const expectedSha = "c".repeat(40);
+  const sha = resolveOriginMainSha({
+    execFileImpl(program, args) {
+      if (program === "gh" && args[0] === "api") {
+        throw new Error("x509: unknown authority");
+      }
+      if (program === "gh" && args[0] === "auth" && args[1] === "token") {
+        return "gho_rest_token_123";
+      }
+      if (program === "curl") {
+        return JSON.stringify({ sha: expectedSha });
+      }
+      throw new Error("git ls-remote should not be needed when curl succeeds");
+    },
+  });
+  assert.equal(sha, expectedSha);
+
+  let fetchedRequest = null;
+  const result = await dispatchCloudWorkflowViaFetch(fields, {
+    execEnv: {},
+    exec(program, args) {
+      assert.equal(program, "gh");
+      assert.deepEqual(args, ["auth", "token"]);
+      return "gho_fetch_token_999";
+    },
+    async fetchImpl(url, init) {
+      fetchedRequest = { url, init };
+      return {
+        ok: true,
+        status: 200,
+        async text() {
+          return '{"workflow_run_id":987}';
+        },
+      };
+    },
+  });
+
+  assert.deepEqual(result, { workflow_run_id: 987 });
+  assert.equal(
+    fetchedRequest.url,
+    "https://api.github.com/repos/blue45f/toonstudio/actions/workflows/cloud-production-deploy.yml/dispatches",
+  );
+  assert.equal(fetchedRequest.init.method, "POST");
+  assert.equal(fetchedRequest.init.headers.Authorization, "Bearer gho_fetch_token_999");
+  assert.equal(fetchedRequest.init.headers["X-GitHub-Api-Version"], "2026-03-10");
 });

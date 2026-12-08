@@ -5,7 +5,7 @@ import { CreatorAiTrainingConsentField } from "../ai-training-consent/CreatorAiT
 import {
   STUDIO_PUBLISH_PACKAGE_LIMITS,
   type StudioPublishPackageSettings,
-} from "../studio-publish-package";
+} from "../publish-package/settings";
 import { AI_USAGE_META } from "./studio-publish-package-ai-usage-meta";
 
 export interface StudioPublishPackageAiSectionProps {

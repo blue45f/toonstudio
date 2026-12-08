@@ -410,13 +410,16 @@ describe("5. 스튜디오 제어판 UI 인터랙션 & 접근성 (StudioNativeWas
     expect(screen.getByTestId("device-memory-value").textContent).toBe("4 GB");
   });
 
-  it("순수 시맨틱 SVG가 3단 파이프라인·활성 타깃·메모리 아레나 게이지를 정확히 표시한다", () => {
+  it("순수 시맨틱 SVG가 4계층 엔진 스택·활성 타깃·메모리 아레나 게이지와 실시간 커널 게이지를 정확히 표시한다", () => {
     render(<StudioNativeWasmMigrationPanel initialPresetId="illust-8k-120layer" />);
     const svg = screen.getByTestId("native-pipeline-arena-svg");
     expect(svg.getAttribute("data-wasm-target")).toBe("wasm64-memory64");
     expect(svg.getAttribute("data-gpu-path")).toBe("webgpu-wgsl");
     expect(Number(svg.getAttribute("data-opfs-spill-mb"))).toBeGreaterThan(0);
     expect(svg.textContent).toContain("4,096MB 64비트 경계");
+    expect(svg.textContent).toContain("React Thin UI");
+    expect(screen.getByTestId("native-kernel-live-gauges")).toBeTruthy();
+    expect(screen.getByTestId("native-gauge-memory64-state").textContent).toContain("u64-memory64");
   });
 
   it("JSON 매니페스트 내보내기 버튼이 onExportJson을 호출하고 미리보기를 열며 닫기 토글이 동작한다", () => {

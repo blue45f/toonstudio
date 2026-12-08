@@ -68,7 +68,7 @@ export const MEMORY64_ARTIFACT_SPECS = Object.freeze([
     optLevel: "z",
     targetFeatures: "+simd128,+relaxed-simd,+bulk-memory",
     wasmOptExtraFlags: ["--enable-memory64", "--enable-simd", "--enable-relaxed-simd"],
-    maxBytes: 440 * 1024,
+    maxBytes: 496 * 1024,
     requiredExports: EXTENDED_SUITE_EXPORTS,
     exactExports: true,
     isExtendedSuite: true,

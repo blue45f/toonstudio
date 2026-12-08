@@ -1,3 +1,8 @@
+import {
+  downloadProductionCsv,
+  escapeProductionCsvCell,
+  serializeProductionCsvRows,
+} from "./production-csv-utils";
 import type {
   TeamWorkspaceDetail,
   TeamWorkspaceRole,
@@ -6,18 +11,7 @@ import type {
 
 export type MemberRoleFilter = "all" | TeamWorkspaceRole;
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
-export function escapeTeamWorkspaceCsvCell(
-  raw: string | number | boolean | null | undefined,
-): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
+export const escapeTeamWorkspaceCsvCell = escapeProductionCsvCell;
 
 export function parseMemberRoleFilterParam(raw: string | null): MemberRoleFilter {
   if (raw === "owner" || raw === "admin" || raw === "member" || raw === "guest") {
@@ -61,10 +55,7 @@ export function buildTeamWorkspaceCsv(
       inv.role,
       inv.expiresAt,
     ]);
-    const lines = [header, ...memberRows, ...projectRows, ...inviteRows].map((cols) =>
-      cols.map(escapeTeamWorkspaceCsvCell).join(","),
-    );
-    return `\uFEFF${lines.join("\r\n")}`;
+    return serializeProductionCsvRows([header, ...memberRows, ...projectRows, ...inviteRows]);
   }
 
   const header = ["워크스페이스ID", "워크스페이스명", "내역할", "연결작품수", "구성원수"];
@@ -75,19 +66,7 @@ export function buildTeamWorkspaceCsv(
     ws.projectCount,
     ws.memberCount,
   ]);
-  const lines = [header, ...rows].map((cols) =>
-    cols.map(escapeTeamWorkspaceCsvCell).join(","),
-  );
-  return `\uFEFF${lines.join("\r\n")}`;
+  return serializeProductionCsvRows([header, ...rows]);
 }
 
-export function downloadTeamWorkspaceCsv(filename: string, csvContent: string): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  anchor.click();
-  globalThis.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
-}
+export const downloadTeamWorkspaceCsv = downloadProductionCsv;

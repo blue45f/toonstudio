@@ -257,7 +257,7 @@ export function MessageRequestPage() {
 
       <section aria-label="메시지 요청 작성" className="mt-4 overflow-hidden rounded-3xl border border-line bg-card shadow-sm">
         <header className="border-b border-line bg-ledger px-5 py-6 sm:px-8 sm:py-8">
-          <p className="eyebrow text-accent">MESSAGE REQUEST</p>
+          <p className="eyebrow text-accent">메시지 요청</p>
           <h1 className="mt-2 text-2xl font-bold">{recipientName} 님에게 메시지 요청</h1>
           <p className="mt-2 text-sm leading-relaxed text-fg-2">
             상대가 수락하기 전에는 이 첫 메시지 한 건만 전달돼요.

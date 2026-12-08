@@ -20,6 +20,6 @@ describe("유화 공통 readback 계획", () => {
   it("정본 혼색 설정과 감산 모델을 그대로 사용한다", () => {
     expect(studioOilWetSettings({ stroke: "#123ebe", radiusPx: 9 }))
       .toEqual({ radiusPx: 9, hardness: 0.55, strength: 0.88, wetness: 0.65, pickup: 0.55,
-        paintColor: { r: 18, g: 62, b: 190 }, loadDepletion: 0, mixModel: "spectral-wgm" });
+        paintColor: { r: 18, g: 62, b: 190 }, loadDepletion: 0, mixModel: "spectral-wgm", spectralBands: 7 });
   });
 });

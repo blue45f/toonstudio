@@ -69,9 +69,18 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike {
     readonly camera?: {
       readonly fovDegrees?: number;
       readonly position?: readonly [number, number, number];
+      readonly target?: readonly [number, number, number];
+      readonly up?: readonly [number, number, number];
+      readonly projection?: "perspective" | "orthographic";
+      readonly orthoHalfHeight?: number;
+      readonly nearClip?: number;
+      readonly lensShift?: readonly [number, number];
     };
-    readonly output?: { readonly sixPassLt?: unknown };
+    readonly output?: { readonly sixPassLt?: unknown; readonly exportAspectRatio?: number | null };
   };
+  readonly onSyncCameraTo2dPerspective?: (
+    sync: import("./studio-bg3d-perspective-sync").StudioBg3dCameraPerspectiveSyncPayload,
+  ) => void;
   readonly twoPointPerspectiveActive?: boolean;
   readonly applyTwoPointPerspective?: () => void;
   readonly resetTwoPointPerspective?: () => void;

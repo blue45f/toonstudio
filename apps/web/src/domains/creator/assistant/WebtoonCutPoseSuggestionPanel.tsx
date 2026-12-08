@@ -23,6 +23,7 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+import { CutPoseSilhouetteSvg } from "../components/MotionAndBenchmarkVisuals";
 import {
   STUDIO_EASE,
   STUDIO_FOCUS_RING,
@@ -32,6 +33,7 @@ import {
 } from "../studio-panel-ui";
 
 import { CUT_POSE_SCORE_CONFIG, suggestCutPoses, type CutPoseSuggestion } from "./webtoon-cut-pose-suggestion";
+import { CUT_POSE_TRAITS } from "./webtoon-cut-pose-traits";
 import {
   CUT_CAMERA_ANGLE_LABELS,
   CUT_CAMERA_ANGLE_ORDER,
@@ -282,6 +284,37 @@ export function WebtoonCutPoseSuggestionPanel({
         />
       </div>
 
+      <div
+        role="group"
+        aria-label={bi("감정·앵글 빠른 시각 선택", "Visual emotion and camera angle quick pick")}
+        data-testid="cut-pose-visual-quick-picks"
+        className="flex flex-wrap items-center gap-1.5"
+      >
+        {CUT_EMOTION_ORDER.map((value) => {
+          const active = emotion === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              data-testid={`cut-pose-emotion-pick-${value}`}
+              aria-pressed={active}
+              onClick={() => setStoredEdits({ ...edits, emotion: value })}
+              className={cn(
+                BUTTON_CLASS,
+                "px-2.5",
+                active ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:text-fg",
+              )}
+            >
+              <svg viewBox="0 0 14 14" aria-hidden="true" className="size-3.5 shrink-0">
+                <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                <circle cx="7" cy="7" r={active ? 2.6 : 1.6} fill="currentColor" />
+              </svg>
+              <span>{t(CUT_EMOTION_LABELS[value])}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {emotion === "" ? (
         <p data-testid="cut-pose-need-emotion" className="rounded-lg border border-line bg-card p-2 text-xs text-fg-2">
           {bi(
@@ -327,23 +360,44 @@ export function WebtoonCutPoseSuggestionPanel({
         <ol className="flex list-none flex-col gap-2 p-0" data-testid="cut-pose-suggestion-list">
           {suggestions.map((suggestion) => {
             const isCurrent = target !== null && suggestion.presetId === target.currentPoseId;
+            const poseBody = CUT_POSE_TRAITS[suggestion.presetId]?.body ?? "full";
             return (
               <li
                 key={suggestion.presetId}
                 data-testid={`cut-pose-suggestion-${suggestion.presetId}`}
-                className="flex flex-col gap-1.5 rounded-lg border border-line bg-card p-2.5 text-xs"
+                className="flex flex-col gap-2 rounded-lg border border-line bg-card p-2.5 text-xs"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-bold text-fg">
-                      <span className="mr-1.5 font-mono text-fg-3">{suggestion.rank}</span>
-                      {suggestion.label}
-                    </p>
-                    <p className="text-fg-3">{suggestion.tone}</p>
+                <div className="flex items-start gap-2.5">
+                  <div
+                    data-testid={`cut-pose-silhouette-${suggestion.presetId}`}
+                    className="shrink-0"
+                  >
+                    <CutPoseSilhouetteSvg
+                      presetId={suggestion.presetId}
+                      body={poseBody}
+                      shotScale={shotScale}
+                      cameraAngle={cameraAngle}
+                    />
                   </div>
-                  <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-bold text-accent">
-                    {formatI18nTemplate(bi("적합도 {score}", "Fit {score}"), { score: suggestion.score })}
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-fg">
+                          <span className="mr-1.5 font-mono text-fg-3">{suggestion.rank}</span>
+                          {suggestion.label}
+                        </p>
+                        <p className="text-fg-3">
+                          {suggestion.tone} · {poseBody === "upper" ? bi("상반신 구도", "Upper-body") : bi("전신 구도", "Full-body")}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums text-accent">
+                        {formatI18nTemplate(bi("적합도 {score}", "Fit {score}"), { score: suggestion.score })}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-raised" aria-hidden="true">
+                      <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, Math.max(8, suggestion.score))}%` }} />
+                    </div>
+                  </div>
                 </div>
                 <ul className="flex flex-col gap-0.5">
                   {suggestion.reasons.map((reason) => (

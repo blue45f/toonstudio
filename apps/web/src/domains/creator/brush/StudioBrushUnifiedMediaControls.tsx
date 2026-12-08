@@ -1,4 +1,13 @@
 import { ChevronDown, Droplets, Layers, PenTool } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import {
+  getStudioRebelleEnvironment,
+  setStudioRebelleEnvironment,
+  STUDIO_METALLIC_FOIL_PRESETS,
+  subscribeStudioRebelleEnvironment,
+  type StudioMetallicFoilId,
+} from "./studio-rebelle-physics-store";
+import { clearStudioDynamicCoverageCommittedCache } from "../studio-dynamic-brush-coverage-renderer";
 
 import {
   MANGA_NIB_PERSONALITY_PROFILES,
@@ -61,6 +70,11 @@ export function StudioBrushUnifiedMediaControls({
   defaultOpen = false,
 }: StudioBrushUnifiedMediaControlsProps) {
   const bt = useBilingual("StudioBrushUnifiedMediaControls");
+  const rebelleEnv = useSyncExternalStore(
+    subscribeStudioRebelleEnvironment,
+    getStudioRebelleEnvironment,
+    getStudioRebelleEnvironment,
+  );
   const spectralWetActive =
     settings.colorDynamics.pigmentMixProgramId === STUDIO_SPECTRAL_WGM_COLOR_MIX_PROGRAM_ID
     || mediaPhysics.wetMixStrength > 0;
@@ -158,10 +172,10 @@ export function StudioBrushUnifiedMediaControls({
           <Layers size={15} className="shrink-0 text-accent" aria-hidden />
           <span className="min-w-0">
             <span className="block truncate text-xs font-bold text-fg">
-              자연매체 물성 (임파스토 · 38밴드 혼색 · 레일로딩)
+              자연매체 물감 질감 (두께감 · 물감 섞기 · 펜촉 갈라짐)
             </span>
             <span className="block truncate text-xs font-normal text-fg-3">
-              코어·입자 구분 없이 전 브러시에 두께·습식 혼색·딥펜 갈라짐 적용
+              모든 브러시에 물감 두께, 자연 혼색, 펜 갈라짐 표현을 더해요
             </span>
           </span>
         </span>
@@ -200,37 +214,89 @@ export function StudioBrushUnifiedMediaControls({
             hint="높을수록 붓자국 능선이 두껍고 입체적으로 살아나요"
             onChange={handleImpastoDepthChange}
           />
+          <RangeRow
+            label="질감 광원 방향"
+            value={rebelleEnv.lightAzimuthDeg}
+            min={-180}
+            max={180}
+            step={5}
+            display={`${rebelleEnv.lightAzimuthDeg}°`}
+            hint="유화 능선과 메탈릭 반사광이 비추는 방위각"
+            onChange={(lightAzimuthDeg) => {
+              setStudioRebelleEnvironment({ lightAzimuthDeg });
+              clearStudioDynamicCoverageCommittedCache();
+            }}
+          />
+          <RangeRow
+            label="광원 고도각"
+            value={rebelleEnv.lightElevationDeg}
+            min={15}
+            max={82}
+            step={1}
+            display={`${rebelleEnv.lightElevationDeg}°`}
+            hint="낮을수록 붓결 그림자가 길게 살아나요"
+            onChange={(lightElevationDeg) => {
+              setStudioRebelleEnvironment({ lightElevationDeg });
+              clearStudioDynamicCoverageCommittedCache();
+            }}
+          />
+          <div role="radiogroup" aria-label="메탈릭 안료 반사맵" className="grid grid-cols-5 gap-1">
+            {(["none", "gold", "silver", "emerald", "rose-gold"] as const).map((foilId: StudioMetallicFoilId) => {
+              const activeFoil = rebelleEnv.metallicPigment === foilId;
+              const labelKo = foilId === "none" ? "일반" : foilId === "rose-gold" ? "로즈골드" : foilId === "gold" ? "금박" : foilId === "silver" ? "은박" : "에메랄드";
+              return (
+                <button
+                  key={foilId}
+                  type="button"
+                  role="radio"
+                  aria-checked={activeFoil}
+                  title={foilId === "none" ? "일반 비금속 안료" : STUDIO_METALLIC_FOIL_PRESETS[foilId].label}
+                  onClick={() => {
+                    setStudioRebelleEnvironment({ metallicPigment: foilId });
+                    clearStudioDynamicCoverageCommittedCache();
+                  }}
+                  className={cn(
+                    "min-h-11 rounded-lg border px-1.5 text-[11px] font-semibold transition-colors",
+                    STUDIO_FOCUS_RING,
+                    activeFoil ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised",
+                  )}
+                >
+                  {labelKo}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* 2. 38밴드 KM 습식 혼색 */}
+        {/* 2. 물감 번짐 섞기 */}
         <div className="space-y-2 rounded-xl border border-line/70 bg-panel/60 p-2.5">
           <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
             <Droplets size={14} className="text-accent" aria-hidden />
-            38밴드 KM 습식 안료 혼색
+            물감 번짐 섞기
           </p>
           <ToggleRow
-            label="스펙트럼 감산 혼색 사용"
-            description="청·황 혼합 시 탁한 회색 대신 선명한 녹색 안료 반응을 유지해요"
+            label="실제 물감처럼 색 섞기"
+            description="파랑과 노랑을 섞었을 때 탁해지지 않고 선명한 초록색이 나와요"
             checked={spectralWetActive}
             onChange={handleToggleSpectralWetMix}
           />
           <RangeRow
-            label="38밴드 KM 습식 혼색 강도"
+            label="물감 번짐 섞기 강도"
             value={mediaPhysics.wetMixStrength}
             min={0}
             max={1}
             step={0.05}
             display={`${Math.round(mediaPhysics.wetMixStrength * 100)}%`}
-            hint="전경색과 캔버스·보조색이 젖은 상태로 섞이는 비율"
+            hint="현재 색과 바닥 색이 젖은 상태에서 자연스럽게 섞이는 정도예요"
             onChange={handleWetMixStrengthChange}
           />
         </div>
 
-        {/* 3. 딥펜 과압 레일로딩 */}
+        {/* 3. 딥펜 갈라짐 */}
         <div className="space-y-2 rounded-xl border border-line/70 bg-panel/60 p-2.5">
           <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
             <PenTool size={14} className="text-accent" aria-hidden />
-            딥펜 과압 레일로딩 (잉크 갈라짐)
+            펜을 세게 눌렀을 때 잉크 두 줄로 갈라짐
           </p>
           <ToggleRow
             label="딥펜 레일로딩 사용"

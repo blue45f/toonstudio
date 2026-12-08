@@ -46,7 +46,7 @@ describe("StudioExportPanel", () => {
     ).toBeTruthy();
 
     expect(screen.getByTestId("studio-export-preset-summary").textContent).toContain("자동 맞춤 적용됨");
-    expect(screen.getByTestId("studio-export-commercial-gate-summary").textContent).toContain("Rights BOM");
+    expect(screen.getByTestId("studio-export-commercial-gate-summary").textContent).toContain("사용한 소재 상업");
 
     const advanced = screen.getByTestId("studio-export-advanced-settings") as HTMLDetailsElement;
     expect(advanced.open).toBe(false);
@@ -68,7 +68,7 @@ describe("StudioExportPanel", () => {
     expect(summary.textContent).toContain("상업 이용 권리는 별도로 확인");
     fireEvent.click(screen.getByRole("button", { name: /웹툰 플랫폼/u }));
     expect(gate.mock.lastCall?.[0].exportMode).toBe("commercial");
-    expect(summary.textContent).toContain("Rights BOM");
+    expect(summary.textContent).toContain("사용한 소재 상업");
   });
 
   it("로컬 원고가 있는 프로젝트는 실제 원고 크기로 규격 불일치를 잡아내고 비로그인 로컬 편집기와 공개 게시 동선을 분리한다", () => {

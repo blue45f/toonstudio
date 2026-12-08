@@ -20,6 +20,15 @@
  */
 
 import {
+  HALFTONE_ROT_FLAG_ALPHA_MASK,
+  HALFTONE_ROT_FLAG_INVERT,
+  tryWasmExtractLtLineartFromGbuffer,
+  tryWasmGaussianBlurRgba,
+  tryWasmHairlineDarkRidgeBinarizeU8,
+  tryWasmHalftoneRotScreenU8,
+  tryWasmKuwaharaInkSmoothRgba,
+} from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+import {
   LT_ALPHA_CUTOUT_THRESHOLD_RANGE,
   LT_DEPTH_ATTENUATION_PRESETS,
   LT_DEPTH_PRESET_LIST,
@@ -163,6 +172,21 @@ export interface StudioLtConvertOptions {
   readonly alphaCutoutThreshold?: number;
   /** 픽셀별 알파 컷아웃 머티리얼 마스크(1=유리/철망, 0=일반). */
   readonly alphaCutoutMaterialMask?: Uint8Array;
+  /** 엣지 보존 Kuwahara(또는 가우시안) 전처리 평활화 활성화 여부(기본 false). */
+  readonly cleanPlateSmoothing?: boolean;
+  /** 전처리 Kuwahara 평활 반경(1..8px, 기본 2). */
+  readonly cleanPlateRadiusPx?: number;
+  /** 600DPI 세선 어두운 능선 이진화 보강 활성화 여부(기본 false). */
+  readonly hairlineRidgeBinarize?: boolean;
+  /** 회전 격자 1px AA 스크린톤 옵션(지정 시 WASM 회전 망점 커널 사용). */
+  readonly rotationalScreentone?: {
+    readonly dotSize?: number;
+    readonly angle?: number;
+    readonly pattern?: 0 | 1 | 2 | 3 | 4;
+    readonly invert?: boolean;
+  };
+  /** G-Buffer(노멀+깊이) WASM 직결 선화 추출 활성화 여부(기본 false). */
+  readonly useWasmGbufferLineart?: boolean;
 }
 
 export interface NormalizedStudioLtConvertOptions {
@@ -513,8 +537,19 @@ export function convertStudioLtImage(
   const { width, height, pixels } = validateSource(source);
   const normalized = normalizeStudioLtConvertOptions(options);
 
+  let sourceData: ArrayLike<number> = source.data;
+  if (options.cleanPlateSmoothing) {
+    const rgbaCopy = sourceData instanceof Uint8ClampedArray || sourceData instanceof Uint8Array
+      ? sourceData
+      : Uint8ClampedArray.from(sourceData);
+    const radius = Math.max(1, Math.min(8, Math.round(options.cleanPlateRadiusPx ?? 2)));
+    const smoothed =
+      tryWasmKuwaharaInkSmoothRgba(rgbaCopy, width, height, radius)
+      ?? tryWasmGaussianBlurRgba(rgbaCopy, width, height, Math.max(0.5, radius * 0.6));
+    if (smoothed) sourceData = smoothed;
+  }
+
   const luminance = new Float32Array(pixels);
-  const sourceData = source.data;
   for (let index = 0; index < pixels; index += 1) {
     const offset = index * 4;
     const alpha = (sourceData[offset + 3] ?? 255) / 255;
@@ -605,7 +640,50 @@ export function convertStudioLtImage(
       }
     }
   }
+  if (options.useWasmGbufferLineart && options.normalBuffer && options.depthBuffer && options.normalBuffer.length >= pixels * 4 && options.depthBuffer.length >= pixels) {
+    const normXyz = new Float32Array(pixels * 3);
+    const depthF32 = options.depthBuffer instanceof Float32Array ? options.depthBuffer : Float32Array.from(options.depthBuffer, (v) => v / 255);
+    for (let i = 0; i < pixels; i += 1) {
+      normXyz[i * 3] = ((options.normalBuffer[i * 4] ?? 128) / 255) * 2 - 1;
+      normXyz[i * 3 + 1] = ((options.normalBuffer[i * 4 + 1] ?? 128) / 255) * 2 - 1;
+      normXyz[i * 3 + 2] = ((options.normalBuffer[i * 4 + 2] ?? 255) / 255) * 2 - 1;
+    }
+    const gbuf = tryWasmExtractLtLineartFromGbuffer(normXyz, depthF32, width, height);
+    if (gbuf) {
+      for (let i = 0; i < pixels; i += 1) {
+        if ((gbuf.alpha[i] ?? 0) > (lineData[i * 4 + 3] ?? 0)) lineData[i * 4 + 3] = gbuf.alpha[i]!;
+      }
+    }
+  }
+  if (options.hairlineRidgeBinarize) {
+    const gray = new Uint8Array(pixels);
+    for (let i = 0; i < pixels; i += 1) gray[i] = Math.max(0, Math.min(255, Math.round(luminance[i] ?? 255)));
+    const hair = tryWasmHairlineDarkRidgeBinarizeU8(gray, width, height, Math.round((1 - normalized.lineThreshold) * 200), 14);
+    if (hair) {
+      for (let i = 0; i < pixels; i += 1) {
+        if (hair[i] === 1) lineData[i * 4 + 3] = Math.max(lineData[i * 4 + 3] ?? 0, sourceData[i * 4 + 3] ?? 255);
+      }
+    }
+  }
   const lineLayer = new ImageData(lineData, width, height);
+
+  if (normalized.screentone && options.rotationalScreentone) {
+    const rs = options.rotationalScreentone;
+    const rgbaBytes = sourceData instanceof Uint8ClampedArray || sourceData instanceof Uint8Array
+      ? sourceData
+      : Uint8ClampedArray.from(sourceData);
+    const flags = (rs.pattern ?? 0) | HALFTONE_ROT_FLAG_ALPHA_MASK | (rs.invert ? HALFTONE_ROT_FLAG_INVERT : 0);
+    const wasmTone = tryWasmHalftoneRotScreenU8(rgbaBytes, width, height, rs.dotSize ?? 4, rs.angle ?? 45, 100, flags);
+    if (wasmTone) {
+      return {
+        lineLayer,
+        toneLayer: new ImageData(wasmTone, width, height),
+        ...(alphaCutoutMaskLayer ? { alphaCutoutMaskLayer } : {}),
+        ...(depthAttenuationReport ? { depthAttenuationReport } : {}),
+        ...(sixPassGroup ? { sixPassGroup } : {}),
+      };
+    }
+  }
 
   const toneData = new Uint8ClampedArray(pixels * 4);
   const levels = normalized.toneDensity;

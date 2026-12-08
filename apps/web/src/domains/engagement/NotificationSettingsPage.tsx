@@ -251,7 +251,7 @@ export function NotificationSettingsPage() {
       <header className="mb-7 mt-3">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl">
-            <p className="eyebrow text-accent">NOTIFICATION SETTINGS</p>
+            <p className="eyebrow text-accent">알림 설정</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">알림 설정</h1>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               어떤 알림을 받을지 종류별로 정해요. 여기서 끈 종류는 알림 센터 목록과 알림 뱃지에서

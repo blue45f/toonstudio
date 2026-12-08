@@ -30,13 +30,24 @@ export type SpaceZoneWorkItem =
 const ZONE_KIND: Readonly<Record<string, SpaceZoneWorkKind>> = {
   "team-meeting": "meeting",
   meeting: "meeting",
+  "hq-meeting-room": "meeting",
+  "hq-war-room": "meeting",
   "personal-atelier": "atelier",
   drawing: "atelier",
   storyboard: "atelier",
+  "hq-ink-bay": "atelier",
+  "hq-color-lab": "atelier",
+  "hq-bg3d-lab": "atelier",
+  "hq-lettering-desk": "atelier",
+  "hq-focus-booths": "atelier",
+  "hq-reference-library": "atelier",
   "story-lab": "story",
   writers: "story",
+  "hq-story-room": "story",
   "review-gallery": "review",
   review: "review",
+  "hq-review-room": "review",
+  "hq-publish-desk": "review",
 };
 
 const ACTION_KIND: Partial<Record<StudioWorldInteractionDefinition["action"], SpaceZoneWorkKind>> = {

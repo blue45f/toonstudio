@@ -108,6 +108,7 @@ const UNDERLAY_PROPS = [
   "showGrid",
   "showWebtoonGuides",
   "webtoonGuides",
+  "elements",
 ] as const;
 
 const OVERLAY_PROPS = [
@@ -174,9 +175,14 @@ describe("Studio canvas guide layer ownership boundary", () => {
       "react-konva/lib/ReactKonvaCore",
       "../studio-kaleidoscope",
       "../studio-page-lazy-ui",
+      "./studio-guide-color",
+      "./studio-rect-grid-axis",
+      "./StudioWebtoonMobileSliceGuideUnderlay",
     ]);
     // 새 원근 가이드 격자 타입(GuideLine·GuidePoint)은 타입 전용 import 라 런타임 의존을 더하지 않는다.
     expect(guides.typeImports).toEqual([
+      "../studio-webtoon-guides",
+      "../brush/studio-brush-symmetry",
       "../studio-advanced-ruler-document",
       "../studio-frame-folder",
       "../studio-isometric-grid",
@@ -230,7 +236,9 @@ describe("Studio canvas guide layer ownership boundary", () => {
     const stagePointers = readStudioCuttoonStagePointersSource();
     const guides = moduleShape("./StudioCanvasGuideLayers.tsx").source;
 
-    for (const marker of ["grid-v-", "sgseg-", "kaleido-wedge-"] as const) {
+    expect(page).not.toContain("grid-v-");
+    expect(guides).toContain("drawStudioRectGridCadence");
+    for (const marker of ["sgseg-", "kaleido-wedge-"] as const) {
       expect(page).not.toContain(marker);
       expect(guides).toContain(marker);
     }

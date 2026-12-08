@@ -18,6 +18,7 @@ import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { r5CreatorStatusText } from "./r5-cat1-status-i18n";
 import { Combine, Expand, Loader2, Zap } from "lucide-react";
 
+import { PathBooleanOpIcon, PathCornerJoinIcon } from "./components/StudioDrawingConceptIcons";
 import { PANEL_CHIP_CLASS, PANEL_LABEL_ROW, PANEL_RANGE_CLASS } from "./studio-panel-ui";
 import { STUDIO_PATH_BOOLEAN_OPS, type StudioPathBooleanOp } from "./studio-path-boolean";
 import {
@@ -94,7 +95,7 @@ export function StudioPathBooleanPanel({
 }: StudioPathBooleanPanelProps): ReactElement {
   const applyDisabled = busy || Boolean(unavailableReason);
   const statusText = busy
-    ? "Skia 고품질 경로로 도형을 결합하는 중..."
+    ? "곡선 품질을 유지하며 도형을 결합하는 중..."
     : unavailableReason
       ?? "선택한 도형 2개를 곡선 품질을 유지해 하나의 벡터 패스로 결합합니다(⌘Z로 한 번에 되돌리기). 빼기는 아래 도형에서 위 도형을 오려냅니다. 그라데이션·패턴 채우기는 결과에서 단색 채우기로 바뀝니다.";
 
@@ -122,7 +123,8 @@ export function StudioPathBooleanPanel({
               !applyDisabled && "border-accent/60 bg-accent-soft/40 text-fg"
             )}
           >
-            {entry.label}
+            <PathBooleanOpIcon op={entry.id} />
+            <span>{entry.label}</span>
           </button>
         ))}
       </div>
@@ -180,7 +182,8 @@ function StudioPathBooleanFastCombineSection({
               !applyDisabled && "border-accent/60 bg-accent-soft/40 text-fg"
             )}
           >
-            {entry.label}
+            <PathBooleanOpIcon op={entry.id} />
+            <span>{entry.label}</span>
           </button>
         ))}
       </div>
@@ -263,7 +266,8 @@ function StudioPathBooleanOffsetSection({
               section.join === entry.id && "border-accent/60 bg-accent-soft/40 text-fg"
             )}
           >
-            {entry.label}
+            <PathCornerJoinIcon join={entry.id} />
+            <span>{entry.label}</span>
           </button>
         ))}
       </div>

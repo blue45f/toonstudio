@@ -136,6 +136,13 @@ export const PUBLIC_READ_ROUTE_POLICIES = Object.freeze([
   routePolicy("discovery", "exact", "/api/kmas/book-webtoons", 120, 3600, 600, 86400),
   routePolicy("discovery", "exact", "/api/cover", 3600, 604800, 86400, 604800),
   routePolicy("search", "exact", "/api/search", 30, 900, 180, 3600),
+  routePolicy("membership-catalog", "exact", "/api/membership/catalog", 300, 3600, 1800, 604800),
+  routePolicy("membership-milestones", "exact", "/api/membership/growth-milestones", 300, 3600, 1800, 604800),
+  routePolicy("membership-decorations", "exact", "/api/membership/decorations/catalog", 300, 3600, 1800, 604800),
+  routePolicy("commerce-config", "exact", "/api/commerce/config", 300, 3600, 1800, 604800),
+  routePolicy("creator-resources", "prefix", "/api/creator-resources", 300, 3600, 1800, 604800),
+  routePolicy("fortune-characters", "exact", "/api/fortune/characters", 300, 3600, 1800, 604800),
+  routePolicy("production-policy", "exact", "/api/production/operation-policy", 120, 1800, 600, 86400),
 ]);
 
 /** 선형 스캔으로 끝 슬래시를 제거해 ReDoS 가능성을 원천 차단한다. */

@@ -1,4 +1,6 @@
+import { withRouteBreadcrumb } from "@/app/components/breadcrumb";
 import { defineAppRoutes } from "../app-route-definition";
+import { resolveBreadcrumbTrail } from "../route-breadcrumb";
 import { TitleEpisodesRedirect } from "./catalog-title-redirects";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
@@ -29,24 +31,24 @@ const GuidePage = c(() => import("@/domains/catalog/GuidePage"), "GuidePage");
 
 export const catalogRoutes = defineAppRoutes([
   { id: "catalog-home", path: "/", element: <HomePage /> },
-  { id: "catalog-discover", path: "/discover", element: <DiscoverHubPage /> },
-  { id: "catalog-ranking", path: "/ranking", element: <RankingPage /> },
-  { id: "catalog-search", path: "/search", element: <SearchPage /> },
-  { id: "catalog-recommend", path: "/recommend", element: <RecommendPage /> },
-  { id: "catalog-explore", path: "/explore", element: <ExplorePage /> },
-  { id: "catalog-calendar", path: "/calendar", element: <CalendarPage /> },
-  { id: "catalog-library", path: "/library", element: <LibraryPage /> },
-  { id: "catalog-compare", path: "/compare", element: <ComparePage /> },
+  { id: "catalog-discover", path: "/discover", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/discover"), <DiscoverHubPage />) },
+  { id: "catalog-ranking", path: "/ranking", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/ranking"), <RankingPage />) },
+  { id: "catalog-search", path: "/search", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/search"), <SearchPage />) },
+  { id: "catalog-recommend", path: "/recommend", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/recommend"), <RecommendPage />) },
+  { id: "catalog-explore", path: "/explore", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/explore"), <ExplorePage />) },
+  { id: "catalog-calendar", path: "/calendar", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/calendar"), <CalendarPage />) },
+  { id: "catalog-library", path: "/library", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/library"), <LibraryPage />) },
+  { id: "catalog-compare", path: "/compare", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/compare"), <ComparePage />) },
   { id: "catalog-compare-studio", path: "/compare/studio", element: <StudioCompetitorBenchmarkPage /> },
   { id: "catalog-tech", path: "/tech", element: <ToonStudioTechShowcasePage /> },
   { id: "catalog-tech-infrastructure", path: "/tech/infrastructure", element: <StudioInfraArchitecturePage /> },
   { id: "catalog-docs-infrastructure", path: "/docs/infrastructure", element: <StudioInfraArchitecturePage /> },
-  { id: "catalog-random", path: "/random", element: <RandomPage /> },
-  { id: "catalog-insights", path: "/insights", element: <InsightsPage /> },
-  { id: "catalog-tags", path: "/tags", element: <TagsPage /> },
-  { id: "catalog-authors", path: "/authors", element: <AuthorsPage /> },
-  { id: "catalog-news", path: "/news", element: <NewsPage /> },
-  { id: "catalog-guide", path: "/guide", element: <GuidePage /> },
+  { id: "catalog-random", path: "/random", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/random"), <RandomPage />) },
+  { id: "catalog-insights", path: "/insights", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/insights"), <InsightsPage />) },
+  { id: "catalog-tags", path: "/tags", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/tags"), <TagsPage />) },
+  { id: "catalog-authors", path: "/authors", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/authors"), <AuthorsPage />) },
+  { id: "catalog-news", path: "/news", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/news"), <NewsPage />) },
+  { id: "catalog-guide", path: "/guide", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/guide"), <GuidePage />) },
   { id: "catalog-title", path: "/title/:slug", element: <TitleDetailPage /> },
   { id: "catalog-title-episodes", path: "/title/:slug/episodes", element: <TitleEpisodesRedirect /> },
   { id: "catalog-title-read", path: "/title/:slug/read/:episode", element: <TitleReaderPage /> },

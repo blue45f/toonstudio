@@ -204,16 +204,16 @@ export function AdminSupportAiStatus() {
           {state === "missing_key" && (
             <p className="text-sm leading-6 text-fg-2">
               {t(
-                "프리미엄 AI를 다시 켜려면 Anthropic 키(STUDIO_AI_ANTHROPIC_API_KEY)에 크레딧을 충전하고 서버 환경변수에 설정하세요. 지금은 무료 안내로 답변하고 있습니다.",
-                "To turn premium AI back on, top up credit on the Anthropic key (STUDIO_AI_ANTHROPIC_API_KEY) and set it in the server environment. Free guidance is answering meanwhile.",
+                "프리미엄 AI를 다시 켜려면 운영 서버의 Anthropic API 키 설정과 크레딧 잔액을 확인하세요. 지금은 무료 안내로 답변하고 있습니다.",
+                "To turn premium AI back on, verify the server's Anthropic API key configuration and credit balance. Free guidance is answering meanwhile.",
               )}
             </p>
           )}
           {state === "disabled" && (
             <p className="text-sm leading-6 text-fg-2">
               {t(
-                "운영자가 프리미엄 AI를 꺼 두었습니다(CUSTOMER_SUPPORT_AI_ENABLED 또는 STUDIO_AI_PREMIUM_AUTO 확인). 지금은 무료 안내로 답변하고 있습니다.",
-                "An operator turned premium AI off (check CUSTOMER_SUPPORT_AI_ENABLED or STUDIO_AI_PREMIUM_AUTO). Free guidance is answering meanwhile.",
+                "운영 설정에서 프리미엄 AI가 꺼져 있습니다. 고객지원 AI 활성화 설정을 확인해 주세요. 지금은 무료 안내로 답변하고 있습니다.",
+                "Premium AI is turned off in operational settings. Check the customer support AI toggle. Free guidance is answering meanwhile.",
               )}
             </p>
           )}

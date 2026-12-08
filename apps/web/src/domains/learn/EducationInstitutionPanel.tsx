@@ -1,3 +1,4 @@
+import { Building2, GraduationCap } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 
 import {
@@ -30,6 +31,7 @@ import {
 } from "./learning-classroom";
 import { EducationCanvasConnectionPanel } from "./EducationCanvasConnectionPanel";
 import { EducationCanvasRubricMappingPanel } from "./EducationCanvasRubricMappingPanel";
+import { FiveAxisRubricVisualizer } from "./LearnVisualDiagrams";
 
 const LazyEducationClassroomPanel = lazy(() =>
   import("./EducationClassroomPanel").then((m) => ({
@@ -367,6 +369,26 @@ export function EducationInstitutionPanel({
         </button>
       </div>
 
+      <div className="mb-4 grid gap-3 rounded-xl border border-line bg-panel p-3 sm:grid-cols-[120px_minmax(0,1fr)] sm:items-center">
+        <img
+          src="/brand/illustrated-20260928/background-classroom-640.webp"
+          alt={bt("기관 반 운영 및 클래스룸 일러스트", "Institution classroom illustration")}
+          loading="lazy"
+          decoding="async"
+          className="h-20 w-full rounded-lg border border-line object-cover"
+        />
+        <div className="min-w-0 space-y-1 text-xs text-fg-2 [word-break:keep-all]">
+          <p className="inline-flex items-center gap-1.5 font-bold text-fg">
+            <Building2 size={14} className="text-accent" aria-hidden="true" />
+            <span>{bt("기관 반 개설 · 초대 코드 · 표준 루브릭", "Classes, invite codes, and standard rubric")}</span>
+          </p>
+          <p className="inline-flex items-center gap-1.5">
+            <GraduationCap size={14} aria-hidden="true" />
+            <span>{bt("반마다 5축 실기 루브릭과 포트폴리오 ZIP 내보내기를 연결할 수 있어요.", "Connect the 5-axis rubric and portfolio ZIP exports per class.")}</span>
+          </p>
+        </div>
+      </div>
+
       {loading && <p className="learn-small" role="status">{bt("불러오는 중…", "Loading…")}</p>}
       {error && <p className="learn-caution" role="alert">{error}</p>}
       {message && <p className="learn-small" role="status">{message}</p>}
@@ -665,6 +687,10 @@ export function EducationInstitutionPanel({
           </Suspense>
           <EducationCanvasConnectionPanel institutionId={selectedInstitution.id} />
           <EducationCanvasRubricMappingPanel institutionId={selectedInstitution.id} />
+          <FiveAxisRubricVisualizer
+            scores={{ "lineart-pressure": 4, "finish-polish": 4, "perspective-anatomy": 4, "balloon-readability": 5, "direction-composition": 5 }}
+            title={bt("기관 반 표준 5축 실기 평가 구성", "Institution standard 5-axis rubric")}
+          />
         </div>
       )}
 

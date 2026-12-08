@@ -28,6 +28,30 @@ export default function ColorSense({ seed }: PlayGameProps) {
       <div className="play-color-sample" style={{ background: hslHex(target) }} role="img" aria-label={revealed ? `목표 색 ${hslHex(target)}` : "맞혀 볼 목표 색"}><span>목표 색 {revealed && <code>{hslHex(target)}</code>}</span></div>
       <div className="play-color-sample" style={{ background: hslHex(guess) }} role="img" aria-label={`내가 만든 색 ${hslHex(guess)}`}><span>내가 만든 색 <code>{hslHex(guess)}</code></span></div>
     </div>
+    <div className="my-2 flex items-center gap-3 rounded-xl border border-line/70 bg-panel/60 px-3 py-2" aria-hidden="true">
+      <svg viewBox="0 0 56 56" width="42" height="42" className="shrink-0 text-fg-2">
+        <circle cx="28" cy="28" r="21" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3.5" />
+        <line
+          x1="28"
+          y1="28"
+          x2={28 + Math.cos(((guess.h - 90) * Math.PI) / 180) * 18}
+          y2={28 + Math.sin(((guess.h - 90) * Math.PI) / 180) * 18}
+          stroke="currentColor"
+          strokeWidth="1.6"
+        />
+        <circle
+          cx={28 + Math.cos(((guess.h - 90) * Math.PI) / 180) * 18}
+          cy={28 + Math.sin(((guess.h - 90) * Math.PI) / 180) * 18}
+          r="5"
+          fill={hslHex(guess)}
+          stroke="currentColor"
+          strokeWidth="1.2"
+        />
+      </svg>
+      <p className="text-xs text-fg-2 tabular-nums">
+        색상환 {guess.h}° · 채도 {guess.s}% · 명도 {guess.l}%
+      </p>
+    </div>
     <div className="play-color-controls">{([{ key: "h", name: "색상", max: 359, unit: "°" }, { key: "s", name: "채도", max: 100, unit: "%" }, { key: "l", name: "명도", max: 100, unit: "%" }] as const).map(({ key, name, max, unit }) => <label className="play-color-slider" key={key}><span>{name}</span><input type="range" min="0" max={max} value={guess[key]} disabled={revealed} onChange={(event) => setGuess({ ...guess, [key]: Number(event.target.value) })} /><output>{guess[key]}{unit}</output></label>)}</div>
     <div className="play-result-actions"><button type="button" className="play-button primary" disabled={revealed} onClick={grade}>색 비교하기</button>
       <SharePageButton path={`/play?game=color-sense&seed=${session}`} text="색감 훈련 — 눈으로 보고 색으로 답하기" />

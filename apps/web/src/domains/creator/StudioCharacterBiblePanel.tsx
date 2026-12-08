@@ -787,7 +787,7 @@ export function StudioCharacterBiblePanel({
       onChange(nextBible);
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : frozenStatus5Text("studio.frozenStatus5.bible.saveFailed", "캐릭터 바이블을 저장하지 못했어요."));
+      setError(cause instanceof Error ? cause.message : frozenStatus5Text("studio.frozenStatus5.bible.saveFailed", "캐릭터 설정집을 저장하지 못했어요."));
     }
   };
 
@@ -847,7 +847,7 @@ export function StudioCharacterBiblePanel({
           </span>
           <div className="min-w-0 flex-1">
             <h2 id="studio-character-bible-title" className="text-base font-bold tracking-tight text-fg">
-              캐릭터 바이블
+              캐릭터 설정집
             </h2>
             <p className="mt-0.5 max-w-[70ch] text-xs leading-relaxed text-fg-3">
               외형, 말투, 관계를 한곳에 정리해 컷과 장면이 바뀌어도 캐릭터가 흔들리지 않게 해요.
@@ -859,7 +859,7 @@ export function StudioCharacterBiblePanel({
           <button
             type="button"
             onClick={onClose}
-            aria-label="캐릭터 바이블 닫기"
+            aria-label="캐릭터 설정집 닫기"
             className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <X size={15} aria-hidden />
@@ -1064,7 +1064,7 @@ export function StudioCharacterBiblePanel({
         </div>
 
         <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-2 text-xs leading-relaxed text-fg-3 sm:px-5">
-          <span>바이블은 현재 작품 문서와 함께 저장돼요.</span>
+          <span>설정집은 현재 작품 문서와 함께 저장돼요.</span>
           <span className="hidden sm:inline">Esc로 닫기</span>
         </footer>
       </div>

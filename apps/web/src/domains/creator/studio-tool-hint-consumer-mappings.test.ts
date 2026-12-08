@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { studioToolHint, studioToolHintFromLabel } from "./studio-tool-hints";
+
 function readStudioSource(fileName: string): string {
   const relativePath = fileName === "StudioDrawOptionsBar.tsx" ? `./brush/${fileName}` : `./${fileName}`;
   return readFileSync(new URL(relativePath, import.meta.url), "utf8");
@@ -168,5 +170,48 @@ describe("Studio rich-hint consumer mappings", () => {
     expect(source).toContain('preview: "filter"');
     expect(source).toContain("모든 계산은 먼저 브라우저의 로컬 Worker에서 실행돼요");
     expect(source).toContain("원본은 그대로 둔 채 스택에 추가");
+  });
+
+  it("provides distinct preview specs for all 17 restored drawing and 3D rail tools", () => {
+    const restoredToolIds = [
+      "transform",
+      "hand",
+      "pixel-pencil",
+      "blend",
+      "wet-mix",
+      "dodge-burn",
+      "liquify",
+      "lasso-fill",
+      "marquee-rect",
+      "marquee-circle",
+      "crop",
+      "perspective",
+      "reference",
+      "mannequin3d",
+      "vrm3d",
+      "bg3d",
+      "hybrid-dcc",
+    ] as const;
+
+    for (const id of restoredToolIds) {
+      const spec = studioToolHint(id);
+      expect(spec, `missing hint spec for tool "${id}"`).not.toBeNull();
+      expect(spec?.preview, `missing preview kind for tool "${id}"`).toBeTruthy();
+    }
+
+    for (const [label, expectedId] of [
+      ["색 밀어 섞기 · 스머지", "blend"],
+      ["물감 섞어 칠하기 · 혼색", "wet-mix"],
+      ["밝기·채도 붓 · 닷지·번", "dodge-burn"],
+      ["형태 밀어 변형 · 리퀴파이", "liquify"],
+      ["3D 데생 인형", "mannequin3d"],
+      ["3D 캐릭터 작업실", "vrm3d"],
+      ["3D 장면", "bg3d"],
+      ["3D 세트장", "hybrid-dcc"],
+    ] as const) {
+      const resolved = studioToolHintFromLabel(label, `${label} 설명`);
+      expect(resolved.id).toBe(expectedId);
+      expect(resolved.preview).toBeTruthy();
+    }
   });
 });

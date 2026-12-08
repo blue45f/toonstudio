@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { creatorSub2StatusText } from "../status-i18n/studio-creator-sub2-status-i18n-r3c13b";
 
 import { downloadBlob } from "../export/studio-export";
@@ -12,6 +12,7 @@ import { createStudioAnimaticWorkspaceRepository } from "./studio-animatic-works
 import { StudioAnimaticCanvas } from "./StudioAnimaticCanvas";
 import { StudioAnimaticWorkspaceControls } from "./StudioAnimaticWorkspaceControls";
 import { decodeStudioAnimaticAudio, useStudioAnimaticMedia } from "./use-studio-animatic-media";
+import { StudioDirectingKitSection } from "../directing-kit/StudioDirectingKitSection";
 
 export interface StudioAnimaticWorkspacePanelProps {
   workScope: string;
@@ -24,9 +25,13 @@ export interface StudioAnimaticWorkspacePanelProps {
   reducedMotion?: boolean;
   onClose?: () => void;
   className?: string;
+  previewOverlay?: (ctx: { readonly timeMs: number }) => ReactNode;
+  bridgeExtras?: ReactNode;
+  externalSeekRequest?: { readonly timeMs: number; readonly token: number };
+  onPlayheadSample?: (sample: StudioAnimaticPreviewSample) => void;
 }
 
-export function StudioAnimaticWorkspacePanel({ workScope, pages, workspace, persistenceStatus, onHydrate, onCommit, capturePages, reducedMotion, onClose, className }: StudioAnimaticWorkspacePanelProps) {
+export function StudioAnimaticWorkspacePanel({ workScope, pages, workspace, persistenceStatus, onHydrate, onCommit, capturePages, reducedMotion, onClose, className, previewOverlay, bridgeExtras, externalSeekRequest, onPlayheadSample }: StudioAnimaticWorkspacePanelProps) {
   const [repository] = useState(createStudioAnimaticWorkspaceRepository);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -130,7 +135,10 @@ export function StudioAnimaticWorkspacePanel({ workScope, pages, workspace, pers
     externalDocument={current.timeline} reducedMotion={reducedMotion} onClose={onClose} className={className}
     workspaceStatus={{ busy: busy || persistenceStatus.busy || media.busy, error: error ?? media.error ?? persistenceStatus.error }}
     onDocumentChange={(timeline) => applyEdit({ ...current, timeline })}
-    onSelectedSegmentChange={setSelectedShot} onPreviewSample={observe} seekRequest={seekRequest}
+    onSelectedSegmentChange={setSelectedShot}
+    onPreviewSample={(sample) => { observe(sample); onPlayheadSample?.(sample); }}
+    seekRequest={externalSeekRequest ?? seekRequest}
+    previewOverlay={previewOverlay}
     onPlaybackChange={(playing, timeMs) => setPlayback((previous) => previous.playing === playing ? previous : { playing, timeMs })}
     previewOwnsTransform
     renderPreview={(sample) => <StudioAnimaticCanvas snapshot={current} images={media.images} sample={sample} />}
@@ -150,5 +158,25 @@ export function StudioAnimaticWorkspacePanel({ workScope, pages, workspace, pers
         try { const blob = await exportStudioAnimaticVideo({ snapshot: current, images: media.images, audioBuffers: media.audio, signal: controller.signal, onProgress: setProgress }); downloadBlob(blob, "storyboard-animatic.webm"); }
         finally { if (exportAbort.current === controller) exportAbort.current = null; }
       }); }} onCancel={() => exportAbort.current?.abort()} />}
+    timelineExtras={
+      <div className="space-y-2.5">
+        <StudioDirectingKitSection
+          variant="animatic"
+          basePageId={pages[0]?.id ?? "page-1"}
+          existingSegmentIds={current.timeline.segments.map((item) => item.id)}
+          onApplyMontageToAnimatic={(segments) => {
+            if (segments.length === 0) return;
+            applyEdit({
+              ...current,
+              timeline: {
+                ...current.timeline,
+                segments: [...current.timeline.segments, ...segments],
+              },
+            });
+          }}
+        />
+        {bridgeExtras}
+      </div>
+    }
   />;
 }

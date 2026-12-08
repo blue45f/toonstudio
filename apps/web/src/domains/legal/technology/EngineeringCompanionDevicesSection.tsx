@@ -33,6 +33,7 @@ import {
   type CompanionDeviceGuideId,
   type CompanionDeviceManual,
 } from "./engineering-companion-devices-guide";
+import { CompanionDeviceDiagram } from "./CompanionDeviceDiagrams";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("EngineeringCompanionDevicesSection", ko, en);
@@ -73,7 +74,7 @@ function HomeNodeDetailBlocks({ manual }: { readonly manual: CompanionDeviceManu
       {manual.modeComparison ? (
         <div className={PANEL_SURFACE}>
           <h4 className="text-sm font-bold text-fg [word-break:keep-all]">
-            {bi("무설치 브라우저 탭(Screen Wake Lock) vs 선택형 1클릭 경량 동반 앱 비교", "Zero-install browser tab (Screen Wake Lock) vs optional 1-click companion app")}
+            {bi("무설치 브라우저 탭 vs 선택형 1클릭 경량 동반 앱 비교", "Zero-install browser tab vs optional 1-click companion app")}
           </h4>
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로로 넘치는 비교 표를 키보드만으로 스크롤할 수 있어야 한다(WCAG 2.1.1). */}
           <div tabIndex={0} role="region" aria-label={comparisonCaption} className={cx("mt-3 overflow-x-auto rounded-lg", FOCUS_RING)}>
@@ -82,7 +83,7 @@ function HomeNodeDetailBlocks({ manual }: { readonly manual: CompanionDeviceManu
               <thead>
                 <tr className="border-b border-line text-fg-3">
                   <th scope="col" className="py-2 pr-3 font-bold [word-break:keep-all]">{bi("비교 항목", "Criterion")}</th>
-                  <th scope="col" className="px-3 py-2 font-bold [word-break:keep-all]">{bi("무설치 브라우저 탭 (Screen Wake Lock)", "Zero-install browser tab (Screen Wake Lock)")}</th>
+                  <th scope="col" className="px-3 py-2 font-bold [word-break:keep-all]">{bi("무설치 브라우저 탭", "Zero-install browser tab")}</th>
                   <th scope="col" className="py-2 pl-3 font-bold [word-break:keep-all]">{bi("선택형 1클릭 경량 동반 앱", "Optional 1-click lightweight companion app")}</th>
                 </tr>
               </thead>
@@ -185,14 +186,21 @@ function CompanionDeviceManualCard({ manual }: { readonly manual: CompanionDevic
             </h3>
           </div>
         </div>
-        <span className="rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2 [word-break:keep-all] forced-colors:border-[CanvasText]">
-          {bi(manual.protocolSummary.ko, manual.protocolSummary.en)}
-        </span>
+        <CompanionDeviceDiagram id={manual.id} />
       </div>
 
       <p className="mt-3 max-w-4xl text-sm leading-7 text-fg-2 [word-break:keep-all]">
         {bi(manual.subtitle.ko, manual.subtitle.en)}
       </p>
+
+      <details className="mt-3 rounded-xl border border-line/70 bg-panel px-3.5 py-2 text-xs text-fg-2">
+        <summary className="cursor-pointer font-semibold text-fg-2 hover:text-fg">
+          {bi("연결 규격·브라우저 기술 상세", "Technical protocol & API details")}
+        </summary>
+        <p className="mt-2 leading-6 text-fg-3 [word-break:keep-all]">
+          {bi(manual.protocolSummary.ko, manual.protocolSummary.en)}
+        </p>
+      </details>
 
       <ul className="mt-4 flex flex-wrap gap-2" aria-label={bi("지원 기능 요약", "Supported capabilities summary")}>
         {manual.capabilities.map((capability) => (

@@ -17,18 +17,38 @@ export function useStudio3dVisualViewport(
     const previousKeyboard = element.getAttribute("data-studio-3d-keyboard-open");
     let layoutWidth = window.innerWidth;
     let unobscuredHeight = window.innerHeight;
+    let lastAppliedHeight = "";
+    let lastAppliedTop = "";
+    let lastAppliedKeyboard: boolean | null = null;
     const measure = () => {
       if (viewport && Math.abs(viewport.scale - 1) > 0.01) {
-        element.style.removeProperty(heightKey);
-        element.style.removeProperty(topKey);
-        element.removeAttribute("data-studio-3d-keyboard-open");
+        if (lastAppliedHeight !== "") {
+          element.style.removeProperty(heightKey);
+          lastAppliedHeight = "";
+        }
+        if (lastAppliedTop !== "") {
+          element.style.removeProperty(topKey);
+          lastAppliedTop = "";
+        }
+        if (lastAppliedKeyboard !== false) {
+          element.removeAttribute("data-studio-3d-keyboard-open");
+          lastAppliedKeyboard = false;
+        }
         return;
       }
       const height = viewport?.height ?? window.innerHeight;
       const top = viewport?.offsetTop ?? 0;
       if (!Number.isFinite(height) || height <= 0) return;
-      element.style.setProperty(heightKey, `${height}px`);
-      element.style.setProperty(topKey, `${Number.isFinite(top) ? Math.max(0, top) : 0}px`);
+      const nextHeight = `${height}px`;
+      const nextTop = `${Number.isFinite(top) ? Math.max(0, top) : 0}px`;
+      if (lastAppliedHeight !== nextHeight) {
+        element.style.setProperty(heightKey, nextHeight);
+        lastAppliedHeight = nextHeight;
+      }
+      if (lastAppliedTop !== nextTop) {
+        element.style.setProperty(topKey, nextTop);
+        lastAppliedTop = nextTop;
+      }
       const active = element.ownerDocument.activeElement;
       const typing = active instanceof HTMLElement && element.contains(active) && (
         (active instanceof HTMLInputElement
@@ -44,12 +64,18 @@ export function useStudio3dVisualViewport(
         layoutWidth = window.innerWidth;
       }
       const keyboardOpen = typing && Math.max(unobscuredHeight, window.innerHeight) - height > 120;
-      if (keyboardOpen) element.setAttribute("data-studio-3d-keyboard-open", "true");
-      else element.removeAttribute("data-studio-3d-keyboard-open");
+      if (lastAppliedKeyboard !== keyboardOpen) {
+        lastAppliedKeyboard = keyboardOpen;
+        if (keyboardOpen) element.setAttribute("data-studio-3d-keyboard-open", "true");
+        else element.removeAttribute("data-studio-3d-keyboard-open");
+      }
     };
     const schedule = () => {
-      window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(measure);
+      if (frame !== 0) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        measure();
+      });
     };
     measure();
     viewport?.addEventListener("resize", schedule);

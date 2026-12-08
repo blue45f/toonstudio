@@ -16,6 +16,13 @@ import {
   planStudioBg3dGroundSelection,
   resolveStudioBg3dModeAwareDriverTransform,
 } from "./studio-bg3d-multi-transform";
+import {
+  applyBgCustomModelMorphUpdate,
+  applyBgCustomModelPoseUpdate,
+  applyBgCustomModelTransformUpdate,
+  type CustomModelMorphUpdateInput,
+  type CustomModelPoseUpdateInput,
+} from "./studio-bg3d-custom-model-updaters";
 import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
 
 export function attachStudioBg3dEditorTransformHost(h: Record<string, any>) {
@@ -418,32 +425,27 @@ export function attachStudioBg3dEditorTransformHost(h: Record<string, any>) {
     );
   };
   h.updateTransform = updateTransform;
+  h.getCustomModels = () => physicsRuntimeSourceRef.current.customModels;
+  h.getSelectedCustomModel = () => {
+    const live = physicsRuntimeSourceRef.current.customModels;
+    const activeIds = selectedIdsRef.current;
+    return live.find((model: BgCustomModelInstance) => activeIds.has(model.id)) ?? h.selectedCustomModel ?? null;
+  };
   function updateCustomModelTransform(
     id: string,
-    patch: Partial<Pick<BgCustomModelInstance, "position" | "rotation" | "scale">>,
-    options: { readonly snap?: boolean } = {}
+    patchOrField: Partial<Pick<BgCustomModelInstance, "position" | "rotation" | "scale">> | "position" | "rotation" | "scale",
+    optionsOrAxis: { readonly snap?: boolean } | 0 | 1 | 2 = {},
+    axisValue?: number,
   ) {
     if (!isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0])) return;
-    const shouldSnap = options.snap !== false;
-    setCustomModels((prev: BgCustomModelInstance[]) =>
-      prev.map((m: BgCustomModelInstance) => {
-        if (m.id !== id) return m;
-        if (isBgObjectTransformBlocked(m)) return m;
-        const next = { ...m, ...patch };
-        if (shouldSnap && (patch.position || patch.rotation)) {
-          const snapped = applyStudioBg3dSnapToTransform(
-            {
-              position: next.position,
-              rotation: next.rotation,
-            },
-            snapSettings
-          );
-          if (patch.position) next.position = snapped.position;
-          if (patch.rotation) next.rotation = snapped.rotation;
-        }
-        return next;
-      })
-    );
+    if (typeof patchOrField === "string" && (typeof optionsOrAxis !== "number" || typeof axisValue !== "number" || !Number.isFinite(axisValue))) return;
+    setCustomModels((prev: BgCustomModelInstance[]) => {
+      const nextModels = applyBgCustomModelTransformUpdate(prev, id, patchOrField, optionsOrAxis, axisValue, snapSettings);
+      if (physicsRuntimeSourceRef.current) {
+        physicsRuntimeSourceRef.current = { ...physicsRuntimeSourceRef.current, customModels: nextModels };
+      }
+      return nextModels;
+    });
   }
   h.updateCustomModelTransform = updateCustomModelTransform;
   function updateCustomModelMaterial(
@@ -474,45 +476,16 @@ export function attachStudioBg3dEditorTransformHost(h: Record<string, any>) {
     }));
   }
   h.updateCustomModelAnimation = updateCustomModelAnimation;
-  function updateCustomModelPose(
-    id: string,
-    update: StudioBg3dPoseLayer | null | ((current: StudioBg3dPoseLayer) => StudioBg3dPoseLayer),
-  ) {
-    setCustomModels((prev: BgCustomModelInstance[]) => prev.map((model: BgCustomModelInstance) => {
-      if (model.id !== id) return model;
-      if (update === null) return { ...model, pose: undefined };
-      const current = model.pose ?? DEFAULT_STUDIO_BG3D_POSE_LAYER;
-      const pose = typeof update === "function" ? update(current) : update;
-      return {
-        ...model,
-        pose: {
-          ...pose,
-          joints: pose.joints.map((joint) => ({
-            jointKey: joint.jointKey,
-            rotationOffset: [...joint.rotationOffset],
-          })),
-        },
-      };
-    }));
+  function updateCustomModelPose(id: string, update: CustomModelPoseUpdateInput) {
+    setCustomModels((prev: BgCustomModelInstance[]) =>
+      prev.map((model: BgCustomModelInstance) => (model.id === id ? applyBgCustomModelPoseUpdate(model, update) : model)),
+    );
   }
   h.updateCustomModelPose = updateCustomModelPose;
-  function updateCustomModelMorph(
-    id: string,
-    update: StudioBg3dMorphLayer | null | ((current: StudioBg3dMorphLayer) => StudioBg3dMorphLayer),
-  ) {
-    setCustomModels((prev: BgCustomModelInstance[]) => prev.map((model: BgCustomModelInstance) => {
-      if (model.id !== id) return model;
-      if (update === null) return { ...model, morph: undefined };
-      const current = model.morph ?? DEFAULT_STUDIO_BG3D_MORPH_LAYER;
-      const morph = typeof update === "function" ? update(current) : update;
-      return {
-        ...model,
-        morph: {
-          ...morph,
-          targets: morph.targets.map((target) => ({ ...target })),
-        },
-      };
-    }));
+  function updateCustomModelMorph(id: string, update: CustomModelMorphUpdateInput) {
+    setCustomModels((prev: BgCustomModelInstance[]) =>
+      prev.map((model: BgCustomModelInstance) => (model.id === id ? applyBgCustomModelMorphUpdate(model, update) : model)),
+    );
   }
   h.updateCustomModelMorph = updateCustomModelMorph;
   function updateCustomModelConstraints(

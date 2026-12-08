@@ -1,3 +1,4 @@
+import { Award, BookOpen, CheckCircle2, RotateCcw } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useNavigationType, useSearchParams } from "react-router-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -9,6 +10,7 @@ import { buildStudioPracticeUrl, getMissionStatus, getPracticeMission, suggestNe
 import { LessonDiagram, LessonLab } from "./LessonLab";
 import { LAB_CONFIGS } from "./learning-lab-state";
 import { LessonReference } from "./LessonReference";
+import { CourseProgressRing } from "./LearnVisualDiagrams";
 import { useLessonStep } from "./use-lesson-step";
 import { useLearningPractice } from "./use-learning-practice";
 import type { LearningStore } from "./use-learning-progress";
@@ -167,7 +169,10 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
         </p>
         <h1 ref={headingRef} tabIndex={-1} className="learn-focus-heading">{lesson.title}</h1>
         <p className="learn-intro">{lesson.summary}</p>
-        <p className="learn-lesson-record-status">{t(`자가 점검 ${progress}% · ${status}`, `Self-check ${progress}% · ${saved.completed ? "Complete" : progress > 0 ? "In progress" : "Not started"}`)}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <CourseProgressRing value={progress} max={100} label={t("수업 진행률", "Lesson progress")} size={44} />
+          <p className="learn-lesson-record-status">{t(`자가 점검 ${progress}% · ${status}`, `Self-check ${progress}% · ${saved.completed ? "Complete" : progress > 0 ? "In progress" : "Not started"}`)}</p>
+        </div>
         <p className="learn-visually-hidden" role="status">{shortcutNotice}</p>
       </header>
 
@@ -246,7 +251,10 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
             </fieldset>
             {mission && missionStatus && <div className="learn-mission-card">
               <div className="learn-mission-heading"><h3>{t("스튜디오 실습 기록", "Studio practice record")}</h3><span className="learn-mission-status" data-status={missionStatus}>{missionStatus === "completed" && practice.warning ? t("이 화면에서만 완료", "Completed on this screen only") : MISSION_STATUS_LABELS[missionStatus]}</span></div>
-              <button type="button" className="learn-secondary" disabled={missionStatus !== "ready" && missionStatus !== "completed"} onClick={() => missionStatus === "completed" ? practice.reopenCurrentMission(lesson.id) : practice.completeCurrentMission(mission, store.progress)}>{missionStatus === "completed" ? "실습 완료 취소" : "실습 완료로 표시"}</button>
+              <button type="button" className="learn-secondary" disabled={missionStatus !== "ready" && missionStatus !== "completed"} onClick={() => missionStatus === "completed" ? practice.reopenCurrentMission(lesson.id) : practice.completeCurrentMission(mission, store.progress)}>
+                {missionStatus === "completed" ? <RotateCcw size={14} aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
+                {missionStatus === "completed" ? "실습 완료 취소" : "실습 완료로 표시"}
+              </button>
               <p className="learn-small" role="status">{missionStatus === "completed" ? t("직접 완료로 표시한 실습이에요. 체크를 해제하면 실습 완료도 풀려요.", "You marked this practice as complete. Clearing a check also clears practice completion.") : t("모든 체크를 채운 뒤, 실습을 마쳤다면 직접 완료로 표시하세요.", "After checking every item, mark practice complete when you have finished it.")}</p>
               {practice.warning && <div role="status"><p>{practice.warning}</p><button type="button" onClick={() => missionStatus === "completed" ? practice.completeCurrentMission(mission, store.progress) : practice.startMission(lesson.id)}>{t("실습 기록 저장 다시 시도", "Retry saving practice records")}</button></div>}
             </div>}
@@ -282,7 +290,7 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
 
           <section className="learn-finish learn-guided-finish">
             <div>
-              <p className="learn-eyebrow">수업 마무리</p>
+              <p className="learn-eyebrow inline-flex items-center gap-1.5"><Award size={14} aria-hidden="true" />수업 마무리</p>
               <h2 ref={finishHeadingRef} tabIndex={-1} className="learn-focus-heading">{saved.completed ? "수업을 완료했어요" : "배운 내용을 기록으로 남기세요"}</h2>
             </div>
             <button
@@ -292,6 +300,7 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
               aria-keyshortcuts="C"
               onClick={() => store.patchLesson(lesson.id, { completed: true })}
             >
+              <CheckCircle2 size={15} aria-hidden="true" />
               {saved.completed ? "학습 완료됨" : "이 강좌 학습 완료"}
             </button>
             <p className="learn-small" role="status">
@@ -315,18 +324,18 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
             )}
           </section>
 
-          <button type="button" className="learn-secondary" onClick={(event) => goToStep("practice", event.currentTarget)}>{t("과제로 돌아가 보완하기", "Return to improve your task")}</button>
+          <button type="button" className="learn-secondary" onClick={(event) => goToStep("practice", event.currentTarget)}><RotateCcw size={14} aria-hidden="true" />{t("과제로 돌아가 보완하기", "Return to improve your task")}</button>
         </section>
 
         <section hidden={step !== "reference"} aria-labelledby={`${id}-reference-heading`}>
           <h2 id={`${id}-reference-heading`} ref={step === "reference" ? stepHeadingRef : undefined} tabIndex={-1} className="learn-step-heading">{t("개념·용어·출처", "Concepts, terms and sources")}</h2>
           <LessonReference lesson={lesson} />
-          <button type="button" className="learn-secondary" onClick={(event) => goToStep("practice", event.currentTarget)}>{t("한 과제로 돌아가기", "Return to the task")}</button>
+          <button type="button" className="learn-secondary" onClick={(event) => goToStep("practice", event.currentTarget)}><RotateCcw size={14} aria-hidden="true" />{t("한 과제로 돌아가기", "Return to the task")}</button>
         </section>
       </div>
 
       <div className="learn-lesson-tools">
-        <button type="button" className="learn-reference-trigger" aria-current={step === "reference" ? "page" : undefined} onClick={(event) => goToStep("reference", event.currentTarget)}>{t("개념·용어·출처", "Concepts, terms and sources")} <span>{t("선택 자료", "Optional reading")}</span></button>
+        <button type="button" className="learn-reference-trigger" aria-current={step === "reference" ? "page" : undefined} onClick={(event) => goToStep("reference", event.currentTarget)}><BookOpen size={15} aria-hidden="true" />{t("개념·용어·출처", "Concepts, terms and sources")} <span>{t("선택 자료", "Optional reading")}</span></button>
         <details className="learn-lesson-disclosure" open={notesOpen} onToggle={(event) => setNotesOpen(event.currentTarget.open)}>
           <summary onClick={(event) => { event.preventDefault(); setNotesOpen(!notesOpen); }}>{t("실습 메모", "Practice notes")}{saved.notes ? t(" · 작성한 메모 있음", " · Notes entered") : ""}</summary>
           <section hidden={!notesOpen} id={`${lesson.id}-notes`} className="learn-notes learn-anchor-target" tabIndex={-1}>

@@ -65,7 +65,7 @@ const MarketOrdersPage = lazyRetry(
  * 딥링크로 그대로 동작한다 — 경로·id는 삭제하거나 바꾸지 않는다.
  */
 export const marketRoutes = defineAppRoutes([
-  { id: "market-home", path: "/market", element: <PageIntro variant="market"><MarketHomePage /></PageIntro> },
+  { id: "market-home", path: "/market", element: <PageIntro variant="market">{withRouteBreadcrumb(resolveBreadcrumbTrail("/market"), <MarketHomePage />)}</PageIntro> },
   { id: "market-browse", path: "/market/browse", element: <PageIntro variant="market">{withRouteBreadcrumb(resolveBreadcrumbTrail("/market/browse"), <MarketBrowsePage />)}</PageIntro> },
   { id: "market-fit", path: "/market/fit", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/market/fit"), <MarketFitLabPage />) },
   { id: "market-fit-lab", path: "/market/fit-lab", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/market/fit"), <MarketFitLabPage />) },

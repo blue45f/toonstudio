@@ -1,7 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Download, Globe2, Languages, Subtitles, Volume2 } from "lucide-react";
 
 import { isNaturalBrowserSpeechSupported, listNaturalBrowserSpeechVoices, type NaturalBrowserSpeechSession } from "../../../shared/lib/natural-browser-speech";
 import { createCanvasBubbleTextMeasurer } from "../lettering/studio-bubble-text-fit";
+import { PromoLocaleTextFitDiagram } from "./PromoVisualDiagrams";
 import { downloadPromoLocaleBatch } from "./promo-locale-downloads";
 import {
   planPromoLocale,
@@ -219,8 +221,16 @@ export function PromoLocaleBatch({ project, disabled }: { project: PromoProject;
           "Pick locales from translation drafts to swap cut captions and save per-locale SRT, WebVTT and project JSON in one ZIP. Only approved translations are used by default; stale and unapproved drafts are flagged. Nothing is translated or rewritten here.",
         )}
       </p>
+      <PromoLocaleTextFitDiagram
+        sourceCaptions={project.panels.map((panel) => panel.caption)}
+        summaries={summaries}
+        plans={plans}
+      />
       <fieldset className="promo-subcard-options">
-        <legend>{bt("번역 초안 불러오기", "Load translation drafts")}</legend>
+        <legend className="inline-flex items-center gap-1.5">
+          <Languages size={14} aria-hidden />
+          {bt("번역 초안 불러오기", "Load translation drafts")}
+        </legend>
         <div className="promo-button-row">
           <button type="button" className="promo-primary" disabled={busy} aria-describedby={ecosystemNoteId} onClick={loadEcosystem}>
             {bt("이 브라우저의 창작 생태계 번역 불러오기", "Load translations from this browser's creator ecosystem")}
@@ -284,7 +294,10 @@ export function PromoLocaleBatch({ project, disabled }: { project: PromoProject;
           {noPanels ? <p className="promo-notice" data-tone="warn">{bt("컷이 없어요. 컷을 먼저 추가하면 로케일별 자막을 만들 수 있어요.", "There are no cuts yet. Add cuts first to build locale captions.")}</p> : null}
           {noCaptions ? <p className="promo-notice" data-tone="warn">{bt("컷에 자막이 하나도 없어요. 자막을 입력하면 번역으로 바꿀 수 있어요. 지금은 제목과 마지막 2초 안내 문구만 로케일별로 달라져요.", "No cut has a caption yet. Add captions to swap in translations. For now only the title and the ending call-to-action change per locale.")}</p> : null}
           <fieldset className="promo-subcard-options">
-            <legend>{bt("번역 사용 기준", "Which translations to use")}</legend>
+            <legend className="inline-flex items-center gap-1.5">
+              <Globe2 size={14} aria-hidden />
+              {bt("번역 사용 기준", "Which translations to use")}
+            </legend>
             <label className="promo-toggle"><input type="checkbox" checked={policy.includeDrafts} disabled={busy} onChange={(event) => setPolicy((current) => ({ ...current, includeDrafts: event.target.checked }))} />{bt("승인 전 초안도 사용 (경고 표시)", "Also use unapproved drafts (flagged)")}</label>
             <label className="promo-toggle"><input type="checkbox" checked={policy.includeStale} disabled={busy} onChange={(event) => setPolicy((current) => ({ ...current, includeStale: event.target.checked }))} />{bt("오래된 번역도 사용 (경고 표시)", "Also use stale translations (flagged)")}</label>
           </fieldset>
@@ -331,7 +344,8 @@ export function PromoLocaleBatch({ project, disabled }: { project: PromoProject;
                                       {translatedCuts.map((cut) => <option key={cut.index} value={cut.index}>{formatI18nTemplate(bt("컷 {n} · {text}", "Cut {n} · {text}"), { n: cut.index + 1, text: cut.text })}</option>)}
                                     </select>
                                   </label>
-                                  <button type="button" disabled={busy} aria-pressed={previewing === locale} onClick={() => preview(locale, chosenCut.text, voice)}>
+                                  <button type="button" className="inline-flex items-center gap-1.5" disabled={busy} aria-pressed={previewing === locale} onClick={() => preview(locale, chosenCut.text, voice)}>
+                                    <Volume2 size={14} aria-hidden />
                                     {previewing === locale ? bt("미리듣기 정지", "Stop preview") : formatI18nTemplate(bt("미리듣기 · {voice}", "Preview · {voice}"), { voice: voice.name })}
                                   </button>
                                 </div>
@@ -351,11 +365,12 @@ export function PromoLocaleBatch({ project, disabled }: { project: PromoProject;
           </ul>
           {previewNote ? <p className="promo-notice" data-tone="warn" role="status">{previewNote}</p> : null}
           <div className="promo-button-row">
-            <button type="button" className="promo-primary" disabled={busy || noPanels || requests.length === 0} onClick={() => void exportZip()}>
+            <button type="button" className="promo-primary inline-flex items-center gap-1.5" disabled={busy || noPanels || requests.length === 0} onClick={() => void exportZip()}>
+              <Download size={14} aria-hidden />
               {formatI18nTemplate(bt("로케일 {count}개 ZIP으로 내보내기", "Export {count} locales as ZIP"), { count: requests.length })}
             </button>
           </div>
-          <p className="promo-muted">{bt("ZIP에는 로케일 폴더(captions.srt·captions.vtt·project.json), manifest.json, README.txt가 들어 있어요. 한국어 내레이션 음원은 로케일 프로젝트에서 빼요. 프로젝트 JSON에는 컷 이미지가 들어가니 공유 대상을 확인하세요.", "The ZIP holds a folder per locale (captions.srt, captions.vtt, project.json), manifest.json and README.txt. Korean narration audio is left out of locale projects. Project JSON includes the cut images, so check who you share it with.")}</p>
+          <p className="promo-muted inline-flex items-start gap-1.5"><Subtitles size={14} className="mt-1 shrink-0" aria-hidden /><span>{bt("ZIP에는 로케일 폴더(captions.srt·captions.vtt·project.json), manifest.json, README.txt가 들어 있어요. 한국어 내레이션 음원은 로케일 프로젝트에서 빼요. 프로젝트 JSON에는 컷 이미지가 들어가니 공유 대상을 확인하세요.", "The ZIP holds a folder per locale (captions.srt, captions.vtt, project.json), manifest.json and README.txt. Korean narration audio is left out of locale projects. Project JSON includes the cut images, so check who you share it with.")}</span></p>
         </>
       ) : null}
     </section>

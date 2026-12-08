@@ -364,13 +364,10 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                       && "cursor-crosshair",
                     effectiveIsQuadView && "pointer-events-none absolute inset-0 z-10",
                   )}
-                  dpr={deviceQuality.effectiveDpr * adaptiveDprScale}
+                  dpr={isCapturing ? deviceQuality.effectiveDpr * adaptiveDprScale : Math.min(1.5, deviceQuality.effectiveDpr * adaptiveDprScale)}
                   frameloop={bg3dFrameLoop}
                   shadows={{ enabled: deviceQuality.shadows, type: THREE.PCFShadowMap }}
-                  gl={
-                    engineRuntime.glFactory
-                      ?? { antialias: sceneBaseDocument.render.antialias, alpha: true }
-                  }
+                  gl={engineRuntime.glFactory ?? { antialias: sceneBaseDocument.render.antialias, alpha: true }}
                   onCreated={({ gl }: { gl: any }) => {
                     if (!acceptStudioBg3dViewportRenderer(viewportHostRef.current, gl)) return;
                     modelRendererRef.current = gl;
@@ -406,6 +403,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   <BgAdaptiveDprController
                     diagnostics={engineRuntime.diagnostics}
                     targetFps={deviceQuality.targetFps}
+                    resolutionPolicy={isCapturing ? "preserve" : "adaptive"}
                     // Freeze resolution beneath a held gizmo, including when a separate animation
                     // keeps the renderer continuous. Demand-frame idle gaps are not GPU timings.
                     paused={isTransforming || isCapturing || immersiveSceneActive || !open}

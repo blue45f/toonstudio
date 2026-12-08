@@ -10,7 +10,9 @@ import {
 } from "../edge-api-lane-router.mjs";
 import {
   createEdgeApiCacheCoalescer,
+  resolveEdgeCacheStore,
   type EdgeCacheInput,
+  type EdgeCacheStore,
   type EdgeExecutionContext,
 } from "../edge-cache-coalescer.mjs";
 import {
@@ -38,24 +40,20 @@ import {
 } from "./edge-public-read-fallback";
 import {
   cloudflareLargeAssetDescriptor,
-  cloudflareLargeAssetKey,
-  cloudflareSameOriginOnlyAllows,
   isCloudflareBundleV2ReleaseIndexNamespacePath,
   isCloudflareOversizedAssetPath,
-  matchesIfNoneMatch,
-  matchesIfRange,
-  r2AssetResponseHeaders,
-  r2PreflightHeaders,
-  r2RangeHeaders,
   staticMediaFallback,
   type AssetsBinding,
   type CloudflareLargeAssetDescriptor,
   type R2BucketBinding,
-  type R2ObjectBinding,
-  type R2ObjectBodyBinding,
 } from "./large-static-assets";
 import { createNeisCreatorResourceEdge } from "./neis-creator-resource-edge";
 import { isOgPagePath, mapDynamicPath } from "./og-share-routes";
+import {
+  readR2ObjectResponse,
+  scheduleEdgeCacheWrite,
+  serveR2LargeAsset,
+} from "./r2-edge-cache";
 
 export type { AssetsBinding, R2BucketBinding, R2ObjectBinding, R2ObjectBodyBinding } from "./large-static-assets";
 
@@ -73,6 +71,8 @@ export interface CloudflareStaticEnv extends EdgeErrorDiagnosticsEnv {
   readonly LARGE_ASSET_ORIGIN?: string;
   /** Server-only key for the NEIS creator-resource edge adapter. */
   readonly NEIS_API_KEY?: string;
+  /** Mirrors Core API COVER_IMAGE_POLICY ("off" disables edge cover proxy fallback, REL-001). */
+  readonly COVER_IMAGE_POLICY?: string;
 }
 
 interface GatewayRuntime {
@@ -486,91 +486,17 @@ function isNegotiableImageRequest(request: Request, url: URL): boolean {
   return (method === "GET" || method === "HEAD") && NEGOTIABLE_IMAGE_PATH_PATTERN.test(url.pathname);
 }
 
-async function readR2ObjectResponse(
-  request: Request,
-  key: string,
-  descriptor: CloudflareLargeAssetDescriptor,
-  env: CloudflareStaticEnv,
-  reportError: EdgeErrorReporter,
-): Promise<Response | null> {
-  if (!env.LARGE_ASSETS) return null;
-  const method = request.method.toUpperCase();
-  let operation: "r2_get" | "r2_head" | "r2_response" = method === "HEAD" ? "r2_head" : "r2_get";
-  try {
-    let partial = false;
-    let object: R2ObjectBinding | R2ObjectBodyBinding | null;
-    if (method === "HEAD") {
-      object = await env.LARGE_ASSETS.head(key);
-    } else {
-      const requestedRange = r2RangeHeaders(request);
-      let acceptedRange = requestedRange;
-      if (requestedRange && request.headers.has("if-range")) {
-        operation = "r2_head";
-        const metadata = await env.LARGE_ASSETS.head(key);
-        if (!metadata) return null;
-        acceptedRange = matchesIfRange(request, metadata.httpEtag) ? requestedRange : undefined;
-      }
-      operation = "r2_get";
-      object = await env.LARGE_ASSETS.get(key, acceptedRange ? { range: acceptedRange } : undefined);
-      partial = Boolean(acceptedRange && object?.range);
-    }
-    if (!object) return null;
-
-    operation = "r2_response";
-    const headers = r2AssetResponseHeaders(object, descriptor, partial);
-    if (matchesIfNoneMatch(request, object.httpEtag)) {
-      headers.delete("content-length");
-      headers.delete("content-range");
-      return withSecurityHeaders(new Response(null, { status: 304, headers }));
-    }
-    const body = method === "HEAD" ? null : (object as R2ObjectBodyBinding).body;
-    return withSecurityHeaders(new Response(body, { status: partial ? 206 : 200, headers }));
-  } catch (cause) {
-    reportError(env, request, { route: "large-asset", operation, attempt: 1, retrying: false }, cause);
-    return null;
-  }
-}
-
-async function serveR2LargeAsset(
-  request: Request,
-  env: CloudflareStaticEnv,
-  reportError: EdgeErrorReporter,
-): Promise<Response | null> {
-  const requestUrl = new URL(request.url);
-  const descriptor = cloudflareLargeAssetDescriptor(requestUrl.pathname);
-  if (!descriptor) return null;
-
-  const method = request.method.toUpperCase();
-  // 동일 출처 전용 경로는 메서드 분기·R2 접근보다 먼저, R2 바인딩 유무와 무관하게 판정한다.
-  if (descriptor.sameOriginOnly && !cloudflareSameOriginOnlyAllows(request.headers)) {
-    const rejection = jsonError(403, "BUNDLE_ASSET_SAME_ORIGIN_ONLY", { vary: "Sec-Fetch-Site" });
-    return method === "HEAD" ? new Response(null, rejection) : rejection;
-  }
-  if (descriptor.getHeadOnly && method !== "GET" && method !== "HEAD") {
-    return withSecurityHeaders(new Response(null, {
-      status: 405, headers: { allow: "GET, HEAD", vary: "Sec-Fetch-Site" },
-    }));
-  }
-  const key = cloudflareLargeAssetKey(requestUrl.pathname);
-  if (!key || !env.LARGE_ASSETS) return null;
-
-  if (method === "OPTIONS") {
-    return withSecurityHeaders(new Response(null, { status: 204, headers: r2PreflightHeaders(descriptor) }));
-  }
-  if (method !== "GET" && method !== "HEAD") {
-    return withSecurityHeaders(new Response(null, {
-      status: 405,
-      headers: descriptor.sameOriginOnly ? { allow: "GET, HEAD, OPTIONS", vary: "Sec-Fetch-Site" } : { allow: "GET, HEAD, OPTIONS" },
-    }));
-  }
-  return readR2ObjectResponse(request, key, descriptor, env, reportError);
-}
+const OG_CRAWLER_CACHE_CONTROL =
+  "public, max-age=300, s-maxage=900, stale-while-revalidate=86400, stale-if-error=604800";
+const R2_DECORATORS = { withSecurityHeaders, jsonError } as const;
 
 async function serveNegotiatedR2MediaImage(
   request: Request,
   descriptor: CloudflareLargeAssetDescriptor,
   env: CloudflareStaticEnv,
   reportError: EdgeErrorReporter,
+  edgeCache: EdgeCacheStore | null = null,
+  ctx?: EdgeExecutionContext,
 ): Promise<Response> {
   const preferredFormat = negotiateImageFormat(request.headers.get("accept"));
   if (env.LARGE_ASSETS) {
@@ -584,12 +510,21 @@ async function serveNegotiatedR2MediaImage(
         const variantDescriptor = candidate.contentType
           ? { ...descriptor, contentType: candidate.contentType }
           : descriptor;
-        const response = await readR2ObjectResponse(variantRequest, candidate.key, variantDescriptor, env, reportError);
+        const response = await readR2ObjectResponse(
+          variantRequest,
+          candidate.key,
+          variantDescriptor,
+          env,
+          reportError,
+          R2_DECORATORS,
+          edgeCache,
+          ctx,
+        );
         if (response) r2Hit = true;
         return response;
       },
     );
-    if (r2Hit) return withSecurityHeaders(r2Response);
+    if (r2Hit) return r2Response;
   }
   return withSecurityHeaders(await serveNegotiatedStaticImage(
     request,
@@ -611,6 +546,8 @@ export function createCloudflareStaticGateway(
 ) {
   const neisCreatorResources = createNeisCreatorResourceEdge(runtime);
   const reportError = createEdgeErrorDiagnostics();
+  const edgeCacheStore = resolveEdgeCacheStore(runtime.cache);
+  const ogInFlight = new Map<string, Promise<Response>>();
   const apiCacheCoalescer = createEdgeApiCacheCoalescer({
     cache: runtime.cache,
     now: runtime.now,
@@ -659,9 +596,9 @@ export function createCloudflareStaticGateway(
       // R2 원본 + 엣지 네이티브 압축 조합은 클라이언트별로 정확히 동작한다.
       const largeAsset = cloudflareLargeAssetDescriptor(requestUrl.pathname);
       if (largeAsset?.staticFallback && isNegotiableImageRequest(request, requestUrl)) {
-        return serveNegotiatedR2MediaImage(request, largeAsset, env, reportError);
+        return serveNegotiatedR2MediaImage(request, largeAsset, env, reportError, edgeCacheStore, ctx);
       }
-      const r2Response = await serveR2LargeAsset(request, env, reportError);
+      const r2Response = await serveR2LargeAsset(request, env, reportError, R2_DECORATORS, edgeCacheStore, ctx);
       if (r2Response) return r2Response;
       // R2 미디어 이관 경로는 R2에 아직 없으면 Static Assets로 돌린다(단계 이관·롤백 안전망).
       if (largeAsset?.staticFallback) return withSecurityHeaders(await staticMediaFallback(request, env.ASSETS));
@@ -700,7 +637,8 @@ export function createCloudflareStaticGateway(
 
     async function proxyToOrderedOrigins(targetRequest: Request): Promise<Response> {
       const targetUrl = new URL(targetRequest.url);
-      const coverFallbackEligible = isEdgeCoverRequest(targetRequest, targetUrl);
+      const coverPolicyOff = env.COVER_IMAGE_POLICY?.trim().toLowerCase() === "off";
+      const coverFallbackEligible = !coverPolicyOff && isEdgeCoverRequest(targetRequest, targetUrl);
       const orderedOrigins = retryableRead(targetRequest, route)
         ? orderedReadOrigins(targetRequest, origins)
         : origins.slice(0, 1);
@@ -733,7 +671,12 @@ export function createCloudflareStaticGateway(
             await cancelRetryResponse(response);
             continue;
           }
-          if (coverFallbackEligible && isRetryableStatus && !targetRequest.signal?.aborted) {
+          if (
+            coverFallbackEligible
+            && isRetryableStatus
+            && !targetRequest.signal?.aborted
+            && response.headers.get("x-toonstudio-cover-policy")?.trim().toLowerCase() !== "off"
+          ) {
             await cancelRetryResponse(response);
             const fallbackResponse = await fetchEdgeCoverFallback(targetRequest, runtime.fetch);
             return withSecurityHeaders(fallbackResponse);
@@ -761,6 +704,56 @@ export function createCloudflareStaticGateway(
 
     const ogCrawlerPath = isOgPagePath(requestUrl.pathname);
     const useEdgeApiShield = !isWebSocketUpgrade(request) && !ogCrawlerPath && route !== "large-asset";
+    const fetchWithCrawlerShield = async (req: Request): Promise<Response> => {
+      const reqMethod = req.method.toUpperCase();
+      if (!ogCrawlerPath || !edgeCacheStore || (reqMethod !== "GET" && reqMethod !== "HEAD")) {
+        return proxyToOrderedOrigins(req);
+      }
+      const key = `${reqMethod}:${requestUrl.origin}${requestUrl.pathname}${requestUrl.search}`;
+      const cacheReq = new Request(`${requestUrl.origin}/__og-edge-cache${requestUrl.pathname}${requestUrl.search}`, { method: reqMethod });
+      if (edgeCacheStore) {
+        try {
+          const hit = await edgeCacheStore.match(cacheReq);
+          if (hit) {
+            const hitHeaders = new Headers(hit.headers);
+            hitHeaders.set(EDGE_CACHE_HEADER, "HIT");
+            return withSecurityHeaders(new Response(reqMethod === "HEAD" ? null : hit.body, {
+              status: hit.status,
+              statusText: hit.statusText,
+              headers: hitHeaders,
+            }));
+          }
+        } catch {
+          // Cache lookup failure falls back cleanly to origin.
+        }
+      }
+      let inflight = ogInFlight.get(key);
+      if (!inflight) {
+        inflight = proxyToOrderedOrigins(req).finally(() => {
+          ogInFlight.delete(key);
+        });
+        ogInFlight.set(key, inflight);
+      }
+      const originRes = (await inflight).clone();
+      const ccRaw = originRes.headers.get("cache-control")?.toLowerCase() ?? "";
+      const safeToCache =
+        edgeCacheStore
+        && originRes.status === 200
+        && !originRes.headers.has("set-cookie")
+        && !ccRaw.includes("private")
+        && !ccRaw.includes("no-store");
+      if (safeToCache) {
+        const cacheHeaders = new Headers(originRes.headers);
+        if (!ccRaw) cacheHeaders.set("cache-control", OG_CRAWLER_CACHE_CONTROL);
+        const cacheable = withSecurityHeaders(new Response(
+          reqMethod === "HEAD" ? null : originRes.body,
+          { status: originRes.status, statusText: originRes.statusText, headers: cacheHeaders },
+        ));
+        await scheduleEdgeCacheWrite(ctx, edgeCacheStore.put(cacheReq, cacheable.clone()));
+        return cacheable;
+      }
+      return originRes;
+    };
     try {
       const response = await runWithStaticPublicReadFallback({
         request,
@@ -770,7 +763,7 @@ export function createCloudflareStaticGateway(
         retryableStatuses: RETRYABLE_UPSTREAM_STATUSES,
         execute: () => (useEdgeApiShield
           ? apiCacheCoalescer.handle(request, proxyToOrderedOrigins, ctx)
-          : proxyToOrderedOrigins(request)),
+          : fetchWithCrawlerShield(request)),
         withSecurityHeaders,
       });
       if (ogCrawlerPath && RETRYABLE_UPSTREAM_STATUSES.has(response.status) && !request.signal?.aborted) {

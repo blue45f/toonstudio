@@ -72,6 +72,11 @@ export function StudioEditorRoute({ resolution }: {
   });
 
   useEffect(() => {
+    if (route.surface === "bg3d") {
+      void import("../../bg3d/StudioBackground3D").catch(() => undefined);
+    } else if (route.surface === "poser") {
+      void import("../../vrm/StudioVrmPoser").catch(() => undefined);
+    }
     if (
       typeof window === "undefined"
       || typeof window.matchMedia !== "function"
@@ -85,7 +90,7 @@ export function StudioEditorRoute({ resolution }: {
     void import("../../studio-inspector-aside-loader")
       .then(({ preloadStudioInspectorAside }) => preloadStudioInspectorAside())
       .catch(() => undefined);
-  }, []);
+  }, [route.surface]);
 
   if (source.redirectHref) {
     return <Navigate replace state={location.state} to={`${source.redirectHref}${location.hash}`} />;

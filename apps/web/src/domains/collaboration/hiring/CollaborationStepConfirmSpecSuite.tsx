@@ -1,7 +1,5 @@
 /**
- * 아트머그(Artmug 4단계 공정 컨펌 & 역행 수정 할증 가드) +
- * 라우드소싱(Loudsourcing NDA·1:1 유급 파일럿 3컷 보증) +
- * 노션(Notion 동기화 스타일시트·브러시·레이어 명명 규칙 블록) 역공학 내재화 스위트.
+ * 4단계 공정 컨펌 게이트 및 역행 수정 보전 · 동기화 사양서 가드 스위트.
  */
 
 import { useMemo, useState } from "react";
@@ -57,10 +55,10 @@ export function CollaborationStepConfirmSpecSuite() {
     <section
       data-testid="collaboration-step-confirm-spec-suite"
       aria-label={bt(
-        "아트머그·라우드소싱·노션 역공학 4단계 공정 컨펌 및 동기화 사양서 가드",
+        "4단계 공정 컨펌 및 동기화 사양서 가드",
         "4-Stage Confirmation & Synced Specification Guard"
       )}
-      className="space-y-4 rounded-2xl border border-line bg-panel p-4 sm:p-5 text-fg"
+      className="space-y-4 rounded-2xl border border-line bg-panel p-4 sm:p-5 text-fg [word-break:keep-all]"
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div>
@@ -68,8 +66,8 @@ export function CollaborationStepConfirmSpecSuite() {
             <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-accent">
               <Compass className="size-3.5" aria-hidden="true" />
               {bt(
-                "Artmug · Loudsourcing · Notion 역공학 내재화",
-                "Artmug · Loudsourcing · Notion Internalized"
+                "4단계 컨펌 · 역행 수정 보전 가드",
+                "4-Stage Confirm · Rollback Guard"
               )}
             </span>
             <span
@@ -91,7 +89,7 @@ export function CollaborationStepConfirmSpecSuite() {
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {bt(
-              "선화·밑색 확정 이후 구도나 포즈를 뒤집는 '이전 공정 역행 수정' 요청 시 작업자 권익 보호를 위해 역행 재작업 할증비를 자동 산출하고, Notion 스타일 동기화 브러시·컬러시트 블록을 검증해요.",
+              "선화·밑색 확정 이후 구도나 포즈를 뒤집는 '이전 공정 역행 수정' 요청 시 작업자 권익 보호를 위해 역행 재작업 할증비를 자동 산출하고, 동기화된 브러시·컬러시트·레이어 사양 블록을 검증해요.",
               "Protects artists from uncompensated upstream rework (e.g. changing rough poses during flat/shading stages) and verifies synced brush/palette specification blocks."
             )}
           </p>
@@ -109,6 +107,76 @@ export function CollaborationStepConfirmSpecSuite() {
         </div>
       </header>
 
+      {/* 4단계 공정 컨펌 스테퍼 SVG */}
+      <div className="rounded-xl border border-line bg-raised/35 p-3">
+        <svg viewBox="0 0 600 66" className="w-full" aria-hidden="true">
+          {STEP_CONFIRM_STAGES.map((stage, idx) => {
+            const x = 10 + idx * 150;
+            const isCurrent = stage.id === currentStageId;
+            const isTargetRollback =
+              evaluation.isUpstreamRollback && stage.id === requestedChangeTargetStageId;
+            const passed = stage.stepNumber < evaluation.currentStage.stepNumber;
+            const shortTitles = [
+              bt("1. 러프·구도", "1. Rough"),
+              bt("2. 펜선·선화", "2. Line Art"),
+              bt("3. 밑색·배경", "3. Flats"),
+              bt("4. 명암·최종", "4. Final FX"),
+            ];
+            return (
+              <g key={stage.id}>
+                {idx > 0 ? (
+                  <path
+                    d={`M${x - 16} 33 L${x - 4} 33 M${x - 8} 29 L${x - 4} 33 L${x - 8} 37`}
+                    fill="none"
+                    stroke={isTargetRollback ? "var(--color-warn)" : "var(--color-line-strong)"}
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                ) : null}
+                <rect
+                  x={x}
+                  y="10"
+                  width="130"
+                  height="46"
+                  rx="9"
+                  fill={
+                    isTargetRollback
+                      ? "var(--color-warn)"
+                      : isCurrent
+                        ? "var(--color-accent)"
+                        : passed
+                          ? "var(--color-good)"
+                          : "var(--color-panel)"
+                  }
+                  fillOpacity={isTargetRollback || isCurrent || passed ? 0.14 : 1}
+                  stroke={
+                    isTargetRollback
+                      ? "var(--color-warn)"
+                      : isCurrent
+                        ? "var(--color-accent)"
+                        : passed
+                          ? "var(--color-good)"
+                          : "var(--color-line)"
+                  }
+                  strokeWidth={isCurrent || isTargetRollback ? "1.8" : "1.1"}
+                />
+                <text x={x + 65} y="30" textAnchor="middle" fill="var(--color-fg)" fontSize="11" fontWeight="700">
+                  {shortTitles[idx]}
+                </text>
+                <text x={x + 65} y="46" textAnchor="middle" fill="var(--color-fg-3)" fontSize="9.5" fontWeight="600">
+                  {isTargetRollback
+                    ? bt("역행 수정 대상", "Rollback target")
+                    : isCurrent
+                      ? bt("현재 공정", "Active stage")
+                      : `${Math.round(stage.rollbackPenaltyRatio * 100)}%`}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
       {/* 4단계 컨펌 스텝 카드 */}
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         {STEP_CONFIRM_STAGES.map((stage) => {
@@ -120,7 +188,7 @@ export function CollaborationStepConfirmSpecSuite() {
               aria-pressed={isCurrent}
               data-testid={`step-confirm-stage-btn-${stage.id}`}
               onClick={() => setCurrentStageId(stage.id)}
-              className={`flex flex-col justify-between rounded-xl border p-3 text-left text-xs transition-colors ${
+              className={`flex min-h-11 flex-col justify-between rounded-xl border p-3 text-left text-xs transition-colors ${
                 isCurrent
                   ? "border-accent bg-accent/10 text-fg"
                   : "border-line bg-canvas/60 text-fg-2 hover:border-accent/40"
@@ -192,7 +260,7 @@ export function CollaborationStepConfirmSpecSuite() {
         </label>
       </div>
 
-      {/* Notion 동기화 사양 블록 체크리스트 */}
+      {/* 동기화 사양 블록 체크리스트 */}
       <div className="flex flex-wrap gap-3 rounded-xl border border-line bg-canvas/60 p-3 text-xs">
         <label className="inline-flex items-center gap-1.5">
           <input
@@ -224,7 +292,7 @@ export function CollaborationStepConfirmSpecSuite() {
             checked={ndaAndPilotEscrowLocked}
             onChange={(event) => setNdaAndPilotEscrowLocked(event.target.checked)}
           />
-          <span>{bt("라우드소싱형 NDA & 유급 파일럿 3컷 예치", "NDA & Paid 3-Cut Pilot Escrow")}</span>
+          <span>{bt("NDA 비밀유지 & 유급 파일럿 3컷 예치", "NDA & Paid 3-Cut Pilot Escrow")}</span>
         </label>
       </div>
 

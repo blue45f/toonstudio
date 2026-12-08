@@ -14,158 +14,31 @@
  * 스키마 변경이 필요 없다. 전부 순수·결정적. 사용자 노출 문자열은 한글.
  */
 
-// 컷(페이지)별 효과 — 작품 기본 효과 위에 특정 컷만 다르게 연출한다.
-// sfx·bgmShift·seq는 나중에 추가된 옵셔널 필드 — 구버전 doc(필드 없음)·구버전 소비자와 완전 하위호환.
-export interface WorkCutFx {
-  reveal: string; // "" = 작품 기본 리빌 상속, 그 외 RevealId
-  emphasis: string; // EmphasisId — 등장 시 1회 재생되는 강조 애니메이션
-  /** 컷 진입 시 1회 재생하는 SE 스팅어(SFX_STINGER_PRESETS id). 없으면 무음. */
-  sfx?: { preset: string };
-  /** 컷 진입 시 BGM 무드 전환 — BgmMood id 또는 CUT_BGM_SILENCE("silence" = 음악 멈춤).
-   *  자동 생성(무드) BGM에서만 동작하고, 커스텀 URL BGM에서는 소비자가 조용히 무시한다. */
-  bgmShift?: { mood: string };
-  /** 컷 진입 후 요소 단위 시간차 "오버레이 연출" 시퀀스(코미포식 모션툰 타이밍 근사).
-   *  주의 — 레이어 분리 재생이 아니다: 뷰어는 플랫하게 내보낸 컷 이미지 한 장만 받으므로,
-   *  이미지 속 요소(말풍선 등)를 실제로 움직일 수는 없고, 지정 영역 "위에" 포커스 링·플래시
-   *  같은 오버레이 애니메이션을 delayMs 순서로 1회 재생한다. 없으면 연출 없음. */
-  seq?: WorkCutSeq;
-}
+import {
+  clamp01,
+  DEFAULT_WORK_FX,
+  isFiniteNumber,
+  readWorkFx,
+  SEQ_MAX_DELAY_MS,
+  SEQ_MAX_MARKS,
+  type SeqMarkAnim,
+  type WorkCutFx,
+  type WorkCutSeq,
+  type WorkCutSeqMark,
+  type WorkFxSettings,
+} from "./runtime-leaves/studio-work-fx-normalize";
 
-// ── 컷 연출 마크(요소 오버레이 시퀀스) 데이터 ────────────────────────
-/** 마크 오버레이 애니메이션 종류 — 뷰어(WebtoonFxPlayer)가 CSS/Web Animations로 재생. */
-export type SeqMarkAnim = "focus" | "flash" | "zoompulse" | "shake";
-
-/** 연출 마크 하나 — 좌표·크기는 컷 이미지 기준 정규화(0..1, 좌상단 원점). */
-export interface WorkCutSeqMark {
-  x: number; // 0..1 — 마크 좌상단 가로 위치(컷 폭 비율)
-  y: number; // 0..1 — 마크 좌상단 세로 위치(컷 높이 비율)
-  w: number; // 0..1 — 마크 너비(컷 폭 비율), x+w ≤ 1
-  h: number; // 0..1 — 마크 높이(컷 높이 비율), y+h ≤ 1
-  delayMs: number; // 컷 진입 후 재생 지연(ms, 0..SEQ_MAX_DELAY_MS)
-  anim: SeqMarkAnim;
-}
-
-export interface WorkCutSeq {
-  marks: WorkCutSeqMark[]; // 정규화 후 항상 1..SEQ_MAX_MARKS개(빈 시퀀스는 키 자체가 없다)
-}
-
-/** 컷당 연출 마크 상한 — 과밀 오버레이(가독성·성능)를 막는 직렬화 규약. */
-export const SEQ_MAX_MARKS = 8;
-/** 마크 지연 상한(ms) — 컷 하나에서 10초 넘게 기다리는 연출은 스크롤 리듬을 깬다. */
-export const SEQ_MAX_DELAY_MS = 10000;
-
-// ── 작품 doc에 저장되는 효과 설정(BGM 무드/URL은 studio-bgm이 소유, 여기선 문자열로만 보관) ──
-export interface WorkFxSettings {
-  reveal: string; // RevealId — 작품 전체 기본 등장 효과
-  ambient: string; // AmbientId
-  bgmMood: string; // BgmMood id ("" = 사용 안 함)
-  bgmUrl: string; // 커스텀 오디오 URL ("" = 없음; 있으면 무드보다 우선)
-  bgmVolume: number; // 0..1
-  cuts: WorkCutFx[]; // 컷별 효과(인덱스 = 페이지 순서). 미지정 컷은 기본 효과를 따른다.
-}
-
-export const DEFAULT_WORK_FX: WorkFxSettings = {
-  reveal: "none",
-  ambient: "none",
-  bgmMood: "",
-  bgmUrl: "",
-  bgmVolume: 0.5,
-  cuts: [],
+export {
+  DEFAULT_WORK_FX,
+  SEQ_MAX_DELAY_MS,
+  SEQ_MAX_MARKS,
+  readWorkFx,
+  type SeqMarkAnim,
+  type WorkCutFx,
+  type WorkCutSeq,
+  type WorkCutSeqMark,
+  type WorkFxSettings,
 };
-
-function clamp01(n: number): number {
-  if (!Number.isFinite(n)) return 0;
-  return Math.min(1, Math.max(0, n));
-}
-
-/**
- * 작품 doc(자유 JSON)에서 fx 설정을 안전하게 읽어 정규화한다.
- * 누락·잘못된 값은 기본값으로 채운다(하위호환 — 구버전 작품엔 fx가 없다).
- */
-export function readWorkFx(doc: unknown): WorkFxSettings {
-  const fx = (doc as { fx?: unknown } | null | undefined)?.fx;
-  if (!fx || typeof fx !== "object") return { ...DEFAULT_WORK_FX };
-  const o = fx as Record<string, unknown>;
-  return {
-    reveal: isRevealId(o.reveal) ? o.reveal : DEFAULT_WORK_FX.reveal,
-    ambient: isAmbientId(o.ambient) ? o.ambient : DEFAULT_WORK_FX.ambient,
-    bgmMood: typeof o.bgmMood === "string" ? o.bgmMood : DEFAULT_WORK_FX.bgmMood,
-    bgmUrl: typeof o.bgmUrl === "string" ? o.bgmUrl : DEFAULT_WORK_FX.bgmUrl,
-    bgmVolume: typeof o.bgmVolume === "number" ? clamp01(o.bgmVolume) : DEFAULT_WORK_FX.bgmVolume,
-    cuts: Array.isArray(o.cuts) ? o.cuts.map(normalizeCutFx) : [],
-  };
-}
-
-function normalizeCutFx(v: unknown): WorkCutFx {
-  if (!v || typeof v !== "object") return { reveal: "", emphasis: "none" };
-  const o = v as Record<string, unknown>;
-  const cut: WorkCutFx = {
-    // 컷별 reveal은 ""(상속) 또는 유효한 RevealId만 허용.
-    reveal: o.reveal === "" || isRevealId(o.reveal) ? (o.reveal as string) : "",
-    emphasis: isEmphasisId(o.emphasis) ? o.emphasis : "none",
-  };
-  // 신규 옵셔널 필드 — 유효할 때만 키를 만든다(구버전 doc은 키 없이 그대로 = 직렬화 하위호환).
-  const sfx = readCutSfx(o.sfx);
-  if (sfx) cut.sfx = sfx;
-  const bgmShift = readCutBgmShift(o.bgmShift);
-  if (bgmShift) cut.bgmShift = bgmShift;
-  const seq = readCutSeq(o.seq);
-  if (seq) cut.seq = seq;
-  return cut;
-}
-
-/** 컷 연출 마크 시퀀스 정규화 — 유효 마크만 통과, 상한 SEQ_MAX_MARKS, 빈 결과는 undefined. */
-function readCutSeq(v: unknown): WorkCutFx["seq"] {
-  if (!v || typeof v !== "object") return undefined;
-  const marks = (v as Record<string, unknown>).marks;
-  if (!Array.isArray(marks)) return undefined;
-  const out: WorkCutSeqMark[] = [];
-  for (const m of marks) {
-    const mark = readSeqMark(m);
-    if (mark) out.push(mark);
-    if (out.length >= SEQ_MAX_MARKS) break;
-  }
-  return out.length > 0 ? { marks: out } : undefined;
-}
-
-// 마크 하나 정규화 — 좌표는 0..1로 클램프(넘치는 너비/높이는 캔버스 안으로 축소),
-// 면적이 사라진 마크·모르는 anim은 통째로 버린다(미래 anim 추가 시 구버전은 우아하게 무시).
-function readSeqMark(v: unknown): WorkCutSeqMark | null {
-  if (!v || typeof v !== "object") return null;
-  const o = v as Record<string, unknown>;
-  if (!isSeqMarkAnim(o.anim)) return null;
-  if (!isFiniteNumber(o.x) || !isFiniteNumber(o.y) || !isFiniteNumber(o.w) || !isFiniteNumber(o.h)) {
-    return null;
-  }
-  const x = clamp01(o.x);
-  const y = clamp01(o.y);
-  const w = Math.min(1 - x, Math.max(0, o.w));
-  const h = Math.min(1 - y, Math.max(0, o.h));
-  if (w <= 0 || h <= 0) return null;
-  const delayMs = isFiniteNumber(o.delayMs)
-    ? Math.round(Math.min(SEQ_MAX_DELAY_MS, Math.max(0, o.delayMs)))
-    : 0;
-  return { x, y, w, h, delayMs, anim: o.anim };
-}
-
-function isFiniteNumber(v: unknown): v is number {
-  return typeof v === "number" && Number.isFinite(v);
-}
-
-/** 컷 SE 설정 정규화 — 알려진 스팅어 프리셋 id만 통과시킨다. */
-function readCutSfx(v: unknown): WorkCutFx["sfx"] {
-  if (!v || typeof v !== "object") return undefined;
-  const preset = (v as Record<string, unknown>).preset;
-  return isSfxStingerId(preset) ? { preset } : undefined;
-}
-
-/** 컷 BGM 전환 정규화 — 비어있지 않은 문자열(무드 id 또는 "silence")만 통과.
- *  무드 id 실존 여부는 소비자(findBgmMood)가 판별한다 — 작품 레벨 bgmMood와 같은 관용. */
-function readCutBgmShift(v: unknown): WorkCutFx["bgmShift"] {
-  if (!v || typeof v !== "object") return undefined;
-  const mood = (v as Record<string, unknown>).mood;
-  return typeof mood === "string" && mood !== "" ? { mood } : undefined;
-}
 
 /** 특정 컷(페이지)의 실효 효과 — 컷별 reveal이 ""면 작품 기본 reveal을 상속. */
 export function cutFx(fx: WorkFxSettings, index: number): WorkCutFx {
@@ -224,11 +97,6 @@ export const REVEAL_PRESETS: RevealPreset[] = [
   { id: "blur-in", label: "블러", description: "흐릿함에서 선명해지며 등장" },
 ];
 
-const REVEAL_IDS = new Set(REVEAL_PRESETS.map((p) => p.id));
-function isRevealId(v: unknown): v is string {
-  return typeof v === "string" && REVEAL_IDS.has(v);
-}
-
 export interface RevealStyle {
   opacity: number;
   transform: string;
@@ -278,11 +146,6 @@ export const EMPHASIS_PRESETS: EmphasisPreset[] = [
   { id: "pop", label: "팝", description: "통통 튀며 강조" },
   { id: "tilt", label: "기울임", description: "살짝 흔들리며 기울었다 바로" },
 ];
-
-const EMPHASIS_IDS = new Set(EMPHASIS_PRESETS.map((p) => p.id));
-function isEmphasisId(v: unknown): v is string {
-  return typeof v === "string" && EMPHASIS_IDS.has(v);
-}
 
 export interface EmphasisAnimation {
   keyframes: Keyframe[];
@@ -455,11 +318,6 @@ export const SFX_STINGER_PRESETS: SfxStingerPreset[] = [
   },
 ];
 
-const SFX_STINGER_IDS = new Set(SFX_STINGER_PRESETS.map((p) => p.id));
-function isSfxStingerId(v: unknown): v is string {
-  return typeof v === "string" && SFX_STINGER_IDS.has(v);
-}
-
 export function findSfxStingerPreset(id: string): SfxStingerPreset | undefined {
   return SFX_STINGER_PRESETS.find((p) => p.id === id);
 }
@@ -483,11 +341,6 @@ export const SEQ_MARK_ANIMS: SeqMarkAnimPreset[] = [
   { id: "zoompulse", label: "줌펄스", description: "두근 — 노란 테두리가 크게 두 번 맥동" },
   { id: "shake", label: "셰이크", description: "충격 — 붉은 테두리가 좌우로 부르르" },
 ];
-
-const SEQ_MARK_ANIM_IDS = new Set<string>(SEQ_MARK_ANIMS.map((p) => p.id));
-function isSeqMarkAnim(v: unknown): v is SeqMarkAnim {
-  return typeof v === "string" && SEQ_MARK_ANIM_IDS.has(v);
-}
 
 /** 마크 오버레이의 정적 룩(테두리 링/채움) — 애니메이션 전후엔 opacity 0이라 안 보인다. */
 export interface SeqMarkStyle {
@@ -696,11 +549,6 @@ export const AMBIENT_PRESETS: AmbientPreset[] = [
   { id: "stars", label: "별빛", description: "밤하늘·반짝이는 별", shape: "spark", density: 60, color: "rgba(235,240,255,0.95)", minSize: 1.5, maxSize: 4, speedY: -8, drift: 6, twinkle: true },
   { id: "dust", label: "먼지", description: "고요·떠다니는 먼지", shape: "dot", density: 44, color: "rgba(220,220,210,0.4)", minSize: 1.5, maxSize: 4, speedY: 10, drift: 16, twinkle: true },
 ];
-
-const AMBIENT_IDS = new Set(AMBIENT_PRESETS.map((p) => p.id));
-function isAmbientId(v: unknown): v is string {
-  return typeof v === "string" && AMBIENT_IDS.has(v);
-}
 
 export function findAmbientPreset(id: string): AmbientPreset | undefined {
   return AMBIENT_PRESETS.find((p) => p.id === id);

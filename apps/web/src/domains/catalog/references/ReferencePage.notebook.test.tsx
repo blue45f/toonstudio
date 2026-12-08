@@ -62,7 +62,7 @@ describe("ReferencePage recent searches & notebook curation tools", () => {
           savedAt: "2026-12-01T00:00:00.000Z",
           note: "액션 연출 참고",
           item: {
-            id: "kmas-1",
+            id: "kmas:1",
             title: "하늘의 검",
             subtitle: "",
             writer: "김작가",
@@ -79,7 +79,7 @@ describe("ReferencePage recent searches & notebook curation tools", () => {
           savedAt: "2026-12-04T00:00:00.000Z",
           note: "일상 톤 참고",
           item: {
-            id: "kmas-2",
+            id: "kmas:2",
             title: "가을 골목길",
             subtitle: "",
             writer: "이작가",
@@ -104,16 +104,16 @@ describe("ReferencePage recent searches & notebook curation tools", () => {
 
     const initialArticles = screen.getAllByTestId(/reference-note-item-/);
     expect(initialArticles).toHaveLength(2);
-    expect(initialArticles[0]?.getAttribute("data-testid")).toBe("reference-note-item-kmas-2");
+    expect(initialArticles[0]?.getAttribute("data-testid")).toBe("reference-note-item-kmas:2");
 
     fireEvent.click(screen.getByTestId("reference-notes-sort-title"));
     const byTitle = screen.getAllByTestId(/reference-note-item-/);
-    expect(byTitle[0]?.getAttribute("data-testid")).toBe("reference-note-item-kmas-2");
+    expect(byTitle[0]?.getAttribute("data-testid")).toBe("reference-note-item-kmas:2");
 
     fireEvent.click(screen.getByTestId("reference-notes-genre-무협"));
     const filteredArticles = screen.getAllByTestId(/reference-note-item-/);
     expect(filteredArticles).toHaveLength(1);
-    expect(filteredArticles[0]?.getAttribute("data-testid")).toBe("reference-note-item-kmas-1");
+    expect(filteredArticles[0]?.getAttribute("data-testid")).toBe("reference-note-item-kmas:1");
 
     fireEvent.click(screen.getByTestId("reference-copy-all-citations-btn"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));

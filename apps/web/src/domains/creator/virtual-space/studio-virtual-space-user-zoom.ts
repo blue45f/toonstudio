@@ -68,11 +68,11 @@ export function studioUserZoomFromWheel(
   return studioUserZoomClamp(level * WHEEL_STEP_RATIO ** notches);
 }
 
-/** 목표 배율로 지수 접근하는 한 걸음. 프레임 간격에 관계없이 같은 속도감을 낸다. */
+/** 목표 배율로 지수 접근하는 한 걸음. 프레임 드롭 시 워프를 막기 위해 0.05초 상한으로 보간한다. */
 export function studioUserZoomEase(current: number, target: number, deltaSeconds: number): number {
   const gap = target - current;
   if (Math.abs(gap) < SNAP_EPSILON) return target;
-  const dt = Math.min(0.1, Math.max(0, finiteOr(deltaSeconds, 0)));
+  const dt = Math.min(0.05, Math.max(0, finiteOr(deltaSeconds, 0)));
   const next = current + gap * (1 - Math.exp(-EASE_RATE * dt));
   return Math.abs(target - next) < SNAP_EPSILON ? target : next;
 }

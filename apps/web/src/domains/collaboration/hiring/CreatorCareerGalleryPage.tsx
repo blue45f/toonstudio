@@ -30,9 +30,9 @@ const SCOPE = "domains.collaboration.hiring.CreatorCareerGalleryPage";
 type RoleFilter = CreatorHiringRole | "all";
 
 type CareerGalleryProofModeId =
-  | "kitsu-cut-credit-hash"
-  | "cara-c2pa-human-stroke"
-  | "artstation-3d-lt-breakdown"
+  | "episode-cut-credit-hash"
+  | "stroke-provenance-proof"
+  | "layer-stage-breakdown"
   | "kocca-standard-career-cert";
 
 type CareerGalleryVerifyDepthId =
@@ -56,7 +56,7 @@ export function CreatorCareerGalleryPage() {
   const [refresh, setRefresh] = useState(0);
   const [roleFilter, setRoleFilter] = useState<RoleFilter>(() => parseRoleFilter(searchParams.get("role")));
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "");
-  const [proofMode, setProofMode] = useState<CareerGalleryProofModeId>("kitsu-cut-credit-hash");
+  const [proofMode, setProofMode] = useState<CareerGalleryProofModeId>("episode-cut-credit-hash");
   const [verifyDepth, setVerifyDepth] = useState<CareerGalleryVerifyDepthId>("peer-confirmed");
   const confirmations = useCareerPublicConfirmations(items);
 
@@ -77,35 +77,35 @@ export function CreatorCareerGalleryPage() {
     summary: string;
   }[] = [
     {
-      id: "kitsu-cut-credit-hash",
-      label: bt("Kitsu 컷·샷 담당 해시", "Kitsu Cut & Shot Credit Hash"),
+      id: "episode-cut-credit-hash",
+      label: bt("회차별 컷·샷 담당 해시", "Episode Cut & Shot Credit Hash"),
       summary: bt(
-        "CGWire Kitsu 회차별 컷 할당 로그·타임코드 기여율 증빙",
-        "CGWire Kitsu per-episode cut assignment log & timecode contribution proof",
+        "회차별 컷 할당 로그·타임코드 기여율 증빙",
+        "Per-episode cut assignment log & timecode contribution proof",
       ),
     },
     {
-      id: "cara-c2pa-human-stroke",
-      label: bt("Cara·C2PA 필압 스트로크 증명", "Cara & C2PA Human Stroke Proof"),
+      id: "stroke-provenance-proof",
+      label: bt("직접 작화·필압 스트로크 증명", "Human Stroke & C2PA Provenance Proof"),
       summary: bt(
-        "Cara No-AI 기준 및 C2PA 드로잉 타임랩스·원본 브러시 스트로크 서명",
-        "Cara No-AI standard & C2PA drawing timelapse/brush stroke provenance signature",
+        "C2PA 드로잉 타임랩스·원본 브러시 스트로크 서명",
+        "C2PA drawing timelapse & original brush stroke provenance signature",
       ),
     },
     {
-      id: "artstation-3d-lt-breakdown",
-      label: bt("ArtStation·Behance 레이어 분해도", "ArtStation & Behance Layer Breakdown"),
+      id: "layer-stage-breakdown",
+      label: bt("단계별 레이어 분해도", "Stage-by-Stage Layer Breakdown"),
       summary: bt(
-        "ArtStation Pro·Behance 방식 러프→선화→명암→3D 배경 LT 단계별 분해 뷰",
-        "ArtStation Pro & Behance rough → line → shade → 3D LT background breakdown",
+        "러프→선화→명암→3D 배경 LT 단계별 작업 과정 분해 뷰",
+        "Rough → line → shade → 3D LT background stage breakdown view",
       ),
     },
     {
       id: "kocca-standard-career-cert",
-      label: bt("KOCCA 표준계약·경력 증명", "KOCCA Standard Contract & Career Cert"),
+      label: bt("표준계약·공식 크레딧 증명", "Standard Contract & Career Cert"),
       summary: bt(
-        "KOCCA 만화·웹툰 표준계약서 직무 범위 및 정식 크레딧 등재 이력 매칭",
-        "KOCCA webtoon standard contract role scope & official episode credit matching",
+        "웹툰 표준계약서 직무 범위 및 정식 연재 크레딧 등재 이력 매칭",
+        "Webtoon standard contract role scope & official episode credit matching",
       ),
     },
   ];
@@ -200,19 +200,19 @@ export function CreatorCareerGalleryPage() {
       <Link className={`${collabButton} min-h-11`} href="/collaborate">구인·의뢰로 돌아가기</Link>
       <CareerGalleryHero items={items} failed={error !== ""} />
       <section
-        data-testid="career-gallery-rea-proof-bar"
+        data-testid="career-gallery-proof-bar"
         aria-label={bt(
           "창작자 포트폴리오 크레딧 및 레이어 계보 검증 인스펙터",
           "Creator Portfolio Credit & Layer Provenance Inspector",
         )}
-        className="rounded-2xl border border-line bg-panel p-4 sm:p-5"
+        className="rounded-2xl border border-line bg-panel p-4 sm:p-5 [word-break:keep-all]"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold tracking-wider text-accent uppercase">
               {bt(
-                "REA PORTFOLIO CREDIT & LAYER PROVENANCE · 커리어 증빙 인스펙터",
-                "REA PORTFOLIO CREDIT & LAYER PROVENANCE · CAREER PROOF INSPECTOR",
+                "포트폴리오 크레딧 · 레이어 이력 검증",
+                "PORTFOLIO CREDIT & LAYER PROVENANCE INSPECTOR",
               )}
             </p>
             <h2 className="mt-1 text-sm font-bold text-fg sm:text-base">
@@ -224,7 +224,7 @@ export function CreatorCareerGalleryPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-line bg-card px-3 py-1 text-[11px] font-semibold text-fg-2">
-              ArtStation Pro · Behance · Cara · CGWire Kitsu · KOCCA
+              {bt("컷 기여도 · C2PA · 레이어 해시 · 표준계약", "Cut Credit · C2PA · Layer Hash · Contract")}
             </span>
             {items && items.length > 0 ? (
               <button
@@ -250,7 +250,7 @@ export function CreatorCareerGalleryPage() {
                 <button
                   key={item.id}
                   type="button"
-                  data-testid={`career-gallery-rea-mode-${item.id}`}
+                  data-testid={`career-gallery-proof-mode-${item.id}`}
                   aria-pressed={proofMode === item.id}
                   onClick={() => setProofMode(item.id)}
                   className={cn(
@@ -275,7 +275,7 @@ export function CreatorCareerGalleryPage() {
                 <button
                   key={item.id}
                   type="button"
-                  data-testid={`career-gallery-rea-depth-${item.id}`}
+                  data-testid={`career-gallery-proof-depth-${item.id}`}
                   aria-pressed={verifyDepth === item.id}
                   onClick={() => setVerifyDepth(item.id)}
                   className={cn(
@@ -293,7 +293,7 @@ export function CreatorCareerGalleryPage() {
         </div>
 
         <div
-          data-testid="career-gallery-rea-proof-status"
+          data-testid="career-gallery-proof-status"
           className="mt-3 rounded-xl border border-line bg-card px-3.5 py-2.5 text-xs leading-relaxed text-fg-2"
         >
           <span className="font-bold text-fg">{activeProofMode.label}</span>
@@ -306,8 +306,8 @@ export function CreatorCareerGalleryPage() {
           {" ("}
           <span>
             {bt(
-              "벤치마크: ArtStation Pro, Behance, Cara, CGWire Kitsu, KOCCA",
-              "Benchmarks: ArtStation Pro, Behance, Cara, CGWire Kitsu, KOCCA",
+              "검증 기준: 회차 크레딧 · C2PA 작화 서명 · 레이어 해시 · 표준계약",
+              "Standards: Episode Credit, C2PA Provenance, Layer Hash, Standard Contract",
             )}
           </span>
           {")"}

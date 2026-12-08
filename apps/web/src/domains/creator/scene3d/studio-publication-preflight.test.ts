@@ -4,8 +4,11 @@ import { createDefaultCreatorCommunityMetadata } from "@/shared/lib/creator-comm
 import { createDefaultCreatorPublicationDirective } from "@/shared/lib/creator-publication-contract";
 
 import {
+  extractRightsBomFromPublicationDocument,
+  formatStudioPreflightIssueSummary,
   formatStudioPublicationLocalDateTime,
   parseStudioPublicationTags,
+  resolveStudioPublicationErrorStep,
   resolveStudioPublicationSchedule,
   suggestStudioPublicationSocialMetadata,
   validateStudioPublicationPreflight,
@@ -253,5 +256,70 @@ describe("validateStudioPublicationPreflight", () => {
     expect(result.warnings.map((issue) => issue.code)).toContain(
       "PAGED_EXTREME_ASPECT_RATIO",
     );
+  });
+
+  it("blocks public publication on non-commercial Rights BOM assets and expired rentals", () => {
+    const result = validateStudioPublicationPreflight({
+      ...validInput(),
+      rightsBomItems: [
+        {
+          id: "tex-nc",
+          name: "외부 웹 텍스처 팩",
+          category: "texture",
+          author: "FreePack",
+          license: "CC-BY-NC-4.0",
+        },
+        {
+          id: "font-by",
+          name: "표기형 폰트",
+          category: "font",
+          author: "Designer",
+          license: "CC-BY-4.0",
+        },
+      ],
+      rightsBomReceipts: [
+        {
+          id: "bg-rent-1",
+          name: "대여 3D 카페 배경",
+          license: "Commercial-Rental",
+          expiresAtMs: now.getTime() - 60_000,
+        },
+      ],
+    });
+
+    expect(result.canPublish).toBe(false);
+    expect(result.errors.map((issue) => issue.code)).toEqual(
+      expect.arrayContaining(["NON_COMMERCIAL_BLOCK", "RENTAL_EXPIRED_BLOCK"]),
+    );
+    expect(result.warnings.map((issue) => issue.code)).toContain(
+      "RIGHTS_ATTRIBUTION_RECOMMENDED",
+    );
+  });
+
+  it("extracts Rights BOM metadata safely from publication documents and routes steps accurately", () => {
+    const extracted = extractRightsBomFromPublicationDocument({
+      rightsBom: [
+        { id: "a-1", name: "옥상 세트", category: "3d", author: "Toon", license: "CC0" },
+      ],
+      rightsBomReceipts: [
+        { id: "r-1", name: "임시 소품", license: "Rental", expiresAtMs: now.getTime() - 10 },
+      ],
+    });
+    expect(extracted.rightsBomItems).toHaveLength(1);
+    expect(extracted.rightsBomReceipts).toHaveLength(1);
+
+    const contentErrorResult = validateStudioPublicationPreflight({
+      ...validInput(),
+      title: "",
+    });
+    expect(resolveStudioPublicationErrorStep(contentErrorResult.errors)).toBe("content");
+
+    const rightsErrorResult = validateStudioPublicationPreflight({
+      ...validInput(),
+      rightsBomReceipts: extracted.rightsBomReceipts,
+    });
+    expect(resolveStudioPublicationErrorStep(rightsErrorResult.errors)).toBe("distribution");
+    const summary = formatStudioPreflightIssueSummary(rightsErrorResult.errors[0]!);
+    expect(summary.categoryKo).toBe("라이선스 기간 만료");
   });
 });

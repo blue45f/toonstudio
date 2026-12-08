@@ -26,7 +26,7 @@ describe("StudioPitchDocumentCard", () => {
   it("saves a trimmed document written in the planning form", () => {
     const { onSave } = renderCard();
 
-    fireEvent.change(screen.getByRole("textbox", { name: "로그라인 (한 문장)" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "한 줄 소개" }), {
       target: { value: "  꿈 상담사의 이야기  " },
     });
     fireEvent.click(screen.getByRole("button", { name: "캐릭터 추가" }));
@@ -48,8 +48,8 @@ describe("StudioPitchDocumentCard", () => {
     // 상태 갱신 함수는 이벤트 핸들러가 끝난 뒤 렌더 단계로 미뤄질 수 있다. 이때 갱신 함수 안에서
     // event.currentTarget 을 읽으면 이미 null 이라 두 번째 입력부터 예외가 났다.
     const { onSave } = renderCard();
-    const logline = screen.getByRole("textbox", { name: "로그라인 (한 문장)" });
-    const synopsis = screen.getByRole("textbox", { name: "시놉시스" });
+    const logline = screen.getByRole("textbox", { name: "한 줄 소개" });
+    const synopsis = screen.getByRole("textbox", { name: "전체 줄거리" });
     const cadence = screen.getByRole("textbox", { name: "연재 주기" });
     const episodeCount = screen.getByRole("textbox", { name: "목표 회차" });
     const outline = screen.getByRole("textbox", { name: "시즌 구성" });
@@ -81,7 +81,7 @@ describe("StudioPitchDocumentCard", () => {
     const applyButton = screen.getByRole("button", { name: "슬라이드로 반영" });
     expect((applyButton as HTMLButtonElement).disabled).toBe(true);
 
-    fireEvent.change(screen.getByRole("textbox", { name: "시놉시스" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "전체 줄거리" }), {
       target: { value: "꿈을 대신 꾸는 상담소의 이야기" },
     });
     expect((applyButton as HTMLButtonElement).disabled).toBe(false);

@@ -175,6 +175,26 @@ describe("StudioLtConvertDialog", () => {
     expect(toneTab.getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("실시간 3층 분리 SVG 미리보기(외곽선+먹베타+스크린톤)가 옵션 변경에 즉시 반응한다", () => {
+    renderDialog();
+    const preview = screen.getByTestId("lt-three-layer-stack-preview");
+    const svg = preview.querySelector('svg[data-visual-glyph="lt-three-layer-stack"]');
+    expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    expect(svg?.getAttribute("data-extract-black-fill")).toBe("false");
+    expect(svg?.getAttribute("data-screentone")).toBe("false");
+
+    fireEvent.change(screen.getByLabelText("선 굵기"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("톤 농도"), { target: { value: "8" } });
+    fireEvent.click(screen.getByLabelText("먹베타 추출"));
+    fireEvent.click(screen.getByLabelText("도트 스크린톤"));
+
+    const updated = preview.querySelector('svg[data-visual-glyph="lt-three-layer-stack"]');
+    expect(updated?.getAttribute("data-line-thickness")).toBe("5");
+    expect(updated?.getAttribute("data-tone-density")).toBe("8");
+    expect(updated?.getAttribute("data-extract-black-fill")).toBe("true");
+    expect(updated?.getAttribute("data-screentone")).toBe("true");
+  });
+
   it("선 세선화(NMS)와 먹베타 추출 체크박스 및 먹베타 임계값 슬라이더가 동작한다", () => {
     renderDialog();
     const nmsCheckbox = screen.getByLabelText("선 세선화 (NMS)") as HTMLInputElement;

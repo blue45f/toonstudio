@@ -187,7 +187,7 @@ export function ApiKeyHubPage() {
       <header className="mb-7 mt-3" data-site-page-header-size="default">
         <div className="max-w-3xl">
             <p className="eyebrow flex items-center gap-1.5 text-accent">
-              <KeyRound size={14} aria-hidden /> API KEY HUB
+              <KeyRound size={14} aria-hidden /> {ko ? "외부 서비스 키 관리" : "API KEY HUB"}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2.5">
               <h1 className="text-[length:var(--site-task-heading-size)] font-bold leading-[1.2] tracking-[-0.025em] text-fg">
@@ -359,13 +359,24 @@ export function ApiKeyHubPage() {
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
             <ShieldCheck size={18} aria-hidden />
           </span>
-          <div>
+          <div className="min-w-0 flex-1">
             <h2 className="font-bold text-fg">{ko ? "키는 내 브라우저에만" : "Keys stay in your browser"}</h2>
-            <p className="mt-1 text-sm leading-6 text-fg-2">
+            <p className="mt-1 text-sm leading-6 text-fg-2 [word-break:keep-all]">
               {ko
                 ? "AI 키는 메모리 전용 또는 암호화 보관함에, Unsplash·Resend·fal 키는 현재 탭 세션에만 저장돼요. 키가 서버에 보관되지는 않지만, Resend 키는 뉴스레터 발송 순간에만 서버 릴레이로 한 번 전달되고, fal 키는 학습·생성 순간에 브라우저에서 fal로 직접 전송돼요. 키를 다른 사람과 공유하지 마세요."
                 : "AI keys live in memory or an encrypted vault; the Unsplash, Resend and fal keys live in this tab's session only. Keys are never stored on ToonStudio servers, though the Resend key is passed to the sending relay once, at the moment you send a newsletter, and the fal key is sent from your browser directly to fal when you train or generate. Never share your keys."}
             </p>
+            <svg viewBox="0 0 600 56" className="mt-3 w-full max-w-2xl" aria-hidden="true">
+              <rect x="0" y="6" width="188" height="44" rx="10" fill="var(--color-card)" stroke="var(--color-good)" strokeOpacity="0.5" strokeWidth="1.2" />
+              <text x="94" y="24" textAnchor="middle" fill="var(--color-good)" fontSize="10" fontWeight="700">{ko ? "1. 메모리 전용" : "1. Memory Only"}</text>
+              <text x="94" y="39" textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5">{ko ? "새로고침 시 즉시 소멸" : "Cleared on reload"}</text>
+              <rect x="206" y="6" width="188" height="44" rx="10" fill="var(--color-card)" stroke="var(--color-accent)" strokeOpacity="0.5" strokeWidth="1.2" />
+              <text x="300" y="24" textAnchor="middle" fill="var(--color-accent)" fontSize="10" fontWeight="700">{ko ? "2. 현재 탭 세션" : "2. Tab Session"}</text>
+              <text x="300" y="39" textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5">{ko ? "탭 종료 시 자동 폐기" : "Cleared on tab close"}</text>
+              <rect x="412" y="6" width="188" height="44" rx="10" fill="var(--color-card)" stroke="var(--color-line-strong)" strokeWidth="1.2" />
+              <text x="506" y="24" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontWeight="700">{ko ? "3. 암호화 보관함" : "3. Encrypted Vault"}</text>
+              <text x="506" y="39" textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5">{ko ? "서버 저장 없이 로컬 암복호" : "Client-side sealed vault"}</text>
+            </svg>
           </div>
         </div>
       </section>

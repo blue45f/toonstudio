@@ -280,6 +280,10 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
       );
       if (placements.length > 0) {
         const nextCustomModels = [...current.customModels, ...placements];
+        ctx.physicsRuntimeSourceRef.current = {
+          ...current,
+          customModels: nextCustomModels,
+        };
         ctx.commitImmediateHistoryTransition(
           current.primitives,
           nextCustomModels,

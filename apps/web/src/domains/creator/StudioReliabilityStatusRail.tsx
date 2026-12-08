@@ -26,6 +26,7 @@
  *    role="status" · aria-live 와 함께 스스로 튀어나온다.
  */
 
+import { HardDrive, RefreshCw, ShieldCheck, Wifi, WifiOff } from "lucide-react";
 import { r3c07StatusText } from "./status-i18n/studio-panel-status-i18n-r3c07-core";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -138,6 +139,15 @@ function SignalRow({ signal }: { signal: StudioReliabilitySignal }) {
       aria-live="polite"
       className={`pointer-events-auto flex w-full max-w-[min(30rem,100%)] min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1.5 text-xs shadow-sm ${levelClassName(signal.level)}`}
     >
+      {signal.level === "failed" ? (
+        <WifiOff className="size-3.5 shrink-0" aria-hidden="true" />
+      ) : signal.level === "ok" ? (
+        <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+      ) : signal.channel === "storage" || signal.channel === "save" ? (
+        <HardDrive className="size-3.5 shrink-0" aria-hidden="true" />
+      ) : (
+        <RefreshCw className="size-3.5 shrink-0" aria-hidden="true" />
+      )}
       <span className="min-w-0 flex-1 font-semibold leading-relaxed">{signal.title}</span>
       {signal.detail ? (
         <span className="min-w-0 basis-full text-xs font-medium opacity-80">
@@ -210,13 +220,63 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
         : "quiet";
 
   const quietLauncher = drawing && (tone === "quiet" || tone === "ok");
+  const pipelineTitle = drawing
+    ? bt("로컬 원고 · 기기 캐시 · 복구 스냅샷", "Local draft · Device cache · Recovery snapshot")
+    : "로컬 원고 · OPFS 캐시 · 복구 스냅샷";
+  const cacheStageLabel = drawing ? bt("기기 캐시", "Device cache") : "OPFS 캐시";
+
   const detail = (
           <div
             id={RELIABILITY_DETAIL_ID}
             data-studio-reliability-detail
             className="pointer-events-auto w-full max-w-[min(20rem,100%)] rounded-xl border border-line/60 bg-panel/95 p-2.5 text-xs shadow-lg"
           >
-            <p className="mb-1.5 font-bold text-fg-2">{drawing ? bt("기기와 작업 상태", "Device and work status") : "저장·GPU·저장소 상태"}</p>
+            <div className="mb-2 flex items-center gap-2 rounded-lg border border-line/70 bg-card/85 p-2">
+              <img
+                src="/brand/workflow-20260928/recovery-640.webp"
+                alt={drawing ? bt("저장 및 복구 준비 상태", "Save and recovery readiness") : "오프라인 저장 및 복구 흐름"}
+                loading="lazy"
+                decoding="async"
+                className="size-9 shrink-0 rounded-md border border-line/70 object-cover"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1 font-semibold text-fg [word-break:keep-all]">
+                  {tone === "failed" ? (
+                    <WifiOff className="size-3.5 shrink-0 text-bad" aria-hidden="true" />
+                  ) : tone === "degraded" ? (
+                    <RefreshCw className="size-3.5 shrink-0 text-warn" aria-hidden="true" />
+                  ) : (
+                    <Wifi className="size-3.5 shrink-0 text-good" aria-hidden="true" />
+                  )}
+                  <span className="truncate">{pipelineTitle}</span>
+                </div>
+                <svg
+                  viewBox="0 0 216 32"
+                  role="img"
+                  aria-label={pipelineTitle}
+                  className="mt-1 h-7 w-full rounded border border-line/60 bg-panel"
+                >
+                  <line x1={62} y1={16} x2={76} y2={16} stroke="var(--color-line-strong)" strokeWidth={1.2} strokeDasharray="2 2" />
+                  <line x1={138} y1={16} x2={152} y2={16} stroke="var(--color-line-strong)" strokeWidth={1.2} strokeDasharray="2 2" />
+                  <rect x={4} y={5} width={58} height={22} rx={4} fill="var(--color-accent)" fillOpacity={0.14} stroke="var(--color-accent)" strokeWidth={1} />
+                  <text x={33} y={19} textAnchor="middle" fill="var(--color-fg)" fontSize={8}>
+                    로컬 원고
+                  </text>
+                  <rect x={76} y={5} width={62} height={22} rx={4} fill={status.storage ? "var(--color-warn)" : "var(--color-good)"} fillOpacity={0.14} stroke={status.storage ? "var(--color-warn)" : "var(--color-good)"} strokeWidth={1} />
+                  <text x={107} y={19} textAnchor="middle" fill="var(--color-fg)" fontSize={8}>
+                    {cacheStageLabel}
+                  </text>
+                  <rect x={152} y={5} width={60} height={22} rx={4} fill="var(--color-cool)" fillOpacity={0.14} stroke="var(--color-cool)" strokeWidth={1} />
+                  <text x={182} y={19} textAnchor="middle" fill="var(--color-fg)" fontSize={8}>
+                    복구 스냅샷
+                  </text>
+                </svg>
+              </div>
+            </div>
+            <p className="mb-1.5 flex items-center gap-1.5 font-bold text-fg-2">
+              <HardDrive className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+              <span>{drawing ? bt("기기와 작업 상태", "Device and work status") : "저장·GPU·저장소 상태"}</span>
+            </p>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
               {RELIABILITY_CHANNEL_LABELS.map(([channel, label]) => (
                 <div key={channel} className="contents">
@@ -271,13 +331,16 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
           aria-live="polite"
           className="pointer-events-auto flex w-full max-w-[min(30rem,100%)] flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/40 bg-warning-soft/30 p-2.5 text-xs text-warning shadow-sm"
         >
-          <span className="min-w-0 flex-1 leading-relaxed">
-            <strong className="font-bold">안전 모드</strong>
-            <span className="ml-1.5 font-medium">
-              그림과 문서는 그대로예요. 화질과 속도만 낮췄어요.
-            </span>
-            <span className="mt-1 block text-xs font-medium opacity-85">
-              {safeMode.reasons.map(describeStudioSafeModeReason).join(" · ")}
+          <span className="flex min-w-0 flex-1 items-start gap-1.5 leading-relaxed">
+            <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <strong className="font-bold">안전 모드</strong>
+              <span className="ml-1.5 font-medium">
+                그림과 문서는 그대로예요. 화질과 속도만 낮췄어요.
+              </span>
+              <span className="mt-1 block text-xs font-medium opacity-85">
+                {safeMode.reasons.map(describeStudioSafeModeReason).join(" · ")}
+              </span>
             </span>
           </span>
           <button

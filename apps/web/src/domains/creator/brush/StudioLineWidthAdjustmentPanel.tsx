@@ -3,8 +3,10 @@
  * Uses ToonStudio task language and the shared Studio visual tokens.
  */
 
-import { Check, Edit3, RotateCcw, Scissors, SlidersHorizontal } from "lucide-react";
+import { Check, Edit3, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
+
+import { VectorIntersectionEraseIcon } from "../components/StudioDrawingConceptIcons";
 
 import {
   calculateAdjustedStrokeWidth,
@@ -138,7 +140,7 @@ export function StudioLineWidthAdjustmentPanel({
                 : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-fg",
             )}
           >
-            <Scissors size={11} aria-hidden />
+            <VectorIntersectionEraseIcon className="size-3.5 shrink-0" />
             <span>{eraseToIntersectionActive ? "켜짐" : "켜기"}</span>
           </button>
         </div>
@@ -183,8 +185,8 @@ export function StudioLineWidthAdjustmentPanel({
       {/* Segment Range Tabs (Whole line vs Start / Middle / End non-destructive taper) */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-xs text-fg-3">
-          <span>편집 구간 (벡터 정점 유지)</span>
-          <span>{segment === "all" ? "선 전체" : `${SEGMENT_TABS.find((t) => t.id === segment)?.label ?? ""} 부분 변조`}</span>
+          <span>편집 구간 (선 모양 유지)</span>
+          <span>{segment === "all" ? "선 전체" : `${SEGMENT_TABS.find((t) => t.id === segment)?.label ?? ""} 부분만 조절`}</span>
         </div>
         <div
           role="group"

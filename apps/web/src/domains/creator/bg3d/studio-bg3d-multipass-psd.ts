@@ -23,6 +23,10 @@
 import { writePsdUint8Array, type BlendMode, type Layer, type Psd } from "ag-psd";
 
 import {
+  tryWasmCrc32IeeeU8,
+  tryWasmPackbitsRleEncode,
+} from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+import {
   STUDIO_BG3D_SHOT_PSD_MAX_AGGREGATE_LAYER_PIXELS,
   STUDIO_BG3D_SHOT_PSD_MAX_CANVAS_PIXELS,
   STUDIO_BG3D_SHOT_PSD_MAX_LAYERS,
@@ -519,4 +523,47 @@ export function multiPassPsdResultMessage(receipt: Bg3dMultiPassPsdReceipt): str
   if (receipt.includedCharacter) parts.push("캐릭터 합성 포함");
   if (receipt.skipped.length > 0) parts.push(`건너뜀 ${receipt.skipped.length}건`);
   return parts.join(" · ");
+}
+
+/** PSD 채널 바이트 스트림의 PackBits RLE 압축 (Rust WASM64/32 우선, 미예열 시 JS 폴백). */
+export function encodeMultiPassPsdChannelPackbits(channelBytes: Uint8Array): Uint8Array {
+  if (channelBytes.length === 0) return new Uint8Array(0);
+  const wasm = tryWasmPackbitsRleEncode(channelBytes);
+  if (wasm) return wasm;
+  const out = new Uint8Array(channelBytes.length + Math.ceil(channelBytes.length / 128) + 4);
+  let i = 0, o = 0;
+  while (i < channelBytes.length) {
+    let run = 1;
+    while (i + run < channelBytes.length && run < 128 && channelBytes[i + run] === channelBytes[i]) run += 1;
+    if (run >= 3) {
+      out[o++] = (257 - run) & 0xff;
+      out[o++] = channelBytes[i]!;
+      i += run;
+    } else {
+      const start = i;
+      let lit = 0;
+      while (i < channelBytes.length && lit < 128) {
+        if (i + 2 < channelBytes.length && channelBytes[i] === channelBytes[i + 1] && channelBytes[i] === channelBytes[i + 2]) break;
+        i += 1;
+        lit += 1;
+      }
+      if (lit === 0) { lit = 1; i += 1; }
+      out[o++] = (lit - 1) & 0xff;
+      out.set(channelBytes.subarray(start, start + lit), o);
+      o += lit;
+    }
+  }
+  return out.subarray(0, o).slice();
+}
+
+/** 생성된 멀티패스 PSD 바이트의 IEEE CRC32 무결성 체크섬 (Rust WASM64/32 우선, 미예열 시 JS 폴백). */
+export function computeMultiPassPsdCrc32(psdBytes: Uint8Array): number {
+  const wasm = tryWasmCrc32IeeeU8(psdBytes, 0);
+  if (wasm !== null) return wasm >>> 0;
+  let crc = 0xffffffff;
+  for (let i = 0; i < psdBytes.length; i += 1) {
+    crc ^= psdBytes[i]!;
+    for (let b = 0; b < 8; b += 1) crc = (crc & 1) !== 0 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
+  }
+  return (~crc) >>> 0;
 }

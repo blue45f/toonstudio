@@ -198,7 +198,7 @@ export function IntegrationCenterPage() {
         {[
           [ko ? "전체 공급자" : "Providers", counters.total],
           [ko ? "즉시 사용 가능" : "Ready", counters.ready],
-          [ko ? "수동 완주" : "Manual handoff", counters.manual],
+          [ko ? "직접 업로드" : "Manual upload", counters.manual],
           [ko ? "설정·승인 대기" : "Pending", counters.pending],
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded-2xl border border-line bg-card p-4">
@@ -215,11 +215,24 @@ export function IntegrationCenterPage() {
           </span>
           <div>
             <h2 className="font-bold text-fg">{ko ? "안전한 연동 원칙" : "Safe integration policy"}</h2>
-            <p className="mt-1 text-sm leading-6 text-fg-2">
+            <p className="mt-1 text-sm leading-6 text-fg-2 [word-break:keep-all]">
               {ko
                 ? "공식 OAuth·API·서명 Webhook만 사용하고, 외부 서비스 비밀번호 저장과 비공식 브라우저 자동화는 제공하지 않아요. 키가 없거나 승인이 끝나지 않은 공급자는 실행하지 않아요."
                 : "Only official OAuth, APIs and signed webhooks are used. Password storage and unofficial browser automation are excluded, and inactive providers never execute."}
             </p>
+            <svg viewBox="0 0 600 56" className="mt-3 w-full max-w-2xl" aria-hidden="true">
+              <rect x="0" y="6" width="182" height="44" rx="10" fill="var(--color-card)" stroke="var(--color-line)" strokeWidth="1.2" />
+              <text x="91" y="25" textAnchor="middle" fill="var(--color-accent)" fontSize="10" fontWeight="700">1. {ko ? "연결 방식 선택" : "Connect"}</text>
+              <text x="91" y="40" textAnchor="middle" fill="var(--color-fg-2)" fontSize="10">{ko ? "계정 로그인 · 키 · 직접 업로드" : "OAuth · Key · Upload"}</text>
+              <path d="M188 28 L203 28 M199 24 L203 28 L199 32" fill="none" stroke="var(--color-line-strong)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              <rect x="209" y="6" width="182" height="44" rx="10" fill="var(--color-card)" stroke="var(--color-line)" strokeWidth="1.2" />
+              <text x="300" y="25" textAnchor="middle" fill="var(--color-accent)" fontSize="10" fontWeight="700">2. {ko ? "권한·설정 점검" : "Verify Scope"}</text>
+              <text x="300" y="40" textAnchor="middle" fill="var(--color-fg-2)" fontSize="10">{ko ? "필요 권한과 저장 경로 확인" : "Scoped access check"}</text>
+              <path d="M397 28 L412 28 M408 24 L412 28 L408 32" fill="none" stroke="var(--color-line-strong)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              <rect x="418" y="6" width="182" height="44" rx="10" fill="var(--color-good)" fillOpacity="0.12" stroke="var(--color-good)" strokeOpacity="0.55" strokeWidth="1.2" />
+              <text x="509" y="25" textAnchor="middle" fill="var(--color-good)" fontSize="10" fontWeight="700">3. {ko ? "안전 실행·전달" : "Safe Handoff"}</text>
+              <text x="509" y="40" textAnchor="middle" fill="var(--color-fg)" fontSize="10">{ko ? "실행 영수증 또는 파일 내보내기" : "Receipt or ZIP export"}</text>
+            </svg>
           </div>
         </div>
       </section>
@@ -268,7 +281,7 @@ export function IntegrationCenterPage() {
           >
             <option value={ALL}>{ko ? "모든 상태" : "All states"}</option>
             <option value="ready">{ko ? "사용 가능" : "Ready"}</option>
-            <option value="manual">{ko ? "수동 완주" : "Manual"}</option>
+            <option value="manual">{ko ? "직접 업로드" : "Manual upload"}</option>
             <option value="configuration-required">{ko ? "설정 필요" : "Configuration required"}</option>
             <option value="approval-required">{ko ? "승인 필요" : "Approval required"}</option>
           </select>

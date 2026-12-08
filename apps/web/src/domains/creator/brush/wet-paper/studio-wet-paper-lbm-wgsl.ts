@@ -24,7 +24,7 @@ export const STUDIO_WET_PAPER_LBM_WGSL_PARAM_FIELDS = Object.freeze([
   "width",
   "height",
   "cells",
-  "pad0",
+  "gravity_x",
   "rhoDry",
   "pinThreshold",
   "halfInvRhoFull",
@@ -36,7 +36,7 @@ export const STUDIO_WET_PAPER_LBM_WGSL_PARAM_FIELDS = Object.freeze([
   "edgeFlow",
   "indicatorFull",
   "waterEps",
-  "pad1",
+  "gravity_y",
 ] as const);
 
 export const STUDIO_WET_PAPER_LBM_WGSL_WORKGROUP_SIZE = 64;
@@ -80,7 +80,10 @@ export type StudioWetPaperLbmKernelParams = Pick<
   WetPaperKernel,
   "rhoFull" | "rhoDry" | "pinThreshold" | "surfaceTension" | "uMax" | "aMax" | "capillaryForce" | "slopeForce" | "edgeFlow"
   | "blurFull" | "waterEps"
->;
+> & {
+  readonly gravityAx?: number;
+  readonly gravityAy?: number;
+};
 
 /**
  * 균일 버퍼 64 B. 필드 순서는 STUDIO_WET_PAPER_LBM_WGSL_PARAM_FIELDS 이고, CPU 물 패스처럼 halfInvRhoFull = 0.5 / rhoFull,
@@ -93,6 +96,7 @@ export function packStudioWetPaperLbmParams(width: number, height: number, kerne
   u32[1] = height;
   u32[2] = width * height;
   u32[3] = 0;
+  f32[3] = kernel.gravityAx ?? 0;
   f32[4] = kernel.rhoDry;
   f32[5] = kernel.pinThreshold;
   f32[6] = 0.5 / kernel.rhoFull;
@@ -104,7 +108,7 @@ export function packStudioWetPaperLbmParams(width: number, height: number, kerne
   f32[12] = kernel.edgeFlow;
   f32[13] = kernel.blurFull;
   f32[14] = kernel.waterEps;
-  f32[15] = 0;
+  f32[15] = kernel.gravityAy ?? 0;
   return data;
 }
 
@@ -130,7 +134,7 @@ struct WetPaperLbmParams {
   width: u32,
   height: u32,
   cells: u32,
-  pad0: u32,
+  gravity_x: f32,
   rho_dry: f32,
   pin_threshold: f32,
   half_inv_rho_full: f32,
@@ -142,7 +146,7 @@ struct WetPaperLbmParams {
   edge_flow: f32,
   indicator_full: f32,
   water_eps: f32,
-  pad1: f32,
+  gravity_y: f32,
 }
 
 @group(0) @binding(0) var<uniform> params: WetPaperLbmParams;
@@ -283,10 +287,12 @@ fn wet_paper_lbm_step(@builtin(global_invocation_id) gid: vec3<u32>) {
   var accel = vec2<f32>(
     -params.capillary_force * 0.5 * (capillary_at(east) * inv_capacity_at(east) - capillary_at(west) * inv_capacity_at(west))
       - params.slope_force * 0.5 * (paper_height_at(east) - paper_height_at(west))
-      - params.edge_flow * 0.5 * (indicator(east) - indicator(west)),
+      - params.edge_flow * 0.5 * (indicator(east) - indicator(west))
+      + params.gravity_x,
     -params.capillary_force * 0.5 * (capillary_at(south) * inv_capacity_at(south) - capillary_at(north) * inv_capacity_at(north))
       - params.slope_force * 0.5 * (paper_height_at(south) - paper_height_at(north))
-      - params.edge_flow * 0.5 * (indicator(south) - indicator(north)),
+      - params.edge_flow * 0.5 * (indicator(south) - indicator(north))
+      + params.gravity_y,
   );
   accel = clamp_magnitude(accel, params.a_max);
 

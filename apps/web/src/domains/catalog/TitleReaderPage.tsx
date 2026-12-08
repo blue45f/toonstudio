@@ -307,7 +307,7 @@ function ReaderShell({
   );
   const episodeWindowStart = Math.max(0, publishedEpisodes.indexOf(episode) - 12);
   const quickEpisodes = publishedEpisodes.slice(episodeWindowStart, episodeWindowStart + 24);
-  const chipClass = "reader-chip min-h-11 min-h-12 [min-block-size:3rem]! [min-inline-size:3rem]! rounded-full border px-3 font-semibold [word-break:keep-all]";
+  const chipClass = "reader-chip min-h-12 [min-block-size:3rem]! [min-inline-size:3rem]! rounded-full border px-3 font-semibold [word-break:keep-all]";
 
   return (
     <div
@@ -480,7 +480,7 @@ function ReaderShell({
         />
 
         <TitleReaderReaBridgeCard title={title} episode={episode} reopen={Boolean(restoreDiary)} onOpenDiary={openDiary} />
-        <TitleReaderImmersiveCreationBar />
+        <TitleReaderImmersiveCreationBar refWork={title.slug} genre={title.genres[0]} />
 
       </div>
 

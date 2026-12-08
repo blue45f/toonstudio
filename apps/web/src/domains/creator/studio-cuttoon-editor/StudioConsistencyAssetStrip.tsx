@@ -13,6 +13,7 @@ import {
   Box,
   FolderInput,
   ImagePlus,
+  Lock,
   Mountain,
   Pin,
   Plus,
@@ -30,6 +31,20 @@ import {
 } from "react";
 
 import { cn } from "@/shared/lib/utils";
+import {
+  buildCanonicalConsistencyPayload,
+  createDefaultConsistencyStyleDna,
+  emitCanonicalConsistencyPayload,
+  saveConsistencyReferenceSession,
+  type CanonicalConsistencyReferencePayload,
+} from "./studio-consistency-reference-store";
+
+import {
+  createAssetVisualSnapshot,
+  loadAssetSnapshotFromVault,
+  saveAssetSnapshotToVault,
+  type StoryAssetVisualSnapshot,
+} from "../planning/plotr/story-asset-snapshot-vault";
 
 export type ConsistencyAssetCategory = "character" | "background" | "prop";
 
@@ -41,6 +56,8 @@ export interface ConsistencyAssetSlot {
   readonly imageRef?: string;
   readonly styleNotes?: string;
   readonly pinnedCutIds: readonly string[];
+  /** 덮어쓰기·비우기 직전 보존된 원래 외형 스냅샷(30일 로컬 보관함 연동). */
+  readonly originalVisualSnapshot?: StoryAssetVisualSnapshot;
 }
 
 export interface ExternalProjectAssetCatalog {
@@ -58,10 +75,12 @@ export interface AssetNameMatchPreviewItem {
 export interface StudioConsistencyAssetStripProps {
   readonly slots: readonly ConsistencyAssetSlot[];
   readonly activeCutId?: string | null;
+  readonly projectId?: string;
   readonly externalProjects?: readonly ExternalProjectAssetCatalog[];
   readonly disabled?: boolean;
   readonly className?: string;
   readonly onChangeSlots: (nextSlots: readonly ConsistencyAssetSlot[]) => void;
+  readonly onEmitCanonicalPayload?: (payload: CanonicalConsistencyReferencePayload) => void;
   readonly onRequestImagePick?: (slotId: string) => void;
   readonly onDropImageData?: (slotId: string, imageRef: string) => void;
 }
@@ -128,6 +147,22 @@ function computeNameMatches(
   return matches;
 }
 
+function preserveSlotSnapshot(
+  slot: ConsistencyAssetSlot,
+  projectId: string | undefined,
+): StoryAssetVisualSnapshot | undefined {
+  if (!slot.imageRef) return slot.originalVisualSnapshot;
+  const snapshot =
+    slot.originalVisualSnapshot ??
+    createAssetVisualSnapshot({
+      visualNote: slot.styleNotes ?? "",
+      referenceImageDataUrl: slot.imageRef,
+      costumeOrMaterial: slot.styleNotes ?? slot.name,
+    });
+  saveAssetSnapshotToVault(projectId ?? "studio-default", slot.id, slot.name, snapshot);
+  return snapshot;
+}
+
 function createNextSlotId(
   category: ConsistencyAssetCategory,
   existing: readonly ConsistencyAssetSlot[],
@@ -143,13 +178,34 @@ function createNextSlotId(
 export function StudioConsistencyAssetStrip({
   slots,
   activeCutId = null,
+  projectId,
   externalProjects = [],
   disabled = false,
   className,
-  onChangeSlots,
+  onChangeSlots: onChangeSlotsProp,
+  onEmitCanonicalPayload,
   onRequestImagePick,
   onDropImageData,
 }: StudioConsistencyAssetStripProps): ReactElement {
+  const onChangeSlots = useCallback(
+    (nextSlots: readonly ConsistencyAssetSlot[]) => {
+      onChangeSlotsProp(nextSlots);
+      if (!projectId && !onEmitCanonicalPayload) return;
+      const dna = createDefaultConsistencyStyleDna();
+      const payload = buildCanonicalConsistencyPayload(
+        projectId ?? "studio-default",
+        activeCutId,
+        nextSlots,
+        dna,
+      );
+      emitCanonicalConsistencyPayload(payload);
+      onEmitCanonicalPayload?.(payload);
+      if (projectId) {
+        void saveConsistencyReferenceSession(projectId, nextSlots, dna, activeCutId);
+      }
+    },
+    [activeCutId, onChangeSlotsProp, onEmitCanonicalPayload, projectId],
+  );
   const [activeCategory, setActiveCategory] = useState<ConsistencyAssetCategory | "all">("all");
   const [newSlotName, setNewSlotName] = useState("");
   const [newSlotCategory, setNewSlotCategory] = useState<ConsistencyAssetCategory>("character");
@@ -203,9 +259,11 @@ export function StudioConsistencyAssetStrip({
     (slot: ConsistencyAssetSlot) => {
       if (disabled) return;
       if (slot.imageRef) {
-        // 1차 X: 이미지만 제거하고 빈 슬롯(+) 상태로 되돌린다.
+        const snapshot = preserveSlotSnapshot(slot, projectId);
         const nextSlots = slots.map((entry) =>
-          entry.id === slot.id ? { ...entry, imageRef: undefined } : entry,
+          entry.id === slot.id
+            ? { ...entry, imageRef: undefined, originalVisualSnapshot: snapshot }
+            : entry,
         );
         setUndoEntry({
           message: `"${slot.name}" 이미지를 비워 빈 슬롯으로 돌렸어요.`,
@@ -222,7 +280,33 @@ export function StudioConsistencyAssetStrip({
       });
       onChangeSlots(nextSlots);
     },
-    [disabled, onChangeSlots, slots],
+    [disabled, onChangeSlots, projectId, slots],
+  );
+
+  const handleRestoreOriginalSlot = useCallback(
+    (slot: ConsistencyAssetSlot) => {
+      if (disabled) return;
+      const snapshot =
+        slot.originalVisualSnapshot ??
+        loadAssetSnapshotFromVault(projectId ?? "studio-default", slot.id);
+      if (!snapshot) return;
+      const nextSlots = slots.map((entry) =>
+        entry.id === slot.id
+          ? {
+              ...entry,
+              imageRef: snapshot.referenceImageDataUrl ?? entry.imageRef,
+              styleNotes: snapshot.visualNote || entry.styleNotes,
+              originalVisualSnapshot: snapshot,
+            }
+          : entry,
+      );
+      setUndoEntry({
+        message: `"${slot.name}" 소재의 원래 외형 스냅샷을 복원했어요.`,
+        previousSlots: slots,
+      });
+      onChangeSlots(nextSlots);
+    },
+    [disabled, onChangeSlots, projectId, slots],
   );
 
   const handleUndo = useCallback(() => {
@@ -269,10 +353,15 @@ export function StudioConsistencyAssetStrip({
     const nextSlots = slots.map((slot) => {
       const matched = matchByTargetId.get(slot.id);
       if (!matched) return slot;
+      const preservedSnapshot =
+        slot.imageRef && slot.imageRef !== matched.imageRef
+          ? preserveSlotSnapshot(slot, projectId)
+          : slot.originalVisualSnapshot;
       return {
         ...slot,
         imageRef: matched.imageRef,
         styleNotes: slot.styleNotes || matched.styleNotes,
+        ...(preservedSnapshot ? { originalVisualSnapshot: preservedSnapshot } : {}),
       };
     });
     setUndoEntry({
@@ -281,7 +370,7 @@ export function StudioConsistencyAssetStrip({
     });
     onChangeSlots(nextSlots);
     setImportOpen(false);
-  }, [activeExternalProject, disabled, importMatches, onChangeSlots, slots]);
+  }, [activeExternalProject, disabled, importMatches, onChangeSlots, projectId, slots]);
 
   const handleSlotDrop = useCallback(
     (slotId: string, event: DragEvent<HTMLDivElement>) => {
@@ -298,12 +387,21 @@ export function StudioConsistencyAssetStrip({
         return;
       }
       onChangeSlots(
-        slots.map((entry) =>
-          entry.id === slotId ? { ...entry, imageRef: trimmedUri } : entry,
-        ),
+        slots.map((entry) => {
+          if (entry.id !== slotId) return entry;
+          const preservedSnapshot =
+            entry.imageRef && entry.imageRef !== trimmedUri
+              ? preserveSlotSnapshot(entry, projectId)
+              : entry.originalVisualSnapshot;
+          return {
+            ...entry,
+            imageRef: trimmedUri,
+            ...(preservedSnapshot ? { originalVisualSnapshot: preservedSnapshot } : {}),
+          };
+        }),
       );
     },
-    [disabled, onChangeSlots, onDropImageData, slots],
+    [disabled, onChangeSlots, onDropImageData, projectId, slots],
   );
 
   return (
@@ -500,6 +598,12 @@ export function StudioConsistencyAssetStrip({
           const isFilled = Boolean(slot.imageRef);
           const isPinned = Boolean(activeCutId && slot.pinnedCutIds.includes(activeCutId));
           const isDragOver = dragOverSlotId === slot.id;
+          const savedSnapshot =
+            slot.originalVisualSnapshot ??
+            loadAssetSnapshotFromVault(projectId ?? "studio-default", slot.id);
+          const canRestoreOriginal =
+            Boolean(savedSnapshot?.referenceImageDataUrl) &&
+            savedSnapshot!.referenceImageDataUrl !== slot.imageRef;
           return (
             <div
               key={slot.id}
@@ -555,6 +659,13 @@ export function StudioConsistencyAssetStrip({
                     alt={`${slot.name} 참조 이미지`}
                     className="h-full w-full object-cover"
                   />
+                  <span
+                    data-testid={`studio-asset-protected-${slot.id}`}
+                    className="absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded bg-panel/90 px-1.5 py-0.5 text-xs font-semibold text-fg"
+                  >
+                    <Lock size={11} aria-hidden className="text-accent" />
+                    <span>보존됨</span>
+                  </span>
                 </div>
               ) : (
                 <button
@@ -572,6 +683,23 @@ export function StudioConsistencyAssetStrip({
                   <span>+ 이미지 넣기</span>
                 </button>
               )}
+
+              {canRestoreOriginal ? (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  data-testid={`studio-asset-restore-${slot.id}`}
+                  onClick={() => handleRestoreOriginalSlot(slot)}
+                  className={cn(
+                    "inline-flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-accent/50 bg-accent-soft px-2 text-xs font-semibold text-accent hover:bg-raised disabled:opacity-45",
+                    INTERACTIVE_TRANSITION,
+                    FOCUS_RING,
+                  )}
+                >
+                  <RotateCcw size={13} aria-hidden />
+                  <span>↩ 원래 외형 복원</span>
+                </button>
+              ) : null}
 
               {activeCutId ? (
                 <button

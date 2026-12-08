@@ -2,6 +2,8 @@ import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { ArrowLeft, Pin, PinOff, Search } from "lucide-react";
 import { StudioToolArtwork } from "./studio-tool-art/StudioToolArtwork";
 import { studioRailArtwork } from "./studio-tool-art/studio-rail-artwork";
+import { StudioToolHintTarget } from "./StudioToolHint";
+import { studioToolHintFromLabel } from "./studio-tool-hints";
 import { useId, useRef, useState } from "react";
 import { STUDIO_RAIL_TOOL_CATALOG, studioRailToolLabel, type StudioRailToolId } from "./studio-app-settings";
 import {
@@ -99,20 +101,38 @@ export function StudioAllToolsCatalog({ definitions, pinned, fixed = [], query, 
           const isPinned = pinned.includes(id);
           const builtIn = fixed.includes(id);
           const shortcut = STUDIO_RAIL_TOOL_CATALOG.find((item) => item.id === id)?.defaultShortcut;
+          const hint = definition.description
+            ? (definition.hintPreview
+              ? studioToolHintFromLabel(label, definition.description, shortcut, definition.hintPreview, definition.hintPreviewVariant as never)
+              : studioToolHintFromLabel(label, definition.description, shortcut))
+            : null;
+          const toolBtn = (
+            <button type="button" aria-label={`${label} 사용`} aria-disabled={definition.disabled || undefined}
+              data-studio-catalog-tool-id={id} data-studio-hidden-tool-id={!isPinned ? id : undefined}
+              aria-describedby={definition.disabled ? `${rootId}-${id}-reason` : undefined}
+              onClick={(event) => { if (definition.disabled) return; definition.onClick?.(event); onUsed(); }}
+              onFocus={definition.onFocus} onPointerEnter={definition.onPointerEnter}
+              className="flex min-h-11 min-w-0 flex-1 items-start gap-2 rounded-lg px-2 py-2.5 text-left text-sm text-fg focus-visible:ring-2 focus-visible:ring-accent">
+              <StudioToolArtwork tool={studioRailArtwork[id]} className="studio-catalog-row-art mt-0.5" />
+              <span className="min-w-0 flex-1"><span className="block">{label}</span>
+                {definition.disabled ? <span id={`${rootId}-${id}-reason`} className="mt-1 block text-xs leading-relaxed text-fg-2">{definition.unavailableReason ?? "선택 항목과 편집 권한을 확인하세요."}</span> : null}
+              </span>
+              {shortcut ? <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs text-fg-2">{shortcut}</kbd> : null}
+            </button>
+          );
           return <div key={id} className="rounded-lg hover:bg-raised">
             <div className="flex items-start gap-1">
-              <button type="button" aria-label={`${label} 사용`} aria-disabled={definition.disabled || undefined}
-                data-studio-catalog-tool-id={id} data-studio-hidden-tool-id={!isPinned ? id : undefined}
-                aria-describedby={definition.disabled ? `${rootId}-${id}-reason` : undefined}
-                onClick={(event) => { if (definition.disabled) return; definition.onClick?.(event); onUsed(); }}
-                onFocus={definition.onFocus} onPointerEnter={definition.onPointerEnter}
-                className="flex min-h-11 min-w-0 flex-1 items-start gap-2 rounded-lg px-2 py-2.5 text-left text-sm text-fg focus-visible:ring-2 focus-visible:ring-accent">
-                <StudioToolArtwork tool={studioRailArtwork[id]} className="studio-catalog-row-art mt-0.5" />
-                <span className="min-w-0 flex-1"><span className="block">{label}</span>
-                  {definition.disabled ? <span id={`${rootId}-${id}-reason`} className="mt-1 block text-xs leading-relaxed text-fg-2">{definition.unavailableReason ?? "선택 항목과 편집 권한을 확인하세요."}</span> : null}
-                </span>
-                {shortcut ? <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs text-fg-2">{shortcut}</kbd> : null}
-              </button>
+              {hint ? (
+                <StudioToolHintTarget
+                  hint={hint}
+                  disabled={definition.disabled}
+                  unavailableReason={definition.unavailableReason}
+                  preferredSide="right"
+                  className="flex min-w-0 flex-1"
+                >
+                  {toolBtn}
+                </StudioToolHintTarget>
+              ) : toolBtn}
               <button type="button" aria-label={`${label} ${builtIn ? bt("기본 도구", "Built-in tool") : isPinned ? bt("고정 해제", "Unpin") : bt("고정", "Pin")}`} aria-pressed={isPinned}
                 disabled={builtIn || (isPinned && pinned.length <= 1)} onClick={() => onPin(id, !isPinned)}
                 className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-2 hover:bg-card focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40">

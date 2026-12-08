@@ -108,3 +108,23 @@ export function planStudioInteractiveWetInkBrushReplay(
   if (!studioWetInkInteractiveBackendSupportsElement(element)) return null;
   return planStudioWetInkBrushReplay(element, options);
 }
+
+export interface StudioWetInkGpuComputeCapability {
+  readonly wgslFluidPipelineAvailable: boolean;
+  readonly shaderMode: "wgsl-fluid-wet-edge-v1" | "wet-ribbon-carrier-v2";
+  readonly backend: "webgpu" | "canvas2d";
+}
+
+export function resolveStudioWetInkGpuComputeCapability(input: Readonly<{
+  webgpuBackendActive: boolean;
+  brushId?: string | null;
+}>): StudioWetInkGpuComputeCapability {
+  const fluidEligible = !input.brushId || isStudioInkwashFluidBrush(input.brushId)
+    || input.brushId.toLowerCase().includes("watercolor");
+  const wgslFluidPipelineAvailable = input.webgpuBackendActive && fluidEligible;
+  return Object.freeze({
+    wgslFluidPipelineAvailable,
+    shaderMode: wgslFluidPipelineAvailable ? "wgsl-fluid-wet-edge-v1" : "wet-ribbon-carrier-v2",
+    backend: input.webgpuBackendActive ? "webgpu" : "canvas2d",
+  });
+}

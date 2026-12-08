@@ -98,12 +98,12 @@ export function CharacterPoseV3Panel({ runtime }: { readonly runtime: CharacterP
       </div>
       <div data-testid="shaper-pose-rig-inspector" className="space-y-1 text-xs text-fg-3">
         <div className="flex flex-wrap items-center justify-between gap-1">
-          <span className="font-mono font-semibold text-accent">{groundedHeight.formattedBadge} (Δy {groundedHeight.groundingOffsetY.toFixed(2)}m)</span>
+          <span className="font-mono font-semibold text-accent">{groundedHeight.formattedBadge} (바닥 간격 {groundedHeight.groundingOffsetY.toFixed(2)}m)</span>
           <span>바디 {blendAttenuation.bodyMuscleWeight}% · 의상 {blendAttenuation.costumeMuscleWeight}%</span>
         </div>
         <details className="rounded-lg border border-line/60 px-2 py-1">
           <summary className="cursor-pointer font-medium text-fg-2">전문가 기술 정보</summary>
-          <p className="mt-1 font-mono">4w₁²={boneHeatmap.amplifiedWeight.toFixed(2)} · 기즈모 {multiBonePivot.activeGizmos.join("+")}</p>
+          <p className="mt-1 font-mono">관절 가중 강도 {boneHeatmap.amplifiedWeight.toFixed(2)} · 회전축 {multiBonePivot.activeGizmos.join("+")}</p>
         </details>
       </div>
       <label className="block text-xs text-fg-3">

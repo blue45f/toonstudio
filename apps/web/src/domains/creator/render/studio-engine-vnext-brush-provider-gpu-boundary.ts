@@ -30,16 +30,9 @@ import {
   STUDIO_ENGINE_WEBGPU_BRUSH_WORKING_COLOR_SPACE,
 } from "./studio-engine-webgpu-brush-runtime";
 
-import type {
-  StudioCanonicalBrushPlan,
-} from "../studio-canonical-brush-plan";
-import type {
-  StudioCanonicalBrushSpecialistLoweringRequirement,
-} from "../studio-canonical-brush-webgpu-lowering";
-import type {
-  StudioEngineWebGpuBrushRasterRect,
-  StudioEngineWebGpuBrushReceipt,
-} from "./studio-engine-webgpu-brush-runtime";
+import type { StudioCanonicalBrushPlan } from "../studio-canonical-brush-plan";
+import type { StudioCanonicalBrushSpecialistLoweringRequirement } from "../studio-canonical-brush-webgpu-lowering";
+import type { StudioEngineWebGpuBrushRasterRect, StudioEngineWebGpuBrushReceipt } from "./studio-engine-webgpu-brush-runtime";
 
 export const STUDIO_ENGINE_VNEXT_BRUSH_PROVIDER_GPU_BOUNDARY_VERSION = 1 as const;
 
@@ -1050,3 +1043,4 @@ implements StudioEngineVNextBrushProviderGpuExecutionBoundary {
     return this.#router.dispose();
   }
 }
+export { resolveStudioEngineVNextMediaGpuCoverage, type StudioEngineVNextMediaGpuCoverageResolution } from "./studio-webgpu-media-dab-wgsl";

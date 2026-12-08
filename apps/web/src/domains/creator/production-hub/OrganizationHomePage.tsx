@@ -25,6 +25,7 @@ import { CorporateBillingPanel } from "./CorporateBillingPanel";
 import { CorporateQuotationPanel } from "./CorporateQuotationPanel";
 import { TeamSubscriptionPanel } from "./TeamSubscriptionPanel";
 import { OrgWorldviewPanel } from "./OrgWorldviewPanel";
+import { ProductionPortfolioVisualBar } from "./ProductionPortfolioVisualBar";
 import { OrganizationSsoPanel } from "./OrganizationSsoPanel";
 import {
   acceptOrganizationInvite,
@@ -87,9 +88,7 @@ export function OrganizationHomePage() {
 function OrganizationConsole({ userId }: { userId: string | null }) {
   const bt = useBilingual("OrganizationHomePage");
   const [searchParams, setSearchParams] = useSearchParams();
-  const [memberRoleFilter, setMemberRoleFilter] = useState<OrganizationMemberRoleFilter>(() =>
-    parseOrgMemberRoleFilterParam(searchParams.get("memberRole")),
-  );
+  const memberRoleFilter = parseOrgMemberRoleFilterParam(searchParams.get("memberRole"));
   const [copiedOrgUrl, setCopiedOrgUrl] = useState(false);
   const { activeScreen } = useTaskScreen({ ids: ["teams", "members", "invite", "notices", "settings", "worldview", "sso", "billing", "quotation", "subscription"] as const, defaultScreen: "teams" });
   const screens = [
@@ -125,7 +124,6 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const selectMemberRoleFilter = (nextRole: OrganizationMemberRoleFilter) => {
-    setMemberRoleFilter(nextRole);
     setCopiedOrgUrl(false);
     setSearchParams(
       (prev) => {
@@ -188,11 +186,14 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
     setPreview(null);
     setLoading(true);
     try {
-      setDetail(await getOrganization(id));
+      const nextDetail = await getOrganization(id);
+      if (selectedIdRef.current !== id) return;
+      setDetail(nextDetail);
     } catch (cause) {
+      if (selectedIdRef.current !== id) return;
       setError(await getApiErrorMessage(cause, bt("조직 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", "Couldn't load organization data.")));
     } finally {
-      setLoading(false);
+      if (selectedIdRef.current === id) setLoading(false);
     }
   }
 
@@ -463,6 +464,14 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
 
             {profile && rollup && canRollup && (
               <Card hidden={activeScreen !== "teams"} title={bt("조직 현황", "Organization rollup")}>
+                <div className="mb-3">
+                  <ProductionPortfolioVisualBar
+                    totalCount={Math.max(1, rollup.projectCount + rollup.pendingInvites)}
+                    blockedOrRiskCount={rollup.pendingInvites}
+                    reviewOrActiveCount={rollup.teams.length}
+                    titleKo={bt("조직 팀·작품·초대 분포", "Organization Teams & Invites")}
+                  />
+                </div>
                 <dl className="grid gap-3 sm:grid-cols-4">
                   <div><dt className="text-sm text-fg-2">{bt("연결한 팀", "Linked teams")}</dt><dd className="mt-1 text-xl font-bold">{rollup.teams.length}</dd></div>
                   <div><dt className="text-sm text-fg-2">{bt("연결 작품", "Linked projects")}</dt><dd className="mt-1 text-xl font-bold">{rollup.projectCount}</dd></div>

@@ -47,8 +47,8 @@ export function StudioExportAdvancedDetails({
           <SlidersHorizontal size={15} className="shrink-0 text-accent" aria-hidden="true" />
           <span>
             {bt(
-              "해상도·DPI·색 공간·접근성 세부 설정 (필요할 때만 변경)",
-              "Detailed resolution, DPI, color space & accessibility (optional)",
+              "해상도(DPI)·색상 기준·접근성 세부 설정 (필요할 때만 변경)",
+              "Detailed resolution (DPI), color space & accessibility (optional)",
             )}
           </span>
         </summary>
@@ -87,7 +87,7 @@ export function StudioExportAdvancedDetails({
             />
           </label>
           <label className="min-w-0 text-xs font-bold text-fg-2">
-            DPI
+            {bt("인쇄 선명도 (DPI)", "Print Resolution (DPI)")}
             <input
               type="number"
               min={1}
@@ -108,7 +108,7 @@ export function StudioExportAdvancedDetails({
             >
               {(profile.allowedColorSpaces ?? ["srgb"]).map((space) => (
                 <option key={space} value={space}>
-                  {space.toUpperCase()}
+                  {space === "srgb" ? bt("화면 표준 색상 (sRGB)", "Standard Screen Color (sRGB)") : space.toUpperCase()}
                 </option>
               ))}
             </select>

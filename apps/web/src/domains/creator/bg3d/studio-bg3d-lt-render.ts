@@ -1,5 +1,16 @@
 import { assertStudioBg3dRasterWindow } from "./studio-bg3d-tile-plan";
 import type { StudioBg3dRasterWindow } from "./studio-bg3d-tile-plan";
+import {
+  HALFTONE_ROT_FLAG_ALPHA_MASK,
+  HALFTONE_ROT_PATTERN_CIRCLE,
+  HALFTONE_ROT_PATTERN_CROSS,
+  HALFTONE_ROT_PATTERN_LINE,
+  tryWasmExtractLtLineartFromGbuffer,
+  tryWasmGaussianBlurRgba,
+  tryWasmHairlineDarkRidgeBinarizeU8,
+  tryWasmHalftoneRotScreenU8,
+  tryWasmKuwaharaInkSmoothRgba,
+} from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
 /**
  * Deterministic, browser-neutral raster stage for Studio's 3D line-and-tone (LT) output.
  *
@@ -64,6 +75,12 @@ export interface StudioBg3dLtRenderSettings {
   readonly line: StudioBg3dLineOutputSettings;
   readonly tone: StudioBg3dToneOutputSettings;
   readonly sixPassLt?: StudioBg3dSixPassLtSettings;
+  /** 3D 배경 텍스처 노이즈를 엣지 보존 Kuwahara 필터로 사전 정돈할지 여부(기본 false). */
+  readonly cleanPlateSmoothing?: boolean;
+  /** Kuwahara 사전 평활 반경(1..8px, 기본 2). */
+  readonly cleanPlateRadiusPx?: number;
+  /** G-Buffer 선화 · 세선 이진화 · 회전 망점에 Rust WASM 고속 패스를 우선 적용할지 여부(기본 false). */
+  readonly useWasmAcceleratedPasses?: boolean;
 }
 
 export interface StudioBg3dLtRasterLayer {
@@ -444,24 +461,82 @@ export function renderStudioBg3dLtLayers(
   if (typeof settings !== "object" || settings === null) {
     throw new TypeError("LT render settings must be an object.");
   }
-  const input = validateInput(rasterInput);
+  const rawInput = validateInput(rasterInput);
   validateLineSettings(settings.line);
   validateToneSettings(settings.tone);
   if (settings.sixPassLt !== undefined) assertStudioBg3dSixPassLtInput(rasterInput, settings.sixPassLt);
+  let input = rawInput;
+  if (settings.cleanPlateSmoothing) {
+    const r = Math.max(1, Math.min(8, Math.round(settings.cleanPlateRadiusPx ?? 2)));
+    const smoothed =
+      tryWasmKuwaharaInkSmoothRgba(rawInput.rgba, rawInput.width, rawInput.height, r)
+      ?? (settings.line.smoothing > 0
+        ? tryWasmGaussianBlurRgba(rawInput.rgba, rawInput.width, rawInput.height, Math.max(0.5, settings.line.smoothing * 2))
+        : null);
+    if (smoothed) input = { ...rawInput, rgba: smoothed };
+  }
   const luminance = buildLuminance(input);
   let mainLayer: StudioBg3dLtRasterLayer | null = null;
   let textureLayer: StudioBg3dLtRasterLayer | null = null;
 
   if (settings.line.enabled && settings.line.strength > 0) {
     const color = parseColor(settings.line.color);
-    const responses = renderStudioBg3dLtLineResponses(input, luminance, settings.line);
-    mainLayer = inkLayerFromResponse("main-line", responses.main, input, color);
-    if (responses.texture) {
-      textureLayer = inkLayerFromResponse("texture-line", responses.texture, input, color);
+    if (settings.useWasmAcceleratedPasses && input.depth && input.normalRgba) {
+      const normXyz = new Float32Array(input.pixelCount * 3);
+      for (let i = 0; i < input.pixelCount; i += 1) {
+        normXyz[i * 3] = (input.normalRgba[i * 4]! / 255) * 2 - 1;
+        normXyz[i * 3 + 1] = (input.normalRgba[i * 4 + 1]! / 255) * 2 - 1;
+        normXyz[i * 3 + 2] = (input.normalRgba[i * 4 + 2]! / 255) * 2 - 1;
+      }
+      const gbuf = tryWasmExtractLtLineartFromGbuffer(normXyz, input.depth, input.width, input.height);
+      if (gbuf) {
+        mainLayer = inkLayerFromResponse("main-line", new Uint8ClampedArray(gbuf.alpha), input, color);
+      }
+    }
+    if (!mainLayer) {
+      const responses = renderStudioBg3dLtLineResponses(input, luminance, settings.line);
+      mainLayer = inkLayerFromResponse("main-line", responses.main, input, color);
+      if (responses.texture) {
+        textureLayer = inkLayerFromResponse("texture-line", responses.texture, input, color);
+      }
+    }
+    if (settings.useWasmAcceleratedPasses && settings.line.textureLineEnabled && !textureLayer) {
+      const gray = new Uint8Array(input.pixelCount);
+      for (let i = 0; i < input.pixelCount; i += 1) gray[i] = Math.round(luminance[i]! * 255);
+      const hair = tryWasmHairlineDarkRidgeBinarizeU8(gray, input.width, input.height, 140, 14);
+      if (hair) {
+        const resp = new Uint8ClampedArray(input.pixelCount);
+        const s = Math.round(settings.line.textureLineStrength * 255);
+        for (let i = 0; i < input.pixelCount; i += 1) if (hair[i] === 1) resp[i] = s;
+        textureLayer = inkLayerFromResponse("texture-line", resp, input, color);
+      }
     }
   }
 
-  const fillLayer = renderFillLayer(input, luminance, settings.tone);
+  let fillLayer: StudioBg3dLtRasterLayer | null = null;
+  if (
+    settings.useWasmAcceleratedPasses
+    && settings.tone.type === "pattern"
+    && settings.tone.mode === "screentone"
+    && settings.tone.pattern !== "noise"
+    && settings.tone.opacity > 0
+  ) {
+    const patCode =
+      settings.tone.pattern === "line" ? HALFTONE_ROT_PATTERN_LINE
+        : settings.tone.pattern === "crosshatch" ? HALFTONE_ROT_PATTERN_CROSS
+        : HALFTONE_ROT_PATTERN_CIRCLE;
+    const cellPx = Math.max(2, Math.min(16, Math.round(600 / settings.tone.frequency)));
+    const ht = tryWasmHalftoneRotScreenU8(
+      input.rgba, input.width, input.height, cellPx, settings.tone.angleDegrees, 100, patCode | HALFTONE_ROT_FLAG_ALPHA_MASK,
+    );
+    if (ht) {
+      if (settings.tone.opacity < 1) {
+        for (let i = 3; i < ht.length; i += 4) ht[i] = Math.round(ht[i]! * settings.tone.opacity);
+      }
+      fillLayer = { role: "tone", width: input.width, height: input.height, data: ht };
+    }
+  }
+  fillLayer ??= renderFillLayer(input, luminance, settings.tone);
   const layers: StudioBg3dLtRasterLayer[] = [];
   // The base render is always the backmost layer. A color output deliberately uses its own role so
   // Studio can classify it as editable color rather than misleadingly labelling it as screentone.

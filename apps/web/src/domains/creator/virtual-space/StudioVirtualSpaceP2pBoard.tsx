@@ -165,6 +165,9 @@ export function StudioVirtualSpaceP2pBoard({
       <span className="studio-p2p-board-participants">
         <UsersRound size={14} aria-hidden />
         {snapshot.readyPeerIds.length + 1}
+        {snapshot.readyPeerIds.length + 1 > 8
+          ? ` · ${bt("서버 팬아웃 중계 (50인 확장)", "Server fanout (>8 peers)")}`
+          : null}
       </span>
     </header>
     <div className="studio-p2p-board-tools">

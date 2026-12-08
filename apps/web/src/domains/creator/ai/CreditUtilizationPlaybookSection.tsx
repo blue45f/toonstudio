@@ -375,6 +375,36 @@ export function CreditUtilizationPlaybookSection({
           ))}
         </div>
       </details>
+
+      <div
+        data-testid="playbook-membership-synergy-bridge"
+        className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-4 py-3 text-xs"
+      >
+        <div className="min-w-0 space-y-1">
+          <p className="font-bold text-fg">
+            툰스튜디오 멤버십 월 크레딧 통합 안내 (Free 500 C · Creator 2,000 C · Pro 5,000 C · Team 20,000 C)
+          </p>
+          <p className="text-fg-2">
+            차감 순서는 <strong className="font-semibold text-fg">0원 로컬·BYOK → 구독 월 포함분(월 리셋) → 90일 활동 보너스 → 만료 없는 단건 충전</strong>이며, 크레딧 사용은 공개 작품 랭킹에 영향을 주지 않아요.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/pricing#credit-synergy"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 font-bold text-fg transition-colors hover:bg-raised"
+          >
+            <span>월간 소모량 예측기</span>
+            <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+          </Link>
+          <Link
+            href="/membership"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 font-bold text-fg transition-colors hover:bg-raised"
+          >
+            <span>내 크레딧·활동 적립</span>
+            <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
     </section>
   );
 }

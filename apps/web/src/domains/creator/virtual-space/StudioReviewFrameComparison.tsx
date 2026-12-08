@@ -1,4 +1,6 @@
+import { Columns2, Search } from "lucide-react";
 import { useId, useMemo, useState } from "react";
+import { ReviewComparisonStatusSvg } from "./VirtualOfficeVisualDiagrams";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioReviewImage } from "./StudioPinnedReviewPreview";
 import { reviewPreviewIdentity } from "./studio-review-viewport";
@@ -23,7 +25,8 @@ function FrameComparisonPanel(props: Props) {
   const bt = useBilingual("StudioReviewFrameComparison"), id = useId();
   const [open, setOpen] = useState(false);
   return <section className="rounded-xl border border-line p-3" aria-label={bt("컷 단위 비교", "Source cut comparison")}>
-    <button type="button" className={control} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+    <button type="button" className={`${control} inline-flex items-center gap-1.5`} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <Columns2 className="size-3.5 text-accent" aria-hidden="true" />
       {open ? bt("컷 비교 닫기", "Close cut comparison") : bt("컷 단위로 비교", "Compare source cuts")}
     </button>
     {open ? <div id={id}><FrameComparisonBody {...props} /></div> : null}
@@ -78,7 +81,7 @@ function FrameComparisonBody({ left, right, leftAllPages, rightAllPages, leftAll
           setSide(event.target.value as "left" | "right"); setQuery(""); resetSelection();
         }}><option value="left">{bt("A · 기준본", "A · Original")}</option><option value="right">{bt("B · 비교본", "B · Comparison")}</option></select>
       </label>
-      <label className="min-w-0 text-sm">{bt("원본 컷 ID 검색", "Search source cut IDs")}
+      <label className="min-w-0 text-sm"><span className="inline-flex items-center gap-1"><Search className="size-3.5 text-fg-2" aria-hidden="true" />{bt("원본 컷 ID 검색", "Search source cut IDs")}</span>
         <input className={`${control} mt-1 block w-full`} maxLength={160} value={query}
           onChange={(event) => { setQuery(event.target.value); resetSelection(); }} />
       </label>
@@ -97,6 +100,18 @@ function FrameComparisonBody({ left, right, leftAllPages, rightAllPages, leftAll
       <button type="button" className={control} disabled={!choices.hasNext} onClick={() => { setOffset(offset + 100); setSelected(""); }}>{bt("다음 컷 목록", "Next cut list")}</button>
     </div> : null}
     {match ? <>
+      <ReviewComparisonStatusSvg
+        mode={
+          match.kind === "matched"
+            ? (matchedOrdinals && matchedOrdinals.src !== matchedOrdinals.tgt ? "reordered" : "matched")
+            : match.kind === "not-found" ? "missing" : "unmapped"
+        }
+        summaryText={
+          match.kind === "matched"
+            ? (matchedOrdinals ? bt(`${matchedOrdinals.src}컷 ↔ ${matchedOrdinals.tgt}컷 연결됨`, `Cut ${matchedOrdinals.src} ↔ Cut ${matchedOrdinals.tgt}`) : bt("동일 컷 ID 연결됨", "Matched by ID"))
+            : bt("대응 컷 확인 필요", "Cut match check needed")
+        }
+      />
       <p role="status" className="text-sm">{match.kind === "matched"
         ? matchedOrdinals && matchedOrdinals.src !== matchedOrdinals.tgt
           ? bt(`같은 원본 컷 ID예요 (선택본 ${matchedOrdinals.src}번째 컷 ↔ 비교본 ${matchedOrdinals.tgt}번째 컷). 컷 순서가 바뀌어도 고유 ID로 정확히 연결해요.`,

@@ -426,6 +426,19 @@
 .manual-companion-card small { display: block; font-size: 12px; line-height: 1.45; color: var(--color-fg-2); }
 
 .manual-category-section { margin-bottom: 24px; }
+.manual-atelier-showcase { margin: 24px 0 30px; }
+.manual-atelier-showcase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.manual-atelier-showcase-card {
+  display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden;
+  border: 1px solid var(--manual-line); border-radius: 18px; background: var(--manual-surface);
+  text-decoration: none; color: inherit;
+  transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.manual-atelier-showcase-card:hover { border-color: var(--manual-accent); background: var(--manual-soft); }
+.manual-atelier-showcase-card img { display: block; width: 100%; height: auto; aspect-ratio: 1376 / 768; object-fit: cover; }
+.manual-atelier-showcase-copy { display: grid; gap: 4px; padding: 12px 14px; }
+.manual-atelier-showcase-copy strong { font-size: 14px; font-weight: 750; color: var(--color-fg); word-break: keep-all; }
+.manual-atelier-showcase-copy span { font-size: 12px; line-height: 1.55; color: var(--color-fg-2); word-break: keep-all; }
 .manual-topic-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .manual-topic-pill {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;

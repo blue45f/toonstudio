@@ -53,6 +53,7 @@ interface StudioInkwashWashRecord {
   journal: DrawEl[];
   applied: Map<string, string>;
   displayCache: { revision: number; upload: ReturnType<typeof resolveStudioInkwashFluidDisplay> } | null;
+  digestCache: { revision: number; step: number; digest: string } | null;
 }
 
 const washes = new Map<string, StudioInkwashWashRecord>();
@@ -241,6 +242,7 @@ export function ensureStudioInkwashWash(input: Readonly<{
     journal: sameEpoch ? existing.journal : [],
     applied: sameEpoch ? existing.applied : new Map(),
     displayCache: null,
+    digestCache: null,
   };
   if (washes.has(key)) {
     washes.delete(key);
@@ -352,7 +354,14 @@ export function studioInkwashWashDigest(
   key: string = STUDIO_INKWASH_WASH_KEY,
 ): string | null {
   const record = washes.get(key);
-  return record ? studioInkwashFluidDigest(record.session) : null;
+  if (!record) return null;
+  const { revision, simulationStep } = record.session;
+  if (record.digestCache && record.digestCache.revision === revision && record.digestCache.step === simulationStep) {
+    return record.digestCache.digest;
+  }
+  const digest = studioInkwashFluidDigest(record.session);
+  record.digestCache = { revision, step: simulationStep, digest };
+  return digest;
 }
 
 export function studioInkwashWashDisplay(

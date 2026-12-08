@@ -186,7 +186,7 @@ export function SitePageHeader({
       <p
         className={cn(
           "eyebrow flex items-center gap-1.5",
-          onArt ? "text-[oklch(0.85_0.09_265)]" : compact ? "text-fg-2" : "text-accent",
+          onArt ? "text-on-scrim/90" : compact ? "text-fg-2" : "text-accent",
         )}
       >
         {Icon ? <Icon size={14} aria-hidden="true" /> : null}

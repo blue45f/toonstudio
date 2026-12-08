@@ -488,24 +488,37 @@ export function StudioBg3dMultiPassExporterPanel({
         </div>
       </section>
 
-      <section className="grid gap-1 rounded-lg border border-line bg-raised/60 p-2.5" aria-label="멀티패스 예산">
+      <section className="grid gap-1 rounded-lg border border-line bg-raised/60 p-2.5 [word-break:keep-all]" aria-label="멀티패스 예산">
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="flex items-center gap-1 font-semibold text-fg-2">
             <Cpu className="size-3.5 text-accent" />
-            실행 계획
+            내보내기 요약
           </span>
-          <span className="font-mono text-fg-3">
-            {planned.recommendedExecution === "worker" ? "Worker 순차 렌더" : "즉시 렌더 가능"}
+          <span className="numeral font-semibold text-fg-2">
+            약 {planned.estimatedFileSizeMb}MB · {planned.exportResolution[0]}×{planned.exportResolution[1]}
           </span>
         </div>
-        <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-xs text-fg-3">
-          <dt>예상 다운로드</dt>
-          <dd className="numeral text-right text-fg-2">~{planned.estimatedFileSizeMb}MB</dd>
-          <dt>예상 작업 메모리</dt>
-          <dd className="numeral text-right text-fg-2">~{planned.estimatedWorkingSetMb}MB</dd>
-          <dt>출력 규격</dt>
-          <dd className="numeral text-right text-fg-2">{planned.exportResolution[0]} × {planned.exportResolution[1]}</dd>
-        </dl>
+        <details className="mt-1 rounded-md border border-line/60 bg-card/50 px-2 py-1 text-xs">
+          <summary className="cursor-pointer font-medium text-fg-3 hover:text-fg">
+            실행 방식·메모리 기술 규격 보기
+          </summary>
+          <div className="mt-1.5 space-y-1 border-t border-line/60 pt-1.5">
+            <div className="flex items-center justify-between text-xs text-fg-3">
+              <span>처리 방식</span>
+              <span className="font-mono">
+                {planned.recommendedExecution === "worker" ? "Worker 순차 렌더" : "즉시 렌더 가능"}
+              </span>
+            </div>
+            <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-xs text-fg-3">
+              <dt>예상 다운로드</dt>
+              <dd className="numeral text-right text-fg-2">~{planned.estimatedFileSizeMb}MB</dd>
+              <dt>예상 작업 메모리</dt>
+              <dd className="numeral text-right text-fg-2">~{planned.estimatedWorkingSetMb}MB</dd>
+              <dt>출력 규격</dt>
+              <dd className="numeral text-right text-fg-2">{planned.exportResolution[0]} × {planned.exportResolution[1]}</dd>
+            </dl>
+          </div>
+        </details>
         {planned.warnings.map((warning) => (
           <p key={warning} className="flex gap-1 text-xs leading-relaxed text-warn" role="status">
             <TriangleAlert className="mt-0.5 size-3 shrink-0" />

@@ -1,14 +1,6 @@
 /**
- * Slack (@subteam 직무 그룹 멘션 + Live Huddle 캔버스 음성/화면 공유 + Workflow Builder 인계 런북)
- * + 잔디 JANDI (회차·공정별 토픽 폴더 구조 + 준회원/외주 어시스턴트 격리 + 미열람 읽음 확인 & 할일(Todo) 트래커)
- * REA 역공학 기반 협업 토픽·서브팀 허들·준회원 권한 격리 모델.
- *
- * - Slack (`ev_cc32ff3ec6303d4e08b8095d2cb4608fffca1956e98bb76e703b302ed91f7ad2`):
- *   `@lineart-crew`, `@bg3d-crew`, `@color-crew`, `@editorial-qa` 서브팀 핸들 호출,
- *   활성 컷 화면 공유 허들(Huddle) 세션, 인계 런북 자동 호출.
- * - 잔디 JANDI (`ev_ce6352c54ea0d05bc8f3da06fae26d55fd8314d998d3340e42ae8f3e002ec7e6`):
- *   회차별 토픽 폴더(Topic Folder), 준회원(Associate Member) 초청 토픽 외 열람 차단,
- *   지시사항 메시지별 읽음 확인(Read Receipt) 미열람자 수 및 Todo 완료율 집계.
+ * 회차·공정별 토픽 폴더 구조 · 직무 그룹(@subteam) 멘션 · 실시간 컷 화면공유 허들 ·
+ * 준회원(외주 어시스턴트) 권한 격리 및 읽음 확인·할일 트래커 모델.
  */
 
 export type StudioTopicAccessScope = "regular-member-only" | "associate-guest-allowed";

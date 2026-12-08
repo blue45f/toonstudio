@@ -1,5 +1,16 @@
 import { stampStudioImpastoRidgeSegment } from "./studio-oil-impasto-ridge-segment";
 import { computeStudioImpastoReliefShading } from "../studio-impasto-relief-shading-v1";
+import {
+  DEFAULT_REBELLE_LIGHT_AZIMUTH_DEG,
+  DEFAULT_REBELLE_LIGHT_ELEVATION_DEG,
+  getStudioRebelleEnvironment,
+  resolveRebelleLightVector,
+} from "./studio-rebelle-physics-store";
+import {
+  blitImpastoLayerSlice,
+  resolvePaddedImpastoGrid,
+  weldOrderedReliefRuns,
+} from "./studio-oil-ribbon-impasto-grid-helpers";
 
 import type { FxOilBristle } from "../studio-fx-brush";
 import type {
@@ -76,52 +87,7 @@ function meanBy<T>(values: readonly T[], select: (value: T) => number): number {
   return sum / values.length;
 }
 
-function weldByTrack<TRun extends { readonly points: readonly number[] }>(
-  runs: readonly TRun[],
-  trackOf: (run: TRun) => number,
-  orderOf: (run: TRun) => number,
-  build: (points: readonly number[], first: TRun, last: TRun, members: number) => TRun
-): readonly TRun[] {
-  const ordered = [...runs].sort(
-    (left, right) =>
-      trackOf(left) - trackOf(right) || orderOf(left) - orderOf(right)
-  );
-  const welded: TRun[] = [];
-  let buffer: number[] | null = null;
-  let first: TRun | null = null;
-  let previous: TRun | null = null;
-  let members = 0;
-  const flush = (): void => {
-    if (!buffer || !first || !previous) return;
-    welded.push(
-      members === 1 ? previous : build(buffer, first, previous, members)
-    );
-    buffer = null;
-    first = null;
-    previous = null;
-    members = 0;
-  };
-  for (const run of ordered) {
-    if (
-      previous &&
-      trackOf(previous) === trackOf(run) &&
-      orderOf(previous) === orderOf(run) - 1
-    ) {
-      for (let index = 2; index < run.points.length; index += 1)
-        buffer!.push(run.points[index]!);
-      previous = run;
-      members += 1;
-      continue;
-    }
-    flush();
-    buffer = [...run.points];
-    first = run;
-    previous = run;
-    members = 1;
-  }
-  flush();
-  return welded;
-}
+
 
 function impastoReliefCell(natural: number): number {
   let cell = IMPASTO_RELIEF_MIN_CELL_PX;
@@ -391,6 +357,21 @@ function stampImpastoRidge(
   }
 }
 
+function activeRebelleShadingOverrides(): {
+  lightDirection?: readonly [number, number, number];
+  specularScale?: number;
+  f0?: number;
+} {
+  const env = getStudioRebelleEnvironment();
+  const customLight =
+    env.lightAzimuthDeg !== DEFAULT_REBELLE_LIGHT_AZIMUTH_DEG
+    || env.lightElevationDeg !== DEFAULT_REBELLE_LIGHT_ELEVATION_DEG;
+  return {
+    ...(customLight ? { lightDirection: resolveRebelleLightVector(env.lightAzimuthDeg, env.lightElevationDeg) } : {}),
+    ...(env.metallicPigment !== "none" ? { specularScale: 0.72, f0: 0.25 } : {}),
+  };
+}
+
 function shadeImpastoRelief(
   film: Float32Array,
   ridge: Float32Array,
@@ -422,11 +403,13 @@ function shadeImpastoRelief(
       width: rect.width + 2,
       height: rect.height + 2,
     }));
+    const shadingOverrides = activeRebelleShadingOverrides();
     for (const region of written) {
       computeStudioImpastoReliefShading(height, {
         width: grid.gridWidth,
         height: grid.gridHeight,
         heightScale: IMPASTO_RELIEF_HEIGHT_SCALE,
+        ...shadingOverrides,
         into: shading,
         region,
       });
@@ -459,6 +442,7 @@ function shadeImpastoRelief(
       width: grid.gridWidth,
       height: grid.gridHeight,
       heightScale: IMPASTO_RELIEF_HEIGHT_SCALE,
+      ...activeRebelleShadingOverrides(),
     }),
   };
 }
@@ -493,6 +477,8 @@ export class StudioImpastoReliefPlanner {
   private height: Float32Array | null = null;
   private shading: Float32Array | null = null;
   private dirtyFromStation = 0;
+  private scratchFilm: Float32Array | null = null;
+  private scratchRidge: Float32Array | null = null;
   private runTracks: readonly (readonly (PlannedImpastoReliefRun | undefined)[])[] =
     [];
   private runShape: ImpastoReliefRunShape | null = null;
@@ -524,6 +510,8 @@ export class StudioImpastoReliefPlanner {
     this.height = null;
     this.shading = null;
     this.dirtyFromStation = 0;
+    this.scratchFilm = null;
+    this.scratchRidge = null;
     this.runTracks = [];
     this.runShape = null;
     this.runBounds = null;
@@ -564,23 +552,27 @@ export class StudioImpastoReliefPlanner {
     stations: readonly OilCarrierStation[],
     settled: number
   ): ImpastoReliefField | null {
-    const grid = impastoReliefGrid(stations);
-    if (!grid) {
+    const tightGrid = impastoReliefGrid(stations);
+    if (!tightGrid) {
       this.reset();
       return null;
     }
-    const cellCount = grid.gridWidth * grid.gridHeight;
     const previous = this.grid;
     const bakeTo = Math.max(0, Math.min(settled, stations.length));
-    const reusable =
+    const reusableBase =
       previous !== null &&
       this.settledFilm !== null &&
       this.settledRidge !== null &&
-      previous.cell === grid.cell &&
-      previous.hairStride === grid.hairStride &&
-      previous.hairOffset === grid.hairOffset &&
-      previous.bristleCount === grid.bristleCount &&
+      previous.cell === tightGrid.cell &&
+      previous.hairStride === tightGrid.hairStride &&
+      previous.hairOffset === tightGrid.hairOffset &&
+      previous.bristleCount === tightGrid.bristleCount &&
       bakeTo >= this.settledEnd;
+
+    const grid = resolvePaddedImpastoGrid(tightGrid, previous, reusableBase);
+
+    const cellCount = grid.gridWidth * grid.gridHeight;
+    const reusable = reusableBase;
 
     const dirty: ImpastoDirtyRect[] = [];
     const reshadeRetained =
@@ -605,42 +597,12 @@ export class StudioImpastoReliefPlanner {
       const shiftY = Math.round(
         (previous!.originY - grid.originY) / grid.cell
       );
-      this.settledFilm = blitImpastoLayer(
-        this.settledFilm!,
-        previous!,
-        grid,
-        shiftX,
-        shiftY
-      );
-      this.settledRidge = blitImpastoLayer(
-        this.settledRidge!,
-        previous!,
-        grid,
-        shiftX,
-        shiftY
-      );
+      this.settledFilm = blitImpastoLayerSlice(this.settledFilm!, previous!, grid, shiftX, shiftY);
+      this.settledRidge = blitImpastoLayerSlice(this.settledRidge!, previous!, grid, shiftX, shiftY);
       if (reshadeRetained) {
-        this.height = blitImpastoLayer(
-          this.height!,
-          previous!,
-          grid,
-          shiftX,
-          shiftY
-        );
-        this.shading = blitImpastoLayer(
-          this.shading!,
-          previous!,
-          grid,
-          shiftX,
-          shiftY
-        );
-        for (const band of impastoGrowthBands(
-          previous!,
-          grid,
-          shiftX,
-          shiftY
-        ))
-          dirty.push(band);
+        this.height = blitImpastoLayerSlice(this.height!, previous!, grid, shiftX, shiftY);
+        this.shading = blitImpastoLayerSlice(this.shading!, previous!, grid, shiftX, shiftY);
+        for (const band of impastoGrowthBands(previous!, grid, shiftX, shiftY)) dirty.push(band);
       }
     }
 
@@ -664,8 +626,16 @@ export class StudioImpastoReliefPlanner {
       this.settledEnd = bakeTo;
     }
 
-    const film = new Float32Array(this.settledFilm!);
-    const ridge = new Float32Array(this.settledRidge!);
+    if (!this.scratchFilm || this.scratchFilm.length !== cellCount) {
+      this.scratchFilm = new Float32Array(cellCount);
+    }
+    if (!this.scratchRidge || this.scratchRidge.length !== cellCount) {
+      this.scratchRidge = new Float32Array(cellCount);
+    }
+    const film = this.scratchFilm;
+    const ridge = this.scratchRidge;
+    film.set(this.settledFilm!);
+    ridge.set(this.settledRidge!);
     const tailCursor: ImpastoFilmCursor = { ...this.cursor };
     stampImpastoFilm(
       film,
@@ -784,27 +754,7 @@ function impastoGrowthBands(
   return bands;
 }
 
-function blitImpastoLayer(
-  source: Float32Array,
-  from: ImpastoReliefGrid,
-  to: ImpastoReliefGrid,
-  shiftX: number,
-  shiftY: number
-): Float32Array {
-  const target = new Float32Array(to.gridWidth * to.gridHeight);
-  for (let y = 0; y < from.gridHeight; y += 1) {
-    const targetY = y + shiftY;
-    if (targetY < 0 || targetY >= to.gridHeight) continue;
-    const sourceRow = y * from.gridWidth;
-    const targetRow = targetY * to.gridWidth;
-    for (let x = 0; x < from.gridWidth; x += 1) {
-      const targetX = x + shiftX;
-      if (targetX < 0 || targetX >= to.gridWidth) continue;
-      target[targetRow + targetX] = source[sourceRow + x]!;
-    }
-  }
-  return target;
-}
+
 
 function sampleImpastoReliefShading(
   field: ImpastoReliefField,
@@ -873,22 +823,7 @@ function bucketEdgeBelow(bucket: number): number {
       : IMPASTO_RELIEF_BUCKET_EDGE_HIGH;
 }
 
-function weldReliefRuns(
-  runs: readonly PlannedImpastoReliefRun[]
-): readonly PlannedImpastoReliefRun[] {
-  return weldByTrack(
-    runs,
-    (run) => run.trackIndex,
-    (run) => run.runIndex,
-    (points, first, last) => ({
-      points,
-      strength: (first.strength + last.strength) / 2,
-      width: (first.width + last.width) / 2,
-      trackIndex: last.trackIndex,
-      runIndex: last.runIndex,
-    })
-  );
-}
+
 
 function reusableReliefRuns(
   stations: readonly OilCarrierStation[],
@@ -1179,7 +1114,7 @@ export function planImpastoReliefOverlayLanes(
   const lanes = [...buckets.values()]
     .sort((left, right) => left.order - right.order)
     .map((entry) => {
-      const welded = weldReliefRuns(entry.runs);
+      const welded = weldOrderedReliefRuns(entry.runs);
       const opacity = mean(entry.opacities);
       // 정반사 하이라이트는 마루 일부만 차지하고, 입사각이 맞아 밝아질 때 넓어진다.
       const footprint = entry.kind === "highlight"

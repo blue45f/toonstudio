@@ -248,7 +248,7 @@ describe("StudioQuickStartPanel", () => {
       ["선·도형 다듬기", handlers.onSmartShape],
       ["브러시 골라 그리기", handlers.onBrushKit],
       ["컷 나누기", handlers.onOpenTemplate],
-      ["캐릭터·포즈", handlers.onOpenCharacter],
+      ["3D 캐릭터 작업실", handlers.onOpenCharacter],
       ["장면 도우미", handlers.onOpenBackground3d],
       ["캔버스 넓게 보기", handlers.onCollabFocus],
     ] as const;

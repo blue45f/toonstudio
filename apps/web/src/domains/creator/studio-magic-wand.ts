@@ -17,6 +17,11 @@
  */
 import { scanFloodRegionMask } from "./studio-flood-fill";
 import {
+  getCachedStudioWasmSuiteRuntime,
+  isStudioWasmDrawingToolsAccelerationEnabled,
+} from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import { getCachedExtendedSuiteRuntimeSlot } from "./wasm64-runtime-bridge/wasm64-cached-runtime-slots";
+import {
   addSelectionSubpath,
   MIN_SELECTION_SUBPATH_AREA,
   pointInPolygon,
@@ -159,13 +164,38 @@ function finalizeLoop(raw: GridPoint[], w: number, h: number): SelPoint[] | null
   return simplified;
 }
 
+function getActiveMagicWandWasmSuite() {
+  if (!isStudioWasmDrawingToolsAccelerationEnabled()) return null;
+  return getCachedStudioWasmSuiteRuntime() ?? getCachedExtendedSuiteRuntimeSlot();
+}
+
+function buildWasmBoundaryEdges(clean: Uint8Array, w: number, h: number): Map<string, GridPoint> | null {
+  const suite = getActiveMagicWandWasmSuite();
+  if (!suite) return null;
+  try {
+    const ants = suite.extractMarchingAnts(clean, w, h, { threshold: 1 });
+    if (ants.segmentCount <= 0) return new Map<string, GridPoint>();
+    const edges = new Map<string, GridPoint>();
+    for (let i = 0; i < ants.segmentCount; i += 1) {
+      const o = i * 4;
+      edges.set(`${ants.segments[o]!},${ants.segments[o + 1]!}`, {
+        x: ants.segments[o + 2]!,
+        y: ants.segments[o + 3]!,
+      });
+    }
+    return edges;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * 마스크(0/1, w*h) → 외곽 1개 + 구멍 0개 이상의 정규화 폴리곤. 순수 함수 — 캔버스 불필요,
  * 손으로 만든 Uint8Array 로 바로 유닛 테스트 가능하다.
  */
 export function traceMaskContours(mask: Uint8Array, w: number, h: number, startX: number, startY: number): MagicWandRegion {
   const clean = desaddleMask(mask, w, h);
-  const edges = buildBoundaryEdges(clean, w, h);
+  const edges = buildWasmBoundaryEdges(clean, w, h) ?? buildBoundaryEdges(clean, w, h);
   const rawLoops = walkLoops(edges);
   if (rawLoops.length === 0) return { outer: [], holes: [] };
 
@@ -211,6 +241,37 @@ export function scanMagicWandRegionFromImageData(
   startY: number,
   tolerance = MAGIC_WAND_TOLERANCE_DEFAULT,
 ): MagicWandRegion {
+  const suite = getActiveMagicWandWasmSuite();
+  if (
+    suite &&
+    Number.isInteger(w) &&
+    Number.isInteger(h) &&
+    w > 0 &&
+    h > 0 &&
+    Number.isInteger(startX) &&
+    Number.isInteger(startY) &&
+    startX >= 0 &&
+    startX < w &&
+    startY >= 0 &&
+    startY < h &&
+    data.length >= w * h * 4
+  ) {
+    try {
+      const res = suite.magicWandMask(data.subarray(0, w * h * 4), w, h, {
+        seedX: startX,
+        seedY: startY,
+        tolerance,
+        antiAlias: false,
+      });
+      const binaryMask = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i += 1) {
+        if ((res.mask[i] ?? 0) > 0) binaryMask[i] = 1;
+      }
+      return traceMaskContours(binaryMask, w, h, startX, startY);
+    } catch {
+      // WASM 실행 예외 시 아래 TS 경로로 폴백
+    }
+  }
   const mask = scanFloodRegionMask(data, w, h, startX, startY, tolerance);
   return traceMaskContours(mask, w, h, startX, startY);
 }

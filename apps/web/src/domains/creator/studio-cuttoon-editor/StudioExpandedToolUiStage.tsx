@@ -35,9 +35,14 @@ import type { StudioUnified3dStageShellProps } from "../studio-3d-ui/StudioUnifi
 import type { StudioOnCanvasMeshWarpOverlayProps } from "../transform/StudioOnCanvasMeshWarpOverlay";
 import type { StudioHandPoseTrianglePadProps } from "../vrm/StudioHandPoseTrianglePad";
 import type { StudioSurfaceBoundStrokeControlsProps } from "../vrm/StudioSurfaceBoundStrokeControls";
+import type { El } from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
-import type { StudioConsistencyAssetStripProps } from "./StudioConsistencyAssetStrip";
-import type { StudioExpandedShadingOpenCardProps } from "./StudioExpandedShadingOpenCard";
+import type { StudioCanvasConsistencyDockProps } from "./StudioCanvasConsistencyDock";
+import {
+  buildUnderpaintingCanvasImageElements,
+  mergeUnderpaintingLayersIntoPages,
+} from "../fill/studio-underpainting-canvas-bridge";
+import type { StudioUnderpaintingColorizePanelProps } from "../fill/StudioUnderpaintingColorizePanel";
 import type { StudioSelectionContextPromptBarProps } from "./StudioSelectionContextPromptBar";
 import type { StudioEcosystemLoaderId } from "./studio-ecosystem-lazy-registry";
 import { useStudioLiveCanvasBridge } from "./studio-live-canvas-bridge-context";
@@ -47,6 +52,7 @@ import {
   STUDIO_STORY_LIVING_SPEC_UPDATED_EVENT,
   commitDialoguePagesToLivePlanning,
   commitExpandedLiveWorkspace,
+  commitUnderpaintingJob,
   dispatchCanvasZoneDragTransfer,
   readDialoguePagesFromLivePlanning,
   readExpandedLiveWorkspace,
@@ -344,18 +350,51 @@ export function StudioExpandedToolUiStage({
         </div>
       );
     case "consistency-asset-strip":
-      return renderModuleComponent<StudioConsistencyAssetStripProps>(loadedModule, primaryExportName, {
+      return renderModuleComponent<StudioCanvasConsistencyDockProps>(loadedModule, primaryExportName, {
+        projectId: resolvedProjectId,
         slots: workspace.consistencySlots,
         activeCutId: workspace.activeCutId,
         onChangeSlots: (next) => commitWorkspace("consistency-asset-strip", `참고 소재 슬롯 ${next.length}건을 실스토어에 저장했어요.`, (prev) => ({ ...prev, consistencySlots: next }), { slotCount: next.length, activeCutId: workspace.activeCutId }),
+        onEmitCanonicalPayload: (payload) => onActivity(`정규 일관성 참조(${payload.charAnchors.length}/${payload.bgAnchors.length}/${payload.propAnchors.length} · ${payload.styleDna.labelKo})를 반영했어요.`),
+        onActivity,
       });
-    case "underpainting-panel":
-      // 거짓 경로였던 3층 언더페인팅 패널 대신 정직한 카드(작은 지연 모듈)만 그린다(REA 10회차).
-      return renderModuleComponent<StudioExpandedShadingOpenCardProps>(loadedModule, primaryExportName, {
-        history: workspace.underpainting.outputLayers,
+    case "underpainting-panel": {
+      const targetPage =
+        liveCanvas?.pages.find((p) => p.id === liveCanvas.currentPageId) ?? liveCanvas?.pages[0];
+      const pageElements: readonly El[] = targetPage?.elements ?? [];
+      const imageEls = pageElements.filter(
+        (el): el is Extract<El, { type: "image" }> => el.type === "image",
+      );
+      const lineartEl = imageEls.find((el) => el.fillReference || el.layerRole === "lineart") ?? imageEls[0];
+      return renderModuleComponent<StudioUnderpaintingColorizePanelProps>(loadedModule, primaryExportName, {
+        cutId: workspace.underpainting.cutId,
+        savedJob: {
+          cutId: workspace.underpainting.cutId,
+          lineartLayerId: lineartEl?.id ?? workspace.underpainting.lineartLayerId,
+          markingStrokes: workspace.underpainting.markingStrokes,
+        },
+        activeCanvasLineartSrc: lineartEl?.src ?? null,
+        activeCanvasLineartLayerId: lineartEl?.id ?? null,
+        activeCanvasLineartLabel: lineartEl?.name ?? null,
+        onCommit: async (result, job) => {
+          setWorkspace(commitUnderpaintingJob(resolvedProjectId, job));
+          const canvasPages = liveCanvas?.pages ?? [];
+          const pageWidth = 1080;
+          const pageHeight = targetPage?.canvasH ?? 1350;
+          const imageElements = buildUnderpaintingCanvasImageElements(result, { width: pageWidth, height: pageHeight });
+          const merged = mergeUnderpaintingLayersIntoPages(canvasPages, targetPage?.id, imageElements);
+          const summaryKo = `3층 분리 레이어(${imageElements.length}장: 선화 Multiply + 기본색 + 음영 + 하이라이트)를 캔버스에 넣었어요.`;
+          const committedLive = onCommitSeededCanvasPages
+            ? onCommitSeededCanvasPages(merged.nextPages, summaryKo) !== false
+            : liveCanvas
+              ? liveCanvas.commitPages(merged.nextPages)
+              : false;
+          onActivity(committedLive ? summaryKo : `3층 언더페인팅 레이어(${imageElements.length}장)를 작업 사본에 저장했어요.`);
+        },
         onActivity,
         ...(onCloseDrawer ? { onCloseDrawer } : {}),
       });
+    }
     case "story-find-replace-panel": {
       const activeDialoguePages =
         liveCanvas && liveCanvas.pages.length > 0 ? liveCanvas.pages : dialoguePages;

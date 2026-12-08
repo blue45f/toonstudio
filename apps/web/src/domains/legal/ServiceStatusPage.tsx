@@ -290,7 +290,7 @@ export function ServiceStatusPage() {
         <Container size="wide" className="service-status-page py-8 sm:py-12">
           <SitePageHeader
             icon={Activity}
-            eyebrow="SERVICE STATUS"
+            eyebrow={bi("서비스 운영 상태", "SERVICE STATUS")}
             title={
               unknown
                 ? state.checking
@@ -466,10 +466,54 @@ export function ServiceStatusPage() {
             </section>
           ) : null}
 
+          <section
+            aria-label={bi("로컬 편집과 온라인 기능 분리 구조", "Local browser editing vs online capabilities")}
+            className="mt-8 rounded-2xl border border-line bg-panel/55 p-4 sm:p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-fg [word-break:keep-all]">
+                {bi("내 브라우저 로컬 편집 vs 온라인 기능 분리 안내", "Local browser editing vs. online features")}
+              </h2>
+              <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
+                {bi("서버가 잠시 멈춰도 그림·저장·내보내기는 계속됩니다", "Drawing, local save, and export continue even during server limits")}
+              </span>
+            </div>
+            <svg
+              viewBox="0 0 640 120"
+              className="mt-3 w-full max-w-3xl text-fg"
+              aria-hidden="true"
+            >
+              <rect x="4" y="10" width="276" height="100" rx="14" fill="var(--color-card)" stroke="var(--color-good)" strokeWidth="2" />
+              <text x="22" y="40" fill="var(--color-good)" fontSize="13" fontWeight="700">
+                {bi("내 브라우저 로컬 편집 (상시 동작)", "Local Browser Editing (Always On)")}
+              </text>
+              <text x="22" y="64" fill="var(--color-fg-2)" fontSize="12">
+                {bi("캔버스 드로잉 · 기기 저장소 · PNG/PSD 내보내기", "Canvas drawing · Device storage · Export")}
+              </text>
+              <text x="22" y="88" fill="var(--color-fg-3)" fontSize="11">
+                {bi("인터넷 연결이나 서버 장애의 영향을 받지 않음", "Independent of server outages")}
+              </text>
+              <path d="M294 60h52M336 52l10 8-10 8" fill="none" stroke="var(--color-line-strong)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="4 4" />
+              <text x="320" y="42" textAnchor="middle" fill="var(--color-fg-3)" fontSize="11" fontWeight="600">
+                {bi("선택 연결", "Optional sync")}
+              </text>
+              <rect x="360" y="10" width="276" height="100" rx="14" fill="var(--color-card)" stroke="var(--color-line-strong)" strokeWidth="1.5" />
+              <text x="378" y="40" fill="var(--color-accent)" fontSize="13" fontWeight="700">
+                {bi("온라인 기능 (아래 상태 확인 대상)", "Online Features (Monitored Below)")}
+              </text>
+              <text x="378" y="64" fill="var(--color-fg-2)" fontSize="12">
+                {bi("클라우드 동기화 · 공동 작업 · 마켓 · 작품 발행", "Cloud sync · Live collab · Market · Publishing")}
+              </text>
+              <text x="378" y="88" fill="var(--color-fg-3)" fontSize="11">
+                {bi("점검 중일 때만 일시 제한되며 로컬 작업은 안전", "Paused safely during maintenance only")}
+              </text>
+            </svg>
+          </section>
+
           <section className="mt-8" aria-labelledby="capability-status-title">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="eyebrow text-accent">CAPABILITY STATUS</p>
+                <p className="eyebrow text-accent">{bi("기능별 운영 상태", "CAPABILITY STATUS")}</p>
                 <h2 id="capability-status-title" className="mt-2 text-2xl font-bold text-fg">
                   {bi("기능별 상태", "Status by feature")}
                 </h2>

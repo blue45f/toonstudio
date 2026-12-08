@@ -126,14 +126,14 @@ describe("purpose-based operations and saved evidence", () => {
   it("reloads saved evidence on return after a policy change without retaining the old revision", async () => {
     mocks.get.mockResolvedValueOnce(evidenceFixture());
     openWorkspace("/admin/platform/operations?view=evidence");
-    expect((await screen.findByText(/조회한 정책 revision/)).textContent).toContain("4");
+    expect((await screen.findByText(/불러온 정책 버전/)).textContent).toContain("4");
     fireEvent.click(screen.getByRole("button", { name: "서비스 상태·설정" }));
     expect(await screen.findByText("실제 상태 업무")).toBeTruthy();
     mocks.get.mockResolvedValueOnce(evidenceFixture(5));
     fireEvent.click(screen.getByRole("button", { name: "정책 검토 근거" }));
     expect(screen.queryByText("라이선스 검토 문서")).toBeNull();
     expect(await screen.findByText("갱신한 라이선스 근거")).toBeTruthy();
-    expect(screen.getByText(/조회한 정책 revision/).textContent).toContain("5");
+    expect(screen.getByText(/불러온 정책 버전/).textContent).toContain("5");
     expect(mocks.get).toHaveBeenCalledTimes(2);
   });
 });

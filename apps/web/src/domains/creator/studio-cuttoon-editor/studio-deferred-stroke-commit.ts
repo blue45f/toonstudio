@@ -1,4 +1,5 @@
 
+import { registerStudioPendingStrokeCommitFlusher } from "./studio-pending-stroke-commit-flusher";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { admitStudioScopedPagesCommit } from "../studio-collab/studio-scoped-write-mutation";
 import { studioPageSetCommitAdmissionError, studioPageContentCommitAdmissionError } from "../page/studio-page-set-commit-admission";
@@ -35,7 +36,7 @@ import {
 } from "../studio-project-file";
 import {
   reconcileStudioShared3dStageVisibilityReceiptsAfterElementMutation,
-} from "../studio-shared-3d-stage-collection";
+} from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import {
   studioWorkAssetDocumentSourceTransitionReason,
   studioWorkAssetSourceTransitionReason,
@@ -1060,13 +1061,9 @@ export function createStudioDeferredStrokeCommitEngine(
     setPagesHi(appended.historyIndex);
     return true;
   }
-  return {
-    commit,
-    commitCoalesced,
-    commitPages,
-    expandDeferredStrokeCommitHistory,
-    releaseCommittedInkSurfaceCounts,
-    scheduleCommittedInkRetainedRetry,
-    scheduleCommittedInkSurfaceHandoffRetry,
-  };
+  registerStudioPendingStrokeCommitFlusher(pagesHistoryRef, () => {
+    if (!editorMountedRef.current || drawingRef.current || !pendingStrokeCommitsRef.current) return;
+    flushPendingStrokeCommitsRef.current();
+  });
+  return { commit, commitCoalesced, commitPages, expandDeferredStrokeCommitHistory, releaseCommittedInkSurfaceCounts, scheduleCommittedInkRetainedRetry, scheduleCommittedInkSurfaceHandoffRetry };
 }

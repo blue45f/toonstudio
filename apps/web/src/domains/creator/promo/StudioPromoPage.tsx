@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { EmptyTeach } from "@/shared/components/library-view-empty";
@@ -19,10 +19,8 @@ import {
   scopedPromoCoalesceKey,
   type PromoHistoryTracker,
 } from "./promo-history";
-import { PromoCardNewsBridge } from "./PromoCardNewsBridge";
 import { PromoDirectorControls } from "./PromoDirectorControls";
 import { PromoDocumentCuts } from "./PromoDocumentCuts";
-import { PromoGoogleFlowBridge } from "./PromoGoogleFlowBridge";
 import { PromoMicrophoneRecorder } from "./PromoMicrophoneRecorder";
 import { downloadPromoRemotion } from "./promo-downloads";
 import { applyPromoShortPreset, changePromoSeconds, promoSecondsOptions } from "./promo-duration";
@@ -59,6 +57,12 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 
+const LazyPromoGoogleFlowBridge = lazy(() =>
+  import("./PromoGoogleFlowBridge").then((module) => ({ default: module.PromoGoogleFlowBridge })),
+);
+const LazyPromoCardNewsBridge = lazy(() =>
+  import("./PromoCardNewsBridge").then((module) => ({ default: module.PromoCardNewsBridge })),
+);
 const PromoLocaleBatch = lazyRetry(() => import("./PromoLocaleBatch").then((module) => ({ default: module.PromoLocaleBatch })), "PromoLocaleBatch");
 
 export function StudioPromoPage() {
@@ -270,8 +274,8 @@ export function StudioPromoPage() {
     try { downloadPromoRemotion(project); setMessage(subStatusText("studio.subStatus.promoPage.remotionSaved", "Remotion 프로젝트 ZIP을 저장했어요. 압축 해제 후 README의 명령으로 H.264 MP4를 렌더링할 수 있어요.")); }
     catch (reason) { setError(reason instanceof Error ? reason.message : subStatusText("studio.subStatus.promoPage.exportFailed", "프로젝트 내보내기에 실패했어요.")); }
   };
-  const issues = promoPreflight(project);
-  const steps = promoStepStatuses(project, issues);
+  const issues = useMemo(() => promoPreflight(project), [project]);
+  const steps = useMemo(() => promoStepStatuses(project, issues), [project, issues]);
   const handleCopyPromoConfigLink = async () => {
     const suffix = searchParams.toString();
     const url = `${window.location.origin}/showcase/promo${suffix ? `?${suffix}` : ""}`;
@@ -486,20 +490,22 @@ export function StudioPromoPage() {
               <Link href="/cuts" className="promo-link-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("숏폼 컷츠 피드 둘러보기", "Browse the Cuts feed")}</Link>
             </div>
           </section>
-          <PromoGoogleFlowBridge
-            project={project}
-            hookArchetype={hookArchetype}
-            maxPanels={maxPanels}
-            disabled={busy}
-            onAttachPanel={attachGoogleFlowPanel}
-            onStatusMessage={(nextMessage) => setMessage(nextMessage)}
-          />
-          <PromoCardNewsBridge
-            project={project}
-            hookArchetype={hookArchetype}
-            disabled={busy}
-            onStatusMessage={(nextMessage) => setMessage(nextMessage)}
-          />
+          <Suspense fallback={null}>
+            <LazyPromoGoogleFlowBridge
+              project={project}
+              hookArchetype={hookArchetype}
+              maxPanels={maxPanels}
+              disabled={busy}
+              onAttachPanel={attachGoogleFlowPanel}
+              onStatusMessage={(nextMessage) => setMessage(nextMessage)}
+            />
+            <LazyPromoCardNewsBridge
+              project={project}
+              hookArchetype={hookArchetype}
+              disabled={busy}
+              onStatusMessage={(nextMessage) => setMessage(nextMessage)}
+            />
+          </Suspense>
           <details className="promo-card promo-locale-details" onToggle={(event) => setLocaleOpen(event.currentTarget.open)}>
             <summary>{bt("로케일별 자막 일괄 출력 · 음성 미리듣기", "Batch captions by locale · voice preview")}</summary>
             {localeOpen ? (

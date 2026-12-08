@@ -110,13 +110,13 @@ export function StudioWave100MasterCockpitCard({
   return (
     <section
       data-testid="studio-wave100-master-cockpit-card"
-      aria-label="Wave 100 통합 마스터 거버넌스 콕핏"
+      aria-label="출고 전 6가지 종합 점검"
       className="flex flex-col gap-2.5 rounded-2xl border border-accent/40 bg-card p-3 text-fg [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-bold">
           <Award className="size-4 shrink-0 text-accent" aria-hidden="true" />
-          <span>Wave 100 통합 마스터 거버넌스 콕핏 (EU AI Act · DR · 창작자 건강도)</span>
+          <span>출고 전 6가지 종합 점검 (AI 고지 · 복구 · 창작 건강)</span>
         </div>
         <span
           data-testid="wave100-master-status-badge"
@@ -132,7 +132,7 @@ export function StudioWave100MasterCockpitCard({
           )}
           <span>
             {proof.grandMasteryPassed
-              ? `Wave ${proof.waveMilestone} Grand Mastery PASS`
+              ? "출고 준비 완료"
               : `보류 ${proof.blockers.length}건`}
           </span>
         </span>
@@ -143,7 +143,7 @@ export function StudioWave100MasterCockpitCard({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-2.5 py-2">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-xs font-bold text-fg">
-            실원고 6대 출고 게이트 (OLED · 권리 BOM · 9단계 DAG · 접근성 · 105종 메모리 · 6개국어)
+            출고 전 6가지 종합 점검 (화면 화질 · 소재 권리 · 제작 공정 · 접근성 · 기기 메모리 · 다국어)
           </span>
           <span
             data-testid="wave100-live-preflight-summary"
@@ -152,10 +152,10 @@ export function StudioWave100MasterCockpitCard({
             className="text-xs text-fg-2 tabular-nums"
           >
             {isRunningPreflight
-              ? "실원고 6대 엔진을 병렬로 점검하고 있어요…"
+              ? "실제 원고를 6가지 항목으로 점검하고 있어요…"
               : activeLiveSnapshot
                 ? `${activeLiveSnapshot.passCount}/${activeLiveSnapshot.totalGates} 통과 · ${activeLiveSnapshot.headlineKo}`
-                : `현재 팩(${pack.name}) 기준으로 출고 게이트와 SHA-256 여권을 바로 검증해요.`}
+                : `현재 묶음(${pack.name}) 기준으로 출고 점검과 진위 확인 기록을 바로 검증해요.`}
           </span>
         </div>
 
@@ -214,7 +214,7 @@ export function StudioWave100MasterCockpitCard({
               data-testid="wave100-live-passport-hash"
               className="font-mono text-xs text-fg-2"
             >
-              {`출고 여권 SHA-256: ${activeLiveSnapshot.passportShortHash} (${activeLiveSnapshot.passportVerified ? "검증 완료" : "검증 실패"})`}
+              {`출고 진위 확인: ${activeLiveSnapshot.passportShortHash} (${activeLiveSnapshot.passportVerified ? "검증 완료" : "검증 실패"})`}
             </span>
           </div>
 

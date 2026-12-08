@@ -471,7 +471,7 @@ export const CAD_INTEROP_MATRIX: readonly CadInteropCapability[] = [
   { format: "IGES", extension: ".igs / .iges", kernelTypeKo: "NURBS 곡면·와이어프레임 교환", kernelTypeEn: "NURBS Surface & Wireframe Exchange", preservesUnitsMm: true, preservesAssemblies: false, webtoonReady: false, currentStatus: "target-wasm", noteKo: "레거시 CAM·금형 호환용(향후 목표: OpenCASCADE WASM 서피스 브리지)", noteEn: "Legacy CAM/tooling bridge (Target: OpenCASCADE WASM)" },
   { format: "3MF", extension: ".3mf", kernelTypeKo: "수밀 삼각 메쉬 + mm 단위·재질 패키징", kernelTypeEn: "Watertight Mesh + mm Units Package", preservesUnitsMm: true, preservesAssemblies: true, webtoonReady: false, currentStatus: "target-wasm", noteKo: "3MF 메시 생성과 검증은 별도 구현 항목", noteEn: "3MF generation and mesh validation are planned" },
   { format: "STL", extension: ".stl", kernelTypeKo: "이진 수밀 삼각 메쉬 (mm 강제)", kernelTypeEn: "Binary Watertight Triangle Mesh (mm)", preservesUnitsMm: false, preservesAssemblies: false, webtoonReady: false, currentStatus: "target-wasm", noteKo: "STL 출력·접지·위상 검증은 별도 구현 항목", noteEn: "STL output, grounding, and topology checks are planned" },
-  { format: "GLB", extension: ".glb", kernelTypeKo: "glTF 2.0 이진 메쉬 (1.0=1m, Y-Up 접지)", kernelTypeEn: "glTF 2.0 Binary Mesh (1.0=1m, Y-Up)", preservesUnitsMm: true, preservesAssemblies: true, webtoonReady: false, currentStatus: "target-wasm", noteKo: "GLB 생성과 3D 배경 연결은 별도 구현 항목", noteEn: "GLB generation and linking to 3D backgrounds are planned" },
+  { format: "GLB", extension: ".glb", kernelTypeKo: "glTF 2.0 이진 메쉬 (1.0=1m, Y-Up 접지)", kernelTypeEn: "glTF 2.0 Binary Mesh (1.0=1m, Y-Up)", preservesUnitsMm: true, preservesAssemblies: true, webtoonReady: true, currentStatus: "ready", noteKo: "브라우저 내 닫힌 다양체 glTF 2.0 .glb 바이너리 직접 생성·다운로드 지원", noteEn: "Direct browser export of watertight glTF 2.0 .glb binary (1.0=1m, Y=0)" },
 ];
 
 export const SHAPR3D_PARITY_GAP_MATRIX: readonly Shapr3dParityGapRow[] = [
@@ -744,3 +744,5 @@ export function exportShapr3dCadManifestJson(model: Shapr3dCadEvaluationResult):
     2,
   );
 }
+
+export { exportShapr3dCadGlb, type Shapr3dCadGlbExportResult } from "./parametric-cad-glb";

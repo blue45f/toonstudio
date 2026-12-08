@@ -4,13 +4,19 @@
  * - 빈 슬롯(+) 클릭 채우기, 이중 의미 ✕(채움→비움→삭제·되돌리기),
  *   다른 작품 소재 이름 병합 가져오기, 현재 컷 참조 토글(`소재 N 참조`)을 담당한다.
  */
-import { Check, Download, Plus, Undo2, X } from "lucide-react";
+import { Check, Download, Lock, Plus, RotateCcw, Undo2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   createConsistencyAsset,
   mergeImportedConsistencyAssets,
   removeOrClearConsistencyAsset,
+  restoreOriginalAssetAppearance,
+  updateConsistencyAssetAppearance,
 } from "./plotr-consistency-and-batch";
+import {
+  hasProtectedAssetAppearance,
+  loadAssetSnapshotFromVault,
+} from "./story-asset-snapshot-vault";
 import { toggleCutAssetReference } from "./plotr-script-cut-engine";
 import {
   PLOTR_ASSET_CATEGORY_LABELS,
@@ -90,7 +96,7 @@ export function PlotrConsistencyAssetStrip({
   );
 
   const handleRemoveOrClearAsset = (assetId: string) => {
-    const res = removeOrClearConsistencyAsset(document.assets, assetId);
+    const res = removeOrClearConsistencyAsset(document.assets, assetId, document.projectId);
     if (res.action === "noop") return;
     if (res.action === "deleted-asset" && res.removedAsset) {
       setUndoDeletedAsset(res.removedAsset);
@@ -108,8 +114,21 @@ export function PlotrConsistencyAssetStrip({
             : prev.cuts,
       }),
       res.action === "cleared-visual"
-        ? "외형 메모를 비워 빈 슬롯(+)으로 되돌렸어요. 한 번 더 누르면 소재가 삭제돼요."
+        ? "외형 메모를 비워 빈 슬롯(+)으로 되돌렸어요. 30일 이내 언제든 '원래 외형 복원'으로 살릴 수 있어요."
         : "빈 소재를 삭제했어요. 원하면 바로 되돌릴 수 있어요.",
+    );
+  };
+
+  const handleRestoreOriginalAppearance = (assetId: string, assetName: string) => {
+    const res = restoreOriginalAssetAppearance(
+      document.assets,
+      assetId,
+      document.projectId,
+    );
+    if (!res.restored) return;
+    onUpdateDocument(
+      (prev) => ({ ...prev, assets: res.nextAssets }),
+      `'${assetName}' 소재의 원래 외형 스냅샷을 복원했어요.`,
     );
   };
 
@@ -262,17 +281,26 @@ export function PlotrConsistencyAssetStrip({
           </p>
         ) : (
           filteredAssets.map((asset) => {
-            const isEmpty = asset.visualNote.trim().length === 0;
+            const isProtected = hasProtectedAssetAppearance(asset);
+            const isEmpty = !isProtected;
             const isReferenced =
               primaryCut?.referencedAssetIds.includes(asset.id) ?? false;
             const isEditing = editingAssetId === asset.id;
+            const savedSnapshot =
+              asset.originalVisualSnapshot ??
+              loadAssetSnapshotFromVault(document.projectId, asset.id);
+            const canRestoreOriginal =
+              Boolean(savedSnapshot) &&
+              (savedSnapshot!.visualNote !== asset.visualNote ||
+                savedSnapshot!.referenceImageDataUrl !== asset.referenceImageDataUrl);
             return (
               <div
                 key={asset.id}
                 data-testid={`plotr-asset-chip-${asset.id}`}
                 data-empty={isEmpty ? "true" : "false"}
+                data-protected={isProtected ? "true" : "false"}
                 data-referenced={isReferenced ? "true" : "false"}
-                className="plotr-asset-chip flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs"
+                className="plotr-asset-chip flex flex-wrap items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs"
               >
                 <button
                   type="button"
@@ -290,11 +318,19 @@ export function PlotrConsistencyAssetStrip({
                   }}
                   className="inline-flex min-h-11 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="size-3 shrink-0 rounded-full"
-                    style={{ backgroundColor: asset.swatchOklch }}
-                  />
+                  {asset.referenceImageDataUrl ? (
+                    <img
+                      src={asset.referenceImageDataUrl}
+                      alt={`${asset.name} 참조 썸네일`}
+                      className="size-8 shrink-0 rounded-md border border-line object-cover"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="size-3 shrink-0 rounded-full"
+                      style={{ backgroundColor: asset.swatchOklch }}
+                    />
+                  )}
                   <span>
                     <strong className="font-semibold text-fg">
                       {isEmpty ? `+ ${asset.name}` : asset.name}
@@ -305,6 +341,27 @@ export function PlotrConsistencyAssetStrip({
                     </span>
                   </span>
                 </button>
+                {isProtected ? (
+                  <span
+                    data-testid={`story-asset-protected-${asset.id}`}
+                    className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg-2"
+                    title="일괄 조립 시 기존 외형과 참조 이미지를 덮어쓰지 않고 보존해요"
+                  >
+                    <Lock className="size-3 text-accent" aria-hidden="true" />
+                    <span>보존됨</span>
+                  </span>
+                ) : null}
+                {canRestoreOriginal ? (
+                  <button
+                    type="button"
+                    data-testid={`story-asset-restore-${asset.id}`}
+                    onClick={() => handleRestoreOriginalAppearance(asset.id, asset.name)}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/50 bg-accent-soft px-2 text-xs font-semibold text-accent hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden="true" />
+                    <span>↩ 원래 외형 복원</span>
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   aria-label={
@@ -339,10 +396,13 @@ export function PlotrConsistencyAssetStrip({
                         onUpdateDocument(
                           (prev) => ({
                             ...prev,
-                            assets: prev.assets.map((a) =>
-                              a.id === asset.id
-                                ? { ...a, visualNote: assetVisualDraft.trim() || a.costumeOrMaterial }
-                                : a,
+                            assets: updateConsistencyAssetAppearance(
+                              prev.assets,
+                              asset.id,
+                              {
+                                visualNote: assetVisualDraft.trim() || asset.costumeOrMaterial,
+                              },
+                              prev.projectId,
                             ),
                           }),
                           `'${asset.name}' 외형 기준을 채웠어요.`,

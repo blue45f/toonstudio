@@ -4,18 +4,23 @@ import { formatI18nTemplate, translateCurrentStaticSourceText, translateBilingua
 import {
   ArrowRight,
   Blocks,
+  BookMarked,
+  BookOpen,
   Check,
   CircleHelp,
   Compass,
   Download,
+  Film,
   FlaskConical,
   FolderOpen,
   Link2,
   Map as MapIcon,
   Palette,
   Search,
+  ShoppingBag,
   Target,
   UserRound,
+  Users,
 } from "lucide-react";
 
 import { SitePageHeader } from "./public/site-page-header";
@@ -92,6 +97,22 @@ const PAGE_COPY = {
     statsExtended: "Directory groups",
   },
 } as const;
+
+const HUB_GROUP_META: Readonly<Record<string, { icon: typeof Compass; koBadge: string; enBadge: string }>> = {
+  "promo-cuts-hub": { icon: Film, koBadge: "홍보 · 컷츠", enBadge: "Promo & Cuts" },
+  "discover-hub": { icon: Compass, koBadge: "작품 탐색", enBadge: "Discover" },
+  "community-hub": { icon: Users, koBadge: "커뮤니티", enBadge: "Community" },
+  "studio-hub": { icon: Palette, koBadge: "창작 공정", enBadge: "Studio Flow" },
+  "market-hub": { icon: ShoppingBag, koBadge: "소재 마켓", enBadge: "Assets" },
+  "personal-library-hub": { icon: BookMarked, koBadge: "내 서재", enBadge: "Library" },
+};
+
+const CORE_GROUP_META: Readonly<Record<string, { icon: typeof Palette; koBadge: string; enBadge: string }>> = {
+  "start-create": { icon: Palette, koBadge: "제작 시작", enBadge: "Create" },
+  "learn-prepare": { icon: BookOpen, koBadge: "학습 · 자료", enBadge: "Prepare" },
+  "discover-inspire": { icon: Compass, koBadge: "작품 발견", enBadge: "Explore" },
+  "connect-manage": { icon: Users, koBadge: "연결 · 관리", enBadge: "Connect" },
+};
 
 function RouteConditionBadges({ href, locale: _locale }: { href: string; locale: "ko" | "en" }) {
   useBilingualI18nRevision();
@@ -208,7 +229,14 @@ export function SitemapDirectoryPage() {
       </div>
       <SiteDirectoryPersonalized entries={SITEMAP_DIRECTORY_ENTRIES} locale={locale} />
 
-      <section aria-label={copy.statsLabel} className="mt-8 rounded-2xl border border-line/80 bg-panel/45 p-4 sm:p-5">
+      <section aria-label={copy.statsLabel} className="mt-8 grid gap-4 rounded-2xl border border-line/80 bg-panel/45 p-4 sm:grid-cols-[168px_minmax(0,1fr)] sm:items-center sm:p-5">
+        <img
+          src="/images/section-studio-lobby.webp"
+          alt={bi("툰스튜디오 창작 작업실 및 서비스 디렉터리 안내 일러스트", "ToonStudio workspace and service directory banner")}
+          loading="lazy"
+          decoding="async"
+          className="h-24 w-full rounded-xl border border-line object-cover"
+        />
         <dl className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
           <div className="min-w-0">
             <dt className="break-words text-xs font-semibold text-fg-3">{copy.statsDestinations}</dt>
@@ -262,6 +290,8 @@ export function SitemapDirectoryPage() {
         <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {CONTEXTUAL_SUBNAV_GROUPS.map((hub, hubIndex) => {
             const hubTitleId = `sitemap-hub-title-${hub.id}`;
+            const hubMeta = HUB_GROUP_META[hub.id] ?? { icon: Compass, koBadge: "허브", enBadge: "Hub" };
+            const HubIcon = hubMeta.icon;
             return (
               <details
                 key={hub.id}
@@ -270,9 +300,15 @@ export function SitemapDirectoryPage() {
                 className="group rounded-xl border border-line bg-card/70 open:bg-card"
               >
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2.5 rounded-xl px-3.5 py-3 outline-none transition-colors hover:bg-raised/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-panel text-accent">
+                    <HubIcon size={15} strokeWidth={1.75} aria-hidden="true" />
+                  </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block break-words font-display text-xs font-medium tabular-nums text-fg-3">
-                      0{hubIndex + 1}
+                    <span className="flex flex-wrap items-center gap-1.5 break-words font-display text-xs font-medium tabular-nums text-fg-3">
+                      <span>0{hubIndex + 1}</span>
+                      <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2">
+                        {locale === "en" ? hubMeta.enBadge : hubMeta.koBadge}
+                      </span>
                     </span>
                     <strong id={hubTitleId} className="mt-0.5 block break-words text-sm font-semibold text-fg">
                       {locale === "en" ? hub.enTitle : hub.koTitle}
@@ -426,6 +462,8 @@ export function SitemapDirectoryPage() {
               translateCurrentStaticSourceText("domains.legal.SitemapPage", "en", "sitemap-{v0}"),
               { v0: String(group.id) },
             );
+            const groupMeta = CORE_GROUP_META[group.id] ?? { icon: Compass, koBadge: "흐름", enBadge: "Flow" };
+            const GroupIcon = groupMeta.icon;
             return (
               <details
                 key={group.id}
@@ -433,10 +471,18 @@ export function SitemapDirectoryPage() {
                 className="group rounded-2xl border border-line bg-panel open:bg-panel"
               >
                 <summary className="flex min-h-20 cursor-pointer list-none items-start gap-3 rounded-2xl px-4 py-4 outline-none transition-colors hover:bg-card/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 sm:px-5 [&::-webkit-details-marker]:hidden">
-                  <span aria-hidden="true" className="pt-0.5 font-display text-xs font-medium tabular-nums text-fg-3 group-open:text-accent">
-                    {String(groupIndex + 1).padStart(2, "0")}
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-card text-accent">
+                    <GroupIcon size={17} strokeWidth={1.65} aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
+                    <span className="mb-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-fg-3">
+                      <span aria-hidden="true" className="font-display tabular-nums group-open:text-accent">
+                        {String(groupIndex + 1).padStart(2, "0")}
+                      </span>
+                      <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2">
+                        {locale === "en" ? groupMeta.enBadge : groupMeta.koBadge}
+                      </span>
+                    </span>
                     <strong id={titleId} className="block break-words text-base font-semibold text-fg">
                       {siteNavigationText(group.label, locale)}
                     </strong>

@@ -1,3 +1,11 @@
+import {
+  isUpstashRestConfigured,
+  upstashDel,
+  upstashGet,
+  upstashGetDel,
+  upstashSetEx,
+  upstashSetNxPx,
+} from "../../server/upstash-rest-cache";
 import { createPrivateKey, createPublicKey, X509Certificate } from "node:crypto";
 import { SAML, ValidateInResponseTo, type CacheProvider, type Profile } from "@node-saml/node-saml";
 import {
@@ -94,6 +102,12 @@ interface SamlCacheEntry {
 class SamlRequestCache implements CacheProvider {
   private readonly entries = new Map<string, SamlCacheEntry>();
 
+  constructor(private readonly providerId: string) {}
+
+  private redisKey(key: string): string {
+    return `toonstudio:saml:req:${this.providerId}:${key}`;
+  }
+
   private prune(now: number): void {
     for (const [key, entry] of this.entries) {
       if (entry.expiresAtMs <= now) this.entries.delete(key);
@@ -104,23 +118,38 @@ class SamlRequestCache implements CacheProvider {
     const now = Date.now();
     this.prune(now);
     this.entries.set(key, { value, expiresAtMs: now + SAML_REQUEST_TTL_MS });
+    if (isUpstashRestConfigured()) {
+      await upstashSetEx(this.redisKey(key), value, SAML_REQUEST_TTL_MS);
+    }
     return { value, createdAt: now };
   }
 
   async getAsync(key: string): Promise<string | null> {
     const entry = this.entries.get(key);
-    if (!entry || entry.expiresAtMs <= Date.now()) {
-      this.entries.delete(key);
-      return null;
+    if (entry && entry.expiresAtMs > Date.now()) {
+      return entry.value;
     }
-    return entry.value;
+    if (entry && entry.expiresAtMs <= Date.now()) {
+      this.entries.delete(key);
+    }
+    if (isUpstashRestConfigured()) {
+      const remote = await upstashGet(this.redisKey(key));
+      if (remote.ok && remote.value !== null) return remote.value;
+    }
+    return null;
   }
 
   async removeAsync(key: string | null): Promise<string | null> {
     if (key === null) return null;
-    const value = await this.getAsync(key);
+    const localEntry = this.entries.get(key);
     this.entries.delete(key);
-    return value;
+    const localValue = localEntry && localEntry.expiresAtMs > Date.now() ? localEntry.value : null;
+    if (isUpstashRestConfigured()) {
+      const remote = await upstashGetDel(this.redisKey(key));
+      if (remote.ok) return remote.value ?? localValue;
+      await upstashDel(this.redisKey(key));
+    }
+    return localValue;
   }
 
   async consumeAsync(key: string): Promise<string | null> {
@@ -130,6 +159,15 @@ class SamlRequestCache implements CacheProvider {
   async saveIfAbsentAsync(key: string, value: string, expiresAtMs: number): Promise<boolean> {
     const now = Date.now();
     this.prune(now);
+    const ttlMs = Math.max(1_000, expiresAtMs - now);
+    if (isUpstashRestConfigured()) {
+      const remoteClaimed = await upstashSetNxPx(this.redisKey(key), value, ttlMs);
+      if (remoteClaimed === false) return false;
+      if (remoteClaimed === true) {
+        this.entries.set(key, { value, expiresAtMs });
+        return true;
+      }
+    }
     const existing = this.entries.get(key);
     if (existing && existing.expiresAtMs > now) return false;
     this.entries.set(key, { value, expiresAtMs });
@@ -142,7 +180,7 @@ const samlRequestCaches = new Map<string, SamlRequestCache>();
 function samlRequestCache(providerId: string): SamlRequestCache {
   let cache = samlRequestCaches.get(providerId);
   if (!cache) {
-    cache = new SamlRequestCache();
+    cache = new SamlRequestCache(providerId);
     samlRequestCaches.set(providerId, cache);
   }
   return cache;

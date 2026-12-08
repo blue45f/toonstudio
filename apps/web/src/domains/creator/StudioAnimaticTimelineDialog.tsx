@@ -1,7 +1,9 @@
-import { useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioAnimaticWorkspacePanel, type StudioAnimaticWorkspacePanelProps } from "./animatic/StudioAnimaticWorkspacePanel";
+import { addAnimaticReviewPin, type AnimaticReviewPinNote } from "./animatic/studio-animatic-mp4-pin-bridge";
 import { StudioAnimaticTimelinePanel } from "./StudioAnimaticTimelinePanel";
 import { StudioFloatingSurface } from "./StudioFloatingSurface";
 import { useStudioFloatingSurfaceLayout } from "./use-studio-floating-surface-layout";
@@ -9,6 +11,19 @@ import { useStudioFloatingSurfaceLayout } from "./use-studio-floating-surface-la
 import type { StudioAnimaticPageLike } from "./studio-animatic-timeline";
 
 import { useIsMobile } from "@/shared/hooks/use-media-query";
+
+const LazyAnimaticPreviewPinOverlay = lazyRetry(
+  () => import("./animatic/StudioAnimaticReviewAndMp4Bridge").then((m) => ({
+    default: m.StudioAnimaticPreviewPinOverlay,
+  })),
+  "StudioAnimaticPreviewPinOverlay",
+);
+const LazyAnimaticMp4AndPinControls = lazyRetry(
+  () => import("./animatic/StudioAnimaticReviewAndMp4Bridge").then((m) => ({
+    default: m.StudioAnimaticMp4AndPinControls,
+  })),
+  "StudioAnimaticMp4AndPinControls",
+);
 
 export interface StudioAnimaticTimelineDialogProps {
   readonly open: boolean;
@@ -89,12 +104,49 @@ export function StudioAnimaticTimelineDialog({
     };
   }, [isMobile, onClose, open]);
 
+  const [pins, setPins] = useState<readonly AnimaticReviewPinNote[]>([]);
+  const [currentPlayheadMs, setCurrentPlayheadMs] = useState(0);
+  const [seekRequest, setSeekRequest] = useState<{ readonly timeMs: number; readonly token: number } | undefined>(undefined);
+
+  const handleAddPreviewPin = (xPct: number, yPct: number, timeMs: number) => {
+    setPins((prev) => addAnimaticReviewPin(prev, { timeMs, xPct, yPct }));
+  };
+
   if (!open || typeof document === "undefined") return null;
+
+  const pinOverlay = (ctx: { readonly timeMs: number }) => (
+    <Suspense fallback={null}>
+      <LazyAnimaticPreviewPinOverlay
+        timeMs={ctx.timeMs}
+        pins={pins}
+        onAddPin={handleAddPreviewPin}
+        onSelectPin={(pin) => setSeekRequest({ timeMs: pin.timeMs, token: Date.now() })}
+      />
+    </Suspense>
+  );
+
+  const mp4AndPinBridge = (
+    <Suspense fallback={null}>
+      <LazyAnimaticMp4AndPinControls
+        workScope={workScope}
+        pages={pages}
+        currentTimeMs={currentPlayheadMs}
+        pins={pins}
+        onPinsChange={setPins}
+        onSeekToTime={(timeMs) => setSeekRequest({ timeMs, token: Date.now() })}
+      />
+    </Suspense>
+  );
+
   const panel = (className: string, withClose = false) => workspaceIntegration
     ? <StudioAnimaticWorkspacePanel key={workScope} {...workspaceIntegration} workScope={workScope} pages={pages}
-      reducedMotion={reducedMotion} className={className} onClose={withClose ? onClose : undefined} />
+      reducedMotion={reducedMotion} className={className} onClose={withClose ? onClose : undefined}
+      previewOverlay={pinOverlay} bridgeExtras={mp4AndPinBridge} externalSeekRequest={seekRequest}
+      onPlayheadSample={(sample) => setCurrentPlayheadMs(sample.timeMs)} />
     : <StudioAnimaticTimelinePanel key={workScope} workScope={workScope} pages={pages}
-      reducedMotion={reducedMotion} className={className} onClose={withClose ? onClose : undefined} />;
+      reducedMotion={reducedMotion} className={className} onClose={withClose ? onClose : undefined}
+      previewOverlay={pinOverlay} timelineExtras={mp4AndPinBridge} seekRequest={seekRequest}
+      onPreviewSample={(sample) => setCurrentPlayheadMs(sample.timeMs)} />;
 
   if (!isMobile) {
     return createPortal(

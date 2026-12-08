@@ -92,13 +92,13 @@ export function MotionWebtoonCutAudioControls({
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg">
           <Volume2 size={13} className="shrink-0 text-accent" aria-hidden="true" />
-          {t("BGM 덕킹 감쇠 (대사·전환 브리지)", "BGM ducking (dialogue & transition)")}
+          {t("대사 중 배경음악 자동 줄이기", "Auto-lower BGM during dialogue")}
         </span>
         <span
           data-testid="mw-cut-ducking-readout"
           className="font-mono text-xs tabular-nums text-accent"
         >
-          {activeDuckDb === 0 ? t("감쇠 없음 (0dB)", "No ducking (0dB)") : `${activeDuckDb}dB`}
+          {activeDuckDb === 0 ? t("배경음 유지 (0dB)", "Keep full BGM (0dB)") : `${activeDuckDb}dB`}
         </span>
       </div>
 
@@ -129,7 +129,7 @@ export function MotionWebtoonCutAudioControls({
 
       <div className="flex flex-wrap items-end gap-2">
         <label className="mw-field min-w-0 flex-1">
-          <span>{t("컷 진입 효과음 스팅어", "Cut entry SFX stinger")}</span>
+          <span>{t("컷 시작 효과음", "Cut entry SFX")}</span>
           <select
             data-testid="mw-cut-sfx-kind-select"
             value={primarySfxKind}
@@ -153,7 +153,7 @@ export function MotionWebtoonCutAudioControls({
           onClick={handlePreviewStinger}
           className="mw-btn min-h-11! px-3 text-xs font-semibold"
         >
-          {t("스팅어 미리듣기", "Preview stinger")}
+          {t("효과음 미리듣기", "Preview SFX")}
         </button>
       </div>
 

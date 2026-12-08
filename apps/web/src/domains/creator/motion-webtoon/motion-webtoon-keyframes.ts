@@ -27,6 +27,11 @@ import {
   clampIntensity,
   type CutDirection,
 } from "./motion-webtoon-model";
+import {
+  buildLivingPanelPreset,
+  evaluateCameraRigAt,
+  evaluateTrajectorySpline,
+} from "./director-timeline/studio-motion-trajectory-director";
 
 /** 변환 채널 값. x·y는 무대 크기 대비 %(CSS translate %와 동일 의미). */
 export interface MotionTransformValues {
@@ -218,7 +223,44 @@ export function sampleCameraTransform(
   direction: CutDirection,
   cutLocalSeconds: number,
 ): MotionTransformValues {
-  return sampleMotionKeyframes(buildCameraKeyframes(direction), cutLocalSeconds);
+  const base = sampleMotionKeyframes(buildCameraKeyframes(direction), cutLocalSeconds);
+  if (!direction.livingPreset) return base;
+  const duration = clampCutDuration(direction.durationSeconds);
+  const clamped = Math.max(0, Math.min(duration, Number.isFinite(cutLocalSeconds) ? cutLocalSeconds : 0));
+  const progress01 = duration > 0 ? clamped / duration : 0;
+  const preset = buildLivingPanelPreset(direction.livingPreset);
+  const rigState = evaluateCameraRigAt(preset.cameraRig, progress01);
+  const trajectoryShift = preset.motionBrushes[0];
+  // 0~1 정규화 궤적의 사인 파형을 결정론적으로 얹어 Living Panel 호흡·흐름을 재현한다.
+  const breath = Math.sin(progress01 * Math.PI * 2);
+  const primaryTrajectory = preset.cameraRig.keyframes.length > 0 && direction.livingPreset === "subtle-breath"
+    ? evaluateTrajectorySpline(
+        {
+          id: `living-${direction.livingPreset}`,
+          targetLayerId: "active-cut",
+          controlPoints: [
+            { x: 0.5, y: 0.5 },
+            { x: 0.5 + (trajectoryShift?.velocity.x ?? 0) * 0.02, y: 0.5 + (trajectoryShift?.velocity.y ?? 0.06) * 0.04 },
+            { x: 0.5, y: 0.5 },
+          ],
+          easing: "ease-in-out",
+          orientToPath: false,
+          startTimeRatio: 0,
+          endTimeRatio: 1,
+        },
+        progress01,
+      )
+    : null;
+  const xOffset = rigState.parallaxShift2d.x * 1.4 + (primaryTrajectory ? (primaryTrajectory.x - 0.5) * 18 : 0);
+  const yOffset = rigState.parallaxShift2d.y * 1.4 + (trajectoryShift ? breath * trajectoryShift.velocity.y * 1.2 : 0);
+  const breathScale = direction.livingPreset === "subtle-breath" ? 1 + breath * 0.012 : 1;
+  return {
+    x: base.x + xOffset,
+    y: base.y + yOffset,
+    scale: Math.round(base.scale * breathScale * 10000) / 10000,
+    rotationDeg: base.rotationDeg + rigState.rollDeg,
+    opacity: base.opacity,
+  };
 }
 
 /** DOM 인라인 스타일용 변환 문자열. translate %는 요소 크기 기준(CSS 의미 유지). */

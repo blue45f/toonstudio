@@ -114,7 +114,7 @@ describe("StudioProjectDeliveryPanel", () => {
     expect(await screen.findByRole("tab", { name: "완전한 사본" })).toBeTruthy();
     expect(screen.getByText("완전한 프로젝트 사본")).toBeTruthy();
     expect(screen.getByText("복원 가능성 검사 완료")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "보관 Manifest 받기" }) as HTMLButtonElement).disabled)
+    expect((screen.getByRole("button", { name: "보관 파일 명세서 받기" }) as HTMLButtonElement).disabled)
       .toBe(false);
   });
 

@@ -1,29 +1,5 @@
-import {
-  AlertTriangle,
-  Captions,
-  Check,
-  Download,
-  FileUp,
-  Gauge,
-  MessageSquareText,
-  Pause,
-  Play,
-  RefreshCcw,
-  Repeat2,
-  SkipBack,
-  SkipForward,
-  Trash2,
-  VolumeX,
-  X,
-  ZoomIn,
-} from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { AlertTriangle, Captions, Check, Download, FileUp, Gauge, MessageSquareText, Pause, Play, RefreshCcw, Repeat2, SkipBack, SkipForward, Trash2, VolumeX, X, ZoomIn } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import {
   createStudioAnimaticSqlitePersistence,
@@ -32,33 +8,15 @@ import {
 import { frozenStatus3Text } from "./studio-frozen3-status-i18n";
 import { resolveStudioAnimaticError } from "./status-i18n/studio-producer-error-i18n";
 import {
-  addStudioAnimaticCue,
-  createStudioAnimaticFromPages,
-  exportStudioAnimaticDocument,
-  importStudioAnimaticDocument,
-  loadStudioAnimaticDocument,
-  patchStudioAnimaticCue,
-  planStudioAnimaticPreview,
-  removeStudioAnimaticCue,
-  sampleStudioAnimaticPreview,
-  saveStudioAnimaticDocument,
-  setStudioAnimaticCameraEndpoint,
-  setStudioAnimaticFps,
-  setStudioAnimaticLoop,
-  setStudioAnimaticPreviewMode,
-  setStudioAnimaticSegmentTiming,
-  STUDIO_ANIMATIC_MAX_CUES_PER_SEGMENT,
-  STUDIO_ANIMATIC_MAX_IMPORT_BYTES,
-  studioAnimaticStorageKey,
-  validateStudioAnimaticDocument,
-  type StudioAnimaticCueKind,
-  type StudioAnimaticDocument,
-  type StudioAnimaticLoadResult,
-  type StudioAnimaticPageLike,
-  type StudioAnimaticPreviewSample,
-  type StudioAnimaticSegment,
-  type StudioAnimaticStorage,
-  type StudioAnimaticTransitionKind,
+  addStudioAnimaticCue, createStudioAnimaticFromPages, exportStudioAnimaticDocument,
+  importStudioAnimaticDocument, loadStudioAnimaticDocument, patchStudioAnimaticCue,
+  planStudioAnimaticPreview, removeStudioAnimaticCue, sampleStudioAnimaticPreview,
+  saveStudioAnimaticDocument, setStudioAnimaticCameraEndpoint, setStudioAnimaticFps,
+  setStudioAnimaticLoop, setStudioAnimaticPreviewMode, setStudioAnimaticSegmentTiming,
+  STUDIO_ANIMATIC_MAX_CUES_PER_SEGMENT, STUDIO_ANIMATIC_MAX_IMPORT_BYTES, studioAnimaticStorageKey,
+  validateStudioAnimaticDocument, type StudioAnimaticCueKind, type StudioAnimaticDocument,
+  type StudioAnimaticLoadResult, type StudioAnimaticPageLike, type StudioAnimaticPreviewSample,
+  type StudioAnimaticSegment, type StudioAnimaticStorage, type StudioAnimaticTransitionKind,
 } from "./studio-animatic-timeline";
 
 import { cx } from "@/shared/lib/cx";
@@ -84,6 +42,7 @@ export interface StudioAnimaticTimelinePanelProps {
   readonly timelineExtras?: ReactNode;
   readonly renderShotThumbnail?: (segment: StudioAnimaticSegment) => ReactNode;
   readonly previewOwnsTransform?: boolean;
+  readonly previewOverlay?: (ctx: { readonly timeMs: number }) => ReactNode;
   readonly seekRequest?: { readonly timeMs: number; readonly token: number };
   readonly onSelectedSegmentChange?: (segmentId: string) => void;
   readonly onPlaybackChange?: (playing: boolean, timeMs: number) => void;
@@ -214,6 +173,7 @@ export function StudioAnimaticTimelinePanel({
   timelineExtras,
   renderShotThumbnail,
   previewOwnsTransform = false,
+  previewOverlay,
   seekRequest,
   onSelectedSegmentChange,
   onPlaybackChange,
@@ -677,6 +637,7 @@ export function StudioAnimaticTimelinePanel({
                     <span>스크롤 Y {Math.round(sample.scrollY)}px</span>
                   </div>
                 ) : null}
+                {previewOverlay?.({ timeMs: safePlayheadMs })}
               </div>
             </section>
 
@@ -927,7 +888,7 @@ export function StudioAnimaticTimelinePanel({
 
                 <div className="grid gap-2 sm:grid-cols-3">
                   <label className="space-y-1 text-xs font-medium text-fg-3">
-                    Hold (ms)
+                    화면 머무는 시간 (ms)
                     <input
                       type="number"
                       min={250}
@@ -1008,10 +969,32 @@ export function StudioAnimaticTimelinePanel({
                 </div>
 
                 <div className="space-y-2 border-t border-line/60 pt-3">
-                  <p className="flex items-center gap-1 text-xs font-semibold text-fg">
-                    <ZoomIn size={12} aria-hidden />
-                    카메라 시작·끝 키프레임
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex items-center gap-1 text-xs font-semibold text-fg">
+                      <ZoomIn size={12} aria-hidden />
+                      카메라 시작→끝 움직임
+                    </p>
+                    <svg viewBox="0 0 60 36" fill="none" aria-hidden="true" className="h-9 w-[60px] shrink-0 text-fg">
+                      <rect x="2" y="2" width="56" height="32" rx="3" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1" />
+                      {(() => {
+                        const s = selectedSegment.cameraKeyframes[0];
+                        const e = selectedSegment.cameraKeyframes.at(-1);
+                        const sx = 22 + ((s?.panXPercent ?? 0) / 100) * 10;
+                        const sy = 12 + ((s?.panYPercent ?? 0) / 100) * 6;
+                        const ex = 22 + ((e?.panXPercent ?? 0) / 100) * 10;
+                        const ey = 12 + ((e?.panYPercent ?? 0) / 100) * 6;
+                        const sw = Math.max(8, Math.min(28, 16 / Math.max(0.4, s?.zoom ?? 1)));
+                        const ew = Math.max(8, Math.min(28, 16 / Math.max(0.4, e?.zoom ?? 1)));
+                        return (
+                          <>
+                            <rect x={sx} y={sy} width={sw} height={sw * 0.65} rx="1.5" stroke="currentColor" strokeOpacity="0.45" strokeDasharray="2 1.5" strokeWidth="1" />
+                            <rect x={ex} y={ey} width={ew} height={ew * 0.65} rx="1.5" stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity="0.16" strokeWidth="1.3" />
+                            <line x1={sx + sw / 2} y1={sy + (sw * 0.65) / 2} x2={ex + ew / 2} y2={ey + (ew * 0.65) / 2} stroke="var(--color-accent)" strokeWidth="1.3" strokeLinecap="round" />
+                          </>
+                        );
+                      })()}
+                    </svg>
+                  </div>
                   {(["start", "end"] as const).map((endpoint) => {
                     const keyframe =
                       endpoint === "start"
@@ -1028,9 +1011,9 @@ export function StudioAnimaticTimelinePanel({
                         </legend>
                         {(
                           [
-                            ["panXPercent", "Pan X (%)", -100, 100, 1],
-                            ["panYPercent", "Pan Y (%)", -100, 100, 1],
-                            ["zoom", "Zoom (×)", 0.25, 4, 0.05],
+                            ["panXPercent", "가로 이동 (%)", -100, 100, 1],
+                            ["panYPercent", "세로 이동 (%)", -100, 100, 1],
+                            ["zoom", "확대·축소 (배율)", 0.25, 4, 0.05],
                           ] as const
                         ).map(([field, label, min, max, step]) => (
                           <label

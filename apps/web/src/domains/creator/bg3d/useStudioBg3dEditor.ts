@@ -311,6 +311,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
       },
     }),
   });
+  h.onSyncCameraTo2dPerspective = props.onSyncCameraTo2dPerspective;
   h.handleOpenPrecisionModeler = props.onOpenPrecisionModeler
     ? () => {
         const scene = h.readCurrentCanonicalScene?.("precision-modeler");

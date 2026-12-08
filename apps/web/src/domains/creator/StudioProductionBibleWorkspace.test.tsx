@@ -75,7 +75,7 @@ describe("StudioProductionBibleWorkspace", () => {
     );
     fireEvent.click(screen.getAllByRole("button", { name: "소품" })[0]!);
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(screen.getByText("이 기기 SQLite/OPFS 저장 · 서버 동기화 없음"))
+    expect(screen.getByText("이 기기에 안전 저장 중 (오프라인 전용) · 서버 동기화 없음"))
       .toBeTruthy();
   });
 
@@ -158,7 +158,7 @@ describe("StudioProductionBibleWorkspace", () => {
       <StudioProductionBibleWorkspace open onClose={vi.fn()} repository={repository} />
     );
 
-    expect(await screen.findByText("SQLite/OPFS 사용 불가 · 저장되지 않음"))
+    expect(await screen.findByText("이 기기 저장 사용 불가 · 저장되지 않음"))
       .toBeTruthy();
     expect(screen.getByText("OPFS 권한이 없습니다.")).toBeTruthy();
   });

@@ -416,7 +416,12 @@ export function ToonStudioTechShowcasePage() {
                           </span>
                         ))}
                       </div>
-                      <p className="font-mono text-xs text-fg-3">{card.repoPaths.join(" · ")}</p>
+                      <details className="rounded-lg border border-line/60 bg-panel/60 px-2.5 py-1 text-xs text-fg-3">
+                        <summary className="cursor-pointer font-semibold text-fg-2 [word-break:keep-all]">
+                          {locale === "ko" ? "구현 모듈 위치" : "Implementation paths"}
+                        </summary>
+                        <p className="mt-1 font-mono leading-relaxed">{card.repoPaths.join(" · ")}</p>
+                      </details>
                     </div>
                   </article>
                 ))}

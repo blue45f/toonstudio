@@ -12,7 +12,9 @@ import { STUDIO_GROUP_SELECTION_OVERLAY_NAME } from "../studio-selection-chrome-
 import { StudioNaturalTransformer } from "../StudioNaturalTransformer";
 import {
   constrainStudioTransformBox,
+  snapResizeTransformBox,
   studioTransformMinimumDocumentSize,
+  type StudioResizeSnapReferenceBox,
 } from "../studio-transform-interaction";
 
 import type { Tool } from "../studio-editor-tool-model";
@@ -110,6 +112,22 @@ export function renderStudioCanvasSelectionDecorations({
   const transformerMinimumSize = studioTransformMinimumDocumentSize(transformerScale);
   const singleObjectRatioLocked =
     selected?.type === "text" || selected?.type === "sticker" || !!selected?.lockAspect;
+  const selectedIdSet = new Set(marqueeIds.length > 0 ? marqueeIds : selected ? [selected.id] : []);
+  const computeStageSnapRefs = (layerAbs?: Konva.Transform | null): StudioResizeSnapReferenceBox[] => {
+    const out: StudioResizeSnapReferenceBox[] = [];
+    for (const el of elements) {
+      if (selectedIdSet.has(el.id) || isEffectivelyHidden(el, groups)) continue;
+      const b = elBounds(el);
+      if (layerAbs) {
+        const tl = layerAbs.point({ x: b.x, y: b.y });
+        const br = layerAbs.point({ x: b.x + b.w, y: b.y + b.h });
+        out.push({ x: Math.min(tl.x, br.x), y: Math.min(tl.y, br.y), width: Math.abs(br.x - tl.x), height: Math.abs(br.y - tl.y) });
+      } else {
+        out.push({ x: b.x, y: b.y, width: b.w, height: b.h });
+      }
+    }
+    return out;
+  };
   return (
     <Fragment>
       {/* 그룹 및 다중 선택은 구성 타입(draw + image/text 등)이 섞여도 하나의 union bounds를
@@ -259,14 +277,8 @@ export function renderStudioCanvasSelectionDecorations({
           // set. A multi-selection stays on uniform corners: a non-uniform group scale would have
           // to re-weight every stroke by direction, and it would stop commuting with rotation.
           freeTransform={singleDrawFreeScale}
-          // Rotation is safe for both. Uniform scale commutes with it, so a selection turns as a
-          // rigid body and each member's committed angle is simply its own plus the gesture's.
-          // The handle is offered from the planners' own verdicts (`selectionRotatable`, derived
-          // in the interaction hook from the same predicates the commit runs): a member that
-          // cannot carry an angle makes the commit stand the whole gesture down -- the group plan
-          // refuses, and a sole dropped-rotation stroke is refused up front rather than committed
-          // as a silent resize -- so offering the handle there could only end in a refusal toast.
           rotatable={selectionRotatable}
+          resizeSnapBoxes={computeStageSnapRefs(trRef.current?.getLayer()?.getAbsoluteTransform())}
           // The caller supplies document facts only. Route thresholds, arrow semantics, clip
           // ownership, drag-Layer lift and wrapper lookup are private to the Konva adapter.
           livePreview={
@@ -342,9 +354,15 @@ export function renderStudioCanvasSelectionDecorations({
           anchor.shadowOpacity(0.35);
           anchor.shadowOffsetY(1 / transformerScale);
         }}
-        boundBoxFunc={(oldBox: KonvaTransformerBox, newBox: KonvaTransformerBox) =>
-          constrainStudioTransformBox(oldBox, newBox, transformerMinimumSize)
-        }
+        boundBoxFunc={(oldBox: KonvaTransformerBox, newBox: KonvaTransformerBox) => {
+          const constrained = constrainStudioTransformBox(oldBox, newBox, transformerMinimumSize);
+          const refs = computeStageSnapRefs(trRef.current?.getLayer()?.getAbsoluteTransform());
+          return snapResizeTransformBox(oldBox, constrained, refs, {
+            minimumSize: transformerMinimumSize,
+            snapThreshold: 6,
+            preserveAspectRatio: singleObjectRatioLocked,
+          });
+        }}
       />}
       {/* 잠긴 선택 요소는 트랜스포머가 안 붙으므로 점선 박스로 '선택됨'을 표시(삭제·잠금해제 안내). */}
       {selected && isEffectivelyLocked(selected, groups) && marqueeIds.length === 0 && tool === "select" && !isExporting && (() => {

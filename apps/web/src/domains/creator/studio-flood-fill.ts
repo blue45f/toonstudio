@@ -7,6 +7,10 @@
 // BFS 자체는 여기 한 곳에만 존재한다(중복 금지).
 import { hexToRgb } from "./studio-filters";
 import { tryWasmScanFloodRegionMask } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import {
+  getCachedFastKernelsExtRuntimeSlot,
+  requestFastKernelsPrewarmAsync,
+} from "./wasm64-runtime-bridge/wasm64-cached-runtime-slots";
 
 function loadImage(src: string, abort?: AbortSignal): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -59,8 +63,9 @@ export function scanFloodRegionMask(
   startX: number,
   startY: number,
   tolerance = 32,
+  gapCloseRadiusPx = 0,
 ): Uint8Array {
-  if (
+  const validDims =
     Number.isInteger(w) &&
     Number.isInteger(h) &&
     w > 0 &&
@@ -71,8 +76,12 @@ export function scanFloodRegionMask(
     startX < w &&
     startY >= 0 &&
     startY < h &&
-    data.length >= w * h * 4
-  ) {
+    data.length >= w * h * 4;
+  if (!validDims) {
+    return new Uint8Array(Math.max(0, w * h));
+  }
+
+  if (gapCloseRadiusPx <= 0) {
     const wasmMask = tryWasmScanFloodRegionMask(
       data.subarray(0, w * h * 4),
       w,
@@ -97,6 +106,28 @@ export function scanFloodRegionMask(
     const da = data[i + 3]! - sa;
     return dr * dr + dg * dg + db * db + da * da <= tol2;
   };
+
+  const fastRt = getCachedFastKernelsExtRuntimeSlot();
+  if (fastRt && fastRt.backend !== "js") {
+    const total = w * h;
+    const lineartMask = new Uint8Array(total);
+    for (let pos = 0; pos < total; pos += 1) {
+      if (!matches(pos * 4)) lineartMask[pos] = 1;
+    }
+    const target = new Uint8Array(total);
+    fastRt.sdfGapCloseFloodFillU8(
+      lineartMask,
+      w,
+      h,
+      startX,
+      startY,
+      Math.max(0, gapCloseRadiusPx),
+      target,
+    );
+    return target;
+  } else {
+    requestFastKernelsPrewarmAsync();
+  }
 
   const visited = new Uint8Array(w * h); // BFS 큐잉 방지용(내부 전용) — matched 와는 다르다.
   const matched = new Uint8Array(w * h); // 반환값.
@@ -159,6 +190,7 @@ export async function floodFillImage(
   startYRatio: number,
   fillColorHex: string,
   tolerance = 32,
+  gapCloseRadiusPx = 0,
 ): Promise<string> {
   const img = await loadImage(src);
   const w = img.naturalWidth || img.width;
@@ -193,7 +225,7 @@ export async function floodFillImage(
   );
   await yieldStudioMainThread();
 
-  const matched = scanFloodRegionMask(data, w, h, startX, startY, tolerance);
+  const matched = scanFloodRegionMask(data, w, h, startX, startY, tolerance, gapCloseRadiusPx);
   await yieldStudioMainThread();
 
   const total = w * h;

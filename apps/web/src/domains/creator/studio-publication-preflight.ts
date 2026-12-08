@@ -10,6 +10,11 @@ import {
   type CreatorCommunityMetadata,
 } from "@/shared/lib/creator-community-publication-contract";
 
+import {
+  evaluateRightsBomXRay,
+  type RightsAssetCategory,
+  type RightsBomEntryInput,
+} from "./ecosystem/creator-multiformat-rights-model";
 import { resolveStudioReleaseUtc } from "./studio-release-schedule";
 
 export const STUDIO_PUBLICATION_MAX_PAGES = 40;
@@ -30,7 +35,17 @@ export const STUDIO_PUBLICATION_PREFLIGHT_CODES = [
   "ALT_TEXT_REQUIRED",
   "ASSISTANCE_DISCLOSURE_REQUIRED",
   "RIGHTS_ATTRIBUTION_RECOMMENDED",
+  "NON_COMMERCIAL_BLOCK",
+  "RENTAL_EXPIRED_BLOCK",
 ] as const;
+
+export interface StudioPublicationRightsReceiptCandidate {
+  readonly id: string;
+  readonly name: string;
+  readonly license: string;
+  readonly author?: string;
+  readonly expiresAtMs?: number;
+}
 
 export type StudioPublicationPreflightCode =
   | (typeof STUDIO_PUBLICATION_PREFLIGHT_CODES)[number]
@@ -62,6 +77,8 @@ export interface StudioPublicationPreflightInput {
   episodeQc?: {
     readonly blocked: readonly { readonly id: string; readonly label: string }[];
   } | null;
+  rightsBomItems?: readonly RightsBomEntryInput[];
+  rightsBomReceipts?: readonly StudioPublicationRightsReceiptCandidate[];
 }
 
 export interface StudioPublicationPreflightIssue {
@@ -336,6 +353,45 @@ export function validateStudioPublicationPreflight(
     );
   }
 
+  if (input.rightsBomItems?.length) {
+    const rightsReport = evaluateRightsBomXRay(input.rightsBomItems);
+    for (const item of rightsReport.items) {
+      if (!item.commercialAllowed) {
+        add(
+          "NON_COMMERCIAL_BLOCK",
+          directive.visibility === "private" ? "warning" : "error",
+          `${item.name}(${item.license})은 비상업·미확인 라이선스라 상업 게시가 차단돼요. 상업 허용 소재로 교체하거나 출고 전 권리 X-Ray에서 크레딧 시트를 확인해 주세요.`,
+          `rightsBom.${item.id}`,
+        );
+      } else if (item.attributionRequired && !input.community?.attributionText?.trim()) {
+        add(
+          "RIGHTS_ATTRIBUTION_RECOMMENDED",
+          "warning",
+          `${item.name}(${item.license})는 저작자(${item.author}) 표기가 권장돼요. 제작 참여·출처란이나 크레딧 시트에 반영해 주세요.`,
+          `rightsBom.${item.id}`,
+        );
+      }
+    }
+  }
+
+  if (input.rightsBomReceipts?.length) {
+    const nowMs = (input.now ?? new Date()).getTime();
+    for (const receipt of input.rightsBomReceipts) {
+      if (
+        typeof receipt.expiresAtMs === "number" &&
+        Number.isFinite(receipt.expiresAtMs) &&
+        receipt.expiresAtMs <= nowMs
+      ) {
+        add(
+          "RENTAL_EXPIRED_BLOCK",
+          "error",
+          `${receipt.name}(${receipt.license})의 대여·사용 기간이 만료되어 게시가 차단돼요. 라이선스를 갱신하거나 대체 소재로 교체해 주세요.`,
+          `rightsBom.receipt.${receipt.id}`,
+        );
+      }
+    }
+  }
+
   const deduplicated = issues.filter(
     (issue, index, all) =>
       all.findIndex(
@@ -350,5 +406,171 @@ export function validateStudioPublicationPreflight(
     errors,
     warnings,
     directive,
+  };
+}
+
+const VALID_RIGHTS_CATEGORIES = new Set<RightsAssetCategory>([
+  "3d",
+  "brush",
+  "font",
+  "texture",
+  "audio",
+  "ai",
+]);
+
+export function extractRightsBomFromPublicationDocument(
+  doc: Record<string, unknown> | null | undefined,
+): {
+  readonly rightsBomItems: readonly RightsBomEntryInput[];
+  readonly rightsBomReceipts: readonly StudioPublicationRightsReceiptCandidate[];
+} {
+  if (!doc || typeof doc !== "object") {
+    return { rightsBomItems: [], rightsBomReceipts: [] };
+  }
+  const rawItems = Array.isArray(doc.rightsBom)
+    ? doc.rightsBom
+    : Array.isArray(doc.assets)
+      ? doc.assets
+      : [];
+  const rightsBomItems: RightsBomEntryInput[] = [];
+  for (const raw of rawItems) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const rec = raw as Record<string, unknown>;
+    const name = typeof rec.name === "string" && rec.name.trim() ? rec.name.trim() : null;
+    const license = typeof rec.license === "string" && rec.license.trim() ? rec.license.trim() : null;
+    if (!name && !license) continue;
+    const rawCat = typeof rec.category === "string" ? rec.category.trim().toLowerCase() : "texture";
+    const category: RightsAssetCategory = VALID_RIGHTS_CATEGORIES.has(rawCat as RightsAssetCategory)
+      ? (rawCat as RightsAssetCategory)
+      : "texture";
+    rightsBomItems.push({
+      id: typeof rec.id === "string" && rec.id.trim() ? rec.id.trim() : `asset-${rightsBomItems.length + 1}`,
+      name: name ?? "이름 없는 소재",
+      category,
+      author: typeof rec.author === "string" && rec.author.trim() ? rec.author.trim() : "저작자 미기재",
+      license: license ?? "UNKNOWN",
+      sourceUrl: typeof rec.sourceUrl === "string" ? rec.sourceUrl.trim() : undefined,
+    });
+  }
+
+  const rawReceipts = Array.isArray(doc.rightsBomReceipts)
+    ? doc.rightsBomReceipts
+    : Array.isArray(doc.rightsReceipts)
+      ? doc.rightsReceipts
+      : [];
+  const rightsBomReceipts: StudioPublicationRightsReceiptCandidate[] = [];
+  for (const raw of rawReceipts) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const rec = raw as Record<string, unknown>;
+    const id = typeof rec.id === "string" && rec.id.trim() ? rec.id.trim() : `receipt-${rightsBomReceipts.length + 1}`;
+    const name = typeof rec.name === "string" && rec.name.trim() ? rec.name.trim() : "대여 소재";
+    const license = typeof rec.license === "string" && rec.license.trim() ? rec.license.trim() : "RENTAL";
+    const expiresAtMs =
+      typeof rec.expiresAtMs === "number" && Number.isFinite(rec.expiresAtMs)
+        ? rec.expiresAtMs
+        : typeof rec.expiresAt === "string" && Number.isFinite(Date.parse(rec.expiresAt))
+          ? Date.parse(rec.expiresAt)
+          : undefined;
+    rightsBomReceipts.push({
+      id,
+      name,
+      license,
+      author: typeof rec.author === "string" ? rec.author.trim() : undefined,
+      expiresAtMs,
+    });
+  }
+
+  return { rightsBomItems, rightsBomReceipts };
+}
+
+const CONTENT_STEP_CODES = new Set<string>([
+  "TITLE_REQUIRED",
+  "PAGES_REQUIRED",
+  "TOO_MANY_PAGES",
+  "PAGE_ID_DUPLICATE",
+  "PAGE_DIMENSIONS_INVALID",
+  "DESCRIPTION_MISSING",
+  "TAGS_MISSING",
+  "TAG_DUPLICATE",
+  "VERTICAL_LANDSCAPE_PAGE",
+  "VERTICAL_WIDTHS_INCONSISTENT",
+  "PAGED_EXTREME_ASPECT_RATIO",
+  "SERIES_METADATA_RECOMMENDED",
+]);
+
+function isContentPreflightIssue(issue: StudioPublicationPreflightIssue): boolean {
+  if (CONTENT_STEP_CODES.has(issue.code)) return true;
+  if (issue.code.startsWith("EPISODE_QC_BLOCKED_")) return true;
+  return (
+    issue.path === "title" ||
+    issue.path === "pages" ||
+    issue.path.startsWith("pages[") ||
+    issue.path === "description" ||
+    issue.path.startsWith("tags") ||
+    issue.path.startsWith("episodeQc.")
+  );
+}
+
+export function resolveStudioPublicationErrorStep(
+  issues: readonly StudioPublicationPreflightIssue[],
+): "content" | "distribution" {
+  const errors = issues.filter((issue) => issue.severity === "error");
+  const pool = errors.length > 0 ? errors : issues;
+  return pool.some(isContentPreflightIssue) ? "content" : "distribution";
+}
+
+export function formatStudioPreflightIssueSummary(
+  issue: StudioPublicationPreflightIssue,
+): {
+  readonly categoryKo: string;
+  readonly categoryEn: string;
+  readonly guidanceKo: string;
+  readonly guidanceEn: string;
+} {
+  if (issue.code === "NON_COMMERCIAL_BLOCK") {
+    return {
+      categoryKo: "상업 권리 차단",
+      categoryEn: "Commercial rights block",
+      guidanceKo: "비상업·미확인 소재 교체 또는 권리 X-Ray 확인",
+      guidanceEn: "Replace restricted asset or inspect Rights X-Ray",
+    };
+  }
+  if (issue.code === "RENTAL_EXPIRED_BLOCK") {
+    return {
+      categoryKo: "라이선스 기간 만료",
+      categoryEn: "License expired",
+      guidanceKo: "대여 기간 갱신 또는 대체 소재 적용",
+      guidanceEn: "Renew asset license or swap asset",
+    };
+  }
+  if (issue.code === "RIGHTS_ATTRIBUTION_RECOMMENDED") {
+    return {
+      categoryKo: "출처 표기 권장",
+      categoryEn: "Attribution recommended",
+      guidanceKo: "제작 참여·출처란 또는 크레딧 시트 반영",
+      guidanceEn: "Add attribution to source note or credit sheet",
+    };
+  }
+  if (isContentPreflightIssue(issue)) {
+    return {
+      categoryKo: "원고 · 작품 정보",
+      categoryEn: "Content & pages",
+      guidanceKo: "1단계 원고·작품 정보에서 수정",
+      guidanceEn: "Edit in Step 1 (Content & Info)",
+    };
+  }
+  if (issue.path.startsWith("community.")) {
+    return {
+      categoryKo: "접근성 · 제작 출처",
+      categoryEn: "Accessibility & provenance",
+      guidanceKo: "2단계 게시 설정의 접근성·권한 확인",
+      guidanceEn: "Review Accessibility & Rights in Step 2",
+    };
+  }
+  return {
+    categoryKo: "공개 · 배포 정책",
+    categoryEn: "Publishing & schedule",
+    guidanceKo: "2단계 게시 설정에서 확인",
+    guidanceEn: "Review Publishing Settings in Step 2",
   };
 }

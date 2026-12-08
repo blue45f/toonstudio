@@ -1,8 +1,19 @@
 import { ArrowDown, ArrowUp, CheckCircle2, Feather, Film, Layers, LayoutGrid, Lock, Wand2 } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { Suspense, useId, useMemo, useState } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+import type { PendingMotionTimelineSeedPayload } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+import type { PendingStudioScriptSeedPayload } from "../lettering/studio-pending-script-seed";
+import {
+  compileStoryToProductionFormats,
+  stageStoryToCanvasScriptSeed,
+  stageStoryToMotionSeed,
+  type BidirectionalStoryPanel,
+} from "../storyworld/studio-bidirectional-story-bridge";
+import type { CanonicalConsistencyReferencePayload } from "../studio-cuttoon-editor/studio-consistency-reference-store";
 
 import {
   CANVA_BRAND_KIT_PRESETS,
@@ -42,6 +53,13 @@ import {
 
 type SuiteTabId = "canva" | "figma" | "tooning" | "plotr";
 
+const LazyCanvasConsistencyDock = lazyRetry(
+  () => import("../studio-cuttoon-editor/StudioCanvasConsistencyDock").then((m) => ({
+    default: m.StudioCanvasConsistencyDock,
+  })),
+  "StudioCanvasConsistencyDock",
+);
+
 const SUITE_TABS: readonly { readonly id: SuiteTabId; readonly labelKo: string; readonly hintKo: string }[] = [
   { id: "canva", labelKo: "캔바 매직 디자인", hintKo: "썸네일·6종 규격 변환·홍보 카피" },
   { id: "figma", labelKo: "피그마 AI 레이아웃", hintKo: "자동 배치·레이어 정리·대비 점검" },
@@ -78,10 +96,19 @@ const DEFAULT_EPISODE_SCRIPT = [
 export interface StudioDesignStoryAi4SuitesPanelProps {
   readonly projectTitle?: string;
   readonly fetchImpl?: typeof fetch;
+  readonly onInsertCanvasCuts?: (seed: PendingStudioScriptSeedPayload) => void;
+  readonly onOpenMotionWebtoon?: (seed: PendingMotionTimelineSeedPayload) => void;
 }
 
-export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: StudioDesignStoryAi4SuitesPanelProps) {
+export function StudioDesignStoryAi4SuitesPanel({
+  projectTitle,
+  fetchImpl,
+  onInsertCanvasCuts,
+  onOpenMotionWebtoon,
+}: StudioDesignStoryAi4SuitesPanelProps) {
+  const [bridgeStatusKo, setBridgeStatusKo] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<SuiteTabId>("canva");
+  const [emittedConsistency, setEmittedConsistency] = useState<CanonicalConsistencyReferencePayload | null>(null);
 
   const [canvaPrompt, setCanvaPrompt] = useState("비 오는 날 편의점 처마 밑에서 노란 우산을 건네는 감성 로맨스 1화 프로모");
   const [canvaFormat, setCanvaFormat] = useState<MagicDesignFormat>("promo-poster");
@@ -173,6 +200,87 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
       setWritingCopy(null);
     }
   };
+
+  const buildActiveSuitePanels = (source: "tooning" | "plotr"): BidirectionalStoryPanel[] => {
+    if (source === "tooning") {
+      return tooningPanels.map((panel, idx) => ({
+        cutNumber: idx + 1,
+        sceneTag: `${panel.beatLabelKo} · 웹툰 장면`,
+        caption: panel.narrationKo,
+        speaker: panel.characterNameKo,
+        dialogue: panel.dialogueKo,
+        shot: idx === 0 ? "WS" : "MCU",
+      }));
+    }
+    return plotrStoryboard.cuts.map((cut) => ({
+      cutNumber: cut.cutNumber,
+      sceneTag: `스토리보드 · ${cut.beatKind}`,
+      caption: cut.visualBeatKo,
+      speaker: "서연",
+      dialogue: cut.dialogueKo,
+      ...(cut.sfxKo ? { sfx: cut.sfxKo } : {}),
+      shot: cut.shotSize,
+      cameraAngle: `${cut.lensMm}mm (${cut.shotSize})`,
+    }));
+  };
+
+  const handleStageSuiteCanvasCuts = (source: "tooning" | "plotr") => {
+    const panels = buildActiveSuitePanels(source);
+    const seed = stageStoryToCanvasScriptSeed({
+      title: projectTitle || (source === "tooning" ? "투닝 컷툰 시드" : "플로터 콘티 시드"),
+      panels,
+    });
+    onInsertCanvasCuts?.(seed);
+    setBridgeStatusKo(`${seed.cutCount}컷 구성과 대사를 캔버스 대기열에 넣었어요.`);
+  };
+
+  const handleStageSuiteMotionWebtoon = (source: "tooning" | "plotr") => {
+    const panels = buildActiveSuitePanels(source);
+    const { motionSeed } = compileStoryToProductionFormats({
+      title: projectTitle || (source === "tooning" ? "투닝 모션 웹툰" : "플로터 모션 콘티"),
+      panels,
+    });
+    const staged = stageStoryToMotionSeed(motionSeed);
+    onOpenMotionWebtoon?.(staged);
+    setBridgeStatusKo(`${staged.episode.cuts.length}컷 모션 웹툰 타임라인(${staged.totalDurationSeconds}초)을 준비했어요.`);
+  };
+
+  const renderBridgeActionStrip = (source: "tooning" | "plotr") => (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/70 p-2.5 text-xs">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          data-testid={`suite-${source}-insert-canvas-btn`}
+          onClick={() => handleStageSuiteCanvasCuts(source)}
+          className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 gap-1.5" })}
+        >
+          <Layers size={14} aria-hidden="true" />
+          캔버스 컷 넣기
+        </button>
+        <button
+          type="button"
+          data-testid={`suite-${source}-open-motion-btn`}
+          onClick={() => handleStageSuiteMotionWebtoon(source)}
+          className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+        >
+          <Film size={14} aria-hidden="true" />
+          모션 웹툰 열기
+        </button>
+        <a
+          href="/studio/motion-webtoon"
+          onClick={() => handleStageSuiteMotionWebtoon(source)}
+          className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised"
+        >
+          타임라인 이동
+        </a>
+      </div>
+      {bridgeStatusKo ? (
+        <span data-testid="suite-bridge-status" className="font-semibold text-good [word-break:keep-all]">
+          {bridgeStatusKo}
+        </span>
+      ) : null}
+    </div>
+  );
 
   const handleRegenerateTooning = (nextCount: 4 | 8) => {
     setTooningCutCount(nextCount);
@@ -528,6 +636,7 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
               </div>
             </div>
           </details>
+          {renderBridgeActionStrip("tooning")}
         </div>
       ) : null}
 
@@ -595,6 +704,27 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
               </p>
             </div>
           </details>
+
+          <details className="rounded-xl border border-line bg-panel/50 p-3 text-xs">
+            <summary className="cursor-pointer font-bold text-fg">
+              화풍 DNA 트레이너 · 3카테고리(인물·배경·소품) 일관성 도크
+              {emittedConsistency ? ` · ${emittedConsistency.styleDna.labelKo}` : ""}
+            </summary>
+            <div className="mt-2.5 space-y-2">
+              {emittedConsistency ? (
+                <p data-testid="suites-emitted-consistency-summary" className="rounded-lg border border-line bg-card p-2 text-fg-2">
+                  적용된 참조: {emittedConsistency.batchCutPromptContext}
+                </p>
+              ) : null}
+              <Suspense fallback={null}>
+                <LazyCanvasConsistencyDock
+                  projectId={projectTitle || "suite-plotr-project"}
+                  onEmitCanonicalPayload={setEmittedConsistency}
+                />
+              </Suspense>
+            </div>
+          </details>
+          {renderBridgeActionStrip("plotr")}
         </div>
       ) : null}
     </section>

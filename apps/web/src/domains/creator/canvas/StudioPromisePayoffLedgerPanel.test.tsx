@@ -184,7 +184,7 @@ describe("StudioPromisePayoffLedgerPanel", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "첫 약속 회차·컷 연결" }));
-    fireEvent.change(screen.getByLabelText("장면 바이블"), {
+    fireEvent.change(screen.getByLabelText("장면 설정집"), {
       target: { value: "scene-rooftop" },
     });
     fireEvent.change(screen.getByLabelText("페이지 ID"), {

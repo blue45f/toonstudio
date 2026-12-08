@@ -5,17 +5,34 @@
 import { ArrowRight, Camera, Layers, LoaderCircle, Compass, SunMedium, Undo2, Wand2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { CameraAngleDiagramSvg } from "../components/StudioShotAngleVisualGuide";
 import type { StudioCharacterBibleEntry } from "../studio-character-bible";
 import { completeAutomaticFreeText, studioServerAiProviderLabel } from "../studio-server-ai-client";
 import { admitStudioWriterRoomDocument, type StudioWriterRoomDocument } from "../studio-writer-room";
 import type { StudioWriterRoomCanvasPlanSummary } from "../StudioWriterRoomReviewSurfaces";
 import { enqueueWriterRoomKoreanEditorialSuggestions } from "./scrivenings-korean-editorial-bridge";
 import {
-  AUTOPILOT_LIGHTING_LABELS, buildAutopilotAiPrompt, buildWriterRoomDocumentFromAutopilotPacket,
+  AUTOPILOT_CAMERA_LABELS, AUTOPILOT_LIGHTING_LABELS, buildAutopilotAiPrompt, buildWriterRoomDocumentFromAutopilotPacket,
   generateOneClickAutopilotPacket, mergeAutopilotAiEnhancement, ONE_CLICK_AUTOPILOT_CUT_COUNTS,
-  ONE_CLICK_AUTOPILOT_STARTERS, type AutopilotCutCount, type AutopilotEpisodePacket,
+  ONE_CLICK_AUTOPILOT_STARTERS, type AutopilotCameraPreset, type AutopilotCutCount, type AutopilotEpisodePacket,
   type AutopilotGenreId, type AutopilotStarterPreset,
 } from "./studio-one-click-autopilot";
+
+const AUTOPILOT_ANGLE_DIAGRAM_IDS: Readonly<Record<AutopilotCameraPreset, string>> = {
+  "eye-level": "eye-level",
+  "high-angle": "high",
+  "low-angle": "low",
+  "dutch-angle": "dutch",
+  "over-the-shoulder": "over-shoulder",
+};
+
+const AUTOPILOT_ANGLE_GUIDE_ITEMS: readonly { readonly preset: AutopilotCameraPreset; readonly caption: string }[] = [
+  { preset: "eye-level", caption: "평범·대화" },
+  { preset: "high-angle", caption: "위축·상황" },
+  { preset: "low-angle", caption: "위엄·압박" },
+  { preset: "dutch-angle", caption: "불안·충격" },
+  { preset: "over-the-shoulder", caption: "시선·대치" },
+];
 
 export interface StudioOneClickAutopilotCardProps {
   readonly document: StudioWriterRoomDocument;
@@ -251,6 +268,18 @@ export function StudioOneClickAutopilotCard({
           />
         </div>
 
+        <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-5" aria-label="자동 컷에 쓰이는 5가지 카메라 구도">
+          {AUTOPILOT_ANGLE_GUIDE_ITEMS.map(({ preset, caption }) => (
+            <div key={preset} className="flex items-center gap-2 rounded-lg border border-line bg-panel px-2 py-1.5">
+              <CameraAngleDiagramSvg angleId={AUTOPILOT_ANGLE_DIAGRAM_IDS[preset]} className="h-7 w-9 shrink-0" />
+              <div className="min-w-0 leading-tight [word-break:keep-all]">
+                <span className="block truncate text-[11px] font-semibold text-fg">{AUTOPILOT_CAMERA_LABELS[preset]}</span>
+                <span className="block truncate text-[10px] text-fg-3">{caption}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-lg border border-line bg-panel p-1" role="group" aria-label="컷 수 선택">
             {ONE_CLICK_AUTOPILOT_CUT_COUNTS.map((count) => {
@@ -334,6 +363,7 @@ export function StudioOneClickAutopilotCard({
                     </span>
                     <span className="font-bold text-fg">{cut.beatLabel}</span>
                     <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 text-fg-2">
+                      <CameraAngleDiagramSvg angleId={AUTOPILOT_ANGLE_DIAGRAM_IDS[cut.cameraAngle]} className="h-4 w-5 shrink-0" />
                       <Camera size={11} aria-hidden /> {cut.cameraAngleLabel}
                     </span>
                     <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-fg-2">{cut.lightingLabel}</span>

@@ -16,7 +16,6 @@ const DICTIONARY = read("./studio-shading-lineart-i18n.ts");
 const CONSUMERS: Readonly<Record<string, string>> = {
   controls: read("./StudioShadingLineArtControls.tsx"),
   panel: read("./StudioShadingAssistWiredPanel.tsx"),
-  expandedCard: read("../studio-cuttoon-editor/StudioExpandedShadingOpenCard.tsx"),
 };
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
 const OWNED_KEY = /^studio\.(?:shadingLineArt|expandedUnderpainting)\.[A-Za-z0-9.]+$/u;

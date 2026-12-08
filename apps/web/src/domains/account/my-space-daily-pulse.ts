@@ -283,8 +283,8 @@ export function buildMySpaceDailyPulse(input: MySpaceDailyPulseInput): MySpaceDa
       : isAuthenticated
         ? "Account sync active"
         : "No records yet · Start now",
-    hintKo: isAuthenticated ? "프로필, 메시지, BYOK AI 4개" : "브라우저 로컬 보관 중 · 4개",
-    hintEn: isAuthenticated ? "4 profile & BYOK AI tools" : "Local browser storage · 4 tools",
+    hintKo: isAuthenticated ? "프로필, 메시지, 내 AI 키 4개" : "브라우저 로컬 보관 중 · 4개",
+    hintEn: isAuthenticated ? "4 profile & personal AI key tools" : "Local browser storage · 4 tools",
     barRatio: isAuthenticated ? 1 : 0,
     toneVar: "var(--color-good)",
     isRecommended: recommendedRole === "account",

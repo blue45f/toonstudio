@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BSCOMIC_BOARD_CATEGORIES,
+  OUTSOURCING_BOARD_CATEGORIES,
   calculateEpisodeOutsourcingSettlement,
   evaluateContractHelpdeskSafety,
   formatApplicationSubjectLine,
@@ -10,8 +10,8 @@ import {
   WEBTOON_SPECIALIZATION_PARTS,
 } from "./webtoon-assistant-outsourcing-model";
 
-describe("webtoon-assistant-outsourcing-model (방방곡곡 · 만화인 · 웹픽월드 · 웹툰몬 표준 내재화)", () => {
-  it("웹픽월드 17개 웹툰 전문 공정(001.001~001.017) 및 방방곡곡 구인구직 게시판·말머리를 정확히 정의한다", () => {
+describe("webtoon-assistant-outsourcing-model", () => {
+  it("웹툰 17개 전문 공정(001.001~001.017) 및 구인·외주 게시판 카테고리를 정확히 정의한다", () => {
     expect(WEBTOON_SPECIALIZATION_PARTS).toHaveLength(17);
     expect(WEBTOON_SPECIALIZATION_PARTS[0]?.code).toBe("001.001");
     expect(WEBTOON_SPECIALIZATION_PARTS[16]?.code).toBe("001.017");
@@ -20,14 +20,14 @@ describe("webtoon-assistant-outsourcing-model (방방곡곡 · 만화인 · 웹�
     expect(postProcessing.labelKo).toContain("후보정·원꾸 담당");
     expect(postProcessing.defaultScopeKo).toContain("식자 전까지의 후보정·원꾸");
 
-    expect(BSCOMIC_BOARD_CATEGORIES["regular-contract"].menuId).toBe(294);
-    expect(BSCOMIC_BOARD_CATEGORIES["short-term-outsourcing"].menuId).toBe(295);
-    expect(BSCOMIC_BOARD_CATEGORIES["job-seeking-portfolio"].menuId).toBe(297);
-    expect(BSCOMIC_BOARD_CATEGORIES.commission.menuId).toBe(309);
+    expect(OUTSOURCING_BOARD_CATEGORIES["regular-contract"].menuId).toBe(294);
+    expect(OUTSOURCING_BOARD_CATEGORIES["short-term-outsourcing"].menuId).toBe(295);
+    expect(OUTSOURCING_BOARD_CATEGORIES["job-seeking-portfolio"].menuId).toBe(297);
+    expect(OUTSOURCING_BOARD_CATEGORIES.commission.menuId).toBe(309);
     expect(JOB_SEEKING_HEAD_TAGS.map((tag) => tag.headId)).toEqual([182, 183, 184, 185, 186, 187]);
   });
 
-  it("방방곡곡 표준 지원 메일/지원서 제목 규격([말머리_파트] 필명 지원서)을 생성한다", () => {
+  it("표준 지원 메일/지원서 제목 규격([말머리_파트] 필명 지원서)을 생성한다", () => {
     const line = formatApplicationSubjectLine(
       {
         boardCategory: "regular-contract",
@@ -62,7 +62,7 @@ describe("webtoon-assistant-outsourcing-model (방방곡곡 · 만화인 · 웹�
     expect(result.netPayoutKrw).toBe(650000 - Math.round(650000 * 0.033));
   });
 
-  it("만화인 헬프데스크 6대 권익 보호 점검에서 무급 테스트나 무상 리테이크 과다 시 경고를 반환한다", () => {
+  it("표준계약 6대 권익 보호 점검에서 무급 테스트나 무상 리테이크 과다 시 경고를 반환한다", () => {
     const safeResult = evaluateContractHelpdeskSafety({
       writtenContractConfirmed: true,
       businessOrWithholdingDeclared: true,

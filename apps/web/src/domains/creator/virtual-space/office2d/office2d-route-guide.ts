@@ -52,10 +52,17 @@ export function paintOffice2dRouteGuide(
 
   const { x, y } = destination;
   if (x >= visible.minX && x <= visible.maxX && y >= visible.minY && y <= visible.maxY) {
-    const wave = reducedMotion ? 0.45 : (time * 1.15) % 1;
+    const wave = reducedMotion ? 0.42 : (time * 1.25) % 1;
+    const secondaryWave = reducedMotion ? 0.72 : (time * 1.25 + 0.5) % 1;
     ctx.beginPath();
-    ctx.ellipse(x, y, (8 + wave * 9) * unit, (4 + wave * 4) * unit, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(123, 240, 213, ${0.8 - 0.55 * wave})`;
+    ctx.ellipse(x, y, (10 + wave * 14) * unit, (5 + wave * 7) * unit, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(31, 68, 53, ${0.42 - 0.34 * wave})`;
+    ctx.lineWidth = 3.2 * unit;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(x, y, (8 + secondaryWave * 12) * unit, (4 + secondaryWave * 6) * unit, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(98, 232, 198, ${0.88 - 0.65 * secondaryWave})`;
     ctx.lineWidth = 2 * unit;
     ctx.stroke();
 

@@ -182,9 +182,13 @@ export function useStudioCollaborationAccessRuntime({
     liveJam: studioLiveJam,
   });
   const isRealtimeTeamSession = requiresStudioLiveServer;
+  const soloUnsavedLocalWorkspace =
+    !expectsSharedDocument
+    && !joinedStudioLiveJam
+    && draftCollaboration?.status !== "ready";
   const {
     documentLocked: collaborationDocumentLocked,
-    operationSyncPending: collaborationOperationSyncPending,
+    operationSyncPending: rawCollaborationOperationSyncPending,
     operationSyncReady: studioCrdtOperationSyncReady,
     operationSyncRequired: collaborationOperationSyncRequired,
   } = projectStudioCollaborationAccessPolicy({
@@ -200,6 +204,9 @@ export function useStudioCollaborationAccessRuntime({
       || collaborationDocumentUnavailable
       || collaborationReadOnly,
   });
+  const collaborationOperationSyncPending = soloUnsavedLocalWorkspace
+    ? false
+    : rawCollaborationOperationSyncPending;
 
   return {
     authorizedWorkAssetScopeId,

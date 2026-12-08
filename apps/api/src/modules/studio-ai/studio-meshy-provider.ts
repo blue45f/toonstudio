@@ -291,7 +291,9 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
   async submit(request: Studio3dGenerationRequest, signal: AbortSignal): Promise<Studio3dGenerationSubmission> {
     this.#assertConfigured();
     const ext = recordOf(request.options) ?? {};
-    const aiModel = parseMeshyAiModel(ext.aiModel ?? ext.meshyAiModel);
+    const requestedModel = ext.aiModel ?? ext.meshyAiModel;
+    const aiModel = parseMeshyAiModel(requestedModel);
+    const useStableGeometry = requestedModel === undefined || requestedModel === null || requestedModel === "";
     const images = request.images ?? [];
     const totalBytes = images.reduce((acc, img) => acc + (img.bytes?.byteLength ?? 0), 0) + (request.model?.bytes?.byteLength ?? 0);
     if (totalBytes > this.#maxInputBytes) {
@@ -369,7 +371,7 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
           should_texture: shouldTexture,
           ...texture,
           target_formats: MODEL_FORMATS,
-          ...resolveMeshyGeometryOptions({ aiModel, modelType: ext.modelType, topology, targetFaceCount: request.options?.targetFaceCount }),
+          ...resolveMeshyGeometryOptions({ aiModel, useStableGeometry, modelType: ext.modelType, topology, targetFaceCount: request.options?.targetFaceCount }),
           ...(poseMode ? { pose_mode: poseMode } : {}),
         };
       }
@@ -388,7 +390,7 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
         should_texture: shouldTexture,
         ...texture,
         target_formats: MODEL_FORMATS,
-        ...resolveMeshyGeometryOptions({ aiModel, modelType: ext.modelType, topology, targetFaceCount: request.options?.targetFaceCount }),
+        ...resolveMeshyGeometryOptions({ aiModel, useStableGeometry, modelType: ext.modelType, topology, targetFaceCount: request.options?.targetFaceCount }),
         remove_lighting: removeLighting,
         ...(poseMode ? { pose_mode: poseMode } : {}),
       };
@@ -405,7 +407,7 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
         should_texture: shouldTexture,
         ...texture,
         target_formats: MODEL_FORMATS,
-        ...resolveMeshyGeometryOptions({ aiModel, modelType: ext.modelType, topology, targetFaceCount: undefined, multiview: true }),
+        ...resolveMeshyGeometryOptions({ aiModel, useStableGeometry, modelType: ext.modelType, topology, targetFaceCount: undefined, multiview: true }),
         remove_lighting: removeLighting,
         ...(poseMode ? { pose_mode: poseMode } : {}),
       };

@@ -35,6 +35,7 @@ import { deriveProductionRiskIntelligence, type ProductionRiskSignal } from "./p
 import { ProductionBatchScheduleSuite } from "./ProductionBatchScheduleSuite";
 import { ProductionNotionKnowledgeCalendarSuite } from "./ProductionNotionKnowledgeCalendarSuite";
 import { ProductionPmsBlueprintSuite } from "./ProductionPmsBlueprintSuite";
+import { ScheduleCapacityTimelineSvg } from "./ProductionVisualCharts";
 import {
   ScheduleCalendarView,
   ScheduleInlineTaskEditor,
@@ -524,6 +525,22 @@ export function ProductionScheduleWorkspace({
           <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs font-bold text-fg-3">예상 공수</p><p className="mt-1 text-xl font-semibold text-fg">{scheduledHours}h</p></div>
           <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs font-bold text-fg-3">활성 담당</p><p className="mt-1 text-xl font-semibold text-fg">{workload.length}</p></div>
           <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs font-bold text-fg-3">의존 연결</p><p className="mt-1 text-xl font-semibold text-fg">{tasks.reduce((sum, task) => sum + task.dependencyTaskIds.length, 0)}</p></div>
+        </div>
+        <div className="mt-3">
+          <ScheduleCapacityTimelineSvg
+            items={tasks.slice(0, 4).map((task, idx) => {
+              const due = parseDate(task.dueAt);
+              const dueIndex = due ? Math.round((startOfDay(due).getTime() - windowStart.getTime()) / DAY_MS) : 0;
+              const spanDays = Math.max(1, Math.ceil(taskHours(task) / 8));
+              const risk = riskForTask(task);
+              return {
+                label: `${idx + 1}. ${processLabel(task.processKey, bt)} ${taskHours(task)}h`,
+                startRatio: Math.max(0, (dueIndex - spanDays + 1) / 14),
+                spanRatio: spanDays / 14,
+                tone: risk === "overdue" ? "bad" : risk === "predicted" || risk === "forecast" || risk === "attention" ? "warn" : "accent",
+              };
+            })}
+          />
         </div>
 
         <div className="production-schedule-filter-toolbar mt-3 flex flex-wrap items-center gap-2">

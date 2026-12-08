@@ -28,84 +28,80 @@ function line(ctx: CanvasRenderingContext2D, color: number, x: number, y: number
   ctx.globalAlpha = alpha; ctx.strokeStyle = hex(color); ctx.lineWidth = width;
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(endX, endY); ctx.stroke(); ctx.globalAlpha = 1;
 }
-function roundRect(ctx: CanvasRenderingContext2D, color: number, x: number, y: number, w: number, h: number, radius: number, alpha = 1): void {
-  ctx.globalAlpha = alpha; ctx.fillStyle = hex(color); ctx.beginPath(); ctx.roundRect(x, y, w, h, radius); ctx.fill(); ctx.globalAlpha = 1;
-}
 function planks(ctx: CanvasRenderingContext2D, spec: StudioThreeFloorSpec, vertical: boolean): void {
   rect(ctx, spec.base, 0, 0, 128, 128);
-  for (let index = 0; index < 4; index += 1) {
-    const offset = index * 32, tone = (hash(index, vertical ? 1 : 0) - 0.5) * 0.09;
-    if (vertical) rect(ctx, shade(spec.base, tone), offset, 0, 32, 128);
-    else rect(ctx, shade(spec.base, tone), 0, offset, 128, 32);
+  for (let index = 0; index < 8; index += 1) {
+    const offset = index * 16;
+    const tone = (hash(index, vertical ? 1 : 0) - 0.5) * 0.04;
     if (vertical) {
-      line(ctx, shade(spec.accent, -0.15), offset, 0, offset, 128, 2, 0.8);
-      for (let g = 0; g < 3; g += 1) {
-        const x = offset + 8 + hash(index, g + 4) * 16;
-        line(ctx, spec.accent, x, 10 + g * 34, x + 3, 34 + g * 34, 1, 0.28);
+      rect(ctx, shade(spec.base, tone), offset, 0, 16, 128, 0.45);
+      for (let g = 0; g < 4; g += 1) {
+        const x = offset + 4 + hash(index, g + 4) * 8;
+        line(ctx, spec.accent, x, 4 + g * 30, x + 2, 28 + g * 30, 0.9, 0.16);
       }
-      const joint = hash(index, 9) * 80 + 20;
-      line(ctx, shade(spec.accent, -0.15), offset, joint, offset + 32, joint, 1.5, 0.6);
     } else {
-      line(ctx, shade(spec.accent, -0.15), 0, offset, 128, offset, 2, 0.8);
-      for (let g = 0; g < 3; g += 1) {
-        const y = offset + 8 + hash(index, g + 4) * 16;
-        line(ctx, spec.accent, 10 + g * 34, y, 34 + g * 34, y + 3, 1, 0.28);
+      rect(ctx, shade(spec.base, tone), 0, offset, 128, 16, 0.45);
+      for (let g = 0; g < 4; g += 1) {
+        const y = offset + 4 + hash(index, g + 4) * 8;
+        line(ctx, spec.accent, 4 + g * 30, y, 28 + g * 30, y + 2, 0.9, 0.16);
       }
-      const joint = hash(index, 9) * 80 + 20;
-      line(ctx, shade(spec.accent, -0.15), joint, offset, joint, offset + 32, 1.5, 0.6);
     }
   }
 }
 function marble(ctx: CanvasRenderingContext2D, spec: StudioThreeFloorSpec): void {
   rect(ctx, spec.base, 0, 0, 128, 128);
-  for (let row = 0; row < 2; row += 1) for (let col = 0; col < 2; col += 1) {
-    const x = col * 64, y = row * 64;
-    rect(ctx, shade(spec.base, (hash(col + 3, row + 5) - 0.5) * 0.05), x, y, 64, 64);
-    ctx.strokeStyle = hex(spec.accent); ctx.globalAlpha = 0.5; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(x + 6, y + 14 + hash(col, row) * 20);
-    ctx.bezierCurveTo(x + 24, y + 22, x + 34, y + 34, x + 58, y + 44 + hash(row, col) * 10); ctx.stroke();
-    ctx.globalAlpha = 0.3; ctx.lineWidth = 0.8; ctx.beginPath();
-    ctx.moveTo(x + 20, y + 30); ctx.lineTo(x + 30, y + 40);
-    ctx.moveTo(x + 38, y + 18); ctx.lineTo(x + 46, y + 28); ctx.stroke(); ctx.globalAlpha = 1;
-  }
-  for (let i = 0; i <= 2; i += 1) {
-    line(ctx, shade(spec.accent, -0.1), i * 64, 0, i * 64, 128, 1.5, 0.7);
-    line(ctx, shade(spec.accent, -0.1), 0, i * 64, 128, i * 64, 1.5, 0.7);
+  for (let i = 0; i < 6; i += 1) {
+    const y0 = hash(i, 2) * 128;
+    const y1 = hash(i, 7) * 128;
+    ctx.strokeStyle = hex(spec.accent);
+    ctx.globalAlpha = 0.24;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(0, y0);
+    ctx.bezierCurveTo(42, (y0 + y1) * 0.5 + (hash(i, 3) - 0.5) * 28, 86, y1 + (hash(i, 5) - 0.5) * 22, 128, y0);
+    ctx.stroke();
+    ctx.globalAlpha = 0.14;
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(24 + hash(i, 9) * 32, y0);
+    ctx.lineTo(54 + hash(i, 11) * 40, (y0 + y1) * 0.5);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 }
 function speckle(ctx: CanvasRenderingContext2D, spec: StudioThreeFloorSpec, blades: boolean): void {
   rect(ctx, spec.base, 0, 0, 128, 128);
   for (let i = 0; i < 260; i += 1) {
     const x = hash(i, 1) * 128, y = hash(i, 2) * 128;
-    const color = i % 3 === 0 ? shade(spec.base, 0.16) : i % 3 === 1 ? shade(spec.base, -0.13) : spec.accent;
+    const color = i % 3 === 0 ? shade(spec.base, 0.14) : i % 3 === 1 ? shade(spec.base, -0.1) : spec.accent;
     if (blades) line(ctx, color, x, y, x + (hash(i, 3) - 0.5) * 3, y - 3 - hash(i, 4) * 3, 1.1, 0.55);
-    else rect(ctx, color, x, y, 1.8, 1.8, 0.5);
+    else rect(ctx, color, x, y, 1.8, 1.8, 0.42);
   }
 }
 function slate(ctx: CanvasRenderingContext2D, spec: StudioThreeFloorSpec): void {
-  rect(ctx, shade(spec.base, -0.12), 0, 0, 128, 128);
-  for (let row = 0; row < 2; row += 1) for (let col = 0; col < 2; col += 1) {
-    rect(ctx, shade(spec.base, (hash(col + 7, row + 2) - 0.5) * 0.07), col * 64 + 1, row * 64 + 1, 62, 62);
-    rect(ctx, shade(spec.base, 0.14), col * 64 + 5, row * 64 + 4, 54, 2, 0.35);
-  }
-  for (let i = 0; i <= 2; i += 1) {
-    line(ctx, spec.accent, i * 64, 0, i * 64, 128, 1.6, 0.85);
-    line(ctx, spec.accent, 0, i * 64, 128, i * 64, 1.6, 0.85);
+  rect(ctx, spec.base, 0, 0, 128, 128);
+  for (let i = 0; i < 140; i += 1) {
+    const x = hash(i, 4) * 128, y = hash(i, 8) * 128;
+    const tone = (hash(i, 12) - 0.5) * 0.08;
+    const w = 8 + hash(i, 16) * 18;
+    const h = 6 + hash(i, 20) * 14;
+    rect(ctx, shade(spec.base, tone), x, y, w, h, 0.24);
   }
 }
 function stone(ctx: CanvasRenderingContext2D, spec: StudioThreeFloorSpec): void {
-  rect(ctx, spec.accent, 0, 0, 128, 128);
-  for (let row = 0; row * 34 < 162; row += 1) for (let col = -1; col * 44 < 172; col += 1) {
-    const x = col * 44 + (row % 2 === 0 ? 0 : 22), y = row * 34;
-    roundRect(ctx, shade(spec.base, (hash(col + 11, row + 13) - 0.5) * 0.1), x + 2, y + 2, 40, 30, 9);
-    roundRect(ctx, shade(spec.base, 0.18), x + 6, y + 5, 30, 6, 3, 0.4);
+  rect(ctx, spec.base, 0, 0, 128, 128);
+  for (let i = 0; i < 180; i += 1) {
+    const x = hash(i, 3) * 128, y = hash(i, 6) * 128;
+    const tone = i % 2 === 0 ? shade(spec.base, 0.1) : shade(spec.base, -0.07);
+    rect(ctx, tone, x, y, 3.2, 2.4, 0.22);
   }
 }
 function checker(ctx: CanvasRenderingContext2D, spec: StudioThreeFloorSpec): void {
-  for (let row = 0; row < 4; row += 1) for (let col = 0; col < 4; col += 1) {
-    const color = (col + row) % 2 === 0 ? spec.base : spec.accent;
-    rect(ctx, color, col * 32, row * 32, 32, 32);
-    rect(ctx, shade(color, 0.1), col * 32 + 2, row * 32 + 2, 28, 3, 0.35);
+  rect(ctx, spec.base, 0, 0, 128, 128);
+  for (let i = 0; i < 200; i += 1) {
+    const x = hash(i, 5) * 128, y = hash(i, 9) * 128;
+    const color = i % 3 === 0 ? spec.accent : shade(spec.base, 0.08);
+    rect(ctx, color, x, y, 2.5, 2.5, 0.28);
   }
 }
 

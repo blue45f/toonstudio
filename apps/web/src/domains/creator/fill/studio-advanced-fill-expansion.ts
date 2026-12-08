@@ -8,6 +8,7 @@
  * - evidence_id: `ev_9e97a121e10ceaa075c9f4fb0b21c7bf2bd090aa4a639830aa6f070bec16e30f`
  */
 
+import { tryWasmSubinkAntibleedDilateU8 } from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
 import {
   DEFAULT_MICRO_DETAIL_PROTECTION_AREA_PX,
   floodFillWithGapClosing,
@@ -107,6 +108,10 @@ export interface AdvancedFillPostExpansionRequest {
   readonly inkLuminanceThreshold?: number;
   /** 미세 디테일 보호 면적 임계치(px²). 기본 24(`#140`). */
   readonly protectMicroDetailAreaPx?: number;
+  /** 선화 아래로만 제한 확장하는 Rust WASM 서브-잉크 안티-블리드 팽창 활성화 여부. */
+  readonly subinkAntiBleed?: boolean;
+  /** 서브-잉크 안티-블리드 팽창 최소 잉크 강도(1..255, 기본 24). */
+  readonly subinkInkFloor?: number;
 }
 
 export interface AdvancedFillPostExpansionResult {
@@ -397,6 +402,64 @@ export function soakNarrowSliversInMask(
 }
 
 /**
+ * 선화 하부로만 제한 팽창하는 서브-잉크 안티-블리드 확장(Rust WASM64/32 우선, 미예열 시 JS 폴백).
+ */
+export function expandSubinkAntibleedMask(
+  mask: Uint8Array,
+  width: number,
+  height: number,
+  referenceImage: FillExpansionImageLike,
+  options?: { readonly maxRadiusPx?: number; readonly inkFloor?: number },
+): Uint8Array {
+  const w = Math.max(0, Math.floor(width));
+  const h = Math.max(0, Math.floor(height));
+  const total = w * h;
+  const out = new Uint8Array(total);
+  if (w === 0 || h === 0 || mask.length < total || referenceImage.width !== w || referenceImage.height !== h) {
+    return out;
+  }
+  const maxRadius = Math.max(1, Math.min(16, Math.round(options?.maxRadiusPx ?? 2)));
+  const inkFloor = Math.max(1, Math.min(255, Math.round(options?.inkFloor ?? 24)));
+  const inkAlpha = new Uint8Array(total);
+  const labelsIn = new Uint8Array(total);
+  for (let i = 0; i < total; i += 1) {
+    inkAlpha[i] = Math.max(0, Math.min(255, Math.round(255 - effectivePaperLuminanceAt(referenceImage, i))));
+    labelsIn[i] = mask[i]! > 0 ? 1 : 0;
+  }
+  const wasmLabels = tryWasmSubinkAntibleedDilateU8(inkAlpha, labelsIn, w, h, inkFloor, maxRadius);
+  if (wasmLabels && wasmLabels.length === total) {
+    for (let i = 0; i < total; i += 1) out[i] = wasmLabels[i]! > 0 ? 255 : 0;
+    return out;
+  }
+  // JS 폴백: 잉크 강도가 `inkFloor` 이상인 픽셀로만 4-연결 웨이브프런트 확장
+  const cur = new Uint8Array(labelsIn);
+  const next = new Uint8Array(labelsIn);
+  for (let step = 0; step < maxRadius; step += 1) {
+    next.set(cur);
+    let changed = false;
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const idx = y * w + x;
+        if (cur[idx]! > 0 || inkAlpha[idx]! < inkFloor) continue;
+        if (
+          (x > 0 && cur[idx - 1]! > 0)
+          || (x + 1 < w && cur[idx + 1]! > 0)
+          || (y > 0 && cur[idx - w]! > 0)
+          || (y + 1 < h && cur[idx + w]! > 0)
+        ) {
+          next[idx] = 1;
+          changed = true;
+        }
+      }
+    }
+    cur.set(next);
+    if (!changed) break;
+  }
+  for (let i = 0; i < total; i += 1) out[i] = cur[i]! > 0 ? 255 : 0;
+  return out;
+}
+
+/**
  * 제외 색상 시드 차단 + 능선 정지 확장 + 좁은 영역 스며들기를 통합 적용하고 새 RGBA 버퍼에 칠한다.
  */
 export function applyAdvancedFillPostExpansion(
@@ -459,7 +522,12 @@ export function applyAdvancedFillPostExpansion(
     });
   }
 
-  if ((request.expandPx ?? 0) > 0) {
+  if (request.subinkAntiBleed) {
+    workingMask = expandSubinkAntibleedMask(workingMask, w, h, ref, {
+      maxRadiusPx: Math.max(1, Math.round(request.expandPx ?? 2)),
+      inkFloor: request.subinkInkFloor,
+    });
+  } else if ((request.expandPx ?? 0) > 0) {
     workingMask = expandFillMaskWithRidgeStop(workingMask, w, h, {
       expandPx: request.expandPx ?? 0,
       expandType: request.expandType ?? "standard",

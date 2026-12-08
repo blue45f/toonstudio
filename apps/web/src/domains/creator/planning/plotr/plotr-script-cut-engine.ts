@@ -40,6 +40,8 @@ function inferCameraAndEmotion(
   readonly effectLine: PlotrEffectLineKind;
   readonly sfxText: string;
   readonly durationSec?: number;
+  readonly cameraMoveCue?: string;
+  readonly subtitleTimingLabel?: string;
 } {
   const combined = `${action} ${dialogues.map((d) => d.text).join(" ")}`;
   let cameraShot = "미디엄샷 · 아이레벨";
@@ -73,10 +75,38 @@ function inferCameraAndEmotion(
     if (effectLine === "none") effectLine = "focus";
   }
 
+  let cameraMoveCue: string | undefined;
+  let subtitleTimingLabel: string | undefined;
+
   if (format === "cuttoon") {
     cameraShot = cameraShot.replace("와이드 풀샷", "정방형 풀샷");
   } else if (format === "print-manga") {
     cameraShot = `${Math.floor(cutIndex / 4) + 1}쪽 ${(cutIndex % 4) + 1}칸 · ${cameraShot}`;
+  } else if (format === "promo-shorts") {
+    const beatTag =
+      cutIndex === 0
+        ? "훅(0~2.5초)"
+        : cutIndex === totalCuts - 1
+          ? "CTA 엔딩"
+          : cutIndex === Math.max(1, totalCuts - 2)
+            ? "클라이맥스"
+            : "전개 가속";
+    cameraShot = `9:16 세로 · ${beatTag} · ${cameraShot}`;
+    emotionBeat = beatTag;
+    cameraMoveCue =
+      cutIndex === 0
+        ? "빠른 줌인 · 훅 시선 고정"
+        : cutIndex === totalCuts - 1
+          ? "슬로우 홀드 · CTA 배너 인"
+          : "다이내믹 푸시인";
+  } else if (format === "ai-drama") {
+    cameraShot = `2.39:1 시네마 · ${cameraShot}`;
+    cameraMoveCue =
+      dialogues.length > 0
+        ? cutIndex % 2 === 0
+          ? "돌리 인 · 대사 감정 클로즈업"
+          : "오버더숄더 리버스 팬"
+        : "크레인 슬로우 트래킹";
   }
 
   const cameraSide: PlotrCameraSide =
@@ -93,7 +123,29 @@ function inferCameraAndEmotion(
         : dialogues.length > 0
           ? 4
           : 3
-      : undefined;
+      : format === "promo-shorts"
+        ? cutIndex === 0
+          ? 2.2
+          : cutIndex === totalCuts - 1
+            ? 3.2
+            : dialogues.length > 0
+              ? 2.8
+              : 2.4
+        : format === "ai-drama"
+          ? dialogues.length > 0
+            ? 4.8
+            : 3.6
+          : undefined;
+
+  if (format === "ai-drama" && durationSec !== undefined) {
+    const startSec = Number((cutIndex * 4.2).toFixed(1));
+    const endSec = Number((startSec + durationSec).toFixed(1));
+    subtitleTimingLabel = `${startSec.toFixed(1)}s–${endSec.toFixed(1)}s`;
+  } else if (format === "promo-shorts" && durationSec !== undefined) {
+    const startSec = Number((cutIndex * 2.5).toFixed(1));
+    const endSec = Number((startSec + durationSec).toFixed(1));
+    subtitleTimingLabel = `${startSec.toFixed(1)}s–${endSec.toFixed(1)}s`;
+  }
 
   return {
     cameraShot,
@@ -103,6 +155,8 @@ function inferCameraAndEmotion(
     effectLine,
     sfxText,
     durationSec,
+    cameraMoveCue,
+    subtitleTimingLabel,
   };
 }
 
@@ -269,6 +323,8 @@ export function parseScriptToPlotrCuts(
       renderReady: false,
       compositionBrief: `${contextPrefix}${meta.cameraShot} · ${actionSummary}`,
       ...(meta.durationSec !== undefined ? { durationSec: meta.durationSec } : {}),
+      ...(meta.cameraMoveCue ? { cameraMoveCue: meta.cameraMoveCue } : {}),
+      ...(meta.subtitleTimingLabel ? { subtitleTimingLabel: meta.subtitleTimingLabel } : {}),
       ...(idx === buckets.length - 1 ? { foreshadowTag: "다음 화 클리프행어" } : {}),
     });
   });

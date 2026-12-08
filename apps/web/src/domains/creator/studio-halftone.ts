@@ -9,6 +9,16 @@
  */
 
 import type { StudioImageDataLike } from "./studio-filters";
+import {
+  HALFTONE_ROT_FLAG_INVERT,
+  HALFTONE_ROT_FLAG_MONO,
+  HALFTONE_ROT_PATTERN_CIRCLE,
+  HALFTONE_ROT_PATTERN_CROSS,
+  HALFTONE_ROT_PATTERN_DIAMOND,
+  HALFTONE_ROT_PATTERN_LINE,
+  HALFTONE_ROT_PATTERN_STAR,
+  tryWasmHalftoneRotScreenU8,
+} from "./wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
 
 // ---------------------------------------------------------------------------
 // 파라미터 타입·기본값·범위
@@ -270,6 +280,19 @@ export function applyHalftone(img: StudioImageDataLike, h: Halftone): void {
   const n = width * height;
   const pattern = h.pattern ?? "circle";
   const invert = h.invert === true;
+
+  const patCode =
+    pattern === "line" ? HALFTONE_ROT_PATTERN_LINE
+      : pattern === "diamond" ? HALFTONE_ROT_PATTERN_DIAMOND
+      : pattern === "cross" ? HALFTONE_ROT_PATTERN_CROSS
+      : pattern === "star" ? HALFTONE_ROT_PATTERN_STAR
+      : HALFTONE_ROT_PATTERN_CIRCLE;
+  const modeAndFlags = patCode | (h.mode === "mono" ? HALFTONE_ROT_FLAG_MONO : 0) | (invert ? HALFTONE_ROT_FLAG_INVERT : 0);
+  const wasmOut = tryWasmHalftoneRotScreenU8(data, width, height, h.dotSize, h.angle, h.strength, modeAndFlags);
+  if (wasmOut && wasmOut.length === n * 4) {
+    data.set(wasmOut);
+    return;
+  }
 
   if (h.mode === "mono") {
     // 잉크 커버리지 = 어두울수록 1(검정), 밝을수록 0(흰).

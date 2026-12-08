@@ -322,7 +322,7 @@ export function StudioAdjustmentLayerInspector({
         <div className="space-y-2">
           <ToneChannelTabs ariaLabel="레벨 채널" value={toneChannel} disabled={disabled} onSelect={setToneChannel} />
           <AdjustmentSliderRow label="입력 어둠점" ariaLabel="레벨 입력 어둠점" valueText={String(shadowIn)} value={shadowIn} min={0} max={Math.max(0, highlightIn - 1)} disabled={disabled} onChange={(v) => patchActiveParams({ [`${toneChannel}ShadowInput`]: v })} />
-          <AdjustmentSliderRow label="중간톤 감마" ariaLabel="레벨 중간톤 감마" valueText={gamma.toFixed(2)} value={gamma} min={0.1} max={4} step={0.05} disabled={disabled} onChange={(v) => patchActiveParams({ [`${toneChannel}MidtoneInput`]: v })} />
+          <AdjustmentSliderRow label="중간 밝기 (감마)" ariaLabel="레벨 중간톤 감마" valueText={gamma.toFixed(2)} value={gamma} min={0.1} max={4} step={0.05} disabled={disabled} onChange={(v) => patchActiveParams({ [`${toneChannel}MidtoneInput`]: v })} />
           <AdjustmentSliderRow label="입력 밝기점" ariaLabel="레벨 입력 밝기점" valueText={String(highlightIn)} value={highlightIn} min={Math.min(255, shadowIn + 1)} max={255} disabled={disabled} onChange={(v) => patchActiveParams({ [`${toneChannel}HighlightInput`]: v })} />
           <div className="grid grid-cols-2 gap-1.5">
             <AdjustmentSliderRow label="출력 하한" ariaLabel="레벨 출력 하한" valueText={String(shadowOut)} value={shadowOut} min={0} max={255} disabled={disabled} onChange={(v) => patchActiveParams({ [`${toneChannel}ShadowOutput`]: v })} />
@@ -364,7 +364,7 @@ export function StudioAdjustmentLayerInspector({
                 onClick={() => patchActiveParams({ interpolationSpace: mode })}
                 className={cn(BTN, space === mode ? "border-accent bg-accent text-on-accent" : "border-line bg-raised text-fg-2 hover:text-fg")}
               >
-                {mode === "oklab" ? "OKLab 지각 균일" : "sRGB 선형"}
+                {mode === "oklab" ? "자연스러운 색 전환" : "일반 디지털 전환"}
               </button>
             ))}
           </div>
@@ -387,8 +387,8 @@ export function StudioAdjustmentLayerInspector({
               <span>순서 반전</span>
               <input type="checkbox" checked={reverse} disabled={disabled} onChange={(e) => patchActiveParams({ reverse: e.target.checked })} className="size-4 accent-accent" />
             </label>
-            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border border-line/70 bg-raised px-2.5 text-xs text-fg-2">
-              <span>디더링</span>
+            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border border-line/70 bg-raised px-2.5 text-xs text-fg-2" title="색 경계가 계단처럼 뭉치지 않게 미세하게 섞어요">
+              <span>계단 현상 줄이기</span>
               <input type="checkbox" checked={dither} disabled={disabled} onChange={(e) => patchActiveParams({ dither: e.target.checked })} className="size-4 accent-accent" />
             </label>
           </div>
@@ -435,7 +435,7 @@ export function StudioAdjustmentLayerInspector({
 
       {layers.length === 0 ? (
         <p className="rounded-xl border border-line bg-card px-3 py-4 text-center text-xs text-fg-2">
-          위 버튼으로 톤 커브, 레벨, 색조/채도, OKLab 그라데이션 맵 레이어를 추가하세요.
+          위 버튼으로 톤 커브, 레벨, 색조/채도, 그라데이션 맵 레이어를 추가하세요.
         </p>
       ) : (
         <ul aria-label="조정 레이어 목록" className="space-y-1.5">
@@ -548,8 +548,8 @@ export function StudioAdjustmentLayerInspector({
 
       <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-card px-2.5 py-2">
         <p role="status" aria-live="polite" className="text-xs tabular-nums text-fg-2">
-          PSD 비파괴 유지 {psdBundle.stats.exportedCount}/{psdBundle.stats.total}
-          {psdBundle.stats.oklabResampledCount > 0 ? ` · OKLab 보정 ${psdBundle.stats.oklabResampledCount}` : ""}
+          비파괴 조정 유지 {psdBundle.stats.exportedCount}/{psdBundle.stats.total}
+          {psdBundle.stats.oklabResampledCount > 0 ? ` · 자연 색 보정 ${psdBundle.stats.oklabResampledCount}` : ""}
         </p>
         {onExportPsdDescriptors ? (
           <button
@@ -559,7 +559,7 @@ export function StudioAdjustmentLayerInspector({
             className={cn(BTN, "border-accent bg-accent text-on-accent")}
           >
             <Download className="size-3.5" aria-hidden="true" />
-            PSD 직렬화
+            조정 정보 내보내기
           </button>
         ) : null}
       </div>

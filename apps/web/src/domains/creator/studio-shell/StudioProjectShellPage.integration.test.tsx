@@ -286,4 +286,26 @@ describe("StudioProjectShellPage integration", () => {
     const openLink = screen.getByRole("link", { name: /원고 열기|Open manuscript/u });
     expect(openLink.getAttribute("href")).toBe("/studio/work/project-1/canvas");
   });
+
+  it("switches episodes in the shell bar, updates the canvas deep link, and lazy-mounts StudioEpisodeStageComparePanel", async () => {
+    const view = renderReview("/studio/p/project-1/review?view=inbox");
+
+    const switcher = view.container.querySelector('[data-studio-episode-switcher="true"]') as HTMLSelectElement;
+    expect(switcher).toBeTruthy();
+    expect(view.container.querySelector('[data-episode-stage-compare-panel="true"]')).toBeNull();
+
+    fireEvent.change(switcher, { target: { value: "project-1-ep-1" } });
+    const canvasLink = view.container.querySelector('[data-studio-episode-canvas-link="true"]');
+    expect(canvasLink?.getAttribute("href")).toContain("/studio/canvas?episode=project-1-ep-1");
+
+    fireEvent.click(screen.getByRole("button", { name: /다단계 병렬 비교 · 핀 검수/u }));
+    const panel = await screen.findByRole("region", { name: /회차별 다단계 병렬 비교/u });
+    expect(panel).toBeTruthy();
+    expect((within(panel).getByLabelText("비교할 회차 선택") as HTMLSelectElement).value).toBe("project-1-ep-1");
+  });
+
+  it("auto-mounts lazy StudioEpisodeStageComparePanel on review?view=compare", async () => {
+    renderReview("/studio/p/project-1/review?view=compare");
+    expect(await screen.findByRole("region", { name: /회차별 다단계 병렬 비교/u })).toBeTruthy();
+  });
 });

@@ -480,7 +480,7 @@ export function CreateChallengesPage() {
                 value={themeQuery}
                 onChange={(event) => updateThemeQuery(event.target.value)}
                 placeholder={bt("챌린지 제목·주제 검색", "Search challenge title or theme")}
-                className="min-h-11 w-full rounded-xl border border-line bg-panel pl-8 pr-3 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none"
+                className="min-h-11 w-full rounded-xl border border-line bg-panel pl-8 pr-3 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               />
             </div>
           </div>

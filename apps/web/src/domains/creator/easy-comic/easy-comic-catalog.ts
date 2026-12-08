@@ -124,6 +124,14 @@ export interface EasyComicPanel {
   readonly sfxText: string;
   readonly bgmMood: string;
   readonly emotion: EasyComicEmotionId;
+  readonly cssFilter?: string;
+  readonly filterValues?: {
+    readonly blurPx: number;
+    readonly brightnessPct: number;
+    readonly contrastPct: number;
+    readonly saturatePct: number;
+    readonly hueDeg: number;
+  };
 }
 
 export interface EasyComicPromptItem {

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { CompositionCameraAngleCard } from "./StudioAiVisualCards";
 import { StudioDrawingStyleEditor } from "./StudioDrawingStyleEditor";
 import { StudioAiConnectionBadge, StudioAiConnectionNotice } from "./StudioAiConnectionBadge";
 import {
@@ -155,6 +156,11 @@ export function StudioCompositionGenerationBriefPanel(
         </>
       ) : null}
       <StudioDrawingStyleEditor onApply={setStyleDirection} canClear={Boolean(styleDirection)} locale={locale} />
+      <CompositionCameraAngleCard
+        elevationDegrees={props.snapshot.camera.elevationDegrees}
+        azimuthDegrees={props.snapshot.camera.azimuthDegrees}
+        locale={locale}
+      />
       {/* 본문 글꼴·줄바꿈 — 고정폭 <pre>는 글자가 커지고 패널 폭을 넘어 잘렸다. */}
       <p
         data-testid="composition-brief-text"

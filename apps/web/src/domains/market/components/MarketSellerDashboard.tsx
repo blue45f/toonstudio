@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { PackagePlus, Store, Tag, TrendingUp, Users } from "lucide-react";
+import { useId, useState } from "react";
 
 import type { MarketSellerSurface } from "../hooks/use-market-seller";
 import { formatMarketDateTime } from "../models/market-kind";
@@ -42,6 +43,7 @@ export function MarketSellerDashboard({
 }) {
   const bt = useBilingual("MarketSellerDashboard");
   const { sellerId, sellerName, myListings, mySales, mySummary, myCampaigns } = surface;
+  const progressTitleId = useId();
 
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [campaignDrafts, setCampaignDrafts] = useState<
@@ -50,8 +52,20 @@ export function MarketSellerDashboard({
   const [selectedListingIds, setSelectedListingIds] = useState<readonly string[]>([]);
   const [bulkPrice, setBulkPrice] = useState("");
   const [confirmBulkRemove, setConfirmBulkRemove] = useState(false);
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
+  const [previewTargetCount, setPreviewTargetCount] = useState(5);
+  const [previewJoinedCount, setPreviewJoinedCount] = useState(3);
 
   if (!sellerId || !sellerName) return null;
+
+  const openCampaignsCount = myCampaigns.filter((campaign) => campaign.status === "open").length;
+  const activeCampaign =
+    myCampaigns.find((campaign) => campaign.id === selectedCampaignId) ?? myCampaigns[0] ?? null;
+  const goalTarget = activeCampaign ? activeCampaign.targetCount : previewTargetCount;
+  const goalCurrent = activeCampaign
+    ? activeCampaign.participations.length
+    : Math.min(previewJoinedCount, previewTargetCount);
+  const goalPct = Math.min(100, Math.max(0, Math.round((goalCurrent / Math.max(1, goalTarget)) * 100)));
 
   const listingSelectionState = bulkSelectionState(
     myListings.map((listing) => listing.id),
@@ -147,7 +161,42 @@ export function MarketSellerDashboard({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 [word-break:keep-all]">
+      <section
+        aria-label={bt("판매자 스튜디오 현황", "Seller studio overview")}
+        className="grid gap-4 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-[148px_minmax(0,1fr)] sm:items-center"
+      >
+        <img
+          src="/images/section-market.webp"
+          alt={bt("창작자 마켓 판매 스튜디오 일러스트", "Creator market seller studio illustration")}
+          loading="lazy"
+          decoding="async"
+          className="h-24 w-full rounded-xl border border-line object-cover"
+        />
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-2 text-sm font-bold text-fg">
+              <Store size={16} className="text-accent" aria-hidden="true" />
+              <span>{bt(`${sellerName} 판매자 스튜디오`, `${sellerName}'s Seller Studio`)}</span>
+            </p>
+            <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
+              <PackagePlus size={13} className="text-accent" aria-hidden="true" />
+              {bt(`${myListings.length}건 등록`, `${myListings.length} listings`)}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-3 text-xs text-fg-2 tabular-nums">
+            <span className="inline-flex items-center gap-1.5">
+              <Users size={13} className="text-cool" aria-hidden="true" />
+              {bt(`공동구매 ${openCampaignsCount}건 진행 중`, `${openCampaignsCount} open group buys`)}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <TrendingUp size={13} className="text-good" aria-hidden="true" />
+              {bt(`정산 예정 ${mySummary.settlementPoints}P`, `Pending settlement ${mySummary.settlementPoints}P`)}
+            </span>
+          </div>
+        </div>
+      </section>
+
       <MarketSellerListingWizard
         sellerId={sellerId}
         sellerName={sellerName}
@@ -161,8 +210,9 @@ export function MarketSellerDashboard({
       ) : null}
 
       <section aria-label={bt("내 리스팅", "My listings")}>
-        <h3 className="text-base font-bold text-fg">
-          {bt("내 리스팅", "My listings")}{" "}
+        <h3 className="inline-flex items-center gap-2 text-base font-bold text-fg">
+          <Store size={16} className="text-accent" aria-hidden="true" />
+          <span>{bt("내 리스팅", "My listings")}</span>{" "}
           <span className="numeral tnum text-sm text-fg-3">{myListings.length}</span>
         </h3>
         {myListings.length === 0 ? (
@@ -284,7 +334,10 @@ export function MarketSellerDashboard({
                       />
                       <p className="min-w-0 truncate text-sm font-bold text-fg">{listing.title}</p>
                     </label>
-                    <span className="numeral tnum text-sm font-bold text-fg">{listing.pointPrice}P</span>
+                    <span className="numeral tnum inline-flex items-center gap-1 text-sm font-bold text-fg">
+                      <Tag size={13} className="text-accent" aria-hidden="true" />
+                      {listing.pointPrice}P
+                    </span>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <span
@@ -376,10 +429,56 @@ export function MarketSellerDashboard({
       </section>
 
       <section aria-label={bt("내 공동구매", "My group buys")}>
-        <h3 className="text-base font-bold text-fg">
-          {bt("내 공동구매", "My group buys")}{" "}
+        <h3 className="inline-flex items-center gap-2 text-base font-bold text-fg">
+          <Users size={16} className="text-accent" aria-hidden="true" />
+          <span>{bt("내 공동구매", "My group buys")}</span>{" "}
           <span className="numeral tnum text-sm text-fg-3">{myCampaigns.length}</span>
         </h3>
+        <div className="mt-3 rounded-xl border border-line bg-panel p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-fg">
+              {activeCampaign
+                ? (myListings.find((listing) => listing.id === activeCampaign.listingId)?.title ?? bt("공동구매 진행률", "Group buy progress"))
+                : bt("공동구매 목표 달성률 미리보기", "Group buy goal progress preview")}
+            </span>
+            <span className="font-bold text-accent tabular-nums">
+              {goalCurrent}/{goalTarget}{bt("명", " joined")} · {goalPct}%
+            </span>
+          </div>
+          <svg viewBox="0 0 360 32" className="w-full" role="img" aria-labelledby={progressTitleId}>
+            <title id={progressTitleId}>{bt(`공동구매 목표 달성률 ${goalPct}%`, `Group buy progress ${goalPct}%`)}</title>
+            <rect x="0" y="6" width="360" height="12" rx="6" fill="var(--color-card)" stroke="var(--color-line)" strokeWidth="1" />
+            <rect
+              x="0" y="6" width={Math.max(goalPct > 0 ? 10 : 0, (360 * goalPct) / 100)} height="12" rx="6"
+              fill={goalPct >= 100 ? "var(--color-good)" : "var(--color-accent)"}
+            />
+            <line x1="180" y1="3" x2="180" y2="21" stroke="var(--color-line-strong)" strokeWidth="1.2" strokeDasharray="2 2" />
+            <text x="0" y="30" fill="var(--color-fg-2)" fontSize="9.5">0%</text>
+            <text x="180" y="30" textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5">50%</text>
+            <text x="360" y="30" textAnchor="end" fill="var(--color-fg-2)" fontSize="9.5">100%</text>
+          </svg>
+          {!activeCampaign && (
+            <div className="flex flex-wrap items-center gap-3 text-xs text-fg-2">
+              <label className="inline-flex items-center gap-2">
+                <span>{bt("예상 참여", "Preview joined")}</span>
+                <input
+                  type="range" min={0} max={previewTargetCount} value={Math.min(previewJoinedCount, previewTargetCount)}
+                  aria-label={bt("공동구매 예상 참여 인원", "Preview group buy participants")}
+                  onChange={(event) => setPreviewJoinedCount(Number(event.currentTarget.value))}
+                />
+              </label>
+              <label className="inline-flex items-center gap-2">
+                <span>{bt("목표", "Target")}</span>
+                <input
+                  type="number" min={MIN_GROUP_BUY_TARGET} max={20} value={previewTargetCount}
+                  aria-label={bt("공동구매 미리보기 목표 인원", "Preview group buy target")}
+                  onChange={(event) => setPreviewTargetCount(Math.max(MIN_GROUP_BUY_TARGET, Math.min(20, Number(event.currentTarget.value) || 2)))}
+                  className="min-h-11 w-16 rounded-lg border border-line bg-card px-2 py-1 text-xs tabular-nums"
+                />
+              </label>
+            </div>
+          )}
+        </div>
         {myCampaigns.length === 0 ? (
           <p className="mt-3 text-sm text-fg-2">
             {bt("개설한 공동구매가 없어요.", "You have not opened any group buys.")}
@@ -388,12 +487,18 @@ export function MarketSellerDashboard({
           <ul className="mt-3 space-y-3">
             {myCampaigns.map((campaign) => {
               const pendingRefunds = countPendingGroupBuyRefunds(campaign);
+              const isFocused = activeCampaign?.id === campaign.id;
               return (
                 <li
                   key={campaign.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-4"
                 >
-                  <div className="text-sm text-fg-2">
+                  <button
+                    type="button"
+                    aria-pressed={isFocused}
+                    onClick={() => setSelectedCampaignId(campaign.id)}
+                    className="min-h-11 flex-1 text-left text-sm text-fg-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
                     <span className="font-bold text-fg">
                       {myListings.find((listing) => listing.id === campaign.listingId)?.title
                         ?? bt("리스팅", "Listing")}
@@ -410,7 +515,7 @@ export function MarketSellerDashboard({
                     {pendingRefunds > 0
                       ? bt(` · 환불 대기 ${pendingRefunds}명`, ` · ${pendingRefunds} refund(s) pending`)
                       : ""}
-                  </div>
+                  </button>
                   {campaign.status === "open" ? (
                     <button
                       type="button"
@@ -428,7 +533,10 @@ export function MarketSellerDashboard({
       </section>
 
       <section aria-label={bt("정산 내역", "Settlement")}>
-        <h3 className="text-base font-bold text-fg">{bt("정산 내역", "Settlement")}</h3>
+        <h3 className="inline-flex items-center gap-2 text-base font-bold text-fg">
+          <TrendingUp size={16} className="text-good" aria-hidden="true" />
+          <span>{bt("정산 내역", "Settlement")}</span>
+        </h3>
         <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {(
             [

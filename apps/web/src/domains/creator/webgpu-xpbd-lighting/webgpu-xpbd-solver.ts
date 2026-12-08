@@ -461,17 +461,45 @@ export interface StudioXpbdDistanceAcceleratedResult {
 }
 
 let registeredWasm64XpbdAccelerator: StudioXpbdDistanceWasm64Accelerator | null = null;
+let xpbdWarmupPromise: Promise<StudioXpbdDistanceWasm64Accelerator | null> | null = null;
 
 /** 실물 컴파일 Rust WASM64 XPBD 거리 제약 가속기를 등록하거나 해제(`null`)한다. */
 export function registerStudioXpbdWasm64Accelerator(
   accelerator: StudioXpbdDistanceWasm64Accelerator | null,
 ): void {
   registeredWasm64XpbdAccelerator = accelerator;
+  if (!accelerator) xpbdWarmupPromise = null;
 }
 
 /** 현재 등록된 Rust WASM64 XPBD 거리 제약 가속기를 조회한다. */
 export function getStudioXpbdWasm64Accelerator(): StudioXpbdDistanceWasm64Accelerator | null {
   return registeredWasm64XpbdAccelerator;
+}
+
+/** 순환 import 없이 Rust WASM64 XPBD 가속기를 지연 예열하고 준비된 인스턴스를 반환한다. */
+export function ensureStudioXpbdWasm64AcceleratorReady(): Promise<StudioXpbdDistanceWasm64Accelerator | null> {
+  if (registeredWasm64XpbdAccelerator && registeredWasm64XpbdAccelerator.backend !== "js") {
+    return Promise.resolve(registeredWasm64XpbdAccelerator);
+  }
+  if (!xpbdWarmupPromise) {
+    xpbdWarmupPromise = import("../wasm64-runtime-bridge/wasm64-extended-kernels-loader")
+      .then((m) => m.warmExtendedKernelsRuntime())
+      .then((rt) => (rt.backend === "js" ? null : rt))
+      .catch(() => {
+        xpbdWarmupPromise = null;
+        return null;
+      });
+  }
+  return xpbdWarmupPromise;
+}
+
+function triggerXpbdBrowserWarmup(): void {
+  if (registeredWasm64XpbdAccelerator || xpbdWarmupPromise) return;
+  const hasHttp =
+    typeof fetch === "function" &&
+    typeof location !== "undefined" &&
+    (location.protocol === "http:" || location.protocol === "https:");
+  if (hasHttp) void ensureStudioXpbdWasm64AcceleratorReady();
 }
 
 function solveXpbdDistanceFallback(
@@ -546,6 +574,9 @@ export function solveXpbdDistanceConstraintsAccelerated(
   const dt = options.dt ?? 1 / 60;
   const accel =
     options.accelerator !== undefined ? options.accelerator : registeredWasm64XpbdAccelerator;
+  if (options.accelerator === undefined && !accel) {
+    triggerXpbdBrowserWarmup();
+  }
   const solvedConstraints = accel
     ? accel.xpbdClothDistanceStep(
         positions,
@@ -572,3 +603,5 @@ export function solveXpbdDistanceConstraintsAccelerated(
   const backend = accel ? accel.backend : "js";
   return { solvedConstraints, backend, accelerated: backend !== "js" };
 }
+
+export const solveXpbdDistanceConstraints = solveXpbdDistanceConstraintsAccelerated;

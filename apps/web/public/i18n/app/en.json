@@ -2256,7 +2256,7 @@
   "revenue.payout.error": "Please check the account number and holder name.",
   "revenue.payout.holderLabel": "Account holder",
   "revenue.payout.holderPlaceholder": "Holder name",
-  "revenue.payout.mockNote": "This is a mock request for now. Real payouts are processed by the backend settlement pipeline.",
+  "revenue.payout.mockNote": "This is a payout preview screen for now. Actual bank transfers are processed once live settlement opens.",
   "revenue.payout.notAvailableBody": "Payout requests aren't actually being received yet, and any account details you enter are not stored. When requests open, you'll be able to apply right here and track your request history and status.",
   "revenue.payout.notAvailableTitle": "Payout requests aren't available yet",
   "revenue.payout.submit": "Request payout",

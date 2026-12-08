@@ -11,6 +11,7 @@ import { readFile } from "node:fs/promises";
 
 interface SoakReportSummary {
   readonly passed: boolean;
+  readonly elapsedMs?: number;
   readonly p99RoundMs: number;
   readonly heapSlopeMbPerHour: number;
   readonly detachedVramPx: number;
@@ -20,6 +21,8 @@ interface SoakReportSummary {
 const MAX_P99_REGRESSION_RATIO = 1.2;
 const P99_NOISE_FLOOR_MS = 1.0;
 const MAX_ALLOWED_HEAP_SLOPE_MB_PER_HOUR = 15;
+const MAX_ALLOWED_SMOKE_HEAP_GROWTH_MB = 32;
+const MIN_ELAPSED_MS_FOR_SLOPE_GATE = 60_000;
 const MAX_ALLOWED_DETACHED_VRAM_PX = 4;
 
 async function readReport(filePath: string): Promise<SoakReportSummary> {
@@ -35,6 +38,7 @@ async function readReport(filePath: string): Promise<SoakReportSummary> {
   }
   return {
     passed: parsed.passed,
+    elapsedMs: typeof parsed.elapsedMs === "number" ? parsed.elapsedMs : undefined,
     p99RoundMs: parsed.p99RoundMs,
     heapSlopeMbPerHour: parsed.heapSlopeMbPerHour,
     detachedVramPx: parsed.detachedVramPx,
@@ -65,7 +69,15 @@ async function main(): Promise<void> {
       `p99RoundMs regressed: ${candidate.p99RoundMs}ms > allowed ${p99Ceiling.toFixed(2)}ms (baseline ${baseline.p99RoundMs}ms)`,
     );
   }
-  if (candidate.heapSlopeMbPerHour > MAX_ALLOWED_HEAP_SLOPE_MB_PER_HOUR) {
+  const useAbsoluteSmokeHeapGate =
+    typeof candidate.elapsedMs === "number" && candidate.elapsedMs < MIN_ELAPSED_MS_FOR_SLOPE_GATE;
+  if (useAbsoluteSmokeHeapGate) {
+    if (candidate.finalHeapGrowthMb > MAX_ALLOWED_SMOKE_HEAP_GROWTH_MB) {
+      failures.push(
+        `finalHeapGrowthMb exceeded smoke gate: ${candidate.finalHeapGrowthMb}MB > ${MAX_ALLOWED_SMOKE_HEAP_GROWTH_MB}MB`,
+      );
+    }
+  } else if (candidate.heapSlopeMbPerHour > MAX_ALLOWED_HEAP_SLOPE_MB_PER_HOUR) {
     failures.push(
       `heapSlopeMbPerHour exceeded gate: ${candidate.heapSlopeMbPerHour}MB/h > ${MAX_ALLOWED_HEAP_SLOPE_MB_PER_HOUR}MB/h`,
     );

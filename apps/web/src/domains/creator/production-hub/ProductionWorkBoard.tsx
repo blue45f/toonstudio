@@ -37,8 +37,13 @@ import { ProductionBoardTaskCard } from "./ProductionBoardTaskCard";
 import { ProductionProcessBoard } from "./ProductionProcessBoard";
 import { ProductionTaskBulkEditor } from "./ProductionTaskBulkEditor";
 import { ProductionTaskEditor } from "./ProductionTaskEditor";
+import {
+  matchesProductionFlowStageFilter,
+  type ProductionFlowStageFilter,
+} from "./production-flow-stage-filter";
+import { ProductionWorkBoardFlowStrip } from "./ProductionWorkBoardFlowStrip";
 import { ProductionWorkflowDesigner } from "./ProductionWorkflowDesigner";
-import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";
+import { ProductionWorkBoardDialogs } from "./ProductionWorkBoardDialogs";
 import { isProductionTaskBulkEditable } from "./production-bulk-task-edit";
 import { productionText, useProductionCopy } from "./production-workboard-copy";
 import {
@@ -151,6 +156,7 @@ function ProductionWorkBoardForProject({
   const [viewName, setViewName] = useState("");
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [flowStageFilter, setFlowStageFilter] = useState<ProductionFlowStageFilter>("all");
   const saving = useRef(false);
 
   const setFilter = useCallback(
@@ -222,9 +228,13 @@ function ProductionWorkBoardForProject({
   });
 
   const mine = useMemo(() => productionMineAssignments(aggregate, { viewerAssignmentIds, roleLens }), [aggregate, viewerAssignmentIds, roleLens]);
-  const visible = useMemo(
+  const baseVisible = useMemo(
     () => filterProductionBoardTasks(aggregate, filters, now, { mineAssignmentIds: mine.ids }),
     [aggregate, filters, now, mine.ids],
+  );
+  const visible = useMemo(
+    () => baseVisible.filter((task) => matchesProductionFlowStageFilter(task, flowStageFilter)),
+    [baseVisible, flowStageFilter],
   );
   const focusCounts = useMemo(
     () => productionBoardFocusCounts(aggregate, now, { mineAssignmentIds: mine.ids }),
@@ -674,6 +684,17 @@ function ProductionWorkBoardForProject({
           setGenerationOpen(true);
         }}
       />
+      <ProductionWorkBoardFlowStrip
+        aggregate={aggregate}
+        stageFilter={flowStageFilter}
+        onStageFilterChange={setFlowStageFilter}
+        episodeFilter={filters.episode}
+        canEdit={canEdit}
+        busy={dialogBusy}
+        fieldClassName={FIELD}
+        bt={bt}
+        onAddCards={actions.addCards}
+      />
       <ProductionBoardFilters
         aggregate={aggregate}
         filters={filters}
@@ -846,97 +867,27 @@ function ProductionWorkBoardForProject({
           onClose={() => { setEditor(null); if (taskLink?.requested) clearTaskLink(); }}
         />
       ) : null}
-      {generationOpen ? (
-        <ProductionWorkspaceDialog
-          title={productionText("회차 공정 작업 만들기")}
-          description={productionText("현재 팀 프로세스의 빠진 작업만 추가해요. 이미 존재하는 작업의 담당자, 상태, 검수 결과는 바꾸지 않아요.")}
-          onClose={() => setGenerationOpen(false)}
-          busy={dialogBusy}
-        >
-          <label className="block text-sm font-semibold">
-            {productionText("작업을 만들 회차")}
-            <select className={cn(FIELD, "mt-2 w-full")} value={generationEpisode} disabled={dialogBusy} onChange={(event) => setGenerationEpisode(event.target.value)}>
-              {aggregate.episodes.map((episode) => (
-                <option key={episode.episodeId} value={episode.episodeId}>
-                  {aggregate.episodePlans.find((plan) => plan.episodeId === episode.episodeId)?.title ?? episode.episodeId}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="mt-4 text-sm font-semibold">
-            {productionText("추가 예정")}
-            {previewTasks.length}
-            {productionText("개 · 설정 v")}
-            {aggregate.workflowProfile?.revision}
-          </p>
-          <div className="mt-3 space-y-2">
-            {previewTasks.map((task) => (
-              <div key={task.id} className="rounded-xl border border-line bg-canvas p-3 text-sm">
-                <strong>{task.title}</strong>
-                <span className="ml-2 text-xs text-fg-3">
-                  {productionText("선행")}
-                  {task.dependencyTaskIds.length}
-                  {productionText("개 ·")}
-                  {task.estimateHours?.likely ?? 0}
-                  {productionText("시간")}
-                </span>
-              </div>
-            ))}
-          </div>
-          {!previewTasks.length ? (
-            <p className="mt-4 text-sm text-fg-2">{productionText("이 회차에는 이미 필요한 공정이 있거나 생성할 공정이 없어요.")}</p>
-          ) : (
-            <p className="mt-4 text-xs leading-5 text-fg-3">
-              {productionText("새 작업은 초안으로 생성돼요. 역할에 맞는 활성 담당자가 정확히 한 명일 때만 자동 배정하며, 입력 버전과 검수자는 별도로 확인해야 해요.")}
-            </p>
-          )}
-          {dialogError ? (
-            <p role="alert" className="mt-3 whitespace-pre-line text-sm text-bad">
-              {dialogError}
-            </p>
-          ) : null}
-          <button type="button" disabled={dialogBusy || !canEdit || !previewTasks.length} className={cn(buttonClass(), "mt-5 min-h-11 w-full")} onClick={() => void generate()}>
-            {dialogBusy ? i18nT("productionHub.status.creatingTasks", "생성 중…") : `${previewTasks.length}개 공정 작업 생성`}
-          </button>
-        </ProductionWorkspaceDialog>
-      ) : null}
-      {saveViewOpen ? (
-        <ProductionWorkspaceDialog
-          title={productionText("팀에 공유할 보기 저장")}
-          description={productionText("현재 필터, 정렬, 보드 구성을 이 프로젝트의 팀 보기로 저장해요. 새로운 접근 권한을 부여하거나 외부에 공개하지 않아요.")}
-          onClose={() => setSaveViewOpen(false)}
-          dirty={Boolean(viewName)}
-          busy={dialogBusy}
-        >
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void saveView();
-            }}
-          >
-            <label className="block text-sm font-semibold">
-              {productionText("보기 이름")}
-              <input
-                className={cn(FIELD, "mt-2 w-full")}
-                maxLength={120}
-                required
-                value={viewName}
-                disabled={dialogBusy}
-                onChange={(event) => setViewName(event.target.value)}
-                placeholder={productionText("예: PD의 오늘 검수 대기")}
-              />
-            </label>
-            {dialogError ? (
-              <p role="alert" className="mt-3 text-sm text-bad">
-                {dialogError}
-              </p>
-            ) : null}
-            <button type="submit" disabled={dialogBusy || !canManage || !viewName.trim()} className={cn(buttonClass(), "mt-5 min-h-11 w-full")}>
-              {dialogBusy ? i18nT("productionHub.status.savingView", "저장 중…") : "팀 보기 저장"}
-            </button>
-          </form>
-        </ProductionWorkspaceDialog>
-      ) : null}
+      <ProductionWorkBoardDialogs
+        aggregate={aggregate}
+        canEdit={canEdit}
+        canManage={canManage}
+        dialogBusy={dialogBusy}
+        dialogError={dialogError}
+        fieldClassName={FIELD}
+        generationOpen={generationOpen}
+        generationEpisode={generationEpisode}
+        setGenerationEpisode={setGenerationEpisode}
+        onCloseGeneration={() => setGenerationOpen(false)}
+        previewTasks={previewTasks}
+        onGenerate={generate}
+        creatingTasksLabel={i18nT("productionHub.status.creatingTasks", "생성 중…")}
+        saveViewOpen={saveViewOpen}
+        viewName={viewName}
+        setViewName={setViewName}
+        onCloseSaveView={() => setSaveViewOpen(false)}
+        onSaveView={saveView}
+        savingViewLabel={i18nT("productionHub.status.savingView", "저장 중…")}
+      />
     </div>
   );
 }

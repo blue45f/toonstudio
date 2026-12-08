@@ -12,6 +12,7 @@ import type { StudioPdfPrintSpecState } from "./studio-export-print-spec";
 import type { Dispatch, SetStateAction } from "react";
 
 import { cx } from "@/shared/lib/cx";
+import { PrintBleedTrimSafeAreaSvg } from "../components/StudioWorkflowVisualDiagrams";
 
 export interface StudioExportPrintSpecSectionProps {
   /** 현재 인쇄 스펙 — 꺼져 있으면 세부 조절과 한계 안내를 숨긴다. */
@@ -48,6 +49,7 @@ export function StudioExportPrintSpecSection({
       </label>
       {pdfPrintSpec.enabled ? (
         <div className="mt-2 space-y-2">
+          <PrintBleedTrimSafeAreaSvg />
           <div className="grid grid-cols-2 items-end gap-2">
             <label className="text-xs font-medium text-fg-3 [word-break:keep-all]">
               <span className="block">바깥 여백(도련) (mm)</span>
@@ -127,7 +129,7 @@ export function StudioExportPrintSpecSection({
                         : "border-line bg-card text-fg-2 hover:bg-raised",
                     )}
                   >
-                    RGB
+                    RGB (화면용)
                   </button>
                   <button
                     type="button"
@@ -143,7 +145,7 @@ export function StudioExportPrintSpecSection({
                         : "border-line bg-card text-fg-2 hover:bg-raised",
                     )}
                   >
-                    CMYK
+                    CMYK (인쇄용)
                   </button>
                 </div>
               </div>
@@ -188,19 +190,22 @@ export function StudioExportPrintSpecSection({
               </div>
               <div className="space-y-1.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
                 <p>
-                  도련 영역은 이미지를 고르게 확대해 채워요. 그래서 재단보다 큰 원본이 없으면 진짜
-                  도련이 되지 않아요.
+                  바깥 여백(도련)은 배경 그림을 재단선 밖까지 여유 있게 채워, 인쇄소에서 종이를 잘라도 흰 테두리가 남지 않게 해요.
                 </p>
                 <p>
-                  CMYK 변환은 ICC 프로파일 기반 색관리가 아니에요. 렌더링 인텐트, 총잉크량(TAC)
-                  제한, 도트 게인 보정이 없어 인쇄소 프로파일 변환과 색이 다를 수 있고, JPEG 대신
-                  픽셀 그대로 담아 파일이 커질 수 있어요. PDF/X 같은 규격 적합이 필요한 발행은
-                  적합성 검사를 거치는 별도 경로를 사용하세요.
+                  종이에 찍히는 인쇄용(CMYK) 색상은 모니터(RGB)와 조금 다를 수 있어요.
                 </p>
                 <p>
-                  중철 스프레드는 모든 페이지 크기가 같아야 하며, 양면 인쇄를 전제로 펼침면을
-                  배열해요.
+                  중철 스프레드는 모든 페이지 크기가 같아야 하며, 양면 인쇄를 전제로 펼침면을 배열해요.
                 </p>
+                <details className="rounded-lg border border-line/70 bg-panel px-2.5 py-1.5">
+                  <summary className="cursor-pointer select-none font-semibold text-fg-2 hover:underline">
+                    인쇄 색상·파일 규격 기술 상세
+                  </summary>
+                  <p className="mt-1 leading-relaxed text-fg-3">
+                    현재 인쇄용(CMYK) 변환은 ICC 색관리·총잉크량(TAC) 제한·도트 게인 보정을 적용하지 않은 기본 변환이며 JPEG 대신 비압축 픽셀을 담아 파일 용량이 커질 수 있어요. PDF/X 인증 규격이 필요한 출판 인쇄소는 별도 교정 경로를 함께 확인해 주세요.
+                  </p>
+                </details>
               </div>
             </div>
           </details>

@@ -19,6 +19,7 @@ import {
   type HumanInkEventKind, type HumanInkLedgerEvent, type HumanInkMerkleLedger, type HumanInkScenarioId,
   type LedgerVerificationReport, type MerkleInclusionProof, type MerkleInclusionVerificationResult, type RightsBomLicenseClass, type TamperMutationMode,
 } from "./human-ink-ledger-engine";
+import { ProvenanceHashTreeSvg } from "../components/StudioWorkflowVisualDiagrams";
 import { MAX_LEDGER_EVENTS } from "./human-ink-input-contract";
 import { useLedgerExport, useLedgerNotification } from "./use-ledger-operations";
 
@@ -359,7 +360,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <Fingerprint className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {pick("표본 머클 체크섬", "Sample Merkle Checksums")}
+              {pick("표본 변조 방지 확인값", "Sample Integrity Checksums")}
             </span>
             <span data-testid="human-ink-gate-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold [word-break:keep-all] ${exportBlocked ? "border-bad bg-bad/10 text-bad" : "border-good bg-good-soft text-good"}`}>
               {exportBlocked ? <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
@@ -367,14 +368,14 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
             </span>
             <span data-testid="human-ink-crypto-scope-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-card px-2.5 py-0.5 font-mono text-xs font-semibold text-fg-2 tabular-nums">
               <Lock className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-              {pick("FNV-1a 64-bit 로컬 미리보기", "FNV-1a 64-bit Local Preview")}
+              {pick("기기 내부 확인용 미리보기", "Local Preview Checksum")}
             </span>
           </div>
           <h2 className="text-base font-bold tracking-tight text-fg [word-break:keep-all]">
-            {pick("자가 신고 작화 표본·머클 체크섬 예제", "Human Ink Provenance Merkle Ledger · Sample Checksums")}
+            {pick("직접 그린 작화 기록 · 변조 방지 확인 예제", "Human Ink Provenance Ledger · Integrity Check")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("정해 둔 표본의 자가 신고 태그와 필압 통계를 계산해요. 실제 캔버스 기록, 저작자 인증, 권리 확인, 서명, C2PA 검증, 저장 기능은 없어요.", "Calculates self-declared tags and pressure statistics from fixed samples. No live canvas capture, author authentication, rights verification, signing, C2PA validation, or persistence.")}
+            {pick("정해 둔 표본의 자가 신고 태그와 필압 통계를 계산해요. 실제 캔버스 기록·작가 인증·저작권 서명·저장 기능과는 연결되지 않은 시연 화면이에요.", "Calculates self-declared tags and pressure statistics from fixed samples. No live canvas capture, author authentication, rights verification, digital signing, or persistence is connected.")}
           </p>
         </div>
 
@@ -395,13 +396,15 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
         {statusMessage || (isEn ? verification.detailEn : verification.detailKo)}
       </div>
 
+      {!isEn ? <ProvenanceHashTreeSvg /> : null}
+
       {/* 3종 원고 시나리오 선택 */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("3종 고정 표본 시나리오", "3 Fixed Sample Scenarios")}
           </h3>
-          <span className="font-mono text-xs text-fg-3 tabular-nums">{`${committedLedger.workId} · ${committedLedger.events.length} ${pick("리프", "leaves")}`}</span>
+          <span className="font-mono text-xs text-fg-3 tabular-nums">{`${committedLedger.workId} · ${committedLedger.events.length} ${pick("건(개별 기록)", "leaves")}`}</span>
         </div>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-3" role="group" aria-label={pick("원고 시나리오 선택", "Select manuscript scenario")}>
           {HUMAN_INK_SCENARIOS.map((sc) => {
@@ -444,7 +447,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
         <div className="space-y-2 rounded-xl border border-line bg-raised p-3.5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
-              <GitBranch className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("이진 머클 트리 & 순차 해시 체인", "Binary Merkle Tree & Hash Chain")}
+              <GitBranch className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("개별 작화 기록 → 회차 검증 도장 트리", "Verification Tree & Sequential Chain")}
             </h3>
             <span className="font-mono text-xs text-fg-3 tabular-nums">{`O(log N) = ${committedLedger.treeDepth} · ROOT ${committedLedger.merkleRootHex.slice(0, 10)}`}</span>
           </div>
@@ -471,14 +474,14 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
               <div className="font-mono text-xs text-fg-3 tabular-nums">{`${pick("미검증 스캔", "Unverified")} ${summaryProof.unverifiedExternalScanCount}`}</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-2.5">
-              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("머클 무결성", "Merkle Integrity")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("기록 변조 여부", "Integrity Check")}</div>
               <div data-testid="human-ink-metric-integrity" className={`mt-0.5 font-mono text-xs font-bold tabular-nums ${verification.valid ? "text-good" : "text-bad"}`}>
                 {verification.valid ? pick("검증 통과 (0 변조)", "VERIFIED (0 Tamper)") : pick(`변조 적발 #${verification.firstTamperedIndex ?? 0}`, `TAMPER #${verification.firstTamperedIndex ?? 0}`)}
               </div>
               <div className="truncate font-mono text-xs text-fg-3 tabular-nums">{verification.recomputedMerkleRootHex}</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-2.5">
-              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("Rights-BOM 게이트", "Rights-BOM Gate")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("사용한 소재 권리 점검", "Rights Check Gate")}</div>
               <div data-testid="human-ink-metric-bom-gate" className={`mt-0.5 font-mono text-xs font-bold tabular-nums ${exportBlocked ? "text-bad" : "text-good"}`}>
                 {exportBlocked ? pick("차단 (Fail-Closed)", "BLOCKED") : pick("출고 허용", "ALLOWED")}
               </div>
@@ -568,15 +571,18 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
           <p className="mt-0.5 text-xs opacity-90">{isEn ? rightsBomGate.redistributionPolicyEn : rightsBomGate.redistributionPolicyKo}</p>
         </div>
 
-        <div data-testid="human-ink-honest-scope-notice" className="flex items-start gap-2 rounded-lg border border-warn bg-warning-soft px-3 py-2 text-xs leading-relaxed text-warn [word-break:keep-all]">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>
+        <details data-testid="human-ink-honest-scope-notice" className="rounded-lg border border-warn bg-warning-soft px-3 py-2 text-xs leading-relaxed text-warn [word-break:keep-all]">
+          <summary className="flex cursor-pointer items-center gap-2 font-semibold">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{pick("시연용 검증 범위 안내 (FNV-1a / C2PA / SHA-256 기술 상세 보기)", "Cryptographic & Verification Scope Details")}</span>
+          </summary>
+          <p className="mt-1.5">
             {pick(
-              `증명 범위 고지 (${CRYPTOGRAPHIC_SCOPE_PREVIEW}): FNV는 비암호학적 체크섬이며 인간 저작자·CC0·C2PA를 보증하지 않아요. 복사 시 계산하는 SHA-256도 JSON 바이트의 digest일 뿐 서명이나 신원 인증이 아니에요. 픽셀 버퍼는 없지만 원고·도구 메타데이터를 포함하며 저장하지 않아요.`,
+              `증명 범위 고지 (${CRYPTOGRAPHIC_SCOPE_PREVIEW}): FNV-1a 64-bit 체크섬은 빠른 비교용 확인값일 뿐 정식 저작자 인증이나 C2PA 전자서명을 보증하지 않아요. 복사 시 계산하는 SHA-256도 JSON 바이트의 요약 지문일 뿐 신원 인증이 아니에요.`,
               `Cryptographic scope (${CRYPTOGRAPHIC_SCOPE_PREVIEW}): FNV is a non-cryptographic checksum, not proof of authorship, CC0, or C2PA. SHA-256 on copy covers JSON bytes; it is not a signature or identity check. Metadata is included, pixel buffers are absent, and nothing is persisted.`,
             )}
-          </span>
-        </div>
+          </p>
+        </details>
 
         {jsonDrawerOpen ? (
           <pre data-testid="human-ink-json-preview" className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">

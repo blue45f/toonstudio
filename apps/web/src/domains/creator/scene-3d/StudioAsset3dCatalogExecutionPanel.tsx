@@ -387,7 +387,7 @@ export function StudioAsset3dCatalogExecutionPanel({
               <div
                 aria-hidden="true"
                 data-testid="varco3d-turnaround-2x2-minigrid"
-                className="grid h-[42px] w-[42px] shrink-0 grid-cols-2 grid-rows-2 gap-[1px] overflow-hidden rounded-[4px] border border-[#303030] bg-[#19191B]"
+                className="grid h-[44px] w-[44px] shrink-0 grid-cols-2 grid-rows-2 gap-[1px] overflow-hidden rounded-lg border border-line-strong bg-panel"
               >
                 {TURNAROUND_ANGLES.map((ang) => (
                   <span
@@ -402,7 +402,7 @@ export function StudioAsset3dCatalogExecutionPanel({
                   </span>
                 ))}
               </div>
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1.5">
                 {TURNAROUND_ANGLES.map((angle) => (
                   <button
                     key={angle}
@@ -410,10 +410,10 @@ export function StudioAsset3dCatalogExecutionPanel({
                     data-testid={`varco3d-turnaround-angle-${angle}`}
                     aria-pressed={selectedTurnaroundAngle === angle}
                     onClick={() => setSelectedTurnaroundAngle(angle)}
-                    className={`rounded border px-2 py-0.5 text-xs uppercase ${
+                    className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs uppercase transition-colors motion-reduce:transition-none ${
                       selectedTurnaroundAngle === angle
-                        ? "border-[#338FFF] bg-gradient-to-l from-[#1f83ff] via-[#47c5ff] to-[#33ccff] font-semibold text-on-scrim"
-                        : "border-line bg-panel text-fg-2"
+                        ? "border-accent bg-accent-soft font-semibold text-accent"
+                        : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg"
                     }`}
                   >
                     {angle}
@@ -423,13 +423,13 @@ export function StudioAsset3dCatalogExecutionPanel({
                   type="button"
                   data-testid="varco3d-charlab-weapon-murim"
                   onClick={() => setSelectedWeaponId("charlab_weapon_murim_jade_sword")}
-                  className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs text-fg-2"
+                  className="min-h-11 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 transition-colors hover:border-line-strong hover:text-fg motion-reduce:transition-none"
                 >
                   무림 장검 장착
                 </button>
               </div>
             </div>
-            <div className="flex flex-wrap gap-1" role="group" aria-label="무기 파츠 선택">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="무기 파츠 선택">
               {weaponOptions.map((weapon) => (
                 <button
                   key={weapon.id}
@@ -437,10 +437,10 @@ export function StudioAsset3dCatalogExecutionPanel({
                   data-testid={`varco3d-charlab-weapon-${weapon.id}`}
                   aria-pressed={selectedWeaponId === weapon.id}
                   onClick={() => setSelectedWeaponId(weapon.id)}
-                  className={`rounded border px-1.5 py-0.5 text-xs ${
+                  className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs transition-colors motion-reduce:transition-none ${
                     selectedWeaponId === weapon.id
-                      ? "border-accent bg-accent-soft font-semibold text-fg"
-                      : "border-line bg-panel text-fg-2"
+                      ? "border-accent bg-accent-soft font-semibold text-accent"
+                      : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg"
                   }`}
                 >
                   {weapon.labelKo}

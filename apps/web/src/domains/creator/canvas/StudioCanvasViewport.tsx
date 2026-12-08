@@ -420,6 +420,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
           {canvasLiveSummary}
         </span>
         {renderStudioCanvasStickyBanners({
+          activeLayerId: selected?.id ?? null,
           activePage,
           canvasFlipH,
           canvasRotation,
@@ -453,6 +454,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
           t,
           toggleHorizontalCanvasView,
           viewTool,
+          viewportRef: wrapRef,
           workHydrationFailed,
     workHydrationError,
     onRetrySourceHydration,

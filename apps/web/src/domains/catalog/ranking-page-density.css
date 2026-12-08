@@ -114,6 +114,7 @@
 .ranking-page-layout #ranking-board .group\/row {
   border-radius: 0.75rem;
   box-shadow: none;
+  contain: layout style;
 }
 @media (prefers-reduced-motion: no-preference) {
   .ranking-page-layout #ranking-board .group\/row {

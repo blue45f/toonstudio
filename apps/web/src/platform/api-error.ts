@@ -266,6 +266,7 @@ function isSilentBackgroundCapabilityUrl(rawUrl: string | undefined): boolean {
       || pathname.startsWith("/api/analytics/")
       || pathname === "/api/studio-ai/status"
       || pathname === "/api/studio-realtime/tickets"
+      || pathname.startsWith("/api/studio-realtime/")
     );
   } catch {
     return false;
@@ -454,5 +455,13 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function isAbortError(error: unknown): boolean {
-  return error instanceof Error && error.name === "AbortError";
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current && typeof current === "object"; depth += 1) {
+    if ("name" in current && (current as { readonly name?: unknown }).name === "AbortError") {
+      return true;
+    }
+    if (!("cause" in current)) break;
+    current = (current as { readonly cause?: unknown }).cause;
+  }
+  return false;
 }

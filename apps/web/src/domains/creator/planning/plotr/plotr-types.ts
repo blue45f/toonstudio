@@ -13,11 +13,29 @@ import type {
   ScriptSceneCard,
 } from "../../writer-room/studio-scrivenings-snapshot-codex";
 
+import type { StoryAssetVisualSnapshot } from "./story-asset-snapshot-vault";
+
 export type PlotrOutputFormat =
   | "webtoon"
   | "cuttoon"
   | "print-manga"
-  | "video-storyboard";
+  | "video-storyboard"
+  | "promo-shorts"
+  | "ai-drama";
+
+export interface StoryThreeDBlockingActor {
+  readonly id: "actor-a" | "actor-b";
+  readonly labelKo: string;
+  readonly x: number;
+  readonly z: number;
+}
+
+export interface StoryThreeDBlockingState {
+  readonly actors: readonly [StoryThreeDBlockingActor, StoryThreeDBlockingActor];
+  readonly cameraAzimuthDeg: number;
+  readonly cameraElevationDeg: number;
+  readonly focalLengthMm: number;
+}
 
 export type PlotrInputMode = "script" | "webnovel-story";
 
@@ -77,6 +95,10 @@ export interface PlotrConsistencyAsset {
   readonly sourceProjectLabel?: string;
   /** 인물 카테고리 전용 일관성 바이블 설정(옵션 — 기존 스키마 v1 문서와 100% 호환). */
   readonly characterBible?: PlotrCharacterBibleSpec;
+  /** 직접 첨부한 참조 이미지 DataURL(옵션). */
+  readonly referenceImageDataUrl?: string;
+  /** 외형 덮어쓰기·초기화 직전 보존된 원래 외형 스냅샷(30일 복원용, 옵션). */
+  readonly originalVisualSnapshot?: StoryAssetVisualSnapshot;
 }
 
 export interface PlotrCutDialogue {
@@ -112,6 +134,12 @@ export interface PlotrCutCard {
   readonly lightingMood?: PlotrLightingMoodId;
   readonly durationSec?: number;
   readonly foreshadowTag?: string;
+  /** 3D 구도 선행 배치 상태(옵션 — 기존 스키마 v1 문서와 100% 호환). */
+  readonly blocking3d?: StoryThreeDBlockingState;
+  /** 영상·쇼츠·드라마용 카메라 무브 지시(옵션). */
+  readonly cameraMoveCue?: string;
+  /** 드라마·영상 자막 타이밍 표시(옵션). */
+  readonly subtitleTimingLabel?: string;
 }
 
 export interface PlotrArtStyleDna {
@@ -184,6 +212,8 @@ export const PLOTR_FORMAT_META: Readonly<
       readonly shortKo: string;
       readonly hintKo: string;
       readonly aspectLabel: string;
+      readonly aspectRatioCode: string;
+      readonly resolutionLabel: string;
     }
   >
 > = Object.freeze({
@@ -192,24 +222,48 @@ export const PLOTR_FORMAT_META: Readonly<
     shortKo: "웹툰",
     hintKo: "세로 스크롤 호흡에 맞춰 컷과 여백을 나눠요.",
     aspectLabel: "세로 스크롤",
+    aspectRatioCode: "9:24",
+    resolutionLabel: "800×2133",
   }),
   cuttoon: Object.freeze({
     labelKo: "컷만화",
     shortKo: "컷만화",
     hintKo: "1:1 정사각·4컷 호흡으로 짧은 장면을 또렷하게 끊어요.",
     aspectLabel: "1:1 · 4컷",
+    aspectRatioCode: "1:1",
+    resolutionLabel: "1080×1080",
   }),
   "print-manga": Object.freeze({
     labelKo: "출판만화 콘티",
     shortKo: "출판만화",
     hintKo: "쪽과 칸 단위로 단행본 페이지 구성을 정리해요.",
     aspectLabel: "쪽 · 칸",
+    aspectRatioCode: "B5",
+    resolutionLabel: "182×257mm",
   }),
   "video-storyboard": Object.freeze({
     labelKo: "영상 스토리보드",
     shortKo: "영상",
     hintKo: "샷 크기·앵글·재생 시간(초)을 영상 문법으로 정리해요.",
     aspectLabel: "16:9 · 샷",
+    aspectRatioCode: "16:9",
+    resolutionLabel: "1920×1080",
+  }),
+  "promo-shorts": Object.freeze({
+    labelKo: "홍보 애니 쇼츠",
+    shortKo: "홍보 쇼츠",
+    hintKo: "9:16 세로 화면에서 훅→클라이맥스→CTA를 2.0~3.5초 호흡으로 전개해요.",
+    aspectLabel: "9:16 · 세로 쇼츠",
+    aspectRatioCode: "9:16",
+    resolutionLabel: "1080×1920",
+  }),
+  "ai-drama": Object.freeze({
+    labelKo: "AI 드라마",
+    shortKo: "AI 드라마",
+    hintKo: "2.39:1 시네마 비율로 대사·성우 연기·자막 타이밍과 카메라 무브를 정리해요.",
+    aspectLabel: "2.39:1 · 드라마",
+    aspectRatioCode: "2.39:1",
+    resolutionLabel: "2560×1080",
   }),
 });
 

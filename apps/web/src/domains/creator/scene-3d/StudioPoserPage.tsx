@@ -19,6 +19,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { recordCharacterLabTelemetry } from "../character-shaper/character-lab-cross-labs-telemetry";
 import { StudioPageIntro } from "../page-intro/StudioPageIntro";
 import { Studio3dModeSwitcher } from "../studio-shell/StudioSpecialistSuiteBar";
+import { LensFovConeSvg } from "../components/StudioShotAngleVisualGuide";
 
 import {
   StudioMannequinPoserPanel,
@@ -44,8 +45,9 @@ import type { LightingMoodId } from "./multi-actor-stage-types";
 import type { MultiHandGripPresetId } from "../bg3d/studio-head-guide-and-hand-sync";
 import { StudioPoserBootNotice } from "./StudioPoserBootNotice";
 import { StudioPoserStoryboardStagingBar } from "./StudioPoserStoryboardStagingBar";
-import { StudioAsset3dInspectorWorkbench } from "./StudioAsset3dInspectorWorkbench";
 import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-character-lab-diorama-catalog";
+
+import { StudioAsset3dInspectorWorkbench } from "./StudioAsset3dInspectorWorkbench";
 
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -53,6 +55,10 @@ import { LEGACY_POSER_CUT_KEY, readLegacyPoserCut, stagePoserCut } from "../stud
 import { useStudioPoserCutDestination } from "./useStudioPoserCutDestination";
 import { useI18n } from "@/shared/lib/i18n";
 import { toast } from "@/shared/lib/toast-store";
+import {
+  STAGE_CAMERA_LENS_SPECS,
+  STAGE_CAMERA_SHOT_SPECS,
+} from "../bg3d/studio-bg3d-camera-matrix";
 
 const LazyEmotionStagingBridge = lazy(async () => {
   const [panelMod, posesMod] = await Promise.all([
@@ -442,19 +448,41 @@ export function StudioPoserPage(): ReactElement {
                   data-testid={`poser-rea-lens-${item.id}`}
                   aria-label={pickLang(item.ko, item.en)}
                   aria-pressed={cameraLens === item.id}
+                  title={pickLang(item.ko, item.en)}
                   onClick={() => {
                     setCameraLens(item.id);
                     setCameraRequest((prev) => ({ fovDeg: item.fovDeg, nonce: prev.nonce + 1 }));
                   }}
                   className={
                     cameraLens === item.id
-                      ? "min-h-11 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold tabular-nums text-accent transition-colors [word-break:keep-all]"
-                      : "min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium tabular-nums text-fg-2 transition-colors hover:border-line-strong hover:text-fg [word-break:keep-all]"
+                      ? "inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold tabular-nums text-accent transition-colors [word-break:keep-all]"
+                      : "inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium tabular-nums text-fg-2 transition-colors hover:border-line-strong hover:text-fg [word-break:keep-all]"
                   }
                 >
-                  {pickLang(item.shortKo, item.shortEn)}
+                  <LensFovConeSvg focalMm={item.lensMm} className="h-5 w-7 shrink-0" />
+                  <span>{pickLang(item.shortKo, item.shortEn)}</span>
                 </button>
               ))}
+              <select
+                aria-label={pickLang("샷 프레이밍 빠른 선택", "Quick shot framing")}
+                data-testid="poser-shot-matrix-select"
+                defaultValue="bust"
+                onChange={(e) => {
+                  const shot = STAGE_CAMERA_SHOT_SPECS.find((s) => s.id === e.currentTarget.value);
+                  const lens = STAGE_CAMERA_LENS_SPECS.find((l) => l.fovDeg <= (shot?.distanceMultiplier ?? 1) * 45) ?? STAGE_CAMERA_LENS_SPECS[1];
+                  if (shot) {
+                    const nextFov = Math.round(Math.max(18, Math.min(72, 42 * Math.sqrt(shot.distanceMultiplier))));
+                    setCameraRequest((prev) => ({ fovDeg: lens ? Math.round((nextFov + lens.fovDeg) * 0.5) : nextFov, nonce: prev.nonce + 1 }));
+                  }
+                }}
+                className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2"
+              >
+                {STAGE_CAMERA_SHOT_SPECS.map((shot) => (
+                  <option key={shot.id} value={shot.id}>
+                    {pickLang(shot.labelKo, shot.labelEn)}
+                  </option>
+                ))}
+              </select>
             </div>
             <span className="hidden h-5 w-px bg-line sm:inline-block" aria-hidden />
             <div className="flex items-center gap-1" role="group" aria-label={pickLang("관절 보정", "Joint balance")}>
@@ -465,6 +493,14 @@ export function StudioPoserPage(): ReactElement {
                   data-testid={`poser-rea-solver-${item.id}`}
                   aria-label={pickLang(item.ko, item.en)}
                   aria-pressed={jointSolver === item.id}
+                  title={pickLang(
+                    item.id === "com-gravity-balance"
+                      ? "두 발이 땅에 닿고 넘어지지 않게 중심을 맞춰요"
+                      : item.id === "clavicle-auto-twist"
+                        ? "팔을 들 때 쇄골·어깨가 함께 자연스럽게 움직여요"
+                        : "물건을 쥐거나 펼 때 손가락을 한 번에 구부려요",
+                    item.en,
+                  )}
                   onClick={() => {
                     setJointSolver(item.id);
                     setSolverRequest((prev) => ({ solverId: item.id, nonce: prev.nonce + 1 }));
@@ -553,12 +589,19 @@ export function StudioPoserPage(): ReactElement {
                 <Suspense fallback={<p className="text-xs text-fg-3">{pickLang("표정·포즈 추천 도구를 준비하고 있어요.", "Preparing staging suggestions.")}</p>}>
                   <LazyEmotionStagingBridge
                     onApplyExpression={(expressionId) => {
+                      const quickExpression: QuickExpressionPresetId =
+                        /angry|grudge|scream|determined/iu.test(expressionId) ? "angry"
+                        : /sad|tears|pout/iu.test(expressionId) ? "sad"
+                        : /surpris|awe|confus/iu.test(expressionId) ? "surprise"
+                        : /joy|grin|excite|love|shy|innocent/iu.test(expressionId) ? "smile"
+                        : "calm";
+                      setActiveExpression(quickExpression);
                       toast(
                         pickLang(
-                          `표정 참고(${expressionId}) — 표정 블렌드셰이프는 3D 캐릭터 작업실(/studio/character)에서 적용할 수 있어요.`,
-                          `Expression reference (${expressionId}) — apply facial blendshapes in 3D Character Studio (/studio/character).`,
+                          `표정 연출 적용됨(${expressionId} → ${quickExpression}) — 정밀 페이셜 블렌드셰이프는 캐릭터 작업실(/studio/character)에서 확장할 수 있어요.`,
+                          `Expression staging applied (${expressionId} → ${quickExpression}) — refine facial blendshapes in Character Studio (/studio/character).`,
                         ),
-                        { tone: "info", durationMs: 3_500 },
+                        { tone: "success", durationMs: 3_000 },
                       );
                     }}
                     onApplyPose={async (poseId) => {

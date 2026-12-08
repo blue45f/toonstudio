@@ -80,7 +80,7 @@ export function StudioWebtoonCelShadePanel({
     { label: "1차 음영", hex: celShades.celShadow1, desc: "쿨톤 쉬프트 (+25°)", badge: "쿨인디고" },
     { label: "2차 딥음영", hex: celShades.celShadow2, desc: "깊은 음영 (+42°)", badge: "딥섀도" },
     { label: "생기 틴트", hex: celShades.blushTint, desc: "홍조·틴트", badge: "생기" },
-    { label: "림라이트", hex: celShades.rimLight, desc: "외곽 역광", badge: "하이빔" },
+    { label: "가장자리 역광 (림라이트)", hex: celShades.rimLight, desc: "외곽 역광", badge: "역광 강조" },
   ];
 
   const handleSaveShadePalette = () => {

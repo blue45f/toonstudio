@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
 
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES,
+  STUDIO_BG3D_GLB_MIME_TYPE,
+  validateStudioBg3dGlb,
+} from "../bg3d/studio-bg3d-glb-validation";
+import { readStudioVrmExportGlb } from "../vrm/studio-vrm-export-glb-container";
 
 import {
   CAD_INTEROP_MATRIX,
@@ -13,6 +21,7 @@ import {
   StudioShapr3dCadPanel,
   evaluateParametricFeatureTree,
   exportCadTechnicalDrawingSvg,
+  exportShapr3dCadGlb,
   exportShapr3dCadManifestJson,
   formatOklch,
   getShapr3dCadPreset,
@@ -381,9 +390,44 @@ describe("4. 수밀 B-Rep 무결성 · 단면 절단 · 상호운용 · 2D 도�
 
   it("STEP/IGES/3MF/STL/GLB 5종 상호운용 매트릭스가 현재/향후 상태를 정직하게 구분한다", () => {
     expect(CAD_INTEROP_MATRIX.map((r) => r.format)).toEqual(["STEP", "IGES", "3MF", "STL", "GLB"]);
-    expect(CAD_INTEROP_MATRIX.find((r) => r.format === "GLB")?.currentStatus).toBe("target-wasm");
+    expect(CAD_INTEROP_MATRIX.find((r) => r.format === "GLB")?.currentStatus).toBe("ready");
+    expect(CAD_INTEROP_MATRIX.find((r) => r.format === "GLB")?.webtoonReady).toBe(true);
     expect(CAD_INTEROP_MATRIX.find((r) => r.format === "STEP")?.currentStatus).toBe("target-wasm");
     expect(CAD_INTEROP_MATRIX.find((r) => r.format === "IGES")?.currentStatus).toBe("target-wasm");
+  });
+
+  it("exportShapr3dCadGlb가 5종 프리셋 전체에 대해 닫힌 다양체(비다양체 0 · 고립 정점 0 · 1.0=1m · Y=0 접지) glTF 2.0 바이너리를 생성한다", async () => {
+    for (const preset of SHAPR3D_CAD_PRESETS) {
+      const model = evaluateParametricFeatureTree({ presetId: preset.id });
+      const glb = exportShapr3dCadGlb(model);
+      expect(glb.nonManifoldEdges).toBe(0);
+      expect(glb.boundaryEdges).toBe(0);
+      expect(glb.looseVertices).toBe(0);
+      expect(glb.watertight).toBe(true);
+      expect(glb.floorGroundedY0).toBe(true);
+      expect(glb.minYMeters).toBe(0);
+      expect(glb.unitsPerMeter).toBe(1);
+      expect(glb.fileName.endsWith(".glb")).toBe(true);
+
+      const view = new DataView(glb.bytes.buffer, glb.bytes.byteOffset, glb.bytes.byteLength);
+      expect(view.getUint32(0, true)).toBe(0x46546c67);
+      expect(view.getUint32(4, true)).toBe(2);
+      expect(view.getUint32(8, true)).toBe(glb.byteLength);
+
+      const parsed = readStudioVrmExportGlb(glb.bytes);
+      expect((parsed.json as { readonly asset?: { readonly version?: string } }).asset?.version).toBe("2.0");
+      expect(parsed.binary.byteLength).toBeGreaterThan(0);
+
+      const sha256 = createHash("sha256").update(glb.bytes).digest("hex");
+      const validation = await validateStudioBg3dGlb(glb.bytes, {
+        declared: { byteSize: glb.byteLength, sha256, mimeType: STUDIO_BG3D_GLB_MIME_TYPE },
+        cumulative: { usedBytes: 0, maximumBytes: 64 * 1024 * 1024 },
+        profile: "desktop",
+        budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES,
+        digest: async (bytes) => createHash("sha256").update(bytes).digest("hex"),
+      });
+      expect(validation, preset.id).toEqual(expect.objectContaining({ ok: true }));
+    }
   });
 
   it("Shapr3D vs ToonStudio 8대 역량 갭 비교 매트릭스가 현재 구현과 향후 목표를 정직하게 분리한다", () => {
@@ -536,14 +580,23 @@ describe("5. StudioShapr3dCadPanel UI 인터랙션 및 2단 시맨틱 SVG 검증
     expect(screen.getByTestId("shapr3d-interop-matrix").textContent).toContain("GLB");
   });
 
-  it("2D 도면 SVG·JSON 복사/미리보기·초기화 및 영문 로케일 props가 정상 동작한다", () => {
+  it("2D 도면 SVG·GLB 3D·JSON 복사/미리보기·초기화 및 영문 로케일 props가 정상 동작한다", async () => {
     const onExportSvg = vi.fn();
-    render(<StudioShapr3dCadPanel onExportSvg={onExportSvg} />);
+    const onExportGlb = vi.fn();
+    render(<StudioShapr3dCadPanel onExportSvg={onExportSvg} onExportGlb={onExportGlb} />);
 
     fireEvent.click(screen.getByTestId("shapr3d-export-svg-btn"));
     expect(onExportSvg).toHaveBeenCalledTimes(1);
     expect(onExportSvg.mock.calls[0]?.[0]).toContain("toonstudio.shapr3d-cad-drawing-svg.v1");
     expect(screen.getByTestId("shapr3d-svg-preview").textContent).toContain("<svg");
+
+    fireEvent.click(screen.getByTestId("shapr3d-export-glb-btn"));
+    await waitFor(() => {
+      expect(onExportGlb).toHaveBeenCalledTimes(1);
+    });
+    expect(onExportGlb.mock.calls[0]?.[0]?.watertight).toBe(true);
+    expect(onExportGlb.mock.calls[0]?.[0]?.nonManifoldEdges).toBe(0);
+    expect(onExportGlb.mock.calls[0]?.[0]?.fileName).toContain(".glb");
 
     fireEvent.click(screen.getByTestId("shapr3d-export-json-btn"));
     expect(screen.getByTestId("shapr3d-json-preview").textContent).toContain("toonstudio.shapr3d-parametric-cad.v1");
@@ -566,10 +619,11 @@ describe("5. StudioShapr3dCadPanel UI 인터랙션 및 2단 시맨틱 SVG 검증
 });
 
 describe("6. 엄격 품질·하네스 계약 및 Calm Atelier 자가 검증", () => {
-  it("소유 파일 5종 존재, 줄 수 상한(engine<=750, panel<=680, all<=800) 및 금지 패턴 0건을 준수한다", () => {
+  it("소유 파일 6종 존재, 줄 수 상한(engine<=750, panel<=680, all<=800) 및 금지 패턴 0건을 준수한다", () => {
     const dir = path.resolve(import.meta.dirname);
     const required = [
       "shapr3d-cad-engine.ts",
+      "parametric-cad-glb.ts",
       "cad-preview-input.ts",
       "StudioShapr3dCadPanel.tsx",
       "index.ts",

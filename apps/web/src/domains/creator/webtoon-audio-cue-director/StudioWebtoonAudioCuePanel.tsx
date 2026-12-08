@@ -22,6 +22,7 @@ import {
   type SfxCategoryId,
 } from "./audio-cue-director-engine";
 
+import { AudioDuckingWaveformSvg } from "../components/StudioWorkflowVisualDiagrams";
 import { OperationStatus } from "./OperationStatus";
 import { MAX_AUDIO_CUTS, MAX_DIALOGUE_LENGTH, MAX_SFX_PER_CUT, assertAudioCueInput } from "./audio-cue-input-contract";
 import { useClipboardOutput } from "./use-clipboard-output";
@@ -119,10 +120,10 @@ function BgmDuckingMatrixTable(tableProps: {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Music2 className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-          <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("BGM 크로스페이드와 자동 덕킹, SFX 매트릭스", "BGM Crossfade, Auto-Ducking & SFX Matrix")}</h3>
+          <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("배경음 자연 전환 · 대사 시 자동 낮춤 · 효과음 표", "BGM Crossfade, Auto-Ducking & SFX Matrix")}</h3>
         </div>
         <span className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">
-          {pick(`기준 ${cueSheet.targetLufs.toFixed(1)} LUFS · 대사 덕킹 ${cueSheet.dialogueDuckingDb.toFixed(1)} dB (${cueSheet.duckingAttackMs}/${cueSheet.duckingReleaseMs}ms)`, `Target ${cueSheet.targetLufs.toFixed(1)} LUFS · Duck ${cueSheet.dialogueDuckingDb.toFixed(1)} dB`)}
+          {pick(`기본 음량 ${cueSheet.targetLufs.toFixed(1)} LUFS · 대사 나올 때 배경음 자동 낮춤 ${cueSheet.dialogueDuckingDb.toFixed(1)} dB (${cueSheet.duckingAttackMs}/${cueSheet.duckingReleaseMs}ms)`, `Target ${cueSheet.targetLufs.toFixed(1)} LUFS · Duck ${cueSheet.dialogueDuckingDb.toFixed(1)} dB`)}
         </span>
       </div>
       <div className="overflow-x-auto">
@@ -132,7 +133,7 @@ function BgmDuckingMatrixTable(tableProps: {
               <th className="py-2 pr-2 font-semibold [word-break:keep-all]">{pick("컷 / 스크롤", "Cut / Scroll")}</th>
               <th className="px-2 py-2 font-semibold [word-break:keep-all]">{pick("BGM 무드 · 전환", "BGM Mood / Fade")}</th>
               <th className="px-2 py-2 font-semibold [word-break:keep-all]">{pick("목표 음압", "Target LUFS")}</th>
-              <th className="px-2 py-2 font-semibold [word-break:keep-all]">{pick("대사 덕킹", "Dialogue Duck")}</th>
+              <th className="px-2 py-2 font-semibold [word-break:keep-all]">{pick("대사 구간 자동 낮춤", "Dialogue Duck")}</th>
               <th className="py-2 pl-2 font-semibold [word-break:keep-all]">{pick("SFX 마커", "SFX Hits")}</th>
             </tr>
           </thead>
@@ -162,7 +163,7 @@ function BgmDuckingMatrixTable(tableProps: {
                         <span>{`→ ${cut.bgmDuckedLufs.toFixed(1)} LUFS`}</span>
                       </span>
                     ) : (
-                      <span data-testid={`audio-cue-duck-badge-${cut.cutIndex}`} className="inline-flex rounded-lg border border-line bg-raised px-2 py-1 text-xs text-fg-3 [word-break:keep-all]">{pick("덕킹 없음", "No duck")}</span>
+                      <span data-testid={`audio-cue-duck-badge-${cut.cutIndex}`} className="inline-flex rounded-lg border border-line bg-raised px-2 py-1 text-xs text-fg-3 [word-break:keep-all]">{pick("배경음 자동 낮춤 없음", "No duck")}</span>
                     )}
                   </td>
                   <td className="py-2 pl-2 align-top">
@@ -389,9 +390,11 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard testId="audio-cue-kpi-duration" label={pick("추정 러닝타임 · 립싱크", "Est. Duration & Frames")} value={formatWebVttTimestamp(cueSheet.totalDurationMs)} sub={pick(`${cueSheet.summary.totalLipSyncFrames}프레임 · ${cueSheet.fps}fps`, `${cueSheet.summary.totalLipSyncFrames} frames · ${cueSheet.fps}fps`)} toneClass="text-accent" />
         <KpiCard testId="audio-cue-kpi-bgm" label={pick("BGM 전환 · 목표 음압", "BGM Shifts & Target")} value={`${cueSheet.targetLufs.toFixed(1)} LUFS`} sub={pick(`무드 전환 ${cueSheet.summary.bgmTransitionCount}회 · ${cueSheet.summary.cutCount}컷`, `${cueSheet.summary.bgmTransitionCount} shifts · ${cueSheet.summary.cutCount} cuts`)} toneClass="text-cool" />
-        <KpiCard testId="audio-cue-kpi-ducking" label={pick("대사 구간 자동 덕킹", "Dialogue Auto-Ducking")} value={`${cueSheet.dialogueDuckingDb.toFixed(1)} dB`} sub={pick(`${cueSheet.summary.duckingWindowCount}구간 · 최저 ${cueSheet.summary.duckedFloorLufs.toFixed(1)} LUFS`, `${cueSheet.summary.duckingWindowCount} windows · ${cueSheet.summary.duckedFloorLufs.toFixed(1)} LUFS`)} toneClass="text-warn" />
+        <KpiCard testId="audio-cue-kpi-ducking" label={pick("대사 나올 때 배경음 자동 낮춤", "Dialogue Auto-Ducking")} value={`${cueSheet.dialogueDuckingDb.toFixed(1)} dB`} sub={pick(`${cueSheet.summary.duckingWindowCount}구간 · 최저 ${cueSheet.summary.duckedFloorLufs.toFixed(1)} LUFS`, `${cueSheet.summary.duckingWindowCount} windows · ${cueSheet.summary.duckedFloorLufs.toFixed(1)} LUFS`)} toneClass="text-warn" />
         <KpiCard testId="audio-cue-kpi-sfx" label={pick("SFX 히트 · 한글 음절", "SFX Hits & Syllables")} value={pick(`${cueSheet.summary.sfxEventCount}건`, `${cueSheet.summary.sfxEventCount} hits`)} sub={pick(`한글 ${cueSheet.summary.totalHangulSyllables}음절 · 대표 ${cueSheet.summary.dominantViseme}`, `${cueSheet.summary.totalHangulSyllables} Hangul · top ${cueSheet.summary.dominantViseme}`)} toneClass="text-good" />
       </div>
+
+      {!isEn ? <AudioDuckingWaveformSvg /> : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
@@ -466,7 +469,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
 
               <div>
                 <label htmlFor={`${uid}-dialogue`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("한국어 대사 (실시간 자모 분해 · 립싱크 갱신)", "Korean Dialogue (Live Jamo Lip-Sync)")}</label>
-                <textarea id={`${uid}-dialogue`} data-testid="audio-cue-dialogue-input" maxLength={MAX_DIALOGUE_LENGTH} rows={2} value={selectedCutInput.dialogue} onChange={(e) => { handleUpdateSelectedCut({ dialogue: e.target.value }); setScrubFrameIndex(0); }} placeholder={pick("대사를 비우면 대사 없는 컷이 되고 BGM 덕킹이 꺼져요.", "Leave blank for a silent cut without ducking.")} className={INPUT_BASE} />
+                <textarea id={`${uid}-dialogue`} data-testid="audio-cue-dialogue-input" maxLength={MAX_DIALOGUE_LENGTH} rows={2} value={selectedCutInput.dialogue} onChange={(e) => { handleUpdateSelectedCut({ dialogue: e.target.value }); setScrubFrameIndex(0); }} placeholder={pick("대사를 비우면 대사 없는 컷이 되고 배경음 자동 낮춤도 꺼져요.", "Leave blank for a silent cut without ducking.")} className={INPUT_BASE} />
               </div>
 
               <div>
@@ -490,7 +493,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
                   <input id={`${uid}-lufs`} data-testid="audio-cue-lufs-input" type="number" min={-24} max={-8} step={1} value={targetLufs} onChange={(e) => setTargetLufs(Number(e.target.value))} className={`${INPUT_BASE} font-mono tabular-nums`} />
                 </div>
                 <div>
-                  <label htmlFor={`${uid}-duck`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("대사 덕킹 (dB)", "Ducking (dB)")}</label>
+                  <label htmlFor={`${uid}-duck`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("대사 시 배경음 낮춤 (dB)", "Ducking (dB)")}</label>
                   <input id={`${uid}-duck`} data-testid="audio-cue-ducking-input" type="number" min={-24} max={-3} step={1} value={dialogueDuckingDb} onChange={(e) => setDialogueDuckingDb(Number(e.target.value))} className={`${INPUT_BASE} font-mono tabular-nums`} />
                 </div>
               </div>

@@ -10,9 +10,10 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { lazy, Suspense, useId, useState, type CSSProperties } from "react";
+import { Suspense, useId, useState, type CSSProperties } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 
 import { BeginnerInstantComicWizard } from "./beginner-quickstart/BeginnerInstantComicWizard";
@@ -20,10 +21,12 @@ import { StudioQuickStartBlockedNotice } from "./StudioQuickStartBlockedNotice";
 import type { StudioQuickStartId } from "./studio-quick-start-launch";
 import { useStudioQuickStartLink } from "./use-studio-quick-start-link";
 
-const LazyAllInOneCreatorSuite = lazy(() =>
-  import("../pro-drawing-ppt-suite/StudioPptProDrawingPanel").then((m) => ({
-    default: m.StudioPptProDrawingPanel,
-  })),
+const LazyAllInOneCreatorSuite = lazyRetry(
+  () =>
+    import("../pro-drawing-ppt-suite/StudioPptProDrawingPanel").then((m) => ({
+      default: m.StudioPptProDrawingPanel,
+    })),
+  "StudioPptProDrawingPanel",
 );
 
 interface CreateStartGrandAtelierSectionProps {

@@ -625,7 +625,7 @@ describe("StudioFilterDialog", () => {
     }
     expect(html).toContain("가장자리는 반복 없이 고정해 빈 틈을 막고");
     expect(html).toContain("투명도는 원본 그대로");
-    expect(html).toContain("같은 시드는 언제나 같은 결과");
+    expect(html).toContain("같은 무늬 번호에서는 언제나 같은 결과");
   });
 
   it("reopens a filter-pack kind from a stored last-filter draft", () => {

@@ -73,6 +73,10 @@ export interface StudioBackground3DProps {
   ) => boolean | void | Promise<boolean | void>;
   /** Opens the authoritative editable-mesh/CAD workspace after preserving this canonical scene. */
   onOpenPrecisionModeler?: (scene: StudioBg3dSceneDocument) => void;
+  /** Sends the current 3D perspective camera (FOV/pitch/yaw/shift) to the 2D perspective ruler. */
+  onSyncCameraTo2dPerspective?: (
+    sync: import("./studio-bg3d-perspective-sync").StudioBg3dCameraPerspectiveSyncPayload,
+  ) => void;
   /** 편집 중인 문서 캔버스 크기. 주어지면 "문서 캔버스 비율" 캡처 프리셋이 목록에 추가된다. */
   documentCanvasSize?: { readonly width: number; readonly height: number };
 }

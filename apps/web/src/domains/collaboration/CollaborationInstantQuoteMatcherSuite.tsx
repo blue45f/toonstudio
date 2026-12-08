@@ -1,6 +1,5 @@
 /**
- * 숨고(Soomgo 즉시 견적 요청·고수 매칭 퍼널) + 위시켓(Wishket 표준 과업·계약 명세 빌더) +
- * 크몽(Kmong 원본 파일·저작재산권 범위 패키지) 역공학 내재화 컴포넌트.
+ * 웹툰 공정별 즉시 견적 요청·파트너 매칭 및 표준 과업·계약 명세 산출 컴포넌트.
  */
 
 import { useMemo, useState } from "react";
@@ -115,10 +114,10 @@ export function CollaborationInstantQuoteMatcherSuite({
       data-testid="collaboration-instant-quote-matcher-suite"
       data-own-control-size=""
       aria-label={bt(
-        "숨고·위시켓·크몽 역공학 웹툰 공정별 즉시 견적 및 표준계약 매칭기",
+        "웹툰 공정별 즉시 견적 및 표준계약 매칭기",
         "Instant Webtoon Stage Quote & Standard Contract Matcher"
       )}
-      className="mt-8 rounded-3xl border border-line bg-panel p-5 sm:p-7"
+      className="mt-8 rounded-3xl border border-line bg-panel p-5 sm:p-7 [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
         <div>
@@ -126,8 +125,8 @@ export function CollaborationInstantQuoteMatcherSuite({
             <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-accent">
               <Compass className="size-3.5" aria-hidden="true" />
               {bt(
-                "Soomgo · Wishket · Kmong 역공학 내재화",
-                "Soomgo · Wishket · Kmong Internalized"
+                "즉시 견적 · 표준계약 자동 매칭",
+                "Instant Quote & Contract Matching"
               )}
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2">
@@ -265,11 +264,31 @@ export function CollaborationInstantQuoteMatcherSuite({
             <Calculator className="size-4 text-accent" aria-hidden="true" />
             <h3 className="text-xs font-bold text-fg sm:text-sm">
               {bt(
-                "위시켓·크몽형 3단계 마일스톤 정산 분할표",
+                "3단계 에스크로 마일스톤 정산 분할표",
                 "3-Milestone Escrow Settlement Breakdown"
               )}
             </h3>
           </div>
+          <svg
+            viewBox="0 0 360 30"
+            className="mt-2.5 h-7 w-full text-accent"
+            aria-hidden="true"
+          >
+            <rect x="0" y="6" width="106" height="18" rx="6" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1" />
+            <text x="53" y="18.5" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontWeight="700">
+              {evaluation.milestoneSplit[0]?.ratioPercent ?? 30}%
+            </text>
+            <path d="M110 15 L120 15 M117 12 L120 15 L117 18" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x="124" y="6" width="128" height="18" rx="6" fill="currentColor" fillOpacity="0.48" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1" />
+            <text x="188" y="18.5" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontWeight="700">
+              {evaluation.milestoneSplit[1]?.ratioPercent ?? 40}%
+            </text>
+            <path d="M256 15 L266 15 M263 12 L266 15 L263 18" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x="270" y="6" width="90" height="18" rx="6" fill="var(--color-good)" fillOpacity="0.24" stroke="var(--color-good)" strokeOpacity="0.7" strokeWidth="1" />
+            <text x="315" y="18.5" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontWeight="700">
+              {evaluation.milestoneSplit[2]?.ratioPercent ?? 30}%
+            </text>
+          </svg>
           <div className="mt-3 grid gap-2 sm:grid-cols-3">
             {evaluation.milestoneSplit.map((slice) => (
               <div

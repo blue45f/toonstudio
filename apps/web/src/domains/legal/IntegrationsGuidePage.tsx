@@ -532,7 +532,7 @@ export function IntegrationsGuidePage() {
                     href="/devices"
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-on-accent hover:opacity-90"
                   >
-                    {ko ? "보조 기기 허브 (/devices)" : "Device hub (/devices)"}
+                    {ko ? "보조 기기 허브" : "Device hub"}
                     <ArrowRight size={15} aria-hidden="true" />
                   </Link>
                   <Link
@@ -540,7 +540,7 @@ export function IntegrationsGuidePage() {
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card px-4 py-2 text-sm font-semibold text-fg-2 hover:text-fg"
                   >
                     <Watch size={15} aria-hidden="true" />
-                    {ko ? "스마트워치 (/watch)" : "Smartwatch (/watch)"}
+                    {ko ? "스마트워치 연동" : "Smartwatch"}
                   </Link>
                 </div>
               </div>

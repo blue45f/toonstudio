@@ -425,7 +425,7 @@ export function StudioAsset3dInspectorWorkbench({
             ) : null}
           </div>
 
-          <div className="flex flex-col justify-between gap-2 rounded-lg border border-line/60 bg-card/90 p-2.5 text-xs text-fg-2 backdrop-blur-[10px]">
+          <div className="flex flex-col justify-between gap-2 rounded-lg border border-line/60 bg-card/90 p-2.5 text-xs text-fg-2 backdrop-blur-[10px] [-webkit-backdrop-filter:blur(10px)]">
             <div>
               <div className="flex items-center justify-between gap-2 font-semibold text-fg">
                 <span>인물 외형과 회전 보기 측정값</span>
@@ -568,30 +568,35 @@ export function StudioAsset3dInspectorWorkbench({
             </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-2 rounded-lg border border-line/60 bg-card p-2.5 text-xs text-fg-2">
+          <div className="flex flex-col justify-between gap-2 rounded-lg border border-line/60 bg-card p-2.5 text-xs text-fg-2 [word-break:keep-all]">
             <div>
               <div className="font-semibold text-fg">
-                지오데식 ExpMap 데칼 & Whiteout 노멀 / MapAdjust 셰이더
+                표면 데칼·색상 보정
               </div>
               <p className="mt-1">
-                활성 채널: <strong data-testid="varco3d-active-pbr-channel">{paintChannel}</strong>{" "}
-                · 스트로크 영향도:{" "}
+                선택 질감: <strong data-testid="varco3d-active-pbr-channel">{paintChannel}</strong>{" "}
+                · 브러시 반영률:{" "}
                 <strong>{(brushInfluencePreview.effectiveInfluence * 100).toFixed(1)}%</strong>
               </p>
-              <p>
-                스머지 5-Tap 당김 반경:{" "}
-                <strong>{brushInfluencePreview.smudgePullPx.toFixed(1)}px</strong> · Whiteout Z:{" "}
-                <strong>{whiteoutPreview.blendedNormal.z.toFixed(3)}</strong>
-              </p>
-              <p>
-                MapAdjust 샘플 RGB:{" "}
-                <strong data-testid="varco3d-map-adjust-rgb">
-                  ({mapAdjustedTexelPreview[0].toFixed(2)}, {mapAdjustedTexelPreview[1].toFixed(2)}
-                  , {mapAdjustedTexelPreview[2].toFixed(2)})
-                </strong>{" "}
-                · JFA ({jfaSchedule.length}패스):{" "}
-                <code className="text-xs">{jfaSchedule.slice(0, 4).join("→")}…1</code>
-              </p>
+              <details className="mt-1.5 rounded border border-line/60 bg-panel/60 px-2 py-1 text-xs text-fg-3">
+                <summary className="cursor-pointer font-medium text-fg-2">셰이더·텍스처 수치 보기</summary>
+                <div className="mt-1 space-y-0.5">
+                  <p>
+                    문지르기 반경:{" "}
+                    <strong>{brushInfluencePreview.smudgePullPx.toFixed(1)}px</strong> · 법선 높이 Z:{" "}
+                    <strong>{whiteoutPreview.blendedNormal.z.toFixed(3)}</strong>
+                  </p>
+                  <p>
+                    색상 보정 샘플 RGB:{" "}
+                    <strong data-testid="varco3d-map-adjust-rgb">
+                      ({mapAdjustedTexelPreview[0].toFixed(2)}, {mapAdjustedTexelPreview[1].toFixed(2)}
+                      , {mapAdjustedTexelPreview[2].toFixed(2)})
+                    </strong>{" "}
+                    · 경계 채움({jfaSchedule.length}단계):{" "}
+                    <code className="text-xs">{jfaSchedule.slice(0, 4).join("→")}…1</code>
+                  </p>
+                </div>
+              </details>
             </div>
 
             <div className="flex items-center justify-between gap-2 text-xs">

@@ -82,7 +82,7 @@ describe("StudioBlendModeListbox", () => {
     expect(screen.getByRole("listbox")).toBeTruthy();
     expect(props.onPreview).toHaveBeenCalledWith("multiply");
     fireEvent.keyDown(button, { key: "ArrowDown" });
-    expect(props.onPreview).toHaveBeenCalledWith("screen");
+    expect(props.onPreview).toHaveBeenCalledWith("darken");
     expect(props.onCommit).not.toHaveBeenCalled();
   });
 

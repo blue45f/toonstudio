@@ -1,6 +1,7 @@
-import { useState, type FocusEvent, type FormEvent } from "react";
+import { AlertTriangle, Briefcase, Calculator, CheckCircle2, FileSignature, ShieldCheck, Users } from "lucide-react";
+import { useId, useState, type FocusEvent, type FormEvent } from "react";
 import {
-  BSCOMIC_BOARD_CATEGORIES,
+  OUTSOURCING_BOARD_CATEGORIES,
   calculateEpisodeOutsourcingSettlement,
   evaluateContractHelpdeskSafety,
   formatApplicationSubjectLine,
@@ -61,17 +62,19 @@ const SAMPLE_JOB_SEEKERS: readonly AssistantJobSeekerProfile[] = [
 ];
 
 export function WebtoonAssistantOutsourcingSuite() {
-  // 1. 방방곡곡·웹픽월드 표준 구인·외주 양식 상태
+  const workflowTitleId = useId();
+  const [activeMilestoneIdx, setActiveMilestoneIdx] = useState(0);
+  // 1. 표준 구인·외주 양식 상태
   const [boardCategory, setBoardCategory] = useState<OutsourcingBoardCategory>("short-term-outsourcing");
   const [partCode, setPartCode] = useState<WebtoonSpecializationCode>("001.003");
   const [genre, setGenre] = useState<WebtoonGenreTag>("romance-fantasy");
   const [isAdultContent, setIsAdultContent] = useState<boolean>(false);
   const [workTitleVisibility, setWorkTitleVisibility] = useState<WorkTitleVisibility>("confidential-prelaunch");
-  const [applicantSubjectPrefix, setApplicantSubjectPrefix] = useState<string>("방사_단기외주");
+  const [applicantSubjectPrefix, setApplicantSubjectPrefix] = useState<string>("단기외주");
   const [applicantPenName, setApplicantPenName] = useState<string>("김툰어시");
   const [penNameInteractedInvalid, setPenNameInteractedInvalid] = useState<boolean>(false);
 
-  // 2. 회당 기본 컷수 + 초과 컷당 할증 단가 계산기 상태 (`#874018` 패턴)
+  // 2. 회당 기본 컷수 + 초과 컷당 할증 단가 계산기 상태
   const [rateModel, setRateModel] = useState<OutsourcingRateModel>("per-episode-with-overtime");
   const [baseEpisodeRateKrw, setBaseEpisodeRateKrw] = useState<number>(450000);
   const [baseCutThreshold, setBaseCutThreshold] = useState<number>(30);
@@ -83,7 +86,7 @@ export function WebtoonAssistantOutsourcingSuite() {
   const [sampleTestFeeKrw, setSampleTestFeeKrw] = useState<number>(50000);
   const [applyWithholdingTax3_3, setApplyWithholdingTax3_3] = useState<boolean>(true);
 
-  // 3. 만화인 헬프데스크(`#869608`) 6대 계약 안전 점검 상태
+  // 3. 표준계약 6대 계약 안전 점검 상태
   const [writtenContractConfirmed, setWrittenContractConfirmed] = useState<boolean>(true);
   const [businessOrWithholdingDeclared, setBusinessOrWithholdingDeclared] = useState<boolean>(true);
   const [requiresSampleTest, setRequiresSampleTest] = useState<boolean>(true);
@@ -93,7 +96,7 @@ export function WebtoonAssistantOutsourcingSuite() {
   const [creditAndPortfolioPolicyClear, setCreditAndPortfolioPolicyClear] = useState<boolean>(true);
 
   const selectedPart = getSpecializationPartByCode(partCode);
-  const selectedBoard = BSCOMIC_BOARD_CATEGORIES[boardCategory];
+  const selectedBoard = OUTSOURCING_BOARD_CATEGORIES[boardCategory];
 
   const subjectLinePreview = formatApplicationSubjectLine(
     { boardCategory, partCode, applicantSubjectPrefix },
@@ -143,33 +146,118 @@ export function WebtoonAssistantOutsourcingSuite() {
     setPenNameInteractedInvalid(isUserInvalid);
   };
 
+  const milestoneNodes = [
+    {
+      step: "01",
+      title: "계약 범위",
+      detail: `${selectedPart.labelKo} · 기준 ${baseCutThreshold}컷 · 서면 계약`,
+      done: writtenContractConfirmed && overtimeCutRateSpecified,
+    },
+    {
+      step: "02",
+      title: "초안 전달",
+      detail: includePaidSampleTest ? `유급 샘플 ${sampleTestFeeKrw.toLocaleString("ko-KR")}원 포함` : "본 작업 초안 전달",
+      done: !requiresSampleTest || isSampleTestPaid,
+    },
+    {
+      step: "03",
+      title: "검수 승인",
+      detail: `무상 수정 ${maxFreeRetakeCount}회 상한 · 크레딧 명시`,
+      done: maxFreeRetakeCount <= 2 && creditAndPortfolioPolicyClear,
+    },
+    {
+      step: "04",
+      title: "정산",
+      detail: settlement.summaryKo,
+      done: safetyEvaluation.isSafeForPublish,
+    },
+  ] as const;
+  const activeMilestone = milestoneNodes[activeMilestoneIdx] ?? milestoneNodes[0];
+
   return (
     <section
-      aria-label="웹툰 어시스턴트 파트별 구인·외주 양식 및 만화인 헬프데스크 계약 안전 관리"
+      aria-label="웹툰 어시스턴트 파트별 구인·외주 양식 및 계약 안전 관리"
       data-testid="webtoon-assistant-outsourcing-suite"
-      className="space-y-4 rounded-2xl border border-line bg-panel p-4 sm:p-5 text-fg"
+      className="space-y-4 rounded-2xl border border-line bg-panel p-4 sm:p-5 text-fg [word-break:keep-all]"
     >
-      <header className="space-y-1">
-        <p className="text-xs font-bold tracking-wide text-accent">
-          OUTSOURCING · ASSISTANT HIRING STANDARD (방방곡곡 · 만화인 · 웹픽월드 표준 내재화)
-        </p>
-        <h2 className="text-lg font-bold">
-          웹툰 17개 전문 파트 외주·구인 양식 &amp; 단가·계약 안전 워크스페이스
-        </h2>
-        <p className="text-xs text-fg-2">
-          선화·밑색·채색·3D배경·식자·후보정(원꾸) 등 세부 공정별 표준 모집 요강, 초과 컷당 할증 정산, 만화인 헬프데스크 6대 계약 안전 점검을 한 화면에서 관리해요.
-        </p>
+      <header className="grid gap-4 rounded-xl border border-line bg-card p-3.5 sm:grid-cols-[152px_minmax(0,1fr)] sm:items-center">
+        <img
+          src="/brand/workflow-20260928/collaborate-640.webp"
+          alt="웹툰 작가와 어시스턴트 외주 협업 및 정산 흐름 일러스트"
+          loading="lazy"
+          decoding="async"
+          className="h-24 w-full rounded-lg border border-line object-cover"
+        />
+        <div className="min-w-0 space-y-1">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-accent">
+            <Briefcase size={13} aria-hidden="true" />
+            <span>외주 · 어시스턴트 표준 구인 · 계약 안전 관리</span>
+          </p>
+          <h2 className="text-lg font-bold">
+            웹툰 17개 전문 파트 외주·구인 양식 &amp; 단가·계약 안전 워크스페이스
+          </h2>
+          <p className="text-xs text-fg-2">
+            선화·밑색·채색·3D배경·식자·후보정(원꾸) 등 세부 공정별 표준 모집 요강, 초과 컷당 할증 정산, 표준계약 6대 계약 안전 점검을 한 화면에서 관리해요.
+          </p>
+        </div>
       </header>
+
+      <div className="space-y-2.5 rounded-xl border border-line bg-card p-3.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <strong className="inline-flex items-center gap-1.5 text-fg">
+            <FileSignature size={14} className="text-accent" aria-hidden="true" />
+            <span>에스크로 · 마일스톤 협업 단계</span>
+          </strong>
+          <span className="text-fg-2 tabular-nums">안전도 {safetyEvaluation.scoreOutOf100}점</span>
+        </div>
+        <svg viewBox="0 0 600 72" className="w-full" role="img" aria-labelledby={workflowTitleId}>
+          <title id={workflowTitleId}>외주 계약 마일스톤: 계약 범위 → 초안 전달 → 검수 승인 → 정산</title>
+          <rect x="0" y="0" width="600" height="72" rx="10" fill="var(--color-panel)" />
+          {milestoneNodes.map((node, idx) => {
+            const x = 14 + idx * 146;
+            const isSelected = idx === activeMilestoneIdx;
+            const stroke = isSelected ? "var(--color-accent)" : node.done ? "var(--color-good)" : "var(--color-line-strong)";
+            const fill = node.done ? "var(--color-good)" : "var(--color-accent)";
+            return (
+              <g key={node.step}>
+                {idx > 0 && <path d={`M${x - 18} 36 L${x - 4} 36 M${x - 9} 31 L${x - 4} 36 L${x - 9} 41`} fill="none" stroke="var(--color-line-strong)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />}
+                <rect x={x} y="12" width="126" height="48" rx="9" fill={fill} fillOpacity={node.done || isSelected ? 0.14 : 0.04} stroke={stroke} strokeWidth={isSelected ? 2 : 1.2} />
+                <text x={x + 63} y="31" textAnchor="middle" fill={node.done ? "var(--color-good)" : "var(--color-accent)"} fontSize="10" fontWeight="700">{node.step}</text>
+                <text x={x + 63} y="48" textAnchor="middle" fill="var(--color-fg)" fontSize="12" fontWeight="700">{node.title}</text>
+              </g>
+            );
+          })}
+        </svg>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="마일스톤 단계 선택">
+          {milestoneNodes.map((node, idx) => (
+            <button
+              key={node.step}
+              type="button"
+              aria-pressed={idx === activeMilestoneIdx}
+              onClick={() => setActiveMilestoneIdx(idx)}
+              className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors ${
+                idx === activeMilestoneIdx ? "border-accent bg-accent-soft text-fg" : "border-line bg-panel text-fg-2 hover:border-line-strong"
+              }`}
+            >
+              {node.step} {node.title}
+            </button>
+          ))}
+        </div>
+        <p className="text-fg-2 tabular-nums">
+          <strong className="text-fg">{activeMilestone.title}: </strong>
+          {activeMilestone.detail}
+        </p>
+      </div>
 
       {/* 1. 게시판 카테고리 및 17개 웹툰 전문 공정 선택 */}
       <div className="grid gap-3 rounded-xl border border-line bg-canvas/60 p-3.5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <strong>1. 모집 게시판 분류 &amp; 웹픽월드 표준 17개 웹툰 세부 공정</strong>
+          <strong className="inline-flex items-center gap-1.5"><Briefcase size={14} className="text-accent" aria-hidden="true" />1. 모집 게시판 분류 &amp; 웹툰 17개 세부 공정</strong>
           <span
             data-testid="selected-board-badge"
             className="rounded-full bg-accent/15 px-2.5 py-0.5 font-semibold text-accent"
           >
-            {selectedBoard.labelKo} (menuId={selectedBoard.menuId} · boardType={selectedBoard.boardType})
+            {selectedBoard.labelKo}
           </span>
         </div>
 
@@ -183,7 +271,7 @@ export function WebtoonAssistantOutsourcingSuite() {
               onChange={(e) => setBoardCategory(e.target.value as OutsourcingBoardCategory)}
               className="rounded border border-line bg-panel px-2 py-1.5"
             >
-              {Object.entries(BSCOMIC_BOARD_CATEGORIES).map(([key, meta]) => (
+              {Object.entries(OUTSOURCING_BOARD_CATEGORIES).map(([key, meta]) => (
                 <option key={key} value={key}>
                   {meta.labelKo}
                 </option>
@@ -320,7 +408,7 @@ export function WebtoonAssistantOutsourcingSuite() {
 
       {/* 2. 회당 기본 컷수 + 초과 컷당 할증 단가 및 유급 샘플 테스트 정산 계산기 */}
       <div className="grid gap-3 rounded-xl border border-line bg-canvas/60 p-3.5 text-xs">
-        <strong>2. 회차당 기준 컷수 &amp; 초과 컷당 할증 단가 · 유급 샘플 테스트 정산기</strong>
+        <strong className="inline-flex items-center gap-1.5"><Calculator size={14} className="text-accent" aria-hidden="true" />2. 회차당 기준 컷수 &amp; 초과 컷당 할증 단가 · 유급 샘플 테스트 정산기</strong>
 
         <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           <label className="grid gap-1">
@@ -428,18 +516,19 @@ export function WebtoonAssistantOutsourcingSuite() {
         </div>
       </div>
 
-      {/* 3. 한국만화영상진흥원 만화인 헬프데스크 6대 계약 안전 점검 */}
+      {/* 3. 표준계약 6대 계약 안전 점검 */}
       <div className="grid gap-2.5 rounded-xl border border-line bg-canvas/60 p-3.5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <strong>3. 만화인 헬프데스크 표준계약 &amp; 불공정 외주 방지 6대 안전 점검</strong>
+          <strong className="inline-flex items-center gap-1.5"><ShieldCheck size={14} className="text-accent" aria-hidden="true" />3. 웹툰 표준계약 &amp; 불공정 외주 방지 6대 안전 점검</strong>
           <span
             data-testid="contract-safety-score-badge"
-            className="rounded-full px-2.5 py-0.5 font-bold"
-            style={{
-              background: safetyEvaluation.isSafeForPublish ? "#dcfce7" : "#fef3c7",
-              color: safetyEvaluation.isSafeForPublish ? "#166534" : "#92400e",
-            }}
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-bold tabular-nums ${
+              safetyEvaluation.isSafeForPublish
+                ? "border-good/40 bg-good/15 text-good"
+                : "border-warn/40 bg-warning-soft text-warn"
+            }`}
           >
+            {safetyEvaluation.isSafeForPublish ? <CheckCircle2 size={12} aria-hidden="true" /> : <AlertTriangle size={12} aria-hidden="true" />}
             안전도 {safetyEvaluation.scoreOutOf100}점 ({safetyEvaluation.isSafeForPublish ? "공고 게시 적합" : "보완 권고"})
           </span>
         </div>
@@ -515,12 +604,12 @@ export function WebtoonAssistantOutsourcingSuite() {
         )}
       </div>
 
-      {/* 4. 구직자 포트폴리오(menus/297 말머리 182~187) 매칭 시뮬레이터 */}
+      {/* 4. 구직자 포트폴리오 매칭 시뮬레이터 */}
       <div className="grid gap-2.5 rounded-xl border border-line bg-canvas/60 p-3.5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <strong>4. 구직·포트폴리오 인재 풀(말머리 182~187) 파트·장르·툴 자동 매칭</strong>
+          <strong className="inline-flex items-center gap-1.5"><Users size={14} className="text-accent" aria-hidden="true" />4. 구직·포트폴리오 인재 풀 파트·장르·툴 자동 매칭</strong>
           <span className="text-fg-3">
-            구직 말머리: {JOB_SEEKING_HEAD_TAGS.map((tag) => `${tag.labelKo}(${tag.headId})`).join(" · ")}
+            구직 유형: {JOB_SEEKING_HEAD_TAGS.map((tag) => tag.labelKo).join(" · ")}
           </span>
         </div>
 
@@ -535,11 +624,11 @@ export function WebtoonAssistantOutsourcingSuite() {
                 <strong>{match.penName}</strong>
                 <span
                   data-testid={`candidate-match-score-${match.candidateId}`}
-                  className="rounded px-1.5 py-0.5 font-bold"
-                  style={{
-                    background: match.isEligible ? "#dcfce7" : "#fee2e2",
-                    color: match.isEligible ? "#166534" : "#991b1b",
-                  }}
+                  className={`rounded border px-1.5 py-0.5 font-bold tabular-nums ${
+                    match.isEligible
+                      ? "border-good/40 bg-good/15 text-good"
+                      : "border-bad/40 bg-bad/15 text-bad"
+                  }`}
                 >
                   {match.isEligible ? `적합 ${match.matchScore}점` : "제외 조건 해당"}
                 </span>

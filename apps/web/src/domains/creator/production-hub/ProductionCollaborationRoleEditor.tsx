@@ -1,4 +1,6 @@
+import { RefreshCw, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { RolePermissionMatrixVisual } from "./ProductionVisualCharts";
 import {
   PRODUCTION_ROLE_TYPES,
   evaluateRoleAssignmentPermissionGuardrails,
@@ -114,13 +116,36 @@ function RoleEditorScope(props: ScopedProps) {
     finally { checking.current = false; if (current()) setRecovering(false); }
   };
   const scopes = new Map(productionRoleSetupScopes(aggregate).map((entry) => [entry.key, entry.label]));
+  const matrixRows = (aggregate.assignments.length > 0
+    ? aggregate.assignments.map((assignment) => {
+        const party = aggregate.parties.find((entry) => entry.id === assignment.partyId);
+        const profile = productionRolePermissionProfile(assignment.roleType);
+        return {
+          label: `${party?.publicDisplayName || bt("참여자", "Party")} · ${roleTypeLabel(assignment.roleType, bt)}`,
+          view: true,
+          edit: profile.allowedLayerGroups.length > 0,
+          review: profile.canApproveDepartment || assignment.lead || profile.category === "management",
+          publish: profile.category === "management" || profile.canonWriteAccess === "full",
+        };
+      })
+    : PRODUCTION_ROLE_TYPES.slice(0, 4).map((roleType) => {
+        const profile = productionRolePermissionProfile(roleType);
+        return {
+          label: roleTypeLabel(roleType, bt),
+          view: true,
+          edit: profile.allowedLayerGroups.length > 0,
+          review: profile.canApproveDepartment || profile.category === "management",
+          publish: profile.category === "management" || profile.canonWriteAccess === "full",
+        };
+      }));
   return <section className="space-y-4" aria-label={bt("참여 계정·공정 역할 관리", "Account-linked production roles")}>
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-bold">{bt("참여 계정과 공정 역할", "Accounts and production roles")}</h2>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="inline-flex items-center gap-1.5 font-bold"><Users className="size-4 text-accent" aria-hidden="true" />{bt("참여 계정과 공정 역할", "Accounts and production roles")}</h2>
       <p className="mt-1 text-sm leading-6 text-fg-2">{bt("작품 팀의 실제 계정을 제작 참여자와 연결하고 담당 범위·기간을 정해요. 원고 편집 권한과 결정권은 각 설정에서 따로 관리해요.", "Link actual work-team accounts to production parties and set their scope and period. Manuscript access and decision authority have separate settings.")}</p></div>
-      <button type="button" disabled={!team || loading || Boolean(recovery) || props.hasUnconfirmedCommand || recovering} className={buttonClass({ variant: "outline" })} onClick={() => open("new")}>{bt("공정 역할 추가", "Add production role")}</button></div>
-    <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={loading || recovering} className={buttonClass({ variant: "outline", size: "sm" })} onClick={() => void loadTeam()}>{bt("작품 팀 다시 확인", "Refresh work team")}</button>
+      <button type="button" disabled={!team || loading || Boolean(recovery) || props.hasUnconfirmedCommand || recovering} className={buttonClass({ variant: "outline" })} onClick={() => open("new")}><UserPlus className="size-4" aria-hidden="true" />{bt("공정 역할 추가", "Add production role")}</button></div>
+    <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={loading || recovering} className={buttonClass({ variant: "outline", size: "sm" })} onClick={() => void loadTeam()}><RefreshCw className="size-3.5" aria-hidden="true" />{bt("작품 팀 다시 확인", "Refresh work team")}</button>
       {loading ? <p role="status" className="text-sm">{bt("실제 작품 팀 계정을 확인하고 있어요.", "Checking actual work-team accounts.")}</p> : null}
-      {team ? <p className="text-xs text-fg-2">{bt(`현재 작품 팀 활성 계정 ${team.members.filter((member) => member.status === "active").length}명`, `${team.members.filter((member) => member.status === "active").length} active work-team accounts`)}</p> : null}</div>
+      {team ? <p className="inline-flex items-center gap-1 text-xs text-fg-2"><ShieldCheck className="size-3.5 text-good" aria-hidden="true" />{bt(`현재 작품 팀 활성 계정 ${team.members.filter((member) => member.status === "active").length}명`, `${team.members.filter((member) => member.status === "active").length} active work-team accounts`)}</p> : null}</div>
+    <RolePermissionMatrixVisual rows={matrixRows} />
     {rosterError ? <p role="alert" className="text-sm text-bad">{rosterError}</p> : null}
     {recovery || props.hasUnconfirmedCommand ? <div className="space-y-2 rounded-xl border border-warn/40 bg-warn/10 p-3"><p role="status" className="text-sm">{bt("응답을 확인하지 못한 이전 저장이 있어요. 같은 세션의 원래 요청을 복구한 뒤 새 역할을 저장할 수 있어요.", "A previous save is unconfirmed. Reconcile its original request in this session before saving another role.")}</p>
       <button type="button" disabled={!refresh || recovering} className={buttonClass({ variant: "outline" })} onClick={() => void recover()}>{bt("원래 저장 상태 확인", "Reconcile original save")}</button></div> : null}

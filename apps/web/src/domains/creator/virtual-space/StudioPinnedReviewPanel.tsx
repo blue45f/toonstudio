@@ -1,3 +1,5 @@
+import { MapPin, MessageSquare, RefreshCw } from "lucide-react";
+import { ReviewComparisonStatusSvg } from "./VirtualOfficeVisualDiagrams";
 import { StudioReviewDraftShelf } from "./StudioReviewDraftShelf";
 import { StudioReviewNoteFilters } from "./StudioReviewNoteFilters";
 import { nextReviewNoteId, reviewNoteMatches, type ReviewNoteView } from "./studio-review-note-query";
@@ -269,7 +271,10 @@ function PinnedReviewForActor({ actorId, subject: initialSubject, resolutionRequ
     element?.scrollIntoView?.({ block: "nearest", behavior: "auto" });
   };
   return <section className="rounded-2xl border border-line bg-card p-5 studio-vspace-pinned-review" aria-label={bt("고정된 검수본", "Pinned review")} data-space-interactive="true">
-    <h2 className="text-lg font-bold">{bt("함께 검토하기", "Review together")}</h2>
+    <h2 className="inline-flex items-center gap-2 text-lg font-bold">
+      <MapPin className="size-4 text-accent" aria-hidden="true" />
+      {bt("함께 검토하기", "Review together")}
+    </h2>
     <p className="mt-2 text-sm text-fg-2">{bt("초대에서 지정한 검수본과 검토 기록이에요. 최신 작업본으로 자동 변경되지 않아요.", "This is the snapshot and review history specified in your invitation. It does not switch to the latest working version.")}</p>
     {loading ? <p role="status">{bt("권한과 검수본을 확인 중…", "Verifying access and snapshot…")}</p> : null}
     {result && !result.ok ? <p role="alert">{result.reason === "closed"
@@ -278,8 +283,16 @@ function PinnedReviewForActor({ actorId, subject: initialSubject, resolutionRequ
         ? bt("초대의 검수 버전을 확인할 수 없어요. 다른 버전은 열지 않았어요.", "This invitation's version could not be verified. No other version was opened.")
         : bt("검수본에 접근할 수 없어요. 연결과 작품 권한을 확인해 주세요.", "The review is unavailable. Check your connection and project access.")}</p> : null}
     {result?.ok ? <>
-      <h3 className="mt-4 font-bold">{result.review.title}</h3>
-      <p className="text-xs text-fg-3 break-all">{bt("검수 버전", "Review version")} · {result.subject.revisionId}</p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-bold">{result.review.title}</h3>
+          <p className="text-xs text-fg-3 break-all">{bt("검수 버전", "Review version")} · {result.subject.revisionId}</p>
+        </div>
+        <ReviewComparisonStatusSvg
+          mode={result.review.comments.some((c) => c.severity === "required" && c.status !== "resolved") ? "unmapped" : "pinned"}
+          summaryText={bt(`핀 의견 ${result.review.comments.length}건`, `${result.review.comments.length} pinned note(s)`)}
+        />
+      </div>
       <details className="mt-2 text-xs"><summary className="flex min-h-11 cursor-pointer items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("버전 식별 정보", "Version identity")}</summary><code className="break-all">{result.subject.rootGraphHash}</code></details>
       <StudioPinnedReviewPreview key={JSON.stringify(result.subject)} subject={subject ?? result.subject} onRevoked={() => { invalidateActiveView(); setResult({ ok: false, reason: "access-denied" }); }}
         notes={result.review.comments}
@@ -332,7 +345,7 @@ function PinnedReviewForActor({ actorId, subject: initialSubject, resolutionRequ
           {annotation || needsLocation ? <button type="button" className="ml-2 min-h-11 rounded-lg border border-line px-3" disabled={busy}
             onClick={() => { selectAnnotation(null); setNeedsLocation(false); }}>{bt("전체 검수본에 의견", "Use whole review")}</button> : null}
         </div>
-        <label htmlFor={inputId} className="text-sm font-semibold">{bt("이 버전에 의견 남기기", "Leave a note on this version")}</label>
+        <label htmlFor={inputId} className="inline-flex items-center gap-1.5 text-sm font-semibold"><MessageSquare className="size-3.5 text-accent" aria-hidden="true" />{bt("이 버전에 의견 남기기", "Leave a note on this version")}</label>
         <textarea id={inputId} className="mt-2 w-full rounded-lg border border-line bg-card p-3" rows={3} maxLength={20_000} value={body}
           onChange={(event) => setBody(event.target.value)} disabled={busy} />
         <label className="mt-2 block text-sm">{bt("중요도", "Importance")}
@@ -354,6 +367,6 @@ function PinnedReviewForActor({ actorId, subject: initialSubject, resolutionRequ
       {showExportTools && result.review.status === "approved" ? <Suspense fallback={<p className="mt-3 text-sm" role="status">{bt("내보내기 도구를 불러오는 중…", "Loading export tools…")}</p>}><StudioReviewExport verified={result} /></Suspense> : null}
     </> : null}
     {notice ? <p className="mt-3 text-sm" role="status">{notice}</p> : null}
-    <button type="button" className="mt-3 min-h-11 rounded-lg border border-line px-4" disabled={busy || loading} onClick={() => { void refresh(); }}>{bt("검토 기록 새로 확인", "Refresh review")}</button>
+    <button type="button" className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-4" disabled={busy || loading} onClick={() => { void refresh(); }}><RefreshCw className="size-3.5" aria-hidden="true" />{bt("검토 기록 새로 확인", "Refresh review")}</button>
   </section>;
 }

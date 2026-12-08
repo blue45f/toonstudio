@@ -184,9 +184,9 @@ describe("MotionInteractiveDirectorPanel", () => {
     expect(screen.getByTestId("branching-dag-health-badge").textContent).toContain("순환·끊김 없음");
   });
 
-  it("MotionWebtoonPage에 연결되어 영문 전환 및 기존 제목 위계(H1 시작)를 유지한다", () => {
+  it("MotionWebtoonPage에 연결되어 영문 전환 및 기존 제목 위계(H1 시작)를 유지한다", async () => {
     render(<MotionWebtoonPage />);
-    expect(screen.getByTestId("motion-interactive-director-details")).toBeTruthy();
+    expect(await screen.findByTestId("motion-interactive-director-details")).toBeTruthy();
 
     const headings = screen.getAllByRole("heading");
     expect(headings[0].tagName).toBe("H1");

@@ -393,4 +393,25 @@ describe("fetchEdgeCoverFallback & Cloudflare gateway 503 회복성", () => {
     expect(response.status).toBe(502);
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
+
+  it("봇 차단 오탐을 피하기 위해 표준 브라우저 User-Agent로 요청하고 Referer를 위조하지 않는다", async () => {
+    const runtimeFetch = vi.fn<typeof fetch>(async () =>
+      new Response(new Uint8Array([0xff, 0xd8, 0xff]), {
+        status: 200,
+        headers: { "content-type": "image/jpeg" },
+      }),
+    );
+    const response = await fetchEdgeCoverFallback(
+      new Request(
+        "https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fwebtoon%2Fthumb.jpg",
+      ),
+      runtimeFetch,
+    );
+    expect(response.status).toBe(200);
+    const init = runtimeFetch.mock.calls[0]?.[1];
+    const headers = new Headers(init?.headers);
+    expect(headers.get("user-agent")).toMatch(/^Mozilla\/5\.0\b/u);
+    expect(headers.get("user-agent")).not.toContain("crawler");
+    expect(headers.get("referer")).toBeNull();
+  });
 });

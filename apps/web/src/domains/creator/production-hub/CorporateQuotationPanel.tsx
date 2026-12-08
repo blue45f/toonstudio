@@ -1,4 +1,6 @@
+import { FileSpreadsheet, Plus } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { QuotationLifecycleStepper } from "./ProductionVisualCharts";
 import type { OrganizationRole } from "@toonstudio/contracts/production-organization";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getApiErrorMessage } from "@/platform/api";
@@ -203,13 +205,20 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
         </label>
       </div>
 
+      <QuotationLifecycleStepper
+        draftCount={quotations.filter((q) => q.effectiveStatus === "draft").length}
+        issuedCount={quotations.filter((q) => q.effectiveStatus === "issued").length}
+        acceptedCount={quotations.filter((q) => q.effectiveStatus === "accepted" && !q.convertedToId).length}
+        convertedCount={quotations.filter((q) => Boolean(q.convertedToId)).length}
+      />
+
       {loading && <p className="text-sm text-fg-2">{bt("견적서를 불러오는 중이에요.", "Loading quotations…")}</p>}
       {error && <p role="alert" className="rounded-lg border border-danger/40 bg-danger-soft/10 px-3 py-2 text-sm text-danger">{error}</p>}
       {notice && <p role="status" className="rounded-lg border border-success/40 bg-success-soft/10 px-3 py-2 text-sm text-success">{notice}</p>}
 
       {canManage && (
         <form className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-4" onSubmit={submitQuotation}>
-          <h3 className="text-base font-bold">{editing ? bt("견적서 초안 수정", "Edit quotation draft") : bt("견적서 초안 만들기", "Create quotation draft")}</h3>
+          <h3 className="inline-flex items-center gap-1.5 text-base font-bold"><FileSpreadsheet className="size-4 text-accent" aria-hidden="true" />{editing ? bt("견적서 초안 수정", "Edit quotation draft") : bt("견적서 초안 만들기", "Create quotation draft")}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-2 text-sm font-semibold">{bt("상호", "Company name")}
               <input className={inputClass} value={companyName} onChange={(event) => setCompanyName(event.target.value)} required />
@@ -264,7 +273,7 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
               ))}
             </ul>
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <button type="button" className={outlineButtonClass} onClick={() => setItems((rows) => [...rows, emptyItem()])} disabled={items.length >= 50}>{bt("품목 추가", "Add item")}</button>
+              <button type="button" className={`${outlineButtonClass} inline-flex items-center gap-1`} onClick={() => setItems((rows) => [...rows, emptyItem()])} disabled={items.length >= 50}><Plus className="size-3.5" aria-hidden="true" />{bt("품목 추가", "Add item")}</button>
               <span className="text-sm font-bold">{bt("합계 미리보기", "Total preview")}: {formatCorporateQuotationKrw(draftTotal)}</span>
             </div>
           </fieldset>

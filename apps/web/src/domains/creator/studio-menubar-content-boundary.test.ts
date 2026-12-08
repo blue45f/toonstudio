@@ -113,10 +113,17 @@ describe("Studio menubar ownership boundary", () => {
     expect(menubar.valueImports).toContain("./studio-page-lazy-ui");
     expect(registry.dynamicImports).not.toContain("./export/StudioExportMenuPanel");
     expect(registry.source).toContain("default: mod.StudioEnhancedExportMenuPanel");
+    const prefetchTools = readFileSync(
+      new URL("./studio-shell/studio-chrome-prefetch-tools.ts", import.meta.url),
+      "utf8",
+    );
     expect(menubar.source).toContain("<StudioExportMenuPanel");
     expect(menubar.source).toContain("preloadStudioExportMenuPanel();");
-    expect(menubar.source).toContain("onMouseEnter={preloadStudioExportMenuPanel}");
-    expect(menubar.source).toContain("onFocus={preloadStudioExportMenuPanel}");
+    expect(menubar.valueImports).toContain("./studio-shell/studio-chrome-prefetch-tools");
+    expect(menubar.source).toContain("studioExportPrefetchProps(preloadStudioExportMenuPanel)");
+    expect(prefetchTools).toContain("export function studioExportPrefetchProps");
+    expect(prefetchTools).toContain("onMouseEnter:");
+    expect(prefetchTools).toContain("onFocus:");
   });
 
   it("preserves the two-lane chrome, accessible portal selectors, and Page-owned focus refs", () => {

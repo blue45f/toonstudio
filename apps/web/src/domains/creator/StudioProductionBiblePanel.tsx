@@ -327,18 +327,18 @@ function persistenceCopy(
   persistence: StudioProductionBiblePanelPersistence | undefined
 ): { label: string; tone: string } {
   if (!persistence) {
-    return { label: frozenStatus3Text("studio.frozenStatus3.bible.persistenceChecking", "SQLite/OPFS 상태 확인 중 · 서버 동기화 없음"), tone: "border-warn/35 bg-warn/10 text-warn" };
+    return { label: frozenStatus3Text("studio.frozenStatus3.bible.persistenceChecking", "이 기기 저장 확인 중 · 서버 동기화 없음"), tone: "border-warn/35 bg-warn/10 text-warn" };
   }
   if (persistence.backend === "unavailable") {
-    return { label: frozenStatus3Text("studio.frozenStatus3.bible.persistenceUnavailable", "SQLite/OPFS 사용 불가 · 저장되지 않음"), tone: "border-bad/35 bg-bad/10 text-bad" };
+    return { label: frozenStatus3Text("studio.frozenStatus3.bible.persistenceUnavailable", "이 기기 저장 사용 불가 · 저장되지 않음"), tone: "border-bad/35 bg-bad/10 text-bad" };
   }
   if (persistence.backend === "memory") {
     return { label: frozenStatus3Text("studio.frozenStatus3.bible.persistenceMemory", "메모리 임시 · 새로고침 전까지"), tone: "border-bad/35 bg-bad/10 text-bad" };
   }
   if (persistence.backend === "sqlite") {
-    return { label: persistence.persisted ? frozenStatus3Text("studio.frozenStatus3.bible.persistenceSaved", "이 기기 SQLite/OPFS 저장 · 서버 동기화 없음") : frozenStatus3Text("studio.frozenStatus3.bible.persistenceReady", "SQLite/OPFS 준비 · 첫 변경 시 저장"), tone: "border-good/35 bg-good/10 text-good" };
+    return { label: persistence.persisted ? frozenStatus3Text("studio.frozenStatus3.bible.persistenceSaved", "이 기기에 안전 저장 중 (오프라인 전용) · 서버 동기화 없음") : frozenStatus3Text("studio.frozenStatus3.bible.persistenceReady", "이 기기 저장 준비 · 첫 변경 시 자동 저장"), tone: "border-good/35 bg-good/10 text-good" };
   }
-  return { label: persistence.backend === "legacy-indexeddb" ? frozenStatus3Text("studio.frozenStatus3.bible.persistenceLegacyIdb", "명시적으로 가져온 레거시 IndexedDB · V12 제품 저장 아님") : frozenStatus3Text("studio.frozenStatus3.bible.persistenceLegacyLocal", "명시적으로 가져온 레거시 localStorage · V12 제품 저장 아님"), tone: "border-warn/35 bg-warn/10 text-warn" };
+  return { label: persistence.backend === "legacy-indexeddb" ? frozenStatus3Text("studio.frozenStatus3.bible.persistenceLegacyIdb", "예전 브라우저 보관함에서 가져옴 · 기본 저장소 아님") : frozenStatus3Text("studio.frozenStatus3.bible.persistenceLegacyLocal", "예전 브라우저 임시 저장에서 가져옴 · 기본 저장소 아님"), tone: "border-warn/35 bg-warn/10 text-warn" };
 }
 
 export function StudioProductionBiblePanelSurface({
@@ -441,7 +441,7 @@ export function StudioProductionBiblePanelSurface({
       setError(null);
       setNotice(null);
     } catch (cause) {
-      setError(resolveStudioProductionBibleErrorFromCause(cause) ?? (cause instanceof Error ? cause.message : frozenStatus3Text("studio.frozenStatus3.bible.saveFailed", "프로덕션 바이블을 저장하지 못했어요.")));
+      setError(resolveStudioProductionBibleErrorFromCause(cause) ?? (cause instanceof Error ? cause.message : frozenStatus3Text("studio.frozenStatus3.bible.saveFailed", "작품 설정집을 저장하지 못했어요.")));
     }
   };
 
@@ -533,16 +533,9 @@ export function StudioProductionBiblePanelSurface({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 id="studio-production-bible-title" className="text-base font-bold text-fg">
-              프로덕션 바이블
-            </h2>
-            <span
-              data-studio-production-bible-local-only="true"
-              className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-xs font-semibold ${persistenceStatus.tone}`}
-            >
-              <Database size={11} aria-hidden />
-              {persistenceStatus.label}
-            </span>
+            <h2 id="studio-production-bible-title" className="text-base font-bold text-fg">작품 설정집</h2>
+            <span data-studio-production-bible-local-only="true" className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-xs font-semibold ${persistenceStatus.tone}`}><Database size={11} aria-hidden />{persistenceStatus.label}</span>
+            <details className="text-[11px] text-fg-3"><summary className="cursor-pointer select-none hover:underline">저장 방식 상세</summary><span>이 기기의 SQLite/OPFS 로컬 엔진에 안전 보관되며 서버 동기화 없이 작동해요.</span></details>
           </div>
           <p className="mt-0.5 max-w-[76ch] text-xs leading-relaxed text-fg-3">
             {view === "reference"
@@ -562,7 +555,7 @@ export function StudioProductionBiblePanelSurface({
         <button
           type="button"
           onClick={onClose}
-          aria-label="프로덕션 바이블 닫기"
+          aria-label="작품 설정집 닫기"
           className="grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <X size={16} aria-hidden />
@@ -591,7 +584,7 @@ export function StudioProductionBiblePanelSurface({
 
       <div
         role="tablist"
-        aria-label="프로덕션 바이블 작업 영역"
+        aria-label="작품 설정집 작업 영역"
         className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-card/35 px-3 py-2 sm:px-5"
       >
         {([
@@ -657,7 +650,7 @@ export function StudioProductionBiblePanelSurface({
                 aria-hidden
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3"
               />
-              <span className="sr-only">프로덕션 바이블 검색</span>
+              <span className="sr-only">작품 설정집 검색</span>
               <input
                 type="search"
                 value={query}
@@ -667,7 +660,7 @@ export function StudioProductionBiblePanelSurface({
               />
             </label>
 
-            <div className="flex gap-1 overflow-x-auto pb-0.5" role="tablist" aria-label="바이블 종류 필터">
+            <div className="flex gap-1 overflow-x-auto pb-0.5" role="tablist" aria-label="설정집 종류 필터">
               {([
                 ["all", "전체"],
                 ["scene", "장면"],
@@ -692,7 +685,7 @@ export function StudioProductionBiblePanelSurface({
               ))}
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5" aria-label="바이블 항목 추가">
+            <div className="grid grid-cols-3 gap-1.5" aria-label="설정집 항목 추가">
               {(["scene", "location", "prop"] as const).map((kind) => {
                 const Icon = ENTRY_KIND_META[kind].icon;
                 return (
@@ -725,7 +718,7 @@ export function StudioProductionBiblePanelSurface({
                 </div>
               </div>
             ) : (
-              <ol className="space-y-1" aria-label="프로덕션 바이블 항목">
+              <ol className="space-y-1" aria-label="작품 설정집 항목">
                 {visibleEntries.map((entry) => {
                   const selected = entry.id === selectedEntry?.id;
                   const meta = ENTRY_KIND_META[entry.kind];
@@ -799,7 +792,7 @@ export function StudioProductionBiblePanelSurface({
               type="file"
               accept="application/json,.json"
               className="sr-only"
-              aria-label="프로덕션 바이블 JSON 파일 선택"
+              aria-label="작품 설정집 JSON 파일 선택"
               onChange={(event) => void importFile(event.target.files?.[0])}
             />
           </div>
@@ -812,9 +805,9 @@ export function StudioProductionBiblePanelSurface({
                 <span className="mx-auto grid size-12 place-items-center rounded-lg border border-line bg-card text-fg-3">
                   <FileJson size={22} aria-hidden />
                 </span>
-                <h3 className="mt-3 text-sm font-bold text-fg">프로덕션 기준을 작품과 함께 쌓으세요</h3>
+                <h3 className="mt-3 text-sm font-bold text-fg">작품 설정 기준을 함께 쌓으세요</h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
-                  장소의 구조, 소품의 형태, 장면의 시간대를 따로 기록하면 캐릭터 바이블과 연결해도 겹치지 않아요.
+                  장소의 구조, 소품의 형태, 장면의 시간대를 따로 기록하면 캐릭터 설정집과 연결해도 겹치지 않아요.
                 </p>
                 <button
                   type="button"
@@ -964,7 +957,7 @@ export function StudioProductionBiblePanelSurface({
                     연결과 참고 소재
                   </h4>
                   <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                    캐릭터 바이블과 소재 라이브러리는 외부 ID로 연결하고, 원본 데이터는 복제하지 않아요.
+                    캐릭터 설정집과 소재 라이브러리는 외부 ID로 연결하고, 원본 데이터는 복제하지 않아요.
                   </p>
                 </div>
                 <LinkField
@@ -972,7 +965,7 @@ export function StudioProductionBiblePanelSurface({
                   label="연결 인물"
                   value={selectedEntry.linkedCharacterIds}
                   options={characterOptions}
-                  emptyHint="캐릭터 바이블과 연결되기 전에는 ID를 직접 입력할 수 있어요."
+                  emptyHint="캐릭터 설정집과 연결되기 전에는 ID를 직접 입력할 수 있어요."
                   onChange={(linkedCharacterIds) => patchEntry({ linkedCharacterIds })}
                 />
                 <LinkField

@@ -87,6 +87,9 @@ export interface StudioInspectorAsideHandlers {
     next: readonly import("./layer/studio-layer-comps").StudioLayerComp[],
     expectedComps?: readonly import("./layer/studio-layer-comps").StudioLayerComp[],
   ) => Promise<boolean>;
+  onBatchExportLayerComps?: (
+    jobs: readonly import("./layer/studio-layer-comp-batch-export").LayerCompBatchExportJob[],
+  ) => Promise<void>;
   activateCanvasTool: (tool: "select" | "draw", drawMode?: DrawMode) => void;
   activatePixelSelectionToolFromInspector: (
     kind: StudioInspectorPixelSelectionToolId | "quick-select", intent?: "gap-repair",

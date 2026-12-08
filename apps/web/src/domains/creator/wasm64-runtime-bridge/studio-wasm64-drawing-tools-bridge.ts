@@ -9,7 +9,7 @@
  */
 
 import type { WasmImpastoSobelRawResult } from "./wasm64-extended-suite-natural-media";
-import { createWasmLinearMemoryViewCache } from "./wasm64-tile-scratch-pool";
+import { createWasmLinearMemoryViewCache } from "./wasm64-memory-view-cache";
 import type {
   LoadStudioWasm64ExtendedSuiteOptions,
   StudioWasm64ExtendedSuiteRuntime,

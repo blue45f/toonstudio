@@ -1,13 +1,5 @@
-import {
-  isStudioInkPressureModel,
-  resolveStudioInkPressure,
-  studioInkUsesResidualDabSpacing,
-} from "../brush/studio-ink-pressure-model";
-import {
-  advanceStudioResidualInk,
-  planStudioCausalInkDabs,
-  startStudioResidualInk,
-} from "../studio-causal-ink";
+import { isStudioInkPressureModel, resolveStudioInkPressure, studioInkUsesResidualDabSpacing } from "../brush/studio-ink-pressure-model";
+import { advanceStudioResidualInk, planStudioCausalInkDabs, startStudioResidualInk } from "../studio-causal-ink";
 
 import { parseStudioGpuColor } from "./studio-webgpu-color";
 import {
@@ -1028,7 +1020,6 @@ export function planStudioGpuDabUpdate(
     };
   }
 
-  // Deletion, insertion before retained content, prediction-tail replacement and any historical
-  // style/sample change can alter pixels already in the texture and therefore requires replay.
   return { mode: "rebuild", ...planStudioGpuDabs(nextOrdered) };
 }
+export { resolveStudioWebGpuMediaDabSpec, resolveStudioWebGpuMediaShaderFamily, STUDIO_WEBGPU_EXPANDED_MEDIA_FAMILIES } from "./studio-webgpu-media-dab-wgsl";

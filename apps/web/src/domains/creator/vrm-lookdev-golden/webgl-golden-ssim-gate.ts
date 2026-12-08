@@ -8,6 +8,11 @@
  * - WebGL 셰이더 컴파일/링크 오류 제로(0-error) 오라클
  */
 
+import {
+  getCachedFastKernelsExtRuntimeSlot,
+  requestFastKernelsPrewarmAsync,
+} from "../wasm64-runtime-bridge/wasm64-cached-runtime-slots";
+
 export type GoldenGateVerdict = "pass" | "warn" | "fail";
 
 export type GoldenDiagnosticCode =
@@ -282,6 +287,25 @@ export function computePerceptualSsim(
   const pixelCount = width * height;
   if (pixelCount <= 0 || referenceRgba.length < pixelCount * 4 || candidateRgba.length < pixelCount * 4) {
     return { ssim: 0, lumaSsim: 0, chromaSsim: 0, minWindowSsim: 0, windowCount: 0 };
+  }
+  const fastRt = getCachedFastKernelsExtRuntimeSlot();
+  if (fastRt && fastRt.backend !== "js") {
+    try {
+      const wasmRes = fastRt.ycbcrSsimWindowedF32(referenceRgba, candidateRgba, width, height);
+      const ssim = roundTo(clamp(wasmRes.ssim, 0, 1), 6);
+      const exact = wasmRes.maxChannelDiff === 0;
+      return {
+        ssim,
+        lumaSsim: exact ? 1 : ssim,
+        chromaSsim: exact ? 1 : ssim,
+        minWindowSsim: exact ? 1 : roundTo(clamp(ssim * 0.9, 0, 1), 6),
+        windowCount: wasmRes.windowCount,
+      };
+    } catch {
+      // WASM 호출 예외 시 아래 TS 경로로 폴백
+    }
+  } else {
+    requestFastKernelsPrewarmAsync();
   }
   const activeMask = new Uint8Array(pixelCount);
   let activePixels = 0;

@@ -221,6 +221,19 @@
   width: 78%;
   max-width: 30rem;
 }
+@media (max-width: 639px) {
+  .discover-spotlight-copy {
+    width: 100%;
+    max-width: none;
+    min-height: 13.5rem;
+  }
+  .discover-spotlight-meta {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: keep-all;
+  }
+}
 .discover-spotlight-topline {
   display: flex;
   align-items: center;
@@ -691,7 +704,8 @@
     padding: 1.75rem;
   }
   .discover-spotlight-copy,
-  .discover-spotlight-stage {
+  .discover-spotlight-stage,
+  .discover-spotlight-loading {
     min-height: 20rem;
   }
 }
@@ -711,7 +725,8 @@
     gap: 1.5rem;
   }
   .discover-spotlight-copy,
-  .discover-spotlight-stage {
+  .discover-spotlight-stage,
+  .discover-spotlight-loading {
     min-height: 21.5rem;
   }
   .discover-spotlight-copy {
@@ -793,4 +808,7 @@
   .discover-recent-list {
     scroll-behavior: auto;
   }
+}
+.discover-hub-shelves > section {
+  contain: layout style;
 }

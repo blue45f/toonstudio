@@ -12,6 +12,7 @@ import {
   isStudioBg3dLtRenderWorkerResponse,
   studioBg3dLtRenderWorkerRequestTransfers,
   type StudioBg3dLtRenderWorkerRequest,
+  type StudioBg3dLtRenderWorkerResponse,
 } from "./studio-bg3d-lt-render-worker-protocol";
 
 export const STUDIO_BG3D_LT_RENDER_WORKER_TIMEOUT_MS = 120_000;
@@ -242,7 +243,7 @@ function requestIdFrom(value: unknown): number | null {
 
 function resultFromResponse(
   response: Extract<
-    import("./studio-bg3d-lt-render-worker-protocol").StudioBg3dLtRenderWorkerResponse,
+    StudioBg3dLtRenderWorkerResponse,
     { readonly kind: "result" }
   >,
   request: StudioBg3dLtRenderWorkerRequest,

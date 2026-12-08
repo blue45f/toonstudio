@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, BookOpenText, Check, LoaderCircle, Plus, Compass, Trash2, UserRoundCog, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { WriterRoomWorkflowStaircaseSvg } from "./components/StudioWorkflowVisualDiagrams";
 import { confirmStudioDestructiveAction } from "./studio-destructive-action-preview";
 import { studioDeleteWriterRoomItemRequest } from "./studio-destructive-command-catalog";
 import { frozenStatus5Text } from "./status-i18n/studio-frozen5-status-i18n";
@@ -217,13 +218,13 @@ function CharacterPicker({
             onClick={onOpenCharacterBible}
             className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <UserRoundCog size={13} aria-hidden /> 바이블 편집
+            <UserRoundCog size={13} aria-hidden /> 설정집 편집
           </button>
         )}
       </div>
       {characters.length === 0 && missingIds.length === 0 ? (
         <div className="mt-1.5 flex min-h-11 items-center justify-between gap-3 rounded-lg border border-dashed border-line px-3 text-xs text-fg-3">
-          <span>{frozenStatus5Text("studio.frozenStatus5.writer.charactersEmptyGuide", "캐릭터 바이블에 등장인물을 먼저 등록하세요.")}</span>
+          <span>{frozenStatus5Text("studio.frozenStatus5.writer.charactersEmptyGuide", "캐릭터 설정집에 등장인물을 먼저 등록하세요.")}</span>
           {onOpenCharacterBible && (
             <button
               type="button"
@@ -651,15 +652,15 @@ function BeatsEditor({ items, characters, onChange, onOpenCharacterBible }: Beat
   return (
     <section className="mx-auto my-4 max-w-5xl overflow-hidden rounded-xl border border-line bg-card/20">
       <StudioWriterRoomCollectionHeader
-        title="감정과 사건의 비트"
-        description="한 비트에는 독자의 기대나 감정이 한 번 바뀌는 사건 하나만 둬요."
+        title="사건 흐름(비트)"
+        description="한 구간에는 독자의 기대나 감정이 한 번 바뀌는 핵심 사건 하나만 둬요."
         count={items.length}
         onAdd={add}
-        addLabel="비트 추가"
+        addLabel="사건 추가"
       />
       {sorted.length === 0 ? (
         <EmptyCollection
-          title="첫 비트를 추가하세요"
+          title="첫 사건 흐름을 추가하세요"
           description="도입 정보, 갈등 상승, 반전, 감정 보상, 다음 화 훅 순서로 시작하면 편해요."
         />
       ) : (
@@ -670,9 +671,9 @@ function BeatsEditor({ items, characters, onChange, onOpenCharacterBible }: Beat
             index={index}
             count={sorted.length}
             order={beat.order}
-            label={beat.title || "제목 없는 비트"}
+            label={beat.title || "제목 없는 사건"}
             detail={beat.summary || "사건과 감정 변화를 입력하세요."}
-            deleteLabel={beat.title || "이 비트"}
+            deleteLabel={beat.title || "이 사건"}
             onOrderChange={(order) => onChange(updateItem(items, beat.id, { order }))}
             onMove={(delta) => onChange(moveItem(items, beat.id, delta))}
             onDelete={() => onChange(items.filter((item) => item.id !== beat.id))}
@@ -680,7 +681,7 @@ function BeatsEditor({ items, characters, onChange, onOpenCharacterBible }: Beat
           >
             <TextField
               id={`writer-room-beat-${beat.id}-title`}
-              label="비트 제목"
+              label="사건 제목"
               value={beat.title}
               onChange={(title) => onChange(updateItem(items, beat.id, { title }))}
               placeholder="예: 금지 구역의 첫 경고"
@@ -729,7 +730,7 @@ function ScenesEditor({
   const sorted = orderedItems(items);
   const beatOptions = orderedItems(beats).map((beat, index) => ({
     id: beat.id,
-    label: `${index + 1}. ${beat.title || "제목 없는 비트"}`,
+    label: `${index + 1}. ${beat.title || "제목 없는 사건"}`,
   }));
   const add = () => {
     const id = createWriterRoomId("scene", items.map((item) => item.id));
@@ -758,8 +759,8 @@ function ScenesEditor({
       />
       {sorted.length === 0 ? (
         <EmptyCollection
-          title="비트를 장면으로 옮겨보세요"
-          description="장소나 시간이 바뀌면 새 장면으로 나누고, 필요한 비트를 연결하세요."
+          title="사건 흐름을 장면으로 옮겨보세요"
+          description="장소나 시간이 바뀌면 새 장면으로 나누고, 필요한 사건을 연결하세요."
         />
       ) : (
         sorted.map((scene, index) => (
@@ -814,11 +815,11 @@ function ScenesEditor({
             />
             <ReferencePicker
               id={`writer-room-scene-${scene.id}-beats`}
-              label="이 장면이 수행하는 비트"
+              label="이 장면이 수행하는 사건"
               selectedIds={scene.beatIds}
               options={beatOptions}
               onChange={(beatIds) => onChange(updateItem(items, scene.id, { beatIds }))}
-              emptyText={frozenStatus5Text("studio.frozenStatus5.writer.emptyBeatLink", "비트 단계에서 항목을 만들면 이 장면에 연결할 수 있어요.")}
+              emptyText={frozenStatus5Text("studio.frozenStatus5.writer.emptyBeatLink", "사건 흐름 단계에서 항목을 만들면 이 장면에 연결할 수 있어요.")}
             />
             <CharacterPicker
               id={`writer-room-scene-${scene.id}-characters`}
@@ -873,7 +874,7 @@ function PanelsEditor({
   return (
     <section className="mx-auto my-4 max-w-5xl overflow-hidden rounded-xl border border-line bg-card/20">
       <StudioWriterRoomCollectionHeader
-        title="세로 스크롤 컷 플랜"
+        title="세로 스크롤 컷 나누기"
         description="한 컷에는 독자가 바로 읽을 수 있는 핵심 행동 하나만 둬요."
         count={items.length}
         onAdd={add}
@@ -973,7 +974,7 @@ function DialogueEditor({ items, panels, characters, onChange }: DialogueEditorP
     <section className="overflow-hidden rounded-xl border border-line bg-card/20">
       <StudioWriterRoomCollectionHeader
         title="컷별 대사"
-        description="말풍선 하나에 한 호흡을 두고, 화자의 바이블 말투와 견줘 검토해요."
+        description="말풍선 하나에 한 호흡을 두고, 화자의 설정집 말투와 견줘 검토해요."
         count={items.length}
         onAdd={add}
         addLabel="대사 추가"
@@ -1551,23 +1552,12 @@ export function StudioWriterRoomPanel({
             </button>
           </div>
           <div className="mt-3 flex items-center gap-3">
-            <div
-              className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-raised"
-              role="progressbar"
-              aria-label="Writer Room 진행률"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={progressPercent}
-            >
-              <div
-                className="h-full rounded-full bg-accent transition-[width] duration-200 ease-out motion-reduce:transition-none"
-                style={{ width: `${progressPercent}%` }}
-              />
+            <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-raised" role="progressbar" aria-label="Writer Room 진행률" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent}>
+              <div className="h-full rounded-full bg-accent transition-[width] duration-200 ease-out motion-reduce:transition-none" style={{ width: `${progressPercent}%` }} />
             </div>
-            <span className="shrink-0 text-xs font-semibold tabular-nums text-fg-2">
-              {progressPercent}%
-            </span>
+            <span className="shrink-0 text-xs font-semibold tabular-nums text-fg-2">{progressPercent}%</span>
           </div>
+          <WriterRoomWorkflowStaircaseSvg activeStage={activeStage} completedStages={document.completion} />
         </header>
 
         <nav

@@ -276,7 +276,7 @@ describe("결과 그룹과 카드", () => {
     fireEvent.click(screen.getByRole("button", { name: /다른 제공처에서도 찾기 · 3곳/u }));
     const vam = (await screen.findByRole("heading", { name: "V&A", level: 4 })).closest("section")!;
     const card = (await within(vam).findByRole("heading", { name: "vam 자료 1", level: 5 })).closest("article")!;
-    expect(card.textContent).toContain("REF");
+    expect(card.textContent).not.toContain("REF");
     expect(card.textContent).toContain("레퍼런스 전용");
     expect(within(card).queryByRole("button", { name: /스튜디오로 보내기/u })).toBeNull();
     expect(card.textContent).toContain("스튜디오로 직접 보내지 않아요");

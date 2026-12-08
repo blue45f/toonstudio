@@ -469,7 +469,7 @@ export function StudioBrushLabPage() {
             <div className="rounded-xl border border-line bg-card/85 px-3 py-2">
               <strong className="block text-xs font-bold text-fg">{pickLang("정밀 선화 · 수채 혼색 블렌더", "Precision Line & Water Mix Blender")}</strong>
               <span className="mt-0.5 block text-xs leading-4 text-fg-3">
-                {pickLang("→ 샤프·수채 혼색 브러시 (견인줄 손떨림 평활화 + 감산 안료 혼색)", "-> Sharp & Water Mix Brush (Pulled-string stabilizer + pigment mix)")}
+                {pickLang("→ 샤프·수채 혼색 브러시 (견인줄 손떨림 보정 + 실제 물감처럼 색 섞기)", "-> Sharp & Water Mix Brush (Pulled-string stabilizer + pigment mix)")}
               </span>
             </div>
             <div className="rounded-xl border border-line bg-card/85 px-3 py-2">
@@ -506,14 +506,14 @@ export function StudioBrushLabPage() {
           </div>
           <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2">
             {pickLang(
-              "듀얼 팁 합성 · 습식 안료 확산 · .sut / .kpp / .abr 호환",
-              "Dual-Tip Multiply · Wet Pigment Diffusion · .sut / .kpp / .abr Import",
+              "듀얼 팁 합성 · 습식 안료 확산 · 외부 브러시 파일 호환",
+              "Dual-Tip Multiply · Wet Pigment Diffusion · External Brush Import",
             )}
           </span>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-fg-2">
-            {pickLang("커널 모드:", "Kernel Mode:")}
+            {pickLang("붓질 처리 방식:", "Stroke Mode:")}
           </span>
           <div
             role="toolbar"
@@ -549,7 +549,7 @@ export function StudioBrushLabPage() {
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-fg-2">
-            {pickLang("스타일러스 곡선:", "Stylus Curve:")}
+            {pickLang("펜 압력 반응:", "Stylus Curve:")}
           </span>
           <div
             role="toolbar"

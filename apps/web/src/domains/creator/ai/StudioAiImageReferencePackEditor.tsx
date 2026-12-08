@@ -1,8 +1,10 @@
 import { useT } from "@/shared/lib/i18n";
 import "./studio-ai-status-i18n";
 import {
+  Box,
   Camera,
   Image as ImageIcon,
+  MapPin,
   Paintbrush,
   Plus,
   UserRound,
@@ -53,7 +55,7 @@ export interface StudioAiImageReferencePackEditorProps {
 }
 
 interface RolePresentation {
-  readonly eyebrow: "Character" | "Method" | "Style";
+  readonly eyebrow: "Character" | "Prop" | "Location" | "Method" | "Style";
   readonly title: string;
   readonly description: string;
   readonly emptyLabel: string;
@@ -71,6 +73,24 @@ const ROLE_PRESENTATION: Readonly<
     description: "얼굴, 체형, 헤어, 의상처럼 반복되어야 할 정체성만 참고해요.",
     emptyLabel: "캐릭터 정체성 참조가 없어요.",
     icon: UserRound,
+    iconClassName: "text-accent",
+    iconSurfaceClassName: "border-accent/25 bg-accent-soft/45",
+  },
+  prop: {
+    eyebrow: "Prop",
+    title: "소품",
+    description: "무기, 아티팩트, 가방·차량 같은 주요 소품의 실루엣과 재질만 참고해요.",
+    emptyLabel: "소품 정체성 참조가 없어요.",
+    icon: Box,
+    iconClassName: "text-accent",
+    iconSurfaceClassName: "border-accent/25 bg-accent-soft/45",
+  },
+  location: {
+    eyebrow: "Location",
+    title: "장소·배경",
+    description: "건축 구조, 공간 랜드마크, 시간대 조명 분위기를 컷 간에 고정해요.",
+    emptyLabel: "장소·배경 참조가 없어요.",
+    icon: MapPin,
     iconClassName: "text-accent",
     iconSurfaceClassName: "border-accent/25 bg-accent-soft/45",
   },
@@ -96,6 +116,8 @@ const ROLE_PRESENTATION: Readonly<
 
 const ROLE_EMPTY_LABEL_KEYS: Readonly<Record<StudioAiImageReferenceRole, string>> = {
   character: "studio.aiStatus.referencePack.emptyCharacter",
+  prop: "studio.aiStatus.referencePack.emptyProp",
+  location: "studio.aiStatus.referencePack.emptyLocation",
   method: "studio.aiStatus.referencePack.emptyMethod",
   style: "studio.aiStatus.referencePack.emptyStyle",
 };
@@ -505,6 +527,9 @@ export function StudioAiImageReferencePackEditor({
 }: StudioAiImageReferencePackEditorProps) {
   const t = useT();
   const headingId = useId();
+  const [elementRolesExpanded, setElementRolesExpanded] = useState(() =>
+    document.references.some((ref) => ref.role === "prop" || ref.role === "location"),
+  );
   const totalReferenceCount = document.references.length;
 
   const emitReferences = (references: readonly unknown[]) => {
@@ -604,7 +629,9 @@ export function StudioAiImageReferencePackEditor({
       ) : null}
 
       <div className="mt-3 grid min-w-0 grid-cols-1 gap-2.5">
-        {STUDIO_AI_IMAGE_REFERENCE_ROLES.map((role) => (
+        {STUDIO_AI_IMAGE_REFERENCE_ROLES.filter(
+          (role) => elementRolesExpanded || (role !== "prop" && role !== "location"),
+        ).map((role) => (
           <ReferenceRoleSection
             key={role}
             role={role}
@@ -620,6 +647,17 @@ export function StudioAiImageReferencePackEditor({
             onRemove={handleRemove}
           />
         ))}
+        <div>
+          <button
+            type="button"
+            disabled={disabled}
+            aria-expanded={elementRolesExpanded}
+            onClick={() => setElementRolesExpanded((prev) => !prev)}
+            className="min-h-11 rounded-lg border border-line bg-raised/60 px-3 text-xs font-semibold text-fg-2 hover:text-fg disabled:opacity-50"
+          >
+            {elementRolesExpanded ? "소품·장소 참조 역할 접기" : "소품·장소 참조 역할 펼치기 (+2)"}
+          </button>
+        </div>
       </div>
     </section>
   );

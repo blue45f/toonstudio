@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { acquireModalBackgroundElementIsolation } from "@/shared/lib/use-modal-background-inert";
+
 import { activateStudioModalSheet } from "./useStudioModalSheet";
 
 type Listener = EventListenerOrEventListenerObject;
@@ -390,5 +392,25 @@ describe("activateStudioModalSheet", () => {
     fixture.document.dispatch("keydown", keyboardEvent("Escape").event);
     expect(onDismiss).not.toHaveBeenCalled();
     deactivate();
+  });
+
+  it("coordinates reference-counted isolation with acquireModalBackgroundElementIsolation when deactivated first", () => {
+    const fixture = modalFixture();
+    const deactivate = activateStudioModalSheet({
+      dialog: asElement(fixture.dialog),
+      document: asDocument(fixture.document),
+      onDismiss: vi.fn(),
+      root: asElement(fixture.root),
+    });
+    const releaseSecondary = acquireModalBackgroundElementIsolation(asElement(fixture.toolbar));
+    expect(fixture.toolbar.hasAttribute("inert")).toBe(true);
+    expect(fixture.toolbar.getAttribute("aria-hidden")).toBe("true");
+
+    // Deactivating the layout sheet first must not leak `inert`/`aria-hidden` after secondary cleanup.
+    deactivate();
+    expect(fixture.toolbar.hasAttribute("inert")).toBe(true);
+    releaseSecondary();
+    expect(fixture.toolbar.hasAttribute("inert")).toBe(false);
+    expect(fixture.toolbar.getAttribute("aria-hidden")).toBeNull();
   });
 });

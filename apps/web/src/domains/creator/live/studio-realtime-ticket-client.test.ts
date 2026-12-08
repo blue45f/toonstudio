@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { isAbortError } from "@/platform/api-error";
 import {
   StudioRealtimeTicketDeniedError,
 } from "../studio-realtime-provider-runtime";
 import {
+  resetStudioRealtimeTicketCircuit,
   StudioRealtimeHttpTicketIssuer,
 } from "../studio-realtime-ticket-client";
 
@@ -225,5 +227,120 @@ describe("StudioRealtimeHttpTicketIssuer", () => {
       StudioRealtimeTicketDeniedError,
     );
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  afterEach(() => {
+    resetStudioRealtimeTicketCircuit();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("정적 프리뷰(VITE_CATALOG_SOURCE=static)나 데모·단독 모드에서는 요청을 보내기 전에 즉시 로컬 단독 모드로 전환한다", async () => {
+    vi.stubEnv("VITE_CATALOG_SOURCE", "static");
+    vi.stubEnv("VITE_API_BASE", "");
+    vi.stubEnv("VITE_STUDIO_REALTIME_ORIGIN", "");
+
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response("{}", { status: 200 }));
+    const issuer = new StudioRealtimeHttpTicketIssuer({
+      endpoint: "/api/studio-realtime/tickets",
+      fetch,
+    });
+
+    await expect(issuer.issue(request, new AbortController().signal)).rejects.toBeInstanceOf(
+      StudioRealtimeTicketDeniedError,
+    );
+    expect(fetch).not.toHaveBeenCalled();
+
+    const demoIssuer = new StudioRealtimeHttpTicketIssuer({
+      endpoint: "/api/studio-realtime/tickets",
+      fetch,
+      demoPreview: true,
+    });
+    await expect(demoIssuer.issue(request, new AbortController().signal)).rejects.toBeInstanceOf(
+      StudioRealtimeTicketDeniedError,
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("서비스 역량 스냅샷이 realtimeCollaboration=unavailable 이면 /api/studio-realtime/tickets 호출을 생략한다", async () => {
+    const storage = new Map<string, string>([
+      [
+        "toonspectrum:service-capabilities:v1",
+        JSON.stringify({
+          status: "degraded",
+          incidentId: "inc_offline_preview",
+          retryAfterSeconds: 30,
+          checkedAt: new Date().toISOString(),
+          capabilities: {
+            publicCatalog: "available",
+            authSession: "available",
+            communityRead: "unavailable",
+            communityWrite: "unavailable",
+            marketplaceRead: "unavailable",
+            studioLocalEditing: "available",
+            studioProjectRead: "unavailable",
+            studioCloudSave: "unavailable",
+            realtimeCollaboration: "unavailable",
+            publishing: "unavailable",
+            serverAi: "degraded",
+          },
+        }),
+      ],
+    ]);
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, val: string) => storage.set(key, val),
+      removeItem: (key: string) => storage.delete(key),
+    });
+
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response("{}", { status: 200 }));
+    const issuer = new StudioRealtimeHttpTicketIssuer({
+      endpoint: "/api/studio-realtime/tickets",
+      fetch,
+    });
+
+    await expect(issuer.issue(request, new AbortController().signal)).rejects.toBeInstanceOf(
+      StudioRealtimeTicketDeniedError,
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("라우트 언마운트로 호출자 signal이 취소되면 fetch 소켓을 ERR_ABORTED로 끊지 않고 AbortError로 정리한다", async () => {
+    let observedFetchSignal: AbortSignal | undefined;
+    let resolveInFlight!: (res: Response) => void;
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      (_input, init) =>
+        new Promise<Response>((resolve) => {
+          observedFetchSignal = init?.signal ?? undefined;
+          resolveInFlight = resolve;
+        }),
+    );
+    const clearTimeoutSpy = vi.fn();
+    const issuer = new StudioRealtimeHttpTicketIssuer({
+      endpoint: "/api/studio-realtime/tickets",
+      fetch,
+      clearTimeout: clearTimeoutSpy,
+    });
+
+    const unmountController = new AbortController();
+    const pending = issuer.issue(request, unmountController.signal);
+    await Promise.resolve();
+
+    unmountController.abort();
+    const error = await pending.catch((cause: unknown) => cause);
+    expect(isAbortError(error)).toBe(true);
+    expect(clearTimeoutSpy).toHaveBeenCalled();
+    expect(observedFetchSignal?.aborted).toBe(false);
+
+    // 백그라운드 응답이 뒤늦게 도착해도 unhandled rejection이 나지 않고 서킷만 갱신한다.
+    resolveInFlight(new Response(JSON.stringify({ offlineFallback: true }), { status: 200 }));
+    await Promise.resolve();
+  });
+
+  it("isAbortError는 DOMException과 cause 체인의 AbortError를 모두 식별한다", () => {
+    expect(isAbortError(new DOMException("aborted", "AbortError"))).toBe(true);
+    expect(isAbortError({ name: "AbortError" })).toBe(true);
+    expect(isAbortError(new Error("wrapped", { cause: { name: "AbortError" } }))).toBe(true);
+    expect(isAbortError(new Error("network"))).toBe(false);
   });
 });

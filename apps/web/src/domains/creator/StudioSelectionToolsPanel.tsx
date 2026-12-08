@@ -11,6 +11,7 @@ import {
 import { useMemo, useState } from "react";
 import { evaluateShrinkAndReferenceSelectionSummary, type ShrinkTargetBackgroundMode } from "./selection/studio-shrink-selection";
 import { COLOR_RANGE_FUZZINESS_DEFAULT, COLOR_RANGE_FUZZINESS_RANGE, type ColorRangeSample } from "./studio-color-range";
+import { SelectionFeatherEdgeIcon } from "./components/StudioDrawingConceptIcons";
 import { StudioSliderRow, StudioToggleChip } from "./studio-panel-ui";
 import { QUICK_SELECTION_TOLERANCE_DEFAULT, QUICK_SELECTION_TOLERANCE_RANGE } from "./studio-quick-selection";
 import {
@@ -679,7 +680,7 @@ export function StudioSelectionToolsPanel({
       </div>
 
       <StudioSliderRow
-        label="페더"
+        label={<span className="inline-flex items-center gap-1"><SelectionFeatherEdgeIcon /><span>페더</span></span>}
         min={SELECTION_FEATHER_RANGE.min}
         max={SELECTION_FEATHER_RANGE.max}
         step={SELECTION_FEATHER_RANGE.step}
@@ -688,6 +689,7 @@ export function StudioSelectionToolsPanel({
         disabled={busy}
         readout={`${selection?.featherPx ?? 0}px`}
       />
+      <p className="text-xs text-fg-3 [word-break:keep-all]">값이 클수록 선택 테두리가 부드럽게 번져 경계가 자연스러워져요.</p>
 
       <div className="flex flex-wrap items-center gap-1.5">
         <StudioToolHintTarget
@@ -1435,15 +1437,8 @@ export function StudioSelectionToolsPanel({
               preferredSide="left"
               className="flex-1"
             >
-              <button
-                type="button"
-                onClick={onCutToNewLayer}
-                disabled={!canAdjust}
-                className={cn(buttonClass({ size: "sm", variant: "outline" }), "w-full gap-1")}
-                aria-label="선택 영역을 새 레이어로 오려내기"
-              >
-                <Scissors className="size-3.5" aria-hidden />
-                새 레이어로 오려내기
+              <button type="button" onClick={onCutToNewLayer} disabled={!canAdjust} className={cn(buttonClass({ size: "sm", variant: "outline" }), "w-full gap-1")} aria-label="선택 영역을 새 레이어로 오려내기">
+                <Scissors className="size-3.5" aria-hidden />새 레이어로 오려내기
               </button>
             </StudioToolHintTarget>
           </div>

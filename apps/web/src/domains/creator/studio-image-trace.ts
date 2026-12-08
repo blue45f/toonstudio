@@ -1,4 +1,9 @@
 import { tryWasmQuantizeImageTraceLayers } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
+import {
+  getCachedStudioWasmSuiteRuntime,
+  isStudioWasmDrawingToolsAccelerationEnabled,
+} from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import { getCachedExtendedSuiteRuntimeSlot } from "./wasm64-runtime-bridge/wasm64-cached-runtime-slots";
 /**
  * Studio Image Trace — 래스터 이미지 → 채움 벡터 패스 트레이싱 (ArtCraft cat7 T4).
  *
@@ -348,7 +353,43 @@ export function tracePieceToBezierSegments(
   piece: StudioPathBooleanPiece,
   maxError = 1.5,
 ): TraceBezierSegment[] {
-  return fitClosedContourToBezier(flatPointsToBezierPoints(piece.points), { maxError });
+  const pts = flatPointsToBezierPoints(piece.points);
+  const suite = isStudioWasmDrawingToolsAccelerationEnabled()
+    ? (getCachedStudioWasmSuiteRuntime() ?? getCachedExtendedSuiteRuntimeSlot())
+    : null;
+  if (suite && pts.length >= 6) {
+    try {
+      const closedXyp = new Float32Array((pts.length + 1) * 3);
+      for (let i = 0; i < pts.length; i += 1) {
+        closedXyp[i * 3] = pts[i]!.x;
+        closedXyp[i * 3 + 1] = pts[i]!.y;
+        closedXyp[i * 3 + 2] = 1;
+      }
+      closedXyp[pts.length * 3] = pts[0]!.x;
+      closedXyp[pts.length * 3 + 1] = pts[0]!.y;
+      closedXyp[pts.length * 3 + 2] = 1;
+      const vec = suite.vectorizeStrokeCubic(closedXyp, {
+        rdpEpsilon: Math.max(0.15, maxError * 0.25),
+        bezierErrorTolerance: maxError,
+      });
+      if (vec.segmentCount > 0) {
+        const out: TraceBezierSegment[] = [];
+        for (let s = 0; s < vec.segmentCount; s += 1) {
+          const o = s * 10;
+          out.push({
+            p0: { x: vec.segments[o]!, y: vec.segments[o + 1]! },
+            p1: { x: vec.segments[o + 2]!, y: vec.segments[o + 3]! },
+            p2: { x: vec.segments[o + 4]!, y: vec.segments[o + 5]! },
+            p3: { x: vec.segments[o + 6]!, y: vec.segments[o + 7]! },
+          });
+        }
+        return out;
+      }
+    } catch {
+      // WASM 벡터화 실패 시 TS 최소제곱 피팅으로 폴백
+    }
+  }
+  return fitClosedContourToBezier(pts, { maxError });
 }
 
 /** 조각 1개 → 베지어 SVG path data (C 명령). 직선판 tracePieceToSvgPathData 의 곡선판. */

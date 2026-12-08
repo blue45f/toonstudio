@@ -74,7 +74,7 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
       <div className="mx-auto max-w-2xl">
         <div className="flex items-center justify-between">
           <div>
-            <p className="eyebrow text-accent">MESSAGE SETTINGS</p>
+            <p className="eyebrow text-accent">메시지 설정</p>
             <h2 className="mt-1 text-xl font-bold">메시지 설정</h2>
           </div>
           <button type="button" onClick={onClose} className="grid size-10 place-items-center rounded-xl hover:bg-raised" aria-label="설정 닫기">
@@ -105,6 +105,33 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
                   <option value="mutuals">서로 팔로우한 회원</option>
                   <option value="nobody">새 요청 받지 않기</option>
                 </select>
+                <div className="mt-3 grid grid-cols-4 gap-1.5" aria-hidden="true">
+                  {(
+                    [
+                      ["everyone", "1 · 전체"],
+                      ["followers", "2 · 팔로워"],
+                      ["mutuals", "3 · 맞팔로우"],
+                      ["nobody", "4 · 모두 차단"],
+                    ] as const
+                  ).map(([level, label], idx) => {
+                    const activeIndex = ["everyone", "followers", "mutuals", "nobody"].indexOf(preferences.receiveFrom);
+                    const covered = idx <= activeIndex;
+                    return (
+                      <div
+                        key={level}
+                        className={`rounded-lg border px-2 py-1.5 text-center text-[11px] font-semibold [word-break:keep-all] ${
+                          preferences.receiveFrom === level
+                            ? "border-accent bg-accent-soft text-accent"
+                            : covered
+                              ? "border-accent/35 bg-panel text-fg-2"
+                              : "border-line bg-panel/50 text-fg-3"
+                        }`}
+                      >
+                        {label}
+                      </div>
+                    );
+                  })}
+                </div>
                 <label
                   htmlFor="message-read-receipt"
                   aria-label="읽음 표시 공유"

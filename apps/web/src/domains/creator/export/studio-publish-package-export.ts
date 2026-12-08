@@ -4,9 +4,14 @@ import {
   projectStudioAiProvenanceForPublish,
   type StudioAiProvenanceDocument,
 } from "../ai/studio-ai-provenance";
-import { CANVAS_W } from "../studio-assets";
 import { normalizePageReviewState } from "../studio-page-review";
 import { sha256Blob } from "../studio-page-shell-runtime";
+import {
+  buildStudioPublishPreflightInput,
+  collectStudioPublishPreflightProvenance,
+  type StudioPublishEditorialThread,
+  type StudioPublishPreflightSnapshot,
+} from "../runtime-leaves/studio-publish-preflight-input";
 import {
   validateStudioPublishCompliance,
   type StudioPublishComplianceChecklist,
@@ -23,7 +28,6 @@ import {
   validateStudioPublishPreflight,
   type StudioPublishAiProvenance,
   type StudioPublishAiUsage,
-  type StudioPublishPreflightInput,
   type StudioPublishPreflightResult,
   type StudioPublishProfile,
 } from "../studio-publish-preflight";
@@ -40,84 +44,12 @@ registerI18nLocaleEntries("en", { [toolsLoadKey]: "Publishing tools could not lo
  * 캡처 시점의 스냅샷으로 게시 패키지를 만든다.
  * 공동 문서·busy·캡처 완결성·목적지 재검사 순서를 유지한다.
  */
-
-/** 리뷰 스레드에서 편집 검수 카운트만 필요하다 — 구조 타입으로 결합을 줄인다. */
-export interface StudioPublishEditorialThread {
-  readonly resolved: boolean;
-}
-
-export interface StudioPublishPreflightSnapshot {
-  readonly title: string;
-  readonly tagsText: string;
-  readonly publishAiUsage: StudioPublishAiUsage;
-  readonly publishAiDisclosure: string;
-  readonly commentThreads: readonly StudioPublishEditorialThread[];
-}
-
-export function collectStudioPublishPreflightProvenance(
-  sourcePages: readonly PageState[]
-): StudioPublishAiProvenance[] {
-  return sourcePages.flatMap((page) =>
-    page.elements.flatMap((element) => {
-      const provenance: StudioPublishAiProvenance[] = [];
-      if ("aiProvenance" in element && element.aiProvenance) {
-        provenance.push({ ...element.aiProvenance, assetId: `render:${page.id}` });
-      }
-      if (element.type === "frame" && element.storyBeat?.textAiProvenance) {
-        provenance.push({
-          action: "other",
-          assetId: `frame:${page.id}:${element.id}`,
-          ...element.storyBeat.textAiProvenance,
-        });
-      }
-      return provenance;
-    })
-  );
-}
-
-export function buildStudioPublishPreflightInput(
-  snapshot: StudioPublishPreflightSnapshot,
-  provenance: readonly StudioPublishAiProvenance[],
-  sourcePages: readonly PageState[]
-): StudioPublishPreflightInput {
-  const { title, tagsText, publishAiUsage, publishAiDisclosure, commentThreads } = snapshot;
-  return {
-    title,
-    tags: tagsText
-      .split(/[,\s]+/)
-      .map((tag) => tag.trim())
-      .filter(Boolean),
-    pages: sourcePages.map((page) => {
-      const review = normalizePageReviewState(page.review);
-      return {
-        id: page.id,
-        reviewStatus: review.status,
-        reviewLocked: review.locked,
-        images: [
-          {
-            id: `render:${page.id}`,
-            fileName: `${page.id}.png`,
-            mimeType: "image/png",
-            width: CANVAS_W,
-            height: page.canvasH,
-            aiGenerated: page.elements.some(
-              (element) => "aiProvenance" in element && element.aiProvenance?.action === "generated"
-            ),
-          },
-        ],
-      };
-    }),
-    aiContent: {
-      usage: publishAiUsage,
-      disclosure: publishAiDisclosure,
-      provenance,
-    },
-    editorial: {
-      openCommentThreads: commentThreads
-        .filter((thread) => !thread.resolved).length,
-    },
-  };
-}
+export {
+  buildStudioPublishPreflightInput,
+  collectStudioPublishPreflightProvenance,
+  type StudioPublishEditorialThread,
+  type StudioPublishPreflightSnapshot,
+};
 
 export interface StudioPublishPackageExportSnapshot extends StudioPublishPreflightSnapshot {
   readonly pages: readonly PageState[];

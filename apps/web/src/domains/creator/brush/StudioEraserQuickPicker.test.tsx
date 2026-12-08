@@ -96,6 +96,28 @@ describe("StudioEraserQuickPicker", () => {
     expect(title?.parentElement?.className).toContain("min-w-[5rem]");
   });
 
+  it("renders 3 SVG intersection-eraser visual mode cards and reports mode changes without breaking preset buttons", () => {
+    const onModeChange = vi.fn();
+    render(
+      <StudioEraserQuickPicker
+        selectedId="standard-eraser"
+        onSelect={vi.fn()}
+        onVectorEraserModeChange={onModeChange}
+      />,
+    );
+
+    const cardContainer = screen.getByTestId("studio-vector-eraser-mode-cards");
+    for (const mode of ["intersection", "touched", "whole"] as const) {
+      const btn = screen.getByTestId(`eraser-vector-mode-${mode}`);
+      const svg = btn.querySelector(`svg[data-visual-glyph="vector-eraser-${mode}"]`);
+      expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    }
+
+    fireEvent.click(screen.getByTestId("eraser-vector-mode-touched"));
+    expect(onModeChange).toHaveBeenCalledWith("touched");
+    expect(within(cardContainer).getByTestId("eraser-vector-mode-touched").getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("reports the chosen id while leaving selected state controlled by the parent", () => {
     const onSelect = vi.fn();
     const view = render(

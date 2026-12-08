@@ -15,6 +15,8 @@ const INERTIA_MIN_VELOCITY_PX_PER_MS = 0.12;
 const INERTIA_STOP_VELOCITY_PX_PER_MS = 0.025;
 const INERTIA_FRICTION_PER_FRAME = 0.92;
 const INERTIA_FRAME_MS = 16.67;
+const WHEEL_GLIDE_RATE_PER_MS = 0.015;
+const WHEEL_GLIDE_SETTLE_PX = 0.75;
 
 const DRAG_SKIP_SELECTOR =
   'input, textarea, select, option, [contenteditable="true"], [draggable="true"], [data-horizontal-scroll-no-drag]';
@@ -232,6 +234,9 @@ export function attachHorizontalScrollErgonomics(
 
   let wheelTarget: number | null = null;
   let wheelResetAt = 0;
+  let wheelGlideFrameId: number | null = null;
+  let wheelGlideLastTime = 0;
+  let metricsFrameId: number | null = null;
 
   let inertiaFrameId: number | null = null;
   let inertiaVelocity = 0;
@@ -271,8 +276,7 @@ export function attachHorizontalScrollErgonomics(
     }, durationMs);
   };
 
-  const emitMetrics = (force = false): HorizontalScrollMetrics => {
-    const metrics = measureHorizontalScroll(element);
+  const publishMetrics = (metrics: HorizontalScrollMetrics, force = false): HorizontalScrollMetrics => {
     element.dataset.hscrollCanScroll = metrics.canScroll ? "true" : "false";
     element.dataset.hscrollAtStart = metrics.canScrollLeft ? "false" : "true";
     element.dataset.hscrollAtEnd = metrics.canScrollRight ? "false" : "true";
@@ -284,6 +288,29 @@ export function attachHorizontalScrollErgonomics(
     return metrics;
   };
 
+  const emitMetrics = (force = false): HorizontalScrollMetrics => {
+    return publishMetrics(measureHorizontalScroll(element), force);
+  };
+
+  const scheduleEmitMetrics = () => {
+    if (destroyed || metricsFrameId !== null) return;
+    if (typeof window.requestAnimationFrame !== "function") {
+      emitMetrics();
+      return;
+    }
+    metricsFrameId = window.requestAnimationFrame(() => {
+      metricsFrameId = null;
+      if (!destroyed) emitMetrics();
+    });
+  };
+
+  const cancelScheduledMetrics = () => {
+    if (metricsFrameId !== null) {
+      window.cancelAnimationFrame(metricsFrameId);
+      metricsFrameId = null;
+    }
+  };
+
   const stopInertia = () => {
     if (inertiaFrameId !== null) {
       window.cancelAnimationFrame(inertiaFrameId);
@@ -292,9 +319,56 @@ export function attachHorizontalScrollErgonomics(
     inertiaVelocity = 0;
   };
 
+  const stopWheelGlide = () => {
+    if (wheelGlideFrameId !== null) {
+      window.cancelAnimationFrame(wheelGlideFrameId);
+      wheelGlideFrameId = null;
+    }
+  };
+
   const clearWheelTarget = () => {
+    stopWheelGlide();
     wheelTarget = null;
     wheelResetAt = 0;
+  };
+
+  const startWheelGlide = () => {
+    if (wheelGlideFrameId !== null || destroyed) return;
+    wheelGlideLastTime = nowMs();
+
+    const step = (timestamp: number) => {
+      if (destroyed || wheelTarget === null) {
+        wheelGlideFrameId = null;
+        return;
+      }
+      const dt = clamp(timestamp - wheelGlideLastTime, 4, 64);
+      wheelGlideLastTime = timestamp;
+
+      const currentMetrics = measureHorizontalScroll(element);
+      const clampedTarget = clamp(wheelTarget, 0, currentMetrics.maxScrollLeft);
+      const diff = clampedTarget - element.scrollLeft;
+
+      if (Math.abs(diff) <= WHEEL_GLIDE_SETTLE_PX) {
+        element.scrollLeft = clampedTarget;
+        wheelGlideFrameId = null;
+        wheelTarget = null;
+        wheelResetAt = 0;
+        emitMetrics();
+        return;
+      }
+
+      const alpha = 1 - Math.exp(-WHEEL_GLIDE_RATE_PER_MS * dt);
+      const nextLeft = clamp(element.scrollLeft + diff * alpha, 0, currentMetrics.maxScrollLeft);
+      element.scrollLeft = nextLeft;
+      publishMetrics(measureHorizontalScroll({
+        scrollLeft: nextLeft,
+        scrollWidth: currentMetrics.scrollWidth,
+        clientWidth: currentMetrics.clientWidth,
+      }));
+      wheelGlideFrameId = window.requestAnimationFrame(step);
+    };
+
+    wheelGlideFrameId = window.requestAnimationFrame(step);
   };
 
   const startInertia = (initialVelocityPxPerMs: number) => {
@@ -320,7 +394,11 @@ export function attachHorizontalScrollErgonomics(
         (inertiaVelocity > 0 && nextLeft >= currentMetrics.maxScrollLeft);
 
       element.scrollLeft = nextLeft;
-      emitMetrics();
+      publishMetrics(measureHorizontalScroll({
+        scrollLeft: nextLeft,
+        scrollWidth: currentMetrics.scrollWidth,
+        clientWidth: currentMetrics.clientWidth,
+      }));
 
       inertiaVelocity *= Math.pow(INERTIA_FRICTION_PER_FRAME, dt / INERTIA_FRAME_MS);
       if (hitEdge || Math.abs(inertiaVelocity) < INERTIA_STOP_VELOCITY_PX_PER_MS) {
@@ -392,7 +470,11 @@ export function attachHorizontalScrollErgonomics(
     dragVelocity = dragVelocity * 0.45 + instantVelocity * 0.55;
     dragLastX = event.clientX;
     dragLastTime = now;
-    emitMetrics();
+    publishMetrics(measureHorizontalScroll({
+      scrollLeft: nextScrollLeft,
+      scrollWidth: currentMetrics.scrollWidth,
+      clientWidth: currentMetrics.clientWidth,
+    }));
   };
 
   const handlePointerUp = (event: PointerEvent) => {
@@ -449,8 +531,15 @@ export function attachHorizontalScrollErgonomics(
     event.preventDefault();
     wheelTarget = nextTarget;
     wheelResetAt = now + WHEEL_ACCUMULATE_WINDOW_MS;
-    applyHorizontalScrollPosition(element, nextTarget, true);
-    emitMetrics();
+    if (prefersHorizontalReducedMotion()) {
+      stopWheelGlide();
+      applyHorizontalScrollPosition(element, nextTarget, false);
+      emitMetrics();
+      return;
+    }
+    // 네이티브 smooth scrollTo를 휠마다 재시작하면 보간 곡선이 0속도로 초기화돼 끊긴다.
+    // 단일 rAF 목표 추종 루프만으로 누적 휠·관성을 끊김 없이 보간한다.
+    startWheelGlide();
   };
 
   const handleCaptureClick = (event: MouseEvent) => {
@@ -546,11 +635,11 @@ export function attachHorizontalScrollErgonomics(
   };
 
   const handleScroll = () => {
-    emitMetrics();
+    scheduleEmitMetrics();
   };
 
   const handleScrollEnd = () => {
-    clearWheelTarget();
+    if (wheelGlideFrameId === null) clearWheelTarget();
     emitMetrics();
   };
 
@@ -574,7 +663,7 @@ export function attachHorizontalScrollErgonomics(
     typeof ResizeObserver === "undefined"
       ? null
       : new ResizeObserver(() => {
-          emitMetrics();
+          scheduleEmitMetrics();
         });
   resizeObserver?.observe(element);
   if (element.firstElementChild) {
@@ -586,6 +675,7 @@ export function attachHorizontalScrollErgonomics(
   const destroy = () => {
     if (destroyed) return;
     destroyed = true;
+    cancelScheduledMetrics();
     stopInertia();
     clearWheelTarget();
     clearClickSuppression();

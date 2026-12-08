@@ -19,6 +19,28 @@ import { useStudioProjectWorkspace } from "./useStudioProjectWorkspace";
 import { formatNumber } from "@toonstudio/core/format";
 
 type DeliveryView = "publish" | "package" | "archive";
+const DELIVERY_CODE_LABELS: Readonly<Record<string, readonly [string, string]>> = Object.freeze({
+  "preflight-blocked": ["출고 전 규격 점검에서 차단 항목이 발견됐어요.", "Blocking issues were found in export preflight."],
+  "preflight-warning": ["출고 전 규격 점검에서 확인할 주의 사항이 있어요.", "Warnings were found in export preflight."],
+  "rights-blocked": ["사용한 소재 중 상업 이용이 제한된 항목이 있어요.", "Some used assets are blocked for commercial publishing."],
+  "rights-warning": ["사용한 소재의 출처·권리 추가 확인이 필요해요.", "Asset attribution or rights require additional review."],
+  "locale-list-invalid": ["배포 언어 목록을 확인해 주세요.", "Please check the distribution language list."],
+  "metadata-locale-invalid": ["작품 소개의 언어 설정을 확인해 주세요.", "Please check the metadata language setting."],
+  "metadata-unused-locale": ["배포 대상에 없는 언어 소개가 남아 있어요.", "Unused metadata languages remain."],
+  "file-path-duplicate": ["묶음 안에 이름이 겹치는 파일이 있어요.", "Duplicate file names exist in the bundle."],
+  "content-file-missing": ["본문 원고 파일이 포함되지 않았어요.", "Manuscript content file is missing."],
+  "thumbnail-file-missing": ["대표 썸네일 이미지가 빠져 있어요.", "Cover thumbnail image is missing."],
+  "ai-disclosure-missing": ["AI 사용 여부 안내를 확인해 주세요.", "Please confirm AI disclosure details."],
+});
+function formatDeliveryCodeLabel(code: string, bt: (ko: string, en: string) => string): string {
+  const exact = DELIVERY_CODE_LABELS[code];
+  if (exact) return bt(exact[0], exact[1]);
+  if (code.startsWith("locale-blocked:")) return bt(`${code.slice(15)} 언어 배포가 차단됐어요.`, `${code.slice(15)} locale release is blocked.`);
+  if (code.startsWith("locale-review:")) return bt(`${code.slice(14)} 언어 배포는 확인이 필요해요.`, `${code.slice(14)} locale needs review.`);
+  if (code.startsWith("metadata-missing:")) return bt(`${code.slice(17)} 언어 작품 소개가 비어 있어요.`, `Missing metadata for ${code.slice(17)}.`);
+  if (code.startsWith("file-invalid:")) return bt(`${code.slice(13)} 파일 정보를 확인해 주세요.`, `Check file entry ${code.slice(13)}.`);
+  return code;
+}
 
 const CHECKSUM_A = `sha256:${"a".repeat(64)}`;
 const CHECKSUM_B = `sha256:${"b".repeat(64)}`;
@@ -788,15 +810,10 @@ export function StudioProjectDeliveryPanel({
             />
           ) : (
             <>
-              <StatusPanel
-                title={bt(`${platformSpec.name} 게시 패키지`, `${platformSpec.name} publishing package`)}
-                status={packageDeliveryStatus ?? packagePlan.status}
-                description={bt("파일 checksum, 언어별 메타데이터, 사용 권리, 출처와 정책 버전을 함께 보관해요.", "Store checksums, localized metadata, rights, attribution and policy version together.")}
-                locale={locale}
-              />
+              <StatusPanel title={bt(`${platformSpec.name} 게시 패키지`, `${platformSpec.name} publishing package`)} status={packageDeliveryStatus ?? packagePlan.status} description={bt("파일 진위 확인 정보, 언어별 소개, 사용 권리, 출처와 정책 검토일을 함께 보관해요.", "Store file integrity info, localized metadata, rights, attribution and policy version together.")} locale={locale} />
               {platformBlocksDelivery ? (
                 <p className="rounded-xl border border-danger/30 bg-danger-soft/12 px-3 py-2 text-xs text-danger">
-                  {bt("플랫폼 규격 점검을 통과하기 전에는 업로드용 Manifest를 준비 완료로 표시하지 않아요.", "The upload manifest is not marked ready until the platform check passes.")}
+                  {bt("플랫폼 규격 점검을 통과하기 전에는 업로드용 파일 목록 명세서를 준비 완료로 표시하지 않아요.", "The upload file list is not marked ready until the platform check passes.")}
                 </p>
               ) : null}
               <div className="grid gap-3 sm:grid-cols-4">
@@ -806,25 +823,14 @@ export function StudioProjectDeliveryPanel({
                 <Metric label={bt("예상 크기", "Estimated size")} value={`${Math.round((packagePlan.manifest?.totalSizeBytes ?? 0) / 1024 / 1024 * 10) / 10} MB`} />
               </div>
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={!packagePlan.manifest || packageDeliveryStatus === "blocked"}
-                  onClick={() => packagePlan.manifest && downloadJson(
-                    `${projectId}-${platformId}-publish-manifest.json`,
-                    packagePlan.manifest,
-                  )}
-                  className={buttonClass({ className: "gap-2" })}
-                >
+                <button type="button" disabled={!packagePlan.manifest || packageDeliveryStatus === "blocked"} onClick={() => packagePlan.manifest && downloadJson(`${projectId}-${platformId}-publish-manifest.json`, packagePlan.manifest)} className={buttonClass({ className: "gap-2" })}>
                   <Download size={16} aria-hidden="true" />
-                  {bt("패키지 Manifest 받기", "Download package manifest")}
+                  {bt("제출 파일 명세서 받기", "Download file list")}
                 </button>
-                <Link href={`/studio/work/${encodeURIComponent(projectId)}/publish`} className={buttonClass({ variant: "outline", className: "gap-2" })}>
-                  <Send size={16} aria-hidden="true" />
-                  {bt("실제 파일 생성으로", "Create output files")}
-                </Link>
+                <Link href={`/studio/work/${encodeURIComponent(projectId)}/publish`} className={buttonClass({ variant: "outline", className: "gap-2" })}><Send size={16} aria-hidden="true" />{bt("실제 파일 생성으로", "Create output files")}</Link>
               </div>
               {[...packagePlan.blockingCodes, ...packagePlan.warningCodes].map((code) => (
-                <p key={code} className="rounded-xl border border-warning/25 bg-warning-soft/10 px-3 py-2 text-xs text-fg-2">{code}</p>
+                <p key={code} className="rounded-xl border border-warning/25 bg-warning-soft/10 px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">{formatDeliveryCodeLabel(code, bt)}</p>
               ))}
             </>
           )}
@@ -846,14 +852,8 @@ export function StudioProjectDeliveryPanel({
             <Metric label={bt("검증 크기", "Validated size")} value={`${Math.round(archiveValidation.totalSizeBytes / 1024)} KB`} />
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={!archiveValidation.valid || restorePlan.status === "blocked"}
-              onClick={() => downloadJson(`${projectId}-archive-manifest.json`, archiveManifest)}
-              className={buttonClass({ className: "gap-2" })}
-            >
-              <Download size={16} aria-hidden="true" />
-              {bt("보관 Manifest 받기", "Download archive manifest")}
+            <button type="button" disabled={!archiveValidation.valid || restorePlan.status === "blocked"} onClick={() => downloadJson(`${projectId}-archive-manifest.json`, archiveManifest)} className={buttonClass({ className: "gap-2" })}>
+              <Download size={16} aria-hidden="true" />{bt("보관 파일 명세서 받기", "Download archive file list")}
             </button>
             <span className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-success/30 bg-success-soft/12 px-3 text-xs font-bold text-fg-2">
               <CheckCircle2 size={16} className="text-success" aria-hidden="true" />

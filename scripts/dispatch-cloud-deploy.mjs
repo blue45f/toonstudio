@@ -20,9 +20,9 @@ import { fileURLToPath } from "node:url";
 import {
   GITHUB_DEPLOY_ENVIRONMENT,
   GITHUB_REPO_SLUG,
-  isPlaceholderCredentialValue,
   redactSensitiveText,
 } from "./lib/deploy-auth-env.mjs";
+import { printCloudStatus as printCloudStatusImpl } from "./lib/dispatch-cloud-status.mjs";
 import {
   classifyDeployChangedFiles,
   formatDeployScopeLines,
@@ -33,8 +33,6 @@ import {
 import {
   WORKFLOW_DEPLOY_MODES,
   assertSafeDeployArguments,
-  buildCloudflareTokenConflictGuidance,
-  buildCrossLlmDeployBriefing,
   buildSelfHealingExecPath,
   resolveWorkflowModePlan,
 } from "./lib/deploy-manifest-briefing.mjs";
@@ -45,6 +43,119 @@ import { inspectGitHubEnvironmentStatus, verifyCloudflareApiToken } from "./setu
 const MODULE_PATH = realpathSync(fileURLToPath(import.meta.url));
 export const ROOT = resolve(dirname(MODULE_PATH), "..");
 export const CLOUD_DEPLOY_WORKFLOW_FILE = "cloud-production-deploy.yml";
+const GITHUB_API_ORIGIN = "https://api.github.com";
+const GITHUB_WORKFLOW_API_VERSION = "2026-03-10";
+const TLS_CA_ERROR_PATTERN = /x509:|unknown authority|certificate|tls:/iu;
+const SHARED_RETRY_WAIT_ARRAY = new Int32Array(new SharedArrayBuffer(4));
+
+function isTlsCertificateError(error) {
+  const details = [];
+  let current = error;
+  for (let depth = 0; depth < 3 && current; depth += 1) {
+    if (current instanceof Error) {
+      details.push(current.message);
+    } else {
+      details.push(String(current));
+    }
+    if (typeof current === "object" && "stderr" in current) {
+      const stderr = current.stderr;
+      if (typeof stderr === "string") details.push(stderr);
+      else if (Buffer.isBuffer(stderr)) details.push(stderr.toString("utf8"));
+    }
+    current = typeof current === "object" && "cause" in current ? current.cause : null;
+  }
+  return TLS_CA_ERROR_PATTERN.test(details.join("\n"));
+}
+
+function resolveGitHubToken({ rootDir = ROOT, execEnv = process.env, exec = execFileSync } = {}) {
+  const fromEnv = (execEnv?.GH_TOKEN ?? execEnv?.GITHUB_TOKEN ?? "").trim();
+  const token = fromEnv || exec("gh", ["auth", "token"], {
+    cwd: rootDir,
+    env: execEnv,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+  if (!token || /[\r\n"]/u.test(token)) {
+    throw new Error("[deploy:cloud] GitHub REST 폴백용 인증 토큰을 확인하지 못했습니다.");
+  }
+  return token;
+}
+
+function requestGitHubRestViaCurl({
+  endpoint,
+  method = "GET",
+  body = null,
+  apiVersion = GITHUB_WORKFLOW_API_VERSION,
+  rootDir = ROOT,
+  execEnv = process.env,
+  exec = execFileSync,
+}) {
+  const token = resolveGitHubToken({ rootDir, execEnv, exec });
+  const normalizedPath = endpoint.replace(/^\/+/u, "");
+  const url = `${GITHUB_API_ORIGIN}/${normalizedPath}`;
+  const curlConfigLines = [
+    'header = "Accept: application/vnd.github+json"',
+    `header = "X-GitHub-Api-Version: ${apiVersion}"`,
+    `header = "Authorization: Bearer ${token}"`,
+  ];
+  const args = ["--fail", "--silent", "--show-error", "-X", method, "--config", "-"];
+  if (body !== null) {
+    curlConfigLines.push('header = "Content-Type: application/json"');
+    args.push("--data-raw", JSON.stringify(body));
+  }
+  args.push(url);
+  const raw = exec("curl", args, {
+    cwd: rootDir,
+    env: execEnv,
+    input: `${curlConfigLines.join("\n")}\n`,
+    encoding: "utf8",
+    stdio: ["pipe", "pipe", "pipe"],
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  return raw ? JSON.parse(raw) : {};
+}
+
+/**
+ * macOS 등에서 bare `gh` CLI가 x509 인증서 검증에 실패할 때 `gh auth token`과 native `fetch`로
+ * GitHub Actions workflow_dispatch 요청을 보낼 수 있는 비동기 REST 폴백 헬퍼다.
+ */
+export async function dispatchCloudWorkflowViaFetch(
+  fields,
+  {
+    repoSlug = GITHUB_REPO_SLUG,
+    workflowFile = CLOUD_DEPLOY_WORKFLOW_FILE,
+    rootDir = ROOT,
+    execEnv = buildExecEnv(),
+    exec = execFileSync,
+    fetchImpl = globalThis.fetch,
+  } = {},
+) {
+  if (typeof fetchImpl !== "function") {
+    throw new Error("[deploy:cloud] fetch 구현이 없어 GitHub REST 폴백을 실행할 수 없습니다.");
+  }
+  const token = resolveGitHubToken({ rootDir, execEnv, exec });
+  const url = `${GITHUB_API_ORIGIN}/repos/${repoSlug}/actions/workflows/${workflowFile}/dispatches`;
+  const res = await fetchImpl(url, {
+    method: "POST",
+    headers: {
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json",
+      "X-GitHub-Api-Version": GITHUB_WORKFLOW_API_VERSION,
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ ref: "main", inputs: fields }),
+  });
+  if (!res.ok) {
+    throw new Error(`[deploy:cloud] GitHub REST 디스패치 실패 (${res.status})`);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : {};
+}
+
+function defaultSleepSync(ms) {
+  if (ms <= 0) return;
+  Atomics.wait(SHARED_RETRY_WAIT_ARRAY, 0, 0, ms);
+}
 
 function buildExecEnv(baseEnv = process.env) {
   const healed = buildSelfHealingExecPath({ env: baseEnv });
@@ -198,7 +309,21 @@ export function resolveOriginMainSha({
       { cwd: rootDir, env: execEnv, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     ).trim();
     if (/^[0-9a-f]{40}$/u.test(out)) return out;
-  } catch {
+  } catch (error) {
+    if (isTlsCertificateError(error)) {
+      try {
+        const payload = requestGitHubRestViaCurl({
+          endpoint: `repos/${repoSlug}/commits/heads/main`,
+          rootDir,
+          execEnv,
+          exec: execFileImpl,
+        });
+        const restSha = typeof payload?.sha === "string" ? payload.sha.trim() : "";
+        if (/^[0-9a-f]{40}$/u.test(restSha)) return restSha;
+      } catch {
+        // REST 폴백 실패 시 로컬 git ls-remote 폴백
+      }
+    }
     // GitHub API 실패 시 로컬 git ls-remote 폴백
   }
   const lsRemote = execFileImpl("git", ["ls-remote", "origin", "refs/heads/main"], {
@@ -427,48 +552,6 @@ function printHelp(log = console.log) {
   );
 }
 
-async function inspectLocalOAuthAndTokenConflict({
-  rootDir,
-  execEnv,
-  inspectLocalCloudflareOAuthImpl,
-  resolveLocalCloudflareAccountIdImpl,
-  verifyCloudflareApiTokenImpl,
-}) {
-  let resolveAccountId = resolveLocalCloudflareAccountIdImpl;
-  let inspectOAuth = inspectLocalCloudflareOAuthImpl;
-  if (!resolveAccountId || !inspectOAuth) {
-    const mod = await import("./lib/cloudflare-local-oauth.mjs");
-    resolveAccountId ??= mod.resolveLocalCloudflareAccountId;
-    inspectOAuth ??= mod.inspectLocalCloudflareOAuth;
-  }
-  const accountId = resolveAccountId(rootDir, execEnv);
-  const oauthResult = await inspectOAuth({ accountId, env: execEnv });
-  const shellToken = (execEnv.CLOUDFLARE_API_TOKEN || "").trim();
-  const shellApiTokenPresent = Boolean(shellToken);
-  let shellApiTokenValid = null;
-  if (shellApiTokenPresent && accountId) {
-    if (isPlaceholderCredentialValue(shellToken)) {
-      shellApiTokenValid = false;
-    } else {
-      try {
-        const checked = await verifyCloudflareApiTokenImpl(shellToken, accountId);
-        shellApiTokenValid = Boolean(checked?.ok);
-      } catch {
-        shellApiTokenValid = false;
-      }
-    }
-  }
-  return {
-    checked: true,
-    auth: oauthResult.auth ?? "unavailable",
-    accountIdConfigured: Boolean(accountId),
-    workerStatus: oauthResult.workerStatus ?? null,
-    r2Status: oauthResult.r2Status ?? null,
-    shellApiTokenPresent,
-    shellApiTokenValid,
-  };
-}
-
 export async function printCloudStatus({
   rootDir = ROOT,
   execEnv = buildExecEnv(),
@@ -485,138 +568,96 @@ export async function printCloudStatus({
   resolveLocalCloudflareAccountIdImpl,
   verifyCloudflareApiTokenImpl = verifyCloudflareApiToken,
 } = {}) {
-  let originMainSha = null;
-  let originMainError = null;
-  try {
-    originMainSha = resolveOriginMainShaImpl({ rootDir, execEnv });
-  } catch (error) {
-    if (!json) throw error;
-    originMainError = error instanceof Error ? error.message : String(error);
-  }
-  const effectiveSha = targetSha || originMainSha || "";
+  return printCloudStatusImpl({
+    rootDir,
+    execEnv,
+    targetSha,
+    baseSha,
+    localOAuth,
+    json,
+    log,
+    resolveOriginMainShaImpl,
+    inspectGitHubEnvironmentStatusImpl,
+    inspectCommitRequiredGatesImpl,
+    inspectDeployChangeScopeImpl,
+    inspectLocalCloudflareOAuthImpl,
+    resolveLocalCloudflareAccountIdImpl,
+    verifyCloudflareApiTokenImpl,
+  });
+}
 
-  let ghEnv;
-  try {
-    ghEnv = inspectGitHubEnvironmentStatusImpl({ rootDir, execEnv });
-  } catch {
-    ghEnv = { ghReady: false, environmentExists: false, configuredVariables: [], configuredSecrets: [] };
-  }
-
-  let gateInfo = null;
-  if (effectiveSha) {
-    try {
-      gateInfo = inspectCommitRequiredGatesImpl(effectiveSha, { rootDir, execEnv });
-    } catch {
-      gateInfo = null;
-    }
-  }
-
-  let scopeInfo = { unknownScope: true, baseSha: "", baseShaSource: "unavailable", diffSource: "unavailable", scope: null };
-  if (effectiveSha) {
-    try {
-      scopeInfo = inspectDeployChangeScopeImpl({ rootDir, targetSha: effectiveSha, baseSha, execEnv });
-    } catch {
-      scopeInfo = { unknownScope: true, baseSha: "", baseShaSource: "unavailable", diffSource: "unavailable", scope: null };
-    }
-  }
-
-  let localOAuthInfo = null;
-  if (localOAuth) {
-    localOAuthInfo = await inspectLocalOAuthAndTokenConflict({
+function watchWorkflowRunViaRestCurl({
+  runId,
+  watchIntervalSec,
+  rootDir,
+  execEnv,
+  exec,
+  sleepSync = defaultSleepSync,
+  maxPolls = 180,
+}) {
+  const intervalMs = Math.max(5, Number(watchIntervalSec) || 15) * 1000;
+  for (let poll = 0; poll < maxPolls; poll += 1) {
+    const run = requestGitHubRestViaCurl({
+      endpoint: `repos/${GITHUB_REPO_SLUG}/actions/runs/${runId}`,
       rootDir,
       execEnv,
-      inspectLocalCloudflareOAuthImpl,
-      resolveLocalCloudflareAccountIdImpl,
-      verifyCloudflareApiTokenImpl,
+      exec,
     });
-  }
-
-  if (json) {
-    const briefing = buildCrossLlmDeployBriefing({
-      rootDir,
-      originMainSha,
-      originMainError,
-      targetSha,
-      gateInfo,
-      ghEnv,
-      scopeInfo,
-      localOAuthInfo,
-    });
-    log(JSON.stringify(briefing, null, 2));
-    return briefing;
-  }
-
-  log(localOAuth ? "ToonStudio 운영 배포 진단" : "ToonStudio GitHub Actions 배포 상태");
-  log(`• 원격 origin/main 최신 SHA: ${originMainSha}`);
-  if (targetSha && targetSha !== originMainSha) {
-    log(`• 지정한 SHA 일치 여부: 불일치 ❌ (지정=${targetSha})`);
-  }
-  if (gateInfo) {
-    log(
-      `• 필수 CI 체크(${effectiveSha.slice(0, 12)}, ci.yml main push #${gateInfo.runId ?? "없음"} 시도 ${gateInfo.runAttempt ?? "없음"}, ${gateInfo.runStatus}): core=${gateInfo.gates.core}, verify=${gateInfo.gates.verify} (${gateInfo.allGreen ? "배포 가능 ✅" : "대기/실패 ⚠️"})`,
-    );
-  } else {
-    log("• 필수 CI 체크: 조회 실패 (`gh auth login` 상태를 확인하세요)");
-  }
-  for (const line of formatDeployScopeLines({ ...scopeInfo, targetSha: effectiveSha })) {
-    log(line);
-  }
-  if (!ghEnv.ghReady) {
-    log("• GitHub CLI 인증: 미로그인 ⚠️ (`GH_TOKEN` 주입 또는 `gh auth login` 필요)");
-  } else if (!ghEnv.environmentExists) {
-    log(`• GitHub Environment(\`${GITHUB_DEPLOY_ENVIRONMENT}\`): 미생성 ⚠️ (로컬 PC에서 \`pnpm run deploy:auth:sync\` 1회 실행)`);
-  } else {
-    const webReady =
-      ghEnv.configuredVariables.includes("CLOUDFLARE_ACCOUNT_ID")
-      && ghEnv.configuredSecrets.includes("CLOUDFLARE_API_TOKEN");
-    const onpodReady = ghEnv.configuredSecrets.includes("ONPOD_DEPLOY_TOKEN");
-    log(
-      `• 클라우드 정적 웹 배포 준비(Cloudflare): ${webReady ? "준비됨 ✅" : "CLOUDFLARE_API_TOKEN 등록 필요 ⚠️"}`,
-    );
-    log(`• 클라우드 Core API 배포 준비(onpod): ${onpodReady ? "준비됨 ✅" : "ONPOD_DEPLOY_TOKEN 등록 필요 ⚠️"}`);
-    log(`• 등록된 Environment Variables: ${ghEnv.configuredVariables.join(", ") || "없음"}`);
-    log(`• 등록된 Environment Secrets: ${ghEnv.configuredSecrets.join(", ") || "없음"}`);
-  }
-  if (localOAuth && localOAuthInfo) {
-    const { workerStatus, r2Status, shellApiTokenPresent, shellApiTokenValid, accountIdConfigured } = localOAuthInfo;
-    log(`• 로컬 Wrangler OAuth 조회 — Worker 버전 ${workerStatus ?? "미확인"}, R2 객체 ${r2Status ?? "미확인"}`);
-    const localReady = workerStatus === 200 && r2Status === 200;
-    if (localReady) {
-      log("  로컬 웹·R2 배포 명령: pnpm run deploy:web -- --wrangler-oauth");
-    } else {
-      log("  로컬 CLOUDFLARE_ACCOUNT_ID와 Wrangler 로그인, 운영 Worker·R2 조회 권한을 확인하세요.");
+    if (run?.status === "completed") {
+      if (run.conclusion === "success") return;
+      throw new Error(`workflow run ${runId} finished with conclusion=${run.conclusion ?? "unknown"}`);
     }
-    if (shellApiTokenPresent && (shellApiTokenValid === false || localReady)) {
-      const guidance = buildCloudflareTokenConflictGuidance({
-        hasShellToken: true,
-        useLocalOAuth: false,
-        localOAuthReady: localReady,
-        accountIdConfigured,
-      });
-      for (const line of guidance.lines) {
-        log(`  ${line}`);
-      }
-    }
+    sleepSync(intervalMs);
   }
-  return null;
+  throw new Error(`workflow run ${runId} watch timed out`);
 }
 
 /** 응답에서 받은 실행 ID만 추적한다. 응답 유실 시 배포 요청을 다시 보내지 않는다. */
 export function dispatchCloudWorkflow(
   fields,
-  { watch, watchIntervalSec = 15, rootDir = ROOT, execEnv = buildExecEnv(), exec = execFileSync, log = console.log },
+  {
+    watch,
+    watchIntervalSec = 15,
+    rootDir = ROOT,
+    execEnv = buildExecEnv(),
+    exec = execFileSync,
+    log = console.log,
+    sleepSync = defaultSleepSync,
+    maxWatchPolls = 180,
+  },
 ) {
   const options = { cwd: rootDir, env: execEnv };
   const workflowUrl = `https://github.com/${GITHUB_REPO_SLUG}/actions/workflows/${CLOUD_DEPLOY_WORKFLOW_FILE}`;
+  const dispatchEndpoint = `repos/${GITHUB_REPO_SLUG}/actions/workflows/${CLOUD_DEPLOY_WORKFLOW_FILE}/dispatches`;
+  const payload = { ref: "main", inputs: fields };
   let response;
   try {
     const output = exec("gh", [
-      "api", "--method", "POST", "-H", "X-GitHub-Api-Version: 2026-03-10",
-      `repos/${GITHUB_REPO_SLUG}/actions/workflows/${CLOUD_DEPLOY_WORKFLOW_FILE}/dispatches`, "--input", "-",
-    ], { ...options, encoding: "utf8", input: JSON.stringify({ ref: "main", inputs: fields }), stdio: ["pipe", "pipe", "pipe"] });
+      "api", "--method", "POST", "-H", `X-GitHub-Api-Version: ${GITHUB_WORKFLOW_API_VERSION}`,
+      dispatchEndpoint, "--input", "-",
+    ], { ...options, encoding: "utf8", input: JSON.stringify(payload), stdio: ["pipe", "pipe", "pipe"] });
     response = JSON.parse(output);
-  } catch {
-    throw new Error(`[deploy:cloud] 배포 요청 결과를 확인하지 못했습니다. 재실행 전에 실행 기록을 확인하세요. ${workflowUrl}`);
+  } catch (error) {
+    if (isTlsCertificateError(error)) {
+      try {
+        response = requestGitHubRestViaCurl({
+          endpoint: dispatchEndpoint,
+          method: "POST",
+          body: payload,
+          rootDir,
+          execEnv,
+          exec,
+        });
+      } catch (fallbackError) {
+        throw new Error(`[deploy:cloud] 배포 요청 결과를 확인하지 못했습니다. 재실행 전에 실행 기록을 확인하세요. ${workflowUrl}`, {
+          cause: fallbackError,
+        });
+      }
+    } else {
+      throw new Error(`[deploy:cloud] 배포 요청 결과를 확인하지 못했습니다. 재실행 전에 실행 기록을 확인하세요. ${workflowUrl}`, {
+        cause: error,
+      });
+    }
   }
   const id = response?.workflow_run_id;
   if (!Number.isSafeInteger(id) || id <= 0) {
@@ -631,8 +672,28 @@ export function dispatchCloudWorkflow(
         ["run", "watch", String(id), "--repo", GITHUB_REPO_SLUG, "--exit-status", "--interval", String(watchIntervalSec)],
         { ...options, stdio: "inherit" },
       );
-    } catch {
-      throw new Error(`[deploy:cloud] 배포 작업의 성공을 확인하지 못했습니다. 현재 상태와 실패 단계를 확인하세요. ${runUrl}`);
+    } catch (watchError) {
+      if (isTlsCertificateError(watchError)) {
+        try {
+          watchWorkflowRunViaRestCurl({
+            runId: id,
+            watchIntervalSec,
+            rootDir,
+            execEnv,
+            exec,
+            sleepSync,
+            maxWatchPolls,
+          });
+          return runUrl;
+        } catch (restWatchError) {
+          throw new Error(`[deploy:cloud] 배포 작업의 성공을 확인하지 못했습니다. 현재 상태와 실패 단계를 확인하세요. ${runUrl}`, {
+            cause: restWatchError,
+          });
+        }
+      }
+      throw new Error(`[deploy:cloud] 배포 작업의 성공을 확인하지 못했습니다. 현재 상태와 실패 단계를 확인하세요. ${runUrl}`, {
+        cause: watchError,
+      });
     }
   }
   return runUrl;

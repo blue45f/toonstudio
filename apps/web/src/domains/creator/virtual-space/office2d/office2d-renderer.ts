@@ -18,7 +18,9 @@ import {
   office2dActorBlink,
   office2dActorBob,
   office2dActorFrame,
+  office2dActorGaitKinematics,
   office2dActorOpacity,
+  paintOffice2dActorMoodBadge,
   type Office2dActor,
 } from "./office2d-actors";
 import { OFFICE2D_ACTOR_HEIGHT, OFFICE2D_FOOT_RATIO, office2dActorFoot, office2dActorRestTransform } from "./office2d-actor-geometry";
@@ -33,16 +35,9 @@ import { drawOffice2dKeycap, drawOffice2dOverlay, planOffice2dOverlay, type Offi
 import type { Office2dParticles } from "./office2d-particles";
 import { office2dPoseFrame } from "./office2d-poses";
 import {
-  office2dRoundRect,
-  paintOffice2dFallbackActor,
-  paintOffice2dFallbackObject,
-  paintOffice2dFloor,
-  paintOffice2dLowWall,
-  paintOffice2dNorthWall,
-  paintOffice2dShadow,
-  paintOffice2dWallShade,
-  paintOffice2dWallSign,
-  type Office2dCanvas2D,
+  office2dRoundRect, paintOffice2dFallbackActor, paintOffice2dFallbackObject,
+  paintOffice2dFloor, paintOffice2dLowWall, paintOffice2dNorthWall, paintOffice2dShadow,
+  paintOffice2dWallShade, paintOffice2dWallSign, type Office2dCanvas2D,
 } from "./office2d-procedural-art";
 import type { Office2dScene, Office2dSceneObject, Office2dWall } from "./office2d-scene";
 import {
@@ -190,9 +185,23 @@ export class Office2dRenderer {
     this.roomStep = new Map(scene.rooms.map((room) => [room.id, room.pipelineStep] as const));
   }
 
-  /** 이미지가 늦게 도착하면 바닥 캐시(러그·배경)를 다시 굽는다. */
+  /** 이미지가 늦게 도착하거나 배율이 바뀌면 기존 오프스크린 청크 캔버스 메모리를 명시적으로 해제한다. */
+  private releaseChunks(): void {
+    for (const surface of this.chunks.values()) {
+      if (!surface) continue;
+      const canvas = surface.canvas as { width?: number; height?: number };
+      if (typeof canvas.width === "number") canvas.width = 0;
+      if (typeof canvas.height === "number") canvas.height = 0;
+    }
+    this.chunks.clear();
+  }
+
   invalidateFloor(): void {
-    this.chunks = new Map();
+    this.releaseChunks();
+  }
+
+  dispose(): void {
+    this.releaseChunks();
   }
 
   render(ctx: Office2dCanvas2D, frame: Office2dRenderFrame): void {
@@ -212,7 +221,7 @@ export class Office2dRenderer {
     this.actorSmoothing.beginFrame(frame.time, frame.now, frame.reducedMotion);
     // 이름표 자리를 먼저 정해(측정만) 겹치는 벽 명판을 흐리게 그릴 수 있게 한다.
     const overlay = planOffice2dOverlay(ctx, frame);
-    this.drawFloor(ctx, visible, scale, frame.language, frame.spaceTheme);
+    this.drawFloor(ctx, visible, scale, viewport, pixelRatio, camera, frame.language, frame.spaceTheme);
     paintOffice2dRoomAmbientEffects(ctx, this.scene, visible, frame.time, frame.reducedMotion, (url) => this.host.image(url));
     frame.extensions?.drawFloorTileEffects(ctx, frame.tileEffects, visible, frame.time, frame.reducedMotion);
     this.drawPortals(ctx, frame);
@@ -222,30 +231,15 @@ export class Office2dRenderer {
     this.drawShadows(ctx, frame, visible);
     this.drawSorted(ctx, frame, visible, overlay.boxes);
     this.actorSmoothing.endFrame();
-    frame.extensions?.drawPlacedFixturesAndDecor(
-      ctx,
-      frame.placedFixtures,
-      frame.decorations,
-      visible,
-      frame.language,
-      (sprite, x, y, width, tone) => this.drawObjectSprite(ctx, sprite, undefined, x, y, width, undefined, tone, false),
-    );
+    frame.extensions?.drawPlacedFixturesAndDecor(ctx, frame.placedFixtures, frame.decorations, visible, frame.language,
+      (sprite, x, y, width, tone) => this.drawObjectSprite(ctx, sprite, undefined, x, y, width, undefined, tone, false));
     this.drawGuides(ctx, frame, selfActor);
     if (!frame.reducedMotion) frame.particles.draw(ctx);
     this.drawLighting(ctx, frame, visible);
     paintOffice2dPrivateRoomFocus(ctx, this.scene, selfActor, visible, frame.reducedMotion);
     if (schematic) {
-      paintOffice2dSchematicOverlay(
-        ctx,
-        this.scene,
-        frame.actors,
-        frame.selfId,
-        frame.language,
-        frame.extensions?.claimedSeatId ?? null,
-      );
-      if (frame.destination && selfActor) {
-        paintOffice2dRouteGuide(ctx, selfActor, frame.waypoints ?? [], frame.destination, visible, camera.zoom, frame.time, frame.reducedMotion);
-      }
+      paintOffice2dSchematicOverlay(ctx, this.scene, frame.actors, frame.selfId, frame.language, frame.extensions?.claimedSeatId ?? null);
+      if (frame.destination && selfActor) paintOffice2dRouteGuide(ctx, selfActor, frame.waypoints ?? [], frame.destination, visible, camera.zoom, frame.time, frame.reducedMotion);
     }
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     if (frame.viewVeil !== undefined && frame.viewVeil > 0.01) {
@@ -257,23 +251,22 @@ export class Office2dRenderer {
     this.drawOverlay(ctx, frame, overlay);
   }
 
-  private drawFloor(
-    ctx: Office2dCanvas2D,
-    visible: ReturnType<Office2dCamera["visibleRect"]>,
-    scale: number,
-    language: "ko" | "en" = "ko",
-    spaceTheme?: StudioSpaceThemeKey | null,
-  ): void {
-    const bucket = Math.max(1, Math.min(2.5, Math.ceil(scale * 2) / 2));
+  private drawFloor(ctx: Office2dCanvas2D, visible: ReturnType<Office2dCamera["visibleRect"]>, scale: number, viewport: { readonly width: number; readonly height: number }, pixelRatio: number, camera: Office2dCamera, language: "ko" | "en" = "ko", spaceTheme?: StudioSpaceThemeKey | null): void {
+    const bucket = Math.max(1, Math.min(4, Math.ceil(scale * 2) / 2));
     if (bucket !== this.chunkScale || spaceTheme !== this.chunkTheme) {
       this.chunkScale = bucket;
       this.chunkTheme = spaceTheme;
-      this.chunks = new Map();
+      this.releaseChunks();
     }
     const x0 = Math.max(0, Math.floor(visible.minX / CHUNK));
     const y0 = Math.max(0, Math.floor(visible.minY / CHUNK));
     const x1 = Math.min(Math.ceil(this.scene.width / CHUNK) - 1, Math.floor(visible.maxX / CHUNK));
     const y1 = Math.min(Math.ceil(this.scene.height / CHUNK) - 1, Math.floor(visible.maxY / CHUNK));
+    const prevSmoothing = ctx.imageSmoothingEnabled;
+    const overlap = 1 / Math.max(0.5, scale);
+    ctx.save();
+    ctx.setTransform(scale, 0, 0, scale, Math.round((viewport.width / 2 - camera.x * camera.zoom) * pixelRatio), Math.round((viewport.height / 2 - camera.y * camera.zoom) * pixelRatio));
+    ctx.imageSmoothingEnabled = false;
     for (let cy = y0; cy <= y1; cy += 1) {
       for (let cx = x0; cx <= x1; cx += 1) {
         const key = `${cx}:${cy}:${language}:${spaceTheme ?? "default"}`;
@@ -281,22 +274,25 @@ export class Office2dRenderer {
         if (surface === undefined) {
           surface = this.host.createSurface(Math.ceil(CHUNK * bucket), Math.ceil(CHUNK * bucket));
           if (surface) {
+            surface.context.imageSmoothingEnabled = false;
             surface.context.setTransform(bucket, 0, 0, bucket, -cx * CHUNK * bucket, -cy * CHUNK * bucket);
             this.paintFloorArea(surface.context, cx * CHUNK, cy * CHUNK, language, spaceTheme);
           }
           this.chunks.set(key, surface);
         }
-        if (surface) ctx.drawImage(surface.canvas, cx * CHUNK, cy * CHUNK, CHUNK, CHUNK);
+        if (surface) ctx.drawImage(surface.canvas, cx * CHUNK, cy * CHUNK, CHUNK + overlap, CHUNK + overlap);
         else {
           ctx.save();
           ctx.beginPath();
-          ctx.rect(cx * CHUNK, cy * CHUNK, CHUNK, CHUNK);
+          ctx.rect(cx * CHUNK, cy * CHUNK, CHUNK + overlap, CHUNK + overlap);
           ctx.clip();
           this.paintFloorArea(ctx, cx * CHUNK, cy * CHUNK, language, spaceTheme);
           ctx.restore();
         }
       }
     }
+    ctx.restore();
+    ctx.imageSmoothingEnabled = prevSmoothing;
   }
 
   private paintFloorArea(
@@ -422,15 +418,16 @@ export class Office2dRenderer {
       if (!inside(actor, visible) || actor.seat) continue;
       const smooth = this.actorSmoothing.resolveActor(actor, actor.id === frame.selfId);
       const bob = office2dActorBob(actor, frame.time, frame.reducedMotion);
+      const gait = office2dActorGaitKinematics(actor, frame.time, frame.reducedMotion);
       const actorAlpha = office2dActorOpacity(actor, frame.now);
-      const isGhost = actor.id === frame.selfId && frame.ghost;
       const contact = resolveStudioHdGroundContactSpec({
-        tier: "ultra", moving: actor.moving, seated: false, ghost: isGhost,
+        tier: "ultra", moving: actor.moving, seated: false, ghost: actor.id === frame.selfId && frame.ghost,
         reducedMotion: frame.reducedMotion, distance: actor.stride, stride: OFFICE2D_GAIT_DISTANCE,
       });
       if (!contact.visible) continue;
-      paintOffice2dShadow(ctx, smooth.x, smooth.y + 1.5, 17 * bob.shadowScale * contact.penumbraScaleX, 6.2 * bob.shadowScale, contact.penumbraAlpha * actorAlpha);
-      paintOffice2dShadow(ctx, smooth.x, smooth.y + 0.8, contact.coreWidth * 0.52 * bob.shadowScale, contact.coreHeight * 0.55 * bob.shadowScale, contact.coreAlpha * actorAlpha);
+      const sScale = bob.shadowScale * gait.shadowBreathScale;
+      paintOffice2dShadow(ctx, smooth.x, smooth.y + 1.5, 17 * sScale * contact.penumbraScaleX, 6.2 * sScale, contact.penumbraAlpha * actorAlpha);
+      paintOffice2dShadow(ctx, smooth.x, smooth.y + 0.8, contact.coreWidth * 0.52 * sScale, contact.coreHeight * 0.55 * sScale, contact.coreAlpha * actorAlpha);
     }
   }
 
@@ -574,6 +571,7 @@ export class Office2dRenderer {
     const walkImage = generatedWalkImage ?? (workImage ? null : this.host.image(office2dLegacyCharacterUrl(actor.character)));
     // 작업 자세 시트가 없으면(로딩 실패) 보행 시트의 같은 방향 정지 프레임으로 대신한다.
     const bob = office2dActorBob(actor, frame.time, frame.reducedMotion || lying);
+    const gait = office2dActorGaitKinematics(actor, frame.time, frame.reducedMotion || lying);
     const foot = seated ? office2dActorFoot(actor) : { x: smooth.x, y: smooth.y };
     const footX = foot.x + emoteTransform.offsetX + rest.offsetX;
     const footY = (seated ? foot.y : smooth.y + 3) + rest.offsetY;
@@ -582,11 +580,12 @@ export class Office2dRenderer {
     ctx.globalAlpha = opacity;
     paintOffice2dActorSpatialAura(ctx, actor, frame, frame.actors);
     if (actor.id === frame.selfId && !seated) {
+      const ringScale = bob.shadowScale * gait.shadowBreathScale;
       ctx.strokeStyle = avatarProfile?.accent ?? actor.accent;
       ctx.lineWidth = 2;
       ctx.globalAlpha = opacity * (frame.reducedMotion ? 0.7 : 0.55 + Math.sin(frame.time * 3) * 0.2);
       ctx.beginPath();
-      ctx.ellipse(smooth.x, smooth.y + 1, 17 * bob.shadowScale, 6.5 * bob.shadowScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(smooth.x, smooth.y + 1, 17 * ringScale, 6.5 * ringScale, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = opacity;
     }
@@ -597,8 +596,8 @@ export class Office2dRenderer {
       ctx.ellipse(footX, footY - 2, 18, 7, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
-    const rawTilt = (!seated && !workImage ? bob.tiltRad : 0) + emoteTransform.tiltRad + rest.tiltRad;
-    const smoothedPose = this.actorSmoothing.smoothPose(actor.id, rawTilt, bob.offsetY + emoteTransform.offsetY, lying || seated);
+    const rawTilt = (!seated && !workImage ? bob.tiltRad + gait.walkLeanRad : 0) + emoteTransform.tiltRad + rest.tiltRad;
+    const smoothedPose = this.actorSmoothing.smoothPose(actor.id, rawTilt, bob.offsetY + gait.bodyBounceY + gait.idleBreathOffsetY + emoteTransform.offsetY, lying || seated);
     const anchorY = footY + smoothedPose.bobOffsetY;
     const reaction = lying ? null : resolveOffice2dStandingExpression(poseActor, pose, frame, (url) => this.host.image(url));
     const image = reaction?.image ?? workImage ?? walkImage;
@@ -648,6 +647,7 @@ export class Office2dRenderer {
       try {
         ctx.translate(footX, anchorY);
         ctx.rotate(tilt);
+        if (!lying) ctx.scale(gait.turnPivotScaleX, gait.idleBreathScale);
         ctx.drawImage(image, source.x, source.y, source.width, source.height,
           -width / 2 + target.x / 128 * width, -drawHeight * FOOT_RATIO + target.y / 192 * drawHeight,
           target.width / 128 * width, target.height / 192 * drawHeight);
@@ -656,7 +656,8 @@ export class Office2dRenderer {
       ctx.save();
       ctx.translate(footX, anchorY);
       ctx.rotate(tilt);
-      paintOffice2dFallbackActor(ctx, 0, 0, height, actor.accent, effectiveFacing, actor.stride / 10);
+      if (!lying) ctx.scale(gait.turnPivotScaleX, gait.idleBreathScale);
+      paintOffice2dFallbackActor(ctx, 0, 0, height, actor.accent, effectiveFacing, actor.stride / 10, { moving: actor.moving || actor.gaitBlend > 0.08, mood: actor.mood, gait });
       ctx.restore();
     }
 
@@ -687,24 +688,14 @@ export class Office2dRenderer {
       ctx.restore();
     }
 
-    if (avatarProfile) paintOffice2dAvatarAccessory(ctx, avatarProfile, {
-      facing: activeFacing, footX, footY: anchorY, width,
-      height: drawHeight, tiltRad: tilt, offset: accessoryOffset,
-    });
+    if (avatarProfile) paintOffice2dAvatarAccessory(ctx, avatarProfile, { facing: activeFacing, footX, footY: anchorY, width, height: drawHeight, tiltRad: tilt, offset: accessoryOffset });
+    paintOffice2dActorMoodBadge(ctx, actor, footX, anchorY, frame.time, frame.reducedMotion);
     ctx.globalAlpha = 1;
   }
 
   private drawGuides(ctx: Office2dCanvas2D, frame: Office2dRenderFrame, self: Office2dActor | null): void {
     const occupiedSeats = new Set(frame.actors.flatMap((actor) => (actor.seat ? [actor.seat.id] : [])));
-    paintOffice2dDoorwayAndSeatPreview(
-      ctx,
-      this.scene,
-      self,
-      occupiedSeats,
-      frame.reducedMotion ? 0 : frame.time,
-      frame.language,
-      frame.extensions?.claimedSeatId ?? null,
-    );
+    paintOffice2dDoorwayAndSeatPreview(ctx, this.scene, self, occupiedSeats, frame.reducedMotion ? 0 : frame.time, frame.language, frame.extensions?.claimedSeatId ?? null);
     const activeObject =
       (frame.nearbyInteractionId ? this.interactionObjects.get(frame.nearbyInteractionId) : null) ??
       (self ? findOffice2dActionableObjectAhead(this.scene.objects, self) : null);

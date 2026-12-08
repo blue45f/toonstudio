@@ -384,7 +384,7 @@ export function StudioReviewPanel({
       });
       archiveStudioReviewSession(window.localStorage, projectId, transition.previous);
       const archived = archiveStudioReviewSession(window.localStorage, projectId, transition.next);
-      if (persist(transition.next, bt("수정본을 새 리비전으로 재제출했어요. 기존 승인 없이 0부터 재검수해요.", "Resubmitted as a new revision. Approvals reset to 0."))) {
+      if (persist(transition.next, bt("수정본을 새 검수 버전으로 재제출했어요. 기존 승인 없이 0부터 재검수해요.", "Resubmitted as a new review version. Approvals reset to 0."))) {
         setHistory(archived);
       }
     } catch (cause) {
@@ -404,7 +404,7 @@ export function StudioReviewPanel({
         now,
       );
       setHistory(archived);
-      setMessage(bt("현재 검수·원고 스냅샷을 이력 보관함에 저장했어요.", "Saved current review snapshot to history."));
+      setMessage(bt("현재 검수·원고 버전을 이력 보관함에 저장했어요.", "Saved current review version to history."));
       setError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Checkpoint could not be saved.");

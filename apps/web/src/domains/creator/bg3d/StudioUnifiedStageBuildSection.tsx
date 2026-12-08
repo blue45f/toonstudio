@@ -1,9 +1,13 @@
 "use no memo";
-import { Compass, Info, Layers, RotateCcw, Upload } from "lucide-react";
+import { Box, Compass, Info, Layers, RotateCcw, Upload } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import {
+  STAGE_BLOCKOUT_PRIMITIVES,
+  type StageBlockoutPrimitiveSpec,
+} from "./studio-bg3d-camera-matrix";
 import {
   STUDIO_STAGE_QUICK_PROP_CATALOG,
   type StudioStageActorCatalogEntry,
@@ -82,8 +86,52 @@ export function StudioUnifiedStageBuildSection({
     }
   };
 
+  const handleSpawnBlockoutPrimitive = (spec: StageBlockoutPrimitiveSpec) => {
+    if (busy) return;
+    if ((spec.overrideScale || spec.overridePosition || spec.overrideColor) && typeof h.addGeneratedParts === "function") {
+      (h.addGeneratedParts as (factory: (count: number) => readonly Record<string, unknown>[]) => unknown)((count) => [{
+        id: `prim-blockout-${spec.id}-${count + 1}`,
+        kind: spec.schemaKind,
+        name: bt(spec.labelKo, spec.labelEn),
+        position: [...(spec.overridePosition ?? [0, 0.5, 0])],
+        rotation: [0, 0, 0],
+        scale: [...(spec.overrideScale ?? [1, 1, 1])],
+        color: spec.overrideColor ?? "#9eb8d0",
+      }]);
+    } else if (typeof h.addPrimitive === "function") {
+      (h.addPrimitive as (kind: string) => void)(spec.schemaKind);
+    } else {
+      return;
+    }
+    onNotice(bt(`기본 도형 “${spec.labelKo}”을(를) 3D 무대에 추가했어요.`, `Added primitive "${spec.labelEn}".`));
+  };
+
   return (
     <div className="divide-y divide-line">
+      <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-primitives-heading">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 id="unified-stage-primitives-heading" className="inline-flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
+            <Box size={13} className="text-accent" aria-hidden />
+            {bt("기본 도형 블럭아웃 9종", "9 Blockout Primitives")}
+          </h3>
+          <span className="text-xs text-fg-3">{bt("배치·대체", "Blockout")}</span>
+        </div>
+        <div className="grid grid-cols-3 gap-1.5" data-testid="unified-stage-primitive-palette">
+          {STAGE_BLOCKOUT_PRIMITIVES.map((spec) => (
+            <button
+              key={spec.id}
+              type="button"
+              disabled={busy}
+              data-testid={`unified-primitive-${spec.id}`}
+              onClick={() => handleSpawnBlockoutPrimitive(spec)}
+              className="min-h-11 rounded-lg border border-line bg-card px-2 py-1.5 text-center text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:bg-raised hover:text-fg disabled:opacity-45 [word-break:keep-all]"
+            >
+              {bt(spec.labelKo.split(" · ")[1] ?? spec.labelEn, spec.labelEn)}
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-rooms-heading">
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 id="unified-stage-rooms-heading" className="text-xs font-bold text-fg [word-break:keep-all]">

@@ -442,7 +442,7 @@ export function StudioMusicLibrarySection({
           {translateCurrentStaticSourceText(
             "domains.creator.music.StudioMusicPage",
             "ko",
-            "음악을 만든 후 MP3와 제작 정보를 별도로 보관하세요. 작품에 연결해 만든 곡은 위 게시 연결에서 직접 호스팅한 지속적인 HTTPS MP3 주소를 저장하면 효과툰 독자용 BGM으로 이어져요. 사이트 전역 OST 승격은 별도 운영 검수를 거쳐요.",
+            "음악을 만든 후 MP3와 제작 정보를 별도로 보관하세요. 작품에 연결해 만든 곡은 위 게시 연결에서 웹에서 열 수 있는 보안 주소(HTTPS MP3)를 저장하면 효과툰 독자용 BGM으로 이어져요. 사이트 전역 OST 승격은 별도 운영 검수를 거쳐요.",
           )}
         </p>
         <a

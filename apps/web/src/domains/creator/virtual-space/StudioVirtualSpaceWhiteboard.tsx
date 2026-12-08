@@ -15,6 +15,8 @@ import {
   Wrench,
 } from "lucide-react";
 import {
+  useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -24,14 +26,28 @@ import {
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import type { StudioLiveDirectPort } from "../live/studio-live-direct-port";
 
 import {
   STUDIO_P2P_BOARD_COLORS,
+  STUDIO_P2P_BOARD_MAX_POINTS,
   type StudioP2pBoardColor,
   type StudioP2pBoardEntity,
   type StudioP2pBoardPoint,
   type StudioP2pBoardSnapshot,
 } from "./studio-virtual-space-p2p-board";
+
+export interface StudioWhiteboardLiveStroke {
+  readonly strokeId: string;
+  readonly ownerSessionId: string;
+  readonly color: StudioP2pBoardColor;
+  readonly width: number;
+  readonly points: readonly StudioP2pBoardPoint[];
+}
+
+export interface StudioWhiteboardStrokeProgress extends StudioWhiteboardLiveStroke {
+  readonly active: boolean;
+}
 
 export interface StudioVirtualSpaceWhiteboardProps {
   readonly snapshot: StudioP2pBoardSnapshot;
@@ -43,6 +59,10 @@ export interface StudioVirtualSpaceWhiteboardProps {
     color: StudioP2pBoardColor,
     width?: number,
   ) => string | null;
+  readonly onStrokeProgress?: (progress: StudioWhiteboardStrokeProgress) => void;
+  readonly remoteLiveStrokes?: readonly StudioWhiteboardLiveStroke[];
+  readonly liveChannelScopeId?: string;
+  readonly directPort?: StudioLiveDirectPort | null;
   readonly onNote: (
     x: number,
     y: number,
@@ -54,6 +74,42 @@ export interface StudioVirtualSpaceWhiteboardProps {
   /** true이면 도킹(축소) 모드, false이면 풀스크린 모드. */
   readonly docked?: boolean;
   readonly onToggleDock?: () => void;
+}
+
+const WHITEBOARD_LIVE_WIRE = "toonstudio-whiteboard-live-stroke-v1";
+const WHITEBOARD_STREAM_THROTTLE_MS = 32;
+
+function createLiveStrokeId(): string {
+  const uuid = globalThis.crypto?.randomUUID?.();
+  return uuid ? `wb-live-${uuid}` : `wb-live-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function parseWhiteboardLiveMessage(
+  raw: unknown,
+  expectedScopeId: string,
+): StudioWhiteboardStrokeProgress | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const msg = raw as Record<string, unknown>;
+  if (msg.wire !== WHITEBOARD_LIVE_WIRE || msg.scopeId !== expectedScopeId) return null;
+  if (typeof msg.strokeId !== "string" || typeof msg.ownerSessionId !== "string") return null;
+  if (typeof msg.color !== "string" || !STUDIO_P2P_BOARD_COLORS.includes(msg.color as StudioP2pBoardColor)) return null;
+  if (typeof msg.width !== "number" || !Number.isFinite(msg.width) || msg.width < 1 || msg.width > 20) return null;
+  if (typeof msg.active !== "boolean" || !Array.isArray(msg.points) || msg.points.length > STUDIO_P2P_BOARD_MAX_POINTS) return null;
+  const points: StudioP2pBoardPoint[] = [];
+  for (const pt of msg.points) {
+    if (!pt || typeof pt !== "object") return null;
+    const p = pt as Record<string, unknown>;
+    if (typeof p.x !== "number" || typeof p.y !== "number" || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+    points.push({ x: p.x, y: p.y });
+  }
+  return {
+    strokeId: msg.strokeId,
+    ownerSessionId: msg.ownerSessionId,
+    color: msg.color as StudioP2pBoardColor,
+    width: msg.width,
+    points,
+    active: msg.active,
+  };
 }
 
 type WhiteboardTool = "pen" | "eraser" | "note";
@@ -288,6 +344,10 @@ export function StudioVirtualSpaceWhiteboard({
   selfSessionId,
   authorNameOf,
   onStroke,
+  onStrokeProgress,
+  remoteLiveStrokes,
+  liveChannelScopeId = "default",
+  directPort,
   onNote,
   onRemove,
   onClearOwn,
@@ -300,10 +360,89 @@ export function StudioVirtualSpaceWhiteboard({
   const [penWidth, setPenWidth] = useState<number>(5);
   const [noteText, setNoteText] = useState("");
   const [draft, setDraft] = useState<readonly StudioP2pBoardPoint[]>([]);
+  const [channelLiveStrokes, setChannelLiveStrokes] = useState<Readonly<Record<string, StudioWhiteboardLiveStroke>>>({});
   const draftRef = useRef<readonly StudioP2pBoardPoint[]>([]);
+  const activeStrokeIdRef = useRef<string>(createLiveStrokeId());
+  const lastStreamAtRef = useRef(0);
+  const channelRef = useRef<BroadcastChannel | null>(null);
   const drawing = useRef(false);
   const boardRef = useRef<SVGSVGElement>(null);
   const noteInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const channel = typeof BroadcastChannel !== "undefined"
+      ? new BroadcastChannel(`toonstudio:whiteboard-live:${liveChannelScopeId}`)
+      : null;
+    channelRef.current = channel;
+    const applyInbound = (raw: unknown) => {
+      const parsed = parseWhiteboardLiveMessage(raw, liveChannelScopeId);
+      if (!parsed || parsed.ownerSessionId === selfSessionId) return;
+      const key = `${parsed.ownerSessionId}:${parsed.strokeId}`;
+      setChannelLiveStrokes((prev) => {
+        if (!parsed.active) {
+          if (!(key in prev)) return prev;
+          const next = { ...prev };
+          delete next[key];
+          return next;
+        }
+        return {
+          ...prev,
+          [key]: {
+            strokeId: parsed.strokeId,
+            ownerSessionId: parsed.ownerSessionId,
+            color: parsed.color,
+            width: parsed.width,
+            points: parsed.points,
+          },
+        };
+      });
+    };
+    const onMessage = (event: MessageEvent<unknown>) => applyInbound(event.data);
+    channel?.addEventListener("message", onMessage);
+    const unsubDirect = directPort?.subscribe((_sender, raw) => {
+      try {
+        applyInbound(JSON.parse(raw));
+      } catch {
+        // Ignore unrelated directPort packets.
+      }
+    });
+    return () => {
+      channel?.removeEventListener("message", onMessage);
+      channel?.close();
+      channelRef.current = null;
+      unsubDirect?.();
+    };
+  }, [directPort, liveChannelScopeId, selfSessionId]);
+
+  const emitStrokeProgress = useCallback((
+    strokeId: string,
+    points: readonly StudioP2pBoardPoint[],
+    active: boolean,
+  ) => {
+    const ownerSessionId = selfSessionId ?? "local";
+    const progress: StudioWhiteboardStrokeProgress = {
+      strokeId,
+      ownerSessionId,
+      color,
+      width: penWidth,
+      points,
+      active,
+    };
+    onStrokeProgress?.(progress);
+    if (!selfSessionId) return;
+    const packet = { wire: WHITEBOARD_LIVE_WIRE, scopeId: liveChannelScopeId, ...progress };
+    try {
+      channelRef.current?.postMessage(packet);
+    } catch {
+      // Ignore closed channel.
+    }
+    if (directPort) {
+      const serialized = JSON.stringify(packet);
+      for (const peer of directPort.getPeers()) {
+        if (peer.sessionId !== selfSessionId) directPort.send(peer.sessionId, serialized);
+      }
+    }
+  }, [color, directPort, liveChannelScopeId, onStrokeProgress, penWidth, selfSessionId]);
 
   const strokes = useMemo(
     () => snapshot.entities.filter((entity): entity is Extract<typeof entity, { kind: "stroke" }> => entity.kind === "stroke"),
@@ -367,6 +506,8 @@ export function StudioVirtualSpaceWhiteboard({
       return;
     }
     drawing.current = true;
+    activeStrokeIdRef.current = createLiveStrokeId();
+    lastStreamAtRef.current = 0;
     event.currentTarget.setPointerCapture(event.pointerId);
     const initial = [point];
     draftRef.current = initial;
@@ -376,10 +517,26 @@ export function StudioVirtualSpaceWhiteboard({
     if (!drawing.current || tool !== "pen") return;
     const point = boardPointFromEvent(event);
     if (!point) return;
-    if (draftRef.current.length >= 48) return;
+    const prevLast = draftRef.current[draftRef.current.length - 1];
+    if (prevLast && prevLast.x === point.x && prevLast.y === point.y) return;
     const next = [...draftRef.current, point];
+    if (next.length >= STUDIO_P2P_BOARD_MAX_POINTS) {
+      onStroke(next, color, penWidth);
+      emitStrokeProgress(activeStrokeIdRef.current, next, false);
+      activeStrokeIdRef.current = createLiveStrokeId();
+      lastStreamAtRef.current = 0;
+      const carry = [point];
+      draftRef.current = carry;
+      setDraft(carry);
+      return;
+    }
     draftRef.current = next;
     setDraft(next);
+    const now = Date.now();
+    if (next.length === 2 || now - lastStreamAtRef.current >= WHITEBOARD_STREAM_THROTTLE_MS) {
+      lastStreamAtRef.current = now;
+      emitStrokeProgress(activeStrokeIdRef.current, next, true);
+    }
   };
   const finishPointer = (event: ReactPointerEvent<SVGSVGElement>) => {
     if (!drawing.current) return;
@@ -388,10 +545,25 @@ export function StudioVirtualSpaceWhiteboard({
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
     const committed = draftRef.current;
+    const strokeId = activeStrokeIdRef.current;
     draftRef.current = [];
     setDraft([]);
+    emitStrokeProgress(strokeId, committed, false);
     if (committed.length >= 2) onStroke(committed, color, penWidth);
   };
+
+  const livePeerStrokes = useMemo(() => {
+    const merged = new Map<string, StudioWhiteboardLiveStroke>();
+    for (const [key, item] of Object.entries(channelLiveStrokes)) {
+      if (item.ownerSessionId !== selfSessionId) merged.set(key, item);
+    }
+    for (const item of remoteLiveStrokes ?? []) {
+      if (item.ownerSessionId !== selfSessionId) {
+        merged.set(`${item.ownerSessionId}:${item.strokeId}`, item);
+      }
+    }
+    return [...merged.values()];
+  }, [channelLiveStrokes, remoteLiveStrokes, selfSessionId]);
 
   const noteTag = (ownerSessionId: string) =>
     ownerSessionId === selfSessionId ? null : authorNameOf(ownerSessionId);
@@ -516,6 +688,29 @@ export function StudioVirtualSpaceWhiteboard({
               strokeWidth={stroke.width}
               strokeLinecap="round"
               strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+            {tag && first ? <text
+              x={Math.min(985, Math.max(15, first.x * 1000))}
+              y={Math.max(18, first.y * 600 - 10)}
+              className="studio-whiteboard-author-tag"
+              textAnchor="start"
+            >{tag}</text> : null}
+          </g>;
+        })}
+        {livePeerStrokes.map((live) => {
+          const tag = noteTag(live.ownerSessionId);
+          const first = live.points[0];
+          if (live.points.length < 2) return null;
+          return <g key={`live:${live.ownerSessionId}:${live.strokeId}`} data-live-stroke="true">
+            <polyline
+              points={boardPath(live.points)}
+              fill="none"
+              stroke={live.color}
+              strokeWidth={live.width}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeOpacity={0.85}
               vectorEffect="non-scaling-stroke"
             />
             {tag && first ? <text

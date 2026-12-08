@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { STUDIO_WORKBENCH_PREFS_STORAGE_KEY } from "../studio-workbench-prefs";
@@ -153,7 +153,7 @@ describe("StudioAiSuperSuiteModal — 모달 셸", () => {
 });
 
 describe("StudioAiSuperSuiteModal — 탭 시맨틱", () => {
-  it("5개 도구를 tablist/tab 으로 노출하고 활성 탭만 tabbable 로 둔다", () => {
+  it("6개 도구를 tablist/tab 으로 노출하고 활성 탭만 tabbable 로 둔다", () => {
     render(<StudioAiSuperSuiteModal open onClose={() => {}} />);
 
     expect(screen.getByRole("tablist", { name: "AI와 스마트 제작 도구" })).toBeTruthy();
@@ -164,6 +164,7 @@ describe("StudioAiSuperSuiteModal — 탭 시맨틱", () => {
       "프롬프트 증강기",
       "콘티 자동 디렉터",
       "감정-말풍선 매처",
+      "4대 원라인 연출",
     ]);
 
     expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
@@ -175,7 +176,7 @@ describe("StudioAiSuperSuiteModal — 탭 시맨틱", () => {
     expect(panel.getAttribute("aria-labelledby")).toBe(tabs[0]?.id);
   });
 
-  it("방향키로 탭을 옮긴다", () => {
+  it("방향키로 탭을 옮긴다", async () => {
     render(<StudioAiSuperSuiteModal open onClose={() => {}} />);
     const tabs = screen.getAllByRole("tab");
 
@@ -184,6 +185,12 @@ describe("StudioAiSuperSuiteModal — 탭 시맨틱", () => {
     expect(screen.getByText("가상 광원 방향 (Light Direction)")).toBeTruthy();
 
     fireEvent.keyDown(screen.getAllByRole("tab")[1] as HTMLElement, { key: "End" });
+    expect(screen.getAllByRole("tab")[5]?.getAttribute("aria-selected")).toBe("true");
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "4대 연출 일괄 적용" })).toBeTruthy();
+    });
+
+    fireEvent.keyDown(screen.getAllByRole("tab")[5] as HTMLElement, { key: "ArrowLeft" });
     expect(screen.getAllByRole("tab")[4]?.getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText("대사 문장 입력 및 감정 테스트")).toBeTruthy();
   });
@@ -468,6 +475,33 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     expect(master.getByTestId("ai-assist-cliffhanger-line").textContent).toContain("추천 엔딩 대사:");
     fireEvent.click(master.getByTestId("apply-claude-cliffhanger-btn"));
     expect(scriptTextarea.value).toContain("(클리프행어 훅)");
+  });
+
+  it("4대 원라인 연출 탭을 지연 로딩하고 일괄 적용 시 onApplyDirectorBundle 로 컷 연출 번들을 전달한다", async () => {
+    const onApplyDirectorBundle = vi.fn();
+    render(<StudioAiSuperSuiteModal open onClose={() => {}} onApplyDirectorBundle={onApplyDirectorBundle} />);
+
+    const dialog = within(screen.getByRole("dialog", { name: "AI + 스마트 웹툰 제작 스위트" }));
+    fireEvent.click(dialog.getByRole("tab", { name: "4대 원라인 연출" }));
+
+    const panel = within(dialog.getByRole("tabpanel", { name: "4대 원라인 연출" }));
+    const applyAllButton = await panel.findByRole("button", { name: "4대 연출 일괄 적용" });
+    fireEvent.click(applyAllButton);
+
+    await waitFor(() => {
+      expect(onApplyDirectorBundle).toHaveBeenCalledTimes(1);
+    });
+    const [view, session] = onApplyDirectorBundle.mock.calls[0] ?? [];
+    expect(session?.status).toBe("applied");
+    expect(Array.isArray(view?.balloon?.proposal?.balloons)).toBe(true);
+    expect(view.balloon.proposal.balloons.length).toBeGreaterThan(0);
+
+    const slotButtons = panel.getAllByRole("button", { name: "적용" });
+    expect(slotButtons.length).toBeGreaterThan(0);
+    fireEvent.click(slotButtons[0]!);
+    await waitFor(() => {
+      expect(onApplyDirectorBundle).toHaveBeenCalledTimes(2);
+    });
   });
 });
 

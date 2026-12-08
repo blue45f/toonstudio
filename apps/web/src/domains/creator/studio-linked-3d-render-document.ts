@@ -25,9 +25,11 @@ import {
 import { sha256HexPortable } from "./studio-sha256";
 import {
   findStudioShared3dStageEntryByBundleId,
+} from "./contracts/studio-shared-3d-stage-collection-eager-ops";
+import {
   migrateStudioShared3dStageCollectionDocument,
   type StudioShared3dStagePersistedState,
-} from "./studio-shared-3d-stage-collection";
+} from "./contracts/studio-shared-3d-stage-collection-normalize";
 import { hashStudioShared3dStageBackground } from "./studio-shared-3d-stage-document";
 
 export const STUDIO_LINKED_3D_RENDER_DOCUMENT_KIND =

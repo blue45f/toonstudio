@@ -340,14 +340,17 @@ describe("off-destination tile composition", () => {
 describe("StudioDrawNode leaf integration boundary", () => {
   it("selects physical wet replay without a post-start renderer substitution", () => {
     const source = readFileSync(new URL("./StudioDrawNode.tsx", import.meta.url), "utf8");
+    const canvasCacheSource = readFileSync(new URL("./studio-wet-ribbon-canvas-cache.ts", import.meta.url), "utf8");
     const plan = source.indexOf("planStudioInteractiveWetInkBrushReplay(");
     const ribbonPlan = source.indexOf("planStudioWetRibbonCarrier(", plan);
     const render = source.indexOf("renderStudioWetInkBrushReplay(", plan);
     const ribbonRender = source.indexOf(
-      "traceStudioWetRibbonCarrierBatch(",
+      "paintStudioWetRibbonPlanFast(",
       render,
     );
     const legacyFallback = source.indexOf("for (const dab of dabs)", ribbonRender);
+
+    expect(canvasCacheSource).toContain("traceStudioWetRibbonCarrierBatch(");
 
     expect(plan).toBeGreaterThan(-1);
     expect(ribbonPlan).toBeGreaterThan(plan);

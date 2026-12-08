@@ -5,10 +5,13 @@
  * 5. 개별 필압 커브 (light/standard/heavy/custom)
  * 6. 정속+고속 이중 손떨림 보정 & 왼손/오른손 기울기 곡선
  */
-import {
-  evaluatePressureCurve,
-  type PressureCurvePresetId,
-} from "../brush-physics-pro/world-paper-heightfield";
+import type { PressureCurvePresetId } from "../brush-physics-pro/world-paper-heightfield";
+
+const LOCAL_PRESSURE_PRESETS: Readonly<Record<PressureCurvePresetId, { readonly gamma: number; readonly lift: number }>> = {
+  light: { gamma: 0.65, lift: 0.08 },
+  standard: { gamma: 1.0, lift: 0.0 },
+  heavy: { gamma: 1.55, lift: -0.04 },
+};
 
 export const STUDIO_WATERCOLOR_BRISTLE_PROGRAM_VERSION = "watercolor-bristle-enhancements-v1" as const;
 const clamp01 = (v: number): number => (!Number.isFinite(v) ? 0 : v <= 0 ? 0 : v >= 1 ? 1 : v);
@@ -168,7 +171,9 @@ export interface IndividualPressureCurveSpec {
 export function evaluateIndividualPressureCurve(rawPressure: number, spec: IndividualPressureCurveSpec): number {
   const p = clamp01(rawPressure);
   if (spec.preset !== "custom" || !spec.customControlPoints || spec.customControlPoints.length < 2) {
-    return evaluatePressureCurve(p, spec.preset === "custom" ? "standard" : spec.preset);
+    if (p <= 0) return 0;
+    const curve = LOCAL_PRESSURE_PRESETS[spec.preset === "custom" ? "standard" : spec.preset];
+    return clamp01(Math.pow(p, curve.gamma) + curve.lift * p * (1 - p));
   }
   const pts = [...spec.customControlPoints].map((pt) => ({ x: clamp01(pt.x), y: clamp01(pt.y) })).sort((a, b) => a.x - b.x);
   if (p <= pts[0]!.x) return pts[0]!.y;

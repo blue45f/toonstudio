@@ -1,6 +1,8 @@
 import { Aperture, SlidersHorizontal, Sun, Palette } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
+import { DoFFocusDiagramSvg } from "../components/StudioShotAngleVisualGuide";
+
 import {
   COLOR_GRADING_PRESETS,
   DEFAULT_POSTPROCESS_CONFIG,
@@ -167,7 +169,13 @@ export function StudioBg3dPostProcessVfxPanel({
         </div>
 
         {config.dof.enabled && (
-          <div className="flex flex-col gap-1.5 pt-1 border-t border-line/60">
+          <div className="flex flex-col gap-1.5 pt-1 border-t border-line/60 [word-break:keep-all]">
+            <div className="flex flex-wrap items-center gap-2 py-1">
+              <DoFFocusDiagramSvg fStop={config.dof.fStop} />
+              <p className="min-w-0 flex-1 text-[11px] leading-snug text-fg-3">
+                숫자가 작을수록(f/1.4) 주인공만 또렷하고 앞뒤 배경이 부드럽게 흐려져요.
+              </p>
+            </div>
             <div className="flex items-center justify-between">
               <span className="text-xs text-fg-2">초점 거리 (Focus Dist):</span>
               <div className="flex items-center gap-2">

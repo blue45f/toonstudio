@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,7 +43,8 @@ describe("PromotionModerationPage 인라인 모더레이션", () => {
         <PromotionModerationPage />
       </MemoryRouter>,
     );
-    const hideButton = await screen.findByRole("button", { name: /비공개 처리/ });
+    const card = await screen.findByTestId("promo-mod-item-post-1");
+    const hideButton = within(card).getByRole("button", { name: "비공개 처리" });
     fireEvent.click(hideButton);
     await waitFor(() => expect(mocks.moderate).toHaveBeenCalledWith("post-1", true));
     expect(await screen.findByText("게시물을 비공개로 전환했어요.")).toBeTruthy();
@@ -72,7 +73,8 @@ describe("PromotionModerationPage 인라인 모더레이션", () => {
         <PromotionModerationPage />
       </MemoryRouter>,
     );
-    fireEvent.click(await screen.findByRole("button", { name: /비공개 처리/ }));
+    const card = await screen.findByTestId("promo-mod-item-post-1");
+    fireEvent.click(within(card).getByRole("button", { name: "비공개 처리" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.queryByText("게시물을 비공개로 전환했어요.")).toBeNull();
   });

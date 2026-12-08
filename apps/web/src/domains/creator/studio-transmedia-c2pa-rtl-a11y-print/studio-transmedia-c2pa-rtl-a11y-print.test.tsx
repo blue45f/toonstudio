@@ -5,12 +5,14 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  TransmediaProtectionGlobalPrintPanel,
+} from "./TransmediaProtectionGlobalPrintPanel";
+import {
   SAMPLE_ACCESSIBLE_EPISODE,
   SAMPLE_ARABIC_RTL_PAGE,
   SAMPLE_JAPANESE_TATEGAKI_MARKUP,
   SAMPLE_TANKOBON_CUTS,
   SAMPLE_TRANSMEDIA_EPISODE,
-  TransmediaProtectionGlobalPrintPanel,
   UNICODE_LRI,
   UNICODE_PDI,
   UNICODE_RLI,

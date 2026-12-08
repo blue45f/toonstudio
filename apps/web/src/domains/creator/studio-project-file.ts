@@ -35,7 +35,7 @@ import { parseStudioLayerComps } from "./layer/studio-layer-comps-document";
 import { studioPageToCrdtPage } from "./live/studio-crdt-page-payload";
 import { hasStudioSixPassBundleProjectContent, resolveStudioProjectFileVersion } from "./studio-project-version";
 import { parseStudioReferenceBoardDocument } from "./studio-reference-board";
-import { migrateStudioShared3dStageCollectionDocument } from "./studio-shared-3d-stage-collection";
+import { migrateStudioShared3dStageCollectionDocument } from "./contracts/studio-shared-3d-stage-collection-normalize";
 import {
   STUDIO_VRM_SCENE_DOCUMENT_KIND,
   migrateStudioVrmSceneDocument,

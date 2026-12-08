@@ -1,6 +1,7 @@
 import { Navigate } from "react-router-dom";
 
 import { defineAppRoutes } from "../app-route-definition";
+import { LearnRouteBreadcrumb } from "./LearnRouteBreadcrumb";
 import {
   CatalogResearchPage,
   CreatorHubPage,
@@ -93,7 +94,7 @@ export const creatorResourcesRoutes = defineAppRoutes([
   // 제작 레시피는 /learn 아래에 사는 학습 화면이다 — LearnPage 밖 라우트라 학습 셸을
   // 라우트 레이어에서 감싼다(셸의 공개 경계는 learn/public 배럴이 소유한다). 셸·레시피를
   // 한 요소(LearnRecipesRoute)로 지연 로딩해 학습 콘텐츠가 앱 진입 번들에 섞이지 않게 한다.
-  { id: "resources-recipes", path: "/learn/recipes", element: <LearnRecipesRoute /> },
+  { id: "resources-recipes", path: "/learn/recipes", element: <LearnRouteBreadcrumb><LearnRecipesRoute /></LearnRouteBreadcrumb> },
   { id: "resources-recipes-alias", path: "/recipes", element: <Navigate to="/learn/recipes" replace /> },
   { id: "resources-open-creation-alias", path: "/open-creation", element: <Navigate to="/research/open-creation" replace /> },
   { id: "resources-story", path: "/story-lab", element: <StoryLabPage /> },

@@ -54,7 +54,7 @@ export function StudioCspUrmlPuppetStoryAnimationSection(): ReactElement {
   const [lmsLinearityPercent, setLmsLinearityPercent] = useState<number>(85);
   const [waterEdgeStrengthPercent, setWaterEdgeStrengthPercent] = useState<number>(75);
   const [dualCompositeMode, setDualCompositeMode] = useState<CspDualBrushCompositeMode>("multiply");
-  const [circularText, setCircularText] = useState<string>("CLIP STUDIO 5.1.5");
+  const [circularText, setCircularText] = useState<string>("TOONSTUDIO ATELIER");
 
   const handPose = useMemo(
     () =>
@@ -244,7 +244,7 @@ export function StudioCspUrmlPuppetStoryAnimationSection(): ReactElement {
       <div className="rounded border border-line bg-panel p-2.5">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="font-semibold">
-            1. URML* 머신러닝 (HandCapture 21관절·AutoPaint·PalmDetection)
+            1. 손 관절 캡처(21관절) · 자동 채색 보조 · 손바닥 감지
           </span>
           <span className="rounded bg-card px-1.5 py-0.5 text-xs text-accent">
             {CSP_URML_SUBSYSTEM_MANIFEST.rttiClasses.length} RTTI Classes

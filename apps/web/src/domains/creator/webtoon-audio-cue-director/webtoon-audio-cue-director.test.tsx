@@ -456,7 +456,7 @@ describe("4. StudioWebtoonAudioCuePanel UI 단독 렌더 · 인터랙션 · 코�
 
     fireEvent.click(screen.getByTestId("audio-cue-cut-item-3"));
     expect(screen.getByTestId("audio-cue-silent-cut-notice")).toBeTruthy();
-    expect(screen.getByTestId("audio-cue-duck-badge-3").textContent).toContain("덕킹 없음");
+    expect(screen.getByTestId("audio-cue-duck-badge-3").textContent).toContain("배경음 자동 낮춤 없음");
   });
 
   it("프리셋 전환, 컷 추가/삭제, SFX 마커 추가, FPS·속도·덕킹 조작 및 기본값 복원이 동작한다", () => {

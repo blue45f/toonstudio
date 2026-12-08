@@ -29,6 +29,7 @@ import {
   type Tripo3dRigType,
   type Tripo3dWireModel,
 } from "./tripo3d-catalog.mts";
+import { inspectTripo3dMcpServers } from "./tripo3d-mcp-inspector.mts";
 import { parseEnvFile } from "./varco3d-runtime.mts";
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -140,7 +141,7 @@ export function loadTripo3dConfig(
         return {
           ...baseFields,
           region: resolvedRegion,
-          apiBase: options.explicitApiBase ?? meta.apiBase,
+          apiBase: options.explicitApiBase ?? env.TRIPO_API_BASE ?? meta.apiBase,
           legacyV2Base: meta.legacyV2Base,
           platformApiBase: meta.platformApiBase,
           studioUrl: meta.studioUrl,
@@ -166,57 +167,7 @@ export function requireTripo3dApiKey(config: Tripo3dResolvedConfig): string {
 }
 
 export function inspectTripo3dMcpAndTools(config: Tripo3dResolvedConfig): Record<string, unknown> {
-  const globalTripoCli = "/Users/hjunkim/.nvm/versions/node/v24.22.1/bin/tripo";
-  const localTripoWrapper = resolve(config.homeDir, ".local/bin/toonspectrum-tripo");
-  const localTripoCliMcp = resolve(config.homeDir, ".local/bin/toonspectrum-tripo-cli-mcp");
-  const localTripoBlenderMcp = resolve(config.homeDir, ".local/bin/toonspectrum-tripo-mcp");
-  const blenderAddonInit = resolve(
-    config.homeDir,
-    "Library/Application Support/Blender/5.2/scripts/addons/tripo_3d/__init__.py",
-  );
-  const claudeDesktopPath = resolve(
-    config.homeDir,
-    "Library/Application Support/Claude/claude_desktop_config.json",
-  );
-  const cursorMcpPath = resolve(config.homeDir, ".cursor/mcp.json");
-  const geminiSettingsPath = resolve(config.homeDir, ".gemini/settings.json");
-
-  const hasMcpServer = (filePath: string, serverKey: string): boolean => {
-    if (!existsSync(filePath)) return false;
-    try {
-      const parsed = JSON.parse(readFileSync(filePath, "utf8")) as { mcpServers?: Record<string, unknown> };
-      return Boolean(parsed.mcpServers && serverKey in parsed.mcpServers);
-    } catch {
-      return false;
-    }
-  };
-
-  return {
-    binaries: {
-      globalTripoCli: { path: globalTripoCli, installed: existsSync(globalTripoCli) },
-      localTripoWrapper: { path: localTripoWrapper, installed: existsSync(localTripoWrapper) },
-      localTripoCliMcp: { path: localTripoCliMcp, installed: existsSync(localTripoCliMcp) },
-      localTripoBlenderMcp: { path: localTripoBlenderMcp, installed: existsSync(localTripoBlenderMcp) },
-      blenderAddon: { path: blenderAddonInit, installed: existsSync(blenderAddonInit), tcpPort: 9876 },
-    },
-    mcpRegistrations: {
-      claudeDesktop: {
-        path: claudeDesktopPath,
-        tripoCliRegistered: hasMcpServer(claudeDesktopPath, "tripo-cli"),
-        tripo3dBlenderRegistered: hasMcpServer(claudeDesktopPath, "tripo3d"),
-      },
-      cursor: {
-        path: cursorMcpPath,
-        tripoCliRegistered: hasMcpServer(cursorMcpPath, "tripo-cli"),
-        tripo3dBlenderRegistered: hasMcpServer(cursorMcpPath, "tripo3d"),
-      },
-      geminiCli: {
-        path: geminiSettingsPath,
-        tripoCliRegistered: hasMcpServer(geminiSettingsPath, "tripo-cli"),
-        tripo3dBlenderRegistered: hasMcpServer(geminiSettingsPath, "tripo3d"),
-      },
-    },
-  };
+  return inspectTripo3dMcpServers(config.homeDir);
 }
 
 export interface Tripo3dPoseControlInput {

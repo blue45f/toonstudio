@@ -91,17 +91,17 @@ export function StudioVirtualOfficeNextGenEnginePanel({
       {/* Top Header: Multi-Theme + Smart AI Spatial Studio Engine */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="flex items-center gap-2 text-xs font-bold text-fg">
+          <h4 className="flex items-center gap-2 text-xs font-bold text-fg [word-break:keep-all]">
             <Wand2 className="h-4 w-4 text-accent" />
-            웹툰 가상 스튜디오 엔진 (12대 장르 테마 · 8인 개성파 캐릭터/마스코트 · 4종 이모트/가구 · 60fps 물리 · WebAudio HRTF)
+            웹툰 가상 스튜디오 엔진 (12대 장르 테마 · 8인 개성파 캐릭터/마스코트 · 4종 이모트/가구 · 입체 공간 음향)
           </h4>
-          <p className="mt-0.5 text-xs text-fg-2">
-            스마트 AI 공간 보조 · 2.5D 아이소메트릭 테마 · 60fps 서브타일 물리 · HRTF 공간 오디오 통합 엔진
+          <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
+            스마트 AI 공간 보조 · 입체 작업실 테마 · 60fps 부드러운 이동 · 위치에 따른 입체 음향 통합 엔진
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
-            12 테마 × 8 캐스트 × 4 이모트 × 60fps 물리 × WebAudio 신스
+            12 테마 × 8 캐스트 × 4 이모트 × 60fps 물리 × 공간 음향
           </span>
           <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs text-fg-2">
             렌더 루프: {offscreenSkipped ? "백그라운드 절전" : "실시간 60fps 활성"}
@@ -115,7 +115,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong className="flex items-center gap-1.5 text-xs text-fg">
               <SlidersHorizontal className="h-3.5 w-3.5 text-accent" />
-              12대 웹툰 스튜디오 장르 테마 아틀리에 전환 (2.5D Isometric · v11~v13)
+              12대 웹툰 스튜디오 장르 테마 아틀리에 전환 (입체 작업실 뷰)
             </strong>
             <span className="text-xs text-fg-2">
               {activeTheme.atmosphereTagKo}
@@ -543,7 +543,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong className="flex items-center gap-1.5 text-xs text-fg">
               <Headphones className="h-3.5 w-3.5 text-accent" />
-              HRTF 공간 오디오 & 5채널 웹툰 스튜디오 ASMR 사운드스케이프
+              위치 기반 입체 오디오 · 5채널 웹툰 스튜디오 환경음 믹서
             </strong>
             <button
               type="button"

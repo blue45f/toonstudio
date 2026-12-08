@@ -30,7 +30,7 @@ function runStep(label, command, args) {
 
 runStep("1/3 Regression unit tests (web + API)", "pnpm", ["run", "test:collab-stability"]);
 runStep("2/3 10-second chaos soak smoke run", process.execPath, [
-  "--experimental-strip-types",
+  "node_modules/tsx/dist/cli.mjs",
   "scripts/soak-studio-live-collab-drawing.mts",
   "--duration-ms=10000",
   "--chaos=true",

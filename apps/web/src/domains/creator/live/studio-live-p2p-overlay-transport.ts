@@ -73,22 +73,10 @@ import type {
   StudioLiveP2pRtcIceCandidate,
   StudioLiveP2pRtcPeerConnection,
 } from "./studio-live-p2p-rtc-types";
-import {
-  STUDIO_LIVE_P2P_CAPS_WIRE,
-  decodeStudioLiveP2pInkFrame,
-  encodeStudioLiveP2pInkFrame,
-  firstNonNullCrdtSyncResponse,
-  isPlainRecord,
-  parseStudioLiveP2pCapsMessage,
-} from "./studio-live-p2p-overlay-wire";
+import { STUDIO_LIVE_P2P_CAPS_WIRE, STUDIO_LIVE_SERVER_FANOUT_MAX_PEERS, decodeStudioLiveP2pInkFrame, encodeStudioLiveP2pInkFrame, escalateOverflowPeerToServerRelay, firstNonNullCrdtSyncResponse, isPlainRecord, parseStudioLiveP2pCapsMessage } from "./studio-live-p2p-overlay-wire";
 
-export { STUDIO_LIVE_P2P_CAPS_WIRE };
-export type {
-  StudioLiveP2pPeerConnectionFactory,
-  StudioLiveP2pRtcDataChannel,
-  StudioLiveP2pRtcIceCandidate,
-  StudioLiveP2pRtcPeerConnection,
-} from "./studio-live-p2p-rtc-types";
+export { STUDIO_LIVE_P2P_CAPS_WIRE, STUDIO_LIVE_SERVER_FANOUT_MAX_PEERS };
+export type { StudioLiveP2pPeerConnectionFactory, StudioLiveP2pRtcDataChannel, StudioLiveP2pRtcIceCandidate, StudioLiveP2pRtcPeerConnection } from "./studio-live-p2p-rtc-types";
 
 /**
  * Reserved screen-signal share id for the data-channel mesh. Media screen shares never
@@ -976,7 +964,10 @@ class StudioLiveP2pOverlayTransport implements StudioLiveTransport {
       existing.participant = participant;
       return;
     }
-    if (!existing && this.peers.size >= this.maxPeers) return;
+    if (!existing && this.peers.size >= this.maxPeers) {
+      escalateOverflowPeerToServerRelay(sessionId, this.peers.size, this.relayPeerSessionIds);
+      return;
+    }
 
     let connection: StudioLiveP2pRtcPeerConnection;
     try {
@@ -1405,25 +1396,12 @@ export function applyStudioLiveP2pOverlay(
   return (context) => {
     const primary = primaryFactory(context);
     if (primary.mode !== "server") return primary;
-    const createPeerConnection =
-      options.createPeerConnection ??
-      (() => {
-        const connection = defaultCreatePeerConnection();
-        if (!connection) {
-          throw new Error("WebRTC is unavailable");
-        }
-        return connection;
-      });
-    if (!options.createPeerConnection && typeof RTCPeerConnection !== "function") {
-      return primary;
-    }
-    return new StudioLiveP2pOverlayTransport(
-      context,
-      primary,
-      createPeerConnection,
-      options.now ?? Date.now,
-      options.maxPeers ?? STUDIO_LIVE_P2P_MAX_PEERS,
-      options.peerCapabilities ?? STUDIO_PEER_CAPABILITIES,
-    );
+    const createPeerConnection = options.createPeerConnection ?? (() => {
+      const connection = defaultCreatePeerConnection();
+      if (!connection) throw new Error("WebRTC is unavailable");
+      return connection;
+    });
+    if (!options.createPeerConnection && typeof RTCPeerConnection !== "function") return primary;
+    return new StudioLiveP2pOverlayTransport(context, primary, createPeerConnection, options.now ?? Date.now, options.maxPeers ?? STUDIO_LIVE_P2P_MAX_PEERS, options.peerCapabilities ?? STUDIO_PEER_CAPABILITIES);
   };
 }

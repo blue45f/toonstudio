@@ -20,6 +20,7 @@ import {
   studioFilterGroupLabel,
 } from "./filter/studio-filter-catalog";
 import { StudioSmartGradientMapPanel } from "./StudioGradientMapPanel";
+import { StudioFilterFocusPad, StudioFilterSeedButton } from "./filter/StudioFilterSeedAndCenterControls";
 import { StudioSmartFilterUnionControls } from "./filter/StudioSmartFilterUnionControls";
 import {
   duplicateStudioEffectEntry,
@@ -55,9 +56,9 @@ import {
 
 type SmartFilterParams = StudioAdjustmentEntry["params"];
 
-type NumericControlSpec = { key: string; label: string; min: number; max: number; step: number; fallback: number; suffix?: string };
+type NumericControlSpec = { key: string; label: string; min: number; max: number; step: number; fallback: number; suffix?: string; radians?: boolean };
 
-/** 스핀·줌 흐림 중심(CSP 방사·줌 흐림의 중심점) — 이미지 너비·높이의 %. */
+/** 스핀·줌 흐림 중심(방사·줌 흐림의 중심점) — 이미지 너비·높이의 %. */
 const BLUR_CENTER_CONTROLS: readonly NumericControlSpec[] = [
   { key: "centerX", label: "중심 X", min: 0, max: 100, step: 1, fallback: 50, suffix: "%" },
   { key: "centerY", label: "중심 Y", min: 0, max: 100, step: 1, fallback: 50, suffix: "%" },
@@ -90,7 +91,7 @@ const NUMERIC_CONTROLS: Partial<Record<StudioAdjustmentEngineId, readonly Numeri
     { key: "radius", label: "반경", min: 0.25, max: 18, step: 0.25, fallback: 4, suffix: "px" },
     { key: "sampleCount", label: "품질 샘플", min: 5, max: 64, step: 1, fallback: 21 },
     { key: "apertureBlades", label: "조리개 날", min: 3, max: 12, step: 1, fallback: 6 },
-    { key: "apertureRotationRadians", label: "조리개 회전", min: -3.14, max: 3.14, step: 0.05, fallback: 0, suffix: "rad" },
+    { key: "apertureRotationRadians", label: "조리개 회전", min: -180, max: 180, step: 1, fallback: 0, suffix: "°", radians: true },
   ],
   "field-iris-blur": [
     { key: "focusCenterX", label: "초점 X", min: 0, max: 1, step: 0.01, fallback: 0.5 },
@@ -102,7 +103,7 @@ const NUMERIC_CONTROLS: Partial<Record<StudioAdjustmentEngineId, readonly Numeri
     { key: "apertureBlades", label: "조리개 날", min: 3, max: 12, step: 1, fallback: 8 },
   ],
   "tilt-shift-blur": [
-    { key: "axisRadians", label: "초점 축", min: -3.14, max: 3.14, step: 0.05, fallback: 0, suffix: "rad" },
+    { key: "axisRadians", label: "초점 축", min: -180, max: 180, step: 1, fallback: 0, suffix: "°", radians: true },
     { key: "focusWidth", label: "초점 폭", min: 0, max: 2.828, step: 0.01, fallback: 0.2 },
     { key: "feather", label: "페더", min: 0.001, max: 1.414, step: 0.01, fallback: 0.22 },
     { key: "maximumBlurRadius", label: "최대 블러", min: 0.25, max: 18, step: 0.25, fallback: 7, suffix: "px" },
@@ -110,13 +111,13 @@ const NUMERIC_CONTROLS: Partial<Record<StudioAdjustmentEngineId, readonly Numeri
   ],
   "selective-gaussian-blur": [
     { key: "radius", label: "반경", min: 1, max: 10, step: 1, fallback: 3, suffix: "px" },
-    { key: "spatialSigma", label: "공간 시그마", min: 0.1, max: 20, step: 0.1, fallback: 2 },
+    { key: "spatialSigma", label: "퍼짐 넓이", min: 0.1, max: 20, step: 0.1, fallback: 2 },
     { key: "edgeThreshold", label: "경계 임계", min: 0, max: 255, step: 1, fallback: 20 },
     { key: "edgeSoftness", label: "경계 부드러움", min: 0, max: 2, step: 0.05, fallback: 0.35 },
   ],
   "tileable-blur": [
     { key: "radius", label: "랩 반경", min: 1, max: 20, step: 1, fallback: 5, suffix: "px" },
-    { key: "sigma", label: "가우시안 시그마", min: 0.1, max: 20, step: 0.1, fallback: 2.2 },
+    { key: "sigma", label: "흐림 깊이", min: 0.1, max: 20, step: 0.1, fallback: 2.2 },
     { key: "strength", label: "혼합 강도", min: 0, max: 1, step: 0.02, fallback: 1 },
   ],
   "dust-scratches": [
@@ -125,8 +126,8 @@ const NUMERIC_CONTROLS: Partial<Record<StudioAdjustmentEngineId, readonly Numeri
     { key: "strength", label: "복원 강도", min: 0, max: 1, step: 0.02, fallback: 1 },
   ],
   "difference-of-gaussians": [
-    { key: "smallSigma", label: "미세 시그마", min: 0.25, max: 6, step: 0.25, fallback: 0.8 },
-    { key: "largeSigma", label: "대형 시그마", min: 0.35, max: 12, step: 0.05, fallback: 2 },
+    { key: "smallSigma", label: "가는 선 기준", min: 0.25, max: 6, step: 0.25, fallback: 0.8 },
+    { key: "largeSigma", label: "굵은 선 기준", min: 0.35, max: 12, step: 0.05, fallback: 2 },
     { key: "threshold", label: "경계 임계값", min: 0, max: 64, step: 0.5, fallback: 1.5 },
     { key: "strength", label: "선 농도", min: 0, max: 32, step: 0.5, fallback: 12 },
   ],
@@ -342,9 +343,9 @@ const STATIC_EFFECT_DESCRIPTIONS: Partial<Record<StudioAdjustmentEngineId, strin
   invert: "RGB 채널을 바로 반전해요.",
   grayscale: "밝기를 기준으로 흑백으로 바꿔요.",
   sepia: "옛날 사진 같은 갈색 계열 색감을 입혀요.",
-  "line-extraction": "Sobel 경계를 검정과 흰색만 쓰는 선화로 바꿔요.",
+  "line-extraction": "밝기 경계를 찾아 검정과 흰색 선화로 바꿔요.",
   screentone: "밝기를 고정 크기의 흑백 망점으로 바꿔요.",
-  "high-pass": "3 × 3 커널로 고주파 윤곽만 따로 떼어 내요.",
+  "high-pass": "주변 픽셀 대비를 비교해 윤곽선만 따로 떼어 내요.",
 };
 
 const SEEDED_EFFECT_ENGINES = new Set<StudioAdjustmentEngineId>([
@@ -375,7 +376,8 @@ function NumericParameterControl({
   onChange: (next: SmartFilterParams) => void;
 }) {
   const id = useId();
-  const value = numericParam(params, spec.key, spec.fallback);
+  const stored = numericParam(params, spec.key, spec.fallback);
+  const value = spec.radians ? Math.round((stored * 180) / Math.PI) : stored;
   return (
     <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem] items-center gap-2">
       <label htmlFor={id} className="text-xs font-semibold text-fg-2">
@@ -388,7 +390,13 @@ function NumericParameterControl({
         max={spec.max}
         step={spec.step}
         value={value}
-        onChange={(event) => onChange({ ...params, [spec.key]: Number(event.target.value) })}
+        onChange={(event) => {
+          const nextNum = Number(event.target.value);
+          onChange({
+            ...params,
+            [spec.key]: spec.radians ? Number(((nextNum * Math.PI) / 180).toFixed(4)) : nextNum,
+          });
+        }}
         className="h-10 min-w-0 cursor-pointer accent-accent pointer-coarse:h-11"
       />
       <output htmlFor={id} className="text-right text-xs tabular-nums text-fg-3">
@@ -458,13 +466,13 @@ function ConvolutionKernelEditor({
         ))}
       </div>
       <fieldset>
-        <legend className="mb-1 text-xs font-semibold text-fg-3">3 × 3 커널</legend>
+        <legend className="mb-1 text-xs font-semibold text-fg-3">3 × 3 필터 격자</legend>
         <div className="grid grid-cols-3 gap-1">
           {Array.from({ length: 9 }, (_, index) => {
             const key = `k${index}`;
             return (
               <label key={key} className="min-w-0">
-                <span className="sr-only">커널 {index + 1}</span>
+                <span className="sr-only">격자 칸 {index + 1}</span>
                 <input
                   type="number"
                   min={-16}
@@ -495,8 +503,31 @@ function StudioSmartFilterControls({
   }
   const controls = NUMERIC_CONTROLS[entry.engine] ?? [];
   const presetOptions = PRESET_OPTIONS[entry.engine];
+  const isIris = entry.engine === "field-iris-blur";
+  const isCenteredBlur = entry.engine === "spin-blur" || entry.engine === "zoom-blur";
+  const focusXRatio = isIris
+    ? numericParam(entry.params, "focusCenterX", 0.5)
+    : numericParam(entry.params, "centerX", 50) / 100;
+  const focusYRatio = isIris
+    ? numericParam(entry.params, "focusCenterY", 0.5)
+    : numericParam(entry.params, "centerY", 50) / 100;
+  const seed = Math.round(numericParam(entry.params, "seed", 1_337));
   return (
     <div className="ml-7 space-y-2 rounded-lg border border-line/60 bg-panel/35 p-2">
+      {(isIris || isCenteredBlur) ? (
+        <StudioFilterFocusPad
+          compact
+          label="초점·중심 위치"
+          ariaLabel="필터 초점 위치 지정"
+          xRatio={focusXRatio}
+          yRatio={focusYRatio}
+          onSelectRatio={(rx, ry) => onChange(
+            isIris
+              ? { ...entry.params, focusCenterX: rx, focusCenterY: ry }
+              : { ...entry.params, centerX: Math.round(rx * 100), centerY: Math.round(ry * 100) },
+          )}
+        />
+      ) : null}
       {presetOptions ? (
         <SelectParameterControl
           label="프리셋"
@@ -548,18 +579,12 @@ function StudioSmartFilterControls({
         />
       ) : null}
       {SEEDED_EFFECT_ENGINES.has(entry.engine) ? (
-        <label className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-xs font-semibold text-fg-2">
-          <span>시드</span>
-          <input
-            type="number"
-            min={0}
-            max={entry.engine === "noise" ? 2_147_483_647 : 9_999}
-            step={1}
-            value={numericParam(entry.params, "seed", 1_337)}
-            onChange={(event) => onChange({ ...entry.params, seed: Number(event.target.value) })}
-            className="min-h-10 rounded-lg border border-line bg-canvas px-2 text-xs tabular-nums text-fg outline-none focus:border-accent pointer-coarse:min-h-11"
-          />
-        </label>
+        <StudioFilterSeedButton
+          compact
+          seed={seed}
+          maxSeed={entry.engine === "noise" ? 2_147_483_647 : 10_000}
+          onReshuffle={(nextSeed) => onChange({ ...entry.params, seed: nextSeed })}
+        />
       ) : null}
       {entry.engine === "clouds" ? (
         <>
@@ -575,18 +600,12 @@ function StudioSmartFilterControls({
             params={entry.params}
             onChange={onChange}
           />
-          <label className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-xs font-semibold text-fg-2">
-            <span>시드</span>
-            <input
-              type="number"
-              min={0}
-              max={2_147_483_647}
-              step={1}
-              value={numericParam(entry.params, "seed", 1_337)}
-              onChange={(event) => onChange({ ...entry.params, seed: Number(event.target.value) })}
-              className="min-h-10 rounded-lg border border-line bg-canvas px-2 text-xs tabular-nums text-fg outline-none focus:border-accent pointer-coarse:min-h-11"
-            />
-          </label>
+          <StudioFilterSeedButton
+            compact
+            seed={seed}
+            maxSeed={2_147_483_647}
+            onReshuffle={(nextSeed) => onChange({ ...entry.params, seed: nextSeed })}
+          />
         </>
       ) : null}
       {entry.engine === "custom-convolution" ? (
@@ -778,99 +797,43 @@ export function StudioSmartFiltersPanel({
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line" aria-label={tx("스마트 필터 목록")}>
           {current.entries.map((entry, index) => {
             const catalog = studioFilterCatalogEntry(entry.engine);
+            const entryTitle = tx(studioAdjustmentEngineLabel(entry.engine));
+            const rowActionClass = buttonClass({ size: "sm", variant: "quiet", className: "min-h-10 min-w-10 pointer-coarse:min-h-11 pointer-coarse:min-w-11" });
             return (
               <li key={entry.id} className={cn("space-y-2 bg-card/50 px-2 py-2", !entry.enabled && "opacity-55")}>
                 <div className="flex items-center gap-1.5">
-                  <span className="w-5 shrink-0 text-right font-display text-xs tabular-nums text-fg-3">
-                    {index + 1}
-                  </span>
+                  <span className="w-5 shrink-0 text-right font-display text-xs tabular-nums text-fg-3">{index + 1}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-fg">
-                      {tx(studioAdjustmentEngineLabel(entry.engine))}
-                    </p>
-                    <p className="line-clamp-2 text-xs leading-relaxed text-fg-3">
-                      {tx(catalog?.description ?? entry.engine)}
-                    </p>
+                    <p className="truncate text-xs font-semibold text-fg">{entryTitle}</p>
+                    <p className="line-clamp-2 text-xs leading-relaxed text-fg-3">{tx(catalog?.description ?? entry.engine)}</p>
                   </div>
-                  <button
-                    type="button"
-                    aria-label={entry.enabled ? `${tx(studioAdjustmentEngineLabel(entry.engine))} ${tx("끄기")}` : `${tx(studioAdjustmentEngineLabel(entry.engine))} ${tx("켜기")}`}
-                    aria-pressed={entry.enabled}
-                    title={entry.enabled ? tx("미리보기 끄기") : tx("미리보기 켜기")}
-                    className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-10 min-w-10 pointer-coarse:min-h-11 pointer-coarse:min-w-11" })}
-                    onClick={() => patch(setStudioAdjustmentEntryEnabled(current, entry.id, !entry.enabled))}
-                  >
+                  <button type="button" aria-label={entry.enabled ? `${entryTitle} ${tx("끄기")}` : `${entryTitle} ${tx("켜기")}`} aria-pressed={entry.enabled} title={entry.enabled ? tx("미리보기 끄기") : tx("미리보기 켜기")} className={rowActionClass} onClick={() => patch(setStudioAdjustmentEntryEnabled(current, entry.id, !entry.enabled))}>
                     {entry.enabled ? <Eye className="size-3.5" aria-hidden /> : <EyeOff className="size-3.5" aria-hidden />}
                   </button>
-                  <button
-                    type="button"
-                    aria-label={`${tx(studioAdjustmentEngineLabel(entry.engine))} 위로 이동`}
-                    disabled={index === 0}
-                    className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-10 min-w-10 pointer-coarse:min-h-11 pointer-coarse:min-w-11" })}
-                    onClick={() => patch(reorderStudioAdjustmentEntry(current, index, index - 1))}
-                  >
+                  <button type="button" aria-label={`${entryTitle} 위로 이동`} disabled={index === 0} className={rowActionClass} onClick={() => patch(reorderStudioAdjustmentEntry(current, index, index - 1))}>
                     <ArrowUp className="size-3.5" aria-hidden />
                   </button>
-                  <button
-                    type="button"
-                    aria-label={`${tx(studioAdjustmentEngineLabel(entry.engine))} 아래로 이동`}
-                    disabled={index >= current.entries.length - 1}
-                    className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-10 min-w-10 pointer-coarse:min-h-11 pointer-coarse:min-w-11" })}
-                    onClick={() => patch(reorderStudioAdjustmentEntry(current, index, index + 1))}
-                  >
+                  <button type="button" aria-label={`${entryTitle} 아래로 이동`} disabled={index >= current.entries.length - 1} className={rowActionClass} onClick={() => patch(reorderStudioAdjustmentEntry(current, index, index + 1))}>
                     <ArrowDown className="size-3.5" aria-hidden />
                   </button>
-                  <button
-                    type="button"
-                    aria-label={`${tx(studioAdjustmentEngineLabel(entry.engine))} 복제`}
-                    className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-10 min-w-10 pointer-coarse:min-h-11 pointer-coarse:min-w-11" })}
-                    disabled={maxEntries !== undefined && current.entries.length >= maxEntries}
-                    onClick={() => patch(duplicateStudioEffectEntry(current, entry.id))}
-                  >
+                  <button type="button" aria-label={`${entryTitle} 복제`} className={rowActionClass} disabled={maxEntries !== undefined && current.entries.length >= maxEntries} onClick={() => patch(duplicateStudioEffectEntry(current, entry.id))}>
                     <Copy className="size-3.5" aria-hidden />
                   </button>
-                  <button
-                    type="button"
-                    aria-label={`${tx(studioAdjustmentEngineLabel(entry.engine))} 삭제`}
-                    className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-10 min-w-10 text-bad pointer-coarse:min-h-11 pointer-coarse:min-w-11" })}
-                    onClick={() => patch(removeStudioAdjustmentEntry(current, entry.id))}
-                  >
+                  <button type="button" aria-label={`${entryTitle} 삭제`} className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-10 min-w-10 text-bad pointer-coarse:min-h-11 pointer-coarse:min-w-11" })} onClick={() => patch(removeStudioAdjustmentEntry(current, entry.id))}>
                     <Trash2 className="size-3.5" aria-hidden />
                   </button>
                 </div>
                 <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
                   불투명도
                   <span className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      step={1}
-                      value={Number(((entry.opacity ?? 1) * 100).toFixed(2))}
-                      aria-label={`${tx(studioAdjustmentEngineLabel(entry.engine))} 필터 ${index + 1} 불투명도`}
-                      className="min-h-11 w-20 rounded border border-line bg-card px-2 text-right tabular-nums text-fg"
-                      onChange={(event) => patch({
-                        ...current,
-                        entries: current.entries.map((candidate) => candidate.id === entry.id
-                          ? { ...candidate, opacity: Number(event.target.value) / 100 }
-                          : candidate),
-                      })}
+                    <input type="number" min={0} max={100} step={1} value={Number(((entry.opacity ?? 1) * 100).toFixed(2))} aria-label={`${entryTitle} 필터 ${index + 1} 불투명도`} className="min-h-11 w-20 rounded border border-line bg-card px-2 text-right tabular-nums text-fg"
+                      onChange={(event) => patch({ ...current, entries: current.entries.map((candidate) => candidate.id === entry.id ? { ...candidate, opacity: Number(event.target.value) / 100 } : candidate) })}
                     />
                     %
                   </span>
                 </label>
                 <div className="flex justify-end">
-                  <button
-                    type="button"
-                    aria-label={`${tx(studioAdjustmentEngineLabel(entry.engine))} 초기값으로 재설정`}
-                    title={tx("파라미터와 불투명도를 기본값으로 재설정")}
-                    className={buttonClass({
-                      size: "sm",
-                      variant: "quiet",
-                      className: "min-h-10 gap-1 px-2 text-xs pointer-coarse:min-h-11",
-                    })}
-                    onClick={() => patch(resetStudioEffectEntry(current, entry.id))}
-                  >
+                  <button type="button" aria-label={`${entryTitle} 초기값으로 재설정`} title={tx("파라미터와 불투명도를 기본값으로 재설정")} className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-10 gap-1 px-2 text-xs pointer-coarse:min-h-11" })} onClick={() => patch(resetStudioEffectEntry(current, entry.id))}>
                     <RotateCcw className="size-3.5" aria-hidden />
                     {tx("초기값")}
                   </button>

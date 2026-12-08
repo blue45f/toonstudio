@@ -185,7 +185,7 @@ export function ReaderFeedbackSummaryPanel() {
       {loading ? (
         <div role="status" aria-busy="true" className="mt-3 space-y-2" aria-label={bt("파일을 읽는 중", "Reading files")}>
           <p className="text-sm font-bold text-fg-2">{bt("파일을 읽는 중…", "Reading files…")}</p>
-          {[0, 1, 2].map((row) => <div key={row} className="h-4 animate-pulse rounded bg-raised motion-reduce:animate-none" style={{ width: `${90 - row * 18}%` }} />)}
+          {[0, 1, 2].map((row) => <div key={row} className="h-4 rounded bg-raised" style={{ width: `${90 - row * 18}%` }} />)}
         </div>
       ) : null}
 

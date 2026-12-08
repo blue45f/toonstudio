@@ -85,7 +85,7 @@ body:has([data-site-ost="mounted"], [data-floating-controls="true"]) .site-foote
   .site-footer__story-band { min-height: 72px; }
   .site-footer__story { display: none; }
   .site-footer__wordmark { font-size: 1.1rem; }
-  .site-footer__navigation { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1rem; }
+  .site-footer__navigation { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 1.25rem 1rem; }
   .site-footer__meta { align-items: flex-start; flex-direction: column; }
   .site-footer__meta small { padding-block: .5rem; }
 }

@@ -164,7 +164,7 @@ describe("Studio Hokusai natural-media inspector", () => {
     );
 
     openSection(container);
-    expect(screen.getByText("Hokusai 자연매체 · 실험적")).not.toBeNull();
+    expect(screen.getByText("자연매체 붓질 변환 · 실험 기능")).not.toBeNull();
     expect(screen.getByText(/기본 연필, 목탄, 오일 브러시에는 자동으로 적용되지 않아요/u))
       .not.toBeNull();
     expect(screen.getByText(/원본 벡터는 숨겨서 보존/u)).not.toBeNull();
@@ -351,7 +351,7 @@ describe("Studio Hokusai natural-media inspector", () => {
       expect(screen.getByText("사용 가능")).not.toBeNull();
     });
     const colorInput = screen.getByRole("textbox", {
-      name: "Hokusai 안료 색상 코드",
+      name: "변환 물감 색상 코드",
     }) as HTMLInputElement;
     const opacityInput = screen.getByRole("slider", {
       name: /안료 불투명도/u,

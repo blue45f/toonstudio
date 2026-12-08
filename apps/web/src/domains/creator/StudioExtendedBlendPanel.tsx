@@ -12,6 +12,7 @@
  */
 import { Blend, Layers2, Loader2 } from "lucide-react";
 
+import { BlendModeOverlapIcon } from "./components/StudioDrawingConceptIcons";
 import {
   EXTENDED_BLEND_MODES,
   EXTENDED_BLEND_OPACITY_RANGE,
@@ -54,15 +55,16 @@ export function StudioExtendedBlendPanel({
   onApply,
 }: StudioExtendedBlendPanelProps): ReactElement {
   const applyDisabled = busy || Boolean(unavailableReason);
+  const activeEntry = EXTENDED_BLEND_MODES.find((entry) => entry.id === mode) ?? EXTENDED_BLEND_MODES[0]!;
   const statusText = busy
     ? "병합하는 중..."
     : unavailableReason
-      ?? "선택한 이미지 레이어를 바로 아래 이미지 레이어에 확장 블렌드로 구워 합쳐요. ⌘Z 한 번으로 되돌릴 수 있어요. 캔버스 특성상 이 모드들은 실시간 미리보기 없이 병합할 때만 적용돼요.";
+      ?? "선택한 이미지와 바로 아래 이미지를 합쳐서 확장 합성 효과를 적용해요. ⌘Z 한 번으로 되돌릴 수 있어요.";
 
   return (
-    <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
+    <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5 [word-break:keep-all]">
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
           <Blend size={12} aria-hidden />
           확장 블렌드 병합
         </p>
@@ -81,6 +83,11 @@ export function StudioExtendedBlendPanel({
             {entry.label}
           </StudioToggleChip>
         ))}
+      </div>
+
+      <div className="flex items-center gap-2 rounded-lg border border-line/60 bg-raised/60 px-2.5 py-1.5 text-xs text-fg-2">
+        <BlendModeOverlapIcon category="extended" className="w-5 h-3.5 shrink-0" />
+        <p className="leading-snug">{activeEntry.tip}</p>
       </div>
 
       <StudioSliderRow

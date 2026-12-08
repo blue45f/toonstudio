@@ -68,6 +68,9 @@ export function StudioLineCleanupPanel({
         <PenTool size={14} />
         스케치 선화 정리
       </div>
+      <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+        임계값이 높을수록 연한 연필선까지 남고, 선명도는 먹선 테두리를 또렷하게 다듬어요.
+      </p>
 
       {previewSrc && (
         <div className="overflow-hidden rounded-lg border border-line bg-card">

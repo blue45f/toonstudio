@@ -250,7 +250,7 @@ describe("StudioExpandedToolRunnerHost", () => {
   it("언더페인팅 카드는 문서에 그리지 않는다고 밝히고 자동 명암을 열며, Rive 예시 실행은 문서·작업 사본에 아무것도 쓰지 않는다", async () => {
     const projectId = "proj-runner-live";
 
-    // 1) 언더페인팅 UI 스테이지(REA 10회차): 기록만 바꾸던 배치·마킹·3층 적용 대신 정직한 안내와 자동 명암 열기 단추만 보인다.
+    // 1) 3층 분리 A~F 언더페인팅 패널 + PSD 브리지
     const upCard = getCardForLoader("underpainting-panel");
     const upMod = await loadEcosystemModule("underpainting-panel");
     const upRender = render(
@@ -262,10 +262,9 @@ describe("StudioExpandedToolRunnerHost", () => {
         onBack={vi.fn()}
       />,
     );
-    expect(screen.getByText(/3층 자동 채색은 아직 문서에 그리지 않아요\./u)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "선택한 그림에서 자동 명암 열기" })).toBeTruthy();
-    expect(screen.queryByTestId("underpainting-batch-2")).toBeNull();
-    expect(screen.queryByRole("button", { name: "3층 언더페인팅 적용" })).toBeNull();
+    expect(screen.getByTestId("studio-underpainting-colorize-panel")).toBeTruthy();
+    expect(screen.getByTestId("underpainting-commit-canvas-btn")).toBeTruthy();
+    expect(screen.getByTestId("underpainting-export-psd-btn")).toBeTruthy();
     expect(screen.queryByText(/영속 반영했어요/u)).toBeNull();
     upRender.unmount();
 

@@ -56,9 +56,16 @@ import {
 } from "./studio-ai-comic-director-api";
 import { StudioDirectorCutSelectionHeader, StudioDirectorGenerationAction } from "./StudioDirectorCutSelection";
 import { StudioCharacterCanonDirectorSection } from "./canon/StudioCharacterCanonDirectorSection";
-import { applyCanonPromptBlocks } from "./canon/studio-character-canon-prompt";
 import { useStudioCharacterCanon } from "./canon/useStudioCharacterCanon";
 import type { CharacterCanonSheet } from "./canon/studio-character-canon";
+import { StudioAiDirectorPlanGateBanner } from "./StudioAiDirectorPlanGateBanner";
+import {
+  appendPreviousCutAnchorToDocument,
+  buildAutoBoundCanonUpdates,
+  buildCanonApplicationUpdates,
+  evaluateComicDirectorPreRenderPlan,
+  resolvePreviousCutVisualAnchor,
+} from "./studio-ai-director-plan-gate";
 import {
   createStudioAiComicApplyDiff,
   createStudioAiComicDirectorSession,
@@ -251,6 +258,7 @@ function DirectorReviewSession({
   const request = reviewedScenarioGenerationRequest(items, selectedIndexes);
   const generation = inspectStudioScenarioImageGeneration(items, request);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [previousCutAnchorEnabled, setPreviousCutAnchorEnabled] = useState(false);
   const [directions, setDirections] = useState<Record<number, DirectorDirection>>({});
   const [maskDataUrl, setMaskDataUrl] = useState("");
   const [repairTarget, setRepairTarget] = useState<StudioAiComicRepairTarget>("hands");
@@ -398,7 +406,10 @@ function DirectorReviewSession({
   };
 
   const generateSelected = () => {
-    if (!generation.requestedCount || !generation.withinLimit || busy || mediaBusy !== null || !imageReady || referenceBlocked) return;
+    if (!generation.requestedCount || !generation.withinLimit || busy || mediaBusy !== null || !imageReady || referenceBlocked || preRenderPlan.blockCount > 0) return;
+    if (previousCutAnchorEnabled && previousCutAnchor?.reference) {
+      onImageReferenceDocumentChange(appendPreviousCutAnchorToDocument(imageReferenceDocument, previousCutAnchor));
+    }
     const payload = { ...request, indexes: generation.indexes };
     onGenerateImages(payload, () => {
       setStage("production");
@@ -423,30 +434,26 @@ function DirectorReviewSession({
     mutateLocalSession({ scenes: items, approval: null });
   };
 
-  // 캐논 섹션에서 선택한 캐릭터 시트들을 선택된 컷들의 그림 프롬프트에 주입한다.
-  // 게스트여도 프롬프트 구성·사용 기록은 로컬에서 그대로 동작한다.
   const applyCanonToSelected = (sheets: readonly CharacterCanonSheet[]) => {
-    if (!sheets.length || !selectedIndexes.length || busy) return;
-    const sessionLabel = session.title
-      || storyText.split("\n")[0]?.trim().slice(0, 40)
-      || translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "AI 코믹 디렉터");
-    for (const index of [...selectedIndexes].sort((left, right) => left - right)) {
-      const item = items[index];
-      if (!item) continue;
-      onChangeScene(index, {
-        imagePrompt: applyCanonPromptBlocks(item.imagePrompt, sheets).slice(0, 4_000),
-        approvedImageCandidateId: undefined,
-        approvalRevision: undefined,
-      });
-      for (const sheet of sheets) {
-        canon.recordUsage({
-          characterId: sheet.id,
-          sessionId: sessionId ?? "",
-          sessionLabel,
-          panelIndex: index,
-          panelSummary: item.summary,
-        });
-      }
+    if (busy) return;
+    const sessionLabel = session.title || storyText.split("\n")[0]?.trim().slice(0, 40) || translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "AI 코믹 디렉터");
+    for (const { index, nextImagePrompt } of buildCanonApplicationUpdates({ items, indexes: selectedIndexes, sheets })) {
+      onChangeScene(index, { imagePrompt: nextImagePrompt, approvedImageCandidateId: undefined, approvalRevision: undefined });
+      sheets.forEach((sheet) => canon.recordUsage({ characterId: sheet.id, sessionId: sessionId ?? "", sessionLabel, panelIndex: index, panelSummary: items[index]?.summary ?? "" }));
+    }
+    mutateLocalSession({ scenes: items, approval: null });
+  };
+  const preRenderPlan = evaluateComicDirectorPreRenderPlan({
+    items, selectedIndexes, canonSheets: canon.sheets, referenceSignature: mediaInputs.referenceSignature,
+    referencesLoading: imageReferencesLoading, missingReferenceCount: imageReferenceMissingCount,
+    referenceCount: imageReferenceDocument.references.length, referenceLimit: STUDIO_AI_IMAGE_REFERENCE_PROVIDER_SAFE_MAX,
+  });
+  const previousCutAnchor = resolvePreviousCutVisualAnchor(items, activeIndex);
+  const autoBindMatchedCanon = () => {
+    if (busy) return;
+    for (const { index, nextImagePrompt, sheet } of buildAutoBoundCanonUpdates({ items, bindings: preRenderPlan.unboundMatchedCanons })) {
+      onChangeScene(index, { imagePrompt: nextImagePrompt, approvedImageCandidateId: undefined, approvalRevision: undefined });
+      canon.recordUsage({ characterId: sheet.id, sessionId: sessionId ?? "", sessionLabel: session.title || "AI 코믹 디렉터", panelIndex: index, panelSummary: items[index]?.summary ?? "" });
     }
     mutateLocalSession({ scenes: items, approval: null });
   };
@@ -545,30 +552,23 @@ function DirectorReviewSession({
         return;
       }
       const resolvedIdx = resolveLockedSceneIndex(targetIdx, targetCandidateId, sourceUrl);
-      const { items: latestItems, referenceSignature } = mediaInputsRef.current;
-      const resolvedItem = latestItems[resolvedIdx];
-      if (!resolvedItem) {
-        await finishJob(job, { status: "cancelled", eventType: "repair.cancelled" });
-        return;
-      }
-      const appended = appendScenarioImageCandidate(resolvedItem, {
-        id: operationId, imageDataUrl: result.data.imageDataUrl,
-        inputFingerprint: sourceFingerprint, createdAt: result.data.repair.createdAt, ...(result.data.imageProvenance ? { imageProvenance: result.data.imageProvenance } : {}),
-      });
-      const candidates = (appended.imageCandidates ?? []).map((c) => (c.id === operationId ? { ...c, repair: result.data.repair } : c));
-      const selectRepair = selectedCandidate(resolvedItem)?.id === targetCandidateId &&
-        scenarioImageInputFingerprint(resolvedItem, referenceSignature) === initialInputs;
-      onChangeScene(resolvedIdx, {
-        imageCandidates: candidates,
-        ...(selectRepair ? {
-          selectedImageCandidateId: operationId, imageDataUrl: result.data.imageDataUrl, ...(result.data.imageProvenance ? { imageProvenance: result.data.imageProvenance } : {}),
-          imageError: undefined, approvedImageCandidateId: undefined, approvalRevision: undefined,
-          layerManifest: undefined, qualityReport: undefined,
-        } : {}),
-      });
-      setMediaMessage(mode === "extend" ? "컷 비율에 맞게 넓힌 결과를 새 후보로 추가했어요." : `${REPAIR_TARGETS.find((t) => t.id === repairTarget)?.label ?? "선택 영역"} 수리 결과를 새 후보로 추가했어요.`);
-      void api?.createArtifact(sessionId ?? "", { panelId: String(resolvedIdx), parentArtifactId: targetCandidateId, kind: "repair", payload: result.data.repair });
-      await finishJob(job, { status: "succeeded", progressDone: 1, progressTotal: 1, result: { candidateId: operationId }, eventType: "repair.completed" });
+    const { items: latestItems, referenceSignature } = mediaInputsRef.current;
+    const resolvedItem = latestItems[resolvedIdx];
+    if (!resolvedItem) { await finishJob(job, { status: "cancelled", eventType: "repair.cancelled" }); return; }
+    const appended = appendScenarioImageCandidate(resolvedItem, {
+      id: operationId, imageDataUrl: result.data.imageDataUrl, inputFingerprint: sourceFingerprint,
+      createdAt: result.data.repair.createdAt, ...(result.data.imageProvenance ? { imageProvenance: result.data.imageProvenance } : {}),
+    });
+    const candidates = (appended.imageCandidates ?? []).map((c) => (c.id === operationId ? { ...c, repair: result.data.repair } : c));
+    const selectRepair = selectedCandidate(resolvedItem)?.id === targetCandidateId &&
+      scenarioImageInputFingerprint(resolvedItem, referenceSignature) === initialInputs;
+    onChangeScene(resolvedIdx, {
+      imageCandidates: candidates,
+      ...(selectRepair ? { selectedImageCandidateId: operationId, imageDataUrl: result.data.imageDataUrl, ...(result.data.imageProvenance ? { imageProvenance: result.data.imageProvenance } : {}), imageError: undefined, approvedImageCandidateId: undefined, approvalRevision: undefined, layerManifest: undefined, qualityReport: undefined } : {}),
+    });
+    setMediaMessage(mode === "extend" ? "컷 비율에 맞게 넓힌 결과를 새 후보로 추가했어요." : `${REPAIR_TARGETS.find((t) => t.id === repairTarget)?.label ?? "선택 영역"} 수리 결과를 새 후보로 추가했어요.`);
+    void api?.createArtifact(sessionId ?? "", { panelId: String(resolvedIdx), parentArtifactId: targetCandidateId, kind: "repair", payload: result.data.repair });
+    await finishJob(job, { status: "succeeded", progressDone: 1, progressTotal: 1, result: { candidateId: operationId }, eventType: "repair.completed" });
     } catch (error) {
       const message = error instanceof Error ? error.message : r5CreatorStatusText("r5cat1.creator.aiComicDirector.repairFailed", "선택 영역을 수리하지 못했어요.");
       setMediaMessage(message);
@@ -582,35 +582,24 @@ function DirectorReviewSession({
   const decomposeCandidate = async () => {
     if (!activeItem || !activeCandidate || mediaBusy !== null) return;
     const [targetIdx, targetCandidateId, sourceUrl] = [activeIndex, activeCandidate.id, activeCandidate.imageDataUrl];
-    setMediaBusy("layers");
-    setMediaMessage(null);
+    setMediaBusy("layers"); setMediaMessage(null);
     const operationId = uid("decomposition");
     const job = await persistJob({ operationId, kind: "decomposition", progressTotal: 1, payload: { panelIndex: targetIdx, candidateId: targetCandidateId } });
     try {
-      const manifest = maskDataUrl
-        ? await decomposeStudioAiComicCandidate({ sourceImageDataUrl: sourceUrl, maskDataUrl, sourceCandidateId: targetCandidateId })
-        : singleLayerStudioAiComicManifest(targetCandidateId, sourceUrl);
+      const manifest = maskDataUrl ? await decomposeStudioAiComicCandidate({ sourceImageDataUrl: sourceUrl, maskDataUrl, sourceCandidateId: targetCandidateId }) : singleLayerStudioAiComicManifest(targetCandidateId, sourceUrl);
       const resolvedIdx = resolveLockedSceneIndex(targetIdx, targetCandidateId, sourceUrl);
       const resolvedItem = resolvedIdx >= 0 ? mediaInputsRef.current.items[resolvedIdx] : undefined;
       if (!resolvedItem) return;
       const candidates = scenarioImageCandidates(resolvedItem).map((c) => (c.id === targetCandidateId ? { ...c, layerManifest: manifest } : c));
-      onChangeScene(resolvedIdx, {
-        imageCandidates: candidates,
-        ...(selectedCandidate(resolvedItem)?.id === targetCandidateId ? { layerManifest: manifest } : {}),
-      });
+      onChangeScene(resolvedIdx, { imageCandidates: candidates, ...(selectedCandidate(resolvedItem)?.id === targetCandidateId ? { layerManifest: manifest } : {}) });
       setMediaMessage(manifest.editable ? "검토한 마스크로 전경과 배경을 실제 PNG 레이어로 분리했어요." : manifest.limitation ?? "단일 장면 레이어로 유지해요.");
-      void api?.createArtifact(sessionId ?? "", {
-        panelId: String(resolvedIdx), parentArtifactId: targetCandidateId, kind: "layer-manifest",
-        payload: { method: manifest.method, editable: manifest.editable, layers: manifest.layers.map((l) => ({ id: l.id, name: l.name, role: l.role })) },
-      });
+      void api?.createArtifact(sessionId ?? "", { panelId: String(resolvedIdx), parentArtifactId: targetCandidateId, kind: "layer-manifest", payload: { method: manifest.method, editable: manifest.editable, layers: manifest.layers.map((l) => ({ id: l.id, name: l.name, role: l.role })) } });
       await finishJob(job, { status: "succeeded", progressDone: 1, progressTotal: 1, result: { method: manifest.method, layerCount: manifest.layers.length }, eventType: "decomposition.completed" });
     } catch (layerError) {
       const message = layerError instanceof Error ? layerError.message : r5CreatorStatusText("r5cat1.creator.aiComicDirector.layerSplitFailed", "레이어를 분리하지 못했어요.");
       setMediaMessage(message);
       await finishJob(job, { status: "failed", error: message, eventType: "decomposition.failed" });
-    } finally {
-      setMediaBusy(null);
-    }
+    } finally { setMediaBusy(null); }
   };
 
   const approveAndApply = async () => {
@@ -737,7 +726,15 @@ function DirectorReviewSession({
                   onApplyCanon={applyCanonToSelected}
                   disabled={busy}
                 />
-                <StudioDirectorGenerationAction imageConfigured={imageReady} generation={generation} selected={selectedIndexes.length} blocked={!imageReady || referenceBlocked || busy || mediaBusy !== null} onGenerate={generateSelected} />
+                <StudioAiDirectorPlanGateBanner
+                  report={preRenderPlan}
+                  previousCutAnchor={previousCutAnchor}
+                  previousCutAnchorEnabled={previousCutAnchorEnabled}
+                  onTogglePreviousCutAnchor={setPreviousCutAnchorEnabled}
+                  onAutoBindMatchedCanon={autoBindMatchedCanon}
+                  busy={busy}
+                />
+                <StudioDirectorGenerationAction imageConfigured={imageReady} generation={generation} selected={selectedIndexes.length} blocked={!imageReady || referenceBlocked || preRenderPlan.blockCount > 0 || busy || mediaBusy !== null} onGenerate={generateSelected} />
               </div>
             ) : null}
 

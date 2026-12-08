@@ -4,10 +4,11 @@ import type { LucideIcon } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { FormStepSection } from "@/shared/components/layout/FormStepSection";
 import { cn } from "@/shared/lib/utils";
-import { STUDIO_AUXILIARY_WORKSPACE_OPTIONS, STUDIO_PROJECT_FORMAT_PROFILES, STUDIO_PROJECT_START_POINT_OPTIONS,
-  studioFormatPigmentDomain, type StudioAuxiliaryWorkspaceOption, type StudioProjectFormatProfile } from "../studio-project-format-catalog";
-import type { StudioProjectStartPoint } from "../studio-project-definition";
-import { AUXILIARY_ICONS } from "./studio-mode-project-create-helpers";
+import { STUDIO_AUXILIARY_WORKSPACE_OPTIONS, STUDIO_PROJECT_COLLABORATION_OPTIONS, STUDIO_PROJECT_FORMAT_PROFILES,
+  STUDIO_PROJECT_PURPOSE_OPTIONS, STUDIO_PROJECT_START_POINT_OPTIONS, studioFormatPigmentDomain,
+  type StudioAuxiliaryWorkspaceOption, type StudioProjectFormatProfile } from "../studio-project-format-catalog";
+import type { StudioProjectCollaboration, StudioProjectPurpose, StudioProjectStartPoint } from "../studio-project-definition";
+import { AUXILIARY_ICONS, COLLABORATION_ICONS } from "./studio-mode-project-create-helpers";
 import { StudioProjectFormatVisual } from "./StudioProjectFormatPreview";
 
 /** 형식 선택 UI만 분리한다. 생성·템플릿·착지 상태의 권위는 부모에 남긴다. */
@@ -173,5 +174,71 @@ export function StudioCreateStartStep({ selected, editorEntry, allowEditor = edi
         </details>
       ) : choices}
     </FormStepSection>
+  );
+}
+
+/** 작품 목적·작업 방식 선택 필드셋 — 생성 페이지 길이 예산을 유지한다. */
+export function StudioCreatePurposeFieldsets({ purpose, collaboration, onPurpose, onCollaboration }: {
+  readonly purpose: StudioProjectPurpose;
+  readonly collaboration: StudioProjectCollaboration;
+  readonly onPurpose: (value: StudioProjectPurpose) => void;
+  readonly onCollaboration: (value: StudioProjectCollaboration) => void;
+}) {
+  const bt = useBilingual("StudioModeProjectCreatePage");
+  return (
+    <div className="mt-4 grid gap-4 border-t border-line pt-4 lg:grid-cols-2">
+      <fieldset>
+        <legend className="text-xs font-semibold text-fg-2">{bt("제작 목적", "Production purpose")}</legend>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {STUDIO_PROJECT_PURPOSE_OPTIONS.map((option) => {
+            const active = purpose === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onPurpose(option.id)}
+                className={cn(
+                  "rounded-xl border p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
+                  active ? "border-accent bg-accent-soft/45" : "border-line bg-panel/45 hover:bg-raised",
+                )}
+              >
+                <strong className="block text-xs text-fg">{bt(option.titleKo, option.titleEn)}</strong>
+                <span className="mt-1 block text-xs leading-5 text-fg-2">
+                  {bt(option.descriptionKo, option.descriptionEn)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="text-xs font-semibold text-fg-2">{bt("작업 방식", "Collaboration")}</legend>
+        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+          {STUDIO_PROJECT_COLLABORATION_OPTIONS.map((option) => {
+            const Icon = COLLABORATION_ICONS[option.id];
+            const active = collaboration === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onCollaboration(option.id)}
+                className={cn(
+                  "rounded-xl border p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
+                  active ? "border-accent bg-accent-soft/45" : "border-line bg-panel/45 hover:bg-raised",
+                )}
+              >
+                <Icon size={16} className={active ? "text-accent" : "text-fg-2"} aria-hidden="true" />
+                <strong className="mt-2 block text-xs text-fg">{bt(option.titleKo, option.titleEn)}</strong>
+                <span className="mt-1 line-clamp-2 block text-xs leading-5 text-fg-2">
+                  {bt(option.descriptionKo, option.descriptionEn)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+    </div>
   );
 }

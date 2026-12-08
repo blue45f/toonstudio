@@ -18,6 +18,8 @@ import {
 } from "../studio-page-lazy-ui";
 import { readStudioGuideColor, studioGuideColorStroke, subscribeStudioGuideColor } from "./studio-guide-color";
 import { drawStudioRectGridCadence, readStudioRectGridAxis, subscribeStudioRectGridAxis } from "./studio-rect-grid-axis";
+import { StudioWebtoonMobileSliceGuideUnderlay } from "./StudioWebtoonMobileSliceGuideUnderlay";
+import type { WebtoonGuideObstacleBox } from "../studio-webtoon-guides";
 
 import type { StudioBrushSymmetrySpec } from "../brush/studio-brush-symmetry";
 import type { StudioAdvancedRuler, StudioAdvancedRulerDocument } from "../studio-advanced-ruler-document";
@@ -37,11 +39,7 @@ const NOOP_ADVANCED_RULER_CHANGE = (): void => undefined;
 const EMPTY_PERSPECTIVE_GUIDE_SEGMENTS: readonly GuideLine[] = [];
 const EMPTY_PERSPECTIVE_GUIDE_POINTS: readonly GuidePoint[] = [];
 
-type StudioWebtoonGuideRuntime = Pick<
-  typeof import("../studio-webtoon-guides"),
-  "safeAreaMargin" | "webtoonWidthGuides"
->;
-
+type StudioWebtoonGuideRuntime = typeof import("../studio-webtoon-guides");
 export interface StudioCanvasGuideUnderlayProps {
   canvasWidth: number;
   canvasHeight: number;
@@ -50,9 +48,8 @@ export interface StudioCanvasGuideUnderlayProps {
   showGrid: boolean;
   showWebtoonGuides: boolean;
   webtoonGuides: StudioWebtoonGuideRuntime | null;
+  elements?: readonly WebtoonGuideObstacleBox[];
 }
-
-/** Non-interactive guides that must stay below every authored canvas element. */
 export function StudioCanvasGuideUnderlay({
   canvasWidth,
   canvasHeight,
@@ -61,6 +58,7 @@ export function StudioCanvasGuideUnderlay({
   showGrid,
   showWebtoonGuides,
   webtoonGuides,
+  elements,
 }: StudioCanvasGuideUnderlayProps) {
   const gridAxis = useSyncExternalStore(subscribeStudioRectGridAxis, readStudioRectGridAxis, readStudioRectGridAxis);
   const guideColor = useSyncExternalStore(subscribeStudioGuideColor, readStudioGuideColor, readStudioGuideColor);
@@ -120,6 +118,7 @@ export function StudioCanvasGuideUnderlay({
               dash={[6 / effScale, 6 / effScale]}
             />
           ))}
+          <StudioWebtoonMobileSliceGuideUnderlay canvasWidth={canvasWidth} canvasHeight={canvasHeight} effScale={effScale} webtoonGuides={webtoonGuides} elements={elements} />
         </Group>
       ) : null}
     </>

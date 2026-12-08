@@ -30,10 +30,8 @@ import {
   yieldStudioPixelEditMainThread,
 } from "../studio-legacy-editor-runtime-helpers";
 import { studioLinked3dPassDestructiveEditReason } from "../studio-linked-3d-raster-edit-policy";
-import {
-  planStudioShared3dStageCollectionRemoval,
-  studioShared3dStageCollectionEntries,
-} from "../studio-shared-3d-stage-collection";
+import { planStudioShared3dStageCollectionRemoval } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
+import { studioShared3dStageCollectionEntries } from "../contracts/studio-shared-3d-stage-collection-normalize";
 
 import { applyStudioLayerClipDrop } from "./studio-layer-drag";
 import { setStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";

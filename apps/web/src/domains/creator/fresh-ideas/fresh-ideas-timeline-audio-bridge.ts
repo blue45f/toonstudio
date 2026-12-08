@@ -20,6 +20,7 @@ import {
   emotionToVoicePreset,
 } from "../motion-webtoon/motion-webtoon-ai-director";
 import { buildCaptionTrack, serializeCaptionsSrt } from "../motion-webtoon/motion-webtoon-captions";
+import type { MotionAspectRatioId } from "../motion-webtoon/motion-webtoon-aspect-safezone";
 import {
   clampCutDuration,
   type CameraMove,
@@ -35,6 +36,7 @@ import {
   buildCutSfxCues,
   type StudioMotionSfxKind,
 } from "../motion-webtoon/motion-webtoon-sfx-auto";
+import type { TargetChannelId } from "./fresh-ideas-contracts";
 import type {
   FreshIdeasThreeCutStoryboardPacket,
   StoryboardCameraShotCode,
@@ -106,6 +108,9 @@ export interface PendingMotionTimelineSeedPayload {
   readonly sfxCueCount: number;
   readonly cutMetas: readonly MotionSeedCutMeta[];
   readonly stagedAtIso: string;
+  readonly recommendedAspectRatio?: MotionAspectRatioId;
+  readonly sourceChannelId?: TargetChannelId;
+  readonly sourceChannelLabelKo?: string;
 }
 
 let memoryMotionSeedFallback: PendingMotionTimelineSeedPayload | null = null;
@@ -658,6 +663,25 @@ function isValidMotionTimelineSeed(value: unknown): value is PendingMotionTimeli
   );
 }
 
+export function writePendingMotionTimelineSeed(
+  payload: PendingMotionTimelineSeedPayload,
+): PendingMotionTimelineSeedPayload {
+  memoryMotionSeedFallback = payload;
+  try {
+    window.sessionStorage.setItem(STUDIO_PENDING_MOTION_TIMELINE_SEED_KEY, JSON.stringify(payload));
+  } catch {
+    // 저장 용량 제한 시 메모리 폴백 유지
+  }
+
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(
+      new CustomEvent(STUDIO_PENDING_MOTION_TIMELINE_SEED_EVENT, { detail: payload }),
+    );
+  }
+
+  return payload;
+}
+
 export function stagePendingMotionTimelineSeed(
   packet: FreshIdeasThreeCutStoryboardPacket,
   stagedAtIso = new Date().toISOString(),
@@ -680,20 +704,7 @@ export function stagePendingMotionTimelineSeed(
     stagedAtIso,
   });
 
-  memoryMotionSeedFallback = payload;
-  try {
-    window.sessionStorage.setItem(STUDIO_PENDING_MOTION_TIMELINE_SEED_KEY, JSON.stringify(payload));
-  } catch {
-    // 저장 용량 제한 시 메모리 폴백 유지
-  }
-
-  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
-    window.dispatchEvent(
-      new CustomEvent(STUDIO_PENDING_MOTION_TIMELINE_SEED_EVENT, { detail: payload }),
-    );
-  }
-
-  return payload;
+  return writePendingMotionTimelineSeed(payload);
 }
 
 export function peekPendingMotionTimelineSeed(): PendingMotionTimelineSeedPayload | null {

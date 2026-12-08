@@ -556,12 +556,14 @@ describe("OKLCH 시맨틱 토큰 · 정적 계약 · StudioCreateQuickPresetStri
       <StudioCreateQuickPresetStrip activePresetId={null} onSelectPreset={onSelectPreset} />,
     );
 
-    const disclosure = screen.getByTestId<HTMLDetailsElement>("studio-smart-autofill-disclosure");
-    expect(disclosure.open).toBe(false);
+    const disclosure = screen.getByTestId("studio-smart-autofill-disclosure");
+    const summaryButton = screen.getByTestId("studio-smart-autofill-summary");
+    expect(disclosure).toBeTruthy();
+    expect(summaryButton.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByTestId("smart-form-autofill-card")).toBeNull();
 
-    disclosure.open = true;
-    fireEvent(disclosure, new Event("toggle"));
+    fireEvent.click(summaryButton);
+    expect(summaryButton.getAttribute("aria-expanded")).toBe("true");
 
     const card = await screen.findByTestId("smart-form-autofill-card");
     expect(card).toBeTruthy();

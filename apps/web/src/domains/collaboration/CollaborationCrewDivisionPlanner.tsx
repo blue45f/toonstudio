@@ -54,11 +54,11 @@ export function CollaborationCrewDivisionPlanner({
   return (
     <section
       aria-labelledby="crew-division-planner-heading"
-      className="mt-8 rounded-3xl border border-line bg-panel p-5 sm:p-6"
+      className="mt-8 rounded-3xl border border-line bg-panel p-5 sm:p-6 [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="eyebrow text-accent">DIVISION-OF-LABOR CREW SIMULATOR</p>
+          <p className="eyebrow text-accent">{bt("회차 분업 · 마감 부하 시뮬레이터", "DIVISION-OF-LABOR CREW SIMULATOR")}</p>
           <h2 id="crew-division-planner-heading" className="mt-1 text-lg font-bold text-fg sm:text-xl">
             {bt(
               "회차 마감 분업 시뮬레이터 · 어느 공정을 어시스턴트에게 맡길지 계산해 보세요",
@@ -181,6 +181,61 @@ export function CollaborationCrewDivisionPlanner({
         </div>
       </div>
 
+      {/* 6개 공정 작업량 막대 SVG */}
+      <div className="mt-4 rounded-2xl border border-line bg-raised/45 p-3.5">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-bold text-fg">
+            {bt("6대 공정별 작업 시간 분포 (메인 작가 vs 어시스턴트 분담)", "6-Track Workload Distribution (Creator vs. Assistant)")}
+          </span>
+          <span className="flex items-center gap-3 text-fg-3">
+            <span className="inline-flex items-center gap-1">
+              <span aria-hidden="true" className="inline-block size-2.5 rounded-sm bg-accent" />
+              {bt("메인 작가", "Creator")}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span aria-hidden="true" className="inline-block size-2.5 rounded-sm bg-good" />
+              {bt("어시스턴트 분업", "Assistant")}
+            </span>
+          </span>
+        </div>
+        <svg viewBox="0 0 600 96" className="w-full" aria-hidden="true">
+          {(() => {
+            const maxRowHours = Math.max(
+              1,
+              ...simulation.rows.map((r) => r.creatorHours + r.assistantHours),
+            );
+            return simulation.rows.map((row, idx) => {
+              const y = 4 + idx * 15;
+              const creatorW = Math.max(2, (row.creatorHours / maxRowHours) * 410);
+              const assistantW = Math.max(0, (row.assistantHours / maxRowHours) * 410);
+              const shortNames = [
+                bt("콘티", "Story"),
+                bt("3D배경", "3D BG"),
+                bt("선화", "Line"),
+                bt("밑색", "Flats"),
+                bt("채색", "Shade"),
+                bt("식자·보정", "FX/Type"),
+              ];
+              return (
+                <g key={row.spec.key}>
+                  <text x="0" y={y + 10} fill="var(--color-fg-2)" fontSize="9.5" fontWeight="600">
+                    {shortNames[idx] ?? row.spec.labelKo}
+                  </text>
+                  <rect x="64" y={y + 2} width="410" height="9" rx="4.5" fill="var(--color-panel)" />
+                  <rect x="64" y={y + 2} width={creatorW} height="9" rx="4.5" fill="var(--color-accent)" />
+                  {assistantW > 0 ? (
+                    <rect x={64 + creatorW} y={y + 2} width={assistantW} height="9" rx="4.5" fill="var(--color-good)" fillOpacity="0.75" />
+                  ) : null}
+                  <text x="482" y={y + 10} fill="var(--color-fg-3)" fontSize="9.5" fontWeight="600">
+                    {row.creatorHours}h{row.assistantHours > 0 ? ` + ${row.assistantHours}h` : ""}
+                  </text>
+                </g>
+              );
+            });
+          })()}
+        </svg>
+      </div>
+
       {/* 6-Track Interactive Delegation Matrix */}
       <div
         role="region"
@@ -257,7 +312,7 @@ export function CollaborationCrewDivisionPlanner({
       </div>
 
       <div
-        data-testid="collaboration-rea-handoff-sla-bar"
+        data-testid="collaboration-handoff-sla-bar"
         className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-raised/75 px-4 py-3 text-xs text-fg-2"
       >
         <div className="flex flex-wrap items-center gap-1.5">

@@ -120,5 +120,8 @@ describe("CreditUtilizationPlaybookSection", () => {
     expect(subsDisclosure.textContent).toContain("ChatGPT/Codex");
     expect(subsDisclosure.textContent).toContain("Grok");
     expect(screen.getByTestId("playbook-subscription-lane-grok-xai-supergrok")).toBeTruthy();
+    expect(screen.getByTestId("playbook-membership-synergy-bridge").textContent).toContain("월간 소모량 예측기");
+    expect(actualHrefs.has("/pricing#credit-synergy")).toBe(true);
+    expect(actualHrefs.has("/membership")).toBe(true);
   });
 });

@@ -137,14 +137,14 @@ export function WorkFxPanel({
         aria-expanded={open}
         className="flex w-full items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium text-fg-2 transition-colors hover:text-fg"
       >
-        <Music4 size={13} className="text-accent" />
+        <Music4 size={13} className="text-accent" aria-hidden="true" />
         효과툰 설정 (배경음악·모션·분위기·컷 연출)
         <span className="ml-auto text-xs text-fg-3">{summary.length ? summary.join(" · ") : "효과 없음"}</span>
       </button>
       {open && (
         <div className="flex flex-col gap-3 border-t border-line px-3.5 py-3">
           <p className="rounded-lg border border-line bg-panel/40 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
-            <Settings2 size={11} className="mr-1 inline text-accent" />
+            <Settings2 size={11} className="mr-1 inline text-accent" aria-hidden="true" />
             정적인 만화에 동적인 느낌을 더해요. 독자가 스크롤하면 컷이 등장하고, 화면 위로 분위기 효과가
             흐르며, 배경음악을 켤 수 있어요. (배경음악은 독자가 재생 버튼을 눌러야 들려요.)
           </p>
@@ -335,7 +335,7 @@ export function WorkFxPanel({
                     type="button"
                     onClick={() => setCutMarks(markCut, seedMarks)}
                     className="ml-auto rounded-md border border-line bg-card px-2 py-1 text-xs text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
-                    title="스튜디오에서 게시한 말풍선·텍스트 좌표로 이 컷의 마크를 새로 채웁니다(기존 마크 대체)."
+                    title="스튜디오에서 게시한 말풍선·텍스트 좌표로 이 컷의 마크를 새로 채워요(기존 마크 대체)."
                   >
                     말풍선·텍스트로 자동 제안 ({seedMarks.length}개)
                   </button>

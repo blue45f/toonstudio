@@ -7,7 +7,14 @@
 import { Film, RotateCcw, Wand2 } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
-import type { ShotTagPatch } from "../studio-panel-shot-tags";
+import {
+  CameraAngleDiagramSvg,
+  ShotTypeFrameSvg,
+} from "../components/StudioShotAngleVisualGuide";
+import {
+  shotTagPlainSummary,
+  type ShotTagPatch,
+} from "../studio-panel-shot-tags";
 import type { StoryboardGridPage } from "../StudioStoryboardGridPanel";
 
 import { cn } from "@/shared/lib/utils";
@@ -18,12 +25,12 @@ interface ShotPresetStep {
 }
 
 const WEBTOON_RHYTHM_CYCLE: readonly ShotPresetStep[] = [
-  { shotType: "ws", cameraAngle: "eye" },
-  { shotType: "ms", cameraAngle: "eye" },
-  { shotType: "ots", cameraAngle: "eye" },
+  { shotType: "ws", cameraAngle: "eye-level" },
+  { shotType: "ms", cameraAngle: "eye-level" },
+  { shotType: "ots", cameraAngle: "eye-level" },
   { shotType: "cu", cameraAngle: "high" },
   { shotType: "ecu", cameraAngle: "dutch" },
-  { shotType: "fs", cameraAngle: "low" },
+  { shotType: "ws", cameraAngle: "low" },
 ];
 
 interface PreviousShotSnapshot {
@@ -121,6 +128,20 @@ export function StudioStoryboardPacingCoachBar({
         ) : (
           <span className="text-fg-3">3페이지 이상 겹치는 단조 구도 없음</span>
         )}
+        <span className="inline-flex items-center gap-1 rounded-lg border border-line bg-card/70 px-2 py-0.5 text-[11px] text-fg-3">
+          <span>추천 리듬:</span>
+          {WEBTOON_RHYTHM_CYCLE.slice(0, 3).map((step, index) => (
+            <span
+              key={`${step.shotType}-${step.cameraAngle}-${index}`}
+              className="inline-flex items-center gap-0.5"
+              title={shotTagPlainSummary(step) ?? undefined}
+            >
+              {index > 0 ? <span aria-hidden="true">→</span> : null}
+              <ShotTypeFrameSvg shotId={step.shotType} className="h-4 w-[22px] shrink-0" />
+              <CameraAngleDiagramSvg angleId={step.cameraAngle} className="h-4 w-[22px] shrink-0" />
+            </span>
+          ))}
+        </span>
       </div>
 
       {onShotTagChange ? (

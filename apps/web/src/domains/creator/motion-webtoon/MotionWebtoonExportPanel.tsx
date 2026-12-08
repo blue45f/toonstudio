@@ -321,10 +321,10 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         >
           {includeAudio
             ? t(
-                "오디오 트랙 포함 켜짐 (MP4·WebM 멀티플렉싱 + .wav 마스터)",
-                "Audio track muxing ON (MP4/WebM + .wav master)",
+                "오디오 함께 저장 켜짐 (영상 + .wav 음원 파일)",
+                "Audio track enabled (MP4/WebM + .wav master)",
               )
-            : t("오디오 트랙 제외 (무음 영상만 내보내기)", "Audio track OFF (silent video only)")}
+            : t("오디오 제외 (무음 영상만 내보내기)", "Audio track OFF (silent video only)")}
         </button>
 
         <button
@@ -339,12 +339,12 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         >
           {burnInCaptions
             ? t(
-                "세이프존 자막 번인(Burn-in) 켜짐 + .srt·.vtt·.csv 동반 생성",
-                "Safe-zone subtitle burn-in ON + .srt/.vtt/.csv sidecars",
+                "영상 화면에 자막 직접 새기기 켜짐 (+ .srt·.vtt·.csv 자막 파일)",
+                "Burn captions into video ON (+ .srt/.vtt/.csv sidecars)",
               )
             : t(
-                "대사 자막 번인 끔 (.srt·.vtt·.csv 사이드카 파일만 별도 생성)",
-                "Subtitle burn-in OFF (.srt/.vtt/.csv sidecars only)",
+                "화면에 자막을 새기지 않고 자막 파일(.srt·.vtt·.csv)만 따로 저장",
+                "Burn captions OFF (.srt/.vtt/.csv sidecars only)",
               )}
         </button>
       </div>
@@ -369,11 +369,11 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
             {t(status.plan.reasonKo, status.plan.reasonEn)}
             {` · ${status.aspectRatio} (${status.width}×${status.height})`}
             {status.audioMuxed
-              ? t(" · 오디오 트랙 멀티플렉싱 완료", " · Audio track multiplexed")
+              ? t(" · 오디오 합치기 완료", " · Audio track included")
               : ""}
             {status.captionsBurnedIn
               ? t(
-                  ` · 세이프존 자막 ${status.captionCueCount}큐 번인 완료`,
+                  ` · 화면 자막 ${status.captionCueCount}개 새김 완료`,
                   ` · ${status.captionCueCount} safe-zone subtitles burned in`,
                 )
               : ""}

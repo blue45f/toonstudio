@@ -14,6 +14,7 @@ import {
   type BilingualText,
 } from "./competitor-benchmark-data";
 
+import { StudioBrushFilterVisualStrip } from "./StudioBrushFilterVisualStrip";
 import { cn } from "@/shared/lib/utils";
 
 function pick(text: BilingualText, locale: "ko" | "en"): string {
@@ -70,6 +71,7 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
                 ? `ToonStudio는 선택 가능 무료 기본 브러시 ${BRUSH_FILTER_SUMMARY_STATS.selectableFreeBrushes}종(Core+Pro ${BRUSH_FILTER_SUMMARY_STATS.coreProBrushes} + MyPaint CC0 ${BRUSH_FILTER_SUMMARY_STATS.mypaintCc0Brushes} + 글로벌 시그니처 ${BRUSH_FILTER_SUMMARY_STATS.globalSignatureFreeBrushes} · 전체 등록 ${BRUSH_FILTER_SUMMARY_STATS.totalRegisteredBrushes}종, 100% 무료)과 무료 기본 필터 ${BRUSH_FILTER_SUMMARY_STATS.freeFiltersTotal}종(스튜디오 ${BRUSH_FILTER_SUMMARY_STATS.studioCatalogFilters} + Photoshop-Web ${BRUSH_FILTER_SUMMARY_STATS.photoshopWebFilters} + 마스터 LUT/웹툰 ${BRUSH_FILTER_SUMMARY_STATS.masterLutWebtoonFilters})을 실측 정본 그대로 공개해요. 경쟁 6개 도구의 실제 강점도 숨기지 않고 병기해요.`
                 : `ToonStudio ships ${BRUSH_FILTER_SUMMARY_STATS.selectableFreeBrushes} selectable free built-in brushes (${BRUSH_FILTER_SUMMARY_STATS.coreProBrushes} Core+Pro + ${BRUSH_FILTER_SUMMARY_STATS.mypaintCc0Brushes} MyPaint CC0 + ${BRUSH_FILTER_SUMMARY_STATS.globalSignatureFreeBrushes} Global Signature; ${BRUSH_FILTER_SUMMARY_STATS.totalRegisteredBrushes} total registered, 100% free) and ${BRUSH_FILTER_SUMMARY_STATS.freeFiltersTotal} free built-in filters (${BRUSH_FILTER_SUMMARY_STATS.studioCatalogFilters} Studio + ${BRUSH_FILTER_SUMMARY_STATS.photoshopWebFilters} Photoshop-Web + ${BRUSH_FILTER_SUMMARY_STATS.masterLutWebtoonFilters} Master LUT/Webtoon), while crediting every competitor's strengths transparently.`}
             </p>
+            <StudioBrushFilterVisualStrip locale={locale} />
           </div>
 
           <div className="flex flex-wrap gap-2" role="group" aria-label={locale === "ko" ? "브러시·필터 분류 필터" : "Filter brush and filter rows"}>

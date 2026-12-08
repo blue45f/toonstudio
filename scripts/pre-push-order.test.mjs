@@ -9,7 +9,7 @@ const { test } = process.env.VITEST ? await import("vitest") : await import("nod
 const hook = fileURLToPath(new URL("../.husky/pre-push", import.meta.url));
 const harness = fileURLToPath(new URL("./agent-harness.mjs", import.meta.url));
 
-function runHook({ failure = "", baseMissing = false, changedAuditPath = "" } = {}) {
+function runHook({ failure = "", baseMissing = false, changedAuditPath = "", heapOverride = "" } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "toonstudio-push-order-"));
   try {
     const log = join(directory, "calls");
@@ -20,6 +20,7 @@ function runHook({ failure = "", baseMissing = false, changedAuditPath = "" } = 
     mock("pnpm", [
       'if [ "$*" = "run harness:verify --pre-push" ]; then exec "$REAL_NODE" "$HARNESS" verify --pre-push; fi',
       'if [ "$*" = "run typecheck" ] && [ "$NODE_OPTIONS" != "--max-old-space-size=16384" ]; then exit 23; fi',
+      'if [ "$1 $2" = "run typecheck:web" ] && [ "$TOONSTUDIO_TYPECHECK_AUTO_TUNE" != "0" ]; then exit 24; fi',
       fail,
     ]);
     mock("node", [fail]);
@@ -33,6 +34,7 @@ function runHook({ failure = "", baseMissing = false, changedAuditPath = "" } = 
         ...process.env, PATH: `${directory}:${process.env.PATH}`,
         CALLS: log, REAL_NODE: process.execPath, HARNESS: harness, FAIL_AT: failure,
         PRE_PUSH_BASE: "refs/heads/comparison", BASE_MISSING: baseMissing ? "1" : "0", AUDIT_PATH: changedAuditPath,
+        TOONSTUDIO_TYPECHECK_HEAP_MB: heapOverride,
       },
       encoding: "utf8",
     });
@@ -101,3 +103,30 @@ test("문서 전용 푸시는 구조·린트·시크릿 검사를 유지하되 �
   assert.equal(mtsResult.status, 0, mtsResult.diagnostic);
   assert.equal(mtsResult.calls.includes("run typecheck"), true);
 });
+
+for (const failure of ["", "run typecheck:web", "@webtoon-nest/api run typecheck"]) {
+  test(`명시 힙을 전달해도 전체 Web/API 검사 순서와 실패 차단을 유지한다 · ${failure || "전체 성공"}`, () => {
+    const result = runHook({ heapOverride: "16384", failure });
+    assert.equal(result.status, failure ? 17 : 0, result.diagnostic);
+    const { calls } = result;
+    const links = "scripts/verify-workspace-package-links.mjs";
+    const web = "run typecheck:web --heap-mb 16384 --worker-concurrency 1";
+    const api = "--filter @webtoon-nest/api run typecheck";
+    const unit = "scripts/run-changed-unit-tests.mjs --base=refs/heads/comparison";
+    assert.equal(calls.filter((call) => call === links).length, 1);
+    assert.equal(calls.filter((call) => call === web).length, 1);
+    assert.equal(calls.includes("run typecheck"), false);
+    for (const quick of ["validate:architecture", "lint-changed.mjs", "secretlint-files.mjs"]) {
+      assert.ok(calls.findIndex((call) => call.includes(quick)) < calls.indexOf(links));
+    }
+    assert.ok(calls.indexOf(links) < calls.indexOf(web));
+    if (failure === "run typecheck:web") {
+      assert.equal(calls.includes(api), false);
+    } else {
+      assert.equal(calls.filter((call) => call === api).length, 1);
+      assert.ok(calls.indexOf(web) < calls.indexOf(api));
+    }
+    assert.equal(calls.includes(unit), !failure);
+    if (!failure) assert.ok(calls.indexOf(api) < calls.indexOf(unit));
+  });
+}

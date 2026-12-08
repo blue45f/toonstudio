@@ -112,3 +112,72 @@ export function bindStudioVirtualThreeContextRecovery(
     },
   };
 }
+
+/** Pause RAF while tab is hidden and throttle stationary idle ticks to ~15fps. */
+export function createStudioVirtualThreeFramePacer(
+  canvas: HTMLCanvasElement,
+  tick: (now: number) => void,
+  onResume?: (now: number) => void,
+) {
+  let disposed = false;
+  let animFrameId = 0;
+  let lastActiveInputAt = performance.now();
+  let lastRenderedAt = 0;
+
+  const markActive = () => {
+    lastActiveInputAt = performance.now();
+  };
+  const schedule = () => {
+    if (disposed || document.hidden || animFrameId !== 0) return;
+    animFrameId = window.requestAnimationFrame(loop);
+  };
+  function loop(now: number) {
+    animFrameId = 0;
+    if (disposed || document.hidden) return;
+    schedule();
+    tick(now);
+  }
+  const onVisibilityChange = () => {
+    if (disposed) return;
+    if (document.hidden) {
+      if (animFrameId !== 0) {
+        window.cancelAnimationFrame(animFrameId);
+        animFrameId = 0;
+      }
+      return;
+    }
+    const now = performance.now();
+    lastActiveInputAt = now;
+    lastRenderedAt = 0;
+    onResume?.(now);
+    schedule();
+  };
+
+  canvas.addEventListener("pointerdown", markActive, { passive: true });
+  canvas.addEventListener("pointermove", markActive, { passive: true });
+  window.addEventListener("keydown", markActive, { passive: true });
+  document.addEventListener("visibilitychange", onVisibilityChange);
+
+  return {
+    markActive,
+    start: schedule,
+    shouldSkipFrame(now: number, isIdle: boolean): boolean {
+      if (isIdle && now - lastActiveInputAt > 1500 && lastRenderedAt > 0 && now - lastRenderedAt < 66) {
+        return true;
+      }
+      lastRenderedAt = now;
+      return false;
+    },
+    dispose() {
+      disposed = true;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("keydown", markActive);
+      canvas.removeEventListener("pointerdown", markActive);
+      canvas.removeEventListener("pointermove", markActive);
+      if (animFrameId !== 0) {
+        window.cancelAnimationFrame(animFrameId);
+        animFrameId = 0;
+      }
+    },
+  };
+}

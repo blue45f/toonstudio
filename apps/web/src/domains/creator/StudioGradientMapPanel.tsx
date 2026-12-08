@@ -64,7 +64,14 @@ export function StudioGradientMapPanel({
           <RotateCcw className="size-3.5" />{bt("초기화", "Reset")}
         </button>}
       </div>
-      <div aria-hidden="true" className="h-4 w-full rounded border border-line" style={{ backgroundImage: gradientCss(value) }} />
+      <div className="space-y-0.5">
+        <div className="flex justify-between text-[11px] text-fg-3">
+          <span>어두운 곳(0%)</span>
+          <span>중간톤</span>
+          <span>밝은 곳(100%)</span>
+        </div>
+        <div aria-hidden="true" className="h-4 w-full rounded border border-line" style={{ backgroundImage: gradientCss(value) }} />
+      </div>
       <div className="grid grid-cols-2 gap-1.5">
         {GRADIENT_MAP_PRESETS.map((preset) => (
           <button key={preset.id} type="button" onClick={() => onChange(preset.map)} title={preset.tip}

@@ -293,6 +293,16 @@ export function CloudCreditPriorityPanel({
           <ExternalLink size={14} aria-hidden="true" />
         </a>
 
+        <a
+          href="https://www.canva.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={SECONDARY_ACTION}
+        >
+          {bt("Canva 열기", "Open Canva")}
+          <ExternalLink size={14} aria-hidden="true" />
+        </a>
+
         <Link href={AI_SETTINGS_HREF} className={SECONDARY_ACTION}>
           <SlidersHorizontal size={14} aria-hidden="true" />
           {bt("AI 키·우선순위 설정", "AI key & priority settings")}

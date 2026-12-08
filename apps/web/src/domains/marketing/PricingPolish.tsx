@@ -37,8 +37,8 @@ export function TiltCard({ children, className, glow = false, label }: TiltCardP
       >
         <span
           className={cx(
-            "absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--spectrum-pigment-draw)] via-[var(--spectrum-pigment-character)] to-[var(--spectrum-pigment-3d)]",
-            glow ? "opacity-95" : "opacity-55",
+            "absolute inset-x-0 top-0 h-0.5 transition-opacity duration-150 motion-reduce:transition-none",
+            glow ? "bg-[var(--spectrum-pigment-draw)] opacity-95" : "bg-line-strong opacity-60",
           )}
         />
       </span>

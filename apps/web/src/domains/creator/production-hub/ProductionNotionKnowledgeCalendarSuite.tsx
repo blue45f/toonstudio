@@ -147,25 +147,25 @@ export function ProductionNotionKnowledgeCalendarSuite() {
 
   const handleToggleRelation = (recordId: string, loreId: string) => {
     setCalendarRecords((prev) => toggleCalendarLoreRelation(prev, recordId, loreId));
-    setStatusBanner("회차 캘린더와 작품 설정집 간의 양방향 Relation 연결 및 Rollup 등장 회차 집계가 즉시 갱신됐어요.");
+    setStatusBanner("회차 일정과 작품 설정집 간의 양방향 연결 및 등장 횟수 자동 집계가 즉시 갱신됐어요.");
   };
 
   const handleRenewVerification = (loreId: string) => {
     setLoreRecords((prev) =>
       renewLoreVerification(prev, loreId, "총괄PD 최현우", "2026-11-25"),
     );
-    setStatusBanner("선택한 작품 설정집 문서의 위키 검증(Verification) 유효기한을 2026-11-25까지 갱신했어요.");
+    setStatusBanner("선택한 작품 설정집 문서의 설정 검증 유효기한을 2026-11-25까지 갱신했어요.");
   };
 
   const handleInstantiateTemplate = () => {
     const created = instantiateStudioLoreTemplate(templateKind, loreRecords.length + 1);
     setLoreRecords((prev) => [...prev, created]);
-    setStatusBanner(`노션 표준 템플릿으로 '${created.title}' 설정집 레코드를 생성했어요.`);
+    setStatusBanner(`작품 표준 템플릿으로 '${created.title}' 설정집 항목을 생성했어요.`);
   };
 
   return (
     <section
-      aria-label="노션 콘텐츠 캘린더 및 관계형 작품 설정집 아카이빙 스위트"
+      aria-label="연재 일정표 및 관계형 작품 설정집 보관함"
       data-testid="notion-knowledge-calendar-suite"
       className="rounded-2xl border border-line bg-card p-5 shadow-xs space-y-5"
     >
@@ -173,14 +173,14 @@ export function ProductionNotionKnowledgeCalendarSuite() {
         <div>
           <div className="flex items-center gap-2">
             <span className="rounded-md bg-good/15 px-2 py-0.5 text-xs font-bold text-good">
-              Notion RecordStore / Relation & Rollup 내재화
+              연재 일정표 · 설정 연결 집계
             </span>
             <span className="text-xs text-fg-3">
-              멀티뷰 연재 캘린더 · 양방향 관계형 작품 설정집(Lore Bible) · 위키 검증 만료 관리
+              멀티뷰 연재 일정표 · 양방향 작품 설정집 · 설정 유효기간 관리
             </span>
           </div>
           <h3 className="mt-1 text-base font-bold text-fg">
-            콘텐츠 연재·프로모션 멀티뷰 캘린더 & 관계형 작품 설정집(Lore Bible) 데이터베이스
+            콘텐츠 연재·홍보 멀티뷰 일정표 &amp; 연결형 작품 설정집 데이터베이스
           </h3>
         </div>
 
@@ -271,7 +271,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
                   <th scope="col" className="border-b border-line px-3 py-2 font-bold">연재 플랫폼</th>
                   <th scope="col" className="border-b border-line px-3 py-2 font-bold">상태</th>
                   <th scope="col" className="border-b border-line px-3 py-2 font-bold">
-                    연결된 설정집(Relation)
+                    연결된 설정집
                   </th>
                 </tr>
               </thead>
@@ -343,7 +343,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
                     ))}
                   </div>
                   <div className="border-t border-line pt-1.5 text-xs text-fg-3">
-                    Relation: {linkedLoreTitles.length > 0 ? linkedLoreTitles.join(", ") : "없음"}
+                    연결 설정: {linkedLoreTitles.length > 0 ? linkedLoreTitles.join(", ") : "없음"}
                   </div>
                 </div>
               );
@@ -352,12 +352,12 @@ export function ProductionNotionKnowledgeCalendarSuite() {
         )}
       </div>
 
-      {/* 2. 관계형 작품 설정집(Lore Bible) 아카이브 & Rollup 자동 집계 */}
+      {/* 2. 연결형 작품 설정집 아카이브 & 등장 횟수 자동 집계 */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-              작품 설정집(Lore Bible) 아카이브 · Relation & Rollup 자동 집계
+              작품 설정집 보관함 · 회차 연결 및 등장 횟수 자동 집계
             </h4>
             <select
               aria-label="설정집 카테고리 필터"
@@ -376,9 +376,9 @@ export function ProductionNotionKnowledgeCalendarSuite() {
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <label className="flex items-center gap-1 text-fg-2">
-              <span>Relation 연결 대상 회차:</span>
+              <span>연결 대상 회차:</span>
               <select
-                aria-label="Relation 연결 대상 회차 선택"
+                aria-label="연결 대상 회차 선택"
                 data-testid="notion-active-episode-relation-select"
                 value={activeCalendarIdForRelation}
                 onChange={(e) => setActiveCalendarIdForRelation(e.target.value)}
@@ -485,7 +485,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
                   className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-xs text-fg-2"
                 >
                   <span>
-                    Rollup 등장: <strong>{row.appearanceCount}회</strong> (
+                    등장 집계: <strong>{row.appearanceCount}회</strong> (
                     {row.firstAppearanceEpisode
                       ? `${row.firstAppearanceEpisode} ~ ${row.latestAppearanceEpisode}`
                       : "미등장"}

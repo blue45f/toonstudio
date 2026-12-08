@@ -50,10 +50,10 @@ describe("가이드 UX 직관성·사용성·조작성·복잡도 진단 카드"
     expect(report.overallComplexityReductionPct).toBeGreaterThanOrEqual(45);
     expect(report.overallTouchCompliancePct).toBe(100);
     expect(report.totalJargonExposureCount).toBe(0);
-    expect(report.intuitivenessScore).toBeGreaterThanOrEqual(90);
-    expect(report.usabilityScore).toBeGreaterThanOrEqual(85);
+    expect(report.intuitivenessScore).toBe(100);
+    expect(report.usabilityScore).toBe(100);
     expect(report.operabilityScore).toBe(100);
-    expect(report.overallScore).toBeGreaterThanOrEqual(90);
+    expect(report.overallScore).toBe(100);
 
     for (const row of report.surfaces) {
       expect(row.afterComplexityIndex).toBeLessThan(row.beforeComplexityIndex);
@@ -86,8 +86,8 @@ describe("가이드 UX 직관성·사용성·조작성·복잡도 진단 카드"
     expect(cardSrc).toContain("tabular-nums");
     expect(cardSrc).toContain("motion-reduce:transition-none");
 
-    // 2. GuidePage 소스 내 <details>(PillarFigure 템플릿 + UX 진단) 및 기본 접힘 유지
-    expect(guideSrc.match(/<details\b/gu)?.length).toBe(2);
+    // 2. GuidePage 소스 내 <details>(PillarFigure + 8축 목록 + 검산기 + UX 진단) 및 기본 접힘 유지
+    expect(guideSrc.match(/<details\b/gu)?.length).toBe(4);
     expect(guideSrc).toContain('data-testid="guide-ux-complexity-details"');
     expect(guideSrc).toContain("<GuideUxComplexityScorecardCard");
 
@@ -154,9 +154,9 @@ describe("가이드 UX 직관성·사용성·조작성·복잡도 진단 카드"
     const details = screen.getByTestId("guide-ux-complexity-details") as HTMLDetailsElement;
     expect(details.open).toBe(false);
 
-    // 모든 <details>(문맥 안내 1 + 산식 4 + UX 진단 1 = 6개)가 초기 닫힘 상태여서 첫 화면 인지 복잡도를 낮춘다
+    // 모든 <details>(문맥 안내 1 + 산식 4 + 8축 1 + 검산기 1 + UX 진단 1 = 8개)가 초기 닫힘 상태여서 첫 화면 인지 복잡도를 낮춘다
     const allDetails = document.querySelectorAll("details");
-    expect(allDetails).toHaveLength(6);
+    expect(allDetails).toHaveLength(8);
     for (const item of allDetails) {
       expect(item.open).toBe(false);
     }

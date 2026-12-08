@@ -28,6 +28,16 @@ import {
 } from "./action-fx-vector-engine";
 import { useBrowserOutput } from "./use-browser-output";
 import { useExampleNotification } from "./use-example-notification";
+import {
+  ActionFxHalftoneSvgDefs,
+  StudioActionFxDirectingOverlays,
+  StudioDirectingKitSection,
+  buildHalftoneScreentoneSvgSpec,
+  type ComicEmotionSymbolId,
+  type HalftoneScreentoneSvgSpec,
+  type PanelBreakoutPlan,
+} from "../directing-kit";
+import { StudioProOnboardingSection } from "../pro-keymap";
 
 export interface StudioActionFxLabPanelProps {
   readonly initialPreset?: ActionFxPresetId;
@@ -243,6 +253,11 @@ export function StudioActionFxLabPanel(props: StudioActionFxLabPanelProps): Reac
   const [showVanishingGuide, setShowVanishingGuide] = useState<boolean>(true);
   const [showSvgCode, setShowSvgCode] = useState<boolean>(true);
   const [includeGuidesInExport, setIncludeGuidesInExport] = useState<boolean>(false);
+  const [selectedComicSymbolId, setSelectedComicSymbolId] = useState<ComicEmotionSymbolId | null>(null);
+  const [halftoneSpec, setHalftoneSpec] = useState<HalftoneScreentoneSvgSpec>(() =>
+    buildHalftoneScreentoneSvgSpec("color-original"),
+  );
+  const [breakoutPlan, setBreakoutPlan] = useState<PanelBreakoutPlan | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>("");
 
   const layer = useMemo<ActionFxLayerResult>(
@@ -461,7 +476,23 @@ export function StudioActionFxLabPanel(props: StudioActionFxLabPanelProps): Reac
               aria-label={pick(`${layer.preset.labelKo} 실시간 벡터 프리뷰`, `${layer.preset.labelEn} live vector preview`)}
               className="block aspect-[4/5] w-full"
             >
-              <g data-layer="fx-primitives">{layer.primitives.map((primitive) => renderSvgPrimitive(primitive))}</g>
+              <ActionFxHalftoneSvgDefs halftoneSpec={halftoneSpec} />
+
+              <g
+                data-layer="fx-primitives"
+                filter={halftoneSpec.preset.enabled ? "url(#action-fx-halftone-mono)" : undefined}
+              >
+                {layer.primitives.map((primitive) => renderSvgPrimitive(primitive))}
+              </g>
+
+              <StudioActionFxDirectingOverlays
+                halftoneSpec={halftoneSpec}
+                breakoutPlan={breakoutPlan}
+                selectedComicSymbolId={selectedComicSymbolId}
+                characterMask={characterMask}
+                canvasWidth={DEFAULT_ACTION_FX_CANVAS.width}
+                canvasHeight={DEFAULT_ACTION_FX_CANVAS.height}
+              />
 
               {showSafeGuide && characterMask.enabled && characterMask.radius > 0 ? (
                 <g data-testid="fx-safe-mask-guide">
@@ -698,6 +729,26 @@ export function StudioActionFxLabPanel(props: StudioActionFxLabPanelProps): Reac
         </div>
       ) : null}
       </fieldset>
+
+      <div className="space-y-3 border-t border-line pt-3">
+        <StudioDirectingKitSection
+          selectedSymbolId={selectedComicSymbolId}
+          onSelectSymbol={setSelectedComicSymbolId}
+          halftonePresetId={halftoneSpec.preset.id}
+          onSelectHalftone={(_, spec) => setHalftoneSpec(spec)}
+          activeBreakoutMode={breakoutPlan?.mode ?? null}
+          onBreakoutChange={setBreakoutPlan}
+          onSelectFxPreset={handleSelectPreset}
+        />
+        <StudioProOnboardingSection
+          variant="full"
+          onNavigateAction={(kind) => {
+            if (kind === "directing-fx") {
+              setStatusMessage(pick("위 프리셋·연출 킷에서 효과선과 망점을 선택해 보세요.", "Pick FX or halftone options above."));
+            }
+          }}
+        />
+      </div>
     </section>
   );
 }

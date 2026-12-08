@@ -5,17 +5,23 @@
  * 16파츠 모듈형 2D 스마트 캐릭터(정면/측면/후면 · 머리/몸통 각도) + 다각형 가변 컷(editableCut 코너 라운드) &
  * 9종 웹툰 대지 프리셋 통합 패널.
  */
-import { Combine, Frame, MessageSquarePlus, UserCheck } from "lucide-react";
+import { Combine, Download, Frame, MessageSquarePlus, UserCheck } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import type { BubbleVariant } from "../studio-assets";
+import { downloadBlob } from "../export/studio-export";
+import { getSharedResourceCache } from "@/shared/runtime/intelligent-resource-cache";
 
 import {
   buildEdEditableCutSvgPath,
+  buildEdSpeechBubbleExportSvg,
+  clampCustomArtboardSize,
   createDefaultEdProceduralBubbleParams,
   createDefaultEdSmartCharacterState,
   ED_ARTBOARD_PRESETS,
+  ED_CUSTOM_ARTBOARD_LIMITS,
   ED_SMART_CHARACTER_PART_SLOTS,
+  exportEdSpeechBubbleAsset,
   generateEdProceduralSpeechBubbleSvgPath,
   mergeEdSpeechBubbles,
   type EdArtboardPresetId,
@@ -85,12 +91,40 @@ export function StudioSmartBubbleCharacterPanel({
 
   // Editable Polygon Cut & Artboard Preset State
   const [artboardPreset, setArtboardPreset] = useState<EdArtboardPresetId>("Naver");
+  const [customWidthPx, setCustomWidthPx] = useState<number>(800);
+  const [customHeightPx, setCustomHeightPx] = useState<number>(2400);
+  const [transparentExport, setTransparentExport] = useState<boolean>(true);
+  const [exportStatus, setExportStatus] = useState<string>("");
   const [cutCornerRadius, setCutCornerRadius] = useState<number>(12);
 
-  const svgGeometry = useMemo(
-    () => generateEdProceduralSpeechBubbleSvgPath(bubbleParams),
-    [bubbleParams],
+  const clampedCustomArtboard = useMemo(
+    () => clampCustomArtboardSize(customWidthPx, customHeightPx),
+    [customWidthPx, customHeightPx],
   );
+
+  const svgGeometry = useMemo(() => {
+    const cacheKey = `editor-preset:bubble-svg:${JSON.stringify(bubbleParams)}`;
+    const cache = getSharedResourceCache();
+    const cached = cache.get<ReturnType<typeof generateEdProceduralSpeechBubbleSvgPath>>(cacheKey);
+    if (cached) return cached;
+    const computed = generateEdProceduralSpeechBubbleSvgPath(bubbleParams);
+    cache.set(cacheKey, computed, { kind: "editor-preset", byteSize: 1024, scopeId: "studio-editor" });
+    return computed;
+  }, [bubbleParams]);
+
+  const handleExportBubble = async (format: "png" | "webp" | "svg") => {
+    try {
+      const result = await exportEdSpeechBubbleAsset(bubbleParams, format, {
+        transparentBackground: transparentExport,
+      });
+      downloadBlob(result.blob, `speech-bubble-${bubbleParams.shapeType.toLowerCase()}.${format}`);
+      setExportStatus(
+        `${format.toUpperCase()} (${transparentExport ? "투명 배경" : "배경 포함"}) 내보내기 완료`,
+      );
+    } catch {
+      setExportStatus("이미지를 내보내는 중 문제가 발생했어요.");
+    }
+  };
 
   const editableCutPath = useMemo(
     () =>
@@ -212,7 +246,7 @@ export function StudioSmartBubbleCharacterPanel({
           {/* Procedural Geometry Sliders */}
           <div className="grid grid-cols-2 gap-1.5 rounded border border-line bg-canvas/40 p-2 text-xs">
             <label className="flex flex-col gap-0.5">
-              <span>꼭짓점/구름 분할 수 ({bubbleParams.numPoints})</span>
+              <span className="tabular-nums [word-break:keep-all]">꼭짓점/구름 수 ({bubbleParams.numPoints})</span>
               <input
                 type="range"
                 min={8}
@@ -224,7 +258,7 @@ export function StudioSmartBubbleCharacterPanel({
               />
             </label>
             <label className="flex flex-col gap-0.5">
-              <span>꼬리 두께 (10~100, 현재 {bubbleParams.tailThickness})</span>
+              <span className="tabular-nums [word-break:keep-all]">꼬리 두께 ({bubbleParams.tailThickness})</span>
               <input
                 type="range"
                 min={10}
@@ -236,6 +270,69 @@ export function StudioSmartBubbleCharacterPanel({
                 }
               />
             </label>
+            <label className="flex flex-col gap-0.5">
+              <span className="tabular-nums [word-break:keep-all]">가시 뾰족함 ({bubbleParams.sharpness.toFixed(1)})</span>
+              <input
+                type="range"
+                min={1.2}
+                max={4.5}
+                step={0.1}
+                value={bubbleParams.sharpness}
+                onChange={(e) =>
+                  setBubbleParams((prev) => ({ ...prev, sharpness: Number(e.target.value) }))
+                }
+              />
+            </label>
+            <label className="flex flex-col gap-0.5">
+              <span className="tabular-nums [word-break:keep-all]">반지름 편차 ({Math.round(bubbleParams.radiusVariance * 100)}%)</span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={bubbleParams.radiusVariance}
+                onChange={(e) =>
+                  setBubbleParams((prev) => ({ ...prev, radiusVariance: Number(e.target.value) }))
+                }
+              />
+            </label>
+            <label className="flex flex-col gap-0.5">
+              <span className="tabular-nums [word-break:keep-all]">각도 편차 ({Math.round(bubbleParams.angleVariance * 100)}%)</span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={bubbleParams.angleVariance}
+                onChange={(e) =>
+                  setBubbleParams((prev) => ({ ...prev, angleVariance: Number(e.target.value) }))
+                }
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-1">
+              {(
+                [
+                  { label: "좌하", offset: [-52, 92] as const },
+                  { label: "하단", offset: [0, 96] as const },
+                  { label: "우하", offset: [52, 92] as const },
+                ] as const
+              ).map((dir) => (
+                <button
+                  key={dir.label}
+                  type="button"
+                  onClick={() =>
+                    setBubbleParams((prev) => ({
+                      ...prev,
+                      hasTail: true,
+                      tailTipOffset: dir.offset,
+                    }))
+                  }
+                  className="min-h-11 flex-1 rounded border border-line bg-panel px-1.5 text-xs font-semibold text-fg-2 hover:text-fg"
+                >
+                  {dir.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Live SVG Procedural Path & Boolean Merge (2..5 bubbles) */}
@@ -294,6 +391,32 @@ export function StudioSmartBubbleCharacterPanel({
               </div>
               {mergedPathPreview ? (
                 <span className="text-xs font-semibold text-good">{mergedPathPreview}</span>
+              ) : null}
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <label className="inline-flex min-h-11 items-center gap-1.5 rounded border border-line bg-panel px-2 text-xs text-fg-2">
+                  <input
+                    type="checkbox"
+                    checked={transparentExport}
+                    onChange={(e) => setTransparentExport(e.target.checked)}
+                  />
+                  <span className="[word-break:keep-all]">투명 배경</span>
+                </label>
+                {(["png", "webp", "svg"] as const).map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => void handleExportBubble(fmt)}
+                    className="inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-2 text-xs font-semibold text-fg hover:bg-raised"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden />
+                    {fmt.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+              {exportStatus ? (
+                <span className="text-xs font-medium text-fg-2 [word-break:keep-all]">
+                  {exportStatus} · SVG {buildEdSpeechBubbleExportSvg(bubbleParams, { transparentBackground: transparentExport }).length}B
+                </span>
               ) : null}
             </div>
           </div>
@@ -373,12 +496,12 @@ export function StudioSmartBubbleCharacterPanel({
       {activeSubTab === "editableCut" && (
         <div className="flex flex-col gap-2" data-testid="ed-editable-cut-tab">
           <label className="flex flex-col gap-0.5 text-xs font-semibold">
-            투닝 에디터 9종 대지(Artboard) 규격 프리셋
+            <span className="[word-break:keep-all]">웹툰 아트보드 규격 프리셋 (9종)</span>
             <select
               aria-label="투닝 에디터 대지 프리셋"
               value={artboardPreset}
               onChange={(e) => setArtboardPreset(e.target.value as EdArtboardPresetId)}
-              className="rounded border border-line bg-field px-1.5 py-1 text-xs"
+              className="min-h-11 rounded border border-line bg-field px-1.5 py-1 text-xs"
             >
               {ED_ARTBOARD_PRESETS.map((preset) => (
                 <option key={preset.id} value={preset.id}>
@@ -387,6 +510,36 @@ export function StudioSmartBubbleCharacterPanel({
               ))}
             </select>
           </label>
+          {artboardPreset === "Custom" ? (
+            <div className="grid grid-cols-2 gap-1.5 rounded border border-line bg-canvas/40 p-2 text-xs">
+              <label className="flex flex-col gap-0.5">
+                <span className="[word-break:keep-all]">폭 ({ED_CUSTOM_ARTBOARD_LIMITS.minWidthPx}..{ED_CUSTOM_ARTBOARD_LIMITS.maxWidthPx}px)</span>
+                <input
+                  type="number"
+                  min={ED_CUSTOM_ARTBOARD_LIMITS.minWidthPx}
+                  max={ED_CUSTOM_ARTBOARD_LIMITS.maxWidthPx}
+                  value={customWidthPx}
+                  onChange={(e) => setCustomWidthPx(Number(e.target.value))}
+                  className="min-h-11 rounded border border-line bg-field px-2 tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-0.5">
+                <span className="[word-break:keep-all]">높이 ({ED_CUSTOM_ARTBOARD_LIMITS.minHeightPx}..{ED_CUSTOM_ARTBOARD_LIMITS.maxHeightPx}px)</span>
+                <input
+                  type="number"
+                  min={ED_CUSTOM_ARTBOARD_LIMITS.minHeightPx}
+                  max={ED_CUSTOM_ARTBOARD_LIMITS.maxHeightPx}
+                  value={customHeightPx}
+                  onChange={(e) => setCustomHeightPx(Number(e.target.value))}
+                  className="min-h-11 rounded border border-line bg-field px-2 tabular-nums"
+                />
+              </label>
+              <span className="col-span-2 text-xs text-fg-2 tabular-nums [word-break:keep-all]">
+                적용 크기: {clampedCustomArtboard.widthPx}×{clampedCustomArtboard.heightPx}px
+                {clampedCustomArtboard.clamped ? " (안전 상한 자동 보정됨)" : ""}
+              </span>
+            </div>
+          ) : null}
           <label className="flex flex-col gap-0.5 text-xs">
             <span>가변 다각형 컷(editableCut) 꼭짓점 코너 라운드 반경: {cutCornerRadius}px</span>
             <input

@@ -404,7 +404,7 @@ export function CharacterChatPage() {
             className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-3.5" })}
           >
             <Network size={14} aria-hidden />
-            {pickLang("스토리월드 인물 설정 열기", "Open Storyworld Character Sheet")}
+            {pickLang("공식 캐릭터 설정표 열기", "Open Official Character Sheet")}
           </Link>
           {selectedProfile ? (
             <button
@@ -413,7 +413,7 @@ export function CharacterChatPage() {
               onClick={async () => {
                 const summaryLines = isKo
                   ? [
-                      `[캐릭터 설정 시트] ${selectedProfile.characterName} (${selectedProfile.workTitle})`,
+                      `[공식 캐릭터 설정표] ${selectedProfile.characterName} (${selectedProfile.workTitle})`,
                       `- 성격: ${selectedProfile.personality}`,
                       `- 말투: ${selectedProfile.speechStyle}`,
                       `- 금지 주제: ${selectedProfile.forbiddenTopics.join(", ") || "없음"}`,
@@ -487,6 +487,32 @@ export function CharacterChatPage() {
             {pickLang("작가 승인 설정 기준 · 대화에 바로 반영", "Author-Approved Canon · Applied Live to Chat")}
           </span>
         </div>
+        {selectedProfile ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-3 rounded-xl bg-panel/75 px-3 py-2 text-xs">
+            {(() => {
+              const checks = [
+                Boolean(selectedProfile.personality.trim()),
+                Boolean(selectedProfile.speechStyle.trim()),
+                Boolean(selectedProfile.worldview.trim()),
+                Boolean(selectedProfile.greeting.trim()),
+                selectedProfile.forbiddenTopics.length > 0,
+              ];
+              const filled = checks.filter(Boolean).length;
+              const pct = Math.round((filled / checks.length) * 100);
+              return (
+                <>
+                  <span className="font-semibold text-fg-2 [word-break:keep-all]">
+                    {pickLang(`공식 캐릭터 설정표 완성도 ${pct}%`, `Official sheet completeness ${pct}%`)}
+                  </span>
+                  <span className="h-1.5 min-w-24 flex-1 overflow-hidden rounded-full bg-raised" aria-hidden="true">
+                    <span className="block h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+                  </span>
+                  <span className="tabular-nums text-fg-3">{filled}/{checks.length}</span>
+                </>
+              );
+            })()}
+          </div>
+        ) : null}
         <div
           className="mt-3 flex flex-wrap items-center gap-2"
           role="group"

@@ -129,7 +129,7 @@ export function StudioPitchDocumentCard({
             기획서 작성
           </h2>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-2">
-            작품 소개에 필요한 로그라인, 시놉시스, 주요 캐릭터, 연재 계획을 한곳에서 써요.
+            작품 소개에 필요한 한 줄 소개, 전체 줄거리, 주요 캐릭터, 연재 계획을 한곳에서 써요.
             다 쓴 뒤 “슬라이드로 반영”을 누르면 아래 PowerPoint 편집본에 기획서 슬라이드가 채워져 바로 PPTX로 저장할 수 있어요.
           </p>
           <p className="mt-2 text-xs font-semibold text-fg-2" aria-live="polite">
@@ -153,7 +153,7 @@ export function StudioPitchDocumentCard({
 
       <div className="space-y-4">
         <label className={labelClass}>
-          로그라인 (한 문장)
+          한 줄 소개
           <input
             value={draft.logline}
             maxLength={PITCH_LOGLINE_MAX_LENGTH}
@@ -168,7 +168,7 @@ export function StudioPitchDocumentCard({
         </label>
 
         <label className={labelClass}>
-          시놉시스
+          전체 줄거리
           <textarea
             value={draft.synopsis}
             maxLength={PITCH_SYNOPSIS_MAX_LENGTH}

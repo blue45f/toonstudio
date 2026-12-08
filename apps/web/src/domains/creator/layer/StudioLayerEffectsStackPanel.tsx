@@ -34,6 +34,19 @@ import {
 } from "./studio-layer-quick-maintenance";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
 
+function describeRemovedEffect(effect: StudioLayerEffect): string {
+  switch (effect.kind) {
+    case "glow":
+      return `발광 (${effect.type === "outer" ? "외곽" : "내부"})`;
+    case "drop-shadow":
+      return "드롭 섀도 (그림자)";
+    case "relief":
+      return "부조 (엠보스)";
+    case "border":
+      return `테두리 (${effect.thickness}px)`;
+  }
+}
+
 export interface StudioLayerEffectsStackPanelProps {
   readonly stack: StudioLayerEffectsStack;
   readonly onChange: (nextStack: StudioLayerEffectsStack) => void;
@@ -349,7 +362,7 @@ export function StudioLayerEffectsStackPanel({
                           <span className="w-8 text-right font-mono">{effect.thickness}px</span>
                         </div>
                         <label className="flex cursor-pointer items-center justify-between gap-2 pt-1">
-                          <span>반투명 픽셀 고려 (CSP v5.1)</span>
+                          <span>반투명 가장자리까지 자연스럽게 반영</span>
                           <input
                             type="checkbox"
                             checked={effect.respectTransparency}
@@ -408,7 +421,7 @@ export function StudioLayerEffectsStackPanel({
             <div className="space-y-1">
               {removedEffectsTrash.map((fx) => (
                 <div key={fx.id} className="flex items-center justify-between gap-2 rounded border border-line/60 bg-card px-2 py-1">
-                  <span className="truncate text-xs text-fg-2">삭제된 효과: {fx.kind}</span>
+                  <span className="truncate text-xs text-fg-2">삭제된 효과: {describeRemovedEffect(fx)}</span>
                   <button
                     type="button"
                     onClick={() => handleRestoreEffect(fx.id)}

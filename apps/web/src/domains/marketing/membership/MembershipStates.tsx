@@ -7,7 +7,7 @@ export function LoadingSkeleton({ label }: { readonly label: string }) {
       {Array.from({ length: 4 }, (_, index) => (
         <div
           key={index}
-          className="h-28 animate-pulse rounded-2xl border border-line bg-panel motion-reduce:animate-none"
+          className="h-28 rounded-2xl border border-line bg-panel"
           aria-hidden="true"
         />
       ))}

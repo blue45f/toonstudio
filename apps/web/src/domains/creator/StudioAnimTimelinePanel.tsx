@@ -11,24 +11,10 @@ import { Fragment, useEffect } from "react";
 import { frozenStatus5Text } from "./status-i18n/studio-frozen5-status-i18n";
 
 import {
-  MAX_CLIP_NAME_LENGTH,
-  MAX_TIMELINE_CLIPS,
-  MAX_TIMELINE_FRAME_COUNT,
-  MIN_TIMELINE_FRAME_COUNT,
-  canAddKeyframe,
-  hasTrack,
-  isStudioAnimEase,
-  onionSkinLayersForTrack,
-  renameTimelineClip,
-  resolveTrackFrameAt,
-  setActiveTimelineClip,
-  setDocFps,
-  setFrameCount,
-  setKeyframeEase,
-  setTimelineClip,
-  trackKeyframeIndexOf,
-  type AnimationTimelineDoc,
-  type StudioAnimEase,
+  MAX_CLIP_NAME_LENGTH, MAX_TIMELINE_CLIPS, MAX_TIMELINE_FRAME_COUNT, MIN_TIMELINE_FRAME_COUNT,
+  canAddKeyframe, hasTrack, isStudioAnimEase, onionSkinLayersForTrack, renameTimelineClip,
+  resolveTrackFrameAt, setActiveTimelineClip, setDocFps, setFrameCount, setKeyframeEase,
+  setTimelineClip, trackKeyframeIndexOf, type AnimationTimelineDoc, type StudioAnimEase,
 } from "./studio-anim-tracks";
 import {
   deriveStudioAnimTimesheet, formatTimesheetFrameRange, formatTimesheetSeconds,
@@ -573,6 +559,9 @@ export function StudioAnimTimelinePanel({
             </span>
           </summary>
           <div className="space-y-2 px-2.5 pb-2.5">
+            <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+              각 트랙에서 어떤 그림이 몇 번째 프레임부터 몇 칸 동안 유지되는지 한눈에 정리한 작업표예요.
+            </p>
             {timesheet.totalSegments === 0 ? (
               <p className="text-xs leading-relaxed text-fg-3" role="status">{frozenStatus5Text("studio.frozenStatus5.anim.cellsEmpty", "아직 키프레임이 없어 도출할 셀이 없어요. 키프레임을 추가하면 노출 구간이 표로 펼쳐져요.")}</p>
             ) : (

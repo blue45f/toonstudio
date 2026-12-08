@@ -22,6 +22,7 @@ import {
   planStudioOilBristleLoadDynamics,
   type StudioOilBristleLoadDynamicsPlan,
 } from "./studio-oil-bristle-load-dynamics-v1";
+import { planFixedAnchorBristleLanesFast } from "./studio-oil-ribbon-fixed-anchor";
 import {
   STUDIO_OIL_PHYSICS_REST_RADIUS_ANCHOR_STATIONS,
   STUDIO_OIL_RIBBON_CARRIER_VERSION,
@@ -760,16 +761,6 @@ function quantizedRun(run: PlannedBristleRun): StudioOilRibbonPath {
  * the within-bucket stroke-width error under half a typical hair diameter; 8 buckets span the
  * practical radiusY·2.425 range many times over.
  */
-const BRISTLE_V2_WIDTH_BUCKET = 4;
-const BRISTLE_V2_WIDTH_BUCKETS = 8;
-
-/**
- * Deposit of one v2 band's anchor load.
- *
- * Pure function of the band index: an append that adds runs to any band — or creates a band that
- * did not exist — changes nothing about any other band's deposit, which is exactly the property
- * v1's observed-span means cannot offer.
- */
 function bandAnchorDeposit(band: number): number {
   return accumulatedOpacity(
     (band + 0.5) / BRISTLE_LOAD_BANDS,
@@ -777,60 +768,17 @@ function bandAnchorDeposit(band: number): number {
   );
 }
 
-/**
- * Fixed-anchor bristle lanes (`bristleBanding: "fixed-anchor-v2"`).
- *
- * Every emitted value is either run-local geometry or a pure function of the lane's
- * (band, width-bucket) key: the band comes from fixed [0,1] normalisation through the same
- * per-hair Schmitt trigger and dry liftoff as v1, the width from an absolute ruler, the deposit
- * from the band anchor alone. Planning a prefix of a growing stroke therefore emits byte-identical
- * lanes for everything already planned — the append-stability contract the live suffix assembly
- * needs. Deliberate divergences from v1, both tone-level and gate-arbitrated: no observed-span
- * contrast stretch, and each band paints once at its own anchor instead of via cumulative shells
- * (self-crossings of DIFFERENT bands fold again; within-band crossings stay fold-free).
- */
-/**
- * Fixed load ceiling the v2 banding normalises against.
- *
- * The station-opacity map clamps to [0.14, 0.62] (`pressureProxyFromStationOpacity` documents the
- * same numbers from the other side). Raw per-run loads are therefore already on a known absolute
- * ruler — stretching them to the observed span like v1 does is precisely what makes every band
- * membership move on append.
- */
-const BRISTLE_V2_FIXED_MAX_LOAD = 0.62;
-
 function planFixedAnchorBristleLanes(
   runsByHair: readonly (readonly PlannedBristleRun[])[],
 ): readonly StudioOilRibbonBristleLane[] {
-  const bandByRun = bandRunsAlongEachHair(runsByHair, 0, BRISTLE_V2_FIXED_MAX_LOAD);
-  const runsByKey = new Map<number, PlannedBristleRun[]>();
-  // Hair-major, exactly the order the flat array this used to take was built in.
-  for (const run of runsByHair.flat()) {
-    const band = bandByRun.get(run);
-    if (band === undefined) continue;
-    const bucket = Math.min(
-      BRISTLE_V2_WIDTH_BUCKETS - 1,
-      Math.floor(run.width / BRISTLE_V2_WIDTH_BUCKET),
-    );
-    const key = band * BRISTLE_V2_WIDTH_BUCKETS + bucket;
-    const group = runsByKey.get(key);
-    if (group) group.push(run);
-    else runsByKey.set(key, [run]);
-  }
-  const lanes: StudioOilRibbonBristleLane[] = [];
-  for (const key of [...runsByKey.keys()].sort((left, right) => left - right)) {
-    const band = Math.floor(key / BRISTLE_V2_WIDTH_BUCKETS);
-    const bucket = key % BRISTLE_V2_WIDTH_BUCKETS;
-    lanes.push(Object.freeze({
-      runs: Object.freeze(
-        weldRuns(runsByKey.get(key)!).map((run) => quantizedRun(run)),
-      ),
-      lineWidth: quantize((bucket + 0.5) * BRISTLE_V2_WIDTH_BUCKET),
-      opacity: quantize(bandAnchorDeposit(band)),
-      loadBand: band,
-    }));
-  }
-  return Object.freeze(lanes);
+  return planFixedAnchorBristleLanesFast(runsByHair, {
+    loadBands: BRISTLE_LOAD_BANDS,
+    dryLiftoff: BRISTLE_DRY_LIFTOFF,
+    hysteresis: BRISTLE_BAND_HYSTERESIS,
+    quantize,
+    quantizedPathOf: quantizedRun,
+    bandDepositOpacity: bandAnchorDeposit,
+  });
 }
 
 /**

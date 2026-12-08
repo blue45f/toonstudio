@@ -342,7 +342,7 @@ export function StudioExpandedToolsDrawer({
                 </span>}
               </div>
               {!embeddedInModal && <p className="mt-0.5 text-xs text-fg-2">
-                필요할 때만 동적으로 불러오는 6대 전문 작업 도구 서랍 ({commands.length}종)
+                필요할 때만 동적으로 불러오는 6대 전문 작업 도구 서랍 ({commands.length}종 · 패널은 실제 작업 화면, 엔진 카드는 예시 실행)
               </p>}
             </div>
 
@@ -483,8 +483,10 @@ export function StudioExpandedToolsDrawer({
                       data-tool-status={card.status}
                       aria-busy={isBusy}
                       title={
-                        card.command.unavailableReason ??
-                        `${card.command.koreanLabel} 실행 (동적 불러오기)`
+                        card.command.unavailableReason
+                        ?? (card.status === "engine-ready"
+                          ? `${card.command.koreanLabel} (예시 체험 전용 — 원고에는 반영되지 않아요)`
+                          : `${card.command.koreanLabel} 실행 (실제 작업 패널 열기)`)
                       }
                       onMouseEnter={() => preloadEcosystemLoader(card.command.panelLoaderId)}
                       onFocus={() => preloadEcosystemLoader(card.command.panelLoaderId)}

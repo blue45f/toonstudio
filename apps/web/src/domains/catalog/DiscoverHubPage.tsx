@@ -50,6 +50,7 @@ import {
   DiscoverTagTriggerFinderCard,
   DiscoverTasteOnboardingBanner,
 } from "./DiscoverHubEnhancementCards";
+import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { DiscoverSpotlight } from "./DiscoverSpotlight";
 import {
   DISCOVER_HOME_SNAPSHOT_URL,
@@ -408,6 +409,7 @@ export function DiscoverHubPage() {
         </nav>
       </header>
         </div>
+        <DiscoverHubNavTabs current="discover" className="mb-5" />
         <div className="discover-hub-stories">
           {showSpotlight ? (
             <div className="discover-hub-spotlight">

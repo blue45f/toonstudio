@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 const appEntry = readFileSync(new URL("../../app/main.tsx", import.meta.url), "utf8");
 const saveCenter = readFileSync(new URL("./StudioDraftSaveCenterImpl.tsx", import.meta.url), "utf8");
 const overlayCss = readFileSync(new URL("../../app/styles/studio-overlay-stacking.css", import.meta.url), "utf8");
+const sitewideVisualCss = readFileSync(new URL("../../app/styles/sitewide-visual-ux.css", import.meta.url), "utf8");
 const responsiveCss = readFileSync(new URL("./studio-inspector-responsive.css", import.meta.url), "utf8");
 const offlinePanel = readFileSync(new URL("./offline/StudioOfflinePanel.tsx", import.meta.url), "utf8");
 const saveStatusMount = readFileSync(new URL("./StudioSaveStatusChromeMount.tsx", import.meta.url), "utf8");
@@ -86,8 +87,11 @@ describe("Studio global status overlay stacking", () => {
   });
   it("서비스 알림을 숨기지 않고 실제 높이 위로 베타 확인 버튼을 올린다", () => {
     expect(overlayCss).toContain("var(--service-status-overlay-clearance, 0px)");
-    expect(overlayCss).toMatch(/bottom: max\(1rem, var\(--service-status-overlay-clearance, 0px\)\)/u);
-    expect(overlayCss).toContain("bottom: max(calc(5.75rem + env(safe-area-inset-bottom))");
+    expect(overlayCss).toMatch(
+      /bottom:\s*max\(var\(--site-float-base,\s*1rem\),\s*var\(--service-status-overlay-clearance,\s*0px\)\)/u,
+    );
+    expect(sitewideVisualCss).toContain("--site-float-base: calc(1rem + env(safe-area-inset-bottom));");
+    expect(sitewideVisualCss).toContain("--site-float-base: calc(5.75rem + env(safe-area-inset-bottom));");
     expect(overlayCss).not.toMatch(/data-service-degraded-banner[^}]+display:\s*none/u);
   });
 

@@ -10,6 +10,7 @@
  *   reduced-motion 대응.
  */
 import { creatorRestStatusText } from "../creator-rest-status-i18n";
+import { VectorIntersectionEraseIcon } from "../components/StudioDrawingConceptIcons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { useT } from "@/shared/lib/i18n";
@@ -525,7 +526,7 @@ export function StudioVectorLinePanel(): ReactElement {
         </button>
       </div>
 
-      {/* CSP 심화 벡터 편집: 곡선 집기 & 교차점 삐침 정리 & 일정 폭 브러시 보정 */}
+      {/* 심화 벡터 편집: 곡선 집기 & 교차점 삐침 정리 & 일정 폭 브러시 보정 */}
       <div className="mt-2 grid grid-cols-3 gap-2">
         <button
           type="button"
@@ -565,14 +566,15 @@ export function StudioVectorLinePanel(): ReactElement {
               return trimmed[0] ?? target;
             })
           }
-          className="rounded-2xl px-2 py-2 text-xs font-bold transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="inline-flex items-center justify-center gap-1 rounded-2xl px-2 py-2 text-xs font-bold transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2"
           style={{
             background: "var(--color-raised)",
             color: "var(--color-fg)",
             border: "1px solid var(--color-line)",
           }}
         >
-          {t(COPY.trimIntersection)}
+          <VectorIntersectionEraseIcon />
+          <span>{t(COPY.trimIntersection)}</span>
         </button>
         <button
           type="button"

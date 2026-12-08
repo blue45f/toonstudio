@@ -60,15 +60,15 @@ test("workspace primary controls keep their explicit foreground colors", async (
 });
 
 test.describe("mobile campus map keyboard focus", () => {
-  // 공간 지도는 Studio 작업실이 소유한다. 선택적 마케팅 닫기 동작을 끄고
+  // 공간 지도가 있는 관측소에서 선택적 마케팅 닫기 동작을 끄고
   // 실제 지도 대화상자만 대상으로 키보드 진입·복귀를 확인한다.
   test.use({ dismissBetaEvent: false });
 
   test("campus map opens, closes with Escape and restores keyboard focus", async ({ page }) => {
-    await page.goto("/studio");
-    await expect(page.getByRole("region", { name: "작품 관리", exact: true })).toBeVisible();
+    await page.goto("/fortune?content=rest");
+    await expect(page.locator('[data-campus-controls="full"]')).toBeVisible();
     await expect(page.locator('[role="dialog"][aria-labelledby="beta-open-gate-title"]')).toHaveCount(0);
-    const trigger = page.getByRole("button", { name: "공간 지도 열기", exact: true });
+    const trigger = page.getByRole("button", { name: /공간 지도 열기$/u });
     const map = page.getByRole("dialog", { name: "창작 세계의 공간 지도", exact: true });
     await trigger.focus();
     await page.keyboard.press("Enter");
@@ -164,9 +164,9 @@ test("market kind, explicit search and sorting reach the API with the chosen con
     await route.fulfill({ status: 200, json: { items: [], limit: 12, hasMore: false, nextCursor: null } });
   });
   await page.goto("/market/browse");
-  const kind = page.getByRole("combobox", { name: "소재 종류 필터", exact: true });
-  await kind.selectOption({ label: "브러시" });
-  await expect(kind).toHaveValue("brush");
+  const kind = page.getByTestId("market-work-family-strip").getByRole("button", { name: "브러시", exact: true });
+  await kind.click();
+  await expect(kind).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/kind=brush/u);
   const field = page.getByRole("search", { name: "소재 검색", exact: true })
     .getByRole("searchbox", { name: "어떤 소재가 필요한가요?", exact: true });

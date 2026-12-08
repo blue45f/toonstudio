@@ -16,7 +16,7 @@ interface EngineeringAdoptionGuideSectionProps {
 
 const COPY = {
   ko: {
-    eyebrow: "PORTABLE ARCHITECTURE PLAYBOOKS · 6 CORE PATTERNS",
+    eyebrow: "이식 가능한 핵심 아키텍처 · 6가지 구현 패턴",
     heading: "외부 웹앱 · 타 서비스 독자 기술 도입 아키텍처 가이드",
     subtitle:
       "ToonStudio가 브라우저 한계(WASM64 메모리, 1,000획 누적 지연, 오프라인 저장, WebGPU 폴백, 번들 폭증, AI 병렬 부채)를 풀며 검증한 6대 핵심 아키텍처를 타 웹앱이 바로 복제할 수 있도록 단계별로 정리했습니다.",

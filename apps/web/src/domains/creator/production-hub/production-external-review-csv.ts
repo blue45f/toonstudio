@@ -1,3 +1,8 @@
+import {
+  downloadProductionCsv,
+  escapeProductionCsvCell,
+  serializeProductionCsvRows,
+} from "./production-csv-utils";
 import type { ProductionExternalReviewView } from "./production-api";
 
 export type ExternalReviewDecisionFilter =
@@ -6,18 +11,7 @@ export type ExternalReviewDecisionFilter =
   | "approve"
   | "request-changes";
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
-export function escapeExternalReviewCsvCell(
-  raw: string | number | boolean | null | undefined,
-): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
+export const escapeExternalReviewCsvCell = escapeProductionCsvCell;
 
 export function parseExternalReviewDecisionFilterParam(
   raw: string | null,
@@ -62,19 +56,7 @@ export function buildExternalReviewSummaryCsv(
     res.note,
     res.createdAt,
   ]);
-  const lines = [header, ...submissionRows, ...responseRows].map((cols) =>
-    cols.map(escapeExternalReviewCsvCell).join(","),
-  );
-  return `\uFEFF${lines.join("\r\n")}`;
+  return serializeProductionCsvRows([header, ...submissionRows, ...responseRows]);
 }
 
-export function downloadExternalReviewCsv(filename: string, csvContent: string): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  anchor.click();
-  globalThis.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
-}
+export const downloadExternalReviewCsv = downloadProductionCsv;

@@ -139,15 +139,15 @@ describe("PromoCardNewsBridge", () => {
 });
 
 describe("StudioPromoPage card news bridge mounting", () => {
-  it("renders PromoCardNewsBridge right below PromoGoogleFlowBridge inside StudioPromoPage", () => {
+  it("renders PromoCardNewsBridge right below PromoGoogleFlowBridge inside StudioPromoPage", async () => {
     render(
       <MemoryRouter>
         <StudioPromoPage />
       </MemoryRouter>,
     );
 
-    const flowBridge = screen.getByTestId("promo-google-flow-bridge");
-    const cardNewsBridge = screen.getByTestId("promo-card-news-bridge");
+    const flowBridge = await screen.findByTestId("promo-google-flow-bridge");
+    const cardNewsBridge = await screen.findByTestId("promo-card-news-bridge");
     expect(flowBridge).toBeTruthy();
     expect(cardNewsBridge).toBeTruthy();
     expect(

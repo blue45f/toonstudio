@@ -51,6 +51,11 @@ fi
 
 if [ "$skip_typecheck" -eq 1 ]; then
   echo "문서 전용 푸시로 전체 typecheck를 생략합니다."
+elif [ -n "$TOONSTUDIO_TYPECHECK_HEAP_MB" ]; then
+  # 명시 힙은 typecheck의 기존 연결 확인 → 전체 Web → 전체 API 순서에 그대로 전달한다.
+  node scripts/verify-workspace-package-links.mjs
+  TOONSTUDIO_TYPECHECK_AUTO_TUNE=0 pnpm run typecheck:web --heap-mb "$TOONSTUDIO_TYPECHECK_HEAP_MB" --worker-concurrency 1
+  pnpm --filter @webtoon-nest/api run typecheck
 else
   TOONSTUDIO_TYPECHECK_AUTO_TUNE=1 NODE_OPTIONS='--max-old-space-size=16384' pnpm run typecheck
 fi

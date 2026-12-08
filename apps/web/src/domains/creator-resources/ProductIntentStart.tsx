@@ -154,7 +154,7 @@ export function ProductIntentStart({ headingId = "product-intent-title" }: { hea
             {recent ? <WorkflowTrustBadge state="resume-ready" locale={locale} className="w-fit" /> : null}
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
-          <Link className="cf-link" href="/studio">
+          <Link className="cf-link inline-flex min-h-11 items-center gap-1.5" href="/studio">
             {copy.all}
             <ArrowRight size={15} aria-hidden="true" />
           </Link>

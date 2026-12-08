@@ -1,3 +1,8 @@
+import {
+  downloadProductionCsv,
+  escapeProductionCsvCell,
+  serializeProductionCsvRows,
+} from "./production-csv-utils";
 import type {
   ChangeRequest,
   ClarificationThread,
@@ -12,18 +17,7 @@ export type HandoffGateId =
   | "pd-art-dual-signoff"
   | "emergency-hotfix-lane";
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
-export function escapeEpisodeRoomCsvCell(
-  raw: string | number | boolean | null | undefined,
-): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
+export const escapeEpisodeRoomCsvCell = escapeProductionCsvCell;
 
 export function parseRedlineLayerParam(raw: string | null): RedlineLayerId {
   if (raw === "balloon-tail-lead" || raw === "lighting-continuity") {
@@ -85,22 +79,7 @@ export function buildProductionEpisodeRoomCsv(
     req.reason,
     req.id,
   ]);
-  const lines = [header, summaryRow, ...clarificationRows, ...changeRows].map(
-    (cols) => cols.map(escapeEpisodeRoomCsvCell).join(","),
-  );
-  return `\uFEFF${lines.join("\r\n")}`;
+  return serializeProductionCsvRows([header, summaryRow, ...clarificationRows, ...changeRows]);
 }
 
-export function downloadEpisodeRoomCsv(
-  filename: string,
-  csvContent: string,
-): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  anchor.click();
-  globalThis.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
-}
+export const downloadEpisodeRoomCsv = downloadProductionCsv;

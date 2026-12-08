@@ -58,11 +58,14 @@ export interface StudioLiveParticipant {
   role: StudioTeamRole;
 }
 
+export interface StudioLiveViewportState { zoom: number; scrollTop: number; panX: number; panY: number }
+
 export interface StudioLivePresencePayload {
   visibility: "active" | "idle";
   pageId: string | null;
-  /** Optional for v1 local-envelope compatibility; server transports may publish active tool here. */
+  /** Optional for v1 compatibility; server/realtime transports may publish tool and viewport. */
   tool?: string | null;
+  viewport?: StudioLiveViewportState;
 }
 
 export interface StudioLiveCursorPayload {
@@ -347,12 +350,7 @@ function containsControlCharacter(value: string, allowSdpLineEndings = false): b
 }
 
 function exactString(value: unknown, maximum: number, allowEmpty = false): value is string {
-  return (
-    typeof value === "string" &&
-    value.length <= maximum &&
-    !containsControlCharacter(value) &&
-    (allowEmpty || (value.length > 0 && value.trim().length > 0))
-  );
+  return typeof value === "string" && value.length <= maximum && !containsControlCharacter(value) && (allowEmpty || (value.length > 0 && value.trim().length > 0));
 }
 
 function exactIdentifier(value: unknown, maximum: number): value is string {
@@ -360,14 +358,7 @@ function exactIdentifier(value: unknown, maximum: number): value is string {
 }
 
 function exactSdpString(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    value.length <= STUDIO_LIVE_SDP_MAX_LENGTH &&
-    studioLiveStringFitsByteContract(value, STUDIO_LIVE_SDP_MAX_LENGTH) &&
-    value.length > 0 &&
-    value.trim().length > 0 &&
-    !containsControlCharacter(value, true)
-  );
+  return typeof value === "string" && value.length <= STUDIO_LIVE_SDP_MAX_LENGTH && studioLiveStringFitsByteContract(value, STUDIO_LIVE_SDP_MAX_LENGTH) && value.length > 0 && value.trim().length > 0 && !containsControlCharacter(value, true);
 }
 
 function nullableId(value: unknown): value is string | null {
@@ -375,43 +366,47 @@ function nullableId(value: unknown): value is string | null {
 }
 
 function isRole(value: unknown): value is StudioTeamRole {
-  return (
-    typeof value === "string" &&
-    (STUDIO_TEAM_ROLES as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (STUDIO_TEAM_ROLES as readonly string[]).includes(value);
 }
 
 function isParticipant(value: unknown): value is StudioLiveParticipant {
-  return (
-    isRecord(value) &&
-    hasExactKeys(value, ["sessionId", "displayName", "role"]) &&
-    exactIdentifier(value.sessionId, MAX_ID_LENGTH) &&
-    exactString(value.displayName, STUDIO_LIVE_DISPLAY_NAME_MAX_LENGTH) &&
-    isRole(value.role)
-  );
+  return isRecord(value) && hasExactKeys(value, ["sessionId", "displayName", "role"]) && exactIdentifier(value.sessionId, MAX_ID_LENGTH) && exactString(value.displayName, STUDIO_LIVE_DISPLAY_NAME_MAX_LENGTH) && isRole(value.role);
 }
 
 function isFiniteInteger(value: unknown, minimum: number, maximum: number): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isInteger(value) &&
-    value >= minimum &&
-    value <= maximum
-  );
+  return typeof value === "number" && Number.isInteger(value) && value >= minimum && value <= maximum;
 }
 
 function isNormalizedRatio(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
 }
 
+function isBoundedNumber(value: unknown, minimum: number, maximum: number): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= minimum && value <= maximum;
+}
+
+function isViewportState(value: unknown): value is StudioLiveViewportState {
+  return (
+    isRecord(value) &&
+    hasExactKeys(value, ["zoom", "scrollTop", "panX", "panY"]) &&
+    isBoundedNumber(value.zoom, 0.05, 16) &&
+    isBoundedNumber(value.scrollTop, -100_000, 1_000_000) &&
+    isBoundedNumber(value.panX, -1_000_000, 1_000_000) &&
+    isBoundedNumber(value.panY, -1_000_000, 1_000_000)
+  );
+}
+
 function isPresencePayload(value: unknown): value is StudioLivePresencePayload {
   return (
     isRecord(value) &&
     (hasExactKeys(value, ["visibility", "pageId"]) ||
-      hasExactKeys(value, ["visibility", "pageId", "tool"])) &&
+      hasExactKeys(value, ["visibility", "pageId", "tool"]) ||
+      hasExactKeys(value, ["visibility", "pageId", "viewport"]) ||
+      hasExactKeys(value, ["visibility", "pageId", "tool", "viewport"])) &&
     (value.visibility === "active" || value.visibility === "idle") &&
     nullableId(value.pageId) &&
-    (value.tool === undefined || value.tool === null || exactIdentifier(value.tool, MAX_TOOL_LENGTH))
+    (value.tool === undefined || value.tool === null || exactIdentifier(value.tool, MAX_TOOL_LENGTH)) &&
+    (value.viewport === undefined || isViewportState(value.viewport))
   );
 }
 
@@ -795,20 +790,8 @@ export interface CreateStudioLiveEnvelopeInput<K extends StudioLiveMessageKind> 
 export function createStudioLiveEnvelope<K extends StudioLiveMessageKind>(
   input: CreateStudioLiveEnvelopeInput<K>
 ): StudioLiveEnvelope<K> {
-  const candidate: StudioLiveEnvelope<K> = {
-    version: STUDIO_LIVE_PROTOCOL_VERSION,
-    workId: input.workId,
-    sender: input.sender,
-    sentAt: input.sentAt,
-    sequence: input.sequence,
-    kind: input.kind,
-    targetSessionId: input.targetSessionId ?? null,
-    payload: input.payload,
-  };
-  const parsed = parseStudioLiveEnvelope(candidate, {
-    expectedWorkId: input.workId,
-    now: input.sentAt,
-  });
+  const candidate: StudioLiveEnvelope<K> = { version: STUDIO_LIVE_PROTOCOL_VERSION, workId: input.workId, sender: input.sender, sentAt: input.sentAt, sequence: input.sequence, kind: input.kind, targetSessionId: input.targetSessionId ?? null, payload: input.payload };
+  const parsed = parseStudioLiveEnvelope(candidate, { expectedWorkId: input.workId, now: input.sentAt });
   if (!parsed) throw new StudioLiveProtocolError("envelope-create-failed");
   return candidate;
 }

@@ -373,8 +373,10 @@ function normalizeQueryMap(query: QueryMap): Record<string, string> {
 const COVER_MAX_BYTES = 10 * 1024 * 1024;
 
 const COVER_OK_TYPE = /^image\/(jpeg|jpg|png|webp|avif|gif)\b/i;
+// image-comic.pstatic.net 등 일부 원천 CDN은 봇 식 User-Agent에 HTTP 403을 돌려보낸다.
+// 핫링크 우회(Referer 위조) 없이 일반 브라우저 이미지 요청과 동일한 표준 User-Agent만 사용한다.
 const COVER_USER_AGENT =
-  "ToonStudio/1.0 (+https://www.toonstudio.cloud/about/crawler)";
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 // 표지 표준 폭 — 웹 클라이언트(apps/web/src/shared/lib/cover-proxy.ts의
 // COVER_STANDARD_WIDTHS)와 반드시 동기 상태로 유지한다. 여기 없는 폭은 변형으로

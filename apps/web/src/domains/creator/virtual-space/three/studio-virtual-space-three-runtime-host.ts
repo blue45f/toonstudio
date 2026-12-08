@@ -48,6 +48,7 @@ import { StudioThreeWorldNavigation } from "./studio-virtual-space-three-navigat
 import { bindStudioThreePointerInput } from "./studio-virtual-space-three-pointer-input";
 import {
   bindStudioVirtualThreeContextRecovery,
+  createStudioVirtualThreeFramePacer,
   resolveStudioVirtualThreeRendererParams,
   type StudioVirtualThreeQualityMode,
 } from "./studio-virtual-space-three-renderer-recovery";
@@ -168,7 +169,8 @@ export function mountStudioThreeStageRuntime(
     return null;
   }
   renderer.setSize(width, height);
-  renderer.setPixelRatio(renderParams.pixelRatio);
+  // Cap interactive device pixel ratio so Retina displays stay smooth at 60fps.
+  renderer.setPixelRatio(Math.min(1.5, renderParams.pixelRatio));
   renderer.shadowMap.enabled = renderParams.shadowsEnabled;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -469,11 +471,9 @@ export function mountStudioThreeStageRuntime(
       destMarker.visible = true;
     }
   };
+  let framePacer: ReturnType<typeof createStudioVirtualThreeFramePacer> | null = null;
   const handleContextMenu = (event: MouseEvent) => event.preventDefault();
-  const handleWheel = (event: WheelEvent) => {
-    event.preventDefault();
-    bridge.userZoom.apply(event.deltaY < 0 ? "in" : "out");
-  };
+  const handleWheel = (event: WheelEvent) => { framePacer?.markActive(); event.preventDefault(); bridge.userZoom.apply(event.deltaY < 0 ? "in" : "out"); };
   const pointerInput = bindStudioThreePointerInput(renderer.domElement, {
     onOrbitDelta: (delta) => { targetCameraYaw += delta; },
     onPitchDelta: (delta) => { targetCameraPitch = clampStudioThreeCameraPitch(getLatest().cameraMode, targetCameraPitch + delta); },
@@ -486,6 +486,7 @@ export function mountStudioThreeStageRuntime(
 
   const handleResize = () => {
     if (disposed) return;
+    framePacer?.markActive();
     const w = Math.max(320, container.clientWidth || window.innerWidth), h = Math.max(240, container.clientHeight || window.innerHeight);
     camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); postPipeline.setSize(w, h);
   };
@@ -498,7 +499,6 @@ export function mountStudioThreeStageRuntime(
   let lastTime = performance.now();
   let lastOverlaySync = 0;
   let lastLocalStateSync = 0;
-  let animFrameId = 0;
 
   const snapPlayerAndCamera = (target: StudioVirtualSpacePoint) => {
     const destination = navigation.resolveTarget(target);
@@ -515,8 +515,11 @@ export function mountStudioThreeStageRuntime(
 
   const animate = (now: number) => {
     if (disposed) return;
-    animFrameId = window.requestAnimationFrame(animate);
     const latest = getLatest();
+    if (framePacer?.shouldSkipFrame(now,
+      keysDown.size === 0 && moveDestination === null && !isStudioSpaceJoystickActive(bridge.getJoystick())
+      && latest.snapshot.peers.length === 0 && Math.abs(targetCameraYaw - currentCameraYaw) < 0.001,
+    )) return;
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
     reloadActorVrm.update(dt);
@@ -751,8 +754,7 @@ export function mountStudioThreeStageRuntime(
       latest.callbacks.onLocalState?.({ point: { x: Math.round(currentPoint.x), y: Math.round(currentPoint.y) }, zoneId: studioWorldRoomAt(manifest, currentPoint), facing: currentFacing, moving, pose: poseState.pose });
     }
     if (isContextLost) return;
-    if (renderParams.usePostPipeline) postPipeline.render();
-    else renderer.render(scene, camera);
+    if (renderParams.usePostPipeline) postPipeline.render(); else renderer.render(scene, camera);
     runtime.frame(now);
 
     if (now - lastOverlaySync >= 90) {
@@ -767,7 +769,8 @@ export function mountStudioThreeStageRuntime(
       }));
     }
   };
-  animFrameId = window.requestAnimationFrame(animate);
+  framePacer = createStudioVirtualThreeFramePacer(renderer.domElement, animate, (now) => { lastTime = now; });
+  framePacer.start();
   return {
     applyLighting: syncLighting, applyDynamicLighting: syncDynamicLighting,
     resetCamera: () => bridge.cameraPan.homeView(), triggerOverlayTarget, reloadActorVrm,
@@ -778,7 +781,7 @@ export function mountStudioThreeStageRuntime(
       if (capture) latest.callbacks.onPhotoCaptureToCut?.(capture);
     },
     dispose() {
-      disposed = true; contextRecovery.dispose(); window.cancelAnimationFrame(animFrameId);
+      disposed = true; contextRecovery.dispose(); framePacer?.dispose();
       unbindKeyboard(); window.removeEventListener("resize", handleResize); pointerInput.dispose();
       renderer.domElement.removeEventListener("contextmenu", handleContextMenu); renderer.domElement.removeEventListener("wheel", handleWheel);
       unbindSelectedObjectTarget(); bridge.cameraPan.attachZoomStore(null); bridge.cameraPan.attachHomeResetCallback(null);

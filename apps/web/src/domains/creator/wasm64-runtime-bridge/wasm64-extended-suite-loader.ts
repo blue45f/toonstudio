@@ -23,6 +23,7 @@ import {
 import { createExtendedDrawingProOps } from "./wasm64-extended-suite-drawing-pro";
 import { createExtendedNaturalMediaOps } from "./wasm64-extended-suite-natural-media";
 import { createExtendedRasterOps } from "./wasm64-extended-suite-raster";
+import { createExtendedVirtualSpaceOps } from "./wasm64-extended-suite-virtual-space";
 import { createExtendedWave5Ops } from "./wasm64-extended-suite-production-drawing";
 import {
   WASM64_EXTENDED_SUITE_EXPECTED_3D_CAPS,
@@ -40,6 +41,7 @@ import {
   STUDIO_WASM64_EXTENDED_SUITE_URL,
 } from "./wasm64-hotpath-types";
 import { createDualAddressWidthWasmAdapter } from "./wasm64-memory64-abi-adapter";
+import { setCachedExtendedSuiteRuntimeSlot } from "./wasm64-cached-runtime-slots";
 
 export { STUDIO_WASM64_EXTENDED_SUITE_MEMORY64_URL, STUDIO_WASM64_EXTENDED_SUITE_URL };
 export * from "./wasm64-extended-suite-types";
@@ -98,6 +100,7 @@ function buildExtendedSuiteRuntime(
   const ops3d = createExtended3dOps(e, manager);
   const wave5 = createExtendedWave5Ops(e, manager);
   const naturalMedia = createExtendedNaturalMediaOps(e, manager);
+  const virtualSpaceSim = createExtendedVirtualSpaceOps(e, manager);
 
   return {
     getMetadata: () => ({
@@ -110,6 +113,7 @@ function buildExtendedSuiteRuntime(
     ...ops3d,
     wave5,
     naturalMedia,
+    virtualSpaceSim,
     getRawExports: rawExports ? () => rawExports : undefined,
     dispose: manager.dispose,
   };
@@ -151,6 +155,34 @@ export async function createStudioWasm64ExtendedSuiteFromBytes(
   );
 }
 
+let cachedExtendedSuiteRuntime: StudioWasm64ExtendedSuiteRuntime | null = null;
+let warmupExtendedSuitePromise: Promise<StudioWasm64ExtendedSuiteRuntime> | null = null;
+
+/** 이미 로드된 확장 Wasm64 스위트 런타임을 동기 조회한다(미로드 시 null 반환). */
+export function getCachedStudioWasm64ExtendedSuiteRuntime(): StudioWasm64ExtendedSuiteRuntime | null {
+  return cachedExtendedSuiteRuntime;
+}
+
+/** 확장 Wasm64 스위트를 백그라운드에서 한 번만 예열하고 싱글턴으로 캐시한다. */
+export function warmStudioWasm64ExtendedSuiteRuntime(
+  options: LoadStudioWasm64ExtendedSuiteOptions = {},
+): Promise<StudioWasm64ExtendedSuiteRuntime> {
+  if (cachedExtendedSuiteRuntime) {
+    return Promise.resolve(cachedExtendedSuiteRuntime);
+  }
+  if (!warmupExtendedSuitePromise) {
+    warmupExtendedSuitePromise = loadStudioWasm64ExtendedSuiteRuntime(options).then((runtime) => {
+      cachedExtendedSuiteRuntime = runtime;
+      setCachedExtendedSuiteRuntimeSlot(runtime);
+      return runtime;
+    }).catch((err) => {
+      warmupExtendedSuitePromise = null;
+      throw err;
+    });
+  }
+  return warmupExtendedSuitePromise;
+}
+
 /**
  * `studio-wasm64-extended-suite` 바이너리를 지연 로드·인스턴스화한다.
  * `preferMemory64` 활성화 시 `/wasm/studio-wasm64-extended-suite-memory64.wasm`을 우선 시도하고
@@ -163,7 +195,10 @@ export async function loadStudioWasm64ExtendedSuiteRuntime(
     throw new Error("현재 런타임에서 WebAssembly를 지원하지 않아요");
   }
   if (options.wasmBytes) {
-    return createStudioWasm64ExtendedSuiteFromBytes(options.wasmBytes, options);
+    const runtime = await createStudioWasm64ExtendedSuiteFromBytes(options.wasmBytes, options);
+    cachedExtendedSuiteRuntime = runtime;
+    setCachedExtendedSuiteRuntimeSlot(runtime);
+    return runtime;
   }
   const fetchImpl = options.fetchFn ?? (typeof fetch === "function" ? fetch : null);
   if (!fetchImpl) {
@@ -201,7 +236,7 @@ export async function loadStudioWasm64ExtendedSuiteRuntime(
       const cpuTier =
         options.cpuTierHint ??
         (fetched.binaryBytes ? inferWasmBinaryCpuTier(fetched.binaryBytes) : "wasm-relaxed-simd");
-      return buildExtendedSuiteRuntime(
+      const runtime = buildExtendedSuiteRuntime(
         dual.adaptedExports,
         {
           ...caps,
@@ -215,6 +250,9 @@ export async function loadStudioWasm64ExtendedSuiteRuntime(
         },
         dual.rawExports,
       );
+      cachedExtendedSuiteRuntime = runtime;
+      setCachedExtendedSuiteRuntimeSlot(runtime);
+      return runtime;
     } catch (err) {
       lastError = err;
     }

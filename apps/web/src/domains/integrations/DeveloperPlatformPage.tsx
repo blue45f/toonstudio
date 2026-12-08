@@ -327,7 +327,7 @@ export function DeveloperPlatformPage() {
       </div>
       <div hidden={activeScreen !== "sandbox"}>
         <section
-          data-testid="developer-platform-rea-webhook-bar"
+          data-testid="developer-platform-webhook-bar"
           aria-label={pickLang("개발자 웹훅·플러그인 샌드박스 워크벤치", "Developer webhook and plugin sandbox workbench")}
           className="mb-5 rounded-2xl border border-line bg-card p-4"
         >
@@ -353,7 +353,7 @@ export function DeveloperPlatformPage() {
                 <button
                   key={item.id}
                   type="button"
-                  data-testid={`dev-platform-rea-event-${item.id}`}
+                  data-testid={`dev-platform-event-${item.id}`}
                   aria-pressed={active}
                   onClick={() => setWebhookEvent(item.id)}
                   className={
@@ -381,7 +381,7 @@ export function DeveloperPlatformPage() {
                 <button
                   key={item.id}
                   type="button"
-                  data-testid={`dev-platform-rea-scope-${item.id}`}
+                  data-testid={`dev-platform-scope-${item.id}`}
                   aria-pressed={active}
                   onClick={() => setSandboxScope(item.id)}
                   className={
@@ -397,10 +397,10 @@ export function DeveloperPlatformPage() {
           </div>
           <details className="mt-3 rounded-xl border border-line bg-panel px-3 py-2">
             <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-fg-2">
-              {pickLang("선택한 연결의 기술 정보", "Technical details of the selected connection")}
+              {pickLang("개발자 상세 (선택한 연결의 기술 정보)", "Developer details (Selected connection tech spec)")}
             </summary>
             <p
-              data-testid="developer-platform-rea-status"
+              data-testid="developer-platform-status"
               aria-live="polite"
               className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg"
             >
@@ -422,12 +422,20 @@ export function DeveloperPlatformPage() {
             <div className="mb-6 space-y-3 rounded-2xl border border-line bg-card p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">{manifest.schema}</p>
+                  <p className="text-sm font-semibold text-fg">
+                    {ko ? `${manifest.providers}개 공급자 연동 계약` : `${manifest.providers} provider contracts`}
+                  </p>
                   <p className="mt-1 text-sm text-fg-2">
                     {ko
                       ? `${manifest.providers}개 공급자 계약이 동일한 안전 경계를 사용해요.`
                       : `${manifest.providers} providers share the same safety boundary.`}
                   </p>
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-xs font-semibold text-fg-3">
+                      {ko ? "개발자 상세 (계약 스키마 ID)" : "Developer details (Schema ID)"}
+                    </summary>
+                    <p className="mt-1 font-mono text-xs text-fg-3">{manifest.schema}</p>
+                  </details>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -474,25 +482,30 @@ export function DeveloperPlatformPage() {
             <div className="grid gap-5 lg:grid-cols-2">
               <section className="rounded-2xl border border-line bg-card p-5">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-fg">
-                  <KeyRound size={18} aria-hidden /> OAuth scopes
+                  <KeyRound size={18} aria-hidden /> {ko ? "계정 연결 권한 범위 (OAuth)" : "OAuth scopes"}
                 </h2>
-                <TokenList values={filteredContract.scopes} emptyLabel={ko ? "일치하는 scope 없음" : "No matching scopes"} />
+                <TokenList values={filteredContract.scopes} emptyLabel={ko ? "일치하는 권한 범위 없음" : "No matching scopes"} />
               </section>
               <section className="rounded-2xl border border-line bg-card p-5">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-fg">
-                  <Webhook size={18} aria-hidden /> Webhook contract
+                  <Webhook size={18} aria-hidden /> {ko ? "서명 웹훅 연동 규격" : "Webhook contract"}
                 </h2>
-                <figure className="mt-3 overflow-hidden rounded-xl border border-line bg-canvas">
-                  <figcaption className="flex items-center justify-between border-b border-line px-4 py-2.5">
-                    <span className="text-xs font-bold uppercase tracking-[0.15em] text-fg-2">
-                      {ko ? "웹훅 계약 JSON" : "Webhook contract JSON"}
-                    </span>
-                    <Code2 size={14} aria-hidden />
-                  </figcaption>
-                  <pre className="overflow-x-auto p-4 text-xs leading-6 text-fg-2">
-                    <code>{JSON.stringify(manifest.webhook, null, 2)}</code>
-                  </pre>
-                </figure>
+                <details className="mt-3 rounded-xl border border-line bg-panel/50 px-3 py-2">
+                  <summary className="cursor-pointer text-xs font-semibold text-fg-2">
+                    {ko ? "개발자 상세 (웹훅 계약 JSON)" : "Developer details (Webhook contract JSON)"}
+                  </summary>
+                  <figure className="mt-2 overflow-hidden rounded-xl border border-line bg-canvas">
+                    <figcaption className="flex items-center justify-between border-b border-line px-4 py-2.5">
+                      <span className="text-xs font-bold uppercase tracking-[0.15em] text-fg-2">
+                        {ko ? "웹훅 계약 JSON" : "Webhook contract JSON"}
+                      </span>
+                      <Code2 size={14} aria-hidden />
+                    </figcaption>
+                    <pre className="overflow-x-auto p-4 text-xs leading-6 text-fg-2">
+                      <code>{JSON.stringify(manifest.webhook, null, 2)}</code>
+                    </pre>
+                  </figure>
+                </details>
               </section>
               <section className="rounded-2xl border border-line bg-card p-5">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-fg">
@@ -514,7 +527,9 @@ export function DeveloperPlatformPage() {
                 {filteredContract.safety.map(([key, value]) => (
                   <div key={key} className="rounded-xl border border-line bg-card p-3">
                     <dt className="break-all text-xs text-fg-3">{key}</dt>
-                    <dd className={`mt-1 font-bold ${value ? "text-good" : "text-fg"}`}>{String(value)}</dd>
+                    <dd className={`mt-1 font-bold ${value ? "text-good" : "text-fg"}`}>
+                      {value ? (ko ? "적용됨 (예)" : "Enabled (Yes)") : (ko ? "비활성 (아니오)" : "Disabled (No)")}
+                    </dd>
                   </div>
                 ))}
               </dl>

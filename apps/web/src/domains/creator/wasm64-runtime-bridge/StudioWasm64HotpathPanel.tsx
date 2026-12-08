@@ -11,6 +11,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactElement } fr
 
 import { useI18n } from "@/shared/lib/i18n";
 
+import { WasmFourLayerEngineStackSvg } from "../components/MotionAndBenchmarkVisuals";
 import {
   benchmarkWasm64VsJsHotpaths,
   DEFAULT_WASM64_HOTPATH_ROUTING,
@@ -154,6 +155,13 @@ export function StudioWasm64HotpathPanel({
   const [reloadNonce, setReloadNonce] = useState<number>(0);
   const [benchDim, setBenchDim] = useState<number>(benchmarkDimension);
   const [benchmark, setBenchmark] = useState<HotpathBenchmarkSuiteResult | null>(null);
+  const [kernelCounts, setKernelCounts] = useState<Record<Wasm64HotpathRouteKey, { readonly wasm: number; readonly fallback: number }>>({
+    unsharp512: { wasm: 0, fallback: 0 },
+    impasto25d: { wasm: 0, fallback: 0 },
+    gaussianBlur: { wasm: 0, fallback: 0 },
+    km16SpectralMix: { wasm: 0, fallback: 0 },
+    xorTileDelta: { wasm: 0, fallback: 0 },
+  });
 
   const runBenchmarkNow = useCallback(
     (targetRuntime: StudioWasm64HotpathRuntime, dim: number) => {
@@ -161,8 +169,18 @@ export function StudioWasm64HotpathPanel({
         dimension: dim,
         kmStripPixels: dim >= 512 ? 4096 : 1024,
       });
+      const meta = targetRuntime.getMetadata();
+      const activeRouting = targetRuntime.getRouting();
+      const hasRustWasm = meta.backendMode === "rust-wasm";
       setBenchmark(result);
-      setMetadata(targetRuntime.getMetadata());
+      setMetadata(meta);
+      setKernelCounts((prev) => ({
+        unsharp512: { wasm: prev.unsharp512.wasm + (hasRustWasm && activeRouting.unsharp512 ? 1 : 0), fallback: prev.unsharp512.fallback + (!hasRustWasm || !activeRouting.unsharp512 ? 1 : 0) },
+        impasto25d: { wasm: prev.impasto25d.wasm + (hasRustWasm && activeRouting.impasto25d ? 1 : 0), fallback: prev.impasto25d.fallback + (!hasRustWasm || !activeRouting.impasto25d ? 1 : 0) },
+        gaussianBlur: { wasm: prev.gaussianBlur.wasm + (hasRustWasm && activeRouting.gaussianBlur ? 1 : 0), fallback: prev.gaussianBlur.fallback + (!hasRustWasm || !activeRouting.gaussianBlur ? 1 : 0) },
+        km16SpectralMix: { wasm: prev.km16SpectralMix.wasm + (hasRustWasm && activeRouting.km16SpectralMix ? 1 : 0), fallback: prev.km16SpectralMix.fallback + (!hasRustWasm || !activeRouting.km16SpectralMix ? 1 : 0) },
+        xorTileDelta: { wasm: prev.xorTileDelta.wasm + (hasRustWasm && activeRouting.xorTileDelta ? 1 : 0), fallback: prev.xorTileDelta.fallback + (!hasRustWasm || !activeRouting.xorTileDelta ? 1 : 0) },
+      }));
       onBenchmarkComplete?.(result);
     },
     [onBenchmarkComplete],
@@ -315,6 +333,15 @@ export function StudioWasm64HotpathPanel({
         </div>
       ) : null}
 
+      <WasmFourLayerEngineStackSvg
+        isEn={isEn}
+        wasmActive={Boolean(isWasmLoaded)}
+        memory64Active={Boolean(metadata?.memory64Active && metadata?.addressBits === 64)}
+        activeRoutes={activeWasmRouteCount}
+        totalRoutes={ROUTE_ITEMS.length}
+        cpuTierLabel={metadata ? formatCpuTierLabel(metadata.cpuTier, isEn) : pick("초기화 중", "Initializing")}
+      />
+
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="rounded-lg border border-line bg-raised p-3">
           <div className="text-xs text-muted">{pick("로드된 .wasm 크기", "Loaded .wasm Size")}</div>
@@ -443,6 +470,64 @@ export function StudioWasm64HotpathPanel({
                   {enabled ? "Wasm" : "JS"}
                 </span>
               </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2" data-testid="wasm64-kernel-acceleration-gauges">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-fg">
+          <span>{pick("커널별 라이브 가속 게이지 (WASM 실행 · 폴백 · 메모리 상태)", "Per-Kernel Live Acceleration Gauges (WASM Runs · Fallback · Memory)")}</span>
+          <span className="font-mono text-xs tabular-nums text-muted">
+            {metadata ? formatAddressWidthBadge(metadata, isEn) : pick("메모리 대기", "Memory pending")}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {ROUTE_ITEMS.map((item) => {
+            const routeEnabled = routing[item.key];
+            const usingWasm = Boolean(isWasmLoaded && routeEnabled);
+            const counts = kernelCounts[item.key];
+            const benchEntry = benchmark?.entries.find((e) => e.id === item.key)
+              ?? (item.key === "gaussianBlur" ? benchmark?.entries.find((e) => e.id === "unsharp512") : undefined);
+            const speedup = benchEntry ? benchEntry.speedupRatio : null;
+            const barWidthPct = speedup !== null
+              ? Math.min(100, Math.max(16, Math.round((speedup / 4) * 100)))
+              : usingWasm
+                ? 68
+                : 26;
+            const memBadge = metadata?.memory64Active && metadata.addressBits === 64
+              ? "64-bit i64"
+              : isWasmLoaded
+                ? "WASM32 i32"
+                : "JS 32-bit";
+            return (
+              <div
+                key={item.key}
+                data-testid={`wasm64-kernel-gauge-${item.key}`}
+                className="flex flex-col gap-1.5 rounded-lg border border-line bg-canvas p-2.5 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-fg">{pick(item.ko, item.en)}</span>
+                  <span className="font-mono font-semibold tabular-nums text-accent">
+                    {speedup !== null ? `${speedup.toFixed(2)}×` : usingWasm ? "WASM Ready" : "JS Fallback"}
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-raised" aria-hidden="true">
+                  <div
+                    className={`h-full rounded-full ${usingWasm ? "bg-accent" : "bg-line-strong"}`}
+                    style={{ width: `${barWidthPct}%` }}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-muted">
+                  <span>
+                    {pick(
+                      `WASM ${counts.wasm}회 · 폴백 ${counts.fallback}회`,
+                      `WASM ${counts.wasm} · Fallback ${counts.fallback}`,
+                    )}
+                  </span>
+                  <span>{memBadge}</span>
+                </div>
+              </div>
             );
           })}
         </div>

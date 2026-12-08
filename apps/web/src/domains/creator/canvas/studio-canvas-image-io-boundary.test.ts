@@ -156,8 +156,10 @@ describe("Studio canvas image I/O module boundary", () => {
     const liquifyPointerHelpers = moduleShape(
       "../studio-cuttoon-edit/studio-host-liquify-and-selection-pointer-helpers.ts",
     );
-    expect(callCount(page.sourceFile, "loadStudioPixelEditImage")).toBe(14);
-    expect(callCount(rasterEditHelpers.sourceFile, "loadStudioPixelEditImage")).toBe(5);
+    // 의도적 변경(2026-12): applySelectionFrameScale에서 대상 이미지 1회 로드 및 마스크/변형 캔버스 2회,
+    // historyBrushStroke에서 원본+현재 2회 로드로 호스트 15 + 래스터 편집 헬퍼 6.
+    expect(callCount(page.sourceFile, "loadStudioPixelEditImage")).toBe(15);
+    expect(callCount(rasterEditHelpers.sourceFile, "loadStudioPixelEditImage")).toBe(6);
     // 리퀴파이 획·복원·매끄럽게 커밋은 세션 헬퍼로 옮겼다. 원본 로드마다 그 커밋의 취소 신호를 넘긴다.
     const liquifySession = moduleShape("../studio-cuttoon-edit/studio-host-liquify-session-helpers.ts");
     expect(callCount(page.sourceFile, "loadStudioRetouchSourceImage")).toBe(3);
@@ -169,8 +171,8 @@ describe("Studio canvas image I/O module boundary", () => {
     )).toHaveLength(2);
     expect(liquifySession.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(3);
     expect(callCount(liquifyPointerHelpers.sourceFile, "loadStudioRetouchSourceImage")).toBe(1);
-    expect(page.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(20);
-    expect(rasterEditHelpers.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(6);
+    expect(page.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(22);
+    expect(rasterEditHelpers.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(7);
     expect(liquifyPointerHelpers.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(3);
     const layerOperations = moduleShape("../layer/studio-layer-operations.ts");
     expect(callCount(layerOperations.sourceFile, "loadStudioPixelEditImage")).toBe(1);

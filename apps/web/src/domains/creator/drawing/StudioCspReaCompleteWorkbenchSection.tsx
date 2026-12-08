@@ -10,6 +10,7 @@ import {
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import { StudioCspProExToolsPanel } from "./StudioCspProExToolsPanel";
+import { StudioVectorDrawingVisualDiagrams } from "./StudioVectorDrawingVisualDiagrams";
 import {
   CSP_REA_EXECUTABLE_BRUSH_PRESETS,
   adjustCspVectorLineWidth,
@@ -478,6 +479,11 @@ export function StudioCspReaCompleteWorkbenchSection({
                 </div>
               </div>
             </div>
+            <StudioVectorDrawingVisualDiagrams
+              focusPanel="brush"
+              dabCount={brushEvaluation.stroke.dabCount}
+              widenedEndWidth={brushEvaluation.widenedEndWidth}
+            />
             <details className="rounded-lg bg-card px-2.5 py-1.5 md:hidden">
               <summary
                 className={`flex min-h-11 cursor-pointer items-center font-medium text-fg-2 ${STUDIO_FOCUS_RING}`}
@@ -712,6 +718,12 @@ export function StudioCspReaCompleteWorkbenchSection({
                     </div>
                   </div>
                 </div>
+                <StudioVectorDrawingVisualDiagrams
+                  focusPanel="core"
+                  filledPixels={coreEvaluation.filledPixels}
+                  symmetryAxes={symmetryAxes}
+                  gutterPx={gutterPx}
+                />
               </>
             )}
           </div>

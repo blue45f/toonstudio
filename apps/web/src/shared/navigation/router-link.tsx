@@ -16,6 +16,30 @@ import {
 
 import { preloadRouteChunkForHref } from "@/shared/lib/route-chunk-preload";
 
+const CATALOG_ORIGIN_RE =
+  /^\/(?:discover|explore|ranking|calendar|search|library|recommend|random|compare|tags|authors|insights|news|my)(?:[/?]|$)|^\/author\//u;
+
+function writeCatalogTitleReturnHint(targetPathname: string, currentLocation: string): void {
+  if (!targetPathname.startsWith("/title/")) return;
+  const rawSlug = targetPathname.slice(7);
+  if (!rawSlug || rawSlug.includes("/") || currentLocation.startsWith("//") || currentLocation.includes("\\")) return;
+  if (!CATALOG_ORIGIN_RE.test(currentLocation)) return;
+  let slug: string;
+  try {
+    slug = decodeURIComponent(rawSlug);
+  } catch {
+    slug = rawSlug;
+  }
+  try {
+    window.sessionStorage?.setItem(`toonstudio:catalog-return:${slug}`, currentLocation);
+  } catch {
+    // 스토리지 제한 환경에서는 아래 지연 로드 메모리 맵으로만 복귀 경로를 유지한다.
+  }
+  void import("./catalog-return-context").then(({ rememberCatalogReturnContextFromNavigation }) => {
+    rememberCatalogReturnContextFromNavigation(targetPathname, currentLocation);
+  });
+}
+
 type Href =
   | string
   | {
@@ -76,14 +100,20 @@ function isStudioPathname(pathname: string): boolean {
 
 // Only internal links require router context; external/target anchors remain usable without it.
 const InternalRouterLink = forwardRef<HTMLAnchorElement, RouterLinkProps>(function InternalRouterLink(
-  { to, ...props },
+  { to, onClick, ...props },
   ref,
 ) {
   const current = useLocation();
   const resolved = useResolvedPath(to);
   const reloadDocument = isStudioPathname(current.pathname) !== isStudioPathname(resolved.pathname);
+  const handleClick: MouseEventHandler<HTMLAnchorElement> = (event) => {
+    if (!event.defaultPrevented && !isStudioPathname(current.pathname)) {
+      writeCatalogTitleReturnHint(resolved.pathname, `${current.pathname}${current.search}`);
+    }
+    onClick?.(event);
+  };
   // Native default navigation runs after user and ancestor guards, unlike a capture redirect.
-  return <RouterLink {...props} ref={ref} to={to} reloadDocument={reloadDocument} />;
+  return <RouterLink {...props} ref={ref} to={to} reloadDocument={reloadDocument} onClick={handleClick} />;
 });
 
 function appendPreservedQueryParams(
@@ -111,8 +141,8 @@ const Link = forwardRef<HTMLAnchorElement, LinkProps>(function LinkCompat(
 ) {
   const preserved = useContext(PreservedLinkQueryContext);
   const to = appendPreservedQueryParams(hrefToString(href), preserved);
-  const { prefetch, scroll, viewTransition, onMouseEnter, onFocus, ...linkProps } = props;
-  const replaceFlag = replace || ((prefetch !== undefined || scroll !== undefined) && false);
+  const { prefetch, scroll: _scroll, viewTransition, onMouseEnter, onFocus, ...linkProps } = props;
+  const replaceFlag = Boolean(replace);
   // 의도 신호(호버·포커스)에서만 미리 받는다. 호출부가 건 핸들러는 그대로 부른다.
   const handleMouseEnter: MouseEventHandler<HTMLAnchorElement> = (event) => {
     if (prefetch !== false) preloadRouteChunkForHref(to);

@@ -71,6 +71,29 @@ function AlertList({ alerts }: { alerts: WebVitalsAlert[] }) {
   );
 }
 
+const VITAL_LIMITS: Readonly<Record<string, { readonly good: number; readonly poor: number }>> = {
+  LCP: { good: 2_500, poor: 4_000 },
+  CLS: { good: 0.1, poor: 0.25 },
+  INP: { good: 200, poor: 500 },
+};
+
+function WebVitalGaugeBar({ metric, p75 }: { readonly metric: string; readonly p75: number | null }) {
+  const limits = VITAL_LIMITS[metric.toUpperCase()];
+  if (!limits) return null;
+  const maxScale = limits.poor * 1.25;
+  const goodEnd = Math.round((limits.good / maxScale) * 120);
+  const poorStart = Math.round((limits.poor / maxScale) * 120);
+  const markerX = p75 === null ? null : Math.min(116, Math.max(4, Math.round((p75 / maxScale) * 120)));
+  return (
+    <svg viewBox="0 0 120 12" className="mt-2 h-3 w-full text-fg" aria-hidden="true">
+      <rect x="0" y="4" width={goodEnd} height="4" rx="2" fill="var(--color-good)" fillOpacity="0.65" />
+      <rect x={goodEnd} y="4" width={poorStart - goodEnd} height="4" fill="var(--color-warn)" fillOpacity="0.65" />
+      <rect x={poorStart} y="4" width={120 - poorStart} height="4" rx="2" fill="var(--color-bad)" fillOpacity="0.65" />
+      {markerX !== null ? <circle cx={markerX} cy="6" r="4" fill="currentColor" stroke="var(--color-card)" strokeWidth="1.5" /> : null}
+    </svg>
+  );
+}
+
 function PathCard({ summary }: { summary: WebVitalsPathSummary }) {
   return (
     <section
@@ -101,9 +124,10 @@ function PathCard({ summary }: { summary: WebVitalsPathSummary }) {
             <dt className="text-xs font-medium text-fg-3">
               {metric.metric} · p75
             </dt>
-            <dd className="mt-1 text-lg font-bold">
+            <dd className="mt-1 text-lg font-bold tabular-nums">
               {formatWebVitalValue(metric.metric, metric.p75)}
             </dd>
+            <WebVitalGaugeBar metric={metric.metric} p75={metric.p75} />
             <dd className="mt-2 flex flex-wrap items-center gap-1.5">
               <span
                 className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${TONE_CLASS[webVitalRatingTone(metric.rating)]}`}

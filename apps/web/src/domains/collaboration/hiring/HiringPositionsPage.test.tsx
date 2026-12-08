@@ -136,13 +136,13 @@ describe("public hiring search recovery and request identity", () => {
     expect((screen.getByRole("button", { name: "다음 페이지" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("renders the REA role rate and 3-stage escrow calculator on HiringPositionsPage", async () => {
+  it("renders the role rate and 3-stage escrow calculator on HiringPositionsPage", async () => {
     get.mockResolvedValue(page("공개 공고"));
     render(<MemoryRouter><HiringPositionsPage /></MemoryRouter>);
-    expect(screen.getByTestId("hiring-rea-rate-escrow-bar")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("hiring-rea-role-bg3d-lt-artist"));
-    fireEvent.click(screen.getByTestId("hiring-rea-cuts-85"));
-    expect(screen.getByTestId("hiring-rea-rate-escrow-status").textContent).toContain("85컷 총액");
+    expect(screen.getByTestId("hiring-rate-escrow-bar")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("hiring-rate-role-bg3d-lt-artist"));
+    fireEvent.click(screen.getByTestId("hiring-rate-cuts-85"));
+    expect(screen.getByTestId("hiring-rate-escrow-status").textContent).toContain("85컷 총액");
     await screen.findByRole("heading", { name: "공개 공고" });
   });
 
@@ -161,8 +161,8 @@ describe("public hiring search recovery and request identity", () => {
     expect(cutGroup).toBeTruthy();
     expect(filterGroup).toBeTruthy();
 
-    const roleButtons = roleGroup.querySelectorAll("button[data-testid^='hiring-rea-role-']");
-    const cutButtons = cutGroup.querySelectorAll("button[data-testid^='hiring-rea-cuts-']");
+    const roleButtons = roleGroup.querySelectorAll("button[data-testid^='hiring-rate-role-']");
+    const cutButtons = cutGroup.querySelectorAll("button[data-testid^='hiring-rate-cuts-']");
     expect(roleButtons.length).toBe(4);
     expect(cutButtons.length).toBe(3);
 
@@ -172,7 +172,7 @@ describe("public hiring search recovery and request identity", () => {
       expect(btn.className).toContain("focus-visible:outline-2");
     }
 
-    const escrowSection = screen.getByTestId("hiring-rea-rate-escrow-bar");
+    const escrowSection = screen.getByTestId("hiring-rate-escrow-bar");
     expect(escrowSection.hasAttribute("data-own-control-size")).toBe(true);
     const openPositionsSection = screen.getByRole("region", { name: /공개 모집 조건/u });
     expect(openPositionsSection.hasAttribute("data-own-control-size")).toBe(true);

@@ -49,10 +49,41 @@ export function office2dBaseZoom(viewport: Office2dViewport): number {
   return Math.max(0.55, Math.min(2.4, zoom));
 }
 
+const MAX_CAMERA_DT_SECONDS = 0.05;
+const FOLLOW_SMOOTH_TIME_SECONDS = 0.14;
+const ZOOM_SMOOTH_TIME_SECONDS = 0.115;
+
+/** 임계 감쇠 스프링 보간(Game Programming Gems 4). 오버슈트 없이 속도가 연속적으로 감쇠한다. */
+function smoothDampScalar(
+  current: number,
+  target: number,
+  velocity: number,
+  smoothTime: number,
+  dt: number,
+): { readonly value: number; readonly velocity: number } {
+  if (dt <= 0) return { value: current, velocity };
+  const safeSmooth = Math.max(0.02, smoothTime);
+  const omega = 2 / safeSmooth;
+  const x = omega * dt;
+  const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = current - target;
+  const temp = (velocity + omega * change) * dt;
+  let nextVel = (velocity - omega * temp) * exp;
+  let nextVal = target + (change + temp) * exp;
+  if ((target - current > 0) === (nextVal > target)) {
+    nextVal = target;
+    nextVel = 0;
+  }
+  return { value: nextVal, velocity: nextVel };
+}
+
 export class Office2dCamera {
   x: number;
   y: number;
   zoom = 1;
+  private vx = 0;
+  private vy = 0;
+  private zoomVel = 0;
   private viewport: Office2dViewport = { width: 1, height: 1 };
 
   constructor(private readonly worldWidth: number, private readonly worldHeight: number, start: StudioVirtualSpacePoint) {
@@ -68,23 +99,59 @@ export class Office2dCamera {
     return this.viewport;
   }
 
-  /** 목표 지점으로 지수 감쇠 추종. 이동 방향으로 살짝 앞서 보여 준다. */
-  follow(target: StudioVirtualSpacePoint, deltaSeconds: number, options: { readonly zoom: number; readonly leadX?: number; readonly leadY?: number; readonly snap?: boolean }): void {
+  /** 목표 지점으로 임계 감쇠 스프링 추종(최대 0.05s 스텝 상한). 줌과 위치 스냅을 독립적으로 제어한다. */
+  follow(
+    target: StudioVirtualSpacePoint,
+    deltaSeconds: number,
+    options: {
+      readonly zoom: number;
+      readonly leadX?: number;
+      readonly leadY?: number;
+      readonly snap?: boolean;
+      readonly snapPosition?: boolean;
+      readonly snapZoom?: boolean;
+    },
+  ): void {
+    const dt = Math.min(Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0), MAX_CAMERA_DT_SECONDS);
     const goalX = target.x + (options.leadX ?? 0);
     const goalY = target.y + (options.leadY ?? 0);
-    const t = options.snap ? 1 : 1 - Math.exp(-Math.max(0, deltaSeconds) * 7.5);
-    const zoomT = options.snap ? 1 : 1 - Math.exp(-Math.max(0, deltaSeconds) * 9);
-    this.x += (goalX - this.x) * t;
-    this.y += (goalY - this.y) * t;
-    this.zoom += (options.zoom - this.zoom) * zoomT;
+    const snapPos = Boolean(options.snapPosition ?? options.snap);
+    const snapZoom = Boolean(options.snapZoom ?? options.snap);
+
+    if (snapPos) {
+      this.x = goalX;
+      this.y = goalY;
+      this.vx = 0;
+      this.vy = 0;
+    } else if (dt > 0) {
+      const nextX = smoothDampScalar(this.x, goalX, this.vx, FOLLOW_SMOOTH_TIME_SECONDS, dt);
+      const nextY = smoothDampScalar(this.y, goalY, this.vy, FOLLOW_SMOOTH_TIME_SECONDS, dt);
+      this.x = nextX.value;
+      this.y = nextY.value;
+      this.vx = nextX.velocity;
+      this.vy = nextY.velocity;
+    }
+
+    if (snapZoom) {
+      this.zoom = options.zoom;
+      this.zoomVel = 0;
+    } else if (dt > 0) {
+      const nextZoom = smoothDampScalar(this.zoom, options.zoom, this.zoomVel, ZOOM_SMOOTH_TIME_SECONDS, dt);
+      this.zoom = nextZoom.value;
+      this.zoomVel = nextZoom.velocity;
+    }
     this.clamp();
   }
 
   private clamp(): void {
     const halfWidth = this.viewport.width / this.zoom / 2;
     const halfHeight = this.viewport.height / this.zoom / 2;
-    this.x = halfWidth * 2 >= this.worldWidth ? this.worldWidth / 2 : Math.max(halfWidth, Math.min(this.worldWidth - halfWidth, this.x));
-    this.y = halfHeight * 2 >= this.worldHeight ? this.worldHeight / 2 : Math.max(halfHeight, Math.min(this.worldHeight - halfHeight, this.y));
+    const clampedX = halfWidth * 2 >= this.worldWidth ? this.worldWidth / 2 : Math.max(halfWidth, Math.min(this.worldWidth - halfWidth, this.x));
+    const clampedY = halfHeight * 2 >= this.worldHeight ? this.worldHeight / 2 : Math.max(halfHeight, Math.min(this.worldHeight - halfHeight, this.y));
+    if (clampedX !== this.x) this.vx = 0;
+    if (clampedY !== this.y) this.vy = 0;
+    this.x = clampedX;
+    this.y = clampedY;
   }
 
   visibleRect(margin = 0): Office2dVisibleRect {

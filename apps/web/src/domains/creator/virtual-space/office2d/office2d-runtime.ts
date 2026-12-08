@@ -6,6 +6,7 @@
  * 기존 Phaser·3D 스테이지와 같은 계약(StudioVirtualSpacePhaserCanvasProps)을 따른다.
  */
 import { StudioCameraPanRuntime } from "../studio-virtual-space-camera-pan";
+import { studioUserZoomEase } from "../studio-virtual-space-user-zoom";
 import type { StudioVirtualSpaceWalkResult } from "../studio-virtual-space-engine-bridge";
 import {
   STUDIO_VIRTUAL_SPACE_NEARBY_NPC_LIMIT,
@@ -106,12 +107,14 @@ export class Office2dRuntime {
   private readonly seenReactions = new Map<string, number>();
   private elapsed = 0;
   private snapCamera = true;
+  private easedUserZoom: number;
   private readonly teleportVeil = new Office2dTeleportVeil();
   private ambientTimer = 0;
   private started = false;
 
   constructor(private readonly options: Office2dRuntimeOptions) {
     const { manifest } = options;
+    this.easedUserZoom = options.bridge.userZoom.get();
     this.stopRevision = options.bridge.getStopRevision();
     this.scene = office2dSceneFor(manifest);
     this.interactions = studioWorldInteractions(manifest);
@@ -152,10 +155,7 @@ export class Office2dRuntime {
     for (const portal of this.portals) this.armedPortals.set(portal.id, length(portal.point.x - start.x, portal.point.y - start.y) > portal.radius);
   }
 
-  private now(): number {
-    return this.options.clock ? this.options.clock() : Date.now();
-  }
-
+  private now(): number { return this.options.clock ? this.options.clock() : Date.now(); }
   private avatarCharacter(avatarIndex: number, identity: string): Office2dCharacterKey {
     return this.options.getAvatarCharacter ? this.options.getAvatarCharacter(avatarIndex, identity) : office2dCharacterForAvatar(avatarIndex, identity);
   }
@@ -287,7 +287,6 @@ export class Office2dRuntime {
     this.keys.clear();
     this.physics.setVelocity(SELF_BODY, 0, 0);
   }
-
   private consumeBridge(nowMs: number): void {
     this.syncMovementStop();
     const { bridge, manifest } = this.options;
@@ -343,9 +342,9 @@ export class Office2dRuntime {
     if (actor.id === this.self.id) this.footstepFx.onEmote(kind, this.options.getSoundMuted?.() === true);
   }
 
-  /** 한 프레임 진행(초 단위 경과). */
+  /** 한 프레임 진행(초 단위 경과). 0.05s 상한으로 프레임 드롭 시 워프를 방지한다. */
   frame(deltaSeconds: number): void {
-    const dt = Math.min(0.1, Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0));
+    const dt = Math.min(0.05, Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0));
     const nowMs = this.now();
     this.elapsed += dt;
     const callbacks = this.options.getCallbacks();
@@ -402,7 +401,7 @@ export class Office2dRuntime {
 
     // 2) NPC·동료 목표 갱신
     for (const { state } of this.npcs) {
-      stepOffice2dNpc(state, this.self, dt, nowMs);
+      stepOffice2dNpc(state, this.self, dt, nowMs, this.options.manifest);
       this.physics.setKinematicTarget(`npc:${state.definition.id}`, state.x, state.y);
     }
     this.syncPeers(dt, nowMs);
@@ -438,6 +437,7 @@ export class Office2dRuntime {
       const npcBody = this.physics.getBody(`npc:${state.definition.id}`);
       advanceOffice2dActor(actor, npcBody?.x ?? state.x, npcBody?.y ?? state.y, dt);
       if (!actor.moving) actor.facing = state.facing;
+      actor.mood = state.mood;
     }
 
     // 4) 자세·좌석·상주 동료
@@ -448,7 +448,9 @@ export class Office2dRuntime {
     this.self.character = this.avatarCharacter(snapshot.self.avatarIndex, this.options.selfIdentity);
     this.self.bubble = snapshot.selfChatBubble && snapshot.selfChatBubble.expiresAt > nowMs ? snapshot.selfChatBubble.text : snapshot.self.bubble ?? null;
     this.self.typing = snapshot.self.typing === true;
-    this.self.status = studioUserStatusLabel(snapshot.self.userStatus, snapshot.self.activity, this.options.getLanguage(), readStudioWebtoonWorkStatus());
+    const workStatus = readStudioWebtoonWorkStatus();
+    this.self.mood = workStatus === "short-break" ? "coffee" : workStatus === "inking" || workStatus === "coloring-bg" ? "focus" : this.self.moving ? "sparkle" : "smile";
+    this.self.status = studioUserStatusLabel(snapshot.self.userStatus, snapshot.self.activity, this.options.getLanguage(), workStatus);
 
     // 5) 엔진 이벤트·스테이지 확장
     const stageProps = this.options.getStageProps?.();
@@ -462,15 +464,17 @@ export class Office2dRuntime {
     const conversation = bridge.getConversationFocus();
     const focus = conversation ? { x: (conversation.x + this.presentedSelf.x) / 2, y: (conversation.y + this.presentedSelf.y) / 2 } : this.presentedSelf;
     const viewport = this.camera.getViewport();
-    const zoom = office2dBaseZoom(viewport) * bridge.userZoom.get() * (conversation ? 1.15 : 1);
+    const targetZoom = bridge.userZoom.get();
+    this.easedUserZoom = this.snapCamera || reduced ? targetZoom : studioUserZoomEase(this.easedUserZoom, targetZoom, dt);
+    const zoom = office2dBaseZoom(viewport) * this.easedUserZoom * (conversation ? 1.15 : 1);
     const pan = this.cameraPan.sample({
       deltaSeconds: dt, available: true, directed: Boolean(conversation), snap: this.snapCamera,
-      reducedMotion: this.options.getReducedMotion(), moving: this.self.moving, cssToWorld: 1 / Math.max(0.2, zoom),
+      reducedMotion: reduced, moving: this.self.moving, cssToWorld: 1 / Math.max(0.2, zoom),
       base: focus, center: { x: this.camera.x, y: this.camera.y },
       view: { width: viewport.width / zoom, height: viewport.height / zoom }, world: { width: this.scene.width, height: this.scene.height },
     });
     const lead = body && !conversation && !pan.direct ? { x: body.vx * 0.12, y: body.vy * 0.1 } : { x: 0, y: 0 };
-    this.camera.follow({ x: focus.x + pan.x, y: focus.y + pan.y }, dt, { zoom, leadX: lead.x, leadY: lead.y, snap: this.snapCamera || pan.direct });
+    this.camera.follow({ x: focus.x + pan.x, y: focus.y + pan.y }, dt, { zoom, leadX: lead.x, leadY: lead.y, snapPosition: this.snapCamera || pan.direct, snapZoom: this.snapCamera });
     this.snapCamera = false;
     this.updateAmbient(dt);
     this.particles.update(dt);

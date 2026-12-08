@@ -1,17 +1,19 @@
 import "../studio-shell/creator-workflow-surfaces.css";
 import {
   analyzeProductionChangeImpact,
+  episodeScope,
   evaluateHandoffReadiness,
   type ClarificationThread,
   type ReviewDecision,
   type ReviewLane,
 } from "@toonstudio/core/production";
-import { ArrowLeft, Compass, Download, Layers3, Link2, PenLine } from "lucide-react";
+import { ArrowLeft, Compass, Download, Layers3, Link2, ListPlus, PenLine } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 
 import { ProductionClarificationAnswer } from "./ProductionClarificationAnswer";
 import { ProductionCollabInboxSection } from "./ProductionCollabInboxSection";
+import { ProductionEpisodeFileBoxDrawer } from "./ProductionEpisodeFileBoxDrawer";
 import { ProductionEpisodeQcChecklist } from "./ProductionEpisodeQcChecklist";
 import { ProductionEpisodeReviewRoom } from "./ProductionEpisodeReviewRoom";
 import { ProductionProjectHeader } from "./ProductionProjectHeader";
@@ -63,6 +65,7 @@ import {
   productionAssignmentName,
   productionProcessLabel,
 } from "./production-labels";
+import { createProductionTaskDraft } from "./production-workboard-model";
 import { productionSurfacePath } from "./production-project-surfaces";
 import { ProductionAvatar, ProductionEmptyState, ProductionPill, ProductionSectionCard } from "./production-ui";
 import { usePreferredRoleLens } from "./use-preferred-role-lens";
@@ -132,6 +135,7 @@ export function ProductionEpisodeRoomPage() {
   const [roleLens, setRoleLens] = usePreferredRoleLens("art");
   const [planningOpen, setPlanningOpen] = useState(false);
   const [teamVoteOpen, setTeamVoteOpen] = useState(false);
+  const [convertedThreadIds, setConvertedThreadIds] = useState<readonly string[]>([]);
   const [copiedRoomUrl, setCopiedRoomUrl] = useState(false);
   const [redlineLayer, setRedlineLayer] = useState<RedlineLayerId>(() =>
     parseRedlineLayerParam(searchParams.get("redline")),
@@ -368,6 +372,24 @@ export function ProductionEpisodeRoomPage() {
     await project.execute({ type: "record-review-decision", policyId: policy.id, decision }, bt("승인을 기록했어요.", "Approval recorded."));
   };
 
+  const convertClarificationToTask = async (thread: ClarificationThread) => {
+    if (!project.access.edit || convertedThreadIds.includes(thread.id)) return;
+    const base = createProductionTaskDraft(aggregate, `clarification-task-${globalThis.crypto.randomUUID()}`);
+    const draft = {
+      ...base,
+      scope: episodeScope(aggregate.projectId, episode.episodeId),
+      title: `[피드백→작업] ${thread.question.trim().slice(0, 80)}`,
+      priority: thread.blocking ? ("urgent" as const) : ("normal" as const),
+      status: "ready" as const,
+      assignmentIds: thread.answerOwnerAssignmentId ? [thread.answerOwnerAssignmentId] : [],
+    };
+    await project.execute(
+      { type: "upsert-task-batch", tasks: [draft], expectedAbsentTaskIds: [draft.id] },
+      bt("피드백을 제작 보드 작업 카드로 등록했어요.", "Created a board task from this feedback."),
+    );
+    setConvertedThreadIds((prev) => (prev.includes(thread.id) ? prev : [...prev, thread.id]));
+  };
+
   return (
     <div data-creator-workflow="production-episode" data-route-ready="production-episode" className="min-h-dvh bg-canvas text-fg">
       <ProductionProjectHeader aggregate={aggregate} access={project.access} roleLens={roleLens} onRoleLensChange={setRoleLens} saveState={project.saveState} isDemo={project.isDemo} />
@@ -562,6 +584,22 @@ export function ProductionEpisodeRoomPage() {
                             : bt(`${owner}님(답변 담당)만 기록할 수 있어요.`, `Only ${owner} (answer owner) can record it.`)}
                         />
                       ) : null}
+                      {project.access.edit ? (
+                        <div className="mt-2 flex items-center justify-end">
+                          <button
+                            type="button"
+                            data-testid={`convert-clarification-task-${thread.id}`}
+                            disabled={convertedThreadIds.includes(thread.id)}
+                            onClick={() => void convertClarificationToTask(thread)}
+                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:border-accent hover:text-accent disabled:opacity-50"
+                          >
+                            <ListPlus className="size-3.5" aria-hidden="true" />
+                            {convertedThreadIds.includes(thread.id)
+                              ? bt("보드 카드로 등록됨", "Added to board")
+                              : bt("업무 카드로 전환", "Convert to task")}
+                          </button>
+                        </div>
+                      ) : null}
                     </li>
                   );
                 })}
@@ -655,6 +693,13 @@ export function ProductionEpisodeRoomPage() {
             </ProductionSectionCard>
           </div>
         </div>
+
+        <ProductionEpisodeFileBoxDrawer
+          aggregate={aggregate}
+          episodeId={episode.episodeId}
+          compareProcesses={compareProcesses}
+          bt={bt}
+        />
 
         <details
           data-testid="episode-room-team-vote-disclosure"

@@ -228,7 +228,7 @@ export function VoiceGuideSettingsSection() {
         </summary>
         <p className="mt-2 text-xs leading-relaxed text-fg-3">
           {ko
-            ? "Edge TTS 신경망 음성(실험): 브라우저 내장 음성보다 자연스럽지만, 비공식 API라서 예고 없이 중단될 수 있어요. 기본값은 꺼져 있고, 켜도 언제든 내장 음성으로 되돌아가요."
+            ? "Edge TTS 신경망 음성(실험): 브라우저 내장 음성보다 자연스럽지만, 공식 지원 기능이 아니라 예고 없이 멈출 수 있어요. 기본값은 꺼져 있고, 켜도 언제든 내장 음성으로 되돌아가요."
             : "Edge TTS neural voices (experimental): more natural than built-in voices, but this is an unofficial API that may stop working without notice. Off by default; you can always fall back to built-in voices."}
         </p>
         <div className="mt-3 flex items-center justify-between gap-4">

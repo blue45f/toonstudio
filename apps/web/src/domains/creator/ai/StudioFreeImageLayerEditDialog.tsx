@@ -13,6 +13,7 @@ import { useStudioModalSheet } from "../useStudioModalSheet";
 
 import { freeImageDataTermsSuffix } from "./studio-ai-status-i18n";
 import { useStudioPersonalImageRoute } from "./studio-ai-personal-image-route";
+import { MaskRegionGuideCard } from "./StudioAiVisualCards";
 import { StudioDirectorMaskEditor } from "./StudioDirectorMaskEditor";
 import type { StudioFreeLayerEditMode } from "./studio-free-image-layer-edit-request";
 import { STUDIO_FREE_LAYER_EDIT_TARGET_COPY } from "./studio-free-image-layer-edit-target";
@@ -25,7 +26,7 @@ import {
 
 import type { StudioInspectorAsideModel } from "../useStudioInspectorAsideModel";
 
-import { useT } from "@/shared/lib/i18n";
+import { useI18n, useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 import "./studio-free-image-layer-edit-i18n";
@@ -77,6 +78,7 @@ function noticeCopy(t: Translate, notice: StudioFreeLayerEditNotice): { readonly
 
 export function StudioFreeImageLayerEditDialog({ model, initialMode, onClose }: StudioFreeImageLayerEditDialogProps) {
   const t = useT();
+  const locale = useI18n((state) => (state.lang.startsWith("ko") ? "ko" : "en"));
   const titleId = useId();
   const promptId = useId();
   const rootRef = useRef<HTMLElement>(document.body);
@@ -165,6 +167,14 @@ export function StudioFreeImageLayerEditDialog({ model, initialMode, onClose }: 
           ))}
         </div>
         <p className={NOTE}>{modeHint}</p>
+
+        {snapshot.status === "ready" ? (
+          <MaskRegionGuideCard
+            mode={mode}
+            hasPrefilledMask={Boolean(snapshot.prefilledMask)}
+            locale={locale}
+          />
+        ) : null}
 
         {blockedCopy ? <p role="alert" className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-warn">{t(blockedCopy[0], blockedCopy[1])}</p> : null}
         {snapshot.status === "loading" && !blockedCopy ? (

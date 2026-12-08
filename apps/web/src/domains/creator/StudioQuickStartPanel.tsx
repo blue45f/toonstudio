@@ -16,19 +16,26 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import {
   formatStudioShortcutChord,
   type StudioShortcutActionId,
 } from "./studio-app-settings";
 import { useStudioCanvasStartDockExpanded } from "./canvas/studio-canvas-start-dock-state";
+import { HelpStarterVisualBanner, StudioWorkspaceMiniMapCard } from "./manual/HelpDialogVisualCards";
 import { StudioStarterCardArt } from "./studio-creative-starter-art";
 import { studioDialogFocusAnchor } from "./studio-dialog-focus-return";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+
+const LazyStudioProOnboardingSection = lazy(() =>
+  import("./pro-keymap/StudioProOnboardingSection").then((module) => ({
+    default: module.StudioProOnboardingSection,
+  })),
+);
 
 function localizeText(
   t: (key: string, fallback?: string) => string,
@@ -142,6 +149,7 @@ export function StudioQuickStartPanel({
   startCollapsed?: boolean;
 }) {
   const [expanded, setExpanded] = useState(!startCollapsed);
+  const [proGuideExpanded, setProGuideExpanded] = useState(false);
   // 빈 캔버스 시작 도크가 펼쳐져 있으면 도크가 유일한 첫 안내다 (first-run F4.2).
   // 코치가 '사용법' 알약으로라도 남으면 첫 화면의 안내 표면이 2개가 되므로, 접힌 임베드
   // (startCollapsed)에서는 도크가 펼쳐진 동안 코치가 아예 물러난다 — 인스펙터 시작 카드
@@ -555,6 +563,11 @@ export function StudioQuickStartPanel({
             </button>
           </div>
 
+          <div className="mt-2.5 space-y-2">
+            <HelpStarterVisualBanner compact locale={korean ? "ko" : "en"} />
+            <StudioWorkspaceMiniMapCard compact highlightZone="canvas" locale={korean ? "ko" : "en"} />
+          </div>
+
           <details
             data-studio-quickstart-more="true"
             className="group mt-2.5 border-t border-line pt-1.5"
@@ -602,6 +615,40 @@ export function StudioQuickStartPanel({
                 );
               })}
             </div>
+          </details>
+
+          <details
+            data-studio-quickstart-pro-guide="true"
+            onToggle={(event) => setProGuideExpanded(event.currentTarget.open)}
+            className="group mt-2 border-t border-line pt-1.5"
+          >
+            <summary className="flex min-h-11 cursor-pointer touch-manipulation list-none items-center gap-2 rounded-lg px-2 text-left text-xs text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+              <Compass size={15} className="shrink-0 text-accent" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold text-fg [word-break:keep-all]">
+                  표준 웹툰 단축키 · 7단계 공정
+                </span>
+                <span className="mt-0.5 block truncate text-xs text-fg-3">
+                  익숙한 툴 키맵 전환 및 실무 역할 안내
+                </span>
+              </span>
+              <ChevronDown
+                size={15}
+                className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+                aria-hidden
+              />
+            </summary>
+            {proGuideExpanded ? (
+              <Suspense fallback={<p className="px-2 py-2 text-xs text-fg-2">불러오는 중...</p>}>
+                <div className="pt-2">
+                  <LazyStudioProOnboardingSection
+                    variant="compact"
+                    defaultExpanded
+                    currentShortcuts={shortcuts}
+                  />
+                </div>
+              </Suspense>
+            ) : null}
           </details>
 
           <p

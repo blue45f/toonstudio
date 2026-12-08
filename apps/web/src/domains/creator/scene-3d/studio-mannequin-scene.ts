@@ -372,7 +372,7 @@ export function createStudioMannequinScene(
     preserveDrawingBuffer: false,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
+  renderer.setPixelRatio(Math.min(1.5, globalThis.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;

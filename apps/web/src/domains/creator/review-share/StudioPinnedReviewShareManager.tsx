@@ -1,3 +1,4 @@
+import { Copy, EyeOff, Link2, Scissors, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -13,6 +14,7 @@ import type {
 } from "@toonstudio/studio-project-model/pinned-review-share";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { ReviewDeliveryPipelineStrip } from "../review-export/PublishAndReviewVisualCards";
 import type { StudioVirtualSpaceVerifiedReview } from "../virtual-space/studio-virtual-space-review-invitation";
 import {
   createPinnedReviewShare,
@@ -288,6 +290,7 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
       <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold">{bt("외부 검토·멘토링·전시 링크", "External review, mentoring and showcase links")}</summary>
       {open ? <>
       <p className="mt-2 text-sm text-fg-2">{bt("현재 편집본이 아니라 선택한 검수 이미지의 해시와 페이지 범위를 고정해요. 비공개 토큰은 생성 직후 한 번만 표시돼요.", "Pins the selected review images, hashes and page range rather than the current editable work. Private tokens are shown only once after creation.")}</p>
+      <div className="mt-3"><ReviewDeliveryPipelineStrip stage="share" /></div>
       {loading ? <p role="status" className="mt-3 text-sm">{bt("공유 범위 확인 중…", "Checking share scope…")}</p> : <>
         <fieldset className="mt-4 rounded-lg border border-line p-3">
           <legend className="px-1 text-sm font-semibold">{bt("공유할 페이지", "Pages to share")}</legend>
@@ -365,17 +368,17 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
             `${purposeLabel(purpose, false)} · ${purpose === "showcase" || role === "viewer" ? "view only" : "view and comment"} · ${lifetimeLabel(expiresInHours, false)} · ${watermark ? "watermarked" : "no watermark"} · ${selected.length} pages`,
           )}
         </p>
-        <button type="button" className="mt-2 min-h-11 rounded-lg border border-accent bg-accent px-4 text-sm font-bold text-on-accent disabled:opacity-50"
-          disabled={!canCreate} onClick={() => { void create(); }}>{busy ? bt("처리 중…", "Working…") : bt("고정 공유 링크 만들기", "Create immutable share link")}</button>
+        <button type="button" className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent px-4 text-sm font-bold text-on-accent disabled:opacity-50"
+          disabled={!canCreate} onClick={() => { void create(); }}><Link2 size={15} aria-hidden />{busy ? bt("처리 중…", "Working…") : bt("고정 공유 링크 만들기", "Create immutable share link")}</button>
 
         {oneTimeLink ? <div className="mt-4 rounded-lg border border-good/40 bg-good/10 p-3" role="status">
           <p className="text-sm font-semibold">{bt(purposeLabel(oneTimeLink.purpose, true), purposeLabel(oneTimeLink.purpose, false))} · {bt("지금 한 번만 표시되는 링크", "One-time link")}</p>
           <input aria-label={bt("공유 링크", "Share link")} className="mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm" readOnly value={oneTimeLink.url} onFocus={(event) => event.currentTarget.select()} />
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className="min-h-11 rounded-lg border border-line px-3 text-sm" onClick={() => {
+            <button type="button" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-sm" onClick={() => {
               void navigator.clipboard?.writeText(oneTimeLink.url).then(() => setNotice(bt("링크를 복사했어요.", "Copied the link."))).catch(() => setNotice(bt("링크 입력란을 선택해 직접 복사해 주세요.", "Select the link field and copy it manually.")));
-            }}>{bt("링크 복사", "Copy link")}</button>
-            <button type="button" className="min-h-11 rounded-lg border border-line px-3 text-sm" onClick={() => setOneTimeLink(null)}>{bt("링크 숨기기", "Hide link")}</button>
+            }}><Copy size={14} aria-hidden />{bt("링크 복사", "Copy link")}</button>
+            <button type="button" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-sm" onClick={() => setOneTimeLink(null)}><EyeOff size={14} aria-hidden />{bt("링크 숨기기", "Hide link")}</button>
           </div>
         </div> : null}
 
@@ -390,8 +393,8 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
                   <span className="rounded-full border border-line px-2 py-1 text-xs">{share.revokedAt ? bt("철회됨", "Revoked") : active ? bt("사용 가능", "Active") : bt("만료됨", "Expired")}</span>
                 </div>
                 <p className="mt-2 text-xs text-fg-3">{bt("만료", "Expires")} · <time dateTime={share.expiresAt}>{new Date(share.expiresAt).toLocaleString()}</time></p>
-                {active ? <button type="button" className="mt-2 min-h-11 rounded-lg border border-bad/50 px-3 text-sm text-bad" disabled={busy || !online}
-                  onClick={() => { void revoke(share); }}>{bt("링크 철회", "Revoke link")}</button> : null}
+                {active ? <button type="button" className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-bad/50 px-3 text-sm text-bad" disabled={busy || !online}
+                  onClick={() => { void revoke(share); }}><Trash2 size={14} aria-hidden />{bt("링크 철회", "Revoke link")}</button> : null}
               </article>;
             })}
             {!shares.length ? <p className="text-sm text-fg-3">{bt("아직 만든 공유가 없어요.", "No shares have been created yet.")}</p> : null}
@@ -409,8 +412,9 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
         type="button"
         data-testid="open-scoped-cut-handoff-btn"
         onClick={() => setScopedHandoffOpen(true)}
-        className="min-h-11 rounded-lg border border-line bg-card px-3 text-sm font-semibold text-fg transition-colors motion-reduce:transition-none hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-sm font-semibold text-fg transition-colors motion-reduce:transition-none hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
+        <Scissors size={14} aria-hidden />
         {bt("컷 단위 어시스턴트 전달", "Scoped cut assistant handoff")}
       </button>
     </div>

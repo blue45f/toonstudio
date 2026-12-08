@@ -1,4 +1,4 @@
-import { readWorkFx } from "./studio-motion-fx";
+import { readWorkFx } from "./runtime-leaves/studio-work-fx-normalize";
 import { normalizePageReviewState } from "./studio-page-review";
 import { parseStudioProjectFile, type StudioProjectFile } from "./studio-project-file";
 import {

@@ -518,7 +518,7 @@ export function ProductionStudioErpBottleneckSuite() {
             어시스턴트 병목 현상(Bottleneck) 실시간 감지 &amp; 1클릭 부하 분산 재배치 (스피노프 9파트 × 4툴 매칭)
           </strong>
           <p style={{ margin: "0.15rem 0 0", fontSize: "0.75rem", color: "#475569" }}>
-            동시 담당 작품 수, 잔여 컷(WIP), 일일 처리 속도(cuts/day), 빨간펜 재수정 루프를 기반으로 병목 원인을 자동 진단해요.
+            동시 담당 작품 수, 남은 작업 컷, 하루 처리 속도, 수정 재요청 반복을 기반으로 병목 원인을 자동 진단해요.
           </p>
         </div>
 

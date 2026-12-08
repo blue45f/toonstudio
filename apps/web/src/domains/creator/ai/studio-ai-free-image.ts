@@ -82,6 +82,8 @@ const FREE_IMAGE_REFERENCE_ROLE_TEXT: Record<StudioAiResolvedImageReference["rol
   character: "character reference: keep this character's identity (face, hairstyle, outfit, colors); do not copy its pose, framing or background",
   method: "composition reference: follow only its camera angle, framing and staging; do not copy its characters or art style",
   style: "style reference: follow only its art style, line work and coloring; do not copy its characters or composition",
+  prop: "prop reference: preserve this recurring key prop geometry, material and local colors; do not copy character pose or full room background",
+  location: "location reference: maintain spatial architecture, lighting mood and environment landmarks; adapt framing cleanly to the cut direction",
 };
 
 function freeImageReferenceLegend(references: readonly StudioAiResolvedImageReference[]): string {

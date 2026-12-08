@@ -34,7 +34,7 @@
 .explore-page-results-title { margin: 0; color: var(--color-fg); font-size: 1rem; font-weight: 600; }
 .explore-page-count { margin: 0; color: var(--color-fg-2); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .explore-page-view { position: relative; flex-shrink: 0; }
-.explore-page-view-body { position: absolute; z-index: 20; inset-inline-end: 0; display: flex; min-width: min(19rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 0.25rem; padding: 0.75rem; border: 1px solid var(--color-line); border-radius: 0.75rem; background: var(--color-panel); box-shadow: var(--unified-shadow-soft); }
+.explore-page-view-body { position: absolute; z-index: 20; inset-inline-end: 0; display: flex; min-width: min(17.5rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 0.25rem; padding: 0.75rem; border: 1px solid var(--color-line); border-radius: 0.75rem; background: var(--color-panel); box-shadow: var(--unified-shadow-soft); }
 .explore-page-density { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .explore-page-density button { display: flex; align-items: center; gap: 0.35rem; padding-inline: 0.75rem; border: 1px solid var(--color-line); border-radius: 0.5rem; font-size: 0.8125rem; font-weight: 500; }
 .explore-page-filter-dialog { position: fixed; margin: auto; width: min(60rem, calc(100% - 2rem)); max-height: 85dvh; overflow: auto; overscroll-behavior: contain; padding: 1rem; border: 1px solid var(--color-line-strong); border-radius: 1rem; background: var(--color-canvas); color: var(--color-fg); }
@@ -50,6 +50,7 @@
 .explore-page-layout :is(a, button, summary, select):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 .explore-page-guide a { min-height: 48px; }
 .explore-page-results[data-density=compact] > div.grid { gap: 0.625rem; }
+.explore-page-results > div.grid > * { contain: layout style; }
 .explore-page-results[data-density=compact] .explore-card-compact article > div + div > p { display: none; }
 @media (min-width: 640px) {
   .explore-page-tools { grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.75fr); gap: 0.75rem; }
@@ -58,10 +59,11 @@
 @media (max-width: 639px) {
   .explore-page-filter-dialog { margin: auto 0 0; width: 100%; max-height: 88dvh; border-radius: 1rem 1rem 0 0; }
   .explore-page-genres button { padding-inline: 0.75rem; font-size: 0.75rem; }
+  .explore-page-view-body { inset-inline: auto 0; max-width: calc(100vw - 1.5rem); }
 }
 @media (max-width: 359px) {
-  .explore-page-compact-controls { grid-template-columns: 6.65rem 5.35rem minmax(0, 1fr); }
-  .explore-page-filter-trigger svg { display: none; }
+  .explore-page-compact-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .explore-page-filter-trigger { grid-column: 1 / -1; white-space: normal; line-height: 1.25; }
 }
 @media (prefers-reduced-motion: reduce) {
   .explore-page-layout *, .explore-page-layout *::before, .explore-page-layout *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

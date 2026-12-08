@@ -1,6 +1,5 @@
-import { useFx } from "@toonstudio/core/fx";
 import { ChevronDown, Compass, LayoutGrid, RefreshCw, RotateCcw, Rows3, Search, Shuffle, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { SortKey } from "@/shared/lib/search";
@@ -17,6 +16,7 @@ import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/Sit
 import { TitleCard } from "@/shared/components/title-card";
 import { TitleFilterPanel } from "@/shared/components/title-filter-panel";
 
+import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { ExploreReaDirectoryBar } from "./ExploreReaDirectoryBar";
 import {
   filterTitlesByTagTriggerFinder,
@@ -25,7 +25,6 @@ import {
 import { snapshotDateLabel } from "./discover-home";
 import { filterTitlesByLocalQuery, normalizePlatformId, useLocalCatalogFallback } from "./local-catalog-fallback";
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
-import { genreColor } from "@/shared/lib/genre-color";
 import { catalogDiscoveryHref, parseCatalogDiscoveryState, writeCatalogDiscoveryState } from "@/shared/lib/catalog-discovery-state";
 import { formatI18nTemplate, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useSavedTitleIds } from "@/shared/lib/store";
@@ -95,7 +94,6 @@ export function ExplorePage() {
   const [localQuery, setLocalQuery] = useState(() => urlLocalQuery);
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [emptyArtFailed, setEmptyArtFailed] = useState(false);
-  const fx = useFx();
 
   useEffect(() => {
     setLocalQuery(urlLocalQuery);
@@ -194,30 +192,55 @@ export function ExplorePage() {
     apiUrl,
     rawResource,
   );
-  const rawResults = data?.results ?? [];
-  const activePlatforms = filters.platforms
-    .map((p) => normalizePlatformId(p))
-    .filter((p): p is PlatformId => p !== null);
+  const rawResults = useMemo(() => data?.results ?? [], [data?.results]);
+  const activePlatforms = useMemo(
+    () =>
+      filters.platforms
+        .map((p) => normalizePlatformId(p))
+        .filter((p): p is PlatformId => p !== null),
+    [filters.platforms],
+  );
   // 서버가 적용하지 못한 클라 전용 facet(가격 정밀·내 찜만·플랫폼 정합) 및 로컬 키워드 필터를 결과에 추가 적용.
-  const baseClientResults = applyClientOnlyFilters(rawResults, filters, savedIds);
-  const clientFilteredResults =
-    activePlatforms.length === 0
-      ? baseClientResults
-      : baseClientResults.filter((title) =>
-          (title.availability ?? []).some((a) => {
-            const pid = normalizePlatformId(a?.platformId);
-            return pid !== null && activePlatforms.includes(pid);
-          }),
-        );
+  const baseClientResults = useMemo(
+    () => applyClientOnlyFilters(rawResults, filters, savedIds),
+    [rawResults, filters, savedIds],
+  );
+  const clientFilteredResults = useMemo(
+    () =>
+      activePlatforms.length === 0
+        ? baseClientResults
+        : baseClientResults.filter((title) =>
+            (title.availability ?? []).some((a) => {
+              const pid = normalizePlatformId(a?.platformId);
+              return pid !== null && activePlatforms.includes(pid);
+            }),
+          ),
+    [activePlatforms, baseClientResults],
+  );
   const tagTriggerParams = useMemo(
     () => parseTagTriggerSearchParams(searchParams),
     [searchParams],
   );
-  const tagTriggerFiltered = filterTitlesByTagTriggerFinder(clientFilteredResults, tagTriggerParams);
-  const trimmedLocalQuery = localQuery.trim();
-  const results = trimmedLocalQuery
-    ? filterTitlesByLocalQuery(tagTriggerFiltered, trimmedLocalQuery)
-    : tagTriggerFiltered;
+  const tagTriggerFiltered = useMemo(
+    () => filterTitlesByTagTriggerFinder(clientFilteredResults, tagTriggerParams),
+    [clientFilteredResults, tagTriggerParams],
+  );
+  const deferredLocalQuery = useDeferredValue(localQuery);
+  const trimmedLocalQuery = deferredLocalQuery.trim();
+  const exploreCreateHref = useMemo(() => {
+    const exploreCreateParams = new URLSearchParams();
+    if (filters.genres[0]) exploreCreateParams.set("genre", filters.genres[0]);
+    if (trimmedLocalQuery) exploreCreateParams.set("q", trimmedLocalQuery);
+    const exploreCreateQs = exploreCreateParams.toString();
+    return exploreCreateQs ? `/create?${exploreCreateQs}` : "/create";
+  }, [filters.genres, trimmedLocalQuery]);
+  const results = useMemo(
+    () =>
+      trimmedLocalQuery
+        ? filterTitlesByLocalQuery(tagTriggerFiltered, trimmedLocalQuery)
+        : tagTriggerFiltered,
+    [tagTriggerFiltered, trimmedLocalQuery],
+  );
   const showCount = data?.showCount ?? 40;
   const pageSize = data?.pageSize ?? 40;
   const shown = results.slice(0, showCount);
@@ -281,6 +304,7 @@ export function ExplorePage() {
             </nav>
           </details>
         </div>
+        <DiscoverHubNavTabs current="explore" className="mb-4" />
         <div className="explore-page-tools">
           <div role="search" aria-label={bt("현재 목록에서 찾기", "Filter this list")} className="explore-page-local-search">
             <Search size={16} aria-hidden="true" />
@@ -310,19 +334,7 @@ export function ExplorePage() {
                     key={entry}
                     type="button"
                     data-no-sfx
-                    onClick={(event) => {
-                      if (!active) {
-                        fx.sfx("pop");
-                        fx.burstAt(event.currentTarget, {
-                          count: 10,
-                          spread: 0.7,
-                          colors: [
-                            genreColor(entry, 0.82),
-                            genreColor(entry, 0.66),
-                            "oklch(0.95 0.02 85)",
-                          ],
-                        });
-                      }
+                    onClick={() => {
                       applyFilters({
                         ...filters,
                         genres: toggleValue(filters.genres, entry),
@@ -364,14 +376,7 @@ export function ExplorePage() {
                         key={entry}
                         type="button"
                         data-no-sfx
-                        onClick={(event) => {
-                          if (!active) {
-                            fx.sfx("pop");
-                            fx.burstAt(event.currentTarget, {
-                              count: 10,
-                              spread: 0.7,
-                            });
-                          }
+                        onClick={() => {
                           applyFilters({
                             ...filters,
                             tags: toggleValue(filters.tags, entry),
@@ -613,6 +618,27 @@ export function ExplorePage() {
           </div>
         )}
         </section>
+
+        <div
+          data-testid="explore-creation-bridge"
+          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/75 px-4 py-3"
+        >
+          <p className="text-sm text-fg-2 [word-break:keep-all]">
+            {filters.genres[0]
+              ? formatI18nTemplate(
+                  bt("지금 보고 있는 {v0} 결을 살려 내 이야기도 바로 시작해 볼까요?", "Turn this {v0} mood into a story of your own."),
+                  { v0: filters.genres[0] },
+                )
+              : bt("마음에 남은 결을 골라 바로 내 원고를 시작해 보세요.", "Pick up the mood you just explored and start your own manuscript.")}
+          </p>
+          <Link
+            href={exploreCreateHref}
+            data-testid="explore-create-bridge-link"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft/75 px-3.5 py-2 text-sm font-medium text-accent transition-[background-color,border-color,transform] duration-[180ms] hover:-translate-y-0.5 hover:border-accent hover:bg-accent-soft motion-reduce:transition-none motion-reduce:transform-none"
+          >
+            {bt("이 결로 작품 만들기", "Create with this mood")}
+          </Link>
+        </div>
 
         <details className="explore-page-disclosure explore-page-guide" data-testid="explore-page-guide">
           <summary>{bt("탐색 가이드 · 빠른 조건", "Explore guide · quick presets")}</summary>

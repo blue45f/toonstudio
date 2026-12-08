@@ -4,7 +4,7 @@
  */
 
 import { CircleHelp, Redo2, Undo2 } from "lucide-react";
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 
 import {
   createStudioHybridDccComponentSelection,
@@ -48,11 +48,8 @@ import {
 import { workspaceAddStarterPrimitive } from "./studio-hybrid-dcc-primitives";
 import { StudioHybridDccPrimitiveBar } from "./StudioHybridDccPrimitiveBar";
 import { StudioHybridDccSelectionMetrics } from "./StudioHybridDccSelectionMetrics";
-import {
-  StudioHybridDccModifierInspector,
-  type StudioHybridDccModifierStackView,
-  type StudioHybridDccModifierView,
-} from "./StudioHybridDccModifierInspector";
+import { StudioHybridDccModifierInspector } from "./StudioHybridDccModifierInspector";
+import { buildStudioHybridDccModifierStackView } from "./studio-hybrid-dcc-modifier-view";
 import { StudioHybridDccEnvironmentNotice } from "./StudioHybridDccEnvironmentNotice";
 import { StudioHybridDccIntro, type StudioHybridDccStartKind } from "./StudioHybridDccIntro";
 import { StudioHybridDccViewport } from "./StudioHybridDccViewport";
@@ -322,16 +319,21 @@ export function StudioHybridDccPanel({
     });
   };
 
-  const diag = workspaceDiagnostics(ws);
-  const authorityRecords = Object.values(ws.session.state.geometry.records)
-    .toSorted((left, right) =>
-      left.assetId < right.assetId ? -1 : left.assetId > right.assetId ? 1 : 0);
+  const diag = useMemo(() => workspaceDiagnostics(ws), [ws]);
+  const authorityRecords = useMemo(
+    () =>
+      Object.values(ws.session.state.geometry.records).toSorted((left, right) =>
+        left.assetId < right.assetId ? -1 : left.assetId > right.assetId ? 1 : 0,
+      ),
+    [ws],
+  );
   const activeRecord = ws.activeAssetId
     ? ws.session.state.geometry.records[ws.activeAssetId] ?? null
     : null;
-  const activeAssetIndex = activeRecord
-    ? authorityRecords.findIndex(({ assetId }) => assetId === activeRecord.assetId)
-    : -1;
+  const activeAssetIndex = useMemo(
+    () => (activeRecord ? authorityRecords.findIndex(({ assetId }) => assetId === activeRecord.assetId) : -1),
+    [activeRecord, authorityRecords],
+  );
   const activeFriendlyName = activeRecord
     ? friendlyHybridDccAssetName(bt, activeRecord.assetId, Math.max(0, activeAssetIndex))
     : null;
@@ -341,36 +343,10 @@ export function StudioHybridDccPanel({
   const activeTransform = ws.activeAssetId
     ? ws.session.state.objectTransforms[ws.activeAssetId] ?? null
     : null;
-  const modifierStackView: StudioHybridDccModifierStackView = {
-    modifiers: activeRecord
-      ? activeRecord.modifierStack.modifiers.map((m): StudioHybridDccModifierView => {
-          switch (m.kind) {
-            case "mirror":
-              return { id: m.id, kind: m.kind, enabled: m.enabled, axis: m.axis, merge: m.merge, mergeThreshold: m.mergeThreshold, bisect: m.bisect, clip: m.clip };
-            case "array":
-              return { id: m.id, kind: m.kind, enabled: m.enabled, count: m.count, offset: m.offset, mode: m.mode, radialAngleRad: m.radialAngleRad, realizeInstances: m.realizeInstances, useConstantOffset: m.useConstantOffset, useRelativeOffset: m.useRelativeOffset, relativeOffset: m.relativeOffset };
-            case "boolean":
-              return {
-                id: m.id, kind: m.kind, enabled: m.enabled, operation: m.operation, operandId: m.operandAssetId ?? null,
-                operandOptions: authorityRecords.filter(({ assetId }) => assetId !== activeRecord.assetId)
-                  .map(({ assetId }, index) => ({ id: assetId, label: `${friendlyHybridDccAssetName(bt, assetId, index)} · ${assetId}` })),
-              };
-            case "solidify":
-              return { id: m.id, kind: m.kind, enabled: m.enabled, thickness: m.thickness, evenThickness: m.evenThickness, rim: m.rim, offset: m.offset };
-            case "bevel":
-              return { id: m.id, kind: m.kind, enabled: m.enabled, amount: m.amount, segments: m.segments, angleLimitRad: m.angleLimitRad, weightInfluence: m.weightInfluence };
-            case "subdivision":
-              return { id: m.id, kind: m.kind, enabled: m.enabled, levels: m.levels, smooth: m.smooth };
-            case "weld":
-              return { id: m.id, kind: m.kind, enabled: m.enabled, quantum: m.quantum };
-            case "decimate":
-              return { id: m.id, kind: m.kind, enabled: m.enabled, ratio: m.ratio };
-            case "simple-deform":
-              return { id: m.id, kind: m.kind, enabled: m.enabled, mode: m.mode, axis: m.axis, angleRad: m.angleRad, factor: m.factor };
-          }
-        })
-      : [],
-  };
+  const modifierStackView = useMemo(
+    () => buildStudioHybridDccModifierStackView(activeRecord, authorityRecords, bt),
+    [activeRecord, authorityRecords, bt],
+  );
 
   const resolveSelectedFaces = (): readonly number[] => {
     const source = hybridDccSelectionSource(ws);

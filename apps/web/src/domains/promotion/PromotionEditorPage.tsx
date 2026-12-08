@@ -182,7 +182,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
         </button>
       </div>
       <header className="pc-editor-heading">
-        <p className="pc-eyebrow">YOUR STORY STARTS HERE</p>
+        <p className="pc-eyebrow">{bt("내 이야기 시작하기", "YOUR STORY STARTS HERE")}</p>
         <h1>{id ? bt("작품 소개 수정", "Edit work introduction") : bt("내 작품 소개하기", "Introduce my work")}</h1>
         <p>{bt("첫 독자에게 작품의 매력과 만나러 갈 곳을 알려주세요.", "Tell your first readers what makes your work special and where to find it.")}</p>
       </header>
@@ -231,12 +231,12 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
               </label>
               <p className="pc-caption">{formatNumber(draft.description.length)} / 4,000{bt("자 · 연락처·비공개 원고·스포일러 공개에 주의해 주세요.", " characters · avoid contact info, unpublished manuscripts, and spoilers.")}</p>
               <label>{bt("작품 보러 가기 주소", "Where to read")}
-                <input className="min-h-11" type="url" maxLength={1000} value={draft.readingUrl} onChange={(event) => field("readingUrl", event.target.value)} placeholder={bt("네이버 도전만화, WEBTOON, Tapas 등 공개 작품 주소", "Public reading URL (Naver Challenge, WEBTOON, Tapas, …)")} />
+                <input className="min-h-11" type="url" maxLength={1000} value={draft.readingUrl} onChange={(event) => field("readingUrl", event.target.value)} placeholder={bt("공개 연재 작품 주소 (https://...)", "Public reading URL (https://...)")} />
               </label>
               <label>{bt("홍보 영상 주소", "Promo video URL")}
                 <input className="min-h-11" type="url" required={draft.kind === "trailer"} maxLength={1000} value={draft.videoUrl} onChange={(event) => field("videoUrl", event.target.value)} placeholder={bt("YouTube·Shorts 또는 공개 Vimeo 영상 링크", "YouTube · Shorts or public Vimeo link")} />
               </label>
-              <p className="pc-notice">{bt("영상 파일을 직접 저장하지 않고 링크로 연결해요. YouTube·Vimeo에서 게시 및 임베드 권한을 확인해 주세요. 파일 업로드·영상 변환은 이 화면에서 제공하지 않아요.", "Videos are linked, not stored. Check publishing and embedding permissions on YouTube · Vimeo. File upload and video conversion aren't offered here.")}</p>
+              <p className="pc-notice [word-break:keep-all]">{bt("영상 파일을 직접 저장하지 않고 링크로 연결해요. YouTube·Vimeo에서 공개 상태와 외부 페이지 재생 허용 여부를 확인해 주세요. 파일 업로드·영상 변환은 이 화면에서 제공하지 않아요.", "Videos are linked by URL, not stored directly. Check public visibility and external playback permissions on YouTube or Vimeo. File upload and video conversion aren't offered here.")}</p>
               <PromotionVideo url={draft.videoUrl} title={draft.seriesTitle || bt("미리보기", "Preview")} />
             </section>
             <section aria-labelledby="pc-form-cover-title">
@@ -267,8 +267,30 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
           </fieldset>
         </form>
         <aside hidden={activeScreen !== "preview"} className="pc-preview pc-preview-task" aria-labelledby="pc-preview-title">
-          <h2 id="pc-preview-title">{bt("홍보 보드 미리보기", "Promotion board preview")}</h2>
-          <p className="pc-caption">{bt("입력하는 내용이 홍보 보드에 게시될 카드에 바로 반영돼요. 눌러도 이동하지 않는 미리보기 전용 표시예요.", "Your input appears right away on the card as it will be posted on the promotion board. This preview does not navigate when clicked.")}</p>
+          <h2 id="pc-preview-title" className="[word-break:keep-all]">{bt("홍보 보드 미리보기", "Promotion board preview")}</h2>
+          <p className="pc-caption [word-break:keep-all]">{bt("입력하는 내용이 홍보 보드에 게시될 카드에 바로 반영돼요. 눌러도 이동하지 않는 미리보기 전용 표시예요.", "Your input appears right away on the card as it will be posted on the promotion board. This preview does not navigate when clicked.")}</p>
+          <div className="mb-3 rounded-xl border border-line bg-card p-2.5">
+            <p className="mb-1.5 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
+              {bt("카드 상단 미니 배지 구성", "Card top mini badge preview")}
+            </p>
+            <svg viewBox="0 0 280 40" className="h-auto w-full text-fg-2" aria-hidden="true">
+              <g className="text-accent">
+                <rect x="2" y="4" width="84" height="32" rx="16" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.2" />
+                <circle cx="18" cy="20" r="4" fill="currentColor" />
+                <rect x="28" y="16" width="46" height="8" rx="4" fill="currentColor" fillOpacity="0.7" />
+              </g>
+              <g className={draft.videoUrl.trim() ? "text-accent" : "text-fg-2"}>
+                <rect x="94" y="4" width="78" height="32" rx="16" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.2" />
+                <polygon points="108,14 108,26 119,20" fill="currentColor" />
+                <rect x="125" y="16" width="36" height="8" rx="4" fill="currentColor" fillOpacity={draft.videoUrl.trim() ? 0.75 : 0.35} />
+              </g>
+              <g className={draft.cover ? "text-accent" : "text-fg-2"}>
+                <rect x="180" y="4" width="96" height="32" rx="16" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.2" />
+                <circle cx="196" cy="20" r="4.5" fill="currentColor" fillOpacity={draft.cover ? 0.85 : 0.35} />
+                <rect x="207" y="16" width="56" height="8" rx="4" fill="currentColor" fillOpacity={draft.cover ? 0.65 : 0.3} />
+              </g>
+            </svg>
+          </div>
           {hasPreviewContent ? (
             <PromotionCard post={previewPost} interactive={false} />
           ) : (

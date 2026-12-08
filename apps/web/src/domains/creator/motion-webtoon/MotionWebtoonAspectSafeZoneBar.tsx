@@ -97,9 +97,29 @@ export function MotionWebtoonAspectSafeZoneBar(
         </span>
       </button>
 
-      <p data-testid="mw-aspect-active-hint" className="m-0 text-[11px] leading-snug text-fg-3">
-        {t(activePreset.platformHintKo, activePreset.platformHintEn)}
-      </p>
+      <div className="flex items-center gap-2">
+        <svg viewBox="0 0 28 40" fill="none" aria-hidden="true" className="h-9 w-7 shrink-0 text-fg">
+          <rect x="1" y="1" width="26" height="38" rx="3" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1" />
+          <rect
+            x="3"
+            y="6"
+            width="17"
+            height="23"
+            rx="1.5"
+            fill="var(--color-accent)"
+            fillOpacity="0.16"
+            stroke="var(--color-accent)"
+            strokeDasharray="2 1.5"
+            strokeWidth="1.1"
+          />
+          <circle cx="23.5" cy="21" r="1.4" fill="currentColor" fillOpacity="0.45" />
+          <circle cx="23.5" cy="25" r="1.4" fill="currentColor" fillOpacity="0.45" />
+          <line x1="4" y1="33" x2="18" y2="33" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+        <p data-testid="mw-aspect-active-hint" className="m-0 min-w-0 flex-1 text-[11px] leading-snug text-fg-3 [word-break:keep-all]">
+          {t(activePreset.platformHintKo, activePreset.platformHintEn)}
+        </p>
+      </div>
     </div>
   );
 }

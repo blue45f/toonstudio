@@ -15,6 +15,7 @@ import { getApiErrorMessage } from "@/platform/api";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { integrationPlatformClient } from "./integration-platform-client";
+import { INTEGRATION_CATEGORY_LABELS } from "./integration-platform-copy";
 import { integrationsStatusText } from "./integrations-status-i18n";
 import type {
   IntegrationRuntimeConnectorStatus,
@@ -270,8 +271,9 @@ export function IntegrationRuntimeWorkbench() {
             {connector ? (
               <div className="mt-4 rounded-2xl border border-line bg-panel/50 p-4">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-fg-3">
-                  <span className="rounded-full border border-line px-2.5 py-1">{connector.category}</span>
-                  <span className="rounded-full border border-line px-2.5 py-1">{connector.executionMode}</span>
+                  <span className="rounded-full border border-line px-2.5 py-1">
+                    {INTEGRATION_CATEGORY_LABELS[connector.category] ?? connector.category}
+                  </span>
                   <span className="rounded-full border border-line px-2.5 py-1">
                     {connector.writesExternalState ? (ko ? "외부 상태 변경" : "Writes external state") : (ko ? "읽기 전용" : "Read only")}
                   </span>
@@ -281,29 +283,13 @@ export function IntegrationRuntimeWorkbench() {
             ) : null}
 
             <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(19rem,0.75fr)]">
-              <label className="block text-sm font-semibold text-fg">
-                {ko ? "공급자 입력 JSON" : "Provider input JSON"}
-                <textarea
-                  value={inputJson}
-                  onChange={(event) => {
-                    setInputJson(event.currentTarget.value);
-                    setResult(null);
-                    setConfirmed(false);
-                    setMutationId(newIntegrationMutationId());
-                  }}
-                  rows={17}
-                  spellCheck={false}
-                  className="mt-2 w-full resize-y rounded-2xl border border-line bg-canvas p-4 font-mono text-xs leading-6 text-fg outline-none focus:border-accent"
-                />
-              </label>
-
-              <aside className="space-y-4">
+              <div className="space-y-4">
                 <div className="rounded-2xl border border-line bg-panel p-4">
                   <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
                     <ShieldCheck size={17} className="text-accent" aria-hidden />
                     {ko ? "실행 안전 경계" : "Execution safety"}
                   </h3>
-                  <ul className="mt-3 space-y-2 text-xs leading-5 text-fg-2">
+                  <ul className="mt-3 space-y-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">
                     <li>{ko ? "API 키와 Webhook 주소는 서버 Secret에서만 읽어요." : "Keys and webhook URLs are read only from server secrets."}</li>
                     <li>{ko ? "계획 확인 단계에서는 외부 요청을 보내지 않고 영수증도 쓰지 않아요." : "Plan review sends no external request and writes no receipt."}</li>
                     <li>{ko ? "실제 실행은 프로젝트 편집 권한과 명시적 확인이 필요해요." : "Live execution requires project edit access and explicit confirmation."}</li>
@@ -311,12 +297,43 @@ export function IntegrationRuntimeWorkbench() {
                   </ul>
                 </div>
 
+                <details className="rounded-2xl border border-line bg-panel/45 p-4">
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">
+                    {ko ? "개발자 상세 (요청 데이터 · 요청 식별자)" : "Developer details (JSON payload · Mutation ID)"}
+                  </summary>
+                  <div className="mt-3 space-y-3">
+                    <label className="block text-sm font-semibold text-fg">
+                      {ko ? "공급자 입력 JSON" : "Provider input JSON"}
+                      <textarea
+                        value={inputJson}
+                        onChange={(event) => {
+                          setInputJson(event.currentTarget.value);
+                          setResult(null);
+                          setConfirmed(false);
+                          setMutationId(newIntegrationMutationId());
+                        }}
+                        rows={12}
+                        spellCheck={false}
+                        className="mt-2 w-full resize-y rounded-2xl border border-line bg-canvas p-4 font-mono text-xs leading-6 text-fg outline-none focus:border-accent"
+                      />
+                    </label>
+                    <div className="rounded-xl border border-line bg-card p-3">
+                      <p className="text-xs font-semibold text-fg-3">
+                        {ko ? "요청 식별자 (Mutation ID)" : "Mutation ID"}
+                      </p>
+                      <code className="mt-1.5 block break-all text-xs text-fg-2">{mutationId}</code>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <aside className="space-y-4">
                 <div className="rounded-2xl border border-line bg-card p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">
-                    {ko ? "요청 식별자" : "Mutation ID"}
+                  <p className="text-sm font-semibold text-fg">{ko ? "입력 초기화" : "Reset draft"}</p>
+                  <p className="mt-1 text-xs leading-5 text-fg-3">
+                    {ko ? "예시 입력값과 요청 식별자를 새로 발급해요." : "Reset sample input and issue a fresh request ID."}
                   </p>
-                  <code className="mt-2 block break-all text-xs text-fg-2">{mutationId}</code>
-                  <button type="button" onClick={resetDraft} className={`${BUTTON} mt-4 w-full`} disabled={busy !== null}>
+                  <button type="button" onClick={resetDraft} className={`${BUTTON} mt-3 w-full`} disabled={busy !== null}>
                     <RotateCcw size={15} aria-hidden /> {ko ? "예시와 요청 ID 초기화" : "Reset example and ID"}
                   </button>
                 </div>
@@ -333,8 +350,8 @@ export function IntegrationRuntimeWorkbench() {
                   />
                   <div>
                     <p className="font-bold">{ko ? "실제 외부 실행 확인" : "Confirm live execution"}</p>
-                    <p id="integration-runtime-confirm-description" className="mt-1 text-xs leading-5 text-fg-2">
-                      {ko ? "현재 JSON이 선택한 외부 시스템을 변경하거나 메시지를 전송할 수 있음을 확인했어요." : "I understand that this JSON can modify the selected external system or send a message."}
+                    <p id="integration-runtime-confirm-description" className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+                      {ko ? "이 실행이 선택한 외부 시스템을 변경하거나 알림을 전송할 수 있음을 확인했어요." : "I understand that this run can modify the selected external system or send a message."}
                     </p>
                   </div>
                 </div>
@@ -377,9 +394,14 @@ export function IntegrationRuntimeWorkbench() {
                     {result.providerId} · {result.action}
                   </span>
                 </div>
-                <pre className="mt-4 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-panel p-4 text-xs leading-6 text-fg-2">
-                  {JSON.stringify(result, null, 2)}
-                </pre>
+                <details className="mt-3 rounded-xl border border-line bg-panel p-3">
+                  <summary className="cursor-pointer text-xs font-semibold text-fg-2">
+                    {ko ? "개발자 상세 (전체 응답 JSON)" : "Developer details (Response JSON)"}
+                  </summary>
+                  <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-canvas p-4 text-xs leading-6 text-fg-2">
+                    {JSON.stringify(result, null, 2)}
+                  </pre>
+                </details>
               </section>
             ) : null}
 
@@ -417,8 +439,15 @@ export function IntegrationRuntimeWorkbench() {
                         <div><dt className="text-fg-3">{ko ? "갱신" : "Updated"}</dt><dd className="mt-0.5">{dateLabel(receipt.updatedAt)}</dd></div>
                         <div><dt className="text-fg-3">{ko ? "외부 ID" : "External ID"}</dt><dd className="mt-0.5 break-all">{receipt.externalId ?? "—"}</dd></div>
                       </dl>
-                      {receipt.errorCode ? <p className="mt-3 break-all rounded-lg bg-canvas p-2 font-mono text-xs text-danger">{receipt.errorCode}</p> : null}
-                      <code className="mt-3 block break-all text-xs text-fg-3">{receipt.mutationId}</code>
+                      <details className="mt-3 rounded-lg border border-line bg-card px-2.5 py-1.5">
+                        <summary className="cursor-pointer text-xs font-semibold text-fg-3">
+                          {ko ? "개발자 상세" : "Developer details"}
+                        </summary>
+                        <div className="mt-2 space-y-1.5">
+                          {receipt.errorCode ? <p className="break-all rounded-lg bg-canvas p-2 font-mono text-xs text-danger">{receipt.errorCode}</p> : null}
+                          <code className="block break-all text-xs text-fg-3">{receipt.mutationId}</code>
+                        </div>
+                      </details>
                     </article>
                   ))}
                 </div>

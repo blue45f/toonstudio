@@ -30,6 +30,14 @@ describe("polylineCutParameter", () => {
     })).toBeNull();
   });
 
+  it("cuts shared interior vertices once while excluding whole-stroke endpoints", () => {
+    const points = [0, 0, 5, 0, 10, 0];
+    expect(polylineCutParameters(points, { x1: 5, y1: -2, x2: 5, y2: 2 })).toEqual([0.5]);
+    expect(polylineCutParameters(points, { x1: 0, y1: -2, x2: 0, y2: 2 })).toEqual([]);
+    expect(polylineCutParameters(points, { x1: 10, y1: -2, x2: 10, y2: 2 })).toEqual([]);
+    expect(polylineCutParameters(points, { x1: 4.999, y1: -2, x2: 4.999, y2: 2 })[0]).toBeCloseTo(0.4999, 5);
+  });
+
   it("unfolds a rectangle into a closed outline and joins the cut ends", () => {
     const outline = closedShapeOutlinePoints("rect", [0, 0, 40, 20]);
     expect(outline).toEqual([0, 0, 40, 0, 40, 20, 0, 20, 0, 0]);

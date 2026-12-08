@@ -16,6 +16,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
 import { StudioPinnedReviewPanel } from "../virtual-space/StudioPinnedReviewPanel";
+import { ManuscriptFlowPipelineSvg } from "../components/StudioWorkflowVisualDiagrams";
 import type { ProductionReviewCandidate } from "./production-manuscript-competitive-model";
 import type { ProductionManuscriptProcess } from "./production-manuscript-model";
 import { ProductionManuscriptLifecyclePanel } from "./ProductionManuscriptLifecyclePanel";
@@ -35,7 +36,7 @@ function nextAction(process: ProductionManuscriptProcess): NextAction {
   };
   if (process.openRequiredFeedbackCount > 0 || process.latestReview?.status === "changes-requested") return {
     title: `필수 수정 ${process.openRequiredFeedbackCount}개를 처리하세요`,
-    detail: "검수본의 정확한 위치와 담당자를 확인한 뒤 새 revision으로 수정해요.",
+    detail: "검수본의 정확한 위치와 담당자를 확인한 뒤 새 수정본으로 보완해요.",
     kind: "feedback",
     label: "필수 수정 확인",
   };
@@ -46,26 +47,26 @@ function nextAction(process: ProductionManuscriptProcess): NextAction {
     label: "검수 계속",
   };
   if (!process.reviewSnapshotRevision || process.hasUnapprovedChanges) return {
-    title: "현재 HEAD를 검수 제출본으로 고정하세요",
-    detail: "편집기에서 현재 문서를 검수 제출본으로 저장해요. Production에서 임의 snapshot을 만들지 않아요.",
+    title: "지금 작업본을 검수 제출본으로 고정하세요",
+    detail: "편집기에서 현재 문서를 검수 제출본으로 저장해요. 제작 허브에서 임의로 제출본을 만들지 않아요.",
     kind: "editor",
     label: "검수 제출 준비",
   };
   if (!process.approvedRevision) return {
     title: "제출된 검수본을 승인하거나 수정 요청하세요",
-    detail: "고정된 revision만 검수하며 최신 HEAD로 자동 대체하지 않아요.",
+    detail: "고정된 검수 제출본만 심사하며 편집 중인 최신 작업본으로 자동 바뀌지 않아요.",
     kind: "feedback",
     label: "검수 결정",
   };
   if (!process.releaseRevision) return {
-    title: "승인 FINAL을 출력하거나 공식 전달하세요",
-    detail: "빠른 출력과 수신자·manifest 기반 공식 전달을 목적에 맞게 선택해요.",
+    title: "최종 승인본을 출력하거나 공식 전달하세요",
+    detail: "빠른 출력과 수신자·파일 목록 기반 공식 전달 중 목적에 맞게 선택해요.",
     kind: "delivery",
     label: "출력·전달",
   };
   return {
-    title: "전달된 RELEASE와 후속 변경을 확인하세요",
-    detail: "전달 기록은 보존돼요. 후속 변경은 새 HEAD, 검수, 승인으로 다시 진행해요.",
+    title: "납품 완료본과 후속 변경을 확인하세요",
+    detail: "전달 기록은 그대로 보존돼요. 후속 수정은 새 작업본, 검수, 승인으로 다시 진행해요.",
     kind: "versions",
     label: "전달 이력 확인",
   };
@@ -99,9 +100,10 @@ export function ProductionUnifiedManuscriptFlow({
   const stages = [
     { label: "작업본", ok: Boolean(process.headRevision), icon: Edit3 },
     { label: "검수 제출", ok: Boolean(process.reviewSnapshotRevision), icon: Send },
-    { label: "승인 FINAL", ok: Boolean(process.approvedRevision), icon: BadgeCheck },
-    { label: "RELEASE", ok: Boolean(process.releaseRevision), icon: PackageCheck },
+    { label: "최종 승인본", ok: Boolean(process.approvedRevision), icon: BadgeCheck },
+    { label: "납품 완료본", ok: Boolean(process.releaseRevision), icon: PackageCheck },
   ];
+  const activeStepIndex = process.releaseRevision ? 3 : process.approvedRevision ? 2 : process.reviewSnapshotRevision ? 1 : 0;
 
   return <div className="space-y-4" data-production-unified-flow="">
     <ProductionManuscriptLifecyclePanel process={process} onOpen={onOpen} />
@@ -109,9 +111,12 @@ export function ProductionUnifiedManuscriptFlow({
       "rounded-3xl border p-4 sm:p-6",
       process.openRequiredFeedbackCount > 0 ? "border-bad/35 bg-bad/10" : "border-accent/30 bg-card",
     )} aria-labelledby="next-safe-action-title">
+      <div className="mb-3 rounded-xl border border-line bg-panel px-3 py-2">
+        <ManuscriptFlowPipelineSvg activeStepIndex={activeStepIndex} />
+      </div>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">NEXT SAFE ACTION</p>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">다음 추천 작업</p>
           <h2 id="next-safe-action-title" className="mt-2 text-xl font-bold text-fg">{action.title}</h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{action.detail}</p>
         </div>
@@ -163,7 +168,7 @@ export function ProductionUnifiedManuscriptFlow({
         </div>
         <div className="rounded-xl border border-line bg-panel p-3">
           <p className="text-xs font-bold text-fg-3">승인 보호</p>
-          <p className="mt-1 text-sm font-bold text-fg">이전 FINAL 자동 교체 금지</p>
+          <p className="mt-1 text-sm font-bold text-fg">이전 최종 승인본 자동 교체 금지</p>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -179,9 +184,9 @@ export function ProductionUnifiedManuscriptFlow({
     <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="review-workflow-title">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">REVIEW WORKFLOW</p>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">검수 진행</p>
           <h2 id="review-workflow-title" className="mt-2 text-xl font-bold text-fg">고정 검수본에서 의견, 수정, 승인을 처리해요</h2>
-          <p className="mt-1 text-sm leading-6 text-fg-2">댓글 초안, 묶음 발행, 담당자·기한, 해결·재열기와 승인 결정을 같은 revision에 남겨요.</p>
+          <p className="mt-1 text-sm leading-6 text-fg-2">댓글 초안, 묶음 발행, 담당자·기한, 해결·재열기와 승인 결정을 같은 검수 제출본에 남겨요.</p>
         </div>
         <button type="button" onClick={() => onOpen("workbench")} className={buttonClass({ variant: "outline", size: "sm" })}>
           <GitCompareArrows className="size-4" aria-hidden="true" /> 여러 원고 비교

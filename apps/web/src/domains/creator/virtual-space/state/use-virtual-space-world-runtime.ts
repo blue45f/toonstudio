@@ -101,6 +101,7 @@ export interface UseVirtualSpaceWorldRuntimeInput {
   readonly locationPathname: string;
   readonly locationSearch: string;
   readonly navigate: (to: string | { readonly pathname: string; readonly search: string }, options?: { readonly replace?: boolean }) => void;
+  readonly onExternalNavigate?: (next: { readonly href: string; readonly label?: string; readonly source?: "portal" | "spatial-action" }) => void;
   readonly notify: (msg: string, tone?: "info" | "success" | "warn" | "error") => void;
   readonly bt: (ko: string, en: string) => string;
 }
@@ -118,7 +119,7 @@ export function useVirtualSpaceWorldRuntime(input: UseVirtualSpaceWorldRuntimeIn
     setSnapshot, selfRef, writeSelfRef, controllerRef, writeControllerRef, engineBridge, writeLocalPoseRef, clearLocalReactionTimer,
     setFollowingPeer, setFollowingPeerId, cancelSlotsAndApproach, markMoved, setPanel, setMapOpen,
     moveDestination, setMoveDestination, engineReportsDestination, selectedPeerId, socialFocused, cancelFollowing,
-    locationPathname, locationSearch, navigate, notify, bt,
+    locationPathname, locationSearch, navigate, onExternalNavigate, notify, bt,
   } = input;
 
   const builtinKey = builtin?.key ?? null;
@@ -361,20 +362,31 @@ export function useVirtualSpaceWorldRuntime(input: UseVirtualSpaceWorldRuntimeIn
     cancelSlotsAndApproach();
     const placeId = builtinPlaceWorld ? studioVirtualPlaceIdFromPortalHref(portal.href) : null;
     if (placeId) { selectPlace(placeId); if (placeId === selectedPlaceId) engineBridge.requestPortalReveal(); return; }
-    if (portal.href) navigate(portal.href);
-  }, [builtinPlaceWorld, cancelSlotsAndApproach, engineBridge, navigate, selectPlace, selectedPlaceId]);
+    if (portal.href) {
+      if (onExternalNavigate) onExternalNavigate({ href: portal.href, source: "portal" });
+      else navigate(portal.href);
+    }
+  }, [builtinPlaceWorld, cancelSlotsAndApproach, engineBridge, navigate, onExternalNavigate, selectPlace, selectedPlaceId]);
 
   const activateAction = useCallback((action: StudioWorldInteractionDefinition["action"]) => {
     setPanel(null);
     writeStudioVirtualSpaceSessionPoint(positionScope, selfRef.current);
     if (action === "assistant") { globalThis.dispatchEvent(new CustomEvent("toonspectrum:command-palette:open")); return; }
-    if (action === "community") { if (personal) setPanel("people"); else navigate("/community"); return; }
+    if (action === "community") {
+      if (personal) setPanel("people");
+      else if (onExternalNavigate) onExternalNavigate({ href: "/community", source: "spatial-action" });
+      else navigate("/community");
+      return;
+    }
     if (personal && action === "live") { setPanel("town"); return; }
     const destination = personal
       ? action === "assets" ? "/studio/assets" : action === "canvas" || action === "review" ? "/studio" : "/studio/new"
       : studioVirtualSpaceDestination(projectId, action);
-    if (destination) navigate(destination);
-  }, [navigate, personal, positionScope, projectId, selfRef, setPanel]);
+    if (destination) {
+      if (onExternalNavigate) onExternalNavigate({ href: destination, source: "spatial-action" });
+      else navigate(destination);
+    }
+  }, [navigate, onExternalNavigate, personal, positionScope, projectId, selfRef, setPanel]);
 
   const selectAvatar = useCallback((nextIndex: number) => {
     if (!Number.isInteger(nextIndex) || nextIndex < STUDIO_VIRTUAL_SPACE_AUTO_AVATAR || nextIndex >= Math.max(STUDIO_CHARACTER_SKINS.length, 32)) return;

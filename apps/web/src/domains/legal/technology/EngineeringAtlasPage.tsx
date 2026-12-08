@@ -106,7 +106,7 @@ export function EngineeringAtlasPage() {
 
   return (
     <EngineeringPageFrame pageId="atlas" variant="catalog">
-      <EngineeringPageIntro variant="catalog" eyebrow="TECH ATLAS" title={bi("기술 도감", "Technology atlas")}
+      <EngineeringPageIntro variant="catalog" eyebrow={bi("기술 도감", "TECH ATLAS")} title={bi("기술 도감", "Technology atlas")}
         description={bi("필요한 기술을 찾아 서비스에서 쓰인 곳과 예제를 볼 수 있습니다.", "Find a technology, where it is used, and its examples.")}
         aside={
           <div className="flex flex-wrap gap-2 lg:justify-end">

@@ -63,6 +63,7 @@ export function StudioVibrancePanel({
       </div>
 
       {/* 원클릭 채도 프리셋 칩 — 절대값으로 덮어쓴다(누적 아님). */}
+      <p className="text-xs text-fg-3 [word-break:keep-all]">생동감은 칙칙한 색만 살려 피부톤 과포화를 막고, 채도는 모든 색을 똑같이 올려요.</p>
       <div className="flex flex-wrap gap-1.5">
         {VIBRANCE_PRESETS.map((preset) => {
           const active = preset.id === "neutral" && isIdentity;

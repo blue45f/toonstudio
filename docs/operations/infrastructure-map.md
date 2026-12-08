@@ -353,6 +353,12 @@ openssl x509 -in onpod-managed-postgres-server-cert.pem -noout -fingerprint -sha
 
 2026-10-17 05:21 KST부터 DB 경로가 503 `DATABASE_UNAVAILABLE`이었고, 2026-10-22 19:21 KST부터는 부팅마다 `toonspectrum_app` 역할 인증 실패(28P01)로 재시작을 반복했다(교체 인스턴스 24개). 런타임 `DATABASE_URL`은 2026-10-22 15:15 KST에 삭제된 Neon `toonspectrum-production`을 가리켰다. 컷오버 직전 `www`의 `/api/*`는 Render 원점이 응답하지 않아 100초 동안 바이트 하나 없이 끊겼다 [직접]. 환경변수를 백업한 뒤 2026-10-23 05:22 KST에 서비스를 삭제했다.
 
+### 7.5 무료 한도 보호 · 에지 캐시 및 Upstash 분산 조정 계층
+
+- **Cloudflare Worker 2계층 에지 캐시 (`caches.default` · current 코드 구현)**: [`deploy/cloudflare-static/src/index.ts`](../../deploy/cloudflare-static/src/index.ts) 와 [`deploy/cloudflare-static/edge-cache-coalescer.mjs`](../../deploy/cloudflare-static/edge-cache-coalescer.mjs) · [`deploy/cloudflare-static/edge-api-lane-router.mjs`](../../deploy/cloudflare-static/edge-api-lane-router.mjs) 가 ① 공개 읽기 API(`/api/membership/catalog`, `/api/membership/growth-milestones`, `/api/membership/decorations/catalog`, `/api/commerce/config`, `/api/creator-resources/*`, `/api/fortune/characters`, `/api/production/operation-policy` 등)의 요청 병합·SWR 에지 캐싱, ② `isOgPagePath` 크롤러 응답의 `caches.default` 15분 캐싱(`s-maxage=900`, `stale-while-revalidate=86400`), ③ `immutable` R2 대형 정적 에셋의 Range 미포함 GET 응답 에지 캐시(`x-toonstudio-large-asset-source: edge-cache`)를 처리해 origin 호출과 R2 Class B 읽기를 줄인다.
+- **무상태 읽기 미러 · 대용량 폴백 경계 (`current` 코드 지원 · `target` 운영 선택 적용)**: `PUBLIC_READ_API_ORIGINS`(쉼표 구분 복수 읽기 미러) 및 `LARGE_ASSET_ORIGIN`(Static Assets와 R2 이후 최후 대안, `core` API를 파일 서빙으로 깨우지 않음)을 Worker env 계약으로 지원한다.
+- **Upstash Redis REST 분산 경계 (`apps/api/src/server/upstash-rest-cache.ts`, `current` 코드 구현)**: `isUpstashRestConfigured` 확인 시 `https://*.upstash.io` 전용 REST 클라이언트(`1.2s` 타임아웃, `15s` 서킷 브레이커, 장애 시 로컬 인메모리 soft-fail)로 `organization-sso-saml.ts` SAML `InResponseTo` 재생 방지 및 `session.ts` 사용자 캐시 무효화 워터마크(`invalidateSessionUser` · `getSessionUserCached`)를 인스턴스 간 공유한다. `UPSTASH_REDIS_REST_*` 비밀값이 없으면 기존 단일 인스턴스 인메모리 동작을 유지한다.
+
 ## 8. 열린 결정·승인 대기
 
 | 항목 | 필요한 것 | 상태 |
@@ -377,6 +383,7 @@ openssl x509 -in onpod-managed-postgres-server-cert.pem -noout -fingerprint -sha
 
 ## 9. 변경 이력
 
+- 2026-12-07: Cloudflare Worker 에지 캐시(공개 읽기 라우트 정책 확장·OG 크롤러 캐싱·immutable R2 `caches.default`), 읽기/대용량 미러 env 계약(`PUBLIC_READ_API_ORIGINS`·`LARGE_ASSET_ORIGIN`), `upstash-rest-cache.ts` 기반 SAML 재생 방지 및 세션 무효화 워터마크 분산 조정 계층을 코드 기준으로 7.5절에 기록했다 [저장소: 2026-12-07].
 - 2026-12-04: 최신 메인 `1aa32026d922bf7ead8914059254a2f430b278ae`로 동기화하고, 이미 완료된 정본 CI·API 배포를 확인했다. 배포 기록의 추가형 마이그레이션 20건·환경변수 110개 동기화·이미지 교체와 웹·apex 미배포를 구분해 기록했다. 11:04 KST 직접 준비성·기능 상태·출처 인증 점검과 11:06 KST 읽기 전용 원장 감사를 수행했다. 미적용·드리프트·잠금 0 및 TLS 검증 한계를 반영했다. 이번 동기화·문서 갱신에서는 재배포·환경 동기화·플랜·결제·DB 쓰기를 수행하지 않았다 [직접·실행 기록: 4.1절].
 
 - 2026-10-22: 소유자가 도메인만 유지하고 재구축하기로 결정. onpod `toonstudio-db` 생성, 스키마 113개 적용·검증, `toonstudio-api` 병렬 스테이징 배포(DB 준비성 미충족), 웹 셸 프로토타입 측정, 이 문서와 ADR-0030 작성. 컷오버는 하지 않았다.

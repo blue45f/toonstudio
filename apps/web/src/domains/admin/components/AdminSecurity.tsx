@@ -6,6 +6,17 @@ import { AdminDialog, AdminEmptyState, AdminSpinner } from "./admin-ui";
 
 import { useT } from "@/shared/lib/i18n";
 
+const IP_RULE_ACTION_LABELS: Readonly<Record<string, string>> = {
+  BAN: "차단",
+  BLOCK: "차단",
+  ALLOW: "허용",
+  WARN: "경고",
+};
+
+function formatIpRuleAction(action: string): string {
+  return IP_RULE_ACTION_LABELS[action.trim().toUpperCase()] ?? action;
+}
+
 export interface IpRuleItem {
   id: string;
   ipAddress: string;
@@ -243,8 +254,8 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
                   </td>
                   <td className="p-4 text-fg-2">{rule.reason || "—"}</td>
                   <td className="p-4">
-                    <span className="rounded-full border border-bad/30 bg-bad/20 px-2.5 py-0.5 text-xs font-semibold uppercase text-bad">
-                      {rule.action}
+                    <span className="rounded-full border border-bad/30 bg-bad/20 px-2.5 py-0.5 text-xs font-semibold text-bad">
+                      {formatIpRuleAction(rule.action)}
                     </span>
                   </td>
                   <td className="p-4 text-xs text-fg-3">{formatDate(rule.createdAt)}</td>

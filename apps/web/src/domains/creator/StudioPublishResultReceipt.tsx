@@ -170,7 +170,7 @@ export function StudioPublishResultReceipt({
         ) : null}
         {details?.source?.contentChecksum ? (
           <div className="min-w-0 sm:col-span-2">
-            <dt className="text-fg-3">콘텐츠 SHA-256</dt>
+            <dt className="text-fg-3">콘텐츠 고유 확인 번호</dt>
             <dd className="mt-0.5 break-all font-mono font-semibold text-fg">{details.source.contentChecksum}</dd>
           </div>
         ) : null}

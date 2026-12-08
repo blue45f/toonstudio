@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test from "node:test";
+const { test, onTestFinished } = process.env.VITEST ? await import("vitest") : await import("node:test");
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 
@@ -125,7 +125,12 @@ function shellRuntime({ url, page, rejectNavigation = false, inlineScript, onlin
 
 test("네이티브 동기화가 두 플랫폼에 네트워크 의존이 없는 셸을 생성하고 오래된 번들을 거부한다", (t) => {
   const cwd = mkdtempSync(join(tmpdir(), "toonstudio-mobile-test-"));
-  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const cleanup = () => rmSync(cwd, { recursive: true, force: true });
+  if (typeof t?.after === "function") {
+    t.after(cleanup);
+  } else if (typeof onTestFinished === "function") {
+    onTestFinished(cleanup);
+  }
   cpSync(join(mobileRoot, "shell"), join(cwd, "shell"), { recursive: true });
   const packScript = join(mobileRoot, "scripts/package-shell-config.mjs");
 

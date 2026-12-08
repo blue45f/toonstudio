@@ -137,19 +137,32 @@ export function buildSuperSuiteChainActions(
       },
     ];
   }
+  if (activeTab === "emotion-bubble") {
+    return [
+      {
+        id: "chain-emotion-to-conti",
+        label: "테스트 대사를 콘티 마지막 컷에 추가",
+        targetTab: "storyboard-director",
+        onTrigger: () => {
+          const line = testDialogue.trim();
+          if (line) {
+            const formatted = `주인공: "${line}"`;
+            setScriptInput((prev) => (prev.trim() ? `${prev.trim()}\n${formatted}` : formatted));
+          }
+          setActiveTab("storyboard-director");
+          setLastRelaySummary("감정 테스트 대사를 콘티 디렉터 대본에 추가했어요.");
+        },
+      },
+    ];
+  }
   return [
     {
-      id: "chain-emotion-to-conti",
-      label: "테스트 대사를 콘티 마지막 컷에 추가",
+      id: "chain-director-to-conti",
+      label: "콘티 자동 디렉터 열기",
       targetTab: "storyboard-director",
       onTrigger: () => {
-        const line = testDialogue.trim();
-        if (line) {
-          const formatted = `주인공: "${line}"`;
-          setScriptInput((prev) => (prev.trim() ? `${prev.trim()}\n${formatted}` : formatted));
-        }
         setActiveTab("storyboard-director");
-        setLastRelaySummary("감정 테스트 대사를 콘티 디렉터 대본에 추가했어요.");
+        setLastRelaySummary("4대 원라인 연출에서 콘티 자동 디렉터로 이동했어요.");
       },
     },
   ];

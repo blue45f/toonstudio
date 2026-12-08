@@ -8,6 +8,7 @@
 import { Grid2x2 } from "lucide-react";
 import type { ReactElement } from "react";
 
+import { LensFovConeSvg } from "../components/StudioShotAngleVisualGuide";
 import { StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 import { BLEND_AI_SCALE_GUIDES, VRM_FRAMING_PRESETS } from "./studio-gen3d-ecosystem-engine";
 import {
@@ -87,7 +88,7 @@ export function StudioMannequinFramingHud({
       {onCameraFovChange && projection === "perspective" ? (
         <div className="space-y-1.5 rounded-xl border border-line/70 bg-card/50 p-2.5">
           <StudioSliderRow
-            label="만화 원근 화각(FOV)"
+            label="만화 원근 넓이(화각)"
             min={STUDIO_MANNEQUIN_FOV_MIN_DEG}
             max={STUDIO_MANNEQUIN_FOV_MAX_DEG}
             step={1}
@@ -103,7 +104,10 @@ export function StudioMannequinFramingHud({
                 onClick={() => onCameraFovChange(lens.fovDeg)}
                 title={lens.desc}
               >
-                {lens.label}
+                <span className="inline-flex items-center gap-1">
+                  <LensFovConeSvg focalMm={lens.fovDeg >= 55 ? 18 : lens.fovDeg <= 28 ? 85 : 35} className="h-4 w-6 shrink-0" />
+                  <span>{lens.label}</span>
+                </span>
               </StudioToggleChip>
             ))}
           </div>

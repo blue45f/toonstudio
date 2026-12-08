@@ -8,18 +8,89 @@ export interface UseModalBackgroundInertOptions {
   readonly lockScroll?: boolean;
 }
 
+interface BackgroundIsolationRecord {
+  owners: number;
+  readonly ariaHidden: string | null;
+  readonly inert: string | null;
+}
+
+interface ScrollLockRecord {
+  owners: number;
+  readonly bodyOverflow: string;
+  readonly rootOverflow: string;
+}
+
+const activeBackgroundIsolations = new WeakMap<Element, BackgroundIsolationRecord>();
+const activeScrollLocks = new WeakMap<Document, ScrollLockRecord>();
+
 /**
- * 열린 `aria-modal` 대화상자 바깥의 배경 DOM 가지를 `inert` + `aria-hidden="true"` 로 격리한다.
- * 닫힐 때 원래 속성과 스크롤 잠금을 정확히 복원해 배경 2D/웹 페이지의 초점·스크린리더·클릭 누수를 막는다.
+ * 모달 배경 요소(`#root` 등)에 `aria-hidden="true"`와 `inert=""`를 참조 카운팅으로 적용한다.
+ * `useModalBackgroundInert`와 `useStudioModalSheet`가 겹치거나 StrictMode/중첩 모달에서
+ * 정리 순서가 엇갈려도 최초 기준 속성을 덮어쓰지 않고 마지막 소유자가 닫힐 때만 정확히 복원한다.
  */
-function lockOwnerDocumentScroll(doc: Document): () => void {
-  const previousBodyOverflow = doc.body.style.overflow;
-  const previousRootOverflow = doc.documentElement.style.overflow;
-  doc.body.style.overflow = "hidden";
-  doc.documentElement.style.overflow = "hidden";
+export function acquireModalBackgroundElementIsolation(element: Element): () => void {
+  const existing = activeBackgroundIsolations.get(element);
+  const record: BackgroundIsolationRecord = existing ?? {
+    owners: 0,
+    ariaHidden: element.getAttribute("aria-hidden"),
+    inert: element.getAttribute("inert"),
+  };
+  record.owners += 1;
+  activeBackgroundIsolations.set(element, record);
+  if (!existing) {
+    element.setAttribute("aria-hidden", "true");
+    element.setAttribute("inert", "");
+  }
+
+  let released = false;
   return () => {
-    doc.body.style.overflow = previousBodyOverflow;
-    doc.documentElement.style.overflow = previousRootOverflow;
+    if (released) return;
+    released = true;
+    const current = activeBackgroundIsolations.get(element);
+    if (!current || current !== record) return;
+    current.owners -= 1;
+    if (current.owners > 0) return;
+    activeBackgroundIsolations.delete(element);
+    if (element.getAttribute("aria-hidden") === "true") {
+      if (current.ariaHidden === null) element.removeAttribute("aria-hidden");
+      else element.setAttribute("aria-hidden", current.ariaHidden);
+    }
+    if (element.getAttribute("inert") === "") {
+      if (current.inert === null) element.removeAttribute("inert");
+      else element.setAttribute("inert", current.inert);
+    }
+  };
+}
+
+function lockOwnerDocumentScroll(doc: Document): () => void {
+  const existing = activeScrollLocks.get(doc);
+  const record: ScrollLockRecord = existing ?? {
+    owners: 0,
+    bodyOverflow: doc.body.style.overflow,
+    rootOverflow: doc.documentElement.style.overflow,
+  };
+  record.owners += 1;
+  activeScrollLocks.set(doc, record);
+  if (!existing) {
+    doc.body.style.overflow = "hidden";
+    doc.documentElement.style.overflow = "hidden";
+  }
+
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const current = activeScrollLocks.get(doc);
+    if (!current || current !== record) return;
+    current.owners -= 1;
+    if (current.owners > 0) return;
+    activeScrollLocks.delete(doc);
+    if (doc.body.style.overflow === "hidden") {
+      doc.body.style.overflow = current.bodyOverflow;
+    }
+    if (doc.documentElement.style.overflow === "hidden") {
+      doc.documentElement.style.overflow = current.rootOverflow;
+    }
   };
 }
 
@@ -54,25 +125,13 @@ export function useModalBackgroundInert(
       }
     }
 
-    const snapshots = [...backgroundBranches].map((element) => ({
-      element,
-      ariaHidden: element.getAttribute("aria-hidden"),
-      inert: element.getAttribute("inert"),
-    }));
+    const releases = [...backgroundBranches].map((element) => acquireModalBackgroundElementIsolation(element));
     const restoreScroll = lockScroll ? lockOwnerDocumentScroll(ownerDocument) : null;
-
-    for (const snapshot of snapshots) {
-      snapshot.element.setAttribute("aria-hidden", "true");
-      snapshot.element.setAttribute("inert", "");
-    }
 
     return () => {
       restoreScroll?.();
-      for (const snapshot of snapshots) {
-        if (snapshot.ariaHidden === null) snapshot.element.removeAttribute("aria-hidden");
-        else snapshot.element.setAttribute("aria-hidden", snapshot.ariaHidden);
-        if (snapshot.inert === null) snapshot.element.removeAttribute("inert");
-        else snapshot.element.setAttribute("inert", snapshot.inert);
+      for (const release of releases) {
+        release();
       }
     };
   }, [active, branchRef, lockScroll]);
