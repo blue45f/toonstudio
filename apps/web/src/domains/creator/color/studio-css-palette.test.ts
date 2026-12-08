@@ -119,4 +119,9 @@ describe("readStudioCssPalette", () => {
     expect(imported.warnings.map((warning) => warning.code)).toContain("truncated");
     expect(readStudioCssPalette(manyColors + ".bad { color: #00f").fatal).toBe(true);
   });
+  it("퍼센트 RGB를 실제 브라우저의 반올림 경계와 동일하게 읽는다", () => {
+    const read = readStudioCssPalette(".gray { color: rgb(50% 50% 50%) } .mix { color: rgb(10% 30% 90%) }");
+    expect(read.fatal).toBe(false);
+    expect(read.colors.map((color) => color.hex)).toEqual(["#808080", "#1a4de6"]);
+  });
 });

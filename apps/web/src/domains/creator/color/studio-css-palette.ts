@@ -72,7 +72,7 @@ function channel(token: string): number | null {
   const value = token.trim();
   const percent = value.endsWith("%");
   const number = cssNumber(percent ? value.slice(0, -1) : value);
-  return number === null ? null : Math.min(255, Math.max(0, percent ? number * 2.55 : number));
+  return number === null ? null : Math.min(255, Math.max(0, percent ? (number / 100) * 255 : number));
 }
 
 function alphaOf(token: string | undefined): number | null {
