@@ -47,17 +47,19 @@ function renderStartSheet(initialEntry: string, extra?: ReactNode) {
 function openToolbox() {
   const toolbox = screen.getByTestId("create-start-toolbox") as HTMLDetailsElement;
   if (!toolbox.open) {
-    fireEvent.click(within(toolbox).getByText(useI18n.getState().lang === "en" ? "More tools" : "더 많은 도구"));
+    fireEvent.click(within(toolbox).getByText(useI18n.getState().lang === "en" ? "Tools" : "도구"));
     fireEvent(toolbox, new Event("toggle"));
   }
   return toolbox;
 }
 
 function openMoreStartMethods() {
+  openToolbox();
   fireEvent.click(screen.getByRole("link", { name: "다른 시작 방법" }));
 }
 
 function openMoreTopics() {
+  openToolbox();
   fireEvent.click(screen.getByRole("link", { name: "제작 도구" }));
   fireEvent.click(screen.getByRole("link", { name: "이야기 주제 고르기" }));
 }
@@ -93,7 +95,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     openMoreStartMethods();
 
     expect(screen.getByRole("heading", { level: 1, name: "다른 시작 방법" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "바로 그리기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "그리기" })).toBeNull();
     expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(0);
     expect(screen.getByRole("link", { name: /템플릿으로 시작하기/ }).getAttribute("href")).toBe("/studio/templates");
     // 콘티 레인은 레인을 명시해 넘긴다(S2-7) — 양식 시작점 초기값은 storyboard, 생성 뒤 에디터에 착지한다.
@@ -106,6 +108,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     // 가져오기 레인 — 가진 파일로 이어 시작하는 길도 관문의 레인 중 하나다.
     expect(screen.getByRole("link", { name: /가져와서 시작하기/ }).getAttribute("href")).toBe("/studio/import");
     fireEvent.click(screen.getByRole("link", { name: "작품 시작으로 돌아가기" }));
+    openToolbox();
     fireEvent.click(screen.getByTestId("create-start-section-continue"));
     expect(screen.getByRole("heading", { name: "이어서 작업하기" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /바로 그리기/ }).getAttribute("href")).toBe("/studio/new?lane=blank");
@@ -129,6 +132,8 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     try {
       renderStartSheet("/create");
 
+      expect(screen.queryByText("제작 순서")).toBeNull();
+      openToolbox();
       expect(screen.getByText("제작 순서")).toBeTruthy();
     } finally {
       window.matchMedia = originalMatchMedia;
@@ -259,7 +264,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect(atelierDisclosure.open).toBe(true);
     expect(wizardTitle.value).toBe("다시 펼쳐도 남는 내 이야기");
     const toolbox = screen.getByTestId("create-start-toolbox") as HTMLDetailsElement;
-    fireEvent.click(within(toolbox).getByText("더 많은 도구"));
+    fireEvent.click(within(toolbox).getByText("도구"));
     expect(toolbox.open).toBe(false);
     expect(screen.getByLabelText("제목")).toBe(wizardTitle);
     openToolbox();
@@ -268,8 +273,8 @@ describe("CreateStartPage (작품 시작 시트)", () => {
       .toBe("/studio/new?lane=blank&width=1080&height=12800&dpi=300&collab=team");
 
     const guide = screen.getByTestId("create-start-persona-guide");
-    expect(within(guide).getByRole("heading", { name: "이야기" })).toBeTruthy();
-    expect(within(guide).getByRole("heading", { name: "그리기" })).toBeTruthy();
+    expect(within(guide).getByRole("link", { name: "이야기" })).toBeTruthy();
+    expect(within(guide).getByRole("button", { name: "그리기" })).toBeTruthy();
     expect(within(guide).getAllByRole("link")).toHaveLength(1);
     expect(within(guide).getAllByRole("button")).toHaveLength(1);
     expect(screen.queryByTestId("create-rea-story-pipeline")).toBeNull();
@@ -277,27 +282,29 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     fireEvent.click(within(screen.getByTestId("create-workflow-disclosure")).getByText("제작 순서"));
     expect(await screen.findByTestId("create-rea-story-pipeline")).toBeTruthy();
     expect(screen.getByTestId("create-start-genre-starters")).toBeTruthy();
-    expect(within(guide).getByRole("link", { name: "이야기 시작" }).getAttribute("href")).toBe("/create?intent=my-story");
-    expect(within(guide).getByRole("button", { name: "바로 그리기" })).toBeTruthy();
-    // 주 행동 "바로 그리기"가 먼저(폰에서 위) 오고, 이야기 카드는 외곽선 보조로 표시된다.
+    expect(within(guide).getByRole("link", { name: "이야기" }).getAttribute("href")).toBe("/create?intent=my-story");
+    expect(within(guide).getByRole("button", { name: "그리기" })).toBeTruthy();
+    // 두 그림 전체가 각각 하나의 실제 시작 동작이다.
     const choiceCards = guide.querySelectorAll(":scope > article");
     expect(choiceCards).toHaveLength(2);
     expect(choiceCards[0]?.classList.contains("create-start-choice-drawing")).toBe(true);
     expect(choiceCards[1]?.classList.contains("create-start-choice-story")).toBe(true);
-    expect(screen.getByRole("link", { name: "템플릿 고르기" }).getAttribute("href")).toBe("/studio/templates");
-    expect(screen.getByRole("link", { name: "파일 가져오기" }).getAttribute("href")).toBe("/studio/import");
+    expect(screen.getByRole("link", { name: "템플릿" }).getAttribute("href")).toBe("/studio/templates");
+    expect(screen.getByRole("link", { name: "가져오기" }).getAttribute("href")).toBe("/studio/import");
     expect(screen.queryByText(/가입 없이 이 기기에 자동 저장/)).toBeNull();
   });
 
-  it("최근 원고를 새 작업보다 먼저 보여 주고 무거운 시연은 열기 전까지 시작하지 않는다", async () => {
+  it("두 시작 선택 뒤 최근 원고를 보여 주고 도구와 시연은 요청 전까지 숨긴다", async () => {
     seedTwoProjects();
     const { container } = renderStartSheet("/create");
     const recent = await screen.findByRole("link", { name: "최근 작품 이어서 작업" });
     const choices = screen.getByTestId("create-start-persona-guide");
-    expect(recent.compareDocumentPosition(choices) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(choices.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId("studio-interactive-motion-stage")).toBeNull();
     expect(screen.queryByTestId("create-rea-story-pipeline")).toBeNull();
     expect(screen.getByRole("link", { name: "내 작업" }).getAttribute("href")).toBe("/studio");
+    expect(container.querySelector(".create-start-learning")).toBeNull();
+    openToolbox();
     const learning = container.querySelector(".create-start-learning");
     expect(learning).not.toBeNull();
     const disclosures = Array.from(learning?.querySelectorAll("details") ?? []);
@@ -361,7 +368,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     const toolbox = screen.getByTestId("create-start-toolbox") as HTMLDetailsElement;
     fireEvent.click(within(ai).getByText("AI 콘티"));
     fireEvent(ai, new Event("toggle"));
-    fireEvent.click(within(toolbox).getByText("더 많은 도구"));
+    fireEvent.click(within(toolbox).getByText("도구"));
     fireEvent(toolbox, new Event("toggle"));
     fireEvent.click(screen.getByRole("button", { name: "테스트 다른 해시 이동" }));
     expect(ai.open || toolbox.open).toBe(false);
@@ -403,6 +410,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect((await screen.findByTestId("create-grand-atelier")).textContent).not.toMatch(/[가-힣]/u);
     const guide = screen.getByTestId("create-start-persona-guide");
     expect(guide.textContent).not.toMatch(/[가-힣]/u);
+    openToolbox();
     fireEvent.click(screen.getByTestId("create-start-section-pipeline"));
     const pipeline = screen.getByTestId("create-rea-story-pipeline");
     expect(pipeline.textContent).not.toMatch(/[가-힣]/u);
@@ -421,6 +429,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
 
   it("시작 화면은 48px 목적지 링크 세 개로 구분하고 이동한 화면만 보여 준다", () => {
     renderStartSheet("/create?from=home#start");
+    openToolbox();
     const navigation = screen.getByRole("navigation", { name: "다른 시작 화면" });
     const links = within(navigation).getAllByRole("link");
     expect(links).toHaveLength(3);
@@ -479,6 +488,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     renderStartSheet("/create");
     expect(screen.getByRole("link", { name: "최근 작품 이어서 작업" }).getAttribute("href")).toContain("/studio/p/newer");
     expect(screen.queryByRole("link", { name: "오래된 작품 이어서 작업" })).toBeNull();
+    openToolbox();
     fireEvent.click(screen.getByTestId("create-start-section-continue"));
     expect(screen.getByRole("link", { name: "오래된 작품 이어서 작업" })).toBeTruthy();
     expect(screen.getByTestId("location").textContent).toBe("/create?section=continue");
@@ -544,6 +554,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     renderStartSheet("/create");
     const heading = screen.getByRole("heading", { level: 1, name: "무엇을 만들까요?" });
     expect(document.activeElement).not.toBe(heading);
+    openToolbox();
     fireEvent.click(screen.getByRole("link", { name: "제작 도구" }));
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "제작 단계와 도구" }));
     fireEvent.click(screen.getByRole("link", { name: "작품 시작으로 돌아가기" }));
@@ -553,6 +564,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
 
   it("구역 이동 뒤 브라우저 Back으로 추천 시작과 URL을 함께 복원한다", async () => {
     renderStartSheet("/create?from=home", <HistoryBack />);
+    openToolbox();
     fireEvent.click(screen.getByTestId("create-start-section-pipeline"));
     expect(screen.getByTestId("location").textContent).toBe("/create?from=home&section=pipeline");
     expect(screen.queryByTestId("create-start-persona-guide")).toBeNull();
@@ -566,7 +578,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
   it("기본 이야기 선택은 전달받은 아이디어와 주제를 잃지 않는다", () => {
     const idea = "달에서 길 잃은 로봇";
     renderStartSheet(`/create?topic=free-story&idea=${encodeURIComponent(idea)}`);
-    const href = screen.getByRole("link", { name: "이야기 시작" }).getAttribute("href");
+    const href = screen.getByRole("link", { name: "이야기" }).getAttribute("href");
     const query = new URL(href ?? "", "http://localhost").searchParams;
     expect(query.get("intent")).toBe("my-story");
     expect(query.get("topic")).toBe("free-story");
@@ -675,13 +687,13 @@ describe("CreateStartPage — \"바로 그리기\"는 어디서나 같은 일", 
   const location = () => screen.getByTestId("location").textContent ?? "";
   const projects = () => readStudioProjectLibrary(window.localStorage).projects;
 
-  it("첫 화면과 펼친 규격 목록을 통틀어 \"바로 그리기\" 이름의 조작은 새 웹툰을 여는 하나뿐이다", async () => {
+  it("첫 화면과 펼친 규격 목록을 통틀어 \"그리기\" 이름의 조작은 새 웹툰을 여는 하나뿐이다", async () => {
     renderStartSheet("/create");
     openToolbox();
     fireEvent.click(screen.getByText("규격·제작 도구"));
     await screen.findByTestId("create-grand-atelier-presets");
     const named = [...screen.queryAllByRole("button"), ...screen.queryAllByRole("link")]
-      .filter((control) => /바로 그리기/u.test(control.textContent ?? ""));
+      .filter((control) => /^그리기$/u.test(control.textContent ?? ""));
     expect(named).toHaveLength(1);
     expect(named[0]?.tagName).toBe("BUTTON");
     expect(projects()).toHaveLength(0);

@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown, FileUp, LayoutTemplate, Shapes } from "lucide-react";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -6,8 +6,10 @@ import { WorkflowIllustration } from "@/shared/components/site-experience/Workfl
 import type { WorkflowVisual } from "@/shared/components/site-experience/workflow-illustration";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import Link from "@/shared/navigation/router-link";
 import { CloudCreditHubDisclosure } from "../generative/CloudCreditHubDisclosure";
 import { CreateStartGrandAtelierSection } from "./CreateStartGrandAtelierSection";
+import { CreateStartDestinations } from "./CreateStartDestinations";
 
 const AiComposer = lazyRetry(
   () => import("../ai-quick-blueprint/AiQuickBlueprintComposer").then((module) => ({ default: module.AiQuickBlueprintComposer })),
@@ -45,12 +47,13 @@ function ToolSection({ title, kind, testId, children, requested = false, anchorR
   </details>;
 }
 
-export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, composerAnchorRequested, locale }: {
+export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, composerAnchorRequested, locale, children }: {
   readonly storyHref: string;
   readonly initialIdea: string;
   readonly requestComposer: boolean;
   readonly composerAnchorRequested: boolean;
   readonly locale: "ko" | "en";
+  readonly children?: ReactNode | ((open: boolean) => ReactNode);
 }) {
   const bt = useBilingual("CreateStartToolbox");
   const [open, setOpen] = useState(requestComposer);
@@ -67,11 +70,22 @@ export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, co
     if (event.currentTarget.open) setActivated(true);
   }}>
     <summary>
-      <WorkflowIllustration kind="assets" decorative />
-      <span>{bt("더 많은 도구", "More tools")}</span>
+      <Shapes size={20} aria-hidden="true" />
+      <span>{bt("도구", "Tools")}</span>
       <ChevronDown size={18} aria-hidden="true" />
     </summary>
     {activated ? <div className="create-start-toolbox-body">
+      <nav className="create-start-secondary" aria-label={bt("자료로 시작하기", "Start with materials")}>
+        <Link href="/studio/templates" className="ink-arrow min-h-11 [word-break:keep-all]">
+          <span className="create-start-secondary-label"><LayoutTemplate size={18} aria-hidden="true" />{bt("템플릿", "Templates")}</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+        <Link href="/studio/import" className="ink-arrow min-h-11 [word-break:keep-all]">
+          <span className="create-start-secondary-label"><FileUp size={18} aria-hidden="true" />{bt("가져오기", "Import")}</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </nav>
+      <CreateStartDestinations />
       <ToolSection title={bt("규격·제작 도구", "Formats & tools")} kind="assets" testId="create-atelier-disclosure">
         <CreateStartGrandAtelierSection storyHref={storyHref} />
       </ToolSection>
@@ -86,6 +100,7 @@ export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, co
         </Suspense>
       </ToolSection>
       <CloudCreditHubDisclosure dataTestId="create-cloud-credit-hub" defaultPrompt={initialIdea} className="mt-2" />
+      {typeof children === "function" ? children(open) : children}
     </div> : null}
   </details>;
 }

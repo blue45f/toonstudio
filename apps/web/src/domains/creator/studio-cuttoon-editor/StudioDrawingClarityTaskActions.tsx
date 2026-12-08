@@ -1,13 +1,16 @@
-import { ArrowLeft, ArrowUpRight, Search } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChevronDown, Search } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
 import { StudioMobileQuickModeSlot } from "./StudioMobileQuickModeSlot";
 import { splitStudioMainMenuSections } from "../studio-main-menu-model";
 import type { StudioMainMenuItem } from "../studio-main-menu-model";
 import type { StudioDrawingClarityAction, StudioDrawingClarityQuickAction } from "./StudioDrawingClarityMore";
+
+import "./StudioDrawingTaskActions.css";
 
 const TASKS = [
   { id: "document", ko: "원고와 레이어", en: "Draft and layers", detailKo: "페이지, 미리보기, 레이어, 소재", detailEn: "Pages, previews, layers and assets", ids: ["pages", "preview", "layers", "assets", "history"], art: "storyboard" },
@@ -16,7 +19,14 @@ const TASKS = [
   { id: "workspace", ko: "화면과 도움말", en: "Display and help", detailKo: "작업 배치, 사용 방법, 문제 해결", detailEn: "Workspace, guides and recovery", ids: ["windows", "view", "help", "device", "status"], art: "tools" },
 ] as const;
 
-/** 목적을 고른 뒤 해당 명령만 보여 준다. 실행은 기존 명령과 native 화면 종료에 맡긴다. */
+const DIRECT_TOOLS = [
+  { id: "brush", art: "brushes" },
+  { id: "layers", art: "plan" },
+  { id: "bubble", art: "storyboard" },
+  { id: "assets", art: "assets" },
+] as const;
+
+/** 자주 쓰는 원래 행동은 한 번에 열고, 나머지는 목적이나 검색으로 찾는다. 실행 권위는 기존 native 종료 흐름에 둔다. */
 export function StudioDrawingClarityTaskActions({ actions, filterItems, run, quick = [], quickNode, onQuickNode, quickModeSlot = false }: {
   readonly actions: readonly StudioDrawingClarityAction[];
   readonly filterItems?: readonly StudioMainMenuItem[];
@@ -32,6 +42,7 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
   const bt = useBilingual("studio.drawingClarity");
   const [taskId, setTaskId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [allToolsOpen, setAllToolsOpen] = useState(false);
   const lastTask = useRef<string | null>(null), heading = useRef<HTMLHeadingElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const known = new Set<string>(TASKS.flatMap(task => [...task.ids]));
@@ -41,6 +52,10 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
   const matches = (name: string) => name.normalize("NFKC").toLocaleLowerCase().includes(needle);
   const found = needle ? actions.filter(action => matches(action.label)) : [];
   const filters = needle ? filterItems?.filter(item => matches(item.label)) ?? [] : [];
+  const directTools = DIRECT_TOOLS.flatMap(tool => {
+    const action = actions.find(item => item.id === tool.id);
+    return action ? [{ ...tool, action }] : [];
+  });
   const actionRow = (action: StudioDrawingClarityAction) => <button key={action.id} type="button" data-studio-clarity-action={action.id}
     className="studio-drawing-task-action" onClick={() => run(action)}><span>{action.label}</span><ArrowUpRight size={18} aria-hidden /></button>;
   useLayoutEffect(() => {
@@ -94,9 +109,26 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
         <span>{item.label}{item.disabled && item.unavailableReason ? ` — ${item.unavailableReason}` : ""}</span><ArrowUpRight size={18} aria-hidden />
       </button>)}
       {!found.length && !filters.length && <p role="status">{bt("일치하는 도구나 필터가 없어요.", "No matching tools or filters.")}</p>}
-    </div> : <nav aria-label={bt("원고 도구 목적 고르기", "Choose a draft task")} className="studio-drawing-task-grid">
-      {groups.map(task => <button key={task.id} type="button" className="studio-drawing-task-purpose"
-        data-drawing-task-category={task.id} onClick={() => setTaskId(task.id)}><StudioToolArtwork tool={task.art} className="studio-drawing-task-art" /><strong>{bt(task.ko, task.en)}</strong><span>{bt(task.detailKo, task.detailEn)}</span></button>)}
-    </nav>}
+    </div> : <>
+      {directTools.length > 0 ? <div role="group" aria-label={bt("바로 여는 그리기 도구", "Open drawing tools")}
+        className="studio-drawing-direct-tools">
+        {directTools.map(({ id, art, action }) => <button key={id} type="button"
+          className="studio-drawing-direct-tool" data-studio-clarity-action={id} data-studio-drawing-shortcut={id}
+          onClick={() => run(action)}>
+          <WorkflowIllustration kind={art} decorative className="studio-drawing-direct-art" />
+          <span className="studio-drawing-direct-caption"><span>{action.label}</span><ArrowUpRight size={17} aria-hidden /></span>
+        </button>)}
+      </div> : null}
+      <details className="studio-drawing-all-tools" open={allToolsOpen}
+        onToggle={event => setAllToolsOpen(event.currentTarget.open)}>
+        <summary><span>{bt("모든 원고 도구", "All draft tools")}</span><ChevronDown size={18} aria-hidden /></summary>
+        <nav aria-label={bt("원고 도구 목적 고르기", "Choose a draft task")} className="studio-drawing-task-grid">
+          {groups.map(task => <button key={task.id} type="button" className="studio-drawing-task-purpose"
+            data-drawing-task-category={task.id} onClick={() => { setAllToolsOpen(true); setTaskId(task.id); }}>
+            <StudioToolArtwork tool={task.art} className="studio-drawing-task-art" /><strong>{bt(task.ko, task.en)}</strong>
+          </button>)}
+        </nav>
+      </details>
+    </>}
   </div>;
 }

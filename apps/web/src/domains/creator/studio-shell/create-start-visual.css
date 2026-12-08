@@ -1,4 +1,4 @@
-/* 목적을 먼저 알아보는 시작 화면. 실제 원고와 작성 중인 도구의 상태는 각 컴포넌트가 맡는다. */
+/* 한 장의 그림과 한 가지 행동. 생성·복구·진행 상태의 권위는 각 컴포넌트에 둔다. */
 .create-start-choice-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
@@ -6,27 +6,52 @@
 
 :root[data-design-theme] .route-stage .create-start-choice,
 .create-start-choice {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: block;
+  min-width: 0;
   min-height: 0;
-  padding: 14px;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  background: var(--color-panel);
+  box-shadow: none;
   transform: none;
   overflow: visible;
 }
 
-.create-start-choice-copy { flex: 1; gap: 16px; }
-.create-start-choice-text { gap: 5px; }
-.create-start-choice h2 { margin: 0; font-size: 1.25rem; line-height: 1.35; }
-.create-start-choice-description { margin: 0; font-size: 0.8125rem; line-height: 1.5; }
-.create-start-choice-media {
-  order: -1;
+.create-start-choice-select {
+  display: flex;
   width: 100%;
-  height: 128px;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--color-fg);
+  cursor: pointer;
+  text-align: start;
+  text-decoration: none;
+  touch-action: manipulation;
+  overflow: hidden;
+}
+
+.create-start-choice-select:disabled { cursor: wait; opacity: 0.7; }
+.create-start-choice-select:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
+.create-start-choice-select:hover:not(:disabled) { background: var(--color-raised); }
+.create-start-choice:has(.create-start-choice-select:focus-visible),
+.create-start-choice:has(.create-start-choice-select:hover:not(:disabled)) { border-color: var(--choice-pigment); }
+
+.create-start-choice-media {
+  display: block;
+  order: 0;
+  width: 100%;
+  height: clamp(136px, 31vw, 320px);
   min-height: 0;
   aspect-ratio: auto;
-  background: transparent;
   border: 0;
+  border-radius: 0;
+  background: transparent;
   outline: 0;
   box-shadow: none;
 }
@@ -39,27 +64,43 @@
   filter: none;
 }
 .create-start-choice:hover .create-start-choice-art { transform: none; }
-.create-start-choice-action { width: 100%; min-width: 0; min-height: 48px; gap: 6px; padding: 10px 6px; font-size: 0.875rem; word-break: keep-all; }
-.create-start-choice-action > svg { flex-shrink: 0; }
-.create-start-choice-error { word-break: keep-all; overflow-wrap: anywhere; }
-.create-start-quick-grid { margin-top: 12px; }
-.create-start-secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.create-start-secondary a { gap: 6px; padding: 12px; font-size: 0.8125rem; }
+.create-start-choice-label {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-line);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.create-start-choice-label > svg { flex-shrink: 0; }
+.create-start-choice-drawing .create-start-choice-label { background: var(--color-accent); color: var(--color-on-accent); border-color: transparent; }
+.create-start-choice-error { margin: 12px; word-break: keep-all; overflow-wrap: anywhere; }
+.create-start-choice-grid + .create-start-recent { margin-top: 16px; margin-bottom: 0; }
+
+.create-start-quick-grid { margin-top: 16px; }
+.create-start-secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.create-start-secondary a { gap: 6px; padding: 12px; font-size: 0.875rem; }
 .create-start-secondary-label { gap: 8px; }
 
 .create-start-destinations {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 24px;
+  margin-block: 16px;
 }
 .create-start-destination {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
   min-width: 0;
   min-height: 44px;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   padding: 10px 4px;
   border: 1px solid transparent;
   border-radius: var(--site-control-radius, 10px);
@@ -71,24 +112,21 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.create-start-destination > .workflow-illustration { height: 72px; aspect-ratio: auto; }
+.create-start-destination > .workflow-illustration { height: 88px; aspect-ratio: auto; }
 .create-start-destination:hover { border-color: var(--color-line); background: var(--color-raised); }
 .create-start-destination:focus-visible,
-.create-start-toolbox summary:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-}
+.create-start-toolbox summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 
 .create-start-toolbox { margin-top: 20px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-panel); }
 .create-start-toolbox summary {
   display: flex;
+  min-height: 56px;
   align-items: center;
   gap: 12px;
-  min-height: 64px;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: 12px;
   color: var(--color-fg);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   list-style: none;
   cursor: pointer;
@@ -99,38 +137,30 @@
 .create-start-toolbox summary > .workflow-illustration { width: 64px; height: 48px; flex-shrink: 0; }
 .create-start-toolbox summary > span:not(.workflow-illustration) { flex: 1; }
 .create-start-toolbox summary > svg { flex-shrink: 0; }
-.create-start-toolbox[open] > summary > svg,
-.create-start-tool-section[open] > summary > svg { transform: rotate(180deg); }
+.create-start-toolbox[open] > summary > svg:last-child,
+.create-start-tool-section[open] > summary > svg:last-child { transform: rotate(180deg); }
 .create-start-toolbox-body { padding: 4px 12px 12px; border-top: 1px solid var(--color-line); }
 .create-start-tool-section + .create-start-tool-section { border-top: 1px solid var(--color-line); }
 .create-start-tool-body { min-width: 0; padding: 12px 4px 20px; }
-.create-start-learning { margin-top: 24px; }
+.create-start-learning { margin-top: 20px; }
 .create-start-learning-row > summary { gap: 12px; padding: 8px 0; }
 .create-start-learning-row > summary > .workflow-illustration { display: block; width: 64px; height: 48px; flex: 0 0 64px; }
 .create-start-learning-heading h2 { font-size: 0.875rem; }
 
 @media (min-width: 640px) {
-  .create-start-choice-grid { gap: 20px; }
-  :root[data-design-theme] .route-stage .create-start-choice,
-  .create-start-choice { padding: 22px; }
-  .create-start-choice-media { height: 184px; }
-  .create-start-choice h2 { font-size: 1.625rem; }
-  .create-start-choice-description { font-size: 0.9375rem; }
-  .create-start-choice-action { min-height: 48px; font-size: 0.9375rem; }
+  .create-start-choice-grid { gap: 24px; }
+  .create-start-choice-label { min-height: 64px; padding: 16px 24px; font-size: 1.375rem; }
   .create-start-destinations { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-  .create-start-destination > .workflow-illustration { height: 88px; }
-}
-
-@media (min-width: 1024px) {
-  :root[data-design-theme] .route-stage .create-start-choice,
-  .create-start-choice { flex-direction: row; align-items: center; gap: 20px; padding: 24px; }
-  .create-start-choice-copy { flex: 1; min-width: 0; gap: 24px; }
-  .create-start-choice-media { order: 0; flex: 0 1 46%; height: 204px; }
-  .create-start-choice-action { width: 100%; min-width: 0; padding: 12px 16px; }
+  .create-start-destination > .workflow-illustration { height: 112px; }
+  .create-start-toolbox-body { padding: 8px 20px 20px; }
 }
 
 @media (forced-colors: active) {
+  .create-start-choice,
   .create-start-destination,
   .create-start-toolbox { border: 1px solid CanvasText; }
-  .create-start-choice-media > .workflow-illustration { border: 0; }
+  .create-start-choice-label { border-top: 1px solid CanvasText; }
+  .create-start-choice-drawing .create-start-choice-label { color: ButtonText; background: ButtonFace; }
+  .create-start-choice-media > .workflow-illustration { border: 0; visibility: visible; }
+  .create-start-choice-select:focus-visible { outline-color: Highlight; }
 }

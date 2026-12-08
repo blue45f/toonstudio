@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const CSS = readFileSync(resolve(__dirname, "create-start-mobile-first.css"), "utf8");
+const CSS = readFileSync(resolve(__dirname, "create-start-visual.css"), "utf8");
 
 function ruleBody(selector: string): string | null {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
@@ -12,16 +12,12 @@ function ruleBody(selector: string): string | null {
 }
 
 describe("/create 시작 카드 강조", () => {
-  it("채운 강조는 '바로 그리기'(그림 카드) 하나이고 이야기 카드 단추는 외곽선 보조다", () => {
-    const base = ruleBody(".create-start-choice-action");
-    expect(base).toMatch(/background:\s*var\(--color-accent\)/u);
-
-    const story = ruleBody(".create-start-choice-story .create-start-choice-action");
-    expect(story).not.toBeNull();
-    expect(story).toMatch(/background:\s*var\(--color-card\)/u);
-    expect(story).toMatch(/border-color:\s*var\(--color-line-strong\)/u);
-
-    // 그림 카드 단추를 보조로 덮어쓰는 규칙이 남아 있으면 강조가 다시 뒤집힌다.
-    expect(CSS).not.toMatch(/\.create-start-choice-drawing\s+\.create-start-choice-action/u);
+  it("그리기 한 곳만 채운 강조를 쓰고 전체 카드의 키보드 초점을 구분한다", () => {
+    const drawing = ruleBody(".create-start-choice-drawing .create-start-choice-label");
+    expect(drawing).toMatch(/background:\s*var\(--color-accent\)/u);
+    expect(drawing).toMatch(/color:\s*var\(--color-on-accent\)/u);
+    expect(ruleBody(".create-start-choice-select")).toMatch(/background:\s*transparent/u);
+    expect(ruleBody(".create-start-choice-select:focus-visible")).toMatch(/outline:\s*3px solid var\(--color-accent\)/u);
+    expect(CSS).not.toMatch(/\.create-start-choice-story\s+\.create-start-choice-label\s*\{[^}]*background:\s*var\(--color-accent\)/u);
   });
 });

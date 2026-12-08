@@ -3,10 +3,6 @@ import { Suspense, useState } from "react";
 
 import { STUDIO_DRAW_SHAPE_PICKER_KINDS } from "./brush/studio-draw-hud";
 import {
-  STUDIO_BRUSH_SIZE_RANGE,
-  STUDIO_BRUSH_OPACITY_RANGE,
-} from "./brush/studio-draw-ux";
-import {
   studioSubToolPaletteCategoryById,
   studioSubToolPalettePresetById,
 } from "./brush/studio-sub-tool-palette-data";
@@ -22,7 +18,7 @@ import {
 } from "./studio-page-lazy-ui";
 import { QUICKSHAPE_KIND_LABELS } from "./studio-quickshape-labels";
 import { StudioBrushMutatorControls } from "./brush/StudioBrushMutatorControls";
-import { StudioBrushSizePresetGrid } from "./StudioBrushSizePresetGrid";
+import { StudioInspectorBrushEssentials } from "./StudioInspectorBrushEssentials";
 import { StudioHokusaiNaturalMediaInspectorMount } from "./StudioHokusaiNaturalMediaInspectorMount";
 import { StudioInspectorDrawModeControls } from "./StudioInspectorDrawModeControls";
 import {
@@ -45,6 +41,7 @@ import type { DrawEl, El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
@@ -92,6 +89,7 @@ export function StudioInspectorDrawingSection({
   model: StudioInspectorAsideModel;
 }) {
   const t = useT();
+  const bt = useBilingual("studio.brushEssentials");
   const { proDrawPrefs, toggleProDrawFavorite } = useStudioProDrawPrefs();
   const [eyedropperPanelOpen, setEyedropperPanelOpen] = useState(false);
   const [vectorLinePanelOpen, setVectorLinePanelOpen] = useState(false);
@@ -442,111 +440,83 @@ export function StudioInspectorDrawingSection({
                 </>
               )}
 
-              {/* 크기 슬라이더 */}
-              <div className="space-y-1.5 pt-1.5 border-t border-line/35">
+              <div className="space-y-3 border-t border-line/35 pt-3">
+                <StudioInspectorBrushEssentials
+                  showSize={drawMode !== "pixel"}
+                  strokeWidth={strokeWidth}
+                  opacity={brushOpacity}
+                  recentSizes={recentBrushSizes}
+                  onSizeChange={setStrokeWidth}
+                  onSizeInteractionEnd={rememberRecentBrushSize}
+                  onPresetCommit={commitBrushSizePreset}
+                  onOpacityChange={setBrushOpacity}
+                />
                 {drawMode !== "pixel" ? (
-                  <div className="space-y-1.5">
-                    <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-                      <span>크기</span>
-                      <span className="flex items-center gap-1.5">
-                        <input
-                          type="range"
-                          min={STUDIO_BRUSH_SIZE_RANGE.min}
-                          max={STUDIO_BRUSH_SIZE_RANGE.max}
-                          value={strokeWidth}
-                          onChange={(e) => setStrokeWidth(Number(e.target.value))}
-                          onPointerUp={(e) => rememberRecentBrushSize(Number(e.currentTarget.value))}
-                          className="w-24 accent-accent cursor-pointer"
+                  <details data-studio-brush-precision="true" className="border-t border-line/50 [word-break:keep-all]">
+                    <summary className="list-item min-h-11 cursor-pointer py-3 text-sm font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                      {bt("질감·촉 설정", "Texture and tip")}
+                    </summary>
+                    <div className="space-y-3 pb-2">
+                      <StudioBrushMutatorControls
+                        strokeWidth={strokeWidth}
+                        tipAngle={tipAngle}
+                        color={color}
+                        onStrokeWidth={(next) => {
+                          setStrokeWidth(next);
+                          rememberRecentBrushSize(next);
+                        }}
+                        onTipAngle={setTipAngle}
+                        onColor={setColor}
+                      />
+                      {/* 스탬프 브러시 세부 조절(흐름·경도·최소 굵기) — 스탬프 계열 선택 시에만 노출 */}
+                      {drawMode !== "pixel" && stampTuning
+                        ? (
+                          [
+                            { key: "flow", label: "흐름" },
+                            { key: "hardness", label: "경도" },
+                            { key: "minSize", label: "최소 굵기" },
+                          ] as const
+                        ).map((item) => (
+                          <label
+                            key={item.key}
+                            className="flex items-center justify-between gap-2 text-sm text-fg-2"
+                          >
+                            <span>{item.label}</span>
+                            <span className="flex items-center gap-1.5">
+                              <input
+                                type="range"
+                                min={0}
+                                max={100}
+                                step={1}
+                                value={Math.round(stampTuning[item.key] * 100)}
+                                onChange={(e) =>
+                                  setStampTuning({
+                                    ...stampTuning,
+                                    [item.key]: Number(e.target.value) / 100,
+                                  })}
+                                className="min-h-11 w-24 min-w-0 accent-accent cursor-pointer"
+                              />
+                              <span className="w-8 text-right text-xs tabular-nums text-fg-3">
+                                {Math.round(stampTuning[item.key] * 100)}%
+                              </span>
+                            </span>
+                          </label>
+                        ))
+                        : null}
+
+                      <Suspense fallback={null}>
+                        <StudioBrushTextureSpacingComparisonCard
+                          brushId={brush}
+                          strokeWidth={strokeWidth}
+                          color={color}
+                          spacingRatio={brushDynamics.spacingRatio}
+                          grainAmount={brushDynamics.grain?.amount ?? 0.32}
+                          onSpacingRatioChange={(nextRatio) =>
+                            setBrushDynamics({ ...brushDynamics, spacingRatio: nextRatio })}
                         />
-                        <span className="w-8 text-right text-xs tabular-nums text-fg-3">{strokeWidth}px</span>
-                      </span>
-                    </label>
-                    {/* CSP식 클릭 크기 프리셋 — 슬라이더와 같은 strokeWidth 하나만 갱신한다.
-                        브러시 `[`·`]` 단축키(brush.size-decrease/increase)와 공존. */}
-                    <StudioBrushSizePresetGrid
-                      activeSize={strokeWidth}
-                      recentSizes={recentBrushSizes}
-                      onCommit={commitBrushSizePreset}
-                    />
-                    <StudioBrushMutatorControls
-                      strokeWidth={strokeWidth}
-                      tipAngle={tipAngle}
-                      color={color}
-                      onStrokeWidth={(next) => {
-                        setStrokeWidth(next);
-                        rememberRecentBrushSize(next);
-                      }}
-                      onTipAngle={setTipAngle}
-                      onColor={setColor}
-                    />
-                  </div>
-                ) : null}
-
-                {/* 불투명도 슬라이더 — 요소 인스펙터와 같은 명칭을 쓴다(V5 §15 "모드가 달라도 동일 명칭"). */}
-                <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-                  <span>불투명도</span>
-                  <span className="flex items-center gap-1.5">
-                    <input
-                      type="range"
-                      min={STUDIO_BRUSH_OPACITY_RANGE.min * 100}
-                      max={STUDIO_BRUSH_OPACITY_RANGE.max * 100}
-                      step={1}
-                      value={Math.round(brushOpacity * 100)}
-                      onChange={(e) => setBrushOpacity(Number(e.target.value) / 100)}
-                      className="w-24 accent-accent cursor-pointer"
-                    />
-                    <span className="w-8 text-right text-xs tabular-nums text-fg-3">{Math.round(brushOpacity * 100)}%</span>
-                  </span>
-                </label>
-
-                {/* 스탬프 브러시 세부 조절(흐름·경도·최소 굵기) — 스탬프 계열 선택 시에만 노출 */}
-                {drawMode !== "pixel" && stampTuning
-                  ? (
-                    [
-                      { key: "flow", label: "흐름" },
-                      { key: "hardness", label: "경도" },
-                      { key: "minSize", label: "최소 굵기" },
-                    ] as const
-                  ).map((item) => (
-                    <label
-                      key={item.key}
-                      className="flex items-center justify-between gap-2 text-sm text-fg-2"
-                    >
-                      <span>{item.label}</span>
-                      <span className="flex items-center gap-1.5">
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          step={1}
-                          value={Math.round(stampTuning[item.key] * 100)}
-                          onChange={(e) =>
-                            setStampTuning({
-                              ...stampTuning,
-                              [item.key]: Number(e.target.value) / 100,
-                            })}
-                          className="w-24 accent-accent cursor-pointer"
-                        />
-                        <span className="w-8 text-right text-xs tabular-nums text-fg-3">
-                          {Math.round(stampTuning[item.key] * 100)}%
-                        </span>
-                      </span>
-                    </label>
-                  ))
-                  : null}
-
-                {drawMode !== "pixel" ? (
-                  <Suspense fallback={null}>
-                    <StudioBrushTextureSpacingComparisonCard
-                      brushId={brush}
-                      strokeWidth={strokeWidth}
-                      color={color}
-                      spacingRatio={brushDynamics.spacingRatio}
-                      grainAmount={brushDynamics.grain?.amount ?? 0.32}
-                      onSpacingRatioChange={(nextRatio) =>
-                        setBrushDynamics({ ...brushDynamics, spacingRatio: nextRatio })}
-                    />
-                  </Suspense>
+                      </Suspense>
+                    </div>
+                  </details>
                 ) : null}
 
                 {drawMode === "pen" && (

@@ -34,6 +34,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function StudioInspectorDisabledReasons({
   reasons,
@@ -91,14 +92,25 @@ export function StudioInspectorCurrentBrushSummary({
   onCloneCurrentPreset?: () => void;
   onRestorePresetDefaults?: () => void;
 }) {
+  const bt = useBilingual("studio.brushSummary");
   const effectiveLabel = activeUserBrushName ?? brushName;
+  const management = onCloneCurrentPreset || onRestorePresetDefaults ? (
+    <div role="group" aria-label={bt("브러시 프리셋 빠른 관리", "Brush preset actions")} className="mt-2 grid grid-cols-2 gap-1.5">
+      {onCloneCurrentPreset ? <button type="button" data-studio-preset-clone-action="true" onClick={onCloneCurrentPreset}
+        className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        <CopyPlus size={15} aria-hidden />{bt("복제해서 쓰기", "Make a copy")}
+      </button> : null}
+      {onRestorePresetDefaults ? <button type="button" data-studio-preset-restore-action="true" onClick={onRestorePresetDefaults}
+        className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        <RotateCcw size={15} aria-hidden />{bt("원본 복원", "Restore original")}
+      </button> : null}
+    </div>
+  ) : null;
   return (
-    <section
-      aria-label="현재 기본 프리셋 요약"
-      data-studio-inspector-brush-summary="true"
-      className="space-y-1.5"
-    >
+    <section aria-label={bt("현재 기본 프리셋 요약", "Current brush preset")} data-studio-inspector-brush-summary="true"
+      className="space-y-1.5 [word-break:keep-all]">
       <StudioActiveBrushSummary
+        compact
         brushId={brushId}
         brushName={effectiveLabel}
         color={color}
@@ -108,70 +120,20 @@ export function StudioInspectorCurrentBrushSummary({
         strokeWidth={strokeWidth}
         tipAngle={tipAngle}
         tipRoundness={tipRoundness}
-        label={activeUserBrushName ? "현재 사용자 프리셋" : "현재 기본 프리셋"}
-        trailing={onToggleFavorite ? (
-          <button
-            type="button"
-            onClick={onToggleFavorite}
-            aria-pressed={isFavorite}
-            aria-label={isFavorite ? `${effectiveLabel} 즐겨찾기 해제` : `${effectiveLabel} 즐겨찾기`}
-            className={cn(
-              "grid size-9 shrink-0 place-items-center rounded-lg border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
-              isFavorite
-                ? "border-accent/55 bg-accent-soft text-accent"
-                : "border-line/75 text-fg-3 hover:bg-raised hover:text-fg",
-            )}
-          >
-            <Bookmark size={14} fill={isFavorite ? "currentColor" : "none"} aria-hidden />
-          </button>
-        ) : undefined}
+        label={activeUserBrushName ? bt("내 브러시", "My brush") : bt("브러시", "Brush")}
+        detailActions={management}
+        detailsLabel={management ? bt("브러시 정보·관리", "Brush details and presets") : undefined}
+        trailing={onToggleFavorite ? <button type="button" onClick={onToggleFavorite} aria-pressed={isFavorite}
+          aria-label={isFavorite ? bt(`${effectiveLabel} 즐겨찾기 해제`, `Unfavorite ${effectiveLabel}`) : bt(`${effectiveLabel} 즐겨찾기`, `Favorite ${effectiveLabel}`)}
+          className={cn("grid size-11 shrink-0 place-items-center rounded-lg border focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+            isFavorite ? "border-accent/55 bg-accent-soft text-accent" : "border-line/75 text-fg-3 hover:bg-raised hover:text-fg")}>
+          <Bookmark size={17} fill={isFavorite ? "currentColor" : "none"} aria-hidden />
+        </button> : undefined}
       />
-      {(onCloneCurrentPreset || onRestorePresetDefaults) ? (
-        <div
-          role="group"
-          aria-label="브러시 프리셋 빠른 관리"
-          className="grid grid-cols-2 gap-1.5 px-0.5"
-        >
-          {onCloneCurrentPreset ? (
-            <button
-              type="button"
-              data-studio-preset-clone-action="true"
-              onClick={onCloneCurrentPreset}
-              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <CopyPlus size={12} aria-hidden />
-              사용자 복제
-            </button>
-          ) : null}
-          {onRestorePresetDefaults ? (
-            <button
-              type="button"
-              data-studio-preset-restore-action="true"
-              onClick={onRestorePresetDefaults}
-              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <RotateCcw size={12} aria-hidden />
-              원본 복원
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-      <div className="flex items-center justify-between gap-2 px-1">
-        <p className="min-w-0 text-xs leading-relaxed text-fg-3">
-          하단 빠른 바와 같은 브러시 목록을 써요. 선화, 번짐, 에어 모두 크기, 농도, 색을 다루는 방법은 같아요.
-        </p>
-        {onOpenBrushCatalog ? (
-          <button
-            type="button"
-            onClick={(event) => onOpenBrushCatalog(event.currentTarget)}
-            aria-haspopup="dialog"
-            className="hidden min-h-9 shrink-0 items-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/40 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:inline-flex"
-          >
-            <LayoutGrid size={13} aria-hidden />
-            기본 브러시
-          </button>
-        ) : null}
-      </div>
+      {onOpenBrushCatalog ? <button type="button" onClick={(event) => onOpenBrushCatalog(event.currentTarget)} aria-haspopup="dialog"
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        <LayoutGrid size={16} aria-hidden />{bt("브러시 바꾸기", "Change brush")}
+      </button> : null}
     </section>
   );
 }
