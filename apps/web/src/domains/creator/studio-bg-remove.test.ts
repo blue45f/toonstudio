@@ -503,7 +503,7 @@ describe("MediaPipe adapter and legacy wrapper", () => {
     });
     expect(mediaPipeMocks.createFromOptions).not.toHaveBeenCalled();
     expect(extracted.receipt).toMatchObject({
-      providerVersion: "1.2.3",
+      providerVersion: "1.3.0",
       activeDelegate: "GPU",
       attemptedDelegates: ["GPU"],
       imageUpload: false,

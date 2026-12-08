@@ -12,11 +12,11 @@ function packageRecord(name, version = "4.0.536") {
 }
 
 describe("Remotion production license boundary", () => {
-  it("maps only the reviewed 4.0.536 packages onto the custom license", () => {
+  it.each(["4.0.536", "4.0.548"])("maps the reviewed %s packages onto the custom license", (version) => {
     const inventory = parsePnpmLicenseInventory(JSON.stringify({
       Unknown: [
-        packageRecord("@remotion/player"),
-        packageRecord("remotion"),
+        packageRecord("@remotion/player", version),
+        packageRecord("remotion", version),
       ],
     }));
 
@@ -28,12 +28,12 @@ describe("Remotion production license boundary", () => {
       {
         name: "@remotion/player",
         license: "Remotion License",
-        versions: ["4.0.536"],
+        versions: [version],
       },
       {
         name: "remotion",
         license: "Remotion License",
-        versions: ["4.0.536"],
+        versions: [version],
       },
     ]);
   });
