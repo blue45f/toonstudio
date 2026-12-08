@@ -167,11 +167,13 @@ describe("scatter count identity (pre-change golden fingerprints)", () => {
    */
   it("keeps every preset, variant and pack brush byte-identical across settings, planners and render plans", () => {
     const expected: Readonly<Record<string, string>> = identityBaseline.entries;
-    // Plan digests depend on V8's Math implementation, so both supported runtimes were captured
-    // from the same unmodified main: column 1 = V8 12 (Node 22), column 2 = V8 13 (Node 24, CI).
+    // The same V8 version rounds Math results differently on Darwin arm64 and Linux x64.
+    // Preserve each raw fingerprint; do not quantize planner output or replace an existing column.
     const v8Major = process.versions.v8.split(".")[0];
-    const planColumn = v8Major === "12" ? 1 : v8Major === "13" ? 2 : null;
-    expect(planColumn, `no captured baseline for V8 ${process.versions.v8}`).not.toBeNull();
+    const runtime = `${v8Major}/${process.platform}/${process.arch}`;
+    const capturedColumns: Readonly<Record<string, number>> = identityBaseline.runtimePlanColumns;
+    const planColumn = v8Major === "12" ? 1 : capturedColumns[runtime] ?? null;
+    expect(planColumn, `no captured baseline for V8 ${process.versions.v8} on ${process.platform}/${process.arch}`).not.toBeNull();
     const compared = new Map<string, number>();
     const changed: Record<string, string> = {};
     for (const [key, brushId, settings] of catalogue()) {
