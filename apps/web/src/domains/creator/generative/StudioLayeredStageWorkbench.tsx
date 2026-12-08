@@ -363,7 +363,7 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
             ?? bt("상업 이용 권한은 원고와 생성 제공자의 약관을 따르며 여기서 임의로 부여하지 않아요.", "Commercial rights depend on the artwork and provider terms; this workbench does not grant them.")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <input ref={fileInputRef} type="file" accept=".psd,.psb,image/png,image/jpeg,image/webp" className="sr-only"
+          <input ref={fileInputRef} type="file" accept=".psd,.psb,image/png,image/jpeg,image/webp" hidden
             onChange={(event) => { const file = event.target.files?.[0]; if (file) importFile(file); event.currentTarget.value = ""; }} />
           <button type="button" className={BUTTON} disabled={locked} onClick={() => fileInputRef.current?.click()}>
             <FileUp size={14} aria-hidden="true" />{bt("원고·PSD 가져오기", "Import artwork or PSD")}</button>
