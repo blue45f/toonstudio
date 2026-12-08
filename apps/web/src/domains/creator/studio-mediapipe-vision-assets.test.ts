@@ -16,7 +16,7 @@ describe("Studio 공용 MediaPipe Vision 자산", () => {
       loadNoSimd,
     })).resolves.toEqual({
       variant: "simd",
-      providerVersion: "1.2.3",
+      providerVersion: "1.3.0",
       fileset: SIMD,
       selectionSource: "simd-capability-probe",
       attemptedVariants: ["simd"],
