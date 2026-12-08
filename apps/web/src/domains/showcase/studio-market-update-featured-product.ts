@@ -248,6 +248,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "marker-layer-blend",
+        live: true,
+        title: {
+          ko: "마커 합성은 불투명도를 쌓지 않음",
+          en: "Marker blend does not stack opacity",
+        },
+        detail: {
+          ko: "확장 합성의 마커는 색을 보통처럼 섞고, 불투명도는 위아래 중 더 진한 쪽을 넘지 않는다. 같은 색을 반투명으로 다시 덮어도 더 진해지지 않는다.",
+          en: "Marker in the extended blends mixes color the usual way, and the opacity stays at the stronger of the two layers. Covering the same color again at partial opacity does not make it stronger.",
+        },
+      },
+      {
         id: "propagate-colors",
         live: true,
         title: {

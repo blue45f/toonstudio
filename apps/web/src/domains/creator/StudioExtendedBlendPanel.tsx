@@ -1,6 +1,6 @@
 /**
  * Studio Extended Blend Panel
- * 확장 블렌드 병합 컨트롤 — Canvas globalCompositeOperation 에 없는 포토샵 전용 10모드
+ * 확장 블렌드 병합 컨트롤 — Canvas globalCompositeOperation 에 없는 합성
  * (선형 닷지/선형 번/비비드·선형·핀 라이트/하드 믹스/어두운·밝은 색상/빼기/나누기)를
  * "아래 레이어와 병합" 베이크로 적용한다. Canvas 2D 는 backdrop 픽셀 접근이 없어 라이브
  * 블렌드가 불가능하므로 이 패널의 적용은 항상 파괴적 병합(되돌리기 1스텝)이다.

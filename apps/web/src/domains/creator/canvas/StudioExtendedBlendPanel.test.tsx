@@ -25,23 +25,12 @@ function renderPanel(overrides: Partial<StudioExtendedBlendPanelProps> = {}) {
 }
 
 describe("StudioExtendedBlendPanel", () => {
-  it("10개 모드 칩을 한글 라벨로 모두 렌더링한다", () => {
+  it("모드 칩을 한글 라벨로 모두 렌더링한다", () => {
     renderPanel();
-    for (const label of [
-      "선형 닷지(더하기)",
-      "선형 번",
-      "비비드 라이트",
-      "선형 라이트",
-      "핀 라이트",
-      "하드 믹스",
-      "어두운 색상",
-      "밝은 색상",
-      "빼기",
-      "나누기",
-    ]) {
-      expect(screen.getByRole("button", { name: label })).toBeTruthy();
+    for (const mode of EXTENDED_BLEND_MODES) {
+      expect(screen.getByRole("button", { name: mode.label })).toBeTruthy();
     }
-    expect(EXTENDED_BLEND_MODES).toHaveLength(10);
+    expect(EXTENDED_BLEND_MODES).toHaveLength(11);
   });
 
   it("선택 모드 칩만 aria-pressed 이고, 다른 칩 클릭 시 onModeChange 를 부른다", () => {

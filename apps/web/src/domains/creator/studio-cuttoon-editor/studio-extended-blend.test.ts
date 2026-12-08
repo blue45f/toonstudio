@@ -28,7 +28,7 @@ function blendOpaque(
 }
 
 describe("EXTENDED_BLEND_MODES 카탈로그", () => {
-  it("10개 모드가 지정된 한글 라벨로 존재한다", () => {
+  it("11개 모드가 지정된 한글 라벨로 존재한다", () => {
     expect(EXTENDED_BLEND_MODES.map((mode) => mode.label)).toEqual([
       "선형 닷지(더하기)",
       "선형 번",
@@ -40,8 +40,9 @@ describe("EXTENDED_BLEND_MODES 카탈로그", () => {
       "밝은 색상",
       "빼기",
       "나누기",
+      "마커",
     ]);
-    expect(new Set(EXTENDED_BLEND_MODES.map((mode) => mode.id)).size).toBe(10);
+    expect(new Set(EXTENDED_BLEND_MODES.map((mode) => mode.id)).size).toBe(11);
     for (const mode of EXTENDED_BLEND_MODES) {
       expect(mode.tip.length).toBeGreaterThan(0);
     }
@@ -215,6 +216,15 @@ describe("blendExtended — 결정성·불변성·방어", () => {
     expect([...over.data]).toEqual([...full.data]);
     const under = blendExtended(base, top, "linear-dodge", -3);
     expect([...under.data]).toEqual([...base.data]);
+  });
+
+  it("마커는 색을 섞고 불투명도는 더 진한 쪽을 넘지 않는다", () => {
+    const mixed = blendExtended(pixel(0, 0, 255, 128), pixel(255, 0, 0, 128), "marker", 1);
+    expect(Array.from(mixed.data)).toEqual([170, 0, 85, 128]);
+    const same = blendExtended(pixel(80, 80, 80, 128), pixel(80, 80, 80, 128), "marker", 1);
+    expect(Array.from(same.data)).toEqual([80, 80, 80, 128]);
+    const stronger = blendExtended(pixel(0, 0, 255, 200), pixel(255, 0, 0, 80), "marker", 1);
+    expect(stronger.data[3]).toBe(200);
   });
 
   it("크기가 다르거나 버퍼 길이가 어긋나면 throw", () => {
