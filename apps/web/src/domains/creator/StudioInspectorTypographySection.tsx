@@ -50,6 +50,7 @@ import { useT } from "@/shared/lib/i18n";
 interface StudioInspectorTypographySectionProps {
   selected: TextEl | BubbleEl;
   patchEl: (id: string, patch: Partial<El>) => void;
+  flowShapes?: readonly { id: string; label: string }[];
   recentColors?: readonly string[];
   documentColors?: readonly string[];
   onEnsureRecentColorsLoaded?: () => void;
@@ -73,6 +74,7 @@ function countActiveAppearance(selected: TextEl): number {
 export function StudioInspectorTypographySection({
   selected,
   patchEl,
+  flowShapes = [],
   recentColors = [],
   documentColors = [],
   onEnsureRecentColorsLoaded,
@@ -640,6 +642,30 @@ export function StudioInspectorTypographySection({
                   } as Partial<El>);
                 }}
               />
+            </label>
+          ) : null}
+          {text ? (
+            <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+              <span>도형 안에 글자 흘리기</span>
+              <select
+                aria-label="도형 안에 글자 흘리기"
+                data-testid="text-flow-in-shape"
+                disabled={text.vertical === true}
+                value={text.flowShapeId ?? ""}
+                className="h-11 max-w-[9rem] rounded-md border border-line bg-bg px-2 text-fg"
+                onChange={(event) => {
+                  const next = event.target.value;
+                  patchEl(text.id, { flowShapeId: next || undefined } as Partial<El>);
+                }}
+              >
+                <option value="">없음</option>
+                {text.flowShapeId && !flowShapes.some((shape) => shape.id === text.flowShapeId) ? (
+                  <option value={text.flowShapeId}>없는 도형</option>
+                ) : null}
+                {flowShapes.map((shape) => (
+                  <option key={shape.id} value={shape.id}>{shape.label}</option>
+                ))}
+              </select>
             </label>
           ) : null}
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">

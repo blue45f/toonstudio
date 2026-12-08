@@ -11,7 +11,7 @@ export function StudioTextRangeFormatControls({
 }) {
   const chars = Array.from(text.text);
   const [index, setIndex] = useState(0);
-  const blocked = text.vertical === true || text.wrapInBox === true || text.flowInsideCircle === true || text.text.includes("\n") || chars.length === 0;
+  const blocked = text.vertical === true || text.wrapInBox === true || text.flowInsideCircle === true || Boolean(text.flowShapeId) || text.text.includes("\n") || chars.length === 0;
   const safeIndex = Math.min(index, Math.max(0, chars.length - 1));
   const enlarge = () => {
     if (blocked) return;
