@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 
 import {
   BadGatewayException, BadRequestException, ConflictException, HttpException,
@@ -18,6 +19,7 @@ import { inspectStudioRemoteReferenceImage } from "../creator/studio-remote-refe
 import { MembershipWalletService } from "../membership-wallet/membership-wallet.service";
 import { parseStudioAiIdempotencyKey } from "./studio-ai-idempotency";
 import { maintainLayeredStageClaim } from "./studio-layered-stage-claim";
+import { StudioAiImageNotSentError } from "./studio-ai-image-not-sent-error";
 import { StudioAiImageSchema, type StudioAiImageRequest } from "./studio-ai-image.dto";
 import { StudioAiImageService, type StudioAiImageGenerationResponse } from "./studio-ai-image.service";
 import {
@@ -61,7 +63,7 @@ function classifyFailure(step: LayeredStageJobStep, error: unknown): { state: "f
   const status = error instanceof HttpException ? error.getStatus() : 500;
   const body = error instanceof HttpException ? error.getResponse() : null;
   const code = body && typeof body === "object" && "code" in body && typeof body.code === "string" ? body.code : "GENERATION_FAILED";
-  const safeRetry = status === 429 || [
+  const safeRetry = error instanceof StudioAiImageNotSentError || status === 429 || [
     "FREE_AI_IMAGE_UNAVAILABLE", "LAYERED_STAGE_REFERENCE_UNAVAILABLE",
     "FREE_AI_ADMISSION_UNAVAILABLE", "FREE_AI_USAGE_LEDGER_UNAVAILABLE",
   ].includes(code);
@@ -195,7 +197,7 @@ export class StudioLayeredStageLedgerService {
     if (!anchor && supplied.length === 0 && job.payload.steps.some((item) => item.asset)) {
       throw new BadRequestException("후속 구도에 사용할 PNG/JPEG 참고 이미지가 필요해요.");
     }
-    const references = anchor ? [this.referenceFromAsset(anchor), ...supplied.slice(0, 3)] : supplied;
+    const references = anchor && supplied.length < 4 ? [this.referenceFromAsset(anchor), ...supplied] : supplied;
     const instruction = step.modality === "lineart" ? "clean black line art on white, no color" : "completed full color illustration";
     return this.imageRequest(`Character turnaround: ${step.view} view, ${instruction}. Single full-body character, neutral pose. Keep the same identity, clothing and proportions as the reference. No text or labels.\nCharacter: ${input.characterName}\nDirection: ${input.conversationBrief}`, references);
   }
@@ -215,6 +217,24 @@ export class StudioLayeredStageLedgerService {
     const parsed = StudioAiImageSchema.safeParse({ promptVersion: 1, prompt, ...(references.length ? { references } : {}) });
     if (!parsed.success) throw new BadRequestException("이미지 설명이나 참고 크기를 확인해 주세요.");
     return parsed.data;
+  }
+
+  /** 전송하지 않은 단계만 기존 claim token으로 확정한다. 교체된 실행권에는 쓸 수 없다. */
+  private async recoverUnsentStep(job: LayeredStageJob, token: string, step: LayeredStageJobStep): Promise<boolean> {
+    if (step.state !== "failed") {
+      step.state = "failed";
+      step.failure = failureFor(step, "LAYERED_STAGE_LEDGER_UNAVAILABLE", "생성 전에 작업 기록을 확인하지 못했어요. 같은 요청으로 이어서 시도할 수 있어요.", true);
+    }
+    try {
+      await this.jobs.release(job, token);
+      return true;
+    } catch {
+      // release 자체의 ACK 유실은 저장된 전체 payload를 읽어 증명한다.
+      try {
+        const stored = await this.jobs.get(job.userId, job.id);
+        return stored?.requestHash === job.requestHash && isDeepStrictEqual(stored.payload, job.payload);
+      } catch { return false; }
+    }
   }
 
   private async generate(
@@ -241,9 +261,18 @@ export class StudioLayeredStageLedgerService {
     if (claim.kind !== "acquired") return layeredStagePublicJob(claim.job, claim.kind === "busy");
     const { job, token } = claim;
     const lease = maintainLayeredStageClaim(this.jobs, job, token, signal);
+    const storedAssetIds = new Set(job.payload.steps.flatMap((step) => step.asset ? [step.asset.id] : []));
+    const checkpoint = async () => {
+      await this.jobs.checkpoint(job, token);
+      for (const step of job.payload.steps) if (step.asset) storedAssetIds.add(step.asset.id);
+    };
+    let activeStep: LayeredStageJobStep | undefined;
+    let providerMayHaveRun = false;
     try {
       for (const step of job.payload.steps) {
         if (step.state !== "pending" && !(step.state === "failed" && step.failure?.retryable)) continue;
+        activeStep = step;
+        providerMayHaveRun = false;
         lease.assertActive();
         if (signal?.aborted) {
           step.state = "failed";
@@ -253,10 +282,12 @@ export class StudioLayeredStageLedgerService {
         delete step.failure;
         // 제공자 전송 직전의 실행 상태를 먼저 내구성 있게 기록한다.
         step.state = "running";
-        await this.jobs.checkpoint(job, token);
+        await checkpoint();
         lease.assertActive();
         try {
+          if (signal?.aborted) throw new StudioAiImageNotSentError(new HttpException("아직 보내지 않은 생성 요청을 취소했어요.", 499), "REQUEST_CANCELLED_BEFORE_SEND");
           const request = requestFor(step, job);
+          providerMayHaveRun = true;
           const result = await this.images.generate(userId, request, `layered:${digest([keyHash, step.id])}`, lease.signal);
           if (!result.image.base64 || result.image.base64.length > 8 * 1024 * 1024 || !Number.isInteger(result.image.width) || !Number.isInteger(result.image.height) || result.image.width <= 0 || result.image.height <= 0) {
             throw new BadGatewayException("이미지 제공자의 결과 형식을 확인할 수 없어요.");
@@ -269,12 +300,13 @@ export class StudioLayeredStageLedgerService {
           });
           step.state = "succeeded";
         } catch (error) {
+          if (error instanceof StudioAiImageNotSentError) providerMayHaveRun = false;
           const failure = classifyFailure(step, error);
           step.state = failure.state;
           step.failure = failure.failure;
         }
         lease.assertActive();
-        await this.jobs.checkpoint(job, token);
+        await checkpoint();
         if (step.state !== "succeeded") break;
       }
       await lease.stop();
@@ -283,15 +315,21 @@ export class StudioLayeredStageLedgerService {
       return layeredStagePublicJob(job);
     } catch (error) {
       await lease.stop();
-      // 저장 실패 뒤에도 이미 전달받은 결과를 버려 새 생성 요청을 유도하지 않는다.
-      const running = job.payload.steps.find((step) => step.state === "running");
-      if (running) {
-        running.state = "ambiguous";
-        running.failure = failureFor(running, "LAYERED_STAGE_LEDGER_UNAVAILABLE", "작업 기록을 확정하지 못해 자동 재생성을 막았어요.", false);
+      if (activeStep && !providerMayHaveRun && await this.recoverUnsentStep(job, token, activeStep)) {
+        return layeredStagePublicJob(job);
       }
-      const delivered = [...job.payload.steps].reverse().find((step) => step.asset);
-      if (delivered) {
-        delivered.failure = failureFor(delivered, "LAYERED_STAGE_RESULT_NOT_STORED", "이미지는 받았지만 재시도용 서버 기록을 확정하지 못했어요. 현재 결과를 로컬에 저장해 주세요.", false);
+      // 실제 전송 후 불명 결과, 또는 복구 저장조차 확인하지 못한 상태는 재생성하지 않는다.
+      if (activeStep && !activeStep.asset) {
+        activeStep.state = "ambiguous";
+        activeStep.failure = failureFor(activeStep, "LAYERED_STAGE_LEDGER_UNAVAILABLE", "작업 기록을 확정하지 못해 자동 재생성을 막았어요.", false);
+      }
+      const delivered = job.payload.steps.filter((step) => step.asset);
+      if (delivered.length > 0) {
+        for (const step of delivered) {
+          if (step.asset && !storedAssetIds.has(step.asset.id)) {
+            step.failure = failureFor(step, "LAYERED_STAGE_RESULT_NOT_STORED", "이미지는 받았지만 재시도용 서버 기록을 확정하지 못했어요. 현재 결과를 로컬에 저장해 주세요.", false);
+          }
+        }
         console.error("[layered-stage] result checkpoint unavailable", { code: error instanceof LayeredStageJobConflict ? error.code : "storage-error" });
         return layeredStagePublicJob(job);
       }
