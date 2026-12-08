@@ -11,6 +11,13 @@ import {
   STUDIO_MULTI_SELECTION_STROKE_WIDTH_MIN,
   STUDIO_MULTI_SELECTION_STROKE_WIDTH_STEP,
 } from "./studio-multi-selection-color";
+import {
+  applyStudioMultiTextFill,
+  applyStudioMultiTextFontSize,
+  resolveStudioMultiTextStyle,
+  STUDIO_MULTI_TEXT_FONT_MAX,
+  STUDIO_MULTI_TEXT_FONT_MIN,
+} from "./lettering/studio-multi-text-style";
 import { StudioColorField } from "./StudioColorField";
 import { StudioInspectorBatchRenameSection } from "./StudioInspectorBatchRenameSection";
 import { StudioInspectorSelectionActions } from "./StudioInspectorOrderAlignSection";
@@ -22,9 +29,8 @@ import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 /**
  * Multi-selection Inspector body.
  *
- * Representative-only appearance/text controls stay hidden, but selection-wide commands no longer
- * disappear with them. The same handlers used by the canvas and single-selection Inspector are
- * surfaced here under one mutation gate, so lock/session policy and undo semantics remain shared.
+ * Shared letter color and size sit with the selection-wide commands. The same handlers used by the
+ * canvas and single-selection Inspector stay under one mutation gate, so lock and undo semantics remain shared.
  */
 export function StudioInspectorMultiSelectionSection({
   model,
@@ -81,6 +87,31 @@ export function StudioInspectorMultiSelectionSection({
   const strokeWidthId = useId();
   const strokeColorHistoryKey = `color:multi:${selectionKey}:stroke`;
   const strokeWidthHistoryKey = `width:multi:${selectionKey}:stroke`;
+  const textStyle = useMemo(
+    () => resolveStudioMultiTextStyle(elements, marqueeIds, targetOptions),
+    [elements, marqueeIds, targetOptions],
+  );
+  const textFontId = useId();
+  const textFillHistoryKey = `color:multi:${selectionKey}:text`;
+  const textFontHistoryKey = `size:multi:${selectionKey}:text`;
+  const applyTextFill = (color: string, preview: boolean): void => {
+    const next = applyStudioMultiTextFill(elements, marqueeIds, color, targetOptions);
+    if (next.every((element, index) => element === elements[index])) return;
+    if (preview && commitCoalesced) {
+      commitCoalesced(next, textFillHistoryKey);
+      return;
+    }
+    commit(next);
+  };
+  const applyTextFont = (fontSize: number): void => {
+    const next = applyStudioMultiTextFontSize(elements, marqueeIds, fontSize, targetOptions);
+    if (next.every((element, index) => element === elements[index])) return;
+    if (commitCoalesced) {
+      commitCoalesced(next, textFontHistoryKey);
+      return;
+    }
+    commit(next);
+  };
   const applyStrokeWidth = (width: number): void => {
     const next = applyStudioMultiSelectionStrokeWidth(elements, marqueeIds, width, sliderMax, targetOptions);
     if (next.every((element, index) => element === elements[index])) return;
@@ -113,7 +144,7 @@ export function StudioInspectorMultiSelectionSection({
         <div className="min-w-0">
           <p className="text-xs font-extrabold tracking-tight text-fg">선택 묶음 작업</p>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-            선 색상, 배치, 순서, 이름 바꾸기를 선택한 요소 전체에 한 번에 적용해요.
+            글자 색과 크기, 선 색상, 배치, 순서, 이름 바꾸기를 선택한 요소 전체에 한 번에 적용해요.
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold tabular-nums text-accent">
@@ -133,6 +164,60 @@ export function StudioInspectorMultiSelectionSection({
         className="m-0 min-w-0 border-0 p-0 disabled:[&_button]:cursor-not-allowed disabled:[&_button]:opacity-50"
       >
         <legend className="sr-only">다중 선택 공통 스타일과 빠른 작업</legend>
+        {textStyle.targets.length > 0 && textStyle.fill && textStyle.fontSize !== null ? (
+          <div
+            className="mb-3 space-y-1.5 rounded-xl border border-line/55 bg-card/55 p-2.5"
+            data-testid="studio-multi-selection-text-style"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">공통 글자</p>
+              <span className="text-xs tabular-nums text-fg-3">{textStyle.targets.length}개 글</span>
+            </div>
+            <StudioColorField
+              label="글자 색"
+              value={textStyle.fill}
+              purpose="fill"
+              recentColors={recentColors}
+              documentColors={documentColors}
+              mixed={textStyle.fillMixed}
+              onChange={(color) => color && applyTextFill(color, false)}
+              onPreview={(color) => color && applyTextFill(color, true)}
+              onUseColor={rememberColor}
+              onLoadRecentColors={ensureRecentColorsLoaded}
+              onInteractionEnd={finishPatchElCoalescing}
+              onRequestCanvasEyedropper={
+                requestInspectorColorSample
+                  ? () => requestInspectorColorSample((color) => {
+                      applyTextFill(color, false);
+                      rememberColor(color);
+                    })
+                  : undefined
+              }
+            />
+            <div className="flex min-h-11 items-center justify-between gap-2">
+              <label htmlFor={textFontId} className="text-xs font-semibold text-fg-2">글자 크기</label>
+              <span className="flex items-center gap-2">
+                <input
+                  id={textFontId}
+                  type="range"
+                  min={STUDIO_MULTI_TEXT_FONT_MIN}
+                  max={STUDIO_MULTI_TEXT_FONT_MAX}
+                  step={1}
+                  value={textStyle.fontSize}
+                  aria-valuetext={textStyle.fontSizeMixed ? "서로 다른 크기" : `${textStyle.fontSize}픽셀`}
+                  onChange={(event) => applyTextFont(Number(event.target.value))}
+                  onPointerUp={finishPatchElCoalescing}
+                  onKeyUp={finishPatchElCoalescing}
+                  onBlur={finishPatchElCoalescing}
+                  className="h-2 w-24 cursor-pointer accent-accent sm:w-28"
+                />
+                <output htmlFor={textFontId} className="w-14 text-right text-xs tabular-nums text-fg-3">
+                  {textStyle.fontSizeMixed ? "섞임" : `${textStyle.fontSize}px`}
+                </output>
+              </span>
+            </div>
+          </div>
+        ) : null}
         {strokeColorState.targets.length > 0 ? (
           <div
             className="mb-3 space-y-1.5 rounded-xl border border-line/55 bg-card/55 p-2.5"
