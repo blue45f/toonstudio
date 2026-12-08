@@ -630,6 +630,7 @@
   "studio.canvas.panelLoading.paragraphSettings": "Άνοιγμα παραγράφου ρυθμίσεων...",
   "studio.canvas.panelLoading.rulersGuides": "Άνοιγμα χαράκων και οδηγών...",
   "studio.canvas.panelLoading.shapeStyle": "Άνοιγμα σχήματος στιλ...",
+  "studio.shape.fillEvenodd": "Clear overlapping fill",
   "studio.canvas.panelLoading.symmetryRuler": "Άνοιγμα χάρακα συμμετρίας...",
   "studio.canvas.panelLoading.textFillStyle": "Άνοιγμα γεμίσματος κειμένου στιλ...",
   "studio.canvas.panelLoading.tiltTool": "Άνοιγμα κλίσης εργαλείου...",

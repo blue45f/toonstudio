@@ -180,6 +180,7 @@ export function studioCrdtStrokeToDrawElement(
     throw new StudioCrdtPageBridgeError("legacy-pigment-archive-invalid");
   }
   const result: StudioCrdtCompatibleDrawElement = projectStudioCrdtDrawStroke(record);
+  if (result.fillRule !== "evenodd") delete result.fillRule;
   for (const key of EXTENSION_KEYS) {
     const value = extensions[key];
     if (value !== undefined) Object.assign(result, { [key]: value });

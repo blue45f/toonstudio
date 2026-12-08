@@ -471,12 +471,12 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         id: "shape-fill-rule",
         live: true,
         title: {
-          ko: "겹친 도형 면을 비우기",
-          en: "Leave holes where a shape overlaps itself",
+          ko: "겹친 자유선 면을 비우기",
+          en: "Leave holes where a freehand stroke overlaps itself",
         },
         detail: {
-          ko: "별, 다각형, 삼각형에서 겹친 면 비우기를 켜면 겹친 자리는 비고 한 번만 덮인 자리는 남는다. 끄면 겹친 자리도 채운다.",
-          en: "On a star, polygon, or triangle, leaving overlaps empty keeps only the areas covered once. Turning it off fills the overlaps too.",
+          ko: "채운 자유선이 자기 자신과 겹치면 겹친 자리를 비울 수 있다. 끄면 겹친 자리도 채운다.",
+          en: "A filled freehand stroke that crosses itself can leave the overlap empty. Turning it off fills the overlap too.",
         },
       },
       {

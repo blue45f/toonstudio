@@ -83,7 +83,8 @@ describe("Studio lazy i18n assets", () => {
       // 평면 팩에만 있던 studio.bubble.insertSelectedFrame을 포함해 정본·75개 팩을 맞췄다.
       // 1_843 → 1_879: 앞·옆·뒷머리 커트와 색 조절에 쓰는 studio.character.hairParts.* 36키.
       // 1_879 → 1_880: 3D 캐릭터 메뉴 행 studio.mainMenu.item.3d.character 1키(PR #3164).
-      expect(Object.keys(dictionary ?? {})).toHaveLength(1_880);
+      // 1_880 → 1_881: 겹친 자유선 채움 라벨 studio.shape.fillEvenodd 1키.
+      expect(Object.keys(dictionary ?? {})).toHaveLength(1_881);
       expect(dictionary?.["studio.bubble.insertSelectedFrame"]).toBeTruthy();
       expect(dictionary?.["studio.mainMenu.item.view.wide.open"]).toBeTruthy();
     }

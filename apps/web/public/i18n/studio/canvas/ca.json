@@ -144,6 +144,7 @@
   "studio.canvas.panelLoading.paragraphSettings": "S'està obrint la configuració el paràgraf...",
   "studio.canvas.panelLoading.rulersGuides": "S'està obrint els regles i guies...",
   "studio.canvas.panelLoading.shapeStyle": "S'està obrint els estils la forma...",
+  "studio.shape.fillEvenodd": "Clear overlapping fill",
   "studio.canvas.panelLoading.symmetryRuler": "S'està obrint el regle de simetria...",
   "studio.canvas.panelLoading.textFillStyle": "S'està obrint els estils l'emplenat de text...",
   "studio.canvas.panelLoading.tiltTool": "S'està obrint l'eina la inclinació...",

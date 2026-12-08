@@ -630,6 +630,7 @@
   "studio.canvas.panelLoading.paragraphSettings": "Opening paragraph settings...",
   "studio.canvas.panelLoading.rulersGuides": "Opening rulers and guides...",
   "studio.canvas.panelLoading.shapeStyle": "Opening shape styles...",
+  "studio.shape.fillEvenodd": "Clear overlapping fill",
   "studio.canvas.panelLoading.symmetryRuler": "Opening the symmetry ruler...",
   "studio.canvas.panelLoading.textFillStyle": "Opening text fill styles...",
   "studio.canvas.panelLoading.tiltTool": "Opening the tilt tool...",

@@ -630,6 +630,7 @@
   "studio.canvas.panelLoading.paragraphSettings": "paragrafoa ezarpenak irekitzen...",
   "studio.canvas.panelLoading.rulersGuides": "erregelak eta gidak irekitzen...",
   "studio.canvas.panelLoading.shapeStyle": "forma estiloak irekitzen...",
+  "studio.shape.fillEvenodd": "Clear overlapping fill",
   "studio.canvas.panelLoading.symmetryRuler": "simetria-erregela irekitzen...",
   "studio.canvas.panelLoading.textFillStyle": "testu-betetzea estiloak irekitzen...",
   "studio.canvas.panelLoading.tiltTool": "inklinazioa tresna irekitzen...",

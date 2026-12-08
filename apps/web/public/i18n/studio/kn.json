@@ -630,6 +630,7 @@
   "studio.canvas.panelLoading.paragraphSettings": "ಪ್ಯಾರಾಗ್ರಾಫ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ತೆರೆಯಲಾಗುತ್ತಿದೆ...",
   "studio.canvas.panelLoading.rulersGuides": "ರೂಲರ್ ಮತ್ತು ಗೈಡ್‌ಗಳು ತೆರೆಯಲಾಗುತ್ತಿದೆ...",
   "studio.canvas.panelLoading.shapeStyle": "ಆಕಾರ ಶೈಲಿಗಳು ತೆರೆಯಲಾಗುತ್ತಿದೆ...",
+  "studio.shape.fillEvenodd": "Clear overlapping fill",
   "studio.canvas.panelLoading.symmetryRuler": "ಸಮ್ಮಿತಿ ರೂಲರ್ ತೆರೆಯಲಾಗುತ್ತಿದೆ...",
   "studio.canvas.panelLoading.textFillStyle": "ಪಠ್ಯ ಫಿಲ್ ಶೈಲಿಗಳು ತೆರೆಯಲಾಗುತ್ತಿದೆ...",
   "studio.canvas.panelLoading.tiltTool": "ಓರೆ ಉಪಕರಣ ತೆರೆಯಲಾಗುತ್ತಿದೆ...",
