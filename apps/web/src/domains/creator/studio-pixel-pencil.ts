@@ -58,6 +58,8 @@ export interface StudioPixelPencilPlanInput {
   readonly maximumCells?: number;
   readonly maximumPointPairs?: number;
   readonly maximumCellVisits?: number;
+  /** 1px 획에서 직각 모서리 칸을 빼 선 굵기가 두 칸으로 벌어지지 않게 한다. */
+  readonly pixelPerfect?: boolean;
 }
 
 /** Structural subset shared by CanvasRenderingContext2D and Konva.Context. */
@@ -309,6 +311,33 @@ function visitBresenhamCells(
   }
 }
 
+function isCardinalStep(left: StudioPixelPencilCell, right: StudioPixelPencilCell): boolean {
+  return Math.abs(left.x - right.x) + Math.abs(left.y - right.y) === 1;
+}
+
+function isDiagonalStep(left: StudioPixelPencilCell, right: StudioPixelPencilCell): boolean {
+  return Math.abs(left.x - right.x) === 1 && Math.abs(left.y - right.y) === 1;
+}
+
+/** 1px 순서에서 직각으로 꺾인 가운데 칸을 빼 선이 두 칸 굵어지지 않게 한다. */
+export function omitPixelLineCornerCells(
+  cells: readonly StudioPixelPencilCell[],
+): StudioPixelPencilCell[] {
+  if (cells.length < 3) return [...cells];
+  const kept: StudioPixelPencilCell[] = [cells[0]!];
+  for (let index = 1; index < cells.length - 1; index += 1) {
+    const previous = kept[kept.length - 1]!;
+    const current = cells[index]!;
+    const next = cells[index + 1]!;
+    if (isCardinalStep(previous, current) && isCardinalStep(current, next) && isDiagonalStep(previous, next)) {
+      continue;
+    }
+    kept.push(current);
+  }
+  kept.push(cells[cells.length - 1]!);
+  return kept;
+}
+
 /**
  * Converts raw document-coordinate samples into a deterministic, globally de-duplicated cell list.
  * Invalid input fails closed with no partial geometry. Budget exhaustion returns the safe prefix and
@@ -398,9 +427,13 @@ export function planStudioPixelPencilCells(
     }
   }
 
+  const painted = input.pixelPerfect === true && width === 1 && reason === null
+    ? omitPixelLineCornerCells(cells)
+    : cells;
+
   return {
     mode: STUDIO_PIXEL_PENCIL_RENDER_MODE,
-    cells,
+    cells: painted,
     complete: reason === null,
     reason,
     sourcePointPairs,

@@ -3,7 +3,7 @@ import { MARKET_UPDATE_FEATURED_PRODUCT } from "./studio-market-update-featured-
 /**
  * 공개 릴리스 노트 스냅샷. 페이지를 열 때 외부 사이트를 다시 받지 않는다.
  * 설계 문장은 모두 제안이며, 이 모듈은 그리기 기능을 추가하지 않는다.
- * 확인일: 2026-12-05.
+ * 확인일: 2026-12-08.
  */
 
 export interface MarketBriefText {
@@ -35,7 +35,7 @@ export interface MarketUpdateProduct {
   readonly responses: readonly MarketDesignResponse[];
 }
 
-export const MARKET_UPDATE_REVIEWED_ON = "2026-12-05";
+export const MARKET_UPDATE_REVIEWED_ON = "2026-12-08";
 
 export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
   {
