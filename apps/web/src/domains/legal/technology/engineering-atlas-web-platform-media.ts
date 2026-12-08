@@ -207,7 +207,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_MEDIA: readonly EngineeringAtlasEntr
     facts: [
       { value: "292 s × 30 fps", label: t("4분 52초 투어의 길이와 프레임률 (= 8,760프레임)", "Length and frame rate of the 4m 52s tour (= 8,760 frames)"), source: "packages/product-tour-film/src/ProductTourFilm.tsx" },
       { value: "720", label: t("24초 브랜드 필름 한 편의 프레임 수 (30fps)", "Frames in one 24-second brand film (30 fps)"), source: `${FILM_TOOLS}/src/index.tsx` },
-      { value: "4.0.545", label: t("remotion·@remotion/player 고정 버전", "Pinned remotion and @remotion/player version"), source: "package.json" },
+      { value: "4.0.548", label: t("remotion·@remotion/player 고정 버전", "Pinned remotion and @remotion/player version"), source: "package.json" },
     ],
     reviewedAt: "2026-10-08",
   },

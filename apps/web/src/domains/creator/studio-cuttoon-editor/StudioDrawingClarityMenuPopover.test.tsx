@@ -153,7 +153,8 @@ describe("간단히 행1 — 메뉴·찾기·화면 넓게", () => {
     expect(within(full).getByRole("button", { name: "메뉴" }).getAttribute("data-studio-menu-narrow-only")).toBe("true");
   });
 
-  it("찾기는 입력창 모양 단추이고, 대기 검색 호스트가 있으면 레이어 패널을 열지 않고 바로 연다", () => {
+  it.each([["MacIntel", "⌘K"], ["Win32", "Ctrl+K"]])("찾기 단추는 %s 단축키를 표시하고 대기 검색 호스트를 연다", (platform, shortcut) => {
+    vi.spyOn(window.navigator, "platform", "get").mockReturnValue(platform);
     const requests: unknown[] = [];
     const stop = subscribeStudioCommandSearchRequests((request) => { requests.push(request); });
     try {
@@ -161,9 +162,9 @@ describe("간단히 행1 — 메뉴·찾기·화면 넓게", () => {
       renderBar(session);
       const find = screen.getByRole("button", { name: "도구나 기능 찾기" });
       expect(find.textContent).toContain("도구나 기능 찾기");
-      expect(find.querySelector("kbd")?.textContent).toBe("⌘K");
+      expect(find.querySelector("kbd")?.textContent).toBe(shortcut);
       expect(find.hasAttribute("title")).toBe(false);
-      expect(find.getAttribute("data-tooltip-shortcut")).toBe("⌘K");
+      expect(find.getAttribute("data-tooltip-shortcut")).toBe(`${shortcut} · F1`);
       fireEvent.click(find);
       expect(requests).toEqual([{ scope: "all" }]);
       expect(session.studioMobileEditingDockHandlers.openInspectorRoute).not.toHaveBeenCalled();

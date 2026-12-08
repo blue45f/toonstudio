@@ -33,10 +33,26 @@ export function verifyScene3dSpecialistBundle(manifest, files) {
     for (const specialist of optional) if (reachable.has(specialist)) throw new Error("Specialist leaked into startup: " + specialist + " via " + key);
     startup[key] = reachable.size;
   }
-  const mainThreadKernels = Object.keys(manifest).filter((key) => /(?:specialist-(?:runtime|assets|geometry|csg|navigation|ik)\.ts|recast-navigation|three-bvh-csg|closed-chain-ik)/u.test(key));
-  if (mainThreadKernels.length) throw new Error("Processing kernels escaped the Worker graph: " + mainThreadKernels.join(", "));
   const workers = files.filter((file) => /^specialist\.worker-[A-Za-z0-9_-]+\.js$/u.test(file));
   if (workers.length !== 1) throw new Error("Exactly one emitted specialist Worker is required.");
+  const references = (entry) => [...(entry.imports ?? []), ...(entry.dynamicImports ?? []), ...(entry.assets ?? [])];
+  const workerAssets = new Set();
+  const pending = Object.entries(manifest).filter(([key, value]) => key.startsWith("_worker_assets/")
+    && value.isWorker === true && value.isWorkerEntry === true && value.file === `assets/${workers[0]}`).map(([key]) => key);
+  while (pending.length) {
+    const key = pending.pop();
+    if (workerAssets.has(key) || !key.startsWith("_worker_assets/") || manifest[key]?.isWorker !== true) continue;
+    workerAssets.add(key);
+    pending.push(...references(manifest[key]));
+  }
+  const mainReferences = new Set(Object.entries(manifest)
+    .filter(([key, value]) => !key.startsWith("_worker_assets/") || value.isWorker !== true)
+    .flatMap(([, value]) => references(value)));
+  const mainThreadKernels = Object.entries(manifest).filter(([key, value]) =>
+    /(?:specialist-(?:runtime|assets|geometry|csg|navigation|ik)\.ts|recast-navigation|three-bvh-csg|closed-chain-ik)/u.test(key)
+    && (!workerAssets.has(key) || mainReferences.has(key) || mainReferences.has(value.file))
+  ).map(([key]) => key);
+  if (mainThreadKernels.length) throw new Error("Processing kernels escaped the Worker graph: " + mainThreadKernels.join(", "));
   return Object.freeze({ status: "passed", startupStaticChunks: startup, isolatedDynamicEntries: optional, worker: workers[0] });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

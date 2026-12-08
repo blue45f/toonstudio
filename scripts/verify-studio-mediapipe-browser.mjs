@@ -77,7 +77,7 @@ export async function verifyStudioMediaPipeBrowser() {
     packages: [], scenarios: [], errors: [],
   };
   for (const [specifier, version, assets] of [
-    ["@mediapipe/tasks-vision", "1.2.3", ["vision_wasm_internal.wasm", "vision_wasm_module_internal.wasm"]],
+    ["@mediapipe/tasks-vision", "1.3.0", ["vision_wasm_internal.wasm", "vision_wasm_module_internal.wasm"]],
     ["@mediapipe/tasks-vision-nosimd", "0.10.35", ["vision_wasm_nosimd_internal.wasm"]],
   ]) {
     const packageRoot = dirname(require.resolve(specifier));

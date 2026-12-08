@@ -140,7 +140,7 @@ export const ENGINEERING_PAGES = [
     art: "plan",
     question: t("다른 서비스에도 쓸 수 있는 설계 원칙은 무엇입니까?", "Which design principles carry over to other products?"),
     audience: t("설계를 맡는 개발자와 기획자", "Engineers and planners who own design decisions"),
-    readingMinutes: 25,
+    readingMinutes: 26,
   },
   {
     id: "guides",

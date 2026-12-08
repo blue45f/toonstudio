@@ -1,5 +1,5 @@
 /**
- * MediaPipe Vision의 SIMD 1.2.3·non-SIMD 0.10.35 SDK와 짝을 이루는 WASM 자산 권위.
+ * MediaPipe Vision의 SIMD 1.3.0·non-SIMD 0.10.35 SDK와 짝을 이루는 WASM 자산 권위.
  *
  * Studio의 프로덕션 CSP는 외부 script/WASM 실행을 허용하지 않는다. 모든 3D 추적·사진
  * 포즈·전경 분리가 동일한 Vite hashed same-origin 자산을 사용해야 화면별 성공/실패가
@@ -7,7 +7,7 @@
  */
 
 export type StudioMediaPipeVisionWasmVariant = "simd" | "nosimd";
-export type StudioMediaPipeVisionProviderVersion = "1.2.3" | "0.10.35";
+export type StudioMediaPipeVisionProviderVersion = "1.3.0" | "0.10.35";
 export type StudioMediaPipeVisionDelegate = "GPU" | "CPU";
 export type StudioMediaPipeVisionProviderSelection =
   | "product-default-gpu"
@@ -85,7 +85,7 @@ async function loadBundledNoSimdFileset(): Promise<StudioMediaPipeVisionWasmFile
   });
 }
 
-/** 공식 0.10.35와 같은 SIMD 명령으로 지원 여부를 검사한다. 1.2.3은 이 API를 제공하지 않는다. */
+/** 공식 0.10.35와 같은 SIMD 명령으로 지원 여부를 검사한다. 선택 로직은 최신 SDK의 내부 API에 의존하지 않는다. */
 export async function probeStudioMediaPipeVisionSimdSupport(): Promise<boolean> {
   return WebAssembly.validate(new Uint8Array([
     0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3,
@@ -117,7 +117,7 @@ export async function resolveStudioMediaPipeVisionWasmFileset(
 
   const variant: StudioMediaPipeVisionWasmVariant = simdSupported ? "simd" : "nosimd";
   const loadSelected = variant === "simd" ? loadSimd : loadNoSimd;
-  const providerVersion: StudioMediaPipeVisionProviderVersion = variant === "simd" ? "1.2.3" : "0.10.35";
+  const providerVersion: StudioMediaPipeVisionProviderVersion = variant === "simd" ? "1.3.0" : "0.10.35";
   const attemptedVariants: readonly [StudioMediaPipeVisionWasmVariant] = [variant];
   try {
     return Object.freeze({

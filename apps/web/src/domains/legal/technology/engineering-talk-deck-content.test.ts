@@ -526,12 +526,12 @@ describe("세미나 발표 원본: 슬라이드의 수치는 소스와 같다", 
     expect(repoPathExists("docs/perf/bundle-gate.md")).toBe(true);
   });
 
-  it("AI 개발 방식: AGENTS.md 9개, 필수 검사 7개, 루프 명령 23개, OpenWiki 주 1회 PR", () => {
+  it("AI 개발 방식: AGENTS.md 9개, 필수 검사 8개, 루프 명령 23개, OpenWiki 주 1회 PR", () => {
     const slide = slideOf("talk-ai-dev");
     const harness = read("scripts/agent-harness.mjs");
     const requiredFiles = /const REQUIRED_FILES = \[([^\]]*)\];/u.exec(harness)?.[1] ?? "";
     expect(requiredFiles.match(/"(?:[^"]*\/)?AGENTS\.md"/gu)).toHaveLength(Number(factOf(slide, 0, "AGENTS.md")));
-    expect(factOf(slide, 1, "필수 검사")).toBe("7");
+    expect(factOf(slide, 1, "필수 검사")).toBe("8");
     const commands = readdirSync(".opencode/command").filter((name) => name.startsWith("loop") && name.endsWith(".md"));
     expect(commands).toHaveLength(Number(factOf(slide, 2, "loop 명령")));
     expect(read("opencode.json")).toContain("@bybrawe/opencode-loop");

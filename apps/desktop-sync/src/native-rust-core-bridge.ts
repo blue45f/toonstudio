@@ -189,10 +189,16 @@ export function jsGaussianBlurRgba(rgba: Uint8Array, width: number, height: numb
   const kernel = new Float32Array(kLen); const inv2 = f(1 / f(f(2 * sigmaF) * sigmaF));
   let kSum = f(0);
   for (let i = 0; i < kLen; i += 1) { const d = f(i - radius); const w = f(Math.exp(f(f(f(-d) * d) * inv2))); kernel[i] = w; kSum = f(kSum + w); }
-  if (kSum > 0) for (let i = 0; i < kLen; i += 1) kernel[i] = f((kernel[i] ?? 0) / kSum);
+  // Match the Rust kernel’s f32 reciprocal-then-multiply order. A direct
+  // division at each sample can change a quantized byte and the thumbnail hash.
+  if (kSum > 0) {
+    const invSum = f(1 / kSum);
+    for (let i = 0; i < kLen; i += 1) kernel[i] = f((kernel[i] ?? 0) * invSum);
+  }
+  const inv255 = f(1 / 255);
   const rowStride = width * 4; const premul = new Float32Array(rgba.length);
   for (let i = 0; i < rgba.length; i += 4) {
-    const aF = f(rgba[i + 3] ?? 0); const a = f(aF / 255);
+    const aF = f(rgba[i + 3] ?? 0); const a = f(aF * inv255);
     premul[i] = f((rgba[i] ?? 0) * a); premul[i + 1] = f((rgba[i + 1] ?? 0) * a); premul[i + 2] = f((rgba[i + 2] ?? 0) * a); premul[i + 3] = aF;
   }
   const horiz = new Float32Array(rgba.length);
@@ -218,11 +224,11 @@ export function jsGaussianBlurRgba(rgba: Uint8Array, width: number, height: numb
     const rowBase = y * rowStride;
     for (let x = 0; x < width; x += 1) {
       const aOff = x * 4; const oOff = rowBase + aOff; const pa = rowAcc[aOff + 3] ?? 0;
-      const alphaNorm = Math.min(1, Math.max(0, f(pa / 255)));
-      if (alphaNorm > f(1e-4)) {
-        output[oOff] = toByte(f((rowAcc[aOff] ?? 0) / alphaNorm));
-        output[oOff + 1] = toByte(f((rowAcc[aOff + 1] ?? 0) / alphaNorm));
-        output[oOff + 2] = toByte(f((rowAcc[aOff + 2] ?? 0) / alphaNorm));
+      if (pa > f(0.0255)) {
+        const invAlpha = f(255 / pa);
+        output[oOff] = toByte(f((rowAcc[aOff] ?? 0) * invAlpha));
+        output[oOff + 1] = toByte(f((rowAcc[aOff + 1] ?? 0) * invAlpha));
+        output[oOff + 2] = toByte(f((rowAcc[aOff + 2] ?? 0) * invAlpha));
       }
       output[oOff + 3] = toByte(pa);
     }

@@ -124,7 +124,7 @@ export async function runStudioMediaPipeProbe(variant: StudioMediaPipeVisionWasm
     await video.play();
     const selection = await resolveStudioMediaPipeVisionWasmFileset();
     check(selection.variant === variant, "실제 capability 선택이 요청한 검사 경로와 다릅니다.");
-    check(selection.providerVersion === (variant === "simd" ? "1.2.3" : "0.10.35"),
+    check(selection.providerVersion === (variant === "simd" ? "1.3.0" : "0.10.35"),
       "SDK 버전과 WASM variant가 일치하지 않습니다.");
     async function execute<T>(owner: string, create: () => Promise<T>, infer: (task: T) => number, close: () => void) {
       console.info("[mediapipe-case]", owner, "initializing");
@@ -192,7 +192,7 @@ export async function runStudioMediaPipeWorkerProbe() {
     && receipt.recommendations.every((entry) => Number.isFinite(entry.similarity)),
   "실제 module Worker의 임베딩·추천 결과가 유효하지 않습니다.");
   check(/^[a-f0-9]{64}$/u.test(receipt.queryEmbeddingSha256), "실제 query embedding 해시가 없습니다.");
-  return { scope: "Studio SIMD module Worker", providerVersion: "1.2.3", receipt,
+  return { scope: "Studio SIMD module Worker", providerVersion: "1.3.0", receipt,
     historicalCatalogueVersion: envelope.authority.packages.mediaPipeTasksVision,
     ...await observation.finish(false) };
 }

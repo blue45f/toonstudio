@@ -100,10 +100,10 @@ describe("Studio Layer Lift MediaPipe inference bridge", () => {
 
   it("현재 모델 영수증은 실제 runtime의 SDK 버전을 따른다", async () => {
     const loader = createStudioLayerLiftMediaPipeInferenceLoader({
-      loadRuntime: async () => ({ ...runtime("GPU", vi.fn()), providerVersion: "1.2.3" }),
+      loadRuntime: async () => ({ ...runtime("GPU", vi.fn()), providerVersion: "1.3.0" }),
     });
     const engine = await loader(new AbortController().signal);
-    expect(engine.model.providerVersion).toBe("1.2.3");
+    expect(engine.model.providerVersion).toBe("1.3.0");
     expect(engine.model.executionRoute).toBe("gpu");
   });
 
