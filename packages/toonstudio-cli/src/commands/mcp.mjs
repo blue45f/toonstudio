@@ -197,7 +197,7 @@ export function buildMcpConfig(options = {}) {
     mcpServers.meshy = {
       ...stdioPrefix,
       command: "npx",
-      args: ["-y", "meshy-mcp"],
+      args: ["-y", "@meshy-ai/meshy-mcp-server@0.6.13"],
       env: {
         MESHY_API_KEY: "${MESHY_API_KEY}",
       },

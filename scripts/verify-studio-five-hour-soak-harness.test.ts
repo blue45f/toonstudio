@@ -130,16 +130,16 @@ describe("Studio five-hour soak browser state isolation", () => {
 
   it("keeps document size bounded while repeatedly exercising real undo and redo controls", () => {
     expect(source).toContain("HISTORY_CHURN_INTERVAL = 10");
-    expect(source).toContain("clickStudioHistoryAction(");
-    expect(source).toContain("return clickStudioSoakHistoryAction(page, action)");
+    expect(source).toContain("exerciseBoundedHistoryChurn");
+    expect(historyUi).toContain("export async function exerciseBoundedHistoryChurn(");
     expect(historyUi).toContain("studioHistoryControlSelector(action)");
     expect(historyUi).toContain('.studio-drawing-clarity-history');
     expect(historyUi).toContain("if (await button.isDisabled()) return false");
-    expect(source).toContain("N strokes == N layer rows");
-    expect(source).toContain('clickStudioHistoryAction(page, "undo")');
-    expect(source).toContain('clickStudioHistoryAction(page, "redo")');
-    expect(source).toContain("Bounded undo ended at");
-    expect(source).toContain("Bounded history churn ended at");
+    expect(historyUi).toContain("N strokes == N layer rows");
+    expect(historyUi).toContain('clickStudioSoakHistoryAction(page, "undo")');
+    expect(historyUi).toContain('clickStudioSoakHistoryAction(page, "redo")');
+    expect(historyUi).toContain("Bounded undo ended at");
+    expect(historyUi).toContain("Bounded history churn ended at");
     expect(source).toContain("strokesSinceHistoryChurn = 0");
     expect(source).toContain('kind: "final-history-churn"');
   });
@@ -314,7 +314,7 @@ describe("Studio five-hour soak local-preview runtime noise", () => {
 describe("Studio five-hour soak layer navigator admission", () => {
   it("레이어 관측은 실제 UI 수명과 같은 reader를 사용하고 모바일 시트를 되열지 않는다", () => {
     expect(source).toContain("return readStudioSoakLayerCount(page, timeoutMs)");
-    expect(source).toContain("return waitForStudioSoakLayerCount(page, predicate, timeoutMs)");
+    expect(historyUi).toContain("waitForStudioSoakLayerCount as waitForStudioLayerCount");
     expect(source).toContain("return withStudioSoakLayerNavigator(page, timeoutMs");
     expect(layerCountUi).toContain('getByRole("button", { name: "레이어 열기", exact: true })');
     expect(layerCountUi).toContain('getByRole("button", { name: "작업 패널", exact: true })');
@@ -339,11 +339,11 @@ describe("Studio five-hour soak layer navigator admission", () => {
 
 describe("Studio five-hour soak commit separation diagnostics", () => {
   it("records the editor shell's retention diagnostics around every stroke", () => {
-    expect(source).toContain('read("data-studio-history-budget-evicted-steps")');
-    expect(source).toContain('read("data-studio-history-last-measured-retained-bytes")');
-    expect(source).toContain('read("data-studio-history-last-measured-entry-bytes")');
-    expect(source).toContain('read("data-studio-history-total-appends")');
-    expect(source).toContain('read("data-studio-rejected-stroke-count")');
+    expect(historyUi).toContain('read("data-studio-history-budget-evicted-steps")');
+    expect(historyUi).toContain('read("data-studio-history-last-measured-retained-bytes")');
+    expect(historyUi).toContain('read("data-studio-history-last-measured-entry-bytes")');
+    expect(historyUi).toContain('read("data-studio-history-total-appends")');
+    expect(historyUi).toContain('read("data-studio-rejected-stroke-count")');
     expect(source).toContain("historyTotalAppendsAfter: evidence.historyTotalAppendsAfter");
     expect(source).toContain("rejectedStrokeCountAfter: evidence.rejectedStrokeCountAfter");
     const draw = sliceFunction("drawEvidenceStroke", "spawnPreview");
@@ -357,7 +357,7 @@ describe("Studio five-hour soak commit separation diagnostics", () => {
 
   it("captures the visible commit-gate error and keeps per-stroke heap sampling opt-in", () => {
     expect(source).toContain("readStudioVisibleCommitError(page)");
-    expect(source).toContain("[data-studio-status-error-dismiss]");
+    expect(historyUi).toContain("[data-studio-status-error-dismiss]");
     expect(source).toContain("commitErrorText: evidence.commitErrorText");
     expect(source).toContain('process.env.TOONSPECTRUM_SOAK_SAMPLE_HEAP_PER_STROKE === "1"');
     expect(source).toContain("heapUsedBytesAfter: heapAfter?.usedBytes ?? null");
@@ -378,5 +378,31 @@ describe("Studio five-hour soak beta notice admission", () => {
     expect(navigation).toBeGreaterThanOrEqual(0);
     expect(acknowledgement).toBeGreaterThan(navigation);
     expect(editorWait).toBeGreaterThan(acknowledgement);
+  });
+});
+
+
+describe("별도 장시간 검사는 원래 세션 증거를 보존한다", () => {
+  it("종료 획의 체크포인트와 연속 세션 종료를 reload 앞에서 확정한다", () => {
+    const checkpoint = source.indexOf("persistenceCheckpoint = await captureStudioSoakPersistenceCheckpoint");
+    const frozen = source.indexOf("sessionEndedAt = sessionStartedAt === null ? null : Date.now()", checkpoint);
+    const recovery = source.indexOf("report.persistence = await verifyStudioSoakPersistenceRecovery", frozen);
+    expect(checkpoint).toBeGreaterThan(source.indexOf('runtimeCollector?.setStep("persistence-terminal-stroke")'));
+    expect(frozen).toBeGreaterThan(checkpoint);
+    expect(recovery).toBeGreaterThan(frozen);
+    expect(source.slice(recovery)).not.toContain("await recordTelemetry()");
+    expect(source.slice(checkpoint, frozen)).toContain("!VERIFY_PERSISTENCE && shouldChurnStudioSoakHistory");
+  });
+
+  it("초반·종료 검사와 별도 판정을 실행 경로에 연결한다", () => {
+    expect(source).toContain('await collectLatencyProbe(page, "baseline")');
+    expect(source).toContain('await collectLatencyProbe(page, "terminal")');
+    expect(source).toContain("sessionStartedAt, latencyRegression: assessLatencyRegression()");
+    expect(source).toContain("STUDIO_SOAK_LATENCY_REGRESSION_POLICY.minimumStrokes");
+    const probe = source.slice(source.indexOf("async function collectLatencyProbe"), source.indexOf("try {\n  if (CHECK_LATENCY_REGRESSION"));
+    expect(probe).toContain("await readStudioSoakLiveDocument(page)");
+    expect(probe).toContain("await restoreBoundedDocument(page)");
+    expect(probe).toContain("await recordEvidenceStroke(page, report.cycles, 1)");
+    expect(probe).toContain("await recordTelemetry()");
   });
 });

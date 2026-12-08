@@ -8,8 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { closeStudioSoakBrushSurfaces, selectStudioSoakDesktopBrush } from "./studio-soak-brush-selection";
 import { shouldChurnStudioSoakHistory } from "./studio-soak-evidence";
-import { clickStudioSoakHistoryAction } from "./studio-soak-history-ui";
-import { readStudioSoakLayerCount, waitForStudioSoakLayerCount } from "./studio-soak-layer-count";
+import { clickStudioSoakHistoryAction, exerciseBoundedHistoryChurn } from "./studio-soak-history-ui";
 
 import type { Locator, Page } from "playwright";
 
@@ -240,12 +239,7 @@ function historyFixture(locale: "ko" | "en" | "legacy" = "ko", noOp = false) {
   document.getElementById("undo")!.onclick = () => { if (!noOp) state.layers -= 1; state.undos += 1; update(); };
   document.getElementById("redo")!.onclick = () => { if (!noOp) state.layers += 1; state.redos += 1; update(); };
   update();
-  const click = harnessFunction("clickStudioHistoryAction", { clickStudioSoakHistoryAction });
-  const churn = harnessFunction("exerciseBoundedHistoryChurn", {
-    clickStudioHistoryAction: click, readStudioAvailableLayerCount: readStudioSoakLayerCount,
-    waitForStudioLayerCount: waitForStudioSoakLayerCount, HISTORY_CHURN_REDO_PROBES: 3,
-  });
-  return { ...f, history: state, churn: () => churn(f.page, 10, 0), update };
+  return { ...f, history: state, churn: () => exerciseBoundedHistoryChurn(f.page, 10, 0), update };
 }
 
 function dockHistoryFixture() {

@@ -311,7 +311,7 @@ describe("toonstudio rights-check", () => {
 
 describe("toonstudio mcp", () => {
   it("outputs ready-to-paste client configs with zero hardcoded secrets", async () => {
-    for (const client of ["claude", "cursor", "antigravity", "generic"]) {
+    for (const client of ["claude", "codex", "gemini", "cursor", "antigravity", "generic"]) {
       const res = await execCli(["mcp", "--client", client, "--print-config"]);
       expect(res.exitCode).toBe(0);
       const parsed = JSON.parse(res.stdout);
@@ -319,8 +319,13 @@ describe("toonstudio mcp", () => {
       expect(parsed.mcpServers.toonstudio.env.TOONSTUDIO_ZERO_BILL_GUARD).toBe("1");
       expect(parsed.mcpServers["blender-53"]).toBeDefined();
       expect(parsed.mcpServers.tripo.env.TRIPO_API_KEY).toBe("${TRIPO_API_KEY}");
-      expect(parsed.mcpServers.meshy.env.MESHY_API_KEY).toBe("${MESHY_API_KEY}");
-      if (client === "cursor") {
+      expect(parsed.mcpServers.meshy).toEqual({
+        ...(client === "codex" || client === "cursor" ? { type: "stdio" } : {}),
+        command: "npx",
+        args: ["-y", "@meshy-ai/meshy-mcp-server@0.6.13"],
+        env: { MESHY_API_KEY: "${MESHY_API_KEY}" },
+      });
+      if (client === "codex" || client === "cursor") {
         expect(parsed.mcpServers.toonstudio.type).toBe("stdio");
       }
     }

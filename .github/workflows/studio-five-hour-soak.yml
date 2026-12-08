@@ -44,6 +44,14 @@ on:
         description: "같은 원고의 입력→다음 프레임 p95·p99를 시간대별 측정"
         type: boolean
         default: false
+      verify_persistence:
+        description: "같은 소크 원고의 저장·재열기·내용 일치 검사 (진단은 false)"
+        type: boolean
+        default: true
+      check_latency_regression:
+        description: "처음·끝의 같은 입력 지연 비교 (bounded-churn·입력 계측 필요)"
+        type: boolean
+        default: false
       latency_baseline:
         description: "desktop 전용: 소크 전에 대표 17종의 새 원고 mouse 지연 검사"
         type: boolean
@@ -57,7 +65,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: studio-five-hour-soak-${{ github.event_name }}-${{ github.ref_name }}
+  # 수동 실행끼리는 서로 취소하지 않고, 정기 검사의 같은 ref 중복 취소는 유지한다.
+  group: studio-five-hour-soak-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref_name }}
   cancel-in-progress: true
 
 env:
@@ -78,6 +87,8 @@ jobs:
       sample_heap_per_stroke: ${{ steps.plan.outputs.sample_heap_per_stroke }}
       stop_on_failure: ${{ steps.plan.outputs.stop_on_failure }}
       measure_pointer_latency: ${{ steps.plan.outputs.measure_pointer_latency }}
+      verify_persistence: ${{ steps.plan.outputs.verify_persistence }}
+      check_latency_regression: ${{ steps.plan.outputs.check_latency_regression }}
       latency_profile: ${{ steps.plan.outputs.latency_profile }}
       diagnostic: ${{ steps.plan.outputs.diagnostic }}
     steps:
@@ -95,11 +106,13 @@ jobs:
           SOAK_SAMPLE_HEAP_PER_STROKE: ${{ github.event.inputs.sample_heap_per_stroke }}
           SOAK_STOP_ON_FAILURE: ${{ github.event.inputs.stop_on_failure }}
           SOAK_MEASURE_POINTER_LATENCY: ${{ github.event.inputs.measure_pointer_latency }}
+          SOAK_VERIFY_PERSISTENCE: ${{ github.event.inputs.verify_persistence }}
+          SOAK_CHECK_LATENCY_REGRESSION: ${{ github.event.inputs.check_latency_regression }}
           SOAK_LATENCY_BASELINE: ${{ github.event.inputs.latency_baseline }}
           SOAK_DIAGNOSTIC: ${{ github.event.inputs.diagnostic }}
         run: node scripts/studio-soak-workflow-plan.mjs
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
@@ -128,7 +141,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
@@ -163,6 +176,8 @@ jobs:
           TOONSPECTRUM_SOAK_BRUSH_CYCLES: ${{ needs.production-build.outputs.brush_cycles }}
           TOONSPECTRUM_SOAK_STOP_ON_FAILURE: '1'
           TOONSPECTRUM_SOAK_MEASURE_POINTER_LATENCY: ${{ needs.production-build.outputs.measure_pointer_latency }}
+          TOONSPECTRUM_SOAK_VERIFY_PERSISTENCE: ${{ needs.production-build.outputs.verify_persistence }}
+          TOONSPECTRUM_SOAK_CHECK_LATENCY_REGRESSION: ${{ needs.production-build.outputs.check_latency_regression }}
           TOONSPECTRUM_SOAK_OUT: artifacts/studio-five-hour-soak/${{ matrix.id }}/preflight
         run: pnpm exec tsx scripts/verify-studio-five-hour-soak.mts
       - name: Analyze chosen-workload preflight
@@ -183,6 +198,8 @@ jobs:
           TOONSPECTRUM_SOAK_BRUSH_CYCLES: ${{ needs.production-build.outputs.brush_cycles }}
           TOONSPECTRUM_SOAK_STOP_ON_FAILURE: ${{ needs.production-build.outputs.stop_on_failure }}
           TOONSPECTRUM_SOAK_MEASURE_POINTER_LATENCY: ${{ needs.production-build.outputs.measure_pointer_latency }}
+          TOONSPECTRUM_SOAK_VERIFY_PERSISTENCE: ${{ needs.production-build.outputs.verify_persistence }}
+          TOONSPECTRUM_SOAK_CHECK_LATENCY_REGRESSION: ${{ needs.production-build.outputs.check_latency_regression }}
           TOONSPECTRUM_SOAK_OUT: artifacts/studio-five-hour-soak/${{ matrix.id }}
         run: pnpm exec tsx scripts/verify-studio-five-hour-soak.mts
       - name: Compare GPU backend configurations (diagnostic only)

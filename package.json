@@ -421,7 +421,7 @@
     "fflate": "^0.8.3",
     "fit-curve": "^0.2.0",
     "fuse.js": "7.5.0",
-    "google-auth-library": "^10.7.0",
+    "google-auth-library": "^11.3.4",
     "harfbuzzjs": "1.6.4",
     "html-to-image": "^1.11.13",
     "image-js": "^1.7.1",

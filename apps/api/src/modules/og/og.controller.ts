@@ -41,6 +41,7 @@ export class OgController {
     response.setHeader("Content-Type", "text/html; charset=utf-8");
     response.setHeader("Cache-Control", page.cacheControl);
     response.setHeader("X-ToonStudio-OG-Source", `render-core:${page.source}`);
+    if (page.robots) response.setHeader("X-Robots-Tag", page.robots);
     response.send(page.html);
   }
 }
