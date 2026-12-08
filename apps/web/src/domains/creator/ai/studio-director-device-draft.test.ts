@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
 
-import { deviceKey, records } from "../planning/__tests__/planning-device-database";
+import { deviceKey, records, writeDevice } from "../planning/__tests__/planning-device-database";
 import { createStudioAiComicDirectorSession, studioAiComicDirectorStorageKey } from "./studio-ai-comic-director-session";
 import { readDirectorDeviceDraft, saveReviewedDirectorSession, writeDirectorDeviceDraft } from "./studio-director-device-draft";
 
@@ -35,4 +35,14 @@ it("구형 기기 원본을 한 번 이전하고 다른 창의 새 대본을 덮
   await expect(writeDirectorDeviceDraft(prior.id, raw, raw)).rejects.toThrow("다른 창");
   expect(records.get(deviceKey("studio-director-drafts", key))).toBe(changed);
   expect(localStorage.getItem(key)).toBe(raw);
+});
+
+it("저장 큐를 기다리는 사이 계정이나 작업이 바뀌면 새 대본을 쓰지 않는다", async () => {
+  const session = createStudioAiComicDirectorSession({ id: "cancelled-handoff", storyText: "이전 계정의 결과" });
+  let current = true;
+  const saving = writeDirectorDeviceDraft(session.id, null, JSON.stringify(session), () => current);
+  current = false;
+  await expect(saving).rejects.toThrow("저장을 취소");
+  expect(writeDevice).not.toHaveBeenCalled();
+  expect((await readDirectorDeviceDraft(session.id)).session).toBeNull();
 });
