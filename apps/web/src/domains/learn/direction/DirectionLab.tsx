@@ -1,5 +1,5 @@
 import { Expand, Minimize } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -20,17 +20,26 @@ export function DirectionLab({ lessonId, active = true }: { lessonId: string; ac
 
   useEffect(() => { if (!active) setExpanded(false); }, [active]);
 
-  useEffect(() => {
-    if (!isExpanded) return;
+  useLayoutEffect(() => {
+    const panel = root.current;
+    if (!isExpanded || !panel) return;
     const overflow = document.body.style.overflow;
-    const previousFocus = document.activeElement;
-    const background: { element: HTMLElement; wasInert: boolean }[] = [];
-    let branch: HTMLElement | null = root.current;
+    const previousFocus = toggle.current ?? document.activeElement;
+    let topLayer = false;
+    if (typeof panel.showPopover === "function" && typeof panel.hidePopover === "function") {
+      panel.setAttribute("popover", "manual");
+      try { panel.showPopover(); topLayer = true; }
+      catch { panel.removeAttribute("popover"); }
+    }
+    const background: { element: HTMLElement; wasInert: boolean; visibility: string; priority: string }[] = [];
+    let branch: HTMLElement | null = panel;
     while (branch?.parentElement) {
       for (const sibling of Array.from(branch.parentElement.children)) {
         if (sibling === branch || !(sibling instanceof HTMLElement)) continue;
-        background.push({ element: sibling, wasInert: sibling.hasAttribute("inert") });
+        background.push({ element: sibling, wasInert: sibling.hasAttribute("inert"), visibility: sibling.style.getPropertyValue("visibility"), priority: sibling.style.getPropertyPriority("visibility") });
         sibling.setAttribute("inert", "");
+        // Top layer 미지원 환경에서도 전역 알림·하단 탐색이 실습을 가리지 않게 한다.
+        if (!topLayer) sibling.style.setProperty("visibility", "hidden", "important");
       }
       if (branch.parentElement === document.body) break;
       branch = branch.parentElement;
@@ -61,8 +70,22 @@ export function DirectionLab({ lessonId, active = true }: { lessonId: string; ac
       document.body.style.overflow = overflow;
       document.removeEventListener("keydown", keydown);
       document.removeEventListener("focusin", focusin);
-      for (const { element, wasInert } of background) { if (!wasInert) element.removeAttribute("inert"); }
-      if (previousFocus instanceof HTMLElement && previousFocus.isConnected && !previousFocus.closest("[hidden]")) previousFocus.focus({ preventScroll: true });
+      for (const { element, wasInert, visibility, priority } of background) {
+        if (!wasInert) element.removeAttribute("inert");
+        if (!topLayer) {
+          if (visibility) element.style.setProperty("visibility", visibility, priority);
+          else element.style.removeProperty("visibility");
+        }
+      }
+      if (topLayer) {
+        if (panel.matches(":popover-open")) panel.hidePopover();
+        panel.removeAttribute("popover");
+      }
+      // React의 DOM 갱신 중 초점 보존이 끝난 뒤 원래 확대 버튼으로 돌아간다.
+      queueMicrotask(() => {
+        if (panel.getAttribute("aria-modal") === "true") return;
+        if (previousFocus instanceof HTMLElement && previousFocus.isConnected && !previousFocus.closest("[hidden],[inert]")) previousFocus.focus({ preventScroll: true });
+      });
     };
   }, [isExpanded]);
 

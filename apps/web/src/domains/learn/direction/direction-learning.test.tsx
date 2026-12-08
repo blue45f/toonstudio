@@ -107,8 +107,8 @@ describe("표현 실습", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("확대 중 배경 초점 이동을 막고 닫을 때 기존 배경 접근 상태를 복구한다", () => {
-    render(<><button type="button">강좌 이동</button><div inert><button type="button">원래 비활성</button></div><DirectionLab lessonId="direction-shots" /></>);
+  it("확대 중 배경 초점 이동을 막고 닫을 때 기존 배경 접근 상태를 복구한다", async () => {
+    render(<><button type="button" style={{ visibility: "visible" }}>강좌 이동</button><div inert><button type="button">원래 비활성</button></div><DirectionLab lessonId="direction-shots" /></>);
     const outside = screen.getByRole("button", { name: "강좌 이동" });
     const inactive = screen.getByText("원래 비활성").parentElement;
     const trigger = screen.getByRole("button", { name: "실습 크게 보기" });
@@ -116,11 +116,13 @@ describe("표현 실습", () => {
     fireEvent.click(trigger);
     const dialog = screen.getByRole("dialog", { name: "연출 실험실" });
     expect(outside.hasAttribute("inert")).toBe(true);
+    expect(outside.style.visibility).toBe("hidden");
     outside.focus();
     expect(document.activeElement).toBe(dialog);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(outside.hasAttribute("inert")).toBe(false);
+    expect(outside.style.visibility).toBe("visible");
     expect(inactive?.hasAttribute("inert")).toBe(true);
-    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 });

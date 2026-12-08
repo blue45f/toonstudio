@@ -143,6 +143,8 @@ for (const viewport of VIEWPORTS) {
     await trigger.click();
     const expanded = page.getByRole("dialog", { name: "연출 실험실", exact: true });
     await expect(expanded).toBeFocused();
+    // 전역 토스트와 하단 메뉴 위에 실제로 그려지는 최상위 레이어인지 확인한다.
+    await expect.poll(() => expanded.evaluate((element) => element.matches(":popover-open"))).toBe(true);
     await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
     const bounds = await expanded.boundingBox();
     expect(bounds).not.toBeNull();
@@ -162,6 +164,7 @@ for (const viewport of VIEWPORTS) {
     await checkLayout(page, expanded);
     await page.keyboard.press("Escape");
     await expect(expanded).toHaveCount(0);
+    expect(await lab.evaluate((element) => element.matches(":popover-open"))).toBe(false);
     await expect(trigger).toBeFocused();
     await expect(slider).toHaveValue("99");
     expect(await page.locator("body").evaluate((element) => element.style.overflow)).toBe(originalOverflow);
