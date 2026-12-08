@@ -123,7 +123,7 @@ interface StudioLazyScenarioResult { comicContext?: import("./ai/studio-comic-se
   items: ScenarioPreviewItem[];
   nextCanvasH: number;
   characterDescription: string;
-  textAiProvenance: StudioTextAiProvenance | null;
+  textAiProvenance: StudioTextAiProvenance | null; deviceSession?: StudioAiComicComposerHandoff["deviceSession"];
 }
 
 interface StudioLazyWriterRoomAiReview {
