@@ -195,6 +195,23 @@ describe("desktop-sync native Rust core / WASM64 bridge", () => {
     expect(bridge.getTelemetry().activeBackend).toBe("js-fallback");
   });
 
+  it("keeps fractional blur bytes and thumbnail hashes equal for mixed alpha", async () => {
+    const tile = makeDeterministicTile(37, 29, 0xbadcafe);
+    for (let i = 3; i < tile.length; i += 4) tile[i] = (i * 31) & 255;
+    const bridge = await createNativeRustCoreBridge({ repoRoot: REPO_ROOT, preferredBackend: "wasm-scalar" });
+    try {
+      expect(bridge.backend).toBe("wasm-scalar");
+      for (const sigma of [0.6, 1.2, 1.5, 3.75]) {
+        const expected = jsGaussianBlurRgba(tile, 37, 29, sigma).output;
+        const actual = bridge.computeTileThumbnailHash(tile, 37, 29, sigma);
+        expect(Buffer.compare(actual.blurredRgba, expected), `sigma ${sigma}`).toBe(0);
+        expect(actual.checksum).toBe(jsFnv1aChecksum32(expected));
+      }
+    } finally {
+      bridge.dispose();
+    }
+  });
+
   it("maintains 0-diff parity across wasm-simd128, wasm-scalar, and extended-suite fallbacks", async () => {
     const tile = makeDeterministicTile(64, 64, 0xabcdef01);
     const jsBlur = jsGaussianBlurRgba(tile, 64, 64, 1.5);

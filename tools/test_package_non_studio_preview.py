@@ -178,6 +178,7 @@ class PreviewPackageTests(unittest.TestCase):
             "index.html", "audit-source-sha.txt",
             "assets/auto-qa-collab-panels-pack-public-AbCd1234.js",
             "assets/studio-supergap-extended-pack-AbCd1234.css",
+            "assets/recast-navigation.wasm-compat-public-AbCd1234.js",
             "data/catalog/01.json",
         }
         supplement = {
@@ -187,6 +188,9 @@ class PreviewPackageTests(unittest.TestCase):
             "assets/creator-hardware-lab-panels-pack-DLQKFD6f.js",
             "assets/brush-wasm-frontier-panels-pack-BkDJ7loP.js",
             "assets/open-ecosystem-panels-pack-DTs7KHcQ.js",
+            "assets/specialist.worker-ClD2yJBm.js",
+            "assets/specialist-navigation-DmDOGldD.js",
+            "assets/recast-navigation.wasm-compat-DGsZMHOc.js",
         }
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "dist"
