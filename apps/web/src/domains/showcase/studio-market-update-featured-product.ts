@@ -144,6 +144,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "stroke-offset",
+        live: true,
+        title: {
+          ko: "획을 평행하게 밀기",
+          en: "Offset a stroke by a constant distance",
+        },
+        detail: {
+          ko: "경로 밀기로 획 근처에서 끌면 진행 방향의 왼쪽으로 일정한 거리만 움직인다. 꺾인 꼭짓점도 그 거리를 넘지 않는다.",
+          en: "Offsetting a stroke near the line moves it by a constant distance to the left of its direction. A bent corner stays within that distance.",
+        },
+      },
+      {
         id: "stroke-knife",
         live: true,
         title: {

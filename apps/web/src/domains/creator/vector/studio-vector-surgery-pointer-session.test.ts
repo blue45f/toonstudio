@@ -56,6 +56,7 @@ describe("studio-vector-surgery-pointer-session", () => {
       "split",
       "knife",
       "corner-toggle",
+      "offset",
     ]);
   });
 
@@ -402,5 +403,16 @@ describe("studio-vector-surgery-pointer-session", () => {
     );
     arrowSession = updateVectorSurgeryPointerSession(arrowSession, { x: 20, y: 8, pointerId: 6 });
     expect(arrowSession.previewStrokes.map((stroke) => stroke.kind)).toEqual(["line", "arrow"]);
+  });
+
+  it("경로 밀기는 가로 획을 아래 법선으로 평행 이동한다", () => {
+    const stroke = makeStroke("rail", [0, 0, 40, 0]);
+    let session = beginVectorSurgeryPointerSession(
+      [stroke],
+      { x: 20, y: 0, pointerId: 9 },
+      { tool: "offset", hitRadiusPx: 12 },
+    );
+    session = updateVectorSurgeryPointerSession(session, { x: 20, y: 12, pointerId: 9 });
+    expect(session.previewStrokes[0]?.points).toEqual([0, 12, 40, 12]);
   });
 });
