@@ -630,6 +630,7 @@
   "studio.canvas.panelLoading.paragraphSettings": "Öppnar stycke inställningar...",
   "studio.canvas.panelLoading.rulersGuides": "Öppnar linjaler och stödlinjer...",
   "studio.canvas.panelLoading.shapeStyle": "Öppnar form stilar...",
+  "studio.shape.fillEvenodd": "Clear overlapping fill",
   "studio.canvas.panelLoading.symmetryRuler": "Öppnar symmetrilinjal...",
   "studio.canvas.panelLoading.textFillStyle": "Öppnar textfyllning stilar...",
   "studio.canvas.panelLoading.tiltTool": "Öppnar lutning verktyget...",

@@ -630,6 +630,7 @@
   "studio.canvas.panelLoading.paragraphSettings": "Abriendo la configuración el párrafo...",
   "studio.canvas.panelLoading.rulersGuides": "Abriendo las reglas y guías...",
   "studio.canvas.panelLoading.shapeStyle": "Abriendo los estilos la forma...",
+  "studio.shape.fillEvenodd": "Clear overlapping fill",
   "studio.canvas.panelLoading.symmetryRuler": "Abriendo la regla de simetría...",
   "studio.canvas.panelLoading.textFillStyle": "Abriendo los estilos el relleno de texto...",
   "studio.canvas.panelLoading.tiltTool": "Abriendo la herramienta la inclinación...",

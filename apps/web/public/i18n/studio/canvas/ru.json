@@ -144,6 +144,7 @@
   "studio.canvas.panelLoading.paragraphSettings": "Открытие: абзац настройки...",
   "studio.canvas.panelLoading.rulersGuides": "Открытие: линейки и направляющие...",
   "studio.canvas.panelLoading.shapeStyle": "Открытие: фигура стили...",
+  "studio.shape.fillEvenodd": "Clear overlapping fill",
   "studio.canvas.panelLoading.symmetryRuler": "Открытие: линейка симметрии...",
   "studio.canvas.panelLoading.textFillStyle": "Открытие: заливка текста стили...",
   "studio.canvas.panelLoading.tiltTool": "Открытие: наклон инструмент...",

@@ -144,6 +144,7 @@
   "studio.canvas.panelLoading.paragraphSettings": "正在打开段落设置...",
   "studio.canvas.panelLoading.rulersGuides": "正在打开标尺与参考线...",
   "studio.canvas.panelLoading.shapeStyle": "正在打开形状样式列表...",
+  "studio.shape.fillEvenodd": "Clear overlapping fill",
   "studio.canvas.panelLoading.symmetryRuler": "正在打开对称标尺...",
   "studio.canvas.panelLoading.textFillStyle": "正在打开文字填充样式列表...",
   "studio.canvas.panelLoading.tiltTool": "正在打开倾斜工具...",

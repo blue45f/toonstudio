@@ -144,6 +144,7 @@
   "studio.canvas.panelLoading.paragraphSettings": "กำลังเปิดการตั้งค่าย่อหน้า...",
   "studio.canvas.panelLoading.rulersGuides": "กำลังเปิดไม้บรรทัดและเส้นไกด์...",
   "studio.canvas.panelLoading.shapeStyle": "กำลังเปิดรายการสไตล์รูปทรง...",
+  "studio.shape.fillEvenodd": "Clear overlapping fill",
   "studio.canvas.panelLoading.symmetryRuler": "กำลังเปิดไม้บรรทัดสมมาตร...",
   "studio.canvas.panelLoading.textFillStyle": "กำลังเปิดรายการสไตล์การเติมสีข้อความ...",
   "studio.canvas.panelLoading.tiltTool": "กำลังเปิดเครื่องมือการเอียง...",
