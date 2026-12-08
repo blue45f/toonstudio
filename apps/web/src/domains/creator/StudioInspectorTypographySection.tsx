@@ -580,6 +580,26 @@ export function StudioInspectorTypographySection({
               <option value="hanging">매달림</option>
             </select>
           </label>
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>섞인 글자 기준</span>
+            <select
+              value={text.alignmentBaseline ?? ""}
+              aria-label="섞인 글자 기준"
+              data-testid="text-alignment-baseline"
+              className="min-h-11 rounded border border-line bg-card px-2 text-xs text-fg"
+              onChange={(event) => {
+                const next = event.target.value;
+                patchEl(text.id, {
+                  alignmentBaseline: next === "alphabetic" || next === "central" || next === "hanging" ? next : undefined,
+                } as Partial<El>);
+              }}
+            >
+              <option value="">글자 기준 따르기</option>
+              <option value="alphabetic">알파벳</option>
+              <option value="central">가운데</option>
+              <option value="hanging">매달림</option>
+            </select>
+          </label>
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]" title="글자 줄의 기준 높이선에서 위(+)·아래(−)로 위치를 옮겨 작은 첨자나 글자 높낮이 변화를 줘요">
             <span className="inline-flex items-center gap-1.5">
               <TypographyConceptIcon kind="baseline" />

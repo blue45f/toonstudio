@@ -27,6 +27,7 @@ function stylePatch(source: TextEl): Partial<TextEl> {
   if (source.dominantBaseline && source.dominantBaseline !== "alphabetic") {
     patch.dominantBaseline = source.dominantBaseline;
   }
+  if (source.alignmentBaseline) patch.alignmentBaseline = source.alignmentBaseline;
   return patch;
 }
 
@@ -47,6 +48,7 @@ function readStylePatch(value: unknown): Partial<TextEl> | null {
   if (fields.align === "left" || fields.align === "center" || fields.align === "right") patch.align = fields.align;
   if (fields.fontStyle === "normal" || fields.fontStyle === "bold" || fields.fontStyle === "italic" || fields.fontStyle === "bold italic") patch.fontStyle = fields.fontStyle;
   if (fields.dominantBaseline === "alphabetic" || fields.dominantBaseline === "central" || fields.dominantBaseline === "hanging" || fields.dominantBaseline === "ideographic") patch.dominantBaseline = fields.dominantBaseline;
+  if (fields.alignmentBaseline === "alphabetic" || fields.alignmentBaseline === "central" || fields.alignmentBaseline === "hanging") patch.alignmentBaseline = fields.alignmentBaseline;
   return patch;
 }
 

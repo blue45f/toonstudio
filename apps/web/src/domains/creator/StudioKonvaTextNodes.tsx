@@ -261,6 +261,7 @@ export function StudioKonvaTextNode({
       align,
       boxWidth: el.width,
       dominantBaseline: el.dominantBaseline,
+      alignmentBaseline: el.alignmentBaseline,
       ranges: el.rangeFormats,
     })
     : null;
