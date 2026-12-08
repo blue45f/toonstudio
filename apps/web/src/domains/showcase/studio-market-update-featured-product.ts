@@ -52,8 +52,8 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
             en: "Pixel smoothing for a one-pixel brush keeps the line from forming right-angle corners or doubling in width.",
           },
           {
-            ko: "동심원·방사 보조선의 표시와 펜 스냅이 같은 좌표를 따른다.",
-            en: "Concentric and radial guides share the same coordinates as pen snapping.",
+            ko: "곡선 원근 보조선은 타원 대신 원호를 사용해 두 소실점으로 이어지는 곡선을 그리도록 돕는다.",
+            en: "The curvilinear perspective assistant uses circular arcs instead of ellipses to guide curves toward two vanishing points.",
           },
         ],
       },

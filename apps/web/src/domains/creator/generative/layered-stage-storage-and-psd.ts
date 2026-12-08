@@ -88,7 +88,7 @@ export function importLayeredPsdIntoWorkbench(
 }
 
 export function renderWorkbenchCompositeRgba(
-  state: WorkbenchDocumentState,
+  state: Pick<WorkbenchDocumentState, "canvasWidth" | "canvasHeight" | "layers">,
   options?: { readonly beforeSketchOnly?: boolean },
 ): Uint8Array {
   const layers = options?.beforeSketchOnly

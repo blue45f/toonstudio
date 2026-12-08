@@ -21,6 +21,8 @@ import {
   clampRegion, MAX_WORKBENCH_LAYER_PIXELS, MOOD_LIGHTING_PALETTES, paintStrokeOnLayer, STAGE_METADATA,
   type MoodLightingId, type RegionRectBounds, type WorkbenchDocumentState, type WorkbenchRasterLayer,
 } from "./layered-stage-canvas-engine";
+import { LayeredStageArtworkCanvas } from "./LayeredStageArtworkCanvas";
+import { layeredStageDragRegion, type LayeredStageCanvasGesture } from "./layered-stage-canvas-gesture";
 import { LayeredStageBrushInspector } from "./LayeredStageBrushInspector";
 import { LayeredStageCharacterSheetPanel, type CharacterSheetSubmission } from "./LayeredStageCharacterSheetPanel";
 import { LayeredStageLayerDock, type RegionGenerationMode } from "./LayeredStageLayerDock";
@@ -28,7 +30,7 @@ import {
   assetReference, generatedAssetBlob, exportWorkbenchPng, layerFromGeneratedAsset, layerFromLocalImage, regionReference,
 } from "./layered-stage-image-assets";
 import { expandLayerForStroke, insertGeneratedStageLayers, isLayerVisible, moveWorkbenchLayer } from "./layered-stage-layer-tree";
-import { exportWorkbenchToLayeredPsd, importLayeredPsdIntoWorkbench, renderWorkbenchCompositeRgba } from "./layered-stage-storage-and-psd";
+import { exportWorkbenchToLayeredPsd, importLayeredPsdIntoWorkbench } from "./layered-stage-storage-and-psd";
 import { useLayeredStageDocument } from "./use-layered-stage-document";
 import { useLayeredStageGeneration, type LayeredStageOperation } from "./use-layered-stage-generation";
 
@@ -79,6 +81,7 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const points = useRef<SimplePointerStrokePoint[]>([]);
   const dragStart = useRef<{ readonly x: number; readonly y: number } | null>(null);
+  const gesture = useRef<LayeredStageCanvasGesture | null>(null);
   const activeLayer = doc.layers.find((layer) => layer.id === doc.activeLayerId);
   const selectedCharacter = doc.characters.find((character) => character.characterId === doc.selectedCharacterId);
   const region = clampRegion(selection, doc.canvasWidth, doc.canvasHeight);
@@ -144,29 +147,6 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
     try { documentState.edit(update); setLocalError(null); }
     catch (cause) { setLocalError(cause instanceof Error ? cause.message : bt("편집을 적용하지 못했어요.", "Could not apply the edit.")); }
   };
-  useEffect(() => {
-    const element = canvasRef.current;
-    const context = element?.getContext("2d");
-    if (!element || !context) return;
-    try {
-      context.putImageData(new ImageData(new Uint8ClampedArray(renderWorkbenchCompositeRgba(doc)),
-        doc.canvasWidth, doc.canvasHeight), 0, 0);
-      if (compare) {
-        const before = new ImageData(new Uint8ClampedArray(renderWorkbenchCompositeRgba(doc, { beforeSketchOnly: true })),
-          doc.canvasWidth, doc.canvasHeight);
-        context.putImageData(before, 0, 0, 0, 0, Math.round(doc.canvasWidth * compareSplit / 100), doc.canvasHeight);
-      }
-      const rectangle = clampRegion(selection, doc.canvasWidth, doc.canvasHeight);
-      context.save();
-      context.strokeStyle = "#2871c9";
-      context.setLineDash([6, 4]);
-      context.strokeRect(rectangle.x + 0.5, rectangle.y + 0.5, rectangle.width, rectangle.height);
-      context.restore();
-    } catch (cause) {
-      setLocalError(cause instanceof Error ? cause.message : "캔버스를 표시하지 못했어요.");
-    }
-  }, [doc, compare, compareSplit, selection]);
-
   useEffect(() => () => { if (previewFrame.current !== null) cancelAnimationFrame(previewFrame.current); }, []);
   const clearStrokePreview = () => {
     if (previewFrame.current !== null) cancelAnimationFrame(previewFrame.current);
@@ -181,16 +161,17 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
       const canvas = strokePreviewRef.current;
       const context = canvas?.getContext("2d");
       const first = points.current[0];
-      if (!canvas || !context || !first) return;
+      const active = gesture.current;
+      if (!canvas || !context || !first || !active) return;
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.save();
-      context.scale(canvas.width / doc.canvasWidth, canvas.height / doc.canvasHeight);
-      context.strokeStyle = tool === "eraser" ? "#777777" : selectedColorHex;
-      context.fillStyle = selectedColorHex;
-      context.globalAlpha = brushOpacityPct / 100;
-      context.lineWidth = tool === "eraser" ? Math.min(brushSizePx, 3) : brushSizePx;
+      context.scale(canvas.width / active.canvasWidth, canvas.height / active.canvasHeight);
+      context.strokeStyle = active.tool === "eraser" ? "#777777" : active.colorHex;
+      context.fillStyle = active.colorHex;
+      context.globalAlpha = active.opacityPercent / 100;
+      context.lineWidth = active.tool === "eraser" ? Math.min(active.brush.baseSizePx, 3) : active.brush.baseSizePx;
       context.lineCap = "round"; context.lineJoin = "round";
-      if (tool === "eraser") context.setLineDash([5, 4]);
+      if (active.tool === "eraser") context.setLineDash([5, 4]);
       context.beginPath(); context.moveTo(first.x, first.y);
       for (const point of points.current.slice(1)) context.lineTo(point.x, point.y);
       if (points.current.length === 1) context.lineTo(first.x + 0.01, first.y);
@@ -206,22 +187,29 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
     };
   };
   const pointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (locked || event.button !== 0) return;
+    if (locked || event.button !== 0 || gesture.current) return;
+    if (tool !== "region-select" && (activeLayer?.kind !== "raster" || activeLayer.stage !== doc.activeStage || !isLayerVisible(activeLayer, doc.layers))) return;
+    gesture.current = {
+      pointerId: event.pointerId, tool, layer: activeLayer?.kind === "raster" ? activeLayer : undefined,
+      documentId: documentIdentity.current, canvasWidth: doc.canvasWidth, canvasHeight: doc.canvasHeight,
+      colorHex: selectedColorHex, opacityPercent: brushOpacityPct,
+      brush: { baseSizePx: brushSizePx, stabilizationPercent: stabilizationPct,
+        pressureAffectsThickness: pressureThickness, curveId: pressureCurveId },
+    };
     const point = position(event);
     event.currentTarget.setPointerCapture(event.pointerId);
+    points.current = [];
     if (tool === "region-select") { dragStart.current = point; return; }
-    if (activeLayer?.kind !== "raster" || activeLayer.stage !== doc.activeStage || !isLayerVisible(activeLayer, doc.layers)) return;
     points.current = [{ ...point, pressure: event.pointerType === "pen" ? event.pressure : 0.5, tMs: event.timeStamp }];
     previewStroke();
   };
   const pointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (locked) return;
+    const active = gesture.current;
+    if (locked || !active || event.pointerId !== active.pointerId) return;
     const point = position(event);
     const start = dragStart.current;
-    if (tool === "region-select" && start) {
-      setSelection(clampRegion({ kind: "rect", x: Math.floor(Math.min(start.x, point.x)),
-        y: Math.floor(Math.min(start.y, point.y)), width: Math.max(1, Math.ceil(Math.abs(point.x - start.x))),
-        height: Math.max(1, Math.ceil(Math.abs(point.y - start.y))) }, doc.canvasWidth, doc.canvasHeight));
+    if (active.tool === "region-select" && start) {
+      setSelection(layeredStageDragRegion(start, point, active.canvasWidth, active.canvasHeight));
       return;
     }
     if (points.current.length === 0) return;
@@ -233,19 +221,34 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
     previewStroke();
   };
   const pointerUp = (event: PointerEvent<HTMLCanvasElement>) => {
+    const active = gesture.current;
+    if (!active || event.pointerId !== active.pointerId) return;
+    gesture.current = null;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     dragStart.current = null;
     clearStrokePreview();
     const raw = points.current;
     points.current = [];
-    if (locked || raw.length === 0 || activeLayer?.kind !== "raster") return;
+    if (locked || raw.length === 0 || !active.layer || active.documentId !== documentIdentity.current
+      || doc.canvasWidth !== active.canvasWidth || doc.canvasHeight !== active.canvasHeight
+      || doc.layers.find((layer) => layer.id === active.layer?.id) !== active.layer) return;
     const end = position(event);
-    const stroke = processStabilizedInkStroke([...raw, { ...end, pressure: raw.at(-1)?.pressure ?? 0.5, tMs: event.timeStamp }], {
-      baseSizePx: brushSizePx, stabilizationPercent: stabilizationPct, pressureAffectsThickness: pressureThickness, curveId: pressureCurveId,
+    const stroke = processStabilizedInkStroke([...raw, { ...end, pressure: raw.at(-1)?.pressure ?? 0.5, tMs: event.timeStamp }], active.brush);
+    edit((previous) => {
+      if (previous.canvasWidth !== active.canvasWidth || previous.canvasHeight !== active.canvasHeight
+        || previous.layers.find((layer) => layer.id === active.layer?.id) !== active.layer) return previous;
+      return { ...previous, layers: previous.layers.map((layer) => layer.kind === "raster" && layer === active.layer
+        ? paintStrokeOnLayer(expandLayerForStroke(layer, stroke, previous.canvasWidth, previous.canvasHeight), stroke,
+          { tool: active.tool === "eraser" ? "eraser" : "ink-pen", colorHex: active.colorHex, opacityPercent: active.opacityPercent }) : layer) };
     });
-    edit((previous) => ({ ...previous, layers: previous.layers.map((layer) => layer.id === previous.activeLayerId && layer.kind === "raster"
-      ? paintStrokeOnLayer(expandLayerForStroke(layer, stroke, previous.canvasWidth, previous.canvasHeight), stroke,
-        { tool: tool === "eraser" ? "eraser" : "ink-pen", colorHex: selectedColorHex, opacityPercent: brushOpacityPct }) : layer) }));
+  };
+  const pointerCancel = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (event.pointerId !== gesture.current?.pointerId) return;
+    gesture.current = null;
+    points.current = [];
+    dragStart.current = null;
+    clearStrokePreview();
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
   const withPreparation = async (run: () => Promise<void>) => {
@@ -416,11 +419,11 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
           className="order-first flex min-w-0 flex-col items-center justify-start gap-3 rounded-2xl bg-panel p-3 xl:order-none">
           <div className="relative w-full overflow-hidden rounded-xl border border-line bg-white"
             style={{ aspectRatio: doc.canvasWidth + "/" + doc.canvasHeight, maxWidth: Math.min(640, 520 * doc.canvasWidth / doc.canvasHeight) }}>
-            <canvas ref={canvasRef} width={doc.canvasWidth} height={doc.canvasHeight}
-              aria-label={bt("4단계 웹툰 레이어 작화 캔버스", "Layered drawing canvas")}
+            <LayeredStageArtworkCanvas document={doc} canvasRef={canvasRef}
+              label={bt("4단계 웹툰 레이어 작화 캔버스", "Layered drawing canvas")}
+              compare={compare} compareSplit={compareSplit} selection={selection} onError={setLocalError}
               onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp}
-              onPointerCancel={() => { points.current = []; dragStart.current = null; clearStrokePreview(); }}
-              className="block size-full touch-none select-none cursor-crosshair" />
+              onPointerCancel={pointerCancel} onLostPointerCapture={pointerCancel} />
             <canvas ref={strokePreviewRef} aria-hidden="true" data-layered-stroke-preview="true"
               width={Math.max(1, Math.round(doc.canvasWidth * Math.min(1, 1024 / Math.max(doc.canvasWidth, doc.canvasHeight))))}
               height={Math.max(1, Math.round(doc.canvasHeight * Math.min(1, 1024 / Math.max(doc.canvasWidth, doc.canvasHeight))))}
