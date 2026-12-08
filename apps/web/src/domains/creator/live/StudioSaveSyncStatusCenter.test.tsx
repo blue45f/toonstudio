@@ -399,11 +399,13 @@ describe("저장 안내 포털의 사용자 클릭", () => {
     const trigger = screen.getByRole("button", { name: /^저장 상태 열기/u });
     const notice = () => screen.getByText("연결 없이 작업 중이에요");
     expect(trigger.contains(notice())).toBe(true);
+    expect(screen.getByRole("button", { name: /^저장 상태 열기: .*연결 없이 작업 중이에요$/u })).toBe(trigger);
     fireEvent.click(notice());
     expect(dialog.hidden).toBe(false);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     if (presentation === "drawing") {
       expect(dialog.contains(notice())).toBe(true);
+      expect(screen.queryByRole("button", { name: /^저장 상태 열기: .*연결 없이 작업 중이에요$/u })).toBeNull();
       fireEvent.click(notice());
       expect(dialog.hidden).toBe(false);
     }
@@ -411,6 +413,7 @@ describe("저장 안내 포털의 사용자 클릭", () => {
     expect(dialog.hidden).toBe(true);
     expect(document.activeElement).toBe(trigger);
     expect(trigger.contains(notice())).toBe(true);
+    expect(screen.getByRole("button", { name: /^저장 상태 열기: .*연결 없이 작업 중이에요$/u })).toBe(trigger);
     fireEvent.click(trigger, { detail: 0 });
     expect(dialog.hidden).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "저장 상태 닫기" }));

@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { useUi } from "@/shared/lib/ui-store";
 
 import { ensureStudioSaveProfile } from "../save-first/studio-save-profile";
 import { EXAMPLE_PROJECT_ID } from "../studio-example-project-content";
@@ -27,16 +28,24 @@ function showHeader(route = "/studio", content = false) {
 beforeEach(() => {
   window.localStorage.clear();
   useI18n.setState({ lang: "ko" });
+  useUi.getState().closeCommandPalette();
 });
 
 afterEach(() => {
   cleanup();
+  useUi.getState().closeCommandPalette();
   vi.restoreAllMocks();
   window.localStorage.clear();
   useI18n.setState({ lang: "ko" });
 });
 
 describe("작업 홈의 첫 행동과 상태 안내", () => {
+  it("작업이 없어도 통합 검색을 상단에서 열 수 있는 진입점을 제공한다", () => {
+    showHeader();
+    fireEvent.click(screen.getByRole("button", { name: "작품·도구 검색" }));
+    expect(useUi.getState().commandPaletteOpen).toBe(true);
+  });
+
   it.each(["archived", "trash"])("%s의 새 작업도 같은 시작 화면으로 이동한다", (view) => {
     showHeader(`/studio?view=${view}`, true);
     expect(screen.getByRole("link", { name: "새 작업" }).getAttribute("href")).toBe("/create");

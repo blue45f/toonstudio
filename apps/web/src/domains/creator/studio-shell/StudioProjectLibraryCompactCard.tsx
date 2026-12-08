@@ -6,6 +6,8 @@ import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-co
 import Link from "@/shared/navigation/router-link";
 
 import { StudioProjectCardThumbnail } from "./StudioProjectCardThumbnail";
+import { EXAMPLE_PROJECT_ID } from "../studio-example-project-content";
+import { SAMPLE_PROJECT_ID } from "../studio-sample-manuscript-content";
 import type { StudioSaveProfile } from "../save-first/studio-save-profile";
 import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
 import { StudioProjectRenameForm, StudioProjectSaveBadge, StudioProjectSelectionCheckbox } from "./StudioProjectLibraryManagementUi";
@@ -132,6 +134,7 @@ export function StudioProjectLibraryCompactCard(props: CardProps & { readonly se
   const kindLabel = studioProjectLibraryTypeLabel(project);
   const dateLabel = studioProjectLibraryDateLabel(project.lastOpenedAt, locale);
   const projectFormat = project.definition?.format ?? project.kind;
+  const isPractice = !props.resumeExact && (project.id === EXAMPLE_PROJECT_ID || project.id === SAMPLE_PROJECT_ID);
 
   return (
     <article
@@ -157,6 +160,7 @@ export function StudioProjectLibraryCompactCard(props: CardProps & { readonly se
           <p className="studio-library-row-meta tabular-nums">
             <span className="studio-library-format-dot" aria-hidden="true" />
             <span>{kindLabel}</span>
+            {isPractice ? <span className="studio-library-practice-badge">{bt("연습용", "Practice")}</span> : null}
             <span aria-hidden="true">·</span>
             <span>{dateLabel}</span>
           </p>

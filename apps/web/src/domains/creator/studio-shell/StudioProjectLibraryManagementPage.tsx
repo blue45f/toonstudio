@@ -12,15 +12,14 @@ import "./studio-project-library-mobile-first.css";
 import "./studio-project-library-vivid.css";
 
 /**
- * 내 작업(/studio). 첫 화면은 '바로 그리기'(또는 가장 최근 작품 이어서 작업)와 작품 카드만 둔다.
- * 시작 안내는 첫 작품 블록의 '실습 과정으로 배우기' 링크(/learn/studio)가, 작업 방식 설정은
- * 설정의 '내 직군 · 작업환경'(/settings/role)이 맡는다.
+ * 내 작업(/studio). 실제 최근 원고와 작품 목록을 먼저 보여 준다.
+ * 통합 검색은 상단에서, 보관함·휴지통은 목록 도구에서, 제작 안내는 목록 뒤 서랍에서 연다.
  */
 export function StudioProjectLibraryManagementPage() {
   const controller = useStudioProjectLibraryManagementController();
   return (
     <div data-studio-illustrated-surface="library" data-studio-library-vivid="true" data-route-ready="studio-project-library" className="studio-visual-identity-page min-h-[calc(100vh-4rem)] min-w-0 bg-canvas">
-      <Container size="wide" className="min-w-0 py-3 sm:py-11">
+      <Container size="wide" className="min-w-0 py-4 sm:py-7">
         <StudioProjectLibraryManagementHeader controller={controller} />
         <StudioProjectLibraryManagementContent controller={controller} />
       </Container>

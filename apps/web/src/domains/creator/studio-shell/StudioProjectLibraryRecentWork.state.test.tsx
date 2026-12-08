@@ -104,7 +104,7 @@ describe("개인 활동에 따른 작업 홈", () => {
     const firstWork = screen.getByRole("region", { name: "세로 웹툰 캔버스를 바로 열어요" });
     expect(within(firstWork).getByRole("link", { name: "바로 그리기" }).getAttribute("data-studio-library-quick-draw")).toBe("true");
     expect(within(firstWork).getByRole("link", { name: "실습 과정으로 배우기" }).getAttribute("href")).toBe("/learn/studio");
-    expect(Array.from(firstWork.querySelectorAll("a"), (link) => link.textContent)).toEqual(["바로 그리기", "다른 방법으로 시작", "실습 과정으로 배우기"]);
+    expect(Array.from(firstWork.querySelectorAll("a"), (link) => link.textContent)).toEqual(["바로 그리기", "파일 가져오기", "다른 방법으로 시작", "실습 과정으로 배우기"]);
     expect(Array.from(document.querySelectorAll<HTMLAnchorElement>("a[href]"), (link) => link.getAttribute("href")).some((href) => href?.includes(`/studio/p/${EXAMPLE_PROJECT_ID}/`))).toBe(true);
     expect(firstWork.closest('[data-studio-home-bento="true"]')).not.toBeNull();
     // 형식 카드 넷과 '샘플로 가볍게 연습하기'는 예제 링크와 겹치므로 이 상태에서는 두지 않는다.

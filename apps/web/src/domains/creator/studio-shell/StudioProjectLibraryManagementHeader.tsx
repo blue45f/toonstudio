@@ -3,6 +3,7 @@ import { Archive, Laptop, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
 import type { ChangeEvent, KeyboardEvent } from "react";
 
 import Link from "@/shared/navigation/router-link";
+import { OpenSearchButton } from "@/shared/components/open-search-button";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
@@ -27,7 +28,7 @@ export function StudioProjectLibraryManagementHeader({
   const {
     view, library, profiles, query,
     setSelectedIds, notice, setNotice, setDeleteRequest, listedProjects,
-    viewCounts, selectedProjects, archiveProjects, trashProjects, restoreProjects,
+    selectedProjects, archiveProjects, trashProjects, restoreProjects,
     projectResumeTarget, recentOwnerWork,
   } = controller;
   const hasSearchQuery = query.trim().length > 0;
@@ -84,34 +85,17 @@ export function StudioProjectLibraryManagementHeader({
               : bi((STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).ko, (STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).en)}
           </p> : null}
         </div>
-        {firstVisit ? null : entryActions}
+        <div className="studio-library-header-tools">
+          <OpenSearchButton
+            aria-label={bi("작품·도구 검색", "Search works & tools")}
+            className="studio-library-global-search"
+          >
+            <Search size={17} strokeWidth={1.7} aria-hidden="true" />
+            <span>{bi("작품·도구 검색", "Search works & tools")}</span>
+          </OpenSearchButton>
+          {firstVisit ? null : entryActions}
+        </div>
       </header>
-
-      {view !== "active" ? <div className="mt-3">
-        <nav className="overflow-x-auto" aria-label={bi("내 작업 보기", "My work views")}>
-          <div className="inline-flex min-w-max gap-1 rounded-xl border border-line bg-panel p-1">
-            {(["active", "archived", "trash"] as const).map((candidate) => (
-              <Link
-                key={candidate}
-                href={studioProjectLibraryManagementViewHref(candidate)}
-                aria-current={candidate === view ? "page" : undefined}
-                className={cn(
-                  "inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-medium",
-                  candidate === view
-                    ? "bg-accent text-on-accent font-semibold"
-                    : "text-fg-2 hover:bg-raised hover:text-fg",
-                )}
-              >
-                {bi((STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS[candidate]).ko, (STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS[candidate]).en)}
-                <span className="ml-1.5 rounded bg-canvas/25 px-1.5 py-0.5 text-xs tabular-nums">
-                  {viewCounts[candidate]}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </nav>
-
-      </div> : null}
 
       {notice ? (
         <div role="status" aria-live="polite" tabIndex={-1} data-studio-library-notice="true" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent-soft/20 px-3 py-2 text-sm font-semibold text-fg">
@@ -257,6 +241,21 @@ export function StudioProjectLibrarySearchRow({
   } = controller;
   const hasSearchQuery = query.trim().length > 0;
   const listToolsVisible = view !== "active" || hasSearchQuery || viewCounts.active >= STUDIO_LIBRARY_LIST_TOOLS_MIN_WORKS;
+  const viewNavigation = (
+    <nav className="studio-library-view-tabs" aria-label={bi("내 작업 보기", "My work views")} data-studio-library-views="true">
+      {(["active", "archived", "trash"] as const).map((candidate) => (
+        <Link
+          key={candidate}
+          href={studioProjectLibraryManagementViewHref(candidate)}
+          aria-current={candidate === view ? "page" : undefined}
+          className={cn("studio-library-view-tab", candidate === view && "studio-library-view-tab-current")}
+        >
+          <span>{bi(STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS[candidate].ko, STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS[candidate].en)}</span>
+          <span className="studio-library-view-count tabular-nums">{viewCounts[candidate]}</span>
+        </Link>
+      ))}
+    </nav>
+  );
   const selectionTools = (
     <div className="flex flex-wrap items-center gap-2">
       <label className="text-xs font-medium text-fg-3">
@@ -287,6 +286,7 @@ export function StudioProjectLibrarySearchRow({
   );
   return (
     <>
+      {listToolsVisible || viewCounts.archived > 0 || viewCounts.trash > 0 ? viewNavigation : null}
       {listToolsVisible ? (
         <section data-studio-project-search-row="true" className="studio-library-search-row" aria-label={bi("프로젝트 찾기와 선택", "Find and select projects")}>
           <div className="studio-library-search-controls">
@@ -333,6 +333,11 @@ export function StudioProjectLibrarySearchRow({
               </details>
             ) : selectionTools}
           </div>
+          {hasSearchQuery ? (
+            <p role="status" aria-live="polite" className="studio-library-search-result-count">
+              {formatI18nTemplate(String(bi("{value0}개의 검색 결과", "{value0} matching works")), { value0: visibleProjects.length })}
+            </p>
+          ) : null}
         </section>
       ) : null}
 
