@@ -1,3 +1,13 @@
+/* The native tools dialog keeps its position when reduced motion disables transforms. */
+@media (min-width: 640px) {
+  .studio-drawing-task-dialog[data-studio-drawing-task="tools"] {
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+    transform: none;
+  }
+}
+
 .studio-drawing-direct-tools {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

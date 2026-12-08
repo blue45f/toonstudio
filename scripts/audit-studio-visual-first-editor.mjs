@@ -111,9 +111,13 @@ async function freshEditor() {
   current.createdDocumentUrl = page.url();
   await snapshot("fresh-local-document");
 }
-async function desktopMoreReadiness() {
+async function moreReadiness() {
+  if (current.viewport === "mobile") {
+    await visible(page.locator('[data-studio-drawing-clarity-mobile-header="true"]')).waitFor({ state: "visible", timeout: 20000 });
+    await moreTrigger().waitFor({ state: "visible", timeout: 20000 });
+    return;
+  }
   if (await moreTrigger().isVisible()) return;
-  if (current.viewport !== "desktop") throw new Blocked("현재 phone 화면에 더보기 트리거가 제공되지 않았습니다.");
   const documentTrigger = visible(page.locator('[data-studio-document-popover-trigger="true"]'));
   await documentTrigger.waitFor({ state: "visible" });
   await step("click", "문서 메뉴의 정식 화면 구성 열기", () => documentTrigger.click());
@@ -124,10 +128,14 @@ async function desktopMoreReadiness() {
   current.layoutForAudit = "full via document menu";
 }
 async function openMore() {
-  await desktopMoreReadiness();
+  await moreReadiness();
   const trigger = moreTrigger();
   await step("click", "현재 화면의 더보기", () => trigger.click());
   await moreDialog().waitFor({ state: "visible" });
+  await waitState(() => moreDialog().evaluate(dialog => {
+    const rect = dialog.getBoundingClientRect();
+    return { x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom, width: innerWidth, height: innerHeight };
+  }), rect => rect.x >= 0 && rect.y >= 0 && rect.right <= rect.width && rect.bottom <= rect.height, "더보기 전체 프레임이 현재 viewport 안에 있음");
   return moreDialog();
 }
 async function clickDirect(id) {
@@ -145,24 +153,42 @@ async function clickDirect(id) {
   check(!await dialog.isVisible(), "더보기 native 화면 종료 확인");
 }
 async function layerDestination() {
-  await inspector().waitFor({ state: "visible", timeout: 20000 });
-  const tab = inspector().locator('[data-studio-inspector-primary-tab="layers"]');
-  await waitState(() => tab.getAttribute("aria-selected"), value => value === "true", "실제 레이어 탭 선택 결과");
-  await visible(page.locator('section[aria-label="전문 레이어 내비게이터"]')).waitFor({ state: "visible", timeout: 20000 });
+  try {
+    await inspector().waitFor({ state: "visible", timeout: 20000 });
+    const tab = inspector().locator('[data-studio-inspector-primary-tab="layers"]');
+    await waitState(() => tab.getAttribute("aria-selected"), value => value === "true", "실제 레이어 탭 선택 결과");
+    await visible(page.locator('section[aria-label="전문 레이어 내비게이터"]')).waitFor({ state: "visible", timeout: 20000 });
+  } catch (error) {
+    activeCase.layerDestinationFailure = await page.evaluate(() => ({
+      url: location.href, readyState: document.readyState,
+      shellAttributes: [document.documentElement, document.querySelector("#studio-app-shell")].filter(Boolean).map(element => ({ id: element.id, attributes: Object.fromEntries([...element.attributes].filter(attr => attr.name.startsWith("data-")).map(attr => [attr.name, attr.value])) })),
+      panels: [...document.querySelectorAll('#studio-inspector, [role="dialog"], dialog[open], [data-studio-sheet-id], [aria-busy="true"], [role="status"], [data-testid*="loading"], [data-testid*="skeleton"]')].map(element => {
+        const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
+        return { tag: element.tagName, id: element.id, attributes: Object.fromEntries([...element.attributes].filter(attr => /^(data-|aria-|role$|inert$|hidden$|open$)/u.test(attr.name)).map(attr => [attr.name, attr.value])),
+          rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, display: style.display, visibility: style.visibility, opacity: style.opacity, pointerEvents: style.pointerEvents,
+          inertAncestor: Boolean(element.closest("[inert]")), text: element.textContent?.trim().slice(0, 240) };
+      }),
+    })).catch(readError => ({ readError: String(readError.message || readError) }));
+    throw error;
+  }
 }
 async function cardJourney(id) {
   await clickDirect(id);
   if (id === "layers") await layerDestination();
   else if (id === "bubble") await visible(page.locator('[data-studio-bubble-library="true"]')).waitFor({ state: "visible", timeout: 20000 });
   else if (id === "assets") {
-    await visible(page.locator('[aria-label="소재 메뉴 구역"]')).waitFor({ state: "visible", timeout: 20000 });
-    activeCase.limit = "소재 메뉴 열기만 검증. API 503 fixture에서 소재 생성·삽입·업로드 성공은 주장하지 않음.";
+    const workspace = visible(page.locator('[data-studio-unified-asset-workspace="true"]'));
+    await workspace.waitFor({ state: "visible", timeout: 20000 });
+    await workspace.getByRole("searchbox", { name: "소재 통합 검색", exact: true }).waitFor({ state: "visible" });
+    activeCase.limit = "실제 통합 소재 작업 공간과 검색 접근만 검증. API 503 fixture에서 소재 생성·삽입·업로드 성공은 주장하지 않음.";
   } else if (current.viewport === "mobile") {
     await visible(page.locator('[data-studio-brush-library-scope="saved"]')).waitFor({ state: "visible", timeout: 20000 });
     activeCase.limit = "별도 내 브러시 라이브러리 접근. current-summary 관리 접근과 구분.";
   } else {
-    await inspector().waitFor({ state: "visible", timeout: 20000 });
-    await visible(page.locator('[data-testid="studio-inspector-context-drawing-panel"]')).waitFor({ state: "visible", timeout: 20000 });
+    const dock = visible(page.locator('#studio-drawing-clarity-panel-brush [data-studio-brush-workbench-dock="true"]'));
+    await dock.waitFor({ state: "visible", timeout: 20000 });
+    await dock.getByRole("heading", { name: "브러시 라이브러리", exact: true }).waitFor({ state: "visible" });
+    activeCase.limit = "기존 clarity.open(brush)의 브러시 작업 패널 접근. 별도 속성 인스펙터와 구분.";
   }
   await snapshot(`direct-${id}-target`);
 }
