@@ -75,5 +75,5 @@ export function applyStudioComicCreationContextToScene(scene: ScenarioPreviewIte
   const preferences = readStudioComicCreationPreferences(context.visualBible);
   const snapshot = createStudioWorldPlaceSnapshot(context.visualBible, { locationText: [scene.continuity?.location, scene.summary, scene.imagePrompt].filter(Boolean).join("\n") });
   const styled = { ...scene, imagePrompt: replaceStudioComicArtDirection(scene.imagePrompt, preferences.styleId) };
-  return snapshot ? applyStudioWorldPlaceToScene(styled, snapshot, context.visualBible) : styled;
+  return applyStudioWorldPlaceToScene(styled, snapshot, context.visualBible);
 }

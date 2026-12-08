@@ -5,6 +5,7 @@ import type { ScenarioPreviewItem } from "../studio-scenario-layout";
 const CONTEXT_START = "[TOONSTUDIO_WORLD_PLACE]";
 const CONTEXT_END = "[/TOONSTUDIO_WORLD_PLACE]";
 const CONTEXT_BLOCK = /^\[TOONSTUDIO_WORLD_PLACE\]\n[\s\S]*?^\[\/TOONSTUDIO_WORLD_PLACE\](?:\n{0,2})/gmu;
+const WORLD_RULES_BLOCK = /^\[TOONSTUDIO_WORLD_RULES\]\n[\s\S]*?^\[\/TOONSTUDIO_WORLD_RULES\](?:\n{0,2})/gmu;
 
 /** JSON 안의 줄바꿈은 이스케이프되어 사용자 문장이 컨텍스트 경계를 만들 수 없다. */
 export function compileStudioWorldPlacePrompt(snapshot: StudioWorldPlaceSnapshot, bible?: StudioAiVisualBibleDocument): string {
@@ -23,8 +24,12 @@ export function compileStudioWorldPlacePrompt(snapshot: StudioWorldPlaceSnapshot
 }
 
 export function replaceStudioWorldPlacePrompt(prompt: string, snapshot: StudioWorldPlaceSnapshot | null, bible?: StudioAiVisualBibleDocument): string {
-  const clean = prompt.replace(CONTEXT_BLOCK, "").trim();
-  return snapshot ? [clean, compileStudioWorldPlacePrompt(snapshot, bible)].filter(Boolean).join("\n\n") : clean;
+  const clean = prompt.replace(CONTEXT_BLOCK, "").replace(WORLD_RULES_BLOCK, "").trim();
+  const placeContext = snapshot ? compileStudioWorldPlacePrompt(snapshot, bible) : "";
+  // 장소를 지정하지 않은 컷과 원문 원고에도 작품 전체 규칙을 전달한다.
+  const worldContext = !placeContext && bible?.worldRules?.length
+    ? `[TOONSTUDIO_WORLD_RULES]\n${JSON.stringify({ worldRules: bible.worldRules })}\n[/TOONSTUDIO_WORLD_RULES]` : "";
+  return [clean, placeContext || worldContext].filter(Boolean).join("\n\n");
 }
 
 /** 이미 그린 후보는 보존하되 장소 설정이 달라지면 승인만 취소한다. 대사는 그대로 유지한다. */

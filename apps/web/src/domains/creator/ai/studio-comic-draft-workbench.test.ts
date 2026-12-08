@@ -87,6 +87,14 @@ describe("영구 대본의 컷 구성", () => {
 });
 
 describe("초안 세대·저장 방어", () => {
+  it("원래 값으로 되돌린 세계 규칙은 충돌이나 새 revision 없이 저장 완료로 처리한다", async () => {
+    const draft = new StudioDirectorDraftSync(createStudioAiComicDirectorSession({ id: "unchanged-world" }), null, async () => undefined);
+    const patch = vi.fn();
+    await expect(persistStudioComicDraftBible(draft, currentGuard(draft), draft.current.visualBible, draft.current.visualBible.revision, patch)).resolves.toBeUndefined();
+    expect(patch).not.toHaveBeenCalled();
+    await expect(persistStudioComicDraftBible(draft, currentGuard(draft), draft.current.visualBible, draft.current.visualBible.revision - 1, patch)).rejects.toMatchObject({ code: "conflict" });
+  });
+
   it("제목 수정은 허용하고 원고·계정·작품·취소가 바뀌면 늦은 응답을 거절한다", () => {
     const seed = createStudioAiComicDirectorSession({ id: "guard", storyText: "첫 문장" });
     const draft = new StudioDirectorDraftSync(seed, null, async () => undefined);

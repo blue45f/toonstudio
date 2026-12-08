@@ -111,9 +111,11 @@ export async function persistStudioComicDraftBible(
   patch: (value: DirectorDraftPatch) => void,
 ): Promise<void> {
   const current = requireStudioComicDraftCurrent(draft, guard);
-  if (current.visualBible.revision !== expectedRevision || next.revision !== expectedRevision + 1) {
+  if (current.visualBible.revision !== expectedRevision) {
     throw new StudioComicDraftError("conflict");
   }
+  if (next === current.visualBible) return;
+  if (next.revision !== expectedRevision + 1) throw new StudioComicDraftError("conflict");
   patch({ visualBible: next });
   await persistStudioComicDraft(draft, guard);
 }

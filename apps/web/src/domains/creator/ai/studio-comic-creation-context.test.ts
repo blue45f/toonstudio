@@ -4,7 +4,8 @@ import { layoutScenarioPanels } from "../studio-scenario-layout";
 import { createStudioAiComicDirectorSession, hydrateStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
 import { applyStudioComicCreationContextToScene, compileStudioComicStoryContext, readStudioComicCreationPreferences, replaceStudioComicArtDirection, STUDIO_COMIC_ART_STYLES, updateStudioComicCreationPreferences } from "./studio-comic-creation-context";
 import { createStudioToonProductionHandoff } from "./studio-toon-production-board";
-import { putStudioWorldPlace } from "./studio-world-places";
+import { putStudioWorldPlace, setStudioWorldRules } from "./studio-world-places";
+import { applyStudioWorldPlaceToScene } from "./studio-world-places-prompt";
 
 const session = () => createStudioAiComicDirectorSession({ id: "comic-context", storyText: "원문 대사" });
 function placeBible() {
@@ -35,6 +36,21 @@ describe("comic creation context", () => {
     expect(second.match(/\[ToonStudio art direction\]/gu)).toHaveLength(1);
     expect(second).toContain(STUDIO_COMIC_ART_STYLES[1]!.prompt);
     expect(replaceStudioComicArtDirection(second, null)).toBe("인물의 손과 낡은 책");
+  });
+
+  it("장소를 고르지 않은 원문 컷에도 세계 규칙을 넣고 장소 적용·해제 때 중복하지 않는다", () => {
+    const bible = setStudioWorldRules(placeBible(), ["하늘에 두 개의 달"]);
+    const source = layoutScenarioPanels([], 720, 1080, [{ beatType: "setup", summary: "거리", imagePrompt: "밤의 거리", dialogue: "원문 그대로" }]).panels[0]!;
+    const contextual = applyStudioComicCreationContextToScene(source, { visualBible: bible });
+    expect(contextual.imagePrompt).toContain("하늘에 두 개의 달");
+    expect(contextual.dialogue).toBe(source.dialogue);
+    const linked = applyStudioComicCreationContextToScene({ ...contextual, summary: "별빛역" }, { visualBible: bible });
+    expect(linked.worldPlaceSnapshot?.name).toBe("별빛역");
+    expect(linked.imagePrompt.match(/하늘에 두 개의 달/gu)).toHaveLength(1);
+    const cleared = applyStudioWorldPlaceToScene(linked, null, bible);
+    expect(cleared.worldPlaceSnapshot).toBeUndefined();
+    expect(cleared.imagePrompt).toContain("하늘에 두 개의 달");
+    expect(cleared.imagePrompt).not.toContain("청록 기둥");
   });
 
   it("장소·화풍 연결 후 원문·후보·페이지/컷 번호가 편집기 인계까지 유지된다", () => {
