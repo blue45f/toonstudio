@@ -103,8 +103,8 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
           en: "Align text to a size baseline",
         },
         detail: {
-          ko: "조판의 글자 기준에서 가운데나 매달림을 고르면 글자가 글자 크기에 비례해 올라간다. 알파벳은 기존 위치다.",
-          en: "Choosing Center or Hanging in typesetting raises the letters in proportion to the font size. Alphabetic keeps the existing position.",
+          ko: "조판의 글자 기준에서 가운데나 매달림을 고르면 글자가 글자 크기에 비례해 올라간다. 표의는 글자 크기의 5분의 1만큼 내려가고, 알파벳은 기존 위치다.",
+          en: "Choosing Center or Hanging in typesetting raises the letters in proportion to the font size. Ideographic lowers them by one fifth of the font size. Alphabetic keeps the existing position.",
         },
       },
       {
@@ -141,6 +141,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         detail: {
           ko: "글자·말풍선·스티커를 고르면 입력 칸이 그 글자 위에 붙는다. 확대해도 캐럿은 글자 위치에 남는다.",
           en: "Choosing text, a bubble, or a sticker puts the editor on those glyphs. The caret stays on the letters when the canvas is zoomed.",
+        },
+      },
+      {
+        id: "stroke-offset",
+        live: true,
+        title: {
+          ko: "획을 평행하게 밀기",
+          en: "Offset a stroke by a constant distance",
+        },
+        detail: {
+          ko: "경로 밀기로 획이나 도형 테두리 근처에서 끌면 진행 방향의 왼쪽으로 일정한 거리만 움직인다. 꺾인 꼭짓점도 그 거리를 넘지 않고, 도형은 화면에 보이던 테두리를 민다.",
+          en: "Offsetting near a stroke or a shape outline moves it by a constant distance to the left of its direction. A bent corner stays within that distance, and a shape moves the outline that was on screen.",
         },
       },
       {
@@ -360,6 +372,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "dash-offset",
+        live: true,
+        title: {
+          ko: "점선이 시작하는 자리",
+          en: "Where a dashed stroke starts",
+        },
+        detail: {
+          ko: "파선, 점선, 쇄선에서 점선 시작을 옮기면 패턴이 한 주기 안에서 미끄러진다. 실선은 시작 자리가 없다.",
+          en: "On a dash, dot, or dash-dot stroke, moving the dash start slides the pattern within one cycle. A solid stroke has no start position.",
+        },
+      },
+      {
         id: "pixel-line-corners",
         live: true,
         title: {
@@ -444,6 +468,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "shape-fill-rule",
+        live: true,
+        title: {
+          ko: "겹친 도형 면을 비우기",
+          en: "Leave holes where a shape overlaps itself",
+        },
+        detail: {
+          ko: "별, 다각형, 삼각형에서 겹친 면 비우기를 켜면 겹친 자리는 비고 한 번만 덮인 자리는 남는다. 끄면 겹친 자리도 채운다.",
+          en: "On a star, polygon, or triangle, leaving overlaps empty keeps only the areas covered once. Turning it off fills the overlaps too.",
+        },
+      },
+      {
         id: "shape-knife",
         live: true,
         title: {
@@ -451,8 +487,8 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
           en: "Cut a shape outline with the knife",
         },
         detail: {
-          ko: "칼로 자르기가 사각형, 타원, 삼각형, 다각형, 별 테두리를 두 곳에서 지나면 그 도형은 열린 획 두 개가 된다. 사각형은 화면에 그려진 모서리 반경을 따라가고, 반경이 0이면 각진 상자다. 한 곳만 스치면 도형은 그대로다.",
-          en: "When the knife crosses a rectangle, ellipse, triangle, polygon, or star outline in two places, the shape becomes two open strokes. A rectangle follows the corner radius drawn on screen, and a radius of 0 stays a sharp box. A single touch leaves the shape as it is.",
+          ko: "칼로 자르기가 사각형, 타원, 삼각형, 다각형, 별 테두리를 두 곳에서 지나면 그 도형은 열린 획 두 개가 된다. 채움이 있으면 두 조각이 그 색을 유지한다. 사각형은 화면에 그려진 모서리 반경을 따라가고, 반경이 0이면 각진 상자다. 한 곳만 스치면 도형은 그대로다.",
+          en: "When the knife crosses a rectangle, ellipse, triangle, polygon, or star outline in two places, the shape becomes two open strokes. A fill stays on both pieces. A rectangle follows the corner radius drawn on screen, and a radius of 0 stays a sharp box. A single touch leaves the shape as it is.",
         },
       },
       {
@@ -513,6 +549,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         detail: {
           ko: "한 줄 글자에서 고른 글자를 가로·세로로 옮긴다. 줄을 나누거나 원 안에 흘리면 그 자리는 쓰지 않는다. 모두 제자리로 두면 글자는 다시 한 덩어리가 된다.",
           en: "In a single unwrapped line, the chosen glyph moves sideways or up and down. Wrapping or flowing inside a circle ignores those places. Putting every glyph back makes the line one block again.",
+        },
+      },
+      {
+        id: "multi-text-style",
+        live: true,
+        title: {
+          ko: "여러 글의 색과 크기를 같이 바꾸기",
+          en: "Change the color and size of several texts together",
+        },
+        detail: {
+          ko: "글과 말풍선을 둘 이상 고르면 글자 색과 글자 크기가 선택 전체에 같이 적용된다. 잠긴 글은 빠지고, 말풍선 바탕색은 바뀌지 않는다.",
+          en: "Selecting two or more texts or balloons applies letter color and letter size to the whole selection. Locked text is left out, and a balloon's body color stays.",
         },
       },
       {

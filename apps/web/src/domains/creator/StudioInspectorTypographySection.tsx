@@ -575,6 +575,7 @@ export function StudioInspectorTypographySection({
               }}
             >
               <option value="alphabetic">알파벳</option>
+              <option value="ideographic">표의</option>
               <option value="central">가운데</option>
               <option value="hanging">매달림</option>
             </select>

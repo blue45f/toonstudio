@@ -161,6 +161,7 @@ export interface SvgDrawElLike extends SvgElMeta {
   stroke: string;
   strokeWidth: number;
   fill?: string;
+  fillRule?: "nonzero" | "evenodd";
   gradient?: StudioGradientSpec;
   pattern?: StudioPatternSpec;
   brush?: string;

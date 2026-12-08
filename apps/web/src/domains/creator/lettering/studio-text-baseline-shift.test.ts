@@ -21,6 +21,7 @@ describe("studioTextBaselineShiftPx", () => {
     expect(studioTextDominantBaselineOffsetPx(undefined, 20)).toBe(0);
     expect(studioTextDominantBaselineOffsetPx("central", 20)).toBeCloseTo(7, 5);
     expect(studioTextDominantBaselineOffsetPx("hanging", 20)).toBeCloseTo(16, 5);
+    expect(studioTextDominantBaselineOffsetPx("ideographic", 20)).toBeCloseTo(-4, 5);
     expect(studioTextRaisedPx({ baselineShift: 4, dominantBaseline: "central", fontSize: 20 })).toBeCloseTo(11, 5);
   });
 });

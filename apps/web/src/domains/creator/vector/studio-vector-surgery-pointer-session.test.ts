@@ -22,6 +22,7 @@ function makeStroke(
     pressures?: number[];
     strokeWidth?: number;
     kind?: DrawEl["kind"];
+    fill?: string;
     locked?: boolean;
     hidden?: boolean;
     shapeParams?: DrawEl["shapeParams"];
@@ -37,6 +38,7 @@ function makeStroke(
     pressures: options.pressures,
     shapeParams: options.shapeParams,
     stroke: "#111111",
+    ...(options.fill ? { fill: options.fill } : {}),
     strokeWidth: options.strokeWidth ?? 4,
     ...(options.locked ? { locked: true } : {}),
     ...(options.hidden ? { hidden: true } : {}),
@@ -56,6 +58,7 @@ describe("studio-vector-surgery-pointer-session", () => {
       "split",
       "knife",
       "corner-toggle",
+      "offset",
     ]);
   });
 
@@ -357,6 +360,18 @@ describe("studio-vector-surgery-pointer-session", () => {
     expect(bottoms).toHaveLength(1);
   });
 
+  it("채운 사각형을 자르면 두 조각이 같은 채움을 유지한다", () => {
+    const rect = makeStroke("filled", [0, 0, 40, 20], { kind: "rect", fill: "#3366cc" });
+    let session = beginVectorSurgeryPointerSession(
+      [rect],
+      { x: -5, y: 10, pointerId: 8 },
+      { tool: "knife", radiusPx: 8 },
+    );
+    session = updateVectorSurgeryPointerSession(session, { x: 50, y: 10, pointerId: 8 });
+    expect(session.previewStrokes).toHaveLength(2);
+    expect(session.previewStrokes.every((stroke) => stroke.fill === "#3366cc")).toBe(true);
+  });
+
   it("칼이 둥근 사각형의 모서리 밖을 스치면 도형을 그대로 둔다", () => {
     const rect = makeStroke("round", [0, 0, 40, 20], {
       kind: "rect",
@@ -402,5 +417,34 @@ describe("studio-vector-surgery-pointer-session", () => {
     );
     arrowSession = updateVectorSurgeryPointerSession(arrowSession, { x: 20, y: 8, pointerId: 6 });
     expect(arrowSession.previewStrokes.map((stroke) => stroke.kind)).toEqual(["line", "arrow"]);
+  });
+
+  it("경로 밀기는 가로 획을 아래 법선으로 평행 이동한다", () => {
+    const stroke = makeStroke("rail", [0, 0, 40, 0]);
+    let session = beginVectorSurgeryPointerSession(
+      [stroke],
+      { x: 20, y: 0, pointerId: 9 },
+      { tool: "offset", hitRadiusPx: 12 },
+    );
+    session = updateVectorSurgeryPointerSession(session, { x: 20, y: 12, pointerId: 9 });
+    expect(session.previewStrokes[0]?.points).toEqual([0, 12, 40, 12]);
+  });
+
+  it("경로 밀기는 사각형의 보이는 테두리를 안으로 줄인다", () => {
+    const rect = makeStroke("box", [0, 0, 40, 20], {
+      kind: "rect",
+      shapeParams: { starPoints: 5, starInnerRatio: 0.5, polygonSides: 6, cornerRadius: 0 },
+    });
+    let session = beginVectorSurgeryPointerSession(
+      [rect],
+      { x: 20, y: 0, pointerId: 10 },
+      { tool: "offset", hitRadiusPx: 12 },
+    );
+    session = updateVectorSurgeryPointerSession(session, { x: 20, y: 6, pointerId: 10 });
+    const moved = session.previewStrokes[0];
+    const ys = (moved?.points ?? []).filter((_, index) => index % 2 === 1);
+    expect(moved?.kind).toBe("freehand");
+    expect(Math.min(...ys)).toBeGreaterThan(0);
+    expect(Math.max(...ys)).toBeLessThan(20);
   });
 });
