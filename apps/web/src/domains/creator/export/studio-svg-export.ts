@@ -22,7 +22,7 @@
  * 말풍선 그룹 그림자는 캔버스에서도 그려지지 않으므로(Konva 컨테이너 그림자는 cache 필요)
  * 내보내지 않는다 — 화면과 동일.
  *
- * 전부 순수·결정적(입력이 같으면 출력 바이트 동일) — DOM/Konva 무의존. Blob 생성·다운로드는
+ * Konva 무의존. 곡선 글자 폭은 화면과 같은 캔버스 실측/서버 추정치를 쓴다. Blob 생성·다운로드는
  * 콜러(StudioPage) 몫이다. 사용자 노출 문자열은 한글.
  */
 
@@ -44,7 +44,7 @@ import {
   type StudioRubyOverlayPlacement,
   type StudioVerticalRubyLayoutPlan,
 } from "../lettering/studio-dialogue-ruby-layout";
-import { buildTextPathData, isFlatTextPath, normalizeTextPath } from "../lettering/studio-text-path";
+import { buildTextPathData, isFlatTextPath, normalizeTextPath, textPathAdvanceWidth } from "../lettering/studio-text-path";
 import { computeTextBoxBackgroundRect, computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 import { estimateTextGradientBBox, legacyTextGradientToSpec } from "../studio-gradient-engine";
 import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
@@ -349,7 +349,7 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
 
   if (usesPath) {
     if (rubySpans) addSkip(ctx, el, "skipped", { code: "rubyCurvedTextUnsupported" });
-    const pathData = buildTextPathData(textPath, el.width, el.fontSize);
+    const pathData = buildTextPathData(textPath, el.width, el.fontSize, textPathAdvanceWidth({ ...el, fontFamily, fontStyle }));
     const pathId = nextId(ctx, "stp");
     ctx.defs.push(`<path id="${pathId}" d="${escapeXml(pathData)}" fill="none"/>`);
     const fill = gradientSpec
