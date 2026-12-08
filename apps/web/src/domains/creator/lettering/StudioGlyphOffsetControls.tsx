@@ -21,6 +21,7 @@ export function StudioGlyphOffsetControls({
   const blocked = text.vertical === true
     || text.wrapInBox === true
     || text.flowInsideCircle === true
+    || text.flowInsideTriangle === true
     || text.text.includes("\n")
     || chars.length === 0;
   const safeIndex = Math.min(index, Math.max(0, chars.length - 1));

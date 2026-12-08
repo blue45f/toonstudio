@@ -45,6 +45,7 @@ import {
   type StudioVerticalRubyLayoutPlan,
 } from "../lettering/studio-dialogue-ruby-layout";
 import { buildTextPathData, isFlatTextPath, normalizeTextPath } from "../lettering/studio-text-path";
+import { resolveStudioTextShapeFlow } from "../lettering/studio-text-shape-flow";
 import { computeTextBoxBackgroundRect, computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 import { estimateTextGradientBBox, legacyTextGradientToSpec } from "../studio-gradient-engine";
 import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
@@ -417,7 +418,8 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
     return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${inner}</g>`;
   }
 
-  const content = el.text;
+  const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);
+  const content = shapeFlow.text;
   const lineHeight = el.lineHeight ?? 1;
   const letterSpacing = el.letterSpacing ?? 0;
   const fill = gradientSpec
@@ -429,7 +431,7 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   }
   const block = textBlockMarkup({
     text: content, x: 0, y: 0, boxWidth: el.width, fontSize: el.fontSize, lineHeight, letterSpacing,
-    align: el.align ?? "left", fontFamily, fontStyle, fill, stroke: el.stroke, strokeWidth: el.strokeWidth, filter,
+    align: shapeFlow.align, fontFamily, fontStyle, fill, stroke: el.stroke, strokeWidth: el.strokeWidth, filter,
   });
   const horizontalRuby = rubySpans
     ? planDialogueRubyOverlayPlacements(content, rubySpans, { fontSize: el.fontSize, letterSpacing, textWidth: el.width, align: el.align ?? "left" })
