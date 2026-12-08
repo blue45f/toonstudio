@@ -286,7 +286,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   exportPresetId: string | null;
   exportScale: number;
   exportTransparent: boolean;
-  extendedBlendMode: "subtract" | "linear-dodge" | "linear-burn" | "vivid-light" | "linear-light" | "pin-light" | "hard-mix" | "darker-color" | "lighter-color" | "divide";
+  extendedBlendMode: import("../studio-extended-blend").StudioExtendedBlendModeId;
   extendedBlendOpacity: number;
   eyedropperActive: boolean;
   filterClipboard: Partial<import("../render/studio-konva-filter-fields").ImageFilterFields> | null;

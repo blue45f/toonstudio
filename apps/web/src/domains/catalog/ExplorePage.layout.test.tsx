@@ -402,7 +402,7 @@ describe("/explore 결과 우선 레이아웃", () => {
     page("/explore?genres=판타지&q=아카데미");
     const hubNav = screen.getByTestId("catalog-hub-nav");
     expect(within(hubNav).getAllByRole("link")).toHaveLength(5);
-    expect(within(hubNav).getByRole("link", { name: "조건 탐색" }).getAttribute("aria-current")).toBe("page");
+    expect(within(hubNav).getByRole("link", { name: "장르·조건" }).getAttribute("aria-current")).toBe("page");
 
     const createLink = screen.getByTestId("explore-create-bridge-link");
     expect(createLink.getAttribute("href")).toBe(

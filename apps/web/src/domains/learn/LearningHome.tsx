@@ -2,6 +2,7 @@ import {
   Archive,
   ArrowRight,
   BookOpen,
+  ChevronDown,
   Clock3,
   GraduationCap,
   Library,
@@ -22,6 +23,7 @@ import { useSiteTabAnchors, useSiteTabs } from "@/domains/legal/public/site-tabs
 import { PageIntro } from "@/shared/components/page-intro";
 import { RevealOnScroll } from "@/shared/components/reveal-on-scroll";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
+import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { useT } from "@/shared/lib/i18n";
 import { defineBilingualText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { LEARN_CURRICULUM_ROADMAP_TRACKS } from "@/shared/navigation/webtoon-platform-router-ux-model";
@@ -29,6 +31,7 @@ import { LEARN_CURRICULUM_ROADMAP_TRACKS } from "@/shared/navigation/webtoon-pla
 import { LESSONS, TERMS } from "./learning-content";
 import { LearningBottleneckSprintBar } from "./LearningBottleneckSprintBar";
 import { PathCard, SkillCard } from "./LearningHomeCards";
+import { learningLessonVisual } from "./learning-lesson-visual";
 import { LEVEL_LABELS, STATUS_LABELS } from "./learning-home-constants";
 import { LearningLibrarySection, LearningPlanDisclosure } from "./LearningHomePanels";
 import { LearningProcessStudy } from "./LearningProcessStudy";
@@ -64,6 +67,7 @@ const LazyCreatorMentorChatPanel = lazyRetry(
 
 const NEXT_TOOLS_LABEL = defineBilingualText("learnHome", "nextTools", "배운 것을 자료와 작업으로 잇기", "Continue with references and practice");
 const SINGLE_LESSON_NOTE = defineBilingualText("learnHome", "singleLesson", "오늘은 이 강좌 하나에 집중해 보세요.", "Focus on this one lesson today.");
+const CHANGE_GOAL_LABEL = defineBilingualText("learnHome", "changeGoal", "다른 목표로 배우기", "Choose another learning goal");
 
 const lessonUrl = (id: string) => `/learn/lessons/${encodeURIComponent(id)}`;
 const lessonUrlInPath = (id: string, pathId: string) => `${lessonUrl(id)}?from=${encodeURIComponent(pathId)}`;
@@ -250,15 +254,9 @@ export function LearningHome() {
 
         <SiteTabPanel idPrefix={LEARN_TAB_PREFIX} id="today" active={activeTab === "today"} mounted={isMounted("today")} className="learn-hub-panel">
           <div className={activeTab === "today" ? "ink-cascade" : undefined}>
-            <LearningBottleneckSprintBar
-              profile={profile}
-              progress={store.progress}
-              onUpdateProfile={updateProfile}
-            />
             <section className="learn-classroom-session" aria-labelledby="learn-session-title">
               <article className="learn-classroom-feature">
                 <div className="learn-classroom-feature-copy">
-                  <p className="learn-eyebrow">{recommendedPath.title}</p>
                   <div className="learn-classroom-meta">
                     <span className={`learn-status learn-status-${nextLessonState}`}>{STATUS_LABELS[nextLessonState]}</span>
                     <span className="tabular-nums"><Clock3 size={14} aria-hidden="true" />약 {nextLesson.minutes}분</span>
@@ -275,7 +273,13 @@ export function LearningHome() {
                     </Link>
                   </div>
                 </div>
+                <WorkflowIllustration kind={learningLessonVisual(nextLesson.id)} decorative priority className="learn-classroom-feature-visual" sizes="(min-width: 768px) 38vw, calc(100vw - 40px)" />
               </article>
+
+              <details className="learn-library-details border-b border-line">
+                <summary><span>{t(CHANGE_GOAL_LABEL)}</span><ChevronDown size={15} aria-hidden="true" /></summary>
+                <LearningBottleneckSprintBar profile={profile} progress={store.progress} onUpdateProfile={updateProfile} />
+              </details>
 
               <aside className="learn-dashboard-card learn-dashboard-overview" aria-label="내 학습 현황">
                 <div className="learn-dashboard-heading">

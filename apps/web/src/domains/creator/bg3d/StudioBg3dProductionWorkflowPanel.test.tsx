@@ -130,8 +130,8 @@ describe("StudioBg3dProductionWorkflowPanel", () => {
     renderWorkflow(createRuntime(batch));
 
     expect(screen.getByText("3D 제작 흐름")).toBeDefined();
-    expect(screen.getByText("1. 장면")).toBeDefined();
-    expect(screen.getByText("5. 출력·전달")).toBeDefined();
+    expect(screen.getByRole("button", { name: /^장면/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: /^출력·전달/ })).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "저장된 컷 전체 선택" }));
     expect(batch.selectAllShots).toHaveBeenCalledTimes(1);
@@ -171,13 +171,15 @@ describe("StudioBg3dProductionWorkflowPanel", () => {
     const runtime = createRuntime(batch);
     renderWorkflow(runtime);
 
+    fireEvent.click(screen.getByRole("button", { name: "3D 제작 흐름 펼치기" }));
+
     fireEvent.click(screen.getByLabelText("선화 미리보기"));
     expect(runtime.onSetLineArtPreview).toHaveBeenCalledWith(false);
 
     fireEvent.click(screen.getByLabelText("2D 합성용 투명 배경"));
     expect(runtime.onSetTransparentBackground).toHaveBeenCalledWith(false);
 
-    fireEvent.click(screen.getByRole("button", { name: "현재 컷 AI 참조 준비" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI 참조로 사용" }));
     expect(runtime.onUseCurrentFrameAsAiReference).toHaveBeenCalledTimes(1);
   });
 
@@ -195,6 +197,31 @@ describe("StudioBg3dProductionWorkflowPanel", () => {
 
     expect(screen.getByText("출력 준비 완료 · 아래에서 패키지 확인")).toBeDefined();
     expect(screen.queryByRole("button", { name: "2컷 · 1패스 출력 시작" })).toBeNull();
-    expect(screen.queryByText("1. 장면")).toBeNull();
+    expect(screen.queryByRole("button", { name: "현재 컷 저장" })).toBeNull();
+    expect(screen.getByRole("button", { name: /^장면/ })).toBeTruthy();
+  });
+
+  it("opens the chosen stage without issuing a scene command", () => {
+    const runtime = createRuntime(createBatch());
+    renderWorkflow(runtime);
+    expect(screen.queryByRole("button", { name: "현재 컷 저장" })).toBeNull();
+    const scene = screen.getByRole("button", { name: /^장면/ });
+    fireEvent.click(scene);
+    expect(scene.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("studio-bg3d-stage-detail").textContent).toContain("5");
+    expect(runtime.onCaptureCurrentShot).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "현재 컷 저장" }));
+    expect(runtime.onCaptureCurrentShot).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the real output progress and blocking reason visible while settings are folded", () => {
+    const batch = createBatch({
+      blockedReason: "출력 저장소를 연결해 주세요",
+      progress: { stage: "render", label: "첫 컷", completed: 1, total: 2 },
+    });
+    renderWorkflow(createRuntime(batch));
+    expect(screen.getByRole("alert").textContent).toContain("출력 저장소를 연결해 주세요");
+    expect(screen.getByRole("status").textContent).toContain("1/2");
+    expect(screen.getByRole("button", { name: "3D 제작 흐름 펼치기" }).getAttribute("aria-expanded")).toBe("false");
   });
 });

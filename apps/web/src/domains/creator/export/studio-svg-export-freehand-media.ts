@@ -711,7 +711,7 @@ export function serializeFreehandMedia(
     const path = renderPath.tension === 0
       ? pointsToPathD(renderPath.points, true)
       : `${tensionPathD(renderPath.points, renderPath.tension)} Z`;
-    return `<path d="${path}" fill="${escapeXml(el.fill)}" stroke="${escapeXml(stroke)}" stroke-width="${fmt(strokeWidth)}" stroke-linecap="round" stroke-linejoin="round"${opacityAttr}/>`;
+    return `<path d="${path}" fill="${escapeXml(el.fill)}" fill-rule="${el.fillRule === "evenodd" ? "evenodd" : "nonzero"}" stroke="${escapeXml(stroke)}" stroke-width="${fmt(strokeWidth)}" stroke-linecap="round" stroke-linejoin="round"${opacityAttr}/>`;
   }
 
   // 레거시 기본 펜/마커 — 필압 배열이 있으면 세그먼트별 굵기 산식으로 재현.

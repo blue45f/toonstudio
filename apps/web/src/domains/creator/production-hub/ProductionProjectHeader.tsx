@@ -1,4 +1,4 @@
-import { ChevronRight, CloudOff, PenLine, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, CloudOff, PenLine, Plus, SlidersHorizontal } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
@@ -143,10 +143,12 @@ export function ProductionProjectHeader({
 }) {
   const bt = useBilingual("ProductionProjectHeader");
   const [processLens, setProcessLens] = usePreferredProcessLens(aggregate.projectId);
+  const roleOption = ROLE_LENS_OPTIONS.find((option) => option.value === roleLens);
+  const processOption = PROCESS_LENS_OPTIONS.find((option) => option.value === processLens);
   return (
     <header className="creator-workflow-topbar border-b border-line bg-panel px-4 py-3 sm:px-6">
       <div className={`mx-auto flex ${LAYOUT_TOKENS.width.app} flex-wrap items-center justify-between gap-3`}>
-        <div className="flex min-w-0 items-start gap-3">
+        <div className="flex min-w-0 max-w-full items-start gap-3">
           <ProductionProjectCoverTile aggregate={aggregate} />
           <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -159,41 +161,51 @@ export function ProductionProjectHeader({
               {bt("내 권한", "My access")}: {projectAccessRoleLabel(access.role, bt)}
             </ProductionPill>
           </div>
-          <h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-fg sm:text-2xl">{aggregate.title}</h1>
+          <h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-fg sm:text-2xl" title={aggregate.title}>{aggregate.title}</h1>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ProductionCommandPalette aggregate={aggregate} />
-          <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent">
-            <span>{bt("내 역할", "My role")}</span>
-            <select
-              className="min-h-11 bg-transparent font-semibold text-fg outline-none"
-              value={roleLens}
-              onChange={(event) => {
-                const next = parseRoleLens(event.target.value);
-                if (next) onRoleLensChange(next);
-              }}
-            >
-              {ROLE_LENS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{bt(option.ko, option.en)}</option>
-              ))}
-            </select>
-          </label>
-          <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent">
-            <span>{bt("내 공정", "My process")}</span>
-            <select
-              className="min-h-11 bg-transparent font-semibold text-fg outline-none"
-              value={processLens}
-              onChange={(event) => {
-                const next = parseProcessLens(event.target.value);
-                if (next) setProcessLens(next);
-              }}
-            >
-              {PROCESS_LENS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{bt(option.ko, option.en)}</option>
-              ))}
-            </select>
-          </label>
+          <details className="group/view min-w-0 rounded-xl border border-line bg-card">
+            <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 rounded-xl px-3 text-xs text-fg-2 outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+              <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
+              <span className="font-semibold">{bt("보기", "View")}</span>
+              <span>{roleOption ? bt(roleOption.ko, roleOption.en) : roleLens}{processLens !== "all" && processOption ? ` · ${bt(processOption.ko, processOption.en)}` : ""}</span>
+              <ChevronDown className="size-4 shrink-0 transition-transform group-open/view:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+            </summary>
+            <div className="flex flex-wrap gap-2 border-t border-line p-2">
+              <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent">
+                <span>{bt("내 역할", "My role")}</span>
+                <select
+                  className="min-h-11 bg-transparent font-semibold text-fg outline-none"
+                  value={roleLens}
+                  onChange={(event) => {
+                    const next = parseRoleLens(event.target.value);
+                    if (next) onRoleLensChange(next);
+                  }}
+                >
+                  {ROLE_LENS_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{bt(option.ko, option.en)}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent">
+                <span>{bt("내 공정", "My process")}</span>
+                <select
+                  className="min-h-11 bg-transparent font-semibold text-fg outline-none"
+                  value={processLens}
+                  onChange={(event) => {
+                    const next = parseProcessLens(event.target.value);
+                    if (next) setProcessLens(next);
+                  }}
+                >
+                  {PROCESS_LENS_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{bt(option.ko, option.en)}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </details>
           <ProcessLensSummary aggregate={aggregate} lens={processLens} />
           <SaveStatus saveState={saveState} revision={aggregate.revision} isDemo={isDemo} />
           {isDemo ? (

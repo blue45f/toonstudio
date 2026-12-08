@@ -20,6 +20,7 @@ import { useId, useMemo, useState } from "react";
 import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import "../studio-bg3d-panel-status-i18n";
 import { resolveStudioBg3dShotBatchRecoveryDegradedReason } from "../status-i18n/studio-producer-error-i18n-shot-batch-recovery";
 import { resolveStudioBg3dProductionBatchPreset } from "./studio-bg3d-production-multipass";
@@ -108,13 +109,15 @@ function actionUnavailable(
 
 export function StudioBg3dProductionWorkflowPanel({
   variant = "director",
-  defaultExpanded = variant === "director",
+  defaultExpanded = false,
 }: StudioBg3dProductionWorkflowPanelProps) {
   const t = useT();
+  const bt = useBilingual("StudioBg3dProductionWorkflowPanel");
   const runtime = useStudioBg3dProSuiteRuntime();
   const titleId = useId();
   const bodyId = useId();
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const [inspectedStageId, setInspectedStageId] = useState<StudioBg3dProductionWorkflowStageId | null>(null);
   const [localBusy, setLocalBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -148,6 +151,7 @@ export function StudioBg3dProductionWorkflowPanel({
     plan.stages.find(
       (stage) => stage.status === "blocked" || stage.status === "attention" || stage.status === "working",
     )?.id ?? "output";
+  const inspectedStage = plan.stages.find((stage) => stage.id === (inspectedStageId ?? activeStageId));
   const primaryDisabled =
     runtime.disabled ||
     localBusy ||
@@ -211,7 +215,7 @@ export function StudioBg3dProductionWorkflowPanel({
   return (
     <section
       aria-labelledby={titleId}
-      className={`mx-3 mt-3 overflow-hidden rounded-2xl border shadow-sm ${
+      className={`@container mx-3 mt-3 overflow-hidden rounded-2xl border shadow-sm ${
         plan.blockingReason
           ? "border-bad/35 bg-bad/5"
           : "border-accent/30 bg-card/80"
@@ -225,27 +229,22 @@ export function StudioBg3dProductionWorkflowPanel({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <h3 id={titleId} className="text-xs font-bold text-fg">
-              3D 제작 흐름
+              {bt("3D 제작 흐름", "3D production")}
             </h3>
-            <span className="rounded-full border border-line bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg-3">
-              실제 장면 연동
-            </span>
             <span className="rounded-full border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
-              준비도 {plan.progressPercent}%
+              {bt("준비", "Ready")} {plan.progressPercent}%
             </span>
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            장면부터 캐릭터와 포즈, 카메라와 컷, 룩과 선화, 출력과 2D 전달까지 한 문서 상태로 이어서 작업해요.
-          </p>
         </div>
         <button
           type="button"
           aria-expanded={expanded}
           aria-controls={bodyId}
-          aria-label={expanded ? "3D 제작 흐름 접기" : "3D 제작 흐름 펼치기"}
+          aria-label={expanded ? bt("3D 제작 흐름 접기", "Collapse 3D production") : bt("3D 제작 흐름 펼치기", "Expand 3D production")}
           onClick={() => setExpanded((current) => !current)}
-          className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+          className="grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
         >
+
           {expanded ? (
             <ChevronUp className="size-3.5" aria-hidden />
           ) : (
@@ -263,8 +262,7 @@ export function StudioBg3dProductionWorkflowPanel({
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-2">
-            <strong className="text-fg">다음 작업 · {plan.nextAction.label}</strong>
-            <span className="ml-1 text-fg-3">{plan.nextAction.description}</span>
+            {plan.nextAction.description}
           </p>
           {suppressDuplicateExportAction ? (
             <span className="rounded-lg border border-good/40 bg-good/10 px-2 py-1.5 text-xs font-bold text-good">
@@ -276,7 +274,7 @@ export function StudioBg3dProductionWorkflowPanel({
               disabled={primaryDisabled}
               aria-busy={localBusy || batch?.isRendering || false}
               onClick={runPrimaryAction}
-              className="flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent shadow-sm hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent shadow-sm hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             >
               {localBusy || batch?.isRendering ? (
                 <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
@@ -293,31 +291,27 @@ export function StudioBg3dProductionWorkflowPanel({
         </div>
       </div>
 
-      {expanded ? (
-        <div id={bodyId} className="border-t border-line/70 p-3">
-          <ol className="grid grid-cols-1 gap-1.5 min-[390px]:grid-cols-5" aria-label="3D 제작 단계">
-            {plan.stages.map((stage, index) => (
-              <li
-                key={stage.id}
-                aria-current={stage.id === activeStageId ? "step" : undefined}
-                className={`min-w-0 rounded-xl border p-2 ${stageTone(stage.status)}`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="flex min-w-0 items-center gap-1 font-bold">
-                    <StageIcon id={stage.id} />
-                    <span className="truncate text-xs">{index + 1}. {stage.label}</span>
-                  </span>
-                  <span className="shrink-0 text-xs font-semibold">
-                    {stageStatusLabel(stage.status)}
-                  </span>
-                </div>
-                <p className="mt-1 truncate text-xs font-bold">{stage.summary}</p>
-                <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed opacity-85">
-                  {stage.detail}
-                </p>
-              </li>
-            ))}
-          </ol>
+
+      <ol className="mx-3 mb-3 grid grid-cols-3 gap-1 @sm:grid-cols-5" aria-label={bt("3D 제작 단계", "3D production stages")}>
+        {plan.stages.map((stage) => (
+          <li key={stage.id} aria-current={stage.id === activeStageId ? "step" : undefined} className="min-w-0">
+            <button type="button"
+              aria-pressed={expanded && inspectedStage?.id === stage.id}
+              aria-controls={bodyId}
+              onClick={() => { setInspectedStageId(stage.id); setExpanded(true); }}
+              className={`flex min-h-20 w-full min-w-11 flex-col items-center justify-center gap-1 rounded-xl border p-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${stageTone(stage.status)}`}>
+              <StageIcon id={stage.id} />
+              <span className="text-xs font-semibold leading-4">{stage.label}</span>
+              <span className="text-xs leading-4">{stageStatusLabel(stage.status)}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+
+        <div id={bodyId} hidden={!expanded} className="border-t border-line/70 p-3">
+          {inspectedStage ? <p className="text-xs leading-relaxed text-fg-2" data-testid="studio-bg3d-stage-detail">
+            <strong className="font-semibold text-fg">{inspectedStage.summary}</strong>{" · "}{inspectedStage.detail}
+          </p> : null}
 
           <div className="mt-3 grid gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <section className="rounded-xl border border-line bg-panel/65 p-2.5" aria-label="제작 빠른 작업">
@@ -332,7 +326,7 @@ export function StudioBg3dProductionWorkflowPanel({
                   type="button"
                   disabled={runtime.disabled}
                   onClick={() => void runAction("capture-shot")}
-                  className="flex min-h-10 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-40"
+                  className="flex min-h-11 items-center justify-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-40"
                 >
                   <Save className="size-3" aria-hidden />
                   현재 컷 저장
@@ -346,7 +340,7 @@ export function StudioBg3dProductionWorkflowPanel({
                     batch.selectedShotIds.length === runtime.productionShots.length
                   }
                   onClick={() => void runAction("select-all-shots")}
-                  className="flex min-h-10 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-40"
+                  className="flex min-h-11 items-center justify-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-40"
                 >
                   <Layers className="size-3" aria-hidden />
                   전체 컷 선택
@@ -355,7 +349,7 @@ export function StudioBg3dProductionWorkflowPanel({
                   type="button"
                   disabled={runtime.disabled || !batch || batch.availablePasses.length === 0}
                   onClick={() => void runAction("apply-manuscript-preset")}
-                  className="flex min-h-10 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-40"
+                  className="flex min-h-11 items-center justify-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-40"
                 >
                   <CheckCircle2 className="size-3" aria-hidden />
                   원고 패스
@@ -370,14 +364,14 @@ export function StudioBg3dProductionWorkflowPanel({
                   }
                   aria-busy={runtime.aiReferenceBusy}
                   onClick={runtime.onUseCurrentFrameAsAiReference}
-                  className="flex min-h-10 items-center justify-center gap-1 rounded-lg border border-cool/40 bg-cool/10 px-2 text-xs font-semibold text-cool hover:bg-cool/15 disabled:opacity-40"
+                  className="flex min-h-11 items-center justify-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent border border-cool/40 bg-cool/10 px-2 text-xs font-semibold text-cool hover:bg-cool/15 disabled:opacity-40"
                 >
                   {runtime.aiReferenceBusy ? (
                     <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden />
                   ) : (
                     <BrainCircuit className="size-3" aria-hidden />
                   )}
-                  현재 컷 AI 참조 준비
+                  {bt("AI 참조로 사용", "Use as AI reference")}
                 </button>
               </div>
             </section>
@@ -390,7 +384,7 @@ export function StudioBg3dProductionWorkflowPanel({
                 </span>
               </div>
               <div className="mt-2 grid gap-1.5">
-                <label className="flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2">
+                <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2">
                   <span className="flex items-center gap-1.5">
                     {scene.lineArtPreview ? (
                       <Eye className="size-3 text-accent" aria-hidden />
@@ -407,7 +401,7 @@ export function StudioBg3dProductionWorkflowPanel({
                     className="size-3.5 accent-accent"
                   />
                 </label>
-                <label className="flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2">
+                <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2">
                   <span className="flex items-center gap-1.5">
                     <Palette className="size-3 text-accent" aria-hidden />
                     2D 합성용 투명 배경
@@ -424,6 +418,8 @@ export function StudioBg3dProductionWorkflowPanel({
             </section>
           </div>
 
+        </div>
+      <div className="px-3 pb-3">
           {batch?.progress ? (
             <section
               className="mt-2 rounded-xl border border-accent/35 bg-accent-soft p-2.5"
@@ -470,8 +466,7 @@ export function StudioBg3dProductionWorkflowPanel({
               {actionError ?? plan.blockingReason}
             </p>
           ) : null}
-        </div>
-      ) : null}
+      </div>
     </section>
   );
 }

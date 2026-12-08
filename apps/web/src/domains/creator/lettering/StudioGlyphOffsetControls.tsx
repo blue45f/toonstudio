@@ -21,6 +21,7 @@ export function StudioGlyphOffsetControls({
   const blocked = text.vertical === true
     || text.wrapInBox === true
     || text.flowInsideCircle === true
+    || text.flowInsideTriangle === true
     || Boolean(text.flowShapeId)
     || text.text.includes("\n")
     || chars.length === 0;

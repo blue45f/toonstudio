@@ -3,10 +3,12 @@ import { useState, type ReactNode } from "react";
 
 import {
   sitePageHeaderArtSource,
+  sitePageHeaderWorkflowFor,
   type SitePageHeaderArtPlacement,
 } from "./site-page-header-art";
 
 import { cn } from "@/shared/lib/utils";
+import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 
 /**
  * 공개 페이지 공통 헤더 — "아이브로 · 제목 · 한 줄 설명 · 주요 행동" 문법을 한곳에서 고정한다.
@@ -91,6 +93,9 @@ const TITLE_SIZE = {
  * 테두리와 패널 톤 안에 가둔다.
  */
 function SitePageHeaderArtwork({ artKey, compact }: { readonly artKey: string; readonly compact: boolean }) {
+  const workflow = sitePageHeaderWorkflowFor(artKey);
+  if (workflow) return <WorkflowIllustration kind={workflow} decorative
+    className={compact ? "!h-24 !w-24 sm:!h-32 sm:!w-40" : "!h-40 !w-full sm:!h-52"} />;
   return (
     <img
       data-site-page-header-art={artKey}
@@ -175,6 +180,7 @@ export function SitePageHeader({
 }: SitePageHeaderProps) {
   const panel = surface === "panel";
   const compact = size === "default";
+  const workflowArt = sitePageHeaderWorkflowFor(art);
   const decorativeAside = aside == null && art != null;
   const asideNode = aside ?? (art ? <SitePageHeaderArtwork artKey={art} compact={compact} /> : null);
 
@@ -223,7 +229,7 @@ export function SitePageHeader({
 
   // 배너는 아트가 실제로 그려지는 자리(aside 없음)에서만 켜진다 — aside 우선 계약을
   // 그대로 두어, 보조 영역이 있는 화면(예: 탐색 스포트라이트)은 렌더가 바뀌지 않는다.
-  if (artPlacement === "banner" && aside == null && art != null) {
+  if (artPlacement === "banner" && aside == null && art != null && !workflowArt) {
     return (
       <header
         data-site-page-header={surface}
@@ -275,13 +281,15 @@ export function SitePageHeader({
           "grid",
           compact ? "gap-4" : "gap-6",
           asideNode != null && cn(
-            compact && decorativeAside ? "lg:grid-cols-[minmax(0,1fr)_9rem]" : ASIDE_COLUMNS[asideSize],
+            compact && decorativeAside
+              ? workflowArt ? "grid-cols-[minmax(0,1fr)_6rem] sm:grid-cols-[minmax(0,1fr)_10rem]" : "lg:grid-cols-[minmax(0,1fr)_9rem]"
+              : ASIDE_COLUMNS[asideSize],
             "lg:items-center",
           ),
         )}
       >
         <div className="min-w-0">{foreground(false)}</div>
-        {asideNode != null ? <div className={cn("min-w-0", compact && decorativeAside && "hidden lg:block", asideClassName)}>{asideNode}</div> : null}
+        {asideNode != null ? <div className={cn("min-w-0", compact && decorativeAside && !workflowArt && "hidden lg:block", asideClassName)}>{asideNode}</div> : null}
       </div>
     </header>
   );

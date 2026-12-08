@@ -56,9 +56,9 @@ afterEach(() => {
 });
 
 describe("MarketHomePage", () => {
-  it("첫 화면(/market)은 Grand Atelier V4 통합 큐레이션 허브로 검색·유형·쇼케이스·공정 가이드·사용권 안내를 한 화면에 펼치고 ?section= 직접 이동도 유지한다", () => {
+  it("첫 화면은 실제 소재와 검색을 먼저 보여 주고 보조 구역을 펼치면 모든 탐색 기능에 접근한다", () => {
     useResources.mockReturnValue(marketPage());
-    render(<MemoryRouter initialEntries={["/market"]}><MarketHomePage /></MemoryRouter>);
+    const { container } = render(<MemoryRouter initialEntries={["/market"]}><MarketHomePage /></MemoryRouter>);
 
     const heading = screen.getByRole("heading", { level: 1 });
     const browse = screen.getByRole("link", { name: "전체 소재 보기" });
@@ -74,6 +74,14 @@ describe("MarketHomePage", () => {
     const showcase = screen.getByTestId("market-grand-atelier-showcase") as HTMLDetailsElement;
     expect(showcase.open).toBe(false);
     expect(recent.compareDocumentPosition(showcase) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const disclosures = [...container.querySelectorAll<HTMLDetailsElement>("[data-market-disclosure]")];
+    expect(disclosures.map((details) => details.dataset.marketDisclosure)).toEqual(["explore", "sell", "guide"]);
+    expect(disclosures.every((details) => !details.open)).toBe(true);
+    const explore = disclosures.find((details) => details.dataset.marketDisclosure === "explore");
+    if (!explore) throw new Error("소재 탐색 접기가 없습니다.");
+    expect(recent.compareDocumentPosition(explore) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    explore.open = true;
+    fireEvent(explore, new Event("toggle"));
     expect(screen.getByRole("navigation", { name: "소재 카테고리" })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "마켓 주요 내비게이션" })).toBeTruthy();
     expect(within(navigation).getByRole("link", { name: "소재 둘러보기" }).getAttribute("href")).toBe("/market?section=explore");
@@ -355,7 +363,7 @@ it("짧은 유형 이름 뒤에 상세 안내를 접어 두되 장착과 카탈�
   expect(within(section).getByRole("link", { name: "전체 소재 카탈로그" }).getAttribute("href")).toBe("/market/browse");
 });
 
-it("Luminous Atelier 엠블럼과 카테고리 탭에 직교하는 44px 권리·무료 4토글을 제공한다", () => {
+it("소재 유형과 독립된 이용 조건 선택 하나로 네 필터와 전체 목록 복원을 제공한다", () => {
   useResources.mockReturnValue(
     marketPage({
       items: [
@@ -369,31 +377,22 @@ it("Luminous Atelier 엠블럼과 카테고리 탭에 직교하는 44px 권리·
   const emblem = container.querySelector('img[src="/brand/luminous-atelier-20261114/icon-nav-asset-market.webp"]');
   expect(emblem).toBeTruthy();
 
-  const quickGroup = screen.getByRole("group", { name: "빠른 라이선스·소재 필터" });
-  const chips = within(quickGroup).getAllByRole("button");
-  expect(chips.map((chip) => chip.textContent)).toEqual([
+  const terms = screen.getByRole("combobox", { name: "이용 조건" });
+  expect(within(terms).getAllByRole("option").map((option) => option.textContent)).toEqual([
+    "전체",
     "무료·CC0",
     "상업 허용",
     "No-AI",
     "팀 공유",
   ]);
-  for (const chip of chips) {
-    expect(chip.className).toContain("min-h-11");
-  }
-
-  // 카테고리 탭과 충돌하는 펜·브러시/3D 배경 중복 칩은 권리 행에 두지 않는다.
-  expect(within(quickGroup).queryByRole("button", { name: "펜·브러시" })).toBeNull();
-  expect(within(quickGroup).queryByRole("button", { name: "3D 배경·포즈" })).toBeNull();
-
-  const commercialToggle = within(quickGroup).getByRole("button", { name: "상업 허용" });
-  fireEvent.click(commercialToggle);
-  expect(commercialToggle.getAttribute("aria-pressed")).toBe("true");
+  expect(terms.className).toContain("min-h-11");
+  fireEvent.change(terms, { target: { value: "commercial" } });
+  expect(within(terms).getByRole("option", { name: "상업 허용", selected: true })).toBeTruthy();
   expect(screen.getByTestId("resource-cc0-bg")).toBeTruthy();
   expect(screen.queryByTestId("resource-nc-brush")).toBeNull();
 
-  // 재클릭 시 토글이 해제되어 전체 목록으로 복원된다.
-  fireEvent.click(commercialToggle);
-  expect(commercialToggle.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.change(terms, { target: { value: "all" } });
+  expect(within(terms).getByRole("option", { name: "전체", selected: true })).toBeTruthy();
   expect(screen.getByTestId("resource-cc0-bg")).toBeTruthy();
   expect(screen.getByTestId("resource-nc-brush")).toBeTruthy();
 });

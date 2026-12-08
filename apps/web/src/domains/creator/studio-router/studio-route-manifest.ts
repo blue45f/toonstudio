@@ -6,6 +6,7 @@ import {
   STUDIO_DRAFT_CANVAS_PATHNAME,
   STUDIO_HOME_PATHNAME,
   parseStudioWorkspaceRoute,
+  studioGenerativeLifecycleKey,
   studioVirtualSpaceLifecycleKey,
   studioWorkspaceCanonicalHref,
   studioWorkspaceDocumentIdentity,
@@ -275,7 +276,10 @@ function invalidResolution(
   return Object.freeze({
     errorCode,
     kind: "invalid",
-    lifecycleKey: studioBrushTaskLifecycleKey({ pathname, search: params }) ?? studioVirtualSpaceLifecycleKey({ pathname, search: params }) ?? href(pathname, params),
+    lifecycleKey: studioBrushTaskLifecycleKey({ pathname, search: params })
+      ?? studioGenerativeLifecycleKey({ pathname, search: params })
+      ?? studioVirtualSpaceLifecycleKey({ pathname, search: params })
+      ?? href(pathname, params),
     ownsDocumentTitle: false,
   });
 }

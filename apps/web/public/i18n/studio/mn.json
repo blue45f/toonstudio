@@ -630,6 +630,7 @@
   "studio.canvas.panelLoading.paragraphSettings": "догол мөр тохиргоо-г нээж байна...",
   "studio.canvas.panelLoading.rulersGuides": "шугам ба чиглүүлэгч-г нээж байна...",
   "studio.canvas.panelLoading.shapeStyle": "дүрс хэв маягууд-г нээж байна...",
+  "studio.shape.fillEvenodd": "Clear overlapping fill",
   "studio.canvas.panelLoading.symmetryRuler": "тэгш хэмийн шугам-г нээж байна...",
   "studio.canvas.panelLoading.textFillStyle": "текст будалт хэв маягууд-г нээж байна...",
   "studio.canvas.panelLoading.tiltTool": "хазайлт хэрэгсэл-г нээж байна...",

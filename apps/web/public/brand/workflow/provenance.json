@@ -1,0 +1,46 @@
+{
+  "purpose": "툰스튜디오의 기능과 다음 행동을 설명하는 일러스트. 실제 사용자 원고나 검증 결과를 대신하지 않는다.",
+  "generator": "OpenAI image_gen",
+  "generatedAt": "2026-12-08",
+  "layout": {
+    "columns": 3,
+    "rows": 2,
+    "cellWidth": 512,
+    "cellHeight": 512
+  },
+  "encoding": {
+    "format": "webp",
+    "quality": 86,
+    "alphaQuality": 100,
+    "resized": false
+  },
+  "assets": [
+    {
+      "file": "atelier-workflow.webp",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 391988,
+      "alpha": true,
+      "sha256": "5b3736285271a95e9c4990ddf593e560430eec3a7f775c66d49ba9ccf3120c4d",
+      "sourceSha256": "eac1fec057ca041cc3165391c3557f593ffa240fe6f7a57e0e0f7b07784ce83a"
+    },
+    {
+      "file": "atelier-guidance.webp",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 378868,
+      "alpha": true,
+      "sha256": "b047ec449091449f9f2f920bbaff701592600814e95c307734421cc632764e75",
+      "sourceSha256": "16214977576321c42b7478b9751217bd075581046e7de28a0362d93b8f466610"
+    },
+    {
+      "file": "atelier-creation-tools.webp",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 538380,
+      "alpha": true,
+      "sha256": "10bff1baef305a65db60b0c815440e94d5f3979e9497ef61239b2106bfc79d2f",
+      "sourceSha256": "d7c974b72063e2da1d953158c0e6f1160a81ea1e506355e2cfab0da25291ee78"
+    }
+  ]
+}

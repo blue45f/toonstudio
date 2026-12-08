@@ -4,6 +4,7 @@ import {
   Bot,
   Check,
   CheckCircle2,
+  ChevronDown,
   Code2,
   Contrast,
   Copy,
@@ -54,6 +55,7 @@ import {
 import { TechPresentationDeckSection } from "./TechPresentationDeckSection";
 
 import { Container } from "@/shared/components/section";
+import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -101,6 +103,7 @@ export function ToonStudioTechShowcasePage() {
   const [activeTab, setActiveTab] = useState<TechTabId>(
     () => parseTechShowcaseTabParam(searchParams.get("tab")),
   );
+  const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<TechTabId>>(() => new Set([activeTab]));
   const [selectedRecipeId, setSelectedRecipeId] = useState<string>(
     () => parseTechShowcaseRecipeParam(searchParams.get("recipe")),
   );
@@ -140,14 +143,12 @@ export function ToonStudioTechShowcasePage() {
     REMOTION_CODE_RECIPES.find((recipe) => recipe.id === selectedRecipeId) ?? REMOTION_CODE_RECIPES[0]!;
 
   const handleTabChange = (nextTab: TechTabId) => {
+    const selectTab = () => {
+      setVisitedTabs((current) => current.has(nextTab) ? current : new Set([...current, nextTab]));
+      setActiveTab(nextTab);
+    };
     const result = startSafeViewTransition(() => {
-      try {
-        flushSync(() => {
-          setActiveTab(nextTab);
-        });
-      } catch {
-        setActiveTab(nextTab);
-      }
+      try { flushSync(selectTab); } catch { selectTab(); }
     });
     syncUrlParams(nextTab, selectedRecipeId);
     setLastTransition(result);
@@ -237,9 +238,9 @@ export function ToonStudioTechShowcasePage() {
         className="ts-showcase-root space-y-8 sm:space-y-10"
       >
         {/* 1. 기술 쇼케이스 히어로 */}
-        <header className="ts-showcase-hero rounded-3xl p-6 sm:p-8 lg:p-10">
-          <div className="grid items-center gap-6">
-            <div>
+        <header className="ts-showcase-hero overflow-hidden rounded-3xl p-5 sm:p-7 lg:p-8">
+          <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className="min-w-0">
               <h1 className="text-2xl font-bold tracking-[-0.03em] text-fg sm:text-4xl">
                 {copy.title}
               </h1>
@@ -257,52 +258,60 @@ export function ToonStudioTechShowcasePage() {
                   {copy.ctaPresentationDeck}
                 </button>
                 <Link
-                  href="/compare/studio"
-                  className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
-                >
-                  <Scale size={15} aria-hidden="true" />
-                  {copy.ctaCompare}
-                </Link>
-                <Link
                   href="/product-tour"
                   className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
                 >
                   <Film size={15} aria-hidden="true" />
                   {copy.ctaTour}
                 </Link>
-                <button
-                  type="button"
-                  data-testid="tech-high-contrast-toggle"
-                  aria-pressed={highContrast}
-                  onClick={() => setHighContrast((prev) => !prev)}
-                  className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
-                >
-                  <Contrast size={15} aria-hidden="true" />
-                  {highContrast ? copy.highContrastOn : copy.highContrastOff}
-                </button>
-                <button
-                  type="button"
-                  data-testid="tech-showcase-copy-link"
-                  onClick={() => {
-                    void handleCopyShowcaseLink();
-                  }}
-                  className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
-                >
-                  <Link2 size={15} aria-hidden="true" />
-                  {copyLinkLabel}
-                </button>
-                <button
-                  type="button"
-                  data-testid="tech-showcase-export-csv"
-                  onClick={handleExportCsv}
-                  className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
-                >
-                  <Download size={15} aria-hidden="true" />
-                  {exportCsvLabel}
-                </button>
               </div>
+              <details className="group mt-2" data-testid="tech-showcase-secondary-actions">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-sm font-medium text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                  {locale === "en" ? "Compare · share · display" : "비교·공유·화면 설정"}
+                  <ChevronDown size={15} aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="flex flex-wrap gap-2 pb-2 pt-1">
+                  <Link
+                    href="/compare/studio"
+                    className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
+                  >
+                    <Scale size={15} aria-hidden="true" />
+                    {copy.ctaCompare}
+                  </Link>
+                  <button
+                    type="button"
+                    data-testid="tech-high-contrast-toggle"
+                    aria-pressed={highContrast}
+                    onClick={() => setHighContrast((prev) => !prev)}
+                    className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
+                  >
+                    <Contrast size={15} aria-hidden="true" />
+                    {highContrast ? copy.highContrastOn : copy.highContrastOff}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="tech-showcase-copy-link"
+                    onClick={() => {
+                      void handleCopyShowcaseLink();
+                    }}
+                    className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
+                  >
+                    <Link2 size={15} aria-hidden="true" />
+                    {copyLinkLabel}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="tech-showcase-export-csv"
+                    onClick={handleExportCsv}
+                    className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
+                  >
+                    <Download size={15} aria-hidden="true" />
+                    {exportCsvLabel}
+                  </button>
+                </div>
+              </details>
             </div>
-
+            <WorkflowIllustration kind="create" decorative priority className="h-36 w-full overflow-hidden rounded-2xl md:h-auto md:aspect-[4/3] [&_img]:h-full [&_img]:w-full [&_img]:object-cover" sizes="(min-width: 768px) 35vw, calc(100vw - 72px)" />
           </div>
         </header>
 
@@ -322,9 +331,22 @@ export function ToonStudioTechShowcasePage() {
                 role="tab"
                 id={`tech-tab-${tab.id}`}
                 aria-selected={selected}
+                tabIndex={selected ? 0 : -1}
                 aria-controls={`tech-panel-${tab.id}`}
                 data-testid={`tech-tab-${tab.id}`}
                 onClick={() => handleTabChange(tab.id)}
+                onKeyDown={(event) => {
+                  if (event.altKey || event.ctrlKey || event.metaKey || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  const index = tabs.findIndex((item) => item.id === tab.id);
+                  const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+                    : (index + (event.key === "ArrowLeft" ? -1 : 1) + tabs.length) % tabs.length;
+                  const next = tabs[nextIndex];
+                  if (!next) return;
+                  handleTabChange(next.id);
+                  event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#tech-tab-${next.id}`)?.focus();
+                }}
                 className={cn(
                   "inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg border px-4 py-2.5 text-xs font-bold transition-colors sm:text-sm",
                   selected
@@ -341,15 +363,22 @@ export function ToonStudioTechShowcasePage() {
 
         {/* 3. 탭 패널 콘텐츠 */}
         <div className="ts-showcase-stage" data-vt-stage="tech">
-          {activeTab === "presentation" ? (
-            <TechPresentationDeckSection locale={locale} />
+          {/* 미방문 패널도 참조 대상을 유지하고, 한 번 연 패널은 숨겨 입력·발표 상태를 보존한다. */}
+          {tabs.filter((tab) => !visitedTabs.has(tab.id)).map((tab) => (
+            <section key={tab.id} id={`tech-panel-${tab.id}`} role="tabpanel" aria-labelledby={`tech-tab-${tab.id}`} hidden />
+          ))}
+          {visitedTabs.has("presentation") ? (
+            <TechPresentationDeckSection locale={locale} active={activeTab === "presentation"} labelledBy="tech-tab-presentation" />
           ) : null}
 
-          {activeTab === "architecture" ? (
+          {visitedTabs.has("architecture") ? (
             <section
               role="tabpanel"
+              id="tech-panel-architecture"
+              hidden={activeTab !== "architecture"}
+              tabIndex={0}
               data-testid="tech-panel-architecture"
-              aria-labelledby="tech-arch-heading"
+              aria-labelledby="tech-tab-architecture"
               className="space-y-6"
             >
               <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
@@ -417,7 +446,7 @@ export function ToonStudioTechShowcasePage() {
                         ))}
                       </div>
                       <details className="rounded-lg border border-line/60 bg-panel/60 px-2.5 py-1 text-xs text-fg-3">
-                        <summary className="cursor-pointer font-semibold text-fg-2 [word-break:keep-all]">
+                        <summary className="min-h-11 cursor-pointer rounded px-1 py-3 font-semibold text-fg-2 [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
                           {locale === "ko" ? "구현 모듈 위치" : "Implementation paths"}
                         </summary>
                         <p className="mt-1 font-mono leading-relaxed">{card.repoPaths.join(" · ")}</p>
@@ -429,11 +458,14 @@ export function ToonStudioTechShowcasePage() {
             </section>
           ) : null}
 
-          {activeTab === "remotion" ? (
+          {visitedTabs.has("remotion") ? (
             <section
               role="tabpanel"
+              id="tech-panel-remotion"
+              hidden={activeTab !== "remotion"}
+              tabIndex={0}
               data-testid="tech-panel-remotion"
-              aria-labelledby="tech-remotion-heading"
+              aria-labelledby="tech-tab-remotion"
               className="space-y-6"
             >
               <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
@@ -514,11 +546,14 @@ export function ToonStudioTechShowcasePage() {
             </section>
           ) : null}
 
-          {activeTab === "ai-skills" ? (
+          {visitedTabs.has("ai-skills") ? (
             <section
               role="tabpanel"
+              id="tech-panel-ai-skills"
+              hidden={activeTab !== "ai-skills"}
+              tabIndex={0}
               data-testid="tech-panel-ai-skills"
-              aria-labelledby="tech-ai-heading"
+              aria-labelledby="tech-tab-ai-skills"
               className="space-y-6"
             >
               <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
@@ -547,11 +582,14 @@ export function ToonStudioTechShowcasePage() {
             </section>
           ) : null}
 
-          {activeTab === "chrome-apis" ? (
+          {visitedTabs.has("chrome-apis") ? (
             <section
               role="tabpanel"
+              id="tech-panel-chrome-apis"
+              hidden={activeTab !== "chrome-apis"}
+              tabIndex={0}
               data-testid="tech-panel-chrome-apis"
-              aria-labelledby="tech-probe-heading"
+              aria-labelledby="tech-tab-chrome-apis"
               className="space-y-6"
             >
               <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
@@ -645,8 +683,8 @@ export function ToonStudioTechShowcasePage() {
             </section>
           ) : null}
 
-          {activeTab === "llm-mcp-api" ? <TechLlmMcpApiPanel locale={locale} /> : null}
-          {activeTab === "papers-rd" ? <TechResearchPapersAndUxPanel locale={locale} /> : null}
+          {visitedTabs.has("llm-mcp-api") ? <TechLlmMcpApiPanel locale={locale} active={activeTab === "llm-mcp-api"} labelledBy="tech-tab-llm-mcp-api" /> : null}
+          {visitedTabs.has("papers-rd") ? <TechResearchPapersAndUxPanel locale={locale} active={activeTab === "papers-rd"} labelledBy="tech-tab-papers-rd" /> : null}
         </div>
 
         <section

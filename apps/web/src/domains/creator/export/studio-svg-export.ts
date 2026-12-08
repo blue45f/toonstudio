@@ -22,7 +22,7 @@
  * 말풍선 그룹 그림자는 캔버스에서도 그려지지 않으므로(Konva 컨테이너 그림자는 cache 필요)
  * 내보내지 않는다 — 화면과 동일.
  *
- * 전부 순수·결정적(입력이 같으면 출력 바이트 동일) — DOM/Konva 무의존. Blob 생성·다운로드는
+ * Konva 무의존. 곡선 글자 폭은 화면과 같은 캔버스 실측/서버 추정치를 쓴다. Blob 생성·다운로드는
  * 콜러(StudioPage) 몫이다. 사용자 노출 문자열은 한글.
  */
 
@@ -41,20 +41,16 @@ import {
   planDialogueRubyOverlayPlacements,
   planDialogueVerticalRubyOverlayPlacements,
   readDialogueRubySpans,
-  type StudioRubyOverlayPlacement,
   type StudioVerticalRubyLayoutPlan,
 } from "../lettering/studio-dialogue-ruby-layout";
-import { buildTextPathData, isFlatTextPath, normalizeTextPath } from "../lettering/studio-text-path";
+import { buildTextPathData, isFlatTextPath, normalizeTextPath, textPathAdvanceWidth } from "../lettering/studio-text-path";
+import { resolveStudioTextShapeFlow } from "../lettering/studio-text-shape-flow";
 import { computeTextBoxBackgroundRect, computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 import { estimateTextGradientBBox, legacyTextGradientToSpec } from "../studio-gradient-engine";
 import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
 import {
   layoutVerticalText,
   verticalBlockAlign,
-  verticalTextItemGeometry,
-  type VerticalTextItem,
-  type VerticalTextLayout,
-  type VerticalTextMeasurer,
 } from "../studio-vertical-text";
 
 import { resolveSvgExportResultMessage } from "../status-i18n/studio-producer-error-i18n-exports";
@@ -73,6 +69,14 @@ import {
 } from "./studio-svg-export-geometry";
 import { nextId } from "./studio-svg-export-png";
 import { studioSvgPanelClip } from "./studio-svg-panel-clip";
+import {
+  estimateLineWidth,
+  horizontalRubyBlockMarkup,
+  SVG_VERTICAL_MEASURER,
+  textBlockMarkup,
+  verticalRubyBlockMarkup,
+  verticalTextBlockMarkup,
+} from "./studio-svg-text-block";
 
 import type {
   ExportCtx,
@@ -107,189 +111,6 @@ export {
 export { escapeXml } from "./studio-svg-export-geometry";
 export { svgSegmentedDynamicDabVariations } from "./studio-svg-export-draw";
 export { planStudioWebDrawingKitOwnedDabs } from "../studio-web-drawing-stroke-bridge";
-
-// ---------------------------------------------------------------------------
-// 텍스트 공통 — 줄 배치·정렬·폭 초과(자동 줄바꿈 없음) 근사 판정
-// ---------------------------------------------------------------------------
-
-// 알파벳 기준선 근사 오프셋(em) — Konva 10 은 폰트 메트릭 (ascent-descent)/2 를 쓰고,
-// 한글/라틴 통상 메트릭(ascent≈0.86em, descent≈0.14em)에서 0.36em 에 수렴한다.
-const BASELINE_EM = 0.36;
-
-/** 한 줄 폭 근사(px) — CJK/전각 1em, 그 외 0.55em + 자간. 자동 줄바꿈 경고 판정 전용. */
-function estimateLineWidth(line: string, fontSize: number, letterSpacing: number): number {
-  let units = 0;
-  for (const ch of line) {
-    const code = ch.codePointAt(0) ?? 0;
-    units += code > 0x2e7f ? 1 : 0.55;
-  }
-  return units * fontSize + Math.max(0, line.length - 1) * letterSpacing;
-}
-
-interface TextBlockOptions {
-  text: string;
-  x: number; // 정렬 기준 박스 로컬 x
-  y: number; // 박스 로컬 y(첫 줄 상단)
-  boxWidth: number; // 정렬 박스 폭(0 이면 왼쪽 앵커 고정)
-  boxHeight?: number; // verticalAlign middle 용(미지정 시 상단 정렬)
-  fontSize: number;
-  lineHeight: number; // 배수
-  letterSpacing: number;
-  align: "left" | "center" | "right";
-  fontFamily: string;
-  fontStyle: "normal" | "bold" | "italic" | "bold italic";
-  fill: string; // 색 또는 url(#...)
-  stroke?: string;
-  strokeWidth?: number;
-  filter?: string;
-}
-
-/** 여러 줄 텍스트 <text> 마크업 — Konva Text 의 줄 중앙(midline) 배치와 동일 산식. */
-function textBlockMarkup(opts: TextBlockOptions): string {
-  const lines = opts.text.split("\n");
-  const lineHeightPx = opts.fontSize * opts.lineHeight;
-  // verticalAlign middle — 블록 높이를 박스 안 가운데로(Konva alignY 산식).
-  const alignY = opts.boxHeight !== undefined ? (opts.boxHeight - lines.length * lineHeightPx) / 2 : 0;
-  const anchor = opts.align === "center" ? "middle" : opts.align === "right" ? "end" : "start";
-  const anchorX = opts.align === "center" ? opts.x + opts.boxWidth / 2 : opts.align === "right" ? opts.x + opts.boxWidth : opts.x;
-  const weight = opts.fontStyle.includes("bold") ? "bold" : undefined;
-  const style = opts.fontStyle.includes("italic") ? "italic" : undefined;
-  const spans = lines
-    .map((line, i) => {
-      const baseline = opts.y + alignY + (i + 0.5) * lineHeightPx + opts.fontSize * BASELINE_EM;
-      return `<tspan x="${fmt(anchorX)}" y="${fmt(baseline)}">${escapeXml(line)}</tspan>`;
-    })
-    .join("");
-  const strokeAttrs =
-    opts.stroke && (opts.strokeWidth ?? 0) > 0
-      ? `${att("stroke", opts.stroke)}${att("stroke-width", opts.strokeWidth)} paint-order="stroke" stroke-linejoin="round"`
-      : "";
-  return (
-    `<text xml:space="preserve" font-family="${escapeXml(opts.fontFamily)}" font-size="${fmt(opts.fontSize)}"` +
-    `${att("font-weight", weight)}${att("font-style", style)}` +
-    `${opts.letterSpacing !== 0 ? att("letter-spacing", opts.letterSpacing) : ""}` +
-    ` text-anchor="${anchor}" fill="${escapeXml(opts.fill)}"${strokeAttrs}${opts.filter ? att("filter", opts.filter) : ""}>` +
-    `${spans}</text>`
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 세로쓰기(縦組み) — studio-vertical-text 코어를 캔버스와 같은 지오메트리로 SVG에 옮긴다
-// ---------------------------------------------------------------------------
-
-/**
- * SVG 내보내기용 세로쓰기 글자 폭 측정기 — 이 모듈은 순수/Worker 안전이라 캔버스 measureText를
- * 쓸 수 없으므로 `estimateLineWidth` 근사를 쓴다. 한글/한자만 있는 세로쓰기는 회전 런이 없어
- * 폭 측정 자체가 호출되지 않으므로 화면과 열 나눔이 정확히 같다. 라틴/숫자 구간이 섞이면
- * 그 런의 길이만 근사가 되어 열 나눔 지점이 화면과 달라질 수 있고, 그때는 정직하게 고지한다.
- */
-const SVG_VERTICAL_MEASURER: VerticalTextMeasurer = {
-  measureWidth: (text, fontPx) => estimateLineWidth(text, fontPx, 0),
-};
-
-interface VerticalTextBlockOptions {
-  layout: VerticalTextLayout;
-  fontSize: number;
-  letterSpacing: number;
-  fontFamily: string;
-  fontStyle: "normal" | "bold" | "italic" | "bold italic";
-  /** 단색이면 그대로, 그라데이션이면 아이템 로컬 좌표계마다 새 def를 만들어야 해 콜백으로 받는다. */
-  fill: (item: VerticalTextItem) => string;
-  stroke?: string;
-  strokeWidth?: number;
-  filter?: string;
-}
-
-/**
- * 세로쓰기 블록 마크업 — 아이템마다 `<g transform="translate(x y)[ rotate(90)]">` 안에 로컬
- * 원점 기준 `textBlockMarkup`을 하나 넣는다. Konva 쪽(StudioKonvaTextNodes의 세로쓰기 노드)이
- * 만드는 노드 트리와 **좌표계가 1:1로 대응**하므로(자식 노드 = 이 `<g>`), 그라데이션처럼 노드
- * 로컬 좌표계에서 해석되는 값도 캔버스와 같은 결과가 된다.
- */
-function verticalTextBlockMarkup(opts: VerticalTextBlockOptions): string {
-  const parts: string[] = [];
-  for (const column of opts.layout.columns) {
-    for (const item of column.items) {
-      const { boxWidth, lineHeight, scaleX } = verticalTextItemGeometry(item, opts.fontSize);
-      const rotated = item.rotation === 90;
-      const block = textBlockMarkup({
-        text: item.text,
-        x: 0,
-        y: 0,
-        boxWidth: rotated ? 0 : boxWidth,
-        fontSize: opts.fontSize,
-        lineHeight,
-        letterSpacing: rotated ? opts.letterSpacing : 0,
-        align: rotated ? "left" : "center",
-        fontFamily: opts.fontFamily,
-        fontStyle: opts.fontStyle,
-        fill: opts.fill(item),
-        stroke: opts.stroke,
-        strokeWidth: opts.strokeWidth,
-        filter: opts.filter,
-      });
-      const transform =
-        `translate(${fmt(item.x)} ${fmt(item.y)})`
-        + `${rotated ? " rotate(90)" : ""}`
-        + `${scaleX !== 1 ? ` scale(${fmt(scaleX)} 1)` : ""}`;
-      parts.push(`<g transform="${transform}">${block}</g>`);
-    }
-  }
-  return parts.join("");
-}
-
-function horizontalRubyBlockMarkup(
-  placements: readonly StudioRubyOverlayPlacement[],
-  options: {
-    readonly offsetX: number;
-    readonly offsetY: number;
-    readonly fontFamily: string;
-    readonly fontStyle: "normal" | "bold" | "italic" | "bold italic";
-    readonly fill: string;
-  },
-): string {
-  return placements
-    .map((placement) => textBlockMarkup({
-      text: placement.ruby,
-      x: options.offsetX + placement.x,
-      y: options.offsetY + placement.y,
-      boxWidth: Math.max(placement.baseWidth, 1),
-      fontSize: placement.rubyFontSize,
-      lineHeight: 1,
-      letterSpacing: 0,
-      align: "center",
-      fontFamily: options.fontFamily,
-      fontStyle: options.fontStyle,
-      fill: options.fill,
-    }))
-    .join("");
-}
-
-function verticalRubyBlockMarkup(
-  plan: StudioVerticalRubyLayoutPlan,
-  options: {
-    readonly fontFamily: string;
-    readonly fontStyle: "normal" | "bold" | "italic" | "bold italic";
-    readonly fill: string;
-  },
-): string {
-  return plan.placements
-    .map((placement) => textBlockMarkup({
-      text: [...placement.ruby].join("\n"),
-      x: placement.x,
-      y: placement.y,
-      boxWidth: placement.width,
-      boxHeight: placement.height,
-      fontSize: placement.rubyFontSize,
-      lineHeight: placement.rubyGlyphAdvance / placement.rubyFontSize,
-      letterSpacing: 0,
-      align: "center",
-      fontFamily: options.fontFamily,
-      fontStyle: options.fontStyle,
-      fill: options.fill,
-    }))
-    .join("");
-}
 
 function reportVerticalRubyPlan(
   ctx: ExportCtx,
@@ -349,7 +170,7 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
 
   if (usesPath) {
     if (rubySpans) addSkip(ctx, el, "skipped", { code: "rubyCurvedTextUnsupported" });
-    const pathData = buildTextPathData(textPath, el.width, el.fontSize);
+    const pathData = buildTextPathData(textPath, el.width, el.fontSize, textPathAdvanceWidth({ ...el, fontFamily, fontStyle }));
     const pathId = nextId(ctx, "stp");
     ctx.defs.push(`<path id="${pathId}" d="${escapeXml(pathData)}" fill="none"/>`);
     const fill = gradientSpec
@@ -417,7 +238,8 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
     return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${inner}</g>`;
   }
 
-  const content = el.text;
+  const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);
+  const content = shapeFlow.text;
   const lineHeight = el.lineHeight ?? 1;
   const letterSpacing = el.letterSpacing ?? 0;
   const fill = gradientSpec
@@ -429,7 +251,7 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   }
   const block = textBlockMarkup({
     text: content, x: 0, y: 0, boxWidth: el.width, fontSize: el.fontSize, lineHeight, letterSpacing,
-    align: el.align ?? "left", fontFamily, fontStyle, fill, stroke: el.stroke, strokeWidth: el.strokeWidth, filter,
+    align: shapeFlow.align, fontFamily, fontStyle, fill, stroke: el.stroke, strokeWidth: el.strokeWidth, filter,
   });
   const horizontalRuby = rubySpans
     ? planDialogueRubyOverlayPlacements(content, rubySpans, { fontSize: el.fontSize, letterSpacing, textWidth: el.width, align: el.align ?? "left" })

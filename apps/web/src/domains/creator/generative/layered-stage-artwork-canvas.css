@@ -1,0 +1,4 @@
+/* 원고의 흰 종이 위 선택선은 앱 테마와 관계없이 충분한 대비를 유지한다. */
+[data-layered-selection] {
+  --color-layered-selection: oklch(0.48 0.14 232);
+}

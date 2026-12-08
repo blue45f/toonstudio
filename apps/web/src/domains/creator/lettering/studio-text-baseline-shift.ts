@@ -1,12 +1,13 @@
 export const STUDIO_TEXT_BASELINE_SHIFT_LIMIT_PX = 80;
 
-export type StudioTextDominantBaseline = "alphabetic" | "central" | "hanging";
+export type StudioTextDominantBaseline = "alphabetic" | "central" | "hanging" | "ideographic";
 
-/** 글자 크기에 비례한 기준 올림. 알파벳 기준은 0이다. */
+/** 글자 크기에 비례한 기준 올림. 알파벳 기준은 0이고, 표의 기준은 글자 크기의 5분의 1만큼 내려간다. */
 export function studioTextDominantBaselineOffsetPx(baseline: unknown, fontSize: number): number {
   const size = Number.isFinite(fontSize) && fontSize > 0 ? fontSize : 0;
   if (baseline === "central") return size * 0.35;
   if (baseline === "hanging") return size * 0.8;
+  if (baseline === "ideographic") return size * -0.2;
   return 0;
 }
 

@@ -216,6 +216,15 @@ export function studioWorkspaceDocumentIdentity(
     : `work:${encodeURIComponent(route.workId)}`;
 }
 
+/** 생성 화면의 탭만 바뀌면 입력과 진행 중 작업을 유지하고 다른 조건은 상태를 분리한다. */
+export function studioGenerativeLifecycleKey(location: StudioWorkspaceLocationInput): string | null {
+  if (location.pathname !== "/studio/generate" && location.pathname !== "/studio/generate/") return null;
+  const params = queryParams(location.search);
+  params.delete("view");
+  const search = params.toString();
+  return search ? `${location.pathname}?${search}` : location.pathname;
+}
+
 /** 가상 사무실의 장소 이동은 같은 경험을 유지하고 그 외 검색 조건은 상태를 분리한다. */
 export function studioVirtualSpaceLifecycleKey(location: StudioWorkspaceLocationInput): string | null {
   const projectSpace = /^\/studio\/p\/([^/]+)\/space\/?$/u.exec(location.pathname);
@@ -231,6 +240,8 @@ export function studioRouteStageKey(locationLike: StudioWorkspaceLocationLike): 
   const location = studioWorkspaceLocation(locationLike);
   const brushTaskKey = studioBrushTaskLifecycleKey(location);
   if (brushTaskKey !== null) return brushTaskKey;
+  const generativeKey = studioGenerativeLifecycleKey(location);
+  if (generativeKey !== null) return generativeKey;
   const virtualSpaceKey = studioVirtualSpaceLifecycleKey(location);
   if (virtualSpaceKey !== null) return virtualSpaceKey;
   const route = parseStudioWorkspaceRoute(location);
@@ -251,6 +262,9 @@ export function shouldPreserveStudioRouteLifecycle(
   const previousBrush = studioBrushTaskLifecycleKey(studioWorkspaceLocation(previousLocationLike));
   const nextBrush = studioBrushTaskLifecycleKey(studioWorkspaceLocation(nextLocationLike));
   if (previousBrush !== null || nextBrush !== null) return previousBrush !== null && previousBrush === nextBrush;
+  const previousGenerative = studioGenerativeLifecycleKey(studioWorkspaceLocation(previousLocationLike));
+  const nextGenerative = studioGenerativeLifecycleKey(studioWorkspaceLocation(nextLocationLike));
+  if (previousGenerative !== null || nextGenerative !== null) return previousGenerative !== null && previousGenerative === nextGenerative;
   const previousRoute = parseStudioWorkspaceRoute(
     studioWorkspaceLocation(previousLocationLike),
   );

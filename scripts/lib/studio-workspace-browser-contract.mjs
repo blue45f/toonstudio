@@ -14,9 +14,9 @@ export async function assertStudioWorkspaceHome(page) {
   if (mobile) {
     // 정상 모바일은 메뉴 청크 준비를 기다린다. 링크 폴백만 보고 성공 처리하지 않는다.
     await expect(mainNavigation).toHaveAttribute("data-site-mobile-utilities", "available");
-    await expect(navigation).toHaveCount(3);
+    await expect(navigation).toHaveCount(4);
     assert.deepEqual(await navigation.evaluateAll((links) => links.map((link) => new URL(link.href).pathname)),
-      ["/", "/create", "/studio"]);
+      ["/", "/discover", "/create", "/studio"]);
     const menuTrigger = mainNavigation.locator('button[data-navigation-entry="all-menu"][data-workspace-menu-trigger="true"]');
     await expect(menuTrigger).toHaveAccessibleName(/^(더보기|More)$/u);
     await expect(menuTrigger).toHaveAttribute("aria-haspopup", "dialog");

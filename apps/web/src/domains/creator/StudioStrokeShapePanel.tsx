@@ -159,6 +159,24 @@ export function StudioStrokeShapePanel({
           </StudioToggleChip>
         ))}
       </div>
+      {strokeStyle.dash !== "solid" && (
+        <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
+          <span>점선 시작</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={Math.round((strokeStyle.dashOffset ?? 0) * 100)}
+            aria-label="점선 시작"
+            className="h-11 w-28 accent-accent"
+            onChange={(event) => {
+              const next = Number(event.target.value) / 100;
+              onPatchStrokeStyle({ dashOffset: next > 0 ? next : undefined });
+            }}
+          />
+        </label>
+      )}
 
       {/* 선 끝 모양 — 평면/둥근/사각(점선 세그먼트와 선 양끝에 함께 적용). */}
       <div className={PANEL_LABEL_ROW}>

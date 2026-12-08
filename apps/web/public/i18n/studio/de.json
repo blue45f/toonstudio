@@ -630,6 +630,7 @@
   "studio.canvas.panelLoading.paragraphSettings": "Absatz Einstellungen wird geöffnet...",
   "studio.canvas.panelLoading.rulersGuides": "Lineale und Hilfslinien wird geöffnet...",
   "studio.canvas.panelLoading.shapeStyle": "Form Stile wird geöffnet...",
+  "studio.shape.fillEvenodd": "Clear overlapping fill",
   "studio.canvas.panelLoading.symmetryRuler": "Symmetrielineal wird geöffnet...",
   "studio.canvas.panelLoading.textFillStyle": "Textfüllung Stile wird geöffnet...",
   "studio.canvas.panelLoading.tiltTool": "Neigung Werkzeug wird geöffnet...",

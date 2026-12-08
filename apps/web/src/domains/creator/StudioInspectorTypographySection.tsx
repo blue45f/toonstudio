@@ -29,6 +29,7 @@ import {
 } from "./lettering/studio-text-box-style";
 import { copyTextCharacterStyle, peekTextCharacterStyle } from "./lettering/studio-text-style-clipboard";
 import { StudioGlyphOffsetControls } from "./lettering/StudioGlyphOffsetControls";
+import { StudioTextShapeFlowSelect } from "./lettering/StudioTextShapeFlowSelect";
 import { StudioTextRangeFormatControls } from "./lettering/StudioTextRangeFormatControls";
 import { StudioTextStylePresetControls } from "./lettering/StudioTextStylePresetControls";
 import { BRAND_KIT_FONTS, DEFAULT_BRAND_KIT_FONT } from "./studio-brand-kit";
@@ -577,6 +578,27 @@ export function StudioInspectorTypographySection({
               }}
             >
               <option value="alphabetic">알파벳</option>
+              <option value="ideographic">표의</option>
+              <option value="central">가운데</option>
+              <option value="hanging">매달림</option>
+            </select>
+          </label>
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>섞인 글자 기준</span>
+            <select
+              value={text.alignmentBaseline ?? ""}
+              aria-label="섞인 글자 기준"
+              data-testid="text-alignment-baseline"
+              className="min-h-11 rounded border border-line bg-card px-2 text-xs text-fg"
+              onChange={(event) => {
+                const next = event.target.value;
+                patchEl(text.id, {
+                  alignmentBaseline: next === "alphabetic" || next === "central" || next === "hanging" ? next : undefined,
+                } as Partial<El>);
+              }}
+            >
+              <option value="">글자 기준 따르기</option>
+              <option value="alphabetic">알파벳</option>
               <option value="central">가운데</option>
               <option value="hanging">매달림</option>
             </select>
@@ -625,14 +647,14 @@ export function StudioInspectorTypographySection({
               onChange={(event) => patchEl(text.id, { flowInsideCircle: event.target.checked } as Partial<El>)}
             />
           </label>
-          {text.flowInsideCircle === true && text.vertical !== true ? (
+          {(text.flowInsideCircle === true || text.flowInsideTriangle === true) && text.vertical !== true ? (
             <label className="mt-1 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-              <span>타원 높이</span>
+              <span>{text.flowInsideTriangle ? "삼각형 높이" : "타원 높이"}</span>
               <input
                 type="range"
                 min={Math.max(8, text.fontSize)}
                 max={Math.max(text.width * 2, text.fontSize + 8)}
-                aria-label="타원 높이"
+                aria-label={text.flowInsideTriangle ? "삼각형 높이" : "타원 높이"}
                 value={text.flowEllipseHeight ?? text.width}
                 className="h-11 w-28 accent-accent"
                 onChange={(event) => {
@@ -644,30 +666,18 @@ export function StudioInspectorTypographySection({
               />
             </label>
           ) : null}
-          {text ? (
-            <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
-              <span>도형 안에 글자 흘리기</span>
-              <select
-                aria-label="도형 안에 글자 흘리기"
-                data-testid="text-flow-in-shape"
-                disabled={text.vertical === true}
-                value={text.flowShapeId ?? ""}
-                className="h-11 max-w-[9rem] rounded-md border border-line bg-bg px-2 text-fg"
-                onChange={(event) => {
-                  const next = event.target.value;
-                  patchEl(text.id, { flowShapeId: next || undefined } as Partial<El>);
-                }}
-              >
-                <option value="">없음</option>
-                {text.flowShapeId && !flowShapes.some((shape) => shape.id === text.flowShapeId) ? (
-                  <option value={text.flowShapeId}>없는 도형</option>
-                ) : null}
-                {flowShapes.map((shape) => (
-                  <option key={shape.id} value={shape.id}>{shape.label}</option>
-                ))}
-              </select>
-            </label>
-          ) : null}
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>삼각형 안에 글자 흘리기</span>
+            <input
+              type="checkbox"
+              checked={text.flowInsideTriangle === true}
+              disabled={text.vertical === true}
+              aria-label="삼각형 안에 글자 흘리기"
+              data-testid="text-flow-in-triangle"
+              onChange={(event) => patchEl(text.id, { flowInsideTriangle: event.target.checked } as Partial<El>)}
+            />
+          </label>
+          <StudioTextShapeFlowSelect text={text} flowShapes={flowShapes} patchEl={patchEl} />
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>상자 안에서 줄바꿈</span>
             <input

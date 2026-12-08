@@ -54,6 +54,8 @@ export type StrokeStyle = {
   lineCap: StrokeLineCap;
   arrowStart: StrokeArrowHead;
   arrowEnd: StrokeArrowHead;
+  /** 점선 한 주기의 시작 위치. 0부터 1 미만. 없으면 패턴 처음부터 그린다. */
+  dashOffset?: number;
 };
 
 /** 기본 스트로크 스타일 — 기존 하드코딩 렌더(실선·둥근 끝·화살촉 없음)와 동일. */
@@ -102,15 +104,31 @@ export function strokeDashArray(kind: StrokeDashKind, strokeWidth: number): numb
   return preset.pattern.map((seg) => Math.max(0.5, Math.round(seg * unit * 10) / 10));
 }
 
+/** 점선 시작을 0 이상 1 미만의 주기 비율로 자른다. 0과 비숫자는 생략한다. */
+export function normalizeDashOffset(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  const turns = ((value % 1) + 1) % 1;
+  return turns < 0.0005 ? undefined : Math.round(turns * 1000) / 1000;
+}
+
+/** 점선 시작의 픽셀 이동. 실선이거나 시작이 0이면 0이다. */
+export function strokeDashOffsetPx(style: StrokeStyle, strokeWidth: number): number {
+  const dash = strokeDashArray(style.dash, strokeWidth);
+  if (!dash || !style.dashOffset) return 0;
+  return dash.reduce((sum, segment) => sum + segment, 0) * style.dashOffset;
+}
+
 /** 저장/외부 입력을 안전한 StrokeStyle로 정규화 — 미설정·이상값은 필드별 기본값. */
 export function normalizeStrokeStyle(raw: unknown): StrokeStyle {
   if (!raw || typeof raw !== "object") return { ...DEFAULT_STROKE_STYLE };
   const obj = raw as Partial<Record<keyof StrokeStyle, unknown>>;
+  const dashOffset = normalizeDashOffset(obj.dashOffset);
   return {
     dash: pickId(STROKE_DASH_PRESETS, obj.dash, DEFAULT_STROKE_STYLE.dash),
     lineCap: pickId(STROKE_LINE_CAPS, obj.lineCap, DEFAULT_STROKE_STYLE.lineCap),
     arrowStart: pickId(STROKE_ARROW_HEADS, obj.arrowStart, DEFAULT_STROKE_STYLE.arrowStart),
     arrowEnd: pickId(STROKE_ARROW_HEADS, obj.arrowEnd, DEFAULT_STROKE_STYLE.arrowEnd),
+    ...(dashOffset !== undefined ? { dashOffset } : {}),
   };
 }
 
@@ -120,7 +138,8 @@ export function isDefaultStrokeStyle(style: StrokeStyle): boolean {
     style.dash === DEFAULT_STROKE_STYLE.dash &&
     style.lineCap === DEFAULT_STROKE_STYLE.lineCap &&
     style.arrowStart === DEFAULT_STROKE_STYLE.arrowStart &&
-    style.arrowEnd === DEFAULT_STROKE_STYLE.arrowEnd
+    style.arrowEnd === DEFAULT_STROKE_STYLE.arrowEnd &&
+    !style.dashOffset
   );
 }
 

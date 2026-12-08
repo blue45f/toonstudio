@@ -23,12 +23,18 @@
  */
 
 import {
+  circleThroughThreePoints,
+  projectPointOntoCircle,
+} from "./studio-curvilinear-perspective";
+import { perspectiveAuxiliaryFrame } from "./studio-perspective-auxiliary-guide";
+import {
   normalizePerspectiveFisheyeStrength,
   perspectiveVanishingPoints,
   projectPointToLine,
   warpPerspectivePointForFisheye,
   type GuideLine,
   type GuidePoint,
+  type PerspectiveAuxiliaryGuideKind,
   type PerspectiveGuide,
 } from "./studio-perspective-guide";
 
@@ -52,6 +58,9 @@ export interface PerspectivePenSnapConfig {
   readonly fisheyeStrength?: number;
   /** 어안 왜곡 중심·반경 계산용 캔버스 크기. */
   readonly canvas?: { readonly width: number; readonly height: number };
+  /** 가이드에 실린 보조 격자. 동심원·방사이면 그 원호에 붙인다. */
+  readonly auxiliaryKind?: PerspectiveAuxiliaryGuideKind;
+  readonly auxiliaryCenter?: GuidePoint;
 }
 
 export interface PerspectivePenSnapSession {
@@ -71,6 +80,11 @@ export interface PerspectivePenSnapSession {
   /** 어안 왜곡 강도(0..1) 및 캔버스. */
   readonly fisheyeStrength?: number;
   readonly canvas?: { readonly width: number; readonly height: number };
+  readonly auxiliaryKind?: PerspectiveAuxiliaryGuideKind;
+  readonly arcCenter?: GuidePoint;
+  readonly arcSpan?: number;
+  /** 원호 스냅에 쓰는 두 소실점. 없으면 직선 소실점 스냅이다. */
+  readonly curvePoints?: readonly [GuidePoint, GuidePoint];
 }
 
 export interface PerspectivePenSnapResult {
@@ -156,6 +170,10 @@ export function createPerspectivePenSnapSession(
     config.fisheyeStrength !== undefined
       ? normalizePerspectiveFisheyeStrength(config.fisheyeStrength, 0)
       : 0;
+  const auxiliaryKind = config.auxiliaryKind ?? config.guide.auxiliaryKind;
+  const auxiliaryFrame = auxiliaryKind && auxiliaryKind !== "none"
+    ? perspectiveAuxiliaryFrame({ ...config.guide, auxiliaryKind }, config.auxiliaryCenter)
+    : null;
   const hasValidCanvas =
     config.canvas !== undefined &&
     Number.isFinite(config.canvas.width) &&
@@ -177,9 +195,41 @@ export function createPerspectivePenSnapSession(
       ? resolveHorizonAngleRad(config.guide)
       : null,
     maxSnapAngleRad,
-    ...(fisheyeStrength > 0 && hasValidCanvas
-      ? { fisheyeStrength, canvas: config.canvas }
+    ...(hasValidCanvas ? { canvas: config.canvas } : {}),
+    ...(fisheyeStrength > 0 && hasValidCanvas ? { fisheyeStrength } : {}),
+    ...(auxiliaryFrame && auxiliaryKind && auxiliaryKind !== "none"
+      ? { auxiliaryKind, arcCenter: auxiliaryFrame.center, arcSpan: auxiliaryFrame.span }
       : {}),
+    ...(auxiliaryKind === "curvilinear" && config.guide.left && config.guide.right
+      ? { curvePoints: [config.guide.left, config.guide.right] as const }
+      : {}),
+  };
+}
+
+function projectOntoConcentricRing(point: GuidePoint, center: GuidePoint, span: number): GuidePoint {
+  const step = span / 5;
+  const dx = point.x - center.x;
+  const dy = point.y - center.y;
+  const radius = Math.hypot(dx, dy);
+  if (radius < 1e-6) return { x: center.x + step, y: center.y };
+  const ring = Math.max(1, Math.min(4, Math.round(radius / step)));
+  const scale = (step * ring) / radius;
+  return { x: center.x + dx * scale, y: center.y + dy * scale };
+}
+
+function projectOntoRadialSpoke(point: GuidePoint, center: GuidePoint): GuidePoint {
+  const dx = point.x - center.x;
+  const dy = point.y - center.y;
+  const radius = Math.hypot(dx, dy);
+  if (radius < 1e-6) return { x: point.x, y: point.y };
+  const angle = Math.atan2(dy, dx);
+  const step = Math.PI / 12;
+  const folded = ((angle % Math.PI) + Math.PI) % Math.PI;
+  let quantized = Math.round(folded / step) * step;
+  if (Math.cos(angle - quantized) < 0) quantized += Math.PI;
+  return {
+    x: center.x + Math.cos(quantized) * radius,
+    y: center.y + Math.sin(quantized) * radius,
   };
 }
 
@@ -253,7 +303,25 @@ export function snapPerspectivePenPoint(
   };
   if (!session) return identity;
   if (!Number.isFinite(sample.x) || !Number.isFinite(sample.y)) return identity;
+  if (session.arcCenter && session.arcSpan &&
+    (session.auxiliaryKind === "concentric" || session.auxiliaryKind === "radial")) {
+    const point = session.auxiliaryKind === "concentric"
+      ? projectOntoConcentricRing(sample, session.arcCenter, session.arcSpan)
+      : projectOntoRadialSpoke(sample, session.arcCenter);
+    if (session.canvas && (point.x < 0 || point.y < 0 ||
+      point.x > session.canvas.width || point.y > session.canvas.height)) return identity;
+    return { session, point, snapped: true, family: "auxiliary" };
+  }
   if (session.freehandPassthrough) return identity;
+  if (session.curvePoints) {
+    const [first, second] = session.curvePoints;
+    const circle = circleThroughThreePoints(first, second, session.start);
+    if (!circle) {
+      const { projected } = projectPointToLine(sample, { from: first, to: second, family: "auxiliary" });
+      return { session, point: projected, snapped: true, family: "horizon" };
+    }
+    return { session, point: projectPointOntoCircle(sample, circle), snapped: true, family: "auxiliary" };
+  }
 
   if (session.lockedVanishingPoint && session.lockedFamily) {
     return projectOntoVpLine(

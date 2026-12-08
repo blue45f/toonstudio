@@ -51,6 +51,10 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
             ko: "한 픽셀 브러시의 Pixel 보정은 선이 직각으로 겹치거나 두 칸으로 굵어지지 않게 한다.",
             en: "Pixel smoothing for a one-pixel brush keeps the line from forming right-angle corners or doubling in width.",
           },
+          {
+            ko: "곡선 원근 보조선은 타원 대신 원호를 사용해 두 소실점으로 이어지는 곡선을 그리도록 돕는다.",
+            en: "The curvilinear perspective assistant uses circular arcs instead of ellipses to guide curves toward two vanishing points.",
+          },
         ],
       },
     ],
@@ -80,6 +84,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "text-in-triangle",
+        live: true,
+        title: {
+          ko: "삼각형 안에 글자 흘리기",
+          en: "Flow text inside a triangle",
+        },
+        detail: {
+          ko: "조판에서 삼각형 안에 글자 흘리기를 켜면 가로쓰기 글자가 위쪽 꼭짓점 삼각형 안에 들어간다. 위 줄은 짧고 아래 줄은 길다. 세로쓰기와 루비는 그대로다.",
+          en: "In typesetting, flowing text inside a triangle puts horizontal text in an upright triangle. Upper lines are shorter and lower lines are longer. Vertical text and ruby stay as they are.",
+        },
+      },
+      {
         id: "text-in-shape",
         live: true,
         title: {
@@ -99,8 +115,20 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
           en: "Align text to a size baseline",
         },
         detail: {
-          ko: "조판의 글자 기준에서 가운데나 매달림을 고르면 글자가 글자 크기에 비례해 올라간다. 알파벳은 기존 위치다.",
-          en: "Choosing Center or Hanging in typesetting raises the letters in proportion to the font size. Alphabetic keeps the existing position.",
+          ko: "조판의 글자 기준에서 가운데나 매달림을 고르면 글자가 글자 크기에 비례해 올라간다. 표의는 글자 크기의 5분의 1만큼 내려가고, 알파벳은 기존 위치다.",
+          en: "Choosing Center or Hanging in typesetting raises the letters in proportion to the font size. Ideographic lowers them by one fifth of the font size. Alphabetic keeps the existing position.",
+        },
+      },
+      {
+        id: "text-alignment-baseline",
+        live: true,
+        title: {
+          ko: "섞인 글자 크기 기준",
+          en: "Align mixed letter sizes on their own baseline",
+        },
+        detail: {
+          ko: "섞인 글자 기준을 고르면 한 줄에서 크기가 다른 글자만 그 기준에 맞춘다. 글자 기준의 줄 전체 높이는 그대로다. 비워 두면 글자 기준을 따른다.",
+          en: "Choosing a mixed-size baseline aligns only the letters of different sizes on one line. The whole line still follows the text baseline. Leaving it empty follows the text baseline.",
         },
       },
       {
@@ -137,6 +165,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         detail: {
           ko: "글자·말풍선·스티커를 고르면 입력 칸이 그 글자 위에 붙는다. 확대해도 캐럿은 글자 위치에 남는다.",
           en: "Choosing text, a bubble, or a sticker puts the editor on those glyphs. The caret stays on the letters when the canvas is zoomed.",
+        },
+      },
+      {
+        id: "stroke-offset",
+        live: true,
+        title: {
+          ko: "획을 평행하게 밀기",
+          en: "Offset a stroke by a constant distance",
+        },
+        detail: {
+          ko: "경로 밀기로 획이나 도형 테두리 근처에서 끌면 진행 방향의 왼쪽으로 일정한 거리만 움직인다. 꺾인 꼭짓점도 그 거리를 넘지 않고, 도형은 화면에 보이던 테두리를 민다.",
+          en: "Offsetting near a stroke or a shape outline moves it by a constant distance to the left of its direction. A bent corner stays within that distance, and a shape moves the outline that was on screen.",
         },
       },
       {
@@ -260,6 +300,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "marker-layer-blend",
+        live: true,
+        title: {
+          ko: "마커 합성은 불투명도를 쌓지 않음",
+          en: "Marker blend does not stack opacity",
+        },
+        detail: {
+          ko: "확장 합성의 마커는 색을 보통처럼 섞고, 불투명도는 위아래 중 더 진한 쪽을 넘지 않는다. 같은 색을 반투명으로 다시 덮어도 더 진해지지 않는다.",
+          en: "Marker in the extended blends mixes color the usual way, and the opacity stays at the stronger of the two layers. Covering the same color again at partial opacity does not make it stronger.",
+        },
+      },
+      {
         id: "propagate-colors",
         live: true,
         title: {
@@ -344,6 +396,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "dash-offset",
+        live: true,
+        title: {
+          ko: "점선이 시작하는 자리",
+          en: "Where a dashed stroke starts",
+        },
+        detail: {
+          ko: "파선, 점선, 쇄선에서 점선 시작을 옮기면 패턴이 한 주기 안에서 미끄러진다. 실선은 시작 자리가 없다.",
+          en: "On a dash, dot, or dash-dot stroke, moving the dash start slides the pattern within one cycle. A solid stroke has no start position.",
+        },
+      },
+      {
         id: "pixel-line-corners",
         live: true,
         title: {
@@ -353,6 +417,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         detail: {
           ko: "픽셀 펜으로 그리는 동안 직각으로 겹친 칸을 빼고, 저장된 1px 선을 다시 찍을 때도 같은 칸을 빼 선이 두 칸으로 굵어지지 않게 한다. 더 굵은 촉은 그대로다.",
           en: "While drawing with the pixel pencil, overlapping right-angle cells are removed. Replaying a saved 1px line drops those cells too, so the stroke does not become two cells wide. A wider tip is unchanged.",
+        },
+      },
+      {
+        id: "concentric-guide-snap",
+        live: true,
+        title: {
+          ko: "동심원 보조선에 펜 붙이기",
+          en: "Snap the pen to concentric guide arcs",
+        },
+        detail: {
+          ko: "원근 가이드의 동심원을 켜면 펜이 가장 가까운 원호에 붙는다. 방사를 켜면 중심을 지나는 스포크에 붙는다. 보조선을 끄면 직선 소실점 스냅이 그대로다.",
+          en: "With concentric guides on, the pen sticks to the nearest circular arc. Radial guides stick to a spoke through the center. Turning the guides off keeps straight vanishing-point snap.",
         },
       },
       {
@@ -392,6 +468,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "curvilinear-guide",
+        live: true,
+        title: {
+          ko: "두 소실점을 잇는 원호",
+          en: "Arcs through two vanishing points",
+        },
+        detail: {
+          ko: "보조 격자에서 원호를 고르면 두 소실점을 함께 지나는 원들이 보인다. 펜은 획이 시작한 그 원 위에 붙고, 소실점이 하나뿐이면 직선 스냅을 유지한다.",
+          en: "Choosing Arcs in the auxiliary grid shows circles that pass through both vanishing points. The pen stays on the circle where the stroke started. A single vanishing point keeps straight snapping.",
+        },
+      },
+      {
         id: "text-range-baseline",
         live: true,
         title: {
@@ -416,6 +504,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "shape-fill-rule",
+        live: true,
+        title: {
+          ko: "겹친 자유선 면을 비우기",
+          en: "Leave holes where a freehand stroke overlaps itself",
+        },
+        detail: {
+          ko: "채운 자유선이 자기 자신과 겹치면 겹친 자리를 비울 수 있다. 끄면 겹친 자리도 채운다.",
+          en: "A filled freehand stroke that crosses itself can leave the overlap empty. Turning it off fills the overlap too.",
+        },
+      },
+      {
         id: "shape-knife",
         live: true,
         title: {
@@ -423,8 +523,8 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
           en: "Cut a shape outline with the knife",
         },
         detail: {
-          ko: "칼로 자르기가 사각형, 타원, 삼각형, 다각형, 별 테두리를 두 곳에서 지나면 그 도형은 열린 획 두 개가 된다. 사각형은 화면에 그려진 모서리 반경을 따라가고, 반경이 0이면 각진 상자다. 한 곳만 스치면 도형은 그대로다.",
-          en: "When the knife crosses a rectangle, ellipse, triangle, polygon, or star outline in two places, the shape becomes two open strokes. A rectangle follows the corner radius drawn on screen, and a radius of 0 stays a sharp box. A single touch leaves the shape as it is.",
+          ko: "칼로 자르기가 사각형, 타원, 삼각형, 다각형, 별 테두리를 두 곳에서 지나면 그 도형은 열린 획 두 개가 된다. 채움이 있으면 두 조각이 그 색을 유지한다. 사각형은 화면에 그려진 모서리 반경을 따라가고, 반경이 0이면 각진 상자다. 한 곳만 스치면 도형은 그대로다.",
+          en: "When the knife crosses a rectangle, ellipse, triangle, polygon, or star outline in two places, the shape becomes two open strokes. A fill stays on both pieces. A rectangle follows the corner radius drawn on screen, and a radius of 0 stays a sharp box. A single touch leaves the shape as it is.",
         },
       },
       {
@@ -437,6 +537,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         detail: {
           ko: "원 안에 글자 흘리기를 켠 뒤 타원 높이를 바꾸면 위·아래 줄은 짧고 가운데 줄은 그 타원에 맞춰 길어진다. 높이를 너비와 같게 두면 원이다.",
           en: "With text flowing inside a circle, changing the ellipse height shortens the top and bottom lines and lengthens the middle to that ellipse. Matching the height to the width keeps a circle.",
+        },
+      },
+      {
+        id: "text-path-start",
+        live: true,
+        title: {
+          ko: "경로 글자의 시작 위치",
+          en: "Choose where text starts on a path",
+        },
+        detail: {
+          ko: "경로를 따라가는 글의 시작 위치를 옮기면 글자가 그 지점부터 이어진다. 0이면 경로 앞머리다.",
+          en: "Moving the start of text on a path makes the letters begin at that point. Zero keeps the beginning of the path.",
         },
       },
       {
@@ -473,6 +585,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         detail: {
           ko: "한 줄 글자에서 고른 글자를 가로·세로로 옮긴다. 줄을 나누거나 원 안에 흘리면 그 자리는 쓰지 않는다. 모두 제자리로 두면 글자는 다시 한 덩어리가 된다.",
           en: "In a single unwrapped line, the chosen glyph moves sideways or up and down. Wrapping or flowing inside a circle ignores those places. Putting every glyph back makes the line one block again.",
+        },
+      },
+      {
+        id: "multi-text-style",
+        live: true,
+        title: {
+          ko: "여러 글의 색과 크기를 같이 바꾸기",
+          en: "Change the color and size of several texts together",
+        },
+        detail: {
+          ko: "글과 말풍선을 둘 이상 고르면 글자 색과 글자 크기가 선택 전체에 같이 적용된다. 잠긴 글은 빠지고, 말풍선 바탕색은 바뀌지 않는다.",
+          en: "Selecting two or more texts or balloons applies letter color and letter size to the whole selection. Locked text is left out, and a balloon's body color stays.",
         },
       },
       {

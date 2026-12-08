@@ -31,6 +31,8 @@ import Link from "@/shared/navigation/router-link";
 export interface TechPresentationDeckSectionProps {
   readonly locale: "ko" | "en";
   readonly initialSlideIndex?: number;
+  readonly active?: boolean;
+  readonly labelledBy?: string;
 }
 
 const pick = (text: BilingualText, locale: "ko" | "en"): string => (locale === "ko" ? text.ko : text.en);
@@ -224,7 +226,7 @@ function SlideFlowArchitectureSvg(props: {
 }
 
 export function TechPresentationDeckSection(props: TechPresentationDeckSectionProps) {
-  const { locale, initialSlideIndex } = props;
+  const { locale, initialSlideIndex, active = true, labelledBy = "tech-presentation-heading" } = props;
   const copy = TECH_DECK_UI_COPY[locale];
   const searchInputId = useId();
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -252,6 +254,7 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
   };
 
   useEffect(() => {
+    if (!active) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
@@ -263,7 +266,7 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [totalSlides]);
+  }, [active, totalSlides]);
 
   const filteredGlossary = useMemo(
     () => filterGlossaryEntries(TECH_PLAIN_GLOSSARY, glossaryCategory, glossaryQuery),
@@ -274,8 +277,11 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
   return (
     <section
       role="tabpanel"
+      id="tech-panel-presentation"
+      hidden={!active}
+      tabIndex={0}
       data-testid="tech-panel-presentation"
-      aria-labelledby="tech-presentation-heading"
+      aria-labelledby={labelledBy}
       className="space-y-8 [word-break:keep-all]"
     >
       {/* 1. 발표 덱 제어 헤더 & 전용 포털 원클릭 링크 */}

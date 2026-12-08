@@ -283,10 +283,8 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     id: "new-layer",
     labelKo: "새 선화 레이어",
     shortLabelKo: "새레이어",
-    hintKo: "현재 레이어 위에 새 픽셀 레이어를 만들어요.",
+    hintKo: "새 선화 레이어를 만들고 바로 그려요.",
     iconKey: "new-layer",
-    linkedShortcutActionId: "new-layer",
-    defaultShortcut: "Mod+Shift+N",
     recommendedContexts: ["inking", "drawing"],
   },
   {

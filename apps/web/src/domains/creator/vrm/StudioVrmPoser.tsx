@@ -1,5 +1,6 @@
 import { StudioSurfaceErrorBoundary } from "../StudioSurfaceErrorBoundary";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { CharacterGraphicsGate } from "../character-shaper/CharacterGraphicsGate";
 
 import { StudioVrmPoserDialog } from "./StudioVrmPoserDialog";
 import { useStudioVrmPoserController } from "./useStudioVrmPoserController";
@@ -46,7 +47,9 @@ export function StudioVrmPoser(props: StudioVrmPoserProps) {
       onExit={props.onClose}
       resetKey={`vrm-poser:${props.open ? "open" : "closed"}`}
     >
-      <StudioVrmPoserSurface {...props} />
+      <CharacterGraphicsGate open={props.open} onClose={props.onClose}>
+        {(admittedOpen) => <StudioVrmPoserSurface {...props} open={admittedOpen} />}
+      </CharacterGraphicsGate>
     </StudioSurfaceErrorBoundary>
   );
 }

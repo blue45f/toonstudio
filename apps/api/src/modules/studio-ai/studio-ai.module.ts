@@ -65,6 +65,13 @@ import {
 } from "./studio-openai-creative-assist.controller";
 import { StudioOpenAiAssistIdempotency } from "./openai-assist/studio-openai-assist-idempotency";
 import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assist.service";
+import { StudioLayeredStageController } from "./studio-layered-stage.controller";
+import { StudioScenarioNodeController } from "./studio-scenario-node.controller";
+import { PostgresScenarioProjectRepository, STUDIO_SCENARIO_PROJECTS, type ScenarioSqlPool } from "./studio-scenario-project.repository";
+import { StudioScenarioNodeService } from "./studio-scenario-node.service";
+import { StudioScenarioRuntimeGateway } from "./studio-scenario-runtime-gateway";
+import { StudioLayeredStageLedgerService } from "./studio-layered-stage-ledger.service";
+import { PostgresLayeredStageJobRepository, STUDIO_LAYERED_STAGE_JOBS, type LayeredStageSqlPool } from "./studio-layered-stage-job.repository";
 
 @Module({
   imports: [MembershipWalletModule],
@@ -77,6 +84,8 @@ import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assi
     StudioMediaInferenceController,
     StudioOpenAiCreativeAssistController,
     StudioFreeAiController,
+    StudioLayeredStageController,
+    StudioScenarioNodeController,
   ],
   providers: [
     CreatorInferenceGateway,
@@ -115,6 +124,14 @@ import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assi
     StudioLoraGpuQuotaGuard,
     StudioOpenAiAssistIdempotency,
     StudioOpenAiCreativeAssistService,
+    StudioLayeredStageLedgerService,
+    StudioScenarioRuntimeGateway,
+    StudioScenarioNodeService,
+    { provide: STUDIO_SCENARIO_PROJECTS, useFactory: () => new PostgresScenarioProjectRepository(dbPool as unknown as ScenarioSqlPool) },
+    {
+      provide: STUDIO_LAYERED_STAGE_JOBS,
+      useFactory: () => new PostgresLayeredStageJobRepository(dbPool as unknown as LayeredStageSqlPool),
+    },
     {
       provide: STUDIO_AI_MONTHLY_CREDITS_BILLING_MODE_READER,
       useValue: async () => (await getAppConfig()).billingMode,
@@ -146,6 +163,13 @@ import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assi
       useFactory: () => new PostgresStudioAiImageBudgetStore(),
     },
   ],
-  exports: [STUDIO_AI_COST_LEDGER, StudioCreditCascadeRouter, StudioCrossModelOptimizer],
+  exports: [
+    STUDIO_AI_COST_LEDGER,
+    StudioCreditCascadeRouter,
+    StudioCrossModelOptimizer,
+    StudioLayeredStageLedgerService,
+    StudioScenarioRuntimeGateway,
+    StudioScenarioNodeService,
+  ],
 })
 export class StudioAiModule {}

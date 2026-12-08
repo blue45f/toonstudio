@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useI18n } from '@/shared/lib/i18n';
 import { WorkflowIllustration } from './WorkflowIllustration';
-import { WORKFLOW_VISUAL_COPY, workflowIllustrationSource } from './workflow-illustration';
+import { WORKFLOW_ATLAS_ART, WORKFLOW_VISUAL_COPY } from './workflow-illustration';
 
 const originalLanguage = useI18n.getState().lang;
 beforeEach(() => useI18n.setState({ lang: 'ko' }));
@@ -34,7 +34,7 @@ describe('설명 이미지의 최종 실패 상태', () => {
     failBoth(image);
     view.rerender(<WorkflowIllustration kind="plan" />);
     expect(image.hidden).toBe(false);
-    expect(image.getAttribute('src')).toBe(workflowIllustrationSource('plan'));
+    expect(image.getAttribute('src')).toBe(WORKFLOW_ATLAS_ART.plan.src);
     failBoth(image);
     view.rerender(<WorkflowIllustration kind="review" />);
     expect(image.hidden).toBe(true);

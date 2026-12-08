@@ -105,6 +105,15 @@ function toStudioCommand(entry: StudioCommandCatalogEntry): StudioCommand {
 }
 
 describe("studio command catalog — identity", () => {
+  it("새 그리기 레이어는 실제 UI 경로를 설명하고 옛 이름만 검색 별칭으로 보존한다", () => {
+    const command = STUDIO_COMMAND_CATALOG.find((entry) => entry.id === "layer.new-raster");
+    expect(command?.labels.find((label) => label.locale === "ko")?.label).toBe("새 그리기 레이어");
+    expect(command?.aliases.some((alias) => alias.term === "새 래스터 레이어")).toBe(true);
+    expect(command?.shortcut).toBeUndefined();
+    expect(command?.origins.every((origin) => origin.status === "legacy" && !origin.shortcut)).toBe(true);
+    expect(catalogNativeIds("keymap")).not.toContain("new-layer");
+    expect(findCatalogEntriesBySource("keymap", "new-layer")).toEqual([]);
+  });
   it("every id is unique and registers in a real CommandRegistry", () => {
     const registry = new CommandRegistry();
     for (const entry of STUDIO_COMMAND_CATALOG) {

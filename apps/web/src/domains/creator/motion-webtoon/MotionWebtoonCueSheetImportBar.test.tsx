@@ -63,6 +63,7 @@ describe("MotionWebtoonCueSheetImportBar", () => {
       />,
     );
 
+    expect(screen.getByLabelText("큐시트 CSV 파일 가져오기").getAttribute("type")).toBe("file");
     fireEvent.change(screen.getByTestId("mw-cuesheet-paste-textarea"), {
       target: { value: csv },
     });
@@ -90,5 +91,6 @@ describe("MotionWebtoonCueSheetImportBar", () => {
       />,
     );
     expect(screen.getByTestId("mw-cuesheet-import-bar").textContent).not.toMatch(/[가-힣]/u);
+    expect(screen.getByLabelText("Import cue-sheet CSV file").getAttribute("type")).toBe("file");
   });
 });
