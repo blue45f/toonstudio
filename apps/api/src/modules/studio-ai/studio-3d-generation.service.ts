@@ -3,6 +3,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 
 import {
   BadRequestException,
+  ForbiddenException,
   Inject,
   Injectable,
   Optional,
@@ -66,13 +67,16 @@ import {
   INTENT_TO_CROSS_MCP_PIPELINE,
 } from "./studio-3d-cross-mcp-pipelines";
 import {
+  resolveRightsBomSigningKey,
+  verify3dRightsBomContractResult,
+} from "./studio-3d-rights-bom-attestation";
+import {
   RIGHTS_BOM_ATTESTATION_SCHEMA_VERSION,
   SMART_3D_BROKER_SCHEMA_VERSION,
   STUDIO_3D_SMART_INTENTS,
   build3dAssetRightsBomAttestation,
   planCrossMcpTwoStagePipeline,
   planSmart3dGenerationRoute,
-  verify3dAssetRightsBomAttestation,
   type CrossMcpPipelinePlan,
   type CrossMcpPipelinePlanInput,
   type RightsBom3dAttestation,
@@ -254,6 +258,7 @@ export class Studio3dGenerationService {
   readonly #artifactStore: Studio3dGenerationArtifactStore;
   readonly #identityStore: Studio3dGenerationProviderIdentityStore;
   readonly #ledger: Studio3dGenerationJobLedger;
+  readonly #ephemeralHmacKey = randomBytes(32).toString("hex");
   #varcoFetch: Varco3dFetch | undefined;
   #tripoFetch: Tripo3dFetch | undefined;
   #meshyFetch: Meshy3dFetch | undefined;
@@ -682,15 +687,95 @@ export class Studio3dGenerationService {
     }
   }
 
-  attest3dRightsBom(input: RightsBom3dAttestationInput, creatorUserId: string): RightsBom3dAttestation {
+  #rightsBomSigningKey(): string {
+    const key = resolveRightsBomSigningKey(this.#ephemeralHmacKey);
+    if (!key) throw new ServiceUnavailableException("3D Rights BOM HMAC signing secret is not configured.");
+    return key;
+  }
+
+  async attest3dRightsBom(
+    input: RightsBom3dAttestationInput,
+    creatorUserId: string,
+  ): Promise<RightsBom3dAttestation> {
     if (!input || typeof input !== "object") {
       throw new BadRequestException("3D Rights BOM 증적 발급 입력이 올바르지 않아요.");
     }
+    const requestedJobId = typeof input.jobId === "string" ? input.jobId.trim() : "";
+    let matchedJob: Studio3dGenerationJobRecord | undefined;
+    if (requestedJobId) {
+      try {
+        matchedJob = await this.get(creatorUserId, requestedJobId);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (message.includes("does not belong")) {
+          throw new ForbiddenException("다른 사용자의 3D 생성 작업에 대해 Rights BOM 증적을 발급할 수 없어요.");
+        }
+        throw new BadRequestException("요청한 3D 생성 작업을 찾을 수 없어요.");
+      }
+      if (matchedJob.state !== "ready" || !matchedJob.artifactRevision) {
+        throw new BadRequestException("완료(ready) 상태이며 내부 아티팩트가 확정된 3D 작업만 증명할 수 있어요.");
+      }
+    } else if (input.providerId !== "local-parametric") {
+      const normalizedOutput =
+        typeof input.outputGlbSha256 === "string" ? input.outputGlbSha256.trim().toLowerCase() : "";
+      const assetKey = typeof input.assetId === "string" ? input.assetId.trim() : "";
+      const ownedJobs = await this.#ledger.list(creatorUserId);
+      matchedJob = ownedJobs.find(
+        (job) =>
+          job.state === "ready"
+          && job.artifactRevision !== undefined
+          && (
+            (normalizedOutput && job.artifactRevision.contentHashSha256 === normalizedOutput)
+            || (assetKey && (job.id === assetKey || job.artifactRevision.id === assetKey))
+          ),
+      );
+      if (!matchedJob) {
+        throw new BadRequestException(
+          "외부 AI 3D 에셋의 Rights BOM 증적은 본인 계정의 완료된 3D 생성 작업 원장(jobId)이 확인된 경우에만 발급할 수 있어요(Fail-Closed).",
+        );
+      }
+    }
+
+    const verifiedOutputHash = matchedJob?.artifactRevision?.contentHashSha256;
+    if (
+      matchedJob
+      && verifiedOutputHash
+      && typeof input.outputGlbSha256 === "string"
+      && input.outputGlbSha256.trim().toLowerCase() !== verifiedOutputHash
+    ) {
+      throw new BadRequestException("요청한 GLB SHA-256 해시가 서버 생성 아티팩트의 실제 해시와 일치하지 않아요.");
+    }
+
+    const serverPaidCredits = matchedJob
+      ? (matchedJob.actualCredits ?? matchedJob.estimatedCredits) > 0
+      : input.licenseTier === "paid-api-commercial";
+    const authoritativeLicenseTier = matchedJob
+      ? (matchedJob.request.transport === "byok" || serverPaidCredits
+          ? "paid-api-commercial"
+          : "non-commercial-restricted")
+      : input.licenseTier;
+    const authoritativeProviderId = (matchedJob?.request.provider ?? input.providerId) as RightsBom3dAttestationInput["providerId"];
+    const authoritativeSourceHash =
+      matchedJob?.request.inputContentHashes.find((hash) => /^[a-f0-9]{64}$/u.test(hash))
+      ?? input.sourceArtworkSha256;
+
     try {
-      return build3dAssetRightsBomAttestation({
-        ...input,
-        creatorId: input.creatorId?.trim() || creatorUserId,
-      });
+      return build3dAssetRightsBomAttestation(
+        {
+          ...input,
+          assetId: input.assetId?.trim() || matchedJob?.artifactRevision?.id || matchedJob?.id || "",
+          providerId: authoritativeProviderId,
+          licenseTier: authoritativeLicenseTier,
+          sourceArtworkSha256: authoritativeSourceHash,
+          outputGlbSha256: verifiedOutputHash ?? input.outputGlbSha256,
+          creatorId: creatorUserId,
+        },
+        {
+          hmacSecret: this.#rightsBomSigningKey(),
+          verifiedJobId: matchedJob?.id,
+          verifiedTransport: matchedJob?.request.transport,
+        },
+      );
     } catch (error) {
       if (error instanceof RangeError || error instanceof TypeError) {
         throw new BadRequestException(error.message);
@@ -701,17 +786,12 @@ export class Studio3dGenerationService {
 
   verify3dRightsBom(attestation: RightsBom3dAttestation): {
     readonly valid: boolean;
+    readonly signatureAlgorithm: "HMAC-SHA256" | "SHA-256";
     readonly schemaVersion: typeof RIGHTS_BOM_ATTESTATION_SCHEMA_VERSION;
   } {
     if (!attestation || typeof attestation !== "object") {
       throw new BadRequestException("검증할 3D Rights BOM 증적 객체가 필요해요.");
     }
-    const valid =
-      typeof attestation.attestationDigestSha256 === "string"
-      && verify3dAssetRightsBomAttestation(attestation);
-    return Object.freeze({
-      valid,
-      schemaVersion: RIGHTS_BOM_ATTESTATION_SCHEMA_VERSION,
-    });
+    return verify3dRightsBomContractResult(attestation, this.#rightsBomSigningKey());
   }
 }

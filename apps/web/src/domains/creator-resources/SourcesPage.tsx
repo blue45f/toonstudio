@@ -29,7 +29,6 @@ import { downloadText } from "./workspace";
 
 const SCOPE = "domains.creator.resources.SourcesPage";
 const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
-const txEn = (source: string): string => translateCurrentStaticSourceText(SCOPE, "en", source);
 
 const FEATURE_STATUS_STYLE: Record<string, string> = {
   "사용 가능": "border-good/30 bg-good/10 text-fg",
@@ -286,13 +285,13 @@ export function SourcesPage() {
     </div>}
 
     <section className="space-y-4 rounded-2xl border border-line bg-panel p-6" aria-labelledby="live-open-api-searches">
-      <div><p className="text-xs font-semibold text-accent">{txEn("LIVE · KEYLESS OPEN API")}</p><h2 id="live-open-api-searches" className="mt-2 text-xl font-bold">{tx("가입 없이 바로 쓰는 새 레퍼런스 검색")}</h2></div>
-      <p className="text-sm leading-7 text-fg-2">{tx("ambientCG의 CC0 제작 소재, NASA·V&A·Rijksmuseum 레퍼런스, GBIF 생물, Internet Archive, MET Norway, 국가유산 메타데이터를 같은 저장 보드와 출처 내보내기 흐름으로 연결했어요.")}</p>
+      <div><p className="text-xs font-semibold text-accent">{tx("가입·인증키 없이 바로 검색")}</p><h2 id="live-open-api-searches" className="mt-2 text-xl font-bold">{tx("가입 없이 바로 쓰는 새 레퍼런스 검색")}</h2></div>
+      <p className="text-sm leading-7 text-fg-2">{tx("ambientCG의 공개(CC0) 제작 소재, NASA·빅토리아 앨버트 박물관(V&A)·네덜란드 릭스미술관(Rijksmuseum) 레퍼런스, GBIF 생물, Internet Archive, MET Norway, 국가유산 정보를 같은 저장 보드와 출처 내보내기 흐름으로 연결했어요.")}</p>
       <div className="flex flex-wrap gap-2">
         <Link className={`${RESOURCE_BUTTON} bg-accent-soft`} to="/research/material-assets">{tx("ambientCG 소재")}</Link>
         <Link className={RESOURCE_BUTTON} to="/research/space-assets">{tx("NASA 이미지")}</Link>
-        <Link className={RESOURCE_BUTTON} to="/research/vam">{tx("V&A 소장품")}</Link>
-        <Link className={RESOURCE_BUTTON} to="/research/rijksmuseum">{tx("Rijksmuseum")}</Link>
+        <Link className={RESOURCE_BUTTON} to="/research/vam">{tx("빅토리아 앨버트 박물관")}</Link>
+        <Link className={RESOURCE_BUTTON} to="/research/rijksmuseum">{tx("네덜란드 릭스미술관")}</Link>
         <Link className={RESOURCE_BUTTON} to="/research/open-data">{tx("공개 데이터 창작실")}</Link>
       </div>
     </section>

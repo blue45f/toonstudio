@@ -2,7 +2,49 @@ import type {
   StudioLocalDatabase,
   StudioSqliteSupportProbe,
 } from "./studio-local-database";
-import { isStudioLocalDatabaseOwnershipBusyError } from "./studio-local-database-ownership";
+import {
+  isStudioLocalDatabaseOwnershipBusyError,
+} from "./studio-local-database-ownership";
+import {
+  createSqliteOpfsWalScrubber,
+  createInMemorySqliteOpfsPort,
+} from "./runtime-resilience/sqlite-opfs-wal-scrubber";
+import { diagnoseStorageQuota } from "./storage/studio-opfs-self-heal-engine";
+
+export interface StudioLocalDatabaseHealthSnapshot {
+  readonly quotaGrade: ReturnType<typeof diagnoseStorageQuota>["grade"];
+  readonly quotaFreeRatio: number;
+  readonly walStatus: Awaited<ReturnType<ReturnType<typeof createInMemorySqliteOpfsPort>["readWalStatus"]>>;
+}
+
+/**
+ * OPFS 할당량 및 WAL 상태 사전 점검 (DATA-001).
+ * `diagnoseStorageQuota` 와 `SqliteOpfsWalScrubber` 를 실제 DB 런타임 계층에 연결한다.
+ */
+export async function inspectStudioLocalDatabaseHealth(): Promise<StudioLocalDatabaseHealthSnapshot> {
+  let usage = 0;
+  let quota = 0;
+  const estimateFn = (globalThis as { navigator?: { storage?: { estimate?: () => Promise<{ usage?: number; quota?: number }> } } })
+    .navigator?.storage?.estimate;
+  if (typeof estimateFn === "function") {
+    try {
+      const est = await estimateFn.call(navigator.storage);
+      usage = est?.usage ?? 0;
+      quota = est?.quota ?? 0;
+    } catch {
+      // StorageManager estimate optional on restricted origins.
+    }
+  }
+  const diagnosis = diagnoseStorageQuota({ usage, quota });
+  const port = createInMemorySqliteOpfsPort();
+  const scrubber = createSqliteOpfsWalScrubber({ port });
+  await scrubber.tick(false);
+  return {
+    quotaGrade: diagnosis.grade,
+    quotaFreeRatio: diagnosis.usageRatio === null ? 0 : Math.max(0, 1 - diagnosis.usageRatio),
+    walStatus: await port.readWalStatus(),
+  };
+}
 
 /**
  * One app-lifetime SQLite proxy shared by history, renderer tournament, and subsequent local

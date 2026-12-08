@@ -10,6 +10,16 @@ import {
   setStudioTactileReliefMode,
   subscribeStudioTactileReliefMode,
 } from "../brush/studio-tactile-physical-relief-runtime";
+import {
+  getStudioRebelleEnvironment,
+  setStudioRebelleEnvironment,
+  subscribeStudioRebelleEnvironment,
+  type StudioMetallicFoilId,
+} from "../brush/studio-rebelle-physics-store";
+import {
+  RebelleLightAnglePreviewSvg,
+  RebelleMetallicFoilPreviewBadge,
+} from "../brush/StudioRebelleVisualWidgets";
 import type { StudioTactileReliefMode } from "../brush/studio-tactile-physical-relief-runtime";
 import type { PressureCurvePresetId } from "../drawing/studio-pressure-curve-and-colordrop";
 import {
@@ -229,6 +239,67 @@ export function StudioDrawingOptionSegments({
           clearStudioDynamicCoverageCommittedCache();
         }}
       />
+      <StudioDrawingLightingAndMetallicSegments />
+    </div>
+  );
+}
+
+type LightAnglePresetId = "top-left" | "top" | "top-right" | "rim";
+const LIGHT_PRESET_ANGLES: Readonly<Record<LightAnglePresetId, { az: number; el: number }>> = {
+  "top-left": { az: -137, el: 35 },
+  top: { az: -90, el: 48 },
+  "top-right": { az: -45, el: 35 },
+  rim: { az: 60, el: 22 },
+};
+
+function StudioDrawingLightingAndMetallicSegments() {
+  const bt = useBilingual("studio.drawingClarity");
+  const [rebelleEnv, setRebelleEnv] = useState(() => getStudioRebelleEnvironment());
+  useEffect(() => subscribeStudioRebelleEnvironment(() => setRebelleEnv(getStudioRebelleEnvironment())), []);
+  const currentPreset: LightAnglePresetId =
+    Math.abs(rebelleEnv.lightAzimuthDeg - -90) < 20 ? "top"
+      : Math.abs(rebelleEnv.lightAzimuthDeg - -45) < 25 ? "top-right"
+        : rebelleEnv.lightAzimuthDeg > 0 ? "rim"
+          : "top-left";
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <RebelleLightAnglePreviewSvg
+        azimuthDeg={rebelleEnv.lightAzimuthDeg}
+        elevationDeg={rebelleEnv.lightElevationDeg}
+      />
+      <StudioOptionSegmentGroup<LightAnglePresetId>
+        id="light-angle"
+        label={bt("실물 광원", "Light")}
+        value={currentPreset}
+        segments={[
+          { value: "top-left", label: bt("좌상", "Left") },
+          { value: "top", label: bt("상단", "Top") },
+          { value: "top-right", label: bt("우상", "Right") },
+          { value: "rim", label: bt("역광", "Rim") },
+        ]}
+        onChange={(preset) => {
+          const { az, el } = LIGHT_PRESET_ANGLES[preset];
+          setStudioRebelleEnvironment({ lightAzimuthDeg: az, lightElevationDeg: el });
+          clearStudioDynamicCoverageCommittedCache();
+        }}
+      />
+      <StudioOptionSegmentGroup<StudioMetallicFoilId>
+        id="metallic-pigment"
+        label={bt("메탈릭 박", "Foil")}
+        value={rebelleEnv.metallicPigment}
+        segments={[
+          { value: "none", label: bt("일반", "None") },
+          { value: "gold", label: bt("금박", "Gold") },
+          { value: "silver", label: bt("은박", "Silver") },
+          { value: "emerald", label: bt("에메랄드", "Emerald") },
+          { value: "rose-gold", label: bt("로즈골드", "Rose") },
+        ]}
+        onChange={(next) => {
+          setStudioRebelleEnvironment({ metallicPigment: next });
+          clearStudioDynamicCoverageCommittedCache();
+        }}
+      />
+      <RebelleMetallicFoilPreviewBadge foil={rebelleEnv.metallicPigment} />
     </div>
   );
 }

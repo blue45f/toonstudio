@@ -159,7 +159,7 @@ export function EngineeringArchitecturePage() {
     <EngineeringPageFrame pageId="architecture">
       <EngineeringPageIntro
         pageId="architecture"
-        eyebrow="ARCHITECTURE · THE BIG PICTURE"
+        eyebrow={bi("아키텍처 · 전체 구조 한눈에 보기", "ARCHITECTURE · THE BIG PICTURE")}
         title={bi("한 장으로 보는 ToonStudio 구조", "ToonStudio's structure on one page")}
         description={bi(
           "도식을 먼저 보고 쉬운 비유와 흐름 단계로 이해한 뒤, 필요하면 배경 지식과 쓰인 파일, 선택과 대가, 도감 카드로 내려갑니다. 상태 배지는 코드와 설정으로 확인한 현재 상태입니다.",

@@ -7,7 +7,7 @@ import { ProductionChangeConflict, ProductionChangeOverview, ProductionChangeVer
 import type { RequestData, RequestRecord, Status } from "@toonstudio/contracts/admin-production-change";
 
 type Tab = "overview" | "conflict" | "verification" | "history";
-const tabs: readonly [Tab, string][] = [["overview", "요청 개요"], ["conflict", "Conflict Center"], ["verification", "적용·검증"], ["history", "이력"]];
+const tabs: readonly [Tab, string][] = [["overview", "요청 개요"], ["conflict", "충돌 비교"], ["verification", "적용·검증"], ["history", "이력"]];
 const actionLabels: Record<Status, string> = { draft: "초안으로 재작성", submitted: "요청 제출", analysis: "영향 분석 시작", review: "검토 요청", approved: "승인 기록", rejected: "반려 기록", scheduled: "예약 기록", applied: "적용 결과 기록", verified: "검증 완료 기록", closed: "종료 기록" };
 interface Props {
   record: RequestRecord | null; initialTab: Tab; canWrite: boolean; active: boolean; busy: boolean; error: string; conflict: boolean; onClose: () => void;

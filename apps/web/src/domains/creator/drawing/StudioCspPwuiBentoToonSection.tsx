@@ -212,7 +212,7 @@ export function StudioCspPwuiBentoToonSection({
 
       <div className="rounded border border-line bg-panel p-2">
         <div className="mb-1.5 font-medium">
-          내장 .fto 만화 서체 5종 &amp; PW* 27종 위젯 카탈로그
+          내장 만화 서체 5종 &amp; 27종 위젯 카탈로그
         </div>
         <select
           aria-label="내장 .fto 만화 서체 선택"
@@ -239,14 +239,14 @@ export function StudioCspPwuiBentoToonSection({
           className="rounded bg-card p-1.5 text-xs"
         >
           서체: <strong>{selectedFtoFont}</strong> (
-          {verticalBalloonMode ? "세로조판" : "가로조판"}) · PW* 위젯 클래스:{" "}
+          {verticalBalloonMode ? "세로조판" : "가로조판"}) · 위젯 클래스:{" "}
           {CSP_PW_UI_WIDGET_CLASSES.length}종 (스튜디오 507 / 심플UX 40 다이얼로그)
         </div>
       </div>
 
       <div className="rounded border border-line bg-panel p-2">
         <div className="mb-1.5 font-medium">
-          CLIP STUDIO MENUv3 벤토(Bento) 퀵 런처 (9항목 · 18 SVG 벡터)
+          목적별 작업 퀵 런처 (9항목 · 18 아이콘)
         </div>
         <div className="grid grid-cols-3 gap-1">
           {CSP_MENUV3_KOREAN_BENTO_ITEMS.map((item) => {
@@ -729,10 +729,10 @@ export function StudioCspLipPreviewScanSkShaperFiltersSection(): ReactElement {
 
       <div className="rounded border border-line bg-panel p-2">
         <div className="mb-1.5 font-medium">
-          App/PlugIn/PAINT 32종 네이티브 필터 통합 디스패처 (143 Mach-O 완비)
+          32종 내장 필터 통합 실행기
         </div>
         <select
-          aria-label="클립스튜디오 네이티브 필터 플러그인 선택"
+          aria-label="내장 필터 프리셋 선택"
           value={selectedFilterId}
           onChange={(e) =>
             setSelectedFilterId(e.target.value as CspUnifiedDispatchedFilterId)
@@ -741,7 +741,7 @@ export function StudioCspLipPreviewScanSkShaperFiltersSection(): ReactElement {
         >
           {DISPATCHABLE_FILTER_IDS.map((fid) => (
             <option key={fid} value={fid}>
-              FilterPlugIn: {fid}.bundle
+              필터 모듈: {fid}
             </option>
           ))}
         </select>

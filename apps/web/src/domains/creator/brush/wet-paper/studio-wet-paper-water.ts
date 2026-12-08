@@ -232,13 +232,15 @@ export function stepWetPaperWater(
           - (sCur[west] as number) * (invCapacity[west] as number)
         )
           - kernel.slopeForce * 0.5 * ((paperHeight[east] as number) - (paperHeight[west] as number))
-          - kernel.edgeFlow * 0.5 * (chiE - chiW);
+          - kernel.edgeFlow * 0.5 * (chiE - chiW)
+          + (kernel.gravityAx ?? 0);
         let ay = -kernel.capillaryForce * 0.5 * (
           (sCur[south] as number) * (invCapacity[south] as number)
           - (sCur[north] as number) * (invCapacity[north] as number)
         )
           - kernel.slopeForce * 0.5 * ((paperHeight[south] as number) - (paperHeight[north] as number))
-          - kernel.edgeFlow * 0.5 * (chiS - chiN);
+          - kernel.edgeFlow * 0.5 * (chiS - chiN)
+          + (kernel.gravityAy ?? 0);
         const a2 = ax * ax + ay * ay;
         if (a2 > aMax * aMax) {
           const scale = aMax / Math.sqrt(a2);
@@ -329,7 +331,7 @@ export function stepWetPaperWater(
           if (front < 0) front = 0;
           if (front > 1) front = 1;
         }
-        const boost = (1 + kernel.edgeBoost * front) * evaporationScale;
+        const boost = (1 + kernel.edgeBoost * front) * evaporationScale * (kernel.evapModeScale ?? 1);
         let evapSurface = kernel.evapSurface * boost;
         if (evapSurface > ws) evapSurface = ws;
         ws -= evapSurface;

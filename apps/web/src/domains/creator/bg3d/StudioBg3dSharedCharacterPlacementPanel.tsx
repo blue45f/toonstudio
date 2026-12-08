@@ -352,6 +352,26 @@ export function StudioBg3dSharedCharacterPlacementPanel({
           />
         </div>
 
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="위치 미세 이동">
+          {([
+            { label: "X -0.25m", fn: () => updatePosition(0, Number((transform.position[0] - 0.25).toFixed(3))) },
+            { label: "X +0.25m", fn: () => updatePosition(0, Number((transform.position[0] + 0.25).toFixed(3))) },
+            { label: "Z -0.25m", fn: () => updatePosition(2, Number((transform.position[2] - 0.25).toFixed(3))) },
+            { label: "Z +0.25m", fn: () => updatePosition(2, Number((transform.position[2] + 0.25).toFixed(3))) },
+            { label: "정면 0°", fn: () => commitTransform({ ...transform, rotationY: 0 }) },
+          ]).map((nudge) => (
+            <button
+              key={nudge.label}
+              type="button"
+              disabled={editorDisabled}
+              onClick={nudge.fn}
+              className="min-h-8 rounded-md border border-line bg-card px-2 text-xs font-medium tabular-nums text-fg-2 transition-colors hover:border-accent/55 hover:text-fg disabled:opacity-45"
+            >
+              {nudge.label}
+            </button>
+          ))}
+        </div>
+
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button
             type="button"

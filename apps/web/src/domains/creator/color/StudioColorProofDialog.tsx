@@ -95,15 +95,47 @@ export default function StudioColorProofDialog({ host, onClose }: { host: Studio
   return createPortal(<div className="fixed inset-0 z-[180] flex items-center justify-center bg-scrim/45 p-2 sm:p-4" data-studio-color-proof="true">
     <div ref={formRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-studio-shortcut-boundary="true" className="max-h-[calc(100dvh-1rem)] w-full max-w-3xl overflow-y-auto rounded-2xl border border-line bg-card p-4 text-fg shadow-2xl">
       <h2 id={titleId} className="text-lg font-semibold">ICC 색상 확인·출력</h2>
-      <p className="mt-2 text-sm text-fg-2">원고는 sRGB로 유지해요. 선택한 RGB 프로필의 상대색도 변환 결과를 확인하고, 원본 ICC가 포함된 RGB 8비트 PNG로 내보내요.</p>
-      <p className="mt-2 text-xs text-fg-3">현재 범위: 4KiB 이하 RGB matrix/TRC, 최대 16메가픽셀. CMYK LUT·인쇄용 잉크량·HDR 출력은 지원하지 않아요. 일반 이미지 다운로드는 기존처럼 sRGB예요.</p>
+      <p className="mt-2 text-sm text-fg-2 [word-break:keep-all]">원고는 sRGB로 유지하고, 고른 색상 프로필에서 색이 어떻게 보이는지 미리 본 뒤 프로필 정보가 담긴 RGB PNG로 내보내요.</p>
+      <details className="mt-2 rounded-lg border border-line/70 bg-panel/60 px-3 py-2 text-xs text-fg-3">
+        <summary className="cursor-pointer font-medium text-fg-2 select-none">지원 파일 크기와 출력 제한 자세히</summary>
+        <p className="mt-1.5 leading-relaxed [word-break:keep-all]">4KiB 이하 표준 RGB 프로필(.icc/.icm)과 최대 16메가픽셀 원고를 지원해요. CMYK 인쇄용 LUT·잉크량 제어·HDR 출력은 지원하지 않으며, 일반 이미지 다운로드는 기존처럼 sRGB로 저장돼요.</p>
+      </details>
       <label className="mt-3 flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={authorized} onChange={event => setAuthorized(event.target.checked)} />이 ICC 파일을 변환과 출력 파일에 포함할 권한이 있어요.</label>
       <label className="block text-sm">ICC 프로필 선택<input type="file" accept=".icc,.icm,application/vnd.iccprofile" className={`${CONTROL} mt-1 w-full`} disabled={busy || host.disabled || !authorized} onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importFile(file); }} /></label>
       {host.page.colorProof ? <div className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span>{host.page.colorProof.profile.name} · {transform?.profile.description || t("studio.brushCanvasStatus.color.proofProfileChecking", "프로필 확인 중")}</span><button className={CONTROL} type="button" disabled={busy || host.disabled} onClick={() => { if (!host.commitProfile(host.page, undefined)) setError(t("studio.brushCanvasStatus.color.proofSettingsChangeUnavailable", "현재 문서의 설정을 변경할 수 없어요.")); }}>프로필 해제</button></div> : null}
-      {selected ? <p className="mt-2 text-sm" role="status">현재 선택 색 {host.color}: {selected.outOfGamut ? "대상 프로필 색역 밖 — 출력 시 색역 경계로 제한돼요." : "대상 프로필 색역 안"}</p> : null}
+      {selected ? (
+        <p className="mt-2 flex items-center gap-2 rounded-lg border border-line/70 bg-panel/60 px-2.5 py-1.5 text-sm [word-break:keep-all]" role="status">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
+            {selected.outOfGamut ? (
+              <>
+                <path d="M8 2 L14.5 13.5 H1.5 Z" className="fill-warn/20 stroke-warn" strokeWidth="1.4" strokeLinejoin="round" />
+                <path d="M8 6.2 V9.4 M8 11.4 V11.7" className="stroke-warn" strokeWidth="1.5" strokeLinecap="round" />
+              </>
+            ) : (
+              <circle cx="8" cy="8" r="5.5" className="fill-good/20 stroke-good" strokeWidth="1.4" />
+            )}
+          </svg>
+          <span>
+            현재 선택 색 {host.color}: {selected.outOfGamut ? "프로필 표현 범위(색역) 밖이라 가장 가까운 색으로 자동 조정돼요." : "프로필 표현 범위 안에서 그대로 재현돼요."}
+          </span>
+        </p>
+      ) : null}
       <div className="mt-3 flex flex-wrap gap-2"><button type="button" className={CONTROL} disabled={busy || !transform} onClick={() => void preparePreview()}>현재 페이지로 소프트 프루프</button>
-        {preview ? <label className="text-sm">비교<select className={`${CONTROL} ml-2`} value={view} onChange={event => setView(event.target.value as typeof view)}><option value="original">sRGB 원본</option><option value="proof">ICC 소프트 프루프</option><option value="gamut">색역 경고 (자홍)</option>{COLOR_VISION_SOFTPROOF_MODES.filter(mode => mode.id !== "none").map(mode => <option key={mode.id} value={mode.id}>{mode.labelKo}</option>)}</select></label> : null}</div>
-      {preview ? <div className="mt-3"><PixelPreview pixels={view === "original" ? preview.original : view === "proof" || view === "gamut" ? preview[view] : softProofRgbaForColorVision(preview.original, view)} width={preview.width} height={preview.height} /><p className="mt-2 text-sm">색역 밖 {preview.outOfGamutPixels} / 표시 픽셀 {preview.visiblePixels} · 알파 유지</p></div> : null}
+        {preview ? <label className="text-sm">비교<select className={`${CONTROL} ml-2`} value={view} onChange={event => setView(event.target.value as typeof view)}><option value="original">sRGB 원본</option><option value="proof">ICC 소프트 프루프</option><option value="gamut">표현 범위 벗어난 색 강조 (자홍)</option>{COLOR_VISION_SOFTPROOF_MODES.filter(mode => mode.id !== "none").map(mode => <option key={mode.id} value={mode.id}>{mode.labelKo}</option>)}</select></label> : null}</div>
+      {preview ? (
+        <div className="mt-3">
+          <PixelPreview pixels={view === "original" ? preview.original : view === "proof" || view === "gamut" ? preview[view] : softProofRgbaForColorVision(preview.original, view)} width={preview.width} height={preview.height} />
+          <p className="mt-2 flex items-center gap-1.5 text-sm tabular-nums">
+            {preview.outOfGamutPixels > 0 ? (
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
+                <path d="M8 2 L14.5 13.5 H1.5 Z" className="fill-warn/20 stroke-warn" strokeWidth="1.4" strokeLinejoin="round" />
+                <path d="M8 6.2 V9.4 M8 11.4 V11.7" className="stroke-warn" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+            ) : null}
+            <span>표현 범위 밖 {preview.outOfGamutPixels} / 전체 픽셀 {preview.visiblePixels} · 투명 영역 유지</span>
+          </p>
+        </div>
+      ) : null}
       {stale ? <p role="status" className="mt-2 text-sm">원고가 변경됐어요. 소프트 프루프를 새로 만들어 주세요.</p> : null}
       {error ? <p role="alert" className="mt-2 text-sm text-bad">{error}</p> : null}
       {busy ? <p role="status" className="mt-2 text-sm">색상 계산 중…</p> : null}

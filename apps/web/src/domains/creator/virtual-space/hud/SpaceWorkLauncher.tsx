@@ -21,12 +21,13 @@ export interface SpaceWorkTriggerProps {
  * 팀은 현재 원고를 바로 열고, 개인은 작업 선택 창에서 최근 원고의 복원 지점을 확인한다.
  * 버튼 요소는 Page가 render prop으로 그려 주 동작 계약 속성을 유지한다.
  */
-export function SpaceWorkLauncher({ project, personal, open, sheet, onOpenChange, trigger, children }: {
+export function SpaceWorkLauncher({ project, personal, open, sheet, onOpenChange, onRequestNavigate, trigger, children }: {
   readonly project: SpaceWorkProject;
   readonly personal: boolean;
   readonly open: boolean;
   readonly sheet: boolean;
   readonly onOpenChange: (open: boolean) => void;
+  readonly onRequestNavigate?: (href: string, label?: string) => void;
   readonly trigger: (props: SpaceWorkTriggerProps) => ReactElement;
   /** 팝오버 안의 작업 선택지. */
   readonly children: ReactNode;
@@ -40,7 +41,9 @@ export function SpaceWorkLauncher({ project, personal, open, sheet, onOpenChange
     if (!resumeHref) return;
     if (verifyResume(resumeHref)) {
       setResumeStale(false);
-      navigate(resumeHref);
+      onOpenChange(false);
+      if (onRequestNavigate) onRequestNavigate(resumeHref, project.title ?? undefined);
+      else navigate(resumeHref);
     } else {
       setResumeStale(true);
     }

@@ -127,7 +127,7 @@ export function StudioIpProvenanceAuditCard({
                 stageItem.valid ? "text-good" : "text-bad",
               )}
             >
-              {stageItem.valid ? stageItem.hash : "BROKEN"}
+              {stageItem.valid ? stageItem.hash : "연결 끊김"}
             </span>
           </li>
         ))}
@@ -135,7 +135,7 @@ export function StudioIpProvenanceAuditCard({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2">
         <span className="font-mono text-xs text-fg-3">
-          Master Audit: {audit.masterChainAuditHash}
+          전체 이력 확인 번호: {audit.masterChainAuditHash}
         </span>
         <button
           type="button"

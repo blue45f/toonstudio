@@ -1,7 +1,7 @@
 /**
  * Studio Color Balance Panel
  * 선택된 이미지의 색상 균형(Color Balance) 보정 인스펙터 — 원클릭 톤 프리셋 +
- * 그림자/중간톤/하이라이트별 R·G·B 슬라이더 + 밝기 유지(CSP Keep brightness).
+ * 그림자/중간톤/하이라이트별 청록↔빨강·자홍↔초록·노랑↔파랑 슬라이더 + 밝기 유지.
  * studio-color-balance 엔진의 ColorBalance를 props로 읽고 onPatch/onApplyPreset/onReset으로만 쓴다.
  * StudioPage에서 분리한 순수 프레젠테이션 컴포넌트(상태 없음).
  */
@@ -36,11 +36,11 @@ const TONE_SECTIONS: { tone: "shadows" | "midtones" | "highlights"; label: strin
   { tone: "highlights", label: "하이라이트" },
 ];
 
-// 각 톤 영역의 R·G·B 채널 정의 — 채널 인덱스·양끝 한글 라벨(음수↔양수 방향).
-const CHANNEL_ROWS: { channel: number; label: string }[] = [
-  { channel: 0, label: "빨강 ↔ 청록" },
-  { channel: 1, label: "초록 ↔ 자홍" },
-  { channel: 2, label: "파랑 ↔ 노랑" },
+// 각 톤 영역의 R·G·B 채널 정의 — 음수(왼쪽)↔양수(오른쪽) 방향과 트랙 그라데이션.
+const CHANNEL_ROWS: { channel: number; label: string; gradient: string }[] = [
+  { channel: 0, label: "청록 ↔ 빨강", gradient: "linear-gradient(to right, #06b6d4, #a1a1aa, #ef4444)" },
+  { channel: 1, label: "자홍 ↔ 초록", gradient: "linear-gradient(to right, #d946ef, #a1a1aa, #22c55e)" },
+  { channel: 2, label: "노랑 ↔ 파랑", gradient: "linear-gradient(to right, #eab308, #a1a1aa, #3b82f6)" },
 ];
 
 export function StudioColorBalancePanel({
@@ -101,7 +101,7 @@ export function StudioColorBalancePanel({
         })}
       </div>
 
-      {/* 밝기 유지(CSP Keep brightness) — 쉬프트 뒤 픽셀마다 휘도를 원래 값으로 되돌린다. */}
+      {/* 밝기 유지 — 쉬프트 뒤 픽셀마다 휘도를 원래 값으로 되돌린다. */}
       <div className="space-y-0.5">
         <label className={cn(LABEL_ROW, "cursor-pointer")}>
           {t("studio.colorBalance.keepBrightness", STUDIO_COLOR_BALANCE_I18N_KO["studio.colorBalance.keepBrightness"])}
@@ -122,11 +122,11 @@ export function StudioColorBalancePanel({
       {TONE_SECTIONS.map(({ tone, label }) => (
         <div key={tone} className="space-y-1.5">
           <p className="text-xs font-semibold text-fg-2">{label}</p>
-          {CHANNEL_ROWS.map(({ channel, label: channelLabel }) => {
+          {CHANNEL_ROWS.map(({ channel, label: channelLabel, gradient }) => {
             const current = value[tone][channel] ?? 0;
             return (
               <label key={channel} className={LABEL_ROW}>
-                {channelLabel}
+                <span>{channelLabel}</span>
                 <span className="flex items-center gap-1.5">
                   <input
                     type="range"
@@ -141,9 +141,15 @@ export function StudioColorBalancePanel({
                       next[channel] = n;
                       onPatch({ [tone]: next } as Partial<ColorBalance>);
                     }}
-                    className={RANGE_CLASS}
+                    style={{
+                      backgroundImage: gradient,
+                      backgroundSize: "100% 8px",
+                      backgroundPosition: "center",
+                      backgroundRepeat: "no-repeat",
+                    }}
+                    className={cn(RANGE_CLASS, "h-5 appearance-none rounded-full bg-transparent")}
                   />
-                  <span className={READOUT_CLASS}>{current}</span>
+                  <span className={cn(READOUT_CLASS, "tabular-nums")}>{current}</span>
                 </span>
               </label>
             );

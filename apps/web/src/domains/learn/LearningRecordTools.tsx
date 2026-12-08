@@ -1,7 +1,9 @@
+import { CheckCircle2, FileDown, RotateCcw, Upload } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { hasLearningActivity, MAX_LEARNING_BACKUP_BYTES, readLearningBackup, summarizeLearningProgress, writeLearningBackup, type BackupPreview } from "./learning-backup";
 import { LESSONS, TERMS } from "./learning-content";
+import { CourseProgressRing } from "./LearnVisualDiagrams";
 import { learnStatusText } from "./learn-status-i18n";
 import { r5LearnStatusText } from "./r5-cat1-status-i18n";
 
@@ -97,14 +99,17 @@ export function LearningRecordTools({ store }: { store: LearningStore }) {
         <div><p className="learn-eyebrow">YOUR LEARNING, YOUR COPY</p><h2 id={`${id}-heading`}>내 학습 기록 보관</h2></div>
         <span className="learn-tag">{store.dirty ? "기기 저장 필요" : "현재 브라우저 기록"}</span>
       </div>
-      <p className="learn-small">완료 {summary.completedLessons}개 · 메모 {summary.notes}개 · 저장한 용어 {summary.bookmarks}개</p>
+      <div className="flex flex-wrap items-center gap-4">
+        <CourseProgressRing value={summary.completedLessons} max={LESSONS.length} label="저장된 학습 완료율" size={50} />
+        <p className="learn-small">완료 {summary.completedLessons}개 · 메모 {summary.notes}개 · 저장한 용어 {summary.bookmarks}개</p>
+      </div>
       <p>다른 기기로 옮기거나 브라우저 데이터를 지우기 전에 백업하세요. 메모가 포함된 JSON 파일이며 서버로 전송하지 않아요.</p>
       <div className="learn-actions">
-        <button type="button" onClick={exportBackup}>학습 기록 백업</button>
-        {store.dirty && !store.conflict && <button type="button" onClick={() => { const saved = store.retrySave(); setMessage(saved ? "기기에 다시 저장했어요." : learnStatusText("learn.status.recordTools.saveFailed", "저장하지 못했어요. 경고를 확인하고 백업 파일을 보관하세요.")); }}>기기에 다시 저장</button>}
+        <button type="button" className="inline-flex items-center gap-1.5" onClick={exportBackup}><FileDown size={15} aria-hidden="true" />학습 기록 백업</button>
+        {store.dirty && !store.conflict && <button type="button" className="inline-flex items-center gap-1.5" onClick={() => { const saved = store.retrySave(); setMessage(saved ? "기기에 다시 저장했어요." : learnStatusText("learn.status.recordTools.saveFailed", "저장하지 못했어요. 경고를 확인하고 백업 파일을 보관하세요.")); }}><RotateCcw size={15} aria-hidden="true" />기기에 다시 저장</button>}
       </div>
       <details className="learn-backup-details">
-        <summary>백업 파일에서 복원</summary>
+        <summary className="inline-flex items-center gap-1.5"><Upload size={14} aria-hidden="true" />백업 파일에서 복원</summary>
         <p className="learn-small">기존에 학습한 강좌는 그대로 두고 비어 있는 강좌 기록과 북마크만 추가해요. 같은 강좌의 메모를 자동으로 합치거나 덮어쓰지 않아요.</p>
         <label className="learn-file-label" htmlFor={`${id}-file`}>학습 백업 파일 선택 (.json, 최대 512 KiB)</label>
         <input ref={fileInput} id={`${id}-file`} type="file" accept=".json,application/json" onChange={(event) => { void inspectBackup(event.currentTarget.files?.[0]); }} />
@@ -116,10 +121,10 @@ export function LearningRecordTools({ store }: { store: LearningStore }) {
             <dl><div><dt>완료 강좌</dt><dd>{incoming.completedLessons}개</dd></div><div><dt>메모가 있는 강좌</dt><dd>{incoming.notes}개</dd></div><div><dt>북마크</dt><dd>{incoming.bookmarks}개</dd></div><div><dt>기존 기록을 유지할 강좌</dt><dd>{preserved}개</dd></div></dl>
             {!!preview.result.ignoredEntries && <p className="learn-small">현재 목록에 없는 항목 {preview.result.ignoredEntries}개는 복원하지 않아요.</p>}
             {!!preview.result.correctedCompletions && <p className="learn-small">체크리스트·정답 조건을 충족하지 못한 완료 표시 {preview.result.correctedCompletions}개를 해제했어요.</p>}
-            <button type="button" onClick={restoreBackup}>기존 기록 유지하고 복원</button>
+            <button type="button" className="inline-flex items-center gap-1.5" onClick={restoreBackup}><CheckCircle2 size={15} aria-hidden="true" />기존 기록 유지하고 복원</button>
           </section>
         )}
-        {(busy || preview) && <button type="button" onClick={cancelImport}>복원 취소</button>}
+        {(busy || preview) && <button type="button" className="inline-flex items-center gap-1.5" onClick={cancelImport}><RotateCcw size={14} aria-hidden="true" />복원 취소</button>}
       </details>
       {store.conflict && (
         <div className="learn-caution">

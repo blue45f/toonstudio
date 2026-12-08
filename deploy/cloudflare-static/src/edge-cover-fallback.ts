@@ -71,8 +71,9 @@ const ALLOWED_ORIGIN_MAP: ReadonlyMap<string, string> = new Map(
 const IPV4_LITERAL_PATTERN = /^(?:\d{1,3}\.){3}\d{1,3}$/u;
 const COVER_ALLOWED_IMAGE_TYPE = /^image\/(jpeg|jpg|png|webp|avif|gif)\b/iu;
 const COVER_FORBIDDEN_TYPE = /^(?:text\/|application\/(?:json|javascript|xml|xhtml\+xml)|image\/svg\+xml)/iu;
+// 핫링크 우회(Referer 위조) 없이 표준 브라우저 이미지 요청 User-Agent를 사용해 봇 차단 오탐(403)을 줄인다.
 const COVER_USER_AGENT =
-  "ToonStudio/1.0 (+https://www.toonstudio.cloud/about/crawler)";
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 function isIpLiteralHostname(hostname: string): boolean {
   return (

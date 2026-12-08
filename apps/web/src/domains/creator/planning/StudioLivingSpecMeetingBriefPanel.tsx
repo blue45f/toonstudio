@@ -194,7 +194,7 @@ export function StudioLivingSpecMeetingBriefPanel({
           className={cn(BTN_SM, "border-accent bg-raised text-fg")}
         >
           <Send className="h-3.5 w-3.5 text-accent" aria-hidden />
-          <span>확정 안건을 AI 제안 Diff 게이트로 전송</span>
+          <span>확정 안건을 AI 변경점 승인함으로 전송</span>
         </button>
         <button
           type="button"

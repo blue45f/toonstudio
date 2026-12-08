@@ -13,6 +13,7 @@ import type { StudioSpaceThemeKey } from "../studio-virtual-space-theme";
 import { TOON_HQ_ROOMS, type ToonHqRoom } from "./hq/toon-hq-blueprint";
 import type { Office2dActor } from "./office2d-actors";
 import type { Office2dCamera } from "./office2d-camera";
+import { CAMPUS_MURAL_SLOTS, CAMPUS_SPACE_ART_V16_SLOTS, paintCampusFloorMedallions } from "./office2d-campus-scene";
 import { office2dRoundRect, type Office2dCanvas2D } from "./office2d-procedural-art";
 import type { Office2dDrawable } from "./office2d-renderer";
 import type { Office2dScene, Office2dSceneObject, Office2dWall } from "./office2d-scene";
@@ -178,8 +179,9 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
 
 
 
-/** 벽화와 방 연출을 그리는 본사에만 해당 원화를 적재한다. */
+/** 벽화와 방 연출을 그리는 본사·캠퍼스 원화를 지연 적재한다. */
 export function office2dBackdropAssetUrls(kind: Office2dScene["kind"]): readonly string[] {
+  if (kind === "campus") return Object.values(CAMPUS_SPACE_ART_V16_SLOTS);
   if (kind !== "toon-hq") return [];
   const urls = new Set<string>();
   for (const spec of Object.values(OFFICE2D_ROOM_ART_SPECS)) {
@@ -220,9 +222,13 @@ export function paintOffice2dRoomFloorBackdrops(
   originX: number,
   originY: number,
   chunkSize: number,
-  _getImage: (url: string) => Office2dDrawable | null,
+  getImage: (url: string) => Office2dDrawable | null,
   _spaceTheme?: StudioSpaceThemeKey | null,
 ): void {
+  if (scene.kind === "campus") {
+    paintCampusFloorMedallions(ctx, originX, originY, chunkSize, getImage);
+    return;
+  }
   if (scene.kind !== "toon-hq") return;
   for (const room of TOON_HQ_ROOMS) {
     const spec = OFFICE2D_ROOM_ART_SPECS[room.id];
@@ -237,12 +243,8 @@ export function paintOffice2dRoomFloorBackdrops(
     ctx.save();
     office2dRoundRect(ctx, insetX, insetY, insetW, insetH, 16);
     ctx.fillStyle = spec.accent;
-    ctx.globalAlpha = 0.045;
+    ctx.globalAlpha = 0.04;
     ctx.fill();
-    ctx.strokeStyle = spec.accent;
-    ctx.globalAlpha = 0.18;
-    ctx.lineWidth = 1.25;
-    ctx.stroke();
     ctx.restore();
   }
 }
@@ -257,7 +259,8 @@ export function paintOffice2dNorthWallArtMural(
   time: number,
   reducedMotion: boolean,
 ): void {
-  const spec = OFFICE2D_ROOM_ART_SPECS[wall.roomId];
+  const campusSpec = CAMPUS_MURAL_SLOTS[wall.roomId];
+  const spec = OFFICE2D_ROOM_ART_SPECS[wall.roomId] ?? (campusSpec ? { backdropUrl: campusSpec.url, accent: campusSpec.accent } : undefined);
   if (!spec || wall.width < 220) return;
   const img = getImage(spec.backdropUrl);
   if (!img) return;

@@ -280,7 +280,12 @@ export function MultiActorPhysicsDisclosureDrawers(
 
               <div className="flex flex-col gap-1 text-xs text-fg-2">
                 <div className="flex justify-between">
-                  <label htmlFor="multi-actor-damping">{pickLang("감쇠 (Damping)", "Damping")}</label>
+                  <label
+                    htmlFor="multi-actor-damping"
+                    title={pickLang("값이 클수록 머리카락·치마 흔들림이 빠르게 가라앉아요", "Higher damping settles hair and skirt motion faster")}
+                  >
+                    {pickLang("흔들림 진정 (감쇠)", "Damping")}
+                  </label>
                   <strong className="font-mono tabular-nums text-fg">{props.damping.toFixed(2)}</strong>
                 </div>
                 <input

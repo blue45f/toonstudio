@@ -73,8 +73,8 @@ export function CalendarTodayPulseRibbon({
 
   const summaryTextKo =
     pulse.savedTodayCount > 0
-      ? `KST 기준 ${pulse.todayLabelKo} 새 회차 ${pulse.todayCount}편 · 내 서재 ${pulse.savedTodayCount}편`
-      : `KST 기준 ${pulse.todayLabelKo} 새 회차 ${pulse.todayCount}편`;
+      ? `한국 시간 기준 ${pulse.todayLabelKo} 새 회차 ${pulse.todayCount}편 · 내 서재 ${pulse.savedTodayCount}편`
+      : `한국 시간 기준 ${pulse.todayLabelKo} 새 회차 ${pulse.todayCount}편`;
   const summaryTextEn =
     pulse.savedTodayCount > 0
       ? `KST ${pulse.todayLabelEn}: ${pulse.todayCount} updates · ${pulse.savedTodayCount} in library`

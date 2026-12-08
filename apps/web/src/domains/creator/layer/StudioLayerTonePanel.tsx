@@ -9,6 +9,7 @@
 import { Grid, Compass } from "lucide-react";
 import { useRef } from "react";
 
+import { HalftonePatternTileIcon } from "../components/StudioDrawingConceptIcons";
 import {
   DEFAULT_HALFTONE,
   HALFTONE_ANGLE_RANGE,
@@ -24,7 +25,7 @@ import { cn } from "@/shared/lib/utils";
 
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
-const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
+const READOUT_CLASS = "w-9 text-right text-xs tabular-nums text-fg-3";
 const CHIP_CLASS =
   "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -37,7 +38,7 @@ const PATTERN_OPTIONS: ReadonlyArray<{
   { id: "line", label: "선형 (Line)", tip: "만화/신문 단방향 하프톤 라인" },
   { id: "diamond", label: "마름모 (Diamond)", tip: "다이아몬드 능형 망점" },
   { id: "cross", label: "격자 (Cross)", tip: "십자 크로스 해치 망점" },
-  { id: "star", label: "별모양 (Star)", tip: "CSP 아스트로이드 4각 별 망점" },
+  { id: "star", label: "별모양 (Star)", tip: "네모 별 모양의 아스트로이드 망점" },
 ];
 
 const MODE_OPTIONS: ReadonlyArray<{
@@ -153,9 +154,6 @@ export function StudioLayerTonePanel({
         <div className="flex items-center gap-1.5 min-w-0">
           <Grid size={14} className="text-accent shrink-0" aria-hidden />
           <span className="font-semibold text-fg truncate">스크린톤 (Tone)</span>
-          <span className="px-1 py-0.2 text-xs rounded font-medium bg-accent/15 text-accent border border-accent/40 shrink-0">
-            CSP
-          </span>
         </div>
 
         <button
@@ -203,7 +201,7 @@ export function StudioLayerTonePanel({
 
           {/* Dot Pattern Shape */}
           <div className="space-y-1">
-            <p className="text-xs text-fg-3">망점 형태 (Dot Pattern)</p>
+            <p className="text-xs text-fg-3">망점 모양</p>
             <div
               className="grid grid-cols-5 gap-1"
               role="radiogroup"
@@ -211,6 +209,7 @@ export function StudioLayerTonePanel({
             >
               {PATTERN_OPTIONS.map((opt, index) => {
                 const active = (current.pattern ?? "circle") === opt.id;
+                const shortName = opt.label.split(" ")[0] ?? opt.label;
                 return (
                   <button
                     key={opt.id}
@@ -220,19 +219,21 @@ export function StudioLayerTonePanel({
                     type="button"
                     role="radio"
                     aria-checked={active}
+                    aria-label={shortName}
                     tabIndex={active ? 0 : -1}
                     onClick={() => patch({ pattern: opt.id })}
                     onKeyDown={(e) => handlePatternKeyDown(index, e)}
                     disabled={disabled}
                     title={opt.tip}
                     className={cn(
-                      "rounded border px-1 py-1 text-xs text-center transition-colors truncate focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
+                      "flex flex-col items-center gap-0.5 rounded border px-1 py-1 text-xs text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
                       active
                         ? "border-accent bg-accent/15 text-fg font-medium"
                         : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
                     )}
                   >
-                    {opt.label.split(" ")[0]}
+                    <HalftonePatternTileIcon kind={opt.id} className="size-4 shrink-0" />
+                    <span className="truncate">{shortName}</span>
                   </button>
                 );
               })}
@@ -242,7 +243,7 @@ export function StudioLayerTonePanel({
           {/* Line Frequency (dotSize) Slider */}
           <div className={LABEL_ROW}>
             <label htmlFor="tone-dot-size" className="text-xs">
-              망점 크기 (선수 LPI)
+              망점 간격 · 크기
             </label>
             <div className="flex items-center gap-1.5">
               <input
@@ -262,31 +263,36 @@ export function StudioLayerTonePanel({
           </div>
 
           {/* Angle Slider */}
-          <div className={LABEL_ROW}>
-            <label htmlFor="tone-angle" className="text-xs">
-              망점 각도 (Angle)
-            </label>
-            <div className="flex items-center gap-1.5">
-              <input
-                id="tone-angle"
-                type="range"
-                min={HALFTONE_ANGLE_RANGE.min}
-                max={HALFTONE_ANGLE_RANGE.max}
-                step={HALFTONE_ANGLE_RANGE.step}
-                value={current.angle}
-                disabled={disabled}
-                onChange={(e) => patch({ angle: Number(e.target.value) })}
-                className={RANGE_CLASS}
-                aria-label="망점 각도 조절"
-              />
-              <span className={READOUT_CLASS}>{current.angle}°</span>
+          <div className="space-y-0.5">
+            <div className={LABEL_ROW}>
+              <label htmlFor="tone-angle" className="text-xs">
+                배치 각도
+              </label>
+              <div className="flex items-center gap-1.5">
+                <input
+                  id="tone-angle"
+                  type="range"
+                  min={HALFTONE_ANGLE_RANGE.min}
+                  max={HALFTONE_ANGLE_RANGE.max}
+                  step={HALFTONE_ANGLE_RANGE.step}
+                  value={current.angle}
+                  disabled={disabled}
+                  onChange={(e) => patch({ angle: Number(e.target.value) })}
+                  className={RANGE_CLASS}
+                  aria-label="망점 각도 조절"
+                />
+                <span className={READOUT_CLASS}>{current.angle}°</span>
+              </div>
             </div>
+            <p className="text-[11px] leading-snug text-fg-3">
+              45°는 화면 줄무늬(모아레) 겹침 현상을 줄여주는 표준 인쇄 각도예요.
+            </p>
           </div>
 
           {/* Density / Strength Slider */}
           <div className={LABEL_ROW}>
             <label htmlFor="tone-strength" className="text-xs">
-              농도 (Strength)
+              망점 진하기(농도)
             </label>
             <div className="flex items-center gap-1.5">
               <input
@@ -348,14 +354,16 @@ export function StudioLayerTonePanel({
                 aria-pressed={current.invert === true}
                 disabled={disabled}
                 onClick={() => patch({ invert: current.invert === true ? undefined : true })}
+                title="어두운 배경 위에 밝은 점이 찍히도록 반전해요"
                 className={cn(
-                  "px-2 py-0.5 rounded text-xs transition-colors border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs transition-colors border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
                   current.invert === true
                     ? "bg-accent/15 text-fg border-accent font-medium"
                     : "bg-card text-fg-3 border-line hover:bg-raised",
                 )}
               >
-                반전
+                <HalftonePatternTileIcon kind="invert" className="size-3.5 shrink-0" />
+                <span>반전</span>
               </button>
             </div>
           </div>

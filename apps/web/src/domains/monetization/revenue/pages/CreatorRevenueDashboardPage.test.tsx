@@ -36,7 +36,7 @@ describe("CreatorRevenueDashboardPage", () => {
     );
 
     const bar = screen.getByTestId("revenue-dashboard-rea-payout-bar");
-    expect(bar.textContent).toContain("Patreon · Pixiv Fanbox · Gumroad · Naver PPS · Postype");
+    expect(bar.textContent).toContain("멤버십 · 후원 · 소재 판매 · 판권 기준");
 
     const mixFastpass = screen.getByTestId("revenue-rea-mix-fastpass-cookie-pps");
     const mixFanbox = screen.getByTestId("revenue-rea-mix-fanbox-patreon-membership");
@@ -56,13 +56,13 @@ describe("CreatorRevenueDashboardPage", () => {
 
     const status = screen.getByTestId("revenue-dashboard-rea-status");
     expect(status.getAttribute("aria-live")).toBe("polite");
-    expect(status.textContent).toContain("미리보기 쿠키·PPS 정산");
+    expect(status.textContent).toContain("미리보기·조회수 수익 배분(PPS)");
     expect(status.textContent).toContain("국내 원천징수 3.3%");
 
     fireEvent.click(mixFanbox);
     expect(mixFanbox.getAttribute("aria-pressed")).toBe("true");
     expect(mixFastpass.getAttribute("aria-pressed")).toBe("false");
-    expect(status.textContent).toContain("팬박스·패트리온 구독");
+    expect(status.textContent).toContain("월 정기 멤버십·팬 후원");
 
     fireEvent.click(taxUs);
     expect(taxUs.getAttribute("aria-pressed")).toBe("true");

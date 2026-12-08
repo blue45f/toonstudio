@@ -1,3 +1,4 @@
+import { Ban, CheckCheck, Download, PackageCheck, RefreshCw, Send } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import {
@@ -15,6 +16,7 @@ import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id"
 import { isAppApiError } from "@/platform/api-error";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioVirtualSpaceVerifiedReview } from "../virtual-space/studio-virtual-space-review-invitation";
+import { ReviewDeliveryPipelineStrip } from "./PublishAndReviewVisualCards";
 import {
   acceptStudioReviewDelivery,
   cancelStudioReviewDelivery,
@@ -24,7 +26,7 @@ import {
   prepareStudioReviewDelivery,
 } from "./studio-review-delivery-api";
 
-const button = "min-h-11 rounded-lg border border-line px-3 text-sm disabled:opacity-50";
+const button = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-sm disabled:opacity-50";
 const field = "min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm";
 const labels: Record<ReviewDeliveryJob["state"], readonly [string, string]> = {
   prepared: ["준비됨", "Prepared"],
@@ -369,8 +371,10 @@ function StudioReviewDeliveryForActor({ actorId, verified }: {
           "Pin the exact approved images, checksums, and operating mode, then record recipient download and acceptance separately.",
         )}</p>
       </div>
-      <button type="button" className={button} disabled={Boolean(busy) || !actorId || !online} onClick={() => void load()}>{bt("새로 확인", "Refresh")}</button>
+      <button type="button" className={button} disabled={Boolean(busy) || !actorId || !online} onClick={() => void load()}><RefreshCw size={14} aria-hidden />{bt("새로 확인", "Refresh")}</button>
     </div>
+
+    <ReviewDeliveryPipelineStrip stage="delivery" />
 
     {gate ? <p role="alert" className="rounded-lg border border-warn/35 bg-warn/10 p-3 text-sm">
       {gate === "offline"
@@ -404,7 +408,7 @@ function StudioReviewDeliveryForActor({ actorId, verified }: {
           `I confirmed the ${data.mode} operating mode and the statement above. This is not automatic legal certification.`,
         )}
       </label>
-      <button type="button" className={button} disabled={!selectedRecipient || (includeEditableSource && !selectedRecipient.canReceiveSource) || !confirmed || !statement.trim() || Boolean(busy) || !online} onClick={() => void prepare()}>{bt("전달 준비", "Prepare delivery")}</button>
+      <button type="button" className={button} disabled={!selectedRecipient || (includeEditableSource && !selectedRecipient.canReceiveSource) || !confirmed || !statement.trim() || Boolean(busy) || !online} onClick={() => void prepare()}><PackageCheck size={14} aria-hidden />{bt("전달 준비", "Prepare delivery")}</button>
     </div> : null}
 
     <div className="space-y-3">{data?.items.map((job) => <article key={job.id} className="rounded-lg border border-line p-3">
@@ -424,10 +428,10 @@ function StudioReviewDeliveryForActor({ actorId, verified }: {
         "Recipient access changed since preparation; download and acceptance are blocked.",
       )}</p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
-        {job.canIssue ? <button type="button" className={button} disabled={Boolean(busy) || !online} onClick={() => void command(job, "issue")}>{bt("전달 발행", "Issue")}</button> : null}
-        {job.canDownload ? <button type="button" className={button} disabled={Boolean(busy) || !online} onClick={() => void download(job)}>{bt("검증 ZIP 저장", "Save verified ZIP")}</button> : null}
-        {job.canAccept ? <button type="button" className={button} disabled={Boolean(busy) || !online} onClick={() => void command(job, "accept")}>{bt("수신 완료 확인", "Accept receipt")}</button> : null}
-        {job.canCancel ? <button type="button" className={button} disabled={Boolean(busy) || !online} onClick={() => void command(job, "cancel")}>{bt("전달 취소", "Cancel delivery")}</button> : null}
+        {job.canIssue ? <button type="button" className={button} disabled={Boolean(busy) || !online} onClick={() => void command(job, "issue")}><Send size={14} aria-hidden />{bt("전달 발행", "Issue")}</button> : null}
+        {job.canDownload ? <button type="button" className={button} disabled={Boolean(busy) || !online} onClick={() => void download(job)}><Download size={14} aria-hidden />{bt("검증 ZIP 저장", "Save verified ZIP")}</button> : null}
+        {job.canAccept ? <button type="button" className={button} disabled={Boolean(busy) || !online} onClick={() => void command(job, "accept")}><CheckCheck size={14} aria-hidden />{bt("수신 완료 확인", "Accept receipt")}</button> : null}
+        {job.canCancel ? <button type="button" className={button} disabled={Boolean(busy) || !online} onClick={() => void command(job, "cancel")}><Ban size={14} aria-hidden />{bt("전달 취소", "Cancel delivery")}</button> : null}
       </div>
     </article>)}</div>
 

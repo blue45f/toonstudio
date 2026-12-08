@@ -233,17 +233,36 @@ export function CharacterInterviewPanel(props: CharacterInterviewPanelProps) {
       </header>
 
       {canon ? (
-        <div className="border-b border-line bg-panel px-4 py-3" aria-label="캐논 근거">
-          <p className="text-xs font-bold text-fg-3">
-            캐논 근거 고정 — 답변은 아래 시트 내용만 근거로 만들어요.
-          </p>
+        <div className="border-b border-line bg-panel px-4 py-3" aria-label="공식 캐릭터 설정표 완성도">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold text-fg-3 [word-break:keep-all]">
+              공식 캐릭터 설정표 근거 — 답변은 아래 설정표 내용만 바탕으로 만들어요.
+            </p>
+            {(() => {
+              const total = Math.max(1, canon.grounding.sourcedFields.length + canon.grounding.missingFields.length);
+              const pct = Math.round((canon.grounding.sourcedFields.length / total) * 100);
+              return (
+                <span className="text-xs font-semibold tabular-nums text-accent">
+                  완성도 {pct}% ({canon.grounding.sourcedFields.length}/{total})
+                </span>
+              );
+            })()}
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-raised" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-accent transition-all motion-reduce:transition-none"
+              style={{
+                width: `${Math.round((canon.grounding.sourcedFields.length / Math.max(1, canon.grounding.sourcedFields.length + canon.grounding.missingFields.length)) * 100)}%`,
+              }}
+            />
+          </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {canon.grounding.sourcedFields.map((field) => (
               <span
                 key={field}
                 className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent"
               >
-                {INTERVIEW_GROUNDING_FIELD_LABELS[field]} 고정됨
+                {INTERVIEW_GROUNDING_FIELD_LABELS[field]} 등록됨
               </span>
             ))}
             {canon.grounding.missingFields.map((field) => (
@@ -256,7 +275,7 @@ export function CharacterInterviewPanel(props: CharacterInterviewPanelProps) {
             ))}
           </div>
           {!canon.grounding.grounded ? (
-            <p role="alert" className="mt-2 text-xs leading-relaxed text-warn">
+            <p role="alert" className="mt-2 text-xs leading-relaxed text-warn [word-break:keep-all]">
               {restStatusText("rest.status.characterInterview.groundingMissing", "성격과 말투가 시트에 있어야 인터뷰를 시작할 수 있어요. 비어 있는 항목을 먼저 채워 주세요. 근거 없는 답으로는 설정을 검증할 수 없어요.")}
             </p>
           ) : null}
@@ -265,10 +284,10 @@ export function CharacterInterviewPanel(props: CharacterInterviewPanelProps) {
 
       <ul role="log" aria-label="인터뷰 내용" className="flex max-h-[26rem] flex-col gap-4 overflow-y-auto px-4 py-4">
         {messages.length === 0 ? (
-          <li className="text-sm leading-relaxed text-fg-2">
+          <li className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
             {canon?.grounding.grounded
-              ? `${canon.grounding.characterName}에게 설정과 말투를 물어보세요. 아래 질문 칩으로 바로 시작할 수 있어요.`
-              : "캐논 시트를 채우면 인터뷰를 시작할 수 있어요."}
+              ? `${canon.grounding.characterName}에게 성격·말투를 물어보세요. 아래 질문 칩으로 바로 시작할 수 있어요.`
+              : "공식 캐릭터 설정표를 채우면 인터뷰를 시작할 수 있어요."}
           </li>
         ) : null}
         {messages.map((message) => (

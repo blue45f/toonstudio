@@ -212,6 +212,23 @@ describe("StudioFloodFillPanel advanced-fill presentation", () => {
     expect(html).toContain("캔버스 접촉");
   });
 
+  it("renders live gap-close and anti-bleed cross-section SVG reflecting slider values", () => {
+    const html = renderPanel({
+      settings: {
+        ...DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS,
+        closeGapPx: 12,
+        expansionPx: 4,
+        antiAlias: true,
+      },
+    });
+
+    expect(html).toContain('data-visual-glyph="fill-gap-underpaint"');
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('data-gap-radius="12"');
+    expect(html).toContain('data-expansion-px="4"');
+    expect(html).toContain('data-micro-protect="true"');
+  });
+
   it("labels diagnostics as the current run when the preview summary spans multiple regions", () => {
     const html = renderPanel({
       statusMessage: "누적 미리보기 · 2개 영역 · 25.0% · 2,500px",

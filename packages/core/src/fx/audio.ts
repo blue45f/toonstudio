@@ -1,3 +1,4 @@
+import { createColdAudioUnlockCoordinator } from "./audio-cold-unlock";
 import { releasePlaylistMedia } from "./playlist-media-release";
 
 /**
@@ -76,20 +77,14 @@ const audioNow = (): number => {
   return ctx ? ctx.currentTime : 0;
 };
 
-/**
- * 컨텍스트를 resume 해 언락해요(제스처 핸들러 안에서 호출). 반환 Promise 는 절대 reject 되지 않아요.
- */
-export const resumeAudio = async (): Promise<void> => {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  if (ctx.state === "suspended") {
-    try {
-      await ctx.resume();
-    } catch {
-      // 무시 — 다음 제스처에서 다시 시도돼요.
-    }
-  }
-};
+const coldUnlock = createColdAudioUnlockCoordinator();
+
+export const resumeAudio = (): Promise<void> =>
+  coldUnlock.resumeAsync(
+    () => cachedContext,
+    () => contextUnavailable,
+    getAudioContext,
+  );
 
 /* ────────────────────────────────────────────────────────────────────────── *
  * 1. 마스터 버스 (mute + volume — 모든 소리가 여기로 모임)
@@ -600,14 +595,10 @@ export const renderUiSfxRecipe = (
  * @param name SfxName(기존 10종 + 상황맞춤 확장 4종)
  * @param volume 호출별 볼륨(0~1, 기본 1) — 마스터 볼륨에 곱해진다.
  */
-export const playSfx = (name: SfxName, volume = 1): void => {
-  if (!state.sfxEnabled || muted) return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  void resumeAudio();
+const playSfxNow = (ctx: AudioContext, name: SfxName, volume: number): void => {
   try {
     const master = ensureSfxBus(ctx);
-    const now = Math.max(audioNow(), ctx.currentTime) + 0.001;
+    const now = Math.max(ctx.currentTime, 0) + 0.001;
     if (volume >= 1) {
       renderUiSfxRecipe(name, ctx, master, now);
     } else {
@@ -619,6 +610,16 @@ export const playSfx = (name: SfxName, volume = 1): void => {
   } catch {
     // 합성 실패는 조용히 무시 — UI 흐름을 막지 않아요.
   }
+};
+
+export const playSfx = (name: SfxName, volume = 1): void => {
+  coldUnlock.scheduleOrPlaySfx(
+    () => cachedContext,
+    () => contextUnavailable,
+    () => state.sfxEnabled && !muted,
+    getAudioContext,
+    (ctx) => playSfxNow(ctx, name, volume),
+  );
 };
 
 /* ────────────────────────────────────────────────────────────────────────── *
@@ -2007,15 +2008,6 @@ const writeStoredNumber = (key: string, value: number): void => {
   }
 };
 
-const prefersReducedMotion = (): boolean => {
-  if (!hasWindow() || typeof window.matchMedia !== "function") return false;
-  try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-};
-
 const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 
 // 영속값을 모듈 로드 시 1회 읽어 초기 상태/마스터에 반영.
@@ -2027,7 +2019,7 @@ userVolume = initialVolume;
 bgmUserVolume = initialBgmVolume;
 
 const state: AudioState = {
-  sfxEnabled: readStoredBool(SFX_KEY) ?? !prefersReducedMotion(),
+  sfxEnabled: readStoredBool(SFX_KEY) ?? false,
   bgmEnabled: readStoredBool(BGM_KEY) ?? false,
   muted: initialMuted,
   volume: initialVolume,
@@ -2380,6 +2372,7 @@ export const resumeAudioAfterAd = (): void => {
   if (ctx && ctx.state === "suspended") {
     void ctx.resume()
       .then(() => {
+        if (pausedForAd) return;
         if (bgmWasPlayingBeforeAd && state.bgmEnabled) {
           bgmStart();
           if (playlistVoice?.el) {
@@ -2388,11 +2381,12 @@ export const resumeAudioAfterAd = (): void => {
         }
       })
       .catch(() => {
+        if (pausedForAd) return;
         if (bgmWasPlayingBeforeAd && state.bgmEnabled) {
           bgmStart();
         }
       });
-  } else {
+  } else if (!pausedForAd) {
     if (bgmWasPlayingBeforeAd && state.bgmEnabled) {
       bgmStart();
       if (playlistVoice?.el) {

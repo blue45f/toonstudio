@@ -139,7 +139,7 @@ describe("Production Bible Promise·Payoff integration", () => {
     render(<Harness onChange={onChange} />);
 
     const viewTabs = screen.getByRole("tablist", {
-      name: "프로덕션 바이블 작업 영역",
+      name: "작품 설정집 작업 영역",
     });
     expect(viewTabs).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /약속·회수 원장/u }));
@@ -147,7 +147,7 @@ describe("Production Bible Promise·Payoff integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "새 약속 등록" }));
     fireEvent.click(screen.getByRole("button", { name: "첫 약속 회차·컷 연결" }));
 
-    expect((screen.getByLabelText("장면 바이블") as HTMLSelectElement).innerHTML)
+    expect((screen.getByLabelText("장면 설정집") as HTMLSelectElement).innerHTML)
       .toContain('<option value="scene-rooftop">옥상 대치</option>');
     const latest = onChange.mock.calls.at(-1)?.[0] as StudioProductionBible;
     expect(latest.entries[0]?.id).toBe("scene-rooftop");

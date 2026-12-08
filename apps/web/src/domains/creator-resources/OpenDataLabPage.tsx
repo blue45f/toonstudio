@@ -185,7 +185,7 @@ export function OpenDataLabPage() {
         <p className="eyebrow text-on-scrim/80">{tx("창작자 공개 데이터")}</p>
         <h1 className="break-keep text-3xl font-bold tracking-tight text-on-scrim sm:text-4xl">{tx("공개 데이터 창작실")}</h1>
         <p className="max-w-2xl break-keep text-base leading-7 text-on-scrim/90">
-          {tx("국내외 공식 Open API를 장면·고증·대사·생물·음악·역사 자료로 검색하고, 출처와 이용 범위를 보존한 채 하나의 제작 보드에 저장하세요.")}
+          {tx("국내외 공식 공개 자료를 장면·고증·대사·생물·음악·역사 자료로 검색하고, 출처와 이용 범위를 보존한 채 하나의 제작 보드에 저장하세요.")}
         </p>
         <p className="text-sm text-on-scrim/75">{tx("공식 제공처만 사용해요. 가입·키 없이 바로 검색하거나, 무료 서버 키로 연결하세요.")}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -215,7 +215,7 @@ export function OpenDataLabPage() {
   );
   return <ResourceLayout
     title={tx("공개 데이터 창작실")}
-    intro={tx("국내외 공식 Open API를 장면·고증·대사·생물·음악·역사 자료로 검색하고, 출처와 이용 범위를 보존한 채 하나의 제작 보드에 저장하세요.")}
+    intro={tx("국내외 공식 공개 자료를 장면·고증·대사·생물·음악·역사 자료로 검색하고, 출처와 이용 범위를 보존한 채 하나의 제작 보드에 저장하세요.")}
     heroStage={heroStage}
   >
     <section className="rounded-2xl border border-line bg-panel p-6">
@@ -228,7 +228,7 @@ export function OpenDataLabPage() {
         />
         <div>
           <h2 className="text-xl font-bold">{tx("검색 결과를 바로 완성 소재로 오해하지 않아요")}</h2>
-          <p className="mt-3 text-sm leading-7 text-fg-2">{tx("Studio 직접 가져오기는 CC0가 확인된 ambientCG에만 허용해요. NASA·V&A는 안전한 미리보기를 레퍼런스 전용으로 표시하고, 나머지 제공처는 메타데이터와 원문 링크만 저장해요. 이미지·본문·음원·가사의 권리는 원 레코드에서 다시 확인해요.")}</p>
+          <p className="mt-3 text-sm leading-7 text-fg-2">{tx("스튜디오 직접 가져오기는 CC0가 확인된 ambientCG에만 허용해요. NASA·V&A는 안전한 미리보기를 레퍼런스 전용으로 표시하고, 나머지 제공처는 메타데이터와 원문 링크만 저장해요. 이미지·본문·음원·가사의 권리는 원 레코드에서 다시 확인해요.")}</p>
         </div>
       </div>
     </section>

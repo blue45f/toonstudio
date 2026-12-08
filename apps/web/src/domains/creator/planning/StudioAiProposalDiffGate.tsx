@@ -143,7 +143,7 @@ export function StudioAiProposalDiffGate({
 
   return (
     <section
-      aria-label="AI 변경 제안 Diff 승인 게이트"
+      aria-label="AI 변경점 비교·승인 보드"
       data-testid="studio-ai-proposal-diff-gate"
       className={cn(
         "flex flex-col gap-3 rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all]",
@@ -159,7 +159,7 @@ export function StudioAiProposalDiffGate({
               className="size-2.5 shrink-0 rounded-full bg-cool ring-2 ring-cool/30"
             />
           ) : null}
-          <h2 className="text-sm font-bold text-fg">AI 제안 검토 게이트</h2>
+          <h2 className="text-sm font-bold text-fg">AI 변경점 비교·승인 보드</h2>
           <span className="rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
             대기 {pendingCount}건
           </span>

@@ -95,14 +95,14 @@ describe("StudioSceneSnapshotPanel", () => {
       document.querySelector("[data-studio-scene-snapshot-scroll-body='true']")?.className
     ).toContain("overflow-y-auto");
     expect(
-      screen.getByRole("button", { name: "현재 페이지 스냅샷 보관" }).className
+      screen.getByRole("button", { name: "지금 버전 보관" }).className
     ).toContain("min-h-11");
-    expect(screen.getByRole("searchbox", { name: "장면 스냅샷 검색" }).className).toContain(
+    expect(screen.getByRole("searchbox", { name: "보관한 장면 검색" }).className).toContain(
       "min-h-11"
     );
     expect(screen.getByRole("button", { name: "적용" }).className).toContain("min-h-11");
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "장면 스냅샷 검색" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "보관한 장면 검색" }), {
       target: { value: "없는 태그" },
     });
     expect(screen.getByText("검색 결과가 없어요")).toBeTruthy();
@@ -127,7 +127,7 @@ describe("StudioSceneSnapshotPanel", () => {
     fireEvent.change(screen.getByLabelText("태그"), {
       target: { value: "로맨스, 옥상, 로맨스" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "현재 페이지 스냅샷 보관" }));
+    fireEvent.click(screen.getByRole("button", { name: "지금 버전 보관" }));
 
     await waitFor(() => expect(repository.save).toHaveBeenCalledOnce());
     const saved = vi.mocked(repository.save).mock.calls[0]![0];
@@ -161,7 +161,7 @@ describe("StudioSceneSnapshotPanel", () => {
     );
 
     await screen.findByText("옥상 장면");
-    expect(screen.getByText(/현재 페이지 전체가 이 스냅샷으로 바뀌어요/u)).toBeTruthy();
+    expect(screen.getByText(/현재 페이지 전체가 이 보관 버전으로 바뀌어요/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "적용" }));
 
     expect(onApply).toHaveBeenCalledOnce();
@@ -263,7 +263,7 @@ describe("StudioSceneSnapshotPanel", () => {
 
     expect(
       await screen.findByText(
-        "SQLite/OPFS 개인 장면 라이브러리를 사용할 수 없어요. 저장되지 않았어요."
+        "이 기기의 개인 장면 보관함을 사용할 수 없어요. 저장되지 않았어요."
       )
     ).toBeTruthy();
     expect(

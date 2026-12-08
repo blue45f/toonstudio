@@ -23,6 +23,11 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { IntegrationPage } from "./IntegrationUi";
+import {
+  formatIntegrationAction,
+  formatIntegrationEvent,
+  formatProviderStatus,
+} from "./integration-platform-copy";
 import { integrationsStatusText } from "./integrations-status-i18n";
 import { integrationPlatformClient } from "./integration-platform-client";
 import {
@@ -367,7 +372,10 @@ export function AutomationHubPage() {
                           }}
                           className="w-full max-w-md border-0 bg-transparent p-0 text-lg font-bold text-fg outline-none"
                         />
-                        <p className="mt-1 text-xs text-fg-3">{recipe.trigger}</p>
+                        <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
+                          {ko ? "시작 조건: " : "Trigger: "}
+                          <span className="font-semibold text-fg">{formatIntegrationEvent(recipe.trigger, ko)}</span>
+                        </p>
                       </div>
                     </div>
                     <label className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-fg-2">
@@ -382,13 +390,24 @@ export function AutomationHubPage() {
                       {ko ? "사용" : "Enabled"}
                     </label>
                   </div>
-                  <div className="mt-5 grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
-                    {recipe.actions.map((action, index) => (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel/45 px-3 py-2 text-xs text-fg-2">
+                    <span className="font-semibold text-accent">{ko ? "시작 조건" : "Start"}: {formatIntegrationEvent(recipe.trigger, ko)}</span>
+                    <svg viewBox="0 0 28 12" className="h-3 w-7 shrink-0 text-fg-3" aria-hidden="true">
+                      <path d="M2 6 L24 6 M20 2 L24 6 L20 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <span className="font-medium text-fg">
+                      {ko ? "자동 작업" : "Actions"}: {recipe.actions.map((a) => formatIntegrationAction(a.type, ko)).join(" → ")}
+                    </span>
+                  </div>
+                  <div className="mt-4 grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
+                    {recipe.actions.map((action, index) => {
+                      const actionLabel = formatIntegrationAction(action.type, ko);
+                      return (
                       <div key={`${action.type}-${index}`} className="rounded-xl border border-line bg-panel/50 p-3">
-                        <p className="text-xs font-semibold text-fg-3">{action.type}</p>
+                        <p className="text-xs font-semibold text-fg-2">{actionLabel}</p>
                         <select
                           value={action.providerId}
-                          aria-label={`${action.type} provider`}
+                          aria-label={`${actionLabel} ${ko ? "연결 서비스" : "provider"}`}
                           onChange={(event) => {
                             const providerId = event.currentTarget.value;
                             updateRecipe(recipe.id, (current) => ({
@@ -402,12 +421,13 @@ export function AutomationHubPage() {
                         >
                           {providerOptions.map((provider) => (
                             <option key={provider.id} value={provider.id}>
-                              {provider.name} · {provider.status}
+                              {provider.name} · {formatProviderStatus(provider.status, ko)}
                             </option>
                           ))}
                         </select>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                   <div className="mt-5 flex flex-wrap items-center gap-3">
                     <button

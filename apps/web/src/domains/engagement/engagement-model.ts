@@ -1,3 +1,4 @@
+import { PLATFORMS } from "@/shared/lib/platforms";
 import type { Availability, PlatformId, Pricing, Title } from "@/shared/lib/types";
 
 import { engagementStatusText } from "./engagement-status-i18n";
@@ -221,17 +222,18 @@ export function diffAvailabilitySnapshots(
   for (const platformId of platformIds) {
     const previous = beforePlatforms.get(platformId);
     const next = afterPlatforms.get(platformId);
+    const platformName = PLATFORMS[platformId]?.name ?? platformId;
     if (!previous && next) {
       changes.push({
         kind: "platform-added",
-        label: `${platformId} 제공처 추가`,
+        label: `${platformName} 제공처 추가`,
         before: null,
         after: PRICING_LABEL[next.pricing],
       });
     } else if (previous && !next) {
       changes.push({
         kind: "platform-removed",
-        label: `${platformId} 제공처 종료`,
+        label: `${platformName} 제공처 종료`,
         before: PRICING_LABEL[previous.pricing],
         after: null,
       });
@@ -239,7 +241,7 @@ export function diffAvailabilitySnapshots(
       if (previous.pricing !== next.pricing) {
         changes.push({
           kind: "pricing-changed",
-          label: `${platformId} 이용 방식 변경`,
+          label: `${platformName} 이용 방식 변경`,
           before: PRICING_LABEL[previous.pricing],
           after: PRICING_LABEL[next.pricing],
         });
@@ -247,7 +249,7 @@ export function diffAvailabilitySnapshots(
       if (previous.isOriginal !== next.isOriginal) {
         changes.push({
           kind: "platform-origin-changed",
-          label: `${platformId} 원작 표시 변경`,
+          label: `${platformName} 원작 표시 변경`,
           before: previous.isOriginal ? "공식 원작" : "일반 제공",
           after: next.isOriginal ? "공식 원작" : "일반 제공",
         });

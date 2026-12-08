@@ -24,7 +24,9 @@ import {
 } from "./studio-reference-board";
 import {
   studioWriterRoomHasContent,
-  type StudioWriterRoomDocument,
+} from "./writer-room/studio-writer-room-normalize";
+import type {
+  StudioWriterRoomDocument,
 } from "./studio-writer-room";
 
 import type { StudioAiProvenanceDocument } from "./ai/studio-ai-provenance";

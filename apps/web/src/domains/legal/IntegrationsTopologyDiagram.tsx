@@ -10,30 +10,30 @@ const TOPOLOGY_NODES: readonly {
   {
     id: "mcp",
     y: 34,
-    title: { ko: "MCP 에이전트 브리지", en: "MCP Agent Bridge" },
+    title: { ko: "외부 AI 에이전트 브리지", en: "MCP Agent Bridge" },
     routeLabel: { ko: "Claude · Cursor · Blender 5.3", en: "Claude · Cursor · Blender 5.3" },
-    protocol: { ko: "격리 STDIO JSON-RPC", en: "Isolated STDIO JSON-RPC" },
+    protocol: { ko: "기기 내부 격리 연결", en: "Isolated STDIO JSON-RPC" },
   },
   {
     id: "cli",
     y: 94,
-    title: { ko: "스킬 · 유저 CLI", en: "Agent Skill & CLI" },
-    routeLabel: { ko: "toonstudio-creator · studio:cli", en: "toonstudio-creator · studio:cli" },
+    title: { ko: "스킬 · 터미널 도구", en: "Agent Skill & CLI" },
+    routeLabel: { ko: "창작자 스킬 · 일괄 명령 도구", en: "toonstudio-creator · studio:cli" },
     protocol: { ko: "로컬 배치 · 스킬 초기화", en: "Local batch & skill init" },
   },
   {
     id: "local-gpu",
     y: 154,
-    title: { ko: "로컬 GPU · 보조 기기", en: "Local GPU & Companion" },
-    routeLabel: { ko: "Ollama · /devices · /watch", en: "Ollama · /devices · /watch" },
-    protocol: { ko: "외부 전송 0바이트 · 로컬 추론", en: "Zero egress · local inference" },
+    title: { ko: "내 PC AI · 보조 기기", en: "Local GPU & Companion" },
+    routeLabel: { ko: "로컬 AI · 보조 기기 · 스마트워치", en: "Ollama · /devices · /watch" },
+    protocol: { ko: "외부 전송 없음 · 기기 내 처리", en: "Zero egress · local inference" },
   },
   {
     id: "plugins",
     y: 214,
     title: { ko: "파일 왕복 · 플러그인", en: "Plugin & Roundtrip Bridge" },
     routeLabel: { ko: "PSD · CLIP · GLB · VRM · SKP", en: "PSD · CLIP · GLB · VRM · SKP" },
-    protocol: { ko: "Rights BOM 출하 전 검수", en: "Rights BOM pre-export audit" },
+    protocol: { ko: "출하 전 저작권·출처 점검", en: "Rights BOM pre-export audit" },
   },
 ];
 
@@ -96,13 +96,13 @@ export function IntegrationsTopologyDiagram({
             {ko ? "원본은 이 기기에" : "Source on this device"}
           </text>
           <text x="28" y="120" fill="var(--color-fg)" fontSize="15" fontWeight="700">
-            ToonStudio Canvas
+            {ko ? "툰스튜디오 캔버스" : "ToonStudio Canvas"}
           </text>
           <text x="28" y="142" fill="var(--color-fg-2)" fontSize="12">
-            SQLite WASM · OPFS
+            {ko ? "기기 내 안전 저장" : "SQLite WASM · OPFS"}
           </text>
           <text x="28" y="162" fill="var(--color-good)" fontSize="12" fontWeight="600">
-            Rights BOM Guard
+            {ko ? "권리 자동 점검" : "Rights BOM Guard"}
           </text>
 
           <rect
@@ -119,7 +119,7 @@ export function IntegrationsTopologyDiagram({
             ⇄
           </text>
           <text x="277" y="139" textAnchor="middle" fill="var(--color-fg-2)" fontSize="12" fontWeight="600">
-            Bridge
+            {ko ? "연결 통로" : "Bridge"}
           </text>
           <line
             x1="186"

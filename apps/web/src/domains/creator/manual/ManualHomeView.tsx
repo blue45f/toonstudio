@@ -177,6 +177,52 @@ export function ManualHomeView({
         onApplySearchKeyword={onPickQuery}
       />
 
+      <section className="manual-atelier-showcase manual-no-print" aria-labelledby="manual-atelier-showcase-title">
+        <div className="manual-section-heading">
+          <span className="manual-eyebrow">Workflow illustration</span>
+          <h2 id="manual-atelier-showcase-title">{bt("기획·화풍·3D 한눈에 보기", "Planning, style & 3D at a glance")}</h2>
+          <p>{bt("스토리 마인드맵에서 개인화 화풍 적용까지, 아틀리에 안내 일러스트로 전체 동선을 확인하세요.", "From mindmap story planning to on-device style DNA, preview key studio flows via editorial diagrams.")}</p>
+        </div>
+        <div className="manual-atelier-showcase-grid">
+          <Link
+            to={preserveManualReturnQuery("/studio/storyworld", currentSearch)}
+            onClick={onNavigate}
+            className="manual-atelier-showcase-card"
+          >
+            <img
+              src="/images/atelier-mindmap-story-stage.webp"
+              alt={bt("마인드맵 스토리 기획과 세로 콘티 컷 연속성 안내 일러스트", "Mindmap story planning and vertical storyboard continuity illustration")}
+              width={1376}
+              height={768}
+              loading="lazy"
+              decoding="async"
+            />
+            <div className="manual-atelier-showcase-copy">
+              <strong>{bt("마인드맵 · 스토리 연속성 · 콘티 컷", "Mindmap, continuity & story cuts")}</strong>
+              <span>{bt("인물 관계와 회차 대본을 컷 카드·개연성 점검과 바로 잇습니다.", "Link character arcs and scripts directly to cut cards and plausibility checks.")}</span>
+            </div>
+          </Link>
+          <Link
+            to={preserveManualReturnQuery("/studio/ai-lab", currentSearch)}
+            onClick={onNavigate}
+            className="manual-atelier-showcase-card"
+          >
+            <img
+              src="/images/atelier-ai-director-stage.webp"
+              alt={bt("온디바이스 화풍 DNA와 AI 디렉터 작업 무대 안내 일러스트", "On-device Style DNA and AI Creative Director workspace illustration")}
+              width={1376}
+              height={768}
+              loading="lazy"
+              decoding="async"
+            />
+            <div className="manual-atelier-showcase-copy">
+              <strong>{bt("개인화 화풍 DNA · 온디바이스 LoRA · AI 디렉터", "Style DNA, LoRA & AI Director")}</strong>
+              <span>{bt("내 선화·색감 DNA와 무료 AI 라우팅을 한 화면에서 조율합니다.", "Coordinate personal style DNA and zero-cost AI routing in one place.")}</span>
+            </div>
+          </Link>
+        </div>
+      </section>
+
       <ManualPipelineCompassSection onNavigate={onNavigate} currentSearch={currentSearch} />
 
       <ManualRolePlaybookAndXray onNavigate={onNavigate} />

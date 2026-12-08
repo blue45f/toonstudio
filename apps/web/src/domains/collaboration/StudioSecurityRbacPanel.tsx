@@ -1,4 +1,4 @@
-import { Lock, Shield, ShieldCheck, UserCog } from "lucide-react";
+import { CheckCircle2, Lock, Shield, ShieldCheck, UserCog } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
   SECURITY_PERMISSION_LABELS,
@@ -10,10 +10,42 @@ import {
   type SecurityAuditEntry,
   type SecurityPermissionId,
   type SecurityRoleId,
+  type SecurityScopeType,
 } from "@toonstudio/contracts/studio-security-rbac";
 
 import { studioEcosystemClient } from "@/platform/studio-ecosystem-client";
 import { useStudioEcosystemStream } from "@/platform/use-studio-ecosystem-stream";
+
+const SCOPE_LABELS_KO: Readonly<Record<SecurityScopeType, string>> = {
+  studio: "스튜디오 전체",
+  team: "팀",
+  work: "작품",
+  project: "프로젝트",
+};
+
+const ROLE_LABELS_KO: ReadonlyMap<SecurityRoleId, string> = new Map(
+  SECURITY_ROLE_CATALOG.map((role) => [role.id, role.labelKo]),
+);
+
+function formatRoleLabel(roleId: string): string {
+  return ROLE_LABELS_KO.get(roleId as SecurityRoleId) ?? roleId;
+}
+
+function formatAuditLogLine(
+  log: SecurityAuditEntry,
+  assignments: readonly RoleAssignmentRecord[],
+): string {
+  const scopeLabel = SCOPE_LABELS_KO[log.scopeType] ?? log.scopeType;
+  const targetName =
+    assignments.find((m) => m.userId === log.targetUserId)?.displayName ?? log.targetUserId;
+  const roleChangeMatch = /^role\.changed:([^->]+)->(.+)$/u.exec(log.action);
+  if (roleChangeMatch) {
+    const prevRole = formatRoleLabel(roleChangeMatch[1] ?? "");
+    const nextRole = formatRoleLabel(roleChangeMatch[2] ?? "");
+    return `[${scopeLabel}] ${targetName} 역할 변경: ${prevRole} → ${nextRole}`;
+  }
+  return `[${scopeLabel}] ${targetName} — ${log.action}`;
+}
 
 export interface StudioSecurityRbacPanelProps {
   readonly initialAssignments?: readonly RoleAssignmentRecord[];
@@ -157,7 +189,7 @@ export function StudioSecurityRbacPanel({
               >
                 <div className="truncate">{member.displayName}</div>
                 <div className="mt-0.5 truncate text-xs text-fg-3">
-                  {member.scopeType}:{member.scopeId} · {member.roleId}
+                  {SCOPE_LABELS_KO[member.scopeType]} · {formatRoleLabel(member.roleId)}
                 </div>
               </button>
             ))}
@@ -195,7 +227,7 @@ export function StudioSecurityRbacPanel({
             />
           </label>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="역할별 권한 허용 매트릭스">
             {SIMULATED_PERMISSIONS.map((perm) => {
               const evalResult = evaluateSecurityPermission(
                 selectedMember,
@@ -205,14 +237,21 @@ export function StudioSecurityRbacPanel({
               return (
                 <div
                   key={perm}
-                  className={`flex min-h-10 items-center justify-between gap-2 rounded-lg border px-3 py-1.5 sm:min-h-9 ${
+                  className={`flex min-h-11 items-center justify-between gap-2 rounded-lg border px-3 py-1.5 sm:min-h-10 ${
                     evalResult.allowed
                       ? "border-good/35 bg-good/10 text-fg"
                       : "border-line bg-panel text-fg-3"
                   }`}
                 >
-                  <span className="truncate">{SECURITY_PERMISSION_LABELS[perm]}</span>
-                  <span className="shrink-0 font-medium">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    {evalResult.allowed ? (
+                      <CheckCircle2 className="size-3.5 shrink-0 text-good" aria-hidden="true" />
+                    ) : (
+                      <Lock className="size-3.5 shrink-0 text-fg-3" aria-hidden="true" />
+                    )}
+                    <span className="truncate">{SECURITY_PERMISSION_LABELS[perm]}</span>
+                  </span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${evalResult.allowed ? "bg-good/15 text-good" : "bg-raised text-fg-3"}`}>
                     {evalResult.allowed ? "허용" : "차단"}
                   </span>
                 </div>
@@ -233,10 +272,10 @@ export function StudioSecurityRbacPanel({
       {auditLogs.length > 0 && (
         <div className="rounded-lg border border-line bg-card p-3 text-xs text-fg-3">
           <p className="mb-1.5 font-medium text-fg-2">최근 보안 감사 로그</p>
-          <ul className="space-y-1 overflow-x-auto font-mono text-xs [word-break:normal]">
+          <ul className="space-y-1 overflow-x-auto text-xs">
             {auditLogs.map((log) => (
-              <li key={log.id} className="whitespace-nowrap">
-                [{log.scopeType}:{log.scopeId}] {log.targetUserId} — {log.action}
+              <li key={log.id} className="[word-break:keep-all]">
+                {formatAuditLogLine(log, assignments)}
               </li>
             ))}
           </ul>

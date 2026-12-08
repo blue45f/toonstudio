@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { Download, Eye, LayoutGrid, Lightbulb, Save, Search } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { downloadResearchFile } from "./catalog-research-data";
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
@@ -40,7 +41,23 @@ const FIELDS = [
   ["hypothesis", "나의 가설", "관찰에서 추론한 내용이에요. 사실이나 흥행 예측으로 단정하지 마세요."],
   ["experiment", "나만의 5컷 실험", "도입 → 단서 → 선택 → 대가 → 다음 질문. 기존 작품의 대사·장면을 복제하지 않고 설계하세요."],
 ] as const;
+
+const FIELD_ICONS = {
+  question: Search,
+  observation: Eye,
+  hypothesis: Lightbulb,
+  experiment: LayoutGrid,
+} as const;
+
+const CYCLE_STEPS = [
+  { key: "question", label: "질문" },
+  { key: "observation", label: "원문 관찰" },
+  { key: "hypothesis", label: "가설" },
+  { key: "experiment", label: "5컷 실험" },
+] as const;
+
 export function CatalogResearchNotebook({ works, snapshot, onRestore }: { works: ResearchWork[]; snapshot: ResearchSnapshot; onRestore: (ids: string[]) => void }) {
+  const cycleTitleId = useId();
   // 소유자 스코프: 생성 시점의 계정으로 시작하고, 세션 전환마다 저장
   // 키를 갈아끼운다. 게스트는 "guest" 파티션을 쓴다.
   const [ownerKey, setOwnerKey] = useState(() => getAuthUserId() ?? "guest");
@@ -100,20 +117,51 @@ export function CatalogResearchNotebook({ works, snapshot, onRestore }: { works:
     catch { setFeedback(resourceStatusText("resources.status.notebook.exportFailed", "파일을 내보내지 못했어요. 일반 브라우저에서 다시 시도하세요.")); }
   }
   return <section className="space-y-5 rounded-2xl border border-line bg-panel p-5 sm:p-7" aria-labelledby="research-notebook-title">
-    <div><p className="eyebrow text-accent">OBSERVE → QUESTION → CREATE</p><h2 id="research-notebook-title" className="mt-2 text-2xl font-bold">비교에서 나만의 기획으로</h2>
-      <p className="mt-3 text-sm leading-7 text-fg-2">노트는 이 브라우저에만 저장되며 공유 링크에 포함되지 않아요. 변경 후 저장 버튼을 누르세요. 계정 동기화는 하지 않아요.</p></div>
+    <div><p className="eyebrow text-accent">OBSERVE → QUESTION → CREATE</p><h2 id="research-notebook-title" className="mt-2 text-2xl font-bold [word-break:keep-all]">비교에서 나만의 기획으로</h2>
+      <p className="mt-3 text-sm leading-7 text-fg-2 [word-break:keep-all]">노트는 이 브라우저에만 저장되며 공유 링크에 포함되지 않아요. 변경 후 저장 버튼을 누르세요. 계정 동기화는 하지 않아요.</p></div>
+    <svg viewBox="0 0 560 76" className="w-full rounded-xl border border-line bg-card" role="img" aria-labelledby={cycleTitleId}>
+      <title id={cycleTitleId}>4단계 탐구 순환 도식: 질문 → 원문 관찰 → 가설 → 5컷 실험</title>
+      <rect x="0" y="0" width="560" height="76" rx="10" fill="var(--color-card)" />
+      {CYCLE_STEPS.map((step, idx) => {
+        const x = 14 + idx * 138;
+        const filled = Boolean(note[step.key].trim());
+        return (
+          <g key={step.key}>
+            {idx > 0 && (
+              <path d={`M${x - 18} 38 L${x - 4} 38 M${x - 9} 33 L${x - 4} 38 L${x - 9} 43`} fill="none" stroke="var(--color-line-strong)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            )}
+            <rect
+              x={x} y="14" width="116" height="48" rx="9"
+              fill={filled ? "var(--color-accent)" : "var(--color-panel)"}
+              fillOpacity={filled ? 0.14 : 1}
+              stroke={filled ? "var(--color-accent)" : "var(--color-line-strong)"}
+              strokeWidth={filled ? 1.8 : 1.2}
+            />
+            <text x={x + 58} y="34" textAnchor="middle" fill={filled ? "var(--color-accent)" : "var(--color-fg-2)"} fontSize="10" fontWeight="700">
+              {`0${idx + 1}`}
+            </text>
+            <text x={x + 58} y="50" textAnchor="middle" fill="var(--color-fg)" fontSize="12" fontWeight="700">
+              {step.label}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
     {note.sourceHash && note.sourceHash !== snapshot.sourceHash && <p className="text-sm text-fg-2">노트 작성 이후 색인이 달라졌어요. 비교 작품의 정보와 출처를 다시 확인하세요.</p>}
     <details className="rounded-xl border border-line p-4"><summary className="min-h-8 cursor-pointer font-semibold">선택한 작품에서 출발하는 연출 질문</summary>
       <ol className="mt-3 list-decimal space-y-3 pl-5 text-sm leading-7 text-fg-2">{researchPrompts(works).map((prompt) => <li key={prompt}>{prompt}</li>)}</ol>
       <p className="mt-3 text-xs text-fg-3">장르·태그로 구성한 규칙 기반 질문이에요. AI 작품 분석이나 흥행 예측이 아니에요.</p></details>
-    <div className="grid gap-5 md:grid-cols-2">{FIELDS.map(([key, label, placeholder]) => <label key={key} className="block text-sm font-semibold">{label}
+    <div className="grid gap-5 md:grid-cols-2">{FIELDS.map(([key, label, placeholder]) => {
+      const FieldIcon = FIELD_ICONS[key];
+      return <label key={key} className="block text-sm font-semibold"><span className="inline-flex items-center gap-1.5"><FieldIcon size={15} className="text-accent" aria-hidden="true" /><span>{label}</span></span>
       <textarea className={`${RESOURCE_INPUT} mt-2 min-h-36 font-normal leading-7`} value={note[key]} disabled={saving} maxLength={6000} placeholder={placeholder}
         onChange={(event) => { setNote({ ...note, [key]: event.target.value }); setDirty(true); }} />
-      <span className="mt-1 block text-right text-xs font-normal text-fg-3">{note[key].length.toLocaleString("ko-KR")} / 6,000</span></label>)}</div>
+      <span className="mt-1 block text-right text-xs font-normal text-fg-3 tabular-nums">{note[key].length.toLocaleString("ko-KR")} / 6,000</span></label>;
+    })}</div>
     <div className="flex flex-wrap gap-2">
-      <button type="button" className={`${RESOURCE_BUTTON} bg-accent text-on-accent`} onClick={() => void save()} disabled={!canSave || Boolean(saved.error) || saving}>{saving ? resourceStatusText("resources.status.notebook.saving", "저장 중…") : "기획 노트 저장"}</button>
-      <button type="button" className={RESOURCE_BUTTON} onClick={() => exportFile("md")}>Markdown 내보내기</button>
-      <button type="button" className={RESOURCE_BUTTON} onClick={() => exportFile("json")}>노트 JSON 백업</button>
+      <button type="button" className={`${RESOURCE_BUTTON} inline-flex items-center gap-1.5 bg-accent text-on-accent`} onClick={() => void save()} disabled={!canSave || Boolean(saved.error) || saving}><Save size={15} aria-hidden="true" />{saving ? resourceStatusText("resources.status.notebook.saving", "저장 중…") : "기획 노트 저장"}</button>
+      <button type="button" className={`${RESOURCE_BUTTON} inline-flex items-center gap-1.5`} onClick={() => exportFile("md")}><Download size={15} aria-hidden="true" />Markdown 내보내기</button>
+      <button type="button" className={`${RESOURCE_BUTTON} inline-flex items-center gap-1.5`} onClick={() => exportFile("json")}><Download size={15} aria-hidden="true" />노트 JSON 백업</button>
       <button type="button" className={RESOURCE_BUTTON} onClick={restore} disabled={saving}>저장된 노트 다시 불러오기</button>
       <label className={`${RESOURCE_BUTTON} cursor-pointer focus-within:outline-2 focus-within:outline-accent`}>노트 JSON 가져오기<input className="sr-only" type="file" disabled={saving} accept=".json,application/json" onChange={(event) => { void importNote(event.target.files?.[0]); event.target.value = ""; }} /></label>
     </div>

@@ -366,4 +366,18 @@ describe("홈 장면 릴 히어로", () => {
     expect(screen.getByRole("link", { name: "저장 없이 그려 보기" }).getAttribute("href")).toBe("/studio/canvas");
     expect(screen.getByLabelText("location").textContent).toBe("/");
   });
+
+  it("최초 진입 시 서비스 정체성 배지를 한국어와 영어 로케일에 맞춰 표시한다", () => {
+    mount();
+    const pill = screen.getByTestId("home-hero-identity-pill");
+    expect(pill.textContent).toContain("툰스튜디오");
+    expect(pill.textContent).toContain("3D 배경");
+
+    cleanup();
+    useI18n.setState({ lang: "en" });
+    mount();
+    const enPill = screen.getByTestId("home-hero-identity-pill");
+    expect(enPill.textContent).toContain("ToonStudio");
+    expect(enPill.textContent).not.toMatch(/[가-힣]/u);
+  });
 });

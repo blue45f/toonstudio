@@ -76,14 +76,14 @@ function collectDiagnostics(bt: Translate): DiagnosticItem[] {
     {
       id: "webgl",
       label: bt("3D 기본 가속", "3D acceleration"),
-      value: webgl ? bt("WebGL 사용 가능", "WebGL available") : bt("지원 확인 필요", "Support unconfirmed"),
+      value: webgl ? bt("사용 가능", "Available") : bt("지원 확인 필요", "Support unconfirmed"),
       ok: webgl,
       icon: Cpu,
     },
     {
       id: "webgpu",
-      label: bt("고급 GPU", "Advanced GPU"),
-      value: nav.gpu ? bt("WebGPU 감지", "WebGPU detected") : bt("WebGL 경로 사용", "Using the WebGL path"),
+      label: bt("고속 GPU 렌더링", "High-speed GPU rendering"),
+      value: nav.gpu ? bt("고속 GPU 사용 가능", "High-speed GPU available") : bt("표준 3D 가속 사용", "Using standard 3D path"),
       ok: true,
       icon: Cpu,
     },
@@ -157,7 +157,7 @@ export function BrowserReadinessDiagnostics() {
             <Stethoscope size={18} aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="eyebrow block text-accent">SELF DIAGNOSTICS</span>
+            <span className="eyebrow block text-accent">{bt("기기 내 자가 진단", "SELF DIAGNOSTICS")}</span>
             <h2 id="browser-diagnostics-title" className="text-base font-bold tracking-tight text-fg sm:text-lg">{bt("현재 환경 빠른 점검", "Quick check of this browser")}</h2>
           </span>
           {items.length > 0 ? (

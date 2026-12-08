@@ -199,11 +199,14 @@ function CreatorMembershipPageContent({
               className={cn(buttonClass({ variant: "outline" }), "min-h-11 gap-1.5 text-xs")}
             >
               <FileSpreadsheet className="h-4 w-4" aria-hidden />
-              {pickLang("티어 원장 CSV 저장", "Export tiers CSV")}
+              {pickLang("후원 등급 내역 CSV 저장", "Export tiers CSV")}
             </button>
           )}
           <a href="/creator/revenue" className={cn(buttonClass({ variant: "ghost" }), "min-h-11")}>
             {t(REVENUE_CTA)}
+          </a>
+          <a href="/membership" data-testid="creator-membership-platform-link" className={cn(buttonClass({ variant: "outline" }), "min-h-11 text-xs")}>
+            {pickLang("플랫폼 작업 등급(Free~Team) · AI 크레딧", "Platform plans (Free–Team)")}
           </a>
           <button
             type="button"
@@ -269,7 +272,7 @@ function CreatorMembershipPageContent({
       <section aria-label={t("membership.creatorPage.tierList")} className="mt-6 space-y-4">
         {tiers.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div role="group" aria-label={pickLang("티어 상태 필터", "Tier status filter")} className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label={pickLang("후원 등급 상태 필터", "Tier status filter")} className="flex flex-wrap gap-1.5">
               {([
                 ["all", pickLang("전체", "All")],
                 ["active", pickLang("공개 중", "Active")],
@@ -306,8 +309,8 @@ function CreatorMembershipPageContent({
                   setTierQuery(next);
                   syncWindowUrl(tierFilter, next);
                 }}
-                placeholder={pickLang("티어명·설명 검색", "Search tier name or description")}
-                aria-label={pickLang("티어명·설명 검색", "Search tier name or description")}
+                placeholder={pickLang("후원 등급 이름·설명 검색", "Search tier name or description")}
+                aria-label={pickLang("후원 등급 이름·설명 검색", "Search tier name or description")}
                 className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg"
               />
             </label>
@@ -332,7 +335,7 @@ function CreatorMembershipPageContent({
           </div>
         ) : filteredTiers.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-fg-3">
-            {pickLang("선택한 조건에 맞는 티어가 없어요.", "No tiers match these filters.")}
+            {pickLang("선택한 조건에 맞는 후원 등급이 없어요.", "No tiers match these filters.")}
           </p>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

@@ -426,7 +426,7 @@ export function MessagesPage() {
     <Container size="wide" className="py-5 sm:py-8">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow text-accent">PRIVATE MESSAGES</p>
+          <p className="eyebrow text-accent">비공개 메시지</p>
           <h1 className="mt-1 text-2xl font-bold sm:text-3xl">메시지</h1>
           <p className="mt-1 text-sm text-fg-2">작품 피드백과 협업 제안을 안전하게 주고받으세요.</p>
         </div>

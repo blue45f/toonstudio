@@ -17,7 +17,13 @@ import { cn } from "@/shared/lib/utils";
 
 const SCOPE = "domains.catalog.ComparePage";
 const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
-const txEn = (source: string): string => translateCurrentStaticSourceText(SCOPE, "en", source);
+
+const RADAR_MINI_POINTS: Record<(typeof COMPARE_RADAR_PRESETS)[number]["id"], string> = {
+  "binge-retention": "12,3 20,9 17,19 8,17 6,10",
+  "worldbuilding-lore": "12,4 17,10 15,18 9,19 4,9",
+  "action-direction": "12,6 20,10 19,19 9,17 7,10",
+  "waitfree-conversion": "12,5 18,9 16,19 6,19 5,9",
+};
 
 type CompareReaLensId =
   | "retention-completion"
@@ -113,9 +119,9 @@ export function ComparePage() {
   }[] = [
     {
       id: "retention-completion",
-      label: bt("완독률·잔존 코호트", "Completion & Retention Cohort"),
+      label: bt("완독률·잔존 구간", "Completion & Retention Cohort"),
       formula: bt(
-        "Naver Webtoon·KakaoPage 회차별 완독률과 정주행 몰입 지표를 최상단에 강조해요.",
+        "네이버 웹툰·카카오페이지 회차별 완독률과 정주행 몰입 지표를 최상단에 강조해요.",
         "Highlights completion rate and binge retention metrics across Naver Webtoon & KakaoPage.",
       ),
     },
@@ -123,7 +129,7 @@ export function ComparePage() {
       id: "binge-velocity",
       label: bt("정주행 가속도 (무료분→유료분)", "Binge Velocity (Wait-Free to Paid)"),
       formula: bt(
-        "Piccoma 기다무·KakaoPage 기준 정주행 몰입과 누적 조회 흐름을 우선 비교해요.",
+        "픽코마 기다무·카카오페이지 기준 정주행 몰입과 누적 조회 흐름을 우선 비교해요.",
         "Prioritizes binge momentum and view volume across Piccoma & KakaoPage formats.",
       ),
     },
@@ -131,15 +137,15 @@ export function ComparePage() {
       id: "global-simulrelease",
       label: bt("글로벌 동시연재·DB 평점 편차", "Global Simulrelease & DB Rating Delta"),
       formula: bt(
-        "AniList·MangaUpdates 기준 별점과 평가 수 지표를 최상단에서 대조해요.",
+        "애니리스트·망가업데이트 기준 별점과 평가 수 지표를 최상단에서 대조해요.",
         "Prioritizes ratings and vote volume across AniList & MangaUpdates references.",
       ),
     },
     {
       id: "superlike-ip-value",
-      label: bt("슈퍼라이크·IP 확장 잠재력", "Super Like & IP Expansion Value"),
+      label: bt("관심 등록·IP 확장 잠재력", "Super Like & IP Expansion Value"),
       formula: bt(
-        "Tapas·Naver 기준 관심 등록과 누적 조회 지표를 중심으로 팬덤 규모를 비교해요.",
+        "타파스·네이버 웹툰 기준 관심 등록과 누적 조회 지표를 중심으로 팬덤 규모를 비교해요.",
         "Prioritizes bookmarks and cumulative views across Tapas & Naver benchmarks.",
       ),
     },
@@ -152,7 +158,7 @@ export function ComparePage() {
   }[] = [
     {
       id: "ep1-to-ep3",
-      label: bt("1~3화 첫인상 훅", "Ep 1–3 First-Hook Window"),
+      label: bt("1~3화 첫인상 도입", "Ep 1–3 First-Hook Window"),
       detail: bt(
         "초기 3화 진입 인상과 초반 몰입 기준",
         "Early 3-episode hook and initial engagement window",
@@ -160,7 +166,7 @@ export function ComparePage() {
     },
     {
       id: "ep10-lock-in",
-      label: bt("10화 유료 전환 락인", "Ep 10 Paid Lock-In Window"),
+      label: bt("10화 유료 전환 구간", "Ep 10 Paid Lock-In Window"),
       detail: bt(
         "무료 회차 이후 계속 읽게 만드는 전환 구간 기준",
         "Free-tier boundary to continued reading conversion window",
@@ -168,7 +174,7 @@ export function ComparePage() {
     },
     {
       id: "season-finale",
-      label: bt("시즌 완결·재열람 코호트", "Season Finale & Re-Read Cohort"),
+      label: bt("시즌 완결·재열람 구간", "Season Finale & Re-Read Cohort"),
       detail: bt(
         "시즌 완독 이후 정주행 만족도와 재열람 기준",
         "Season finale binge satisfaction and re-read window",
@@ -184,7 +190,7 @@ export function ComparePage() {
       <SitePageHeader
         className="mb-5 sm:mb-6"
         icon={Swords}
-        eyebrow={`${txEn("COMPARE")} · ${tx("작품 비교")}`}
+        eyebrow={bt("작품 비교", "COMPARE · STORY COMPARISON")}
         title={tx("두 작품, 맞대보기")}
         description={tx("고민되는 두 작품을 나란히 두고 별점, 조회, 관심, 완독률, 장르까지 비교해 보세요.")}
         art={sitePageHeaderArtFor("/compare")}
@@ -235,9 +241,9 @@ export function ComparePage() {
         <div className="mt-3 grid gap-3 lg:grid-cols-2">
           <div>
             <p className="mb-1.5 text-xs font-semibold text-fg-2">
-              {bt("비교 분석 렌즈", "Comparison Analysis Lens")}
+              {bt("비교 관점", "Comparison Analysis Lens")}
             </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("비교 분석 렌즈", "Comparison Analysis Lens")}>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("비교 관점", "Comparison Analysis Lens")}>
               {lensOptions.map((item) => (
                 <button
                   key={item.id}
@@ -260,9 +266,9 @@ export function ComparePage() {
 
           <div>
             <p className="mb-1.5 text-xs font-semibold text-fg-2">
-              {bt("코호트 측정 구간", "Cohort Measurement Window")}
+              {bt("회차별 구간", "Cohort Measurement Window")}
             </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("코호트 측정 구간", "Cohort Measurement Window")}>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("회차별 구간", "Cohort Measurement Window")}>
               {cohortOptions.map((item) => (
                 <button
                   key={item.id}
@@ -299,7 +305,7 @@ export function ComparePage() {
           {" ("}
           <span>
             {bt(
-              "참고 플랫폼: Naver Webtoon, KakaoPage, Piccoma, AniList, MangaUpdates, Tapas",
+              "참고 플랫폼: 네이버 웹툰, 카카오페이지, 픽코마, 애니리스트, 망가업데이트, 타파스",
               "Reference platforms: Naver Webtoon, KakaoPage, Piccoma, AniList, MangaUpdates, Tapas",
             )}
           </span>
@@ -343,9 +349,26 @@ export function ComparePage() {
                     aria-pressed={radarPresetId === preset.id}
                     data-testid={`compare-rea-preset-${preset.id}`}
                     onClick={() => setRadarPresetId((curr) => (curr === preset.id ? undefined : preset.id))}
-                    className={radarPresetId === preset.id ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent/15 px-3 py-2 font-bold text-accent [word-break:keep-all]" : "inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-2 text-fg-2 [word-break:keep-all]"}
+                    className={radarPresetId === preset.id ? "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent/15 px-3 py-2 font-bold text-accent [word-break:keep-all]" : "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-fg-2 [word-break:keep-all]"}
                   >
-                    {bt(preset.labelKo, preset.labelEn)}
+                    <svg viewBox="0 0 24 24" width="15" height="15" className="shrink-0" aria-hidden="true">
+                      <polygon
+                        points="12,2 21,9 18,20 6,20 3,9"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeOpacity="0.3"
+                        strokeWidth="1.3"
+                      />
+                      <polygon
+                        points={RADAR_MINI_POINTS[preset.id]}
+                        fill="currentColor"
+                        fillOpacity="0.24"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span>{bt(preset.labelKo, preset.labelEn)}</span>
                   </button>
                 ))}
               </div>

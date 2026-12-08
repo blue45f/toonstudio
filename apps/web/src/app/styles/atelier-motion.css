@@ -209,19 +209,16 @@
       transform: none;
     }
 
-    .ink-brush-link:hover::after,
-    .ink-brush-link:focus-visible::after {
+    .ink-brush-link:hover::after {
       transform: scaleX(1);
     }
 
-    .ink-arrow:hover:not(:disabled):not([aria-disabled="true"]) svg:last-child,
-    .ink-arrow:focus-visible:not(:disabled):not([aria-disabled="true"]) svg:last-child {
+    .ink-arrow:hover:not(:disabled):not([aria-disabled="true"]) svg:last-child {
       translate: 3px 0;
       transform: none;
     }
 
-    .rd-v2-card:hover:not(:disabled):not([aria-disabled="true"]) .rd-v2-card-icon > svg:last-child,
-    .rd-v2-card:focus-visible:not(:disabled):not([aria-disabled="true"]) .rd-v2-card-icon > svg:last-child {
+    .rd-v2-card:hover:not(:disabled):not([aria-disabled="true"]) .rd-v2-card-icon > svg:last-child {
       translate: 0 -2px;
       scale: 1.05;
       transform: none;
@@ -231,6 +228,22 @@
       translate: 0 -2px;
       scale: 1.04;
     }
+  }
+
+  /* 키보드 초점은 포인터 정밀도와 무관하게 항상 표시해 터치 겸용 외장 키보드 접근성을 보장한다. */
+  .ink-brush-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  .ink-arrow:focus-visible:not(:disabled):not([aria-disabled="true"]) svg:last-child {
+    translate: 3px 0;
+    transform: none;
+  }
+
+  .rd-v2-card:focus-visible:not(:disabled):not([aria-disabled="true"]) .rd-v2-card-icon > svg:last-child {
+    translate: 0 -2px;
+    scale: 1.05;
+    transform: none;
   }
 
   /* ── 3. Primary CTA 스페큘러 쉬머 글라이드 (transform 전용 GPU 스위프) ── */
@@ -285,15 +298,19 @@
     .fx-domain-sheen:hover:not(:disabled):not([aria-disabled="true"])::after,
     .site-header__create:hover:not(:disabled):not([aria-disabled="true"])::after,
     .site-footer__create:hover:not(:disabled):not([aria-disabled="true"])::after,
-    .rd-clarity-start:hover:not(:disabled):not([aria-disabled="true"])::after,
-    .fx-sheen:focus-visible::after,
-    .fx-domain-sheen:focus-visible::after,
-    .site-header__create:focus-visible::after,
-    .site-footer__create:focus-visible::after,
-    .rd-clarity-start:focus-visible::after {
+    .rd-clarity-start:hover:not(:disabled):not([aria-disabled="true"])::after {
       transform: translate3d(125%, 0, 0);
       transition: transform var(--motion-sheen) var(--ease-out-expo);
     }
+  }
+
+  .fx-sheen:focus-visible::after,
+  .fx-domain-sheen:focus-visible::after,
+  .site-header__create:focus-visible::after,
+  .site-footer__create:focus-visible::after,
+  .rd-clarity-start:focus-visible::after {
+    transform: translate3d(125%, 0, 0);
+    transition: transform var(--motion-sheen) var(--ease-out-expo);
   }
 
   /* ── 4. 탭·토글·접이식 부드러운 전개 (첫 프레임 opacity: 1 유지) ───────── */
@@ -339,9 +356,11 @@
   [popover]:is(:popover-open, .\:popover-open) {
     opacity: 1;
     scale: 1;
+    translate: 0 0;
     transition:
       opacity var(--motion-base) var(--ease-out-expo),
-      scale var(--motion-base) var(--ease-spring-gentle),
+      scale var(--motion-base) var(--ease-spring-snappy),
+      translate var(--motion-base) var(--ease-spring-gentle),
       display var(--motion-base) allow-discrete,
       overlay var(--motion-base) allow-discrete;
   }
@@ -350,7 +369,8 @@
     dialog[open],
     [popover]:is(:popover-open, .\:popover-open) {
       opacity: 0;
-      scale: 0.97;
+      scale: 0.96;
+      translate: 0 6px;
     }
   }
 
@@ -503,7 +523,16 @@
   [role="tab"][aria-selected="true"],
   [role="tab"][aria-selected="true"] > svg:first-child,
   details > summary,
-  details[open] > :not(summary),
+  details[open] > :not(summary) {
+    animation: none !important;
+    transition: none !important;
+    scale: none !important;
+    translate: none !important;
+    rotate: none !important;
+    transform: none !important;
+  }
+
+  /* 모달·팝오버는 모션·배율만 끄고 정적 중앙 정렬용 translate/transform은 유지한다. */
   dialog,
   dialog::backdrop,
   [popover],
@@ -511,9 +540,7 @@
     animation: none !important;
     transition: none !important;
     scale: none !important;
-    translate: none !important;
     rotate: none !important;
-    transform: none !important;
   }
 
   #main-content button {
@@ -578,18 +605,24 @@
   [role="tab"][aria-selected="true"],
   [role="tab"][aria-selected="true"] > svg:first-child,
   details > summary,
-  details[open] > :not(summary),
-  dialog,
-  [popover]
-),
-:root[data-design-theme="contrast"] dialog::backdrop,
-:root[data-design-theme="contrast"] [popover]::backdrop {
+  details[open] > :not(summary)
+) {
   animation: none !important;
   transition: none !important;
   scale: none !important;
   translate: none !important;
   rotate: none !important;
   transform: none !important;
+  box-shadow: none !important;
+}
+
+:root[data-design-theme="contrast"] :is(dialog, [popover]),
+:root[data-design-theme="contrast"] dialog::backdrop,
+:root[data-design-theme="contrast"] [popover]::backdrop {
+  animation: none !important;
+  transition: none !important;
+  scale: none !important;
+  rotate: none !important;
   box-shadow: none !important;
 }
 
@@ -661,7 +694,16 @@
   [role="tab"][aria-selected="true"],
   [role="tab"][aria-selected="true"] > svg:first-child,
   details > summary,
-  details[open] > :not(summary),
+  details[open] > :not(summary) {
+    animation: none !important;
+    transition: none !important;
+    scale: none !important;
+    translate: none !important;
+    rotate: none !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
   dialog,
   dialog::backdrop,
   [popover],
@@ -669,9 +711,7 @@
     animation: none !important;
     transition: none !important;
     scale: none !important;
-    translate: none !important;
     rotate: none !important;
-    transform: none !important;
     box-shadow: none !important;
   }
 

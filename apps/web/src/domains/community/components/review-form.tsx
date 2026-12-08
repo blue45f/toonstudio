@@ -200,7 +200,7 @@ export function ReviewForm({ titleId }: { titleId: string }) {
       <p className="text-xs text-fg-3">
         {loggedIn
           ? "평가는 계정에 저장되어 어느 기기에서나 이어져요."
-          : "평가는 이 브라우저에만 저장돼요 (localStorage). 로그인하면 계정에 동기화돼요."}{" "}
+          : "평가는 지금 쓰시는 브라우저에만 임시 저장돼요. 로그인하면 계정에 동기화돼요."}{" "}
         별점은 {`'`}내 서재{`'`}의 취향 분석에 반영돼요.
       </p>
     </form>

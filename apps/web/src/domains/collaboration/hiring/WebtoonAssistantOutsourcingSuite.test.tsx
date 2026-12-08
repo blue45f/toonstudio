@@ -12,7 +12,7 @@ describe("WebtoonAssistantOutsourcingSuite UI", () => {
     render(<WebtoonAssistantOutsourcingSuite />);
 
     expect(screen.getByTestId("generated-subject-line-preview").textContent).toContain(
-      "[방사_단기외주_선화] 김툰어시 지원서",
+      "[단기외주_선화] 김툰어시 지원서",
     );
 
     fireEvent.change(screen.getByTestId("outsourcing-part-code-select"), {
@@ -23,11 +23,11 @@ describe("WebtoonAssistantOutsourcingSuite UI", () => {
       "식자 전까지의 후보정·원꾸",
     );
     expect(screen.getByTestId("generated-subject-line-preview").textContent).toContain(
-      "[방사_단기외주_후보정·원꾸] 김툰어시 지원서",
+      "[단기외주_후보정·원꾸] 김툰어시 지원서",
     );
   });
 
-  it("초과 컷수 변경 시 실시간 정산 금액을 재계산하고 만화인 헬프데스크 계약 안전 경고를 표시한다", () => {
+  it("초과 컷수 변경 시 실시간 정산 금액을 재계산하고 계약 안전 경고를 표시한다", () => {
     render(<WebtoonAssistantOutsourcingSuite />);
 
     const actualCutInput = screen.getByTestId("actual-cut-count-input");

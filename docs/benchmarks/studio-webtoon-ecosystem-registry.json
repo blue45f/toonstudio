@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-21",
+  "updatedAt": "2026-12-07",
   "purpose": "Focused registry for domestic and international webtoon creation, drawing-assist, 3D production, localization, publishing, and creator-support products. Sources are first-party product pages and REA browser/AST evidence captures; implementation work must reproduce capabilities and workflows without copying proprietary assets, code, models, or trade dress.",
   "products": [
     {
@@ -421,13 +421,18 @@
       "officialUrl": "https://plotr.studio/",
       "watchUrl": "https://plotr.studio/guide/canvas-basics/",
       "priority": "P0",
-      "evidenceAsOf": "2026-11-21",
+      "evidenceAsOf": "2026-12-07",
       "reaEvidenceId": "ev_fcefe1dc67df92e05f7c4e2aa295258c892677bc5644c2e1aece2e9c69063d0a",
       "focus": [
         "selection-reactive-ai-canvas",
+        "mindmap-story-planning",
+        "camera-framing-cuts",
+        "temporal-consistency",
         "three-layer-underpainting-marking",
+        "custom-style-lora",
         "consistency-asset-strip",
         "script-to-cuts",
+        "c2pa-provenance",
         "layered-psd-export",
         "auto-coloring",
         "local-autosave-recovery"
@@ -437,10 +442,11 @@
         "layers-masks",
         "asset-variants",
         "comic-pages-panels",
+        "storyboard-camera-audio",
         "import-export",
         "storage-recovery"
       ],
-      "implementationNotes": "Keep selection-reactive AI canvas controls contextual, isolate 3-layer underpainting (base color, shadow, mask) beneath locked Multiply lineart, and bind reusable character, location, and prop consistency strips with durable local autosave recovery."
+      "implementationNotes": "Keep selection-reactive AI canvas controls contextual, isolate A~F underpainting beneath locked Multiply lineart, bind reusable character/location/prop consistency strips with mindmap-to-cuts continuity, C2PA provenance receipts, and custom style LoRA workflows."
     },
     {
       "id": "manyfast",
@@ -478,11 +484,13 @@
       "officialUrl": "https://plus.tooning.io/",
       "watchUrl": "https://plus.tooning.io/stories/explore",
       "priority": "P0",
-      "evidenceAsOf": "2026-11-21",
+      "evidenceAsOf": "2026-12-07",
       "reaEvidenceId": "ev_9a6b12b28c953e344a0063e7db3e45c01b3c2a14f4b372152de89b9c2a1703ae",
       "focus": [
         "inline-character-background-quick-edit",
         "one-click-resource-cut-generation",
+        "episode-level-authoring",
+        "interactive-stories-branching",
         "three-d-camera-and-pose-presets",
         "collaborative-panel-editor",
         "speech-bubbles",
@@ -496,7 +504,57 @@
         "collaboration-crdt",
         "text-lettering"
       ],
-      "implementationNotes": "Connect story scenes, 3D pose and camera staging, inline character and background quick editing, and one-click resource/cut generation to a shared non-destructive webtoon document."
+      "implementationNotes": "Connect story scenes, episode-by-episode creation switching, interactive stories hub, 3D pose/camera staging, inline character/background quick editing, and one-click resource/cut generation to a shared non-destructive webtoon document."
+    },
+    {
+      "id": "creco",
+      "name": "Creco",
+      "region": "KR",
+      "stage": "venture-startup",
+      "category": "webtoon-production-and-distribution",
+      "officialUrl": "https://creco.so/ko/",
+      "watchUrl": "https://creco.so/ko/pricing/",
+      "priority": "P0",
+      "evidenceAsOf": "2026-12-07",
+      "focus": [
+        "viewer-pin-feedback",
+        "side-by-side-stage-compare",
+        "process-customization",
+        "schedule-timeline",
+        "workload-monitoring",
+        "zero-seat-guest-review",
+        "horizontal-layout-overview"
+      ],
+      "laneHints": [
+        "collaboration-crdt",
+        "quality-delivery",
+        "structured-ai",
+        "storyboard-camera-audio"
+      ],
+      "implementationNotes": "Verified public site, pricing (Free <=3 seats/1 work/15GB/2-way viewer; Pro KRW 18,900/seat/mo <=200 seats/50GB per seat/unlimited parallel & side viewer/AI shading), and 16 GitBook docs (creco-1.gitbook.io/docs). Internalize parallel multi-stage compare viewer (conti/line/lettering/localization), viewer pin redlines, guest view without seat cost, and production telemetry; app.creco.so/ko/sign-in gated behind workspace auth."
+    },
+    {
+      "id": "google-flow",
+      "name": "Google Flow",
+      "region": "US-global",
+      "stage": "major-platform-lab",
+      "category": "ai-storyboard-and-short-drama",
+      "officialUrl": "https://flow.google.com/about",
+      "watchUrl": "https://flow.google.com/about",
+      "priority": "P1",
+      "evidenceAsOf": "2026-12-07",
+      "focus": [
+        "cinematic-camera-control",
+        "scene-builder-continuity",
+        "asset-ingredient-consistency",
+        "shortform-video-export"
+      ],
+      "laneHints": [
+        "storyboard-camera-audio",
+        "structured-ai",
+        "asset-variants"
+      ],
+      "implementationNotes": "Public landing page (/about) verified: AI filmmaking workspace connecting ingredient consistency, camera trajectory controls, and scene continuity transitions into cohesive shortform promos; full logged-in studio awaits user Google OAuth on CDP :9223."
     },
     {
       "id": "abler",

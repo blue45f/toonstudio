@@ -50,7 +50,14 @@ const v = (p: Point) => new T.Vector3(...p);
 
 class Asset {
   private readonly parts = new Map<Material, T.BufferGeometry[]>();
-  constructor(readonly id: string, readonly file: string, readonly anchor: Point) {}
+  readonly id: string;
+  readonly file: string;
+  readonly anchor: Point;
+  constructor(id: string, file: string, anchor: Point) {
+    this.id = id;
+    this.file = file;
+    this.anchor = anchor;
+  }
   add(geometry: T.BufferGeometry, mat: Material, position: Point = [0, 0, 0], rotation: Point = [0, 0, 0], scale: Point = [1, 1, 1]) {
     const matrix = new T.Matrix4().compose(v(position), new T.Quaternion().setFromEuler(new T.Euler(...rotation)), v(scale));
     const transformed = (geometry.index ? geometry.toNonIndexed() : geometry.clone()).applyMatrix4(matrix);

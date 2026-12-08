@@ -190,7 +190,11 @@ describe("그려진 새 문단의 말투·오류 문형", () => {
       />,
     );
     const texts = paragraphs(container);
-    expect(texts).toEqual([STUDIO_BG3D_LENS_SHIFT_SIGN_HELP, STUDIO_BG3D_LENS_SHIFT_USAGE_HELP]);
+    expect(texts).toEqual([
+      "카메라는 그대로 둔 채 화면 틀만 밀어 건물 세로선이 안쪽으로 쓰러지지 않게 바로 세워요.",
+      STUDIO_BG3D_LENS_SHIFT_SIGN_HELP,
+      STUDIO_BG3D_LENS_SHIFT_USAGE_HELP,
+    ]);
     texts.forEach((text, index) => expectCleanCopy(`렌즈 시프트 ${index}`, text));
   });
 

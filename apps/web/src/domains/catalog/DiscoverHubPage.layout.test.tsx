@@ -107,13 +107,13 @@ describe("탐색 허브 작품 우선 배치", () => {
     expect(bottomTools.querySelectorAll("details details")).toHaveLength(0);
     const tools = screen.getByText("더 많은 탐색 도구").closest("details");
     expect(tools?.open).toBe(false);
-    for (const route of ["/search", "/explore", "/recommend", "/ranking", "/calendar", "/random", "/compare", "/library", "/cuts", "/character-chat", "/community", "/research", "/create", "/explore?status=ongoing&sort=popular", "/explore?status=completed&sort=binge", "/explore?minRating=4.5&sort=rating"]) {
+    for (const route of ["/search", "/explore", "/recommend", "/ranking", "/calendar", "/random", "/compare", "/library", "/cuts", "/character-chat", "/community", "/research", "/create", "/explore?status=ongoing&sort=popular", "/explore?status=completed&sort=popular", "/explore?minRating=4.5&sort=rating"]) {
       expect(Array.from(container.querySelectorAll("a")).some((a) => a.getAttribute("href") === route)).toBe(true);
     }
     expect(screen.getByRole("link", { name: "장르·조건" }).closest("details")).toBeNull();
     expect(screen.getByTestId("guide-art").closest("details")).toBe(tools);
     expect(screen.getByTestId("guide-art").closest("details")?.open).toBe(false);
-    expect(screen.getByTestId("vibrant-page-banner-discover").closest("details")).toBe(tools);
+    expect(screen.queryByTestId("vibrant-page-banner-discover")).toBeNull();
   });
   it("장르 바로가기와 전체 장르 출구를 통합 탐색 도구 접기 안에서 보존한다", () => {
     page();

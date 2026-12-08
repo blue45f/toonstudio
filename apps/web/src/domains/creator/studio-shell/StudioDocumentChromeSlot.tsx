@@ -13,11 +13,29 @@ export function StudioDocumentChromeSlot() {
     if (!menu || !editor) return;
     const property = "--studio-immersive-menubar-block";
     const previous = editor.style.getPropertyValue(property);
-    const measure = () => editor.style.setProperty(property, `${Math.ceil(menu.getBoundingClientRect().height) + 12}px`);
+    let lastValue = "";
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      if (editor.hasAttribute("inert") || editor.getAttribute("aria-hidden") === "true") return;
+      const nextValue = `${Math.ceil(menu.getBoundingClientRect().height) + 12}px`;
+      if (nextValue === lastValue) return;
+      lastValue = nextValue;
+      editor.style.setProperty(property, nextValue);
+    };
+    const schedule = () => {
+      if (frame !== 0) return;
+      if (typeof requestAnimationFrame === "function") {
+        frame = requestAnimationFrame(measure);
+        return;
+      }
+      measure();
+    };
     measure();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
     observer?.observe(menu);
     return () => {
+      if (frame !== 0 && typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame);
       observer?.disconnect();
       if (previous) editor.style.setProperty(property, previous);
       else editor.style.removeProperty(property);

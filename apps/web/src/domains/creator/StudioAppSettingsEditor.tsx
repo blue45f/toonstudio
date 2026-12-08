@@ -722,7 +722,7 @@ export function StudioAppSettingsPanel({
                 className="text-xs text-fg-3"
                 data-studio-app-settings-persistence="loading"
               >
-                SQLite/OPFS에서 설정을 확인하고 있어요.
+                저장된 내 설정을 불러오는 중이에요.
               </p>
             ) : (
               <p className="text-xs text-fg-3">

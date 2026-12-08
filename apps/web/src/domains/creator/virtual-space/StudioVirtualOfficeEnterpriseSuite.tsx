@@ -1,6 +1,8 @@
+import { Bot, Building2, Clapperboard, MonitorUp, Presentation, SlidersHorizontal, Users, Vote, type LucideIcon } from "lucide-react";
 import { StudioSpaceScrollRegion } from "./StudioSpaceScrollRegion";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { navigateStudioSpaceTab } from "./studio-space-tab-navigation";
+import { DeskOccupancyGridSvg, SpatialSoundIsolationConeSvg, VirtualOfficeStudioBanner } from "./VirtualOfficeVisualDiagrams";
 import { StudioVirtualOfficeHolisticMasterPanel } from "./StudioVirtualOfficeHolisticMasterPanel";
 import { StudioVirtualOfficePairingXrPanel } from "./StudioVirtualOfficePairingXrPanel";
 import { StudioVirtualOfficeSpatialCanvasHud } from "./StudioVirtualOfficeSpatialCanvasHud";
@@ -41,15 +43,16 @@ type EnterpriseSuiteTabId =
 const SUITE_TABS: readonly {
   readonly id: EnterpriseSuiteTabId;
   readonly labelKo: string;
+  readonly icon: LucideIcon;
 }[] = [
-  { id: "spatial-floors-knock-audio", labelKo: "층 이동·회의실" },
-  { id: "ai-agents-memory-mcp", labelKo: "작업 배정·회의 기록" },
-  { id: "dcc-presence-aikido-multishare", labelKo: "작업 상태, 메모, 화면 공유" },
-  { id: "host-canvas-pulse-matrix", labelKo: "참가자 관리·자료 고정" },
-  { id: "pairing-xr-floor-coaching", labelKo: "작업 페어링·방문자 안내" },
-  { id: "stage-sprint-holo-lounge", labelKo: "발표 준비, 품평, 집중 시간" },
-  { id: "warroom-async-stage", labelKo: "투표·컷 의견·상영" },
-  { id: "holistic-master-command", labelKo: "발표, 일정, 공간 설정" },
+  { id: "spatial-floors-knock-audio", labelKo: "층 이동·회의실", icon: Building2 },
+  { id: "ai-agents-memory-mcp", labelKo: "작업 배정·회의 기록", icon: Bot },
+  { id: "dcc-presence-aikido-multishare", labelKo: "작업 상태, 메모, 화면 공유", icon: MonitorUp },
+  { id: "host-canvas-pulse-matrix", labelKo: "참가자 관리·자료 고정", icon: Users },
+  { id: "pairing-xr-floor-coaching", labelKo: "작업 페어링·방문자 안내", icon: Presentation },
+  { id: "stage-sprint-holo-lounge", labelKo: "발표 준비, 품평, 집중 시간", icon: Clapperboard },
+  { id: "warroom-async-stage", labelKo: "투표·컷 의견·상영", icon: Vote },
+  { id: "holistic-master-command", labelKo: "발표, 일정, 공간 설정", icon: SlidersHorizontal },
 ];
 
 export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualOfficeEnterpriseSuiteProps) {
@@ -231,17 +234,29 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
           </span>}
         </div>
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="사무실 운영 도구">
-          {SUITE_TABS.map((tab) => (
-            <button
-              key={tab.id} type="button" role="tab" id={`${navigationId}-${tab.id}`} aria-selected={activeTab === tab.id} aria-controls={`${navigationId}-panel`}
-              tabIndex={activeTab === tab.id ? 0 : -1} onKeyDown={navigateStudioSpaceTab}
-              onClick={() => setActiveTab(tab.id)}
-              className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${activeTab === tab.id ? "border-accent bg-accent-soft font-semibold text-accent shadow-xs" : "border-line bg-panel text-fg-2 hover:text-fg"}`}
-            >
-              {tab.labelKo}
-            </button>
-          ))}
+          {SUITE_TABS.map((tab) => {
+            const TabIcon = tab.icon;
+            return (
+              <button
+                key={tab.id} type="button" role="tab" id={`${navigationId}-${tab.id}`} aria-selected={activeTab === tab.id} aria-controls={`${navigationId}-panel`}
+                tabIndex={activeTab === tab.id ? 0 : -1} onKeyDown={navigateStudioSpaceTab}
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${activeTab === tab.id ? "border-accent bg-accent-soft font-semibold text-accent shadow-xs" : "border-line bg-panel text-fg-2 hover:text-fg"}`}
+              >
+                <TabIcon className="size-3.5 shrink-0" aria-hidden="true" />{tab.labelKo}
+              </button>
+            );
+          })}
         </div>
+        <VirtualOfficeStudioBanner
+          activeFloorBadge={currentSelfFloorId}
+          roomCount={buildingState.rooms.length}
+          lockedRoomCount={buildingState.rooms.filter((r) => r.locked).length}
+          voiceGainPct={Math.round(voiceConeResult.gain * 100)}
+          megaphoneActive={megaphoneActive}
+          screenShareCount={enterpriseState.screenShareSlots.length}
+          maxScreenShares={MAX_SIMULTANEOUS_SCREEN_SHARE_SLOTS}
+        />
       </header>
       <StudioVirtualOfficeSpatialCanvasHud onNavigateToTab={(tabId, msg) => { setActiveTab(tabId); setStatusNotice(msg); }} />
 
@@ -262,14 +277,17 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                     key={floor.id}
                     type="button"
                     onClick={() => handleElevatorFloorMove(floor.id)}
-                    className={`rounded border px-2.5 py-1 text-xs font-medium ${
-                      currentSelfFloorId === floor.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg"
-                    }`}
+                    className={`rounded border px-2.5 py-1 text-xs font-medium ${currentSelfFloorId === floor.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg"}`}
                   >
                     {floor.badgeText} 이동 ({floor.nameKo})
                   </button>
                 ))}
               </div>
+              <DeskOccupancyGridSvg
+                rooms={buildingState.rooms.map((room) => ({
+                  id: room.id, label: room.nameKo, occupied: room.occupantIds.length, capacity: room.capacity, locked: room.locked,
+                }))}
+              />
               <StudioSpaceScrollRegion aria-labelledby={floorTableRegionLabelId} className="overflow-x-auto rounded border border-line bg-card">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
@@ -312,58 +330,27 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
               <div className="space-y-2 rounded border border-line bg-card p-2.5">
                 <label className="block text-xs font-medium" htmlFor="knock-message-input">잠긴 회의실(3F 스포일러 보안 콘티실) 노크 메시지</label>
                 <div className="flex gap-1.5">
-                  <input
-                    id="knock-message-input"
-                    type="text"
-                    value={knockMessageDraft}
-                    onChange={(e) => setKnockMessageDraft(e.target.value)}
-                    onKeyDown={handleKnockInputKeyDown}
-                    className="flex-1 rounded border border-line bg-panel px-2 py-1 text-xs"
-                  />
+                  <input id="knock-message-input" type="text" value={knockMessageDraft} onChange={(e) => setKnockMessageDraft(e.target.value)} onKeyDown={handleKnockInputKeyDown} className="flex-1 rounded border border-line bg-panel px-2 py-1 text-xs" />
                   <button type="button" onClick={handleSubmitKnock} className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent">노크하기</button>
                 </div>
                 <ul className="space-y-1.5 text-xs">
                   {buildingState.knockQueue.map((knock) => (
                     <li key={knock.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-panel p-2">
-                      <div>
-                        <strong>{knock.requesterName}</strong> · <span className="text-fg-2">{knock.messageKo}</span>{" "}
-                        <span className="rounded border border-line px-1.5 py-0.5 text-xs">상태: {knock.status}</span>
-                      </div>
+                      <div><strong>{knock.requesterName}</strong> · <span className="text-fg-2">{knock.messageKo}</span> <span className="rounded border border-line px-1.5 py-0.5 text-xs">상태: {knock.status}</span></div>
                       {knock.status === "pending" ? (
                         <div className="flex gap-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setBuildingState((prev) => resolveRoomKnock(prev, knock.id, "approved", "creator-edit-sora", Date.now()));
-                              setStatusNotice(`${knock.requesterName}님의 노크 입장을 승인했어요.`);
-                            }}
-                            className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs text-accent"
-                          >
-                            입장 승인
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setBuildingState((prev) => resolveRoomKnock(prev, knock.id, "wait-5m", "creator-edit-sora", Date.now()))}
-                            className="rounded border border-line bg-card px-2 py-0.5 text-xs"
-                          >
-                            5분 대기 안내
-                          </button>
+                          <button type="button" onClick={() => { setBuildingState((prev) => resolveRoomKnock(prev, knock.id, "approved", "creator-edit-sora", Date.now())); setStatusNotice(`${knock.requesterName}님의 노크 입장을 승인했어요.`); }} className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs text-accent">입장 승인</button>
+                          <button type="button" onClick={() => setBuildingState((prev) => resolveRoomKnock(prev, knock.id, "wait-5m", "creator-edit-sora", Date.now()))} className="rounded border border-line bg-card px-2 py-0.5 text-xs">5분 대기 안내</button>
                         </div>
                       ) : null}
                     </li>
                   ))}
                 </ul>
               </div>
-
               <div className="space-y-2 rounded border border-line bg-card p-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-medium" htmlFor="shoulder-tap-reason">동료 어깨 톡(Shoulder Tap) 사유</label>
-                  <select
-                    id="shoulder-tap-reason"
-                    value={shoulderTapReason}
-                    onChange={(e) => setShoulderTapReason(e.target.value as StudioShoulderTapReasonCategory)}
-                    className="rounded border border-line bg-panel px-2 py-1 text-xs"
-                  >
+                  <select id="shoulder-tap-reason" value={shoulderTapReason} onChange={(e) => setShoulderTapReason(e.target.value as StudioShoulderTapReasonCategory)} className="rounded border border-line bg-panel px-2 py-1 text-xs">
                     <option value="conte-confirm">콘티 연출 확인</option>
                     <option value="layer-missing">PSD 레이어 누락 문의</option>
                     <option value="color-guide">채색 LUT 가이드</option>
@@ -371,29 +358,11 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                   </select>
                 </div>
                 <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    aria-label="어깨 톡 메시지"
-                    value={shoulderTapMessage}
-                    onChange={(e) => setShoulderTapMessage(e.target.value)}
-                    className="flex-1 rounded border border-line bg-panel px-2 py-1 text-xs"
-                  />
+                  <input type="text" aria-label="어깨 톡 메시지" value={shoulderTapMessage} onChange={(e) => setShoulderTapMessage(e.target.value)} className="flex-1 rounded border border-line bg-panel px-2 py-1 text-xs" />
                   <button
                     type="button"
                     onClick={() => {
-                      setBuildingState((prev) =>
-                        sendShoulderTap(prev, {
-                          id: `tap-${Date.now()}`,
-                          fromId: "creator-self",
-                          fromName: "수석 배경 아티스트",
-                          toId: "creator-art-jun",
-                          toName: "준 작가",
-                          targetStatus: "focusing",
-                          reasonCategory: shoulderTapReason,
-                          messageKo: shoulderTapMessage,
-                          nowMs: Date.now(),
-                        }),
-                      );
+                      setBuildingState((prev) => sendShoulderTap(prev, { id: `tap-${Date.now()}`, fromId: "creator-self", fromName: "수석 배경 아티스트", toId: "creator-art-jun", toName: "준 작가", targetStatus: "focusing", reasonCategory: shoulderTapReason, messageKo: shoulderTapMessage, nowMs: Date.now() }));
                       setStatusNotice("준 작가에게 어깨 톡(Shoulder Tap)을 보냈어요.");
                     }}
                     className="rounded border border-line bg-panel px-2.5 py-1 text-xs font-medium"
@@ -401,11 +370,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                     어깨 톡 전송
                   </button>
                 </div>
-                {buildingState.shoulderTaps.length > 0 ? (
-                  <p className="text-xs text-fg-2">
-                    최근 전송: <strong>{buildingState.shoulderTaps[0]?.toName}</strong> — 전달 방식: <span>{buildingState.shoulderTaps[0]?.deliveryMode}</span>
-                  </p>
-                ) : null}
+                {buildingState.shoulderTaps.length > 0 ? <p className="text-xs text-fg-2">최근 전송: <strong>{buildingState.shoulderTaps[0]?.toName}</strong> — 전달 방식: <span>{buildingState.shoulderTaps[0]?.deliveryMode}</span></p> : null}
               </div>
             </div>
           </div>
@@ -493,14 +458,18 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
               <h4 className="text-xs font-semibold">지향성 음성 콘(Directional Voice Cone) & 다층 분리 채팅</h4>
               <div className="space-y-2 rounded border border-line bg-card p-2.5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    화자 시선 각도: <strong className="tabular-nums">{speakerHeadingDeg}°</strong> · 청자 거리:{" "}
-                    <strong className="tabular-nums">{voiceConeResult.distancePx}px</strong>
-                  </span>
+                  <span>화자 시선 각도: <strong className="tabular-nums">{speakerHeadingDeg}°</strong> · 청자 거리: <strong className="tabular-nums">{voiceConeResult.distancePx}px</strong></span>
                   <span className="rounded border border-line bg-panel px-2 py-0.5 font-semibold tabular-nums">
                     최종 음향 게인: {Math.round(voiceConeResult.gain * 100)}% ({voiceConeResult.inFrontCone ? "정면 콘 내부" : "후방 감쇠 적용"})
                   </span>
                 </div>
+                <SpatialSoundIsolationConeSvg
+                  headingDeg={speakerHeadingDeg}
+                  distancePx={voiceConeResult.distancePx}
+                  gainPct={Math.round(voiceConeResult.gain * 100)}
+                  inFrontCone={voiceConeResult.inFrontCone}
+                  megaphoneActive={megaphoneActive}
+                />
                 <div className="flex flex-wrap gap-1.5">
                   <button type="button" onClick={() => setSpeakerHeadingDeg(0)} className="rounded border border-line bg-panel px-2 py-1 text-xs">정면 응시 (0°)</button>
                   <button type="button" onClick={() => setSpeakerHeadingDeg(180)} className="rounded border border-line bg-panel px-2 py-1 text-xs">뒤돌아보기 (180° 후방 감쇠)</button>
@@ -942,18 +911,10 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
           </div>
         </div>
       ) : null}
-      {activeTab === "pairing-xr-floor-coaching" ? (
-        <StudioVirtualOfficePairingXrPanel />
-      ) : null}
-      {activeTab === "stage-sprint-holo-lounge" ? (
-        <StudioVirtualOfficeStageSprintHoloPanel />
-      ) : null}
-      {activeTab === "warroom-async-stage" ? (
-        <StudioVirtualOfficeWarroomAsyncStagePanel />
-      ) : null}
-      {activeTab === "holistic-master-command" ? (
-        <StudioVirtualOfficeHolisticMasterPanel onBannerChange={setStatusNotice} />
-      ) : null}
+      {activeTab === "pairing-xr-floor-coaching" ? <StudioVirtualOfficePairingXrPanel /> : null}
+      {activeTab === "stage-sprint-holo-lounge" ? <StudioVirtualOfficeStageSprintHoloPanel /> : null}
+      {activeTab === "warroom-async-stage" ? <StudioVirtualOfficeWarroomAsyncStagePanel /> : null}
+      {activeTab === "holistic-master-command" ? <StudioVirtualOfficeHolisticMasterPanel onBannerChange={setStatusNotice} /> : null}
       </div>
     </section>
   );

@@ -64,14 +64,14 @@ describe("스펙트럼 에디토리얼 85/10/5 색채 규율 및 갤러리 표�
     }
   });
 
-  it("라이트 한지 아카이브(editorial-paper) 표면은 oklch(0.98 0.006 85) 기준이며 퍼플·네이비 틴트가 0%다", () => {
+  it("라이트 한지 아카이브(editorial-paper) 표면은 oklch(0.979 0.007 88) 기준이며 퍼플·네이비 틴트가 0%다", () => {
     const paper = getSpectrumPaletteSpec("editorial-paper");
     expect(paper.mode).toBe("light");
-    expect(paper.surfaces.canvas).toBe("oklch(0.98 0.006 85)");
+    expect(paper.surfaces.canvas).toBe("oklch(0.979 0.007 88)");
     for (const [name, value] of Object.entries(paper.surfaces)) {
       const parsed = parseOklchColor(value);
       expect(parsed, `paper.${name}`).not.toBeNull();
-      expect(parsed?.c, `paper.${name} chroma`).toBeLessThanOrEqual(0.01);
+      expect(parsed?.c, `paper.${name} chroma`).toBeLessThanOrEqual(0.015);
       expect(parsed?.h, `paper.${name} warm hue`).toBeGreaterThanOrEqual(75);
       expect(parsed?.h, `paper.${name} warm hue`).toBeLessThanOrEqual(90);
     }

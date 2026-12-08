@@ -97,9 +97,14 @@ export function CreatorMentorChatPanel() {
               <li key={topic} className="rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-2">{topic}</li>
             ))}
           </ul>
-          <Link href="/settings/ai" className="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-            AI 연결 설정 열기 (/settings/ai)
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/settings/ai" className="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              개인 AI 연결 설정 열기
+            </Link>
+            <p className="text-xs text-fg-3 [word-break:keep-all]">
+              개인 API 키는 내 브라우저 기기에만 저장되며 외부에 공유되지 않아요.
+            </p>
+          </div>
         </div>
       ) : (
         <>

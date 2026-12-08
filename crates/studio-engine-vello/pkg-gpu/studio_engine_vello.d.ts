@@ -40,6 +40,12 @@ export function fabric_device_handle(): any;
 export function fit_polyline_json(points: Float64Array, closed: boolean, accuracy: number): string;
 
 /**
+ * Batch-lays out horizontal and vertical webtoon speech balloons, auto safe-zone
+ * margins, outer-contour tail anchors, and deterministic snapshot digests.
+ */
+export function layout_balloon_batch_json(items_json: string, font_bytes?: Uint8Array | null): string;
+
+/**
  * Probes WebGPU adapter availability. Resolves with a JSON string:
  * `{"supported":true,"adapter":{...},"engine":"..."}` or
  * `{"supported":false,"reason":"..."}`. Never rejects — probing is the one
@@ -114,6 +120,12 @@ export function shape_text_json(text: string, font_bytes: Uint8Array, font_size:
  */
 export function shape_text_vertical_json(text: string, font_bytes: Uint8Array, font_size: number, max_height_px: number): string;
 
+/**
+ * Audits an authored SVG document for webtoon balloon/SFX export safety and
+ * transparent background status, returning JSON `SvgSafetyAuditReport`.
+ */
+export function verify_svg_safety_json(svg_source: string): string;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
@@ -124,6 +136,7 @@ export interface InitOutput {
     readonly fabric_device_adopted: () => number;
     readonly fabric_device_handle: () => any;
     readonly fit_polyline_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly layout_balloon_batch_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly probe_webgpu: () => any;
     readonly render_lottie_gpu_json: (a: number, b: number, c: number, d: number, e: number) => any;
     readonly render_scene_gpu_json: (a: number, b: number) => any;
@@ -134,11 +147,12 @@ export interface InitOutput {
     readonly render_svg_gpu_json: (a: number, b: number, c: number, d: number) => any;
     readonly shape_text_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly shape_text_vertical_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
-    readonly wasm_bindgen_97b6462947e70830___convert__closures_____invoke___js_sys_f35c2ffa4b5013db___Function_fn_wasm_bindgen_97b6462947e70830___JsValue_____wasm_bindgen_97b6462947e70830___sys__Undefined___js_sys_f35c2ffa4b5013db___Function_fn_wasm_bindgen_97b6462947e70830___JsValue_____wasm_bindgen_97b6462947e70830___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
-    readonly wasm_bindgen_97b6462947e70830___convert__closures_____invoke___wasm_bindgen_97b6462947e70830___JsValue__core_7d5f0a2ba6a62c33___result__Result_____wasm_bindgen_97b6462947e70830___JsError___true_: (a: number, b: number, c: any) => [number, number];
-    readonly wasm_bindgen_97b6462947e70830___convert__closures_____invoke___wasm_bindgen_97b6462947e70830___sys__JsNullable_wgpu_2acbb9864c2a36d3___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_7d5f0a2ba6a62c33___result__Result_____wasm_bindgen_97b6462947e70830___JsError___true_: (a: number, b: number, c: any) => [number, number];
-    readonly wasm_bindgen_97b6462947e70830___convert__closures_____invoke___wasm_bindgen_97b6462947e70830___sys__JsNullable_wgpu_2acbb9864c2a36d3___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_7d5f0a2ba6a62c33___result__Result_____wasm_bindgen_97b6462947e70830___JsError___true__19: (a: number, b: number, c: any) => [number, number];
-    readonly wasm_bindgen_97b6462947e70830___convert__closures_____invoke___wasm_bindgen_97b6462947e70830___sys__JsNullable_wgpu_2acbb9864c2a36d3___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_7d5f0a2ba6a62c33___result__Result_____wasm_bindgen_97b6462947e70830___JsError___true__20: (a: number, b: number, c: any) => [number, number];
+    readonly verify_svg_safety_json: (a: number, b: number) => [number, number, number, number];
+    readonly wasm_bindgen_5340ae09d816936f___convert__closures_____invoke___js_sys_220b4d74f182651a___Function_fn_wasm_bindgen_5340ae09d816936f___JsValue_____wasm_bindgen_5340ae09d816936f___sys__Undefined___js_sys_220b4d74f182651a___Function_fn_wasm_bindgen_5340ae09d816936f___JsValue_____wasm_bindgen_5340ae09d816936f___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
+    readonly wasm_bindgen_5340ae09d816936f___convert__closures_____invoke___wasm_bindgen_5340ae09d816936f___JsValue__core_7d5f0a2ba6a62c33___result__Result_____wasm_bindgen_5340ae09d816936f___JsError___true_: (a: number, b: number, c: any) => [number, number];
+    readonly wasm_bindgen_5340ae09d816936f___convert__closures_____invoke___wasm_bindgen_5340ae09d816936f___sys__JsNullable_wgpu_83cdacb84e534a79___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_7d5f0a2ba6a62c33___result__Result_____wasm_bindgen_5340ae09d816936f___JsError___true_: (a: number, b: number, c: any) => [number, number];
+    readonly wasm_bindgen_5340ae09d816936f___convert__closures_____invoke___wasm_bindgen_5340ae09d816936f___sys__JsNullable_wgpu_83cdacb84e534a79___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_7d5f0a2ba6a62c33___result__Result_____wasm_bindgen_5340ae09d816936f___JsError___true__21: (a: number, b: number, c: any) => [number, number];
+    readonly wasm_bindgen_5340ae09d816936f___convert__closures_____invoke___wasm_bindgen_5340ae09d816936f___sys__JsNullable_wgpu_83cdacb84e534a79___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_7d5f0a2ba6a62c33___result__Result_____wasm_bindgen_5340ae09d816936f___JsError___true__22: (a: number, b: number, c: any) => [number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_exn_store: (a: number) => void;

@@ -253,22 +253,22 @@ function createArchitecturalTileTexture(
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, 256, 256);
 
-  ctx.strokeStyle = subLineHex;
-  ctx.lineWidth = 2;
-  for (let i = 64; i < 256; i += 64) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i, 256);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, i);
-    ctx.lineTo(256, i);
-    ctx.stroke();
+  // 이음새·격자 줄눈 없이 은은한 테라조/석재 미네랄 질감만 남긴다.
+  ctx.globalAlpha = 0.14;
+  ctx.fillStyle = subLineHex;
+  for (let i = 0; i < 96; i += 1) {
+    const px = ((i * 73 + 19) % 250);
+    const py = ((i * 137 + 41) % 250);
+    ctx.fillRect(px, py, 3, 2);
   }
-
-  ctx.strokeStyle = lineHex;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(1.5, 1.5, 253, 253);
+  ctx.globalAlpha = 0.1;
+  ctx.fillStyle = lineHex;
+  for (let i = 0; i < 48; i += 1) {
+    const px = ((i * 109 + 53) % 250);
+    const py = ((i * 61 + 89) % 250);
+    ctx.fillRect(px, py, 2, 2);
+  }
+  ctx.globalAlpha = 1;
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;

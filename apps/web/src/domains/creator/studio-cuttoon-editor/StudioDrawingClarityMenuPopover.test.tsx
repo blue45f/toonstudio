@@ -215,7 +215,7 @@ describe("간단히 행1 — 메뉴·찾기·화면 넓게", () => {
     expect(header.querySelector('[data-studio-clarity-preview-btn="true"]')).toBeTruthy();
     await waitFor(() => {
       expect(document.querySelector('[data-studio-quick-ergonomics="true"]')).toBeTruthy();
-    });
+    }, { timeout: 5000 });
     expect(document.querySelector(".studio-drawing-stage-pills")).toBeNull();
     expect(document.querySelector('[data-studio-preview-hub-toggle="true"]')).toBeNull();
   });

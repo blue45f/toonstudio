@@ -155,7 +155,7 @@ describe("전용 경로 무대 적용 (웨이브 19 — 무대 골격 일반화)
     expect(container.querySelector(".resource-masthead")).toBeNull();
     const stage = screen.getByRole("region", { name: "자료 제공처 소개" });
     expect(stage.querySelector<HTMLImageElement>("img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/rijksmuseum.webp");
-    expect(stage.contains(screen.getByRole("heading", { name: "Rijksmuseum 고증 자료실" }))).toBe(true);
+    expect(stage.contains(screen.getByRole("heading", { name: "릭스미술관 고증 자료실" }))).toBe(true);
     expect(stage.textContent).toContain("현재 제공처");
     expect(stage.textContent).toContain("가입·키 없이 즉시 검색");
     expect(stage.querySelector('[data-resource-source-info] a[href="/research"]')).toBeTruthy();

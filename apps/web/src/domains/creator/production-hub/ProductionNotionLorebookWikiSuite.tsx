@@ -256,20 +256,20 @@ export function ProductionNotionLorebookWikiSuite() {
 
   return (
     <section
-      aria-label="노션형 작품 설정집, 시놉시스, 인물 관계도, 캐릭터 시트 아카이브"
+      aria-label="작품 설정집, 전체 줄거리, 인물 관계도, 캐릭터 시트 아카이브"
       className="rounded-3xl border border-line bg-card p-5 shadow-sm space-y-5"
     >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent">
             <BookOpenText className="size-4" aria-hidden="true" />
-            Notion Lorebook · Character Matrix &amp; Synced Wiki
+            작품 설정집 · 인물 관계도 &amp; 공용 설정
           </div>
           <h3 className="mt-1 text-xl font-bold text-fg">
-            작품 설정집 · 시놉시스 · 양방향 인물 관계도 &amp; 캐릭터 시트 아카이브
+            작품 설정집 · 전체 줄거리 · 양방향 인물 관계도 &amp; 캐릭터 시트
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
-            세계관 설정, 인물 관계도(양방향 대칭 릴레이션), 캐릭터 시트 이미지·컬러칩, 회차 간 동기화 블록(`Synced Block`)을 팀원들과 실시간 공유해요.
+            세계관 설정, 인물 관계도(양방향 연결), 캐릭터 시트 이미지·컬러칩, 회차 간 공용 설정 블록을 팀원들과 실시간 공유해요.
           </p>
         </div>
 
@@ -442,7 +442,7 @@ export function ProductionNotionLorebookWikiSuite() {
         <div className="rounded-2xl border border-line bg-panel p-4 space-y-3">
           <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg">
             <GitCompareArrows className="size-4 text-accent" aria-hidden="true" />
-            양방향 인물 관계도 매트릭스 (`AssociationRelationStore`)
+            양방향 인물 관계도 매트릭스
           </h4>
           <p className="text-xs text-fg-2">
             선택된 <strong>{selectedCharacter.name}</strong> 기준 정방향·역방향 대칭 미러링 관계예요.
@@ -578,7 +578,7 @@ export function ProductionNotionLorebookWikiSuite() {
           <div className="flex items-center justify-between gap-2">
             <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg">
               <RefreshCw className="size-4 text-accent" aria-hidden="true" />
-              노션 동기화 블록 (`transclusion_container`)
+              공용 설정 블록 (전 회차 자동 반영)
             </h4>
             <select
               aria-label="편집할 동기화 블록 선택"
@@ -599,7 +599,7 @@ export function ProductionNotionLorebookWikiSuite() {
             </select>
           </div>
           <p className="text-xs text-fg-2">
-            원본 설정 블록을 한 번 수정하면 이 블록을 임베드(`transclusion_reference`)한 모든 회차 시놉시스와 캐릭터 시트에 실시간 반영돼요.
+            원본 설정 블록을 한 번 수정하면 이 설정을 불러온 모든 회차 줄거리와 캐릭터 시트에 실시간 반영돼요.
           </p>
           <textarea
             aria-label="동기화 블록 원본 내용"

@@ -147,14 +147,14 @@ export function ProductIntentStart({ headingId = "product-intent-title" }: { hea
       <aside>
         <div className="cf-intent-recent">
           <p><Clock3 size={16} aria-hidden="true" />{copy.recent}</p>
-          <Link className="cf-recent-card" href={recent?.href ?? "/studio"}>
+          <Link className="cf-recent-card grid gap-1.5" href={recent?.href ?? "/studio"}>
             <strong>{recent ? creatorDestinationLabel(recent.id, locale) : copy.fallback}</strong>
             <span>{recent ? creatorRecentDestinationDescription(recent, locale) : copy.fallbackBody}</span>
             {recent && now > 0 ? <small>{formatCreatorRelativeTime(recent.visitedAt, locale, now)}</small> : null}
             {recent ? <WorkflowTrustBadge state="resume-ready" locale={locale} className="w-fit" /> : null}
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
-          <Link className="cf-link" href="/studio">
+          <Link className="cf-link inline-flex min-h-11 items-center gap-1.5" href="/studio">
             {copy.all}
             <ArrowRight size={15} aria-hidden="true" />
           </Link>

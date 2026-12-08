@@ -121,3 +121,16 @@ export function decodeStudioLiveP2pInkFrame(data: ArrayBuffer): Record<string, u
   }
   return header;
 }
+
+/** Beyond full-mesh ICE, server-relay fanout supports collaborative rooms up to 50 artists. */
+export const STUDIO_LIVE_SERVER_FANOUT_MAX_PEERS = 50;
+
+export function escalateOverflowPeerToServerRelay(
+  sessionId: string,
+  meshPeerCount: number,
+  relayPeerSessionIds: Set<string>,
+): void {
+  if (meshPeerCount + relayPeerSessionIds.size < STUDIO_LIVE_SERVER_FANOUT_MAX_PEERS) {
+    relayPeerSessionIds.add(sessionId);
+  }
+}

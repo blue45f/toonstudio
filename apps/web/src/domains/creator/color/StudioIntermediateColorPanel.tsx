@@ -139,9 +139,6 @@ export function StudioIntermediateColorPanel({
         <div className="flex items-center gap-1.5 min-w-0">
           <Grid size={14} className="text-accent shrink-0" aria-hidden />
           <span className="font-semibold truncate text-fg">중간색 (Intermediate Color)</span>
-          <span className="px-1 py-0.2 text-xs rounded font-semibold bg-accent/15 text-accent border border-accent/30 shrink-0">
-            CSP
-          </span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
@@ -166,11 +163,11 @@ export function StudioIntermediateColorPanel({
                 )}
                 title={
                   space === "oklab"
-                    ? "지각 균일 OKLab 양선형 보간 (채도 탁해짐 방지)"
-                    : "표준 sRGB 선형 보간"
+                    ? "OKLab: 중간 톤이 탁해지지 않고 자연스럽게 섞여요"
+                    : "sRGB: 화면 RGB 수치를 직선으로 섞어요"
                 }
               >
-                {space === "oklab" ? "OKLab" : "sRGB"}
+                {space === "oklab" ? "자연 섞임 (OKLab)" : "직선 섞임 (sRGB)"}
               </button>
             ))}
           </div>
@@ -227,13 +224,13 @@ export function StudioIntermediateColorPanel({
               />
               <span className="block size-full [forced-color-adjust:none]" style={{ background: corners.c00 }} />
             </label>
-            <span className="text-fg-2 text-xs">좌상 (C00)</span>
+            <span className="text-fg-2 text-xs">왼쪽 위</span>
           </div>
           <button
             type="button"
             onClick={() => handleSetCornerToActive("c00")}
             className="text-xs text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
-            title="현재 선택된 색으로 좌상단 코너 설정"
+            title="현재 선택된 색으로 왼쪽 위 모서리 설정"
           >
             현재색
           </button>
@@ -248,17 +245,17 @@ export function StudioIntermediateColorPanel({
                 value={corners.c10}
                 onChange={(e) => handleUpdateCorner("c10", e.target.value)}
                 className="absolute inset-0 opacity-0 cursor-pointer size-full"
-                aria-label="우상단 코너 색상"
+                aria-label="오른쪽 위 모서리 색상"
               />
               <span className="block size-full [forced-color-adjust:none]" style={{ background: corners.c10 }} />
             </label>
-            <span className="text-fg-2 text-xs">우상 (C10)</span>
+            <span className="text-fg-2 text-xs">오른쪽 위</span>
           </div>
           <button
             type="button"
             onClick={() => handleSetCornerToActive("c10")}
             className="text-xs text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
-            title="현재 선택된 색으로 우상단 코너 설정"
+            title="현재 선택된 색으로 오른쪽 위 모서리 설정"
           >
             현재색
           </button>
@@ -273,17 +270,17 @@ export function StudioIntermediateColorPanel({
                 value={corners.c01}
                 onChange={(e) => handleUpdateCorner("c01", e.target.value)}
                 className="absolute inset-0 opacity-0 cursor-pointer size-full"
-                aria-label="좌하단 코너 색상"
+                aria-label="왼쪽 아래 모서리 색상"
               />
               <span className="block size-full [forced-color-adjust:none]" style={{ background: corners.c01 }} />
             </label>
-            <span className="text-fg-2 text-xs">좌하 (C01)</span>
+            <span className="text-fg-2 text-xs">왼쪽 아래</span>
           </div>
           <button
             type="button"
             onClick={() => handleSetCornerToActive("c01")}
             className="text-xs text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
-            title="현재 선택된 색으로 좌하단 코너 설정"
+            title="현재 선택된 색으로 왼쪽 아래 모서리 설정"
           >
             현재색
           </button>
@@ -298,17 +295,17 @@ export function StudioIntermediateColorPanel({
                 value={corners.c11}
                 onChange={(e) => handleUpdateCorner("c11", e.target.value)}
                 className="absolute inset-0 opacity-0 cursor-pointer size-full"
-                aria-label="우하단 코너 색상"
+                aria-label="오른쪽 아래 모서리 색상"
               />
               <span className="block size-full [forced-color-adjust:none]" style={{ background: corners.c11 }} />
             </label>
-            <span className="text-fg-2 text-xs">우하 (C11)</span>
+            <span className="text-fg-2 text-xs">오른쪽 아래</span>
           </div>
           <button
             type="button"
             onClick={() => handleSetCornerToActive("c11")}
             className="text-xs text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
-            title="현재 선택된 색으로 우하단 코너 설정"
+            title="현재 선택된 색으로 오른쪽 아래 모서리 설정"
           >
             현재색
           </button>

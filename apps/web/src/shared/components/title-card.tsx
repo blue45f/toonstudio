@@ -45,12 +45,39 @@ function StretchedTitleLink({
   title: Title;
   posterRef: RefObject<HTMLDivElement | null>;
 }) {
+  const dwellTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const triggerPrefetch = () => {
+    void import("@/shared/navigation/predictive-prefetch").then((mod) => {
+      mod.prefetchCatalogTitleIntent({
+        slug: title.slug,
+        coverImage: title.coverImage,
+      });
+    });
+  };
+  const cancelDwell = () => {
+    if (dwellTimerRef.current !== null) {
+      clearTimeout(dwellTimerRef.current);
+      dwellTimerRef.current = null;
+    }
+  };
+  const armDwell = () => {
+    cancelDwell();
+    dwellTimerRef.current = setTimeout(() => {
+      dwellTimerRef.current = null;
+      triggerPrefetch();
+    }, 85);
+  };
+
   return (
     <Link
       href={`/title/${title.slug}`}
       viewTransition={canUseSafeCoverViewTransition()}
       data-route-return-focus={`catalog-title:${title.id}`}
       data-no-sfx
+      onMouseEnter={armDwell}
+      onMouseLeave={cancelDwell}
+      onFocus={triggerPrefetch}
+      onBlur={cancelDwell}
       onPointerDown={popOnTitleTap}
       onClick={() => armTitleCoverTransition(posterRef.current, title.slug)}
       aria-label={title.title}

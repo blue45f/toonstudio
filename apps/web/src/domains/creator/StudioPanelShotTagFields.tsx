@@ -75,28 +75,28 @@ export function StudioPanelShotTagFields({
       <select
         value={shotType ?? ""}
         onChange={handleShotType}
-        title="샷 타입"
+        title="화면에 인물을 얼마나 크게 담을지 골라요 (샷 크기)"
         aria-label="샷 타입"
         className={cn(SELECT_BASE_CLASS, sizeClass)}
       >
-        <option value="">샷</option>
+        <option value="">구도 선택 (샷)</option>
         {SHOT_TYPES.map((s) => (
-          <option key={s.id} value={s.id} title={s.label}>
-            {s.abbr}
+          <option key={s.id} value={s.id} title={`${s.plainKo} — ${s.hintKo}`}>
+            {s.plainKo}
           </option>
         ))}
       </select>
       <select
         value={cameraAngle ?? ""}
         onChange={handleCameraAngle}
-        title="카메라 앵글"
+        title="어느 높이와 각도에서 바라볼지 골라요 (카메라 앵글)"
         aria-label="카메라 앵글"
         className={cn(SELECT_BASE_CLASS, sizeClass)}
       >
-        <option value="">앵글</option>
+        <option value="">각도 선택 (앵글)</option>
         {CAMERA_ANGLES.map((a) => (
-          <option key={a.id} value={a.id} title={a.label}>
-            {a.abbr}
+          <option key={a.id} value={a.id} title={`${a.plainKo} — ${a.hintKo}`}>
+            {a.plainKo}
           </option>
         ))}
       </select>

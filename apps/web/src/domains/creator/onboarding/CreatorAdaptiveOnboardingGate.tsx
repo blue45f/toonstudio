@@ -1,33 +1,13 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useLocation, useNavigate } from "react-router-dom";
-import {
-  getActiveI18nLocale,
-  translateBilingualValueForActiveLocale,
-  translateCurrentStaticSourceText,
-  useBilingualI18nRevision,
-} from "@/shared/lib/i18n-bilingual-copy";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  LayoutDashboard,
-  Loader2,
-  Compass,
-  UserRound,
-  UsersRound,
-  X,
-} from "lucide-react";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { getActiveI18nLocale, translateBilingualValueForActiveLocale, translateCurrentStaticSourceText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { ArrowLeft, ArrowRight, Check, LayoutDashboard, Loader2, Compass, UserRound, UsersRound, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { getMyProfile, updateMyProfile, type MeProfile } from "@/platform/me-client";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { AiNextStepCopilotBar } from "../ai/AiNextStepCopilotBar";
 import {
   CREATOR_EXPERIENCE_LEVELS,
   CREATOR_ROLE_DEFINITIONS,
@@ -865,6 +845,17 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
               <p className="mt-3 rounded-xl border border-accent/30 bg-accent-soft/40 px-3 py-2 text-xs font-bold leading-5 text-fg">
                 {localized(locale, `완료하면 바로 “${completionAction.labelKo}”(으)로 이동해요.`, `When you finish, you will go straight to “${completionAction.labelEn}”.`)}
               </p>
+              <AiNextStepCopilotBar
+                className="mt-3"
+                creatorRole={primaryRole}
+                roleLabel={primaryRole ? selectedRoleLabel(primaryRole, locale) : null}
+                goals={goals}
+                goalLabels={goals.map((goal) => GOAL_LABELS[goal].ko)}
+                experienceLevel={experienceLevel}
+                collaborationMode={collaborationMode}
+                accountContext={accountContext}
+                onSelectStep={(step) => { dismiss(); navigate(step.recommendation.node.route); }}
+              />
             </section>
           ) : null}
 

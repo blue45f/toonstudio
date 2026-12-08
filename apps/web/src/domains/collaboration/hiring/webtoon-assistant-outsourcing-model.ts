@@ -1,17 +1,5 @@
 /**
  * 웹툰 어시스턴트 구인·외주·포트폴리오 표준 양식 및 계약 안전 검증 모델.
- *
- * REA 클린룸 역공학 근거:
- * - 방방곡곡 (`https://cafe.naver.com/bscomic`, `clubid=10194236`):
- *   - `menuId=294` (`[구인]정규/계약직원`, `boardType=W`), `menuId=295` (`[구인]단기/외주/기타`, `boardType=I`, `headId=175: 구인완료`)
- *   - `menuId=297` (`[구직&포트폴리오]`, `headId=182~187`: 정규직 구직·계약직 구직·단기프로젝트·프리랜서·아르바이트·기타)
- *   - `menuId=239` (`[모집]모임/파트너`), `menuId=309` (`커미션`), 공지 `#869608` (`[한국만화영상진흥원] 만화인 헬프데스크`)
- *   - 실제 공고(`#874418`, `#874360`, `#874352`, `#874090`, `#874018`)의 표준 양식, 지원 메일 제목 규격,
- *     포트폴리오 제출 규격(무압축 JPG/PDF, 옷주름·전신·원꾸 전후 비교), 회당 기준 컷수 및 초과 컷당 추가 단가, 유급 샘플 테스트
- * - 웹픽월드 (`https://www.webpickworld.com/api/job-role-categories`):
- *   - `001` 웹툰 17개 세부 공정 코드(`001.001` 글 작가 ~ `001.017` 후보정 담당)
- * - 웹툰몬 (`https://homma.vqoo.net/`):
- *   - 구인·구직·과외 맞춤 필터 및 포트폴리오 매칭 구조
  */
 
 export type WebtoonSpecializationCode =
@@ -329,7 +317,7 @@ export const WEBTOON_SPECIALIZATION_PARTS: readonly WebtoonSpecializationPart[] 
   },
 ]);
 
-export const BSCOMIC_BOARD_CATEGORIES: Readonly<
+export const OUTSOURCING_BOARD_CATEGORIES: Readonly<
   Record<
     OutsourcingBoardCategory,
     {
@@ -415,8 +403,7 @@ export function getSpecializationPartByCode(
 }
 
 /**
- * 방방곡곡(`bscomic`) 공고 표준 지원 메일/지원서 제목 규격을 생성한다.
- * 관측 패턴: `[정규직_웹툰선화]성함` (`#874418`), `[선화] 이름 지원서` (`#874352`)
+ * 표준 지원 메일/지원서 제목 규격(`[말머리_파트] 필명 지원서`)을 생성한다.
  */
 export function formatApplicationSubjectLine(
   spec: Pick<OutsourcingRecruitmentSpec, "boardCategory" | "partCode" | "applicantSubjectPrefix">,
@@ -432,8 +419,7 @@ export function formatApplicationSubjectLine(
 }
 
 /**
- * 회차당 기본 컷수 + 초과 컷당 할증 단가(`#874018` 패턴: 20~30컷 기준, 초과 시 컷당 추가 단가)
- * 및 유급 샘플 테스트비, 3.3% 원천징수를 반영한 정산 금액을 계산한다.
+ * 회차당 기본 컷수 + 초과 컷당 할증 단가 및 유급 샘플 테스트비, 3.3% 원천징수를 반영한 정산 금액을 계산한다.
  */
 export function calculateEpisodeOutsourcingSettlement(
   input: EpisodeSettlementCalculationInput,
@@ -482,8 +468,7 @@ export function calculateEpisodeOutsourcingSettlement(
 }
 
 /**
- * 한국만화영상진흥원 '만화인 헬프데스크'(`#869608`) 및 방방곡곡 구인구직 필독 규정 기반
- * 외주·구인 계약 안전도 점검을 수행한다.
+ * 웹툰 표준계약서 및 불공정 외주 방지 권익 보호 기준에 따른 6대 계약 안전도 점검을 수행한다.
  */
 export function evaluateContractHelpdeskSafety(
   input: ContractHelpdeskChecklistInput,
@@ -500,7 +485,7 @@ export function evaluateContractHelpdeskSafety(
   if (input.businessOrWithholdingDeclared) {
     passedChecksKo.push("사업자등록 여부 및 정산 세무 처리(세금계산서 또는 3.3% 원천징수) 주체 명시");
   } else {
-    warningsKo.push("사업자등록 유무 및 정산 방식이 불명확해요 (방방곡곡 필수 기재 항목).");
+    warningsKo.push("사업자등록 유무 및 정산 방식이 불명확해요 (필수 기재 항목).");
   }
 
   if (!input.requiresSampleTest || input.isSampleTestPaid) {
@@ -541,13 +526,13 @@ export function evaluateContractHelpdeskSafety(
     passedChecksKo,
     warningsKo,
     helpdeskAdvisoryKo: isSafeForPublish
-      ? "만화인 헬프데스크 6대 권익 보호 기준을 모두 충족하여 안전하게 구인/외주 공고를 게시할 수 있어요."
-      : `총 ${warningsKo.length}건의 계약 분쟁 위험 항목이 감지되었어요. 한국만화영상진흥원 만화인 헬프데스크 사전 계약 검토 권고사항을 반영해 주세요.`,
+      ? "표준계약서 6대 권익 보호 기준을 모두 충족하여 안전하게 구인/외주 공고를 게시할 수 있어요."
+      : `총 ${warningsKo.length}건의 계약 분쟁 위험 항목이 감지되었어요. 사전 표준계약 검토 권고사항을 반영해 주세요.`,
   };
 }
 
 /**
- * 구인 공고 조건과 구직자(`menus/297` 포트폴리오) 프로필의 파트·장르(비선호/성인물 제외 포함)·툴 적합도를 평가한다.
+ * 구인 공고 조건과 구직자 포트폴리오 프로필의 파트·장르(비선호/성인물 제외 포함)·툴 적합도를 평가한다.
  */
 export function matchAssistantCandidateProfile(
   spec: Pick<

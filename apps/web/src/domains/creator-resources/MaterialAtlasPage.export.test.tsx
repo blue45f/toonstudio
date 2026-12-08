@@ -90,10 +90,10 @@ describe("무료 배경·소품 소재 도감 URL 패스·배율 동기화 및 C
     const firstId = snapshot.assets[0]!.id;
     openAtlas(`?items=${encodeURIComponent(firstId)}&pass=hatching-screentone-lt&scale=4k-print-master`);
 
-    expect(screen.getByTestId("material-rea-pass-hatching-screentone-lt").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("material-rea-scale-4k-print-master").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("material-pass-hatching-screentone-lt").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("material-scale-4k-print-master").getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(screen.getByTestId("material-rea-pass-pbr-wet-specular"));
+    fireEvent.click(screen.getByTestId("material-pass-pbr-wet-specular"));
     expect(screen.getByTestId("atlas-location").textContent).toContain("pass=pbr-wet-specular");
 
     fireEvent.click(screen.getByRole("button", { name: "선택 소재 CSV 내보내기" }));

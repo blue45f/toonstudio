@@ -1,24 +1,5 @@
-import {
-  Check,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  MessageCircle,
-  MousePointer2,
-  Radio,
-  ShieldCheck,
-  UsersRound,
-  X,
-} from "lucide-react";
-import {
-  Fragment,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-} from "react";
+import { Check, ExternalLink, Eye, EyeOff, MessageCircle, MousePointer2, Radio, ShieldCheck, UsersRound, X } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 import { frozenD1Text } from "../status-i18n/studio-frozen-d1-status-i18n";
 
@@ -45,39 +26,28 @@ import {
 } from "./studio-live-canvas-overlay-model";
 import { useStudioLiveCollaboration } from "./studio-live-collaboration-context";
 import { selectStudioLivePresentedCursors } from "./studio-live-cursor-presentation";
-import {
-  presentStudioLiveCursorQuality,
-  type StudioLiveCursorQualitySnapshot,
-} from "./studio-live-cursor-quality";
+import { presentStudioLiveCursorQuality, type StudioLiveCursorQualitySnapshot } from "./studio-live-cursor-quality";
 import { openStudioLiveCompanionTab } from "./studio-live-jam-session";
 import { summarizeStudioLiveActiveOwners } from "./studio-live-layer-ownership";
 import { useStudioRemoteCursors } from "./studio-live-remote-cursor-store";
-import {
-  INITIAL_STUDIO_LIVE_SYNC_SNAPSHOT,
-  formatStudioLiveLastAck,
-  presentStudioLiveSyncSnapshot,
-  type StudioLiveSyncSnapshot,
-} from "./studio-live-sync-safety";
-import {
-  isStudioLiveCursorVisibilityShortcut,
-  isStudioLiveShortcutTextTarget,
-  toggleStudioLiveRemoteCursors,
-  useStudioLiveViewPreferences,
-} from "./studio-live-view-preferences";
+import { INITIAL_STUDIO_LIVE_SYNC_SNAPSHOT, formatStudioLiveLastAck, presentStudioLiveSyncSnapshot, type StudioLiveSyncSnapshot } from "./studio-live-sync-safety";
+import { isStudioLiveCursorVisibilityShortcut, isStudioLiveShortcutTextTarget, toggleStudioLiveRemoteCursors, useStudioLiveViewPreferences } from "./studio-live-view-preferences";
+import { useStudioLiveViewportFollowSync } from "./studio-live-viewport-sync";
+import { StudioLiveLayerLockStrip } from "./StudioLiveLayerLockStrip";
 import { StudioLiveQuickCollaborationControls } from "./StudioLiveQuickCollaborationControls";
 import { useStudioLiveCursorChatBubbles } from "./use-studio-live-cursor-chat-bubbles";
 import { useStudioLiveCursorQuality } from "./use-studio-live-cursor-quality";
 import { useStudioLiveDisplaySync } from "./use-studio-live-display-sync";
 
-import type {
-  StudioLiveCursorPayload,
-  StudioLiveParticipant,
-} from "./studio-live-collaboration-protocol";
+import type { StudioLiveCursorPayload, StudioLiveParticipant, StudioLiveViewportState } from "./studio-live-collaboration-protocol";
+import type { StudioLiveDirectPort } from "./studio-live-direct-port";
 import type { StudioCommentAnchor } from "../studio-comments";
 import type { StudioLivePeer } from "./studio-live-collaboration-room";
 
 import { cn } from "@/shared/lib/utils";
 import { studioCanOpenAuxiliaryWindow } from "@/platform/browser/in-app-browser";
+
+export { StudioLiveLayerLockStrip };
 
 export interface StudioLiveCanvasCursor {
   participant: StudioLiveParticipant;
@@ -146,6 +116,9 @@ export interface StudioLivePresenceDockProps {
   cursorQuality?: StudioLiveCursorQualitySnapshot | null;
   syncSnapshot?: StudioLiveSyncSnapshot;
   voiceControls?: ReactNode;
+  lockStripControls?: ReactNode;
+  followPausedByUser?: boolean;
+  onResumeFollow?: () => void;
 }
 
 export interface StudioRemoteCursorOverlayProps {
@@ -175,6 +148,12 @@ export interface StudioLivePresenceDockConnectedProps {
   onOpenTeam: () => void;
   onToggleFollow: (sessionId: string) => void;
   onFollowPage: (pageId: string) => void;
+  activePageId?: string;
+  activeLayerId?: string | null;
+  zoom?: number;
+  viewportRef?: RefObject<HTMLElement | null>;
+  applyFollowViewport?: (viewport: StudioLiveViewportState) => void;
+  directPort?: StudioLiveDirectPort | null;
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {
@@ -1152,6 +1131,9 @@ export function StudioLivePresenceDock({
   cursorQuality = null,
   syncSnapshot,
   voiceControls,
+  lockStripControls,
+  followPausedByUser = false,
+  onResumeFollow,
 }: StudioLivePresenceDockProps) {
   // Always-on collab chrome: parent passes alwaysOn while connecting/ready (presence strip).
   const lockCount =
@@ -1294,6 +1276,7 @@ export function StudioLivePresenceDock({
       ) : null}
 
       {voiceControls}
+      {lockStripControls}
 
       {lockCount > 0 ? (
         <button
@@ -1370,15 +1353,27 @@ export function StudioLivePresenceDock({
       ) : null}
 
       {followedPeer ? (
-        <button
-          type="button"
-          aria-label={`${followedPeer.displayName} 따라가기 중지`}
-          className="order-last ml-auto hidden min-h-11 max-w-full items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft px-2.5 text-xs font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:ml-1 sm:inline-flex sm:max-w-40"
-          onClick={() => onToggleFollow(followedPeer.sessionId)}
-        >
-          <span className="truncate">{followedPeer.displayName} 따라가기</span>
-          <X size={12} className="shrink-0" aria-hidden />
-        </button>
+        <div className="order-last ml-auto flex flex-wrap items-center gap-1.5 sm:ml-1">
+          {followPausedByUser && onResumeFollow ? (
+            <button
+              type="button"
+              data-studio-follow-resume="true"
+              onClick={onResumeFollow}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-warn/45 bg-warn/10 px-2.5 text-xs font-bold text-warn [word-break:keep-all] transition-colors hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <span>수동 조작으로 따라가기 일시정지 · 다시 맞추기</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            aria-label={`${followedPeer.displayName} 따라가기 중지`}
+            className="hidden min-h-11 max-w-full items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft px-2.5 text-xs font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:inline-flex sm:max-w-40"
+            onClick={() => onToggleFollow(followedPeer.sessionId)}
+          >
+            <span className="truncate">{followedPeer.displayName} 따라가기</span>
+            <X size={12} className="shrink-0" aria-hidden />
+          </button>
+        </div>
       ) : null}
     </div>
   );
@@ -1391,6 +1386,12 @@ export function StudioLivePresenceDockConnected({
   onOpenTeam,
   onToggleFollow,
   onFollowPage,
+  activePageId,
+  activeLayerId = null,
+  zoom,
+  viewportRef,
+  applyFollowViewport,
+  directPort = null,
 }: StudioLivePresenceDockConnectedProps) {
   const live = useStudioLiveCollaboration();
   const { availability, peers, locks, sync, room } = live;
@@ -1398,16 +1399,18 @@ export function StudioLivePresenceDockConnected({
   const cursorQuality = useStudioLiveCursorQuality(room?.workId ?? null);
   const followedPeer = peers.find((peer) => peer.sessionId === followingSessionId) ?? null;
   const alwaysOn = studioLivePresenceAlwaysVisible(availability, peers.length);
-  // Room lock snapshots are lease-pruned; omit `now` so the pure summary counts the snapshot
-  // without calling Date.now during render (React purity).
-  const lockOwners = summarizeStudioLiveActiveOwners({
-    locks,
-    selfSessionId: room?.participant.sessionId,
+  const lockOwners = summarizeStudioLiveActiveOwners({ locks, selfSessionId: room?.participant.sessionId });
+  const { pausedByUser, resumeFollow } = useStudioLiveViewportFollowSync({
+    room,
+    peers,
+    directPort,
+    followingSessionId,
+    activePageId,
+    zoom,
+    viewportRef,
+    onFollowPage,
+    applyFollowViewport,
   });
-
-  useEffect(() => {
-    if (followedPeer?.pageId) onFollowPage(followedPeer.pageId);
-  }, [followedPeer?.pageId, onFollowPage]);
 
   useEffect(() => {
     if (followingSessionId && !followedPeer) onToggleFollow(followingSessionId);
@@ -1457,16 +1460,10 @@ export function StudioLivePresenceDockConnected({
       onToggleRemoteCursors={toggleStudioLiveRemoteCursors}
       cursorQuality={cursorQuality}
       syncSnapshot={sync}
-      voiceControls={
-        room ? (
-          <StudioLiveQuickCollaborationControls
-            room={room}
-            peers={peers}
-            followingSessionId={followingSessionId}
-            onToggleFollow={onToggleFollow}
-          />
-        ) : null
-      }
+      followPausedByUser={pausedByUser}
+      onResumeFollow={resumeFollow}
+      lockStripControls={room && activePageId ? <StudioLiveLayerLockStrip room={room} locks={locks} activePageId={activePageId} activeLayerId={activeLayerId} /> : null}
+      voiceControls={room ? <StudioLiveQuickCollaborationControls room={room} peers={peers} followingSessionId={followingSessionId} onToggleFollow={onToggleFollow} /> : null}
     />
   );
 }

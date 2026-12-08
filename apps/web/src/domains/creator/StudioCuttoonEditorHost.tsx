@@ -386,13 +386,14 @@ import {
   type DialogueTranslationCardContextMap,
 } from "./lettering/studio-dialogue-translate";
 import { studioAiSuperSuiteModalLoader } from "./ai/studio-ai-super-suite-loader";
+import { runStudioApplyOneLineDirectorBundle } from "./studio-cuttoon-edit/studio-host-director-bundle-helpers";
 import { StudioWebtoonAssistantModal } from "./assistant/StudioWebtoonAssistantModal";
 import { buildStudioWebtoonAssistantDocumentAnalysis } from "./assistant/studio-webtoon-assistant-document";
 import {
   loadStudioPsdExportModule,
   loadStudioWillExportModule,
 } from "./export/studio-document-export-loaders";
-import { createStudioInterchangeImportOrchestration } from "./export/studio-interchange-import";
+import { createLazyStudioInterchangeImportOrchestration } from "./runtime-leaves/studio-interchange-import-cancel";
 import {
   DODGE_BURN_EXPOSURE_DEFAULT,
   DODGE_BURN_HARDNESS_DEFAULT,
@@ -437,10 +438,7 @@ import type { ExportFormat } from "./export/studio-export";
 import {
   buildStudioPublishPreflightInput,
   collectStudioPublishPreflightProvenance,
-  downloadStudioPublishPackageManifest,
-  downloadStudioPublishPreflightReport,
-  executeStudioPublishPackageExport,
-} from "./export/studio-publish-package-export";
+} from "./runtime-leaves/studio-publish-preflight-input";
 import { pickColorFromImageData } from "./studio-eyedropper";
 import { collectOverlappingStudioFillReferenceLayers, type StudioFillReferenceLayer } from "./studio-fill-reference";
 import { canFilterMask, type FilterMaskPaintMode } from "./filter/studio-filter-mask";
@@ -845,20 +843,10 @@ import {
   createEmptyStudioPublicationAnalyticsSnapshot,
   normalizeStudioPublicationAnalyticsDeferred,
 } from "./studio-publication-analytics-loader";
-import {
-  normalizeStudioPublishCompliance,
-  validateStudioPublishCompliance,
-} from "./studio-publish-compliance";
-import {
-  DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS,
-  normalizeStudioPublishPackageSettings,
-  type StudioPublishPackagePlan,
-  type StudioPublishPackageSettings,
-} from "./studio-publish-package";
-import {
-  normalizeStudioPublishPackSettings,
-  validateStudioPublishPreflight,
-} from "./studio-publish-preflight";
+import { normalizeStudioPublishCompliance, validateStudioPublishCompliance } from "./studio-publish-compliance";
+import { DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS, normalizeStudioPublishPackageSettings, type StudioPublishPackageSettings } from "./publish-package/settings";
+import type { StudioPublishPackagePlan } from "./studio-publish-package";
+import { normalizeStudioPublishPackSettings, validateStudioPublishPreflight } from "./studio-publish-preflight";
 import type { StudioQuickActionId, StudioQuickActionsPreferences } from "./studio-quick-actions";
 import { invertMask, maskToSelection } from "./studio-quick-mask";
 import {
@@ -1229,7 +1217,7 @@ import type { StudioQuickAccessCommandAvailability } from "./studio-quick-access
 import { useStudioQuickAccessPersonalKitBridge } from "./use-studio-quick-access-personal-kit";
 import type { StudioReleaseSchedule } from "./studio-release-schedule";
 import type { SceneTemplate } from "./studio-scene-templates";
-import { createSfxTextConfig, type SfxPreset } from "./studio-sfx-presets";
+import type { SfxPreset } from "./studio-sfx-presets";
 import type { StudioStockPhoto } from "./studio-stock-image-client";
 import type { StudioTeamCommentMutationPlan } from "./studio-team-comment-mutation-plan";
 import type { StudioToolbarGroupId } from "./studio-toolbar-groups";
@@ -1250,6 +1238,7 @@ import type { CreatorAssetReportReason } from "@/shared/lib/creator-asset-contra
 import type { GeneratedAssetQuality, GeneratedAssetSize, SharedAssetCatalogItem, WorkDetail, WorkRevisionSummary } from "@/platform/creator-client";
 import type Konva from "konva";
 import { scheduleIdle } from "@/domains/auth/public/schedule-idle";
+import { scheduleAutosaveDiscovery, settleStudioPromiseWithDeadline } from "./studio-autosave-opfs-bounded-race";
 import { useIsMobile } from "@/shared/hooks/use-media-query";
 import { useResizable } from "@/shared/hooks/use-resizable";
 import { loadChunkWithReloadRecovery } from "@/shared/lib/chunk-load-recovery";
@@ -4990,8 +4979,15 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // drawing 레인 원근 가이드(StudioRulersPanel 1/2/3점 투시 토글) 상태. 패널 콜백
   // (onDrawingPerspectiveGuideChange)이 채우기 전에는 null 이고, 꺼진 동안에는
   // 오버레이 세그먼트가 비고 펜 스냅 세션도 열리지 않아 기존 동작과 동일하다.
-  const [drawingPerspectiveGuide, setDrawingPerspectiveGuide] =
-    useState<StudioPerspectiveGuideState | null>(null);
+  const [drawingPerspectiveGuide, setDrawingPerspectiveGuide] = useState<StudioPerspectiveGuideState | null>(null);
+  useEffect(() => {
+    const onBg3dPerspectiveSync = (event: Event) => {
+      const detail = (event as CustomEvent<{ readonly guideState?: StudioPerspectiveGuideState }>).detail;
+      if (detail?.guideState) { setDrawingPerspectiveGuide(detail.guideState); announceDrawingShortcutRef.current("3D 카메라 구도를 2D 투시 자에 반영했어요."); }
+    };
+    window.addEventListener("toonstudio:bg3d-perspective-sync", onBg3dPerspectiveSync);
+    return () => window.removeEventListener("toonstudio:bg3d-perspective-sync", onBg3dPerspectiveSync);
+  }, []);
   const drawingPerspectiveGuideSegments =
     drawingPerspectiveGuide?.enabled
       ? buildPerspectiveGridSegments({
@@ -5180,6 +5176,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     undefined
   );
   const [bg3dInitialElementId, setBg3dInitialElementId] = useState<string | undefined>(undefined);
+  useEffect(() => { if (studioRoute.surface === "bg3d") studioBg3dInsertLoader.preload(); }, [studioRoute.surface]);
+
   useEffect(() => {
     if (!bg3dOpen) {
       setBg3dMarketplaceModelId(null);
@@ -6480,30 +6478,22 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     let cancelled = false;
     const sessionPromise = autosaveOpfsSessionRef.current;
     const sqlitePromise = autosaveSqliteStoreRef.current;
-    const cancelIdle = scheduleIdle(() => {
+    const runDiscovery = () => {
       void (async () => {
-        let saved:
-          | import("./studio-autosave-opfs-session").StudioAutosaveRecoveryCandidate
-          | null;
+        let saved: import("./studio-autosave-opfs-session").StudioAutosaveRecoveryCandidate | null;
         let recoveryCheckFailed: boolean;
         let confirmedEmpty = false;
         try {
-          const [
-            { reconcileStudioAutosaveWithOpfsPrimary },
-            session,
-            sqlite,
-          ] = await Promise.all([
+          const [{ reconcileStudioAutosaveWithOpfsPrimary }, session, sqlite] = await Promise.all([
             import("./studio-autosave-opfs-session"),
-            sessionPromise ?? Promise.resolve(null),
-            sqlitePromise ?? Promise.resolve(null),
+            settleStudioPromiseWithDeadline(sessionPromise ?? Promise.resolve(null), null),
+            settleStudioPromiseWithDeadline(sqlitePromise ?? Promise.resolve(null), null),
           ]);
-          const reconciliation = await reconcileStudioAutosaveWithOpfsPrimary({
-            session,
-            sqlite,
-            storage: globalThis.localStorage,
-            key: autosaveKey,
-            allowLegacy: false,
-          });
+          const reconciliation = await settleStudioPromiseWithDeadline(
+            reconcileStudioAutosaveWithOpfsPrimary({ session, sqlite, storage: globalThis.localStorage, key: autosaveKey, allowLegacy: false }),
+            { candidate: null, compatibilityCandidate: null, authority: null, durability: "none", emptyReadIncomplete: true, migratedToOpfs: false },
+            1500,
+          );
           saved = reconciliation.candidate;
           recoveryCheckFailed = reconciliation.authority === null;
           confirmedEmpty = !saved && !recoveryCheckFailed && !reconciliation.emptyReadIncomplete;
@@ -6547,7 +6537,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         setAutosaveCheckedDocumentKey(autosaveKey);
         setAutosaveChecked(true);
       })();
-    });
+    };
+    const cancelIdle = scheduleAutosaveDiscovery(studioRoute.surface === "bg3d", runDiscovery, scheduleIdle);
     return () => {
       cancelled = true;
       cancelIdle();
@@ -6560,7 +6551,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     remixId,
     sharedDocument,
     sharedRecoveryVisit,
-    workHydrated,
+    studioRoute.surface, workHydrated,
     workId,
   ]);
 
@@ -14786,6 +14777,7 @@ const puppetWarpArmed =
   async function addSfxPreset(preset: SfxPreset) {
     setMenu(null);
     const mutationTicket = captureStudioMutationTicket();
+    const { createSfxTextConfig } = await import("./studio-sfx-presets");
     const [cx, cy] = spawnCenter({ width: 220, height: 100, margin: 8 });
     if (!canApplyStudioMutation(mutationTicket)) return;
     addEl({ id: uid(), type: "text", ...createSfxTextConfig(preset, cx - 110, cy - 50) });
@@ -17138,10 +17130,10 @@ const puppetWarpArmed =
   }
   async function applyPuppetWarpToSelectedImage() {
     await runStudioApplyPuppetWarpToSelectedImage({
-      puppetWarpBusy, puppetWarpPins, selected, activeSurfaceReviewLocked, groups,
+      puppetWarpBusy, puppetWarpPins, selected, elements, marqueeIds, activeSurfaceReviewLocked, groups,
       captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
       isLatestLayerContentMutationLocked, setPuppetWarpBusy, setPuppetWarpActive, setPuppetWarpPins,
-      patchEl, setError, translate: t,
+      patchEl, commit, setError, translate: t,
     });
   }
 
@@ -19916,6 +19908,7 @@ function clearSelectionForEdit() {
   // 게시 패키지 조립·검증·ZIP 다운로드는 export/studio-publish-package-export.ts 로 추출(B-04).
   // 가드(공동 문서·busy·캡처 완결성·목적지 재검증) 순서는 추출 모듈이 그대로 소유한다.
   async function executePublishPackageExport() {
+    const { executeStudioPublishPackageExport } = await import("./export/studio-publish-package-export");
     await executeStudioPublishPackageExport({
       title,
       tagsText,
@@ -20051,6 +20044,7 @@ function clearSelectionForEdit() {
 
   // 사전검사 보고서·패키지 manifest 다운로드도 export/studio-publish-package-export.ts 소유(B-04).
   async function downloadPublishPreflightReport() {
+    const { downloadStudioPublishPreflightReport } = await import("./export/studio-publish-package-export");
     await downloadStudioPublishPreflightReport({
       title,
       publishProfile,
@@ -20068,6 +20062,7 @@ function clearSelectionForEdit() {
   }
 
   async function downloadPublishPackageManifest() {
+    const { downloadStudioPublishPackageManifest } = await import("./export/studio-publish-package-export");
     await downloadStudioPublishPackageManifest({
       title,
       publishPackagePlan,
@@ -20579,7 +20574,7 @@ function clearSelectionForEdit() {
     handleImportPsd,
     dismissPendingInterchangeImport,
     applyPendingInterchangeImport,
-  } = createStudioInterchangeImportOrchestration({
+  } = createLazyStudioInterchangeImportOrchestration({
     interchangeImportBusy,
     psdImportBusy,
     pages,
@@ -20748,9 +20743,10 @@ function clearSelectionForEdit() {
     pendingStrokeCommitsRef, flushPendingStrokeCommitsRef, pagesHistoryRef, pagesHiRef, pages,
     currentPageIdRef, editorMountedRef, masterEditModeRef, documentSaveInFlightRef,
     collaborationAccessRef, activeSurfaceReviewLockedRef, commit, setError,
-    captureStudioMutationTicket, canApplyStudioMutation, studioCrdtDocumentRef,
-    studioLiveRoomRef, studioCrdtSceneRuntimeRef, beginLiveResourceEditAsync,
-    studioLiveMutationGenerationRef, studioLiveHeldResourcesRef, endLiveResourceEdit,
+    captureStudioMutationTicket, canApplyStudioMutation, studioCrdtDocumentRef, studioLiveRoomRef,
+    studioCrdtSceneRuntimeRef, beginLiveResourceEditAsync, studioLiveMutationGenerationRef,
+    studioLiveHeldResourcesRef, endLiveResourceEdit, setPagesHistoryState,
+    getStageDataUrl: () => stageRef.current?.toDataURL({ pixelRatio: 1 / Math.max(effScale, 0.25) }) ?? null, announceDrawingShortcut,
   });
   const studioInspectorAsideHandlers = useStudioStableHandlers<StudioInspectorAsideHandlers>({
     ...buildStudioInspectorAsideRestHandlers({
@@ -22792,14 +22788,13 @@ function clearSelectionForEdit() {
               </div>
             </div>
           ) : null}>
-            <StudioAiSuperSuiteModal
-              open={aiSuperSuiteOpen}
-              onClose={() => setAiSuperSuiteOpen(false)}
-              onApplyPrompt={(prompt) => {
-                setAiBgPrompt(prompt);
-                setAiAssistTool("background");
-                setAiSuperSuiteOpen(false);
-              }}
+            <StudioAiSuperSuiteModal open={aiSuperSuiteOpen} onClose={() => setAiSuperSuiteOpen(false)}
+              onApplyPrompt={(prompt) => { setAiBgPrompt(prompt); setAiAssistTool("background"); setAiSuperSuiteOpen(false); }}
+              onApplyDirectorBundle={(view, session) => runStudioApplyOneLineDirectorBundle({
+                view, session, canvasWidth: CANVAS_W, pages, pagesHistoryRef, pagesHiRef, currentPageId, currentPageIdRef,
+                activePageMutationLocked, masterEditMode, markStudioDocumentChanged, commitPages, setSelectedId, setTool,
+                setStatusNotice, announceDrawingShortcut, setError, setAiSuperSuiteOpen,
+              })}
             />
           </Suspense>
         ) : null}

@@ -618,4 +618,46 @@ describe("studio live direct relay envelopes", () => {
     );
     expect(parse(created)?.kind).toBe("direct:relay");
   });
+
+  it("accepts optional viewport coordinates in presence payloads and rejects malformed viewports", () => {
+    const withViewport = message("presence:heartbeat", {
+      visibility: "active",
+      pageId: "page-1",
+      viewport: { zoom: 1.5, scrollTop: 320, panX: -24, panY: 48 },
+    });
+    const withoutViewport = message("presence:heartbeat", {
+      visibility: "active",
+      pageId: "page-1",
+    });
+
+    expect(parse(withViewport)?.payload).toEqual({
+      visibility: "active",
+      pageId: "page-1",
+      viewport: { zoom: 1.5, scrollTop: 320, panX: -24, panY: 48 },
+    });
+    expect(parse(withoutViewport)?.payload).toEqual({
+      visibility: "active",
+      pageId: "page-1",
+    });
+    expect(
+      parse({
+        ...withViewport,
+        payload: {
+          visibility: "active",
+          pageId: "page-1",
+          viewport: { zoom: 0, scrollTop: 0, panX: 0, panY: 0 },
+        },
+      }),
+    ).toBeNull();
+    expect(
+      parse({
+        ...withViewport,
+        payload: {
+          visibility: "active",
+          pageId: "page-1",
+          viewport: { zoom: 1, scrollTop: 0, panX: 0, panY: 0, extra: 1 },
+        },
+      }),
+    ).toBeNull();
+  });
 });

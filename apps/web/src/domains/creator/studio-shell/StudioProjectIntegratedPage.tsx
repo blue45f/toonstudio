@@ -1,9 +1,10 @@
 import { useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 
 import { Container } from "@/shared/components/section";
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { readStudioLaunchDensity } from "../studio-launch-mode";
 
 import {
@@ -36,82 +37,82 @@ import {
   type StudioProjectSection,
 } from "./StudioProjectShellPage";
 
-const StudioCreatorIntelligencePanel = lazy(async () => {
+const StudioCreatorIntelligencePanel = lazyRetry(async () => {
   const module = await import("../creator-intelligence/StudioCreatorIntelligencePanel");
   return { default: module.StudioCreatorIntelligencePanel };
-});
+}, "StudioCreatorIntelligencePanel");
 
-const StudioCompatibilityReportsPanel = lazy(async () => {
+const StudioCompatibilityReportsPanel = lazyRetry(async () => {
   const module = await import("../project-graph/StudioCompatibilityReportsPanel");
   return { default: module.StudioCompatibilityReportsPanel };
-});
+}, "StudioCompatibilityReportsPanel");
 
-const StudioProjectGraphContextBar = lazy(async () => {
+const StudioProjectGraphContextBar = lazyRetry(async () => {
   const module = await import("../project-graph/StudioProjectGraphContextBar");
   return { default: module.StudioProjectGraphContextBar };
-});
+}, "StudioProjectGraphContextBar");
 
-const StudioProjectVersionStackPanel = lazy(async () => {
+const StudioProjectVersionStackPanel = lazyRetry(async () => {
   const module = await import("../project-graph/StudioProjectVersionStackPanel");
   return { default: module.StudioProjectVersionStackPanel };
-});
+}, "StudioProjectVersionStackPanel");
 
-const StudioPinnedReviewPanel = lazy(async () => {
+const StudioPinnedReviewPanel = lazyRetry(async () => {
   const module = await import("../virtual-space/StudioPinnedReviewPanel");
   return { default: module.StudioPinnedReviewPanel };
-});
+}, "StudioPinnedReviewPanel");
 
 // 투고 패키지는 ZIP·PDF 작성 코드를 끌고 오므로 '만든 파일' 보기를 열 때만 불러온다.
-const StudioSubmissionPackagePanel = lazy(async () => {
+const StudioSubmissionPackagePanel = lazyRetry(async () => {
   const module = await import("../submission-package/StudioSubmissionPackagePanel");
   return { default: module.StudioSubmissionPackagePanel };
-});
+}, "StudioSubmissionPackagePanel");
 
 // 화수 일괄 납품 패키지는 플랫폼 슬라이스·Rights BOM 증명서·ZIP 생성 코드를 포함하므로 출고 섹션에서만 지연 로드한다.
-const StudioEpisodeDeliveryPackPanel = lazy(async () => {
+const StudioEpisodeDeliveryPackPanel = lazyRetry(async () => {
   const module = await import("../delivery-pack/StudioEpisodeDeliveryPackPanel");
   return { default: module.StudioEpisodeDeliveryPackPanel };
-});
+}, "StudioEpisodeDeliveryPackPanel");
 
 // KAISTORY 만화 제작·다국어 검수·학습카드 워크벤치 (conti · design · editor · story 통합 표면).
-const StudioKaistoryProductionWorkbench = lazy(async () => {
+const StudioKaistoryProductionWorkbench = lazyRetry(async () => {
   const module = await import("../kaistory/StudioKaistoryProductionWorkbench");
   return { default: module.StudioKaistoryProductionWorkbench };
-});
+}, "StudioKaistoryProductionWorkbench");
 
 // 8대 디자인 워크벤치 통합 표면.
-const StudioDesignPlatformWorkbench = lazy(async () => {
+const StudioDesignPlatformWorkbench = lazyRetry(async () => {
   const module = await import("../design-platform/StudioDesignPlatformWorkbench");
   return { default: module.StudioDesignPlatformWorkbench };
-});
+}, "StudioDesignPlatformWorkbench");
 
 // ArtCraft 제작 앱 15종 스위트 통합 표면.
-const StudioArtCraftSuiteWorkbench = lazy(async () => {
+const StudioArtCraftSuiteWorkbench = lazyRetry(async () => {
   const module = await import("../artcraft-suite");
   return { default: module.StudioArtCraftSuiteWorkbench };
-});
+}, "StudioArtCraftSuiteWorkbench");
 
-const StudioFeatureOperationsPanel = lazy(async () => {
+const StudioFeatureOperationsPanel = lazyRetry(async () => {
   const module = await import("./StudioFeatureOperationsPanel");
   return { default: module.StudioFeatureOperationsPanel };
-});
+}, "StudioFeatureOperationsPanel");
 
-const StudioWebtoonProductionCompanion = lazy(async () => {
+const StudioWebtoonProductionCompanion = lazyRetry(async () => {
   const module = await import("./StudioWebtoonProductionCompanion");
   return { default: module.StudioWebtoonProductionCompanion };
-});
+}, "StudioWebtoonProductionCompanion");
 
-const DeadlineBatchAndGpuRouterPanel = lazy(async () => {
+const DeadlineBatchAndGpuRouterPanel = lazyRetry(async () => {
   const module = await import("../studio-batch-recipe-and-hybrid-gpu-router/DeadlineBatchAndGpuRouterPanel");
   return { default: module.DeadlineBatchAndGpuRouterPanel };
-});
+}, "DeadlineBatchAndGpuRouterPanel");
 
-const TransmediaProtectionGlobalPrintPanel = lazy(async () => {
+const TransmediaProtectionGlobalPrintPanel = lazyRetry(async () => {
   const module = await import("../studio-transmedia-c2pa-rtl-a11y-print/TransmediaProtectionGlobalPrintPanel");
   return { default: module.TransmediaProtectionGlobalPrintPanel };
-});
+}, "TransmediaProtectionGlobalPrintPanel");
 
-const StudioProjectBeforeAfterShowcase = lazy(async () => {
+const StudioProjectBeforeAfterShowcase = lazyRetry(async () => {
   const [cardModule, modelModule] = await Promise.all([
     import("../creator-promo-kit/StudioBeforeAfterShowcaseCard"),
     import("../creator-promo-kit/before-after-showcase-model"),
@@ -129,17 +130,17 @@ const StudioProjectBeforeAfterShowcase = lazy(async () => {
       return <cardModule.StudioBeforeAfterShowcaseCard asset={asset} compact />;
     },
   };
-});
+}, "StudioProjectBeforeAfterShowcase");
 
-const StudioRoleSpecializedCockpitPanel = lazy(async () => {
+const StudioRoleSpecializedCockpitPanel = lazyRetry(async () => {
   const module = await import("../role-specialized-studio-cockpit/StudioRoleSpecializedCockpitPanel");
   return { default: module.StudioRoleSpecializedCockpitPanel };
-});
+}, "StudioRoleSpecializedCockpitPanel");
 
-const StudioOrgUniverseVaultPanel = lazy(async () => {
+const StudioOrgUniverseVaultPanel = lazyRetry(async () => {
   const module = await import("../org-universe-and-asset-vault/StudioOrgUniverseVaultPanel");
   return { default: module.StudioOrgUniverseVaultPanel };
-});
+}, "StudioOrgUniverseVaultPanel");
 
 interface ProjectIntegrityCheckSummary {
   readonly artifactId: string;

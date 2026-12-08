@@ -1,0 +1,249 @@
+import type {
+  StudioWetRibbonCarrierBatch,
+  StudioWetRibbonPolygon,
+} from "./studio-wet-ribbon-carrier";
+import {
+  traceStudioWetRibbonCarrierBatch,
+} from "./studio-wet-ribbon-contours";
+
+import type { StudioCanvasContextLike } from "../canvas/studio-stage-handle-types";
+
+type OffscreenSurface = OffscreenCanvas | HTMLCanvasElement;
+type RibbonRenderTarget = StudioCanvasContextLike | CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+function unwrapNative2dContext(
+  context: RibbonRenderTarget,
+): CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null {
+  const candidate = (context as { _context?: unknown })._context ?? context;
+  return candidate && typeof (candidate as CanvasRenderingContext2D).fill === "function"
+    ? (candidate as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D)
+    : null;
+}
+
+interface BakedWetRibbonEntry {
+  readonly canvas: OffscreenSurface;
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly bytes: number;
+  readonly stroke: string;
+  readonly opacity: number;
+  readonly scaleKey: number;
+}
+
+const PATH2D_CACHE = new WeakMap<readonly StudioWetRibbonPolygon[], Path2D>();
+const BAKED_RIBBON_CACHE = new Map<readonly StudioWetRibbonCarrierBatch[], BakedWetRibbonEntry>();
+const BAKED_RIBBON_MAX_BYTES = 48 * 1024 * 1024;
+const BAKED_RIBBON_MAX_ENTRIES = 48;
+let bakedRibbonTotalBytes = 0;
+
+function createOffscreenSurface(width: number, height: number): OffscreenSurface | null {
+  if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(width, height);
+  if (typeof document !== "undefined" && typeof document.createElement === "function") {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+  return null;
+}
+
+function measureBatchesBounds(
+  batches: readonly StudioWetRibbonCarrierBatch[],
+): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const batch of batches) {
+    for (const poly of batch.polygons) {
+      const pts = poly.points;
+      for (let i = 0; i + 1 < pts.length; i += 2) {
+        const x = pts[i]!;
+        const y = pts[i + 1]!;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+      const strip = poly.strip;
+      if (strip) {
+        for (const sec of [strip.startSection, strip.endSection]) {
+          for (let i = 0; i + 1 < sec.length; i += 2) {
+            const x = sec[i]!;
+            const y = sec[i + 1]!;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+    }
+  }
+  return Number.isFinite(minX) ? { minX, minY, maxX, maxY } : null;
+}
+
+function compileBatchPath2D(batch: StudioWetRibbonCarrierBatch): Path2D | null {
+  if (typeof Path2D !== "function") return null;
+  const cached = PATH2D_CACHE.get(batch.polygons);
+  if (cached) return cached;
+  const path = new Path2D();
+  traceStudioWetRibbonCarrierBatch(path, batch);
+  if (Object.isFrozen(batch.polygons)) {
+    PATH2D_CACHE.set(batch.polygons, path);
+  }
+  return path;
+}
+
+function drawBatchesDirectly(
+  context: RibbonRenderTarget,
+  batches: readonly StudioWetRibbonCarrierBatch[],
+  stroke: string,
+  opacity: number,
+): void {
+  const native = unwrapNative2dContext(context);
+  context.fillStyle = stroke;
+  if (native && native !== context) native.fillStyle = stroke;
+  for (const batch of batches) {
+    if (batch.polygons.length === 0) continue;
+    const alpha = Math.min(1, Math.max(0, batch.opacity * opacity));
+    if (alpha <= 0) continue;
+    context.globalAlpha = alpha;
+    const compiled = compileBatchPath2D(batch);
+    if (compiled && native) {
+      if (native !== context) native.globalAlpha = alpha;
+      native.fill(compiled);
+    } else {
+      context.beginPath();
+      traceStudioWetRibbonCarrierBatch(context, batch);
+      context.fill();
+    }
+  }
+}
+
+function evictOldestBaked(): void {
+  while (
+    BAKED_RIBBON_CACHE.size > BAKED_RIBBON_MAX_ENTRIES
+    || bakedRibbonTotalBytes > BAKED_RIBBON_MAX_BYTES
+  ) {
+    const oldest = BAKED_RIBBON_CACHE.entries().next().value;
+    if (!oldest) break;
+    BAKED_RIBBON_CACHE.delete(oldest[0]);
+    bakedRibbonTotalBytes -= oldest[1].bytes;
+  }
+}
+
+export function paintStudioWetRibbonPlanFast(
+  context: RibbonRenderTarget,
+  batches: readonly StudioWetRibbonCarrierBatch[],
+  stroke: string,
+  opacity: number,
+  activeDraft: boolean,
+): void {
+  if (batches.length === 0 || opacity <= 0) return;
+
+  if (activeDraft) {
+    drawBatchesDirectly(context, batches, stroke, opacity);
+    return;
+  }
+
+  const native = unwrapNative2dContext(context);
+  const transform = native && typeof native.getTransform === "function" ? native.getTransform() : null;
+  const backingScale = transform
+    ? Math.max(1, Math.min(4, Math.hypot(transform.a, transform.b), Math.hypot(transform.c, transform.d)))
+    : 1;
+  const scaleKey = Math.round(backingScale * 4) / 4;
+
+  const cached = BAKED_RIBBON_CACHE.get(batches);
+  if (
+    cached
+    && cached.stroke === stroke
+    && cached.opacity === opacity
+    && cached.scaleKey === scaleKey
+    && typeof context.drawImage === "function"
+  ) {
+    BAKED_RIBBON_CACHE.delete(batches);
+    BAKED_RIBBON_CACHE.set(batches, cached);
+    const prevAlpha = context.globalAlpha;
+    context.globalAlpha = 1;
+    context.drawImage(
+      cached.canvas as CanvasImageSource,
+      0,
+      0,
+      cached.canvas.width,
+      cached.canvas.height,
+      cached.left,
+      cached.top,
+      cached.width,
+      cached.height,
+    );
+    context.globalAlpha = prevAlpha;
+    return;
+  }
+
+  if (!Object.isFrozen(batches) || typeof context.drawImage !== "function") {
+    drawBatchesDirectly(context, batches, stroke, opacity);
+    return;
+  }
+
+  const bounds = measureBatchesBounds(batches);
+  if (!bounds) return;
+  const pad = 2;
+  const left = Math.floor(bounds.minX - pad);
+  const top = Math.floor(bounds.minY - pad);
+  const logicalWidth = Math.max(1, Math.ceil(bounds.maxX + pad) - left);
+  const logicalHeight = Math.max(1, Math.ceil(bounds.maxY + pad) - top);
+  const pixelWidth = Math.ceil(logicalWidth * scaleKey);
+  const pixelHeight = Math.ceil(logicalHeight * scaleKey);
+  if (pixelWidth <= 0 || pixelHeight <= 0 || pixelWidth > 2048 || pixelHeight > 2048) {
+    drawBatchesDirectly(context, batches, stroke, opacity);
+    return;
+  }
+
+  const offscreen = createOffscreenSurface(pixelWidth, pixelHeight);
+  const offCtx = offscreen?.getContext("2d") as
+    | CanvasRenderingContext2D
+    | OffscreenCanvasRenderingContext2D
+    | null;
+  if (!offscreen || !offCtx) {
+    drawBatchesDirectly(context, batches, stroke, opacity);
+    return;
+  }
+
+  offCtx.setTransform(scaleKey, 0, 0, scaleKey, -left * scaleKey, -top * scaleKey);
+  drawBatchesDirectly(offCtx, batches, stroke, opacity);
+
+  const bytes = pixelWidth * pixelHeight * 4;
+  if (cached) {
+    BAKED_RIBBON_CACHE.delete(batches);
+    bakedRibbonTotalBytes -= cached.bytes;
+  }
+  BAKED_RIBBON_CACHE.set(batches, {
+    canvas: offscreen,
+    left,
+    top,
+    width: logicalWidth,
+    height: logicalHeight,
+    bytes,
+    stroke,
+    opacity,
+    scaleKey,
+  });
+  bakedRibbonTotalBytes += bytes;
+  evictOldestBaked();
+
+  context.globalAlpha = 1;
+  context.drawImage(
+    offscreen as CanvasImageSource,
+    0,
+    0,
+    pixelWidth,
+    pixelHeight,
+    left,
+    top,
+    logicalWidth,
+    logicalHeight,
+  );
+}

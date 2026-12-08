@@ -89,12 +89,13 @@ const NAV = [
 ] as const;
 
 const TYPE_SCALE = [
-  { cls: "text-5xl font-display font-bold tracking-[-0.04em]", label: "Display / 3rem · Space Grotesk", sample: "ToonStudio 042" },
-  { cls: "text-3xl font-bold tracking-tight", label: "Heading 1 / 1.875rem · Pretendard", sample: "통합 인덱스" },
+  { cls: "text-5xl font-display font-bold tracking-[-0.04em]", label: "Display / 3rem · Space Grotesk + Pretendard Variable", sample: "ToonStudio 042" },
+  { cls: "font-serif-editorial text-3xl", label: "Editorial Serif / 1.875rem · Nanum Myeongjo 700", sample: "연재 서사와 작품 소개" },
+  { cls: "text-3xl font-bold tracking-tight", label: "Heading 1 / 1.875rem · Pretendard Variable", sample: "통합 인덱스" },
   { cls: "text-2xl font-bold tracking-tight", label: "Heading 2 / 1.5rem", sample: "오늘의 정주행" },
   { cls: "text-base font-semibold", label: "Heading 3 / 1rem", sample: "어디서 봐" },
   { cls: "text-sm text-fg-2", label: "Body / 0.875rem", sample: "무엇을, 어디서, 왜 볼지 한 곳에서." },
-  { cls: "eyebrow text-accent", label: "Eyebrow / 0.7rem · uppercase tracking", sample: "GETTING STARTED" },
+  { cls: "eyebrow text-accent", label: "Eyebrow / 0.75rem · 문장형 트래킹", sample: "시작 안내 · Studio" },
 ];
 
 const DEMO_GENRES = ["로맨스", "판타지", "액션", "스릴러", "일상"];

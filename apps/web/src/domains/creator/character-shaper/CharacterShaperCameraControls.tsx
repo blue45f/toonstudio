@@ -406,7 +406,7 @@ export function CharacterShaperGazeSelect({
         </button>
       ) : null}
       {!supported ? (
-        <p className={compactPill ? "sr-only" : undefined}>{bt("이 모델에 VRM LookAt이 없어 시선을 바꿀 수 없어요.", "This model has no VRM LookAt gaze controller.")}</p>
+        <p className={compactPill ? "sr-only" : undefined}>{bt("이 모델에는 시선 따라보기(LookAt) 기능이 연결돼 있지 않아요.", "This model doesn't support automatic eye gaze tracking (LookAt).")}</p>
       ) : h.webcamActive ? (
         <p className={compactPill ? "sr-only" : undefined}>{bt("웹캠 추적 중에는 웹캠이 시선을 제어해요.", "Webcam tracking currently controls gaze.")}</p>
       ) : null}

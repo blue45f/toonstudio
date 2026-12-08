@@ -363,4 +363,63 @@ describe("StudioFreshIdeasV2WorkbenchCard v3 실측 배지 & 1클릭 3컷 콘티
     expect(dataPacket.cuts).toHaveLength(3);
     expect(screen.getByTestId("fresh-ideas-v3-storyboard-packet-preview").textContent).toContain("실측 근거");
   });
+
+  it("확장 렌즈(06~14) 9종 모두 01번으로 축소되지 않는 고유 콘티 블루프린트와 <=45자 말풍선 예산을 보장한다", () => {
+    const { bundle } = createFiveLensesFixture();
+    const decon = deconstructFreshIdeasThesis(bundle);
+    const coreLenses = generateFiveOrthogonalLenses(bundle, decon);
+    const contrarianLens = coreLenses[0];
+    if (!contrarianLens) throw new Error("기본 렌즈 테스트 데이터가 없어요.");
+    const contrarianPacket = buildThreeCutStoryboardSeedPacket({
+      lens: contrarianLens,
+      sourceTitle: "침수 도서관 1화",
+      register: "haera",
+    });
+
+    const contrarianBeat = contrarianPacket.cuts[0]?.beatRoleKo;
+    if (!contrarianBeat) throw new Error("기본 렌즈 콘티가 없어요.");
+
+    const extendedIds = [
+      "historical-parallel",
+      "failure-autopsy",
+      "cross-domain-analogy",
+      "three-year-backcast",
+      "unit-economics",
+      "myth-vs-reality",
+      "workflow-stack",
+      "uncomfortable-tradeoff",
+      "scale-10x-01x",
+    ] as const;
+
+    const seenBeatSignatures = new Set<string>();
+    for (const [idx, extId] of extendedIds.entries()) {
+      const extCard = {
+        id: extId,
+        indexTag: String(idx + 6).padStart(2, "0"),
+        labelKo: `확장 ${extId}`,
+        labelEn: extId,
+        headlineKo:
+          "다중 담당자가 동시에 투입되는 주간 70컷 마감 체계에서 기준선 잠금 없이 작업하면 재작업이 급증한다",
+        angleKo:
+          "초기 4주 재교육 비용과 핸드오프 대기열을 함께 측정해야 실제 손익분기점과 품질 유지선이 선명하게 드러난다",
+        effortTagKo: "30분",
+        preservedUrls: [SAMPLE_REF_URL],
+      };
+      const packet4 = buildThreeCutStoryboardSeedPacket({
+        lens: extCard,
+        cutCountOption: 4,
+        sourceTitle: "침수 도서관 1화",
+        register: "haeyo",
+      });
+      expect(packet4.cuts).toHaveLength(4);
+      expect(packet4.allCutsMobileLegible).toBe(true);
+      for (const cut of packet4.cuts) {
+        expect(cut.dialogueCharacterCount).toBeLessThanOrEqual(45);
+      }
+      const sig = packet4.cuts.map((c) => `${c.beatRoleKo}:${c.cameraShotCode}`).join("|");
+      expect(sig).not.toContain(contrarianBeat);
+      expect(seenBeatSignatures.has(sig)).toBe(false);
+      seenBeatSignatures.add(sig);
+    }
+  });
 });

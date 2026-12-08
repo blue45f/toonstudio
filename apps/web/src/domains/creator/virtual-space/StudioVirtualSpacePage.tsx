@@ -7,12 +7,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { useStudioLiveCollaboration } from "../live/studio-live-collaboration-context";
 import { openStudioP2pHuddle } from "../live/huddle/studio-p2p-huddle-events";
-import {
-  getStudioConnectivityServerSnapshot,
-  getStudioConnectivitySnapshot,
-  startStudioConnectivityRuntime,
-  subscribeStudioConnectivity,
-} from "../offline/studio-connectivity";
+import { getStudioConnectivityServerSnapshot, getStudioConnectivitySnapshot, startStudioConnectivityRuntime, subscribeStudioConnectivity } from "../offline/studio-connectivity";
 import { StudioVirtualSpaceAmbientAudio } from "./StudioVirtualSpaceAmbientAudio";
 import { StudioVirtualSpaceMiniTour } from "./StudioVirtualSpaceGuide";
 import { StudioVirtualSpaceJoystick } from "./StudioVirtualSpaceJoystick";
@@ -53,6 +48,8 @@ import { SpaceTopLeftWorkDrawer } from "./hud/SpaceTopLeftWorkDrawer";
 import { SpaceCelebrationRibbon } from "./hud/SpaceWorkStatusBar";
 import { SpaceZoneSplash, type SpaceZoneSplashInput } from "./hud/SpaceZoneSplash";
 import { SpaceZoomControls } from "./hud/SpaceZoomControls";
+import { useStudioRouteConfirmation } from "./hud/use-studio-route-confirmation";
+import type { StudioPendingRouteNavigation } from "./hud/studio-route-destination-copy";
 import { VirtualSpaceSidePanelContent } from "./hud/VirtualSpaceSidePanelContent";
 import { VirtualSpaceStagePopovers, type SoloBoardTab } from "./hud/VirtualSpaceStagePopovers";
 import { emitSpaceStatusExtrasChange, spaceStatusOptionById, useSpaceStatusExtras, writeSpaceStatusUrgency, type SpaceStatusOption } from "./hud/space-dock-model";
@@ -79,8 +76,8 @@ import { useVirtualSpaceSocialAndMedia } from "./state/use-virtual-space-social-
 import { useVirtualSpaceWorldRuntime } from "./state/use-virtual-space-world-runtime";
 import { resolveStudioVirtualBuiltinWorld, STUDIO_VIRTUAL_CAMPUS_COMMONS_ID, studioVirtualCampusZoneMeta } from "./studio-virtual-space-campus-world";
 import { StudioVirtualSpaceEngineBridge } from "./studio-virtual-space-engine-bridge";
-import { createEntryCode, createEntryCodeRecord } from "./studio-virtual-space-entry-code";
 import { readStudioVirtualSpaceAvatarIndex } from "./studio-virtual-space-entry-preference";
+import { useStudioVirtualSpaceInviteCode } from "./use-studio-virtual-space-invite-code";
 import { startStudioFocusSession, stopStudioFocusSession, type StudioFocusSession } from "./studio-virtual-space-focus-session";
 import { studioVirtualSpaceDefaultGalleryFrames } from "./studio-virtual-space-gallery-defaults";
 import { orchestrateStudioSpatialInteraction } from "./studio-virtual-space-interaction-orchestrator";
@@ -104,14 +101,7 @@ import { studioSpatialActions, studioTappedInteractionDefaultAction, type Studio
 import { studioTownDeskPodForActor } from "./studio-virtual-space-town-program";
 import type { StudioUserStatus } from "./studio-virtual-space-user-status";
 import type { StudioWorkDecision } from "./studio-virtual-space-work-bridge";
-import {
-  createStudioCelebrationEvent,
-  playStudioCelebrationChime,
-  useStudioWebtoonWorkStatus,
-  type StudioCelebrationEvent,
-  type StudioCelebrationKind,
-  type StudioWebtoonWorkStatusId,
-} from "./studio-virtual-space-work-status";
+import { createStudioCelebrationEvent, playStudioCelebrationChime, useStudioWebtoonWorkStatus, type StudioCelebrationEvent, type StudioCelebrationKind, type StudioWebtoonWorkStatusId } from "./studio-virtual-space-work-status";
 import { DEFAULT_STUDIO_WORLD_MANIFEST, studioWorldPresenceState, studioWorldSpawn, type StudioWorldInteractionDefinition, type StudioWorldNpcDefinition } from "./studio-virtual-space-world-manifest";
 import { useSpaceRolePreset } from "./use-space-role-preset";
 import { useStudioPeerFollow } from "./use-studio-peer-follow";
@@ -277,7 +267,9 @@ export function VirtualSpaceExperience({
   const setMapOpenProxyRef = useRef<(open: boolean) => void>(() => undefined);
   const setSearchOpenProxyRef = useRef<(open: boolean) => void>(() => undefined);
   const markCoachProxyRef = useRef<(key: "moved" | "interacted" | "emoted") => void>(() => undefined);
+  const requestRouteProxyRef = useRef<(next: StudioPendingRouteNavigation) => void>(() => undefined);
   const blockingOpenRef = useRef(false);
+  useEffect(() => () => { blockingOpenRef.current = false; }, []);
   const [moveDestinationState, setMoveDestinationState] = useState<{ readonly x: number; readonly y: number } | null>(null);
 
   const { followingPeerId, setFollowingPeerId, followConfig, setFollowingPeer, updateFollowConfig, startFollowingPeer } = useStudioPeerFollow({ engineBridge, peersRef, cancelSlotsRef: cancelSlotsProxyRef });
@@ -299,7 +291,8 @@ export function VirtualSpaceExperience({
     moveDestination: moveDestinationState, setMoveDestination: setMoveDestinationState, engineReportsDestination: stageKind === "office2d",
     selectedPeerId, socialFocused: activity === "focused" || activity === "away" || atmosphere === "focus",
     cancelFollowing: () => cancelFollowingProxyRef.current(),
-    locationPathname: location.pathname, locationSearch: location.search, navigate, notify, bt,
+    locationPathname: location.pathname, locationSearch: location.search, navigate,
+    onExternalNavigate: (next) => requestRouteProxyRef.current(next), notify, bt,
   });
   useSpaceAttentionLoss(worldRuntime.cancelGuideTour);
   useEffect(() => startStudioConnectivityRuntime(), []);
@@ -358,7 +351,15 @@ export function VirtualSpaceExperience({
   setMapOpenProxyRef.current = overlays.setMapOpen;
   setSearchOpenProxyRef.current = overlays.setSearchOpen;
   markCoachProxyRef.current = overlays.markCoach;
-  blockingOpenRef.current = overlays.searchOpen || (!desktop && overlays.panel !== null) || pendingInteraction !== null || dialogueNpc !== null;
+  const routeConfirm = useStudioRouteConfirmation({
+    language: bt("ko", "en") === "en" ? "en" : "ko",
+    onAfterRequest: () => { engineBridge.clearMovement(); setDialogueNpc(null); setPendingInteraction(null); overlays.setDockPopover(null); },
+    onBeforeConfirm: () => writeStudioVirtualSpaceSessionPoint(positionScope, selfRef.current),
+    onNavigate: (href) => navigate(href),
+    onStay: () => engineBridge.focusWorld(),
+  });
+  requestRouteProxyRef.current = routeConfirm.request;
+  blockingOpenRef.current = overlays.searchOpen || (!desktop && overlays.panel !== null) || pendingInteraction !== null || dialogueNpc !== null || routeConfirm.open;
   openOfficeSeatsRef.current = () => { overlays.setDockPopover(null); if (personal) worldRuntime.walkToPersonalDesk(); else overlays.setPanel("seats"); };
 
   const roomById = useMemo(() => new Map(worldRuntime.worldManifest.rooms.map((r) => [r.id, r] as const)), [worldRuntime.worldManifest.rooms]);
@@ -376,14 +377,14 @@ export function VirtualSpaceExperience({
   }, [dispatchInteraction, engineBridge, overlays, setCurrentInteraction, setDialogueNpc, setPendingInteraction]);
 
   const spatialContext = useMemo(() => ({ personal, nearbyPeerCount }), [nearbyPeerCount, personal]);
-  /** 시트 실행과 탭 바로 열기가 공유하는 결정 적용. 월드 규칙 게이트를 그대로 거친다. */
+  /** 시트 실행과 탭 바로 열기가 공유하는 결정 적용. 월드 규칙 게이트 및 이동 확인 대화상자를 거친다. */
   const applySpatialInteractionDecision = useCallback((id: StudioSpatialActionId, interaction: StudioWorldInteractionDefinition) => {
     const decision = orchestrateStudioSpatialInteraction(id, { interaction, projectId, productionProjectId });
     if (decision.kind === "world-rule") worldRuleGate.request(decision.interaction);
     else if (decision.kind === "panel") overlays.setPanel(decision.panel);
     else if (decision.kind === "effect") { engineBridge.requestEnvironmentEffect(decision.effect, interaction.point); notify(bt("상호작용 이펙트를 실행했어요.", "Interaction effect activated."), "success"); }
-    else navigate(decision.href);
-  }, [bt, engineBridge, navigate, notify, overlays, productionProjectId, projectId, worldRuleGate]);
+    else routeConfirm.request({ href: decision.href, label: bt(interaction.labelKo, interaction.labelEn), source: "spatial-action" });
+  }, [bt, engineBridge, notify, overlays, productionProjectId, projectId, routeConfirm, worldRuleGate]);
   const executeSpatialAction = useCallback((id: StudioSpatialActionId) => {
     if (!pendingInteraction) return;
     dispatchInteraction({ type: "run" }); setPendingInteraction(null);
@@ -461,14 +462,14 @@ export function VirtualSpaceExperience({
   }, [setPresenceActivity]);
   const applyWorkDecisions = useCallback((decisions: readonly StudioWorkDecision[], setFocus: React.Dispatch<React.SetStateAction<StudioFocusSession>>) => {
     for (const d of decisions) {
-      if (d.kind === "route") navigate(d.href);
+      if (d.kind === "route") routeConfirm.request({ href: d.href, source: "work-launcher" });
       else if (d.kind === "panel") overlays.setPanel(d.panel);
       else if (d.kind === "status") applyWorkStatus(d.userStatus, d.activity);
       else if (d.kind === "emote") emote(d.emoteId);
       else if (d.kind === "focus") setFocus((c) => (d.command === "start" ? startStudioFocusSession(c, Date.now()) : stopStudioFocusSession(c)));
       else if (d.kind === "huddle") overlays.setPanel("chat");
     }
-  }, [applyWorkStatus, emote, navigate, overlays]);
+  }, [applyWorkStatus, emote, overlays, routeConfirm]);
 
   const celebrationTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
   useEffect(() => () => { if (celebrationTimerRef.current !== null) globalThis.clearTimeout(celebrationTimerRef.current); }, []);
@@ -487,7 +488,6 @@ export function VirtualSpaceExperience({
     else if (next === "inking" || next === "coloring-bg") applyWorkStatus("focusing", "focused");
     else applyWorkStatus("available", "available");
   }, [applyWorkStatus, setWorkStatusId]);
-
   const { focusSession, focusNow, focusActive, activeSuggestion, atelierPulse, acceptSuggestion, dismissSuggestion, startFocusPulse, completeFocusSprintNow, pauseFocusSession, resumeFocusSession, stopFocusSession } = useStudioVirtualSpaceFocusSuggestions({
     worldReady: worldRuntime.worldReady, authoringMode, roomId: locationZone.roomId, privateZone: locationZone.privateZone,
     selfSeatedAtDesk: socialAndMedia.seatedActors.some((a) => a.id === fallbackIdentity), selfActivity: snapshot.self.activity, selfUserStatus: snapshot.self.userStatus ?? null,
@@ -495,24 +495,23 @@ export function VirtualSpaceExperience({
     spotlightActive: Boolean(socialAndMedia.spotlightEventId), bt, notify, onApplyWorkStatus: applyWorkStatus, onApplyWorkDecisions: applyWorkDecisions,
     onFocusCompleted: (count) => triggerCelebration("focus-sprint", count),
   });
-
   const { requestSaveLogin, handleBoothProjectAsset } = useStudioVirtualSpaceBoothAsset({ bt, notify });
   const exitSpace = useCallback(() => { writeStudioVirtualSpaceSessionPoint(positionScope, selfRef.current); navigate(personal ? "/home?scope=personal" : `/home?project=${encodeURIComponent(projectId)}`); }, [navigate, personal, positionScope, projectId]);
   const openWorldEditor = useCallback(() => { const s = new URLSearchParams(location.search); s.set("worldEdit", "1"); navigate({ pathname: location.pathname, search: s.toString() }); }, [location.pathname, location.search, navigate]);
   const closeWorldEditor = useCallback(() => { const s = new URLSearchParams(location.search); s.delete("worldEdit"); navigate({ pathname: location.pathname, search: s.toString() }); }, [location.pathname, location.search, navigate]);
   const { stageRef: photoStageRef, capture: captureVirtualPhoto } = useStudioVirtualPhotoDownload({ stageKind, actorId: privateActorId, ready: currentSession.ready, worldScope: decorationScope, bt, notify });
 
-  const inviteCode = useMemo(() => { try { return createEntryCode(); } catch { return "ST24AB"; } }, []);
-  const [inviteIssuedAt] = useState(() => Date.now());
   const spaceUrlBase = typeof window !== "undefined" ? `${window.location.origin}${location.pathname}` : "https://toonstudio.cloud/studio/space";
-  const inviteRecord = useMemo(() => createEntryCodeRecord({ code: inviteCode, spaceId: projectId, spaceName }) ?? { code: inviteCode, spaceId: projectId, spaceName, issuedAt: inviteIssuedAt, expiresAt: inviteIssuedAt + 86_400_000 }, [inviteCode, inviteIssuedAt, projectId, spaceName]);
-  const inviteLink = `${spaceUrlBase}#code=${inviteRecord.code}`;
+  const inviteSurfaceOpen = overlays.inviteOpen || overlays.panel === "team" || overlays.panel === "people";
+  const { inviteRecord, inviteLink, status: inviteStatus, hostedEligible: inviteHostedEligible, reissueInvite } = useStudioVirtualSpaceInviteCode({
+    projectId, spaceName, personal, signedIn, isGuest, serverAvailable: connectivity.serverAvailable, inviteSurfaceOpen, spaceUrlBase, notify, bt,
+  });
 
   const sharedCursorViews = useMemo<readonly StudioSharedCursorView[]>(() => snapshot.peers.map((peer, idx) => ({
     sessionId: peer.participant.sessionId, displayName: peer.participant.displayName, color: CURSOR_COLORS[idx % CURSOR_COLORS.length] ?? CURSOR_COLORS[0],
     x: Math.round((peer.state.x / Math.max(1, worldRuntime.worldManifest.width)) * (typeof window !== "undefined" ? window.innerWidth : 1280)),
     y: Math.round((peer.state.y / Math.max(1, worldRuntime.worldManifest.height)) * (typeof window !== "undefined" ? window.innerHeight : 800)),
-    hidden: false,
+    hidden: false, chatText: peer.state.bubble ?? null, typing: peer.state.typing,
   })), [snapshot.peers, worldRuntime.worldManifest.height, worldRuntime.worldManifest.width]);
 
   const proximityLive = socialAndMedia.proximity.phase === "live";
@@ -554,12 +553,13 @@ export function VirtualSpaceExperience({
   // 작업 시작 안내. 독 팝오버(2차 경로)와 첫 화면(1차 UI)이 같은 안내를 쓴다.
   const renderOfficeStart = (inPopover: boolean, onDismiss?: () => void) => (
     <StudioVirtualSpaceOfficeStart snapshot={operations.snapshot} workId={projectId} showHeader={!inPopover} personal={personal} peerCount={snapshot.peers.length} onRefresh={operations.refresh} rolePreset={spaceRole} onGuidePlace={worldRuntime.moveToRoomOrPlace}
+      onRequestNavigate={(href, label) => { if (inPopover) overlays.setDockPopover(null); routeConfirm.request({ href, label, source: "office-start" }); }}
       onOpenWork={() => { if (inPopover) overlays.setDockPopover(null); overlays.setPanel("work"); }} onOpenPeople={() => { if (inPopover) overlays.setDockPopover(null); overlays.setPanel("people"); }} onOpenSeats={() => { if (inPopover) overlays.setDockPopover(null); openOfficeSeatsRef.current(); }}
       onGuide={(d) => { if (inPopover) overlays.setDockPopover(null); worldRuntime.moveToRoomOrPlace(d === "story" ? "writers" : d); }} onDismiss={onDismiss} />
   );
 
   const workLauncher = (
-    <SpaceWorkLauncher project={workProject} personal={personal} open={overlays.dockPopover === "work"} sheet={touch} onOpenChange={(o) => overlays.setDockPopover(o ? "work" : null)} trigger={(t) => <button type="button" {...t} data-workspace-primary-action="true" />}>
+    <SpaceWorkLauncher project={workProject} personal={personal} open={overlays.dockPopover === "work"} sheet={touch} onOpenChange={(o) => overlays.setDockPopover(o ? "work" : null)} onRequestNavigate={(href, label) => routeConfirm.request({ href, label, source: "work-launcher" })} trigger={(t) => <button type="button" {...t} data-workspace-primary-action="true" />}>
       {renderOfficeStart(true)}
     </SpaceWorkLauncher>
   );
@@ -567,23 +567,14 @@ export function VirtualSpaceExperience({
   const sidePanelKeepAlive = [
     ...(!personal ? [{ id: "huddle", visible: overlays.panel === "chat", node: <Suspense fallback={null}><StudioP2pHuddleLauncher placement="inline" /></Suspense> }] : []),
     { id: "ambient-audio", visible: overlays.panel === "settings", node: <StudioVirtualSpaceAmbientAudio key={projectId} scope={worldRuntime.worldManifest} ready={worldRuntime.worldReady && !authoringMode} focused={atmosphere === "focus" || activity === "focused"} away={activity === "away"} hour={lighting.lightHourOverride ?? lighting.lightHour} /> },
-    {
-      id: "customization", visible: overlays.panel === "build", node: <StudioVirtualSpacePanelGate active={overlays.panel === "build"} preserveAfterOpen>
-        <StudioVirtualSpaceCustomizationPanel artStyle={artStyle} spaceTheme={spaceTheme} onSpaceThemeChange={selectSpaceTheme} key={decorationScope} world={worldRuntime.worldManifest} nickname={nickname}
-          character={characterCustomization} decorations={decorations} decorationSyncEnabled={preferences.decorationSyncEnabled} decorationSyncStatus={preferences.decorationSyncStatus} onRecoverDecorations={preferences.recoverDecorations} selfPoint={snapshot.self} sceneSnapshotBinding={sceneSnapshotBinding} fallbackHour={lighting.lightHour}
-          tileEffects={tileEffects} onTileEffectsChange={changeTileEffects} placedFixtureRequests={placedFixtureRequests} onPlacedFixtureRequests={selectPlacedFixtureRequests} directPlacement={buildPlacement.panel}
-          onNickname={onNicknameChange} onCharacter={preferences.selectCharacterCustomization} onDecorations={selectDecorations} onTriggerEmote={sendReaction} onSelectDistrict={(d) => preferences.selectEnvironmentPreference(studioDistrictEnvironment(d))} />
-      </StudioVirtualSpacePanelGate>
-    },
+    { id: "customization", visible: overlays.panel === "build", node: <StudioVirtualSpacePanelGate active={overlays.panel === "build"} preserveAfterOpen><StudioVirtualSpaceCustomizationPanel artStyle={artStyle} spaceTheme={spaceTheme} onSpaceThemeChange={selectSpaceTheme} key={decorationScope} world={worldRuntime.worldManifest} nickname={nickname} character={characterCustomization} decorations={decorations} decorationSyncEnabled={preferences.decorationSyncEnabled} decorationSyncStatus={preferences.decorationSyncStatus} onRecoverDecorations={preferences.recoverDecorations} selfPoint={snapshot.self} sceneSnapshotBinding={sceneSnapshotBinding} fallbackHour={lighting.lightHour} tileEffects={tileEffects} onTileEffectsChange={changeTileEffects} placedFixtureRequests={placedFixtureRequests} onPlacedFixtureRequests={selectPlacedFixtureRequests} directPlacement={buildPlacement.panel} onNickname={onNicknameChange} onCharacter={preferences.selectCharacterCustomization} onDecorations={selectDecorations} onTriggerEmote={sendReaction} onSelectDistrict={(d) => preferences.selectEnvironmentPreference(studioDistrictEnvironment(d))} /></StudioVirtualSpacePanelGate> },
   ];
-
   const zoneSplashInput = useMemo<SpaceZoneSplashInput>(() => ({
     roomId: worldRuntime.zone?.roomId ?? null, labelKo: locationZone.labelKo, labelEn: locationZone.labelEn,
     descriptionKo: worldRuntime.zone?.roomId ? worldRuntime.worldManifest.zones?.find((c) => c.roomId === worldRuntime.zone?.roomId)?.descriptionKo : undefined,
     descriptionEn: worldRuntime.zone?.roomId ? worldRuntime.worldManifest.zones?.find((c) => c.roomId === worldRuntime.zone?.roomId)?.descriptionEn : undefined,
     privateZone: worldRuntime.zone?.privateZone ?? false, reason: worldRuntime.zone?.reason ?? "enter", worldReady: worldRuntime.worldReady,
   }), [locationZone, worldRuntime.worldManifest.zones, worldRuntime.worldReady, worldRuntime.zone]);
-
   const handleNpcDialogueAction = useCallback((action: StudioNpcDialogueAction) => {
     if (action === "guide") { const g = worldRuntime.worldManifest.npcs.find((n) => studioNpcRole(n) === "guide"); if (g) worldRuntime.startGuideTour(g.id); }
     else if (action === "cowork") overlays.openCowork(null);
@@ -591,11 +582,10 @@ export function VirtualSpaceExperience({
     else if (action === "team") overlays.setPanel(personal ? "people" : "team");
     else if (action === "people" || action === "town") overlays.setPanel(action);
     else if (action === "review") overlays.setPanel(personal ? "places" : "work");
-    else if (action === "assets") navigate(personal ? "/studio/assets" : `/studio/p/${encodeURIComponent(projectId)}/assets`);
-    else navigate(productionProjectId ? `/production/projects/${encodeURIComponent(productionProjectId)}/${action === "schedule" ? "schedule" : "control"}` : `/studio/p/${encodeURIComponent(projectId)}/production`);
+    else if (action === "assets") routeConfirm.request({ href: personal ? "/studio/assets" : `/studio/p/${encodeURIComponent(projectId)}/assets`, label: bt("에셋 보관함", "Assets"), source: "npc" });
+    else routeConfirm.request({ href: productionProjectId ? `/production/projects/${encodeURIComponent(productionProjectId)}/${action === "schedule" ? "schedule" : "control"}` : `/studio/p/${encodeURIComponent(projectId)}/production`, label: bt("제작 관리", "Production"), source: "npc" });
     setDialogueNpc(null);
-  }, [navigate, overlays, personal, productionProjectId, projectId, setDialogueNpc, worldRuntime]);
-
+  }, [bt, overlays, personal, productionProjectId, projectId, routeConfirm, setDialogueNpc, worldRuntime]);
   const handleAtelierPulseAction = () => {
     if (atelierPulse.quickActionId === "start-focus") startFocusPulse();
     else if (atelierPulse.quickActionId === "stop-focus") stopFocusSession();
@@ -614,7 +604,6 @@ export function VirtualSpaceExperience({
     worldRuntime.moveToRoomOrPlace(target.roomId);
     if (shortcut.panel && !personal) overlays.setPanel(shortcut.panel);
   }, [applyWorkStatus, location.pathname, location.search, navigate, overlays, personal, startFocusPulse, worldRuntime]);
-
   const dockMedia = {
     available: socialAndMedia.mediaAvailable, onOpen: openMedia,
     micOn: proximityLive && socialAndMedia.proximity.snapshot ? !socialAndMedia.proximity.snapshot.muted : false,
@@ -622,7 +611,11 @@ export function VirtualSpaceExperience({
     screenOn: proximityLive && Boolean(socialAndMedia.proximity.snapshot?.sharing),
     ...(socialAndMedia.mediaAvailable ? { onMic: proximityControl(socialAndMedia.toggleMicByUser), onCamera: proximityControl(socialAndMedia.proximity.toggleCamera), onScreen: shareScreenNearby } : {}),
   };
-
+  const profilePopover = (
+    <SpaceInlineProfilePopover nickname={localName} onNicknameChange={onNicknameChange} permissions={permissions} roomControl={roomControl}
+      onHostAction={dispatchHostAction} onOpenInvite={() => { void reissueInvite(false); overlays.setInviteOpen(true); }} onOpenAvatarCustomize={() => overlays.setPanel("build")}
+      peers={snapshot.peers.map((p) => ({ sessionId: p.participant.sessionId, displayName: p.participant.displayName }))} />
+  );
   return (
     <div
       data-testid="virtual-space-stage-root"
@@ -654,6 +647,7 @@ export function VirtualSpaceExperience({
               onSpaceUiEvent: spaceUi.handleSpaceUiEvent, onSelfImpact: (vx, vy) => controllerRef.current?.sendImpact(vx, vy),
               onObjectStateChange: (change) => controllerRef.current?.sendObjectState(change.objectId, change.stateKey, change.stateChangedAt),
               tileEffects, placedFixtures: mergedPlacedFixtures, onBuildPlacementEvent: buildPlacement.handleCanvasEvent, onTileEffectTrigger: handleTileEffectTrigger,
+              onRequestRouteNavigation: (href, label) => routeConfirm.request({ href, label, source: "pro-hud" }),
             }}
           />
         ) : (
@@ -663,7 +657,7 @@ export function VirtualSpaceExperience({
       </div>
 
       <SpaceZoneSplash input={zoneSplashInput} />
-      <SpaceCursorChatOverlay enabled={worldRuntime.worldReady && !overlays.modalSurfaceOpen} onSend={sendChatMessage} onStamp={emote} onTypingChange={onChatInputChange} />
+      <SpaceCursorChatOverlay enabled={worldRuntime.worldReady && !overlays.modalSurfaceOpen && !routeConfirm.open} onSend={sendChatMessage} onStamp={emote} onTypingChange={onChatInputChange} />
 
       <SpaceHudLayout
         topLeft={
@@ -672,8 +666,8 @@ export function VirtualSpaceExperience({
               pulse={worldRuntime.worldReady && !authoringMode ? atelierPulse : null} onQuickAction={touch ? handleAtelierPulseAction : undefined}
               onOpenSearch={touch ? () => { overlays.setDockPopover(null); overlays.setSearchOpen(true); } : undefined} />
               <SpaceTopLeftWorkDrawer
-                leadingTools={touch ? <SpaceInlineProfilePopover nickname={localName} onNicknameChange={onNicknameChange} permissions={permissions} roomControl={roomControl} onHostAction={dispatchHostAction} onOpenInvite={() => overlays.setInviteOpen(true)} onOpenAvatarCustomize={() => overlays.setPanel("build")} peers={snapshot.peers.map((p) => ({ sessionId: p.participant.sessionId, displayName: p.participant.displayName }))} /> : <SpaceDeadlineCountdownWidget deadlines={yjsSpace.state.deadlines} compact />}
-                drawerTools={!touch ? <SpaceInlineProfilePopover nickname={localName} onNicknameChange={onNicknameChange} permissions={permissions} roomControl={roomControl} onHostAction={dispatchHostAction} onOpenInvite={() => overlays.setInviteOpen(true)} onOpenAvatarCustomize={() => overlays.setPanel("build")} peers={snapshot.peers.map((p) => ({ sessionId: p.participant.sessionId, displayName: p.participant.displayName }))} /> : null}
+                leadingTools={touch ? profilePopover : null}
+                drawerTools={!touch ? <div className="flex flex-wrap items-center gap-1.5">{profilePopover}<SpaceDeadlineCountdownWidget deadlines={yjsSpace.state.deadlines} compact /></div> : null}
                 personal={personal} worldReady={worldRuntime.worldReady} authoringMode={authoringMode}
                 soloBoardOpen={soloBoardOpen} onToggleSoloBoard={(tab) => setSoloBoardOpen((c) => (c === tab ? null : tab))}
                 teamBoardOpen={overlays.panel === "board"} onToggleTeamBoard={() => overlays.togglePanel("board")}
@@ -707,6 +701,12 @@ export function VirtualSpaceExperience({
                 onFollow={(id) => { if (followingPeerId === id) cancelFollowing(); else startFollowingPeer(id); }}
                 onNpcTalk={(id) => { const n = worldRuntime.nearbyNpcs.find((item) => item.id === id); if (n?.interaction) handleEngineNpcInteract(n.interaction, n.npc); }} /> : null}
               {socialAndMedia.megaphone.snapshot.status === "broadcasting" && !socialAndMedia.megaphoneBannerDismissed ? <StudioVirtualSpaceMegaphoneBanner snapshot={socialAndMedia.megaphone.snapshot} scope={socialAndMedia.megaphone.snapshot.scope} onDismiss={() => socialAndMedia.setMegaphoneBannerDismissed(true)} /> : null}
+              {inviteSurfaceOpen && inviteHostedEligible ? (
+                <div className={inviteStatus === "local-fallback" ? "space-status-chip space-status-chip--warn" : "space-status-chip"} data-space-interactive="true" data-testid="vspace-invite-status-badge" data-invite-status={inviteStatus}>
+                  <p role="status">{inviteStatus === "server-live" ? bt(`서버 입장코드 인증 활성 (${inviteRecord.code})`, `Server entry code verified (${inviteRecord.code})`) : inviteStatus === "issuing" ? bt("서버 입장코드 발급 중…", "Issuing server entry code…") : bt("로컬 임시 코드 · 오프라인/비연결 상태에서는 게스트 입장이 제한돼요", "Local fallback code · Guest verification unavailable offline")}</p>
+                  {inviteStatus === "local-fallback" || inviteStatus === "server-live" ? <button type="button" data-testid="vspace-invite-reissue-btn" className="space-pill-button" onClick={() => { void reissueInvite(true); }}>{inviteStatus === "local-fallback" ? bt("다시 발급", "Retry") : bt("새 코드", "New code")}</button> : null}
+                </div>
+              ) : null}
               <SpaceToasts toasts={toasts} onDismiss={dismissToast} />
             </>
           }
@@ -780,6 +780,7 @@ export function VirtualSpaceExperience({
           setDraftBaseRevision={worldRuntime.setDraftBaseRevision} baselineWorldManifestRef={worldRuntime.baselineWorldManifestRef}
           worldDraftLifetimeActive={() => worldDraftLifetime.active} reloadTileEffects={reloadTileEffects} cloneBinding={cloneBinding(searchParams, location.hash)}
         />
+        {routeConfirm.element}
     </div>
   );
 }

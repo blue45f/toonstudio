@@ -529,7 +529,7 @@ export function StudioVrmTexturePaintPanel({
           <p className="text-xs leading-relaxed text-fg-3">
             {settings.fillScope === "contiguous"
               ? "누른 지점과 이어진 비슷한 색만 채워요."
-              : "현재 텍스처 전체에서 비슷한 색을 찾아요. 떨어진 UV 조각도 함께 바뀔 수 있어요."}
+              : "현재 재질 전체에서 비슷한 색을 찾아요. 소매·카라처럼 떨어진 부위도 함께 채워질 수 있어요."}
           </p>
         </fieldset>
         </div>

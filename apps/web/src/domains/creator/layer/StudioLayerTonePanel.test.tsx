@@ -10,12 +10,12 @@ describe("StudioLayerTonePanel", () => {
     cleanup();
   });
 
-  it("renders with header, CSP badge, and toggles tone on/off", () => {
+  it("renders header without brand badges and toggles tone on/off", () => {
     const onChange = vi.fn();
     render(<StudioLayerTonePanel onChange={onChange} />);
 
     expect(screen.getByText("스크린톤 (Tone)")).toBeDefined();
-    expect(screen.getByText("CSP")).toBeDefined();
+    expect(screen.queryByText("CSP")).toBeNull();
 
     const toggleBtn = screen.getByRole("button", { name: "톤 Off" });
     fireEvent.click(toggleBtn);

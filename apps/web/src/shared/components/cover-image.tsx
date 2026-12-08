@@ -45,6 +45,25 @@ function initialCoverLoadState(src: string): CoverLoadState {
   };
 }
 
+function applyCoverFailureState(
+  prev: CoverLoadState,
+  src: string,
+  canTransientRetry: boolean,
+): CoverLoadState {
+  const active = prev.forSrc === src ? prev : initialCoverLoadState(src);
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  if (!offline && canTransientRetry && active.retryAttempt < COVER_MAX_TRANSIENT_RETRIES) {
+    return { ...active, loaded: false, waitingRetry: true };
+  }
+  return { ...active, loaded: false, failed: true, waitingRetry: false };
+}
+
+function applyCoverSuccessState(prev: CoverLoadState, src: string): CoverLoadState {
+  const active = prev.forSrc === src ? prev : initialCoverLoadState(src);
+  if (active.loaded) return active;
+  return { ...active, loaded: true, failed: false, waitingRetry: false };
+}
+
 // 표지 <img> 래퍼 — 계약(S3-16, BLUEPRINT §6.2 (4)):
 // - 로드 전 상태는 투명한 빈 타일이 아니라 "즉시 보이는 폴백"이다. fallback은 첫
 //   페인트부터 <img> 아래에 렌더되고, 이미지가 로드되면 그 위로 페이드-인한다.
@@ -110,7 +129,7 @@ export function CoverImage({
           observer.disconnect();
         }
       },
-      { rootMargin: "300px 0px" },
+      { rootMargin: "360px 320px" },
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -183,18 +202,8 @@ export function CoverImage({
     src,
   ]);
 
-  if (!showCovers || !renderable || current.failed) return <>{fallback ?? null}</>;
-  if (current.waitingRetry) return <>{fallback ?? null}</>;
-
   const handleLoadFailure = () => {
-    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
-    setState((prev) => {
-      const active = prev.forSrc === src ? prev : initialCoverLoadState(src);
-      if (!offline && canTransientRetry && active.retryAttempt < COVER_MAX_TRANSIENT_RETRIES) {
-        return { ...active, loaded: false, waitingRetry: true };
-      }
-      return { ...active, loaded: false, failed: true, waitingRetry: false };
-    });
+    setState((prev) => applyCoverFailureState(prev, src, canTransientRetry));
   };
 
   const handleLoadSuccess = (event?: React.SyntheticEvent<HTMLImageElement>) => {
@@ -202,11 +211,7 @@ export function CoverImage({
       handleLoadFailure();
       return;
     }
-    setState((prev) => {
-      const active = prev.forSrc === src ? prev : initialCoverLoadState(src);
-      if (active.loaded) return active;
-      return { ...active, loaded: true, failed: false, waitingRetry: false };
-    });
+    setState((prev) => applyCoverSuccessState(prev, src));
   };
 
   const effectiveSrc = withCoverRetryParam(baseProxiedSrc, current.retryAttempt);
@@ -215,6 +220,31 @@ export function CoverImage({
     : undefined;
   const hideUntilLoaded = (!priority || current.retryAttempt > 0) && !current.loaded;
 
+  // 캐시된 이미지는 onLoad/onError가 핸들러 부착 전에 끝나 있을 수 있다 → 커밋 직후
+  // 완료 상태를 확인해 성공(naturalWidth>0)은 즉시 표시하고 깨진 표지(naturalWidth=0)는 폴백한다.
+  useEffect(() => {
+    if (!showCovers || !renderable) return;
+    const node = imgRef.current;
+    if (!node?.complete || current.loaded || current.failed || current.waitingRetry) return;
+    if (node.naturalWidth > 0) {
+      setState((prev) => applyCoverSuccessState(prev, src));
+    } else {
+      setState((prev) => applyCoverFailureState(prev, src, canTransientRetry));
+    }
+  }, [
+    showCovers,
+    renderable,
+    effectiveSrc,
+    canTransientRetry,
+    src,
+    current.loaded,
+    current.failed,
+    current.waitingRetry,
+  ]);
+
+  if (!showCovers || !renderable || current.failed) return <>{fallback ?? null}</>;
+  if (current.waitingRetry) return <>{fallback ?? null}</>;
+
   return (
     <>
       {/* 즉시 보이는 폴백 — 로드가 끝나기 전(첫 페인트 포함)에는 이미지 아래에 서 있고,
@@ -222,6 +252,7 @@ export function CoverImage({
       {!current.loaded && (fallback ?? null)}
       <img
         key={`${src}#${current.retryAttempt}`}
+        ref={imgRef}
         src={effectiveSrc}
         srcSet={effectiveSrcSet}
         sizes={resolveCoverSizes(sizes, effectiveSrcSet)}
@@ -231,16 +262,6 @@ export function CoverImage({
         decoding={priority ? "sync" : "async"}
         onError={handleLoadFailure}
         onLoad={handleLoadSuccess}
-        // 캐시된 이미지는 onLoad/onError 가 핸들러 부착 전에 끝나 있을 수 있다 → 마운트 시점에
-        // 이미 끝난 이미지면 결과대로 처리한다. 성공(complete + naturalWidth>0)이면 즉시 표시해
-        // 투명 고착을 막고, 실패(complete 인데 naturalWidth=0)면 깨진 이미지 아이콘 대신 폴백으로
-        // 보낸다 — 실패를 loaded 로 처리하면 깨진 표지가 그대로 남는다(F-B13-1).
-        ref={(node) => {
-          imgRef.current = node;
-          if (!node?.complete) return;
-          if (node.naturalWidth > 0) handleLoadSuccess();
-          else handleLoadFailure();
-        }}
         className={cx(
           className,
           !priority && "transition-opacity duration-300 ease-[var(--ink-ease)] motion-reduce:transition-none",

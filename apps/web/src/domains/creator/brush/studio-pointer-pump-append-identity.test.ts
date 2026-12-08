@@ -336,11 +336,14 @@ describe("appendStylusValue — 단일 순회가 정렬 복사와 동일", () =>
 
   it("배포 코드가 이 모델과 같은 단일 순회를 쓴다", () => {
     expect(POINTER_SOURCE).toContain(
-      "const appendStylusValue = (values: number[] | undefined, value: number): number[] => {\n"
+      "const appendDraftChannel = (\n"
+        + "      values: number[] | undefined,\n"
+        + "      value: number,\n"
+        + "      fallback = 0,\n"
+        + "    ): number[] => {\n"
+        + "      if (ownsDraftArrays && values) return appendMutableStylusValue(values, value, fallback);\n"
         + "      const aligned: number[] = [];\n"
-        + "      for (let index = 0; index < previousPointCount; index += 1) {\n"
-        + "        aligned.push(values?.[index] ?? 0);\n"
-        + "      }\n"
+        + "      for (let index = 0; index < previousPointCount; index += 1) aligned.push(values?.[index] ?? fallback);\n"
         + "      aligned.push(value);\n"
         + "      return aligned;\n"
         + "    };",

@@ -4,7 +4,7 @@
  */
 
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from "lucide-react";
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import {
   getEasyComicFormat,
@@ -40,6 +40,160 @@ interface DragState {
 }
 
 const NUDGE_STEP = 14;
+
+interface EasyComicPanelTileProps {
+  readonly panel: EasyComicPanel;
+  readonly index: number;
+  readonly characters: readonly EasyComicCharacter[];
+  readonly formatId: EasyComicFormatId;
+  readonly panelWidth: number;
+  readonly panelHeight: number;
+  readonly isSelected: boolean;
+  readonly isDragging: boolean;
+  readonly onSelectPanel: (index: number) => void;
+  readonly onBubblePointerDown: (
+    event: ReactPointerEvent<SVGRectElement>,
+    panelIndex: number,
+    panel: EasyComicPanel,
+  ) => void;
+  readonly onBubblePointerMove: (event: ReactPointerEvent<SVGRectElement>) => void;
+  readonly onBubblePointerUp: (event: ReactPointerEvent<SVGRectElement>) => void;
+}
+
+/** 패널별 SVG 인코딩·말풍선 배치를 메모이즈해 말풍선 드래그 시 비선택 컷의 불필요한 SVG 재렌더를 방지한다. */
+const EasyComicPanelTile = memo(function EasyComicPanelTile({
+  panel,
+  index,
+  characters,
+  formatId,
+  panelWidth,
+  panelHeight,
+  isSelected,
+  isDragging,
+  onSelectPanel,
+  onBubblePointerDown,
+  onBubblePointerMove,
+  onBubblePointerUp,
+}: EasyComicPanelTileProps) {
+  const vfxId = panel.vfxId ?? "none";
+  const vfxIntensity = panel.vfxIntensity ?? 65;
+  const vfxPreset = getEasyComicVfxPreset(vfxId);
+  const svgDataUrl = useMemo(() => {
+    const svgMarkup = renderComicPanelSvg(panel, characters, formatId, index + 1);
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+  }, [panel, characters, formatId, index]);
+  const bubbleLayout = useMemo(
+    () => computeSmartBubbleLayout(panel.bubble, panel.shotAngle, panelWidth, panelHeight),
+    [panel.bubble, panel.shotAngle, panelWidth, panelHeight],
+  );
+
+  return (
+    <article
+      data-testid={`easy-comic-panel-${index + 1}`}
+      data-selected={isSelected ? "true" : "false"}
+      data-vfx-id={vfxId}
+      data-vfx-intensity={String(vfxIntensity)}
+      data-ink="panel"
+      className={`atelier-surface-card ink-frame group relative overflow-hidden rounded-xl border bg-card p-2 transition-[border-color,box-shadow] duration-150 motion-reduce:transition-none ${
+        isSelected ? "!border-accent ring-2 ring-accent/40" : "border-line hover:border-line-strong"
+      }`}
+    >
+      <div className="mb-2 flex items-center justify-between gap-2 px-1">
+        <button
+          type="button"
+          onClick={() => onSelectPanel(index)}
+          aria-pressed={isSelected}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-left text-xs font-semibold text-fg transition-colors duration-150 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+        >
+          <span className="inline-flex min-w-7 items-center justify-center rounded-md bg-raised px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums text-fg">
+            {String(index + 1).padStart(2, "0")}
+          </span>
+          <span className="truncate [word-break:keep-all]">{panel.caption || `장면 ${index + 1}`}</span>
+        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          {vfxId !== "none" ? (
+            <span
+              data-testid={`easy-comic-panel-vfx-badge-${index + 1}`}
+              className="rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-xs font-medium tabular-nums text-accent [word-break:keep-all]"
+            >
+              {`${vfxPreset.labelKo} ${vfxIntensity}%`}
+            </span>
+          ) : null}
+          <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-medium tabular-nums text-fg-2">
+            {panel.sfxText ? panel.sfxText : panel.bgmMood.split(" ")[0]}
+          </span>
+        </div>
+      </div>
+
+      <div className="relative overflow-hidden rounded-lg bg-canvas outline-1 -outline-offset-1 outline-line/50">
+        <button
+          type="button"
+          onClick={() => onSelectPanel(index)}
+          aria-label={`${index + 1}번 컷 선택`}
+          className="block w-full cursor-pointer p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <img
+            src={svgDataUrl}
+            alt={`${index + 1}번 컷 — ${panel.bubble.text}`}
+            width={panelWidth}
+            height={panelHeight}
+            draggable={false}
+            style={panel.cssFilter && panel.cssFilter !== "none" ? { filter: panel.cssFilter } : undefined}
+            className="block h-auto w-full select-none"
+          />
+        </button>
+
+        {isSelected ? (
+          <svg
+            viewBox={`0 0 ${panelWidth} ${panelHeight}`}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            aria-hidden="true"
+          >
+            {bubbleLayout.hasTail ? (
+              <g data-testid="easy-comic-magnetic-tail-guide">
+                <line
+                  x1={Math.round(bubbleLayout.centerX)}
+                  y1={bubbleLayout.y + bubbleLayout.height}
+                  x2={bubbleLayout.mouthAnchor.x}
+                  y2={bubbleLayout.mouthAnchor.y}
+                  stroke="var(--color-accent)"
+                  strokeWidth="1.8"
+                  strokeDasharray="4 4"
+                  opacity="0.72"
+                />
+                <circle
+                  cx={bubbleLayout.mouthAnchor.x}
+                  cy={bubbleLayout.mouthAnchor.y}
+                  r="6"
+                  fill="none"
+                  stroke="var(--color-accent)"
+                  strokeWidth="2"
+                />
+              </g>
+            ) : null}
+
+            <rect
+              x={bubbleLayout.x}
+              y={bubbleLayout.y}
+              width={bubbleLayout.width}
+              height={bubbleLayout.height}
+              rx="18"
+              fill="transparent"
+              stroke="var(--color-accent)"
+              strokeWidth={isDragging ? "2.4" : "1.4"}
+              strokeDasharray="5 3"
+              className="pointer-events-auto cursor-grab active:cursor-grabbing"
+              onPointerDown={(event) => onBubblePointerDown(event, index, panel)}
+              onPointerMove={onBubblePointerMove}
+              onPointerUp={onBubblePointerUp}
+              onPointerCancel={onBubblePointerUp}
+            />
+          </svg>
+        ) : null}
+      </div>
+    </article>
+  );
+});
 
 export function EasyComicPanelCanvas({
   panels,
@@ -116,131 +270,23 @@ export function EasyComicPanelCanvas({
       className="rounded-2xl border border-line bg-panel p-3 sm:p-4"
     >
       <div className={gridClass}>
-        {panels.map((panel, index) => {
-          const isSelected = index === selectedIndex;
-          const vfxId = panel.vfxId ?? "none";
-          const vfxIntensity = panel.vfxIntensity ?? 65;
-          const vfxPreset = getEasyComicVfxPreset(vfxId);
-          const svgMarkup = renderComicPanelSvg(panel, characters, formatId, index + 1);
-          const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
-          const bubbleLayout = computeSmartBubbleLayout(
-            panel.bubble,
-            panel.shotAngle,
-            format.panelWidth,
-            format.panelHeight,
-          );
-
-          return (
-            <article
-              key={panel.id}
-              data-testid={`easy-comic-panel-${index + 1}`}
-              data-selected={isSelected ? "true" : "false"}
-              data-vfx-id={vfxId}
-              data-vfx-intensity={String(vfxIntensity)}
-              data-ink="panel"
-              className={`atelier-surface-card ink-frame group relative overflow-hidden rounded-xl border bg-card p-2 transition-[border-color,box-shadow] duration-150 motion-reduce:transition-none ${
-                isSelected
-                  ? "!border-accent ring-2 ring-accent/40"
-                  : "border-line hover:border-line-strong"
-              }`}
-            >
-              <div className="mb-2 flex items-center justify-between gap-2 px-1">
-                <button
-                  type="button"
-                  onClick={() => onSelectPanel(index)}
-                  aria-pressed={isSelected}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-left text-xs font-semibold text-fg transition-colors duration-150 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-                >
-                  <span className="inline-flex min-w-7 items-center justify-center rounded-md bg-raised px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums text-fg">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className="truncate [word-break:keep-all]">
-                    {panel.caption || `장면 ${index + 1}`}
-                  </span>
-                </button>
-                <div className="flex shrink-0 items-center gap-1">
-                  {vfxId !== "none" ? (
-                    <span
-                      data-testid={`easy-comic-panel-vfx-badge-${index + 1}`}
-                      className="rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-xs font-medium tabular-nums text-accent [word-break:keep-all]"
-                    >
-                      {`${vfxPreset.labelKo} ${vfxIntensity}%`}
-                    </span>
-                  ) : null}
-                  <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-medium tabular-nums text-fg-2">
-                    {panel.sfxText ? panel.sfxText : panel.bgmMood.split(" ")[0]}
-                  </span>
-                </div>
-              </div>
-
-              <div className="relative overflow-hidden rounded-lg bg-canvas outline-1 -outline-offset-1 outline-line/50">
-                <button
-                  type="button"
-                  onClick={() => onSelectPanel(index)}
-                  aria-label={`${index + 1}번 컷 선택`}
-                  className="block w-full cursor-pointer p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                  <img
-                    src={svgDataUrl}
-                    alt={`${index + 1}번 컷 — ${panel.bubble.text}`}
-                    width={format.panelWidth}
-                    height={format.panelHeight}
-                    draggable={false}
-                    className="block h-auto w-full select-none"
-                  />
-                </button>
-
-                {isSelected ? (
-                  <svg
-                    viewBox={`0 0 ${format.panelWidth} ${format.panelHeight}`}
-                    className="pointer-events-none absolute inset-0 h-full w-full"
-                    aria-hidden="true"
-                  >
-                    {bubbleLayout.hasTail ? (
-                      <g data-testid="easy-comic-magnetic-tail-guide">
-                        <line
-                          x1={Math.round(bubbleLayout.centerX)}
-                          y1={bubbleLayout.y + bubbleLayout.height}
-                          x2={bubbleLayout.mouthAnchor.x}
-                          y2={bubbleLayout.mouthAnchor.y}
-                          stroke="var(--color-accent)"
-                          strokeWidth="1.8"
-                          strokeDasharray="4 4"
-                          opacity="0.72"
-                        />
-                        <circle
-                          cx={bubbleLayout.mouthAnchor.x}
-                          cy={bubbleLayout.mouthAnchor.y}
-                          r="6"
-                          fill="none"
-                          stroke="var(--color-accent)"
-                          strokeWidth="2"
-                        />
-                      </g>
-                    ) : null}
-
-                    <rect
-                      x={bubbleLayout.x}
-                      y={bubbleLayout.y}
-                      width={bubbleLayout.width}
-                      height={bubbleLayout.height}
-                      rx="18"
-                      fill="transparent"
-                      stroke="var(--color-accent)"
-                      strokeWidth={draggingPanelIndex === index ? "2.4" : "1.4"}
-                      strokeDasharray="5 3"
-                      className="pointer-events-auto cursor-grab active:cursor-grabbing"
-                      onPointerDown={(event) => handleBubblePointerDown(event, index, panel)}
-                      onPointerMove={handleBubblePointerMove}
-                      onPointerUp={handleBubblePointerUp}
-                      onPointerCancel={handleBubblePointerUp}
-                    />
-                  </svg>
-                ) : null}
-              </div>
-            </article>
-          );
-        })}
+        {panels.map((panel, index) => (
+          <EasyComicPanelTile
+            key={panel.id}
+            panel={panel}
+            index={index}
+            characters={characters}
+            formatId={formatId}
+            panelWidth={format.panelWidth}
+            panelHeight={format.panelHeight}
+            isSelected={index === selectedIndex}
+            isDragging={draggingPanelIndex === index}
+            onSelectPanel={onSelectPanel}
+            onBubblePointerDown={handleBubblePointerDown}
+            onBubblePointerMove={handleBubblePointerMove}
+            onBubblePointerUp={handleBubblePointerUp}
+          />
+        ))}
       </div>
 
       {selectedPanel ? (

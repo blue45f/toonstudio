@@ -24,6 +24,7 @@ import {
   StudioExtendedBlendPanel,
 } from "./studio-page-lazy-ui";
 import { normalizeSkewPatch } from "./studio-skew";
+import { TypographyConceptIcon } from "./components/StudioDrawingConceptIcons";
 import { StudioColorField } from "./StudioColorField";
 import { StudioInspectorBubbleAppearanceControls } from "./StudioInspectorBubbleAppearanceControls";
 import { StudioInspectorBubbleShapeControls } from "./StudioInspectorBubbleShapeControls";
@@ -472,8 +473,11 @@ export function StudioInspectorSelectionSection({
                   </label>
                   {selected.type === "text" && (
                     <>
-                      <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-                        자간
+                      <label className="flex items-center justify-between gap-2 text-sm text-fg-2" title="글자와 글자 사이의 가로 간격을 넓히거나 좁혀요">
+                        <span className="inline-flex items-center gap-1.5">
+                          <TypographyConceptIcon kind="tracking" />
+                          <span>자간</span>
+                        </span>
                         <span className="flex items-center gap-2">
                           <input
                             type="range"
@@ -489,8 +493,11 @@ export function StudioInspectorSelectionSection({
                           <span className="w-7 text-right text-xs tabular-nums text-fg-3">{selected.letterSpacing ?? 0}</span>
                         </span>
                       </label>
-                      <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
-                        행간
+                      <label className="flex items-center justify-between gap-2 text-sm text-fg-2" title="줄과 줄 사이의 세로 간격을 넓히거나 좁혀요">
+                        <span className="inline-flex items-center gap-1.5">
+                          <TypographyConceptIcon kind="leading" />
+                          <span>행간</span>
+                        </span>
                         <span className="flex items-center gap-2">
                           <input
                             type="range"

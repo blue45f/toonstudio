@@ -28,8 +28,22 @@ export type {
   StudioOilRibbonPathSink,
 };
 
-function clampUnit(value: number): number {
-  return Math.min(1, Math.max(0, value));
+function clampUnit(value: number): number { return Math.min(1, Math.max(0, value)); }
+const RUN_BOX = new WeakMap<StudioOilRibbonPath, readonly [number, number, number, number]>();
+const LANE_PATHS = new WeakMap<StudioOilRibbonCarrierPlan, { readonly key: string; readonly map: Map<object, Path2D> }>();
+function runBox(run: StudioOilRibbonPath): readonly [number, number, number, number] {
+  const c = RUN_BOX.get(run); if (c) return c;
+  const p = run.points; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i + 1 < p.length; i += 2) { const x = p[i]!, y = p[i + 1]!; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const b: readonly [number, number, number, number] = [x0, y0, x1, y1]; RUN_BOX.set(run, b); return b;
+}
+function clipBox(i: { readonly points?: readonly { readonly x: number; readonly y: number }[]; readonly radiusPx?: number; readonly paddingRadiusPx?: number }): readonly [number, number, number, number] | null {
+  const p = i.points; if (!p || p.length < 2) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let k = 0; k < p.length; k += 1) { const q = p[k]!; if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
+  if (!Number.isFinite(x0)) return null;
+  const pad = Math.max(i.paddingRadiusPx ?? 0, (i.radiusPx ?? 8) * 3.5, 32) + 12;
+  return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
 }
 
 export function traceStudioOilRibbonPath(
@@ -132,21 +146,6 @@ export function paintStudioOilRibbonCarrier(
     }
   }
 
-  if (
-    !usedLiveDestination &&
-    !hitPass &&
-    input.skipDestinationReadback !== true
-  ) {
-    const scratch = new Uint8ClampedArray(16 * 16 * 4);
-    applyStudioOilWetIntoWetStroke(
-      scratch,
-      16,
-      16,
-      [{ x: 8, y: 8 }],
-      { ...settings, radiusPx: Math.min(settings.radiusPx, 6) }
-    );
-  }
-
   return paintStudioOilRibbonCarrierOverlay(
     context,
     input,
@@ -163,6 +162,9 @@ export function paintStudioOilRibbonCarrierOverlay(
   context: StudioOilRibbonPaintContext,
   input: Pick<StudioOilRibbonPaintInput, "carrier" | "stroke" | "opacity"> & {
     readonly includeBristleOverlay?: boolean;
+    readonly points?: readonly { readonly x: number; readonly y: number }[];
+    readonly radiusPx?: number;
+    readonly paddingRadiusPx?: number;
   },
   usedLiveDestination: boolean,
   hitPass = false
@@ -191,18 +193,46 @@ export function paintStudioOilRibbonCarrierOverlay(
     return { wetIntoWetApplied: true, usedLiveDestination, hitPass };
   }
 
+  const clip = clipBox(input);
+  let pMap: Map<object, Path2D> | null = null;
+  if (typeof CanvasRenderingContext2D === "function" && context instanceof CanvasRenderingContext2D && typeof Path2D === "function") {
+    const key = clip ? `${Math.floor(clip[0])},${Math.floor(clip[1])},${Math.ceil(clip[2])},${Math.ceil(clip[3])}` : "all";
+    let e = LANE_PATHS.get(input.carrier);
+    if (!e || e.key !== key) { e = { key, map: new Map() }; LANE_PATHS.set(input.carrier, e); }
+    pMap = e.map;
+  }
+  const strokeLane = (lane: object, runs: readonly StudioOilRibbonPath[], lw: number): void => {
+    const pad = lw * 0.5 + 2;
+    if (pMap) {
+      let path = pMap.get(lane);
+      if (!path) {
+        path = new Path2D();
+        for (const r of runs) {
+          if (clip) { const b = runBox(r); if (b[2] + pad < clip[0] || b[0] - pad > clip[2] || b[3] + pad < clip[1] || b[1] - pad > clip[3]) continue; }
+          traceStudioOilRibbonPath(path, r);
+        }
+        pMap.set(lane, path);
+      }
+      (context as unknown as CanvasRenderingContext2D).stroke(path);
+      return;
+    }
+    context.beginPath();
+    for (const r of runs) {
+      if (clip) { const b = runBox(r); if (b[2] + pad < clip[0] || b[0] - pad > clip[2] || b[3] + pad < clip[1] || b[1] - pad > clip[3]) continue; }
+      traceStudioOilRibbonPath(context, r);
+    }
+    context.stroke();
+  };
+
   context.globalCompositeOperation = "multiply";
   context.strokeStyle = input.stroke;
   context.lineCap = "round";
   context.lineJoin = "round";
   for (const lane of input.carrier.bristleLanes) {
     context.globalAlpha = clampUnit(lane.opacity * input.opacity);
-    context.lineWidth = Math.max(0.12, lane.lineWidth);
-    context.beginPath();
-    for (const run of lane.runs) {
-      traceStudioOilRibbonPath(context, run);
-    }
-    context.stroke();
+    const lw = Math.max(0.12, lane.lineWidth);
+    context.lineWidth = lw;
+    strokeLane(lane, lane.runs, lw);
   }
   if (input.carrier.impastoReliefLanes) {
     context.lineCap = "round";
@@ -213,12 +243,9 @@ export function paintStudioOilRibbonCarrierOverlay(
         ? STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR
         : STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR;
       context.globalAlpha = clampUnit(lane.opacity * input.opacity);
-      context.lineWidth = Math.max(0.12, lane.lineWidth);
-      context.beginPath();
-      for (const run of lane.runs) {
-        traceStudioOilRibbonPath(context, run);
-      }
-      context.stroke();
+      const lw = Math.max(0.12, lane.lineWidth);
+      context.lineWidth = lw;
+      strokeLane(lane, lane.runs, lw);
     }
   }
   context.restore();

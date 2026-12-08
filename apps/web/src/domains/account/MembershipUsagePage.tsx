@@ -160,7 +160,7 @@ export function MembershipUsagePage() {
         <SitePageHeader
           surface="plain"
           icon={Gauge}
-          eyebrow="MEMBERSHIP USAGE"
+          eyebrow={t("멤버십 사용량", "MEMBERSHIP USAGE")}
           title={t("내 멤버십 사용량", "My membership usage")}
           description={t("저장공간과 활동 포인트 사용량은 로그인 후 확인할 수 있어요.", "You can check your storage and activity point usage after signing in.")}
         />
@@ -179,7 +179,7 @@ export function MembershipUsagePage() {
     <Container className="py-8 sm:py-14">
       <SitePageHeader
         icon={Gauge}
-        eyebrow="MEMBERSHIP USAGE"
+        eyebrow={t("멤버십 사용량", "MEMBERSHIP USAGE")}
         title={t("내 멤버십 사용량", "My membership usage")}
         description={t("실제 서버에 저장된 Studio 자산, 오늘 업로드량, 활동 포인트 적립 잔여량을 확인해요. 멤버십이 낮아져 한도를 넘더라도 기존 데이터는 자동 삭제하지 않아요.", "Check your Studio assets stored on the server, today's upload volume, and remaining activity points. Even if your membership drops and you exceed limits, existing data is never deleted automatically.")}
       />

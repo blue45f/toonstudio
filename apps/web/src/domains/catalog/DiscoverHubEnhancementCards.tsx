@@ -136,7 +136,7 @@ export function DiscoverTagTriggerFinderCard() {
           className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <span>{bt("18종 장르 스펙트럼 · 탐색 바로가기", "18-genre spectrum · Quick discover facets")}</span>
-          <span className="font-mono text-xs text-fg-3">
+          <span className="text-xs text-fg-3">
             {facetStripOpen ? bt("접기", "Hide") : bt("탐색·추천·차트·컷츠", "Explore · Picks · Charts · Cuts")}
           </span>
         </button>

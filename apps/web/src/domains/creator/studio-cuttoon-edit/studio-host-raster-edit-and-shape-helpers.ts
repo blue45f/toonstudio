@@ -141,6 +141,9 @@ export async function runStudioApplyPuppetWarpToSelectedImage(input: {
   readonly puppetWarpBusy: boolean;
   readonly puppetWarpPins: readonly PuppetPin[];
   readonly selected: El | null;
+  readonly elements?: readonly El[];
+  readonly marqueeIds?: readonly string[];
+  readonly includeGroupSiblings?: boolean;
   readonly activeSurfaceReviewLocked: boolean;
   readonly groups: LayerGroup[];
   readonly captureMutationTicket: () => StudioEditorMutationTicket;
@@ -150,32 +153,81 @@ export async function runStudioApplyPuppetWarpToSelectedImage(input: {
   readonly setPuppetWarpActive: (active: boolean) => void;
   readonly setPuppetWarpPins: (pins: PuppetPin[]) => void;
   readonly patchEl: (id: string, patch: Partial<El>) => boolean;
+  readonly commit?: (elements: El[]) => boolean | void;
   readonly setError: (message: string | null) => void;
   readonly translate: (key: string, fallback: string) => string;
 }): Promise<void> {
   if (input.puppetWarpBusy || isPuppetWarpNoop(input.puppetWarpPins)) return;
-  if (input.selected?.type !== "image") return;
-  if (input.activeSurfaceReviewLocked || isEffectivelyLocked(input.selected, input.groups)) return;
-  const target = input.selected;
+  if (input.activeSurfaceReviewLocked) return;
+  const usesMlsFeatures =
+    (input.marqueeIds?.length ?? 0) > 1
+    || Boolean(input.includeGroupSiblings && input.selected?.groupId)
+    || input.puppetWarpPins.some((p) => Boolean(p.locked) || Math.abs(p.rotationDeg ?? 0) >= 0.5);
   const mutationTicket = input.captureMutationTicket();
   const pins = input.puppetWarpPins;
   input.setPuppetWarpBusy(true);
   try {
-    const img = await loadStudioPixelEditImage(target.src);
-    const w = img.naturalWidth || img.width;
-    const h = img.naturalHeight || img.height;
-    const out = bakePuppetWarpToCanvas(img, w, h, pins, createStudioPixelEditCanvas, {
-      flipX: target.flipped,
-      flipY: target.flippedY,
-    });
-    if (!out) {
-      throw new Error(input.translate("studio.hostStatus.puppetWarpResultCreateFailed", "퍼펫 워프 결과를 만들지 못했어요."));
+    let targetIds: string[] = [];
+    const patches = new Map<string, string>();
+    if (usesMlsFeatures) {
+      const {
+        bakeMlsRigidPuppetWarpToCanvas,
+        computePuppetSubRect,
+        resolvePuppetWarpTargetElements,
+      } = await import("../csp-puppet-warp/studio-multi-layer-puppet-warp");
+      const resolved = resolvePuppetWarpTargetElements({
+        selected: input.selected,
+        marqueeIds: input.marqueeIds,
+        elements: input.elements,
+        groups: input.groups,
+        includeGroupSiblings: input.includeGroupSiblings ?? false,
+      });
+      if (!resolved) return;
+      targetIds = resolved.targets.map((target) => target.id);
+      for (const target of resolved.targets) {
+        const img = await loadStudioPixelEditImage(target.src);
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const out = bakeMlsRigidPuppetWarpToCanvas(img, w, h, pins, createStudioPixelEditCanvas, {
+          flipX: target.flipped,
+          flipY: target.flippedY,
+          subRect: resolved.isMultiLayer ? computePuppetSubRect(target, resolved.unionFrame) : undefined,
+        });
+        if (!out) {
+          throw new Error(input.translate("studio.hostStatus.puppetWarpResultCreateFailed", "퍼펫 워프 결과를 만들지 못했어요."));
+        }
+        await yieldStudioPixelEditMainThread();
+        patches.set(target.id, await encodeStudioPixelEditResultPng(out as HTMLCanvasElement));
+      }
+    } else {
+      if (input.selected?.type !== "image" || isEffectivelyLocked(input.selected, input.groups)) return;
+      const target = input.selected;
+      targetIds = [target.id];
+      const img = await loadStudioPixelEditImage(target.src);
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const out = bakePuppetWarpToCanvas(img, w, h, pins, createStudioPixelEditCanvas, {
+        flipX: target.flipped,
+        flipY: target.flippedY,
+      });
+      if (!out) {
+        throw new Error(input.translate("studio.hostStatus.puppetWarpResultCreateFailed", "퍼펫 워프 결과를 만들지 못했어요."));
+      }
+      await yieldStudioPixelEditMainThread();
+      patches.set(target.id, await encodeStudioPixelEditResultPng(out as HTMLCanvasElement));
     }
-    await yieldStudioPixelEditMainThread();
-    const src = await encodeStudioPixelEditResultPng(out as HTMLCanvasElement);
     if (!input.canApplyMutation(mutationTicket)) return;
-    if (input.isLatestLayerContentMutationLocked(target.id)) return;
-    input.patchEl(target.id, { src } as Partial<El>);
+    if (targetIds.some((id) => input.isLatestLayerContentMutationLocked(id))) return;
+    if (patches.size > 1 && input.commit && input.elements) {
+      input.commit(input.elements.map((el) => {
+        const nextSrc = patches.get(el.id);
+        return nextSrc && el.type === "image" ? { ...el, src: nextSrc } : el;
+      }));
+    } else {
+      for (const [id, src] of patches.entries()) {
+        input.patchEl(id, { src } as Partial<El>);
+      }
+    }
     input.setPuppetWarpActive(false);
     input.setPuppetWarpPins([]);
     input.setError(null);

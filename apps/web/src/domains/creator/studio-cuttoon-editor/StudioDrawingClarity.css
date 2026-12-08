@@ -197,11 +197,11 @@ html:not([data-studio-canvas-only=true]) [data-studio-editor=true][data-studio-m
 [data-studio-editor=true]:is([data-studio-drawing-clarity-mobile=true],[data-studio-drawing-clarity-tablet=true]) [data-studio-global-status-rail]:not(:empty){padding-top:0}
 
 /* A lone confirmation floats below the drawing toolbar. Errors and recovery actions keep their rail. */
-#studio-app-shell[data-studio-drawing-clarity=true] [data-studio-global-status-rail]:has(> [data-studio-informational-notice]:only-child) {
+#studio-app-shell[data-studio-drawing-clarity=true] [data-studio-global-status-rail]:has(> [data-studio-global-status-messages]:only-child > [data-studio-informational-notice]:only-child) {
   padding: 0;
   overflow: visible;
 }
-#studio-app-shell[data-studio-drawing-clarity=true] [data-studio-global-status-rail] > [data-studio-informational-notice]:only-child {
+#studio-app-shell[data-studio-drawing-clarity=true] [data-studio-global-status-rail] > [data-studio-global-status-messages]:only-child > [data-studio-informational-notice]:only-child {
   position: absolute;
   inset-block-start: .25rem;
   inset-inline-end: .75rem;
@@ -212,10 +212,10 @@ html:not([data-studio-canvas-only=true]) [data-studio-editor=true][data-studio-m
   margin-block: 0;
 }
 @media (min-width: 1024px) {
-  #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-global-status-rail] > [data-studio-informational-notice]:only-child {
+  #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-global-status-rail] > [data-studio-global-status-messages]:only-child > [data-studio-informational-notice]:only-child {
     inset-block-start: 6.5rem;
   }
-  #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=right]) [data-studio-global-status-rail] > [data-studio-informational-notice]:only-child {
+  #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=right]) [data-studio-global-status-rail] > [data-studio-global-status-messages]:only-child > [data-studio-informational-notice]:only-child {
     inset-inline-end: calc(var(--studio-drawing-inspector-width) + .75rem);
   }
 }

@@ -10,7 +10,7 @@ describe("StudioApproximateColorPanel", () => {
     cleanup();
   });
 
-  it("renders with header, CSP badge, and mode buttons", () => {
+  it("renders with header and mode buttons without competitor badge", () => {
     render(
       <StudioApproximateColorPanel
         activeColor="#fcd5b5"
@@ -19,7 +19,7 @@ describe("StudioApproximateColorPanel", () => {
     );
 
     expect(screen.getByText("근사색 (Approximate Color)")).toBeDefined();
-    expect(screen.getByText("CSP")).toBeDefined();
+    expect(screen.queryByText("CSP")).toBeNull();
     expect(screen.getByText("채도·명도 (S×V)")).toBeDefined();
     expect(screen.getByText("색조·명도 (H×V)")).toBeDefined();
   });

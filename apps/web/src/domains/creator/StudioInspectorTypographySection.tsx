@@ -37,6 +37,7 @@ import {
 } from "./studio-page-lazy-ui";
 import { StudioPresetFontPreload } from "./studio-preset-font-loading";
 import { StudioAdvancedTypographyControls } from "./lettering/StudioAdvancedTypographyControls";
+import { TypographyConceptIcon } from "./components/StudioDrawingConceptIcons";
 import { StudioColorField } from "./StudioColorField";
 import { StudioInspectorSection } from "./StudioInspectorSection";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
@@ -229,18 +230,19 @@ export function StudioInspectorTypographySection({
         </div>
         <details className="mt-2.5 rounded-lg border border-line/60 bg-card/45 p-2 [word-break:keep-all]">
           <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:text-fg">
-            <span>장평·자폭 비율</span>
+            <span>글자 가로·세로 비율</span>
             <span className="text-xs tabular-nums text-fg-3">
               {textBoxStyle.textHorizontalRatio}% × {textBoxStyle.textVerticalRatio}%
             </span>
           </summary>
+          <p className="mt-1 text-xs text-fg-3">100%가 기본 글꼴 모양이에요. 좁은 칸엔 가로 너비만 살짝 줄여 맞춰 보세요.</p>
           <div className="mt-2 space-y-2">
             <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-              <span>자폭 (가로 비율)</span>
+              <span>가로 너비 비율 (자폭)</span>
               <span className="flex items-center gap-2">
                 <input
                   type="range"
-                  aria-label="자폭 (가로 비율)"
+                  aria-label="가로 너비 비율"
                   min={STUDIO_TEXT_SCALE_RATIO_RANGE.min}
                   max={STUDIO_TEXT_SCALE_RATIO_RANGE.max}
                   step={STUDIO_TEXT_SCALE_RATIO_RANGE.step}
@@ -263,11 +265,11 @@ export function StudioInspectorTypographySection({
               </span>
             </label>
             <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
-              <span>장평 (세로 비율)</span>
+              <span>세로 높이 비율 (장평)</span>
               <span className="flex items-center gap-2">
                 <input
                   type="range"
-                  aria-label="장평 (세로 비율)"
+                  aria-label="세로 높이 비율"
                   min={STUDIO_TEXT_SCALE_RATIO_RANGE.min}
                   max={STUDIO_TEXT_SCALE_RATIO_RANGE.max}
                   step={STUDIO_TEXT_SCALE_RATIO_RANGE.step}
@@ -577,8 +579,11 @@ export function StudioInspectorTypographySection({
               <option value="hanging">매달림</option>
             </select>
           </label>
-          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
-            <span>기준선 이동</span>
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]" title="글자 줄의 기준 높이선에서 위(+)·아래(−)로 위치를 옮겨 작은 첨자나 글자 높낮이 변화를 줘요">
+            <span className="inline-flex items-center gap-1.5">
+              <TypographyConceptIcon kind="baseline" />
+              <span>글자 높이 이동 (기준선)</span>
+            </span>
             <span className="flex items-center gap-2">
               <input
                 type="range"
@@ -586,7 +591,7 @@ export function StudioInspectorTypographySection({
                 max={80}
                 step={1}
                 value={studioTextBaselineShiftPx(text.baselineShift)}
-                aria-label="기준선 이동"
+                aria-label="글자 높이 이동"
                 data-testid="text-baseline-shift"
                 onChange={(event) => {
                   const next = studioTextBaselineShiftPx(Number(event.target.value));
@@ -597,8 +602,8 @@ export function StudioInspectorTypographySection({
               <span className="w-12 text-right tabular-nums text-fg-3">{studioTextBaselineShiftPx(text.baselineShift)}px</span>
             </span>
           </label>
-          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
-            <span>동적 글자</span>
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]" title="글상자·말풍선 크기를 바꿀 때 줄바꿈과 배치를 자동으로 맞춰줘요">
+            <span>자동 줄맞춤 (동적 글자)</span>
             <input
               type="checkbox"
               checked={text.dynamicText === true}

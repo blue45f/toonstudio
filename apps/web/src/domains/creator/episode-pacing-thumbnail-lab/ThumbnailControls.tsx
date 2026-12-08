@@ -1,5 +1,6 @@
 import { CheckCircle2 } from "lucide-react";
 import type { ReactElement } from "react";
+import { ToneMoodSwatchSvg } from "../components/MotionAndBenchmarkVisuals";
 import { MIN_THUMBNAIL_TITLE_PX, THUMBNAIL_TONE_PRESETS, getThumbnailTonePreset, type ThumbnailCandidateInput, type ThumbnailPlatformCandidateAudit, type ThumbnailTonePresetId, type WarningSeverity } from "./episode-pacing-thumbnail-engine";
 
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-canvas";
@@ -175,11 +176,22 @@ export function CandidateControlCard(props: {
           <label htmlFor={titleId} className="block text-xs font-medium text-fg-2">{pick("타이틀 문구", "Title Text")}</label>
           <input id={titleId} data-testid={`thumb-title-input-${candidate.id}`} type="text" maxLength={4096} value={candidate.titleText} onChange={(e) => onChange({ titleText: e.target.value })} className={`min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg ${FOCUS_RING}`} />
         </div>
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <label htmlFor={toneId} className="block text-xs font-medium text-fg-2">{pick("배경·타이틀 톤 (OKLCH)", "Tone Preset (OKLCH)")}</label>
           <select id={toneId} data-testid={`thumb-tone-select-${candidate.id}`} value={candidate.tonePresetId} onChange={(e) => onSelectTone(e.target.value as ThumbnailTonePresetId)} className={`min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg ${FOCUS_RING}`}>
             {THUMBNAIL_TONE_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{isEn ? preset.labelEn : preset.labelKo}</option>)}
           </select>
+          <div role="group" data-testid={`thumb-tone-swatch-group-${candidate.id}`} aria-label={pick(`후보 ${candidate.id} 컬러 그레이딩 스와치`, `Candidate ${candidate.id} color-grade swatches`)} className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            {THUMBNAIL_TONE_PRESETS.map((preset) => {
+              const active = candidate.tonePresetId === preset.id;
+              return (
+                <button key={preset.id} type="button" data-testid={`thumb-tone-swatch-${candidate.id}-${preset.id}`} aria-pressed={active} onClick={() => onSelectTone(preset.id)} className={`${active ? BTN_ACTIVE : BTN_OUTLINE} justify-start px-2 py-1.5 text-left text-[11px]`}>
+                  <ToneMoodSwatchSvg preset={preset} />
+                  <span className="min-w-0 truncate">{(isEn ? preset.labelEn : preset.labelKo).split(" · ")[0]}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 

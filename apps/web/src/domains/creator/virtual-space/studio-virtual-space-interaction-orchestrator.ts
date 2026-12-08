@@ -65,8 +65,8 @@ export function orchestrateStudioSpatialInteraction(
     case "release-center": return { kind: "route", href: `/studio/p/${project}/export` };
     case "project-settings": return { kind: "route", href: `/studio/p/${project}/settings` };
     case "project-overview": return { kind: "route", href: `/studio/p/${project}/overview` };
-    case "open-draw-studio": return { kind: "route", href: "/studio" };
-    case "open-bg3d-studio": return { kind: "route", href: "/studio/bg3d" };
+    case "open-draw-studio": return { kind: "route", href: `/studio?projectId=${project}` };
+    case "open-bg3d-studio": return { kind: "route", href: `/studio/bg3d?projectId=${project}` };
     default: return { kind: "route", href: `/studio/p/${project}/overview` };
   }
 }

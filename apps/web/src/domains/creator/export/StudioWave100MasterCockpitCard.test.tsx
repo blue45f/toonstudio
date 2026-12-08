@@ -7,7 +7,7 @@ import { BUILTIN_STUDIO_WORKFLOW_PACKS } from "../assistant/studio-workflow-pack
 import { StudioWave100MasterCockpitCard } from "./StudioWave100MasterCockpitCard";
 
 describe("StudioWave100MasterCockpitCard", () => {
-  it("renders Wave 100 Grand Mastery PASS status and EU AI Act disclosure", () => {
+  it("renders 6-gate release readiness PASS status and EU AI Act disclosure", () => {
     render(
       <StudioWave100MasterCockpitCard
         seriesTitle="황녀의 검"
@@ -17,7 +17,7 @@ describe("StudioWave100MasterCockpitCard", () => {
 
     expect(screen.getByTestId("studio-wave100-master-cockpit-card")).toBeTruthy();
     expect(screen.getByTestId("wave100-master-status-badge").textContent).toContain(
-      "Wave 100 Grand Mastery PASS",
+      "출고 준비 완료",
     );
   });
 });

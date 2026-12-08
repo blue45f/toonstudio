@@ -17,6 +17,13 @@ import {
   getWetMediumPreset,
   type WetMediumPresetId,
 } from "./wet-medium-glazing-and-backrun";
+import {
+  collectWgslComputeEntryPoints,
+  collectWgslFragmentEntryPoints,
+  inspectWgslDelimiterBalance,
+  scanWgslBindingDeclarations,
+  stripWgslLineComments,
+} from "../wasm64-runtime-bridge/wgsl-static-contract-utils";
 
 export interface BuildSubtractivePigmentWgslOptions {
   readonly mediumPreset?: WetMediumPresetId;
@@ -220,6 +227,14 @@ export function buildSubtractivePigmentWgsl(
     "    let r_r = length(vec2<f32>(f32(gid.x + 1u) - center_x, f32(gid.y) - center_y)) / max_r;",
     "    flux_sum = flux_sum + compute_edge_darkening_flux(c_self, src_pigment_mass[idx + 1u], r_self, r_r);",
     "  }",
+    "  if (gid.y > 0u) {",
+    "    let r_u = length(vec2<f32>(f32(gid.x) - center_x, f32(gid.y - 1u) - center_y)) / max_r;",
+    "    flux_sum = flux_sum + compute_edge_darkening_flux(c_self, src_pigment_mass[idx - width], r_self, r_u);",
+    "  }",
+    "  if (gid.y + 1u < height) {",
+    "    let r_d = length(vec2<f32>(f32(gid.x) - center_x, f32(gid.y + 1u) - center_y)) / max_r;",
+    "    flux_sum = flux_sum + compute_edge_darkening_flux(c_self, src_pigment_mass[idx + width], r_self, r_d);",
+    "  }",
     "  let next_c = max(0.0, c_self - flux_sum);",
     "  dst_pigment_mass[idx] = next_c;",
     "  let thickness = PRESET_BASE_THICKNESS * max(0.0, u_pigment.medium_optical.x) * next_c;",
@@ -256,36 +271,13 @@ export function buildSubtractivePigmentWgsl(
   };
 }
 
-function stripWgslLineComments(source: string): string {
-  return source
-    .split("\n")
-    .map((line) => {
-      const idx = line.indexOf("//");
-      return idx >= 0 ? line.slice(0, idx) : line;
-    })
-    .join("\n");
-}
-
 function checkDelimiterBalance(code: string): string | null {
-  const stack: string[] = [];
-  const pairs: Readonly<Record<string, string>> = {
-    ")": "(",
-    "}": "{",
-    "]": "[",
-  };
-  for (let i = 0; i < code.length; i += 1) {
-    const ch = code.charAt(i);
-    if (ch === "(" || ch === "{" || ch === "[") {
-      stack.push(ch);
-    } else if (ch === ")" || ch === "}" || ch === "]") {
-      const top = stack.pop();
-      if (top !== pairs[ch]) {
-        return `WGSL 괄호 불일치: '${ch}'에 대응하는 여는 괄호가 없어요.`;
-      }
-    }
+  const result = inspectWgslDelimiterBalance(code);
+  if (result.unexpectedCloser !== null) {
+    return `WGSL 괄호 불일치: '${result.unexpectedCloser}'에 대응하는 여는 괄호가 없어요.`;
   }
-  if (stack.length > 0) {
-    return `WGSL 닫히지 않은 괄호가 ${String(stack.length)}건 남아 있어요.`;
+  if (result.unclosedCount > 0) {
+    return `WGSL 닫히지 않은 괄호가 ${String(result.unclosedCount)}건 남아 있어요.`;
   }
   return null;
 }
@@ -346,19 +338,14 @@ export function validateSubtractivePigmentWgsl(
     }
   }
 
-  // 4. @group/@binding 중복 및 개수 검사
-  const bindingRegex = /@group\(\s*(\d+)\s*\)\s*@binding\(\s*(\d+)\s*\)/g;
-  const seenBindings = new Set<string>();
-  let bindingCount = 0;
-  let bMatch = bindingRegex.exec(stripped);
-  while (bMatch !== null) {
-    bindingCount += 1;
-    const key = `${bMatch[1]}:${bMatch[2]}`;
-    if (seenBindings.has(key)) {
-      errors.push(`중복된 WGSL 바인딩 슬롯이 검출됐어요: @group(${bMatch[1]}) @binding(${bMatch[2]})`);
+  // 4. @group/@binding 중복 및 개수 검사 (공통 WGSL 계약 스캐너 재사용)
+  const scannedBindings = scanWgslBindingDeclarations(stripped);
+  const bindingCount = scannedBindings.length;
+  for (let i = 0; i < scannedBindings.length; i += 1) {
+    const decl = scannedBindings[i];
+    if (decl.duplicate) {
+      errors.push(`중복된 WGSL 바인딩 슬롯이 검출됐어요: @group(${decl.group}) @binding(${decl.binding})`);
     }
-    seenBindings.add(key);
-    bMatch = bindingRegex.exec(stripped);
   }
   if (bindingCount === 0) {
     errors.push("@group/@binding 선언이 하나도 없어요.");
@@ -398,24 +385,11 @@ export function validateSubtractivePigmentWgsl(
   }
 
   // 6. 진입점(@compute + @workgroup_size, @fragment) 검사
-  const entryPoints: string[] = [];
-  const computeRegex = /@compute\s+@workgroup_size\([^)]*\)\s*fn\s+([A-Za-z_][A-Za-z0-9_]*)/g;
-  let cMatch = computeRegex.exec(stripped);
-  let hasComputeEntry = false;
-  while (cMatch !== null) {
-    hasComputeEntry = true;
-    entryPoints.push(cMatch[1]);
-    cMatch = computeRegex.exec(stripped);
-  }
-
-  const fragmentRegex = /@fragment\s+fn\s+([A-Za-z_][A-Za-z0-9_]*)/g;
-  let fMatch = fragmentRegex.exec(stripped);
-  let hasFragmentEntry = false;
-  while (fMatch !== null) {
-    hasFragmentEntry = true;
-    entryPoints.push(fMatch[1]);
-    fMatch = fragmentRegex.exec(stripped);
-  }
+  const computeEntries = collectWgslComputeEntryPoints(stripped);
+  const fragmentEntries = collectWgslFragmentEntryPoints(stripped);
+  const entryPoints: string[] = [...computeEntries, ...fragmentEntries];
+  const hasComputeEntry = computeEntries.length > 0;
+  const hasFragmentEntry = fragmentEntries.length > 0;
 
   if (!hasComputeEntry) {
     errors.push("@compute @workgroup_size(...) 진입점이 누락됐어요.");

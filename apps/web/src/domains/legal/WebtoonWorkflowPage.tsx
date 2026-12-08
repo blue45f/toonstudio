@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useI18n } from "@/shared/lib/i18n";
-import { translateCurrentStaticSourceText, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
+import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { ArrowLeft, ArrowRight, Boxes, Check, ClipboardCheck, Compass, Cpu, Download, FileText, LayoutGrid, Link2, Network, Palette, PanelsTopLeft, Presentation, Save, Search, type LucideIcon } from "lucide-react";
 
 import { DocumentToneSurface } from "./document-tone-surface";
@@ -147,7 +147,6 @@ export function WebtoonWorkflowPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => parseWorkflowQueryParam(searchParams.get("q")));
   const [copiedLink, setCopiedLink] = useState(false);
-  const eyebrow = (text: string) => translateCurrentStaticSourceText(SCOPE, "en", text);
 
   useDocumentTitle(bi("웹툰 제작 과정 · 기획부터 저장과 연재까지", "Webtoon production workflow · From planning to release"));
 
@@ -206,7 +205,7 @@ export function WebtoonWorkflowPage() {
     <DocumentToneSurface kind="explanation">
       <Container size="wide" className={INTRO_PAGE}>
         <HeroBlock
-          eyebrow="WORKFLOW · IDEA TO RELEASE"
+          eyebrow={bi("제작 흐름 · 기획부터 연재까지", "WORKFLOW · IDEA TO RELEASE")}
           title={bi("웹툰은 한 번에 그려지지 않습니다.", "A webtoon is not drawn in a single step.")}
           lede={bi("기획에서 연재 운영까지 일곱 단계로 나뉩니다. 지금 있는 단계를 골라 바로 시작할 수 있습니다.", "Seven stages from planning to release. Pick the one you are in and start there.")}
           actions={(
@@ -257,7 +256,7 @@ export function WebtoonWorkflowPage() {
         <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="workflow-all-stages-title">
           <IntroSectionHeading
             id="workflow-all-stages-title"
-            eyebrow={eyebrow("THE SEVEN-STAGE FLOW")}
+            eyebrow={bi("웹툰 7단계 제작 흐름", "THE SEVEN-STAGE FLOW")}
             title={bi("기획에서 연재 운영까지, 단계를 누르면 자세히 볼 수 있습니다.", "From planning to release. Tap a stage.")}
           />
           <IntroTabs
@@ -283,7 +282,7 @@ export function WebtoonWorkflowPage() {
         <section className={INTRO_SECTION} aria-labelledby="workflow-handoff-title">
           <IntroSectionHeading
             id="workflow-handoff-title"
-            eyebrow={eyebrow("WHEN ROLES ARE SEPARATE")}
+            eyebrow={bi("역할 분업 협업", "WHEN ROLES ARE SEPARATE")}
             title={bi("스토리와 그림 담당이 달라도 흐름은 이어집니다.", "The flow continues even when story and art are different people.")}
           />
           <IntroStepStrip steps={handoffs} label={bi("역할별 인수인계", "Role handoffs")} className="mt-5" />

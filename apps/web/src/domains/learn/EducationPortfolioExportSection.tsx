@@ -1,3 +1,4 @@
+import { CheckSquare, Download, FolderArchive, GraduationCap } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import {
@@ -168,13 +169,28 @@ export function EducationPortfolioExportSection({
 
   return (
     <div className="academy-education-plan-sync">
-      <h4>{bt("포트폴리오 서버 내보내기", "Portfolio server export")}</h4>
+      <h4 className="inline-flex items-center gap-2">
+        <FolderArchive size={16} className="text-accent" aria-hidden="true" />
+        <span>{bt("포트폴리오 서버 내보내기", "Portfolio server export")}</span>
+      </h4>
       <p className="learn-small">
         {bt(
           "제출물·피드백·성적을 서버에서 ZIP으로 묶어요. 만드는 데 잠시 걸리고, 준비되면 24시간 안에 내려받을 수 있어요.",
           "The server bundles submissions, feedback, and grades into a ZIP. It takes a moment to build, and you can download it within 24 hours once ready.",
         )}
       </p>
+      <ol className="my-2.5 grid gap-2 sm:grid-cols-3">
+        {[
+          { icon: CheckSquare, label: bt("1. 범위·주차 선택", "1. Pick scope & weeks") },
+          { icon: FolderArchive, label: bt("2. 서버 ZIP 패키징", "2. Server ZIP bundle") },
+          { icon: GraduationCap, label: bt("3. 24시간 내 수령", "3. Download in 24h") },
+        ].map(({ icon: StepIcon, label }) => (
+          <li key={label} className="flex items-center gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+            <StepIcon size={14} className="shrink-0 text-accent" aria-hidden="true" />
+            <span>{label}</span>
+          </li>
+        ))}
+      </ol>
       {error && (
         <p className="learn-caution" role="alert">
           {error}
@@ -270,9 +286,11 @@ export function EducationPortfolioExportSection({
                 {job.status === "ready" && (
                   <button
                     type="button"
+                    className="inline-flex items-center gap-1.5"
                     disabled={busyId === job.id}
                     onClick={() => void handleDownloadExport(job)}
                   >
+                    <Download size={14} aria-hidden="true" />
                     {bt("ZIP 내려받기", "Download ZIP")}
                   </button>
                 )}

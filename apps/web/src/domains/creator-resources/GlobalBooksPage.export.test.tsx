@@ -120,7 +120,7 @@ describe("글로벌 도서 제공처 필터 및 서지 CSV 내보내기", () => 
     expect(await screen.findByRole("heading", { name: "Open Library Manga" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Google Books Manga" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Google Books" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Google Books/ }));
     expect(screen.queryByRole("heading", { name: "Open Library Manga" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Google Books Manga" })).toBeTruthy();
     expect(screen.getByTestId("books-location").textContent).toContain("provider=googlebooks");
@@ -134,7 +134,7 @@ describe("글로벌 도서 제공처 필터 및 서지 CSV 내보내기", () => 
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-global-books-bibliography.csv");
 
-    fireEvent.click(screen.getByRole("button", { name: "openBD" }));
+    fireEvent.click(screen.getByRole("button", { name: /^openBD/ }));
     expect(screen.getByText("선택한 제공처 필터에 해당하는 판본이 없어요.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "전체 제공처 보기" }));
     expect(screen.getByRole("heading", { name: "Open Library Manga" })).toBeTruthy();

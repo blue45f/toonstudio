@@ -256,6 +256,24 @@ describe("TooningPlusAllInOneSection UI & Workbench Integration", () => {
     expect(screen.getByTestId("story-to-webtoon-input").textContent).toContain("## PANEL 1");
   });
 
+  it("triggers 1-click canvas cut seeding and motion webtoon launch callbacks without Korean bleed in en locale", () => {
+    const onInsertCanvasCuts = vi.fn();
+    const onOpenMotionWebtoon = vi.fn();
+    const { container } = render(
+      <StudioStoryToWebtoonStartupWorkbench
+        locale="en"
+        onInsertCanvasCuts={onInsertCanvasCuts}
+        onOpenMotionWebtoon={onOpenMotionWebtoon}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("story-to-webtoon-insert-canvas-cuts"));
+    expect(onInsertCanvasCuts).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("story-to-webtoon-open-motion-webtoon"));
+    expect(onOpenMotionWebtoon).toHaveBeenCalledTimes(1);
+    expect(container.textContent).not.toMatch(/[가-힣]/u);
+  });
+
   it("enforces OKLCH tokens, reduced-motion, keep-all, and zero hex or forbidden animation slop in CSS", () => {
     const dir = path.resolve(process.cwd(), "apps/web/src/domains/creator/studio-shell");
     const css = readFileSync(path.join(dir, "tooning-plus-allinone.css"), "utf8");

@@ -67,16 +67,16 @@ export const CREATOR_JOURNEY_STAGES: readonly CreatorJourneyStage[] = Object.fre
   },
   {
     stageNumber: 4, stepCode: "04", stageId: "discover-market", circleBadge: "④",
-    badgeKo: "탐색·마켓", badgeEn: "Discover & Market",
-    shortLabelKo: "탐색·마켓", shortLabelEn: "Discover & Market",
-    subtitleKo: "통합 소재 검색·마켓·배우기", subtitleEn: "Asset search, market & learn",
+    badgeKo: "작품 탐색·마켓", badgeEn: "Discover & Market",
+    shortLabelKo: "작품 탐색·마켓", shortLabelEn: "Discover & Market",
+    subtitleKo: "작품 찾기·소재 마켓·배움", subtitleEn: "Discover stories, market & learn",
     primaryHref: "/market", accentTone: "market",
   },
   {
     stageNumber: 5, stepCode: "05", stageId: "support-account", circleBadge: "⑤",
-    badgeKo: "내 공간·AI 고객센터", badgeEn: "Account & AI Support",
-    shortLabelKo: "AI 고객센터", shortLabelEn: "AI Support",
-    subtitleKo: "1:1 채팅상담·지원·설정", subtitleEn: "1:1 AI chat, help & settings",
+    badgeKo: "내 공간·보관·지원", badgeEn: "My Space & Support",
+    shortLabelKo: "내 공간·지원", shortLabelEn: "My Space & Support",
+    subtitleKo: "내 서재·계정·1:1 지원", subtitleEn: "My library, account & 1:1 support",
     primaryHref: "/studio/support", accentTone: "support",
   },
 ]);
@@ -139,7 +139,14 @@ const SHELL_ROUTE_TUPLES: readonly ShellRouteTuple[] = [
   ["/explore", 4, "market"],
   ["/ranking", 4, "market"],
   ["/calendar", 4, "market"],
+  ["/search", 4, "market"],
   ["/recommend", 4, "market"],
+  ["/tags", 4, "market"],
+  ["/authors", 4, "market"],
+  ["/random", 4, "market"],
+  ["/compare", 4, "market"],
+  ["/news", 4, "market"],
+  ["/title/", 4, "market"],
   ["/research", 4, "market"],
   ["/learn", 4, "market"],
   ["/guide", 4, "market"],
@@ -154,7 +161,10 @@ const SHELL_ROUTE_TUPLES: readonly ShellRouteTuple[] = [
   ["/studio/ai-settings", 5, "support"],
   ["/settings/ai", 5, "support"],
   ["/help", 5, "support"],
+  ["/pricing", 5, "support"],
+  ["/membership", 5, "support"],
   ["/my", 5, "support"],
+  ["/me", 5, "support"],
   ["/library", 5, "support"],
   ["/notifications", 5, "support"],
   ["/integrations", 5, "support"],
@@ -205,24 +215,35 @@ export function resolveShellJourneySummary(pathname: string): ShellPageJourneySu
   };
 }
 
+const TONE_PIGMENT: Readonly<Record<PageJourneyAccentTone, string>> = {
+  creation: "oklch(0.64_0.16_28)",
+  "three-d": "oklch(0.62_0.15_252)",
+  collab: "oklch(0.62_0.14_302)",
+  market: "oklch(0.62_0.14_156)",
+  support: "oklch(0.66_0.14_72)",
+};
+
 /**
- * 단계 배지 클래스. 단계마다 다른 색을 쓰지 않는다(강조색은 화면의 주 행동 한 곳). 톤 인자는 호출 호환을 위해 받는다.
+ * 단계 배지 클래스. 강조 토큰은 화면의 주 행동 한 곳에만 두고 여정 지표는 OKLCH 안료 띠를 쓴다.
  */
-export function accentToneBadgeClasses(_tone: PageJourneyAccentTone): string {
-  return "border-line bg-card text-fg-2";
+export function accentToneBadgeClasses(tone: PageJourneyAccentTone): string {
+  const pigment = TONE_PIGMENT[tone];
+  return `border-[color-mix(in_oklch,${pigment}_45%,var(--color-line))] bg-[color-mix(in_oklch,${pigment}_12%,var(--color-card))] text-fg-2`;
 }
 
 /**
- * 단계·다음 동선 칩 클래스(명시적 transition 속성 + 모션 감소 가드).
- * 현재 칩은 중립 진한 테두리와 올린 면, 나머지는 가는 경계선. 단계마다 다른 색(청록·파랑·분홍)을 쓰지 않는다.
+ * 단계·다음 동선 칩 클래스(명시적 transition 속성 + 180ms 리프트 + 모션 감소 가드).
+ * 단계마다 미세한 OKLCH 안료 점/경계 리듬으로 공정 흐름을 직관적으로 구분하고,
+ * 현재 칩은 진한 중립 테두리(border-line-strong)와 올린 면을 유지한다.
  */
 export function accentToneChipClasses(
-  _tone: PageJourneyAccentTone,
+  tone: PageJourneyAccentTone,
   active = false,
 ): string {
+  const pigment = TONE_PIGMENT[tone];
   const base =
-    "transition-[border-color,background-color,color] duration-150 motion-reduce:transition-none";
+    "transition-[border-color,background-color,color,transform] duration-[180ms] ease-out motion-safe:hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none";
   return active
-    ? `${base} border-line-strong bg-raised text-fg`
-    : `${base} border-line bg-card text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg`;
+    ? `${base} border-line-strong border-b-2 border-b-[${pigment}] bg-[color-mix(in_oklch,${pigment}_10%,var(--color-raised))] text-fg`
+    : `${base} border-line bg-card text-fg-2 hover:border-line-strong hover:bg-[color-mix(in_oklch,${pigment}_8%,var(--color-raised))] hover:text-fg`;
 }

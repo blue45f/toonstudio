@@ -372,12 +372,14 @@ export function BgAdaptiveDprController({
   diagnostics,
   targetFps,
   paused,
+  resolutionPolicy = "preserve",
   onScaleChange,
   onFrameTimeChange,
 }: {
   diagnostics?: StudioScene3dGpuDiagnostics;
   targetFps: number;
   paused: boolean;
+  resolutionPolicy?: Parameters<typeof advanceStudioBg3dFrameQuality>[1]["resolutionPolicy"];
   onScaleChange: (scale: number) => void;
   /**
    * Smoothed frame time for the engine status surface, or null while it would be misleading —
@@ -417,6 +419,7 @@ export function BgAdaptiveDprController({
       deltaSeconds,
       targetFps,
       paused: effectivePaused,
+      resolutionPolicy,
     });
     governorRef.current = next;
     if (next.dprScale !== previous.dprScale) scaleChangeRef.current(next.dprScale);

@@ -65,8 +65,8 @@ describe("HiringPositionsPage 단가 URL 동기화 및 에스크로·모집자�
 
     await screen.findByRole("heading", { name: "선화 어시 모집" });
 
-    fireEvent.click(screen.getByTestId("hiring-rea-role-bg3d-lt-artist"));
-    fireEvent.click(screen.getByTestId("hiring-rea-cuts-85"));
+    fireEvent.click(screen.getByTestId("hiring-rate-role-bg3d-lt-artist"));
+    fireEvent.click(screen.getByTestId("hiring-rate-cuts-85"));
     expect(screen.getByTestId("hiring-route").textContent).toBe(
       "/collaborate/positions?rateRole=bg3d-lt-artist&cuts=85",
     );

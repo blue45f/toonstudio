@@ -117,9 +117,13 @@ describe("site navigation information architecture", () => {
     expect(create?.items.map((item) => item.href)).toEqual([
       "/studio",
       "/create",
+      "/studio/easy-comic",
       "/studio/comic",
       "/studio/assets/characters/new",
+      "/studio/poser",
       "/studio/bg3d",
+      "/studio/motion-webtoon",
+      "/studio/storyworld",
       "/studio/space",
       "/studio/assets",
       "/production",

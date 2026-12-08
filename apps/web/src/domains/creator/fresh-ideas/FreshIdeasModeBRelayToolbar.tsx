@@ -4,7 +4,8 @@
  * Mode B 채널·스펙 초안 하단에 장착되는:
  * 1) 실시간 용어·조사 일관성 진단 및 팀 고유명사 사전(`오표기->표준어`) 정규화 복사 바,
  * 2) `podcast-sheet` 전용 방송 큐시트(.md) 복사 및 SubRip(.srt) 타임코드 자막 저장 버튼,
- * 3) Mode B -> Mode C 스킬 체이닝 실행실(`내 말투 보이스 카드` / `5인 자문단` / `30초 회의 브리프`) 및
+ * 3) Mode B -> 모션 웹툰(`MotionEpisode`) 1클릭 예약 및 `.json` 회차 저장 버튼,
+ * 4) Mode B -> Mode C 스킬 체이닝 실행실(`내 말투 보이스 카드` / `5인 자문단` / `30초 회의 브리프`) 및
  *    `3/4컷 콘티 패킷` 1클릭 폐루프 인계 바.
  */
 
@@ -16,6 +17,7 @@ import {
   Clapperboard,
   Download,
   FileAudio,
+  Film,
   PenTool,
   Scale,
   Users,
@@ -41,6 +43,8 @@ export interface FreshIdeasModeBRelayToolbarProps {
   readonly onCopyNormalizedDraft: () => void;
   readonly onCopyPodcastCueSheet?: () => void;
   readonly onDownloadPodcastSrt?: () => void;
+  readonly onStageMotionEpisodeFromModeB?: () => void;
+  readonly onDownloadMotionEpisodeJsonFromModeB?: () => void;
   readonly onRelayToSkillChain?: (targetTab: ChainingTabId) => void;
   readonly onGenerateStoryboardFromModeB?: () => void;
 }
@@ -55,6 +59,8 @@ export function FreshIdeasModeBRelayToolbar({
   onCopyNormalizedDraft,
   onCopyPodcastCueSheet,
   onDownloadPodcastSrt,
+  onStageMotionEpisodeFromModeB,
+  onDownloadMotionEpisodeJsonFromModeB,
   onRelayToSkillChain,
   onGenerateStoryboardFromModeB,
 }: FreshIdeasModeBRelayToolbarProps) {
@@ -65,6 +71,13 @@ export function FreshIdeasModeBRelayToolbar({
       onCopyNormalizedDraft();
     }
   };
+
+  const hasNextActions = Boolean(
+    onRelayToSkillChain ||
+      onGenerateStoryboardFromModeB ||
+      onStageMotionEpisodeFromModeB ||
+      onDownloadMotionEpisodeJsonFromModeB,
+  );
 
   return (
     <div
@@ -150,12 +163,36 @@ export function FreshIdeasModeBRelayToolbar({
         </div>
       </div>
 
-      {(onRelayToSkillChain || onGenerateStoryboardFromModeB) && (
+      {hasNextActions && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
           <span className="font-mono text-xs text-fg-3">
             다음 작업 이어가기 (현재 선택한 대표 제목·어조·비식별 설정 유지)
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
+            {onStageMotionEpisodeFromModeB && (
+              <button
+                type="button"
+                disabled={disabled}
+                data-testid="fresh-ideas-mode-b-stage-motion-btn"
+                onClick={onStageMotionEpisodeFromModeB}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-raised px-2.5 py-1.5 text-xs font-medium text-fg ${MOTION_BTN}`}
+              >
+                <Film size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+                <span>모션 웹툰 컷·오디오 예약</span>
+              </button>
+            )}
+            {onDownloadMotionEpisodeJsonFromModeB && (
+              <button
+                type="button"
+                disabled={disabled}
+                data-testid="fresh-ideas-mode-b-download-motion-json-btn"
+                onClick={onDownloadMotionEpisodeJsonFromModeB}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+              >
+                <Download size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+                <span>모션 회차 .json 저장</span>
+              </button>
+            )}
             {onRelayToSkillChain && (
               <>
                 <button

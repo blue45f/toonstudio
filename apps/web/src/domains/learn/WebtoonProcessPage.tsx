@@ -551,6 +551,22 @@ export function WebtoonProcessPage() {
             />
           </div>
         </MotionReveal>
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { src: "/images/atelier-mindmap-story-stage.webp", title: "1. 마인드맵·글콘티", sub: "캐릭터·사건 구조 설계" },
+            { src: "/images/hero-studio.webp", title: "2. 3D 구도·선화 작화", sub: "은선·필압·브러시 작업" },
+            { src: "/brand/studio-canvas-previews/romance.webp", title: "3. 밑색·채색·식자", sub: "7밴드 혼색과 말풍선 대사" },
+            { src: "/brand/studio-canvas-previews/action.webp", title: "4. 연출·모션·9:16 분할", sub: "스크롤 호흡과 멀티포맷 출력" },
+          ].map((card) => (
+            <figure key={card.title} className="overflow-hidden rounded-2xl border border-line bg-panel">
+              <img src={card.src} alt={card.title} width={480} height={320} loading="lazy" className="aspect-[3/2] w-full object-cover" />
+              <figcaption className="p-3">
+                <strong className="block text-sm font-bold text-fg">{card.title}</strong>
+                <span className="mt-0.5 block text-xs text-fg-2">{card.sub}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
         <div className="mt-6 grid gap-4 lg:grid-cols-3">
           <article className="rounded-3xl border border-line bg-panel p-5">
             <Workflow className="size-7 text-accent" aria-hidden="true" />

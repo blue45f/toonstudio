@@ -172,7 +172,7 @@ export function EngineeringLicensesPage() {
     <EngineeringPageFrame pageId="licenses">
       <EngineeringPageIntro
         pageId="licenses"
-        eyebrow="OPEN SOURCE · RIGHTS · NOTICES"
+        eyebrow={bi("오픈소스 · 권리 · 고지", "OPEN SOURCE · RIGHTS · NOTICES")}
         title={
           bi("라이선스는 패키지 이름이 아니라 배포 방식과 자산의 권리까지 함께 봅니다.", "Licensing is reviewed with distribution and asset rights, not package names alone.")
         }
@@ -229,7 +229,7 @@ export function EngineeringLicensesPage() {
 
       <EngineeringLongformLayout groups={tocGroups} bodyId={BODY_ID} tocLabel={bi("라이선스 문서 목차", "Licensing document contents")} collapsible={false}>
         <section id="license-roles" className="scroll-mt-32" aria-labelledby="open-source-map-title">
-          <p className="eyebrow text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "OPEN-SOURCE ROLE MAP")}</p>
+          <p className="eyebrow text-accent">{bi("오픈소스 역할 지도", "OPEN-SOURCE ROLE MAP")}</p>
           <h2 id="open-source-map-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
             {bi("사용한 기술과 소유하지 않는 역할을 함께 공개합니다.", "Document what each technology does—and what it does not own.")}
           </h2>
@@ -254,7 +254,7 @@ export function EngineeringLicensesPage() {
         </section>
 
         <section id="rights-layers" className="mt-16 scroll-mt-32" aria-labelledby="rights-layers-title">
-          <p className="eyebrow text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "RIGHTS LAYERS")}</p>
+          <p className="eyebrow text-accent">{bi("권리 계층 구조", "RIGHTS LAYERS")}</p>
           <h2 id="rights-layers-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
             {bi("코드 라이선스 하나로 모든 권리를 판단하지 않습니다.", "One code license cannot answer every rights question.")}
           </h2>
@@ -283,7 +283,7 @@ export function EngineeringLicensesPage() {
         </section>
 
         <section id="license-families" className="mt-16 scroll-mt-32" aria-labelledby="license-groups-title">
-          <p className="eyebrow text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "LICENSE FAMILIES")}</p>
+          <p className="eyebrow text-accent">{bi("라이선스 유형별 분류", "LICENSE FAMILIES")}</p>
           <h2 id="license-groups-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
             {bi("종류별 기본 의무와 추가 확인 지점", "Baseline obligations and review points by license family")}
           </h2>
@@ -368,7 +368,7 @@ export function EngineeringLicensesPage() {
           <div className="space-y-6">
             <div className="rounded-[2rem] border border-line/70 bg-panel/65 p-6 shadow-sm sm:p-8">
               <FileCheck2 size={23} className="text-accent" aria-hidden="true" />
-              <p className="mt-5 eyebrow text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "AUTOMATED + HUMAN REVIEW")}</p>
+              <p className="mt-5 eyebrow text-accent">{bi("자동 검사 + 사람 검토", "AUTOMATED + HUMAN REVIEW")}</p>
               <h2 id="license-pipeline-title" className="mt-3 text-2xl font-bold tracking-tight text-fg">
                 {bi("고지는 자동화하고, 판단은 검토 기록으로 남깁니다.", "Automate notices and record human judgment.")}
               </h2>

@@ -68,17 +68,17 @@ describe("StudioProductionBiblePanel", () => {
   it("states the local-only boundary and persistence durability without implying cloud sync", () => {
     const localOnly = renderSurface();
     expect(localOnly).toContain('data-studio-production-bible-local-only="true"');
-    expect(localOnly).toContain("SQLite/OPFS 상태 확인 중 · 서버 동기화 없음");
+    expect(localOnly).toContain("이 기기 저장 확인 중 · 서버 동기화 없음");
 
     const sqlite = renderSurface(fixture(), {
       persistence: { backend: "sqlite", persisted: true },
     });
-    expect(sqlite).toContain("이 기기 SQLite/OPFS 저장 · 서버 동기화 없음");
+    expect(sqlite).toContain("이 기기에 안전 저장 중 (오프라인 전용) · 서버 동기화 없음");
 
     const sqliteReady = renderSurface(createEmptyStudioProductionBible(), {
       persistence: { backend: "sqlite", persisted: false },
     });
-    expect(sqliteReady).toContain("SQLite/OPFS 준비 · 첫 변경 시 저장");
+    expect(sqliteReady).toContain("이 기기 저장 준비 · 첫 변경 시 자동 저장");
 
     const memoryOnly = renderSurface(fixture(), {
       persistence: { backend: "memory", persisted: false },
@@ -89,13 +89,13 @@ describe("StudioProductionBiblePanel", () => {
     const unavailable = renderSurface(fixture(), {
       persistence: { backend: "unavailable", persisted: false },
     });
-    expect(unavailable).toContain("SQLite/OPFS 사용 불가 · 저장되지 않음");
+    expect(unavailable).toContain("이 기기 저장 사용 불가 · 저장되지 않음");
   });
 
   it("provides 44px touch controls, scroll-contained mobile regions, and named filters", () => {
     const html = renderSurface();
     expect(html).toContain('role="tablist"');
-    expect(html).toContain('aria-label="바이블 종류 필터"');
+    expect(html).toContain('aria-label="설정집 종류 필터"');
     expect(html).toContain("끊긴 연결");
     expect(html).toContain("min-h-11");
     expect(html).toContain("max-h-[45vh]");

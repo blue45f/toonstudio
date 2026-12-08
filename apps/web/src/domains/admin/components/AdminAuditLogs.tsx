@@ -6,6 +6,52 @@ import { AdminDialog, AdminEmptyState, AdminSpinner, LiveAutoRefresh } from "./a
 
 import { useT } from "@/shared/lib/i18n";
 
+const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
+  USER_BAN: "회원 이용 제한",
+  USER_UNBAN: "회원 제한 해제",
+  IP_BAN: "IP 차단 등록",
+  IP_UNBAN: "IP 차단 해제",
+  SESSION_REVOKE: "세션 전체 만료",
+  REPORT_RESOLVE: "신고 처리 완료",
+  REPORT_DISMISS: "신고 기각",
+  ASSET_HIDE: "에셋 숨김 처리",
+  ASSET_RESTORE: "에셋 복원",
+  PLAN_UPDATE: "요금제 정책 변경",
+  CONFIG_UPDATE: "운영 설정 변경",
+  PROMO_UPDATE: "프로모션 설정 변경",
+  CAMPAIGN_UPDATE: "캠페인 설정 변경",
+  VERIFICATION_APPROVE: "사업자 인증 승인",
+  VERIFICATION_REJECT: "사업자 인증 보완 요청",
+  OPERATION_POLICY_APPLY: "운영 모드 정책 적용",
+};
+
+const AUDIT_TARGET_LABELS: Readonly<Record<string, string>> = {
+  user: "회원 계정",
+  member: "회원 계정",
+  ip_rule: "IP 차단 규칙",
+  session: "로그인 세션",
+  report: "신고 내역",
+  asset: "에셋",
+  resource: "창작 리소스",
+  plan: "요금제",
+  config: "운영 설정",
+  policy: "운영 정책",
+  promo: "프로모션",
+  campaign: "캠페인",
+  verification: "사업자 인증",
+  business_inquiry: "비즈니스 문의",
+};
+
+function formatAuditAction(action: string): string {
+  const normalized = action.trim().toUpperCase().replace(/[.-]+/g, "_");
+  return AUDIT_ACTION_LABELS[normalized] ?? action.replace(/[_.-]+/g, " ");
+}
+
+function formatAuditTarget(targetType: string): string {
+  const normalized = targetType.trim().toLowerCase().replace(/[-.]+/g, "_");
+  return AUDIT_TARGET_LABELS[normalized] ?? targetType.replace(/[_.-]+/g, " ");
+}
+
 export interface AuditLogItem {
   id: string;
   adminId: string;
@@ -120,12 +166,12 @@ export function AdminAuditLogs({ userId }: AdminAuditLogsProps) {
                   <td className="p-4 text-fg-3 text-xs font-mono">{formatDate(log.createdAt)}</td>
                   <td className="p-4 font-medium text-fg">{log.adminEmail || log.adminId}</td>
                   <td className="p-4">
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent/20 text-accent border border-accent/30 font-mono">
-                      {log.action}
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent/20 text-accent border border-accent/30">
+                      {formatAuditAction(log.action)}
                     </span>
                   </td>
                   <td className="p-4 text-fg-2 text-xs">
-                    {log.targetType} {log.targetId ? `(${log.targetId})` : ""}
+                    {formatAuditTarget(log.targetType)} {log.targetId ? `(${log.targetId})` : ""}
                   </td>
                   <td className="p-4 text-right">
                     <button
@@ -160,17 +206,17 @@ export function AdminAuditLogs({ userId }: AdminAuditLogsProps) {
         }
       >
         {selectedLog ? (
-          <div className="space-y-2 text-fg-2 bg-canvas p-4 rounded-xl border border-line font-mono text-xs">
-            <p><span className="text-fg-3">Action:</span> {selectedLog.action}</p>
-            <p><span className="text-fg-3">Admin Email:</span> {selectedLog.adminEmail}</p>
-            <p><span className="text-fg-3">Target:</span> {selectedLog.targetType} / {selectedLog.targetId || "—"}</p>
-            <p><span className="text-fg-3">Time:</span> {formatDate(selectedLog.createdAt)}</p>
-            <div className="pt-2">
-              <p className="text-fg-3 mb-1">Details Payload:</p>
-              <pre className="p-3 bg-card rounded-lg text-accent overflow-x-auto border border-line">
+          <div className="space-y-2 text-fg-2 bg-canvas p-4 rounded-xl border border-line text-xs">
+            <p><span className="font-semibold text-fg-3">수행 작업:</span> {formatAuditAction(selectedLog.action)}</p>
+            <p><span className="font-semibold text-fg-3">관리자 이메일:</span> {selectedLog.adminEmail || "—"}</p>
+            <p><span className="font-semibold text-fg-3">대상:</span> {formatAuditTarget(selectedLog.targetType)} / {selectedLog.targetId || "—"}</p>
+            <p><span className="font-semibold text-fg-3">기록 시각:</span> {formatDate(selectedLog.createdAt)}</p>
+            <details className="pt-2">
+              <summary className="cursor-pointer font-medium text-fg-3 hover:text-fg">상세 기록 원문 (개발자 참고)</summary>
+              <pre className="mt-2 p-3 bg-card rounded-lg text-accent overflow-x-auto border border-line font-mono">
                 {JSON.stringify(selectedLog.details, null, 2)}
               </pre>
-            </div>
+            </details>
           </div>
         ) : null}
       </AdminDialog>

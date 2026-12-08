@@ -18,7 +18,7 @@ export function workspaceNavigationActiveId(pathname: string): string | null {
   const all = [
     "/sitemap", "/help", "/settings", "/about", "/support", "/support-us", "/contact", "/business",
     "/accessibility", "/copyright", "/design", "/guide", "/features", "/product-tour", "/brand-film", "/promo-library", "/developers",
-    "/my", "/me", "/messages", "/notifications", "/memberships",
+    "/my", "/me", "/messages", "/notifications", "/membership", "/memberships", "/account/points", "/pricing",
   ];
   return all.some(matches) ? "all-menu" : null;
 }

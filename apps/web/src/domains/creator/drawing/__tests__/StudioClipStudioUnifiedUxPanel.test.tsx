@@ -18,7 +18,7 @@ describe("StudioClipStudioUnifiedUxPanel", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: /클립스튜디오 5\.1\.5 통합 UI\/UX 도크/,
+        name: /통합 드로잉 작업실 도크/,
       }),
     ).toBeTruthy();
 
@@ -113,7 +113,7 @@ describe("StudioClipStudioUnifiedUxPanel", () => {
       "IwaAntStd-Bd",
     );
     expect(screen.getByTestId("csp-fto-pwui-readout").textContent).toContain(
-      "PW* 위젯 클래스: 27종",
+      "위젯 클래스: 27종",
     );
 
     const fanzineBentoBtn = screen.getByRole("button", {

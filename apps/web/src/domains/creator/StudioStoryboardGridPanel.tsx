@@ -5,6 +5,7 @@
  * 숨겨진 페이지를 건너뛴 재배열이 예측하기 어려우므로 DnD를 잠그고, 원본 순서를 보존한다.
  */
 import {
+  BookOpen,
   ChevronDown,
   Copy,
   Download,
@@ -30,78 +31,32 @@ import { studioDeletePageRequest } from "./studio-destructive-command-catalog";
 import { hasCustomPageName, pageDisplayName } from "./studio-page-meta";
 import {
   PAGE_REVIEW_STATUSES,
-  PAGE_REVIEW_STATUS_LABELS,
-  type PageReviewStatus,
 } from "./studio-page-review";
 import { StudioPanelChip } from "./studio-panel-ui";
 import { StudioCutPoseRecommendationPanel } from "./StudioCutPoseRecommendationPanel";
 import { cutPoseName } from "./studio-cut-pose";
 import { StudioPageThumbnail, type StudioPageDnd } from "./StudioPageThumbnails";
 import { StudioStoryboardPacingCoachBar } from "./ai/StudioStoryboardPacingCoachBar";
+import { CameraAngleDiagramSvg, ShotTypeFrameSvg, StudioShotAngleGuideModal } from "./components/StudioShotAngleVisualGuide";
+import { MetricButton, PriorityBadge, ReviewBadge } from "./page/StudioStoryboardControlRoomWidgets";
+import {
+  CELL_SIZE_PRESETS, FILTER_LABELS, PRIORITY_ORDER, downloadStoryboardReviewCsv, type StoryboardGridPage,
+} from "./page/studio-storyboard-control-room-constants";
+import { shotTagPlainSummary } from "./studio-panel-shot-tags";
 import { StudioPanelShotTagFields } from "./StudioPanelShotTagFields";
 import {
-  STORYBOARD_CONTROL_FILTERS,
-  STORYBOARD_PRIORITY_LABELS,
-  STORYBOARD_READINESS_ISSUE_LABELS,
-  buildStoryboardControlRoom,
-  serializeStoryboardControlRoomCsv,
-  type StoryboardControlFilter,
-  type StoryboardControlRoomRow,
-  type StoryboardPriority,
+  STORYBOARD_CONTROL_FILTERS, STORYBOARD_READINESS_ISSUE_LABELS,
+  buildStoryboardControlRoom, type StoryboardControlFilter, type StoryboardControlRoomRow,
 } from "./studio-storyboard-control-room";
 
-import type { ThumbPageLike } from "./studio-page-thumbs";
 import type { ShotTagPatch } from "./studio-panel-shot-tags";
 import type { PoseCatalogEntry } from "./scene-3d/studio-pose-suggestion";
 
 import { cn } from "@/shared/lib/utils";
 
-export type StoryboardGridPage = ThumbPageLike & {
-  id: string;
-  name?: string;
-  note?: string;
-  shotType?: string;
-  cameraAngle?: string;
-  /** 컷 단위 포즈 추천으로 적용된 포즈 프리셋 id (studio-cut-pose). 없으면 미적용. */
-  posePresetId?: string;
-  review?: unknown;
-};
-
-const CELL_SIZE_PRESETS = {
-  s: "grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))]",
-  m: "grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]",
-  l: "grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]",
-} as const;
+export type { StoryboardGridPage };
 type CellSize = keyof typeof CELL_SIZE_PRESETS;
 type StoryboardViewMode = "sequence" | "review" | "priority";
-
-const FILTER_LABELS: Record<StoryboardControlFilter, string> = {
-  all: "전체 페이지",
-  draft: "작업 중",
-  "needs-review": "검토 요청",
-  "changes-requested": "수정 요청",
-  approved: "승인",
-  attention: "확인 필요",
-  "continuity-risk": "연속 동일 구도",
-  locked: "잠금 페이지",
-  "missing-metadata": "샷 정보 누락",
-  unassigned: "담당자 미지정",
-};
-
-const REVIEW_TONE: Record<PageReviewStatus, string> = {
-  draft: "border-line bg-panel/90 text-fg",
-  "needs-review": "border-cool/40 bg-cool/15 text-cool",
-  "changes-requested": "border-bad/40 bg-bad/15 text-bad",
-  approved: "border-good/40 bg-good/15 text-good",
-};
-
-const PRIORITY_TONE: Record<StoryboardPriority, string> = {
-  blocker: "border-bad/40 bg-bad/15 text-bad",
-  attention: "border-warn/40 bg-warn/15 text-warn",
-  ready: "border-good/40 bg-good/15 text-good",
-};
-
-const PRIORITY_ORDER = ["blocker", "attention", "ready"] as const;
 
 export interface StudioStoryboardGridPanelProps {
   open: boolean;
@@ -119,76 +74,6 @@ export interface StudioStoryboardGridPanelProps {
   poseCatalog?: readonly PoseCatalogEntry[];
   /** 포즈 적용/되돌리기 콜백. presetId 가 null 이면 그 컷의 포즈를 지운다. */
   onCutPoseChange?: (pageId: string, presetId: string | null) => void;
-}
-
-interface MetricButtonProps {
-  label: string;
-  value: string | number;
-  active?: boolean;
-  onClick?: () => void;
-  title?: string;
-}
-
-function MetricButton({ label, value, active = false, onClick, title }: MetricButtonProps): ReactElement {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      title={title}
-      className={cn("min-w-[6.75rem] rounded-xl border px-3 py-2 text-left transition-colors", active ? "border-accent bg-accent-soft text-accent" : "border-line bg-card/70 text-fg-2 hover:border-accent/50 hover:bg-raised/70")}
-    >
-      <span className="block text-xs font-semibold text-fg-3">{label}</span>
-      <strong className="mt-0.5 block text-sm tabular-nums text-fg">{value}</strong>
-    </button>
-  );
-}
-
-function downloadStoryboardReviewCsv(
-  rows: readonly StoryboardControlRoomRow<StoryboardGridPage>[],
-): void {
-  const csv = serializeStoryboardControlRoomCsv(rows);
-  const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `toonstudio-storyboard-review-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
-}
-
-function ReviewBadge({ status, locked }: { status: PageReviewStatus; locked: boolean }): ReactElement {
-  return (
-    <span
-      className={cn(
-        "inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
-        REVIEW_TONE[status],
-      )}
-    >
-      {locked ? <Lock size={10} aria-hidden /> : null}
-      <span className="truncate">{PAGE_REVIEW_STATUS_LABELS[status]}</span>
-    </span>
-  );
-}
-
-function PriorityBadge({
-  priority,
-  issues,
-}: Pick<StoryboardControlRoomRow<StoryboardGridPage>, "priority" | "issues">): ReactElement {
-  const issueLabel = issues.map((issue) => STORYBOARD_READINESS_ISSUE_LABELS[issue]).join(" · ");
-  return (
-    <span
-      className={cn(
-        "inline-flex max-w-full items-center rounded-full border px-2 py-0.5 text-xs font-semibold",
-        PRIORITY_TONE[priority],
-      )}
-      title={issueLabel || "진단 이슈 없음"}
-    >
-      {STORYBOARD_PRIORITY_LABELS[priority]}
-    </span>
-  );
 }
 
 export function StudioStoryboardGridPanel({
@@ -212,6 +97,7 @@ export function StudioStoryboardGridPanel({
   const [reviewFilter, setReviewFilter] = useState<StoryboardControlFilter>("all");
   const [teamMetricsOpen, setTeamMetricsOpen] = useState(false);
   const [poseOpen, setPoseOpen] = useState(false);
+  const [shotGuideOpen, setShotGuideOpen] = useState(false);
   const poseEntryEnabled = poseCatalog !== undefined && onCutPoseChange !== undefined;
   const currentPageIndex = pages.findIndex((page) => page.id === currentPageId);
   const currentPosePage = currentPageIndex >= 0 ? pages[currentPageIndex] : undefined;
@@ -484,9 +370,17 @@ export function StudioStoryboardGridPanel({
           <StudioPageThumbnail page={page} className="h-20 w-[3.35rem] shrink-0 rounded-md" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-bold text-fg">{originalIndex + 1}. {label}</p>
-            <p className="mt-1 truncate text-xs text-fg-3">
-              {[page.shotType, page.cameraAngle].filter(Boolean).join(" · ") || "샷 정보 미지정"}
-            </p>
+            <div className="mt-1 flex items-center gap-1.5 text-xs text-fg-3">
+              {page.shotType ? (
+                <ShotTypeFrameSvg shotId={page.shotType} className="h-4 w-[22px] shrink-0" />
+              ) : null}
+              {page.cameraAngle ? (
+                <CameraAngleDiagramSvg angleId={page.cameraAngle} className="h-4 w-[22px] shrink-0" />
+              ) : null}
+              <span className="min-w-0 truncate">
+                {shotTagPlainSummary(page) ?? "구도·각도 미지정"}
+              </span>
+            </div>
             <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-fg-2">
               {issueLabel || review.note || page.note || "진단 이슈 없음"}
             </p>
@@ -636,6 +530,15 @@ export function StudioStoryboardGridPanel({
                   <PersonStanding size={12} aria-hidden /> 포즈 추천
                 </StudioPanelChip>
               ) : null}
+
+              <StudioPanelChip
+                className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap px-2.5"
+                active={shotGuideOpen}
+                onClick={() => setShotGuideOpen(true)}
+                title="인물 크기(샷) 11종과 카메라 각도 7종을 그림으로 보고 현재 컷에 바로 적용해요"
+              >
+                <BookOpen size={12} aria-hidden /> 구도·앵글 시각 가이드
+              </StudioPanelChip>
 
               <button
                 type="button"
@@ -795,5 +698,21 @@ export function StudioStoryboardGridPanel({
   );
 
   if (typeof document === "undefined") return null;
-  return createPortal(modal, document.body);
+  return createPortal(
+    <>
+      {modal}
+      <StudioShotAngleGuideModal
+        open={shotGuideOpen}
+        onClose={() => setShotGuideOpen(false)}
+        currentShotType={currentPosePage?.shotType}
+        currentCameraAngle={currentPosePage?.cameraAngle}
+        onApplyShotTag={
+          onShotTagChange && currentPageId
+            ? (patch) => onShotTagChange(currentPageId, patch)
+            : undefined
+        }
+      />
+    </>,
+    document.body,
+  );
 }

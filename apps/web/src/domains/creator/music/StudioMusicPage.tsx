@@ -464,7 +464,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
         ) : !status ? (
           <p role="status">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 서비스 연결을 확인하고 있어요.")}</p>
         ) : !status.enabled ? (
-          <p><strong>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 생성 연결 준비 중")}</strong> {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "운영자가 음악 API, 이용 조건, 사용량 제한을 설정해야 해요. 아래에서 장면과 음악 설정을 미리 구성할 수 있어요. 데모 음원을 AI 결과로 표시하지 않아요.")}</p>
+          <p><strong>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 생성 연결 준비 중")}</strong> {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "운영자가 음악 생성 연결과 이용 조건, 사용량 제한을 설정해야 해요. 아래에서 장면과 음악 설정을 미리 구성할 수 있어요. 데모 음원을 AI 결과로 표시하지 않아요.")}</p>
         ) : (
           <p><strong>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "Eleven Music 연결 설정됨")}</strong> {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "고품질 v2.5 모델로 만들어요. 실제 요청은 공급자 계정의 크레딧을 쓰고, 연결됐다고 해서 잔액이 남아 있다는 뜻은 아니에요.")}</p>
         )}

@@ -5,6 +5,11 @@ import {
 } from "../studio-canvas2d-dab-surface";
 
 import {
+  buildStudioGpuTilePresentationShader,
+  StudioWebGpuFsrUpscaler,
+} from "./studio-webgpu-fsr-upscaler";
+
+import {
   isValidStudioGpuStroke,
   planStudioGpuDabs,
   planStudioGpuDabsInRect,
@@ -223,55 +228,11 @@ let studioGpuEngineInstanceSequence = 0;
 
 const STUDIO_GPU_BRUSH_SHADER = STUDIO_GPU_DUAL_ENVELOPE_AA_BRUSH_SHADER;
 
-const STUDIO_GPU_TILE_PRESENTATION_SHADER = /* wgsl */ `
-  struct VertexOutput {
-    @builtin(position) position: vec4<f32>,
-    @location(0) uv: vec2<f32>,
-  }
+const STUDIO_GPU_TILE_PRESENTATION_SHADER = buildStudioGpuTilePresentationShader({
+  rcasSharpness: 0.72,
+});
 
-  @group(0) @binding(0) var tile_sampler: sampler;
-  @group(0) @binding(1) var tile_texture: texture_2d<f32>;
-
-  fn linear_to_srgb_channel(value: f32) -> f32 {
-    let channel = clamp(value, 0.0, 1.0);
-    let nonlinear = 1.055 * pow(channel, 1.0 / 2.4) - 0.055;
-    return select(nonlinear, channel * 12.92, channel <= 0.0031308);
-  }
-
-  fn linear_premultiplied_to_srgb(value: vec4<f32>) -> vec4<f32> {
-    if (value.a <= 0.0) {
-      return vec4<f32>(0.0);
-    }
-    let straight = clamp(value.rgb / value.a, vec3<f32>(0.0), vec3<f32>(1.0));
-    let encoded = vec3<f32>(
-      linear_to_srgb_channel(straight.r),
-      linear_to_srgb_channel(straight.g),
-      linear_to_srgb_channel(straight.b)
-    );
-    return vec4<f32>(encoded * value.a, value.a);
-  }
-
-  @vertex
-  fn vs_main(
-    @location(0) position: vec2<f32>,
-    @location(1) uv: vec2<f32>,
-  ) -> VertexOutput {
-    var output: VertexOutput;
-    output.position = vec4<f32>(position, 0.0, 1.0);
-    output.uv = uv;
-    return output;
-  }
-
-  @fragment
-  fn fs_main(input: VertexOutput) -> @location(0) vec4<f32> {
-    // Retained rgba16float tiles accumulate premultiplied *linear-light* RGB. Convert exactly once
-    // at the presentation edge; unpremultiplying first avoids applying the nonlinear transfer
-    // function to coverage/alpha and preserves correct antialiasing under bilinear tile sampling.
-    return linear_premultiplied_to_srgb(
-      textureSample(tile_texture, tile_sampler, input.uv)
-    );
-  }
-`;
+export { StudioWebGpuFsrUpscaler };
 
 function finiteOr(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;

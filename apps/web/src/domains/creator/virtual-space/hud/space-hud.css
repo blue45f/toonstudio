@@ -132,6 +132,17 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
 }
 .space-top-tools-row::-webkit-scrollbar { display: none; }
 @media (max-width: 1023.98px) {
+  .space-hud {
+    --space-top-left-width: calc(100vw - var(--space-gutter) * 2 - var(--space-safe-left) - var(--space-safe-right));
+  }
+  .space-hud__slot--top-left {
+    right: calc(var(--space-gutter) + var(--space-safe-right));
+    max-width: var(--space-top-left-width);
+  }
+  .space-hud__slot--top-center {
+    left: calc(var(--space-gutter) + var(--space-safe-left));
+    right: calc(var(--space-gutter) + var(--space-safe-right));
+  }
   .space-top-tools-row {
     width: 100%;
     max-width: calc(100vw - var(--space-gutter) * 2 - var(--space-safe-left) - var(--space-safe-right));

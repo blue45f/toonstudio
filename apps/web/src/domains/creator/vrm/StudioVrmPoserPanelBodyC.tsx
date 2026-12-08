@@ -62,6 +62,9 @@ import {
   CONTROL_BUTTON,
 } from "./StudioVrmPoserTypes";
 import {
+  StudioVrmMotionClipSection,
+} from "./StudioVrmMotionClipSection";
+import {
   StudioVrmPropPanel,
 } from "./StudioVrmPropPanel";
 
@@ -138,6 +141,8 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
     addVrmProp,
     updateVrmProp,
     removeVrmProp,
+    setActivePoseId,
+    setCustomBones,
   } = h;
   return (
               <>
@@ -507,6 +512,13 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                     <span>웹캠 실시간 페이스 트래킹이 활성화되어 대기 모션이 자동으로 일시 중지됐어요.</span>
                   </p>
                 )}
+                <StudioVrmMotionClipSection
+                  disabled={!vrm || webcamActive}
+                  onApplyVrmaPreset={(result) => {
+                    setActivePoseId?.("custom");
+                    setCustomBones?.(result.bones);
+                  }}
+                />
               </details>
 
               {/* ── 본 부착 소품(손/머리/몸) ───────────────────────────── */}
@@ -639,15 +651,51 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                   재질 효과 (그림자 · 외곽선 · 림라이트)
                   <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
-                <p className="mb-3 text-xs leading-relaxed text-fg-3">
-                  베이스 색과 별개로 셀 셰이딩 스타일을 바꿔보세요. MToon 재질을 쓰는 모델에서만 보여요.
+                <p className="mb-3 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+                  원래 색은 그대로 두고 만화 명암·외곽선·역광 분위기만 바꿔 보세요. (만화 재질 전용)
                 </p>
                 {!hasMToonMaterial ? (
                   <p className="rounded-lg border border-dashed border-line/70 bg-card/40 px-2.5 py-2 text-xs text-fg-3">
-                    {vrm ? t("studio.vrmPanelStatus.poserBody.noMToonSupport", "이 모델은 MToon 재질이 아니라 재질 효과를 지원하지 않아요.") : t("studio.vrmPanelStatus.poserBody.loadModelFirst", "모델을 먼저 불러오세요.")}
+                    {vrm ? t("studio.vrmPanelStatus.poserBody.noMToonSupport", "이 모델은 만화 재질(MToon)이 아니라 명암·외곽선 효과를 바꿀 수 없어요.") : t("studio.vrmPanelStatus.poserBody.loadModelFirst", "모델을 먼저 불러오세요.")}
                   </p>
                 ) : (
                   <div className="space-y-3">
+                    <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="명암 분위기 빠른 선택">
+                      {[
+                        { id: "crisp", label: "또렷 웹툰", light: "#fff8f2", shade: "#8b98b8", rim: "#ffffff", outline: "#27272a", rimInt: 0.25 },
+                        { id: "soft", label: "부드러운", light: "#fef6ee", shade: "#c4b5b0", rim: "#ffe4cc", outline: "#52525b", rimInt: 0.15 },
+                        { id: "rim", label: "역광 강조", light: "#dbeafe", shade: "#334155", rim: "#38bdf8", outline: "#0f172a", rimInt: 0.8 },
+                        { id: "sunset", label: "따뜻 노을", light: "#ffedd5", shade: "#7c5878", rim: "#fb923c", outline: "#431407", rimInt: 0.6 },
+                      ].map((mood) => (
+                        <button
+                          key={mood.id}
+                          type="button"
+                          disabled={!vrm}
+                          onClick={() =>
+                            setMaterialFx((prev: VrmMaterialFx) => ({
+                              ...prev,
+                              shadeColor: mood.shade,
+                              outlineColor: mood.outline,
+                              rimColor: mood.rim,
+                              rimIntensity: mood.rimInt,
+                            }))
+                          }
+                          className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border border-line bg-card px-1 py-1 text-[11px] font-medium text-fg-2 hover:border-accent/50 hover:text-fg disabled:opacity-45"
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 shrink-0">
+                            <defs>
+                              <radialGradient id={`mood-sphere-${mood.id}`} cx="35%" cy="30%" r="65%">
+                                <stop offset="0%" stopColor={mood.light} />
+                                <stop offset="70%" stopColor={mood.shade} />
+                                <stop offset="100%" stopColor={mood.rim} />
+                              </radialGradient>
+                            </defs>
+                            <circle cx="12" cy="12" r="9.5" fill={`url(#mood-sphere-${mood.id})`} stroke={mood.outline} strokeWidth="1.3" />
+                          </svg>
+                          <span className="truncate">{mood.label}</span>
+                        </button>
+                      ))}
+                    </div>
                     {[
                       { key: "shadeColor" as const, label: "그림자 색" },
                       { key: "outlineColor" as const, label: "외곽선 색" },

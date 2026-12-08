@@ -585,32 +585,18 @@ export function exportEasyComicJson(project: EasyComicProject): string {
   );
 }
 
-/** 웹툰 예고편 제작실(/showcase/promo)로 이어지는 안전한 링크를 생성한다. */
-export function buildPromoHandoffUrl(project: EasyComicProject): string {
-  const emotion = project.panels[0]?.emotion ?? "warmth";
-  const hook = emotion === "shock" || emotion === "tension"
-    ? "cliffhanger-0to3s"
-    : emotion === "anger"
-      ? "action-beat-drop"
-      : emotion === "flutter"
-        ? "character-voice-tease"
-        : "worldview-lore-reveal";
-  const params = new URLSearchParams({
-    hook,
-    quality: "1080",
-    source: "easy-comic",
-    title: project.title,
-    panels: String(project.panels.length),
-  });
-  return `/showcase/promo?${params.toString()}`;
-}
-
-/** 전문 웹툰 에디터(/studio/new)로 넘기는 핸드오프 링크를 생성한다. */
-export function buildProStudioHandoffUrl(project: EasyComicProject): string {
-  const format = getEasyComicFormat(project.formatId);
-  const params = new URLSearchParams({ lane: "storyboard", preset: format.studioPreset, title: project.title });
-  return `/studio/new?${params.toString()}`;
-}
+export {
+  buildPromoHandoffUrl,
+  buildProStudioHandoffUrl,
+  consumeEasyComicProHandoff,
+  PENDING_EASY_COMIC_HANDOFF_KEY,
+  PENDING_MOTION_SEED_EVENT_NAME,
+  PENDING_MOTION_SEED_STORAGE_KEY,
+  stageEasyComicMotionSeed,
+  stageEasyComicProHandoff,
+  type EasyComicProHandoffPanelSeed,
+  type EasyComicProHandoffSnapshot,
+} from "./easy-comic-handoff";
 
 const STRIP_PAD = 20;
 const STRIP_GAP = 16;
@@ -673,3 +659,13 @@ export async function renderComicStripPngBlob(project: EasyComicProject): Promis
     URL.revokeObjectURL(objectUrl);
   }
 }
+
+export {
+  EASY_COMIC_CAST_LOCK_STORAGE_KEY,
+  loadSavedEasyComicCast,
+  regenerateLocalizedComicBubble,
+  saveEasyComicCastToCanon,
+  splitComicPanelVertically,
+  type EasyComicBubbleLocale,
+  type LocalizedBubbleRegenResult,
+} from "./easy-comic-localization-and-cast-lock";

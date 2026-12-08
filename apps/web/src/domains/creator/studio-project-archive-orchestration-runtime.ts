@@ -1,5 +1,5 @@
 import { summarizeStudioProjectArchiveAttachments } from "./studio-project-archive-dependencies";
-import { sanitizeStudioPublishFileStem } from "./studio-publish-package";
+import { sanitizeStudioPublishFileStem } from "./publish-package/settings";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 

@@ -178,7 +178,11 @@ function StatusLegend({ locale }: { readonly locale: "ko" | "en" }) {
     "none",
   ];
   return (
-    <div className="mt-4 rounded-2xl border border-line/70 bg-card/60 p-4">
+    <div
+      role="group"
+      aria-label={locale === "ko" ? "상태 범례" : "Status legend"}
+      className="mt-4 rounded-2xl border border-line/70 bg-card/60 p-4"
+    >
       <p className="text-xs font-bold text-fg">
         {locale === "ko" ? "상태 표기 읽는 방법" : "How to read the status labels"}
       </p>
@@ -282,8 +286,8 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-display text-xs font-bold tracking-[0.06em] text-accent uppercase">
-            {locale === "ko" ? "5-AXIS CAPABILITY MATRIX" : "5-AXIS CAPABILITY MATRIX"}
+          <p className="font-display text-xs font-bold tracking-[0.06em] text-accent">
+            {locale === "ko" ? "5대 제작 축 실측 대조" : "5-AXIS CAPABILITY MATRIX"}
           </p>
           <h2
             id="comparison-matrix-heading"
@@ -293,16 +297,6 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
               ? "5대 비교 축별 기능·품질·비용 실측 대조"
               : "Side-by-side comparison across 5 production axes"}
           </h2>
-        </div>
-        <div
-          role="group"
-          className="flex flex-wrap items-center gap-2 text-xs text-fg-3"
-          aria-label={locale === "ko" ? "상태 범례" : "Status legend"}
-        >
-          <StatusBadge status="current" locale={locale} />
-          <StatusBadge status="partial" locale={locale} />
-          <StatusBadge status="native-strength" locale={locale} />
-          <StatusBadge status="limited" locale={locale} />
         </div>
       </div>
 

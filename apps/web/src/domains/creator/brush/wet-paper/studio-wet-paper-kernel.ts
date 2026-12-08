@@ -3,6 +3,10 @@
  * `studio-wet-paper-solver.test.ts` 보정 기록(가장자리 짙어짐·백런·질량 보존 게이트)이다.
  */
 
+import {
+  getStudioRebelleEnvironment,
+  resolveWetPaperGravityAcceleration,
+} from "../studio-rebelle-physics-store";
 import { clamp01, clampNumber } from "./studio-wet-paper-math";
 
 import type { StudioWetPaperBakeProgram, StudioWetPaperPigmentProgram } from "./studio-wet-paper-programs";
@@ -64,6 +68,9 @@ export interface WetPaperKernel {
   readonly captureSpeedRef: number;
   readonly rewet: number;
   readonly cureSteps: number;
+  readonly gravityAx: number;
+  readonly gravityAy: number;
+  readonly evapModeScale: number;
   readonly species: readonly [WetPaperPigmentKernel, WetPaperPigmentKernel];
 }
 
@@ -80,10 +87,27 @@ function pigmentKernel(pigment: StudioWetPaperPigmentProgram): WetPaperPigmentKe
   });
 }
 
-export function createWetPaperKernel(program: StudioWetPaperBakeProgram): WetPaperKernel {
+export function createWetPaperKernel(
+  program: StudioWetPaperBakeProgram,
+  envOverride?: {
+    readonly tiltXDeg?: number;
+    readonly tiltYDeg?: number;
+    readonly gravityStrength?: number;
+    readonly dryingMode?: "auto" | "dry" | "rewet";
+  },
+): WetPaperKernel {
   const edge = clampNumber(program.edgeDarkening, 0, 2);
   const evaporation = clampNumber(program.evaporation, 0, 0.05);
   const k0 = clampNumber(program.sheet.fiberBlocking, 0, 0.9);
+  const rebelleEnv = getStudioRebelleEnvironment();
+  const gravity = resolveWetPaperGravityAcceleration({
+    tiltXDeg: envOverride?.tiltXDeg ?? rebelleEnv.tiltXDeg,
+    tiltYDeg: envOverride?.tiltYDeg ?? rebelleEnv.tiltYDeg,
+    gravityStrength: envOverride?.gravityStrength ?? rebelleEnv.gravityStrength,
+  });
+  const dryingMode = envOverride?.dryingMode ?? rebelleEnv.dryingMode;
+  const evapModeScale = dryingMode === "dry" ? 2.4 : dryingMode === "rewet" ? 0.25 : 1;
+  const rewetBoost = dryingMode === "rewet" ? Math.max(clamp01(program.rewet), 0.72) : clamp01(program.rewet);
   return Object.freeze({
     rhoFull: 0.06,
     rhoDry: 0.004,
@@ -119,8 +143,11 @@ export function createWetPaperKernel(program: StudioWetPaperBakeProgram): WetPap
     granulationGain: 1.2,
     fiberCapture: 0.02 * clamp01(program.pinning),
     captureSpeedRef: 0.05,
-    rewet: clamp01(program.rewet),
+    rewet: rewetBoost,
     cureSteps: Math.max(1, Math.round(clampNumber(program.cureSteps, 1, 64))),
+    gravityAx: gravity.gravityAx,
+    gravityAy: gravity.gravityAy,
+    evapModeScale,
     species: Object.freeze([
       pigmentKernel(program.pigments[0]),
       pigmentKernel(program.pigments[1]),

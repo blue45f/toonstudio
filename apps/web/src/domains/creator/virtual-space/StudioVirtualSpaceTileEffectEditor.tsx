@@ -309,12 +309,12 @@ export function StudioVirtualSpaceTileEffectEditor({ effects, onChange }: Studio
                 type="checkbox" checked={form.appAllowApi}
                 onChange={(event) => set("appAllowApi", event.target.checked)}
               />
-              {bt("내부 API 접근 허용 (postMessage 브리지)", "Allow internal API access (postMessage bridge)")}
+              {bt("공간 정보 읽기 허용 (열린 앱과 연결)", "Allow space info access (window link)")}
             </label>
             <p className="studio-tile-effect-editor__hint">
               {bt(
-                "iframe은 항상 샌드박스로 열려요. API를 허용해도 읽기 전용 공간 정보만 postMessage로 주고받아요.",
-                "The iframe always opens sandboxed. Even with API allowed, only read-only space info crosses via postMessage.",
+                "외부 앱은 항상 안전하게 격리된 창으로 열려요. 허용해도 읽기 전용 공간 정보만 안전하게 주고받아요.",
+                "The embedded app always opens sandboxed. Even when allowed, only read-only space info is shared.",
               )}
             </p>
           </>

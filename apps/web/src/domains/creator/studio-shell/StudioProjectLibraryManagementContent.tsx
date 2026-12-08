@@ -1,6 +1,7 @@
 import { formatI18nTemplate, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowRight, ChevronDown, FolderOpen, MessageSquareText } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { ArrowRight, ChevronDown, FolderOpen, MessageSquareText, SwatchBook } from "lucide-react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 
 import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -35,6 +36,11 @@ const INITIAL_SECTION_PROJECT_COUNT = 24;
 const STUDIO_PRACTICE_COURSE_HREF = "/learn/studio";
 const SECTION_PROJECT_STEP = 24;
 
+const LazyStudioPersonalStyleQuickHub = lazyRetry(
+  () => import("../ai/StudioPersonalStyleQuickHub").then((module) => ({ default: module.StudioPersonalStyleQuickHub })),
+  "StudioPersonalStyleQuickHub",
+);
+
 export function StudioProjectLibraryManagementContent({
   controller,
 }: {
@@ -52,6 +58,7 @@ export function StudioProjectLibraryManagementContent({
   const [visibleRecoveryCount, setVisibleRecoveryCount] = useState(INITIAL_SECTION_PROJECT_COUNT);
   const [selectionMode, setSelectionMode] = useState(false);
   const [largeFileUploadOpen, setLargeFileUploadOpen] = useState(false);
+  const [personalStyleActivated, setPersonalStyleActivated] = useState(false);
   const quickDraw = useStudioQuickStartLink("webtoon");
   const recentRename = useStudioProjectCardRename();
   const selectionVisible = selectionMode || selectedIds.size > 0;
@@ -261,6 +268,57 @@ export function StudioProjectLibraryManagementContent({
           </Link>
         ) : null}
       </div> : null}
+      <nav
+        aria-label={bi("전문 작업실 바로 열기", "Direct specialty studios")}
+        data-studio-specialty-quick-launch="true"
+        className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel px-4 py-3"
+      >
+        <span className="mr-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+          {bi("바로 열기", "Direct launch")}
+        </span>
+        {[
+          { href: "/studio/bg3d", ko: "3D 배경 · 구도", en: "3D Scenes" },
+          { href: "/studio/poser", ko: "3D 포즈", en: "3D Pose" },
+          { href: "/studio/easy-comic", ko: "쉬운 웹툰 · 4컷", en: "Easy Comic" },
+          { href: "/studio/motion-webtoon", ko: "모션 웹툰", en: "Motion Webtoon" },
+          { href: "/studio/storyworld", ko: "스토리월드", en: "Storyworld" },
+        ].map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-sm font-medium text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
+          >
+            {bi(item.ko, item.en)}
+            <ArrowRight size={14} aria-hidden="true" className="text-fg-2" />
+          </Link>
+        ))}
+      </nav>
+      <details
+        data-studio-personal-style-drawer="true"
+        onToggle={(event) => { if (event.currentTarget.open) setPersonalStyleActivated(true); }}
+        className="group rounded-2xl border border-line bg-panel"
+      >
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <span className="flex min-w-0 items-center gap-2.5 [word-break:keep-all]">
+            <SwatchBook size={17} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-accent" />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-fg">{bi("내 그림체 학습 (화풍 고정)", "Personalized Art Style")}</span>
+              <span className="mt-0.5 block text-xs font-normal text-fg-2">{bi("나만의 화풍 고정 · 스타일 분석 (LoRA · 5종 엔진) · 기기 내 점검", "My Art Style · Style DNA (LoRA · 5 Engines) · On-device diagnostics")}</span>
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">{bi("5종 엔진", "5 Engines")}</span>
+            <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          </span>
+        </summary>
+        {personalStyleActivated ? (
+          <div className="border-t border-line p-3 sm:p-4">
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bi("개인화 화풍 엔진을 불러오는 중이에요…", "Loading personalized art style engines…")}</p>}>
+              <LazyStudioPersonalStyleQuickHub locale={locale.startsWith("ko") ? "ko" : "en"} workTitle={recentProps?.project.title} />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
       {firstWork ? null : (
         <section
           aria-label={bi("빠른 작업 시작", "Quick start")}

@@ -106,8 +106,13 @@ describe("studio main-menu catalogue ownership boundary", () => {
     expect(assembler).not.toContain("function localizeText(");
     expect(assembler).not.toContain("translateItemUnavailableReason");
     // Item objects (and therefore labels, icons, shortcuts) live in the item modules.
-    expect(assembler).not.toMatch(/^\s*label: "/mu);
-    expect(assembler).not.toMatch(/^\s*onSelect:/mu);
+    // The 3D group carries a single hidden `legacyCommands` shim (`insert.sculpt-3d`) outside `items`.
+    const legacyCommandBlocks = assembler.match(/group\.legacyCommands\s*=\s*\[[\s\S]*?\];/gu) ?? [];
+    expect(legacyCommandBlocks).toHaveLength(1);
+    expect(legacyCommandBlocks[0]).toContain('commandId: "insert.sculpt-3d"');
+    const assemblerWithoutLegacyShim = assembler.replace(legacyCommandBlocks[0] ?? "", "");
+    expect(assemblerWithoutLegacyShim).not.toMatch(/^\s*label: "/mu);
+    expect(assemblerWithoutLegacyShim).not.toMatch(/^\s*onSelect:/mu);
     expect(assembler.split("\n").length).toBeLessThanOrEqual(
       CATALOGUE_MODULE_LINE_BUDGETS["./studio-main-menu-groups.ts"],
     );

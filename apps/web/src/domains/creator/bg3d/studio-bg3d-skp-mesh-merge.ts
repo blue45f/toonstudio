@@ -23,6 +23,8 @@ export interface StudioBg3dSkpPrimitive {
   readonly indices: Uint32Array;
   readonly materialIndex: number;
   readonly geomName: string;
+  /** SketchUp 태그(레이어) 이름 — 지정되면 서로 다른 태그의 메시를 병합하지 않아 실시간 태그 토글을 보존한다. */
+  readonly skpTag?: string;
 }
 
 const MAX_MERGED_VERTICES = 0xffff_ffff;
@@ -57,6 +59,7 @@ export function validateStudioBg3dSkpPrimitive(primitive: StudioBg3dSkpPrimitive
 
 interface MaterialBucket {
   readonly materialIndex: number;
+  readonly skpTag?: string;
   readonly members: StudioBg3dSkpPrimitive[];
   vertexCount: number;
   indexCount: number;
@@ -79,31 +82,45 @@ function concatenateBucket(bucket: MaterialBucket): StudioBg3dSkpPrimitive {
     vertexOffset += member.positions.length / 3;
     indexOffset += member.indices.length;
   }
+  const tagSlug = bucket.skpTag
+    ? bucket.skpTag.trim().replace(/[^a-zA-Z0-9가-힣_-]+/gu, "_").slice(0, 32)
+    : "";
   return {
     positions,
     normals,
     uvs,
     indices,
     materialIndex: bucket.materialIndex,
-    geomName: `merged_material_${bucket.materialIndex}`,
+    geomName: tagSlug
+      ? `merged_tag_${tagSlug}_mat_${bucket.materialIndex}`
+      : `merged_material_${bucket.materialIndex}`,
+    ...(bucket.skpTag ? { skpTag: bucket.skpTag } : {}),
   };
 }
 
 /**
- * 같은 materialIndex 의 프리미티브를 하나로 합친다. 재질의 첫 등장 순서를 유지하고, 정점이 없거나
- * 삼각형이 없는 프리미티브는 버린다. 한 재질에 프리미티브가 하나뿐이면 같은 객체를 그대로 쓴다.
+ * 같은 `(materialIndex, skpTag)` 조합의 프리미티브를 하나로 합친다.
+ * 서로 다른 SketchUp 태그는 별도 드로 콜 버킷으로 유지해 실시간 태그 가시성 토글을 보존한다.
  */
 export function mergeStudioBg3dSkpPrimitivesByMaterial(
   primitives: readonly StudioBg3dSkpPrimitive[],
 ): readonly StudioBg3dSkpPrimitive[] {
-  const buckets = new Map<number, MaterialBucket>();
+  const buckets = new Map<string, MaterialBucket>();
   for (const primitive of primitives) {
     const vertexCount = validateStudioBg3dSkpPrimitive(primitive);
     if (vertexCount === 0 || primitive.indices.length === 0) continue;
-    let bucket = buckets.get(primitive.materialIndex);
+    const tagKey = primitive.skpTag?.trim() || "";
+    const bucketKey = `${primitive.materialIndex}::${tagKey}`;
+    let bucket = buckets.get(bucketKey);
     if (!bucket) {
-      bucket = { materialIndex: primitive.materialIndex, members: [], vertexCount: 0, indexCount: 0 };
-      buckets.set(primitive.materialIndex, bucket);
+      bucket = {
+        materialIndex: primitive.materialIndex,
+        ...(tagKey ? { skpTag: tagKey } : {}),
+        members: [],
+        vertexCount: 0,
+        indexCount: 0,
+      };
+      buckets.set(bucketKey, bucket);
     }
     if (bucket.vertexCount + vertexCount > MAX_MERGED_VERTICES) {
       throw invalidGeometry("합친 정점 수가 32비트 인덱스 범위를 넘어요.");
@@ -113,5 +130,20 @@ export function mergeStudioBg3dSkpPrimitivesByMaterial(
     bucket.indexCount += primitive.indices.length;
   }
   return [...buckets.values()].map((bucket) =>
-    bucket.members.length === 1 ? bucket.members[0] : concatenateBucket(bucket));
+    bucket.members.length === 1 ? bucket.members[0]! : concatenateBucket(bucket));
+}
+
+/** SketchUp 숨김 태그 목록과 대소문자 무시 일치하는 프리미티브를 실시간으로 가린다. */
+export function filterStudioBg3dSkpPrimitivesByTags(
+  primitives: readonly StudioBg3dSkpPrimitive[],
+  hiddenTags: ReadonlySet<string> | readonly string[],
+): readonly StudioBg3dSkpPrimitive[] {
+  const hiddenSet = new Set(
+    Array.from(hiddenTags, (tag) => tag.trim().toLowerCase()).filter(Boolean),
+  );
+  if (hiddenSet.size === 0) return primitives;
+  return primitives.filter((primitive) => {
+    const tag = primitive.skpTag?.trim().toLowerCase();
+    return !tag || !hiddenSet.has(tag);
+  });
 }

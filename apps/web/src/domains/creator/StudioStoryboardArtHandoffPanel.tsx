@@ -16,6 +16,7 @@ import {
   type StudioShotSize,
   type StudioStoryBeat,
 } from "./studio-storyboard-planner";
+import { ShotTypeFrameSvg } from "./components/StudioShotAngleVisualGuide";
 
 import { r4CreatorStatusText } from "./r4-cat1-status-i18n";
 import Link from "@/shared/navigation/router-link";
@@ -30,11 +31,33 @@ export interface StudioStoryboardArtHandoffPanelProps {
 }
 
 const SHOT_SIZE_LABELS: Readonly<Record<StudioShotSize, string>> = {
-  "extreme-wide": "아주 넓은 샷",
-  wide: "넓은 샷",
-  medium: "중간 샷",
-  "close-up": "클로즈업",
-  "extreme-close-up": "아주 가까운 클로즈업",
+  "extreme-wide": "먼 전경·풍경 (EWS)",
+  wide: "전신·배경 함께 (WS)",
+  medium: "허리 위 (MS)",
+  "close-up": "얼굴 클로즈업 (CU)",
+  "extreme-close-up": "눈·표정 극확대 (ECU)",
+};
+
+const SHOT_SIZE_TO_SVG_ID: Readonly<Record<StudioShotSize, string>> = {
+  "extreme-wide": "ews",
+  wide: "ws",
+  medium: "ms",
+  "close-up": "cu",
+  "extreme-close-up": "ecu",
+};
+
+const CAMERA_LABEL_KO: Readonly<Record<string, string>> = {
+  "eye-level establishing": "눈높이 배경 소개",
+  "shot-reverse-shot": "마주 보며 번갈아 잡기",
+  "dynamic three-quarter": "역동적인 3/4 각도",
+  "eye-line close-up": "시선 높이 감정 클로즈업",
+  "controlled push-in": "천천히 다가가며 강조",
+  "environmental bridge": "장소 전환 연결 컷",
+};
+
+const COMPOSITION_LABEL_KO: Readonly<Record<string, string>> = {
+  "multi-character readable staging": "여러 인물 위치·관계가 읽히는 배치",
+  "single focal subject": "주인공 한 명에 시선 집중",
 };
 
 export function StudioStoryboardArtHandoffPanel({
@@ -77,9 +100,16 @@ export function StudioStoryboardArtHandoffPanel({
       </p>
       <ol className="list-decimal space-y-2 pl-5">
         {handoff.shots.map((shot) => (
-          <li key={shot.shotId}>
-            {shot.summary} ({SHOT_SIZE_LABELS[shot.shotSize]} · {shot.camera} ·{" "}
-            {shot.composition} · 약 {shot.estimatedHeightPx}px)
+          <li key={shot.shotId} className="[word-break:keep-all]">
+            <span className="inline-flex flex-wrap items-center gap-2 align-middle">
+              <ShotTypeFrameSvg shotId={SHOT_SIZE_TO_SVG_ID[shot.shotSize]} className="h-6 w-[33px] shrink-0" />
+              <span>
+                {shot.summary} ({SHOT_SIZE_LABELS[shot.shotSize]} ·{" "}
+                {CAMERA_LABEL_KO[shot.camera] ?? shot.camera} ·{" "}
+                {COMPOSITION_LABEL_KO[shot.composition] ?? shot.composition} · 약{" "}
+                {shot.estimatedHeightPx}px)
+              </span>
+            </span>
           </li>
         ))}
       </ol>

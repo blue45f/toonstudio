@@ -37,7 +37,7 @@ const KEYS = Object.keys(DICTS.ko).sort();
 const CONSUMERS = ["NotificationSettingsPage.tsx"] as const;
 
 const CALL_PATTERN =
-  /r44EngagementStatusText\("([^"]+)",\s*(?:\{[^}}]*\},\s*)?"((?:[^"\\]|\\.)*)"\)/g;
+  /r44EngagementStatusText\(\s*"([^"]+)",\s*(?:\{[^}]*\},\s*)?"((?:[^"\\]|\\.)*)",?\s*\)/g;
 
 function collectCalls(): Array<{ key: string; fallback: string; file: string }> {
   const calls: Array<{ key: string; fallback: string; file: string }> = [];

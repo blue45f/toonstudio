@@ -1,9 +1,11 @@
+import { Cpu, HardDrive, Layers, PenTool, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { useT } from "@/shared/lib/i18n";
 
 import "../studio-brush-canvas-status-i18n";
+import { BrushCapabilityMatrixStrip, BrushRuntimeVisualDiagram } from "./BrushRuntimeVisualDiagram";
 import {
   createBrushQualityPolicy,
   normalizeBrushQualityPolicy,
@@ -52,14 +54,14 @@ function badge(certification: BrushRuntimeCertification): string {
 }
 function capabilityRows(value: BrushRuntimeCapabilities) {
   return [
-    ["WebGPU adapter", value.webgpu && value.webgpuAdapter],
-    ["WebGL2", value.webgl2],
-    ["OffscreenCanvas", value.offscreenCanvas],
-    ["SAB / COOP·COEP", value.sharedArrayBuffer && value.crossOriginIsolated],
-    ["pointerrawupdate", value.pointerRawUpdate],
-    ["coalesced events", value.coalescedEvents],
-    ["predicted events", value.predictedEvents],
-    ["hover", value.hover],
+    ["WebGPU adapter", value.webgpu && value.webgpuAdapter, Cpu],
+    ["WebGL2", value.webgl2, Sparkles],
+    ["OffscreenCanvas", value.offscreenCanvas, Layers],
+    ["SAB / COOP·COEP", value.sharedArrayBuffer && value.crossOriginIsolated, HardDrive],
+    ["pointerrawupdate", value.pointerRawUpdate, PenTool],
+    ["coalesced events", value.coalescedEvents, PenTool],
+    ["predicted events", value.predictedEvents, PenTool],
+    ["hover", value.hover, PenTool],
   ] as const;
 }
 function download(program: ReturnType<typeof compileBrushRuntimeProgram>) {
@@ -120,13 +122,29 @@ export function StudioBrushV5RuntimeWorkbench({ scope }: { readonly scope: strin
         <div className={SUB}><p className="text-xs text-fg-3">Live</p><p className="mt-1 text-base font-bold text-fg">{program.budget.estimatedLiveMs} / {program.budget.liveBudgetMs}ms</p></div>
         <div className={SUB}><p className="text-xs text-fg-3">Settle</p><p className="mt-1 text-base font-bold text-fg">{program.budget.estimatedSettleMs}ms</p></div>
         <div className={SUB}><p className="text-xs text-fg-3">Field memory</p><p className="mt-1 text-base font-bold text-fg">{program.budget.estimatedMemoryMb}MB</p></div>
-        <div className={SUB}><p className="text-xs text-fg-3">Wired providers</p><p className="mt-1 text-base font-bold text-fg">{Math.round(program.budget.wiredProviderFraction * 100)}%</p></div>
+        <div className={SUB}><p className="text-xs text-fg-3">Wired providers</p><p className="mt-1 text-base font-bold tabular-nums text-fg">{Math.round(program.budget.wiredProviderFraction * 100)}%</p></div>
       </div>
+      <BrushRuntimeVisualDiagram
+        certification={program.certification}
+        stagePassCounts={{
+          preview: phases.preview.length,
+          live: phases.live.length,
+          settle: phases.settle.length,
+          commit: phases.commit.length,
+          export: phases.export.length,
+        }}
+        latencyMs={receipt?.eventLoopP95Ms ?? program.budget.estimatedLiveMs}
+        budgetMs={program.budget.liveBudgetMs}
+        jitterMs={receipt?.webgpuDispatchP95Ms ?? program.budget.estimatedSettleMs}
+        stable={receipt ? receipt.stable : program.certification !== "blocked"}
+        title="실행 단계 파이프라인 및 지연 허용선"
+        subtitle="입력 샘플 → 실시간 커널 → 정착 → 타일 확정 → 고해상도 내보내기"
+      />
       <p role="status" className="mt-3 rounded-xl border border-line bg-panel/45 px-3 py-2 text-xs text-fg-2">{message}</p>
     </div>
 
     <div className="grid gap-4 xl:grid-cols-2">
-      <section className={CARD}><h3 className="text-sm font-bold text-fg">브라우저 입력·GPU 능력</h3><div className="mt-3 grid gap-2 sm:grid-cols-2">{capabilityRows(capabilities).map(([label, supported]) => <div key={label} className={SUB}><div className="flex justify-between gap-2"><span className="text-xs font-bold text-fg">{label}</span><span className={`text-xs font-bold ${supported ? "text-success" : "text-danger"}`}>{supported ? "지원" : "미지원"}</span></div></div>)}</div><p className="mt-3 text-xs text-fg-3">CPU {capabilities.hardwareConcurrency} threads · memory {capabilities.deviceMemoryGb ?? "unknown"}GB</p></section>
+      <section className={CARD}><h3 className="text-sm font-bold text-fg">브라우저 입력·GPU 능력</h3><BrushCapabilityMatrixStrip /><div className="mt-3 grid gap-2 sm:grid-cols-2">{capabilityRows(capabilities).map(([label, supported, Icon]) => <div key={label} className={SUB}><div className="flex items-center justify-between gap-2"><span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg"><Icon className="size-3.5 shrink-0 text-fg-2" aria-hidden="true" />{label}</span><span className={`text-xs font-bold ${supported ? "text-good" : "text-bad"}`}>{supported ? "지원" : "미지원"}</span></div></div>)}</div><p className="mt-3 text-xs tabular-nums text-fg-3">CPU {capabilities.hardwareConcurrency} threads · memory {capabilities.deviceMemoryGb ?? "unknown"}GB</p></section>
       <section className={CARD}><h3 className="text-sm font-bold text-fg">실브라우저 영수증</h3>{receipt ? <div className="mt-3 grid gap-2 sm:grid-cols-4"><div className={SUB}><p className="text-xs text-fg-3">CPU</p><p className="font-bold text-fg">{receipt.cpuDabMillionMarksPerSecond}M/s</p></div><div className={SUB}><p className="text-xs text-fg-3">Loop p95</p><p className="font-bold text-fg">{receipt.eventLoopP95Ms}ms</p></div><div className={SUB}><p className="text-xs text-fg-3">GPU p95</p><p className="font-bold text-fg">{receipt.webgpuDispatchP95Ms ?? "—"}ms</p></div><div className={SUB}><p className="text-xs text-fg-3">Stable</p><p className={`font-bold ${receipt.stable ? "text-success" : "text-danger"}`}>{receipt.stable ? t("studio.brushCanvasStatus.brushLab.v5StablePassed", "통과") : t("studio.brushCanvasStatus.brushLab.v5StableFailed", "실패")}</p></div></div> : <p className="mt-3 rounded-xl border border-warning/35 bg-warning/5 p-4 text-sm font-semibold text-warning">{t("studio.brushCanvasStatus.brushLab.v5ReceiptEmpty", "이 장치의 실측 영수증이 없어요.")}</p>}</section>
     </div>
 

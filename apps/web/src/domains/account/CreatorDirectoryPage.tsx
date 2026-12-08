@@ -414,7 +414,7 @@ export function CreatorDirectoryPage() {
         <SitePageHeader
           surface="plain"
           icon={UsersRound}
-          eyebrow="CREATOR DIRECTORY"
+          eyebrow={t("창작자 디렉터리", "CREATOR DIRECTORY")}
           title={t("함께 만들 창작자 찾기", "Find creators to build with")}
           description={t("창작자가 공개하기로 선택한 직무, 전문 분야와 협업 상태만 검색해요. 작업 모드와 프로젝트 내부 정보는 노출하지 않아요.", "Searches only the roles, specialties, and collaboration status creators chose to make public. Work modes and internal project information are never exposed.")}
         />

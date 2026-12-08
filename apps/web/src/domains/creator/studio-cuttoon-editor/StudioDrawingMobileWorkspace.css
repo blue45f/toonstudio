@@ -74,32 +74,46 @@
 
 /* 44px 헤더 안에서 제목과 저장 상태를 여유 있게 배치해 하단 글자 잘림을 없앤다. */
 @media (max-width: 559px) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+  }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title h1 {
-    top: 3px;
-    font-size: 12px;
-    line-height: 16px;
+    position: static;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title [data-studio-document-chrome-slot] {
+    width: auto;
+    flex-shrink: 0;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true] {
-    padding-block: 20px 4px;
+    width: auto;
+    min-width: 44px;
+    align-items: center;
+    padding: 0 6px;
     font-size: 12px;
     line-height: 1.2;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true] > svg {
-    margin-bottom: 1px;
+    margin-bottom: 0;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true] > span:not([data-studio-connection-notice-summary]) {
     line-height: 1.2;
   }
   .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1 {
-    top: 2px;
     font-size: 12px;
-    line-height: 15px;
+    line-height: 1.2;
   }
   .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > svg {
-    top: 3px;
+    margin-bottom: 0;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) {
-    padding-block: 18px 2px;
+    padding: 0 6px;
     font-size: 12px;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > span {
@@ -553,10 +567,13 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
     display: none;
   }
 
-  /* 필터 단추의 글자는 접근 이름으로만 남기고, 걸린 필터 수 배지는 보인다. */
+  /* 필터 단추의 글자는 접근 이름으로만 남기고, 걸린 필터 수 배지는 보인다. (sub-12px font-size:0 핵 금지 -> text-indent + overflow 대신 시각 숨김 span 패턴) */
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] button[aria-haspopup="dialog"] {
-    font-size: 0;
+    position: relative;
+    overflow: hidden;
     gap: 0.125rem;
+    padding-inline: 0.375rem;
+    font-size: 0.75rem;
   }
 
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] button[aria-haspopup="dialog"] > span {

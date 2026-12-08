@@ -110,48 +110,48 @@ function readBrushStudioExperience(): BrushStudioExperience {
 }
 type SingleSlot = Exclude<BrushStudioV6Slot, "input" | "physics" | "finish">;
 type NumericKey = Exclude<keyof BrushStudioV6Tuning, "primaryColor" | "secondaryColor">;
-interface SliderSpec { readonly key: NumericKey; readonly label: string; readonly min: number; readonly max: number; readonly step: number; }
+interface SliderSpec { readonly key: NumericKey; readonly label: string; readonly hint?: string; readonly min: number; readonly max: number; readonly step: number; }
 
 const SINGLE_SLOTS: readonly { slot: SingleSlot; label: string; description: string }[] = [
-  { slot: "motion", label: "필기감", description: "직접 추종, EMA, 스프링, 관성, Google Ink" },
-  { slot: "carrier", label: "획 캐리어", description: "센터라인, 외곽선, 메시, 자연 다브, 강모, 입자" },
-  { slot: "tip", label: "촉", description: "SDF, 치즐, 실물 grain, 듀얼팁, 노멀, 모티프" },
-  { slot: "surface", label: "표면", description: "필름, 종이 이빨, 수채지, 캔버스, 실물 샘플" },
+  { slot: "motion", label: "필기감", description: "직접 추종, 부드러운 추적, 스프링, 관성" },
+  { slot: "carrier", label: "획 캐리어", description: "센터라인, 외곽선, 메시, 자연 붓자국, 붓털, 입자" },
+  { slot: "tip", label: "촉", description: "원형, 납작 촉, 실물 종이결, 듀얼 팁, 무늬" },
+  { slot: "surface", label: "표면", description: "매끄러운 필름, 종이 결 거칠기, 수채지, 캔버스" },
   { slot: "deposition", label: "도포", description: "잉크, 마커, 건식, 습식, 유화, 입자, 빛" },
   { slot: "pickup", label: "픽업", description: "강모 조합에서만 CPU 안료 저장량 보충·보조 색 혼합이 적용돼요. 캔버스 아래색을 읽는 스머지는 지원하지 않아요." },
-  { slot: "pigment", label: "안료", description: "Spectral.js·open-km 분광, ColorMix Lab 비교, 자체 잠재 안료·기존 WGM. 모델별 가정은 재료 탭에서 확인하세요." },
-  { slot: "pattern", label: "패턴", description: "톤, 해칭, 직조, 벽돌, 모티프, flow field" },
+  { slot: "pigment", label: "안료", description: "실물 물감 혼색과 디지털 혼합 방식을 선택하세요." },
+  { slot: "pattern", label: "패턴", description: "톤, 해칭, 직조, 벽돌, 모티프 무늬" },
   { slot: "output", label: "출력 권위", description: "현재 획은 입력·설정을 저장하고 Canvas 접촉과 SVG 도형으로 재생해요. 가져온 다른 출력 선택은 설계 기록으로 보관하며 실제 출력은 이 공통 경로를 사용해요." },
 ];
 
 const MATERIAL: readonly SliderSpec[] = [
-  { key: "size", label: "크기", min: 1, max: 240, step: 1 },
-  { key: "opacity", label: "불투명도", min: 0, max: 1, step: 0.01 },
-  { key: "flow", label: "도포 유량", min: 0, max: 1, step: 0.01 },
-  { key: "spacing", label: "다브 간격", min: 0.01, max: 4, step: 0.01 },
-  { key: "surfaceTooth", label: "표면 이빨", min: 0, max: 1, step: 0.01 },
-  { key: "friction", label: "마찰", min: 0, max: 1, step: 0.01 },
-  { key: "absorbency", label: "흡수율", min: 0, max: 1, step: 0.01 },
-  { key: "granulation", label: "과립", min: 0, max: 1, step: 0.01 },
-  { key: "edgeDarkening", label: "엣지 농축", min: 0, max: 1, step: 0.01 },
-  { key: "pickup", label: "안료 보충·혼합", min: 0, max: 1, step: 0.01 },
-  { key: "reservoir", label: "안료 저장량", min: 0, max: 1, step: 0.01 },
-  { key: "relief", label: "릴리프", min: 0, max: 1, step: 0.01 },
+  { key: "size", label: "크기", hint: "브러시 기본 지름이에요", min: 1, max: 240, step: 1 },
+  { key: "opacity", label: "불투명도", hint: "한 획의 전체 진하기예요", min: 0, max: 1, step: 0.01 },
+  { key: "flow", label: "도포 유량", hint: "한 번 지날 때 묻어 나오는 물감 양이에요", min: 0, max: 1, step: 0.01 },
+  { key: "spacing", label: "찍힘 간격", hint: "붓자국이 찍히는 거리로 낮을수록 선이 매끈해요", min: 0.01, max: 4, step: 0.01 },
+  { key: "surfaceTooth", label: "종이 결 거칠기", hint: "높을수록 거친 종이의 오돌토돌한 결이 선에 남아요", min: 0, max: 1, step: 0.01 },
+  { key: "friction", label: "마찰", hint: "종이 위에서 붓이 걸리는 저항감이에요", min: 0, max: 1, step: 0.01 },
+  { key: "absorbency", label: "흡수율", hint: "종이가 물기를 빨리 빨아들여 번짐을 줄이는 정도예요", min: 0, max: 1, step: 0.01 },
+  { key: "granulation", label: "과립", hint: "물감 입자가 종이 골에 고여 거칠게 남는 정도예요", min: 0, max: 1, step: 0.01 },
+  { key: "edgeDarkening", label: "테두리 물감 모임", hint: "물감 가장자리에 진한 띠가 남는 정도예요", min: 0, max: 1, step: 0.01 },
+  { key: "pickup", label: "안료 보충·혼합", hint: "칠할 때 보조 색을 끌어와 섞는 정도예요", min: 0, max: 1, step: 0.01 },
+  { key: "reservoir", label: "안료 저장량", hint: "붓에 한 번 머금고 길게 그을 수 있는 물감 양이에요", min: 0, max: 1, step: 0.01 },
+  { key: "relief", label: "물감 두께감(입체)", hint: "물감 능선에 빛과 그림자가 생겨 도톰하게 보여요", min: 0, max: 1, step: 0.01 },
 ];
 const PHYSICS: readonly SliderSpec[] = [
-  { key: "wetness", label: "수분", min: 0, max: 1, step: 0.01 },
-  { key: "diffusion", label: "확산", min: 0, max: 1, step: 0.01 },
-  { key: "viscosity", label: "점도", min: 0, max: 1, step: 0.01 },
-  { key: "plasticity", label: "소성", min: 0, max: 1, step: 0.01 },
-  { key: "gravity", label: "중력", min: -1, max: 1, step: 0.01 },
-  { key: "bristleStrands", label: "강모 수", min: 8, max: 128, step: 8 },
-  { key: "particleCount", label: "입자 수", min: 16, max: 3240, step: 16 },
-  { key: "reactionRate", label: "반응 성장", min: 0, max: 1, step: 0.01 },
+  { key: "wetness", label: "수분", hint: "높을수록 물감이 촉촉하게 퍼져요", min: 0, max: 1, step: 0.01 },
+  { key: "diffusion", label: "확산", hint: "물기가 종이 위로 번져 나가는 범위예요", min: 0, max: 1, step: 0.01 },
+  { key: "viscosity", label: "점도", hint: "높을수록 꾸덕한 유화처럼 버텨요", min: 0, max: 1, step: 0.01 },
+  { key: "plasticity", label: "물감 굳기(형태 유지)", hint: "칠한 물감 모양이 무너지지 않고 유지되는 힘이에요", min: 0, max: 1, step: 0.01 },
+  { key: "gravity", label: "중력", hint: "젖은 물감이 위아래로 흘러내리는 방향과 세기예요", min: -1, max: 1, step: 0.01 },
+  { key: "bristleStrands", label: "강모 수", hint: "붓털 가닥 수로 붓결 자국을 조절해요", min: 8, max: 128, step: 8 },
+  { key: "particleCount", label: "입자 수", hint: "뿌려지는 물감·가루 입자 수예요", min: 16, max: 3240, step: 16 },
+  { key: "reactionRate", label: "번짐 가지 속도", hint: "물감이 종이 결을 따라 가느다랗게 퍼지는 속도예요", min: 0, max: 1, step: 0.01 },
 ];
 const PATTERN: readonly SliderSpec[] = [
-  { key: "patternDensity", label: "패턴 밀도", min: 0, max: 1, step: 0.01 },
-  { key: "patternScale", label: "패턴 크기", min: 0.1, max: 4, step: 0.01 },
-  { key: "patternJitter", label: "불규칙성", min: 0, max: 1, step: 0.01 },
+  { key: "patternDensity", label: "패턴 밀도", hint: "무늬가 채워지는 촘촘함이에요", min: 0, max: 1, step: 0.01 },
+  { key: "patternScale", label: "패턴 크기", hint: "반복되는 무늬 하나의 크기예요", min: 0.1, max: 4, step: 0.01 },
+  { key: "patternJitter", label: "불규칙성", hint: "무늬 배치가 자연스럽게 흐트러지는 정도예요", min: 0, max: 1, step: 0.01 },
 ];
 const EMPTY_TELEMETRY: BrushStudioV6Telemetry = Object.freeze({ pointerType: "—", pressure: 0, tilt: 0, twist: 0, sampleRateHz: 0, rejectedPalm: false, transport: "auto" });
 
@@ -198,6 +198,7 @@ function Slider({ spec, value, onChange, inactive = false }: { readonly spec: Sl
           className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "min-h-8 w-20 rounded-md border border-line bg-card px-1.5 text-right tabular-nums text-fg {v0}"), { v0: String(STUDIO_FOCUS_RING) })} />
       </div>
       <input id={id} type="range" min={spec.min} max={spec.max} step={spec.step} value={value} disabled={inactive} onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(event.currentTarget.valueAsNumber)} className="mt-2 min-h-8 w-full accent-accent" />
+      {spec.hint && !inactive ? <p className="mt-1 text-[11px] leading-snug text-fg-3">{spec.hint}</p> : null}
       {inactive ? <p className="mt-1 text-xs leading-4 text-fg-3">{translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "현재 재료 조합에서 사용하지 않음")}</p> : null}
     </div>
   );
@@ -600,8 +601,8 @@ function StudioBrushV6Editor({ scope, initialProgram, preserveInitialDraft }: {
           <details className="rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg-2">진단·비교 정보</summary>
           <Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "조합 진단·품질 추정")} description={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "설정에서 계산한 참고 점수예요. 오류와 경고는 조합의 제약을 알려주며 실제 속도와 결과는 직접 그려서 확인하세요.")}><div className="grid grid-cols-2 gap-2"><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "필기감")} value={analysis.metrics.handFeel} /><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "재료")} value={analysis.metrics.materialFidelity} /><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "색")} value={analysis.metrics.colorFidelity} /><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "시간 물리")} value={analysis.metrics.temporalFidelity} /><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "개성")} value={analysis.metrics.uniqueness} /><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "성능")} value={analysis.metrics.performance} /><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "결정성")} value={analysis.metrics.determinism} /></div><div className="mt-3 space-y-2">{analysis.issues.length ? analysis.issues.map((entry) => <Issue key={entry.id} issue={entry} />) : <p className="rounded-xl border border-accent/35 bg-accent/10 p-3 text-xs font-bold text-accent">{translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "그래프 조합 검사에서 확인할 사항이 없어요.")}</p>}</div></Panel>
           <Panel
-            title="클립스튜디오(CSP) 대비 2× 벤치마크"
-            description="CSP 1.0x 기준선 대비 성능·품질·기능 우위 배율 및 역공학 내재화 엔진 검증 상태예요."
+            title="표준 기준선 대비 성능·품질 비교"
+            description="스튜디오 기본 기준선 대비 성능·품질·기능 배율 및 내재화 엔진 상태예요."
           >
             <div data-studio-csp-benchmark-card="true" className="space-y-3">
               <div className="flex items-center justify-between rounded-xl border border-accent/40 bg-accent/10 px-3 py-2">
@@ -649,8 +650,8 @@ function StudioBrushV6Editor({ scope, initialProgram, preserveInitialDraft }: {
                 className={`${BUTTON} w-full text-xs`}
               >
                 {showCspUnifiedDock
-                  ? "클립스튜디오 5.1.5 통합 UI/UX 도크 닫기"
-                  : "클립스튜디오 5.1.5 통합 UI/UX 도크 열기 (6탭 전체)"}
+                  ? "다중 도구 통합 작업 도크 닫기"
+                  : "다중 도구 통합 작업 도크 열기 (6탭 전체)"}
               </button>
             </div>
           </Panel>
@@ -667,7 +668,7 @@ function StudioBrushV6Editor({ scope, initialProgram, preserveInitialDraft }: {
           {tab === "graph" ? <Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "Engine Graph")} description={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "실제 획은 공통 CPU 접촉 계산기를 사용해요. 회색 항목은 아직 연결되지 않은 설계 기록이며, 외부 엔진을 실행하지 않아요.")}><div className="grid gap-4 lg:grid-cols-2">{SINGLE_SLOTS.map(({ slot, label, description }) => { const selected = program.slots[slot]; const node = brushStudioV6Node(selected); return <div key={slot} className={SUB}><Select id={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "brush-v6-slot-{v0}"), { v0: String(slot) })} label={label} value={selected} options={nodeOptions(slot, Boolean(topology))} onChange={(id) => choose(slot, id)} /><p className="mt-2 text-xs text-fg-3">{description}</p><p className="mt-1 text-xs font-bold text-accent">{materialNodeStatus(node.id, activeTuning, Boolean(topology))}</p></div>; })}</div></Panel> : null}
           {tab === "graph" && topology ? <Panel title={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "{v0} · 구조 설정"), { v0: String(topology.label) })} description={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "{v0} 구조 전환 시 미지원 물리·패턴은 해제돼요. 종이·도포·안료·네온은 재조합할 수 있어요."), { v0: String(topology.description) })}><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{topology.controls.map((spec) => <Slider key={spec.key} spec={spec} value={program.tuning[spec.key]} inactive={!activeTuning.has(spec.key)} onChange={(value) => patchTuning(spec.key, value)} />)}</div></Panel> : null}
 
-          {tab === "input" ? <><Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "입력·장치 정책")} description={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "필압·틸트·호버·팜리젝션을 조절해요. 손가락 물붓은 현재 미지원이며, 해당 정책이 있는 이전 파일에서는 손가락으로 물을 칠할 수 없어요.")}><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><Select id="brush-v6-transport" label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "입력 전송")} value={program.input.transport} options={[{ id: "auto", label: "자동" }, { id: "raw-coalesced", label: "pointerrawupdate + coalesced" }, { id: "move-coalesced", label: "pointermove + coalesced" }, { id: "move-basic", label: "기본 pointermove" }]} onChange={(value) => patchInput({ transport: value as BrushStudioV6InputPolicy["transport"] })} /><Select id="brush-v6-touch" label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "터치 정책")} value={program.input.touchPolicy} options={[{ id: "pen-only", label: "펜 전용" }, { id: "pen-draw-finger-pan", label: "펜 그림·손가락 이동" }, { id: "pen-draw-two-finger-gesture", label: "펜 그림·두 손가락 제스처" }, { id: "pen-ink-finger-water", label: "손가락 물붓 · 미지원", disabled: true }, { id: "touch-draw", label: "터치 그리기" }]} onChange={(value) => patchInput({ touchPolicy: value as BrushStudioV6InputPolicy["touchPolicy"] })} /></div><div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{([[
+          {tab === "input" ? <><Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "입력·장치 정책")} description={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "필압·틸트·호버·팜리젝션을 조절해요. 손가락 물붓은 현재 미지원이며, 해당 정책이 있는 이전 파일에서는 손가락으로 물을 칠할 수 없어요.")}><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><Select id="brush-v6-transport" label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "입력 전송")} value={program.input.transport} options={[{ id: "auto", label: "자동" }, { id: "raw-coalesced", label: "고정밀 즉시 입력 (펜 생데이터)" }, { id: "move-coalesced", label: "표준 정밀 입력 (묶음 샘플)" }, { id: "move-basic", label: "기본 입력" }]} onChange={(value) => patchInput({ transport: value as BrushStudioV6InputPolicy["transport"] })} /><Select id="brush-v6-touch" label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "터치 정책")} value={program.input.touchPolicy} options={[{ id: "pen-only", label: "펜 전용" }, { id: "pen-draw-finger-pan", label: "펜 그림·손가락 이동" }, { id: "pen-draw-two-finger-gesture", label: "펜 그림·두 손가락 제스처" }, { id: "pen-ink-finger-water", label: "손가락 물붓 · 미지원", disabled: true }, { id: "touch-draw", label: "터치 그리기" }]} onChange={(value) => patchInput({ touchPolicy: value as BrushStudioV6InputPolicy["touchPolicy"] })} /></div><div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{([[
             "팜리젝션", "큰 접촉과 펜 동시 입력 차단", "palmRejection"], ["호버 프리뷰", "촉·틸트 예상 면적 표시", "hoverPreview"], ["틸트 인식", "접촉 폭·치즐·강모 방향", "tiltEnabled"]] as const).map(([label, detail, key]) => <button key={key} type="button" aria-pressed={program.input[key]} onClick={() => patchInput({ [key]: !program.input[key] })} className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "{v0} text-left {v1} {v2}"), { v0: String(SUB), v1: String(program.input[key] ? "border-accent/60 bg-accent/10" : ""), v2: String(STUDIO_FOCUS_RING) })}><span className="text-xs font-bold text-fg">{label}</span><span className="mt-1 block text-xs text-fg-3">{detail}</span></button>)}</div></Panel><StrokeSmoothingPanel program={program} onChooseMotion={(id) => choose("motion", id)} onPatchTuning={patchTuning} /><Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "필압·방향 교정")} description={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "현재 펜에 맞게 접촉 시작과 힘의 범위를 조절해요.")}><PressureCurve program={program} /><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{[
             { key: "pressureOnset", label: "접촉 시작", min: 0, max: 0.4, step: 0.01 }, { key: "pressureSaturation", label: "포화", min: 0.5, max: 1, step: 0.01 }, { key: "pressureGamma", label: "감마", min: 0.2, max: 3, step: 0.01 }, { key: "tiltDeadZoneDeg", label: "틸트 데드존", min: 0, max: 20, step: 0.5 },
           ].map((spec) => <label key={spec.key} htmlFor={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "brush-v6-input-{v0}"), { v0: String(spec.key) })} className={SUB}><span className="flex justify-between text-xs font-bold text-fg-2"><span>{spec.label}</span><span>{Number(program.input[spec.key as keyof BrushStudioV6InputPolicy]).toFixed(2)}</span></span><input id={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "brush-v6-input-{v0}"), { v0: String(spec.key) })} type="range" min={spec.min} max={spec.max} step={spec.step} value={Number(program.input[spec.key as keyof BrushStudioV6InputPolicy])} onChange={(event: ChangeEvent<HTMLInputElement>) => patchInput({ [spec.key]: event.currentTarget.valueAsNumber })} className="mt-2 min-h-8 w-full accent-accent" /></label>)}</div></Panel></> : null}
@@ -682,7 +683,7 @@ function StudioBrushV6Editor({ scope, initialProgram, preserveInitialDraft }: {
 
           {tab === "pattern" ? <><Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "패턴·문양")} description={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "반복 토폴로지와 문서 위상이 다른 패턴은 독립 브러시 정체성으로 유지해요.")}><Select id="brush-v6-pattern" label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "패턴 프로그램")} value={program.slots.pattern} options={nodeOptions("pattern", Boolean(topology))} onChange={(id) => choose("pattern", id)} /><div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{PATTERN.map((spec) => <Slider key={spec.key} spec={spec} value={program.tuning[spec.key]} inactive={!activeTuning.has(spec.key)} onChange={(value) => patchTuning(spec.key, value)} />)}</div><p className="mt-3 text-xs leading-5 text-fg-3">{translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "같은 개성 시드와 접촉 간격은 저장·다시 열기·내보내기에도 보존돼요.")}</p></Panel></> : null}
 
-          {tab === "runtime" ? <><StudioBrushV6ProviderPlan plan={analysis.providerPlan} /><Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "실행 패스")} description={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "선택한 그래프의 실행 설계예요. 아래 비용과 백엔드는 설계 추정이며 측정된 실행 결과가 아니에요.")}><div className="space-y-2">{analysis.passes.map((pass) => <article key={pass.id} className={SUB}><div className="flex flex-wrap justify-between gap-2"><h3 className="text-xs font-bold text-fg">{pass.label}</h3><span className="text-xs font-bold text-accent">{pass.phase} · {pass.domain} · {pass.budgetMs.toFixed(2)}ms</span></div><p className="mt-1 text-xs text-fg-3">{pass.nodeIds.map((id) => brushStudioV6Node(id).provider).filter((value, index, values) => values.indexOf(value) === index).join(" + ")} · {pass.nodeIds.map((id) => brushStudioV6Node(id).label).join(" → ") || translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "presentation")}</p></article>)}</div></Panel><Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "설계상 리소스 추정")} description={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "그래프 모델에서 산출한 예상 필드와 메모리예요. 현재 브라우저가 실제 할당한 메모리와 다를 수 있어요.")}><div className="grid gap-2 sm:grid-cols-2">{analysis.resources.map((resource) => <div key={resource.id} className={SUB}><div className="flex justify-between text-xs font-bold text-fg"><span>{resource.id}</span><span>{resource.format}</span></div><p className="mt-1 text-xs text-fg-3">{resource.owner} {translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "· scale ")}{resource.scale}</p><p className="mt-1 text-xs font-bold text-fg-2">{translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "약 ")}{resource.estimatedMb.toFixed(1)}MB</p></div>)}</div></Panel><Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "브라우저 능력")} description={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "브라우저가 제공하는 API 유무예요. API 지원이 개별 외부 엔진의 연결이나 실행을 보장하지는 않아요.")}><div className="flex flex-wrap gap-2">{capabilityRows(capabilities).map((item) => <span key={item.label} className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "rounded-full border px-3 py-1.5 text-xs font-bold {v0}"), { v0: String(item.enabled ? "border-accent/40 bg-accent/10 text-accent" : "border-line bg-raised text-fg-3") })}>{item.label} · {item.enabled ? translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "YES") : translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "NO")}</span>)}</div></Panel></> : null}
+          {tab === "runtime" ? <><StudioBrushV6ProviderPlan plan={analysis.providerPlan} /><Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "실행 패스")} description={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "선택한 그래프의 실행 설계예요. 아래 비용과 백엔드는 설계 추정이며 측정된 실행 결과가 아니에요.")}><div className="space-y-2">{analysis.passes.map((pass) => <article key={pass.id} className={SUB}><div className="flex flex-wrap justify-between gap-2"><h3 className="text-xs font-bold text-fg">{pass.label}</h3><span className="text-xs font-bold text-accent">{pass.phase} · {pass.domain} · {pass.budgetMs.toFixed(2)}ms</span></div><p className="mt-1 text-xs text-fg-3">{pass.nodeIds.map((id) => brushStudioV6Node(id).provider).filter((value, index, values) => values.indexOf(value) === index).join(" + ")} · {pass.nodeIds.map((id) => brushStudioV6Node(id).label).join(" → ") || translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "presentation")}</p></article>)}</div></Panel><Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "설계상 리소스 추정")} description={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "그래프 모델에서 산출한 예상 필드와 메모리예요. 현재 브라우저가 실제 할당한 메모리와 다를 수 있어요.")}><div className="grid gap-2 sm:grid-cols-2">{analysis.resources.map((resource) => <div key={resource.id} className={SUB}><div className="flex justify-between text-xs font-bold text-fg"><span>{resource.id}</span><span>{resource.format}</span></div><p className="mt-1 text-xs text-fg-3">{resource.owner} {translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "· scale ")}{resource.scale}</p><p className="mt-1 text-xs font-bold text-fg-2">{translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "약 ")}{resource.estimatedMb.toFixed(1)}MB</p></div>)}</div></Panel><details className="rounded-2xl border border-line bg-card/60 px-4 py-2"><summary className="min-h-11 cursor-pointer py-2 text-xs font-bold text-fg-2">브라우저 엔진·입력 지원 세부 진단</summary><div className="pt-2 pb-3"><p className="mb-2 text-xs text-fg-3">브라우저가 제공하는 기능 유무예요. 지원 여부가 개별 외부 엔진 실행을 보장하지는 않아요.</p><div className="flex flex-wrap gap-2">{capabilityRows(capabilities).map((item) => <span key={item.label} className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "en", "rounded-full border px-3 py-1.5 text-xs font-bold {v0}"), { v0: String(item.enabled ? "border-accent/40 bg-accent/10 text-accent" : "border-line bg-raised text-fg-3") })}>{item.label} · {item.enabled ? translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "지원") : translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "미지원")}</span>)}</div></div></details></> : null}
         </div>
 
       </div>
@@ -691,7 +692,7 @@ function StudioBrushV6Editor({ scope, initialProgram, preserveInitialDraft }: {
           onSelectColorHex={(hex) =>
             replace(
               patchBrushStudioV6Tuning(program, { primaryColor: hex }),
-              `클립스튜디오 통합 팔레트에서 기본 색(${hex.toUpperCase()})을 적용했어요.`,
+              `통합 색상 팔레트에서 기본 색(${hex.toUpperCase()})을 적용했어요.`,
             )
           }
           onSelectBrushShapePreset={(presetId) => {
@@ -705,7 +706,7 @@ function StudioBrushV6Editor({ scope, initialProgram, preserveInitialDraft }: {
               replaceBrushStudioV6Slot(replaceBrushStudioV6Slot(program, "tip", nextTip), "deposition", nextDeposition),
               { spacing: nextSpacing, wetness: wet ? 0.68 : program.tuning.wetness, surfaceTooth: dry ? 0.58 : program.tuning.surfaceTooth },
             );
-            replace(next, `클립스튜디오 브러시 모양 프리셋(${presetId})을 적용했어요.`);
+            replace(next, `브러시 모양 프리셋(${presetId})을 적용했어요.`);
           }}
         />
       ) : null}

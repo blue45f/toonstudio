@@ -1027,15 +1027,19 @@ export function drawStudioStampBrushDabs(
   style: StudioStampBrushStyle,
   dabs: readonly StudioStampBrushDab[]
 ): void {
-  for (const dab of dabs) {
-    drawDab(context, style, dab.x, dab.y, dab.radius, dab.alpha, dab.index);
+  const prevSmooth = context.imageSmoothingEnabled;
+  const prevQual = "imageSmoothingQuality" in context ? context.imageSmoothingQuality : undefined;
+  context.imageSmoothingEnabled = true;
+  if (prevQual !== undefined) context.imageSmoothingQuality = "low";
+  try {
+    for (const dab of dabs) drawDab(context, style, dab.x, dab.y, dab.radius, dab.alpha, dab.index);
+  } finally {
+    context.imageSmoothingEnabled = prevSmooth;
+    if (prevQual !== undefined) context.imageSmoothingQuality = prevQual;
   }
 }
 
-/**
- * 전체 획 렌더(커밋 경로/재생용) — 증분 워커와 같은 수학·같은 지터 시드를 쓰므로
- * 라이브 오버레이가 그린 픽셀과 동일하다.
- */
+/** 전체 획 렌더(커밋 경로/재생용) — 증분 워커와 같은 수학·시드를 써서 라이브 픽셀과 동일. */
 export function drawStampStroke(
   context: CanvasRenderingContext2D,
   style: StudioStampBrushStyle,
@@ -1058,16 +1062,7 @@ export function drawStampStroke(
   const state = beginStampWalker(points[0]!, points[1]!, p0);
   state.stampIndex = 1;
   for (let index = 1; index < total; index += 1) {
-    walkStampSegmentCore(
-      style,
-      state,
-      points[index * 2]!,
-      points[index * 2 + 1]!,
-      normalizedPressure(pressures?.[index]),
-      limit,
-      context,
-      null
-    );
+    walkStampSegmentCore(style, state, points[index * 2]!, points[index * 2 + 1]!, normalizedPressure(pressures?.[index]), limit, context, null);
     if (state.stampIndex >= limit) break;
   }
 }

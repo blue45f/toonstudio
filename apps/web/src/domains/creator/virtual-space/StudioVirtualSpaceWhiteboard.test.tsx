@@ -164,4 +164,43 @@ describe("StudioVirtualSpaceWhiteboard", () => {
     expect(eraser.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "펜" }).getAttribute("aria-pressed")).toBe("false");
   });
+
+  it("streams active pointermove chunks via onStrokeProgress and flushes >48 point strokes without dropping points", () => {
+    const onStroke = vi.fn((_points: readonly { x: number; y: number }[]) => "stroke-chunk");
+    const onStrokeProgress = vi.fn();
+    render(<StudioVirtualSpaceWhiteboard
+      snapshot={snapshot}
+      selfSessionId="alice"
+      authorNameOf={(sessionId) => ({ alice: "앨리스", bob: "밥" }[sessionId] ?? sessionId)}
+      onStroke={onStroke}
+      onStrokeProgress={onStrokeProgress}
+      remoteLiveStrokes={[{
+        strokeId: "live-1",
+        ownerSessionId: "bob",
+        color: "#83d8c5",
+        width: 4,
+        points: [{ x: 0.2, y: 0.2 }, { x: 0.4, y: 0.3 }],
+      }]}
+      onNote={vi.fn(() => null)}
+      onRemove={vi.fn(() => true)}
+      onClearOwn={vi.fn()}
+    />);
+
+    expect(document.querySelector('[data-live-stroke="true"]')).not.toBeNull();
+    const board = screen.getByRole("img", { name: "직접 그리는 공유 보드" });
+    fireEvent.pointerDown(board, { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
+    for (let i = 1; i <= 52; i += 1) {
+      fireEvent.pointerMove(board, { pointerId: 1, clientX: 10 + i * 5, clientY: 10 + i * 3 });
+    }
+    // 48포인트 도달 시 즉시 청크 커밋 후 이어지는 점들을 계속 그린다
+    expect(onStroke).toHaveBeenCalledTimes(1);
+    expect(onStroke.mock.calls[0]?.[0]).toHaveLength(48);
+    expect(onStrokeProgress).toHaveBeenCalledWith(expect.objectContaining({ active: true }));
+
+    fireEvent.pointerUp(board, { pointerId: 1, clientX: 300, clientY: 200 });
+    expect(onStroke).toHaveBeenCalledTimes(2);
+    // 첫 청크 마지막 점을 이월하므로 남은 4개 점 + 이월 1점 = 6개(48에서 flush 후 49..52 + 1)
+    expect(onStroke.mock.calls[1]?.[0]?.length).toBeGreaterThanOrEqual(5);
+    expect(onStrokeProgress).toHaveBeenLastCalledWith(expect.objectContaining({ active: false }));
+  });
 });

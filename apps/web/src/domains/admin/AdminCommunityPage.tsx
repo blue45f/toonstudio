@@ -167,7 +167,7 @@ function AssetModerationBoard() {
     <section aria-labelledby="asset-moderation-title">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow flex items-center gap-1.5 text-warn"><ShieldAlert size={13} /> {translateCurrentStaticSourceText("domains.admin.AdminCommunityPage", "en", "ASSET REPORTS")}</p>
+          <p className="eyebrow flex items-center gap-1.5 text-warn"><ShieldAlert size={13} aria-hidden="true" /> {t("admin.community.assetReportsEyebrow", "에셋 신고 검토")}</p>
           <h2 id="asset-moderation-title" className="mt-1 text-xl font-bold text-fg">{t("admin.community.assetReportsTitle")}</h2>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">{t("admin.community.assetReportsDesc")}</p>
         </div>

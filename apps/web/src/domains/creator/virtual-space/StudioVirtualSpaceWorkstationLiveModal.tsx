@@ -479,7 +479,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
             <div className="space-y-3 rounded-xl border border-line bg-card p-3">
               <div className="flex items-center justify-between">
                 <strong className="text-xs font-bold text-fg">
-                  예시 컷 공정표
+                  {projectCuts?.length ? bt("실시간 회차 컷 공정표", "Live episode cut pipeline") : bt("예시 컷 공정표 (샘플 스냅샷)", "Sample cut pipeline (snapshot)")}
                 </strong>
                 <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
                   마감 달성률 {progressPercent}%

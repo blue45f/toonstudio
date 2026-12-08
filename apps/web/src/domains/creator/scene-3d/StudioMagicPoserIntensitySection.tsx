@@ -14,6 +14,7 @@
 import { useState, type ReactElement } from "react";
 
 import { StudioSectionHeader, StudioSliderRow } from "../studio-panel-ui";
+import { MagicPoserIntensityMeter } from "../scene3d/StudioSceneVisualWidgets";
 import type { StudioMannequinPose } from "./studio-mannequin-poses";
 import {
   applyStudioPoseIntensity,
@@ -83,6 +84,7 @@ export function StudioMagicPoserIntensitySection({
         title="포즈 강도"
         description="지금 인형 포즈를 중립 자세 쪽으로 누그러뜨려요. 100%는 지금 포즈, 0%는 차렷 기본 자세예요. 포즈는 '포즈' 탭의 라이브러리에서 고르세요."
       />
+      <MagicPoserIntensityMeter intensity={track.intensity} />
       <div className="mb-2" onPointerDownCapture={onGestureStart}>
         <StudioSliderRow
           label="포즈 강도"

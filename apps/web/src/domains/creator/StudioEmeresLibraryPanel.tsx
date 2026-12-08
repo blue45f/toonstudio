@@ -273,7 +273,7 @@ export function StudioEmeresLibraryPanel({
         {storageState === "loading"
           ? panelStatusText("studio.panelStatus.emeresLibrary.storageChecking", "SQLite/OPFS 보관함 확인 중")
           : storageState === "sqlite"
-            ? "이 기기 SQLite/OPFS 저장"
+            ? "이 기기 보관함에 저장"
             : storageState === "memory"
               ? "현재 탭 메모리 임시 · 새로고침 시 사라짐"
               : storageState === "unavailable"
@@ -410,7 +410,7 @@ export function StudioEmeresLibraryPanel({
       )}
 
       <p className="border-t border-line/60 pt-1.5 text-xs leading-snug text-fg-3">
-        이 기기의 공유 Studio SQLite/OPFS에 저장돼요(다른 기기와 공유되지 않아요). 최대 {MAX_EMERES_LIBRARY_ITEMS}개까지 보관되고, 넘으면 가장 오래된 항목부터 사라져요.
+        이 기기의 로컬 작업실 보관함에 저장돼요(다른 기기와 공유되지 않아요). 최대 {MAX_EMERES_LIBRARY_ITEMS}개까지 보관되고, 넘으면 가장 오래된 항목부터 사라져요.
       </p>
     </div>
   );

@@ -389,8 +389,8 @@ export function SettingsPage() {
 
       <SettingsAdvancedGroup
         id="display-engine"
-        title={bi("성능 · 메모리64 가속", "Performance & Memory64 boost")}
-        description={bi("브라우저 WebGPU·메모리64 캔버스 가속 진단과 벤치마크를 확인해요.", "Inspect WebGPU and Memory64 acceleration diagnostics.")}
+        title={bi("성능 · 고속 캔버스 가속", "Performance & Canvas Acceleration")}
+        description={bi("브라우저 그래픽 가속과 대용량 작업 성능을 확인해요.", "Inspect browser graphics acceleration and large-canvas diagnostics.")}
         open={engineOpen}
         onToggle={() => setEngineOpen((prev) => !prev)}
       >
@@ -399,7 +399,7 @@ export function SettingsPage() {
             fallback={
               <section
                 className="rounded-2xl border border-line bg-panel/40 p-5"
-                aria-label={bi("초고속 엔진 · 메모리64 가속 불러오는 중", "Loading Turbo Engine · Memory64 panel")}
+                aria-label={bi("고속 캔버스 가속 불러오는 중", "Loading Canvas Acceleration panel")}
               >
                 <span className="skeleton block h-5 w-48 rounded" aria-hidden />
                 <span className="skeleton mt-2 block h-4 w-72 max-w-full rounded" aria-hidden />

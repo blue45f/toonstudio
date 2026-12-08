@@ -79,7 +79,7 @@ describe("CharacterChatPage", () => {
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });
-    expect(writeText.mock.calls[0]?.[0]).toContain("[캐릭터 설정 시트] 레이나");
+    expect(writeText.mock.calls[0]?.[0]).toContain("[공식 캐릭터 설정표] 레이나");
     expect(screen.getByText("설정 요약 복사됨")).toBeTruthy();
 
     expect(screen.getByText(/내 이름은 레이나/)).toBeTruthy();

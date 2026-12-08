@@ -45,20 +45,22 @@ interface PlankPalette { readonly base: string; readonly alt: string; readonly s
 function planks(ctx: Office2dCanvas2D, region: Office2dFloorRegion, palette: PlankPalette, random: () => number): void {
   const plankHeight = 16;
   const plankLength = 112;
+  ctx.fillStyle = palette.base;
+  ctx.fillRect(region.x, region.y, region.width, region.height);
   for (let row = 0, y = region.y; y < region.y + region.height; row += 1, y += plankHeight) {
     const offset = (row * 37) % plankLength;
     for (let x = region.x - offset; x < region.x + region.width; x += plankLength) {
       ctx.fillStyle = random() > 0.5 ? palette.base : palette.alt;
       ctx.fillRect(x, y, plankLength, plankHeight);
       ctx.fillStyle = palette.grain;
-      ctx.globalAlpha = 0.18;
+      ctx.globalAlpha = 0.14;
       for (let index = 0; index < 3; index += 1) ctx.fillRect(x + 6 + random() * (plankLength - 24), y + 3 + random() * 9, 10 + random() * 26, 1);
-      ctx.globalAlpha = 1;
+      // 격자선 없이 미세한 톤 차이만 남기는 절제된 목재 겹침음영
       ctx.fillStyle = palette.seam;
+      ctx.globalAlpha = 0.08;
       ctx.fillRect(x, y, 1, plankHeight);
+      ctx.globalAlpha = 1;
     }
-    ctx.fillStyle = palette.seam;
-    ctx.fillRect(region.x, y + plankHeight - 1, region.width, 1);
   }
 }
 
@@ -70,18 +72,20 @@ function herringbone(ctx: Office2dCanvas2D, region: Office2dFloorRegion, palette
   for (let y = region.y - length; y < region.y + region.height + length; y += unit * 2) {
     for (let x = region.x - length; x < region.x + region.width + length; x += length) {
       const shift = ((Math.round((y - region.y) / (unit * 2)) % 2) + 2) % 2 === 0 ? 0 : length / 2;
-      // 가로 판
+      // 가로 판 (격자 경계선 대신 부드러운 재질 대비)
       ctx.fillStyle = random() > 0.5 ? palette.base : palette.alt;
       ctx.fillRect(x + shift, y, length / 2, unit);
       ctx.fillStyle = palette.seam;
+      ctx.globalAlpha = 0.07;
       ctx.fillRect(x + shift, y + unit - 1, length / 2, 1);
-      ctx.fillRect(x + shift + length / 2 - 1, y, 1, unit);
       // 세로 판
+      ctx.globalAlpha = 1;
       ctx.fillStyle = random() > 0.5 ? palette.alt : palette.base;
       ctx.fillRect(x + shift + length / 2, y, unit, unit * 2);
       ctx.fillStyle = palette.seam;
-      ctx.fillRect(x + shift + length / 2 + unit - 1, y, 1, unit * 2);
+      ctx.globalAlpha = 0.07;
       ctx.fillRect(x + shift + length / 2, y + unit * 2 - 1, unit, 1);
+      ctx.globalAlpha = 1;
     }
   }
 }
@@ -97,15 +101,24 @@ function speckle(ctx: Office2dCanvas2D, region: Office2dFloorRegion, base: strin
 }
 
 function tiles(ctx: Office2dCanvas2D, region: Office2dFloorRegion, size: number, base: string, alt: string, grout: string, random: () => number): void {
+  // 가로·세로 1px 격자선을 완전히 제거하고, 미세한 석재 명암과 질감 점묘만 얹는다.
+  ctx.fillStyle = base;
+  ctx.fillRect(region.x, region.y, region.width, region.height);
   for (let y = region.y; y < region.y + region.height; y += size) {
     for (let x = region.x; x < region.x + region.width; x += size) {
-      ctx.fillStyle = random() > 0.82 ? alt : base;
-      ctx.fillRect(x, y, size, size);
+      if (random() > 0.68) {
+        ctx.fillStyle = alt;
+        ctx.globalAlpha = 0.35 + random() * 0.25;
+        ctx.fillRect(x, y, size, size);
+      }
+      if (random() > 0.55) {
+        ctx.fillStyle = grout;
+        ctx.globalAlpha = 0.06;
+        ctx.fillRect(x + 4, y + 4, Math.max(4, size - 8), Math.max(4, size - 8));
+      }
     }
   }
-  ctx.fillStyle = grout;
-  for (let y = region.y; y <= region.y + region.height; y += size) ctx.fillRect(region.x, y, region.width, 1);
-  for (let x = region.x; x <= region.x + region.width; x += size) ctx.fillRect(x, region.y, 1, region.height);
+  ctx.globalAlpha = 1;
 }
 
 /** 방 바닥 한 칸을 그린다. 렌더러가 청크 단위로 잘라(clip) 호출한다. */
@@ -253,22 +266,144 @@ export function paintOffice2dFallbackObject(ctx: Office2dCanvas2D, x: number, y:
   ctx.strokeRect(x - width / 2, y - height, width, height);
 }
 
-/** 이미지가 없을 때의 캐릭터 폴백(2등신 실루엣). */
-export function paintOffice2dFallbackActor(ctx: Office2dCanvas2D, x: number, y: number, height: number, accent: string, facing: string, phase: number): void {
+/** 이미지가 없을 때의 생동감 있는 캐릭터 폴백(반대쪽 팔 흔들기·보행 스텝·표정 연출). */
+export function paintOffice2dFallbackActor(
+  ctx: Office2dCanvas2D,
+  x: number,
+  y: number,
+  height: number,
+  accent: string,
+  facing: string,
+  phase: number,
+  options?: {
+    readonly moving?: boolean;
+    readonly mood?: string | null;
+    readonly gait?: {
+      readonly leftLegPhase: number;
+      readonly rightLegPhase: number;
+      readonly leftArmSwingRad: number;
+      readonly rightArmSwingRad: number;
+      readonly bodyBounceY: number;
+      readonly idleBreathOffsetY: number;
+    };
+  },
+): void {
   const head = height * 0.36;
-  const bob = Math.sin(phase) * 1.5;
-  ctx.fillStyle = shade(accent, -0.15);
+  const moving = options?.moving ?? Math.abs(Math.sin(phase)) > 0.01;
+  const mood = options?.mood ?? "smile";
+  const gait = options?.gait;
+  const strideSin = moving ? Math.sin(phase) : 0;
+  const bob = gait
+    ? gait.bodyBounceY + gait.idleBreathOffsetY
+    : moving
+      ? -Math.abs(strideSin) * 1.9
+      : Math.sin(phase * 0.5) * 0.85;
+  const leftArmRad = gait ? gait.leftArmSwingRad : -strideSin * 0.42;
+  const rightArmRad = gait ? gait.rightArmSwingRad : strideSin * 0.42;
+  const leftLegPhase = gait ? gait.leftLegPhase : strideSin;
+  const rightLegPhase = gait ? gait.rightLegPhase : -strideSin;
+
+  ctx.save();
+  // 좌·우 팔 (어깨 피벗 회전 기반 반대쪽 팔 흔들기 + wave 인사 손들기)
+  const shoulderY = y - height * 0.5 + bob;
+  ctx.fillStyle = shade(accent, -0.08);
+  ctx.save();
+  ctx.translate(x - height * 0.2, shoulderY + 2);
+  ctx.rotate(leftArmRad);
+  office2dRoundRect(ctx, -height * 0.04, -2, height * 0.08, height * 0.24, 3);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  if (mood === "wave") {
+    ctx.translate(x + height * 0.2, shoulderY + 1);
+    ctx.rotate(-2.45 + Math.sin(phase * 2.8) * 0.25);
+  } else {
+    ctx.translate(x + height * 0.2, shoulderY + 2);
+    ctx.rotate(rightArmRad);
+  }
+  office2dRoundRect(ctx, -height * 0.04, -2, height * 0.08, height * 0.24, 3);
+  ctx.fill();
+  ctx.restore();
+
+  // 다리 (좌우 교차 보행 스텝 + 착지 리프트)
+  ctx.fillStyle = "#3b2f2a";
+  const leftLegOffset = leftLegPhase * 4.2;
+  const rightLegOffset = rightLegPhase * 4.2;
+  office2dRoundRect(ctx, x - height * 0.12, y - height * 0.15 + leftLegOffset * 0.45, height * 0.09, height * 0.15 - Math.max(0, -leftLegPhase) * 1.6, 2);
+  ctx.fill();
+  office2dRoundRect(ctx, x + height * 0.03, y - height * 0.15 + rightLegOffset * 0.45, height * 0.09, height * 0.15 - Math.max(0, -rightLegPhase) * 1.6, 2);
+  ctx.fill();
+
+  // 몸통 & 칼라 포인트
+  ctx.fillStyle = shade(accent, -0.12);
   office2dRoundRect(ctx, x - height * 0.17, y - height * 0.55 + bob, height * 0.34, height * 0.42, 6);
   ctx.fill();
-  ctx.fillStyle = "#3b2f2a";
-  ctx.fillRect(x - height * 0.12, y - height * 0.14, height * 0.09, height * 0.14);
-  ctx.fillRect(x + height * 0.03, y - height * 0.14, height * 0.09, height * 0.14);
-  ctx.fillStyle = "#f3d3bd";
-  ctx.beginPath();
-  ctx.arc(x, y - height * 0.72 + bob, head / 2, 0, Math.PI * 2);
+  ctx.fillStyle = shade(accent, 0.24);
+  office2dRoundRect(ctx, x - height * 0.08, y - height * 0.54 + bob, height * 0.16, height * 0.08, 3);
   ctx.fill();
+
+  // 얼굴 + 볼 홍조 + 표정 디테일
+  const headY = y - height * 0.72 + bob;
+  ctx.fillStyle = "#f4d6c0";
+  ctx.beginPath();
+  ctx.arc(x, headY, head / 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (facing !== "up") {
+    const shiftX = facing === "left" ? -2.2 : facing === "right" ? 2.2 : 0;
+    ctx.fillStyle = "rgba(235, 130, 120, 0.38)";
+    ctx.beginPath();
+    ctx.ellipse(x - 4.8 + shiftX, headY + 2.5, 2.2, 1.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + 4.8 + shiftX, headY + 2.5, 2.2, 1.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#2f221b";
+    ctx.fillStyle = "#2f221b";
+    ctx.lineWidth = 1.4;
+    if (mood === "sleepy") {
+      ctx.beginPath();
+      ctx.moveTo(x - 5 + shiftX, headY - 0.5);
+      ctx.lineTo(x - 2 + shiftX, headY - 0.5);
+      ctx.moveTo(x + 2 + shiftX, headY - 0.5);
+      ctx.lineTo(x + 5 + shiftX, headY - 0.5);
+      ctx.stroke();
+    } else if (mood === "wink") {
+      ctx.beginPath();
+      ctx.arc(x - 3.4 + shiftX, headY - 0.8, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x + 2 + shiftX, headY - 0.5);
+      ctx.quadraticCurveTo(x + 3.6 + shiftX, headY - 2.4, x + 5.2 + shiftX, headY - 0.5);
+      ctx.stroke();
+    } else {
+      const r = mood === "sparkle" ? 1.7 : 1.3;
+      ctx.beginPath();
+      ctx.arc(x - 3.4 + shiftX, headY - 0.8, r, 0, Math.PI * 2);
+      ctx.arc(x + 3.4 + shiftX, headY - 0.8, r, 0, Math.PI * 2);
+      ctx.fill();
+      if (mood === "sparkle") {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(x - 3.9 + shiftX, headY - 1.3, 0.65, 0, Math.PI * 2);
+        ctx.arc(x + 2.9 + shiftX, headY - 1.3, 0.65, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.beginPath();
+    if (mood === "focus") {
+      ctx.moveTo(x - 2 + shiftX, headY + 3.4);
+      ctx.lineTo(x + 2 + shiftX, headY + 3.4);
+    } else {
+      ctx.moveTo(x - 2.4 + shiftX, headY + 2.8);
+      ctx.quadraticCurveTo(x + shiftX, headY + 4.8, x + 2.4 + shiftX, headY + 2.8);
+    }
+    ctx.stroke();
+  }
+
   ctx.fillStyle = "#4a3426";
   ctx.beginPath();
   ctx.arc(x + (facing === "left" ? 2 : facing === "right" ? -2 : 0), y - height * 0.76 + bob, head / 2, Math.PI, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 }

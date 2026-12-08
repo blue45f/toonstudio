@@ -132,10 +132,10 @@ export function EarlyAccessReaderPreview({
               <Scissors className="h-3.5 w-3.5 shrink-0" aria-hidden />
               {previewCutCount > 0
                 ? isKo
-                  ? `상단 1~${previewCutCount}컷 무료 미리보기 후 서포터 구분선`
+                  ? `상단 1~${previewCutCount}컷 무료 미리보기 후 후원자 구분선`
                   : `Free preview cuts 1–${previewCutCount}, then supporter divider`
                 : isKo
-                  ? "무료 미리보기 컷 없음 (첫 컷부터 서포터 전용)"
+                  ? "무료 미리보기 컷 없음 (첫 컷부터 후원자 전용)"
                   : "No free preview cuts (supporter-only from cut 1)"}
             </span>
           </div>

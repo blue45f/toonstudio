@@ -215,7 +215,7 @@ export function ReviewsPage() {
                       type="button"
                       data-testid="reviews-keyword-clear-btn"
                       onClick={() => setKeyword("")}
-                      aria-label={t("검색어 지우기", "Clear review filter")}
+                      aria-label={t("입력한 검색어 지우기", "Clear review filter")}
                       className="absolute right-0 grid size-11 place-items-center rounded-xl text-fg-3 hover:text-fg"
                     >
                       <X size={14} aria-hidden="true" />

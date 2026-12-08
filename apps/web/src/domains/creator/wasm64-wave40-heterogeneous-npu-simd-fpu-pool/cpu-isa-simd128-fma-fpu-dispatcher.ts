@@ -121,14 +121,17 @@ export function probeWasmInstructionSupport(): WasmSimdInstructionSupport {
 
 function inferHostArchitectureHint(env: CpuIsaProbeEnvironment | undefined, simd128: boolean): HostCpuArchitectureHint {
   if (!simd128) return "scalar-ieee754";
+  const hasExplicitHostEnv =
+    env !== undefined &&
+    (Boolean(env.arch) || Boolean(env.platform) || Boolean(env.userAgent) || Boolean(env.cpuFlags?.length));
   const archRaw = [
-    env?.arch ?? (typeof process !== "undefined" ? process.arch : ""),
-    env?.platform ?? (typeof navigator !== "undefined" ? navigator.platform : ""),
-    env?.userAgent ?? (typeof navigator !== "undefined" ? navigator.userAgent : ""),
+    hasExplicitHostEnv ? (env?.arch ?? "") : (typeof process !== "undefined" ? process.arch : ""),
+    hasExplicitHostEnv ? (env?.platform ?? "") : (typeof navigator !== "undefined" ? navigator.platform : ""),
+    hasExplicitHostEnv ? (env?.userAgent ?? "") : (typeof navigator !== "undefined" ? navigator.userAgent : ""),
     ...(env?.cpuFlags ?? []),
   ].join(" ").toLowerCase();
-  if (/arm64|aarch64|apple|neon|amx/u.test(archRaw)) return "arm64-neon-amx";
   if (/avx512|avx-512|vnni/u.test(archRaw)) return "x86_64-avx512-vnni";
+  if (/arm64|aarch64|apple|neon|amx/u.test(archRaw)) return "arm64-neon-amx";
   if (/x64|x86_64|amd64|win64|avx2|fma/u.test(archRaw)) return "x86_64-avx2-fma";
   return "scalar-ieee754";
 }

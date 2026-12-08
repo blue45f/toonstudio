@@ -1,6 +1,6 @@
 // 작품 시작 시트(/create) — 작품을 시작하는 유일한 정문(S2-6).
-import { ArrowLeft, ArrowRight, BookHeart, BookOpen, ChevronDown, Clapperboard, FileUp, LayoutTemplate, MessageSquareText, Plus, Ruler, Upload, Wand2 } from "lucide-react";
-import { Suspense, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { ArrowLeft, ArrowRight, BookHeart, BookOpen, ChevronDown, FileUp, LayoutTemplate, MessageSquareText, Ruler, SwatchBook, Wand2 } from "lucide-react";
+import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 
 import type { StudioProjectLibraryEntry } from "./studio-project-library-store";
@@ -19,7 +19,6 @@ import {
 import { LoadingState } from "@/shared/components/LoadingState";
 import { Container } from "@/shared/components/section";
 import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
-import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -28,12 +27,12 @@ import { useApp } from "@/shared/lib/store";
 import Link from "@/shared/navigation/router-link";
 import { STORY_TO_WEBTOON_PIPELINE_MODES } from "@/shared/navigation/webtoon-platform-router-ux-model";
 import { GuidedGenreStarterCards } from "./studio-shell/guided-flow/GuidedGenreStarterCards";
+import { CloudCreditHubDisclosure } from "./generative/CloudCreditHubDisclosure";
 import { CreateStartGrandAtelierSection } from "./studio-shell/CreateStartGrandAtelierSection";
+import { CREATE_START_CHOICE_ICON_CLASS, CreateStartLanesSection } from "./studio-shell/CreateStartLanesSection";
 import { CreateStartContinueSection } from "./studio-shell/guided-flow/CreateStartContinueSection";
 import { StudioQuickStart } from "./studio-shell/StudioQuickStart";
-import { StudioQuickStartBlockedNotice } from "./studio-shell/StudioQuickStartBlockedNotice";
 import { StudioStageHandoffBar } from "./studio-shell/StudioStageHandoffBar";
-import { useStudioQuickStartLink } from "./studio-shell/use-studio-quick-start-link";
 
 /** 질문형 인터뷰는 "내 이야기"를 고른 사람만 쓰므로 시작 시트 본문과 분리해 늦게 불러온다. */
 const MyStoryStartFlow = lazyRetry(
@@ -45,6 +44,12 @@ const MyStoryStartFlow = lazyRetry(
 const AiQuickBlueprintComposer = lazyRetry(
   () => import("./ai-quick-blueprint/AiQuickBlueprintComposer").then((module) => ({ default: module.AiQuickBlueprintComposer })),
   "AiQuickBlueprintComposer",
+);
+
+/** 나만의 화풍 · Style DNA 5종 허브도 펼칠 때만 지연 청크로 로드한다. */
+const LazyStudioPersonalStyleQuickHub = lazyRetry(
+  () => import("./ai/StudioPersonalStyleQuickHub").then((m) => ({ default: m.StudioPersonalStyleQuickHub })),
+  "StudioPersonalStyleQuickHub",
 );
 
 /** 3D 디오라마 + Remotion 실시간 공정 모션 스테이지는 지연 청크로 분리한다. */
@@ -113,51 +118,6 @@ function RecentWorkThumbnail({ project }: { readonly project: StudioProjectLibra
     : <span className="create-start-recent-placeholder" aria-hidden="true">{project.title.trim().charAt(0) || "•"}</span>;
 }
 
-const CHOICE_CARD_CLASS =
-  "ink-frame group flex h-full scroll-my-24 flex-col rounded-[14px] border border-line bg-panel p-5 transition-[border-color,background-color] duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none sm:p-5";
-const CHOICE_ICON_CLASS =
-  "flex size-9 items-center justify-center rounded-lg bg-raised/80 text-fg-2";
-
-/**
- * "다른 시작 방법"의 빈 원고 카드. 홈·시작 카드의 "바로 그리기"와 같은 일(새 웹툰 원고를 마법사 없이 열기)을 한다.
- * href(`?lane=blank` 마법사)는 새 탭·스크립트 실패 때의 폴백이다.
- */
-function QuickDrawLaneCard() {
-  const bt = useBilingual("CreateStartPage");
-  const quickDraw = useStudioQuickStartLink("webtoon");
-  const noticeId = useId();
-  return (
-    <div className="flex h-full flex-col">
-      <Link
-        href="/studio/new?lane=blank"
-        prefetch={false}
-        aria-busy={quickDraw.state === "starting" ? true : undefined}
-        aria-describedby={quickDraw.state === "blocked" ? noticeId : undefined}
-        onClick={quickDraw.onClick}
-        onMouseEnter={quickDraw.warm}
-        onFocus={quickDraw.warm}
-        onTouchStart={quickDraw.warm}
-        className={`${CHOICE_CARD_CLASS} ink-arrow flex-1`}
-      >
-        <span className={CHOICE_ICON_CLASS}>
-          <Plus size={17} strokeWidth={1.6} aria-hidden />
-        </span>
-        <strong className="mt-3 text-base font-semibold text-fg [word-break:keep-all]">
-          {bt("바로 그리기", "Start drawing")}
-        </strong>
-        <span className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-          {bt("새 세로 웹툰 원고를 바로 열어요. 이름과 크기는 그리면서 바꿔도 돼요", "Opens a new vertical webtoon right away. Rename or resize it later")}
-        </span>
-        <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-          {quickDraw.state === "starting" ? bt("새 웹툰 여는 중…", "Opening a new webtoon…") : bt("새 웹툰 열기", "Open a new webtoon")}
-          <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
-        </span>
-      </Link>
-      {quickDraw.state === "blocked" ? <StudioQuickStartBlockedNotice id={noticeId} /> : null}
-    </div>
-  );
-}
-
 const PIPELINE_MODE_EN_COPY: Readonly<Record<string, { readonly step: string; readonly label: string; readonly description: string; readonly ctaLabel: string }>> = {
   "worldbuilding-synopsis": { step: "1 · Plan", label: "Plan your story", description: "Write down the world, characters, and story direction in a planning worksheet and keep your draft.", ctaLabel: "Open planning worksheet" },
   "novel-to-script": { step: "2 · New work", label: "Choose a format and title", description: "Set the format and title for a new work. In the editor, arrange your writing into dialogue and panels.", ctaLabel: "Open new work settings" },
@@ -182,6 +142,7 @@ export function CreateStartPage() {
   const previousSection = useRef(activeSection);
   const initialIdea = searchParams.get("idea") ?? "";
   const [atelierActivated, setAtelierActivated] = useState(false);
+  const [personalStyleActivated, setPersonalStyleActivated] = useState(false);
   const [aiComposerOpen, setAiComposerOpen] = useState(() => initialIdea.trim().length > 0 || hash === "#ai-composer");
   const [aiComposerActivated, setAiComposerActivated] = useState(() => initialIdea.trim().length > 0 || hash === "#ai-composer");
   useEffect(() => {
@@ -406,6 +367,31 @@ export function CreateStartPage() {
             </nav>
           </div>
 
+          <nav
+            aria-label={bt("작업실 바로 가기", "Direct studio shortcuts")}
+            data-testid="create-start-direct-studios"
+            className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel px-4 py-3"
+          >
+            <span className="mr-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+              {bt("목적지 바로 열기", "Direct destinations")}
+            </span>
+            {[
+              { href: "/studio/bg3d", ko: "3D 배경·구도", en: "3D Scenes & Camera" },
+              { href: "/studio/poser", ko: "3D 포즈", en: "3D Pose" },
+              { href: "/studio/motion-webtoon", ko: "모션 웹툰", en: "Motion Webtoon" },
+              { href: "/studio/storyworld", ko: "스토리월드", en: "Storyworld" },
+              { href: "/studio/manual", ko: "매뉴얼", en: "Manual" },
+            ].map((dest) => (
+              <Link
+                key={dest.href}
+                href={dest.href}
+                className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3.5 py-2 text-sm font-medium text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
+              >
+                {bt(dest.ko, dest.en)}
+              </Link>
+            ))}
+          </nav>
+
           <Link
             href="/studio/easy-comic"
             data-testid="create-start-easy-comic-cta"
@@ -500,6 +486,34 @@ export function CreateStartPage() {
               </div>
             ) : null}
           </details>
+
+          <CloudCreditHubDisclosure
+            dataTestId="create-cloud-credit-hub"
+            defaultPrompt={initialIdea}
+            className="mt-3"
+          />
+
+          <details
+            onToggle={(event) => { if (event.currentTarget.open) setPersonalStyleActivated(true); }}
+            data-testid="create-personal-style-disclosure"
+            data-spectrum-domain="character"
+            className="create-start-disclosure group/personal-style mt-3 rounded-xl border border-line bg-panel"
+          >
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <span className="flex min-w-0 items-center gap-3 [word-break:keep-all]">
+                <span className="create-start-disclosure-icon" aria-hidden="true"><SwatchBook size={18} strokeWidth={1.6} aria-hidden="true" /></span>
+                <span className="min-w-0">
+                  <span className="block font-semibold text-fg">{bt("나만의 화풍 · Style DNA (5종 엔진)", "My Art Style · Style DNA (5 Engines)")}</span>
+                  <span className="mt-0.5 block text-xs text-fg-3">{bt("개인화 화풍 변환, 온디바이스 LoRA 학습, 화풍 DNA 진단을 한곳에서 열어요", "Open personalized style transfer, on-device LoRA, and Style DNA diagnostics")}</span>
+                </span>
+              </span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="create-start-disclosure-badge">{bt("5종 온디바이스", "5 On-Device")}</span>
+                <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/personal-style:rotate-180 motion-reduce:transition-none" />
+              </span>
+            </summary>
+            {personalStyleActivated ? <div className="border-t border-line p-3 sm:p-5"><Suspense fallback={<LoadingState variant="skeleton" label={bt("화풍 엔진을 불러오는 중이에요", "Loading art style engines")} />}><LazyStudioPersonalStyleQuickHub locale={locale.startsWith("ko") ? "ko" : "en"} /></Suspense></div> : null}
+          </details>
         </>
       ) : null}
 
@@ -591,7 +605,7 @@ export function CreateStartPage() {
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 max-w-2xl">
-            <span className={CHOICE_ICON_CLASS}>
+            <span className={CREATE_START_CHOICE_ICON_CLASS}>
               <BookHeart size={18} strokeWidth={1.6} aria-hidden />
             </span>
             <h2 id="create-start-my-story-title" className="mt-3 text-lg font-semibold text-fg [word-break:keep-all]">
@@ -632,83 +646,7 @@ export function CreateStartPage() {
       </section>
       ) : null}
 
-      {activeSection === "lanes" ? (
-      <section aria-label={bt("다른 시작 방법 · 기획, 콘티, 템플릿, 파일", "More ways to start: plans, boards, templates and files")} className="mt-4">
-      <StaggerReveal className="ink-cascade mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-5" aria-label={bt("시작 방법 고르기", "Choose how to start")}>
-        <Link href="/studio/new?lane=idea&start=idea" className={`${CHOICE_CARD_CLASS} ink-arrow`}>
-          <span className={CHOICE_ICON_CLASS}>
-            <BookOpen size={17} strokeWidth={1.6} aria-hidden />
-          </span>
-          <strong className="mt-3 text-base font-semibold text-fg [word-break:keep-all]">
-            {bt("이야기부터 시작하기", "Start from the story")}
-          </strong>
-          <span className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            {bt("줄거리와 캐릭터부터 정리해 두면 콘티와 그림이 흔들리지 않아요", "Outline the plot and characters first so the boards and drawings hold together")}
-          </span>
-          <span className="mt-3 text-xs font-medium text-fg-3">
-            {bt("줄거리 한 줄만 있으면 시작할 수 있어요", "All you need is one line of story")}
-          </span>
-          <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-            {bt("이야기로 시작", "Start with the story")}
-            <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
-          </span>
-        </Link>
-
-        <Link href="/studio/new?lane=storyboard&start=storyboard" className={`${CHOICE_CARD_CLASS} ink-arrow`}>
-          <span className={CHOICE_ICON_CLASS}>
-            <Clapperboard size={17} strokeWidth={1.6} aria-hidden />
-          </span>
-          <strong className="mt-3 text-base font-semibold text-fg [word-break:keep-all]">
-            {bt("콘티부터 시작하기", "Start from a storyboard")}
-          </strong>
-          <span className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            {bt("장면과 컷의 흐름부터 짜 두면 그림은 그다음에 채워 나가면 돼요", "Plan the flow of scenes and panels first and let drawings follow")}
-          </span>
-          <span className="mt-3 text-xs font-medium text-fg-3">
-            {bt("컷 흐름만 잡으면 시작할 수 있어요", "All you need is the panel flow")}
-          </span>
-          <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-            {bt("콘티로 시작", "Start with boards")}
-            <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
-          </span>
-        </Link>
-
-        <QuickDrawLaneCard />
-
-        <Link href="/studio/templates" className={`${CHOICE_CARD_CLASS} ink-arrow`}>
-          <span className={CHOICE_ICON_CLASS}>
-            <LayoutTemplate size={17} strokeWidth={1.6} aria-hidden />
-          </span>
-          <strong className="mt-3 text-base font-semibold text-fg [word-break:keep-all]">
-            {bt("템플릿으로 시작하기", "Start from a template")}
-          </strong>
-          <span className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            {bt("잡혀 있는 컷 규격에 이야기만 채워 바로 시작해요", "Pick a ready-made panel format and fill in your story")}
-          </span>
-          <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-            {bt("규격 템플릿 보기", "Browse templates")}
-            <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
-          </span>
-        </Link>
-
-        <Link href="/studio/import" className={`${CHOICE_CARD_CLASS} ink-arrow`}>
-          <span className={CHOICE_ICON_CLASS}>
-            <Upload size={17} strokeWidth={1.6} aria-hidden />
-          </span>
-          <strong className="mt-3 text-base font-semibold text-fg [word-break:keep-all]">
-            {bt("가져와서 시작하기", "Start from an import")}
-          </strong>
-          <span className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            {bt("PSD·ORA·이미지 원고 파일을 불러와 레이어째 이어서 작업해요", "Bring in PSD, ORA, or image manuscripts and keep working")}
-          </span>
-          <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-            {bt("원고 파일 열기", "Open manuscript file")}
-            <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
-          </span>
-        </Link>
-      </StaggerReveal>
-      </section>
-      ) : null}
+      {activeSection === "lanes" ? <CreateStartLanesSection /> : null}
 
       {activeSection !== "all" && activeSection !== "continue" ? (
         <nav className="create-start-section-nav" aria-label={bt("관련 시작 화면", "Related start pages")}>

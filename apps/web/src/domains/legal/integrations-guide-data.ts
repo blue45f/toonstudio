@@ -348,13 +348,13 @@ export const HOME_GPU_OFFLOAD_STEPS: readonly IntegrationBridgeStep[] = [
   },
   {
     step: "02",
-    title: { ko: "로컬 Ollama · 개인 추론 서버 연결", en: "Local Ollama & personal AI runtime" },
+    title: { ko: "멀티 프로바이더 무료 AI 라우팅 · 로컬 Ollama", en: "Multi-provider free AI waterfall & local Ollama" },
     body: {
-      ko: "내 PC에서 실행 중인 Ollama 또는 OpenAI 호환 로컬 서버를 `/studio/ai-runtime`에 등록해 미공개 원고도 외부 유출 없이 보조합니다.",
-      en: "Connect a self-hosted Ollama or OpenAI-compatible server via `/studio/ai-runtime` with zero third-party manuscript upload.",
+      ko: "Gemini 무료 한도(gemini-2.5-flash), Cloudflare Workers AI 일일 무료 Neurons, 내 PC Ollama(`/studio/ai-runtime`)와 개인 BYOK 키(Claude·OpenAI 등)를 Zero-Bill 가드로 묶어 자동 과금 없이 연결합니다.",
+      en: "Routes across Gemini Free (gemini-2.5-flash), Cloudflare Workers AI daily free Neurons, self-hosted Ollama (`/studio/ai-runtime`) and user BYOK keys (Claude, OpenAI) behind a strict Zero-Bill guard with zero auto-charge.",
     },
     maturity: "current",
-    detail: { ko: "/studio/ai-runtime 현재 지원", en: "Live now in /studio/ai-runtime" },
+    detail: { ko: "/studio/ai-runtime · /settings/ai", en: "Live now in /studio/ai-runtime & /settings/ai" },
   },
   {
     step: "03",

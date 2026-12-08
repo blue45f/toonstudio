@@ -394,3 +394,33 @@ it("검색 필터를 초기화해도 사용자의 열 배치와 접힘을 유지
   expect(document.querySelector<HTMLElement>("[data-production-drop-column]")?.dataset.productionDropColumn).toBe("working");
   expect(within(screen.getByRole("region", { name: "검수 열" })).getByRole("button", { name: "열 펼치기" })).toBeTruthy();
 });
+
+it("flow.team 스타일 4단계 상태 필터와 1줄 AI 회차 셋업 마법사가 동작한다", async () => {
+  const execute = mount();
+  expect(screen.getByTestId("production-flow-stage-strip")).toBeTruthy();
+  fireEvent.click(screen.getByTestId("flow-stage-filter-request"));
+  expect(screen.getByTestId("production-card-board-ready")).toBeTruthy();
+  expect(screen.getByTestId("production-card-board-draft")).toBeTruthy();
+
+  fireEvent.click(screen.getByTestId("flow-stage-filter-feedback"));
+  expect(screen.queryByTestId("production-card-board-ready")).toBeNull();
+  fireEvent.click(screen.getByTestId("flow-stage-filter-feedback"));
+  expect(screen.getByTestId("production-card-board-ready")).toBeTruthy();
+
+  fireEvent.click(screen.getByTestId("production-ai-episode-wizard-trigger"));
+  fireEvent.change(screen.getByLabelText("한 줄 회차 주제"), { target: { value: "옥상 추격전" } });
+  fireEvent.submit(screen.getByTestId("production-ai-episode-wizard-form"));
+
+  await waitFor(() =>
+    expect(execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "upsert-task-batch",
+        tasks: expect.arrayContaining([
+          expect.objectContaining({ title: "[요청] 옥상 추격전 · 콘티·컷 흐름 확정" }),
+          expect.objectContaining({ title: "[완료] 옥상 추격전 · 플랫폼 리플로우 납품" }),
+        ]),
+      }),
+      expect.any(String),
+    ),
+  );
+});

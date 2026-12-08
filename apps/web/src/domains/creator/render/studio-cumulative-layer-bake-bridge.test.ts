@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LiveTilePatch, PixelBounds } from "../brush-baked-cache/layer-stroke-bitmap-baker";
 import {
+  compositeTilePremulFast,
   DEFAULT_CUMULATIVE_HOT_STROKE_LIMIT,
   StudioCumulativeLayerBakeBridge,
   type StudioCumulativeStrokeRecord,
@@ -123,6 +124,50 @@ describe("StudioCumulativeLayerBakeBridge", () => {
     expect(bridge.getLayerStats("tone").bakedStrokeCount).toBe(0);
     expect(bridge.getLayerStats("line").bakedStrokeCount).toBe(13);
     expect(bridge.getMemoryStats()?.budgetComplianceOk).toBe(true);
+    bridge.dispose();
+  });
+
+  it("time-slices overflowing bakes under frame budget and reuses pre-allocated scratch buffers", async () => {
+    const bridge = new StudioCumulativeLayerBakeBridge({
+      canvasWidth: 1024,
+      canvasHeight: 1024,
+      maxActiveHotStrokes: 4,
+      frameBudgetMs: 0.01,
+      scratchPoolSlots: 2,
+    });
+    await bridge.ensureReady();
+
+    for (let i = 0; i < 10; i += 1) {
+      bridge.recordCommittedStrokeFrameBudgeted(makeStrokeRecord("ink", i), 0.01);
+    }
+    const midStats = bridge.getLayerStats("ink");
+    expect(midStats.hotStrokeCount).toBe(4);
+    expect(midStats.bakedStrokeCount + midStats.pendingBakeCount).toBe(6);
+
+    const flushed = bridge.flushAllPendingBakes();
+    expect(flushed).toBe(midStats.pendingBakeCount);
+    expect(bridge.getLayerStats("ink")).toMatchObject({ hotStrokeCount: 4, pendingBakeCount: 0, bakedStrokeCount: 6 });
+
+    // Pre-allocated TypedArray pool reuse check
+    const initialStats = bridge.getScratchPoolStats();
+    const bufA = bridge.acquireScratchTileRgba(true);
+    const bufB = bridge.acquireScratchTileLinearF32(true);
+    bufA[0] = 200;
+    bufA[3] = 255;
+    bridge.releaseScratchTileRgba(bufA);
+    bridge.releaseScratchTileLinearF32(bufB);
+    const reused = bridge.acquireScratchTileRgba(true);
+    expect(reused).toBe(bufA);
+    expect(reused[0]).toBe(0);
+    expect(bridge.getScratchPoolStats().reuseCount).toBeGreaterThan(initialStats.reuseCount);
+
+    // Fixed-point premul composite verification
+    const dst = new Uint8ClampedArray([40, 60, 80, 255]);
+    const src = new Uint8ClampedArray([100, 120, 140, 128]);
+    expect(compositeTilePremulFast(dst, src, 255)).toBe(1);
+    expect(dst[0]).toBe(120);
+    expect(dst[3]).toBe(255);
+
     bridge.dispose();
   });
 });

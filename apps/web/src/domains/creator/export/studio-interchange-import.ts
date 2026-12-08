@@ -6,83 +6,22 @@ import { STUDIO_PROJECT_MAX_PAGES } from "../studio-project-file";
 import { loadStudioPsdImportModule } from "./studio-document-export-loaders";
 import { studioDocumentImportProgressMessage } from "./studio-document-import-progress-copy";
 
-import type {
-  PendingStudioInterchangeImport,
-  StudioInterchangeImportChoice,
-} from "../studio-document-interchange-commit";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import {
+  cancelStudioInterchangeImport,
+  dismissStudioInterchangeImport,
+  type StudioInterchangeImportOrchestration,
+  type StudioInterchangeImportOrchestrationInput,
+  type StudioInterchangeImportStatus,
+} from "../runtime-leaves/studio-interchange-import-cancel";
+import type { StudioInterchangeImportChoice } from "../studio-document-interchange-commit";
 import type { PageState } from "../studio-page-state";
-import type { PendingStudioWillV1Import } from "../studio-will-v1-import-bridge";
 import type { ChangeEvent } from "react";
 
-export interface StudioInterchangeImportStatus {
-  readonly tone: "good" | "warn" | "bad";
-  readonly text: string;
-}
-
-/**
- * Everything the ORA/CBZ/WILL/PSD import flows read from the editor. Extends the
- * useStudioProjectArchiveOrchestration seam: a factory receives an explicit input object and
- * returns the handlers, while epoch/abort exclusivity keeps living in StudioPage refs so a
- * re-render never resets an in-flight inspection.
- */
-export interface StudioInterchangeImportOrchestrationInput {
-  readonly interchangeImportBusy: boolean;
-  readonly psdImportBusy: boolean;
-  readonly pages: PageState[];
-  readonly activePage: PageState;
-  readonly master: { readonly elements: readonly { readonly id: string }[] };
-  readonly isMobile: boolean;
-  readonly collaborationDocumentLocked: boolean;
-  readonly activePageMutationLocked: boolean;
-  readonly pendingInterchangeImport:
-    PendingStudioInterchangeImport | PendingStudioWillV1Import | null;
-  readonly interchangeImportChoice: StudioInterchangeImportChoice;
-  readonly willImportChoice: StudioInterchangeImportChoice | null;
-  readonly documentImportEpochRef: { current: number };
-  readonly documentImportOperationRef: {
-    current: {
-      readonly epoch: number;
-      readonly kind: "archive-apply" | "archive-inspect" | "psd-inspect";
-    } | null;
-  };
-  readonly interchangeImportAbortRef: { current: AbortController | null };
-  readonly captureStudioMutationTicket: () => StudioEditorMutationTicket;
-  readonly canApplyStudioMutation: (ticket: StudioEditorMutationTicket) => boolean;
-  readonly commitPages: (nextPages: PageState[]) => boolean;
-  readonly setCurrentPageId: (next: string) => void;
-  readonly setError: (message: string | null) => void;
-  readonly setInterchangeImportBusy: (busy: boolean) => void;
-  readonly setInterchangeImportStatus: (
-    status: StudioInterchangeImportStatus | null
-  ) => void;
-  readonly setPsdImportBusy: (busy: boolean) => void;
-  readonly setPsdImportStatus: (
-    status: { readonly tone: "good" | "warn"; readonly text: string } | null
-  ) => void;
-  readonly setPendingInterchangeImport: (
-    pending: PendingStudioInterchangeImport | PendingStudioWillV1Import | null
-  ) => void;
-  readonly setInterchangeImportChoice: (
-    choice: StudioInterchangeImportChoice
-  ) => void;
-  readonly setWillImportChoice: (
-    choice: StudioInterchangeImportChoice | null
-  ) => void;
-  readonly setProjectActionsOpen: (open: boolean) => void;
-}
-
-export interface StudioInterchangeImportOrchestration {
-  readonly cancelInterchangeImport: () => void;
-  readonly handleImportInterchangeArchive: (
-    e: ChangeEvent<HTMLInputElement>
-  ) => Promise<void>;
-  readonly handleImportPsd: (e: ChangeEvent<HTMLInputElement>) => Promise<void>;
-  readonly dismissPendingInterchangeImport: () => void;
-  readonly applyPendingInterchangeImport: (
-    selectedChoiceId?: string | null
-  ) => Promise<void>;
-}
+export type {
+  StudioInterchangeImportOrchestration,
+  StudioInterchangeImportOrchestrationInput,
+  StudioInterchangeImportStatus,
+};
 
 /**
  * Document interchange import flows extracted from StudioPage. Behavior-identical move: the
@@ -123,20 +62,7 @@ export function createStudioInterchangeImportOrchestration(
   } = input;
 
   function cancelInterchangeImport() {
-    documentImportEpochRef.current += 1;
-    const activeOperation = documentImportOperationRef.current;
-    if (activeOperation) {
-      documentImportOperationRef.current = null;
-    }
-    interchangeImportAbortRef.current?.abort();
-    interchangeImportAbortRef.current = null;
-    setInterchangeImportBusy(false);
-    if (activeOperation?.kind === "psd-inspect") {
-      setPsdImportBusy(false);
-      setPsdImportStatus({ tone: "warn", text: "PSD 가져오기를 취소했어요. 현재 문서는 변경하지 않았어요." });
-    } else {
-      setInterchangeImportStatus({ tone: "warn", text: "문서 안전 검사를 취소했어요." });
-    }
+    cancelStudioInterchangeImport(input);
   }
 
   async function handleImportInterchangeArchive(e: ChangeEvent<HTMLInputElement>) {
@@ -361,12 +287,7 @@ export function createStudioInterchangeImportOrchestration(
   }
 
   function dismissPendingInterchangeImport() {
-    if (interchangeImportBusy || psdImportBusy) {
-      cancelInterchangeImport();
-      return;
-    }
-    setPendingInterchangeImport(null);
-    setWillImportChoice(null);
+    dismissStudioInterchangeImport(input);
   }
 
   async function applyPendingInterchangeImport(selectedChoiceId?: string | null) {

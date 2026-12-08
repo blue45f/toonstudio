@@ -1,4 +1,6 @@
+import { AlertCircle, CalendarClock, CheckCircle2, Clock3, Plus, Users } from "lucide-react";
 import { useMemo, useState } from "react";
+import { DeskOccupancyGridSvg } from "./VirtualOfficeVisualDiagrams";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type {
@@ -239,9 +241,32 @@ export function StudioVirtualSpaceSpaceBookingPanel({
   const promotionSummary = guestPromotion?.summary ?? null;
 
   return (
-    <section aria-label={bt("스페이스 예약", "Space booking")}>
-      <h2>{bt("스페이스 예약", "Space booking")}</h2>
-      <p><small>{bt("콘티룸·녹음부스 등 스페이스를 시간대로 예약해요. 모든 시간은 한국 시간(KST) 기준이에요.", "Reserve spaces like the conti room or recording booth by time slot. All times are KST.")}</small></p>
+    <section aria-label={bt("스페이스 예약", "Space booking")} className="space-y-4 rounded-2xl border border-line bg-card p-4 text-fg">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
+        <div>
+          <h2 className="inline-flex items-center gap-2 text-base font-semibold text-fg">
+            <CalendarClock className="size-4 text-accent" aria-hidden="true" />
+            {bt("스페이스 예약", "Space booking")}
+          </h2>
+          <p className="mt-1 text-xs text-fg-2">{bt("콘티룸·녹음부스 등 스페이스를 시간대로 예약해요. 모든 시간은 한국 시간(KST) 기준이에요.", "Reserve spaces like the conti room or recording booth by time slot. All times are KST.")}</p>
+        </div>
+        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 tabular-nums">
+          <Users className="size-3.5 text-cool" aria-hidden="true" />{spaces.length}개 공간 · {dayBookings.length}건
+        </span>
+      </div>
+      <DeskOccupancyGridSvg
+        rooms={spaces.map((entry) => {
+          const liveBooking = checkSpaceBookingAt(bookings, entry.id, now);
+          const countForSpace = dayBookings.filter((b) => b.spaceId === entry.id).length;
+          return {
+            id: entry.id,
+            label: entry.name,
+            occupied: liveBooking ? liveBooking.bookerNames.length : countForSpace,
+            capacity: entry.capacity,
+            locked: Boolean(liveBooking),
+          };
+        })}
+      />
 
       {guestPromotion && guestItemCount > 0 ? (
         <fieldset data-testid="guest-promotion">
@@ -298,13 +323,14 @@ export function StudioVirtualSpaceSpaceBookingPanel({
         </div>
       ) : null}
 
-      {liveNow ? <p role="status">{bt(`지금 "${liveNow.spaceName}" 예약이 진행 중이에요.`, `A booking for "${liveNow.spaceName}" is live now.`)}</p> : null}
+      {liveNow ? <p role="status" className="inline-flex items-center gap-1.5 rounded-lg border border-good/35 bg-good/10 px-3 py-1.5 text-xs font-medium text-good"><CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />{bt(`지금 "${liveNow.spaceName}" 예약이 진행 중이에요.`, `A booking for "${liveNow.spaceName}" is live now.`)}</p> : null}
 
-      <fieldset>
-        <legend>{bt("새 예약", "New booking")}</legend>
-        <div role="group" aria-label={bt("빠른 시간대 프리셋", "Quick duration presets")}>
+      <fieldset className="space-y-3 rounded-xl border border-line bg-panel p-3">
+        <legend className="px-1 text-xs font-semibold text-fg">{bt("새 예약", "New booking")}</legend>
+        <div role="group" aria-label={bt("빠른 시간대 프리셋", "Quick duration presets")} className="flex flex-wrap gap-1.5">
           <button
             type="button"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg hover:border-accent"
             onClick={() => {
               setStartTime("10:00");
               setEndTime("10:30");
@@ -315,6 +341,7 @@ export function StudioVirtualSpaceSpaceBookingPanel({
           </button>
           <button
             type="button"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg hover:border-accent"
             onClick={() => {
               setStartTime("14:00");
               setEndTime("15:00");
@@ -325,6 +352,7 @@ export function StudioVirtualSpaceSpaceBookingPanel({
           </button>
           <button
             type="button"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg hover:border-accent"
             onClick={() => {
               setStartTime("16:00");
               setEndTime("18:00");
@@ -334,53 +362,55 @@ export function StudioVirtualSpaceSpaceBookingPanel({
             {bt("🎙️ 2시간 집중 부스", "🎙️ 2h Focus Booth")}
           </button>
         </div>
-        <label>{bt("스페이스", "Space")}
-          <select value={spaceId} onChange={(event) => setSpaceId(event.target.value)}>
-            {spaces.map((entry) => <option key={entry.id} value={entry.id}>{entry.name} ({bt("최대", "up to")} {entry.capacity}{bt("명", "")})</option>)}
-          </select>
-        </label>
-        <label>{bt("날짜", "Date")}<input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
-        <label>{bt("시작", "Start")}<input type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} /></label>
-        <label>{bt("종료", "End")}<input type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} /></label>
-        <label>{bt("예약자 (쉼표·줄바꿈 구분)", "Bookers (comma/newline separated)")}
-          <textarea value={roster} onChange={(event) => setRoster(event.target.value)} rows={2} />
-        </label>
-        <label>{bt("메모", "Note")}<input type="text" value={note} onChange={(event) => setNote(event.target.value)} /></label>
-        <label>{bt("반복", "Repeat")}
-          <select value={recurring} onChange={(event) => setRecurring(event.target.value as "none" | "daily" | "weekly")}>
-            <option value="none">{bt("반복 없음", "No repeat")}</option>
-            <option value="daily">{bt("매일", "Daily")}</option>
-            <option value="weekly">{bt("매주", "Weekly")}</option>
-          </select>
-        </label>
-        {recurring !== "none" ? <label>{bt("횟수", "Occurrences")}
-          <input type="number" min={1} max={STUDIO_SPACE_BOOKING_MAX_RECURRENCE} value={occurrences} onChange={(event) => setOccurrences(Number(event.target.value))} />
-        </label> : null}
-        <div>
-          <button type="button" onClick={handleBook}>{bt("예약하기", "Book")}</button>
-          <button type="button" onClick={handleWaitlist}>{bt("대기열 등록", "Join waitlist")}</button>
+        <div className="grid gap-2.5 text-xs sm:grid-cols-2">
+          <label className="flex flex-col gap-1 font-medium">{bt("스페이스", "Space")}
+            <select className="min-h-10 rounded-lg border border-line bg-card px-2 text-xs text-fg" value={spaceId} onChange={(event) => setSpaceId(event.target.value)}>
+              {spaces.map((entry) => <option key={entry.id} value={entry.id}>{entry.name} ({bt("최대", "up to")} {entry.capacity}{bt("명", "")})</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 font-medium">{bt("날짜", "Date")}<input type="date" className="min-h-10 rounded-lg border border-line bg-card px-2 text-xs text-fg" value={date} onChange={(event) => setDate(event.target.value)} /></label>
+          <label className="flex flex-col gap-1 font-medium">{bt("시작", "Start")}<input type="time" className="min-h-10 rounded-lg border border-line bg-card px-2 text-xs text-fg" value={startTime} onChange={(event) => setStartTime(event.target.value)} /></label>
+          <label className="flex flex-col gap-1 font-medium">{bt("종료", "End")}<input type="time" className="min-h-10 rounded-lg border border-line bg-card px-2 text-xs text-fg" value={endTime} onChange={(event) => setEndTime(event.target.value)} /></label>
+          <label className="flex flex-col gap-1 font-medium sm:col-span-2">{bt("예약자 (쉼표·줄바꿈 구분)", "Bookers (comma/newline separated)")}
+            <textarea className="rounded-lg border border-line bg-card p-2 text-xs text-fg" value={roster} onChange={(event) => setRoster(event.target.value)} rows={2} />
+          </label>
+          <label className="flex flex-col gap-1 font-medium">{bt("메모", "Note")}<input type="text" className="min-h-10 rounded-lg border border-line bg-card px-2 text-xs text-fg" value={note} onChange={(event) => setNote(event.target.value)} /></label>
+          <label className="flex flex-col gap-1 font-medium">{bt("반복", "Repeat")}
+            <select className="min-h-10 rounded-lg border border-line bg-card px-2 text-xs text-fg" value={recurring} onChange={(event) => setRecurring(event.target.value as "none" | "daily" | "weekly")}>
+              <option value="none">{bt("반복 없음", "No repeat")}</option>
+              <option value="daily">{bt("매일", "Daily")}</option>
+              <option value="weekly">{bt("매주", "Weekly")}</option>
+            </select>
+          </label>
         </div>
-        {error ? <p role="alert">{error}</p> : null}
-        {notice ? <p role="status">{notice}</p> : null}
+        {recurring !== "none" ? <label className="flex flex-col gap-1 text-xs font-medium">{bt("횟수", "Occurrences")}
+          <input type="number" min={1} max={STUDIO_SPACE_BOOKING_MAX_RECURRENCE} className="min-h-10 rounded-lg border border-line bg-card px-2 text-xs text-fg" value={occurrences} onChange={(event) => setOccurrences(Number(event.target.value))} />
+        </label> : null}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={handleBook} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 text-xs font-semibold text-accent"><Plus className="size-3.5" aria-hidden="true" />{bt("예약하기", "Book")}</button>
+          <button type="button" onClick={handleWaitlist} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg"><Clock3 className="size-3.5" aria-hidden="true" />{bt("대기열 등록", "Join waitlist")}</button>
+        </div>
+        {error ? <p role="alert" className="inline-flex items-center gap-1.5 rounded-lg border border-bad/35 bg-bad/10 px-3 py-1.5 text-xs text-bad"><AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />{error}</p> : null}
+        {notice ? <p role="status" className="inline-flex items-center gap-1.5 rounded-lg border border-good/35 bg-good/10 px-3 py-1.5 text-xs text-good"><CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />{notice}</p> : null}
       </fieldset>
 
-      <div>
-        <button type="button" onClick={() => setDayOffset((value) => value - 1)}>{bt("이전 날", "Previous day")}</button>
-        <button type="button" onClick={() => { setDate(todayText(now)); setDayOffset(0); }}>{bt("오늘", "Today")}</button>
-        <button type="button" onClick={() => setDayOffset((value) => value + 1)}>{bt("다음 날", "Next day")}</button>
+      <div className="flex flex-wrap gap-1.5">
+        <button type="button" className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg" onClick={() => setDayOffset((value) => value - 1)}>{bt("이전 날", "Previous day")}</button>
+        <button type="button" className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg" onClick={() => { setDate(todayText(now)); setDayOffset(0); }}>{bt("오늘", "Today")}</button>
+        <button type="button" className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg" onClick={() => setDayOffset((value) => value + 1)}>{bt("다음 날", "Next day")}</button>
       </div>
-      <h3>{bt("하루 일정", "Day schedule")}</h3>
+      <h3 className="text-sm font-semibold">{bt("하루 일정", "Day schedule")}</h3>
       {dayBookings.length === 0
-        ? <p>{bt("예약이 없어요.", "No bookings.")}</p>
-        : <ul>{dayBookings.map((booking) => (
-          <li key={booking.id}>
-            {booking.spaceName} · {new Date(booking.startsAt).toLocaleTimeString()}–{new Date(booking.endsAt).toLocaleTimeString()} · {booking.bookerNames.join(", ")}
-            <button type="button" onClick={() => handleCancel(booking.id)}>{bt("취소", "Cancel")}</button>
+        ? <p className="text-xs text-fg-2">{bt("예약이 없어요.", "No bookings.")}</p>
+        : <ul className="space-y-1.5">{dayBookings.map((booking) => (
+          <li key={booking.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel p-2.5 text-xs">
+            <span>{booking.spaceName} · {new Date(booking.startsAt).toLocaleTimeString()}–{new Date(booking.endsAt).toLocaleTimeString()} · {booking.bookerNames.join(", ")}</span>
+            <button type="button" className="min-h-9 rounded-md border border-line bg-card px-2.5 text-xs text-fg" onClick={() => handleCancel(booking.id)}>{bt("취소", "Cancel")}</button>
           </li>
         ))}</ul>}
       {waitlist.length > 0 ? <>
-        <h3>{bt("대기열", "Waitlist")}</h3>
-        <ul>{waitlist.map((entry) => <li key={entry.id}>{entry.spaceName} · {entry.bookerNames.join(", ")}</li>)}</ul>
+        <h3 className="text-sm font-semibold">{bt("대기열", "Waitlist")}</h3>
+        <ul className="space-y-1.5">{waitlist.map((entry) => <li key={entry.id} className="rounded-lg border border-line bg-panel p-2.5 text-xs">{entry.spaceName} · {entry.bookerNames.join(", ")}</li>)}</ul>
       </> : null}
     </section>
   );

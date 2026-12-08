@@ -365,18 +365,23 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
               ) : null}
 
               {selectedCyclesPasses && compositorPlan && activeLayerDescriptor ? (
-                <div className="space-y-2 rounded-lg border border-line bg-panel p-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-fg-3">
-                    <span>
-                      엔진: <strong className="text-fg">{selectedCyclesPasses.engine}</strong> ·{" "}
-                      해상도: {selectedCyclesPasses.resolution[0]}×{selectedCyclesPasses.resolution[1]} ·{" "}
-                      샘플: {selectedCyclesPasses.samples}spp
-                    </span>
-                    <span>
-                      Depth [{selectedCyclesPasses.depthRange[0]}m~{selectedCyclesPasses.depthRange[1]}m] ·{" "}
-                      Normal [{selectedCyclesPasses.normalRange[0]}~{selectedCyclesPasses.normalRange[1]}]
-                    </span>
-                  </div>
+                <div className="space-y-2 rounded-lg border border-line bg-panel p-2.5 [word-break:keep-all]">
+                  <details className="rounded border border-line/60 bg-card/50 px-2 py-1 text-xs text-fg-3">
+                    <summary className="cursor-pointer font-medium hover:text-fg">
+                      렌더 기술 규격 ({selectedCyclesPasses.resolution[0]}×{selectedCyclesPasses.resolution[1]} · {selectedCyclesPasses.samples}샘플)
+                    </summary>
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-1 border-t border-line/60 pt-1">
+                      <span>
+                        엔진: <strong className="text-fg">{selectedCyclesPasses.engine}</strong> ·{" "}
+                        해상도: {selectedCyclesPasses.resolution[0]}×{selectedCyclesPasses.resolution[1]} ·{" "}
+                        샘플: {selectedCyclesPasses.samples}spp
+                      </span>
+                      <span>
+                        깊이 [{selectedCyclesPasses.depthRange[0]}m~{selectedCyclesPasses.depthRange[1]}m] ·{" "}
+                        입체 방향 [{selectedCyclesPasses.normalRange[0]}~{selectedCyclesPasses.normalRange[1]}]
+                      </span>
+                    </div>
+                  </details>
 
                   {/* Pass Selector Buttons */}
                   <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" role="group" aria-label="Cycles 렌더 패스 전환">
@@ -396,8 +401,8 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                       >
                         <span className="block truncate">{PASS_LABELS_KO[layer.pass]}</span>
                         <span className="block text-xs text-fg-3">
-                          {layer.blendMode} · {Math.round(layer.opacity * 100)}% ·{" "}
-                          {layer.visible ? "표시" : "숨김"} · {selectedCyclesPasses.colorDepth[layer.pass]}bit
+                          투명도 {Math.round(layer.opacity * 100)}% ·{" "}
+                          {layer.visible ? "표시" : "숨김"}
                         </span>
                       </button>
                     ))}

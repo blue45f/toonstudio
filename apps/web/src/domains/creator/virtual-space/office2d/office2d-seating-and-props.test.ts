@@ -269,8 +269,8 @@ describe("2D 스튜디오 착석 방향·Y-Sort 등받이·다중접속·인터�
     const bg3dRoom = TOON_HQ_ROOMS.find((r) => r.id === "hq-bg3d-lab")!;
     expect(studioSpatialActions(bg3dBoard, bg3dRoom as never).map((a) => a.id)).toContain("open-bg3d-studio");
     expect(studioSpatialActions(tabletDesk, TOON_HQ_ROOMS[0] as never).map((a) => a.id)).toContain("open-draw-studio");
-    expect(orchestrateStudioSpatialInteraction("open-bg3d-studio", { projectId: "p1", interaction: bg3dBoard })).toEqual({ kind: "route", href: "/studio/bg3d" });
-    expect(orchestrateStudioSpatialInteraction("open-draw-studio", { projectId: "p1", interaction: tabletDesk })).toEqual({ kind: "route", href: "/studio" });
+    expect(orchestrateStudioSpatialInteraction("open-bg3d-studio", { projectId: "p1", interaction: bg3dBoard })).toEqual({ kind: "route", href: "/studio/bg3d?projectId=p1" });
+    expect(orchestrateStudioSpatialInteraction("open-draw-studio", { projectId: "p1", interaction: tabletDesk })).toEqual({ kind: "route", href: "/studio?projectId=p1" });
     void scene;
   });
 });

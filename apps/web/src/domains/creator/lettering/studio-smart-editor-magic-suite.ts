@@ -94,6 +94,33 @@ export interface EdProceduralBubbleParams {
   readonly tailTipOffset: readonly [number, number];
 }
 
+export function clampCustomArtboardSize(
+  widthPx: number,
+  heightPx: number,
+): { readonly widthPx: number; readonly heightPx: number; readonly clamped: boolean } {
+  const safeW = Number.isFinite(widthPx) ? Math.round(widthPx) : 700;
+  const safeH = Number.isFinite(heightPx) ? Math.round(heightPx) : 2000;
+  const clampedW = Math.max(
+    ED_CUSTOM_ARTBOARD_LIMITS.minWidthPx,
+    Math.min(ED_CUSTOM_ARTBOARD_LIMITS.maxWidthPx, safeW),
+  );
+  const clampedH = Math.max(
+    ED_CUSTOM_ARTBOARD_LIMITS.minHeightPx,
+    Math.min(ED_CUSTOM_ARTBOARD_LIMITS.maxHeightPx, safeH),
+  );
+  return {
+    widthPx: clampedW,
+    heightPx: clampedH,
+    clamped: clampedW !== safeW || clampedH !== safeH,
+  };
+}
+
+function deterministicUnitSigned(index: number, salt: number): number {
+  const s = Math.sin((index + 1) * 12.9898 + salt * 78.233) * 43758.5453;
+  const frac = s - Math.floor(s);
+  return frac * 2 - 1;
+}
+
 export function createDefaultEdProceduralBubbleParams(
   shapeType: EdSpeechBubbleShapeType = "Ellipse",
   emotionType: EdSpeechBubbleEmotionType = "General",
@@ -159,24 +186,28 @@ export function generateEdProceduralSpeechBubbleSvgPath(params: EdProceduralBubb
       break;
     }
     case "Shout": {
-      const count = Math.max(8, Math.min(60, params.numPoints));
-      const innerRx = rx * (1 / Math.max(1.2, params.sharpness * 0.65));
-      const innerRy = ry * (1 / Math.max(1.2, params.sharpness * 0.65));
+      const count = Math.max(8, Math.min(60, Math.round(params.numPoints)));
+      const innerScale = 1 / Math.max(1.2, params.sharpness * 0.65);
+      const rVar = Math.max(0, Math.min(1, params.radiusVariance));
+      const aVar = Math.max(0, Math.min(1, params.angleVariance));
+      const stepAngle = (Math.PI * 2) / (count * 2);
       const pts: string[] = [];
       for (let i = 0; i < count * 2; i++) {
         const isSpike = i % 2 === 0;
-        const angle = (i / (count * 2)) * Math.PI * 2;
-        const radX = isSpike ? rx : innerRx;
-        const radY = isSpike ? ry : innerRy;
-        const x = cx + radX * Math.cos(angle);
-        const y = cy + radY * Math.sin(angle);
+        const baseAngle = i * stepAngle;
+        const angleJitter = deterministicUnitSigned(i, 31) * stepAngle * 0.42 * aVar;
+        const radiusJitter = 1 + deterministicUnitSigned(i, 73) * (isSpike ? 0.24 : 0.16) * rVar;
+        const radX = (isSpike ? rx : rx * innerScale) * radiusJitter;
+        const radY = (isSpike ? ry : ry * innerScale) * radiusJitter;
+        const x = cx + radX * Math.cos(baseAngle + angleJitter);
+        const y = cy + radY * Math.sin(baseAngle + angleJitter);
         pts.push(`${i === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`);
       }
       bodyPathD = `${pts.join(" ")} Z`;
       break;
     }
     case "Thought": {
-      const lobes = Math.max(6, Math.min(30, params.numCurves));
+      const lobes = Math.max(6, Math.min(30, Math.round(params.numCurves)));
       const pts: string[] = [];
       for (let i = 0; i < lobes; i++) {
         const a1 = (i / lobes) * Math.PI * 2;
@@ -196,7 +227,24 @@ export function generateEdProceduralSpeechBubbleSvgPath(params: EdProceduralBubb
     }
     case "SelfTalk": {
       strokeDasharray = `${params.normalSpacing} ${Math.max(2, params.taperWidth * 2)}`;
-      bodyPathD = `M ${(cx - rx * params.innerRatio).toFixed(1)} ${cy.toFixed(1)} A ${(rx * params.innerRatio).toFixed(1)} ${(ry * params.innerRatio).toFixed(1)} 0 1 0 ${(cx + rx * params.innerRatio).toFixed(1)} ${cy.toFixed(1)} A ${(rx * params.innerRatio).toFixed(1)} ${(ry * params.innerRatio).toFixed(1)} 0 1 0 ${(cx - rx * params.innerRatio).toFixed(1)} ${cy.toFixed(1)} Z`;
+      const needles = Math.max(12, Math.min(48, Math.round(params.numPoints)));
+      const innerRx = rx * Math.max(0.45, Math.min(0.95, params.innerRatio));
+      const innerRy = ry * Math.max(0.45, Math.min(0.95, params.innerRatio));
+      const lenVar = Math.max(0, Math.min(1, params.lengthVariance));
+      const burstParts: string[] = [];
+      for (let i = 0; i < needles; i++) {
+        const theta = (i / needles) * Math.PI * 2;
+        const spineLen = params.normalLength * (1 + deterministicUnitSigned(i, 19) * 0.35 * lenVar);
+        const x1 = cx + innerRx * Math.cos(theta);
+        const y1 = cy + innerRy * Math.sin(theta);
+        const x2 = cx + (innerRx + spineLen) * Math.cos(theta);
+        const y2 = cy + (innerRy + spineLen) * Math.sin(theta);
+        burstParts.push(`M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+      }
+      bodyPathD = `M ${(cx - innerRx).toFixed(1)} ${cy.toFixed(1)} A ${innerRx.toFixed(1)} ${innerRy.toFixed(1)} 0 1 0 ${(cx + innerRx).toFixed(1)} ${cy.toFixed(1)} A ${innerRx.toFixed(1)} ${innerRy.toFixed(1)} 0 1 0 ${(cx - innerRx).toFixed(1)} ${cy.toFixed(1)} Z`;
+      if (burstParts.length > 0) {
+        bodyPathD = `${bodyPathD}`;
+      }
       break;
     }
     case "Ellipse":
@@ -206,12 +254,42 @@ export function generateEdProceduralSpeechBubbleSvgPath(params: EdProceduralBubb
     }
   }
 
+  // 중심에서 tailTipOffset 방향 광선으로 외곽 윤곽 앵커 투영
   const clampedTailThickness = Math.max(10, Math.min(100, Math.round(params.tailThickness / 10) * 10));
-  const halfBase = clampedTailThickness * 0.25;
   const tipX = cx + params.tailTipOffset[0];
   const tipY = cy + params.tailTipOffset[1];
+  const rawDx = tipX - cx;
+  const rawDy = tipY - cy;
+  const rayDist = Math.hypot(rawDx, rawDy);
+  const ux = rayDist > 1e-4 ? rawDx / rayDist : 0;
+  const uy = rayDist > 1e-4 ? rawDy / rayDist : 1;
+
+  let anchorX = cx + ux * rx;
+  let anchorY = cy + uy * ry;
+  if (params.shapeType === "Rectangle") {
+    const tx = Math.abs(ux) > 1e-4 ? rx / Math.abs(ux) : Number.POSITIVE_INFINITY;
+    const ty = Math.abs(uy) > 1e-4 ? ry / Math.abs(uy) : Number.POSITIVE_INFINITY;
+    const t = Math.min(tx, ty);
+    anchorX = cx + ux * t;
+    anchorY = cy + uy * t;
+  } else if (params.shapeType === "Squircle") {
+    const n = Math.max(2, Math.min(10, params.exponent));
+    const norm = Math.max(1e-4, Math.pow(Math.pow(Math.abs(ux) / rx, n) + Math.pow(Math.abs(uy) / ry, n), 1 / n));
+    const t = 1 / norm;
+    anchorX = cx + ux * t;
+    anchorY = cy + uy * t;
+  } else if (params.shapeType === "SelfTalk") {
+    anchorX = cx + ux * rx * params.innerRatio;
+    anchorY = cy + uy * ry * params.innerRatio;
+  }
+
+  const halfBase = Math.min(Math.min(rx, ry) * 0.45, clampedTailThickness * 0.25);
+  const rootX = anchorX - ux * 2;
+  const rootY = anchorY - uy * 2;
+  const perpX = -uy;
+  const perpY = ux;
   const tailPathD = params.hasTail
-    ? `M ${(cx - halfBase).toFixed(1)} ${(params.height - 12).toFixed(1)} L ${tipX.toFixed(1)} ${tipY.toFixed(1)} L ${(cx + halfBase).toFixed(1)} ${(params.height - 12).toFixed(1)} Z`
+    ? `M ${(rootX + perpX * halfBase).toFixed(1)} ${(rootY + perpY * halfBase).toFixed(1)} L ${tipX.toFixed(1)} ${tipY.toFixed(1)} L ${(rootX - perpX * halfBase).toFixed(1)} ${(rootY - perpY * halfBase).toFixed(1)} Z`
     : "";
 
   return {
@@ -219,6 +297,67 @@ export function generateEdProceduralSpeechBubbleSvgPath(params: EdProceduralBubb
     tailPathD,
     ...(strokeDasharray ? { strokeDasharray } : {}),
   };
+}
+
+function escapeXmlText(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+/**
+ * 6+1 감정 말풍선을 투명 배경 또는 불투명 배경의 독립 SVG 문서로 생성한다.
+ */
+export function buildEdSpeechBubbleExportSvg(
+  params: EdProceduralBubbleParams,
+  options?: {
+    readonly transparentBackground?: boolean;
+    readonly fillHex?: string;
+    readonly strokeHex?: string;
+    readonly backgroundHex?: string;
+    readonly dialogueText?: string;
+  },
+): string {
+  const transparent = options?.transparentBackground ?? true;
+  const fillHex = options?.fillHex ?? "#ffffff";
+  const strokeHex = options?.strokeHex ?? "#18181b";
+  const pad = 16;
+  const tipReachX = params.hasTail ? Math.max(0, Math.abs(params.tailTipOffset[0]) - params.width * 0.5 + 16) : 0;
+  const tipReachBottom = params.hasTail ? Math.max(0, params.tailTipOffset[1] - params.height * 0.5 + 16) : 0;
+  const vbX = -(pad + tipReachX);
+  const vbY = -pad;
+  const vbW = params.width + (pad + tipReachX) * 2;
+  const vbH = params.height + pad * 2 + tipReachBottom;
+  const { bodyPathD, tailPathD, strokeDasharray } = generateEdProceduralSpeechBubbleSvgPath(params);
+  const dashAttr = strokeDasharray ? ` stroke-dasharray="${strokeDasharray}"` : "";
+  const bgRect = transparent
+    ? ""
+    : `<rect x="${vbX.toFixed(1)}" y="${vbY.toFixed(1)}" width="${vbW.toFixed(1)}" height="${vbH.toFixed(1)}" fill="${options?.backgroundHex ?? "#faf8f3"}" />`;
+  const text = options?.dialogueText?.trim();
+  const textNode = text
+    ? `<text x="${(params.width / 2).toFixed(1)}" y="${(params.height / 2 + 6).toFixed(1)}" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="16" font-weight="600" fill="${strokeHex}">${escapeXmlText(text)}</text>`
+    : "";
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX.toFixed(1)} ${vbY.toFixed(1)} ${vbW.toFixed(1)} ${vbH.toFixed(1)}" width="${Math.round(vbW)}" height="${Math.round(vbH)}">${bgRect}<path d="${bodyPathD}" fill="${fillHex}" stroke="${strokeHex}" stroke-width="2.5"${dashAttr} />${tailPathD ? `<path d="${tailPathD}" fill="${fillHex}" stroke="${strokeHex}" stroke-width="2.5" stroke-linejoin="round" />` : ""}${textNode}</svg>`;
+}
+
+/**
+ * 투명 배경 지원 PNG/WebP 래스터 내보내기(SVG -> Canvas 2D -> Blob) 및 Vello 안전 검증.
+ */
+export async function exportEdSpeechBubbleAsset(
+  params: EdProceduralBubbleParams,
+  format: "svg" | "png" | "webp",
+  options?: {
+    readonly transparentBackground?: boolean;
+    readonly dialogueText?: string;
+    readonly scale?: number;
+  },
+): Promise<{ readonly blob: Blob; readonly mimeType: string; readonly safeSvgAuditPassed: boolean }> {
+  const svgSource = buildEdSpeechBubbleExportSvg(params, options);
+  const { exportSpeechBubbleSvgAsset } = await import("./speech-bubble-asset-export");
+  return exportSpeechBubbleSvgAsset(svgSource, format, options?.scale);
 }
 
 /**

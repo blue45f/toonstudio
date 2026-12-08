@@ -32,9 +32,8 @@ import {
   type StudioLiveLockReleaseResult,
   type StudioLiveLockRequest,
   type StudioLiveMessageKind,
-  type StudioLiveParticipant,
-  type StudioLivePayloadMap,
-  type StudioLivePresencePayload,
+  type StudioLiveParticipant, type StudioLivePayloadMap, type StudioLivePresencePayload,
+  type StudioLiveViewportState,
   type StudioLiveScreenAnnouncePayload,
   type StudioLiveScreenAccessPayload,
   type StudioLiveScreenRequestPayload,
@@ -75,13 +74,7 @@ import {
 } from "./studio-live-ink-protocol";
 import { isStudioLiveP2pMeshShareId } from "./studio-live-p2p-overlay-transport";
 
-import type {
-  StudioCrdtSyncRequest,
-  StudioCrdtSyncResponse,
-  StudioCrdtTransportMessage,
-  StudioCrdtUpdateAck,
-  StudioCrdtUpdateRequest,
-} from "./studio-crdt-protocol";
+import type { StudioCrdtSyncRequest, StudioCrdtSyncResponse, StudioCrdtTransportMessage, StudioCrdtUpdateAck, StudioCrdtUpdateRequest } from "./studio-crdt-protocol";
 
 import {
   parseStudioLiveLockResourceScope,
@@ -95,6 +88,7 @@ import {
   copyCursor,
   copyParticipant,
   lockPriority,
+  studioLiveViewportsEqual,
 } from "./studio-live-room-values";
 import type { StudioLiveGesturePreviewInboundWindow } from "./studio-live-room-values";
 
@@ -141,6 +135,7 @@ export type StudioLiveSignalEnvelope = {
 export interface StudioLivePeer extends StudioLiveParticipant {
   visibility: StudioLivePresencePayload["visibility"];
   pageId: string | null;
+  viewport?: StudioLiveViewportState;
   lastSeenAt: number;
 }
 
@@ -709,15 +704,18 @@ export class StudioLiveRoom {
 
   updatePresence(patch: Partial<StudioLivePresencePayload>): void {
     const tool = patch.tool === undefined ? this.presence.tool : patch.tool;
+    const viewport = patch.viewport === undefined ? this.presence.viewport : patch.viewport;
     const next: StudioLivePresencePayload = {
       visibility: patch.visibility ?? this.presence.visibility,
       pageId: patch.pageId === undefined ? this.presence.pageId : patch.pageId,
       ...(tool === undefined ? {} : { tool }),
+      ...(viewport === undefined ? {} : { viewport }),
     };
     if (
       next.visibility === this.presence.visibility &&
       next.pageId === this.presence.pageId &&
-      next.tool === this.presence.tool
+      next.tool === this.presence.tool &&
+      studioLiveViewportsEqual(next.viewport, this.presence.viewport)
     ) {
       return;
     }
@@ -1930,15 +1928,13 @@ export class StudioLiveRoom {
   }
 
   private sendPresence(kind: "presence:hello" | "presence:heartbeat"): void {
-    // v1 BroadcastChannel clients validate presence with an exact two-key payload. Keep the
-    // same-origin wire shape rolling-deploy compatible while allowing the authenticated socket
-    // adapter to publish the active tool through the server's existing presence contract.
     const payload: StudioLivePresencePayload =
       this.transport?.mode === "server"
         ? this.presence
         : {
             visibility: this.presence.visibility,
             pageId: this.presence.pageId,
+            ...(this.presence.viewport ? { viewport: this.presence.viewport } : {}),
           };
     this.post(kind, payload);
   }
@@ -2423,14 +2419,13 @@ export class StudioLiveRoom {
 
   private upsertPeer(envelope: StudioLiveEnvelope, receivedAt: number): boolean {
     const previous = this.peers.get(envelope.sender.sessionId);
-    const presencePayload =
-      envelope.kind === "presence:hello" || envelope.kind === "presence:heartbeat"
-        ? (envelope.payload as StudioLivePresencePayload)
-        : null;
+    const presencePayload = envelope.kind === "presence:hello" || envelope.kind === "presence:heartbeat" ? (envelope.payload as StudioLivePresencePayload) : null;
+    const viewport = presencePayload?.viewport ?? previous?.viewport;
     const next: StudioLivePeer = {
       ...copyParticipant(envelope.sender),
       visibility: presencePayload?.visibility ?? previous?.visibility ?? "active",
       pageId: presencePayload?.pageId ?? previous?.pageId ?? null,
+      ...(viewport ? { viewport: { ...viewport } } : {}),
       lastSeenAt: receivedAt,
     };
     this.peers.set(next.sessionId, next);
@@ -2439,7 +2434,8 @@ export class StudioLiveRoom {
       previous.displayName !== next.displayName ||
       previous.role !== next.role ||
       previous.visibility !== next.visibility ||
-      previous.pageId !== next.pageId
+      previous.pageId !== next.pageId ||
+      !studioLiveViewportsEqual(previous.viewport, next.viewport)
     );
   }
 

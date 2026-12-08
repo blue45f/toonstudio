@@ -7,6 +7,7 @@ import { useSearchParams } from "react-router-dom";
 import type { PlatformId } from "@/shared/lib/types";
 import type { RankingResponse } from "@/shared/components/ranking-board-types";
 
+import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { AvailabilityDots } from "@/shared/components/availability";
 import { CoverCard } from "@/shared/components/cover-card";
@@ -47,14 +48,42 @@ export function RankingTopThreeSpotlight({
   items,
   axis,
   axisKey,
+  loading = false,
 }: {
   readonly items: readonly RankedTitle[];
   readonly axis: RankAxis;
   readonly axisKey: string;
+  readonly loading?: boolean;
 }) {
   const bt = useBilingual("RankingPage");
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    if (!loading) return null;
+    return (
+      <div
+        aria-hidden="true"
+        data-testid="ranking-top3-skeleton"
+        className="ranking-top3-grid mb-5 w-full"
+      >
+        {[0, 1, 2].map((slot) => (
+          <div
+            key={slot}
+            className={`ranking-top3-card flex min-h-[16.5rem] w-full flex-col ${slot === 0 ? "ranking-top3-card--lead" : ""}`}
+          >
+            <div className="ranking-top3-main">
+              <div className="skeleton aspect-[3/4] w-full rounded-lg" />
+              <div className="flex flex-1 flex-col gap-2.5">
+                <span className="skeleton h-5 w-16 rounded" />
+                <span className="skeleton h-5 w-4/5 rounded" />
+                <span className="skeleton h-3.5 w-1/2 rounded" />
+                <span className="skeleton mt-auto h-2 w-full rounded" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
   const maxScore = Math.max(...items.map((entry) => entry.score || 1), 1);
 
   return (
@@ -274,9 +303,16 @@ export function RankingPage() {
         </header>
       </div>
 
+      <DiscoverHubNavTabs current="ranking" className="mb-5" />
+
       <section id="ranking-board" aria-labelledby="ranking-board-title">
         <h2 id="ranking-board-title" className="sr-only">{bt("랭킹 보드", "Ranking board")}</h2>
-        <RankingTopThreeSpotlight items={topItems} axis={axis} axisKey={`${axis}-${period}-${platform}`} />
+        <RankingTopThreeSpotlight
+          items={topItems}
+          axis={axis}
+          axisKey={`${axis}-${period}-${platform}`}
+          loading={podium.loading}
+        />
         <RankingBoard
           initialAxis={axis}
           initialPeriod={period}

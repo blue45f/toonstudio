@@ -396,6 +396,39 @@ function analyzeIdeaToBlueprint(rawIdea: string): ExtractedIdeaBlueprint {
   };
 }
 
+function resolveIdeaFormatCutMeta(
+  format: PlotrOutputFormat,
+  cutIndex: number,
+): {
+  readonly durationSec?: number;
+  readonly cameraMoveCue?: string;
+  readonly subtitleTimingLabel?: string;
+} {
+  if (format === "video-storyboard") {
+    const durations = [4, 4, 3, 5] as const;
+    return { durationSec: durations[cutIndex] ?? 4 };
+  }
+  if (format === "promo-shorts") {
+    const specs = [
+      { durationSec: 2.2, cameraMoveCue: "훅 빠른 줌인", subtitleTimingLabel: "0.0s–2.2s" },
+      { durationSec: 2.6, cameraMoveCue: "속도감 가로 팬", subtitleTimingLabel: "2.2s–4.8s" },
+      { durationSec: 2.8, cameraMoveCue: "클라이맥스 푸시인", subtitleTimingLabel: "4.8s–7.6s" },
+      { durationSec: 3.2, cameraMoveCue: "CTA 홀드 아웃", subtitleTimingLabel: "7.6s–10.8s" },
+    ] as const;
+    return specs[cutIndex] ?? specs[0];
+  }
+  if (format === "ai-drama") {
+    const specs = [
+      { durationSec: 4.2, cameraMoveCue: "시네마 슬로우 돌리 인", subtitleTimingLabel: "0.0s–4.2s" },
+      { durationSec: 4.6, cameraMoveCue: "오버더숄더 대사 포커스", subtitleTimingLabel: "4.2s–8.8s" },
+      { durationSec: 4.4, cameraMoveCue: "감정 클로즈업 트래킹", subtitleTimingLabel: "8.8s–13.2s" },
+      { durationSec: 5.0, cameraMoveCue: "크레인 하이앵글 풀아웃", subtitleTimingLabel: "13.2s–18.2s" },
+    ] as const;
+    return specs[cutIndex] ?? specs[0];
+  }
+  return {};
+}
+
 /**
  * 1문장 아이디어 → 외부 API 없이 결정론적으로 4컷 드라마틱 비주얼 웹툰 전체 문서 조립.
  */
@@ -502,7 +535,7 @@ export function generateFourCutWebtoonFromIdea(input: {
       panelBorderWidthPx: base.panelBorderWidthPx,
       renderReady: true,
       compositionBrief: `[${base.artStyle.labelKo}] 와이드 풀샷 · ${bp.locationName} 분위기 도입`,
-      ...(format === "video-storyboard" ? { durationSec: 4 } : {}),
+      ...resolveIdeaFormatCutMeta(format, 0),
     }),
     Object.freeze({
       id: "plotr-idea-cut-2",
@@ -536,7 +569,7 @@ export function generateFourCutWebtoonFromIdea(input: {
       panelBorderWidthPx: base.panelBorderWidthPx,
       renderReady: true,
       compositionBrief: `[${base.artStyle.labelKo}] 바스트샷 · ${bp.counterpartName} 등장과 첫 대사`,
-      ...(format === "video-storyboard" ? { durationSec: 4 } : {}),
+      ...resolveIdeaFormatCutMeta(format, 1),
     }),
     Object.freeze({
       id: "plotr-idea-cut-3",
@@ -569,7 +602,7 @@ export function generateFourCutWebtoonFromIdea(input: {
       panelBorderWidthPx: base.panelBorderWidthPx,
       renderReady: true,
       compositionBrief: `[${base.artStyle.labelKo}] 익스트림 클로즈업 · 감정 정점`,
-      ...(format === "video-storyboard" ? { durationSec: 3 } : {}),
+      ...resolveIdeaFormatCutMeta(format, 2),
     }),
     Object.freeze({
       id: "plotr-idea-cut-4",
@@ -604,7 +637,7 @@ export function generateFourCutWebtoonFromIdea(input: {
       panelBorderWidthPx: base.panelBorderWidthPx,
       renderReady: true,
       compositionBrief: `[${base.artStyle.labelKo}] 하이앵글 · 다음 화 클리프행어 엔딩`,
-      ...(format === "video-storyboard" ? { durationSec: 5 } : {}),
+      ...resolveIdeaFormatCutMeta(format, 3),
       foreshadowTag: "다음 화 클리프행어",
     }),
   ]);

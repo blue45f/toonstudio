@@ -381,9 +381,17 @@ function EngineToolStage({
                 {t("studio.expandedToolSample.intro", "실제 엔진 모듈을 예시 데이터로 실행해 봐요. 결과는 여기에만 보이고 원고에는 들어가지 않아요.")}
               </p>
             </div>
-            <span className="shrink-0 rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium tabular-nums text-fg-2">
-              내보내기 {inspection.totalExports}건
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                data-testid="expanded-tool-document-apply-status"
+                className="shrink-0 rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium text-fg-2"
+              >
+                {t("studio.expandedToolSample.badge", "문서 반영: 아직 지원하지 않아요")}
+              </span>
+              <span className="shrink-0 rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium tabular-nums text-fg-2">
+                내보내기 {inspection.totalExports}건
+              </span>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

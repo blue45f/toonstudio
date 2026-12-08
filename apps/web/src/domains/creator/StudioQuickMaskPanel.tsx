@@ -15,6 +15,7 @@
  */
 import { Blend, Brush, Check, Contrast, Eraser, Loader2, XCircle } from "lucide-react";
 
+import { SelectionFeatherEdgeIcon } from "./components/StudioDrawingConceptIcons";
 import { PANEL_CHIP_CLASS, StudioSliderRow, StudioSwatchChip, StudioToggleChip } from "./studio-panel-ui";
 import {
   QUICK_MASK_BRUSH_HARDNESS_RANGE,
@@ -155,7 +156,12 @@ export function StudioQuickMaskPanel({
             readout={`${radiusPx}px`}
           />
           <StudioSliderRow
-            label="경도"
+            label={
+              <span className="inline-flex items-center gap-1.5" title="값이 높으면 선택 경계가 칼처럼 또렷하고, 낮으면 페더처럼 부드럽게 번져요">
+                <SelectionFeatherEdgeIcon />
+                <span>경도 (테두리 또렷함)</span>
+              </span>
+            }
             min={QUICK_MASK_BRUSH_HARDNESS_RANGE.min}
             max={QUICK_MASK_BRUSH_HARDNESS_RANGE.max}
             step={QUICK_MASK_BRUSH_HARDNESS_RANGE.step}

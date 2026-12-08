@@ -3,17 +3,22 @@ import { describe, it, expect } from "vitest";
 import {
   SFX_CATEGORIES,
   SFX_LIBRARY,
+  WEBTOON_SFX_10_CATEGORIES,
+  WEBTOON_SFX_10_LIBRARY,
   createSfxTextConfig,
   searchSfx,
   sfxByCategory,
+  webtoonSfxByCategory10,
 } from "../studio-sfx-presets";
+import { STUDIO_SFX_PRESET_IDS } from "../runtime-leaves/studio-sfx-preset-ids";
 
 describe("SFX_LIBRARY 데이터", () => {
-  it("프리셋이 44개 이상이고 id가 유일하다", () => {
+  it("프리셋이 44개 이상이고 id가 정규화 ID 목록과 1:1 일치하며 유일하다", () => {
     expect(SFX_LIBRARY.length).toBeGreaterThanOrEqual(44);
     const ids = SFX_LIBRARY.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.every((id) => /^sfx-[a-z0-9-]+$/.test(id))).toBe(true);
+    expect(ids).toEqual([...STUDIO_SFX_PRESET_IDS]);
   });
 
   it("모든 프리셋은 실제 카테고리를 참조하고 텍스트가 비어 있지 않다", () => {
@@ -83,5 +88,24 @@ describe("searchSfx", () => {
 
   it("없는 단어는 빈 배열", () => {
     expect(searchSfx("존재하지않는효과음xyz")).toEqual([]);
+  });
+
+  it("웹툰 통합 10종 SFX 카테고리(사랑·조용·큰소리·놀람·분노·슬픔·웃음·액션·사물·전투)가 모두 채워져 있다", () => {
+    expect(WEBTOON_SFX_10_CATEGORIES.map((c) => c.labelKo)).toEqual([
+      "사랑",
+      "조용",
+      "큰소리",
+      "놀람",
+      "분노",
+      "슬픔",
+      "웃음",
+      "액션",
+      "사물",
+      "전투",
+    ]);
+    expect(WEBTOON_SFX_10_LIBRARY.length).toBeGreaterThanOrEqual(30);
+    for (const cat of WEBTOON_SFX_10_CATEGORIES) {
+      expect(webtoonSfxByCategory10(cat.id).length).toBeGreaterThanOrEqual(3);
+    }
   });
 });

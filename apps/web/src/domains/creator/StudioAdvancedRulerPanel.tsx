@@ -67,7 +67,7 @@ const ADD_RULER_BUTTONS: readonly {
   title: string;
   Icon: LucideIcon;
 }[] = [
-  { type: "curve", title: "3차 Bézier 곡선자 추가", Icon: Spline },
+  { type: "curve", title: "부드러운 곡선자 추가", Icon: Spline },
   { type: "fisheye", title: "구면 어안자 추가", Icon: Circle },
   { type: "parallel", title: "평행선 자 추가", Icon: Equal },
   { type: "concentric", title: "동심원 자 추가", Icon: CircleDot },
@@ -168,7 +168,7 @@ export function StudioAdvancedRulerPanel({
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-xs font-semibold text-fg-3">고급 자</p>
-          <p className="text-xs text-fg-3">곡선, 어안, 평행선, 동심원, 방사선 가이드는 여러 개를 함께 보여 주지만 스냅은 하나에만 걸려요.</p>
+          <p className="text-xs text-fg-3">곡선, 어안, 평행선, 동심원, 방사선 가이드는 여러 개를 함께 보여 주지만 자석 맞춤(스냅)은 한 번에 하나씩만 걸려요.</p>
         </div>
         <span className="text-xs tabular-nums text-fg-3">
           {document.rulers.length}/{STUDIO_ADVANCED_RULER_MAX_COUNT}

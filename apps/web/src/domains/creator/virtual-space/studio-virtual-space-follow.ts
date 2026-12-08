@@ -35,6 +35,8 @@ export interface StudioFollowConfig {
   readonly distanceTiles: number;
   /** 1타일로 환산할 픽셀. */
   readonly tilePx: number;
+  /** 발표자·가이드 시점(뷰포트 팬/줌)에 화면을 고정해 따라갈지 여부. */
+  readonly syncCamera?: boolean;
 }
 
 export const DEFAULT_STUDIO_FOLLOW_CONFIG: StudioFollowConfig = Object.freeze({

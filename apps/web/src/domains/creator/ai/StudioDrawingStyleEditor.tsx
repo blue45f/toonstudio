@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { getLang } from "@/shared/lib/i18n";
 
+import { DrawingStyleSpectrumCard } from "./StudioAiVisualCards";
 import {
   blankDrawingStyle, describeDrawingStyle, drawingStyleLooks, getDrawingStyleLibrary, STYLE_TRAITS,
   type DrawingStyleRecipe, type SavedDrawingStyle,
@@ -78,7 +79,13 @@ function DrawingStyleFields({ onApply, english, canClear, imageTarget }: {
     const entry = entries.find(item => item.id === id);
     setOriginal(entry); setDraft(entry?.recipe ?? { ...blankDrawingStyle }); setNotice("");
   };
-  return <fieldset disabled={busy} className="mt-2 min-w-0 space-y-2">
+  const selectedLook = drawingStyleLooks.find(item => item.look.id === draft.lookId);
+  return <fieldset disabled={busy} className="mt-2 min-w-0 space-y-2 [word-break:keep-all]">
+    <DrawingStyleSpectrumCard
+      recipe={draft}
+      english={english}
+      lookLabel={selectedLook ? (english ? selectedLook.en : selectedLook.look.label) : undefined}
+    />
     <label className="block text-xs">{t.library}
       <select className={fieldClass} value={original?.id ?? ""} onChange={e => choose(e.target.value)}>
         <option value="">{t.fresh}</option>

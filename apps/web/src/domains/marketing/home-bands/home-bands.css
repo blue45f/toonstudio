@@ -274,6 +274,13 @@
     border-radius: 0;
   }
 
+  .hb-start-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, var(--hb-shade) 0%, color-mix(in oklch, var(--hb-shade) 62%, transparent) 38%, transparent 78%);
+  }
+
   .reference-dashboard .hb-start-art picture > img { object-position: 0% 0%; }
 
   .hb-start-item[data-lead="true"] .hb-start-art { inset: 0; inline-size: auto; }
@@ -282,9 +289,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background:
-      radial-gradient(80% 60% at 15% 100%, color-mix(in oklch, var(--hb-pigment-draw) 22%, transparent), transparent 62%),
-      linear-gradient(to top, var(--hb-shade) 0%, var(--hb-shade) 36%, color-mix(in oklch, var(--hb-shade) 76%, transparent) 54%, transparent 74%);
+    background: linear-gradient(to top, var(--hb-shade) 0%, var(--hb-shade) 36%, color-mix(in oklch, var(--hb-shade) 76%, transparent) 54%, transparent 74%);
   }
 
   .hb-start-copy { max-inline-size: 45%; }
@@ -326,21 +331,14 @@
 /* ---------- B. 10초 직접 해 보기 (따뜻한 페이퍼 플린스) ---------- */
 .hb-try-stage {
   min-inline-size: 0;
-  padding: clamp(0.625rem, 1.5vw, 1rem);
+  padding: 0;
   border-radius: 1.5rem;
-  border: 1px solid color-mix(in oklch, var(--hb-pigment-story) 40%, var(--hb-faint));
-  background:
-    radial-gradient(90% 90% at 10% 0%, color-mix(in oklch, var(--hb-pigment-story) 14%, transparent), transparent 64%),
-    linear-gradient(155deg, color-mix(in oklch, var(--hb-on) 8%, var(--hb-raise)), var(--hb-shade));
-  box-shadow:
-    inset 0 1px 0 var(--atelier-specular-top, color-mix(in oklch, var(--hb-on) 18%, transparent)),
-    0 24px 48px -28px color-mix(in oklch, var(--hb-shade) 92%, transparent);
+  border: 1px solid var(--hb-faint);
+  background: var(--hb-shade);
 }
 .hb-try-stage:has(> .hip-pad-demo) {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
+  border-color: transparent;
+  background: transparent;
 }
 
 .hb-try-placeholder {
@@ -396,17 +394,12 @@
     box-shadow var(--atelier-motion-short, 220ms) var(--hb-ease);
 }
 
-/* 실제 작업 창 상단 베젤 바 */
+/* 실제 작업 창 상단 안료 헤어라인 */
 .hb-product-step::before {
   content: "";
   display: block;
-  block-size: 1.375rem;
-  border-block-end: 1px solid color-mix(in oklch, var(--hb-on) 12%, transparent);
-  background:
-    radial-gradient(circle at 0.95rem 50%, color-mix(in oklch, var(--step-pigment) 85%, transparent) 0 3px, transparent 3.5px),
-    radial-gradient(circle at 1.65rem 50%, color-mix(in oklch, var(--hb-on) 30%, transparent) 0 3px, transparent 3.5px),
-    radial-gradient(circle at 2.35rem 50%, color-mix(in oklch, var(--hb-on) 20%, transparent) 0 3px, transparent 3.5px),
-    color-mix(in oklch, var(--hb-on) 6%, var(--hb-shade));
+  block-size: 0.25rem;
+  background: color-mix(in oklch, var(--step-pigment) 68%, var(--hb-shade));
 }
 
 .hb-product-step[data-home-product-step="draw"] { --step-pigment: var(--hb-pigment-draw); }
@@ -438,6 +431,8 @@
   gap: 0.4rem 0.55rem;
   padding: 0.85rem clamp(0.75rem, 1.8vw, 1.25rem);
   color: var(--hb-on);
+  font-size: 0.9375rem;
+  font-weight: 600;
   line-height: 1.45;
   word-break: keep-all;
 }
@@ -478,9 +473,8 @@
   padding: clamp(1rem, 2.2vw, 1.35rem) clamp(1rem, 2.4vw, 1.5rem);
   border-radius: 1.125rem;
   border: 1px solid color-mix(in oklch, var(--proof-pigment) 32%, var(--hb-faint));
-  background:
-    radial-gradient(90% 100% at 0% 50%, color-mix(in oklch, var(--proof-pigment) 14%, transparent), transparent 60%),
-    var(--hb-raise);
+  border-inline-start: 3px solid var(--proof-pigment);
+  background: var(--hb-raise);
 }
 
 .hb-proof-item[data-proof="browser"] { --proof-pigment: var(--hb-pigment-draw); }
@@ -512,7 +506,7 @@
   .hb-proof-icon { grid-row: auto; }
 }
 
-/* ---------- D. 마지막 한 번 더 (프리즘 오라 피날레) ---------- */
+/* ---------- D. 마지막 한 번 더 (에디토리얼 피날레) ---------- */
 .hb-finale {
   isolation: isolate;
   display: grid;
@@ -524,11 +518,8 @@
   overflow: hidden;
   border-radius: 1.875rem;
   border: 1px solid color-mix(in oklch, var(--hb-pigment-draw) 38%, var(--hb-faint));
-  background:
-    radial-gradient(85% 85% at 0% 100%, color-mix(in oklch, var(--hb-pigment-draw) 22%, transparent), transparent 62%),
-    radial-gradient(75% 75% at 45% 0%, color-mix(in oklch, var(--hb-pigment-story) 16%, transparent), transparent 64%),
-    var(--hb-shade);
-  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--hb-on) 14%, transparent);
+  background: var(--hb-shade);
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--hb-on) 12%, transparent);
 }
 
 .hb-finale-art { position: absolute; inset: 0 0 auto; z-index: -1; block-size: 16rem; }
@@ -589,6 +580,7 @@
 .reference-dashboard .hb-finale-next {
   display: inline-flex;
   align-items: center;
+  min-block-size: 2.75rem;
   margin-inline: auto;
   color: var(--hb-on);
   font-size: 1rem;
@@ -615,6 +607,35 @@
   }
   .hb-finale-start:hover > svg { translate: 3px 0; }
   .hb-finale-next:hover { text-decoration-color: var(--hb-on); }
+}
+
+@media (max-width: 639px) {
+  .hb-band {
+    padding-block: 2rem 0;
+  }
+  .hb-head {
+    gap: 0.5rem;
+    margin-block-end: 1rem;
+  }
+  .reference-dashboard .hb-start-grid {
+    gap: 0.75rem;
+  }
+  .hb-finale {
+    margin-block-start: 2rem;
+    padding: 1.25rem;
+    padding-block-start: 14.5rem;
+    border-radius: 1.375rem;
+  }
+  .hb-finale-copy {
+    gap: 1rem;
+  }
+  .hb-finale-actions {
+    gap: 0.5rem;
+  }
+  .reference-dashboard .hb-finale-next {
+    inline-size: 100%;
+    justify-content: center;
+  }
 }
 
 /* ---------- 움직임 줄이기: 리빌 없이 끝 상태, 누름·호버 변형 없음 ---------- */

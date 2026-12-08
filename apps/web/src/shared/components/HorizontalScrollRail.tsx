@@ -86,6 +86,12 @@ export function HorizontalScrollRail({
 }: HorizontalScrollRailProps) {
   const internalTrackRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<HorizontalScrollController | null>(null);
+  const onControllerReadyRef = useRef(onControllerReady);
+  const onMetricsChangeRef = useRef(onMetricsChange);
+  const onDraggingChangeRef = useRef(onDraggingChange);
+  onControllerReadyRef.current = onControllerReady;
+  onMetricsChangeRef.current = onMetricsChange;
+  onDraggingChangeRef.current = onDraggingChange;
   const [metrics, setMetrics] = useState<HorizontalScrollMetrics>(INITIAL_METRICS);
 
   useEffect(() => {
@@ -98,22 +104,37 @@ export function HorizontalScrollRail({
       wheelToHorizontal,
       onMetricsChange: (next) => {
         setMetrics(next);
-        onMetricsChange?.(next);
+        onMetricsChangeRef.current?.(next);
       },
-      onDraggingChange,
+      onDraggingChange: (dragging) => {
+        onDraggingChangeRef.current?.(dragging);
+      },
     });
     controllerRef.current = controller;
-    onControllerReady?.(controller);
+    onControllerReadyRef.current?.(controller);
 
     return () => {
-      onControllerReady?.(null);
+      onControllerReadyRef.current?.(null);
       controller.destroy();
       controllerRef.current = null;
     };
-  }, [dragToScroll, onControllerReady, onDraggingChange, onMetricsChange, stepRatio, wheelToHorizontal]);
+  }, [dragToScroll, stepRatio, wheelToHorizontal]);
 
   useEffect(() => {
-    controllerRef.current?.measure();
+    const element = internalTrackRef.current;
+    if (!element) return;
+    // ResizeObserver가 1차 측정을 담당하되, 자식 수가 바뀔 때도 콜백 참조가 안 변한 경우만 조용히 재계산한다.
+    let frame = 0;
+    if (typeof window.requestAnimationFrame === "function") {
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        controllerRef.current?.measure();
+      });
+      return () => {
+        if (frame !== 0) window.cancelAnimationFrame(frame);
+      };
+    }
+    return undefined;
   }, [children]);
 
   const handleStep = useCallback((direction: -1 | 1) => {

@@ -1,7 +1,7 @@
 // Auto Actions(매크로) 패널 컨트롤러 — StudioPage 에서 추출한 핸들러 팩토리.
 // 상태는 컴포넌트가 소유하고, 렌더마다 이 팩토리에 현재 값·세터를 주입해 추출 전과
 // 동일한 클로저 의미를 유지한다(studio-drawing-assist-handlers 와 같은 관례).
-import { sanitizeStudioPublishFileStem } from "./studio-publish-package";
+import { sanitizeStudioPublishFileStem } from "./publish-package/settings";
 import { resolveStudioAutoActionValidationErrorFromCause } from "./status-i18n/studio-producer-error-i18n-auto-actions";
 
 import type {

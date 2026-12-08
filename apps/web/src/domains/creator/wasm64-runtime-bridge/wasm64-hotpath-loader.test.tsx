@@ -345,10 +345,13 @@ describe("StudioWasm64HotpathPanel UI · 상호작용 · Calm Atelier 정적 위
       expect(screen.getByTestId("wasm64-hotpath-route-count").textContent).toBe("4 / 5");
       expect(preloaded.getRouting().unsharp512).toBe(false);
 
-      // 실측 Wasm vs JS 벤치마크 버튼 클릭 및 결과 표출 검증
+      // 실측 Wasm vs JS 벤치마크 버튼 클릭 및 4계층 스택·커널별 가속 게이지 검증
+      expect(screen.getByTestId("wasm64-four-layer-stack-svg").textContent).toContain("React Thin UI");
       fireEvent.click(screen.getByTestId("wasm64-hotpath-run-benchmark"));
       expect(screen.getByTestId("wasm64-hotpath-speedup").textContent).toMatch(/×$/u);
       expect(screen.getByTestId("wasm64-hotpath-parity-badge").textContent).toContain("0 diff");
+      expect(screen.getByTestId("wasm64-kernel-gauge-unsharp512").textContent).toContain("폴백 1회");
+      expect(screen.getByTestId("wasm64-kernel-gauge-impasto25d").textContent).toContain("WASM 1회");
     } finally {
       preloaded.dispose();
     }

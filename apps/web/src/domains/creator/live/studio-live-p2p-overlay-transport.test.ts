@@ -27,8 +27,10 @@ import {
   isStudioLiveP2pMeshShareId,
   STUDIO_LIVE_P2P_CHANNEL_LABEL,
   STUDIO_LIVE_P2P_INK_INBOUND_MAX_PACKETS,
+  STUDIO_LIVE_P2P_MAX_PEERS,
   STUDIO_LIVE_P2P_MESH_SHARE_ID,
   STUDIO_LIVE_P2P_PREVIEW_MAX_BUFFERED_BYTES,
+  STUDIO_LIVE_SERVER_FANOUT_MAX_PEERS,
   type StudioLiveP2pRtcDataChannel,
   type StudioLiveP2pRtcPeerConnection,
 } from "./studio-live-p2p-overlay-transport";
@@ -1538,5 +1540,73 @@ describe("direct lane socket relay fallback (STUN-only ICE)", () => {
     expect(local.direct!.send(REMOTE.sessionId, "denied")).toBe(false);
     local.close();
     remote.close();
+  });
+
+  it("escalates peers 9..50 to server-relay fanout instead of dropping them when P2P mesh slots fill", async () => {
+    expect(STUDIO_LIVE_P2P_MAX_PEERS).toBe(8);
+    expect(STUDIO_LIVE_SERVER_FANOUT_MAX_PEERS).toBe(50);
+    const bus = new SignalingBus();
+    const localPrimary = bus.create(LOCAL);
+    const hub = new MemoryRtcHub();
+    const local = applyStudioLiveP2pOverlay(() => localPrimary, {
+      createPeerConnection: () => hub.create() as MemoryPeerConnection,
+      now: () => NOW,
+    })(contextFor(LOCAL));
+    await local.connect();
+
+    const meshPeers = Array.from({ length: STUDIO_LIVE_P2P_MAX_PEERS }, (_, index) => ({
+      sessionId: `00000000-0000-4000-8000-00000000010${index}`,
+      displayName: `아티스트${index + 1}`,
+      role: "editor" as const,
+    }));
+    const ninth: StudioLiveParticipant = {
+      sessionId: "00000000-0000-4000-8000-000000000201",
+      displayName: "확장 아티스트9",
+      role: "editor",
+    };
+    const ninthPrimary = bus.create(ninth);
+    const ninthTransport = applyStudioLiveP2pOverlay(() => ninthPrimary, {
+      createPeerConnection: () => {
+        throw new Error("Server fanout fallback");
+      },
+      now: () => NOW,
+    })(contextFor(ninth));
+    await ninthTransport.connect();
+
+    for (let i = 0; i < meshPeers.length; i += 1) {
+      localPrimary.emit(
+        envelope({
+          sender: meshPeers[i]!,
+          kind: "presence:heartbeat",
+          payload: { visibility: "active", pageId: "page-1", tool: "pen" },
+          sequence: i + 10,
+        }),
+      );
+    }
+    localPrimary.emit(
+      envelope({
+        sender: ninth,
+        kind: "presence:heartbeat",
+        payload: { visibility: "active", pageId: "page-1", tool: "pen" },
+        sequence: 99,
+      }),
+    );
+    ninthPrimary.emit(
+      envelope({
+        sender: LOCAL,
+        kind: "presence:heartbeat",
+        payload: { visibility: "active", pageId: "page-1", tool: "pen" },
+        sequence: 100,
+      }),
+    );
+    await flush();
+
+    const receivedByNinth = vi.fn();
+    ninthTransport.direct!.subscribe(receivedByNinth);
+    expect(local.direct!.getPeers().some((peer) => peer.sessionId === ninth.sessionId)).toBe(true);
+    expect(local.direct!.send(ninth.sessionId, "fanout-overflow-packet")).toBe(true);
+    expect(receivedByNinth).toHaveBeenCalledWith(LOCAL, "fanout-overflow-packet");
+    local.close();
+    ninthTransport.close();
   });
 });

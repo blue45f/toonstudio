@@ -236,4 +236,16 @@ describe("검색 페이지 결과 우선 배치", () => {
     expect(css).toContain(":focus-visible");
     expect(css).not.toMatch(/(?:^|[;{])\s*(?:animation|transition)\s*:/);
   });
+
+  it("5대 작품 찾기 허브 전환 레일과 검색 문맥을 유지한 /create 창작 브리지를 함께 제공한다", () => {
+    page("/search?q=달과별&genres=로맨스");
+    const hubNav = screen.getByTestId("catalog-hub-nav");
+    expect(within(hubNav).getAllByRole("link")).toHaveLength(5);
+    expect(within(hubNav).getByRole("link", { name: "작품 검색" }).getAttribute("aria-current")).toBe("page");
+
+    const createLink = screen.getByTestId("search-create-bridge-link");
+    expect(createLink.getAttribute("href")).toBe(
+      `/create?genre=${encodeURIComponent("로맨스")}&q=${encodeURIComponent("달과별")}`,
+    );
+  });
 });

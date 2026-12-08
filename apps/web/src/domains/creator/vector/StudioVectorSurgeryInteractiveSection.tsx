@@ -1,15 +1,12 @@
 /**
  * Studio Vector Surgery & Bezier Pen Interactive Section
  *
- * CSP `베지어 곡선 펜(vars 31~33, 607)`, `선 수정(Correct line, vars 175~489)` 7종,
- * `교차점까지 벡터 지우기(EraseVectorCross)`를 실제 벡터 `DrawEl` 목록 위에서 즉시 실행하고
+ * 베지어 곡선 펜·선 수정 7종·교차점까지 벡터 지우기를 실제 벡터 `DrawEl` 목록 위에서 즉시 실행하고
  * SVG 미리보기와 `onStrokesChange`로 반영하는 한국어 인터랙티브 섹션.
- *
- * 역공학 근거(REA Ghidra clean-room 재구현):
- * - evidence_id: `ev_ddb41ced2767b5780b22fb835ba93870d61c17a55583bf40f277aef4d9b6ef68`
- * - evidence_id: `ev_9e97a121e10ceaa075c9f4fb0b21c7bf2bd090aa4a639830aa6f070bec16e30f`
  */
 import { useState } from "react";
+
+import { VectorIntersectionEraseIcon } from "../components/StudioDrawingConceptIcons";
 
 import { eraseVectorStrokeUpToIntersection } from "../brush/studio-eraser-advanced-plan";
 import {
@@ -290,11 +287,12 @@ export function StudioVectorSurgeryInteractiveSection({
         <button type="button" disabled={disabled || !primary} onClick={handleSplit} className={ACTION_BTN_CLASS}>
           절반 지점 분할
         </button>
-        <button type="button" disabled={disabled || !primary} onClick={handleCornerToggle} className={ACTION_BTN_CLASS}>
+        <button type="button" disabled={disabled || !primary} onClick={handleCornerToggle} className={ACTION_BTN_CLASS} title="꺾인 모서리를 둥글게, 둥근 곡선을 각진 모서리로 바꿔요">
           모서리 곡률 전환
         </button>
-        <button type="button" disabled={disabled || !primary} onClick={handleCrossErase} className={ACTION_BTN_CLASS}>
-          교차점까지 삭제
+        <button type="button" disabled={disabled || !primary} onClick={handleCrossErase} className={`${ACTION_BTN_CLASS} inline-flex items-center justify-center gap-1`} title="다른 선과 만나는 교차점까지만 삐져나온 선을 깔끔하게 지워요">
+          <VectorIntersectionEraseIcon />
+          <span>교차점까지 삭제</span>
         </button>
       </div>
     </div>

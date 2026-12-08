@@ -136,12 +136,13 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
       aria-atomic="true"
       data-service-degraded-banner={recovered ? "recovered" : "degraded"}
       className={cn(
-        "border-y px-3 py-2.5 text-sm shadow-sm",
+        "border px-3 py-2.5 text-sm shadow-lg",
         recovered
-          ? "border-good/35 bg-good/10 text-good"
-          : "border-warn/40 bg-warn/10 text-fg",
+          ? "border-good/35 bg-panel text-good"
+          : "border-warn/40 bg-panel text-fg",
         immersive
-          && "pointer-events-none fixed left-1/2 bottom-[calc(max(5.5rem,var(--immersive-dock-clearance,0px),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem))+env(safe-area-inset-bottom))] z-[90] w-[min(46rem,calc(100vw-1rem))] -translate-x-1/2 rounded-2xl border bg-panel md:left-4 md:bottom-4 md:w-auto md:max-w-[34rem] md:translate-x-0",
+          ? "pointer-events-none fixed left-1/2 bottom-[calc(max(5.5rem,var(--immersive-dock-clearance,0px),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem))+env(safe-area-inset-bottom))] z-[90] w-[min(46rem,calc(100vw-1rem))] -translate-x-1/2 rounded-2xl border bg-panel md:left-4 md:bottom-4 md:w-auto md:max-w-[34rem] md:translate-x-0"
+          : "fixed bottom-[calc(var(--site-bottom-tabs-height,0px)+0.75rem)] left-3 z-[65] max-w-[min(34rem,calc(100vw-4.5rem))] rounded-2xl md:bottom-4 md:left-4",
       )}
     >
       <div className={cn("mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-3 gap-y-2",

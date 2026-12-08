@@ -288,6 +288,90 @@ export interface RawExtendedSuiteExports {
     outTrianglesU32Ptr: number,
     maxTriangles: number,
   ) => number;
+  readonly wasm_virtual_space_sim_capabilities: () => number;
+  readonly wasm_step_office2d_physics_soa: (
+    bodiesPtr: number,
+    bodyCount: number,
+    wallsPtr: number,
+    wallCount: number,
+    paramsPtr: number,
+    paramsLen: number,
+    collidedWallFlagsPtr: number,
+    collidedWallFlagsLen: number,
+    pushedPropFlagsPtr: number,
+    pushedPropFlagsLen: number,
+    outStatsPtr: number,
+    outStatsLen: number,
+  ) => number;
+  readonly wasm_eval_spatial_audio_occlusion_2d: (
+    peersInPtr: number,
+    peerCount: number,
+    wallsPtr: number,
+    wallCount: number,
+    paramsPtr: number,
+    paramsLen: number,
+    outAudioPtr: number,
+    outAudioLen: number,
+  ) => number;
+  readonly wasm_step_virtual_space_npc_steering: (
+    npcsPtr: number,
+    npcCount: number,
+    obstaclesPtr: number,
+    obstacleCount: number,
+    paramsPtr: number,
+    paramsLen: number,
+  ) => number;
+  readonly wasm_solve_multi_actor_stage_aabb_3d: (
+    actorsPtr: number,
+    actorCount: number,
+    propsPtr: number,
+    propCount: number,
+    snapGround: number,
+    maxIterations: number,
+    outStatsPtr: number,
+    outStatsLen: number,
+  ) => number;
+  readonly wasm_solve_two_bone_ik_3d: (
+    paramsPtr: number,
+    flags: number,
+    outResultPtr: number,
+  ) => number;
+  readonly wasm_solve_ccd_spine_ik_3d: (
+    jointsXyzPtr: number,
+    jointCount: number,
+    targetXyzPtr: number,
+    maxIterations: number,
+    flags: number,
+    paramsPtr: number,
+  ) => number;
+  readonly wasm_alloc_slab: (byteLen: number, align?: number) => number;
+  readonly wasm_reset_slab_arena: () => number;
+  readonly wasm_slab_arena_used_bytes: () => number;
+  readonly wasm_batch_bone_transform_obb_3d: (
+    transformsPtr: number,
+    halfExtentsPtr: number,
+    count: number,
+    snapGround: number,
+    outMatsPtr: number,
+    outOverlapFlagsPtr: number,
+  ) => number;
+  readonly wasm_interpolate_stroke_path_2d: (
+    ctrlXyPtr: number,
+    pointCount: number,
+    subdivPerSeg: number,
+    outXyPtr: number,
+    outLen: number,
+  ) => number;
+  readonly wasm_spatial_hash_hit_test_2d: (
+    pointsXyPtr: number,
+    pointCount: number,
+    qx: number,
+    qy: number,
+    radius: number,
+    cellSize: number,
+    outIndicesPtr: number,
+    maxOut: number,
+  ) => number;
 }
 
 const REQUIRED_EXTENDED_FUNCTIONS: readonly (keyof RawExtendedSuiteExports)[] = Object.freeze([
@@ -332,6 +416,19 @@ const REQUIRED_EXTENDED_FUNCTIONS: readonly (keyof RawExtendedSuiteExports)[] = 
   "wasm_apply_cube_lut_3d_rgba",
   "wasm_stabilize_stroke_samples",
   "wasm_delaunay_triangulate_2d",
+  "wasm_virtual_space_sim_capabilities",
+  "wasm_step_office2d_physics_soa",
+  "wasm_eval_spatial_audio_occlusion_2d",
+  "wasm_step_virtual_space_npc_steering",
+  "wasm_solve_multi_actor_stage_aabb_3d",
+  "wasm_solve_two_bone_ik_3d",
+  "wasm_solve_ccd_spine_ik_3d",
+  "wasm_alloc_slab",
+  "wasm_reset_slab_arena",
+  "wasm_slab_arena_used_bytes",
+  "wasm_batch_bone_transform_obb_3d",
+  "wasm_interpolate_stroke_path_2d",
+  "wasm_spatial_hash_hit_test_2d",
 ]);
 
 export function isExtendedSuiteExports(

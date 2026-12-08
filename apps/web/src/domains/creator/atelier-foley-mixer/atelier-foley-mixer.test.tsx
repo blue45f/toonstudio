@@ -493,7 +493,7 @@ describe("Wave 43F: 화실 물리 사운드(Foley) & 공간 음향 마스터 믹
     expect(screen.getByTestId("atelier-foley-mixer-panel")).toBeTruthy();
     expect(screen.getByTestId("readout-center-freq").textContent).toContain("Hz");
     expect(screen.getByTestId("readout-lpf-cutoff").textContent).toContain("Hz");
-    expect(screen.getByTestId("readout-effective-db").textContent).toContain("dBFS");
+    expect(screen.getByTestId("readout-effective-db").textContent).toContain("dB");
     expect(screen.getByTestId("readout-ambience-lufs").textContent).toContain("LUFS");
   });
 

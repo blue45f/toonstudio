@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -202,6 +202,29 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     fireEvent.click(selectAll);
     expect(screen.getByRole("region", { name: "선택 작업" }).textContent).toContain("1개 선택");
     expect(screen.getByRole("button", { name: "선택 복원" })).toBeTruthy();
+  });
+
+  it("빠른 시작 4종과 전문 작업실 바로 열기를 보존한 채 개인화 화풍 · LoRA 접이를 펼칠 때만 지연 로드한다", async () => {
+    createStudioProject(window.localStorage, { id: "style-work", title: "화풍 연동 작품", kind: "webtoon", createdAt: "2026-11-11T00:00:00.000Z" });
+    const { container } = showHeader("/studio", true);
+
+    expect(container.querySelector('[data-studio-specialty-quick-launch="true"]')).toBeTruthy();
+    const fastStart = within(screen.getByRole("region", { name: "빠른 작업 시작" })).getByRole("navigation", { name: "작업 시작 방식" });
+    expect(within(fastStart).getAllByRole("link")).toHaveLength(4);
+
+    const styleDrawer = container.querySelector<HTMLDetailsElement>('[data-studio-personal-style-drawer="true"]');
+    expect(styleDrawer).toBeTruthy();
+    expect(styleDrawer?.open).toBe(false);
+    expect(screen.queryByTestId("personal-style-quick-hub")).toBeNull();
+
+    await act(async () => {
+      const toggled = new Promise<Event>((resolve) => styleDrawer!.addEventListener("toggle", resolve, { once: true }));
+      fireEvent.click(within(styleDrawer!).getByText("내 그림체 학습 (화풍 고정)", { exact: true }));
+      await toggled;
+    });
+    expect(styleDrawer?.open).toBe(true);
+    const hub = await screen.findByTestId("personal-style-quick-hub", undefined, { timeout: 10_000 });
+    expect(hub.textContent).toContain("화풍 연동 작품");
   });
 
 });

@@ -892,6 +892,21 @@
 
 /* ── 접근성 · 대비 · 움직임 ────────────────────────────────────────── */
 
+@media (pointer: coarse) {
+  .plausibility-scope label,
+  .plausibility-details > summary,
+  .plausibility-filters select,
+  .plausibility-filters input[type="search"],
+  .plausibility-segmented button,
+  .plausibility-handled > summary,
+  .plausibility-chip-button,
+  .plausibility-steps button,
+  .plausibility-field label,
+  .plausibility-qn__scene {
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .plausibility-hub *,
   .plausibility-hub *::before,

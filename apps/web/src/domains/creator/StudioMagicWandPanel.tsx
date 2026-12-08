@@ -146,6 +146,34 @@ export function StudioMagicWandPanel({
             onChange={handleCloseGapChange}
             readout={`${effectiveCloseGapRadius}px`}
           />
+          <div className="flex items-center gap-2.5 rounded-lg border border-line/70 bg-panel/70 px-2.5 py-1.5">
+            <svg viewBox="0 0 64 64" width={36} height={36} aria-hidden="true" className="shrink-0 rounded border border-line/60 bg-card">
+              <circle
+                cx={32}
+                cy={32}
+                r={effectiveCloseGapRadius > 0 ? 20 : 25}
+                fill="var(--color-accent, #0ea5e9)"
+                fillOpacity={effectiveCloseGapRadius > 0 ? 0.24 : 0.14}
+              />
+              <path d="M 45.5 14.5 A 22 22 0 1 0 51.2 21.5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" />
+              {effectiveCloseGapRadius > 0 ? (
+                <line
+                  x1={45.5}
+                  y1={14.5}
+                  x2={51.2}
+                  y2={21.5}
+                  className="stroke-cool"
+                  strokeWidth={Math.min(4.5, 1.5 + effectiveCloseGapRadius * 0.2)}
+                  strokeLinecap="round"
+                />
+              ) : null}
+            </svg>
+            <p className="text-xs text-fg-3 [word-break:keep-all]">
+              {effectiveCloseGapRadius > 0
+                ? `끊긴 선 사이 ${effectiveCloseGapRadius}px 틈까지 막아 선택이 밖으로 새지 않아요.`
+                : "틈 메우기 끔 — 열려 있는 선 바깥까지 함께 선택될 수 있어요."}
+            </p>
+          </div>
         </div>
       </details>
 

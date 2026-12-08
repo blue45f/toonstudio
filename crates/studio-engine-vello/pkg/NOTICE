@@ -3,7 +3,7 @@ ToonStudio studio-engine-vello third-party NOTICE
 Artifact: pkg
 Target: wasm32-unknown-unknown
 Cargo features: (none)
-Locked external crates: 88
+Locked external crates: 89
 
 This NOTICE accompanies the checked-in JavaScript/WASM artifact. Exact license
 texts are in THIRD_PARTY_LICENSES.txt and the machine-checked provenance is in
@@ -69,6 +69,7 @@ copied into the bundle and hash-locked.
 | quote@1.0.47 | MIT OR Apache-2.0 | https://github.com/dtolnay/quote |
 | read-fonts@0.46.0 | MIT OR Apache-2.0 | https://github.com/googlefonts/fontations |
 | read-fonts@0.47.0 | MIT OR Apache-2.0 | https://github.com/googlefonts/fontations |
+| roxmltree@0.21.2 | MIT OR Apache-2.0 | https://github.com/RazrFalcon/roxmltree |
 | serde@1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | serde_core@1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | serde_derive@1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |

@@ -54,6 +54,7 @@ import type { SerializedArcBiblePack } from "../fresh-ideas/fresh-ideas-series-a
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import { StudioStorySeedPlanningHandoffBar } from "./StudioStorySeedPlanningHandoffBar";
+import { EpisodePacingVisualStrip } from "./StudioStoryPlanningVisuals";
 import { STUDIO_PLOTR_UPDATED_EVENT, loadPlotrDocument, loadPlotrDocumentSync } from "./plotr/plotr-device-store";
 import type { PlotrDocumentState } from "./plotr/plotr-types";
 import { LIVING_SPEC_UPDATED_EVENT, type PersistedStoryLivingSpecRecord } from "./StudioStoryLivingSpecWorkbench";
@@ -217,6 +218,18 @@ function StoryPlanningViewSwitcher({
   );
 }
 
+function PlanningPacingOverview({ projectId, pickedEpisodeId }: { readonly projectId: string; readonly pickedEpisodeId: string | null }) {
+  const [planning] = useProjectPlanning(projectId);
+  if (!planning) return null;
+  return (
+    <EpisodePacingVisualStrip
+      episodes={planning.plans}
+      selectedEpisodeId={pickedEpisodeId ?? planning.plans[0]?.episodeId ?? null}
+      title={planning.season.title}
+    />
+  );
+}
+
 export function StudioProjectStoryPlanning({ projectId, view, onViewChange, currentUserId }: StudioProjectStoryPlanningProps) {
   const [activeView, setActiveView] = useState<StudioProjectStoryPlanningView>(() => normalizeStudioStoryPlanningView(view));
   const [pickedEpisodeId, setPickedEpisodeId] = useState<string | null>(null);
@@ -238,6 +251,7 @@ export function StudioProjectStoryPlanning({ projectId, view, onViewChange, curr
   return (
     <div className="space-y-4" data-story-planning-root={activeView}>
       <StoryPlanningViewSwitcher activeView={activeView} onSelectView={selectView} />
+      <PlanningPacingOverview projectId={projectId} pickedEpisodeId={pickedEpisodeId} />
       <div role="tabpanel" id={`story-planning-panel-${activeView}`} aria-labelledby={`story-planning-tab-${activeView}`} data-story-planning-panel={activeView}>
         {activeView === "episodes" ? (
           <EpisodeSynopsisSurface key={projectId} projectId={projectId} pickedEpisodeId={pickedEpisodeId} onPickEpisode={setPickedEpisodeId} />
@@ -433,6 +447,7 @@ function EpisodeSynopsisSurface({
         selectedEpisodeId={pickedEpisodeId ?? undefined}
         onSelectEpisode={onPickEpisode}
         atelierOpenSignal={atelierOpenSignal}
+        showVisualHeaderStrip={false}
         storyboardHrefForEpisode={(episodeId) => targets.selected ? studioEpisodeDocumentHref(targets.selected, episodeId, "storyboard") : null}
       />
       <div className="mt-4">
@@ -462,7 +477,7 @@ function EpisodeSynopsisSurface({
       <details data-testid="story-planning-fresh-ideas-disclosure" onToggle={(event) => { if (event.currentTarget.open) setFreshIdeasMounted(true); }} className="mt-4 rounded-xl border border-line bg-panel p-3">
         <summary onClick={() => setFreshIdeasMounted(true)} className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-[background-color,color] duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span>{t("아이디어 리믹스 · 스토리 컷 시드 작업대", "Idea remix · Story cut seed workbench")}</span>
-          <span className="font-mono text-xs text-fg-3">{t("14렌즈·40/60 결합 → 3·4컷 콘티·기획 명세", "14 lenses & 40/60 → 3/4-cut script & spec")}</span>
+          <span className="font-mono text-xs text-fg-3">{t("다양한 시점과 갈등 비율로 3·4컷 콘티 자동 생성", "Story perspectives & conflict mix → 3/4-cut script & spec")}</span>
         </summary>
         {freshIdeasMounted ? (
           <div className="mt-3 border-t border-line pt-3">
@@ -474,8 +489,8 @@ function EpisodeSynopsisSurface({
       </details>
       <details open={livingSpecOpen} data-testid="story-planning-living-spec-disclosure" onToggle={(event) => { const nextOpen = event.currentTarget.open; setLivingSpecOpen(nextOpen); if (nextOpen) setLivingSpecMounted(true); }} className="mt-4 rounded-xl border border-line bg-panel p-3">
         <summary onClick={() => setLivingSpecMounted(true)} className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-[background-color,color] duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-          <span>{t("스토리 리빙 스펙 · 3-뷰 동기화 기획실", "Story living spec · 3-view synced workbench")}</span>
-          <span className="font-mono text-xs text-fg-3">{t("텍스트 ↔ 표 ↔ 컷 · Diff · 6관점 검수", "Text ↔ Table ↔ Cut · Diff · 6-view review")}</span>
+          <span>{t("글·표·컷 동시 기획 보드 · 3-뷰 동기화 기획실", "Synced story, table & cut planning board")}</span>
+          <span className="font-mono text-xs text-fg-3">{t("줄거리 ↔ 표 ↔ 컷 · 바뀐 글자 비교 · 6관점 검수", "Text ↔ Table ↔ Cut · Change compare · 6-view review")}</span>
         </summary>
         {livingSpecMounted ? (
           <div className="mt-3 border-t border-line pt-3">

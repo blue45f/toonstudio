@@ -18,34 +18,53 @@ export interface StudioFilterRenderPreview {
   readonly patch: Record<string, unknown>;
 }
 
+export type StudioBlendModeGroupId =
+  | "normal"
+  | "darken"
+  | "lighten"
+  | "contrast"
+  | "component";
+
 export type StudioLayerBlendModeOption = {
   id: string;
   label: string;
+  group?: StudioBlendModeGroupId;
+  tip?: string;
 };
 
+export const STUDIO_BLEND_MODE_GROUPS: ReadonlyArray<{
+  readonly id: StudioBlendModeGroupId;
+  readonly label: string;
+}> = Object.freeze([
+  { id: "normal", label: "기본" },
+  { id: "darken", label: "어둡게·그림자" },
+  { id: "lighten", label: "밝게·빛·발광" },
+  { id: "contrast", label: "대비·분위기" },
+  { id: "component", label: "색감만 바꾸기" },
+]);
+
 /**
- * 인스펙터 "혼합 모드" 목록 — 기존 네이티브 select와 동일한 순서·라벨이다.
- * "lighter"는 CSP·ibisPaint의 Add (Glow)에 해당한다.
+ * 인스펙터 "혼합 모드" 목록 — 기존 순서·라벨 계약을 유지하면서 용도 그룹과 한 줄 설명을 포함한다.
  */
 export const STUDIO_LAYER_BLEND_MODE_OPTIONS: readonly StudioLayerBlendModeOption[] =
   Object.freeze([
-    { id: "source-over", label: "보통 (Normal)" },
-    { id: "multiply", label: "곱하기 (Multiply)" },
-    { id: "screen", label: "스크린 (Screen)" },
-    { id: "overlay", label: "오버레이 (Overlay)" },
-    { id: "darken", label: "어둡게 (Darken)" },
-    { id: "lighten", label: "밝게 (Lighten)" },
-    { id: "color-dodge", label: "색상 닷지 (Color Dodge)" },
-    { id: "lighter", label: "더하기(발광) (Add (Glow))" },
-    { id: "color-burn", label: "색상 번 (Color Burn)" },
-    { id: "hard-light", label: "하드 라이트 (Hard Light)" },
-    { id: "soft-light", label: "소프트 라이트 (Soft Light)" },
-    { id: "difference", label: "차이 (Difference)" },
-    { id: "exclusion", label: "제외 (Exclusion)" },
-    { id: "hue", label: "색조 (Hue)" },
-    { id: "saturation", label: "채도 (Saturation)" },
-    { id: "color", label: "색상 (Color)" },
-    { id: "luminosity", label: "광도 (Luminosity)" },
+    { id: "source-over", label: "보통 (Normal)", group: "normal", tip: "아래 레이어를 그대로 덮어 씌워요." },
+    { id: "multiply", label: "곱하기 (Multiply)", group: "darken", tip: "흰색은 투명해지고 어두워져 그림자·선화에 좋아요." },
+    { id: "screen", label: "스크린 (Screen)", group: "lighten", tip: "검정은 투명해지고 부드럽게 밝아져요." },
+    { id: "overlay", label: "오버레이 (Overlay)", group: "contrast", tip: "밝은 곳은 더 밝게, 어두운 곳은 더 진하게 입체감을 줘요." },
+    { id: "darken", label: "어둡게 (Darken)", group: "darken", tip: "위아래 색 중 더 어두운 쪽만 골라 남겨요." },
+    { id: "lighten", label: "밝게 (Lighten)", group: "lighten", tip: "위아래 색 중 더 밝은 쪽만 골라 남겨요." },
+    { id: "color-dodge", label: "색상 닷지 (Color Dodge)", group: "lighten", tip: "강렬한 역광·하이라이트처럼 환하게 태워요." },
+    { id: "lighter", label: "더하기(발광) (Add (Glow))", group: "lighten", tip: "빛·불꽃·마법 효과처럼 눈부시게 더해요." },
+    { id: "color-burn", label: "색상 번 (Color Burn)", group: "darken", tip: "깊고 묵직한 색감으로 진하게 눌러줘요." },
+    { id: "hard-light", label: "하드 라이트 (Hard Light)", group: "contrast", tip: "강한 스포트라이트를 비춘 듯 대비가 또렷해져요." },
+    { id: "soft-light", label: "소프트 라이트 (Soft Light)", group: "contrast", tip: "은은한 간접 조명처럼 자연스럽게 대비를 줘요." },
+    { id: "difference", label: "차이 (Difference)", group: "contrast", tip: "서로 다른 색 부분이 반전돼 색다른 효과를 내요." },
+    { id: "exclusion", label: "제외 (Exclusion)", group: "contrast", tip: "차이 모드보다 부드러운 톤으로 색이 반전돼요." },
+    { id: "hue", label: "색조 (Hue)", group: "component", tip: "아래 명암은 지키고 색 종류(색상환)만 바꿔요." },
+    { id: "saturation", label: "채도 (Saturation)", group: "component", tip: "아래 밝기·색조는 두고 색의 맑고 탁한 정도만 바꿔요." },
+    { id: "color", label: "색상 (Color)", group: "component", tip: "흑백 명암 위에 색을 입힐 때 가장 많이 써요." },
+    { id: "luminosity", label: "광도 (Luminosity)", group: "component", tip: "아래 색상은 유지한 채 밝고 어두움만 덮어요." },
   ]);
 
 /** 모드 id로 한글 라벨을 찾는다(모르는 id는 그대로 돌려준다). */

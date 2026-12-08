@@ -10,6 +10,7 @@ import { ScoreBreakdown } from "./score-breakdown";
 import { GenreChip } from "./ui/chip";
 import { RatingInline } from "./ui/stars";
 
+import { buildSafeCoverBackground } from "@/shared/lib/cover-fallback-palette";
 import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { useT } from "@/shared/lib/i18n";
@@ -31,9 +32,9 @@ export function MiniPoster({
   const hasRenderableCover = isRenderableCoverUrl(title.coverImage);
   const glyph = title.title.replace(/[^가-힣A-Za-z0-9]/gu, "").charAt(0) || title.title.charAt(0) || "W";
   const miniFallback = (
-    <span aria-hidden="true" className="relative grid size-full place-items-center overflow-hidden">
-      <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-[oklch(0.96_0.01_85/0.25)]" />
-      <span className="relative">{glyph}</span>
+    <span aria-hidden="true" data-cover-fallback="true" className="relative grid size-full place-items-center overflow-hidden">
+      <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-[oklch(0.96_0.012_85/0.28)]" />
+      <span className="relative font-bold text-[oklch(0.97_0.012_85)] drop-shadow-[0_1px_6px_oklch(0.1_0.02_70/0.68)]">{glyph}</span>
     </span>
   );
 
@@ -45,7 +46,7 @@ export function MiniPoster({
         className
       )}
       style={{
-        background: `linear-gradient(145deg, color-mix(in oklch, ${title.cover[0]} 88%, oklch(0.24 0.012 66)), color-mix(in oklch, ${title.cover[1]} 82%, oklch(0.15 0.008 70)))`,
+        background: buildSafeCoverBackground({ cover: title.cover, genres: title.genres, angleDeg: 145 }),
       }}
     >
       {hasRenderableCover && title.coverImage ? (

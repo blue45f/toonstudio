@@ -1,6 +1,7 @@
 import { useStudioFilterTargetDescription, type StudioFilterTargetKind } from "./studio-filter-target-presentation";
 import { ChevronDown, Clock3, Search, SlidersHorizontal, Star, X } from "lucide-react";
 import { StudioFilterCompareAndQuickBar } from "./StudioFilterCompareAndQuickBar";
+import { StudioFilterFocusPad, StudioFilterSeedButton } from "./StudioFilterSeedAndCenterControls";
 import { useStudioFilterDraftHistory } from "./useStudioFilterDraftHistory";
 import { StudioFilterCanvasScrubHint } from "./StudioFilterCanvasScrubHint";
 import { useStudioFilterCanvasScrub } from "./useStudioFilterCanvasScrub";
@@ -318,8 +319,25 @@ function FilterPackControls({ draft, onChange }: FilterPackControlsProps): React
   const setValue = (key: string, value: number | string) => {
     onChange({ ...draft.values, [key]: value });
   };
+  const xParam = def.params.find((p) => p.key === "focusCenterX" || p.key === "centerX");
+  const yParam = def.params.find((p) => p.key === "focusCenterY" || p.key === "centerY");
+  const padX = xParam
+    ? (typeof draft.values[xParam.key] === "number" ? Number(draft.values[xParam.key]) : Number(def.defaults[xParam.key]))
+    : 50;
+  const padY = yParam
+    ? (typeof draft.values[yParam.key] === "number" ? Number(draft.values[yParam.key]) : Number(def.defaults[yParam.key]))
+    : 50;
   return (
     <>
+      {xParam && yParam ? (
+        <StudioFilterFocusPad
+          label="중심·초점 위치"
+          ariaLabel="필터 중심 위치 지정"
+          xRatio={padX / 100}
+          yRatio={padY / 100}
+          onSelectRatio={(rx, ry) => onChange({ ...draft.values, [xParam.key]: Math.round(rx * 100), [yParam.key]: Math.round(ry * 100) })}
+        />
+      ) : null}
       {def.params.map((param, index) => {
         if (param.control === "color") {
           const raw = draft.values[param.key];
@@ -336,6 +354,17 @@ function FilterPackControls({ draft, onChange }: FilterPackControlsProps): React
         }
         const raw = draft.values[param.key];
         const fallback = def.defaults[param.key];
+        const numVal = typeof raw === "number" ? raw : Number(fallback);
+        if (param.key === "seed") {
+          return (
+            <StudioFilterSeedButton
+              key={param.key}
+              seed={Math.round(numVal)}
+              maxSeed={10_000}
+              onReshuffle={(nextSeed) => setValue(param.key, nextSeed)}
+            />
+          );
+        }
         return (
           <NumberControl
             key={param.key}
@@ -344,7 +373,7 @@ function FilterPackControls({ draft, onChange }: FilterPackControlsProps): React
             max={param.max}
             step={param.step ?? 1}
             {...(param.suffix ? { suffix: param.suffix } : {})}
-            value={typeof raw === "number" ? raw : Number(fallback)}
+            value={numVal}
             autofocus={index === 0}
             onChange={(value) => setValue(param.key, value)}
           />
@@ -1385,7 +1414,7 @@ export function StudioFilterDialog({
                     className="rounded-lg border border-line bg-card/70 px-3 py-2 text-xs leading-relaxed text-fg-3"
                   >
                     가장자리는 반복 없이 고정해 빈 틈을 막고, 투명도는 원본 그대로
-                    보존해요. 같은 시드는 언제나 같은 결과를 만들어요.
+                    보존해요. 같은 무늬 번호에서는 언제나 같은 결과를 만들어요.
                   </p>
                 ) : null}
                 <FilterPackControls
@@ -1396,88 +1425,28 @@ export function StudioFilterDialog({
             ) : null}
 
             {draft.kind === "gaussian-blur" ? (
-              <NumberControl
-                label="반지름"
-                min={1}
-                max={40}
-                value={draft.radius}
-                suffix="px"
-                autofocus
-                onChange={(radius) => setDraft({ ...draft, radius })}
-              />
+              <NumberControl label="반지름" min={1} max={40} value={draft.radius} suffix="px" autofocus onChange={(radius) => setDraft({ ...draft, radius })} />
             ) : null}
 
             {draft.kind === "motion-blur" ? (
               <>
-                <NumberControl
-                  label="거리"
-                  min={1}
-                  max={40}
-                  value={draft.distance}
-                  suffix="px"
-                  autofocus
-                  onChange={(distance) => setDraft({ ...draft, distance })}
-                />
-                <NumberControl
-                  label="각도"
-                  min={-180}
-                  max={180}
-                  value={draft.angle}
-                  suffix="°"
-                  onChange={(angle) => setDraft({ ...draft, angle })}
-                />
+                <NumberControl label="거리" min={1} max={40} value={draft.distance} suffix="px" autofocus onChange={(distance) => setDraft({ ...draft, distance })} />
+                <NumberControl label="각도" min={-180} max={180} value={draft.angle} suffix="°" onChange={(angle) => setDraft({ ...draft, angle })} />
               </>
             ) : null}
 
             {draft.kind === "hue-saturation-brightness" ? (
               <>
-                <NumberControl
-                  label="색조"
-                  min={-180}
-                  max={180}
-                  value={draft.hue}
-                  suffix="°"
-                  autofocus
-                  onChange={(hue) => setDraft({ ...draft, hue })}
-                />
-                <NumberControl
-                  label="채도"
-                  min={-100}
-                  max={100}
-                  value={draft.saturation}
-                  suffix="%"
-                  onChange={(saturation) => setDraft({ ...draft, saturation })}
-                />
-                <NumberControl
-                  label="밝기/명도"
-                  min={-80}
-                  max={80}
-                  value={draft.brightness}
-                  suffix="%"
-                  onChange={(brightness) => setDraft({ ...draft, brightness })}
-                />
+                <NumberControl label="색조" min={-180} max={180} value={draft.hue} suffix="°" autofocus onChange={(hue) => setDraft({ ...draft, hue })} />
+                <NumberControl label="채도" min={-100} max={100} value={draft.saturation} suffix="%" onChange={(saturation) => setDraft({ ...draft, saturation })} />
+                <NumberControl label="밝기/명도" min={-80} max={80} value={draft.brightness} suffix="%" onChange={(brightness) => setDraft({ ...draft, brightness })} />
               </>
             ) : null}
 
             {draft.kind === "brightness-contrast" ? (
               <>
-                <NumberControl
-                  label="명도"
-                  min={-80}
-                  max={80}
-                  value={draft.brightness}
-                  suffix="%"
-                  autofocus
-                  onChange={(brightness) => setDraft({ ...draft, brightness })}
-                />
-                <NumberControl
-                  label="대비"
-                  min={-80}
-                  max={80}
-                  value={draft.contrast}
-                  suffix="%"
-                  onChange={(contrast) => setDraft({ ...draft, contrast })}
-                />
+                <NumberControl label="명도" min={-80} max={80} value={draft.brightness} suffix="%" autofocus onChange={(brightness) => setDraft({ ...draft, brightness })} />
+                <NumberControl label="대비" min={-80} max={80} value={draft.contrast} suffix="%" onChange={(contrast) => setDraft({ ...draft, contrast })} />
               </>
             ) : null}
 

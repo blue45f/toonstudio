@@ -1,7 +1,5 @@
 /**
- * 숨고(Soomgo `/search/pro`, `/profile` 즉시 견적 매칭 퍼널) +
- * 위시켓(Wishket `wishket_utility.js`, `wishket-multiselect.js` 과업 범위·표준계약서 명세 빌더) +
- * 크몽(Kmong 원본 파일·상업적 이용권 패키지) 역공학 내재화 순수 모델.
+ * 웹툰 공정별 즉시 견적 요청·파트너 매칭 및 표준계약 과업 명세 산출 모델.
  */
 
 export type WebtoonQuoteProcessRole = "ink" | "color" | "background" | "story" | "lettering";

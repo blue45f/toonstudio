@@ -17,28 +17,28 @@ import type { StudioBrushEngineProgramSet } from "./studio-brush-engine-program-
 import type { StudioBrushSnapshot } from "./studio-brush-library";
 
 const FIELDS = [
-  { key: "friction", label: "접촉 마찰", min: 0, max: 1, step: 0.01 },
-  { key: "absorbency", label: "흡수율", min: 0, max: 1, step: 0.01 },
-  { key: "edgeDarkening", label: "가장자리 농축", min: 0, max: 1, step: 0.01 },
-  { key: "plasticity", label: "물감 소성", min: 0, max: 1, step: 0.01 },
-  { key: "gravity", label: "중력", min: -1, max: 1, step: 0.01 },
+  { key: "friction", label: "붓 저항감(마찰)", hint: "높을수록 종이 위에서 붓이 미끄러지지 않고 걸리는 느낌이 나요", min: 0, max: 1, step: 0.01 },
+  { key: "absorbency", label: "종이 스며듦(흡수율)", hint: "높을수록 물감이 종이에 빠르게 스며들어 번짐이 줄어들어요", min: 0, max: 1, step: 0.01 },
+  { key: "edgeDarkening", label: "테두리 물감 모임", hint: "수채 물감이 마르며 가장자리에 진한 띠가 남는 정도예요", min: 0, max: 1, step: 0.01 },
+  { key: "plasticity", label: "물감 굳기(형태 유지)", hint: "물감이 흐르지 않고 칠한 모양 그대로 버티는 힘이에요", min: 0, max: 1, step: 0.01 },
+  { key: "gravity", label: "중력 방향·강도", hint: "젖은 물감이 아래나 위로 흘러내리는 정도예요", min: -1, max: 1, step: 0.01 },
 
-  { key: "flow", label: "도포 유량", min: 0, max: 1, step: 0.01 },
-  { key: "spacing", label: "접촉 간격", min: 0.01, max: 4, step: 0.01 },
-  { key: "surfaceTooth", label: "종이 요철", min: 0, max: 1, step: 0.01 },
-  { key: "granulation", label: "안료 과립", min: 0, max: 1, step: 0.01 },
-  { key: "reservoir", label: "안료 저장량", min: 0, max: 1, step: 0.01 },
-  { key: "pickup", label: "안료 보충·혼합", min: 0, max: 1, step: 0.01 },
-  { key: "viscosity", label: "점도", min: 0, max: 1, step: 0.01 },
-  { key: "wetness", label: "수분", min: 0, max: 1, step: 0.01 },
-  { key: "diffusion", label: "번짐", min: 0, max: 1, step: 0.01 },
-  { key: "relief", label: "물감 능선", min: 0, max: 1, step: 0.01 },
-  { key: "bristleStrands", label: "붓털 수", min: 8, max: 128, step: 8 },
-  { key: "particleCount", label: "입자 수", min: 16, max: 3240, step: 16 },
-  { key: "reactionRate", label: "가지 성장", min: 0, max: 1, step: 0.01 },
-  { key: "patternDensity", label: "문양 밀도", min: 0, max: 1, step: 0.01 },
-  { key: "patternScale", label: "문양 크기", min: 0.1, max: 4, step: 0.01 },
-  { key: "patternJitter", label: "흩어짐", min: 0, max: 1, step: 0.01 },
+  { key: "flow", label: "도포 유량", hint: "한 번 칠할 때 묻어 나오는 물감의 양이에요", min: 0, max: 1, step: 0.01 },
+  { key: "spacing", label: "찍힘 간격", hint: "펜촉이 찍히는 거리예요. 낮을수록 선이 매끈하게 이어져요", min: 0.01, max: 4, step: 0.01 },
+  { key: "surfaceTooth", label: "종이 결 거칠기", hint: "높을수록 거친 종이의 오돌토돌한 결이 선에 남아요", min: 0, max: 1, step: 0.01 },
+  { key: "granulation", label: "물감 알갱이 가라앉기", hint: "종이 골짜기에 안료 입자가 고여 오톨도톨해지는 효과예요", min: 0, max: 1, step: 0.01 },
+  { key: "reservoir", label: "붓에 머금은 물감량", hint: "한 번에 길게 칠할 수 있는 물감 양이에요", min: 0, max: 1, step: 0.01 },
+  { key: "pickup", label: "바닥색 섞임·보충", hint: "칠하면서 바닥 색과 자연스럽게 섞이는 정도예요", min: 0, max: 1, step: 0.01 },
+  { key: "viscosity", label: "물감 되직함(점도)", hint: "높을수록 꾸덕한 유화처럼, 낮을수록 묽은 수채처럼 퍼져요", min: 0, max: 1, step: 0.01 },
+  { key: "wetness", label: "물기(수분)", hint: "높을수록 물감이 촉촉하게 번지고 색이 부드럽게 섞여요", min: 0, max: 1, step: 0.01 },
+  { key: "diffusion", label: "번짐", hint: "물기가 종이 위로 번져 나가는 범위예요", min: 0, max: 1, step: 0.01 },
+  { key: "relief", label: "물감 두께감(입체)", hint: "물감 능선에 빛과 그림자가 생겨 도톰하게 보여요", min: 0, max: 1, step: 0.01 },
+  { key: "bristleStrands", label: "붓털 수", hint: "붓을 구성하는 털 가닥 수로 붓결 자국을 정해요", min: 8, max: 128, step: 8 },
+  { key: "particleCount", label: "입자 수", hint: "뿌려지는 물감·가루 입자 개수예요", min: 16, max: 3240, step: 16 },
+  { key: "reactionRate", label: "번짐 가지 속도", hint: "물감이 종이 결을 따라 가느다랗게 퍼지는 속도예요", min: 0, max: 1, step: 0.01 },
+  { key: "patternDensity", label: "문양 촘촘함", hint: "무늬가 채워지는 밀도예요", min: 0, max: 1, step: 0.01 },
+  { key: "patternScale", label: "문양 크기", hint: "반복되는 무늬의 크기예요", min: 0.1, max: 4, step: 0.01 },
+  { key: "patternJitter", label: "흩어짐", hint: "무늬가 규칙에서 벗어나 자연스럽게 섞이는 정도예요", min: 0, max: 1, step: 0.01 },
 ] as const;
 
 function materialLabel(material: BrushStudioV6MaterialConfig): string {
@@ -90,14 +90,20 @@ export function StudioMaterialBrushControls({ material, programSet, currentSnaps
     </div>
     <StudioBrushTopologyControls material={material} onChange={(next) => onChange({ ...programSet, material: next })} />
     <div className="space-y-2">
-      {fields.map((field) => <div key={field.key} className="block rounded-xl border border-line bg-card/55 px-3 py-2">
-        <div className="flex justify-between gap-3 text-xs font-semibold text-fg-2"><label htmlFor={`${instanceId}-${field.key}`}>{field.label}</label><span className="tabular-nums">{material.tuning[field.key]}</span></div>
-        <input id={`${instanceId}-${field.key}`} type="range" min={field.min} max={field.max} step={field.step} value={material.tuning[field.key]}
-          onChange={(event) => {
-            const next = normalizeBrushStudioV6MaterialConfig({ ...material, tuning: { ...material.tuning, [field.key]: event.currentTarget.valueAsNumber } });
-            if (next) onChange({ ...programSet, material: next });
-          }} className="mt-1 min-h-8 w-full accent-accent" />
-      </div>)}
+      {fields.map((field) => {
+        const hintText = "hint" in field && typeof field.hint === "string" ? field.hint : null;
+        return (
+          <div key={field.key} className="block rounded-xl border border-line bg-card/55 px-3 py-2">
+            <div className="flex justify-between gap-3 text-xs font-semibold text-fg-2"><label htmlFor={`${instanceId}-${field.key}`}>{field.label}</label><span className="tabular-nums">{material.tuning[field.key]}</span></div>
+            <input id={`${instanceId}-${field.key}`} type="range" min={field.min} max={field.max} step={field.step} value={material.tuning[field.key]}
+              onChange={(event) => {
+                const next = normalizeBrushStudioV6MaterialConfig({ ...material, tuning: { ...material.tuning, [field.key]: event.currentTarget.valueAsNumber } });
+                if (next) onChange({ ...programSet, material: next });
+              }} className="mt-1 min-h-8 w-full accent-accent" />
+            {hintText ? <p className="mt-0.5 text-[11px] text-fg-3">{hintText}</p> : null}
+          </div>
+        );
+      })}
     </div>
     <label htmlFor={`${instanceId}-secondary`} className="flex min-h-11 items-center justify-between gap-3 text-xs font-semibold text-fg-2">혼합·문양 색
       <input id={`${instanceId}-secondary`} type="color" value={material.tuning.secondaryColor} disabled={!active.has("secondaryColor")}

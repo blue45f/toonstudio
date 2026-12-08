@@ -4,7 +4,7 @@ import {
   type Office2dTeammateDesk,
   type Office2dWorkActionKind,
 } from "./office2d-work-zones-and-hud";
-import { Office2dAvatarSvg } from "./Office2dAvatarSvg";
+import { Office2dCrewPortrait } from "./Office2dCrewPortrait";
 
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-accent";
@@ -48,12 +48,13 @@ export function Office2dCompactTeamList({
               className="flex flex-col justify-between gap-2 rounded-xl border border-line bg-panel p-3"
             >
               <div className="flex items-center gap-2.5">
-                <Office2dAvatarSvg
+                <Office2dCrewPortrait
+                  memberId={mate.memberId}
                   look={mate.look}
                   pose={mate.pose}
                   expression={mate.expression}
                   reducedMotion={reducedMotion}
-                  sizePx={44}
+                  sizePx={46}
                   label={`${mate.displayNameKo} 아바타`}
                 />
                 <div className="min-w-0 flex-1">

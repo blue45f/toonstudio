@@ -8,6 +8,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type P
 
 import { useI18n } from "@/shared/lib/i18n";
 
+import { PuppetPosePresetGlyph } from "../components/StudioVisualControlGlyphs";
 import {
   DEFAULT_MLS_ALPHA, DEFAULT_PUPPET_STAGE_HEIGHT, DEFAULT_PUPPET_STAGE_WIDTH, PUPPET_WARP_PRESETS,
   buildDeformableGridMesh, buildDemoCharacterSilhouette, computeMlsRigidDeformation,
@@ -310,16 +311,40 @@ export function PuppetWarpStudioPanel({
       </div>
 
       <div className="space-y-1.5">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-2">
-          <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-          <span>{pick("웹툰 포즈 프리셋 (4종)", "Webtoon One-Click Pose Presets")}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-fg-2">
+          <div className="flex items-center gap-1.5">
+            <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            <span>{pick("웹툰 포즈 프리셋 (4종)", "Webtoon One-Click Pose Presets")}</span>
+          </div>
+          <div className="flex items-center gap-2.5 text-[11px] font-medium text-fg-3">
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block size-2 rounded-full bg-warn" aria-hidden="true" />
+              {pick("고정 핀", "Anchor")}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block size-2 rounded-full bg-accent" aria-hidden="true" />
+              {pick("이동 · 방향", "Motion")}
+            </span>
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {PUPPET_WARP_PRESETS.map((preset) => (
-            <button key={preset.id} type="button" aria-pressed={activePreset === preset.id} data-testid={`puppet-preset-${preset.id}`} title={pick(preset.descriptionKo, preset.descriptionEn)} onClick={() => handleApplyPreset(preset.id)} className={activePreset === preset.id ? BTN_ACTIVE : BTN}>
-              {pick(preset.nameKo, preset.nameEn)}
-            </button>
-          ))}
+          {PUPPET_WARP_PRESETS.map((preset) => {
+            const isSelected = activePreset === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={isSelected}
+                data-testid={`puppet-preset-${preset.id}`}
+                title={pick(preset.descriptionKo, preset.descriptionEn)}
+                onClick={() => handleApplyPreset(preset.id)}
+                className={`${isSelected ? BTN_ACTIVE : BTN} flex-col py-2 text-center`}
+              >
+                <PuppetPosePresetGlyph presetId={preset.id} active={isSelected} />
+                <span className="leading-tight">{pick(preset.nameKo, preset.nameEn)}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

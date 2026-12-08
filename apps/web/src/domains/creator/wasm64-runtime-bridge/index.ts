@@ -102,6 +102,7 @@ export {
 } from "./studio-wasm64-drawing-tools-bridge";
 export * from "./studio-wasm64-production-drawing-bridge";
 export * from "./studio-wasm64-natural-media-bridge";
+export * from "./studio-wasm64-hotpath-accelerators";
 
 /** 확장 스위트 런타임을 동적 청크로 지연 로드한다 (`preferMemory64: true` 옵션 지원). */
 export async function loadStudioWasm64ExtendedSuite(
@@ -116,49 +117,33 @@ export {
   type StudioWasm64HotpathPanelProps,
 } from "./StudioWasm64HotpathPanel";
 
-export {
-  atrousDenoiseStepRgbaJs,
-  createFastKernelsExtFromBytes,
-  createFastKernelsExtJsFallbackRuntime,
-  FAST_KERNELS_EXT_EXPECTED_ABI,
-  FAST_KERNELS_EXT_EXPECTED_CAPS,
-  FAST_KERNELS_EXT_EXPECTED_EXT_CAPS,
-  hairlineDarkRidgeBinarizeU8Js,
-  loadFastKernelsExtRuntime,
-  STUDIO_WASM64_FAST_KERNELS_MEMORY64_URL,
-  STUDIO_WASM64_FAST_KERNELS_URL,
-  subinkAntibleedDilateU8Js,
-  type FastKernelsExtBackend,
-  type FastKernelsExtMetadata,
-  type FastKernelsExtRuntime,
-  type LoadFastKernelsExtOptions,
+export type {
+  FastKernelsExtBackend,
+  FastKernelsExtMetadata,
+  FastKernelsExtRuntime,
+  LoadFastKernelsExtOptions,
 } from "./wasm64-fast-kernels-ext-loader";
 
-export {
-  createWave2KernelsFromBytes,
-  createWave2KernelsJsFallbackRuntime,
-  foleyBiquadFrictionBlockJs,
-  loadWave2KernelsRuntime,
-  photoSketchExtractLinesJs,
-  STUDIO_WASM64_WAVE2_MEMORY64_URL,
-  STUDIO_WASM64_WAVE2_URL,
-  WAVE2_FOLEY_DEFAULT_SEED,
-  WAVE2_FOLEY_MAX_SAMPLES,
-  WAVE2_FOLEY_STATE_LEN,
-  WAVE2_KERNELS_CAP_BIT,
-  WAVE2_KERNELS_EXPECTED_ABI,
-  WAVE2_KERNELS_EXPECTED_CAPS,
-  WAVE2_KERNELS_EXPECTED_EXT_CAPS,
-  WAVE2_KERNELS_EXPECTED_WAVE2_CAPS,
-  WAVE2_PHOTO_SKETCH_MAX_RADIUS,
-  WAVE2_XPBD_MAX_ITERATIONS,
-  wetPaperCapillaryStepJs,
-  xpbdClothDistanceStepJs,
-  type LoadWave2KernelsOptions,
-  type Wave2KernelsBackend,
-  type Wave2KernelsMetadata,
-  type Wave2KernelsRuntime,
+export async function loadFastKernelsExtRuntime(
+  options?: import("./wasm64-fast-kernels-ext-loader").LoadFastKernelsExtOptions,
+): Promise<import("./wasm64-fast-kernels-ext-loader").FastKernelsExtRuntime> {
+  const mod = await import("./wasm64-fast-kernels-ext-loader");
+  return mod.loadFastKernelsExtRuntime(options);
+}
+
+export type {
+  LoadWave2KernelsOptions,
+  Wave2KernelsBackend,
+  Wave2KernelsMetadata,
+  Wave2KernelsRuntime,
 } from "./wasm64-extended-kernels-loader";
+
+export async function loadWave2KernelsRuntime(
+  options?: import("./wasm64-extended-kernels-loader").LoadWave2KernelsOptions,
+): Promise<import("./wasm64-extended-kernels-loader").Wave2KernelsRuntime> {
+  const mod = await import("./wasm64-extended-kernels-loader");
+  return mod.loadWave2KernelsRuntime(options);
+}
 
 export {
   createPersistentWasmTilePoolFromCoreBytes,

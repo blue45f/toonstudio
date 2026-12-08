@@ -1,10 +1,13 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { studioRoutePath } from "../studio-route-registry";
 import type { useStudioCollaborationSpaceTarget } from "./use-studio-collaboration-space-target";
 
-const LivePanel = lazy(() => import("../live/StudioLiveCollaborationPanel")
-  .then((module) => ({ default: module.StudioLiveCollaborationPanel })));
+const LivePanel = lazyRetry(
+  () => import("../live/StudioLiveCollaborationPanel")
+    .then((module) => ({ default: module.StudioLiveCollaborationPanel })),
+  "StudioLiveCollaborationPanel",
+);
 
 const CreatorSuperpowersPanel = lazyRetry(
   () => import("../creator-superpowers/StudioCreatorSuperpowersPanel")

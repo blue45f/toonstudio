@@ -52,14 +52,15 @@ export function readHostAvailableMemoryBytes({
 }
 
 function parseNodeOptionsHeapMb(value = "") {
-  let highest = null;
+  let last = null;
   for (const match of String(value).matchAll(/(?:^|\s)--max[-_]old[-_]space[-_]size(?:=|\s+)(\d+)/gu)) {
     const parsed = Number(match[1]);
-    if (Number.isSafeInteger(parsed) && parsed >= MIN_SAFE_HEAP_MB) {
-      highest = highest === null ? parsed : Math.max(highest, parsed);
+    if (Number.isSafeInteger(parsed) && parsed >= 0) {
+      // Node의 단일 값 옵션은 같은 플래그를 반복하면 마지막 값을 사용한다.
+      last = parsed;
     }
   }
-  return highest;
+  return last;
 }
 
 export function clampHeapToFreeMemory(desiredHeapMb, desiredMaxBytes, freeMemoryBytes) {

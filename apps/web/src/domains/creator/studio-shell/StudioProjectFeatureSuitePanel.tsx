@@ -292,7 +292,7 @@ function StorySuite({
       {showPlanner ? (
         <FeatureCard
           icon={FileText}
-          eyebrow="STORYBOARD"
+          eyebrow={bt("컷 계획", "STORYBOARD")}
           title={bt("대본에서 컷 계획 만들기", "Plan panels from story beats")}
           description={bt("장면의 목적과 대사를 입력하면 샷 크기·카메라·말풍선 여백·스크롤 간격을 제안해요. 원고는 자동으로 변경하지 않아요.", "Story beats produce shot, camera, dialogue-space and scroll-gap suggestions without changing the manuscript.")}
         >
@@ -341,7 +341,7 @@ function StorySuite({
       {showContinuity ? (
         <FeatureCard
           icon={Workflow}
-          eyebrow="CONTINUITY"
+          eyebrow={bt("설정 일관성", "CONTINUITY")}
           title={bt("설정과 장면 연결 확인", "Check story continuity")}
           description={bt("캐릭터 의상·외형·부상·소품·알고 있는 정보·장소가 장면 사이에서 설명 없이 바뀌는지 검사해요.", "Detect unexplained changes in costume, appearance, injuries, props, knowledge and location.")}
         >

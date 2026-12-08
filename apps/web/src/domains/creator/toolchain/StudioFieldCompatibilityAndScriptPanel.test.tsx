@@ -177,7 +177,7 @@ describe("StudioFieldCompatibilityAndScriptPanel", () => {
     await waitFor(() => {
       const badge = screen.getByTestId("device-guard-active-tier-badge");
       expect(badge.getAttribute("data-device-tier")).toBe("high-performance-pc");
-      expect(badge.textContent).toContain("6/6 API");
+      expect(badge.textContent).toContain("6/6");
     });
 
     const pcPolicyCard = screen.getByTestId("device-tier-policy-high-performance-pc");

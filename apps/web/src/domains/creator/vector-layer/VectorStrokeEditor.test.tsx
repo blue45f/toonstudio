@@ -132,6 +132,27 @@ describe("VectorStrokeEditor", () => {
     ).toBeTruthy();
   });
 
+  it("벡터 교차점 지우개 3종 시각 카드와 실시간 가변 폭 브러시 리본 SVG가 슬라이더에 반응한다", () => {
+    const { container } = renderEditor("s1");
+
+    for (const mode of ["intersection", "touched", "whole"] as const) {
+      const btn = screen.getByTestId(`vector-eraser-mode-${mode}`);
+      expect(btn.querySelector(`svg[data-visual-glyph="vector-eraser-${mode}"]`)?.getAttribute("aria-hidden")).toBe("true");
+    }
+    fireEvent.click(screen.getByTestId("vector-eraser-mode-whole"));
+    expect(screen.getByTestId("vector-eraser-mode-whole").getAttribute("aria-pressed")).toBe("true");
+
+    const widthSlider = screen.getByLabelText("선택 획 굵기 배율");
+    fireEvent.change(widthSlider, { target: { value: "2.4" } });
+    const nibSlider = screen.getByTestId("vector-nib-angle-slider");
+    fireEvent.change(nibSlider, { target: { value: "70" } });
+
+    const calligraphySvg = container.querySelector('svg[data-visual-glyph="vector-brush-ribbon-calligraphy"]');
+    expect(calligraphySvg?.getAttribute("aria-hidden")).toBe("true");
+    expect(calligraphySvg?.getAttribute("data-width-scale")).toBe("2.40");
+    expect(calligraphySvg?.getAttribute("data-nib-angle")).toBe("70");
+  });
+
   it("스트로크 목록과 브러시 모양 버튼에서 화살표 키 Roving Tabindex 탐색이 동작한다", () => {
     const { handlers } = renderEditor("s1");
     const strokeButtons = screen.getAllByRole("button", { name: /획 \d/ });

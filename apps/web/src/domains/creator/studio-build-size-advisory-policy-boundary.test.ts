@@ -14,6 +14,10 @@ const viteConfigSource = readFileSync(
   new URL("../../../vite.config.ts", import.meta.url),
   "utf8",
 );
+const viteCodeSplittingSource = readFileSync(
+  new URL("../../../config/vite-code-splitting.ts", import.meta.url),
+  "utf8",
+);
 const viteManualChunksSource = readFileSync(
   new URL("../../../../../apps/web/config/vite-manual-chunks.ts", import.meta.url),
   "utf8",
@@ -82,7 +86,8 @@ describe("Studio quality-first build-size policy", () => {
     expect(bundleCheckSource).toContain(
       'const approvedBabylonRuntimeChunkName = "studio-bg3d-babylon-runtime"',
     );
-    expect(viteConfigSource).toContain('createStudioManualChunks');
+    expect(viteConfigSource).toContain("createWebCodeSplittingGroups");
+    expect(viteCodeSplittingSource).toContain("createStudioManualChunks");
     expect(viteManualChunksSource).toContain('id.includes("/node_modules/@babylonjs/")');
     expect(viteManualChunksSource).toContain(
       'id.includes("/node_modules/babylonjs-gltf2interface/")',

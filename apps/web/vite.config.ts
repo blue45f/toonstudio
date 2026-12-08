@@ -13,7 +13,7 @@ import react from "@vitejs/plugin-react";
 import { build as viteBuild, createLogger, defineConfig, type Logger, type Plugin } from "vite";
 
 import { compactBootstrapAssets } from "./config/compact-bootstrap-assets";
-import { createStudioManualChunks } from "./config/vite-manual-chunks";
+import { createWebCodeSplittingGroups } from "./config/vite-code-splitting";
 import { pigmentLicenseBoundaryPlugin } from "./config/vite-pigment-license-boundary";
 import { adminQualityEntryPlugin } from "./config/vite-admin-quality-entry";
 import { studioFoleyImportHashPlugin, studioFoleyPreloads } from "./config/vite-studio-foley-preload";
@@ -93,6 +93,17 @@ const INITIAL_ICON_MODULES = new Set([
   "store",
   "trending-up",
   "user-round-pen",
+  "badge-check",
+  "bell-ring",
+  "circle-exclamation-point",
+  "cloud-upload",
+  "file-check-corner",
+  "laptop",
+  "map",
+  "refresh-cw",
+  "rotate-ccw-clock",
+  "wifi-off",
+  "x",
   "user-round",
   "workflow",
 
@@ -765,11 +776,9 @@ export default defineConfig(({ command, mode, isPreview }) => ({
       // without changing chunk ownership, lazy boundaries or property side-effect assumptions.
       optimization: { inlineConst: { mode: "all" } },
       output: {
-        manualChunks: createStudioManualChunks({
-          isInitialIconModule,
-          isStudioCoreIconModule,
-          isStudioWorkspaceIconModule,
-        }),
+        codeSplitting: {
+          groups: createWebCodeSplittingGroups({ isInitialIconModule, isStudioCoreIconModule, isStudioWorkspaceIconModule }),
+        },
       },
     },
   },

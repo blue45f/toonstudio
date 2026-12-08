@@ -351,7 +351,7 @@ export function StudioHokusaiNaturalMediaInspectorSection({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-xs font-bold text-fg">
-            Hokusai 자연매체 · 실험적
+            자연매체 붓질 변환 · 실험 기능
           </span>
           <span className="block truncate text-xs text-fg-3">
             선택 선화 → 연필 · 목탄 · 오일 · 붓 · 마커
@@ -546,7 +546,7 @@ export function StudioHokusaiNaturalMediaInspectorSection({
               <span className="mt-1 flex gap-1.5">
                 <input
                   type="color"
-                  aria-label="Hokusai 안료 색상"
+                  aria-label="변환 물감 색상"
                   value={COLOR_PATTERN.test(color) ? color : "#202124"}
                   disabled={controlsDisabled}
                   onChange={(event) => setColor(event.currentTarget.value)}
@@ -554,7 +554,7 @@ export function StudioHokusaiNaturalMediaInspectorSection({
                 />
                 <input
                   type="text"
-                  aria-label="Hokusai 안료 색상 코드"
+                  aria-label="변환 물감 색상 코드"
                   value={color}
                   maxLength={7}
                   disabled={controlsDisabled}
@@ -622,7 +622,7 @@ export function StudioHokusaiNaturalMediaInspectorSection({
               ?? message
               ?? disabledReason
               ?? capabilityMessage
-              ?? "Hokusai WASM 기능을 확인한 뒤 선택한 획을 변환할 수 있어요."}
+              ?? "자연매체 변환 엔진 준비를 확인한 뒤 선택한 획을 바꿀 수 있어요."}
           </p>
 
           <div className="flex gap-2">

@@ -601,6 +601,7 @@ export interface StudioWasm64ExtendedSuiteRuntime {
   readonly renderFoleyBiquadBlock: (input: WasmFoleyBiquadInput) => WasmFoleyBiquadResult;
   readonly wave5: import("./wasm64-extended-suite-production-drawing").ExtendedWave5Ops;
   readonly naturalMedia: import("./wasm64-extended-suite-natural-media").ExtendedNaturalMediaOps;
+  readonly virtualSpaceSim: import("./wasm64-extended-suite-virtual-space").ExtendedVirtualSpaceOps;
   readonly getRawExports?: () => WebAssembly.Exports;
   readonly dispose: () => void;
 }

@@ -22,6 +22,11 @@ import {
 } from "../studio-living-ink-fluid-reference";
 import { STUDIO_WET_INK_INKWASH_DISPLAY } from "./studio-wet-ink-field";
 import type { StudioWetInkTileUpload } from "./studio-wet-ink-field";
+import {
+  isStudioInkwashVelocityZero,
+  rasterizeInkwashDisplayRgba,
+  stepZeroVelocityInkwashFluid,
+} from "./studio-inkwash-fluid-fast-step";
 
 export const STUDIO_INKWASH_FLUID_VERSION = "inkwash-fluid-v1" as const;
 /** InkWash §04: fresh pen ink lays a faint wetness so a following wash can catch it. */
@@ -651,6 +656,16 @@ export function stepStudioInkwashFluid(
   region?: StudioLivingInkFluidReferenceRegion,
 ): Readonly<{ divergenceBefore: number; divergenceAfter: number }> {
   const count = Math.max(0, Math.floor(steps));
+  if (count === 0) {
+    const d = studioLivingInkReferenceDivergenceL2(session.fluid);
+    return { divergenceBefore: d, divergenceAfter: d };
+  }
+  if (isStudioInkwashVelocityZero(session.fluid.velocity)) {
+    stepZeroVelocityInkwashFluid(session.fluid, count, params, region);
+    session.simulationStep += count;
+    session.revision += 1;
+    return { divergenceBefore: 0, divergenceAfter: 0 };
+  }
   let before = studioLivingInkReferenceDivergenceL2(session.fluid);
   let after = before;
   for (let step = 0; step < count; step += 1) {
@@ -659,7 +674,7 @@ export function stepStudioInkwashFluid(
     after = result.divergenceAfter;
     session.simulationStep += 1;
   }
-  if (count > 0) session.revision += 1;
+  session.revision += 1;
   return { divergenceBefore: before, divergenceAfter: after };
 }
 
@@ -723,11 +738,6 @@ export function readStudioInkwashFluidCell(
   };
 }
 
-function clampByte(value: number): number {
-  if (!Number.isFinite(value) || value <= 0) return 0;
-  return value >= 255 ? 255 : Math.round(value);
-}
-
 /**
  * InkWash §08 Beer–Lambert display: `paper * exp(-density * strength)`.
  * Overlaps add density (multiply transmittance) instead of clipping to gray-mud alpha-over.
@@ -744,47 +754,29 @@ export function resolveStudioInkwashFluidDisplay(
   const { fluid, fixed } = session;
   const { width, height, pigment, wet } = fluid;
   const clip = options?.clip;
-  const x0 = clip
-    ? Math.max(0, Math.floor(clip.x))
-    : 0;
-  const y0 = clip
-    ? Math.max(0, Math.floor(clip.y))
-    : 0;
-  const x1 = clip
-    ? Math.min(width, Math.ceil(clip.x + clip.width))
-    : width;
-  const y1 = clip
-    ? Math.min(height, Math.ceil(clip.y + clip.height))
-    : height;
+  const x0 = clip ? Math.max(0, Math.floor(clip.x)) : 0;
+  const y0 = clip ? Math.max(0, Math.floor(clip.y)) : 0;
+  const x1 = clip ? Math.min(width, Math.ceil(clip.x + clip.width)) : width;
+  const y1 = clip ? Math.min(height, Math.ceil(clip.y + clip.height)) : height;
   const outW = Math.max(1, x1 - x0);
   const outH = Math.max(1, y1 - y0);
-  const rgba = new Uint8ClampedArray(outW * outH * 4);
-  const strength = STUDIO_WET_INK_INKWASH_DISPLAY.beerLambertStrength;
-  const sheen = STUDIO_WET_INK_INKWASH_DISPLAY.wetSheen;
   const { lo, hi } = STUDIO_WET_INK_INKWASH_DISPLAY.wetSheenGate;
-  for (let y = 0; y < outH; y += 1) {
-    const srcY = y0 + y;
-    if (srcY < 0 || srcY >= height) continue;
-    for (let x = 0; x < outW; x += 1) {
-      const srcX = x0 + x;
-      if (srcX < 0 || srcX >= width) continue;
-      const index = srcY * width + srcX;
-      const base = index * 4;
-      const dest = (y * outW + x) * 4;
-      const densityR = (pigment[base] ?? 0) + (fixed[base] ?? 0);
-      const densityG = (pigment[base + 1] ?? 0) + (fixed[base + 1] ?? 0);
-      const densityB = (pigment[base + 2] ?? 0) + (fixed[base + 2] ?? 0);
-      const wetness = wet[index] ?? 0;
-      const wetGate = clamp01((wetness - lo) / Math.max(1e-8, hi - lo));
-      const transR = Math.exp(-densityR * strength) * (1 - wetGate * sheen.r);
-      const transG = Math.exp(-densityG * strength) * (1 - wetGate * sheen.g);
-      const transB = Math.exp(-densityB * strength) * (1 - wetGate * sheen.b);
-      rgba[dest] = clampByte(PAPER.r * transR * 255);
-      rgba[dest + 1] = clampByte(PAPER.g * transG * 255);
-      rgba[dest + 2] = clampByte(PAPER.b * transB * 255);
-      rgba[dest + 3] = clampByte((1 - Math.min(transR, transG, transB)) * 255);
-    }
-  }
+  const rgba = rasterizeInkwashDisplayRgba(
+    width,
+    height,
+    x0,
+    y0,
+    outW,
+    outH,
+    pigment,
+    fixed,
+    wet,
+    PAPER,
+    STUDIO_WET_INK_INKWASH_DISPLAY.beerLambertStrength,
+    STUDIO_WET_INK_INKWASH_DISPLAY.wetSheen,
+    lo,
+    hi,
+  );
   return {
     tileX: 0,
     tileY: 0,
@@ -797,22 +789,24 @@ export function resolveStudioInkwashFluidDisplay(
   };
 }
 
-export function studioInkwashFluidDigest(session: StudioInkwashFluidSession): string {
-  let hash = HASH_OFFSET;
-  const bytes = new Uint8Array(4);
-  const view = new DataView(bytes.buffer);
-  const feed = (value: number): void => {
-    view.setFloat32(0, Math.fround(value), false);
-    for (const byte of bytes) hash = Math.imul(hash ^ byte, HASH_PRIME) >>> 0;
-  };
-  feed(session.simulationStep);
-  feed(session.revision);
-  const { fluid, fixed } = session;
-  for (let index = 0; index < fluid.wet.length; index += 8) feed(fluid.wet[index] ?? 0);
-  for (let index = 0; index < fluid.pigment.length; index += 16) {
-    feed(fluid.pigment[index] ?? 0);
+const D_F32 = new Float32Array(1), D_U32 = new Uint32Array(D_F32.buffer), D_BE = new Uint8Array(D_F32.buffer);
+const D_LE = new Uint16Array(new Uint8Array([1, 0]).buffer)[0] === 1;
+const feedDigest = (hash: number, value: number): number => {
+  D_F32[0] = value;
+  if (!D_LE) {
+    let n = hash | 0;
+    for (let b = 0; b < 4; b += 1) n = Math.imul(n ^ D_BE[b]!, HASH_PRIME);
+    return n >>> 0;
   }
-  for (let index = 0; index < fixed.length; index += 16) feed(fixed[index] ?? 0);
+  const bits = D_U32[0]!, n = Math.imul(Math.imul(hash ^ (bits >>> 24), HASH_PRIME) ^ ((bits >>> 16) & 0xff), HASH_PRIME);
+  return Math.imul(Math.imul(n ^ ((bits >>> 8) & 0xff), HASH_PRIME) ^ (bits & 0xff), HASH_PRIME) >>> 0;
+};
+export function studioInkwashFluidDigest(session: StudioInkwashFluidSession): string {
+  let hash = feedDigest(feedDigest(HASH_OFFSET, session.simulationStep), session.revision);
+  const { fluid, fixed } = session;
+  for (let i = 0; i < fluid.wet.length; i += 8) hash = feedDigest(hash, fluid.wet[i] ?? 0);
+  for (let i = 0; i < fluid.pigment.length; i += 16) hash = feedDigest(hash, fluid.pigment[i] ?? 0);
+  for (let i = 0; i < fixed.length; i += 16) hash = feedDigest(hash, fixed[i] ?? 0);
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
 

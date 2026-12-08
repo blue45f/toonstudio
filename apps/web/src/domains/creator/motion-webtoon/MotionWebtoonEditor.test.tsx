@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
 import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
 import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
 import { buildThreeCutStoryboardSeedPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
@@ -30,6 +31,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useI18n.setState({ lang: "ko" });
   vi.restoreAllMocks();
 });
 
@@ -209,5 +211,80 @@ describe("MotionWebtoonEditor", () => {
     expect(latest.cuts[0]?.bgm.duckingDb).toBe(-6);
     expect(latest.cuts[0]?.sfxCues).toEqual([{ kind: "impact", atSeconds: 0.06 }]);
     expect(screen.getByTestId("mw-player-audio-cue-meta").textContent).toContain("-6dB · SFX 1");
+  });
+
+  it("Living Panel 궤적 프리셋을 선택하면 cut.direction.livingPreset에 반영되고 부분 리테이크 마스크 UI를 연다", () => {
+    const onChange = vi.fn();
+    const initial: MotionEpisode = {
+      id: "ep-trajectory-ctrl",
+      titleKo: "궤적 리테이크 회차",
+      titleEn: "Trajectory Retake Episode",
+      characters: [{ id: "char-1", nameKo: "주인공", nameEn: "Hero", presetId: "narrator" }],
+      cuts: [
+        {
+          id: "cut-1",
+          imageUrl: "data:image/png;base64,YQ==",
+          altKo: "컷 1",
+          altEn: "Cut 1",
+          direction: { cameraMove: "static", durationSeconds: 4, intensity: 0.5 },
+          transitionIn: "cut",
+          bgm: { sceneMood: "daily", crossfadeSeconds: 1 },
+          dialogues: [],
+        },
+      ],
+    };
+
+    render(<MotionWebtoonEditor initialEpisode={initial} onChange={onChange} />);
+
+    fireEvent.change(screen.getByLabelText("Living Panel 궤적 프리셋"), {
+      target: { value: "hair-breeze" },
+    });
+    const latest = onChange.mock.calls.at(-1)?.[0] as MotionEpisode;
+    expect(latest.cuts[0]?.direction.livingPreset).toBe("hair-breeze");
+    expect(screen.getByTestId("motion-living-preset-summary").textContent).toContain("프레임");
+
+    fireEvent.click(screen.getByRole("button", { name: /선택 컷 부분 수정/u }));
+    expect(screen.getByTestId("motion-inline-retake-workspace")).toBeTruthy();
+  });
+
+  it("카메라 무브·전환 효과 시각 SVG 카드 클릭 시 컷 연출이 즉시 동기화되고 영문 모드에서 한글 문자열이 남지 않는다", () => {
+    const onChange = vi.fn();
+    const initial: MotionEpisode = {
+      id: "ep-visual-cards",
+      titleKo: "Visual Episode",
+      titleEn: "Visual Episode",
+      characters: [{ id: "char-1", nameKo: "Hero", nameEn: "Hero", presetId: "narrator" }],
+      cuts: [
+        {
+          id: "cut-1",
+          imageUrl: "data:image/png;base64,YQ==",
+          altKo: "Cut 1",
+          altEn: "Cut 1",
+          direction: { cameraMove: "zoom-in", durationSeconds: 5, intensity: 0.5 },
+          transitionIn: "cut",
+          bgm: { sceneMood: "daily", crossfadeSeconds: 1 },
+          dialogues: [],
+        },
+      ],
+    };
+
+    const { container } = render(<MotionWebtoonEditor initialEpisode={initial} onChange={onChange} />);
+    expect(screen.getByTestId("mw-camera-card-zoom-in").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("mw-transition-card-cut").getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByTestId("mw-camera-card-shake"));
+    fireEvent.click(screen.getByTestId("mw-transition-card-flash"));
+
+    const latest = onChange.mock.calls.at(-1)?.[0] as MotionEpisode;
+    expect(latest.cuts[0]?.direction.cameraMove).toBe("shake");
+    expect(latest.cuts[0]?.transitionIn).toBe("flash");
+    expect(screen.getByTestId("mw-camera-card-shake").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("mw-transition-card-flash").getAttribute("aria-pressed")).toBe("true");
+
+    act(() => {
+      useI18n.setState({ lang: "en" });
+    });
+    expect(screen.getByTestId("mw-visual-direction-picker").textContent).not.toMatch(/[가-힣]/u);
+    expect(container.querySelector(".mw-cutlist")?.textContent ?? "").not.toMatch(/[가-힣]/u);
   });
 });

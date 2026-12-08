@@ -34,7 +34,7 @@ const sampleDataset = parseResearchSnapshot(
   buildResearchSnapshot(
     sampleRecords,
     { crawledAt: "2026-06-27T03:50:38Z", sourceVersion: "test" },
-    "hash1234",
+    "0123456789abcdef",
   ),
 );
 
@@ -63,7 +63,7 @@ describe("CatalogResearchPage facet distribution CSV and 44px comparison chip", 
 
   it("serializes facet distribution CSV with UTF-8 BOM and formula neutralization", () => {
     const csv = buildCatalogFacetDistributionCsv({
-      snapshotHash: "hash1234",
+      snapshotHash: "0123456789abcdef",
       totalFiltered: 10,
       genres: [{ name: "=판타지", count: 7, share: 70 }],
       platforms: [{ name: "naver-webtoon", count: 10, share: 100 }],

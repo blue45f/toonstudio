@@ -27,11 +27,14 @@ export function BackToTop() {
 
   useEffect(() => {
     let scrollFrame: number | null = null;
-    const updateVisibility = () => setVisible(shouldShowBackToTop(
-      globalThis.scrollY,
-      document.documentElement.scrollHeight,
-      globalThis.innerHeight,
-    ));
+    const updateVisibility = () => {
+      const next = shouldShowBackToTop(
+        globalThis.scrollY,
+        document.documentElement.scrollHeight,
+        globalThis.innerHeight,
+      );
+      setVisible((current) => (current === next ? current : next));
+    };
     const onScroll = () => {
       if (scrollFrame !== null) return;
       scrollFrame = globalThis.requestAnimationFrame(() => {
@@ -41,9 +44,11 @@ export function BackToTop() {
     };
     updateVisibility(); // 초기 위치 반영(딥링크로 중간에 진입한 경우)
     globalThis.addEventListener("scroll", onScroll, { passive: true });
+    globalThis.addEventListener("resize", onScroll, { passive: true });
     return () => {
       if (scrollFrame !== null) globalThis.cancelAnimationFrame(scrollFrame);
       globalThis.removeEventListener("scroll", onScroll);
+      globalThis.removeEventListener("resize", onScroll);
     };
   }, []);
 

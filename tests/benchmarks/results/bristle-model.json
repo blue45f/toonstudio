@@ -1,12 +1,12 @@
 {
   "harness": "tests/visual/bristle-quality.test.ts",
   "model": "packages/studio-brush-platform/src/bristle-model.ts",
-  "generatedAt": "2026-09-04T09:48:33.265Z",
+  "generatedAt": "2026-12-07T15:19:42.437Z",
   "host": {
     "platform": "darwin",
     "arch": "arm64",
     "cpu": "Apple M2 Max",
-    "node": "v24.16.0"
+    "node": "v24.22.1"
   },
   "lineage": "2D reduction of WetBrush (Chen et al., SIGGRAPH Asia 2015) — concepts only, no upstream code: bristles collapse to a 1D cross-section with a spring-loaded spread, seeded clump splitting and a per-hair ink reservoir",
   "presets": {
@@ -274,43 +274,43 @@
       "rows": [
         {
           "bristleCount": 8,
-          "simOnlyP50Ms": 0.03533,
-          "withFootprintsP50Ms": 0.05821,
-          "simOnlyPerSampleUs": 0.1472,
-          "frameBudgetPct": 0.212,
-          "samplesPerFrameBudget": 113205
+          "simOnlyP50Ms": 0.03421,
+          "withFootprintsP50Ms": 0.05646,
+          "simOnlyPerSampleUs": 0.1425,
+          "frameBudgetPct": 0.205,
+          "samplesPerFrameBudget": 116928
         },
         {
           "bristleCount": 16,
-          "simOnlyP50Ms": 0.05621,
-          "withFootprintsP50Ms": 0.09225,
-          "simOnlyPerSampleUs": 0.2342,
-          "frameBudgetPct": 0.337,
-          "samplesPerFrameBudget": 71164
+          "simOnlyP50Ms": 0.05354,
+          "withFootprintsP50Ms": 0.08729,
+          "simOnlyPerSampleUs": 0.2231,
+          "frameBudgetPct": 0.321,
+          "samplesPerFrameBudget": 74707
         },
         {
           "bristleCount": 32,
-          "simOnlyP50Ms": 0.09863,
-          "withFootprintsP50Ms": 0.16883,
-          "simOnlyPerSampleUs": 0.4109,
-          "frameBudgetPct": 0.592,
-          "samplesPerFrameBudget": 40557
+          "simOnlyP50Ms": 0.09404,
+          "withFootprintsP50Ms": 0.17071,
+          "simOnlyPerSampleUs": 0.3918,
+          "frameBudgetPct": 0.564,
+          "samplesPerFrameBudget": 42534
         },
         {
           "bristleCount": 64,
-          "simOnlyP50Ms": 0.18671,
-          "withFootprintsP50Ms": 0.32654,
-          "simOnlyPerSampleUs": 0.778,
-          "frameBudgetPct": 1.12,
-          "samplesPerFrameBudget": 21423
+          "simOnlyP50Ms": 0.18346,
+          "withFootprintsP50Ms": 0.31821,
+          "simOnlyPerSampleUs": 0.7644,
+          "frameBudgetPct": 1.101,
+          "samplesPerFrameBudget": 21803
         },
         {
           "bristleCount": 128,
-          "simOnlyP50Ms": 0.37237,
-          "withFootprintsP50Ms": 0.66879,
-          "simOnlyPerSampleUs": 1.5516,
-          "frameBudgetPct": 2.234,
-          "samplesPerFrameBudget": 10741
+          "simOnlyP50Ms": 0.36846,
+          "withFootprintsP50Ms": 0.67958,
+          "simOnlyPerSampleUs": 1.5352,
+          "frameBudgetPct": 2.211,
+          "samplesPerFrameBudget": 10856
         }
       ]
     },

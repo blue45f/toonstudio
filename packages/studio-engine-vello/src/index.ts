@@ -79,3 +79,17 @@ export type {
   TextShapeCacheMetrics,
   TextShapeCacheOptions,
 } from "./text-cache";
+export {
+  layoutBalloonBatch,
+  verifySvgSafety,
+  type BalloonLayoutItemInput,
+  type BalloonLayoutItemResult,
+  type BalloonLineBox,
+  type BalloonSafeZone,
+  type BalloonShapeKind,
+  type BalloonTailAnchor,
+  type BalloonWritingMode,
+  type BatchBalloonLayoutResult,
+  type BatchProfileMetrics,
+  type SvgSafetyAuditReport,
+} from "./balloon-batch";

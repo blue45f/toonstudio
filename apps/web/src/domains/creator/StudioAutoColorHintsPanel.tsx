@@ -8,7 +8,13 @@ import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
  */
 
 import { Copy, Crosshair, Info, Loader2, Paintbrush, Compass, TriangleAlert } from "lucide-react";
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+import {
+  convertAutoColorSeedsToUnderpaintingPins,
+  requestStudioUnderpaintingOpen,
+} from "./fill/studio-underpainting-open-request";
 
 import {
   planStudioAutoColorHints,
@@ -55,6 +61,13 @@ export interface StudioAutoColorCanvasSeedHit {
 
 const controlFocusClass =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+const LazyThreeLayerUnderpaintingPanel = lazyRetry(
+  () => import("./fill/StudioUnderpaintingColorizePanel").then((m) => ({
+    default: m.StudioUnderpaintingColorizePanel,
+  })),
+  "StudioUnderpaintingColorizePanel",
+);
 
 export interface StudioAutoColorHintsPanelProps {
   /** Optional line-art pixels. When omitted, the panel plans against a demo fixture. */
@@ -201,6 +214,7 @@ export function StudioAutoColorHintsPanel({
   const [usingDemo, setUsingDemo] = useState(false);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
   const [applyStatus, setApplyStatus] = useState<string | null>(null);
+  const [showThreeLayerBridge, setShowThreeLayerBridge] = useState(false);
   const [scribbleSeeds, setScribbleSeeds] = useState<StudioAutoColorHintSeed[]>([]);
   const [activePaletteId, setActivePaletteId] = useState(
     STUDIO_AUTO_COLOR_SCRIBBLE_PALETTE[0]!.id,
@@ -430,6 +444,25 @@ export function StudioAutoColorHintsPanel({
     setCopyStatus(ok ? "요약을 클립보드에 복사했어요." : panelStatusText("studio.panelStatus.autoColorHints.copyFailed", "클립보드에 복사하지 못했어요. 요약을 직접 선택해 복사하세요."));
   }
 
+  async function openThreeLayerEngine() {
+    const sourceImage = plannedImageRef.current ?? image ?? null;
+    const { markingStrokes, characterPalettes } = convertAutoColorSeedsToUnderpaintingPins(
+      effectiveSeeds,
+      sourceImage?.width ?? 256,
+      sourceImage?.height ?? 256,
+      "CUT-01",
+    );
+    requestStudioUnderpaintingOpen({
+      cutId: "CUT-01",
+      sourceHintsSeedCount: effectiveSeeds.length,
+      image: sourceImage ? { width: sourceImage.width, height: sourceImage.height, data: new Uint8ClampedArray(sourceImage.data) } : null,
+      imageSrc,
+      markingStrokes,
+      characterPalettes,
+    });
+    setShowThreeLayerBridge((prev) => !prev);
+  }
+
   return (
     <section ref={rootRef}
       data-studio-auto-color-hints-panel="true"
@@ -562,6 +595,22 @@ export function StudioAutoColorHintsPanel({
               </>
             ) : null}
           </p>
+          <button
+            type="button"
+            data-testid="auto-color-hints-open-three-layer-btn"
+            onClick={() => void openThreeLayerEngine()}
+            className={cx("inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg hover:bg-raised", controlFocusClass)}
+          >
+            3층 A~F 분리 채색 엔진과 동기화 · {showThreeLayerBridge ? "닫기" : "열기"}
+          </button>
+          {showThreeLayerBridge ? (
+            <Suspense fallback={<div className="h-20 rounded-lg border border-line bg-panel/40" aria-busy="true" aria-label="3층 채색 도구" />}>
+              <LazyThreeLayerUnderpaintingPanel
+                activeCanvasLineartSrc={imageSrc ?? null}
+                onActivity={(msg) => setApplyStatus(msg)}
+              />
+            </Suspense>
+          ) : null}
         </div>
 
         <button
@@ -668,13 +717,8 @@ export function StudioAutoColorHintsPanel({
                       key={`rec-${rec.componentLabel}`}
                       type="button"
                       data-studio-auto-color-scribble-add="true"
-                      onClick={() =>
-                        addRecommendationSeed(rec.componentLabel, rec.seed.x, rec.seed.y)
-                      }
-                      className={cx(
-                        "inline-flex min-h-9 items-center rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-accent",
-                        controlFocusClass,
-                      )}
+                      onClick={() => addRecommendationSeed(rec.componentLabel, rec.seed.x, rec.seed.y)}
+                      className={cx("inline-flex min-h-9 items-center rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-accent", controlFocusClass)}
                     >
                       영역 #{rec.componentLabel} · {activePalette.label}
                     </button>
@@ -686,32 +730,19 @@ export function StudioAutoColorHintsPanel({
             <div className="grid gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  void copyPlan();
-                }}
-                className={cx(
-                  "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-card",
-                  controlFocusClass,
-                )}
+                onClick={() => { void copyPlan(); }}
+                className={cx("inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-card", controlFocusClass)}
               >
                 <Copy size={14} aria-hidden="true" />
                 계획 복사
               </button>
 
               {onApplyResult || onApplyNewLayer ? (
-                <div
-                  data-studio-auto-color-apply-target="true"
-                  className="space-y-2 rounded-lg border border-line bg-panel/30 p-2"
-                >
+                <div data-studio-auto-color-apply-target="true" className="space-y-2 rounded-lg border border-line bg-panel/30 p-2">
                   <p className="text-xs font-semibold text-fg-2">적용 대상</p>
-                  <div
-                    role="radiogroup"
-                    aria-label="자동 채색 적용 대상"
-                    className="grid grid-cols-2 gap-1.5"
-                  >
+                  <div role="radiogroup" aria-label="자동 채색 적용 대상" className="grid grid-cols-2 gap-1.5">
                     {STUDIO_AUTO_COLOR_APPLY_TARGET_MODES.map((mode) => {
-                      const available =
-                        mode.id === "new-paint-layer" ? Boolean(onApplyNewLayer) : Boolean(onApplyResult);
+                      const available = mode.id === "new-paint-layer" ? Boolean(onApplyNewLayer) : Boolean(onApplyResult);
                       const active = applyTargetMode === mode.id;
                       return (
                         <button
@@ -724,9 +755,7 @@ export function StudioAutoColorHintsPanel({
                           onClick={() => setApplyTargetMode(mode.id)}
                           className={cx(
                             "min-h-11 rounded-md border px-2 py-1.5 text-left text-xs font-semibold transition-colors",
-                            active
-                              ? "border-accent/50 bg-accent-soft/40 text-accent"
-                              : "border-line bg-card text-fg-2 hover:bg-raised",
+                            active ? "border-accent/50 bg-accent-soft/40 text-accent" : "border-line bg-card text-fg-2 hover:bg-raised",
                             "disabled:cursor-not-allowed disabled:opacity-40",
                             controlFocusClass,
                           )}
@@ -752,35 +781,15 @@ export function StudioAutoColorHintsPanel({
                       controlFocusClass,
                     )}
                   >
-                    {applying ? (
-                      <Loader2
-                        size={16}
-                        className="animate-spin motion-reduce:animate-none"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Paintbrush size={16} aria-hidden="true" />
-                    )}
-                    {applying
-                      ? panelStatusText("studio.panelStatus.autoColorHints.applying", "적용 중…")
-                      : applyTargetMode === "new-paint-layer"
-                        ? "새 채색 레이어에 적용"
-                        : "선택 레이어에 적용"}
+                    {applying ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Paintbrush size={16} aria-hidden="true" />}
+                    {applying ? panelStatusText("studio.panelStatus.autoColorHints.applying", "적용 중…") : applyTargetMode === "new-paint-layer" ? "새 채색 레이어에 적용" : "선택 레이어에 적용"}
                   </button>
                 </div>
               ) : null}
             </div>
 
-            {copyStatus ? (
-              <p className="text-center text-xs text-fg-3" role="status">
-                {copyStatus}
-              </p>
-            ) : null}
-            {applyStatus ? (
-              <p className="text-center text-xs text-fg-3" role="status">
-                {applyStatus}
-              </p>
-            ) : null}
+            {copyStatus ? <p className="text-center text-xs text-fg-3" role="status">{copyStatus}</p> : null}
+            {applyStatus ? <p className="text-center text-xs text-fg-3" role="status">{applyStatus}</p> : null}
           </div>
         ) : null}
       </div>

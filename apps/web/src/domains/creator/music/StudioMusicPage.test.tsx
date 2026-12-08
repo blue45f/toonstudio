@@ -327,7 +327,7 @@ describe("music workspace rendered recovery and route regression", () => {
     });
     render(<Harness />); await ready();
     const publication = await screen.findByRole("complementary", { name: "독자용 BGM 게시 연결" });
-    fireEvent.change(within(publication).getByLabelText("배포용 HTTPS MP3 URL"), {
+    fireEvent.change(within(publication).getByLabelText("연결할 보안 웹 주소 (HTTPS MP3)"), {
       target: { value: "https://cdn.example.test/work-a-opening.mp3" },
     });
     fireEvent.click(within(publication).getByRole("button", { name: "작품 독자용 BGM으로 저장" }));
@@ -430,7 +430,7 @@ describe("music workspace rendered recovery and route regression", () => {
     await waitFor(() => expect(steps()[3]?.getAttribute("aria-current")).toBe("step"));
 
     const publication = await screen.findByRole("complementary", { name: "독자용 BGM 게시 연결" });
-    fireEvent.change(within(publication).getByLabelText("배포용 HTTPS MP3 URL"), {
+    fireEvent.change(within(publication).getByLabelText("연결할 보안 웹 주소 (HTTPS MP3)"), {
       target: { value: "https://cdn.example.test/work-a-opening.mp3" },
     });
     fireEvent.click(within(publication).getByRole("button", { name: "작품 독자용 BGM으로 저장" }));

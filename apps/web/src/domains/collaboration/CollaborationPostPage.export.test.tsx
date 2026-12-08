@@ -85,7 +85,7 @@ describe("CollaborationPostPage spec export and link actions", () => {
     });
     const csv = buildCollaborationPostSpecCsv(post);
     expect(csv.startsWith("\uFEFFfield,value\r\n")).toBe(true);
-    expect(csv).toContain("title,'=SUM(10,20)");
+    expect(csv).toContain('title,"\'=SUM(10,20)"');
     expect(csv).toContain('compensation,"\'+회차 정산, 세금계산서 발행"');
   });
 

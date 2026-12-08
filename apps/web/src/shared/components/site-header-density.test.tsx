@@ -148,11 +148,11 @@ describe("단일 창작 헤더", () => {
       .toEqual(["studio", "virtual-studio", "explore", "learn"]);
     expect(within(navigation).getAllByRole("link").map((link) => link.getAttribute("href")))
       .toEqual([
-        "/studio", "/studio", "/create", "/studio/comic", "/studio/assets/characters/new", "/studio/bg3d",
+        "/studio", "/studio", "/create", "/studio/easy-comic", "/studio/comic", "/studio/assets/characters/new", "/studio/poser", "/studio/bg3d", "/studio/motion-webtoon", "/studio/storyworld",
         "/production", "/team/people", "/collaborate",
         "/studio/space",
         "/discover", "/explore", "/ranking", "/calendar",
-        "/learn", "/research", "/about/technology", "/integrations", "/devices", "/learn/classroom", "/guide",
+        "/learn", "/studio/manual", "/research", "/about/technology", "/integrations", "/devices", "/learn/classroom", "/guide",
       ]);
     // 헤더의 제작/전체 진입은 레거시 별칭(/new, /more)이 아닌 canonical 경로로 직접 연결한다.
     expect(within(navigation).getByRole("link", { name: "내 작업" }).getAttribute("href")).toBe("/studio");
@@ -212,7 +212,7 @@ describe("단일 창작 헤더", () => {
     expect(learn.getAttribute("aria-haspopup")).toBe("true");
     const learnMenu = learn.parentElement?.querySelector("ul");
     expect(Array.from(learnMenu?.querySelectorAll("a") ?? []).map((link) => link.getAttribute("href")))
-      .toEqual(["/research", "/about/technology", "/integrations", "/devices", "/learn/classroom", "/guide"]);
+      .toEqual(["/studio/manual", "/research", "/about/technology", "/integrations", "/devices", "/learn/classroom", "/guide"]);
 
     // 커뮤니티·소재 찾기 패널은 머리줄에 두지 않는다(전체 메뉴 시트의 나누기·키우기 묶음에 같은 목적지가 있다).
     expect(navigation.querySelector('a[href="/community"], a[href="/market"], a[href="/reviews"]')).toBeNull();

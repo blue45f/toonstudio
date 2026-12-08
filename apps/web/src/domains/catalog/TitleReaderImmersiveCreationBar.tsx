@@ -9,8 +9,19 @@ import Link from "@/shared/navigation/router-link";
 const bi = (ko: string, en: string) =>
   translateBilingualValueForActiveLocale("TitleReaderImmersiveCreationBar", ko, en);
 
-export function TitleReaderImmersiveCreationBar() {
+export function TitleReaderImmersiveCreationBar({
+  refWork,
+  genre,
+}: {
+  readonly refWork?: string;
+  readonly genre?: string;
+} = {}) {
   useBilingualI18nRevision();
+  const createParams = new URLSearchParams();
+  if (genre?.trim()) createParams.set("genre", genre.trim());
+  if (refWork?.trim()) createParams.set("refWork", refWork.trim());
+  const createQuery = createParams.toString();
+  const createHref = createQuery ? `/create?${createQuery}` : "/create";
 
   return (
     <details
@@ -33,7 +44,7 @@ export function TitleReaderImmersiveCreationBar() {
           {bi("공간 뷰어 체험", "Try the spatial viewer")}
         </Link>
         <Link
-          href="/create"
+          href={createHref}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-current/20 px-3 text-sm text-inherit hover:bg-reader-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <Brush size={16} aria-hidden="true" />

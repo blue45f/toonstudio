@@ -229,7 +229,7 @@ export const TOON_HQ_ROOMS: readonly ToonHqRoom[] = Object.freeze([
     descriptionKo: "검수가 끝난 회차를 예약 업로드하고 독자 반응을 확인하는 곳이에요.",
     descriptionEn: "Schedule approved episodes and watch reader response.",
     x: 40 * T, y: 24 * T, width: 9 * T, height: 9 * T, floor: "walnut", pipelineStep: 6, pipelineKo: "연재 업로드", pipelineEn: "Publish", pipelineShortKo: "연재", pipelineShortEn: "Publish",
-    action: "assistant", privacy: "public", zoneType: "studio", workMode: "focus-desk", doors: { north: 44.5 * T }, wallTone: "#ece2d4", ambient: "#fff0dc",
+    action: "review", privacy: "public", zoneType: "studio", workMode: "focus-desk", doors: { north: 44.5 * T }, wallTone: "#ece2d4", ambient: "#fff0dc",
     spawn: point(44.5 * T, 1300) }),
 ]);
 

@@ -6,7 +6,20 @@
 
 import * as THREE from "three";
 
-import type { StudioWasm64ExtendedSuiteRuntime, WasmStageCullInput } from "../../wasm64-runtime-bridge/wasm64-extended-suite-types";
+import type {
+  StudioWasm64ExtendedSuiteRuntime,
+  WasmStageCullInput,
+  WasmVerletSpringInput,
+  WasmVerletSpringResult,
+} from "../../wasm64-runtime-bridge/wasm64-extended-suite-types";
+import type {
+  WasmCcdSpineIkInput,
+  WasmCcdSpineIkResult,
+  WasmNpcCrowdSteerInput,
+  WasmNpcCrowdSteerResult,
+  WasmTwoBoneIkInput,
+  WasmTwoBoneIkResult,
+} from "../../wasm64-runtime-bridge/wasm64-extended-suite-virtual-space";
 import type { StudioThreeActorNode } from "./studio-virtual-space-three-scene";
 
 export type StudioThreeAccelBackend = "wasm64" | "js-fallback";
@@ -37,6 +50,22 @@ export interface StudioThreeOverlapResolveResult {
   readonly resolvedPairs: number;
 }
 
+export interface StudioThreeNpcSteerResult extends WasmNpcCrowdSteerResult {
+  readonly backend: StudioThreeAccelBackend;
+}
+
+export interface StudioThreeVerletResult extends WasmVerletSpringResult {
+  readonly backend: StudioThreeAccelBackend;
+}
+
+export interface StudioThreeTwoBoneIkResult extends WasmTwoBoneIkResult {
+  readonly backend: StudioThreeAccelBackend;
+}
+
+export interface StudioThreeCcdIkResult extends WasmCcdSpineIkResult {
+  readonly backend: StudioThreeAccelBackend;
+}
+
 export interface StudioThreeWasmStageAccelerator {
   warmUp(): Promise<boolean>;
   isWasmReady(): boolean;
@@ -45,6 +74,10 @@ export interface StudioThreeWasmStageAccelerator {
     spheres: Float32Array,
     options?: { readonly cellSize?: number; readonly iterations?: number; readonly relaxation?: number },
   ): StudioThreeOverlapResolveResult;
+  stepNpcCrowdSteering(input: WasmNpcCrowdSteerInput): StudioThreeNpcSteerResult;
+  stepVerletSpringChains(input: WasmVerletSpringInput): StudioThreeVerletResult;
+  solveTwoBoneIk3d(input: WasmTwoBoneIkInput): StudioThreeTwoBoneIkResult;
+  solveCcdSpineIk3d(input: WasmCcdSpineIkInput): StudioThreeCcdIkResult;
   getTelemetry(): StudioThreeAccelTelemetry;
   dispose(): void;
 }
@@ -131,6 +164,123 @@ function resolveSphereOverlapsFallback(spheres: Float32Array, iterations: number
 }
 
 /** 3D 가상 스튜디오용 비동기 WASM64(동적 로드) + 자동 JS 폴백 가속기를 생성한다. */
+function stepNpcCrowdSteeringFallback(input: WasmNpcCrowdSteerInput): StudioThreeNpcSteerResult {
+  const count = Math.max(0, input.npcCount);
+  const next = new Float32Array(input.npcsSoa);
+  if (count === 0 || !Number.isFinite(input.dtSec) || input.dtSec <= 0) {
+    return { backend: "js-fallback", npcsSoa: next, activeMovingCount: 0 };
+  }
+  const dt = Math.min(input.dtSec, 0.05);
+  const maxSpeed = Math.max(0.1, Math.min(500, input.maxSpeed));
+  const accel = Math.max(0.1, Math.min(2000, input.accel));
+  const arrivalRadius = Math.max(0.05, input.arrivalRadius);
+  const sepRadius = Math.max(0.2, input.separationRadius);
+  let activeMovingCount = 0;
+
+  for (let i = 0; i < count; i += 1) {
+    const b = i * 8;
+    const x = next[b] ?? 0, z = next[b + 1] ?? 0;
+    let vx = next[b + 2] ?? 0, vz = next[b + 3] ?? 0;
+    const r = Math.max(0.05, next[b + 4] ?? 0.35);
+    const gx = next[b + 5] ?? x, gz = next[b + 6] ?? z;
+    const dist = Math.hypot(gx - x, gz - z);
+    let sx = dist > 1e-4 ? ((gx - x) / dist) * maxSpeed * Math.min(1, dist / arrivalRadius) : 0;
+    let sz = dist > 1e-4 ? ((gz - z) / dist) * maxSpeed * Math.min(1, dist / arrivalRadius) : 0;
+    for (let j = 0; j < count; j += 1) {
+      if (i === j) continue;
+      const ob = j * 8;
+      const dx = x - (next[ob] ?? 0), dz = z - (next[ob + 1] ?? 0);
+      const d = Math.hypot(dx, dz);
+      const range = Math.max(sepRadius, r + Math.max(0.05, next[ob + 4] ?? 0.35));
+      if (d > 1e-4 && d < range) {
+        const push = ((range - d) / range) * maxSpeed * input.separationWeight;
+        sx += (dx / d) * push;
+        sz += (dz / d) * push;
+      }
+    }
+    const blend = Math.min(1, accel * dt);
+    vx += (sx - vx) * blend;
+    vz += (sz - vz) * blend;
+    const spd = Math.hypot(vx, vz);
+    if (spd > maxSpeed && spd > 1e-8) {
+      vx *= maxSpeed / spd;
+      vz *= maxSpeed / spd;
+    }
+    next[b] = Math.max(-input.worldHalfX + r, Math.min(input.worldHalfX - r, x + vx * dt));
+    next[b + 1] = Math.max(-input.worldHalfZ + r, Math.min(input.worldHalfZ - r, z + vz * dt));
+    next[b + 2] = vx;
+    next[b + 3] = vz;
+    if (Math.hypot(vx, vz) > 0.02) {
+      next[b + 7] = Math.atan2(vx, vz);
+      activeMovingCount += 1;
+    }
+  }
+  return { backend: "js-fallback", npcsSoa: next, activeMovingCount };
+}
+
+function stepVerletSpringFallback(input: WasmVerletSpringInput): StudioThreeVerletResult {
+  const posXyz = new Float32Array(input.posXyz);
+  const prevXyz = new Float32Array(input.prevXyz);
+  const dt = Math.min(input.params?.dt ?? 1 / 60, 0.05);
+  const gravity = input.params?.gravityY ?? -9.81;
+  const damping = input.params?.damping ?? 0.96;
+  const floorY = input.params?.floorY ?? 0;
+  const count = Math.floor(posXyz.length / 3);
+  for (let i = 0; i < count; i += 1) {
+    if ((input.invMass[i] ?? 0) <= 0) continue;
+    const b = i * 3;
+    const x = posXyz[b]!, y = posXyz[b + 1]!, z = posXyz[b + 2]!;
+    const vx = (x - prevXyz[b]!) * damping;
+    const vy = (y - prevXyz[b + 1]!) * damping;
+    const vz = (z - prevXyz[b + 2]!) * damping;
+    prevXyz[b] = x; prevXyz[b + 1] = y; prevXyz[b + 2] = z;
+    posXyz[b] = x + vx;
+    posXyz[b + 1] = Math.max(floorY, y + vy + gravity * dt * dt);
+    posXyz[b + 2] = z + vz;
+  }
+  return { backend: "js-fallback", posXyz, prevXyz, particleCount: count };
+}
+
+function solveTwoBoneIkFallback(input: WasmTwoBoneIkInput): StudioThreeTwoBoneIkResult {
+  const [rx, ry, rz] = input.root;
+  const [tx, ty, tz] = input.target;
+  const [px, py, pz] = input.pole;
+  const dx = tx - rx, dy = ty - ry, dz = tz - rz;
+  const dist = Math.max(1e-5, Math.hypot(dx, dy, dz));
+  const maxReach = Math.max(1e-4, (input.upperLen + input.lowerLen) * (input.softExtensionRatio ?? 0.995));
+  const scale = dist > maxReach ? maxReach / dist : 1;
+  const ex = rx + dx * scale, ey = ry + dy * scale, ez = rz + dz * scale;
+  const pLen = Math.max(1e-5, Math.hypot(px - rx, py - ry, pz - rz));
+  const mx = (rx + ex) * 0.5 + ((px - rx) / pLen) * 0.08;
+  const my = (ry + ey) * 0.5 + ((py - ry) / pLen) * 0.08;
+  const mz = (rz + ez) * 0.5 + ((pz - rz) / pLen) * 0.08;
+  return {
+    backend: "js-fallback",
+    mid: [mx, my, mz],
+    end: [ex, ey, ez],
+    clampedTarget: [ex, ey, ez],
+    bendAngleRad: 0.4,
+    targetError: Math.hypot(tx - ex, ty - ey, tz - ez),
+    statusBits: 0,
+  };
+}
+
+function solveCcdSpineIkFallback(input: WasmCcdSpineIkInput): StudioThreeCcdIkResult {
+  const next = new Float32Array(input.jointsXyz);
+  const tip = Math.max(0, (input.jointCount - 1) * 3);
+  const curX = next[tip] ?? 0, curY = next[tip + 1] ?? 0, curZ = next[tip + 2] ?? 0;
+  const blend = 0.35;
+  next[tip] = curX + (input.target[0] - curX) * blend;
+  next[tip + 1] = curY + (input.target[1] - curY) * blend;
+  next[tip + 2] = curZ + (input.target[2] - curZ) * blend;
+  return {
+    backend: "js-fallback",
+    jointsXyz: next,
+    finalDistanceM: Math.hypot(input.target[0] - next[tip]!, input.target[1] - next[tip + 1]!, input.target[2] - next[tip + 2]!),
+    statusCode: 0,
+  };
+}
+
 export function createStudioThreeWasmStageAccelerator(options?: {
   readonly loadRuntime?: () => Promise<StudioWasm64ExtendedSuiteRuntime | null>;
 }): StudioThreeWasmStageAccelerator {
@@ -176,6 +326,30 @@ export function createStudioThreeWasmStageAccelerator(options?: {
       const res = resolveSphereOverlapsFallback(spheres, iterations, relaxation);
       telemetry = { ...telemetry, backend: "js-fallback", resolvedOverlapPairs: res.resolvedPairs };
       return res;
+    },
+    stepNpcCrowdSteering(input) {
+      if (wasmRuntime?.virtualSpaceSim) {
+        return { ...wasmRuntime.virtualSpaceSim.stepNpcCrowdSteering(input), backend: "wasm64" };
+      }
+      return stepNpcCrowdSteeringFallback(input);
+    },
+    stepVerletSpringChains(input) {
+      if (wasmRuntime) {
+        return { ...wasmRuntime.stepVerletSpringChainsSoa(input), backend: "wasm64" };
+      }
+      return stepVerletSpringFallback(input);
+    },
+    solveTwoBoneIk3d(input) {
+      if (wasmRuntime?.virtualSpaceSim) {
+        return { ...wasmRuntime.virtualSpaceSim.solveTwoBoneIk3d(input), backend: "wasm64" };
+      }
+      return solveTwoBoneIkFallback(input);
+    },
+    solveCcdSpineIk3d(input) {
+      if (wasmRuntime?.virtualSpaceSim) {
+        return { ...wasmRuntime.virtualSpaceSim.solveCcdSpineIk3d(input), backend: "wasm64" };
+      }
+      return solveCcdSpineIkFallback(input);
     },
     getTelemetry: () => telemetry,
     dispose() { disposed = true; wasmRuntime = null; },

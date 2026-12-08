@@ -95,6 +95,8 @@ export interface StudioVirtualSpacePhaserCanvasProps {
   readonly onBuildPlacementEvent?: (event: StudioBuildPlacementEvent) => void;
   /** 타일 이펙트에 새로 진입했을 때만 호출한다. 같은 타일에 머물면 반복하지 않는다. */
   readonly onTileEffectTrigger?: (trigger: StudioTileEffectTrigger) => void;
+  /** 가상 스튜디오 바깥 작업 화면(/studio, /studio/bg3d 등)으로 이동하기 전 확인 대화상자를 연다. */
+  readonly onRequestRouteNavigation?: (href: string, label?: string) => void;
 }
 
 export interface InputEventLike {

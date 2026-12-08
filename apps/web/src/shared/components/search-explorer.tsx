@@ -27,6 +27,7 @@ import {
   AGE_LABEL_KEY,
 } from "./search-explorer-constants";
 import { SearchFacetPanel } from "./search-explorer-facets";
+import { installSearchFilterFocusTrap } from "./search-filter-focus-trap";
 import { SearchResultSummary } from "./search-result-summary";
 // search.* 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./search-i18n";
@@ -116,6 +117,7 @@ export function SearchExplorer({
   const [showFilters, setShowFilters] = useState(false);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const filterSheetRef = useRef<HTMLElement>(null);
+  const filterPortalRef = useRef<HTMLDivElement>(null);
   const [retryKey, setRetryKey] = useState(0);
   const t = useT();
   const updateState = useCallback(
@@ -193,50 +195,12 @@ export function SearchExplorer({
     updateState((current) => ({ ...current, view: next }));
   useEffect(() => {
     if (!showFilters) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    const sheet = filterSheetRef.current;
-    const focusReturnTarget = filterButtonRef.current;
-    const focusableSelector = [
-      "summary", "button:not([disabled])",
-      "a[href]",
-      "input:not([disabled])",
-      "select:not([disabled])",
-      "textarea:not([disabled])",
-      "[tabindex]:not([tabindex='-1'])",
-    ].join(",");
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setShowFilters(false);
-        return;
-      }
-      if (event.key !== "Tab" || !sheet) return;
-      const focusable = [
-        ...sheet.querySelectorAll<HTMLElement>(focusableSelector),
-      ].filter((element) => element.tagName === "SUMMARY" || !element.closest("details:not([open])"));
-      if (focusable.length === 0) {
-        event.preventDefault();
-        sheet.focus();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable.at(-1);
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-    window.requestAnimationFrame(() => sheet?.focus());
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-      focusReturnTarget?.focus();
-    };
+    return installSearchFilterFocusTrap({
+      sheet: filterSheetRef.current,
+      portalRoot: filterPortalRef.current,
+      focusReturnTarget: filterButtonRef.current,
+      onClose: () => setShowFilters(false),
+    });
   }, [showFilters]);
   useEffect(() => {
     if (!canCommitQuery || debouncedQ.trim() === parsed.query.trim()) return;
@@ -785,7 +749,7 @@ export function SearchExplorer({
         </div>
 
         {showFilters && typeof document !== "undefined" ? createPortal(
-          <div className="lg:hidden">
+          <div ref={filterPortalRef} data-search-filter-portal="true" className="lg:hidden">
             <button
               type="button"
               aria-label="필터 닫기"

@@ -14,6 +14,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { useId } from "react";
+import { FillGapAndUnderpaintGlyph } from "./components/StudioVisualControlGlyphs";
 import { StudioLassoActionControl } from "./fill/StudioLassoActionControl";
 
 import { computeStudioFloodFillBleedPreview } from "./brush/studio-flood-fill-bleed-preview";
@@ -494,68 +495,42 @@ export function StudioFloodFillPanel({
 
         <div
           data-studio-fill-bleed-preview="true"
-          className="flex min-w-0 items-center gap-3 rounded-lg border border-line/75 bg-card/85 px-3 py-2"
+          className="space-y-2 rounded-lg border border-line/75 bg-card/85 p-2.5 [word-break:keep-all]"
         >
-          <svg
-            viewBox="0 0 64 64"
-            width={52}
-            height={52}
-            aria-hidden="true"
-            className="shrink-0 rounded-md border border-line/60 bg-panel"
-          >
-            <circle
-              cx={32}
-              cy={32}
-              r={bleedPreview.bleedRingRadiusSvg}
-              fill={fillColor}
-              fillOpacity={0.34}
-              stroke={fillColor}
-              strokeWidth={1.5}
-              strokeDasharray="3 2"
-            />
-            <path
-              d="M 45.5 14.5 A 22 22 0 1 0 51.2 21.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2.2}
-              strokeLinecap="round"
-            />
-            {bleedPreview.gapSealed ? (
-              <line
-                x1={45.5}
-                y1={14.5}
-                x2={51.2}
-                y2={21.5}
-                stroke="var(--color-cool, #38bdf8)"
-                strokeWidth={bleedPreview.gapBridgeStrokeWidthSvg}
-                strokeLinecap="round"
-              />
-            ) : null}
-          </svg>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-xs font-semibold text-fg">번짐 범위 미리보기</span>
-              <span
-                className={cx(
-                  "shrink-0 rounded-full px-1.5 py-0.5 text-xs font-semibold",
-                  bleedPreview.riskLevel === "wide"
-                    ? "bg-warn/15 text-warn"
-                    : bleedPreview.riskLevel === "moderate"
-                      ? "bg-accent-soft text-accent"
-                      : "bg-good/15 text-good",
-                )}
-              >
-                {bleedPreview.riskLevel === "wide"
-                  ? "넓은 번짐 주의"
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-xs font-semibold text-fg">번짐 범위 미리보기</span>
+            <span
+              className={cx(
+                "shrink-0 rounded-full px-1.5 py-0.5 text-xs font-semibold",
+                bleedPreview.riskLevel === "wide"
+                  ? "bg-warn/15 text-warn"
                   : bleedPreview.riskLevel === "moderate"
-                    ? "중간 번짐"
-                    : "안정 범위"}
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-              {bleedPreview.summaryText}
-            </p>
+                    ? "bg-accent-soft text-accent"
+                    : "bg-good/15 text-good",
+              )}
+            >
+              {bleedPreview.riskLevel === "wide"
+                ? "넓은 번짐 주의"
+                : bleedPreview.riskLevel === "moderate"
+                  ? "중간 번짐"
+                  : "안정 범위"}
+            </span>
           </div>
+          <FillGapAndUnderpaintGlyph
+            gapCloseRadiusPx={settings.closeGapPx}
+            expansionPx={settings.expansionPx}
+            fillColor={fillColor}
+            protectMicroHighlights={settings.antiAlias}
+          />
+          <div className="grid grid-cols-2 gap-1.5 text-[11px] text-fg-3 tabular-nums">
+            <span className="rounded border border-line/60 bg-panel px-2 py-1">
+              틈새 브리지 {settings.closeGapPx}px · 선 굵기 보존
+            </span>
+            <span className="rounded border border-line/60 bg-panel px-2 py-1">
+              선 아래 확장 {formatSignedPixels(settings.expansionPx)} · &lt;24px² 보호
+            </span>
+          </div>
+          <p className="text-xs leading-relaxed text-fg-3">{bleedPreview.summaryText}</p>
         </div>
 
         {onUndoFill ? (

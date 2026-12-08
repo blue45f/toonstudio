@@ -8,6 +8,10 @@ import type { JSX } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
+  MotionCameraMoveGlyph,
+  MotionTransitionGlyph,
+} from "../components/MotionAndBenchmarkVisuals";
+import {
   MOTION_SCENE_MOOD_LABELS,
   MOTION_WEBTOON_UI_LABELS,
 } from "./motion-webtoon-labels";
@@ -76,12 +80,18 @@ export function MotionWebtoonCutListPanel(
                       <span className="mw-cutlist-thumb-fallback">{index + 1}</span>
                     )}
                   </span>
-                  <span className="mw-cutlist-meta">
-                    {t(`컷 ${index + 1}`, `Cut ${index + 1}`)}
-                    {" · "}
-                    {moodLabel(cut.bgm.sceneMood)}
-                    {cut.bgm.duckingDb !== undefined ? ` (${cut.bgm.duckingDb}dB)` : ""}
-                    {cut.sfxCues && cut.sfxCues.length > 0 ? ` · SFX ${cut.sfxCues.length}` : ""}
+                  <span className="mw-cutlist-meta flex min-w-0 flex-1 flex-col gap-1">
+                    <span>
+                      {t(`컷 ${index + 1}`, `Cut ${index + 1}`)}
+                      {" · "}
+                      {moodLabel(cut.bgm.sceneMood)}
+                      {cut.bgm.duckingDb !== undefined ? ` (${cut.bgm.duckingDb}dB)` : ""}
+                      {cut.sfxCues && cut.sfxCues.length > 0 ? ` · SFX ${cut.sfxCues.length}` : ""}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-fg-3" aria-hidden="true">
+                      <MotionCameraMoveGlyph move={cut.direction.cameraMove} />
+                      <MotionTransitionGlyph transition={cut.transitionIn} />
+                    </span>
                   </span>
                 </button>
 

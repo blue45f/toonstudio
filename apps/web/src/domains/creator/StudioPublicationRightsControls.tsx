@@ -54,7 +54,9 @@ export function StudioPublicationRightsControls({
   published = false,
   onChange,
 }: StudioPublicationRightsControlsProps) {
-  const relevantIssues = issues.filter((issue) => issue.path.startsWith("community."));
+  const relevantIssues = issues.filter(
+    (issue) => issue.path.startsWith("community.") || issue.path.startsWith("rightsBom."),
+  );
   const nonHuman = metadata.provenance !== "human";
   const aiTraining = resolveCreatorCommunityAiTraining(metadata);
   const attributionRequired = nonHuman || metadata.downloadAllowed || aiTraining === "allowed";

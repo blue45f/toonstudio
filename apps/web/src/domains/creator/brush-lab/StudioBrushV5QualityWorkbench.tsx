@@ -4,6 +4,7 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { useT } from "@/shared/lib/i18n";
 
 import "../studio-brush-canvas-status-i18n";
+import { BrushRuntimeVisualDiagram } from "./BrushRuntimeVisualDiagram";
 import { StudioBrushV5Composer } from "./StudioBrushV5Composer";
 import {
   BRUSH_QUALITY_CATALOG,
@@ -120,6 +121,13 @@ export function StudioBrushV5QualityWorkbench({ scope }: { readonly scope: strin
   const [message, setMessage] = useState("고유한 질감은 유지하고 동등한 결과는 WebGPU 우승 경로로 압축해요.");
   const importRef = useRef<HTMLInputElement>(null);
   const analysis = useMemo(() => analyzeBrushQualityPolicy(policy), [policy]);
+  const stagePassCounts = useMemo(() => ({
+    preview: analysis.executionPlan.filter((pass) => pass.phase === "preview").length,
+    live: analysis.executionPlan.filter((pass) => pass.phase === "live").length,
+    settle: analysis.executionPlan.filter((pass) => pass.phase === "settle").length,
+    commit: analysis.executionPlan.filter((pass) => pass.phase === "commit").length,
+    export: analysis.executionPlan.filter((pass) => pass.phase === "export").length,
+  }), [analysis.executionPlan]);
   const groups = useMemo(() => ["전체", ...brushQualityCatalogGroups()], []);
   const catalog = useMemo(() => BRUSH_QUALITY_CATALOG.filter((entry) => {
     const search = query.trim().toLocaleLowerCase("ko-KR");
@@ -155,7 +163,17 @@ export function StudioBrushV5QualityWorkbench({ scope }: { readonly scope: strin
 
   return <section className="space-y-4">
     <div className={CARD}><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">Quality Authority</p><h2 className="mt-1 text-lg font-bold text-fg">브러시 품질·물성 컴파일러</h2><p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-3">입력 교정, 표면, 습식·강모·입자, 안료와 패턴, commit/export 품질을 독립 authority로 검증해요.</p></div><div className="flex flex-wrap gap-2"><button type="button" className={PRIMARY} onClick={() => replace(optimizeBrushQualityPolicy(policy), "목표 품질에 맞춰 provider와 LOD를 최적화했어요.")}>품질 최적화</button><button type="button" className={BUTTON} onClick={() => downloadPolicy(policy)}>내보내기</button><button type="button" className={BUTTON} onClick={() => importRef.current?.click()}>가져오기</button><input ref={importRef} type="file" accept="application/json,.json" className="sr-only" onChange={importPolicy} /></div></div>
-      <div className="mt-4 grid gap-3 md:grid-cols-4"><SelectField label="품질 목표" value={policy.goal} options={[{ id: "responsive", label: "최저 지연" }, { id: "balanced", label: "균형" }, { id: "material", label: "재료 충실도" }, { id: "cinematic", label: "출력 품질" }]} onChange={(goal) => patch("goal", goal)} /><SelectField label="대상 장치" value={policy.device} options={[{ id: "desktop-pen", label: "데스크톱 펜" }, { id: "tablet-pen", label: "태블릿 펜" }, { id: "touch-hybrid", label: "펜+터치" }, { id: "mouse", label: "마우스" }]} onChange={(device) => patch("device", device)} /><div className={SUB}><p className="text-xs font-bold text-fg-2">실행 예산</p><p className="mt-1 text-sm font-bold text-fg">{analysis.estimatedInputLatencyMs}ms 입력 · {analysis.estimatedFrameCostMs}ms 프레임</p></div><div className={SUB}><p className="text-xs font-bold text-fg-2">권리 closure</p><p className="mt-1 text-sm font-bold text-fg">{analysis.rightsProfile}</p></div></div>
+      <div className="mt-4 grid gap-3 md:grid-cols-4"><SelectField label="품질 목표" value={policy.goal} options={[{ id: "responsive", label: "최저 지연" }, { id: "balanced", label: "균형" }, { id: "material", label: "재료 충실도" }, { id: "cinematic", label: "출력 품질" }]} onChange={(goal) => patch("goal", goal)} /><SelectField label="대상 장치" value={policy.device} options={[{ id: "desktop-pen", label: "데스크톱 펜" }, { id: "tablet-pen", label: "태블릿 펜" }, { id: "touch-hybrid", label: "펜+터치" }, { id: "mouse", label: "마우스" }]} onChange={(device) => patch("device", device)} /><div className={SUB}><p className="text-xs font-bold text-fg-2">실행 예산</p><p className="mt-1 text-sm font-bold tabular-nums text-fg">{analysis.estimatedInputLatencyMs}ms 입력 · {analysis.estimatedFrameCostMs}ms 프레임</p></div><div className={SUB}><p className="text-xs font-bold text-fg-2">권리 closure</p><p className="mt-1 text-sm font-bold text-fg">{analysis.rightsProfile}</p></div></div>
+      <BrushRuntimeVisualDiagram
+        certification={analysis.valid ? "certified" : "blocked"}
+        stagePassCounts={stagePassCounts}
+        latencyMs={analysis.estimatedFrameCostMs}
+        budgetMs={policy.output.settleBudgetMs}
+        jitterMs={analysis.estimatedInputLatencyMs}
+        stable={analysis.valid}
+        title="품질 정책 실행 파이프라인 및 프레임 허용 기준"
+        subtitle="선택한 물리·안료 정책의 단계별 pass 배선과 입력 지연 예측"
+      />
       <p role="status" className="mt-3 rounded-xl border border-line bg-panel/45 px-3 py-2 text-xs text-fg-2">{message}</p><div className="mt-4 flex gap-2 overflow-x-auto">{tabs.map((item) => <button key={item.id} type="button" onClick={() => setTab(item.id)} className={`min-h-10 shrink-0 rounded-xl border px-3 text-xs font-bold ${tab === item.id ? "border-accent/55 bg-accent-soft" : "border-line bg-card text-fg-2"} ${STUDIO_FOCUS_RING}`}>{item.label}</button>)}</div></div>
 
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">{Object.entries(analysis.metrics).map(([key, value]) => <Metric key={key} label={key} value={value} />)}</div>

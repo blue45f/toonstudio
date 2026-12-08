@@ -6,7 +6,7 @@ const source = readFileSync(new URL("./StudioLift3dPage.tsx", import.meta.url), 
 
 describe("Studio Lift3D preview touch targets", () => {
   it("keeps preview tabs selected semantically and keyboard focus visible", () => {
-    const tabsStart = source.indexOf("{PREVIEW_TABS.map((candidate) => (");
+    const tabsStart = source.indexOf("{PREVIEW_TABS.map((candidate, index) => (");
     const tabsEnd = source.indexOf("</button>", tabsStart);
 
     expect(tabsStart).toBeGreaterThan(-1);

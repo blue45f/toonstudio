@@ -1017,6 +1017,118 @@ pub fn eval_catmull_rom_batch_simd(
     Ok(write_pt + 1)
 }
 
+/// 4. FidelityFX RCAS 스타일 5-탭 엣지 적응형 대비 샤프닝 필터 (Zero-GC, `#![no_std]` 안전 Rust).
+///
+/// 줌/스케일 변환된 RGBA8 타일(`src_rgba` -> `dst_rgba`)에서 평탄한 영역·노이즈·링잉은 억제하고
+/// 대각/수직/수평 선화 및 브러시 질감 에지만 선명하게 보강한다. `sharpness`는 `[0.0, 1.0]` 범위다.
+pub fn rcas_sharpen_tile_rgba_simd(
+    src_rgba: &[u8],
+    dst_rgba: &mut [u8],
+    width: u32,
+    height: u32,
+    sharpness: f32,
+) -> Result<usize, FastKernelError> {
+    let w = width as usize;
+    let h = height as usize;
+    let Some(pixels) = w.checked_mul(h) else {
+        return Err(FastKernelError::InvalidDimensions);
+    };
+    let Some(byte_len) = pixels.checked_mul(4) else {
+        return Err(FastKernelError::InvalidDimensions);
+    };
+    if pixels == 0 {
+        return Err(FastKernelError::InvalidDimensions);
+    }
+    if src_rgba.len() != byte_len || dst_rgba.len() != byte_len {
+        return Err(FastKernelError::BufferLengthMismatch);
+    }
+    if !sharpness.is_finite() || !(0.0..=1.0).contains(&sharpness) {
+        return Err(FastKernelError::InvalidParameter);
+    }
+
+    if sharpness <= 1e-6 || w < 3 || h < 3 {
+        dst_rgba.copy_from_slice(src_rgba);
+        return Ok(pixels);
+    }
+
+    // RCAS 최대 음수 가중치 상한: 0.25 (= 4-이웃 링잉 한계) * sharpness
+    const RCAS_LIMIT: f32 = 0.22;
+    let peak_scale = sharpness * RCAS_LIMIT;
+    let row_bytes = w * 4;
+
+    // 상/하/좌/우 1px 경계는 원본 그대로 복사해 경계 왜곡을 막는다.
+    dst_rgba[..row_bytes].copy_from_slice(&src_rgba[..row_bytes]);
+    let last_row = (h - 1) * row_bytes;
+    dst_rgba[last_row..last_row + row_bytes].copy_from_slice(&src_rgba[last_row..last_row + row_bytes]);
+
+    for y in 1..(h - 1) {
+        let row_off = y * row_bytes;
+        dst_rgba[row_off..row_off + 4].copy_from_slice(&src_rgba[row_off..row_off + 4]);
+        let right_edge = row_off + row_bytes - 4;
+        dst_rgba[right_edge..right_edge + 4].copy_from_slice(&src_rgba[right_edge..right_edge + 4]);
+
+        for x in 1..(w - 1) {
+            let c = row_off + x * 4;
+            let n = c - row_bytes;
+            let s = c + row_bytes;
+            let w_off = c - 4;
+            let e_off = c + 4;
+
+            let ca = src_rgba[c + 3];
+            if ca == 0
+                && src_rgba[n + 3] == 0
+                && src_rgba[s + 3] == 0
+                && src_rgba[w_off + 3] == 0
+                && src_rgba[e_off + 3] == 0
+            {
+                dst_rgba[c..c + 4].copy_from_slice(&[0, 0, 0, 0]);
+                continue;
+            }
+
+            // Rec.709 근사 휘도 + 알파 가중으로 선화 대비 추정
+            let lum = |off: usize| -> f32 {
+                0.299 * f32::from(src_rgba[off])
+                    + 0.587 * f32::from(src_rgba[off + 1])
+                    + 0.114 * f32::from(src_rgba[off + 2])
+            };
+            let lc = lum(c);
+            let ln = lum(n);
+            let ls = lum(s);
+            let lw = lum(w_off);
+            let le = lum(e_off);
+
+            let mn = ln.min(ls).min(lw).min(le).min(lc);
+            let mx = ln.max(ls).max(lw).max(le).max(lc);
+            let hit_min = -mn / (4.0 * mx + 1.0);
+            let hit_max = (255.0 - mx) / (4.0 * mn - 1020.0 - 1.0);
+            let lobe = hit_min.max(hit_max).clamp(-peak_scale, 0.0);
+            let norm = 1.0 / (1.0 + 4.0 * lobe);
+
+            for ch in 0..4 {
+                let cc = f32::from(src_rgba[c + ch]);
+                let sum_nb = f32::from(src_rgba[n + ch])
+                    + f32::from(src_rgba[s + ch])
+                    + f32::from(src_rgba[w_off + ch])
+                    + f32::from(src_rgba[e_off + ch]);
+                let ch_min = src_rgba[n + ch]
+                    .min(src_rgba[s + ch])
+                    .min(src_rgba[w_off + ch])
+                    .min(src_rgba[e_off + ch])
+                    .min(src_rgba[c + ch]);
+                let ch_max = src_rgba[n + ch]
+                    .max(src_rgba[s + ch])
+                    .max(src_rgba[w_off + ch])
+                    .max(src_rgba[e_off + ch])
+                    .max(src_rgba[c + ch]);
+                let filtered = ((cc + lobe * sum_nb) * norm)
+                    .clamp(f32::from(ch_min), f32::from(ch_max));
+                dst_rgba[c + ch] = (filtered + 0.5) as u8;
+            }
+        }
+    }
+    Ok(pixels)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1140,5 +1252,33 @@ mod tests {
         assert!((out[0] - 0.0).abs() < 1e-5 && (out[1] - 0.0).abs() < 1e-5);
         assert!((out[16] - 10.0).abs() < 1e-5 && (out[17] - 20.0).abs() < 1e-5);
         assert!((out[48] - 50.0).abs() < 1e-5 && (out[49] - 40.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn rcas_sharpen_tile_rgba_preserves_flat_regions_and_sharpens_edges_without_ringing() {
+        let w = 8u32;
+        let h = 8u32;
+        let flat = vec![120u8; (w * h * 4) as usize];
+        let mut out_flat = vec![0u8; flat.len()];
+        let count = rcas_sharpen_tile_rgba_simd(&flat, &mut out_flat, w, h, 0.85).expect("flat ok");
+        assert_eq!(count, 64);
+        assert_eq!(out_flat, flat);
+
+        // 소프트 블러된 수직 엣지(좌=40, 중앙경계=96, 우=220)가 링잉 없이 선명해져야 한다.
+        let mut edge = vec![0u8; (w * h * 4) as usize];
+        for y in 0..h {
+            for x in 0..w {
+                let v = if x < 3 { 40u8 } else if x == 3 { 96u8 } else { 220u8 };
+                let off = ((y * w + x) * 4) as usize;
+                edge[off] = v;
+                edge[off + 1] = v;
+                edge[off + 2] = v;
+                edge[off + 3] = 255;
+            }
+        }
+        let mut sharp = vec![0u8; edge.len()];
+        rcas_sharpen_tile_rgba_simd(&edge, &mut sharp, w, h, 0.9).expect("edge ok");
+        let center = ((3 * w + 3) * 4) as usize;
+        assert!(sharp[center] < 96 && sharp[center] >= 40, "got {}", sharp[center]);
     }
 }

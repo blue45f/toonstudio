@@ -518,11 +518,18 @@ export function drawOffice2dAvatarSprite(
     ctx.fillStyle = WHITE_GLOSS;
     ctx.fillRect(6, -10, 6, 6);
   } else {
-    ctx.beginPath();
-    ctx.roundRect(-13, -5 - kin.strideSwing * 0.3, 4.5, 9.5, 2.2);
-    ctx.roundRect(8.5, -5 + kin.strideSwing * 0.3, 4.5, 9.5, 2.2);
-    ctx.fill();
-    ctx.stroke();
+    const drawSwungArm = (ax: number, ay: number, deg: number) => {
+      ctx.save();
+      ctx.translate(ax + 2.2, ay + 1);
+      ctx.rotate((deg * Math.PI) / 180);
+      ctx.beginPath();
+      ctx.roundRect(-2.2, -1, 4.5, 9.5, 2.2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawSwungArm(-13, -5 - kin.strideSwing * 0.2, kin.leftArmSwingDeg);
+    drawSwungArm(8.5, -5 + kin.strideSwing * 0.2, kin.rightArmSwingDeg);
   }
 
   // 6. 얼굴 / 피부톤

@@ -11,10 +11,10 @@ export const VELLO_ARTIFACT_POLICIES = Object.freeze([
   Object.freeze({
     id: "pkg",
     features: Object.freeze([]),
-    expectedExternalPackageCount: 88,
+    expectedExternalPackageCount: 89,
     requiredPackages: Object.freeze([
       "vello_cpu@0.4.0", "vello_common@0.4.0", "parley@0.14.0",
-      "harfrust@0.16.2", "skrifa@0.49.0",
+      "harfrust@0.16.2", "skrifa@0.49.0", "roxmltree@0.21.2",
     ]),
   }),
   Object.freeze({
@@ -24,7 +24,7 @@ export const VELLO_ARTIFACT_POLICIES = Object.freeze([
     requiredPackages: Object.freeze([
       "vello@0.12.0", "vello_hybrid@0.2.0", "vello_cpu@0.4.0", "velato@0.12.0",
       "vello_svg@0.11.0", "usvg@0.48.1", "wgpu@30.0.1", "parley@0.14.0",
-      "harfrust@0.16.2", "skrifa@0.49.0",
+      "harfrust@0.16.2", "skrifa@0.49.0", "roxmltree@0.21.2",
     ]),
   }),
 ]);

@@ -69,7 +69,7 @@ export const CUTS_RHYTHM_PRESETS: readonly CutsRhythmPreset[] = [
     id: "linger",
     labelKo: "깊은 여운",
     labelEn: "Cinematic linger",
-    hintKo: "천천히 머무는 카메라와 영화 프레임으로 감정선을 길게 남긴다",
+    hintKo: "천천히 머무는 카메라와 영화 프레임으로 감정선을 길게 남겨요",
     hintEn: "Slow drift and widescreen letterbox for emotional pauses",
     defaultRate: 0.75,
     easing: "cubic-bezier(0.4, 0, 0.2, 1)",

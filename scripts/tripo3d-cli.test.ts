@@ -257,4 +257,51 @@ describe("tripo3d-cli", () => {
     expect(bangRes.exitCode).toBe(0);
     expect(bangRes.output.estimatedSubparts).toBe(16);
   });
+
+  it("Antigravity tripo-studio MCP 스키마 및 OpenAPI 잔액(0 USD) 계정 분리 안내를 정확히 진단한다", async () => {
+    const dir = createTempDir();
+    const fakeSecret = "tsk_test_mcp_balance_1234567890";
+    writeFileSync(
+      join(dir, ".env.infrastructure.local"),
+      `TRIPO_API_KEY="${fakeSecret}"\n`,
+      "utf8",
+    );
+    const studioSchemaDir = join(dir, ".gemini/antigravity/mcp/tripo-studio");
+    mkdirSync(studioSchemaDir, { recursive: true });
+    writeFileSync(join(studioSchemaDir, "tripo_list_model_assets.json"), "{}", "utf8");
+    writeFileSync(join(studioSchemaDir, "tripo_text_to_model.json"), "{}", "utf8");
+
+    const docRes = await executeTripo3dCli(["doctor", "--check"], {
+      env: {},
+      cwd: dir,
+      repoRoot: dir,
+      homeDir: dir,
+    });
+    expect(docRes.exitCode).toBe(0);
+    const mcp = docRes.output.mcpAndTools as {
+      recommendedChannel: string;
+      mcpRegistrations: {
+        antigravity: { tripoStudioRegistered: boolean; tripoStudioToolCount: number };
+      };
+    };
+    expect(mcp.recommendedChannel).toBe("tripo-studio-mcp");
+    expect(mcp.mcpRegistrations.antigravity.tripoStudioRegistered).toBe(true);
+    expect(mcp.mcpRegistrations.antigravity.tripoStudioToolCount).toBe(2);
+
+    const balRes = await executeTripo3dCli(["balance"], {
+      env: {},
+      cwd: dir,
+      repoRoot: dir,
+      homeDir: dir,
+      fetchImpl: async () =>
+        new Response(JSON.stringify({ code: 0, data: { balance: 0, frozen: 0 } }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    });
+    expect(balRes.exitCode).toBe(0);
+    expect(balRes.output.recommendedChannel).toBe("tripo-studio-mcp");
+    expect(String(balRes.output.accountSeparationNoteKo)).toContain("tripo-studio");
+    expect(JSON.stringify(balRes.output)).not.toContain(fakeSecret);
+  });
 });

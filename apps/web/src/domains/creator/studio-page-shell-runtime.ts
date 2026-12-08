@@ -8,7 +8,7 @@ import { studioAutosaveDocumentBusy } from "./studio-autosave-opfs-error";
 import { elBounds } from "./studio-element-geometry";
 import { uid } from "./studio-id";
 import { createStudioPagesHistoryCommandJournalClient } from "./studio-pages-history-command-journal-client";
-import { normalizeStudioPublishPackageSettings } from "./studio-publish-package";
+import { normalizeStudioPublishPackageSettings } from "./publish-package/settings";
 
 
 import type { StudioLayerLiftWorkflowSession } from "./layer/studio-layer-lift-workflow";
@@ -19,7 +19,7 @@ import type {
 } from "./layer/StudioLayerLiftDialog";
 import type { StudioAsset } from "./studio-asset-library";
 import type { FrameEl, El } from "./studio-element-model";
-import type { StudioPublishPackageSettings } from "./studio-publish-package";
+import type { StudioPublishPackageSettings } from "./publish-package/settings";
 
 
 // 포인터 이벤트 기반 툴링의 모듈 레벨 상태 계산값을 컴포넌트 본문에서 분리한다.

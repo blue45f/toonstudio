@@ -109,9 +109,49 @@ function AudienceFunnel({ experiment }: { readonly experiment: GrowthExperiment 
       <div className="flex items-start gap-2">
         <UsersRound className="mt-0.5 size-4 text-accent" aria-hidden="true" />
         <div>
-          <h3 className="text-sm font-bold text-fg">독자 관리 · 집계 세그먼트</h3>
-          <p className="mt-1 text-xs leading-5 text-fg-3">개별 독자 식별정보 없이 실험 전체의 단계별 수만 보여줘요.</p>
+          <h3 className="text-sm font-bold text-fg [word-break:keep-all]">독자 흐름 · 단계별 집계</h3>
+          <p className="mt-1 text-xs leading-5 text-fg-3 [word-break:keep-all]">개별 독자 식별정보 없이 5단계 전환 흐름(도달→구독) 수만 집계해요.</p>
         </div>
+      </div>
+      <div className="mt-3 rounded-xl border border-line/70 bg-card/70 px-3 py-2">
+        <svg viewBox="0 0 600 84" className="h-auto w-full text-fg-2" aria-hidden="true">
+          {rows.map(([label, count], idx) => {
+            const pct = Math.round((count / maximum) * 100);
+            const barHeight = Math.max(8, Math.round((count / maximum) * 38));
+            const x = 16 + idx * 116;
+            const y = 46 - barHeight;
+            return (
+              <g key={label} className={idx === rows.length - 1 ? "text-accent" : "text-fg-2"}>
+                <rect
+                  x={x}
+                  y={y}
+                  width="76"
+                  height={barHeight}
+                  rx="6"
+                  fill="currentColor"
+                  fillOpacity={idx === 0 ? 0.28 : Math.max(0.22, 0.85 - idx * 0.14)}
+                />
+                <text x={x + 38} y="62" textAnchor="middle" fill="currentColor" fontSize="11" fontWeight="600">
+                  {label}
+                </text>
+                <text x={x + 38} y="76" textAnchor="middle" fill="currentColor" fontSize="10" fillOpacity="0.82">
+                  {`${pct}%`}
+                </text>
+                {idx < rows.length - 1 ? (
+                  <path
+                    d={`M${x + 84} 32 H${x + 106} M${x + 101} 28 L${x + 106} 32 L${x + 101} 36`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeOpacity="0.45"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                ) : null}
+              </g>
+            );
+          })}
+        </svg>
       </div>
       <div className="mt-4 space-y-2.5">
         {rows.map(([label, count]) => (
@@ -419,7 +459,7 @@ export function CreatorGrowthLabPage() {
       <header>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">성장 실험과 독자 퍼널</h1>
+            <h1 className="text-3xl font-bold tracking-tight [word-break:keep-all] sm:text-4xl">성장 실험과 독자 전환 흐름</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
               썸네일·제목·소개문 변형을 비교하되, 충분한 표본과 통계적 차이가 있기 전에는 승자를 선언하지 않아요.
               실험 기록은 이 브라우저에 저장돼요.

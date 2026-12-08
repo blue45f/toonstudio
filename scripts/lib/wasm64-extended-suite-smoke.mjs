@@ -572,6 +572,96 @@ export function runExtendedSuiteSmoke(e) {
     }).ms;
 
     Object.assign(timings, runWave3Smoke(e, arena, measure));
+    assert.equal(e.wasm_virtual_space_sim_capabilities(), 0x0f);
+
+    const o2dBodies = arena.f32([
+      100, 100, 0, 0, 15, 2, 0, 0.15, 0.5, 1, 235,
+      124, 100, 0, 0, 12, 1, 0.4, 0.3, 1, 2, 2.5,
+    ]);
+    const o2dWalls = arena.f32([180, 40, 200, 220, 1]);
+    const o2dParams = arena.f32([960, 560, 0.05, 1, 0, 0]);
+    const o2dWallFlags = arena.u8Zero(4);
+    const o2dPropFlags = arena.u8Zero(4);
+    const o2dStats = arena.u8Zero(16);
+    timings.office2d_physics_step_ms = measure("office2d_physics_step", () => {
+      assert.equal(
+        e.wasm_step_office2d_physics_soa(
+          o2dBodies,
+          2,
+          o2dWalls,
+          1,
+          o2dParams,
+          6,
+          o2dWallFlags,
+          1,
+          o2dPropFlags,
+          1,
+          o2dStats,
+          4,
+        ),
+        0,
+      );
+      assert.equal(new Uint32Array(e.memory.buffer, o2dPropFlags, 1)[0], 1);
+    }).ms;
+
+    const audioPeers = arena.f32([300, 100, -1]);
+    const audioWalls = arena.f32([200, 40, 220, 180, 12]);
+    const audioParams = arena.f32([100, 100, -1, 260, 600, 160]);
+    const audioOut = arena.u8Zero(7 * 4);
+    timings.spatial_audio_eval_ms = measure("spatial_audio_eval", () => {
+      const nearby = e.wasm_eval_spatial_audio_occlusion_2d(
+        audioPeers,
+        1,
+        audioWalls,
+        1,
+        audioParams,
+        6,
+        audioOut,
+        7,
+      );
+      assert.equal(nearby, 1);
+      const out = new Float32Array(e.memory.buffer, audioOut, 7);
+      assert.equal(out[5], 1);
+      assert.equal(out[6], 1400);
+    }).ms;
+
+    const npcs = arena.f32([
+      0, 0, 0, 0, 0.4, 4, 0, 0,
+      0.2, 0, 0, 0, 0.4, -4, 0, 0,
+    ]);
+    const npcParams = arena.f32([0.04, 2.0, 8.0, 4.0, 0.5, 1.2, 0.8, 1.0, 12.0, 12.0]);
+    assert.ok(e.wasm_step_virtual_space_npc_steering(npcs, 2, 0, 0, npcParams, 10) >= 1);
+
+    const actors3d = arena.f32([
+      0, 0.4, 0, 0.35, 0.85, 0.25, 0, 0,
+      0.1, 0.2, 0, 0.35, 0.85, 0.25, 0, 0,
+    ]);
+    const stageStats = arena.u8Zero(12);
+    assert.ok(e.wasm_solve_multi_actor_stage_aabb_3d(actors3d, 2, 0, 0, 1, 16, stageStats, 3) >= 1);
+    assert.equal(new Uint32Array(e.memory.buffer, stageStats, 3)[2], 0);
+
+    const slabPtr = e.wasm_alloc_slab(256, 16);
+    assert.ok(slabPtr > 0);
+    assert.ok(e.wasm_slab_arena_used_bytes() >= 256);
+    e.wasm_reset_slab_arena();
+    assert.equal(e.wasm_slab_arena_used_bytes(), 0);
+
+    const s45 = Math.SQRT1_2;
+    const obbTrs = arena.f32([
+      0, 2, 0, 0, s45, 0, s45, 1, 1, 1,
+      0.3, 2, 0, 0, 0, 0, 1, 1, 1, 1,
+    ]);
+    const obbHe = arena.f32([0.4, 0.9, 0.3, 0.4, 0.9, 0.3]);
+    const obbMats = arena.u8Zero(32 * 4);
+    const obbFlags = arena.u8Zero(8);
+    assert.equal(e.wasm_batch_bone_transform_obb_3d(obbTrs, obbHe, 2, 1, obbMats, obbFlags), 1);
+
+    const ctrlPts = arena.f32([0, 0, 10, 5, 20, 0]);
+    const outPath = arena.u8Zero(9 * 2 * 4);
+    assert.equal(e.wasm_interpolate_stroke_path_2d(ctrlPts, 3, 4, outPath, 18), 9);
+
+    const hitOut = arena.u8Zero(4 * 4);
+    assert.ok(e.wasm_spatial_hash_hit_test_2d(outPath, 9, 10, 5, 2.5, 4.0, hitOut, 4) >= 1);
 
     return timings;
   } finally {

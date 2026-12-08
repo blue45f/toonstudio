@@ -685,7 +685,7 @@ export function ProductionVisualPlanningWorkspace({
                       value={selectedEpisode.title}
                       disabled={!canEdit}
                       className="text-lg font-semibold"
-                      onCommit={(title) => saveEpisode({ title }, "회차 제목의 새 기획 revision을 저장했어요.")}
+                      onCommit={(title) => saveEpisode({ title }, "회차 제목의 새 기획 작업본을 저장했어요.")}
                     />
                     <InlineText
                       label="회차 로그라인"
@@ -1003,7 +1003,7 @@ export function ProductionVisualPlanningWorkspace({
               {relatedRisks.length > 0 ? (
                 <div className="rounded-2xl border border-warn/30 bg-warn/10 p-3">
                   <div className="flex items-center gap-2"><AlertTriangle className="size-4 text-warn" aria-hidden="true" /><h4 className="text-xs font-semibold text-fg">회차 위험</h4></div>
-                  <div className="mt-2 space-y-2">{relatedRisks.map((risk) => <div key={risk.id} className="text-xs"><p className="font-semibold text-fg">{risk.title}</p><p className="mt-1 text-fg-2">P{risk.probability} × I{risk.impact} · {risk.status}</p></div>)}</div>
+                  <div className="mt-2 space-y-2">{relatedRisks.map((risk) => <div key={risk.id} className="text-xs"><p className="font-semibold text-fg">{risk.title}</p><p className="mt-1 text-fg-2">발생 가능성 {risk.probability} · 영향도 {risk.impact} · {risk.status}</p></div>)}</div>
                 </div>
               ) : null}
             </div>
@@ -1016,7 +1016,7 @@ export function ProductionVisualPlanningWorkspace({
               <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit} onClick={() => void createCut()}><Plus className="size-4" aria-hidden="true" />첫 컷 추가</button>
             </div>
           ) : (
-            <EmptyCanvas icon={Clock3} title={t("productionHub.visualPlanning.emptySelection", "선택한 항목이 없어요")} description="장면이나 컷을 선택하면 revision, 연출, 소재와 위험 정보를 여기서 바로 편집할 수 있어요." />
+            <EmptyCanvas icon={Clock3} title={t("productionHub.visualPlanning.emptySelection", "선택한 항목이 없어요")} description="장면이나 컷을 선택하면 작업 차수, 연출, 소재와 위험 정보를 여기서 바로 편집할 수 있어요." />
           )}
         </aside>
       </div>

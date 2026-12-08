@@ -54,7 +54,16 @@ export function MotionWebtoonEasingControl(props: MotionWebtoonEasingControlProp
             </option>
           ))}
         </select>
-        <span className="mw-easing-curve">{curveText}</span>
+        <span
+          className="mw-easing-curve"
+          title={curveText}
+        >
+          {preset.easing.kind === "hold"
+            ? t("멈췄다가 바로 전환", "Step jump")
+            : preset.easing.kind === "linear"
+              ? t("일정한 속도로 이동", "Constant speed")
+              : t("부드러운 가감속 곡선", "Smooth curve")}
+        </span>
       </label>
       <svg
         className="mw-easing-preview"

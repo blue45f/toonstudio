@@ -32,6 +32,7 @@ export function SpaceFollowStatus({ followingName, followedByName, followedByNam
       <p role="status">{studioFollowModeCopy(bt, config.mode)}</p>
       <button type="button" className="space-pill-button" aria-pressed={config.mode === "docent"} onClick={() => onConfig({ mode: config.mode === "docent" ? "standard" : "docent" })}>{bt("도슨트", "Docent")}</button>
       <button type="button" className="space-pill-button" aria-pressed={config.ignoreCollisions} onClick={() => onConfig({ ignoreCollisions: !config.ignoreCollisions })}>{bt("벽 통과", "Pass walls")}</button>
+      <button type="button" className="space-pill-button" aria-pressed={Boolean(config.syncCamera)} onClick={() => onConfig({ syncCamera: !config.syncCamera })}>{bt("시점 동기화", "Sync camera")}</button>
     </div> : null}
     {primaryFollower ? <button type="button" className="space-status-chip" data-space-interactive="true"
       title={bt("누르면 따라오기를 끝내요", "Press to stop being followed")} onClick={onStopLeading}>

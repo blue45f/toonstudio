@@ -77,6 +77,7 @@ export interface Bg3dCutawayObjectLike {
   readonly isMesh?: boolean;
   material?: Bg3dCutawayMaterialLike | Bg3dCutawayMaterialLike[] | null;
   readonly layers?: Bg3dCutawayLayersLike;
+  readonly position?: { readonly x: number; readonly y: number; readonly z: number };
   readonly userData?: Record<string, unknown>;
   readonly children?: readonly Bg3dCutawayObjectLike[];
 }
@@ -102,6 +103,8 @@ export interface Bg3dWallCutawayConfig {
   readonly renderMode?: Bg3dCutawayRenderMode;
   /** `shadow-only-layer` 모드에서 사용할 그림자 전용 Three.js 레이어 채널(1~31). 기본값 2. */
   readonly shadowOnlyLayer?: number;
+  /** 카메라 전방을 가리는 이름 없는 외부 SKP/GLB 외벽·천장을 경계면 휴리스틱으로 자동 감지해 숨길지 여부. */
+  readonly autoDetectUnlabeledWalls?: boolean;
   /** 사용자가 항상 보이도록 고정한 벽 목록. */
   readonly lockedVisibleWalls?: readonly Bg3dCutawayWallRole[];
   /** 사용자가 강제로 숨긴 벽 목록. */
@@ -226,17 +229,64 @@ export function classifyBg3dCutawayWallRole(
 }
 
 /**
+ * `BG_Wall_*` 명명이 없는 외부 SketchUp/GLB 메시도 방 경계(`room`)의 외벽·천장 판넬인지
+ * 위치·박스 경계로 판별해 자동 컷어웨이 대상으로 편입한다(ABLER/Snaptoon 무태그 임포트 대응).
+ */
+export function inferUnlabeledCutawayWallRole(
+  object: Pick<Bg3dCutawayObjectLike, "name" | "position" | "userData">,
+  room: Bg3dCutawayRoomBounds,
+): Bg3dCutawayWallRole | null {
+  const halfW = Math.max(0.1, room.size[0] / 2);
+  const height = Math.max(0.1, room.size[1]);
+  const halfD = Math.max(0.1, room.size[2] / 2);
+  const rawBounds = object.userData?.boundingBox as
+    | { readonly min?: readonly [number, number, number]; readonly max?: readonly [number, number, number] }
+    | undefined;
+  const cx = rawBounds?.min && rawBounds?.max
+    ? (rawBounds.min[0] + rawBounds.max[0]) / 2
+    : object.position?.x;
+  const cy = rawBounds?.min && rawBounds?.max
+    ? (rawBounds.min[1] + rawBounds.max[1]) / 2
+    : object.position?.y;
+  const cz = rawBounds?.min && rawBounds?.max
+    ? (rawBounds.min[2] + rawBounds.max[2]) / 2
+    : object.position?.z;
+  if (typeof cx !== "number" || typeof cy !== "number" || typeof cz !== "number") return null;
+
+  const dx = cx - room.center[0];
+  const dy = cy - (room.center[1] - height / 2);
+  const dz = cz - room.center[2];
+  if (rawBounds?.min && rawBounds?.max) {
+    const spanX = Math.abs(rawBounds.max[0] - rawBounds.min[0]);
+    const spanY = Math.abs(rawBounds.max[1] - rawBounds.min[1]);
+    const spanZ = Math.abs(rawBounds.max[2] - rawBounds.min[2]);
+    // 얇은 슬래브형 지붕/천장판 또는 외곽 수직 벽면만 분류
+    if (spanY < height * 0.25 && dy >= height * 0.82 && Math.max(spanX, spanZ) > 0.4) return "ceiling";
+    if (spanZ < halfD * 0.35 && Math.abs(dz) >= halfD * 0.78 && spanY >= height * 0.45) return dz < 0 ? "north" : "south";
+    if (spanX < halfW * 0.35 && Math.abs(dx) >= halfW * 0.78 && spanY >= height * 0.45) return dx < 0 ? "west" : "east";
+  }
+  if (dy >= height * 0.88) return "ceiling";
+  if (Math.abs(dz) >= halfD * 0.88 && Math.abs(dz) / halfD >= Math.abs(dx) / halfW) return dz < 0 ? "north" : "south";
+  if (Math.abs(dx) >= halfW * 0.88) return dx < 0 ? "west" : "east";
+  return null;
+}
+
+/**
  * 씬 트리를 순회해 컷어웨이 대상 노드와 하위 메시를 역할별로 색인한다.
  * 부모 벽(`BG_Wall_North`)에 붙은 창틀·몰딩·벽장식 자식 메시도 부모 벽 역할을 상속한다.
  */
 export function indexBg3dCutawayTargets(
   root: Bg3dCutawayObjectLike,
+  options?: { readonly room?: Bg3dCutawayRoomBounds; readonly includeUnlabeledWalls?: boolean },
 ): readonly Bg3dCutawayIndexedTarget[] {
   const indexed: Bg3dCutawayIndexedTarget[] = [];
 
   const visit = (node: Bg3dCutawayObjectLike, inheritedRole: Bg3dCutawayWallRole | null) => {
-    const ownRole = classifyBg3dCutawayWallRole(node);
-    const role = ownRole ?? inheritedRole;
+    const namedRole = classifyBg3dCutawayWallRole(node);
+    const detectedRole = namedRole === null && options?.includeUnlabeledWalls && options.room && isMeshObject(node)
+      ? inferUnlabeledCutawayWallRole(node, options.room)
+      : null;
+    const role = namedRole ?? detectedRole ?? inheritedRole;
     if (role !== null && role !== "floor") {
       indexed.push({ role, object: node });
     }
@@ -452,14 +502,18 @@ export interface Bg3dWallCutawayRuntimeController {
 export function createBg3dWallCutawayRuntime(
   root: Bg3dCutawayObjectLike,
 ): Bg3dWallCutawayRuntimeController {
-  const targets = indexBg3dCutawayTargets(root);
+  const namedTargets = indexBg3dCutawayTargets(root);
   const originals = new Map<Bg3dCutawayObjectLike, ObjectOriginalState>();
-  for (const target of targets) {
-    if (!originals.has(target.object)) {
-      originals.set(target.object, captureOriginalState(target.object));
+  const ensureCaptured = (items: readonly Bg3dCutawayIndexedTarget[]) => {
+    for (const target of items) {
+      if (!originals.has(target.object)) {
+        originals.set(target.object, captureOriginalState(target.object));
+      }
     }
-  }
+  };
+  ensureCaptured(namedTargets);
 
+  let cachedTargets: readonly Bg3dCutawayIndexedTarget[] = namedTargets;
   let lastEvaluation: Bg3dWallCutawayEvaluation | null = null;
 
   const restoreAll = () => {
@@ -477,6 +531,12 @@ export function createBg3dWallCutawayRuntime(
       ...DEFAULT_BG3D_WALL_CUTAWAY_CONFIG,
       ...config,
     };
+    const shouldAutoDetect = resolvedConfig.autoDetectUnlabeledWalls ?? namedTargets.length === 0;
+    const activeTargets = shouldAutoDetect
+      ? indexBg3dCutawayTargets(root, { room, includeUnlabeledWalls: true })
+      : namedTargets;
+    ensureCaptured(activeTargets);
+    cachedTargets = activeTargets;
     const evaluation = evaluateCameraWallCutaway({ camera, room, config: resolvedConfig });
     const hiddenRoles = new Set<Bg3dCutawayWallRole>(evaluation.hiddenWalls);
 
@@ -486,7 +546,7 @@ export function createBg3dWallCutawayRuntime(
     const matchedRoleSet = new Set<Bg3dCutawayWallRole>();
     const visitedNodes = new Set<Bg3dCutawayObjectLike>();
 
-    for (const target of targets) {
+    for (const target of activeTargets) {
       matchedRoleSet.add(target.role);
       if (visitedNodes.has(target.object)) continue;
       visitedNodes.add(target.object);
@@ -519,7 +579,9 @@ export function createBg3dWallCutawayRuntime(
   };
 
   return {
-    targets,
+    get targets() {
+      return cachedTargets;
+    },
     update,
     restoreAll,
     getLastEvaluation: () => lastEvaluation,

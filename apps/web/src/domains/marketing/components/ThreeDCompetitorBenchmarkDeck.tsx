@@ -110,6 +110,10 @@ const COPY = {
     footerExclusive: "독자 기술 · 신기능",
     footerBg3d: "3D 배경 도구 열기",
     footerPoser: "3D 포즈 도구 열기",
+    pipelineImgAlt: "ToonStudio 3단계 3D-LT-웹툰 변환 파이프라인 일러스트",
+    pipelineCaption: "3D 원형 배치 → LT 선화·음영 분리 → 웹툰 컷 마무리",
+    lobbyImgAlt: "ToonStudio 통합 창작 스튜디오 로비 작업 화면",
+    lobbyCaption: "통합 스튜디오에서 3D 배경·포즈·컷 편집을 한 흐름으로 연결",
     initialLive:
       "기본 추천 프리셋(Tooning Plus · CSP 3D (4.x) · 3D Shaper · VRoid Studio) 4종을 비교하고 있습니다.",
   },
@@ -163,6 +167,10 @@ const COPY = {
     footerExclusive: "Exclusive Capabilities",
     footerBg3d: "Open 3D Background Tool",
     footerPoser: "Open 3D Poser",
+    pipelineImgAlt: "ToonStudio three-stage 3D-to-LT webtoon pipeline illustration",
+    pipelineCaption: "3D scene staging -> LT line & tone split -> webtoon finish",
+    lobbyImgAlt: "ToonStudio integrated studio workspace lobby preview",
+    lobbyCaption: "Unified studio workspace linking 3D staging, poses, and panel editing",
     initialLive:
       "Comparing default peer preset: Tooning Plus, CSP 3D (4.x), 3D Shaper and VRoid Studio.",
   },
@@ -549,6 +557,27 @@ export function ThreeDCompetitorBenchmarkDeck(
             <h2 id="three-d-self-position-heading" className="tdb-ink text-xl font-bold tracking-tight sm:text-2xl">
               {copy.positionTitle}
             </h2>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <figure className="tdb-card overflow-hidden rounded-xl p-2.5 space-y-2">
+              <img
+                src="/brand/atelier-editorial/pipeline-three-stage-transform.webp"
+                alt={copy.pipelineImgAlt}
+                loading="lazy" decoding="async"
+                className="h-36 w-full rounded-lg object-cover"
+              />
+              <figcaption className="tdb-muted px-1 text-xs font-semibold">{copy.pipelineCaption}</figcaption>
+            </figure>
+            <figure className="tdb-card overflow-hidden rounded-xl p-2.5 space-y-2">
+              <img
+                src="/images/section-studio-lobby.webp"
+                alt={copy.lobbyImgAlt}
+                loading="lazy" decoding="async"
+                className="h-36 w-full rounded-lg object-cover"
+              />
+              <figcaption className="tdb-muted px-1 text-xs font-semibold">{copy.lobbyCaption}</figcaption>
+            </figure>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">

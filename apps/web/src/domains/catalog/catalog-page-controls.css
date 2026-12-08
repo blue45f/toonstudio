@@ -16,6 +16,16 @@
 .ranking-page-layout #ranking-board .group\/row > .grid {
   grid-template-columns: 48px 54px minmax(0, 1fr) auto;
 }
+@media (max-width: 639px) {
+  .ranking-page-layout #ranking-board .group\/row > .grid {
+    grid-template-columns: 44px 54px minmax(0, 1fr);
+    align-items: start;
+  }
+  .ranking-page-layout #ranking-board .group\/row > .grid > :nth-child(4) {
+    grid-column: 2 / -1;
+    justify-self: end;
+  }
+}
 
 /* 작품 카드의 북마크 버튼·19+ 본인확인 버튼이 stretched <a> 링크와 겹치지 않도록 분리한다. */
 :is(.discover-hub-page, .explore-page-layout, .search-page-workspace, .library-page-layout)

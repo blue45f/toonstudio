@@ -414,13 +414,13 @@ const ENGINE_LANE_WATERCOLOR_MATERIAL: Readonly<
     wetPaperBakeProgramId: "moxi-sumi-dispersion",
   }),
   "watercolor--curtis-bake": Object.freeze({
-    spacingRatio: 0.154, coreRadiusScale: 0.84, coreOpacityScale: 1.3,
-    diffuseRadiusScale: 1.35, diffuseOpacityScale: 0.36,
+    spacingRatio: 0.154, coreRadiusScale: 0.84, coreOpacityScale: 1.7,
+    diffuseRadiusScale: 1.35, diffuseOpacityScale: 0.44,
     wetPaperBakeProgramId: "curtis-watercolor-backrun",
   }),
   "watercolor--granulating-bake": Object.freeze({
-    spacingRatio: 0.168, coreRadiusScale: 0.86, coreOpacityScale: 1.25,
-    diffuseRadiusScale: 1.3, diffuseOpacityScale: 0.34,
+    spacingRatio: 0.168, coreRadiusScale: 0.86, coreOpacityScale: 1.6,
+    diffuseRadiusScale: 1.55, diffuseOpacityScale: 0.42,
     wetPaperBakeProgramId: "curtis-granulating-wash",
   }),
   "ink-wash--dry-brush": Object.freeze({

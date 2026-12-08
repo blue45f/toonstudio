@@ -179,11 +179,15 @@ export function prepareStudioAiRoleReferences(
     Set<string>
   > = {
     character: new Set(),
+    prop: new Set(),
+    location: new Set(),
     method: new Set(),
     style: new Set(),
   };
   const perRole: Record<StudioAiImageReferenceRole, number> = {
     character: 0,
+    prop: 0,
+    location: 0,
     method: 0,
     style: 0,
   };

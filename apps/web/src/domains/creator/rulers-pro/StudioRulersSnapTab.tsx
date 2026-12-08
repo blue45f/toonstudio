@@ -18,6 +18,7 @@ import {
   type SymmetryMirroredPoint,
   type SymmetryRulerMode,
 } from "./studio-perspective-symmetry-ruler-snap";
+import { PerspectiveVanishingIcon, SymmetryModeIcon } from "../components/StudioDrawingConceptIcons";
 import { StudioSliderRow, studioSegmentChipClass } from "../studio-panel-ui";
 
 import type { PointerEvent as ReactPointerEvent, ReactElement } from "react";
@@ -188,7 +189,10 @@ export function StudioRulersSnapTab({
   return (
     <div className="space-y-2">
       <div className="space-y-1">
-        <p className="text-xs font-semibold text-fg-3">원근 투시자 (1·2·3·5점 어안)</p>
+        <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-3">
+          <PerspectiveVanishingIcon points={perspectiveMode === "1p" ? 1 : perspectiveMode === "3p" ? 3 : 2} />
+          <span>원근 투시선 (1·2·3점·어안)</span>
+        </p>
         <div className="grid grid-cols-5 gap-1" role="group" aria-label="투시 모드">
           {PERSPECTIVE_MODE_OPTIONS.map((opt) => (
             <button
@@ -206,7 +210,7 @@ export function StudioRulersSnapTab({
       </div>
 
       <div className="space-y-1">
-        <p className="text-xs font-semibold text-fg-3">N-축 대칭자 (실시간 미러 포인트)</p>
+        <p className="text-xs font-semibold text-fg-3">대칭 자 (선 대칭 복사)</p>
         <div className="grid grid-cols-5 gap-1" role="group" aria-label="대칭 모드">
           {SYMMETRY_MODE_OPTIONS.map((opt) => (
             <button
@@ -215,9 +219,12 @@ export function StudioRulersSnapTab({
               disabled={disabled}
               aria-pressed={symmetryMode === opt.id}
               onClick={() => setSymmetryMode(opt.id)}
-              className={`${studioSegmentChipClass(symmetryMode === opt.id)} min-h-9 justify-center px-1 text-xs pointer-coarse:min-h-11`}
+              className={`${studioSegmentChipClass(symmetryMode === opt.id)} inline-flex min-h-9 items-center justify-center gap-0.5 px-1 text-xs pointer-coarse:min-h-11`}
             >
-              {opt.label}
+              {(opt.id === "radial" || opt.id === "kaleidoscope") ? (
+                <SymmetryModeIcon mode={opt.id} className="size-3.5" />
+              ) : null}
+              <span>{opt.label}</span>
             </button>
           ))}
         </div>

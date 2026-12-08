@@ -139,7 +139,7 @@ export function AssetPointsWalletPage() {
     return (
       <Container size="prose" className="py-10 sm:py-16">
         <div data-own-control-size="">
-          <p className="text-xs font-bold tracking-wide text-accent">STUDIO POINTS</p>
+          <p className="text-xs font-bold tracking-wide text-accent">{t("스튜디오 포인트", "STUDIO POINTS")}</p>
           <h1 className="mt-2 text-3xl font-bold text-fg [word-break:keep-all]">{t("포인트 지갑", "Points wallet")}</h1>
           <p className="mt-4 text-sm leading-6 text-fg-2 [word-break:keep-all]">
             {t(
@@ -198,7 +198,7 @@ export function AssetPointsWalletPage() {
           <div className="skeleton mt-3 h-9 w-52 rounded-lg" aria-hidden />
           <div className="skeleton mt-6 h-32 rounded-3xl" aria-hidden />
           <p role="status" className="mt-4 text-sm text-fg-2">
-            {t("포인트 원장을 불러오는 중이에요…", "Loading your points ledger…")}
+            {t("포인트 적립·사용 내역을 불러오는 중이에요…", "Loading your points history…")}
           </p>
         </div>
       </Container>
@@ -210,7 +210,7 @@ export function AssetPointsWalletPage() {
       <div data-own-control-size="">
         <SitePageHeader
           icon={Wallet}
-          eyebrow="STUDIO POINTS"
+          eyebrow={t("스튜디오 포인트", "STUDIO POINTS")}
           title={t("포인트 지갑", "Points wallet")}
           description={t(
             "활동으로 쌓은 스튜디오 포인트로 마켓 소재를 교환할 수 있어요. 포인트는 현금이 아니라서 충전, 환전, 양도는 할 수 없어요.",
@@ -403,7 +403,7 @@ export function AssetPointsWalletPage() {
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45"
                 >
                   <FileSpreadsheet size={14} aria-hidden />
-                  {t("원장 CSV 저장", "Export CSV")}
+                  {t("이용 내역 CSV 저장", "Export CSV")}
                 </button>
               ) : null}
             </div>
@@ -412,7 +412,7 @@ export function AssetPointsWalletPage() {
               <div className="mt-4 space-y-2.5">
                 <div
                   role="group"
-                  aria-label={t("원장 유형 필터", "Ledger kind filter")}
+                  aria-label={t("이용 내역 유형 필터", "History kind filter")}
                   className="flex flex-wrap gap-1.5"
                 >
                   {([
@@ -466,7 +466,7 @@ export function AssetPointsWalletPage() {
               />
             ) : filteredHistory.length === 0 ? (
               <div className="mt-5 rounded-2xl border border-dashed border-line bg-card/45 p-6 text-center">
-                <p className="text-sm text-fg-2">{t("선택한 조건에 맞는 원장 내역이 없어요.", "No ledger events match these filters.")}</p>
+                <p className="text-sm text-fg-2">{t("선택한 조건에 맞는 적립·사용 내역이 없어요.", "No history events match these filters.")}</p>
                 <button
                   type="button"
                   onClick={() => updateHistoryParams({ kind: "all", q: "" })}

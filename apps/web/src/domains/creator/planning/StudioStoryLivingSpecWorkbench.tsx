@@ -97,7 +97,7 @@ const APPROVAL_NEXT_STATUS: Readonly<Record<CutApprovalStatus, CutApprovalStatus
 const TAB_ITEMS: readonly { readonly id: WorkbenchTabId; readonly labelKo: string }[] = Object.freeze([
   { id: "synced-3view", labelKo: "3-뷰 동기화 (텍스트·표·컷)" },
   { id: "living-spec", labelKo: "리빙 스펙 뷰" },
-  { id: "proposal-gate", labelKo: "AI 제안 Diff 게이트" },
+  { id: "proposal-gate", labelKo: "AI 변경점 비교·승인" },
   { id: "review-drawer", labelKo: "6관점 증분 검수" },
   { id: "meeting-brief", labelKo: "30초 회의 브리프" },
   { id: "plotr-atelier", labelKo: "대본·컷 아틀리에" },
@@ -132,7 +132,7 @@ function buildInitialLivingSpecFromPlanning(
 
   planning.plans.forEach((plan, planIdx) => {
     const epCode = `EP-${String(plan.episodeNumber).padStart(2, "0")}`;
-    const epNode = createStoryNode({ id: createStoryNodeId("EP", epCode), title: `${plan.episodeNumber}화: ${plan.title.trim() || "회차 기획"}`, summary: plan.logline.trim() || plan.synopsis?.trim() || "회차 시놉시스 초안", parentKey: arcNode.key, order: orderCounter++, updatedAt: now });
+    const epNode = createStoryNode({ id: createStoryNodeId("EP", epCode), title: `${plan.episodeNumber}화: ${plan.title.trim() || "회차 기획"}`, summary: plan.logline.trim() || plan.synopsis?.trim() || "회차 줄거리 초안", parentKey: arcNode.key, order: orderCounter++, updatedAt: now });
     nodes.push(epNode);
     edges.push({ id: `edge-arc-${epCode}`, fromKey: arcNode.key, toKey: epNode.key, relation: "parent" });
 
@@ -168,7 +168,7 @@ function buildInitialLivingSpecFromPlanning(
     }
   });
 
-  characters.forEach((char, idx) => nodes.push(createStoryNode({ id: createStoryNodeId("CHAR", `CHAR-${String(idx + 1).padStart(2, "0")}`), title: char.name, summary: `${char.name} 캐릭터 바이블 등록 인물`, order: orderCounter++, updatedAt: now })));
+  characters.forEach((char, idx) => nodes.push(createStoryNode({ id: createStoryNodeId("CHAR", `CHAR-${String(idx + 1).padStart(2, "0")}`), title: char.name, summary: `${char.name} 캐릭터 설정집 등록 인물`, order: orderCounter++, updatedAt: now })));
   locations.forEach((loc, idx) => nodes.push(createStoryNode({ id: createStoryNodeId("LOC", `LOC-${String(idx + 1).padStart(2, "0")}`), title: loc.name, summary: `${loc.name} 배경 장소 설정`, order: orderCounter++, updatedAt: now })));
 
   const firstCut = nodes.find((n) => n.id.prefix === "CUT") ?? nodes[0] ?? null;
@@ -366,7 +366,7 @@ export function StudioStoryLivingSpecWorkbench({
 
   return (
     <section
-      aria-label="Manyfast 스토리 리빙 스펙 3-뷰 워크벤치"
+      aria-label="글·표·컷 동시 기획 보드 3-뷰 워크벤치"
       data-testid="studio-story-living-spec-workbench"
       data-hovered-cut={hoveredCutKey ?? ""}
       className="space-y-4 rounded-2xl border border-line bg-canvas p-3 text-fg sm:p-4 [word-break:keep-all]"
@@ -509,7 +509,7 @@ export function StudioStoryLivingSpecWorkbench({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
                 <Layers className="h-4 w-4 text-accent" aria-hidden />
-                컷 카드 · 컷 단위 승인 및 공유 스냅샷
+                컷 카드 · 컷 단위 승인 및 공유 버전
               </h3>
               <span className="text-xs tabular-nums text-fg-2">총 {cutNodes.length}컷</span>
             </div>
@@ -621,14 +621,14 @@ export function StudioStoryLivingSpecWorkbench({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
               <ShieldCheck className="h-4 w-4 text-accent" aria-hidden />
-              변경된 컷만 증분 재검수하며 보완 제안 클릭 시 Diff 게이트 큐로 자동 전송돼요.
+              변경된 컷만 증분 재검수하며 보완 제안 클릭 시 AI 변경점 승인함으로 자동 전송돼요.
             </span>
           </div>
           <StudioSixPerspectiveReviewDrawer
             state={state}
             onRunIncrementalReview={() => { persistRecord((prev, now) => ({ ...prev, state: runIncrementalSixPerspectiveReview(prev.state, now) })); setNoticeKo("6관점 증분 원고 검수를 완료하고 결과를 저장했어요."); }}
             onTriageFinding={(findingId, status) => { persistRecord((prev, now) => ({ ...prev, state: triageReviewFinding(prev.state, findingId, status, now) })); setNoticeKo(`검수 항목 상태를 변경했어요 (${status}).`); }}
-            onProposeQuickFix={(findingId, optionIndex) => { persistRecord((prev, now) => ({ ...prev, state: proposeReviewQuickFix(prev.state, findingId, optionIndex, now) })); setNoticeKo("선택한 검수 보완안을 AI 제안 Diff 게이트에 등록했어요."); }}
+            onProposeQuickFix={(findingId, optionIndex) => { persistRecord((prev, now) => ({ ...prev, state: proposeReviewQuickFix(prev.state, findingId, optionIndex, now) })); setNoticeKo("선택한 검수 보완안을 AI 변경점 승인함에 등록했어요."); }}
             onJumpToNode={(nodeKey) => { persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, nodeKey) })); setActiveTab("synced-3view"); }}
           />
         </div>
@@ -642,7 +642,7 @@ export function StudioStoryLivingSpecWorkbench({
           onSendDecisionsToProposalGate={(decisions) => {
             persistRecord((prev, now) => ({ ...prev, state: convertConfirmedDecisionsToProposals(prev.state, decisions, now) }));
             setActiveTab("proposal-gate");
-            setNoticeKo("30초 회의 브리프 확정 안건을 AI 제안 Diff 게이트에 등록했어요.");
+            setNoticeKo("30초 회의 브리프 확정 안건을 AI 변경점 승인함에 등록했어요.");
           }}
           onNotify={setNoticeKo}
         />

@@ -758,3 +758,16 @@ pub use wet_media_pixel_qa::{
     wasm_deposit_impasto_bristle_ridge, wasm_generate_dual_brush_texture_tile,
     wasm_scan_and_seal_pinhole_bleed_rgba, wasm_simulate_capillary_soak_rgba,
 };
+
+#[cfg(feature = "virtual-3d-physics")]
+mod virtual_space_sim;
+#[cfg(feature = "virtual-3d-physics")]
+pub use virtual_space_sim::{
+    wasm_alloc_slab, wasm_batch_bone_transform_obb_3d, wasm_eval_spatial_audio_occlusion_2d,
+    wasm_interpolate_stroke_path_2d, wasm_reset_slab_arena, wasm_slab_arena_used_bytes,
+    wasm_solve_multi_actor_stage_aabb_3d, wasm_spatial_hash_hit_test_2d,
+    wasm_step_office2d_physics_soa, wasm_step_virtual_space_npc_steering,
+    wasm_virtual_space_sim_capabilities, NPC_STEER_FFI_PARAM_LEN,
+    OFFICE2D_PHYSICS_FFI_PARAM_LEN, OFFICE2D_PHYSICS_FFI_STATS_LEN, SPATIAL_AUDIO_FFI_PARAM_LEN,
+    STAGE_3D_FFI_STATS_LEN, WASM_VIRTUAL_SPACE_SIM_CAPABILITIES,
+};

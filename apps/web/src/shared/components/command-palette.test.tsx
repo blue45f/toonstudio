@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CommandPalette } from "./command-palette";
 import { CommandPaletteHost } from "./command-palette-host";
 import * as searchClient from "@/platform/search-client";
+import { studioCommandEventBus } from "@/shared/architecture/studio-command-event-bus";
 import {
   resetStudioCommandSearchBridgeForTests,
   subscribeStudioCommandExecutionFromPalette,
@@ -623,5 +624,164 @@ describe("CommandPaletteHost", () => {
     });
     expect(document.activeElement).toBe(nextAction);
     expect(screen.queryByRole("combobox")).toBeNull();
+  });
+});
+
+describe("CommandPalette AI 자연어 의도 라우터", () => {
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+    mockPush.mockReset();
+    useUi.setState({ commandPaletteOpen: false });
+    window.history.replaceState({}, "", "/");
+  });
+
+  afterEach(() => {
+    cleanup();
+    resetStudioCommandSearchBridgeForTests();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["캐릭터와 3D 배경 한 화면에 놓기", "stage-3d-background-character", "/studio/bg3d"],
+    ["가상 스튜디오 팀 회의실 들어가기", "virtual-studio-meeting", "/studio/space?zone=stage"],
+    ["만화 펜선/수채화 시작", "draw-webtoon-panels", "/studio/canvas"],
+    ["크레딧 소모 계산하기", "credit-subscription-forecast", "/studio/ai-lab#ai-credit-playbook"],
+  ])("자연어 목표 '%s' 입력 시 AI 빠른 실행이 최우선 매칭되고 Enter로 '%s'(%s)에 진입한다", async (query, expectedNodeId, expectedHref) => {
+    const onOpenChange = vi.fn();
+    const routedEvents: string[] = [];
+    const executedEvents: string[] = [];
+    const unsubRouted = studioCommandEventBus.on("intent:routed", (payload) => routedEvents.push(payload.intentId));
+    const unsubExecuted = studioCommandEventBus.on("intent:executed", (payload) => executedEvents.push(payload.route));
+
+    try {
+      render(<CommandPalette open={true} onOpenChange={onOpenChange} />);
+      const input = screen.getByRole("combobox");
+      await act(async () => {
+        fireEvent.input(input, { target: { value: query } });
+        fireEvent.change(input, { target: { value: query } });
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("command-palette-ai-intent-heading")).toBeTruthy();
+        expect(screen.getByTestId(`command-palette-ai-intent-${expectedNodeId}`)).toBeTruthy();
+      });
+
+      await act(async () => {
+        fireEvent.keyDown(input, { key: "Enter" });
+      });
+
+      await waitFor(() => {
+        expect(mockPush).toHaveBeenCalledWith(expectedHref);
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+      });
+      expect(routedEvents).toContain(expectedNodeId);
+      expect(executedEvents).toContain(expectedHref);
+    } finally {
+      unsubRouted();
+      unsubExecuted();
+    }
+  });
+
+  it("빈 검색어 상태의 1클릭 AI 빠른 실행 칩으로 방음 부스에 즉시 입장한다", async () => {
+    const onOpenChange = vi.fn();
+    render(<CommandPalette open={true} onOpenChange={onOpenChange} />);
+
+    const chip = screen.getByTestId("command-palette-quick-workflow-soundproof-focus-booth");
+    expect(chip.className).toContain("min-h-11");
+    await act(async () => {
+      fireEvent.click(chip);
+    });
+
+    expect(mockPush).toHaveBeenCalledWith("/studio/space?zone=desk");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("열린 스튜디오 작업 화면에서 자연어 의도를 실행하면 경로 이탈 없이 라이브 명령을 직접 트리거한다", async () => {
+    const onOpenChange = vi.fn();
+    const executedCommands: string[] = [];
+    const unsubscribe = subscribeStudioCommandExecutionFromPalette({
+      inspect: (req) => ({ status: "executable", label: req.label }),
+      execute: (req) => {
+        executedCommands.push(req.commandId);
+        return true;
+      },
+    });
+    window.history.replaceState({}, "", "/studio/work/demo");
+
+    try {
+      render(<CommandPalette open={true} onOpenChange={onOpenChange} />);
+      const input = screen.getByRole("combobox");
+      await act(async () => {
+        fireEvent.input(input, { target: { value: "만화 펜선/수채화 시작" } });
+        fireEvent.change(input, { target: { value: "만화 펜선/수채화 시작" } });
+      });
+
+      const aiItem = await screen.findByTestId("command-palette-ai-intent-draw-webtoon-panels");
+      await act(async () => {
+        fireEvent.click(aiItem);
+      });
+
+      expect(executedCommands).toContain("tool.pen");
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it("빈 팔레트의 5단계 공정 원클릭 핸드오프 칩 클릭 시 Command Bus와 라우터가 즉시 연동된다", async () => {
+    const onOpenChange = vi.fn();
+    const handoffs: string[] = [];
+    const unsub = studioCommandEventBus.on("pipeline:handoff-requested", (ev) => {
+      handoffs.push(`${ev.handoffId}:${ev.route}`);
+    });
+
+    try {
+      render(<CommandPalette open={true} onOpenChange={onOpenChange} />);
+      expect(screen.getByTestId("command-palette-pipeline-handoffs")).toBeTruthy();
+
+      const preflightChip = screen.getByTestId("command-palette-handoff-open-publish-preflight");
+      expect(preflightChip.textContent).toContain("출고 프리플라이트 열기");
+      expect(preflightChip.className).toContain("min-h-11");
+
+      await act(async () => {
+        fireEvent.click(preflightChip);
+      });
+
+      expect(handoffs).toEqual(["open-publish-preflight:/studio/publish"]);
+      expect(mockPush).toHaveBeenCalledWith("/studio/publish");
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    } finally {
+      unsub();
+    }
+  });
+
+  it.each([
+    ["현재 컷을 3D 스테이지로 보내기", "stage-3d-background-character", "/studio/bg3d"],
+    ["3D 렌더 결과를 현재 작화 레이어에 얹기", "draw-webtoon-panels", "/studio/canvas"],
+    ["식자 공정으로 이동", "comic-panel-layout", "/studio/comic"],
+    ["출고 프리플라이트 열기", "auto-deadline-preflight", "/studio/publish"],
+  ])("공정 핸드오프 자연어 '%s' 입력 시 '%s'(%s)로 즉시 연결된다", async (query, expectedNodeId, expectedHref) => {
+    const onOpenChange = vi.fn();
+    render(<CommandPalette open={true} onOpenChange={onOpenChange} />);
+    const input = screen.getByRole("combobox");
+    await act(async () => {
+      fireEvent.input(input, { target: { value: query } });
+      fireEvent.change(input, { target: { value: query } });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId(`command-palette-ai-intent-${expectedNodeId}`)).toBeTruthy();
+    });
+
+    await act(async () => {
+      fireEvent.keyDown(input, { key: "Enter" });
+    });
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith(expectedHref);
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
   });
 });

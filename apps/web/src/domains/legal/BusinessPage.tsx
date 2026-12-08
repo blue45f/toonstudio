@@ -230,7 +230,7 @@ export function BusinessPage() {
       <Container size="wide" className="legal-story-hero-page py-8 sm:py-12 lg:py-16">
         <PublicStoryHero
           purpose="collaborate"
-          eyebrow="BUSINESS · IR · SPONSORSHIP"
+          eyebrow={bi("비즈니스 · 제휴 · 스폰서십", "BUSINESS · IR · SPONSORSHIP")}
           title={bi("함께 성장할 대화를 비공개로 시작합니다.", "Start a private conversation about growing together.")}
           description={bi(
             "투자·IR, 사업 제휴, 콘텐츠/IP 협업, 광고·스폰서십 문의를 한곳에서 접수합니다. 공개 피드백 게시판과 분리되어 문의 내용과 연락처가 커뮤니티에 노출되지 않습니다.",
@@ -238,7 +238,7 @@ export function BusinessPage() {
           )}
           image="materials"
           imageAlt={bi("웹툰 제작 재료와 협업 아이디어를 표현한 작업실 콘셉트 아트", "Atelier concept art expressing webtoon production materials and collaboration ideas")}
-          caption={bi("PRIVATE BUSINESS INQUIRY · 비공개 비즈니스 문의", "PRIVATE BUSINESS INQUIRY")}
+          caption={bi("비공개 비즈니스 문의", "PRIVATE BUSINESS INQUIRY")}
         >
           <a
             href="#business-inquiry-form"

@@ -371,7 +371,7 @@ export function EngineeringDeckPage() {
     <EngineeringPageFrame pageId="deck">
       <EngineeringPageIntro
         pageId="deck"
-        eyebrow="PRESENTATION MODE"
+        eyebrow={bi("발표 슬라이드 모드", "PRESENTATION MODE")}
         title={bi("기술 발표 모드", "Engineering presentation mode")}
         description={bi(pageCopy.description.ko, pageCopy.description.en)}
         aside={

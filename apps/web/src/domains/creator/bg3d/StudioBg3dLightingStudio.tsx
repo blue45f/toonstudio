@@ -164,13 +164,18 @@ function StudioBg3dDirectionalLightEditor({
 
   return (
     <section aria-labelledby={`${idPrefix}-title`} className="border-t border-line/70 pt-3">
-      <div className="mb-1 flex min-w-0 items-start justify-between gap-3">
+        <div className="mb-1 flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
           <h4 id={`${idPrefix}-title`} className="flex items-center gap-1.5 text-xs font-bold text-fg">
             <SunMedium size={14} className="shrink-0 text-accent" aria-hidden />
-            {label}
+            <span>{label}</span>
+            {label === "키 라이트" ? (
+              <span className="rounded bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold text-accent">주조명</span>
+            ) : label === "필 라이트" ? (
+              <span className="rounded bg-panel px-1.5 py-0.5 text-[10px] font-semibold text-fg-3">채움광</span>
+            ) : null}
           </h4>
-          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
             {description}
           </p>
         </div>
@@ -462,12 +467,51 @@ export function StudioBg3dLightingStudio({
           onCommitLightingHistory={onCommitLightingHistory}
           onSync2dCharacterLight={onSync2dCharacterLight}
         />
-        <p className="mb-2.5 rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-2 text-xs leading-relaxed text-fg-2">
+        <p className="mb-2.5 rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
           {copy(
             "이 패널은 장면의 시간대와 분위기를 결정해요. 먼저 아래 HDRI 프리셋으로 큰 그림을 잡은 뒤, 필요하면 기존 조명 프리셋·슬라이더로 다듬으세요.",
             "This panel sets the time of day and mood. Start with an HDRI preset below, then refine with the lighting presets and sliders.",
           )}
         </p>
+        <div className="mb-2.5 rounded-xl border border-line/70 bg-panel/60 p-2.5 [word-break:keep-all]">
+          <div className="flex items-center gap-2.5">
+            <svg viewBox="0 0 96 52" fill="none" aria-hidden="true" className="h-[52px] w-24 shrink-0 text-fg">
+              <rect x="1" y="1" width="94" height="50" rx="6" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1" />
+              {/* 하늘·바닥 반구광 */}
+              <path d="M18 39a30 22 0 0 1 60 0" stroke="var(--color-accent)" strokeOpacity="0.35" strokeDasharray="3 2" strokeWidth="1.1" />
+              {/* 중앙 피사체 */}
+              <circle cx="48" cy="24" r="5" fill="var(--color-accent)" fillOpacity="0.24" stroke="var(--color-accent)" strokeWidth="1.3" />
+              <path d="M40 38c1.5-5 4-7 8-7s6.5 2 8 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              {/* 주조명(키) */}
+              <circle cx="15" cy="14" r="4" fill="var(--color-accent)" />
+              <path d="M20 17l17 6" stroke="var(--color-accent)" strokeWidth="1.5" strokeLinecap="round" />
+              {/* 채움광(필) */}
+              <circle cx="81" cy="20" r="3.5" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeWidth="1.2" />
+              <path d="M76 22l-16 3" stroke="currentColor" strokeOpacity="0.55" strokeDasharray="2 2" strokeWidth="1.2" />
+              {/* 윤곽 역광 */}
+              <circle cx="48" cy="7" r="2.6" fill="currentColor" fillOpacity="0.4" />
+            </svg>
+            <div className="min-w-0 flex-1 space-y-1 text-[11px] leading-snug text-fg-3">
+              <p className="font-semibold text-fg-2">
+                {copy("3점 조명 + 하늘 반사 한눈에 보기", "3-point & hemisphere light guide")}
+              </p>
+              <p>
+                {copy(
+                  "주조명(키)이 그림자를 만들고, 채움광(필)이 어두운 면을 부드럽게 밝히며, 주변광이 하늘·바닥 빛 반사를 채워줘요.",
+                  "Key casts shadows, fill softens dark sides, and ambient lifts sky/ground bounce.",
+                )}
+              </p>
+              <div className="pt-0.5">
+                <div className="h-2 w-full rounded-full border border-line/60 bg-gradient-to-r from-warn via-card to-cool" aria-hidden="true" />
+                <div className="mt-0.5 flex justify-between text-[10px] tabular-nums text-fg-3">
+                  <span>{copy("2700K 따뜻한 전구", "2700K Warm")}</span>
+                  <span>{copy("5600K 낮 햇빛", "5600K Day")}</span>
+                  <span>{copy("8500K 푸른 새벽", "8500K Cool")}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div className="mb-2.5">
           <StudioBg3dHdriLightingGallery
             idPrefix={id}

@@ -3,7 +3,7 @@ import { normalizeStudioCommentsDocument } from "./studio-comments";
 import { creatorWorkSnapshotToStudioProject } from "./studio-creator-work-project";
 import { parseStudioProjectFile, type StudioProjectFile } from "./studio-project-file";
 import { normalizeStudioPublicationAnalyticsDocument } from "./studio-publication-analytics";
-import { normalizeStudioPublishPackageSettings } from "./studio-publish-package";
+import { normalizeStudioPublishPackageSettings } from "./publish-package/settings";
 import { normalizeStudioPublishPackSettings } from "./studio-publish-preflight";
 import { normalizeStudioReleaseSchedule } from "./studio-release-schedule";
 import { diffStudioProjectRevisions, type StudioRevisionDiff } from "./studio-revision-diff";
@@ -11,7 +11,7 @@ import {
   canonicalStudioRevisionDocumentExtensions,
   STUDIO_REVISION_DOCUMENT_EXTENSIONS_FIELD,
 } from "./studio-revision-document-extensions";
-import { normalizeStudioWriterRoomDocument } from "./studio-writer-room";
+import { normalizeStudioWriterRoomDocument } from "./writer-room/studio-writer-room-normalize";
 
 export interface StudioServerRevisionComparisonInput {
   targetRevision: number;

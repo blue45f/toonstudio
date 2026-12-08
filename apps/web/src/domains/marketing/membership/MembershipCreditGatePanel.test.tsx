@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MembershipCreditGatePanel } from "./MembershipCreditGatePanel";
@@ -68,7 +69,11 @@ describe("MembershipCreditGatePanel (어드민 유료화 토글 연동 UI)", () 
     });
     registerWaitlistMock.mockResolvedValue({ registered: true, chargedKrw: 0, alreadyRegistered: false });
 
-    render(<MembershipCreditGatePanel formatter={formatter} />);
+    render(
+      <MemoryRouter>
+        <MembershipCreditGatePanel formatter={formatter} />
+      </MemoryRouter>,
+    );
     fireEvent.click(await screen.findByTestId("subscribe-plan-creator"));
 
     expect(registerWaitlistMock).toHaveBeenCalledExactlyOnceWith("plan", "creator");
@@ -137,9 +142,14 @@ describe("MembershipCreditGatePanel (어드민 유료화 토글 연동 UI)", () 
       totalWaitlistCount: 1,
     });
 
-    render(<MembershipCreditGatePanel formatter={formatter} />);
+    render(
+      <MemoryRouter>
+        <MembershipCreditGatePanel formatter={formatter} />
+      </MemoryRouter>,
+    );
 
     expect(await screen.findByTestId("free-waitlist-controls")).toBeTruthy();
+    expect(screen.getByTestId("membership-credit-synergy-bridge").textContent).toContain("월 소모량 계산기 열기");
     expect(screen.queryByTestId("paid-credit-controls")).toBeNull();
     expect(screen.getByText("웹툰 작품·회차 공개 업로드")).toBeTruthy();
     expect(screen.getByText("그림·일러스트·작화 업로드")).toBeTruthy();
@@ -184,9 +194,14 @@ describe("MembershipCreditGatePanel (어드민 유료화 토글 연동 UI)", () 
       activityCreditRewards: [],
     });
 
-    render(<MembershipCreditGatePanel formatter={formatter} />);
+    render(
+      <MemoryRouter>
+        <MembershipCreditGatePanel formatter={formatter} />
+      </MemoryRouter>,
+    );
 
     expect(await screen.findByTestId("paid-credit-controls")).toBeTruthy();
+    expect(screen.getByTestId("paid-credit-controls").textContent).toContain("51% 절감");
     expect(screen.getByTestId("subscribe-plan-team")).toBeTruthy();
     expect(Boolean(screen.queryByTestId("free-waitlist-controls"))).toBe(!creditPurchasesEnabled);
     expect(Boolean(screen.queryByTestId("buy-credit-pack-credit-pack-1000"))).toBe(creditPurchasesEnabled);

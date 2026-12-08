@@ -60,7 +60,7 @@ describe("TitleDetailCreationBridgeCard", () => {
     expect(links.every((link) => link.className.includes("min-h-11"))).toBe(true);
     expect(within(card).getByRole("link", { name: copy.create }).getAttribute("href")).toBe("/create");
     expect(within(card).getByRole("link", { name: copy.pilot }).getAttribute("href")).toBe("/studio/growth-ip#rights");
-    expect(within(card).getByRole("link", { name: copy.storyworld }).getAttribute("href")).toBe("/studio/storyworld");
+    expect(within(card).getByRole("link", { name: copy.storyworld }).getAttribute("href")).toBe("/studio/new?lane=idea&start=idea&refWork=fog-signal");
     expect(within(card).getByRole("link", { name: copy.spatial }).getAttribute("href")).toBe("/read/spatial");
     expect(within(card).getByRole("link", { name: copy.chat }).getAttribute("href")).toBe("/character-chat?work=fog-signal");
     expect(within(card).getByText(new RegExp(copy.title))).toBeTruthy();

@@ -194,7 +194,7 @@ export function ResendKeyConnectCard() {
               type="button"
               onClick={registerKey}
               disabled={!input.trim()}
-              className="shrink-0 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-scrim transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45"
+              className="min-h-11 shrink-0 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-scrim transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45"
             >
               등록하기
             </button>

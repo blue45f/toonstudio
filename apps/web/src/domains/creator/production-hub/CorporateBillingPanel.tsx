@@ -1,4 +1,6 @@
+import { ChevronLeft, ChevronRight, CreditCard, FileText, Receipt } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { CorporateSpendBreakdownBar } from "./ProductionVisualCharts";
 import type { OrganizationRole } from "@toonstudio/contracts/production-organization";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getApiErrorMessage } from "@/platform/api";
@@ -163,12 +165,12 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={outlineButtonClass} onClick={() => setPeriod((value) => shiftPeriod(value, -1))} disabled={loading}>{"<"}</button>
+        <button type="button" className={`${outlineButtonClass} inline-flex items-center`} aria-label={bt("이전 달", "Previous month")} onClick={() => setPeriod((value) => shiftPeriod(value, -1))} disabled={loading}><ChevronLeft className="size-4" aria-hidden="true" /></button>
         <label className="flex items-center gap-2 text-sm font-semibold">
           {bt("보고 월", "Report month")}
           <input type="month" className={inputClass} value={period} onChange={(event) => setPeriod(event.target.value)} />
         </label>
-        <button type="button" className={outlineButtonClass} onClick={() => setPeriod((value) => shiftPeriod(value, 1))} disabled={loading}>{">"}</button>
+        <button type="button" className={`${outlineButtonClass} inline-flex items-center`} aria-label={bt("다음 달", "Next month")} onClick={() => setPeriod((value) => shiftPeriod(value, 1))} disabled={loading}><ChevronRight className="size-4" aria-hidden="true" /></button>
         <button type="button" className={outlineButtonClass} onClick={() => setPeriod(currentPeriod())}>{bt("이번 달", "This month")}</button>
       </div>
 
@@ -178,7 +180,13 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
 
       {report && (
         <section aria-label={bt("월별 법인 정산 보고서", "Monthly corporate settlement report")}>
-          <h3 className="mb-3 text-base font-bold">{bt(`${report.period} 법인 정산 보고서`, `${report.period} corporate settlement report`)}</h3>
+          <h3 className="mb-3 inline-flex items-center gap-1.5 text-base font-bold"><Receipt className="size-4 text-accent" aria-hidden="true" />{bt(`${report.period} 법인 정산 보고서`, `${report.period} corporate settlement report`)}</h3>
+          <CorporateSpendBreakdownBar
+            teamAmount={report.teamCharges.totalAmountKrw}
+            confirmedAmount={report.corporatePayments.confirmedAmountKrw}
+            pendingAmount={report.corporatePayments.pendingAmountKrw}
+            overdueAmount={report.postpaidOutstanding.overdueAmountKrw}
+          />
           <dl className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-line bg-raised p-4">
               <dt className="text-sm text-fg-2">{bt("팀 요금제 청구", "Team subscription charges")}</dt>
@@ -214,7 +222,7 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
       )}
 
       <section aria-label={bt("세금계산서", "Tax invoices")}>
-        <h3 className="mb-3 text-base font-bold">{bt("세금계산서", "Tax invoices")}</h3>
+        <h3 className="mb-3 inline-flex items-center gap-1.5 text-base font-bold"><FileText className="size-4 text-cool" aria-hidden="true" />{bt("세금계산서", "Tax invoices")}</h3>
         {canManage && (
           <form className="mb-4 flex flex-col gap-3 rounded-xl border border-line bg-raised p-4" onSubmit={submitInvoice}>
             <label className="flex flex-col gap-2 text-sm font-semibold">{bt("근거", "Source")}
@@ -269,7 +277,7 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
       </section>
 
       <section aria-label={bt("법인 결제", "Corporate payments")}>
-        <h3 className="mb-3 text-base font-bold">{bt("법인 결제", "Corporate payments")}</h3>
+        <h3 className="mb-3 inline-flex items-center gap-1.5 text-base font-bold"><CreditCard className="size-4 text-good" aria-hidden="true" />{bt("법인 결제", "Corporate payments")}</h3>
         {canManage && (
           <form className="mb-4 flex flex-col gap-3 rounded-xl border border-line bg-raised p-4" onSubmit={submitPayment}>
             <div className="grid gap-3 sm:grid-cols-2">

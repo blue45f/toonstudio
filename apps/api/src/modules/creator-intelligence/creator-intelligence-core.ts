@@ -1027,7 +1027,7 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
     const payload = record(await readJson(await options.fetch("https://api.meshy.ai/openapi/v2/image-to-3d", requestInit({
       method: "POST",
       headers: { Authorization: `Bearer ${key(env, "MESHY_API_KEY")}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ image_url: imageUrl, target_formats: ["glb"], moderation: true, should_remesh: true, should_texture: true, texture_model: "meshy-7" }),
+      body: JSON.stringify({ image_url: imageUrl, target_formats: ["glb"], ai_model: "meshy-7.1", moderation: true, should_remesh: true, should_texture: true, texture_model: "meshy-7" }),
     }))));
     const id = payload.id;
     if (typeof id !== "string" || !/^[A-Za-z0-9_-]{6,120}$/u.test(id)) throw new Error("upstream_schema");

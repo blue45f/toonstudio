@@ -11,11 +11,19 @@ import {
   PLOTR_LIGHTING_MOOD_PRESETS,
   type PlotrIdeaQuickPreset,
 } from "./plotr-visual-cut-renderer";
+import {
+  StoryMultimodalComposerBar,
+  type AttachedReferenceImagePayload,
+} from "./StoryMultimodalComposerBar";
 
 export interface PlotrIdeaToWebtoonBarProps {
   readonly initialIdea?: string;
   readonly cutCount: number;
   readonly onGenerateFromIdea: (idea: string) => void;
+  readonly onAttachManuscript?: (text: string, fileName: string) => void;
+  readonly onAttachReferenceImage?: (payload: AttachedReferenceImagePayload) => void;
+  readonly onVoiceTranscript?: (transcript: string) => void;
+  readonly speechPreviewText?: string;
 }
 
 const BTN =
@@ -25,6 +33,10 @@ export function PlotrIdeaToWebtoonBar({
   initialIdea = "",
   cutCount,
   onGenerateFromIdea,
+  onAttachManuscript,
+  onAttachReferenceImage,
+  onVoiceTranscript,
+  speechPreviewText = "",
 }: PlotrIdeaToWebtoonBarProps) {
   const [ideaInput, setIdeaInput] = useState(initialIdea);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
@@ -91,6 +103,20 @@ export function PlotrIdeaToWebtoonBar({
           <span>4컷 비주얼 웹툰 생성</span>
         </button>
       </form>
+
+      <StoryMultimodalComposerBar
+        onAttachManuscript={(text, fileName) => {
+          onAttachManuscript?.(text, fileName);
+        }}
+        onAttachReferenceImage={(payload) => {
+          onAttachReferenceImage?.(payload);
+        }}
+        onVoiceTranscript={(transcript) => {
+          setIdeaInput((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+          onVoiceTranscript?.(transcript);
+        }}
+        speechPreviewText={speechPreviewText || ideaInput}
+      />
 
       <div className="space-y-1.5">
         <p className="text-xs font-semibold text-fg-3">

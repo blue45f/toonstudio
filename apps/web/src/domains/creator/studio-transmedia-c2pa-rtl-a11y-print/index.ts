@@ -128,7 +128,6 @@ export {
   createSampleWebtoonCanvasBuffer,
 } from "./transmedia-sample-fixtures";
 
-export {
-  TransmediaProtectionGlobalPrintPanel,
-  type TransmediaProtectionGlobalPrintPanelProps,
+export type {
+  TransmediaProtectionGlobalPrintPanelProps,
 } from "./TransmediaProtectionGlobalPrintPanel";

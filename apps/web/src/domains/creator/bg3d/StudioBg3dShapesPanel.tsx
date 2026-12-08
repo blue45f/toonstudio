@@ -15,33 +15,16 @@ import { standUpZUpRotation, type StudioBg3dGlbUnitAxisReport } from "./studio-b
 import { constrainPositionToAxisLock } from "./studio-bg3d-object-ops";
 
 import type { BgCompositeCategory } from "../studio-background-3d-composites";
-import type {
-  BgCustomModelInstance,
-  StudioBg3dThreeJointDescriptor,
-  StudioBg3dThreeMorphDescriptor,
-} from "../studio-background-3d-model";
-import type {
-  BgPrimitive,
-  BgPrimitiveKind,
-} from "../studio-background-3d-primitives";
-import type {
-  StudioBg3dLayerListItem,
-  StudioBg3dSnapSettings,
-} from "./studio-bg3d-object-ops";
+import type { BgCustomModelInstance, StudioBg3dThreeJointDescriptor, StudioBg3dThreeMorphDescriptor } from "../studio-background-3d-model";
+import type { BgPrimitive, BgPrimitiveKind } from "../studio-background-3d-primitives";
+import type { StudioBg3dLayerListItem, StudioBg3dSnapSettings } from "./studio-bg3d-object-ops";
 import type { StudioBg3dProceduralInsertionPlan } from "./studio-bg3d-procedural-starter-pack";
 import type { StudioBg3dRigSelectionState } from "./studio-bg3d-rig-selection";
 import type {
-  StudioBg3dAnimationPlayback,
-  StudioBg3dConstraintLayer,
-  StudioBg3dMaterialOverride,
-  StudioBg3dMorphLayer,
-  StudioBg3dPoseLayer,
-  StudioBg3dQuaternion,
+  StudioBg3dAnimationPlayback, StudioBg3dConstraintLayer, StudioBg3dMaterialOverride,
+  StudioBg3dMorphLayer, StudioBg3dPoseLayer, StudioBg3dQuaternion,
 } from "./studio-bg3d-scene-document";
-import type {
-  StudioBg3dSemanticMaterialClassificationResult,
-  StudioBg3dSemanticMaterialConfidence,
-} from "./studio-bg3d-semantic-materials";
+import type { StudioBg3dSemanticMaterialClassificationResult, StudioBg3dSemanticMaterialConfidence } from "./studio-bg3d-semantic-materials";
 
 type StudioBg3dPanelAnimationClip = Readonly<{
   uuid: string;
@@ -1042,9 +1025,12 @@ export function StudioBg3dShapesPanel({
                             리그 제약
                           </label>
                           <span className="text-xs tabular-nums text-fg-3">
-                            {selectedAimConstraints.length} 에임 · {selectedTwoBoneIkConstraints.length} IK
+                            시선 {selectedAimConstraints.length} · 손발 고정 {selectedTwoBoneIkConstraints.length}
                           </span>
                         </div>
+                        <p className="text-[11px] leading-snug text-fg-3 [word-break:keep-all]">
+                          캐릭터가 특정 물체를 쳐다보거나 손·발 위치를 바닥·소품에 자동으로 맞출 때 켜세요.
+                        </p>
 
                         {selectedCustomModel.constraints && selectedModelJoints.length > 0 ? (
                           <div className="space-y-2 border-t border-line/70 pt-2">
@@ -1074,7 +1060,7 @@ export function StudioBg3dShapesPanel({
                               </button>
                             </div>
                             <Vec3Field
-                              label="모델 로컬 타깃"
+                              label="바라볼 목표 위치 (모델 기준)"
                               values={[...(selectedAimConstraint?.target ?? [0, 1, 1])]}
                               step={0.1}
                               precision={2}
@@ -1094,7 +1080,7 @@ export function StudioBg3dShapesPanel({
                             />
                             <div className="grid grid-cols-2 gap-2">
                               <label className="space-y-1 text-xs text-fg-3">
-                                향할 로컬 축
+                                정면으로 돌릴 축
                                 <select
                                   className="h-11 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg sm:h-8 pointer-coarse:h-11"
                                   disabled={selectedAimSuppressedByIk}
@@ -1194,8 +1180,8 @@ export function StudioBg3dShapesPanel({
                                     } → {selectedIkEndJoint?.name ?? "끝"}
                                   </p>
                                   {!selectedIkTransformSupported ? (
-                                    <p className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-warning">
-                                      현재 부모, 모델, 관절의 월드 변환에 비균일 크기, 반전 또는 전단이 있어 IK가 일시 중지돼요. 계층 전체를 균일 크기로 맞춰 주세요.
+                                    <p className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-warning [word-break:keep-all]">
+                                      현재 크기 비율이 한쪽 축만 늘어나거나 뒤집혀 있어 손·발 자동 맞추기를 잠시 멈췄어요. 가로·세로·높이 비율을 1:1:1로 균일하게 맞춰 주세요.
                                     </p>
                                   ) : selectedIkHasOverlap ? (
                                     <p className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-warning">

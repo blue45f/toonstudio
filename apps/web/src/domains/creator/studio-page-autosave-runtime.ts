@@ -27,7 +27,7 @@ import { normalizeStudioPublishPackSettings } from "./studio-publish-preflight";
 import { normalizeStudioReferenceBoardDocument } from "./studio-reference-board";
 import { loadStudioReleaseScheduleRuntime } from "./studio-release-schedule-loader";
 import { studioWorkAssetDocumentSourceTransitionReason } from "./studio-work-asset-edit-guard";
-import { normalizeStudioWriterRoomDocument } from "./studio-writer-room";
+import { normalizeStudioWriterRoomDocument } from "./writer-room/studio-writer-room-normalize";
 
 import type { StudioDrawingPointerTransport } from "./brush/studio-drawing-pointer-transport";
 import type {

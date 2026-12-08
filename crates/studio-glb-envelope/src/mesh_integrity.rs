@@ -1,0 +1,445 @@
+//! 순수 Rust 3D 메시 무결성 검증·복구 및 바닥 접지(Y=0) 정규화 유틸리티.
+
+use alloc::collections::BTreeMap;
+use alloc::vec;
+use alloc::vec::Vec;
+
+pub type Vec3 = [f32; 3];
+
+pub const DEFAULT_MIN_TRIANGLE_AREA_SQ: f32 = 1e-12;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Aabb {
+    pub min: Vec3,
+    pub max: Vec3,
+}
+
+impl Aabb {
+    pub const EMPTY: Self = Self {
+        min: [f32::INFINITY, f32::INFINITY, f32::INFINITY],
+        max: [f32::NEG_INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY],
+    };
+
+    pub fn is_valid(&self) -> bool {
+        self.min[0].is_finite()
+            && self.min[1].is_finite()
+            && self.min[2].is_finite()
+            && self.max[0].is_finite()
+            && self.max[1].is_finite()
+            && self.max[2].is_finite()
+            && self.min[0] <= self.max[0]
+            && self.min[1] <= self.max[1]
+            && self.min[2] <= self.max[2]
+    }
+
+    pub fn include_point(&mut self, p: Vec3) {
+        if !is_finite_vec3(p) {
+            return;
+        }
+        if p[0] < self.min[0] {
+            self.min[0] = p[0];
+        }
+        if p[1] < self.min[1] {
+            self.min[1] = p[1];
+        }
+        if p[2] < self.min[2] {
+            self.min[2] = p[2];
+        }
+        if p[0] > self.max[0] {
+            self.max[0] = p[0];
+        }
+        if p[1] > self.max[1] {
+            self.max[1] = p[1];
+        }
+        if p[2] > self.max[2] {
+            self.max[2] = p[2];
+        }
+    }
+
+    pub fn merge(&self, other: &Self) -> Self {
+        Self {
+            min: [
+                self.min[0].min(other.min[0]),
+                self.min[1].min(other.min[1]),
+                self.min[2].min(other.min[2]),
+            ],
+            max: [
+                self.max[0].max(other.max[0]),
+                self.max[1].max(other.max[1]),
+                self.max[2].max(other.max[2]),
+            ],
+        }
+    }
+
+    pub fn extents(&self) -> Vec3 {
+        if !self.is_valid() {
+            return [0.0, 0.0, 0.0];
+        }
+        [
+            self.max[0] - self.min[0],
+            self.max[1] - self.min[1],
+            self.max[2] - self.min[2],
+        ]
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MeshIntegrityReport {
+    pub vertex_count: usize,
+    pub triangle_count: usize,
+    pub valid_triangle_count: usize,
+    pub degenerate_triangle_count: usize,
+    pub out_of_range_index_count: usize,
+    pub non_manifold_edge_count: usize,
+    pub boundary_edge_count: usize,
+    pub winding_conflict_edge_count: usize,
+    pub loose_vertex_count: usize,
+    pub bounds: Aabb,
+    pub ground_y_offset: f32,
+    pub is_watertight_manifold: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MeshRepairOptions {
+    pub min_triangle_area_sq: f32,
+    pub ground_to_floor_y0: bool,
+    pub prune_loose_vertices: bool,
+    pub recompute_normals: bool,
+}
+
+impl Default for MeshRepairOptions {
+    fn default() -> Self {
+        Self {
+            min_triangle_area_sq: DEFAULT_MIN_TRIANGLE_AREA_SQ,
+            ground_to_floor_y0: true,
+            prune_loose_vertices: true,
+            recompute_normals: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RepairedMesh {
+    pub positions: Vec<Vec3>,
+    pub normals: Vec<Vec3>,
+    pub indices: Vec<u32>,
+    pub before: MeshIntegrityReport,
+    pub after: MeshIntegrityReport,
+}
+
+#[inline]
+pub(crate) fn is_finite_vec3(v: Vec3) -> bool {
+    v[0].is_finite() && v[1].is_finite() && v[2].is_finite()
+}
+
+#[inline]
+pub(crate) fn sub(a: Vec3, b: Vec3) -> Vec3 {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+
+#[inline]
+pub(crate) fn add(a: Vec3, b: Vec3) -> Vec3 {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}
+
+#[inline]
+pub(crate) fn dot(a: Vec3, b: Vec3) -> f32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+#[inline]
+pub(crate) fn cross(a: Vec3, b: Vec3) -> Vec3 {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+
+/// `#![no_std]` 환경에서 `unsafe` 없이 IEEE-754 비트 근사 + 뉴턴-랩슨 반복으로 `sqrt`를 계산한다.
+#[inline]
+pub(crate) fn sqrt_f32(x: f32) -> f32 {
+    if !x.is_finite() || x <= 0.0 {
+        return if x == 0.0 { 0.0 } else { f32::NAN };
+    }
+    let mut y = f32::from_bits((x.to_bits() >> 1) + 0x1fc0_0000);
+    // 5회 뉴턴-랩슨으로 f32 정밀도 수렴
+    y = 0.5 * (y + x / y);
+    y = 0.5 * (y + x / y);
+    y = 0.5 * (y + x / y);
+    y = 0.5 * (y + x / y);
+    y = 0.5 * (y + x / y);
+    y
+}
+
+#[inline]
+pub(crate) fn normalize_or_up(v: Vec3) -> Vec3 {
+    let len_sq = dot(v, v);
+    if !len_sq.is_finite() || len_sq <= 1e-20 {
+        return [0.0, 1.0, 0.0];
+    }
+    let inv = 1.0 / sqrt_f32(len_sq);
+    [v[0] * inv, v[1] * inv, v[2] * inv]
+}
+
+pub fn compute_aabb(positions: &[Vec3]) -> Aabb {
+    let mut bounds = Aabb::EMPTY;
+    for &p in positions {
+        bounds.include_point(p);
+    }
+    bounds
+}
+
+/// 리틀엔디안 GLB BIN 버퍼에서 `Vec3` 정점 배열(`f32` × 3)을 안전하게 디코딩한다.
+pub fn decode_vec3_f32_le(bytes: &[u8], count: usize) -> Option<Vec<Vec3>> {
+    let required = count.checked_mul(12)?;
+    let slice = bytes.get(..required)?;
+    let mut out = Vec::with_capacity(count);
+    for chunk in slice.chunks_exact(12) {
+        let x = f32::from_le_bytes(chunk[0..4].try_into().ok()?);
+        let y = f32::from_le_bytes(chunk[4..8].try_into().ok()?);
+        let z = f32::from_le_bytes(chunk[8..12].try_into().ok()?);
+        out.push([x, y, z]);
+    }
+    Some(out)
+}
+
+/// 리틀엔디안 GLB BIN 버퍼에서 `u16` 또는 `u32` 인덱스 배열을 `u32`로 디코딩한다.
+pub fn decode_u16_indices_le(bytes: &[u8], count: usize) -> Option<Vec<u32>> {
+    let required = count.checked_mul(2)?;
+    let slice = bytes.get(..required)?;
+    let mut out = Vec::with_capacity(count);
+    for chunk in slice.chunks_exact(2) {
+        out.push(u16::from_le_bytes([chunk[0], chunk[1]]) as u32);
+    }
+    Some(out)
+}
+
+pub fn decode_u32_indices_le(bytes: &[u8], count: usize) -> Option<Vec<u32>> {
+    let required = count.checked_mul(4)?;
+    let slice = bytes.get(..required)?;
+    let mut out = Vec::with_capacity(count);
+    for chunk in slice.chunks_exact(4) {
+        out.push(u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
+    }
+    Some(out)
+}
+
+pub fn inspect_mesh_integrity(
+    positions: &[Vec3],
+    indices: &[u32],
+    min_triangle_area_sq: f32,
+) -> MeshIntegrityReport {
+    let vertex_count = positions.len();
+    let triangle_count = indices.len() / 3;
+    let area_threshold_4x = (min_triangle_area_sq.max(0.0)) * 4.0;
+
+    let mut used_vertices = vec![false; vertex_count];
+    // key: (min_v, max_v) -> (total_uses, forward_uses, reverse_uses)
+    let mut edge_counts: BTreeMap<(u32, u32), (u32, u32, u32)> = BTreeMap::new();
+
+    let mut valid_triangle_count = 0usize;
+    let mut degenerate_triangle_count = 0usize;
+    let mut out_of_range_index_count = 0usize;
+
+    for tri in indices.chunks_exact(3) {
+        let a = tri[0] as usize;
+        let b = tri[1] as usize;
+        let c = tri[2] as usize;
+        if a >= vertex_count || b >= vertex_count || c >= vertex_count {
+            out_of_range_index_count += 1;
+            continue;
+        }
+        if a == b || b == c || c == a {
+            degenerate_triangle_count += 1;
+            continue;
+        }
+        let pa = positions[a];
+        let pb = positions[b];
+        let pc = positions[c];
+        if !is_finite_vec3(pa) || !is_finite_vec3(pb) || !is_finite_vec3(pc) {
+            degenerate_triangle_count += 1;
+            continue;
+        }
+        let ab = sub(pb, pa);
+        let ac = sub(pc, pa);
+        let area2_vec = cross(ab, ac);
+        let area2_sq = dot(area2_vec, area2_vec);
+        if !area2_sq.is_finite() || area2_sq <= area_threshold_4x {
+            degenerate_triangle_count += 1;
+            continue;
+        }
+
+        valid_triangle_count += 1;
+        used_vertices[a] = true;
+        used_vertices[b] = true;
+        used_vertices[c] = true;
+
+        for (u, v) in [(tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])] {
+            let (lo, hi, is_forward) = if u < v { (u, v, true) } else { (v, u, false) };
+            let entry = edge_counts.entry((lo, hi)).or_insert((0, 0, 0));
+            entry.0 += 1;
+            if is_forward {
+                entry.1 += 1;
+            } else {
+                entry.2 += 1;
+            }
+        }
+    }
+
+    let mut non_manifold_edge_count = 0usize;
+    let mut boundary_edge_count = 0usize;
+    let mut winding_conflict_edge_count = 0usize;
+    for (_edge, &(total, fwd, rev)) in &edge_counts {
+        if total == 1 {
+            boundary_edge_count += 1;
+        } else if total > 2 {
+            non_manifold_edge_count += 1;
+        } else if total == 2 && (fwd == 2 || rev == 2) {
+            winding_conflict_edge_count += 1;
+        }
+    }
+
+    let loose_vertex_count = used_vertices.iter().filter(|used| !**used).count();
+    let bounds = compute_aabb(positions);
+    let ground_y_offset = if bounds.is_valid() { -bounds.min[1] } else { 0.0 };
+    let trailing_orphan_indices = if indices.len() % 3 != 0 { 1 } else { 0 };
+    let is_watertight_manifold = valid_triangle_count > 0
+        && degenerate_triangle_count == 0
+        && out_of_range_index_count == 0
+        && trailing_orphan_indices == 0
+        && non_manifold_edge_count == 0
+        && boundary_edge_count == 0
+        && winding_conflict_edge_count == 0
+        && loose_vertex_count == 0;
+
+    MeshIntegrityReport {
+        vertex_count,
+        triangle_count,
+        valid_triangle_count,
+        degenerate_triangle_count,
+        out_of_range_index_count,
+        non_manifold_edge_count,
+        boundary_edge_count,
+        winding_conflict_edge_count,
+        loose_vertex_count,
+        bounds,
+        ground_y_offset,
+        is_watertight_manifold,
+    }
+}
+
+pub fn compute_smooth_vertex_normals(positions: &[Vec3], indices: &[u32]) -> Vec<Vec3> {
+    let mut accum = vec![[0.0f32, 0.0f32, 0.0f32]; positions.len()];
+    for tri in indices.chunks_exact(3) {
+        let a = tri[0] as usize;
+        let b = tri[1] as usize;
+        let c = tri[2] as usize;
+        if a >= positions.len() || b >= positions.len() || c >= positions.len() {
+            continue;
+        }
+        let pa = positions[a];
+        let pb = positions[b];
+        let pc = positions[c];
+        if !is_finite_vec3(pa) || !is_finite_vec3(pb) || !is_finite_vec3(pc) {
+            continue;
+        }
+        // 면적 가중 법선 벡터(cross product) 합산
+        let weighted = cross(sub(pb, pa), sub(pc, pa));
+        if !is_finite_vec3(weighted) {
+            continue;
+        }
+        accum[a] = add(accum[a], weighted);
+        accum[b] = add(accum[b], weighted);
+        accum[c] = add(accum[c], weighted);
+    }
+    accum.into_iter().map(normalize_or_up).collect()
+}
+
+pub fn repair_mesh_and_ground(
+    positions: &[Vec3],
+    indices: &[u32],
+    options: MeshRepairOptions,
+) -> RepairedMesh {
+    let before = inspect_mesh_integrity(positions, indices, options.min_triangle_area_sq);
+    let area_threshold_4x = (options.min_triangle_area_sq.max(0.0)) * 4.0;
+    let vertex_count = positions.len();
+
+    let mut clean_indices = Vec::with_capacity(indices.len());
+    let mut used = vec![false; vertex_count];
+
+    for tri in indices.chunks_exact(3) {
+        let a = tri[0] as usize;
+        let b = tri[1] as usize;
+        let c = tri[2] as usize;
+        if a >= vertex_count || b >= vertex_count || c >= vertex_count {
+            continue;
+        }
+        if a == b || b == c || c == a {
+            continue;
+        }
+        let pa = positions[a];
+        let pb = positions[b];
+        let pc = positions[c];
+        if !is_finite_vec3(pa) || !is_finite_vec3(pb) || !is_finite_vec3(pc) {
+            continue;
+        }
+        let area2_vec = cross(sub(pb, pa), sub(pc, pa));
+        let area2_sq = dot(area2_vec, area2_vec);
+        if !area2_sq.is_finite() || area2_sq <= area_threshold_4x {
+            continue;
+        }
+        used[a] = true;
+        used[b] = true;
+        used[c] = true;
+        clean_indices.push(tri[0]);
+        clean_indices.push(tri[1]);
+        clean_indices.push(tri[2]);
+    }
+
+    let (mut next_positions, final_indices) = if options.prune_loose_vertices {
+        let mut remap = vec![u32::MAX; vertex_count];
+        let mut compacted = Vec::with_capacity(vertex_count);
+        for (old_idx, &pos) in positions.iter().enumerate() {
+            if used[old_idx] && is_finite_vec3(pos) {
+                remap[old_idx] = compacted.len() as u32;
+                compacted.push(pos);
+            }
+        }
+        let remapped_indices: Vec<u32> = clean_indices
+            .iter()
+            .map(|&idx| remap[idx as usize])
+            .collect();
+        (compacted, remapped_indices)
+    } else {
+        (positions.to_vec(), clean_indices)
+    };
+
+    if options.ground_to_floor_y0 && !next_positions.is_empty() {
+        let bounds = compute_aabb(&next_positions);
+        if bounds.is_valid() && bounds.min[1] != 0.0 {
+            let offset_y = -bounds.min[1];
+            for pos in &mut next_positions {
+                if is_finite_vec3(*pos) {
+                    pos[1] += offset_y;
+                }
+            }
+        }
+    }
+
+    let normals = if options.recompute_normals {
+        compute_smooth_vertex_normals(&next_positions, &final_indices)
+    } else {
+        Vec::new()
+    };
+
+    let after = inspect_mesh_integrity(&next_positions, &final_indices, options.min_triangle_area_sq);
+
+    RepairedMesh {
+        positions: next_positions,
+        normals,
+        indices: final_indices,
+        before,
+        after,
+    }
+}

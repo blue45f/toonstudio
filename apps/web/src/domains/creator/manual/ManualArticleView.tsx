@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, Info, Link2, Printer, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Copy, Info, Link2, Printer, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -80,11 +80,10 @@ function SectionToolLink({ articleId, sectionId }: { readonly articleId: string;
   if (!tool) return null;
   return (
     <p className="manual-section-tool manual-no-print">
-      <a href={manualSectionToolHref(articleId, tool)} target="_blank" rel="noopener noreferrer" lang={language.startsWith("ko") ? "ko" : "en"}>
+      <Link to={manualSectionToolHref(articleId, tool)} lang={language.startsWith("ko") ? "ko" : "en"}>
         {bt(tool.label.ko, tool.label.en)}
-        <span className="manual-sr-only">{bt(" (새 탭)", " (new tab)")}</span>
-        <ExternalLink size={14} aria-hidden="true" />
-      </a>
+        <ArrowRight size={14} aria-hidden="true" />
+      </Link>
     </p>
   );
 }
@@ -228,11 +227,10 @@ export function ManualArticleView({ article }: { readonly article: ManualArticle
           {bt(`읽는 시간 약 ${minutes}분`, `About ${minutes} min read`)} · <time dateTime={MANUAL_UPDATED}>{bt(`${MANUAL_UPDATED.replaceAll("-", ".")} 업데이트`, `Updated ${MANUAL_UPDATED}`)}</time>
         </p>
         <div className="manual-actions manual-no-print">
-          <a className="manual-primary" href={workspaceHref} target="_blank" rel="noopener noreferrer">
+          <Link className="manual-primary" to={workspaceHref}>
             {workspaceLabel}
-            <span className="manual-sr-only">{bt(" (새 탭)", " (new tab)")}</span>
-            <ExternalLink size={15} aria-hidden="true" />
-          </a>
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
           <ManualCopyButton key={article.id} />
           <button type="button" onClick={() => window.print()}><Printer size={16} aria-hidden="true" />{bt("인쇄", "Print")}</button>
         </div>
@@ -363,13 +361,12 @@ export function ManualArticleView({ article }: { readonly article: ManualArticle
         <div>
           <span className="manual-eyebrow">{bt("실전 적용", "Try in Studio")}</span>
           <h2 id="manual-tool-cta-title">{bt("읽은 기능을 바로 써 보세요", "Try what you just read")}</h2>
-          <p>{bt("작업 공간은 새 탭에서 열려서 이 문서를 옆에 두고 따라 할 수 있어요.", "The workspace opens in a new tab so you can follow along with this article.")}</p>
+          <p>{bt("작업 공간으로 바로 이동해 따라 하고, 상단 복귀 버튼으로 언제든 이 매뉴얼로 돌아올 수 있어요.", "Open the workspace in this tab and use the return bar anytime to jump back here.")}</p>
         </div>
-        <a className="manual-primary" href={workspaceHref} target="_blank" rel="noopener noreferrer">
+        <Link className="manual-primary" to={workspaceHref}>
           {workspaceLabel}
-          <span className="manual-sr-only">{bt(" (새 탭)", " (new tab)")}</span>
-          <ExternalLink size={15} aria-hidden="true" />
-        </a>
+          <ArrowRight size={15} aria-hidden="true" />
+        </Link>
       </section>
 
       <section className="manual-related manual-no-print" aria-labelledby="manual-related-title">

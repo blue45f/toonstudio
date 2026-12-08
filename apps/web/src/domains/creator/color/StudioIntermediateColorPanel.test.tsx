@@ -10,11 +10,11 @@ describe("StudioIntermediateColorPanel", () => {
     cleanup();
   });
 
-  it("renders with header, CSP badge, and preset buttons", () => {
+  it("renders with header and preset buttons without competitor badge", () => {
     render(<StudioIntermediateColorPanel onSelectColor={vi.fn()} />);
 
     expect(screen.getByText("중간색 (Intermediate Color)")).toBeDefined();
-    expect(screen.getByText("CSP")).toBeDefined();
+    expect(screen.queryByText("CSP")).toBeNull();
     expect(screen.getByText("웹툰 피부톤")).toBeDefined();
     expect(screen.getByText("골든 헤어")).toBeDefined();
   });
@@ -57,7 +57,7 @@ describe("StudioIntermediateColorPanel", () => {
       />,
     );
 
-    const setCornerBtns = screen.getAllByTitle("현재 선택된 색으로 좌상단 코너 설정");
+    const setCornerBtns = screen.getAllByTitle("현재 선택된 색으로 왼쪽 위 모서리 설정");
     const topBtn = setCornerBtns[0];
     if (topBtn) {
       fireEvent.click(topBtn);

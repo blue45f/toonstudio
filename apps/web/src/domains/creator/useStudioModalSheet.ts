@@ -4,6 +4,8 @@ import {
   type RefObject,
 } from "react";
 
+import { acquireModalBackgroundElementIsolation } from "@/shared/lib/use-modal-background-inert";
+
 import { isolateStudioModalFloatingTargets } from "./studio-modal-floating-isolation";
 
 const FOCUSABLE_SELECTOR = [
@@ -22,12 +24,6 @@ const FOCUSABLE_SELECTOR = [
   "[contenteditable='true']",
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
-
-interface AttributeSnapshot {
-  ariaHidden: string | null;
-  element: Element;
-  inert: string | null;
-}
 
 export interface StudioModalSheetActivationOptions {
   dialog: HTMLElement;
@@ -115,16 +111,25 @@ function isHiddenByClosedDetails(element: HTMLElement): boolean {
 }
 
 function focusableElements(dialog: HTMLElement): HTMLElement[] {
-  return [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
-    (element) =>
-      element.tabIndex >= 0 && canReceiveFocus(element) && !isHiddenByClosedDetails(element),
-  );
+  const result: HTMLElement[] = [];
+  for (const element of dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) {
+    if (element.tabIndex >= 0 && !isHiddenByClosedDetails(element) && canReceiveFocus(element)) {
+      result.push(element);
+    }
+  }
+  return result;
 }
 
 function defaultInitialFocus(dialog: HTMLElement): HTMLElement | null {
   const requested = dialog.querySelector<HTMLElement>("[data-autofocus]");
   if (canReceiveFocus(requested)) return requested;
-  return focusableElements(dialog)[0] ?? null;
+  // 모든 후보의 getComputedStyle/getClientRects를 재지 않고 첫 포커스 가능 요소에서 즉시 중단한다.
+  for (const element of dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) {
+    if (element.tabIndex >= 0 && !isHiddenByClosedDetails(element) && canReceiveFocus(element)) {
+      return element;
+    }
+  }
+  return null;
 }
 
 function targetsAnotherModal(target: EventTarget | null, dialog: HTMLElement): boolean {
@@ -136,7 +141,7 @@ function targetsAnotherModal(target: EventTarget | null, dialog: HTMLElement): b
 function isolateModalBranch(root: HTMLElement, dialog: HTMLElement): () => void {
   if (!root.contains(dialog)) return () => undefined;
 
-  const snapshots: AttributeSnapshot[] = [];
+  const releases: Array<() => void> = [];
   let branch: Element = dialog;
   while (branch !== root) {
     const parent = branch.parentElement;
@@ -147,30 +152,14 @@ function isolateModalBranch(root: HTMLElement, dialog: HTMLElement): () => void 
       // `inert` lets a touch outside the sheet dismiss the modal while the focus loop still keeps
       // keyboard and assistive-technology navigation inside the dialog.
       if (sibling.getAttribute("data-studio-modal-backdrop") === "true") continue;
-      snapshots.push({
-        ariaHidden: sibling.getAttribute("aria-hidden"),
-        element: sibling,
-        inert: sibling.getAttribute("inert"),
-      });
-      sibling.setAttribute("aria-hidden", "true");
-      sibling.setAttribute("inert", "");
+      releases.push(acquireModalBackgroundElementIsolation(sibling));
     }
     branch = parent;
   }
 
   return () => {
-    for (const snapshot of snapshots) {
-      // React may have intentionally changed a sibling while the modal closes (notably brushes →
-      // draw removes the underlying draw sheet's own `inert`). Restore only attributes that still
-      // carry the exact value imposed by this isolator; never overwrite newer application state.
-      if (snapshot.element.getAttribute("aria-hidden") === "true") {
-        if (snapshot.ariaHidden === null) snapshot.element.removeAttribute("aria-hidden");
-        else snapshot.element.setAttribute("aria-hidden", snapshot.ariaHidden);
-      }
-      if (snapshot.element.getAttribute("inert") === "") {
-        if (snapshot.inert === null) snapshot.element.removeAttribute("inert");
-        else snapshot.element.setAttribute("inert", snapshot.inert);
-      }
+    for (const release of releases) {
+      release();
     }
   };
 }

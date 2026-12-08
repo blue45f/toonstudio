@@ -123,8 +123,8 @@ export function StudioFieldDeviceGuardCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <TierIcon tierId={activeTierId} />
-          <h3 className="text-sm font-semibold text-fg [text-wrap:balance]">
-            실시간 기기 성능 적응형 티어 가드 · 6대 최신 웹 API 진단
+          <h3 className="text-sm font-semibold text-fg [text-wrap:balance] [word-break:keep-all]">
+            내 기기 성능 맞춤 보호
           </h3>
         </div>
         <span
@@ -132,19 +132,19 @@ export function StudioFieldDeviceGuardCard({
           data-device-tier={activeTierId}
           className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold ${tierToneClass(activeTierId, true)}`}
         >
-          {guardReport ? activePolicy.labelKo : "기기 역량 측정 중…"}
+          {guardReport ? activePolicy.labelKo : "기기 성능 확인 중…"}
           {guardReport ? (
             <span className="tabular-nums opacity-80">
-              ({guardReport.supportedApiCount}/6 API)
+              ({guardReport.supportedApiCount}/6 기능)
             </span>
           ) : null}
         </span>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p data-testid="device-guard-headline" className="text-xs leading-5 text-fg-2">
+        <p data-testid="device-guard-headline" className="text-xs leading-5 text-fg-2 [word-break:keep-all]">
           {qualityFirstOverride
-            ? "최대 품질 우선 모드가 켜져 있어요. 발열·배터리 절감 축소를 끄고 5패스 툰 셰이더·고해상도 출력을 우선 유지하며, OS 메모리 강제 종료(OOM) 직전 안전선만 보호해요."
+            ? "최대 품질 우선 모드가 켜져 있어요. 발열·배터리 절약 축소를 끄고 고화질 선화·입체 음영과 고해상도 출력을 우선 유지하며, 기기 메모리가 꽉 차 강제 종료되지 않도록 최소 안전선만 보호해요."
             : activePolicy.headlineKo}
         </p>
         <button
@@ -196,14 +196,17 @@ export function StudioFieldDeviceGuardCard({
         })}
       </div>
 
-      {/* 6대 최신 웹 API 진단 그리드 */}
-      <details className="rounded-xl border border-line bg-card p-3" open>
-        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-xs font-semibold text-fg">
-          <span>6대 최신 웹 API 지원 진단 (실측 기능 탐지 · UA 추측 없음)</span>
+      {/* 최신 웹 기능 지원 진단 (기본 접힘) */}
+      <details className="rounded-xl border border-line bg-card p-3">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-xs font-semibold text-fg [word-break:keep-all]">
+          <span>내 브라우저 지원 기능 상세 보기 (6대 최신 웹 API 진단 · OOM 안전선)</span>
           <span className="rounded bg-panel px-2 py-0.5 text-xs tabular-nums text-fg-2">
             지원 {guardReport?.supportedApiCount ?? 0}/6
           </span>
         </summary>
+        <p className="mt-2 text-xs leading-4 text-fg-3 [word-break:keep-all]">
+          실제 기능 지원 여부를 직접 측정하며, 최대 품질 우선 모드에서도 OS 메모리 강제 종료(OOM) 직전 안전선을 넘기지 않도록 감시해요.
+        </p>
         <div
           data-testid="device-guard-web-api-grid"
           className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
@@ -240,7 +243,7 @@ export function StudioFieldDeviceGuardCard({
         </div>
       </details>
 
-      {/* 로컬 .psd 폴더 감시 브리지 (showDirectoryPicker + FileSystemObserver) */}
+      {/* 로컬 .psd 폴더 자동 감시 */}
       <div
         data-testid="local-psd-folder-watcher-bar"
         className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3"
@@ -249,13 +252,17 @@ export function StudioFieldDeviceGuardCard({
           <div className="flex items-center gap-2">
             <FolderSync className="size-4 shrink-0 text-accent" strokeWidth={1.6} aria-hidden="true" />
             <div>
-              <h4 className="text-xs font-semibold text-fg">
-                로컬 .psd 폴더 실시간 감시 브리지 (showDirectoryPicker + FileSystemObserver)
+              <h4 className="text-xs font-semibold text-fg [word-break:keep-all]">
+                내 컴퓨터 .psd 작업 폴더 자동 감지
               </h4>
-              <p className="text-xs leading-4 text-fg-3">
+              <p className="text-xs leading-4 text-fg-3 [word-break:keep-all]">
                 {guardReport?.folderWatchReasonKo
                   ?? "로컬 폴더 감시 지원 여부를 확인하는 중이에요."}
               </p>
+              <details className="mt-1 text-xs text-fg-3">
+                <summary className="cursor-pointer font-medium text-fg-2 [word-break:keep-all]">연결 기술 상세 보기</summary>
+                <p className="mt-1 [word-break:keep-all]">브라우저 파일 선택기(showDirectoryPicker)와 변경 감시(FileSystemObserver)를 사용해요.</p>
+              </details>
             </div>
           </div>
 

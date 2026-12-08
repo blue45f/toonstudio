@@ -1,13 +1,13 @@
 import {
-  STUDIO_FILTER_DIALOG_CATALOG,
+  STUDIO_FILTER_DIALOG_KIND_GROUPS,
   STUDIO_FILTER_GROUP_ORDER,
   studioFilterGroupLabel,
-} from "./studio-filter-catalog";
+} from "./studio-filter-catalog-meta";
 
 /** A surface offers only groups with reachable dialog kinds, in the shared purpose order. */
 export const STUDIO_FILTER_DIALOG_GROUP_ORDER = Object.freeze(
   STUDIO_FILTER_GROUP_ORDER.filter((group) =>
-    STUDIO_FILTER_DIALOG_CATALOG.some((entry) => entry.group === group),
+    STUDIO_FILTER_DIALOG_KIND_GROUPS.some((entry) => entry.group === group),
   ),
 );
 
@@ -27,7 +27,7 @@ export function orderStudioFilterMenuItems<T extends GroupableFilterMenuItem>(
   const byId = new Map(items.map((item) => [item.id, item]));
   const groupedIds = new Set<string>();
   const grouped = STUDIO_FILTER_DIALOG_GROUP_ORDER.flatMap((group) => {
-    const rows = STUDIO_FILTER_DIALOG_CATALOG
+    const rows = STUDIO_FILTER_DIALOG_KIND_GROUPS
       .filter((entry) => entry.group === group)
       .flatMap((entry) => {
         const item = byId.get(entry.kind);

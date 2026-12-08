@@ -8,10 +8,8 @@ import {
   ArrowUp,
   Layers,
   MessageSquare,
-  Palette,
   Play,
   Scissors,
-  Compass,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -38,19 +36,23 @@ import {
   applyCutLightingMood,
 } from "./plotr-visual-cut-renderer";
 import {
-  PLOTR_EFFECT_LINE_LABELS,
   PLOTR_SFX_PRESETS,
   type PlotrBatchQueueState,
   type PlotrCameraFramingId,
   type PlotrCutCard,
   type PlotrDocumentState,
-  type PlotrEffectLineKind,
   type PlotrLightingMoodId,
 } from "./plotr-types";
 import { PlotrCharacterConsistencySheet } from "./PlotrCharacterConsistencySheet";
 import { PlotrConsistencyAssetStrip } from "./PlotrConsistencyAssetStrip";
 import { PlotrTensionAndStylePanel } from "./PlotrTensionAndStylePanel";
 import { PlotrVisualCutPreviewCard } from "./PlotrVisualCutPreviewCard";
+import { StoryThreeDBlockingStrip } from "./StoryThreeDBlockingStrip";
+import type { DerivedThreeDBlockingSpec } from "./story-atelier-presets-and-blocking";
+import {
+  EffectLineVisualCards,
+  StoryContextPromptBar,
+} from "./StoryVisualControlCards";
 
 export interface PlotrCutStripAndAssetsPaneProps {
   readonly document: PlotrDocumentState;
@@ -96,9 +98,46 @@ export function PlotrCutStripAndAssetsPane({
   }, [document.cuts, validSelectedIds]);
 
   const promptMode = useMemo(
-    () => resolveContextPromptMode(validSelectedIds),
-    [validSelectedIds],
+    () =>
+      resolveContextPromptMode(
+        validSelectedIds,
+        validSelectedIds.length >= 2 && primaryCut ? primaryCut.referencedAssetIds : [],
+      ),
+    [primaryCut, validSelectedIds],
   );
+  const characterAssets = useMemo(
+    () => document.assets.filter((asset) => asset.category === "character"),
+    [document.assets],
+  );
+  const previousCutSide = useMemo(() => {
+    if (!primaryCut) return null;
+    const idx = document.cuts.findIndex((c) => c.id === primaryCut.id);
+    return idx > 0 ? document.cuts[idx - 1]?.cameraSide ?? null : null;
+  }, [document.cuts, primaryCut]);
+
+  const handleApplyThreeDBlocking = (
+    cutId: string,
+    derived: DerivedThreeDBlockingSpec,
+  ) => {
+    onUpdateDocument(
+      (prev) => ({
+        ...prev,
+        cuts: prev.cuts.map((cut) =>
+          cut.id === cutId
+            ? {
+                ...cut,
+                blocking3d: derived.blocking3d,
+                cameraSide: derived.cameraSide,
+                framingPreset: derived.framingPreset,
+                cameraShot: derived.cameraShot,
+                compositionBrief: `[3D 콘티] ${derived.cameraShot} · ${cut.actionSummary}`,
+              }
+            : cut,
+        ),
+      }),
+      `${primaryCut?.sceneTitle ?? "선택 컷"}에 3D 구도(${derived.cameraShot})를 반영했어요.`,
+    );
+  };
   const reverseShotWarnings = useMemo(
     () => auditReverseShotAxis(document.cuts),
     [document.cuts],
@@ -458,6 +497,15 @@ export function PlotrCutStripAndAssetsPane({
         </div>
       ) : null}
 
+      {/* 제로 비용 인라인 3D 구도 선행 배치(3D 콘티) 무대 */}
+      <StoryThreeDBlockingStrip
+        activeCut={primaryCut}
+        previousCutSide={previousCutSide}
+        actorALabel={characterAssets[0]?.name ?? "주인공 A"}
+        actorBLabel={characterAssets[1]?.name ?? "상대역 B"}
+        onApplyBlocking={handleApplyThreeDBlocking}
+      />
+
       {/* 컷 스트립 보드 */}
       {document.cuts.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line bg-card px-4 py-8 text-center text-xs text-fg-2">
@@ -556,30 +604,21 @@ export function PlotrCutStripAndAssetsPane({
                   </div>
                 ) : null}
 
-                <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2">
-                  <select
-                    aria-label={`${cut.sceneTitle} 효과선`}
-                    value={cut.effectLine}
-                    onChange={(e) => {
-                      const nextEffect = e.target.value as PlotrEffectLineKind;
+                <div className="space-y-2 border-t border-line pt-2">
+                  <EffectLineVisualCards
+                    cutId={cut.id}
+                    sceneTitle={cut.sceneTitle}
+                    activeEffect={cut.effectLine}
+                    onSelect={(nextEffect) =>
                       onUpdateDocument((prev) => ({
                         ...prev,
                         cuts: prev.cuts.map((c) =>
                           c.id === cut.id ? { ...c, effectLine: nextEffect } : c,
                         ),
-                      }));
-                    }}
-                    className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
-                  >
-                    {(Object.keys(PLOTR_EFFECT_LINE_LABELS) as PlotrEffectLineKind[]).map(
-                      (kind) => (
-                        <option key={kind} value={kind}>
-                          {PLOTR_EFFECT_LINE_LABELS[kind]}
-                        </option>
-                      ),
-                    )}
-                  </select>
-
+                      }))
+                    }
+                  />
+                  <div className="flex flex-wrap items-center gap-1.5">
                   <select
                     aria-label={`${cut.sceneTitle} 효과음`}
                     value={PLOTR_SFX_PRESETS.includes(cut.sfxText) ? cut.sfxText : ""}
@@ -691,6 +730,7 @@ export function PlotrCutStripAndAssetsPane({
                       </>
                     ) : null}
                   </div>
+                  </div>
                 </div>
               </li>
             );
@@ -699,55 +739,20 @@ export function PlotrCutStripAndAssetsPane({
       )}
 
       {/* 선택 개수 반응형 하단 액션 바 (0=생성 / 1=수정·화풍변경 / 2+=참조합성) */}
-      <section
-        aria-label="상황별 컷 액션 바"
-        data-testid="plotr-context-action-bar"
-        data-prompt-mode={promptMode.mode}
-        className="space-y-2 rounded-xl border border-line bg-panel p-3"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-bold text-fg">
-            <Compass className="size-3.5 text-accent" aria-hidden="true" />
-            <span>{promptMode.labelKo}</span>
-          </span>
-          <span className="text-fg-3 tabular-nums">
-            {activeRefCount > 0 ? `소재 ${activeRefCount} 참조 · ` : ""}
-            그림체: {document.artStyle.labelKo}
-          </span>
-        </div>
-        <p className="text-xs text-fg-2 [word-break:keep-all]">{promptMode.hintKo}</p>
-        <div className="flex flex-wrap gap-2">
-          <input
-            type="text"
-            value={promptInput}
-            onChange={(e) => setPromptInput(e.target.value)}
-            placeholder="예: 비 오는 유리창 너머로 두 인물이 마주 보는 로우앵글"
-            aria-label="컷 지시문 입력"
-            className="min-h-11 min-w-[14rem] flex-1 rounded-lg border border-line bg-card px-3 text-xs text-fg"
-          />
-          <button
-            type="button"
-            data-testid="plotr-context-submit-btn"
-            disabled={!promptInput.trim()}
-            title={!promptInput.trim() ? "컷에 반영할 지시문을 입력해 주세요" : undefined}
-            onClick={handleContextPromptSubmit}
-            className={`${BTN} border-accent bg-accent text-on-accent disabled:opacity-40`}
-          >
-            {promptMode.buttonLabelKo}
-          </button>
-          {promptMode.mode === "edit" && primaryCut ? (
-            <button
-              type="button"
-              data-testid="plotr-restyle-only-btn"
-              onClick={handleStyleOnlyRestyle}
-              className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
-            >
-              <Palette className="size-3.5" aria-hidden="true" />
-              <span>화풍만 변경</span>
-            </button>
-          ) : null}
-        </div>
-      </section>
+      <StoryContextPromptBar
+        mode={promptMode.mode}
+        badgeKo={promptMode.badgeKo}
+        labelKo={promptMode.labelKo}
+        hintKo={promptMode.hintKo}
+        buttonLabelKo={promptMode.buttonLabelKo}
+        activeRefCount={activeRefCount}
+        artStyleLabelKo={document.artStyle.labelKo}
+        promptInput={promptInput}
+        canRestyleOnly={promptMode.mode === "edit" && Boolean(primaryCut)}
+        onPromptInputChange={setPromptInput}
+        onSubmit={handleContextPromptSubmit}
+        onRestyleOnly={handleStyleOnlyRestyle}
+      />
 
       <PlotrTensionAndStylePanel
         document={document}

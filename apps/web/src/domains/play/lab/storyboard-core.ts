@@ -37,6 +37,6 @@ export function boardSvg(board: Storyboard): string {
     const x = 40 + (i % 2) * 615; const y = 108 + Math.floor(i / 2) * 528;
     return `<rect x="${x}" y="${y}" width="585" height="510" rx="10" fill="none" stroke="#322b28" stroke-width="2"/>${text(`${i + 1}. ${panel.beat.slice(0, 18)} · ${panel.camera}`, x + 20, y + 30, 18)}<svg x="${x + 20}" y="${y + 48}" width="545" height="340" viewBox="0 0 960 600">${strokeSvg(panel.strokes)}</svg>${lines(panel.caption, 28, 3).map((line, j) => text(line, x + 20, y + 410 + j * 22, 18)).join("")}${lines(panel.direction, 36, 2).map((line, j) => text(line, x + 20, y + 474 + j * 18, 14, "#685d51")).join("")}`;
   }).join("");
-  return svgDocument(`${title}${panels}${text("ToonStudio · Four-panel storyboard / 긴 연출 메모는 JSON·텍스트 원본에서 확인", 40, 1190, 16, "#685d51")}`, 1280, 1220, board.title);
+  return svgDocument(`${title}${panels}${text("툰스튜디오 · 4컷 콘티 / 긴 연출 메모는 JSON·텍스트 원본에서 확인", 40, 1190, 16, "#685d51")}`, 1280, 1220, board.title);
 }
 export const boardText = (board: Storyboard) => `# ${board.title}\n\n${board.panels.map((panel, i) => `## ${i + 1}컷 · ${panel.beat}\n카메라: ${panel.camera}\n대사: ${panel.caption}\n연출: ${panel.direction}`).join("\n\n")}`;

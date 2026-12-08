@@ -8,6 +8,7 @@ import {
   Clapperboard,
   MessageCircle,
   Palette,
+  SlidersHorizontal,
   Sun,
   Zap,
 } from "lucide-react";
@@ -33,6 +34,7 @@ export const AI_SUPER_SUITE_TAB_IDS = [
   "prompt-enhancer",
   "storyboard-director",
   "emotion-bubble",
+  "one-line-director",
 ] as const;
 
 export type AiSuperSuiteTab = (typeof AI_SUPER_SUITE_TAB_IDS)[number];
@@ -43,6 +45,7 @@ export const AI_SUPER_SUITE_TABS: readonly (StudioWorkbenchTab & { readonly id: 
   { id: "prompt-enhancer", label: "프롬프트 증강기", icon: Zap },
   { id: "storyboard-director", label: "콘티 자동 디렉터", icon: Clapperboard },
   { id: "emotion-bubble", label: "감정-말풍선 매처", icon: MessageCircle },
+  { id: "one-line-director", label: "4대 원라인 연출", icon: SlidersHorizontal },
 ];
 
 export const WEBTOON_ART_STYLE_IDS = [

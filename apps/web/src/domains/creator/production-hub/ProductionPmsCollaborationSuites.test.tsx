@@ -330,12 +330,12 @@ describe("전문 협업 및 공정 관리(ShotGrid · Jira · Notion) 내재화 
     expect(screen.getByTestId("shotgrid-lineage-warning-banner").textContent).toContain("AST-BG-CITADEL");
 
     fireEvent.click(screen.getByTestId("shotgrid-sync-upstream-btn"));
-    expect(screen.getByTestId("shotgrid-handoff-banner").textContent).toContain("리바인딩");
+    expect(screen.getByTestId("shotgrid-handoff-banner").textContent).toContain("최신 버전");
 
     fireEvent.change(screen.getByTestId("shotgrid-matrix-cell-CUT-012-shading"), {
       target: { value: "apr" },
     });
-    expect(screen.getByTestId("shotgrid-handoff-banner").textContent).toContain("WTG → RDY");
+    expect(screen.getByTestId("shotgrid-handoff-banner").textContent).toContain("대기 → 작업 가능");
 
     // 2. Jira UI 인터랙션 검증
     expect(screen.getByTestId("jira-agile-workflow-suite")).toBeTruthy();
@@ -361,6 +361,6 @@ describe("전문 협업 및 공정 관리(ShotGrid · Jira · Notion) 내재화 
     expect(screen.getByTestId("notion-verification-badge-lore-loc-citadel").textContent).toContain("검증됨");
 
     fireEvent.click(screen.getByTestId("notion-instantiate-template-btn"));
-    expect(screen.getByTestId("notion-status-banner").textContent).toContain("노션 표준 템플릿");
+    expect(screen.getByTestId("notion-status-banner").textContent).toContain("작품 표준 템플릿");
   });
 });

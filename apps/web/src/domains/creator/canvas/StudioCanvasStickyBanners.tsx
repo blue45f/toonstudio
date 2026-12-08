@@ -4,6 +4,7 @@ import {
   Suspense,
   type Dispatch,
   type ReactNode,
+  type RefObject,
   type SetStateAction,
 } from "react";
 
@@ -43,6 +44,7 @@ import type { NavigateFunction } from "react-router-dom";
  * every value they read stays owned by the viewport, so nothing here holds state or effects.
  */
 export interface StudioCanvasStickyBannersContext {
+  readonly activeLayerId?: string | null;
   readonly activePage: PageState;
   readonly canvasFlipH: boolean;
   readonly canvasRotation: StudioViewRotation;
@@ -83,6 +85,7 @@ export interface StudioCanvasStickyBannersContext {
   readonly t: (key: string) => string;
   readonly toggleHorizontalCanvasView: () => void;
   readonly viewTool: "zoom" | "rotate" | null;
+  readonly viewportRef?: RefObject<HTMLDivElement | null>;
   readonly workHydrationFailed: boolean;
   readonly workHydrationError?: string | null;
   readonly onRetrySourceHydration?: () => void;
@@ -93,6 +96,7 @@ export interface StudioCanvasStickyBannersContext {
 }
 
 export function renderStudioCanvasStickyBanners({
+  activeLayerId = null,
   activePage,
   canvasFlipH,
   canvasRotation,
@@ -125,6 +129,7 @@ export function renderStudioCanvasStickyBanners({
   t,
   toggleHorizontalCanvasView,
   viewTool,
+  viewportRef,
   workHydrationFailed,
   workHydrationError,
   onRetrySourceHydration,
@@ -221,6 +226,18 @@ export function renderStudioCanvasStickyBanners({
                 syncStatusSurface="save-center"
                 operationSyncReady={studioCrdtOperationSyncReady}
                 followingSessionId={followingStudioSessionId}
+                activePageId={activePage.id}
+                activeLayerId={activeLayerId}
+                zoom={zoom}
+                viewportRef={viewportRef}
+                applyFollowViewport={(vp) => {
+                  setZoom(vp.zoom);
+                  const el = viewportRef?.current;
+                  if (el) {
+                    el.scrollTop = vp.scrollTop;
+                    el.scrollLeft = vp.panX;
+                  }
+                }}
                 onOpenTeam={openTeam}
                 onToggleFollow={toggleFollow}
                 onFollowPage={(pageId) => {

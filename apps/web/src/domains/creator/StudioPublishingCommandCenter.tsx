@@ -1,9 +1,10 @@
 import "./studio-shell/creator-workflow-surfaces.css";
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CalendarClock, Check, ChevronLeft, ChevronRight,
-  Eye, Globe2, ImagePlus, Link2, Loader2, LockKeyhole, PenLine, RefreshCw, Save, Send,
+  Globe2, ImagePlus, Link2, Loader2, LockKeyhole, PenLine, RefreshCw, Save, Send,
   ShieldCheck, Star, Trash2, Upload,
 } from "lucide-react";
+import { StudioPublishingPreflightPanel } from "./StudioPublishingPreflightPanel";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -47,7 +48,11 @@ import {
   refreshStudioUpdateSafety, registerStudioUpdateSafetySource, type StudioUpdateSafetySourceSnapshot,
 } from "./studio-update-safety";
 import {
-  parseStudioPublicationTags, suggestStudioPublicationSocialMetadata, validateStudioPublicationPreflight,
+  extractRightsBomFromPublicationDocument,
+  parseStudioPublicationTags,
+  resolveStudioPublicationErrorStep,
+  suggestStudioPublicationSocialMetadata,
+  validateStudioPublicationPreflight,
 } from "./studio-publication-preflight";
 import {
   createStudioPublicationCoverDataUrl, normalizeStudioPublicationCover, readStudioPublicationCover,
@@ -326,6 +331,10 @@ export function StudioPublishingCommandCenter({
   });
   const policyEditable = !workId || canPublishStudioUploadSharedDocument(sharedMeta);
   const tags = useMemo(() => parseStudioPublicationTags(tagsText), [tagsText]);
+  const rightsBomData = useMemo(
+    () => extractRightsBomFromPublicationDocument(baseDoc),
+    [baseDoc],
+  );
   const preflight = useMemo(
     () =>
       validateStudioPublicationPreflight({
@@ -337,6 +346,8 @@ export function StudioPublishingCommandCenter({
         community: communityMetadata,
         challengeLinked: Boolean(linkedChallengeId),
         seriesLinked: Boolean(linkedSeriesId),
+        rightsBomItems: rightsBomData.rightsBomItems,
+        rightsBomReceipts: rightsBomData.rightsBomReceipts,
       }),
     [
       communityMetadata,
@@ -345,6 +356,7 @@ export function StudioPublishingCommandCenter({
       linkedChallengeId,
       linkedSeriesId,
       pages,
+      rightsBomData,
       tags,
       title,
     ],
@@ -1009,7 +1021,7 @@ export function StudioPublishingCommandCenter({
     }
     if (intent === "publish" && !preflight.canPublish) {
       setError(frozenStatus2Text("studio.frozenStatus2.pub.preflightFailed", "게시 사전검사의 오류를 해결한 뒤 다시 확인해 주세요."));
-      setStep("distribution");
+      setStep(resolveStudioPublicationErrorStep(preflight.errors));
       return;
     }
     const recordSaveFailure = (message: string) => {
@@ -1505,11 +1517,11 @@ export function StudioPublishingCommandCenter({
       <Container size="wide" className={STUDIO_UPLOAD_CONTAINER_CLASS}>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <Link
-          href="/showcase"
+          href="/studio"
           className="inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-3 transition-colors hover:text-fg"
         >
           <ArrowLeft size={15} />
-          창작 게시판
+          작업실로 돌아가기
         </Link>
         {!workId && (
           <Link
@@ -1746,9 +1758,9 @@ export function StudioPublishingCommandCenter({
                 />
               </label>
               <div className="mt-3 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-line bg-card/50 p-3">
-                <span className="w-full text-center text-xs text-fg-3 sm:w-auto sm:text-left">아직 원고가 없다면 Studio에서 샘플을 열거나 제작 흐름을 먼저 확인하세요.</span>
-                <Link href="/studio" className={buttonClass({ variant: "outline", size: "sm" })}>내 원고 열기</Link>
-                <Link href="/production/projects/sample-project/overview" className={buttonClass({ variant: "ghost", size: "sm" })}>샘플 게시 흐름</Link>
+                <span className="w-full text-center text-xs text-fg-3 sm:w-auto sm:text-left [word-break:keep-all]">아직 원고가 없다면 작업실에서 원고를 열거나 새 작품 제작 흐름을 시작하세요.</span>
+                <Link href="/studio" className={buttonClass({ variant: "outline", size: "sm" })}>작업실 열기</Link>
+                <Link href="/create" className={buttonClass({ variant: "ghost", size: "sm" })}>새 작품 만들기</Link>
               </div>
               </>
             ) : (
@@ -1977,35 +1989,10 @@ export function StudioPublishingCommandCenter({
                 <p className="mt-2 text-xs leading-relaxed text-fg-3">기존 저장본은 원본 파일 용량을 다시 추정하지 않고 지금 게시본을 그대로 둬요.</p>
               ) : null}
             </section>
-            <section className={cn("rounded-2xl border p-4", preflight.errors.length ? "border-bad/40 bg-bad/5" : preflight.warnings.length ? "border-warn/40 bg-warn/5" : "border-good/40 bg-good/5")}>
-              <h2 className="flex items-center gap-2 text-sm font-bold text-fg"><Eye size={15} className={preflight.errors.length ? "text-bad" : "text-good"} /> 최종 사전검사</h2>
-              <p className="mt-2 text-xs leading-relaxed text-fg-2">오류 {preflight.errors.length}건 · 경고 {preflight.warnings.length}건</p>
-              {preflight.issues.length > 0 ? (
-                <ul
-                  className="mt-3 max-h-80 space-y-2 overflow-y-auto overscroll-contain pr-1 [scrollbar-gutter:stable]"
-                  aria-label="게시 사전검사 전체 결과"
-                >
-                  {preflight.issues.map((issue) => (
-                    <li
-                      key={`${issue.code}:${issue.path}`}
-                      className={cn(
-                        "rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
-                        issue.severity === "error"
-                          ? "border-bad/30 bg-bad/8 text-bad"
-                          : "border-line bg-card/55 text-fg-2",
-                      )}
-                    >
-                      <span className="block">{issue.message}</span>
-                      <span className="mt-1 block font-mono text-xs text-fg-3">
-                        {issue.code} · {issue.path}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-3 flex items-center gap-1.5 text-xs text-good"><Check size={13} /> 게시할 수 있는 상태예요.</p>
-              )}
-            </section>
+            <StudioPublishingPreflightPanel
+              preflight={preflight}
+              hasRightsBom={rightsBomData.rightsBomItems.length > 0 || rightsBomData.rightsBomReceipts.length > 0}
+            />
           </aside>
         </div>
       )}

@@ -3,11 +3,11 @@ import { preloadStudioAllToolsCatalog } from "./studio-all-tools-catalog-loader"
 import { studioProjectRailVisibleIds, studioDrawingPinnedToolbar, STUDIO_DRAWING_RAIL_FIXED_IDS, pinAllStudioToolbarTools, pinStudioToolbarTools, unpinStudioToolbarTools } from "./studio-toolbar-configuration";
 import { subscribeStudioAllTools } from "./studio-toolbar-channel";
 import {
-  Box, Boxes, Circle, CircleDashed, Crop, Droplets, Eraser, Film, Hand, ImagePlus,
+  Circle, CircleDashed, Crop, Droplets, Eraser, Film, Hand, ImagePlus,
   Lasso, Maximize2, MessageCircle, MessageSquare, MousePointer2, Move, PaintBucket,
-  Paintbrush, Grid3X3, LayoutGrid, Pencil, PersonStanding, PictureInPicture2, Pipette, Settings2,
+  Paintbrush, Grid3X3, LayoutGrid, Pencil, PictureInPicture2, Pipette, Settings2,
   Search, ScanLine, RotateCw, X, Shapes, Square, SquareDashedMousePointer,
-  Sun, Triangle, Type as TypeIcon, UsersRound, Wind,
+  Sun, Triangle, Type as TypeIcon, Wind,
 } from "lucide-react";
 import { Fragment, memo, useCallback, useEffect, useId, useRef, useState, type SetStateAction } from "react";
 import { createPortal } from "react-dom";
@@ -21,6 +21,7 @@ import {
   type StudioLeftToolRailClient, type StudioLeftToolRailHandlersContract, type StudioLeftToolRailSnapshot,
 } from "./editor-client/studio-left-tool-rail-client";
 import { preloadStudioRasterRetouchRuntime } from "./render/studio-raster-retouch-preload";
+import { buildStudioLeftRail3dLauncherTools } from "./studio-shell/studio-chrome-prefetch-tools";
 import { STUDIO_RAIL_TOOL_CATALOG, type StudioRailToolId, type StudioToolbarPreferences, formatStudioShortcutChord } from "./studio-app-settings";
 import { STUDIO_CHROME_RAIL_TOOL_GROUPS, studioChromeRailGroupLabel } from "./studio-chrome-ia-map";
 import { StudioRailDivider, StudioRailToolButton, StudioVerticalToolRail, type StudioRailToolButtonProps } from "./studio-chrome-ui";
@@ -543,8 +544,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
   // Keep action/lock contracts intact, but render in the saved DOM (and keyboard) order.
   const railToolDefinitions: Record<StudioRailToolId, StudioRailToolDefinition> = {
 "select": {
-"data-studio-rail-tool-id": "select",
-"icon": MousePointer2,
+"data-studio-rail-tool-id": "select", "hintPreview": "select", "icon": MousePointer2,
 "label": "선택 (V)",
 "description": "캔버스 위 요소를 클릭하거나 드래그해 고르고, 옮기거나 크기를 바꿔요. 드래그로 여러 개를 한꺼번에 고를 수도 있어요.",
 "active": tool === "select" && !selectionSubtoolActive,
@@ -554,8 +554,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
               }
 },
 "transform": {
-"data-studio-rail-tool-id": "transform",
-"icon": Maximize2,
+"data-studio-rail-tool-id": "transform", "hintPreview": "transform", "icon": Maximize2,
 "label": "변형 (⇧T)",
 "description": pixelTransformRecoveryAvailable
                   ? "이미지 픽셀을 변형하려면 먼저 사각 선택을 시작해요. 선택한 뒤 다시 누르면 크기 조절, 회전, 뒤집기 패널이 열려요."
@@ -596,8 +595,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
               }
 },
 "hand": {
-"data-studio-rail-tool-id": "hand",
-"icon": Hand,
+"data-studio-rail-tool-id": "hand", "hintPreview": "pan", "icon": Hand,
 "label": "핸드 (팬)",
 "description": "캔버스를 드래그해 화면을 옮겨요. Space 키를 누른 채 끄는 것과 같아요.",
 "active": tool === "hand",
@@ -609,9 +607,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
               }
 },
 "pen": {
-"data-studio-rail-tool-id": "pen",
-"data-studio-primary-action": "draw",
-"icon": Pencil,
+"data-studio-rail-tool-id": "pen", "hintPreview": "ink", "icon": Pencil,
 "label": "펜 (B)",
 "description": "자유롭게 선을 그려요. 필압, 보정, 브러시 프리셋은 하단 옵션 도크와 현재 브러시 편집에서 조절해요.",
 "active": tool === "draw" && drawMode === "pen" && !drawToolTemporarilyOverridden,
@@ -622,8 +618,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onClick": () => activateDrawTool("pen")
 },
 "pixel-pencil": {
-"data-studio-rail-tool-id": "pixel-pencil",
-"icon": Grid3X3,
+"data-studio-rail-tool-id": "pixel-pencil", "hintPreview": "pixel-ink", "icon": Grid3X3,
 "label": "픽셀 펜 (P)",
 "description": "1px 픽셀 펜으로 번짐 없이 또렷한 선을 그려요.",
 "active": tool === "draw" && drawMode === "pixel" && !drawToolTemporarilyOverridden,
@@ -632,8 +627,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onClick": () => activateDrawTool("pixel")
 },
 "eraser": {
-"data-studio-rail-tool-id": "eraser",
-"icon": Eraser,
+"data-studio-rail-tool-id": "eraser", "hintPreview": "erase", "icon": Eraser,
 "label": "지우개 (E)",
 "description": "지금 레이어나 획 위를 지워요. 굵기는 펜과 같은 크기 칩으로 맞출 수 있어요.",
 "active": tool === "draw" && drawMode === "eraser" && !drawToolTemporarilyOverridden,
@@ -642,8 +636,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onClick": () => activateDrawTool("eraser")
 },
 "blend": {
-"data-studio-rail-tool-id": "blend",
-"icon": Wind,
+"data-studio-rail-tool-id": "blend", "hintPreview": "smudge", "icon": Wind,
 "label": labelWithShortcut(smudgeHelp.railName, smudgeShortcut),
 "aria-keyshortcuts": smudgeShortcut || undefined,
 "description": rasterRetouchDescription(smudgeHelp.summary),
@@ -656,8 +649,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onClick": toggleSmudgeTool
 },
 "wet-mix": {
-"data-studio-rail-tool-id": "wet-mix",
-"icon": Droplets,
+"data-studio-rail-tool-id": "wet-mix", "hintPreview": "smudge", "icon": Droplets,
 "label": labelWithShortcut(wetMixHelp.railName, wetMixShortcut),
 "aria-keyshortcuts": wetMixShortcut || undefined,
 "description": rasterRetouchDescription(wetMixHelp.summary),
@@ -670,8 +662,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onClick": toggleWetMixTool
 },
 "dodge-burn": {
-"data-studio-rail-tool-id": "dodge-burn",
-"icon": Sun,
+"data-studio-rail-tool-id": "dodge-burn", "hintPreview": "filter", "hintPreviewVariant": "brightness-contrast", "icon": Sun,
 "label": labelWithShortcut(dodgeBurnHelp.railName, dodgeBurnShortcut),
 "aria-keyshortcuts": dodgeBurnShortcut || undefined,
 "description": rasterRetouchDescription(dodgeBurnHelp.summary),
@@ -684,8 +675,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onClick": toggleDodgeBurnTool
 },
 "liquify": {
-"data-studio-rail-tool-id": "liquify",
-"icon": Move,
+"data-studio-rail-tool-id": "liquify", "hintPreview": "liquify", "icon": Move,
 "label": labelWithShortcut(liquifyHelp.railName, liquifyShortcut),
 "aria-keyshortcuts": liquifyShortcut || undefined,
 "description": rasterRetouchDescription(liquifyHelp.summary),
@@ -698,8 +688,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onClick": toggleLiquifyTool
 },
 "fill": {
-"data-studio-rail-tool-id": "fill",
-"icon": PaintBucket,
+"data-studio-rail-tool-id": "fill", "hintPreview": "fill", "icon": PaintBucket,
 "label": "채우기 (G)",
 "description": advancedFillUnsupportedReason
                 ? `선 안을 탭해 색을 채워요. ${advancedFillUnsupportedReason} 누르면 채울 수 있는 래스터 이미지 하나를 찾거나, 필요한 조건을 확인할 수 있어요.`
@@ -711,8 +700,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onClick": toggleAdvancedFill
 },
 "lasso-fill": {
-"data-studio-rail-tool-id": "lasso-fill",
-"icon": Paintbrush,
+"data-studio-rail-tool-id": "lasso-fill", "hintPreview": "lasso-fill", "icon": Paintbrush,
 "label": "올가미 채우기",
 "description": "닫힌 모양을 그리면 그 안을 현재 색으로 채워요.",
 "active": tool === "draw" && drawMode === "lasso-fill",
@@ -721,8 +709,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onClick": () => activateDrawTool("lasso-fill")
 },
 "eyedropper": {
-"data-studio-rail-tool-id": "eyedropper",
-"icon": Pipette,
+"data-studio-rail-tool-id": "eyedropper", "hintPreview": "sample", "icon": Pipette,
 "label": "스포이드 (I / Alt+클릭)",
 "description": "캔버스의 색을 찍어 현재 색으로 가져와요. 그리는 중에는 Alt+클릭으로 바로 쓸 수 있어요.",
 "active": eyedropperActive,
@@ -734,8 +721,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
               }
 },
 "marquee-rect": {
-"data-studio-rail-tool-id": "marquee-rect",
-"icon": SquareDashedMousePointer,
+"data-studio-rail-tool-id": "marquee-rect", "hintPreview": "marquee-rect", "icon": SquareDashedMousePointer,
 "label": "사각 선택 (M)",
 "description": "이미지 픽셀을 사각형으로 선택해요. Shift를 누르면 정사각형, Alt를 누르면 가운데부터 넓혀요.",
 "active": pixelTool === "rect" && !pixelForceCircle,
@@ -748,8 +734,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onClick": () => togglePixelMarquee("rect")
 },
 "marquee-circle": {
-"data-studio-rail-tool-id": "marquee-circle",
-"icon": CircleDashed,
+"data-studio-rail-tool-id": "marquee-circle", "hintPreview": "marquee-ellipse", "icon": CircleDashed,
 "label": "원형 선택",
 "description": "이미지 픽셀을 정원 모양으로 선택해요. Alt를 누르면 가운데부터 넓혀요.",
 "active": pixelTool === "ellipse" && pixelForceCircle,
@@ -804,8 +789,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
               }
 },
 "crop": {
-"data-studio-rail-tool-id": "crop",
-"icon": Crop,
+"data-studio-rail-tool-id": "crop", "hintPreview": "crop", "icon": Crop,
 "label": "자르기 (C)",
 "description": rasterRetouchDescription(
                 "가장자리와 모서리를 끌어 필요한 영역만 남겨요. 적용하기 전까지 원본은 바뀌지 않아요."
@@ -841,8 +825,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
               }
 },
 "shape-rect": {
-"data-studio-rail-tool-id": "shape-rect",
-"icon": Square,
+"data-studio-rail-tool-id": "shape-rect", "hintPreview": "shape", "hintPreviewVariant": "rect", "icon": Square,
 "label": "사각형 도형",
 "description": "드래그해 사각형을 그려요. Shift를 누르면 정사각형이 돼요.",
 "active": tool === "draw" && drawMode === "shape" && drawShape === "rect",
@@ -851,8 +834,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onClick": () => activateDrawTool("shape", "rect")
 },
 "shape-ellipse": {
-"data-studio-rail-tool-id": "shape-ellipse",
-"icon": Circle,
+"data-studio-rail-tool-id": "shape-ellipse", "hintPreview": "shape", "hintPreviewVariant": "ellipse", "icon": Circle,
 "label": "타원 도형",
 "description": "드래그해 타원을 그려요. Shift를 누르면 정원이 돼요.",
 "active": tool === "draw" && drawMode === "shape" && drawShape === "ellipse",
@@ -861,8 +843,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onClick": () => activateDrawTool("shape", "ellipse")
 },
 "text": {
-"data-studio-rail-tool-id": "text",
-"icon": TypeIcon,
+"data-studio-rail-tool-id": "text", "hintPreview": "text", "icon": TypeIcon,
 "label": "텍스트 추가",
 "description": "캔버스에 글자 상자를 넣어요. 폰트, 정렬, 효과는 오른쪽 속성에서 바꿔요.",
 "disabled": activeSurfaceReviewLocked,
@@ -872,8 +853,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
               }
 },
 "bubble": {
-"data-studio-rail-tool-id": "bubble",
-"icon": MessageCircle,
+"data-studio-rail-tool-id": "bubble", "hintPreview": "bubble", "hintPreviewVariant": "add", "icon": MessageCircle,
 "label": "말풍선 추가",
 "description": "만화 말풍선을 넣어요. 꼬리 위치와 스타일 프리셋은 말풍선 패널에서 바꿀 수 있어요.",
 "disabled": activeSurfaceReviewLocked,
@@ -899,8 +879,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onClick": toggleStudioCommentPinPlacement
 },
 "perspective": {
-"data-studio-rail-tool-id": "perspective",
-"icon": Triangle,
+"data-studio-rail-tool-id": "perspective", "hintPreview": "perspective", "icon": Triangle,
 "label": "투시도",
 "description": "소실점 가이드로 원근을 맞춰요.",
 "active": perspectiveRulerActive,
@@ -919,9 +898,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
               }
 },
 "frame-anim": {
-"data-studio-rail-tool-id": "frame-anim",
-"launcher": true,
-"icon": Film,
+"data-studio-rail-tool-id": "frame-anim", "hintPreview": "frame-sequence", "launcher": true, "icon": Film,
 "label": frameAnimationRecoveryAvailable ? "이미지 선택하기" : "프레임 애니메이션",
 "description": frameAnimationRecoveryAvailable
                   ? "애니메이션으로 편집할 이미지 레이어를 먼저 선택하세요. 선택 모드에서 고른 뒤 이 위치에서 프레임 편집기로 돌아올 수 있어요."
@@ -938,50 +915,18 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
                   ? onRequestSelectImage
                   : openFrameAnimationForSelected
 },
-"mannequin3d": {
-"data-studio-rail-tool-id": "mannequin3d",
-"launcher": true,
-"icon": PersonStanding,
-"label": "3D 데생 인형",
-"description": "모델 파일 없이 체형을 조절하고 포즈를 잡아 드로잉 참고 이미지로 캡처해요.",
-"active": mannequinPoserOpen,
-"accented": true,
-"onClick": () => setMannequinPoserOpen?.((v) => !v)
-},
-"vrm3d": {
-"data-studio-rail-tool-id": "vrm3d",
-"launcher": true,
-"icon": UsersRound,
-"label": "3D 캐릭터 작업실",
-"description": "캐릭터를 만들고 얼굴·헤어·체형·의상·포즈를 조절해 원고에 넣습니다.",
-"active": characterShaperOpen,
-"accented": true,
-"onClick": () => setCharacterShaperOpen?.((v) => !v)
-},
-"bg3d": {
-"data-studio-rail-tool-id": "bg3d",
-"launcher": true,
-"icon": Boxes,
-"label": "3D 장면",
-"description": "배경, 포즈, 구도를 3D로 먼저 잡고 선화와 톤 가이드로 작화에 바로 적용해요.",
-"active": bg3dOpen,
-"accented": true,
-"onClick": toggleBg3dEditor
-},
-"hybrid-dcc": {
-"data-studio-rail-tool-id": "hybrid-dcc",
-"launcher": true,
-"icon": Box,
-"label": "3D 세트장",
-"description": "웹툰 3D 세트장과 컷 구도를 한 화면에서 만들어요.",
-"active": hybridDccOpen,
-"accented": true,
-"onClick": () => setHybridDccOpen?.((v) => !v)
-},
+...buildStudioLeftRail3dLauncherTools({
+  mannequinPoserOpen,
+  setMannequinPoserOpen,
+  characterShaperOpen,
+  setCharacterShaperOpen,
+  bg3dOpen,
+  toggleBg3dEditor,
+  hybridDccOpen,
+  setHybridDccOpen,
+}),
 "reference": {
-"data-studio-rail-tool-id": "reference",
-"launcher": true,
-"icon": PictureInPicture2,
+"data-studio-rail-tool-id": "reference", "hintPreview": "reference", "launcher": true, "icon": PictureInPicture2,
 "label": "참고 이미지",
 "description": "캔버스와 따로 참고 이미지를 띄워 구도, 색, 의상을 보면서 작업해요. 완성 원고에는 들어가지 않아요.",
 "active": referencePanelOpen,
@@ -994,7 +939,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "onFocus": preloadStudioReferencePanel
 },
 
-image: { icon: ImagePlus, label: "이미지 추가", description: "이미지 파일을 지금 원고에 넣어요.", disabled: activeSurfaceReviewLocked, unavailableReason: reviewLockReason(), onClick: () => imageFileInputRef.current?.click() },
+image: { icon: ImagePlus, label: "이미지 추가", hintPreview: "image", description: "이미지 파일을 지금 원고에 넣어요.", disabled: activeSurfaceReviewLocked, unavailableReason: reviewLockReason(), onClick: () => imageFileInputRef.current?.click() },
 zoom: { icon: Search, label: zoomViewToolLabel, description: zoomViewToolOpen ? "확대·축소 HUD를 닫아요. 바꾼 보기 배율은 그대로 남아요." : "확대·축소 HUD를 열어 배율, 화면 맞춤, 100% 보기를 빠르게 조절해요.", active: zoomViewToolOpen, disabled: viewTransformSuppressed, unavailableReason: "내보내기·저장이 끝난 뒤 보기를 조절하세요.", ...zoomViewToolHintProps, "aria-expanded": zoomViewToolOpen, "aria-controls": "studio-view-tools-hud-zoom", "data-studio-view-tool-trigger": "zoom", onClick: () => setViewTool((current) => current === "zoom" ? null : "zoom") },
 "zoom-fit": { icon: ScanLine, label: "너비에 맞춤 (Home)", description: "캔버스 폭에 맞춰 배율을 바꿔요.", disabled: viewTransformSuppressed, unavailableReason: "내보내기·저장이 끝난 뒤 보기를 조절하세요.", hintPreview: "zoom-view", hintPreviewVariant: "fit-width", onClick: fitCanvasToWidthWithWorkspace },
 "rotate-view": { icon: RotateCw, label: rotateViewToolLabel, description: rotateViewToolOpen ? "회전 HUD를 닫아요. 바꾼 보기 회전과 반전은 그대로 남아요." : "회전 HUD를 열어 캔버스를 왼쪽이나 오른쪽으로 90° 돌리거나 좌우로 뒤집어요. 문서와 내보내기는 바뀌지 않아요.", active: rotateViewToolOpen, disabled: viewTransformSuppressed, unavailableReason: "내보내기·저장이 끝난 뒤 보기를 조절하세요.", ...rotateViewToolHintProps, "aria-expanded": rotateViewToolOpen, "aria-controls": "studio-view-tools-hud-rotate", "data-studio-view-tool-trigger": "rotate", onClick: () => setViewTool((current) => current === "rotate" ? null : "rotate") }

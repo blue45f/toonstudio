@@ -176,7 +176,7 @@
 .campus-room-media::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,oklch(0.14 0.02 265 / 0.08),oklch(0.14 0.02 265 / 0.16) 40%,oklch(0.14 0.02 265 / 0.88) 94%)}
 .campus-room-aurora{display:none}
 .campus-room-emblem{position:absolute;z-index:4;top:16px;left:16px;display:grid;place-items:center;width:44px;height:44px;border:1px solid color-mix(in oklch,var(--workspace-accent,var(--color-accent)) 45%,var(--color-line-strong));border-radius:var(--ts-radius-mid);background:color-mix(in oklch,var(--color-panel) 88%,transparent);color:var(--workspace-accent,var(--color-fg));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.campus-room-heading{position:absolute;z-index:4;left:20px;right:20px;bottom:52px;padding:0!important}.campus-room-kicker{margin:0 0 6px!important;color:var(--color-fg-2)!important;font:500 11px/1.3 var(--font-sans)}.campus-room-heading h2{font-size:clamp(22px,2.1vw,30px);font-weight:600;letter-spacing:-.03em}.campus-room-heading>p:last-child{max-width:30ch;margin-top:6px;color:oklch(0.95 0.012 85 / 0.88);font-size:13px;line-height:1.6}
+.workspace-room-heading{}.campus-room-heading{position:absolute;z-index:4;left:20px;right:20px;bottom:52px;padding:0!important}.campus-room-kicker{margin:0 0 6px!important;color:var(--color-fg-2)!important;font:600 0.75rem/1.4 var(--font-sans)}.campus-room-heading h2{font-size:clamp(22px,2.1vw,30px);font-weight:600;letter-spacing:-.03em}.campus-room-heading>p:last-child{max-width:30ch;margin-top:6px;color:oklch(0.95 0.012 85 / 0.88);font-size:13px;line-height:1.6}
 .campus-room-signals{position:absolute;z-index:4;left:20px;right:20px;bottom:16px;display:flex;gap:6px;flex-wrap:wrap}.campus-room-signals span{padding:4px 8px;border:1px solid oklch(0.99 0 0 / 0.2);border-radius:6px;background:oklch(0.15 0.02 245 / 0.72);color:oklch(0.97 0.01 85 / 0.92);font-size:0.75rem;font-weight:500}
 .campus-room-art-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:var(--color-fg-2);text-align:center}
 .campus-room-destinations{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px}
@@ -207,12 +207,12 @@
   .workspace-shell section[data-role-journey-bar]{padding:12px 14px;gap:10px}
 }
 
-@media(max-width:1100px){.campus-workbench{grid-template-columns:minmax(0,1fr)}.campus-room{display:block}.campus-room-media{min-height:280px}.campus-room-destinations{grid-column:auto}.campus-private-note{grid-column:auto}}
+@media(max-width:1023px){.campus-workbench{grid-template-columns:minmax(0,1fr)}.campus-room{display:block}.campus-room-media{min-height:280px}.campus-room-destinations{grid-column:auto}.campus-private-note{grid-column:auto}}
 @media(max-width:767px){
   .workspace-shell{display:flex;min-height:100dvh;overflow-x:clip;padding-bottom:calc(72px + env(safe-area-inset-bottom))}:root[data-workspace-scene-art="on"] .workspace-shell::before{opacity:.13}
   .workspace-topbar{min-height:60px;padding:8px 12px}.workspace-brand{width:auto}.workspace-brand>.workspace-brand-mark{width:28px;height:28px}.workspace-main{padding:16px 14px 28px;overflow-x:clip}.workspace-task-content{padding:12px 12px 28px;overflow-x:clip}
   .workspace-nav-rail{display:contents}
-  .workspace-sidebar .workspace-nav{grid-template-columns:repeat(5,minmax(0,1fr));min-height:60px;padding:4px 6px calc(4px + env(safe-area-inset-bottom));background:color-mix(in oklch,var(--color-panel) 96%,transparent);border-top:1px solid var(--color-line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  .workspace-sidebar .workspace-nav{grid-template-columns:repeat(5,minmax(0,1fr));min-height:60px;padding:4px 6px calc(4px + env(safe-area-inset-bottom));background:var(--color-panel);border-top:1px solid var(--color-line);-webkit-backdrop-filter:none;backdrop-filter:none}
   .workspace-sidebar .workspace-nav :is(a,button){min-height:48px;min-width:44px;gap:2px;padding:4px 2px;border-radius:var(--ts-radius-inner);font-size:0.75rem;font-weight:500;color:var(--color-fg-2)}
   .workspace-nav-visual{width:34px;height:34px;border-radius:var(--ts-radius-inner)}
   .workspace-nav-visual>.workspace-nav-line-icon{width:18px;height:18px}

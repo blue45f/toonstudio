@@ -429,11 +429,11 @@ describe("CatalogController cover server transcode", () => {
       "Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
     );
     expect(recovered.setHeader).not.toHaveBeenCalledWith("X-ToonStudio-Cover-Upstream-Status", expect.anything());
-    // 재시도도 ToonStudio 신원을 유지하며 요청자의 UA·Referer로 원본 거절을 우회하지 않는다.
+    // 재시도도 같은 고정 헤더를 사용하며 요청자의 UA·Referer를 전달하지 않는다.
     expect(fetchMock).toHaveBeenCalledTimes(2);
     for (const [, init] of fetchMock.mock.calls) {
       expect(init?.headers).toEqual({
-        "User-Agent": "ToonStudio/1.0 (+https://www.toonstudio.cloud/about/crawler)",
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         Accept: "image/*,*/*;q=0.8",
       });
       expect(init?.redirect).toBe("manual");
@@ -674,5 +674,111 @@ describe("CatalogService getHomeData & withKmasImages", () => {
     expect(typeof data.stats.platforms).toBe("number");
     expect(typeof data.stats.genres).toBe("number");
     expect(typeof data.stats.reviews).toBe("number");
+  });
+});
+
+describe("CatalogController proxyCover User-Agent and fallback headers", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("relays Naver CDN covers with a standard browser User-Agent and no spoofed Referer", async () => {
+    const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+    const fetchMock = vi.fn(async (_input: unknown, _init?: RequestInit) => ({
+      ok: true,
+      status: 200,
+      headers: new Headers({
+        "content-type": "image/jpeg",
+        "content-length": String(jpegBytes.byteLength),
+      }),
+      arrayBuffer: async () => jpegBytes.buffer.slice(0),
+      body: null,
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const headers = new Map<string, string>();
+    const res = {
+      statusCode: 200,
+      setHeader(name: string, value: string) {
+        headers.set(name.toLowerCase(), value);
+        return this;
+      },
+      status(code: number) {
+        this.statusCode = code;
+        return this;
+      },
+      send(body: unknown) {
+        return body;
+      },
+      end() {
+        return this;
+      },
+    };
+
+    const controller = new CatalogController({} as never);
+    const result = await controller.proxyCover(
+      "https://image-comic.pstatic.net/webtoon/183559/thumbnail/thumbnail_IMAG21_123.jpg",
+      res as never,
+      undefined,
+      { headers: { accept: "image/webp,*/*" } } as never,
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const requestInit = fetchMock.mock.calls[0]?.[1];
+    const sentHeaders = (requestInit?.headers ?? {}) as Record<string, string>;
+    expect(sentHeaders["User-Agent"]).toMatch(/^Mozilla\/5\.0\b/u);
+    expect(sentHeaders["User-Agent"]).not.toContain("crawler");
+    expect(sentHeaders.Referer ?? sentHeaders.referer).toBeUndefined();
+    expect(res.statusCode).toBe(200);
+    expect(headers.get("content-type")).toBe("image/jpeg");
+    expect(Buffer.isBuffer(result)).toBe(true);
+  });
+
+  it("returns 404 upstream-unavailable when the upstream CDN rejects with 403 or 404", async () => {
+    const cancel = vi.fn(async () => undefined);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 404,
+        headers: new Headers({ "content-type": "text/html" }),
+        body: { cancel },
+      })),
+    );
+
+    const headers = new Map<string, string>();
+    let sentBody: unknown;
+    const res = {
+      statusCode: 200,
+      setHeader(name: string, value: string) {
+        headers.set(name.toLowerCase(), value);
+        return this;
+      },
+      status(code: number) {
+        this.statusCode = code;
+        return this;
+      },
+      send(body: unknown) {
+        sentBody = body;
+        return body;
+      },
+      end() {
+        return this;
+      },
+    };
+
+    const controller = new CatalogController({} as never);
+    await controller.proxyCover(
+      "https://ccdn.lezhin.com/v2/comics/deleted-slug/images/tall.jpg",
+      res as never,
+      undefined,
+      { headers: {} } as never,
+    );
+
+    expect(res.statusCode).toBe(404);
+    expect(headers.get("x-toonstudio-cover-status")).toBe("upstream-unavailable");
+    expect(sentBody).toBe("cover unavailable");
+    expect(cancel).toHaveBeenCalledOnce();
   });
 });

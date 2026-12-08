@@ -968,7 +968,7 @@ export function StudioHybridDccViewport({
               scale={snapshot.gridSize * 0.82}
               blur={2.4}
               far={Math.max(4, snapshot.radius * 3)}
-              resolution={prefersReducedMotion ? 256 : 512}
+              resolution={256}
               frames={1}
               depthWrite={false}
             /> : null}

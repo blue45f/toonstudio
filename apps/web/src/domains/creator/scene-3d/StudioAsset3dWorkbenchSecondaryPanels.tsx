@@ -1,3 +1,8 @@
+import {
+  inspectMeshIntegrity,
+  raycastMeshClosest,
+  type Vec3,
+} from "./studio-mesh-integrity-bvh";
 import { StudioAsset3dRigFilePanel } from "./StudioAsset3dRigFilePanel";
 import { useState, type CSSProperties, type ReactElement } from "react";
 
@@ -288,27 +293,49 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
           data-testid="varco3d-workbench-panel-part"
           className="flex flex-col gap-2 rounded-xl border border-line/70 bg-panel/60 p-3 text-xs text-fg-2"
         >
-          <h3 className="font-semibold text-fg">
-            서브메시 파트 분리 & 공유 에지 법선/와인딩 감사
-          </h3>
-          <p>
-            추출된 서브메시 정점:{" "}
-            <strong data-testid="varco3d-part-vertex-count">
-              {props.partExtractionPreview.part.extractedVertexCount}개
-            </strong>{" "}
-            · 추출된 삼각형:{" "}
-            <strong>{props.partExtractionPreview.part.extractedTriangleCount}개</strong> · 매니폴드
-            에지 일관성:{" "}
-            <strong>
-              {props.partExtractionPreview.normalAudit.shouldFlipWinding ? "반전 권고" : "정상"}
-            </strong>
-          </p>
+          {(() => {
+            const sampleVerts: readonly Vec3[] = [
+              [-0.5, 0.2, -0.5],
+              [0.5, 0.2, -0.5],
+              [0.5, 0.2, 0.5],
+              [-0.5, 0.2, 0.5],
+            ];
+            const sampleIndices = props.selectedPartFaceCount === 1 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3];
+            const integrity = inspectMeshIntegrity(sampleVerts, sampleIndices);
+            const rayHit = raycastMeshClosest(sampleVerts, sampleIndices, {
+              origin: [0, 2, 0],
+              dir: [0, -1, 0],
+            });
+            return (
+              <>
+                <h3 className="font-semibold text-fg [word-break:keep-all]">
+                  서브메시 파트 분리 · 다양체 무결성 · 레이 교차 감사
+                </h3>
+                <p className="[word-break:keep-all]">
+                  추출된 서브메시 정점:{" "}
+                  <strong data-testid="varco3d-part-vertex-count">
+                    {props.partExtractionPreview.part.extractedVertexCount}개
+                  </strong>{" "}
+                  · 추출된 삼각형:{" "}
+                  <strong>{props.partExtractionPreview.part.extractedTriangleCount}개</strong> · 매니폴드
+                  에지 일관성:{" "}
+                  <strong>
+                    {props.partExtractionPreview.normalAudit.shouldFlipWinding ? "반전 권고" : "정상"}
+                  </strong>
+                </p>
+                <p className="font-mono text-xs text-fg-3 tabular-nums [word-break:keep-all]">
+                  비다양체 {integrity.nonManifoldEdgeCount} · 퇴화 {integrity.degenerateTriangleCount} · 바닥 보정{" "}
+                  {integrity.groundYOffset.toFixed(2)}m · 피킹 거리 {rayHit ? `${rayHit.distance.toFixed(2)}m` : "없음"}
+                </p>
+              </>
+            );
+          })()}
           <div className="flex gap-2">
             <button
               type="button"
               data-testid="varco3d-part-toggle-faces"
               onClick={props.onTogglePartFaceCount}
-              className="rounded-lg border border-line bg-card px-3 py-1 text-xs font-medium text-fg"
+              className="min-h-11 rounded-lg border border-line bg-card px-3 py-1 text-xs font-medium text-fg"
             >
               선택 삼각형 전환 ({props.selectedPartFaceCount}개 선택됨)
             </button>
@@ -532,8 +559,8 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
               </span>
             </div>
 
-            <div className="flex flex-col gap-1">
-              <span className="font-medium text-fg">출력 타입별 바닥 피벗 (Pivot to Bottom)</span>
+            <div className="flex flex-col gap-1 [word-break:keep-all]">
+              <span className="font-medium text-fg">출력 형태별 바닥 기준 정렬</span>
               <div className="flex flex-wrap gap-1">
                 {(["mesh", "rigged-mesh", "animated-mesh"] as const).map((type) => (
                   <button
@@ -548,24 +575,28 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                         : "border-line bg-panel text-fg-2"
                     }`}
                   >
-                    {type}
+                    {type === "mesh"
+                      ? "단일 3D 모델"
+                      : type === "rigged-mesh"
+                        ? "관절 포함 3D"
+                        : "애니메이션 3D"}
                   </button>
                 ))}
               </div>
               <span data-testid="varco3d-pivot-bottom-readout" className="text-xs text-fg-3">
-                바닥 원점 정렬 기본값: {pivotToBottom ? "ON (true)" : "OFF (false)"}
+                바닥 원점 자동 맞추기: {pivotToBottom ? "켜짐 (발바닥 바닥 닿기)" : "꺼짐 (원본 중심)"}
               </span>
             </div>
           </div>
-          <div
-            data-testid="varco3d-geometry-rig-telemetry"
-            className="mt-2 border-t border-line/50 pt-1.5 text-xs text-fg-3"
-          >
-            UV 심 선분: {SAMPLE_UV_SEAM_INDICES.length / 2}개 · 쿼드 와이어프레임 인덱스:{" "}
-            {SAMPLE_QUAD_WIREFRAME_INDICES.length} · 환경 Matcap 색조: (
-            {SAMPLE_ENV_MATCAP_TINT.join(", ")}) · 리그 채도 감쇠:{" "}
-            {Math.round((1 - STUDIO_ASSET3D_BONE_VISUALIZER_METRICS.rigDimSaturationMix) * 100)}%
-          </div>
+          <details className="mt-2 border-t border-line/50 pt-1.5 text-xs text-fg-3">
+            <summary className="cursor-pointer font-medium text-fg-2">메시·관절 기술 수치 보기</summary>
+            <div data-testid="varco3d-geometry-rig-telemetry" className="mt-1">
+              UV 심 선분: {SAMPLE_UV_SEAM_INDICES.length / 2}개 · 쿼드 와이어프레임 인덱스:{" "}
+              {SAMPLE_QUAD_WIREFRAME_INDICES.length} · 환경 반사 색조: (
+              {SAMPLE_ENV_MATCAP_TINT.join(", ")}) · 본 채도 감쇠:{" "}
+              {Math.round((1 - STUDIO_ASSET3D_BONE_VISUALIZER_METRICS.rigDimSaturationMix) * 100)}%
+            </div>
+          </details>
         </details>
 
         <details
@@ -629,8 +660,8 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
           data-testid="varco3d-details-dag-pipeline"
           className="rounded-lg border border-line/60 bg-card px-3 py-2"
         >
-          <summary className="cursor-pointer font-semibold text-fg">
-            노드 캔버스 DAG 파이프라인 (3차 베지어 포트 라우팅 & Topological Wave 스케줄러)
+          <summary className="cursor-pointer font-semibold text-fg [word-break:keep-all]">
+            자동 제작 단계 연결 (이미지 → 3D 모델 → 관절 심기)
           </summary>
           <div className="mt-2 flex flex-col gap-1.5 text-xs text-fg-2">
             <div className="flex flex-wrap items-center gap-2">

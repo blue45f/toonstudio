@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type MutableRefObject } from "react";
 
 type StudioAutosaveDocumentLease =
   import("./studio-autosave-document-leader").StudioAutosaveDocumentLease;
+
+const pendingAutosaveLeaseTransitions = new Map<string, Promise<void>>();
 type StudioAutosaveDocumentLeadershipGuard =
   typeof import("./studio-autosave-opfs-session").withStudioAutosaveDocumentLeadership;
 type StudioAutosaveDocumentRole =
@@ -66,8 +68,12 @@ export function useStudioAutosaveDocumentRuntime({
   useEffect(() => {
     let disposed = false;
     setAutosaveDocumentLeadership(null);
-    const openedPromise = import("./studio-autosave-opfs-session")
+    const priorTransition = pendingAutosaveLeaseTransitions.get(autosaveKey) ?? Promise.resolve();
+    const openedPromise = priorTransition
+      .catch(() => undefined)
+      .then(() => (disposed ? null : import("./studio-autosave-opfs-session")))
       .then((studioAutosaveOpfsSessionModule) => {
+        if (!studioAutosaveOpfsSessionModule || disposed) return null;
         const {
           openStudioAutosaveDocumentSession,
           reopenStudioAutosaveDocumentSessionForLeadership,
@@ -81,10 +87,17 @@ export function useStudioAutosaveDocumentRuntime({
           reopenStudioAutosaveDocumentSessionForLeadership,
         }));
       })
-      .then(({
-        opened,
-        reopenStudioAutosaveDocumentSessionForLeadership,
-      }) => {
+      .then(async (resolved) => {
+        if (!resolved) return null;
+        const {
+          opened,
+          reopenStudioAutosaveDocumentSessionForLeadership,
+        } = resolved;
+        if (disposed) {
+          await opened.session?.dispose();
+          await opened.lease.release();
+          return null;
+        }
         if (!disposed) {
           autosaveDocumentLeaseRef.current = opened.lease;
           setAutosaveDocumentLeadership({
@@ -157,15 +170,25 @@ export function useStudioAutosaveDocumentRuntime({
         autosaveOpfsSessionRef.current = null;
       }
       autosaveDocumentLeaseRef.current = null;
-      void Promise.all([
-        openedPromise,
+      const releasePromise = Promise.all([
+        openedPromise.catch(() => null),
         activeSessionPromise ? activeSessionPromise.catch(() => null) : Promise.resolve(null),
       ]).then(async ([opened, activeSession]) => {
-        if (opened?.session !== activeSession) {
-          await opened?.session?.dispose();
+        try {
+          if (opened?.session !== activeSession) {
+            await opened?.session?.dispose();
+          }
+          await activeSession?.dispose();
+        } finally {
+          await opened?.lease.release();
         }
-        await activeSession?.dispose();
-        await opened?.lease.release();
+      });
+      const trackedTransition = priorTransition.catch(() => undefined).then(() => releasePromise);
+      pendingAutosaveLeaseTransitions.set(autosaveKey, trackedTransition);
+      void trackedTransition.finally(() => {
+        if (pendingAutosaveLeaseTransitions.get(autosaveKey) === trackedTransition) {
+          pendingAutosaveLeaseTransitions.delete(autosaveKey);
+        }
       });
     };
   }, [autosaveKey]);

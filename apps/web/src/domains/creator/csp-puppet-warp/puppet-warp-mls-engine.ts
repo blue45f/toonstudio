@@ -4,6 +4,8 @@
  * Section 2.3 (Rigid Deformations) 수식을 브라우저 로컬 클린룸 구현으로 내재화한다.
  */
 
+import { tryWasmWarpMeshRigidMls } from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+
 export interface PuppetWarpPin {
   readonly id: string;
   readonly restX: number;
@@ -323,6 +325,35 @@ export function computeMlsRigidDeformation(
 ): readonly MeshVertex2D[] {
   const safeAlpha = clamp(sanitizeFinite(alpha, DEFAULT_MLS_ALPHA), 0.5, 4.0);
   const effectivePins = normalizePins(pins);
+  if (
+    effectivePins.length >= 2
+    && mesh.vertices.length > 0
+    && effectivePins.every((pin) => pin.rotationRad === 0)
+  ) {
+    const vertsXy = new Float32Array(mesh.vertices.length * 2);
+    for (let i = 0; i < mesh.vertices.length; i += 1) {
+      const v = mesh.vertices[i]!;
+      vertsXy[i * 2] = v.x;
+      vertsXy[i * 2 + 1] = v.y;
+    }
+    const pinsF32 = new Float32Array(effectivePins.length * 5);
+    for (let i = 0; i < effectivePins.length; i += 1) {
+      const p = effectivePins[i]!;
+      pinsF32[i * 5] = p.restX;
+      pinsF32[i * 5 + 1] = p.restY;
+      pinsF32[i * 5 + 2] = p.targetX;
+      pinsF32[i * 5 + 3] = p.targetY;
+      pinsF32[i * 5 + 4] = 1.0;
+    }
+    const warped = tryWasmWarpMeshRigidMls(vertsXy, pinsF32, safeAlpha);
+    if (warped && warped.length >= mesh.vertices.length * 2) {
+      const out: MeshVertex2D[] = new Array(mesh.vertices.length);
+      for (let i = 0; i < mesh.vertices.length; i += 1) {
+        out[i] = { x: warped[i * 2]!, y: warped[i * 2 + 1]! };
+      }
+      return out;
+    }
+  }
   return mesh.vertices.map((vertex) => evaluateEffectiveMlsPoint(vertex.x, vertex.y, effectivePins, safeAlpha));
 }
 

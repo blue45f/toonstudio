@@ -51,7 +51,7 @@ describe("OpenDataLabPage", () => {
 
   it("keeps direct import narrower than reference previews", () => {
     mount();
-    expect(screen.getByText(/Studio 직접 가져오기는 CC0가 확인된 ambientCG에만 허용/u)).toBeTruthy();
+    expect(screen.getByText(/스튜디오 직접 가져오기는 CC0가 확인된 ambientCG에만 허용/u)).toBeTruthy();
     expect(screen.getByText(/NASA·V&A는 안전한 미리보기를 레퍼런스 전용/u)).toBeTruthy();
   });
 

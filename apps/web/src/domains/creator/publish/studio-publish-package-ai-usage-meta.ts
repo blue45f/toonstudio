@@ -1,4 +1,4 @@
-import type { StudioPublishPackageAiUsage } from "../studio-publish-package";
+import type { StudioPublishPackageAiUsage } from "../publish-package/settings";
 
 /** 게시 패키지 설정의 AI 사용 범위 선택지와 manifest 요약이 함께 쓰는 한국어 문구. */
 export const AI_USAGE_META: Record<StudioPublishPackageAiUsage, { label: string; description: string }> = {

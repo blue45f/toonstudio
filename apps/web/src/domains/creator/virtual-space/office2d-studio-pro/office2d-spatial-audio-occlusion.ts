@@ -8,6 +8,8 @@
  * - 벽체 레이캐스트는 스치기(tMax - tMin <= 1e-6) 및 끝점이 박스 내부에 있는 경우를 오탐하지 않는다.
  */
 
+import type { StudioWasm64ExtendedSuiteRuntime } from "../../wasm64-runtime-bridge/wasm64-extended-suite-types";
+
 export interface Office2dWallAabb {
   readonly id: string;
   readonly labelKo?: string;
@@ -64,6 +66,38 @@ const LOWPASS_BY_WALL_COUNT = [20_000, 1_400, 680, 360] as const;
 const MAX_HASH_GRID_SCAN_CELLS = 256;
 const MAX_SPATIAL_HEAR_RADIUS_PX = 10_000;
 const RAYCAST_GRAZE_EPS = 1e-6;
+
+let activeAudioWasmRuntime: StudioWasm64ExtendedSuiteRuntime | null = null;
+let sharedAudioWarmUpPromise: Promise<boolean> | null = null;
+
+/** 2D 공간 음향 차폐 계산이 사용할 Rust WASM64 런타임을 설정한다. */
+export function setSpatialAudioWasm64Runtime(
+  runtime: StudioWasm64ExtendedSuiteRuntime | null,
+): void {
+  activeAudioWasmRuntime = runtime;
+}
+
+/** 현재 등록된 2D 공간 음향 WASM64 런타임을 반환한다. */
+export function getSpatialAudioWasm64Runtime(): StudioWasm64ExtendedSuiteRuntime | null {
+  return activeAudioWasmRuntime;
+}
+
+/** 비동기 동적 로더로 2D 공간 음향 WASM64 커널을 예열한다. */
+export function warmUpSpatialAudioWasm64(): Promise<boolean> {
+  if (activeAudioWasmRuntime?.virtualSpaceSim) return Promise.resolve(true);
+  if (typeof fetch !== "function") return Promise.resolve(false);
+  if (!sharedAudioWarmUpPromise) {
+    sharedAudioWarmUpPromise = import("../../wasm64-runtime-bridge/wasm64-extended-suite-loader")
+      .then((mod) => mod.loadStudioWasm64ExtendedSuiteRuntime())
+      .then((runtime) => {
+        if (!runtime?.virtualSpaceSim) return false;
+        activeAudioWasmRuntime = runtime;
+        return true;
+      })
+      .catch(() => false);
+  }
+  return sharedAudioWarmUpPromise;
+}
 
 function safeFinite(value: number, fallback = 0): number {
   return Number.isFinite(value) ? value : fallback;
@@ -296,6 +330,112 @@ export function computeSpatialAudioAndProximity(input: {
     if (peer.id !== input.listener.id) grid.insert(peer);
   }
   const nearCandidates = new Set(grid.queryRadius(lx, ly, maxHearRadiusPx).map((p) => p.id));
+
+  if (activeAudioWasmRuntime?.virtualSpaceSim && input.peers.length > 0) {
+    try {
+      const roomIndexById = new Map<string, number>();
+      let nextRoomIndex = 0;
+      for (const room of input.privateRooms) {
+        if (!roomIndexById.has(room.id)) {
+          roomIndexById.set(room.id, nextRoomIndex);
+          nextRoomIndex += 1;
+        }
+      }
+      const otherPeers = input.peers.filter((peer) => peer.id !== input.listener.id);
+      const peersInSoa = new Float32Array(otherPeers.length * 3);
+      for (let i = 0; i < otherPeers.length; i += 1) {
+        const peer = otherPeers[i]!;
+        const px = safeFinite(peer.x, 0);
+        const py = safeFinite(peer.y, 0);
+        const peerRoom = findPrivateRoomForPoint(px, py, input.privateRooms)?.id ?? null;
+        const mismatch = peer.privateRoomId !== undefined && peer.privateRoomId !== peerRoom;
+        const base = i * 3;
+        peersInSoa[base] = px;
+        peersInSoa[base + 1] = py;
+        peersInSoa[base + 2] = mismatch ? -2 : peerRoom ? (roomIndexById.get(peerRoom) ?? -2) : -1;
+      }
+      const wallsSoa = new Float32Array(input.walls.length * 5);
+      for (let w = 0; w < input.walls.length; w += 1) {
+        const wall = input.walls[w]!;
+        const box = normalizeWallAabb(wall);
+        const base = w * 5;
+        wallsSoa[base] = box.minX;
+        wallsSoa[base + 1] = box.minY;
+        wallsSoa[base + 2] = box.maxX;
+        wallsSoa[base + 3] = box.maxY;
+        wallsSoa[base + 4] = clamp(
+          safeFinite(wall.acousticAttenuationDb ?? DEFAULT_WALL_ATTENUATION_DB, DEFAULT_WALL_ATTENUATION_DB),
+          0,
+          48,
+        );
+      }
+      const listenerRoomIdx = listenerClaimMismatch
+        ? -2
+        : listenerRoom
+          ? (roomIndexById.get(listenerRoom) ?? -2)
+          : -1;
+      const wasmAudio = activeAudioWasmRuntime.virtualSpaceSim.evalSpatialAudioOcclusion2d({
+        peersInSoa,
+        peerCount: otherPeers.length,
+        wallsSoa,
+        wallCount: input.walls.length,
+        listenerX: lx,
+        listenerY: ly,
+        listenerRoomIdx,
+        talkRadiusPx,
+        maxHearRadiusPx,
+        cellSizePx,
+      });
+
+      const peerAudios: Office2dSpatialPeerAudio[] = [];
+      const nearbyTalkPeerIds: string[] = [];
+      for (let i = 0; i < otherPeers.length; i += 1) {
+        const peer = otherPeers[i]!;
+        const px = safeFinite(peer.x, 0);
+        const py = safeFinite(peer.y, 0);
+        const peerRoom = findPrivateRoomForPoint(px, py, input.privateRooms)?.id ?? null;
+        const peerClaimMismatch = peer.privateRoomId !== undefined && peer.privateRoomId !== peerRoom;
+        const isolated = listenerClaimMismatch || peerClaimMismatch || listenerRoom !== peerRoom;
+        const b = i * 7;
+        const distancePx = wasmAudio.peerAudioOutSoa[b] ?? 0;
+        const audible = (wasmAudio.peerAudioOutSoa[b + 1] ?? 0) >= 0.5;
+        const inTalkRadius = (wasmAudio.peerAudioOutSoa[b + 2] ?? 0) >= 0.5;
+        const gain = wasmAudio.peerAudioOutSoa[b + 3] ?? 0;
+        const pan = wasmAudio.peerAudioOutSoa[b + 4] ?? 0;
+        const wallOcclusionCount = Math.round(wasmAudio.peerAudioOutSoa[b + 5] ?? 0);
+        const lowpassCutoffHz = wasmAudio.peerAudioOutSoa[b + 6] ?? LOWPASS_BY_WALL_COUNT[0];
+        if (inTalkRadius) nearbyTalkPeerIds.push(peer.id);
+        peerAudios.push({
+          peerId: peer.id,
+          distancePx,
+          audible,
+          inTalkRadius,
+          gain,
+          pan,
+          wallOcclusionCount,
+          lowpassCutoffHz,
+          isolatedByPrivateRoom: isolated,
+          occludedWallIds: wallOcclusionCount > 0 && !isolated
+            ? raycastWallOcclusions(lx, ly, px, py, input.walls).map((w) => w.id)
+            : [],
+        });
+      }
+      peerAudios.sort((a, b) => {
+        const diff = a.distancePx - b.distancePx;
+        if (diff !== 0) return diff;
+        return a.peerId < b.peerId ? -1 : a.peerId > b.peerId ? 1 : 0;
+      });
+      return {
+        listenerPrivateRoomId: listenerRoom,
+        peers: peerAudios,
+        nearbyTalkPeerIds,
+        hashCellSizePx: cellSizePx,
+        candidateCount: nearCandidates.size,
+      };
+    } catch {
+      // 런타임 실패 시 순수 TS 공간 해시·슬랩 레이캐스트로 투명하게 폴백한다.
+    }
+  }
 
   const peerAudios: Office2dSpatialPeerAudio[] = [];
   const nearbyTalkPeerIds: string[] = [];

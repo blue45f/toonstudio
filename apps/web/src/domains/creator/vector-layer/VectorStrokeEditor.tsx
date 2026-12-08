@@ -11,6 +11,11 @@ import type { KeyboardEvent } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
+import {
+  VectorBrushRibbonGlyph,
+  VectorIntersectionEraserGlyph,
+  type VectorEraserVisualMode,
+} from "../components/StudioVisualControlGlyphs";
 import { creatorRestStatusText } from "../creator-rest-status-i18n";
 
 import { exportVectorLayerToSvg } from "./vector-layer-svg-export";
@@ -31,7 +36,18 @@ export interface VectorStrokeEditorProps {
     strokeId: string,
     shapeId: VectorBrushShapeId
   ) => void;
+  readonly vectorEraserMode?: VectorEraserVisualMode;
+  readonly onVectorEraserModeChange?: (mode: VectorEraserVisualMode) => void;
 }
+
+const VECTOR_ERASER_MODES: readonly {
+  readonly id: VectorEraserVisualMode;
+  readonly label: string;
+}[] = [
+  { id: "intersection", label: "교차점까지 지우기" },
+  { id: "touched", label: "닿은 부분만 지우기" },
+  { id: "whole", label: "획 전체 지우기" },
+];
 
 export function VectorStrokeEditor({
   layer,
@@ -39,13 +55,25 @@ export function VectorStrokeEditor({
   onSelectStroke,
   onScaleStrokeWidths,
   onReplaceBrushShape,
+  vectorEraserMode,
+  onVectorEraserModeChange,
 }: VectorStrokeEditorProps): React.JSX.Element {
   const selectedStroke =
     layer.strokes.find((stroke) => stroke.id === selectedStrokeId) ?? null;
 
   const [focusedStrokeIdx, setFocusedStrokeIdx] = useState(0);
+  const [scaleByStrokeId, setScaleByStrokeId] = useState<Record<string, number>>({});
+  const [nibAngleDeg, setNibAngleDeg] = useState(45);
+  const [localEraserMode, setLocalEraserMode] = useState<VectorEraserVisualMode>("intersection");
   const strokeBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const shapeBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const currentScale = selectedStroke ? (scaleByStrokeId[selectedStroke.id] ?? 1) : 1;
+  const activeEraserMode = vectorEraserMode ?? localEraserMode;
+
+  const handleSelectEraserMode = (mode: VectorEraserVisualMode): void => {
+    if (vectorEraserMode === undefined) setLocalEraserMode(mode);
+    onVectorEraserModeChange?.(mode);
+  };
 
   const activeStrokeIdx = useMemo(() => {
     if (layer.strokes.length === 0) return 0;
@@ -142,7 +170,7 @@ export function VectorStrokeEditor({
   return (
     <section
       aria-label="벡터 스트로크 편집기"
-      className="flex max-w-[360px] flex-col gap-3 rounded-xl border border-line bg-card/60 p-3 text-fg"
+      className="flex max-w-[360px] flex-col gap-3 rounded-xl border border-line bg-card/60 p-3 text-fg [word-break:keep-all]"
     >
       <h2 className="m-0 text-sm font-semibold text-fg">
         벡터 스트로크 편집기
@@ -181,7 +209,7 @@ export function VectorStrokeEditor({
                   }}
                   onKeyDown={(event) => handleStrokeKeyDown(event, index)}
                   className={cn(
-                    "w-full cursor-pointer rounded-md border px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                    "min-h-11 w-full cursor-pointer rounded-md border px-2 py-1.5 text-left text-xs tabular-nums transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                     selected
                       ? "border-2 border-accent bg-accent/15 font-semibold text-fg"
                       : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -202,15 +230,30 @@ export function VectorStrokeEditor({
 
       {selectedStroke ? (
         <div className="flex flex-col gap-3">
-          <div>
-            <label
-              htmlFor="vector-stroke-width-scale"
-              className="text-xs font-medium text-fg-2"
-            >
-              선 굵기 일괄 조정 ({VECTOR_WIDTH_SCALE_MIN}x~
-              {VECTOR_WIDTH_SCALE_MAX}x)
-            </label>
-            <div className="mt-1 flex items-center gap-2">
+          <div className="space-y-2 rounded-lg border border-line bg-panel p-2.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <label
+                htmlFor="vector-stroke-width-scale"
+                className="font-medium text-fg-2"
+              >
+                선 굵기 일괄 조정 ({VECTOR_WIDTH_SCALE_MIN}x~
+                {VECTOR_WIDTH_SCALE_MAX}x)
+              </label>
+              <span
+                data-testid="vector-width-scale-readout"
+                className="font-mono font-semibold tabular-nums text-fg"
+              >
+                {currentScale.toFixed(1)}x
+              </span>
+            </div>
+            <VectorBrushRibbonGlyph
+              shapeId={selectedStroke.brushShapeId}
+              widthScale={currentScale}
+              nibAngleDeg={nibAngleDeg}
+              color={selectedStroke.color}
+              className="h-10 w-full"
+            />
+            <div className="flex items-center gap-2">
               <input
                 id="vector-stroke-width-scale"
                 key={selectedStroke.id}
@@ -218,24 +261,46 @@ export function VectorStrokeEditor({
                 min={VECTOR_WIDTH_SCALE_MIN}
                 max={VECTOR_WIDTH_SCALE_MAX}
                 step={0.1}
-                defaultValue={1}
+                value={currentScale}
                 aria-label="선택 획 굵기 배율"
-                onChange={(event) =>
-                  onScaleStrokeWidths(
-                    selectedStroke.id,
-                    Number(event.target.value)
-                  )
-                }
-                className="flex-1 cursor-pointer accent-accent"
+                onChange={(event) => {
+                  const nextScale = Number(event.target.value);
+                  setScaleByStrokeId((prev) => ({
+                    ...prev,
+                    [selectedStroke.id]: nextScale,
+                  }));
+                  onScaleStrokeWidths(selectedStroke.id, nextScale);
+                }}
+                className="h-9 flex-1 cursor-pointer accent-accent"
               />
             </div>
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <label htmlFor="vector-nib-angle" className="font-medium text-fg-2">
+                펜촉 각도 (캘리그래피 리본)
+              </label>
+              <span className="font-mono font-semibold tabular-nums text-fg">
+                {nibAngleDeg}°
+              </span>
+            </div>
+            <input
+              id="vector-nib-angle"
+              type="range"
+              min={0}
+              max={90}
+              step={5}
+              value={nibAngleDeg}
+              aria-label="캘리그래피 펜촉 각도"
+              data-testid="vector-nib-angle-slider"
+              onChange={(event) => setNibAngleDeg(Number(event.target.value))}
+              className="h-9 w-full cursor-pointer accent-accent"
+            />
           </div>
 
           <fieldset className="m-0 rounded-md border border-line p-2">
             <legend className="px-1 text-xs font-medium text-fg-2">
               브러시 모양 교체
             </legend>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-3 gap-1.5">
               {VECTOR_BRUSH_SHAPES.map((shape, index) => {
                 const active = selectedStroke.brushShapeId === shape.id;
                 return (
@@ -247,19 +312,27 @@ export function VectorStrokeEditor({
                     type="button"
                     tabIndex={active ? 0 : -1}
                     aria-pressed={active}
+                    aria-label={shape.label}
+                    data-testid={`vector-brush-shape-${shape.id}`}
                     title={shape.description}
                     onClick={() =>
                       onReplaceBrushShape(selectedStroke.id, shape.id)
                     }
                     onKeyDown={(event) => handleShapeKeyDown(event, index)}
                     className={cn(
-                      "cursor-pointer rounded-md border px-2.5 py-1.5 text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                      "flex min-h-11 cursor-pointer flex-col items-center gap-1 rounded-md border p-1.5 text-xs transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                       active
                         ? "border-2 border-accent bg-accent/15 font-semibold text-fg"
                         : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
                     )}
                   >
-                    {shape.label}
+                    <VectorBrushRibbonGlyph
+                      shapeId={shape.id}
+                      widthScale={currentScale}
+                      nibAngleDeg={nibAngleDeg}
+                      color={selectedStroke.color}
+                    />
+                    <span className="leading-tight">{shape.label}</span>
                   </button>
                 );
               })}
@@ -286,6 +359,38 @@ export function VectorStrokeEditor({
           편집할 획을 목록에서 선택하세요.
         </p>
       )}
+
+      <fieldset
+        className="m-0 rounded-md border border-line p-2"
+        data-testid="vector-editor-eraser-modes"
+      >
+        <legend className="px-1 text-xs font-medium text-fg-2">
+          벡터 교차점 지우개 방식
+        </legend>
+        <div className="grid grid-cols-3 gap-1.5">
+          {VECTOR_ERASER_MODES.map((mode) => {
+            const active = activeEraserMode === mode.id;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                aria-pressed={active}
+                data-testid={`vector-eraser-mode-${mode.id}`}
+                onClick={() => handleSelectEraserMode(mode.id)}
+                className={cn(
+                  "flex min-h-11 cursor-pointer flex-col items-stretch gap-1 rounded-md border p-1.5 text-left text-[11px] font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                  active
+                    ? "border-2 border-accent bg-accent/15 text-fg"
+                    : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
+                )}
+              >
+                <VectorIntersectionEraserGlyph mode={mode.id} />
+                <span className="leading-tight">{mode.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
 
       <figure className="m-0">
         <figcaption className="mb-1 text-xs text-fg-3">

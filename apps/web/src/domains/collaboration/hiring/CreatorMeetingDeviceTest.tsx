@@ -11,7 +11,7 @@ const pageIsHidden = () => document.visibilityState === "hidden";
 
 export function DeviceTest() {
   const t = useT();
-  const bt = useBilingual("collaboration.meetingDevice");
+  const bt = useBilingual("CreatorMeetingDeviceTest");
   const offLabel = bt("꺼짐", "Off");
   const generation = useRef(0);
   const pending = useRef<object | null>(null);

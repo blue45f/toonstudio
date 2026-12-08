@@ -5,6 +5,8 @@ import { Command } from "cmdk";
 import { Search, X } from "lucide-react";
 import { useEffect, useState, useRef, useMemo } from "react";
 
+import { CommandPaletteAiIntentSection, CommandPaletteAiQuickWorkflows } from "./ai-assist/CommandPaletteAiIntentSection";
+import { dispatchPaletteAiIntent, dispatchPalettePipelineHandoff, resolveAiIntentPreviewItem } from "./ai-assist/command-palette-ai-intent";
 import { PALETTE_COMMANDS, PALETTE_MODE_TABS, palettePagesForLocale, PALETTE_STUDIO_TOOLS } from "./command-palette-data";
 import { CommandPaletteCommandsGroup, CommandPaletteSpectrumRibbon, CommandPaletteStudioToolsGroup } from "./command-palette-competitor-ui";
 import { CommandPaletteFooter, CommandPaletteLeadSections, CommandPaletteModeTabs, CommandPaletteTailSections, type PaletteShortcutEntry } from "./command-palette-list-sections";
@@ -12,6 +14,8 @@ import "./command-palette-motion.css";
 import { CommandPalettePreview } from "./command-palette-preview";
 import { matchesCommandSearch, rankPaletteCommands, rankPalettePages, rankPaletteStudioTools, scoreCommandSearch } from "./command-palette-search";
 import { CommandPaletteUnavailableStudioSection } from "./command-palette-unavailable-section";
+import { routeNaturalLanguageIntent, type StudioIntentRouteMatch } from "@/shared/architecture/studio-feature-graph";
+import type { StudioPipelineHandoffAction } from "@/shared/architecture/studio-production-pipeline-orchestrator";
 import { inspectStudioCommandExecutionFromPalette, requestStudioCommandExecutionFromPalette, requestStudioCommandSearchFromAppShell, studioCommandSearchBridgeListenerCount } from "@/shared/lib/studio-command-search-bridge";
 import type { UnavailableStudioFeatureMatch, UnifiedSearchSection } from "./unified-search";
 import { LoadingState } from "./LoadingState";
@@ -390,6 +394,27 @@ export function CommandPalette({
     go(tool.actionPath ?? "/studio/canvas");
   };
 
+  const executeAiIntent = (match: StudioIntentRouteMatch) => dispatchPaletteAiIntent({
+    match,
+    effectiveQuery,
+    isComposingNow: () => imeGuard.isComposingNow(),
+    claimExecution: () => imeGuard.claimExecution(),
+    addRecentSearch,
+    toast,
+    playSfx,
+    closePalette: () => onOpenChange(false),
+    navigate: (href) => router.push(href),
+  });
+  const executePipelineHandoff = (handoff: StudioPipelineHandoffAction) => dispatchPalettePipelineHandoff({
+    handoff,
+    isComposingNow: () => imeGuard.isComposingNow(),
+    claimExecution: () => imeGuard.claimExecution(),
+    toast,
+    playSfx,
+    closePalette: () => onOpenChange(false),
+    navigate: (href) => router.push(href),
+  });
+
   // Switch tabs
   const handleSelectTab = (tabId: PaletteMode) => {
     playSfx("pop");
@@ -491,16 +516,24 @@ export function CommandPalette({
   const toolAliasMatchById = new Map(
     rankedStudioTools.filter((r) => r.matchedAlias).map((r) => [r.item.id, r.matchedAlias!]),
   );
+  const aiIntentMatches = useMemo((): readonly StudioIntentRouteMatch[] => {
+    if (matchedPrefix || activeMode !== "all" || effectiveQuery.length < 2) return [];
+    return routeNaturalLanguageIntent(effectiveQuery, { limit: 3, minScore: 22 });
+  }, [matchedPrefix, activeMode, effectiveQuery]);
+  const topAiIntent = aiIntentMatches[0] ?? null;
   const topCommandScore = rankedCommands[0]?.score ?? 0;
   const topStudioToolScore = rankedStudioTools[0]?.score ?? 0;
-  const toolsBeforeCommands = effectiveQuery.length > 0
-    && visibleStudioTools.length > 0
-    && (visibleCommands.length === 0 || topStudioToolScore > topCommandScore);
+  const aiIntentTakesPriority = Boolean(
+    topAiIntent && topAiIntent.score >= 45 && topAiIntent.score >= Math.max(topCommandScore, topStudioToolScore),
+  );
+  const toolsBeforeCommands = effectiveQuery.length > 0 && visibleStudioTools.length > 0 && (visibleCommands.length === 0 || topStudioToolScore > topCommandScore);
   const firstRankedValue = activeMode === "shortcuts"
     ? visibleShortcutItems[0]?.id ?? ""
-    : toolsBeforeCommands
-      ? visibleStudioTools[0]?.id ?? ""
-      : visibleCommands[0]?.id ?? visibleStudioTools[0]?.id ?? (results[0] ? `title-${results[0].id}` : visiblePages[0]?.id ?? "");
+    : aiIntentTakesPriority && topAiIntent
+      ? `ai-intent-${topAiIntent.node.id}`
+      : toolsBeforeCommands
+        ? visibleStudioTools[0]?.id ?? ""
+        : visibleCommands[0]?.id ?? visibleStudioTools[0]?.id ?? (results[0] ? `title-${results[0].id}` : visiblePages[0]?.id ?? "");
 
   useEffect(() => {
     if (!open || !effectiveQuery || !firstRankedValue) return;
@@ -516,7 +549,9 @@ export function CommandPalette({
     : [];
 
   let selectedItem: PaletteSelectedItem = null;
-  if (activeValue.startsWith("title-")) {
+  if (activeValue.startsWith("ai-intent-")) {
+    selectedItem = resolveAiIntentPreviewItem(activeValue.slice(10), aiIntentMatches, PALETTE_STUDIO_TOOLS, PALETTE_COMMANDS, pages);
+  } else if (activeValue.startsWith("title-")) {
     const titleId = activeValue.replace("title-", "");
     const found = results.find((r) => r.id === titleId) || recentTitles.find((r) => r.id === titleId);
     if (found) selectedItem = { type: "title", title: found };
@@ -557,7 +592,19 @@ export function CommandPalette({
     }
   }
 
+  const showEmptyResult = Boolean(
+    effectiveQuery && !isSearching && !searchError && !isTagPrefix
+    && aiIntentMatches.length === 0 && results.length === 0 && visibleCommands.length === 0
+    && visibleStudioTools.length === 0 && visibleUnavailableStudioItems.length === 0
+    && visiblePages.length === 0 && visibleShortcutItems.length === 0
+    && unifiedCourseItems.length === 0 && unifiedHelpItems.length === 0 && unifiedAssetItems.length === 0,
+  );
+
   const handleExecuteSelected = () => {
+    const activeAiIntent = activeValue.startsWith("ai-intent-")
+      ? aiIntentMatches.find((m) => `ai-intent-${m.node.id}` === activeValue) ?? null
+      : null;
+    if (activeAiIntent) { executeAiIntent(activeAiIntent); return; }
     if (!selectedItem) return;
     if (selectedItem.type === "title") {
       go(`/title/${selectedItem.title.slug}`, q);
@@ -686,87 +733,47 @@ export function CommandPalette({
               <LoadingState label={t("common.loading.search")} className="px-4 py-12" />
             )}
             <CommandPaletteLeadSections
-              effectiveQuery={effectiveQuery}
-              isTagPrefix={isTagPrefix}
-              searchError={searchError}
-              showEmptyResult={Boolean(
-                effectiveQuery
-                  && !isSearching
-                  && !searchError
-                  && !isTagPrefix
-                  && results.length === 0
-                  && visibleCommands.length === 0
-                  && visibleStudioTools.length === 0
-                  && visibleUnavailableStudioItems.length === 0
-                  && visiblePages.length === 0
-                  && visibleShortcutItems.length === 0
-                  && unifiedCourseItems.length === 0
-                  && unifiedHelpItems.length === 0
-                  && unifiedAssetItems.length === 0,
-              )}
+              effectiveQuery={effectiveQuery} isTagPrefix={isTagPrefix} searchError={searchError}
+              showEmptyResult={showEmptyResult}
               notFoundText={t("common.notFoundWithQuery").replace("{query}", `'${effectiveQuery}'`)}
-              activeMode={activeMode}
-              recentSearches={recentSearches}
-              recentTitles={recentTitles}
+              activeMode={activeMode} recentSearches={recentSearches} recentTitles={recentTitles}
               onRunStudioTool={executeStudioTool}
-              onSelectQuery={(selected) => {
-                setQ(selected);
-                setMode("titles");
-              }}
-              onClearRecentSearches={clearRecentSearches}
-              onRemoveRecentSearch={removeRecentSearch}
-              onNavigate={go}
+              onSelectQuery={(selected) => { setQ(selected); setMode("titles"); }}
+              onClearRecentSearches={clearRecentSearches} onRemoveRecentSearch={removeRecentSearch} onNavigate={go}
             />
+            {!effectiveQuery && activeMode === "all" && !isTagPrefix && (
+              <CommandPaletteAiQuickWorkflows
+                onSelectWorkflow={executeAiIntent}
+                onSelectPipelineHandoff={executePipelineHandoff}
+              />
+            )}
+            {aiIntentTakesPriority && (
+              <CommandPaletteAiIntentSection query={effectiveQuery} matches={aiIntentMatches} onExecuteIntent={executeAiIntent} />
+            )}
 
             {toolsBeforeCommands ? (
               <>
-                <CommandPaletteStudioToolsGroup
-                  tools={visibleStudioTools}
-                  aliasMatchById={toolAliasMatchById}
-                  onSelectTool={executeStudioTool}
-                />
-                <CommandPaletteCommandsGroup
-                  commands={visibleCommands}
-                  onSelectCommand={executeCommand}
-                />
-                <CommandPaletteUnavailableStudioSection
-                  items={visibleUnavailableStudioItems}
-                  query={effectiveQuery}
-                  onNavigate={go}
-                />
+                <CommandPaletteStudioToolsGroup tools={visibleStudioTools} aliasMatchById={toolAliasMatchById} onSelectTool={executeStudioTool} />
+                <CommandPaletteCommandsGroup commands={visibleCommands} onSelectCommand={executeCommand} />
+                <CommandPaletteUnavailableStudioSection items={visibleUnavailableStudioItems} query={effectiveQuery} onNavigate={go} />
               </>
             ) : (
               <>
-                <CommandPaletteCommandsGroup
-                  commands={visibleCommands}
-                  onSelectCommand={executeCommand}
-                />
-                <CommandPaletteUnavailableStudioSection
-                  items={visibleUnavailableStudioItems}
-                  query={effectiveQuery}
-                  onNavigate={go}
-                />
-                <CommandPaletteStudioToolsGroup
-                  tools={visibleStudioTools}
-                  aliasMatchById={toolAliasMatchById}
-                  onSelectTool={executeStudioTool}
-                />
+                <CommandPaletteCommandsGroup commands={visibleCommands} onSelectCommand={executeCommand} />
+                <CommandPaletteUnavailableStudioSection items={visibleUnavailableStudioItems} query={effectiveQuery} onNavigate={go} />
+                <CommandPaletteStudioToolsGroup tools={visibleStudioTools} aliasMatchById={toolAliasMatchById} onSelectTool={executeStudioTool} />
               </>
             )}
 
+            {!aiIntentTakesPriority && (
+              <CommandPaletteAiIntentSection query={effectiveQuery} matches={aiIntentMatches} onExecuteIntent={executeAiIntent} />
+            )}
+
             <CommandPaletteTailSections
-              activeMode={activeMode}
-              effectiveQuery={effectiveQuery}
-              visibleShortcutItems={visibleShortcutItems}
-              results={results}
-              unifiedCourseItems={unifiedCourseItems}
-              unifiedHelpItems={unifiedHelpItems}
-              unifiedAssetItems={unifiedAssetItems}
-              unifiedAssetsMoreHref={unifiedAssetsMoreHref}
-              visiblePages={visiblePages}
-              onExecuteCommand={executeCommand}
-              onExecuteStudioTool={executeStudioTool}
-              onNavigate={go}
+              activeMode={activeMode} effectiveQuery={effectiveQuery} visibleShortcutItems={visibleShortcutItems}
+              results={results} unifiedCourseItems={unifiedCourseItems} unifiedHelpItems={unifiedHelpItems}
+              unifiedAssetItems={unifiedAssetItems} unifiedAssetsMoreHref={unifiedAssetsMoreHref} visiblePages={visiblePages}
+              onExecuteCommand={executeCommand} onExecuteStudioTool={executeStudioTool} onNavigate={go}
             />
           </Command.List>
 

@@ -21,6 +21,7 @@ import {
 } from "./studio-live-collaboration-context";
 import { studioLiveDisplayName } from "./studio-live-display-name";
 import type { StudioLiveParticipant } from "./studio-live-collaboration-protocol";
+import { resetStudioLiveRoomState, shouldFallbackLiveJamToLocal } from "./studio-live-jam-fallback";
 import { isStudioLocalLiveTransportSupported } from "./studio-live-local-transport-support";
 import { STUDIO_HEARTBEAT_EXPECTED_INTERVAL_MS, StudioLiveHeartbeatJitterGuard, probeStudioStorageQuota } from "./studio-live-long-session-diagnostics";
 import {
@@ -485,6 +486,8 @@ export function StudioLiveCollaborationProvider({
         } else if (event.status.state === "error" && nextRoom.ready) {
           // Operation-level denial (for example a lease conflict) does not destroy the live room.
           exposeReadyRoom(event.status.message);
+        } else if (shouldFallbackLiveJamToLocal(event.status.message, workId)) {
+          setTransportPreference("local");
         } else {
           setAvailability("error");
           setError(event.status.message);
@@ -817,17 +820,14 @@ export function StudioLiveCollaborationProvider({
           failedBinding?.close();
           failedDocument?.destroy();
           await closeOfflineBranch().catch(() => undefined);
-          stopVisibilityListener();
-          stopRoomSubscription();
-          closeRoom();
-          clearExposedRoom();
-          onCrdtDocumentChange?.(null, null);
-          setRoom(null);
-          setPeers([]);
-          setLocks([]);
-          setChatMessages([]);
+          resetStudioLiveRoomState({ stopVisibilityListener, stopRoomSubscription, closeRoom, clearExposedRoom, clearCrdt: () => onCrdtDocumentChange?.(null, null), setRoom, setPeers, setLocks, setChatMessages });
+          const nextError = messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.channelConnectFailed", "공동작업 채널에 연결하지 못했어요."));
+          if (shouldFallbackLiveJamToLocal(nextError, workId)) {
+            setTransportPreference("local");
+            return;
+          }
           setAvailability("error");
-          setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.channelConnectFailed", "공동작업 채널에 연결하지 못했어요.")));
+          setError(nextError);
         }
       })();
 

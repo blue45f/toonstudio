@@ -467,7 +467,12 @@ export function StudioCurvePanel({
       <StudioHistogramSection source={histogramSource} channel={activeChannel} />
 
       {/* 인터랙티브 커브 — 격자/대각 기준선 + (채널 편집 시) 마스터 참조선 + 폴리라인 + 드래그 핸들. */}
-      <svg
+      <div className="space-y-1">
+        <div className="flex items-center justify-between text-[11px] text-fg-3 px-0.5">
+          <span>↑ 출력 밝기 (밝아짐)</span>
+          <span>입력 밝기 (오른쪽=밝은 톤) →</span>
+        </div>
+        <svg
         ref={svgRef}
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         className="mx-auto w-full min-w-[170px] max-w-[180px] touch-none select-none rounded border border-line bg-card"
@@ -563,7 +568,8 @@ export function StudioCurvePanel({
             />
           </g>
         ))}
-      </svg>
+        </svg>
+      </div>
 
       <div
         role="group"

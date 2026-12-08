@@ -31,11 +31,13 @@ import {
 } from "./runtime-leaves/studio-shared-3d-scene-session-loader";
 import {
   findStudioShared3dStageEntryByBundleId,
-  migrateStudioShared3dStageCollectionDocument,
   resolveStudioShared3dStageCollectionForBundle,
   studioShared3dStageOwnedCharacterElementIds,
   studioShared3dStageReusableHiddenCharacterElementIds,
-} from "./studio-shared-3d-stage-collection";
+} from "./contracts/studio-shared-3d-stage-collection-eager-ops";
+import {
+  migrateStudioShared3dStageCollectionDocument,
+} from "./contracts/studio-shared-3d-stage-collection-normalize";
 
 import type { StudioBg3dSceneDocument } from "./bg3d/studio-bg3d-scene-document";
 import type { ScrollPreviewPinReturn } from "./StudioScrollPreviewPanel";

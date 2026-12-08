@@ -97,4 +97,30 @@ describe("ProductionEpisodeRoomPage REA Redline & Handoff Workbench", () => {
     expect(status.textContent).toContain("PD & Art Dual Sign-Off");
     expect(bar.textContent ?? "").not.toMatch(/[가-힣]/u);
   });
+
+  it("exposes Episode File Box drawer with category filters cleanly", async () => {
+    renderEpisodeRoom();
+
+    const drawer = await screen.findByTestId("episode-file-box-drawer");
+    expect(drawer.textContent).toContain("회차 파일함");
+    const summary = drawer.querySelector("summary");
+    if (!summary) throw new Error("missing summary");
+    fireEvent.click(summary);
+    expect(within(drawer).getByRole("button", { name: "공정 원고·리비전" })).toBeTruthy();
+    expect(within(drawer).getByRole("button", { name: "납품·산출물" })).toBeTruthy();
+  });
+
+  it("converts an episode clarification question into a tracked board task", async () => {
+    renderEpisodeRoom();
+
+    const buttons = await screen.findAllByTestId(/^convert-clarification-task-/);
+    expect(buttons.length).toBeGreaterThan(0);
+    const first = buttons[0] as HTMLButtonElement;
+    expect(first.disabled).toBe(false);
+    expect(first.textContent).toContain("업무 카드로 전환");
+
+    fireEvent.click(first);
+    await screen.findByRole("button", { name: /보드 카드로 등록됨/ });
+    expect((await screen.findAllByTestId(first.getAttribute("data-testid")!))[0]).toHaveProperty("disabled", true);
+  });
 });

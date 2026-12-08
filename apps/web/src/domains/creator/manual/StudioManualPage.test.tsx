@@ -71,7 +71,7 @@ describe("StudioManualPage", () => {
       expect(link.getAttribute("href")).toBe(
         "/studio/assets/audio?returnTo=%2Fstudio%2Fmanual%2Fmusic-ost&intent=manual-deep-link",
       );
-      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("target")).toBeNull();
     }
     expect(screen.getByRole("link", { name: /스튜디오 열기/u }).getAttribute("href")).toBe(
       "/studio?returnTo=%2Fstudio%2Fmanual%2Fmusic-ost&intent=manual-deep-link",
@@ -113,15 +113,14 @@ describe("StudioManualPage", () => {
     expect(badge(3)).toBe("2");
   });
 
-  it("offers a section-level shortcut that opens the exact tool in a new tab", () => {
+  it("offers a section-level shortcut that navigates in the same tab with return context", () => {
     renderManual("/studio/manual/music-ost");
     const importLink = screen.getByRole("link", { name: /외부 음원 가져오기 열기/u });
     // 섹션 앵커(실행 위치)는 쿼리 뒤에도 그대로 보존된다.
     expect(importLink.getAttribute("href")).toBe(
       "/studio/assets/audio?returnTo=%2Fstudio%2Fmanual%2Fmusic-ost&intent=manual-deep-link#music-import",
     );
-    expect(importLink.getAttribute("target")).toBe("_blank");
-    expect(importLink.getAttribute("rel")).toContain("noopener");
+    expect(importLink.getAttribute("target")).toBeNull();
     // 섹션 바로가기는 그 섹션 안에 있다.
     expect(importLink.closest("section")?.getAttribute("aria-labelledby")).toBe("import");
   });

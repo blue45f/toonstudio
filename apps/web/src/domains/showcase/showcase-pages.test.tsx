@@ -234,6 +234,11 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
 
     const root = screen.getByTestId("studio-benchmark-page");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("ToonStudio와 그림 도구 6종 비교");
+    expect(screen.getByTestId("benchmark-top-coverage-chart")).toBeTruthy();
+    expect(screen.getByTestId("benchmark-top-status-legend").querySelectorAll("li")).toHaveLength(6);
+    expect(
+      Number(screen.getByTestId("benchmark-coverage-row-toonstudio").getAttribute("data-coverage-index")),
+    ).toBe(computeToolAverageCoverageIndex("toonstudio", BENCHMARK_AXES));
     const updateBrief = screen.getByTestId("market-update-detail");
     expect(updateBrief.textContent).toContain("5.2.1");
     expect(updateBrief.textContent).toContain("적용됨");
@@ -409,8 +414,8 @@ describe("Wave 49C — 9-axis benchmark visual matrix, 1:1 head-to-head & semant
     expect(tactileAxis?.cells.csp.status).toBe("native-strength");
     expect(tactileAxis?.cells.toonstudio.status).toBe("partial");
     expect(assistAxis?.order).toBe(9);
-    expect(assistAxis?.cells.toonstudio.status).toBe("partial");
-    expect(assistAxis?.cells.toonstudio.note.ko).toContain("실제 컷 반영이나 저장은 현재 확인되지 않았어요.");
+    expect(assistAxis?.cells.toonstudio.status).toBe("current");
+    expect(assistAxis?.cells.toonstudio.note.ko).toContain("commitPages");
     expect(tactileAxis?.documentation?.procreate).toBe("https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings");
   });
 

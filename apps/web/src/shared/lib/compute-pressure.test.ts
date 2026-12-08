@@ -111,9 +111,12 @@ describe("compute-pressure 소비처 가드", () => {
       .map((file) => relative(webSrcDir, file).split("\\").join("/"))
       .sort();
 
-    // 지금은 현재 압력을 보여 주는 설정 화면만 읽는다. 품질을 조절하는 소비처는 없다.
-    // 새 소비처를 붙이면 NextgenLabSettingsSection.tsx 의 "compute-pressure" 설명(관측용)과
+    // 현재 소비처는 압력 표시 설정 화면과 캐시 한도/사전 워밍업 스로틀(intelligent-resource-cache)뿐이다.
+    // 새 소비처를 붙이면 NextgenLabSettingsSection.tsx 의 "compute-pressure" 설명과
     // domains/legal/technology 의 Compute Pressure 서술을 실제 동작에 맞게 바꾼 뒤 이 목록을 갱신한다.
-    expect(consumers).toEqual(["domains/account/NextgenLabSettingsSection.tsx"]);
+    expect(consumers).toEqual([
+      "domains/account/NextgenLabSettingsSection.tsx",
+      "shared/runtime/intelligent-resource-cache.ts",
+    ]);
   });
 });

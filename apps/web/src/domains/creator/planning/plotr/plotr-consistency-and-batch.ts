@@ -14,6 +14,12 @@ import type {
   PlotrDocumentState,
 } from "./plotr-types";
 import { PLOTR_EFFECT_LINE_LABELS } from "./plotr-types";
+import {
+  createAssetVisualSnapshot,
+  hasProtectedAssetAppearance,
+  loadAssetSnapshotFromVault,
+  saveAssetSnapshotToVault,
+} from "./story-asset-snapshot-vault";
 
 export const PLOTR_ART_STYLE_PRESETS: readonly PlotrArtStyleDna[] = Object.freeze([
   {
@@ -105,6 +111,7 @@ export function findArtStylePreset(presetId: PlotrArtStylePresetId): PlotrArtSty
 export function removeOrClearConsistencyAsset(
   assets: readonly PlotrConsistencyAsset[],
   assetId: string,
+  projectId = "default",
 ): {
   readonly nextAssets: readonly PlotrConsistencyAsset[];
   readonly action: "cleared-visual" | "deleted-asset" | "noop";
@@ -114,11 +121,26 @@ export function removeOrClearConsistencyAsset(
   if (!target) {
     return { nextAssets: assets, action: "noop", removedAsset: null };
   }
-  if (target.visualNote.trim().length > 0) {
+  if (hasProtectedAssetAppearance(target)) {
+    const priorSnapshot =
+      target.originalVisualSnapshot ??
+      createAssetVisualSnapshot({
+        visualNote: target.visualNote,
+        referenceImageDataUrl: target.referenceImageDataUrl,
+        costumeOrMaterial: target.costumeOrMaterial,
+      });
+    saveAssetSnapshotToVault(projectId, target.id, target.name, priorSnapshot);
     return {
       nextAssets: Object.freeze(
         assets.map((item) =>
-          item.id === assetId ? Object.freeze({ ...item, visualNote: "" }) : item,
+          item.id === assetId
+            ? Object.freeze({
+                ...item,
+                visualNote: "",
+                referenceImageDataUrl: undefined,
+                originalVisualSnapshot: priorSnapshot,
+              })
+            : item,
         ),
       ),
       action: "cleared-visual",
@@ -129,6 +151,88 @@ export function removeOrClearConsistencyAsset(
     nextAssets: Object.freeze(assets.filter((item) => item.id !== assetId)),
     action: "deleted-asset",
     removedAsset: target,
+  };
+}
+
+/**
+ * 소재 외형 메모 또는 참조 이미지를 갱신하면서, 직전 유효 외형이 있으면
+ * 30일 보관함과 originalVisualSnapshot에 보존해 1클릭 복원을 보장한다.
+ */
+export function updateConsistencyAssetAppearance(
+  assets: readonly PlotrConsistencyAsset[],
+  assetId: string,
+  patch: {
+    readonly visualNote?: string;
+    readonly referenceImageDataUrl?: string;
+    readonly costumeOrMaterial?: string;
+    readonly swatchOklch?: string;
+  },
+  projectId = "default",
+): readonly PlotrConsistencyAsset[] {
+  return Object.freeze(
+    assets.map((item) => {
+      if (item.id !== assetId) return item;
+      const hadAppearance = hasProtectedAssetAppearance(item);
+      const preservedSnapshot = hadAppearance
+        ? item.originalVisualSnapshot ??
+          createAssetVisualSnapshot({
+            visualNote: item.visualNote,
+            referenceImageDataUrl: item.referenceImageDataUrl,
+            costumeOrMaterial: item.costumeOrMaterial,
+          })
+        : item.originalVisualSnapshot;
+      if (hadAppearance && preservedSnapshot) {
+        saveAssetSnapshotToVault(projectId, item.id, item.name, preservedSnapshot);
+      }
+      return Object.freeze({
+        ...item,
+        ...(patch.visualNote !== undefined ? { visualNote: patch.visualNote } : {}),
+        ...(patch.referenceImageDataUrl !== undefined
+          ? { referenceImageDataUrl: patch.referenceImageDataUrl }
+          : {}),
+        ...(patch.costumeOrMaterial !== undefined
+          ? { costumeOrMaterial: patch.costumeOrMaterial }
+          : {}),
+        ...(patch.swatchOklch !== undefined ? { swatchOklch: patch.swatchOklch } : {}),
+        ...(preservedSnapshot ? { originalVisualSnapshot: preservedSnapshot } : {}),
+      });
+    }),
+  );
+}
+
+/**
+ * 보존된 원래 외형 스냅샷(메모리 속성 또는 30일 로컬 보관함)으로 소재를 복원한다.
+ */
+export function restoreOriginalAssetAppearance(
+  assets: readonly PlotrConsistencyAsset[],
+  assetId: string,
+  projectId = "default",
+  nowMs: number = Date.now(),
+): {
+  readonly nextAssets: readonly PlotrConsistencyAsset[];
+  readonly restored: boolean;
+} {
+  const target = assets.find((item) => item.id === assetId);
+  if (!target) return { nextAssets: assets, restored: false };
+  const snapshot =
+    target.originalVisualSnapshot ??
+    loadAssetSnapshotFromVault(projectId, assetId, nowMs);
+  if (!snapshot) return { nextAssets: assets, restored: false };
+  return {
+    restored: true,
+    nextAssets: Object.freeze(
+      assets.map((item) =>
+        item.id === assetId
+          ? Object.freeze({
+              ...item,
+              visualNote: snapshot.visualNote,
+              referenceImageDataUrl: snapshot.referenceImageDataUrl,
+              costumeOrMaterial: snapshot.costumeOrMaterial || item.costumeOrMaterial,
+              originalVisualSnapshot: snapshot,
+            })
+          : item,
+      ),
+    ),
   };
 }
 
@@ -159,7 +263,7 @@ export function mergeImportedConsistencyAssets(
     const matchIdx = copy.findIndex((item) => item.name.trim() === key);
     if (matchIdx >= 0) {
       const existing = copy[matchIdx]!;
-      if (existing.visualNote.trim().length > 0) {
+      if (hasProtectedAssetAppearance(existing)) {
         skippedFilledCount += 1;
         continue;
       }
@@ -197,6 +301,8 @@ export function createConsistencyAsset(
     readonly name: string;
     readonly visualNote: string;
     readonly costumeOrMaterial: string;
+    readonly swatchOklch?: string;
+    readonly referenceImageDataUrl?: string;
   },
 ): readonly PlotrConsistencyAsset[] {
   const cleanName = input.name.trim();
@@ -212,57 +318,67 @@ export function createConsistencyAsset(
     category: input.category,
     name: cleanName,
     visualNote: input.visualNote.trim(),
-    swatchOklch: swatches[assets.length % swatches.length]!,
+    swatchOklch: input.swatchOklch ?? swatches[assets.length % swatches.length]!,
     costumeOrMaterial: input.costumeOrMaterial.trim() || "직접 등록한 소재",
+    ...(input.referenceImageDataUrl
+      ? { referenceImageDataUrl: input.referenceImageDataUrl }
+      : {}),
   });
   return Object.freeze([...assets, created]);
 }
 
 /**
- * 선택 개수(0 / 1 / 2+)에 따라 역할이 자동 전환되는 컨텍스트 액션 바 상태 도출
- * (REA ev_05aec7d2… `/guide/canvas-basics/` 관찰).
+ * 선택 개수(0 / 1 / 2+)에 따라 역할이 자동 전환되는 컨텍스트 액션 바 상태 도출.
  */
-export function resolveContextPromptMode(selectedCutIds: readonly string[]): {
+export function resolveContextPromptMode(
+  selectedCutIds: readonly string[],
+  selectedAssetIds: readonly string[] = [],
+): {
   readonly mode: "create" | "edit" | "compose-ref";
+  readonly badgeKo: string;
   readonly labelKo: string;
   readonly buttonLabelKo: string;
   readonly hintKo: string;
 } {
-  if (selectedCutIds.length === 0) {
+  const totalSelected = selectedCutIds.length + selectedAssetIds.length;
+  if (selectedCutIds.length === 0 && selectedAssetIds.length === 0) {
     return {
       mode: "create",
+      badgeKo: "0개 선택 · 생성",
       labelKo: "새 컷 추가",
       buttonLabelKo: "새 컷 만들기",
       hintKo: "장면 지문을 적으면 컷 스트립 끝에 새 컷이 추가돼요.",
     };
   }
-  if (selectedCutIds.length === 1) {
+  if (selectedCutIds.length === 1 && selectedAssetIds.length === 0) {
     return {
       mode: "edit",
-      labelKo: "선택 컷 수정",
+      badgeKo: "1컷 선택 · 수정",
+      labelKo: "선택 컷 부분 수정",
       buttonLabelKo: "선택 컷 반영",
       hintKo: "선택한 컷 1개의 구도와 연출 지시를 바로 고치거나 화풍만 바꿔요.",
     };
   }
   return {
     mode: "compose-ref",
-    labelKo: `컷 ${selectedCutIds.length}개 참조 합치기`,
-    buttonLabelKo: "참조 컷 합성 만들기",
-    hintKo: `선택한 ${selectedCutIds.length}개 컷의 소재와 구도를 순서대로 참조해 연결 컷을 만들어요.`,
+    badgeKo: `${Math.max(2, totalSelected)}개 선택 · 참조 조합`,
+    labelKo: "다중 소재 참조 조합",
+    buttonLabelKo: "참조 조합 컷 만들기",
+    hintKo: `선택한 컷 ${selectedCutIds.length}개·소재 ${selectedAssetIds.length}개의 구도와 외형을 묶어 연결 컷을 만들어요.`,
   };
 }
 
 /**
- * 플로터 '빈 컷 일괄 생성(소재 선행 · 동시 3건 · Esc 중단)' 로컬 콘티 조립 큐.
- * 유료 외부 모델 생성을 흉내 내지 않고, 빈 소재의 기본 외형 브리프를 먼저 확정한 뒤
- * 아직 조립되지 않은 빈 컷들의 화풍·소재 참조·구도 브리프를 3건씩 정직하게 채운다.
+ * 비파괴 빈 컷 일괄 조립 큐(소재 선행 · 동시 3건 · Esc 중단):
+ * 이미 외형 메모나 참조 이미지가 있는 소재는 절대 덮어쓰지 않고,
+ * 비어 있는 소재만 보강한 뒤 빈 컷들을 3건씩 조립한다.
  */
 export function createBatchCutQueue(
   assets: readonly PlotrConsistencyAsset[],
   cuts: readonly PlotrCutCard[],
 ): PlotrBatchQueueState {
   const pendingAssetIds = assets
-    .filter((asset) => asset.visualNote.trim().length === 0)
+    .filter((asset) => !hasProtectedAssetAppearance(asset))
     .map((asset) => asset.id);
   const queuedCutIds = cuts
     .filter((cut) => !cut.renderReady)
@@ -314,7 +430,7 @@ export function stepBatchCutQueue(
     const resolvedSet = new Set(queue.pendingAssetIds);
     const nextAssets = Object.freeze(
       assets.map((asset) =>
-        resolvedSet.has(asset.id)
+        resolvedSet.has(asset.id) && !hasProtectedAssetAppearance(asset)
           ? Object.freeze({
               ...asset,
               visualNote: `${artStyle.labelKo} 톤 · ${asset.costumeOrMaterial || "기본 외형 기준 확정"}`,

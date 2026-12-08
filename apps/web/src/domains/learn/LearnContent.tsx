@@ -1,8 +1,10 @@
+import { Award, BookOpen, Compass, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import { LESSONS, TERMS } from "./learning-content";
 import { matchesSearch, type Lesson } from "./learning-model";
+import { CourseProgressRing, ThreeCutStoryboardDiagram } from "./LearnVisualDiagrams";
 import { LessonSession } from "./LessonSession";
 import { useLearningProgress, type LearningStore } from "./use-learning-progress";
 import { learnStatusText } from "./learn-status-i18n";
@@ -21,13 +23,21 @@ function LessonCard({ lesson, store, index }: { lesson: Lesson; store: LearningS
     <article className="learn-card">
       <div className="learn-card-top">
         <span className="learn-number">{String(index + 1).padStart(2, "0")}</span>
-        <span className="learn-tag">{completed ? "학습 완료" : lesson.track === "studio" ? "툰스튜디오 실습" : "제작 기초"}</span>
+        <span className="learn-tag inline-flex items-center gap-1.5">
+          {completed
+            ? <Award size={13} aria-hidden="true" />
+            : lesson.track === "studio"
+              ? <Compass size={13} aria-hidden="true" />
+              : <BookOpen size={13} aria-hidden="true" />}
+          {completed ? "학습 완료" : lesson.track === "studio" ? "툰스튜디오 실습" : "제작 기초"}
+        </span>
       </div>
       <h3><Link to={lessonUrl(lesson.id)}>{lesson.title}</Link></h3>
       <p>{lesson.summary}</p>
       <div className="learn-card-bottom">
         <span>약 {lesson.minutes}분 · 실습 별도</span>
         <Link to={lessonUrl(lesson.id)} aria-label={`${lesson.title} ${completed ? "복습" : "시작"}`}>
+          <Play size={13} aria-hidden="true" />
           {completed ? "복습하기" : "배우기"} <span aria-hidden="true">↗</span>
         </Link>
       </div>
@@ -56,13 +66,20 @@ function Curriculum({ store }: { store: LearningStore }) {
           <h1>읽고, 움직여 보고<br />나만의 한 컷으로</h1>
           <p className="learn-intro">이야기의 첫 문장부터 완성 원고까지.<br />눈으로 이해하고 직접 실험하는 웹툰 제작 수업이에요.</p>
           <div className="learn-actions">
-            <Link className="learn-primary" to={lessonUrl(next.id)}>{count ? "이어서 학습하기" : "첫 수업 시작하기"} <span aria-hidden="true">→</span></Link>
-            <Link className="learn-secondary" to="/learn/glossary">용어부터 찾아보기</Link>
+            <Link className="learn-primary" to={lessonUrl(next.id)}><Play size={15} aria-hidden="true" />{count ? "이어서 학습하기" : "첫 수업 시작하기"} <span aria-hidden="true">→</span></Link>
+            <Link className="learn-secondary" to="/learn/glossary"><BookOpen size={15} aria-hidden="true" />용어부터 찾아보기</Link>
           </div>
         </div>
-        <aside className="learn-hero-note" aria-label="학습 방법">
+        <aside className="learn-hero-note space-y-3" aria-label="학습 방법">
+          <img
+            src="/brand/workflow-20260928/learn-640.webp"
+            alt="웹툰 제작 단계별 학습 흐름 일러스트"
+            loading="lazy"
+            decoding="async"
+            className="h-32 w-full rounded-xl border border-line object-cover"
+          />
           <span className="learn-eyebrow">첫 세 컷의 설계</span>
-          <div className="learn-mini-panels" aria-hidden="true"><span>상황<br /><b>?</b></span><span>변화<br /><b>!</b></span><span>반응<br /><b>→</b></span></div>
+          <ThreeCutStoryboardDiagram />
           <h2>작은 콘티부터 시작하세요</h2>
           <p>선이 완벽하지 않아도 괜찮아요. 독자가 무엇을, 어떤 순서로 읽을지 먼저 실험해 보세요.</p>
           <span className="learn-small">학습용 도식 · 작품 예시 아님</span>
@@ -73,6 +90,7 @@ function Curriculum({ store }: { store: LearningStore }) {
         <div><strong>{TERMS.length}</strong><span>핵심 용어</span></div>
         <div><strong>6</strong><span>조작형 예제</span></div>
         <div className="learn-progress-summary">
+          <CourseProgressRing value={count} max={LESSONS.length} label="전체 커리큘럼 진행률" caption={`내 진행률 ${count} / ${LESSONS.length}`} size={48} />
           <label htmlFor="learn-overall-progress">내 진행률 <strong>{count} / {LESSONS.length}</strong></label>
           <progress id="learn-overall-progress" value={count} max={LESSONS.length} />
           <span className="learn-small">현재 브라우저에 저장</span>
@@ -120,8 +138,17 @@ function Curriculum({ store }: { store: LearningStore }) {
           : <div className="learn-empty"><h3>{learnStatusText("learn.status.content.lessonsEmpty", "일치하는 강좌가 없어요.")}</h3><p>다른 키워드 또는 전체 과정을 선택해 보세요.</p><button type="button" onClick={() => setParams({})}>검색 초기화</button></div>}
       </section>
       <section className="learn-banner">
-        <div><p className="learn-eyebrow">학습에서 작업으로</p><h2>배운 것을 툰스튜디오에서</h2><p>새 탭에서 직접 따라 하는 기본 실습부터 시작해요. 작업 자동 생성이나 자동 채점 기능은 아니에요.</p></div>
-        <Link className="learn-secondary" to="/learn/studio">실습 과정 살펴보기 →</Link>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <img
+            src="/images/section-learn.webp"
+            alt="툰스튜디오 웹툰 학습 및 실습실 장면"
+            loading="lazy"
+            decoding="async"
+            className="h-24 w-36 shrink-0 rounded-xl border border-line object-cover"
+          />
+          <div><p className="learn-eyebrow">학습에서 작업으로</p><h2>배운 것을 툰스튜디오에서</h2><p>새 탭에서 직접 따라 하는 기본 실습부터 시작해요. 작업 자동 생성이나 자동 채점 기능은 아니에요.</p></div>
+        </div>
+        <Link className="learn-secondary" to="/learn/studio"><Compass size={15} aria-hidden="true" />실습 과정 살펴보기 →</Link>
       </section>
     </>
   );

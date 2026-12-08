@@ -11,7 +11,7 @@ import type { AdminIdentity } from "../../../platform/http/admin-identity";
 import type { ChangeFilters, ChangeView } from "./production-change-list";
 import type { RequestData, RequestRecord } from "@toonstudio/contracts/admin-production-change";
 
-const views: readonly [ChangeView, string][] = [["all", "전체 요청"], ["approval", "승인 대기"], ["conflict", "Conflict Center"], ["verification", "사후 검증"], ["guide", "기록 안내"]];
+const views: readonly [ChangeView, string][] = [["all", "전체 요청"], ["approval", "승인 대기"], ["conflict", "충돌 비교"], ["verification", "사후 검증"], ["guide", "기록 안내"]];
 export function ProductionChangeBoard({ actor, verified, onUnauthorized }: { actor: AdminIdentity; verified: boolean; onUnauthorized: (message: string) => void }) {
   const canWrite = verified && actor.role === "admin";
   const board = useProductionChanges(verified, canWrite, onUnauthorized);
@@ -54,7 +54,7 @@ export function ProductionChangeBoard({ actor, verified, onUnauthorized }: { act
   }
   if (board.authorizationLost) return <section className="pc-board"><ChangeError>접근 권한이 바뀌어서 제작 변경 기록과 편집 화면을 닫았어요. 관리자 권한을 다시 확인하세요.</ChangeError></section>;
   return <section className="pc-board" aria-labelledby="production-changes-title" aria-busy={board.busy}>
-    <header className="pc-page-heading"><div><p className="pc-eyebrow">PRODUCTION CHANGES</p><h1 id="production-changes-title">제작 변경 요청</h1><p>요청의 시작부터 충돌 해결, 적용 기록, 사후 검증까지 이어서 기록해요.</p></div><button type="button" className="pc-button pc-button--primary" disabled={!canWrite || !known || board.busy} onClick={() => open(null)}><ChangeIcon name="plus" />새 변경 요청</button></header>
+    <header className="pc-page-heading"><div><p className="pc-eyebrow">제작 변경 관리</p><h1 id="production-changes-title">제작 변경 요청</h1><p>요청의 시작부터 충돌 해결, 적용 기록, 사후 검증까지 이어서 기록해요.</p></div><button type="button" className="pc-button pc-button--primary" disabled={!canWrite || !known || board.busy} onClick={() => open(null)}><ChangeIcon name="plus" />새 변경 요청</button></header>
     <div className="pc-storage-state"><span><ChangeIcon name="lock" size={15} />서버 저장 · {actor.role === "admin" ? "관리자 편집" : "운영자 열람"}</span><span>모든 시각 KST</span></div>
     {!canWrite && verified && <ChangeInfo>열람 권한이에요. 요청, 근거, 이력을 확인하고 내보낼 수 있어요. 기록 수정과 승인에는 관리자 권한이 필요해요.</ChangeInfo>}
     <nav className="pc-navigation" aria-label="제작 변경 구역">{views.map(([view, label]) => <button type="button" key={view} aria-pressed={section === view} onClick={() => navigate(view)}>{label}</button>)}</nav>
@@ -77,5 +77,5 @@ export function ProductionChangeBoard({ actor, verified, onUnauthorized }: { act
   </section>;
 }
 function ProductionChangeGuide() {
-  return <section className="pc-guide"><header><p className="pc-eyebrow">RECORDING GUIDE</p><h2>변경마다 판단 근거를 남겨요.</h2><p>실제로 확인한 내용과 아직 확인하지 못한 내용을 구분하세요.</p></header><div className="pc-guide-grid"><article><ChangeIcon name="shield" /><h3>승인은 현재 변경 범위에 연결돼요</h3><p>검토 상태에서 승인이나 반려를 기록해요. 승인한 범위를 바꾸면 재검토로 돌아가요. 승인 기록을 외부 작업의 자동 실행 권한으로 쓰지는 않아요.</p></article><article><ChangeIcon name="compare" /><h3>로컬·원격 비교는 사용자 기록이에요</h3><p>시각적·구조적 차이, 영향 범위, 퍼블리싱 영향, 충돌 원인과 해결 방법을 기록해요. 원본을 자동으로 분석하거나 수정하거나 병합하지 않아요.</p></article><article><ChangeIcon name="check" /><h3>적용한 뒤에는 검증 증빙을 연결해요</h3><p>전후 캡처와 대상 Revision, 필수 테스트와 회귀 여부를 확인하세요. 미확인 항목이나 필수 증빙이 남아 있으면 검증 완료로 넘어갈 수 없어요.</p></article><article><ChangeIcon name="clock" /><h3>증빙 시각으로 최신성을 판단해요</h3><p>기본 유효기간은 72시간이고 요청별로 바꿀 수 있어요. 이 보드의 기본값일 뿐, 기존 ToonStudio 정책을 뜻하지 않아요. 메모를 고쳐도 증빙 시각은 갱신되지 않아요.</p></article></div><ChangeInfo>예약은 일정 기록일 뿐 자동 작업을 실행하지 않아요. CI, 배포, 인프라 관리는 기존 운영 보드에서 이어가세요.</ChangeInfo></section>;
+  return <section className="pc-guide"><header><p className="pc-eyebrow">기록 기준 안내</p><h2>변경마다 판단 근거를 남겨요.</h2><p>실제로 확인한 내용과 아직 확인하지 못한 내용을 구분하세요.</p></header><div className="pc-guide-grid"><article><ChangeIcon name="shield" /><h3>승인은 현재 변경 범위에 연결돼요</h3><p>검토 상태에서 승인이나 반려를 기록해요. 승인한 범위를 바꾸면 재검토로 돌아가요. 승인 기록을 외부 작업의 자동 실행 권한으로 쓰지는 않아요.</p></article><article><ChangeIcon name="compare" /><h3>로컬·원격 비교는 사용자 기록이에요</h3><p>시각적·구조적 차이, 영향 범위, 퍼블리싱 영향, 충돌 원인과 해결 방법을 기록해요. 원본을 자동으로 분석하거나 수정하거나 병합하지 않아요.</p></article><article><ChangeIcon name="check" /><h3>적용한 뒤에는 검증 증빙을 연결해요</h3><p>전후 캡처와 대상 버전, 필수 테스트와 회귀 여부를 확인하세요. 미확인 항목이나 필수 증빙이 남아 있으면 검증 완료로 넘어갈 수 없어요.</p></article><article><ChangeIcon name="clock" /><h3>증빙 시각으로 최신성을 판단해요</h3><p>기본 유효기간은 72시간이고 요청별로 바꿀 수 있어요. 이 보드의 기본값일 뿐, 기존 ToonStudio 정책을 뜻하지 않아요. 메모를 고쳐도 증빙 시각은 갱신되지 않아요.</p></article></div><ChangeInfo>예약은 일정 기록일 뿐 자동 작업을 실행하지 않아요. CI, 배포, 인프라 관리는 기존 운영 보드에서 이어가세요.</ChangeInfo></section>;
 }

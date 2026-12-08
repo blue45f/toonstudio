@@ -51,6 +51,7 @@ export function studioOilWetSettings(input: Pick<StudioOilRibbonPaintInput, "rad
     paintColor: parsed ? { r: Math.round(parsed[0] * 255), g: Math.round(parsed[1] * 255), b: Math.round(parsed[2] * 255) }
       : { r: 0, g: 0, b: 0 },
     loadDepletion: 0, mixModel: input.mixModel ?? "spectral-wgm",
+    spectralBands: 7,
   };
 }
 

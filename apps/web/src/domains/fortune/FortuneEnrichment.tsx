@@ -70,7 +70,7 @@ function FortuneEnrichmentContent({ reading }: { reading: FortuneReading }) {
   return <section className="fo-calendar-section" aria-label={month ? "달력 데이터 대조" : "별자리 기간별 읽기"} aria-busy={busy}>
     <h3>{month ? "달력 데이터 대조" : "별자리 기간별 읽기"}</h3>
     {local && <><div className="fo-reading-mode" aria-label="별자리 조회 기간">{(["daily", "weekly", "monthly"] as const).map((item, index) => <button key={item} type="button" className="fo-button" aria-pressed={period === item} onClick={() => { cancel(); setPeriod(item); setHoroscope(null); }}>{["일간", "주간", "월간"][index]}</button>)}</div>
-      <p>한국 표준시 기준 {local.periodStart}부터 {local.periodEndExclusive} 직전까지 · 주간은 월요일 시작</p><p>{local.text}</p><small>ToonStudio 자체 한국어 편집 · {local.policyRevision}</small></>}
+      <p>한국 표준시 기준 {local.periodStart}부터 {local.periodEndExclusive} 직전까지 · 주간은 월요일 시작</p><p>{local.text}</p><small>ToonStudio 자체 한국어 편집</small></>}
     <p className="fo-help">{month ? "선택한 달의 음양력·윤달·요일만 공공 데이터와 비교해요. 생년월일·출생시간은 전송하지 않아요." : "외부에는 별자리와 조회 기간만 전달해요. 한국어 번역이나 예측 정확도 검증을 제공하는 기능은 아니에요."}</p>
     <button type="button" className="fo-button" disabled={busy || Boolean(external) || (!expired && calendar?.source === "kasi")} onClick={() => { void load(); }}>{busy ? fortuneStatusText("fortune.status.enrichment.checking", "추가 데이터 확인 중…") : month ? "공공 데이터로 대조하기" : "외부 추가 읽기 확인"}</button>
     {busy && <button type="button" className="fo-button" onClick={cancel}>확인 취소</button>}

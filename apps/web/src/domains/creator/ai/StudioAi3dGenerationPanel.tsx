@@ -2,6 +2,7 @@ import {
   formatI18nTemplate,
   translateCurrentStaticSourceText,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { Box, Image, Images, Palette, ShieldCheck, Sparkles, Type } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -25,6 +26,137 @@ const MODE_LABELS: Readonly<Record<Studio3dGenerationMode, string>> = Object.fre
   "multiview-to-3d": "멀티뷰 → 3D",
   "texture-only": "모델 재질 생성",
 });
+
+const MODE_ICONS: Readonly<Record<Studio3dGenerationMode, typeof Type>> = Object.freeze({
+  "text-to-3d": Type,
+  "image-to-3d": Image,
+  "multiview-to-3d": Images,
+  "texture-only": Palette,
+});
+
+const DIAGRAM_MODES: readonly { readonly id: Studio3dGenerationMode; readonly label: string; readonly y: number }[] = [
+  { id: "text-to-3d", label: "텍스트", y: 12 },
+  { id: "image-to-3d", label: "1장 이미지", y: 34 },
+  { id: "multiview-to-3d", label: "다각도", y: 56 },
+  { id: "texture-only", label: "재질", y: 78 },
+];
+
+function Ai3dWorkflowDiagram({ activeMode }: { readonly activeMode: Studio3dGenerationMode }) {
+  return (
+    <div className="rounded-xl border border-line bg-panel/60 p-2.5 [word-break:keep-all]">
+      <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+          <Sparkles size={14} aria-hidden="true" className="text-accent" />
+          입력 → 3D 메쉬 &amp; Rights 검증 경로
+        </span>
+        <span className="inline-flex items-center gap-1 text-[11px] text-fg-3">
+          <Box size={13} aria-hidden="true" /> GLB
+        </span>
+      </div>
+      <svg
+        viewBox="0 0 340 94"
+        role="img"
+        aria-label="텍스트, 1장 이미지, 다각도, 재질 입력에서 3D 메쉬 생성과 Rights 검증까지 이어지는 4모드 흐름"
+        className="h-auto w-full"
+      >
+        {DIAGRAM_MODES.map((item) => {
+          const active = item.id === activeMode;
+          const cy = item.y + 8;
+          return (
+            <g key={item.id}>
+              <path
+                d={`M 92 ${cy} C 122 ${cy}, 126 47, 152 47`}
+                fill="none"
+                stroke={active ? "var(--color-accent)" : "var(--color-line)"}
+                strokeWidth={active ? 1.8 : 1.1}
+                strokeDasharray={active ? undefined : "3 2"}
+              />
+              <rect
+                x="6"
+                y={item.y - 2}
+                width="86"
+                height="18"
+                rx="6"
+                fill={active ? "var(--color-accent)" : "var(--color-card)"}
+                fillOpacity={active ? 0.16 : undefined}
+                stroke={active ? "var(--color-accent)" : "var(--color-line-strong)"}
+                strokeWidth={active ? 1.3 : 1}
+              />
+              <text
+                x="49"
+                y={item.y + 10}
+                textAnchor="middle"
+                fontSize="9.5"
+                fontWeight={active ? "700" : "500"}
+                fill={active ? "var(--color-accent)" : "var(--color-fg-2)"}
+              >
+                {item.label}
+              </text>
+            </g>
+          );
+        })}
+        <line x1="232" y1="47" x2="254" y2="47" stroke="var(--color-good)" strokeWidth="1.6" />
+        <rect x="152" y="25" width="80" height="44" rx="9" fill="var(--color-card)" stroke="var(--color-accent)" strokeWidth="1.3" />
+        <text x="192" y="44" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--color-fg)">3D 메쉬</text>
+        <text x="192" y="59" textAnchor="middle" fontSize="8.5" fill="var(--color-fg-3)">형상 · 재질</text>
+        <rect x="254" y="25" width="80" height="44" rx="9" fill="var(--color-good)" fillOpacity={0.14} stroke="var(--color-good)" strokeWidth="1.3" />
+        <text x="294" y="44" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--color-good)">Rights 검증</text>
+        <text x="294" y="59" textAnchor="middle" fontSize="8.5" fill="var(--color-fg-2)">GLB 등록</text>
+      </svg>
+    </div>
+  );
+}
+
+const PIPELINE_STEPS = ["입력·제출", "형상·재질", "수집·검증", "GLB 완료"] as const;
+
+function resolvePipelineStepIndex(state: Studio3dGenerationJob["state"] | undefined, busy: boolean): number {
+  if (!state) return busy ? 0 : -1;
+  if (state === "queued" || state === "uploading") return 0;
+  if (state === "generating-geometry" || state === "generating-texture") return 1;
+  if (state === "downloading" || state === "validating") return 2;
+  if (state === "importing" || state === "ready") return 3;
+  return 1;
+}
+
+function Ai3dProgressStageBar({ job, busy }: { readonly job: Studio3dGenerationJob | null; readonly busy: boolean }) {
+  const activeStep = resolvePipelineStepIndex(job?.state, busy);
+  const terminalIssue = job?.state === "failed" || job?.state === "cancelled" || job?.state === "expired";
+  const ready = job?.state === "ready";
+  return (
+    <div className="space-y-1.5 rounded-lg border border-line/70 bg-panel/45 p-2 [word-break:keep-all]">
+      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-fg-2">
+        <span className="inline-flex items-center gap-1">
+          <ShieldCheck size={13} aria-hidden="true" className={ready ? "text-good" : "text-accent"} />
+          4단계 3D 생성 파이프라인
+        </span>
+        <span className="tabular-nums text-fg-3">
+          {activeStep < 0 ? "대기" : `${activeStep + 1}/4`}
+        </span>
+      </div>
+      <div className="grid grid-cols-4 gap-1">
+        {PIPELINE_STEPS.map((label, index) => {
+          const done = activeStep > index || ready;
+          const current = activeStep === index && !ready;
+          const barClass = terminalIssue && current
+            ? "bg-bad"
+            : done
+              ? "bg-good"
+              : current
+                ? "bg-accent"
+                : "bg-line";
+          return (
+            <div key={label} className="space-y-1">
+              <div className={`h-1.5 w-full rounded-full ${barClass}`} />
+              <span className={`block text-[10px] leading-tight ${current ? "font-bold text-fg" : done ? "font-semibold text-good" : "text-fg-3"}`}>
+                {label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 const STATE_LABELS: Readonly<Record<Studio3dGenerationJob["state"], string>> = Object.freeze({
   queued: "대기 중",
@@ -239,24 +371,30 @@ export function StudioAi3dGenerationPanel({
       </header>
 
       <div className="flex gap-1 overflow-x-auto" role="tablist" aria-label={translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "3D 생성 입력 방식")}>
-        {(Object.keys(MODE_LABELS) as Studio3dGenerationMode[]).map((item) => (
-          <button
-            key={item}
-            type="button"
-            role="tab"
-            aria-selected={mode === item}
-            onClick={() => {
-              setMode(item);
-              setFiles([]);
-              setModelFile(null);
-              setError(null);
-            }}
-            className="min-h-11 shrink-0 rounded-full border border-line px-3 text-xs aria-selected:border-accent aria-selected:bg-accent/10"
-          >
-            {MODE_LABELS[item]}
-          </button>
-        ))}
+        {(Object.keys(MODE_LABELS) as Studio3dGenerationMode[]).map((item) => {
+          const ModeIcon = MODE_ICONS[item];
+          return (
+            <button
+              key={item}
+              type="button"
+              role="tab"
+              aria-selected={mode === item}
+              onClick={() => {
+                setMode(item);
+                setFiles([]);
+                setModelFile(null);
+                setError(null);
+              }}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-xs aria-selected:border-accent aria-selected:bg-accent/10"
+            >
+              <ModeIcon size={14} aria-hidden="true" className="shrink-0" />
+              {MODE_LABELS[item]}
+            </button>
+          );
+        })}
       </div>
+
+      <Ai3dWorkflowDiagram activeMode={mode} />
 
       {mode === "text-to-3d" || mode === "texture-only" ? (
         <label className="grid gap-1 text-xs font-semibold">
@@ -345,6 +483,7 @@ export function StudioAi3dGenerationPanel({
         ) : null}
       </div>
 
+      <Ai3dProgressStageBar job={job} busy={busy} />
       <div
         aria-label="현재 3D 생성 상태"
         aria-live="polite"

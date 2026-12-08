@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 describe("NewsletterComposePage", () => {
-  it("REA 캠페인 템플릿·독자 세그먼트 워크벤치를 렌더링하고 양방향 상태를 전환한다", () => {
+  it("캠페인 템플릿·독자 그룹 워크벤치를 렌더링하고 양방향 상태를 전환한다", () => {
     render(
       <MemoryRouter>
         <NewsletterComposePage />
@@ -70,7 +70,7 @@ describe("NewsletterComposePage", () => {
     fireEvent.click(segSuperfan);
     expect(segSuperfan.getAttribute("aria-pressed")).toBe("true");
     expect(segAll.getAttribute("aria-pressed")).toBe("false");
-    expect(status.textContent).toContain("상위 10% 열혈 팬 세그먼트");
+    expect(status.textContent).toContain("상위 10% 열혈 팬 그룹");
 
     fireEvent.click(tplHiatus);
     fireEvent.click(segWinback);

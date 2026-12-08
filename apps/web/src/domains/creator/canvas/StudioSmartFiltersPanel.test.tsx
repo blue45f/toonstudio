@@ -175,8 +175,8 @@ describe("StudioSmartFiltersPanel", () => {
     expect(html).toContain("가장자리 번짐");
     expect(html).toContain("안료 과립");
     expect(html).toContain("종이 질감");
-    expect(html).toContain(">시드</span>");
-    expect(html).toContain('max="9999"');
+    expect(html).toContain("무늬 다시 섞기");
+    expect(html).toContain("#112");
     expect(html.match(/type="range"/g)?.length).toBe(5);
   });
 
@@ -266,8 +266,8 @@ describe("StudioSmartFiltersPanel", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(html).toContain("3 × 3 커널");
-    const kernel = html.match(/<fieldset><legend[^>]*>3 × 3 커널<\/legend>([\s\S]*?)<\/fieldset>/)?.[1];
+    expect(html).toContain("3 × 3 필터 격자");
+    const kernel = html.match(/<fieldset><legend[^>]*>3 × 3 필터 격자<\/legend>([\s\S]*?)<\/fieldset>/)?.[1];
     expect(kernel?.match(/type="number"/g)?.length).toBe(9);
     expect(html).toContain(">엠보스</button>");
     expect(html).toContain(">박스 블러</button>");

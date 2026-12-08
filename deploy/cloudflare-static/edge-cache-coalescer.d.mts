@@ -48,5 +48,6 @@ export interface MemoryEdgeCache extends EdgeCacheStore {
 export const EDGE_CACHE_STATUS: Readonly<EdgeCacheStatusMap>;
 export const DEFAULT_MAX_CACHEABLE_BYTES: number;
 
+export function resolveEdgeCacheStore(cacheOption: EdgeCacheInput): EdgeCacheStore | null;
 export function createMemoryEdgeCache(options?: { readonly maxEntries?: number }): MemoryEdgeCache;
 export function createEdgeApiCacheCoalescer(options?: EdgeCacheCoalescerOptions): EdgeApiCacheCoalescer;

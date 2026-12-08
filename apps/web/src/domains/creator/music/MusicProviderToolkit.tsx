@@ -26,11 +26,11 @@ interface MusicProviderToolkitProps {
 }
 
 const capabilityLabels: Record<MusicProviderCapability, string> = {
-  browser: "WEB",
-  api: "API",
-  cli: "CLI",
-  mcp: "MCP",
-  local: "LOCAL",
+  browser: "웹 브라우저",
+  api: "외부 연동",
+  cli: "명령줄 도구",
+  mcp: "비서 연동",
+  local: "내 PC 실행",
 };
 const policyLabels = {
   "site-original": "사이트 원본 제작",
@@ -101,7 +101,7 @@ export function MusicProviderToolkit({
           <p className="flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-accent">
             <PlugZap size={16} aria-hidden /> FREE MUSIC PROVIDER TOOLKIT
           </p>
-          <h2 className="mt-2 text-xl font-bold">무료 크레딧·MCP·CLI로 제작 이어가기</h2>
+          <h2 className="mt-2 text-xl font-bold [word-break:keep-all]">무료 크레딧·외부 도구로 제작 이어가기</h2>
           <p className="mt-2 text-sm leading-6 text-fg-2">
             현재 장면 프롬프트를 외부 서비스로 가져가거나 검수용 JSON으로 보관하세요.
             외부 결과는 자동 게시하지 않으며, 생성 당시 라이선스와 원본을 확인한 뒤 작품에 연결해요.
@@ -145,11 +145,11 @@ export function MusicProviderToolkit({
 
             {provider.mcp ? (
               <p className="mt-3 flex items-center gap-1.5 text-xs text-fg-2">
-                <PlugZap size={13} aria-hidden /> OAuth MCP 제공
+                <PlugZap size={13} aria-hidden /> 외부 계정 로그인 연동 지원
               </p>
             ) : provider.cli ? (
               <p className="mt-3 flex items-center gap-1.5 text-xs text-fg-2">
-                <TerminalSquare size={13} aria-hidden /> CLI 제공
+                <TerminalSquare size={13} aria-hidden /> 터미널 도구 지원
               </p>
             ) : null}
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -189,9 +189,9 @@ export function MusicProviderToolkit({
         </div>
         <div className="flex gap-3">
           <TerminalSquare className="mt-0.5 shrink-0 text-accent" size={18} aria-hidden />
-          <p className="text-xs leading-5 text-fg-2">
-            <strong className="text-fg">자동화 경계:</strong> MCP나 CLI 인증은 각 공급자의 OAuth나
-            로컬 환경에서 하고, 브라우저 번들에는 API 키를 저장하지 않아요.
+          <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">
+            <strong className="text-fg">계정·보안 경계:</strong> 외부 연동 인증은 각 서비스 로그인이나
+            내 PC 환경에서 진행하며, 작업 화면에 개인 키를 저장하지 않아요.
           </p>
         </div>
       </div>

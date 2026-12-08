@@ -227,7 +227,17 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
           <input id={`${id}-scene-kelvin`} type="range" aria-label="장면 조명 색온도"
             min={SCENE_TEMPERATURE_KELVIN_RANGE.min} max={SCENE_TEMPERATURE_KELVIN_RANGE.max} step={SCENE_TEMPERATURE_KELVIN_RANGE.step}
             value={sceneKelvin} onChange={(event) => setSceneKelvin(Number(event.currentTarget.value))}
-            className="h-6 w-full cursor-pointer accent-accent" />
+            style={{
+              backgroundSize: "100% 8px",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+              backgroundImage: "linear-gradient(to right, #fb923c, #fef3c7, #93c5fd)",
+            }}
+            className="h-6 w-full cursor-pointer appearance-none rounded-full bg-transparent accent-accent" />
+          <div className="flex justify-between text-[11px] text-fg-3">
+            <span>← 따뜻한 빛 ({SCENE_TEMPERATURE_KELVIN_RANGE.min}K)</span>
+            <span>차가운 빛 ({SCENE_TEMPERATURE_KELVIN_RANGE.max}K) →</span>
+          </div>
           <label className="flex items-center justify-between gap-2 text-xs text-fg-2">색약 미리보기
             <select aria-label="색약 소프트프루프 모드" value={cvdSoftProof}
               onChange={(event) => setCvdSoftProof(event.currentTarget.value as ColorVisionSoftProofMode)}

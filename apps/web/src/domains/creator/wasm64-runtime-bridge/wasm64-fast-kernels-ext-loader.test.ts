@@ -9,19 +9,21 @@ import {
 } from "../studio-denoise-atrous";
 import {
   createDualAddressWidthWasmAdapter,
+  inspectWasmBinaryMemorySection,
+  WASM_MEMORY64_FLAG,
+  WASM_SCALAR_PROBE_BYTES,
+} from "./index";
+import {
   createFastKernelsExtFromBytes,
   createFastKernelsExtJsFallbackRuntime,
   FAST_KERNELS_EXT_EXPECTED_ABI,
   FAST_KERNELS_EXT_EXPECTED_CAPS,
   FAST_KERNELS_EXT_EXPECTED_EXT_CAPS,
-  inspectWasmBinaryMemorySection,
   loadFastKernelsExtRuntime,
   STUDIO_WASM64_FAST_KERNELS_MEMORY64_URL,
   STUDIO_WASM64_FAST_KERNELS_URL,
-  WASM_MEMORY64_FLAG,
-  WASM_SCALAR_PROBE_BYTES,
   type FastKernelsExtRuntime,
-} from "./index";
+} from "./wasm64-fast-kernels-ext-loader";
 
 const REPO_ROOT = path.resolve(process.cwd());
 const PUBLIC_WASM_DIR = path.join(REPO_ROOT, "apps/web/public/wasm");
@@ -650,6 +652,7 @@ describe("Track-2 Real Rust WASM64 Fast-Kernels 확장 3종 (À-Trous · 600DPI 
     const sourceFiles = [
       path.join(BRIDGE_DIR, "wasm64-fast-kernels-ext-loader.ts"),
       path.join(BRIDGE_DIR, "wasm64-fast-kernels-ext-js-fallback.ts"),
+      path.join(BRIDGE_DIR, "wasm64-fast-kernels-codec-js-fallback.ts"),
     ];
     for (const filePath of sourceFiles) {
       const content = readFileSync(filePath, "utf8");

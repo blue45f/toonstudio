@@ -59,7 +59,8 @@ describe("AdminSupportAiStatus", () => {
     });
     render(<AdminSupportAiStatus />);
     expect(await screen.findByText("프리미엄 AI 꺼짐 — 키 없음")).toBeTruthy();
-    expect(screen.getByText(/Anthropic 키\(STUDIO_AI_ANTHROPIC_API_KEY\)에 크레딧을 충전/)).toBeTruthy();
+    expect(screen.getByText(/운영 서버의 Anthropic API 키 설정과 크레딧 잔액을 확인/)).toBeTruthy();
+    expect(document.body.textContent).not.toContain("STUDIO_AI_ANTHROPIC_API_KEY");
   });
 
   it("한도에 도달하면 한도 도달 상태와 무료 안내 중임을 보여준다", async () => {

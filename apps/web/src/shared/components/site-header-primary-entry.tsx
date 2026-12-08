@@ -107,6 +107,9 @@ export function HeaderPrimaryNavigationEntry({
   return (
     <div
       className="group relative"
+      onFocus={() => {
+        if (!escapeClosedRef.current) setOpen(true);
+      }}
       onMouseEnter={() => {
         escapeClosedRef.current = false;
         setOpen(true);

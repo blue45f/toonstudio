@@ -269,7 +269,7 @@ describe("PromoGoogleFlowBridge", () => {
 });
 
 describe("StudioPromoPage Google Flow bridge wiring", () => {
-  it("mounts the Google Flow bridge inside StudioPromoPage and supports undo after attaching a Flow keyframe", () => {
+  it("mounts the Google Flow bridge inside StudioPromoPage and supports undo after attaching a Flow keyframe", async () => {
     const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:page-flow");
     const revokeObjectUrlSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
 
@@ -279,7 +279,7 @@ describe("StudioPromoPage Google Flow bridge wiring", () => {
       </MemoryRouter>,
     );
 
-    const bridge = screen.getByTestId("promo-google-flow-bridge");
+    const bridge = await screen.findByTestId("promo-google-flow-bridge");
     expect(bridge).toBeTruthy();
     expect(screen.getByText("0 / 12컷")).toBeTruthy();
 

@@ -12,6 +12,11 @@ import { useInRouterContext } from "react-router-dom";
 import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import Link from "@/shared/navigation/router-link";
 
+import {
+  ActionLine180CameraArcGuide,
+  LightSwitchboardZoneMap,
+  LtLineWeightEdgeDiagram,
+} from "./StudioBg3dVisualGuides";
 import type { StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
 import type { BakedManuscriptCutLayer } from "./studio-bg3d-live-ink-bake-bridge";
 import {
@@ -499,6 +504,7 @@ export function StudioBg3dProStagingDrawer({
               </button>
             </div>
           </div>
+          <ActionLine180CameraArcGuide locked={axis180Locked} side={axisSide} activeShotId={activeShotId} />
           <div className="flex flex-wrap gap-1">
             {shotSuite.map((shot) => (
               <button
@@ -593,6 +599,7 @@ export function StudioBg3dProStagingDrawer({
           <p className="text-xs text-fg-3">
             {handDrawnAtlas.name} ({handDrawnAtlas.buckets.length}버킷) · 떨림 {ltConfig.jitterAmplitudePx}px
           </p>
+          <LtLineWeightEdgeDiagram baseWidthPx={ltConfig.baseWidthPx} overshootPx={ltConfig.overshootPx} jitterAmplitudePx={ltConfig.jitterAmplitudePx} />
         </div>
 
         {/* 4. 실내 광원 스위치보드 */}
@@ -633,6 +640,7 @@ export function StudioBg3dProStagingDrawer({
               className="flex-1 accent-accent"
             />
           </label>
+          <LightSwitchboardZoneMap groups={switchboard.groups} masterDimmer01={switchboard.masterDimmer01} />
         </div>
       </div>
 
@@ -654,6 +662,11 @@ export function StudioBg3dProStagingDrawer({
                   activeAtmosphereId={activeAtmosphereId}
                   targetDocumentId={targetDocumentId}
                   targetCutIndex={targetCutIndex}
+                  onCompositeReady={(session) => {
+                    const summary = `${session.backgroundBuild.preset.labelKo} · 캐릭터 ${session.slots.length}명 합성 스테이지 연결됨`;
+                    setLastTransferNote(summary);
+                    onStatusMessage?.(summary);
+                  }}
                   onBakeToManuscriptCut={onBakeToManuscriptCut}
                   onStatusMessage={onStatusMessage}
                 />

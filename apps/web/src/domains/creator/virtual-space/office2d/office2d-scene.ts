@@ -23,6 +23,7 @@ import {
   type ToonHqPhysicsProp,
 } from "./hq/toon-hq-blueprint";
 import { isToonHqManifest, toonHqFootprintRect, toonHqSeats, toonHqWallSegments, type ToonHqWallSegment } from "./hq/toon-hq-manifest";
+import { buildCampusOffice2dScene, isCampusOffice2dManifest } from "./office2d-campus-scene";
 import {
   isOffice2dSpriteKey,
   OFFICE2D_PROCEDURAL_ONLY_SPRITES,
@@ -100,7 +101,7 @@ export interface Office2dRoomLabel {
 }
 
 export interface Office2dScene {
-  readonly kind: "toon-hq" | "generic";
+  readonly kind: "toon-hq" | "campus" | "generic";
   readonly width: number;
   readonly height: number;
   readonly backgroundUrl: string | null;
@@ -130,7 +131,11 @@ const sceneCache = new WeakMap<StudioVirtualSpaceWorldManifest, Office2dScene>()
 export function office2dSceneFor(manifest: StudioVirtualSpaceWorldManifest): Office2dScene {
   const cached = sceneCache.get(manifest);
   if (cached) return cached;
-  const scene = isToonHqManifest(manifest) ? buildToonHqScene(manifest) : buildGenericScene(manifest);
+  const scene = isToonHqManifest(manifest)
+    ? buildToonHqScene(manifest)
+    : isCampusOffice2dManifest(manifest)
+      ? buildCampusOffice2dScene(manifest)
+      : buildGenericScene(manifest);
   sceneCache.set(manifest, scene);
   return scene;
 }

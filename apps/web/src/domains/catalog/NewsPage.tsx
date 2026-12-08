@@ -224,7 +224,7 @@ export function NewsPage() {
       <SitePageHeader
         surface="plain"
         icon={Newspaper}
-        eyebrow="NEWS"
+        eyebrow={bt("소식", "NEWS")}
         title={bt("웹툰·웹소설 소식", "Webtoon & web novel news")}
         description={bt(
           "산업·영상화·공모전·신작 소식을 한곳에. 제목을 누르면 원 기사로, 작품 칩을 누르면 작품 상세로 이동해요.",

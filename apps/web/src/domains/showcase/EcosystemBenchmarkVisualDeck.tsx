@@ -57,7 +57,7 @@ const DECK_TABS: readonly TabSpec[] = [
 
 const COPY = {
   ko: {
-    eyebrow: `ECOSYSTEM BENCHMARK VISUAL DECK · 25 SITES (${ECOSYSTEM_BENCHMARK_VERIFIED_AT})`,
+    eyebrow: `웹툰·창작 생태계 25종 비교 (${ECOSYSTEM_BENCHMARK_VERIFIED_AT})`,
     title: "생태계 25개 벤치마킹 사이트 정직 비교 · 4대 인터랙티브 SVG 데크",
     subtitle:
       "드로잉·3D 데스크톱 6종과 웹툰 특화 SaaS·2D 가상 오피스·3D 모델링·P2P 원격 GPU 19종(총 25개 사이트)을 타사 강점·공백·ToonStudio 구현 상태별로 투명하게 대조합니다.",

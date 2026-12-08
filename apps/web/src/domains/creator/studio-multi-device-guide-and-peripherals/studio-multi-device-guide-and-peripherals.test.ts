@@ -462,6 +462,7 @@ describe("StudioMultiDeviceGuidePage UI and static hygiene", () => {
   });
 
   it("virtual pedal fires once per pointer click, supports keyboard activation, and shows 44px Korean viseme chips", () => {
+    window.history.replaceState(null, "", "/devices");
     const received: StudioHardwareCommand[] = [];
     const unsubscribe = subscribeStudioHardwareCommands((cmd) => received.push(cmd));
 

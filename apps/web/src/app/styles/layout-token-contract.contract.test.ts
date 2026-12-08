@@ -630,7 +630,7 @@ describe("브레이크포인트 표준 경계 계약 (BP)", () => {
     "globals.css": [],
     "workspace.css": [380],
     "workspace-redesign.css": [960, 1700],
-    "workspace-visual-v3.css": [1100],
+    "workspace-visual-v3.css": [],
     "workspace-task-frame.css": [600],
     "studio-manual.css": [1100],
     "learning-hub.css": [],

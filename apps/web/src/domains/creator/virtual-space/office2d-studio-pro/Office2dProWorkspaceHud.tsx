@@ -7,19 +7,16 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 
 import {
   AVATAR_COMBINATION_COUNT,
-  buildOffice2dRenderQueue,
   lookFromCombinationIndex,
   OFFICE2D_AVATAR_POSES,
-  snapToDevicePixel,
 } from "./office2d-avatar-sprite-system";
 import {
-  DEFAULT_OFFICE2D_FLOOR_ZONES,
-  OFFICE2D_FLOOR_MATERIAL_SPECS,
   playOffice2dFootstepFoley,
   resolveOffice2dFloorMaterialSpec,
   type Office2dAudioContextLike,
 } from "./office2d-footstep-foley";
 import {
+  findPrivateRoomForPoint,
   OFFICE2D_WASM64_BODY_STRIDE,
   packOffice2dBodiesToSoa,
 } from "./office2d-physics-and-audio-engine";
@@ -44,8 +41,20 @@ import {
   type Office2dWorkActionKind,
 } from "./office2d-work-zones-and-hud";
 import { Office2dAvatarCustomizerDetails } from "./Office2dAvatarCustomizerDetails";
-import { Office2dAvatarSvg } from "./Office2dAvatarSvg";
 import { Office2dCompactTeamList } from "./Office2dCompactTeamList";
+import { Office2dCrewPortrait } from "./Office2dCrewPortrait";
+import { Office2dProFloorMapSvg } from "./Office2dFloorMapFurniture";
+import { Office2dMeetingSessionCard } from "./Office2dMeetingSessionCard";
+import {
+  addMeetingAgendaItem,
+  createInitialOffice2dMeetingSession,
+  pinMeetingDecisionRecap,
+  setMeetingSpotlightCut,
+  toggleMeetingAgendaItem,
+  toggleMeetingSpotlightShare,
+  toggleSelfHandRaise,
+  toggleSelfSpeaking,
+} from "./office2d-meeting-session";
 import { Office2dProLoungePropsCard } from "./Office2dProLoungePropsCard";
 import {
   appendAsyncCutFeedbackNote,
@@ -55,6 +64,15 @@ import {
   type StudioInteractivePropSpec,
 } from "./office2d-pro-props-and-notes";
 
+export interface Office2dProLiveContext {
+  readonly roomId: string | null;
+  readonly claimedSeatId: string | null;
+  readonly peerCount: number;
+  readonly activePeerNames: readonly string[];
+  readonly selfDisplayName?: string | null;
+  readonly selfInPrivateRoom: boolean;
+}
+
 export interface Office2dProWorkspaceHudProps {
   readonly onWorkAction?: (payload: {
     readonly action: Office2dWorkActionKind;
@@ -63,6 +81,8 @@ export interface Office2dProWorkspaceHudProps {
   readonly onOpenStudioRoute?: (route: "/studio" | "/studio/bg3d", cutLabel?: string) => void;
   readonly onClose?: () => void;
   readonly initialState?: Office2dProWorkspaceState;
+  /** 실시간 Office2dRuntime의 현재 방·좌석·동료 연결 상태 브리지. */
+  readonly liveContext?: Office2dProLiveContext;
   /** 테스트·커스텀 호스트용 Web Audio 컨텍스트 팩토리(미지정 시 브라우저 AudioContext 지연 생성). */
   readonly createAudioContext?: () => Office2dAudioContextLike | null;
 }
@@ -71,13 +91,6 @@ const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-accent";
 const TACTILE_BTN =
   "transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
-
-const FLOOR_ZONE_FILLS: Readonly<Record<string, string>> = Object.freeze({
-  "wood-atelier": "oklch(0.95 0.02 78)",
-  "quiet-carpet": "oklch(0.91 0.03 162)",
-  "studio-tile": "oklch(0.94 0.015 230)",
-  "terrace-grass": "oklch(0.90 0.06 144)",
-});
 
 function readReducedMotion(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
@@ -107,6 +120,7 @@ export function Office2dProWorkspaceHud({
   onOpenStudioRoute,
   onClose,
   initialState,
+  liveContext,
   createAudioContext,
 }: Office2dProWorkspaceHudProps) {
   const [state, setState] = useState<Office2dProWorkspaceState>(() =>
@@ -117,6 +131,7 @@ export function Office2dProWorkspaceHud({
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>("lead-artist");
   const [activePropId, setActivePropId] = useState<StudioInteractivePropId | null>(null);
   const [cutNotes, setCutNotes] = useState(createInitialCutFeedbackNotes);
+  const [meetingSession, setMeetingSession] = useState(createInitialOffice2dMeetingSession);
   const tabRefs = useRef<Record<Office2dViewLayoutMode, HTMLButtonElement | null>>({
     "2d-map": null,
     "compact-list": null,
@@ -124,6 +139,17 @@ export function Office2dProWorkspaceHud({
   const audioCtxRef = useRef<Office2dAudioContextLike | null>(null);
   const lastFoleyAtMsRef = useRef<number>(0);
   const idleTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
+
+  const selfInPrivateRoom = liveContext?.selfInPrivateRoom;
+  useEffect(() => {
+    if (selfInPrivateRoom === undefined) return;
+    setMeetingSession((prev) => ({ ...prev, meetingRoomActive: selfInPrivateRoom }));
+    setState((prev) => {
+      const currentInPrivate =
+        findPrivateRoomForPoint(prev.physics.avatar.x, prev.physics.avatar.y, prev.physics.privateRooms) !== null;
+      return currentInPrivate === selfInPrivateRoom ? prev : toggleOffice2dPrivateRoom(prev);
+    });
+  }, [selfInPrivateRoom]);
 
   const ensureAudioContextOnGesture = (): Office2dAudioContextLike | null => {
     if (!audioCtxRef.current) {
@@ -213,39 +239,6 @@ export function Office2dProWorkspaceHud({
     ? Math.max(1, Math.min(2, window.devicePixelRatio))
     : 1;
 
-  const renderQueue = useMemo(() => {
-    const items = [
-      ...state.physics.props.map((prop) => ({
-        id: prop.id,
-        kind: "prop" as const,
-        x: prop.x,
-        y: prop.y,
-        radius: prop.radius,
-        footY: prop.y + prop.radius,
-        labelKo: prop.labelKo,
-      })),
-      ...state.teammates.map((mate) => ({
-        id: mate.memberId,
-        kind: "avatar" as const,
-        x: mate.x,
-        y: mate.y,
-        footY: mate.y + 14,
-        labelKo: mate.displayNameKo,
-        teammate: mate,
-      })),
-      {
-        id: "self",
-        kind: "avatar" as const,
-        x: state.physics.avatar.x,
-        y: state.physics.avatar.y,
-        footY: state.physics.avatar.y + 14,
-        labelKo: "나",
-        isSelf: true as const,
-      },
-    ];
-    return buildOffice2dRenderQueue(items, dpr);
-  }, [dpr, state.physics.avatar.x, state.physics.avatar.y, state.physics.props, state.teammates]);
-
   const floorSpec = resolveOffice2dFloorMaterialSpec(state.activeFloorMaterial);
   const inPrivateRoom = spatialAudio.listenerPrivateRoomId !== null;
   const activePoseSpec =
@@ -322,6 +315,31 @@ export function Office2dProWorkspaceHud({
     }));
   };
 
+  const handleTogglePrivateRoomWithTimerSync = () => {
+    const entering = !inPrivateRoom;
+    setState((prev) => {
+      const toggled = toggleOffice2dPrivateRoom(prev);
+      const synced = entering && !toggled.deadlineTimer.running
+        ? toggleOffice2dDeadlineTimer(toggled, Date.now())
+        : toggled;
+      return {
+        ...synced,
+        lastWorkActionNoticeKo: entering
+          ? "방음 회의실에 입장하고 공용 마감 타이머를 동기화했어요."
+          : "방음 회의실을 나와 열린 스튜디오로 돌아왔어요.",
+      };
+    });
+  };
+
+  const handlePinMeetingRecap = () => {
+    const clock = formatOffice2dTimerClock(state.deadlineTimer.remainingSec);
+    setMeetingSession((prev) => pinMeetingDecisionRecap(prev, clock));
+    setState((prev) => ({
+      ...prev,
+      lastWorkActionNoticeKo: `[${meetingSession.spotlightCutLabel}] 회의 안건·결정 메모를 고정했어요.`,
+    }));
+  };
+
   return (
     <section
       aria-label="2D 실무 협업 스튜디오 워크스페이스"
@@ -329,7 +347,7 @@ export function Office2dProWorkspaceHud({
       data-view-mode={state.viewMode}
       data-reduced-motion={String(reducedMotion)}
       data-private-room-active={String(inPrivateRoom)}
-      className="space-y-3 rounded-2xl border border-line bg-card p-3.5 text-fg shadow-sm [word-break:keep-all]"
+      className="space-y-3 rounded-2xl border border-line bg-card p-4 text-fg shadow-lg [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
         <div className="space-y-0.5">
@@ -340,6 +358,16 @@ export function Office2dProWorkspaceHud({
               {state.deadlineTimer.completedCuts}/{state.deadlineTimer.totalCuts}컷 완료
             </span>{" "}
             · 바닥 <strong className="font-semibold text-fg">{floorSpec.labelKo}</strong>
+            {liveContext ? (
+              <>
+                {" "}· 현재{" "}
+                <strong data-testid="office2d-pro-live-sync" className="font-semibold text-fg">
+                  {liveContext.roomId ?? "로비"}
+                </strong>
+                {liveContext.claimedSeatId ? ` · 좌석 ${liveContext.claimedSeatId}` : ""}
+                {` · 접속 동료 ${liveContext.peerCount}명`}
+              </>
+            ) : null}
           </p>
         </div>
 
@@ -432,60 +460,21 @@ export function Office2dProWorkspaceHud({
           className="space-y-3"
         >
           <div className="relative overflow-hidden rounded-xl border border-line bg-panel p-2">
-            <svg viewBox="0 0 720 360" role="img" aria-label="2D 실무 협업 스튜디오 플로어 맵" data-testid="office2d-pro-floor-svg" className="h-64 w-full select-none rounded-lg bg-canvas">
-              {DEFAULT_OFFICE2D_FLOOR_ZONES.slice().reverse().map((zone) => (
-                <g key={zone.id}>
-                  <rect x={zone.minX} y={zone.minY} width={zone.maxX - zone.minX} height={zone.maxY - zone.minY} rx={8} fill={FLOOR_ZONE_FILLS[zone.material] ?? "oklch(0.95 0.02 78)"} stroke="var(--color-line)" strokeWidth="1" />
-                  <text x={zone.minX + 10} y={zone.minY + 18} fontSize="10" fontWeight="600" fill="var(--color-fg-2)">
-                    {OFFICE2D_FLOOR_MATERIAL_SPECS[zone.material].labelKo}
-                  </text>
-                </g>
-              ))}
-
-              {state.physics.privateRooms.map((room) => (
-                <g key={room.id}>
-                  <rect x={room.minX} y={room.minY} width={room.maxX - room.minX} height={room.maxY - room.minY} rx={10} fill="none" stroke="var(--color-accent)" strokeWidth="2" />
-                  <text x={room.minX + 10} y={room.maxY - 10} fontSize="10" fontWeight="700" fill="var(--color-accent)">
-                    {room.labelKo} (외부 방음 0%)
-                  </text>
-                </g>
-              ))}
-
-              {state.physics.walls.map((wall) => (
-                <rect key={wall.id} x={snapToDevicePixel(wall.minX, dpr)} y={snapToDevicePixel(wall.minY, dpr)} width={Math.max(4, wall.maxX - wall.minX)} height={Math.max(4, wall.maxY - wall.minY)} rx={4} fill="var(--color-fg-3)" />
-              ))}
-
-              {renderQueue.map((item) => {
-                if (item.kind === "prop") {
-                  return (
-                    <g key={item.id} transform={`translate(${item.snappedX} ${item.snappedY})`} data-testid={`office2d-pro-prop-${item.id}`}>
-                      <circle r={item.radius} fill="var(--color-raised)" stroke="var(--color-fg-2)" strokeWidth="1.4" />
-                      <text y={item.radius + 10} textAnchor="middle" fontSize="9" fill="var(--color-fg-2)">{item.labelKo}</text>
-                    </g>
-                  );
-                }
-                if ("isSelf" in item) {
-                  return (
-                    <g key="self" transform={`translate(${item.snappedX} ${item.snappedY})`} data-testid="office2d-pro-self-avatar">
-                      <circle r="20" fill="none" stroke="var(--color-accent)" strokeWidth="1.6" strokeDasharray="4 3" />
-                      <g transform="translate(-20 -28)">
-                        <Office2dAvatarSvg look={state.selfLook} pose={state.selfPoseState.pose} expression={state.selfPoseState.expression} frameIndex={state.selfPoseState.frameIndex} reducedMotion={reducedMotion} sizePx={40} />
-                      </g>
-                      <text y="24" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--color-accent)">나 ({activePoseSpec.labelKo})</text>
-                    </g>
-                  );
-                }
-                const mate = item.teammate;
-                return (
-                  <g key={mate.memberId} transform={`translate(${item.snappedX} ${item.snappedY})`} data-testid={`office2d-pro-mate-${mate.memberId}`} onClick={() => setState((prev) => teleportToTeammateDesk(prev, mate.memberId))} className="cursor-pointer">
-                    <g transform="translate(-19 -26)">
-                      <Office2dAvatarSvg look={mate.look} pose={mate.pose} expression={mate.expression} reducedMotion={reducedMotion} sizePx={38} />
-                    </g>
-                    <text y="22" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--color-fg)">{mate.displayNameKo} · {mate.progressPercent}%</text>
-                  </g>
-                );
-              })}
-            </svg>
+            <Office2dProFloorMapSvg
+              dpr={dpr}
+              reducedMotion={reducedMotion}
+              privateRooms={state.physics.privateRooms}
+              walls={state.physics.walls}
+              propsList={state.physics.props}
+              teammates={state.teammates}
+              selfPoint={state.physics.avatar}
+              selfLook={state.selfLook}
+              selfPoseState={state.selfPoseState}
+              activePoseLabelKo={activePoseSpec.labelKo}
+              spotlightSharing={meetingSession.spotlightSharing}
+              spotlightCutLabel={meetingSession.spotlightCutLabel}
+              onSelectTeammate={(memberId) => setState((prev) => teleportToTeammateDesk(prev, memberId))}
+            />
 
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex items-center gap-1" role="group" aria-label="아바타 2D 이동 컨트롤">
@@ -515,7 +504,7 @@ export function Office2dProWorkspaceHud({
           {nearbyDesk ? (
             <div data-testid="office2d-pro-nearby-desk-card" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent bg-accent-soft/40 p-3">
               <div className="flex items-center gap-3">
-                <Office2dAvatarSvg look={nearbyDesk.teammate.look} pose={nearbyDesk.teammate.pose} expression={nearbyDesk.teammate.expression} reducedMotion={reducedMotion} sizePx={48} label={`${nearbyDesk.teammate.displayNameKo} 아바타`} />
+                <Office2dCrewPortrait memberId={nearbyDesk.teammate.memberId} look={nearbyDesk.teammate.look} pose={nearbyDesk.teammate.pose} expression={nearbyDesk.teammate.expression} reducedMotion={reducedMotion} sizePx={48} label={`${nearbyDesk.teammate.displayNameKo} 아바타`} />
                 <div className="space-y-0.5">
                   <p className="text-xs font-bold text-fg">{nearbyDesk.teammate.displayNameKo} · {nearbyDesk.teammate.roleKo}</p>
                   <p className="text-xs text-fg-2 tabular-nums">
@@ -573,6 +562,35 @@ export function Office2dProWorkspaceHud({
           onWorkAction={triggerWorkAction}
         />
       )}
+
+      <Office2dMeetingSessionCard
+        session={meetingSession}
+        teammates={state.teammates}
+        inPrivateRoom={inPrivateRoom}
+        timerRunning={state.deadlineTimer.running}
+        timerRemainingSec={state.deadlineTimer.remainingSec}
+        reducedMotion={reducedMotion}
+        onTogglePrivateRoomAndSyncTimer={handleTogglePrivateRoomWithTimerSync}
+        onToggleAgenda={(agendaId) => setMeetingSession((prev) => toggleMeetingAgendaItem(prev, agendaId))}
+        onAddAgenda={(textKo) => setMeetingSession((prev) => addMeetingAgendaItem(prev, textKo))}
+        onToggleSelfHandRaise={() => setMeetingSession((prev) => toggleSelfHandRaise(prev))}
+        onToggleSelfSpeaking={() => setMeetingSession((prev) => toggleSelfSpeaking(prev))}
+        onSelectSpotlightCut={(cutLabel) => {
+          setMeetingSession((prev) => setMeetingSpotlightCut(prev, cutLabel));
+          setState((prev) => ({ ...prev, lastWorkActionNoticeKo: `스포트라이트 대상을 '${cutLabel}'(으)로 선택했어요.` }));
+        }}
+        onToggleSpotlightShare={() => {
+          const nextSharing = !meetingSession.spotlightSharing;
+          setMeetingSession((prev) => toggleMeetingSpotlightShare(prev));
+          setState((prev) => ({
+            ...prev,
+            lastWorkActionNoticeKo: nextSharing
+              ? `'${meetingSession.spotlightCutLabel}' 화면·컷 스포트라이트 공유를 시작했어요.`
+              : "화면·컷 스포트라이트 공유를 멈췄어요.",
+          }));
+        }}
+        onPinDecisionRecap={handlePinMeetingRecap}
+      />
 
       <Office2dProLoungePropsCard
         activePose={state.selfPoseState.pose}

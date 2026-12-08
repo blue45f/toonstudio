@@ -38,6 +38,7 @@ import { ProductionRiskResponseCard } from "./ProductionRiskResponseCard";
 import { ProductionRiskResponseComposer, type ProductionRiskResponseDraftAction } from "./ProductionRiskResponseComposer";
 import { ProductionRiskMultiFilter } from "./ProductionRiskMultiFilter";
 import { ProductionRiskEpisodeView, ProductionRiskMatrixView, ProductionRiskViewSwitcher } from "./ProductionRiskViews";
+import { RiskSeverityHeatmapSvg } from "./ProductionVisualCharts";
 import { parseProductionRiskUrlState } from "./production-risk-url-state";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -69,37 +70,13 @@ type NumericRiskPolicyKey =
 
 const DATE_TIME = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" });
 const CATEGORY_LABELS: Readonly<Record<ProductionRiskCategory, string>> = Object.freeze({
-  story: "스토리",
-  visual: "시각·작화",
-  schedule: "일정",
-  capacity: "인력·작업량",
-  review: "검수",
-  asset: "소재",
-  budget: "예산",
-  rights: "권리·라이선스",
-  contract: "계약·외주",
-  platform: "게시·플랫폼",
-  health: "휴식·연속성",
-  security: "보안",
-  communication: "소통·차단",
-  technical: "기술",
+  story: "스토리", visual: "시각·작화", schedule: "일정", capacity: "인력·작업량", review: "검수", asset: "소재", budget: "예산",
+  rights: "권리·라이선스", contract: "계약·외주", platform: "게시·플랫폼", health: "휴식·연속성", security: "보안", communication: "소통·차단", technical: "기술",
 });
 const STATUS_LABELS: Readonly<Record<ProductionRiskStatus, string>> = Object.freeze({
-  open: "새 위험",
-  monitoring: "관찰 중",
-  mitigating: "대응 중",
-  occurred: "실제 발생",
-  accepted: "위험 수용",
-  resolved: "해결됨",
-  dismissed: "오탐 처리",
-  closed: "종료",
+  open: "새 위험", monitoring: "관찰 중", mitigating: "대응 중", occurred: "실제 발생", accepted: "위험 수용", resolved: "해결됨", dismissed: "오탐 처리", closed: "종료",
 });
-const SEVERITY_LABELS: Readonly<Record<ProductionRiskSeverity, string>> = Object.freeze({
-  watch: "관찰",
-  warning: "주의",
-  high: "높음",
-  critical: "긴급",
-});
+const SEVERITY_LABELS: Readonly<Record<ProductionRiskSeverity, string>> = Object.freeze({ watch: "관찰", warning: "주의", high: "높음", critical: "긴급" });
 const ACTIVE_STATUSES = new Set<ProductionRiskStatus>(["open", "monitoring", "mitigating", "occurred"]);
 
 function formatDate(value: string | null): string {
@@ -805,9 +782,12 @@ export function ProductionRiskWorkspace({
             </p>
             {nextDeadlineRisk ? <p className="mt-2 text-xs leading-5 text-fg-3">가장 먼저 확인할 항목 · {nextDeadlineRisk.title}</p> : null}
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit} onClick={() => void refresh()}><RefreshCw className="size-4" aria-hidden="true" /> 다시 평가</button>
-            <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit} onClick={openCreateRisk}><Plus className="size-4" aria-hidden="true" /> 위험 직접 등록</button>
+          <div className="flex flex-wrap items-center gap-3">
+            <RiskSeverityHeatmapSvg risks={evaluation.risks} />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit} onClick={() => void refresh()}><RefreshCw className="size-4" aria-hidden="true" /> 다시 평가</button>
+              <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit} onClick={openCreateRisk}><Plus className="size-4" aria-hidden="true" /> 위험 직접 등록</button>
+            </div>
           </div>
         </div>
       </section>

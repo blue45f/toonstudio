@@ -214,7 +214,7 @@ export function CrawlerPolicyPage() {
       <Container size="prose" className="py-10 sm:py-14">
         <DocumentReadingProgress />
         <header>
-          <p className="eyebrow text-accent">DATA COLLECTION · {bi("투명성", "TRANSPARENCY")}</p>
+          <p className="eyebrow text-accent">{bi("공개 데이터 수집 · 투명성", "DATA COLLECTION · TRANSPARENCY")}</p>
           <h1 className="mt-2 text-balance font-display text-[clamp(1.8rem,7vw,2.25rem)] font-bold tracking-tight text-fg sm:text-5xl">
             {bi("공개 데이터를 정직하게 연결합니다", "Connecting public data honestly")}
           </h1>

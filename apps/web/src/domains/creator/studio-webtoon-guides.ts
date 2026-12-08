@@ -140,3 +140,120 @@ export function episodeLengthLabel(
   const screens = Math.ceil(totalHeightPx / viewport);
   return { screens, label: `약 ${screens}스크롤 분량`, tier: lengthTier(screens) };
 }
+
+export interface WebtoonMobileViewportFrame {
+  readonly index: number;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly label: string;
+}
+
+/**
+ * 캔버스 폭 기준 9:16 모바일 세로 읽기 뷰포트 프레임 구간을 계산한다.
+ */
+export function webtoonMobileViewportFrames(
+  canvasWidth: number,
+  canvasHeight: number,
+  maxFrames = 16,
+): readonly WebtoonMobileViewportFrame[] {
+  if (!(canvasWidth > 0) || !(canvasHeight > 0)) return [];
+  const frameWidth = Math.min(canvasWidth, Math.round(canvasWidth * 0.94));
+  const frameX = Math.round((canvasWidth - frameWidth) / 2);
+  const frameHeight = Math.max(160, Math.round((frameWidth * 16) / 9));
+  const frames: WebtoonMobileViewportFrame[] = [];
+  for (let y = 0, idx = 0; y < canvasHeight && idx < maxFrames; y += frameHeight, idx += 1) {
+    const clippedHeight = Math.min(frameHeight, canvasHeight - y);
+    if (clippedHeight < 80) break;
+    frames.push({
+      index: idx,
+      x: frameX,
+      y,
+      width: frameWidth,
+      height: clippedHeight,
+      label: `9:16 모바일 #${idx + 1}`,
+    });
+  }
+  return Object.freeze(frames);
+}
+
+export interface WebtoonSmartSliceGuideLine {
+  readonly index: number;
+  readonly y: number;
+  readonly status: "clean" | "obstacle-avoided" | "cut-warning";
+  readonly label: string;
+}
+
+export interface WebtoonGuideObstacleBox {
+  readonly type: string;
+  readonly x?: number;
+  readonly y?: number;
+  readonly width?: number;
+  readonly height?: number;
+  readonly hidden?: boolean;
+}
+
+/**
+ * 말풍선·텍스트·패널 프레임 경계를 피해 캔버스 상에서 실시간 스마트 슬라이스 예상선을 계산한다.
+ */
+export function webtoonSmartSlicePreviewLines(
+  canvasHeight: number,
+  elements: readonly WebtoonGuideObstacleBox[] = [],
+  maxSliceHeight = 1280,
+): readonly WebtoonSmartSliceGuideLine[] {
+  if (!(canvasHeight > maxSliceHeight) || maxSliceHeight < 240) return [];
+  const obstacles = elements
+    .filter(
+      (el): el is WebtoonGuideObstacleBox & { readonly y: number } =>
+        !el.hidden
+        && (el.type === "bubble" || el.type === "text" || el.type === "frame")
+        && typeof el.y === "number"
+        && (el.height ?? 0) > 8,
+    )
+    .map((el) => ({ top: el.y, bottom: el.y + (el.height ?? 0), isBubble: el.type !== "frame" }));
+
+  const minBand = Math.max(240, Math.round(maxSliceHeight * 0.45));
+  const lines: WebtoonSmartSliceGuideLine[] = [];
+  let cursorY = 0;
+  let guard = 0;
+  while (cursorY + maxSliceHeight < canvasHeight && guard < 64) {
+    guard += 1;
+    const idealY = Math.min(canvasHeight - 64, cursorY + maxSliceHeight);
+    const minY = Math.min(idealY, cursorY + minBand);
+    const hitsAt = (y: number) => obstacles.some((o) => o.top - 6 < y && y < o.bottom + 6);
+
+    let chosenY = idealY;
+    let status: WebtoonSmartSliceGuideLine["status"] = "clean";
+    if (hitsAt(idealY)) {
+      let resolved: number | null = null;
+      for (const obs of obstacles) {
+        for (const candidate of [Math.round(obs.top - 10), Math.round(obs.bottom + 10)]) {
+          if (candidate >= minY && candidate <= idealY && !hitsAt(candidate)) {
+            if (resolved === null || candidate > resolved) resolved = candidate;
+          }
+        }
+      }
+      for (let sampleY = idealY; resolved === null && sampleY >= minY; sampleY -= 24) {
+        if (!hitsAt(sampleY)) resolved = sampleY;
+      }
+      if (resolved !== null) {
+        chosenY = resolved;
+        status = "obstacle-avoided";
+      } else {
+        status = "cut-warning";
+      }
+    }
+    if (chosenY <= cursorY) break;
+    lines.push({
+      index: lines.length + 1,
+      y: chosenY,
+      status,
+      label: status === "cut-warning"
+        ? `슬라이스 #${lines.length + 1} (대사 걸침 주의)`
+        : `스마트 슬라이스 #${lines.length + 1}`,
+    });
+    cursorY = chosenY;
+  }
+  return Object.freeze(lines);
+}

@@ -729,7 +729,7 @@ export function StudioCanvasViewportStageHost({
                 gridSize={gridSize}
                 showGrid={!isExporting && showGrid}
                 showWebtoonGuides={!isExporting && showWebtoonGuides}
-                webtoonGuides={webtoonGuides}
+                webtoonGuides={webtoonGuides} elements={elements}
               />
               {renderDrawingPracticeGuide("below-artwork")}
               <Group

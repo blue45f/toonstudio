@@ -11,10 +11,8 @@ import {
   type StudioHistoryJournal,
   type StudioHistoryJournalSidecarEntry,
 } from "../studio-history-journal";
-import {
-  createEmptyStudioWriterRoomDocument,
-  type StudioWriterRoomDocument,
-} from "../studio-writer-room";
+import { createEmptyStudioWriterRoomDocument } from "../writer-room/studio-writer-room-normalize";
+import type { StudioWriterRoomDocument } from "../studio-writer-room";
 
 export type StudioPageHistoryJournal = StudioHistoryJournal<StudioCharacterBible, StudioWriterRoomDocument>;
 export type StudioPageHistorySidecarEntry = StudioHistoryJournalSidecarEntry<StudioCharacterBible, StudioWriterRoomDocument>;

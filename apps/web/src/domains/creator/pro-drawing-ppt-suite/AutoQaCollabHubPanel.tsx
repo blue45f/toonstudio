@@ -3,6 +3,10 @@ import { lazy, Suspense, useId, useState } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
 
+import type {
+  OneLineOrchestratorSession,
+  ResolvedOrchestratorView,
+} from "../oneline-multi-advisor-chain/oneline-orchestrator-engine";
 import { StudioHubCalmTabNavigator } from "./StudioHubCalmTabNavigator";
 
 const LazyAutoQaPixelScannerPanel = lazy(() =>
@@ -90,24 +94,24 @@ const QA_HUB_TABS: readonly {
   { id: "layout", labelKo: "스마트 안전분할·360px·다국어·0-Defect", labelEn: "Safe-Slice · 360px · i18n · 0-Defect" },
   { id: "continuity", labelKo: "컬러 스크립트·설정집 대조", labelEn: "Color Script · Bible Checker" },
   { id: "signoff", labelKo: "7단계 결재선·부분승인·블라인드·SLA", labelEn: "7-Stage Signoff · Blind Link · SLA" },
-  { id: "storySimulpub", labelKo: "인과·리플로우·무결성 예제", labelEn: "Causality · Reflow · Integrity Examples" },
-  { id: "virtualLiving", labelKo: "방·아바타·분위기 물리 예제", labelEn: "Room · Avatar · Atmosphere Examples" },
-  { id: "renderFarmVcs", labelKo: "렌더 일정·컷 병합 메모리 예제", labelEn: "Render Scheduling · Cut Merge Memory Examples" },
-  { id: "movingtoonReels", labelKo: "무빙툰 좌표·비트·자막 문자열 예제", labelEn: "Moving-Toon Coordinates · Beats · Subtitle Examples" },
-  { id: "cinematography", labelKo: "카메라 투영·시선 동선 예제", labelEn: "Camera Projection · Eye-Flow Examples" },
-  { id: "colorScript", labelKo: "색상 대비·색각 변환 예제", labelEn: "Color Contrast · Vision Simulation Examples" },
-  { id: "panelRhythm", labelKo: "컷 높이·여백·읽기 호흡 예제", labelEn: "Panel Size · Gutter · Rhythm Examples" },
-  { id: "mobileReader", labelKo: "모바일 크기·독서 가독성 예제", labelEn: "Mobile Size · Reading Legibility Examples" },
-  { id: "pacingThumbnail", labelKo: "컷 호흡·썸네일 수치 예제", labelEn: "Panel Rhythm · Thumbnail Metric Examples" },
-  { id: "visualPinReview", labelKo: "핀·검수 메모 예제", labelEn: "Pin · Review Note Examples" },
-  { id: "audioCueDirector", labelKo: "대사·배경음·효과음 큐 예제", labelEn: "Dialogue · Music · Sound Cue Examples" },
-  { id: "balloonSfxProposer", labelKo: "말풍선·효과음 배치 예제", labelEn: "Balloon · Sound Effect Placement Examples" },
-  { id: "modelSheetDrift", labelKo: "컷별 설정집 대조 예제", labelEn: "Cut-by-Cut Model Sheet Examples" },
-  { id: "oneLineOrchestrator", labelKo: "한 줄 연출 예제", labelEn: "One-Line Direction Examples" },
-  { id: "scrollPacing", labelKo: "스크롤 컷 호흡 예제", labelEn: "Scroll Pacing Examples" },
-  { id: "distributedTileSync", labelKo: "협업 드로잉 타일 동기화·병합 예제", labelEn: "Collaborative Drawing Tile Sync & Merge Examples" },
-  { id: "loomOfflinePreview", labelKo: "오프라인 복구와 협업 예제", labelEn: "Offline Recovery and Collaboration Example" },
-  { id: "humanInkLedger", labelKo: "작화 출처 원장 예제", labelEn: "Stroke Provenance Ledger Examples" },
+  { id: "storySimulpub", labelKo: "인과·리플로우·연재 검수", labelEn: "Causality · Reflow · Serialization QA" },
+  { id: "virtualLiving", labelKo: "작업실·아바타·분위기 연출", labelEn: "Room · Avatar · Atmosphere Staging" },
+  { id: "renderFarmVcs", labelKo: "렌더 일정·컷 병합 관리", labelEn: "Render Scheduling · Cut Merge History" },
+  { id: "movingtoonReels", labelKo: "무빙툰 좌표·비트·자막", labelEn: "Moving-Toon Coordinates · Beats · Subtitles" },
+  { id: "cinematography", labelKo: "카메라 구도·시선 동선", labelEn: "Camera Projection · Eye-Flow Studio" },
+  { id: "colorScript", labelKo: "색상 대비·색각 접근성", labelEn: "Color Contrast · Vision Simulation" },
+  { id: "panelRhythm", labelKo: "컷 높이·여백·읽기 호흡", labelEn: "Panel Size · Gutter · Rhythm" },
+  { id: "mobileReader", labelKo: "모바일 뷰·독서 가독성", labelEn: "Mobile View · Reading Legibility" },
+  { id: "pacingThumbnail", labelKo: "컷 호흡·썸네일 점검", labelEn: "Panel Rhythm · Thumbnail Audit" },
+  { id: "visualPinReview", labelKo: "핀 메모·시각 검수", labelEn: "Pin Notes · Visual Review" },
+  { id: "audioCueDirector", labelKo: "대사·배경음·효과음 큐", labelEn: "Dialogue · Music · Sound Cues" },
+  { id: "balloonSfxProposer", labelKo: "말풍선·효과음 자리 배치", labelEn: "Balloon · Sound Effect Placement" },
+  { id: "modelSheetDrift", labelKo: "컷별 설정집 대조 검수", labelEn: "Cut-by-Cut Model Sheet Audit" },
+  { id: "oneLineOrchestrator", labelKo: "4대 원라인 연출·적용", labelEn: "One-Line Director Apply" },
+  { id: "scrollPacing", labelKo: "스크롤 컷 호흡 조율", labelEn: "Scroll Pacing Composer" },
+  { id: "distributedTileSync", labelKo: "협업 드로잉 타일 동기화·병합", labelEn: "Collaborative Drawing Tile Sync & Merge" },
+  { id: "loomOfflinePreview", labelKo: "오프라인 복구·협업 동기화", labelEn: "Offline Recovery & Collaboration" },
+  { id: "humanInkLedger", labelKo: "작화 출처·이력 원장", labelEn: "Stroke Provenance Ledger" },
   { id: "shaderWebCodecs", labelKo: "셰이더 준비·영상 인코딩 계획", labelEn: "Shader Preparation and Video Encoding Plans" },
   { id: "aiQaCompliance", labelKo: "7대 AI 검수 · 글로벌 심의 컴플라이언스", labelEn: "7-Axis AI QA & Global Compliance" },
   { id: "webrtcMirrorVoice", labelKo: "WebRTC 라이브 미러 · 음성 연출 디렉터", labelEn: "WebRTC Live Mirror & Voice Director" },
@@ -185,6 +189,16 @@ export function AutoQaCollabHubPanel() {
   const isEn = lang === "en";
   const baseId = useId();
   const [active, setActive] = useState<QaHubTabId>("pixel");
+  const [directorHandoff, setDirectorHandoff] = useState<{
+    readonly recipeLabelKo: string;
+    readonly recipeLabelEn: string;
+    readonly status: OneLineOrchestratorSession["status"];
+    readonly appliedSlotCount: number;
+    readonly shotSummary: string;
+    readonly balloonSummary: string;
+    readonly sfxText: string;
+    readonly exportedJson: string | null;
+  } | null>(null);
 
   return (
     <section
@@ -230,7 +244,76 @@ export function AutoQaCollabHubPanel() {
           {active === "audioCueDirector" ? <LazyStudioWebtoonAudioCuePanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "balloonSfxProposer" ? <LazyStudioBalloonSfxProposerPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "modelSheetDrift" ? <LazyStudioModelSheetDriftCoachPanel locale={isEn ? "en" : "ko"} /> : null}
-          {active === "oneLineOrchestrator" ? <LazyStudioOneLineOrchestratorPanel locale={isEn ? "en" : "ko"} /> : null}
+          {active === "oneLineOrchestrator" ? (
+            <div className="flex flex-col gap-3">
+              <LazyStudioOneLineOrchestratorPanel
+                locale={isEn ? "en" : "ko"}
+                onApplyBundle={(view: ResolvedOrchestratorView, session: OneLineOrchestratorSession) => {
+                  setDirectorHandoff((prev) => ({
+                    recipeLabelKo: view.recipeLabelKo,
+                    recipeLabelEn: view.recipeLabelEn,
+                    status: session.status,
+                    appliedSlotCount: session.appliedSlotCount,
+                    shotSummary: `${view.camera.proposal.titleKo} · ${view.lighting.proposal.rig.keyLight.kelvin}K`,
+                    balloonSummary: view.balloon.proposal.balloons.map((b) => `${b.speakerNameKo}: ${b.text}`).join(" / "),
+                    sfxText: view.balloon.proposal.sfx.text,
+                    exportedJson: prev?.exportedJson ?? null,
+                  }));
+                }}
+                onExportJson={(text: string, session: OneLineOrchestratorSession) => {
+                  setDirectorHandoff((prev) => ({
+                    recipeLabelKo: prev?.recipeLabelKo ?? "4대 연출 번들 JSON",
+                    recipeLabelEn: prev?.recipeLabelEn ?? "Unified bundle JSON",
+                    status: session.status,
+                    appliedSlotCount: session.appliedSlotCount,
+                    shotSummary: prev?.shotSummary ?? (isEn ? "Exported orchestrator bundle" : "전달용 JSON 번들 생성됨"),
+                    balloonSummary: prev?.balloonSummary ?? "",
+                    sfxText: prev?.sfxText ?? "",
+                    exportedJson: text,
+                  }));
+                }}
+              />
+              {directorHandoff ? (
+                <section
+                  data-testid="auto-qa-director-handoff-preview"
+                  aria-live="polite"
+                  className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 text-xs text-fg"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-sm font-semibold [word-break:keep-all]">
+                      {isEn
+                        ? `Director Handoff Ready (${directorHandoff.appliedSlotCount}/4 applied · ${directorHandoff.recipeLabelEn})`
+                        : `전달용 4대 연출 번들 확정 (${directorHandoff.appliedSlotCount}/4 적용 · ${directorHandoff.recipeLabelKo})`}
+                    </strong>
+                    <button
+                      type="button"
+                      className="min-h-11 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-medium text-fg-2 transition-colors duration-150 motion-reduce:transition-none hover:bg-panel"
+                      onClick={() => setDirectorHandoff(null)}
+                    >
+                      {isEn ? "Clear Handoff Preview" : "전달 미리보기 비우기"}
+                    </button>
+                  </div>
+                  <p className="text-fg-2 [word-break:keep-all]">
+                    {isEn ? "Shot & Lighting:" : "카메라·조명:"} {directorHandoff.shotSummary}
+                    {directorHandoff.sfxText ? ` · ${isEn ? "SFX" : "효과음"}: ${directorHandoff.sfxText}` : ""}
+                  </p>
+                  {directorHandoff.balloonSummary ? (
+                    <p className="text-fg-2 [word-break:keep-all]">
+                      {isEn ? "Dialogue Balloons:" : "대사·말풍선:"} {directorHandoff.balloonSummary}
+                    </p>
+                  ) : null}
+                  {directorHandoff.exportedJson ? (
+                    <pre
+                      data-testid="auto-qa-director-handoff-json"
+                      className="max-h-36 overflow-auto overscroll-contain rounded-lg border border-line bg-card p-2 text-[11px] leading-relaxed text-fg-2"
+                    >
+                      {directorHandoff.exportedJson}
+                    </pre>
+                  ) : null}
+                </section>
+              ) : null}
+            </div>
+          ) : null}
           {active === "scrollPacing" ? <LazyStudioScrollPacingComposerPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "distributedTileSync" ? <LazyStudioDistributedCrdtSyncPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "loomOfflinePreview" ? <LazyStudioLoomOfflineCollabPanel locale={isEn ? "en" : "ko"} /> : null}

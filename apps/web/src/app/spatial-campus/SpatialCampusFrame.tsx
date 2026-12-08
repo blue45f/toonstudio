@@ -6,6 +6,7 @@ import { campusSceneObjects, type CampusObject } from "@/shared/lib/spatial-camp
 import { useLocation } from "react-router-dom";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useCreatorExperienceMode } from "@/shared/lib/creator-experience-mode";
+import { useI18n } from "@/shared/lib/i18n-core";
 import { campusDistrict, type CampusBinding, type CampusMode } from "@/shared/lib/spatial-campus/campus-model";
 import { campusDocumentHref, campusSessionStorage, readCampusReturn, writeCampusReturn, CAMPUS_RETURN_TTL, type CampusReturnTarget } from "@/shared/lib/spatial-campus/campus-return";
 import { CampusContext } from "@/shared/components/spatial-campus/campus-context";
@@ -27,6 +28,7 @@ export function SpatialCampusFrame({ binding, route, children }: {
 }) {
   const { pathname, search, key: routeKey } = useLocation();
   const session = useSession();
+  const lang = useI18n((state) => state.lang);
   const owner = session.data?.user.id ?? "local";
   const previousOwner = useRef(owner);
   const [memory, setMemory] = useState<CampusReturnTarget | null>(null);
@@ -154,7 +156,7 @@ export function SpatialCampusFrame({ binding, route, children }: {
   }, [activeDistrictId, mode]);
   const scene = ownsRoom && !readerFocus && mode === "scene" && district ? (
     <CampusSceneBoundary resetKey={district.id} fallback={<CampusSceneRecovery />}>
-      <Suspense fallback={<div className="campus-room-loading" role="status">{district.label.ko} · {district.label.en}</div>}>
+      <Suspense fallback={<div className="campus-room-loading" role="status">{lang.startsWith("en") ? district.label.en : district.label.ko}</div>}>
         <CampusRoom key={district.id} district={district} objects={objects} />
       </Suspense>
     </CampusSceneBoundary>

@@ -82,7 +82,7 @@ describe("StudioBrushDynamicsInputMatrix", () => {
     );
 
     fireEvent.click(screen.getByText("입력원별 반응").closest("summary")!);
-    fireEvent.click(screen.getByText("타원형 펜촉이 향하는 방향").closest("summary")!);
+    fireEvent.click(screen.getByText("납작한 펜촉이 향하는 방향").closest("summary")!);
     fireEvent.click(screen.getByRole("switch", { name: "각도 · 획 무작위 입력 켜기" }));
 
     const connected = onSettingsChange.mock.calls.at(-1)?.[0];
@@ -110,7 +110,7 @@ describe("StudioBrushDynamicsInputMatrix", () => {
     );
 
     fireEvent.click(screen.getByText("입력원별 반응").closest("summary")!);
-    fireEvent.click(screen.getByText("획과 펜촉의 지름").closest("summary")!);
+    fireEvent.click(screen.getByText("선과 펜촉의 지름 크기").closest("summary")!);
     fireEvent.click(screen.getByRole("switch", { name: "굵기 · 속도 입력 켜기" }));
 
     const connected = onSettingsChange.mock.calls.at(-1)?.[0];
@@ -169,8 +169,8 @@ describe("StudioBrushDynamicsInputMatrix", () => {
     );
 
     fireEvent.click(screen.getByText("입력원별 반응").closest("summary")!);
-    fireEvent.click(screen.getByText("겹쳐 쌓이는 색의 양").closest("summary")!);
-    fireEvent.click(screen.getByRole("switch", { name: "유량 · 랜덤 입력 켜기" }));
+    fireEvent.click(screen.getByText("덧칠할수록 쌓이는 색의 진하기").closest("summary")!);
+    fireEvent.click(screen.getByRole("switch", { name: "물감 나오는 양(유량) · 랜덤 입력 켜기" }));
     const enabled = onSettingsChange.mock.calls.at(-1)?.[0];
     expect(enabled.flow.jitter).toEqual({ mode: "multiply", amount: 0.12 });
 
@@ -180,7 +180,7 @@ describe("StudioBrushDynamicsInputMatrix", () => {
         onSettingsChange={onSettingsChange}
       />
     );
-    fireEvent.change(screen.getByLabelText("유량 · 랜덤 입력 변화량"), {
+    fireEvent.change(screen.getByLabelText("물감 나오는 양(유량) · 랜덤 입력 변화량"), {
       target: { value: "0.31" },
     });
     const tuned = onSettingsChange.mock.calls.at(-1)?.[0];
@@ -192,7 +192,7 @@ describe("StudioBrushDynamicsInputMatrix", () => {
         onSettingsChange={onSettingsChange}
       />
     );
-    fireEvent.click(screen.getByRole("switch", { name: "유량 · 랜덤 입력 끄기" }));
+    fireEvent.click(screen.getByRole("switch", { name: "물감 나오는 양(유량) · 랜덤 입력 끄기" }));
     expect(onSettingsChange.mock.calls.at(-1)?.[0].flow.jitter).toBeNull();
   });
 });
@@ -254,14 +254,14 @@ describe("advanced brush material controls", () => {
         onSettingsChange={onSettingsChange}
       />
     );
-    fireEvent.change(screen.getByLabelText("그레인 강도"), {
+    fireEvent.change(screen.getByLabelText("질감 진하기"), {
       target: { value: "0.48" },
     });
     const textured = onSettingsChange.mock.calls.at(-1)?.[0];
     expect(textured.grain).toMatchObject({ space: "stroke-fixed", amount: 0.48 });
   });
 
-  it("edits color jitter (hue, saturation, value) through StudioBrushColorDynamicsControls (CSP 1.10.5)", () => {
+  it("edits color jitter (hue, saturation, value) through StudioBrushColorDynamicsControls", () => {
     const settings = studioBrushDynamicsPresetSettings("ink-particle");
     const onSettingsChange = vi.fn();
     render(
@@ -271,7 +271,7 @@ describe("advanced brush material controls", () => {
       />
     );
 
-    expect(screen.getByText("색상 변화 및 지터 (Color Jitter)")).toBeDefined();
+    expect(screen.getByText("색상 흔들림(지터)")).toBeDefined();
 
     fireEvent.change(screen.getByLabelText("색조 지터 (Hue Jitter)"), {
       target: { value: "45" },

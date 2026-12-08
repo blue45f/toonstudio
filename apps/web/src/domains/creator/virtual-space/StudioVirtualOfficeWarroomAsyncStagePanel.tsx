@@ -1,4 +1,6 @@
+import { CheckCircle2, Leaf, MessageSquare, ShieldCheck, Tv, Video, Vote } from "lucide-react";
 import { useMemo, useState } from "react";
+import { DeskOccupancyGridSvg } from "./VirtualOfficeVisualDiagrams";
 import {
   castWarroomDotVote,
   createDefaultVirtualOfficeWave4State,
@@ -27,7 +29,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
   const [cursorBubbleDraft, setCursorBubbleDraft] = useState<string>("/38컷 역광 그라데이션 레이어 오케이!");
   const [selectedStamp, setSelectedStamp] = useState<FigJamStampKind>("fire-composition");
   const [panelNoticeKo, setPanelNoticeKo] = useState<string>(
-    "Wave 4 (Welo · Claap · Miro · FigJam · Discord · Kosy · Slack) 7대 플랫폼 역공학 기능이 활성화됐어요.",
+    "협업 워룸 · 비동기 컷 리뷰 · 상영 시어터 도구가 활성화됐어요.",
   );
 
   const wave4Coverage = useMemo(() => evaluateWave4WarroomAsyncStageCoverage(), []);
@@ -40,11 +42,10 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
         <div>
           <h3 className="text-sm font-semibold">
-            Wave 4 — 스토리보드 워룸 · 비동기 컷 비디오 핀 · Go-Live 시어터 · 바이오필릭 네이버후드
+            협업 워룸 · 비동기 컷 리뷰 · 상영 시어터
           </h3>
           <p className="text-xs text-fg-2">
-            누적 {wave4Coverage.totalCumulativePlatformsAcrossAllWaves}대 플랫폼 REA 전수 역공학 내재화 (Wave 4{" "}
-            {wave4Coverage.totalWave4Platforms}/{wave4Coverage.totalWave4Platforms} 완료)
+            스토리보드 워룸 · 비동기 컷 핀 · Go-Live 시어터 · 바이오필릭 네이버후드 ({wave4Coverage.totalWave4Platforms}/{wave4Coverage.totalWave4Platforms} 활성 · 누적 {wave4Coverage.totalCumulativePlatformsAcrossAllWaves}종 통합)
           </p>
         </div>
         <span
@@ -56,12 +57,22 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
           {panelNoticeKo}
         </span>
       </header>
+      <DeskOccupancyGridSvg
+        rooms={wave4State.neighborhoods.map((zone) => ({
+          id: zone.zoneId,
+          label: zone.nameKo,
+          occupied: zone.activeMemberCount,
+          capacity: Math.max(4, zone.activeMemberCount + 2),
+          locked: zone.autoBoundaryLocked,
+        }))}
+      />
 
       <div className="grid gap-3 md:grid-cols-2">
         {/* 1. Welo Neighborhood Zones & Visitor Pass */}
         <section className="space-y-2.5 rounded-lg border border-line bg-card p-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-semibold">
+            <h4 className="inline-flex items-center gap-1.5 text-xs font-semibold">
+              <ShieldCheck className="size-3.5 text-accent" aria-hidden="true" />
               Welo 네이버후드 자동 방음 경계 & 외부 게스트 패스
             </h4>
             <span className="rounded border border-line bg-panel px-2 py-0.5 text-xs">
@@ -111,7 +122,8 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
 
         {/* 2. Claap Async Video Cut Pin Threads */}
         <section className="space-y-2.5 rounded-lg border border-line bg-card p-3">
-          <h4 className="text-xs font-semibold">
+          <h4 className="inline-flex items-center gap-1.5 text-xs font-semibold">
+            <Video className="size-3.5 text-cool" aria-hidden="true" />
             Claap 원고 컷 좌표 비동기 비디오 클립 핀 & 승인 결재
           </h4>
           <ul className="space-y-2 text-xs">
@@ -166,7 +178,8 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
         {/* 3. Miro Storyboard War-Room & Dot Voting */}
         <section className="space-y-2.5 rounded-lg border border-line bg-card p-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-semibold">
+            <h4 className="inline-flex items-center gap-1.5 text-xs font-semibold">
+              <Vote className="size-3.5 text-accent" aria-hidden="true" />
               Miro 스토리보드 워룸 · 총괄 PD 뷰포트 동기화 & 닷 보팅
             </h4>
             <span className="rounded border border-line bg-panel px-2 py-0.5 text-xs tabular-nums">
@@ -230,7 +243,8 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
         {/* 4. FigJam Multiplayer Cursor Chat & High-Five Physics */}
         <section className="space-y-2.5 rounded-lg border border-line bg-card p-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-semibold">
+            <h4 className="inline-flex items-center gap-1.5 text-xs font-semibold">
+              <MessageSquare className="size-3.5 text-good" aria-hidden="true" />
               FigJam 멀티플레이어 커서 챗(/) · 스탬프 휠 · 하이파이브 물리
             </h4>
             <span className="rounded border border-line bg-panel px-2 py-0.5 text-xs">
@@ -297,7 +311,8 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
         {/* 5. Discord Stage & Go-Live Multi-Stream Theater */}
         <section className="space-y-2.5 rounded-lg border border-line bg-card p-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-semibold">
+            <h4 className="inline-flex items-center gap-1.5 text-xs font-semibold">
+              <Tv className="size-3.5 text-cool" aria-hidden="true" />
               Discord Go-Live 4K60 작화 방송 그리드 & 스테이지 손들기 큐
             </h4>
             <span className="rounded border border-line bg-panel px-2 py-0.5 text-xs">
@@ -355,7 +370,8 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
 
         {/* 6. Kosy Biophilic Habitat & Slack Thread Huddle Sidecar */}
         <section className="space-y-2.5 rounded-lg border border-line bg-card p-3">
-          <h4 className="text-xs font-semibold">
+          <h4 className="inline-flex items-center gap-1.5 text-xs font-semibold">
+            <Leaf className="size-3.5 text-good" aria-hidden="true" />
             Kosy 바이오필릭 환경 웰니스 & Slack 스레드 허들 캔버스 사이드카
           </h4>
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -435,10 +451,10 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
         </section>
       </div>
 
-      {/* Wave 4 REA Evidence Summary Table */}
       <section className="rounded-lg border border-line bg-card p-3">
-        <h4 className="mb-2 text-xs font-semibold">
-          Wave 4 REA 정적·동적 역공학 증거 체인 (총 35대 플랫폼 전수 검증)
+        <h4 className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold">
+          <CheckCircle2 className="size-3.5 text-good" aria-hidden="true" />
+          협업 모듈 연동·동작 검증 현황 (총 {wave4Coverage.totalCumulativePlatformsAcrossAllWaves}종 통합)
         </h4>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {WAVE4_VIRTUAL_OFFICE_REA_EVIDENCE_CATALOG.map((entry) => (

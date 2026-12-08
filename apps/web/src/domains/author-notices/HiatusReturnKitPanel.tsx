@@ -229,7 +229,22 @@ export function HiatusReturnKitPanel({
 
       {kit ? (
         <div className="mt-4 rounded-xl bg-panel/60 p-4">
-          <p className="text-sm text-fg-2" role="status">
+          <svg viewBox="0 0 380 56" className="mb-3 h-auto w-full max-w-md text-fg-2" aria-hidden="true">
+            <line x1="36" y1="22" x2="344" y2="22" stroke="currentColor" strokeOpacity="0.28" strokeWidth="2" />
+            <line x1="36" y1="22" x2="190" y2="22" className="text-accent" stroke="currentColor" strokeWidth="2.5" />
+            {[
+              { x: 36, label: t("휴재 시작", "Start"), sub: startsOn || todayKey, active: true },
+              { x: 190, label: t(`${weeks}주 재충전`, `${weeks}w Break`), sub: t("공지·리캡 준비", "Prep"), active: true },
+              { x: 344, label: t("복귀일", "Return"), sub: formatKoreanDateLabel(kit.resumeOn), active: false },
+            ].map((node) => (
+              <g key={node.x} className={node.active ? "text-accent" : "text-fg-2"}>
+                <circle cx={node.x} cy="22" r="6.5" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1.8" />
+                <text x={node.x} y="10" textAnchor="middle" fill="currentColor" fontSize="9.5" fontWeight="700">{node.label}</text>
+                <text x={node.x} y="44" textAnchor="middle" fill="currentColor" fontSize="9">{node.sub}</text>
+              </g>
+            ))}
+          </svg>
+          <p className="text-sm text-fg-2 [word-break:keep-all]" role="status">
             {t(
               `복귀 예정일: ${formatKoreanDateLabel(kit.resumeOn)} · 배너 문구: ${kit.bannerText}`,
               `Return date: ${kit.resumeOn} · Banner: ${kit.bannerText}`,

@@ -52,7 +52,7 @@ describe("StudioFrameAnimationPanel 내보내기 포맷 선택", () => {
 
     expect(screen.getByLabelText("포맷")).toHaveProperty("value", "webm");
     expect(screen.getByLabelText("반복 횟수")).toBeTruthy();
-    expect(screen.queryByLabelText(/디더링/u)).toBeNull();
+    expect(screen.queryByLabelText(/색상 점묘 보정/u)).toBeNull();
     expect(screen.queryByLabelText("투명 배경으로 내보내기")).toBeNull();
     expect(screen.getByRole("button", { name: "영상 내보내기" })).toBeTruthy();
     // jsdom에는 MediaRecorder가 없다 — WebM 미지원 안내가 GIF/APNG 대안을 알려준다.
@@ -65,7 +65,7 @@ describe("StudioFrameAnimationPanel 내보내기 포맷 선택", () => {
 
     fireEvent.change(screen.getByLabelText("포맷"), { target: { value: "gif" } });
 
-    expect(screen.getByLabelText(/디더링/u)).toBeTruthy();
+    expect(screen.getByLabelText(/색상 점묘 보정/u)).toBeTruthy();
     expect(screen.getByLabelText("투명 배경으로 내보내기")).toBeTruthy();
     expect(screen.queryByLabelText("반복 횟수")).toBeNull();
     expect(screen.getByText(/무한 반복으로 저장돼요/u)).toBeTruthy();
@@ -83,7 +83,7 @@ describe("StudioFrameAnimationPanel 내보내기 포맷 선택", () => {
 
     fireEvent.change(screen.getByLabelText("포맷"), { target: { value: "apng" } });
 
-    expect(screen.queryByLabelText(/디더링/u)).toBeNull();
+    expect(screen.queryByLabelText(/색상 점묘 보정/u)).toBeNull();
     expect(screen.getByLabelText("투명 배경으로 내보내기")).toBeTruthy();
     expect(screen.getByRole("button", { name: "APNG 내보내기" })).toBeTruthy();
     expect(screen.getByText(/무한 반복으로 저장돼요/u)).toBeTruthy();

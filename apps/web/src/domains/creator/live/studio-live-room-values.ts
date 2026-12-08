@@ -2,6 +2,7 @@ import type {
   StudioLiveCursorPayload,
   StudioLiveLockLease as StudioLiveLock,
   StudioLiveParticipant,
+  StudioLiveViewportState,
 } from "./studio-live-collaboration-protocol";
 
 export interface StudioLiveGesturePreviewInboundWindow {
@@ -34,5 +35,19 @@ export function copyCursor(cursor: StudioLiveCursorPayload): StudioLiveCursorPay
 
 export function lockPriority(lock: Pick<StudioLiveLock, "claimId" | "owner">): string {
   return `${lock.claimId}\u0000${lock.owner.sessionId}`;
+}
+
+export function studioLiveViewportsEqual(
+  left: StudioLiveViewportState | undefined,
+  right: StudioLiveViewportState | undefined,
+): boolean {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  return (
+    Math.abs(left.zoom - right.zoom) < 0.001 &&
+    Math.abs(left.scrollTop - right.scrollTop) < 0.5 &&
+    Math.abs(left.panX - right.panX) < 0.5 &&
+    Math.abs(left.panY - right.panY) < 0.5
+  );
 }
 

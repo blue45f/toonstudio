@@ -74,4 +74,13 @@ describe("함께 걷기 상태 칩", () => {
     fireEvent.click(chip);
     expect(actions.onStopLeading).toHaveBeenCalledOnce();
   });
+
+  it("따라가기 중 시점 동기화 토글을 누르면 syncCamera 설정을 바꾼다", () => {
+    const actions = handlers();
+    render(<SpaceFollowStatus followingName="Bob" followedByName={null} config={DEFAULT_STUDIO_FOLLOW_CONFIG} {...actions} />);
+    const syncBtn = screen.getByRole("button", { name: "시점 동기화" });
+    expect(syncBtn.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(syncBtn);
+    expect(actions.onConfig).toHaveBeenLastCalledWith({ syncCamera: true });
+  });
 });

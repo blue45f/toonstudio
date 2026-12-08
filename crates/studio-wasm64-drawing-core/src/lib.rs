@@ -74,6 +74,8 @@ pub mod vector_path_kernel;
 pub mod vector_psd_tile_kernel;
 #[cfg(feature = "virtual-3d-physics")]
 pub mod virtual_3d_physics_kernel;
+#[cfg(feature = "virtual-3d-physics")]
+pub mod virtual_space_sim_kernel;
 pub mod wasm_ffi;
 #[cfg(feature = "extended-suite")]
 pub mod webtoon_slicer_dedup_kernel;
@@ -253,10 +255,28 @@ pub use virtual_3d_physics_kernel::{
     FOLEY_TARGET_LUFS, HAND_FINGER_COUNT, HAND_TOTAL_JOINTS,
 };
 #[cfg(feature = "virtual-3d-physics")]
+pub use virtual_space_sim_kernel::{
+    batch_transform_and_obb_3d, eval_spatial_audio_occlusion_2d, interpolate_stroke_catmull_rom_2d,
+    segment_intersects_wall_slab_2d, solve_multi_actor_stage_aabb_3d, spatial_hash_hit_test_2d,
+    step_npc_crowd_steering_soa, step_office2d_physics_soa, MultiActorStageSolveStats,
+    NpcCrowdSteerParams, Office2dPhysicsParams, Office2dPhysicsStats, RingSlabPool,
+    SpatialAudioEvalParams, AUDIO_PEER_IN_STRIDE, AUDIO_PEER_OUT_STRIDE, AUDIO_WALL_STRIDE,
+    BATCH_HALF_EXTENTS_STRIDE, BATCH_MAT4_OUT_STRIDE, BATCH_TRS_IN_STRIDE, NPC_STEER_PARAM_LEN,
+    NPC_STEER_STRIDE, OBSTACLE_AABB_STRIDE, OFFICE2D_BODY_STRIDE, OFFICE2D_WALL_STRIDE,
+    RING_SLAB_CAPACITY_BYTES, STAGE_ACTOR_3D_STRIDE, STAGE_PROP_3D_STRIDE,
+};
+#[cfg(feature = "virtual-3d-physics")]
 pub use wasm_ffi::{
-    wasm_render_foley_biquad_block, wasm_solve_finger_fabrik_chain,
-    wasm_step_verlet_spring_chains_soa, FABRIK_FINGER_FFI_PARAM_COUNT, FOLEY_DSP_FFI_PARAM_COUNT,
-    FOLEY_DSP_FFI_STATE_LEN, VERLET_SPRING_FFI_PARAM_COUNT,
+    wasm_alloc_slab, wasm_batch_bone_transform_obb_3d, wasm_eval_spatial_audio_occlusion_2d,
+    wasm_interpolate_stroke_path_2d, wasm_render_foley_biquad_block, wasm_reset_slab_arena,
+    wasm_slab_arena_used_bytes, wasm_solve_finger_fabrik_chain,
+    wasm_solve_multi_actor_stage_aabb_3d, wasm_spatial_hash_hit_test_2d,
+    wasm_step_office2d_physics_soa, wasm_step_verlet_spring_chains_soa,
+    wasm_step_virtual_space_npc_steering, wasm_virtual_space_sim_capabilities,
+    FABRIK_FINGER_FFI_PARAM_COUNT, FOLEY_DSP_FFI_PARAM_COUNT, FOLEY_DSP_FFI_STATE_LEN,
+    NPC_STEER_FFI_PARAM_LEN, OFFICE2D_PHYSICS_FFI_PARAM_LEN, OFFICE2D_PHYSICS_FFI_STATS_LEN,
+    SPATIAL_AUDIO_FFI_PARAM_LEN, STAGE_3D_FFI_STATS_LEN, VERLET_SPRING_FFI_PARAM_COUNT,
+    WASM_VIRTUAL_SPACE_SIM_CAPABILITIES,
 };
 #[cfg(feature = "pro-raster-tools")]
 pub use color_halftone_kernel::{

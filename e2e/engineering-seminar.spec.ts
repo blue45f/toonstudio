@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { PRODUCT_TOUR, productTourChapterById, type ProductTourChapterId } from "../apps/web/src/domains/marketing/product-tour-content";
+
 import { expect, test } from "./fixtures/non-studio-test";
 
 import type { Locator, Page } from "@playwright/test";
@@ -173,14 +175,18 @@ async function serveCompleteMediaWithoutRanges(page: Page): Promise<void> {
   });
 }
 
+function tourChapterIndex(id: ProductTourChapterId): number {
+  return PRODUCT_TOUR.chapters.indexOf(productTourChapterById(id));
+}
+
 async function expectTourSynchronized(page: Page, start: number): Promise<void> {
-  await expect.poll(async () => page.locator(".product-tour-player").evaluate((section, target) => {
+  await expect.poll(async () => page.locator(".product-tour-player").evaluate((section, { target, fps }) => {
     const frame = Number(section.getAttribute("data-current-frame"));
-    const time = frame / 30;
+    const time = frame / fps;
     const audio = Array.from(section.querySelectorAll("audio"));
     return time >= target && time < target + 25 && audio.length === 2 && audio.every((media) =>
       media.currentSrc.startsWith("blob:") && !media.paused && media.readyState >= 3 && !media.seeking && Math.abs(media.currentTime - time) < 0.8);
-  }, start)).toBe(true);
+  }, { target: start, fps: PRODUCT_TOUR.fps })).toBe(true);
 }
 
 test("Range 없는 CDN에서 최초 중간 재생·앞뒤·연속 탐색의 화면과 음성을 맞춘다", async ({ page }) => {
@@ -193,15 +199,19 @@ test("Range 없는 CDN에서 최초 중간 재생·앞뒤·연속 탐색의 화�
   await expect(page.locator("[data-player-engine=remotion]")).toHaveAttribute("data-player-muted", "false");
   await expect.poll(async () => page.locator(".product-tour-player audio").evaluateAll((elements) => elements.length === 2 && elements.every((element) => !(element as HTMLAudioElement).muted && (element as HTMLAudioElement).volume > 0))).toBe(true);
   const chapters = page.locator(".product-tour-player__chapter > button");
-  await chapters.nth(2).click(); await expectTourSynchronized(page, 108);
-  await chapters.nth(7).click(); await expectTourSynchronized(page, 420);
-  await chapters.evaluateAll((buttons) => {
-    for (const index of [4, 1, 5, 2]) (buttons[index] as HTMLButtonElement).click();
-  });
-  await expectTourSynchronized(page, 108);
+  const drawStart = productTourChapterById("draw").start;
+  await chapters.nth(tourChapterIndex("draw")).click();
+  await expectTourSynchronized(page, drawStart);
+  await chapters.nth(tourChapterIndex("production")).click();
+  await expectTourSynchronized(page, productTourChapterById("production").start);
+  await chapters.evaluateAll((buttons, indices) => {
+    for (const index of indices) (buttons[index] as HTMLButtonElement).click();
+  }, [tourChapterIndex("three-d"), tourChapterIndex("plan"), tourChapterIndex("space"), tourChapterIndex("draw")]);
+  await expectTourSynchronized(page, drawStart);
   await page.screenshot({ path: test.info().outputPath("tour-remotion-synchronized.png") });
   await page.getByRole("button", { name: "Pause video", exact: true }).click();
   await expect.poll(async () => page.locator(".product-tour-player audio").evaluateAll((audio) => audio.every((element) => (element as HTMLAudioElement).paused))).toBe(true);
+  await page.locator("summary").filter({ hasText: "소리·음성 설정" }).click();
   await page.getByRole("button", { name: "호환 재생", exact: true }).click();
   await expect(page.locator('[data-player-engine="mp4"]')).toBeVisible();
   await expect(page.locator(".product-tour-player__poster")).toBeVisible();
@@ -213,10 +223,12 @@ test("호환 MP4는 요청한 중간 위치·빠른 역방향 탐색·일시정�
   await page.locator(".product-tour-player__poster").click();
   const video = page.locator(".product-tour-player video");
   await expect.poll(async () => video.evaluate((media: HTMLVideoElement) => !media.paused && media.currentTime >= 228 && media.currentTime < 250 && media.readyState >= 3)).toBe(true);
-  await page.locator(".product-tour-player__chapter > button").evaluateAll((buttons) => {
-    for (const index of [7, 4, 1]) (buttons[index] as HTMLButtonElement).click();
-  });
-  await expect.poll(async () => video.evaluate((media: HTMLVideoElement) => !media.paused && media.currentTime >= 48 && media.currentTime < 70 && !media.seeking)).toBe(true);
+  await page.locator(".product-tour-player__chapter > button").evaluateAll((buttons, indices) => {
+    for (const index of indices) (buttons[index] as HTMLButtonElement).click();
+  }, [tourChapterIndex("production"), tourChapterIndex("three-d"), tourChapterIndex("plan")]);
+  await expect.poll(async () => video.evaluate((media: HTMLVideoElement, start) =>
+    !media.paused && media.currentTime >= start && media.currentTime < start + 22 && !media.seeking,
+  productTourChapterById("plan").start)).toBe(true);
   await video.focus(); await page.keyboard.press("Space");
   await expect.poll(async () => video.evaluate((media: HTMLVideoElement) => media.paused)).toBe(true);
   const before = await video.evaluate((media: HTMLVideoElement) => media.currentTime);

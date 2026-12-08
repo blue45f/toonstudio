@@ -81,15 +81,12 @@ export function VersionSharePage() {
   const bt = useBilingual("VersionSharePage");
   const { token } = useParams<{ token: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [panelFilter, setPanelFilter] = useState<VersionSharePanelFilter>(() =>
-    parseVersionSharePanelParam(searchParams.get("panel")),
-  );
+  const panelFilter = parseVersionSharePanelParam(searchParams.get("panel"));
   const [state, setState] = useState<PageState>({ kind: "loading" });
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const selectPanelFilter = (nextPanel: VersionSharePanelFilter) => {
-    setPanelFilter(nextPanel);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);

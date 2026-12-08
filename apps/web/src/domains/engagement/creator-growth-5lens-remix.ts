@@ -392,10 +392,10 @@ export function buildGrowthFiveLensAnalysis(
   const recommendedLens = lenses[roi.lensIndex] ?? lenses[0]!;
   const highestRoiRecommendation = isKo
     ? !sampleSufficient
-      ? `최고 ROI 추천: ${recommendedLens.labelKo} — ${neededTag} (${minVariantSample.toLocaleString("ko-KR")}/${experiment.minimumSample.toLocaleString("ko-KR")}회). 최소 표본 확보 전 경량 단일 변수로 조건을 고정하세요.`
+      ? `가장 효과 큰 추천: ${recommendedLens.labelKo} — ${neededTag} (${minVariantSample.toLocaleString("ko-KR")}/${experiment.minimumSample.toLocaleString("ko-KR")}회). 최소 표본 확보 전 한 가지 요소만 바꿔 조건을 유지해 보세요.`
       : assessment.state === "directional" && leader
-        ? `최고 ROI 추천: ${recommendedLens.labelKo} — ${leader.label} 방향성 우세(${formatPct(leader.primaryRate, "ko")})를 보존하며 ${bottleneckLabel} 구간을 다음 검증 대상으로 좁히세요.`
-        : `최고 ROI 추천: ${recommendedLens.labelKo} — 실측 병목(${bottleneckLabel})에서 표본 차이를 벌릴 수 있는 ${stageInfo.labelKo} 변형부터 우선 검증하세요.`
+        ? `가장 효과 큰 추천: ${recommendedLens.labelKo} — ${leader.label}의 우세(${formatPct(leader.primaryRate, "ko")})를 유지하면서 ${bottleneckLabel} 구간을 다음 검증 대상으로 좁혀 보세요.`
+        : `가장 효과 큰 추천: ${recommendedLens.labelKo} — 이탈이 큰 ${bottleneckLabel} 구간에서 차이를 벌릴 ${stageInfo.labelKo} 변형부터 먼저 확인해 보세요.`
     : !sampleSufficient
       ? `Highest-ROI lens: ${recommendedLens.labelEn} — ${neededTag} (${minVariantSample.toLocaleString("en-US")}/${experiment.minimumSample.toLocaleString("en-US")}). Keep one low-effort edit stable until minimum sample completes.`
       : assessment.state === "directional" && leader

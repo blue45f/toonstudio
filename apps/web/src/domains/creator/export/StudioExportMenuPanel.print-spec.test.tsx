@@ -78,7 +78,7 @@ describe("PDF 인쇄 스펙 연결", () => {
     const toggle = screen.getByTestId("export-print-spec-enabled") as HTMLInputElement;
     expect(toggle.checked).toBe(false);
     expect(screen.queryByTestId("export-print-spec-bleed")).toBeNull();
-    expect(screen.queryByText(/ICC 프로파일 기반 색관리가 아니에요/u)).toBeNull();
+    expect(screen.queryByText(/ICC 색관리·총잉크량\(TAC\) 제한·도트 게인 보정을 적용하지 않은 기본 변환/u)).toBeNull();
   });
 
   it("스펙을 끈 채 PDF를 내보내면 print 옵션이 아예 실리지 않는다 — 기본 경로 불변", async () => {
@@ -128,8 +128,8 @@ describe("PDF 인쇄 스펙 연결", () => {
   it("켰을 때만 정직한 한계 도움말이 보인다", () => {
     renderExpandedExportPanel(<StudioExportMenuPanel {...panelProps()} />);
     fireEvent.click(screen.getByTestId("export-print-spec-enabled"));
-    expect(screen.getByText(/ICC 프로파일 기반 색관리가 아니에요/u)).toBeTruthy();
-    expect(screen.getByText(/재단보다 큰 원본이 없으면 진짜 도련이/u)).toBeTruthy();
+    expect(screen.getByText(/ICC 색관리·총잉크량\(TAC\) 제한·도트 게인 보정을 적용하지 않은 기본 변환/u)).toBeTruthy();
+    expect(screen.getByText(/배경 그림을 재단선 밖까지 여유 있게 채워/u)).toBeTruthy();
     expect(screen.getByText(/모든 페이지 크기가 같아야 하며/u)).toBeTruthy();
   });
 

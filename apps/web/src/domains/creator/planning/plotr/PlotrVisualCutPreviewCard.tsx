@@ -12,9 +12,11 @@ import {
   type PlotrCharacterBibleProfile,
 } from "./plotr-character-sheet-model";
 import {
-  PLOTR_CAMERA_FRAMING_ORDER,
+  CameraFramingVisualCards,
+  LightingMoodVisualCards,
+} from "./StoryVisualControlCards";
+import {
   PLOTR_CAMERA_FRAMING_PRESETS,
-  PLOTR_LIGHTING_MOOD_ORDER,
   PLOTR_LIGHTING_MOOD_PRESETS,
   inferCutCameraFraming,
   inferCutLightingMood,
@@ -35,9 +37,6 @@ export interface PlotrVisualCutPreviewCardProps {
   readonly onChangeFraming: (cutId: string, framing: PlotrCameraFramingId) => void;
   readonly onChangeLightingMood: (cutId: string, mood: PlotrLightingMoodId) => void;
 }
-
-const PILL_BTN =
-  "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 function sanitizeSvgId(raw: string): string {
   return raw.replace(/[^A-Za-z0-9_-]/gu, "-");
@@ -549,72 +548,52 @@ export function PlotrVisualCutPreviewCard({
         </svg>
       </div>
 
-      {/* 원클릭 구도 전환 4종 + 조명 무드 전환 4종 */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <div
-          role="group"
-          aria-label={`${cut.sceneTitle} 카메라 구도 전환`}
-          className="flex flex-wrap items-center gap-1"
-        >
-          <span className="inline-flex items-center gap-1 pr-1 text-xs font-semibold text-fg-3">
+      {/* 원클릭 구도 비주얼 카드 4종 + 조명 무드 스와치 카드 4종 */}
+      {cut.durationSec !== undefined || cut.cameraMoveCue || cut.subtitleTimingLabel ? (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-fg-2 tabular-nums">
+          {cut.durationSec !== undefined ? (
+            <span className="rounded-md border border-line bg-panel px-2 py-0.5 font-semibold text-fg">
+              {cut.durationSec}초
+            </span>
+          ) : null}
+          {cut.subtitleTimingLabel ? (
+            <span className="rounded-md border border-line bg-panel px-2 py-0.5">
+              자막 {cut.subtitleTimingLabel}
+            </span>
+          ) : null}
+          {cut.cameraMoveCue ? (
+            <span className="rounded-md border border-accent/35 bg-accent-soft px-2 py-0.5 font-semibold text-accent">
+              {cut.cameraMoveCue}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-3">
             <Camera className="size-3.5" aria-hidden="true" />
             <span>구도</span>
           </span>
-          {PLOTR_CAMERA_FRAMING_ORDER.map((framingId) => {
-            const active = framing === framingId;
-            return (
-              <button
-                key={framingId}
-                type="button"
-                aria-pressed={active}
-                data-testid={`plotr-cut-framing-${cut.id}-${framingId}`}
-                onClick={() => onChangeFraming(cut.id, framingId)}
-                className={`${PILL_BTN} ${
-                  active
-                    ? "plotr-pill-active border-accent bg-accent text-on-accent"
-                    : "border-line bg-panel text-fg-2 hover:text-fg"
-                }`}
-              >
-                {PLOTR_CAMERA_FRAMING_PRESETS[framingId].labelKo}
-              </button>
-            );
-          })}
+          <CameraFramingVisualCards
+            cutId={cut.id}
+            sceneTitle={cut.sceneTitle}
+            activeFraming={framing}
+            onSelect={(framingId) => onChangeFraming(cut.id, framingId)}
+          />
         </div>
 
-        <div
-          role="group"
-          aria-label={`${cut.sceneTitle} 조명 무드 전환`}
-          className="flex flex-wrap items-center gap-1"
-        >
-          <span className="inline-flex items-center gap-1 pr-1 text-xs font-semibold text-fg-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-3">
             <SunMedium className="size-3.5" aria-hidden="true" />
             <span>조명</span>
           </span>
-          {PLOTR_LIGHTING_MOOD_ORDER.map((id) => {
-            const active = moodId === id;
-            const m = PLOTR_LIGHTING_MOOD_PRESETS[id];
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={active}
-                data-testid={`plotr-cut-mood-${cut.id}-${id}`}
-                onClick={() => onChangeLightingMood(cut.id, id)}
-                className={`${PILL_BTN} ${
-                  active
-                    ? "plotr-pill-active border-accent bg-accent-soft text-accent"
-                    : "border-line bg-panel text-fg-2 hover:text-fg"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: m.accentOklch }}
-                />
-                <span>{m.labelKo}</span>
-              </button>
-            );
-          })}
+          <LightingMoodVisualCards
+            cutId={cut.id}
+            sceneTitle={cut.sceneTitle}
+            activeMood={moodId}
+            onSelect={(id) => onChangeLightingMood(cut.id, id)}
+          />
         </div>
       </div>
     </div>

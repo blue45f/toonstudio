@@ -88,12 +88,12 @@ describe("창작 화면 a11y 계약", () => {
 
   it("패널 칩/레인지/회독은 24px 시각 타깃과 판독 가능한 폰트를 유지한다", () => {
     const panelUi = readGuarded("studio-panel-ui.tsx");
-    // 칩: 최소 높이 24px + 0.72rem 라벨
+    // 칩: 최소 높이 24px + 12px(text-xs) / 0.72rem 이상 라벨
     expect(panelUi).toMatch(/PANEL_CHIP_CLASS =\s*\n?\s*"[^"]*min-h-6[^"]*"/);
-    expect(panelUi).toMatch(/PANEL_CHIP_CLASS =\s*\n?\s*"[^"]*text-\[0\.72rem\][^"]*"/);
+    expect(panelUi).toMatch(/PANEL_CHIP_CLASS =\s*\n?\s*"[^"]*(?:text-\[0\.72rem\]|text-xs)[^"]*"/);
     expect(panelUi).toMatch(/PANEL_SWATCH_CHIP_CLASS =\s*\n?\s*"[^"]*min-h-6[^"]*"/);
-    // 슬라이더 회독(readout): 0.72rem 이상
-    expect(panelUi).toMatch(/PANEL_READOUT_CLASS =\s*\n?\s*"[^"]*text-\[0\.72rem\][^"]*"/);
+    // 슬라이더 회독(readout): 12px(text-xs) / 0.72rem 이상
+    expect(panelUi).toMatch(/PANEL_READOUT_CLASS =\s*\n?\s*"[^"]*(?:text-\[0\.72rem\]|text-xs)[^"]*"/);
     // 터치 기기 레인지 슬라이더: WCAG 권장 44px(h-11) 조작 타깃
     expect(panelUi).toContain("pointer-coarse:h-11");
   });

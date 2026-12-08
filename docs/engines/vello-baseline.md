@@ -76,7 +76,7 @@ CPU/GPU별 잠긴 패키지 목록, feature, 생성 JS/WASM/타입 파일 해시
   `GPUTexture`로 반환한다. 제품 hot path CPU readback은 없다.
 - strict Vello SVG subset 밖의 안전한 filter/mask/text/Lottie는 사전 선택된 ThorVG 전문
   provider가 맡을 수 있지만, ThorVG 역시 문서 권위나 실패 후 대체 엔진이 아니다.
-- `THIRD_PARTY_INVENTORY.json`은 CPU 88개, GPU 147개 외부 Rust crate와 exact license
+- `THIRD_PARTY_INVENTORY.json`은 CPU 89개, GPU 147개 외부 Rust crate와 exact license
   bundle을 고정하고 `scripts/generate-third-party-notices.mjs --check`가 이를 검증한다.
 
 ### 의존성 업데이트의 검증 경계

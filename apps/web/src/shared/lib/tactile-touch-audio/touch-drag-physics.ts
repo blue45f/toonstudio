@@ -62,11 +62,8 @@ function defaultAudioContext(): AudioContext | null {
 }
 
 export function createTactileAudioSynthesizer(options: { readonly enabled?: boolean; readonly ignoreReducedMotion?: boolean; readonly throttleMs?: number; readonly createContext?: () => AudioContext | null } = {}): TactileAudioSynthesizer {
-  let enabled = options.enabled ?? false;
-  let ctx: AudioContext | null = null;
-  let lastPlayedAt = -Infinity;
-  const throttleMs = options.throttleMs ?? 35;
-  const makeCtx = options.createContext ?? defaultAudioContext;
+  let enabled = options.enabled ?? false, ctx: AudioContext | null = null, lastPlayedAt = -Infinity, warmTimer: ReturnType<typeof setTimeout> | null = null;
+  const throttleMs = options.throttleMs ?? 35, deferCold = options.createContext === undefined, makeCtx = options.createContext ?? defaultAudioContext;
 
   return {
     isEnabled: () => enabled,
@@ -75,31 +72,28 @@ export function createTactileAudioSynthesizer(options: { readonly enabled?: bool
       if (!(playOpts?.force ?? enabled) || (!options.ignoreReducedMotion && prefersReducedMotion())) return false;
       const nowMs = Date.now();
       if (nowMs - lastPlayedAt < throttleMs) return false;
+      if (!ctx && deferCold) {
+        if (warmTimer === null && typeof window !== "undefined") warmTimer = globalThis.setTimeout(() => { warmTimer = null; ctx ??= makeCtx(); }, 0);
+        return false;
+      }
       ctx ??= makeCtx();
       if (!ctx || ctx.state === "closed") return false;
       if (ctx.state === "suspended" && typeof ctx.resume === "function") void Promise.resolve(ctx.resume()).catch(() => {});
       try {
-        const [type, f0, f1, sec, peak, lp] = SOUND_SPECS[kind];
-        const t0 = ctx.currentTime;
+        const [type, f0, f1, sec, peak, lp] = SOUND_SPECS[kind], t0 = ctx.currentTime;
         const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(f0, t0);
-        osc.frequency.exponentialRampToValueAtTime(f1, t0 + sec);
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(lp, t0);
-        gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.linearRampToValueAtTime(peak, t0 + 0.006);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + sec);
+        osc.type = type; osc.frequency.setValueAtTime(f0, t0); osc.frequency.exponentialRampToValueAtTime(f1, t0 + sec);
+        filter.type = "lowpass"; filter.frequency.setValueAtTime(lp, t0);
+        gain.gain.setValueAtTime(0.0001, t0); gain.gain.linearRampToValueAtTime(peak, t0 + 0.006); gain.gain.exponentialRampToValueAtTime(0.0001, t0 + sec);
         osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
         osc.onended = () => { for (const n of [osc, filter, gain]) { try { n.disconnect(); } catch { /* noop */ } } };
-        osc.start(t0); osc.stop(t0 + sec);
-        lastPlayedAt = nowMs;
+        osc.start(t0); osc.stop(t0 + sec); lastPlayedAt = nowMs;
         return true;
       } catch { return false; }
     },
     dispose() {
-      const closing = ctx;
-      ctx = null;
+      if (warmTimer !== null) { globalThis.clearTimeout(warmTimer); warmTimer = null; }
+      const closing = ctx; ctx = null;
       if (!closing || closing.state === "closed" || typeof closing.close !== "function") return;
       try { void Promise.resolve(closing.close()).catch(() => {}); } catch { /* noop */ }
     },

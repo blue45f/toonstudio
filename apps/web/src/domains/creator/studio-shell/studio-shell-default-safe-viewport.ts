@@ -99,16 +99,55 @@ function clientBounds(element: HTMLElement): StudioShellCanvasBounds | null {
 }
 const CLIPPED_OVERFLOW = /^(auto|scroll|hidden|clip|overlay)$/u;
 
+function boundsEqual(a: StudioShellCanvasBounds | null, b: StudioShellCanvasBounds | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    Math.abs(a.left - b.left) < 0.25
+    && Math.abs(a.top - b.top) < 0.25
+    && Math.abs(a.right - b.right) < 0.25
+    && Math.abs(a.bottom - b.bottom) < 0.25
+  );
+}
+
 /** 캔버스·패널 경계를 관찰한다. 저장 쓰기는 없다. */
 export function observeStudioShellCanvasBounds(listener: (bounds: StudioShellCanvasBounds | null) => void): () => void {
   let observed = new Set<HTMLElement>();
+  let observedEditor: HTMLElement | null = null;
+  let lastBounds: StudioShellCanvasBounds | null = null;
+  let hasNotified = false;
   let frame = 0;
   let active = true;
+  const emit = (next: StudioShellCanvasBounds | null) => {
+    if (hasNotified && boundsEqual(lastBounds, next)) return;
+    hasNotified = true;
+    lastBounds = next;
+    listener(next);
+  };
   const measure = () => {
     frame = 0;
     if (!active) return;
-    const canvases = Array.from(document.querySelectorAll<HTMLElement>('[data-studio-editor="true"] [data-studio-canvas-viewport]'));
-    const targets = new Set([...canvases, ...document.querySelectorAll<HTMLElement>('[data-studio-editor="true"] #studio-inspector')]);
+    const editor = document.querySelector<HTMLElement>('[data-studio-editor="true"]');
+    if (!editor || editor.hasAttribute("inert") || editor.getAttribute("aria-hidden") === "true") {
+      for (const previous of observed) resize?.unobserve(previous);
+      observed.clear();
+      emit(null);
+      return;
+    }
+    if (editor !== observedEditor) {
+      observedEditor = editor;
+      mutation.disconnect();
+      mutation.observe(editor, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-studio-inspector-dock", "data-studio-panel-detached", "inert", "aria-hidden"],
+      });
+    }
+    const canvases = Array.from(editor.querySelectorAll<HTMLElement>("[data-studio-canvas-viewport]"));
+    const inspector = editor.querySelector<HTMLElement>("#studio-inspector");
+    const targets = new Set<HTMLElement>(canvases);
+    if (inspector) targets.add(inspector);
     const canvas = canvases.find((element) => clientBounds(element) !== null);
     let bounds = canvas ? clientBounds(canvas) : null;
     if (bounds) for (let ancestor = canvas?.parentElement; ancestor; ancestor = ancestor.parentElement) {
@@ -127,16 +166,20 @@ export function observeStudioShellCanvasBounds(listener: (bounds: StudioShellCan
     for (const target of targets) if (!observed.has(target)) resize?.observe(target);
     observed = targets;
     // 숨겨진 캔버스도 관찰해 재표시 때 갱신한다.
-    const inspector = canvas?.closest('[data-studio-editor="true"]')?.querySelector<HTMLElement>("#studio-inspector");
     const inspectorRect = inspector?.getBoundingClientRect();
     const dock = canvas?.closest("[data-studio-inspector-dock]")?.getAttribute("data-studio-inspector-dock") ?? null;
-    listener(bounds ? excludeDockedStudioInspector(bounds, inspectorRect ?? null, dock,
+    emit(bounds ? excludeDockedStudioInspector(bounds, inspectorRect ?? null, dock,
       inspector?.dataset.studioPanelDetached === "true") : null);
   };
   const schedule = () => { if (active && !frame) frame = requestAnimationFrame(measure); };
   const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
   const mutation = new MutationObserver(schedule);
-  mutation.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-studio-inspector-dock", "data-studio-panel-detached"] });
+  mutation.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-studio-inspector-dock", "data-studio-panel-detached", "inert", "aria-hidden"],
+  });
   globalThis.addEventListener("resize", schedule);
   window.visualViewport?.addEventListener("resize", schedule);
   window.visualViewport?.addEventListener("scroll", schedule);

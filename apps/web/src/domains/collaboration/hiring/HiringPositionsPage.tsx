@@ -276,16 +276,16 @@ export function HiringPositionsPage() {
     </header>
     <section
       data-own-control-size=""
-      aria-label={bt("REA 직무별 표준 단가 및 3단계 에스크로 시뮬레이터", "REA Role Rate & 3-Stage Escrow Simulator")}
-      data-testid="hiring-rea-rate-escrow-bar"
-      className="rounded-2xl border border-line bg-card/85 p-3.5 sm:p-4"
+      aria-label={bt("직무별 표준 단가 및 3단계 에스크로 시뮬레이터", "Role Rate & 3-Stage Escrow Simulator")}
+      data-testid="hiring-rate-escrow-bar"
+      className="rounded-2xl border border-line bg-card/85 p-3.5 sm:p-4 [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-extrabold text-fg">
-          {bt("ArtStation · Wantedly · Contra · 크레페 · KOCCA 표준 직무 단가 & 3단계 에스크로 계산기", "ArtStation / Wantedly / Contra / Crepe / KOCCA Standard Rate & 3-Stage Escrow Calculator")}
+          {bt("웹툰 직무별 표준 단가 & 3단계 정산 보호 계산기", "Webtoon Standard Role Rate & 3-Stage Settlement Calculator")}
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span data-testid="hiring-rea-rate-escrow-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent">
+          <span data-testid="hiring-rate-escrow-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent">
             {bt(`${cutCountBudget}컷 총액 ${episodeTotalKrw.toLocaleString("ko-KR")}원 · 착수30%(${(episodeTotalKrw * 0.3).toLocaleString("ko-KR")}원)/검수30%/납품40%`, `${cutCountBudget} cuts total ${episodeTotalKrw.toLocaleString("en-US")} KRW · 30%/30%/40% Escrow`)}
           </span>
           <button
@@ -314,7 +314,7 @@ export function HiringPositionsPage() {
             <button
               key={key}
               type="button"
-              data-testid={`hiring-rea-role-${key}`}
+              data-testid={`hiring-rate-role-${key}`}
               aria-pressed={rolePreset === key}
               onClick={() => {
                 setRolePreset(key);
@@ -331,7 +331,7 @@ export function HiringPositionsPage() {
             <button
               key={cnt}
               type="button"
-              data-testid={`hiring-rea-cuts-${cnt}`}
+              data-testid={`hiring-rate-cuts-${cnt}`}
               aria-pressed={cutCountBudget === cnt}
               onClick={() => {
                 setCutCountBudget(cnt);
@@ -343,6 +343,25 @@ export function HiringPositionsPage() {
             </button>
           ))}
         </div>
+      </div>
+      {/* 3단계 정산 분할 막대 SVG (30% -> 30% -> 40%) */}
+      <div className="mt-3 rounded-xl border border-line bg-panel p-2.5">
+        <svg viewBox="0 0 600 38" className="w-full" aria-hidden="true">
+          <rect x="0" y="6" width="164" height="24" rx="7" fill="var(--color-accent)" fillOpacity="0.16" stroke="var(--color-accent)" strokeOpacity="0.5" strokeWidth="1" />
+          <text x="82" y="21.5" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontWeight="700">
+            {bt(`착수 30% · ${Math.round(episodeTotalKrw * 0.3).toLocaleString("ko-KR")}원`, `Start 30% · ${Math.round(episodeTotalKrw * 0.3).toLocaleString("en-US")}`)}
+          </text>
+          <path d="M170 18 L184 18 M180 14 L184 18 L180 22" fill="none" stroke="var(--color-line-strong)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="190" y="6" width="164" height="24" rx="7" fill="var(--color-accent)" fillOpacity="0.32" stroke="var(--color-accent)" strokeOpacity="0.65" strokeWidth="1" />
+          <text x="272" y="21.5" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontWeight="700">
+            {bt(`검수 30% · ${Math.round(episodeTotalKrw * 0.3).toLocaleString("ko-KR")}원`, `Review 30% · ${Math.round(episodeTotalKrw * 0.3).toLocaleString("en-US")}`)}
+          </text>
+          <path d="M360 18 L374 18 M370 14 L374 18 L370 22" fill="none" stroke="var(--color-line-strong)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="380" y="6" width="220" height="24" rx="7" fill="var(--color-good)" fillOpacity="0.2" stroke="var(--color-good)" strokeOpacity="0.7" strokeWidth="1" />
+          <text x="490" y="21.5" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontWeight="700">
+            {bt(`납품 40% · ${Math.round(episodeTotalKrw * 0.4).toLocaleString("ko-KR")}원`, `Final 40% · ${Math.round(episodeTotalKrw * 0.4).toLocaleString("en-US")}`)}
+          </text>
+        </svg>
       </div>
     </section>
     <HiringPublicPositions />

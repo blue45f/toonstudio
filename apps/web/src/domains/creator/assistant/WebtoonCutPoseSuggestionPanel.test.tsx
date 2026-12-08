@@ -64,6 +64,11 @@ describe("WebtoonCutPoseSuggestionPanel — suggestions", () => {
     expect(within(ranked[0]).getByText(/분노 컷에 가장 잘 어울리는 동작으로 분류했어요/)).toBeTruthy();
     expect(within(ranked[0]).getByText(/풀 샷에서 동작이 잘 읽혀요/)).toBeTruthy();
     expect(within(ranked[0]).getByText(/로우 앵글에서 실루엣이 살아요/)).toBeTruthy();
+    expect(screen.getByTestId("cut-pose-silhouette-xp_guard_up")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("cut-pose-emotion-pick-joy"));
+    expect((screen.getByLabelText("감정") as HTMLSelectElement).value).toBe("joy");
+    expect(screen.getByTestId("cut-pose-silhouette-xp_jump_joy")).toBeTruthy();
   });
 
   it("states that the score is a heuristic and which weights it uses", () => {

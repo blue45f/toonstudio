@@ -1,5 +1,5 @@
 import { restStatusText } from "../../../shared/rest-status-i18n";
-import { AlertCircle, AlertTriangle, Compass, Globe, Monitor, RefreshCw, X } from "lucide-react";
+import { AlertCircle, AlertTriangle, Monitor, RefreshCw, X } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 
 import { copyText } from "../../../shared/lib/copy-text";
@@ -127,7 +127,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
         <div id="browser-compat-description" className="space-y-4 text-sm text-fg-2 leading-relaxed">
           <p>
             지금 쓰는 브라우저(<strong className="text-fg font-semibold">{browser.name} {browser.version}</strong>)는
-            툰스튜디오의 3D 리더스튜디오와 최신 웹 표준 기능을 제대로 지원하지 못할 수 있어요.
+            툰스튜디오의 3D 스튜디오와 최신 웹 표준 기능을 제대로 지원하지 못할 수 있어요.
           </p>
 
           {reason && (
@@ -168,7 +168,11 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
             rel="noopener noreferrer"
             className="flex min-h-11 flex-col items-center justify-center rounded-2xl border border-line bg-card p-3 text-center transition-colors duration-150 hover:border-line-strong hover:bg-raised"
           >
-            <Globe size={18} strokeWidth={1.5} className="mb-2 text-fg-2" />
+            <svg viewBox="0 0 24 24" className="mb-2 size-5 text-fg-2" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="3.5" fill="currentColor" fillOpacity="0.18" />
+              <path d="M12 8.5h8.2M8.9 13.7 4.8 6.6M15.1 13.7 11 20.8" strokeLinecap="round" />
+            </svg>
             <span className="text-xs font-semibold text-fg">Chrome</span>
             <span className="text-xs text-fg-3">권장</span>
           </a>
@@ -179,7 +183,10 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
             rel="noopener noreferrer"
             className="flex min-h-11 flex-col items-center justify-center rounded-2xl border border-line bg-card p-3 text-center transition-colors duration-150 hover:border-line-strong hover:bg-raised"
           >
-            <Globe size={18} strokeWidth={1.5} className="mb-2 text-fg-2" />
+            <svg viewBox="0 0 24 24" className="mb-2 size-5 text-fg-2" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path d="M20 12.5a8 8 0 1 0-4.2 7c2.4-1.3 4.2-3.4 4.2-7Z" />
+              <path d="M5 13c1.8-4.2 6.8-5.2 10.5-3.2 2.1 1.2 2.8 3.6 1 5.2-2.2 1.9-5.8 1.4-7.2-.8" strokeLinecap="round" />
+            </svg>
             <span className="text-xs font-semibold text-fg">Edge</span>
             <span className="text-xs text-fg-3">최신</span>
           </a>
@@ -190,7 +197,10 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
             rel="noopener noreferrer"
             className="flex min-h-11 flex-col items-center justify-center rounded-2xl border border-line bg-card p-3 text-center transition-colors duration-150 hover:border-line-strong hover:bg-raised"
           >
-            <Compass size={18} strokeWidth={1.5} className="mb-2 text-fg-2" />
+            <svg viewBox="0 0 24 24" className="mb-2 size-5 text-fg-2" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <polygon points="15.5,8.5 13.4,13.4 8.5,15.5 10.6,10.6" fill="currentColor" fillOpacity="0.22" strokeLinejoin="round" />
+            </svg>
             <span className="text-xs font-semibold text-fg">Safari</span>
             <span className="text-xs text-fg-3">macOS/iOS</span>
           </a>
@@ -201,7 +211,10 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
             rel="noopener noreferrer"
             className="flex min-h-11 flex-col items-center justify-center rounded-2xl border border-line bg-card p-3 text-center transition-colors duration-150 hover:border-line-strong hover:bg-raised"
           >
-            <Globe size={18} strokeWidth={1.5} className="mb-2 text-fg-2" />
+            <svg viewBox="0 0 24 24" className="mb-2 size-5 text-fg-2" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path d="M19.5 11.5a7.5 7.5 0 1 1-4.8-7c-1.8 1.6-2 3.8-.5 5.2 1.6 1.4 3.6.5 5.3 1.8Z" strokeLinejoin="round" />
+              <circle cx="12" cy="13" r="3" fill="currentColor" fillOpacity="0.16" />
+            </svg>
             <span className="text-xs font-semibold text-fg">Firefox</span>
             <span className="text-xs text-fg-3">최신</span>
           </a>

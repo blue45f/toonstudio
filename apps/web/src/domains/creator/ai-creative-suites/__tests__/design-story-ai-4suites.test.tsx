@@ -678,4 +678,29 @@ describe("StudioDesignStoryAi4SuitesPanel UI · 접근성 · 지연 마운트 �
     });
     expect(screen.getByRole("button", { name: /4대 스튜디오 랩 접기/u }).getAttribute("aria-expanded")).toBe("true");
   });
+
+  it("31. 투닝·플로터 탭에서 원클릭 캔버스 컷 넣기와 모션 웹툰 열기 콜백이 실행된다", () => {
+    const onInsertCanvasCuts = vi.fn();
+    const onOpenMotionWebtoon = vi.fn();
+
+    render(
+      <StudioDesignStoryAi4SuitesPanel
+        projectTitle="테스트 4대 랩"
+        onInsertCanvasCuts={onInsertCanvasCuts}
+        onOpenMotionWebtoon={onOpenMotionWebtoon}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: /투닝 매직 컷툰/u }));
+    fireEvent.click(screen.getByTestId("suite-tooning-insert-canvas-btn"));
+    expect(onInsertCanvasCuts).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("suite-tooning-open-motion-btn"));
+    expect(onOpenMotionWebtoon).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("tab", { name: /플로터 AI 콘티/u }));
+    fireEvent.click(screen.getByTestId("suite-plotr-insert-canvas-btn"));
+    expect(onInsertCanvasCuts).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByTestId("suite-plotr-open-motion-btn"));
+    expect(onOpenMotionWebtoon).toHaveBeenCalledTimes(2);
+  });
 });

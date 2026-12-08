@@ -1,5 +1,6 @@
 import type { ArtifactReviewSource } from "./artifact-review-contract";
 import { StudioScene3dJobStatus } from "./StudioScene3dJobStatus";
+import { MeshSelectionModeStrip } from "../StudioSceneVisualWidgets";
 import type { SpecialistJobProgress } from "./specialist-job-progress";
 import { SCENE3D_INPLACE_OPERATIONS } from "../integration/scene3d-inplace-contract";
 import type { Scene3dInplaceToolsBridge, Scene3dSelectedAssetInput } from "../integration/scene3d-inplace-contract";
@@ -285,6 +286,22 @@ export function StudioScene3dAssetToolsPanel({
           "Process self-contained GLBs locally in your browser. Originals are never overwritten or uploaded. Import derived GLBs through the asset library.",
         )}
       </p>
+      <div className="space-y-2 rounded-xl border border-line bg-panel/60 p-2.5 [word-break:keep-all]">
+        <svg viewBox="0 0 320 46" role="img" aria-label={t("로컬 GLB 가공 흐름: 원본 GLB, 브라우저 로컬 워커, 파생 GLB", "Local GLB workflow: source GLB, browser worker, derived GLB")} className="h-auto w-full">
+          <rect x="4" y="6" width="88" height="34" rx="7" fill="var(--color-card)" stroke="var(--color-line-strong)" strokeWidth="1.1" />
+          <text x="48" y="21" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--color-fg)">{t("원본 GLB", "Source GLB")}</text>
+          <text x="48" y="33" textAnchor="middle" fontSize="8" fill="var(--color-fg-3)">{t("로컬 읽기", "Local read")}</text>
+          <line x1="92" y1="23" x2="114" y2="23" stroke="var(--color-accent)" strokeWidth="1.5" />
+          <rect x="114" y="6" width="96" height="34" rx="7" fill="var(--color-accent)" fillOpacity={0.14} stroke="var(--color-accent)" strokeWidth="1.2" />
+          <text x="162" y="21" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--color-accent)">{t("로컬 워커", "Local worker")}</text>
+          <text x="162" y="33" textAnchor="middle" fontSize="8" fill="var(--color-fg-2)">Meshopt · LOD · KTX2</text>
+          <line x1="210" y1="23" x2="232" y2="23" stroke="var(--color-good)" strokeWidth="1.5" />
+          <rect x="232" y="6" width="84" height="34" rx="7" fill="var(--color-good)" fillOpacity={0.14} stroke="var(--color-good)" strokeWidth="1.2" />
+          <text x="274" y="21" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--color-good)">{t("파생 GLB", "Derived GLB")}</text>
+          <text x="274" y="33" textAnchor="middle" fontSize="8" fill="var(--color-fg-2)">{t("원본 보존", "Non-destructive")}</text>
+        </svg>
+        <MeshSelectionModeStrip />
+      </div>
       {inplaceTools && <div className="space-y-2 rounded-lg border border-line p-2">
         <button type="button" className={BUTTON} disabled={disabled || busy || !selection?.available} onClick={() => void loadSelection()}>
           {t("선택 모델에서 원본 가져오기", "Use selected model as source")}

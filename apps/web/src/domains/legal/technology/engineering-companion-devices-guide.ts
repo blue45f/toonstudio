@@ -120,7 +120,7 @@ export const COMPANION_DEVICE_MANUALS: readonly CompanionDeviceManual[] = [
     setupSteps: [
       t("HTTPS 주소로 ToonStudio를 연 뒤 다이얼·왼손 키패드·게임패드를 USB 또는 블루투스로 PC에 연결합니다.", "Open ToonStudio over HTTPS and connect your dial, left-hand keypad, or gamepad via USB or Bluetooth."),
       t("게임패드는 버튼 1회 입력으로 브라우저 감지를 깨우고, 풋 페달·매크로 패드는 F13~F15 등 충돌 없는 키로 지정합니다.", "Press any gamepad button once to wake browser detection, and assign conflict-free keys such as F13–F15 on macro pads or pedals."),
-      t("멀티기기 연결 허브(/devices)에서 추천 프리셋(웹툰 선화·채색·한 손 접근성)을 적용하거나 브러시 크기·회전·실행 취소·타임라인 스크럽을 슬롯별로 매핑합니다.", "Apply a preset or bind brush size, rotation, undo, and timeline scrub per slot in the multi-device hub (/devices)."),
+      t("멀티기기 연결 허브에서 추천 프리셋(웹툰 선화·채색·한 손 접근성)을 적용하거나 브러시 크기·회전·실행 취소·타임라인 스크럽을 슬롯별로 매핑합니다.", "Apply a preset or bind brush size, rotation, undo, and timeline scrub per slot in the multi-device hub."),
       t("라이브 테스트 패드에서 입력 점등과 지연 시간(ms), 창 전환 시 클러치 안전 복귀를 점검합니다.", "Verify key lighting, latency (ms), and safe clutch release on window blur in the live test pad."),
     ],
     browserSupport: [
@@ -131,7 +131,7 @@ export const COMPANION_DEVICE_MANUALS: readonly CompanionDeviceManual[] = [
     ],
     precautions: [
       t("WebHID·WebMIDI·Gamepad 연결은 HTTPS 보안 컨텍스트에서만 활성화되며, 페이지 진입 시 강제 권한 팝업을 띄우지 않습니다.", "WebHID, WebMIDI, and Gamepad require an HTTPS secure context and never trigger unsolicited permission popups on entry."),
-      t("브라우저 창 포커스가 벗어나면(window blur / visibilitychange) 눌린 클러치 상태를 자동 해제해 지우개 고착을 막습니다.", "Active hold-clutches automatically release on window blur or tab switch to prevent stuck eraser states."),
+      t("브라우저 창 포커스가 벗어나거나 탭을 전환하면 눌린 클러치 상태를 자동 해제해 지우개 고착을 막습니다.", "Active hold-clutches automatically release on window blur or tab switch to prevent stuck eraser states."),
       t("Safari·iPadOS에서는 WebHID·WebMIDI가 제한되므로 다이얼 직접 연결은 Chrome·Edge를 권장하고, 키보드 매핑은 전 브라우저에서 쓸 수 있습니다.", "Safari and iPadOS do not expose WebHID/WebMIDI; use Chrome or Edge for direct dials, or universal keyboard mapping everywhere."),
     ],
   },
@@ -194,7 +194,7 @@ export const COMPANION_DEVICE_MANUALS: readonly CompanionDeviceManual[] = [
       t("음성 메모(Push-to-Talk) 컷 주석 기록", "Push-to-talk voice memo panel notes"),
     ],
     setupSteps: [
-      t("메인 작업 PC의 스튜디오 상단 메뉴 또는 멀티기기 연결 허브(/devices)에서 동반 리모컨 QR 코드를 띄웁니다.", "Open the companion remote QR code from the desktop studio bar or the multi-device hub (/devices)."),
+      t("메인 작업 PC의 스튜디오 상단 메뉴 또는 멀티기기 연결 허브에서 동반 리모컨 QR 코드를 띄웁니다.", "Open the companion remote QR code from the desktop studio bar or the multi-device hub."),
       t("스마트폰이나 보조 태블릿 기본 카메라로 QR을 비춰 30초 세션 유효 시간 안에 모바일 웹 리모컨을 엽니다(동일 Wi-Fi 기준 약 10초 안팎 연결).", "Scan the QR code with your phone or tablet camera within the 30-second token TTL to open the zero-install mobile web remote (typically around 10 seconds on the same Wi-Fi)."),
       t("색상환·레이어·레퍼런스·마감 타이머·음성 메모 중 작업 단계에 맞는 패널을 선택해 메인 캔버스 밖으로 도구를 분리합니다.", "Switch between color wheel, layers, references, deadline timer, and voice memo to keep your main canvas uncluttered."),
       t("30초 세션 토큰이 만료되면 'QR 새로 발급' 버튼으로 새 토큰을 발급해 다시 연결합니다.", "If the 30-second pairing token expires, issue a fresh QR token with one click to reconnect."),

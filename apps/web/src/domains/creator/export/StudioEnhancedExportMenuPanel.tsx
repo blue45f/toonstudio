@@ -80,6 +80,8 @@ export function StudioEnhancedExportMenuPanel(
 ) {
   const [qualityPercent, setQualityPercent] = useState(92);
   const [packageBusy, setPackageBusy] = useState(false);
+  const [nanopixelBusy, setNanopixelBusy] = useState(false);
+  const [nanopixelScale, setNanopixelScale] = useState<2 | 3>(2);
   // 홍보 쇼츠용 컷 묶음도 같은 페이지 캡처를 쓰므로, 만드는 동안 다른 내보내기를 함께 잠근다.
   const [promoHandoffBusy, setPromoHandoffBusy] = useState(false);
   const [packageStatus, setPackageStatus] =
@@ -187,7 +189,7 @@ export function StudioEnhancedExportMenuPanel(
       downloadBlob(result.blob, result.fileName);
       setPackageStatus({
         tone: "good",
-        text: subStatusText("studio.subStatus.enhanced.saved", { count: result.manifest.pageCount, range: captured.rangeLabel }, "{count}페이지와 SHA-256 매니페스트를 ZIP으로 저장했어요. ({range})"),
+        text: subStatusText("studio.subStatus.enhanced.saved", { count: result.manifest.pageCount, range: captured.rangeLabel }, "{count}페이지와 파일 목록·출처 명세서를 ZIP으로 저장했어요. ({range})"),
         percent: 100,
       });
     } catch (error) {
@@ -210,6 +212,52 @@ export function StudioEnhancedExportMenuPanel(
         abortControllerRef.current = null;
       }
       setPackageBusy(false);
+    }
+  };
+
+  const downloadNanopixelPng = async (context: StudioExportMenuPackageContext) => {
+    if (nanopixelBusy || packageBusy || promoHandoffBusy || context.busy || !context.canExport) return;
+    setNanopixelBusy(true);
+    setPackageStatus({
+      tone: "info",
+      text: `나노픽셀 ${nanopixelScale}× 인쇄 확대 이미지를 만들고 있어요…`,
+      percent: 0,
+    });
+    try {
+      const captured = await context.capturePages();
+      const firstCanvas = captured.pages[0];
+      if (!firstCanvas) throw new Error("확대할 캔버스 페이지를 찾지 못했어요.");
+      drawWatermarkOnSlice(firstCanvas, props.watermark);
+      const ctx = firstCanvas.getContext("2d");
+      if (!ctx) throw new Error("2D 캔버스 픽셀을 읽지 못했어요.");
+      const { data } = ctx.getImageData(0, 0, firstCanvas.width, firstCanvas.height);
+      const { upscaleCanvasPixelsWithNanopixel } = await import("./studio-nanopixel-browser-runner");
+      const result = await upscaleCanvasPixelsWithNanopixel(data, firstCanvas.width, firstCanvas.height, {
+        scale: nanopixelScale,
+        paperReliefStrength: 0.35,
+        granulationStrength: 0.25,
+        onProgress: (done, total) => {
+          setPackageStatus({
+            tone: "info",
+            text: `나노픽셀 ${nanopixelScale}× 타일 처리 중 (${done}/${total})`,
+            percent: total > 0 ? Math.round((done / total) * 100) : 50,
+          });
+        },
+      });
+      const safeTitle = (props.exportTitle || "toonstudio").replace(/[^\w가-힣-]+/gu, "_");
+      downloadBlob(result.blob, `${safeTitle}-nanopixel-${nanopixelScale}x.png`);
+      setPackageStatus({
+        tone: "good",
+        text: `나노픽셀 ${nanopixelScale}× 인쇄 PNG (${result.width}×${result.height}px)를 저장했어요.`,
+        percent: 100,
+      });
+    } catch {
+      setPackageStatus({
+        tone: "warn",
+        text: subStatusText("studio.subStatus.enhanced.createFailed", "검증 다운로드 패키지를 만들지 못했어요."),
+      });
+    } finally {
+      setNanopixelBusy(false);
     }
   };
 
@@ -302,8 +350,12 @@ export function StudioEnhancedExportMenuPanel(
         </div>
         <StudioExportSection id="zip-options" title={exportMenuText("zipOptions")} description={exportMenuText("zipOptionsHelp")}>
           <p className="text-xs leading-relaxed text-fg-2">
-            페이지별 이미지와 순서, 크기, SHA-256을 기록한 manifest.json을 하나의 ZIP으로 저장해요.
+            페이지별 이미지와 순서, 크기, 위변조 확인 값을 기록한 파일 목록·출처 명세서를 하나의 ZIP으로 저장해요.
           </p>
+          <details className="mt-1 text-xs text-fg-3">
+            <summary className="cursor-pointer select-none hover:underline">파일 규격 상세</summary>
+            <span>ZIP 안에 SHA-256 무결성 정보가 포함된 manifest.json이 함께 저장돼요.</span>
+          </details>
           <p className="mt-1 text-xs tabular-nums text-fg-2">
             {context.rangeLabel} · {exportFormatLabel(props.exportFormat)} · {props.exportScale}×
           </p>
@@ -334,6 +386,36 @@ export function StudioEnhancedExportMenuPanel(
       )}
       renderAdditionalExports={(context) => (
       <>
+      <section className="mt-2 rounded-xl border border-line bg-card/70 p-2.5 text-xs" aria-label="나노픽셀 프랙탈 인쇄 확대">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="font-bold text-fg">나노픽셀 인쇄 확대 (Rebelle 8 프랙탈)</p>
+            <p className="mt-0.5 text-fg-2">모델 다운로드 없이 종이 질감·선화를 유지해 2×/3× PNG로 저장해요.</p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {([2, 3] as const).map((factor) => (
+              <button
+                key={factor}
+                type="button"
+                disabled={nanopixelBusy}
+                aria-pressed={nanopixelScale === factor}
+                onClick={() => setNanopixelScale(factor)}
+                className={`min-h-11 min-w-11 rounded-lg border px-2 font-semibold tabular-nums transition-colors ${nanopixelScale === factor ? "border-accent bg-accent-soft text-fg" : "border-line bg-panel text-fg-2 hover:text-fg"}`}
+              >
+                {factor}×
+              </button>
+            ))}
+            <button
+              type="button"
+              disabled={nanopixelBusy || packageBusy || promoHandoffBusy || context.busy || !context.canExport}
+              onClick={() => void downloadNanopixelPng(context)}
+              className="min-h-11 rounded-lg border border-accent/35 bg-accent/15 px-3 font-bold text-accent transition-colors hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {nanopixelBusy ? "확대 중…" : `나노픽셀 ${nanopixelScale}× PNG 저장`}
+            </button>
+          </div>
+        </div>
+      </section>
       <PublishSpecAutoOptimizeSection
         canvasWidth={props.canvasWidth}
         canvasHeight={props.canvasHeight}
@@ -342,7 +424,7 @@ export function StudioEnhancedExportMenuPanel(
         exportPresetId={props.exportPresetId}
         exportTitle={props.exportTitle}
         pageCount={props.pageCount}
-        busy={props.isExporting || packageBusy || promoHandoffBusy}
+        busy={props.isExporting || packageBusy || promoHandoffBusy || nanopixelBusy}
         canExport={context.canExport}
         pageIndices={context.pageIndices}
         capturePages={context.capturePages}

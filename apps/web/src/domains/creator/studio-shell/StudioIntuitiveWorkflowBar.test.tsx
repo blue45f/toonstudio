@@ -254,7 +254,7 @@ describe("StudioIntuitiveWorkflowBar", () => {
     });
     expect(chip?.getAttribute("data-wasm-memory64")).toBe("true");
     expect(chip?.getAttribute("data-wasm-address-bits")).toBe("64");
-    expect(chip?.textContent).toContain("Rust WASM64 64-bit 활성");
+    expect(chip?.textContent).toContain("대용량 고속 엔진 켜짐");
 
     await act(async () => {
       const sample = new Uint8ClampedArray(4 * 4 * 4).fill(200);
@@ -267,12 +267,12 @@ describe("StudioIntuitiveWorkflowBar", () => {
       await attachStudioWasmDrawingToolsFromBytes(new Uint8Array(readFileSync(WASM32_PATH)));
     });
     expect(chip?.getAttribute("data-wasm-memory64")).toBe("false");
-    expect(chip?.textContent).toContain("WASM32 가속");
+    expect(chip?.textContent).toContain("고속 엔진 켜짐");
 
     act(() => {
       useI18n.setState({ lang: "en" });
     });
-    expect(chip?.textContent).toContain("WASM32 Accelerated");
+    expect(chip?.textContent).toContain("Fast Engine Active");
     expect(container.textContent ?? "").not.toMatch(/[가-힣]/u);
   });
 });

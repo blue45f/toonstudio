@@ -134,6 +134,17 @@
       "pinReason": "validate:architecture 격리 래칫 단일 기준선(Git 이력 대비 증가 거부)"
     },
     {
+      "path": "config/dynamic-import-ratchet.json",
+      "group": "ratchets",
+      "purpose": "동적 import 일관성 · lazyRetry 전환 · 정적+동적 분할 회귀 차단 기준선",
+      "consumers": [
+        "scripts/check-dynamic-import-consistency.mjs",
+        "scripts/check-dynamic-import-consistency.test.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "동적 import 일관성 래칫 게이트 고정 기준선"
+    },
+    {
       "path": "config/config-catalog.json",
       "group": "governance-policy",
       "purpose": "config/ 전체 설정 파일과 논리 그룹·소유 목적·소비 스크립트의 기계 판독 카탈로그",

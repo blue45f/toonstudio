@@ -146,14 +146,23 @@ export function office2dLegacyWorkSheetUrl(key: Office2dCharacterKey): string {
   return `${OFFICE2D_ASSET_ROOT}/characters/work/${key}.webp`;
 }
 
-/** 첫 화면은 기존 시트로 열고 고해상도 시트는 자기 직군부터 이어 받는다. */
-export function office2dActorAssetPlan(preferred: Office2dCharacterKey): { readonly critical: readonly string[]; readonly deferred: readonly string[] } {
+/** 첫 화면은 본인·초기 스폰 크루 시트를 우선 critical 프리로드해 폴백 깜빡임을 차단한다. */
+export function office2dActorAssetPlan(
+  preferred: Office2dCharacterKey,
+  extraCriticalKeys: readonly Office2dCharacterKey[] = [],
+): { readonly critical: readonly string[]; readonly deferred: readonly string[] } {
   const critical = OFFICE2D_CHARACTERS.map(office2dLegacyCharacterUrl);
   if (isStudioCrewKey(preferred)) critical.unshift(office2dCharacterUrl(preferred));
+  for (const key of extraCriticalKeys) {
+    const hiRes = office2dCharacterUrl(key);
+    const legacy = office2dLegacyCharacterUrl(key);
+    if (!critical.includes(hiRes)) critical.push(hiRes);
+    if (!critical.includes(legacy)) critical.push(legacy);
+  }
   const order = [preferred, ...OFFICE2D_CHARACTERS.filter((key) => key !== preferred)];
   const deferred = [...order.flatMap((key) => [office2dCharacterUrl(key), office2dWorkSheetUrl(key)]),
     ...OFFICE2D_CHARACTERS.map(office2dLegacyWorkSheetUrl), ...office2dExpressionAssetUrls(preferred)];
-  return { critical, deferred: [...new Set(deferred)].filter((url) => !critical.includes(url)) };
+  return { critical: [...new Set(critical)], deferred: [...new Set(deferred)].filter((url) => !critical.includes(url)) };
 }
 
 /** 이모트 → 몸짓. 몸짓이 없는 이모트(수면·전신 웃음 등)는 null이라 말풍선·전신 표정만 쓴다. */

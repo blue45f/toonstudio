@@ -6,6 +6,8 @@ import { StudioSmartBubbleCharacterPanel } from "../StudioSmartBubbleCharacterPa
 import {
   buildEdEditableCutSvgPath,
   buildEdMultiAngleCameraPrompt,
+  buildEdSpeechBubbleExportSvg,
+  clampCustomArtboardSize,
   computeMgPostProcessingBitmask,
   createDefaultEdProceduralBubbleParams,
   createDefaultEdSmartCharacterState,
@@ -165,5 +167,42 @@ describe("Tooning Editor (ED) & Tooning Magic (MG) Engine", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /가변 컷·9종 대지/u }));
     expect(screen.getByTestId("ed-editable-cut-tab")).toBeTruthy();
+  });
+
+  it("사용자 정의 아트보드를 최대 4000×30000으로 클램핑하고, 외침 분산·외곽 꼬리·투명 SVG 문서를 생성한다", () => {
+    expect(clampCustomArtboardSize(6000, 45000)).toEqual({
+      widthPx: 4000,
+      heightPx: 30000,
+      clamped: true,
+    });
+    expect(clampCustomArtboardSize(800, 2000)).toEqual({
+      widthPx: 800,
+      heightPx: 2000,
+      clamped: false,
+    });
+
+    const shoutZeroVar = {
+      ...createDefaultEdProceduralBubbleParams("Shout", "Fury"),
+      radiusVariance: 0,
+      angleVariance: 0,
+    };
+    const shoutVaried = { ...shoutZeroVar, radiusVariance: 0.75, angleVariance: 0.65 };
+    expect(generateEdProceduralSpeechBubbleSvgPath(shoutZeroVar).bodyPathD).not.toBe(
+      generateEdProceduralSpeechBubbleSvgPath(shoutVaried).bodyPathD,
+    );
+
+    const transparentSvg = buildEdSpeechBubbleExportSvg(
+      createDefaultEdProceduralBubbleParams("Squircle", "Comedy"),
+      { transparentBackground: true, dialogueText: "테스트 대사" },
+    );
+    expect(transparentSvg).toContain("<svg");
+    expect(transparentSvg).not.toContain("<rect ");
+    expect(transparentSvg).toContain("테스트 대사");
+
+    const opaqueSvg = buildEdSpeechBubbleExportSvg(
+      createDefaultEdProceduralBubbleParams("Ellipse", "General"),
+      { transparentBackground: false },
+    );
+    expect(opaqueSvg).toContain("<rect ");
   });
 });

@@ -35,7 +35,7 @@ afterEach(() => {
 
 describe("MotionWebtoonAudioEnvelopeScrubber", () => {
   it("포인터·키보드로 플레이헤드, 덕킹 깊이, 효과음·대사 핀을 조작하고 플레이헤드 효과음을 추가·삭제한다", () => {
-    let latestCut = makeInitialCut();
+    const cutTracker = { current: makeInitialCut() };
 
     function Harness({ onCutChange }: { readonly onCutChange: (next: MotionCut) => void }) {
       const [cut, setCut] = useState<MotionCut>(() => makeInitialCut());
@@ -55,7 +55,7 @@ describe("MotionWebtoonAudioEnvelopeScrubber", () => {
     render(
       <Harness
         onCutChange={(next) => {
-          latestCut = next;
+          cutTracker.current = next;
         }}
       />,
     );
@@ -81,27 +81,27 @@ describe("MotionWebtoonAudioEnvelopeScrubber", () => {
     expect(screen.getByTestId("mw-envelope-playhead-readout").textContent).toContain("3.00s");
 
     fireEvent.click(screen.getByTestId("mw-envelope-add-sfx-at-playhead-btn"));
-    expect(latestCut.sfxCues).toHaveLength(2);
-    expect(latestCut.sfxCues?.[1]).toEqual({ kind: "impact", atSeconds: 3 });
+    expect(cutTracker.current.sfxCues).toHaveLength(2);
+    expect(cutTracker.current.sfxCues?.[1]).toEqual({ kind: "impact", atSeconds: 3 });
 
     // 2. 덕킹 수직 핸들 드래그(75px / 100px = 75% -> -18dB) + 키보드 ArrowDown(-19dB)
     const duckHandle = screen.getByTestId("mw-envelope-ducking-handle");
     fireEvent.pointerDown(duckHandle, { clientX: 80, clientY: 75, pointerId: 2 });
     fireEvent.pointerUp(stage, { clientX: 80, clientY: 75, pointerId: 2 });
-    expect(latestCut.bgm.duckingDb).toBe(-18);
+    expect(cutTracker.current.bgm.duckingDb).toBe(-18);
 
     fireEvent.keyDown(duckHandle, { key: "ArrowDown" });
-    expect(latestCut.bgm.duckingDb).toBe(-19);
+    expect(cutTracker.current.bgm.duckingDb).toBe(-19);
 
     // 3. 대사 핀 드래그(200px / 300px = 66.67% -> 4.00s)
     const dlgPin = screen.getByTestId("mw-envelope-dialogue-pin-0");
     fireEvent.pointerDown(dlgPin, { clientX: 200, clientY: 80, pointerId: 3 });
     fireEvent.pointerUp(stage, { clientX: 200, clientY: 80, pointerId: 3 });
-    expect(latestCut.dialogues[0]?.startOffsetSeconds).toBe(4);
+    expect(cutTracker.current.dialogues[0]?.startOffsetSeconds).toBe(4);
 
     // 4. 추가한 두 번째 효과음 칩 삭제
     fireEvent.click(screen.getByTestId("mw-envelope-remove-sfx-1"));
-    expect(latestCut.sfxCues).toHaveLength(1);
+    expect(cutTracker.current.sfxCues).toHaveLength(1);
   });
 
   it("영문 모드에서 한글 문자열이 남지 않는다", () => {

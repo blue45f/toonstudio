@@ -156,7 +156,7 @@ describe("ReaderInsightSimulatorPanel", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: "성장 실험과 독자 퍼널" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "성장 실험과 독자 전환 흐름" })).toBeTruthy();
     expect(screen.getByTestId("reader-insight-simulator-panel")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "채팅 대본 호흡 · 독자 반응 시뮬레이터" })).toBeTruthy();
   });

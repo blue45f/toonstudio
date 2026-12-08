@@ -1,4 +1,4 @@
-import { Bell, CheckCircle2, Coins, Lock, Unlock } from "lucide-react";
+import { ArrowRight, Bell, CheckCircle2, Coins, Lock, Unlock } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -11,6 +11,7 @@ import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-i
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
+import Link from "@/shared/navigation/router-link";
 import { MembershipMilestoneReferralStrip } from "./MembershipMilestoneReferralStrip";
 import { TeamCreditQuotaDisclosure } from "./TeamCreditQuotaDisclosure";
 
@@ -314,8 +315,24 @@ export function MembershipCreditGatePanel({
             <h3 className="text-sm font-bold text-fg">
               {bi("월 정기 크레딧 구독", "Monthly Credit Subscriptions")}
             </h3>
+            <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">
+              {bi(
+                `매월 자동 지급(월말 리셋·승급 시 차액 추가) · 단건 ${formatter.format(state.krwPerCredit)}원/C 대비 최대 86% 낮은 단가`,
+                `Auto-granted monthly (resets monthly) · lower unit rate than ${formatter.format(state.krwPerCredit)} KRW/C top-ups`,
+              )}
+            </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
-              {state.subscriptionPlans.map((plan) => (
+              {state.subscriptionPlans.map((plan) => {
+                const unitPrice = plan.monthlyIncludedCredits > 0
+                  ? (plan.monthlyPriceKrw / plan.monthlyIncludedCredits).toFixed(2)
+                  : "0";
+                const savingsPct = plan.monthlyIncludedCredits > 0 && state.krwPerCredit > 0
+                  ? Math.max(
+                    0,
+                    Math.round((1 - plan.monthlyPriceKrw / (plan.monthlyIncludedCredits * state.krwPerCredit)) * 100),
+                  )
+                  : 0;
+                return (
                 <div
                   key={plan.planId}
                   className="flex flex-col justify-between rounded-lg border border-line bg-card p-3"
@@ -334,6 +351,12 @@ export function MembershipCreditGatePanel({
                         `${formatter.format(plan.monthlyIncludedCredits)} C/mo`,
                       )}
                     </p>
+                    <p className="mt-0.5 text-xs tabular-nums text-good">
+                      {bi(
+                        `약 ${unitPrice}원/C · ${savingsPct}% 절감`,
+                        `~${unitPrice} KRW/C · save ${savingsPct}%`,
+                      )}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -350,7 +373,8 @@ export function MembershipCreditGatePanel({
                     {bi(`${plan.label} 구독 신청`, `Subscribe ${plan.label}`)}
                   </button>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -359,6 +383,12 @@ export function MembershipCreditGatePanel({
               <h3 className="text-sm font-bold text-fg">
                 {bi("단건 추가 크레딧 구매", "Top-Up Credit Packs")}
               </h3>
+              <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">
+                {bi(
+                  "단건 충전 크레딧은 만료·소멸 없이 다음 달로 영구 이월되며, 월 포함분·보너스 소진 후에만 차감돼요.",
+                  "Top-up packs carry over without expiration and are deducted only after monthly and bonus credits.",
+                )}
+              </p>
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {state.creditPacks.map((pack) => (
                   <div
@@ -466,6 +496,42 @@ export function MembershipCreditGatePanel({
           {errorMsg}
         </p>
       ) : null}
+
+      <div
+        data-testid="membership-credit-synergy-bridge"
+        className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-xs"
+      >
+        <div className="min-w-0 space-y-0.5 [word-break:keep-all]">
+          <p className="font-bold text-fg">
+            {bi(
+              "구독·단건 이월 규칙과 작업별 소모량 계산기",
+              "Rollover rules & per-action credit estimator",
+            )}
+          </p>
+          <p className="text-fg-2">
+            {bi(
+              `차감 순서: 0원 로컬·BYOK → 구독 월 포함분(월 리셋) → ${state.activityRewardExpiryDays}일 활동 적립 → 무만료 단건 충전 · 유료 등급은 랭킹·검색 순위와 무관해요.`,
+              `Spend order: ₩0 Local/BYOK → Monthly grant → ${state.activityRewardExpiryDays}d activity bonus → Non-expiring top-up · Plans never affect rankings.`,
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/pricing#credit-synergy"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 font-semibold text-fg transition-colors hover:border-line-strong hover:bg-raised"
+          >
+            <span>{bi("월 소모량 계산기 열기", "Open estimator")}</span>
+            <ArrowRight size={13} aria-hidden="true" />
+          </Link>
+          <Link
+            href="/studio/ai-lab#ai-credit-playbook"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 font-semibold text-fg transition-colors hover:border-line-strong hover:bg-raised"
+          >
+            <span>{bi("₩0 활용 레시피", "₩0 Playbook")}</span>
+            <ArrowRight size={13} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
     </section>
   );
 }

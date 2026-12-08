@@ -167,7 +167,13 @@ export function Studio3dPoseQuickGizmoBar(props: Studio3dPoseQuickGizmoBarProps)
                     {pick(item.ko, item.en)}
                   </button>
                 ))}
-                <button type="button" data-testid="quick-mirror-copy-rl-btn" onClick={() => props.onCopySideMirrored("right-to-left")} className={chipClass(false)}>
+                <button
+                  type="button"
+                  data-testid="quick-mirror-copy-rl-btn"
+                  title={pick("오른쪽 팔·다리 자세를 왼쪽으로 좌우 대칭 복사해요", "Mirror right arm/leg pose to the left")}
+                  onClick={() => props.onCopySideMirrored("right-to-left")}
+                  className={chipClass(false)}
+                >
                   {pick("반전 복사 (R→L)", "Copy R→L")}
                 </button>
               </div>
@@ -184,7 +190,14 @@ export function Studio3dPoseQuickGizmoBar(props: Studio3dPoseQuickGizmoBarProps)
                     {pick(g.labelKo, g.labelEn)}
                   </button>
                 ))}
-                <button type="button" data-testid="quick-multi-hand-sync-btn" aria-pressed={props.multiHandSync} onClick={props.onToggleMultiHandSync} className={chipClass(props.multiHandSync)}>
+                <button
+                  type="button"
+                  data-testid="quick-multi-hand-sync-btn"
+                  aria-pressed={props.multiHandSync}
+                  title={pick("양손의 손가락 굽힘 모양을 동시에 함께 바꿔요", "Sync both hands simultaneously")}
+                  onClick={props.onToggleMultiHandSync}
+                  className={chipClass(props.multiHandSync)}
+                >
                   {pick("다중 손 동시 동기화", "Multi-Hand Sync")}
                 </button>
               </div>

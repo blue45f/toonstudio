@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AudioWaveform, Mic, Play, Sliders } from "lucide-react";
+import { PromoVoiceCadenceVisualizer } from "./PromoVisualDiagrams";
 
 import {
   isNaturalBrowserSpeechSupported,
@@ -442,7 +444,9 @@ export function PromoVoiceDirector({
   return (
     <section className="promo-voice-director" aria-labelledby="promo-voice-director-title">
       <div className="promo-section-head">
-        <h3 id="promo-voice-director-title">무료 로컬 Voice Studio</h3>
+        <h3 id="promo-voice-director-title" className="inline-flex items-center gap-1.5">
+          <AudioWaveform size={15} aria-hidden />무료 로컬 Voice Studio
+        </h3>
         <span>API 과금 0원</span>
       </div>
       <p className="promo-muted">
@@ -488,16 +492,11 @@ export function PromoVoiceDirector({
             : ""}
         </span>
       </div>
+      <PromoVoiceCadenceVisualizer totalSec={Math.max(project.seconds, timelineSeconds)} clips={studio.clips} speakersCount={studio.speakers.length} overrunCount={sequence.overrunCount} overlapCount={sequence.overlapCount} activePreview={activePreview} />
 
       <div className="promo-voice-subhead">
-        <h4>화자</h4>
-        <button
-          type="button"
-          disabled={disabled || studio.speakers.length >= 12}
-          onClick={addSpeaker}
-        >
-          화자 추가
-        </button>
+        <h4 className="inline-flex items-center gap-1.5"><Mic size={14} aria-hidden />화자</h4>
+        <button type="button" disabled={disabled || studio.speakers.length >= 12} onClick={addSpeaker}>화자 추가</button>
       </div>
       <div className="promo-voice-speakers">
         {studio.speakers.map((speaker, index) => (
@@ -569,54 +568,18 @@ export function PromoVoiceDirector({
             <div className="promo-voice-sliders">
               <label htmlFor={`promo-speaker-rate-${speaker.id}`}>
                 속도 {speaker.rate.toFixed(2)}×
-                <input
-                  id={`promo-speaker-rate-${speaker.id}`}
-                  type="range"
-                  min={0.75}
-                  max={1.35}
-                  step={0.05}
-                  value={speaker.rate}
-                  onChange={(event) => updateSpeaker(speaker.id, {
-                    rate: Number(event.target.value),
-                  }, "rate")}
-                />
+                <input id={`promo-speaker-rate-${speaker.id}`} type="range" min={0.75} max={1.35} step={0.05} value={speaker.rate} onChange={(event) => updateSpeaker(speaker.id, { rate: Number(event.target.value) }, "rate")} />
               </label>
               <label htmlFor={`promo-speaker-pitch-${speaker.id}`}>
                 높낮이 {speaker.pitch.toFixed(2)}×
-                <input
-                  id={`promo-speaker-pitch-${speaker.id}`}
-                  type="range"
-                  min={0.8}
-                  max={1.2}
-                  step={0.05}
-                  value={speaker.pitch}
-                  onChange={(event) => updateSpeaker(speaker.id, {
-                    pitch: Number(event.target.value),
-                  }, "pitch")}
-                />
+                <input id={`promo-speaker-pitch-${speaker.id}`} type="range" min={0.8} max={1.2} step={0.05} value={speaker.pitch} onChange={(event) => updateSpeaker(speaker.id, { pitch: Number(event.target.value) }, "pitch")} />
               </label>
               <label htmlFor={`promo-speaker-volume-${speaker.id}`}>
                 음량 {Math.round(speaker.volume * 100)}%
-                <input
-                  id={`promo-speaker-volume-${speaker.id}`}
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={speaker.volume}
-                  onChange={(event) => updateSpeaker(speaker.id, {
-                    volume: Number(event.target.value),
-                  }, "volume")}
-                />
+                <input id={`promo-speaker-volume-${speaker.id}`} type="range" min={0} max={1} step={0.05} value={speaker.volume} onChange={(event) => updateSpeaker(speaker.id, { volume: Number(event.target.value) }, "volume")} />
               </label>
             </div>
-            <button
-              type="button"
-              disabled={studio.speakers.length <= 1}
-              onClick={() => removeSpeaker(speaker.id)}
-            >
-              화자 제거
-            </button>
+            <button type="button" disabled={studio.speakers.length <= 1} onClick={() => removeSpeaker(speaker.id)}>화자 제거</button>
           </fieldset>
         ))}
       </div>
@@ -635,14 +598,8 @@ export function PromoVoiceDirector({
       ) : null}
 
       <div className="promo-voice-subhead">
-        <h4>대사 타임라인</h4>
-        <button
-          type="button"
-          disabled={disabled || studio.clips.length >= 48}
-          onClick={addClip}
-        >
-          대사 추가
-        </button>
+        <h4 className="inline-flex items-center gap-1.5"><Sliders size={14} aria-hidden />대사 타임라인</h4>
+        <button type="button" disabled={disabled || studio.clips.length >= 48} onClick={addClip}>대사 추가</button>
       </div>
       {studio.clips.length === 0 ? (
         <p className="promo-empty">장면 자막을 입력하거나 대사를 직접 추가하세요.</p>
@@ -726,26 +683,14 @@ export function PromoVoiceDirector({
                 ) : null}
               </div>
               <div className="promo-button-row">
-                <button
-                  type="button"
-                  onClick={() => (
-                    activePreview === clip.id ? stopPreview() : previewClip(clip.id)
-                  )}
-                  disabled={!supported || !clip.text.trim()}
-                >
+                <button type="button" className="inline-flex items-center gap-1" onClick={() => (activePreview === clip.id ? stopPreview() : previewClip(clip.id))} disabled={!supported || !clip.text.trim()}>
+                  <Play size={13} aria-hidden />
                   {activePreview === clip.id ? "미리듣기 정지" : "이 대사 미리듣기"}
                 </button>
                 {clip.panelId ? (
-                  <button
-                    type="button"
-                    onClick={() => updateClip(clip.id, { panelId: null })}
-                  >
-                    장면 연결 해제
-                  </button>
+                  <button type="button" onClick={() => updateClip(clip.id, { panelId: null })}>장면 연결 해제</button>
                 ) : null}
-                <button type="button" onClick={() => removeClip(clip.id)}>
-                  대사 제거
-                </button>
+                <button type="button" onClick={() => removeClip(clip.id)}>대사 제거</button>
               </div>
             </fieldset>
           );
@@ -754,13 +699,7 @@ export function PromoVoiceDirector({
 
       <div className="promo-voice-subhead">
         <h4>작품 발음 사전</h4>
-        <button
-          type="button"
-          disabled={disabled || studio.pronunciations.length >= 64}
-          onClick={addPronunciation}
-        >
-          발음 추가
-        </button>
+        <button type="button" disabled={disabled || studio.pronunciations.length >= 64} onClick={addPronunciation}>발음 추가</button>
       </div>
       {studio.pronunciations.length === 0 ? (
         <p className="promo-muted">
@@ -796,18 +735,7 @@ export function PromoVoiceDirector({
                 }, "spoken")}
               />
             </label>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onChange({
-                ...studio,
-                pronunciations: studio.pronunciations.filter(
-                  (candidate) => candidate.id !== entry.id,
-                ),
-              })}
-            >
-              제거
-            </button>
+            <button type="button" disabled={disabled} onClick={() => onChange({ ...studio, pronunciations: studio.pronunciations.filter((candidate) => candidate.id !== entry.id) })}>제거</button>
           </div>
         ))}
       </div>
@@ -881,34 +809,14 @@ export function PromoVoiceDirector({
       </div>
 
       <div className="promo-button-row promo-voice-actions">
-        <button
-          type="button"
-          disabled={disabled || !supported || sequence.items.length === 0}
-          onClick={activePreview === "timeline" ? stopPreview : previewTimeline}
-        >
+        <button type="button" className="inline-flex items-center gap-1.5" disabled={disabled || !supported || sequence.items.length === 0} onClick={activePreview === "timeline" ? stopPreview : previewTimeline}>
+          <Play size={14} aria-hidden />
           {activePreview === "timeline" ? "전체 미리듣기 정지" : "전체 타임라인 미리듣기"}
         </button>
-        <button
-          type="button"
-          className="promo-primary"
-          disabled={
-            disabled
-            || !recordingSupported
-            || sequence.items.length === 0
-            || sequence.overrunCount > 0
-            || sequence.overlapCount > 0
-          }
-          onClick={generate}
-        >
-          무료 전체 음성 파일 만들기
+        <button type="button" className="promo-primary inline-flex items-center gap-1.5" disabled={disabled || !recordingSupported || sequence.items.length === 0 || sequence.overrunCount > 0 || sequence.overlapCount > 0} onClick={generate}>
+          <Mic size={14} aria-hidden />무료 전체 음성 파일 만들기
         </button>
-        <button
-          type="button"
-          disabled={disabled || studio.clips.length === 0}
-          onClick={downloadTranscript}
-        >
-          대사 TXT
-        </button>
+        <button type="button" disabled={disabled || studio.clips.length === 0} onClick={downloadTranscript}>대사 TXT</button>
       </div>
       {sequence.overrunCount > 0 ? (
         <p className="promo-error">

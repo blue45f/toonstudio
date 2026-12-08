@@ -51,7 +51,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding-inline: 0.8rem;
+  min-block-size: 44px;
+  padding-inline: 0.9rem;
   border-radius: 999px;
   border: 1px solid color-mix(in oklch, var(--hip-stage-on) 22%, transparent);
   background: color-mix(in oklch, var(--hip-stage-bg) 82%, transparent);
@@ -127,21 +128,21 @@
 
 .hip-pad-arm {
   position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
+  inset-block-end: 0.75rem;
+  inset-inline-end: 0.75rem;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding-inline: 1.25rem;
+  min-block-size: 44px;
+  padding-inline: 1rem;
   border: 0;
   border-radius: 0.65rem;
   background: var(--hip-ink);
   color: var(--hip-paper);
   font: inherit;
-  font-size: 1rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   white-space: nowrap;
-  translate: -50% -50%;
   touch-action: manipulation;
   cursor: pointer;
   transition: scale var(--motion-press, 120ms) var(--ease-out-expo);
@@ -176,6 +177,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  min-block-size: 44px;
   padding-inline: 1rem;
   border: 1px solid color-mix(in oklch, var(--hip-stage-on) 26%, transparent);
   border-radius: 0.65rem;

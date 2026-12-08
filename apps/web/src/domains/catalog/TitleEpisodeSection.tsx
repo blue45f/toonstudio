@@ -78,6 +78,16 @@ function EpisodeRow({
               alt=""
               srcSet={coverStandardSrcSet(episode.thumbnailUrl)}
               sizes="(max-width: 639px) 6rem, 7rem"
+              fallback={
+                <span
+                  aria-hidden="true"
+                  data-cover-fallback="true"
+                  className="absolute inset-0"
+                  style={{
+                    background: `linear-gradient(150deg, color-mix(in oklch, ${coverFrom} 85%, var(--color-panel)), color-mix(in oklch, ${coverTo} 80%, var(--color-canvas)))`,
+                  }}
+                />
+              }
               className="absolute inset-0 size-full object-cover"
             />
           ) : (

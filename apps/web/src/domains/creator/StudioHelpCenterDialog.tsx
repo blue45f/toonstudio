@@ -34,6 +34,7 @@ import { createPortal } from "react-dom";
 import { checkBrowserCompatibility, getBrowserInfo } from "../../platform/browser/browser-check";
 import { frozenStatus3Text } from "./studio-frozen3-status-i18n";
 
+import { DiagnosticsProbeGaugeCard, StudioWorkspaceMiniMapCard } from "./manual/HelpDialogVisualCards";
 import { getStudioGpuFabricCapabilities } from "./render/studio-gpu-fabric";
 import { studioBrowserStorageEstimator } from "./studio-browser-storage-estimator";
 import {
@@ -107,25 +108,11 @@ const PANEL_TITLE: Readonly<Record<StudioHelpCenterSection, string>> = {
 };
 
 function Callout({ tone, children }: { tone: "info" | "warn"; children: ReactNode }) {
-  return (
-    <p
-      className={
-        tone === "warn"
-          ? "rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg"
-          : "rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-fg-3"
-      }
-    >
-      {children}
-    </p>
-  );
+  return <p className={tone === "warn" ? "rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg" : "rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-fg-3"}>{children}</p>;
 }
 
 function SectionHeading({ children }: { children: ReactNode }) {
-  return (
-    <h3 className="mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wider text-fg-3 first:mt-0">
-      {children}
-    </h3>
-  );
+  return <h3 className="mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wider text-fg-3 first:mt-0">{children}</h3>;
 }
 
 /* --------------------------------------------------------- diagnostics */
@@ -259,19 +246,12 @@ function CurrentToolPanel({ toolCommandId }: { toolCommandId: string | null }) {
       <div className="rounded-xl border border-line bg-card p-3">
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="text-base font-semibold">{help.label}</span>
-          {help.labelEn ? (
-            <span className="text-xs text-fg-3">{help.labelEn}</span>
-          ) : null}
-          {help.shortcut ? (
-            <kbd className="rounded border border-line bg-panel px-1.5 py-px text-xs text-fg-3">
-              {help.shortcut}
-            </kbd>
-          ) : null}
+          {help.labelEn ? <span className="text-xs text-fg-3">{help.labelEn}</span> : null}
+          {help.shortcut ? <kbd className="rounded border border-line bg-panel px-1.5 py-px text-xs text-fg-3">{help.shortcut}</kbd> : null}
         </div>
-        <p className="mt-1 text-xs leading-relaxed text-fg-3">
-          {help.description ?? frozenStatus3Text("studio.frozenStatus3.help.toolDescriptionMissing", "카탈로그에 이 도구의 한 줄 설명이 아직 없어요.")}
-        </p>
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">{help.description ?? frozenStatus3Text("studio.frozenStatus3.help.toolDescriptionMissing", "카탈로그에 이 도구의 한 줄 설명이 아직 없어요.")}</p>
       </div>
+      <StudioWorkspaceMiniMapCard toolCommandId={toolCommandId} compact />
 
       <Callout tone="warn">
         이 도구는 <b>아직 설명 문서가 없어요</b>(도움말 노드{" "}
@@ -871,6 +851,7 @@ export function StudioHelpCenterDialog({
                   </p>
                 ) : (
                   <>
+                    <DiagnosticsProbeGaugeCard report={diagnostics.report} />
                     <Callout tone="info">
                       <span className="tabular-nums">{new Date(diagnostics.report.collectedAt).toLocaleString("ko-KR")}</span> 기준 실측 <span className="tabular-nums">{diagnostics.report.measuredCount}</span>항목 · 확인 못 한 항목 <span className="tabular-nums">{diagnostics.report.unmeasuredCount}</span>개. 확인 못 한 항목은 추정하지 않고 그대로 둬요.
                     </Callout>

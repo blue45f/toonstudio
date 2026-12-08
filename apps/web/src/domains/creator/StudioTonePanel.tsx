@@ -25,6 +25,11 @@ import {
   type ToneCategory,
   type TonePreset,
 } from "./studio-tones";
+import {
+  buildMonochromeScreentoneOverlaySvg,
+  filterComicExpressionStamps,
+  filterMonochromeScreentonePresets,
+} from "./comipo/studio-manga-tone-and-stamps";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -145,6 +150,59 @@ export function StudioTonePanel({
           </button>
         </div>
       </details>
+
+      {(() => {
+        const monoPresets = filterMonochromeScreentonePresets(needle);
+        if (monoPresets.length === 0) return null;
+        return (
+          <section className="space-y-1.5" data-testid="comic-monochrome-tone-section">
+            <p className={GROUP_HEADING}>원클릭 흑백 망점 변환</p>
+            <div className="grid gap-1.5">
+              {monoPresets.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => onPick(buildMonochromeScreentoneOverlaySvg(preset.id), preset.label)}
+                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-left text-xs text-fg transition-[background-color,border-color,transform] duration-150 hover:border-line-strong hover:bg-raised enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all]"
+                >
+                  <span className="font-semibold">{preset.label}</span>
+                  <span className="shrink-0 text-xs text-fg-3 tabular-nums">{preset.lpi}선</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
+
+      {(() => {
+        const stamps = filterComicExpressionStamps(needle);
+        if (stamps.length === 0) return null;
+        return (
+          <section className="space-y-1.5" data-testid="comic-expression-stamps-section">
+            <p className={GROUP_HEADING}>만화 감정 스탬프 세트</p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {stamps.map((stamp) => (
+                <button
+                  key={stamp.id}
+                  type="button"
+                  title={stamp.label}
+                  aria-label={stamp.label}
+                  onClick={() => onPick(stamp.svg, stamp.label)}
+                  className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 py-1.5 text-xs font-semibold text-fg transition-[background-color,border-color,transform] duration-150 hover:border-accent/60 hover:bg-raised enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all]"
+                >
+                  <img
+                    src={`data:image/svg+xml;utf8,${encodeURIComponent(stamp.svg)}`}
+                    alt=""
+                    aria-hidden="true"
+                    className="size-6 object-contain outline-1 -outline-offset-1 outline-black/10"
+                  />
+                  <span>{stamp.shortLabel}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
     </div>
   );
 }

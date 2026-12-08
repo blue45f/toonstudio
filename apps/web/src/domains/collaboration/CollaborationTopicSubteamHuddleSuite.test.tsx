@@ -14,7 +14,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe("CollaborationTopicSubteamHuddleSuite (Slack + JANDI REA)", () => {
+describe("CollaborationTopicSubteamHuddleSuite", () => {
   it("computes unread read-receipts and todo completion rate across episode topic folders", () => {
     const initial = evaluateTopicSubteamHuddleSummary(DEFAULT_STUDIO_COLLABORATION_TOPICS);
     expect(initial.activeHuddleCount).toBe(2);

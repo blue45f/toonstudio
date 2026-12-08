@@ -229,7 +229,7 @@ export function AuthorPage() {
       <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="eyebrow flex items-center gap-1.5 text-accent">
-            <PenLine size={13} /> {translateCurrentStaticSourceText("domains.catalog.AuthorPage", "en", "AUTHOR")}<Link
+            <PenLine size={13} aria-hidden="true" /> {translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "작가")}<Link
               href="/authors"
               className="ml-1.5 normal-case tracking-normal text-fg-3 transition-colors hover:text-accent"
             >

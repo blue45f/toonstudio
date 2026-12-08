@@ -77,8 +77,10 @@ export function TimelapseGalleryPage() {
     let totalStrokes = 0;
     let totalDurationSec = 0;
     for (const clip of shown) {
-      totalStrokes += clip.stepCount ?? 0;
-      totalDurationSec += clip.durationSec ?? 0;
+      const legacy = clip as { readonly strokeCount?: number; readonly durationMs?: number };
+      totalStrokes += clip.stepCount ?? legacy.strokeCount ?? 0;
+      totalDurationSec +=
+        clip.durationSec ?? (typeof legacy.durationMs === "number" ? legacy.durationMs / 1000 : 0);
     }
     return {
       totalStrokes,
@@ -227,7 +229,7 @@ export function TimelapseGalleryPage() {
             {shown.length > 0 ? (
               <span
                 data-testid="timelapse-aggregate-stats"
-                className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-mono text-xs tabular-nums text-fg-3"
+                className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs tabular-nums text-fg-3"
               >
                 {b(
                   `누적 ${aggregateStats.totalStrokes.toLocaleString("ko-KR")}획 · ${aggregateStats.totalSeconds}초`,
@@ -287,14 +289,85 @@ export function TimelapseGalleryPage() {
           </span>
           <span
             data-testid="timelapse-rea-telemetry-status"
-            className="min-w-0 rounded-lg bg-raised px-2.5 py-1 font-mono text-xs font-medium leading-snug tabular-nums text-fg-2 break-words [overflow-wrap:anywhere]"
+            className="min-w-0 rounded-lg bg-raised px-2.5 py-1 text-xs font-medium leading-snug tabular-nums text-fg-2 break-words [overflow-wrap:anywhere]"
           >
             {telemetryMode === "stroke-heatmap"
-              ? b(`필압 4,096단계 · 12,840 스트로크 밀도 히트맵 (${replaySpeed} 리플레이)`, `4,096-level pressure · 12,840-stroke heatmap (${replaySpeed} replay)`)
+              ? b(
+                  `현재 목록 누적 ${aggregateStats.totalStrokes.toLocaleString("ko-KR")}획 필압·속도 밀도 보기 (${replaySpeed} 재생)`,
+                  `Pressure & stroke heatmap across ${aggregateStats.totalStrokes.toLocaleString("en-US")} strokes (${replaySpeed} replay)`,
+                )
               : telemetryMode === "layer-chronology"
-                ? b(`러프→선화→밑색→셀음영→조명 5단계 공정 분해 (${replaySpeed} 리플레이)`, `Rough→Line→Flat→Cel→Light 5-stage breakdown (${replaySpeed} replay)`)
-                : b(`No-AI · C2PA 인간 필치 서명 (AI 생성 개입 0.0% · ${replaySpeed})`, `No-AI · C2PA human stroke proof (0.0% AI · ${replaySpeed})`)}
+                ? b(`러프→선화→밑색→명암→조명 5단계 공정 (${replaySpeed} 재생)`, `Rough→Line→Flat→Shade→Light 5-stage sequence (${replaySpeed} replay)`)
+                : b(`작가 직접 작화 서명(C2PA · 인공지능 생성 개입 0% · ${replaySpeed})`, `Human-drawn signature (C2PA · 0% AI generation · ${replaySpeed})`)}
           </span>
+        </div>
+        <div className="mt-2.5 rounded-xl border border-line/70 bg-card/75 px-3 py-2">
+          {telemetryMode === "stroke-heatmap" ? (
+            <svg viewBox="0 0 360 44" className="h-auto w-full text-accent" aria-hidden="true">
+              {[0.2, 0.45, 0.75, 0.95, 0.6, 0.35, 0.85, 0.5, 0.25, 0.7, 0.9, 0.4].map((op, i) => (
+                <rect
+                  key={i}
+                  x={8 + i * 29}
+                  y={10}
+                  width="22"
+                  height="24"
+                  rx="4"
+                  fill="currentColor"
+                  fillOpacity={op}
+                />
+              ))}
+            </svg>
+          ) : telemetryMode === "layer-chronology" ? (
+            <svg viewBox="0 0 420 50" className="h-auto w-full text-fg-2" aria-hidden="true">
+              {[
+                b("러프", "Rough"),
+                b("선화", "Line"),
+                b("밑색", "Flat"),
+                b("명암", "Shade"),
+                b("조명", "Light"),
+              ].map((step, i) => {
+                const x = 10 + i * 82;
+                return (
+                  <g key={step} className={i === 4 ? "text-accent" : "text-fg-2"}>
+                    <rect
+                      x={x}
+                      y={10}
+                      width="66"
+                      height="30"
+                      rx="8"
+                      fill="currentColor"
+                      fillOpacity={0.1 + i * 0.04}
+                      stroke="currentColor"
+                      strokeOpacity="0.45"
+                      strokeWidth="1.2"
+                    />
+                    <text x={x + 33} y="29" textAnchor="middle" fill="currentColor" fontSize="10.5" fontWeight="600">
+                      {step}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          ) : (
+            <svg viewBox="0 0 360 44" className="h-auto w-full text-accent" aria-hidden="true">
+              <path
+                d="M22 10 L36 15 V24 C36 31 29 36 22 39 C15 36 8 31 8 24 V15 Z"
+                fill="currentColor"
+                fillOpacity="0.16"
+                stroke="currentColor"
+                strokeWidth="1.6"
+              />
+              <path d="M16 24 L20 28 L29 19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              <path
+                d="M54 27 Q 92 12 130 24 T 206 20 T 282 26 T 346 18"
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity="0.65"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
           <div
@@ -306,7 +379,7 @@ export function TimelapseGalleryPage() {
             {([
               ["stroke-heatmap", b("필압·속도 스트로크 히트맵", "Pressure & Velocity Heatmap")],
               ["layer-chronology", b("5단계 제작 공정 타임라인", "5-Stage Layer Chronology")],
-              ["c2pa-human-proof", b("No-AI · C2PA 인간 필치 증명", "No-AI · C2PA Human-Stroke Proof")],
+              ["c2pa-human-proof", b("직접 작화 서명(C2PA)", "Human-Drawn Proof (C2PA)")],
             ] as const).map(([id, label]) => (
               <button
                 key={id}

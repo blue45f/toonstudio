@@ -135,7 +135,7 @@ export function CatalogResearchPage() {
     {state.loading && <div className={BOX}><MotionEmptyState kind="loading" title={tx("작품 리서치 색인을 불러오고 있어요")} description={tx("수록 표본 색인을 읽는 중이에요.")} /></div>}
     {state.error && <div role="alert" className={BOX}><p>{state.error}</p><button type="button" className={`${RESOURCE_BUTTON} mt-4`} onClick={retry}>{tx("색인 다시 불러오기")}</button></div>}
     {snapshot && <>
-      <section className={BOX} aria-label={tx("리서치 데이터 출처")}><p className="eyebrow text-accent">CATALOG SNAPSHOT · NOT LIVE RANKING</p>
+      <section className={BOX} aria-label={tx("리서치 데이터 출처")}><p className="eyebrow text-accent">{tx("수록 작품 표본 · 실시간 순위 아님")}</p>
         <p className="mt-3 text-sm leading-7 text-fg-2">{tx("원본 전체 수집 기록")}: <strong className="text-fg">{formatI18nTemplate(tx("{v0} (한국 시간)"), { v0: collected(snapshot.collectedAt) })}</strong>. {formatI18nTemplate(tx("일부 KMAS 정보 보강: {v0}."), { v0: collected(snapshot.enrichedAt) })}</p>
         <p className="mt-1 text-sm leading-7 text-fg-2">{tx("이 화면은 카탈로그 수록 표본이에요. 오늘의 인기, 시장점유율, 매출 또는 흥행 예측이 아니에요. 플랫폼의 현재 정보는 작품 상세에서 원문을 확인하세요.")}</p>
         <p className="mt-2 text-xs leading-6 text-fg-3">{formatI18nTemplate(tx("색인 {v0} · 수록 {v1}편 · 중복·형식 오류로 제외 {v2}건 · {v3}"), { v0: snapshot.sourceHash, v1: count(works.length), v2: count(snapshot.excludedCount), v3: state.data?.mode === "saved" ? tx("연결 실패로 이전에 저장한 색인을 표시해요.") : tx("배포된 정적 색인을 읽었어요.") })}</p>

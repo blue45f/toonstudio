@@ -46,6 +46,36 @@ export function fit_polyline_json(points, closed, accuracy) {
 }
 
 /**
+ * Batch-lays out horizontal and vertical webtoon speech balloons, auto safe-zone
+ * margins, outer-contour tail anchors, and deterministic snapshot digests.
+ * @param {string} items_json
+ * @param {Uint8Array | null} [font_bytes]
+ * @returns {string}
+ */
+export function layout_balloon_batch_json(items_json, font_bytes) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        const ptr0 = passStringToWasm0(items_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        var ptr1 = isLikeNone(font_bytes) ? 0 : passArray8ToWasm0(font_bytes, wasm.__wbindgen_malloc);
+        var len1 = WASM_VECTOR_LEN;
+        const ret = wasm.layout_balloon_batch_json(ptr0, len0, ptr1, len1);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
  * Renders SceneIR JSON to straight RGBA8 bytes (width * height * 4).
  * @param {string} scene_json
  * @returns {Uint8Array}
@@ -125,6 +155,33 @@ export function shape_text_vertical_json(text, font_bytes, font_size, max_height
         wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
     }
 }
+
+/**
+ * Audits an authored SVG document for webtoon balloon/SFX export safety and
+ * transparent background status, returning JSON `SvgSafetyAuditReport`.
+ * @param {string} svg_source
+ * @returns {string}
+ */
+export function verify_svg_safety_json(svg_source) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(svg_source, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.verify_svg_safety_json(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,
@@ -171,6 +228,10 @@ function getUint8ArrayMemory0() {
         cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);
     }
     return cachedUint8ArrayMemory0;
+}
+
+function isLikeNone(x) {
+    return x === undefined || x === null;
 }
 
 function passArray8ToWasm0(arg, malloc) {

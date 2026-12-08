@@ -1,4 +1,4 @@
-import { STUDIO_FILTER_CATALOG } from "./filter/studio-filter-catalog";
+import { STUDIO_FILTER_ENGINE_TITLES } from "./filter/studio-filter-catalog-meta";
 import {
   normalizeStudioToolHintStableId,
   studioToolHint,
@@ -132,7 +132,7 @@ const STUDIO_ACTION_PREVIEW_BY_ID: Readonly<Record<string, StudioToolHintPreview
 };
 
 const STUDIO_FILTER_ENGINE_IDS = new Set(
-  STUDIO_FILTER_CATALOG.map((entry) => normalizeStudioToolHintStableId(entry.engine))
+  Object.keys(STUDIO_FILTER_ENGINE_TITLES).map((engine) => normalizeStudioToolHintStableId(engine))
 );
 
 function stableIdCandidates(value: string): readonly string[] {

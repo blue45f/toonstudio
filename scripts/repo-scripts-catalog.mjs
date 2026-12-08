@@ -94,6 +94,8 @@ const EXACT_DESCRIPTIONS = Object.freeze({
   "check:package-scripts-catalog": "package.json 스크립트 대상·config 카탈로그 JSON·scripts 카탈로그 무결성 게이트 검증",
   "test:package-scripts-catalog": "package.json·config·scripts 카탈로그 무결성 게이트 단위 테스트",
   "check:studio-eager-graph": "Studio 정적 진입 그래프 용량·금지 도메인·지연 무효화 0건 검증",
+  "check:dynamic-import-consistency": "동적 import 일관성·lazyRetry 전환·정적+동적 분할 회귀 차단 검증",
+  "test:dynamic-import-consistency": "동적 import 일관성 게이트 단위 테스트",
   "check:derived-code-isolation": "바이너리 유래 코드 격리 래칫 검증(금지 export 가져오기·바이너리 토큰·분석 표기·상표 문구 신규 0건)",
   "test:derived-code-isolation": "바이너리 유래 코드 격리 래칫 단위 테스트",
   "check:unconnected-code": "미연결 고아 모듈 후보 분석 리포트 출력",
@@ -237,7 +239,7 @@ const BUILD_KEYS = [
 ];
 const LINT_ARCH_KEYS = [
   "lint", "typecheck", "validate:architecture", "validate:app-boundaries", "validate:source-layout",
-  "check:type-coverage", "check:source-file-size", "check:studio-eager-graph", "check:unconnected-code",
+  "check:type-coverage", "check:source-file-size", "check:studio-eager-graph", "check:dynamic-import-consistency", "test:dynamic-import-consistency", "check:unconnected-code",
   "derived-code-isolation", "test:unconnected-code", "test:code-structure-gates", "package-scripts-catalog", "quality:imports", "quality:deadcode",
   "quality:cycles", "workspace-package-links", "pnpm-lockfile", "sonar", "test:lint-strict-budget",
 ];

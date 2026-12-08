@@ -2,6 +2,7 @@ import { BookmarkCheck, Check, ChevronDown, Clock, Compass, Link2, Search, Slide
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { SearchOtherTypes } from "./SearchOtherTypes";
 import { SearchSmartIntentRibbon } from "./discovery-ribbons/SearchSmartIntentRibbon";
 import { useInstallLocalSearchBridge } from "./local-catalog-fallback";
@@ -62,6 +63,12 @@ export function SearchPage() {
   const addRecentSearch = useApp((store) => store.addRecentSearch);
   const clearRecentSearches = useApp((store) => store.clearRecentSearches);
   const resultsRef = useRef<HTMLDivElement>(null);
+
+  const searchCreateParams = new URLSearchParams();
+  if (state.filters.genres[0]) searchCreateParams.set("genre", state.filters.genres[0]);
+  if (state.query.trim()) searchCreateParams.set("q", state.query.trim());
+  const searchCreateQs = searchCreateParams.toString();
+  const searchCreateHref = searchCreateQs ? `/create?${searchCreateQs}` : "/create";
 
   useEffect(() => {
     const trimmed = state.query.trim();
@@ -158,6 +165,8 @@ export function SearchPage() {
           </header>
         </div>
 
+        <DiscoverHubNavTabs current="search" className="mb-4" />
+
         <div
           ref={resultsRef}
           id="toonstudio-search-explorer-top"
@@ -175,6 +184,24 @@ export function SearchPage() {
         </div>
 
         <SearchOtherTypes query={state.query} />
+
+        <div
+          data-testid="search-creation-bridge"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/75 px-4 py-3"
+        >
+          <p className="text-sm text-fg-2 [word-break:keep-all]">
+            {state.query.trim()
+              ? bt("찾고 있던 키워드를 바탕으로 내 작품 아이디어를 바로 열어 볼까요?", "Turn this search idea into your own story right away?")
+              : bt("찾고 싶은 결이 정리됐다면 새 작품으로 바로 옮겨 보세요.", "Ready with an idea? Jump straight into creating a new work.")}
+          </p>
+          <Link
+            href={searchCreateHref}
+            data-testid="search-create-bridge-link"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft/75 px-3.5 py-2 text-sm font-medium text-accent transition-[background-color,border-color,transform] duration-[180ms] hover:-translate-y-0.5 hover:border-accent hover:bg-accent-soft motion-reduce:transition-none motion-reduce:transform-none"
+          >
+            {bt("이 주제로 작품 만들기", "Create from this search")}
+          </Link>
+        </div>
 
         <details className="search-page-tools mt-6" data-testid="search-page-tools">
           <summary className="search-page-tools-summary">

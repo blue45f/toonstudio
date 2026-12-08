@@ -17,7 +17,7 @@ import {
   StudioSmudgePanel, StudioDodgeBurnPanel, StudioWetMixPanel, StudioLiquifyPanel, StudioHealClonePanel,
   StudioHistoryBrushPanel, StudioLayerMaskPanel, StudioFilterMaskPanel, StudioCropPanel, StudioPuppetWarpPanel,
 } from "./studio-page-lazy-ui";
-import { isPuppetWarpNoop, removePuppetPin, resetPuppetPinPositions } from "./studio-puppet-warp";
+import { isPuppetWarpNoop, removePuppetPin, resetPuppetPinPositions, rotatePuppetPin, togglePuppetPinLock } from "./studio-puppet-warp";
 import {
   setSelectionFeather, toggleSelectionInvert, emptyPixelSelection, removeLastSubpath, selectAllPixels,
   expandContractSelection, rotateSelection, flipSelection, translateSelection, scaleSelection, isSelectionUsable,
@@ -109,6 +109,7 @@ export function StudioInspectorSelectedImageTools({
   const liquifyAdjustPercent = useStudioLiquifyAdjustPercent(selected?.type === "image" ? selected.src : undefined);
   // 효과 양 0% 상태는 원본 그대로라 복원·매끄럽게 할 변위가 없다(효과 양만 다시 올릴 수 있다).
   const refineLiquifyWarp = liquifyAdjustPercent > 0 ? model.refineLiquifyStroke : undefined;
+  const puppetMultiCount = Math.max(1, model.marqueeIds.filter((id) => model.elements.some((el) => el.id === id && el.type === "image")).length);
   if (!selected) return null;
   return (
     <>
@@ -769,26 +770,15 @@ export function StudioInspectorSelectedImageTools({
                             onCancel={() => setCropRect(null)}
                           />
                           <StudioPuppetWarpPanel
-                            active={puppetWarpActive}
-                            pins={puppetWarpPins}
-                            busy={puppetWarpBusy}
-                            canApply={!isPuppetWarpNoop(puppetWarpPins)}
-                            onToggle={() => {
-                              if (puppetWarpActive) {
-                                setPuppetWarpActive(false);
-                                setPuppetWarpPins([]);
-                                return;
-                              }
-                              disarmAllPixelTools();
-                              setPuppetWarpActive(true);
-                            }}
+                            active={puppetWarpActive} pins={puppetWarpPins} busy={puppetWarpBusy} canApply={!isPuppetWarpNoop(puppetWarpPins)} selectedLayerCount={puppetMultiCount}
+                            onToggle={() => { if (puppetWarpActive) { setPuppetWarpActive(false); setPuppetWarpPins([]); return; } disarmAllPixelTools(); setPuppetWarpActive(true); }}
                             onRemovePin={(id) => setPuppetWarpPins((pins) => removePuppetPin(pins, id))}
                             onResetPositions={() => setPuppetWarpPins((pins) => resetPuppetPinPositions(pins))}
+                            onTogglePinLock={(id) => setPuppetWarpPins((pins) => togglePuppetPinLock(pins, id))}
+                            onRotatePin={(id, deg) => setPuppetWarpPins((pins) => rotatePuppetPin(pins, id, deg))}
+                            onApplyPreset={(_presetId, nextPins) => setPuppetWarpPins(nextPins)}
                             onApply={() => void applyPuppetWarpToSelectedImage()}
-                            onCancel={() => {
-                              setPuppetWarpActive(false);
-                              setPuppetWarpPins([]);
-                            }}
+                            onCancel={() => { setPuppetWarpActive(false); setPuppetWarpPins([]); }}
                           />
                           <StudioAdvancedRasterTransformSection
                             imageWidth={selected.width}

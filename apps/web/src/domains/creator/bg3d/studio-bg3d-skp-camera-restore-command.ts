@@ -43,7 +43,18 @@ function similarityScale(matrix: Matrix4): number | null {
   return [x.dot(y), x.dot(z), y.dot(z)].every((dot) => Math.abs(dot) <= tolerance) ? scale : null;
 }
 
-function pageCamera(page: StudioBg3dSkpManifestPage, metersPerUnit: number, matrix: Matrix4, current: StudioBg3dCameraSettings): StudioBg3dCameraSettings | null {
+function clampPerspectiveFov(fovDegrees: number): number | null {
+  if (!Number.isFinite(fovDegrees) || fovDegrees <= 0) return null;
+  return Math.min(120, Math.max(15, fovDegrees));
+}
+
+function pageCamera(
+  page: StudioBg3dSkpManifestPage,
+  metersPerUnit: number,
+  matrix: Matrix4,
+  current: StudioBg3dCameraSettings,
+  allowPerspectiveEstimate = false,
+): StudioBg3dCameraSettings | null {
   const scale = similarityScale(matrix);
   if (scale === null || !page.eye || !page.target || !page.up || !Number.isFinite(metersPerUnit) || metersPerUnit <= 0) return null;
   const mapPoint = (point: readonly [number, number, number]) => new Vector3(point[0], point[2], -point[1]).multiplyScalar(metersPerUnit).applyMatrix4(matrix);
@@ -60,6 +71,13 @@ function pageCamera(page: StudioBg3dSkpManifestPage, metersPerUnit: number, matr
   up.addScaledVector(direction, -up.dot(direction));
   if (!Number.isFinite(up.lengthSq()) || up.lengthSq() <= 1e-12) return null;
   up.normalize();
+  if (!page.parallel) {
+    if (!allowPerspectiveEstimate) return null;
+    const fovDegrees = clampPerspectiveFov(page.fov);
+    if (fovDegrees === null) return null;
+    return { ...current, position: positionTuple, target: targetTuple,
+      up: [up.x, up.y, up.z], projection: "perspective", fovDegrees, zoom: 1, lensShift: [0, 0] };
+  }
   const height = page.orthoHeight * metersPerUnit * scale;
   if (!isStudioBg3dOrthographicHeight(height)) return null;
   return { ...current, position: positionTuple, target: targetTuple,
@@ -84,15 +102,18 @@ export function applyStudioBg3dSkpSourceCamera(host: StudioBg3dSkpCameraRestoreH
     const parsed = readStudioBg3dSkpSceneSource(cached.root);
     if (!parsed.ok || parsed.value.status !== "available" || parsed.value.geometryTransform.status !== "known") return failure("source-unavailable", "검증된 원본 장면 정보와 좌표 변환을 확인할 수 없어요.");
     const page = parsed.value.manifest.pages.items.find(({ key }) => key === request.pageKey);
-    if (!page || !page.parallel) return failure("unsupported-camera", "원근 카메라는 FOV 기준이 확인되지 않아 적용할 수 없어요. 파서가 읽은 평행 카메라를 선택하세요.");
+    const allowPerspectiveEstimate = request.allowPerspectiveVerticalFovEstimate === true;
+    if (!page || (!page.parallel && !allowPerspectiveEstimate)) {
+      return failure("unsupported-camera", "원근 카메라는 FOV 기준이 확인되지 않아 적용할 수 없어요. 파서가 읽은 평행 카메라를 선택하거나 원근 FOV 추정 옵션을 켜 주세요.");
+    }
     const entities = [...source.primitives, ...source.customModels];
     if (!validHierarchy(entities, model.id)) return failure("unsupported-transform", "모델 계층이 올바르지 않아 원본 구도를 안전하게 적용할 수 없어요.");
     const world = calculateStudioBg3dThreeWorldMatrix(entities, model.id);
     if (!world) return failure("unsupported-transform", "모델의 월드 변환을 확인할 수 없어요.");
     // 캐시는 GLB 장면 루트의 정규화 배율을 갖는다. 단위 보정 자식은 geometryTransform에 이미 반영되어 중복 적용하지 않는다.
     const matrix = world.multiply(new Matrix4().compose(cached.root.position, cached.root.quaternion, cached.root.scale));
-    if (similarityScale(matrix) === null) return failure("unsupported-transform", "비균일 배율, 전단, 반사 변형의 원본 구도를 평행 카메라로 보존할 수 없어요.");
-    const camera = pageCamera(page, parsed.value.geometryTransform.metersPerSourceUnit, matrix, host.viewportApiRef.current.readView());
+    if (similarityScale(matrix) === null) return failure("unsupported-transform", "비균일 배율, 전단, 반사 변형의 원본 구도를 장면 카메라로 보존할 수 없어요.");
+    const camera = pageCamera(page, parsed.value.geometryTransform.metersPerSourceUnit, matrix, host.viewportApiRef.current.readView(), allowPerspectiveEstimate);
     if (!camera) return failure("invalid-camera", "원본 카메라의 위치, 방향, 화면 높이가 장면의 안전한 범위를 벗어나 적용하지 않았어요.");
     if (!backendCurrent()) return failure("source-unavailable", "재질 backend가 바뀌어 이전 원본 구도를 적용하지 않았어요.");
     if (!host.updateCameraLens(() => camera)) return failure("commit-rejected", "카메라 명령이 거부되어 원본 구도를 적용하지 않았어요.");

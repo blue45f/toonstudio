@@ -59,6 +59,7 @@ export function StudioClarityPanel({
       </div>
 
       {/* 원클릭 선명도 프리셋 칩 — 절대값으로 덮어쓴다(누적 아님). */}
+      <p className="text-xs text-fg-3 [word-break:keep-all]">선명도는 중간톤 윤곽을 또렷하게 살리고, 안개 제거는 뿌연 막을 걷어내요.</p>
       <div className="flex flex-wrap gap-1.5">
         {CLARITY_PRESETS.map((preset) => (
           <StudioPanelChip

@@ -1264,26 +1264,14 @@ export function createStudioIncrementalWetRibbonCarrier(): StudioIncrementalWetR
         );
         if (maximumCoverageBucket < 1) continue;
         let previousCeiling = 0;
-        for (
-          let coverageBucket = 1;
-          coverageBucket <= maximumCoverageBucket;
-          coverageBucket += 1
-        ) {
+        for (let coverageBucket = 1; coverageBucket <= maximumCoverageBucket; coverageBucket += 1) {
           const coverageCeiling = coverageBucket / OPACITY_BUCKET_COUNT;
-          const opacity = previousCeiling >= 1
-            ? 0
-            : clamp(
-                (coverageCeiling - previousCeiling) / (1 - previousCeiling),
-                0,
-                1,
-              );
+          const opacity = previousCeiling >= 1 ? 0 : clamp((coverageCeiling - previousCeiling) / (1 - previousCeiling), 0, 1);
           if (opacity > 0) {
-            batches.push({
-              layer: LAYER_ORDER[layerIndex]!,
-              coverageCeiling,
-              opacity,
-              polygons: lane.rungPolygons[coverageBucket]!,
-            });
+            const bucketPolygons = lane.rungPolygons[coverageBucket]!;
+            if (bucketPolygons.length > 0) {
+              batches.push({ layer: LAYER_ORDER[layerIndex]!, coverageCeiling, opacity, polygons: bucketPolygons });
+            }
           }
           previousCeiling = coverageCeiling;
         }

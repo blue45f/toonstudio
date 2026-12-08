@@ -380,7 +380,7 @@ export function EngineeringFieldNotesPage() {
     <EngineeringPageFrame pageId="field-notes">
       <EngineeringPageIntro
         pageId="field-notes"
-        eyebrow="ENGINEERING FIELD NOTES"
+        eyebrow={bi("엔지니어링 현장 노트", "ENGINEERING FIELD NOTES")}
         title={bi("실제 구현에서 남은 기술 판단과 실패 복구 과정을 더 깊게 공개합니다.", "Deeper implementation decisions and recovery lessons from the real product.")}
         description={bi(
           "Worker·PWA, 무료 우선 AI·인프라, Blender·3D, Open API의 깊은 기술 노트와, 실제로 겪은 장애를 증상부터 재발 방지까지 기록했습니다.",
@@ -510,7 +510,7 @@ export function EngineeringFieldNotesPage() {
 
           <section id="execution-blueprints" aria-labelledby="worker-pwa-pattern-title" className="grid gap-5">
             <header className="grid gap-3">
-              <p className="eyebrow text-accent">BROWSER EXECUTION BLUEPRINTS</p>
+              <p className="eyebrow text-accent">{bi("브라우저 실행 계층 설계", "BROWSER EXECUTION BLUEPRINTS")}</p>
               <h2 id="worker-pwa-pattern-title" className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {bi("Worker와 PWA는 서로 다른 실패를 격리하는 두 개의 실행 계층입니다.", "Workers and PWA isolate two different classes of failure.")}
               </h2>
@@ -533,7 +533,7 @@ export function EngineeringFieldNotesPage() {
 
           <section id="open-api" aria-labelledby="open-api-title" className="grid gap-5">
             <header className="grid gap-3">
-              <p className="eyebrow text-accent">OPEN API ADAPTER MAP</p>
+              <p className="eyebrow text-accent">{bi("외부 공개 자료 연결 규격", "OPEN API ADAPTER MAP")}</p>
               <h2 id="open-api-title" className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {bi("Open API마다 데이터보다 먼저 권리와 출처, 실패 규칙을 정했습니다.", "Rights, provenance and failure rules precede data for every Open API.")}
               </h2>
@@ -587,7 +587,7 @@ export function EngineeringFieldNotesPage() {
 
           <section id="incidents" aria-labelledby="troubleshooting-title" className="grid gap-5">
             <header className="grid gap-3">
-              <p className="eyebrow text-accent">INCIDENTS · LESSONS</p>
+              <p className="eyebrow text-accent">{bi("장애 대응 · 회귀 방지 교훈", "INCIDENTS · LESSONS")}</p>
               <h2 id="troubleshooting-title" className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {bi("실패를 숨기지 않고 재현 가능한 회귀 계약으로 바꾼 사례", "Failures converted into reproducible regression contracts")}
               </h2>

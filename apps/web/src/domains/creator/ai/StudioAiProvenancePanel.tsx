@@ -3,17 +3,22 @@ import "./studio-ai-status-i18n";
 import {
   AlertTriangle,
   Ban,
+  Box,
   CheckCircle2,
   ChevronDown,
   Clock3,
+  Cpu,
   Download,
+  FileText,
   Filter,
   Image,
   LoaderCircle,
+  PenTool,
   RotateCcw,
   ShieldCheck,
   Compass,
   Trash2,
+  Wand2,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -150,8 +155,38 @@ function StatusIcon({ status }: { status: StudioAiOperationStatus }) {
   return <Clock3 size={13} aria-hidden />;
 }
 
-function OperationKindIcon({ kind }: { kind: StudioAiOperationKind }) {
-  return kind === "image" ? <Image size={16} aria-hidden /> : <Compass size={16} aria-hidden />;
+function OperationKindIcon({ kind, task }: { kind: StudioAiOperationKind; task: StudioAiOperationTask }) {
+  if (task === "composition" || task === "background-image") return <Box size={16} aria-hidden />;
+  if (task === "line-cleanup" || task === "palette") return <PenTool size={16} aria-hidden />;
+  if (kind === "image") return <Image size={16} aria-hidden />;
+  return task === "scenario" || task === "dialogue" ? <FileText size={16} aria-hidden /> : <Compass size={16} aria-hidden />;
+}
+
+function ProvenanceContributionMeter({ operations }: { operations: readonly StudioAiOperation[] }) {
+  const total = operations.length;
+  const direct = operations.filter((op) => op.transport === "local" || op.task === "line-cleanup" || op.task === "palette").length;
+  const guide = operations.filter((op) => !(op.transport === "local" || op.task === "line-cleanup" || op.task === "palette") && (op.task === "composition" || (op.kind === "image" && op.references.length > 0))).length;
+  const ai = Math.max(0, total - direct - guide);
+  const directPct = total === 0 ? 100 : Math.round((direct / total) * 100);
+  const guidePct = total === 0 ? 0 : Math.round((guide / total) * 100);
+  const aiPct = total === 0 ? 0 : Math.max(0, 100 - directPct - guidePct);
+  return (
+    <section aria-label="작업 비중 요약" className="shrink-0 border-b border-line bg-card/55 px-3 py-2.5 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-fg [word-break:keep-all]">작업 이력 기준 기여 비율</span>
+        <div className="flex flex-wrap items-center gap-2 tabular-nums text-fg-2">
+          <span className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-good"><PenTool size={12} aria-hidden /> 직접·로컬 {directPct}%</span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-2 py-0.5 text-accent"><Wand2 size={12} aria-hidden /> AI 보조 {aiPct}%</span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-cool/35 bg-cool/10 px-2 py-0.5 text-cool"><Box size={12} aria-hidden /> 3D·구도 {guidePct}%</span>
+        </div>
+      </div>
+      <div className="mt-1.5 flex h-2 w-full overflow-hidden rounded-full bg-panel" role="img" aria-label={`직접·로컬 ${direct}건, AI 보조 ${ai}건, 3D·구도 가이드 ${guide}건`}>
+        <span style={{ width: `${directPct}%`, backgroundColor: "var(--color-good)" }} />
+        <span style={{ width: `${aiPct}%`, backgroundColor: "var(--color-accent)" }} />
+        <span style={{ width: `${guidePct}%`, backgroundColor: "var(--color-cool)" }} />
+      </div>
+    </section>
+  );
 }
 
 function UsageSummary({ operation }: { operation: StudioAiOperation }) {
@@ -249,7 +284,7 @@ function OperationRow({ operation }: { operation: StudioAiOperation }) {
     <article className="px-3 py-4 sm:px-5">
       <div className="flex items-start gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-raised text-fg-2">
-          <OperationKindIcon kind={operation.kind} />
+          <OperationKindIcon kind={operation.kind} task={operation.task} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -268,8 +303,8 @@ function OperationRow({ operation }: { operation: StudioAiOperation }) {
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3">
             <time dateTime={operation.createdAt}>{formatDateTime(operation.createdAt)}</time>
-            <span>{TRANSPORT_LABELS[operation.transport]}</span>
-            <span>{operation.kind === "image" ? "이미지 AI" : "텍스트 AI"}</span>
+            <span className="inline-flex items-center gap-1"><Cpu size={12} aria-hidden />{TRANSPORT_LABELS[operation.transport]}</span>
+            <span className="inline-flex items-center gap-1"><Wand2 size={12} aria-hidden />{operation.kind === "image" ? "이미지 AI" : "텍스트 AI"}</span>
           </div>
         </div>
       </div>
@@ -445,7 +480,7 @@ export function StudioAiProvenancePanel({
         tabIndex={-1}
         aria-label="AI 작업 이력 닫기"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.9)]"
+        className="absolute inset-0 cursor-default bg-scrim/90"
       />
       <div
         ref={dialogRef}
@@ -486,6 +521,8 @@ export function StudioAiProvenancePanel({
             </button>
           </div>
         </header>
+
+        <ProvenanceContributionMeter operations={safeDocument.operations} />
 
         <section className="shrink-0 border-b border-line bg-good/5 px-3 py-3 sm:px-5" aria-label="개인정보 보호 안내">
           <div className="flex items-start gap-2.5">
@@ -715,11 +752,9 @@ export function StudioAiProvenancePanel({
               </div>
             </div>
           )}
-          <p
-            id="studio-ai-public-summary-trust-note"
-            className="mb-2 max-w-[75ch] text-xs leading-relaxed text-fg-3"
-          >
-            공개용 요약은 이 편집 가능한 로컬 기록을 비식별 형태로 변환한 파일이에요. 제공자 서명, C2PA, 서버 검증 증명을 포함하지 않아요.
+          <p id="studio-ai-public-summary-trust-note" className="mb-2 flex max-w-[75ch] items-start gap-1.5 text-xs leading-relaxed text-fg-3">
+            <ShieldCheck size={13} className="mt-0.5 shrink-0 text-good" aria-hidden />
+            <span>공개용 요약은 이 편집 가능한 로컬 기록을 비식별 형태로 변환한 파일이에요. 제공자 서명, C2PA, 서버 검증 증명을 포함하지 않아요.</span>
           </p>
           <div className="flex flex-wrap gap-2">
             <button

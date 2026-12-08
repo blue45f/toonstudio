@@ -22,7 +22,7 @@ describe("toolbar draft editor", () => {
     expect(onApply).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "구성 적용" }));
     const saved = onApply.mock.calls[0]![0];
-    expect(saved.visibleIds).toHaveLength(35); expect(saved.visibleIds.slice(0, 27)).toEqual(value.visibleIds);
+    expect(saved.visibleIds).toHaveLength(34); expect(saved.visibleIds.slice(0, 27)).toEqual(value.visibleIds);
     expect(saved).toMatchObject({ version: 2, view: "double", configured: true });
   });
   it("Cancel discards bulk additions and reordering without touching the saved configuration", () => {

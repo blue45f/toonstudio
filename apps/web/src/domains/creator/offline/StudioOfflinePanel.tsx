@@ -1,5 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { HardDrive, RefreshCw, ShieldCheck, Wifi, WifiOff } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useEditorStatusSlot, useServiceStatusSlot } from "@/shared/lib/modal-status-slot";
 import { creatorSub2StatusText } from "../status-i18n/studio-creator-sub2-status-i18n-r3c13b";
@@ -211,8 +212,64 @@ export function StudioOfflinePanel() {
 
   if (!shouldShowPanel && !editor) return null;
 
+  const isOfflineMode = connectivity.mode === "offline" || connectivity.mode === "server-unavailable";
+  const isReconnecting = connectivity.mode === "reconnecting";
+
   const content = (
     <div className={editor ? "mt-2 space-y-3 leading-relaxed" : "mt-2 max-h-[60dvh] space-y-3 overflow-y-auto overscroll-contain leading-relaxed"}>
+      <figure className="rounded-xl border border-line/70 bg-card/85 p-2.5">
+        <div className="mb-2 flex items-center gap-2.5">
+          <img
+            src="/brand/workflow-20260928/recovery-640.webp"
+            alt={bt("오프라인 작업 및 복구 준비", "Offline work and recovery readiness")}
+            loading="lazy"
+            decoding="async"
+            className="size-10 shrink-0 rounded-lg border border-line/70 object-cover"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
+              {isOfflineMode ? (
+                <WifiOff className="size-3.5 shrink-0 text-warn" aria-hidden="true" />
+              ) : isReconnecting ? (
+                <RefreshCw className="size-3.5 shrink-0 text-cool" aria-hidden="true" />
+              ) : ready ? (
+                <ShieldCheck className="size-3.5 shrink-0 text-good" aria-hidden="true" />
+              ) : (
+                <Wifi className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+              )}
+              <span>{bt("로컬 원고 · 기기 캐시 · 복구 스냅샷", "Local draft · Device cache · Recovery snapshot")}</span>
+            </div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-fg-2 tabular-nums">
+              <span className="inline-flex items-center gap-1">
+                <HardDrive className="size-3 shrink-0 text-accent" aria-hidden="true" />
+                <span>{device?.persisted ? bt("보관 유지됨", "Retention kept") : bt("기기 보관 가능", "Device save ready")}</span>
+              </span>
+              {storagePercent !== null ? <span>{bt(`사용률 ${storagePercent}%`, `${storagePercent}% used`)}</span> : null}
+            </div>
+          </div>
+        </div>
+        <svg
+          viewBox="0 0 240 44"
+          role="img"
+          aria-label={bt("로컬 원고, 기기 캐시, 복구 스냅샷 3단계 동기화 흐름", "Three-stage pipeline for local draft, device cache, and recovery snapshot")}
+          className="h-11 w-full rounded-lg border border-line/60 bg-panel"
+        >
+          <line x1={68} y1={22} x2={86} y2={22} stroke="var(--color-line-strong)" strokeWidth={1.5} strokeDasharray="3 2" />
+          <line x1={154} y1={22} x2={172} y2={22} stroke="var(--color-line-strong)" strokeWidth={1.5} strokeDasharray="3 2" />
+          <rect x={6} y={9} width={62} height={26} rx={6} fill="var(--color-accent)" fillOpacity={0.14} stroke="var(--color-accent)" strokeWidth={1.2} />
+          <text x={37} y={25} textAnchor="middle" fill="var(--color-fg)" fontSize={8.5} fontWeight={600}>
+            {bt("로컬 원고", "Local draft")}
+          </text>
+          <rect x={86} y={9} width={68} height={26} rx={6} fill={ready ? "var(--color-good)" : "var(--color-cool)"} fillOpacity={0.14} stroke={ready ? "var(--color-good)" : "var(--color-cool)"} strokeWidth={1.2} />
+          <text x={120} y={25} textAnchor="middle" fill="var(--color-fg)" fontSize={8.5} fontWeight={600}>
+            {bt("기기 캐시", "Device cache")}
+          </text>
+          <rect x={172} y={9} width={62} height={26} rx={6} fill={storageWarning ? "var(--color-warn)" : "var(--color-card)"} fillOpacity={storageWarning ? 0.16 : 1} stroke={storageWarning ? "var(--color-warn)" : "var(--color-line-strong)"} strokeWidth={1.2} />
+          <text x={203} y={25} textAnchor="middle" fill="var(--color-fg)" fontSize={8.5} fontWeight={600}>
+            {bt("복구 스냅샷", "Recovery")}
+          </text>
+        </svg>
+      </figure>
       <p>
         {connectivity.localOnly
           ? bt("드로잉, 레이어 편집, 기기 자동 저장, 파일 내보내기는 이 화면에서 계속 쓸 수 있어요. 서버 원고 불러오기, 클라우드 저장, 협업, 게시, 온라인 AI는 연결이 돌아올 때까지 멈춰요.", "Drawing, layers, device autosave and file export remain available here. Loading server manuscripts, cloud saves, collaboration, publishing and online AI pause until the connection returns.")
@@ -247,14 +304,16 @@ export function StudioOfflinePanel() {
                 disabled={prepareDisabled}
                 title={prepareReason}
                 data-unavailable-reason={prepareReason}
-                className="min-h-11 rounded-lg border border-line px-3 font-semibold disabled:opacity-50" aria-busy={busy}>
-                {busy ? creatorSub2StatusText("studio.creatorSub2.status.offline.panel.checking", "확인 중…") : ready ? creatorSub2StatusText("studio.creatorSub2.status.offline.panel.retryReady", "오프라인 준비 다시 확인") : creatorSub2StatusText("studio.creatorSub2.status.offline.panel.retry", "오프라인 준비 다시 시도")}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 font-semibold disabled:opacity-50" aria-busy={busy}>
+                <RefreshCw className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+                <span>{busy ? creatorSub2StatusText("studio.creatorSub2.status.offline.panel.checking", "확인 중…") : ready ? creatorSub2StatusText("studio.creatorSub2.status.offline.panel.retryReady", "오프라인 준비 다시 확인") : creatorSub2StatusText("studio.creatorSub2.status.offline.panel.retry", "오프라인 준비 다시 시도")}</span>
               </button>
               <button type="button" onClick={() => { void persist(); }} disabled={persistDisabled}
                 title={persistReason}
                 data-unavailable-reason={persistReason}
-                className="min-h-11 rounded-lg border border-line px-3 disabled:opacity-50">
-                {bt("기기 보관 유지 요청", "Request device-storage retention")}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 disabled:opacity-50">
+                <HardDrive className="size-3.5 shrink-0 text-fg-2" aria-hidden="true" />
+                <span>{bt("기기 보관 유지 요청", "Request device-storage retention")}</span>
               </button>
             </>
           );
@@ -324,7 +383,18 @@ export function StudioOfflinePanel() {
         }}
       >
         <summary className="min-h-11 cursor-pointer list-none content-center whitespace-nowrap font-semibold [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          {summary}
+          <span className="inline-flex items-center gap-1.5">
+            {isOfflineMode ? (
+              <WifiOff className="size-3.5 shrink-0 text-warn" aria-hidden="true" />
+            ) : isReconnecting ? (
+              <RefreshCw className="size-3.5 shrink-0 text-cool" aria-hidden="true" />
+            ) : ready ? (
+              <ShieldCheck className="size-3.5 shrink-0 text-good" aria-hidden="true" />
+            ) : (
+              <Wifi className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+            )}
+            <span>{summary}</span>
+          </span>
         </summary>
         {content}
       </details>

@@ -585,6 +585,32 @@ export function CutsRewardsPage() {
               })()}
             </span>
           </div>
+          <div className="mt-3 rounded-xl border border-line/70 bg-card/80 px-3 py-2">
+            <svg viewBox="0 0 360 40" className="h-auto w-full text-fg-2" aria-hidden="true">
+              {(() => {
+                const fanPct = payoutModel === "toonstudio-70-30" ? 70 : payoutModel === "tiktok-creator-rewards" ? 80 : payoutModel === "youtube-shorts-rpm" ? 60 : 75;
+                const origPct = 100 - fanPct;
+                const fanW = Math.round((336 * fanPct) / 100);
+                const origW = 336 - fanW;
+                return (
+                  <>
+                    <g className="text-accent">
+                      <rect x="12" y="10" width={fanW} height="16" rx="4" fill="currentColor" fillOpacity="0.82" />
+                      <text x="16" y="36" fill="currentColor" fontSize="10" fontWeight="700">
+                        {t(`제작·리믹스 ${fanPct}%`, `Creator/Remix ${fanPct}%`)}
+                      </text>
+                    </g>
+                    <g className="text-fg-2">
+                      <rect x={12 + fanW + 2} y="10" width={Math.max(8, origW - 2)} height="16" rx="4" fill="currentColor" fillOpacity="0.28" />
+                      <text x="348" y="36" textAnchor="end" fill="currentColor" fontSize="10" fontWeight="600">
+                        {t(`원작 귀속 ${origPct}%`, `Original ${origPct}%`)}
+                      </text>
+                    </g>
+                  </>
+                );
+              })()}
+            </svg>
+          </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("정산 모델 프리셋", "Payout model presets")}>
               {([

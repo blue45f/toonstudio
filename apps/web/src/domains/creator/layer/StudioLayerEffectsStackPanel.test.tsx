@@ -48,5 +48,6 @@ describe("StudioLayerEffectsStackPanel", () => {
     const removeBtn = screen.getByRole("button", { name: "효과 삭제" });
     fireEvent.click(removeBtn);
     expect(onChange).toHaveBeenCalled();
+    expect(screen.getByText(/삭제된 효과: 발광/u)).not.toBeNull();
   });
 });

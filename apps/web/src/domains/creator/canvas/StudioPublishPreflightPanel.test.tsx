@@ -48,8 +48,8 @@ describe("StudioPublishPreflightPanel keyboard ownership", () => {
     trigger.focus();
     const options = props();
     const view = render(<StudioPublishPreflightPanel {...options} />);
-    const dialog = screen.getByRole("dialog", { name: "Publish Pack 사전검사" });
-    const first = screen.getByRole("button", { name: "Publish Pack 사전검사 닫기" });
+    const dialog = screen.getByRole("dialog", { name: "게시용 묶음 파일 사전검사" });
+    const first = screen.getByRole("button", { name: "게시용 묶음 파일 사전검사 닫기" });
     const last = screen.getByRole("button", { name: "확인" });
 
     expect(document.activeElement).toBe(first);
@@ -158,7 +158,7 @@ describe("StudioPublishPreflightPanel 원스톱 통합 프리플라이트 센터
     fireEvent.click(screen.getByTestId("publish-preflight-target-archive"));
     expect(screen.getByTestId("publish-preflight-check-rights-bom").textContent).toContain("개인 백업 전용");
     expect(screen.getByTestId("publish-preflight-summary-banner").textContent).toContain("오류 0개");
-    expect(screen.getByTestId("publish-preflight-summary-banner").textContent).toContain("375px 모바일 대사 경고");
+    expect(screen.getByTestId("publish-preflight-summary-banner").textContent).toContain("스마트폰 작은 화면 대사 경고");
   });
 
   it("말풍선 데이터가 없을 때 크기만으로 가짜 완료 문구를 표시하지 않는다", () => {
@@ -199,7 +199,7 @@ describe("StudioPublishPreflightPanel 원스톱 통합 프리플라이트 센터
     );
 
     expect(screen.getByTestId("publish-preflight-check-legibility").textContent).toContain("직접 확인 필요");
-    expect(screen.getByTestId("publish-preflight-summary-banner").textContent).toContain("375px 모바일 대사 확인이 남아 있어요");
+    expect(screen.getByTestId("publish-preflight-summary-banner").textContent).toContain("스마트폰 작은 화면 대사 확인이 남아 있어요");
     expect(screen.queryByText(/발견된 문제가 없어요/u)).toBeNull();
   });
 });

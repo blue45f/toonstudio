@@ -54,7 +54,7 @@ const CENTER_X = {
 const CENTER_Y = { ...CENTER_X, key: "centerY", label: "중심 Y" } as const;
 const SEED = {
   key: "seed",
-  label: "시드",
+  label: "무늬 섞기",
   min: 0,
   max: 9_999,
   step: 1,
@@ -98,8 +98,8 @@ const UNION_NUMERIC_CONTROLS: Readonly<
   ],
   "perlin-texture": [
     AMOUNT,
-    { key: "scale", label: "재질 스케일", min: 4, max: 120, step: 1, fallback: 32, suffix: "px" },
-    { key: "detail", label: "세부 옥타브", min: 51, max: 255, step: 1, fallback: 153 },
+    { key: "scale", label: "무늬 크기", min: 4, max: 120, step: 1, fallback: 32, suffix: "px" },
+    { key: "detail", label: "무늬 세밀함", min: 51, max: 255, step: 1, fallback: 153 },
     SEED,
   ],
   pointillize: [
@@ -155,7 +155,7 @@ const UNION_NUMERIC_CONTROLS: Readonly<
   ],
   "sharp-strong": [
     AMOUNT,
-    { key: "scale", label: "커널 반경", min: 1, max: 4, step: 1, fallback: 2, suffix: "px" },
+    { key: "scale", label: "선명 범위", min: 1, max: 4, step: 1, fallback: 2, suffix: "px" },
     { key: "detail", label: "대각선 강조", min: 0, max: 255, step: 1, fallback: 140 },
   ],
   "sphere-warp": [
@@ -182,7 +182,7 @@ const UNION_NUMERIC_CONTROLS: Readonly<
   "line-width-correct": [
     AMOUNT,
     { key: "scale", label: "선폭 반경", min: 1, max: 5, step: 1, fallback: 2, suffix: "px" },
-    { key: "detail", label: "굵게 / 가늘게", min: 0, max: 255, step: 1, fallback: 64 },
+    { key: "detail", label: "굵게 ↔ 가늘게", min: 0, max: 255, step: 1, fallback: 64 },
   ],
   "film-camera-style": [
     AMOUNT,
@@ -224,6 +224,24 @@ function UnionNumericControl({
 }): ReactElement {
   const id = useId();
   const value = numericParam(params, spec.key, spec.fallback);
+  if (spec.key === "seed") {
+    const nextSeed = (Math.round(value) + 7919) % 10_000;
+    return (
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-fg-2">무늬 변화</span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs tabular-nums text-fg-3">#{Math.round(value)}</span>
+          <button
+            type="button"
+            onClick={() => onChange({ ...params, seed: nextSeed })}
+            className="min-h-8 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg"
+          >
+            무늬 다시 섞기
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem] items-center gap-2">
       <label htmlFor={id} className="text-xs font-semibold text-fg-2">
@@ -294,8 +312,33 @@ export function StudioSmartFilterUnionControls({
 }): ReactElement | null {
   if (!isStudioSmartFilterUnionEngine(engine)) return null;
   const controls = UNION_NUMERIC_CONTROLS[engine];
+  const hasCenterXY = controls.some((c) => c.key === "centerX") && controls.some((c) => c.key === "centerY");
+  const cx = numericParam(params, "centerX", 50);
+  const cy = numericParam(params, "centerY", 50);
   return (
     <>
+      {hasCenterXY ? (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-line/70 bg-card/55 px-2.5 py-1.5">
+          <span className="text-xs text-fg-3">중심 위치 클릭 ({Math.round(cx)}%, {Math.round(cy)}%)</span>
+          <button
+            type="button"
+            aria-label="효과 중심 위치 지정"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              if (rect.width <= 0 || rect.height <= 0) return;
+              const nextX = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+              const nextY = Math.max(0, Math.min(100, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
+              onChange({ ...params, centerX: nextX, centerY: nextY });
+            }}
+            className="relative h-10 w-14 shrink-0 rounded border border-line bg-canvas cursor-crosshair"
+          >
+            <span
+              className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-2 ring-card"
+              style={{ left: `${cx}%`, top: `${cy}%` }}
+            />
+          </button>
+        </div>
+      ) : null}
       {engine === "polar-coordinates" ? (
         <UnionSelectControl
           label="좌표 모드"

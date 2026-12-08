@@ -86,9 +86,9 @@ export function StudioIntuitiveWorkflowBar({
   const wasmMemory64Active =
     wasmReadyActive && wasmTelemetry.memory64Active && wasmTelemetry.addressBits === 64;
   const wasmStatusLabel = wasmMemory64Active
-    ? bi("Rust WASM64 64-bit 활성", "Rust WASM64 64-bit Active")
+    ? bi("대용량 고속 엔진 켜짐", "High-Capacity Engine Active")
     : wasmReadyActive
-      ? bi("WASM32 가속", "WASM32 Accelerated")
+      ? bi("고속 엔진 켜짐", "Fast Engine Active")
       : bi("엔진 예열 중", "Warming Engine");
 
   const result = useMemo(() => filterWorkflowByIntent(intentQuery, lens), [intentQuery, lens]);

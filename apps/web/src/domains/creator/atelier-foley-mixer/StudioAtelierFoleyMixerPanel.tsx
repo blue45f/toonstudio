@@ -49,7 +49,7 @@ const BAD_TONE = "border-bad bg-bad-soft text-bad";
 const GOOD_TONE = "border-good bg-good-soft text-good";
 
 function formatDbValue(db: number, silentLabel: string): string {
-  return db <= SILENCE_FLOOR_DB ? silentLabel : `${db.toFixed(1)} dBFS`;
+  return db <= SILENCE_FLOOR_DB ? silentLabel : `${db.toFixed(1)} dB`;
 }
 
 function formatLufsValue(lufs: number, silentLabel: string): string {
@@ -232,7 +232,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
   const silentWord = pick("무음 (-96 dB)", "Silent (-96 dB)");
   const safetyBadgeClass = dspGraph.safety.isAudible ? GOOD_TONE : dspGraph.safety.isMutedBySafety ? WARN_TONE : BAD_TONE;
   const safetyBadgeText = dspGraph.safety.isAudible
-    ? pick(`출력 활성 · ${dspGraph.master.peakDb.toFixed(1)} dBFS`, `Live · ${dspGraph.master.peakDb.toFixed(1)} dBFS`)
+    ? pick(`출력 켜짐 · ${dspGraph.master.peakDb.toFixed(1)} dB`, `Live · ${dspGraph.master.peakDb.toFixed(1)} dB`)
     : dspGraph.safety.isQuietHoursActive
       ? pick("정숙 시간 자동 음소거", "Quiet Hours Auto-Mute")
       : config.prefersReducedMotion
@@ -246,7 +246,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
       aria-label={pick("화실 물리 사운드 및 공간 음향 마스터 믹서 콘솔", "Atelier Physical Foley & Spatial Ambience Master Mixer Console")}
       className={`space-y-4 rounded-xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}
     >
-      <p data-testid="foley-scope-notice" className="text-xs text-fg-2">{pick("DSP, LUFS, 진동 수치는 모델로 추정한 값이에요. 버튼을 누르면 Web Audio 원샷을 실제로 재생하고, 끝났다는 신호와 자원 정리까지 확인해요. 실제 펜 입력, 상시 앰비언스, 기기 햅틱, 원고 설정 저장과는 연결되지 않았고, 들리는 음량을 실제로 재지는 않아요.", "DSP, LUFS and vibration values are model estimates. Buttons start real Web Audio one-shots and observe completion and owned-resource cleanup. No live pen input, continuous ambience, device haptics or manuscript settings storage is connected; listening volume is not measured.")}</p>
+      <p data-testid="foley-scope-notice" className="text-xs text-fg-2 [word-break:keep-all]">{pick("음량·음압·진동 수치는 안내용 추정값이에요. 버튼을 누르면 브라우저 효과음을 실제로 재생하고, 끝난 뒤 소리 장치를 안전하게 닫아요. 실제 펜 필압이나 배경 소리, 진동, 원고 저장과는 아직 연결되지 않았어요.", "Audio, loudness and vibration values are model estimates. Buttons play real browser audio previews and cleanly release playback when finished. No live pen input, continuous ambience, device haptics or manuscript storage is connected.")}</p>
       {[{ key: "config", value: configNotification, label: pick("설정 알림 다시 시도", "Retry config notification") }, { key: "preview", value: previewNotification, label: pick("시연 결과 알림 다시 시도", "Retry preview notification") }, { key: "export", value: exportNotification, label: pick("JSON 알림 다시 시도", "Retry JSON notification") }].map(({ key, value: n, label }) => n.status !== "idle" ? (
         <p key={key} data-testid={`foley-notification-${key}`} role={n.status === "failed" ? "alert" : "status"} className="text-xs text-fg-2">
           {n.status === "failed" ? pick("예제 결과 알림 실패", "Example notification failed") : n.status === "pending" ? pick("예제 결과 알림 대기 중", "Example notification pending") : n.status === "local-only" ? pick("예제 수신자 미연결", "No example receiver") : pick("예제 결과 알림 완료", "Example notification delivered")} · {pick("실제 원고 설정·저장 완료 아님", "No manuscript settings or save confirmed")} {n.error}
@@ -258,7 +258,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
         {copy.status === "failed" && <button type="button" onClick={copy.retry} className={BTN_BASE}>{pick("JSON 복사 다시 시도", "Retry JSON copy")}</button>}
       </p>}
       {player.phase !== "idle" && <p data-testid="foley-playback-status" role={player.phase === "error" ? "alert" : "status"} className="text-xs text-fg-2">
-        {player.phase === "preparing" ? pick("오디오 시작 대기 중", "Waiting for audio start") : player.phase === "playing" ? pick("원샷 재생 중 · 종료 미확인", "One-shot playing; end not yet observed") : player.phase === "ended" ? pick("원샷 종료 신호·자원 정리 확인", "One-shot ended and resources cleaned") : player.phase === "stopped" ? pick("원샷 시연 중지", "One-shot stopped") : player.phase === "noop" ? pick("안전장치·무음으로 재생하지 않음", "Muted by safety or zero gain") : pick("원샷 시연 실패", "One-shot failed")} {player.result?.status} {player.result?.reason}
+        {player.phase === "preparing" ? pick("소리 시작 대기 중", "Waiting for audio start") : player.phase === "playing" ? pick("효과음 시연 재생 중", "Playing audio preview") : player.phase === "ended" ? pick("시연 종료 신호 확인 · 소리 장치 닫힘", "Preview ended and audio released") : player.phase === "stopped" ? pick("효과음 시연 중지", "Preview stopped") : player.phase === "noop" ? pick("안전장치·무음으로 재생하지 않음", "Muted by safety or zero gain") : pick("효과음 시연 실패", "Preview playback failed")} {player.result?.status} {player.result?.reason}
         {playerPending && <button type="button" onClick={player.stop} className={BTN_BASE}>{pick("시연 중지", "Stop preview")}</button>}
         {player.canRetry && <button type="button" onClick={() => { if (!isPending()) player.retry(); }} disabled={pending} className={BTN_BASE}>{pick("같은 시연 다시 시도", "Retry same preview")}</button>}
       </p>}
@@ -359,30 +359,30 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
         </div>
       </div>
 
-      {/* 실시간 DSP 파라미터 리드아웃 4종 */}
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label={pick("실시간 DSP 파라미터 리드아웃", "Real-time DSP Parameter Readouts")}>
+      {/* 실시간 음향 수치 4종 */}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label={pick("실시간 음향 수치 안내", "Real-time Audio Readouts")}>
         <DspReadoutCard
-          label={pick("화구 중심 주파수 · Q", "Tool Center Freq · Q")}
+          label={pick("펜·종이 마찰 음색", "Friction Tone Center")}
           testId="readout-center-freq"
           value={`${dspGraph.friction.centerFrequencyHz} Hz`}
-          sub={`Q ${dspGraph.friction.qFactor.toFixed(2)} · Stick-Slip ${dspGraph.friction.stickSlipRateHz.toFixed(0)} Hz`}
+          sub={`음색 폭 Q ${dspGraph.friction.qFactor.toFixed(2)} · 마찰 결 ${dspGraph.friction.stickSlipRateHz.toFixed(0)} Hz`}
         />
         <DspReadoutCard
-          label={pick("종이 고역 감쇠 LPF", "Paper LPF Cutoff")}
+          label={pick("종이 고음 부드럽게", "Paper High-Cut Filter")}
           testId="readout-lpf-cutoff"
           value={`${dspGraph.friction.lpfCutoffHz} Hz`}
           sub={pick(
-            `섬유 밀도 ${formatPercent(dspGraph.friction.fiberGrainDensity01)} · 촉각 진동 ${formatPercent(dspGraph.friction.tactileVibration01)}`,
+            `종이 결 밀도 ${formatPercent(dspGraph.friction.fiberGrainDensity01)} · 손끝 진동 ${formatPercent(dspGraph.friction.tactileVibration01)}`,
             `Grain ${formatPercent(dspGraph.friction.fiberGrainDensity01)} · Vibe ${formatPercent(dspGraph.friction.tactileVibration01)}`,
           )}
         />
         <DspReadoutCard
-          label={pick("마스터 실효 출력 dB", "Effective Master Output")}
+          label={pick("전체 출력 음량 (dB)", "Effective Master Output")}
           testId="readout-effective-db"
           toneClass={dspGraph.safety.isAudible ? "text-accent" : "text-fg-3"}
           value={formatDbValue(dspGraph.master.peakDb, silentWord)}
           sub={pick(
-            `헤드룸 ${dspGraph.master.headroomDb.toFixed(1)} dB · ${dspGraph.master.clippingPrevented ? "리미터 클리핑 보호 활성" : "클리핑 없음"}`,
+            `여유 폭 ${dspGraph.master.headroomDb.toFixed(1)} dB · ${dspGraph.master.clippingPrevented ? "소리 찢어짐 보호 켜짐" : "깨끗한 출력"}`,
             `Headroom ${dspGraph.master.headroomDb.toFixed(1)} dB · ${dspGraph.master.clippingPrevented ? "Limiter Active" : "Clean"}`,
           )}
         />

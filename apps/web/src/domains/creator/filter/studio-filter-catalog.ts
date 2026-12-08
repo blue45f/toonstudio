@@ -3,10 +3,15 @@ import { matchesStudioToolSearch, studioToolSearchTerms } from "../studio-tool-s
 
 import { STUDIO_FILTER_ALL_LABELS } from "./studio-filter-pack-registry";
 
+import {
+  STUDIO_FILTER_GROUP_ORDER,
+  studioFilterGroupLabel,
+  type StudioFilterCatalogGroup,
+} from "./studio-filter-catalog-meta";
+
 import type { StudioFilterKind } from "./studio-filter-menu";
 
-export type StudioFilterCatalogGroup =
-  | "blur" | "tone" | "color" | "detail" | "repair" | "stylize" | "light" | "transform" | "texture";
+export { STUDIO_FILTER_GROUP_ORDER, studioFilterGroupLabel, type StudioFilterCatalogGroup };
 
 export type StudioFilterCatalogEntry = {
   engine: string;
@@ -236,7 +241,7 @@ export const STUDIO_FILTER_CATALOG: readonly StudioFilterCatalogEntry[] = [
   {
     engine: "sharpen",
     title: "샤픈",
-    description: "가벼운 고정 커널로 가장자리를 빠르게 선명하게 만들어요.",
+    description: "윤곽 주변의 명암 대비를 높여 가장자리를 빠르게 선명하게 만들어요.",
     group: "detail",
     keywords: ["sharpen", "샤픈", "선명", "디테일"],
   },
@@ -257,9 +262,9 @@ export const STUDIO_FILTER_CATALOG: readonly StudioFilterCatalogEntry[] = [
   {
     engine: "high-pass",
     title: "하이패스",
-    description: "제한된 3×3 고역 통과 커널로 윤곽과 미세 질감만 중성 회색 위에 분리해요.",
+    description: "윤곽선과 미세한 질감만 중성 회색 위에 깔끔하게 분리해요.",
     group: "detail",
-    keywords: ["high pass", "high-pass", "frequency", "하이패스", "고주파", "질감"],
+    keywords: ["high pass", "high-pass", "frequency", "커널", "하이패스", "고주파", "질감"],
   },
   {
     engine: "unsharp-mask",
@@ -285,7 +290,7 @@ export const STUDIO_FILTER_CATALOG: readonly StudioFilterCatalogEntry[] = [
   {
     engine: "line-extraction",
     title: "선화 추출",
-    description: "Sobel 기울기와 고정 임계값으로 명확한 흑백 윤곽선을 추출해요.",
+    description: "밝기 경계와 기준선을 따라 깔끔한 흑백 윤곽선을 뽑아내요.",
     group: "repair",
     keywords: ["line extraction", "sobel", "lineart", "선화 추출", "윤곽", "외곽선"],
   },
@@ -367,7 +372,7 @@ export const STUDIO_FILTER_CATALOG: readonly StudioFilterCatalogEntry[] = [
   {
     engine: "edge-detect",
     title: "외곽선 검출",
-    description: "Sobel 경사 강도를 연속 톤으로 계산해 조절 가능한 윤곽 효과를 만들어요.",
+    description: "밝기 변화가 큰 윤곽선을 부드러운 명암 톤으로 검출해요.",
     group: "repair",
     keywords: ["edge detect", "sobel", "find edges", "외곽선", "엣지", "윤곽 검출"],
   },
@@ -381,9 +386,9 @@ export const STUDIO_FILTER_CATALOG: readonly StudioFilterCatalogEntry[] = [
   {
     engine: "custom-convolution",
     title: "사용자 컨볼루션",
-    description: "안전하게 제한된 3×3 커널로 샤픈·엠보스·외곽선 등 사용자 효과를 만들어요.",
+    description: "3×3 픽셀 격자 가중치를 직접 조정해 샤픈·엠보스·외곽선 효과를 만들어요.",
     group: "detail",
-    keywords: ["custom convolution", "kernel", "matrix", "컨볼루션", "커널", "행렬", "엠보스"],
+    keywords: ["custom convolution", "kernel", "matrix", "사용자 커널", "컨볼루션", "커널", "행렬", "엠보스"],
   },
   {
     engine: "invert",
@@ -416,7 +421,7 @@ export const STUDIO_FILTER_CATALOG: readonly StudioFilterCatalogEntry[] = [
   {
     engine: "clouds",
     title: "구름 텍스처",
-    description: "시드가 고정된 로컬 프랙탈 노이즈로 안개·구름·종이 얼룩을 합성해요.",
+    description: "자연스럽게 번지는 구름·안개·종이 얼룩 무늬를 합성해요.",
     group: "texture",
     keywords: ["clouds", "fractal", "texture", "구름", "안개", "텍스처", "시드"],
   },
@@ -493,23 +498,23 @@ export const STUDIO_FILTER_CATALOG: readonly StudioFilterCatalogEntry[] = [
   {
     engine: "retro-film",
     title: "레트로 필름",
-    description: "세피아 톤, 고정 시드 필름 입자, 옅은 페이드와 색수차를 결합해요.",
+    description: "세피아 톤, 잔잔한 필름 입자, 옅은 페이드와 색수차를 결합해요.",
     group: "color",
-    keywords: ["retro film", "vintage", "grain", "레트로", "빈티지", "필름", "그레인"],
+    keywords: ["retro film", "vintage", "grain", "시드", "레트로", "빈티지", "필름", "그레인"],
   },
   {
     engine: "watercolor",
     title: "수채화",
-    description: "안료 확산·가장자리 번짐·종이 섬유·과립을 결정적으로 합성해요.",
+    description: "안료 확산·가장자리 번짐·종이 섬유·과립을 일정한 무늬로 합성해요.",
     group: "stylize",
     keywords: ["watercolor", "wash", "paper", "수채", "번짐", "안료", "종이"],
   },
   {
     engine: "diffuse-glow",
     title: "확산 글로우",
-    description: "밝은 영역의 부드러운 빛 번짐과 미세한 고정 시드 입자를 결합해 몽환적인 톤을 만들어요.",
+    description: "밝은 영역의 부드러운 빛 번짐과 고운 입자를 결합해 몽환적인 톤을 만들어요.",
     group: "light",
-    keywords: ["diffuse glow", "soft light", "dreamy", "확산", "글로우", "빛 번짐", "몽환"],
+    keywords: ["diffuse glow", "soft light", "dreamy", "시드", "확산", "글로우", "빛 번짐", "몽환"],
   },
   {
     engine: "wave-warp",
@@ -563,30 +568,30 @@ export const STUDIO_FILTER_CATALOG: readonly StudioFilterCatalogEntry[] = [
   {
     engine: "salt-pepper",
     title: "소금·후추 노이즈",
-    description: "고정 시드의 희소 흑백 점을 배치해 아날로그 전송 오류와 먼지 질감을 만들어요.",
+    description: "성긴 흑백 점을 배치해 아날로그 전송 오류와 먼지 질감을 만들어요.",
     group: "texture",
-    keywords: ["salt pepper", "impulse", "noise", "소금", "후추", "점잡음", "먼지"],
+    keywords: ["salt pepper", "impulse", "noise", "시드", "소금", "후추", "점잡음", "먼지"],
   },
   {
     engine: "rgb-noise",
     title: "RGB 채널 노이즈",
-    description: "각 색 채널을 독립적인 결정 노이즈로 흔들어 디지털 센서와 VHS 색입자를 표현해요.",
+    description: "각 색 채널을 따로 흔들어 디지털 센서와 VHS 색입자를 표현해요.",
     group: "texture",
     keywords: ["rgb noise", "chroma", "sensor", "RGB", "채널", "컬러 노이즈", "VHS"],
   },
   {
     engine: "perlin-texture",
-    title: "프랙탈 밸류 텍스처",
-    description: "여러 옥타브의 보간 노이즈를 겹쳐 안개·석재·종이용 저주파 재질을 생성해요.",
+    title: "구름·종이결 무늬",
+    description: "여러 겹의 부드러운 결을 겹쳐 안개·석재·종이용 자연스러운 재질을 만들어요.",
     group: "texture",
-    keywords: ["perlin", "value noise", "fractal", "프랙탈", "밸류", "옥타브", "절차형"],
+    keywords: ["perlin", "value noise", "fractal", "프랙탈", "밸류", "프랙탈 밸류 텍스처", "옥타브", "절차형"],
   },
   {
     engine: "pointillize",
     title: "점묘화",
-    description: "시드로 흔들린 원형 색점을 종이 여백 위에 찍어 점묘 회화 질감을 만들어요.",
+    description: "자연스럽게 흩어진 둥근 색점을 종이 여백 위에 찍어 점묘 회화 질감을 만들어요.",
     group: "stylize",
-    keywords: ["포인틸리즘", "pointillize", "pointillism", "dots", "점묘", "색점", "회화"],
+    keywords: ["포인틸리즘", "pointillize", "pointillism", "dots", "시드", "점묘", "색점", "회화"],
   },
   {
     engine: "stained-glass",
@@ -630,10 +635,10 @@ export const STUDIO_FILTER_CATALOG: readonly StudioFilterCatalogEntry[] = [
     group: "light",
     keywords: ["볼류메트릭 광선", "god rays", "volumetric", "light shafts", "볼류메트릭", "광선", "빛줄기", "역광"],
   },
-  { engine: "flow-based-abstraction", title: "일러스트풍 (ETF 추상화)", description: "에지 탄젠트 흐름(ETF) 양방향 평활화와 계조 양자화, 흐름선 합성을 결합해 사진을 일러스트 배경으로 변환해요.", group: "stylize", keywords: ["flow based abstraction", "etf", "artistic", "일러스트풍", "배경 추상화", "애니메이션 배경"] },
+  { engine: "flow-based-abstraction", title: "일러스트풍 (붓결 추상화)", description: "선 방향을 따라 색면을 부드럽게 뭉개고 계조와 흐름선을 합쳐 사진을 일러스트 배경으로 변환해요.", group: "stylize", keywords: ["flow based abstraction", "etf", "artistic", "일러스트풍", "배경 추상화", "애니메이션 배경"] },
   { engine: "pencil-art", title: "연필화 (해칭 스케치)", description: "다중 방향 윤곽선 검출과 중앙값 벡터 해칭 펜 스트로크를 결합해 연필 소묘 질감을 생성해요.", group: "stylize", keywords: ["pencil art", "hatching", "graphite", "연필화", "해칭", "소묘", "연필 드로잉"] },
   { engine: "smoothing", title: "스무딩 (계단 완만화)", description: "픽셀 계단 현상이 발생한 대각선·직각 모서리를 서브픽셀 보간으로 부드럽게 완만화해요.", group: "repair", keywords: ["smoothing", "anti-aliasing", "jaggies", "스무딩", "계단 현상", "안티에일리어싱"] },
-  { engine: "sharp-strong", title: "더욱 선명하게", description: "직교 및 대각선 8방향 고이득 이웃 커널을 적용해 미세 디테일과 선 경계를 강하게 또렷하게 만들어요.", group: "detail", keywords: ["sharpen more", "sharp strong", "더욱 선명하게", "강한 샤픈", "선명화 강화"] },
+  { engine: "sharp-strong", title: "더욱 선명하게", description: "상하좌우·대각선 8방향 대비를 높여 미세 디테일과 선 경계를 강하게 또렷하게 만들어요.", group: "detail", keywords: ["sharpen more", "sharp strong", "커널", "더욱 선명하게", "강한 샤픈", "선명화 강화"] },
   { engine: "sphere-warp", title: "구면화", description: "3차원 구체 굴절 투영을 적용해 중심부를 입체 구면 렌즈처럼 볼록하거나 오목하게 변형해요.", group: "transform", keywords: ["spherize", "sphere warp", "구면화", "구체 왜곡", "볼록 구체"] },
   { engine: "zigzag-warp", title: "지그재그 물결", description: "중심에서 뻗어 나가는 동심원 삼각파 능선으로 수면 파문이나 충격파 굴곡을 만들어요.", group: "transform", keywords: ["zigzag", "ridge wave", "지그재그", "지그재그 물결", "동심 파문"] },
   { engine: "panorama-warp", title: "파노라마 왜곡", description: "원통형 광각 파노라마 투영으로 수평 시야를 넓히고 주변부 공간감을 구부려요.", group: "transform", keywords: ["panorama distortion", "cylindrical", "파노라마 왜곡", "광각 투영", "원통 왜곡"] },
@@ -641,26 +646,8 @@ export const STUDIO_FILTER_CATALOG: readonly StudioFilterCatalogEntry[] = [
   { engine: "film-camera-style", title: "필름 카메라", description: "아날로그 필름 특유의 앰버 하이라이트·시안 암부 크로스오버와 바랜 매트 블랙, 은염 입자를 입혀요.", group: "color", keywords: ["film camera", "analog crossover", "필름 카메라", "아날로그 필름", "토이 카메라"] },
 ] as const;
 
-export const STUDIO_FILTER_GROUP_ORDER: readonly StudioFilterCatalogGroup[] = [
-  "tone", "color", "blur", "detail", "repair", "light", "stylize", "texture", "transform",
-];
-
 export function studioFilterCatalogEntry(engine: string): StudioFilterCatalogEntry | null {
   return STUDIO_FILTER_CATALOG.find((entry) => entry.engine === engine) ?? null;
-}
-
-export function studioFilterGroupLabel(group: StudioFilterCatalogGroup): string {
-  switch (group) {
-    case "blur": return "흐림·초점";
-    case "tone": return "밝기·명암";
-    case "color": return "색상 보정";
-    case "detail": return "선명도";
-    case "repair": return "선화·복원";
-    case "stylize": return "그림체·스타일";
-    case "light": return "빛·렌즈";
-    case "transform": return "변형·왜곡";
-    case "texture": return "질감·노이즈";
-  }
 }
 
 type StudioFilterDialogCatalogSource = {

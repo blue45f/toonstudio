@@ -47,9 +47,16 @@ export interface StudioCameraPanSnapshot {
  * 끌기 입력과 돌아오기 요청을 모아 두는 저장소. 입력은 화면 기준(CSS px)으로 쌓고, 월드 거리로 바꾸는 일은 화면 배율을 아는
  * 런타임이 다음 프레임에 한다. 스냅샷은 값이 바뀔 때만 새 객체다(useSyncExternalStore 계약).
  */
+const GLIDE_DECAY = 7.2;
+const GLIDE_STOP_SPEED_PX = 8;
+const MAX_FLING_SPEED_CSS = 2400;
+const MIN_FLING_SPEED_CSS = 45;
+
 export class StudioCameraPanStore {
   private dragX = 0;
   private dragY = 0;
+  private flingVx = 0;
+  private flingVy = 0;
   private liveOffsetX = 0;
   private liveOffsetY = 0;
   private recenterRequested = false;
@@ -68,11 +75,25 @@ export class StudioCameraPanStore {
   private readonly listeners = new Set<() => void>();
   private readonly recoveryListeners = new Set<() => void>();
 
-  /** 화면에서 끈 거리(CSS px, 오른쪽·아래가 +). 새로 끌면 돌아오기 요청은 취소한다. */
+  /** 화면에서 끈 거리(CSS px, 오른쪽·아래가 +). 새로 끌면 돌아오기·관성 요청은 취소한다. */
   drag(dxCss: number, dyCss: number): void {
     if (!finite(dxCss) || !finite(dyCss)) return;
     this.dragX += dxCss;
     this.dragY += dyCss;
+    this.flingVx = 0;
+    this.flingVy = 0;
+    this.recenterRequested = false;
+    this.snapRecenterRequested = false;
+  }
+
+  /** 포인터 놓기 직후 관성 감속 이동 속도(CSS px/초)를 등록한다. */
+  fling(vxCss: number, vyCss: number): void {
+    if (!finite(vxCss) || !finite(vyCss)) return;
+    const speed = Math.hypot(vxCss, vyCss);
+    if (speed < MIN_FLING_SPEED_CSS) return;
+    const scale = speed > MAX_FLING_SPEED_CSS ? MAX_FLING_SPEED_CSS / speed : 1;
+    this.flingVx = vxCss * scale;
+    this.flingVy = vyCss * scale;
     this.recenterRequested = false;
     this.snapRecenterRequested = false;
   }
@@ -101,26 +122,38 @@ export class StudioCameraPanStore {
     return this.lookX === 0 && this.lookY === 0 ? null : { x: this.lookX, y: this.lookY };
   }
 
-  /** 내 위치로 돌아오게 한다. 아직 반영하지 않은 끌기는 버린다. */
-  recenter(): void {
+  private clearPendingMotion(): void {
     this.dragX = 0;
     this.dragY = 0;
+    this.flingVx = 0;
+    this.flingVy = 0;
+    this.recenterRequested = false;
+    this.snapRecenterRequested = false;
+  }
+
+  /** 언마운트·라우트 복귀 시 끌기·관성·둘러보기 플래그를 깨끗이 비운다. */
+  resetInteractionState(): void {
+    this.clearPendingMotion();
+    this.looking = false;
+    this.lookX = 0;
+    this.lookY = 0;
+  }
+
+  /** 내 위치로 돌아오게 한다. 아직 반영하지 않은 끌기·관성은 버린다. */
+  recenter(): void {
+    this.clearPendingMotion();
     this.recenterRequested = true;
   }
 
   /** 시야 이탈 시 감속 애니메이션 없이 아바타 중심으로 즉시 스냅 복구한다. */
   recoverOutOfSightNow(): void {
-    this.dragX = 0;
-    this.dragY = 0;
-    this.recenterRequested = false;
+    this.clearPendingMotion();
     this.snapRecenterRequested = true;
   }
 
   /** 홈 뷰 복구: 시점 오프셋을 즉시 아바타 원점으로 되돌리고 배율(100%)과 3D 회전각을 초기화한다. */
   homeView(): void {
-    this.dragX = 0;
-    this.dragY = 0;
-    this.recenterRequested = false;
+    this.clearPendingMotion();
     this.snapRecenterRequested = true;
     this.pendingPreResetZoom = this.zoomAdapter ? this.zoomAdapter.get() : null;
     this.zoomAdapter?.apply("reset");
@@ -131,10 +164,7 @@ export class StudioCameraPanStore {
   focusSelectedTarget(): boolean {
     const target = this.recoveryState.focusTarget;
     if (!target) return false;
-    this.dragX = 0;
-    this.dragY = 0;
-    this.recenterRequested = false;
-    this.snapRecenterRequested = false;
+    this.clearPendingMotion();
     this.pendingFocusTargetPoint = { x: target.x, y: target.y };
     return true;
   }
@@ -146,10 +176,7 @@ export class StudioCameraPanStore {
       this.updateRecovery({ canUndoView: false });
       return false;
     }
-    this.dragX = 0;
-    this.dragY = 0;
-    this.recenterRequested = false;
-    this.snapRecenterRequested = false;
+    this.clearPendingMotion();
     this.pendingRestoreEntry = entry;
     if (entry.zoomLevel !== null) {
       this.zoomAdapter?.set(entry.zoomLevel);
@@ -174,10 +201,7 @@ export class StudioCameraPanStore {
     const safeX = finite(offsetX) ? offsetX : 0;
     const safeY = finite(offsetY) ? offsetY : 0;
     const safeZoom = finite(zoomLevel) ? zoomLevel : 1;
-    this.dragX = 0;
-    this.dragY = 0;
-    this.recenterRequested = false;
-    this.snapRecenterRequested = false;
+    this.clearPendingMotion();
     this.liveOffsetX = safeX;
     this.liveOffsetY = safeY;
     this.pendingRestoreEntry = { offsetX: safeX, offsetY: safeY, zoomLevel: safeZoom };
@@ -262,6 +286,15 @@ export class StudioCameraPanStore {
     this.dragX = 0;
     this.dragY = 0;
     return drag;
+  }
+
+  /** 런타임 전용. 놓기 직후 관성 이동 속도를 꺼내 비운다. */
+  consumeFling(): { readonly x: number; readonly y: number } | null {
+    if (this.flingVx === 0 && this.flingVy === 0) return null;
+    const fling = { x: this.flingVx, y: this.flingVy };
+    this.flingVx = 0;
+    this.flingVy = 0;
+    return fling;
   }
 
   /** 런타임 전용. 돌아오기 요청이 있었는지 꺼내 비운다. */
@@ -398,6 +431,8 @@ function clampAxis(base: number, offset: number, view: number, world: number): {
 export class StudioCameraPanRuntime {
   private x = 0;
   private y = 0;
+  private glideVx = 0;
+  private glideVy = 0;
   private returning = false;
   private wasMoving = false;
 
@@ -406,6 +441,7 @@ export class StudioCameraPanRuntime {
   sample(frame: StudioCameraPanFrame): StudioCameraPanSample {
     this.store.setAvailable(frame.available);
     const drag = this.store.consumeDrag();
+    const fling = this.store.consumeFling?.() ?? null;
     const look = this.store.lookDirection();
     const recenter = this.store.consumeRecenter();
     const snapRecenter = this.store.consumeSnapRecenter();
@@ -417,10 +453,13 @@ export class StudioCameraPanRuntime {
       return this.reset();
     }
     const restoreEntry = frame.directed ? null : this.store.consumeRestoreEntry();
+    const stepDt = Math.min(0.05, frameSeconds(frame.deltaSeconds));
     let direct = false;
     if (restoreEntry) {
       this.x = restoreEntry.offsetX;
       this.y = restoreEntry.offsetY;
+      this.glideVx = 0;
+      this.glideVy = 0;
       this.returning = false;
       direct = true;
     } else if (focusPoint && !frame.directed) {
@@ -429,6 +468,8 @@ export class StudioCameraPanRuntime {
       const anchorY = anchorOf(base.y, frame.view.height, frame.world.height);
       this.x = focusPoint.x - anchorX;
       this.y = focusPoint.y - anchorY;
+      this.glideVx = 0;
+      this.glideVy = 0;
       this.returning = false;
       direct = true;
     } else if (snapRecenter) {
@@ -437,6 +478,8 @@ export class StudioCameraPanRuntime {
       }
       this.x = 0;
       this.y = 0;
+      this.glideVx = 0;
+      this.glideVy = 0;
       this.returning = false;
       direct = true;
     } else if ((drag || look) && !frame.directed) {
@@ -455,14 +498,38 @@ export class StudioCameraPanRuntime {
         this.x += look.x * step;
         this.y += look.y * step;
       }
+      this.glideVx = 0;
+      this.glideVy = 0;
       this.returning = false;
       direct = true;
+    } else if (fling && !frame.directed && !frame.reducedMotion) {
+      if (this.x === 0 && this.y === 0 && finite(frame.center.x) && finite(frame.center.y)) {
+        this.x = frame.center.x - anchorOf(base.x, frame.view.width, frame.world.width);
+        this.y = frame.center.y - anchorOf(base.y, frame.view.height, frame.world.height);
+      }
+      this.glideVx = fling.x * frame.cssToWorld;
+      this.glideVy = fling.y * frame.cssToWorld;
+      this.returning = false;
     }
     if (recenter || frame.directed || (startedMoving && (this.x !== 0 || this.y !== 0))) {
       if (recenter && Math.hypot(this.x, this.y) >= STUDIO_CAMERA_PANNED_THRESHOLD_PX) {
         this.store.recordHistoryOffset(this.x, this.y);
       }
+      this.glideVx = 0;
+      this.glideVy = 0;
       this.returning = true;
+    }
+    if (!this.returning && !frame.reducedMotion && (this.glideVx !== 0 || this.glideVy !== 0) && stepDt > 0) {
+      this.x -= this.glideVx * stepDt;
+      this.y -= this.glideVy * stepDt;
+      const keep = Math.exp(-GLIDE_DECAY * stepDt);
+      this.glideVx *= keep;
+      this.glideVy *= keep;
+      if (Math.hypot(this.glideVx, this.glideVy) < GLIDE_STOP_SPEED_PX) {
+        this.glideVx = 0;
+        this.glideVy = 0;
+      }
+      direct = true;
     }
     if (this.returning) {
       // 돌아오는 걸음은 마지막 걸음(0에 닿는 프레임)까지 목표에 바로 맞춘다. 옮긴 게 없으면 연출 구간 내내 직접 이끌 이유가 없다.
@@ -495,6 +562,8 @@ export class StudioCameraPanRuntime {
   private reset(): StudioCameraPanSample {
     this.x = 0;
     this.y = 0;
+    this.glideVx = 0;
+    this.glideVy = 0;
     this.returning = false;
     this.store.reportLiveOffset(0, 0);
     this.store.setPanned(false);
@@ -514,19 +583,20 @@ type KeyTarget = Pick<Window, "addEventListener" | "removeEventListener">;
  */
 export function bindStudioCameraPan(
   target: PanPointerTarget,
-  store: Pick<StudioCameraPanStore, "drag">,
+  store: Pick<StudioCameraPanStore, "drag"> & Partial<Pick<StudioCameraPanStore, "fling">>,
   canPan: () => boolean,
   keys: KeyTarget = globalThis,
 ): () => void {
   let spaceHeld = false;
-  let drag: { readonly pointerId: number; x: number; y: number; readonly requireButtons: boolean } | null = null;
+  let drag: { readonly pointerId: number; x: number; y: number; velX: number; velY: number; lastAtMs: number; readonly requireButtons: boolean } | null = null;
 
   const syncReady = () => {
     if (spaceHeld && canPan()) target.setAttribute("data-camera-pan-ready", "true");
     else target.removeAttribute("data-camera-pan-ready");
   };
-  const endDrag = () => {
+  const endDrag = (withMomentum = false) => {
     if (!drag) return;
+    if (withMomentum && performance.now() - drag.lastAtMs < 90) store.fling?.(drag.velX, drag.velY);
     try { target.releasePointerCapture?.(drag.pointerId); } catch { /* 이미 풀린 캡처는 무시한다 */ }
     drag = null;
     target.removeAttribute("data-camera-panning");
@@ -544,7 +614,7 @@ export function bindStudioCameraPan(
   const onBlur = () => {
     spaceHeld = false;
     syncReady();
-    endDrag();
+    endDrag(false);
   };
   const onVisibilityChange = () => {
     if (typeof document !== "undefined" && document.visibilityState === "hidden") onBlur();
@@ -552,9 +622,9 @@ export function bindStudioCameraPan(
   const onDown = (event: Event) => {
     const pointer = event as PointerEvent;
     if (pointer.pointerType === "touch" || drag || !canPan()) return;
-    if (!(pointer.button === 1 || pointer.button === 2 || (pointer.button === 0 && spaceHeld))) return;
+    if (!(pointer.button === 1 || pointer.button === 2 || (pointer.button === 0 && (spaceHeld || pointer.shiftKey)))) return;
     pointer.preventDefault();
-    drag = { pointerId: pointer.pointerId, x: pointer.clientX, y: pointer.clientY, requireButtons: pointer.buttons > 0 };
+    drag = { pointerId: pointer.pointerId, x: pointer.clientX, y: pointer.clientY, velX: 0, velY: 0, lastAtMs: performance.now(), requireButtons: pointer.buttons > 0 };
     try { target.setPointerCapture?.(pointer.pointerId); } catch { /* 캡처가 막혀도 끌기는 된다 */ }
     target.setAttribute("data-camera-panning", "true");
   };
@@ -562,15 +632,22 @@ export function bindStudioCameraPan(
     const pointer = event as PointerEvent;
     if (!drag || pointer.pointerId !== drag.pointerId) return;
     if (drag.requireButtons && pointer.buttons === 0) {
-      endDrag();
+      endDrag(false);
       return;
     }
-    store.drag(pointer.clientX - drag.x, pointer.clientY - drag.y);
+    const dx = pointer.clientX - drag.x;
+    const dy = pointer.clientY - drag.y;
+    const now = performance.now();
+    const dt = Math.max(0.004, Math.min(0.05, (now - drag.lastAtMs) / 1000));
+    drag.velX = drag.velX * 0.45 + (dx / dt) * 0.55;
+    drag.velY = drag.velY * 0.45 + (dy / dt) * 0.55;
+    drag.lastAtMs = now;
+    store.drag(dx, dy);
     drag.x = pointer.clientX;
     drag.y = pointer.clientY;
   };
   const onUp = (event: Event) => {
-    if (drag && (event as PointerEvent).pointerId === drag.pointerId) endDrag();
+    if (drag && (event as PointerEvent).pointerId === drag.pointerId) endDrag(event.type === "pointerup");
   };
   // 오른쪽 버튼을 놓을 때 뜨는 브라우저 메뉴가 끌기를 끊지 않게 한다.
   const onContextMenu = (event: Event) => {

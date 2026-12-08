@@ -47,11 +47,11 @@ describe("ProductionLayerOwnersMergeGateSuite (GitHub CODEOWNERS + Airtable Roll
     const region = screen.getByRole("region");
     expect(region.getAttribute("tabindex")).toBe("0");
 
-    expect(screen.getByText(/병합 차단/)).toBeTruthy();
+    expect(screen.getByText(/합본 대기/)).toBeTruthy();
 
-    const approveBtn = screen.getByRole("button", { name: /오너 승인 및 규격 통과/ });
+    const approveBtn = screen.getByRole("button", { name: /파트 승인 및 규격 통과/ });
     fireEvent.click(approveBtn);
 
-    expect(screen.getByText(/보호 브랜치 병합 가능/)).toBeTruthy();
+    expect(screen.getByText(/최종 합본 잠금 가능/)).toBeTruthy();
   });
 });

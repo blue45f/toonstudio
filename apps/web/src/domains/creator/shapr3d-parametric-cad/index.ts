@@ -48,3 +48,10 @@ export {
   type Shapr3dViewMode,
   type StudioShapr3dCadPanelProps,
 } from "./StudioShapr3dCadPanel";
+
+export {
+  diagnoseTriangleMeshManifold,
+  exportShapr3dCadGlb,
+  type Shapr3dCadGlbExportResult,
+  type TriangleMeshManifoldDiagnostics,
+} from "./parametric-cad-glb";

@@ -47,7 +47,7 @@ function screenShareStatusCopy(
     case "requesting": return bt("공유할 화면을 선택하는 중이에요…", "Choosing a screen to share…");
     case "previewing":
       return liveConnected
-        ? bt("실시간 화면 공유가 활성 상태예요. WebRTC 피어 및 3D 리뷰 시어터 월 스크린에 송출돼요.", "Live screen share is active and streaming to WebRTC peers and the 3D review theater wall screen.")
+        ? bt("실시간 화면 공유가 켜져 있어요. 함께 접속한 팀원과 3D 리뷰 시어터 화면에 송출돼요.", "Live screen share is active and streaming to teammates and the 3D review theater wall screen.")
         : bt("이 브라우저에서만 보이는 로컬 미리보기로 공유 중이에요. 실제 원격 송출은 연결되지 않았어요.", "Sharing as a local preview in this browser only. Live remote streaming is not connected.");
     case "failed":
       if (error === "unsupported") return bt("이 브라우저는 화면 공유를 지원하지 않아요. 최신 Chrome·Edge에서 다시 시도해 주세요.", "This browser does not support screen sharing. Please try the latest Chrome or Edge.");
@@ -89,7 +89,7 @@ export function StudioVirtualSpaceRtcPanel({ live, entryOnly = false, spotlight 
     <p>{bt("공간 입장 권한, 실시간 전송 연결, 브라우저 미디어 권한은 서로 다른 상태예요. 입장만으로 마이크나 카메라 권한을 요청하지 않아요.", "Space admission, live transport and browser media permission are separate. Entering never requests microphone or camera access.")}</p>
     <div className="studio-vspace-rtc-grid">
       <span data-ok={media?.secureContext || undefined}><LockKeyhole size={15} aria-hidden /><b>HTTPS</b><small>{media?.secureContext ? bt("안전한 주소", "Secure context") : bt("HTTPS 필요", "HTTPS required")}</small></span>
-      <span data-ok={media?.webRtcSupported || undefined}><Network size={15} aria-hidden /><b>WebRTC</b><small>{media?.webRtcSupported ? bt("브라우저 지원", "Browser supported") : bt("지원하지 않음", "Unsupported")}</small></span>
+      <span data-ok={media?.webRtcSupported || undefined}><Network size={15} aria-hidden /><b>{bt("실시간 화상·음성", "Live media")}</b><small>{media?.webRtcSupported ? bt("브라우저 지원", "Browser supported") : bt("지원하지 않음", "Unsupported")}</small></span>
       <span data-ok={media?.microphone === "granted" || undefined}><Mic size={15} aria-hidden /><b>{bt("마이크", "Microphone")}</b><small>{media ? permissionCopy(media.microphone, bt) : "…"}</small></span>
       <span data-ok={media?.camera === "granted" || undefined}><Camera size={15} aria-hidden /><b>{bt("카메라", "Camera")}</b><small>{media ? permissionCopy(media.camera, bt) : "…"}</small></span>
     </div>

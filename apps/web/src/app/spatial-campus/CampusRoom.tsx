@@ -44,15 +44,15 @@ interface DistrictVisual {
 }
 
 const DISTRICT_VISUALS: Readonly<Record<CampusDistrictId, DistrictVisual>> = {
-  plaza: { icon: Compass, kicker: { ko: "CREATOR WORLD", en: "CREATOR WORLD" }, signals: { ko: ["만들기", "발견하기", "연결하기"], en: ["Create", "Discover", "Connect"] } },
-  atelier: { icon: Brush, kicker: { ko: "MY CREATIVE LAB", en: "MY CREATIVE LAB" }, signals: { ko: ["원고", "캐릭터", "소재"], en: ["Canvas", "Character", "Assets"] } },
-  production: { icon: Clapperboard, kicker: { ko: "PRODUCTION STAGE", en: "PRODUCTION STAGE" }, signals: { ko: ["기획", "협업", "검수"], en: ["Plan", "Collaborate", "Review"] } },
-  market: { icon: Store, kicker: { ko: "ASSET DISTRICT", en: "ASSET DISTRICT" }, signals: { ko: ["탐색", "체험", "라이선스"], en: ["Browse", "Try", "License"] } },
-  library: { icon: BookOpen, kicker: { ko: "STORY ARCHIVE", en: "STORY ARCHIVE" }, signals: { ko: ["작품", "작가", "트렌드"], en: ["Stories", "Creators", "Trends"] } },
-  gallery: { icon: Images, kicker: { ko: "SHOWCASE LOUNGE", en: "SHOWCASE LOUNGE" }, signals: { ko: ["전시", "대화", "챌린지"], en: ["Showcase", "Talk", "Challenge"] } },
-  academy: { icon: GraduationCap, kicker: { ko: "CREATOR ACADEMY", en: "CREATOR ACADEMY" }, signals: { ko: ["배우기", "실험", "도구"], en: ["Learn", "Experiment", "Tools"] } },
-  observatory: { icon: MoonStar, kicker: { ko: "PRIVATE OBSERVATORY", en: "PRIVATE OBSERVATORY" }, signals: { ko: ["상징", "팔레트", "휴식"], en: ["Symbols", "Palette", "Rest"] } },
-  service: { icon: Settings2, kicker: { ko: "SERVICE DESK", en: "SERVICE DESK" }, signals: { ko: ["도움말", "설정", "계정"], en: ["Help", "Settings", "Account"] } },
+  plaza: { icon: Compass, kicker: { ko: "창작자 광장", en: "CREATOR WORLD" }, signals: { ko: ["만들기", "발견하기", "연결하기"], en: ["Create", "Discover", "Connect"] } },
+  atelier: { icon: Brush, kicker: { ko: "나의 창작 작업실", en: "MY CREATIVE LAB" }, signals: { ko: ["원고", "캐릭터", "소재"], en: ["Canvas", "Character", "Assets"] } },
+  production: { icon: Clapperboard, kicker: { ko: "제작·협업 무대", en: "PRODUCTION STAGE" }, signals: { ko: ["기획", "협업", "검수"], en: ["Plan", "Collaborate", "Review"] } },
+  market: { icon: Store, kicker: { ko: "소재·에셋 지구", en: "ASSET DISTRICT" }, signals: { ko: ["탐색", "체험", "라이선스"], en: ["Browse", "Try", "License"] } },
+  library: { icon: BookOpen, kicker: { ko: "작품·이야기 아카이브", en: "STORY ARCHIVE" }, signals: { ko: ["작품", "작가", "트렌드"], en: ["Stories", "Creators", "Trends"] } },
+  gallery: { icon: Images, kicker: { ko: "전시·소통 라운지", en: "SHOWCASE LOUNGE" }, signals: { ko: ["전시", "대화", "챌린지"], en: ["Showcase", "Talk", "Challenge"] } },
+  academy: { icon: GraduationCap, kicker: { ko: "창작자 아카데미", en: "CREATOR ACADEMY" }, signals: { ko: ["배우기", "실험", "도구"], en: ["Learn", "Experiment", "Tools"] } },
+  observatory: { icon: MoonStar, kicker: { ko: "개인 영감 관측소", en: "PRIVATE OBSERVATORY" }, signals: { ko: ["상징", "팔레트", "휴식"], en: ["Symbols", "Palette", "Rest"] } },
+  service: { icon: Settings2, kicker: { ko: "도움말·설정 데스크", en: "SERVICE DESK" }, signals: { ko: ["도움말", "설정", "계정"], en: ["Help", "Settings", "Account"] } },
 };
 
 const DESTINATION_ICONS: Readonly<Record<string, LucideIcon>> = {

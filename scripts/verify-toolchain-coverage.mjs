@@ -27,8 +27,10 @@
  * deliberate `--update` with the drop visible in the commit, never a silent slide.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+
+import ts from "typescript";
 
 import { REPO_ROOT } from "./lib/repo-paths.mjs";
 
@@ -67,12 +69,58 @@ function readTestRoots() {
  * scratch files cannot inflate the number. `--cached --others --exclude-standard` matches what is
  * actually committed or stageable, which is the population a CI run would see.
  */
+function collectTestFilesFromFs(roots) {
+  const skipDirs = new Set([
+    "node_modules",
+    ".git",
+    "dist",
+    "artifacts",
+    "coverage",
+    "worktrees",
+    ".worktrees",
+    ".claude",
+    ".next",
+  ]);
+  const testFile = /\.(test|spec)\.[cm]?[jt]sx?$/;
+  const counts = Object.fromEntries(roots.map((root) => [root, 0]));
+  for (const root of roots) {
+    const startDir = join(REPO_ROOT, root);
+    if (!existsSync(startDir)) continue;
+    const stack = [startDir];
+    while (stack.length > 0) {
+      const dir = stack.pop();
+      let entries;
+      try {
+        entries = readdirSync(dir, { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      for (const entry of entries) {
+        if (skipDirs.has(entry.name) || entry.name.startsWith("__diag")) continue;
+        const fullPath = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          stack.push(fullPath);
+        } else if (entry.isFile() && testFile.test(entry.name)) {
+          counts[root] += 1;
+        }
+      }
+    }
+  }
+  return counts;
+}
+
 function countTestFilesByRoot(roots) {
-  const stdout = execFileSync(
-    "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard"],
-    { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-  );
+  let stdout;
+  try {
+    stdout = execFileSync(
+      "git",
+      ["ls-files", "--cached", "--others", "--exclude-standard"],
+      { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] },
+    );
+  } catch {
+    // 격리 worktree 샌드박스 등 상위 .git 경로 접근이 제한된 환경에서만 로컬 트리 스캔으로 폴백한다.
+    return collectTestFilesFromFs(roots);
+  }
   const testFile = /\.(test|spec)\.[cm]?[jt]sx?$/;
   const counts = Object.fromEntries(roots.map((root) => [root, 0]));
   for (const line of stdout.split("\n")) {
@@ -88,55 +136,128 @@ function countTestFilesByRoot(roots) {
   return counts;
 }
 
+function addRepoSourceFile(files, candidate) {
+  if (!candidate || candidate.endsWith(".d.ts") || candidate.endsWith(".d.mts") || candidate.endsWith(".d.cts")) {
+    return false;
+  }
+  const file = isAbsolute(candidate) ? candidate : resolve(REPO_ROOT, candidate);
+  if (!existsSync(file) || !statSync(file).isFile()) return false;
+  const repoRelative = relative(REPO_ROOT, file);
+  if (
+    repoRelative === ".."
+    || repoRelative.startsWith(`..${sep}`)
+    || isAbsolute(repoRelative)
+    || repoRelative.split(sep).includes("node_modules")
+  ) {
+    return false;
+  }
+  files.add(repoRelative);
+  return true;
+}
+
+function collectRecursiveIncludeDirs(rawConfig, baseDir) {
+  const dirs = [];
+  for (const pattern of rawConfig?.include ?? []) {
+    if (typeof pattern !== "string") continue;
+    const marker = pattern.indexOf("/**/");
+    if (marker < 0) continue;
+    dirs.push(resolve(baseDir, pattern.slice(0, marker)));
+  }
+  return dirs;
+}
+
+function isUnderRecursiveInclude(candidateDir, recursiveIncludeDirs) {
+  return recursiveIncludeDirs.some(
+    (incDir) => candidateDir === incDir || candidateDir.startsWith(`${incDir}${sep}`),
+  );
+}
+
+function collectPathMappedWorkspaceFiles(files, options, baseDir, recursiveIncludeDirs) {
+  const paths = options?.paths;
+  if (!paths) return;
+  const sourceFileExt = /\.[cm]?[jt]sx?$/i;
+  const skipDirs = new Set(["node_modules", ".git", "dist", "artifacts", "coverage"]);
+  for (const targets of Object.values(paths)) {
+    if (!Array.isArray(targets)) continue;
+    for (const rawTarget of targets) {
+      const wildcardIndex = rawTarget.indexOf("*");
+      const baseTarget = wildcardIndex >= 0 ? rawTarget.slice(0, wildcardIndex) : rawTarget;
+      const resolved = resolve(options.pathsBasePath ?? baseDir, baseTarget);
+      if (!existsSync(resolved)) continue;
+      if (statSync(resolved).isFile()) {
+        addRepoSourceFile(files, resolved);
+      } else if (wildcardIndex >= 0 && statSync(resolved).isDirectory()) {
+        if (isUnderRecursiveInclude(resolved, recursiveIncludeDirs)) continue;
+        const stack = [resolved];
+        while (stack.length > 0) {
+          const dir = stack.pop();
+          let entries;
+          try {
+            entries = readdirSync(dir, { withFileTypes: true });
+          } catch {
+            continue;
+          }
+          for (const entry of entries) {
+            if (skipDirs.has(entry.name)) continue;
+            const fullPath = join(dir, entry.name);
+            if (entry.isDirectory()) {
+              stack.push(fullPath);
+            } else if (entry.isFile() && sourceFileExt.test(entry.name)) {
+              addRepoSourceFile(files, fullPath);
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 /**
- * Asks the compiler itself what it is compiling. `--listFilesOnly` reports the resolved input set,
- * which is the only honest answer — reading the `include` globs would just re-derive the
- * assumption this gate is supposed to test. Declaration files and anything resolved out of
- * node_modules are excluded so the number tracks first-party source. Only existing files inside
- * the repository are counted, and a Set removes duplicate compiler output or package-manager chatter.
+ * Resolves the tsconfig input set using TypeScript's config parser (`ts.readConfigFile` +
+ * `ts.parseJsonConfigFileContent`) across the project, any `projectReferences`, and local
+ * non-`.d.ts` `paths` workspace targets. Avoids spawning `tsc --listFilesOnly`, which builds a
+ * full 24k-file AST/Program and blows past the 8 GiB heap ceiling on CI runners.
  */
 function countTypecheckedFiles(project) {
-  const configPath = join(REPO_ROOT, project);
-  if (!existsSync(configPath)) return null;
-  let stdout;
-  const existingNodeOptions = process.env.NODE_OPTIONS ?? "";
-  const nodeOptions = existingNodeOptions.includes("--max-old-space-size=")
-    ? existingNodeOptions
-    : `${existingNodeOptions} --max-old-space-size=12288`.trim();
-  try {
-    stdout = execFileSync(
-      "pnpm",
-      ["exec", "tsc", "-p", project, "--listFilesOnly", "--noCheck", "--incremental", "false", "--pretty", "false"],
-      {
-        cwd: REPO_ROOT,
-        encoding: "utf8",
-        maxBuffer: 256 * 1024 * 1024,
-        env: { ...process.env, NODE_OPTIONS: nodeOptions },
-      },
-    );
-  } catch (error) {
-    // `--listFilesOnly` still prints the file list when the project has type errors, so a non-zero
-    // exit is not a reason to skip the count — this gate is about coverage, not correctness.
-    stdout = error.stdout ?? "";
-    if (!stdout) return null;
-  }
+  const entryConfigPath = resolve(REPO_ROOT, project);
+  if (!existsSync(entryConfigPath)) return null;
+
   const files = new Set();
-  for (const line of stdout.split("\n")) {
-    const candidate = line.trim();
-    if (!candidate || candidate.endsWith(".d.ts")) continue;
-    const file = isAbsolute(candidate) ? candidate : resolve(REPO_ROOT, candidate);
-    if (!existsSync(file) || !statSync(file).isFile()) continue;
-    const repoRelative = relative(REPO_ROOT, file);
-    if (
-      repoRelative === ".."
-      || repoRelative.startsWith(`..${sep}`)
-      || isAbsolute(repoRelative)
-      || repoRelative.split(sep).includes("node_modules")
-    ) {
-      continue;
+  const visitedConfigs = new Set();
+  const configQueue = [entryConfigPath];
+
+  while (configQueue.length > 0) {
+    const configPath = configQueue.pop();
+    if (!configPath || visitedConfigs.has(configPath) || !existsSync(configPath)) continue;
+    visitedConfigs.add(configPath);
+
+    const read = ts.readConfigFile(configPath, ts.sys.readFile);
+    if (read.error || !read.config) continue;
+
+    const baseDir = dirname(configPath);
+    const parsed = ts.parseJsonConfigFileContent(read.config, ts.sys, baseDir, undefined, configPath);
+
+    for (const candidate of parsed.fileNames) {
+      addRepoSourceFile(files, candidate);
     }
-    files.add(repoRelative);
+    collectPathMappedWorkspaceFiles(
+      files,
+      parsed.options,
+      baseDir,
+      collectRecursiveIncludeDirs(read.config, baseDir),
+    );
+
+    for (const ref of parsed.projectReferences ?? []) {
+      const candidateRef = resolve(baseDir, ref.path);
+      const refConfigPath = existsSync(candidateRef) && statSync(candidateRef).isDirectory()
+        ? join(candidateRef, "tsconfig.json")
+        : candidateRef;
+      if (!visitedConfigs.has(refConfigPath)) {
+        configQueue.push(refConfigPath);
+      }
+    }
   }
+
   return files.size;
 }
 

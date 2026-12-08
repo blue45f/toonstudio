@@ -223,7 +223,7 @@ describe("CreatorCareerGalleryPage", () => {
     expect(screen.queryByText("공개된 포트폴리오가 아직 없어요.")).toBeNull();
   });
 
-  it("REA 커리어 증빙 인스펙터 바에서 증빙 모드와 검증 깊이를 한/영 전환하며 시뮬레이션한다", async () => {
+  it("커리어 증빙 인스펙터 바에서 증빙 모드와 검증 깊이를 한/영 전환하며 시뮬레이션한다", async () => {
     act(() => {
       useI18n.getState().setLang("ko");
     });
@@ -231,34 +231,31 @@ describe("CreatorCareerGalleryPage", () => {
     renderGallery();
     await screen.findByText("달빛 기사단");
 
-    const bar = screen.getByTestId("career-gallery-rea-proof-bar");
+    const bar = screen.getByTestId("career-gallery-proof-bar");
     expect(bar).toBeTruthy();
 
-    expect(screen.getByTestId("career-gallery-rea-mode-kitsu-cut-credit-hash").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("career-gallery-rea-depth-peer-confirmed").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("career-gallery-proof-mode-episode-cut-credit-hash").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("career-gallery-proof-depth-peer-confirmed").getAttribute("aria-pressed")).toBe("true");
 
-    const status = screen.getByTestId("career-gallery-rea-proof-status");
-    expect(status.textContent).toContain("ArtStation Pro");
-    expect(status.textContent).toContain("Behance");
-    expect(status.textContent).toContain("Cara");
-    expect(status.textContent).toContain("CGWire Kitsu");
-    expect(status.textContent).toContain("KOCCA");
+    const status = screen.getByTestId("career-gallery-proof-status");
+    expect(status.textContent).toContain("회차별 컷·샷 담당 해시");
+    expect(status.textContent).toContain("표준계약");
 
-    fireEvent.click(screen.getByTestId("career-gallery-rea-mode-cara-c2pa-human-stroke"));
-    expect(screen.getByTestId("career-gallery-rea-mode-cara-c2pa-human-stroke").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("career-gallery-rea-mode-kitsu-cut-credit-hash").getAttribute("aria-pressed")).toBe("false");
-    expect(status.textContent).toContain("Cara·C2PA 필압 스트로크 증명");
+    fireEvent.click(screen.getByTestId("career-gallery-proof-mode-stroke-provenance-proof"));
+    expect(screen.getByTestId("career-gallery-proof-mode-stroke-provenance-proof").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("career-gallery-proof-mode-episode-cut-credit-hash").getAttribute("aria-pressed")).toBe("false");
+    expect(status.textContent).toContain("직접 작화·필압 스트로크 증명");
 
-    fireEvent.click(screen.getByTestId("career-gallery-rea-depth-psd-layer-sha256"));
-    expect(screen.getByTestId("career-gallery-rea-depth-psd-layer-sha256").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("career-gallery-rea-depth-peer-confirmed").getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByTestId("career-gallery-proof-depth-psd-layer-sha256"));
+    expect(screen.getByTestId("career-gallery-proof-depth-psd-layer-sha256").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("career-gallery-proof-depth-peer-confirmed").getAttribute("aria-pressed")).toBe("false");
     expect(status.textContent).toContain("CLIP·PSD 레이어 트리 SHA-256");
 
     act(() => {
       useI18n.getState().setLang("en");
     });
 
-    expect(status.textContent).toContain("Cara & C2PA Human Stroke Proof");
+    expect(status.textContent).toContain("Human Stroke & C2PA Provenance Proof");
     expect(status.textContent).toContain("CLIP & PSD Layer Tree SHA-256");
     expect(bar.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
 

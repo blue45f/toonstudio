@@ -12,6 +12,12 @@ export function adapter_version(): string;
 export function fit_polyline_json(points: Float64Array, closed: boolean, accuracy: number): string;
 
 /**
+ * Batch-lays out horizontal and vertical webtoon speech balloons, auto safe-zone
+ * margins, outer-contour tail anchors, and deterministic snapshot digests.
+ */
+export function layout_balloon_batch_json(items_json: string, font_bytes?: Uint8Array | null): string;
+
+/**
  * Renders SceneIR JSON to straight RGBA8 bytes (width * height * 4).
  */
 export function render_scene_json(scene_json: string): Uint8Array;
@@ -28,15 +34,23 @@ export function shape_text_json(text: string, font_bytes: Uint8Array, font_size:
  */
 export function shape_text_vertical_json(text: string, font_bytes: Uint8Array, font_size: number, max_height_px: number): string;
 
+/**
+ * Audits an authored SVG document for webtoon balloon/SFX export safety and
+ * transparent background status, returning JSON `SvgSafetyAuditReport`.
+ */
+export function verify_svg_safety_json(svg_source: string): string;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly adapter_version: () => [number, number];
     readonly fit_polyline_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly layout_balloon_batch_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly render_scene_json: (a: number, b: number) => [number, number, number, number];
     readonly shape_text_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly shape_text_vertical_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly verify_svg_safety_json: (a: number, b: number) => [number, number, number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;

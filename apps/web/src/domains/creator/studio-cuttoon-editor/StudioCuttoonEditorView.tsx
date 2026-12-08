@@ -32,6 +32,7 @@ import { StudioDocumentGuideContext, useStudioDocumentGuideControl } from "../re
 import { StudioLiveCanvasBridgeContext } from "./studio-live-canvas-bridge-context";
 import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
+import { flushRegisteredStudioPendingStrokeCommits } from "./studio-pending-stroke-commit-flusher";
 import { StudioScopedWriteTargetPicker } from "./StudioScopedWriteTargetPicker";
 import { StudioScopedWriteAuthorityContext } from "../studio-collab/studio-scoped-write-context";
 import { useStudioClarityTabletShell } from "./use-studio-clarity-tablet-shell";
@@ -157,6 +158,11 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       if (timerId !== null) clearTimeout(timerId);
     };
   }, []);
+  useEffect(() => {
+    if (s.tool === "draw" && s.drawMode === "eraser") {
+      flushRegisteredStudioPendingStrokeCommits(s.pagesHistoryRef);
+    }
+  }, [s.tool, s.drawMode, s.pagesHistoryRef]);
   const drawingPresentation = clarity?.presentation ?? "integrated";
   const drawingAppPresentation = drawingPresentation === "app";
   const hybridDccDialogVisible = s.hybridDccRouteRequested || s.hybridDccOpen;

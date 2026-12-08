@@ -110,8 +110,8 @@ describe("public page primitives", () => {
     expect(art?.alt).toBe("");
     expect(screen.queryAllByRole("img")).toHaveLength(0);
     // 제목·설명은 스크림 위 밝은 글자로 얹힌다.
-    expect(screen.getByRole("heading", { level: 1, name: "작품 탐색" }).className).toContain("text-white");
-    expect(screen.getByText("배너 위 설명").className).toContain("text-white/80");
+    expect(screen.getByRole("heading", { level: 1, name: "작품 탐색" }).className).toContain("text-on-scrim");
+    expect(screen.getByText("배너 위 설명").className).toContain("text-on-scrim/80");
   });
 
   it("명시적인 hero는 큰 배너와 아트 표현을 유지한다", () => {
@@ -162,7 +162,7 @@ describe("public page primitives", () => {
     const header = container.querySelector("[data-site-page-header]");
     expect(header?.getAttribute("data-site-page-header-variant")).toBeNull();
     expect(container.querySelector("[data-site-page-header-art]")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 }).className).not.toContain("text-white");
+    expect(screen.getByRole("heading", { level: 1 }).className).not.toContain("text-on-scrim");
   });
 
   it("falls back to the plain panel when banner placement has no art to show", () => {
@@ -183,7 +183,7 @@ describe("public page primitives", () => {
     fireEvent.error(art as HTMLImageElement);
     // 실패한 이미지만 걷어 내고 남색 폴백+스크림 층은 남는다.
     expect(container.querySelector("[data-site-page-header-art]")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1, name: "소식" }).className).toContain("text-white");
+    expect(screen.getByRole("heading", { level: 1, name: "소식" }).className).toContain("text-on-scrim");
     const header = container.querySelector("[data-site-page-header]");
     expect(header?.getAttribute("data-site-page-header-variant")).toBe("banner");
   });

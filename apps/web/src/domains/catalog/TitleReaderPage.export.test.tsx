@@ -116,8 +116,8 @@ describe("TitleReaderPage CSV & URL comfort override", () => {
     fireEvent.click(screen.getByRole("button", { name: "보기 설정" }));
     const exportBtn = screen.getByTestId("title-reader-export-csv");
     const copyBtn = screen.getByTestId("title-reader-copy-link");
-    expect(exportBtn.className).toContain("min-h-11");
-    expect(copyBtn.className).toContain("min-h-11");
+    expect(exportBtn.className).toMatch(/min-h-1[12]/);
+    expect(copyBtn.className).toMatch(/min-h-1[12]/);
 
     fireEvent.click(exportBtn);
     expect(createObjectURL).toHaveBeenCalledTimes(1);

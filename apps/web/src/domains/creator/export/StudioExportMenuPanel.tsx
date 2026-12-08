@@ -1,5 +1,6 @@
 import { FileImage, FileText, Layers, Loader2, Scissors, Send } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioPopoverStickyCloseHeader } from "../studio-shell/StudioPopoverStickyCloseHeader";
 import { publishStudioExportPrintBoxMm, publishStudioExportResolutionDpi } from "../render/studio-raster-resolution-metadata";
 import { CONTACT_SHEET_PAGE_PRESETS, contactSheetResultMessage, DEFAULT_CONTACT_SHEET_COLUMNS, DEFAULT_CONTACT_SHEET_ROWS, exportContactSheetPdf } from "../studio-pdf-contact-sheet";
@@ -10,7 +11,7 @@ import { frozenStatusText } from "../studio-frozen-status-i18n";
 import { resolveStudioPsdExportErrorFromCause, resolveSvgExportSkipLabel } from "../status-i18n/studio-producer-error-i18n-exports";
 import { resolveStudioPdfVectorErrorFromCause } from "../status-i18n/studio-producer-error-i18n-exports-raster";
 import { loadStudioPsdExportModule, loadStudioSvgExportModule, preloadStudioPsdExportModule, preloadStudioSvgExportModule } from "./studio-document-export-loaders";
-import { canvasToBlob, downloadBlob, exportQuality, safeExportBaseName, type ExportFormat } from "./studio-export";
+import { canvasToBlob, downloadBlob, exportQuality, safeExportBaseName, setStudioExportC2paRuntimeConfig, type ExportFormat } from "./studio-export";
 import { readStudioExportGeometryDraft, writeStudioExportGeometryDraft } from "./studio-export-geometry-draft";
 import { StudioExportEpubAndShieldHost } from "./StudioExportEpubAndShieldHost";
 import {
@@ -38,6 +39,7 @@ import {
   type PresetExportResult,
   type PresetSliceExportOptions,
 } from "./studio-export-presets";
+import { StudioExportLayoutVisualStrip } from "./StudioExportLayoutVisualStrip";
 import { StudioExportInFlightCancelBar } from "./StudioExportInFlightCancelBar";
 import { formatStudioExportInPanelAbortMessage, isStudioExportAbortError, useStudioExportCancelController } from "./studio-export-cancel-controller";
 import { exportPagesToPdf, pdfExportResultMessage } from "./studio-pdf-export";
@@ -80,6 +82,11 @@ import { exportMenuText } from "./studio-export-menu-i18n";
 
 import { cx } from "@/shared/lib/cx";
 import { formatNumber } from "@toonstudio/core/format";
+
+const LazyMockupComposerDialog = lazyRetry(
+  () => import("./StudioMockupComposerDialog").then((m) => ({ default: m.StudioMockupComposerDialog })),
+  "StudioMockupComposerDialog",
+);
 
 /** 내보내기 진행/결과 안내(규격 슬라이스·PDF 공용) — tone에 따라 색을 달리해 표시한다. */
 interface ExportRunStatus {
@@ -252,6 +259,17 @@ export function StudioExportMenuPanel({
   const [packageStatus, setPackageStatus] = useState<ExportRunStatus | null>(null);
   const [publishHandoffBusy, setPublishHandoffBusy] = useState(false);
   const [publishHandoffStatus, setPublishHandoffStatus] = useState<ExportRunStatus | null>(null);
+  const [c2paEmbedEnabled, setC2paEmbedEnabled] = useState(true);
+  const [c2paSourceKind, setC2paSourceKind] = useState<"human" | "ai-assisted">("human");
+  const [c2paSummaryBadge, setC2paSummaryBadge] = useState<string | null>(null);
+  const [mockupComposerOpen, setMockupComposerOpen] = useState(false);
+
+  useEffect(() => {
+    setStudioExportC2paRuntimeConfig({ enabled: c2paEmbedEnabled, aiContributionSource: c2paSourceKind, tdmOptOut: true, episodeTitle: exportTitle });
+    return () => {
+      setStudioExportC2paRuntimeConfig({ enabled: false, aiContributionSource: "human", tdmOptOut: true });
+    };
+  }, [c2paEmbedEnabled, c2paSourceKind, exportTitle]);
   /**
    * Editable print geometry for package preflight. Seeded from the surviving draft first —
    * this panel unmounts whenever the menu closes, and losing "인쇄 A4 300" on every close made
@@ -1082,10 +1100,55 @@ export function StudioExportMenuPanel({
         <StudioPanelDeliverySection context={packageContext} pages={dialoguePages} title={exportTitle} width={canvasWidth}
           watermark={watermark} transparent={exportTransparent} onBusyChange={setPanelDeliveryBusy} />
       </StudioExportBasicOptions>
+      {/* 9:16 스크롤·말풍선 회피 분할·레이어 보존 시각 요약 */}
+      <StudioExportLayoutVisualStrip exportFormat={exportFormat} exportPresetId={exportPresetId} pageCount={Math.max(1, pageCount)} />
       <p className="mt-2 text-xs tabular-nums text-fg-3">
-        출력 폭 {formatNumber(outW)}px
-        {quality !== undefined ? ` · 품질 ${Math.round(quality * 100)}%` : ""}
+        출력 폭 {formatNumber(outW)}px{quality !== undefined ? ` · 품질 ${Math.round(quality * 100)}%` : ""}
       </p>
+      <div className="mt-2 space-y-1.5 rounded-xl border border-line bg-panel/60 p-2.5 text-xs [word-break:keep-all]">
+        <label className="flex min-h-9 cursor-pointer items-center justify-between gap-2 font-medium text-fg">
+          <span>PNG C2PA 출처 · AI 학습 거부(TDM Opt-Out) 내장</span>
+          <input type="checkbox" data-testid="export-c2pa-embed-checkbox" checked={c2paEmbedEnabled} onChange={(e) => setC2paEmbedEnabled(e.target.checked)} className="h-4 w-4 accent-accent" />
+        </label>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <select aria-label="C2PA 작업 기여 구분" data-testid="export-c2pa-source-select" value={c2paSourceKind} onChange={(e) => setC2paSourceKind(e.target.value as "human" | "ai-assisted")} className="min-h-9 rounded-lg border border-line bg-card px-2 text-xs text-fg">
+            <option value="human">창작자 직접 작화</option>
+            <option value="ai-assisted">AI 보조 포함</option>
+          </select>
+          <span data-testid="export-c2pa-provenance-badge" className="rounded-md border border-line bg-card px-2 py-1 text-[11px] font-medium text-fg-2">
+            {c2paSummaryBadge ?? (c2paSourceKind === "human" ? "창작자 직접 작화 · TDM Opt-Out" : "AI 생성 포함 · TDM Opt-Out")}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            data-testid="export-c2pa-sidecar-btn"
+            onClick={() => void (async () => {
+              const { buildExportC2paReceipt } = await import("./studio-export-c2pa-embedder");
+              const sampleSeed = new Uint8Array([canvasWidth & 0xff, canvasHeight & 0xff, outW & 0xff, outH & 0xff]);
+              const receipt = buildExportC2paReceipt(sampleSeed, { episodeTitle: exportTitle, aiContributionSource: c2paSourceKind, tdmOptOut: true });
+              setC2paSummaryBadge(`${receipt.provenanceSummaryBadgeKo} (${receipt.perceptualDigest})`);
+              downloadBlob(new Blob([JSON.stringify(receipt, null, 2)], { type: "application/json" }), `${safeExportBaseName(exportTitle)}.c2pa-receipt.json`);
+            })()}
+            className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised"
+          >
+            C2PA 영수증 JSON
+          </button>
+          <button
+            type="button"
+            data-testid="export-open-mockup-composer-btn"
+            onClick={() => setMockupComposerOpen(true)}
+            className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg hover:bg-raised"
+          >
+            원근 목업 합성기 (4종)
+          </button>
+        </div>
+      </div>
+      {mockupComposerOpen ? (
+        <Suspense fallback={null}>
+          <LazyMockupComposerDialog open={mockupComposerOpen} exportTitle={exportTitle} onClose={() => setMockupComposerOpen(false)} />
+        </Suspense>
+      ) : null}
 
       <StudioExportSection id="range" title={exportMenuText("range")} description={exportMenuText("rangeHelp", { range: exportRangeLabel })}
         defaultOpen={Boolean(initialUrlSelection?.usePageSelection) || (!packagePreflight.canExport && nonPrintDpiErrors.length > 0)}>
@@ -1687,56 +1750,29 @@ export function StudioExportMenuPanel({
 
       </StudioExportSection>
       <StudioExportSection id="publish" title={exportMenuText("publish")} description={exportMenuText("publishHelp")} defaultOpen={Boolean(initialUrlSelection?.usePageSelection && exportPresetId)}>
-      <div
-        data-studio-publish-handoff-action="true"
-        className="mb-2.5 rounded-xl border border-accent/35 bg-accent-soft/45 p-2.5"
-      >
+      <div data-studio-publish-handoff-action="true" className="mb-2.5 rounded-xl border border-accent/35 bg-accent-soft/45 p-2.5">
         <div className="flex items-start gap-2">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-on-accent shadow-sm">
-            <Send size={15} aria-hidden />
-          </span>
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-on-accent shadow-sm"><Send size={15} aria-hidden /></span>
           <span className="min-w-0">
             <strong className="block text-xs text-fg">게시 화면으로 바로 보내기</strong>
-            <span className="mt-0.5 block text-xs leading-snug text-fg-2">
-              선택한 페이지를 이 기기에 안전하게 준비하고, 제목과 순서를 그대로 둔 채 게시 명령 센터로 이동해요.
-            </span>
+            <span className="mt-0.5 block text-xs leading-snug text-fg-2">선택한 페이지를 이 기기에 안전하게 준비하고, 제목과 순서를 그대로 둔 채 게시 명령 센터로 이동해요.</span>
           </span>
         </div>
         <button
           type="button"
           onClick={() => void preparePublishingHandoff()}
-          disabled={
-            !packagePreflight.canExport || publishHandoffBusy || presetBusy || pdfBusy ||
-            vectorPdfBusy || svgBusy || psdBusy || openRasterBusy || archiveBusy !== null ||
-            contactBusy || isExporting
-          }
+          disabled={!packagePreflight.canExport || publishHandoffBusy || presetBusy || pdfBusy || vectorPdfBusy || svgBusy || psdBusy || openRasterBusy || archiveBusy !== null || contactBusy || isExporting}
           className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent shadow-sm transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
         >
-          {publishHandoffBusy ? (
-            <Loader2 size={14} className="animate-spin" aria-hidden />
-          ) : (
-            <Send size={14} aria-hidden />
-          )}
+          {publishHandoffBusy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Send size={14} aria-hidden />}
           {publishHandoffBusy ? frozenStatusText("studio.frozenStatus.export.handoffBusyButton", "게시 원고 준비 중...") : `선택 ${exportRangeCount}페이지 보내기`}
         </button>
         {publishHandoffStatus ? (
-          <p
-            role="status"
-            aria-live="polite"
-            className={cx(
-              "mt-2 rounded-md px-2 py-1.5 text-xs leading-snug",
-              publishHandoffStatus.tone === "good"
-                ? "bg-good/10 text-good"
-                : publishHandoffStatus.tone === "warn"
-                  ? "bg-warn/10 text-warn"
-                  : "bg-card/70 text-fg-2",
-            )}
-          >
+          <p role="status" aria-live="polite" className={cx("mt-2 rounded-md px-2 py-1.5 text-xs leading-snug", publishHandoffStatus.tone === "good" ? "bg-good/10 text-good" : publishHandoffStatus.tone === "warn" ? "bg-warn/10 text-warn" : "bg-card/70 text-fg-2")}>
             {publishHandoffStatus.text}
           </p>
         ) : null}
       </div>
-
       <div className="mb-2.5">
         <span className="mb-1 block text-xs font-semibold text-fg-2">플랫폼 규격</span>
         <div className="flex flex-wrap gap-1">
@@ -1744,20 +1780,10 @@ export function StudioExportMenuPanel({
             <button
               key={preset.id}
               type="button"
-              onClick={() => {
-                setExportPresetId(preset.id);
-                setPresetStatus(null);
-                if (!preset.allowedFormats.includes(exportFormat)) setExportFormat(preset.recommendedFormat);
-                if (preset.width > 0) setExportScale(recommendScale(canvasWidth, preset));
-              }}
+              onClick={() => { setExportPresetId(preset.id); setPresetStatus(null); if (!preset.allowedFormats.includes(exportFormat)) setExportFormat(preset.recommendedFormat); if (preset.width > 0) setExportScale(recommendScale(canvasWidth, preset)); }}
               aria-pressed={exportPresetId === preset.id}
               title={preset.note}
-              className={cx(
-                "h-7 rounded-lg border px-2 text-xs font-semibold transition-colors",
-                exportPresetId === preset.id
-                  ? "border-accent bg-accent-soft text-fg"
-                  : "border-line bg-card text-fg-2 hover:bg-raised"
-              )}
+              className={cx("h-7 rounded-lg border px-2 text-xs font-semibold transition-colors", exportPresetId === preset.id ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised")}
             >
               {preset.label}
             </button>
@@ -1822,10 +1848,7 @@ export function StudioExportMenuPanel({
                 className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
                 title={`${exportRangeLabel}(${exportRangeCount}장)를 이어 붙여 ${selectedPreset.label} 규격으로 나눠 저장`}
               >
-                <Scissors size={12} />{" "}
-                {exportRangeIsPartial
-                  ? `선택 ${exportRangeCount}페이지`
-                  : `전체 ${pageCount}페이지`}
+                <Scissors size={12} /> {exportRangeIsPartial ? `선택 ${exportRangeCount}페이지` : `전체 ${pageCount}페이지`}
               </button>
             )}
           </div>
@@ -1840,17 +1863,7 @@ export function StudioExportMenuPanel({
               실패한 {partialSliceResume.totalCount - partialSliceResume.completedIndices.length}장만 이어서 저장 (성공 {partialSliceResume.completedIndices.length}장 유지)
             </button>
           ) : null}
-          <p
-            aria-live="polite"
-            className={cx(
-              presetStatus
-                ? "rounded-md border px-2 py-1 text-xs leading-snug"
-                : "sr-only",
-              presetStatus?.tone === "info" && "border-line bg-card text-fg-3",
-              presetStatus?.tone === "good" && "border-good/40 bg-good/10 text-good",
-              presetStatus?.tone === "warn" && "border-warn/40 bg-warn/10 text-warn"
-            )}
-          >
+          <p aria-live="polite" className={cx(presetStatus ? "rounded-md border px-2 py-1 text-xs leading-snug" : "sr-only", presetStatus?.tone === "info" && "border-line bg-card text-fg-3", presetStatus?.tone === "good" && "border-good/40 bg-good/10 text-good", presetStatus?.tone === "warn" && "border-warn/40 bg-warn/10 text-warn")}>
             {presetStatus?.text}
           </p>
         </div>
@@ -1858,12 +1871,7 @@ export function StudioExportMenuPanel({
       <div className="mt-2 space-y-1.5">
         {dialoguePages ? (
           <label className="flex min-h-10 cursor-pointer items-center gap-2 text-xs text-fg-2">
-            <input
-              type="checkbox"
-              checked={includeDialogueTxt}
-              onChange={(event) => setIncludeDialogueTxt(event.target.checked)}
-              className="accent-accent"
-            />
+            <input type="checkbox" checked={includeDialogueTxt} onChange={(event) => setIncludeDialogueTxt(event.target.checked)} className="accent-accent" />
             대사 TXT 포함(범위 내 · 검수 필수 시 체크)
           </label>
         ) : null}
@@ -1874,19 +1882,10 @@ export function StudioExportMenuPanel({
           className="flex h-11 w-full items-center justify-center gap-1 rounded-lg border border-line bg-card text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
           title="선택한 페이지 범위의 대사를 TXT로 저장해요"
         >
-          <FileText size={13} aria-hidden /> 대사 TXT 내보내기
-          {packagePreflight.dialogueTxt
-            ? ` · ${packagePreflight.dialogueTxt.cueCount}개`
-            : ""}
+          <FileText size={13} aria-hidden /> 대사 TXT 내보내기{packagePreflight.dialogueTxt ? ` · ${packagePreflight.dialogueTxt.cueCount}개` : ""}
         </button>
         {packageStatus ? (
-          <p
-            role="status"
-            className={cx(
-              "rounded-md px-2 py-1.5 text-xs leading-snug",
-              packageStatus.tone === "good" ? "bg-good/10 text-good" : "bg-warn/10 text-warn"
-            )}
-          >
+          <p role="status" className={cx("rounded-md px-2 py-1.5 text-xs leading-snug", packageStatus.tone === "good" ? "bg-good/10 text-good" : "bg-warn/10 text-warn")}>
             {packageStatus.text}
           </p>
         ) : null}

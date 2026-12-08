@@ -1,20 +1,8 @@
 import { PAGE_NOTE_MAX } from "./page/studio-page-constants";
 import { StudioLiveAdjustmentMetadataSchema } from "./contracts/studio-live-adjustment-contract";
 /**
- * Studio Page Meta & Element Clipboard — 페이지 메타(이름·콘티 메모)와
- * 요소 클립보드(⌘C/⌘V 페이지 간 복사)의 순수 로직 (PPT급 편집 UX).
- *
- * 1) 페이지 메타: {name?, note?} 를 페이지 객체에 옵셔널로 실어 pagesList JSON 직렬화에
- *    그대로 편승한다 — 과거 문서(메타 없음)는 자동 이름("1페이지")으로 표시되고,
- *    메타를 지우면 키 자체를 제거해 직렬화 형태가 레거시와 동일하게 유지된다(하위호환).
- * 2) 요소 클립보드: 선택 요소들을 버전·출처 페이지 크기(canvasW/H)·출처 페이지 id 를 포함한
- *    JSON 페이로드로 직렬화한다. 붙여넣기 planner 는 대상 페이지 좌표계로
- *    스케일(캔버스 폭 비율)·오프셋(같은 페이지 겹침 방지 캐스케이드)·완전 이탈 구조 보정을
- *    수행하고 id/groupId 를 재발급한다. 시스템 클립보드가 막힌 환경을 위한
- *    localStorage 폴백(저장소 주입식)을 함께 제공한다.
- *
- * 전부 불변 · 부수효과 없음(폴백 저장소는 주입식). DOM/Konva/React 의존 없음.
- * studio-pages.ts 는 다른 소유라 수정하지 않는다 — 이 모듈은 합성으로만 동작한다.
+ * Studio Page Meta & Element Clipboard — 페이지 메타(이름·콘티 메모)와 요소 클립보드 순수 로직.
+ * 과거 문서 하위호환을 유지하며 전부 불변·부수효과 없이 합성으로 동작한다.
  */
 
 import {
@@ -54,6 +42,17 @@ export interface PageMetaCarrier {
 export interface PageMetaPatch {
   name?: string | null;
   note?: string | null;
+}
+
+/** 시네마틱 몽타주 컷의 화각·여백 연출 메모를 페이지 메타 길이 상한에 맞춰 정리한다. */
+export function formatDirectingPageNote(
+  cutOrder: number,
+  shotLabel: string,
+  focalMm: number,
+  gutterPx: number,
+): string {
+  const safeGutter = Math.max(0, Math.round(gutterPx));
+  return `${cutOrder}컷 · ${shotLabel} (${Math.round(focalMm)}mm) · 세로 여백 ${safeGutter}px`.slice(0, PAGE_NOTE_MAX);
 }
 
 /** 문자열 메타 정리: 문자열 아님/공백뿐 → undefined(제거), 초과 길이는 자름. */

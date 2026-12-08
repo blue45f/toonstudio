@@ -1,4 +1,4 @@
-import { BookOpen, GraduationCap, LayoutGrid, Plug, Smartphone, UsersRound, type LucideIcon } from "lucide-react";
+import { BookOpen, FileText, GraduationCap, LayoutGrid, Plug, Smartphone, UsersRound, type LucideIcon } from "lucide-react";
 
 import {
   SITE_NAVIGATION_GROUPS,
@@ -114,6 +114,16 @@ const HEADER_EXTRA_CHILDREN = {
     label: { ko: "장르", en: "Genres" },
     description: { ko: "장르·태그·플랫폼 조건으로 작품 찾기", en: "Browse stories by genre, tag and platform" },
   },
+  learnManual: {
+    id: "header-learn-manual",
+    href: "/studio/manual",
+    icon: FileText,
+    label: { ko: "스튜디오 매뉴얼 · 가이드", en: "Studio manual & guide" },
+    description: {
+      ko: "5단계 웹툰 공정·도구별 사용법 한눈에 보기",
+      en: "Five-stage workflow and tool-by-tool reference",
+    },
+  },
   learnClassroom: {
     id: "header-learn-classroom",
     href: "/learn/classroom",
@@ -172,7 +182,17 @@ export const HEADER_PRIMARY_NAVIGATION: readonly HeaderPrimaryNavigationItem[] =
       {
         id: "make",
         label: GROUP_TEXT.make,
-        children: childrenFromNavGroup("create", ["studio", "make", "comic", "shaper", "bg3d"]),
+        children: childrenFromNavGroup("create", [
+          "studio",
+          "make",
+          "easy-comic",
+          "comic",
+          "shaper",
+          "poser",
+          "bg3d",
+          "motion-webtoon",
+          "storyworld",
+        ]),
       },
       {
         id: "together",
@@ -220,6 +240,7 @@ export const HEADER_PRIMARY_NAVIGATION: readonly HeaderPrimaryNavigationItem[] =
         id: "study",
         label: GROUP_TEXT.study,
         children: [
+          HEADER_EXTRA_CHILDREN.learnManual,
           ...childrenFromNavGroup("grow", ["research", "technology"]),
           HEADER_EXTRA_CHILDREN.learnIntegrations,
           HEADER_EXTRA_CHILDREN.learnDevices,

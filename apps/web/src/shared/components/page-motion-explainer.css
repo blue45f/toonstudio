@@ -176,7 +176,7 @@
   border: 1px solid var(--pme-border);
   background: var(--color-panel);
   color: var(--color-fg-3);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

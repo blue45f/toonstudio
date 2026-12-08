@@ -404,11 +404,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
       />
       <StudioBg3dDirectionalShadowLight
         fit={fillShadowFit}
-        castShadow={
-          immersiveStagePlan?.mode !== "immersive-ar"
-          && deviceQuality.shadows
-          && sceneBaseDocument.lighting.fill.castsShadow
-        }
+        castShadow={false}
         color={sceneBaseDocument.lighting.fill.color}
         intensity={sceneBaseDocument.lighting.fill.intensity}
         radius={1.25}

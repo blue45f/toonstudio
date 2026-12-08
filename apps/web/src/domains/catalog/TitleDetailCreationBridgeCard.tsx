@@ -58,7 +58,7 @@ export function TitleDetailCreationBridgeCard({
           {bi("3컷 파일럿·IP 확장", "3-cut pilot & IP expansion")}
         </Link>
         <Link
-          href="/studio/storyworld"
+          href={`/studio/new?lane=idea&start=idea&refWork=${encodeURIComponent(slug)}`}
           className={buttonClass({
             variant: "outline",
             size: "sm",

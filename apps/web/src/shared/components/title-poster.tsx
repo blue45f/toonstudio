@@ -3,6 +3,7 @@ import { CoverImage } from "./cover-image";
 import { COVER_GRID_SIZES, COVER_HERO_SIZES } from "./cover-image-sizing";
 import { EditorialCoverMotif } from "./editorial-cover-motif";
 
+import { buildSafeCoverBackground } from "@/shared/lib/cover-fallback-palette";
 import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { useT } from "@/shared/lib/i18n";
 
@@ -54,20 +55,24 @@ export function TitlePoster({
 }) {
   const t = useT();
   const s = SIZE[size];
-  const [from, to] = title.cover;
+  const primaryGenre = title.genres?.[0];
   const isNovel = title.type === "webnovel";
   const hasRenderableCover = isRenderableCoverUrl(title.coverImage);
   const showCleanArt = Boolean(hideOverlayText && hasRenderableCover);
   const glyph = title.title.replace(/[^가-힣A-Za-z0-9]/g, "").charAt(0) || "W";
   const glyphNode = (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div
+      data-cover-fallback="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+      aria-hidden="true"
+    >
       <EditorialCoverMotif
         genres={title.genres}
-        className="absolute inset-0 size-full text-[oklch(0.96_0.01_85/0.24)]"
+        className="absolute inset-0 size-full text-[oklch(0.96_0.012_85/0.28)]"
       />
       <div
         className={cx(
-          "absolute -right-3 top-1 select-none font-bold leading-none text-[oklch(0.96_0.01_85/0.16)] mix-blend-overlay",
+          "absolute -right-3 top-1 select-none font-bold leading-none text-[oklch(0.96_0.012_85/0.22)]",
           isNovel ? "font-serif" : "font-display",
           s.wm
         )}
@@ -77,8 +82,25 @@ export function TitlePoster({
     </div>
   );
   const cleanArtFallback = (
-    <div className={cx("absolute inset-0 flex flex-col justify-end", s.pad)}>
+    <div
+      data-cover-fallback="true"
+      className={cx("absolute inset-0 flex flex-col justify-between", s.pad)}
+    >
       {glyphNode}
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-[linear-gradient(to_bottom,oklch(0.96_0.012_85/0.34),oklch(0.96_0.012_85/0.08))]" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,oklch(0.14_0.015_70/0)_22%,oklch(0.14_0.015_70/0.82)_100%)]"
+      />
+      <div className="relative flex items-start justify-between gap-1">
+        {primaryGenre ? (
+          <span className="inline-flex max-w-full truncate rounded-md border border-[oklch(0.96_0.012_85/0.32)] bg-[oklch(0.14_0.015_70/0.52)] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[oklch(0.97_0.012_85)]">
+            {primaryGenre}
+          </span>
+        ) : (
+          <span aria-hidden="true" />
+        )}
+      </div>
       <span
         className={cx(
           "relative line-clamp-3 text-balance font-bold text-[oklch(0.97_0.012_85)] drop-shadow-[0_1px_8px_oklch(0.1_0.02_70/0.72)]",
@@ -99,7 +121,7 @@ export function TitlePoster({
         className
       )}
       style={{
-        background: `linear-gradient(145deg, color-mix(in oklch, ${from} 88%, oklch(0.24 0.012 66)), color-mix(in oklch, ${to} 82%, oklch(0.15 0.008 70)))`,
+        background: buildSafeCoverBackground({ cover: title.cover, genres: title.genres, angleDeg: 145 }),
       }}
     >
       {hasRenderableCover && title.coverImage && (
@@ -124,7 +146,7 @@ export function TitlePoster({
                 : "radial-gradient(120% 80% at 15% 0%, oklch(0.98 0.01 85 / 0.2), transparent 54%), linear-gradient(to top, oklch(0.13 0.012 70 / 0.82), oklch(0.13 0.012 70 / 0.2) 48%, transparent)",
             }}
           />
-          <div className="noise pointer-events-none absolute inset-0 opacity-[0.14] mix-blend-overlay" aria-hidden />
+          <div className="noise pointer-events-none absolute inset-0 opacity-[0.12]" aria-hidden />
 
           {!hasRenderableCover && glyphNode}
 
@@ -135,7 +157,7 @@ export function TitlePoster({
           <div className={cx("absolute top-0 flex items-center gap-1.5", rank != null ? "left-11" : "left-0", s.pad)}>
             <span
               className={cx(
-                "shrink-0 whitespace-nowrap rounded-md border border-[oklch(0.95_0.01_85/0.28)] bg-[oklch(0.16_0.01_70/0.56)] px-1.5 py-0.5 font-display font-semibold text-[oklch(0.95_0.01_85/0.9)] backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]",
+                "shrink-0 whitespace-nowrap rounded-md border border-[oklch(0.95_0.01_85/0.28)] bg-[oklch(0.16_0.01_70/0.86)] px-1.5 py-0.5 font-display font-semibold text-[oklch(0.95_0.01_85/0.94)]",
                 s.type
               )}
             >

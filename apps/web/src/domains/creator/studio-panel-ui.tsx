@@ -340,6 +340,7 @@ export function StudioToggleChip({
   title,
   onClick,
   children,
+  className,
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedBy,
 }: {
@@ -348,6 +349,7 @@ export function StudioToggleChip({
   title?: string;
   onClick: () => void;
   children: ReactNode;
+  className?: string;
   "aria-label"?: string;
   "aria-describedby"?: string;
 }): ReactElement {
@@ -360,7 +362,7 @@ export function StudioToggleChip({
       aria-label={ariaLabel}
       aria-describedby={ariaDescribedBy}
       title={title}
-      className={cn(PANEL_CHIP_CLASS, active && "border-accent bg-accent-soft/50 text-fg")}
+      className={cn(PANEL_CHIP_CLASS, active && "border-accent bg-accent-soft/50 text-fg", className)}
     >
       {children}
     </button>

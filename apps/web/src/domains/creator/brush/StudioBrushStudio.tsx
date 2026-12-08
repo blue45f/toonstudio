@@ -842,13 +842,13 @@ export function StudioBrushStudio({
         }
       />
       <RangeRow
-        label="유량"
+        label="물감 나오는 양(유량)"
         value={settings.flow.base}
         min={0.04}
         max={1}
         step={0.02}
         display={`${Math.round(settings.flow.base * 100)}%`}
-        hint="한 도장마다 쌓이는 색의 양이며, 획 투명도와 함께 최종 농도를 결정해요."
+        hint="덧칠할수록 쌓이는 색의 진하기예요. 불투명도와 함께 최종 농도를 정해요."
         onChange={(base) => onSettingsChange(updateStudioBrushDynamicsPropertyBase(settings, "flow", base))}
       />
       {unifiedMediaSection}
@@ -868,7 +868,7 @@ export function StudioBrushStudio({
         max={1}
         step={0.01}
         display={`${Math.round((settings.spacingRatio ?? 0.34) * 100)}%`}
-        hint="촉 지름 대비 이동 거리"
+        hint="펜촉 지름 대비 찍히는 거리예요. 좁을수록 선이 매끈하게 이어져요."
         onChange={(ratio) => onSettingsChange(updateStudioBrushDynamicsRatio(settings, "spacing", ratio))}
       />
       <StudioBrushScatterControls settings={settings} onSettingsChange={onSettingsChange} />
@@ -1014,12 +1014,13 @@ export function StudioBrushStudio({
         onChange={(base) => onSettingsChange(updateStudioBrushDynamicsPropertyBase(settings, "angle", base))}
       />
       <RangeRow
-        label="촉 원형도"
+        label="펜촉 납작함(원형도)"
         value={settings.roundness.base}
         min={0.08}
         max={1}
         step={0.02}
         display={`${Math.round(settings.roundness.base * 100)}%`}
+        hint="100%면 둥근 원, 낮을수록 납작한 캘리그래피 붓 모양이 돼요."
         onChange={(base) => onSettingsChange(updateStudioBrushDynamicsPropertyBase(settings, "roundness", base))}
       />
       <ToggleRow
@@ -1428,21 +1429,8 @@ export function StudioBrushStudio({
 
   return (
     <>
-      <button
-        ref={launcherRef}
-        type="button"
-        onClick={() => {
-          onBeforeOpen?.();
-          broadcastStudioExclusiveSurfaceOpen("brush-studio");
-          setOpen(true);
-        }}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        className={cn(
-          "flex w-full items-center gap-3 rounded-xl border border-line bg-card/55 text-left transition-colors duration-150 hover:border-accent/45 hover:bg-raised",
-          STUDIO_FOCUS_RING,
-          touch ? "min-h-14 px-3 py-2" : "min-h-[44px] px-2.5 py-1.5",
-        )}
+      <button ref={launcherRef} type="button" onClick={() => { onBeforeOpen?.(); broadcastStudioExclusiveSurfaceOpen("brush-studio"); setOpen(true); }} aria-haspopup="dialog" aria-expanded={open}
+        className={cn("flex w-full items-center gap-3 rounded-xl border border-line bg-card/55 text-left transition-colors duration-150 hover:border-accent/45 hover:bg-raised", STUDIO_FOCUS_RING, touch ? "min-h-14 px-3 py-2" : "min-h-[44px] px-2.5 py-1.5")}
       >
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent ring-1 ring-accent/15">
           <SlidersHorizontal size={16} aria-hidden />

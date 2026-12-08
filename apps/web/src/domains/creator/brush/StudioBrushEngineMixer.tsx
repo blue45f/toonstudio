@@ -146,7 +146,7 @@ export function StudioBrushEngineStackPanel({
         <div className="rounded-xl border border-line bg-card/55 px-2.5 py-2">
           <span className="text-xs font-semibold text-fg-3">실시간 작업량</span>
           <strong className="mt-1 block text-sm tabular-nums text-fg">
-            {quality.estimatedMarksPerDab} mark/dab
+            도장 1회당 {quality.estimatedMarksPerDab}개 자국
           </strong>
           <span className="mt-0.5 block text-xs text-fg-3">
             실제 팁 샘플과 레이어를 반영한 추정치
@@ -677,15 +677,15 @@ export function StudioBrushComposerIntro({ fullEditorHref }: { readonly fullEdit
       <StudioSectionHeader title="엔진 믹서 · 빠른 튜닝" description="캔버스 작업을 유지한 채 촉·종이·안료·물성을 조합해 내 브러시로 저장해요. 12슬롯 그래프·A/B 비교는 전체 제작 스튜디오에서 이어서 편집하세요." />
       {fullEditorHref ? (
         <a href={fullEditorHref} data-studio-brush-tier2-handoff="true" className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/45 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent-soft", STUDIO_FOCUS_RING)}>
-          브러시 스튜디오 전체 제작(V6) 열기 →
+          브러시 스튜디오 전체 편집 열기 →
         </a>
       ) : null}
     </div>
   );
 }
 
-const STUDIO_WET_EDGE_BLOOM_PROGRAM_LABELS: Readonly<Record<string, string>> = Object.freeze({ "edge-bloom": "에지 블룸 — 건조 링", "granulating-wash": "과립 워시 — 안료 침전", "fiber-feather": "파이버 페더 — 신묵 번짐", "chroma-halo": "크로마 헤일로 — 크로마토그래피" });
-const STUDIO_LIVING_INK_BAKE_PROGRAM_LABELS: Readonly<Record<string, string>> = Object.freeze({ "sumi-flow-bake": "수묵 플로우 베이크", "fluid-feather-lite": "유체 페더 (가벼운 수채)" });
+const STUDIO_WET_EDGE_BLOOM_PROGRAM_LABELS: Readonly<Record<string, string>> = Object.freeze({ "edge-bloom": "가장자리 마름 띠", "granulating-wash": "물감 알갱이 가라앉기", "fiber-feather": "한지 결 따라 번짐", "chroma-halo": "색 테두리 번짐" });
+const STUDIO_LIVING_INK_BAKE_PROGRAM_LABELS: Readonly<Record<string, string>> = Object.freeze({ "sumi-flow-bake": "먹물 번짐 굳히기", "fluid-feather-lite": "가벼운 수채 번짐" });
 
 const STUDIO_WATERCOLOR_PROGRAM_RECIPES = Object.freeze([
   { id: "lane", label: "레인 기본", bloom: "", bake: "" },
@@ -753,7 +753,7 @@ export function StudioBrushWatercolorProgramControls({
   return (
     <MixerCard
       title="수채 엔진 프로그램"
-      description="블룸/과립/크로마토그래피와 마른 뒤 정착 베이크를 선택해요. 두 물성 권위는 동시에 실행하지 않아 결과를 예측 가능하게 유지해요."
+      description="물 번짐·알갱이 가라앉기 또는 마른 뒤 종이에 굳히기를 선택해요. 두 효과 중 하나만 실행해 결과를 쉽게 예측해요."
     >
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
         {STUDIO_WATERCOLOR_PROGRAM_RECIPES.map((recipe) => {
@@ -779,18 +779,18 @@ export function StudioBrushWatercolorProgramControls({
       </div>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         {renderSelect(
-          "웻엣지 블룸",
+          "젖은 테두리 번짐",
           bloomId,
           STUDIO_WET_EDGE_BLOOM_PROGRAM_LABELS,
           (next) => emit(next, next ? "" : bakeId),
-          "블룸을 고르면 정착 베이크를 끄고 젖은 가장자리 물성 하나만 실행해요.",
+          "번짐을 고르면 건조 후 굳히기를 끄고 젖은 가장자리 효과 하나만 적용해요.",
         )}
         {renderSelect(
-          "정착 베이크 (드라이 후)",
+          "건조 후 종이에 굳히기",
           bakeId,
           STUDIO_LIVING_INK_BAKE_PROGRAM_LABELS,
           (next) => emit(next ? "" : bloomId, next),
-          "베이크를 고르면 블룸을 끄고 마른 뒤의 모세관/번짐 프로그램만 실행해요.",
+          "굳히기를 고르면 번짐을 끄고 마른 뒤의 종이 스며듦 효과만 적용해요.",
         )}
       </div>
       {conflicting ? (

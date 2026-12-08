@@ -31,6 +31,10 @@ import {
 
 import type { StudioImageDataLike } from "./studio-filters";
 import type { MaskCanvasLike, MaskCtx2DLike, MaskImageSource } from "./studio-selection-tools";
+import {
+  getCachedFastKernelsExtRuntimeSlot,
+  requestFastKernelsPrewarmAsync,
+} from "./wasm64-runtime-bridge/wasm64-cached-runtime-slots";
 
 export {
   CONTENT_AWARE_FILL_TILE_PX_DEFAULT,
@@ -302,22 +306,7 @@ function expandWithContext(rect: PxRect, width: number, height: number) {
 
 /**
  * 타깃 타일(rect)과 후보 코어(candCore, rect와 동일 크기)의 문맥 여백 포함 가중 평균 SSD.
- * 가중치는 항상 **타깃** 쪽 resolvedWeightAt로 정한다 — "이미 아는 것과 후보가 얼마나 다른가"를
- * 재는 것이지 후보 쪽 신뢰도를 재는 게 아니다. 후보 쪽 픽셀은 work 버퍼에서 같은 상대 오프셋으로
- * 그대로 읽는다(후보 코어가 isRectFullyResolved를 통과했으므로 코어 자체는 신뢰할 수 있고, 문맥
- * 여백 쪽 일부가 아직 미해결이어도 그 위치의 **타깃** 가중치가 자연히 낮아 SSD에 거의 기여하지
- * 않는다 — 별도로 후보 문맥까지 검증하지 않는 의도적 단순화, §design 참고).
- * 가중합이 0(문맥까지도 전혀 알려진 게 없는 병적인 경우)이면 0을 반환한다 — 호출부가 후보를 오름차순
- * (반경 가까운 순)으로 순회하며 첫 최솟값을 그대로 채택하므로, 이 경우 "가장 가까운 후보"가 결정적
- * 타이브레이크로 자동 선택된다.
- *
- * 후보 쪽(candX+x, candY+y)은 **타깃 rect의 여백**을 그대로 재사용해 계산한다 — 타깃이 이미지 안쪽에
- * 있어 여백이 꽉 차 있어도(marginRight=3 등) 후보 코어 자신은 이미지 경계에 바싹 붙어 있을 수 있어
- * (예: 후보 코어 오른쪽 끝이 정확히 width와 같음), 그 여백만큼 shift한 후보 쪽 좌표가 이미지 밖으로
- * 나갈 수 있다. 그 자리를 그냥 읽으면(예전 버그) 배열 끝을 넘어 undefined를 읽어 SSD가 NaN이
- * 되거나(→ 후보가 통째로 버려져 타일이 전혀 채워지지 않는다), 다음 행의 픽셀을 잘못 읽어 매칭 품질이
- * 조용히 나빠진다. 그래서 후보 쪽도 항상 이미지 경계 안인지 확인하고, 밖이면 그 자리는 가중치 0과
- * 동치로 건너뛴다(타깃 쪽이 미해결이라 건너뛰는 것과 같은 처리 — 대칭적으로 안전하다).
+ * 타깃 쪽 resolvedWeightAt로 가중하고 후보 쪽 문맥 좌표도 이미지 경계 안인지 검사한다.
  */
 function contextWeightedSsd(
   work: Uint8ClampedArray,
@@ -356,13 +345,7 @@ function contextWeightedSsd(
   return weightSum > 0 ? sum / weightSum : 0;
 }
 
-/**
- * 타일 rect에 대해 CANDIDATE_OFFSETS를 반경 오름차순으로 순회하며 SSD가 가장 작은 후보 코어 rect를
- * 고른다. 이미지 경계를 벗어나거나(카운트 안 함) 코어가 아직 완전히 알려지지 않은 후보(카운트 안 함)는
- * 건너뛴다 — 실제로 SSD를 계산한 후보가 MAX_CANDIDATES_PER_TILE개에 도달하면 탐색을 멈춘다(성능
- * 상한, 나머지는 더 먼 반경이라 어차피 덜 유용할 가능성이 높다는 실용적 가정 — §design 참고).
- * 유효 후보가 하나도 없으면 null(BFS 관례상 거의 발생하지 않지만, 발생하면 호출부 폴백이 처리한다).
- */
+/** CANDIDATE_OFFSETS와 선택적 Rust WASM64 패치 SSD 탐색으로 최적 후보 코어 rect를 고른다. */
 function pickBestCandidateCore(
   work: Uint8ClampedArray,
   width: number,
@@ -371,6 +354,30 @@ function pickBestCandidateCore(
   grid: FillGrid,
   rect: PxRect
 ): PxRect | null {
+  const fastRt = getCachedFastKernelsExtRuntimeSlot();
+  if (fastRt && fastRt.backend !== "js") {
+    const total = width * height;
+    const binMask = new Uint8Array(total);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        if (resolvedWeightAt(grid, width, maskAlpha, x, y) <= 0) binMask[y * width + x] = 1;
+      }
+    }
+    const halfX = Math.floor(rect.w / 2);
+    const halfY = Math.floor(rect.h / 2);
+    const patchR = Math.max(2, Math.min(8, Math.max(halfX, halfY) + 1));
+    const tx = Math.min(width - 1, rect.x + halfX);
+    const ty = Math.min(height - 1, rect.y + halfY);
+    const match = fastRt.tileSsdInpaintMatchRgba(work, binMask, width, height, tx, ty, patchR, Math.max(grid.tilePx * 4, 24));
+    if (match.found) {
+      const cx = Math.max(0, Math.min(width - rect.w, match.bestX - halfX));
+      const cy = Math.max(0, Math.min(height - rect.h, match.bestY - halfY));
+      const cand: PxRect = { x: cx, y: cy, w: rect.w, h: rect.h };
+      if (isRectFullyResolved(grid, width, maskAlpha, cand)) return cand;
+    }
+  } else {
+    requestFastKernelsPrewarmAsync();
+  }
   let best: PxRect | null = null;
   let bestSsd = Infinity;
   let evaluated = 0;
@@ -635,15 +642,7 @@ function processContentAwareFillTile(
   const tr = Math.floor(idx / grid.cols);
   const rect = tileRectPx(grid, tc, tr);
   const best = pickBestCandidateCore(work, width, height, maskAlpha, grid, rect);
-  // 후보를 못 찾았으면(best=null) 이 타일은 filled=1로 표시하지 않는다 — 이전 버그: 후보를 못
-  // 찾은 타일도 무조건 filled=1로 찍으면, (a) 실제로는 원본(구멍) 픽셀이 그대로인데도
-  // resolvedWeightAt/isTileKnownIdx가 "신뢰 가능"으로 오판해 이후 다른 타일들의 SSD 비교·복사가
-  // 이 타일의 미해결 원본 픽셀을 진짜 문맥인 것처럼 베끼는 연쇄(오염 전파)로 이어지고, (b) 아래
-  // 폴백 스윕은 filled===0인 타일만 골라내므로 이 타일은 평균색 폴백 대상에서도 영영 빠진다(§design
-  // §5-4가 약속하는 "고립된 구멍은 평균색으로" 안전망이 무력화된다 — 이미지 전체 선택처럼 진짜
-  // 알려진 픽셀이 하나도 없는 경우, 최초로 실패하는 타일 하나의 원본 내용이 그리드 전체로 잘못
-  // 전파되어 버렸다). best를 찾았을 때만 filled=1로 찍어야 이 타일이 실패하면 정직하게 "아직
-  // 미해결"로 남고, 마지막 폴백 스윕에 정확히 걸린다.
+  // 후보를 찾았을 때만 filled=1로 찍어야 미해결 타일이 잘못된 문맥 전파 없이 평균색 폴백에 걸린다.
   if (best) {
     copyTileFill(work, width, maskAlpha, rect, best);
     grid.filled[idx] = 1;

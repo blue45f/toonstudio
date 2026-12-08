@@ -3,6 +3,10 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, us
 import { resolveStudioWebGpuCanvasStrokes } from "./render/studio-webgpu-canvas-authority";
 import { isStudioWebGpuCanvasActive } from "./render/studio-webgpu-dab-planner";
 import {
+  buildStudioHardwareTelemetryDataAttributes,
+  probeStudioHardwareCapabilities,
+} from "./render/studio-hardware-capability-telemetry";
+import {
   StudioWebGpuEngine,
   type StudioGpuStrokeJournalSuffixBatchPatch,
   type StudioGpuStrokeJournalSuffixPatch,
@@ -177,8 +181,9 @@ function StudioWebGpuCanvas({
   onFrameInvalid,
 }: StudioWebGpuCanvasProps, ref) {
   const rootRef = useRef<HTMLDivElement>(null);
-  // 파인 가시성의 임페러티브 사본 — 스트로크 시작/종료가 부모 렌더 없이 이 컴포넌트만 갱신한다.
+  // 파인된 스트로크의 가시성 사본 + 하드웨어 백엔드 텔레메트리
   const [pinnedVisibleState, setPinnedVisibleState] = useState(false);
+  const [activeBackendState, setActiveBackendState] = useState<"webgpu" | "canvas2d" | null>(null);
   // Mount-time decision by contract: toggling eager initialization after mount has no meaning
   // (the device either already initialized or will on the first stroke feed).
   const eagerInitializeRef = useRef(eagerInitialize);
@@ -416,7 +421,10 @@ function StudioWebGpuCanvas({
       // This component is the display-only live-draft path. Avoid one viewport-sized immutable
       // texture plus a texture copy per pointer frame; direct engine users keep readback by default.
       retainReadbackSnapshot: false,
-      onBackendChange: (backend) => callbacksRef.current.onBackendChange?.(backend),
+      onBackendChange: (backend) => {
+        setActiveBackendState(backend);
+        callbacksRef.current.onBackendChange?.(backend);
+      },
       onDeviceLost: (info) => callbacksRef.current.onDeviceLost?.(info),
       onFrameInvalid: () => callbacksRef.current.onFrameInvalid?.(),
       onFrameReady: (receipt) => {
@@ -684,6 +692,9 @@ function StudioWebGpuCanvas({
   // 파인된 스트로크는 임페러티브 피드로만 흐르므로 strokes prop 이 비어 있어도 표시 대상이다.
   const pinnedShown = pinnedVisible || pinnedVisibleState;
   const presentationActive = isStudioWebGpuCanvasActive(strokes) || pinnedShown;
+  const hardwareTelemetryAttrs = buildStudioHardwareTelemetryDataAttributes(
+    probeStudioHardwareCapabilities({ activeBackend: activeBackendState }),
+  );
 
   return (
     <div
@@ -702,6 +713,7 @@ function StudioWebGpuCanvas({
         width: surfaceBounds.width,
         height: surfaceBounds.height,
       } : undefined}
+      {...hardwareTelemetryAttrs}
       data-studio-gpu-compositor="true"
       data-studio-gpu-active={presentationActive ? "true" : "false"}
       data-studio-gpu-readback="disabled"

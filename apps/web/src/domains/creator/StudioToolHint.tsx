@@ -55,7 +55,7 @@ import { cn } from "@/shared/lib/utils";
 const SHOW_DELAY_MS = 280;
 export const STUDIO_TOOL_HINT_WARM_SWITCH_DELAY_MS = 90;
 const STUDIO_TOOL_HINT_WARM_SWITCH_WINDOW_MS = 720;
-const EXPAND_DELAY_MS = 620;
+const EXPAND_DELAY_MS = 320;
 // Long enough to cross the visual gap from the target into the portal bubble.
 // Entering the bubble cancels this timer, satisfying hoverable-content accessibility.
 const HIDE_DELAY_MS = 280;

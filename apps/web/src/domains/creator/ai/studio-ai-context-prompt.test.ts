@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { composeColorizeContextPrompt } from "./studio-ai-context-prompt";
+import {
+  buildContextualCopilotSteps,
+  routeCopilotIntentWithContext,
+} from "./studio-ai-copilot-router";
 import { createContextNote, mergeContextNote } from "./studio-ai-context-note";
 
 describe("studio-ai-context-prompt", () => {
@@ -60,5 +64,28 @@ describe("studio-ai-context-prompt", () => {
     });
     expect(prompt).toBe(`${basePrompt}, 파스텔`);
     expect(prompt).toHaveLength(300);
+  });
+
+  it("기능 그래프와 맥락 노트를 결합해 1클릭 다음 작업과 자연어 의도를 합성한다", () => {
+    const note = mergeContextNote(createContextNote("w2", 1), {
+      characterRules: ["파란 눈동자"],
+      palette: ["웜 세피아"],
+    });
+    const steps = buildContextualCopilotSteps({
+      role: "line-art",
+      roleLabel: "선화",
+      goals: ["drawing-practice"],
+      note,
+    });
+    expect(steps.length).toBeGreaterThan(0);
+    expect(steps[0]?.compiledPrompt).toContain("파란 눈동자");
+    expect(steps[0]?.compiledPrompt.length).toBeLessThanOrEqual(300);
+
+    const matches = routeCopilotIntentWithContext("캐릭터와 3D 배경 한 화면에 놓기", {
+      note,
+      roleLabel: "배경",
+    });
+    expect(matches[0]?.node.route).toBe("/studio/bg3d");
+    expect(matches[0]?.compiledPrompt).toContain("파란 눈동자");
   });
 });

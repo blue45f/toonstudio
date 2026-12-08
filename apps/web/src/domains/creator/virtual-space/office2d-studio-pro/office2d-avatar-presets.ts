@@ -226,6 +226,8 @@ export interface Office2dResolvedPoseKinematics {
   readonly bobOffsetY: number;
   readonly bodyTiltDeg: number;
   readonly strideSwing: number;
+  readonly leftArmSwingDeg: number;
+  readonly rightArmSwingDeg: number;
   readonly shadowScale: number;
   readonly inverted: boolean;
   readonly legKind: Office2dLegPoseKind;
@@ -243,7 +245,8 @@ export function resolveOffice2dPoseKinematics(
   reducedMotion: boolean,
 ): Office2dResolvedPoseKinematics {
   const pulse = reducedMotion ? 0 : Math.sin((frameIndex / 4) * Math.PI * 2);
-  const walkPulse = reducedMotion ? 0 : Math.sin((frameIndex / 8) * Math.PI * 2);
+  const walkAngle = (frameIndex / 8) * Math.PI * 2;
+  const walkPulse = reducedMotion ? 0 : Math.sin(walkAngle);
 
   switch (pose) {
     case "yoga-tree":
@@ -251,6 +254,8 @@ export function resolveOffice2dPoseKinematics(
         bobOffsetY: reducedMotion ? 0 : pulse * 0.9,
         bodyTiltDeg: reducedMotion ? 0 : pulse * 2.5,
         strideSwing: 0,
+        leftArmSwingDeg: 0,
+        rightArmSwingDeg: 0,
         shadowScale: 0.95,
         inverted: false,
         legKind: "yoga-tree",
@@ -263,6 +268,8 @@ export function resolveOffice2dPoseKinematics(
         bobOffsetY: reducedMotion ? 1.2 : 1.2 + Math.abs(pulse) * 0.8,
         bodyTiltDeg: reducedMotion ? -2 : -2 + pulse * 2,
         strideSwing: 0,
+        leftArmSwingDeg: 0,
+        rightArmSwingDeg: 0,
         shadowScale: 1.12,
         inverted: false,
         legKind: "yoga-warrior",
@@ -276,6 +283,8 @@ export function resolveOffice2dPoseKinematics(
         bobOffsetY: -air,
         bodyTiltDeg: reducedMotion ? 0 : walkPulse * 5,
         strideSwing: 0,
+        leftArmSwingDeg: 0,
+        rightArmSwingDeg: 0,
         shadowScale: Math.max(0.55, 1 - air * 0.06),
         inverted: false,
         legKind: "gym-jump",
@@ -289,6 +298,8 @@ export function resolveOffice2dPoseKinematics(
         bobOffsetY: reducedMotion ? -1 : -1 + pulse * 1.1,
         bodyTiltDeg: reducedMotion ? 0 : pulse * 4,
         strideSwing: 0,
+        leftArmSwingDeg: 0,
+        rightArmSwingDeg: 0,
         shadowScale: 0.85,
         inverted: true,
         legKind: "handstand",
@@ -301,6 +312,8 @@ export function resolveOffice2dPoseKinematics(
         bobOffsetY: reducedMotion ? 0 : Math.abs(walkPulse) * 2.4,
         bodyTiltDeg: reducedMotion ? 0 : walkPulse * 8,
         strideSwing: reducedMotion ? 0 : walkPulse * 3.2,
+        leftArmSwingDeg: reducedMotion ? 0 : walkPulse * 16,
+        rightArmSwingDeg: reducedMotion ? 0 : -walkPulse * 16,
         shadowScale: 1.0,
         inverted: false,
         legKind: "dance-step",
@@ -313,6 +326,8 @@ export function resolveOffice2dPoseKinematics(
         bobOffsetY: reducedMotion ? 0 : -Math.abs(pulse) * 2,
         bodyTiltDeg: reducedMotion ? -3 : -4 + pulse * 3,
         strideSwing: 0,
+        leftArmSwingDeg: 0,
+        rightArmSwingDeg: 0,
         shadowScale: 1.0,
         inverted: false,
         legKind: "standard",
@@ -326,6 +341,8 @@ export function resolveOffice2dPoseKinematics(
         bobOffsetY: reducedMotion ? 0 : pose === "cheer-finish" ? -Math.abs(pulse) * 3.5 : pulse * 0.9,
         bodyTiltDeg: 0,
         strideSwing: 0,
+        leftArmSwingDeg: 0,
+        rightArmSwingDeg: 0,
         shadowScale: 1,
         inverted: false,
         legKind: "standard",
@@ -334,15 +351,27 @@ export function resolveOffice2dPoseKinematics(
         showSparkBurst: pose === "cheer-finish",
       };
     case "draw-at-tablet":
-      return { bobOffsetY: reducedMotion ? 0 : pulse * 0.6, bodyTiltDeg: 0, strideSwing: 0, shadowScale: 1, inverted: false, legKind: "standard", armKind: "tablet", showAuraRing: false, showSparkBurst: false };
+      return { bobOffsetY: reducedMotion ? 0 : pulse * 0.6, bodyTiltDeg: 0, strideSwing: 0, leftArmSwingDeg: 0, rightArmSwingDeg: 0, shadowScale: 1, inverted: false, legKind: "standard", armKind: "tablet", showAuraRing: false, showSparkBurst: false };
     case "sip-coffee":
-      return { bobOffsetY: reducedMotion ? 0 : pulse * 0.7, bodyTiltDeg: 0, strideSwing: 0, shadowScale: 1, inverted: false, legKind: "standard", armKind: "coffee", showAuraRing: false, showSparkBurst: false };
+      return { bobOffsetY: reducedMotion ? 0 : pulse * 0.7, bodyTiltDeg: 0, strideSwing: 0, leftArmSwingDeg: 0, rightArmSwingDeg: 0, shadowScale: 1, inverted: false, legKind: "standard", armKind: "coffee", showAuraRing: false, showSparkBurst: false };
     case "deadline-slump":
-      return { bobOffsetY: reducedMotion ? 2.4 : 2.8, bodyTiltDeg: -4, strideSwing: 0, shadowScale: 1.04, inverted: false, legKind: "standard", armKind: "standard", showAuraRing: false, showSparkBurst: false };
+      return { bobOffsetY: reducedMotion ? 2.4 : 2.8, bodyTiltDeg: -4, strideSwing: 0, leftArmSwingDeg: 0, rightArmSwingDeg: 0, shadowScale: 1.04, inverted: false, legKind: "standard", armKind: "standard", showAuraRing: false, showSparkBurst: false };
     case "walk-4dir":
-      return { bobOffsetY: reducedMotion ? 0 : walkPulse * 2.2, bodyTiltDeg: 0, strideSwing: walkPulse * 4.5, shadowScale: 1, inverted: false, legKind: "standard", armKind: "standard", showAuraRing: false, showSparkBurst: false };
+      return {
+        bobOffsetY: reducedMotion ? 0 : -Math.abs(walkPulse) * 2.1,
+        bodyTiltDeg: reducedMotion ? 0 : Math.cos(walkAngle) * 1.4,
+        strideSwing: walkPulse * 5.2,
+        leftArmSwingDeg: reducedMotion ? 0 : walkPulse * 22,
+        rightArmSwingDeg: reducedMotion ? 0 : -walkPulse * 22,
+        shadowScale: reducedMotion ? 1 : 1 - Math.abs(walkPulse) * 0.1,
+        inverted: false,
+        legKind: "standard",
+        armKind: "standard",
+        showAuraRing: false,
+        showSparkBurst: false,
+      };
     default:
-      return { bobOffsetY: reducedMotion ? 0 : pulse * 0.9, bodyTiltDeg: 0, strideSwing: 0, shadowScale: 1, inverted: false, legKind: "standard", armKind: "standard", showAuraRing: false, showSparkBurst: false };
+      return { bobOffsetY: reducedMotion ? 0 : pulse * 1.05, bodyTiltDeg: 0, strideSwing: 0, leftArmSwingDeg: 0, rightArmSwingDeg: 0, shadowScale: reducedMotion ? 1 : 1 + pulse * 0.045, inverted: false, legKind: "standard", armKind: "standard", showAuraRing: false, showSparkBurst: false };
   }
 }
 

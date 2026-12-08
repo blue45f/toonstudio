@@ -16,13 +16,19 @@ const claims = new Map<symbol, number>();
 /** 첫 게시 직전 :root 에 인라인으로 있던 값(보통 비어 있다). */
 let valueBeforeClaims = "";
 
+let lastPublishedClearanceValue: string | null = null;
+
 function publishClearance(root: HTMLElement): void {
   if (claims.size === 0) {
+    lastPublishedClearanceValue = valueBeforeClaims || null;
     if (valueBeforeClaims) root.style.setProperty(OVERLAY_CLEARANCE_PROPERTY, valueBeforeClaims);
     else root.style.removeProperty(OVERLAY_CLEARANCE_PROPERTY);
     return;
   }
-  root.style.setProperty(OVERLAY_CLEARANCE_PROPERTY, `${Math.max(0, ...claims.values())}px`);
+  const nextValue = `${Math.max(0, ...claims.values())}px`;
+  if (lastPublishedClearanceValue === nextValue) return;
+  lastPublishedClearanceValue = nextValue;
+  root.style.setProperty(OVERLAY_CLEARANCE_PROPERTY, nextValue);
 }
 
 /**
@@ -37,11 +43,16 @@ export function claimOverlayClearance(element: HTMLElement): () => void {
   const measure = () => {
     const bounds = element.getBoundingClientRect();
     const fixed = view.getComputedStyle(element).position === "fixed" && bounds.height > 0;
-    claims.set(id, fixed ? Math.max(0, Math.ceil(view.innerHeight - bounds.top + CLEARANCE_GAP_PX)) : 0);
+    const nextClaim = fixed ? Math.max(0, Math.ceil(view.innerHeight - bounds.top + CLEARANCE_GAP_PX)) : 0;
+    if (claims.get(id) === nextClaim) return;
+    claims.set(id, nextClaim);
     publishClearance(root);
   };
 
-  if (claims.size === 0) valueBeforeClaims = root.style.getPropertyValue(OVERLAY_CLEARANCE_PROPERTY);
+  if (claims.size === 0) {
+    valueBeforeClaims = root.style.getPropertyValue(OVERLAY_CLEARANCE_PROPERTY);
+    lastPublishedClearanceValue = valueBeforeClaims || null;
+  }
   measure();
   const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
   observer?.observe(element);
@@ -88,8 +99,12 @@ export const SITE_OST_PILL_HEIGHT_PROPERTY = "--site-ost-pill-height";
 /** 요소의 현재 높이를 지정한 :root 변수로 게시하고 크기가 바뀔 때마다 갱신한다. 반환값으로 해제하면 변수를 지운다. */
 export function claimElementHeight(element: HTMLElement, property: string): () => void {
   const root = element.ownerDocument.documentElement;
+  let lastValue = "";
   const measure = () => {
-    root.style.setProperty(property, `${Math.max(0, Math.ceil(element.getBoundingClientRect().height))}px`);
+    const nextValue = `${Math.max(0, Math.ceil(element.getBoundingClientRect().height))}px`;
+    if (nextValue === lastValue) return;
+    lastValue = nextValue;
+    root.style.setProperty(property, nextValue);
   };
   measure();
   const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);

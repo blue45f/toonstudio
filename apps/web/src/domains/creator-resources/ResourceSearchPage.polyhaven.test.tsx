@@ -119,9 +119,9 @@ describe("종류 분류기 (서버 설명 메타 복원)", () => {
 });
 
 describe("검색 전 카테고리 행 (S4-03)", () => {
-  it("HDRI·텍스처 행을 실자료 4장씩 만들고, 3장뿐인 3D 모델 행은 만들지 않는다", async () => {
+  it("360° 조명 배경 (HDRI)·텍스처 행을 실자료 4장씩 만들고, 3장뿐인 3D 모델 행은 만들지 않는다", async () => {
     mount();
-    const hdriSection = await screen.findByRole("region", { name: "HDRI 대표 자료" }, { timeout: 10000 });
+    const hdriSection = await screen.findByRole("region", { name: "360° 조명 배경 (HDRI) 대표 자료" }, { timeout: 10000 });
     expect(await within(hdriSection).findAllByRole("button", undefined, { timeout: 10000 })).toHaveLength(4);
     const textureSection = await screen.findByRole("region", { name: "텍스처 대표 자료" }, { timeout: 10000 });
     expect(await within(textureSection).findAllByRole("button", undefined, { timeout: 10000 })).toHaveLength(4);
@@ -130,12 +130,12 @@ describe("검색 전 카테고리 행 (S4-03)", () => {
     expect(screen.queryByRole("button", { name: /HDRI 배경용 텍스처/u })).toBeNull();
   });
 
-  it("HDRI 타일은 2:1 파노라마, 텍스처 타일은 4:3 비율을 쓰고 종류 배지를 좌상단에 단다", async () => {
+  it("360° 조명 배경 (HDRI) 타일은 2:1 파노라마, 텍스처 타일은 4:3 비율을 쓰고 종류 배지를 좌상단에 단다", async () => {
     mount();
-    const hdriSection = await screen.findByRole("region", { name: "HDRI 대표 자료" }, { timeout: 10000 });
+    const hdriSection = await screen.findByRole("region", { name: "360° 조명 배경 (HDRI) 대표 자료" }, { timeout: 10000 });
     const hdriTile = (await within(hdriSection).findAllByRole("button", undefined, { timeout: 10000 }))[0];
     expect(hdriTile.querySelector("span.relative")?.className).toContain("aspect-[2/1]");
-    expect(hdriTile.querySelector("span.left-3")?.textContent).toBe("HDRI");
+    expect(hdriTile.querySelector("span.left-3")?.textContent).toBe("360° 조명 배경 (HDRI)");
     const textureSection = await screen.findByRole("region", { name: "텍스처 대표 자료" }, { timeout: 10000 });
     const textureTile = (await within(textureSection).findAllByRole("button", undefined, { timeout: 10000 }))[0];
     expect(textureTile.querySelector("span.relative")?.className).toContain("aspect-[4/3]");
@@ -144,7 +144,7 @@ describe("검색 전 카테고리 행 (S4-03)", () => {
 
   it("타일을 누르면 같은 종류 검색을 실행한다", async () => {
     mount();
-    const hdriSection = await screen.findByRole("region", { name: "HDRI 대표 자료" }, { timeout: 10000 });
+    const hdriSection = await screen.findByRole("region", { name: "360° 조명 배경 (HDRI) 대표 자료" }, { timeout: 10000 });
     const tiles = await within(hdriSection).findAllByRole("button", undefined, { timeout: 10000 });
     expect(searchCalls("HDRI")).toBe(1);
     fireEvent.click(tiles[0]);
@@ -166,7 +166,7 @@ describe("검색 결과 카드 (S4-03)", () => {
   it("종류가 확인된 카드에만 좌상단 배지를 달고 HDRI 카드만 2:1 타일을 쓴다", async () => {
     mount("/research/3d-assets?q=chair&page=1");
     const hdriCard = (await screen.findByRole("heading", { name: "자료 card-hdri" }, { timeout: 10000 })).closest("article");
-    expect(hdriCard?.querySelector("span.left-3")?.textContent).toBe("HDRI");
+    expect(hdriCard?.querySelector("span.left-3")?.textContent).toBe("360° 조명 배경 (HDRI)");
     expect(hdriCard?.querySelector("div.relative")?.className).toContain("aspect-[2/1]");
     // 타일 이미지는 한 장만 렌더한다 (장식 추가로 표현식이 중복되지 않는다)
     expect(hdriCard?.querySelectorAll("img")).toHaveLength(1);

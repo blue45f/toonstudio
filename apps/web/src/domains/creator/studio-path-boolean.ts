@@ -56,22 +56,22 @@ export const STUDIO_PATH_BOOLEAN_OPS: {
   {
     id: "union",
     label: "합치기",
-    tip: "두 도형을 하나의 외곽선으로 합칩니다(Illustrator 합치기).",
+    tip: "두 도형을 하나의 바깥 윤곽선으로 합칩니다.",
   },
   {
     id: "subtract",
     label: "빼기",
-    tip: "아래 도형에서 위 도형이 겹친 부분을 오려냅니다(앞면 오브젝트 빼기).",
+    tip: "아래 도형에서 위 도형과 겹친 부분을 도려냅니다.",
   },
   {
     id: "intersect",
     label: "교차",
-    tip: "두 도형이 겹치는 부분만 남깁니다.",
+    tip: "두 도형이 서로 겹치는 부분만 남깁니다.",
   },
   {
     id: "exclude",
     label: "제외",
-    tip: "겹치는 부분만 뚫어내고 나머지를 남깁니다(XOR).",
+    tip: "겹치는 부분만 비워내고 겹치지 않은 바깥쪽만 남깁니다.",
   },
 ];
 

@@ -163,7 +163,7 @@ describe("Studio VRM asset runtime ownership boundary", () => {
       "const loadedVrm = await loadVrmAsset(objectUrl, { signal });",
       "if (requestId !== loadRequestRef.current) {",
       "disposeVrm(loadedVrm);",
-      "installVrm(loadedVrm, storedModel.name, storedModel.id);",
+      "installVrm(loadedVrm, storedModel.name, storedModel.id, storedModel.contentHash);",
       "finally {",
       "URL.revokeObjectURL(objectUrl);",
     ]);

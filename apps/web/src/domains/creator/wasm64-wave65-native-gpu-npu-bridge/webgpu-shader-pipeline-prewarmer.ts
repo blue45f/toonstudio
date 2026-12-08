@@ -8,6 +8,12 @@
  */
 
 import {
+  LatencyHistogram,
+  ZeroCopyRingScheduler,
+  type LatencyHistogramSnapshot,
+  type RingSchedulerStats,
+} from "./frame-ring-scheduler";
+import {
   IPC_FLAGS,
   NativeBridgeIpcClient,
   computeCrc32Ieee,
@@ -550,6 +556,8 @@ export interface StudioBridgeRuntimeTelemetry {
   readonly fallbackFramesDispatched: number;
   readonly ipcDiagnostics: NativeBridgeIpcDiagnostics | null;
   readonly psoStats: PsoPrewarmerStats;
+  readonly latencyHistogram: LatencyHistogramSnapshot;
+  readonly schedulerStats: RingSchedulerStats;
 }
 
 /**
@@ -558,13 +566,18 @@ export interface StudioBridgeRuntimeTelemetry {
 export class StudioGpuNpuBridgeRuntime {
   readonly prewarmer: WebGpuShaderPsoPrewarmer;
   readonly ipcClient: NativeBridgeIpcClient | null;
+  readonly ringScheduler = new ZeroCopyRingScheduler(4);
+  readonly latencyHistogram = new LatencyHistogram();
 
   private readonly shaderCatalog = new Map<string, PsoShaderDescriptor>();
+  private readonly nowMs: () => number;
   private sessionPlan: NativeBridgeSessionPlan | null = null;
   private nativeFramesDispatched = 0;
   private fallbackFramesDispatched = 0;
+  private ringSequence = 0;
 
   constructor(options: StudioGpuNpuBridgeRuntimeOptions) {
+    this.nowMs = options.nowMs ?? (() => Date.now());
     this.prewarmer = new WebGpuShaderPsoPrewarmer({
       device: options.device,
       maxCacheSize: options.psoCacheCapacity ?? 64,
@@ -651,6 +664,23 @@ export class StudioGpuNpuBridgeRuntime {
 
       if (result.ok) {
         this.nativeFramesDispatched += 1;
+        this.ringSequence += 1;
+        const budgetUs = plan.frameBudgetUs || 8_333;
+        const nowUs = Math.round(this.nowMs() * 1000);
+        const acquired = this.ringScheduler.tryAcquireSlot(this.ringSequence, shm, nowUs, budgetUs);
+        if (acquired.ok) {
+          this.ringScheduler.markSubmittedGpu(acquired.slotIndex, this.ringSequence);
+          this.ringScheduler.completeSlot(
+            acquired.slotIndex,
+            this.ringSequence,
+            nowUs + result.response.actualLatencyUs,
+            budgetUs,
+            this.latencyHistogram,
+          );
+          this.ringScheduler.reclaimPresentedSlot(acquired.slotIndex, this.ringSequence);
+        } else {
+          this.latencyHistogram.record(result.response.actualLatencyUs, budgetUs);
+        }
         return {
           executionPath: "native-bridge",
           brushPipeline,
@@ -660,6 +690,7 @@ export class StudioGpuNpuBridgeRuntime {
       }
 
       this.fallbackFramesDispatched += 1;
+      this.latencyHistogram.record(Math.max(100, Math.round(brushPipeline.hitchMs * 1000)), plan.frameBudgetUs || 8_333);
       const fallbackUpscalerPipeline = await this.selectBrushPipeline("postfx-wgsl-upscaler-cas");
       return {
         executionPath: "webgpu-wgsl-fallback",
@@ -703,6 +734,8 @@ export class StudioGpuNpuBridgeRuntime {
       fallbackFramesDispatched: this.fallbackFramesDispatched,
       ipcDiagnostics,
       psoStats: this.prewarmer.getStats(),
+      latencyHistogram: this.latencyHistogram.snapshot(),
+      schedulerStats: this.ringScheduler.getStats(),
     };
   }
 }

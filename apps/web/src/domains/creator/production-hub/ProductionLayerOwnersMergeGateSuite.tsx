@@ -1,6 +1,8 @@
 import { CheckCircle2, GitMerge, Lock, RefreshCw, ShieldAlert } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
+import { LockGatePipelineSvg } from "../components/StudioWorkflowVisualDiagrams";
+
 import {
   approveAndPassLayerOwnerRule,
   DEFAULT_LAYER_OWNER_RULES,
@@ -36,33 +38,36 @@ export function ProductionLayerOwnersMergeGateSuite() {
   return (
     <ProductionSectionCard
       title={bt(
-        "LAYEROWNERS 자동 리뷰 라우팅 & 보호 회차 병합 게이트 (GitHub Code Review + Airtable REA 내재화)",
-        "LAYEROWNERS Auto-Review Routing & Protected Cut Merge Gate (GitHub + Airtable REA)",
+        "파트별 필수 승인 · 최종 합본 잠금",
+        "Part-by-Part Required Approvals · Final Merge Lock",
       )}
       description={bt(
-        "레이어 경로 패턴별 필수 오너 그룹(@subteam) 서명, 신규 리비전 업로드 시 기존 승인 자동 무효화(Dismiss Stale Approvals), Airtable 양방향 소재 롤업 및 필드 잠금을 통합해요.",
-        "Unifies LAYEROWNERS pattern sign-offs, stale approval dismissal on new layer revisions, and Airtable linked asset rollups with conditional field locking.",
+        "레이어 작업 종류별 담당 팀 승인을 확인하고, 새 수정본이 올라오면 이전 승인을 자동 초기화하며, 연결된 공용 소재 현황과 잠금 상태를 한곳에서 관리해요.",
+        "Checks team sign-offs by layer type, resets prior approvals on new edits, and manages linked asset checks and edit locking in one place.",
       )}
       action={
         <ProductionPill tone={summary.protectedBranchReady ? "success" : "warning"}>
           {summary.protectedBranchReady
-            ? bt("보호 브랜치 병합 가능 (Protected Merge Ready)", "Protected Merge Ready")
+            ? bt("최종 합본 잠금 가능", "Ready for Final Merge Lock")
             : bt(
-                `병합 차단 (${summary.blockedRuleCount}개 레이어 게이트 미충족)`,
-                `Merge Blocked (${summary.blockedRuleCount} layer gates pending)`,
+                `합본 대기 (${summary.blockedRuleCount}개 파트 승인 필요)`,
+                `Waiting (${summary.blockedRuleCount} part approvals pending)`,
               )}
         </ProductionPill>
       }
     >
+      <div className="mb-3 rounded-xl border border-line bg-panel px-3 py-2">
+        <LockGatePipelineSvg allCleared={summary.protectedBranchReady} />
+      </div>
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-panel p-3 text-xs">
-          <p className="text-fg-3">{bt("LAYEROWNERS 규칙 충족", "Satisfied Owner Rules")}</p>
+          <p className="text-fg-3">{bt("파트 승인 규칙 충족", "Satisfied Part Rules")}</p>
           <p className="mt-1 text-base font-bold text-fg tabular-nums">
             {summary.mergeableRuleCount} / {summary.totalRules}
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel p-3 text-xs">
-          <p className="text-fg-3">{bt("연결된 3D·브러시 소재 롤업", "Linked Asset Rollup")}</p>
+          <p className="text-fg-3">{bt("연결된 공용 3D·브러시 소재", "Linked Shared Assets")}</p>
           <p className="mt-1 text-base font-bold text-fg tabular-nums">
             {bt(
               `${summary.totalLinkedAssets}개 표준 소재`,
@@ -72,24 +77,24 @@ export function ProductionLayerOwnersMergeGateSuite() {
         </div>
         <div className="rounded-xl border border-line bg-panel p-3 text-xs">
           <p className="text-fg-3">
-            {bt("Stale 승인 자동 무효화 누적", "Stale Approvals Dismissed")}
+            {bt("재수정으로 초기화된 승인", "Reset Prior Approvals")}
           </p>
           <p className="mt-1 text-base font-bold text-fg tabular-nums">
-            {bt(`${summary.staleDismissedTotal}건`, `${summary.staleDismissedTotal} dismissed`)}
+            {bt(`${summary.staleDismissedTotal}건`, `${summary.staleDismissedTotal} reset`)}
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel p-3 text-xs">
-          <p className="text-fg-3">{bt("마스터 원고 병합 게이트", "Master Episode Merge Gate")}</p>
+          <p className="text-fg-3">{bt("마스터 원고 최종 잠금", "Master Episode Lock")}</p>
           <p className="mt-1 flex items-center gap-1.5 text-sm font-bold text-fg">
             {summary.protectedBranchReady ? (
               <>
                 <GitMerge size={15} className="text-good" aria-hidden="true" />
-                <span>{bt("즉시 병합 허용", "Merge Unlocked")}</span>
+                <span>{bt("합본 확정 가능", "Ready to Combine")}</span>
               </>
             ) : (
               <>
                 <ShieldAlert size={15} className="text-warn" aria-hidden="true" />
-                <span>{bt("Fail-Closed 보호 잠금", "Fail-Closed Protected")}</span>
+                <span>{bt("승인 완료 전 잠금 유지", "Locked Until Approved")}</span>
               </>
             )}
           </p>
@@ -115,23 +120,23 @@ export function ProductionLayerOwnersMergeGateSuite() {
         <table className="w-full border-separate border-spacing-0 text-left text-xs">
           <caption id={tableCaptionId} className="sr-only">
             {bt(
-              "LAYEROWNERS 패턴별 오너 그룹 승인, 상태 체크, 연결 소재 롤업 및 병합 게이트 표",
-              "LAYEROWNERS pattern approvals, status checks, linked asset rollups, and merge gate table",
+              "파트별 필수 승인, 규격 검사, 연결된 공용 소재 및 합본 잠금 현황 표",
+              "Part approvals, status checks, linked shared assets, and final lock table",
             )}
           </caption>
           <thead className="sticky top-0 z-10 bg-raised text-fg-2">
             <tr>
               <th scope="col" className="border-b border-line px-3 py-2.5 font-semibold">
-                {bt("공정 레이어 & 글롭 패턴", "Layer Stage & Glob Pattern")}
+                {bt("작업 파트 · 파일 범위", "Work Part & File Scope")}
               </th>
               <th scope="col" className="border-b border-line px-3 py-2.5 font-semibold">
-                {bt("담당 오너 그룹", "Owner Group")}
+                {bt("담당 승인 팀", "Approval Team")}
               </th>
               <th scope="col" className="border-b border-line px-3 py-2.5 font-semibold">
-                {bt("오너 승인 쿼럼", "Approval Quorum")}
+                {bt("승인 인원 확인", "Approvals")}
               </th>
               <th scope="col" className="border-b border-line px-3 py-2.5 font-semibold">
-                {bt("연결 소재 롤업 (Airtable)", "Linked Assets (Airtable)")}
+                {bt("연결된 공용 소재", "Linked Shared Assets")}
               </th>
               <th scope="col" className="border-b border-line px-3 py-2.5 font-semibold">
                 {bt("600dpi, sRGB, 명명 체크", "Status Checks")}
@@ -205,7 +210,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
                         className="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent/10 px-2.5 py-1 font-semibold text-fg hover:bg-accent/20"
                       >
                         <CheckCircle2 size={13} aria-hidden="true" />
-                        {bt("오너 승인 및 규격 통과", "Approve & Pass Checks")}
+                        {bt("파트 승인 및 규격 통과", "Approve & Pass Checks")}
                       </button>
                     )}
                   </td>
@@ -224,8 +229,8 @@ export function ProductionLayerOwnersMergeGateSuite() {
         <fieldset className="space-y-3">
           <legend className="font-bold text-fg">
             {bt(
-              "신규 레이어 리비전 업로드 시 Stale 승인 자동 무효화 테스트 (Dismiss Stale Pull Request Approvals)",
-              "Simulate Stale Approval Dismissal on New Layer Revision Push",
+              "새 작업본 등록 시 이전 승인 자동 초기화 테스트",
+              "Simulate Approval Reset on New Layer Edit",
             )}
           </legend>
           <div className="flex flex-wrap gap-3">
@@ -248,7 +253,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-[220px] flex-1">
               <label htmlFor={revisionInputId} className="block font-semibold text-fg-2">
-                {bt("새 레이어 리비전 해시 코드", "New Layer Revision Hash")}
+                {bt("새 작업본 식별 번호", "New Edit ID")}
               </label>
               <input
                 id={revisionInputId}
@@ -266,8 +271,8 @@ export function ProductionLayerOwnersMergeGateSuite() {
               />
               <span id={revisionHelpId} className="mt-0.5 block text-xs text-fg-3">
                 {bt(
-                  "식별자 해시 입력 시 기존 오너 승인이 0건으로 초기화되고 필드 잠금이 해제돼요.",
-                  "Pushing a new revision resets existing approvals to 0 and unlocks the layer fields.",
+                  "새 수정본을 올리면 기존 승인이 0건으로 초기화되고 잠금이 풀려 재검수해요.",
+                  "Registering a new edit resets existing approvals to 0 and unlocks the fields for re-review.",
                 )}
               </span>
             </div>
@@ -276,7 +281,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-raised px-3 py-2 font-semibold text-fg hover:bg-card"
             >
               <RefreshCw size={13} aria-hidden="true" />
-              {bt("신규 리비전 푸시 (Stale 무효화)", "Push Revision (Dismiss Stale)")}
+              {bt("새 작업본 등록 (이전 승인 초기화)", "Register Edit (Reset Approvals)")}
             </button>
           </div>
         </fieldset>

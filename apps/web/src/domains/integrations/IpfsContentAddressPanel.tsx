@@ -128,13 +128,36 @@ export function IpfsContentAddressPanel() {
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
           <Fingerprint size={18} aria-hidden />
         </span>
-        <div>
-          <h2 className="font-bold text-fg">{ko ? "콘텐츠 주소(IPFS)" : "Content addressing (IPFS)"}</h2>
-          <p className="mt-1 text-sm leading-6 text-fg-2">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-bold text-fg">{ko ? "콘텐츠 주소(IPFS) · 파일 지문 검증" : "Content addressing (IPFS)"}</h2>
+          <p className="mt-1 text-sm leading-6 text-fg-2 [word-break:keep-all]">
             {ko
-              ? "파일 위치(URL)가 아니라 내용 자체를 주소로 쓰는 CID를 만들어요. 같은 파일은 언제나 같은 CID가 나와서, 소재가 바뀌지 않았는지 확인하거나 공유 링크로 쓰기 좋아요. 가져오기는 공개 게이트웨이에서 받은 바이트의 해시를 CID와 직접 대조해요. 브라우저가 네트워크에 파일을 내보내지는 않아요. 다만 이 사이트의 보안 정책(CSP)은 허용한 주소로만 연결하는데, 지금 허용 목록(connect-src)에 공개 게이트웨이 주소(ipfs.io, dweb.link, trustless-gateway.link)가 없어서 운영 사이트에서는 브라우저가 가져오기를 막을 수 있어요. 그래도 CID 계산, 복사, 게이트웨이 링크 열기는 그대로 쓸 수 있어요."
-              : "A CID addresses content itself, not a location. Identical files always produce the same CID, which suits asset integrity checks and share links. Fetches go through public gateways and compare the downloaded bytes' hash with the CID; the browser does not provide files to the network. However, this site's security policy (CSP) only opens connections to allowed addresses, and its current connect-src allow-list does not include the public gateways (ipfs.io, dweb.link, trustless-gateway.link), so fetching may be blocked by the browser on the production site. CID computation, copying and opening gateway links still work."}
+              ? "파일 위치(URL)가 아니라 파일 내용 자체로 고유 지문(CID)을 만들어요. 같은 파일은 언제나 같은 지문이 나와서, 소재 원본이 바뀌지 않았는지 확인하거나 공유 링크로 쓰기 좋아요."
+              : "A CID addresses content itself, not a location. Identical files always produce the same CID, making it ideal for asset integrity checks and share links."}
           </p>
+          <svg viewBox="0 0 600 54" className="mt-3 w-full max-w-2xl" aria-hidden="true">
+            <rect x="0" y="6" width="182" height="42" rx="10" fill="var(--color-card)" stroke="var(--color-line)" strokeWidth="1.2" />
+            <text x="91" y="24" textAnchor="middle" fill="var(--color-accent)" fontSize="10" fontWeight="700">1. {ko ? "파일 지문 계산" : "Hash File"}</text>
+            <text x="91" y="38" textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5">{ko ? "내용 기반 고유 주소(CID) 생성" : "Compute content CID"}</text>
+            <path d="M188 27 L203 27 M199 23 L203 27 L199 31" fill="none" stroke="var(--color-line-strong)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x="209" y="6" width="182" height="42" rx="10" fill="var(--color-card)" stroke="var(--color-line)" strokeWidth="1.2" />
+            <text x="300" y="24" textAnchor="middle" fill="var(--color-accent)" fontSize="10" fontWeight="700">2. {ko ? "공개 게이트웨이 조회" : "Fetch Blocks"}</text>
+            <text x="300" y="38" textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5">{ko ? "브라우저 업로드 없이 수신만" : "Read-only gateway fetch"}</text>
+            <path d="M397 27 L412 27 M408 23 L412 27 L408 31" fill="none" stroke="var(--color-line-strong)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x="418" y="6" width="182" height="42" rx="10" fill="var(--color-good)" fillOpacity="0.12" stroke="var(--color-good)" strokeOpacity="0.55" strokeWidth="1.2" />
+            <text x="509" y="24" textAnchor="middle" fill="var(--color-good)" fontSize="10" fontWeight="700">3. {ko ? "무결성 재검증" : "Verify Match"}</text>
+            <text x="509" y="38" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5">{ko ? "원본 해시 일치 여부 확정" : "Confirm exact byte match"}</text>
+          </svg>
+          <details className="mt-3 rounded-xl border border-line bg-card px-3 py-2">
+            <summary className="cursor-pointer text-xs font-semibold text-fg-2">
+              {ko ? "개발자 상세 (게이트웨이 보안 정책 · CSP 허용 목록)" : "Developer details (Gateway security policy · CSP allow-list)"}
+            </summary>
+            <p className="mt-2 text-xs leading-5 text-fg-2">
+              {ko
+                ? "가져오기는 공개 게이트웨이에서 받은 바이트의 해시를 CID와 직접 대조해요. 브라우저가 네트워크에 파일을 내보내지는 않아요. 다만 이 사이트의 보안 정책(CSP)은 허용한 주소로만 연결하는데, 지금 허용 목록(connect-src)에 공개 게이트웨이 주소(ipfs.io, dweb.link, trustless-gateway.link)가 없어서 운영 사이트에서는 브라우저가 가져오기를 막을 수 있어요. 그래도 CID 계산, 복사, 게이트웨이 링크 열기는 그대로 쓸 수 있어요."
+                : "Fetches go through public gateways and compare the downloaded bytes' hash with the CID; the browser does not provide files to the network. However, this site's security policy (CSP) only opens connections to allowed addresses, and its current connect-src allow-list does not include the public gateways (ipfs.io, dweb.link, trustless-gateway.link), so fetching may be blocked by the browser on the production site. CID computation, copying and opening gateway links still work."}
+            </p>
+          </details>
         </div>
       </div>
 
@@ -203,9 +226,14 @@ export function IpfsContentAddressPanel() {
           ) : null}
           {parsed ? (
             <div className="mt-3 space-y-2 text-sm text-fg-2">
-              <p className="text-xs leading-5">
-                CID v{parsed.version} · {ko ? "코덱" : "codec"} {parsed.codecName}(0x{parsed.codecCode.toString(16)}) · {ko ? "해시" : "hash"} {parsed.hashName}
-              </p>
+              <details className="rounded-xl border border-line bg-panel px-3 py-2">
+                <summary className="cursor-pointer text-xs font-semibold text-fg-2">
+                  {ko ? "개발자 상세 (CID 코덱 · 해시 규격)" : "Developer details (CID codec · hash spec)"}
+                </summary>
+                <p className="mt-1.5 text-xs leading-5 text-fg-2">
+                  CID v{parsed.version} · {ko ? "코덱" : "codec"} {parsed.codecName}(0x{parsed.codecCode.toString(16)}) · {ko ? "해시" : "hash"} {parsed.hashName}
+                </p>
+              </details>
               <button
                 type="button"
                 onClick={() => void onFetch()}

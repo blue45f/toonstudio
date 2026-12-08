@@ -1,11 +1,6 @@
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
-  ArrowLeftRight,
-  ArrowRight, Brush,
-  CheckCircle2,
-  ChevronDown,
-  MoreHorizontal,
-  Users,
+  ArrowLeftRight, ArrowRight, Brush, CheckCircle2, ChevronDown, Columns2, MoreHorizontal, Users,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useParams } from "react-router-dom";
@@ -17,6 +12,7 @@ import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObj
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatCreatorRelativeTime } from "@/shared/lib/creator-continuity-destinations";
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 
 import { cn } from "@/shared/lib/utils";
@@ -40,6 +36,7 @@ import {
 import { resolveStudioProjectResumeTarget } from "../studio-project-resume-target";
 import { preserveStudioLaunchDensity, readStudioLaunchDensity } from "../studio-launch-mode";
 import { readStudioReviewHistory } from "../studio-review-history-store";
+import { readStudioProjectPlanning } from "../planning/studio-planning-store";
 import { StudioBeginnerQuickTipsBar } from "./guided-flow/StudioBeginnerQuickTipsBar";
 import { StudioJourneyStepBar, type StudioJourneyStepId } from "./StudioJourneyStepBar";
 import { StudioProjectCardThumbnail } from "./StudioProjectCardThumbnail";
@@ -106,6 +103,46 @@ function readProjectHeaderFacts(
   } catch {
     return null;
   }
+}
+
+interface ShellEpisodeOption {
+  readonly id: string;
+  readonly episodeNumber: number;
+  readonly title: string;
+  readonly isLatest?: boolean;
+}
+
+function readShellEpisodeOptions(projectId: string): readonly ShellEpisodeOption[] {
+  const byNumber = new Map<number, ShellEpisodeOption>();
+  if (typeof window !== "undefined") {
+    try {
+      const planning = readStudioProjectPlanning(window.localStorage, projectId);
+      for (const plan of planning?.plans ?? []) {
+        byNumber.set(plan.episodeNumber, { id: plan.episodeId, episodeNumber: plan.episodeNumber, title: plan.title.trim() || `${plan.episodeNumber}화` });
+      }
+      if (byNumber.size < 2) {
+        const docs = readStudioProjectDocuments(window.localStorage, projectId).documents.filter((doc) => doc.status !== "trashed");
+        docs.forEach((doc, index) => {
+          const epNum = index + 1;
+          if (!byNumber.has(epNum)) byNumber.set(epNum, { id: doc.id, episodeNumber: epNum, title: doc.title.trim() || `${epNum}화` });
+        });
+      }
+    } catch {
+      // 읽기 전용 fallback 사용
+    }
+  }
+  if (byNumber.size < 2) {
+    for (const fallback of [
+      { id: `${projectId}-ep-1`, episodeNumber: 1, title: "1화 · 도입" },
+      { id: `${projectId}-ep-2`, episodeNumber: 2, title: "2화 · 전개" },
+      { id: `${projectId}-ep-3`, episodeNumber: 3, title: "3화 · 절정" },
+    ]) {
+      if (!byNumber.has(fallback.episodeNumber)) byNumber.set(fallback.episodeNumber, fallback);
+    }
+  }
+  const sorted = [...byNumber.values()].sort((left, right) => left.episodeNumber - right.episodeNumber);
+  const lastEpisode = sorted.at(-1)?.episodeNumber;
+  return sorted.map((episode) => ({ ...episode, isLatest: episode.episodeNumber === lastEpisode }));
 }
 
 function projectSectionHref(projectId: string, section: StudioProjectSection): string {
@@ -233,6 +270,22 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
     }
   }, [displayProjectId, libraryRevision]);
 
+  const episodeOptions = useMemo(() => {
+    void libraryRevision;
+    return readShellEpisodeOptions(displayProjectId);
+  }, [displayProjectId, libraryRevision]);
+  const urlEpisodeId = new URLSearchParams(location.search).get("episode");
+  const [episodeSelection, setEpisodeSelection] = useState<{ readonly projectId: string; readonly episodeId: string } | null>(null);
+  const selectedEpisodeId = useMemo(() => {
+    if (episodeSelection?.projectId === displayProjectId && episodeOptions.some((ep) => ep.id === episodeSelection.episodeId)) return episodeSelection.episodeId;
+    if (urlEpisodeId && episodeOptions.some((ep) => ep.id === urlEpisodeId)) return urlEpisodeId;
+    return episodeOptions.at(-1)?.id ?? episodeOptions[0]?.id ?? "ep-1";
+  }, [displayProjectId, episodeOptions, episodeSelection, urlEpisodeId]);
+  const activeEpisode = episodeOptions.find((ep) => ep.id === selectedEpisodeId) ?? episodeOptions[0];
+  const compareKey = `${displayProjectId}:${section}:${selectedView}`;
+  const [compareToggleState, setCompareToggleState] = useState<{ readonly key: string; readonly open: boolean } | null>(null);
+  const isCompareOpen = compareToggleState?.key === compareKey ? compareToggleState.open : section === "review" && selectedView === "compare";
+
   useDocumentTitle(`${bt(definition.label.ko, definition.label.en)} · ToonStudio`);
 
   if (!projectId || !viewResolution || !destination) return <InvalidProject />;
@@ -297,20 +350,8 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
       data-studio-project-shell="simple"
     >
       <CampusObjectSource objects={[
-        {
-          id: displayProjectId,
-          title: displayProjectId,
-          href: `/studio/p/${encodeURIComponent(displayProjectId)}/overview`,
-          kind: "project",
-          exposure: "private",
-        },
-        {
-          id: `${displayProjectId}.review`,
-          title: `${displayProjectId} · Review`,
-          href: `/studio/p/${encodeURIComponent(displayProjectId)}/review`,
-          kind: "review",
-          exposure: "private",
-        },
+        { id: displayProjectId, title: displayProjectId, href: `/studio/p/${encodeURIComponent(displayProjectId)}/overview`, kind: "project", exposure: "private" },
+        { id: `${displayProjectId}.review`, title: `${displayProjectId} · Review`, href: `/studio/p/${encodeURIComponent(displayProjectId)}/review`, kind: "review", exposure: "private" },
       ]} />
       <header
         className="rounded-[var(--atelier-radius-outer,14px)] border border-line-strong bg-panel p-3.5 shadow-[var(--atelier-elevation-dock)] sm:px-4 sm:py-3.5"
@@ -345,20 +386,10 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
         >
           <div className="relative aspect-[3/4] w-10 shrink-0 overflow-hidden rounded-lg bg-raised ring-1 ring-inset ring-line/60">
             {projectEntry ? (
-              <StudioProjectCardThumbnail
-                variant="cover"
-                authUserId={authUserId}
-                locale={locale}
-                project={projectEntry}
-              />
+              <StudioProjectCardThumbnail variant="cover" authUserId={authUserId} locale={locale} project={projectEntry} />
             ) : (
-              <div
-                className="grid h-full place-items-center bg-accent-soft px-1 text-center"
-                aria-hidden="true"
-              >
-                <span className="line-clamp-2 text-xs font-semibold leading-tight text-accent">
-                  {projectTitle}
-                </span>
+              <div className="grid h-full place-items-center bg-accent-soft px-1 text-center" aria-hidden="true">
+                <span className="line-clamp-2 text-xs font-semibold leading-tight text-accent">{projectTitle}</span>
               </div>
             )}
           </div>
@@ -373,16 +404,10 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
               </span>
               {projectEntry ? (
                 <span
-                  className={cn(
-                    "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold",
-                    projectStatusChipClasses(projectEntry.status),
-                  )}
+                  className={cn("inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold", projectStatusChipClasses(projectEntry.status))}
                   data-studio-project-status-chip={projectEntry.status}
                 >
-                  {bt(
-                    PROJECT_STATUS_LABELS[projectEntry.status].ko,
-                    PROJECT_STATUS_LABELS[projectEntry.status].en,
-                  )}
+                  {bt(PROJECT_STATUS_LABELS[projectEntry.status].ko, PROJECT_STATUS_LABELS[projectEntry.status].en)}
                 </span>
               ) : null}
             </div>
@@ -398,12 +423,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
                 >
                   <li>{bt(`원고 ${headerFacts.documentCount}개`, `${headerFacts.documentCount} manuscripts`)}</li>
                   {headerFacts.lastSavedAt !== null ? (
-                    <li>
-                      {bt(
-                        `최근 저장 ${formatCreatorRelativeTime(headerFacts.lastSavedAt, locale)}`,
-                        `Saved ${formatCreatorRelativeTime(headerFacts.lastSavedAt, locale)}`,
-                      )}
-                    </li>
+                    <li>{bt(`최근 저장 ${formatCreatorRelativeTime(headerFacts.lastSavedAt, locale)}`, `Saved ${formatCreatorRelativeTime(headerFacts.lastSavedAt, locale)}`)}</li>
                   ) : null}
                   <li>{bt(`검토 대기 ${headerFacts.pendingReviewCount}건`, `${headerFacts.pendingReviewCount} awaiting review`)}</li>
                 </ul>
@@ -425,10 +445,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
                   <p className="border-b border-line px-4 py-2.5 text-xs font-semibold text-fg-3">
                     {bt("최근 프로젝트", "Recent projects")}
                   </p>
-                  <nav
-                    aria-label={bt("최근 프로젝트", "Recent projects")}
-                    className="max-h-72 overflow-y-auto p-1.5"
-                  >
+                  <nav aria-label={bt("최근 프로젝트", "Recent projects")} className="max-h-72 overflow-y-auto p-1.5">
                     {recentProjects.map((project) => (
                       <Link
                         key={project.id}
@@ -459,30 +476,17 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
                 </div>
               </details>
             ) : null}
-            <Link
-              href={`/studio/p/${encodeURIComponent(displayProjectId)}/space`}
-              className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5 text-fg" })}
-              data-studio-enter-virtual-space="true"
-            >
+            <Link href={`/studio/p/${encodeURIComponent(displayProjectId)}/space`} className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5 text-fg" })} data-studio-enter-virtual-space="true">
               <Users size={15} aria-hidden="true" />
               {bt("팀 공간", "Team space")}
             </Link>
             {headerFacts?.hasResumeDocument ? (
-              <Link
-                href={launchHref(headerFacts.resumeHref)}
-                data-studio-project-header-continue="true"
-                title={headerFacts.resumeSummary ?? undefined}
-                className={buttonClass({ size: "sm", className: "min-h-11 shrink-0 gap-1.5 px-4" })}
-              >
+              <Link href={launchHref(headerFacts.resumeHref)} data-studio-project-header-continue="true" title={headerFacts.resumeSummary ?? undefined} className={buttonClass({ size: "sm", className: "min-h-11 shrink-0 gap-1.5 px-4" })}>
                 <Brush size={15} aria-hidden="true" />
                 {bt("이어서 그리기", "Continue drawing")}
               </Link>
             ) : (
-              <Link
-                href={launchHref(workHref(displayProjectId))}
-                data-studio-project-header-continue="true"
-                className={buttonClass({ size: "sm", className: "min-h-11 shrink-0 gap-1.5 px-4" })}
-              >
+              <Link href={launchHref(workHref(displayProjectId))} data-studio-project-header-continue="true" className={buttonClass({ size: "sm", className: "min-h-11 shrink-0 gap-1.5 px-4" })}>
                 <Brush size={15} aria-hidden="true" />
                 {bt("원고 열기", "Open manuscript")}
               </Link>
@@ -519,19 +523,9 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
         </nav>
 
         <div className="flex flex-wrap items-start gap-2">
-        <details
-          open={secondaryNavigationActive || undefined}
-          className={cn(
-            "group relative rounded-[var(--atelier-radius-outer,14px)] border bg-card p-1",
-            secondaryNavigationActive ? "border-accent/55" : "border-line",
-          )}
-          data-studio-project-secondary-navigation="true"
-        >
+        <details open={secondaryNavigationActive || undefined} className={cn("group relative rounded-[var(--atelier-radius-outer,14px)] border bg-card p-1", secondaryNavigationActive ? "border-accent/55" : "border-line")} data-studio-project-secondary-navigation="true">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2.5 rounded-[var(--atelier-radius-inner,10px)] px-3 text-sm font-semibold text-fg-2 hover:bg-raised hover:text-fg">
-            <span className="inline-flex items-center gap-1.5">
-              <MoreHorizontal size={15} aria-hidden="true" />
-              {bt("소재·설정", "Assets & settings")}
-            </span>
+            <span className="inline-flex items-center gap-1.5"><MoreHorizontal size={15} aria-hidden="true" />{bt("소재·설정", "Assets & settings")}</span>
             <ChevronDown size={14} className="transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
           <div className="mt-1 grid gap-1 border-t border-line pt-1">
@@ -548,10 +542,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
                     const panel = event.currentTarget.closest("details");
                     if (panel) panel.open = false;
                   }}
-                  className={cn(
-                    "flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors",
-                    active ? "bg-accent-soft text-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
-                  )}
+                  className={cn("flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors", active ? "bg-accent-soft text-accent" : "text-fg-2 hover:bg-raised hover:text-fg")}
                 >
                   <Icon size={15} aria-hidden="true" />
                   {bt(SECTION_DEFINITIONS[id].label.ko, SECTION_DEFINITIONS[id].label.en)}
@@ -561,23 +552,13 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
           </div>
         </details>
 
-        <details
-          className="group relative rounded-[var(--atelier-radius-outer,14px)] border border-line bg-card p-1"
-          data-studio-project-view-picker="true"
-        >
+        <details className="group relative rounded-[var(--atelier-radius-outer,14px)] border border-line bg-card p-1" data-studio-project-view-picker="true">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[var(--atelier-radius-inner,10px)] px-3 text-sm">
-            <span className="text-xs font-medium text-fg-3">
-              {bt("현재 화면", "Current view")}
-            </span>
-            <strong className="max-w-44 truncate text-sm font-semibold text-fg">
-              {bt(destination.labelKo, destination.labelEn)}
-            </strong>
+            <span className="text-xs font-medium text-fg-3">{bt("현재 화면", "Current view")}</span>
+            <strong className="max-w-44 truncate text-sm font-semibold text-fg">{bt(destination.labelKo, destination.labelEn)}</strong>
             <ChevronDown size={14} className="shrink-0 text-fg-3 transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
-          <nav
-            aria-label={bt(`${definition.label.ko} 세부 화면`, `${definition.label.en} views`)}
-            className="mt-1 grid gap-1 border-t border-line p-1 sm:grid-cols-2 lg:min-w-80"
-          >
+          <nav aria-label={bt(`${definition.label.ko} 세부 화면`, `${definition.label.en} views`)} className="mt-1 grid gap-1 border-t border-line p-1 sm:grid-cols-2 lg:min-w-80">
             {sectionViews.map((view) => {
               const active = view === selectedView;
               const viewLabel = resolveStudioProjectViewDestination(displayProjectId, section, view);
@@ -590,10 +571,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
                     const panel = event.currentTarget.closest("details");
                     if (panel) panel.open = false;
                   }}
-                  className={cn(
-                    "flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold transition-colors",
-                    active ? "bg-accent-soft text-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
-                  )}
+                  className={cn("flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold transition-colors", active ? "bg-accent-soft text-accent" : "text-fg-2 hover:bg-raised hover:text-fg")}
                 >
                   {bt(viewLabel.labelKo, viewLabel.labelEn)}
                 </Link>
@@ -604,32 +582,77 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
         </div>
       </div>
 
-      {!focusedWorkflow ? <section
-        data-studio-project-view={selectedView}
-        className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/75 px-3.5 py-2"
-      >
+      {!focusedWorkflow ? <section data-studio-project-view={selectedView} className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/75 px-3.5 py-2">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <h2 className="text-sm font-semibold text-fg">
-            {bt(destination.labelKo, destination.labelEn)}
-          </h2>
-          <p className="text-xs text-fg-2">
-            {bt(destination.descriptionKo, destination.descriptionEn)}
-          </p>
+          <h2 className="text-sm font-semibold text-fg">{bt(destination.labelKo, destination.labelEn)}</h2>
+          <p className="text-xs text-fg-2">{bt(destination.descriptionKo, destination.descriptionEn)}</p>
         </div>
         {destination.href ? (
-          <Link
-            href={launchHref(destination.href)}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 shrink-0 gap-1.5" })}
-          >
+          <Link href={launchHref(destination.href)} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 shrink-0 gap-1.5" })}>
             {bt(destination.ctaKo, destination.ctaEn)}
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
         ) : (
-          <span className="rounded-full bg-raised/75 px-2.5 py-1 text-xs font-semibold text-fg-2">
-            {bt(destination.ctaKo, destination.ctaEn)}
-          </span>
+          <span className="rounded-full bg-raised/75 px-2.5 py-1 text-xs font-semibold text-fg-2">{bt(destination.ctaKo, destination.ctaEn)}</span>
         )}
       </section> : null}
+
+      {!focusedWorkflow && activeEpisode ? (
+        <section
+          aria-label={bt("회차 전환 및 단계 비교", "Episode switcher and stage compare")}
+          data-studio-episode-switcher-bar="true"
+          className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3.5 py-2"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2">
+              <span className="shrink-0 [word-break:keep-all]">{bt("회차 전환", "Episode")}</span>
+              <select
+                data-studio-episode-switcher="true"
+                aria-label={bt("프로젝트 회차 전환", "Switch project episode")}
+                value={activeEpisode.id}
+                onChange={(event) => setEpisodeSelection({ projectId: displayProjectId, episodeId: event.target.value })}
+                className="min-h-11 bg-transparent text-sm font-semibold text-fg tabular-nums focus-visible:outline-none"
+              >
+                {episodeOptions.map((ep) => (
+                  <option key={ep.id} value={ep.id}>
+                    {ep.isLatest ? bt(`${ep.title} (최신화)`, `Ep.${ep.episodeNumber} ${ep.title} (Latest)`) : bt(ep.title, `Ep.${ep.episodeNumber} ${ep.title}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Link
+              href={`/studio/canvas?episode=${encodeURIComponent(activeEpisode.id)}&project=${encodeURIComponent(displayProjectId)}`}
+              data-studio-episode-canvas-link="true"
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 tabular-nums [word-break:keep-all]" })}
+            >
+              <Brush size={14} aria-hidden="true" />
+              {bt(`${activeEpisode.episodeNumber}화 캔버스`, `Ep.${activeEpisode.episodeNumber} canvas`)}
+            </Link>
+          </div>
+          <button
+            type="button"
+            data-studio-episode-compare-toggle="true"
+            aria-expanded={isCompareOpen}
+            onClick={() => setCompareToggleState({ key: compareKey, open: !isCompareOpen })}
+            className={buttonClass({ variant: isCompareOpen ? "solid" : "outline", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
+          >
+            <Columns2 size={14} aria-hidden="true" />
+            {isCompareOpen ? bt("단계 비교 닫기", "Hide stage compare") : bt("다단계 병렬 비교 · 핀 검수", "Stage compare & pin review")}
+          </button>
+        </section>
+      ) : null}
+
+      {!focusedWorkflow && isCompareOpen && activeEpisode ? (
+        <Suspense fallback={<div role="status" className="mt-3 rounded-2xl border border-line bg-panel px-4 py-4 text-sm text-fg-2 [word-break:keep-all]">{bt("회차·단계 비교 뷰어를 여는 중…", "Loading episode stage compare viewer…")}</div>}>
+          <LazyStudioEpisodeStageComparePanel
+            projectId={displayProjectId}
+            episodes={episodeOptions}
+            selectedEpisodeId={activeEpisode.id}
+            onSelectedEpisodeChange={(episodeId) => setEpisodeSelection({ projectId: displayProjectId, episodeId })}
+            onClose={() => setCompareToggleState({ key: compareKey, open: false })}
+          />
+        </Suspense>
+      ) : null}
 
       {focusedWorkflow ? (
         <div className="mt-3 pb-[var(--service-status-overlay-clearance,0px)]" data-studio-project-view={selectedView} data-studio-focused-workflow="true">
@@ -663,53 +686,30 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
       {primaryAction ? (
         <section className="mt-5" aria-labelledby="project-next-action">
           <div className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-xl bg-accent-soft text-accent">
-              <SectionIcon size={18} aria-hidden="true" />
-            </span>
+            <span className="grid size-9 place-items-center rounded-xl bg-accent-soft text-accent"><SectionIcon size={18} aria-hidden="true" /></span>
             <div>
               <p className="text-xs font-semibold text-fg-3">{bt("추천", "Recommended")}</p>
-              <h2 id="project-next-action" className="text-lg font-semibold text-fg">
-                {bt("다음 작업", "Next action")}
-              </h2>
+              <h2 id="project-next-action" className="text-lg font-semibold text-fg">{bt("다음 작업", "Next action")}</h2>
             </div>
           </div>
           <Link
-            href={launchHref(
-              resolveProjectActionHref(section, primaryAction, displayProjectId, headerFacts),
-            )}
+            href={launchHref(resolveProjectActionHref(section, primaryAction, displayProjectId, headerFacts))}
             data-studio-project-primary-action="true"
             className="group mt-3 flex min-h-24 items-center gap-4 rounded-[var(--atelier-radius-outer,14px)] border border-accent/35 bg-card p-4 shadow-[var(--atelier-elevation-dock)] transition-[border-color,background-color,box-shadow] duration-150 hover:border-accent hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none sm:p-5"
           >
-            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent text-on-accent">
-              <PrimaryActionIcon size={22} aria-hidden="true" />
-            </span>
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent text-on-accent"><PrimaryActionIcon size={22} aria-hidden="true" /></span>
             <span className="min-w-0 flex-1">
-              <strong className="block text-base text-fg">
-                {bt(primaryAction.title.ko, primaryAction.title.en)}
-              </strong>
-              <span className="mt-1 block text-sm leading-6 text-fg-3">
-                {bt(primaryAction.description.ko, primaryAction.description.en)}
-              </span>
+              <strong className="block text-base text-fg">{bt(primaryAction.title.ko, primaryAction.title.en)}</strong>
+              <span className="mt-1 block text-sm leading-6 text-fg-3">{bt(primaryAction.description.ko, primaryAction.description.en)}</span>
             </span>
-            <ArrowRight
-              size={18}
-              className="shrink-0 text-accent transition-transform group-hover:translate-x-1"
-              aria-hidden="true"
-            />
+            <ArrowRight size={18} className="shrink-0 text-accent transition-transform group-hover:translate-x-1" aria-hidden="true" />
           </Link>
 
           {secondaryActions.length > 0 ? (
-            <details
-              className="group mt-3 rounded-2xl border border-line bg-card"
-              data-studio-project-more-actions="true"
-            >
+            <details className="group mt-3 rounded-2xl border border-line bg-card" data-studio-project-more-actions="true">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-fg-2 hover:text-fg">
                 <span>{bt(`다른 작업 ${secondaryActions.length}개`, `${secondaryActions.length} more actions`)}</span>
-                <ChevronDown
-                  size={16}
-                  className="transition-transform group-open:rotate-180"
-                  aria-hidden="true"
-                />
+                <ChevronDown size={16} className="transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
               <div className="grid gap-1 border-t border-line p-2 sm:grid-cols-2 lg:grid-cols-3">
                 {secondaryActions.map((item) => {
@@ -717,21 +717,13 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
                   return (
                     <Link
                       key={item.title.ko}
-                      href={launchHref(
-                        resolveProjectActionHref(section, item, displayProjectId, headerFacts),
-                      )}
+                      href={launchHref(resolveProjectActionHref(section, item, displayProjectId, headerFacts))}
                       className="group flex min-h-16 items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                     >
-                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-raised/75 text-fg-3 group-hover:text-accent">
-                        <Icon size={17} aria-hidden="true" />
-                      </span>
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-raised/75 text-fg-3 group-hover:text-accent"><Icon size={17} aria-hidden="true" /></span>
                       <span className="min-w-0 flex-1">
-                        <strong className="block text-sm text-fg">
-                          {bt(item.title.ko, item.title.en)}
-                        </strong>
-                        <span className="mt-0.5 line-clamp-1 block text-xs text-fg-3">
-                          {bt(item.description.ko, item.description.en)}
-                        </span>
+                        <strong className="block text-sm text-fg">{bt(item.title.ko, item.title.en)}</strong>
+                        <span className="mt-0.5 line-clamp-1 block text-xs text-fg-3">{bt(item.description.ko, item.description.en)}</span>
                       </span>
                       <ArrowRight size={14} className="shrink-0 text-fg-3" aria-hidden="true" />
                     </Link>
@@ -743,32 +735,17 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
         </section>
       ) : null}
 
-      <details
-        className="group mt-4 rounded-2xl border border-line bg-panel/45"
-        data-studio-project-health="true"
-      >
+      <details className="group mt-4 rounded-2xl border border-line bg-panel/45" data-studio-project-health="true">
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5">
           <CheckCircle2 size={18} className="text-good" aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <strong className="block text-sm text-fg">
-              {bt("프로젝트 상태", "Project status")}
-            </strong>
-            <span className="block text-xs text-fg-3">
-              {bt("저장, 검토와 배포 준비를 필요할 때 확인하세요.", "Check saving, review and delivery readiness when needed.")}
-            </span>
+            <strong className="block text-sm text-fg">{bt("프로젝트 상태", "Project status")}</strong>
+            <span className="block text-xs text-fg-3">{bt("저장, 검토와 배포 준비를 필요할 때 확인하세요.", "Check saving, review and delivery readiness when needed.")}</span>
           </span>
-          <ChevronDown
-            size={16}
-            className="transition-transform group-open:rotate-180"
-            aria-hidden="true"
-          />
+          <ChevronDown size={16} className="transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div className="border-t border-line p-2">
-          <StudioProjectReadinessPanel
-            projectId={displayProjectId}
-            locale={locale}
-            compact={section !== "overview"}
-          />
+          <StudioProjectReadinessPanel projectId={displayProjectId} locale={locale} compact={section !== "overview"} />
         </div>
       </details>
 
@@ -780,3 +757,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
 }
 
 const ProjectMoodboard = lazy(() => import("../planning/StudioProjectMoodboard").then(module => ({ default: module.StudioProjectMoodboard })));
+const LazyStudioEpisodeStageComparePanel = lazyRetry(
+  () => import("./StudioEpisodeStageComparePanel").then((module) => ({ default: module.StudioEpisodeStageComparePanel })),
+  "StudioEpisodeStageComparePanel",
+);

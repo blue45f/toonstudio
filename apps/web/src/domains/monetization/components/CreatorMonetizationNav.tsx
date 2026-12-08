@@ -2,13 +2,15 @@
  * CreatorMonetizationNav.tsx
  *
  * 창작자 수익·멤버십·선공개·구독 멤버십을 하나의 로컬 내비게이션(LNB)으로 묶는다.
- * 테스트 환경에서 MemoryRouter 없이 렌더링되는 페이지 테스트와도 호환되도록
- * 현재 경로(`current`)를 명시적으로 받고 표준 앵커 링크를 사용한다.
+ * Router 안에서는 SPA Link로 이동해 전체 페이지 새로고침 없이 전환하고,
+ * MemoryRouter 없이 렌더링되는 페이지 단위 테스트에서만 표준 앵커 링크로 안전 폴백한다.
  */
 import { CalendarClock, ChartColumn, Coins, Crown, HeartHandshake, Store, TrendingUp } from "lucide-react";
+import { useInRouterContext } from "react-router-dom";
 
 import { getLang } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+import Link from "@/shared/navigation/router-link";
 
 export type CreatorMonetizationRoute =
   | "/creator/revenue"
@@ -41,7 +43,7 @@ const PRIMARY_ITEMS: readonly NavItem[] = [
   },
   {
     href: "/creator/early-access",
-    ko: "얼리 액세스 관리",
+    ko: "선공개 관리",
     en: "Early Access",
     icon: CalendarClock,
     primary: true,
@@ -82,6 +84,7 @@ export interface CreatorMonetizationNavProps {
 }
 
 export function CreatorMonetizationNav({ current, className }: CreatorMonetizationNavProps) {
+  const inRouter = useInRouterContext();
   const isEn = typeof getLang === "function" && getLang() === "en";
   const label = (item: NavItem) => (isEn ? item.en : item.ko);
 
@@ -97,17 +100,31 @@ export function CreatorMonetizationNav({ current, className }: CreatorMonetizati
         {PRIMARY_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = item.href === current;
+          const itemClassName = cn(
+            "inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-[background-color,color,transform] duration-150 sm:text-sm motion-reduce:transition-none",
+            active
+              ? "bg-accent text-on-accent shadow-sm"
+              : "text-fg-2 hover:-translate-y-px hover:bg-card hover:text-fg",
+          );
+          if (inRouter) {
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={itemClassName}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span>{label(item)}</span>
+              </Link>
+            );
+          }
           return (
             <a
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm",
-                active
-                  ? "bg-accent text-on-accent shadow-sm"
-                  : "text-fg-2 hover:bg-card hover:text-fg",
-              )}
+              className={itemClassName}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
               <span>{label(item)}</span>
@@ -118,11 +135,25 @@ export function CreatorMonetizationNav({ current, className }: CreatorMonetizati
       <div className="flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-1.5 sm:border-t-0 sm:pt-0">
         {SECONDARY_ITEMS.map((item) => {
           const Icon = item.icon;
+          const secondaryClassName =
+            "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-fg-2 transition-[background-color,color,transform] duration-150 hover:-translate-y-px hover:bg-card hover:text-fg motion-reduce:transition-none";
+          if (inRouter) {
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={secondaryClassName}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+                <span>{label(item)}</span>
+              </Link>
+            );
+          }
           return (
             <a
               key={item.href}
               href={item.href}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-card hover:text-fg"
+              className={secondaryClassName}
             >
               <Icon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
               <span>{label(item)}</span>

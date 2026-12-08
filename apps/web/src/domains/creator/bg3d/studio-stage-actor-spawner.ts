@@ -58,6 +58,8 @@ export interface StudioStageSpawnerHostLike {
     readonly rotation?: readonly [number, number, number];
     readonly scale?: readonly [number, number, number];
   } | null;
+  readonly getCustomModels?: () => StudioStageSpawnerHostLike["customModels"];
+  readonly getSelectedCustomModel?: () => StudioStageSpawnerHostLike["selectedCustomModel"];
   readonly selectedModelJoints?: readonly StageJointDescriptorLike[];
   readonly importMarketplaceModelFiles?: (
     files: readonly File[],
@@ -249,7 +251,12 @@ export async function spawnStageActorOnHost(
     return false;
   }
 
-  const beforeIds = new Set((host.customModels ?? []).map((item) => item.id));
+  const liveBeforeModels =
+    (typeof host.getCustomModels === "function" ? host.getCustomModels() : undefined)
+    ?? (host as { readonly physicsRuntimeSourceRef?: { readonly current?: { readonly customModels?: StudioStageSpawnerHostLike["customModels"] } } }).physicsRuntimeSourceRef?.current?.customModels
+    ?? host.customModels
+    ?? [];
+  const beforeIds = new Set(liveBeforeModels.map((item) => item.id));
   const file = await fetchStageActorEntryAsFile(entry, options?.fetchImpl);
   const imported = await host.importMarketplaceModelFiles([file], {
     status: "owned",
@@ -262,13 +269,20 @@ export async function spawnStageActorOnHost(
     host.changeSelectedGenericModelClassification?.("character");
   }
 
-  const addedModel = (host.customModels ?? []).find((item) => !beforeIds.has(item.id))
+  const liveAfterModels =
+    (typeof host.getCustomModels === "function" ? host.getCustomModels() : undefined)
+    ?? (host as { readonly physicsRuntimeSourceRef?: { readonly current?: { readonly customModels?: StudioStageSpawnerHostLike["customModels"] } } }).physicsRuntimeSourceRef?.current?.customModels
+    ?? host.customModels
+    ?? [];
+  const addedModel = liveAfterModels.find((item) => !beforeIds.has(item.id))
+    ?? (typeof host.getSelectedCustomModel === "function" ? host.getSelectedCustomModel() : undefined)
     ?? host.selectedCustomModel
+    ?? liveAfterModels[liveAfterModels.length - 1]
     ?? null;
 
   if (addedModel && typeof host.updateCustomModelTransform === "function") {
     // 기존 씬에 캐릭터가 이미 있으면 겹치지 않도록 좌우로 자연스럽게 벌려 배치한다.
-    const existingCount = Math.max(0, (host.customModels?.length ?? 1) - 1);
+    const existingCount = Math.max(0, liveAfterModels.length - 1);
     const autoSpreadX = options?.positionOffset
       ? options.positionOffset[0]
       : existingCount === 0
@@ -337,7 +351,11 @@ export function arrangeCharactersFaceToFaceOnHost(
   distanceMeters = 1.3,
 ): boolean {
   const half = Number((Math.max(0.5, Math.min(4, distanceMeters)) / 2).toFixed(3));
-  const models = host.customModels ?? [];
+  const models =
+    (typeof host.getCustomModels === "function" ? host.getCustomModels() : undefined)
+    ?? (host as { readonly physicsRuntimeSourceRef?: { readonly current?: { readonly customModels?: StudioStageSpawnerHostLike["customModels"] } } }).physicsRuntimeSourceRef?.current?.customModels
+    ?? host.customModels
+    ?? [];
   if (models.length >= 2 && typeof host.updateCustomModelTransform === "function") {
     const left = models[models.length - 2]!;
     const right = models[models.length - 1]!;
@@ -384,7 +402,9 @@ export function applySelectedCharacterHeightMeters(
   targetHeightMeters: number,
   referenceHeightMeters = 1.7,
 ): boolean {
-  const selected = host.selectedCustomModel;
+  const selected =
+    (typeof host.getSelectedCustomModel === "function" ? host.getSelectedCustomModel() : undefined)
+    ?? host.selectedCustomModel;
   if (!selected || typeof host.updateCustomModelTransform !== "function") return false;
   const clamped = Math.max(1.2, Math.min(2.2, targetHeightMeters));
   const scaleFactor = Number((clamped / referenceHeightMeters).toFixed(3));

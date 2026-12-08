@@ -1,11 +1,8 @@
 /**
  * studio-ai-context-prompt.ts — 맥락 노트·힌트·팔레트 프롬프트 합성 (순수 모듈, fetch 없음).
  *
- * 맥락 노트(studio-ai-context-note.ts)는 표시·프롬프트 컨텍스트 컴파일까지만
- * 있고 채색 프롬프트 합성은 호출부의 몫이었다. 이 모듈은 기본 프롬프트에
- * 맥락·힌트·팔레트 문장을 한 번에 합성한다. 우선순위는 기본 프롬프트 >
- * 맥락 > 힌트 > 팔레트이며, 이미 들어 있는 문장은 중복 추가하지 않고,
- * 채색 패널의 300자 상한 안에 들어가는 항목을 순서대로 담는다.
+ * 맥락 노트(studio-ai-context-note.ts)의 캐릭터·팔레트·배경·금지 규칙을
+ * 300자 상한을 넘기지 않는 프롬프트에 일관되게 합성한다.
  */
 
 import type { StudioAiContextNote } from "./studio-ai-context-note";
@@ -18,6 +15,18 @@ export interface StudioAiContextPromptInput {
   readonly note?: StudioAiContextNote | null;
   readonly hintFragments?: readonly string[];
   readonly palettePhrase?: string | null;
+}
+
+export function noteFragmentsFromContextNote(note?: StudioAiContextNote | null): readonly string[] {
+  if (!note) return [];
+  const fragments: string[] = [];
+  for (const { label, items, separator } of listContextNotePromptSections(note)) {
+    fragments.push(`${label}: ${items.join(separator)}`);
+    for (const item of items) {
+      fragments.push(`${label}: ${item}`);
+    }
+  }
+  return fragments;
 }
 
 /** 문장을 합성한다. 기본 프롬프트는 상한 안에서는 항상 지킨다. */

@@ -480,7 +480,7 @@ describe("StudioCommentsPanel review rail contract", () => {
   });
 
   it("keeps retry ids mounted across rail close and validates frozen anchors across the controller boundary", () => {
-    expect(studioLazyPanelStackSource).toContain("commentsPanelMounted ? (");
+    expect(studioLazyPanelStackSource).toMatch(/commentsPanelMounted\s*\?\s*(?:\(|guardPanel\()/u);
     expect(studioLazyPanelStackSource).toContain("<StudioCommentsPanelSession");
     expect(studioCommentsPanelSessionSource).toContain("<StudioCommentsPanel");
     expect(studioCommentsPanelSessionSource).toContain("open={commentsOpen}");

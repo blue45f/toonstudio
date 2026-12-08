@@ -291,13 +291,16 @@ describe("PuppetWarpStudioPanel: UI 핀 선택·프리셋·잠금·리셋·다�
     expect(screen.getByTestId("puppet-triangle-count").textContent).toContain("96");
     expect(screen.getByTestId("puppet-max-displacement").textContent).toBe("0.0px");
 
-    // 4종 포즈 프리셋 순회 적용 검증
+    // 4종 포즈 프리셋 순회 적용 및 실루엣 SVG 다이어그램 검증
     const presetIds: readonly PuppetWarpPresetId[] = [
       "head-nod", "raise-right-arm", "dynamic-waist-bend", "wind-blown-hair",
     ];
     for (const presetId of presetIds) {
-      fireEvent.click(screen.getByTestId(`puppet-preset-${presetId}`));
-      expect(screen.getByTestId(`puppet-preset-${presetId}`).getAttribute("aria-pressed")).toBe("true");
+      const btn = screen.getByTestId(`puppet-preset-${presetId}`);
+      const glyph = btn.querySelector(`svg[data-visual-glyph="puppet-pose-${presetId}"]`);
+      expect(glyph?.getAttribute("aria-hidden")).toBe("true");
+      fireEvent.click(btn);
+      expect(btn.getAttribute("aria-pressed")).toBe("true");
       const maxDisp = Number.parseFloat(screen.getByTestId("puppet-max-displacement").textContent ?? "0");
       expect(maxDisp).toBeGreaterThan(5);
     }

@@ -222,7 +222,7 @@ export function StudioShadingAssistPanel({
       <div className="flex flex-col gap-2 border-t border-line/60 pt-2">
         <div className="flex flex-col gap-1">
           <div className="flex justify-between text-xs">
-            <span className="text-fg-3">장면 색온도 (OKLCH 3-톤)</span>
+            <span className="text-fg-3">장면 색온도</span>
             <span className="font-semibold tabular-nums text-fg">{sceneKelvin}K</span>
           </div>
           <input
@@ -237,10 +237,16 @@ export function StudioShadingAssistPanel({
               setSceneKelvin(nextKelvin);
               setTemperature(kelvinToAmbientLightingTemperature(nextKelvin));
             }}
-            className="h-6 w-full cursor-pointer accent-accent"
+            style={{
+              backgroundSize: "100% 8px",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+              backgroundImage: "linear-gradient(to right, #fb923c, #fef3c7, #93c5fd)",
+            }}
+            className="h-6 w-full cursor-pointer appearance-none rounded-full bg-transparent accent-accent"
           />
           <div className="flex items-center justify-between text-xs text-fg-3 tabular-nums">
-            <span>광원·중간·반사광 자동 이동</span>
+            <span>← 따뜻한 빛 · 차가운 빛 →</span>
             <span>최소 대비 {oklchShading.contrastAudit.minWcagRatio}:1</span>
           </div>
         </div>
@@ -306,7 +312,7 @@ export function StudioShadingAssistPanel({
             <div
               className="size-3.5 rounded-full border border-line shadow-sm [forced-color-adjust:none]"
               style={{ backgroundColor: computed.rimLightColorHex }}
-              title={`림 라이트: ${computed.rimLightColorHex}`}
+              title={`가장자리 역광: ${computed.rimLightColorHex}`}
             />
           )}
         </div>

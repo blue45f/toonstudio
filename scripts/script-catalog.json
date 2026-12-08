@@ -47,6 +47,7 @@
         "scripts/validate-app-boundaries.mjs",
         "scripts/check-source-file-size.mjs",
         "scripts/check-studio-eager-graph.mjs",
+        "scripts/check-dynamic-import-consistency.mjs",
         "scripts/check-derived-code-isolation.mjs",
         "scripts/check-unconnected-code.mjs",
         "scripts/check-orphan-surfaces.mjs",

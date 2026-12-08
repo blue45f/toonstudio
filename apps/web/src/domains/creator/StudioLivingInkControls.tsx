@@ -293,23 +293,23 @@ export function StudioLivingInkControls({
           </div>
 
           {([
-            ["flow", "안료 흐름"],
-            ["bleed", "번짐"],
-            ["dryRate", "건조 속도"],
-            ["chromaticSeparation", "색상 분리"],
-            ["brushPigmentLoad", "브러시 안료"],
-            ["capillaryCreep", "모세관 확산"],
-            ["vorticity", "소용돌이"],
-            ["dryingEdgeDeposition", "테두리 응집"],
-            ["edgeDarkening", "가장자리 암화"],
-            ["wetSheen", "젖은 광택"],
-            ["beerLambertDensity", "광학 밀도"],
-            ["paperFiber", "종이 섬유"],
-            ["paperTooth", "종이 요철"],
-            ["granulation", "과립"],
-          ] as const).map(([key, label]) => (
-            <label key={key} className="mb-1 flex min-h-11 items-center gap-2 text-xs text-fg-2 [word-break:keep-all]">
-              <span className="w-[4.7rem] shrink-0">{label}</span>
+            ["flow", "안료 흐름", "물이 안료를 실어 나르는 힘이에요"],
+            ["bleed", "번짐", "물감이 바깥으로 부드럽게 퍼지는 범위예요"],
+            ["dryRate", "건조 속도", "물기가 마르고 움직임이 멈추는 빠르기예요"],
+            ["chromaticSeparation", "색상 분리", "혼합 색에서 안료 입자가 색별로 갈라지는 효과예요"],
+            ["brushPigmentLoad", "브러시 안료", "한 번에 붓에 묻어 나오는 물감 양이에요"],
+            ["capillaryCreep", "종이 결 스며듦", "종이 결을 따라 물이 천천히 스며드는 정도예요"],
+            ["vorticity", "물결 퍼짐", "물 안에서 물감이 자연스럽게 일렁이는 효과예요"],
+            ["dryingEdgeDeposition", "테두리 응집", "마른 가장자리에 물감 띠가 진하게 남아요"],
+            ["edgeDarkening", "가장자리 암화", "번진 경계선이 조금 더 진하게 강조돼요"],
+            ["wetSheen", "젖은 광택", "마르기 전 촉촉한 물기 윤기를 표시해요"],
+            ["beerLambertDensity", "물감 겹침 진하기", "덧칠할수록 색이 깊고 짙게 쌓이는 정도예요"],
+            ["paperFiber", "종이 섬유", "종이 실오라기 결이 드러나는 정도예요"],
+            ["paperTooth", "종이 결 거칠기", "종이 표면의 오돌토돌한 거칠기예요"],
+            ["granulation", "과립", "물감 알갱이가 골짜기에 가라앉아 보이는 질감이에요"],
+          ] as const).map(([key, label, hint]) => (
+            <label key={key} title={hint} className="mb-1 flex min-h-11 items-center gap-2 text-xs text-fg-2 [word-break:keep-all]">
+              <span className="w-[5.2rem] shrink-0">{label}</span>
               <input
                 type="range"
                 min={0}

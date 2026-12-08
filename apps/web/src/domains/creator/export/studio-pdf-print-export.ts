@@ -33,6 +33,7 @@
 
 import { planMangaBookletImposition, planRunningMarginStamps } from "./studio-imposition-creep";
 import { rasterizePageForMonochromePrint } from "./studio-print-monochrome";
+import { tryWasmRgbaToCmykGcrU8 } from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
 
 import type { MangaBindingDirection, RunningMarginStampDescriptor } from "./studio-imposition-creep";
 import type { PrintHalftoneSpotShape, PrintMonochromeRasterOptions } from "./studio-print-monochrome";
@@ -286,15 +287,38 @@ export function rgbToCmyk(r: number, g: number, b: number): [number, number, num
  * RGBA 바이트 → CMYK 바이트(픽셀당 4바이트, 255 = 잉크 100%).
  * 알파는 흰 배경에 합성한 뒤 변환한다(인쇄 페이지는 어차피 불투명 종이 위다).
  */
-export function rgbaToCmykBytes(rgba: Uint8ClampedArray | Uint8Array): Uint8Array {
+export function rgbaToCmykBytes(
+  rgba: Uint8ClampedArray | Uint8Array,
+  options?: { readonly tacLimitPct?: number },
+): Uint8Array {
   if (rgba.length % 4 !== 0) throw new Error("CMYK로 변환할 픽셀 데이터 길이가 올바르지 않아요.");
+  const tacLimitPct = Math.max(240, Math.min(400, Math.round(options?.tacLimitPct ?? 400)));
+  if (rgba.length > 0) {
+    const wasmOut = tryWasmRgbaToCmykGcrU8(rgba, tacLimitPct);
+    if (wasmOut && wasmOut.length === rgba.length) return wasmOut;
+  }
   const out = new Uint8Array(rgba.length);
+  const tacMax = tacLimitPct * 0.01;
   for (let i = 0; i < rgba.length; i += 4) {
-    const alpha = rgba[i + 3] / 255;
-    const r = (rgba[i] / 255) * alpha + (1 - alpha);
-    const g = (rgba[i + 1] / 255) * alpha + (1 - alpha);
-    const b = (rgba[i + 2] / 255) * alpha + (1 - alpha);
-    const [c, m, y, k] = rgbToCmyk(r, g, b);
+    const alpha = rgba[i + 3]! / 255;
+    const r = (rgba[i]! / 255) * alpha + (1 - alpha);
+    const g = (rgba[i + 1]! / 255) * alpha + (1 - alpha);
+    const b = (rgba[i + 2]! / 255) * alpha + (1 - alpha);
+    let [c, m, y, k] = rgbToCmyk(r, g, b);
+    if (tacLimitPct < 400) {
+      const total = c + m + y + k;
+      if (total > tacMax) {
+        k = Math.min(k, tacMax);
+        const cmySum = c + m + y;
+        const avail = Math.max(0, tacMax - k);
+        if (cmySum > 1e-12) {
+          const scale = Math.min(1, avail / cmySum);
+          c *= scale;
+          m *= scale;
+          y *= scale;
+        }
+      }
+    }
     out[i] = Math.round(c * 255);
     out[i + 1] = Math.round(m * 255);
     out[i + 2] = Math.round(y * 255);

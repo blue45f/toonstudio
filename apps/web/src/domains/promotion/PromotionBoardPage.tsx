@@ -123,34 +123,34 @@ export function PromotionBoardPage() {
   }[] = [
     {
       id: "canvas-first-ep-hook",
-      label: bt("Webtoon Canvas 1화 직행 훅", "Webtoon Canvas Ep 1 Direct Hook"),
+      label: bt("첫 화 직행 표지 카드", "Ep 1 Direct Cover Card"),
       metric: bt(
-        "Webtoon Canvas 썸네일 CTR 7.8% · 1화 정독 후 관심작품 전환율 34%",
-        "Webtoon Canvas thumbnail CTR 7.8% · Ep 1 completion-to-subscribe conversion 34%",
+        "대표 표지 클릭 비중 7.8% · 1화 끝까지 읽고 관심작품 등록 34%",
+        "Featured cover click share 7.8% · Ep 1 completion-to-follow 34%",
       ),
     },
     {
       id: "pixiv-comic-pv-reel",
-      label: bt("Pixiv Comic 성우·모션 PV 릴스", "Pixiv Comic Voice & Motion PV Reel"),
+      label: bt("성우·모션 예고 숏폼", "Voice & Motion Teaser Reel"),
       metric: bt(
-        "Pixiv Comic·Comipo 숏폼 보이스 코믹 PV 재생 완료율 61% · 북마크 전환 29%",
-        "Pixiv Comic & Comipo voice-comic PV completion 61% · bookmark conversion 29%",
+        "보이스 예고 영상 완주율 61% · 책갈피 저장 전환 29%",
+        "Voice teaser completion 61% · bookmark save conversion 29%",
       ),
     },
     {
       id: "tapas-ink-earlybird",
-      label: bt("Tapas 얼리버드·Ink 응원 캠페인", "Tapas Early-Bird & Ink Patronage"),
+      label: bt("초반 3화 동시 공개·응원 캠페인", "3-Episode Launch & Reader Cheer"),
       metric: bt(
-        "Tapas 초기 3화 동시 공개 시 첫 주 구독 유지율 42% · Ink 후원 참여율 +2.4배",
-        "Tapas 3-episode launch bundle week-1 subscriber retention 42% · Ink support +2.4x",
+        "첫 3화 연속 공개 시 첫 주 구독 유지율 42% · 독자 응원 참여 +2.4배",
+        "Week-1 retention with 3 launch episodes 42% · reader cheer +2.4x",
       ),
     },
     {
       id: "comiket-booth-crosspromo",
-      label: bt("동인·서클 크로스 프로모션", "Indie Circle & Cross-Promo Rally"),
+      label: bt("동인·작가 연합 교차 소개", "Indie Circle Cross-Showcase"),
       metric: bt(
         "작가 간 축전·회지 샘플 교차 노출 시 신규 독자 유입 +38%",
-        "Creator guest-art & sample booklet cross-promotion new reader inflow +38%",
+        "Creator guest-art & sample booklet cross-showcase new reader inflow +38%",
       ),
     },
   ];
@@ -162,26 +162,26 @@ export function PromotionBoardPage() {
   }[] = [
     {
       id: "3sec-thumb-stop",
-      label: bt("3초 스크롤 정지 컷", "3-Sec Scroll-Stop Key Cut"),
+      label: bt("3초 시선 멈춤 컷", "3s Scroll-Stop Key Cut"),
       detail: bt(
-        "첫 3초 하이라이트 컷 배치 · 피드 이탈 방어 구간",
-        "First 3-second highlight panel placement · feed bounce defense window",
+        "첫 3초 하이라이트 컷 배치 · 피드 이탈을 막는 도입 구간",
+        "First 3-second highlight frame · stops feed scroll bounce",
       ),
     },
     {
       id: "15sec-cliffhanger",
-      label: bt("15초 클리프행어 대사", "15-Sec Cliffhanger Hook"),
+      label: bt("15초 핵심 대사·반전", "15s Key Line & Twist"),
       detail: bt(
-        "결정적 대사·반전 연출 후 본편 1화 링크 직결",
-        "Decisive dialogue & twist reveal leading directly to Episode 1",
+        "결정적 대사·반전 연출 뒤 본편 1화 링크로 바로 연결",
+        "Decisive dialogue & twist reveal leading straight to Episode 1",
       ),
     },
     {
       id: "60sec-worldview",
-      label: bt("60초 세계관·캐릭터 PV", "60-Sec Worldview & Cast PV"),
+      label: bt("60초 세계관·인물 소개", "60s World & Cast Preview"),
       detail: bt(
-        "주요 캐릭터 관계도·사운드트랙 풀버전 프리뷰",
-        "Full character relationship map & soundtrack trailer preview",
+        "주요 인물 관계도·배경 음악 풀버전 미리보기",
+        "Full character relationship map & soundtrack mood preview",
       ),
     },
   ];
@@ -219,7 +219,7 @@ export function PromotionBoardPage() {
           {bt("작품 홍보 · 신작 스포트라이트 일러스트", "Story showcase & debut spotlight illustration")}
         </p>
         <div>
-          <p className="pc-eyebrow"><Compass size={16} aria-hidden="true" /> TOONSTUDIO · CREATOR SPOTLIGHT</p>
+          <p className="pc-eyebrow"><Compass size={16} aria-hidden="true" /> {bt("툰스튜디오 · 창작자 스포트라이트", "TOONSTUDIO · CREATOR SPOTLIGHT")}</p>
           <h1>{bt("아직 발견하지 못한,", "Stories you haven't found yet,")}<br /><em>{bt("당신의 다음 웹툰.", "your next webtoon.")}</em></h1>
           <p className="pc-lead">{bt("첫 연재의 설렘부터 한 편의 트레일러까지.", "From the thrill of a first serialization to a full trailer.")}<br />{bt("새로운 작가를 만나고, 만드는 과정을 응원해 주세요.", "Meet new creators and cheer on their process.")}</p>
           <div className="pc-actions">
@@ -269,24 +269,107 @@ export function PromotionBoardPage() {
         )}
         className="my-5 rounded-2xl border border-line bg-panel p-4 sm:p-5"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 [word-break:keep-all]">
           <div>
-            <p className="text-xs font-bold tracking-wider text-accent uppercase">
+            <p className="text-xs font-bold tracking-wider text-accent">
               {bt(
-                "REA LAUNCH TRAILER FUNNEL · 신작 트레일러·독자 전환 퍼널",
-                "REA LAUNCH TRAILER FUNNEL · READER CONVERSION SIMULATOR",
+                "신작 예고편 · 독자 전환 흐름",
+                "NEW SERIES TEASER · READER CONVERSION FLOW",
               )}
             </p>
-            <h2 className="mt-1 text-sm font-bold text-fg sm:text-base">
+            <h2 className="mt-1 text-sm font-bold text-fg sm:text-base [word-break:keep-all]">
               {bt(
-                "홍보 채널 트랙 & 트레일러 훅 타임라인 시뮬레이터",
-                "Promo Channel Track & Trailer Hook Timeline Simulator",
+                "홍보 채널 · 예고편 시간대별 독자 전환 가이드",
+                "Promo Channel & Teaser Timeline Conversion Guide",
               )}
             </h2>
           </div>
           <span className="rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-fg-2">
-            Pixiv Comic · Webtoon Canvas · Tapas · Comipo
+            {bt("예고편 4단계 흐름 기준", "4-Step Teaser Timeline")}
           </span>
+        </div>
+
+        <div className="mt-3 rounded-xl border border-line bg-card/80 px-3 py-2.5">
+          <svg
+            viewBox="0 0 640 84"
+            className="h-auto w-full text-fg-2"
+            aria-hidden="true"
+          >
+            <line
+              x1="64"
+              y1="30"
+              x2="576"
+              y2="30"
+              stroke="currentColor"
+              strokeOpacity="0.28"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+            <line
+              x1="64"
+              y1="30"
+              x2={hookWindow === "3sec-thumb-stop" ? 235 : hookWindow === "15sec-cliffhanger" ? 405 : 576}
+              y2="30"
+              className="text-accent transition-all motion-reduce:transition-none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            {[
+              { x: 64, time: bt("0초", "0s"), label: bt("첫 인상", "Opening"), active: true },
+              {
+                x: 235,
+                time: bt("3초", "3s"),
+                label: bt("시선 멈춤", "Scroll Stop"),
+                active: hookWindow === "3sec-thumb-stop" || hookWindow === "15sec-cliffhanger" || hookWindow === "60sec-worldview",
+              },
+              {
+                x: 405,
+                time: bt("15초", "15s"),
+                label: bt("핵심 대사", "Key Line"),
+                active: hookWindow === "15sec-cliffhanger" || hookWindow === "60sec-worldview",
+              },
+              {
+                x: 576,
+                time: bt("본편", "Ep. 1"),
+                label: bt("1화 바로가기", "Read Ep. 1"),
+                active: hookWindow === "60sec-worldview",
+              },
+            ].map((node) => (
+              <g key={node.x} className={node.active ? "text-accent" : "text-fg-2"}>
+                <circle
+                  cx={node.x}
+                  cy="30"
+                  r={node.active ? 10 : 7}
+                  fill="currentColor"
+                  fillOpacity={node.active ? 0.18 : 0.08}
+                  stroke="currentColor"
+                  strokeWidth="2"
+                />
+                <circle cx={node.x} cy="30" r="3.5" fill="currentColor" />
+                <text
+                  x={node.x}
+                  y="14"
+                  textAnchor="middle"
+                  fill="currentColor"
+                  fontSize="11"
+                  fontWeight="700"
+                >
+                  {node.time}
+                </text>
+                <text
+                  x={node.x}
+                  y="62"
+                  textAnchor="middle"
+                  fill="currentColor"
+                  fontSize="11"
+                  fontWeight={node.active ? "700" : "500"}
+                >
+                  {node.label}
+                </text>
+              </g>
+            ))}
+          </svg>
         </div>
 
         <div className="mt-3 grid gap-3 lg:grid-cols-2">
@@ -303,7 +386,7 @@ export function PromotionBoardPage() {
                   aria-pressed={promoChannel === item.id}
                   onClick={() => setPromoChannel(item.id)}
                   className={cn(
-                    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                     promoChannel === item.id
                       ? "border-accent bg-accent text-on-accent"
                       : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
@@ -317,9 +400,9 @@ export function PromotionBoardPage() {
 
           <div>
             <p className="mb-1.5 text-xs font-semibold text-fg-2">
-              {bt("트레일러 훅 윈도우", "Trailer Hook Window")}
+              {bt("예고편 핵심 구간", "Teaser Focus Window")}
             </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("트레일러 훅 윈도우", "Trailer Hook Window")}>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("예고편 핵심 구간", "Teaser Focus Window")}>
               {hookWindowOptions.map((item) => (
                 <button
                   key={item.id}
@@ -328,7 +411,7 @@ export function PromotionBoardPage() {
                   aria-pressed={hookWindow === item.id}
                   onClick={() => setHookWindow(item.id)}
                   className={cn(
-                    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                     hookWindow === item.id
                       ? "border-accent bg-accent text-on-accent"
                       : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
@@ -343,7 +426,7 @@ export function PromotionBoardPage() {
 
         <div
           data-testid="promotion-rea-launch-funnel-status"
-          className="mt-3 rounded-xl border border-line bg-card px-3.5 py-2.5 text-xs leading-relaxed text-fg-2"
+          className="mt-3 rounded-xl border border-line bg-card px-3.5 py-2.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
         >
           <span className="font-bold text-fg">{activeChannel.label}</span>
           {" · "}
@@ -355,8 +438,8 @@ export function PromotionBoardPage() {
           {" ("}
           <span>
             {bt(
-              "벤치마크: Pixiv Comic, Webtoon Canvas, Tapas, Comipo",
-              "Benchmarks: Pixiv Comic, Webtoon Canvas, Tapas, Comipo",
+              "연재 홍보 참고 기준",
+              "Serialization promo reference benchmarks",
             )}
           </span>
           {")"}
@@ -365,7 +448,7 @@ export function PromotionBoardPage() {
       <section aria-labelledby="pc-discover-title">
         <div className="pc-heading">
           <div>
-            <p className="pc-eyebrow">DISCOVER THE NEXT STORY</p>
+            <p className="pc-eyebrow">{bt("다음 이야기 발견", "DISCOVER THE NEXT STORY")}</p>
             <h2 id="pc-discover-title">{bt("창작자의 이야기를 만나보세요", "Meet the creators' stories")}</h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">

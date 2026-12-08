@@ -137,6 +137,31 @@ export function OpsCutoverOverviewCard({
         </p>
       )}
 
+      <svg
+        viewBox="0 0 640 84"
+        className="my-4 w-full text-fg"
+        aria-hidden="true"
+      >
+        <rect x="4" y="10" width="136" height="64" rx="10" fill="var(--admin-panel, var(--color-panel))" stroke="var(--admin-line, currentColor)" strokeWidth="1.4" />
+        <text x="16" y="34" fill="currentColor" fontSize="12" fontWeight="700">1. 코드 기준</text>
+        <text x="16" y="54" fill="currentColor" fillOpacity="0.7" fontSize="11">GitHub main · 40자리 SHA</text>
+        <path d="M144 42h24m-6-6 6 6-6 6" fill="none" stroke="currentColor" strokeOpacity="0.6" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+
+        <rect x="172" y="10" width="136" height="64" rx="10" fill="var(--admin-panel, var(--color-panel))" stroke="var(--admin-line, currentColor)" strokeWidth="1.4" />
+        <text x="184" y="34" fill="currentColor" fontSize="12" fontWeight="700">2. 빌드 · 컨테이너</text>
+        <text x="184" y="54" fill="currentColor" fillOpacity="0.7" fontSize="11">GHCR 불변 이미지</text>
+        <path d="M312 42h24m-6-6 6 6-6 6" fill="none" stroke="currentColor" strokeOpacity="0.6" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+
+        <rect x="340" y="10" width="136" height="64" rx="10" fill="var(--admin-panel, var(--color-panel))" stroke="var(--admin-accent, currentColor)" strokeWidth="1.5" />
+        <text x="352" y="34" fill="currentColor" fontSize="12" fontWeight="700">3. 정적 웹 · 엣지</text>
+        <text x="352" y="54" fill="currentColor" fillOpacity="0.7" fontSize="11">Cloudflare 정적 호스팅</text>
+        <path d="M480 42h24m-6-6 6 6-6 6" fill="none" stroke="currentColor" strokeOpacity="0.6" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+
+        <rect x="508" y="10" width="128" height="64" rx="10" fill="var(--admin-panel, var(--color-panel))" stroke="var(--admin-good, currentColor)" strokeWidth="1.5" />
+        <text x="520" y="34" fill="currentColor" fontSize="12" fontWeight="700">4. API · DB</text>
+        <text x="520" y="54" fill="currentColor" fillOpacity="0.7" fontSize="11">서울 onpod · PostgreSQL</text>
+      </svg>
+
       <div className="ops-cutover-metrics" aria-label="핵심 운영·배포 지표">
         <article className="ops-cutover-tile" data-ok={readiness.migrationAligned ? "true" : "false"}>
           <span className="ops-cutover-tile__label">DB 마이그레이션 원장</span>

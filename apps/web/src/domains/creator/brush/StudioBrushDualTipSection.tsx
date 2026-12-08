@@ -125,8 +125,8 @@ const DUAL_BRUSH_BLEND_MODE_LABELS: Record<StudioBrushDualBrushBlendMode, string
 };
 
 const DUAL_BRUSH_BLEND_MODE_HINTS: Record<StudioBrushDualBrushBlendMode, string> = {
-  multiply: "2차 팁의 어두운 부분이 1차 팁을 깎아 질감을 만들어요",
-  screen: "2차 팁의 밝은 부분이 1차 팁 커버리지를 밝게 넓혀요",
+  multiply: "두 번째 붓의 어두운 부분이 첫 번째 붓을 깎아 거친 질감을 만들어요",
+  screen: "두 번째 붓의 밝은 부분이 첫 번째 붓의 채우기 영역을 밝게 넓혀요",
 };
 
 export interface StudioBrushDualTipSectionProps {
@@ -159,12 +159,12 @@ export function StudioBrushDualTipSection({
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-fg-2">듀얼 브러시</span>
-        <span className="text-xs text-fg-3">간격·산포는 1차 브러시를 따라요</span>
+        <span className="text-xs font-semibold text-fg-2">듀얼 브러시 (두 붓 겹치기)</span>
+        <span className="text-xs text-fg-3">찍힘 간격·퍼짐은 첫 번째 붓과 같아요</span>
       </div>
       <ToggleRow
         label="듀얼 브러시 사용"
-        description="2차 팁 텍스처가 1차 팁을 도장 텍스처 합성 시점에 변조해요"
+        description="두 번째 붓 모양을 첫 번째 붓 위에 겹쳐 거칠고 입체적인 질감을 만들어요"
         checked={dualBrush.enabled}
         onChange={(enabled) => update({ enabled })}
       />
@@ -239,7 +239,7 @@ export function StudioBrushDualTipSection({
             max={STUDIO_BRUSH_DUAL_BRUSH_SIZE_RATIO_LIMITS.max}
             step={0.05}
             display={`${Math.round(dualBrush.sizeRatio * 100)}%`}
-            hint="1차 팁 지름 대비 2차 팁 지름"
+            hint="첫 번째 붓 크기 대비 두 번째 붓 지름 비율이에요"
             onChange={(sizeRatio) => update({ sizeRatio })}
           />
           {renderTipImport(dualBrush.tip, (patch) => update({ tip: { ...dualBrush.tip, ...patch } }))}

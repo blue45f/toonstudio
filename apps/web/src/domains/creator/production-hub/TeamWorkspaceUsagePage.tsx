@@ -188,13 +188,12 @@ function TeamWorkspaceUsageConsole({ userId, workspaceId }: { userId: string | n
 function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: string; workspaceName: string; usage: WorkspaceUsageResponse }) {
   const bt = useBilingual("TeamWorkspaceUsagePage");
   const [searchParams, setSearchParams] = useSearchParams();
-  const [scope, setScope] = useState<UsageGaugeScope>(() => parseUsageGaugeScopeParam(searchParams.get("scope")));
+  const scope = parseUsageGaugeScopeParam(searchParams.get("scope"));
   const [copiedLink, setCopiedLink] = useState(false);
   const { counters, policy } = usage;
   const resetLabel = new Date(usage.nextDailyResetAt).toLocaleString(bt("ko-KR", "en-US"), { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
   const selectScope = (nextScope: UsageGaugeScope) => {
-    setScope(nextScope);
     setCopiedLink(false);
     setSearchParams(
       (prev) => {
@@ -215,7 +214,7 @@ function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: str
   };
 
   const handleExportUsageCsv = () => {
-    const csv = buildTeamWorkspaceUsageCsv(workspaceName, usage);
+    const csv = buildTeamWorkspaceUsageCsv(workspaceName, usage, scope);
     downloadTeamUsageCsv("toonstudio-workspace-usage.csv", csv);
   };
 

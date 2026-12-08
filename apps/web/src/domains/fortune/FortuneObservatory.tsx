@@ -113,9 +113,37 @@ function FortuneObservatorySession({ characterContent, accountId, forceCharacter
           {(["almanac", "monthly"].includes(selected.id)) && <label htmlFor="fo-month">조회할 달<input id="fo-month" type="month" value={month} required min="1900-01" max="2050-12" onChange={(e) => { setMonth(e.target.value); invalidateReading(); }} /></label>}
           {(["yearly", "terms"].includes(selected.id)) && <label htmlFor="fo-year">조회 연도<input id="fo-year" type="number" value={year} required min={1900} max={2050} onChange={(e) => { setYear(Number(e.target.value)); invalidateReading(); }} /></label>}
           {(["today", "tomorrow", "weekly", "romance", "money", "career", "study", "creative", "zodiac", "tarot", "tarot-three"].includes(selected.id)) && <label htmlFor="fo-date">기준 날짜<input id="fo-date" type="date" value={date} required min="1900-01-01" max="2050-12-24" onChange={(e) => { setDate(e.target.value); invalidateReading(); }} /></label>}
-          {selected.id === "cycles" && <label htmlFor="fo-direction">대운 진행 방향<select id="fo-direction" value={direction} onChange={(e) => { setDirection(e.target.value === "reverse" ? "reverse" : "forward"); invalidateReading(); }}><option value="forward">순행 (직접 선택)</option><option value="reverse">역행 (직접 선택)</option></select><span className="fo-help">성별로 자동 판정하지 않아요.</span></label>}
+          {selected.id === "cycles" && (
+            <div className="space-y-1.5">
+              <label htmlFor="fo-direction">대운 진행 방향<select id="fo-direction" value={direction} onChange={(e) => { setDirection(e.target.value === "reverse" ? "reverse" : "forward"); invalidateReading(); }}><option value="forward">순행 (직접 선택)</option><option value="reverse">역행 (직접 선택)</option></select><span className="fo-help">성별로 자동 판정하지 않아요.</span></label>
+              <svg viewBox="0 0 280 42" className="h-9 w-full max-w-xs text-fg-2" aria-hidden="true">
+                <g className={direction === "forward" ? "text-accent" : "text-fg-2"}>
+                  <path d="M24 14 H126 M120 9 L128 14 L120 19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <text x="76" y="34" textAnchor="middle" fill="currentColor" fontSize="10" fontWeight={direction === "forward" ? "700" : "500"}>순행 흐름 →</text>
+                </g>
+                <g className={direction === "reverse" ? "text-accent" : "text-fg-2"}>
+                  <path d="M256 14 H154 M160 9 L152 14 L160 19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <text x="204" y="34" textAnchor="middle" fill="currentColor" fontSize="10" fontWeight={direction === "reverse" ? "700" : "500"}>← 역행 흐름</text>
+                </g>
+              </svg>
+            </div>
+          )}
         </div>
-        {selected.id.startsWith("tarot") && <label htmlFor="fo-tarot-deck">타로 덱<select id="fo-tarot-deck" value={tarotDeck} onChange={(event) => { setTarotDeck(event.target.value === "full-78" ? "full-78" : "major-22"); setPick(null); invalidateReading(); }}><option value="major-22">기존 메이저 22장</option><option value="full-78">전체 78장 · 창작 질문</option></select><span className="fo-help">선택한 덱의 카드 뒷면에서 한 장을 고르면 결과를 열어요. 같은 날짜·덱·위치는 같은 결과예요.</span></label>}
+        {selected.id.startsWith("tarot") && (
+          <div className="space-y-1.5">
+            <label htmlFor="fo-tarot-deck">타로 덱<select id="fo-tarot-deck" value={tarotDeck} onChange={(event) => { setTarotDeck(event.target.value === "full-78" ? "full-78" : "major-22"); setPick(null); invalidateReading(); }}><option value="major-22">기존 메이저 22장</option><option value="full-78">전체 78장 · 창작 질문</option></select><span className="fo-help">선택한 덱의 카드 뒷면에서 한 장을 고르면 결과를 열어요. 같은 날짜·덱·위치는 같은 결과예요.</span></label>
+            <svg viewBox="0 0 320 44" className="h-10 w-full max-w-sm text-fg-2" aria-hidden="true">
+              <g className={tarotDeck === "major-22" ? "text-accent" : "text-fg-2"}>
+                <rect x="8" y="6" width="136" height="32" rx="8" fill="currentColor" fillOpacity={tarotDeck === "major-22" ? 0.14 : 0.05} stroke="currentColor" strokeWidth="1.2" />
+                <text x="76" y="25" textAnchor="middle" fill="currentColor" fontSize="10.5" fontWeight={tarotDeck === "major-22" ? "700" : "500"}>메이저 22장 (큰 흐름)</text>
+              </g>
+              <g className={tarotDeck === "full-78" ? "text-accent" : "text-fg-2"}>
+                <rect x="160" y="6" width="152" height="32" rx="8" fill="currentColor" fillOpacity={tarotDeck === "full-78" ? 0.14 : 0.05} stroke="currentColor" strokeWidth="1.2" />
+                <text x="236" y="25" textAnchor="middle" fill="currentColor" fontSize="10.5" fontWeight={tarotDeck === "full-78" ? "700" : "500"}>전체 78장 (세부 상황)</text>
+              </g>
+            </svg>
+          </div>
+        )}
         {selected.id.startsWith("tarot") && <FortuneInteractiveDeck key={`${selected.id}:${tarotDeck}`} size={tarotDeck === "full-78" ? 78 : 22} value={pick} onChange={(value) => { setPick(value); invalidateReading(); }} three={selected.id === "tarot-three"} />}
         <div className="fo-form-actions"><button className="fo-button fo-primary" type="submit" disabled={running}>{running ? "해석을 펼치고 있어요…" : `${selected.title} 열기`}<ArrowRight size={16} /></button><button type="button" className="fo-button" onClick={clearInputs}>입력·결과 지우기</button><span>추가 요금 · API 키 · 가입 없이</span></div>
         {running && <div className="fo-analysis-sequence" role="status" aria-live="polite"><div className="fo-analysis-sigil"><span>{selected.glyph}</span><i /></div><div><strong>남겨 주신 단서를 한 장면씩 읽고 있어요</strong><p>입력 확인 → 상징 계산 → 관계 연결 → 해석 구성</p><div className="fo-analysis-track"><i /></div></div></div>}

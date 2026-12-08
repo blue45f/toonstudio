@@ -1,19 +1,13 @@
+import {
+  downloadProductionCsv,
+  escapeProductionCsvCell,
+  serializeProductionCsvRows,
+} from "./production-csv-utils";
 import type { ResolvedVersionShare } from "./production-manuscript-version-share-api";
 
 export type VersionSharePanelFilter = "all" | "details" | "voice";
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
-export function escapeVersionShareCsvCell(
-  raw: string | number | boolean | null | undefined,
-): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
+export const escapeVersionShareCsvCell = escapeProductionCsvCell;
 
 export function parseVersionSharePanelParam(
   raw: string | null,
@@ -54,19 +48,7 @@ export function buildVersionShareMetadataCsv(
     share.revision.kind,
     share.revision.rootGraphHash,
   ];
-  const lines = [header, row].map((cols) =>
-    cols.map(escapeVersionShareCsvCell).join(","),
-  );
-  return `\uFEFF${lines.join("\r\n")}`;
+  return serializeProductionCsvRows([header, row]);
 }
 
-export function downloadVersionShareCsv(filename: string, csvContent: string): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  anchor.click();
-  globalThis.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
-}
+export const downloadVersionShareCsv = downloadProductionCsv;

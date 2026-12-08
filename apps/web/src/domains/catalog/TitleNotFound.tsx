@@ -20,7 +20,7 @@ export function TitleNotFound({ slug }: { readonly slug: string | undefined }) {
       <TitleDetailBreadcrumb />
       <SitePageHeader
         icon={SearchX}
-        eyebrow="STORY NOT FOUND"
+        eyebrow={bt("작품 없음", "STORY NOT FOUND")}
         title={bt("이 주소의 작품을 찾지 못했어요", "We couldn't find a story at this address")}
         description={bt(
           "주소가 바뀌었거나 공개 카탈로그에서 내려간 작품일 수 있어요. 작품명으로 다시 찾아보세요.",

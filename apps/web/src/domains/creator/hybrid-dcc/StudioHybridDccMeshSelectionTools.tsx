@@ -12,6 +12,7 @@ import {
   type StudioHybridDccSelectionComponent,
 } from "./studio-hybrid-dcc-selection-commands";
 import { deriveStudioHybridDccViewportSnapshot, type StudioHybridDccViewportProps } from "./StudioHybridDccViewportCore";
+import { MeshSelectionModeStrip } from "../scene3d/StudioSceneVisualWidgets";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
 
 interface Props extends StudioHybridDccViewportProps {
@@ -129,6 +130,7 @@ export function StudioHybridDccMeshSelectionTools(props: Props) {
         <span>메시 선택 · 연결 영역 · 경계 · 최단 경로</span><span aria-hidden="true">{open ? "−" : "+"}</span>
       </button>
       <div id={id} hidden={!open} className="space-y-3 border-t border-line p-3">
+        <MeshSelectionModeStrip activeMode={mode} selectedCount={componentSelection?.elementIds.length ?? 0} />
         <p className="text-xs leading-relaxed text-fg-3">점은 모서리로, 선은 공유 정점으로, 면은 공유 모서리로 연결돼요. 겹쳐 보이기만 하는 별도 부품은 연결하지 않아요.</p>
         {blocked ? <p role="status" className="text-xs text-fg-3">{subStatusText("studio.subStatus.mesh.blockedGuide", "오브젝트를 선택하고 1·2·3 키로 점·선·면 모드에 들어가세요. 읽기 전용·작업 중·조형 모드에서는 사용할 수 없어요.")}</p> : null}
         <fieldset disabled={Boolean(blocked)} className="grid grid-cols-2 gap-2 sm:grid-cols-3">

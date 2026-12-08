@@ -19,12 +19,10 @@
 .workspace-task-purpose p{margin:0;color:var(--color-fg-2);font-size:13px;line-height:1.7;max-width:65ch}
 .workspace-task-purpose a{display:inline-flex;align-items:center;gap:6px;min-height:44px;flex:none;font-size:13px;color:var(--color-accent)}
 .workspace-task-route-content{min-width:0;min-height:0}
-/* 페이지 안내 바는 평평한 면 하나다: 단계 색 그라데이션 바탕과 위쪽 색 머리선을 걷는다(전역 [data-role-journey-bar] 규칙보다 구체적). */
-.workspace-task-shell [data-role-journey-bar]{border-color:var(--color-line);background:var(--color-panel);box-shadow:none}
-.workspace-task-shell [data-role-journey-bar]::before{display:none}
-/* 단계마다 다른 색(청록·파랑·분홍)을 쓰지 않는다: 현재 표시는 중립 글자색, 누름·올림 움직임 없음. */
-.workspace-task-shell [data-role-journey-bar][data-role-journey-bar]{--ts-journey-tone:var(--color-fg)}
-.workspace-task-shell [data-role-journey-bar] :is(a,button):is(:hover,:active){transform:none}
+/* 5단계 창작 여정 스텝퍼: 현재 단계 안료(creation·3d·collab·market·support)와 상단 진행선을 선명하게 표시한다. */
+.workspace-task-shell [data-role-journey-bar]{border-color:color-mix(in oklch,var(--ts-journey-tone,var(--color-line)) 32%,var(--color-line));background:var(--color-panel);box-shadow:none}
+.workspace-task-shell [data-role-journey-bar]::before{display:block}
+.workspace-task-shell [data-role-journey-bar] :is(a,button):is(:hover,:focus-visible){border-color:color-mix(in oklch,var(--ts-journey-tone,var(--color-accent)) 52%,var(--color-line-strong))}
 .workspace-task-shell :is(input,textarea):focus-visible{outline:2px solid var(--color-accent);outline-offset:3px}
 .workspace-task-shell .workspace-main :is(a,button,input,select,textarea){scroll-margin-block:20px 100px}
 @media(max-width:767px){

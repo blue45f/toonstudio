@@ -1,4 +1,5 @@
 import { creatorRestStatusText } from "../creator-rest-status-i18n";
+import { SceneAssemblyStageCard } from "../scene3d/StudioSceneVisualWidgets";
 import { useId, useMemo, useState } from "react";
 
 import {
@@ -143,6 +144,13 @@ export function StudioSceneAssemblyPanel({
           우리 자산에서 찾아 초안을 조립해요.
         </p>
       </header>
+
+      <SceneAssemblyStageCard
+        hasBackground={Boolean(doc?.background)}
+        characterCount={doc?.characters.length ?? 0}
+        propCount={doc?.props.length ?? 0}
+        dialogueCount={(doc?.dialogues.length ?? 0) + (doc?.narrations.length ?? 0)}
+      />
 
       <div>
         <label htmlFor={sentenceId} className="sr-only">

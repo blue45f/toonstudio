@@ -1,4 +1,6 @@
+import { ArrowRightLeft, Gauge, ListOrdered, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
+import { PriorityLaneStripSvg, ScheduleCapacityTimelineSvg } from "./ProductionVisualCharts";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { listProductionProjects } from "./production-dashboard-api";
 import { getProductionProject, type ProductionProjectRecord } from "./production-api";
@@ -121,7 +123,7 @@ export function SharedResourcePriorityBoard({
   const clearAssetCount = board.assetChecks.length - problemAssets.length;
 
   return (
-    <div>
+    <div className="space-y-3">
       <p className="text-sm leading-6 text-fg-2">
         {bt(
           `앞으로 14일 창 기준 · 열린 작업 ${board.queue.length}건 · 라이선스 차단 소재 ${board.blockedAssetCount}건 · 배분 제안 ${board.suggestions.length}건`,
@@ -133,8 +135,24 @@ export function SharedResourcePriorityBoard({
             ` · ${board.unknownEstimateCount} task(s) without estimates are left out of the hour totals`,
           )}
       </p>
+      <PriorityLaneStripSvg
+        lanes={[
+          { label: "P0", count: board.queue.filter((q) => q.score.band === "P0").length, tone: "bad" },
+          { label: "P1", count: board.queue.filter((q) => q.score.band === "P1").length, tone: "warn" },
+          { label: "P2", count: board.queue.filter((q) => q.score.band === "P2").length, tone: "cool" },
+          { label: bt("라이선스 정상", "Clear"), count: clearAssetCount, tone: "good" },
+        ]}
+      />
 
-      <h3 className="mt-4 text-sm font-bold">{bt("공유 풀 부하 (역할별)", "Shared pool load, by role")}</h3>
+      <h3 className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold"><Gauge className="size-4 text-accent" aria-hidden="true" />{bt("공유 풀 부하 (역할별)", "Shared pool load, by role")}</h3>
+      <ScheduleCapacityTimelineSvg
+        items={board.pools.map((pool) => ({
+          label: bt(SHARED_POOL_ROLE_LABELS[pool.roleType].ko, SHARED_POOL_ROLE_LABELS[pool.roleType].en),
+          startRatio: 0,
+          spanRatio: Math.min(1, pool.loadHours / Math.max(1, pool.capacityHours)),
+          tone: pool.state === "over" ? "bad" : pool.state === "tight" ? "warn" : "good",
+        }))}
+      />
       <ul className="mt-2 space-y-2">
         {board.pools.map((pool) => {
           const state = LOAD_STATE_LABELS[pool.state];
@@ -160,7 +178,7 @@ export function SharedResourcePriorityBoard({
         })}
       </ul>
 
-      <h3 className="mt-4 text-sm font-bold">{bt("사람별 부하 (작품 합산)", "Load per person, across projects")}</h3>
+      <h3 className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold"><Users className="size-4 text-cool" aria-hidden="true" />{bt("사람별 부하 (작품 합산)", "Load per person, across projects")}</h3>
       <ul className="mt-2 space-y-2">
         {board.people
           .filter((person) => person.openTaskCount > 0)
@@ -187,7 +205,7 @@ export function SharedResourcePriorityBoard({
           })}
       </ul>
 
-      <h3 className="mt-4 text-sm font-bold">{bt("우선순위 큐 (전 작품 통합)", "Priority queue, all projects")}</h3>
+      <h3 className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold"><ListOrdered className="size-4 text-accent" aria-hidden="true" />{bt("우선순위 큐 (전 작품 통합)", "Priority queue, all projects")}</h3>
       <ol className="mt-2 space-y-2">
         {topQueue.map((entry) => {
           const band = SHARED_PRIORITY_BAND_LABELS[entry.score.band];
@@ -245,7 +263,7 @@ export function SharedResourcePriorityBoard({
 
       {board.suggestions.length > 0 && (
         <>
-          <h3 className="mt-4 text-sm font-bold">{bt("배분 제안", "Allocation suggestions")}</h3>
+          <h3 className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold"><ArrowRightLeft className="size-4 text-good" aria-hidden="true" />{bt("배분 제안", "Allocation suggestions")}</h3>
           <ul className="mt-2 space-y-2">
             {board.suggestions.map((suggestion) => (
               <li key={`${suggestion.taskId}:${suggestion.toPartyId}`} className="rounded-lg border border-line p-3 text-sm leading-6">
@@ -268,7 +286,7 @@ export function SharedResourcePriorityBoard({
         </>
       )}
 
-      <h3 className="mt-4 text-sm font-bold">{bt("소재 라이선스 자동 검사", "Asset license checks")}</h3>
+      <h3 className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold"><ShieldAlert className="size-4 text-warn" aria-hidden="true" />{bt("소재 라이선스 자동 검사", "Asset license checks")}</h3>
       {problemAssets.length === 0 ? (
         <p className="mt-2 text-sm leading-6 text-fg-2">
           {bt(

@@ -46,15 +46,15 @@ describe("BrowserReadinessDiagnostics", () => {
     expect(await screen.findByText("정상 6/6")).toBeTruthy();
     details.open = true;
 
-    expect(await screen.findByText("WebGL 사용 가능")).toBeTruthy();
-    expect(screen.getByText("WebGPU 감지")).toBeTruthy();
-    expect(screen.getByText("사용 가능")).toBeTruthy();
+    expect(await screen.findByText("3D 기본 가속")).toBeTruthy();
+    expect(screen.getByText("고속 GPU 사용 가능")).toBeTruthy();
+    expect(screen.getAllByText("사용 가능").length).toBeGreaterThanOrEqual(2);
 
     fireEvent.click(screen.getByRole("button", { name: "진단 복사" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "복사됨" })).toBeTruthy());
     expect(writeText).toHaveBeenCalledOnce();
     expect(writeText.mock.calls[0]?.[0]).toContain("ToonStudio browser diagnostics");
-    expect(writeText.mock.calls[0]?.[0]).toContain("webgl=WebGL 사용 가능");
+    expect(writeText.mock.calls[0]?.[0]).toContain("webgl=사용 가능");
     expect(writeText.mock.calls[0]?.[0]).not.toContain("project");
   });
 

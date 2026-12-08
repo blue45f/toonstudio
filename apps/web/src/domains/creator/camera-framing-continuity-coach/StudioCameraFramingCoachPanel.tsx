@@ -166,8 +166,12 @@ function TopView180AxisSvg(props: {
       <circle cx={cx} cy={cy} r={r} fill="none" stroke="currentColor" strokeOpacity={0.28} strokeWidth="1.2" />
 
       <line x1="22" y1={cy} x2="238" y2={cy} stroke={SVG_OKLCH.axisAmber} strokeWidth="2" strokeDasharray="6 4" />
-      <text x="26" y={cy - 6} fill={SVG_OKLCH.axisAmber} fontSize="8.5" fontWeight="700" fontFamily="monospace">180° AXIS</text>
-      <text x="234" y={cy - 6} textAnchor="end" fill={SVG_OKLCH.axisAmber} fontSize="8.5" fontWeight="700" fontFamily="monospace">0°</text>
+      <text x="26" y={cy - 6} fill={SVG_OKLCH.axisAmber} fontSize="8.5" fontWeight="700" fontFamily="monospace">
+        {isEn ? "180° AXIS" : "카메라 기준선"}
+      </text>
+      <text x="234" y={cy - 6} textAnchor="end" fill={SVG_OKLCH.axisAmber} fontSize="8.5" fontWeight="700" fontFamily="monospace">
+        {isEn ? "0°" : "정면 0°"}
+      </text>
 
       <text x={cx} y="24" textAnchor="middle" fill={safeIsFront ? SVG_OKLCH.badStroke : SVG_OKLCH.safeStroke} fontSize="9.5" fontWeight="700">
         {safeIsFront ? (isEn ? "CROSSED ZONE (180° VIOLATION)" : "월선 금지 반구") : (isEn ? "ACTIVE 180° SAFE ZONE" : "180° 안전 반구")}
@@ -193,14 +197,14 @@ function TopView180AxisSvg(props: {
       <line x1={prevX} y1={prevY} x2={cx} y2={cy} stroke={SVG_OKLCH.prevMuted} strokeWidth="1.2" strokeDasharray="3 3" />
       <circle cx={prevX} cy={prevY} r="6.5" fill={SVG_OKLCH.surface} stroke={SVG_OKLCH.prevMuted} strokeWidth="1.8" />
       <text x={prevX} y={prevY - 10} textAnchor="middle" fill={SVG_OKLCH.prevMuted} fontSize="8" fontWeight="700" fontFamily="monospace">
-        {`PREV ${signedDeg(audit.prevYawDeg)}`}
+        {isEn ? `PREV ${signedDeg(audit.prevYawDeg)}` : `이전 ${signedDeg(audit.prevYawDeg)}`}
       </text>
 
       <polygon points={`${nextX},${nextY} ${c1x},${c1y} ${c2x},${c2y}`} fill={activeFill} stroke={activeStroke} strokeWidth="1.2" />
       <circle cx={nextX} cy={nextY} r="7.5" fill={activeStroke} />
       <circle cx={nextX} cy={nextY} r="2.6" fill={SVG_OKLCH.paper} />
       <text x={nextX} y={nextY + 17} textAnchor="middle" fill={activeStroke} fontSize="8.5" fontWeight="800" fontFamily="monospace">
-        {`NOW ${signedDeg(audit.nextYawDeg)}`}
+        {isEn ? `NOW ${signedDeg(audit.nextYawDeg)}` : `이번 ${signedDeg(audit.nextYawDeg)}`}
       </text>
 
       <rect x="10" y="206" width="240" height="16" rx="4" fill={SVG_OKLCH.surface} />

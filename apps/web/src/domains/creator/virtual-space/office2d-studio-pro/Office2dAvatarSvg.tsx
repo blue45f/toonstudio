@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useId } from "react";
 
 import { resolveOffice2dPoseKinematics } from "./office2d-avatar-presets";
 import {
@@ -25,6 +25,8 @@ export interface Office2dAvatarSvgProps {
 const OUTLINE_INK = "oklch(0.24 0.02 252)";
 const SHADOW_FILL = "oklch(0.20 0.02 252 / 0.22)";
 const SURFACE_WHITE = "oklch(0.98 0.005 90)";
+const SOFT_HIGHLIGHT = "oklch(0.99 0.01 88 / 0.36)";
+const DEEP_SHADE = "oklch(0.18 0.02 250 / 0.16)";
 
 /**
  * 확대해도 계단·깨짐이 없는 다층 벡터 2D 아바타 SVG 미리보기.
@@ -41,6 +43,10 @@ export const Office2dAvatarSvg = memo(function Office2dAvatarSvg({
   reducedMotion = false,
   className,
 }: Office2dAvatarSvgProps) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const faceGradId = `face-${uid}`;
+  const torsoGradId = `torso-${uid}`;
+  const hairGradId = `hair-${uid}`;
   const { skin, hair, outfit, accessory } = resolveAvatarLookParts(look);
   const exprMeta =
     OFFICE2D_AVATAR_EXPRESSIONS.find((item) => item.id === expression)
@@ -68,6 +74,22 @@ export const Office2dAvatarSvg = memo(function Office2dAvatarSvg({
       data-avatar-accessory={accessory.id}
       className={className}
     >
+      <defs>
+        <radialGradient id={faceGradId} cx="38%" cy="32%" r="68%">
+          <stop offset="0%" stopColor={skin.fill} />
+          <stop offset="75%" stopColor={skin.fill} />
+          <stop offset="100%" stopColor={skin.shade} />
+        </radialGradient>
+        <linearGradient id={torsoGradId} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor={outfit.primary} />
+          <stop offset="100%" stopColor={outfit.secondary} />
+        </linearGradient>
+        <linearGradient id={hairGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={hair.highlight} />
+          <stop offset="35%" stopColor={hair.color} />
+          <stop offset="100%" stopColor={hair.color} />
+        </linearGradient>
+      </defs>
       {/* 접지 그림자 & 요가/체조 균형 오라 */}
       <ellipse cx="0" cy="14" rx={13 * kin.shadowScale} ry={4.2 * kin.shadowScale} fill={SHADOW_FILL} />
       {kin.showAuraRing ? (
@@ -120,18 +142,16 @@ export const Office2dAvatarSvg = memo(function Office2dAvatarSvg({
           </>
         ) : null}
 
-        {/* 의상 몸통 */}
-        <rect
-          x="-10"
-          y="-7"
-          width="20"
-          height="14.5"
-          rx="5.5"
-          fill={outfit.primary}
+        {/* 다층 입체 의상 몸통 + 칼라/어깨 음영 */}
+        <path
+          d="M -10 -4 C -10 -7.5 -6 -8.5 0 -8.5 C 6 -8.5 10 -7.5 10 -4 L 10.4 4.5 C 10.4 6.8 8.2 7.8 5.5 7.8 L -5.5 7.8 C -8.2 7.8 -10.4 6.8 -10.4 4.5 Z"
+          fill={`url(#${torsoGradId})`}
           stroke={OUTLINE_INK}
-          strokeWidth="1.5"
+          strokeWidth="1.45"
         />
-        <rect x="-4" y="-5" width="8" height="9" rx="1.8" fill={outfit.trim} />
+        <path d="M -6.5 -7.2 Q 0 -3.5 6.5 -7.2" fill="none" stroke={SURFACE_WHITE} strokeWidth="1.35" strokeLinecap="round" opacity="0.8" />
+        <rect x="-3.8" y="-4" width="7.6" height="8.5" rx="2.2" fill={outfit.trim} />
+        <rect x="-2.2" y="-5.6" width="4.4" height="3.2" rx="1.2" fill={skin.shade} />
 
         {/* 포즈별 팔 · 소품 */}
         {kin.armKind === "up-cheer" || kin.armKind === "yoga-lotus" || kin.armKind === "handstand" ? (
@@ -166,17 +186,38 @@ export const Office2dAvatarSvg = memo(function Office2dAvatarSvg({
           </>
         ) : (
           <>
-            <rect x="-13" y={-5 - kin.strideSwing * 0.4} width="4.4" height="9" rx="2.1" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
-            <rect x="8.6" y={-5 + kin.strideSwing * 0.4} width="4.4" height="9" rx="2.1" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
+            <rect
+              x="-13"
+              y={-5 - kin.strideSwing * 0.25}
+              width="4.4"
+              height="9"
+              rx="2.1"
+              transform={kin.leftArmSwingDeg !== 0 ? `rotate(${kin.leftArmSwingDeg.toFixed(1)} -10.8 -4)` : undefined}
+              fill={skin.fill}
+              stroke={OUTLINE_INK}
+              strokeWidth="1.4"
+            />
+            <rect
+              x="8.6"
+              y={-5 + kin.strideSwing * 0.25}
+              width="4.4"
+              height="9"
+              rx="2.1"
+              transform={kin.rightArmSwingDeg !== 0 ? `rotate(${kin.rightArmSwingDeg.toFixed(1)} 10.8 -4)` : undefined}
+              fill={skin.fill}
+              stroke={OUTLINE_INK}
+              strokeWidth="1.4"
+            />
           </>
         )}
 
-        {/* 얼굴 (up 방향일 때는 뒷모습 헤어 커버) */}
-        <circle cx="0" cy="-16" r="10.5" fill={facing === "up" ? hair.color : skin.fill} stroke={OUTLINE_INK} strokeWidth="1.5" />
+        {/* 입체 그라데이션 얼굴 (up 방향일 때는 뒷모습 헤어 커버) */}
+        <circle cx="0" cy="-16" r="10.6" fill={facing === "up" ? `url(#${hairGradId})` : `url(#${faceGradId})`} stroke={OUTLINE_INK} strokeWidth="1.5" />
         {facing !== "up" ? (
           <>
-            <ellipse cx="-5.5" cy="-13.4" rx="2.2" ry="1.3" fill={skin.cheek} />
-            <ellipse cx="5.5" cy="-13.4" rx="2.2" ry="1.3" fill={skin.cheek} />
+            <path d="M -8 -12 A 9.6 9.6 0 0 0 8 -12" fill="none" stroke={DEEP_SHADE} strokeWidth="1.6" strokeLinecap="round" />
+            <ellipse cx="-5.5" cy="-13.4" rx="2.3" ry="1.35" fill={skin.cheek} opacity="0.85" />
+            <ellipse cx="5.5" cy="-13.4" rx="2.3" ry="1.35" fill={skin.cheek} opacity="0.85" />
 
             {/* 눈 표정 (12종) */}
             {expression === "sleepy" || expression === "meditate-calm" ? (
@@ -217,8 +258,8 @@ export const Office2dAvatarSvg = memo(function Office2dAvatarSvg({
         {/* 앞머리 (정면/측면) */}
         {facing !== "up" ? (
           <>
-            <path d="M -10.5 -18.2 A 10.6 10.6 0 0 1 10.5 -18.2 Z" fill={hair.color} />
-            <ellipse cx="-3" cy="-22.6" rx="3.8" ry="1.5" fill={hair.highlight} />
+            <path d="M -10.5 -18.2 A 10.6 10.6 0 0 1 10.5 -18.2 Q 5 -20.5 0 -17.8 Q -5 -20.6 -10.5 -18.2 Z" fill={`url(#${hairGradId})`} />
+            <ellipse cx="-2.8" cy="-22.8" rx="4.2" ry="1.6" fill={SOFT_HIGHLIGHT} />
           </>
         ) : null}
 

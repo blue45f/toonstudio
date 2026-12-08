@@ -17,6 +17,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { StorySeedFiveCutArcDiagram } from "./StudioStoryPlanningVisuals";
 
 import { GENRES } from "@/shared/lib/taxonomy";
 
@@ -290,6 +291,13 @@ export function StudioStorySeedBuilder({
           />
         )}
       </header>
+
+      <StorySeedFiveCutArcDiagram
+        genre={genre}
+        tone={tone}
+        keywordCount={keywords.length}
+        hasDraft={Boolean(draft)}
+      />
 
       <div className="grid gap-3">
         <div>

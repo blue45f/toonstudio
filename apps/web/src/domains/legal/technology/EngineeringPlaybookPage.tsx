@@ -192,7 +192,7 @@ export function EngineeringPlaybookPage() {
     <EngineeringPageFrame pageId="playbook" className="engineering-playbook">
       <EngineeringPageIntro
         pageId="playbook"
-        eyebrow="ENGINEERING PLAYBOOK"
+        eyebrow={bi("엔지니어링 플레이북", "ENGINEERING PLAYBOOK")}
         title={bi("다른 서비스에서도 재사용할 설계 원칙과 아키텍처 결정", "Design principles and architecture decisions you can reuse")}
         description={bi(
           "패키지 이름보다 먼저 고정한 원칙과, 그 원칙으로 내린 열 가지 아키텍처 결정을 같은 형식으로 정리했습니다. 기술이 바뀌어도 데이터 권위와 검증 순서는 유지됩니다.",
@@ -243,7 +243,7 @@ export function EngineeringPlaybookPage() {
           <section id="principles" aria-labelledby="playbook-principles-title" className="grid gap-6">
             <SectionHeading
               id="playbook-principles-title"
-              eyebrow="DESIGN PRINCIPLES"
+              eyebrow={bi("설계 5원칙", "DESIGN PRINCIPLES")}
               title={bi("패키지 선택보다 먼저 고정한 다섯 가지 원칙", "Five principles fixed before package selection")}
               description={bi(
                 "브러시와 협업, 3D, AI처럼 구현 방식이 크게 다른 기능에도 같은 원칙을 적용합니다.",
@@ -270,7 +270,7 @@ export function EngineeringPlaybookPage() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <SectionHeading
                 id="playbook-dossiers-title"
-                eyebrow="ARCHITECTURE DECISIONS"
+                eyebrow={bi("아키텍처 결정 10선", "ARCHITECTURE DECISIONS")}
                 title={bi("서비스를 만들며 내린 열 가지 아키텍처 결정", "Ten architecture decisions behind the service")}
               />
               <div className="flex flex-wrap items-center gap-2">
@@ -356,7 +356,7 @@ export function EngineeringPlaybookPage() {
           <section id="benchmarks" aria-labelledby="playbook-benchmark-title" className="grid gap-6">
             <SectionHeading
               id="playbook-benchmark-title"
-              eyebrow="MARKET & PRODUCT BENCHMARKS"
+              eyebrow={bi("시장 · 제품 벤치마크", "MARKET & PRODUCT BENCHMARKS")}
               title={bi("경쟁 제품을 기능 체크리스트가 아니라 제품 원칙으로 읽기", "Read competing products as product principles, not feature checklists")}
               description={bi(
                 "실제 사용, 제한된 평가, UX 참고와 대안을 구분합니다. 공식 문서에서 확인하지 못한 접근성과 암호화, 성능을 ‘없음’으로 판정하지 않고, 실제 벤치마크 없는 동등성 표현도 쓰지 않습니다.",
@@ -404,7 +404,7 @@ export function EngineeringPlaybookPage() {
           <section id="ai-workbench" aria-labelledby="playbook-ai-title" className="grid gap-6">
             <SectionHeading
               id="playbook-ai-title"
-              eyebrow="AI WORKBENCH"
+              eyebrow={bi("AI 작업 역할 분리", "AI WORKBENCH")}
               title={bi("AI를 제품 기능, 로컬 추론, 개발 도구와 조사 과정으로 분리", "Separate AI product capability, local inference, engineering tools and research")}
               description={bi(
                 "같은 ‘AI 활용’이라도 사용자 데이터와 비용을 다루는 제품 기능, 코드 변경을 제안하는 개발 에이전트, 제작 도구·저장소를 조작하는 도구 호출은 서로 다른 권한과 완료 기준이 필요합니다.",
@@ -447,7 +447,7 @@ export function EngineeringPlaybookPage() {
           <section id="relocated" aria-labelledby="playbook-relocated-title" className="grid gap-5">
             <SectionHeading
               id="playbook-relocated-title"
-              eyebrow="MOVED FOR CLARITY"
+              eyebrow={bi("목적별 분리 문서 안내", "MOVED FOR CLARITY")}
               title={bi("목적에 맞는 페이지로 옮긴 자료", "Material moved to its purpose-built page")}
               description={bi(
                 "플레이북은 원칙과 결정만 다룹니다. 적용 순서와 발표 구성, 영상 구성은 아래 페이지에서 이어집니다.",

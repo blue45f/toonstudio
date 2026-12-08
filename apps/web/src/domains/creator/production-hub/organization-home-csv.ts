@@ -1,3 +1,8 @@
+import {
+  downloadProductionCsv,
+  escapeProductionCsvCell,
+  serializeProductionCsvRows,
+} from "./production-csv-utils";
 import type {
   OrganizationDetail,
   OrganizationRole,
@@ -7,18 +12,7 @@ import type { TeamWorkspaceSummary } from "@toonstudio/contracts/production-work
 
 export type OrganizationMemberRoleFilter = "all" | OrganizationRole;
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
-export function escapeOrganizationCsvCell(
-  raw: string | number | boolean | null | undefined,
-): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
+export const escapeOrganizationCsvCell = escapeProductionCsvCell;
 
 export function parseOrgMemberRoleFilterParam(
   raw: string | null,
@@ -71,10 +65,7 @@ export function buildOrganizationHomeCsv(
       "게시됨",
       n.body,
     ]);
-    const lines = [header, ...memberRows, ...teamRows, ...noticeRows].map((cols) =>
-      cols.map(escapeOrganizationCsvCell).join(","),
-    );
-    return `\uFEFF${lines.join("\r\n")}`;
+    return serializeProductionCsvRows([header, ...memberRows, ...teamRows, ...noticeRows]);
   }
 
   const header = ["조직ID", "조직명", "종류", "내역할", "연결팀수"];
@@ -85,22 +76,7 @@ export function buildOrganizationHomeCsv(
     org.role,
     org.linkedWorkspaceCount,
   ]);
-  const lines = [header, ...rows].map((cols) =>
-    cols.map(escapeOrganizationCsvCell).join(","),
-  );
-  return `\uFEFF${lines.join("\r\n")}`;
+  return serializeProductionCsvRows([header, ...rows]);
 }
 
-export function downloadOrganizationHomeCsv(
-  filename: string,
-  csvContent: string,
-): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  anchor.click();
-  globalThis.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
-}
+export const downloadOrganizationHomeCsv = downloadProductionCsv;

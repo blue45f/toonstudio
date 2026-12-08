@@ -29,7 +29,7 @@
 import { mixSpectral38BandSrgb8 } from "@toonstudio/studio-brush-platform/spectral-km";
 
 import { mixSrgb8LatentPigmentTableInto } from "../brush-lab/pigment/latent-pigment-table";
-import { mixKm7SpectralSrgb8 } from "../render/studio-webgpu-km7-spectral-core";
+import { mixKm7SpectralSrgb8Into } from "../render/studio-webgpu-km7-spectral-core";
 import { dodgeBurnBrushFalloff } from "../studio-dodge-burn";
 import {
   resolveStudioHandFeelMediaLoadV1,
@@ -208,6 +208,52 @@ export function evaluateWetMixBristleGrainWeight(
  * 알파 가중이라 투명 픽셀은 평균을 끌어내리지 않는다(투명 배경 위 선 옆을 지나도 검정이 섞여
  * 들지 않는다). 발자국 전체가 (사실상) 투명이면 null — 머금을 색이 없다. 순수, 결정적.
  */
+function sampleWetMixDabAverageInto(
+  data: Uint8ClampedArray, w: number, h: number, center: WetMixPixelPoint, radiusPx: number, hardness: number, out3: Float64Array,
+): boolean {
+  const R = Number.isFinite(radiusPx) && radiusPx > 0 ? radiusPx : 0;
+  if (R <= 0 || w <= 0 || h <= 0) return false;
+  if (!Number.isFinite(center.x) || !Number.isFinite(center.y)) return false;
+
+  const minX = clampInt(Math.floor(center.x - R), 0, w - 1);
+  const maxX = clampInt(Math.ceil(center.x + R), 0, w - 1);
+  const minY = clampInt(Math.floor(center.y - R), 0, h - 1);
+  const maxY = clampInt(Math.ceil(center.y + R), 0, h - 1);
+  if (minX > maxX || minY > maxY) return false;
+
+  const rSq = R * R;
+  const edgeStart = R * clamp01(hardness);
+  const edgeStartSq = edgeStart * edgeStart;
+  const invSpan = 1 / Math.max(1e-6, R - edgeStart);
+  let sumR = 0, sumG = 0, sumB = 0, sumW = 0;
+  for (let y = minY; y <= maxY; y++) {
+    const dy = y - center.y;
+    const dySq = dy * dy;
+    let idx = (y * w + minX) * 4;
+    for (let x = minX; x <= maxX; x++, idx += 4) {
+      const a = data[idx + 3]!;
+      if (a === 0) continue;
+      const dx = x - center.x;
+      const dSq = dx * dx + dySq;
+      if (dSq > rSq) continue;
+      const falloff = dSq <= edgeStartSq ? 1 : Math.max(0, 1 - (Math.sqrt(dSq) - edgeStart) * invSpan);
+      if (falloff <= 0) continue;
+      const weight = falloff * (a / 255);
+      sumR += data[idx]! * weight;
+      sumG += data[idx + 1]! * weight;
+      sumB += data[idx + 2]! * weight;
+      sumW += weight;
+    }
+  }
+  if (sumW <= WET_MIX_SAMPLE_EPSILON) return false;
+  out3[0] = sumR / sumW; out3[1] = sumG / sumW; out3[2] = sumB / sumW;
+  return true;
+}
+
+const SAMPLE_SCRATCH = new Float64Array(3);
+const KM7_DEPOSIT_SCRATCH = new Float64Array(3);
+let kmBridgePreloadTriggered = false;
+
 export function sampleWetMixDabAverage(
   data: Uint8ClampedArray,
   w: number,
@@ -216,40 +262,9 @@ export function sampleWetMixDabAverage(
   radiusPx: number,
   hardness: number,
 ): WetMixColor | null {
-  const R = Number.isFinite(radiusPx) && radiusPx > 0 ? radiusPx : 0;
-  if (R <= 0 || w <= 0 || h <= 0) return null;
-  if (!Number.isFinite(center.x) || !Number.isFinite(center.y)) return null;
-
-  const minX = clampInt(Math.floor(center.x - R), 0, w - 1);
-  const maxX = clampInt(Math.ceil(center.x + R), 0, w - 1);
-  const minY = clampInt(Math.floor(center.y - R), 0, h - 1);
-  const maxY = clampInt(Math.ceil(center.y + R), 0, h - 1);
-  if (minX > maxX || minY > maxY) return null;
-
-  let sumR = 0;
-  let sumG = 0;
-  let sumB = 0;
-  let sumW = 0;
-  for (let y = minY; y <= maxY; y++) {
-    for (let x = minX; x <= maxX; x++) {
-      // dab 루프의 픽셀마다 Math.hypot 를 호출하지 않도록 제곱거리로 먼저 잘라낸다.
-      const dx = x - center.x;
-      const dy = y - center.y;
-      if (dx * dx + dy * dy > R * R) continue;
-      const falloff = dodgeBurnBrushFalloff(Math.sqrt(dx * dx + dy * dy), R, hardness);
-      if (falloff <= 0) continue;
-      const idx = (y * w + x) * 4;
-      const a = data[idx + 3]!;
-      if (a === 0) continue; // 투명 — 보이지 않는 저장색(대개 검정)을 섞지 않는다.
-      const weight = falloff * (a / 255);
-      sumR += data[idx]! * weight;
-      sumG += data[idx + 1]! * weight;
-      sumB += data[idx + 2]! * weight;
-      sumW += weight;
-    }
-  }
-  if (sumW <= WET_MIX_SAMPLE_EPSILON) return null;
-  return { r: sumR / sumW, g: sumG / sumW, b: sumB / sumW };
+  return sampleWetMixDabAverageInto(data, w, h, center, radiusPx, hardness, SAMPLE_SCRATCH)
+    ? { r: SAMPLE_SCRATCH[0]!, g: SAMPLE_SCRATCH[1]!, b: SAMPLE_SCRATCH[2]! }
+    : null;
 }
 
 /**
@@ -294,20 +309,26 @@ export function applyWetMixDab(
   const maxY = clampInt(Math.ceil(center.y + R), 0, h - 1);
   if (minX > maxX || minY > maxY) return;
 
+  const rSq = R * R;
+  const edgeStart = R * clamp01(hardness);
+  const edgeStartSq = edgeStart * edgeStart;
+  const invSpan = 1 / Math.max(1e-6, R - edgeStart);
+
   for (let y = minY; y <= maxY; y++) {
-    for (let x = minX; x <= maxX; x++) {
-      // dab 루프의 픽셀마다 Math.hypot 를 호출하지 않도록 제곱거리로 먼저 잘라낸다.
+    const dy = y - center.y;
+    const dySq = dy * dy;
+    let idx = (y * w + minX) * 4;
+    for (let x = minX; x <= maxX; x++, idx += 4) {
       const dx = x - center.x;
-      const dy = y - center.y;
-      if (dx * dx + dy * dy > R * R) continue;
-      const falloff = dodgeBurnBrushFalloff(Math.sqrt(dx * dx + dy * dy), R, hardness);
+      const dSq = dx * dx + dySq;
+      if (dSq > rSq) continue;
+      const falloff = dSq <= edgeStartSq ? 1 : Math.max(0, 1 - (Math.sqrt(dSq) - edgeStart) * invSpan);
       if (falloff <= 0) continue;
       const modWeight = hasModulation
         ? evaluateWetMixBristleGrainWeight(x, y, center, R, modulation)
         : 1;
       const srcA = S * falloff * modWeight;
       if (srcA <= 0) continue;
-      const idx = (y * w + x) * 4;
       const destA = data[idx + 3]! / 255;
       const outA = srcA + destA * (1 - srcA);
       if (outA <= 0) continue;
@@ -495,6 +516,10 @@ export function wetMixStroke(
   let wellG = 0;
   let wellB = 0;
   let hasWell = false;
+  let cachedMixWellR = -1, cachedMixWellG = -1, cachedMixWellB = -1, cachedMixWet = -1;
+  let cachedMixOutR = 0, cachedMixOutG = 0, cachedMixOutB = 0;
+  const dabColor = { r: paintR, g: paintG, b: paintB };
+  const sampleOut = new Float64Array(3);
 
   for (let dabIndex = 0; dabIndex < resampled.length; dabIndex += 1) {
     const p = resampled[dabIndex]!;
@@ -506,17 +531,17 @@ export function wetMixStroke(
       speed: resampledSpeeds[dabIndex] ?? 0,
       family: spectralMix ? "oil" : "wash",
     });
-    const sampled = sampleWetMixDabAverage(data, w, h, p, safeRadius, hardness);
-    if (sampled !== null) {
+    if (sampleWetMixDabAverageInto(data, w, h, p, safeRadius, hardness, sampleOut)) {
+      const sR = sampleOut[0]!, sG = sampleOut[1]!, sB = sampleOut[2]!;
       if (!hasWell) {
-        wellR = sampled.r;
-        wellG = sampled.g;
-        wellB = sampled.b;
+        wellR = sR;
+        wellG = sG;
+        wellB = sB;
         hasWell = true;
       } else {
-        wellR += (sampled.r - wellR) * pickup;
-        wellG += (sampled.g - wellG) * pickup;
-        wellB += (sampled.b - wellB) * pickup;
+        wellR += (sR - wellR) * pickup;
+        wellG += (sG - wellG) * pickup;
+        wellB += (sB - wellB) * pickup;
       }
     }
     const dabWetness = wetnessJitter > 0
@@ -535,20 +560,24 @@ export function wetMixStroke(
           depG = km[1];
           depB = km[2];
         } else {
-          void preloadPhysicalMediaBridgeRuntime();
-          const mixed = mixKm7SpectralSrgb8({ r: paintR, g: paintG, b: paintB }, { r: wellR, g: wellG, b: wellB }, dabWetness);
-          depR = mixed.r;
-          depG = mixed.g;
-          depB = mixed.b;
+          if (!kmBridgePreloadTriggered) { kmBridgePreloadTriggered = true; void preloadPhysicalMediaBridgeRuntime(); }
+          mixKm7SpectralSrgb8Into(paintR, paintG, paintB, wellR, wellG, wellB, dabWetness, KM7_DEPOSIT_SCRATCH);
+          depR = KM7_DEPOSIT_SCRATCH[0]!;
+          depG = KM7_DEPOSIT_SCRATCH[1]!;
+          depB = KM7_DEPOSIT_SCRATCH[2]!;
         }
       } else if (spectralMix) {
-        const mixed = settings.spectralBands === 7
-          ? mixKm7SpectralSrgb8(
-              { r: paintR, g: paintG, b: paintB },
-              { r: wellR, g: wellG, b: wellB },
-              dabWetness,
-            )
-          : settings.spectralBands === 10
+        if (settings.spectralBands === 7) {
+          if (wellR === cachedMixWellR && wellG === cachedMixWellG && wellB === cachedMixWellB && dabWetness === cachedMixWet) {
+            depR = cachedMixOutR; depG = cachedMixOutG; depB = cachedMixOutB;
+          } else {
+            mixKm7SpectralSrgb8Into(paintR, paintG, paintB, wellR, wellG, wellB, dabWetness, KM7_DEPOSIT_SCRATCH);
+            depR = KM7_DEPOSIT_SCRATCH[0]!; depG = KM7_DEPOSIT_SCRATCH[1]!; depB = KM7_DEPOSIT_SCRATCH[2]!;
+            cachedMixWellR = wellR; cachedMixWellG = wellG; cachedMixWellB = wellB; cachedMixWet = dabWetness;
+            cachedMixOutR = depR; cachedMixOutG = depG; cachedMixOutB = depB;
+          }
+        } else {
+          const mixed = settings.spectralBands === 10
             ? mixStudioSpectralWgmSrgb8(
                 { r: paintR, g: paintG, b: paintB },
                 { r: wellR, g: wellG, b: wellB },
@@ -560,9 +589,10 @@ export function wetMixStroke(
                 { r: wellR, g: wellG, b: wellB },
                 dabWetness,
               );
-        depR = mixed.r;
-        depG = mixed.g;
-        depB = mixed.b;
+          depR = mixed.r;
+          depG = mixed.g;
+          depB = mixed.b;
+        }
       } else if (rybMix) {
         // RGB→RYB([1−g, 1−r, 1−b])는 Gossett–Chen 큐브의 역변환이 아니라 왕복하면 색이 바뀐다. 잠재 안료 경로처럼
         // RGB 선형 혼합에 "RYB 혼합 − 두 끝점 왕복값의 선형 혼합"만큼의 차이를 더해, 혼색율 0·1 과 같은 색끼리 섞기에서는
@@ -616,9 +646,10 @@ export function wetMixStroke(
           alphaThreshold01: settings.alphaThreshold,
         }).thresholdedAlpha
       : baseDabStrength;
+    dabColor.r = depR; dabColor.g = depG; dabColor.b = depB;
     applyWetMixDab(
       data, w, h, p,
-      { r: depR, g: depG, b: depB },
+      dabColor,
       safeRadius,
       hardness,
       dabStrength,

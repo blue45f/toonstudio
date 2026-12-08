@@ -10,7 +10,6 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 import { buildThreeCutRemixBlueprint } from "@/shared/lib/title-to-three-cut-remix-bridge";
-import { cn } from "@/shared/lib/utils";
 import {
   DEFAULT_WEBTOON_ONBOARDING_SELECTION, createStudioWebtoonOnboardingProfile,
   webtoonOnboardingProjectHref, webtoonOnboardingSelectionFromSearchParams,
@@ -18,7 +17,7 @@ import {
 } from "@/shared/lib/webtoon-production-onboarding";
 
 import {
-  STUDIO_AUXILIARY_WORKSPACE_OPTIONS, STUDIO_PROJECT_COLLABORATION_OPTIONS, STUDIO_PROJECT_PURPOSE_OPTIONS,
+  STUDIO_AUXILIARY_WORKSPACE_OPTIONS,
   studioProjectDefinitionFromSelection, studioProjectFormatDocumentTitle, studioProjectFormatProfile,
   studioProjectFormatTemplate, studioProjectFormatTemplateId,
   type StudioAuxiliaryWorkspaceOption, type StudioProjectFormatProfile,
@@ -31,6 +30,7 @@ import {
   studioCreateLaneForStartPoint, studioCreateLaneSpec, type StudioCreateLane,
 } from "../studio-create-lane";
 import { buildStudioModeLaunchHref, resolveStudioModeCreationPlan } from "../studio-mode-creation-plan";
+import { consumeEasyComicProHandoff } from "../easy-comic/easy-comic-director";
 import { publishSparkHandoffToFreshIdeas } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
 import { stagePendingStudioScriptSeed } from "../lettering/studio-pending-script-seed";
 import { createStudioProjectWithInitialDocument, reuseOrCreateStudioProjectWithInitialDocument } from "../studio-project-creation";
@@ -38,7 +38,7 @@ import { STUDIO_PROJECT_CREATE_TEMPLATES } from "../save-first/studio-project-cr
 import { ensureStudioSaveProfile } from "../save-first/studio-save-profile";
 import {
   CANVAS_DIMENSION_MAX, CANVAS_DIMENSION_MIN, CANVAS_HEIGHT_INPUT_ID, CANVAS_WIDTH_INPUT_ID,
-  COLLABORATION_ICONS, PROJECT_TITLE_INPUT_ID, hrefWithFormat, normalizedRequestedTemplate,
+  PROJECT_TITLE_INPUT_ID, hrefWithFormat, normalizedRequestedTemplate,
   onboardingStartPointFromProject, parseCanvasDimension, projectPurposeFromOnboarding,
   projectStartPointFromOnboarding, requestedAuxiliary, requestedCollaboration, requestedDpi,
   requestedFormat, requestedSizeOverride, requestedStartPoint, standaloneDocumentTitle, studioCreateStepTitle,
@@ -58,7 +58,7 @@ import { StudioCreateQuickPresetStrip, type StudioCreateQuickPreset } from "./St
 import { StudioCreateSourceNotices } from "./StudioCreateSourceNotices";
 import { StudioCreateReviewDetails } from "./StudioCreateReviewDetails";
 import { StudioJourneyStepBar } from "./StudioJourneyStepBar";
-import { StudioCreateFormatStep, StudioCreateStartStep, type StudioCreateStartChoice } from "./StudioCreateChoiceSteps";
+import { StudioCreateFormatStep, StudioCreatePurposeFieldsets, StudioCreateStartStep, type StudioCreateStartChoice } from "./StudioCreateChoiceSteps";
 import { StudioCreateStepActions, StudioCreateStepNavigation, StudioCreateStepPanel, StudioCreateStepScope } from "./StudioCreateStepFlow";
 import { useStudioCreateStepFlow } from "./useStudioCreateStepFlow";
 import { STUDIO_PROJECT_TITLE_MAX_LENGTH, normalizeStudioProjectTitleDraft } from "./studio-project-title";
@@ -367,6 +367,20 @@ export function StudioModeProjectCreatePage() {
           sourceTitleKo: `[3컷 리믹스] ${normalizedTitle} (${threeCutRemixBlueprint.primaryGenre})`, sourceContentKo: threeCutRemixBlueprint.panels.map((p) => `${p.index}컷 ${p.roleKo} (${p.cameraHintKo})`).join("\n"),
           recommendedCoreLensId: lensCfg.id, recommendedLensIndex: lensCfg.index, recommendedCutCount: 3, createdAtIso: new Date().toISOString(),
         });
+      } else if (searchParams.get("handoff") === "easy-comic") {
+        const easyHandoff = consumeEasyComicProHandoff();
+        if (easyHandoff) {
+          stagePendingStudioScriptSeed({
+            targetWorkId: result.document.id,
+            packetId: `easy-comic-${Date.now()}`,
+            sourceLabelKo: `쉬운 웹툰 인계 · ${easyHandoff.title}`,
+            scriptText: easyHandoff.scriptText,
+            cutCount: easyHandoff.cutCount,
+            dialogueCount: easyHandoff.dialogueCount,
+            locale: "ko",
+            cutCountOption: easyHandoff.cutCount <= 3 ? 3 : 4,
+          });
+        }
       }
 
       if (structuredWebtoon) {
@@ -637,61 +651,12 @@ export function StudioModeProjectCreatePage() {
             </fieldset>
 
             {!auxiliary ? (
-              <div className="mt-4 grid gap-4 border-t border-line pt-4 lg:grid-cols-2">
-                <fieldset>
-                  <legend className="text-xs font-semibold text-fg-2">{bt("제작 목적", "Production purpose")}</legend>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                    {STUDIO_PROJECT_PURPOSE_OPTIONS.map((option) => {
-                      const active = purpose === option.id;
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setPurpose(option.id)}
-                          className={cn(
-                            "rounded-xl border p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
-                            active ? "border-accent bg-accent-soft/45" : "border-line bg-panel/45 hover:bg-raised",
-                          )}
-                        >
-                          <strong className="block text-xs text-fg">{bt(option.titleKo, option.titleEn)}</strong>
-                          <span className="mt-1 block text-xs leading-5 text-fg-2">
-                            {bt(option.descriptionKo, option.descriptionEn)}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-
-                <fieldset>
-                  <legend className="text-xs font-semibold text-fg-2">{bt("작업 방식", "Collaboration")}</legend>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-3">
-                    {STUDIO_PROJECT_COLLABORATION_OPTIONS.map((option) => {
-                      const Icon = COLLABORATION_ICONS[option.id];
-                      const active = collaboration === option.id;
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setCollaboration(option.id)}
-                          className={cn(
-                            "rounded-xl border p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
-                            active ? "border-accent bg-accent-soft/45" : "border-line bg-panel/45 hover:bg-raised",
-                          )}
-                        >
-                          <Icon size={16} className={active ? "text-accent" : "text-fg-2"} aria-hidden="true" />
-                          <strong className="mt-2 block text-xs text-fg">{bt(option.titleKo, option.titleEn)}</strong>
-                          <span className="mt-1 line-clamp-2 block text-xs leading-5 text-fg-2">
-                            {bt(option.descriptionKo, option.descriptionEn)}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-              </div>
+              <StudioCreatePurposeFieldsets
+                purpose={purpose}
+                collaboration={collaboration}
+                onPurpose={setPurpose}
+                onCollaboration={setCollaboration}
+              />
             ) : (
               <p className="mt-4 rounded-xl bg-panel/60 px-3 py-2.5 text-xs leading-5 text-fg-2">
                 {bt(

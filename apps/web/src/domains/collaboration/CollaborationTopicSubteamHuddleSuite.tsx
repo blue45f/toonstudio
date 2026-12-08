@@ -42,18 +42,18 @@ export function CollaborationTopicSubteamHuddleSuite() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold tracking-wider text-fg-3 uppercase">
-            {bt("Slack + JANDI REA 내재화", "Slack + JANDI REA Internalized")}
+            {bt("토픽 폴더 · 직무 그룹 허들", "Topic Folders · Subteam Huddle")}
           </p>
           <h2 className="mt-1 text-base font-bold text-fg">
             {bt(
-              "회차별 토픽 폴더 · @subteam 캔버스 허들 · 준회원(외주) 읽음 확인 & 할일(Todo) 스위트",
-              "Episode Topic Folders · @subteam Canvas Huddle · Associate Read-Receipt & Todo Suite",
+              "회차별 토픽 폴더 · 직무 그룹 캔버스 허들 · 준회원(외주) 읽음 확인 & 할일 스위트",
+              "Episode Topic Folders · Subteam Canvas Huddle · Associate Read-Receipt & Todo Suite",
             )}
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-3">
             {bt(
-              "잔디(JANDI)의 회차·공정별 토픽 폴더 및 준회원(외주 어시스턴트) 타 토픽 열람 차단과 Slack의 @subteam 그룹 멘션·실시간 컷 허들(Huddle)을 통합해요.",
-              "Combines JANDI's episode/stage topic folders, associate guest scope isolation, and read-receipt tracking with Slack's @subteam mentions and live cut huddles.",
+              "회차·공정별 토픽 폴더 및 준회원(외주 어시스턴트) 타 토픽 열람 차단과 직무 그룹 멘션·실시간 컷 화면 공유 허들을 한 화면에서 통합 관리해요.",
+              "Combines episode/stage topic folders, associate guest scope isolation, and read-receipt tracking with subteam mentions and live cut huddles.",
             )}
           </p>
         </div>
@@ -128,10 +128,10 @@ export function CollaborationTopicSubteamHuddleSuite() {
           <thead className="sticky top-0 z-10 bg-raised text-fg-2">
             <tr>
               <th scope="col" className="border-b border-line px-3 py-2.5 font-semibold">
-                {bt("토픽 폴더 & 채널명 (JANDI)", "Topic Folder & Channel")}
+                {bt("토픽 폴더 · 채널명", "Topic Folder & Channel")}
               </th>
               <th scope="col" className="border-b border-line px-3 py-2.5 font-semibold">
-                {bt("@subteam 호출 그룹 (Slack)", "@subteam Handle")}
+                {bt("직무 그룹 호출", "Subteam Handle")}
               </th>
               <th scope="col" className="border-b border-line px-3 py-2.5 font-semibold">
                 {bt("준회원(외주) 접근 권한", "Associate Access Scope")}
@@ -224,7 +224,7 @@ export function CollaborationTopicSubteamHuddleSuite() {
         </table>
       </div>
 
-      {/* Slack 캔버스 허들(Huddle) 컷 전환 폼 (modern-web-guidance: forms) */}
+      {/* 실시간 캔버스 허들 컷 전환 폼 */}
       <form
         onSubmit={handleLaunchHuddleSubmit}
         className="mt-4 rounded-xl border border-line bg-card p-3.5 text-xs"

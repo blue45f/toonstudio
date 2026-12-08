@@ -492,4 +492,30 @@ describe("StudioDrawingAppBar", () => {
     );
     expect(screen.getByTestId("drawing-appbar-sync-status").textContent).toContain("연결 복구 후 재시도");
   });
+
+  it("내 화풍 버튼 클릭 시 지연 모달로 StudioPersonalStyleQuickHub를 열고 Escape로 닫아 포커스를 복원한다", async () => {
+    const session = createMockSession({
+      title: "7화 화풍 테스트",
+      activeCatalogBrush: { id: "g-pen", name: "수묵 G펜", sourcePresetId: undefined, sourcePresetName: undefined },
+    });
+    renderAppBar(session);
+
+    const toggle = screen.getByTestId("drawing-appbar-personal-style-toggle");
+    expect(toggle.className).toContain("min-h-11");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("personal-style-quick-hub-dialog")).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const dialog = await screen.findByTestId("personal-style-quick-hub-dialog", undefined, { timeout: 10_000 });
+    const hub = await screen.findByTestId("personal-style-quick-hub", undefined, { timeout: 10_000 });
+    expect(dialog.contains(hub)).toBe(true);
+    expect(hub.textContent).toContain("7화 화풍 테스트");
+    expect(hub.textContent).toContain("수묵 G펜");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("personal-style-quick-hub-dialog")).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+  });
 });

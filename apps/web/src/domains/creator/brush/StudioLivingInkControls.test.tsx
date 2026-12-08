@@ -77,11 +77,11 @@ describe("StudioLivingInkControls", () => {
       "수채 번짐 건조 속도",
       "수채 번짐 색상 분리",
       "수채 번짐 브러시 안료",
-      "수채 번짐 모세관 확산",
-      "수채 번짐 소용돌이",
+      "수채 번짐 종이 결 스며듦",
+      "수채 번짐 물결 퍼짐",
       "수채 번짐 가장자리 암화",
       "수채 번짐 젖은 광택",
-      "수채 번짐 광학 밀도",
+      "수채 번짐 물감 겹침 진하기",
     ] as const) {
       const slider = screen.getByRole("slider", { name: label });
       expect(slider.hasAttribute("disabled")).toBe(false);

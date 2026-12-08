@@ -114,11 +114,11 @@ const UX_TABS: readonly { readonly id: StudioCspUnifiedUxTabId; readonly labelKo
   { id: "color_palettes", labelKo: "중간색·근사색·색 혼합 팔레트" },
   { id: "brush_3d_hand", labelKo: "브러시 모양(.bfps)·3D 핸드 셋업" },
   { id: "icc_audio_ailia", labelKo: "ICC CMYK 프루프·립싱크·선화 틈새" },
-  { id: "pwui_bento_3d_toon", labelKo: "PW* 디자인 시스템·벤토 런처·3D 툰(.fto)" },
-  { id: "cs3o_foil_shortcuts_wkbridge", labelKo: ".cs3o 두상·금박(Foil) 셰이더·단축키(870/258)·WKBridge" },
-  { id: "lippreview_scan_skshaper_filters", labelKo: "QuickLook(.clip)·TGTos(.tos)·scan.app·SkShaper·32필터" },
-  { id: "tgcxs_certmdul_mobile_companion", labelKo: "TGCxs(.cxs/벡터교차)·CertMdul(ICC PCS)·컴패니언·AI교란" },
-  { id: "urml_puppet_story_anim_roku", labelKo: "URML*·퍼핏변형·레이어콤프·2D애니·.cmc제본·듀얼브러시·PWRokuLib" },
+  { id: "pwui_bento_3d_toon", labelKo: "위젯 레이아웃·퀵 런처·3D 툰(.fto)" },
+  { id: "cs3o_foil_shortcuts_wkbridge", labelKo: "3D 두상·금박 셰이더·단축키(870/258)·소재 연결" },
+  { id: "lippreview_scan_skshaper_filters", labelKo: "파일 미리보기·스캔 선화·세로조판·32종 필터" },
+  { id: "tgcxs_certmdul_mobile_companion", labelKo: "벡터 교차 자르기·색관리 파이프라인·모바일 보조" },
+  { id: "urml_puppet_story_anim_roku", labelKo: "손 관절 캡처·퍼핏 변형·레이어 컴프·셀 애니" },
 ] as const;
 
 const WORKSPACE_PRESETS: readonly {
@@ -126,10 +126,10 @@ const WORKSPACE_PRESETS: readonly {
   readonly labelKo: string;
   readonly badgeKo: string;
 }[] = [
-  { id: "presetMac_1_illustration", labelKo: "일러스트 (presetMac_1.spws)", badgeKo: "스튜디오 28팔레트" },
-  { id: "presetMac_2_comic", labelKo: "코믹·웹툰 (presetMac_2.spws)", badgeKo: "만화·톤·페이지 특화" },
-  { id: "presetMac_3_category", labelKo: "카테고리별 도킹 (presetMac_3.spws)", badgeKo: "다열 탭 도크" },
-  { id: "ux_simple_mode", labelKo: "심플 모드 UX (UXEditImageTool.todb)", badgeKo: "136노드·40다이얼로그" },
+  { id: "presetMac_1_illustration", labelKo: "일러스트 기본 도크", badgeKo: "28팔레트 레이아웃" },
+  { id: "presetMac_2_comic", labelKo: "코믹·웹툰 도크", badgeKo: "만화·톤·페이지 특화" },
+  { id: "presetMac_3_category", labelKo: "카테고리별 도킹", badgeKo: "다열 탭 도크" },
+  { id: "ux_simple_mode", labelKo: "심플 모드 레이아웃", badgeKo: "간소화 도구·40창" },
 ] as const;
 
 const FINGER_GROUPS: readonly { readonly id: CspHandFingerGroup; readonly labelKo: string }[] = [
@@ -342,17 +342,17 @@ export function StudioClipStudioUnifiedUxPanel({
 
   return (
     <section
-      aria-label="클립스튜디오 통합 UI/UX 워크스페이스 및 팔레트 도크"
+      aria-label="통합 드로잉 작업실 도크 및 팔레트"
       style={{ colorScheme: themeMode }}
       className="flex flex-col gap-3 rounded-lg border border-line bg-card p-3 text-xs text-fg"
     >
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
         <div>
           <h2 className="text-sm font-semibold">
-            클립스튜디오 5.1.5 통합 UI/UX 도크 &amp; PW* 디자인 시스템 허브
+            통합 드로잉 작업실 도크 &amp; 위젯 허브
           </h2>
           <p className="text-xs text-fg-2">
-            .spws 28팔레트 · 21커맨드바 · .tomd 수식키 · PW* 27위젯(742DEA58 507다이얼로그) · MENUv3 벤토 · .fto 5폰트 · PWGL 3D툰
+            작업실 28팔레트 · 21커맨드바 · 수식키 · 27위젯 레이아웃 · 퀵 런처 · 5종 만화 서체 · 3D 툰 셰이딩
           </p>
         </div>
         <div className="flex items-center gap-1.5">
@@ -371,7 +371,7 @@ export function StudioClipStudioUnifiedUxPanel({
 
       <div
         role="tablist"
-        aria-label="클립스튜디오 통합 UX 카테고리 탭"
+        aria-label="통합 작업실 도크 카테고리 탭"
         className="flex flex-wrap gap-1 border-b border-line pb-2"
       >
         {UX_TABS.map((tab) => {

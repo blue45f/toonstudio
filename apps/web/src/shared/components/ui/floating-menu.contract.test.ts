@@ -84,7 +84,8 @@ describe("floating menu design contracts", () => {
     expect(sitewideCss).toContain("calc(var(--site-beta-open-wide-bottom) + var(--beta-open-compact-height, 0px) + 0.75rem)");
     // 스튜디오 베타 확인은 맨 아래 줄을 쓰므로 좁은 태블릿에서 ⚙ 행과 폭이 닿지 않게 줄인다.
     // 기준은 호스트 폭(100%)이다. 100vw 는 스크롤바 거터까지 넣어 768px에서 가로 넘침을 만든다.
-    expect(sitewideCss).toContain("width: min(25rem, calc(100% - 19rem));");
+    expect(sitewideCss).toContain("width: min(25rem, calc(100% - 17.5rem));");
+    expect(sitewideCss).toContain("max-width: min(25rem, calc(100% - 17.5rem));");
     expect(sitewideCss).not.toContain("calc(100vw - 19rem)");
     // 가입 버튼 줄을 가리던 6.25rem 높이 제한·내부 스크롤을 다시 쓰지 않는다.
     const betaRules = [...sitewideCss.matchAll(/\[data-beta-open-prompt="engaged"\][^{]*\{([^}]*)\}/gu)]

@@ -16,6 +16,14 @@
  */
 
 /** opfs-sahpool VFS 메타데이터+DB 파일이 사는 OPFS 루트 디렉터리. */
+import {
+  getLastStudioSqliteRecoveryReceipt,
+  quarantineCorruptStudioSqliteImage,
+  STUDIO_SQLITE_OPFS_QUARANTINE_DIRECTORY,
+  wipeOpfsDirectoryTargets,
+  type StudioSqliteQuarantineReceipt,
+} from "./studio-sqlite-quarantine";
+
 export const STUDIO_SQLITE_OPFS_DIRECTORY = "toonstudio-studio-sqlite";
 
 /**
@@ -23,6 +31,12 @@ export const STUDIO_SQLITE_OPFS_DIRECTORY = "toonstudio-studio-sqlite";
  * Native `removeEntry` cannot delete a locked sahpool tree (`NoModificationAllowedError`).
  */
 export const STUDIO_SQLITE_OPFS_RECOVERY_DIRECTORY = "toonstudio-studio-sqlite-r1";
+export {
+  getLastStudioSqliteRecoveryReceipt,
+  quarantineCorruptStudioSqliteImage,
+  STUDIO_SQLITE_OPFS_QUARANTINE_DIRECTORY,
+  type StudioSqliteQuarantineReceipt,
+};
 
 /** VFS name used only with {@link STUDIO_SQLITE_OPFS_RECOVERY_DIRECTORY}. */
 export const STUDIO_SQLITE_SAHPOOL_RECOVERY_VFS_NAME = "opfs-sahpool-r1";
@@ -60,6 +74,7 @@ export interface StudioSqlitePoolUtilHandle {
   OpfsSAHPoolDb: new (filename: string) => StudioSqliteDatabaseHandle;
   wipeFiles?: () => Promise<void>;
   unlink?: (filename: string) => boolean;
+  exportFile?: (filename: string) => Uint8Array;
 }
 
 export interface StudioSqliteApiHandle {
@@ -130,29 +145,10 @@ const STUDIO_SQLITE_OPFS_WIPE_TARGETS = Object.freeze([
  * reset through {@link StudioSqlitePoolUtilHandle.wipeFiles} or a sibling directory.
  */
 export async function wipeStudioSqliteOpfsDirectory(): Promise<boolean> {
-  const storage = (
-    globalThis as {
-      navigator?: { storage?: { getDirectory?: () => Promise<FileSystemDirectoryHandle> } };
-    }
-  ).navigator?.storage;
-  if (typeof storage?.getDirectory !== "function") return false;
-  try {
-    const root = await storage.getDirectory();
-    let removed = false;
-    for (const name of STUDIO_SQLITE_OPFS_WIPE_TARGETS) {
-      try {
-        await root.removeEntry(name, { recursive: true });
-        removed = true;
-      } catch (error) {
-        if (isStudioOpfsNotFound(error) || isStudioOpfsModificationLocked(error)) continue;
-        throw error;
-      }
-    }
-    return removed;
-  } catch (error) {
-    if (isStudioOpfsNotFound(error) || isStudioOpfsModificationLocked(error)) return false;
-    throw error;
-  }
+  return wipeOpfsDirectoryTargets(
+    STUDIO_SQLITE_OPFS_WIPE_TARGETS,
+    (error) => isStudioOpfsNotFound(error) || isStudioOpfsModificationLocked(error),
+  );
 }
 
 export interface StudioLocalDatabaseMigration {
@@ -2376,6 +2372,7 @@ async function recoverCorruptStudioSqliteImage(
   api: StudioSqliteApiHandle,
   pool: StudioSqlitePoolUtilHandle | undefined,
 ): Promise<StudioSqliteDatabaseHandle> {
+  await quarantineCorruptStudioSqliteImage(pool, "open-corrupt-recovery");
   if (pool && typeof pool.wipeFiles === "function") {
     try {
       await pool.wipeFiles();

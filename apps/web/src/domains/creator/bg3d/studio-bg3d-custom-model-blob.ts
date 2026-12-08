@@ -3,9 +3,8 @@
 
 import * as THREE from "three";
 
-import {
-  loadStudioBg3dModelByFormat,
-  type StudioBg3dModelFormat as StudioBg3dUnifiedModelFormat,
+import type {
+  StudioBg3dModelFormat as StudioBg3dUnifiedModelFormat,
 } from "./studio-bg3d-model-loader";
 
 import { restoreStudioBg3dPrimitiveEditDepthBias } from "./studio-bg3d-primitive-edit-material-runtime";
@@ -62,6 +61,7 @@ export async function loadBg3dCustomModelFromBlob(
   // 모델에서는 결과가 같고, .gltf의 외부 상대 참조는 애초에 blob: URL로도 해석할 수
   // 없었으므로 보존 범위에 들지 않는다.
   const data = await blob.arrayBuffer();
+  const { loadStudioBg3dModelByFormat } = await import("./studio-bg3d-model-loader");
   const root = await loadStudioBg3dModelByFormat({ data, format: format as StudioBg3dUnifiedModelFormat });
   if (format === "obj") {
     applyBg3dFallbackMaterial(root);

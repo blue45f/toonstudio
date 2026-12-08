@@ -4,11 +4,13 @@
  */
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { r44CreatorStatusText } from "./r44-cat1-status-i18n";
-import { Check, RotateCcw, Compass, Trash2, Waypoints, X } from "lucide-react";
+import { Check, Lock, RotateCcw, RotateCw, Compass, Trash2, Unlock, Waypoints, X } from "lucide-react";
 import { useId, useState } from "react";
 
 import { StudioToggleChip } from "./studio-panel-ui";
 import { MAX_PUPPET_PINS, type PuppetPin } from "./studio-puppet-warp";
+import { StudioPuppetWarpMiniDiagram } from "./csp-puppet-warp/StudioPuppetWarpMiniDiagram";
+import { PUPPET_WARP_PRESETS, type PuppetWarpPresetId } from "./csp-puppet-warp/puppet-warp-mls-engine";
 
 import type { ReactElement } from "react";
 
@@ -36,6 +38,10 @@ export type StudioPuppetWarpPanelProps = {
   onApply: () => void;
   /** 취소 — 핀 전부 버리고 모드 종료(굽기 없음). */
   onCancel: () => void;
+  selectedLayerCount?: number;
+  onTogglePinLock?: (id: string) => void;
+  onRotatePin?: (id: string, deltaDeg: number) => void;
+  onApplyPreset?: (presetId: PuppetWarpPresetId, presetPins: PuppetPin[]) => void;
 };
 
 export function StudioPuppetWarpPanel({
@@ -49,6 +55,10 @@ export function StudioPuppetWarpPanel({
   onResetPositions,
   onApply,
   onCancel,
+  selectedLayerCount = 1,
+  onTogglePinLock,
+  onRotatePin,
+  onApplyPreset,
 }: StudioPuppetWarpPanelProps): ReactElement {
   const statusId = useId();
   const [editorMode, setEditorMode] = useState<StudioPuppetWarpEditorMode>(initialMode);
@@ -83,6 +93,11 @@ export function StudioPuppetWarpPanel({
           <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
             핀 {pins.length}/{MAX_PUPPET_PINS}
           </span>
+          {selectedLayerCount > 1 ? (
+            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-accent">
+              다중 {selectedLayerCount}레이어
+            </span>
+          ) : null}
         </p>
         <StudioToggleChip
           active={active}
@@ -133,6 +148,7 @@ export function StudioPuppetWarpPanel({
 
       {active ? (
         <>
+          <StudioPuppetWarpMiniDiagram pins={pins} selectedLayerCount={selectedLayerCount} />
           {editorMode === "simple" ? (
             <ol className="grid grid-cols-3 gap-1 rounded-xl bg-panel/60 p-2 text-center text-xs text-fg-2">
               <li className={cn("rounded-lg px-1 py-1", pins.length === 0 && "bg-accent-soft font-bold text-accent")}>
@@ -145,6 +161,30 @@ export function StudioPuppetWarpPanel({
                 3. 적용 확정
               </li>
             </ol>
+          ) : null}
+
+          {editorMode === "pro" && onApplyPreset ? (
+            <div className="space-y-1">
+              <span className="text-[11px] font-medium text-fg-3">포즈 프리셋</span>
+              <div className="grid grid-cols-2 gap-1">
+                {PUPPET_WARP_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    disabled={busy}
+                    title={preset.descriptionKo}
+                    onClick={() => {
+                      void import("./csp-puppet-warp/studio-multi-layer-puppet-warp").then(({ createPresetPuppetPins }) =>
+                        onApplyPreset(preset.id, createPresetPuppetPins(preset.id)),
+                      );
+                    }}
+                    className="min-h-8 rounded-lg border border-line bg-panel/60 px-2 py-1 text-left text-[11px] font-medium text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45"
+                  >
+                    {preset.nameKo}
+                  </button>
+                ))}
+              </div>
+            </div>
           ) : null}
 
           {pins.length === 0 ? (
@@ -176,6 +216,38 @@ export function StudioPuppetWarpPanel({
                           ? "이동됨"
                           : "원본 위치"}
                     </span>
+                    {editorMode === "pro" && (p.locked || Math.round(p.rotationDeg ?? 0) !== 0) ? (
+                      <span className="shrink-0 rounded bg-raised px-1 py-0.5 text-[10px] font-medium tabular-nums text-fg-3">
+                        {p.locked ? "고정" : `${Math.round(p.rotationDeg ?? 0)}°`}
+                      </span>
+                    ) : null}
+                    {editorMode === "pro" && onTogglePinLock ? (
+                      <button
+                        type="button"
+                        aria-label={p.locked ? `핀 ${index + 1} 잠금 해제` : `핀 ${index + 1} 위치 고정`}
+                        title={p.locked ? "핀 위치 고정 해제" : "핀 위치 고정"}
+                        disabled={busy}
+                        onClick={() => onTogglePinLock(p.id)}
+                        className={cn(
+                          "grid size-8 shrink-0 place-items-center rounded-lg border border-line text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-45",
+                          p.locked && "border-accent/50 bg-accent-soft text-accent",
+                        )}
+                      >
+                        {p.locked ? <Lock className="size-3.5" aria-hidden /> : <Unlock className="size-3.5" aria-hidden />}
+                      </button>
+                    ) : null}
+                    {editorMode === "pro" && onRotatePin ? (
+                      <button
+                        type="button"
+                        aria-label={`핀 ${index + 1} 회전 (+15도)`}
+                        title="핀 회전 (+15°)"
+                        disabled={busy || p.locked}
+                        onClick={() => onRotatePin(p.id, 15)}
+                        className="grid size-8 shrink-0 place-items-center rounded-lg border border-line text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-45"
+                      >
+                        <RotateCw className="size-3.5" aria-hidden />
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       aria-label={`핀 ${index + 1} 삭제`}

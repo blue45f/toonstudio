@@ -1,9 +1,14 @@
 import {
   Check, CircleDot, CornerDownRight, Droplets, Eye, EyeOff,
-  Grid2X2, GripVertical, Lock, LockOpen, MoreHorizontal, ScanLine,
+  GripVertical, HelpCircle, Lock, LockOpen, MoreHorizontal,
 } from "lucide-react";
 import { memo, useRef, useState } from "react";
 
+import {
+  LayerAlphaLockIcon,
+  LayerClipMaskIcon,
+  LayerReferenceIcon,
+} from "../components/StudioDrawingConceptIcons";
 import { StudioInlineScrubber } from "../StudioInlineScrubber";
 import {
   evaluateLayerRowTrioToggle,
@@ -266,6 +271,7 @@ export const StudioLayerNavigatorItemRow = memo(
     // gesture at once. The draft is kept because a rejected preview (locked page, save in flight)
     // never comes back as `item.opacity`, and the row must still track the pointer.
     const [opacityDraft, setOpacityDraft] = useState<number | null>(null);
+    const [trioGuideOpen, setTrioGuideOpen] = useState(false);
     const [gestureFeedback, setGestureFeedback] = useState<string | null>(null);
     const flashGesture = (msg: string) => { setGestureFeedback(msg); globalThis.setTimeout(() => setGestureFeedback((cur) => (cur === msg ? null : cur)), 1300); };
     const opacityPercent = opacityDraft ?? committedOpacityPercent;
@@ -328,23 +334,23 @@ export const StudioLayerNavigatorItemRow = memo(
       ? ([
           stableHandlers.onToggleItemClipBelow && {
             flag: "clippingMask" as const, active: item.clipBelow === true, disabled: trioDisabled || !canClipBelow,
-            label: "클리핑", icon: CornerDownRight, iconActiveClass: "text-fg",
-            ariaLabel: `${item.label} 아래 레이어 모양 안에서만 그리기${item.clipBelow ? " 해제" : ""} (클리핑 마스크)`,
+            label: "클리핑", icon: LayerClipMaskIcon, iconActiveClass: "text-fg",
+            ariaLabel: `${item.label} 아래 모양에 가두기${item.clipBelow ? " 해제" : ""} (클리핑 마스크)`,
             title: canClipBelow
-              ? "아래 레이어 모양 안에서만 그리기 (클리핑 마스크)"
-              : "맨 아래 레이어에는 아래 레이어 기준 클리핑을 적용할 수 없어요",
+              ? "클리핑: 아래 레이어의 그림 모양 안에만 얹혀 보여요"
+              : "맨 아래 레이어는 아래 기준 레이어가 없어 클리핑할 수 없어요",
           },
           stableHandlers.onToggleItemAlphaLock && {
             flag: "alphaLock" as const, active: item.alphaLocked === true, disabled: trioDisabled,
-            label: "알파 잠금", icon: Grid2X2, iconActiveClass: "text-accent",
-            ariaLabel: `${item.label} 선 밖으로 안 번지게 잠그기${item.alphaLocked ? " 해제" : ""} (알파 잠금)`,
-            title: "선 밖으로 안 번지게 잠그기 (알파 잠금 · 투명 픽셀 보호)",
+            label: "알파 잠금", icon: LayerAlphaLockIcon, iconActiveClass: "text-accent",
+            ariaLabel: `${item.label} 칠한 안쪽만 잠금${item.alphaLocked ? " 해제" : ""} (알파 잠금)`,
+            title: "알파 잠금: 이미 칠한 선·면 안쪽에만 덧칠되고 투명 바깥은 보호돼요",
           },
           stableHandlers.onToggleItemReference && {
             flag: "reference" as const, active: item.fillReference === true, disabled: trioDisabled,
-            label: "참조", icon: ScanLine, iconActiveClass: "text-cool",
-            ariaLabel: `${item.label} 채우기·자동 명암 기준 선화로 쓰기${item.fillReference ? " 해제" : ""} (참조 레이어)`,
-            title: "채우기·자동 명암 기준 선화로 쓰기 (참조 레이어 · 문서 내 1개)",
+            label: "참조", icon: LayerReferenceIcon, iconActiveClass: "text-cool",
+            ariaLabel: `${item.label} 채우기 경계 기준${item.fillReference ? " 해제" : ""} (참조 레이어)`,
+            title: "참조: 다른 레이어에서 채우기·자동 명암 시 경계선 기준으로 삼아요",
           },
         ] as const).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
       : [];
@@ -671,109 +677,59 @@ export const StudioLayerNavigatorItemRow = memo(
               >
                 <span aria-hidden>{opacityPercent}</span>
               </StudioInlineScrubber>
-              <button
-                type="button"
-                tabIndex={-1}
-                data-layer-row-control
-                data-studio-layer-row-action="menu"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  stableHandlers.onOpenItemActionMenu(event, item.id);
-                }}
-                aria-haspopup="dialog"
-                aria-expanded={actionOpen}
-                aria-controls={actionPopoverId}
-                className={cn(
-                  "grid size-8 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:bg-raised hover:text-fg",
-                  STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
-                  STUDIO_LAYER_NAVIGATOR_FOCUS_RING
-                )}
-                aria-label={`${item.label} 레이어 작업`}
+              <button type="button" tabIndex={-1} data-layer-row-control data-studio-layer-row-action="menu" onClick={(event) => { event.stopPropagation(); stableHandlers.onOpenItemActionMenu(event, item.id); }} aria-haspopup="dialog" aria-expanded={actionOpen} aria-controls={actionPopoverId} aria-label={`${item.label} 레이어 작업`}
+                className={cn("grid size-8 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:bg-raised hover:text-fg", STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
               >
                 <MoreHorizontal size={15} />
               </button>
             </span>
           </div>
           {showAuxBar ? (
-            <div
-              data-studio-layer-trio-bar="true"
-              className="flex min-w-0 flex-wrap items-center gap-1 border-t border-line/40 pt-1"
-            >
+            <div data-studio-layer-trio-bar="true" className="flex min-w-0 flex-wrap items-center gap-1 border-t border-line/40 pt-1">
               {trioEntries.length > 0 ? (
-                <span
-                  className="flex min-w-0 flex-wrap items-center gap-1"
-                  role="group"
-                  aria-label={`${item.label} 레이어 트리오`}
-                  data-studio-layer-trio-controls="true"
-                >
+                <span className="flex min-w-0 flex-wrap items-center gap-1" role="group" aria-label={`${item.label} 레이어 트리오`} data-studio-layer-trio-controls="true">
                   {trioEntries.map((entry) => {
                     const TrioIcon = entry.icon;
                     return (
-                      <button
-                        key={entry.flag}
-                        type="button"
-                        tabIndex={-1}
-                        data-layer-row-control
-                        data-studio-layer-trio-action={entry.flag}
-                        disabled={entry.disabled}
-                        aria-pressed={entry.active}
-                        aria-label={entry.ariaLabel}
-                        title={entry.title}
-                        onClick={(event) => { event.stopPropagation(); handleTrioToggle(entry.flag); }}
-                        onDoubleClick={(event) => event.stopPropagation()}
-                        className={cn(
-                          TRIO_BUTTON_BASE_CLASS,
-                          entry.active ? TRIO_BUTTON_ACTIVE_CLASSES[entry.flag] : TRIO_BUTTON_INACTIVE_CLASS,
-                          STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
-                          STUDIO_LAYER_NAVIGATOR_FOCUS_RING
-                        )}
+                      <button key={entry.flag} type="button" tabIndex={-1} data-layer-row-control data-studio-layer-trio-action={entry.flag} disabled={entry.disabled} aria-pressed={entry.active} aria-label={entry.ariaLabel} title={entry.title}
+                        onClick={(event) => { event.stopPropagation(); handleTrioToggle(entry.flag); }} onDoubleClick={(event) => event.stopPropagation()}
+                        className={cn(TRIO_BUTTON_BASE_CLASS, entry.active ? TRIO_BUTTON_ACTIVE_CLASSES[entry.flag] : TRIO_BUTTON_INACTIVE_CLASS, STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
                       >
-                        <TrioIcon size={12} aria-hidden className={entry.active ? entry.iconActiveClass : undefined} />
+                        <TrioIcon className={cn("size-3.5 shrink-0", entry.active ? entry.iconActiveClass : undefined)} />
                         <span>{entry.label}</span>
                       </button>
                     );
                   })}
+                  <button type="button" tabIndex={-1} data-layer-row-control aria-expanded={trioGuideOpen} aria-label="클리핑·알파 잠금·참조 차이 설명" title="세 가지 제한 모드 차이 보기"
+                    onClick={(event) => { event.stopPropagation(); setTrioGuideOpen((prev) => !prev); }} onDoubleClick={(event) => event.stopPropagation()}
+                    className={cn("inline-flex size-6 shrink-0 items-center justify-center rounded border border-line/70 bg-card text-fg-3 hover:bg-raised hover:text-fg", trioGuideOpen && "border-accent/50 bg-accent-soft/45 text-accent", STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
+                  >
+                    <HelpCircle size={12} aria-hidden />
+                  </button>
                 </span>
               ) : null}
               {showColorTintToggle ? (
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  data-studio-layer-color-tint-toggle="true"
-                  disabled={readOnly || effectivelyLocked || peerBlocked}
-                  aria-pressed={normalizedExpression?.layerColorTint.enabled === true}
-                  aria-label={normalizedExpression?.layerColorTint.enabled ? `${item.label} 레이어 컬러 끄기` : `${item.label} 레이어 컬러 켜기`}
-                  title="밑그림 파란선처럼 레이어 색으로 보기"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    const nextEnabled = !(normalizedExpression?.layerColorTint.enabled === true);
-                    setLocalLayerColorEnabled(nextEnabled);
-                    stableHandlers.onToggleItemLayerColorTint?.(item.id, nextEnabled);
-                  }}
+                <button type="button" tabIndex={-1} data-studio-layer-color-tint-toggle="true" disabled={readOnly || effectivelyLocked || peerBlocked}
+                  aria-pressed={normalizedExpression?.layerColorTint.enabled === true} aria-label={normalizedExpression?.layerColorTint.enabled ? `${item.label} 레이어 컬러 끄기` : `${item.label} 레이어 컬러 켜기`} title="밑그림 파란선처럼 레이어 색으로 보기"
+                  onClick={(event) => { event.stopPropagation(); const nextEnabled = !(normalizedExpression?.layerColorTint.enabled === true); setLocalLayerColorEnabled(nextEnabled); stableHandlers.onToggleItemLayerColorTint?.(item.id, nextEnabled); }}
                   onDoubleClick={(event) => event.stopPropagation()}
-                  className={cn(
-                    TRIO_BUTTON_BASE_CLASS,
-                    normalizedExpression?.layerColorTint.enabled ? TRIO_BUTTON_ACTIVE_CLASSES.colorTint : TRIO_BUTTON_INACTIVE_CLASS,
-                    STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
-                    STUDIO_LAYER_NAVIGATOR_FOCUS_RING
-                  )}
+                  className={cn(TRIO_BUTTON_BASE_CLASS, normalizedExpression?.layerColorTint.enabled ? TRIO_BUTTON_ACTIVE_CLASSES.colorTint : TRIO_BUTTON_INACTIVE_CLASS, STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
                 >
-                  <span
-                    aria-hidden
-                    className="size-2.5 shrink-0 rounded-full border border-current"
-                    style={previewSwatchRgb ? { backgroundColor: previewSwatchRgb } : undefined}
-                  />
+                  <span aria-hidden className="size-2.5 shrink-0 rounded-full border border-current" style={previewSwatchRgb ? { backgroundColor: previewSwatchRgb } : undefined} />
                   <span>컬러</span>
                 </button>
               ) : null}
               {gestureFeedback ? (
-                <span
-                  role="status"
-                  data-studio-layer-gesture-feedback="true"
-                  className="shrink-0 rounded-full border border-accent/45 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent transition-[transform,opacity] duration-150 motion-reduce:transition-none"
-                >
+                <span role="status" data-studio-layer-gesture-feedback="true" className="shrink-0 rounded-full border border-accent/45 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent transition-[transform,opacity] duration-150 motion-reduce:transition-none">
                   {gestureFeedback}
                 </span>
+              ) : null}
+              {trioGuideOpen ? (
+                <div role="note" className="mt-1 grid w-full grid-cols-1 gap-1 rounded-lg border border-line/80 bg-card px-2 py-1.5 text-[11px] text-fg-2 [word-break:keep-all]">
+                  <div className="flex items-center gap-1.5"><LayerClipMaskIcon className="size-3.5 shrink-0 text-fg" /><span><strong className="text-fg">클리핑</strong>: 아래 모양에 가두기 (새 레이어에 명암 얹기)</span></div>
+                  <div className="flex items-center gap-1.5"><LayerAlphaLockIcon className="size-3.5 shrink-0 text-accent" /><span><strong className="text-fg">알파 잠금</strong>: 칠한 안쪽만 잠금 (선 색 바꾸기)</span></div>
+                  <div className="flex items-center gap-1.5"><LayerReferenceIcon className="size-3.5 shrink-0 text-cool" /><span><strong className="text-fg">참조</strong>: 채우기 경계 기준 (선화 지정)</span></div>
+                </div>
               ) : null}
             </div>
           ) : null}

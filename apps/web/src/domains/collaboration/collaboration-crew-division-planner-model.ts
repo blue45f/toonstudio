@@ -1,11 +1,6 @@
 /**
- * Webtoon Weekly Episode Division-of-Labor Crew Simulator & Baton Planner Model
- *
- * Clean-room internalization of REA reverse-engineering evidence:
- * - Linear (`https://linear.app/`, AST `ev_1a0767916ccd345cf27bf77a2cd11acf76697f2eb9d006e04d6c05c3e7584be6`,
- *   routes `/plan`, `/build`, `/intake`, `/insights` — cycle capacity & bottleneck simulation)
- * - Kmong Enterprise (`https://kmong.com/`, AST `ev_2a801e736626b7d913f64e6c4a27d8e169a0784de4a11ed0052e3882a7ad907b`,
- *   routes `/enterprise/projects/new`, `/enterprise/simple-apply/gate` — modular crew outsourcing)
+ * Webtoon Weekly Episode Division-of-Labor Crew Simulator & Baton Planner Model.
+ * Simulates per-stage solo creator hours, parallel assistant delegation hours, and outsourcing budget.
  */
 
 export type CrewDivisionTrackKey =

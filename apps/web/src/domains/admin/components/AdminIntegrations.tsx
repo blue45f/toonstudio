@@ -14,6 +14,34 @@ interface RuntimeProvider {
   statusReason: string;
 }
 
+const PROVIDER_CATEGORY_LABELS: Readonly<Record<string, { ko: string; en: string }>> = {
+  ai: { ko: "AI 연동", en: "AI" },
+  automation: { ko: "자동화", en: "Automation" },
+  analytics: { ko: "통계·분석", en: "Analytics" },
+  auth: { ko: "인증·계정", en: "Auth" },
+  collab: { ko: "협업", en: "Collaboration" },
+  commerce: { ko: "상거래", en: "Commerce" },
+  community: { ko: "커뮤니티", en: "Community" },
+  email: { ko: "이메일", en: "Email" },
+  legal: { ko: "저작권·법무", en: "Legal" },
+  media: { ko: "미디어·생성", en: "Media" },
+  ops: { ko: "운영·인프라", en: "Operations" },
+  payment: { ko: "결제·정산", en: "Payments" },
+  publish: { ko: "연재·발행", en: "Publishing" },
+  publishing: { ko: "연재·발행", en: "Publishing" },
+  reference: { ko: "참고 자료", en: "Reference" },
+  resources: { ko: "창작 자료", en: "Resources" },
+  search: { ko: "검색", en: "Search" },
+  storage: { ko: "저장소", en: "Storage" },
+};
+
+function formatProviderCategory(category: string, ko: boolean): string {
+  const key = category.trim().toLowerCase();
+  const mapped = PROVIDER_CATEGORY_LABELS[key];
+  if (mapped) return ko ? mapped.ko : mapped.en;
+  return category.replace(/[-_]+/g, " ");
+}
+
 /** 상태 코드를 그대로 보여 주지 않고 운영자 언어로 바꾼다. */
 const PROVIDER_STATUS_LABELS: Record<RuntimeProvider["status"], { ko: string; en: string }> = {
   ready: { ko: "준비됨", en: "Ready" },
@@ -54,7 +82,7 @@ export function AdminIntegrations() {
     <section id="integrations" className="rounded-2xl border border-line bg-card p-5" aria-labelledby="admin-integrations-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-accent"><PlugZap size={14} aria-hidden /> Integration runtime</p>
+          <p className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.08em] text-accent"><PlugZap size={14} aria-hidden /> {ko ? "연동 운영 현황" : "Integration runtime"}</p>
           <h2 id="admin-integrations-title" className="mt-1 text-xl font-bold text-fg">{ko ? "외부 연동 운영 콘솔" : "External integration operations"}</h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
             {ko ? "공급자별 설정·승인·수동 처리 상태를 확인해요. 비밀 값은 이 화면과 API 응답에 포함되지 않아요." : "Inspect provider configuration, approval and manual handoff states. Secret values are never included in this response."}
@@ -84,14 +112,19 @@ export function AdminIntegrations() {
           </div>
           <div className="mt-5 overflow-x-auto rounded-xl border border-line">
             <table className="min-w-full text-left text-sm">
-              <thead className="bg-panel text-xs uppercase tracking-wide text-fg-3">
-                <tr><th scope="col" className="px-3 py-3">Provider</th><th scope="col" className="px-3 py-3">Category</th><th scope="col" className="px-3 py-3">Status</th><th scope="col" className="px-3 py-3">Reason</th></tr>
+              <thead className="bg-panel text-xs tracking-wide text-fg-3">
+                <tr>
+                  <th scope="col" className="px-3 py-3">{ko ? "공급자" : "Provider"}</th>
+                  <th scope="col" className="px-3 py-3">{ko ? "분류" : "Category"}</th>
+                  <th scope="col" className="px-3 py-3">{ko ? "상태" : "Status"}</th>
+                  <th scope="col" className="px-3 py-3">{ko ? "사유" : "Reason"}</th>
+                </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {runtime.providers.map((provider) => (
                   <tr key={provider.id}>
                     <td className="px-3 py-3 font-semibold text-fg">{provider.name}</td>
-                    <td className="px-3 py-3 text-fg-2">{provider.category}</td>
+                    <td className="px-3 py-3 text-fg-2">{formatProviderCategory(provider.category, ko)}</td>
                     <td className="px-3 py-3">
                       <span className={`rounded-full px-2 py-1 text-xs font-semibold ${provider.executable ? "bg-good/10 text-good" : "bg-warn/10 text-warn"}`}>
                         {PROVIDER_STATUS_LABELS[provider.status]

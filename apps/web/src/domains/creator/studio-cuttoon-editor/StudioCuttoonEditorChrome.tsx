@@ -510,7 +510,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
 
       <div data-studio-global-status-rail className={cn("relative shrink-0 px-2", mobileImmersive ? "max-h-[min(24dvh,10rem)] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" : "empty:hidden")}>
         {densityShowsStatusRail && (error || studioStatusNotice) ? (
-          <div className={cn("flex flex-col gap-1", !mobileImmersive && "absolute inset-x-2 top-0 z-[60]")}>
+          <div data-studio-global-status-messages className={cn("flex flex-col gap-1", !mobileImmersive && "absolute inset-x-2 top-0 z-[60]")}>
             {error ? (
               <div role="alert" className="my-0.5 flex flex-wrap items-start justify-between gap-2 rounded-lg border border-bad/40 bg-panel/95 px-2.5 py-1.5 text-xs text-bad shadow-md backdrop-blur-md">
                 <span className="min-w-0 flex-1 break-words">{error}</span>

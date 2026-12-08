@@ -407,19 +407,21 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
         toonStudioEvidence: {
           maturity: "partial",
           summary: bi(
-            "브라우저 내 3D 공간/포즈/카메라 컷 조립과 OpenCASCADE WASM(LGPL 동적 분리) 실험 도구를 제공하되, 풀 하이엔드 스컬프팅은 Blender 연동을 권장",
-            "Browser 3D staging, posing & shot cameras plus dynamically isolated OpenCASCADE WASM; recommends Blender round-trip for heavy sculpting",
+            "브라우저 내 3D 공간/포즈/카메라 컷 조립과 파라메트릭 스케치·수밀 GLB 3D 직출력 및 OpenCASCADE WASM(LGPL 동적 분리)을 제공하되, 10만 폴리곤 스컬프팅·STEP/IGES 교환은 Blender/OCCT 고도화 목표 유지",
+            "Browser 3D staging, posing & shot cameras plus parametric CAD watertight GLB export & isolated OpenCASCADE WASM; leaves 100k-poly sculpting & native STEP/IGES round-trip as Target",
           ),
           repoPaths: [
             "docs/legal/solo-founder-commercial-license-audit-20261122.md",
+            "apps/web/src/domains/creator/shapr3d-parametric-cad/StudioShapr3dCadPanel.tsx",
+            "apps/web/src/domains/creator/shapr3d-parametric-cad/parametric-cad-glb.ts",
             "apps/web/src/domains/creator/bg3d/StudioBg3dProductionPassPreflightPanel.tsx",
           ],
         },
         cells: {
           toonstudio: {
             status: "partial",
-            label: bi("웹툰 컷 조립 특화 (실험 포함)", "Webtoon staging (+ labs)"),
-            detail: bi("공간·포즈·샷 중심 · 하이엔드 스컬프팅은 Blender 호환", "Set/pose/shot focused; pairs with Blender via GLB"),
+            label: bi("웹툰 컷 조립 + CAD GLB", "Webtoon staging + CAD GLB"),
+            detail: bi("파라메트릭 GLB 출력 구현 · 10만 폴리곤 스컬핑·STEP는 목표", "Parametric GLB export shipped; heavy sculpting & STEP remain Target"),
           },
           csp: {
             status: "limited",

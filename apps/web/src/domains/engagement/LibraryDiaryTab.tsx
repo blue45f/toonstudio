@@ -327,7 +327,7 @@ function DiaryContent({ titlesById, ownerId, intent }: LibraryDiaryCatalog & {
       <section aria-label="감상 일기 목록">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="eyebrow text-accent">READING DIARY</p>
+            <p className="eyebrow text-accent">감상 일기</p>
             <h2 className="mt-1 text-xl font-bold text-fg">감상 일기 {diaryEntries.length}</h2>
           </div>
           <p className="hidden max-w-md text-right text-xs leading-5 text-fg-3 sm:block">기록은 내 서재 데이터와 따로 보관되고, 스포일러 메모는 공개 리스트에 들어가지 않아요.</p>

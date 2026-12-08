@@ -26,6 +26,11 @@ import {
 import { createPortal } from "react-dom";
 
 import {
+  PublicationAnalyticsChartVisual,
+  PublicationOperationsHeaderStrip,
+  PublicationScheduleTimelineVisual,
+} from "./review-export/PublishAndReviewVisualCards";
+import {
   computeStudioPublicationAnalytics,
   createEmptyStudioPublicationAnalyticsDocument,
   importStudioPublicationAnalyticsCsv,
@@ -206,43 +211,20 @@ interface CommittingTextFieldProps {
 }
 
 function CommittingTextField({
-  value,
-  onCommit,
-  label,
-  maxLength,
-  describedBy,
-  invalid = false,
-  multiline = false,
-  placeholder,
-  list,
+  value, onCommit, label, maxLength, describedBy, invalid = false, multiline = false, placeholder, list,
 }: CommittingTextFieldProps) {
   const [draft, setDraft] = useState(value);
-
   useEffect(() => setDraft(value), [value]);
-
   const shared = {
-    "aria-label": label,
-    "aria-describedby": describedBy,
-    "aria-invalid": invalid,
-    className: FIELD_CLASS,
-    maxLength,
+    "aria-label": label, "aria-describedby": describedBy, "aria-invalid": invalid, className: FIELD_CLASS, maxLength,
     onBlur: () => onCommit(draft),
-    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setDraft(event.target.value),
-    placeholder,
-    value: draft,
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(event.target.value),
+    placeholder, value: draft,
   };
-
   return multiline ? <textarea {...shared} rows={2} /> : <input {...shared} list={list} />;
 }
 
-function DiagnosticLedger({
-  result,
-  merge,
-}: {
-  result: StudioPublicationAnalyticsImportResult | null;
-  merge: StudioPublicationAnalyticsMergeResult | null;
-}) {
+function DiagnosticLedger({ result, merge }: { result: StudioPublicationAnalyticsImportResult | null; merge: StudioPublicationAnalyticsMergeResult | null }) {
   if (!result && !merge) return null;
   const diagnostics = [...(result?.diagnostics ?? []), ...(merge?.diagnostics ?? [])];
   return (
@@ -252,49 +234,27 @@ function DiagnosticLedger({
         <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
           {result && (
             <>
-              <span className="rounded-full border border-good/30 bg-good/10 px-2 py-0.5 text-good">
-                검증 통과 {formatCount(result.acceptedCount)}
-              </span>
-              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-fg-3">
-                제외 {formatCount(result.rejectedCount)}
-              </span>
+              <span className="rounded-full border border-good/30 bg-good/10 px-2 py-0.5 text-good">검증 통과 {formatCount(result.acceptedCount)}</span>
+              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-fg-3">제외 {formatCount(result.rejectedCount)}</span>
             </>
           )}
-          {merge && (
-            <span className="rounded-full border border-cool/30 bg-cool/10 px-2 py-0.5 text-cool">
-              저장 추가 {formatCount(merge.addedCount)} · 중복 {formatCount(merge.duplicateCount)}
-            </span>
-          )}
+          {merge && <span className="rounded-full border border-cool/30 bg-cool/10 px-2 py-0.5 text-cool">저장 추가 {formatCount(merge.addedCount)} · 중복 {formatCount(merge.duplicateCount)}</span>}
         </div>
       </div>
-      {result && (
-        <p className="mt-2 text-xs leading-relaxed text-fg-3">
-          입력 {formatCount(result.inputRowCount)}행 · 수식 중립화 {formatCount(result.formulaNeutralizedCount)}건
-          {result.limitsApplied ? " · 입력 한도 적용" : ""}
-        </p>
-      )}
+      {result && <p className="mt-2 text-xs leading-relaxed text-fg-3">입력 {formatCount(result.inputRowCount)}행 · 수식 중립화 {formatCount(result.formulaNeutralizedCount)}건{result.limitsApplied ? " · 입력 한도 적용" : ""}</p>}
       {diagnostics.length > 0 ? (
         <details className="mt-2" open={diagnostics.some(({ severity }) => severity === "error")}>
-          <summary className="cursor-pointer text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-            진단 {formatCount(diagnostics.length)}건 보기
-          </summary>
+          <summary className="cursor-pointer text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">진단 {formatCount(diagnostics.length)}건 보기</summary>
           <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto overscroll-contain pr-1">
             {diagnostics.map((diagnostic, index) => (
-              <li
-                key={`${diagnostic.code}-${diagnostic.row ?? "global"}-${index}`}
-                className={`rounded-lg border px-2.5 py-2 text-xs leading-relaxed ${diagnostic.severity === "error" ? "border-bad/30 bg-bad/10 text-bad" : "border-warn/30 bg-warn/10 text-warn"}`}
-              >
-                <span className="font-semibold">{diagnostic.code}</span>
-                {diagnostic.row ? ` · ${diagnostic.row}행` : ""}
-                {diagnostic.field ? ` · ${diagnostic.field}` : ""} — {diagnostic.message}
+              <li key={`${diagnostic.code}-${diagnostic.row ?? "global"}-${index}`} className={`rounded-lg border px-2.5 py-2 text-xs leading-relaxed ${diagnostic.severity === "error" ? "border-bad/30 bg-bad/10 text-bad" : "border-warn/30 bg-warn/10 text-warn"}`}>
+                <span className="font-semibold">{diagnostic.code}</span>{diagnostic.row ? ` · ${diagnostic.row}행` : ""}{diagnostic.field ? ` · ${diagnostic.field}` : ""} — {diagnostic.message}
               </li>
             ))}
           </ul>
         </details>
       ) : (
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-good">
-          <CheckCircle2 size={13} aria-hidden /> {frozenStatus2Text("studio.frozenStatus2.pubops.noDiagnostics", "추가 진단이 없어요.")}
-        </p>
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-good"><CheckCircle2 size={13} aria-hidden /> {frozenStatus2Text("studio.frozenStatus2.pubops.noDiagnostics", "추가 진단이 없어요.")}</p>
       )}
     </div>
   );
@@ -585,13 +545,7 @@ export function StudioPublicationOperationsPanel({
 
   const modal = (
     <div className="fixed inset-0 z-[80] p-2 text-fg sm:p-4">
-      <button
-        type="button"
-        aria-hidden="true"
-        tabIndex={-1}
-        onClick={onClose}
-        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.86)] backdrop-blur-sm"
-      />
+      <button type="button" aria-hidden="true" tabIndex={-1} onClick={onClose} className="absolute inset-0 cursor-default bg-scrim/85 backdrop-blur-sm" />
       <div
         ref={dialogRef}
         role="dialog"
@@ -599,69 +553,31 @@ export function StudioPublicationOperationsPanel({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className="relative mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_24px_80px_oklch(0.05_0.01_70/0.6)] outline-none"
+        className="relative mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl outline-none"
       >
         <header className="shrink-0 border-b border-line">
           <div className="flex items-start gap-3 px-4 py-3 sm:px-5 sm:py-4">
-            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-              <CalendarClock size={18} aria-hidden />
-            </span>
+            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><CalendarClock size={18} aria-hidden /></span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 id={titleId} className="text-base font-bold tracking-tight text-fg">
-                  게시 운영 대장
-                </h2>
-                <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">
-                  로컬 전용
-                </span>
+                <h2 id={titleId} className="text-base font-bold tracking-tight text-fg">게시 운영 대장</h2>
+                <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">로컬 전용</span>
               </div>
               <p id={descriptionId} className="mt-0.5 max-w-[72ch] text-xs leading-relaxed text-fg-3">
                 릴리스 시각을 점검하고, 직접 가져온 성과 기록을 비교해요. 외부 플랫폼 계정과 연결하거나 자동으로 게시하지는 않아요.
               </p>
             </div>
-            <button
-              ref={closeButtonRef}
-              type="button"
-              onClick={onClose}
-              aria-label="게시 운영 대장 닫기"
-              title="닫기 (Esc)"
-              className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
+            <button ref={closeButtonRef} type="button" onClick={onClose} aria-label="게시 운영 대장 닫기" title="닫기 (Esc)" className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               <X size={16} aria-hidden />
             </button>
           </div>
-          <div role="tablist" aria-label="게시 운영 보기" className="flex gap-1 px-4 sm:px-5">
-            <button
-              ref={scheduleTabRef}
-              id={scheduleTabId}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "schedule"}
-              aria-controls={schedulePanelId}
-              tabIndex={activeTab === "schedule" ? 0 : -1}
-              onClick={() => setActiveTab("schedule")}
-              onKeyDown={(event) => handleTabKeyDown(event, "schedule")}
-              className={`relative inline-flex min-h-10 items-center gap-1.5 px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                activeTab === "schedule" ? "text-accent" : "text-fg-3 hover:text-fg"
-              }`}
-            >
+          <PublicationOperationsHeaderStrip />
+          <div role="tablist" aria-label="게시 운영 보기" className="mt-1 flex gap-1 px-4 sm:px-5">
+            <button ref={scheduleTabRef} id={scheduleTabId} type="button" role="tab" aria-selected={activeTab === "schedule"} aria-controls={schedulePanelId} tabIndex={activeTab === "schedule" ? 0 : -1} onClick={() => setActiveTab("schedule")} onKeyDown={(event) => handleTabKeyDown(event, "schedule")} className={`relative inline-flex min-h-10 items-center gap-1.5 px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${activeTab === "schedule" ? "text-accent" : "text-fg-3 hover:text-fg"}`}>
               <CalendarClock size={14} aria-hidden /> 릴리스 일정
               {activeTab === "schedule" && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-accent" />}
             </button>
-            <button
-              ref={analyticsTabRef}
-              id={analyticsTabId}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "analytics"}
-              aria-controls={analyticsPanelId}
-              tabIndex={activeTab === "analytics" ? 0 : -1}
-              onClick={() => setActiveTab("analytics")}
-              onKeyDown={(event) => handleTabKeyDown(event, "analytics")}
-              className={`relative inline-flex min-h-10 items-center gap-1.5 px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                activeTab === "analytics" ? "text-accent" : "text-fg-3 hover:text-fg"
-              }`}
-            >
+            <button ref={analyticsTabRef} id={analyticsTabId} type="button" role="tab" aria-selected={activeTab === "analytics"} aria-controls={analyticsPanelId} tabIndex={activeTab === "analytics" ? 0 : -1} onClick={() => setActiveTab("analytics")} onKeyDown={(event) => handleTabKeyDown(event, "analytics")} className={`relative inline-flex min-h-10 items-center gap-1.5 px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${activeTab === "analytics" ? "text-accent" : "text-fg-3 hover:text-fg"}`}>
               <BarChart3 size={14} aria-hidden /> 성과 분석
               {activeTab === "analytics" && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-accent" />}
             </button>
@@ -707,10 +623,9 @@ export function StudioPublicationOperationsPanel({
                 <span className={`rounded-full border px-2 py-1 font-semibold ${validation.errorCount > 0 ? "border-bad/35 bg-bad/10 text-bad" : "border-good/35 bg-good/10 text-good"}`}>
                   오류 {formatCount(validation.errorCount)}
                 </span>
-                <span className="rounded-full border border-warn/35 bg-warn/10 px-2 py-1 font-semibold text-warn">
-                  경고 {formatCount(validation.warningCount)}
-                </span>
+                <span className="rounded-full border border-warn/35 bg-warn/10 px-2 py-1 font-semibold text-warn">경고 {formatCount(validation.warningCount)}</span>
               </div>
+              <PublicationScheduleTimelineVisual schedule={schedule} />
               {scheduleNotice && (
                 <p role="status" className={`mt-3 rounded-lg border px-3 py-2 text-xs leading-relaxed ${noticeClassName(scheduleNotice.tone)}`}>
                   {scheduleNotice.text}
@@ -917,6 +832,7 @@ export function StudioPublicationOperationsPanel({
               <section aria-labelledby="analytics-trend-title">
                 <div className="flex flex-wrap items-end justify-between gap-2"><div><h3 id="analytics-trend-title" className="text-sm font-bold text-fg">날짜별 흐름</h3><p className="mt-0.5 text-xs text-fg-3">첫 관측일과 마지막 관측일의 단순한 차이예요. 원인이나 성장률은 추론하지 않아요.</p></div>{insights.timeline.length > TIMELINE_DISPLAY_LIMIT && <span className="text-xs text-fg-3">최근 {TIMELINE_DISPLAY_LIMIT}/{formatCount(insights.timeline.length)}일 표시</span>}</div>
                 {insights.trend && <dl className="mt-3 grid gap-2 rounded-xl border border-line bg-card/25 p-3 sm:grid-cols-2 lg:grid-cols-4">{([ ["조회", insights.trend.metrics.views], ["좋아요", insights.trend.metrics.likes], ["댓글", insights.trend.metrics.comments], ["구독 증가", insights.trend.metrics.subscribersGained] ] as const).map(([label, delta]) => <div key={label}><dt className="text-xs text-fg-3">{label} · {insights.trend?.fromDate} → {insights.trend?.toDate}</dt><dd className={`mt-0.5 text-xs font-semibold ${delta.direction === "down" ? "text-bad" : delta.direction === "flat" ? "text-fg-2" : "text-good"}`}>{formatDelta(delta)}</dd></div>)}</dl>}
+                <PublicationAnalyticsChartVisual timeline={visibleTimeline} byDestination={insights.byDestination} />
                 {visibleTimeline.length === 0 ? <p className="mt-3 rounded-xl border border-dashed border-line bg-card/20 px-3 py-6 text-center text-xs text-fg-3">두 날짜 이상의 기록이 쌓이면 변화도 함께 보여 줘요.</p> : (
                   <div className="mt-3 overflow-x-auto rounded-xl border border-line"><table className="min-w-[42rem] w-full text-left text-xs"><caption className="sr-only">날짜별 분석 지표 합계</caption><thead className="bg-raised/70 text-xs text-fg-3"><tr><th className="px-3 py-2 font-semibold">날짜</th><th className="px-3 py-2 text-right font-semibold">기록</th><th className="px-3 py-2 text-right font-semibold">조회</th><th className="px-3 py-2 text-right font-semibold">좋아요</th><th className="px-3 py-2 text-right font-semibold">댓글</th><th className="px-3 py-2 text-right font-semibold">구독 증가</th><th className="px-3 py-2 font-semibold">수익</th></tr></thead><tbody className="divide-y divide-line bg-card/25">{visibleTimeline.map((point) => <tr key={point.date}><th className="px-3 py-2.5 font-display font-semibold tabular-nums text-fg">{point.date}</th><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.recordCount)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg">{formatCount(point.totals.views)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.totals.likes)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.totals.comments)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.totals.subscribersGained)}</td><td className="px-3 py-2.5 text-fg-2">{point.revenue.map(({ currency, total }) => formatRevenue(currency, total)).join(" · ") || "—"}</td></tr>)}</tbody></table></div>
                 )}

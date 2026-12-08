@@ -7,7 +7,7 @@ import { STUDIO_ADJUSTMENT_ENGINE_IDS } from "./contracts/studio-adjustment-engi
  */
 
 import { gradientMapFromFilterParams } from "./filter/studio-gradient-map-params";
-import { studioFilterCatalogEntry } from "./filter/studio-filter-catalog";
+import { studioFilterCatalogTitle } from "./filter/studio-filter-catalog-meta";
 import {
   STUDIO_FILTER_UNION_WAVE_KINDS,
   type StudioFilterUnionWaveKind,
@@ -581,7 +581,7 @@ export function normalizeStudioAdjustmentFilterOperations(
  * only for an engine the catalogue has not described yet.
  */
 export function studioAdjustmentEngineLabel(engine: StudioAdjustmentEngineId): string {
-  return studioFilterCatalogEntry(engine)?.title ?? engine;
+  return studioFilterCatalogTitle(engine) ?? engine;
 }
 
 export type StudioAdjustmentEntryFilterFields = {

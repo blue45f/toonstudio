@@ -1,0 +1,376 @@
+/**
+ * 10대 프로덕션 핫패스 공용 동기식 Rust WASM64/WASM32 가속 브리지 (`studio-wasm64-hotpath-accelerators`).
+ *
+ * - `wasm64-cached-runtime-slots.ts`와 순수 타입만 참조해 초기 진입 그래프(`check-studio-eager-graph`)를 보호한다.
+ * - 확장 스위트(`extended-suite`)와 고속 커널(`fast-kernels`) 두 슬롯을 조회하며, 미예열·예외 시 `null` 반환(Fail-Closed).
+ */
+
+import {
+  getCachedExtendedSuiteRuntimeSlot,
+  getCachedFastKernelsExtRuntimeSlot,
+  requestFastKernelsPrewarmAsync,
+} from "./wasm64-cached-runtime-slots";
+import type {
+  StudioWasm64ExtendedSuiteRuntime,
+  WasmFingerFabrikInput,
+  WasmFingerFabrikResult,
+  WasmLtLineartParams,
+  WasmLtLineartResult,
+} from "./wasm64-extended-suite-types";
+import type {
+  WasmCcdSpineIkInput,
+  WasmCcdSpineIkResult,
+  WasmTwoBoneIkInput,
+  WasmTwoBoneIkResult,
+} from "./wasm64-extended-suite-virtual-space";
+import type { FastKernelsExtRuntime } from "./wasm64-fast-kernels-ext-loader";
+
+export const POLYLINE_ERASE_FLAG_CLOSED = 1 << 0;
+export const POLYLINE_ERASE_FLAG_TARGET = 1 << 1;
+export const POLYLINE_ERASE_FLAG_REFER_OTHER = 1 << 2;
+export const POLYLINE_ERASE_FLAG_SELF_INTERSECT = 1 << 3;
+
+export const HALFTONE_ROT_PATTERN_CIRCLE = 0;
+export const HALFTONE_ROT_PATTERN_LINE = 1;
+export const HALFTONE_ROT_PATTERN_DIAMOND = 2;
+export const HALFTONE_ROT_PATTERN_CROSS = 3;
+export const HALFTONE_ROT_PATTERN_STAR = 4;
+export const HALFTONE_ROT_FLAG_MONO = 1 << 3;
+export const HALFTONE_ROT_FLAG_INVERT = 1 << 4;
+export const HALFTONE_ROT_FLAG_ALPHA_MASK = 1 << 5;
+
+export interface WasmPolylineEraseSpansResult {
+  readonly keptSpans: Float32Array;
+  readonly keptCount: number;
+  readonly intersections: Float32Array;
+  readonly intersectionCount: number;
+  readonly stats: Uint32Array;
+}
+
+export interface WasmWebtoonDedupTilesResult {
+  readonly summary: Uint32Array;
+  readonly entriesU64: BigUint64Array;
+}
+
+export interface HotpathAcceleratorAvailability {
+  readonly fastKernelsReady: boolean;
+  readonly fastKernelsBackend: "wasm64" | "wasm32" | "js" | "cold";
+  readonly extendedSuiteReady: boolean;
+  readonly extendedSuiteAddressBits: 64 | 32 | 0;
+}
+
+type RawWasmFn = (...args: (number | bigint)[]) => number | bigint;
+
+function getReadyFast(): FastKernelsExtRuntime | null {
+  const rt = getCachedFastKernelsExtRuntimeSlot();
+  if (!rt || rt.backend === "js") { requestFastKernelsPrewarmAsync(); return null; }
+  return rt;
+}
+
+function getReadySuite(): StudioWasm64ExtendedSuiteRuntime | null { return getCachedExtendedSuiteRuntimeSlot(); }
+
+function withSuiteRawAlloc<T>(
+  suite: StudioWasm64ExtendedSuiteRuntime, fnName: string,
+  fn: (memory: WebAssembly.Memory, ptrArg: (p: number) => number | bigint, alloc: (bytes: number) => number, callI32: (...args: (number | bigint)[]) => number) => T,
+): T | null {
+  const exp = suite.getRawExports?.() as Record<string, unknown> | undefined;
+  if (!exp || !(exp.memory instanceof WebAssembly.Memory) || typeof exp.wasm_alloc !== "function" || typeof exp.wasm_free !== "function" || typeof exp[fnName] !== "function") return null;
+  const memory = exp.memory, isMem64 = suite.getMetadata().memory64Active;
+  const rawAlloc = exp.wasm_alloc as (len: number | bigint) => number | bigint;
+  const rawFree = exp.wasm_free as (ptr: number | bigint, len: number | bigint) => void;
+  const targetFn = exp[fnName] as RawWasmFn;
+  const ptrArg = (p: number): number | bigint => (isMem64 ? BigInt(p) : p >>> 0);
+  const allocs: Array<[number, number]> = [];
+  const alloc = (bytes: number): number => {
+    const req = Math.max(16, bytes), raw = rawAlloc(isMem64 ? BigInt(req) : req >>> 0);
+    const p = typeof raw === "bigint" ? Number(raw) : raw >>> 0;
+    if (!Number.isSafeInteger(p) || p <= 0) throw new Error(`WASM alloc failed (${req}B)`);
+    allocs.push([p, req]);
+    return p;
+  };
+  try { return fn(memory, ptrArg, alloc, (...args) => Number(targetFn(...args))); }
+  catch { return null; }
+  finally { while (allocs.length > 0) { const pair = allocs.pop(); if (pair) rawFree(ptrArg(pair[0]), isMem64 ? BigInt(pair[1]) : pair[1] >>> 0); } }
+}
+
+export function getHotpathAcceleratorAvailability(): HotpathAcceleratorAvailability {
+  const fast = getCachedFastKernelsExtRuntimeSlot(), suite = getCachedExtendedSuiteRuntimeSlot(), meta = suite?.getMetadata();
+  return Object.freeze({
+    fastKernelsReady: Boolean(fast && fast.backend !== "js"), fastKernelsBackend: fast ? fast.backend : "cold",
+    extendedSuiteReady: Boolean(suite), extendedSuiteAddressBits: meta ? meta.addressBits : 0,
+  });
+}
+
+// 1) Fill: Meijster 2D EDT + SDF Gap-Close Flood Fill
+export function tryWasmMeijsterEdt2dSqF32(mask: Uint8Array, width: number, height: number): Float32Array | null {
+  const fast = getReadyFast();
+  if (!fast) return null;
+  try { const out = new Float32Array(width * height); fast.meijsterEdt2dSqF32(mask, width, height, out); return out; } catch { return null; }
+}
+
+export function tryWasmSdfGapCloseFloodFillU8(
+  lineartMask: Uint8Array, width: number, height: number, seedX: number, seedY: number, gapCloseRadiusPx: number, outMask?: Uint8Array,
+): { readonly mask: Uint8Array; readonly filledPixels: number } | null {
+  const fast = getReadyFast();
+  if (!fast) return null;
+  try {
+    const target = outMask ?? new Uint8Array(width * height);
+    return { mask: target, filledPixels: fast.sdfGapCloseFloodFillU8(lineartMask, width, height, seedX, seedY, gapCloseRadiusPx, target) };
+  } catch { return null; }
+}
+
+// 2) Fill Expansion: Sub-Ink Anti-Bleed Dilate
+export function tryWasmSubinkAntibleedDilateU8(
+  inkAlpha: Uint8Array, labelsIn: Uint8Array, width: number, height: number, inkFloor: number, maxRadius: number,
+): Uint8Array | null {
+  const fast = getReadyFast();
+  if (!fast) return null;
+  try { const out = new Uint8Array(width * height); fast.subinkAntibleedDilateU8(inkAlpha, labelsIn, out, width, height, inkFloor, maxRadius); return out; } catch { return null; }
+}
+
+// 3) Puppet Warp: Rigid MLS
+export function tryWasmWarpMeshRigidMls(verticesXy: Float32Array, pins5: Float32Array, alpha = 2.0): Float32Array | null {
+  const suite = getReadySuite();
+  if (!suite) return null;
+  try { return suite.warpMeshRigidMls(verticesXy, pins5, alpha).verticesXy; } catch { return null; }
+}
+
+// 4) LT Convert & BG3D: Kuwahara, Gaussian Blur, G-Buffer Lineart, Hairline Ridge
+export function tryWasmKuwaharaInkSmoothRgba(srcRgba: Uint8Array | Uint8ClampedArray, width: number, height: number, radius: number): Uint8ClampedArray | null {
+  const fast = getReadyFast();
+  if (!fast) return null;
+  try { const dst = new Uint8ClampedArray(width * height * 4); fast.kuwaharaInkSmoothRgba(srcRgba, dst, width, height, radius); return dst; } catch { return null; }
+}
+
+export function tryWasmGaussianBlurRgba(
+  srcRgba: Uint8Array | Uint8ClampedArray, width: number, height: number, sigma: number, mask?: Uint8Array | null,
+): Uint8ClampedArray | null {
+  const suite = getReadySuite();
+  const px = width * height, byteLen = px * 4;
+  if (!suite || width <= 0 || height <= 0 || sigma <= 0 || srcRgba.length < byteLen) return null;
+  return withSuiteRawAlloc(suite, "wasm_gaussian_blur_rgba", (memory, ptrArg, alloc, callI32) => {
+    const srcPtr = alloc(byteLen), dstPtr = alloc(byteLen);
+    const maskPtr = mask && mask.length >= px ? alloc(px) : 0;
+    new Uint8Array(memory.buffer, srcPtr, byteLen).set(srcRgba.subarray(0, byteLen));
+    if (maskPtr && mask) new Uint8Array(memory.buffer, maskPtr, px).set(mask.subarray(0, px));
+    if (callI32(ptrArg(srcPtr), ptrArg(maskPtr), ptrArg(dstPtr), width >>> 0, height >>> 0, sigma) < 0) return null;
+    const out = new Uint8ClampedArray(byteLen);
+    out.set(new Uint8Array(memory.buffer, dstPtr, byteLen));
+    return out;
+  });
+}
+
+export function tryWasmExtractLtLineartFromGbuffer(
+  normalXyz: Float32Array, depth: Float32Array, width: number, height: number, params?: WasmLtLineartParams,
+): WasmLtLineartResult | null {
+  const suite = getReadySuite();
+  if (!suite) return null;
+  try { return suite.extractLtLineart(normalXyz, depth, width, height, params); } catch { return null; }
+}
+
+export function tryWasmHairlineDarkRidgeBinarizeU8(
+  gray: Uint8Array, width: number, height: number, globalThreshold: number, ridgeThreshold: number,
+): Uint8Array | null {
+  const fast = getReadyFast();
+  if (!fast) return null;
+  try {
+    const out = new Uint8Array(width * height);
+    fast.hairlineDarkRidgeBinarizeU8(gray, out, width, height, globalThreshold, ridgeThreshold);
+    return out;
+  } catch { return null; }
+}
+
+// 5) Vector Eraser & Stroke Knife: Polyline Intersection Eraser, RDP Simplify, Chaikin Smooth
+export function tryWasmPolylineIntersectEraseSpansF32(
+  ptsXy: Float32Array, strokeMeta: Uint32Array, strokeCount: number, eraserXy: Float32Array,
+  halfWidths: Float32Array | null, params6: Float32Array,
+  maxSpans = Math.max(64, strokeCount * 8), maxIx = Math.max(64, strokeCount * 8),
+): WasmPolylineEraseSpansResult | null {
+  const fast = getReadyFast();
+  if (!fast) return null;
+  try {
+    const outSpans = new Float32Array(maxSpans * 4), outIx = new Float32Array(maxIx * 10), stats = new Uint32Array(8);
+    const keptCount = fast.polylineIntersectEraseSpansF32(ptsXy, strokeMeta, strokeCount, eraserXy, halfWidths, params6, outSpans, outIx, stats);
+    if ((stats[7] ?? 0) !== 0) return null;
+    const ixTotal = stats[2] ?? 0;
+    return { keptSpans: outSpans.subarray(0, keptCount * 4), keptCount, intersections: outIx.subarray(0, ixTotal * 10), intersectionCount: ixTotal, stats };
+  } catch { return null; }
+}
+
+export function tryWasmVectorSimplifyRdp(inXy: Float32Array, epsilon: number): Float32Array | null {
+  const suite = getReadySuite(), ptCount = inXy.length >>> 1;
+  if (!suite || ptCount < 2) return null;
+  return withSuiteRawAlloc(suite, "wasm_vector_simplify_rdp", (memory, ptrArg, alloc, callI32) => {
+    const inPtr = alloc(ptCount * 8), outPtr = alloc(ptCount * 8);
+    new Float32Array(memory.buffer, inPtr, ptCount * 2).set(inXy.subarray(0, ptCount * 2));
+    const written = callI32(ptrArg(inPtr), ptCount >>> 0, epsilon, ptrArg(outPtr), ptCount >>> 0);
+    return written < 0 ? null : new Float32Array(memory.buffer, outPtr, written * 2).slice();
+  });
+}
+
+export function tryWasmVectorSmoothChaikin(
+  inXy: Float32Array, iterations: number, closed: boolean, ratio = 0.25,
+): Float32Array | null {
+  const suite = getReadySuite(), ptCount = inXy.length >>> 1;
+  if (!suite || ptCount < 2 || iterations <= 0 || iterations > 6) return null;
+  const outCap = Math.min(65_536, ptCount * (1 << iterations) + 4);
+  return withSuiteRawAlloc(suite, "wasm_vector_smooth_chaikin", (memory, ptrArg, alloc, callI32) => {
+    const inPtr = alloc(ptCount * 8), outPtr = alloc(outCap * 8);
+    new Float32Array(memory.buffer, inPtr, ptCount * 2).set(inXy.subarray(0, ptCount * 2));
+    const written = callI32(ptrArg(inPtr), ptCount >>> 0, iterations >>> 0, closed ? 1 : 0, ratio, ptrArg(outPtr), outCap >>> 0);
+    return written < 0 ? null : new Float32Array(memory.buffer, outPtr, written * 2).slice();
+  });
+}
+
+// 6) Halftone Screen (CMYK / Mono / 5 patterns + invert + alpha-mask)
+export function tryWasmHalftoneRotScreenU8(
+  srcRgba: Uint8Array | Uint8ClampedArray, width: number, height: number,
+  dotSize: number, angleDeg: number, strengthPct: number, modeAndFlags: number,
+): Uint8ClampedArray<ArrayBuffer> | null {
+  const fast = getReadyFast();
+  if (!fast) return null;
+  try { const dst = new Uint8ClampedArray(width * height * 4); fast.halftoneRotScreenU8(srcRgba, dst, width, height, dotSize, angleDeg, strengthPct, modeAndFlags); return dst; } catch { return null; }
+}
+
+// 7) PDF Print Export: GCR 100% + optional TAC RGBA -> CMYK
+export function tryWasmRgbaToCmykGcrU8(rgba: Uint8Array | Uint8ClampedArray, tacLimitPct = 400): Uint8Array | null {
+  const fast = getReadyFast();
+  if (!fast || rgba.length === 0 || rgba.length % 4 !== 0) return null;
+  try { const out = new Uint8Array(rgba.length); fast.rgbaToCmykGcrU8(rgba, out, rgba.length >>> 2, tacLimitPct); return out; } catch { return null; }
+}
+
+// 8) Tile Codec & Multi-pass PSD: PackBits RLE, XOR Tile Delta, CRC32 IEEE
+export function tryWasmPackbitsRleEncode(src: Uint8Array): Uint8Array | null {
+  const suite = getReadySuite();
+  if (!suite || src.length === 0) return null;
+  return withSuiteRawAlloc(suite, "wasm_packbits_rle_encode", (memory, ptrArg, alloc, callI32) => {
+    const cap = src.length + Math.ceil(src.length / 128) + 8;
+    const srcPtr = alloc(src.length), dstPtr = alloc(cap);
+    new Uint8Array(memory.buffer, srcPtr, src.length).set(src);
+    const written = callI32(ptrArg(srcPtr), src.length >>> 0, ptrArg(dstPtr), cap >>> 0);
+    return written < 0 ? null : new Uint8Array(memory.buffer, dstPtr, written).slice();
+  });
+}
+
+export function tryWasmPackbitsRleDecode(src: Uint8Array, expectedLen: number): Uint8Array | null {
+  const suite = getReadySuite();
+  if (!suite || src.length === 0 || expectedLen <= 0) return null;
+  return withSuiteRawAlloc(suite, "wasm_packbits_rle_decode", (memory, ptrArg, alloc, callI32) => {
+    const srcPtr = alloc(src.length), dstPtr = alloc(expectedLen);
+    new Uint8Array(memory.buffer, srcPtr, src.length).set(src);
+    const written = callI32(ptrArg(srcPtr), src.length >>> 0, ptrArg(dstPtr), expectedLen >>> 0);
+    return written < 0 ? null : new Uint8Array(memory.buffer, dstPtr, written).slice();
+  });
+}
+
+export function tryWasmXorTileDeltaBytes(prev: Uint8Array, next: Uint8Array): Uint8Array | null {
+  const suite = getReadySuite(), len = prev.length;
+  if (!suite || len === 0 || next.length !== len) return null;
+  return withSuiteRawAlloc(suite, "wasm_xor_tile_delta_bytes", (memory, ptrArg, alloc, callI32) => {
+    const pPtr = alloc(len), nPtr = alloc(len), oPtr = alloc(len);
+    new Uint8Array(memory.buffer, pPtr, len).set(prev);
+    new Uint8Array(memory.buffer, nPtr, len).set(next);
+    return callI32(ptrArg(pPtr), ptrArg(nPtr), ptrArg(oPtr), len >>> 0) < 0 ? null : new Uint8Array(memory.buffer, oPtr, len).slice();
+  });
+}
+
+export function tryWasmCrc32IeeeU8(data: Uint8Array, seedCrc = 0): number | null {
+  const fast = getReadyFast();
+  if (!fast) return null;
+  try { return fast.crc32IeeeU8(data, seedCrc); } catch { return null; }
+}
+
+// 9) Publishing Preflight: Webtoon Smart Slice Planner & FNV-1a 64-bit Tile Dedup
+export function tryWasmWebtoonPlanSmartSlices(
+  rgba: Uint8Array | Uint8ClampedArray, width: number, height: number, params6?: Float32Array | null,
+): Float32Array | null {
+  const suite = getReadySuite(), byteLen = width * height * 4;
+  if (!suite || width <= 0 || height <= 0 || rgba.length < byteLen) return null;
+  return withSuiteRawAlloc(suite, "wasm_webtoon_plan_smart_slices", (memory, ptrArg, alloc, callI32) => {
+    const rgbaPtr = alloc(byteLen), pPtr = params6 && params6.length >= 6 ? alloc(24) : 0;
+    new Uint8Array(memory.buffer, rgbaPtr, byteLen).set(rgba.subarray(0, byteLen));
+    if (pPtr && params6) new Float32Array(memory.buffer, pPtr, 6).set(params6.subarray(0, 6));
+    const spanCount = callI32(ptrArg(rgbaPtr), width >>> 0, height >>> 0, ptrArg(pPtr), ptrArg(0), 0);
+    if (spanCount <= 0) return null;
+    const outPtr = alloc(spanCount * 20);
+    const written = callI32(ptrArg(rgbaPtr), width >>> 0, height >>> 0, ptrArg(pPtr), ptrArg(outPtr), spanCount >>> 0);
+    return written < 0 ? null : new Float32Array(memory.buffer, outPtr, written * 5).slice();
+  });
+}
+
+export function tryWasmWebtoonDedupTilesFnv64(
+  rgba: Uint8Array | Uint8ClampedArray, width: number, height: number, tileSize: number,
+): WasmWebtoonDedupTilesResult | null {
+  const suite = getReadySuite(), byteLen = width * height * 4;
+  if (!suite || width <= 0 || height <= 0 || tileSize <= 0 || rgba.length < byteLen) return null;
+  const maxTiles = Math.ceil(width / tileSize) * Math.ceil(height / tileSize);
+  return withSuiteRawAlloc(suite, "wasm_webtoon_dedup_tiles_fnv64", (memory, ptrArg, alloc, callI32) => {
+    const rgbaPtr = alloc(byteLen), sumPtr = alloc(32), entPtr = alloc(maxTiles * 16);
+    new Uint8Array(memory.buffer, rgbaPtr, byteLen).set(rgba.subarray(0, byteLen));
+    if (callI32(ptrArg(rgbaPtr), width >>> 0, height >>> 0, tileSize >>> 0, ptrArg(sumPtr), ptrArg(entPtr), maxTiles >>> 0) < 0) return null;
+    const summary = new Uint32Array(memory.buffer, sumPtr, 8).slice();
+    const entriesU64 = new BigUint64Array(memory.buffer, entPtr, (summary[2] ?? 0) * 2).slice();
+    return { summary, entriesU64 };
+  });
+}
+
+// 10) Character Shaper IK & Cloth + Additional Fast Kernels
+export function tryWasmSolveTwoBoneIk3d(input: WasmTwoBoneIkInput): WasmTwoBoneIkResult | null {
+  const suite = getReadySuite();
+  if (!suite) return null;
+  try { return suite.virtualSpaceSim.solveTwoBoneIk3d(input); } catch { return null; }
+}
+
+export function tryWasmSolveCcdSpineIk3d(input: WasmCcdSpineIkInput): WasmCcdSpineIkResult | null {
+  const suite = getReadySuite();
+  if (!suite) return null;
+  try { return suite.virtualSpaceSim.solveCcdSpineIk3d(input); } catch { return null; }
+}
+
+export function tryWasmSolveFingerFabrikChain(input: WasmFingerFabrikInput): WasmFingerFabrikResult | null {
+  const suite = getReadySuite();
+  if (!suite) return null;
+  try { return suite.solveFingerFabrikChain(input); } catch { return null; }
+}
+
+export function tryWasmXpbdClothDistanceStep(
+  positions: Float32Array, invMass: Float32Array, edges: Uint32Array, restLengths: Float32Array,
+  lambdas: Float32Array, iterations: number, compliance: number, dt: number,
+): number | null {
+  const fast = getReadyFast();
+  if (!fast) return null;
+  try { return fast.xpbdClothDistanceStep(positions, invMass, edges, restLengths, lambdas, invMass.length, restLengths.length, iterations, compliance, dt); } catch { return null; }
+}
+
+export function tryWasmWetPaperCapillaryStep(
+  pigIn: Float32Array, wetIn: Float32Array, grain: Float32Array, pigOut: Float32Array, wetOut: Float32Array,
+  width: number, height: number, diff: number, evap: number, backrun: number,
+): number | null {
+  const fast = getReadyFast();
+  if (!fast) return null;
+  try { return fast.wetPaperCapillaryStep(pigIn, wetIn, grain, pigOut, wetOut, width, height, diff, evap, backrun); } catch { return null; }
+}
+
+export function tryWasmPhotoSketchExtractLines(
+  srcRgba: Uint8Array | Uint8ClampedArray, width: number, height: number, radius: number, sensitivity: number, blackPoint: number,
+): Uint8ClampedArray | null {
+  const fast = getReadyFast();
+  if (!fast) return null;
+  try { const dst = new Uint8ClampedArray(width * height * 4); fast.photoSketchExtractLines(srcRgba, dst, width, height, radius, sensitivity, blackPoint); return dst; } catch { return null; }
+}
+
+export function tryWasmStampSoftDabRgbaSimd(
+  canvasRgba: Uint8Array | Uint8ClampedArray, width: number, height: number, cx: number, cy: number, radiusPx: number, hardness: number, rgbaPacked: number,
+): number | null {
+  const fast = getReadyFast();
+  if (!fast) return null;
+  try { return fast.stampSoftDabRgbaSimd(canvasRgba, width, height, cx, cy, radiusPx, hardness, rgbaPacked); } catch { return null; }
+}
+
+export function tryWasmRcasSharpenTileRgba(
+  srcRgba: Uint8Array | Uint8ClampedArray, width: number, height: number, sharpness: number,
+): Uint8ClampedArray | null {
+  const fast = getReadyFast();
+  if (!fast) return null;
+  try { const dst = new Uint8ClampedArray(width * height * 4); fast.rcasSharpenTileRgba(srcRgba, dst, width, height, sharpness); return dst; } catch { return null; }
+}

@@ -19,11 +19,19 @@ mod allocator;
 #[cfg(any(target_family = "wasm", test))]
 mod free_list_validation;
 
+pub mod codec_and_qa_kernels;
 pub mod extra_kernels;
 pub mod kernels;
 pub mod extended_kernels;
+pub mod pool_and_spatial_kernels;
 pub mod simd_compositor;
-
+pub mod supergap_drawing_kernels;
+mod supergap_drawing_ffi;
+pub use supergap_drawing_kernels::{halftone_rot_screen_u8, kuwahara_ink_smooth_rgba, polyline_intersect_erase_spans_f32, rgba_to_cmyk_gcr_u8};
+pub use codec_and_qa_kernels::{
+    crc32_ieee_u8, png_unfilter_scanlines_u8, tile_ssd_inpaint_match_rgba,
+    ycbcr_ssim_windowed_f32,
+};
 pub use extra_kernels::{
     atrous_denoise_step_rgba, hairline_dark_ridge_binarize_u8, subink_antibleed_dilate_u8,
 };
@@ -36,9 +44,13 @@ pub use extended_kernels::{
     xpbd_cloth_distance_step, FOLEY_DEFAULT_SEED, FOLEY_MAX_SAMPLES, FOLEY_STATE_LEN,
     PHOTO_SKETCH_MAX_RADIUS, XPBD_MAX_ITERATIONS,
 };
+pub use pool_and_spatial_kernels::{
+    batch_trs_obb_3d, spatial_hash_hit_test_2d, PoolSpatialError, RingSlabOffsetPool,
+    HALF_EXT_3D_STRIDE, MAT4_3D_STRIDE, SLAB_DEFAULT_CAP_BYTES, TRS_3D_STRIDE,
+};
 pub use simd_compositor::{
     composite_rgba_fixed_simd, composite_rgba_premul_scalar, eval_catmull_rom_batch_simd,
-    stamp_soft_dab_rgba_simd, FastBlendMode,
+    rcas_sharpen_tile_rgba_simd, stamp_soft_dab_rgba_simd, FastBlendMode,
 };
 
 /// FFI ABI 버전 번호.
@@ -62,7 +74,7 @@ pub const FFI_ERR_INVALID_PARAMETER: i32 = -3;
 pub const FFI_ERR_BUFFER_LENGTH: i32 = -4;
 pub const FFI_ERR_OUT_OF_BOUNDS: i32 = -5;
 
-fn map_kernel_error(err: FastKernelError) -> i32 {
+pub(crate) fn map_kernel_error(err: FastKernelError) -> i32 {
     match err {
         FastKernelError::InvalidDimensions => FFI_ERR_INVALID_DIMENSIONS,
         FastKernelError::BufferLengthMismatch => FFI_ERR_BUFFER_LENGTH,
@@ -70,9 +82,8 @@ fn map_kernel_error(err: FastKernelError) -> i32 {
         FastKernelError::OutOfBoundsSeed => FFI_ERR_OUT_OF_BOUNDS,
     }
 }
-
 #[inline]
-fn ranges_overlap(a_start: usize, a_len: usize, b_start: usize, b_len: usize) -> bool {
+pub(crate) fn ranges_overlap(a_start: usize, a_len: usize, b_start: usize, b_len: usize) -> bool {
     if a_len == 0 || b_len == 0 {
         return false;
     }
@@ -84,10 +95,9 @@ fn ranges_overlap(a_start: usize, a_len: usize, b_start: usize, b_len: usize) ->
     };
     a_start < b_end && b_start < a_end
 }
-
 /// FFI 슬라이스 생성 전 `isize::MAX` 상한, 포인터 덧셈 오버플로 및 WASM 선형 메모리 경계를 검증한다.
 #[inline]
-fn ffi_range_valid(ptr_addr: usize, bytes: usize) -> bool {
+pub(crate) fn ffi_range_valid(ptr_addr: usize, bytes: usize) -> bool {
     if bytes > isize::MAX as usize {
         return false;
     }
@@ -113,7 +123,7 @@ fn ffi_range_valid(ptr_addr: usize, bytes: usize) -> bool {
 }
 
 #[inline]
-fn count_to_i32(count: usize) -> i32 {
+pub(crate) fn count_to_i32(count: usize) -> i32 {
     i32::try_from(count).unwrap_or(i32::MAX)
 }
 
@@ -124,14 +134,90 @@ pub mod wasm_ffi {
     use core::mem;
     use core::ptr;
     use core::slice;
+    use core::sync::atomic::{AtomicBool, Ordering};
+
+    use crate::pool_and_spatial_kernels::{
+        batch_trs_obb_3d, spatial_hash_hit_test_2d, PoolSpatialError, RingSlabOffsetPool,
+        HALF_EXT_3D_STRIDE, MAT4_3D_STRIDE, SLAB_DEFAULT_CAP_BYTES, TRS_3D_STRIDE,
+    };
+
+    static SLAB_LOCK: AtomicBool = AtomicBool::new(false);
+    static mut SLAB_BASE_ADDR: usize = 0;
+    static mut SLAB_POOL: RingSlabOffsetPool = RingSlabOffsetPool::new(SLAB_DEFAULT_CAP_BYTES);
+
+    #[inline]
+    unsafe fn lock_slab() {
+        while SLAB_LOCK
+            .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
+            .is_err()
+        {}
+    }
+
+    #[inline]
+    unsafe fn unlock_slab() {
+        SLAB_LOCK.store(false, Ordering::Release);
+    }
+
+    /// Zero-GC 고정 크기 링/범프 슬랩 할당자(`byte_len` 바이트, `align` 정렬).
+    #[no_mangle]
+    pub unsafe extern "C" fn wasm_alloc_slab(byte_len: u32, align: u32) -> *mut u8 {
+        if byte_len == 0 {
+            return ptr::null_mut();
+        }
+        unsafe { lock_slab() };
+        let res = (|| {
+            let base = unsafe { SLAB_BASE_ADDR };
+            let buf_addr = if base == 0 {
+                let Ok(layout) = Layout::from_size_align(SLAB_DEFAULT_CAP_BYTES, 16) else {
+                    return ptr::null_mut();
+                };
+                let ptr = unsafe { raw_alloc(layout) };
+                if ptr.is_null() {
+                    return ptr::null_mut();
+                }
+                unsafe { SLAB_BASE_ADDR = ptr as usize };
+                ptr as usize
+            } else {
+                base
+            };
+            let pool = unsafe { &mut *core::ptr::addr_of_mut!(SLAB_POOL) };
+            let Some(off) = pool.alloc_range(byte_len as usize, align as usize) else {
+                return ptr::null_mut();
+            };
+            (buf_addr + off) as *mut u8
+        })();
+        unsafe { unlock_slab() };
+        res
+    }
+
+    /// 사전 할당 슬랩 아레나 커서를 O(1)로 0으로 초기화한다.
+    #[no_mangle]
+    pub unsafe extern "C" fn wasm_reset_arena() -> u32 {
+        unsafe { lock_slab() };
+        let pool = unsafe { &mut *core::ptr::addr_of_mut!(SLAB_POOL) };
+        let count = pool.reset();
+        unsafe { unlock_slab() };
+        count
+    }
+
+    /// 현재 슬랩 아레나 사용 바이트를 반환한다.
+    #[no_mangle]
+    pub unsafe extern "C" fn wasm_slab_arena_used_bytes() -> u32 {
+        unsafe { lock_slab() };
+        let pool = unsafe { &*core::ptr::addr_of!(SLAB_POOL) };
+        let used = pool.used_bytes() as u32;
+        unsafe { unlock_slab() };
+        used
+    }
 
     use crate::{
-        atrous_denoise_step_rgba, composite_rgba_fixed_simd, count_to_i32,
+        atrous_denoise_step_rgba, composite_rgba_fixed_simd, count_to_i32, crc32_ieee_u8,
         eval_catmull_rom_batch_simd, ffi_range_valid, foley_biquad_friction_block,
         hairline_dark_ridge_binarize_u8, map_kernel_error, meijster_edt2d_sq_f32,
         oil_bristle_stamp_accumulate_rgba, pack_bc1_tile_rgba_to_64bit, photo_sketch_extract_lines,
-        ranges_overlap, sdf_gap_close_flood_fill_u8, stamp_soft_dab_rgba_simd,
-        subink_antibleed_dilate_u8, wet_paper_capillary_step, xpbd_cloth_distance_step,
+        png_unfilter_scanlines_u8, ranges_overlap, rcas_sharpen_tile_rgba_simd, sdf_gap_close_flood_fill_u8,
+        stamp_soft_dab_rgba_simd, subink_antibleed_dilate_u8, tile_ssd_inpaint_match_rgba,
+        wet_paper_capillary_step, xpbd_cloth_distance_step, ycbcr_ssim_windowed_f32,
         FastBlendMode, OilBristleConfig, FAST_KERNELS_ABI_VERSION, FAST_KERNELS_CAPABILITIES,
         FAST_KERNELS_EXT_CAPABILITIES, FAST_KERNELS_WAVE2_CAPABILITIES, FFI_ERR_INVALID_DIMENSIONS,
         FFI_ERR_INVALID_PARAMETER, FFI_ERR_NULL_OR_ALIAS, FFI_ERR_OUT_OF_BOUNDS, FOLEY_MAX_SAMPLES,
@@ -1179,6 +1265,323 @@ pub mod wasm_ffi {
             Err(err) => map_kernel_error(err),
         }
     }
+
+    /// 15. 3D TRS·쿼터니언 배치 스키닝 행렬 + 15축 SAT OBB 겹침 검사.
+    #[no_mangle]
+    pub unsafe extern "C" fn toonstudio_batch_trs_obb_3d(
+        trs_ptr: *mut f32,
+        half_extents_ptr: *const f32,
+        count: u32,
+        snap_ground: u32,
+        out_mats_ptr: *mut f32,
+        out_overlap_flags_ptr: *mut u32,
+    ) -> i32 {
+        let n = count as usize;
+        if n == 0 {
+            return 0;
+        }
+        if trs_ptr.is_null() || half_extents_ptr.is_null() || out_mats_ptr.is_null() || out_overlap_flags_ptr.is_null() {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let Some(trs_len) = n.checked_mul(TRS_3D_STRIDE) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        let Some(he_len) = n.checked_mul(HALF_EXT_3D_STRIDE) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        let Some(mats_len) = n.checked_mul(MAT4_3D_STRIDE) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        if !ffi_range_valid(trs_ptr as usize, trs_len * 4)
+            || !ffi_range_valid(half_extents_ptr as usize, he_len * 4)
+            || !ffi_range_valid(out_mats_ptr as usize, mats_len * 4)
+            || !ffi_range_valid(out_overlap_flags_ptr as usize, n * 4)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
+        if ranges_overlap(trs_ptr as usize, trs_len * 4, out_mats_ptr as usize, mats_len * 4) {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let (trs, he, mats, flags) = unsafe {
+            (
+                slice::from_raw_parts_mut(trs_ptr, trs_len),
+                slice::from_raw_parts(half_extents_ptr, he_len),
+                slice::from_raw_parts_mut(out_mats_ptr, mats_len),
+                slice::from_raw_parts_mut(out_overlap_flags_ptr, n),
+            )
+        };
+        match batch_trs_obb_3d(trs, he, n, snap_ground != 0, mats, flags) {
+            Ok(overlaps) => count_to_i32(overlaps),
+            Err(PoolSpatialError::InvalidParameter) => FFI_ERR_INVALID_PARAMETER,
+            Err(PoolSpatialError::BufferLengthMismatch) => FFI_ERR_INVALID_DIMENSIONS,
+        }
+    }
+
+    /// 16. 2D 공간 해시 버킷 히트 테스트 (Zero-HashMap 정렬 결과 반환).
+    #[no_mangle]
+    pub unsafe extern "C" fn toonstudio_spatial_hash_hit_test_2d(
+        points_xy_ptr: *const f32,
+        point_count: u32,
+        qx: f32,
+        qy: f32,
+        radius: f32,
+        cell_size: f32,
+        out_indices_ptr: *mut u32,
+        max_out: u32,
+    ) -> i32 {
+        let n = point_count as usize;
+        let cap = max_out as usize;
+        if n == 0 || cap == 0 {
+            return 0;
+        }
+        if points_xy_ptr.is_null() || out_indices_ptr.is_null() {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let Some(in_len) = n.checked_mul(2) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        if !ffi_range_valid(points_xy_ptr as usize, in_len * 4)
+            || !ffi_range_valid(out_indices_ptr as usize, cap * 4)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
+        let (pts, out) = unsafe {
+            (
+                slice::from_raw_parts(points_xy_ptr, in_len),
+                slice::from_raw_parts_mut(out_indices_ptr, cap),
+            )
+        };
+        match spatial_hash_hit_test_2d(pts, n, qx, qy, radius, cell_size, out) {
+            Ok(hits) => count_to_i32(hits),
+            Err(PoolSpatialError::InvalidParameter) => FFI_ERR_INVALID_PARAMETER,
+            Err(PoolSpatialError::BufferLengthMismatch) => FFI_ERR_INVALID_DIMENSIONS,
+        }
+    }
+
+    /// 17. Slice-by-8 IEEE 802.3 CRC32 (zlib/PNG/ZIP 호환).
+    #[no_mangle]
+    pub unsafe extern "C" fn wasm_crc32_ieee_u8(
+        data_ptr: *const u8,
+        byte_len: u32,
+        seed_crc: u32,
+    ) -> u32 {
+        let len = byte_len as usize;
+        if len == 0 {
+            return seed_crc;
+        }
+        if data_ptr.is_null() || !ffi_range_valid(data_ptr as usize, len) {
+            return 0;
+        }
+        let data = unsafe { slice::from_raw_parts(data_ptr, len) };
+        crc32_ieee_u8(data, seed_crc)
+    }
+
+    /// 18. RFC 2083 PNG 스캔라인 5종 필터 역해제 (None/Sub/Up/Average/Paeth).
+    #[no_mangle]
+    pub unsafe extern "C" fn wasm_png_unfilter_scanlines_u8(
+        scanlines_ptr: *const u8,
+        out_ptr: *mut u8,
+        width: u32,
+        height: u32,
+        bpp: u32,
+    ) -> i32 {
+        if width == 0 || height == 0 {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        }
+        if bpp == 0 || bpp > 16 {
+            return FFI_ERR_INVALID_PARAMETER;
+        }
+        if scanlines_ptr.is_null() || out_ptr.is_null() {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let Some(row_bytes) = (width as usize).checked_mul(bpp as usize) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        let Some(in_stride) = row_bytes.checked_add(1) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        let Some(in_len) = in_stride.checked_mul(height as usize) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        let Some(out_len) = row_bytes.checked_mul(height as usize) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        if !ffi_range_valid(scanlines_ptr as usize, in_len)
+            || !ffi_range_valid(out_ptr as usize, out_len)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
+        if ranges_overlap(scanlines_ptr as usize, in_len, out_ptr as usize, out_len) {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let (scanlines, out) = unsafe {
+            (
+                slice::from_raw_parts(scanlines_ptr, in_len),
+                slice::from_raw_parts_mut(out_ptr, out_len),
+            )
+        };
+        match png_unfilter_scanlines_u8(scanlines, out, width, height, bpp) {
+            Ok(written) => count_to_i32(written),
+            Err(err) => map_kernel_error(err),
+        }
+    }
+
+    /// 19. 8x8 슬라이딩 윈도우 기반 Rec.709 YCbCr SSIM + 평균 휘도차 + 최대 채널차 측정.
+    #[no_mangle]
+    pub unsafe extern "C" fn wasm_ycbcr_ssim_windowed_f32(
+        rgba_a_ptr: *const u8,
+        rgba_b_ptr: *const u8,
+        width: u32,
+        height: u32,
+        out_metrics_ptr: *mut f32,
+    ) -> i32 {
+        if width == 0 || height == 0 {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        }
+        if rgba_a_ptr.is_null()
+            || rgba_b_ptr.is_null()
+            || out_metrics_ptr.is_null()
+            || (out_metrics_ptr as usize) % core::mem::align_of::<f32>() != 0
+        {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let Some(pixel_count) = (width as usize).checked_mul(height as usize) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        let Some(rgba_bytes) = pixel_count.checked_mul(4) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        if !ffi_range_valid(rgba_a_ptr as usize, rgba_bytes)
+            || !ffi_range_valid(rgba_b_ptr as usize, rgba_bytes)
+            || !ffi_range_valid(out_metrics_ptr as usize, 12)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
+        if ranges_overlap(rgba_a_ptr as usize, rgba_bytes, out_metrics_ptr as usize, 12)
+            || ranges_overlap(rgba_b_ptr as usize, rgba_bytes, out_metrics_ptr as usize, 12)
+        {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let (a, b, metrics_slice) = unsafe {
+            (
+                slice::from_raw_parts(rgba_a_ptr, rgba_bytes),
+                slice::from_raw_parts(rgba_b_ptr, rgba_bytes),
+                slice::from_raw_parts_mut(out_metrics_ptr, 3),
+            )
+        };
+        let mut metrics = [0.0f32; 3];
+        match ycbcr_ssim_windowed_f32(a, b, width, height, &mut metrics) {
+            Ok(windows) => {
+                metrics_slice.copy_from_slice(&metrics);
+                count_to_i32(windows)
+            }
+            Err(err) => map_kernel_error(err),
+        }
+    }
+
+    /// 20. 마스크 제외 2D 패치 SSD 최적 정합 좌표 탐색 (내용 인식 채우기 / 말풍선 지우기).
+    #[no_mangle]
+    pub unsafe extern "C" fn wasm_tile_ssd_inpaint_match_rgba(
+        rgba_ptr: *const u8,
+        mask_ptr: *const u8,
+        width: u32,
+        height: u32,
+        target_x: u32,
+        target_y: u32,
+        patch_r: u32,
+        search_r: u32,
+        out_xy_ptr: *mut i32,
+    ) -> i32 {
+        if width == 0 || height == 0 {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        }
+        if rgba_ptr.is_null()
+            || mask_ptr.is_null()
+            || out_xy_ptr.is_null()
+            || (out_xy_ptr as usize) % core::mem::align_of::<i32>() != 0
+        {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let Some(pixel_count) = (width as usize).checked_mul(height as usize) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        let Some(rgba_bytes) = pixel_count.checked_mul(4) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        if !ffi_range_valid(rgba_ptr as usize, rgba_bytes)
+            || !ffi_range_valid(mask_ptr as usize, pixel_count)
+            || !ffi_range_valid(out_xy_ptr as usize, 8)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
+        if ranges_overlap(rgba_ptr as usize, rgba_bytes, out_xy_ptr as usize, 8)
+            || ranges_overlap(mask_ptr as usize, pixel_count, out_xy_ptr as usize, 8)
+        {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let (rgba, mask, out_slice) = unsafe {
+            (
+                slice::from_raw_parts(rgba_ptr, rgba_bytes),
+                slice::from_raw_parts(mask_ptr, pixel_count),
+                slice::from_raw_parts_mut(out_xy_ptr, 2),
+            )
+        };
+        let mut out_xy = [-1i32; 2];
+        match tile_ssd_inpaint_match_rgba(
+            rgba, mask, width, height, target_x, target_y, patch_r, search_r, &mut out_xy,
+        ) {
+            Ok(hit) => {
+                out_slice.copy_from_slice(&out_xy);
+                hit
+            }
+            Err(err) => map_kernel_error(err),
+        }
+    }
+
+    /// 15. FidelityFX RCAS 스타일 타일 엣지 샤프닝 FFI 진입점.
+    ///
+    /// # Safety
+    /// `src_rgba_ptr`와 `dst_rgba_ptr`는 각각 `width * height * 4`바이트의 비중첩 메모리여야 한다.
+    #[no_mangle]
+    pub unsafe extern "C" fn toonstudio_rcas_sharpen_tile_rgba(
+        src_rgba_ptr: *const u8,
+        dst_rgba_ptr: *mut u8,
+        width: u32,
+        height: u32,
+        sharpness: f32,
+    ) -> i32 {
+        if src_rgba_ptr.is_null() || dst_rgba_ptr.is_null() {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let Some(pixels) = (width as usize).checked_mul(height as usize) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        let Some(byte_len) = pixels.checked_mul(4) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        if byte_len == 0 {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        }
+        if !ffi_range_valid(src_rgba_ptr as usize, byte_len)
+            || !ffi_range_valid(dst_rgba_ptr as usize, byte_len)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
+        if ranges_overlap(src_rgba_ptr as usize, byte_len, dst_rgba_ptr as usize, byte_len) {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        // SAFETY: null/오버플로/선형 메모리 경계/비중첩을 검증했다.
+        let (src, dst) = unsafe {
+            (
+                slice::from_raw_parts(src_rgba_ptr, byte_len),
+                slice::from_raw_parts_mut(dst_rgba_ptr, byte_len),
+            )
+        };
+        match rcas_sharpen_tile_rgba_simd(src, dst, width, height, sharpness) {
+            Ok(n) => count_to_i32(n),
+            Err(err) => map_kernel_error(err),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1762,5 +2165,106 @@ mod tests {
         assert!(!ffi_range_valid(usize::MAX - 8, 16));
         assert!(!ffi_range_valid(16, (isize::MAX as usize).saturating_add(1)));
         assert!(ffi_range_valid(64, 128));
+    }
+
+    #[test]
+    #[allow(unsafe_code)]
+    fn codec_and_qa_ffi_roundtrip_and_pointer_guards() {
+        unsafe {
+            assert_eq!(wasm_ffi::wasm_crc32_ieee_u8(core::ptr::null(), 0, 0), 0);
+            assert_eq!(wasm_ffi::wasm_crc32_ieee_u8(core::ptr::null(), 4, 0), 0);
+            let vec_bytes = b"123456789";
+            assert_eq!(
+                wasm_ffi::wasm_crc32_ieee_u8(vec_bytes.as_ptr(), vec_bytes.len() as u32, 0),
+                0xCBF4_3926
+            );
+
+            let scanlines = [0u8, 10, 20, 30, 40];
+            let mut png_out = [0u8; 4];
+            assert_eq!(
+                wasm_ffi::wasm_png_unfilter_scanlines_u8(
+                    core::ptr::null(),
+                    png_out.as_mut_ptr(),
+                    1,
+                    1,
+                    4
+                ),
+                FFI_ERR_NULL_OR_ALIAS
+            );
+            assert_eq!(
+                wasm_ffi::wasm_png_unfilter_scanlines_u8(
+                    scanlines.as_ptr(),
+                    png_out.as_mut_ptr(),
+                    1,
+                    1,
+                    4
+                ),
+                4
+            );
+            assert_eq!(png_out, [10, 20, 30, 40]);
+
+            let rgba = vec![128u8; 8 * 8 * 4];
+            let mut metrics = [0.0f32; 3];
+            assert_eq!(
+                wasm_ffi::wasm_ycbcr_ssim_windowed_f32(
+                    rgba.as_ptr(),
+                    rgba.as_ptr(),
+                    8,
+                    8,
+                    metrics.as_mut_ptr()
+                ),
+                1
+            );
+            assert!((metrics[0] - 1.0).abs() < 1e-6);
+
+            let mask = vec![0u8; 8 * 8];
+            let mut out_xy = [0i32; 2];
+            assert_eq!(
+                wasm_ffi::wasm_tile_ssd_inpaint_match_rgba(
+                    rgba.as_ptr(),
+                    mask.as_ptr(),
+                    8,
+                    8,
+                    4,
+                    4,
+                    1,
+                    2,
+                    out_xy.as_mut_ptr()
+                ),
+                1
+            );
+            assert!(out_xy[0] >= 1 && out_xy[1] >= 1);
+        }
+    }
+
+    #[test]
+    #[allow(unsafe_code)]
+    fn rcas_ffi_rejects_alias_and_sharpens_valid_tile() {
+        let src = vec![96u8; 4 * 4 * 4];
+        let mut dst = vec![0u8; src.len()];
+        // SAFETY: 유효 길이 비중첩 버퍼 및 동일 버퍼 별칭 거부 테스트
+        unsafe {
+            assert_eq!(
+                wasm_ffi::toonstudio_rcas_sharpen_tile_rgba(
+                    src.as_ptr(),
+                    src.as_ptr().cast_mut(),
+                    4,
+                    4,
+                    0.5
+                ),
+                FFI_ERR_NULL_OR_ALIAS
+            );
+            assert_eq!(
+                wasm_ffi::toonstudio_rcas_sharpen_tile_rgba(
+                    src.as_ptr(),
+                    dst.as_mut_ptr(),
+                    4,
+                    4,
+                    0.75
+                ),
+                16
+            );
+        }
+        assert_eq!(dst, src);
     }
 }

@@ -234,7 +234,7 @@ function MonetizationToggle({
       <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-panel px-4 py-3">
         <div>
           <p className="text-sm font-medium text-fg">{t("admin.ops.monetizationTitle")}</p>
-          <p className="mt-0.5 text-xs text-fg-3">{on ? "ON" : "OFF"}</p>
+          <p className="mt-0.5 text-xs text-fg-3">{on ? "켜짐" : "꺼짐"}</p>
         </div>
         <Switch
           checked={on}

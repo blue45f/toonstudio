@@ -319,7 +319,12 @@ export function HardwareAccelerationEvidenceSection({
                     {isEn ? item.speedupEn : item.speedup}
                   </span>
                 </div>
-                <p className="truncate font-mono text-xs text-fg-3">{item.evidencePath}</p>
+                <details className="border-t border-line/40 pt-1.5">
+                  <summary className="cursor-pointer text-xs font-medium text-fg-3 hover:text-fg">
+                    {isEn ? "Technical citation (source path)" : "기술 근거 보기 (구현 파일)"}
+                  </summary>
+                  <p className="mt-1 truncate font-mono text-xs text-fg-3">{item.evidencePath}</p>
+                </details>
               </article>
             ))}
           </div>

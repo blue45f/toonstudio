@@ -6,7 +6,8 @@ import { useSearchParams } from "react-router-dom";
 
 import { BenchmarkVisualMatrixSection } from "./BenchmarkVisualMatrixSection";
 import {
-  BENCHMARK_AXES, BENCHMARK_DEVICE_CARDS, BENCHMARK_PERSONAS, BENCHMARK_STATUS_META, BENCHMARK_TOOLS,
+  BENCHMARK_AXES, BENCHMARK_DEVICE_CARDS, BENCHMARK_PERSONAS, BENCHMARK_STATUS_COVERAGE_SCORE,
+  BENCHMARK_STATUS_META, BENCHMARK_TOOLS, computeToolAverageCoverageIndex,
   getBenchmarkPersona, getBenchmarkTool,
   type BenchmarkAxisId, type BenchmarkPersonaId, type BenchmarkStatus, type BilingualText,
 } from "./competitor-benchmark-data";
@@ -157,20 +158,22 @@ export function StudioCompetitorBenchmarkPage() {
         : "비교 주소 복사";
   const exportCsvLabel = locale === "en" ? "Export 7x9 CSV" : "7종×9축 CSV";
 
+  const STATUS_LEGEND_ORDER: readonly BenchmarkStatus[] = [
+    "current", "native-strength", "partial", "limited", "target", "none",
+  ];
   const toolTelemetryRows = BENCHMARK_TOOLS.map((tool) => {
-    let strongCount = 0;
-    let partialCount = 0;
-    for (const axis of BENCHMARK_AXES) {
-      const status = axis.cells[tool.id].status;
-      if (status === "current" || status === "native-strength") strongCount += 1;
-      else if (status === "partial" || status === "target") partialCount += 1;
-    }
+    const counts: Record<BenchmarkStatus, number> = {
+      current: 0, "native-strength": 0, partial: 0, limited: 0, target: 0, none: 0,
+    };
+    for (const axis of visibleAxes) counts[axis.cells[tool.id].status] += 1;
     return {
       id: tool.id,
       name: tool.name,
-      strongCount,
-      partialCount,
-      total: BENCHMARK_AXES.length,
+      coverageIndex: computeToolAverageCoverageIndex(tool.id, visibleAxes),
+      strongCount: counts.current + counts["native-strength"],
+      partialCount: counts.partial + counts.target + counts.limited,
+      counts,
+      total: visibleAxes.length,
     };
   });
 
@@ -242,86 +245,70 @@ export function StudioCompetitorBenchmarkPage() {
             className="mt-8 grid gap-4 border-t border-line pt-6"
           >
             <section
+              data-testid="benchmark-top-coverage-chart"
               aria-label={locale === "ko" ? "9대 축 도구별 지원 분포" : "9-axis capability distribution across tools"}
               className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-card p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="mt-0.5 text-sm font-bold text-fg sm:text-base">
-                    {locale === "ko" ? "7종 도구 × 9대 핵심 축 실측 지원 분포" : "7 tools × 9 core axes verified coverage"}
+                    {locale === "ko"
+                      ? `7종 도구 × ${visibleAxes.length}개 핵심 축 공개 스펙 커버리지 지수`
+                      : `7 tools × ${visibleAxes.length} core axes public-spec coverage index`}
                   </h2>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 text-xs text-fg-2">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="size-2.5 rounded-full bg-good" aria-hidden="true" />
-                    {locale === "ko" ? "지원·고유 강점" : "Live / native edge"}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="size-2.5 rounded-full bg-warn" aria-hidden="true" />
-                    {locale === "ko" ? "부분·확장" : "Partial / target"}
-                  </span>
-                </div>
+                <span className="rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-semibold text-fg-2">
+                  {locale === "ko" ? "공식 스펙 지원 폭 지수 (0–100 · 실측 FPS 아님)" : "Verified spec breadth index (0–100 · not FPS)"}
+                </span>
               </div>
 
-              <svg
-                role="img"
-                aria-label={locale === "ko" ? "7종 도구별 9대 축 지원 분포 막대 차트" : "Segmented 9-axis capability bar chart across 7 creative tools"}
-                viewBox="0 0 460 198"
-                className="w-full overflow-visible"
-                focusable="false"
+              <ul
+                data-testid="benchmark-top-status-legend"
+                className="flex flex-wrap items-center gap-2 text-xs text-fg-2"
               >
-                {toolTelemetryRows.map((row, idx) => {
-                  const y = 6 + idx * 27;
-                  const barX = 136;
-                  const barW = 262;
-                  const strongW = (row.strongCount / row.total) * barW;
-                  const partialW = (row.partialCount / row.total) * barW;
-                  const isOwn = row.id === "toonstudio";
+                {STATUS_LEGEND_ORDER.map((status) => {
+                  const meta = BENCHMARK_STATUS_META[status];
                   return (
-                    <g key={row.id}>
-                      <text
-                        x="0"
-                        y={y + 12}
-                        fill={isOwn ? "var(--color-accent)" : "var(--color-fg-2)"}
-                        fontSize="11"
-                        fontWeight={isOwn ? "700" : "600"}
-                      >
-                        {row.name}
-                      </text>
-                      <rect x={barX} y={y + 2} width={barW} height="12" rx="6" fill="var(--color-raised)" />
-                      {strongW > 0 ? (
-                        <rect
-                          x={barX}
-                          y={y + 2}
-                          width={strongW}
-                          height="12"
-                          rx="6"
-                          fill={isOwn ? "var(--color-accent)" : "var(--color-good)"}
-                        />
-                      ) : null}
-                      {partialW > 0 ? (
-                        <rect
-                          x={barX + strongW}
-                          y={y + 2}
-                          width={partialW}
-                          height="12"
-                          rx="4"
-                          fill="var(--color-warn)"
-                        />
-                      ) : null}
-                      <text
-                        x={barX + barW + 10}
-                        y={y + 12}
-                        fill="var(--color-fg)"
-                        fontSize="11"
-                        fontWeight="700"
-                      >
-                        {row.strongCount}/{row.total}
-                      </text>
-                    </g>
+                    <li key={status} className={cn("ts-status-pill", meta.toneClass)}>
+                      <span aria-hidden="true">{renderStatusSymbol(status)}</span>
+                      <span>{pick(meta.label, locale)}</span>
+                      <span className="font-mono font-bold tabular-nums">{BENCHMARK_STATUS_COVERAGE_SCORE[status]}</span>
+                    </li>
                   );
                 })}
-              </svg>
+              </ul>
+
+              <div className="space-y-2" role="list" aria-label={locale === "ko" ? "도구별 커버리지 지수 비교" : "Side-by-side tool coverage index"}>
+                {toolTelemetryRows.map((row) => {
+                  const isOwn = row.id === "toonstudio";
+                  return (
+                    <div
+                      key={row.id}
+                      role="listitem"
+                      data-testid={`benchmark-coverage-row-${row.id}`}
+                      data-coverage-index={row.coverageIndex}
+                      className={cn(
+                        "grid grid-cols-1 items-center gap-2 rounded-xl border px-3 py-2 sm:grid-cols-[9.5rem_minmax(0,1fr)_7.5rem]",
+                        isOwn ? "border-accent/60 bg-raised/70" : "border-line/70 bg-panel/60",
+                      )}
+                    >
+                      <span className={cn("truncate text-xs font-bold", isOwn ? "text-accent" : "text-fg")}>{row.name}</span>
+                      <div className="flex items-center gap-2">
+                        <div className="h-3 flex-1 overflow-hidden rounded-full bg-raised" aria-hidden="true">
+                          <div
+                            className={cn("h-full rounded-full", isOwn ? "bg-accent" : "bg-good")}
+                            style={{ width: `${row.coverageIndex}%` }}
+                          />
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 font-mono text-xs font-bold tabular-nums sm:justify-end">
+                        <span className={isOwn ? "text-accent" : "text-fg"}>{row.coverageIndex}/100</span>
+                        <span className="text-fg-3">({row.strongCount}/{row.total})</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
 
               <dl className="grid grid-cols-2 gap-2.5 border-t border-line/70 pt-3 sm:grid-cols-4">
                 <div className="rounded-xl border border-line/70 bg-panel/75 px-3 py-2">
@@ -482,10 +469,10 @@ export function StudioCompetitorBenchmarkPage() {
                 <h3 className="text-lg font-bold text-fg">{pick(activeAxis.title, locale)}</h3>
                 <p className="mt-1 text-sm leading-6 text-fg-2">{pick(activeAxis.summary, locale)}</p>
               </div>
-              <div className="text-xs text-fg-3">
-                <span className="font-semibold text-fg-2">{copy.matrixEvidenceLabel}: </span>
-                <span className="font-mono">{activeAxis.evidencePaths.join(" · ")}</span>
-              </div>
+              <details className="rounded-xl border border-line/60 bg-card/60 px-3 py-1 text-xs text-fg-3">
+                <summary className="cursor-pointer font-semibold text-fg-2 [word-break:keep-all]">{copy.matrixEvidenceLabel}</summary>
+                <p className="mt-1 font-mono leading-relaxed">{activeAxis.evidencePaths.join(" · ")}</p>
+              </details>
             </div>
 
             <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">

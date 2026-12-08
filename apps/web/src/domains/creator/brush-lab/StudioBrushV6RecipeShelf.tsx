@@ -93,7 +93,7 @@ export function StudioBrushV6RecipeShelf({ selectedId, onChoose, dedupeCanonical
           className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden ${STUDIO_FOCUS_RING}`}
         >
           <span className="min-w-0 [word-break:keep-all]">
-            클립스튜디오 9대 카테고리 36종 풀 브러시 아틀리에 · 최고 수준 질감 엔진
+            9대 카테고리 36종 풀 브러시 아틀리에 · 질감 엔진
           </span>
           <span
             aria-hidden="true"

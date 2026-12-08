@@ -80,7 +80,9 @@ export function appendStudioPencilAliasPassPointsSuffix(
   startCoordinateIndex: number,
 ): number[] {
   const pairEnd = source.length - (source.length % 2);
-  const clampedStart = Math.max(0, startCoordinateIndex - (startCoordinateIndex % 2));
+  const alignedStart = Math.max(0, startCoordinateIndex - (startCoordinateIndex % 2));
+  const targetPairEnd = target.length - (target.length % 2);
+  const clampedStart = Math.min(targetPairEnd, alignedStart);
   if (target.length > clampedStart) target.length = clampedStart;
   const defaultScale = jitterRadius === STUDIO_PENCIL_DEFAULT_JITTER_RADIUS;
   const scale = defaultScale ? 1 : jitterRadius / STUDIO_PENCIL_DEFAULT_JITTER_RADIUS;

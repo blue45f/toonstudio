@@ -20,6 +20,7 @@
  */
 import { useMemo, useState } from "react";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { CharacterCoverageBarChartSvg } from "./StudioStoryPlanningVisuals";
 import type { StudioStoryCharacter } from "../studio-story-bible";
 import {
   buildCharacterCoverage,
@@ -196,6 +197,12 @@ export function StudioCharacterCoverageMap({
           </ul>
         </section>
       )}
+
+      <CharacterCoverageBarChartSvg
+        episodes={coverage.episodes}
+        rows={coverage.rows}
+        selectedCharacterId={effectiveSelectedId}
+      />
 
       <div className="overflow-x-auto rounded-xl border border-line bg-canvas">
         <table

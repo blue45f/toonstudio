@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { BookText, Layers, Sparkles } from "lucide-react";
 
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -231,6 +232,45 @@ export function MyStoryStartFlow({
           )}
         </p>
       </header>
+
+      <div className="grid gap-3 rounded-2xl border border-line bg-panel/70 p-3.5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center">
+        <div className="overflow-hidden rounded-xl border border-line bg-card">
+          <img
+            src="/brand/illustrated-20260928/storyboard-320.webp"
+            alt={bt("이야기 질문에서 4컷·8컷 대본 초안으로 이어지는 시작 안내 그림", "Starter illustration turning story questions into a 4- or 8-panel script draft")}
+            loading="lazy"
+            decoding="async"
+            className="h-24 w-full object-cover"
+          />
+        </div>
+        <div className="min-w-0 space-y-2">
+          <p className="text-xs font-semibold text-fg [word-break:keep-all]">
+            {bt("3단계로 완성하는 내 이야기 초안", "Build your story draft in 3 clear steps")}
+          </p>
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            {[
+              { id: "pick", icon: Sparkles, ko: "1. 주제 고르기", en: "1. Pick a topic" },
+              { id: "ask", icon: BookText, ko: "2. 질문 답하기", en: "2. Answer prompts" },
+              { id: "review", icon: Layers, ko: "3. 스튜디오로 열기", en: "3. Open in studio" },
+            ].map(({ id, icon: Icon, ko, en }) => {
+              const active = session.stage === id;
+              return (
+                <span
+                  key={id}
+                  className={
+                    active
+                      ? "inline-flex items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-2.5 py-1.5 font-semibold text-accent [word-break:keep-all]"
+                      : "inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 text-fg-2 [word-break:keep-all]"
+                  }
+                >
+                  <Icon size={13} aria-hidden />
+                  {bt(ko, en)}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      </div>
 
       <MyStoryPrivacyNotice compact={session.stage !== "pick"} />
 

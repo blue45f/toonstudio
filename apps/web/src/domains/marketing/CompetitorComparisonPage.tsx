@@ -49,7 +49,7 @@ function pick(copy: BilingualCopy, locale: "ko" | "en"): string {
 
 const COPY = {
   ko: {
-    eyebrow: `TOOL COMPARISON · ${COMPARISON_SNAPSHOT_DATE}`,
+    eyebrow: `제작 도구 비교 · ${COMPARISON_SNAPSHOT_DATE}`,
     title: "ToonStudio vs 주요 제작 도구 7종, 사실 기준 비교.",
     description:
       "Clip Studio Paint · Procreate · Photoshop · Rebelle · Blender · Creco · ACON3D와 ToonStudio를 드로잉·3D·식자·협업·UX·비용 5개 축으로 대조했어요. 허위 벤치마크나 과장 수치 없이 실제 코드·테스트 근거와 타사 강점을 함께 밝혀요.",
@@ -68,7 +68,7 @@ const COPY = {
     downloadTitle: "비교표를 문서로 내려받기",
     downloadBody:
       "8종 프로필 표와 5개 축 실측 대조, 상황별 선택 가이드, Current/Target 경계를 PDF·DOCX·Markdown 정리본으로 저장해요.",
-    profilesEyebrow: "8-TOOL LANDSCAPE",
+    profilesEyebrow: "8종 제작 도구 지형도",
     profilesTitle: "비교 대상 8종의 역할, 과금 구조, 호환성",
     profilesSubtitle:
       "경쟁 도구를 전면 대체하기보다, 각 도구의 강점을 인정하고 PSD·GLB·VRM·SKP 파일 왕복으로 연결하는 구성을 전제로 정리했어요.",
@@ -76,13 +76,13 @@ const COPY = {
     platformLabel: "실행 환경",
     strengthLabel: "핵심 강점",
     interopLabel: "ToonStudio 연동",
-    guideEyebrow: "OBJECTIVE DECISION GUIDE",
+    guideEyebrow: "상황별 선택 가이드",
     guideTitle: "언제 어떤 도구를 쓰면 좋을까요?",
     guideSubtitle:
       "작업 환경과 연재 단계에 따라 가장 합리적인 조합은 달라요. ToonStudio가 최선이 아닌 경우도 솔직하게 적었어요.",
     recommendedLabel: "권장 조합",
     coexistenceLabel: "함께 쓰는 방법",
-    boundaryEyebrow: "CURRENT VS TARGET",
+    boundaryEyebrow: "현재 구현 vs 향후 목표",
     boundaryTitle: "현재 구현(Current)과 향후 목표(Target)의 경계",
     boundarySubtitle:
       "아직 진행 중이거나 베타 실증이 필요한 영역을 완성된 성과처럼 포장하지 않아요.",
@@ -118,7 +118,7 @@ const COPY = {
     downloadTitle: "Download the comparison",
     downloadBody:
       "Save the 8-tool profile table, the 5-axis verified comparison, the decision guide and the Current/Target boundary as a PDF, DOCX or Markdown summary.",
-    profilesEyebrow: "8-TOOL LANDSCAPE",
+    profilesEyebrow: "8종 제작 도구 지형도",
     profilesTitle: "Roles, pricing structures & interoperability across all 8 tools",
     profilesSubtitle:
       "Rather than claiming total replacement, ToonStudio respects each tool's strengths and connects via PSD, GLB, VRM and SKP round-trips.",
@@ -126,13 +126,13 @@ const COPY = {
     platformLabel: "Platforms",
     strengthLabel: "Core strength",
     interopLabel: "ToonStudio interop",
-    guideEyebrow: "OBJECTIVE DECISION GUIDE",
+    guideEyebrow: "상황별 선택 가이드",
     guideTitle: "When should you pick which tool?",
     guideSubtitle:
       "The best stack depends on your hardware, habits and team size — including cases where another tool fits better.",
     recommendedLabel: "Recommended stack",
     coexistenceLabel: "How they work together",
-    boundaryEyebrow: "CURRENT VS TARGET",
+    boundaryEyebrow: "현재 구현 vs 향후 목표",
     boundaryTitle: "Clear boundary between Current implementation and Target goals",
     boundarySubtitle:
       "Ongoing migrations and unvalidated beta goals are disclosed openly rather than presented as finished milestones.",

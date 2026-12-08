@@ -33,6 +33,7 @@ import {
   STUDIO_EXPORT_TARGETS,
 } from "../studio-export-preflight";
 import type { StudioPublishProfile } from "../studio-publish-preflight";
+import { PublishReadinessThreePillarSvg } from "../components/StudioWorkflowVisualDiagrams";
 import { EXPORT_TARGET_VISUALS, resultTone } from "./studio-export-panel-helpers";
 import { StudioExportAdvancedDetails } from "./StudioExportAdvancedDetails";
 import { StudioExportPreflightFindingsList } from "./StudioExportPreflightFindingsList";
@@ -529,18 +530,25 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
                 : commercialGateReport.passed
                 ? commercialGateReport.warningCount > 0
                   ? bt(
-                      `Rights BOM 통과 · 375px 모바일 가독성 주의 ${commercialGateReport.warningCount}건`,
-                      `Rights BOM clear · ${commercialGateReport.warningCount} mobile legibility warning`,
+                      `사용한 소재 상업 이용 가능 · 스마트폰 작은 화면 가독성 주의 ${commercialGateReport.warningCount}건`,
+                      `Commercial asset rights clear · ${commercialGateReport.warningCount} mobile legibility warning`,
                     )
                   : bt(
-                      "Rights BOM 상업 라이선스 · 375px 모바일 가독성 기준 충족",
-                      "Rights BOM commercial license & 375px legibility clear",
+                      "사용한 소재 상업 이용 가능 · 스마트폰 작은 화면 가독성 기준 충족",
+                      "Commercial asset rights & mobile screen legibility clear",
                     )
                 : bt(
-                    `Rights BOM 상업 출고 차단 ${commercialGateReport.blockerCount}건 (비상업 라이선스 소재 확인 필요)`,
-                    `Rights BOM blocked (${commercialGateReport.blockerCount} non-commercial asset issue)`,
+                    `사용한 소재 상업 출고 차단 ${commercialGateReport.blockerCount}건 (비상업 라이선스 소재 확인 필요)`,
+                    `Commercial release blocked (${commercialGateReport.blockerCount} non-commercial asset issue)`,
                   )}
             </p>
+            <div className="mt-2">
+              <PublishReadinessThreePillarSvg
+                layoutOk={commercialGateReport.warningCount === 0}
+                rightsOk={commercialGateReport.passed}
+                altTextOk={commercialGateReport.blockerCount === 0}
+              />
+            </div>
             <p
               data-testid="studio-export-psd-timelapse-spec"
               className="mt-1 break-words text-xs text-fg-3"

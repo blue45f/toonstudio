@@ -13,6 +13,7 @@ use std::fmt;
 
 pub mod cpu_isa;
 pub mod ipc_protocol;
+pub mod scheduler;
 pub mod simd_compositor;
 pub mod vendors;
 
@@ -23,6 +24,12 @@ pub use ipc_protocol::{
     FLAG_LOW_LATENCY_MARK, FLAG_MULTI_FRAME_GEN, FLAG_NPU_ASSISTED, FLAG_ZERO_COPY_SHM,
     IPC_HEADER_BYTES, IPC_MAGIC, IPC_MAX_PAYLOAD_BYTES, IPC_MIN_PACKET_BYTES, IPC_PROTOCOL_VERSION,
     IPC_TRAILER_BYTES,
+};
+pub use scheduler::{
+    select_backend_priority_plan, BackendPriorityInput, BackendPriorityPlan, FrameCompletionReport,
+    LatencyHistogram, LatencyHistogramSnapshot, RingAcquireRejectReason, RingSchedulerStats,
+    RingSlot, RingSlotState, ScoredGpuBackend, ScoredNpuBackend, ThermalPressureTier,
+    ZeroCopyRingScheduler, HISTOGRAM_BUCKET_UPPER_US,
 };
 pub use simd_compositor::{
     active_simd_backend_name, composite_tile_native_scalar, composite_tile_native_simd,
@@ -667,5 +674,97 @@ mod tests {
                 GpuVendor::Qualcomm,
             ]
         );
+    }
+
+    #[test]
+    fn zero_copy_ring_scheduler_enforces_backpressure_deadline_reclaim_and_histogram() {
+        let mut ring = ZeroCopyRingScheduler::new(2);
+        let mut hist = LatencyHistogram::new();
+        let shm = SharedMemoryHandleMeta {
+            handle_id: 77,
+            byte_offset: 0,
+            byte_length: 4096,
+        };
+
+        let s0 = ring.try_acquire_slot(1, shm, 1_000, 8_333).expect("슬롯 0 획득");
+        let s1 = ring.try_acquire_slot(2, shm, 2_000, 8_333).expect("슬롯 1 획득");
+        assert_ne!(s0, s1);
+        // 용량 2 링이 모두 사용 중이면 배압 거부
+        assert_eq!(
+            ring.try_acquire_slot(3, shm, 3_000, 8_333),
+            Err(RingAcquireRejectReason::BackpressureRingFull)
+        );
+        // 단조 시퀀스 역행 거부
+        assert_eq!(
+            ring.try_acquire_slot(2, shm, 3_500, 8_333),
+            Err(RingAcquireRejectReason::InvalidSequenceRegression)
+        );
+
+        ring.mark_submitted_gpu(s0, 1).expect("GPU 제출 표시");
+        let completion = ring
+            .complete_slot(s0, 1, 5_500, 8_333, &mut hist)
+            .expect("슬롯 0 완료");
+        assert_eq!(completion.latency_us, 4_500);
+        assert!(!completion.missed_deadline);
+        ring.reclaim_presented_slot(s0, 1).expect("프레젠트 후 회수");
+
+        // deadline 초과(2_000 + 8_333 = 10_333) 후 s1 자동 회수 + 신규 슬롯 획득 확인
+        let s2 = ring.try_acquire_slot(3, shm, 12_000, 8_333).expect("만료 회수 후 획득");
+        let stats = ring.stats();
+        assert_eq!(stats.total_dropped_deadline, 1);
+        assert_eq!(stats.total_backpressure_rejects, 1);
+        assert!(s2 == s0 || s2 == s1);
+
+        hist.record(9_500, 8_333);
+        hist.record(2_100, 8_333);
+        let snap = hist.snapshot();
+        assert_eq!(snap.sample_count, 3);
+        assert_eq!(snap.overrun_count, 1);
+        assert_eq!(snap.min_us, 2_100);
+        assert_eq!(snap.max_us, 9_500);
+        assert!(snap.p50_us >= 4_000 && snap.p95_us >= 9_500);
+    }
+
+    #[test]
+    fn backend_priority_selector_ranks_native_first_and_falls_back_under_critical_thermal() {
+        let apple_probe = HostHardwareProbe {
+            os: HostOs::MacOs,
+            vendor: GpuVendor::Apple,
+            device_name: "Apple M4 Max".into(),
+            driver_version: "15.0".into(),
+            vram_mb: 32768,
+            unified_memory: true,
+            target_fps: 120,
+            supports_metal3: true,
+            supports_metalfx_temporal: true,
+            supports_apple_ane: true,
+            ..Default::default()
+        };
+
+        let nominal = select_backend_priority_plan(&apple_probe, BackendPriorityInput::default())
+            .expect("정상 우선순위 계산");
+        assert_eq!(nominal.selected_gpu, GraphicsBackend::Metal3);
+        assert_eq!(nominal.selected_npu, NpuBackend::AppleCoreMlAne);
+        assert_eq!(
+            nominal.selected_zero_copy,
+            ZeroCopyTransport::AppleUnifiedMemoryIoSurface
+        );
+        assert!(nominal.fallback_reason.is_none());
+
+        let critical = select_backend_priority_plan(
+            &apple_probe,
+            BackendPriorityInput {
+                thermal_pressure: ThermalPressureTier::Critical,
+                battery_saver: true,
+                prefer_npu_offload: true,
+            },
+        )
+        .expect("과열 시 폴백 우선순위 계산");
+        assert_eq!(critical.selected_gpu, GraphicsBackend::WebGpuWgsl);
+        assert_eq!(
+            critical.selected_npu,
+            NpuBackend::WebGpuComputeShaderFallback
+        );
+        assert!(critical.fallback_reason.is_some());
     }
 }

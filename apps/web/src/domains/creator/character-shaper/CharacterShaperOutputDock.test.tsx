@@ -543,7 +543,7 @@ it("작업실 밖의 HUD는 연결되지 않은 조작을 비활성화한다", (
   expect(cameraStyle.disabled).toBe(true);
   const eyeballTracking = screen.getByTestId("shaper-eyeball-tracking-select") as HTMLSelectElement;
   expect(eyeballTracking.disabled).toBe(true);
-  expect(screen.getByText("이 모델에 VRM LookAt이 없어 시선을 바꿀 수 없어요.")).toBeTruthy();
+  expect(screen.getByText("이 모델에는 시선 따라보기(LookAt) 기능이 연결돼 있지 않아요.")).toBeTruthy();
 
   const keycaps = screen.getByTestId("shaper-hud-context-keycaps");
   expect(keycaps.textContent).toContain("RMB / Alt+LMB");

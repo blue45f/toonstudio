@@ -66,4 +66,37 @@ describe("원고 권한 재확인과 오프라인 열람 영수증", () => {
     expect(localStorage.getItem(key)).toBe("selector");
     expect(setSharedDocumentScope).not.toHaveBeenCalled();
   });
+
+  it("ignores AbortError without locking mutations or deleting the offline receipt", async () => {
+    const lockMutations = vi.fn();
+    const reportError = vi.fn();
+    const setSharedDocumentScope = vi.fn();
+    const scopeRef = { current: { workId: doc.workId, authScopeKey: "owner-a" } };
+    localStorage.setItem(key, "selector");
+    meta.mockRejectedValue(Object.assign(new Error("aborted"), { name: "AbortError" }));
+    renderHook(() => useStudioSharedDocumentRevalidation({
+      currentDocumentScopeRef: scopeRef, documentRevalidateAbortRef: { current: null },
+      editorMountedRef: { current: true }, lockMutations, reportError,
+      setSharedDocumentScope, sharedDocument: doc, studioAuthUserId: "owner-a", studioTeamCanComment: true,
+      workHydrated: true, workId: doc.workId,
+    }));
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    await waitFor(() => expect(meta).toHaveBeenCalledTimes(1));
+    expect(lockMutations).not.toHaveBeenCalled();
+    expect(reportError).not.toHaveBeenCalled();
+    expect(setSharedDocumentScope).not.toHaveBeenCalled();
+    expect(localStorage.getItem(key)).toBe("selector");
+  });
+
+  it("recovers collaborative access cleanly when the browser fires an online event after a transient failure", async () => {
+    meta
+      .mockRejectedValueOnce(new TypeError("네트워크 끊김"))
+      .mockResolvedValueOnce(doc);
+    const { setSharedDocumentScope } = focusEditor();
+    await waitFor(() => expect(setSharedDocumentScope).toHaveBeenCalledTimes(1));
+    expect(localStorage.getItem(key)).toBe("selector");
+    await act(async () => { window.dispatchEvent(new Event("online")); });
+    await waitFor(() => expect(setSharedDocumentScope).toHaveBeenCalledTimes(2));
+    expect(localStorage.getItem(key)).toBe("selector");
+  });
 });

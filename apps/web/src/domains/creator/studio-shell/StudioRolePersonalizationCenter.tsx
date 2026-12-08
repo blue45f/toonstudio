@@ -89,6 +89,7 @@ import {
 } from "../production-hub/creator-role-production-work";
 import { getProductionProjectByWork } from "../production-hub/production-api";
 import { getStudioTeam, type StudioTeamSnapshot } from "../studio-team-client";
+import { RolePersonalizationVisualHeader } from "./RolePersonalizationVisualHeader";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioRolePersonalizationCenter", ko, en);
@@ -184,13 +185,7 @@ function publicCandidateRoleLabel(
   )).join(" · ");
 }
 
-function Card({
-  title,
-  description,
-  children,
-  action,
-  className,
-}: {
+function Card({ title, description, children, action, className }: {
   readonly title: string;
   readonly description?: string;
   readonly children: ReactNode;
@@ -203,9 +198,7 @@ function Card({
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-bold text-fg">{title}</h3>
-          {description ? (
-            <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-2">{description}</p>
-          ) : null}
+          {description ? <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-2">{description}</p> : null}
         </div>
         {action}
       </header>
@@ -214,12 +207,7 @@ function Card({
   );
 }
 
-function ToggleChip({
-  selected,
-  disabled,
-  children,
-  onClick,
-}: {
+function ToggleChip({ selected, disabled, children, onClick }: {
   readonly selected: boolean;
   readonly disabled?: boolean;
   readonly children: ReactNode;
@@ -234,9 +222,7 @@ function ToggleChip({
       onClick={onClick}
       className={cn(
         "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        selected
-          ? "border-accent/55 bg-accent-soft text-accent"
-          : "border-line bg-panel text-fg-2 hover:border-accent/35 hover:text-fg",
+        selected ? "border-accent/55 bg-accent-soft text-accent" : "border-line bg-panel text-fg-2 hover:border-accent/35 hover:text-fg",
       )}
     >
       {selected ? <Check size={12} aria-hidden="true" /> : null}
@@ -690,25 +676,13 @@ export function StudioRolePersonalizationCenter({
             {localized(locale, "내 직무·업무 작업실", "My role and work workspace")}
           </h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
-            {localized(
-              locale,
-              "개인 직무, 프로젝트 담당 역할, 접근 권한을 분리하면서 실제 업무·알림·체크리스트·AI 도구를 현재 프로젝트에 맞게 구성해요.",
-              "Personalize live work, notifications, checklists and AI tools while keeping personal roles, project assignments and access permissions separate.",
-            )}
+            {localized(locale, "개인 직무, 프로젝트 담당 역할, 접근 권한을 분리하면서 실제 업무·알림·체크리스트·AI 도구를 현재 프로젝트에 맞게 구성해요.", "Personalize live work, notifications, checklists and AI tools while keeping personal roles, project assignments and access permissions separate.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className={cn(
-            "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold",
-            projectWorkspace.status === "error"
-              ? "border-bad/35 bg-bad/10 text-bad"
-              : projectWorkspace.status === "offline"
-                ? "border-warn/35 bg-warn/10 text-warn"
-                : "border-good/35 bg-good/10 text-good",
-          )}>
-            {projectWorkspace.status === "loading" || projectWorkspace.status === "saving"
-              ? <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-              : <Check size={12} aria-hidden="true" />}
+          <span className={cn("inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold",
+            projectWorkspace.status === "error" ? "border-bad/35 bg-bad/10 text-bad" : projectWorkspace.status === "offline" ? "border-warn/35 bg-warn/10 text-warn" : "border-good/35 bg-good/10 text-good")}>
+            {projectWorkspace.status === "loading" || projectWorkspace.status === "saving" ? <Loader2 size={12} className="animate-spin" aria-hidden="true" /> : <Check size={12} aria-hidden="true" />}
             {statusCopy(locale, projectWorkspace.status)}
           </span>
           <Link href="/me?tab=profile" className={buttonClass({ variant: "quiet", size: "sm", className: "gap-1.5" })}>
@@ -717,6 +691,13 @@ export function StudioRolePersonalizationCenter({
           </Link>
         </div>
       </header>
+      <RolePersonalizationVisualHeader
+        locale={locale}
+        activeRole={activeRole}
+        activeRoleLabel={activeDefinition ? (projectDocument.customRoleLabel || creatorText(activeDefinition.label, locale)) : null}
+        workspaceMode={globalDocument.workspaceMode}
+        collaborationMode={globalDocument.collaborationMode}
+      />
 
       {profileError || projectWorkspace.error ? (
         <div className="rounded-xl border border-bad/30 bg-bad/10 px-3 py-2 text-xs font-semibold text-bad" role="alert">
@@ -727,32 +708,14 @@ export function StudioRolePersonalizationCenter({
       {onboardingNeeded ? (
         <Card
           title={localized(locale, "직무별 작업실 시작하기", "Set up your role workspace")}
-          description={localized(
-            locale,
-            "선택 내용은 언제든 바꿀 수 있으며, 공개 항목은 마지막 단계에서 직접 동의한 것만 표시돼요.",
-            "You can change these choices anytime. Only fields explicitly enabled in the final step become public.",
-          )}
+          description={localized(locale, "선택 내용은 언제든 바꿀 수 있으며, 공개 항목은 마지막 단계에서 직접 동의한 것만 표시돼요.", "You can change these choices anytime. Only fields explicitly enabled in the final step become public.")}
           className="border-accent/35 bg-accent-soft/20"
-          action={(
-            <button
-              type="button"
-              className={buttonClass({ variant: "quiet", size: "sm" })}
-              onClick={() => setOnboardingDismissed(true)}
-            >
-              {localized(locale, "나중에 설정", "Set up later")}
-            </button>
-          )}
+          action={<button type="button" className={buttonClass({ variant: "quiet", size: "sm" })} onClick={() => setOnboardingDismissed(true)}>{localized(locale, "나중에 설정", "Set up later")}</button>}
         >
           <ol className="mb-4 grid grid-cols-4 gap-2 text-center text-xs font-bold text-fg-3" aria-label={localized(locale, "온보딩 진행", "Onboarding progress")}>
             {["직무", "전문 분야", "사용 목적", "공개 범위"].map((label, index) => (
-              <li key={label} className={cn(
-                "rounded-full border px-2 py-1.5",
-                onboardingStep === index
-                  ? "border-accent bg-accent text-on-accent"
-                  : onboardingStep > index
-                    ? "border-good/30 bg-good/10 text-good"
-                    : "border-line bg-panel",
-              )}>
+              <li key={label} className={cn("rounded-full border px-2 py-1.5",
+                onboardingStep === index ? "border-accent bg-accent text-on-accent" : onboardingStep > index ? "border-good/30 bg-good/10 text-good" : "border-line bg-panel")}>
                 {bi(label, ["Role", "Specialties", "Goals", "Privacy"][index])}
               </li>
             ))}

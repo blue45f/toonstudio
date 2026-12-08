@@ -180,7 +180,9 @@ const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "vrm/StudioVrmPoserPanelBodyD.tsx": 0,
 };
 
-const blocks = parseRegisterModule(readSource(MODULE_FILE));
+const blocks = parseRegisterModule(
+  `${readSource(MODULE_FILE)}\n${readSource("status-i18n/studio-frozen4-status-i18n-core.ts")}`,
+);
 const ALL_KEYS = Object.keys(blocks.ko).sort();
 
 describe("frozen panel status i18n r5frz4", () => {

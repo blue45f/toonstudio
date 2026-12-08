@@ -11,6 +11,8 @@ export const STUDIO_AI_IMAGE_REFERENCE_DOCUMENT_VERSION = 1 as const;
 
 export const STUDIO_AI_IMAGE_REFERENCE_ROLES = [
   "character",
+  "prop",
+  "location",
   "method",
   "style",
 ] as const;
@@ -70,9 +72,11 @@ export interface StudioAiImageReferencePromptContext {
 
 export interface StudioAiImageReferencePromptContexts {
   readonly character: StudioAiImageReferencePromptContext;
+  readonly prop: StudioAiImageReferencePromptContext;
+  readonly location: StudioAiImageReferencePromptContext;
   readonly method: StudioAiImageReferencePromptContext;
   readonly style: StudioAiImageReferencePromptContext;
-  /** Non-empty role contexts in canonical Character → Method → Style order. */
+  /** Non-empty role contexts in canonical Character → Prop → Location → Method → Style order. */
   readonly combinedPrompt: string;
 }
 
@@ -97,6 +101,32 @@ export const STUDIO_AI_IMAGE_REFERENCE_ROLE_POLICIES: Readonly<
       "camera, framing, staging, pose, background, and layout",
       "linework, medium, rendering technique, lighting treatment, and texture",
       "text, logos, signatures, and watermarks",
+    ]),
+  }),
+  prop: Object.freeze({
+    objective:
+      "Preserve only recurring key prop geometry, material, insignia, and handheld scale continuity.",
+    allowed: Object.freeze([
+      "object silhouette, emblem, markings, and material finish",
+      "recognizable handheld weapon, relic, tool, or vehicle motif",
+      "consistent local prop color palette across cuts",
+    ]),
+    excluded: Object.freeze([
+      "character identity, facial features, or costume swap",
+      "camera framing, overall layout, text, logos, and watermarks",
+    ]),
+  }),
+  location: Object.freeze({
+    objective:
+      "Preserve only recurring environment architecture, spatial landmarks, lighting atmosphere, and set dressing.",
+    allowed: Object.freeze([
+      "architectural layout, room landmarks, foliage, and horizon anchors",
+      "time-of-day atmosphere, palette keying, and weather mood",
+      "recurring background set dressing across sequential cuts",
+    ]),
+    excluded: Object.freeze([
+      "character identity, clothing, or facial details",
+      "rendering style transfer, text, logos, signatures, and watermarks",
     ]),
   }),
   method: Object.freeze({
@@ -132,8 +162,10 @@ export const STUDIO_AI_IMAGE_REFERENCE_ROLE_POLICIES: Readonly<
 const ROLE_INDEX: Readonly<Record<StudioAiImageReferenceRole, number>> =
   Object.freeze({
     character: 0,
-    method: 1,
-    style: 2,
+    prop: 1,
+    location: 2,
+    method: 3,
+    style: 4,
   });
 
 const SHA256_PATTERN = /^(?:sha256:)?([a-f0-9]{64})$/iu;
@@ -150,6 +182,14 @@ const ROLE_ALIASES: Readonly<Record<string, StudioAiImageReferenceRole>> =
   Object.freeze({
     character: "character",
     identity: "character",
+    prop: "prop",
+    props: "prop",
+    object: "prop",
+    item: "prop",
+    location: "location",
+    background: "location",
+    environment: "location",
+    setting: "location",
     method: "method",
     composition: "method",
     camera: "method",
@@ -395,6 +435,8 @@ export function normalizeStudioAiImageReferences(
   const seenRoleAssets = new Set<string>();
   const perRole: Record<StudioAiImageReferenceRole, number> = {
     character: 0,
+    prop: 0,
+    location: 0,
     method: 0,
     style: 0,
   };
@@ -554,6 +596,18 @@ export function compileStudioAiCharacterReferenceContext(
   return compileStudioAiImageReferencePromptContext("character", value);
 }
 
+export function compileStudioAiPropReferenceContext(
+  value: unknown,
+): StudioAiImageReferencePromptContext {
+  return compileStudioAiImageReferencePromptContext("prop", value);
+}
+
+export function compileStudioAiLocationReferenceContext(
+  value: unknown,
+): StudioAiImageReferencePromptContext {
+  return compileStudioAiImageReferencePromptContext("location", value);
+}
+
 export function compileStudioAiMethodReferenceContext(
   value: unknown,
 ): StudioAiImageReferencePromptContext {
@@ -571,14 +625,50 @@ export function compileStudioAiImageReferencePromptContexts(
 ): StudioAiImageReferencePromptContexts {
   const document = hydrateStudioAiImageReferenceDocument(value);
   const character = compileStudioAiCharacterReferenceContext(document);
+  const prop = compileStudioAiPropReferenceContext(document);
+  const location = compileStudioAiLocationReferenceContext(document);
   const method = compileStudioAiMethodReferenceContext(document);
   const style = compileStudioAiStyleReferenceContext(document);
   return Object.freeze({
     character,
+    prop,
+    location,
     method,
     style,
-    combinedPrompt: [character.prompt, method.prompt, style.prompt]
+    combinedPrompt: [
+      character.prompt,
+      prop.prompt,
+      location.prompt,
+      method.prompt,
+      style.prompt,
+    ]
       .filter(Boolean)
       .join("\n\n"),
   });
+}
+
+/**
+ * 직전 승인 컷의 후보 자산을 인접 컷 연속성 앵커 레퍼런스로 안전하게 정규화한다.
+ */
+export function buildPreviousCutVisualAnchorReference(input: {
+  readonly cutIndex: number;
+  readonly candidateId: string;
+  readonly role?: StudioAiImageReferenceRole;
+  readonly assetId?: string;
+  readonly sha256?: string;
+  readonly summary?: string;
+}): StudioAiImageReference | null {
+  const [normalized] = normalizeStudioAiImageReferences([
+    {
+      id: `prev-cut-${input.cutIndex + 1}-${input.candidateId}`,
+      role: input.role ?? "location",
+      ...(input.assetId ? { assetId: input.assetId } : {}),
+      ...(input.sha256 ? { sha256: input.sha256 } : {}),
+      label: `이전 ${input.cutIndex + 1}컷 연속성 앵커`,
+      guidance: input.summary?.trim()
+        ? `Adjacent-shot visual continuity from cut ${input.cutIndex + 1}: ${input.summary.trim().slice(0, 120)}`
+        : `Adjacent-shot visual continuity from cut ${input.cutIndex + 1}`,
+    },
+  ]);
+  return normalized ?? null;
 }

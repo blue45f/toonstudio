@@ -57,6 +57,10 @@ describe("CloudCreditPriorityPanel", () => {
     expect(flowLink.getAttribute("href")).toBe("https://flow.google.com");
     expect(flowLink.getAttribute("target")).toBe("_blank");
 
+    const canvaLink = screen.getByRole("link", { name: /Canva 열기/u });
+    expect(canvaLink.getAttribute("href")).toBe("https://www.canva.com");
+    expect(canvaLink.getAttribute("target")).toBe("_blank");
+
     expect(screen.getByRole("link", { name: /AI 키·우선순위 설정/u }).getAttribute("href")).toBe("/settings/ai");
     expect(screen.getByRole("link", { name: /홍보 영상 조립실/u }).getAttribute("href")).toBe("/showcase/promo");
   });

@@ -14,6 +14,7 @@ import {
   FileJson,
   LayoutGrid,
   PenTool,
+  Play,
   Plus,
   Rows3,
   Trash2,
@@ -44,10 +45,16 @@ import {
   createStarterEasyComicProject,
   duplicateComicPanel,
   exportEasyComicJson,
+  loadSavedEasyComicCast,
   moveComicPanel,
   recommendEmotionDirection,
+  regenerateLocalizedComicBubble,
   removeComicPanel,
   renderComicStripPngBlob,
+  saveEasyComicCastToCanon,
+  splitComicPanelVertically,
+  stageEasyComicMotionSeed,
+  stageEasyComicProHandoff,
   switchProjectFormat,
   updateComicCharacter,
 } from "./easy-comic-director";
@@ -213,6 +220,48 @@ export function EasyComicStudioPage() {
     setStatusMessage("캐릭터 외형을 바꿨어요. 등장하는 모든 컷에 똑같이 반영돼요.");
   };
 
+  const handleSaveCastCanon = () => {
+    const savedCount = saveEasyComicCastToCanon(project.characters);
+    setStatusMessage(
+      savedCount > 0
+        ? `출연진 ${savedCount}명의 외형·소품을 회차 간 캐스트 락과 AI 디렉터 캐논 시트에 고정했어요.`
+        : "출연진 정보를 기기에 저장하지 못했어요.",
+    );
+  };
+
+  const handleLoadCastCanon = () => {
+    const loaded = loadSavedEasyComicCast();
+    if (!loaded) {
+      setStatusMessage("이 기기에 저장된 고정 출연진이 아직 없어요.");
+      return;
+    }
+    setProject((prev) => {
+      const next: EasyComicProject = { ...prev, characters: loaded };
+      return { ...next, promptBundle: buildEasyComicPromptBundle(next) };
+    });
+    setStatusMessage(`저장된 출연진 ${loaded.length}명의 외형 설정을 현재 회차에 불러왔어요.`);
+  };
+
+  const handleLocalizeBubble = (targetLocale: "ko" | "en" | "ja" | "es") => {
+    const result = regenerateLocalizedComicBubble({
+      panel: selectedPanel,
+      targetLocale,
+      formatId: project.formatId,
+    });
+    handleUpdateBubble(result.nextBubble);
+    setStatusMessage(`${safeSelectedIndex + 1}번 컷 말풍선을 ${targetLocale.toUpperCase()} 규격으로 다시 다듬었어요. ${result.reasonKo}`);
+  };
+
+  const handleSplitVerticalPanel = () => {
+    if (project.panels.length >= format.maxPanels) {
+      setStatusMessage(`최대 ${format.maxPanels}컷에 도달해 컷을 분할할 수 없어요.`);
+      return;
+    }
+    const next = splitComicPanelVertically(project, safeSelectedIndex);
+    setProject(next);
+    setStatusMessage(`${safeSelectedIndex + 1}번 컷의 호흡을 세로 스크롤 2컷으로 나눴어요.`);
+  };
+
   const handleAddPanel = () => {
     if (project.panels.length >= format.maxPanels) {
       setStatusMessage(`${format.labelKo}은 최대 ${format.maxPanels}컷까지 추가할 수 있어요.`);
@@ -313,14 +362,24 @@ export function EasyComicStudioPage() {
               JSON 저장
             </button>
             <Link
+              href="/studio/motion-webtoon"
+              data-testid="easy-comic-open-motion-link"
+              onClick={() => stageEasyComicMotionSeed(project)}
+              className="fx-press inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3.5 text-xs font-semibold text-accent transition-colors duration-150 hover:bg-accent/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            >
+              <Play size={15} aria-hidden="true" />
+              모션 웹툰으로 움직이기
+            </Link>
+            <Link
               href={promoUrl}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3.5 text-xs font-semibold text-accent transition-colors duration-150 hover:bg-accent/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
             >
               <Clapperboard size={15} aria-hidden="true" />
               예고편(Google Flow) 연결
             </Link>
             <Link
               href={proStudioUrl}
+              onClick={() => stageEasyComicProHandoff(project)}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
             >
               <PenTool size={15} aria-hidden="true" />
@@ -432,6 +491,16 @@ export function EasyComicStudioPage() {
               </button>
               <button
                 type="button"
+                data-testid="easy-comic-split-vertical-btn"
+                onClick={handleSplitVerticalPanel}
+                disabled={project.panels.length >= format.maxPanels}
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <Rows3 size={14} aria-hidden="true" />
+                세로 2분할
+              </button>
+              <button
+                type="button"
                 aria-label="선택한 컷 앞으로 이동"
                 onClick={() => handleMovePanel(-1)}
                 disabled={safeSelectedIndex === 0}
@@ -515,6 +584,9 @@ export function EasyComicStudioPage() {
           onSetCastCount={handleSetCastCount}
           onApplyEmotionDirection={handleApplyEmotionDirection}
           onUpdateCharacter={handleUpdateCharacter}
+          onRegenerateLocalizedBubble={handleLocalizeBubble}
+          onSaveCastCanon={handleSaveCastCanon}
+          onLoadCastCanon={handleLoadCastCanon}
         />
       </div>
     </Container>

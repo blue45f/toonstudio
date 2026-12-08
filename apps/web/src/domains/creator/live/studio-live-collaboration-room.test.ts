@@ -605,6 +605,33 @@ describe("StudioLiveRoom", () => {
     room.close();
   });
 
+  it("propagates optional viewport coordinates on peers and deduplicates unchanged viewports", async () => {
+    const test = harness("local");
+    const senderRoom = test.room(alice);
+    const receiverRoom = test.room(bob);
+    await senderRoom.start();
+    await receiverRoom.start();
+
+    senderRoom.updatePresence({
+      pageId: "page-3",
+      viewport: { zoom: 1.75, scrollTop: 440, panX: 12, panY: -18 },
+    });
+
+    const seenPeer = receiverRoom.getPeers().find((peer) => peer.sessionId === alice.sessionId);
+    expect(seenPeer?.pageId).toBe("page-3");
+    expect(seenPeer?.viewport).toEqual({ zoom: 1.75, scrollTop: 440, panX: 12, panY: -18 });
+
+    const beforeCount = test.hub.published.length;
+    senderRoom.updatePresence({
+      pageId: "page-3",
+      viewport: { zoom: 1.75, scrollTop: 440, panX: 12, panY: -18 },
+    });
+    expect(test.hub.published).toHaveLength(beforeCount);
+
+    senderRoom.close();
+    receiverRoom.close();
+  });
+
   it("drops cross-work, self and replayed messages before emitting cursor state", async () => {
     const test = harness();
     const room = test.room(alice);

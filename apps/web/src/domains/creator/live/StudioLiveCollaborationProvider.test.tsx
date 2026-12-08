@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { STUDIO_LIVE_UNSUPPORTED_JAM_MESSAGE } from "./studio-live-admission-support";
 import type { StudioCrdtSceneGraphRuntime } from "./StudioLiveCollaborationProvider";
 import type { StudioLiveTransportFactory } from "./studio-live-collaboration-transport";
 import {
@@ -984,5 +985,30 @@ describe("StudioLiveCollaborationProvider lifecycle", () => {
     hooks.unmount();
     expect(rooms.instances[0]?.closeCount).toBe(1);
     expect(lifecycle.documents[0]?.destroyCount).toBe(1);
+  });
+
+  it("auto-downgrades an unsaved work-instant-* jam room from server to local when BroadcastChannel is supported", async () => {
+    vi.stubGlobal("BroadcastChannel", class FakeBroadcastChannel {});
+    lifecycle.roomStart = "pending";
+    const options = { workId: "work-instant-1-0000", serverRequired: true };
+    const initial = await renderProvider(options);
+    expect(initial.mode).toBe("server");
+    expect(rooms.instances).toHaveLength(1);
+
+    rooms.instances[0]!.ready = false;
+    rooms.instances[0]!.emit({
+      type: "transport-status",
+      status: {
+        state: "error",
+        message: STUDIO_LIVE_UNSUPPORTED_JAM_MESSAGE,
+        recoverable: true,
+      },
+    });
+
+    await vi.waitFor(async () => {
+      const next = await renderProvider(options);
+      expect(next.mode).toBe("local");
+    });
+    expect(rooms.instances.length).toBeGreaterThanOrEqual(2);
   });
 });

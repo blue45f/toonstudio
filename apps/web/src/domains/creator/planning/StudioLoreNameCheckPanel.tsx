@@ -14,7 +14,9 @@
  * 사전이 비어 있으면 검사가 아니라 "먼저 설정·캐릭터가 필요하다"를 안내한다.
  */
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { AlertTriangle, Info, ShieldAlert, ShieldCheck } from "lucide-react";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { LoreNameCollisionStatusVisual } from "./StudioStoryPlanningVisuals";
 
 import {
   STUDIO_LORE_ENTRY_KINDS,
@@ -120,7 +122,10 @@ export function StudioLoreNameCheckPanel({
   if (dictionary.length === 0) {
     return (
       <section aria-label="설정 이름 일관성 검사">
-        <h2>설정 이름 일관성 검사</h2>
+        <h2 className="inline-flex items-center gap-1.5 font-semibold text-fg">
+          <ShieldCheck size={16} className="text-fg-3" aria-hidden />
+          설정 이름 일관성 검사
+        </h2>
         <p>{r3c04StatusText("studio.r3c04Status.planning.loreName.emptyDictionary", "아직 검사할 이름 사전이 비어 있어요. 위에서 세계관 설정을 적거나 캐릭터가 생기면, 그 이름들이 사전이 되어 줄거리·대사의 표기 흔들림을 검사할 수 있어요.")}</p>
       </section>
     );
@@ -128,11 +133,15 @@ export function StudioLoreNameCheckPanel({
 
   return (
     <section aria-label="설정 이름 일관성 검사">
-      <h2>설정 이름 일관성 검사</h2>
+      <h2 className="inline-flex items-center gap-1.5 font-semibold text-fg">
+        <ShieldCheck size={16} className="text-accent" aria-hidden />
+        설정 이름 일관성 검사
+      </h2>
       <p>
         사전에 등록된 이름 {dictionary.length}개와 대조해요. 회차 줄거리나 대사를
         붙여 넣고 검사하면, 표기가 흔들린 곳과 아직 사전에 없는 이름을 알려줘요.
       </p>
+      <LoreNameCollisionStatusVisual dictionaryCount={dictionary.length} summary={summary} />
       {(presets.length > 0 || dialoguePreset) && (
         <div role="group" aria-label="글 불러오기">
           {presets.map((preset) => (
@@ -215,8 +224,17 @@ export function StudioLoreNameCheckPanel({
                   return (
                   <li key={finding.id}>
                     <article aria-label={finding.found}>
-                      <p>
-                        <strong>{CODE_LABELS[finding.code]}</strong> · {finding.message}
+                      <p className="inline-flex items-center gap-1.5">
+                        {finding.code === "name-variant" ? (
+                          <ShieldAlert size={14} className="shrink-0 text-bad" aria-hidden />
+                        ) : finding.code === "name-alias-mix" ? (
+                          <AlertTriangle size={14} className="shrink-0 text-warn" aria-hidden />
+                        ) : (
+                          <Info size={14} className="shrink-0 text-cool" aria-hidden />
+                        )}
+                        <span>
+                          <strong>{CODE_LABELS[finding.code]}</strong> · {finding.message}
+                        </span>
                       </p>
                       {location && (
                         <p>

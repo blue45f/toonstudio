@@ -10,7 +10,7 @@
   },
   "totals": {
     "modules": 1686,
-    "bytes": 18229958
+    "bytes": 18195766
   },
   "entryTotals": {
     "apps/web/src/app/main.tsx": {
@@ -19,7 +19,7 @@
     },
     "apps/web/src/domains/creator/studio-legacy-editor-adapter.tsx": {
       "modules": 1504,
-      "bytes": 17424855
+      "bytes": 17380168
     }
   },
   "forbiddenDomains": {
@@ -260,8 +260,8 @@
       "bytes": 751
     },
     "apps/web/src/domains/creator": {
-      "modules": 529,
-      "bytes": 7532358
+      "modules": 521,
+      "bytes": 7309997
     },
     "apps/web/src/domains/creator/a11y": {
       "modules": 1,
@@ -332,12 +332,12 @@
       "bytes": 13775
     },
     "apps/web/src/domains/creator/export": {
-      "modules": 5,
-      "bytes": 51417
+      "modules": 2,
+      "bytes": 7366
     },
     "apps/web/src/domains/creator/filter": {
       "modules": 16,
-      "bytes": 157952
+      "bytes": 121955
     },
     "apps/web/src/domains/creator/generic-3d-model": {
       "modules": 1,
@@ -1083,14 +1083,10 @@
     "apps/web/src/domains/creator/drawing/studio-touch-gesture-guard.ts": 2,
     "apps/web/src/domains/creator/editor-client/studio-left-tool-rail-client.ts": 2,
     "apps/web/src/domains/creator/export/studio-document-export-loaders.ts": 2,
-    "apps/web/src/domains/creator/export/studio-document-import-progress-copy.ts": 2,
-    "apps/web/src/domains/creator/export/studio-interchange-import.ts": 2,
     "apps/web/src/domains/creator/export/studio-psd-source.ts": 2,
-    "apps/web/src/domains/creator/export/studio-publish-package-export.ts": 2,
     "apps/web/src/domains/creator/filter/StudioAppliedFilterPresentation.tsx": 2,
     "apps/web/src/domains/creator/filter/gallery/studio-filter-gallery-lazy.ts": 2,
     "apps/web/src/domains/creator/filter/studio-applied-filter-context.ts": 2,
-    "apps/web/src/domains/creator/filter/studio-filter-catalog.ts": 2,
     "apps/web/src/domains/creator/filter/studio-filter-island-plan.ts": 2,
     "apps/web/src/domains/creator/filter/studio-filter-lane-cost-model.ts": 2,
     "apps/web/src/domains/creator/filter/studio-filter-mask-surface-admission.ts": 2,
@@ -1332,7 +1328,6 @@
     "apps/web/src/domains/creator/selection/studio-object-selection-marquee.ts": 2,
     "apps/web/src/domains/creator/selection/studio-object-selection-pick.ts": 2,
     "apps/web/src/domains/creator/selection/studio-object-selection-set.ts": 2,
-    "apps/web/src/domains/creator/selection/studio-selection-exact-mask.ts": 2,
     "apps/web/src/domains/creator/selection/studio-selection-frame-scale.ts": 2,
     "apps/web/src/domains/creator/selection/studio-selection-transform-controller.ts": 2,
     "apps/web/src/domains/creator/selection/use-studio-gap-repair-pen.ts": 2,
@@ -1353,7 +1348,6 @@
     "apps/web/src/domains/creator/status-i18n/studio-producer-error-i18n-path-boolean.ts": 2,
     "apps/web/src/domains/creator/status-i18n/studio-producer-error-i18n-shortcut.ts": 2,
     "apps/web/src/domains/creator/status-i18n/studio-producer-error-i18n-vector.ts": 2,
-    "apps/web/src/domains/creator/status-i18n/studio-writer-room-error.ts": 2,
     "apps/web/src/domains/creator/studio-2d-source-size.ts": 2,
     "apps/web/src/domains/creator/studio-active-stroke-lifecycle.ts": 2,
     "apps/web/src/domains/creator/studio-active-tool-command.ts": 2,
@@ -1421,7 +1415,6 @@
     "apps/web/src/domains/creator/studio-collab/use-studio-temporal-clock.ts": 2,
     "apps/web/src/domains/creator/studio-collaboration-lock-copy.ts": 2,
     "apps/web/src/domains/creator/studio-color-popover-hints.ts": 2,
-    "apps/web/src/domains/creator/studio-color-range-worker-protocol.ts": 2,
     "apps/web/src/domains/creator/studio-color-range.ts": 2,
     "apps/web/src/domains/creator/studio-color-utils.ts": 2,
     "apps/web/src/domains/creator/studio-color-vision-model.ts": 2,
@@ -1656,7 +1649,6 @@
     "apps/web/src/domains/creator/studio-frame-animation-timing.ts": 2,
     "apps/web/src/domains/creator/studio-frame-animation.ts": 2,
     "apps/web/src/domains/creator/studio-frame-folder.ts": 2,
-    "apps/web/src/domains/creator/studio-frozen4-status-i18n.ts": 2,
     "apps/web/src/domains/creator/studio-fx-brush.ts": 2,
     "apps/web/src/domains/creator/studio-generic-3d-workflow-metadata.ts": 2,
     "apps/web/src/domains/creator/studio-google-fonts.ts": 2,
@@ -1779,7 +1771,6 @@
     "apps/web/src/domains/creator/studio-mobile-immersive.ts": 2,
     "apps/web/src/domains/creator/studio-mobile-sheet-snap.ts": 2,
     "apps/web/src/domains/creator/studio-modal-floating-isolation.ts": 2,
-    "apps/web/src/domains/creator/studio-motion-fx.ts": 2,
     "apps/web/src/domains/creator/studio-node-edit.ts": 2,
     "apps/web/src/domains/creator/studio-node-props.ts": 2,
     "apps/web/src/domains/creator/studio-object-drag-snap.ts": 2,
@@ -1828,7 +1819,6 @@
     "apps/web/src/domains/creator/studio-perspective-guide.ts": 2,
     "apps/web/src/domains/creator/studio-pixel-art-mode.ts": 2,
     "apps/web/src/domains/creator/studio-pixel-pencil.ts": 2,
-    "apps/web/src/domains/creator/studio-pixel-selection-history.ts": 2,
     "apps/web/src/domains/creator/studio-pixel-selection-scene-target.ts": 2,
     "apps/web/src/domains/creator/studio-pixel-selection-session-history.ts": 2,
     "apps/web/src/domains/creator/studio-predicted-ink-tail.ts": 2,
@@ -1894,7 +1884,6 @@
     "apps/web/src/domains/creator/studio-scenario-layout.ts": 2,
     "apps/web/src/domains/creator/studio-scroll-viewport-store.ts": 2,
     "apps/web/src/domains/creator/studio-search-text.ts": 2,
-    "apps/web/src/domains/creator/studio-selection-border.ts": 2,
     "apps/web/src/domains/creator/studio-selection-chrome-mirror.ts": 2,
     "apps/web/src/domains/creator/studio-selection-tools.ts": 2,
     "apps/web/src/domains/creator/studio-selection-transform-commit.ts": 2,
@@ -1903,10 +1892,8 @@
     "apps/web/src/domains/creator/studio-selection-transform-single.ts": 2,
     "apps/web/src/domains/creator/studio-selection.ts": 2,
     "apps/web/src/domains/creator/studio-selective-hsl.ts": 2,
-    "apps/web/src/domains/creator/studio-sfx-presets.ts": 2,
     "apps/web/src/domains/creator/studio-sha256.ts": 2,
     "apps/web/src/domains/creator/studio-shared-3d-scene-runtime.ts": 2,
-    "apps/web/src/domains/creator/studio-shared-3d-stage-collection.ts": 2,
     "apps/web/src/domains/creator/studio-shared-3d-stage-document.ts": 2,
     "apps/web/src/domains/creator/studio-shared-asset-content.ts": 2,
     "apps/web/src/domains/creator/studio-shell/StudioDocumentChromeSlot.tsx": 2,
@@ -1954,7 +1941,6 @@
     "apps/web/src/domains/creator/studio-tool-hint-preferences.ts": 2,
     "apps/web/src/domains/creator/studio-tool-hints.ts": 2,
     "apps/web/src/domains/creator/studio-tool-operation-memory.ts": 2,
-    "apps/web/src/domains/creator/studio-tool-search.ts": 2,
     "apps/web/src/domains/creator/studio-toolbar-channel.ts": 2,
     "apps/web/src/domains/creator/studio-toolbar-configuration.ts": 2,
     "apps/web/src/domains/creator/studio-toolbar-disclosure.ts": 2,
@@ -2001,7 +1987,6 @@
     "apps/web/src/domains/creator/studio-workspace-route.ts": 3,
     "apps/web/src/domains/creator/studio-workspace-wide-mode.ts": 2,
     "apps/web/src/domains/creator/studio-workspaces.ts": 2,
-    "apps/web/src/domains/creator/studio-writer-room.ts": 2,
     "apps/web/src/domains/creator/template/studio-template-layout-controller.ts": 2,
     "apps/web/src/domains/creator/toolchain/studio-local-tool-import-authority.ts": 2,
     "apps/web/src/domains/creator/use-studio-drawing-practice-runtime.ts": 2,

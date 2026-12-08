@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { FreshIdeasThreeCutStoryboardPacket } from "./fresh-ideas-storyboard-seed-packet";
+
 import { StudioFreshIdeasV2WorkbenchCard } from "./StudioFreshIdeasV2WorkbenchCard";
 
 const { database } = vi.hoisted(() => {
@@ -286,5 +288,57 @@ describe("StudioFreshIdeasV2WorkbenchCard (@unslop 9-pass UI v2.2)", () => {
     await waitFor(() => {
       expect(screen.getByTestId("fresh-ideas-bank-count").textContent).toContain("1건");
     });
+  });
+
+  it("supports Mode C 40/60 hybrid promotion to Mode B & 4-cut storyboard, live de-identification, and team banned phrases", async () => {
+    const onCreateStoryboardSeedPacket = vi.fn<(packet: FreshIdeasThreeCutStoryboardPacket) => void>();
+    render(
+      <StudioFreshIdeasV2WorkbenchCard
+        sourceTitle="알파고객사 3D 배경 계약 노트"
+        sourceSummaryKo="알파고객사와 12,000,000원 규모 시범 프로젝트에서 manager@example.test 담당자가 선굵기 기준선을 합의했다."
+        onCreateStoryboardSeedPacket={onCreateStoryboardSeedPacket}
+      />,
+    );
+
+    // Switch to 4-cut mode in Mode A
+    fireEvent.click(screen.getByTestId("fresh-ideas-storyboard-cut-count-4"));
+    expect(screen.getByTestId("fresh-ideas-v3-generate-storyboard-btn").textContent).toContain(
+      "4컷 콘티 초안 패킷 생성",
+    );
+
+    // Mode C -> promote 40/60 hybrid (01 + 03) directly to Storyboard Seed Packet (4 cuts)
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-promote-hybrid-storyboard-btn"));
+
+    await waitFor(() => expect(onCreateStoryboardSeedPacket).toHaveBeenCalledTimes(1));
+    const hybridPacket = onCreateStoryboardSeedPacket.mock.calls[0]?.[0];
+    if (!hybridPacket) throw new Error("결합 콘티 패킷이 생성되지 않았어요.");
+    expect(hybridPacket.isHybrid4060).toBe(true);
+    expect(hybridPacket.cutCountOption).toBe(4);
+    expect(hybridPacket.cuts).toHaveLength(4);
+    expect(hybridPacket.lensIndexTag).toBe("01+03");
+    expect(hybridPacket.allCutsMobileLegible).toBe(true);
+    expect(screen.getByTestId("fresh-ideas-v3-storyboard-cut-4")).toBeTruthy();
+
+    // Mode C -> promote 40/60 hybrid to Mode B channel draft, test De-identification & Team Banned Phrases
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-promote-hybrid-mode-b-btn"));
+    expect(screen.getByTestId("fresh-ideas-mode-b-panel").textContent).toContain("알파고객사");
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-privacy-mask-toggle"));
+    expect(screen.getByTestId("fresh-ideas-mode-b-panel").textContent).toContain("국내 중견 파트너사");
+    expect(screen.getByTestId("fresh-ideas-mode-b-panel").textContent).not.toContain("알파고객사");
+
+    fireEvent.change(screen.getByTestId("fresh-ideas-banned-phrase-input"), {
+      target: { value: "기준선" },
+    });
+    fireEvent.click(screen.getByTestId("fresh-ideas-add-banned-phrase-btn"));
+    expect(screen.getByTestId("fresh-ideas-audit-violations").textContent).toContain("기준선");
+    expect(screen.getByTestId("fresh-ideas-v2-capability-badge").textContent).not.toContain(
+      "Unslop 100점",
+    );
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-remove-banned-기준선"));
+    expect(screen.queryByTestId("fresh-ideas-audit-violations")).toBeNull();
   });
 });

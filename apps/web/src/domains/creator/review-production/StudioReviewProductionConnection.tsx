@@ -1,4 +1,5 @@
 import { canonicalJson, studioReviewTaskAssignmentChoices } from "@toonstudio/studio-project-model";
+import { ExternalLink, GitBranch, Link2, RefreshCw, X } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -6,6 +7,7 @@ import Link from "@/shared/navigation/router-link";
 import { Button } from "@/shared/components/ui/button";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { ReviewDeliveryPipelineStrip } from "../review-export/PublishAndReviewVisualCards";
 import { studioProjectSectionPath } from "../studio-route-registry";
 
 import { parseStudioReviewProductionRequest, prepareStudioReviewProductionPatch, reviewProductionEligibleUserIds,
@@ -48,7 +50,8 @@ function ConnectionForm({ request, actorId, onClose }: { readonly request: Studi
   }
   const busy = snapshot.phase === "saving" || snapshot.phase === "loading", connected = snapshot.phase === "connected";
   const boardHref = studioProjectSectionPath(request.subject.workId, "production");
-  return <section aria-label={bt("저장된 의견을 제작 작업에 연결", "Connect saved comment to a production task")} className="mt-3 rounded-xl border border-line bg-card p-4">
+  return <section aria-label={bt("저장된 의견을 제작 작업에 연결", "Connect saved comment to a production task")} className="mt-3 space-y-3 rounded-xl border border-line bg-card p-4">
+    <ReviewDeliveryPipelineStrip stage="production" />
     <p className="text-sm text-fg-3">{bt("이미 저장된 의견을 기존 작업에 연결해요. 완료 조건은 선택한 인계서에서 관리해요.", "Connect this saved comment to an existing task. Completion criteria stay in the selected handoff brief.")}</p>
     {connected ? <p role="status" className="mt-3 text-sm font-semibold">{bt("제작 작업에 연결했어요. 의견과 원래 검수본은 그대로 보존돼요.", "Connected to the production task. The comment and original review are preserved.")}</p> : null}
     {snapshot.reason ? <p role="status" className="mt-3 text-sm">{reasonText(snapshot.reason, bt)}</p> : null}
@@ -106,13 +109,15 @@ function ConnectionForm({ request, actorId, onClose }: { readonly request: Studi
       {validation && choice.taskId ? <p role="status" className="text-sm">{reasonText(validation, bt)}</p> : null}
     </fieldset> : null}
     <div className="mt-4 flex flex-wrap gap-2">
-      {!connected && <Button type="button" className="min-h-11" disabled={busy || (!authority && snapshot.phase !== "uncertain") || (authority !== null && validation !== null)} onClick={() => connect(choice)}>
+      {!connected && <Button type="button" className="min-h-11 gap-1.5" disabled={busy || (!authority && snapshot.phase !== "uncertain") || (authority !== null && validation !== null)} onClick={() => connect(choice)}>
+        <Link2 size={14} aria-hidden />
         {busy ? bt("확인 중…", "Checking…") : snapshot.phase === "uncertain" ? bt("같은 연결 다시 확인", "Retry this connection") : bt("선택한 작업에 연결", "Connect to selected task")}
       </Button>}
-      <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => { if (connected) setChoice(EMPTY_CHOICE); refresh(); }}>
+      <Button type="button" variant="outline" className="min-h-11 gap-1.5" disabled={busy} onClick={() => { if (connected) setChoice(EMPTY_CHOICE); refresh(); }}>
+        <RefreshCw size={14} aria-hidden />
         {connected ? bt("다른 작업에 연결", "Connect another task") : bt("최신 작업 다시 읽기", "Reload current tasks")}</Button>
-      <Link href={boardHref} className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-sm">{bt("제작 보드 열기", "Open production board")}</Link>
-      <Button type="button" variant="ghost" className="min-h-11" onClick={onClose}>{bt("닫기", "Close")}</Button>
+      <Link href={boardHref} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-sm"><ExternalLink size={14} aria-hidden />{bt("제작 보드 열기", "Open production board")}</Link>
+      <Button type="button" variant="ghost" className="min-h-11 gap-1.5" onClick={onClose}><X size={14} aria-hidden />{bt("닫기", "Close")}</Button>
     </div>
   </section>;
 }
@@ -124,8 +129,8 @@ export function StudioReviewProductionConnection({ request: raw }: { readonly re
   const regionId = useId(), trigger = useRef<HTMLButtonElement>(null);
   if (!request || !actorId) return null;
   return <div>
-    <Button ref={trigger} type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={expanded} aria-controls={regionId}
-      onClick={() => setExpanded((value) => !value)}>{expanded ? bt("연결 선택 닫기", "Close connection choices") : bt("제작 작업에 연결", "Connect to production task")}</Button>
+    <Button ref={trigger} type="button" variant="outline" size="sm" className="min-h-11 gap-1.5" aria-expanded={expanded} aria-controls={regionId}
+      onClick={() => setExpanded((value) => !value)}><GitBranch size={14} aria-hidden />{expanded ? bt("연결 선택 닫기", "Close connection choices") : bt("제작 작업에 연결", "Connect to production task")}</Button>
     <div id={regionId}>{expanded ? <ConnectionForm key={canonicalJson({ request, actorId })} request={request} actorId={actorId}
       onClose={() => { setExpanded(false); trigger.current?.focus(); }} /> : null}</div>
   </div>;

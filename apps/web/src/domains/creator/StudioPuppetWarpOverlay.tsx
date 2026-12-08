@@ -42,6 +42,7 @@ export type StudioPuppetWarpOverlayProps = {
 const MESH_STROKE = "rgba(124, 92, 252, 0.6)";
 const PIN_FILL = "#7c5cfc";
 const PIN_MOVED_FILL = "#f59e0b"; // rest 에서 드래그된 핀은 주황으로 강조해 "바뀐 핀"을 한눈에 보여준다.
+const PIN_LOCKED_STROKE = "#1F4435";
 
 export function StudioPuppetWarpOverlay({
   frame,
@@ -68,7 +69,7 @@ export function StudioPuppetWarpOverlay({
         />
       ))}
       {pins.map((p) => {
-        const moved = p.x !== p.restX || p.y !== p.restY;
+        const moved = p.x !== p.restX || p.y !== p.restY || Math.abs(p.rotationDeg ?? 0) >= 0.5;
         return (
           <KCircle
             key={p.id}
@@ -76,9 +77,9 @@ export function StudioPuppetWarpOverlay({
             y={p.y * frame.height}
             radius={7 / scale}
             fill={moved ? PIN_MOVED_FILL : PIN_FILL}
-            stroke="#ffffff"
-            strokeWidth={1.5 / scale}
-            draggable={!busy}
+            stroke={p.locked ? PIN_LOCKED_STROKE : "#ffffff"}
+            strokeWidth={(p.locked ? 2.5 : 1.5) / scale}
+            draggable={!busy && !p.locked}
             name="puppet-pin-handle"
             onClick={(e: Konva.KonvaEventObject<MouseEvent>) => {
               // Alt(Option)+클릭 = 핀 삭제. 드래그가 일어난 뒤에는 Konva 가 click 을

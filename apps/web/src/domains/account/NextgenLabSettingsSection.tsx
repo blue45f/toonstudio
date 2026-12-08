@@ -39,7 +39,7 @@ const CAPABILITY_COPY: Readonly<Record<NextgenCapabilityId, () => CapabilityCopy
   }),
   "idle-detection": () => ({
     name: bi("자리비움 감지", "Idle Detection"),
-    purpose: bi("가상스튜디오 프레즌스의 자리비움 판정 후보예요.", "Candidate for virtual-studio away presence."),
+    purpose: bi("가상 작업실의 자리비움 상태를 자동으로 표시할 준비 기능이에요.", "Upcoming helper for virtual-studio away presence."),
   }),
   "screen-wake-lock": () => ({
     name: bi("화면 꺼짐 방지", "Screen Wake Lock"),
@@ -67,19 +67,19 @@ const CAPABILITY_COPY: Readonly<Record<NextgenCapabilityId, () => CapabilityCopy
   }),
   "webxr": () => ({
     name: bi("WebXR 몰입 미리보기", "WebXR immersive preview"),
-    purpose: bi("3D 배경을 VR/AR로 미리 보는 실험 후보예요.", "Experimental VR/AR preview for 3D backgrounds."),
+    purpose: bi("3D 배경을 VR/AR로 미리 볼 수 있도록 준비 중인 기능이에요.", "Upcoming VR/AR preview support for 3D backgrounds."),
   }),
   "temporal": () => ({
     name: bi("Temporal 날짜 처리", "Temporal dates"),
-    purpose: bi("날짜·시간 계산을 새 표준 API로 다루는 후보예요.", "Candidate for next-generation date handling."),
+    purpose: bi("날짜·시간 계산을 최신 브라우저 표준으로 다룰 예정이에요.", "Upcoming next-generation date handling support."),
   }),
   "window-management": () => ({
     name: bi("다중 화면 배치", "Window Management"),
-    purpose: bi("분리 패널을 보조 화면에 배치하는 후보예요.", "Candidate for placing detached panels on a second screen."),
+    purpose: bi("보조 모니터에 도구 패널을 띄울 수 있도록 준비 중이에요.", "Upcoming support for placing panels on a second screen."),
   }),
   "web-midi": () => ({
     name: bi("Web MIDI", "Web MIDI"),
-    purpose: bi("MIDI 기기를 잇는 후보 — 아직 연결된 제작 표면은 없어요.", "Candidate — no connected production surface yet."),
+    purpose: bi("외부 MIDI 장치를 스튜디오 작업에 연결하기 위해 검토 중이에요.", "Under review for connecting external MIDI devices."),
   }),
   "built-in-ai": () => ({
     name: bi("브라우저 내장 AI", "Built-in AI"),
@@ -99,23 +99,23 @@ const CAPABILITY_COPY: Readonly<Record<NextgenCapabilityId, () => CapabilityCopy
   }),
   "file-system-observer": () => ({
     name: bi("파일 변경 감지", "File System Observer"),
-    purpose: bi("로컬 파일·폴더의 변경을 감지하는 후보예요.", "Candidate for watching local file changes."),
+    purpose: bi("로컬 작업 폴더의 파일 변경을 자동으로 알아채기 위해 준비 중이에요.", "Upcoming watcher for local project folder changes."),
   }),
   "webmcp": () => ({
     name: bi("WebMCP 도구 노출", "WebMCP"),
-    purpose: bi("사이트 기능을 AI 에이전트에 구조화해 노출하는 신생 표준이에요.", "Emerging standard for exposing site tools to AI agents."),
+    purpose: bi("사이트 기능을 AI 도구에 구조화해 연결하는 최신 표준이에요.", "Emerging standard for exposing site tools to AI helpers."),
   }),
   "document-pip": () => ({
     name: bi("문서 Picture-in-Picture", "Document PiP"),
-    purpose: bi("화상 허들·미니 플레이어를 작은 창으로 띄우는 후보예요.", "Candidate for floating huddle or mini-player windows."),
+    purpose: bi("작은 띄우기 창으로 플레이어나 대화를 고정하기 위해 준비 중이에요.", "Upcoming support for floating mini-player windows."),
   }),
   "storage-buckets": () => ({
     name: bi("Storage Buckets", "Storage Buckets"),
-    purpose: bi("저장소를 버킷으로 나눠 만료 정책을 거는 후보예요.", "Candidate for bucketed storage with expiry policies."),
+    purpose: bi("보관 데이터를 목적별로 나눠 관리하기 위해 준비 중이에요.", "Upcoming support for bucketed storage expiry policies."),
   }),
   "digital-credentials": () => ({
     name: bi("디지털 자격증명", "Digital Credentials"),
-    purpose: bi("지갑의 신원 자격증명을 제시받는 표준 — 인증 표면 전제 정리 중이에요.", "Wallet credential presentation — identity surfaces under review."),
+    purpose: bi("지갑의 신원 증명을 안전하게 확인하기 위해 준비 중인 표준이에요.", "Upcoming standard for wallet credential verification."),
   }),
   "popover-api": () => ({
     name: bi("Popover API", "Popover API"),
@@ -131,11 +131,11 @@ const CAPABILITY_COPY: Readonly<Record<NextgenCapabilityId, () => CapabilityCopy
   }),
   "handwriting-recognition": () => ({
     name: bi("필기 인식", "Handwriting Recognition"),
-    purpose: bi("손글씨를 텍스트로 바꾸는 후보 — ChromeOS 전용 단계라 판정만 기록했어요.", "Handwriting-to-text candidate — ChromeOS-only stage, recorded as a verdict only."),
+    purpose: bi("손글씨 입력을 텍스트로 바꾸는 기능을 검토하고 있어요.", "Under review for ChromeOS handwriting-to-text input."),
   }),
   "virtual-keyboard": () => ({
     name: bi("가상 키보드 제어", "VirtualKeyboard"),
-    purpose: bi("모바일 편집에서 키보드가 캔버스를 가리는 문제의 후보 — 접점 실측 후 판정해요.", "Candidate for keyboard-over-canvas issues in mobile editing — judged after seam checks."),
+    purpose: bi("모바일 편집 중 키보드가 캔버스를 가리지 않도록 개선을 준비 중이에요.", "Upcoming mobile layout adjustment for on-screen keyboards."),
   }),
   "scroll-state-queries": () => ({
     name: bi("스크롤 상태 쿼리", "Scroll-state Queries"),
@@ -242,18 +242,34 @@ export function NextgenLabSettingsSection() {
         />
       </div>
 
-      <h3 className="mt-4 text-sm font-semibold">
-        {bi("이 기기에서 쓸 수 있는 기술", "What this device supports")}
+      <h3 className="mt-4 text-sm font-semibold [word-break:keep-all]">
+        {bi("이 기기에서 바로 쓰는 브라우저 기술", "What this device supports")}
       </h3>
-      <ul className="mt-2 divide-y divide-line">
-        {(Object.keys(CAPABILITY_COPY) as NextgenCapabilityId[]).map((id) => {
+      {(() => {
+        const candidateSet = new Set<NextgenCapabilityId>([
+          "idle-detection",
+          "webxr",
+          "temporal",
+          "window-management",
+          "web-midi",
+          "document-pip",
+          "storage-buckets",
+          "digital-credentials",
+          "file-system-observer",
+          "handwriting-recognition",
+          "virtual-keyboard",
+        ]);
+        const allIds = Object.keys(CAPABILITY_COPY) as NextgenCapabilityId[];
+        const readyIds = allIds.filter((id) => !candidateSet.has(id));
+        const candidateIds = allIds.filter((id) => candidateSet.has(id));
+        const renderRow = (id: NextgenCapabilityId) => {
           const copy = CAPABILITY_COPY[id]();
           const supported = capabilities[id];
           return (
             <li key={id} className="flex items-start justify-between gap-4 py-2.5">
               <div className="min-w-0">
                 <p className="text-sm font-medium">{copy.name}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{copy.purpose}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{copy.purpose}</p>
               </div>
               <span
                 className={cn(
@@ -265,8 +281,22 @@ export function NextgenLabSettingsSection() {
               </span>
             </li>
           );
-        })}
-      </ul>
+        };
+        return (
+          <>
+            <ul className="mt-2 divide-y divide-line">{readyIds.map(renderRow)}</ul>
+            <details className="mt-3 rounded-xl border border-line/70 bg-raised/40 px-3.5 py-2">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+                <span>{bi("준비 중인 차세대 웹 표준 미리보기", "Upcoming web standard probes")}</span>
+                <span className="rounded-full bg-card px-2 py-0.5 text-xs tabular-nums text-fg-3">
+                  {candidateIds.length}
+                </span>
+              </summary>
+              <ul className="mt-1 divide-y divide-line border-t border-line/60">{candidateIds.map(renderRow)}</ul>
+            </details>
+          </>
+        );
+      })()}
 
       <div className="mt-4 rounded-xl bg-raised/60 px-4 py-3">
         <p className="text-xs leading-relaxed text-fg-2">

@@ -180,4 +180,24 @@ describe("StudioVirtualSpaceP2pBoard", () => {
     fireEvent.click(screen.getByRole("button", { name: "이 기기에 다시 저장" }));
     expect(onRetryLocalSave).toHaveBeenCalledTimes(1);
   });
+
+  it("8명을 초과하는 협업 세션에서는 서버 팬아웃 확장 모드 배지를 표시한다", () => {
+    const largeSnapshot: StudioP2pBoardSnapshot = {
+      entities: [],
+      readyPeerIds: Array.from({ length: 9 }, (_, i) => `peer-${i + 1}`),
+      available: true,
+      canEdit: true,
+    };
+    render(
+      <StudioVirtualSpaceP2pBoard
+        snapshot={largeSnapshot}
+        selfSessionId="alice"
+        onStroke={vi.fn(() => null)}
+        onNote={vi.fn(() => null)}
+        onRemove={vi.fn(() => true)}
+        onClearOwn={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/서버 팬아웃 중계 \(50인 확장\)/u)).toBeTruthy();
+  });
 });

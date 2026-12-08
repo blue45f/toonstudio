@@ -32,10 +32,10 @@ const REVENUE_MIX_OPTIONS: readonly {
 }[] = [
   {
     id: "fastpass-cookie-pps",
-    ko: "미리보기 쿠키·PPS 정산",
-    en: "FastPass Cookie & PPS",
-    detailKo: "유료 미리보기 쿠키와 페이지 수익 배분(PPS)을 합산해 월간 정산 주기를 시뮬레이션해요.",
-    detailEn: "Simulates monthly settlement combining FastPass preview cookies and PPS page revenue share.",
+    ko: "미리보기·조회수 수익 배분(PPS)",
+    en: "Preview & Page View Share (PPS)",
+    detailKo: "유료 미리보기 수익과 작품 조회수 연동 배분(PPS)을 합산해 월간 정산 주기를 계산해요.",
+    detailEn: "Simulates monthly settlement combining preview unlocks and page-view revenue share (PPS).",
   },
   {
     id: "fanbox-patreon-membership",
@@ -55,8 +55,8 @@ const REVENUE_MIX_OPTIONS: readonly {
     id: "ip-season-funding-royalty",
     ko: "IP 판권·시즌 펀딩·레이어 로열티",
     en: "IP Licensing, Season Funding & Layer Royalty",
-    detailKo: "2차 판권 MG/RS, 시즌 완결 팬덤 펀딩, 수정 가능 레이어 재사용 로열티를 통합 시뮬레이션해요.",
-    detailEn: "Simulates combined payouts across secondary IP MG/RS, season fandom funding, and reusable layer royalties.",
+    detailKo: "2차 판권 계약 선지급금·수익 배분(MG/RS), 시즌 팬덤 펀딩, 재사용 레이어 로열티를 함께 계산해요.",
+    detailEn: "Simulates combined payouts across secondary IP advance/revenue share (MG/RS), season funding, and reusable layer royalties.",
   },
 ];
 
@@ -71,14 +71,14 @@ const TAX_REGIME_OPTIONS: readonly {
     id: "kr-withholding-33pct",
     ko: "국내 원천징수 3.3%",
     en: "KR Withholding 3.3%",
-    detailKo: "국내 프리랜서 창작자 사업소득 원천징수(소득세 3% + 지방소득세 0.3%) 기준",
+    detailKo: "국내 프리랜서 사업소득 3.3% 세금 공제(소득세 3% + 지방소득세 0.3%) 기준",
     detailEn: "Korean freelance creator withholding tax (3.0% income + 0.3% local tax) baseline",
   },
   {
     id: "us-w8ben-treaty",
     ko: "미국 W-8BEN 조세조약",
     en: "US W-8BEN Treaty",
-    detailKo: "글로벌 플랫폼 W-8BEN 제출 시 한미 조세조약 저작권 로열티 감면 세율 기준",
+    detailKo: "해외 정산 시 세금 감면 신청서(W-8BEN)를 제출해 한미 조세조약 저작권 감면 세율을 적용한 기준",
     detailEn: "Global platform W-8BEN copyright royalty treaty rate for cross-border payouts",
   },
   {
@@ -255,6 +255,94 @@ export function CreatorRevenueSimulatorPanel({ isKo }: Readonly<{ isKo: boolean 
               </strong>
             </span>
           </div>
+        </div>
+
+        {/* 수익 배분 흐름 SVG (총매출 → 수수료·세금 → 실수령) */}
+        <div className="mt-3 rounded-xl border border-line/70 bg-panel/60 px-3 py-2">
+          <svg
+            viewBox="0 0 640 72"
+            className="h-auto w-full text-fg-2"
+            aria-hidden="true"
+          >
+            <g className="text-fg">
+              <rect
+                x="6"
+                y="10"
+                width="168"
+                height="52"
+                rx="12"
+                fill="currentColor"
+                fillOpacity="0.06"
+                stroke="currentColor"
+                strokeOpacity="0.22"
+                strokeWidth="1.2"
+              />
+              <text x="90" y="29" textAnchor="middle" fill="currentColor" fontSize="11" fontWeight="600">
+                {pickLang("총매출", "Gross revenue")}
+              </text>
+              <text x="90" y="49" textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="700">
+                {formatMoney(result.grossKrw, isKo)}
+              </text>
+            </g>
+            <path
+              d="M184 36 H224 M218 31 L225 36 L218 41"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <g className="text-fg-2">
+              <rect
+                x="234"
+                y="10"
+                width="174"
+                height="52"
+                rx="12"
+                fill="currentColor"
+                fillOpacity="0.05"
+                stroke="currentColor"
+                strokeOpacity="0.22"
+                strokeWidth="1.2"
+              />
+              <text x="321" y="29" textAnchor="middle" fill="currentColor" fontSize="11" fontWeight="600">
+                {result.partnerSplitKrw > 0
+                  ? pickLang("수수료·세금·배분", "Fees · tax · split")
+                  : pickLang("수수료·세금", "Fees & tax")}
+              </text>
+              <text x="321" y="49" textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="700">
+                {`-${formatMoney(result.platformAndPgFeeKrw + result.taxWithholdingKrw + result.partnerSplitKrw, isKo)}`}
+              </text>
+            </g>
+            <path
+              d="M418 36 H458 M452 31 L459 36 L452 41"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-accent"
+            />
+            <g className="text-accent">
+              <rect
+                x="468"
+                y="10"
+                width="166"
+                height="52"
+                rx="12"
+                fill="currentColor"
+                fillOpacity="0.12"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <text x="551" y="29" textAnchor="middle" fill="currentColor" fontSize="11" fontWeight="600">
+                {pickLang("작가 실수령", "Creator net")}
+              </text>
+              <text x="551" y="49" textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="700">
+                {`${formatMoney(result.netCreatorKrw, isKo)} (${result.netSharePct}%)`}
+              </text>
+            </g>
+          </svg>
         </div>
 
         {/* 스펙트럼 분해 막대 */}
@@ -471,7 +559,7 @@ export function CreatorRevenueSimulatorPanel({ isKo }: Readonly<{ isKo: boolean 
       <p
         data-testid="revenue-dashboard-rea-status"
         aria-live="polite"
-        className="mt-3 rounded-xl bg-panel px-3 py-2 font-mono text-xs leading-[1.6] text-fg"
+        className="mt-3 rounded-xl bg-panel px-3 py-2.5 text-xs leading-[1.6] text-fg [word-break:keep-all]"
       >
         {pickLang(
           `${activeMix.ko} + ${activeTax.ko} · ${activeMix.detailKo} (${activeTax.detailKo})`,

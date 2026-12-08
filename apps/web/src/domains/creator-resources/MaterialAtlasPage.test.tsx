@@ -113,31 +113,31 @@ describe("material atlas independent browser workflow", () => {
     expect(screen.queryByRole("note")).toBeNull();
   });
 
-  it("renders the REA PBR-to-toon shader & tile scale workbench and toggles states", () => {
+  it("renders the PBR-to-toon shader & tile scale workbench and toggles states", () => {
     useI18n.setState({ lang: "ko" });
     open();
 
-    const bar = screen.getByTestId("material-atlas-rea-pbr-toon-bar");
+    const bar = screen.getByTestId("material-atlas-pbr-toon-bar");
     expect(bar.textContent).toContain("Poly Haven · ambientCG · CC0 PBR");
     expect(bar.textContent).not.toMatch(/Quixel|Clip Studio|\bREA\b/iu);
 
-    const passCel = screen.getByTestId("material-rea-pass-cel-step-2tone");
-    const passLt = screen.getByTestId("material-rea-pass-hatching-screentone-lt");
-    const passWet = screen.getByTestId("material-rea-pass-pbr-wet-specular");
+    const passCel = screen.getByTestId("material-pass-cel-step-2tone");
+    const passLt = screen.getByTestId("material-pass-hatching-screentone-lt");
+    const passWet = screen.getByTestId("material-pass-pbr-wet-specular");
 
     expect(passCel.getAttribute("aria-pressed")).toBe("true");
     expect(passLt.getAttribute("aria-pressed")).toBe("false");
     expect(passWet.getAttribute("aria-pressed")).toBe("false");
 
-    const scale1k = screen.getByTestId("material-rea-scale-1k-mobile-fast");
-    const scale2k = screen.getByTestId("material-rea-scale-2k-webtoon-standard");
-    const scale4k = screen.getByTestId("material-rea-scale-4k-print-master");
+    const scale1k = screen.getByTestId("material-scale-1k-mobile-fast");
+    const scale2k = screen.getByTestId("material-scale-2k-webtoon-standard");
+    const scale4k = screen.getByTestId("material-scale-4k-print-master");
 
     expect(scale1k.getAttribute("aria-pressed")).toBe("true");
     expect(scale2k.getAttribute("aria-pressed")).toBe("false");
     expect(scale4k.getAttribute("aria-pressed")).toBe("false");
 
-    const status = screen.getByTestId("material-atlas-rea-status");
+    const status = screen.getByTestId("material-atlas-status");
     expect(status.getAttribute("aria-live")).toBe("polite");
     expect(status.textContent).toContain("2단 셀 음영 툰 패스");
     expect(status.textContent).toContain("1K 모바일 경량 타일");
@@ -160,18 +160,18 @@ describe("material atlas independent browser workflow", () => {
     expect(status.textContent).toContain("4K 단행본 인쇄 마스터");
   });
 
-  it("keeps the REA workbench 100% pure English in en locale", () => {
+  it("keeps the PBR-to-toon workbench 100% pure English in en locale", () => {
     useI18n.setState({ lang: "en" });
     open();
 
-    const bar = screen.getByTestId("material-atlas-rea-pbr-toon-bar");
+    const bar = screen.getByTestId("material-atlas-pbr-toon-bar");
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
 
-    fireEvent.click(screen.getByTestId("material-rea-pass-pbr-wet-specular"));
-    fireEvent.click(screen.getByTestId("material-rea-scale-4k-print-master"));
+    fireEvent.click(screen.getByTestId("material-pass-pbr-wet-specular"));
+    fireEvent.click(screen.getByTestId("material-scale-4k-print-master"));
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
-    expect(screen.getByTestId("material-atlas-rea-status").textContent).toContain("PBR Wet Specular Pass");
-    expect(screen.getByTestId("material-atlas-rea-status").textContent).toContain("4K Print Master");
+    expect(screen.getByTestId("material-atlas-status").textContent).toContain("PBR Wet Specular Pass");
+    expect(screen.getByTestId("material-atlas-status").textContent).toContain("4K Print Master");
   });
 
   it("supports Choseong/negative queries, sort mode selection, picked-only toggle, and step-by-step relaxation", () => {

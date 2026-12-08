@@ -172,7 +172,7 @@ export function AdminPolicyEvidence({ onManage }: { readonly onManage: () => voi
       </div>
     </header>
     {error ? <p role="alert" className="text-sm text-bad">{error}</p> : !data ? <p role="status">{ko ? "검토 근거를 불러오는 중…" : "Loading evidence…"}</p> : <>
-      <p className="text-sm text-fg-2">{ko ? "조회한 정책 revision" : "Loaded policy revision"}: {data.policy.revision}</p>
+      <p className="text-sm text-fg-2">{ko ? "불러온 정책 버전" : "Loaded policy revision"}: {data.policy.revision}</p>
       <div className="grid gap-4 lg:grid-cols-3">{reviews.map(({ id, label, review }) => <section key={id} className="min-w-0 rounded-2xl border border-line bg-card p-4">
         <h3 className="font-bold">{label}</h3>
         <dl className="mt-3 space-y-2 break-words text-sm">
@@ -184,7 +184,7 @@ export function AdminPolicyEvidence({ onManage }: { readonly onManage: () => voi
       </section>)}</div>
       <section className="rounded-2xl border border-line bg-card p-4">
         <h3 className="font-bold">{ko ? "최근 변경 이력" : "Recent policy changes"}</h3>
-        {data.audit.length ? <ol className="mt-3 space-y-3 text-sm">{data.audit.map((entry) => <li key={entry.revision} className="break-words">revision {entry.revision} · {entry.reason}<br /><span className="text-fg-2">{entry.occurredAt}</span></li>)}</ol> : <p className="mt-3 text-sm text-fg-2">{ko ? "아직 변경 이력이 없어요." : "No changes yet."}</p>}
+        {data.audit.length ? <ol className="mt-3 space-y-3 text-sm">{data.audit.map((entry) => <li key={entry.revision} className="break-words">{ko ? "버전" : "revision"} {entry.revision} · {entry.reason}<br /><span className="text-fg-2">{entry.occurredAt}</span></li>)}</ol> : <p className="mt-3 text-sm text-fg-2">{ko ? "아직 변경 이력이 없어요." : "No changes yet."}</p>}
       </section>
     </>}
   </div>;

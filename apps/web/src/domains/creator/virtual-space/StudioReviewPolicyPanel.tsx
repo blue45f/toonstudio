@@ -1,4 +1,6 @@
+import { ShieldCheck } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { ReviewComparisonStatusSvg } from "./VirtualOfficeVisualDiagrams";
 import { canonicalJson, type ReviewPolicyCommand, type ReviewPolicyResponse } from "@toonstudio/studio-project-model";
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -60,7 +62,7 @@ function PolicyForActor({ verified, actor, onRefresh, onPolicyKnown }: Props & {
   };
   const policy = record?.policy, blocked = verified.review.comments.some((note) => note.severity === "required" && ["open", "reopened"].includes(note.status));
   return <details className="mt-4 rounded-xl border border-line p-3">
-    <summary className="min-h-11 cursor-pointer text-sm font-semibold">{bt("그룹별 검수·승인 정책", "Group review and approval policy")}</summary>
+    <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold"><ShieldCheck className="size-4 text-accent" aria-hidden="true" />{bt("그룹별 검수·승인 정책", "Group review and approval policy")}</summary>
     <p className="my-2 text-xs text-fg-2">{bt("제작, 권리, 최종 검토를 병렬 또는 순서대로 진행해요. 모든 표결은 이 고정 버전에만 적용되고, 정책·담당자 변경은 서버에서 다시 검사해요. 그룹 표결만으로 게시하거나 최종 승인하지 않아요.", "Review production, rights and final checks in parallel or sequence. Votes apply only to this pinned revision; policy and current reviewers are verified by the server. Group votes do not publish or finally approve the work.")}</p>
     <div className="flex flex-wrap gap-2"><button type="button" className={button} disabled={busy} onClick={() => void run("load")}>{bt("그룹 검수 기록 확인", "Load group review records")}</button>
       {record?.canConfigure && active ? <button type="button" className={button} disabled={busy || !!attempt} onClick={() => setEditBase(record)}>{bt("그룹 정책 설정·변경", "Configure group policy")}</button> : null}</div>
@@ -70,7 +72,13 @@ function PolicyForActor({ verified, actor, onRefresh, onPolicyKnown }: Props & {
       <button type="button" className={`${button} ml-2 mt-2`} disabled={busy || !record} onClick={() => { setAttempt(null); setEditBase(null); setConfirm(false); }}>{bt("현재 기록 확인 후 요청 편집 종료", "Close request editing after checking records")}</button></div> : null}
     {record && !policy ? <p className="mt-3 text-sm">{bt("이 검수본에는 추가 그룹 정책이 설정되지 않았어요. 기존 지정 검토자·필수 의견 규칙은 계속 적용돼요.", "No additional group policy is configured for this review. Existing designated-reviewer and required-note rules remain in force.")}</p> : null}
     {policy ? <div className="mt-3 space-y-3">
-      <p className="text-xs">{bt(`정책 버전 ${policy.policyVersion} · 상태 버전 ${policy.stateVersion}`, `Policy version ${policy.policyVersion} · State version ${policy.stateVersion}`)} · {policy.definition.mode === "sequential" ? bt("순차 검토", "Sequential") : bt("병렬 검토", "Parallel")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs">{bt(`정책 버전 ${policy.policyVersion} · 상태 버전 ${policy.stateVersion}`, `Policy version ${policy.policyVersion} · State version ${policy.stateVersion}`)} · {policy.definition.mode === "sequential" ? bt("순차 검토", "Sequential") : bt("병렬 검토", "Parallel")}</p>
+        <ReviewComparisonStatusSvg
+          mode={policy.satisfied ? "matched" : "pinned"}
+          summaryText={bt(`충족 그룹 ${policy.groups.filter((g) => g.satisfied).length}/${policy.groups.length}`, `${policy.groups.filter((g) => g.satisfied).length}/${policy.groups.length} groups satisfied`)}
+        />
+      </div>
       {policy.definition.groups.map((group) => {
         const state = policy.groups.find((item) => item.id === group.id)!;
         const ownVote = policy.votes.find((vote) => vote.groupId === group.id && vote.actorId === actor);

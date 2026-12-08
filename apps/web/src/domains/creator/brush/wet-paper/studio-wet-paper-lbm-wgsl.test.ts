@@ -128,13 +128,15 @@ function mirrorWetPaperLbmStep(kernel: WetPaperKernel, buffers: MirrorBuffers): 
         - (capillary[west] as number) * (invCapacity[west] as number)
       )
         - kernel.slopeForce * 0.5 * ((paperHeight[east] as number) - (paperHeight[west] as number))
-        - kernel.edgeFlow * 0.5 * (indicator(east) - indicator(west)),
+        - kernel.edgeFlow * 0.5 * (indicator(east) - indicator(west))
+        + (kernel.gravityAx ?? 0),
       -kernel.capillaryForce * 0.5 * (
         (capillary[south] as number) * (invCapacity[south] as number)
         - (capillary[north] as number) * (invCapacity[north] as number)
       )
         - kernel.slopeForce * 0.5 * ((paperHeight[south] as number) - (paperHeight[north] as number))
-        - kernel.edgeFlow * 0.5 * (indicator(south) - indicator(north)),
+        - kernel.edgeFlow * 0.5 * (indicator(south) - indicator(north))
+        + (kernel.gravityAy ?? 0),
       kernel.aMax,
     );
     let flow: [number, number] = [0, 0];

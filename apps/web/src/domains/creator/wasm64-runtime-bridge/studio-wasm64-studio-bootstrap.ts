@@ -25,6 +25,11 @@ import {
   warmStudioWasmDrawingToolsRuntime,
   type StudioWasmDrawingToolsTelemetry,
 } from "./studio-wasm64-drawing-tools-bridge";
+import {
+  getCachedFastKernelsExtRuntimeSlot,
+  setCachedExtendedSuiteRuntimeSlot,
+  setCachedFastKernelsExtRuntimeSlot,
+} from "./wasm64-cached-runtime-slots";
 import type {
   LoadStudioWasm64ExtendedSuiteOptions,
   StudioWasm64ExtendedSuiteRuntime,
@@ -40,6 +45,7 @@ export interface StudioWasm64BootstrapResult {
   readonly drawingToolsTelemetry: StudioWasmDrawingToolsTelemetry;
   readonly brushAcceleratorActive: boolean;
   readonly naturalMediaActive: boolean;
+  readonly fastKernelsActive: boolean;
   readonly sharedLinearMemory: WebAssembly.Memory | null;
   readonly fallbackReason: string | null;
 }
@@ -62,6 +68,29 @@ async function ensureCumulativeBakeWarmed(): Promise<void> {
     if (ownedCumulativeBake !== bridge) bridge.dispose();
   } catch {
     // 타일 베이커 지연 프리로딩 실패 시에도 기본 드로잉/WASM 부트스트랩을 차단하지 않는다.
+  }
+}
+
+async function ensureFastKernelsWarmed(
+  options?: LoadStudioWasm64ExtendedSuiteOptions,
+): Promise<void> {
+  const existing = getCachedFastKernelsExtRuntimeSlot();
+  if (existing && existing.backend !== "js") return;
+  // 단위 테스트가 확장 스위트 전용 fetchFn을 주입한 경우 추가 URL 요청을 보내지 않는다.
+  if (options?.fetchFn) return;
+  const hasHttp =
+    typeof fetch === "function"
+    && typeof location !== "undefined"
+    && (location.protocol === "http:" || location.protocol === "https:");
+  if (!hasHttp) return;
+  try {
+    const mod = await import("./wasm64-fast-kernels-ext-loader");
+    await mod.loadFastKernelsExtRuntime({
+      registerCache: true,
+      registerDenoiseAccelerator: true,
+    });
+  } catch {
+    // fast-kernels 예열 실패 시에도 스위트 부트스트랩을 차단하지 않는다.
   }
 }
 
@@ -243,6 +272,7 @@ function buildBootstrapResult(): StudioWasm64BootstrapResult {
     drawingToolsTelemetry: telemetry,
     brushAcceleratorActive: getStudioBrushWasm64Accelerator() !== null,
     naturalMediaActive: getStudioBrushNaturalMediaWasm64() !== null,
+    fastKernelsActive: (getCachedFastKernelsExtRuntimeSlot()?.backend ?? "js") !== "js",
     sharedLinearMemory: rawExports && rawExports.memory instanceof WebAssembly.Memory ? rawExports.memory : null,
     fallbackReason: telemetry.fallbackReason,
   });
@@ -262,11 +292,15 @@ export async function ensureStudioWasm64SuiteBootstrapped(
   }
   const task = Promise.all([
     warmStudioWasmDrawingToolsRuntime(options),
+    ensureFastKernelsWarmed(options),
     ensureCumulativeBakeWarmed(),
   ])
     .then(() => {
       const suite = getLoadedStudioWasmSuiteRuntime();
-      if (suite) adaptAndRegisterSingleSuiteInstance(suite);
+      if (suite) {
+        setCachedExtendedSuiteRuntimeSlot(suite);
+        adaptAndRegisterSingleSuiteInstance(suite);
+      }
       return buildBootstrapResult();
     })
     .finally(() => { if (inflightBootstrapPromise === task) inflightBootstrapPromise = null; });
@@ -281,7 +315,24 @@ export async function attachStudioWasmSuiteAcceleratorFromBytes(
 ): Promise<StudioWasm64BootstrapResult> {
   await attachStudioWasmDrawingToolsFromBytes(wasmBytes, options);
   const suite = getLoadedStudioWasmSuiteRuntime();
-  if (suite) adaptAndRegisterSingleSuiteInstance(suite);
+  if (suite) {
+    setCachedExtendedSuiteRuntimeSlot(suite);
+    adaptAndRegisterSingleSuiteInstance(suite);
+  }
+  return buildBootstrapResult();
+}
+
+/** 이미 확보된 `studio-wasm64-fast-kernels` `.wasm` 바이트를 즉시 장착한다. */
+export async function attachStudioWasmFastKernelsFromBytes(
+  wasmBytes: Uint8Array | ArrayBuffer,
+  options?: { readonly resolvedUrl?: string | null },
+): Promise<StudioWasm64BootstrapResult> {
+  const mod = await import("./wasm64-fast-kernels-ext-loader");
+  await mod.createFastKernelsExtFromBytes(wasmBytes, {
+    resolvedUrl: options?.resolvedUrl ?? null,
+    registerCache: true,
+    registerDenoiseAccelerator: true,
+  });
   return buildBootstrapResult();
 }
 
@@ -297,5 +348,8 @@ export function resetStudioWasm64SuiteBootstrapForTests(): void {
   registerStudioBrushNaturalMediaWasm64(null);
   bootstrappedSuiteRef = null;
   inflightBootstrapPromise = null;
+  setCachedExtendedSuiteRuntimeSlot(null);
+  getCachedFastKernelsExtRuntimeSlot()?.dispose();
+  setCachedFastKernelsExtRuntimeSlot(null);
   resetStudioWasmDrawingToolsBridge();
 }

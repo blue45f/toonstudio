@@ -146,6 +146,7 @@ const CONSUMER_FILES = [
   "catalog/StudioSceneTemplateBrowser.tsx",
   "character-platform/ui/CharacterCanonicalPartsPanel.tsx",
   "character-platform/ui/CharacterPlatformWorkbench.tsx",
+  "character-platform/ui/CharacterPresetLibraryPanel.tsx",
   "ecosystem/CreatorEcosystemPage.tsx",
   "ecosystem/CreatorEcosystemViewerPage.tsx",
   "ecosystem/CreatorEcosystemWorkbench.tsx",

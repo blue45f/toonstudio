@@ -126,7 +126,17 @@ describe("HorizontalScrollRail", () => {
     expect(slider.getAttribute("aria-valuenow")).toBe("0");
   });
 
-  it("트랙 위에서 일반 마우스 세로 휠을 돌리면 가로로 이동한다", () => {
+  it("트랙 위에서 일반 마우스 세로 휠을 돌리면 단일 rAF 보간으로 가로 이동한다", () => {
+    const rafQueue: FrameRequestCallback[] = [];
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn((cb: FrameRequestCallback) => {
+        rafQueue.push(cb);
+        return rafQueue.length;
+      }),
+    );
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
     render(
       <HorizontalScrollRail ariaLabel="휠 테스트" trackTestId="rail-track">
         <div>아이템</div>
@@ -135,11 +145,19 @@ describe("HorizontalScrollRail", () => {
     const track = screen.getByTestId("rail-track");
     mockHorizontalOverflow(track, { scrollWidth: 1200, clientWidth: 400, scrollLeft: 0 });
     fireEvent(window, new Event("resize"));
+    while (rafQueue.length > 0) rafQueue.shift()!(performance.now());
 
     const wheelEvent = new WheelEvent("wheel", { deltaY: 160, cancelable: true });
     track.dispatchEvent(wheelEvent);
     expect(wheelEvent.defaultPrevented).toBe(true);
-    expect(track.scrollLeft).toBe(160);
+    let now = performance.now();
+    for (let step = 0; step < 30 && rafQueue.length > 0; step += 1) {
+      now += 16.67;
+      rafQueue.shift()!(now);
+    }
+    expect(track.scrollLeft).toBeGreaterThan(140);
+    expect(track.scrollLeft).toBeLessThanOrEqual(160);
+    vi.unstubAllGlobals();
   });
 
   it("header 배치 모드와 keepButtonsMounted·onControllerReady를 지원한다", () => {

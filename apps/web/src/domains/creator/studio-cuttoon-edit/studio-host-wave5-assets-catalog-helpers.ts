@@ -23,7 +23,6 @@ import { loadStudioComipoShipped } from "../studio-page-lazy-ui";
 import type { StudioMenuAssetLoaderEntry } from "../studio-page-menu-asset-loaders";
 import type { PageState } from "../studio-page-state";
 import type { PanelLayoutPreset } from "../studio-panel-layouts";
-import { SFX_CATEGORIES, SFX_LIBRARY } from "../studio-sfx-presets";
 import type {
   StudioAssetShareOptions,
   StudioAssetSortOrder,
@@ -507,7 +506,7 @@ export function buildStudioMenuAssetLoaderEntries({
       logLabel: "Failed to load studio SFX presets:",
       errorMessage: errorMessages.sfxPresets,
       load: () =>
-        Promise.resolve(() => {
+        import("../studio-sfx-presets").then(({ SFX_CATEGORIES, SFX_LIBRARY }) => () => {
           setSfxPacks({
             categories: SFX_CATEGORIES,
             presets: SFX_LIBRARY,

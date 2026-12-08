@@ -666,7 +666,7 @@ describe("Studio native-raster browser gate policy", () => {
     const shellSource = readFileSync(new URL("./lib/studio-shell-interactions.ts", import.meta.url), "utf8");
     expect(source).toContain('await openStudioMainMenu(page, "view")');
     expect(source).toContain('await openStudioMainMenu(page, "filter")');
-    expect(shellSource).toContain('await trigger.press("ArrowDown")');
+    expect(shellSource).toContain('await trigger.press(vertical ? "ArrowRight" : "ArrowDown")');
     expect(source.indexOf("const warmPath = await documentPointsToScreen(page, warmDocumentPath)"))
       .toBeGreaterThan(source.indexOf("const coldSnapshot = coldSettle.snapshot"));
     const retouchGesture = source.slice(source.indexOf("async function performRetouchGesture("),

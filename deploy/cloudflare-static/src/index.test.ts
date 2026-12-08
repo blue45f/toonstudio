@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { withInlineScriptHashes } from "../../../scripts/cloudflare-static-rules.mjs";
-import { EDGE_FALLBACK_HEADER } from "../edge-api-lane-router.mjs";
+import { EDGE_CACHE_HEADER, EDGE_FALLBACK_HEADER } from "../edge-api-lane-router.mjs";
 import { createMemoryEdgeCache } from "../edge-cache-coalescer.mjs";
 
 import { createEdgeErrorDiagnostics } from "./edge-error-diagnostics";
@@ -2443,5 +2443,73 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
     expect(og503Res.status).toBe(200);
     expect(await og503Res.text()).toBe("<!doctype html><html>og-asset-fallback</html>");
     expect(og503Res.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+  });
+
+  it("REL-001: COVER_IMAGE_POLICY=off 또는 x-toonstudio-cover-policy=off 시 /api/cover 엣지 폴백을 차단한다", async () => {
+    const upstreamFetch = vi.fn<typeof fetch>(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.startsWith("https://core.example.test")) {
+        return new Response("origin busy", {
+          status: 503,
+          headers: { "x-toonstudio-cover-policy": "off" },
+        });
+      }
+      throw new Error(`unexpected direct CDN cover fetch when policy is off: ${url}`);
+    });
+    const gateway = createCloudflareStaticGateway({ fetch: upstreamFetch });
+    const req = new Request("https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg");
+    const env = environment({ COVER_IMAGE_POLICY: "off" });
+    const res = await gateway(req, env);
+    expect(res.status).toBe(503);
+    expect(upstreamFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("caches crawler OG metadata and immutable R2 objects at the edge while preserving same-origin guards", async () => {
+    const cache = createMemoryEdgeCache();
+    const upstream = vi.fn<typeof fetch>(async () => new Response("<title>OG Cached</title>", {
+      status: 200,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    }));
+    const r2Get = vi.fn(async () => r2Object("glb-cached-bytes"));
+    const gateway = createCloudflareStaticGateway({ fetch: upstream, cache });
+    const env = environment({ LARGE_ASSETS: { get: r2Get, head: vi.fn(async () => null) } });
+
+    const og1 = await gateway(
+      new Request("https://www.toonstudio.cloud/title/popular-series", {
+        headers: { "user-agent": "kakaotalk-scrap/1.0" },
+      }),
+      env,
+    );
+    const og2 = await gateway(
+      new Request("https://www.toonstudio.cloud/title/popular-series", {
+        headers: { "user-agent": "Googlebot/2.1" },
+      }),
+      env,
+    );
+    expect(og1.status).toBe(200);
+    expect(og2.status).toBe(200);
+    expect(og2.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(await og2.text()).toBe("<title>OG Cached</title>");
+    expect(upstream).toHaveBeenCalledTimes(1);
+
+    const glb1 = await gateway(new Request(BUNDLE_V2_GLB_URL, { headers: { "sec-fetch-site": "same-origin" } }), env);
+    const glb2 = await gateway(new Request(BUNDLE_V2_GLB_URL, { headers: { "sec-fetch-site": "same-origin" } }), env);
+    const glb304 = await gateway(
+      new Request(BUNDLE_V2_GLB_URL, {
+        headers: { "sec-fetch-site": "same-origin", "if-none-match": '"r2-etag"' },
+      }),
+      env,
+    );
+    const glbCrossSite = await gateway(
+      new Request(BUNDLE_V2_GLB_URL, { headers: { "sec-fetch-site": "cross-site" } }),
+      env,
+    );
+    expect(await glb1.text()).toBe("glb-cached-bytes");
+    expect(await glb2.text()).toBe("glb-cached-bytes");
+    expect(glb2.headers.get("x-toonstudio-large-asset-source")).toBe("edge-cache");
+    expect(glb2.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(glb304.status).toBe(304);
+    expect(glbCrossSite.status).toBe(403);
+    expect(r2Get).toHaveBeenCalledTimes(1);
   });
 });

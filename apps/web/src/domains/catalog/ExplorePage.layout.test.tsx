@@ -396,4 +396,17 @@ describe("/explore 결과 우선 레이아웃", () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/iu);
     expect(css).not.toContain(".container > header");
   });
+
+  it("5대 작품 찾기 허브 전환 레일과 장르·검색어 문맥을 유지한 /create 창작 브리지를 제공한다", () => {
+    boundary.data = response([title("one")]);
+    page("/explore?genres=판타지&q=아카데미");
+    const hubNav = screen.getByTestId("catalog-hub-nav");
+    expect(within(hubNav).getAllByRole("link")).toHaveLength(5);
+    expect(within(hubNav).getByRole("link", { name: "조건 탐색" }).getAttribute("aria-current")).toBe("page");
+
+    const createLink = screen.getByTestId("explore-create-bridge-link");
+    expect(createLink.getAttribute("href")).toBe(
+      `/create?genre=${encodeURIComponent("판타지")}&q=${encodeURIComponent("아카데미")}`,
+    );
+  });
 });

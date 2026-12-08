@@ -298,8 +298,8 @@ export function StudioLineCorrectionControls({
       className={cx("border-t border-line/35", touch ? "mt-2.5 space-y-2.5 pt-2.5" : "space-y-2 pt-2", className)}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className={cx("font-semibold text-fg-2", touch ? "text-xs" : "text-xs")}>선 보정</span>
-        <span className="text-xs tabular-nums text-fg-3">입력 {stabilizer} · 후보정 {postCorrection}</span>
+        <span className={cx("font-semibold text-fg-2", touch ? "text-xs" : "text-xs")} title="손떨림을 줄여 부드러운 곡선으로 다듬어요">선 보정 (손떨림 다듬기)</span>
+        <span className="text-xs tabular-nums text-fg-3">보정 {stabilizer} · 마무리 {postCorrection}</span>
       </div>
 
       {touch ? (

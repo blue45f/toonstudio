@@ -131,7 +131,7 @@ export function EngineeringReferencesPage() {
     <EngineeringPageFrame pageId="references">
       <EngineeringPageIntro
         pageId="references"
-        eyebrow="REFERENCES · USED · EVALUATED · INSPIRED"
+        eyebrow={bi("참고 자료 · 채택 · 검증 · 영감", "REFERENCES · USED · EVALUATED · INSPIRED")}
         title={bi("사용한 기술과 참고한 제품을 같은 말로 소개하지 않습니다.", "Used technology and referenced products are never described the same way.")}
         description={bi(
           "설치해 쓰는 기술, 검토만 한 후보, 제품·UX 참고와 대안을 구분하고 저장소 근거를 연결합니다. 장애와 교훈은 심화 노트에서 이어집니다.",
@@ -222,7 +222,7 @@ export function EngineeringReferencesPage() {
       <section className="mt-9" aria-labelledby="reference-map-title">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="eyebrow text-accent">USED · EVALUATED · INSPIRED · ALTERNATIVE</p>
+            <p className="eyebrow text-accent">{bi("채택 · 검증 · 영감 · 대안", "USED · EVALUATED · INSPIRED · ALTERNATIVE")}</p>
             <h2 id="reference-map-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
               {bi("기술과 제품, 자료의 참고 지도", "Technology, product and source-reference map")}
             </h2>
@@ -322,7 +322,7 @@ export function EngineeringReferencesPage() {
       <section id="reference-products" className="scroll-mt-32 py-14 sm:py-16" aria-labelledby="reference-products-title">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="eyebrow text-accent">REFERENCE PRODUCTS · ADOPTION BOUNDARIES</p>
+            <p className="eyebrow text-accent">{bi("참고 제품 · 채택 경계", "REFERENCE PRODUCTS · ADOPTION BOUNDARIES")}</p>
             <h2 id="reference-products-title" className="mt-3 text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
               {bi("참고한 제품과 실제로 채택한 패턴, 채택하지 않은 이유", "Reference products, applied patterns and why others were not adopted")}
             </h2>

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { exportStudioAnimaticVideo } from "./studio-animatic-video-export";
-import { createStudioAnimaticWorkspace } from "./studio-animatic-workspace";
+import { createStudioAnimaticWorkspace, type StudioAnimaticWorkspaceDocument } from "./studio-animatic-workspace";
 import { StudioAnimaticWorkspacePanel } from "./StudioAnimaticWorkspacePanel";
 
 vi.mock("./studio-animatic-video-export", () => ({ exportStudioAnimaticVideo: vi.fn() }));
@@ -58,5 +58,35 @@ describe("storyboard video preparation cancellation", () => {
     expect(screen.queryByRole("progressbar", { name: "스토리보드 작업 진행률" })).toBeNull();
     expect(screen.queryByRole("button", { name: "영상 내보내기 취소" })).toBeNull();
     expect((screen.getByRole("button", { name: "오디오 포함 영상 내보내기" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("appends cinematic 3-cut montage segments to workspace timeline via onCommit", () => {
+    const pages = [{ id: "page-1", name: "도입", canvasH: 1080 }];
+    const workspace = createStudioAnimaticWorkspace(pages, "work-1");
+    const onCommit = vi.fn(
+      (_before: StudioAnimaticWorkspaceDocument, _after: StudioAnimaticWorkspaceDocument) => true,
+    );
+    render(
+      <StudioAnimaticWorkspacePanel
+        workScope="work-1"
+        pages={pages}
+        workspace={workspace}
+        persistenceStatus={{ busy: false, error: null }}
+        onHydrate={vi.fn()}
+        onCommit={onCommit}
+        capturePages={vi.fn()}
+      />,
+    );
+
+    const disclosure = screen.getByTestId("directing-kit-disclosure") as HTMLDetailsElement;
+    disclosure.open = true;
+    fireEvent.click(screen.getByTestId("montage-preset-romance-twoshot-cross"));
+    fireEvent.click(screen.getByTestId("montage-apply-animatic-btn"));
+
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    const call = onCommit.mock.calls[0];
+    expect(call).toBeDefined();
+    const after = call![1];
+    expect(after.timeline.segments.length).toBe(workspace.timeline.segments.length + 3);
   });
 });

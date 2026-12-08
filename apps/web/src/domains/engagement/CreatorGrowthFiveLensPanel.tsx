@@ -112,7 +112,7 @@ export function CreatorGrowthFiveLensPanel({
         <span className="inline-flex items-center gap-2">
           <Compass size={15} aria-hidden="true" className="shrink-0 text-accent" />
           <span>
-            {isKo ? "5렌즈 퍼널 병목 가설 리믹서" : "5-Lens Funnel Bottleneck Remixer"}
+            {isKo ? "독자 이탈 5가지 개선 관점" : "5-Lens Funnel Bottleneck Helper"}
           </span>
         </span>
         <span
@@ -135,7 +135,7 @@ export function CreatorGrowthFiveLensPanel({
 
         <div
           role="group"
-          aria-label={isKo ? "5렌즈 가설 관점 선택" : "Choose 5-lens hypothesis angle"}
+          aria-label={isKo ? "5가지 가설 관점 선택" : "Choose 5-lens hypothesis angle"}
           className="flex flex-wrap gap-1.5"
         >
           {analysis.lenses.map((lens) => {

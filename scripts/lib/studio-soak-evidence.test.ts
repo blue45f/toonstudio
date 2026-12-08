@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  evaluateStudioSoakCompletion, parseStudioSoakWorkload, readStudioSoakBuildEvidence,
-  shouldChurnStudioSoakHistory, studioSoakDocumentAdvanced, summarizeStudioSoakAccumulation,
+  createStudioSoakBrushSelection, evaluateStudioSoakCompletion, parseStudioSoakWorkload, readStudioSoakBuildEvidence,
+  shouldChurnStudioSoakHistory, studioSoakDocumentAdvanced, studioSoakOrdinaryBrush, summarizeStudioSoakAccumulation,
 } from "./studio-soak-evidence";
 
 import type { StudioSoakPointerLatency } from "./studio-soak-pointer-latency";
@@ -249,4 +249,37 @@ describe("저장·복구 및 동일 조건 지연의 별도 완료 판정", () =
     expect(evaluateStudioSoakCompletion({ ...evidence(), verifyPersistence: true, checkLatencyRegression: true,
       persistence: proof, latencyRegression: proof })).toMatchObject({ status: "pass", longSessionStabilityProofComplete: true });
   });
+});
+
+describe("ordinary soak brush rotation", () => {
+  const catalog = [{ id: "wet" }, { id: "texture" }, { id: "pen" }];
+  it("keeps the next rotation slot and wraps without counting the four proof strokes", () => {
+    let ordinaryCycle = 0;
+    const kinds = ["ordinary", "ordinary", "proof", "proof", "proof", "proof",
+      "ordinary", "ordinary", "ordinary", "ordinary", "ordinary"];
+    expect(kinds.map((kind) => kind === "proof" ? "pen"
+      : studioSoakOrdinaryBrush(catalog, ++ordinaryCycle, 2, null)?.id))
+      .toEqual(["wet", "wet", "pen", "pen", "pen", "pen", "texture", "texture", "pen", "pen", "wet"]);
+  });
+
+  it("resolves the fixed wet preset on every ordinary stroke and rejects an unknown ID", () => {
+    expect(studioSoakOrdinaryBrush(catalog, 8, 5, "wet")).toBe(catalog[0]);
+    expect(studioSoakOrdinaryBrush(catalog, 8, 5, "unknown")).toBeUndefined();
+  });
+});
+
+it("never attributes a stroke to an unverified brush after a partial selection failure", async () => {
+  const wet = { id: "wet", name: "Wet" }, pen = { id: "pen", name: "Pen" };
+  const select = vi.fn<(page: object, brush: typeof wet) => Promise<boolean>>()
+    .mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  const onSwitch = vi.fn();
+  const state = createStudioSoakBrushSelection(select, onSwitch);
+  const page = {};
+  await state.activate(page, wet);
+  expect(state.active).toBe(wet);
+  await expect(state.activate(page, pen)).rejects.toThrow("pen");
+  expect(state.active).toBeNull();
+  await state.activate(page, wet);
+  expect(state.active).toBe(wet);
+  expect(onSwitch).toHaveBeenCalledTimes(2);
 });

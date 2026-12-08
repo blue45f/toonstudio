@@ -7,17 +7,20 @@
 
 import { Check, FileSpreadsheet, Link2 } from "lucide-react";
 import type { JSX } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useInRouterContext } from "react-router-dom";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+import Link from "@/shared/navigation/router-link";
 
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
-import { MotionInteractiveDirectorPanel } from "./MotionInteractiveDirectorPanel";
-import { MotionWebtoonAnimeToonWizard } from "./MotionWebtoonAnimeToonWizard";
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
 import { MotionWebtoonSeriesManagerBar } from "./MotionWebtoonSeriesManagerBar";
+import { CloudCreditHubDisclosure } from "../generative/CloudCreditHubDisclosure";
 import type { MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
 import {
   buildMotionEpisodeCueSheetCsv,
@@ -36,6 +39,79 @@ import {
   saveMotionEpisode,
 } from "./motion-webtoon-storage";
 import "./motion-webtoon.css";
+
+const LazyMotionInteractiveDirectorPanel = lazyRetry(
+  () => import("./MotionInteractiveDirectorPanel").then((module) => ({
+    default: module.MotionInteractiveDirectorPanel,
+  })),
+  "MotionInteractiveDirectorPanel",
+);
+const LazyMotionWebtoonAnimeToonWizard = lazyRetry(
+  () => import("./MotionWebtoonAnimeToonWizard").then((module) => ({
+    default: module.MotionWebtoonAnimeToonWizard,
+  })),
+  "MotionWebtoonAnimeToonWizard",
+);
+
+const MOTION_STUDIO_NAV_LINKS = [
+  { href: "/studio", ko: "내 작업실", en: "Studio Home" },
+  { href: "/studio/easy-comic", ko: "쉬운 웹툰", en: "Easy Comic" },
+  { href: "/studio/canvas", ko: "프로 캔버스", en: "Pro Canvas" },
+  { href: "/showcase/promo", ko: "홍보 쇼케이스", en: "Promo Showcase" },
+  { href: "/studio/publish", ko: "작품 출고", en: "Publish" },
+] as const;
+
+function MotionStudioNavBar({
+  lang,
+  testId,
+  footer = false,
+}: {
+  lang: string;
+  testId: string;
+  footer?: boolean;
+}): JSX.Element {
+  const inRouter = useInRouterContext();
+  const isKo = lang.startsWith("ko");
+  const navLabel = footer
+    ? isKo
+      ? "다음 작업실로 이동"
+      : "Continue to studio destinations"
+    : isKo
+      ? "모션 웹툰 작업실 이동"
+      : "Motion Webtoon navigation";
+  const linkClass =
+    "inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-2 text-sm font-medium text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
+
+  return (
+    <nav
+      aria-label={navLabel}
+      data-testid={testId}
+      className={`flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel px-4 py-3 ${footer ? "mt-4" : "mb-4"}`}
+    >
+      <span className="mr-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+        {footer
+          ? isKo
+            ? "작업 이어가기"
+            : "Next step"
+          : isKo
+            ? "작업실 바로 이동"
+            : "Studio destinations"}
+      </span>
+      {MOTION_STUDIO_NAV_LINKS.map((item) => {
+        const label = isKo ? item.ko : item.en;
+        return inRouter ? (
+          <Link key={item.href} href={item.href} className={linkClass}>
+            {label}
+          </Link>
+        ) : (
+          <a key={item.href} href={item.href} className={linkClass}>
+            {label}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
 
 const L = MOTION_WEBTOON_UI_LABELS;
 
@@ -238,6 +314,7 @@ export function MotionWebtoonPage(): JSX.Element {
 
   return (
     <div className="mw-page">
+      <MotionStudioNavBar lang={lang} testId="motion-webtoon-top-nav" />
       {notice && (
         <p className="mw-page-notice" role="status">
           {noticeText(notice)}
@@ -264,14 +341,27 @@ export function MotionWebtoonPage(): JSX.Element {
             </p>
             <p className="mt-2 text-xs font-semibold text-fg">
               {pickLang(
-                "여러 겹의 Z-Depth 패럴랙스에 스크롤 속도와 머무는 시간에 맞춘 페이싱을 실시간으로 더해요.",
+                "원경·배경·인물·소품·말풍선 5개 깊이 층이 스크롤 속도에 따라 다르게 움직이며 입체감을 살려요.",
                 "Compose multi-layer Z-depth parallax rigs with scroll velocity and viewport dwell pacing.",
               )}
             </p>
           </div>
-          <span className="rounded-lg bg-raised/65 px-3 py-1.5 font-mono text-xs text-fg-2">
-            Rive · Spine 2D · Live2D Cubism · Naver Smartoon/Effectoon
-          </span>
+          <div className="flex items-center gap-2.5">
+            <svg viewBox="0 0 68 34" fill="none" aria-hidden="true" className="h-8 w-[68px] shrink-0 text-fg">
+              <rect x="3" y="4" width="22" height="24" rx="3" fill="currentColor" fillOpacity="0.06" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1" />
+              <rect x="11" y="5.5" width="22" height="24" rx="3" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+              <rect x="19" y="7" width="22" height="24" rx="3" fill="var(--color-accent)" fillOpacity="0.16" stroke="var(--color-accent)" strokeWidth="1.2" />
+              <rect x="27" y="8.5" width="22" height="24" rx="3" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1" />
+              <rect x="35" y="10" width="22" height="24" rx="3" fill="var(--color-accent)" fillOpacity="0.24" stroke="var(--color-accent)" strokeWidth="1.3" />
+              <path d="M58 17h7m-2-2.5 2.5 2.5-2.5 2.5" stroke="var(--color-accent)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="rounded-lg bg-raised/65 px-3 py-1.5 font-mono text-xs text-fg-2">
+              {pickLang(
+                "다층 깊이감(패럴랙스) · 스프링 말풍선 · 컷 전환 엔진",
+                "Multi-Layer Z-Depth Parallax · Spring Balloons · Cut Transitions",
+              )}
+            </span>
+          </div>
         </div>
         <div
           role="group"
@@ -357,15 +447,17 @@ export function MotionWebtoonPage(): JSX.Element {
           </button>
         </div>
       </section></details>
-      <MotionWebtoonAnimeToonWizard
-        onOpenDraft={(draft) => {
-          latestEpisodeRef.current = draft;
-          setOpenedDraft(draft);
-          setEditorSessionSeq((n) => n + 1);
-          setLiveEpisode(draft);
-          setNotice(null);
-        }}
-      />
+      <Suspense fallback={null}>
+        <LazyMotionWebtoonAnimeToonWizard
+          onOpenDraft={(draft) => {
+            latestEpisodeRef.current = draft;
+            setOpenedDraft(draft);
+            setEditorSessionSeq((n) => n + 1);
+            setLiveEpisode(draft);
+            setNotice(null);
+          }}
+        />
+      </Suspense>
       <MotionWebtoonSeriesManagerBar
         currentEpisode={liveEpisode}
         aspectRatio={aspectRatio}
@@ -395,7 +487,11 @@ export function MotionWebtoonPage(): JSX.Element {
         initialEpisode={openedDraft ?? initial.episode}
         onChange={handleChange}
       />
-      <MotionInteractiveDirectorPanel episode={liveEpisode} />
+      <Suspense fallback={null}>
+        <LazyMotionInteractiveDirectorPanel episode={liveEpisode} />
+      </Suspense>
+      <CloudCreditHubDisclosure dataTestId="motion-cloud-credit-hub" className="mt-4" />
+      <MotionStudioNavBar lang={lang} footer testId="motion-webtoon-footer-nav" />
     </div>
   );
 }

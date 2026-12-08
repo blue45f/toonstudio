@@ -176,7 +176,7 @@ export function FandomCosplayPage() {
       <section id="fandom-guide-content" aria-labelledby="fandom-guide-title">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="eyebrow text-accent">FANDOM GUIDE</p>
+            <p className="eyebrow text-accent">{bt("팬덤 이용 안내", "FANDOM GUIDE")}</p>
             <h2 id="fandom-guide-title" className="mt-2 text-xl font-bold">
               {bt("팬덤 문화를 지키는 세 가지 약속", "Three promises that keep fandom culture healthy")}
             </h2>
@@ -216,7 +216,7 @@ export function FandomCosplayPage() {
           <div className="max-w-2xl">
             <div className="flex items-center gap-2 text-accent">
               <CalendarDays size={20} aria-hidden="true" />
-              <p className="eyebrow">EVENT · MEETUP</p>
+              <p className="eyebrow">{bt("행사 · 모임 찾기", "EVENT · MEETUP")}</p>
             </div>
             <h2 id="fandom-event-title" className="mt-3 text-2xl font-bold tracking-tight">
               {bt("코스프레 행사, 같이 갈 동료를 찾아보세요", "Going to a cosplay event? Find company")}

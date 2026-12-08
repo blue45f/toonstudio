@@ -4,13 +4,16 @@ import {
   STUDIO_LOCAL_DATABASE_MIGRATIONS,
   STUDIO_SQLITE_DATABASE_FILENAME,
   STUDIO_SQLITE_OPFS_DIRECTORY,
+  STUDIO_SQLITE_OPFS_QUARANTINE_DIRECTORY,
   STUDIO_SQLITE_OPFS_RECOVERY_DIRECTORY,
   SqliteUnavailableError,
   StudioSqliteCorruptError,
+  getLastStudioSqliteRecoveryReceipt,
   isStudioOpfsModificationLocked,
   isStudioSqliteCorruption,
   openStudioLocalDatabase,
   probeSqliteSupport,
+  quarantineCorruptStudioSqliteImage,
   runStudioLocalDatabaseMigrations,
   wipeStudioSqliteOpfsDirectory,
 } from "../studio-local-database";
@@ -873,5 +876,52 @@ describe("locked SAH-pool wipe", () => {
     ]);
     await database.kvSet("slots", "quick", "fineliner");
     await expect(database.kvGet("slots", "quick")).resolves.toBe("fineliner");
+  });
+
+  it("preserves a 1-generation quarantine backup before wiping a corrupt OPFS image (DATA-001)", async () => {
+    const writtenFiles = new Map<string, Uint8Array | string>();
+    const quarantineDir = {
+      keys: async function* () {
+        yield "corrupt-backup-old.sqlite3";
+      },
+      removeEntry: vi.fn(async (name: string) => {
+        writtenFiles.delete(name);
+      }),
+      getFileHandle: vi.fn(async (name: string) => ({
+        createWritable: async () => ({
+          write: async (data: Uint8Array | string) => {
+            writtenFiles.set(name, data);
+          },
+          close: async () => undefined,
+        }),
+      })),
+    };
+    const rootDir = {
+      getDirectoryHandle: vi.fn(async (name: string) => {
+        expect(name).toBe(STUDIO_SQLITE_OPFS_QUARANTINE_DIRECTORY);
+        return quarantineDir;
+      }),
+    };
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: { storage: { getDirectory: async () => rootDir } },
+    });
+
+    const corruptBytes = new Uint8Array([0x53, 0x51, 0x4c, 0x69, 0x74, 0x65, 0x20, 0xff]);
+    const exportFile = vi.fn(() => corruptBytes);
+    const receipt = await quarantineCorruptStudioSqliteImage(
+      {
+        exportFile,
+      },
+      "unit-test-corruption",
+    );
+
+    expect(exportFile).toHaveBeenCalledWith(`/${STUDIO_SQLITE_DATABASE_FILENAME}`);
+    expect(receipt).not.toBeNull();
+    expect(receipt?.byteLength).toBe(corruptBytes.byteLength);
+    expect(quarantineDir.removeEntry).toHaveBeenCalledWith("corrupt-backup-old.sqlite3");
+    expect(writtenFiles.get(receipt!.filename)).toEqual(corruptBytes);
+    expect(String(writtenFiles.get("corrupt-backup-meta.json"))).toContain("unit-test-corruption");
+    expect(getLastStudioSqliteRecoveryReceipt()).toEqual(receipt);
   });
 });

@@ -23,6 +23,7 @@ import {
 } from "./modules/studio-ai/openai-assist/studio-free-ai-weighted-scheduler";
 import { Studio3dGenerationController } from "./modules/studio-ai/studio-3d-generation.controller";
 import { Studio3dGenerationService } from "./modules/studio-ai/studio-3d-generation.service";
+import { MESHY_3D_PROVIDER_ID, type Meshy3dFetch } from "./modules/studio-ai/studio-meshy-provider";
 import {
   CROSS_MCP_PIPELINE_IDS,
   STUDIO_3D_SMART_INTENTS,
@@ -197,10 +198,39 @@ describe("NestJS API module wiring verification", () => {
     expect(status.cache?.costGuaranteedZeroUsd).toBe(0);
   });
 
-  it("exposes Studio 3D smart-broker presets, route/cross-mcp planners, and Rights BOM attest/verify endpoints", () => {
+  it("exposes Studio 3D smart-broker presets, route/cross-mcp planners, and Rights BOM attest/verify endpoints", async () => {
     delete process.env.DATABASE_URL;
     process.env.NODE_ENV = "test";
+    process.env.STUDIO_3D_JOB_SECRET = "wiring-rights-bom-hmac-secret-0123456789";
+    const glbBuf = new ArrayBuffer(28);
+    const glbView = new DataView(glbBuf);
+    glbView.setUint32(0, 0x46546c67, true);
+    glbView.setUint32(4, 2, true);
+    glbView.setUint32(8, 28, true);
+    glbView.setUint32(12, 8, true);
+    glbView.setUint32(16, 0x4e4f534a, true);
+    const glbBytes = new Uint8Array(glbBuf);
+    glbBytes.set(new TextEncoder().encode('{"a":1} '), 20);
+    const mockFetch: Meshy3dFetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith("/openapi/v2/text-to-3d") && init?.method === "POST") {
+        return Response.json({ id: "wiring-meshy-1", status: "PENDING", output: null }, { status: 202 });
+      }
+      if (url.endsWith("/openapi/v2/tasks/wiring-meshy-1") && init?.method === "GET") {
+        return Response.json({
+          id: "wiring-meshy-1",
+          status: "SUCCEEDED",
+          progress: 100,
+          output: { model_urls: { glb: "https://assets.meshy.ai/models/wiring-meshy-1.glb" } },
+        });
+      }
+      if (url === "https://assets.meshy.ai/models/wiring-meshy-1.glb") {
+        return new Response(glbBytes, { status: 200, headers: { "Content-Type": "model/gltf-binary" } });
+      }
+      return new Response("Not Found", { status: 404 });
+    };
     const service = new Studio3dGenerationService();
+    service.setMeshy3dFetchForTesting(mockFetch);
     const controller = new Studio3dGenerationController(service);
 
     const presets = controller.smartBrokerPresets();
@@ -252,12 +282,31 @@ describe("NestJS API module wiring verification", () => {
     expect(crossMcpPlan.allowed).toBe(true);
     expect(crossMcpPlan.status).toBe("planned");
 
-    const attestation = controller.attestRightsBom("creator-1", {
-      assetId: "asset-chair-01",
-      providerId: "meshy-3d",
+    const fakeReq = { once: () => undefined, off: () => undefined, aborted: false } as never;
+    const fakeRes = { once: () => undefined, off: () => undefined, writableEnded: false, destroyed: false } as never;
+    const created = await controller.create(
+      "creator-1",
+      "wiring-idem-1",
+      "meshy:valid-user-key-123456",
+      {
+        mode: "text-to-3d",
+        prompt: "studio chair",
+        transport: "byok",
+        options: { provider: MESHY_3D_PROVIDER_ID },
+      },
+      fakeReq,
+      fakeRes,
+    );
+    const ready = await controller.advance("creator-1", "meshy:valid-user-key-123456", created.id, fakeReq, fakeRes);
+    expect(ready.state).toBe("ready");
+
+    const attestation = await controller.attestRightsBom("creator-1", {
+      jobId: ready.id,
+      assetId: ready.artifactRevision!.id,
+      providerId: MESHY_3D_PROVIDER_ID,
       licenseTier: "paid-api-commercial",
       sourceArtworkSha256: "a".repeat(64),
-      outputGlbSha256: "b".repeat(64),
+      outputGlbSha256: ready.artifactRevision!.contentHashSha256,
       no3dAiTrainingClause: true,
     });
     expect(attestation.clearanceStatus).toBe("cleared");
@@ -266,6 +315,7 @@ describe("NestJS API module wiring verification", () => {
     expect(controller.verifyRightsBom("creator-1", attestation)).toEqual({
       valid: true,
       schemaVersion: attestation.schemaVersion,
+      signatureAlgorithm: "HMAC-SHA256",
     });
     expect(
       controller.verifyRightsBom("creator-1", {

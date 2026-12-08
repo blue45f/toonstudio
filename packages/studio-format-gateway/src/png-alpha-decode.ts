@@ -43,6 +43,161 @@ export interface R8TipPyramid {
   readonly mipLevels: readonly R8TipMipLevel[];
 }
 
+export interface PngCodecWasmAccelerator {
+  readonly backend: "wasm64" | "wasm32";
+  readonly crc32IeeeU8: (data: Uint8Array, seedCrc?: number) => number;
+  readonly unfilterPngScanlinesU8: (
+    scanlines: Uint8Array,
+    out: Uint8Array,
+    width: number,
+    height: number,
+    bpp: number,
+  ) => number;
+}
+
+let registeredPngCodecWasmAccelerator: PngCodecWasmAccelerator | null = null;
+let warmupPngCodecPromise: Promise<PngCodecWasmAccelerator | null> | null = null;
+
+export function registerPngCodecWasmAccelerator(accelerator: PngCodecWasmAccelerator | null): void {
+  registeredPngCodecWasmAccelerator = accelerator;
+  if (!accelerator) warmupPngCodecPromise = null;
+}
+
+export function getPngCodecWasmAccelerator(): PngCodecWasmAccelerator | null {
+  return registeredPngCodecWasmAccelerator;
+}
+
+const PNG_CRC32_JS_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i += 1) {
+    let c = i;
+    for (let b = 0; b < 8; b += 1) c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32IeeeJsFallback(data: Uint8Array, seedCrc = 0): number {
+  let crc = (~seedCrc) >>> 0;
+  for (let i = 0; i < data.length; i += 1) {
+    crc = ((crc >>> 8) ^ (PNG_CRC32_JS_TABLE[(crc ^ data[i]!) & 0xff] ?? 0)) >>> 0;
+  }
+  return (~crc) >>> 0;
+}
+
+export async function createPngCodecWasmAcceleratorFromBytes(
+  wasmBytes: Uint8Array | ArrayBuffer,
+): Promise<PngCodecWasmAccelerator> {
+  const bytes = wasmBytes instanceof Uint8Array ? wasmBytes.slice().buffer : wasmBytes.slice(0);
+  const { instance } = await WebAssembly.instantiate(bytes, {});
+  const exp = instance.exports as Record<string, unknown>;
+  const memory = exp.memory as WebAssembly.Memory;
+  const ptrBits = Number((exp.wasm_pointer_width_bits as () => number)());
+  const isMem64 = ptrBits === 64;
+  const alloc = exp.wasm_alloc as (len: number | bigint) => number | bigint;
+  const free = exp.wasm_free as (ptr: number | bigint, len: number | bigint) => void;
+  const crcFn = exp.wasm_crc32_ieee_u8 as (ptr: number | bigint, len: number, seed: number) => number;
+  const unfilterFn = exp.wasm_png_unfilter_scanlines_u8 as (
+    inPtr: number | bigint,
+    outPtr: number | bigint,
+    w: number,
+    h: number,
+    bpp: number,
+  ) => number;
+  const argPtr = (p: number): number | bigint => (isMem64 ? BigInt(p) : p >>> 0);
+  const argSize = (n: number): number | bigint => (isMem64 ? BigInt(n) : n >>> 0);
+
+  return {
+    backend: isMem64 ? "wasm64" : "wasm32",
+    crc32IeeeU8(data, seedCrc = 0) {
+      let crc = seedCrc >>> 0;
+      if (data.length === 0) return crc;
+      const chunkBytes = Math.min(data.length, 2_097_152);
+      const ptr = Number(alloc(argSize(chunkBytes)));
+      if (!ptr) return crc32IeeeJsFallback(data, seedCrc);
+      try {
+        for (let off = 0; off < data.length; off += chunkBytes) {
+          const slice = data.subarray(off, Math.min(data.length, off + chunkBytes));
+          new Uint8Array(memory.buffer, ptr, slice.length).set(slice);
+          crc = Number(crcFn(argPtr(ptr), slice.length >>> 0, crc)) >>> 0;
+        }
+        return crc;
+      } finally {
+        free(argPtr(ptr), argSize(chunkBytes));
+      }
+    },
+    unfilterPngScanlinesU8(scanlines, out, width, height, bpp) {
+      const rowBytes = width * bpp;
+      const inLen = (rowBytes + 1) * height;
+      const outLen = rowBytes * height;
+      const inPtr = Number(alloc(argSize(inLen)));
+      const outPtr = Number(alloc(argSize(outLen)));
+      if (!inPtr || !outPtr) {
+        if (outPtr) free(argPtr(outPtr), argSize(outLen));
+        if (inPtr) free(argPtr(inPtr), argSize(inLen));
+        throw new Error("PNG WASM linear memory allocation failed");
+      }
+      try {
+        new Uint8Array(memory.buffer, inPtr, inLen).set(scanlines.subarray(0, inLen));
+        const rc = Number(unfilterFn(argPtr(inPtr), argPtr(outPtr), width >>> 0, height >>> 0, bpp >>> 0));
+        if (rc < 0) throw new Error(`unsupported PNG filter or invalid buffer (wasm rc=${String(rc)})`);
+        out.set(new Uint8Array(memory.buffer, outPtr, outLen));
+        return rc;
+      } finally {
+        free(argPtr(outPtr), argSize(outLen));
+        free(argPtr(inPtr), argSize(inLen));
+      }
+    },
+  };
+}
+
+export function warmPngCodecWasmAccelerator(
+  urls: readonly string[] = [
+    "/wasm/studio-wasm64-fast-kernels-memory64.wasm",
+    "/wasm/studio-wasm64-fast-kernels.wasm",
+  ],
+): Promise<PngCodecWasmAccelerator | null> {
+  if (registeredPngCodecWasmAccelerator) return Promise.resolve(registeredPngCodecWasmAccelerator);
+  if (!warmupPngCodecPromise) {
+    warmupPngCodecPromise = (async () => {
+      if (typeof fetch !== "function" || typeof WebAssembly === "undefined") return null;
+      for (const url of urls) {
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) continue;
+          const accel = await createPngCodecWasmAcceleratorFromBytes(new Uint8Array(await resp.arrayBuffer()));
+          registeredPngCodecWasmAccelerator = accel;
+          return accel;
+        } catch {
+          // Try fallback binary
+        }
+      }
+      return null;
+    })();
+  }
+  return warmupPngCodecPromise;
+}
+
+function triggerPngCodecWasmPrewarm(): void {
+  if (registeredPngCodecWasmAccelerator || warmupPngCodecPromise) return;
+  const hasHttp =
+    typeof fetch === "function" &&
+    typeof location !== "undefined" &&
+    (location.protocol === "http:" || location.protocol === "https:");
+  if (hasHttp) void warmPngCodecWasmAccelerator();
+}
+
+export function computePngCrc32(data: Uint8Array, seedCrc = 0): number {
+  const accel = registeredPngCodecWasmAccelerator;
+  if (accel) return accel.crc32IeeeU8(data, seedCrc);
+  triggerPngCodecWasmPrewarm();
+  return crc32IeeeJsFallback(data, seedCrc);
+}
+
+export interface DecodePngOptions {
+  readonly verifyCrc?: boolean;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -65,6 +220,14 @@ function unfilterScanlines(
   stride: number,
 ): Uint8Array {
   const output = new Uint8Array(height * stride);
+  const accel = registeredPngCodecWasmAccelerator;
+  if (accel && width > 0 && height > 0) {
+    const wasmWidth = stride === width * bytesPerPixel ? width : stride;
+    const wasmBpp = stride === width * bytesPerPixel ? bytesPerPixel : 1;
+    accel.unfilterPngScanlinesU8(raw, output, wasmWidth, height, wasmBpp);
+    return output;
+  }
+  triggerPngCodecWasmPrewarm();
   const rowStride = stride + 1;
   for (let y = 0; y < height; y += 1) {
     const filter = raw[y * rowStride] ?? 0;
@@ -169,6 +332,7 @@ function unpackPixelsToRgba(
 export function decodePngToR8AlphaMask(
   bytes: Uint8Array,
   polarity: PngMaskPolarity = "auto",
+  options: DecodePngOptions = {},
 ): DecodedPngAlphaMask | null {
   if (bytes.byteLength < 33) return null;
   for (let i = 0; i < PNG_SIGNATURE.byteLength; i += 1) {
@@ -198,6 +362,11 @@ export function decodePngToR8AlphaMask(
       bytes[offset + 7] ?? 0,
     );
     const data = bytes.subarray(offset + 8, offset + 8 + length);
+    if (options.verifyCrc) {
+      const expectedCrc = view.getUint32(offset + 8 + length, false) >>> 0;
+      const actualCrc = computePngCrc32(bytes.subarray(offset + 4, offset + 8 + length));
+      if (actualCrc !== expectedCrc) return null;
+    }
     if (type === "IHDR") {
       if (sawIhdr || length !== 13) return null;
       sawIhdr = true;

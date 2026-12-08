@@ -171,7 +171,11 @@ type HotpathRegistrationOptions = Pick<
   "registerLiveHotpaths" | "registerXpbdAccelerator" | "registerFoleyAccelerator" | "registerPhotoSketchAccelerator"
 >;
 
+let cachedExtendedKernelsRuntime: Wave2KernelsRuntime | null = null;
+let warmupExtendedKernelsPromise: Promise<Wave2KernelsRuntime> | null = null;
+
 function unregisterRuntimeHotpaths(runtime: Wave2KernelsRuntime): void {
+  if (cachedExtendedKernelsRuntime === runtime) cachedExtendedKernelsRuntime = null;
   if (getStudioXpbdWasm64Accelerator() === runtime) registerStudioXpbdWasm64Accelerator(null);
   if (getStudioFoleyWasm64Accelerator() === runtime) registerStudioFoleyWasm64Accelerator(null);
   if (getStudioPhotoSketchWasm64Accelerator() === runtime) registerStudioPhotoSketchWasm64Accelerator(null);
@@ -181,6 +185,9 @@ function attachRuntimeHotpaths(
   runtime: Wave2KernelsRuntime,
   options: HotpathRegistrationOptions,
 ): Wave2KernelsRuntime {
+  if (options.registerLiveHotpaths) {
+    cachedExtendedKernelsRuntime = runtime;
+  }
   if (options.registerLiveHotpaths || options.registerXpbdAccelerator) {
     registerStudioXpbdWasm64Accelerator(runtime);
   }
@@ -541,5 +548,38 @@ export async function loadWave2KernelsRuntime(
       createWave2KernelsJsFallbackRuntime(`wasm-load-fallback:${reason}`),
       options,
     );
+  }
+}
+
+export function getCachedExtendedKernelsRuntime(): Wave2KernelsRuntime | null {
+  return cachedExtendedKernelsRuntime;
+}
+
+export function warmExtendedKernelsRuntime(
+  options: LoadWave2KernelsOptions = {},
+): Promise<Wave2KernelsRuntime> {
+  if (cachedExtendedKernelsRuntime && cachedExtendedKernelsRuntime.backend !== "js") {
+    return Promise.resolve(cachedExtendedKernelsRuntime);
+  }
+  if (!warmupExtendedKernelsPromise) {
+    warmupExtendedKernelsPromise = loadWave2KernelsRuntime({
+      registerLiveHotpaths: true,
+      ...options,
+    }).catch((err) => {
+      warmupExtendedKernelsPromise = null;
+      throw err;
+    });
+  }
+  return warmupExtendedKernelsPromise;
+}
+
+export function triggerExtendedKernelsBrowserPrewarm(): void {
+  if (cachedExtendedKernelsRuntime || warmupExtendedKernelsPromise) return;
+  const hasHttp =
+    typeof fetch === "function" &&
+    typeof location !== "undefined" &&
+    (location.protocol === "http:" || location.protocol === "https:");
+  if (hasHttp) {
+    void warmExtendedKernelsRuntime().catch(() => undefined);
   }
 }

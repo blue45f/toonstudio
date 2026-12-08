@@ -187,6 +187,20 @@ export const NATURAL_MEDIA_QA_EXPORTS = Object.freeze([
   "wasm_scan_and_seal_pinhole_bleed_rgba",
 ]);
 
+export const VIRTUAL_SPACE_SIM_EXPORTS = Object.freeze([
+  "wasm_virtual_space_sim_capabilities",
+  "wasm_step_office2d_physics_soa",
+  "wasm_eval_spatial_audio_occlusion_2d",
+  "wasm_step_virtual_space_npc_steering",
+  "wasm_solve_multi_actor_stage_aabb_3d",
+  "wasm_alloc_slab",
+  "wasm_reset_slab_arena",
+  "wasm_slab_arena_used_bytes",
+  "wasm_batch_bone_transform_obb_3d",
+  "wasm_interpolate_stroke_path_2d",
+  "wasm_spatial_hash_hit_test_2d",
+]);
+
 export const EXTENDED_SUITE_EXPORTS = Object.freeze([
   ...CORE_EXPORTS,
   ...EXTENDED_3D_EXPORTS,
@@ -197,6 +211,7 @@ export const EXTENDED_SUITE_EXPORTS = Object.freeze([
   ...DRAWING_TOOLS_PRO_EXPORTS,
   ...PRODUCTION_WAVE5_EXPORTS,
   ...NATURAL_MEDIA_QA_EXPORTS,
+  ...VIRTUAL_SPACE_SIM_EXPORTS,
 ]);
 
 export const ARTIFACT_SPECS = Object.freeze([
@@ -231,7 +246,7 @@ export const ARTIFACT_SPECS = Object.freeze([
     optLevel: "z",
     targetFeatures: "+simd128,+relaxed-simd,+bulk-memory",
     wasmOptExtraFlags: ["--enable-simd", "--enable-relaxed-simd"],
-    maxBytes: 440 * 1024,
+    maxBytes: 496 * 1024,
     requiredExports: EXTENDED_SUITE_EXPORTS,
     exactExports: true,
     isExtendedSuite: true,

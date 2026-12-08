@@ -23,7 +23,7 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 const COPY = {
   ko: {
-    eyebrow: "ACCESSIBILITY",
+    eyebrow: "접근성 지원",
     title: "누구나 핵심 작업을 끝까지 할 수 있도록.",
     body: "툰스튜디오는 키보드, 터치, 펜, 화면 확대와 모션 감소 설정을 고려해 인터페이스를 설계합니다. 아래 내용은 현재 제품 지원 원칙과 알려진 범위를 설명합니다.",
     items: [

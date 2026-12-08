@@ -308,11 +308,17 @@ export async function executeTripo3dCli(
 
   if (parsed.command === "balance") {
     const apiKey = requireTripo3dApiKey(config);
+    const mcpAndTools = inspectTripo3dMcpAndTools(config);
     const { statusCode, payload, errorCatalogEntry } = await requestTripo3dJson(
       `${config.legacyV2Base}/user/balance`,
       { method: "GET", apiKey, region: config.region },
       fetchImpl,
     );
+    const openApiData =
+      payload && typeof payload === "object" && "data" in payload
+        ? (payload.data as { balance?: number } | undefined)
+        : undefined;
+    const openApiBalance = typeof openApiData?.balance === "number" ? openApiData.balance : null;
     return {
       exitCode:
         errorCatalogEntry?.exitCode ??
@@ -321,6 +327,13 @@ export async function executeTripo3dCli(
         statusCode,
         region: config.region,
         apiKeySource: config.apiKeySource,
+        recommendedChannel: mcpAndTools.recommendedChannel,
+        ...(openApiBalance === 0
+          ? {
+              accountSeparationNoteKo:
+                "OpenAPI 키(tripo-cli) 잔액은 0 USD입니다. 개인 Tripo Studio OAuth 계정은 별도이며 Antigravity `tripo-studio` MCP로 직접 조회·생성할 수 있습니다.",
+            }
+          : {}),
         ...payload,
         ...(errorCatalogEntry ? { errorCatalogEntry } : {}),
       },

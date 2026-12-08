@@ -17,7 +17,6 @@ import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
 import type { RefObject } from "react";
 
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
-import { useModalBackgroundInert } from "@/shared/lib/use-modal-background-inert";
 
 import type { StudioWebXrSessionState } from "../studio-webxr-session";
 import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
@@ -301,7 +300,6 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
   }, [viewportMount]);
   const [guideOpen, setGuideOpen] = useState(false);
   useStudio3dVisualViewport(modalDialogRef, open);
-  useModalBackgroundInert(modalDialogRef, open, { lockScroll: false });
   if (!open && !webXrRendererLifetimeRetained) return null;
   const viewportSlot = <span hidden ref={placeViewport} />;
 

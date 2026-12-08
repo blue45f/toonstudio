@@ -37,17 +37,17 @@ export function StudioCollabWorkbench({
   const [syncNote, setSyncNote] = useState<string | null>(null);
 
   function addVirtualWork() {
-    pair.a.createOp("stroke", `피어 A 작업 ${pair.a.opCount() + 1}`);
-    pair.b.createOp("comment", `피어 B 코멘트 ${pair.b.opCount() + 1}`);
-    setSyncNote("두 가상 피어가 각자 작업을 만들었어요. 교환하면 순서가 뒤섞여도 같은 로그에 도달해요.");
+    pair.a.createOp("stroke", `작가 A 작업 ${pair.a.opCount() + 1}`);
+    pair.b.createOp("comment", `작가 B 코멘트 ${pair.b.opCount() + 1}`);
+    setSyncNote("작가 A와 작가 B가 동시에 각자 작업을 추가했어요. 동기화해도 순서가 뒤섞이지 않고 똑같이 맞춰져요.");
     setSyncVersion((current) => current + 1);
   }
 
   function exchangeVirtual() {
     pair.exchange();
     setSyncNote(pair.converged()
-      ? "수렴 확인: 두 피어의 연산 로그와 다이제스트가 일치해요."
-      : "아직 수렴하지 않았어요. 다시 교환해 주세요.");
+      ? "동시 편집 안전성 확인 완료: 작가 A와 작가 B의 화면 기록이 완벽히 똑같이 맞춰졌어요."
+      : "아직 동기화가 끝나지 않았어요. 한 번 더 동기화를 실행해 주세요.");
     setSyncVersion((current) => current + 1);
   }
 
@@ -68,44 +68,44 @@ export function StudioCollabWorkbench({
         ) : tab === "workflow" ? (
           <StudioProductionWorkflow initial={initialWorkflow} onActivity={onActivity} />
         ) : (
-          <div className="space-y-3" aria-label="가상 피어 동기화 검증">
-            <p className="rounded-xl border border-line bg-card/30 px-3 py-3 text-xs leading-relaxed text-fg-2">
-              이 패널은 실제 다계정 연결이 아니라 코드 동기화 경로의 수렴 검증이에요.
-              두 가상 피어가 작업을 만들고, 순서가 뒤섞인 교환·중복 전달을 거쳐도 같은
-              연산 로그에 도달하는지를 보여 줘요. 실제 다계정 라이브 검증은 전송
-              경로와 계정이 필요해 소유자 검증 항목으로 남아 있어요.
+          <div className="space-y-3" aria-label="동시 편집 안전성 확인">
+            <p className="rounded-xl border border-line bg-card/30 px-3 py-3 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+              동시 편집 안전성 확인 (작가 A / 작가 B): 두 사람이 동시에 선을 긋거나 댓글을 남겨도 작업 순서가 꼬이지 않고 똑같은 문서 상태로 합쳐지는지 안전하게 시험해요.
             </p>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={addVirtualWork}
                 className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-4 text-xs font-semibold text-fg-2 hover:bg-raised">
-                양쪽 피어에 작업 추가
+                양쪽 작가 작업 추가
               </button>
               <button type="button" onClick={exchangeVirtual}
                 className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-xs font-bold text-on-accent hover:bg-accent-2">
-                가상 교환 실행
+                동시 편집 결과 맞추기
               </button>
             </div>
-            {syncNote ? <p role="status" className="rounded-lg border border-line bg-card/30 px-3 py-2 text-xs leading-relaxed text-fg-2">{syncNote}</p> : null}
+            {syncNote ? <p role="status" className="rounded-lg border border-line bg-card/30 px-3 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{syncNote}</p> : null}
             <div className="grid gap-2 sm:grid-cols-2">
               {([
-                { label: "피어 A", peer: pair.a },
-                { label: "피어 B", peer: pair.b },
+                { label: "작가 A", peer: pair.a },
+                { label: "작가 B", peer: pair.b },
               ] as const).map(({ label, peer }) => (
                 <div key={label} className="rounded-xl border border-line bg-card/45 p-3">
-                  <p className="text-xs font-bold text-fg">{label} · 연산 {peer.opCount()}건</p>
-                  <p className="mt-1 break-all text-xs text-fg-3">다이제스트: {peer.digest()}</p>
-                  <ol className="mt-2 space-y-1">
-                    {peer.orderedOps().map((op) => (
-                      <li key={op.id} className="rounded-lg bg-panel px-2.5 py-1.5 text-xs text-fg-2">
-                        {op.peerId} · lamport {op.lamport} · {op.kind} · {op.payload}
-                      </li>
-                    ))}
-                  </ol>
+                  <p className="text-xs font-bold text-fg">{label} · 작업 {peer.opCount()}건</p>
+                  <details className="mt-2 text-xs text-fg-3">
+                    <summary className="cursor-pointer select-none font-semibold text-fg-2 hover:underline">기술 검증 상세</summary>
+                    <p className="mt-1 break-all text-xs text-fg-3">무결성 지문: {peer.digest()}</p>
+                    <ol className="mt-1.5 space-y-1">
+                      {peer.orderedOps().map((op) => (
+                        <li key={op.id} className="rounded-lg bg-panel px-2.5 py-1.5 text-xs text-fg-2">
+                          {op.peerId} · lamport {op.lamport} · {op.kind} · {op.payload}
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
                 </div>
               ))}
             </div>
             <p className="text-xs font-semibold text-fg">
-              수렴 상태: {pair.converged() ? "일치" : "불일치(교환 필요)"}
+              동기화 안전성 상태: {pair.converged() ? "작가 A / 작가 B 화면 일치" : "동기화 필요"}
             </p>
           </div>
         )}

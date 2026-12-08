@@ -229,7 +229,7 @@ describe("설정 검색", () => {
     const { container } = renderSettings();
     expect(container.querySelectorAll("details details")).toHaveLength(0);
     const audioToggle = screen.getByRole("button", { name: /소리 · 읽어주기 설정/u });
-    const engineToggle = screen.getByRole("button", { name: /성능 · 메모리64 가속/u });
+    const engineToggle = screen.getByRole("button", { name: /성능 · 고속 캔버스 가속/u });
     expect(audioToggle.getAttribute("aria-expanded")).toBe("false");
     expect(engineToggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("region", { name: "음성 안내 설정" })).toBeNull();

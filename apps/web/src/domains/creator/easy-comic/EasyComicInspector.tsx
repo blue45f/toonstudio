@@ -13,31 +13,37 @@ import {
   EASY_COMIC_BACKGROUNDS,
   EASY_COMIC_BUBBLE_STYLES,
   EASY_COMIC_EFFECTS,
-  EASY_COMIC_EXPRESSIONS,
   EASY_COMIC_HAIR_SWATCHES,
   EASY_COMIC_OUTFIT_SWATCHES,
-  EASY_COMIC_POSES,
   EASY_COMIC_SFX_STAMPS,
-  EASY_COMIC_SHOT_ANGLES,
   type EasyComicAccessoryId,
   type EasyComicBackgroundId,
   type EasyComicBubbleStyleId,
   type EasyComicCharacter,
   type EasyComicEffectId,
-  type EasyComicExpressionId,
   type EasyComicFormatId,
   type EasyComicPanel,
-  type EasyComicPoseId,
   type EasyComicPromptItem,
-  type EasyComicShotAngleId,
   type EasyComicSpeakerSlot,
 } from "./easy-comic-catalog";
+import {
+  DEFAULT_INSTANT_IMAGE_FILTERS,
+  INSTANT_IMAGE_FILTER_SPECS,
+  buildInstantCssFilterString,
+  normalizeInstantImageFilterValues,
+} from "../filter/studio-instant-image-filters";
+import {
+  WEBTOON_SFX_10_CATEGORIES,
+  webtoonSfxByCategory10,
+  type WebtoonSfx10CategoryId,
+} from "../studio-sfx-presets";
 import {
   EASY_COMIC_VFX_PRESETS,
   getEasyComicVfxPreset,
   type EasyComicVfxId,
 } from "./easy-comic-vfx";
 import { EasyComicReadabilityDrawer } from "./EasyComicReadabilityDrawer";
+import { EasyComicCastQuickDials } from "./EasyComicCastQuickDials";
 
 export interface EasyComicInspectorProps {
   readonly panel: EasyComicPanel;
@@ -55,6 +61,9 @@ export interface EasyComicInspectorProps {
     characterId: string,
     patch: Partial<Pick<EasyComicCharacter, "name" | "hairColor" | "outfitColor" | "accessory">>,
   ) => void;
+  readonly onRegenerateLocalizedBubble?: (locale: "ko" | "en" | "ja" | "es") => void;
+  readonly onSaveCastCanon?: () => void;
+  readonly onLoadCastCanon?: () => void;
 }
 
 const SPEAKER_SLOTS: readonly { readonly id: EasyComicSpeakerSlot; readonly labelKo: string }[] = [
@@ -76,12 +85,19 @@ export function EasyComicInspector({
   onSetCastCount,
   onApplyEmotionDirection,
   onUpdateCharacter,
+  onRegenerateLocalizedBubble,
+  onSaveCastCanon,
+  onLoadCastCanon,
 }: EasyComicInspectorProps) {
   const [editingSlotIndex, setEditingSlotIndex] = useState(0);
+  const [bubbleLocale, setBubbleLocale] = useState<"ko" | "en" | "ja" | "es">("en");
   const [customizingCharacterId, setCustomizingCharacterId] = useState(
     () => panel.cast[0]?.characterId ?? characters[0]?.id ?? "char-haneul",
   );
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [sfxCategory10, setSfxCategory10] = useState<WebtoonSfx10CategoryId>("love");
+  const activeSfx10Items = webtoonSfxByCategory10(sfxCategory10);
+  const activeInstantFilters = panel.filterValues ?? DEFAULT_INSTANT_IMAGE_FILTERS;
 
   const safeSlotIndex = Math.min(editingSlotIndex, Math.max(0, panel.cast.length - 1));
   const activeCastSlot = panel.cast[safeSlotIndex] ?? panel.cast[0];
@@ -143,7 +159,7 @@ export function EasyComicInspector({
 
         <div className="mt-2.5">
           <p className="text-xs font-medium text-fg-2">말풍선 꼬리가 향할 화자</p>
-          <div className="mt-1.5 grid grid-cols-3 gap-1.5" role="group" aria-label="말풍선 화자 위치">
+          <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-3" role="group" aria-label="말풍선 화자 위치">
             {SPEAKER_SLOTS.map((slot) => {
               const active = panel.bubble.speakerSlot === slot.id;
               return (
@@ -198,6 +214,30 @@ export function EasyComicInspector({
           <Wand2 size={16} aria-hidden="true" />
           대사 감정 자동 연출 적용
         </button>
+
+        {onRegenerateLocalizedBubble ? (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-line bg-panel p-2">
+            <select
+              aria-label="다국어 말풍선 언어"
+              value={bubbleLocale}
+              onChange={(event) => setBubbleLocale(event.target.value as "ko" | "en" | "ja" | "es")}
+              className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg"
+            >
+              <option value="en">영어(EN)</option>
+              <option value="ja">일본어(JA)</option>
+              <option value="es">스페인어(ES)</option>
+              <option value="ko">한국어(KO)</option>
+            </select>
+            <button
+              type="button"
+              data-testid="easy-comic-localize-bubble-btn"
+              onClick={() => onRegenerateLocalizedBubble(bubbleLocale)}
+              className="min-h-11 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg transition-colors hover:border-accent/50"
+            >
+              다국어 말풍선 재생성 (겹침 자동 회피)
+            </button>
+          </div>
+        ) : null}
       </section>
 
       {/* 2. 실시간 장면 효과 (VFX) & 분위기 */}
@@ -209,7 +249,7 @@ export function EasyComicInspector({
       >
         <div className="flex items-center justify-between gap-2">
           <h3 id="easy-vfx-heading" className="text-sm font-semibold text-fg [word-break:keep-all]">
-            실시간 장면 효과 (VFX)
+            장면 분위기·빛 효과
           </h3>
           <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-medium tabular-nums text-fg-2 [word-break:keep-all]">
             {activeVfxId === "none" ? "기본" : `${activeVfxPreset.labelKo} ${activeVfxIntensity}%`}
@@ -362,74 +402,15 @@ export function EasyComicInspector({
         ) : null}
 
         {activeCastSlot ? (
-          <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <label className="flex flex-col gap-1 text-xs font-medium text-fg-2">
-              <span>출연 캐릭터</span>
-              <select
-                aria-label="출연 캐릭터 선택"
-                value={activeCastSlot.characterId}
-                onChange={(event) => {
-                  onUpdateCastMember(safeSlotIndex, { characterId: event.target.value });
-                  setCustomizingCharacterId(event.target.value);
-                }}
-                className="min-h-11 rounded-lg border border-line bg-canvas px-2.5 text-xs font-medium text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {characters.map((character) => (
-                  <option key={character.id} value={character.id}>
-                    {character.name} · {character.roleKo}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1 text-xs font-medium text-fg-2">
-              <span>카메라 샷 앵글</span>
-              <select
-                aria-label="카메라 샷 앵글 선택"
-                value={panel.shotAngle}
-                onChange={(event) => onUpdatePanel({ shotAngle: event.target.value as EasyComicShotAngleId })}
-                className="min-h-11 rounded-lg border border-line bg-canvas px-2.5 text-xs font-medium text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {EASY_COMIC_SHOT_ANGLES.map((angle) => (
-                  <option key={angle.id} value={angle.id}>
-                    {angle.labelKo}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1 text-xs font-medium text-fg-2">
-              <span>표정 (10종)</span>
-              <select
-                aria-label="캐릭터 표정 선택"
-                value={activeCastSlot.expression}
-                onChange={(event) => onUpdateCastMember(safeSlotIndex, { expression: event.target.value as EasyComicExpressionId })}
-                className="min-h-11 rounded-lg border border-line bg-canvas px-2.5 text-xs font-medium text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {EASY_COMIC_EXPRESSIONS.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.labelKo}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1 text-xs font-medium text-fg-2">
-              <span>포즈 (10종)</span>
-              <select
-                aria-label="캐릭터 포즈 선택"
-                value={activeCastSlot.pose}
-                onChange={(event) => onUpdateCastMember(safeSlotIndex, { pose: event.target.value as EasyComicPoseId })}
-                className="min-h-11 rounded-lg border border-line bg-canvas px-2.5 text-xs font-medium text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {EASY_COMIC_POSES.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.labelKo}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <EasyComicCastQuickDials
+            panel={panel}
+            activeCastSlot={activeCastSlot}
+            safeSlotIndex={safeSlotIndex}
+            characters={characters}
+            onUpdatePanel={onUpdatePanel}
+            onUpdateCastMember={onUpdateCastMember}
+            onSelectCustomizingCharacter={setCustomizingCharacterId}
+          />
         ) : null}
       </section>
 
@@ -460,6 +441,30 @@ export function EasyComicInspector({
         </summary>
         {customizingCharacter ? (
           <div className="space-y-3 border-t border-line p-3">
+            {onSaveCastCanon || onLoadCastCanon ? (
+              <div className="flex flex-wrap gap-1.5 rounded-lg border border-line bg-panel p-2">
+                {onSaveCastCanon ? (
+                  <button
+                    type="button"
+                    data-testid="easy-comic-save-cast-canon-btn"
+                    onClick={onSaveCastCanon}
+                    className="min-h-11 flex-1 rounded-lg border border-accent/40 bg-accent-soft px-2.5 text-xs font-semibold text-accent"
+                  >
+                    전 회차·AI 디렉터용 출연진 고정 저장
+                  </button>
+                ) : null}
+                {onLoadCastCanon ? (
+                  <button
+                    type="button"
+                    data-testid="easy-comic-load-cast-canon-btn"
+                    onClick={onLoadCastCanon}
+                    className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:text-fg"
+                  >
+                    저장본 불러오기
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
             <div className="flex flex-wrap gap-1.5">
               {characters.map((character) => (
                 <button
@@ -619,6 +624,109 @@ export function EasyComicInspector({
                   {stamp || "없음"}
                 </button>
               ))}
+            </div>
+          </div>
+
+          <div className="space-y-2 border-t border-line pt-2.5">
+            <p className="text-xs font-medium text-fg-2 [word-break:keep-all]">
+              감정·상황별 효과음 10종 카테고리
+            </p>
+            <div className="flex flex-wrap gap-1" role="group" aria-label="효과음 10종 카테고리">
+              {WEBTOON_SFX_10_CATEGORIES.map((cat) => {
+                const active = sfxCategory10 === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSfxCategory10(cat.id)}
+                    className={`min-h-11 rounded-lg border px-2 text-xs font-semibold transition-colors duration-150 ${
+                      active
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-line bg-panel text-fg-2 hover:text-fg"
+                    }`}
+                  >
+                    {cat.labelKo}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {activeSfx10Items.map((sfx) => (
+                <button
+                  key={sfx.id}
+                  type="button"
+                  aria-pressed={panel.sfxText === sfx.text}
+                  onClick={() => onUpdatePanel({ sfxText: sfx.text })}
+                  className={`min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors duration-150 ${
+                    panel.sfxText === sfx.text
+                      ? "border-accent bg-accent text-on-accent"
+                      : "border-line bg-canvas text-fg-2 hover:text-fg"
+                  }`}
+                >
+                  {sfx.labelKo}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2 border-t border-line pt-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-fg-2 [word-break:keep-all]">
+                즉시 컷 필터 5종 (흐림·밝기·대비·채도·색조)
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdatePanel({
+                    filterValues: DEFAULT_INSTANT_IMAGE_FILTERS,
+                    cssFilter: undefined,
+                  })
+                }
+                className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:text-fg"
+              >
+                초기화
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {INSTANT_IMAGE_FILTER_SPECS.map((spec) => {
+                const inputId = `easy-comic-filter-${spec.key}`;
+                return (
+                  <div key={spec.key} className="flex flex-col gap-0.5 text-xs">
+                    <label
+                      htmlFor={inputId}
+                      className="flex items-center justify-between text-fg-2 [word-break:keep-all]"
+                    >
+                      <span>{spec.labelKo}</span>
+                      <span className="font-mono tabular-nums text-fg">
+                        {activeInstantFilters[spec.key]}
+                        {spec.unit}
+                      </span>
+                    </label>
+                    <input
+                      id={inputId}
+                      type="range"
+                      min={spec.min}
+                      max={spec.max}
+                      step={spec.step}
+                      value={activeInstantFilters[spec.key]}
+                      aria-label={spec.labelKo}
+                      onChange={(e) => {
+                        const next = normalizeInstantImageFilterValues({
+                          ...activeInstantFilters,
+                          [spec.key]: Number(e.target.value),
+                        });
+                        const css = buildInstantCssFilterString(next);
+                        onUpdatePanel({
+                          filterValues: next,
+                          cssFilter: css === "none" ? undefined : css,
+                        });
+                      }}
+                      className="min-h-11 accent-[var(--color-accent)]"
+                    />
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

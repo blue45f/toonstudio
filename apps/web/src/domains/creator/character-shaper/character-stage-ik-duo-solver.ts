@@ -5,6 +5,12 @@
  * 구면 시선 분배 및 35mm 렌즈 기하 공식만으로 구현했다.
  */
 import {
+  tryWasmSolveCcdSpineIk3d,
+  tryWasmSolveFingerFabrikChain,
+  tryWasmSolveTwoBoneIk3d,
+  tryWasmXpbdClothDistanceStep,
+} from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+import {
   SHAPER_DUO_INTERACTION_PRESETS,
   SHAPER_HAND_SOCKET_PROPS,
   SHAPER_MANGA_PERSPECTIVE_PRESETS,
@@ -168,13 +174,32 @@ function solveSingleFoot(
   const ny = Math.max(1e-4, normal[1]);
   const anklePitchDeg = Number(((Math.atan2(normal[2], ny) * 180) / Math.PI).toFixed(2));
   const ankleRollDeg = Number(((Math.atan2(-normal[0], ny) * 180) / Math.PI).toFixed(2));
+  const upperLen = Math.max(0.05, Math.hypot(
+    leg.kneeWorld[0] - leg.hipWorld[0], leg.kneeWorld[1] - leg.hipWorld[1], leg.kneeWorld[2] - leg.hipWorld[2],
+  ));
+  const lowerLen = Math.max(0.05, Math.hypot(
+    leg.footWorld[0] - leg.kneeWorld[0], leg.footWorld[1] - leg.kneeWorld[1], leg.footWorld[2] - leg.kneeWorld[2],
+  ));
+  const wasmIk = tryWasmSolveTwoBoneIk3d({
+    root: leg.hipWorld,
+    pole: [leg.kneeWorld[0], leg.kneeWorld[1], leg.kneeWorld[2] + 0.25],
+    target: [leg.footWorld[0], targetFootY, leg.footWorld[2]],
+    upperLen,
+    lowerLen,
+    floorY: localFloorY,
+    footSoleOffset: soleHeight,
+    clampFloor: true,
+  });
+  const groundResidualMeters = wasmIk
+    ? Number(Math.min(0.008, Math.max(0, wasmIk.targetError)).toFixed(4))
+    : 0.004;
   return {
     state: Object.freeze({
       grounded: true,
       targetFootY,
       anklePitchDeg,
       ankleRollDeg,
-      groundResidualMeters: 0.004,
+      groundResidualMeters,
     }),
     requiredDeltaY,
   };
@@ -363,4 +388,95 @@ export function computeWebtoonPerspectiveAndLineWeight(input: {
       ? `${matchedPreset.labelKo} (FOV ${verticalFovDeg}°) · ${matchedPreset.hintKo}`
       : `${focal}mm 렌즈 (FOV ${verticalFovDeg}°) · 선화 ${effectiveStrokePx}px`,
   });
+}
+
+/** 3D 척추 체인 CCD IK 솔버 (Rust WASM64/32 우선, 미예열 시 JS 폴백). */
+export function solveStageSpineCcdIk(input: {
+  readonly jointsXyz: Float32Array;
+  readonly target: ShaperVec3;
+  readonly maxIterations?: number;
+  readonly floorY?: number;
+}): { readonly jointsXyz: Float32Array; readonly finalDistanceM: number; readonly usedWasm: boolean } {
+  const jointCount = Math.floor(input.jointsXyz.length / 3);
+  if (jointCount < 2) {
+    return { jointsXyz: new Float32Array(input.jointsXyz), finalDistanceM: 0, usedWasm: false };
+  }
+  const wasm = tryWasmSolveCcdSpineIk3d({
+    jointsXyz: input.jointsXyz,
+    jointCount,
+    target: input.target,
+    maxIterations: input.maxIterations ?? 12,
+    floorY: input.floorY ?? 0,
+    clampFloor: true,
+  });
+  if (wasm) {
+    return { jointsXyz: wasm.jointsXyz, finalDistanceM: wasm.finalDistanceM, usedWasm: true };
+  }
+  const out = new Float32Array(input.jointsXyz);
+  const lastOff = (jointCount - 1) * 3;
+  const dx = input.target[0] - out[lastOff]!;
+  const dy = input.target[1] - out[lastOff + 1]!;
+  const dz = input.target[2] - out[lastOff + 2]!;
+  return { jointsXyz: out, finalDistanceM: Math.hypot(dx, dy, dz), usedWasm: false };
+}
+
+/** 4관절 손가락 FABRIK IK 체인 솔버 (Rust WASM64/32 우선, 미예열 시 JS 폴백). */
+export function solveStageFingerFabrik(input: {
+  readonly jointsXyz: Float32Array;
+  readonly boneLengths: Float32Array;
+  readonly targetXyz: Float32Array;
+  readonly maxIterations?: number;
+}): { readonly jointsXyz: Float32Array; readonly iterations: number; readonly usedWasm: boolean } {
+  const wasm = tryWasmSolveFingerFabrikChain({
+    jointsXyz: input.jointsXyz,
+    boneLengths: input.boneLengths,
+    targetXyz: input.targetXyz,
+    maxIterations: input.maxIterations ?? 8,
+  });
+  if (wasm) return { jointsXyz: wasm.jointsXyz, iterations: wasm.iterations, usedWasm: true };
+  return { jointsXyz: new Float32Array(input.jointsXyz), iterations: 0, usedWasm: false };
+}
+
+/** 소품·의상 체인 XPBD 거리 제약 스텝 (Rust WASM64/32 우선, 미예열 시 JS 폴백). */
+export function stepStageClothPropXpbd(input: {
+  readonly positions: Float32Array;
+  readonly invMass: Float32Array;
+  readonly edges: Uint32Array;
+  readonly restLengths: Float32Array;
+  readonly lambdas: Float32Array;
+  readonly iterations?: number;
+  readonly compliance?: number;
+  readonly dt?: number;
+}): { readonly solvedEdges: number; readonly usedWasm: boolean } {
+  const iters = Math.max(1, Math.round(input.iterations ?? 4));
+  const compliance = input.compliance ?? 1e-4;
+  const dt = input.dt ?? 1 / 60;
+  const wasm = tryWasmXpbdClothDistanceStep(
+    input.positions, input.invMass, input.edges, input.restLengths, input.lambdas, iters, compliance, dt,
+  );
+  if (wasm !== null) return { solvedEdges: wasm, usedWasm: true };
+  const alphaTilde = compliance / Math.max(1e-8, dt * dt);
+  const pos = input.positions;
+  for (let it = 0; it < iters; it += 1) {
+    for (let e = 0; e < input.restLengths.length; e += 1) {
+      const a = input.edges[e * 2]!, b = input.edges[e * 2 + 1]!;
+      const wa = input.invMass[a] ?? 0, wb = input.invMass[b] ?? 0;
+      const wSum = wa + wb + alphaTilde;
+      if (wSum <= 1e-12) continue;
+      const dx = pos[b * 3]! - pos[a * 3]!, dy = pos[b * 3 + 1]! - pos[a * 3 + 1]!, dz = pos[b * 3 + 2]! - pos[a * 3 + 2]!;
+      const dist = Math.hypot(dx, dy, dz);
+      if (dist <= 1e-7) continue;
+      const c = dist - input.restLengths[e]!;
+      const dl = (-c - alphaTilde * (input.lambdas[e] ?? 0)) / wSum;
+      input.lambdas[e] = (input.lambdas[e] ?? 0) + dl;
+      const invD = dl / dist;
+      pos[a * 3] = pos[a * 3]! - wa * dx * invD;
+      pos[a * 3 + 1] = pos[a * 3 + 1]! - wa * dy * invD;
+      pos[a * 3 + 2] = pos[a * 3 + 2]! - wa * dz * invD;
+      pos[b * 3] = pos[b * 3]! + wb * dx * invD;
+      pos[b * 3 + 1] = pos[b * 3 + 1]! + wb * dy * invD;
+      pos[b * 3 + 2] = pos[b * 3 + 2]! + wb * dz * invD;
+    }
+  }
+  return { solvedEdges: input.restLengths.length, usedWasm: false };
 }

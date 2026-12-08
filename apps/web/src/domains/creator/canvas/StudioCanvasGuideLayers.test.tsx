@@ -166,7 +166,14 @@ describe("StudioCanvasGuideUnderlay", () => {
         gridSize={25}
         showGrid
         showWebtoonGuides
-        webtoonGuides={{ safeAreaMargin, webtoonWidthGuides }}
+        webtoonGuides={{
+          WEBTOON_WIDTH_STANDARDS: [],
+          safeAreaMargin,
+          webtoonWidthGuides,
+          episodeLengthLabel: vi.fn(() => ({ screens: 1, label: "1화면", tier: "짧음" as const })),
+          webtoonMobileViewportFrames: vi.fn(() => []),
+          webtoonSmartSlicePreviewLines: vi.fn(() => []),
+        }}
       />,
     );
 

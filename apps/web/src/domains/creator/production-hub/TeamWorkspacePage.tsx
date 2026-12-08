@@ -185,9 +185,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [memberRoleFilter, setMemberRoleFilter] = useState<MemberRoleFilter>(() =>
-    parseMemberRoleFilterParam(searchParams.get("memberRole")),
-  );
+  const memberRoleFilter = parseMemberRoleFilterParam(searchParams.get("memberRole"));
   const [copiedTeamUrl, setCopiedTeamUrl] = useState(false);
   const onboardingId = searchParams.get("onboard") ?? "";
   const [onboarding] = useState<CollaborationOnboardingCandidate | null>(() => {
@@ -221,7 +219,6 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
   const [refresh, setRefresh] = useState(0);
 
   const selectMemberRoleFilter = (nextRole: MemberRoleFilter) => {
-    setMemberRoleFilter(nextRole);
     setCopiedTeamUrl(false);
     setSearchParams(
       (prev) => {

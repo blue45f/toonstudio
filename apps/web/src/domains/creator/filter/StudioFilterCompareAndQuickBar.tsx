@@ -23,6 +23,14 @@ import {
   FILTER_COMPARISON_MODE_OPTIONS,
   type FilterComparisonMode,
 } from "./studio-filter-comparison-view";
+import {
+  DEFAULT_INSTANT_IMAGE_FILTERS,
+  INSTANT_IMAGE_FILTER_SPECS,
+  applyInstantImageFiltersCached,
+  buildInstantCssFilterString,
+  normalizeInstantImageFilterValues,
+  type InstantImageFilterValues,
+} from "./studio-instant-image-filters";
 import { STUDIO_FILTER_EDIT_HISTORY_I18N_KO } from "./studio-filter-edit-history-i18n";
 import { STUDIO_FILTER_LABELS, type StudioFilterDraft, type StudioFilterKind } from "./studio-filter-menu";
 import {
@@ -170,7 +178,33 @@ export function StudioFilterCompareAndQuickBar({
   const [vectorPreview, setVectorPreview] = useState<{ readonly pathData: string; readonly width: number; readonly height: number } | null>(null);
   const [opticalLayers, setOpticalLayers] = useState<readonly OpticalFilterLayer[]>([]);
   const [opticalStatus, setOpticalStatus] = useState<string | null>(null);
+  const [instantFilters, setInstantFilters] = useState<InstantImageFilterValues>(
+    DEFAULT_INSTANT_IMAGE_FILTERS,
+  );
+  const [instantCacheMessage, setInstantCacheMessage] = useState<string | null>(null);
   const [proActionBusy, setProActionBusy] = useState(false);
+
+  const instantCssFilter = buildInstantCssFilterString(instantFilters);
+
+  const handleApplyInstantFilterCachePreview = () => {
+    const sample = new Uint8ClampedArray(16 * 16 * 4);
+    for (let i = 0; i < sample.length; i += 4) {
+      sample[i] = 178;
+      sample[i + 1] = 132;
+      sample[i + 2] = 96;
+      sample[i + 3] = 255;
+    }
+    const result = applyInstantImageFiltersCached({
+      layerKey: `quick-${activeKind}`,
+      width: 16,
+      height: 16,
+      rgba: sample,
+      values: instantFilters,
+    });
+    setInstantCacheMessage(
+      `즉시 필터 적용 · 캐시 적재 완료 (${result.byteLength}B · ${instantCssFilter === "none" ? "원본" : instantCssFilter})`,
+    );
+  };
 
   const beforeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const afterCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -668,6 +702,76 @@ export function StudioFilterCompareAndQuickBar({
               {opticalStatus}
             </p>
           ) : null}
+
+          <div
+            data-studio-instant-image-filters="true"
+            className="space-y-2 rounded-lg border border-line/70 bg-canvas/55 p-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-fg [word-break:keep-all]">
+                즉시 5축 보정 (Blur · 밝기 · 대비 · 채도 · 색조)
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInstantFilters(DEFAULT_INSTANT_IMAGE_FILTERS);
+                    setInstantCacheMessage(null);
+                  }}
+                  className="min-h-11 rounded border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:text-fg"
+                >
+                  5축 초기화
+                </button>
+                <button
+                  type="button"
+                  onClick={handleApplyInstantFilterCachePreview}
+                  className="min-h-11 rounded border border-accent/55 bg-accent-soft px-2.5 text-xs font-semibold text-accent"
+                >
+                  즉시 필터 캐시 반영
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {INSTANT_IMAGE_FILTER_SPECS.map((spec) => {
+                const inputId = `studio-instant-filter-${spec.key}`;
+                return (
+                  <div key={spec.key} className="flex flex-col gap-1 text-xs">
+                    <label
+                      htmlFor={inputId}
+                      className="flex items-center justify-between text-fg-2 [word-break:keep-all]"
+                    >
+                      <span>{spec.labelKo}</span>
+                      <span className="font-mono tabular-nums text-fg">
+                        {instantFilters[spec.key]}
+                        {spec.unit}
+                      </span>
+                    </label>
+                    <input
+                      id={inputId}
+                      type="range"
+                      min={spec.min}
+                      max={spec.max}
+                      step={spec.step}
+                      value={instantFilters[spec.key]}
+                      aria-label={spec.labelKo}
+                      onChange={(e) => {
+                        const nextVal = Number(e.target.value);
+                        setInstantFilters((prev) =>
+                          normalizeInstantImageFilterValues({ ...prev, [spec.key]: nextVal }),
+                        );
+                      }}
+                      className="min-h-11 accent-[var(--color-accent)]"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            {instantCacheMessage ? (
+              <p role="status" aria-live="polite" className="text-xs text-fg-2 [word-break:keep-all]">
+                {instantCacheMessage}
+              </p>
+            ) : null}
+          </div>
         </div>
       </details>
     </div>

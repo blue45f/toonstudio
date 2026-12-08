@@ -71,4 +71,19 @@ describe("StudioVirtualSpaceSharedCursors", () => {
     expect(summary?.textContent).toContain("준 작가");
     vi.unstubAllGlobals();
   });
+
+  it("피어 커서에 라이브 말풍선 텍스트 또는 입력 중 표시를 붙인다", () => {
+    stubMatchMedia(false);
+    render(
+      <StudioVirtualSpaceSharedCursors
+        cursors={[
+          { sessionId: "peer:jun", displayName: "준 작가", color: "#f43f5e", x: 120, y: 240, hidden: false, chatText: "컷 3 손 각도 다듬을게요!" },
+          { sessionId: "peer:mia", displayName: "미아", color: "#3b82f6", x: 400, y: 100, hidden: false, typing: true },
+        ]}
+      />,
+    );
+    expect(screen.getByTestId("shared-cursor-bubble-peer:jun").textContent).toContain("컷 3 손 각도");
+    expect(screen.getByTestId("shared-cursor-bubble-peer:mia").textContent).toBe("입력 중…");
+    vi.unstubAllGlobals();
+  });
 });

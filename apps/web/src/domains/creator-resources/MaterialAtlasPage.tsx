@@ -40,6 +40,32 @@ const CATALOG = parseMaterialCatalog(catalogData);
 const PAGE_SIZE = 12;
 const TRENDING = CATALOG ? buildTrendingMaterials(CATALOG.assets, 6) : [];
 
+function ShaderPassSwatch({ passId }: { passId: AtlasShaderPassId }) {
+  if (passId === "cel-step-2tone") {
+    return (
+      <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M12 3a9 9 0 0 1 0 18c-3.5 0-5.2-4-5.2-9S8.5 3 12 3Z" fill="currentColor" fillOpacity="0.45" />
+      </svg>
+    );
+  }
+  if (passId === "hatching-screentone-lt") {
+    return (
+      <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <rect x="4" y="4" width="16" height="16" rx="3" />
+        <path d="M5 13 13 5M5 19 19 5M11 19 19 11" opacity="0.75" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <rect x="4" y="5" width="16" height="14" rx="3" fill="currentColor" fillOpacity="0.12" />
+      <path d="M7 15c2.5-2.5 5-2.5 7.5-1M8 9.5l3 2" strokeLinecap="round" />
+      <circle cx="15.5" cy="9.5" r="1.4" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 const SHADER_PASS_OPTIONS: readonly {
   readonly id: AtlasShaderPassId;
   readonly ko: string;
@@ -300,7 +326,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
         <span className="text-xs font-medium text-fg-3">{pickLang("CSV 내보내기 반영", "Included in CSV export")}</span>
       </summary>
       <section
-        data-testid="material-atlas-rea-pbr-toon-bar"
+        data-testid="material-atlas-pbr-toon-bar"
         aria-label={pickLang("PBR-툰 셰이더·타일 해상도 워크벤치", "PBR-to-toon shader and tile resolution workbench")}
         className="mt-3 border-t border-line/70 pt-3"
       >
@@ -326,16 +352,17 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
               <button
                 key={item.id}
                 type="button"
-                data-testid={`material-rea-pass-${item.id}`}
+                data-testid={`material-pass-${item.id}`}
                 aria-pressed={active}
                 onClick={() => selectShaderPass(item.id)}
                 className={
                   active
-                    ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                    : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent [word-break:keep-all]"
+                    : "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2 [word-break:keep-all]"
                 }
               >
-                {pickLang(item.ko, item.en)}
+                <ShaderPassSwatch passId={item.id} />
+                <span>{pickLang(item.ko, item.en)}</span>
               </button>
             );
           })}
@@ -354,13 +381,13 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
               <button
                 key={item.id}
                 type="button"
-                data-testid={`material-rea-scale-${item.id}`}
+                data-testid={`material-scale-${item.id}`}
                 aria-pressed={active}
                 onClick={() => selectTileScale(item.id)}
                 className={
                   active
-                    ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                    : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                    ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent [word-break:keep-all]"
+                    : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2 [word-break:keep-all]"
                 }
               >
                 {pickLang(item.ko, item.en)}
@@ -369,7 +396,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
           })}
         </div>
         <p
-          data-testid="material-atlas-rea-status"
+          data-testid="material-atlas-status"
           aria-live="polite"
           className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg"
         >

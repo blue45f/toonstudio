@@ -24,6 +24,27 @@ export default function PaletteLab() {
       <button type="button" className="play-button primary" disabled={value.locks.every(Boolean)} onClick={() => { const generated = paletteFor(freshSeed(), value.harmony); setValue({ ...value, colors: value.colors.map((color, i) => value.locks[i] ? color : generated[i]), name: `${HARMONIES[value.harmony]} 창작 팔레트` }); setMessage("잠긴 색을 유지하며 새 배색을 만들었어요."); }}><Shuffle size={16} />새 배색 만들기</button>
     </div>
     <div className="play-actions" aria-label="배색 규칙">{(Object.entries(HARMONIES) as [Harmony, string][]).map(([id, label]) => <button type="button" className="play-chip" key={id} aria-pressed={value.harmony === id} onClick={() => setValue({ ...value, harmony: id })}>{label}</button>)}</div>
+    <div className="my-2 flex items-center gap-3 rounded-xl border border-line/70 bg-panel/60 px-3 py-2">
+      <svg viewBox="0 0 64 64" width="48" height="48" className="shrink-0 text-fg-2" aria-hidden="true">
+        <circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="4" />
+        {(value.harmony === "complementary"
+          ? [[32, 8], [32, 56]]
+          : value.harmony === "triadic"
+            ? [[32, 8], [53, 44], [11, 44]]
+            : value.harmony === "mono"
+              ? [[32, 8], [32, 20], [32, 32]]
+              : [[20, 11], [32, 8], [44, 11]]
+        ).map(([cx, cy], idx) => (
+          <g key={idx}>
+            <line x1="32" y1="32" x2={cx} y2={cy} stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.2" />
+            <circle cx={cx} cy={cy} r="5" fill={value.colors[idx % value.colors.length]} stroke="currentColor" strokeWidth="1" />
+          </g>
+        ))}
+      </svg>
+      <p className="text-xs text-fg-2 [word-break:keep-all]">
+        {HARMONIES[value.harmony]} · 색상환 기준 배색 각도 미리보기
+      </p>
+    </div>
     <div className="play-palette">{value.colors.map((color, index) => <div className="play-palette-color" key={index} style={{ background: color }}><div className="play-palette-controls">
       <button type="button" className="play-icon-button" aria-label={`${index + 1}번 색 ${value.locks[index] ? "잠금 해제" : "잠그기"}`} aria-pressed={value.locks[index]} onClick={() => setValue({ ...value, locks: value.locks.map((lock, i) => i === index ? !lock : lock) })}>{value.locks[index] ? <LockKeyhole size={16} /> : <UnlockKeyhole size={16} />}</button>
       <label><span className="sr-only">{index + 1}번 색 직접 선택</span><input type="color" value={color} onChange={(event) => setValue({ ...value, colors: value.colors.map((c, i) => i === index ? event.target.value : c) })} /><code>{color.toUpperCase()}</code></label>

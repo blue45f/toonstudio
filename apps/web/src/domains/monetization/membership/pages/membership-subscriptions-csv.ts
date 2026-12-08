@@ -11,7 +11,7 @@ export function buildMyMembershipsCsv(
   isKo: boolean,
 ): string {
   const header = isKo
-    ? ["구독 ID", "창작자 ID", "티어 ID", "상태", "월 구독료(KRW)", "시작일", "다음 갱신·만료일"]
+    ? ["구독 ID", "창작자 ID", "후원 등급 이름", "상태", "월 구독료(KRW)", "시작일", "다음 갱신·만료일"]
     : ["Subscription ID", "Creator ID", "Tier ID", "Status", "Monthly Price(KRW)", "Started At", "Period End"];
   const body = rows.map((sub) =>
     [

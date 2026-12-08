@@ -260,6 +260,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
     },
     items: [
       destination("/studio/comic", "웹툰 만들기", "Create a webtoon", "컷, 말풍선, 대사를 한 화면에서 구성", "Arrange panels, balloons and dialogue in one workspace"),
+      destination("/studio/easy-comic", "쉬운 웹툰", "Easy Comic", "컷과 대사 중심으로 4컷·세로 웹툰 빠르게 완성하기", "Assemble 4-panel and vertical webtoons fast with cuts and dialogue"),
       destination("/studio/assets/characters/new", "캐릭터 만들기", "Create a character", "캐릭터, 표정, 포즈와 3D 참고 제작", "Build characters, expressions, poses and 3D references"),
       destination("/studio/character", "캐릭터 작업실", "Character workspace", "캐릭터 외형, 표정, 자세 제작", "Build character looks, expressions and poses"),
       destination("/studio/animation", "애니메이션 작업실", "Animation workspace", "프레임과 움직임을 편집", "Edit frames and motion"),

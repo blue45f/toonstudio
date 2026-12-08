@@ -140,9 +140,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
       }
 
       if (flushScrollViewportCommitRef?.current) {
-        flushSync(() => {
-          flushScrollViewportCommitRef.current?.();
-        });
+        flushScrollViewportCommitRef.current();
       }
       if (zoomGestureRef.current) {
         flushSync(() => settleZoomGestureRef.current());
@@ -219,7 +217,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
         isometricAngleDeg,
         advancedRuler: strokeAdvancedRuler ? structuredClone(strokeAdvancedRuler) : null,
       };
-      setSelectedId(null);
+      if (selected) setSelectedId(null);
 
       const drawStartPlan = planStudioDrawPointerStart({
         id: uid(),
@@ -365,6 +363,17 @@ export function bindStudioCuttoonStagePointersDownDraw(
         discardDrawingPointerSession();
         return;
       }
+      if (
+        strokeDrawMode === "eraser"
+        && h.liveDraftDirectRef?.current
+        && !h.gpuLiveInkPinnedRef?.current
+        && !h.pendingStrokeAdmissionRef?.current?.has(next.id)
+        && next.points.length <= 2
+      ) {
+        // Konva batchDraw defers the first erased dot behind pending RAF observers; paint the initial
+        // contact dot synchronously on pointerdown while keeping per-append draws at zero.
+        h.mainLayerRef?.current?.drawScene?.();
+      }
       const foleyStart = {
         x: strokeOrigin.x,
         y: strokeOrigin.y,
@@ -398,7 +407,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
       return;
     }
     if (e.target === e.target.getStage() || e.target.name() === "bg") {
-      setSelectedId(null);
+      if (selected) setSelectedId(null);
       setMarqueeIds([]);
       if (activeGroupIdRef) activeGroupIdRef.current = null;
       setActiveGroupId?.(null);

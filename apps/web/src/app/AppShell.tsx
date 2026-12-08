@@ -132,6 +132,11 @@ function CreatorContinuityTracker() {
     if (projectId && typeof window !== "undefined") {
       writeActiveProjectContext(window.sessionStorage, projectId);
     }
+    return () => {
+      void import("@/shared/runtime/intelligent-resource-cache").then((mod) => {
+        mod.getSharedResourceCache().releaseScope(`route:${pathname}`);
+      });
+    };
   }, [pathname, search]);
   return null;
 }

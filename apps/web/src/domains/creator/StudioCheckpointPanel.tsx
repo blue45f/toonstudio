@@ -78,7 +78,7 @@ function revisionStepSummary(revision: number, baseRevision: number | undefined)
 
 function modeGuideCopy(tab: "local" | "server" | "collab"): string {
   if (tab === "local") {
-    return "이 기기 저장은 지금 브라우저에만 남는 스냅샷이에요. ‘이 시점 복원’을 누르면 바로 덮어쓰지 않고 확인 창이 먼저 열려요. 페이지는 ⌘Z로 되돌릴 수 있지만, 제목과 마스터 같은 문서 정보는 체크포인트 값으로 바뀌어요.";
+    return "이 기기 저장은 지금 브라우저에만 안전하게 보관되는 버전 기록이에요. ‘이 시점 복원’을 누르면 바로 덮어쓰지 않고 확인 창이 먼저 열려요. 페이지는 ⌘Z로 되돌릴 수 있지만, 제목과 마스터 같은 문서 정보는 선택한 기록 값으로 바뀌어요.";
   }
   if (tab === "server") {
     return "계정 기록은 서버에 저장할 때마다 자동으로 쌓여요. ‘변경 검토’는 현재 원고를 바꾸지 않고 비교만 해요. 복원을 확정하면 지금 편집본을 이 기기에 자동으로 백업한 뒤 새 저장 버전으로 기록해요.";

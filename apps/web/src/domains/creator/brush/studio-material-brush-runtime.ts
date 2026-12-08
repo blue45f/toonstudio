@@ -205,14 +205,17 @@ export function studioMaterialBrushMarksToSvg(
 }
 
 /** Exact primitive bounds for raster-copy crops; particles and wet spread exceed nib width. */
-export function studioMaterialBrushBounds(element: StudioMaterialBrushElement): { x: number; y: number; width: number; height: number } | null {
+const boundsFallbackCache = new WeakMap<readonly number[], { key: string; bounds: { x: number; y: number; width: number; height: number } | null }>();
+
+function computeMaterialMarksBounds(
+  marks: readonly StudioMaterialBrushMark[],
+  transforms: readonly { readonly a: number; readonly b: number; readonly c: number; readonly d: number; readonly e: number; readonly f: number }[],
+): { minX: number; minY: number; maxX: number; maxY: number } {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  const transforms = studioBrushSymmetryTransforms(element.symmetry);
-  visitStudioMaterialBrushBatches(element, (marks) => {
-    for (const transform of transforms) for (const mark of marks) {
+  for (const transform of transforms) for (const mark of marks) {
     const x = transform.a * mark.x + transform.c * mark.y + transform.e;
     const y = transform.b * mark.x + transform.d * mark.y + transform.f;
     const cos = Math.cos(mark.angle);
@@ -227,20 +230,41 @@ export function studioMaterialBrushBounds(element: StudioMaterialBrushElement): 
     minY = Math.min(minY, y - extentY);
     maxX = Math.max(maxX, x + extentX);
     maxY = Math.max(maxY, y + extentY);
-    }
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+export function studioMaterialBrushBounds(element: StudioMaterialBrushElement): { x: number; y: number; width: number; height: number } | null {
+  const key = `${JSON.stringify([studioMaterialBrushConfig(element), element.symmetry ?? null])}|len=${element.points.length}`;
+  const cachedBounds = materialRenderCache.peekBounds(element, key) ?? boundsFallbackCache.get(element.points);
+  if (cachedBounds && cachedBounds.key === key) return cachedBounds.bounds;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const transforms = studioBrushSymmetryTransforms(element.symmetry);
+  visitStudioMaterialBrushBatches(element, (marks) => {
+    const b = computeMaterialMarksBounds(marks, transforms);
+    if (b.minX < minX) minX = b.minX;
+    if (b.minY < minY) minY = b.minY;
+    if (b.maxX > maxX) maxX = b.maxX;
+    if (b.maxY > maxY) maxY = b.maxY;
   });
-  return Number.isFinite(minX) ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY } : null;
+  const result = Number.isFinite(minX) ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY } : null;
+  boundsFallbackCache.set(element.points, { key, bounds: result });
+  return result;
 }
 
 export const STUDIO_MATERIAL_BRUSH_CACHE_MARK_BUDGET = 32_768;
-const CACHE_STROKE_MARKS = 8192;
-const CACHE_STROKE_SAMPLES = 512;
+const CACHE_STROKE_MARKS = 16384;
+const CACHE_STROKE_SAMPLES = 2048;
 const SAMPLE_ARRAY_KEYS = ["points", "pressures", "tiltXs", "tiltYs", "twists"] as const;
 type SampleSnapshot = Pick<StudioMaterialBrushElement, typeof SAMPLE_ARRAY_KEYS[number]>;
 interface MaterialCacheEntry {
   readonly key: string;
   readonly samples: SampleSnapshot;
   readonly marks: readonly StudioMaterialBrushMark[];
+  readonly bounds?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null;
 }
 function sampleSnapshotMatches(snapshot: SampleSnapshot, element: StudioMaterialBrushElement): boolean {
   return SAMPLE_ARRAY_KEYS.every((key) => {
@@ -257,6 +281,20 @@ export class StudioMaterialBrushRenderCache {
 
   statistics(): { readonly entries: number; readonly retainedMarks: number } {
     return { entries: this.entries.size, retainedMarks: this.retainedMarks };
+  }
+
+  peekBounds(
+    element: StudioMaterialBrushElement,
+    boundsKey: string,
+  ): { readonly key: string; readonly bounds: { x: number; y: number; width: number; height: number } | null } | null {
+    const cached = this.entries.get(element.points);
+    if (!cached || !sampleSnapshotMatches(cached.samples, element)) return null;
+    if (cached.bounds !== undefined) return { key: boundsKey, bounds: cached.bounds };
+    const transforms = studioBrushSymmetryTransforms(element.symmetry);
+    const b = computeMaterialMarksBounds(cached.marks, transforms);
+    const computed = Number.isFinite(b.minX) ? { x: b.minX, y: b.minY, width: b.maxX - b.minX, height: b.maxY - b.minY } : null;
+    this.entries.set(element.points, { ...cached, bounds: computed });
+    return { key: boundsKey, bounds: computed };
   }
 
   render(context: CanvasRenderingContext2D, element: StudioMaterialBrushElement): StudioMaterialBrushBatchStatistics & { readonly cacheHit: boolean } {

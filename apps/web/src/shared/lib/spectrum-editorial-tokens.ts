@@ -94,16 +94,16 @@ function definePigment(
   return {
     id, cssVar: `--spectrum-pigment-${id}`, hue, nameKo, nameEn, roleKo,
     vivid: { ink: `${v})`, soft: `${v} / 0.14)`, border: `${v} / 0.38)`, onPigment: "oklch(0.145 0.005 65)" },
-    paper: { ink: `${p})`, soft: `${p} / 0.12)`, border: `${p} / 0.34)`, onPigment: "oklch(0.988 0.004 85)" },
+    paper: { ink: `${p})`, soft: `${p} / 0.12)`, border: `${p} / 0.36)`, onPigment: "oklch(0.992 0.004 85)" },
   };
 }
 
 export const SPECTRUM_DOMAIN_PIGMENTS: Readonly<Record<SpectrumDomainId, SpectrumDomainPigment>> = {
-  draw: definePigment("draw", 28, "버밀리온 인주", "Vermilion Seal", "2D 드로잉 · 펜 · 브러시 · 작화", [0.715, 0.165], [0.495, 0.175]),
-  "3d": definePigment("3d", 245, "코발트 울트라마린", "Cobalt Ultramarine", "3D 배경 · 스테이지 · 공간 · 카메라", [0.74, 0.135], [0.465, 0.115]),
-  character: definePigment("character", 72, "마리골드 앰버", "Marigold Amber", "캐릭터 · 체형 · 포즈 · 표정", [0.79, 0.158], [0.475, 0.098]),
-  market: definePigment("market", 158, "비리디안 에메랄드", "Viridian Emerald", "소재 마켓 · 라이선스 · 수익 · 정산", [0.765, 0.155], [0.46, 0.106]),
-  collab: definePigment("collab", 198, "세룰리안 티얼", "Cerulean Teal", "협업 · 프로덕션 · 리뷰 · 스토리보드", [0.78, 0.125], [0.465, 0.078]),
+  draw: definePigment("draw", 28, "버밀리온 인주", "Vermilion Seal", "2D 드로잉 · 펜 · 브러시 · 작화", [0.715, 0.165], [0.495, 0.18]),
+  "3d": definePigment("3d", 245, "코발트 울트라마린", "Cobalt Ultramarine", "3D 배경 · 스테이지 · 공간 · 카메라", [0.74, 0.135], [0.465, 0.138]),
+  character: definePigment("character", 72, "마리골드 앰버", "Marigold Amber", "캐릭터 · 체형 · 포즈 · 표정", [0.79, 0.158], [0.475, 0.125]),
+  market: definePigment("market", 158, "비리디안 에메랄드", "Viridian Emerald", "소재 마켓 · 라이선스 · 수익 · 정산", [0.765, 0.155], [0.455, 0.132]),
+  collab: definePigment("collab", 198, "세룰리안 티얼", "Cerulean Teal", "협업 · 프로덕션 · 리뷰 · 스토리보드", [0.78, 0.125], [0.46, 0.105]),
 };
 
 export const SPECTRUM_EDITORIAL_PALETTES: Readonly<Record<SpectrumPaletteId, SpectrumPaletteSpec>> = {
@@ -141,12 +141,12 @@ export const SPECTRUM_EDITORIAL_PALETTES: Readonly<Record<SpectrumPaletteId, Spe
     labelKo: "에디토리얼 페이퍼 (한지 아카이브)",
     labelEn: "Editorial Paper (Hanji Archive)",
     surfaces: {
-      canvas: "oklch(0.98 0.006 85)",
-      panel: "oklch(0.962 0.007 84)",
-      card: "oklch(0.994 0.004 85)",
-      raised: "oklch(0.935 0.009 82)",
+      canvas: "oklch(0.979 0.007 88)",
+      panel: "oklch(0.953 0.011 85)",
+      card: "oklch(0.999 0.002 85)",
+      raised: "oklch(0.938 0.013 84)",
     },
-    lines: { subtle: "oklch(0.865 0.01 80)", strong: "oklch(0.575 0.012 75)" },
+    lines: { subtle: "oklch(0.875 0.013 82)", strong: "oklch(0.575 0.012 75)" },
     ink: {
       fg: "oklch(0.185 0.01 65)",
       fg2: "oklch(0.365 0.012 68)",
@@ -154,7 +154,7 @@ export const SPECTRUM_EDITORIAL_PALETTES: Readonly<Record<SpectrumPaletteId, Spe
       accent: SPECTRUM_DOMAIN_PIGMENTS.draw.paper.ink,
       accent2: SPECTRUM_DOMAIN_PIGMENTS["3d"].paper.ink,
       accentSoft: SPECTRUM_DOMAIN_PIGMENTS.draw.paper.soft,
-      onAccent: "oklch(0.988 0.004 85)",
+      onAccent: "oklch(0.992 0.004 85)",
     },
     semantic: {
       cool: SPECTRUM_DOMAIN_PIGMENTS["3d"].paper.ink,
@@ -200,8 +200,8 @@ export function parseOklchColor(input: string): OklchColor | null {
   return { l, c, h: normalizeHueDegrees(rawHue), alpha };
 }
 
-/** Björn Ottosson OKLab 행렬로 OKLCH를 linear sRGB(0..1)로 변환한다. */
-export function oklchToLinearSrgb(color: OklchColor): readonly [number, number, number] {
+/** Björn Ottosson OKLab 행렬로 OKLCH를 비클립 linear sRGB로 변환한다 (정확한 CIE Y 계산용). */
+function oklchToUnclippedLinearSrgb(color: OklchColor): readonly [number, number, number] {
   const radians = (color.h * Math.PI) / 180;
   const a = color.c * Math.cos(radians);
   const b = color.c * Math.sin(radians);
@@ -209,17 +209,23 @@ export function oklchToLinearSrgb(color: OklchColor): readonly [number, number, 
   const m = (color.l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (color.l - 0.0894841775 * a - 1.291485548 * b) ** 3;
   return [
-    clamp01(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-    clamp01(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-    clamp01(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
+}
+
+/** Björn Ottosson OKLab 행렬로 OKLCH를 linear sRGB(0..1)로 변환한다. */
+export function oklchToLinearSrgb(color: OklchColor): readonly [number, number, number] {
+  const [r, g, b] = oklchToUnclippedLinearSrgb(color);
+  return [clamp01(r), clamp01(g), clamp01(b)];
 }
 
 export function oklchRelativeLuminance(color: string | OklchColor): number {
   const parsed = typeof color === "string" ? parseOklchColor(color) : color;
   if (!parsed) throw new Error(`유효하지 않은 OKLCH 색상입니다: ${String(color)}`);
   if (parsed.alpha < 1) throw new Error(`반투명 OKLCH 색상은 합성 후 휘도를 계산해야 합니다: ${String(color)}`);
-  return linearLuminance(oklchToLinearSrgb(parsed));
+  return clamp01(linearLuminance(oklchToUnclippedLinearSrgb(parsed)));
 }
 
 export function compositeOklchOver(foreground: string, background: string): readonly [number, number, number] {
@@ -239,8 +245,10 @@ export function oklchContrastRatio(foreground: string, background: string): numb
   const bg = parseOklchColor(background);
   if (!fg || !bg) throw new Error(`OKLCH 대비 계산 입력 오류: ${foreground} / ${background}`);
   if (bg.alpha < 1) throw new Error(`배경 색상은 불투명해야 합니다: ${background}`);
-  const fgLum = fg.alpha < 1 ? linearLuminance(compositeOklchOver(foreground, background)) : linearLuminance(oklchToLinearSrgb(fg));
-  const bgLum = linearLuminance(oklchToLinearSrgb(bg));
+  const fgLum = fg.alpha < 1
+    ? linearLuminance(compositeOklchOver(foreground, background))
+    : oklchRelativeLuminance(fg);
+  const bgLum = oklchRelativeLuminance(bg);
   return (Math.max(fgLum, bgLum) + 0.05) / (Math.min(fgLum, bgLum) + 0.05);
 }
 

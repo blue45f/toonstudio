@@ -1,11 +1,12 @@
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { Loader2, Scaling, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import type { NanopixelScaleFactor } from "./export/studio-nanopixel-fractal-upscaler";
 
-// AI 업스케일 패널 — Real-ESRGAN anime(일러스트 전용, BSD-3)를 기기에서
-// 돌려 선택 이미지를 4배로 확대한다. 100% 브라우저 실행, 무료.
-// 모델·런타임은 실행 버튼을 눌렀을 때만 동적 import로 지연 로딩되고,
-// 큰 이미지는 256px 겹침 타일로 나눠 진행률을 보여준다.
+type UpscaleEngineMode = "onnx" | "nanopixel";
+
+// AI 업스케일 패널 — Real-ESRGAN anime(4×)와 Rebelle 8 스타일 나노픽셀 프랙탈(2×/3×/4×)
+// 업스케일러를 한 패널에서 선택해 기기 내에서 무료 실행한다.
 export function StudioOnnxUpscalePanel({
   src,
   onResult,
@@ -13,6 +14,9 @@ export function StudioOnnxUpscalePanel({
   src: string;
   onResult: (dataUrl: string) => void;
 }) {
+  const [engineMode, setEngineMode] = useState<UpscaleEngineMode>("onnx");
+  const [nanopixelScale, setNanopixelScale] = useState<NanopixelScaleFactor>(2);
+  const [paperRelief, setPaperRelief] = useState(0.35);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,13 +44,21 @@ export function StudioOnnxUpscalePanel({
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      const service = await import("./studio-onnx-upscale");
-      const result = await service.upscaleImageOnDevice(src, {
-        signal: controller.signal,
-        onProgress: (done, total) => {
-          if (abortRef.current === controller && !controller.signal.aborted) setProgress({ done, total });
-        },
-      });
+      const onProgress = (done: number, total: number) => {
+        if (abortRef.current === controller && !controller.signal.aborted) setProgress({ done, total });
+      };
+      const result = engineMode === "nanopixel"
+        ? await (await import("./export/studio-nanopixel-browser-runner")).upscaleImageUrlWithNanopixel(src, {
+            scale: nanopixelScale,
+            paperReliefStrength: paperRelief,
+            granulationStrength: 0.25,
+            signal: controller.signal,
+            onProgress,
+          })
+        : await (await import("./studio-onnx-upscale")).upscaleImageOnDevice(src, {
+            signal: controller.signal,
+            onProgress,
+          });
       if (abortRef.current !== controller || controller.signal.aborted) return;
       setPreviewSrc(result.dataUrl);
       setResultSize({ width: result.width, height: result.height });
@@ -74,10 +86,64 @@ export function StudioOnnxUpscalePanel({
       className="flex flex-col gap-2 rounded-xl border border-line bg-panel/50 p-3"
       data-studio-onnx-upscale-panel="true"
     >
-      <div className="flex items-center gap-1.5 text-sm font-medium text-fg">
-        <Scaling size={14} className="text-accent" aria-hidden />
-        AI 업스케일 (기기)
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-sm font-medium text-fg">
+          <Scaling size={14} className="text-accent" aria-hidden />
+          AI 업스케일 (기기)
+        </div>
+        <div className="inline-flex rounded-lg border border-line bg-card p-0.5 text-xs" role="group" aria-label="업스케일 엔진 선택">
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={engineMode === "onnx"}
+            onClick={() => setEngineMode("onnx")}
+            className={`min-h-8 rounded-md px-2 font-semibold transition-colors ${engineMode === "onnx" ? "bg-accent text-on-accent" : "text-fg-2 hover:text-fg"}`}
+          >
+            AI 4×
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={engineMode === "nanopixel"}
+            onClick={() => setEngineMode("nanopixel")}
+            className={`min-h-8 rounded-md px-2 font-semibold transition-colors ${engineMode === "nanopixel" ? "bg-accent text-on-accent" : "text-fg-2 hover:text-fg"}`}
+          >
+            나노픽셀
+          </button>
+        </div>
       </div>
+
+      {engineMode === "nanopixel" ? (
+        <div className="space-y-2 rounded-lg border border-line bg-card p-2 text-xs">
+          <div className="grid grid-cols-3 gap-1">
+            {([2, 3, 4] as const).map((factor) => (
+              <button
+                key={factor}
+                type="button"
+                disabled={busy}
+                aria-pressed={nanopixelScale === factor}
+                onClick={() => setNanopixelScale(factor)}
+                className={`min-h-9 rounded-md border px-2 font-semibold tabular-nums transition-colors ${nanopixelScale === factor ? "border-accent bg-accent-soft text-fg" : "border-line bg-panel text-fg-2 hover:text-fg"}`}
+              >
+                {factor}×
+              </button>
+            ))}
+          </div>
+          <label className="flex items-center justify-between gap-2 text-fg-2">
+            <span>종이 질감 보존 ({Math.round(paperRelief * 100)}%)</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={paperRelief}
+              disabled={busy}
+              onChange={(e) => setPaperRelief(Number(e.currentTarget.value))}
+              className="w-28 accent-accent"
+            />
+          </label>
+        </div>
+      ) : null}
 
       {previewSrc && (
         <div className="overflow-hidden rounded-lg border border-line bg-card">
@@ -109,7 +175,9 @@ export function StudioOnnxUpscalePanel({
             ? progress
               ? `확대하는 중… (${progress.done}/${progress.total} 타일)`
               : "확대하는 중…"
-            : "4배로 확대"}
+            : engineMode === "nanopixel"
+              ? `나노픽셀 ${nanopixelScale}× 즉시 확대`
+              : "4배로 확대"}
         </button>
         {busy && (
           <button
@@ -129,12 +197,18 @@ export function StudioOnnxUpscalePanel({
         </p>
       ) : (
         <p className="text-xs leading-relaxed text-fg-3">
-          일러스트 전용 확대 모델(Real-ESRGAN anime)로 선과 색면을 살리며
-          키워요. 모두 브라우저에서 무료로 실행해요. 큰 이미지는 타일로 나눠
-          처리하는데, 기기에 따라 타일 하나에 수 초에서 2분까지 걸릴 수
-          있어요(<abbr title="WebGPU: 브라우저에서 그래픽카드(GPU)를 직접 쓰는 웹 표준 기술이에요. 지원 기기에서는 업스케일이 훨씬 빨라져요.">WebGPU</abbr>를 지원하는 기기에서는 훨씬 빨라요). 처음 한 번은
-          모델(약 18MB)을 내려받아요. 한 변 2048px·약 420만 화소까지
-          지원해요.
+          {engineMode === "nanopixel"
+            ? "Rebelle 8 방식 해석적 종이 하이트맵과 경계 방향 보간으로 모델 다운로드(0MB) 없이 2×~4× 인쇄용 고해상도로 즉시 확대해요."
+            : (
+              <>
+                일러스트 전용 확대 모델(Real-ESRGAN anime)로 선과 색면을 살리며
+                키워요. 모두 브라우저에서 무료로 실행해요. 큰 이미지는 타일로 나눠
+                처리하는데, 기기에 따라 타일 하나에 수 초에서 2분까지 걸릴 수
+                있어요(<abbr title="WebGPU: 브라우저에서 그래픽카드(GPU)를 직접 쓰는 웹 표준 기술이에요. 지원 기기에서는 업스케일이 훨씬 빨라져요.">WebGPU</abbr>를 지원하는 기기에서는 훨씬 빨라요). 처음 한 번은
+                모델(약 18MB)을 내려받아요. 한 변 2048px·약 420만 화소까지
+                지원해요.
+              </>
+            )}
         </p>
       )}
     </div>

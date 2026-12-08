@@ -1,3 +1,4 @@
+import { Download, X } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import {
@@ -8,6 +9,7 @@ import {
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioVirtualSpaceVerifiedReview } from "../virtual-space/studio-virtual-space-review-invitation";
+import { ReviewDeliveryPipelineStrip } from "./PublishAndReviewVisualCards";
 import { StudioReviewDelivery } from "./StudioReviewDelivery";
 import {
   prepareStudioReviewExport,
@@ -255,6 +257,8 @@ function StudioReviewExportForActor({
           </p>
         </div>
 
+        <ReviewDeliveryPipelineStrip stage="export" />
+
         <ul
           data-review-export-quick-facts="true"
           className="grid gap-2 rounded-lg bg-panel p-2.5 text-xs text-fg-2 sm:grid-cols-2"
@@ -324,18 +328,19 @@ function StudioReviewExportForActor({
             ref={saveButtonRef}
             type="button"
             aria-describedby={describedBy}
-            className="min-h-11 max-w-full rounded-lg border border-line bg-panel px-3.5 text-sm font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+            className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border border-line bg-panel px-3.5 text-sm font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
             disabled={Boolean(progress) || isBlocked}
             onClick={() => {
               void start();
             }}
           >
+            <Download size={15} className="shrink-0" aria-hidden />
             {bt("승인 검수본 ZIP 저장", "Save approved review ZIP")}
           </button>
           {progress ? (
             <button
               type="button"
-              className="min-h-11 rounded-lg border border-line bg-card px-3.5 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3.5 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
               onClick={() => {
                 restoreFocusOnCancelRef.current = true;
                 active.current?.abort();
@@ -354,6 +359,7 @@ function StudioReviewExportForActor({
                 });
               }}
             >
+              <X size={15} className="shrink-0" aria-hidden />
               {bt("취소", "Cancel")}
             </button>
           ) : null}

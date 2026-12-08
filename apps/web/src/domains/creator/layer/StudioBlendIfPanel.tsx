@@ -98,6 +98,10 @@ interface BlendIfRangeSectionProps {
   readonly onHandlesChange: (next: BlendIfSplitHandles) => void;
 }
 
+function formatTonePercent(byteValue: number): string {
+  return `${Math.round((Math.max(0, Math.min(255, byteValue)) / 255) * 100)}%`;
+}
+
 function BlendIfRangeSection({
   title,
   targetId,
@@ -113,40 +117,54 @@ function BlendIfRangeSection({
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-fg">{title}</span>
         <span className="text-xs tabular-nums text-fg-2">
-          {handles[0]} / {handles[1]} · {handles[2]} / {handles[3]}
+          어둠 {formatTonePercent(handles[0])}~{formatTonePercent(handles[1])} · 밝기 {formatTonePercent(handles[2])}~{formatTonePercent(handles[3])}
         </span>
       </div>
 
-      <svg
-        viewBox="0 0 240 50"
-        aria-hidden="true"
-        className="h-12 w-full rounded-lg border border-line bg-raised"
-      >
-        <line x1="0" y1="44" x2="240" y2="44" className="stroke-line" strokeWidth="1" />
-        <line x1="0" y1="8" x2="240" y2="8" className="stroke-line/60" strokeWidth="1" strokeDasharray="3 3" />
-        <polyline
-          fill="none"
-          points={polylinePoints}
-          className={isDefault ? "stroke-fg-2" : "stroke-accent"}
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {handles.map((value, idx) => {
-          const cx = (value / 255) * 240;
-          const cy = idx === 0 || idx === 3 ? 44 : 8;
-          return (
-            <circle
-              key={`${targetId}-node-${idx}`}
-              cx={cx}
-              cy={cy}
-              r="3.2"
-              className="fill-accent stroke-panel"
-              strokeWidth="1.2"
-            />
-          );
-        })}
-      </svg>
+      <div className="space-y-1">
+        <svg
+          viewBox="0 0 240 50"
+          aria-hidden="true"
+          className="h-12 w-full rounded-lg border border-line bg-raised"
+        >
+          <line x1="0" y1="44" x2="240" y2="44" className="stroke-line" strokeWidth="1" />
+          <line x1="0" y1="8" x2="240" y2="8" className="stroke-line/60" strokeWidth="1" strokeDasharray="3 3" />
+          <polyline
+            fill="none"
+            points={polylinePoints}
+            className={isDefault ? "stroke-fg-2" : "stroke-accent"}
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          {handles.map((value, idx) => {
+            const cx = (value / 255) * 240;
+            const cy = idx === 0 || idx === 3 ? 44 : 8;
+            return (
+              <circle
+                key={`${targetId}-node-${idx}`}
+                cx={cx}
+                cy={cy}
+                r="3.2"
+                className="fill-accent stroke-panel"
+                strokeWidth="1.2"
+              />
+            );
+          })}
+        </svg>
+        <div className="space-y-0.5">
+          <div
+            aria-hidden="true"
+            className="h-2 w-full rounded-full border border-line/70 [forced-color-adjust:none]"
+            style={{ backgroundImage: "linear-gradient(90deg, #09090b 0%, #71717a 50%, #fafafa 100%)" }}
+          />
+          <div className="flex items-center justify-between text-[10px] text-fg-3">
+            <span>0% (어두운 영역 투명)</span>
+            <span>보이는 구간</span>
+            <span>100% (밝은 영역 투명)</span>
+          </div>
+        </div>
+      </div>
 
       <div className="grid grid-cols-2 gap-2">
         {HANDLE_FIELDS.map((field) => {
@@ -160,7 +178,7 @@ function BlendIfRangeSection({
             >
               <div className="flex items-center justify-between gap-1 text-xs">
                 <span className="font-medium text-fg-2">{field.label}</span>
-                <span className="font-semibold tabular-nums text-fg">{value}</span>
+                <span className="font-semibold tabular-nums text-fg">{formatTonePercent(value)}</span>
               </div>
               <input
                 id={inputId}
@@ -313,7 +331,7 @@ export function StudioBlendIfPanel({
 
       <details className="rounded-xl border border-line bg-card p-2">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-1 text-xs font-semibold text-fg">
-          <span>빠른 합성 프리셋 및 PSD 옵션</span>
+          <span>빠른 합성 프리셋 및 고급 혼합 옵션</span>
           <span className="rounded-md border border-line bg-raised px-2 py-0.5 text-xs tabular-nums text-fg-2">
             수정 채널 {modifiedChannelCount}
           </span>
@@ -373,7 +391,7 @@ export function StudioBlendIfPanel({
             ? "비활성 상태 (원본 유지)"
             : isIdentity
               ? "현재 변경된 구간 없음"
-              : `${modifiedChannelCount}개 채널에 비파괴 매트 적용 중`}
+              : `${modifiedChannelCount}개 채널에 밝기 범위 숨기기 적용 중`}
         </p>
         <div className="flex items-center gap-1.5">
           <button

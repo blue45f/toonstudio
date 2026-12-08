@@ -57,3 +57,32 @@ REA MCP의 브라우저 검사로 공식 출력 가이드의 접근성 트리 25
 ## 213개 메뉴의 실제 진입점
 
 새 원고의 18개 메뉴에서 213개 명령을 모두 눌렀다. 빠른 시작, 캔버스 크기, 저장 브러시, 패널 접기·펼치기의 대상과 상태 표시를 바로잡았다. 게스트 게시 버튼은 로그인을 안내했고, 권한이 있는 로컬 소유자는 사전 검사까지 진행한 뒤 닫았다. 게시 쓰기 요청은 0건이었다. 작품에 연결한 소유자 원고에서는 비교 검수 버튼이 같은 기기·작품 범위의 수신함에 1362×2043 PNG 1개(62,104바이트)를 추가했다. 두 페이지 원고와 서버 저장본은 작업 전후 해시가 같았다.
+
+## 2026-12-08 REA 추가 관찰 및 클린룸 내재화 검증
+
+2026-12-08 공개 페이지와 제작 동선 관찰 4건을 REA Evidence 원장에 추가 기록하고, 관찰된 기능 요구를 ToonStudio 자체 스토리 아틀리에(`apps/web/src/domains/creator/planning/plotr/`)와 일관성 소재 스트립(`apps/web/src/domains/creator/studio-cuttoon-editor/StudioConsistencyAssetStrip.tsx`)에 100% 클린룸으로 내재화했다.
+
+### 2026-12-08 REA 관찰 Evidence ID
+
+- `ev_3709450a4b3763efcfe314b434d0f27050ec5dc98525c4d5dfbbe8a368bb4971`: 6종 제작 형식(웹툰·컷만화·출판만화·영상 스토리보드·홍보 애니 쇼츠·AI 드라마)과 목적별 시작 흐름 관찰.
+- `ev_66add879d5249486e53b8d8c4de8f8e30c6115e92a29c7c63310d83647c98f61`: 일관성 소재 비파괴 보호(기존 외형 유지), 원래 외형 복원 스냅샷 및 멀티모달 원고·참조 첨부 동선 관찰.
+- `ev_fdc7d75787c3dddedf169a8f222a5ad6aa464db563fa0f9a0742d4bd21215cbd`: 컷 상단 3D 구도 선행 배치(인물 위치·카메라 화각·180° 시선 축 점검)와 3D 스튜디오 인계 동선 관찰.
+- `ev_c891a2d01e54032e5ab267921b9fa5bbf7c6a337e2c7e23e219eff35d122c8ad`: 컷 목록의 애니매틱 영상 인계, 분리 레이어 번들 내보내기, 시각적 구도·조명·효과선·화풍 카드 선택 UI 관찰.
+
+### ToonStudio 클린룸 내재화 구현 범위
+
+| 기능 영역 | 내재화 모듈 및 검증 사실 |
+| --- | --- |
+| 6종 빠른 제작 포맷 + SVG 화면비 카드 | `plotr-types.ts`, `plotr-script-cut-engine.ts`, `plotr-visual-cut-renderer.ts`, `StoryVisualFormatCards.tsx`에 `promo-shorts`(9:16 1080×1920, 훅→클라이맥스→CTA 2.0~3.5초 호흡)와 `ai-drama`(2.39:1 시네마 대사·자막 타이밍·카메라 무브)를 `schemaVersion: 1` 하위 호환으로 확장하고, 6종 화면비 SVG 미니어처 카드와 4종 목적별 빠른 시작 프리셋을 연결했다. |
+| 비파괴 소재 보호 + 30일 스냅샷 보관함 + `↩ 원래 외형 복원` | `story-asset-snapshot-vault.ts`(`MAX_RETENTION_DAYS = 30`, SQLite/OPFS + 세션/메모리 폴백)와 `plotr-consistency-and-batch.ts`에서 외형 메모나 참조 이미지가 있는 소재를 일괄 조립 덮어쓰기에서 차단하고, `PlotrConsistencyAssetStrip.tsx` 및 `StudioConsistencyAssetStrip.tsx`에 `보존됨` 잠금 배지·썸네일 미리보기·`↩ 원래 외형 복원` 버튼을 추가했다. |
+| 멀티모달 파일 첨부 + 브라우저 기본 음성 입력·낭독 + 선택 개수 반응형 바 | `StoryMultimodalComposerBar.tsx`에서 `.txt`/`.md` 원고 불러오기, `.png`/`.jpg`/`.webp` DataURL 첨부 및 오프스크린 캔버스·결정론 OKLCH 대표 색 추출, 브라우저 내장 `SpeechRecognition`(`ko-KR`/`en-US`)과 `speechSynthesis` 낭독(미지원 환경 안전 비활성 폴백)을 구현하고 `PlotrIdeaToWebtoonBar.tsx`·`PlotrStoryAtelierWorkbench.tsx`에 연결했다. 선택 개수(`0`/`1`/`2+`) 반응형 컨텍스트 바의 아이콘·배지·다중 소재 참조 조합도 반영했다. |
+| 제로 비용 인라인 3D 구도 선행 배치 무대 | `StoryThreeDBlockingStrip.tsx`를 컷 목록 바로 위에 배치해 인물 A·B 드래그/방향 이동, 카메라 방위각·고도·초점거리(24~85mm) 화각 콘, 실시간 180° 대화 축 판정, 현재 컷 즉시 반영, `/studio/bg3d` 및 `/studio/poser` 1클릭 인계를 구현했다. |
+| 모션 웹툰 1클릭 인계 + 분리 레이어 번들 내보내기 | `story-motion-and-layered-export.ts`에서 현재 콘티를 `motion-webtoon-storage` 정본 `MotionEpisode`로 변환·저장해 `/studio/motion-webtoon`으로 넘기고, 선화·밑색·말풍선·대사 4계층 JSON 번들 + 1:1/9:16 컷 메타데이터 + 글콘티 TXT를 내보낸다. |
+| 구도·조명·효과선·화풍 SVG 비주얼 카드 | `StoryVisualControlCards.tsx`로 카메라 구도 4종, 조명 무드 4종, 효과선 5종(없음·집중선·속도선·낙하선·플래시), 화풍 DNA 8종(+커스텀)을 인라인 SVG 썸네일·OKLCH 그라데이션·팔레트 도트 카드로 전환했다. |
+
+### 정직한 미검증 경계 (Unknowns)
+
+- 외부 유료 생성 모델(실사/애니 이미지 생성, 상용 TTS 성우 복제, 클라우드 비디오 렌더링)의 실제 화풍 일관성과 생성 품질은 로컬 클린룸 구현 범위 밖이며 별도 비교 실측하지 않았다.
+- 브라우저 내장 `SpeechRecognition`과 `speechSynthesis`의 실제 음성 인식률·억양 품질은 사용자 OS·브라우저 엔진에 따라 달라지며, jsdom 단위 테스트에서는 모킹과 미지원 폴백 동작만 검증했다.
+- `story-asset-snapshot-vault.ts`의 30일 보관 기한은 단위 테스트에서 타임스탬프 경과 시뮬레이션으로 검증했으며, 장기 실제 기기 운영 환경의 브라우저 스토리지 축출(eviction) 정책은 기기별 편차가 남는다.
+- 분리 레이어 번들(.json)은 선화·밑색·말풍선·대사 구조화 메타데이터와 글콘티를 제공하며, 실제 래스터 PSD 픽셀 분리 출력은 2D 원고 에디터의 PSD 내보내기 경로가 담당한다.

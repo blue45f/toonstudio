@@ -109,11 +109,13 @@ function StudioVrmPoseBalanceBridge({ vrm, onReport }: {
     elapsedRef.current += delta;
     if (elapsedRef.current < 0.15) return;
     elapsedRef.current = 0;
+    vrm.scene?.updateMatrixWorld(false);
+    vrm.humanoid?.normalizedHumanBonesRoot?.updateMatrixWorld(false);
     const bones: Partial<Record<string, CharacterVector3>> = {};
     for (const name of POSE_BALANCE_BONES) {
       const node = vrm.humanoid.getNormalizedBoneNode(name);
       if (!node) continue;
-      node.updateWorldMatrix(true, false);
+      if (!node.parent) node.updateWorldMatrix(false, false);
       const world = node.getWorldPosition(scratchRef.current);
       bones[name] = [world.x, world.y, world.z];
     }
@@ -389,7 +391,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                   key={h.vrmCanvasRecoveryGeneration ?? 0}
                   camera={{ fov: activeCamera.fov, position: new THREE.Vector3(...activeCamera.position), near: 0.1, far: 20 }}
                   className="h-full w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
-                  dpr={effectiveDpr} shadows="percentage"
+                  dpr={captureActive ? effectiveDpr : Math.min(1.5, effectiveDpr)} shadows
                   frameloop={viewportBudget.visible || captureActive ? vrmFrameLoop : "never"}
                   gl={{ alpha: true, antialias: !h.vrmLowQualityMode && gpuTier !== "low", powerPreference: h.vrmLowQualityMode ? "low-power" : "high-performance" }}
                   onCreated={({ gl }) => {
@@ -397,7 +399,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                     gl.setClearColor(0x000000, 0); gl.setClearAlpha(0);
                   }}
                 >
-                  <StudioVrmCanvasSizeSync dpr={effectiveDpr} paused={captureActive} />
+                  <StudioVrmCanvasSizeSync dpr={captureActive ? effectiveDpr : Math.min(1.5, effectiveDpr)} paused={captureActive} />
                   <CaptureBridge onCaptureUpdate={onCaptureUpdate} onContextLostChange={h.setVrmContextLost} />
                   {broadcastPreviewReceipt ? (
                     <StudioVrmBroadcastPreviewBridge

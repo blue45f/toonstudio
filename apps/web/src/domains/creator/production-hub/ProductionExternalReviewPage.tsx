@@ -6,13 +6,15 @@ import {
   ExternalLink,
   FileCheck2,
   LoaderCircle,
+  MapPin,
   MessageSquareText,
   Search,
   ShieldCheck,
   UserRound,
   WifiOff,
+  X,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
 import "./extreview-i18n";
@@ -58,6 +60,19 @@ type T = ReturnType<typeof useT>;
 type Decision = "comment" | "approve" | "request-changes";
 
 const EXPIRY_WARNING_MS = 3 * 24 * 60 * 60 * 1000;
+const PIN_PREFIX_PATTERN = /^\[(?:pin|핀):\s*(\d{1,3})%,\s*(\d{1,3})%\]\s*/u;
+
+function parsePinCoordinateFromNote(note: string): { readonly xPercent: number; readonly yPercent: number; readonly cleanNote: string } | null {
+  const match = PIN_PREFIX_PATTERN.exec(note);
+  if (!match) return null;
+  const xPercent = Math.min(96, Math.max(4, Number(match[1])));
+  const yPercent = Math.min(96, Math.max(4, Number(match[2])));
+  return { xPercent, yPercent, cleanNote: note.slice(match[0].length) };
+}
+
+function clampPinPercent(raw: number): number {
+  return Number.isFinite(raw) ? Math.round(Math.min(96, Math.max(4, raw))) : 45;
+}
 
 function hasCurrentReviewAccess(view: ProductionExternalReviewView, projectId: string, reviewId: string): boolean {
   return view.projectId === projectId
@@ -205,9 +220,9 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
   const t = useT();
   const bt = useBilingual("ProductionExternalReviewPage");
   const [searchParams, setSearchParams] = useSearchParams();
-  const [decisionFilter, setDecisionFilter] = useState<ExternalReviewDecisionFilter>(() =>
-    parseExternalReviewDecisionFilterParam(searchParams.get("decision")),
-  );
+  const decisionFilter = parseExternalReviewDecisionFilterParam(searchParams.get("decision"));
+  const pinOnlyMode = searchParams.get("mode") === "pin-comment";
+  const episodeQueryParam = searchParams.get("episode");
   const [view, setView] = useState<ProductionExternalReviewView | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadTick, setReloadTick] = useState(0);
@@ -218,6 +233,13 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
   const [reviewerName, setReviewerName] = useState("");
   const [decision, setDecision] = useState<Decision>("comment");
   const [note, setNote] = useState("");
+  const [pinPlacementKey, setPinPlacementKey] = useState<string | null>(null);
+  const [selectedPin, setSelectedPin] = useState<{
+    readonly submissionId: string;
+    readonly imageIndex: number;
+    readonly xPercent: number;
+    readonly yPercent: number;
+  } | null>(null);
   const connectionKind = useReviewConnection();
   const [responseQuery, setResponseQuery] = useState("");
   const [draftRestored, setDraftRestored] = useState(false);
@@ -226,8 +248,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
   const mounted = useRef(false);
   const readGeneration = useRef(0);
 
-  const selectDecisionFilter = (nextFilter: ExternalReviewDecisionFilter) => {
-    setDecisionFilter(nextFilter);
+  const selectDecisionFilter = useCallback((nextFilter: ExternalReviewDecisionFilter) => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -237,7 +258,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
       },
       { replace: true },
     );
-  };
+  }, [setSearchParams]);
 
   useLayoutEffect(() => {
     mounted.current = true;
@@ -344,8 +365,8 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
     setError(t("extreview.error.linkGone"));
     setSuccess(null);
     setResponseQuery("");
-    setDecisionFilter("all");
-  }, [expired, t]);
+    selectDecisionFilter("all");
+  }, [expired, selectDecisionFilter, t]);
 
   const responseTags = useMemo(
     () => extractReviewTags((view?.review.responses ?? []).map((response) => response.note)),
@@ -361,6 +382,16 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
   }, [view, decisionFilter, responseQuery, t]);
 
   const expiringSoon = Number.isFinite(expiresAtMs) && expiresAtMs - nowMs <= EXPIRY_WARNING_MS;
+
+  const parsedPins = useMemo(() => {
+    if (!view) return [];
+    return view.review.responses
+      .map((response, index) => {
+        const parsed = parsePinCoordinateFromNote(response.note);
+        return parsed ? { responseId: response.id, number: index + 1, ...parsed, author: response.reviewerName } : null;
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+  }, [view]);
 
   const handleExportReviewCsv = () => {
     if (!view) return;
@@ -384,12 +415,15 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
     setSuccess(null);
     const generation = readGeneration.current;
     const current = () => mounted.current && generation === readGeneration.current;
+    const formattedNote = selectedPin
+      ? `[pin: ${selectedPin.xPercent}%, ${selectedPin.yPercent}%] ${note.trim()}`.trim()
+      : note.trim();
     try {
       const result = await submitProductionExternalReview(projectId, reviewId, {
         token,
         reviewerName: reviewerName.trim(),
         decision,
-        note: note.trim(),
+        note: formattedNote,
       });
       if (!current()) return;
       if (Date.now() >= expiresAtMs || !hasCurrentReviewAccess(result, projectId, reviewId)) {
@@ -400,6 +434,8 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
       setView(result);
       setNote("");
       setReviewerName("");
+      setSelectedPin(null);
+      setPinPlacementKey(null);
       try {
         window.localStorage.removeItem(externalReviewDraftKey(reviewId));
       } catch {
@@ -457,6 +493,14 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
     );
   }
 
+  const placePinOnImage = (submissionId: string, imageIndex: number, event: MouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const xPercent = rect.width > 0 ? clampPinPercent(((event.clientX - rect.left) / rect.width) * 100) : 45;
+    const yPercent = rect.height > 0 ? clampPinPercent(((event.clientY - rect.top) / rect.height) * 100) : 38;
+    setSelectedPin({ submissionId, imageIndex, xPercent, yPercent });
+    setPinPlacementKey(null);
+  };
+
   return (
     <div data-creator-workflow="external-review" className="min-h-dvh bg-canvas text-fg">
       <header className="creator-workflow-topbar border-b border-line bg-card">
@@ -465,6 +509,18 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">{t("extreview.badge.brand")}</span>
+                <span data-extreview-guest-seat-badge="true" className="rounded-full border border-good/35 bg-good/10 px-2.5 py-1 text-xs font-semibold text-good tabular-nums [word-break:keep-all]">
+                  {!mayEditDraft
+                    ? bt("읽기 전용 · 무좌석 게스트 (0석)", "Read-only · Zero-seat guest (0 seats)")
+                    : pinOnlyMode
+                      ? bt("핀 코멘트 전용 · 무좌석 게스트 (0석)", "Pin-comment only · Zero-seat guest (0 seats)")
+                      : bt("무좌석 게스트 검수 · 0석", "Zero-seat guest review · 0 seats")}
+                </span>
+                {episodeQueryParam ? (
+                  <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg-2 tabular-nums">
+                    {episodeQueryParam}
+                  </span>
+                ) : null}
                 {view.review.watermark ? <span className="rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">{t("extreview.badge.watermark")}</span> : null}
               </div>
               <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{view.review.label}</h1>
@@ -492,6 +548,9 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                   </li>
                 ))}
               </ul>
+              <p className="mt-2 border-t border-line pt-2 text-xs text-fg-3 tabular-nums [word-break:keep-all]">
+                {bt("팀 유료 좌석 0석 차감 · 편집·결제 권한 분리", "0 paid team seats used · Isolated from edit/billing")}
+              </p>
             </div>
           </div>
         </div>
@@ -557,13 +616,36 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                         <span className="text-xs text-fg-3">{t("extreview.evidence.previewNote")}</span>
                       </div>
                       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      {submission.evidenceRefs.filter(isImageUrl).map((reference, imageIndex) => (
-                        <a key={`${reference}-${imageIndex}`} href={reference} target="_blank" rel="noopener noreferrer"
-                          className="group overflow-hidden rounded-xl border border-line bg-panel" aria-label={t("extreview.evidence.openOriginal", { n: imageIndex + 1 })}>
-                          <EvidenceImage reference={reference} index={imageIndex} />
-                          <span className="flex min-h-11 items-center justify-center gap-1 px-2 py-1.5 text-xs font-bold text-accent">{t("extreview.evidence.originalLabel")} <ExternalLink className="size-3" aria-hidden="true" /></span>
-                        </a>
-                      ))}
+                      {submission.evidenceRefs.filter(isImageUrl).map((reference, imageIndex) => {
+                        const key = `${submission.id}:${imageIndex}`;
+                        const placingHere = pinPlacementKey === key;
+                        return (
+                        <div key={`${reference}-${imageIndex}`} className="flex flex-col overflow-hidden rounded-xl border border-line bg-panel">
+                          <div className="relative">
+                            <a href={reference} target="_blank" rel="noopener noreferrer"
+                              className="group block" aria-label={t("extreview.evidence.openOriginal", { n: imageIndex + 1 })}>
+                              <EvidenceImage reference={reference} index={imageIndex} />
+                              <span className="flex min-h-11 items-center justify-center gap-1 px-2 py-1.5 text-xs font-bold text-accent">{t("extreview.evidence.originalLabel")} <ExternalLink className="size-3" aria-hidden="true" /></span>
+                            </a>
+                            {placingHere ? (
+                              <button type="button" data-extreview-pin-surface={key} aria-label={bt(`이미지 ${imageIndex + 1} 핀 위치 선택`, `Place feedback pin on image ${imageIndex + 1}`)} onClick={(event) => placePinOnImage(submission.id, imageIndex, event)} className="absolute inset-0 z-20 cursor-crosshair bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" />
+                            ) : null}
+                            {imageIndex === 0 ? parsedPins.map((pin) => (
+                              <span key={pin.responseId} style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }} title={`${pin.author} · ${pin.xPercent}% ${pin.yPercent}%`} className="pointer-events-none absolute z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-card bg-warn text-xs font-bold text-on-accent tabular-nums">{pin.number}</span>
+                            )) : null}
+                            {selectedPin?.submissionId === submission.id && selectedPin.imageIndex === imageIndex ? (
+                              <span data-extreview-draft-pin-marker="true" style={{ left: `${selectedPin.xPercent}%`, top: `${selectedPin.yPercent}%` }} aria-hidden="true" className="pointer-events-none absolute z-20 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-dashed border-accent bg-accent text-xs font-bold text-on-accent">+</span>
+                            ) : null}
+                          </div>
+                          {mayEditDraft ? (
+                            <button type="button" aria-pressed={placingHere} onClick={() => setPinPlacementKey((currentKey) => (currentKey === key ? null : key))} className={cn("flex min-h-11 items-center justify-center gap-1 border-t border-line px-2 text-xs font-semibold transition-colors [word-break:keep-all]", placingHere ? "bg-accent text-on-accent" : "bg-card text-fg-2 hover:bg-raised hover:text-fg")}>
+                              <MapPin className="size-3.5" aria-hidden="true" />
+                              {placingHere ? bt("이미지 위를 눌러 좌표 선택", "Click image to set pin") : bt(`이미지 ${imageIndex + 1} 핀 찍기`, `Pin image ${imageIndex + 1}`)}
+                            </button>
+                          ) : null}
+                        </div>
+                        );
+                      })}
                       </div>
                     </div> : null}
                     {submission.evidenceRefs.some((reference) => !isImageUrl(reference)) ? <div className="mt-2 flex flex-wrap gap-2">{submission.evidenceRefs.filter((reference) => !isImageUrl(reference)).map((reference, refIndex) => isWebUrl(reference) ? <a key={`${reference}-${refIndex}`} href={reference} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("extreview.evidence.open")} <ExternalLink className="size-3.5" aria-hidden="true" /></a> : <span key={`${reference}-${refIndex}`} className="rounded-lg border border-line bg-panel px-3 py-2 font-mono text-xs text-fg-2">{reference}</span>)}</div> : null}
@@ -579,13 +661,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
               </div>
             </article>
           ))}
-          {view.submissions.length === 0 ? (
-            <EmptyTeach
-              icon={FileCheck2}
-              title={t("extreview.empty.title")}
-              desc={t("extreview.empty.desc")}
-            />
-          ) : null}
+          {view.submissions.length === 0 ? <EmptyTeach icon={FileCheck2} title={t("extreview.empty.title")} desc={t("extreview.empty.desc")} /> : null}
           </section>
 
           <section className="rounded-3xl border border-line bg-card p-5 sm:p-6">
@@ -593,51 +669,24 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
             {view.review.responses.length > 0 ? (
               <div className="mt-3">
                 <div role="group" aria-label={bt("결정 유형 필터", "Decision filter")} className="mb-2.5 flex flex-wrap gap-1.5">
-                  {(
-                    [
-                      { id: "all" as const, label: bt("전체 의견", "All responses") },
-                      { id: "approve" as const, label: decisionLabel(t, "approve") },
-                      { id: "comment" as const, label: decisionLabel(t, "comment") },
-                      { id: "request-changes" as const, label: decisionLabel(t, "request-changes") },
-                    ]
-                  ).map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      aria-pressed={decisionFilter === option.id}
-                      onClick={() => selectDecisionFilter(option.id)}
-                      className={cn(
-                        "min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors",
-                        decisionFilter === option.id
-                          ? "border-accent bg-accent text-on-accent"
-                          : "border-line bg-panel text-fg-2 hover:text-fg",
-                      )}
-                    >
-                      {option.label}
-                    </button>
+                  {([
+                    { id: "all" as const, label: bt("전체 의견", "All responses") },
+                    { id: "approve" as const, label: decisionLabel(t, "approve") },
+                    { id: "comment" as const, label: decisionLabel(t, "comment") },
+                    { id: "request-changes" as const, label: decisionLabel(t, "request-changes") },
+                  ]).map((option) => (
+                    <button key={option.id} type="button" aria-pressed={decisionFilter === option.id} onClick={() => selectDecisionFilter(option.id)} className={cn("min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors", decisionFilter === option.id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:text-fg")}>{option.label}</button>
                   ))}
                 </div>
                 <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-fg-3">
                   <Search className="size-4 shrink-0" aria-hidden="true" />
                   <span className="sr-only">{t("extreview.search.label")}</span>
-                  <input
-                    className="w-full bg-transparent text-sm text-fg outline-none"
-                    value={responseQuery}
-                    onChange={(event) => setResponseQuery(event.target.value)}
-                    placeholder={t("extreview.search.placeholder")}
-                  />
+                  <input className="w-full bg-transparent text-sm text-fg outline-none" value={responseQuery} onChange={(event) => setResponseQuery(event.target.value)} placeholder={t("extreview.search.placeholder")} />
                 </label>
                 {responseTags.length > 0 ? (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {responseTags.map((tag) => (
-                      <button
-                        key={tag}
-                        type="button"
-                        onClick={() => setResponseQuery(`#${tag}`)}
-                        className={cn("min-h-11 rounded-full border px-3 text-xs font-bold transition-colors", responseQuery === `#${tag}` ? "border-accent/40 bg-accent-soft text-accent" : "border-line bg-panel text-fg-2")}
-                      >
-                        #{tag}
-                      </button>
+                      <button key={tag} type="button" onClick={() => setResponseQuery(`#${tag}`)} className={cn("min-h-11 rounded-full border px-3 text-xs font-bold transition-colors", responseQuery === `#${tag}` ? "border-accent/40 bg-accent-soft text-accent" : "border-line bg-panel text-fg-2")}>#{tag}</button>
                     ))}
                   </div>
                 ) : null}
@@ -645,13 +694,28 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
               </div>
             ) : null}
             <div className="mt-3 space-y-2">
-              {visibleResponses.map((response) => (
+              {visibleResponses.map((response) => {
+                const parsedPin = parsePinCoordinateFromNote(response.note);
+                const bodyText = parsedPin ? parsedPin.cleanNote : response.note;
+                return (
                 <article key={response.id} className="rounded-xl border border-line bg-panel p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold">{response.reviewerName}</p><span className={cn("rounded-full border px-2 py-0.5 text-xs font-bold", decisionTone(response.decision))}>{decisionLabel(t, response.decision)}</span></div>
-                  {response.note ? <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-fg-2">{response.note}</p> : null}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-xs font-semibold">{response.reviewerName}</p>
+                      {parsedPin ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
+                          <MapPin className="size-3" aria-hidden="true" />
+                          X {parsedPin.xPercent}% · Y {parsedPin.yPercent}%
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className={cn("rounded-full border px-2 py-0.5 text-xs font-bold", decisionTone(response.decision))}>{decisionLabel(t, response.decision)}</span>
+                  </div>
+                  {bodyText ? <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-fg-2">{bodyText}</p> : null}
                   <p className="mt-2 text-xs text-fg-3">{formatDate(response.createdAt)}</p>
                 </article>
-              ))}
+                );
+              })}
               {view.review.responses.length === 0 ? <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">{t("extreview.responses.empty")}</p> : null}
               {view.review.responses.length > 0 && visibleResponses.length === 0 ? <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">{t("extreview.search.noResults")}</p> : null}
             </div>
@@ -670,6 +734,22 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
             <div className="flex items-center gap-2"><MessageSquareText className="size-5 text-accent" aria-hidden="true" /><h2 className="text-base font-semibold">{t("extreview.form.title")}</h2></div>
             {expired ? <div role="alert" className="mt-3 rounded-lg border border-bad/35 bg-bad/10 p-3 text-xs text-fg">{t("extreview.form.expired")}</div> : null}
             <label className="mt-4 block text-xs font-semibold text-fg-2">{t("extreview.form.name")}<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} autoComplete="name" /></label>
+            {selectedPin ? (
+              <div data-extreview-selected-pin="true" className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-accent/35 bg-accent-soft px-3 py-2 text-xs font-semibold text-accent tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+                  {bt(`선택된 핀 좌표: X ${selectedPin.xPercent}% · Y ${selectedPin.yPercent}%`, `Pinned: X ${selectedPin.xPercent}% · Y ${selectedPin.yPercent}%`)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPin(null)}
+                  aria-label={bt("선택된 핀 좌표 해제", "Clear selected pin coordinate")}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-accent hover:bg-card/50"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
             <fieldset className="mt-4"><legend className="text-xs font-semibold text-fg-2">{t("extreview.form.decision")}</legend><div className="mt-2 grid gap-2">{allowedDecisions.map((value) => <label key={value} className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-bold", decision === value ? decisionTone(value) : "border-line bg-panel text-fg-2")}><input type="radio" name="decision" value={value} checked={decision === value} onChange={() => setDecision(value)} />{decisionLabel(t, value)}</label>)}</div></fieldset>
             <label className="mt-4 block text-xs font-semibold text-fg-2">{t("extreview.form.note")}<textarea className="mt-1.5 min-h-32 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" value={note} onChange={(event) => setNote(event.target.value)} onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if ((event.metaKey || event.ctrlKey) && event.key === "Enter") { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} placeholder={decision === "approve" ? t("extreview.form.notePlaceholderApprove") : t("extreview.form.notePlaceholderOther")} /></label>
             {success ? <div role="status" className="mt-3 rounded-lg border border-good/35 bg-good/10 p-3 text-xs text-fg">{success}</div> : null}

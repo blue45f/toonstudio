@@ -82,7 +82,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
       <div className="relative flex h-full min-h-44 flex-col items-center justify-center gap-3 overflow-hidden bg-panel/30 p-6">
         <div aria-hidden className="h-20 w-20 rounded-full" style={{ background: "radial-gradient(circle at 36% 32%, oklch(0.95 0.12 90), oklch(0.78 0.16 55))", boxShadow: "0 0 44px oklch(0.8 0.15 70 / 0.45)" }} />
         <p className="text-center">
-          <span className="block text-xs font-bold uppercase tracking-wide text-fg-3">Today</span>
+          <span className="block text-xs font-bold tracking-wide text-fg-3">오늘</span>
           <span className="mt-0.5 block font-serif text-xl font-extrabold text-fg">{kstMonthDay(today)}</span>
         </p>
       </div>
@@ -117,7 +117,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
   if (kind === "zodiac-glyphs") {
     return (
       <div className="flex h-full min-h-44 flex-col items-center justify-center gap-3 bg-panel/30 p-6">
-        <span className="text-xs font-bold uppercase tracking-wide text-fg-3">12 Constellations</span>
+        <span className="text-xs font-bold tracking-wide text-fg-3">열두 별자리</span>
         <div className="grid grid-cols-6 gap-2">
           {FORTUNE_ZODIAC_GLYPHS.map((sign) => (
             <span key={sign.ko} className="flex flex-col items-center gap-0.5 rounded-lg bg-raised/70 px-2 py-1.5" title={sign.ko}>
@@ -132,7 +132,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
   if (kind === "five-elements") {
     return (
       <div className="flex h-full min-h-44 flex-col items-center justify-center gap-4 bg-panel/30 p-6">
-        <span className="text-xs font-bold uppercase tracking-wide text-fg-3">Five Elements</span>
+        <span className="text-xs font-bold tracking-wide text-fg-3">다섯 오행 기운</span>
         <div className="flex flex-wrap items-center justify-center gap-3">
           {ELEMENT_ORDER.map((element) => (
             <span key={element.key} className={cn("flex flex-col items-center gap-1.5 rounded-2xl px-3.5 py-3", ELEMENT_COLORS[element.ko]?.bg)}>

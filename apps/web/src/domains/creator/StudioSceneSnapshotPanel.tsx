@@ -110,7 +110,7 @@ export function StudioSceneSnapshotPanel({
   const [snapshots, setSnapshots] = useState<StudioSceneSnapshot[]>([]);
   const [query, setQuery] = useState("");
   const [name, setName] = useState(() =>
-    sourcePage.name?.trim() ? `${sourcePage.name.trim()} 스냅샷` : "새 장면 스냅샷"
+    sourcePage.name?.trim() ? `${sourcePage.name.trim()} 보관본` : "새 장면 보관본"
   );
   const [tagsText, setTagsText] = useState("");
   const [loading, setLoading] = useState(true);
@@ -175,7 +175,7 @@ export function StudioSceneSnapshotPanel({
       const entries = await repository.save(snapshot);
       if (!mountedRef.current || generation !== operationGenerationRef.current) return;
       setSnapshots(entries);
-      setName(`${sourcePage.name?.trim() || "새 장면"} 스냅샷`);
+      setName(`${sourcePage.name?.trim() || "새 장면"} 보관본`);
       setTagsText("");
       setStorageState(repository.authority === "sqlite" ? "sqlite" : "injected");
     } catch (cause) {
@@ -252,7 +252,7 @@ export function StudioSceneSnapshotPanel({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 id="studio-scene-snapshot-title" className="text-sm font-bold text-fg">
-                장면 스냅샷
+                장면 버전 보관함
               </h2>
               <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2">
                 개인 · 이 기기 전용
@@ -262,13 +262,17 @@ export function StudioSceneSnapshotPanel({
                 data-studio-scene-snapshot-authority={storageState}
               >
                 {storageState === "loading"
-                  ? t("studio.panelStatus.sceneSnapshot.storageChecking", "SQLite/OPFS 확인 중")
+                  ? t("studio.panelStatus.sceneSnapshot.storageChecking", "이 기기 저장 확인 중")
                   : storageState === "sqlite"
-                    ? "SQLite/OPFS 저장"
+                    ? "이 기기에 안전 저장 중 (오프라인 전용)"
                     : storageState === "unavailable"
                       ? t("studio.panelStatus.sceneSnapshot.storageUnavailableBadge", "저장소 사용 불가")
-                      : "주입 저장소"}
+                      : "연결된 임시 저장소"}
               </span>
+              <details className="text-[11px] text-fg-3">
+                <summary className="cursor-pointer select-none hover:underline">저장 방식 상세</summary>
+                <span>오프라인 환경에서도 유지되도록 이 기기의 SQLite/OPFS 저장소에 안전 보관해요.</span>
+              </details>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
               현재 페이지의 레이어, 배경, 메모, 테마와 애니메이션을 함께 보관해요.
@@ -337,7 +341,7 @@ export function StudioSceneSnapshotPanel({
             <Camera size={17} aria-hidden="true" />
             {busyId === "capture"
               ? t("studio.panelStatus.sceneSnapshot.capturing", "보관 중…")
-              : "현재 페이지 스냅샷 보관"}
+              : "지금 버전 보관"}
           </button>
         </form>
 
@@ -354,7 +358,7 @@ export function StudioSceneSnapshotPanel({
             </p>
           </div>
           <label className="relative mt-3 block">
-            <span className="sr-only">장면 스냅샷 검색</span>
+            <span className="sr-only">보관한 장면 검색</span>
             <Search
               size={16}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3"
@@ -382,7 +386,7 @@ export function StudioSceneSnapshotPanel({
         {loading ? (
           <div
             className="skeleton-group space-y-2"
-            aria-label={t("studio.panelStatus.sceneSnapshot.loadingSnapshots", "장면 스냅샷 불러오는 중")}
+            aria-label={t("studio.panelStatus.sceneSnapshot.loadingSnapshots", "보관한 장면 불러오는 중")}
           >
             {[0, 1, 2].map((index) => (
               <div
@@ -402,11 +406,11 @@ export function StudioSceneSnapshotPanel({
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
               {query.trim()
                 ? "다른 이름이나 태그로 찾아보세요."
-                : "위에서 현재 페이지를 첫 장면 스냅샷으로 보관해 보세요."}
+                : "위에서 현재 페이지를 첫 보관 장면으로 남겨 보세요."}
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-line border-y border-line" aria-label="장면 스냅샷 목록">
+          <ul className="divide-y divide-line border-y border-line" aria-label="보관한 장면 목록">
             {visibleSnapshots.map((snapshot) => {
               const deleting = pendingDeleteId === snapshot.id;
               const busy = busyId === snapshot.id;
@@ -452,7 +456,7 @@ export function StudioSceneSnapshotPanel({
                   </div>
 
                   <p className="mt-2 text-xs leading-relaxed text-warning">
-                    적용하면 현재 페이지 전체가 이 스냅샷으로 바뀌어요. 최종 확인과
+                    적용하면 현재 페이지 전체가 이 보관 버전으로 바뀌어요. 최종 확인과
                     실행은 편집기에서 해요.
                   </p>
 
