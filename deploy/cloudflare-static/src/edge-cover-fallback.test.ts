@@ -10,6 +10,7 @@ import {
   EDGE_COVER_FALLBACK_SOURCE,
   EDGE_COVER_MAX_BYTES,
   EDGE_COVER_SOURCE_HEADER,
+  EDGE_COVER_UNAVAILABLE_CACHE_CONTROL,
   fetchEdgeCoverFallback,
   resolveEdgeCoverFallbackUrl,
 } from "./edge-cover-fallback";
@@ -286,7 +287,7 @@ describe("fetchEdgeCoverFallback & Cloudflare gateway 503 회복성", () => {
     expect(response.headers.get(EDGE_COVER_SOURCE_HEADER)).toBe(EDGE_COVER_FALLBACK_SOURCE);
   });
 
-  it.each([403, 404, 410])("업스트림이 %i(핫링크 거부·미존재)를 돌려주면 502 재시도 폭풍 대신 캐시된 404를 반환한다", async (status) => {
+  it.each([403, 404, 410])("원본 %i는 진단 가능한 404와 짧은 실패 캐시로 응답한다", async (status) => {
     const cancel = vi.fn(async () => undefined);
     const runtimeFetch = vi.fn<typeof fetch>(async () => ({
       ok: false,
@@ -301,11 +302,84 @@ describe("fetchEdgeCoverFallback & Cloudflare gateway 503 회복성", () => {
       runtimeFetch,
     );
     expect(response.status).toBe(404);
-    expect(response.headers.get("cache-control")).toBe(EDGE_COVER_CACHE_CONTROL);
+    expect(response.headers.get("cache-control")).toBe(EDGE_COVER_UNAVAILABLE_CACHE_CONTROL);
+    expect(response.headers.get("cache-control")).toBe("public, max-age=60, s-maxage=300, must-revalidate");
+    expect(response.headers.get("X-ToonStudio-Cover-Status")).toBe("upstream-unavailable");
+    expect(response.headers.get("X-ToonStudio-Cover-Upstream-Status")).toBe(String(status));
     expect(response.headers.get("vary")).toBe("Accept");
     expect(response.headers.get(EDGE_COVER_SOURCE_HEADER)).toBe(EDGE_COVER_FALLBACK_SOURCE);
     expect(await response.json()).toEqual({ error: "EDGE_COVER_UPSTREAM_UNAVAILABLE" });
     expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it("HEAD 실패도 원본 상태 헤더를 유지하며 본문은 비운다", async () => {
+    const runtimeFetch = vi.fn<typeof fetch>(async () => new Response(null, { status: 403 }));
+    const response = await fetchEdgeCoverFallback(
+      new Request("https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fcover.jpg", { method: "HEAD" }),
+      runtimeFetch,
+    );
+    expect(response.status).toBe(404);
+    expect(response.headers.get("X-ToonStudio-Cover-Upstream-Status")).toBe("403");
+    expect(response.headers.get("cache-control")).toBe(EDGE_COVER_UNAVAILABLE_CACHE_CONTROL);
+    expect(await response.text()).toBe("");
+  });
+
+  it.each([400, 403, 404, 410, 415])("Core의 %i 응답은 CDN 재요청으로 우회하지 않는다", async (status) => {
+    const headers: Record<string, string> = status === 404 ? {
+      "Cache-Control": EDGE_COVER_UNAVAILABLE_CACHE_CONTROL,
+      "X-ToonStudio-Cover-Status": "upstream-unavailable",
+      "X-ToonStudio-Cover-Upstream-Status": "403",
+    } : { "Cache-Control": "no-store" };
+    const runtimeFetch = vi.fn<typeof fetch>(async () => new Response("core rejected", { status, headers }));
+    const gateway = createCloudflareStaticGateway({ fetch: runtimeFetch, cache: createMemoryEdgeCache() });
+    const response = await gateway(
+      new Request("https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fcover.jpg"),
+      environment(),
+    );
+    expect(response.status).toBe(status);
+    expect(runtimeFetch).toHaveBeenCalledOnce();
+    expect(response.headers.get(EDGE_COVER_SOURCE_HEADER)).toBeNull();
+    if (status === 404) {
+      expect(response.headers.get("cache-control")).toBe(EDGE_COVER_UNAVAILABLE_CACHE_CONTROL);
+      expect(response.headers.get("X-ToonStudio-Cover-Upstream-Status")).toBe("403");
+      expect(response.headers.get("x-toonstudio-edge-cache")).toBe("BYPASS");
+    }
+  });
+
+  it("원본 403 이후 회복한 이미지를 읽고 성공 응답만 엣지 캐시에 저장한다", async () => {
+    let denied = true;
+    const runtimeFetch = vi.fn<typeof fetch>(async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith("https://core.example.test/")) return new Response("unavailable", { status: 503 });
+      const headers = new Headers(init?.headers);
+      expect(headers.get("user-agent")).toBe("ToonStudio/1.0 (+https://www.toonstudio.cloud/about/crawler)");
+      expect(headers.has("referer")).toBe(false);
+      return denied
+        ? new Response("denied", { status: 403 })
+        : new Response(JPEG_MAGIC, { headers: { "content-type": "image/jpeg" } });
+    });
+    const gateway = createCloudflareStaticGateway({ fetch: runtimeFetch, cache: createMemoryEdgeCache() });
+    const request = new Request("https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fcover.jpg", {
+      headers: { "User-Agent": "Googlebot", Referer: "https://comic.naver.com/", Accept: "image/jpeg" },
+    });
+    const unavailable = await gateway(request.clone(), environment());
+    expect(unavailable.status).toBe(404);
+    expect(unavailable.headers.get("x-toonstudio-edge-cache")).toBe("BYPASS");
+    expect(unavailable.headers.get("X-ToonStudio-Cover-Upstream-Status")).toBe("403");
+
+    denied = false;
+    const recovered = await gateway(request.clone(), environment());
+    expect(recovered.status).toBe(200);
+    expect(recovered.headers.get("content-type")).toBe("image/jpeg");
+    expect(recovered.headers.get("cache-control")).toBe(EDGE_COVER_CACHE_CONTROL);
+    expect(recovered.headers.has("X-ToonStudio-Cover-Upstream-Status")).toBe(false);
+    expect(recovered.headers.has("X-Robots-Tag")).toBe(false);
+    expect(new Uint8Array(await recovered.arrayBuffer())).toEqual(JPEG_MAGIC);
+
+    const cached = await gateway(request.clone(), environment());
+    expect(cached.status).toBe(200);
+    expect(cached.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+    expect(runtimeFetch).toHaveBeenCalledTimes(4);
   });
 
   it("업스트림 5xx 일시 장애는 502와 no-store를 유지한다", async () => {

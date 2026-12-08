@@ -79,6 +79,7 @@ apps/api/src/modules/integration-platform/integration-runtime.access.test.ts
 apps/api/src/modules/learning/learning.rate-limit.test.ts
 apps/api/src/modules/membership-wallet/membership-wallet.controller.claim.test.ts
 apps/api/src/modules/og/og-page.test.ts
+apps/api/src/modules/og/og.controller.test.ts
 apps/api/src/modules/production-collaboration/production-approval-command.test.ts
 apps/api/src/modules/production-collaboration/production-auth-http.integration.test.ts
 apps/api/src/modules/production-collaboration/production-collaboration.service.test.ts
@@ -903,7 +904,9 @@ apps/web/tools/browser-harnesses/plasticine-materials/browser-png-csp.test.mjs
 apps/web/tools/browser-harnesses/studio-p2p-direct-diagnostics.test.ts
 deploy/cloudflare-analytics/src/index.test.ts
 deploy/cloudflare-apex-redirect/src/index.test.ts
+deploy/cloudflare-static/src/edge-cover-fallback.test.ts
 deploy/cloudflare-static/src/index.test.ts
+deploy/cloudflare-static/src/og-crawler-robots.test.ts
 deploy/cloudflare-static/src/r2-media-assets.test.ts
 packages/contracts/src/admin-cloud-workboard.test.ts
 packages/contracts/src/admin-nestjs-quality.test.ts
@@ -957,6 +960,7 @@ scripts/audit-brush-filter-visual-uniqueness.test.mjs
 scripts/bg3d-preserving-acl-contract.test.mjs
 scripts/bootstrap-empty-production-database.test.mjs
 scripts/browser-core-entry-isolation.test.ts
+scripts/build-static-catalog-sitemap.test.ts
 scripts/check-derived-code-isolation.test.mjs
 scripts/check-product-tour-remotion-chunks.test.mjs
 scripts/check-studio-eager-graph.test.mjs

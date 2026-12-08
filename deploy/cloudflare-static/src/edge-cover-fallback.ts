@@ -12,6 +12,10 @@ export const EDGE_COVER_SOURCE_HEADER = "X-ToonStudio-Cover-Source";
 export const EDGE_COVER_FALLBACK_SOURCE = "cloudflare-edge-fallback";
 export const EDGE_COVER_CACHE_CONTROL =
   "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800";
+// 원본 접근 거부와 삭제를 성공 이미지처럼 장시간 보관하지 않는다.
+// 짧은 실패 캐시는 재시도를 제한하되 원본 복구 후 다시 확인할 수 있게 한다.
+export const EDGE_COVER_UNAVAILABLE_CACHE_CONTROL =
+  "public, max-age=60, s-maxage=300, must-revalidate";
 
 export const EDGE_COVER_MAX_BYTES = 5 * 1024 * 1024;
 const EDGE_COVER_MAX_REDIRECTS = 3;
@@ -314,13 +318,15 @@ export async function fetchEdgeCoverFallback(
     if (!upstream.ok) {
       await cancelBodySafely(upstream);
       if (upstream.status === 403 || upstream.status === 404 || upstream.status === 410) {
-        return new Response(JSON.stringify({ error: "EDGE_COVER_UPSTREAM_UNAVAILABLE" }), {
+        return new Response(method === "HEAD" ? null : JSON.stringify({ error: "EDGE_COVER_UPSTREAM_UNAVAILABLE" }), {
           status: 404,
           headers: {
             "content-type": "application/json; charset=utf-8",
-            "cache-control": EDGE_COVER_CACHE_CONTROL,
+            "cache-control": EDGE_COVER_UNAVAILABLE_CACHE_CONTROL,
             vary: "Accept",
             [EDGE_COVER_SOURCE_HEADER]: EDGE_COVER_FALLBACK_SOURCE,
+            "X-ToonStudio-Cover-Status": "upstream-unavailable",
+            "X-ToonStudio-Cover-Upstream-Status": String(upstream.status),
           },
         });
       }

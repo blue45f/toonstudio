@@ -101,6 +101,19 @@ describe("CatalogController cover SSRF boundary", () => {
     vi.unstubAllEnvs();
   });
 
+  it("표지 정책이 꺼져 있으면 404를 유지하고 원본을 요청하지 않는다", async () => {
+    vi.stubEnv("COVER_IMAGE_POLICY", "off");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+
+    await createController().proxyCover("https://image-comic.pstatic.net/cover.png", res as unknown as Response);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.send).toHaveBeenCalledWith("cover image disabled");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("rejects a private address without making any upstream request", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
     const fetchMock = vi.fn();
@@ -381,15 +394,51 @@ describe("CatalogController cover server transcode", () => {
       );
       expect(res.status).toHaveBeenCalledWith(404);
       expect(res.setHeader).toHaveBeenCalledWith("X-ToonStudio-Cover-Status", "upstream-unavailable");
+      expect(res.setHeader).toHaveBeenCalledWith("X-ToonStudio-Cover-Upstream-Status", String(status));
       expect(res.setHeader).toHaveBeenCalledWith("Vary", "Accept");
       expect(res.setHeader).toHaveBeenCalledWith(
         "Cache-Control",
-        expect.stringContaining("max-age=3600"),
+        "public, max-age=60, s-maxage=300, must-revalidate",
       );
       expect(res.send).toHaveBeenCalledWith("cover unavailable");
       expect(cancel).toHaveBeenCalledOnce();
     },
   );
+
+  it("원본의 403이 해소되면 다음 요청은 정상 이미지와 성공 캐시 정책을 반환한다", async () => {
+    vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
+    const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new globalThis.Response("Access Denied", { status: 403 }))
+      .mockResolvedValueOnce(new globalThis.Response(png, { headers: { "content-type": "image/png" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const controller = createController();
+    const unavailable = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+    const recovered = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+    const req = {
+      headers: { accept: "image/png", "user-agent": "Googlebot", referer: "https://comic.naver.com/" },
+    } as unknown as Request;
+
+    await controller.proxyCover("https://image-comic.pstatic.net/cover.png", unavailable as unknown as Response, undefined, req);
+    await controller.proxyCover("https://image-comic.pstatic.net/cover.png", recovered as unknown as Response, undefined, req);
+
+    expect(unavailable.status).toHaveBeenCalledWith(404);
+    expect(recovered.status).toHaveBeenCalledWith(200);
+    expect(recovered.send).toHaveBeenCalledWith(Buffer.from(png));
+    expect(recovered.setHeader).toHaveBeenCalledWith(
+      "Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+    );
+    expect(recovered.setHeader).not.toHaveBeenCalledWith("X-ToonStudio-Cover-Upstream-Status", expect.anything());
+    // 재시도도 ToonStudio 신원을 유지하며 요청자의 UA·Referer로 원본 거절을 우회하지 않는다.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init?.headers).toEqual({
+        "User-Agent": "ToonStudio/1.0 (+https://www.toonstudio.cloud/about/crawler)",
+        Accept: "image/*,*/*;q=0.8",
+      });
+      expect(init?.redirect).toBe("manual");
+    }
+  });
 
   it("keeps upstream 503 transient failure as 502 upstream error", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");

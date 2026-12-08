@@ -147,11 +147,12 @@ export class CatalogController {
       if (!upstream) return res.status(502).send("too many redirects");
       if (upstream.status === 403 || upstream.status === 404 || upstream.status === 410) {
         await upstream.body?.cancel().catch(() => undefined);
-        // 원본 CDN이 핫링크 보호 등으로 영구 거절(403·404·410)한 경우 502 장애로 오인되지 않게
-        // 404로 응답해 타이포그래픽 폴백을 유지하고 동일 요청의 엣지·브라우저 재시도 폭주를 막는다.
-        res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400");
+        // 원본의 거절·삭제(403·404·410)는 기존 404 폴백을 유지한다. 실패 응답은 짧게 캐시하고
+        // 만료 뒤 재검증해, 원본이 복구돼도 정상 이미지의 긴 캐시 정책 때문에 실패가 지속되지 않게 한다.
+        res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, must-revalidate");
         res.setHeader("Vary", "Accept");
         res.setHeader("X-ToonStudio-Cover-Status", "upstream-unavailable");
+        res.setHeader("X-ToonStudio-Cover-Upstream-Status", String(upstream.status));
         return res.status(404).send("cover unavailable");
       }
       if (!upstream.ok) return res.status(502).send("upstream error");
