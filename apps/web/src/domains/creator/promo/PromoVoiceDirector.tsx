@@ -20,6 +20,7 @@ import {
   type CreatorIntelligenceVoiceProvider,
 } from "../creator-intelligence/studio-creator-intelligence-client";
 import type { PromoCloudVoiceClipInput } from "./promo-cloud-voice";
+import { getPromoCloudVoiceAvailability } from "./promo-cloud-voice-availability";
 import { scopedPromoCoalesceKey } from "./promo-history";
 import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
 import { downloadPromoBlob } from "./promo-media";
@@ -131,6 +132,7 @@ export function PromoVoiceDirector({
   const [notice, setNotice] = useState("");
   const [cloudStatus, setCloudStatus] = useState<CreatorIntelligenceStatus | null>(null);
   const [cloudStatusError, setCloudStatusError] = useState("");
+  const [cloudStatusCheck, setCloudStatusCheck] = useState(0);
   const [geminiVoice, setGeminiVoice] = useState("Kore");
   const previewRef = useRef<PreviewSession | null>(null);
   const supported = isNaturalBrowserSpeechSupported();
@@ -152,7 +154,7 @@ export function PromoVoiceDirector({
     return () => {
       active = false;
     };
-  }, []);
+  }, [cloudStatusCheck]);
 
   useEffect(() => {
     if (!supported) return;
@@ -413,7 +415,27 @@ export function PromoVoiceDirector({
     onGenerate({ items: sequence.items, durationMs: sequence.durationMs });
   };
 
+  const timelineSeconds = sequence.durationMs / 1_000;
+  const hasDeepgramUnsupportedClip = sequence.clips.some(({ clip }) => cloudLanguage(clip.text) !== "en");
+  const cloudAvailability = getPromoCloudVoiceAvailability(cloudStatus, Boolean(cloudStatusError));
+  const cloudTimelineReady = !disabled && sequence.clips.length > 0 && sequence.overrunCount === 0 && sequence.overlapCount === 0;
+  const canGenerateCloud = {
+    gemini: cloudTimelineReady && cloudAvailability.geminiReady,
+    deepgram: cloudTimelineReady && cloudAvailability.deepgramReady && !hasDeepgramUnsupportedClip,
+  };
+  const cloudStatusMessage = {
+    loading: frozenStatus4Text("studio.frozenStatus4.promo.cloudChecking", "클라우드 음성 연결 상태를 확인하는 중이에요."),
+    error: cloudStatusError,
+    unknown: frozenStatus4Text("studio.frozenStatus4.promo.cloudExecutionUnknown", "클라우드 음성 생성 가능 상태를 확인하지 못했어요. 상태를 다시 확인해 주세요."),
+    disabled: frozenStatus4Text("studio.frozenStatus4.promo.cloudExecutionDisabled", "클라우드 음성 생성이 꺼져 있어요. 기기 내 음성이나 녹음 파일을 이용해 주세요."),
+    unavailable: frozenStatus4Text("studio.frozenStatus4.promo.cloudExecutionUnavailable", "지금은 클라우드 음성을 생성할 수 없어요. 기기 내 음성이나 녹음 파일을 이용해 주세요."),
+    ready: cloudAvailability.availableProviderNames
+      ? frozenStatus4Text("studio.frozenStatus4.promo.cloudGenerationReady", { providers: cloudAvailability.availableProviderNames }, "{providers} 음성을 생성할 수 있어요.")
+      : frozenStatus4Text("studio.frozenStatus4.promo.cloudConnectionNeeded", "연결된 클라우드 음성 제공처가 없어요. 상태를 다시 확인해 주세요."),
+  }[cloudAvailability.state];
+
   const generateCloud = (provider: CreatorIntelligenceVoiceProvider) => {
+    if (!canGenerateCloud[provider]) return;
     stopPreview();
     setNotice("");
     const pronunciations = studio.pronunciations.map(({ source, spoken }) => ({ source, spoken }));
@@ -426,20 +448,9 @@ export function PromoVoiceDirector({
       language: cloudLanguage(clip.text),
       ...(provider === "gemini" ? { voice: geminiVoice } : {}),
     }));
-    if (provider === "deepgram" && clips.some((clip) => clip.language !== "en")) {
-      setNotice(frozenStatus4Text("studio.frozenStatus4.promo.deepgramEnglishOnly", "현재 연결된 Deepgram Aura 영어 음성은 영문 대사에만 사용해 주세요. 한국어와 일본어는 Gemini 또는 무료 로컬 음성을 사용해요."));
-      return;
-    }
     onChange(studio);
     onGenerateCloud({ provider, clips, durationSec: project.seconds });
   };
-
-  const timelineSeconds = sequence.durationMs / 1_000;
-  const geminiReady = cloudStatus?.voice?.gemini?.status === "ready";
-  const deepgramReady = cloudStatus?.voice?.deepgram?.status === "ready";
-  const hasDeepgramUnsupportedClip = sequence.clips.some(
-    ({ clip }) => cloudLanguage(clip.text) !== "en",
-  );
 
   return (
     <section className="promo-voice-director" aria-labelledby="promo-voice-director-title">
@@ -767,27 +778,14 @@ export function PromoVoiceDirector({
           <button
             type="button"
             className="promo-primary"
-            disabled={
-              disabled
-              || !geminiReady
-              || sequence.clips.length === 0
-              || sequence.overrunCount > 0
-              || sequence.overlapCount > 0
-            }
+            disabled={!canGenerateCloud.gemini}
             onClick={() => generateCloud("gemini")}
           >
             Gemini 한국어 AI 음성 만들기
           </button>
           <button
             type="button"
-            disabled={
-              disabled
-              || !deepgramReady
-              || hasDeepgramUnsupportedClip
-              || sequence.clips.length === 0
-              || sequence.overrunCount > 0
-              || sequence.overlapCount > 0
-            }
+            disabled={!canGenerateCloud.deepgram}
             onClick={() => generateCloud("deepgram")}
           >
             Deepgram 영문 Aura 음성 만들기
@@ -798,14 +796,14 @@ export function PromoVoiceDirector({
           공개 전 원고나 민감한 대사는 기기 내 무료 시스템 음성을 사용하세요.
         </p>
         <p className="promo-cloud-status" role="status">
-          {cloudStatusError
-            || (!cloudStatus
-              ? frozenStatus4Text("studio.frozenStatus4.promo.cloudChecking", "클라우드 음성 연결 상태를 확인하는 중이에요.")
-              : `Gemini ${geminiReady ? "연결됨" : "미연결"} · Deepgram ${deepgramReady ? "연결됨" : "미연결"}`)}
+          {cloudStatusMessage}
           {hasDeepgramUnsupportedClip
             ? frozenStatus4Text("studio.frozenStatus4.promo.cloudDeepgramDisabled", " · 현재 대사에 비영문이 있어 Deepgram 버튼은 비활성화돼요.")
             : ""}
         </p>
+        <button type="button" className="min-h-11" disabled={disabled || cloudAvailability.state === "loading"} onClick={() => { setCloudStatus(null); setCloudStatusError(""); setCloudStatusCheck((value) => value + 1); }}>
+          {frozenStatus4Text("studio.frozenStatus4.promo.cloudRetry", "상태 다시 확인")}
+        </button>
       </div>
 
       <div className="promo-button-row promo-voice-actions">
