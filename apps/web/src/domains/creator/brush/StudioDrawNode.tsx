@@ -177,7 +177,7 @@ import {
   normalizeShapeParams,
   normalizeStrokeStyle,
   polygonPathNodeLayoutInBounds,
-  strokeDashArray,
+  strokeDashArray, strokeDashOffsetPx,
 } from "./studio-stroke-shapes";
 import {
   planWatercolorBrushDabs,
@@ -628,7 +628,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
                       data={path.data}
                       stroke={stroke}
                       strokeWidth={path.strokeWidth}
-                      dash={shapeDash}
+                      dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
                       lineCap={strokeStyle.lineCap}
                       lineJoin="round"
                       globalCompositeOperation={composite}
@@ -701,7 +701,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               stroke={stroke}
               strokeWidth={strokeWidth}
               opacity={opacity}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               cornerRadius={effectiveCornerRadius(box.width, box.height, shapeParams.cornerRadius)}
               lineJoin="round"
               globalCompositeOperation={composite}
@@ -725,7 +725,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               stroke={stroke}
               strokeWidth={strokeWidth}
               opacity={opacity}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               globalCompositeOperation={composite}
               listening={false}
             />
@@ -748,7 +748,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               stroke={stroke}
               strokeWidth={strokeWidth}
               opacity={opacity}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               lineJoin="round"
               globalCompositeOperation={composite}
               listening={false}
@@ -767,7 +767,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               stroke={stroke}
               strokeWidth={strokeWidth}
               opacity={opacity}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               lineCap={strokeStyle.lineCap}
               globalCompositeOperation={composite}
               listening={false}
@@ -790,7 +790,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               stroke={stroke}
               strokeWidth={strokeWidth}
               opacity={opacity}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               lineJoin="round"
               globalCompositeOperation={composite}
               listening={false}
@@ -819,7 +819,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               stroke={stroke}
               strokeWidth={strokeWidth}
               opacity={opacity}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               lineJoin="round"
               globalCompositeOperation={composite}
               listening={false}
@@ -2155,7 +2155,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               points={points}
               stroke={stroke}
               strokeWidth={strokeWidth}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               lineCap={strokeStyle.lineCap}
               lineJoin="round"
               globalCompositeOperation={composite}
