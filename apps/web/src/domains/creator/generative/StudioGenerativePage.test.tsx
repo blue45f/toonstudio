@@ -168,7 +168,7 @@ describe("StudioGenerativePage", () => {
     expect(generate.hasAttribute("disabled")).toBe(true);
     await act(async () => replacement.reject(new Error("이미지를 읽을 수 없어요.")));
 
-    expect(screen.getByRole("alert").textContent).toContain("이미지를 읽을 수 없어요.");
+    expect(screen.getAllByRole("alert").filter((alert) => alert.textContent?.includes("이미지를 읽을 수 없어요."))).toHaveLength(1);
     expect(screen.getByRole("img", { name: "변환 입력 미리보기" }).getAttribute("src")).toBe("data:image/png;base64,AAAA");
     expect(generate.hasAttribute("disabled")).toBe(false);
     expect(mocks.create).not.toHaveBeenCalled();

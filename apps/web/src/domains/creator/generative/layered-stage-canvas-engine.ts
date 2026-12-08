@@ -86,7 +86,7 @@ export const MOOD_LIGHTING_PALETTES = [
   { id: "moonlit-rooftop", labelKo: "달빛 · 차가운 밤", labelEn: "Moonlight · cool night" },
   { id: "neon-street", labelKo: "네온 거리 · 강한 대비", labelEn: "Neon street · high contrast" },
 ] as const;
-export type MoodLightingId = (typeof MOOD_LIGHTING_PALETTES)[number];
+export type MoodLightingId = (typeof MOOD_LIGHTING_PALETTES)[number]["id"];
 
 export const MAX_WORKBENCH_PIXELS = LAYERED_PSD_LIMITS.maxCanvasPixels;
 export const MAX_WORKBENCH_LAYER_PIXELS = LAYERED_PSD_LIMITS.maxRasterPixels;

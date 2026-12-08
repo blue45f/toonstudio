@@ -1,41 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  countDeliveredGenerationSheets,
   layeredStageCommercialRightsSchema,
+  layeredStageStatusSchema,
   layeredStageGeneratedAssetSchema,
   layeredStageGenerationResponseSchema,
   layeredStageCharacterSheetRequestSchema,
   regionGenerationRequestSchema,
-  evaluateCommercialRightsAtGeneration,
-  evaluateTurnaroundSheetSettlement,
   formatStudioManagerUsageCsv,
   registeredCharacterReferenceSetSchema,
   resolveEffectiveGenerationQuality,
   sanitizeStudioUsageForManager,
-  settleSafetyFilteredCostCredits,
 } from "./layered-stage-pipeline";
 
 describe("layered-stage-pipeline contracts", () => {
-  it("같은 장면 선화+채색은 2장, 반영된 배경 영역은 1장으로 정산하고 자동 재시도는 제외한다", () => {
-    expect(
-      countDeliveredGenerationSheets({
-        lineartDelivered: true,
-        coloringDelivered: true,
-        appliedBackgroundRegions: 1,
-        autoRetryCount: 4,
-      }),
-    ).toBe(3);
-
-    expect(
-      countDeliveredGenerationSheets({
-        lineartDelivered: true,
-        coloringDelivered: false,
-        appliedBackgroundRegions: 0,
-      }),
-    ).toBe(1);
-  });
-
   it("기존 저장 품질이 xhigh 또는 max이면 새 요청 기본값을 high로 정규화하고 명시 선택은 존중한다", () => {
     expect(resolveEffectiveGenerationQuality({ storedQuality: "xhigh" })).toBe("high");
     expect(resolveEffectiveGenerationQuality({ storedQuality: "max" })).toBe("high");
@@ -43,19 +21,6 @@ describe("layered-stage-pipeline contracts", () => {
       resolveEffectiveGenerationQuality({ storedQuality: "max", requestedQuality: "xhigh" }),
     ).toBe("xhigh");
     expect(resolveEffectiveGenerationQuality({ storedQuality: "standard" })).toBe("standard");
-  });
-
-  it("결과물 생성 당시 플랜 기준으로 상업적 이용 권한을 고정하며 소급 업그레이드를 허용하지 않는다", () => {
-    const freeSnap = evaluateCommercialRightsAtGeneration("free");
-    const starterSnap = evaluateCommercialRightsAtGeneration("starter");
-    const proSnap = evaluateCommercialRightsAtGeneration("pro");
-    const studioMaxSnap = evaluateCommercialRightsAtGeneration("studio-max");
-
-    expect(freeSnap.commercialUseAllowed).toBe(false);
-    expect(starterSnap.commercialUseAllowed).toBe(false);
-    expect(proSnap.commercialUseAllowed).toBe(true);
-    expect(studioMaxSnap.commercialUseAllowed).toBe(true);
-    expect(freeSnap.retroactiveUpgradeAllowed).toBe(false);
   });
 
   it("캐릭터 레퍼런스는 선화·채색 각각 최대 5장, 한 종류 1장부터 등록 가능하며 0장은 거부한다", () => {
@@ -87,69 +52,6 @@ describe("layered-stage-pipeline contracts", () => {
       colorRefs: [],
     });
     expect(zeroInvalid.success).toBe(false);
-  });
-
-  it("캐릭터 3구도 최초 창작은 3구도 선화+채색 모두 완성 시 30크레딧, 일부 미완성 시 0크레딧이며 피드백은 구도당 10크레딧이다", () => {
-    const fullInitial = evaluateTurnaroundSheetSettlement({
-      mode: "initial",
-      views: [
-        { view: "front", lineartCompleted: true, colorCompleted: true, lineartRefId: "f-l", colorRefId: "f-c" },
-        { view: "side", lineartCompleted: true, colorCompleted: true, lineartRefId: "s-l", colorRefId: "s-c" },
-        { view: "back", lineartCompleted: true, colorCompleted: true, lineartRefId: "b-l", colorRefId: "b-c" },
-      ],
-      supplementalViews: [
-        { view: "expression", lineartCompleted: true, colorCompleted: true, lineartRefId: "e-l", colorRefId: "e-c" },
-        { view: "pose", lineartCompleted: true, colorCompleted: false, lineartRefId: "p-l", colorRefId: null },
-      ],
-    });
-    expect(fullInitial.registrable).toBe(true);
-    expect(fullInitial.creditsToCharge).toBe(30);
-    expect(fullInitial.carryOverFreeSupplementalViews).toEqual(["expression"]);
-
-    const partialInitial = evaluateTurnaroundSheetSettlement({
-      mode: "initial",
-      views: [
-        { view: "front", lineartCompleted: true, colorCompleted: true, lineartRefId: "f-l", colorRefId: "f-c" },
-        { view: "side", lineartCompleted: true, colorCompleted: false, lineartRefId: "s-l", colorRefId: null },
-        { view: "back", lineartCompleted: true, colorCompleted: true, lineartRefId: "b-l", colorRefId: "b-c" },
-      ],
-    });
-    expect(partialInitial.registrable).toBe(false);
-    expect(partialInitial.creditsToCharge).toBe(0);
-
-    const twoViewFeedback = evaluateTurnaroundSheetSettlement({
-      mode: "feedback",
-      selectedFeedbackViews: ["front", "back"],
-      views: [
-        { view: "front", lineartCompleted: true, colorCompleted: true, lineartRefId: "f-l", colorRefId: "f-c" },
-        { view: "side", lineartCompleted: false, colorCompleted: false, lineartRefId: null, colorRefId: null },
-        { view: "back", lineartCompleted: true, colorCompleted: true, lineartRefId: "b-l", colorRefId: "b-c" },
-      ],
-    });
-    expect(twoViewFeedback.registrable).toBe(true);
-    expect(twoViewFeedback.creditsToCharge).toBe(20);
-  });
-
-  it("안전 필터 차단 비용은 $0.01당 1크레딧으로 정산하고 확인 전에는 보류하며 다음 주에서 차감하지 않는다", () => {
-    const held = settleSafetyFilteredCostCredits({
-      verifiedCostUsd: null,
-      quotedCredits: 4,
-      remainingPeriodCredits: 10,
-    });
-    expect(held.state).toBe("held");
-    expect(held.deductedFromCurrentPeriod).toBe(0);
-
-    const overage = settleSafetyFilteredCostCredits({
-      verifiedCostUsd: 0.07,
-      quotedCredits: 4,
-      remainingPeriodCredits: 5,
-    });
-    expect(overage.state).toBe("settled");
-    expect(overage.calculatedCredits).toBe(7);
-    expect(overage.deductedFromCurrentPeriod).toBe(4);
-    expect(overage.deductedFromCurrentPeriod + overage.recordedPeriodOverageNoExtraBill).toBe(overage.calculatedCredits);
-    expect(overage.recordedPeriodOverageNoExtraBill).toBe(3);
-    expect(overage.nextPeriodCarryOverDeduction).toBe(0);
   });
 
   it("스튜디오 매니저 정제 뷰와 CSV 내보내기는 원고·프로젝트·캐릭터·프롬프트 필드를 100% 제거하고 수식 인젝션을 방어한다", () => {
@@ -193,6 +95,14 @@ describe("서버 권위 생성 계약", () => {
   };
   const request = { requestId: "request", projectId: "local-project", targetStages: ["lineart"], regionMask: { kind: "rect", x: 0, y: 0, width: 100, height: 100 }, characterId: null, sceneInstruction: "장면", backgroundReferenceRef: null };
 
+  const status = {
+    configured: true, provider: "test", model: "test", width: 1024, height: 1024, userDailyLimit: 10,
+    references: { configured: true, model: "test", maxReferences: 4, maxEdge: 512 },
+    account: { planId: "pro", credits: { available: 5, reserved: 0 } }, commercialRights: rights,
+    billing: { mode: "free-pool", creditsPerImage: 0, externalPaidFallback: false },
+    quality: { applied: "provider-default", selectable: false },
+  };
+
   it("검증 전 상업 허용으로 바꾼 응답과 음수·무한 크기·단계를 거부한다", () => {
     expect(layeredStageCommercialRightsSchema.safeParse(rights).success).toBe(true);
     expect(layeredStageCommercialRightsSchema.safeParse({ ...rights, commercialUseAllowed: true }).success).toBe(false);
@@ -216,18 +126,57 @@ describe("서버 권위 생성 계약", () => {
     expect(layeredStageCharacterSheetRequestSchema.safeParse({ requestId: "r", characterName: "인물", conversationBrief: "묘사", mode: "initial", selectedFeedbackViews: ["front"] }).success).toBe(false);
   });
 
-  it("실제 참조가 없는 완료 flag만으로 캐릭터 시트를 등록하지 않는다", () => {
-    const result = evaluateTurnaroundSheetSettlement({ mode: "initial", views: ["front", "side", "back"].map((view) => ({ view: view as "front" | "side" | "back", lineartCompleted: true, colorCompleted: true, lineartRefId: null, colorRefId: null })) });
-    expect(result.registrable).toBe(false);
-    expect(result.creditsToCharge).toBe(0);
+  it("어떤 회원 플랜도 검증되지 않은 상업 이용 허용으로 바꾸지 않는다", () => {
+    for (const planAtGeneration of ["free", "starter", "pro", "max", "studio-pro", "studio-max", "rookie-creator"]) {
+      const snapshot = { ...rights, planAtGeneration };
+      expect(layeredStageCommercialRightsSchema.safeParse(snapshot).success).toBe(true);
+      for (const commercialUseAllowed of [true, false]) {
+        expect(layeredStageCommercialRightsSchema.safeParse({ ...snapshot, commercialUseAllowed }).success).toBe(false);
+      }
+    }
   });
 
-  it("확인 비용 계산은 견적과 잔액을 넘겨 차감하지 않고 유한 수만 처리한다", () => {
-    const result = settleSafetyFilteredCostCredits({ verifiedCostUsd: 0.07, quotedCredits: 4, remainingPeriodCredits: 5 });
-    expect(result.deductedFromCurrentPeriod).toBe(4);
-    expect(result.recordedPeriodOverageNoExtraBill).toBe(3);
-    expect(settleSafetyFilteredCostCredits({ verifiedCostUsd: 1, quotedCredits: NaN, remainingPeriodCredits: 5 }).state).toBe("held");
-    expect(countDeliveredGenerationSheets({ lineartDelivered: false, coloringDelivered: false, appliedBackgroundRegions: NaN })).toBe(0);
+  it("상태 응답은 임의 단가나 유료 fallback을 무료 풀 정책으로 표시하지 않는다", () => {
+    expect(layeredStageStatusSchema.safeParse(status).success).toBe(true);
+    for (const creditsPerImage of [10, 30]) {
+      expect(layeredStageStatusSchema.safeParse({ ...status, billing: { ...status.billing, creditsPerImage } }).success).toBe(false);
+    }
+    expect(layeredStageStatusSchema.safeParse({ ...status, billing: { ...status.billing, externalPaidFallback: true } }).success).toBe(false);
+  });
+
+  it("클라이언트 완료 flag와 원가·차감 주장으로 캐릭터 생성이나 정산을 확정하지 않는다", () => {
+    const body = { requestId: "r", characterName: "인물", conversationBrief: "묘사", mode: "initial" };
+    expect(layeredStageCharacterSheetRequestSchema.safeParse(body).success).toBe(true);
+    const claims = {
+      views: [{ view: "front", lineartCompleted: true, colorCompleted: true, lineartRefId: "forged", colorRefId: "forged" }],
+      creditsToCharge: 30, verifiedCostUsd: 0.07, settlement: { committedCredits: 30 },
+    };
+    for (const [field, value] of Object.entries(claims)) {
+      expect(layeredStageCharacterSheetRequestSchema.safeParse({ ...body, [field]: value }).success).toBe(false);
+      expect(regionGenerationRequestSchema.safeParse({ ...request, [field]: value }).success).toBe(false);
+    }
+  });
+
+  it("무료 풀의 견적·예약·차감·해제를 양수나 음수로 위조할 수 없다", () => {
+    for (const field of ["quotedCredits", "reservedCredits", "committedCredits", "releasedCredits"]) {
+      for (const value of [-1, 10, 30, Infinity]) {
+        const settlement = { ...response.settlement, [field]: value };
+        expect(layeredStageGenerationResponseSchema.safeParse({ ...response, settlement }).success).toBe(false);
+      }
+    }
+  });
+
+  it("높은 품질 요청 기록은 제공자가 실제 적용한 품질을 보장하지 않는다", () => {
+    expect(layeredStageGenerationResponseSchema.safeParse({ ...response, quality: { ...response.quality, requested: "max" } }).success).toBe(true);
+    expect(layeredStageGenerationResponseSchema.safeParse({ ...response, quality: { ...response.quality, applied: "max" } }).success).toBe(false);
+    expect(layeredStageStatusSchema.safeParse({ ...status, quality: { ...status.quality, selectable: true } }).success).toBe(false);
+  });
+
+  it("부분 실패의 실제 전달 이미지는 보존하지만 실패가 남은 결과를 완료로 표시하지 않는다", () => {
+    const failures = [{ stage: "coloring", code: "UNAVAILABLE", message: "잠시 사용할 수 없어요.", retryable: true }];
+    expect(layeredStageGenerationResponseSchema.safeParse({ ...response, status: "partial", failures }).success).toBe(true);
+    expect(layeredStageGenerationResponseSchema.safeParse({ ...response, failures }).success).toBe(false);
+    expect(layeredStageGenerationResponseSchema.safeParse({ ...response, status: "partial", failures, settlement: { ...response.settlement, deliveredSheets: 2 } }).success).toBe(false);
   });
 
   it("사용량 CSV의 공백·BOM 뒤 수식도 중화한다", () => {
