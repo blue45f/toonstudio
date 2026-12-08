@@ -84,6 +84,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "text-in-triangle",
+        live: true,
+        title: {
+          ko: "삼각형 안에 글자 흘리기",
+          en: "Flow text inside a triangle",
+        },
+        detail: {
+          ko: "조판에서 삼각형 안에 글자 흘리기를 켜면 가로쓰기 글자가 위쪽 꼭짓점 삼각형 안에 들어간다. 위 줄은 짧고 아래 줄은 길다. 세로쓰기와 루비는 그대로다.",
+          en: "In typesetting, flowing text inside a triangle puts horizontal text in an upright triangle. Upper lines are shorter and lower lines are longer. Vertical text and ruby stay as they are.",
+        },
+      },
+      {
         id: "text-dominant-baseline",
         live: true,
         title: {
