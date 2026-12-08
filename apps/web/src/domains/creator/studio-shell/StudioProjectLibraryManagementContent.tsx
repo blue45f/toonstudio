@@ -1,6 +1,6 @@
 import { formatI18nTemplate, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { ArrowRight, ChevronDown, FolderOpen, MessageSquareText, SwatchBook } from "lucide-react";
+import { ArrowRight, ChevronDown, FileUp, FolderOpen, MessageSquareText, SwatchBook } from "lucide-react";
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 
 import Link from "@/shared/navigation/router-link";
@@ -17,10 +17,10 @@ import { StudioProjectLibraryCardActions, StudioProjectLibraryCompactCard } from
 import { useStudioProjectCardRename } from "./use-studio-project-card-rename";
 import { studioCanvasHref } from "../studio-workspace-route";
 import { StudioProjectLibraryResumeCard } from "./StudioProjectLibraryResumeCard";
-import { StudioIntuitiveWorkflowBar } from "./StudioIntuitiveWorkflowBar";
+import { StudioProjectLibraryWorkflowDrawer } from "./StudioProjectLibraryWorkflowDrawer";
 import { StudioProjectLibraryFastStartStrip } from "./StudioProjectLibraryFastStartStrip";
 import { StudioProjectLibrarySearchRow } from "./StudioProjectLibraryManagementHeader";
-import { STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS, STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS, studioProjectLibraryDateLabel, studioProjectLibraryManagementViewHref } from "./studio-project-library-management-model";
+import { STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS, studioProjectLibraryDateLabel } from "./studio-project-library-management-model";
 import { StudioDialogueSampleStart } from "../workspace/StudioDialogueSampleStart";
 import { StudioExampleProjectBanner } from "../workspace/StudioExampleProjectBanner";
 import { StudioSampleManuscriptCard } from "../workspace/StudioSampleManuscriptCard";
@@ -165,8 +165,8 @@ export function StudioProjectLibraryManagementContent({
   };
 
   const hasPersonalResume = Boolean(showServerResume || recentProps);
-  // 아직 이어 갈 작품이 없으면 맨 위는 '바로 그리기' 한 단추와 글자 링크(다른 방법·실습 과정)뿐이다. 예제는 아래 예제 카드가 연다.
-  // 형식 카드 넷과 샘플 접이, 예제 안내 패널은 이 상태에서 그리지 않는다. 같은 목적지가 /create·예제 카드에 있다.
+  // 첫 작업은 바로 그리기와 파일 가져오기로 시작한다. 예제와 제작 도구는 원고 목록 뒤에서 안내한다.
+  // 시딩된 예제는 개인 활동으로 올리지 않고 실제로 이어 갈 원고가 있을 때만 대표 카드로 보여 준다.
   const listToolsVisible = viewCounts.active >= STUDIO_LIBRARY_LIST_TOOLS_MIN_WORKS;
   const firstWork = !hasPersonalResume && !recentOwnerWork ? (
     <section aria-labelledby="studio-library-first-work-title" data-studio-first-work="true" className="studio-vivid-first-work flex flex-col gap-4 rounded-2xl border border-line bg-panel p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
@@ -195,7 +195,7 @@ export function StudioProjectLibraryManagementContent({
           ) : null}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+      <div className="studio-library-first-actions">
         <Link
           href="/create"
           onClick={quickDraw.onClick}
@@ -209,7 +209,11 @@ export function StudioProjectLibraryManagementContent({
           {bi("바로 그리기", "Start drawing")}
           <ArrowRight size={16} aria-hidden="true" />
         </Link>
-        {/* 예제 원고는 바로 아래 예제 카드가 연다. 같은 곳으로 가는 글자 링크를 여기에 또 두지 않는다. */}
+        <Link href="/studio/import" data-studio-library-import="true" className={buttonClass({ variant: "outline", className: "min-h-12 gap-2 rounded-lg" })}>
+          <FileUp size={16} aria-hidden="true" />
+          {bi("파일 가져오기", "Import files")}
+        </Link>
+        {/* 예제 원고는 아래 목록이 열고, 추가 제작 방식과 실습은 보조 링크로 안내한다. */}
         {/* 폰에서는 하단 탭 '만들기'가 같은 /create로, '더보기'의 배우기가 실습 과정으로 간다. */}
         <Link href={STUDIO_START_GATEWAY_HREF} data-studio-library-other-starts="true" className="hidden min-h-11 items-center text-sm font-semibold text-fg-2 underline underline-offset-4 hover:text-fg md:inline-flex">
           {bi("다른 방법으로 시작", "Other ways to start")}
@@ -220,54 +224,9 @@ export function StudioProjectLibraryManagementContent({
       </div>
     </section>
   ) : null;
-  const homeBento = view === "active" && !query.trim() ? (
-    <div
-      data-studio-home-bento="true"
-      data-studio-has-resume={hasPersonalResume}
-      className="studio-vivid-workbench"
-    >
-      {firstWork}
-      {hasPersonalResume || recentOwnerWork ? <div data-studio-bento-resume="true" className="flex min-w-0 flex-col">
-        {showServerResume ? (
-          <section aria-label={bi("최근 작업 빠른 이어하기", "Quick resume recent work")} data-recent-primary="true" className="studio-vivid-server-resume">
-            <h2 className="text-base font-semibold text-fg">{bi("최근 서버 원고", "Recent server manuscript")}</h2>
-            <p className="text-sm text-fg-2">{bi("마지막 열기", "Last opened")} {studioProjectLibraryDateLabel(new Date(recentOwnerWork.openedAt).toISOString(), locale)}</p>
-            <Link href={studioCanvasHref({ workId: recentOwnerWork.workId })} data-studio-recent-owner-work="true" data-studio-library-primary-action="resume" className="studio-library-resume-open">
-              {bi("이어서 작업", "Continue")}
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </section>
-        ) : recentProps ? (
-          <StudioProjectLibraryResumeCard
-            key={recentProps.project.id}
-            project={recentProps.project}
-            profile={recentProps.profile}
-            authUserId={authUserId}
-            locale={locale}
-            resumeHref={recentProps.continueHref}
-            resumeSummary={recentProps.resumeSummary}
-            overviewHref={recentProps.overviewHref}
-            onResume={recentProps.onTouch}
-            checked={recentProps.checked}
-            renameForm={recentRename.renaming && recentProps.onRename ? (
-              <StudioProjectRenameForm title={recentProps.project.title} onRename={recentProps.onRename} onClose={recentRename.close} />
-            ) : undefined}
-            selection={selectionVisible ? <StudioProjectSelectionCheckbox checked={recentProps.checked}
-              label={formatI18nTemplate(String(bi("{value0} 선택", "Select {value0}")), { value0: recentProps.project.title })}
-              onChange={recentProps.onToggle} /> : null}
-            management={<StudioProjectLibraryCardActions
-              {...recentProps}
-              onStartRename={recentProps.onRename ? recentRename.start : undefined}
-              menuTrigger={recentRename.menuTrigger}
-            />}
-          />
-        ) : null}
-        {recentOwnerWork && !showServerResume ? (
-          <Link href={studioCanvasHref({ workId: recentOwnerWork.workId })} data-studio-recent-owner-work="true" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline underline-offset-4">
-            {bi("최근 서버 원고 열기", "Open recent server manuscript")}
-          </Link>
-        ) : null}
-      </div> : null}
+  // 전문 도구는 원고 목록 다음에 모아 이어 작업할 문서를 먼저 보여 준다.
+  const specialtyTools = (
+    <>
       <nav
         aria-label={bi("전문 작업실 바로 열기", "Direct specialty studios")}
         data-studio-specialty-quick-launch="true"
@@ -319,6 +278,57 @@ export function StudioProjectLibraryManagementContent({
           </div>
         ) : null}
       </details>
+    </>
+  );
+
+  const homeBento = view === "active" && !query.trim() ? (
+    <div
+      data-studio-home-bento="true"
+      data-studio-has-resume={hasPersonalResume}
+      className="studio-vivid-workbench"
+    >
+      {firstWork}
+      {hasPersonalResume || recentOwnerWork ? <div data-studio-bento-resume="true" className="flex min-w-0 flex-col">
+        {showServerResume ? (
+          <section aria-label={bi("최근 작업 빠른 이어하기", "Quick resume recent work")} data-recent-primary="true" className="studio-vivid-server-resume">
+            <h2 className="text-base font-semibold text-fg">{bi("최근 서버 원고", "Recent server manuscript")}</h2>
+            <p className="text-sm text-fg-2">{bi("마지막 열기", "Last opened")} {studioProjectLibraryDateLabel(new Date(recentOwnerWork.openedAt).toISOString(), locale)}</p>
+            <Link href={studioCanvasHref({ workId: recentOwnerWork.workId })} data-studio-recent-owner-work="true" data-studio-library-primary-action="resume" className="studio-library-resume-open">
+              {bi("이어서 작업", "Continue")}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </section>
+        ) : recentProps ? (
+          <StudioProjectLibraryResumeCard
+            key={recentProps.project.id}
+            project={recentProps.project}
+            profile={recentProps.profile}
+            authUserId={authUserId}
+            locale={locale}
+            resumeHref={recentProps.continueHref}
+            resumeSummary={recentProps.resumeSummary}
+            overviewHref={recentProps.overviewHref}
+            onResume={recentProps.onTouch}
+            checked={recentProps.checked}
+            renameForm={recentRename.renaming && recentProps.onRename ? (
+              <StudioProjectRenameForm title={recentProps.project.title} onRename={recentProps.onRename} onClose={recentRename.close} />
+            ) : undefined}
+            selection={selectionVisible ? <StudioProjectSelectionCheckbox checked={recentProps.checked}
+              label={formatI18nTemplate(String(bi("{value0} 선택", "Select {value0}")), { value0: recentProps.project.title })}
+              onChange={recentProps.onToggle} /> : null}
+            management={<StudioProjectLibraryCardActions
+              {...recentProps}
+              onStartRename={recentProps.onRename ? recentRename.start : undefined}
+              menuTrigger={recentRename.menuTrigger}
+            />}
+          />
+        ) : null}
+        {recentOwnerWork && !showServerResume ? (
+          <Link href={studioCanvasHref({ workId: recentOwnerWork.workId })} data-studio-recent-owner-work="true" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline underline-offset-4">
+            {bi("최근 서버 원고 열기", "Open recent server manuscript")}
+          </Link>
+        ) : null}
+      </div> : null}
       {firstWork ? null : (
         <section
           aria-label={bi("빠른 작업 시작", "Quick start")}
@@ -416,7 +426,6 @@ export function StudioProjectLibraryManagementContent({
       {view === "active" ? (
         <div className="studio-library-workspace" data-studio-project-sections="true" data-has-recent-work={Boolean(recentProps || showServerResume)}>
           {homeBento}
-          {!query.trim() ? <StudioIntuitiveWorkflowBar /> : null}
           <StudioProjectLibrarySearchRow controller={controller} />
           {visibleProjects.length > 0 ? (
             <section className="studio-library-other-work" aria-labelledby="studio-library-work-list-title">
@@ -443,6 +452,10 @@ export function StudioProjectLibraryManagementContent({
               ) : null}
             </section>
           ) : query ? emptyState : null}
+          {!query.trim() ? <div className="space-y-3" data-studio-library-creation-tools="true">
+            {specialtyTools}
+            <StudioProjectLibraryWorkflowDrawer />
+          </div> : null}
         </div>
       ) : (
         <div className="mt-4 space-y-4">
@@ -492,21 +505,6 @@ export function StudioProjectLibraryManagementContent({
             <ChevronDown size={15} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
           </summary>
           <div className="border-t border-line px-1 py-3.5">
-            {view === "active" ? (
-              <nav className="studio-library-management-links mb-3 border-b border-line pb-3" aria-label={bi("내 작업 보기", "My work views")}>
-                {(["active", "archived", "trash"] as const).map((candidate) => (
-                  <Link
-                    key={candidate}
-                    href={studioProjectLibraryManagementViewHref(candidate)}
-                    aria-current={candidate === view ? "page" : undefined}
-                  >
-                    {bi(STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS[candidate].ko, STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS[candidate].en)}
-                    <span className="tabular-nums">{viewCounts[candidate]}</span>
-                  </Link>
-                ))}
-                <Link href="/studio/import">{bi("파일에서 작업 열기", "Open work from file")}</Link>
-              </nav>
-            ) : null}
             <p className="mb-2 text-xs leading-5 text-fg-2 sm:hidden">
               {bi((STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).ko, (STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).en)}
             </p>

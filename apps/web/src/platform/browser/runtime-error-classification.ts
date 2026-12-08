@@ -7,6 +7,8 @@ export interface ErrorAnalysis {
   details?: string;
   isCompatibilityIssue: boolean;
   missingFeatures?: string[];
+  /** 편집 중인 화면의 비상 저장을 자동 새로고침으로 끊지 않는다. */
+  requiresManualReload?: boolean;
 }
 
 const BROWSER_API_KEYWORDS = [
@@ -37,9 +39,11 @@ export function classifyRuntimeError(error: unknown): ErrorAnalysis {
   const lowerMsg = errMessage.toLowerCase();
   const lowerName = errName.toLowerCase();
   const lowerStack = stack.toLowerCase();
+  const stylesheetChunk = lowerMsg.includes("unable to preload css") || lowerMsg.includes("loading css chunk");
 
   if (
     lowerMsg.includes("failed to fetch dynamically imported module") ||
+    stylesheetChunk ||
     lowerMsg.includes("loading chunk") ||
     lowerMsg.includes("error loading dynamically imported module") ||
     lowerName.includes("chunkloaderror")
@@ -50,6 +54,7 @@ export function classifyRuntimeError(error: unknown): ErrorAnalysis {
       message: "새 버전이 배포됐거나 네트워크 연결이 불안정해서 화면 일부를 불러오지 못했어요.",
       details: errMessage,
       isCompatibilityIssue: false,
+      ...(stylesheetChunk ? { requiresManualReload: true } : {}),
     };
   }
 

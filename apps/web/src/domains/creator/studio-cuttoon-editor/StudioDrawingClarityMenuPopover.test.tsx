@@ -160,7 +160,7 @@ describe("간단히 행1 — 메뉴·찾기·화면 넓게", () => {
     try {
       const session = claritySession();
       renderBar(session);
-      const find = screen.getByRole("button", { name: "도구나 기능 찾기" });
+      const find = screen.getByRole("button", { name: `도구나 기능 찾기 ${shortcut}` });
       expect(find.textContent).toContain("도구나 기능 찾기");
       expect(find.querySelector("kbd")?.textContent).toBe(shortcut);
       expect(find.hasAttribute("title")).toBe(false);

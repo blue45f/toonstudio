@@ -136,7 +136,6 @@ export function SiteHeader({
   const create = SITE_NAVIGATION_ITEMS.make;
   // ToonStudio is the user-facing product name across public and creator contexts. The
   // navigation contract may change by audience, but the brand must not appear to switch apps.
-  const brandName = "ToonStudio";
   const brandDescription =
     navigationContext === "studio"
       ? SITE_NAVIGATION_ITEMS.production.description
@@ -197,22 +196,24 @@ export function SiteHeader({
         <div className="site-header__inner">
           <Link
             href="/"
-            aria-label={`${brandName} · ${siteNavigationText(brandDescription, locale)}`}
+            aria-labelledby={`${menuId}-brand`}
+            aria-describedby={`${menuId}-brand-description`}
             className="site-header__brand group"
           >
             <span className="site-header__brand-mark"><ToonStudioMark className="size-7 rounded-md" /></span>
-            <span className="site-header__brand-copy">
+            <span id={`${menuId}-brand`} className="site-header__brand-copy">
               <span className="flex items-center gap-1.5">
-                <span className="site-header__brand-wordmark truncate font-display text-[1.05rem] font-semibold tracking-[-0.02em] text-fg transition-colors duration-150 group-hover:text-accent sm:text-lg"><ToonStudioWordmark /></span>
+                <span className="site-header__brand-wordmark truncate font-display text-[1.05rem] font-semibold tracking-[-0.02em] text-fg transition-colors duration-150 group-hover:text-accent sm:text-lg"><ToonStudioWordmark /></span>{" "}
                 <span
                   data-site-brand-beta="true"
                   className="site-header__beta inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 font-display text-xs font-bold leading-none tracking-[0.08em] uppercase"
                 >
                   BETA
                 </span>
-              </span>
+              </span>{" "}
               <span className="site-header__tagline">{brandTagline}</span>
             </span>
+            <span id={`${menuId}-brand-description`} className="sr-only">{siteNavigationText(brandDescription, locale)}</span>
           </Link>
 
           <nav ref={primaryNavRef} aria-label={bi("주요 메뉴", "Primary navigation")} className="site-header__primary">

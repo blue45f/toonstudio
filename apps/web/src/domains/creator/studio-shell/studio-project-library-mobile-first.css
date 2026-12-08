@@ -12,7 +12,7 @@
 .studio-library-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 0; }
 [data-studio-illustrated-surface="library"] .studio-library-heading { padding: 0; border: 0; }
 [data-studio-illustrated-surface="library"] .studio-library-heading h1 { display: block; font-size: clamp(1.625rem, 2.6vw, 2.125rem); font-weight: 600; letter-spacing: -0.025em; }
-.studio-library-storage-note { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--color-fg-3); font-size: 0.75rem; line-height: 1.5; }
+.studio-library-storage-note { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--color-fg-2); font-size: 0.75rem; line-height: 1.5; }
 .studio-library-storage-note svg { flex: none; }
 .studio-library-heading > div:first-child { min-width: 0; flex: 1 1 200px; }
 .studio-library-heading-title { min-width: 0; }
@@ -38,7 +38,7 @@
 .studio-library-list-options button, .studio-library-mobile-home button { min-height: 44px; }
 
 /* ── 원고 목록 그리드 & 최근 작업 카드 ── */
-.studio-library-workspace { display: grid; min-width: 0; gap: 24px; align-items: start; margin-top: 20px; }
+.studio-library-workspace { display: grid; min-width: 0; gap: 20px; align-items: start; margin-top: 20px; }
 .studio-library-resume {
   position: relative; display: flex; flex-direction: column; height: 100%; min-width: 0; border: 1px solid var(--color-line-strong);
   border-radius: var(--atelier-radius-outer, 14px); overflow: visible; background: var(--color-panel); box-shadow: none;
@@ -105,7 +105,7 @@
 
 .studio-library-project-row-description { display: grid; gap: 4px; min-width: 0; flex: 1; padding-inline-end: 40px; }
 .studio-library-project-row [data-studio-selection-checkbox], .studio-library-project-row form, .studio-library-row-save-attention { position: relative; z-index: 2; }
-.studio-library-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0; color: var(--color-fg-3); font-size: 0.75rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.studio-library-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0; color: var(--color-fg-2); font-size: 0.75rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .studio-library-project-row-description h3 { margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.35; overflow-wrap: anywhere; color: var(--color-fg); }
 .studio-library-row-resume-context { margin: 0; color: var(--color-fg-2); font-size: 0.8125rem; line-height: 1.45; overflow-wrap: anywhere; }
 /* 카드의 유일한 링크. 글자는 조용히 두고, 누르는 면은 카드 전체(::after)다. */
@@ -196,10 +196,65 @@
   .studio-library-workspace .studio-library-compact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .studio-library-resume-cover { height: 204px; }
 }
-@media (min-width: 1200px) {
+@media (min-width: 1280px) {
   .studio-library-workspace .studio-library-compact-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .studio-library-resume-cover { height: 220px; }
 }
+
+/* 통합 검색과 새 작업은 한 줄에, 원고의 보기·찾기는 목록 가까이에 둔다. */
+.studio-library-header-tools { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.studio-library-global-search {
+  display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; gap: 8px;
+  padding: 8px 14px; border: 1px solid var(--color-line); border-radius: 8px;
+  background: var(--color-panel); color: var(--color-fg-2); font-size: 0.875rem; font-weight: 500;
+}
+.studio-library-global-search:hover { border-color: var(--color-line-strong); color: var(--color-fg); background: var(--color-raised); }
+.studio-library-first-actions { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; }
+.studio-library-first-actions > a { min-width: 0; word-break: keep-all; }
+.studio-library-first-actions > [data-studio-library-quick-draw] { padding-inline: 16px; }
+.studio-vivid-first-work h2 { font-size: clamp(1.125rem, 1.8vw, 1.375rem); line-height: 1.4; }
+.studio-library-view-tabs { display: flex; min-width: 0; flex-wrap: wrap; gap: 4px 16px; border-bottom: 1px solid var(--color-line); }
+.studio-library-view-tab {
+  display: inline-flex; min-height: 44px; min-width: 0; align-items: center; gap: 8px; padding: 8px 2px;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--color-fg-2); font-size: 0.875rem; font-weight: 500;
+}
+.studio-library-view-tab:hover { color: var(--color-fg); border-bottom-color: var(--color-line-strong); }
+.studio-library-view-tab-current { border-bottom-color: var(--color-accent); color: var(--color-fg); font-weight: 700; }
+.studio-library-view-count { padding: 1px 6px; border-radius: 5px; background: var(--color-raised); color: var(--color-fg-2); font-size: 0.75rem; }
+.studio-library-search-result-count { margin: 8px 0 0; color: var(--color-fg-2); font-size: 0.8125rem; line-height: 1.5; }
+.studio-library-practice-badge { padding: 1px 6px; border-radius: 4px; background: var(--color-raised); color: var(--color-fg-2); font-size: 0.6875rem; font-weight: 600; }
+.studio-library-workflow-disclosure { min-width: 0; border-block: 1px solid var(--color-line); }
+.studio-library-workflow-disclosure > summary {
+  display: flex; min-height: 76px; min-width: 0; align-items: center; gap: 14px; padding: 14px 4px;
+  cursor: pointer; list-style: none; color: var(--color-fg);
+}
+.studio-library-workflow-disclosure > summary::-webkit-details-marker { display: none; }
+.studio-library-workflow-icon { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 12px; background: var(--color-accent-soft); color: var(--color-fg); }
+.studio-library-workflow-copy { display: grid; min-width: 0; gap: 4px; font-size: 0.9375rem; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+.studio-library-workflow-copy > span:last-child { color: var(--color-fg-2); font-size: 0.8125rem; font-weight: 400; line-height: 1.5; }
+.studio-library-workflow-chevron { flex: none; margin-inline-start: auto; color: var(--color-fg-2); transition: transform 180ms ease; }
+.studio-library-workflow-disclosure[open] .studio-library-workflow-chevron { transform: rotate(180deg); }
+.studio-library-workflow-content { min-width: 0; padding-bottom: 20px; }
+.studio-library-workflow-content > [data-studio-intuitive-workflow-bar] { border: 0; padding: 12px 0; background: transparent; box-shadow: none; }
+.studio-library-workflow-error { display: grid; justify-items: start; gap: 12px; padding: 16px 0; color: var(--color-fg-2); font-size: 0.875rem; line-height: 1.6; }
+.studio-library-workflow-error button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--color-line-strong); border-radius: 8px; color: var(--color-fg); background: var(--color-panel); }
+.studio-library-workflow-loading { padding: 20px 0; color: var(--color-fg-2); font-size: 0.875rem; }
+.studio-library-workflow-loading > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.studio-library-workflow-loading > div > span { min-height: 120px; border-radius: 12px; background: var(--color-raised); }
+@media (max-width: 639px) {
+  .studio-library-header-tools { width: 100%; flex-wrap: nowrap; justify-content: flex-start; }
+  .studio-library-global-search { flex: 1; justify-content: flex-start; }
+  .studio-library-header-tools .studio-library-entry-actions { width: auto; flex: none; }
+  .studio-library-first-actions { justify-content: flex-start; }
+  .studio-library-first-actions > [data-studio-library-quick-draw], .studio-library-first-actions > [data-studio-library-import] { flex: 1; }
+  .studio-library-view-tabs { gap: 4px 12px; }
+  .studio-library-view-tab { gap: 6px; font-size: 0.8125rem; }
+}
+@media (forced-colors: active) {
+  .studio-library-view-tab-current { border-bottom-color: Highlight; color: LinkText; }
+  .studio-library-workflow-icon, .studio-library-view-count, .studio-library-practice-badge { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-studio-illustrated-surface="library"] *, [data-studio-illustrated-surface="library"] *::before, [data-studio-illustrated-surface="library"] *::after { animation: none !important; transition: none !important; }
 }

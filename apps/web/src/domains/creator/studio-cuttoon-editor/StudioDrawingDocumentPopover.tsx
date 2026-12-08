@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Clock3, Save, X } from "lucide-react";
 import { useContext, useId, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
 
@@ -12,8 +12,9 @@ import { StudioRowPopoverPortal } from "./StudioDrawingOptionsRowControls";
 import { studioRowPopoverAnchor, useStudioRowPopoverDismiss } from "./use-studio-row-popover";
 import type { StudioRowPopoverAnchor } from "./use-studio-row-popover";
 import { useStudioDrawingSaveDot } from "./use-studio-drawing-save-dot";
-import type { StudioDrawingSaveDotState } from "./use-studio-drawing-save-dot";
+import { StudioDrawingDocumentIdentity, StudioDrawingSaveDot } from "./StudioDrawingDocumentIdentity";
 
+export { StudioDrawingSaveDot } from "./StudioDrawingDocumentIdentity";
 export type { StudioDrawingSaveDotState } from "./use-studio-drawing-save-dot";
 
 export type StudioDrawingDocumentPopoverSession = Pick<StudioCuttoonEditorViewSession,
@@ -27,52 +28,38 @@ export interface StudioDrawingDocumentStageAction {
   readonly label: string;
   readonly pressed?: boolean;
   readonly disabled?: boolean;
+  readonly unavailableReason?: string;
   readonly run: (trigger: HTMLElement) => void;
 }
 
-/** 모양으로 상태를 구분하는 저장 점(찬 점·굵은 고리·가는 고리·경고 삼각형). 상태 문장은 둘레의 접근 이름이 읽는다. */
-export function StudioDrawingSaveDot({ dot }: { readonly dot: StudioDrawingSaveDotState }) {
-  return (
-    <span className="studio-drawing-save-dot" data-state={dot} aria-hidden="true">
-      {dot === "problem" ? <AlertTriangle size={12} strokeWidth={2.25} /> : null}
-    </span>
-  );
-}
-
-/**
- * 원고 정보 내용(이름 바꾸기 · 저장 상태 · 지금 저장 · 저장 기록 · 작업 단계 · 화면 구성).
- * 껍데기(데스크톱 팝오버·폰 반높이 시트)는 바깥에서 고르고, 닫기는 `onDone`으로 받는다.
- */
+/** 데스크톱 메뉴와 모바일 시트에서 같은 원고·저장 상태·작업 명령을 제공한다. */
 export function StudioDrawingDocumentPanelBody({ session: s, stages, stagesLabel, onTroubleshoot, densityFallback, triggerRef, onDone, extraItems = [], showDensity = true }: {
   readonly session: StudioDrawingDocumentPopoverSession;
   readonly stages: readonly StudioDrawingDocumentStageAction[];
-  /** 단계 묶음 이름. 기본은 "작업 단계". */
   readonly stagesLabel?: string;
   readonly onTroubleshoot: (trigger: HTMLElement) => void;
-  /** 밀도 설정기가 세션에 없을 때 메뉴의 같은 명령(집중·전체)으로 바꾼다. */
   readonly densityFallback?: Partial<Record<StudioUiDensityMode, () => void>>;
-  /** 명령을 실행할 때 넘길 원래 트리거(제목 단추). */
   readonly triggerRef: RefObject<HTMLElement | null>;
-  /** 껍데기를 닫는다. `focusTrigger`가 참이면 제목 단추로 초점을 돌린다. */
   readonly onDone: (focusTrigger?: boolean) => void;
-  /** 저장 기록 다음에 붙는 추가 명령(폰의 파일로 저장 등). */
   readonly extraItems?: readonly StudioDrawingDocumentStageAction[];
   readonly showDensity?: boolean;
 }) {
   const bt = useBilingual("studio.drawingClarity");
   const layout = useContext(StudioDocumentLayoutContext);
-  const { dot, dotLabel } = useStudioDrawingSaveDot(s);
-  // 열 때마다 새로 마운트되므로 입력칸은 지금 제목에서 시작한다.
+  const { dot, dotLabel, detail, canSave, lastSavedAtMs } = useStudioDrawingSaveDot(s);
   const [draft, setDraft] = useState(s.title);
   const [nameError, setNameError] = useState(false);
-  const nameId = useId(), errorId = useId(), statusId = useId();
+  const nameId = useId(), errorId = useId(), statusId = useId(), detailId = useId();
+  const savedDate = lastSavedAtMs === null ? null : new Date(lastSavedAtMs);
+  const validSavedDate = savedDate && Number.isFinite(savedDate.getTime()) ? savedDate : null;
+  const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/iu.test(navigator.platform || navigator.userAgent);
   const rename = (event: FormEvent) => {
     event.preventDefault();
     const next = draft.trim();
     if (!next) { setNameError(true); return; }
     if (next !== s.title.trim()) {
       s.studioInspectorAsideHandlers.setTitle(next);
-      // 작품 목록의 이름도 같이 바꾼다. 목록에 없는 초안·예제 원고는 원고 제목만 바뀐다.
+      // 목록에 없는 초안·예제는 원고 이름만 바뀐다.
       if (typeof window !== "undefined" && layout?.projectId) {
         try { renameStudioProject(window.localStorage, layout.projectId, next, { target: window }); } catch { /* 목록에 없는 작품 */ }
         if (layout.documentId) {
@@ -92,14 +79,46 @@ export function StudioDrawingDocumentPanelBody({ session: s, stages, stagesLabel
     const run = setDensity ? () => setDensity(mode) : densityFallback?.[mode];
     return run ? [{ mode, label, run }] : [];
   });
-  const item = (id: string, label: string, run: (trigger: HTMLElement) => void, keycap?: string, disabled?: boolean) => (
+  const item = (id: string, label: string, run: (trigger: HTMLElement) => void, disabled?: boolean, reason?: string) => (
     <button key={id} type="button" className="studio-drawing-row-popover-item" data-studio-document-popover-item={id} disabled={disabled}
+      title={disabled ? reason : undefined}
       onClick={(event) => { const trigger = triggerRef.current ?? event.currentTarget; onDone(); run(trigger); }}>
-      <span>{label}</span>{keycap ? <kbd aria-hidden="true">{keycap}</kbd> : null}
+      <span>{label}</span>
     </button>
   );
   return (
     <>
+      <section className="studio-drawing-document-save" data-state={dot} aria-labelledby={statusId} aria-busy={s.saving || undefined}>
+        <p id={statusId} className="studio-drawing-document-status" data-state={dot}>
+          <StudioDrawingSaveDot dot={dot} />
+          <strong>{dotLabel}</strong>
+        </p>
+        <p id={detailId} className="studio-drawing-document-detail">{detail}</p>
+        {validSavedDate ? (
+          <p className="studio-drawing-document-saved-time">
+            <Clock3 size={13} aria-hidden="true" />
+            <span>{bt("마지막 기기 저장", "Last device save")}</span>
+            <time dateTime={validSavedDate.toISOString()}>
+              {new Intl.DateTimeFormat(bt("ko-KR", "en-US"), { hour: "numeric", minute: "2-digit" }).format(validSavedDate)}
+            </time>
+          </p>
+        ) : null}
+        <div className="studio-drawing-document-save-actions">
+          <button type="button" className="studio-drawing-document-save-now" data-studio-document-popover-item="save-now"
+            disabled={!canSave} aria-describedby={detailId} title={!canSave ? detail : undefined}
+            onClick={() => { onDone(); void s.studioMenubarContentHandlers.handleSave("draft"); }}>
+            <Save size={16} aria-hidden="true" />
+            <span>{bt("지금 저장", "Save now")}</span>
+            <kbd aria-hidden="true">{isMac ? "⌘S" : "Ctrl S"}</kbd>
+          </button>
+          <button type="button" className="studio-drawing-document-history" data-studio-document-popover-item="save-history"
+            onClick={() => { onDone(); s.setHistoryPanelOpen(true); }}>
+            <Clock3 size={16} aria-hidden="true" /><span>{bt("저장 기록", "Save history")}</span>
+          </button>
+        </div>
+        {extraItems.map((extra) => item(extra.id, extra.label, extra.run, extra.disabled, extra.unavailableReason))}
+        {dot === "problem" ? item("troubleshoot", bt("저장·화면 문제 해결", "Fix save and display problems"), onTroubleshoot) : null}
+      </section>
       <form className="studio-drawing-document-name" onSubmit={rename} noValidate>
         <label htmlFor={nameId}>{bt("작품 이름", "Title")}</label>
         <div className="studio-drawing-document-name-row">
@@ -117,24 +136,21 @@ export function StudioDrawingDocumentPanelBody({ session: s, stages, stagesLabel
         </div>
         {nameError ? <p id={errorId} role="alert" className="studio-drawing-document-name-error">{bt("이름을 입력하세요", "Enter a title")}</p> : null}
       </form>
-      <p id={statusId} className="studio-drawing-document-status" data-state={dot}>
-        <StudioDrawingSaveDot dot={dot} />
-        <span>{dotLabel}</span>
-      </p>
-      {item("save-now", bt("지금 저장", "Save now"), () => { void s.studioMenubarContentHandlers.handleSave("draft"); }, "⌘S")}
-      {item("save-history", bt("저장 기록", "Save history"), () => s.setHistoryPanelOpen(true))}
-      {extraItems.map((extra) => item(extra.id, extra.label, extra.run, undefined, extra.disabled))}
-      {dot === "problem" ? item("troubleshoot", bt("저장·화면 문제 해결", "Fix save and display problems"), onTroubleshoot) : null}
-      <div role="group" aria-label={stagesLabel ?? bt("작업 단계", "Work stages")} className="studio-drawing-document-section" data-studio-document-stages="true">
-        <p aria-hidden="true">{stagesLabel ?? bt("작업 단계", "Work stages")}</p>
-        {stages.map((stage) => (
-          <button key={stage.id} type="button" className="studio-drawing-row-popover-item" data-studio-workflow-stage={stage.id}
-            aria-pressed={stage.pressed} disabled={stage.disabled}
-            onClick={() => { const trigger = triggerRef.current; onDone(false); if (trigger) stage.run(trigger); }}>
-            <span>{stage.label}</span>
-          </button>
-        ))}
-      </div>
+      {stages.length > 0 ? (
+        <div role="group" aria-label={stagesLabel ?? bt("작업 단계", "Work stages")} className="studio-drawing-document-section" data-studio-document-stages="true">
+          <p aria-hidden="true">{stagesLabel ?? bt("작업 단계", "Work stages")}</p>
+          <div className="studio-drawing-document-stages">
+            {stages.map((stage) => (
+              <button key={stage.id} type="button" className="studio-drawing-row-popover-item" data-studio-workflow-stage={stage.id}
+                aria-pressed={stage.pressed} disabled={stage.disabled}
+                title={stage.disabled ? stage.unavailableReason ?? bt("현재 작업에서는 사용할 수 없어요", "Unavailable for the current task") : undefined}
+                onClick={() => { const trigger = triggerRef.current; onDone(false); if (trigger) stage.run(trigger); }}>
+                <span>{stage.label}</span>{stage.pressed ? <Check size={15} aria-hidden="true" /> : null}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {densities.length > 1 ? (
         <div role="group" aria-label={bt("화면 구성", "Layout")} className="studio-drawing-document-section" data-studio-document-density="true">
           <p aria-hidden="true">{bt("화면 구성", "Layout")}</p>
@@ -142,29 +158,30 @@ export function StudioDrawingDocumentPanelBody({ session: s, stages, stagesLabel
             {densities.map(({ mode, label, run }) => (
               <button key={mode} type="button" aria-pressed={density === mode} data-studio-density-option={mode}
                 onClick={() => { onDone(); run(); }}>
-                {label}
+                {density === mode ? <Check size={14} aria-hidden="true" /> : null}{label}
               </button>
             ))}
           </div>
+          <p className="studio-drawing-document-density-hint">
+            {density === "focus" ? bt("원고에 집중하고, 필요한 도구만 다시 열어요.", "Focus on your draft and reopen tools as needed.")
+              : density === "full" ? bt("전문 도구와 작업 단계를 함께 펼쳐 둬요.", "Keep professional tools and workflow stages in view.")
+                : bt("기본 도구부터 시작하고, 더 필요할 때 펼쳐요.", "Start with the essentials and reveal more as needed.")}
+          </p>
         </div>
       ) : null}
     </>
   );
 }
 
-/**
- * 행1 `제목·저장 점 ⌄`. 누르면 이름 바꾸기 · 저장 상태 · 지금 저장 · 저장 기록 · 작업 단계 · 화면 구성을 한 곳에 연다.
- * 저장 권위는 그대로 쓴다(지금 저장 = 메뉴의 초안 저장, 이름 = 원고 제목 설정기 + 작품 목록 이름).
- */
+/** 제목과 저장 상태를 한 버튼에 모아 캔버스 면적을 유지한다. */
 export function StudioDrawingDocumentPopover({ session: s, stages, onTroubleshoot, densityFallback }: {
   readonly session: StudioDrawingDocumentPopoverSession;
   readonly stages: readonly StudioDrawingDocumentStageAction[];
   readonly onTroubleshoot: (trigger: HTMLElement) => void;
-  /** 밀도 설정기가 세션에 없을 때 메뉴의 같은 명령(집중·전체)으로 바꾼다. */
   readonly densityFallback?: Partial<Record<StudioUiDensityMode, () => void>>;
 }) {
   const bt = useBilingual("studio.drawingClarity");
-  const { dot, dotLabel } = useStudioDrawingSaveDot(s);
+  const { dot, dotLabel, summary } = useStudioDrawingSaveDot(s);
   const [anchor, setAnchor] = useState<StudioRowPopoverAnchor | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -173,6 +190,8 @@ export function StudioDrawingDocumentPopover({ session: s, stages, onTroubleshoo
   const close = () => { setAnchor(null); };
   useStudioRowPopoverDismiss(open, close, [triggerRef, panelRef], () => triggerRef.current);
   const title = s.title.trim() || bt("제목 없는 원고", "Untitled draft");
+  const pageLabel = s.studioMenubarActivePageLabel.trim() && s.studioMenubarActivePageLabel.trim() !== s.title.trim()
+    ? s.studioMenubarActivePageLabel : `${bt("페이지", "Page")} ${s.activePageIndex + 1}`;
   const finish = (focusTrigger = true) => {
     close();
     if (focusTrigger) triggerRef.current?.focus({ preventScroll: true });
@@ -187,16 +206,18 @@ export function StudioDrawingDocumentPopover({ session: s, stages, onTroubleshoo
         data-studio-save-dot-state={dot}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={`${title} · ${dotLabel} · ${bt("문서 메뉴", "Document menu")}`}
+        aria-labelledby={`${panelId}-action ${panelId}-identity`}
+        aria-describedby={summary !== dotLabel ? `${panelId}-status-detail` : undefined}
         onClick={(event) => {
           const trigger = event.currentTarget;
           setAnchor((current) => (current ? null : studioRowPopoverAnchor(trigger)));
         }}
       >
-        <span className="studio-drawing-document-trigger-title">{title}</span>
-        <StudioDrawingSaveDot dot={dot} />
-        <ChevronDown size={14} aria-hidden />
+        <span id={`${panelId}-action`} className="sr-only">{bt("문서 메뉴:", "Document menu:")}</span>
+        <StudioDrawingDocumentIdentity id={`${panelId}-identity`} title={title} dot={dot} summary={summary} />
+        <ChevronDown size={14} aria-hidden="true" />
       </button>
+      {summary !== dotLabel ? <span id={`${panelId}-status-detail`} className="sr-only">{dotLabel}</span> : null}
       {open ? (
         <StudioRowPopoverPortal panelRef={panelRef}><div
           ref={panelRef}
@@ -205,8 +226,14 @@ export function StudioDrawingDocumentPopover({ session: s, stages, onTroubleshoo
           aria-label={bt("문서", "Document")}
           className="studio-drawing-row-popover studio-drawing-document-popover"
           data-studio-document-popover="true"
-          style={{ left: anchor.left, top: anchor.top }}
+          style={{ left: anchor.left, top: anchor.top, maxHeight: `calc(100dvh - ${anchor.top}px - 8px)` }}
         >
+          <header className="studio-drawing-document-heading">
+            <div><strong>{bt("원고 정보", "Draft info")}</strong><span title={pageLabel}>{pageLabel}</span></div>
+            <button type="button" aria-label={bt("원고 정보 닫기", "Close draft info")} onClick={() => finish()}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          </header>
           <StudioDrawingDocumentPanelBody session={s} stages={stages} onTroubleshoot={onTroubleshoot} densityFallback={densityFallback}
             triggerRef={triggerRef} onDone={finish} />
         </div></StudioRowPopoverPortal>

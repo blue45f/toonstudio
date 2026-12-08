@@ -454,7 +454,7 @@ function EditorStatusHarness({ editor = true }: { readonly editor?: boolean }) {
 describe("편집기에서 저장·연결 상태 한곳으로 이동", () => {
   it("닫힌 패널에서는 한 번 알리고, 같은 버튼을 열면 원문·재확인·상태 페이지를 제공한다", () => {
     render(<EditorStatusHarness />);
-    const trigger = screen.getByRole("button", { name: "저장 상태 열기: 아직 저장 기록 없음" });
+    const trigger = screen.getByRole("button", { name: /^저장 상태 열기: 아직 저장 기록 없음 온라인 기능 확인 필요/u });
     const summary = screen.getByRole("status");
     expect(trigger.contains(summary)).toBe(true);
     expect(summary.textContent).toContain("온라인 기능 확인 필요");
@@ -486,7 +486,7 @@ describe("편집기에서 저장·연결 상태 한곳으로 이동", () => {
     mocks.state = { ...mocks.state, status: "available", recoveredAt: Date.now() };
     view.rerender(<EditorStatusHarness />);
     expect(screen.getByRole("status").textContent).toContain("온라인 기능 복구");
-    expect(screen.getByRole("button", { name: "저장 상태 열기: 아직 저장 기록 없음" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^저장 상태 열기: 아직 저장 기록 없음 온라인 기능 복구/u })).toBeTruthy();
     expect(screen.queryByText("이 기기에 저장됨")).toBeNull();
   });
 

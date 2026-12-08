@@ -219,15 +219,27 @@ describe("StudioIntuitiveWorkflowBar", () => {
     expect(img?.style.display).toBe("none");
   });
 
-  it("is wired visibly into /studio (StudioProjectLibraryPage) on active view and hides on archive view", () => {
+  it("원고를 먼저 보여 주고 제작 도구는 요청할 때 펼치며 보관함에서는 표시하지 않는다", async () => {
     const activeView = render(
       <MemoryRouter initialEntries={["/studio"]}>
         <StudioProjectLibraryPage />
       </MemoryRouter>,
     );
-    const bar = activeView.container.querySelector('[data-studio-intuitive-workflow-bar="true"]');
-    expect(bar).not.toBeNull();
-    expect(within(bar as HTMLElement).getByRole("button", { name: "처음 시작" })).toBeTruthy();
+    expect(activeView.container.querySelector('[data-studio-intuitive-workflow-bar="true"]')).toBeNull();
+    const drawer = activeView.container.querySelector<HTMLDetailsElement>('[data-studio-library-workflow-drawer="true"]');
+    const projects = activeView.container.querySelector('[data-studio-project-grid="active"]');
+    expect(drawer?.open).toBe(false);
+    if (!drawer || !projects) throw new Error("원고 목록과 제작 도구 서랍이 필요합니다.");
+    expect(projects.compareDocumentPosition(drawer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const specialtyLaunch = activeView.container.querySelector('[data-studio-specialty-quick-launch="true"]');
+    const personalStyle = activeView.container.querySelector<HTMLDetailsElement>('[data-studio-personal-style-drawer="true"]');
+    if (!specialtyLaunch || !personalStyle) throw new Error("전문 작업실과 화풍 도구의 진입점이 필요합니다.");
+    expect(projects.compareDocumentPosition(specialtyLaunch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(projects.compareDocumentPosition(personalStyle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(personalStyle.open).toBe(false);
+    fireEvent.click(screen.getByText("제작 도구 둘러보기"));
+    const bar = await screen.findByRole("region", { name: "전 공정 한눈에 시작하기" });
+    expect(within(bar).getByRole("button", { name: "처음 시작" })).toBeTruthy();
     expect(within(bar as HTMLElement).getByRole("button", { name: "빠른 제작" })).toBeTruthy();
     expect(within(bar as HTMLElement).getByRole("button", { name: "전문가" })).toBeTruthy();
     activeView.unmount();

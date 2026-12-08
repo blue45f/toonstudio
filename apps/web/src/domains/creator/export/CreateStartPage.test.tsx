@@ -255,7 +255,10 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect(within(guide).getByRole("heading", { name: "그림부터 시작" })).toBeTruthy();
     expect(within(guide).getAllByRole("link")).toHaveLength(1);
     expect(within(guide).getAllByRole("button")).toHaveLength(1);
-    expect(screen.getByTestId("create-rea-story-pipeline")).toBeTruthy();
+    expect(screen.queryByTestId("create-rea-story-pipeline")).toBeNull();
+    expect(screen.queryByTestId("create-start-genre-starters")).toBeNull();
+    fireEvent.click(within(screen.getByTestId("create-workflow-disclosure")).getByText("장르 프리셋과 제작 순서 보기"));
+    expect(await screen.findByTestId("create-rea-story-pipeline")).toBeTruthy();
     expect(screen.getByTestId("create-start-genre-starters")).toBeTruthy();
     expect(within(guide).getByRole("link", { name: "이야기 시작하기" }).getAttribute("href")).toBe("/create?intent=my-story");
     expect(within(guide).getByRole("button", { name: "바로 그리기" })).toBeTruthy();
@@ -267,6 +270,26 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect(screen.getByRole("link", { name: "템플릿 고르기" }).getAttribute("href")).toBe("/studio/templates");
     expect(screen.getByRole("link", { name: "파일 가져오기" }).getAttribute("href")).toBe("/studio/import");
     expect(screen.queryByText(/가입 없이 이 기기에 자동 저장/)).toBeNull();
+  });
+
+  it("최근 원고를 새 작업보다 먼저 보여 주고 무거운 시연은 열기 전까지 시작하지 않는다", async () => {
+    seedTwoProjects();
+    const { container } = renderStartSheet("/create");
+    const recent = await screen.findByRole("link", { name: "최근 작품 이어서 작업" });
+    const choices = screen.getByTestId("create-start-persona-guide");
+    expect(recent.compareDocumentPosition(choices) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("studio-interactive-motion-stage")).toBeNull();
+    expect(screen.queryByTestId("create-rea-story-pipeline")).toBeNull();
+    expect(screen.getByRole("link", { name: "내 작업" }).getAttribute("href")).toBe("/studio");
+    const learning = container.querySelector(".create-start-learning");
+    expect(learning).not.toBeNull();
+    const disclosures = Array.from(learning?.querySelectorAll("details") ?? []);
+    expect(disclosures.map((disclosure) => disclosure.dataset.testid)).toEqual([
+      "create-workflow-disclosure", "create-motion-disclosure", "create-conti-rhythm-disclosure",
+    ]);
+    expect(disclosures.every((disclosure) => !disclosure.open)).toBe(true);
+    expect(screen.getByText("장르 프리셋과 제작 순서 보기")).toBeTruthy();
+    expect(learning?.querySelector(".create-start-learning-body")).toBeNull();
   });
 
   it("한 줄 콘티는 처음 펼칠 때 불러오고 다시 접어도 작성 중인 아이디어를 유지한다", async () => {

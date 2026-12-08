@@ -134,13 +134,16 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     const createCss = stripComments(readRepo("apps/web/src/domains/creator/studio-shell/create-start-mobile-first.css"));
 
     expect(createPage.split("\n").length).toBeLessThanOrEqual(780);
-    // 모션 스테이지가 3개 작업용 <details> 아래로 배치된다.
-    expect(createPage.indexOf('data-testid="create-workflow-disclosure"')).toBeLessThan(
-      createPage.indexOf("<LazyStudioInteractiveMotionStage"),
-    );
+    // 선택 학습 도구는 새 원고·자료 가져오기·콘티 초안 등 제작 행동 뒤에 놓인다.
+    const learningToolsPosition = createPage.indexOf("<CreateStartLearningTools");
+    expect(learningToolsPosition).toBeGreaterThan(-1);
+    for (const testId of ["create-start-persona-guide", "create-atelier-disclosure", "create-ai-blueprint-disclosure"]) {
+      const primaryPosition = createPage.indexOf(`data-testid="${testId}"`);
+      expect(primaryPosition).toBeGreaterThan(-1);
+      expect(primaryPosition).toBeLessThan(learningToolsPosition);
+    }
     expect(createPage).toContain("4 규격 · 5 도구");
     expect(createPage).toContain("1줄 → 콘티");
-    expect(createPage).toContain("4단계 흐름");
     expect(grandAtelier).not.toMatch(/data-testid="create-pro-tools-disclosure"\s+className="[^"]*rounded-xl border border-line bg-panel/u);
     expect(createCss).toMatch(/\.create-start-choice-story\s+\.create-start-choice-action\s*\{[^}]*border-color:\s*var\(--color-line-strong\)/u);
   });

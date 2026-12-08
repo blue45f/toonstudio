@@ -62,3 +62,78 @@
     animation: none;
   }
 }
+
+/* 검색어와 결과가 먼저 읽히도록 폭과 스크롤의 소유자를 고정한다. */
+.command-palette-surface {
+  isolation: isolate;
+}
+
+.command-palette-tabs {
+  scrollbar-width: thin;
+}
+
+.command-palette-preview > div {
+  height: auto;
+  min-height: 100%;
+  gap: 1.25rem;
+}
+
+.command-palette-results [cmdk-group-heading] {
+  position: sticky;
+  top: -0.5rem;
+  z-index: 1;
+  padding-block: 0.35rem;
+  background: var(--color-panel);
+}
+
+.command-palette-results [cmdk-item] {
+  scroll-margin-block: 3rem;
+}
+
+.command-palette-notice,
+.command-palette-empty {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+  .command-palette-positioner {
+    padding-block-start: max(0.75rem, env(safe-area-inset-top));
+    padding-block-end: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .command-palette-results [cmdk-group-heading] {
+    font-size: 0.75rem;
+  }
+}
+
+/* 가로 기기와 화면 키보드에서도 검색창·닫기·결과에 계속 닿게 한다. */
+@media (max-height: 600px) {
+  .command-palette-positioner {
+    padding-block: 0.5rem;
+  }
+
+  .command-palette-positioner .command-palette-surface {
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .command-palette-surface .command-palette-results {
+    height: 46dvh;
+    min-height: 0;
+  }
+
+  .command-palette-footer {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .command-palette-tabs [aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .command-palette-results [cmdk-item][data-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

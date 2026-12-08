@@ -1,5 +1,5 @@
 // 작품 시작 시트(/create) — 작품을 시작하는 유일한 정문(S2-6).
-import { ArrowLeft, ArrowRight, BookHeart, BookOpen, ChevronDown, FileUp, LayoutTemplate, MessageSquareText, Ruler, SwatchBook, Wand2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookHeart, ChevronDown, FileUp, LayoutTemplate, MessageSquareText, Ruler, SwatchBook, Wand2 } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 
@@ -32,7 +32,7 @@ import { CreateStartGrandAtelierSection } from "./studio-shell/CreateStartGrandA
 import { CREATE_START_CHOICE_ICON_CLASS, CreateStartLanesSection } from "./studio-shell/CreateStartLanesSection";
 import { CreateStartContinueSection } from "./studio-shell/guided-flow/CreateStartContinueSection";
 import { StudioQuickStart } from "./studio-shell/StudioQuickStart";
-import { StudioStageHandoffBar } from "./studio-shell/StudioStageHandoffBar";
+import { CreateStartLearningTools } from "./studio-shell/CreateStartLearningTools";
 
 /** 질문형 인터뷰는 "내 이야기"를 고른 사람만 쓰므로 시작 시트 본문과 분리해 늦게 불러온다. */
 const MyStoryStartFlow = lazyRetry(
@@ -50,34 +50,6 @@ const AiQuickBlueprintComposer = lazyRetry(
 const LazyStudioPersonalStyleQuickHub = lazyRetry(
   () => import("./ai/StudioPersonalStyleQuickHub").then((m) => ({ default: m.StudioPersonalStyleQuickHub })),
   "StudioPersonalStyleQuickHub",
-);
-
-/** 3D 디오라마 + Remotion 실시간 공정 모션 스테이지는 지연 청크로 분리한다. */
-const LazyStudioInteractiveMotionStage = lazyRetry(
-  () => import("./studio-shell/StudioInteractiveMotionStage").then((module) => ({ default: module.StudioInteractiveMotionStage })),
-  "StudioInteractiveMotionStage",
-);
-
-/** 콘티 구도·감정 곡선·스크롤 호흡 시각화는 펼칠 때만 지연 청크로 로드한다. */
-const LazyCreateStartContiRhythmPreview = lazyRetry(
-  () =>
-    Promise.all([
-      import("./ai-quick-blueprint/ProContiRhythmVisualizer"),
-      import("./ai-quick-blueprint/ai-quick-blueprint-engine"),
-      import("./ai-quick-blueprint/ai-quick-blueprint-diagnostics"),
-    ]).then(([vizMod, engineMod, diagMod]) => ({
-      default: function CreateStartContiRhythmPreview({ locale }: { readonly locale: "ko" | "en" }) {
-        const sample = engineMod.buildAiQuickBlueprint({
-          idea: locale === "ko" ? "비 오는 옥상에서 만난 내일의 예고장" : "A courier finds tomorrow's message on a rainy rooftop",
-          formatId: "webtoon-6",
-          toneId: "mystery",
-          locale,
-        });
-        const audit = diagMod.analyzeBlueprintScrollConti(sample);
-        return <vizMod.ProContiRhythmVisualizer cuts={sample.cuts} audit={audit} locale={locale} compact />;
-      },
-    })),
-  "CreateStartContiRhythmPreview",
 );
 
 /** 갤러리 보기 조건 키 — 하나라도 있으면 갤러리 주소로 본다. */
@@ -273,7 +245,10 @@ export function CreateStartPage() {
 
   return (
     <Container size="wide" className="create-start-page py-6 sm:py-10">
-      <header className="create-start-heading" data-ink-enter="rise">
+      <header className="create-start-heading" data-ink-enter="rise" data-view={activeSection}>
+        {activeSection === "all" ? <Link href="/studio" className="create-start-library-link">
+          <ArrowLeft size={16} aria-hidden="true" />{bt("내 작업", "My work")}
+        </Link> : null}
         {activeSection !== "all" ? (
           <Link href={sectionHref("all")} className="create-start-back">
             <ArrowLeft size={16} strokeWidth={1.6} aria-hidden />{bt("작품 시작으로 돌아가기", "Back to start")}
@@ -292,6 +267,19 @@ export function CreateStartPage() {
 
       {activeSection === "all" ? (
         <>
+            {recentWorkError || (recentProject && recentTarget) ? (
+            <section className="create-start-recent create-start-recent-priority ink-frame" aria-label={bt("최근 작업", "Recent work")}>
+              {recentWorkError ?? (recentProject && recentTarget ? (
+                <Link href={recentTarget.href} className="create-start-recent-link ink-arrow"
+                  aria-label={bt(`${recentProject.title} 이어서 작업`, `Continue ${recentProject.title}`)}>
+                  <RecentWorkThumbnail key={`${recentProject.id}:${recentProject.thumbnailUrl ?? ""}`} project={recentProject} />
+                  <span className="create-start-recent-copy"><small>{bt("작업하던 작품", "Recent manuscript")}</small><strong>{recentProject.title}</strong></span>
+                  <span className="create-start-recent-action">{bt("이어서 작업", "Continue")}<ArrowRight size={15} strokeWidth={1.6} aria-hidden /></span>
+                </Link>
+              ) : null)}
+            </section>
+            ) : null}
+
           <section className="create-start-choice-grid" data-testid="create-start-persona-guide"
             aria-label={bt("작품을 시작하는 두 가지 방법", "Two ways to start a work")}>
             {/* 주 행동은 "바로 그리기" 하나: 그림 카드가 먼저(폰에서 위) 오고 채운 강조를 갖는다. 이야기는 외곽선 보조. */}
@@ -334,21 +322,7 @@ export function CreateStartPage() {
             </article>
           </section>
 
-          {/* 작품이 없을 때는 '최근 작업' 칸을 그리지 않는다(빈 서재로 보내는 행 대신 위의 두 시작 카드가 첫 행동). */}
-          <div className="create-start-quick-grid" data-has-recent={recentWorkError || (recentProject && recentTarget) ? "true" : "false"}>
-            {recentWorkError || (recentProject && recentTarget) ? (
-            <section className="create-start-recent ink-frame" aria-label={bt("최근 작업", "Recent work")}>
-              {recentWorkError ?? (recentProject && recentTarget ? (
-                <Link href={recentTarget.href} className="create-start-recent-link ink-arrow"
-                  aria-label={bt(`${recentProject.title} 이어서 작업`, `Continue ${recentProject.title}`)}>
-                  <RecentWorkThumbnail key={`${recentProject.id}:${recentProject.thumbnailUrl ?? ""}`} project={recentProject} />
-                  <span className="create-start-recent-copy"><small>{bt("작업하던 작품", "Recent manuscript")}</small><strong>{recentProject.title}</strong></span>
-                  <span className="create-start-recent-action">{bt("이어서 작업", "Continue")}<ArrowRight size={15} strokeWidth={1.6} aria-hidden /></span>
-                </Link>
-              ) : null)}
-            </section>
-            ) : null}
-
+          <div className="create-start-quick-grid" data-has-recent="false">
             <nav className="create-start-secondary" aria-label={bt("다른 자료로 시작하기", "Start with existing materials")}>
               <Link href="/studio/templates" className="ink-frame ink-arrow">
                 <span className="create-start-secondary-label">
@@ -518,65 +492,10 @@ export function CreateStartPage() {
       ) : null}
 
       {activeSection === "all" ? (
-        <>
-          <details
-            data-testid="create-workflow-disclosure"
-            data-spectrum-domain="collab"
-            className="create-start-disclosure group/workflow-more mt-3 rounded-xl border border-line bg-panel"
-          >
-            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-              <span className="flex min-w-0 items-center gap-3 [word-break:keep-all]">
-                <span className="create-start-disclosure-icon" aria-hidden="true">
-                  <BookOpen size={18} strokeWidth={1.6} aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-semibold text-fg">{bt("장르 프리셋과 제작 순서 보기", "Genre presets and production steps")}</span>
-                  <span className="mt-0.5 block text-xs text-fg-3">{bt("로맨스·판타지·학원물 설정과 한 화를 끝내는 순서", "Romance, fantasy and school settings, and the steps to finish an episode")}</span>
-                </span>
-              </span>
-              <span className="flex shrink-0 items-center gap-2">
-                <span className="create-start-disclosure-badge">{bt("4단계 흐름", "4-step flow")}</span>
-                <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/workflow-more:rotate-180 motion-reduce:transition-none" />
-              </span>
-            </summary>
-            <div className="space-y-6 border-t border-line p-4 sm:p-5">
-              <GuidedGenreStarterCards className="mt-0" />
-              {renderStoryPipelineSection("mt-0", true)}
-            </div>
-          </details>
-
-          <Suspense fallback={null}>
-            <LazyStudioInteractiveMotionStage
-              locale={locale.startsWith("ko") ? "ko" : "en"}
-              className="mt-6"
-            />
-          </Suspense>
-
-          <details
-            data-testid="create-conti-rhythm-disclosure"
-            data-spectrum-domain="character"
-            className="create-start-disclosure mt-3 rounded-xl border border-line bg-panel"
-          >
-            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0 [word-break:keep-all]">
-                <span className="block font-semibold text-fg">
-                  {bt("콘티 구도 실루엣 · 감정 곡선 · 스크롤 호흡 미리보기", "Preview panel framing, emotion curve & scroll breathing")}
-                </span>
-                <span className="mt-0.5 block text-xs text-fg-3">
-                  {bt("컷별 앵글, 긴장도 곡선, 말풍선 밀도를 시각화합니다", "Inspect camera silhouettes, tension curve, and dialogue spacing")}
-                </span>
-              </span>
-              <ChevronDown size={18} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3" />
-            </summary>
-            <div className="border-t border-line p-4 sm:p-5">
-              <Suspense fallback={<LoadingState variant="skeleton" label={bt("콘티 시각화를 불러오는 중이에요", "Loading conti visualizer")} />}>
-                <LazyCreateStartContiRhythmPreview locale={locale.startsWith("ko") ? "ko" : "en"} />
-              </Suspense>
-            </div>
-          </details>
-
-          <StudioStageHandoffBar currentStageId="plan-conti" compact className="mt-4" />
-        </>
+        <CreateStartLearningTools locale={locale.startsWith("ko") ? "ko" : "en"}>
+          <GuidedGenreStarterCards className="mt-0" />
+          {renderStoryPipelineSection("mt-6", true)}
+        </CreateStartLearningTools>
       ) : null}
 
       {activeSection === "all" ? <nav aria-label={bt("다른 시작 화면", "More start pages")}
