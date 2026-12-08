@@ -1,0 +1,29 @@
+1
+00:00:00,000 --> 00:00:03,000
+Your webtoon workflow,
+from planning to review.
+
+2
+00:00:03,000 --> 00:00:08,000
+Plan your story.
+Worlds, characters, and scenes.
+
+3
+00:00:08,000 --> 00:00:14,000
+Draw on your canvas.
+Keep brushes and layers close.
+
+4
+00:00:14,000 --> 00:00:20,000
+Explore your 3D workspace.
+Characters, poses, and backgrounds.
+
+5
+00:00:20,000 --> 00:00:26,000
+Review your project's progress.
+Updates and feedback in one place.
+
+6
+00:00:26,000 --> 00:00:30,000
+Explore ToonStudio beta.
+toonstudio.cloud/product-tour
