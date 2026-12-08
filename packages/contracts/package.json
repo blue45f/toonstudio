@@ -596,6 +596,11 @@
       "types": "./src/scenario-node-pipeline.ts",
       "import": "./src/scenario-node-pipeline.ts",
       "default": "./src/scenario-node-pipeline.ts"
+    },
+    "./community-participation": {
+      "types": "./src/community-participation.ts",
+      "import": "./src/community-participation.ts",
+      "default": "./src/community-participation.ts"
     }
   },
   "dependencies": {

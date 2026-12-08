@@ -1,0 +1,31 @@
+.direction-art { display: block; width: 100%; height: auto; }
+.direction-expression-lab { display: grid; gap: 1rem; color: var(--color-fg); min-width: 0; }
+.direction-expression-lab h3 { margin: 0; font-size: 1.12rem; }
+.direction-expression-options { display: flex; flex-wrap: wrap; gap: .5rem; }
+.direction-expression-options button, .direction-reset { min-height: 44px; min-width: 44px; border: 1px solid var(--color-line); background: var(--color-panel); color: var(--color-fg); border-radius: .8rem; padding: .65rem .9rem; font-size: .9rem; font-weight: 650; }
+.direction-expression-options button[aria-selected="true"] { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
+.direction-expression-options button:focus-visible, .direction-reset:focus-visible, .direction-expression-input input:focus-visible, .direction-expression-slider input:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.direction-expression-preview { width: min(100%, 680px); margin: 0 auto; }
+.direction-expression-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.direction-expression-pair figure { margin: 0; }
+.direction-expression-pair figcaption { text-align: center; margin-top: .5rem; font-size: .85rem; }
+.direction-color-comparison, .direction-sound-scene, .direction-emotion-art { position: relative; overflow: hidden; border-radius: 1rem; isolation: isolate; }
+.direction-color-overlay, .direction-sound-art, .direction-emotion-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.direction-color-divider { position: absolute; top: 0; bottom: 0; border-left: 2px solid var(--color-line-strong); pointer-events: none; }
+.direction-color-label { position: absolute; top: .5rem; padding: .25rem .55rem; border-radius: .4rem; color: var(--color-canvas); background: var(--color-fg); font-size: .8rem; }
+.direction-color-label--left { left: .5rem; }
+.direction-color-label--right { right: .5rem; }
+.direction-emotion-art { aspect-ratio: 360 / 280; }
+.direction-emotion-character { position: relative; height: 100%; }
+.direction-emotion-character > svg { height: 100%; }
+.direction-emotion-character > svg > rect, .direction-emotion-character > svg > circle, .direction-emotion-character > svg > path:nth-of-type(1), .direction-emotion-character > svg > path:nth-of-type(2) { opacity: 0; }
+.direction-expression-slider { display: grid; gap: .3rem; font-size: .92rem; }
+.direction-expression-slider > span { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.direction-expression-slider output { font-variant-numeric: tabular-nums; }
+.direction-expression-slider input { width: 100%; min-height: 44px; accent-color: var(--color-accent); }
+.direction-expression-input { display: grid; gap: .5rem; font-size: .9rem; }
+.direction-expression-input input { min-height: 44px; width: min(100%, 360px); padding: .5rem .75rem; border: 1px solid var(--color-line); border-radius: .6rem; background: var(--color-panel); color: var(--color-fg); }
+.direction-expression-note { margin: 0; font-size: .95rem; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+.direction-reset { justify-self: start; }
+@media (prefers-contrast: more) { .direction-expression-options button, .direction-reset, .direction-expression-input input { border-width: 2px; } }
+@media (max-width: 420px) { .direction-expression-options { gap: .35rem; } .direction-expression-options button { padding-inline: .65rem; } }

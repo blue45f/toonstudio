@@ -55,14 +55,17 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(154);
+  expect(manifest).toHaveLength(157);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
   expect(manifest[134].id).toBe("0135_studio_ai_image_generation_ledger");
-  expect(manifest.at(-2).id).toBe("0153_studio_ai_monthly_credits_ledger");
-  expect(manifest.at(-1).id).toBe("0154_ip_governance_persistence");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(154);
+  expect(manifest[152].id).toBe("0153_studio_ai_monthly_credits_ledger");
+  expect(manifest[153].id).toBe("0154_ip_governance_persistence");
+  expect(manifest.at(-3).id).toBe("0155_studio_layered_stage_job");
+  expect(manifest.at(-2).id).toBe("0156_studio_scenario_project");
+  expect(manifest.at(-1).id).toBe("0157_community_participation");
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(157);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -1460,6 +1463,7 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "community_cafe_invite",
     "community_cafe_join_request",
     "community_cafe_moderation_log",
+    "community_participation",
     "corporate_payment", "corporate_quotation", "corporate_quotation_item", "corporate_tax_invoice",
     "creator_asset_artifact",
     "creator_asset_artifact_set",
@@ -1592,6 +1596,7 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "studio_external_file_binding",
     "studio_godot_space_background",
     "studio_godot_space_layout",
+    "studio_layered_stage_job",
     "studio_mutation_receipt",
     "studio_operation",
     "studio_pinned_review_share",
@@ -1613,6 +1618,8 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "studio_revision",
     "studio_revision_blob",
     "studio_revision_parent",
+    "studio_scenario_dispatch",
+    "studio_scenario_project",
     "studio_space_poll",
     "studio_space_poll_vote",
     "studio_upload_session", "studio_upload_session_chunk",
@@ -2357,7 +2364,7 @@ test("applied SAML signing migration is immutable and the inspector skips deploy
   }
   const runtime = { Client: LedgerFixture, createHash, env: { DATABASE_URL: "postgresql://toonstudio-db.db.onpod.local:5432/toonstudio" } };
   expect(await runOnpodLedgerInspectWithClient(manifest, runtime))
-    .toMatchObject({ status: "ok", appliedCount: 154, pendingIds: [], checksumDriftIds: [] });
+    .toMatchObject({ status: "ok", appliedCount: 157, pendingIds: [], checksumDriftIds: [] });
   expect(await runOnpodLedgerInspectWithClient(manifest.map((m) => m.id === id ? { ...m, checksum: editedChecksum } : m), runtime))
     .toMatchObject({ status: "error", reason: "LEDGER_CHECKSUM_DRIFT", checksumDriftIds: [id] });
 });
