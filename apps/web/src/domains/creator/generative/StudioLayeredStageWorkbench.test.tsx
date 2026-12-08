@@ -180,7 +180,7 @@ it("같은 크기 PSD로 원고를 교체하면 이전 생성 요청과 재시�
     format: "psd", canvasWidth: 512, canvasHeight: 512,
     layers: [{
       kind: "raster", id: "replacement", name: "다른 원고", visible: true, opacity: 1,
-      blendMode: "normal", left: 0, top: 0, width: 1, height: 1, rgba: new Uint8Array([0, 0, 255, 255]),
+      blendMode: "normal", x: 0, y: 0, width: 1, height: 1, rgba: new Uint8Array([0, 0, 255, 255]),
     }],
   });
   const file = new File([new Uint8Array(bytes)], "other-document.psd", { type: "application/octet-stream" });
