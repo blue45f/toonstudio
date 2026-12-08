@@ -1,9 +1,10 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 
 import { LESSONS } from "./learning-content";
 import { LEVEL_LABELS, STATUS_LABELS } from "./learning-home-constants";
+import { learningLessonVisual } from "./learning-lesson-visual";
 import type { Lesson } from "./learning-model";
 import { learningPathTintStyle } from "./learning-path-tints";
 import {
@@ -19,6 +20,11 @@ import {
 } from "./learning-paths";
 import { SKILL_ICONS } from "./learning-skill-icons";
 import type { LearningStore } from "./use-learning-progress";
+
+import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import "./learning-library-cards.css";
 
 const lessonUrl = (id: string) => `/learn/lessons/${encodeURIComponent(id)}`;
 const pathUrl = (id: string) => `/learn/paths/${encodeURIComponent(id)}`;
@@ -37,6 +43,7 @@ export function LessonLibraryCard({
   readonly store: LearningStore;
   readonly index: number;
 }) {
+  const bt = useBilingual("LearningHomeCards.LessonLibraryCard");
   const meta = getLessonMeta(lesson.id);
   const state = getLessonState(store.progress, lesson.id);
   const progress = getLessonRequirementProgress(lesson, store.progress);
@@ -46,71 +53,69 @@ export function LessonLibraryCard({
     <article
       className={`learn-card learn-library-card ink-frame${state === "completed" ? " is-complete" : ""}`}
     >
-      <div className="learn-card-top">
-        <span className="learn-number">{String(index + 1).padStart(2, "0")}</span>
-        <span className={`learn-status learn-status-${state}`}>
-          {STATUS_LABELS[state]}
-        </span>
+      <div className="learn-library-art" aria-hidden="true">
+        <WorkflowIllustration kind={learningLessonVisual(lesson.id)} decorative sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, calc(100vw - 40px)" />
       </div>
-      <div className="learn-card-chips" aria-label="강좌 정보">
-        <span>{lesson.track === "studio" ? "툰스튜디오 실습" : "제작 기초"}</span>
-        <span>{LEVEL_LABELS[meta.level]}</span>
-        <span className="tabular-nums">약 {lesson.minutes}분</span>
-      </div>
-      <h3>
-        <Link to={lessonUrl(lesson.id)}>{lesson.title}</Link>
-      </h3>
-      <p>{lesson.summary}</p>
-      <div className="learn-card-outcome">
-        <strong>완성할 것</strong>
-        <span>{meta.outcome}</span>
-      </div>
-      <div className="learn-card-skills" aria-label="관련 역량">
-        {meta.skills.map((skillId) => {
-          const SkillIcon = SKILL_ICONS[skillId];
-          return (
-            <span key={skillId}>
-              <SkillIcon size={13} aria-hidden="true" />
-              {SKILLS.find((skill) => skill.id === skillId)?.label}
-            </span>
-          );
-        })}
-      </div>
-      {state !== "not-started" && (
-        <div className="learn-card-progress">
-          <span className="tabular-nums">자가 점검 진행 {progress}%</span>
-          <progress
-            className="sr-only"
-            value={progress}
-            max={100}
-            aria-label={`${lesson.title} 자가 점검 진행률`}
-          />
-          <div className="learn-meter-track" aria-hidden="true">
-            <span
-              className="learn-meter-fill ink-bar-fill"
-              style={{ ...inkStyle, width: `${progress}%` }}
-            />
-          </div>
+      <div className="learn-library-card-body">
+        <div className="learn-card-top">
+          <span className="text-xs text-fg-2 tabular-nums">{LEVEL_LABELS[meta.level]} · {bt(`약 ${lesson.minutes}분`, `About ${lesson.minutes} min`)}</span>
+          <span className={`learn-status learn-status-${state}`}>
+            {STATUS_LABELS[state]}
+          </span>
         </div>
-      )}
-      <div className="learn-card-bottom">
-        <span>
-          {meta.format === "studio-practice"
-            ? "작업 화면에서 따라 하기"
-            : "설명 · 조작형 예제 · 실습"}
-        </span>
-        <Link
-          className="ink-arrow"
-          to={lessonUrl(lesson.id)}
-          aria-label={`${lesson.title} ${state === "completed" ? "복습" : state === "in-progress" ? "계속 학습" : "시작"}`}
-        >
-          {state === "completed"
-            ? "복습하기"
-            : state === "in-progress"
-              ? "계속하기"
-              : "배우기"}
-          <ArrowRight size={15} aria-hidden="true" />
-        </Link>
+        <h3>
+          <Link to={lessonUrl(lesson.id)}>{lesson.title}</Link>
+        </h3>
+        <div className="learn-card-outcome">
+          <strong>{bt("완성할 것", "You’ll make")}</strong>
+          <span>{meta.outcome}</span>
+        </div>
+        {state !== "not-started" && (
+          <div className="learn-card-progress">
+            <span className="tabular-nums">자가 점검 진행 {progress}%</span>
+            <progress
+              className="sr-only"
+              value={progress}
+              max={100}
+              aria-label={`${lesson.title} 자가 점검 진행률`}
+            />
+            <div className="learn-meter-track" aria-hidden="true">
+              <span
+                className="learn-meter-fill ink-bar-fill"
+                style={{ ...inkStyle, width: `${progress}%` }}
+              />
+            </div>
+          </div>
+        )}
+        <details className="learn-library-details">
+          <summary>
+            <span>{bt("강좌 소개", "About this lesson")}</span>
+            <ChevronDown size={15} aria-hidden="true" />
+          </summary>
+          <p>{lesson.summary}</p>
+          <p className="text-xs">{lesson.track === "studio" ? bt("툰스튜디오 실습", "Studio practice") : bt("제작 기초", "Creation fundamentals")}</p>
+          <div className="learn-card-skills" aria-label={bt("관련 역량", "Related skills")}>
+            {meta.skills.map((skillId) => {
+              const SkillIcon = SKILL_ICONS[skillId];
+              return <span key={skillId}><SkillIcon size={13} aria-hidden="true" />{SKILLS.find((skill) => skill.id === skillId)?.label}</span>;
+            })}
+          </div>
+          <p>{meta.format === "studio-practice" ? bt("작업 화면에서 따라 하기", "Practice in the workspace") : bt("설명 · 조작형 예제 · 실습", "Concepts · interactive examples · practice")}</p>
+        </details>
+        <div className="learn-card-bottom">
+          <Link
+            className="ink-arrow"
+            to={lessonUrl(lesson.id)}
+            aria-label={`${lesson.title} ${state === "completed" ? "복습" : state === "in-progress" ? "계속 학습" : "시작"}`}
+          >
+            {state === "completed"
+              ? "복습하기"
+              : state === "in-progress"
+                ? "계속하기"
+                : "배우기"}
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </article>
   );

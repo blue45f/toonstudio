@@ -355,6 +355,7 @@ describe("ToonStudioTechShowcasePage (/tech)", () => {
     expect(screen.getByTestId("research-paper-yata-yjs-2016")).toBeTruthy();
 
     // 고대비 토글
+    fireEvent.click(screen.getByText("비교·공유·화면 설정", { selector: "summary" }));
     const hcButton = screen.getByTestId("tech-high-contrast-toggle");
     fireEvent.click(hcButton);
     expect(root.getAttribute("data-showcase-high-contrast")).toBe("true");

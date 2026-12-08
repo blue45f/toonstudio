@@ -3,10 +3,10 @@ import {
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { ArrowRight, PanelsTopLeft, PencilLine, Plus, Zap } from "lucide-react";
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
+import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useStudioHistoryEntrySessionKey } from "./studio-mode-project-create-session";
@@ -42,11 +42,7 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
   const starting = useRef(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const cardTilt = usePointerTilt<HTMLElement>({
-    maxTilt: 4.5,
-    perspectivePx: 1050,
-    enableSpecularRim: true,
-  });
+
 
   useEffect(() => {
     if (busyId === null || typeof window === "undefined") return;
@@ -79,23 +75,13 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
   if (presentation === "drawing-card") {
     return (
       <article
-        ref={cardTilt.ref}
-        {...cardTilt.handlers}
-        className="create-start-choice create-start-choice-drawing atelier-tilt-surface ink-frame"
+        className="create-start-choice create-start-choice-drawing ink-frame"
         data-spectrum-domain="draw"
-        data-ink-enter="panel"
-        style={{ "--ink-i": 1, "--ink-radius": "18px" } as CSSProperties}
       >
-        <span className="atelier-tilt-sheen" aria-hidden="true" />
         <div className="create-start-choice-copy">
           <div className="create-start-choice-text">
-            <span className="create-start-choice-pill" aria-hidden="true">
-              01 · {copy("즉시 캔버스", "Instant Canvas")}
-            </span>
-            <h2>{copy("그림부터 시작", "Start with drawing")}</h2>
-            <p className="create-start-choice-description">
-              {copy("새 세로 웹툰 원고를 바로 열어요. 이름과 크기는 그리면서 바꿔도 돼요", "Opens a new vertical webtoon right away. Rename or resize it later")}
-            </p>
+            <h2>{copy("그리기", "Draw")}</h2>
+            <p className="create-start-choice-description">{copy("빈 원고부터", "A blank manuscript")}</p>
           </div>
           <div>
             <button
@@ -121,15 +107,7 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
           </div>
         </div>
         <div className="create-start-choice-media" aria-hidden="true">
-          <img
-            className="create-start-choice-art"
-            src="/brand/luminous-atelier-20261114/scene-hero-living-atelier.webp"
-            alt=""
-            width={640}
-            height={420}
-            loading="eager"
-            decoding="async"
-          />
+          <WorkflowIllustration kind="create" decorative priority className="create-start-choice-art" />
         </div>
       </article>
     );

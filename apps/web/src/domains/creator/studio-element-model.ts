@@ -309,7 +309,7 @@ export interface TextEl {
   /** 기준선 이동(px). 양수는 글자를 위로, 음수는 아래로. 0이면 생략한다. */
   baselineShift?: number;
   /** 글자 크기에 맞춘 기준. 없으면 알파벳 기준이다. */
-  dominantBaseline?: "alphabetic" | "central" | "hanging";
+  dominantBaseline?: "alphabetic" | "central" | "hanging" | "ideographic";
   /** 크기가 다른 글자를 맞추는 기준. 없으면 글자 기준을 따른다. */
   alignmentBaseline?: "alphabetic" | "central" | "hanging";
   /** 줄바꿈 없는 가로쓰기에서 글자마다 제자리를 벗어나는 거리. 전부 0이면 생략한다. */
@@ -505,6 +505,8 @@ export interface DrawEl extends StudioBrushCatalogIdentityMetadata, StudioElemen
    */
   paintModel?: StudioStrokePaintModel;
   fill?: string;
+  /** 겹친 면을 비울지. 없으면 겹친 곳도 채운다. */
+  fillRule?: "nonzero" | "evenodd";
   gradient?: StudioGradientSpec; // 도형 채우기 그라데이션(멀티스톱) — 미설정이면 fill 단색.
   // 도형 채우기 패턴 — 우선순위: 패턴 > 그라데이션 > fill 단색. 타일 로드 전엔 아래 채우기가 폴백.
   pattern?: StudioPatternSpec;

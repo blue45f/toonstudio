@@ -91,6 +91,8 @@ describe("StudioScenarioNodeWorkbench (5-module Scenario Node Graph & Motion Web
     const openDraft = vi.fn<(episode: MotionEpisode) => void>();
     render(<StudioScenarioNodeWorkbench onOpenDraft={openDraft} />);
 
+    fireEvent.click(screen.getByText("장면 한눈에"));
+    expect(screen.getByText("장면 한눈에").closest("details")?.open).toBe(true);
     expect(screen.getByTestId("scenario-scene-node-1")).toBeTruthy();
     expect(screen.getByTestId("scenario-scene-node-2")).toBeTruthy();
     expect(screen.getByTestId("scenario-scene-node-3")).toBeTruthy();
@@ -115,7 +117,7 @@ describe("StudioScenarioNodeWorkbench (5-module Scenario Node Graph & Motion Web
 
     expect(
       screen.getByTestId("scenario-chat-mutation-badge").textContent
-    ).toContain("씬 #3 단독 수정 완료");
+    ).toContain("수정 완료 · 씬 3");
     expect(screen.getByTestId("scene-node-mood-3").textContent).toContain(
       "어둡고 불안한"
     );
@@ -147,6 +149,7 @@ describe("StudioScenarioNodeWorkbench (5-module Scenario Node Graph & Motion Web
 
     // 02 Project: analyze synopsis + upload binary Word .docx
     fireEvent.click(screen.getByTestId("scenario-analyze-synopsis-btn"));
+    fireEvent.click(screen.getByText("세계관·등장인물"));
     expect(
       screen.getByTestId("scenario-treatment-result").textContent
     ).toContain("[기]");
@@ -169,7 +172,7 @@ describe("StudioScenarioNodeWorkbench (5-module Scenario Node Graph & Motion Web
         type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       }
     );
-    fireEvent.change(screen.getByTestId("scenario-file-input"), {
+    fireEvent.change(screen.getByLabelText("시나리오 파일 가져오기"), {
       target: { files: [docxFile] },
     });
 
@@ -178,6 +181,7 @@ describe("StudioScenarioNodeWorkbench (5-module Scenario Node Graph & Motion Web
         screen.getByTestId("scenario-workbench-status").textContent
       ).toContain("총 2개 씬");
     });
+    fireEvent.click(screen.getByText("장면 한눈에"));
     expect(screen.getByTestId("scene-node-dialogue-1").textContent).toContain(
       "하린:"
     );
@@ -231,5 +235,22 @@ describe("StudioScenarioNodeWorkbench (5-module Scenario Node Graph & Motion Web
 
     fireEvent.click(screen.getByTestId("director-open-motion-timeline-btn"));
     expect(onOpenDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it("edits one selected scene at a time and preserves its prose when moving between scene and module views", () => {
+    render(<StudioScenarioNodeWorkbench onOpenDraft={vi.fn()} />);
+    fireEvent.click(screen.getByRole("tab", { name: "대본" }));
+    expect(screen.getAllByRole("textbox", { name: /소설 비트 본문/ })).toHaveLength(1);
+    const sceneOne = screen.getByTestId("writer-beat-prose-1") as HTMLTextAreaElement;
+    fireEvent.change(sceneOne, { target: { value: "첫 장면을 직접 다듬은 문장" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "장면" }), { target: { value: "2" } });
+    expect(screen.queryByTestId("writer-beat-prose-1")).toBeNull();
+    expect(screen.getByTestId("writer-beat-prose-2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "영상" }));
+    expect(screen.getByTestId("director-retake-add-2")).toBeTruthy();
+    expect(screen.queryByTestId("director-retake-add-1")).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "장면" }), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("tab", { name: "대본" }));
+    expect((screen.getByTestId("writer-beat-prose-1") as HTMLTextAreaElement).value).toBe("첫 장면을 직접 다듬은 문장");
   });
 });

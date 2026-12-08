@@ -83,6 +83,9 @@ export type StudioDrawingErgonomicsSession = Pick<
   | "exportMenuOpen"
   | "setExportMenuOpen"
 > & {
+  readonly groups?: StudioCuttoonEditorViewSession["groups"];
+  readonly masterEditMode?: boolean;
+  readonly studioInspectorAsideHandlers?: Pick<StudioCuttoonEditorViewSession["studioInspectorAsideHandlers"], "handleLayerNavigatorAction">;
   readonly studioLeftToolRailHandlers: Pick<StudioCuttoonEditorViewSession["studioLeftToolRailHandlers"], "toggleBg3dEditor">;
   readonly appSettings?: DrawingCommandSettings;
   readonly brush?: string;

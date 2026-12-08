@@ -241,7 +241,7 @@ describe("검색 페이지 결과 우선 배치", () => {
     page("/search?q=달과별&genres=로맨스");
     const hubNav = screen.getByTestId("catalog-hub-nav");
     expect(within(hubNav).getAllByRole("link")).toHaveLength(5);
-    expect(within(hubNav).getByRole("link", { name: "작품 검색" }).getAttribute("aria-current")).toBe("page");
+    expect(within(hubNav).getByRole("link", { name: "검색" }).getAttribute("aria-current")).toBe("page");
 
     const createLink = screen.getByTestId("search-create-bridge-link");
     expect(createLink.getAttribute("href")).toBe(

@@ -23,6 +23,7 @@ import { useCharacterPlatformWorkbench } from "../character-platform/ui/use-char
 import { CharacterPlatformWorkbench } from "../character-platform/ui/CharacterPlatformWorkbench";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioSurfaceErrorBoundary } from "../StudioSurfaceErrorBoundary";
+import { CharacterGraphicsGate } from "./CharacterGraphicsGate";
 import { linkStudioVrmCapturedScene } from "../vrm/studio-vrm-captured-scene";
 import { preserveUneditedCutPose } from "../vrm/studio-vrm-linked-cut-frame";
 import { StudioVrmPoserViewport } from "../vrm/StudioVrmPoserViewport";
@@ -81,7 +82,10 @@ export type StudioCharacterShaperProps = StudioVrmPoserProps & {
  */
 export function StudioCharacterShaper({ recoverFromRenderFailure = true, ...props }: StudioCharacterShaperProps) {
   const bt = useBilingual("StudioCharacterShaper");
-  if (!recoverFromRenderFailure) return <StudioCharacterShaperSurface {...props} />;
+  const surface = <CharacterGraphicsGate open={props.open} onClose={props.onClose}>
+    {(admittedOpen) => <StudioCharacterShaperSurface {...props} open={admittedOpen} />}
+  </CharacterGraphicsGate>;
+  if (!recoverFromRenderFailure) return surface;
   return (
     <StudioSurfaceErrorBoundary
       surfaceLabel={bt("3D 캐릭터 작업실", "3D Character Studio")}
@@ -94,7 +98,7 @@ export function StudioCharacterShaper({ recoverFromRenderFailure = true, ...prop
       onExit={props.onClose}
       resetKey="character-shaper"
     >
-      <StudioCharacterShaperSurface {...props} />
+      {surface}
     </StudioSurfaceErrorBoundary>
   );
 }

@@ -4,10 +4,7 @@ import {
   CheckCircle2,
   Download,
   FileCheck2,
-  Scissors,
-  ShieldAlert,
   ShieldCheck,
-  Smartphone,
   X,
   XCircle,
 } from "lucide-react";
@@ -25,7 +22,7 @@ import {
   type StudioExportTargetId,
 } from "./export/studio-unified-preflight-contract";
 import type { StudioFloatingSurfaceLayout } from "./studio-floating-surface";
-import { PublishReadinessThreePillarSvg } from "./components/StudioWorkflowVisualDiagrams";
+import { StudioPublishQualityChecks } from "./components/StudioPublishQualityChecks";
 import { STUDIO_DESKTOP_FLOATING_QUERY, StudioDesktopFloatingSurface } from "./StudioDesktopFloatingSurface";
 import type {
   StudioPublishComplianceChecklist,
@@ -40,6 +37,7 @@ import type {
 import { useStudioModalSheet } from "./useStudioModalSheet";
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const PREFLIGHT_DEFAULT_LAYOUT: StudioFloatingSurfaceLayout = {
   version: 2,
@@ -116,6 +114,7 @@ export function StudioPublishPreflightPanel({
   bubbles = [],
   assets = [],
 }: StudioPublishPreflightPanelProps) {
+  const bt = useBilingual("StudioPublishPreflightPanel");
   const isDesktop = useMediaQuery(STUDIO_DESKTOP_FLOATING_QUERY);
   const dialogRef = useRef<HTMLDivElement>(null);
   const portalRootRef = useRef<HTMLElement | null>(
@@ -212,12 +211,6 @@ export function StudioPublishPreflightPanel({
   const allChecksExplicitlyVerified =
     issues.length === 0 && commercialReport.mobileLegibility.status === "pass";
 
-  const readinessPercent = ready
-    ? commercialReport.mobileLegibility.status === "pass"
-      ? 100
-      : 86
-    : Math.max(18, Math.round(70 / (1 + errorCount)));
-
   const modal = (
     <div
       ref={isDesktop ? undefined : dialogRef}
@@ -232,18 +225,7 @@ export function StudioPublishPreflightPanel({
       <div className={isDesktop
         ? "flex h-full min-h-0 w-full flex-col overflow-hidden"
         : "relative mx-auto flex h-full w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl"}>
-        {/* 상단 스펙트럼 진행 게이지 */}
-        <div className="h-1 w-full shrink-0 bg-raised/70" aria-hidden="true">
-          <div
-            data-testid="publish-preflight-spectrum-gauge"
-            className={`h-full transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-              ready
-                ? "bg-[linear-gradient(90deg,var(--color-accent),var(--color-cool),var(--color-good))]"
-                : "bg-[linear-gradient(90deg,var(--color-warn),var(--color-bad))]"
-            }`}
-            style={{ width: `${readinessPercent}%` }}
-          />
-        </div>
+        <div className={`h-1 w-full shrink-0 ${!ready ? "bg-bad" : commercialReport.mobileLegibility.status === "pass" ? "bg-good" : "bg-warn"}`} aria-hidden="true" />
 
         <header className={isDesktop ? "hidden" : "flex shrink-0 items-start gap-3 border-b border-line px-4 py-3"}>
           <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
@@ -251,10 +233,10 @@ export function StudioPublishPreflightPanel({
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-bold tracking-tight text-fg break-keep">
-              원스톱 출고 · 게시 사전검사
+              {bt("게시 전 확인", "Before publishing")}
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-fg-3 break-keep">
-              내보내기 대상 8개와 게시 프로필 3개를 한 화면에서 바꿔 가며, 스마트폰 작은 화면 가독성, 컷 자동 분할, 사용한 소재 상업 이용 가능 여부를 함께 검사해요.
+              {bt("원고와 권리 상태를 확인하고 게시 대상을 골라 주세요.", "Check the manuscript and rights, then choose a destination.")}
             </p>
           </div>
           <button
@@ -268,12 +250,44 @@ export function StudioPublishPreflightPanel({
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+          <div
+            data-testid="publish-preflight-summary-banner"
+            className={`mb-4 flex items-start gap-3 rounded-xl border p-3 ${
+              !ready ? "border-bad/40 bg-bad/12" : commercialReport.mobileLegibility.status === "pass" ? "border-good/40 bg-good/12" : "border-warn/40 bg-warn/10"
+            }`}
+            role="status"
+          >
+            {ready ? (
+              commercialReport.mobileLegibility.status === "pass"
+                ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-good" aria-hidden />
+                : <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warn" aria-hidden />
+            ) : (
+              <XCircle size={18} className="mt-0.5 shrink-0 text-bad" aria-hidden />
+            )}
+            <div>
+              <p className="text-sm font-bold text-fg break-keep">
+                {ready
+                  ? commercialReport.mobileLegibility.status === "pass"
+                    ? "출고·게시 필수 실검사를 모두 통과했어요"
+                    : commercialReport.mobileLegibility.status === "warning"
+                      ? "출고 차단은 없지만 스마트폰 작은 화면 대사 경고를 확인하세요"
+                      : "필수 차단 항목은 없지만 스마트폰 작은 화면 대사 확인이 남아 있어요"
+                  : `내보내기를 막는 항목 ${errorCount}개를 해결해야 해요`}
+              </p>
+              <p className="mt-0.5 text-xs tabular-nums text-fg-3">
+                오류 {errorCount}개 · 경고 {warningCount}개 · 타깃 {commercialReport.targetProfile.labelKo} · 프로필 {PROFILE_LABELS[profile]}
+              </p>
+            </div>
+          </div>
+
+          <StudioPublishQualityChecks report={commercialReport} width={documentWidthPx} height={documentHeightPx} />
+
           {/* 8개 출고 타깃 원클릭 전환기 */}
           <section aria-label="출고 타깃 8종 선택" className="mb-4 border-b border-line/70 pb-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
                 <FileCheck2 size={14} className="text-accent" aria-hidden="true" />
-                어디에 올릴까요? (8개 출고 타깃)
+                {bt("어디에 올릴까요?", "Choose a destination")}
               </span>
               <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
                 {commercialReport.targetProfile.labelKo} · 기준 {commercialReport.targetProfile.policyVersion}
@@ -302,9 +316,9 @@ export function StudioPublishPreflightPanel({
                     }`}
                   >
                     <span className="block truncate">{meta.labelKo}</span>
-                    <span className="mt-0.5 block truncate text-xs font-normal text-fg-3">
-                      {meta.requireRightsClearance ? "상업 권리 검사" : "개인 백업 전용"}
-                    </span>
+                    {active ? <span className="mt-0.5 block text-xs font-normal text-fg-3">
+                      {meta.requireRightsClearance ? bt("상업 권리 검사", "Commercial rights check") : bt("개인 백업 전용", "Personal backup only")}
+                    </span> : null}
                   </button>
                 );
               })}
@@ -346,147 +360,16 @@ export function StudioPublishPreflightPanel({
             </label>
           </div>
 
-          <label className="mt-3 block text-xs font-semibold text-fg-2">
+          {aiUsage !== "none" ? <label className="mt-3 block text-xs font-semibold text-fg-2">
             AI 사용 고지
             <textarea
               value={disclosure}
               onChange={(event) => onDisclosureChange(event.target.value.slice(0, 1_000))}
               rows={3}
               placeholder="예: 일부 배경 이미지를 생성형 AI로 만들었고, 작가가 직접 편집하고 검수했어요."
-              disabled={aiUsage === "none"}
               className="mt-1.5 w-full resize-y rounded-lg border border-line bg-card px-3 py-2 text-sm leading-relaxed text-fg outline-none placeholder:text-fg-3 focus:border-accent disabled:opacity-50"
             />
-          </label>
-
-          {/* 3대 실검사 결과 (375px 말풍선 가독성 · 스마트 컷 분할 · Rights BOM 상업 라이선스) */}
-          <section
-            aria-label="상용 출고 3대 실검사"
-            data-testid="publish-preflight-commercial-checks"
-            className="mt-4 rounded-xl border border-line bg-card/55 p-3.5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-2.5">
-              <h3 className="text-sm font-bold text-fg">
-                실시간 출고 품질 · 권리 실검사
-              </h3>
-              <span className="text-xs font-semibold tabular-nums text-fg-3">
-                {documentWidthPx} × {documentHeightPx}px ·{" "}
-                {commercialReport.exportMode === "commercial" ? "상업 연재 모드" : "개인 백업 모드"}
-              </span>
-            </div>
-            <div className="mt-2.5">
-              <PublishReadinessThreePillarSvg
-                layoutOk={commercialReport.mobileLegibility.status !== "warning"}
-                rightsOk={commercialReport.rightsBom.status !== "blocked"}
-                altTextOk={ready}
-              />
-            </div>
-
-            <ul className="mt-2.5 divide-y divide-line/60 text-xs">
-              <li
-                data-testid="publish-preflight-check-legibility"
-                className="flex items-start gap-2.5 py-2.5 first:pt-0"
-              >
-                <Smartphone
-                  size={15}
-                  aria-hidden="true"
-                  className={`mt-0.5 shrink-0 ${
-                    commercialReport.mobileLegibility.status === "pass"
-                      ? "text-good"
-                      : commercialReport.mobileLegibility.status === "warning"
-                        ? "text-warn"
-                        : "text-cool"
-                  }`}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-bold text-fg">스마트폰 작은 화면 가독성</span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                        commercialReport.mobileLegibility.status === "pass"
-                          ? "bg-good/15 text-good"
-                          : commercialReport.mobileLegibility.status === "warning"
-                            ? "bg-warn/15 text-warn"
-                            : "bg-cool/15 text-cool"
-                      }`}
-                    >
-                      {commercialReport.mobileLegibility.status === "pass"
-                        ? "가독성 충족"
-                        : commercialReport.mobileLegibility.status === "warning"
-                          ? `작은 대사 ${commercialReport.mobileLegibility.warningCount}곳`
-                          : "직접 확인 필요"}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 leading-relaxed text-fg-2 break-keep">
-                    {commercialReport.mobileLegibility.summaryKo}
-                  </p>
-                </div>
-              </li>
-
-              <li
-                data-testid="publish-preflight-check-smart-slice"
-                className="flex items-start gap-2.5 py-2.5"
-              >
-                <Scissors
-                  size={15}
-                  aria-hidden="true"
-                  className={`mt-0.5 shrink-0 ${
-                    commercialReport.smartSlice.status === "adjusted" ? "text-accent" : "text-good"
-                  }`}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-bold text-fg">스마트 컷 분할 (대사 절단 보호)</span>
-                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold tabular-nums text-accent">
-                      {commercialReport.smartSlice.sliceCount}조각 계획
-                    </span>
-                  </div>
-                  <p className="mt-0.5 leading-relaxed text-fg-2 break-keep">
-                    {commercialReport.smartSlice.summaryKo}
-                  </p>
-                </div>
-              </li>
-
-              <li
-                data-testid="publish-preflight-check-rights-bom"
-                className="flex items-start gap-2.5 py-2.5 last:pb-0"
-              >
-                {commercialReport.rightsBom.status === "blocked" ? (
-                  <ShieldAlert size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-bad" />
-                ) : (
-                  <ShieldCheck
-                    size={15}
-                    aria-hidden="true"
-                    className={`mt-0.5 shrink-0 ${
-                      commercialReport.rightsBom.status === "pass" ? "text-good" : "text-cool"
-                    }`}
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-bold text-fg">사용한 소재 상업 이용 가능 여부</span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                        commercialReport.rightsBom.status === "blocked"
-                          ? "bg-bad/15 text-bad"
-                          : commercialReport.rightsBom.status === "pass"
-                            ? "bg-good/15 text-good"
-                            : "bg-cool/15 text-cool"
-                      }`}
-                    >
-                      {commercialReport.rightsBom.status === "blocked"
-                        ? `상업 출고 차단 ${commercialReport.rightsBom.blockerCount}건`
-                        : commercialReport.rightsBom.status === "pass"
-                          ? "상업 이용 가능"
-                          : "개인 백업 전용"}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 leading-relaxed text-fg-2 break-keep">
-                    {commercialReport.rightsBom.summaryKo}
-                  </p>
-                </div>
-              </li>
-            </ul>
-          </section>
+          </label> : null}
 
           <section className="mt-4 rounded-xl border border-line bg-card/40 p-3" aria-labelledby="publish-compliance-title">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -670,33 +553,6 @@ export function StudioPublishPreflightPanel({
             </p>
           </section>
 
-          <div
-            data-testid="publish-preflight-summary-banner"
-            className={`mt-4 flex items-start gap-3 rounded-xl border p-3 ${
-              ready ? "border-good/40 bg-good/12" : "border-bad/40 bg-bad/12"
-            }`}
-            role="status"
-          >
-            {ready ? (
-              <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-good" aria-hidden />
-            ) : (
-              <XCircle size={18} className="mt-0.5 shrink-0 text-bad" aria-hidden />
-            )}
-            <div>
-              <p className="text-sm font-bold text-fg break-keep">
-                {ready
-                  ? commercialReport.mobileLegibility.status === "pass"
-                    ? "출고·게시 필수 실검사를 모두 통과했어요"
-                    : commercialReport.mobileLegibility.status === "warning"
-                      ? "출고 차단은 없지만 스마트폰 작은 화면 대사 경고를 확인하세요"
-                      : "필수 차단 항목은 없지만 스마트폰 작은 화면 대사 확인이 남아 있어요"
-                  : `내보내기를 막는 항목 ${errorCount}개를 해결해야 해요`}
-              </p>
-              <p className="mt-0.5 text-xs tabular-nums text-fg-3">
-                오류 {errorCount}개 · 경고 {warningCount}개 · 타깃 {commercialReport.targetProfile.labelKo} · 프로필 {PROFILE_LABELS[profile]}
-              </p>
-            </div>
-          </div>
 
           {allChecksExplicitlyVerified ? (
             <p className="mt-4 rounded-xl border border-line bg-card/50 px-3 py-4 text-center text-xs text-fg-3 break-keep">
@@ -747,7 +603,7 @@ export function StudioPublishPreflightPanel({
             onClick={onDownloadReport}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none"
           >
-            <Download size={13} aria-hidden /> 검사 보고서 JSON
+            <Download size={13} aria-hidden /> {bt("보고서 JSON", "Report JSON")}
           </button>
           <button
             type="button"

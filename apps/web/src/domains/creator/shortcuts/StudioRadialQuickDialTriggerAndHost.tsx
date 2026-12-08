@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 
 import { formatStudioShortcutChord, matchStudioShortcut } from "../studio-app-settings";
 import { cycleStudioStabilizerStrength } from "../studio-pro-draw-prefs";
+import { resolveNextArtistLayerName } from "../layer/studio-drawing-layer-name";
 import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import type { StudioDrawingErgonomicsSession } from "../studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar";
 import {
@@ -125,6 +126,18 @@ export function StudioRadialQuickDialTriggerAndHost({
       const triggerEl =
         triggerRef.current ??
         (document.activeElement instanceof HTMLElement ? document.activeElement : document.body);
+      if (actionId === "new-layer") {
+        // 패널의 +새 레이어와 같은 문서 변경·저장·선택 권위를 사용한다.
+        // 성공 안내는 실제 생성에 성공한 원래 핸들러가 담당한다.
+        if (!blocked && !s.masterEditMode) {
+          s.studioInspectorAsideHandlers?.handleLayerNavigatorAction({
+            type: "create-group", seedIds: [], activateForDrawing: true,
+            name: resolveNextArtistLayerName(s.groups ?? [], "선화"),
+          });
+        }
+        clarity?.open("layers", triggerEl);
+        return;
+      }
       onPushCue(
         slot.shortcutKey,
         slot.action.labelKo,
@@ -171,9 +184,6 @@ export function StudioRadialQuickDialTriggerAndHost({
           return;
         case "toggle-size-lock":
           s.studioOptionsBarsHandlers?.toggleSizeLock?.();
-          return;
-        case "new-layer":
-          clarity?.open("layers", triggerEl);
           return;
         case "toggle-bg3d":
         case "bg3d-camera-fit":

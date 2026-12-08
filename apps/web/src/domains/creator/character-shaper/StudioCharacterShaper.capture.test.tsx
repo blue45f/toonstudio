@@ -28,6 +28,12 @@ const fixture = (() => {
   return { modelId, assets, saveNow, storage, authorities, host, capture: vi.fn<(props: StudioVrmPoserProps) => void>() };
 })();
 
+// 3D 지원 검사는 전용 가드 시험에서 다룬다. 이 시험은 지원되는 환경의 실제 편집 계약을 확인한다.
+vi.mock("./character-shaper-entry", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./character-shaper-entry")>(),
+  probeCharacterShaperWebGl: vi.fn(() => "supported"),
+}));
+
 vi.mock("../vrm/useStudioVrmPoserController", () => ({
   useStudioVrmPoserController: (props: StudioVrmPoserProps) => { fixture.capture(props); return fixture.host; },
 }));

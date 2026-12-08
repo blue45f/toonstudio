@@ -8,7 +8,7 @@ import { encodeLayeredPsdOrPsb } from "@toonstudio/studio-format-gateway/layered
 import type { layerFromGeneratedAsset } from "./layered-stage-image-assets";
 import { createInitialWorkbenchState } from "./layered-stage-canvas-engine";
 import { saveWorkbenchToLocalDb } from "./layered-stage-storage-and-psd";
-import { StudioLayeredStageWorkbench } from "./StudioLayeredStageWorkbench";
+import { StudioLayeredStageWorkbench, type LayeredStageWorkbenchActivity } from "./StudioLayeredStageWorkbench";
 import { LAYERED_TEST_PNG, LAYERED_TEST_STATUS, layeredTestAsset, layeredTestResult } from "../../../../../../tests/fixtures/layered-stage";
 
 const harness = vi.hoisted(() => ({
@@ -55,7 +55,12 @@ afterEach(() => {
   Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { configurable: true, value: originalGetContext });
 });
 const generateButton = () => screen.getByRole("button", { name: /선화\+채색 동시/u });
+function openGeneration() {
+  const summary = screen.getByText("AI로 이어 그리기");
+  if (!summary.closest("details")?.open) fireEvent.click(summary);
+}
 async function ready() {
+  openGeneration();
   await waitFor(() => expect(generateButton().hasAttribute("disabled")).toBe(false));
 }
 function deferred<T>() {
@@ -69,9 +74,10 @@ describe("서버 생성과 원고 UI 연결", () => {
     harness.actorId = null;
     render(<StudioLayeredStageWorkbench />);
     await waitFor(() => expect(screen.getByRole("button", { name: "새 레이어" }).hasAttribute("disabled")).toBe(false));
+    openGeneration();
     expect(generateButton().hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "새 레이어" }));
-    expect(screen.getByText("분리 레이어 (5)")).toBeTruthy();
+    expect(screen.getByText("레이어 (5)")).toBeTruthy();
     expect(harness.status).not.toHaveBeenCalled();
     expect(harness.region).not.toHaveBeenCalled();
     expect(screen.queryByLabelText(/생성 시점 플랜/u)).toBeNull();
@@ -82,30 +88,36 @@ describe("서버 생성과 원고 UI 연결", () => {
   it("제공자가 준비되지 않으면 생성은 잠기며 레이어가 늘지 않는다", async () => {
     harness.status.mockResolvedValue({ ...LAYERED_TEST_STATUS, configured: false });
     render(<StudioLayeredStageWorkbench />);
+    openGeneration();
     await screen.findAllByText(/생성 제공자가 준비되지 않았어요/u);
     fireEvent.click(generateButton());
-    expect(screen.getByText("분리 레이어 (4)")).toBeTruthy();
+    expect(screen.getByText("레이어 (4)")).toBeTruthy();
     expect(harness.region).not.toHaveBeenCalled();
   });
 
   it("부분 전달분을 보존하고 동일 요청 재시도는 완료 이미지를 중복하지 않는다", async () => {
+    const onActivityChange = vi.fn<(activity: LayeredStageWorkbenchActivity) => void>();
     const line = layeredTestAsset({ id: "line", stage: "lineart" });
     const color = layeredTestAsset({ id: "color", stage: "coloring" });
     harness.region.mockImplementationOnce(async (body: RegionGenerationRequest) => layeredTestResult(body.requestId, [line], {
       status: "partial", failures: [{ stage: "coloring", code: "TEMPORARY", message: "채색 제공자 일시 실패", retryable: true }],
     })).mockImplementationOnce(async (body: RegionGenerationRequest) => layeredTestResult(body.requestId, [line, color]));
-    render(<StudioLayeredStageWorkbench />);
+    render(<StudioLayeredStageWorkbench onActivityChange={onActivityChange} />);
     await ready();
     fireEvent.click(generateButton());
-    await screen.findByText("분리 레이어 (5)");
+    await screen.findByText("레이어 (5)");
+    expect(onActivityChange.mock.lastCall?.[0].operationError).toBe("채색 제공자 일시 실패");
+    expect(onActivityChange.mock.calls.some(([activity]) => activity.processing)).toBe(true);
     const retry = screen.getByRole("button", { name: "같은 요청 확인·재시도" });
     fireEvent.click(retry);
-    await screen.findByText("분리 레이어 (6)");
+    await screen.findByText("레이어 (6)");
+    expect(onActivityChange.mock.lastCall?.[0].operationError).toBeNull();
+    expect(onActivityChange.mock.lastCall?.[0].processing).toBe(false);
     expect(harness.region).toHaveBeenCalledTimes(2);
     expect(harness.region.mock.calls[1]?.[0]).toEqual(harness.region.mock.calls[0]?.[0]);
     expect(harness.region.mock.calls[0]?.[0]).not.toHaveProperty("planAtGeneration");
     fireEvent.click(screen.getByRole("button", { name: "실행 취소" }));
-    expect(screen.getByText("분리 레이어 (5)")).toBeTruthy();
+    expect(screen.getByText("레이어 (5)")).toBeTruthy();
     expect(screen.getAllByText(/0크레딧/u).length).toBeGreaterThan(0);
   });
 
@@ -121,7 +133,7 @@ describe("서버 생성과 원고 UI 연결", () => {
     fireEvent.click(screen.getByRole("button", { name: "생성 요청 중단" }));
     expect(signal.aborted).toBe(true);
     await act(async () => pending.resolve(layeredTestResult(body.requestId)));
-    expect(screen.getByText("분리 레이어 (4)")).toBeTruthy();
+    expect(screen.getByText("레이어 (4)")).toBeTruthy();
     expect(screen.getByRole("button", { name: "같은 요청 확인·재시도" })).toBeTruthy();
   });
 
@@ -139,13 +151,13 @@ describe("서버 생성과 원고 UI 연결", () => {
     view.rerender(<StudioLayeredStageWorkbench />);
     await ready();
     expect(signal.aborted).toBe(true);
-    expect(screen.getByText("분리 레이어 (4)")).toBeTruthy();
+    expect(screen.getByText("레이어 (4)")).toBeTruthy();
     await act(async () => pending.resolve(layeredTestResult("late-old-account")));
-    expect(screen.getByText("분리 레이어 (4)")).toBeTruthy();
+    expect(screen.getByText("레이어 (4)")).toBeTruthy();
     harness.actorId = "actor-a";
     view.rerender(<StudioLayeredStageWorkbench />);
     await ready();
-    expect(screen.getByText("분리 레이어 (5)")).toBeTruthy();
+    expect(screen.getByText("레이어 (5)")).toBeTruthy();
   });
 
   it("캐릭터 시트는 실제 전달된 구도만 표시하고 누락된 다섯 이미지는 미전달로 남긴다", async () => {
@@ -155,7 +167,7 @@ describe("서버 생성과 원고 UI 연결", () => {
       code: "PROVIDER_UNAVAILABLE", message: "나머지 구도 생성 실패", retryable: false }] }));
     render(<StudioLayeredStageWorkbench />);
     await ready();
-    fireEvent.click(screen.getByText("대화 한마디로 새 캐릭터 시트 만들기"));
+    fireEvent.click(screen.getByText("새 캐릭터"));
     fireEvent.change(screen.getByLabelText("새 캐릭터 이름"), { target: { value: "엘리아" } });
     fireEvent.change(screen.getByLabelText("새 캐릭터 외형과 성격 설명"), { target: { value: "금빛 머리와 기사단 예복" } });
     fireEvent.click(screen.getByRole("button", { name: "3구도 시트 생성" }));
@@ -169,16 +181,19 @@ describe("서버 생성과 원고 UI 연결", () => {
 
 
 it("같은 크기 PSD로 원고를 교체하면 이전 생성 요청과 재시도 결과를 분리한다", async () => {
+  const onActivityChange = vi.fn<(activity: LayeredStageWorkbenchActivity) => void>();
   const line = layeredTestAsset({ id: "old-document-line", stage: "lineart" });
   const color = layeredTestAsset({ id: "old-document-color", stage: "coloring" });
   harness.region.mockImplementationOnce(async (body: RegionGenerationRequest) => layeredTestResult(body.requestId, [line], {
     status: "partial", failures: [{ stage: "coloring", code: "TEMPORARY", message: "채색 생성 재시도 가능", retryable: true }],
   })).mockImplementationOnce(async (body: RegionGenerationRequest) => layeredTestResult(body.requestId, [line, color]));
-  render(<StudioLayeredStageWorkbench />);
+  render(<StudioLayeredStageWorkbench onActivityChange={onActivityChange} />);
   await ready();
   fireEvent.click(generateButton());
-  await screen.findByText("분리 레이어 (5)");
+  await screen.findByText("레이어 (5)");
   expect(screen.getByRole("button", { name: "같은 요청 확인·재시도" })).toBeTruthy();
+  const previousIdentity = onActivityChange.mock.lastCall?.[0].documentIdentity;
+  expect(onActivityChange.mock.lastCall?.[0].operationError).toBe("채색 생성 재시도 가능");
 
   const bytes = encodeLayeredPsdOrPsb({
     format: "psd", canvasWidth: 512, canvasHeight: 512,
@@ -192,7 +207,12 @@ it("같은 크기 PSD로 원고를 교체하면 이전 생성 요청과 재시�
   const input = document.querySelector("input[type=file]");
   if (!input) throw new Error("원고 파일 선택 요소가 없어요.");
   fireEvent.change(input, { target: { files: [file] } });
-  await screen.findByText("분리 레이어 (1)");
+  await screen.findByText("레이어 (1)");
+  const currentIdentity = onActivityChange.mock.lastCall?.[0].documentIdentity;
+  expect(currentIdentity).toBeTruthy();
+  expect(currentIdentity).not.toBe(previousIdentity);
+  expect(onActivityChange.mock.calls.filter(([activity]) => activity.documentIdentity === currentIdentity)
+    .every(([activity]) => activity.operationError === null)).toBe(true);
 
   expect(screen.queryByRole("button", { name: "같은 요청 확인·재시도" })).toBeNull();
   expect(screen.queryByText("old-document-line")).toBeNull();
@@ -212,7 +232,7 @@ it("캐릭터 native decode 실패는 등록하지 않고 같은 전달 바이�
   ]));
   render(<StudioLayeredStageWorkbench />);
   await ready();
-  fireEvent.click(screen.getByText("대화 한마디로 새 캐릭터 시트 만들기"));
+  fireEvent.click(screen.getByText("새 캐릭터"));
   fireEvent.change(screen.getByLabelText("새 캐릭터 이름"), { target: { value: "새 인물" } });
   fireEvent.change(screen.getByLabelText("새 캐릭터 외형과 성격 설명"), { target: { value: "검은 외투" } });
   fireEvent.click(screen.getByRole("button", { name: "3구도 시트 생성" }));
@@ -239,35 +259,40 @@ it("같은 크기 PSD 가져오기를 되돌리면 그 원고에서 시작한 �
   const chooser = view.container.querySelector('input[type="file"]');
   if (!chooser) throw new Error("가져오기 입력 없음");
   fireEvent.change(chooser, { target: { files: [file] } });
-  await screen.findByText("분리 레이어 (1)");
+  await screen.findByText("레이어 (1)");
   fireEvent.click(generateButton());
   await screen.findByRole("button", { name: "생성 요청 중단" });
   fireEvent.click(screen.getByRole("button", { name: "생성 요청 중단" }));
   expect(screen.getByRole("button", { name: "같은 요청 확인·재시도" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "실행 취소" }));
-  await screen.findByText("분리 레이어 (4)");
+  await screen.findByText("레이어 (4)");
   await waitFor(() => expect(screen.queryByRole("button", { name: "같은 요청 확인·재시도" })).toBeNull());
   await act(async () => pending.resolve(layeredTestResult("old-import-job")));
-  expect(screen.getByText("분리 레이어 (4)")).toBeTruthy();
+  expect(screen.getByText("레이어 (4)")).toBeTruthy();
   expect(harness.region).toHaveBeenCalledTimes(1);
 });
 
 it("첫 저장소 읽기를 복구해 다른 원고로 돌아가면 임시 원고 생성의 재시도를 버린다", async () => {
+  const onActivityChange = vi.fn<(activity: LayeredStageWorkbenchActivity) => void>();
   const stored = createInitialWorkbenchState(512, 512);
   await saveWorkbenchToLocalDb({ ...stored, layers: stored.layers.slice(0, 1), activeLayerId: "layer-lineart", activeStage: "lineart" }, "actor-a");
   vi.spyOn(IDBObjectStore.prototype, "get").mockImplementationOnce(() => { throw new Error("첫 읽기 실패"); });
   const pending = deferred<LayeredStageGenerationResponse>();
   harness.region.mockReturnValueOnce(pending.promise);
-  render(<StudioLayeredStageWorkbench />);
+  render(<StudioLayeredStageWorkbench onActivityChange={onActivityChange} />);
   await screen.findByText("첫 읽기 실패");
+  expect(onActivityChange.mock.lastCall?.[0].storageError).toBe("첫 읽기 실패");
+  const previousIdentity = onActivityChange.mock.lastCall?.[0].documentIdentity;
   await ready();
   fireEvent.click(generateButton());
   await screen.findByRole("button", { name: "생성 요청 중단" });
   fireEvent.click(screen.getByRole("button", { name: "생성 요청 중단" }));
   fireEvent.click(screen.getByRole("button", { name: "저장소 다시 확인" }));
-  await screen.findByText("분리 레이어 (1)");
+  await screen.findByText("레이어 (1)");
+  expect(onActivityChange.mock.lastCall?.[0]).toMatchObject({ storageError: null, operationError: null, processing: false, saving: false });
+  expect(onActivityChange.mock.lastCall?.[0].documentIdentity).not.toBe(previousIdentity);
   await waitFor(() => expect(screen.queryByRole("button", { name: "같은 요청 확인·재시도" })).toBeNull());
   await act(async () => pending.resolve(layeredTestResult("old-temporary-job")));
-  expect(screen.getByText("분리 레이어 (1)")).toBeTruthy();
+  expect(screen.getByText("레이어 (1)")).toBeTruthy();
   expect(harness.region).toHaveBeenCalledTimes(1);
 });

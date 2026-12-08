@@ -6,6 +6,7 @@ import {
 } from "./studio-layer-navigator-row-ui";
 
 import type { LayerGroup } from "../studio-layers";
+import { resolveNextArtistLayerName } from "./studio-drawing-layer-name";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -16,23 +17,6 @@ const STUDIO_ARTIST_LAYER_PRESETS = [
   "선화",
   "하이라이트",
 ] as const;
-
-function resolveNextArtistLayerName(
-  groups: readonly LayerGroup[],
-  preferredBase?: string,
-): string {
-  const existingNames = new Set(groups.map((group) => group.name.trim()));
-  if (preferredBase) {
-    const trimmed = preferredBase.trim();
-    if (!existingNames.has(trimmed)) return trimmed;
-    let suffix = 2;
-    while (existingNames.has(`${trimmed} ${suffix}`)) suffix += 1;
-    return `${trimmed} ${suffix}`;
-  }
-  let index = groups.length + 1;
-  while (existingNames.has(`레이어 ${index}`)) index += 1;
-  return `레이어 ${index}`;
-}
 
 export interface StudioLayerQuickCreateBarProps {
   readonly groups: readonly LayerGroup[];

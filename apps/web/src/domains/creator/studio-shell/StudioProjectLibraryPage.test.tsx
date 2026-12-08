@@ -78,7 +78,7 @@ describe("StudioProjectLibraryPage", () => {
   it("첫 방문의 시작은 본문 블록이 맡고, 작품이 모이면 부가 관리 도구를 목록 뒤에 접어 둔다", () => {
     const first = render(<MemoryRouter initialEntries={["/studio"]}><StudioProjectLibraryPage /></MemoryRouter>);
     // 첫 방문: 머리의 새 작업·파일 가져오기 대신 본문의 '바로 그리기'와 '다른 방법으로 시작'(/create — 가져오기 포함).
-    const firstWork = screen.getByRole("region", { name: /세로 웹툰 캔버스를 바로 열어요|Open a vertical webtoon canvas/u });
+    const firstWork = screen.getByRole("region", { name: /첫 원고를 펼쳐요|Open a vertical webtoon canvas/u });
     expect(within(firstWork).getByRole("link", { name: /^바로 그리기|^Start drawing/u })).toBeTruthy();
     expect(within(firstWork).getByRole("link", { name: /^다른 방법으로 시작$|^Other ways to start$/u }).getAttribute("href")).toBe("/create");
     expect(screen.queryByRole("link", { name: /^새 작업$|^New work$/u })).toBeNull();
@@ -164,7 +164,7 @@ describe("StudioProjectLibraryPage", () => {
     expect(screen.queryByText(/시작 가이드와 추천 도구|Getting started and recommended tools/u)).toBeNull();
     expect(screen.queryByText(/작업 방식과 시작 가이드 설정|Work preferences and getting started/u)).toBeNull();
     expect(container.querySelector("[data-studio-creator-lobby]")).toBeNull();
-    const firstWork = screen.getByRole("region", { name: /세로 웹툰 캔버스를 바로 열어요|Open a vertical webtoon canvas/u });
+    const firstWork = screen.getByRole("region", { name: /첫 원고를 펼쳐요|Open a vertical webtoon canvas/u });
     expect(title.compareDocumentPosition(firstWork) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const practice = within(firstWork).getByRole("link", { name: /실습 과정으로 배우기|Learn with practice lessons/u });
     expect(practice.getAttribute("href")).toBe("/learn/studio");

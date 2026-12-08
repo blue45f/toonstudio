@@ -1,4 +1,5 @@
-import { WORKFLOW_BY_ROUTE_KIND } from "./site-experience/workflow-route-art";
+import { WorkflowIllustration } from "./site-experience/WorkflowIllustration";
+import { WORKFLOW_BY_ROUTE_KIND, workflowVisualForPath } from "./site-experience/workflow-route-art";
 import { workflowIllustrationSource, workflowIllustrationSources } from "./site-experience/workflow-illustration";
 import { BadgeCheck, Box, Boxes, Brush, CalendarClock, ChevronDown, Compass, FolderKanban, Gamepad2, GraduationCap, Layers3, MessageCircleMore, Pause, Play, ScanSearch, ShieldCheck, Workflow, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -167,9 +168,6 @@ export function RoutePurposeScene({
   };
 
   const stagePill = ROUTE_STAGE_PILLS[profile.kind] ?? ROUTE_STAGE_PILLS.workflow;
-  const stageBadgeText = profile.stagePill === null
-    ? null
-    : (profile.stagePill?.[copyLocale] ?? stagePill[copyLocale === "ko" ? 1 : 2]);
   const toggleLabel = paused
     ? copyLocale === "ko" ? "페이지 모션 재생" : "Play page motion"
     : copyLocale === "ko" ? "페이지 모션 일시정지" : "Pause page motion";
@@ -183,25 +181,7 @@ export function RoutePurposeScene({
       >
         <summary className="route-purpose-scene-summary">
           <span className="route-purpose-scene-summary__meta">
-            {imageSource ? (
-              <img
-                src={imageSource}
-                alt=""
-                aria-hidden="true"
-                width={96}
-                height={54}
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                style={{ objectPosition: illustrated || imageSource === previewFallback ? "center" : profile.imagePosition }}
-                onError={handleImageError}
-                className="route-purpose-scene-summary__thumb"
-              />
-            ) : null}
-            <Compass size={14} aria-hidden="true" className="route-purpose-scene-summary__icon" />
-            {stageBadgeText ? (
-              <span className="route-purpose-scene-summary__stage">{stageBadgeText}</span>
-            ) : null}
+            <WorkflowIllustration kind={workflowVisualForPath(experience.canonicalPath)} decorative className="route-purpose-scene-summary__thumb" />
             <span className="route-purpose-scene-summary__title">{title}</span>
           </span>
           <span className="route-purpose-scene-summary__action">

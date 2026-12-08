@@ -343,6 +343,7 @@ export function MotionWebtoonSeriesManagerBar(
         type="file"
         accept=".json,application/json"
         data-testid="mw-series-import-file-input"
+        aria-label={t("시즌 백업 JSON 파일 가져오기", "Import season backup JSON file")}
         onChange={(e) => void handleImportSeasonFile(e)}
         className="sr-only"
       />

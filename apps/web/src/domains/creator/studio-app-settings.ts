@@ -143,7 +143,6 @@ export const STUDIO_SHORTCUT_ACTIONS = [
   { id: "flip-selection-v", label: "선택 상하 반전", labelKey: "studio.settings.shortcut.flipSelectionV", defaultKeys: "Shift+V" },
   { id: "shortcuts-help", label: "단축키 도움말", labelKey: "studio.settings.shortcut.help", defaultKeys: "?" },
   { id: "toggle-transparent-color", label: "투명색으로 그리기", labelKey: "studio.settings.shortcut.toggleTransparentColor", defaultKeys: "Shift+C" },
-  { id: "new-layer", label: "새 픽셀 레이어", labelKey: "studio.settings.shortcut.newLayer", defaultKeys: "Mod+Shift+N" },
   { id: "merge-layer-down", label: "아래 레이어와 합치기", labelKey: "studio.settings.shortcut.mergeLayerDown", defaultKeys: "Mod+E" },
   { id: "duplicate-layer", label: "레이어 복제", labelKey: "studio.settings.shortcut.duplicateLayer", defaultKeys: "Mod+J" },
   { id: "group-layers", label: "선택 레이어 그룹화", labelKey: "studio.settings.shortcut.groupLayers", defaultKeys: "Mod+G" },

@@ -151,6 +151,11 @@ describe("StudioPublishPreflightPanel 원스톱 통합 프리플라이트 센터
     // Rights BOM NC/GPL 차단으로 게시 준비 차단
     expect(screen.getByTestId("publish-preflight-check-rights-bom").textContent).toContain("상업 출고 차단 2건");
     expect(screen.getByTestId("publish-preflight-check-legibility").textContent).toContain("작은 대사 1곳");
+    const sliceDetails = screen.getByTestId("publish-preflight-check-smart-slice") as HTMLDetailsElement;
+    const sliceSummary = sliceDetails.querySelector("summary");
+    if (!sliceSummary) throw new Error("컷 분할 상세가 없어요.");
+    fireEvent.click(sliceSummary);
+    expect(sliceDetails.open).toBe(true);
     expect(screen.getByTestId("publish-preflight-check-smart-slice").textContent).toContain("여백으로 이동");
     expect(screen.getByTestId("publish-preflight-summary-banner").textContent).toContain("내보내기를 막는 항목 2개");
 
@@ -199,7 +204,21 @@ describe("StudioPublishPreflightPanel 원스톱 통합 프리플라이트 센터
     );
 
     expect(screen.getByTestId("publish-preflight-check-legibility").textContent).toContain("직접 확인 필요");
+    expect(screen.getByTestId("publish-preflight-check-legibility").getAttribute("data-check-tone")).toBe("neutral");
+    expect(screen.getByTestId("publish-preflight-summary-banner").className).toContain("border-warn");
     expect(screen.getByTestId("publish-preflight-summary-banner").textContent).toContain("스마트폰 작은 화면 대사 확인이 남아 있어요");
     expect(screen.queryByText(/발견된 문제가 없어요/u)).toBeNull();
+  });
+
+  it("shows AI disclosure only when applicable, retains the supplied draft, and keeps report download reachable", () => {
+    const options = props({ disclosure: "직접 편집한 AI 배경" });
+    const view = render(<StudioPublishPreflightPanel {...options} />);
+    expect(screen.queryByLabelText("AI 사용 고지")).toBeNull();
+    fireEvent.change(screen.getByLabelText("AI 사용 유형"), { target: { value: "generated" } });
+    expect(options.onAiUsageChange).toHaveBeenCalledWith("generated");
+    view.rerender(<StudioPublishPreflightPanel {...options} aiUsage="generated" />);
+    expect((screen.getByLabelText("AI 사용 고지") as HTMLTextAreaElement).value).toBe(options.disclosure);
+    fireEvent.click(screen.getByRole("button", { name: "보고서 JSON" }));
+    expect(options.onDownloadReport).toHaveBeenCalledTimes(1);
   });
 });

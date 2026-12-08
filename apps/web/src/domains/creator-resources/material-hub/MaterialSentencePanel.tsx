@@ -237,10 +237,9 @@ export function MaterialSentencePanel({ saved, onToggleSaved, saveDisabled, refi
       {/* 카드는 이 하나뿐이다(DESIGN.md: 중첩 카드 금지). 이해 칩은 카드 안의 평면 구역이고, 결과 카드는 아래에서 페이지 위에 놓인다. */}
       <div className="space-y-4 rounded-xl border border-line bg-panel p-4 sm:p-5">
         <header className="space-y-1">
-          <p className="text-xs font-medium text-accent">{bt("문장 해석 검색", "Sentence search")}</p>
           <h2 id={titleId} className="text-xl font-semibold sm:text-2xl">{bt("문장으로 소재 찾기", "Find materials from a sentence")}</h2>
           <p className="max-w-3xl text-sm leading-6 text-fg-2 break-keep">
-            {bt("장면을 문장 하나로 적으면 필요한 종류의 자료를 권리·출처와 함께 모아 보여 줘요. 한글 낱말은 내장 사전으로 영어 검색어에 연결하고, 사전에 없는 낱말은 지우지 않아요.", "Describe a scene in one sentence and get the kinds of material you need, with rights and sources. Korean words are mapped with a built-in vocabulary, and words outside it are never dropped.")}
+            {bt("장면을 한 문장으로 적어 보세요. 출처·이용조건과 함께 찾아요.", "Describe a scene. Find materials with their sources and usage terms.")}
           </p>
         </header>
 
@@ -274,7 +273,7 @@ export function MaterialSentencePanel({ saved, onToggleSaved, saveDisabled, refi
             ) : null}
           </div>
           <p id={helpId} className="text-xs leading-5 text-fg-2">
-            {bt(`${MATERIAL_INTENT_MAX_LENGTH}자까지 · Enter나 버튼으로 제출할 때만 제공처를 불러요. 입력하는 동안에는 아래 ‘이렇게 이해했어요’만 바뀌어요.`, `Up to ${MATERIAL_INTENT_MAX_LENGTH} characters. Providers are called only when you submit with Enter or the button; while you type, only the reading below changes.`)}
+            {bt(`${MATERIAL_INTENT_MAX_LENGTH}자까지 · 찾기를 누를 때만 검색해요.`, `Up to ${MATERIAL_INTENT_MAX_LENGTH} characters · Search runs only when submitted.`)}
             {refineSentence ? bt(" ‘AI로 다듬기’를 누르면 이 문장만 AI(무료 공유 풀 또는 내가 연결한 AI)로 보내요.", " Pressing ‘Refine with AI’ sends only this sentence to AI (the shared free pool or the AI you connected).") : null}
           </p>
           {invalid ? <p role="alert" className="text-sm font-semibold text-fg">{bt("찾을 수 있는 단서가 없어요. 장면이나 소재를 한두 낱말 더 적어 주세요.", "No searchable cue was found. Add a word or two about the scene or material.")}</p> : null}
@@ -368,6 +367,10 @@ export function MaterialSentencePanel({ saved, onToggleSaved, saveDisabled, refi
         </div>
       ) : null}
 
+      <details className="border-t border-line pt-1">
+        <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("검색 방식", "How search works")}</summary>
+        <p className="mt-1 text-xs leading-6 text-fg-2">{bt("한글 낱말은 내장 사전으로 영어 검색어에 연결하고, 사전에 없는 낱말은 지우지 않아요. 입력 중에는 ‘이렇게 이해했어요’만 바뀌며, Enter나 찾기 버튼으로 제출할 때만 제공처를 불러요.", "A built-in vocabulary maps Korean words to English search terms without dropping unknown words. Typing changes only the interpretation; providers are called when you submit with Enter or Find.")}</p>
+      </details>
       <details className="border-t border-line pt-3" onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setProviderStatusOpen(event.currentTarget.open)}>
         <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("제공처 연결 상태 확인", "Check provider connection status")}</summary>
         <p className="mt-1 text-xs leading-5 text-fg-2">{bt("펼칠 때만 서버의 인증키 설정 여부를 확인해요. 실제 연결 성공이나 이용 권한을 보증하지 않아요.", "Server key settings are checked only when you open this. It does not guarantee a working connection or usage rights.")}</p>
