@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
 const source = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
-const required = ["lint", "typecheck", "static", "serial", "a11y", "build", "database"];
+const required = ["lint", "typecheck", "static", "serial", "a11y", "build", "database", "vello"];
 function job(name) {
   const body = source.split(`\n  ${name}:\n`)[1]?.split(/\n {2}[a-z][a-z0-9-]*:\n/u)[0];
   assert.ok(body, `CI 작업이 없습니다: ${name}`);

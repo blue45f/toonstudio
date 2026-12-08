@@ -89,8 +89,10 @@ test("아키텍처 검증의 기존 트리거·읽기 권한·검증 명령은 �
 });
 
 test("새 concurrency 회귀는 설치 전 core 계약 검사에 연결된다", () => {
-  const preflight = core.indexOf("node --test");
-  const contract = core.indexOf("scripts/architecture-workflow-concurrency.test.mjs");
-  const install = core.indexOf("pnpm install --frozen-lockfile", preflight);
-  assert.ok(preflight >= 0 && contract > preflight && install > contract);
+  const typecheckJob = core.match(/^ {2}typecheck:\n(?:^ {4,}.*\n|^$\n)*/mu)?.[0];
+  assert.ok(typecheckJob, "설치 전 CI 계약 검사를 실행하는 typecheck 작업이 필요하다");
+  const steps = typecheckJob.split("\n");
+  const preflight = steps.findIndex((line) => /run: node --test .*\bscripts\/architecture-workflow-concurrency\.test\.mjs(?:\s|$)/u.test(line));
+  const install = steps.findIndex((line) => /run: pnpm install --frozen-lockfile\b/u.test(line));
+  assert.ok(preflight >= 0 && install > preflight);
 });
