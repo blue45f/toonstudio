@@ -1,0 +1,43 @@
+import {
+  buildPerspectiveAuxiliarySegments,
+  perspectiveVanishingPoints,
+  type GuideLine,
+  type GuidePoint,
+  type PerspectiveGuide,
+} from "./studio-perspective-guide";
+
+/** 보조 원호·방사선의 중심과 지름. 소실점과 같은 좌표를 쓴다. */
+export function perspectiveAuxiliaryFrame(guide: PerspectiveGuide): {
+  readonly center: GuidePoint;
+  readonly span: number;
+} | null {
+  if (!guide.auxiliaryKind || guide.auxiliaryKind === "none") return null;
+  const points = perspectiveVanishingPoints(guide);
+  if (points.length === 0) return null;
+  const center = {
+    x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
+    y: points.reduce((sum, point) => sum + point.y, 0) / points.length,
+  };
+  let span = 0;
+  for (const point of points) {
+    span = Math.max(span, Math.hypot(point.x - center.x, point.y - center.y) * 2);
+  }
+  if (span < 16) span = 240;
+  return { center, span };
+}
+
+/** 소실점 격자에 동심원·방사 보조선을 붙인다. 보조가 없으면 그대로 둔다. */
+export function appendPerspectiveAuxiliarySegments(
+  segments: GuideLine[],
+  guide: PerspectiveGuide,
+  canvas: { readonly width: number; readonly height: number },
+): void {
+  const frame = perspectiveAuxiliaryFrame(guide);
+  if (!frame || !guide.auxiliaryKind || guide.auxiliaryKind === "none") return;
+  segments.push(...buildPerspectiveAuxiliarySegments({
+    canvas,
+    kind: guide.auxiliaryKind,
+    center: frame.center,
+    ringStep: frame.span / 5,
+  }));
+}

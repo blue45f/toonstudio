@@ -17,14 +17,6 @@
  *   브리지로 왕복 변환한다 (어느 쪽도 다른 쪽을 import 하지 않는 단방향:
  *   이 모듈만 studio-rulers 의 타입을 참조한다).
  *
- * 초안에서 달라진 점:
- * - 가이드 선을 기준점→소실점 반직선이 아니라 양방향 직선으로 뻗는다
- *   (격자가 캔버스 반대편까지 이어져야 표시·스냅이 끊기지 않는다).
- * - 지평선(horizon) 패밀리 선을 명시적으로 포함한다.
- * - 캔버스 경계로 자른 표시용 세그먼트(buildPerspectiveGridSegments)를
- *   제공한다 — 오버레이는 이 결과만 그리면 된다.
- * - normalizePerspectiveGuide 로 kind↔소실점 개수 정합을 강제한다.
- *
  * 확장 (B→A, 프리셋·가이드 종류):
  * - 장면 프리셋(PERSPECTIVE_SCENE_PRESETS): 복도·실내 코너·거리·넓은 광장·
  *   고층 올려보기·내려보기의 전형 구도를 소실점/수평선 배치로 한 번에 적용.
@@ -43,6 +35,8 @@
  */
 
 import type { RulerPoint, StudioPerspectiveRuler } from "./studio-rulers";
+
+import { appendPerspectiveAuxiliarySegments } from "./studio-perspective-auxiliary-guide";
 
 export interface GuidePoint {
   readonly x: number;
@@ -126,7 +120,6 @@ export interface PerspectiveGuide {
   readonly left?: GuidePoint;
   readonly right?: GuidePoint;
   readonly vertical?: GuidePoint;
-  /** 보조 격자. 없으면 직선 소실점 격자만 쓴다. */
   readonly auxiliaryKind?: PerspectiveAuxiliaryGuideKind;
 }
 
@@ -151,26 +144,6 @@ export function perspectiveVanishingPoints(
   if (guide.right) points.push(guide.right);
   if (guide.vertical) points.push(guide.vertical);
   return points;
-}
-
-/** 보조 원호·방사선의 중심과 지름. 소실점과 같은 좌표를 쓴다. */
-export function perspectiveAuxiliaryFrame(guide: PerspectiveGuide): {
-  readonly center: GuidePoint;
-  readonly span: number;
-} | null {
-  if (!guide.auxiliaryKind || guide.auxiliaryKind === "none") return null;
-  const points = perspectiveVanishingPoints(guide);
-  if (points.length === 0) return null;
-  const center = {
-    x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
-    y: points.reduce((sum, point) => sum + point.y, 0) / points.length,
-  };
-  let span = 0;
-  for (const point of points) {
-    span = Math.max(span, Math.hypot(point.x - center.x, point.y - center.y) * 2);
-  }
-  if (span < 16) span = 240;
-  return { center, span };
 }
 
 function isFinitePoint(point: GuidePoint | undefined): point is GuidePoint {
@@ -407,15 +380,7 @@ export function buildPerspectiveGridSegments(input: {
     const clipped = clipGuideLineToCanvas(line, input.canvas);
     if (clipped) segments.push(clipped);
   }
-  const frame = perspectiveAuxiliaryFrame(input.guide);
-  if (frame && input.guide.auxiliaryKind && input.guide.auxiliaryKind !== "none") {
-    segments.push(...buildPerspectiveAuxiliarySegments({
-      canvas: input.canvas,
-      kind: input.guide.auxiliaryKind,
-      center: frame.center,
-      ringStep: frame.span / 5,
-    }));
-  }
+  appendPerspectiveAuxiliarySegments(segments, input.guide, input.canvas);
   return segments;
 }
 
@@ -766,7 +731,6 @@ export function buildPerspectiveAuxiliarySegments(input: {
   readonly center?: GuidePoint;
   /** 동심원 링 수. 기본 4, 1–8. */
   readonly rings?: number;
-  /** 링 간격. 없으면 캔버스 긴 변으로 나눈다. */
   readonly ringStep?: number;
   /** 방사 스포크 수. 기본 12, 3–36. */
   readonly spokes?: number;

@@ -22,12 +22,12 @@
  * - 확정 전 샘플과, 시작점과 겹치는 소실점뿐인 경우는 스냅하지 않는다.
  */
 
+import { perspectiveAuxiliaryFrame } from "./studio-perspective-auxiliary-guide";
 import {
   normalizePerspectiveFisheyeStrength,
   perspectiveVanishingPoints,
   projectPointToLine,
   warpPerspectivePointForFisheye,
-  perspectiveAuxiliaryFrame,
   type GuideLine,
   type GuidePoint,
   type PerspectiveAuxiliaryGuideKind,
