@@ -43,4 +43,3 @@ export const SEQUENCE_STORIES: Record<SequenceStory, {
     ],
   },
 };
-

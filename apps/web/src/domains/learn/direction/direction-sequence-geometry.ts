@@ -13,4 +13,3 @@ export function nearestSequenceBeat(center: number, boxes: readonly { top: numbe
   });
   return closest;
 }
-
