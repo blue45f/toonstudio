@@ -96998,6 +96998,544 @@
       "ratchetImproved": 5,
       "ratchetRegressed": 0,
       "currentCoreWebVitalsMeasured": false
+    },
+    "finalIntegration": {
+      "head": "f7c92b8154473244426b3cee126c026a011c9d4d",
+      "upstreamMain": "be9769d8c37fa4a43be718fac48f5484d5fac7d1",
+      "sourceManifestSha256": "02428d6e0ffeab595ab30606b28a3a11f8db707c4b3bacd1feeb951a8ec9df64",
+      "status": "pass",
+      "steps": [
+        {
+          "name": "prebuild",
+          "command": [
+            "pnpm",
+            "run",
+            "prebuild"
+          ],
+          "startedAtUTC": "2026-12-08T15:55:00.726934+00:00",
+          "status": "pass",
+          "path": "/private/tmp/toon-visual-clarity-integrated-prebuild.log",
+          "exitCode": 0,
+          "seconds": 1.19,
+          "finishedAtUTC": "2026-12-08T15:55:01.917288+00:00",
+          "sha256": "f79f5480c61ef45986ce885192bead7a9a6c029703747e57afe084c097683240"
+        },
+        {
+          "name": "push",
+          "command": [
+            "git",
+            "push",
+            "-u",
+            "origin",
+            "feat/visual-clarity"
+          ],
+          "startedAtUTC": "2026-12-08T15:55:02.114783+00:00",
+          "status": "pass",
+          "path": "/private/tmp/toon-visual-clarity-integrated-push.log",
+          "exitCode": 0,
+          "seconds": 506.46,
+          "finishedAtUTC": "2026-12-08T16:03:30.707211+00:00",
+          "sha256": "bc28f37e83aa44215a18b5c39773c32dc3e460fa5735ee7faac0b32d4e7e975f"
+        },
+        {
+          "name": "web-build",
+          "command": [
+            "pnpm",
+            "run",
+            "build:bundle"
+          ],
+          "startedAtUTC": "2026-12-08T16:03:30.922214+00:00",
+          "status": "pass",
+          "path": "/private/tmp/toon-visual-clarity-integrated-web-build.log",
+          "exitCode": 0,
+          "seconds": 347.51,
+          "finishedAtUTC": "2026-12-08T16:09:18.424615+00:00",
+          "sha256": "f78f63449ed0905da1b772a5f89ed50753153e4e3d66c8f2bae9a90e3d6cee8e"
+        },
+        {
+          "name": "postbuild",
+          "command": [
+            "pnpm",
+            "run",
+            "postbuild"
+          ],
+          "startedAtUTC": "2026-12-08T16:09:18.897568+00:00",
+          "status": "pass",
+          "path": "/private/tmp/toon-visual-clarity-integrated-postbuild.log",
+          "exitCode": 0,
+          "seconds": 2.16,
+          "finishedAtUTC": "2026-12-08T16:09:21.055983+00:00",
+          "sha256": "6889a4c05f9f26e9319e85fb59242375e5e2c1f231a6cefc9993c251e00e28c9"
+        },
+        {
+          "name": "bundle",
+          "command": [
+            "pnpm",
+            "run",
+            "check:studio-bundle"
+          ],
+          "startedAtUTC": "2026-12-08T16:09:21.344863+00:00",
+          "status": "pass",
+          "path": "/private/tmp/toon-visual-clarity-integrated-bundle.log",
+          "exitCode": 0,
+          "seconds": 1.65,
+          "finishedAtUTC": "2026-12-08T16:09:22.994586+00:00",
+          "sha256": "8f108d5f3c259c80d4e255806fa9040e7db7ff90519c37bab409982fad383d44"
+        },
+        {
+          "name": "admin-type",
+          "command": [
+            "pnpm",
+            "run",
+            "typecheck:admin"
+          ],
+          "startedAtUTC": "2026-12-08T16:09:23.279790+00:00",
+          "status": "pass",
+          "path": "/private/tmp/toon-visual-clarity-integrated-admin-type.log",
+          "exitCode": 0,
+          "seconds": 12.0,
+          "finishedAtUTC": "2026-12-08T16:09:35.283001+00:00",
+          "sha256": "2ebd17d387518c8ca2c6dff43967c353a4dca1625a301d274602387553147c53"
+        }
+      ],
+      "fullType": {
+        "scope": "full",
+        "checkedFiles": 34688,
+        "expectedFiles": 34688,
+        "diagnostics": 0,
+        "fingerprint": "f2ff136856cc1caa98e45c131f7aadaba962c93e3de23652985539519ceeedf1",
+        "path": "/private/tmp/toon-visual-clarity-integrated-type-report.json",
+        "sha256": "71fce8ee1fe5ce59d9f68cb482c6ffb19c42cfcf5a46b72905b4a7b0f4b2e2d6"
+      },
+      "apiTypePrograms": 3,
+      "adminTypePrograms": 1,
+      "prePushChangedUnit": {
+        "testFiles": 10,
+        "tests": 84,
+        "failed": 0,
+        "scope": "정상 pre-push가 선택한 변경 범위; 이전 단위 실행과 별도이며 합산하지 않는다."
+      },
+      "upstreamUnit": {
+        "head": "f7c92b8154473244426b3cee126c026a011c9d4d",
+        "testFiles": 8,
+        "tests": 232,
+        "failed": 0,
+        "pending": 0,
+        "path": "/private/tmp/toon-visual-clarity-upstream-unit-results.json",
+        "sha256": "7bf29763a192bd0393bbd394649ed094e8cc017823dbc37f4745265d51cb923e"
+      },
+      "sourceInventory": {
+        "head": "f7c92b8154473244426b3cee126c026a011c9d4d",
+        "sourceEvidence": {
+          "base": "f7c92b8154473244426b3cee126c026a011c9d4d",
+          "workingTreeApplied": false,
+          "appliedManifestSha256": null,
+          "verifiedFileCount": 0
+        },
+        "summary": {
+          "declaredRecords": 522,
+          "uniquePatterns": 464,
+          "patternKinds": {
+            "wildcard-owner": 4,
+            "canonical-registration": 352,
+            "declared-alias-or-redirect": 60,
+            "learning-content-instance": 48
+          },
+          "dynamicPatterns": 75,
+          "appRegistrations": 363,
+          "appKinds": {
+            "page-registration": 308,
+            "explicit-redirect": 51,
+            "wildcard-owner": 4
+          },
+          "appDynamic": 64,
+          "browserUrls": 491,
+          "placeholderUrls": 94,
+          "publicNavigationDeclarations": 68,
+          "navigationTiers": {
+            "primary": 11,
+            "contextual": 27,
+            "directory": 26,
+            "redirect": 4
+          },
+          "navigationGroups": {
+            "discover": 21,
+            "support": 18,
+            "community": 4,
+            "create": 10,
+            "market": 5,
+            "personal": 3,
+            "account": 6,
+            "admin": 1
+          },
+          "adminCanonical": 16,
+          "adminIndependentDocuments": 5,
+          "adminNavigationStates": 11,
+          "adminQueryVariants": 6,
+          "settingsTabs": 5,
+          "settingsHashStates": 12,
+          "settingsRelatedPages": 7,
+          "settingsSearchSections": 12,
+          "commands": 268,
+          "uniqueCommandIds": 268,
+          "commandCategories": {
+            "file": 15,
+            "edit": 16,
+            "select": 4,
+            "layer": 15,
+            "view": 31,
+            "window": 16,
+            "tool": 24,
+            "brush": 24,
+            "color": 3,
+            "transform": 3,
+            "insert": 12,
+            "text": 4,
+            "filter": 62,
+            "ai": 3,
+            "help": 10,
+            "canvas": 8,
+            "vector": 1,
+            "comic": 9,
+            "animation": 3,
+            "collaboration": 5
+          },
+          "commandOrigins": 368,
+          "originSources": {
+            "menu": 215,
+            "quick-access": 19,
+            "edit-menu": 20,
+            "keymap": 43,
+            "radial": 16,
+            "help": 43,
+            "drawing-options": 12
+          },
+          "historicalOriginStatuses": {
+            "advertised-only": 2,
+            "unspecified": 354,
+            "dead": 3,
+            "legacy": 2,
+            "documented-only": 3,
+            "wired": 4
+          },
+          "nativeRows": {
+            "menu": 214,
+            "edit-menu": 20,
+            "quick-access": 19,
+            "radial": 16,
+            "keymap": 42,
+            "drawing-options": 12,
+            "help": 37
+          },
+          "commandSurfaceInventory": 68,
+          "surfaceCounts": {
+            "toolbar": 34,
+            "panel": 11,
+            "menubar": 17,
+            "launcher": 6
+          },
+          "declaredConflicts": 13,
+          "declaredUncoveredRows": 0,
+          "featureGraphNodes": 14,
+          "featureGraphEntryRoots": 1
+        },
+        "featureImportReachability": {
+          "authority": "scripts/verify-toonstudio-feature-reachability.mjs",
+          "requiredModules": 53,
+          "reachableSourceModules": 11827,
+          "output": "ToonStudio feature reachability passed (53 required modules, 11827 reachable source modules).",
+          "scope": "정적 import 도달성만 검증하며 실제 기능 실행은 별도다."
+        },
+        "originalInventoryRetained": true,
+        "comparedAuthorityKeys": [
+          "appEntries",
+          "patterns",
+          "routeInventory",
+          "navigation",
+          "admin",
+          "settings",
+          "commands",
+          "commandSurfaceInventory",
+          "declaredCommandConflicts",
+          "featureGraph"
+        ],
+        "changedAuthorityKeys": [],
+        "path": "/private/tmp/toon-visual-clarity-integrated-source-coverage.json",
+        "sha256": "e3cd4742689d105b52aa3ed23292391ae4b42b238ea1ee12c80e31ba0b00cb64"
+      },
+      "productionBuildMeta": {
+        "gitSha": "f7c92b8154473244426b3cee126c026a011c9d4d",
+        "buildId": "19d79bc724aa"
+      },
+      "productFilesVerifiedUnchanged": 127,
+      "nativeLayerSmoke": {
+        "path": "/private/tmp/toon-merge-native-layer-final-summary.json",
+        "sha256": "a211b35199368e8d3f4402d67c383b1665db14c6efec10d0661cd1f7bf67fe52",
+        "report": {
+          "generatedAtUTC": "2026-12-08T16:16:17.856685+00:00",
+          "scope": "Existing native new-layer integration smoke only; upstream drawing/text features are not newly certified.",
+          "head": "f7c92b8154473244426b3cee126c026a011c9d4d",
+          "workingTreeClean": true,
+          "driverSha256": "3a152523c990780a6202d23537ab1b34588b24e5dd1990ee57f1de07010dd558",
+          "sourceManifestEnvironment": null,
+          "supportedNativeActionsPassed": 2,
+          "latestResults": [
+            {
+              "viewport": "desktop",
+              "rawPath": "/private/tmp/toon-merge-native-layer-smoke-desktop-f7c92b8/results/desktop.json",
+              "rawSha256": "9f34f4b20e4a3d17296931aea72d91bde4f008b7e7ef9d91828b95e98daacdad",
+              "sourceEvidence": {
+                "base": "f7c92b8154473244426b3cee126c026a011c9d4d",
+                "workingTreeApplied": false,
+                "appliedManifestSha256": null,
+                "verifiedFileCount": 0
+              },
+              "driverSha256": "3a152523c990780a6202d23537ab1b34588b24e5dd1990ee57f1de07010dd558",
+              "status": "pass",
+              "pageErrors": [],
+              "completedSteps": 10,
+              "failedSteps": 0,
+              "nativeActions": [
+                {
+                  "id": "radial.new-layer",
+                  "classification": "native-action",
+                  "status": "pass",
+                  "before": {
+                    "pageKey": "jam-page-work-instant-mxewh999-ayly:layers",
+                    "groups": [],
+                    "elementRows": [],
+                    "activeDrawingGroupId": null
+                  },
+                  "inspectorPrimaryAfterAction": "properties",
+                  "after": {
+                    "pageKey": "jam-page-work-instant-mxewh999-ayly:layers",
+                    "groups": [
+                      {
+                        "name": "선화",
+                        "label": "선화, 그룹, 0개 레이어, 그리기 대상",
+                        "active": true
+                      }
+                    ],
+                    "elementRows": [],
+                    "activeDrawingGroupId": "4dc56c11-d0e7-4654-ae81-bf5ed9566a8b"
+                  },
+                  "createdName": "선화",
+                  "screenshot": "screenshots/desktop-03-radial-created-active-ink-layer.png",
+                  "history": {
+                    "status": "pass",
+                    "undo": {
+                      "status": "pass",
+                      "after": {
+                        "pageKey": "jam-page-work-instant-mxewh999-ayly:layers",
+                        "groups": [],
+                        "elementRows": [],
+                        "activeDrawingGroupId": "4dc56c11-d0e7-4654-ae81-bf5ed9566a8b"
+                      },
+                      "screenshot": "screenshots/desktop-04-undo-removed-created-group.png"
+                    },
+                    "redo": {
+                      "status": "pass",
+                      "after": {
+                        "pageKey": "jam-page-work-instant-mxewh999-ayly:layers",
+                        "groups": [
+                          {
+                            "name": "선화",
+                            "label": "선화, 그룹, 0개 레이어, 그리기 대상",
+                            "active": true
+                          }
+                        ],
+                        "elementRows": [],
+                        "activeDrawingGroupId": "4dc56c11-d0e7-4654-ae81-bf5ed9566a8b"
+                      },
+                      "screenshot": "screenshots/desktop-05-redo-restored-same-group.png"
+                    }
+                  }
+                }
+              ],
+              "screenshots": [
+                {
+                  "name": "before-layer-creation",
+                  "path": "/private/tmp/toon-merge-native-layer-smoke-desktop-f7c92b8/results/screenshots/desktop-01-before-layer-creation.png"
+                },
+                {
+                  "name": "radial-new-layer-offered",
+                  "path": "/private/tmp/toon-merge-native-layer-smoke-desktop-f7c92b8/results/screenshots/desktop-02-radial-new-layer-offered.png"
+                },
+                {
+                  "name": "radial-created-active-ink-layer",
+                  "path": "/private/tmp/toon-merge-native-layer-smoke-desktop-f7c92b8/results/screenshots/desktop-03-radial-created-active-ink-layer.png"
+                },
+                {
+                  "name": "undo-removed-created-group",
+                  "path": "/private/tmp/toon-merge-native-layer-smoke-desktop-f7c92b8/results/screenshots/desktop-04-undo-removed-created-group.png"
+                },
+                {
+                  "name": "redo-restored-same-group",
+                  "path": "/private/tmp/toon-merge-native-layer-smoke-desktop-f7c92b8/results/screenshots/desktop-05-redo-restored-same-group.png"
+                }
+              ]
+            },
+            {
+              "viewport": "mobile",
+              "rawPath": "/private/tmp/toon-merge-native-layer-smoke-f7c92b8/results/mobile.json",
+              "rawSha256": "d8f2329b3c988efd5d9d94ac5680deaf5dacee5a8995a0c9bc2bedaa0ae4addd",
+              "sourceEvidence": {
+                "base": "f7c92b8154473244426b3cee126c026a011c9d4d",
+                "workingTreeApplied": false,
+                "appliedManifestSha256": null,
+                "verifiedFileCount": 0
+              },
+              "driverSha256": "3a152523c990780a6202d23537ab1b34588b24e5dd1990ee57f1de07010dd558",
+              "status": "partially-blocked",
+              "pageErrors": [],
+              "completedSteps": 13,
+              "failedSteps": 0,
+              "nativeActions": [
+                {
+                  "id": "radial.new-layer",
+                  "classification": "native-action",
+                  "status": "blocked",
+                  "before": {
+                    "pageKey": "jam-page-work-instant-mxewdv3f-okcy:layers",
+                    "groups": [],
+                    "elementRows": [],
+                    "activeDrawingGroupId": null
+                  },
+                  "reason": "기존 phone chrome에는 radial host가 렌더되지 않음. 전체/간단히 밀도도 모바일 분기를 바꾸지 않음.",
+                  "observed": {
+                    "mobileHeader": true,
+                    "ergonomicsHost": false,
+                    "dialTriggerCount": 0
+                  }
+                },
+                {
+                  "id": "panel.create-drawing-layer",
+                  "classification": "native-action",
+                  "status": "pass",
+                  "before": {
+                    "pageKey": "jam-page-work-instant-mxewdv3f-okcy:layers",
+                    "groups": [],
+                    "elementRows": [],
+                    "activeDrawingGroupId": null
+                  },
+                  "alternativeFor": "radial.new-layer",
+                  "scope": "폰 CSS는 명명된 프리셋을 숨기므로 공개된 +새 레이어 버튼과 기본 이름을 검증한다. 선화 프리셋 성공으로 세지 않는다.",
+                  "mobileLayout": {
+                    "presetDisplay": "none",
+                    "quickCreate": {
+                      "x": 209.25,
+                      "y": 501.046875,
+                      "width": 44,
+                      "height": 44,
+                      "right": 253.25,
+                      "bottom": 545.046875
+                    },
+                    "search": {
+                      "x": 257.25,
+                      "y": 501.046875,
+                      "width": 44,
+                      "height": 44,
+                      "right": 301.25,
+                      "bottom": 545.046875
+                    },
+                    "quickCreateHittable": true
+                  },
+                  "after": {
+                    "pageKey": "jam-page-work-instant-mxewdv3f-okcy:layers",
+                    "groups": [
+                      {
+                        "name": "레이어 1",
+                        "label": "레이어 1, 그룹, 0개 레이어, 그리기 대상",
+                        "active": true
+                      }
+                    ],
+                    "elementRows": [],
+                    "activeDrawingGroupId": "e1eb4800-f167-497b-bfaf-a68e10152395"
+                  },
+                  "createdName": "레이어 1",
+                  "screenshot": "screenshots/mobile-04-panel-created-active-drawing-layer.png",
+                  "history": {
+                    "status": "pass",
+                    "undo": {
+                      "status": "pass",
+                      "after": {
+                        "pageKey": "jam-page-work-instant-mxewdv3f-okcy:layers",
+                        "groups": [],
+                        "elementRows": [],
+                        "activeDrawingGroupId": "e1eb4800-f167-497b-bfaf-a68e10152395"
+                      },
+                      "screenshot": "screenshots/mobile-05-undo-removed-created-group.png"
+                    },
+                    "redo": {
+                      "status": "pass",
+                      "after": {
+                        "pageKey": "jam-page-work-instant-mxewdv3f-okcy:layers",
+                        "groups": [
+                          {
+                            "name": "레이어 1",
+                            "label": "레이어 1, 그룹, 0개 레이어, 그리기 대상",
+                            "active": true
+                          }
+                        ],
+                        "elementRows": [],
+                        "activeDrawingGroupId": "e1eb4800-f167-497b-bfaf-a68e10152395"
+                      },
+                      "screenshot": "screenshots/mobile-06-redo-restored-same-group.png"
+                    }
+                  }
+                }
+              ],
+              "screenshots": [
+                {
+                  "name": "before-layer-creation",
+                  "path": "/private/tmp/toon-merge-native-layer-smoke-f7c92b8/results/screenshots/mobile-02-before-layer-creation.png"
+                },
+                {
+                  "name": "phone-radial-not-provided",
+                  "path": "/private/tmp/toon-merge-native-layer-smoke-f7c92b8/results/screenshots/mobile-03-phone-radial-not-provided.png"
+                },
+                {
+                  "name": "panel-created-active-drawing-layer",
+                  "path": "/private/tmp/toon-merge-native-layer-smoke-f7c92b8/results/screenshots/mobile-04-panel-created-active-drawing-layer.png"
+                },
+                {
+                  "name": "undo-removed-created-group",
+                  "path": "/private/tmp/toon-merge-native-layer-smoke-f7c92b8/results/screenshots/mobile-05-undo-removed-created-group.png"
+                },
+                {
+                  "name": "redo-restored-same-group",
+                  "path": "/private/tmp/toon-merge-native-layer-smoke-f7c92b8/results/screenshots/mobile-06-redo-restored-same-group.png"
+                }
+              ]
+            }
+          ],
+          "priorAttempts": [
+            {
+              "path": "/private/tmp/toon-merge-native-layer-smoke-f7c92b8/results/desktop.json",
+              "sha256": "b5a8eb0ab5fd4e846965faf3c3020f495b500f8114f5246d3d3b1de61d02a1ff",
+              "status": "fail",
+              "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-studio-editor=\"true\"]').visible().first() to be visible\u001b[22m\n",
+              "pageErrors": [],
+              "nativeActionsStarted": 0,
+              "interpretation": "Initial cold Vite editor mount exceeded the unchanged 30-second readiness limit before any native action; raw preserved. Desktop passed once after read-only Vite module preparation with identical driver/assertions."
+            }
+          ],
+          "cleanup": {
+            "webPortClosed": true,
+            "adminPortClosed": true,
+            "playwrightChromeRootPids": [],
+            "runStatePaths": [
+              "/private/tmp/toon-merge-native-layer-smoke-f7c92b8/run-state.json",
+              "/private/tmp/toon-merge-native-layer-smoke-desktop-f7c92b8/run-state.json"
+            ],
+            "viteAndAuditProcessesStopped": true
+          }
+        }
+      },
+      "deployment": {
+        "status": "not-performed-by-this-verification",
+        "required": "최종 origin/main 40자리 SHA와 core·verify CI 녹색, 같은 SHA의 build metadata, 배포 원장·배포 후 smoke를 별도로 확인한다."
+      }
     }
   },
   "rawArtifacts": {

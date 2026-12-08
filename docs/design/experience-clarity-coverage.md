@@ -1,7 +1,7 @@
 # 화면·기능 범위와 시각 복잡도 검증
 
 - 상태: **current** — 2026-12-08~09 KST의 실제 실행 기록. 최종 제품 127파일 적용본과 각 관측 시점의 소스를 구분한다.
-- 기준 소스: `9b5f7b0cd6a1ae3a1f626eea3ebf6a2d7b103884`.
+- 브라우저 전수 기준 소스: `9b5f7b0cd6a1ae3a1f626eea3ebf6a2d7b103884`. 최신 main 통합 커밋의 별도 결과는 9절에 기록한다.
 - 목적: 화면 등록, 화면 도달, 실제 조작, 서버 결과를 각각 추적하여 “전체 확인”의 분모와 미확인 항목을 숨기지 않는다.
 - 기계 판독 정본: [experience-source-coverage.json](experience-source-coverage.json). 각 라우트의 선언 파일·행, 명령 ID·원천, 설정 상태, 관리자 문서 진입점이 들어 있다.
 
@@ -289,3 +289,27 @@ node scripts/audit-creator-experience-journeys.mjs
 # GPU 강제 플래그 없는 실제 native 모델 초기 진입
 AUDIT_GRAPHICS_ROUTE=/studio/canvas/poser node scripts/audit-character-graphics-entry.mjs
 ```
+
+
+## 9. 최신 main 통합 검증 — 2026-12-09 KST
+
+제품과 감사 자료를 정상 커밋한 뒤 최신 main `be9769d8c37fa4a43be718fac48f5484d5fac7d1`의 6개 PR·24개 파일을 정상 merge했다. 통합 검증 커밋은 `f7c92b8154473244426b3cee126c026a011c9d4d`다. upstream과 제품 127파일의 경로 교집합은 없었고, 제품 127개 파일은 기존 `02428d6e…` manifest와 모두 일치했다.
+
+| 최종 통합 검증 | 실제 결과 |
+| --- | --- |
+| 정상 `git push`의 pre-push 하네스 | 구조·문서·경계·소스 크기·eager graph·lint·시크릿 검사 통과. 훅을 우회하지 않았다. |
+| 전체 Web·API 타입 | Web **34,688/34,688개·진단 0**, API 3개 TypeScript 프로그램 통과 |
+| 관리자 타입 | 독립 Admin TypeScript 프로그램 통과 |
+| pre-push 변경 단위 테스트 | **10파일·84개 통과** |
+| 최신 main 접점 단위 테스트 | **8파일·232개 통과**, 실패·pending 0 |
+| production build | `pnpm run build:bundle` 통과, build metadata의 SHA가 통합 커밋과 일치 |
+| postbuild·CSP·번들 경계 | 라이선스 고지·정적 CSP·Studio 번들 구조 검사 통과 |
+| native 레이어 실제 조작 | desktop 다이얼과 phone 공개 새 레이어 버튼에서 생성·활성 선택·undo 제거·redo의 같은 ID 복원 및 패널 복귀 확인. 유효 두 뷰포트의 pageerror 0 |
+
+첫 desktop 시도는 개발 서버의 cold 변환 상태에서 편집기 준비 30초를 넘겨 native action 전에 멈췄다. 그 시도의 PNG·실패 결과와 같은 실행의 mobile 성공을 그대로 보존했다. 실제 모듈의 읽기 요청으로 Vite 변환을 준비한 뒤 **driver와 assertion을 바꾸지 않고 desktop만 1회 재실행**했다. mobile 다이얼 미지원은 계속 blocked이며 공개 버튼의 성공으로 대체해 기록하지 않았다.
+
+통합 소스의 등록 목록도 다시 수집했다. 라우트·탐색·Admin·설정·명령·기능 그래프의 10개 권위 목록이 이전과 모두 같으며 **491 URL·268명령**을 유지한다. import 도달 모듈은 최신 main helper가 포함되어 **11,827개**, 필수 모듈은 53개다. 원래 전수 982개·시각 87개·단위 877개 집계는 각 실행 소스를 그대로 유지하고, 이 절의 84개·232개를 단순 합산하지 않는다.
+
+최종 번들 구조는 통과했으며 기존 비차단 size/request 관측 15개와 현재 CWV 미측정 한계는 유지된다. 검증 도중 변경된 main 때문에 중단한 이전 127 타입 시도는 완료 증거에 포함하지 않았다. 본 절의 전체 검사는 합쳐진 커밋에서 새로 완료했다.
+
+세부 명령·시간·로그 SHA256, 전체 타입 fingerprint, 빌드 metadata, 재수집 요약, 첫 준비 실패와 후속 native 결과는 `experience-verification-results.json`의 `repositoryGates.finalIntegration`에 보존한다. 운영 배포는 최종 main의 필수 CI와 배포 무결성 조건을 별도로 충족해야 한다.
