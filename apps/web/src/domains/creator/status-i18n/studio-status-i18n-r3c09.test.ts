@@ -148,6 +148,8 @@ const BRUSH_CANVAS_STATUS_KEYS = [
   "studio.brushCanvasStatus.lettering.scenePlacementNoCandidates",
   "studio.brushCanvasStatus.lettering.storyEditorNoDialogueYet",
   "studio.brushCanvasStatus.lettering.textPathCurveLockedReason",
+  "studio.brushCanvasStatus.lettering.textPathStartLabel",
+  "studio.brushCanvasStatus.lettering.textPathStartLockedReason",
   "studio.brushCanvasStatus.lettering.voiceNoCharacters",
   "studio.brushCanvasStatus.lettering.voiceNoDeviations",
 ] as const;

@@ -1,6 +1,6 @@
-import { Box, Download, FileVideo, History, ImageIcon, Link2, LoaderCircle, Play, Plus, Square, X } from "lucide-react";
+import { Box, Download, FileVideo, History, ImageIcon, Link2, LoaderCircle, Network, Play, Plus, Square, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { useUserAi } from "@/shared/ai/user-ai-store";
 import { Container } from "@/shared/components/section";
@@ -45,6 +45,7 @@ import {
   parseGenerativeAspectParam,
   parseGenerativeKindParam,
 } from "./studio-generative-csv";
+import { StudioLayeredStageWorkbench } from "./StudioLayeredStageWorkbench";
 import { useMediaInference, type MediaInferenceError } from "./useMediaInference";
 
 const INPUT = "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/35";
@@ -225,6 +226,27 @@ export function StudioGenerativePage() {
         />
 
         <SiteArtSurfaceSpotlight cardId="nb-spatial-stage" defaultLensId="workflow" compact />
+
+        <StudioLayeredStageWorkbench />
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <Network size={18} className="shrink-0 text-accent" aria-hidden="true" />
+            <p className="text-xs font-semibold text-fg-2">
+              {bt(
+                "시나리오·워드(.docx) 대본을 씬 노드 그래프·문체(.ton)·콘티·리테이크 영상 샷으로 한 번에 연출하려면 서사 노드 스튜디오를 여세요.",
+                "Open the Scenario Node Studio to turn Word (.docx) scripts into scene graphs, .ton prose, storyboards, and retake shots.",
+              )}
+            </p>
+          </div>
+          <Link
+            to="/studio/motion-webtoon#scenario-node-studio"
+            data-testid="goto-scenario-node-studio-link"
+            className={SECONDARY_BUTTON}
+          >
+            {bt("시나리오 노드 스튜디오 열기", "Open Scenario Node Studio")}
+          </Link>
+        </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
           <button type="button" className={SECONDARY_BUTTON} onClick={() => void copyModeLink()}>

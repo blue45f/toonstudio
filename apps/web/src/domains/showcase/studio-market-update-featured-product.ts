@@ -51,6 +51,10 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
             ko: "한 픽셀 브러시의 Pixel 보정은 선이 직각으로 겹치거나 두 칸으로 굵어지지 않게 한다.",
             en: "Pixel smoothing for a one-pixel brush keeps the line from forming right-angle corners or doubling in width.",
           },
+          {
+            ko: "곡선 원근 보조선은 타원 대신 원호를 사용해 두 소실점으로 이어지는 곡선을 그리도록 돕는다.",
+            en: "The curvilinear perspective assistant uses circular arcs instead of ellipses to guide curves toward two vanishing points.",
+          },
         ],
       },
     ],
@@ -77,6 +81,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         detail: {
           ko: "조판에서 원 안에 글자 흘리기를 켜면 가로쓰기 글자가 상자 너비와 같은 지름의 원 안에 들어간다. 위아래 줄은 짧고 가운데 줄은 길다. 경로를 따라가는 글과 세로쓰기는 기존 조판을 유지한다.",
           en: "In typesetting, flowing text inside a circle puts horizontal text in a circle whose diameter is the box width. The top and bottom lines are shorter, and the middle line is longer. Text on a path and vertical text keep their existing layout.",
+        },
+      },
+      {
+        id: "text-in-triangle",
+        live: true,
+        title: {
+          ko: "삼각형 안에 글자 흘리기",
+          en: "Flow text inside a triangle",
+        },
+        detail: {
+          ko: "조판에서 삼각형 안에 글자 흘리기를 켜면 가로쓰기 글자가 위쪽 꼭짓점 삼각형 안에 들어간다. 위 줄은 짧고 아래 줄은 길다. 세로쓰기와 루비는 그대로다.",
+          en: "In typesetting, flowing text inside a triangle puts horizontal text in an upright triangle. Upper lines are shorter and lower lines are longer. Vertical text and ruby stay as they are.",
         },
       },
       {
@@ -248,6 +264,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "marker-layer-blend",
+        live: true,
+        title: {
+          ko: "마커 합성은 불투명도를 쌓지 않음",
+          en: "Marker blend does not stack opacity",
+        },
+        detail: {
+          ko: "확장 합성의 마커는 색을 보통처럼 섞고, 불투명도는 위아래 중 더 진한 쪽을 넘지 않는다. 같은 색을 반투명으로 다시 덮어도 더 진해지지 않는다.",
+          en: "Marker in the extended blends mixes color the usual way, and the opacity stays at the stronger of the two layers. Covering the same color again at partial opacity does not make it stronger.",
+        },
+      },
+      {
         id: "propagate-colors",
         live: true,
         title: {
@@ -344,6 +372,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "concentric-guide-snap",
+        live: true,
+        title: {
+          ko: "동심원 보조선에 펜 붙이기",
+          en: "Snap the pen to concentric guide arcs",
+        },
+        detail: {
+          ko: "원근 가이드의 동심원을 켜면 펜이 가장 가까운 원호에 붙는다. 방사를 켜면 중심을 지나는 스포크에 붙는다. 보조선을 끄면 직선 소실점 스냅이 그대로다.",
+          en: "With concentric guides on, the pen sticks to the nearest circular arc. Radial guides stick to a spoke through the center. Turning the guides off keeps straight vanishing-point snap.",
+        },
+      },
+      {
         id: "color-history-scope",
         live: true,
         title: {
@@ -425,6 +465,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         detail: {
           ko: "원 안에 글자 흘리기를 켠 뒤 타원 높이를 바꾸면 위·아래 줄은 짧고 가운데 줄은 그 타원에 맞춰 길어진다. 높이를 너비와 같게 두면 원이다.",
           en: "With text flowing inside a circle, changing the ellipse height shortens the top and bottom lines and lengthens the middle to that ellipse. Matching the height to the width keeps a circle.",
+        },
+      },
+      {
+        id: "text-path-start",
+        live: true,
+        title: {
+          ko: "경로 글자의 시작 위치",
+          en: "Choose where text starts on a path",
+        },
+        detail: {
+          ko: "경로를 따라가는 글의 시작 위치를 옮기면 글자가 그 지점부터 이어진다. 0이면 경로 앞머리다.",
+          en: "Moving the start of text on a path makes the letters begin at that point. Zero keeps the beginning of the path.",
         },
       },
       {

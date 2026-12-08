@@ -40,6 +40,11 @@ import {
 } from "./motion-webtoon-storage";
 import "./motion-webtoon.css";
 
+const LazyStudioScenarioNodeWorkbench = lazyRetry(
+  () => import("./StudioScenarioNodeWorkbench").then((module) => ({ default: module.StudioScenarioNodeWorkbench })),
+  "StudioScenarioNodeWorkbench",
+);
+
 const LazyMotionInteractiveDirectorPanel = lazyRetry(
   () => import("./MotionInteractiveDirectorPanel").then((module) => ({
     default: module.MotionInteractiveDirectorPanel,
@@ -487,6 +492,15 @@ export function MotionWebtoonPage(): JSX.Element {
         initialEpisode={openedDraft ?? initial.episode}
         onChange={handleChange}
       />
+      <Suspense fallback={null}>
+        <LazyStudioScenarioNodeWorkbench onOpenDraft={(draft) => {
+          latestEpisodeRef.current = draft;
+          setOpenedDraft(draft);
+          setEditorSessionSeq((n) => n + 1);
+          setLiveEpisode(draft);
+          setNotice(null);
+        }} />
+      </Suspense>
       <Suspense fallback={null}>
         <LazyMotionInteractiveDirectorPanel episode={liveEpisode} />
       </Suspense>

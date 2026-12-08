@@ -26,6 +26,7 @@ on:
       - "tools/media/brand-film/**"
       - "tools/automation/n8n/**"
       - "scripts/verify-purpose-first-home.mjs"
+      - "scripts/lib/studio-workspace-browser-contract.mjs"
       - "scripts/verify-creator-home.mjs"
       - "scripts/verify-creator-film-upgrades.mjs"
       - "scripts/verify-creator-home-navigation.mjs"
@@ -166,7 +167,8 @@ jobs:
                 apps/web/public/i18n/app/*|\
                 apps/web/public/manifest.webmanifest|\
                 scripts/verify-purpose-first-home.mjs|\
-                scripts/verify-creator-home.mjs)
+                scripts/verify-creator-home.mjs|\
+                scripts/lib/studio-workspace-browser-contract.mjs)
                   install=true
                   purpose=true
                   ;;
@@ -296,6 +298,7 @@ jobs:
               apps/web/src/app/main.tsx|\
               apps/web/src/app/routes/groups/catalog.routes.tsx|\
               scripts/verify-purpose-first-home.mjs|\
+              scripts/lib/studio-workspace-browser-contract.mjs|\
               scripts/verify-creator-home.mjs|\
               scripts/verify-creator-film-upgrades.mjs|\
               scripts/verify-creator-home-navigation.mjs|\
@@ -347,6 +350,7 @@ jobs:
           apps/web/src/app/AppShell.tsx
           apps/web/src/app/main.tsx
           scripts/verify-purpose-first-home.mjs
+          scripts/lib/studio-workspace-browser-contract.mjs
           scripts/verify-creator-film-upgrades.mjs
           scripts/verify-creator-home-navigation.mjs
           scripts/lib/public-page-event-gate.mjs

@@ -228,6 +228,57 @@ describe("StudioAiImageService — 키 없는 무료 이미지 생성", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each(["acquire", "usage", "renew", "markSent"] as const)("%s 저장소 실패는 확정된 전송 전 오류 코드를 반환한다", async (phase) => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const gate = admissionGate();
+    const budget = new InMemoryStudioAiImageBudgetStore();
+    if (phase === "usage") vi.spyOn(budget, "todayUsage").mockRejectedValueOnce(new Error("usage unavailable"));
+    else gate[phase].mockRejectedValueOnce(new Error("admission unavailable"));
+    const { service } = createService({ gate, budget });
+    const error = await captureHttpException(service.generate("user-1", INPUT, IDEMPOTENCY_KEY));
+    expect(error.getStatus()).toBe(503);
+    expect(error.getResponse()).toMatchObject({ code: phase === "usage" ? "FREE_AI_USAGE_LEDGER_UNAVAILABLE" : "FREE_AI_ADMISSION_UNAVAILABLE" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["usage", "renew", "markSent"] as const)("%s 비동기 대기 중 취소는 전송 전 취소로 구분한다", async (phase) => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const gate = admissionGate();
+    const budget = new InMemoryStudioAiImageBudgetStore();
+    if (phase === "usage") vi.spyOn(budget, "todayUsage").mockImplementationOnce(async () => {
+      controller.abort();
+      return { ledgerReady: true, userImages: 0, globalUnits: 0 };
+    });
+    else if (phase === "renew") gate.renew.mockImplementationOnce(async (input) => {
+      controller.abort();
+      return { ...input, expiresAt: new Date(Date.now() + 60_000) };
+    });
+    else gate.markSent.mockImplementationOnce(async () => { controller.abort(); return true; });
+    const { service } = createService({ gate, budget });
+    const error = await captureHttpException(service.generate("user-1", INPUT, IDEMPOTENCY_KEY, controller.signal));
+    expect(error.getStatus()).toBe(499);
+    expect(error.getResponse()).toMatchObject({ code: "REQUEST_CANCELLED_BEFORE_SEND" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(gate.markAmbiguous).not.toHaveBeenCalled();
+    expect(budget.records).toHaveLength(0);
+  });
+
+  it("markSent가 쓰인 뒤 ACK만 유실되어도 실제 전송 전 영수증을 안전하게 해제한다", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const gate = admissionGate();
+    gate.markSent.mockRejectedValueOnce(new Error("acknowledgement lost"));
+    gate.abandonBeforeSend.mockResolvedValueOnce(false);
+    const { service } = createService({ gate });
+    const error = await captureHttpException(service.generate("user-1", INPUT, IDEMPOTENCY_KEY));
+    expect(error.getStatus()).toBe(503);
+    expect(gate.abandonSafeRejection).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("무료 할당 소진(429)은 안전한 거절로 풀고 장수에 세지 않는다", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ success: false, errors: [{ code: 4006 }] }, 429)));
     const { service, gate, budget } = createService();
