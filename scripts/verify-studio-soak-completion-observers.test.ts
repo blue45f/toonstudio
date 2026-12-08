@@ -118,6 +118,7 @@ describe("기존 획에만 지연 관측을 붙이는 실제 draw callback", () 
       locator: () => ({ count: async () => 0 }) };
     const diagnostics = { totalAppends: 1, rejectedStrokeCount: 0, evictedSteps: 0, retainedBytes: 10, lastEntryBytes: 10 };
     const draw = harnessFunction("drawEvidenceStroke", {
+      createHash,
       closeBrushSurfaces: async () => true, readStudioAvailableLayerCount: async () => 1,
       readStudioHistoryDepth: async () => ({ entryCount: 1, undoDepth: 1 }), readStudioHistoryDiagnostics: async () => diagnostics,
       prepareStudioSoakPointerRoute: async () => ({ box: { x: 0, y: 0, width: 120, height: 120 }, points }),
@@ -152,6 +153,7 @@ describe("기존 획에만 지연 관측을 붙이는 실제 draw callback", () 
     const page = { waitForTimeout: async (ms: number) => { calls.push(`wait:${ms}`); }, screenshot: async () => Buffer.from("pixels"),
       locator: () => ({ count: async () => 0 }) };
     const draw = harnessFunction("drawEvidenceStroke", {
+      createHash,
       closeBrushSurfaces: async () => true, readStudioAvailableLayerCount: async () => 1,
       readStudioHistoryDepth: async () => ({ entryCount: 1, undoDepth: 1 }), readStudioHistoryDiagnostics: async () => ({}),
       prepareStudioSoakPointerRoute: async () => ({ box: {}, points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] }),
