@@ -187,7 +187,8 @@ try {
     reusedBeforeApply = true;
   }
   await page.getByRole("button", { name: /^미리보기$|^Preview$/ }).nth(2).click();
-  await page.locator(`canvas[data-review-ready="true"][data-review-artifact="${artifactName}"]`).waitFor({ timeout: 60000 });
+  const previewCanvas = page.locator(`canvas[data-review-ready="true"][data-review-artifact="${artifactName}"]`);
+  await previewCanvas.waitFor({ timeout: 60000 });
   const unchangedBeforeReview = await page.evaluate(() => window.__scene3dInplace.assertUnchanged());
   const comparison = await verifyScene3dReview(page, output, "inplace-comparison");
   const unchangedAfterReview = await page.evaluate(() => window.__scene3dInplace.assertUnchanged());
@@ -197,6 +198,8 @@ try {
   await page.waitForFunction(() => document.body.innerText.includes("선택 객체에 적용했어요") || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
   const alert = await page.locator('[role="alert"]').allTextContents();
   if (alert.length) throw new Error("In-place apply failed: " + alert.join("; "));
+  // 적용 중 해제한 미리보기가 다시 로드된 뒤 페이지를 재열어 정상 WASM 요청을 취소하지 않는다.
+  await previewCanvas.waitFor({ timeout: 60000 });
   const applied = await page.evaluate(() => window.__scene3dInplace.check());
   await page.screenshot({
     path: join(output, "inplace-applied.png"),
