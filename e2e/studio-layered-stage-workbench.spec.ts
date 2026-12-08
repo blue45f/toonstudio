@@ -141,7 +141,10 @@ test("가져온 폴더·가시성·순서는 화면과 다시 저장한 PSD에�
     { kind: "raster", id: "outside", name: "배경 아래", visible: true, opacity: 1, x: 0, y: 1, width: 1, height: 1,
       rgba: Uint8Array.from([0, 0, 255, 255]) },
   ] });
-  await workbench.locator('input[type="file"]').first().setInputFiles({ name: "폴더-원고.psd", mimeType: "application/octet-stream", buffer: Buffer.from(input) });
+  const [fileChooser] = await Promise.all([
+    page.waitForEvent("filechooser"), workbench.getByRole("button", { name: "원고·PSD 가져오기", exact: true }).click(),
+  ]);
+  await fileChooser.setFiles({ name: "폴더-원고.psd", mimeType: "application/octet-stream", buffer: Buffer.from(input) });
   await expect(workbench.getByText("분리 레이어 (2)")).toBeVisible();
   await expect(workbench.getByRole("listitem")).toHaveCount(3);
   const [download] = await Promise.all([
