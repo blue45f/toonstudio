@@ -26,6 +26,8 @@
  * 다크/라이트는 디자인 토큰(bg-card/text-fg/border-line/bg-canvas)으로 대응.
  */
 
+import type { StudioPerspectiveGuideState } from "./studio-perspective-guide-state";
+
 import { useRef, useState } from "react";
 
 import { CircleDot, Eye, EyeOff, Magnet, Plus, Pyramid, Ruler, Spline, Trash2 } from "lucide-react";
@@ -52,7 +54,6 @@ import {
   PERSPECTIVE_SCENE_PRESETS,
   PERSPECTIVE_KINDS,
   perspectiveVanishingPoints,
-  type GuideLine,
   type PerspectiveAuxiliaryGuideKind,
   type PerspectiveGridDensity,
   type PerspectiveGuide,
@@ -103,21 +104,7 @@ const KIND_CARD_META: ReadonlyArray<{
  * (studio-perspective-guide)에 gridDensity/displayMode/auxiliaryKind
  * 옵션을 함께 넘기면 된다.
  */
-export interface StudioPerspectiveGuideState {
-  readonly enabled: boolean;
-  /** 가이드가 켜져 있을 때만 의미 있는 그리기 스냅 토글. */
-  readonly snapEnabled: boolean;
-  readonly guide: PerspectiveGuide;
-  readonly segments: readonly GuideLine[];
-  /** 적용된 장면 프리셋. 1/2/3점 수동 선택이면 null. */
-  readonly presetId?: PerspectiveScenePresetId | null;
-  /** 격자 밀도. 기본 "standard"(종전 divisions와 동일). */
-  readonly gridDensity?: PerspectiveGridDensity;
-  /** 표시 모드. "fisheye"면 segments는 곡선 근사 폴리라인이다. */
-  readonly displayMode?: PerspectiveGuideDisplayMode;
-  /** 보조 격자 종류. 기본 "none". */
-  readonly auxiliaryKind?: PerspectiveAuxiliaryGuideKind;
-}
+export type { StudioPerspectiveGuideState } from "./studio-perspective-guide-state";
 
 export interface StudioRulersPanelProps {
   readonly initialRulers?: ReadonlyArray<StudioRuler>;
@@ -362,7 +349,8 @@ export function StudioRulersPanel({
   ): StudioPerspectiveGuideState => ({
     enabled,
     snapEnabled,
-    guide,
+    guide: { ...guide, auxiliaryKind: extras.auxiliaryKind },
+    canvas: perspectiveCanvas,
     presetId: extras.presetId,
     gridDensity: extras.gridDensity,
     displayMode: extras.displayMode,

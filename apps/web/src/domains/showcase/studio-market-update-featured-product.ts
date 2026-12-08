@@ -51,6 +51,10 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
             ko: "한 픽셀 브러시의 Pixel 보정은 선이 직각으로 겹치거나 두 칸으로 굵어지지 않게 한다.",
             en: "Pixel smoothing for a one-pixel brush keeps the line from forming right-angle corners or doubling in width.",
           },
+          {
+            ko: "동심원·방사 보조선의 표시와 펜 스냅이 같은 좌표를 따른다.",
+            en: "Concentric and radial guides share the same coordinates as pen snapping.",
+          },
         ],
       },
     ],
@@ -341,6 +345,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         detail: {
           ko: "픽셀 펜으로 그리는 동안 직각으로 겹친 칸을 빼고, 저장된 1px 선을 다시 찍을 때도 같은 칸을 빼 선이 두 칸으로 굵어지지 않게 한다. 더 굵은 촉은 그대로다.",
           en: "While drawing with the pixel pencil, overlapping right-angle cells are removed. Replaying a saved 1px line drops those cells too, so the stroke does not become two cells wide. A wider tip is unchanged.",
+        },
+      },
+      {
+        id: "concentric-guide-snap",
+        live: true,
+        title: {
+          ko: "동심원 보조선에 펜 붙이기",
+          en: "Snap the pen to concentric guide arcs",
+        },
+        detail: {
+          ko: "원근 가이드의 동심원을 켜면 펜이 가장 가까운 원호에 붙는다. 방사를 켜면 중심을 지나는 스포크에 붙는다. 보조선을 끄면 직선 소실점 스냅이 그대로다.",
+          en: "With concentric guides on, the pen sticks to the nearest circular arc. Radial guides stick to a spoke through the center. Turning the guides off keeps straight vanishing-point snap.",
         },
       },
       {
