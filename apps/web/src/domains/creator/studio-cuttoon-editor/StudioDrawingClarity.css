@@ -975,7 +975,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 /* 행2는 세로 넘침을 자른다. 초점 링을 안쪽으로 그려 위아래가 잘리지 않게 한다. */
 #studio-app-shell .studio-drawing-ergonomics-bar[data-studio-context-aux="popover"] :is([data-studio-options-trigger="popover"],[data-studio-zoom-menu-trigger="true"],[data-studio-brush-active-pill]):focus-visible{outline-offset:-2px}
 @media (prefers-reduced-motion:reduce){.studio-drawing-row-popover-item{transition:none}}
-/* 행1 `제목·저장 점 ⌄`: 제목을 누르면 문서 팝오버. 저장 상태 칩은 문제나 연결 알림이 있을 때만 옆에 드러낸다(평소에는 점과 팝오버 한 줄). */
+/* 제목·기기 저장 상태를 44px 안에 모으고, 연결 알림의 상세 진입은 문제가 있을 때 함께 표시한다. */
 .studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]){display:flex;flex:1 1 0%;min-width:0;align-items:center;gap:4px;overflow:visible}
 /* 집중처럼 보조 묶음이 비면 빈 테두리 상자와 구분선을 남기지 않는다. */
 .studio-drawing-clarity-header .studio-drawing-header-utility-cluster:not(:has(button)){display:none}
@@ -986,41 +986,10 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 .studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty))>span{display:flex;align-items:center;width:100%;max-height:40px;line-height:1.2}
 .studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) [data-studio-connection-notice-summary]{width:100%;min-width:0}
 .studio-drawing-clarity-header:has([data-studio-document-popover-trigger]):not(:has([data-studio-save-dot-state="problem"])):not(:has([data-studio-connection-notice-summary]:not(:empty))) .studio-drawing-clarity-title>[data-studio-document-chrome-slot]{display:none}
-.studio-drawing-document-trigger{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;max-width:100%;min-height:44px;padding:0 8px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--color-fg);font-size:13px;font-weight:600;letter-spacing:-0.015em;cursor:pointer;transition:background-color var(--motion-fast,120ms) ease-out,border-color var(--motion-fast,120ms) ease-out}
-.studio-drawing-document-trigger>svg{flex-shrink:0;color:var(--color-fg-3)}
-.studio-drawing-document-trigger-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (hover:hover) and (pointer:fine){.studio-drawing-document-trigger:hover{background:var(--color-control-fill)}}
-.studio-drawing-document-trigger[aria-expanded="true"]{border-color:var(--color-line-strong);background:var(--color-control-fill)}
-.studio-drawing-document-trigger:focus-visible{outline:2px solid var(--color-accent);outline-offset:-2px}
-/* 저장 점 4상태: 모양이 다르다(색만으로 말하지 않음). 저장됨=찬 점, 저장 중=굵은 고리, 저장 전=가는 고리, 문제=경고 삼각형. */
-.studio-drawing-save-dot{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:8px;height:8px;border-radius:999px;box-sizing:border-box}
-.studio-drawing-save-dot[data-state="saved"]{background:var(--color-success)}
-.studio-drawing-save-dot[data-state="saving"]{border:2px solid var(--color-accent)}
-.studio-drawing-save-dot[data-state="pending"]{border:1.5px solid var(--color-fg-3)}
-.studio-drawing-save-dot[data-state="problem"]{width:12px;height:12px;border-radius:0;color:var(--color-warning-strong)}
 /* 되돌리기·다시는 제목 오른쪽(모든 화면 구성 같은 자리). 글자는 접근 이름에 두고 아이콘만 보인다. */
 .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-clarity-history{gap:0}
 .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-clarity-history button{width:44px;padding:0;justify-content:center}
 .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-clarity-history button>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-/* 문서 팝오버 */
-.studio-drawing-document-popover{width:min(320px,calc(100vw - 16px));gap:4px;padding:8px;border-radius:16px}
-.studio-drawing-document-name{display:flex;flex-direction:column;gap:4px;padding:4px 4px 8px;border-bottom:1px solid var(--color-line)}
-.studio-drawing-document-name label,.studio-drawing-document-section>p{color:var(--color-fg-3);font-size:12px;font-weight:500}
-.studio-drawing-document-name-row{display:flex;gap:4px}
-.studio-drawing-document-name input{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid var(--color-line-strong);border-radius:8px;background:var(--color-raised);color:var(--color-fg);font-size:13px}
-.studio-drawing-document-name input:focus-visible{outline:2px solid var(--color-accent);outline-offset:-1px}
-.studio-drawing-document-name input[aria-invalid="true"]{border-color:var(--color-danger)}
-.studio-drawing-document-name-submit{flex-shrink:0;min-height:44px;padding:0 12px;border:1px solid var(--color-line-strong);border-radius:8px;background:transparent;color:var(--color-fg);font-size:13px;font-weight:500}
-.studio-drawing-document-name-submit:focus-visible,.studio-drawing-document-density button:focus-visible{outline:2px solid var(--color-accent);outline-offset:-2px}
-.studio-drawing-document-name-error{margin:0;color:var(--color-danger);font-size:12px}
-.studio-drawing-document-status{display:flex;align-items:center;gap:8px;margin:0;padding:8px 12px 4px;color:var(--color-fg-2);font-size:13px}
-.studio-drawing-document-section{display:flex;flex-direction:column;gap:2px;padding-top:8px;border-top:1px solid var(--color-line)}
-.studio-drawing-document-section>p{margin:0;padding:0 12px 2px}
-.studio-drawing-document-section .studio-drawing-row-popover-item[aria-pressed="true"]{font-weight:600;box-shadow:inset 3px 0 0 var(--color-accent)}
-.studio-drawing-document-section .studio-drawing-row-popover-item:disabled{color:var(--color-fg-3)}
-.studio-drawing-document-density{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:2px;border:1px solid var(--color-line);border-radius:8px}
-.studio-drawing-document-density button{min-height:44px;border-radius:6px;background:transparent;color:var(--color-fg-2);font-size:13px}
-.studio-drawing-document-density button[aria-pressed="true"]{background:var(--color-accent);color:var(--color-on-accent);font-weight:600}
 /* 간단히·집중: 세션 진단 방패는 안정일 때 숨기고, 경고·위험일 때만 보인다. */
 [data-studio-context-aux="popover"] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) [data-studio-endurance-guard][data-endurance-status="healthy"]{display:none}
 /* 집중: 옵션 줄이 비면 행2를 접는다. 선택 작업이 생기면 그 자리에 다시 나타난다. */
@@ -1029,7 +998,6 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 /* 간단히·집중: 강조 채움은 손에 든 도구 하나. 내보내기는 테두리형으로 둔다. */
 [data-studio-context-aux="popover"] .studio-drawing-clarity-header .studio-drawing-header-action-cluster .studio-drawing-clarity-export{background:transparent;color:var(--color-fg);box-shadow:inset 0 0 0 1px var(--color-line-strong)}
 @media (hover:hover) and (pointer:fine){[data-studio-context-aux="popover"] .studio-drawing-clarity-header .studio-drawing-header-action-cluster .studio-drawing-clarity-export:hover:not(:disabled){background:var(--color-control-fill);color:var(--color-fg)}}
-@media (prefers-reduced-motion:reduce){.studio-drawing-document-trigger{transition:none}}
 /* 행1 찾기: 입력창처럼 보이는 단추(자리표시 + 오른쪽 ⌘K 키캡). 누르면 기능·설정 찾기 창이 열린다. */
 #studio-app-shell .studio-drawing-clarity-header .studio-drawing-omnibox{justify-content:flex-start;width:160px;padding:0 6px 0 10px;border-color:var(--color-line-strong);border-radius:8px;background:var(--color-raised);color:var(--color-fg-3);font-weight:400;font-size:13px;cursor:text}
 #studio-app-shell .studio-drawing-clarity-header .studio-drawing-omnibox::before{content:none}

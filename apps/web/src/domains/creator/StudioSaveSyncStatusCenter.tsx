@@ -488,7 +488,7 @@ export function StudioSaveSyncStatusCenter({
         type="button"
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={`저장 상태 열기: ${drawing ? drawingName : saveLabel}`}
+        aria-labelledby={`${noticeSummaryId}-name${drawing && visualDrawingState !== drawingState ? ` ${noticeSummaryId}-receipt` : ""} ${noticeSummaryId}`}
         data-studio-drawing-save-summary={drawing ? "true" : undefined}
         data-studio-local-save-state={drawing ? drawingState : undefined}
         data-studio-save-matched-page-id={cutMatch?.matchedPageId ?? undefined}
@@ -501,7 +501,8 @@ export function StudioSaveSyncStatusCenter({
           aria-hidden
         />
         <span className="min-w-0 text-left">
-          {drawing ? <span data-studio-clarity-receipt="true">{drawingLabel}{visualDrawingState === "saved" && recorded ? <> · <time dateTime={recorded.toISOString()}>{recordedTime}</time>{matchedCutLabel ? <span data-studio-clarity-cut-match="true"> · {matchedCutLabel}</span> : null}</> : null}</span> : <span>{saveLabel}</span>}
+          <span id={`${noticeSummaryId}-name`} className="sr-only">{bi("저장 상태 열기", "Open save status")}: {drawing ? drawingName : saveLabel}</span>
+          {drawing ? <span id={`${noticeSummaryId}-receipt`} data-studio-clarity-receipt="true">{drawingLabel}{visualDrawingState === "saved" && recorded ? <> · <time dateTime={recorded.toISOString()}>{recordedTime}</time>{matchedCutLabel ? <span data-studio-clarity-cut-match="true"> · {matchedCutLabel}</span> : null}</> : null}</span> : <span>{saveLabel}</span>}
           <span ref={setNoticeSummary} id={noticeSummaryId} className="flex flex-wrap items-center gap-x-2" data-studio-connection-notice-summary="true" data-studio-drawing-save-summary={drawing ? "true" : undefined} />
         </span>
       </button>

@@ -388,7 +388,7 @@ function StudioDrawingClarityDesktopBar({
           const quickKey = isMac ? "⌘K" : "Ctrl+K";
           return (
             <button type="button" data-studio-clarity-omnibox="true" data-studio-clarity-find-tools="true" className="studio-drawing-omnibox"
-              aria-label={bt("도구나 기능 찾기", "Find a tool or feature")} aria-keyshortcuts="Control+K Meta+K F1" aria-haspopup="dialog"
+              aria-label={`${bt("도구나 기능 찾기", "Find a tool or feature")} ${quickKey}`} aria-keyshortcuts="Control+K Meta+K F1" aria-haspopup="dialog"
               data-tooltip={bt("도구나 기능 찾기", "Find a tool or feature")} data-tooltip-shortcut={`${quickKey} · F1`} data-tooltip-description={bt("이름이나 하고 싶은 일로 찾아 바로 실행해요.", "Search by name or task and run it.")}
               onClick={(event) => openSearch(event.currentTarget)}>
               <StudioToolArtwork tool="search" /><span className="studio-drawing-omnibox-placeholder">{bt("도구나 기능 찾기", "Find a tool or feature")}</span><kbd aria-hidden="true">{quickKey}</kbd>

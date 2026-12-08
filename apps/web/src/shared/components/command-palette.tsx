@@ -9,7 +9,7 @@ import { CommandPaletteAiIntentSection, CommandPaletteAiQuickWorkflows } from ".
 import { dispatchPaletteAiIntent, dispatchPalettePipelineHandoff, resolveAiIntentPreviewItem } from "./ai-assist/command-palette-ai-intent";
 import { PALETTE_COMMANDS, PALETTE_MODE_TABS, palettePagesForLocale, PALETTE_STUDIO_TOOLS } from "./command-palette-data";
 import { CommandPaletteCommandsGroup, CommandPaletteSpectrumRibbon, CommandPaletteStudioToolsGroup } from "./command-palette-competitor-ui";
-import { CommandPaletteFooter, CommandPaletteLeadSections, CommandPaletteModeTabs, CommandPaletteTailSections, type PaletteShortcutEntry } from "./command-palette-list-sections";
+import { CommandPaletteFooter, CommandPaletteLeadSections, CommandPaletteModeTabs, CommandPaletteSearchContext, CommandPaletteTailSections, type PaletteShortcutEntry } from "./command-palette-list-sections";
 import "./command-palette-motion.css";
 import { CommandPalettePreview } from "./command-palette-preview";
 import { matchesCommandSearch, rankPaletteCommands, rankPalettePages, rankPaletteStudioTools, scoreCommandSearch } from "./command-palette-search";
@@ -22,12 +22,13 @@ import { LoadingState } from "./LoadingState";
 import type { CommandContext, PaletteMode, PaletteSelectedItem } from "./command-palette-types";
 import type { Title } from "@/shared/lib/types";
 import { useI18n, useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { useApp } from "@/shared/lib/store";
 import { toast } from "@/shared/lib/toast-store";
 import { useRouter } from "@/shared/navigation/navigation";
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
-import { fetchSearchResponse, isSearchAbortError } from "@/platform/search-client";
+import { useCommandPaletteTitleSearch } from "./command-palette-title-search";
 
 type PaletteCommandItem = (typeof PALETTE_COMMANDS)[number];
 type PaletteStudioToolItem = (typeof PALETTE_STUDIO_TOOLS)[number];
@@ -52,13 +53,10 @@ export function CommandPalette({
   const [q, setQ] = useState("");
   const [mode, setMode] = useState<PaletteMode>("all");
   const debouncedQ = useDebouncedValue(q, 140);
-  const [results, setResults] = useState<Title[]>([]);
   const [localSections, setLocalSections] = useState<readonly UnifiedSearchSection[]>([]);
   const [unavailableStudioItems, setUnavailableStudioItems] = useState<readonly UnavailableStudioFeatureMatch[]>([]);
   const [fuzzyExtras, setFuzzyExtras] = useState<FuzzyPaletteExtras>(EMPTY_FUZZY_EXTRAS);
   const [recentTitles, setRecentTitles] = useState<Title[]>([]);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [searchError, setSearchError] = useState(false);
   const [activeValue, setActiveValue] = useState<string>("");
 
   const recentlyViewed = useApp((s) => s.recentlyViewed);
@@ -70,6 +68,7 @@ export function CommandPalette({
   const recentKey = recentlyViewed.slice(0, 6).join(",");
   const router = useRouter();
   const t = useT();
+  const bi = useBilingual("command-palette");
   const language = useI18n((state) => state.lang);
   const pages = useMemo(() => palettePagesForLocale(language), [language]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -85,7 +84,6 @@ export function CommandPalette({
   const effectiveQuery = matchedPrefix ? trimmedQ.slice(1).trim() : trimmedQ;
   const debouncedEffectiveQuery = debouncedTrimmedQ.replace(/^[>@/#?]/, "").trim();
   const searchSettling = Boolean(effectiveQuery) && effectiveQuery !== debouncedEffectiveQuery;
-  const isSearching = Boolean(effectiveQuery) && (searchSettling || searchLoading);
 
   // Sound effects and body overflow management on open/close
   useEffect(() => {
@@ -104,7 +102,6 @@ export function CommandPalette({
           setQ("");
           setMode("all");
           setActiveValue("");
-          setSearchError(false);
         }, 0);
     return () => {
       if (open) document.body.style.overflow = previousOverflow;
@@ -124,45 +121,14 @@ export function CommandPalette({
       ? "shortcuts"
       : mode;
 
-  // Fetch search results when in 'all' or 'titles' mode and query exists
-  useEffect(() => {
-    if (!open || !debouncedEffectiveQuery || (activeMode !== "all" && activeMode !== "titles")) {
-      setSearchLoading(false);
-      setSearchError(false);
-      return;
-    }
-    let alive = true;
-    const controller = new AbortController();
-    setSearchLoading(true);
-    setSearchError(false);
-
-    const searchParam = isTagPrefix
-      ? `sort=popular&page=1&pageSize=8&tags=${encodeURIComponent(debouncedEffectiveQuery)}`
-      : `sort=relevance&page=1&pageSize=8&q=${encodeURIComponent(debouncedEffectiveQuery)}`;
-
-    fetchSearchResponse(searchParam, controller.signal)
-      .then((data) => {
-        if (alive) {
-          setResults(data.items.slice(0, 8));
-          setSearchError(false);
-        }
-      })
-      .catch((error: unknown) => {
-        if (isSearchAbortError(error)) return;
-        if (alive) {
-          setResults([]);
-          setSearchError(true);
-        }
-      })
-      .finally(() => {
-        if (alive) setSearchLoading(false);
-      });
-
-    return () => {
-      alive = false;
-      controller.abort();
-    };
-  }, [debouncedEffectiveQuery, open, activeMode, isTagPrefix]);
+  const { results, isLoading: searchLoading, failed: searchError, retry: retrySearch } = useCommandPaletteTitleSearch({
+    open,
+    enabled: activeMode === "all" || activeMode === "titles",
+    query: effectiveQuery,
+    debouncedQuery: debouncedEffectiveQuery,
+    tagSearch: isTagPrefix,
+  });
+  const isSearching = Boolean(effectiveQuery) && (searchSettling || searchLoading);
 
   // 통합 검색 집계층: 전체 모드에서는 강좌·도움말(매뉴얼)·소재(로컬 색인) 섹션도 함께 찾는다.
   // 프로바이더는 강좌·매뉴얼·사이트맵 데이터를 끌어오므로 셸 청크에 넣지 않고
@@ -419,6 +385,8 @@ export function CommandPalette({
   const handleSelectTab = (tabId: PaletteMode) => {
     playSfx("pop");
     setMode(tabId);
+    if (matchedPrefix) setQ(effectiveQuery);
+    setActiveValue("");
     inputRef.current?.focus();
   };
 
@@ -426,6 +394,17 @@ export function CommandPalette({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (imeGuard.shouldIgnoreKeyDown(e)) {
       e.preventDefault();
+      return;
+    }
+    const button = e.target instanceof HTMLElement ? e.target.closest<HTMLButtonElement>("button") : null;
+    if (button && e.currentTarget.contains(button)) {
+      // cmdk의 Enter 실행은 결과 선택에만 쓴다. 독립 버튼은 자신의 동작을 한 번 실행한다.
+      if (e.key === "Enter" && !e.defaultPrevented) {
+        e.preventDefault();
+        button.click();
+      } else if (["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
+        e.preventDefault();
+      }
       return;
     }
     if (e.key === "Backspace" && !q && mode !== "all") {
@@ -446,7 +425,8 @@ export function CommandPalette({
     if (event.key === "End") nextIndex = keys.length - 1;
     if (nextIndex === null) return;
     event.preventDefault();
-    const next = keys[nextIndex]!;
+    const next = keys[nextIndex];
+    if (!next) return;
     handleSelectTab(next);
     window.requestAnimationFrame(() => {
       document.getElementById(`command-palette-mode-${next}`)?.focus();
@@ -569,7 +549,7 @@ export function CommandPalette({
     selectedItem = { type: "recent-query", query };
   }
 
-  if (!selectedItem) {
+  if (!selectedItem && !activeValue.startsWith("remove-recent-query-") && !activeValue.startsWith("unavailable-studio-")) {
     if (activeMode === "shortcuts" && visibleShortcutItems.length > 0) {
       const firstShortcut = visibleShortcutItems[0]!;
       selectedItem = firstShortcut.kind === "command"
@@ -609,7 +589,7 @@ export function CommandPalette({
     if (selectedItem.type === "title") {
       go(`/title/${selectedItem.title.slug}`, q);
     } else if (selectedItem.type === "command") {
-      selectedItem.command.action(createContext());
+      executeCommand(selectedItem.command.id);
     } else if (selectedItem.type === "studio-tool") {
       executeStudioTool(selectedItem.tool.id);
     } else if (selectedItem.type === "page") {
@@ -652,7 +632,7 @@ export function CommandPalette({
       onEscapeKeyDown={(event) => {
         if (imeGuard.isComposingNow() || imeGuard.shouldIgnoreKeyDown(event)) event.preventDefault();
       }}
-      className="fixed inset-0 z-[100] flex items-start justify-center px-3 pt-3 pb-3 sm:px-4 sm:pt-[10dvh]"
+      className="command-palette-positioner fixed inset-0 z-[100] flex items-start justify-center px-3 pt-3 pb-3 sm:px-4 sm:pt-[10dvh]"
     >
       <Dialog.Title data-slot="dialog-title" className="sr-only">{t("command.palette.label")}</Dialog.Title>
       <div
@@ -672,16 +652,16 @@ export function CommandPalette({
         onValueChange={setActiveValue}
         label={t("command.palette.label")}
         onKeyDown={handleKeyDown}
-        className="pf-popup-open command-palette-spring-enter relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-2xl ring-1 ring-line-strong/40 sm:max-h-[calc(100dvh-12dvh)]"
+        className="pf-popup-open command-palette-spring-enter command-palette-surface relative flex max-h-[calc(100dvh-1.5rem)] min-w-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel sm:max-h-[calc(100dvh-12dvh)]"
       >
         <CommandPaletteSpectrumRibbon />
-        <div className="flex items-center gap-3 border-b border-line px-4 py-2">
+        <div className="command-palette-search-row flex shrink-0 items-center gap-2 border-b border-line px-3 py-2 sm:px-4">
           <Search size={18} className="text-accent shrink-0" aria-hidden="true" />
           {activePrefix && (
             <span className="flex items-center gap-1 rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
               {activePrefix}
-              <span className="text-xs font-normal">
-                {activePrefix === "#" ? "태그" : activeMode === "commands" ? "명령" : activeMode === "titles" ? "작품" : activeMode === "studio" ? "도구" : "단축키"}
+              <span className="hidden text-xs font-normal sm:inline">
+                {activePrefix === "#" ? bi("태그", "Tags") : activeMode === "commands" ? bi("명령", "Commands") : activeMode === "titles" ? bi("작품", "Titles") : activeMode === "studio" ? bi("도구", "Tools") : bi("단축키", "Shortcuts")}
               </span>
             </span>
           )}
@@ -692,20 +672,18 @@ export function CommandPalette({
             value={q}
             onValueChange={(value) => {
               setQ(value);
-              setResults([]);
-              setSearchError(false);
-              if (!value.trim()) setSearchLoading(false);
+              setActiveValue("");
             }}
-            placeholder="작품 제목, 작가, 기능 명령, 스튜디오 도구 검색..."
+            placeholder={bi("작품 제목, 작가, 기능 명령, 스튜디오 도구 검색...", "Search titles, creators, commands and tools…")}
             className="h-11 min-w-0 flex-1 rounded-lg bg-transparent px-2.5 text-[0.95rem] text-fg outline-none placeholder:text-fg-3"
           />
           {q && (
             <button
               type="button"
-              onClick={() => { setQ(""); setResults([]); setSearchError(false); inputRef.current?.focus(); }}
-              aria-label="검색어 지우기"
+              onClick={() => { setQ(""); setActiveValue(""); inputRef.current?.focus(); }}
+              aria-label={bi("검색어 지우기", "Clear search")}
               className="flex size-11 shrink-0 items-center justify-center rounded-xl text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              title="검색어 지우기"
+              title={bi("검색어 지우기", "Clear search")}
             >
               <X size={15} aria-hidden="true" />
             </button>
@@ -727,58 +705,72 @@ export function CommandPalette({
           onTabKeyDown={handleModeTabKeyDown}
         />
 
-        <div className="flex h-[56dvh] max-h-[520px] min-h-0 flex-1 divide-x divide-line sm:min-h-[320px]">
-          <Command.List className="flex-1 overflow-y-auto overscroll-contain p-2 scrollbar-thin">
-            {effectiveQuery && isSearching && (
-              <LoadingState label={t("common.loading.search")} className="px-4 py-12" />
-            )}
-            <CommandPaletteLeadSections
-              effectiveQuery={effectiveQuery} isTagPrefix={isTagPrefix} searchError={searchError}
-              showEmptyResult={showEmptyResult}
-              notFoundText={t("common.notFoundWithQuery").replace("{query}", `'${effectiveQuery}'`)}
-              activeMode={activeMode} recentSearches={recentSearches} recentTitles={recentTitles}
-              onRunStudioTool={executeStudioTool}
-              onSelectQuery={(selected) => { setQ(selected); setMode("titles"); }}
-              onClearRecentSearches={clearRecentSearches} onRemoveRecentSearch={removeRecentSearch} onNavigate={go}
-            />
-            {!effectiveQuery && activeMode === "all" && !isTagPrefix && (
-              <CommandPaletteAiQuickWorkflows
-                onSelectWorkflow={executeAiIntent}
-                onSelectPipelineHandoff={executePipelineHandoff}
+        <div id="command-palette-results" role="tabpanel" aria-labelledby={`command-palette-mode-${activeMode}`} className="command-palette-results flex h-[56dvh] max-h-[520px] min-h-0 min-w-0 flex-1 divide-x divide-line">
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-2 scrollbar-thin">
+            <div role="group" aria-label={bi("검색 도구", "Search tools")} data-command-palette-controls>
+              {effectiveQuery && isSearching && (
+                <LoadingState label={t("common.loading.search")} className="px-4 py-12" />
+              )}
+              <CommandPaletteSearchContext
+                effectiveQuery={effectiveQuery}
+                isTagPrefix={isTagPrefix}
+                searchError={searchError}
+                onRetrySearch={retrySearch}
+                onSearchEverywhere={() => handleSelectTab("all")}
+                showEmptyResult={showEmptyResult}
+                notFoundText={t("common.notFoundWithQuery").replace("{query}", `'${effectiveQuery}'`)}
+                activeMode={activeMode} recentSearches={recentSearches} recentTitles={recentTitles}
+                onRunStudioTool={executeStudioTool}
+                onSelectQuery={(selected) => { setQ(selected); setMode("titles"); }}
+                onClearRecentSearches={clearRecentSearches} onNavigate={go}
               />
-            )}
-            {aiIntentTakesPriority && (
-              <CommandPaletteAiIntentSection query={effectiveQuery} matches={aiIntentMatches} onExecuteIntent={executeAiIntent} />
-            )}
+              {!effectiveQuery && activeMode === "all" && !isTagPrefix && (
+                <CommandPaletteAiQuickWorkflows
+                  onSelectWorkflow={executeAiIntent}
+                  onSelectPipelineHandoff={executePipelineHandoff}
+                />
+              )}
+            </div>
+            <Command.List label={bi("검색 결과", "Search results")} aria-busy={isSearching || undefined}>
+              <CommandPaletteLeadSections
+                effectiveQuery={effectiveQuery} isTagPrefix={isTagPrefix} activeMode={activeMode}
+                recentSearches={recentSearches} recentTitles={recentTitles}
+                onSelectQuery={(selected) => { setQ(selected); setMode("titles"); }}
+                onRemoveRecentSearch={removeRecentSearch} onNavigate={go}
+              />
+              {aiIntentTakesPriority && (
+                <CommandPaletteAiIntentSection query={effectiveQuery} matches={aiIntentMatches} onExecuteIntent={executeAiIntent} />
+              )}
 
-            {toolsBeforeCommands ? (
-              <>
-                <CommandPaletteStudioToolsGroup tools={visibleStudioTools} aliasMatchById={toolAliasMatchById} onSelectTool={executeStudioTool} />
-                <CommandPaletteCommandsGroup commands={visibleCommands} onSelectCommand={executeCommand} />
-                <CommandPaletteUnavailableStudioSection items={visibleUnavailableStudioItems} query={effectiveQuery} onNavigate={go} />
-              </>
-            ) : (
-              <>
-                <CommandPaletteCommandsGroup commands={visibleCommands} onSelectCommand={executeCommand} />
-                <CommandPaletteUnavailableStudioSection items={visibleUnavailableStudioItems} query={effectiveQuery} onNavigate={go} />
-                <CommandPaletteStudioToolsGroup tools={visibleStudioTools} aliasMatchById={toolAliasMatchById} onSelectTool={executeStudioTool} />
-              </>
-            )}
+              {toolsBeforeCommands ? (
+                <>
+                  <CommandPaletteStudioToolsGroup tools={visibleStudioTools} aliasMatchById={toolAliasMatchById} onSelectTool={executeStudioTool} />
+                  <CommandPaletteCommandsGroup commands={visibleCommands} onSelectCommand={executeCommand} />
+                  <CommandPaletteUnavailableStudioSection items={visibleUnavailableStudioItems} query={effectiveQuery} onNavigate={go} />
+                </>
+              ) : (
+                <>
+                  <CommandPaletteCommandsGroup commands={visibleCommands} onSelectCommand={executeCommand} />
+                  <CommandPaletteUnavailableStudioSection items={visibleUnavailableStudioItems} query={effectiveQuery} onNavigate={go} />
+                  <CommandPaletteStudioToolsGroup tools={visibleStudioTools} aliasMatchById={toolAliasMatchById} onSelectTool={executeStudioTool} />
+                </>
+              )}
 
-            {!aiIntentTakesPriority && (
-              <CommandPaletteAiIntentSection query={effectiveQuery} matches={aiIntentMatches} onExecuteIntent={executeAiIntent} />
-            )}
+              {!aiIntentTakesPriority && (
+                <CommandPaletteAiIntentSection query={effectiveQuery} matches={aiIntentMatches} onExecuteIntent={executeAiIntent} />
+              )}
 
-            <CommandPaletteTailSections
-              activeMode={activeMode} effectiveQuery={effectiveQuery} visibleShortcutItems={visibleShortcutItems}
-              results={results} unifiedCourseItems={unifiedCourseItems} unifiedHelpItems={unifiedHelpItems}
-              unifiedAssetItems={unifiedAssetItems} unifiedAssetsMoreHref={unifiedAssetsMoreHref} visiblePages={visiblePages}
-              onExecuteCommand={executeCommand} onExecuteStudioTool={executeStudioTool} onNavigate={go}
-            />
-          </Command.List>
+              <CommandPaletteTailSections
+                activeMode={activeMode} effectiveQuery={effectiveQuery} visibleShortcutItems={visibleShortcutItems}
+                results={results} unifiedCourseItems={unifiedCourseItems} unifiedHelpItems={unifiedHelpItems}
+                unifiedAssetItems={unifiedAssetItems} unifiedAssetsMoreHref={unifiedAssetsMoreHref} visiblePages={visiblePages}
+                onExecuteCommand={executeCommand} onExecuteStudioTool={executeStudioTool} onNavigate={go}
+              />
+            </Command.List>
+          </div>
 
           {/* Right: Live Inspector Preview (Hidden on small mobile screens) */}
-          <div className="hidden w-[360px] shrink-0 bg-card/25 md:block">
+          <div className="command-palette-preview hidden min-h-0 w-[320px] shrink-0 overflow-y-auto overscroll-contain bg-card/25 lg:block">
             <CommandPalettePreview selectedItem={selectedItem} onExecute={handleExecuteSelected} />
           </div>
         </div>

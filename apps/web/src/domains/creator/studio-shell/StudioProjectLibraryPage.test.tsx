@@ -107,7 +107,9 @@ describe("StudioProjectLibraryPage", () => {
     fireEvent.click(summary);
     expect(details.open).toBe(true);
     expect(within(details).getByRole("link", { name: /저장·백업|Save & backup/u }).getAttribute("href")).toBe("/studio?view=storage");
-    expect(within(details).getByRole("link", { name: /보관함|Archive/u }).getAttribute("href")).toBe("/studio?view=archived");
+    const workViews = screen.getByRole("navigation", { name: /내 작업 보기|My work views/u });
+    expect(within(workViews).getByRole("link", { name: /보관함|Archive/u }).getAttribute("href")).toBe("/studio?view=archived");
+    expect(workViews.closest("details")).toBeNull();
     expect(within(details).getByRole("link", { name: /^내보내기$|^Export$/u }).getAttribute("href")).toBe("/studio?view=exports");
     expect(within(details).getByRole("link", { name: /^게시$|^Publishing$/u }).getAttribute("href")).toBe("/studio?view=publications");
     expect(within(details).getByRole("link", { name: /^제작 관리$|^Production management$/u }).getAttribute("href")).toBe("/production");

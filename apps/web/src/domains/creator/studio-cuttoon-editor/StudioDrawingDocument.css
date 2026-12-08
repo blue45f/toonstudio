@@ -1,0 +1,139 @@
+/* 원고 정보는 44px 제목 버튼과 필요할 때 여는 메뉴 한 곳에서 확인한다. */
+.studio-drawing-document-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 44px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-fg);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.studio-drawing-document-trigger > svg { flex-shrink: 0; color: var(--color-fg-2); }
+.studio-drawing-document-identity { display: grid; min-width: 0; gap: 1px; }
+.studio-drawing-document-trigger-title {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 17px;
+  letter-spacing: -0.015em;
+}
+.studio-drawing-document-trigger-status {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+  color: var(--color-fg-2);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 15px;
+}
+.studio-drawing-document-trigger-status > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio-drawing-document-trigger-status[data-state="problem"] { color: var(--color-warning-strong); }
+
+@media (hover: hover) and (pointer: fine) {
+  .studio-drawing-document-trigger:hover { background: var(--color-control-fill); }
+}
+.studio-drawing-document-trigger[aria-expanded="true"] { border-color: var(--color-line-strong); background: var(--color-control-fill); }
+.studio-drawing-document-trigger:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+
+/* 기기 저장은 실제 영수증으로 판정하고, 점 모양과 상태 문장을 함께 표시한다. */
+.studio-drawing-save-dot { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 8px; height: 8px; border-radius: 999px; box-sizing: border-box; }
+.studio-drawing-save-dot[data-state="saved"] { background: var(--color-success); }
+.studio-drawing-save-dot[data-state="saving"] { border: 2px solid var(--color-accent); }
+.studio-drawing-save-dot[data-state="pending"] { border: 1.5px solid var(--color-fg-2); }
+.studio-drawing-save-dot[data-state="problem"] { width: 12px; height: 12px; border-radius: 0; color: var(--color-warning-strong); }
+
+.studio-drawing-row-popover.studio-drawing-document-popover {
+  width: min(352px, calc(100vw - 16px));
+  min-width: 0;
+  gap: 12px;
+  padding: 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-radius: 16px;
+  background: var(--color-panel);
+}
+.studio-drawing-document-heading { display: flex; align-items: center; justify-content: space-between; min-width: 0; gap: 12px; }
+.studio-drawing-document-heading > div { display: grid; min-width: 0; gap: 2px; }
+.studio-drawing-document-heading strong { color: var(--color-fg); font-size: 15px; line-height: 1.4; }
+.studio-drawing-document-heading span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg-2); font-size: 12px; line-height: 1.4; }
+.studio-drawing-document-heading button { display: grid; flex: 0 0 44px; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--color-fg-2); }
+
+.studio-drawing-document-save { display: grid; min-width: 0; gap: 8px; padding: 12px; border-radius: 10px; background: var(--color-card); }
+.studio-drawing-document-save[data-state="problem"] { background: color-mix(in oklch, var(--color-warn) 9%, var(--color-card)); }
+.studio-drawing-document-status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--color-fg); font-size: 13px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.studio-drawing-document-status strong { font-weight: 600; }
+.studio-drawing-document-detail { margin: 0; color: var(--color-fg-2); font-size: 12px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.studio-drawing-document-saved-time { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0; color: var(--color-fg-2); font-size: 12px; line-height: 1.4; }
+.studio-drawing-document-saved-time time { font-variant-numeric: tabular-nums; }
+.studio-drawing-document-save-actions { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 6px; }
+.studio-drawing-document-save-actions button { display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 0; gap: 6px; padding: 4px 6px; border: 1px solid var(--color-line-strong); border-radius: 8px; color: var(--color-fg); font-size: 12px; font-weight: 600; word-break: keep-all; }
+.studio-drawing-document-save-actions svg { flex-shrink: 0; }
+.studio-drawing-document-save-now { background: var(--color-accent-soft); }
+.studio-drawing-document-history { background: transparent; }
+.studio-drawing-document-save-actions kbd { font-family: var(--font-sans); font-size: 10px; font-weight: 400; white-space: nowrap; color: var(--color-fg-2); }
+.studio-drawing-document-save-actions button:disabled { color: var(--color-fg-2); background: var(--color-panel); cursor: not-allowed; }
+.studio-drawing-document-save .studio-drawing-row-popover-item { padding-inline: 6px; }
+
+.studio-drawing-document-name { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; }
+.studio-drawing-document-name label,
+.studio-drawing-document-section > p { margin: 0; color: var(--color-fg-2); font-size: 12px; font-weight: 600; line-height: 1.5; }
+.studio-drawing-document-name-row { display: flex; min-width: 0; gap: 6px; }
+.studio-drawing-document-name input { flex: 1; min-width: 0; min-height: 44px; padding: 0 10px; border: 1px solid var(--color-line-strong); border-radius: 8px; background: var(--color-raised); color: var(--color-fg); font-size: 16px; }
+.studio-drawing-document-name input[aria-invalid="true"] { border-color: var(--color-danger); }
+.studio-drawing-document-name-submit { flex-shrink: 0; min-height: 44px; padding: 0 10px; border: 1px solid var(--color-line-strong); border-radius: 8px; background: transparent; color: var(--color-fg); font-size: 12px; font-weight: 500; }
+.studio-drawing-document-name-error { margin: 0; color: var(--color-danger); font-size: 12px; }
+
+.studio-drawing-document-section { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--color-line); }
+.studio-drawing-document-stages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.studio-drawing-document-stages > :only-child { grid-column: 1 / -1; }
+.studio-drawing-document-stages .studio-drawing-row-popover-item { min-height: 44px; min-width: 0; gap: 6px; padding-inline: 10px; font-size: 12px; word-break: keep-all; overflow-wrap: anywhere; }
+.studio-drawing-document-stages .studio-drawing-row-popover-item[aria-pressed="true"] { background: var(--color-accent-soft); font-weight: 600; }
+.studio-drawing-document-stages svg { flex-shrink: 0; color: var(--color-accent); }
+.studio-drawing-document-density { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px; border: 1px solid var(--color-line); border-radius: 10px; }
+.studio-drawing-document-density button { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; min-width: 0; padding-inline: 4px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--color-fg-2); font-size: 12px; }
+.studio-drawing-document-density button[aria-pressed="true"] { border-color: var(--color-line-strong); background: var(--color-raised); color: var(--color-fg); font-weight: 600; }
+.studio-drawing-document-section > .studio-drawing-document-density-hint { font-weight: 400; line-height: 1.6; word-break: keep-all; }
+.studio-drawing-document-popover button,
+.studio-drawing-mobile-document-body button { cursor: pointer; touch-action: manipulation; }
+.studio-drawing-document-popover button:disabled,
+.studio-drawing-mobile-document-body button:disabled { cursor: not-allowed; }
+.studio-drawing-document-popover :is(button, input):focus-visible,
+.studio-drawing-mobile-document-body :is(button, input):focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .studio-drawing-document-heading button:hover,
+  .studio-drawing-document-save-actions button:hover:not(:disabled),
+  .studio-drawing-document-name-submit:hover,
+  .studio-drawing-document-density button:hover:not([aria-pressed="true"]) { background: var(--color-control-fill); color: var(--color-fg); }
+}
+@media (max-width: 767px) {
+  .studio-drawing-mobile-document-body[data-studio-document-sheet="true"] { display: grid; min-width: 0; gap: 12px; }
+  .studio-drawing-document-save-actions kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-drawing-document-trigger { transition: none; }
+}
+@media (forced-colors: active) {
+  .studio-drawing-document-save { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
+  .studio-drawing-save-dot { border: 1px solid CanvasText; background: Canvas; }
+  .studio-drawing-save-dot[data-state="saved"] { background: CanvasText; }
+  .studio-drawing-document-trigger-status[data-state="problem"] { color: CanvasText; }
+  .studio-drawing-document-stages .studio-drawing-row-popover-item[aria-pressed="true"],
+  .studio-drawing-document-density button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

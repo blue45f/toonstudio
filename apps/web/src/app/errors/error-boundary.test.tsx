@@ -1,28 +1,34 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CHUNK_RELOAD_FLAG } from "../../shared/lib/chunk-load-recovery";
 import { consumeStudioProgrammaticReloadAllowance } from "../../shared/lib/programmatic-reload";
+import { useI18n } from "../../shared/lib/i18n";
+import { classifyRuntimeError } from "../../platform/browser/runtime-error-classification";
 
 import { ErrorBoundary } from "./error-boundary";
+import { RuntimeRecoveryPanel } from "./RuntimeRecoveryPanel";
 
 function FailedChunk(): never {
   throw new TypeError("Failed to fetch dynamically imported module");
 }
 
 const reload = vi.fn();
+let pathname = "/";
 
 beforeEach(() => {
   sessionStorage.clear();
   reload.mockReset();
+  pathname = "/";
+  useI18n.setState({ lang: "ko" });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   // Keep real React/DOM lifecycle behavior while intercepting jsdom's non-configurable navigation.
   const browserWindow = window;
   vi.stubGlobal("window", new Proxy(browserWindow, {
     get(target, key) {
-      return key === "location" ? { reload } : Reflect.get(target, key, target);
+      return key === "location" ? { reload, pathname } : Reflect.get(target, key, target);
     },
   }));
 });
@@ -33,6 +39,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   sessionStorage.clear();
+  useI18n.setState({ lang: "ko" });
 });
 
 function renderFailedChunk() {
@@ -40,6 +47,45 @@ function renderFailedChunk() {
 }
 
 describe("ErrorBoundary chunk recovery with durable reload guards", () => {
+  it("호환성 복구 안내도 언어 변경을 따라가고 분석기의 한국어 본문을 직접 노출하지 않는다", () => {
+    const analysis = classifyRuntimeError(new TypeError("WebGL is not supported in this browser"));
+    render(<RuntimeRecoveryPanel analysis={analysis} reloading={false} studio onRetry={reload} onBrowserHelp={vi.fn()} />);
+
+    expect(screen.getByRole("heading", { name: "브라우저 기능을 확인해 주세요" })).toBeTruthy();
+    expect(screen.getByText(/브라우저를 업데이트하거나 다른 브라우저에서 열어 주세요/u)).toBeTruthy();
+    act(() => useI18n.setState({ lang: "en" }));
+    expect(screen.getByRole("heading", { name: "Check your browser support" })).toBeTruthy();
+    expect(screen.getByText("This browser cannot use the graphics or web features needed. Update your browser or open this page in another browser.")).toBeTruthy();
+    expect(screen.queryByText(analysis.message)).toBeNull();
+    expect(screen.getByRole("button", { name: "Browser update guide" })).toBeTruthy();
+  });
+
+  it.each([
+    "Unable to preload CSS for /assets/StudioDrawingClarityBar.css",
+    "Loading CSS chunk command-palette failed.",
+  ])("편집 중 스타일 청크 실패는 비상 저장을 끊는 자동 리로드 없이 수동 복구를 제공한다: %s", (message) => {
+    pathname = "/studio/p/project/d/document";
+    function FailedStyles(): never {
+      throw new Error(message);
+    }
+    const first = render(<ErrorBoundary><FailedStyles /></ErrorBoundary>);
+    expect(screen.getByRole("heading", { name: "작업 화면을 불러오지 못했어요" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "내 작업으로" }).getAttribute("href")).toBe("/studio");
+    expect(screen.getByRole("button", { name: "새로고침" })).toBeTruthy();
+    expect(screen.getByText(/저장하지 않은 변경 사항/)).toBeTruthy();
+    expect(screen.getByText("현재 화면은 자동으로 새로고침하지 않았어요.")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(CHUNK_RELOAD_FLAG)).toBeNull();
+    expect(consumeStudioProgrammaticReloadAllowance()).toBe(false);
+    first.unmount();
+    render(<ErrorBoundary><FailedStyles /></ErrorBoundary>);
+    expect(reload).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "새로고침" }));
+    expect(reload).toHaveBeenCalledOnce();
+    expect(consumeStudioProgrammaticReloadAllowance()).toBe(true);
+  });
+
   it("preserves recovery controls across repeated mounts when storage is readable but full", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("Storage is full", "QuotaExceededError");
