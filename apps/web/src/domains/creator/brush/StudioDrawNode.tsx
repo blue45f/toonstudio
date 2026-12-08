@@ -695,7 +695,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               y={box.y}
               width={Math.max(0.1, box.width)}
               height={Math.max(0.1, box.height)}
-              fill={el.fill}
+              fill={el.fill} fillRule={el.fillRule === "evenodd" ? "evenodd" : "nonzero"}
               {...konvaGradientProps(el.gradient, { x: 0, y: 0, width: Math.max(0.1, box.width), height: Math.max(0.1, box.height) })}
               {...konvaPatternProps(el.pattern, patternImage)}
               stroke={stroke}
@@ -719,7 +719,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               y={box.y + box.height / 2}
               radiusX={Math.max(0.1, box.width / 2)}
               radiusY={Math.max(0.1, box.height / 2)}
-              fill={el.fill}
+              fill={el.fill} fillRule={el.fillRule === "evenodd" ? "evenodd" : "nonzero"}
               {...konvaGradientProps(el.gradient, { x: -box.width / 2, y: -box.height / 2, width: Math.max(0.1, box.width), height: Math.max(0.1, box.height) })}
               {...konvaPatternProps(el.pattern, patternImage)}
               stroke={stroke}
@@ -742,7 +742,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               numPoints={shapeParams.starPoints}
               innerRadius={Math.max(0.1, (Math.min(box.width, box.height) / 2) * shapeParams.starInnerRatio)}
               outerRadius={Math.max(0.1, Math.min(box.width, box.height) / 2)}
-              fill={el.fill}
+              fill={el.fill} fillRule={el.fillRule === "evenodd" ? "evenodd" : "nonzero"}
               {...konvaGradientProps(el.gradient, { x: -Math.min(box.width, box.height) / 2, y: -Math.min(box.width, box.height) / 2, width: Math.max(0.1, Math.min(box.width, box.height)), height: Math.max(0.1, Math.min(box.width, box.height)) })}
               {...konvaPatternProps(el.pattern, patternImage)}
               stroke={stroke}
@@ -785,7 +785,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               y={layout.y}
               points={[...layout.points]}
               closed
-              fill={el.fill}
+              fill={el.fill} fillRule={el.fillRule === "evenodd" ? "evenodd" : "nonzero"}
               {...konvaPatternProps(el.pattern, patternImage)}
               stroke={stroke}
               strokeWidth={strokeWidth}
@@ -814,7 +814,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               y={layout.y}
               points={[...layout.points]}
               closed
-              fill={el.fill}
+              fill={el.fill} fillRule={el.fillRule === "evenodd" ? "evenodd" : "nonzero"}
               {...konvaPatternProps(el.pattern, patternImage)}
               stroke={stroke}
               strokeWidth={strokeWidth}
@@ -2115,7 +2115,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
                     stroke,
                     aliasStrokeWidth,
                     composite,
-                    freehandFill,
+                    freehandFill, fillRule: el.fillRule,
                   });
                 }}
                 opacity={opacity}
@@ -2138,7 +2138,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               lineJoin="round"
               tension={renderPath.tension}
               closed={Boolean(freehandFill) && smoothed.length >= 6}
-              fill={freehandFill}
+              fill={freehandFill} fillRule={el.fillRule === "evenodd" ? "evenodd" : "nonzero"}
               globalCompositeOperation={composite}
               listening={false}
               perfectDrawEnabled={false}
