@@ -121,6 +121,7 @@ export function MotionWebtoonCueSheetImportBar(
         type="file"
         accept=".csv,text/csv"
         data-testid="mw-cuesheet-import-file-input"
+        aria-label={t("큐시트 CSV 파일 가져오기", "Import cue-sheet CSV file")}
         onChange={(e) => void handleFileChange(e)}
         className="sr-only"
       />

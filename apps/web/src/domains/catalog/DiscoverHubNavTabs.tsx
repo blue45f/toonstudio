@@ -11,9 +11,6 @@ interface CatalogHubTabSpec {
   readonly href: string;
   readonly icon: typeof Compass;
   readonly label: readonly [string, string];
-  readonly accentColor: string;
-  readonly activeBg: string;
-  readonly activeBorder: string;
 }
 
 const CATALOG_HUB_TABS: readonly CatalogHubTabSpec[] = [
@@ -21,46 +18,31 @@ const CATALOG_HUB_TABS: readonly CatalogHubTabSpec[] = [
     id: "discover",
     href: "/discover",
     icon: Compass,
-    label: ["작품 허브", "Discover"],
-    accentColor: "oklch(0.54 0.19 268)",
-    activeBg: "oklch(0.54 0.19 268 / 0.11)",
-    activeBorder: "oklch(0.54 0.19 268 / 0.42)",
+    label: ["추천", "Discover"],
   },
   {
     id: "explore",
     href: "/explore",
     icon: SlidersHorizontal,
-    label: ["조건 탐색", "Explore"],
-    accentColor: "oklch(0.54 0.16 178)",
-    activeBg: "oklch(0.54 0.16 178 / 0.11)",
-    activeBorder: "oklch(0.54 0.16 178 / 0.42)",
+    label: ["장르·조건", "Explore"],
   },
   {
     id: "ranking",
     href: "/ranking",
     icon: TrendingUp,
-    label: ["랭킹", "Rankings"],
-    accentColor: "oklch(0.62 0.18 48)",
-    activeBg: "oklch(0.62 0.18 48 / 0.12)",
-    activeBorder: "oklch(0.62 0.18 48 / 0.42)",
+    label: ["인기", "Popular"],
   },
   {
     id: "calendar",
     href: "/calendar",
     icon: CalendarDays,
-    label: ["연재 캘린더", "Calendar"],
-    accentColor: "oklch(0.58 0.19 16)",
-    activeBg: "oklch(0.58 0.19 16 / 0.11)",
-    activeBorder: "oklch(0.58 0.19 16 / 0.42)",
+    label: ["요일별", "By day"],
   },
   {
     id: "search",
     href: "/search",
     icon: Search,
-    label: ["작품 검색", "Search"],
-    accentColor: "oklch(0.53 0.18 232)",
-    activeBg: "oklch(0.53 0.18 232 / 0.11)",
-    activeBorder: "oklch(0.53 0.18 232 / 0.42)",
+    label: ["검색", "Search"],
   },
 ];
 
@@ -79,10 +61,10 @@ export function DiscoverHubNavTabs({
 
   return (
     <nav
-      aria-label={bt("작품 찾기 허브", "Story discovery hubs")}
+      aria-label={bt("작품 탐색 목적", "Story discovery destinations")}
       data-testid="catalog-hub-nav"
       className={cn(
-        "flex flex-wrap items-center gap-1.5 rounded-2xl border border-line bg-panel/80 p-1.5 shadow-xs",
+        "grid min-w-0 grid-cols-5 gap-1 border-b border-line pb-2",
         className,
       )}
     >
@@ -94,27 +76,18 @@ export function DiscoverHubNavTabs({
             key={hub.id}
             href={hub.href}
             aria-current={active ? "page" : undefined}
-            style={
-              active
-                ? {
-                    backgroundColor: hub.activeBg,
-                    borderColor: hub.activeBorder,
-                  }
-                : undefined
-            }
             className={cn(
-              "group inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-[180ms] motion-reduce:transition-none motion-reduce:transform-none",
+              "flex min-h-11 min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border px-1 py-2.5 text-center text-xs font-medium [word-break:keep-all] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none sm:flex-row sm:gap-2 sm:px-3 sm:text-sm",
               active
-                ? "font-semibold text-fg shadow-xs"
-                : "border-transparent text-fg-2 hover:-translate-y-0.5 hover:border-line hover:bg-card hover:text-fg",
+                ? "border-accent/35 bg-accent-soft font-semibold text-fg"
+                : "border-transparent text-fg-2 hover:bg-raised hover:text-fg",
             )}
           >
             <Icon
-              size={15}
+              size={19}
               strokeWidth={active ? 2 : 1.7}
               aria-hidden="true"
-              style={{ color: active ? hub.accentColor : undefined }}
-              className={cn("shrink-0 transition-transform duration-[180ms] group-hover:scale-110 motion-reduce:transition-none motion-reduce:transform-none", !active && "text-fg-3 group-hover:text-fg")}
+              className={cn("shrink-0", active && "text-accent")}
             />
             <span>{bt(...hub.label)}</span>
           </Link>

@@ -23,7 +23,7 @@ describe("캐릭터별 피드백과 신규 시트 참조의 분리", () => {
   it("접어 둔 신규 시트의 네 업로드는 기존 캐릭터 피드백에 포함하지 않는다", async () => {
     const input = props();
     render(<LayeredStageCharacterSheetPanel {...input} />);
-    fireEvent.click(screen.getByText("대화 한마디로 새 캐릭터 시트 만들기"));
+    fireEvent.click(screen.getByText("새 캐릭터"));
     fireEvent.change(screen.getByLabelText("선화·채색 참고 이미지 (최대 4장)"), {
       target: { files: [1, 2, 3, 4].map((id) => new File(["image"], "reference-" + id + ".png", { type: "image/png" })) },
     });
@@ -32,7 +32,7 @@ describe("캐릭터별 피드백과 신규 시트 참조의 분리", () => {
     fireEvent.change(screen.getByLabelText("새 캐릭터 외형과 성격 설명"), { target: { value: "신규 외형" } });
     fireEvent.click(screen.getByRole("button", { name: "3구도 시트 생성" }));
     expect(input.onGenerate.mock.calls[0]?.[0].references).toHaveLength(4);
-    fireEvent.click(screen.getByText("대화 한마디로 새 캐릭터 시트 만들기"));
+    fireEvent.click(screen.getByText("새 캐릭터"));
     fireEvent.change(screen.getByLabelText("선택 캐릭터 수정 요청"), { target: { value: "옷깃 수정" } });
     fireEvent.click(screen.getByRole("button", { name: "선택 구도 피드백 생성" }));
     await waitFor(() => expect(input.onGenerate).toHaveBeenCalledTimes(2));

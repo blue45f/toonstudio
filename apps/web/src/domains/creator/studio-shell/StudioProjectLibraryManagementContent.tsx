@@ -1,9 +1,10 @@
 import { formatI18nTemplate, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { ArrowRight, ChevronDown, FileUp, FolderOpen, MessageSquareText, SwatchBook } from "lucide-react";
+import { ArrowRight, ChevronDown, FileUp, MessageSquareText } from "lucide-react";
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 
 import Link from "@/shared/navigation/router-link";
+import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
 import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
@@ -171,22 +172,10 @@ export function StudioProjectLibraryManagementContent({
   const firstWork = !hasPersonalResume && !recentOwnerWork ? (
     <section aria-labelledby="studio-library-first-work-title" data-studio-first-work="true" className="studio-vivid-first-work flex flex-col gap-4 rounded-2xl border border-line bg-panel p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
       <div className="flex min-w-0 items-center gap-4">
-        <div className="studio-vivid-first-emblem hidden shrink-0 sm:grid" aria-hidden="true">
-          <img
-            src="/assets/studio/vibrant-sprites/emblem-studio.webp"
-            alt=""
-            width={56}
-            height={56}
-            loading="eager"
-            decoding="async"
-            onError={(event) => {
-              event.currentTarget.style.display = "none";
-            }}
-          />
-        </div>
+        <WorkflowIllustration kind="create" decorative priority className="studio-library-first-art" />
         <div className="min-w-0 space-y-1">
-          <h2 id="studio-library-first-work-title" className="text-base font-semibold text-fg [word-break:keep-all]">{bi("세로 웹툰 캔버스를 바로 열어요", "Open a vertical webtoon canvas")}</h2>
-          <p className="text-sm text-fg-2 [word-break:keep-all]">{bi("이 브라우저에 저장된 새 작품으로 열려요.", "It opens as a new work saved in this browser.")}</p>
+          <h2 id="studio-library-first-work-title" className="text-base font-semibold text-fg [word-break:keep-all]">{bi("첫 원고를 펼쳐요", "Your first manuscript")}</h2>
+          <p className="text-sm text-fg-2 [word-break:keep-all]">{bi("이 기기에 저장되는 세로 웹툰", "A vertical webtoon saved on this device")}</p>
           {quickDraw.state === "blocked" ? (
             <p role="alert" className="text-xs text-fg-2">
               {bi("이 브라우저에 새 작품을 저장하지 못했어요.", "Couldn't save a new work in this browser.")}{" "}
@@ -226,15 +215,14 @@ export function StudioProjectLibraryManagementContent({
   ) : null;
   // 전문 도구는 원고 목록 다음에 모아 이어 작업할 문서를 먼저 보여 준다.
   const specialtyTools = (
-    <>
+    <details className="studio-library-toolbox" data-studio-specialty-tools="true">
+      <summary><WorkflowIllustration kind="assets" decorative /><span>{bi("작업 도구", "Creation tools")}</span><ChevronDown size={18} aria-hidden="true" /></summary>
+      <div className="studio-library-toolbox-body">
       <nav
         aria-label={bi("전문 작업실 바로 열기", "Direct specialty studios")}
         data-studio-specialty-quick-launch="true"
         className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel px-4 py-3"
       >
-        <span className="mr-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
-          {bi("바로 열기", "Direct launch")}
-        </span>
         {[
           { href: "/studio/bg3d", ko: "3D 배경 · 구도", en: "3D Scenes" },
           { href: "/studio/poser", ko: "3D 포즈", en: "3D Pose" },
@@ -259,14 +247,12 @@ export function StudioProjectLibraryManagementContent({
       >
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-center gap-2.5 [word-break:keep-all]">
-            <SwatchBook size={17} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-accent" />
+            <WorkflowIllustration kind="brushes" decorative className="!h-12 !w-16 shrink-0" />
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-fg">{bi("내 그림체 학습 (화풍 고정)", "Personalized Art Style")}</span>
-              <span className="mt-0.5 block text-xs font-normal text-fg-2">{bi("나만의 화풍 고정 · 스타일 분석 (LoRA · 5종 엔진) · 기기 내 점검", "My Art Style · Style DNA (LoRA · 5 Engines) · On-device diagnostics")}</span>
+              <span className="block text-sm font-semibold text-fg">{bi("나만의 화풍", "My art style")}</span>
             </span>
           </span>
           <span className="flex shrink-0 items-center gap-2">
-            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">{bi("5종 엔진", "5 Engines")}</span>
             <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
           </span>
         </summary>
@@ -278,7 +264,8 @@ export function StudioProjectLibraryManagementContent({
           </div>
         ) : null}
       </details>
-    </>
+      </div>
+    </details>
   );
 
   const homeBento = view === "active" && !query.trim() ? (
@@ -359,7 +346,7 @@ export function StudioProjectLibraryManagementContent({
       data-studio-empty-state={query ? "search" : view}
       className="rounded-2xl border border-dashed border-line bg-card/60 px-5 py-12 text-center sm:py-14"
     >
-      <FolderOpen size={24} className="mx-auto text-fg-3" aria-hidden="true" />
+      <WorkflowIllustration kind={query ? "community" : "recovery"} decorative className="mx-auto !h-32 !w-48" />
       <h2 className="mt-3 text-xl font-semibold text-fg">
         {query
           ? bi("검색 결과가 없어요", "No matching projects")

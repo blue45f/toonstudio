@@ -3,10 +3,13 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  Compass,
   Download,
+  HelpCircle,
   Link2,
   RefreshCw,
   Store,
+  Upload,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
@@ -20,6 +23,7 @@ import {
   MarketHomeSellBand,
 } from "../components/MarketHomeExploreShelves";
 import { MarketHomePresets } from "../components/MarketHomePresets";
+import { MarketHomeOptionalSection } from "../components/MarketHomeOptionalSection";
 import { MarketHomeSearch } from "../components/MarketHomeSearch";
 import { MarketHomeSectionNavigation } from "../components/MarketHomeSectionNavigation";
 import { MarketMaterialPreview } from "../components/MarketMaterialPreview";
@@ -61,7 +65,6 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { type MarketEcosystemPresetId } from "@/shared/navigation/webtoon-platform-router-ux-model";
 import {
@@ -87,15 +90,14 @@ const MARKET_RIGHTS_FILTERS: readonly {
   readonly id: Exclude<MarketRightsFilterId, "all">;
   readonly ko: string;
   readonly en: string;
-  readonly dotTone: "good" | "accent";
 }[] = [
-  { id: "free-cc0", ko: "무료·CC0", en: "Free · CC0", dotTone: "good" },
-  { id: "commercial", ko: "상업 허용", en: "Commercial OK", dotTone: "good" },
-  { id: "no-ai", ko: "No-AI", en: "No-AI", dotTone: "good" },
-  { id: "team-ready", ko: "팀 공유", en: "Team share", dotTone: "accent" },
+  { id: "free-cc0", ko: "무료·CC0", en: "Free · CC0" },
+  { id: "commercial", ko: "상업 허용", en: "Commercial OK" },
+  { id: "no-ai", ko: "No-AI", en: "No-AI" },
+  { id: "team-ready", ko: "팀 공유", en: "Team share" },
 ];
 
-/** 기본 /market 진입에서는 통합 큐레이션 허브를 한눈에 펼치고, 명시적 ?section= 주소에서는 해당 구역에 집중한다. */
+/** 기본 화면은 소재와 검색에 집중하고, 명시적 ?section= 주소는 선택한 목적을 바로 연다. */
 export function MarketHomePage() {
   const t = useBilingual("MarketHomePage");
   const lang = useI18n((state) => state.lang);
@@ -347,41 +349,20 @@ export function MarketHomePage() {
               allButtonRef={allPresetRef}
             />
 
-            <div
-              role="group"
-              aria-label={t("빠른 라이선스·소재 필터", "Quick license and asset filters")}
-              data-testid="market-quick-license-filters"
-              className="mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto snap-x pb-1 pr-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)] sm:mt-3 sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pr-0 sm:[mask-image:none]"
-            >
-              {MARKET_RIGHTS_FILTERS.map((chip) => {
-                const active = quickFilterId === chip.id;
-                const dotColor = active
-                  ? "bg-accent"
-                  : chip.dotTone === "good"
-                    ? "bg-good"
-                    : "bg-accent/70";
-                return (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      setQuickFilterId((prev) => (prev === chip.id ? "all" : chip.id));
-                      setBeginnerGoalId(null);
-                    }}
-                    className={cn(
-                      "inline-flex min-h-11 min-w-11 shrink-0 snap-start items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] border px-3 py-1.5 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
-                      active
-                        ? "border-accent/65 bg-accent-soft font-medium text-fg"
-                        : "border-line bg-panel/60 font-normal text-fg-2 hover:border-line-strong hover:text-fg",
-                    )}
-                  >
-                    <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", dotColor)} />
-                    <span>{t(chip.ko, chip.en)}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <label className="mt-3 inline-flex min-h-11 max-w-full items-center gap-3 text-sm text-fg-2" data-testid="market-quick-license-filters">
+              <span className="shrink-0">{t("이용 조건", "Usage terms")}</span>
+              <select
+                value={quickFilterId}
+                onChange={(event) => {
+                  setQuickFilterId(parseMarketHomeRightsParam(event.target.value) ?? "all");
+                  setBeginnerGoalId(null);
+                }}
+                className="min-h-11 min-w-0 rounded-lg border border-line bg-panel px-3 text-sm font-medium text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <option value="all">{t("전체", "All terms")}</option>
+                {MARKET_RIGHTS_FILTERS.map((filter) => <option key={filter.id} value={filter.id}>{t(filter.ko, filter.en)}</option>)}
+              </select>
+            </label>
 
             <MarketBeginnerStarterBar
               activeGoalId={beginnerGoalId}
@@ -631,6 +612,7 @@ export function MarketHomePage() {
       ) : null}
 
       {showBand("explore") ? (
+        <MarketHomeOptionalSection id="explore" label={t("더 많은 소재", "More materials")} icon={Compass} collapsed={isUnifiedHub}>
         <MarketHomeExploreBand
           isUnifiedHub={isUnifiedHub}
           materials3D={materials3D}
@@ -638,11 +620,12 @@ export function MarketHomePage() {
           popularTags={popularTags}
           onQuickPreview={setQuickPreviewRecord}
         />
+        </MarketHomeOptionalSection>
       ) : null}
 
-      {showBand("sell") ? <MarketHomeSellBand /> : null}
+      {showBand("sell") ? <MarketHomeOptionalSection id="sell" label={t("소재 공유", "Share materials")} icon={Upload} collapsed={isUnifiedHub}><MarketHomeSellBand /></MarketHomeOptionalSection> : null}
 
-      {showBand("guide") ? <MarketHomeGuideBand /> : null}
+      {showBand("guide") ? <MarketHomeOptionalSection id="guide" label={t("이용 안내", "Usage guide")} icon={HelpCircle} collapsed={isUnifiedHub}><MarketHomeGuideBand /></MarketHomeOptionalSection> : null}
 
       <MarketQuickPreviewDialog
         record={quickPreviewRecord}

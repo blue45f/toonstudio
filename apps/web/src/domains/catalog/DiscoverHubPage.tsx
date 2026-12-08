@@ -59,7 +59,6 @@ import {
   type DiscoverHomeSnapshot,
 } from "./discover-home";
 import { collectDiscoverLocalMatches } from "./local-catalog-fallback";
-import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
 
 /** 카드·트랙 안내 일러스트가 깨지거나 오프라인일 때 빈 영역 대신 토큰 배지를 표시한다. */
 function DiscoverCardArt({
@@ -268,11 +267,6 @@ export function DiscoverHubPage() {
   const isComposingRef = useRef(false);
   const [memoryFinderOpened, setMemoryFinderOpened] = useState(false);
   const [activeTrackId, setActiveTrackId] = useState<DiscoverSerializationTrackId>("all");
-  const purposeNavRef = useRef<HTMLElement>(null);
-  const purposeInk = useCatalogInkIndicator(purposeNavRef, "/discover", {
-    itemSelector: "a",
-    maxInsetPx: 8,
-  });
 
   useEffect(() => {
     setQuery(urlQuery);
@@ -392,24 +386,9 @@ export function DiscoverHubPage() {
           </button>
         </form>
         </div>
-        <nav
-          ref={purposeNavRef}
-          aria-label={bt("작품 탐색 목적", "Story discovery destinations")}
-          onPointerMove={purposeInk.onPointerMove}
-          onPointerLeave={purposeInk.onPointerLeave}
-          onFocusCapture={purposeInk.onFocusCapture}
-          onBlurCapture={purposeInk.onBlurCapture}
-          className="discover-hub-purpose-nav"
-        >
-          <Link href="/discover" aria-current="page">{bt("추천", "For you")}</Link>
-          <Link href="/ranking">{bt("인기", "Popular")}</Link>
-          <Link href="/calendar">{bt("요일별", "By day")}</Link>
-          <Link href="/explore">{bt("장르·조건", "Genres & filters")}</Link>
-          <span aria-hidden="true" className="discover-ink-indicator" style={purposeInk.style} />
-        </nav>
+        <DiscoverHubNavTabs current="discover" />
       </header>
         </div>
-        <DiscoverHubNavTabs current="discover" className="mb-5" />
         <div className="discover-hub-stories">
           {showSpotlight ? (
             <div className="discover-hub-spotlight">

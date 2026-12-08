@@ -133,6 +133,7 @@ export function MotionWebtoonCaptionImportBar(
         type="file"
         accept=".srt,.vtt,text/vtt,application/x-subrip,text/plain"
         data-testid="mw-caption-import-file-input"
+        aria-label={t("자막 SRT 또는 VTT 파일 가져오기", "Import SRT or VTT subtitle file")}
         onChange={(e) => void handleFileChange(e)}
         className="sr-only"
       />

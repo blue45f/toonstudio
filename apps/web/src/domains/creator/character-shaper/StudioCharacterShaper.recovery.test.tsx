@@ -8,12 +8,19 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCharacterShaper } from "./StudioCharacterShaper";
+import { probeCharacterShaperWebGl } from "./character-shaper-entry";
 
 import type { StudioVrmPoserProps } from "../vrm/StudioVrmPoserTypes";
 
 import { useI18n } from "@/shared/lib/i18n";
 
 const renderFailure = { active: true };
+
+// 3D 지원 검사는 전용 가드 시험에서 다룬다. 이 시험은 지원되는 환경의 실제 편집 계약을 확인한다.
+vi.mock("./character-shaper-entry", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./character-shaper-entry")>(),
+  probeCharacterShaperWebGl: vi.fn(() => "supported"),
+}));
 
 vi.mock("../vrm/useStudioVrmPoserController", () => ({
   useStudioVrmPoserController: () => ({ status: "empty", dialogRef: { current: null } }),
@@ -32,6 +39,7 @@ vi.mock("../vrm/StudioVrmPoserDialog", () => ({
 
 beforeEach(() => {
   useI18n.setState({ lang: "ko" });
+  vi.mocked(probeCharacterShaperWebGl).mockReset().mockReturnValue("supported");
   renderFailure.active = true;
   // React가 처리된 렌더 오류를 콘솔에 남기는 것은 이 시험의 대상이 아니다.
   vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -52,6 +60,24 @@ function props(overrides: Partial<StudioVrmPoserProps> = {}): StudioVrmPoserProp
 }
 
 describe("StudioCharacterShaper render-failure recovery", () => {
+  it("직접 진입에서 GPU 지원이 없으면 3D 마운트 전에 안내하고 지원 복구 후 같은 작업실을 연다", () => {
+    vi.mocked(probeCharacterShaperWebGl).mockReturnValue("unsupported");
+    const onClose = vi.fn();
+    render(<StudioCharacterShaper {...props({ onClose })} />);
+    expect(screen.getByRole("alertdialog").textContent).toContain("WebGL 2");
+    expect(screen.queryByTestId("shaper-dialog")).toBeNull();
+    // 3D 대화상자는 던지는 상태이지만 지원 검사에서 멈추므로 렌더 오류 화면이 아니다.
+    expect(screen.queryByRole("alertdialog", { name: "3D 캐릭터 작업실을 계속 열 수 없어요." })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "원고로 돌아가기" }));
+    expect(onClose).toHaveBeenCalledOnce();
+
+    renderFailure.active = false;
+    vi.mocked(probeCharacterShaperWebGl).mockReturnValue("supported");
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(screen.getByTestId("shaper-dialog")).toBeTruthy();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
   it("replaces a crashed 3D view with a recoverable notice instead of taking the editor down", () => {
     const onClose = vi.fn();
     render(<StudioCharacterShaper {...props({ onClose })} />);

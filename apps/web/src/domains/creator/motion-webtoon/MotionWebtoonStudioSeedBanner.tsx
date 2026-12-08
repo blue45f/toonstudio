@@ -68,7 +68,7 @@ export function MotionWebtoonStudioSeedBanner({
       ) : null}
 
       <details className="mw-panel" aria-label="스튜디오 컷 가져오기">
-        <summary className="mw-panel-title">스튜디오 컷 가져오기</summary>
+        <summary className="mw-panel-title min-h-11 cursor-pointer py-2.5">스튜디오 컷 가져오기</summary>
         <p className="mw-panel-desc">
           스튜디오 컷 목록을 JSON 배열([{`{"id, imageUrl, altKo, dialogues: [{text}]}`}] 형태)로
           붙여넣으면 모션 회차로 변환해요. 이미지 주소가 없는 컷이 있으면 전체

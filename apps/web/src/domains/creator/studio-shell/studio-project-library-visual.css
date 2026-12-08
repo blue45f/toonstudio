@@ -1,0 +1,35 @@
+/* 실제 최근 원고를 우선하고, 새 작업·빈 상태에만 목적 그림을 더한다. */
+.studio-vivid-first-work .studio-library-first-art { flex: 0 0 112px; width: 112px; height: 112px; aspect-ratio: 1; }
+.studio-vivid-start-tile { gap: 12px; min-height: 112px; }
+.studio-vivid-start-tile > .studio-library-start-art { width: 88px; height: 88px; flex: 0 0 88px; aspect-ratio: 1; }
+.studio-vivid-start-copy { flex: 1; }
+.studio-library-toolbox { min-width: 0; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-panel); }
+.studio-library-toolbox > summary {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 13px;
+  color: var(--color-fg);
+  font-size: 0.875rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  word-break: keep-all;
+}
+.studio-library-toolbox > summary::-webkit-details-marker { display: none; }
+.studio-library-toolbox > summary:hover { background: var(--color-raised); }
+.studio-library-toolbox > summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.studio-library-toolbox > summary > .workflow-illustration { width: 64px; height: 48px; flex: 0 0 64px; }
+.studio-library-toolbox > summary > span:not(.workflow-illustration) { flex: 1; }
+.studio-library-toolbox[open] > summary > svg { transform: rotate(180deg); }
+.studio-library-toolbox-body { display: grid; gap: 12px; padding: 12px; border-top: 1px solid var(--color-line); }
+
+@media (max-width: 639px) {
+  .studio-vivid-first-work .studio-library-first-art { flex-basis: 88px; width: 88px; height: 88px; }
+  .studio-vivid-start-tile { flex-direction: column; align-items: flex-start; }
+  .studio-vivid-start-tile > .studio-library-start-art { width: 100%; height: 96px; flex-basis: 96px; aspect-ratio: auto; }
+  .studio-vivid-start-copy { flex: auto; }
+}
+@media (forced-colors: active) { .studio-library-toolbox { border: 1px solid CanvasText; } }
