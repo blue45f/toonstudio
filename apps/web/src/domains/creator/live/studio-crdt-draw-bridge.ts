@@ -70,6 +70,7 @@ export interface StudioCrdtCompatibleDrawElement {
   opacity?: number;
   paintModel?: StudioStrokePaintModel;
   fill?: string;
+  fillRule?: "nonzero" | "evenodd";
   gradient?: unknown;
   pattern?: unknown;
   brush?: string;
@@ -476,6 +477,7 @@ export function studioDrawElementToCrdtStroke(
   });
   if (element.opacity !== undefined) payload.opacity = element.opacity;
   if (element.fill !== undefined) payload.fill = element.fill;
+  if (element.fillRule === "evenodd") payload.fillRule = "evenodd";
   if (element.brush !== undefined) payload.brush = element.brush;
   Object.assign(payload, brushCatalogIdentity);
   if (element.sampleSpacing !== undefined) payload.sampleSpacing = element.sampleSpacing;

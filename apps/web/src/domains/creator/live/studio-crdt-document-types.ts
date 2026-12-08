@@ -57,6 +57,7 @@ export interface StudioCrdtDrawStrokePayload extends StudioCrdtStrokeSamples {
   strokeWidth: number;
   opacity?: number;
   fill?: string;
+  fillRule?: string;
   gradient?: StudioCrdtJsonObject;
   pattern?: StudioCrdtJsonObject;
   brush?: string;

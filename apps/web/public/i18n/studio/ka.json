@@ -630,6 +630,7 @@
   "studio.canvas.panelLoading.paragraphSettings": "იხსნება აბზაცი პარამეტრები...",
   "studio.canvas.panelLoading.rulersGuides": "იხსნება სახაზავები და მიმმართველები...",
   "studio.canvas.panelLoading.shapeStyle": "იხსნება ფიგურა სტილები...",
+  "studio.shape.fillEvenodd": "Clear overlapping fill",
   "studio.canvas.panelLoading.symmetryRuler": "იხსნება სიმეტრიის სახაზავი...",
   "studio.canvas.panelLoading.textFillStyle": "იხსნება ტექსტის შევსება სტილები...",
   "studio.canvas.panelLoading.tiltTool": "იხსნება დახრა ხელსაწყო...",
