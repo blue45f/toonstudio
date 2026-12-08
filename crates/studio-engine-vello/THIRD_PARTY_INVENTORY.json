@@ -4,7 +4,7 @@
   "target": "wasm32-unknown-unknown",
   "cargoManifestSha256": "8b7546ec1b52c4ebca8f202fb1892004130c8bb57afd1870534a10e4238c8a94",
   "cargoLockSha256": "b20ca214dbcf0e978a5e12b2ec02c94fa2b4a8ad70012e6762f66e0fe2a11b75",
-  "buildProvenanceSha256": "6a4f0316b532770cdf6f6490d69f27a7dea6a45609bb74dd8e4a3c167e38aef4",
+  "buildProvenanceSha256": "3d8b8ee94826c2111acb29e5650f4494aaf6c2d426ec2e3c8a4648ee95d90ce7",
   "artifacts": [
     {
       "id": "pkg",
@@ -106,7 +106,7 @@
         },
         {
           "path": "pkg/studio_engine_vello_bg.wasm",
-          "sha256": "aafd9a2eabe363c77a048237985dd258aa6a0a4eed1c2a30f21b99ff249ed60d"
+          "sha256": "b9e79e973f77e44e92bc3dcb7b2b2fd53d06acc06a2179b728fef8ebc29088e7"
         }
       ]
     },
@@ -273,7 +273,7 @@
         },
         {
           "path": "pkg-gpu/studio_engine_vello_bg.wasm",
-          "sha256": "7d2d4d84c171219312ca3ccc99d205d58f55ae86150128a72327414f90cc7d19"
+          "sha256": "6714d9437067fcf78c4031da0c6f94fb92629b37ed80ff71b86bd1925b62ef02"
         }
       ]
     }

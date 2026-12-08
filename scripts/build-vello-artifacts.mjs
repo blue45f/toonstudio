@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -19,6 +19,7 @@ import {
   parseVelloCargoTreePackageKeys,
   validateVelloBuildProvenance,
   velloBuildArguments,
+  velloSha256,
 } from "./vello-artifact-contract.mjs";
 
 function execute(command, args, options) {
@@ -49,6 +50,29 @@ function cargoPackageKeys(run, artifact, options) {
     "tree", "--locked", "--target", VELLO_BUILD_TARGET, "--edges", "normal",
     "--prefix", "none", "--no-default-features", ...featureArguments(artifact),
   ], options));
+}
+
+function wasmBindgenTool(run, metadata, options) {
+  const versions = [...new Set(metadata.packages
+    .filter(({ name }) => name === "wasm-bindgen").map(({ version }) => version))];
+  if (versions.length !== 1 || typeof versions[0] !== "string") {
+    throw new Error("Cargo.lock의 wasm-bindgen 버전을 하나로 결정할 수 없습니다. 잠긴 의존성을 확인하세요.");
+  }
+  const hint = `cargo install --locked wasm-bindgen-cli --version ${versions[0]} 후 실행 파일을 PATH에 넣으세요.`;
+  let path;
+  try {
+    path = run(process.platform === "win32" ? "where.exe" : "which", ["wasm-bindgen"], options)
+      .trim().split(/\r?\n/u)[0];
+  } catch (error) {
+    throw new Error(`PATH에 wasm-bindgen CLI가 없습니다. ${hint}`, { cause: error });
+  }
+  if (!path) throw new Error(`PATH에 wasm-bindgen CLI가 없습니다. ${hint}`);
+  path = resolve(options.cwd, path);
+  const version = run(path, ["--version"], options).trim();
+  if (version.match(/^wasm-bindgen (\S+)(?:\s.*)?$/u)?.[1] !== versions[0]) {
+    throw new Error(`wasm-bindgen CLI와 Cargo.lock 버전이 다릅니다: ${version}. ${hint}`);
+  }
+  return { path, version, sha256: velloSha256(readFileSync(path)) };
 }
 
 function writeIntegrity(directory, files) {
@@ -82,11 +106,18 @@ export function buildVelloArtifacts({
       "--no-default-features", "--features", "hybrid,lottie,svg",
     ], options));
     assertVelloLocalPackageRoots(metadata, repositoryRoot);
+    const wasmBindgen = wasmBindgenTool(run, metadata, options);
+    options.env.PATH = [dirname(wasmBindgen.path), options.env.PATH].filter(Boolean).join(delimiter);
+    toolchain.wasmBindgen = wasmBindgen.version;
+    toolchain.wasmBindgenBinarySha256 = wasmBindgen.sha256;
     const artifacts = [];
     for (const policy of VELLO_BUILD_ARTIFACTS) {
       const packages = cargoPackageKeys(run, policy, options);
       const outputDirectory = join(stagingDirectory, policy.id);
       run("wasm-pack", velloBuildArguments(policy, outputDirectory), { ...options, stdio: "inherit" });
+      if (JSON.stringify(wasmBindgen) !== JSON.stringify(wasmBindgenTool(run, metadata, options))) {
+        throw new Error("Vello 빌드 중 wasm-bindgen CLI가 변경됐습니다. 도구 설치가 끝난 뒤 다시 빌드하세요.");
+      }
       if (JSON.stringify(packages) !== JSON.stringify(cargoPackageKeys(run, policy, options))) {
         throw new Error(`${policy.id} 빌드 중 잠긴 Cargo 의존성이 변경됐습니다.`);
       }

@@ -33,6 +33,8 @@ wgpu 30, velato·vello_svg→vello 0.11)는 `crates/vendor/`에 핀 이동본을
 
 브라우저 산출물(CPU `pkg`·GPU `pkg-gpu`)은 저장소 루트에서 다음으로 재현한다.
 Node 24, Rust 1.97.0의 `wasm32-unknown-unknown` target, `wasm-pack`을 먼저 준비한다.
+Cargo.lock과 같은 버전의 CLI를 `cargo install --locked wasm-bindgen-cli --version 0.2.129`로
+설치하고 `wasm-bindgen` 실행 파일을 PATH에 넣는다. CLI 자체 의존성도 배포된 lockfile로 설치해야 한다.
 두 레인 모두
 fixed SIMD를 명시 적용한다 — rustc의 wasm32 기본 타깃 기능에는 simd128이 없어
 플래그가 없으면 수치 커널이 스칼라로만 컴파일된다(적용 전 바이너리 v128 명령
@@ -47,8 +49,11 @@ pnpm run audit:licenses
 ```
 
 빌드 명령은 빈 임시 Cargo target과 출력 디렉터리에서 CPU/GPU를 모두 실행한다.
-내부 `wasm-pack build --target web --release`는 `--locked --no-default-features`를
+내부 `wasm-pack build --target web --release --mode no-install`은 `--locked --no-default-features`를
 Cargo에 전달하며 GPU에만 `--features hybrid,lottie,svg`를 추가한다.
+빌드 전에 PATH의 실제 `wasm-bindgen` 버전을 잠긴 Cargo 버전과 대조하고 실행 파일 해시를 기록한다.
+CLI가 없거나 버전이 다르면 실패하며, wasm-pack의 자동 다운로드나 잠기지 않은 `cargo install` 대체 경로는 사용하지 않는다.
+CPU/GPU 각 빌드 뒤에도 같은 CLI 파일과 버전인지 확인한다.
 두 빌드가 끝나고 빌드 전후 source와 dependency graph가 일치한 경우에만
 `pkg`·`pkg-gpu`·각 `INTEGRITY.sha256`·`BUILD_PROVENANCE.json`을 갱신한다.
 `NOTICE`와 라이선스 묶음은 그 다음 고지 갱신 명령이 담당한다.
@@ -57,7 +62,7 @@ Cargo에 전달하며 GPU에만 `--features hybrid,lottie,svg`를 추가한다.
 준비하고 기존 `--refresh-shipped-engine-notices` 명령을 사용한다.
 
 `BUILD_PROVENANCE.json`은 Cargo manifest/lock, Rust `src`, 네 vendor 전체 소스,
-저장소 Cargo 설정, 빌드 스크립트의 digest와 실제 Rust/Cargo/wasm-pack 버전을 기록한다.
+저장소 Cargo 설정, 빌드 스크립트의 digest와 실제 Rust/Cargo/wasm-pack/wasm-bindgen 버전 및 CLI 해시를 기록한다.
 CPU/GPU별 잠긴 패키지 목록, feature, 생성 JS/WASM/타입 파일 해시도 함께 묶는다.
 고지 갱신은 이 영수증부터 검증하므로 이전 WASM에 새 Cargo 목록만 붙일 수 없다.
 `build-vello-artifacts.mjs --check`는 Rust 설치 없이 Node 내장 모듈만으로 출처를 재검사한다.
