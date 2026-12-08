@@ -40,7 +40,7 @@ describe("comic creation context", () => {
   it("장소·화풍 연결 후 원문·후보·페이지/컷 번호가 편집기 인계까지 유지된다", () => {
     const bible = updateStudioComicCreationPreferences(placeBible(), { styleId: STUDIO_COMIC_ART_STYLES[0]!.id, dialogueLanguage: "auto" });
     const source = layoutScenarioPanels([], 720, 1080, [{ beatType: "setup", summary: "오래된 역", imagePrompt: "오래된 역의 입구", dialogue: "@하루:  난 여기 있을게!", sourceScript: { page: 3, panel: 2 } }]).panels[0]!;
-    const existing = { ...source, imageDataUrl: "data:image/png;base64,YQ==", imageCandidates: [{ id: "original", imageDataUrl: "data:image/png;base64,YQ==", createdAt: "2026-01-01T00:00:00Z" }], approvedImageCandidateId: "original" };
+    const existing = { ...source, imageDataUrl: "data:image/png;base64,YQ==", imageCandidates: [{ id: "original", inputFingerprint: "source", imageDataUrl: "data:image/png;base64,YQ==", createdAt: "2026-01-01T00:00:00Z" }], approvedImageCandidateId: "original" };
     const enriched = applyStudioComicCreationContextToScene(existing, { visualBible: bible });
     expect(enriched.dialogue).toBe(existing.dialogue);
     expect(enriched.imageCandidates).toBe(existing.imageCandidates);
