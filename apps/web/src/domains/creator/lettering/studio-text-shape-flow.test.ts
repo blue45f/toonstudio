@@ -16,9 +16,7 @@ function draw(partial: Pick<DrawEl, "id" | "kind" | "points">): DrawEl {
 
 function text(partial: Partial<TextEl> & Pick<TextEl, "id" | "text">): TextEl {
   return {
-    id: partial.id,
     type: "text",
-    text: partial.text,
     x: 0,
     y: 0,
     width: 100,

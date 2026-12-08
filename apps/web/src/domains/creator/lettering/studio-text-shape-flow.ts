@@ -57,7 +57,7 @@ export function listTextFlowShapes(elements: readonly El[]): { id: string; label
 }
 
 /** 그리기 직전에만 도형 테두리를 붙인다. 문서에는 도형 id만 남긴다. */
-export function textWithShapeFlow(element: El, elements: readonly El[]): El {
+export function textWithShapeFlow<T extends El>(element: T, elements: readonly El[]): T {
   if (element.type !== "text" || !element.flowShapeId) return element;
   const shape = elements.find((candidate) => candidate.id === element.flowShapeId);
   const outline = shape ? outlineOf(shape) : null;
