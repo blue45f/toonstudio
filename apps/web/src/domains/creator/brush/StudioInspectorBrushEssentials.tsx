@@ -1,7 +1,7 @@
 import { useId } from "react";
 
-import { STUDIO_BRUSH_OPACITY_RANGE, STUDIO_BRUSH_SIZE_RANGE } from "./brush/studio-draw-ux";
-import { StudioBrushSizePresetGrid } from "./StudioBrushSizePresetGrid";
+import { STUDIO_BRUSH_OPACITY_RANGE, STUDIO_BRUSH_SIZE_RANGE } from "./studio-draw-ux";
+import { StudioBrushSizePresetGrid } from "../StudioBrushSizePresetGrid";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 

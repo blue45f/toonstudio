@@ -18,7 +18,7 @@ import {
 } from "./studio-page-lazy-ui";
 import { QUICKSHAPE_KIND_LABELS } from "./studio-quickshape-labels";
 import { StudioBrushMutatorControls } from "./brush/StudioBrushMutatorControls";
-import { StudioInspectorBrushEssentials } from "./StudioInspectorBrushEssentials";
+import { StudioInspectorBrushEssentials } from "./brush/StudioInspectorBrushEssentials";
 import { StudioHokusaiNaturalMediaInspectorMount } from "./StudioHokusaiNaturalMediaInspectorMount";
 import { StudioInspectorDrawModeControls } from "./StudioInspectorDrawModeControls";
 import {

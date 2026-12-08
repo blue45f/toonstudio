@@ -10,7 +10,7 @@ import { readStudioInspectorAsideSurface } from "../read-studio-inspector-aside-
 import { StudioBrushSizePresetGrid } from "../StudioInspectorAside";
 
 const asideSource = readStudioInspectorAsideSurface();
-const essentialsSource = readFileSync(path.join(process.cwd(), "apps/web/src/domains/creator/StudioInspectorBrushEssentials.tsx"), "utf8");
+const essentialsSource = readFileSync(path.join(process.cwd(), "apps/web/src/domains/creator/brush/StudioInspectorBrushEssentials.tsx"), "utf8");
 
 describe("StudioBrushSizePresetGrid", () => {
   afterEach(() => {

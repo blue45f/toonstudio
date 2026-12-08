@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioInspectorBrushEssentials } from "../StudioInspectorBrushEssentials";
+import { StudioInspectorBrushEssentials } from "./StudioInspectorBrushEssentials";
 import { STUDIO_BRUSH_OPACITY_RANGE, STUDIO_BRUSH_SIZE_RANGE } from "./studio-draw-ux";
 
 afterEach(cleanup);
