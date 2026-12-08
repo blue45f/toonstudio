@@ -22,6 +22,7 @@ function makeStroke(
     pressures?: number[];
     strokeWidth?: number;
     kind?: DrawEl["kind"];
+    fill?: string;
     locked?: boolean;
     hidden?: boolean;
     shapeParams?: DrawEl["shapeParams"];
@@ -37,6 +38,7 @@ function makeStroke(
     pressures: options.pressures,
     shapeParams: options.shapeParams,
     stroke: "#111111",
+    ...(options.fill ? { fill: options.fill } : {}),
     strokeWidth: options.strokeWidth ?? 4,
     ...(options.locked ? { locked: true } : {}),
     ...(options.hidden ? { hidden: true } : {}),
@@ -356,6 +358,18 @@ describe("studio-vector-surgery-pointer-session", () => {
     const bottoms = session.previewStrokes.filter((stroke) => stroke.points.some((value, index) => index % 2 === 1 && value === 20));
     expect(tops).toHaveLength(1);
     expect(bottoms).toHaveLength(1);
+  });
+
+  it("채운 사각형을 자르면 두 조각이 같은 채움을 유지한다", () => {
+    const rect = makeStroke("filled", [0, 0, 40, 20], { kind: "rect", fill: "#3366cc" });
+    let session = beginVectorSurgeryPointerSession(
+      [rect],
+      { x: -5, y: 10, pointerId: 8 },
+      { tool: "knife", radiusPx: 8 },
+    );
+    session = updateVectorSurgeryPointerSession(session, { x: 50, y: 10, pointerId: 8 });
+    expect(session.previewStrokes).toHaveLength(2);
+    expect(session.previewStrokes.every((stroke) => stroke.fill === "#3366cc")).toBe(true);
   });
 
   it("칼이 둥근 사각형의 모서리 밖을 스치면 도형을 그대로 둔다", () => {

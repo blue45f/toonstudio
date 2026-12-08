@@ -487,8 +487,8 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
           en: "Cut a shape outline with the knife",
         },
         detail: {
-          ko: "칼로 자르기가 사각형, 타원, 삼각형, 다각형, 별 테두리를 두 곳에서 지나면 그 도형은 열린 획 두 개가 된다. 사각형은 화면에 그려진 모서리 반경을 따라가고, 반경이 0이면 각진 상자다. 한 곳만 스치면 도형은 그대로다.",
-          en: "When the knife crosses a rectangle, ellipse, triangle, polygon, or star outline in two places, the shape becomes two open strokes. A rectangle follows the corner radius drawn on screen, and a radius of 0 stays a sharp box. A single touch leaves the shape as it is.",
+          ko: "칼로 자르기가 사각형, 타원, 삼각형, 다각형, 별 테두리를 두 곳에서 지나면 그 도형은 열린 획 두 개가 된다. 채움이 있으면 두 조각이 그 색을 유지한다. 사각형은 화면에 그려진 모서리 반경을 따라가고, 반경이 0이면 각진 상자다. 한 곳만 스치면 도형은 그대로다.",
+          en: "When the knife crosses a rectangle, ellipse, triangle, polygon, or star outline in two places, the shape becomes two open strokes. A fill stays on both pieces. A rectangle follows the corner radius drawn on screen, and a radius of 0 stays a sharp box. A single touch leaves the shape as it is.",
         },
       },
       {
