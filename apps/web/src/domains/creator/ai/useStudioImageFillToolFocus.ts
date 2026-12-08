@@ -16,18 +16,20 @@ import {
 
 const getServerSnapshot = () => null;
 
-export function useStudioImageFillToolFocus<T extends HTMLElement>(tool: StudioImageFillTool): RefObject<T | null> {
+export function useStudioImageFillToolFocus<T extends HTMLElement>(tool: StudioImageFillTool, onOpen?: () => void): RefObject<T | null> {
   const rootRef = useRef<T | null>(null);
   const request = useSyncExternalStore(subscribeStudioImageFillToolRequest, getStudioImageFillToolRequestSnapshot, getServerSnapshot);
   useEffect(() => {
     if (request?.tool !== tool || !takeStudioImageFillToolRequest(tool)) return;
+    onOpen?.();
     // 꺼낸 뒤 스냅숏이 바뀌어도 이 프레임은 취소하지 않는다(언마운트되면 ref가 비어 아무것도 하지 않는다).
     requestAnimationFrame(() => {
       const root = rootRef.current;
       if (!root) return;
       root.scrollIntoView({ block: "nearest" });
-      root.querySelector<HTMLElement>("button:not([disabled])")?.focus({ preventScroll: true });
+      const target = root.querySelector<HTMLElement>("button:not([disabled])") ?? root.querySelector<HTMLElement>("input:not([disabled]), select:not([disabled])");
+      target?.focus({ preventScroll: true });
     });
-  }, [request, tool]);
+  }, [request, tool, onOpen]);
   return rootRef;
 }

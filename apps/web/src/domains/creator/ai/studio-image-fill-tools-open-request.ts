@@ -20,7 +20,7 @@ import type { StudioInspectorLayout } from "../studio-inspector-layout";
 // 아래 문구 키(studio.aiQueue.*)의 사전은 요청을 보내는 바로가기 청크가 등록한다. 이 모듈은 인스펙터 청크에도 실리므로
 // 사전을 직접 불러오지 않는다(이벤트가 오기 전에 이미 등록돼 있고, 없더라도 t(key, ko)가 한국어로 돌아간다).
 
-export type StudioImageFillTool = "line-cleanup" | "auto-color";
+export type StudioImageFillTool = "line-cleanup" | "auto-color" | "reference-palette";
 export type StudioImageFillToolOpenOutcome = "opened" | "no-image" | "unsupported" | "unhandled";
 
 export const STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT = "studio-image-fill-tool-open";
@@ -33,7 +33,7 @@ export interface StudioImageFillToolOpenDetail {
   reason?: string;
 }
 
-const TOOLS: ReadonlySet<unknown> = new Set<StudioImageFillTool>(["line-cleanup", "auto-color"]);
+const TOOLS: ReadonlySet<unknown> = new Set<StudioImageFillTool>(["line-cleanup", "auto-color", "reference-palette"]);
 
 export function isStudioImageFillToolOpenDetail(value: unknown): value is StudioImageFillToolOpenDetail {
   return typeof value === "object" && value !== null && "tool" in value && TOOLS.has(value.tool);
@@ -127,8 +127,8 @@ function targetCode(input: StudioImageFillToolOpenInput, selected: El): StudioIm
   if (isEffectivelyHidden(selected, [...input.groups])) return "hidden";
   if (input.reviewLocked) return "reviewLocked";
   if (input.collaborationLocked) return "collabLocked";
-  if (input.tool === "auto-color" && !input.readable) return "unreadable";
-  if (input.tool === "line-cleanup" && input.workAssetReason) return "teamAsset";
+  if (input.tool !== "line-cleanup" && !input.readable) return "unreadable";
+  if (input.tool !== "auto-color" && input.workAssetReason) return "teamAsset";
   return null;
 }
 
@@ -138,7 +138,7 @@ function targetCode(input: StudioImageFillToolOpenInput, selected: El): StudioIm
  */
 export function resolveStudioImageFillToolOpenRequest(input: StudioImageFillToolOpenInput): StudioImageFillToolOpenDecision {
   const { selected } = input;
-  const layout: StudioInspectorLayout = { ...input.layout, primary: "properties", image: "fill" };
+  const layout: StudioInspectorLayout = { ...input.layout, primary: "properties", image: input.tool === "reference-palette" ? "quick" : "fill" };
   const openRightPanel = input.panelOpen ? {} : { openRightPanel: true };
   if (!selected || selected.type !== "image") return { outcome: "no-image", effects: { layout, ...openRightPanel } };
   const code = targetCode(input, selected);
@@ -163,6 +163,7 @@ export function studioImageFillToolRouteNoticeKey(
 ): readonly [key: string, ko: string] {
   switch (outcome) {
     case "opened":
+      if (tool === "reference-palette") return ["studio.aiQueue.fillTool.opened.referencePalette", "선택한 그림 레이어의 참조 색상 채색을 열었어요."];
       return tool === "line-cleanup"
         ? ["studio.aiQueue.fillTool.opened.lineCleanup", "선택한 그림 레이어의 선화 정리를 열었어요."]
         : ["studio.aiQueue.fillTool.opened.autoColor", "선택한 그림 레이어의 자동 채색 힌트를 열었어요."];
