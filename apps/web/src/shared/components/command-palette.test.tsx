@@ -417,6 +417,56 @@ describe("CommandPalette", () => {
     expect(screen.queryByText("인기 탐색 태그")).toBeNull();
   });
 
+  it.each([">", "@", "/", "#", "?"])("%s 접두사 뒤에도 범위 탭 선택이 검색어를 보존하며 적용된다", async (prefix) => {
+    render(<CommandPalette open={true} onOpenChange={vi.fn()} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: `${prefix}레이어` } });
+    const pagesTab = screen.getByRole("tab", { name: /페이지/ });
+    fireEvent.click(pagesTab);
+
+    expect(input.getAttribute("value")).toBe("레이어");
+    expect(pagesTab.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(pagesTab.id);
+    fireEvent.keyDown(pagesTab, { key: "ArrowLeft" });
+    await waitFor(() => {
+      const studioTab = screen.getByRole("tab", { name: /스튜디오/ });
+      expect(studioTab.getAttribute("aria-selected")).toBe("true");
+      expect(document.activeElement).toBe(studioTab);
+    });
+    expect(input.getAttribute("value")).toBe("레이어");
+  });
+
+  it("작품 검색 실패를 현재 검색창에서 같은 검색어로 다시 시도한다", async () => {
+    const search = vi.spyOn(searchClient, "fetchSearchResponse")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({ items: [], typeCount: { webtoon: 0, webnovel: 0 }, topTags: [] });
+    render(<CommandPalette open={true} onOpenChange={vi.fn()} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "@복구확인" } });
+    await waitFor(() => expect(screen.getByRole("alert")).toBeDefined());
+    fireEvent.click(screen.getByRole("button", { name: "다시 검색" }));
+    await waitFor(() => {
+      expect(search).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+    expect(input.getAttribute("value")).toBe("@복구확인");
+    expect(search.mock.calls[0]?.[0]).toBe(search.mock.calls[1]?.[0]);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("좁은 범위의 빈 결과에서 검색어를 유지하고 전체 범위로 넓힌다", async () => {
+    vi.spyOn(searchClient, "fetchSearchResponse")
+      .mockResolvedValue({ items: [], typeCount: { webtoon: 0, webnovel: 0 }, topTags: [] });
+    render(<CommandPalette open={true} onOpenChange={vi.fn()} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: ">없는명령어xyz" } });
+    const widen = await screen.findByRole("button", { name: "전체 범위에서 찾기" });
+    fireEvent.click(widen);
+    expect(input.getAttribute("value")).toBe("없는명령어xyz");
+    expect(screen.getByRole("tab", { name: "전체" }).getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(input);
+  });
+
   it("작품 검색 API 실패 시 빈 결과로 숨기지 않고 오류 알림을 표시한다", async () => {
     vi.spyOn(searchClient, "fetchSearchResponse").mockRejectedValue(new Error("network down"));
     render(<CommandPalette open={true} onOpenChange={vi.fn()} />);
@@ -640,6 +690,32 @@ describe("CommandPalette AI 자연어 의도 라우터", () => {
     resetStudioCommandSearchBridgeForTests();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("접두사 범위를 전체로 바꾼 뒤 작품 검색을 재시도해도 AI 우선 실행을 유지한다", async () => {
+    const search = vi.spyOn(searchClient, "fetchSearchResponse")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({ items: [], typeCount: { webtoon: 0, webnovel: 0 }, topTags: [] });
+    const query = "가상 스튜디오 팀 회의실 들어가기";
+    const onOpenChange = vi.fn();
+    render(<CommandPalette open onOpenChange={onOpenChange} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: `>${query}` } });
+    expect(screen.queryByTestId("command-palette-ai-intent-heading")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "전체" }));
+    expect(input.getAttribute("value")).toBe(query);
+    await screen.findByRole("alert");
+    expect(screen.getByTestId("command-palette-ai-intent-virtual-studio-meeting")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "다시 검색" }));
+    await waitFor(() => {
+      expect(search).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+    expect(screen.getByRole("dialog").querySelector(".command-palette-empty")).toBeNull();
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/studio/space?zone=stage"));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it.each([

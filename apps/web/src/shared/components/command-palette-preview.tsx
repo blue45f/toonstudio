@@ -17,6 +17,7 @@ import { statsAreEstimated } from "@/shared/lib/estimate";
 import { genreBorder, genreTextColor, genreTint } from "@/shared/lib/genre-color";
 import { STATUS_LABEL, TYPE_LABEL } from "@/shared/lib/taxonomy";
 import { cn } from "@/shared/lib/utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 interface CommandPalettePreviewProps {
   selectedItem: PaletteSelectedItem;
@@ -27,48 +28,49 @@ export function CommandPalettePreview({
   selectedItem,
   onExecute,
 }: CommandPalettePreviewProps) {
+  const bi = useBilingual("command-palette-preview");
   if (!selectedItem) {
     return (
       <div className="flex h-full flex-col justify-between p-6 text-fg-3">
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-xs font-medium text-accent">
             <Compass size={14} aria-hidden="true" />
-            <span>ToonStudio ⌘K 통합 팔레트</span>
+            <span>{bi("어디로 갈까요?", "Where would you like to go?")}</span>
           </div>
           <p className="text-sm leading-relaxed text-fg-2">
-            작품 탐색부터 스튜디오 도구, 시스템 제어까지 키보드로 바로 실행하세요.
+            {bi("찾을 대상을 고르거나 검색어를 입력해 보세요. 결과를 선택하면 자세한 안내가 이곳에 표시돼요.", "Choose a category or enter a search. Select a result to see its details here.")}
           </p>
 
-          <div className="mt-6 space-y-2.5 rounded-xl border border-line bg-card/60 p-3.5 text-xs">
-            <div className="font-semibold text-fg">접두사 빠른 필터</div>
+          <div className="mt-6 space-y-2.5 border-t border-line pt-4 text-sm">
+            <div className="font-semibold text-fg">{bi("접두사 빠른 필터", "Quick filters")}</div>
             <div className="grid grid-cols-2 gap-2 text-fg-2">
               <div className="flex items-center gap-1.5">
                 <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs text-accent">&gt;</kbd>
-                <span>명령어 모드</span>
+                <span>{bi("명령어 모드", "Commands")}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs text-accent">@</kbd>
-                <span>작품 검색</span>
+                <span>{bi("작품 검색", "Titles")}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs text-accent">/</kbd>
-                <span>스튜디오 도구</span>
+                <span>{bi("스튜디오 도구", "Studio tools")}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs text-accent">#</kbd>
-                <span>장르/태그</span>
+                <span>{bi("장르/태그", "Genres / tags")}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="rounded-lg border border-line/60 bg-panel/40 p-3 text-xs text-fg-3">
+        <div className="border-t border-line pt-4 text-xs text-fg-2">
           <div className="flex items-center gap-1.5 text-fg-2">
             <Keyboard size={13} className="text-accent" />
-            <span className="font-medium">키보드 팁</span>
+            <span className="font-medium">{bi("키보드 팁", "Keyboard tips")}</span>
           </div>
           <p className="mt-1">
-            <kbd className="font-mono text-fg-2">Tab</kbd> 키로 탭을 차례로 바꾸고, <kbd className="font-mono text-fg-2">↑↓</kbd> 키로 항목을 고르세요.
+            {bi("Tab으로 입력창과 분류 사이를 이동하고, 분류에서는 ← →, 결과에서는 ↑ ↓로 선택하세요.", "Use Tab to move between search and categories, ← → to switch categories, and ↑ ↓ to select a result.")}
           </p>
         </div>
       </div>
@@ -184,9 +186,9 @@ export function CommandPalettePreview({
           <button
             type="button"
             onClick={onExecute}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent shadow-lg shadow-accent/20 transition-[background-color,transform,box-shadow] duration-150 hover:bg-accent-2 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent shrink-0 transition-colors duration-150 hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
           >
-            <span>상세 보기</span>
+            <span>{bi("상세 보기", "View details")}</span>
             <CornerDownLeft size={13} />
           </button>
         </div>
@@ -201,14 +203,14 @@ export function CommandPalettePreview({
     const state = cmd.getState?.();
 
     return (
-      <div className="flex h-full flex-col justify-between p-5 text-fg">
+      <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg">
         <div className="space-y-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex size-12 items-center justify-center rounded-2xl border border-line-strong bg-raised shadow-inner">
+          <div className="flex items-start gap-3">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft">
               <Icon size={22} className="text-accent" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                   {cmd.category.toUpperCase()}
                 </span>
@@ -225,13 +227,13 @@ export function CommandPalettePreview({
                   </span>
                 )}
               </div>
-              <h3 className="text-base font-bold text-fg">{cmd.title}</h3>
+              <h3 className="mt-1 text-base font-semibold leading-snug text-fg break-keep [overflow-wrap:anywhere]">{cmd.title}</h3>
               <p className="text-xs text-fg-3">{cmd.subtitle}</p>
             </div>
           </div>
 
           {cmd.description && (
-            <div className="rounded-xl border border-line bg-card/60 p-3.5 text-xs leading-relaxed text-fg-2">
+            <div className="border-t border-line pt-4 text-sm leading-6 text-fg-2 break-keep">
               {cmd.description}
             </div>
           )}
@@ -256,9 +258,9 @@ export function CommandPalettePreview({
         <button
           type="button"
           onClick={onExecute}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent shadow-lg shadow-accent/20 transition-[background-color,transform,box-shadow] duration-150 hover:bg-accent-2 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent shrink-0 transition-colors duration-150 hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
         >
-          <span>명령 실행</span>
+          <span>{bi("명령 실행", "Run command")}</span>
           <CornerDownLeft size={13} />
         </button>
       </div>
@@ -271,14 +273,14 @@ export function CommandPalettePreview({
     const Icon = tool.icon;
 
     return (
-      <div className="flex h-full flex-col justify-between p-5 text-fg">
+      <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg">
         <div className="space-y-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex size-12 items-center justify-center rounded-2xl border border-line-strong bg-raised shadow-inner">
+          <div className="flex items-start gap-3">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft">
               <Icon size={22} className="text-accent" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                   스튜디오 도구
                 </span>
@@ -286,19 +288,19 @@ export function CommandPalettePreview({
                   단축키: {tool.shortcutKey}
                 </span>
               </div>
-              <h3 className="text-base font-bold text-fg">{tool.name}</h3>
+              <h3 className="mt-1 text-base font-semibold leading-snug text-fg break-keep [overflow-wrap:anywhere]">{tool.name}</h3>
               <p className="text-xs text-fg-3">{tool.category}</p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-line bg-card/60 p-3.5 text-xs leading-relaxed text-fg-2 break-keep">
-            <p className="font-medium text-fg">도구 설명</p>
+          <div className="border-t border-line pt-4 text-sm leading-6 text-fg-2 break-keep">
+            <p className="font-medium text-fg">{bi("도구 설명", "About this tool")}</p>
             <p className="mt-1 text-fg-3">{tool.tip}</p>
           </div>
 
           {tool.competitorAliases && tool.competitorAliases.length > 0 ? (
-            <div className="space-y-1.5 rounded-lg border border-line/80 bg-panel/60 p-3 text-xs text-fg-3">
-              <div className="font-medium text-fg-2">다른 앱에서는 이렇게 불러요</div>
+            <div className="space-y-2 border-t border-line pt-4 text-xs text-fg-2">
+              <div className="font-medium text-fg-2">{bi("다른 앱에서는 이렇게 불러요", "Names in other apps")}</div>
               <div className="flex flex-wrap gap-1.5">
                 {tool.competitorAliases.slice(0, 4).map((alias, idx) => (
                   <CompetitorAliasChip key={`${alias.vendor}-${alias.term}`} alias={alias} staggerIndex={idx} />
@@ -307,10 +309,10 @@ export function CommandPalettePreview({
             </div>
           ) : null}
 
-          <div className="rounded-lg border border-line/80 bg-panel/60 p-3 text-xs text-fg-3 break-keep">
+          <div className="border-t border-line pt-4 text-sm leading-6 text-fg-2 break-keep">
             <div className="flex items-center gap-1.5 font-medium text-fg-2">
               <Sliders size={13} className="text-accent" />
-              <span>작업 팁</span>
+              <span>{bi("작업 팁", "How to use")}</span>
             </div>
             <p className="mt-1">
               {tool.shortcutKey
@@ -323,9 +325,9 @@ export function CommandPalettePreview({
         <button
           type="button"
           onClick={onExecute}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent shadow-lg shadow-accent/20 transition-[background-color,transform,box-shadow] duration-150 hover:bg-accent-2 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent shrink-0 transition-colors duration-150 hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
         >
-          <span>도구 선택 / 스튜디오 열기</span>
+          <span>{bi("도구 선택 / 스튜디오 열기", "Use this tool")}</span>
           <CornerDownLeft size={13} />
         </button>
       </div>
@@ -338,19 +340,16 @@ export function CommandPalettePreview({
     const Icon = page.icon;
 
     return (
-      <div className="flex h-full flex-col justify-between p-5 text-fg">
+      <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg">
         <div className="space-y-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex size-12 items-center justify-center rounded-2xl border border-line-strong bg-raised shadow-inner">
+          <div className="flex items-start gap-3">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft">
               <Icon size={22} className="text-accent" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                   페이지 이동
-                </span>
-                <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-3">
-                  {page.href}
                 </span>
                 {page.trail ? (
                   <span className="rounded border border-line bg-card px-1.5 py-0.5 text-xs font-medium text-fg-2">
@@ -358,15 +357,15 @@ export function CommandPalettePreview({
                   </span>
                 ) : null}
               </div>
-              <h3 className="text-base font-bold text-fg">{page.title}</h3>
+              <h3 className="mt-1 text-base font-semibold leading-snug text-fg break-keep [overflow-wrap:anywhere]">{page.title}</h3>
               <p className="text-xs text-fg-3">{page.subtitle}</p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-line bg-card/60 p-3.5 text-xs leading-relaxed text-fg-2">
+          <div className="border-t border-line pt-4 text-sm leading-6 text-fg-2 break-keep">
             <div className="flex items-center gap-1.5 font-semibold text-fg">
               <Info size={13} className="text-accent" />
-              <span>화면 안내</span>
+              <span>{bi("화면 안내", "About this page")}</span>
             </div>
             <p className="mt-1.5 text-fg-3">{page.subtitle}</p>
           </div>
@@ -375,9 +374,9 @@ export function CommandPalettePreview({
         <button
           type="button"
           onClick={onExecute}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent shadow-lg shadow-accent/20 transition-[background-color,transform,box-shadow] duration-150 hover:bg-accent-2 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent shrink-0 transition-colors duration-150 hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
         >
-          <span>페이지로 이동</span>
+          <span>{bi("페이지로 이동", "Open page")}</span>
           <CornerDownLeft size={13} />
         </button>
       </div>
@@ -387,11 +386,11 @@ export function CommandPalettePreview({
   // 5. Recent Query
   if (selectedItem.type === "recent-query") {
     return (
-      <div className="flex h-full flex-col justify-between p-5 text-fg">
+      <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg">
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-xs font-medium text-accent">
             <History size={14} aria-hidden="true" />
-            <span>최근 검색어</span>
+            <span>{bi("최근 검색어", "Recent search")}</span>
           </div>
           <h3 className="text-lg font-bold text-fg">'{selectedItem.query}'</h3>
           <p className="text-xs text-fg-3">
@@ -402,7 +401,7 @@ export function CommandPalettePreview({
         <button
           type="button"
           onClick={onExecute}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent shadow-lg shadow-accent/20 transition-[background-color,transform,box-shadow] duration-150 hover:bg-accent-2 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent shrink-0 transition-colors duration-150 hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
         >
           <span>검색 실행</span>
           <CornerDownLeft size={13} />

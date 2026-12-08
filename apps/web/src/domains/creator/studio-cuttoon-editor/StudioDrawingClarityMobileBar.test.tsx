@@ -268,8 +268,9 @@ describe("웹 모바일 기본 상단", () => {
     expect(screen.getByRole("heading", { name: "나의 첫 웹툰" })).toBeTruthy();
     const header = screen.getByRole("region", { name: "원고와 저장" });
     // 더보기(summary)는 실제 화면에서 하단 독 슬롯으로 옮겨 가므로 상단 단추에서 뺀다.
-    expect(within(header).getAllByRole("button").filter((node) => node.tagName === "BUTTON").map((node) => node.getAttribute("aria-label") ?? node.textContent))
-      .toEqual(["이전 화면으로 돌아가기", "원고 정보 열기: 나의 첫 웹툰, 아직 저장 전", "내보내기"]);
+    expect(within(header).getAllByRole("button").filter((node) => node.tagName === "BUTTON"))
+      .toEqual(["이전 화면으로 돌아가기", "원고 정보 열기: 나의 첫 웹툰 아직 저장 전", "내보내기"]
+        .map((name) => within(header).getByRole("button", { name })));
     expect(screen.queryByRole("button", { name: /^(초안 )?저장$/u })).toBeNull();
     expect(screen.queryByRole("button", { name: /^편집/u })).toBeNull();
     expect(document.getElementById("studio-mobile-edit-options")).toBeNull();

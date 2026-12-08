@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioMainMenuGroup } from "../studio-main-menu-model";
-import { StudioDrawingDocumentPanelBody, StudioDrawingSaveDot } from "./StudioDrawingDocumentPopover";
+import { StudioDrawingDocumentPanelBody } from "./StudioDrawingDocumentPopover";
+import { StudioDrawingDocumentIdentity } from "./StudioDrawingDocumentIdentity";
 import type { StudioDrawingDocumentPopoverSession, StudioDrawingDocumentStageAction } from "./StudioDrawingDocumentPopover";
 import { useStudioDrawingSaveDot } from "./use-studio-drawing-save-dot";
 import { StudioDrawingClarityTaskDialog } from "./StudioDrawingClarityTaskDialog";
@@ -13,7 +14,7 @@ export type StudioDrawingMobileDocumentSheetSession = StudioDrawingDocumentPopov
 };
 
 /**
- * 폰 상단의 `제목 ●저장 점`. 누르면 데스크톱 제목 팝오버와 같은 내용을 반높이 '원고 정보' 시트로 연다.
+ * 폰 상단의 제목과 짧은 저장 상태. 누르면 데스크톱 제목 팝오버와 같은 내용을 반높이 '원고 정보' 시트로 연다.
  * 수동 저장(지금 저장·파일로 저장·저장 기록)과 페이지·이름 바꾸기가 여기에 모인다.
  */
 export function StudioDrawingMobileDocumentSheet({ session: s, pageLabel, onOpenPages, onTroubleshoot }: {
@@ -23,7 +24,7 @@ export function StudioDrawingMobileDocumentSheet({ session: s, pageLabel, onOpen
   readonly onTroubleshoot: (trigger: HTMLElement) => void;
 }) {
   const bt = useBilingual("studio.drawingClarity");
-  const { dot, dotLabel } = useStudioDrawingSaveDot(s);
+  const { dot, dotLabel, summary } = useStudioDrawingSaveDot(s);
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const sheetId = useId();
@@ -70,12 +71,14 @@ export function StudioDrawingMobileDocumentSheet({ session: s, pageLabel, onOpen
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? sheetId : undefined}
-        aria-label={`${bt("원고 정보 열기", "Open draft info")}: ${title}, ${dotLabel}`}
+        aria-labelledby={`${sheetId}-action ${sheetId}-identity`}
+        aria-describedby={summary !== dotLabel ? `${sheetId}-status-detail` : undefined}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="studio-drawing-document-trigger-title">{title}</span>
-        <StudioDrawingSaveDot dot={dot} />
+        <span id={`${sheetId}-action`} className="sr-only">{bt("원고 정보 열기:", "Open draft info:")}</span>
+        <StudioDrawingDocumentIdentity id={`${sheetId}-identity`} title={title} dot={dot} summary={summary} />
       </button>
+      {summary !== dotLabel ? <span id={`${sheetId}-status-detail`} className="sr-only">{dotLabel}</span> : null}
       {open && typeof document !== "undefined" ? createPortal(
         <StudioDrawingClarityTaskDialog id={sheetId} title={bt("원고 정보", "Draft info")} kind="document"
           returnFocus={() => triggerRef.current} onClose={() => setOpen(false)}>

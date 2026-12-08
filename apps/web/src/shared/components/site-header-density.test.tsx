@@ -180,6 +180,10 @@ describe("단일 창작 헤더", () => {
     expect(betaBadge?.textContent).toBe("BETA");
     expect(betaBadge?.getAttribute("data-site-brand-beta")).toBe("true");
     expect(within(header).getByText("BETA")).toBe(betaBadge);
+    const brand = within(header).getByRole("link", { name: /Toon\s*Studio BETA/u });
+    expect(brand.getAttribute("href")).toBe("/");
+    const descriptionId = brand.getAttribute("aria-describedby");
+    expect(descriptionId && document.getElementById(descriptionId)?.textContent).toBe("작품 탐색과 서비스 소개");
     const navigation = within(header).getByRole("navigation", { name: "주요 메뉴" });
     // 패널이 있는 목적지도 1차 표시에는 펼침 표시(chevron) 하나만 둔다.
     for (const name of ["내 작업", "작품 찾기", "배우기"]) {
