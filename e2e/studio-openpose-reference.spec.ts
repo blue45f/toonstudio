@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Download, type Locator, type Page, type TestInfo } from "@playwright/test";
 
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { studioHistoryControlSelector } from "../scripts/lib/studio-verify-history-controls.mts";
@@ -16,6 +16,26 @@ function history(page: Page, kind: "undo" | "redo") {
   return page.locator(studioHistoryControlSelector(kind))
     .or(page.getByRole("button", { name: kind === "undo" ? "되돌리기" : "다시 하기", exact: true }))
     .filter({ visible: true }).first();
+}
+
+/** 화면 밖 컨트롤의 실제 DOM·스크롤 상태만 증거로 남긴다. 숨김 속성을 바꾸지 않는다. */
+async function controlEvidence(target: Locator, info: TestInfo, label: string): Promise<void> {
+  const evidence = await target.evaluateAll(elements => elements.map(element => {
+    const ancestors = [];
+    let current: Element | null = element;
+    while (current && ancestors.length < 10) {
+      const style = getComputedStyle(current), bounds = current.getBoundingClientRect();
+      ancestors.push({ tag: current.tagName, role: current.getAttribute("role"), ariaHidden: current.getAttribute("aria-hidden"),
+        display: style.display, visibility: style.visibility, contentVisibility: style.contentVisibility,
+        containIntrinsicSize: style.containIntrinsicSize, overflow: style.overflow, overflowY: style.overflowY,
+        rect: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
+        scrollTop: current.scrollTop, scrollHeight: current.scrollHeight, clientHeight: current.clientHeight });
+      if (current.getAttribute("role") === "dialog") break;
+      current = current.parentElement;
+    }
+    return { ancestors, viewport: { width: innerWidth, height: innerHeight } };
+  }));
+  await info.attach(label, { body: JSON.stringify(evidence), contentType: "application/json" });
 }
 
 /** 다운로드/요청의 실제 이미지 바이트를 브라우저 디코더로 읽는다. 제품 상태는 주입하지 않는다. */
@@ -86,8 +106,9 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         await page.getByRole("button", { name: "나중에 설정", exact: true }).click({ timeout: 10_000 });
       });
       const activate = async (target: Locator) => {
+        await expect(target).toHaveCount(1, { timeout: 10_000 });
+        await target.scrollIntoViewIfNeeded({ timeout: 10_000 });
         await expect(target).toBeVisible({ timeout: 10_000 });
-        await target.scrollIntoViewIfNeeded();
         if (mobile) await target.tap({ timeout: 10_000 }); else await target.click({ timeout: 10_000 });
       };
       await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
@@ -107,7 +128,8 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const poser = page.getByRole("dialog", { name: "3D 데생 인형", exact: true });
       await expect(poser).toBeVisible({ timeout: 120_000 });
       await activate(poser.getByRole("button", { name: "카메라·캡처", exact: true }));
-      const save = poser.getByRole("button", { name: "OpenPose PNG 저장", exact: true });
+      // content-visibility로 접근성 트리에서 빠진 화면 밖 버튼도 DOM에서 찾은 뒤 실제로 스크롤한다.
+      const save = poser.locator("button").filter({ hasText: /^OpenPose PNG 저장$/u });
       await expect(save).toBeEnabled({ timeout: 30_000 });
       const canvas = poser.locator("canvas").filter({ visible: true });
       await expect(canvas).toHaveCount(1);
@@ -117,9 +139,18 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await canvas.scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath("openpose-viewport-" + width + ".png") });
       const capture = async (label: string) => {
-        const pending = page.waitForEvent("download", { timeout: 30_000 });
-        await activate(save);
-        const download = await pending;
+        await controlEvidence(save, testInfo, label + "-before-scroll");
+        let download: Download;
+        try {
+          [download] = await Promise.all([
+            page.waitForEvent("download", { timeout: 30_000 }),
+            activate(save),
+          ]);
+        } catch (cause) {
+          await controlEvidence(save, testInfo, label + "-failed-control");
+          throw cause;
+        }
+        await controlEvidence(save, testInfo, label + "-after-scroll");
         expect(download.suggestedFilename()).toMatch(/^toonstudio-openpose-\d+\.png$/u);
         const path = testInfo.outputPath(label + ".png");
         await download.saveAs(path);
@@ -134,15 +165,16 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         return pixels;
       };
       const first = await capture("openpose-current-" + width);
-      await activate(poser.getByRole("button", { name: "측면", exact: true }));
+      await activate(poser.locator("button").filter({ hasText: /^측면$/u }));
       const side = await capture("openpose-side-" + width);
       expect(side.pixelSha256).not.toBe(first.pixelSha256);
-      await activate(poser.getByRole("button", { name: "직교", exact: true }));
+      await activate(poser.locator("button").filter({ hasText: /^직교$/u }));
       const orthographic = await capture("openpose-orthographic-" + width);
       expect(orthographic.pixelSha256).not.toBe(side.pixelSha256);
       await expect(history(page, "undo")).toBeDisabled();
       expect(requests).toEqual([]);
       const assist = poser.getByTestId("composition-image-assist");
+      await assist.scrollIntoViewIfNeeded({ timeout: 10_000 });
       await activate(assist.getByRole("radio", { name: "OpenPose 18관절", exact: true }).locator(".."));
       await expect(assist.getByRole("radio", { name: "OpenPose 18관절", exact: true })).toBeChecked();
       expect(requests).toEqual([]);
