@@ -1,11 +1,11 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
-import { readGeneratedVideoSourceImage } from "../generated-video-provider";
 import {
   CREATIVE_LIMITS, creativeOperationSchema, parseCreativeRequest,
   type CreativeModel, type CreativeOperation, type CreativeOptions,
   type CreativeReference, type CreativeRequest,
 } from "./creative-provider-schema";
+import { creativeImageMime } from "./creative-provider-transport";
 
 const t = (ko: string, en: string) => translateBilingualPair("studio.generative.creativeProvider", ko, en);
 type Payload = Record<string, string | number | boolean | readonly string[]>;
@@ -56,8 +56,7 @@ function requireOptions(operation: CreativeOperation, options: CreativeOptions):
 }
 /** 원본 전달은 데이터 URL만 허용한다. 외부 URL을 참조로 가장해 전달하지 않는다. */
 export function creativeReferenceBytes(reference: CreativeReference): number {
-  if (reference.kind === "image") return readGeneratedVideoSourceImage(reference.dataUrl).bytes.byteLength;
-  const match = /^data:(video\/(?:mp4|webm)|audio\/(?:wav|mpeg));base64,/u.exec(reference.dataUrl);
+  const match = /^data:(image\/(?:png|jpeg|webp)|video\/(?:mp4|webm)|audio\/(?:wav|mpeg));base64,/u.exec(reference.dataUrl);
   if (!match || !match[1] || !match[1].startsWith(reference.kind + "/")) {
     invalid("참조 파일의 종류와 형식이 일치하지 않아요.", "The reference type and format do not match.");
   }
@@ -66,10 +65,20 @@ export function creativeReferenceBytes(reference: CreativeReference): number {
     invalid("참조 파일의 인코딩이 올바르지 않아요.", "The reference encoding is invalid.");
   }
   const bytes = encoded.length / 4 * 3 - (encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0);
-  const limit = reference.kind === "video" ? CREATIVE_LIMITS.videoInputBytesExclusive - 1 : CREATIVE_LIMITS.audioInputBytes;
+  const limit = reference.kind === "image" ? CREATIVE_LIMITS.imageInputBytes
+    : reference.kind === "video" ? CREATIVE_LIMITS.videoInputBytesExclusive - 1 : CREATIVE_LIMITS.audioInputBytes;
   if (bytes < 1 || bytes > limit) invalid("참조 파일이 툰스튜디오의 용량 한도를 넘었어요.", "The reference exceeds ToonStudio's file size limit.");
+  // 문자·패딩 검사를 선형으로 유지하고 서명에 필요한 앞부분만 해제한다.
+  // 큰 base64를 반복 그룹으로 검사하면 유효한 8MiB 원본도 V8 스택을 넘을 수 있다.
   const head = atob(encoded.slice(0, 80));
   const mime = match[1];
+  if (reference.kind === "image") {
+    const headerBytes = Uint8Array.from(head, (character) => character.charCodeAt(0));
+    if (creativeImageMime(headerBytes) !== mime) {
+      invalid("참조 파일의 실제 서명이 형식과 일치하지 않아요.", "The reference file signature does not match its format.");
+    }
+    return bytes;
+  }
   const mp4 = head.length >= 12 && head.slice(4, 8) === "ftyp";
   const webm = head.startsWith("\x1a\x45\xdf\xa3");
   const wav = head.startsWith("RIFF") && head.slice(8, 12) === "WAVE";

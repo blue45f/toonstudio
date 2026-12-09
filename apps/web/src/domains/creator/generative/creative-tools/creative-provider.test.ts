@@ -1,9 +1,11 @@
+import { Buffer } from "node:buffer";
+import { deflateSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
 import {
   cancelCreativeTool, creativeModel, creativeQueueUrl, creativeRequestFingerprint,
   downloadCreativeTool, pollCreativeTool, submitCreativeTool,
 } from "./creative-provider";
-import { creativeProviderRequest } from "./creative-provider-request";
+import { creativeProviderRequest, creativeReferenceBytes } from "./creative-provider-request";
 import { CREATIVE_LIMITS, parseCreativeRequest, type CreativeOperation, type CreativeReference, type CreativeRequest } from "./creative-provider-schema";
 import { creativeBoundedBytes } from "./creative-provider-transport";
 
@@ -19,6 +21,31 @@ const ID = "creative_test_123";
 const URL = "https://fal.media/files/example/result.png";
 function dataUrl(mime: string, bytes: Uint8Array): string {
   return "data:" + mime + ";base64," + btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+}
+/** 정상 PNG에 CRC를 갖춘 tEXt 청크를 넣어 경계 용량을 정확히 만든다. */
+function paddedPng(size: number): Buffer {
+  const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
+    let value = index;
+    for (let bit = 0; bit < 8; bit += 1) value = (value >>> 1) ^ ((value & 1) ? 0xedb88320 : 0);
+    return value >>> 0;
+  });
+  const chunk = (type: string, payload: Uint8Array): Buffer => {
+    const contents = Buffer.concat([Buffer.from(type, "ascii"), payload]);
+    const output = Buffer.alloc(contents.byteLength + 8);
+    output.writeUInt32BE(payload.byteLength, 0); contents.copy(output, 4);
+    let crc = 0xffffffff;
+    for (const byte of contents) crc = (crc >>> 8) ^ (crcTable[(crc ^ byte) & 255] ?? 0);
+    output.writeUInt32BE((crc ^ 0xffffffff) >>> 0, output.byteLength - 4);
+    return output;
+  };
+  const signature = Buffer.from(PNG.subarray(0, 8));
+  const dimensions = Buffer.alloc(13); dimensions.writeUInt32BE(1, 0); dimensions.writeUInt32BE(1, 4); dimensions[8] = 8; dimensions[9] = 6;
+  const header = chunk("IHDR", dimensions);
+  const pixels = chunk("IDAT", deflateSync(new Uint8Array([0, 0, 0, 0, 0])));
+  const end = chunk("IEND", new Uint8Array());
+  const padding = Buffer.alloc(size - signature.byteLength - header.byteLength - pixels.byteLength - end.byteLength - 12, 65);
+  padding.write("padding\0", 0, "ascii");
+  return Buffer.concat([signature, header, chunk("tEXt", padding), pixels, end]);
 }
 function reference(kind: CreativeReference["kind"], role: CreativeReference["role"], id = kind + "-" + role): CreativeReference {
   return {
@@ -117,6 +144,21 @@ describe("창작 공급자 입력 계약", () => {
     const input = fixture("video-extend");
     const oversized = "data:video/mp4;base64," + "A".repeat(66_666_668);
     expect(() => creativeProviderRequest({ ...input, references: [{ ...reference("video", "source"), dataUrl: oversized }] })).toThrow();
+  });
+  it("정확히 8MiB의 정상 PNG 인코딩을 스택 초과나 잘림 없이 검증한다", () => {
+    const bytes = paddedPng(CREATIVE_LIMITS.imageInputBytes);
+    expect(bytes.byteLength).toBe(CREATIVE_LIMITS.imageInputBytes);
+    const source = { ...reference("image", "source"), dataUrl: "data:image/png;base64," + bytes.toString("base64") };
+    expect(creativeReferenceBytes(source)).toBe(CREATIVE_LIMITS.imageInputBytes);
+    expect(creativeProviderRequest(request("image-remove-background", { prompt: "", references: [source] })).image_url).toBe(source.dataUrl);
+  });
+  it("8MiB를 1바이트 넘는 정상 PNG는 유료 접수 전에 거부한다", async () => {
+    const bytes = paddedPng(CREATIVE_LIMITS.imageInputBytes + 1);
+    expect(bytes.byteLength).toBe(CREATIVE_LIMITS.imageInputBytes + 1);
+    const source = { ...reference("image", "source"), dataUrl: "data:image/png;base64," + bytes.toString("base64") };
+    const mock = vi.fn<typeof fetch>();
+    await expect(submitCreativeTool(request("image-remove-background", { prompt: "", references: [source] }), KEY, deps(mock))).rejects.toThrow();
+    expect(mock).not.toHaveBeenCalled();
   });
   it("이미지 설명은 원본 하나만 보내고 지시나 미지원 옵션을 추가하지 않는다", () => {
     const input = fixture("visual-prompt");
