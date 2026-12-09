@@ -103,7 +103,7 @@ describe("portable Remotion kit", () => {
     const files = promoRemotionFiles(fixture(1), {
       model: "model source",
       canvas: "canvas source",
-      voiceStudioModel: "voice studio model source",
+      voiceStudioModel: "voice studio model source", voiceGenerationModel: "voice generation model source",
     });
     const pkg = JSON.parse(String(files["package.json"]));
     expect(pkg.dependencies.remotion).toBe(PROMO_REMOTION_VERSION);
@@ -137,7 +137,7 @@ describe("portable Remotion kit", () => {
     expect(() => promoRemotionFiles(emptyPromoProject(), {
       model: "",
       canvas: "",
-      voiceStudioModel: "",
+      voiceStudioModel: "", voiceGenerationModel: "voice generation model source",
     })).toThrow();
   });
 });

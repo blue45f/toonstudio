@@ -18,6 +18,7 @@ export interface PromoRenderSources {
   model: string;
   canvas: string;
   voiceStudioModel: string;
+  voiceGenerationModel: string;
 }
 function extractMedia(src: string): { bytes: Uint8Array; extension: string } {
   const separator = src.indexOf(",");
@@ -65,6 +66,7 @@ export function promoRemotionFiles(input: PromoProject, sources: PromoRenderSour
   files["captions.srt"] = promoSrt(project);
   files["src/promo-model.ts"] = sources.model;
   files["src/promo-voice-studio-model.ts"] = sources.voiceStudioModel;
+  files["src/promo-voice-generation.ts"] = sources.voiceGenerationModel;
   files["src/promo-canvas.ts"] = sources.canvas;
   files["package.json"] = JSON.stringify({
     name: "toonstudio-promo-render", private: true, version: "1.0.0",
