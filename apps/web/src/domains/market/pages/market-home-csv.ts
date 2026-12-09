@@ -62,6 +62,11 @@ export function buildMarketHomeShareSearch(
   else params.set("preset", presetId);
   if (rightsId === "all") params.delete("rights");
   else params.set("rights", rightsId);
+  // 전체 목록을 공유할 때도 받는 사람의 저장된 추천 목표가 다시 적용되지 않게 한다.
+  if (presetId === "all" && rightsId === "all") {
+    params.set("preset", "all");
+    params.set("rights", "all");
+  }
   const query = params.toString();
   return query ? `?${query}` : "";
 }
