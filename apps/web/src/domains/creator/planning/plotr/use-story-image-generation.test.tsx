@@ -69,7 +69,8 @@ describe("컷 생성의 완료·취소·편집 보존", () => {
     let running = Promise.resolve(); act(() => { running = hook.result.current.generateCut("c0"); });
     await waitFor(() => expect(request).toBeDefined());
     act(() => hook.result.current.setDoc((doc) => ({ ...doc, title: "사용자 제목", cuts: doc.cuts.map((cut) => cut.id === "c0" ? { ...cut, actionSummary: "새 행동" } : cut) })));
-    if (!request) throw new Error("missing request"); await act(async () => { result.resolve(output(request)); await running; });
+    const completedRequest = request;
+    if (!completedRequest) throw new Error("missing request"); await act(async () => { result.resolve(output(completedRequest)); await running; });
     expect(hook.result.current.doc.title).toBe("사용자 제목"); expect(hook.result.current.doc.cuts[0]?.actionSummary).toBe("새 행동");
     expect(hook.result.current.doc.cuts[0]?.generatedImage).toBeUndefined(); expect(hook.result.current.status.jobs[0]?.state).toBe("failed");
   });
@@ -82,7 +83,8 @@ describe("컷 생성의 완료·취소·편집 보존", () => {
     await waitFor(() => expect(oldRequest).toBeDefined());
     act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
     await act(() => hook.result.current.generateCut("c1"));
-    if (!oldRequest) throw new Error("missing request"); await act(async () => { old.resolve(output(oldRequest)); await first; });
+    const completedRequest = oldRequest;
+    if (!completedRequest) throw new Error("missing request"); await act(async () => { old.resolve(output(completedRequest)); await first; });
     expect(hook.result.current.doc.cuts[0]?.generatedImage).toBeUndefined(); expect(hook.result.current.doc.cuts[1]?.generatedImage).toBeDefined();
     expect(hook.result.current.status.jobs[0]?.id).toBe("c1"); expect(hook.result.current.busy).toBe(false);
   });
@@ -92,7 +94,8 @@ describe("컷 생성의 완료·취소·편집 보존", () => {
     let running = Promise.resolve(); act(() => { running = hook.result.current.generateAll(); });
     await waitFor(() => expect(request).toBeDefined());
     act(() => { hook.result.current.setDoc({ ...fixture(1), projectId: "other" }); hook.result.current.setReadOnly(true); });
-    if (!request) throw new Error("missing request"); await act(async () => { done.resolve(output(request)); await running; });
+    const completedRequest = request;
+    if (!completedRequest) throw new Error("missing request"); await act(async () => { done.resolve(output(completedRequest)); await running; });
     expect(hook.result.current.doc.projectId).toBe("other"); expect(hook.result.current.doc.cuts[0]?.generatedImage).toBeUndefined();
   });
   it("소재를 먼저 생성하며 실제 참조 이미지가 갖춰져야 컷을 보낸다", async () => {

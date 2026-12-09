@@ -1,6 +1,7 @@
 import { creatorIntelligenceClient, type VoiceSynthesizeResponse } from "../creator-intelligence/studio-creator-intelligence-client";
 import type { PromoCloudVoiceRenderRequest } from "../promo/promo-cloud-voice";
 import type { MotionDialogueScope, MotionStoredDialogue } from "./motion-dialogue-device-store";
+import { MotionDialogueError } from "./motion-dialogue-cloud-model";
 import { decodeMotionDialogueWave } from "./motion-dialogue-wave";
 
 const MAX_CACHE_BYTES = 24 * 1024 * 1024;
@@ -23,11 +24,11 @@ function remember(key: string, response: VoiceSynthesizeResponse) {
 export async function renderMotionCloudDialogue(scope: MotionDialogueScope, fingerprint: string, request: PromoCloudVoiceRenderRequest,
   options: { readonly signal: AbortSignal; readonly isCurrent: () => boolean; readonly onProgress: (completed: number, total: number) => void },
 ): Promise<MotionStoredDialogue> {
-  const { renderPromoCloudVoiceTimeline } = await import("../promo/promo-cloud-voice");
+  const { createPromoCloudVoiceCache, renderPromoCloudVoiceTimeline } = await import("../promo/promo-cloud-voice");
   const ensureCurrent = () => { if (options.signal.aborted || !options.isCurrent()) throw new DOMException("Cancelled", "AbortError"); };
   ensureCurrent();
   const result = await renderPromoCloudVoiceTimeline(request, {
-    signal: options.signal, onProgress: options.onProgress,
+    cache: createPromoCloudVoiceCache(), signal: options.signal, onProgress: options.onProgress,
     synthesize: async (input, signal) => {
       ensureCurrent();
       const key = JSON.stringify([scope.ownerId, scope.episodeId, input]);
@@ -43,6 +44,7 @@ export async function renderMotionCloudDialogue(scope: MotionDialogueScope, fing
     },
   });
   ensureCurrent();
+  if (result.status === "needs_timing") throw new MotionDialogueError("timing");
   return { fingerprint, blob: result.blob, pcm: decodeMotionDialogueWave(new Uint8Array(await result.blob.arrayBuffer())),
-    generatedClipCount: result.generatedClipCount, overrunClipIds: result.overrunClipIds };
+    generatedClipCount: result.generatedClipCount, overrunClipIds: [] };
 }
