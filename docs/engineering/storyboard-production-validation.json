@@ -4229,13 +4229,13 @@
     "remainingImplementation": [
       "원본 해상도 다중 채색·실제 PSD/ZIP 및 완료 결과 백업",
       "별도 선화 추출·클립보드/에셋 선택·첫 AI 완성 컷 후속 참조",
-      "기존 2D 립싱크의 확인된 AI 원본 표시와 출력 출처 JSON"
+      "복구 Mac 원본 대조에서 확인한 컷 테두리·효과음 인계, 소재 이름 정규화, 재분해 원본·수동 편집 보존"
     ],
     "pendingVerification": [
       "클라우드 6조건 실제 UI",
       "통합 음악/AI 표시/출력 설정을 포함한 실제 영상 편집·매체와 6조건 UI",
       "AI 립싱크 실제 입력·SQLite/OPFS·편집 인계·6조건 UI",
-      "화풍·채색·4K·출처 실제 브라우저/파일 및 후속 strict 검사",
+      "화풍·채색·2D 립싱크 실제 브라우저/파일 및 후속 strict 검사",
       "최신 main 통합 뒤 정식 전체 게이트와 필수 CI"
     ],
     "paidProviderCalls": 0,
@@ -5913,6 +5913,244 @@
         "apps/web/src/domains/creator/planning/plotr/StoryColorControls.tsx",
         "apps/web/src/domains/creator/planning/plotr/StoryColorWorkbench.tsx"
       ]
+    },
+    "mediaDisclosureBrowser": {
+      "summaryReport": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/browser-summary.json",
+      "summarySha256": "9ea0d64a41a091e495f55487bb65aad703bcf99da6eb3a32b794b7fcff539b68",
+      "passed": true,
+      "scope": "실제 StoryImageExportControls·GeneratedVideoTimelinePreview·GeneratedVideoOutputPreview+제품 CSS, 실제3840px 파일·영상/PCM·unsigned 출처·SQLite/OPFS 왕복. 전체 Editor/공급자 생성/외부 진위 인증 범위 아님.",
+      "head": "15457b38a72def72546a23a44a486fe0963b9d77",
+      "overlay": null,
+      "paidProviderCalls": 0,
+      "mediaStages": 9,
+      "screenConditions": 6,
+      "uiRegions": 18,
+      "sourceFiles": 33,
+      "sameProductSourcesAcrossSelectedRuns": true,
+      "allOwnedBrowserAndServersClosed": true,
+      "browserErrorCounts": {
+        "errors": 0,
+        "consoleErrors": 0,
+        "httpFailures": 0,
+        "failedRequests": 0,
+        "unexpectedApi": 0,
+        "blockedExternal": 0,
+        "targetCrashes": 0
+      },
+      "minimumMeasuredIncompleteContrast": 15.37792537643877,
+      "reports": [
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-2/media/report.json",
+          "sha256": "ccac8fba01c84db1ae18619d968542d6db0c0dcc51670dbdb9df089feafff23e",
+          "phase": "media",
+          "screen": null,
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "c56aeb36b7ed5f2bd21414fed4c239ceacbb48d203d39ef4115eeaf7df75ade7",
+            "fixtureSha256": "93a0cfcbc3176f53a9904c2069e46745b159f320ea464f598f55d62b5f6b12ad"
+          }
+        },
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-1/375-light/report.json",
+          "sha256": "cbf36220408324063ac6554799e422254b971997c821b05435fbbfeaefbe8ff2",
+          "phase": "screen",
+          "screen": "375-light",
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "a1d7175016dc6229a88020f84c6032d8f508ebc0296ce8fdae950e9b31792311",
+            "fixtureSha256": "6a7db9c10674cf31030ea015b03812ae629e2a9a7c55b50b7bb961c22fcf7a9a"
+          }
+        },
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-2/375-dark/report.json",
+          "sha256": "3b1dd7c1445553c62aff0ec8ac4a7d80d9c601902703ae9ec797a0c4eb53bedf",
+          "phase": "screen",
+          "screen": "375-dark",
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "c56aeb36b7ed5f2bd21414fed4c239ceacbb48d203d39ef4115eeaf7df75ade7",
+            "fixtureSha256": "93a0cfcbc3176f53a9904c2069e46745b159f320ea464f598f55d62b5f6b12ad"
+          }
+        },
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-2/375-contrast/report.json",
+          "sha256": "a1d448f453293aafd13bc58260025a6020ca4746856eeddc5793a0cea8aa814d",
+          "phase": "screen",
+          "screen": "375-contrast",
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "c56aeb36b7ed5f2bd21414fed4c239ceacbb48d203d39ef4115eeaf7df75ade7",
+            "fixtureSha256": "93a0cfcbc3176f53a9904c2069e46745b159f320ea464f598f55d62b5f6b12ad"
+          }
+        },
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-2/1440-light/report.json",
+          "sha256": "15b41e17658513f23b60c93176061f4aba57321e97371bd1ffa0c1d8f526aa93",
+          "phase": "screen",
+          "screen": "1440-light",
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "c56aeb36b7ed5f2bd21414fed4c239ceacbb48d203d39ef4115eeaf7df75ade7",
+            "fixtureSha256": "93a0cfcbc3176f53a9904c2069e46745b159f320ea464f598f55d62b5f6b12ad"
+          }
+        },
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-2/1440-dark/report.json",
+          "sha256": "475c983e74ccb022687b37c96ebc00d093a1e279bcada0a0b742439366122d18",
+          "phase": "screen",
+          "screen": "1440-dark",
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "c56aeb36b7ed5f2bd21414fed4c239ceacbb48d203d39ef4115eeaf7df75ade7",
+            "fixtureSha256": "93a0cfcbc3176f53a9904c2069e46745b159f320ea464f598f55d62b5f6b12ad"
+          }
+        },
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-2/1440-contrast/report.json",
+          "sha256": "04165d5e2ad88247da2ec4a0ef64852073613a165aac1567be9b44169075e4dc",
+          "phase": "screen",
+          "screen": "1440-contrast",
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "c56aeb36b7ed5f2bd21414fed4c239ceacbb48d203d39ef4115eeaf7df75ade7",
+            "fixtureSha256": "93a0cfcbc3176f53a9904c2069e46745b159f320ea464f598f55d62b5f6b12ad"
+          }
+        }
+      ],
+      "sourceSha256": {
+        "apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx": "0afa8ad03381ecf366c146c073c9c2fdd78930a47401d6af171e48817e8e1f1a",
+        "apps/web/src/domains/creator/generative/GeneratedClipEditor.tsx": "3dfddda984b265ed06c129cf1cf5b73c3f33c8e6c0e9300919d719b1cc6e1405",
+        "apps/web/src/domains/creator/generative/GeneratedVideoOutputPreview.tsx": "c40e88cd90f84e7a227f09b92dc079997bf868003e0bd5dbd2c55678bd4dd5c4",
+        "apps/web/src/domains/creator/generative/GeneratedVideoProviderPanel.tsx": "a58562ec94ca3a4a9c7237d71248bc92e0fdccd88637b1a088d6a23a0bd8a5f3",
+        "apps/web/src/domains/creator/generative/GeneratedVideoTimelinePreview.tsx": "95e62590c2ad900a49feb1273ce4f954143ff1d813914e5523fb67dde28134d1",
+        "apps/web/src/domains/creator/generative/StudioGenerativePage.tsx": "a0f51a9b78329d1299f2089bcd647f527972955a05423fc0b743b79b06167fbb",
+        "apps/web/src/domains/creator/generative/generated-video-audio.ts": "e2f1b5ae1d83b239d78d0869b909f739a9973b395918035f4037ed06d51f654f",
+        "apps/web/src/domains/creator/generative/generated-video-composition.ts": "a77db97acd4e9ec83a6fc41c51af5738feb1baf5f2967d53a1b4a88f8ca5b6f2",
+        "apps/web/src/domains/creator/generative/generated-video-disclosure-composition.test.ts": "c414f35175db3ac9aadf4b2ce9272a1c26e8da4f461b84306b0f344c914d7a63",
+        "apps/web/src/domains/creator/generative/generated-video-disclosure.test.ts": "04400f9fa6f9847813528cf824bdd0f761c7bd1651dbb42893b2e4f3b8afb210",
+        "apps/web/src/domains/creator/generative/generated-video-disclosure.ts": "3e141836291d4cacdb99684f1e245fb30e120a5ff1c15250db0295be781f2b9b",
+        "apps/web/src/domains/creator/generative/generated-video-edit.ts": "c705bffc268f4274e619dadb0a67da3a585582dd19f8d2e4474aa95a9fb69fb9",
+        "apps/web/src/domains/creator/generative/generated-video-export.ts": "9e484025612db2e12febc7408aa019d3c5343ff9a50eaad68419220ff3246103",
+        "apps/web/src/domains/creator/generative/generated-video-project.ts": "1e5a97593a574d75938a731ca570450959fcb3806be18f8791dace7b59fb7853",
+        "apps/web/src/domains/creator/generative/generated-video-provenance-storage.test.ts": "dd390983a62c4fd3ff8f29451c509100d22b837d52ddb22d027c2000a27a9003",
+        "apps/web/src/domains/creator/generative/generated-video-provider-manager.ts": "61b6094df305cbf8ccf9f1b5da0e0c097330935b2cc1c3bbbe6c67fe1f8a1b70",
+        "apps/web/src/domains/creator/planning/plotr/StoryImageExportControls.test.tsx": "0e04667caccea8759099621f9d4756621fe90c86e0d434a054c302d1e52f66ec",
+        "apps/web/src/domains/creator/planning/plotr/StoryImageExportControls.tsx": "6042f29b87e84876a13616203ae9e4f88107a582abfc1810fba3560b84c40665",
+        "apps/web/src/domains/creator/planning/plotr/story-export-raster.ts": "8e5523384bc3498a258858842db01d231037e903f6ec9e7abbefc3574fe41c25",
+        "apps/web/src/domains/creator/planning/plotr/story-image-disclosure.test.ts": "40cac6c33eab43556001399f692681660278ab5840a643d503f5c073dc5a2371",
+        "apps/web/src/domains/creator/planning/plotr/story-image-disclosure.ts": "23ca7cdaa70ffbe0fe5742f8b3259ac5fa8e0c36bbe523dac2c1d0474c4560d8",
+        "apps/web/src/domains/creator/planning/plotr/story-image-export-renderer.ts": "1b2587717e1233ce59f2f12dcb6e073acb4d8735445b162f563b1258c43b70cc",
+        "apps/web/src/domains/creator/planning/plotr/story-image-export.ts": "5c1b6aeb63bf29bcfcffb82a97c06ab9d3991a9331c1a907e3cf26facddfea48",
+        "apps/web/src/domains/creator/planning/plotr/story-image-rendering.test.ts": "18497df7961ae301ddf35e2901776dfb7d4fc967f40c80745295179fabac11e7",
+        "apps/web/src/domains/creator/studio-media-provenance.test.ts": "6ad6a7dc3162dc0cb5dc0e85da49c067074a96b9d7569a0474e636b6d7fe3624",
+        "apps/web/src/domains/creator/studio-media-provenance.ts": "3439c05eb696a17a2c27844fba506e12448c0f40d7611f9793d6f7dd46b371b5",
+        "apps/web/src/domains/creator/generative/generated-video-project-storage.ts": "7d7c73e7e4bbe38b778b1848fce321ae853f1706380c907f4d257ca6d2e46f02",
+        "apps/web/src/domains/creator/generative/generated-video-media.ts": "687cabf6b1e0f7ce8547722a6ffd080497f73ee127e484d433eddc9e1a851334",
+        "apps/web/src/domains/creator/studio-opfs-asset-store.ts": "e4f56549ea3060213d97e164644eb1abf4c94e8fad32f6e5c865fa79dfdc6009",
+        "apps/web/src/app/styles/globals.css": "375b9e896ba82627e6ceee08900d62ea8996738f2f7460e9546823777c01e854",
+        "apps/web/src/app/styles/design-themes.css": "e495daa9664606f4b25c664a3eaed1ee653229365f3b6dc1fdee4869321d1813",
+        "apps/web/src/app/styles/unified-theme-contract.css": "141dece2a28f4374eb514ddf2e01346b3773e9425ef71f20ef34ecae8f3b67b1",
+        "scripts/story-image-export-contrast.mjs": "0e94a5055369784d24363c47b2dff4829a9d5d89a45e91a6c8dd0934ec1c970c"
+      },
+      "retainedPriorAttempt": {
+        "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-1/media/report.json",
+        "review": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-1/review.json",
+        "status": "excluded as overall media proof: unknown-preview sampled zero-size disposed canvas; corrected fixture waits for rendered mode and actual832x480 source pixel. Actual media attempt2 measured valid pixels. Valid375-light screen had a real832x480 known-AI frame and remains included."
+      },
+      "outputBoundary": "3840×2706 PNG/JPEG pass.3840 square ZIP and layered PSD intentionally fail128MiB admission without shrink/download.4K is requested output width/upscale, not new AI detail.",
+      "preparedHarnessFiles": [
+        "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+        "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser-fixture.mjs"
+      ],
+      "rootVisualReview": {
+        "conditions": 6,
+        "regionsSampled": [
+          "story",
+          "timeline",
+          "output"
+        ],
+        "overlapOrClippingObserved": false
+      }
+    },
+    "lipSyncDisclosureIntegration": {
+      "status": "integrated-code-gates-passed-browser-pending",
+      "patchSha256": "c2ae0c61c6543d489906853108f870c83147eeeb2ec8cd93e08ecadbb2542241",
+      "validation": {
+        "tests": {
+          "files": 6,
+          "passed": 44
+        },
+        "strictTypes": {
+          "version": "6.0.3",
+          "roots": 28,
+          "sources": 2703,
+          "diagnostics": 0
+        },
+        "lint": {
+          "files": 12,
+          "errors": 0,
+          "warnings": 0
+        },
+        "logs": {
+          "tests-attempt-3.log": "ea222c08f77d5430f311a460cb449e3315445c83e0d28c77575051abea13318e",
+          "typecheck-attempt-3.log": "2cf7938c2cf0cc1bd474f2767abe2f073b7a8d59db0a4c9031c9cdc59f8ee068",
+          "lint-attempt-2.log": "34753bd42f283859818a4e525f873ef36dcb4f33017c9e492c28dc4f88bcc3a0"
+        }
+      },
+      "retainedAttempts": {
+        "typecheck-attempt-1.log": "새 테스트 초기props 추론1건. 명시형으로 수정. 제품 타입진단없음.",
+        "lint-attempt-1.log": "React Compiler가 optional객체 수동 memo를 거부. wrapper수동memo제거/metadata안정문자열scope로보정.",
+        "tests-attempt-1.log": "44PASS; 타입annotation이전",
+        "tests-attempt-2.log": "44PASS; compiler memo보정이전",
+        "typecheck-attempt-2.log": "0진단; compiler memo보정이전"
+      },
+      "sourceSha256": {
+        "apps/web/src/domains/creator/animation/LipSyncPreview.tsx": "8487f3d1d7fd9d89f443563c9f8759babc4a75b8f4320fa10faf2aec0562a13c",
+        "apps/web/src/domains/creator/animation/StudioAudioLipSyncPanel.tsx": "14df854fa525fa34c77c7ef62e8b3d9824d24e537a99080e06b938895a5db80d",
+        "apps/web/src/domains/creator/animation/lip-sync-disclosure.test.ts": "27110ae91a17b16ec410fe27993d6c53de4a0c2cef55fa456986cfd3fc2a67f3",
+        "apps/web/src/domains/creator/animation/lip-sync-disclosure.ts": "043a2095320f3c08e180143133404f3752394008a6218b7d12df0264626262aa",
+        "apps/web/src/domains/creator/animation/lip-sync-model.ts": "1ca672474a4cb58f22e681047ee38105ff1293033d02d476bb07ad2431223dd2",
+        "apps/web/src/domains/creator/animation/lip-sync-renderer.test.ts": "c7189ba7b6f99a49fb64546db9652fca81c451e82d54bca862353c54be9778dc",
+        "apps/web/src/domains/creator/animation/lip-sync-renderer.ts": "ab1559f27c171b9fd2cd398b72fe9219d61a58f50a133975921f6930dc5caeb2",
+        "apps/web/src/domains/creator/animation/use-lip-sync-editor.test.tsx": "5fd5a57b1e7632da96553c77b17b61c19dfde2d4fd0d1bfe7d6e8ac64e980960",
+        "apps/web/src/domains/creator/animation/use-lip-sync-editor.ts": "74248ce4e464db32f6a7534457d411f41c3c2dacc9c23c5eea27d61166d56d05",
+        "apps/web/src/domains/creator/planning/plotr/StoryLipSyncControls.test.tsx": "915de43f486e5272805e2c6ca53d01f75cac1ed2d05eda5d2367ae45e0252fd1",
+        "apps/web/src/domains/creator/planning/plotr/StoryLipSyncControls.tsx": "968393cc926213c4ac5de88e49f8714c2d498e65339c86a25d9123ab45e69d61",
+        "apps/web/src/domains/creator/planning/plotr/story-lip-sync-source.ts": "dc49797f54cd141de8527dc6e1f33bcdc13e538a0ea72300ee1e4431a70b2aa5"
+      },
+      "browserPending": true
+    },
+    "macOriginalRecovery": {
+      "status": "current-verified-historical-recovery",
+      "baseCommit": "020b76099faaedb31f8acaca4853017f57afc1cf",
+      "fileCount": 80,
+      "totalBytes": 769549,
+      "patchSha256": "6e3fb24e6269b5cdb84798f57a74163049ab4a7f9fa07d9e0511b85b263a1bae",
+      "verification": {
+        "originalSecretlint": "passed-80-files",
+        "originalFilesUnmodified": true,
+        "restoredFileHashesMatched": 80,
+        "isolatedIndexApplyCheck": "passed",
+        "isolatedIndexReconstructionHashesMatched": 80,
+        "fileModeVerification": "not-recorded-original-byte-content-only",
+        "appliedToCurrentProduct": false
+      },
+      "manifest": "docs/engineering/storyboard-original-recovery.json",
+      "functionalAudit": "in-progress"
+    },
+    "storyColorCheckpoint": {
+      "repository": "blue45f/toonstudio",
+      "pr": 3416,
+      "url": "https://github.com/blue45f/toonstudio/pull/3416",
+      "branch": "feat/story-color-production",
+      "remoteHead": "b79dd51ded1e4c7eeec17568cae44c7accab3f2e",
+      "remoteTree": "995f285499496f643b8de9db9eafa5b6d1cbb19a",
+      "localHead": "15457b38a72def72546a23a44a486fe0963b9d77",
+      "treeIdentical": true,
+      "draft": true,
+      "state": "open",
+      "merged": false,
+      "verifiedAt": "2026-12-09T10:24:28.772Z"
     }
   },
   "followupPrObservedMerged": {

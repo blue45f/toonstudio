@@ -4,14 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StoryLipSyncControls } from "./StoryLipSyncControls";
 import { createPlotrDocumentFromTemplate } from "./plotr-device-store";
 import type { IncomingGeneratedVideo } from "../../generative/GeneratedClipEditor";
+import type { LipSyncRaster } from "../../animation/lip-sync-model";
 
-const state = vi.hoisted(() => ({ owner: "original-owner", revision: 1, listeners: new Set<() => void>(), callbacks: [] as ((value: IncomingGeneratedVideo) => void)[] }));
+const state = vi.hoisted(() => ({ owner: "original-owner", revision: 1, listeners: new Set<() => void>(), callbacks: [] as ((value: IncomingGeneratedVideo) => void)[], images: [] as (LipSyncRaster | null)[] }));
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({ getAuthUserId: () => state.owner, getAuthSessionRevision: () => state.revision, listeners: state.listeners }));
-vi.mock("../../animation/StudioAudioLipSyncPanel", () => ({ StudioAudioLipSyncPanel: ({ initialImage, onGenerated }: { initialImage: { dataUrl: string } | null; onGenerated: (value: IncomingGeneratedVideo) => void }) => {
-  state.callbacks.push(onGenerated); return <p>{initialImage ? "실제 컷 원본 선택" : "직접 첨부 선택"}</p>;
+vi.mock("../../animation/StudioAudioLipSyncPanel", () => ({ StudioAudioLipSyncPanel: ({ initialImage, onGenerated }: { initialImage: LipSyncRaster | null; onGenerated: (value: IncomingGeneratedVideo) => void }) => {
+  state.callbacks.push(onGenerated); state.images.push(initialImage); return <p>{initialImage ? "실제 컷 원본 선택" : "직접 첨부 선택"}</p>;
 } }));
 vi.mock("../../generative/GeneratedClipEditor", () => ({ GeneratedClipEditor: ({ scope, incoming }: { scope: { ownerId: string; projectId: string }; incoming: IncomingGeneratedVideo }) => <output aria-label="프로젝트 영상 연결">{scope.ownerId}:{scope.projectId}:{incoming.name}</output> }));
-beforeEach(() => { state.owner = "original-owner"; state.revision = 1; state.callbacks.length = 0; });
+beforeEach(() => { state.owner = "original-owner"; state.revision = 1; state.callbacks.length = 0; state.images.length = 0; });
 afterEach(() => { cleanup(); state.listeners.clear(); });
 const generated = () => ({ id: "verified-original", name: "완료원본.webm", blob: new Blob(["verified-original"], { type: "video/webm" }) });
 const callback = () => { const value = state.callbacks.at(-1); if (!value) throw new Error("립싱크 연결 callback이 없습니다."); return value; };
@@ -21,8 +22,10 @@ describe("콘티에서 립싱크 편집기로 연결", () => {
     const image = { dataUrl: "original", width: 1, height: 1, model: "test", prompt: "test", inputFingerprint: "test", createdAtIso: "2026-12-09T00:00:00.000Z" };
     render(<StoryLipSyncControls document={{ ...document, cuts: [{ ...cut, generatedImage: image }] }} />);
     fireEvent.click(screen.getByRole("button", { name: "2D 립싱크 편집 열기" })); expect(await screen.findByText("실제 컷 원본 선택")).toBeTruthy();
+    expect(state.images.at(-1)).toMatchObject({ dataUrl: image.dataUrl, provenance: { schemaVersion: 1, origin: "ai-generated", model: "test" } });
     fireEvent.change(screen.getByLabelText("립싱크 기준 컷"), { target: { value: "" } }); expect(await screen.findByText("직접 첨부 선택")).toBeTruthy();
     expect(screen.getByLabelText<HTMLSelectElement>("립싱크 기준 컷").value).toBe("");
+    expect(state.images.at(-1)).toBeNull(); expect(image).not.toHaveProperty("provenance");
   });
   it("검증한 완료 원본을 같은 계정·작품의 지속 영상 편집기로 넘긴다", async () => {
     const document = createPlotrDocumentFromTemplate("original-project", "rofan");

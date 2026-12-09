@@ -1,11 +1,12 @@
 import { analyzeAudioVisemeTrack, PRESTON_BLAIR_VISEMES, type AnalyzedVisemeTrack, type VisemeId } from "./studio-audio-scrub-lipsync-cycle";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import type { StudioMediaProvenance } from "../studio-media-provenance";
 
 export const lipSyncText = (ko: string, en: string): string => translateBilingualPair("studio.lipSync", ko, en);
 export const LIP_SYNC_MAX_DURATION_SEC = 180;
 export const LIP_SYNC_MAX_AUDIO_BYTES = 24 * 1024 * 1024;
 export type LipSyncMouthShape = "closed" | "open" | "wide" | "round";
-export interface LipSyncRaster { readonly dataUrl: string; readonly width: number; readonly height: number }
+export interface LipSyncRaster { readonly dataUrl: string; readonly width: number; readonly height: number; readonly provenance?: StudioMediaProvenance }
 export interface LipSyncAudio { readonly name: string; readonly blob: Blob; readonly sampleRate: number; readonly channels: readonly Float32Array[]; readonly durationSec: number }
 export interface LipSyncMouthPlacement { readonly x: number; readonly y: number; readonly widthPercent: number; readonly rotationDeg: number }
 export interface LipSyncCorrection { readonly startFrame: number; readonly endFrame: number; readonly viseme: VisemeId }
