@@ -76,6 +76,7 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
       : "active-studio-workspace"),
     documentTitleKo: s.title?.trim() || "현재 열린 원고",
     pages: s.pages,
+    readPages: () => s.pagesHistoryRef.current[s.pagesHiRef.current] ?? s.pages,
     currentPageId: s.currentPageId,
     commitPages: s.studioCanvasViewportHandlers.commitPages,
     setCurrentPageId: (pageId: string) => {

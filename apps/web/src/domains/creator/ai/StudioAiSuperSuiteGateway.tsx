@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { compileStudioAiSuitePromptHandoff } from "./studio-ai-suite-handoff";
 import { subscribeStudioAiSuperSuiteOpenRequest } from "./studio-ai-super-suite-intent";
 import { studioAiSuperSuiteModalLoader } from "./studio-ai-super-suite-loader";
+import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
@@ -14,7 +15,7 @@ const StudioAiSuperSuiteModal = lazyRetry(
 );
 
 /** Own only the optional dialog lifetime, never the host's menu or image-tool state. */
-export function StudioAiSuperSuiteGateway({ onApplyPrompt }: { readonly onApplyPrompt: (prompt: string) => void }) {
+export function StudioAiSuperSuiteGateway({ onApplyPrompt, workspaceId, onOpenScenes, onGenerateStory, storyEditingBlocked }: Pick<StudioStoryWorkspaceProps, "workspaceId" | "onOpenScenes" | "onGenerateStory"> & { readonly onApplyPrompt: (prompt: string) => void; readonly storyEditingBlocked?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   // Subscribe also consumes pre-mount requests. Unlike consuming in a state initializer,
@@ -35,6 +36,7 @@ export function StudioAiSuperSuiteGateway({ onApplyPrompt }: { readonly onApplyP
       </div>
     }>
       <StudioAiSuperSuiteModal
+        workspaceId={workspaceId} onOpenScenes={onOpenScenes} onGenerateStory={onGenerateStory} storyEditingBlocked={storyEditingBlocked}
         open
         onClose={() => setOpen(false)}
         onApplyPrompt={applyPrompt}

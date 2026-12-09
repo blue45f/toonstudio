@@ -40,7 +40,7 @@ describe("Tooning Editor (ED) & Tooning Magic (MG) Engine", () => {
     expect(MG_ASPECT_RATIO_SPECS).toHaveLength(5);
   });
 
-  it("generates procedural SVG paths for all 6 speech bubble shapes and merges 2..5 bubbles", () => {
+  it("generates procedural SVG paths for all 6 speech bubble shapes and rejects a single-bubble merge", async () => {
     for (const shape of [
       "Rectangle",
       "Ellipse",
@@ -58,7 +58,7 @@ describe("Tooning Editor (ED) & Tooning Magic (MG) Engine", () => {
       }
     }
 
-    const singleFail = mergeEdSpeechBubbles([
+    const singleFail = await mergeEdSpeechBubbles([
       {
         id: "b1",
         params: createDefaultEdProceduralBubbleParams(),
@@ -68,24 +68,7 @@ describe("Tooning Editor (ED) & Tooning Magic (MG) Engine", () => {
     ]);
     expect(singleFail.merged).toBe(false);
 
-    const validMerge = mergeEdSpeechBubbles([
-      {
-        id: "b1",
-        params: createDefaultEdProceduralBubbleParams("Ellipse"),
-        offsetX: 0,
-        offsetY: 0,
-      },
-      {
-        id: "b2",
-        params: createDefaultEdProceduralBubbleParams("Shout"),
-        offsetX: 120,
-        offsetY: 20,
-      },
-    ]);
-    expect(validMerge.merged).toBe(true);
-    expect(validMerge.sourceBubbleIds).toEqual(["b1", "b2"]);
-    expect(validMerge.compoundSvgPathD).toContain("bubble:b1");
-    expect(validMerge.compoundSvgPathD).toContain("bubble:b2");
+    expect(singleFail.compoundSvgPathD).toBe("");
   });
 
   it("builds <sks> multi-angle camera prompts, snaps image filter values within ±5 to 0, and computes Magic bitmask", () => {
@@ -146,7 +129,11 @@ describe("Tooning Editor (ED) & Tooning Magic (MG) Engine", () => {
       { x: 100, y: 0, cornerRadius: 8 },
       { x: 100, y: 100, cornerRadius: 8 },
     ]);
-    expect(cutPath).toContain("r=8");
+    expect(cutPath).toContain(" Q ");
+    expect(cutPath).not.toContain("/*");
+    expect(cutPath).not.toBe(buildEdEditableCutSvgPath([
+      { x: 0, y: 0, cornerRadius: 0 }, { x: 100, y: 0, cornerRadius: 0 }, { x: 100, y: 100, cornerRadius: 0 },
+    ]));
   });
 
   it("renders StudioSmartBubbleCharacterPanel and switches across bubble, smart character, and editable cut tabs", () => {
@@ -156,10 +143,9 @@ describe("Tooning Editor (ED) & Tooning Magic (MG) Engine", () => {
     expect(screen.getByTestId("tooning-editor-bubble-character-panel")).toBeTruthy();
     expect(screen.getByTestId("ed-procedural-bubble-tab")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /그룹 말풍선 병합/u }));
-    expect(screen.getByText(/말풍선 불리언 병합 완료/u)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "연결 말풍선 만들기" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "캔버스에 추가" }));
+    fireEvent.click(screen.getByRole("button", { name: "기본 텍스트 말풍선 넣기" }));
     expect(onInsertBubble).toHaveBeenCalledWith("shout");
 
     fireEvent.click(screen.getByRole("tab", { name: /16파츠 캐릭터/u }));

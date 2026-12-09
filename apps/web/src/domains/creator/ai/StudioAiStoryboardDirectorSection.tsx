@@ -45,11 +45,13 @@ import { StudioContiScrollSimulatorStrip } from "./StudioContiScrollSimulatorStr
 import { StudioContiSheetExportBar } from "./StudioContiSheetExportBar";
 import { StudioWebtoonMasterPipelineCard } from "./StudioWebtoonMasterPipelineCard";
 
+import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
+
 import { cn } from "@/shared/lib/utils";
 
 const STORYLINE_GENRES = ["판타지", "로맨스", "로판", "액션", "스릴러", "일상"] as const;
 
-export interface StudioAiStoryboardDirectorSectionProps {
+export interface StudioAiStoryboardDirectorSectionProps extends Pick<StudioStoryWorkspaceProps, "workspaceId" | "onOpenScenes" | "onGenerateStory"> {
   readonly idPrefix: string;
   readonly scriptInput: string;
   readonly onScriptInputChange: (next: string) => void;
@@ -62,7 +64,7 @@ export interface StudioAiStoryboardDirectorSectionProps {
 
 export function StudioAiStoryboardDirectorSection({
   idPrefix, scriptInput, onScriptInputChange, statusForCopy, onCopy, onApplyPrompt,
-  onSendCutToStyleFilter, onSendDialogueToEmotionLab,
+  onSendCutToStyleFilter, onSendDialogueToEmotionLab, workspaceId, onOpenScenes, onGenerateStory,
 }: StudioAiStoryboardDirectorSectionProps): ReactElement {
   const storyboardDirector = useMemo(() => new StudioAiStoryboardDirector(), []);
   const effectiveAi = useMemo(() => {
@@ -513,6 +515,7 @@ export function StudioAiStoryboardDirectorSection({
       </div>
 
       <StudioWebtoonMasterPipelineCard
+        workspaceId={workspaceId} onOpenScenes={onOpenScenes} onGenerateStory={onGenerateStory}
         scriptInput={scriptInput}
         storyGenre={storyGenre}
         coreConflict={coreConflict}

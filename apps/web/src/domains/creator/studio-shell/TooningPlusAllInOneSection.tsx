@@ -19,7 +19,6 @@ import {
   buildTeamDivisionHandoffPacket,
   buildTooning3dStageHandoff,
   createPlanFromSampleScenario,
-  generateTooningEpisodePlan,
   getTooningGenre,
   serializeTooningPacketToJson,
   serializeTooningPacketToText,
@@ -27,7 +26,6 @@ import {
   updatePlanCut,
   type TooningCharacterId,
   type TooningCutDirectionPatch,
-  type TooningEpisodePlan,
   type TooningGenreId,
   type TooningLocale,
   type TooningProductionMode,
@@ -38,6 +36,9 @@ import {
   TooningStep2Studio3dPanel,
   TooningStep3SmartEditorPanel,
 } from "./TooningPlusStepPanels";
+
+import { regenerateEpisodePlan, useEpisodeHistory } from "./episode-authoring-document";
+import { EpisodeDocumentToolbar } from "./EpisodeDocumentToolbar";
 
 export type TooningWizardStep = 1 | 2 | 3;
 
@@ -93,13 +94,13 @@ export function TooningPlusAllInOneSection({
   const ko = locale === "ko";
   const [activeStep, setActiveStep] = useState<TooningWizardStep>(1);
   const [activeSampleId, setActiveSampleId] = useState<string>(TOONING_SAMPLE_SCENARIOS[0].id);
-  const [plan, setPlan] = useState<TooningEpisodePlan>(() =>
+  const { plan, setPlan, canUndo, canRedo, undo, redo } = useEpisodeHistory(() =>
     createPlanFromSampleScenario(TOONING_SAMPLE_SCENARIOS[0].id),
   );
   const [selectedCutNumber, setSelectedCutNumber] = useState<number>(1);
   const [productionMode, setProductionMode] = useState<TooningProductionMode>("team");
   const [completedChecklistIds, setCompletedChecklistIds] = useState<ReadonlySet<string>>(
-    () => new Set<string>(["story-1", "conti-1"]),
+    () => new Set<string>(),
   );
   const [exportFormat, setExportFormat] = useState<"none" | "text" | "json">("none");
   const [statusMessage, setStatusMessage] = useState<string>("");
@@ -142,7 +143,7 @@ export function TooningPlusAllInOneSection({
       characterId: genre.defaultCastIds[index] ?? slot.characterId,
     }));
     setPlan(
-      generateTooningEpisodePlan({
+      regenerateEpisodePlan(plan, {
         keywordKo: plan.keywordKo,
         keywordEn: plan.keywordEn,
         genreId,
@@ -159,7 +160,7 @@ export function TooningPlusAllInOneSection({
 
   const handleChangeKeyword = (nextKeyword: string) => {
     setPlan((prev) =>
-      generateTooningEpisodePlan({
+      regenerateEpisodePlan(prev, {
         keywordKo: ko ? nextKeyword : prev.keywordKo,
         keywordEn: ko ? prev.keywordEn : nextKeyword,
         genreId: prev.genreId,
@@ -172,7 +173,7 @@ export function TooningPlusAllInOneSection({
 
   const handleChangeCutCount = (cutCount: 4 | 6 | 8) => {
     setPlan((prev) =>
-      generateTooningEpisodePlan({
+      regenerateEpisodePlan(prev, {
         keywordKo: prev.keywordKo,
         keywordEn: prev.keywordEn,
         genreId: prev.genreId,
@@ -189,7 +190,7 @@ export function TooningPlusAllInOneSection({
       const nextSpeakers = prev.speakers.map((slot) =>
         slot.slotIndex === slotIndex ? { ...slot, characterId } : slot,
       );
-      return generateTooningEpisodePlan({
+      return regenerateEpisodePlan(prev, {
         keywordKo: prev.keywordKo,
         keywordEn: prev.keywordEn,
         genreId: prev.genreId,
@@ -207,7 +208,7 @@ export function TooningPlusAllInOneSection({
         prev.speakers.length < 3
           ? [...prev.speakers, { slotIndex: 2, characterId: genre.defaultCastIds[2] }]
           : prev.speakers.slice(0, 2);
-      return generateTooningEpisodePlan({
+      return regenerateEpisodePlan(prev, {
         keywordKo: prev.keywordKo,
         keywordEn: prev.keywordEn,
         genreId: prev.genreId,
@@ -228,7 +229,7 @@ export function TooningPlusAllInOneSection({
   };
 
   const handlePatchCut = (cutNumber: number, patch: TooningCutDirectionPatch) => {
-    setPlan((prev) => updatePlanCut(prev, cutNumber, patch));
+    setPlan((prev) => updatePlanCut(prev, cutNumber, { ...patch, customEdited: true }));
   };
 
   const handleAutoArrangeAll = () => {
@@ -253,25 +254,26 @@ export function TooningPlusAllInOneSection({
   };
 
   const handleDeliverTo2dStudio = () => {
-    const fountain = buildStudio2dFountainScript(plan, locale);
-    onTransferCutsToScript?.(fountain);
-    onSelectWorkspacePreset?.("storyboard");
-    setStatusMessage(
-      ko
-        ? `${plan.cuts.length}컷 구성을 2D 스튜디오 작업 보드로 전달했어요.`
-        : `Delivered ${plan.cuts.length} panels to the 2D Studio storyboard workspace.`,
-    );
+    if (!onTransferCutsToScript) {
+      setStatusMessage(ko ? "대본 전달 경로가 연결되지 않았어요. 계획 백업으로 현재 작업을 보관할 수 있어요." : "Script transfer is unavailable. Back up the plan to keep your work.");
+      return;
+    }
+    try {
+      onTransferCutsToScript(buildStudio2dFountainScript(plan, locale));
+      setStatusMessage(ko ? `${plan.cuts.length}컷 구성을 아래 대본 편집기로 전달했어요. 캔버스 반영은 대본에서 별도로 실행해 주세요.` : `Transferred ${plan.cuts.length} panels to the script editor below. Apply them to the canvas from the script editor.`);
+    } catch {
+      setStatusMessage(ko ? "대본을 전달하지 못했어요. 현재 계획은 유지됩니다." : "Could not transfer the script. The plan is unchanged.");
+    }
   };
 
-  const handleCopyExport = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard && exportedPayload) {
-      void navigator.clipboard.writeText(exportedPayload);
+  const handleCopyExport = async () => {
+    try {
+      if (!exportedPayload || !navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(exportedPayload);
+      setStatusMessage(ko ? "분업표를 복사했어요." : "Handoff copied to clipboard.");
+    } catch {
+      setStatusMessage(ko ? "복사하지 못했어요. 분업표 다운로드를 이용해 주세요." : "Could not copy. Use Download handoff instead.");
     }
-    setStatusMessage(
-      ko
-        ? `${exportFormat === "json" ? "JSON 패킷" : "텍스트 분업표"}을 복사했어요.`
-        : `Copied ${exportFormat === "json" ? "JSON packet" : "text brief"} to clipboard.`,
-    );
   };
 
   return (
@@ -284,21 +286,21 @@ export function TooningPlusAllInOneSection({
         <div className="tp-hero-copy">
           <div className="tp-kicker">
             <Compass size={13} aria-hidden="true" />
-            <span>{ko ? "초보자 3초 체험 · 올인원 제작실" : "3-Second Quick Start · All-in-One Studio"}</span>
+            <span>{ko ? "스토리 · 연출 계획 · 대본 전달" : "Story · Direction Plan · Script Handoff"}</span>
           </div>
           <h3 className="tp-hero-title [word-break:keep-all]">
             {ko ? "올인원 3단계 웹툰 제작 워크벤치" : "All-in-One 3-Step Webtoon Workbench"}
           </h3>
           <p className="tp-hero-desc [word-break:keep-all]">
             {ko
-              ? "스토리 기획부터 3D 포즈·표정 연출, 스마트 말풍선·효과음, 6단계 팀 분업까지 한 번에 완성해요."
-              : "Move smoothly from story planning to 3D pose direction, smart speech bubbles, SFX, and 6-stage team division."}
+              ? "대사와 컷 연출을 계획하고 말풍선 배치와 팀 분업표를 정리해요. 실제 3D 장면 편집은 3D 작업실에서 진행해요."
+              : "Plan dialogue, direction, bubbles and team handoff. Edit actual 3D scenes in the 3D workspace."}
           </p>
         </div>
 
         <div className="tp-sample-block">
           <span className="tp-sample-label">
-            {ko ? "3초 완성 샘플 바로 체험" : "Try a 4-Cut Sample"}
+            {ko ? "4컷 샘플 불러오기" : "Try a 4-Cut Sample"}
           </span>
           <div role="group" aria-label={ko ? "원클릭 샘플 시나리오" : "One-click sample scenarios"} className="tp-sample-strip">
             {TOONING_SAMPLE_SCENARIOS.map((scenario) => {
@@ -320,7 +322,10 @@ export function TooningPlusAllInOneSection({
         </div>
       </header>
 
-      {/* 3-Step Studio Stepper */}
+      <EpisodeDocumentToolbar plan={plan} locale={locale} canUndo={canUndo} canRedo={canRedo}
+        onUndo={undo} onRedo={redo} onRestore={setPlan} onStatus={setStatusMessage}
+        exportText={exportedPayload} exportFormat={exportFormat} />
+      {/* 제작 단계 선택 */}
       <nav
         aria-label={ko ? "3단계 웹툰 제작 단계" : "3-step webtoon production steps"}
         className="tp-stepper"
@@ -440,7 +445,7 @@ export function TooningPlusAllInOneSection({
               className="tp-primary-btn min-h-11"
             >
               <Compass size={14} aria-hidden="true" />
-              <span>{ko ? "완성본 2D 스튜디오로 열기" : "Open Final Cuts in Studio"}</span>
+              <span>{ko ? "컷 구성을 대본으로 전달" : "Send panels to script"}</span>
             </button>
           )}
         </div>

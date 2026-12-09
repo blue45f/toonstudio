@@ -2,7 +2,6 @@ import { Layers, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-
 import {
   evaluateFormatCompatibility,
   type CutAspectRatio,
@@ -45,7 +44,6 @@ import {
 } from "./studio-bg3d-place-set-package";
 import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
-
 import "./studio-bg3d-panels-i18n";
 
 export type StudioBg3dWorkbenchTabId =
@@ -74,7 +72,6 @@ interface WorkbenchTabMeta {
   readonly labelKo: string;
   readonly groupKo: string;
 }
-
 const STUDIO_BG3D_WORKBENCH_TABS: readonly WorkbenchTabMeta[] = Object.freeze([
   { id: "atmosphere", labelKo: "기상·하늘 미리보기", groupKo: "환경·VFX" },
   { id: "particle-vfx", labelKo: "파티클 VFX", groupKo: "환경·VFX" },
@@ -96,7 +93,6 @@ const STUDIO_BG3D_WORKBENCH_TABS: readonly WorkbenchTabMeta[] = Object.freeze([
   { id: "spatial-webtoon", labelKo: "AR·VR 공간 웹툰", groupKo: "세트·XR" },
   { id: "virtual-space-collab", labelKo: "가상 공간 협업, 소셜, 미니앱", groupKo: "세트·XR" },
 ]);
-
 const INITIAL_CUTS: readonly StoryboardCut[] = Object.freeze([
   {
     id: "cut-hub-1",
@@ -121,7 +117,6 @@ const INITIAL_CUTS: readonly StoryboardCut[] = Object.freeze([
     characterIds: ["hero-a"],
   },
 ]);
-
 const INITIAL_PLACE_SET_STATE: StudioBg3dPlaceSetState = {
   camera: {
     position: [0, 1.65, 5.2],
@@ -160,7 +155,6 @@ const INITIAL_PLACE_SET_STATE: StudioBg3dPlaceSetState = {
     },
   ],
 };
-
 const SAMPLE_PLACE_SET_USAGES: readonly StudioBg3dPlaceSetUsageRef[] = Object.freeze([
   {
     episodeId: "ep-01",
@@ -174,7 +168,7 @@ const SAMPLE_PLACE_SET_USAGES: readonly StudioBg3dPlaceSetUsageRef[] = Object.fr
 export interface StudioBg3dAdvancedWorkbenchHubProps extends StudioBg3dWorkbenchHostPorts {
   readonly defaultTab?: StudioBg3dWorkbenchTabId;
   readonly disabled?: boolean;
-  readonly onApplySceneCamera?: (camera: StudioBg3dCameraSettings, labelKo: string) => void;
+  readonly onApplySceneCamera?: (camera: StudioBg3dCameraSettings, labelKo: string) => boolean | void;
   readonly onSyncSceneLineArt?: (enabled: boolean, summaryKo: string) => void;
 }
 
@@ -277,7 +271,7 @@ export function StudioBg3dAdvancedWorkbenchHub({
   );
 
   const handleInsertScenePrimitives = (primitives: readonly BgPrimitive[], labelKo: string) => {
-    if (disabled || !onInsertScenePrimitives || primitives.length === 0) {
+    if (disabled || proSuiteRuntime?.disabled || !onInsertScenePrimitives || primitives.length === 0) {
       setLastActionSummary(t("studio.bg3d.workbench.insertion.openScene", "배치하지 못했어요. 편집 가능한 3D 배경 장면을 열어 주세요."));
       return false;
     }
@@ -308,10 +302,21 @@ export function StudioBg3dAdvancedWorkbenchHub({
   };
 
   const handleApplySceneCamera = (camera: StudioBg3dCameraSettings, labelKo: string) => {
-    if (disabled || (!proSuiteRuntime && !onApplySceneCamera)) return;
-    proSuiteRuntime?.onApplyCameraView(camera);
-    onApplySceneCamera?.(camera, labelKo);
-    setLastActionSummary(labelKo);
+    if (disabled || proSuiteRuntime?.disabled || (!proSuiteRuntime && !onApplySceneCamera)) return false;
+    try {
+      const accepted = proSuiteRuntime
+        ? proSuiteRuntime.onApplyCameraView(camera) !== false
+        : onApplySceneCamera?.(camera, labelKo) !== false;
+      if (!accepted) {
+        setLastActionSummary(t("studio.bg3d.camera.applyFailed", "카메라 구도를 적용하지 못했습니다."));
+        return false;
+      }
+      setLastActionSummary(labelKo);
+      return true;
+    } catch {
+      setLastActionSummary(t("studio.bg3d.camera.applyFailed", "카메라 구도를 적용하지 못했습니다."));
+      return false;
+    }
   };
 
   const handleSyncSceneLineArt = (enabled: boolean, summaryKo: string) => {
@@ -600,10 +605,11 @@ export function StudioBg3dAdvancedWorkbenchHub({
 
         {activeTab === "shaper-tooning" ? (
           <StudioBg3dShaperCharacterStudioPanel
-            disabled={disabled}
+            disabled={disabled || Boolean(proSuiteRuntime?.disabled)}
             onStatusChange={setLastActionSummary}
             onInsertScenePrimitives={onInsertScenePrimitives ? handleInsertScenePrimitives : undefined}
-            onExportPsd={() => setLastActionSummary("장면 캐릭터 편집 8레이어 PSD 내보내기 완료")}
+            baseCamera={proSuiteRuntime?.baseCamera}
+            onApplySceneCamera={proSuiteRuntime || onApplySceneCamera ? handleApplySceneCamera : undefined}
           />
         ) : null}
 

@@ -734,7 +734,7 @@ export function StudioAiToolPopoverBody({
 
       <StudioAiEpisodeProductionGateway onApplyPlan={applyEpisodeProductionPlan} />
 
-      <StudioAiSuperSuiteGateway onApplyPrompt={applySuperSuitePrompt} />
+      <StudioAiSuperSuiteGateway onApplyPrompt={applySuperSuitePrompt} storyEditingBlocked={toolBelt.masterEditMode || toolBelt.activeSurfaceReviewLocked || toolBelt.pageEditLocked || toolBelt.collaborationDocumentLocked} />
     </>
   );
 }

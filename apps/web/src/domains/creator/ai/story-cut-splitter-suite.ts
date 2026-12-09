@@ -301,7 +301,7 @@ export interface TgSplitCutItem {
 export interface TgLinkedTdCutSpec {
   readonly cutNumber: number;
   readonly markerCode: string;
-  readonly storyboardContent: string; // max 200 chars for TD cut
+  readonly storyboardContent: string; // 컷 지문 전체를 보존한다.
   readonly cutPrompt: string;
   readonly characterNames: readonly string[];
   readonly backgroundPreset: string;
@@ -348,7 +348,7 @@ export interface TgExportedFilePayload {
   readonly fileType: TgFileType;
   readonly fileName: string;
   readonly mimeType: string;
-  readonly content: string;
+  readonly content: Uint8Array;
   readonly byteLength: number;
   readonly hasUtf8Bom: boolean;
 }
@@ -415,7 +415,9 @@ export function addTgConceptInstance(
       reasonKo: `'${spec?.labelKo ?? nextEntry.fieldId}' 항목은 최대 ${maxAllowed}개까지 추가할 수 있어요.`,
     };
   }
-  const instanceId = `${nextEntry.fieldId}-${currentFieldCount + 1}`;
+  let nextIndex = currentFieldCount + 1;
+  while (current.some((entry) => entry.instanceId === `${nextEntry.fieldId}-${nextIndex}`)) nextIndex += 1;
+  const instanceId = `${nextEntry.fieldId}-${nextIndex}`;
   return {
     entries: [...current, { ...nextEntry, instanceId }],
     added: true,
@@ -536,7 +538,7 @@ export function splitTgStoryIntoCuts(storyText: string): {
   readonly markedCanvasText: string;
   readonly creditCost: number;
 } {
-  const cleaned = storyText.replace(/\[C#\d+\]\s*/gu, "").trim();
+  const cleaned = storyText.replace(/(?:^|\n)[ \t]*\[C#\d+\][ \t]*/gu, "\n-----\n").trim();
   if (!cleaned) {
     return { cuts: [], markedCanvasText: "", creditCost: 0 };
   }
@@ -609,7 +611,7 @@ export function buildTgToTdExportPackage(
 ): TgToTdExportPackage {
   const tdCuts: TgLinkedTdCutSpec[] = cuts.map((cut) => {
     const text = cut.description;
-    const storyboardContent = text.slice(0, 200);
+    const storyboardContent = text;
 
     const isCloseUp = /눈빛|표정|속삭|눈물|미소|얼굴|클라이맥스/u.test(text);
     const isWide = /전경|성채|도시|거리|던전|광장|풍경/u.test(text);
@@ -698,56 +700,15 @@ export function buildTgToTdExportPackage(
   };
 }
 
-/**
- * Exports Story Canvas document in 1 of the 4 Tooning Stories formats (`PDF`, `Docx`, `Html`, `Txt`).
- * Matches Tooning's UTF-8 BOM (`\uFEFF`) behavior for `Html` and `Txt`.
- */
-export function exportTgStoryDocument(
+/** 실제 문서 인코더는 사용자가 내보내기를 실행할 때만 읽는다. */
+export async function exportTgStoryDocument(
   title: string,
   canvasText: string,
   fileType: TgFileType,
   font: TgSupportedFont = "Pretendard",
-): TgExportedFilePayload {
-  const safeTitle = (title.trim() || "tooning-story").replace(/[\\/:*?"<>|]/gu, "_");
-  const processed = processTgStoryCanvas(canvasText);
-  const pack = (ext: string, mimeType: string, content: string, hasUtf8Bom: boolean): TgExportedFilePayload => ({
-    fileType,
-    fileName: `${safeTitle}.${ext}`,
-    mimeType,
-    content,
-    byteLength: new TextEncoder().encode(content).byteLength,
-    hasUtf8Bom,
-  });
-
-  switch (fileType) {
-    case "Html":
-      return pack(
-        "html",
-        "text/html;charset=utf-8",
-        `\uFEFF<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${safeTitle}</title><style>body{font-family:'${font}',sans-serif;line-height:1.75;padding:24px;}</style></head><body><h1>${safeTitle}</h1><div>${processed.htmlPreview.replace(/\n/gu, "<br/>")}</div></body></html>`,
-        true,
-      );
-    case "Txt":
-      return pack("txt", "text/plain;charset=utf-8", `\uFEFF${safeTitle}\n\n${processed.normalizedText}`, true);
-    case "Docx":
-      return pack(
-        "docx",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>${safeTitle}</w:t></w:r></w:p><w:p><w:r><w:t>${processed.normalizedText}</w:t></w:r></w:p></w:body></w:document>`,
-        false,
-      );
-    case "PDF":
-    default:
-      return {
-        ...pack(
-          "pdf",
-          "application/pdf",
-          `%PDF-1.7\n% Tooning Stories Export (${font})\n% Title: ${safeTitle}\n${processed.normalizedText}\n%%EOF`,
-          false,
-        ),
-        fileType: "PDF",
-      };
-  }
+): Promise<TgExportedFilePayload> {
+  const { encodeStoryDocument } = await import("./story-document-export");
+  return encodeStoryDocument(title, canvasText, fileType, font);
 }
 
 /**

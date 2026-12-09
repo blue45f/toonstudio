@@ -707,7 +707,9 @@ export function StudioStoryToWebtoonStartupWorkbench({
                     <button
                       type="button"
                       data-testid="story-to-webtoon-insert-canvas-cuts"
+                      disabled={!onInsertCanvasCuts} title={!onInsertCanvasCuts ? (ko ? "열린 원고에서 스토리 도구를 이용해 주세요." : "Use Story tools inside an open document.") : undefined}
                       onClick={() => {
+                        if (!onInsertCanvasCuts) return;
                         const seed = stageStoryToCanvasScriptSeed({ title, panels: mapCuts() });
                         onInsertCanvasCuts?.(seed);
                         setBridgeNote(ko ? `${seed.cutCount}컷을 캔버스 대기열에 담았어요.` : `Staged ${seed.cutCount} panels for Studio Canvas.`);
@@ -719,7 +721,9 @@ export function StudioStoryToWebtoonStartupWorkbench({
                     <button
                       type="button"
                       data-testid="story-to-webtoon-open-motion-webtoon"
+                      disabled={!onOpenMotionWebtoon} title={!onOpenMotionWebtoon ? (ko ? "열린 원고에서 모션 도구를 이용해 주세요." : "Use Motion tools inside an open document.") : undefined}
                       onClick={() => {
+                        if (!onOpenMotionWebtoon) return;
                         const { motionSeed } = compileStoryToProductionFormats({ title, panels: mapCuts() });
                         const staged = stageStoryToMotionSeed(motionSeed);
                         onOpenMotionWebtoon?.(staged);
@@ -734,7 +738,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
               })()}
               {onSelectWorkspacePreset ? (
                 <button type="button" data-testid="story-to-webtoon-apply-canvas" onClick={() => onSelectWorkspacePreset("storyboard")} className="min-h-11 rounded-md bg-accent px-2.5 py-1 text-xs font-bold text-on-accent hover:opacity-95">
-                  {ko ? "이 컷 구성을 스튜디오 캔버스로 열기" : "Open Panel Plan in Studio Canvas"}
+                  {ko ? "스튜디오 캔버스 열기" : "Open Studio Canvas"}
                 </button>
               ) : null}
             </div>

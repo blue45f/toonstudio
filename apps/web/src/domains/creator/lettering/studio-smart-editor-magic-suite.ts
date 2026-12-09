@@ -226,25 +226,26 @@ export function generateEdProceduralSpeechBubbleSvgPath(params: EdProceduralBubb
       break;
     }
     case "SelfTalk": {
-      strokeDasharray = `${params.normalSpacing} ${Math.max(2, params.taperWidth * 2)}`;
+      strokeDasharray = `${Math.max(1, params.normalSpacing)} ${Math.max(2, params.taperWidth * 2)}`;
       const needles = Math.max(12, Math.min(48, Math.round(params.numPoints)));
       const innerRx = rx * Math.max(0.45, Math.min(0.95, params.innerRatio));
       const innerRy = ry * Math.max(0.45, Math.min(0.95, params.innerRatio));
       const lenVar = Math.max(0, Math.min(1, params.lengthVariance));
+      const stepAngle = Math.PI * 2 / needles;
       const burstParts: string[] = [];
       for (let i = 0; i < needles; i++) {
-        const theta = (i / needles) * Math.PI * 2;
-        const spineLen = params.normalLength * (1 + deterministicUnitSigned(i, 19) * 0.35 * lenVar);
-        const x1 = cx + innerRx * Math.cos(theta);
-        const y1 = cy + innerRy * Math.sin(theta);
-        const x2 = cx + (innerRx + spineLen) * Math.cos(theta);
-        const y2 = cy + (innerRy + spineLen) * Math.sin(theta);
-        burstParts.push(`M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+        const theta = i * stepAngle;
+        const spineLen = Math.max(0, params.normalLength) * (1 + deterministicUnitSigned(i, 19) * 0.35 * lenVar);
+        const tangentSpeed = Math.hypot(innerRx * Math.sin(theta), innerRy * Math.cos(theta));
+        const halfRootAngle = Math.min(stepAngle * 0.4, Math.max(0.25, params.taperWidth) / (2 * tangentSpeed));
+        const rootX = innerRx * Math.cos(theta), rootY = innerRy * Math.sin(theta);
+        const tipScale = 1 + spineLen / Math.hypot(rootX, rootY);
+        const leftX = cx + innerRx * Math.cos(theta - halfRootAngle), leftY = cy + innerRy * Math.sin(theta - halfRootAngle);
+        const rightX = cx + innerRx * Math.cos(theta + halfRootAngle), rightY = cy + innerRy * Math.sin(theta + halfRootAngle);
+        // 가시를 본체의 닫힌 외곽에 이어 붙인다. 열린 선을 덧붙이면 합집합에서 사라진다.
+        burstParts.push(`${i === 0 ? "M" : "L"} ${leftX.toFixed(2)} ${leftY.toFixed(2)} L ${(cx + rootX * tipScale).toFixed(2)} ${(cy + rootY * tipScale).toFixed(2)} L ${rightX.toFixed(2)} ${rightY.toFixed(2)}`);
       }
-      bodyPathD = `M ${(cx - innerRx).toFixed(1)} ${cy.toFixed(1)} A ${innerRx.toFixed(1)} ${innerRy.toFixed(1)} 0 1 0 ${(cx + innerRx).toFixed(1)} ${cy.toFixed(1)} A ${innerRx.toFixed(1)} ${innerRy.toFixed(1)} 0 1 0 ${(cx - innerRx).toFixed(1)} ${cy.toFixed(1)} Z`;
-      if (burstParts.length > 0) {
-        bodyPathD = `${bodyPathD}`;
-      }
+      bodyPathD = `${burstParts.join(" ")} Z`;
       break;
     }
     case "Ellipse":
@@ -279,8 +280,9 @@ export function generateEdProceduralSpeechBubbleSvgPath(params: EdProceduralBubb
     anchorX = cx + ux * t;
     anchorY = cy + uy * t;
   } else if (params.shapeType === "SelfTalk") {
-    anchorX = cx + ux * rx * params.innerRatio;
-    anchorY = cy + uy * ry * params.innerRatio;
+    const innerRatio = Math.max(0.45, Math.min(0.95, params.innerRatio));
+    anchorX = cx + ux * rx * innerRatio;
+    anchorY = cy + uy * ry * innerRatio;
   }
 
   const halfBase = Math.min(Math.min(rx, ry) * 0.45, clampedTailThickness * 0.25);
@@ -323,13 +325,20 @@ export function buildEdSpeechBubbleExportSvg(
   const transparent = options?.transparentBackground ?? true;
   const fillHex = options?.fillHex ?? "#ffffff";
   const strokeHex = options?.strokeHex ?? "#18181b";
-  const pad = 16;
+  const innerRatio = Math.max(0.45, Math.min(0.95, params.innerRatio));
+  const maxSpine = params.shapeType === "SelfTalk"
+    ? Math.max(0, params.normalLength) * (1 + 0.35 * Math.max(0, Math.min(1, params.lengthVariance))) : 0;
+  const spineOutset = Math.max(0,
+    (params.width / 2 - 8) * innerRatio + maxSpine - params.width / 2,
+    (params.height / 2 - 8) * innerRatio + maxSpine - params.height / 2);
+  const pad = Math.max(16, params.width * 0.12, params.height * 0.12, spineOutset + 4);
   const tipReachX = params.hasTail ? Math.max(0, Math.abs(params.tailTipOffset[0]) - params.width * 0.5 + 16) : 0;
   const tipReachBottom = params.hasTail ? Math.max(0, params.tailTipOffset[1] - params.height * 0.5 + 16) : 0;
+  const tipReachTop = params.hasTail ? Math.max(0, -params.tailTipOffset[1] - params.height * 0.5 + 16) : 0;
   const vbX = -(pad + tipReachX);
-  const vbY = -pad;
+  const vbY = -(pad + tipReachTop);
   const vbW = params.width + (pad + tipReachX) * 2;
-  const vbH = params.height + pad * 2 + tipReachBottom;
+  const vbH = params.height + pad * 2 + tipReachBottom + tipReachTop;
   const { bodyPathD, tailPathD, strokeDasharray } = generateEdProceduralSpeechBubbleSvgPath(params);
   const dashAttr = strokeDasharray ? ` stroke-dasharray="${strokeDasharray}"` : "";
   const bgRect = transparent
@@ -340,7 +349,7 @@ export function buildEdSpeechBubbleExportSvg(
     ? `<text x="${(params.width / 2).toFixed(1)}" y="${(params.height / 2 + 6).toFixed(1)}" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="16" font-weight="600" fill="${strokeHex}">${escapeXmlText(text)}</text>`
     : "";
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX.toFixed(1)} ${vbY.toFixed(1)} ${vbW.toFixed(1)} ${vbH.toFixed(1)}" width="${Math.round(vbW)}" height="${Math.round(vbH)}">${bgRect}<path d="${bodyPathD}" fill="${fillHex}" stroke="${strokeHex}" stroke-width="2.5"${dashAttr} />${tailPathD ? `<path d="${tailPathD}" fill="${fillHex}" stroke="${strokeHex}" stroke-width="2.5" stroke-linejoin="round" />` : ""}${textNode}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX.toFixed(1)} ${vbY.toFixed(1)} ${vbW.toFixed(1)} ${vbH.toFixed(1)}" width="${Math.round(vbW)}" height="${Math.round(vbH)}">${bgRect}<path d="${bodyPathD}" fill="${fillHex}" stroke="${strokeHex}" stroke-width="2.5" stroke-linejoin="round"${dashAttr} />${tailPathD ? `<path d="${tailPathD}" fill="${fillHex}" stroke="${strokeHex}" stroke-width="2.5" stroke-linejoin="round" />` : ""}${textNode}</svg>`;
 }
 
 /**
@@ -360,17 +369,33 @@ export async function exportEdSpeechBubbleAsset(
   return exportSpeechBubbleSvgAsset(svgSource, format, options?.scale);
 }
 
-/**
- * `grouped-speech-bubble`: Merges 2..5 overlapping speech bubbles into a single union compound SVG path (`Ctrl+E` / `Ctrl+Shift+E`).
- */
-export function mergeEdSpeechBubbles(
+/** 이 생성기가 만드는 절대 좌표 경로만 이동한다. 외부 SVG는 입력받지 않는다. */
+function translateGeneratedBubblePath(path: string, x: number, y: number): string {
+  const arity: Readonly<Record<string, number>> = { M: 2, L: 2, H: 1, V: 1, Q: 4, A: 7, Z: 0 };
+  return path.replace(/([MLHVQAZ])([^MLHVQAZ]*)/gu, (_match, command: string, source: string) => {
+    const values = source.trim() ? source.trim().split(/[\s,]+/u).map(Number) : [];
+    if (values.length !== arity[command] || values.some((value) => !Number.isFinite(value))) {
+      throw new Error("생성한 말풍선의 경로를 이동할 수 없어요.");
+    }
+    const moved = values.map((value, index) => {
+      if (command === "A") return value + (index === 5 ? x : index === 6 ? y : 0);
+      if (command === "H") return value + x;
+      if (command === "V") return value + y;
+      return value + (index % 2 === 0 ? x : y);
+    });
+    return `${command} ${moved.map((value) => Number(value.toFixed(3))).join(" ")} `;
+  }).trim();
+}
+
+/** 실제 위치를 반영해 2~5개 말풍선의 윤곽을 합집합으로 만든다. */
+export async function mergeEdSpeechBubbles(
   bubbles: readonly { readonly id: string; readonly params: EdProceduralBubbleParams; readonly offsetX: number; readonly offsetY: number }[],
-): {
+): Promise<{
   readonly merged: boolean;
   readonly reasonKo?: string;
   readonly compoundSvgPathD: string;
   readonly sourceBubbleIds: readonly string[];
-} {
+}> {
   if (bubbles.length < 2 || bubbles.length > 5) {
     return {
       merged: false,
@@ -379,15 +404,22 @@ export function mergeEdSpeechBubbles(
       sourceBubbleIds: [],
     };
   }
-  const paths = bubbles.map((b) => {
-    const { bodyPathD, tailPathD } = generateEdProceduralSpeechBubbleSvgPath(b.params);
-    return `/* bubble:${b.id}@(${b.offsetX},${b.offsetY}) */ ${bodyPathD} ${tailPathD}`.trim();
-  });
-  return {
-    merged: true,
-    compoundSvgPathD: paths.join(" "),
-    sourceBubbleIds: bubbles.map((b) => b.id),
-  };
+  try {
+    const paths = bubbles.flatMap((bubble) => {
+      if (![bubble.offsetX, bubble.offsetY].every((value) => Number.isFinite(value) && Math.abs(value) <= 32768)) {
+        throw new Error("말풍선 위치가 올바르지 않아요.");
+      }
+      const { bodyPathD, tailPathD } = generateEdProceduralSpeechBubbleSvgPath(bubble.params);
+      return [bodyPathD, tailPathD].filter(Boolean)
+        .map((path) => translateGeneratedBubblePath(path, bubble.offsetX, bubble.offsetY));
+    });
+    const { mergeBubbleChain } = await import("../drawing/studio-lineart-vectorizer");
+    const result = await mergeBubbleChain(paths);
+    if (!result.ok || !result.pathData.trim()) throw new Error(result.error || "말풍선을 연결하지 못했어요.");
+    return { merged: true, compoundSvgPathD: result.pathData, sourceBubbleIds: bubbles.map((bubble) => bubble.id) };
+  } catch (error) {
+    return { merged: false, reasonKo: error instanceof Error ? error.message : "말풍선을 연결하지 못했어요.", compoundSvgPathD: "", sourceBubbleIds: [] };
+  }
 }
 
 // Editable Polygon Cut (`editableCut`) with per-vertex corner radius
@@ -398,12 +430,29 @@ export interface EdPolygonCutVertex {
 }
 
 export function buildEdEditableCutSvgPath(vertices: readonly EdPolygonCutVertex[]): string {
-  if (vertices.length < 3) return "";
-  return (
-    vertices
-      .map((v, idx) => `${idx === 0 ? "M" : "L"} ${v.x.toFixed(1)} ${v.y.toFixed(1)} /* r=${v.cornerRadius} */`)
-      .join(" ") + " Z"
-  );
+  if (vertices.length < 3 || vertices.length > 128
+    || vertices.some((vertex) => ![vertex.x, vertex.y, vertex.cornerRadius].every(Number.isFinite))) return "";
+  const rounded = vertices.map((vertex, index) => {
+    const previous = vertices[(index + vertices.length - 1) % vertices.length];
+    const next = vertices[(index + 1) % vertices.length];
+    if (!previous || !next) return null;
+    const previousLength = Math.hypot(previous.x - vertex.x, previous.y - vertex.y);
+    const nextLength = Math.hypot(next.x - vertex.x, next.y - vertex.y);
+    if (previousLength < 0.001 || nextLength < 0.001) return null;
+    const radius = Math.min(Math.max(0, vertex.cornerRadius), previousLength / 2, nextLength / 2);
+    const startX = vertex.x + (previous.x - vertex.x) * radius / previousLength;
+    const startY = vertex.y + (previous.y - vertex.y) * radius / previousLength;
+    const endX = vertex.x + (next.x - vertex.x) * radius / nextLength;
+    const endY = vertex.y + (next.y - vertex.y) * radius / nextLength;
+    return { vertex, startX, startY, endX, endY, radius };
+  });
+  if (rounded.some((corner) => corner === null)) return "";
+  return rounded.map((corner, index) => {
+    if (!corner) return "";
+    const { vertex, startX, startY, endX, endY, radius } = corner;
+    const start = `${index === 0 ? "M" : "L"} ${startX.toFixed(2)} ${startY.toFixed(2)}`;
+    return radius === 0 ? start : `${start} Q ${vertex.x.toFixed(2)} ${vertex.y.toFixed(2)} ${endX.toFixed(2)} ${endY.toFixed(2)}`;
+  }).join(" ") + " Z";
 }
 
 // 16 SVG Part Slots for 2D Smart Character (`smart-character`)

@@ -9,9 +9,7 @@ import {
   BookOpen,
   Bot,
   Camera,
-  Download,
   FileCheck2,
-  Scissors,
   Compass,
   Wand2,
 } from "lucide-react";
@@ -39,108 +37,21 @@ import {
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import { StudioCharacterChatPublishSubPanel } from "./StudioCharacterChatPublishSubPanel";
-import {
-  addTgConceptInstance,
-  buildTgToTdExportPackage,
-  cloneTgExploreWorkConcepts,
-  compileTgConceptsToPrompt,
-  exportTgStoryDocument,
-  generateTgPlotSuggestionAndQuestions,
-  publishTgStoryToExplore,
-  recommendTgConceptValue,
-  resetTgSplitCutDescription,
-  splitTgStoryIntoCuts,
-  TG_COVER_IMAGE_PRESETS,
-  TG_STARTER_PROMPT_SAMPLES,
-  TG_SUPPORTED_FONTS,
-  CREATOR_PLUS_SERVICES,
-  updateTgSplitCutDescription,
-  type TgAgentCategory,
-  type TgConceptEntryInstance,
-  type TgFileType,
-  type TgSupportedFont,
-} from "./story-cut-splitter-suite";
+import { StudioStoryWorkspace, type StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
 import { cn } from "@/shared/lib/utils";
 
-export interface StudioCreatorPlusSuitePanelProps {
-  readonly scriptInput?: string;
-  readonly onApplyScript?: (nextScript: string) => void;
-}
+export type StudioCreatorPlusSuitePanelProps = Omit<StudioStoryWorkspaceProps, "onTextChange">;
 
 type ActiveServiceTab = "TG" | "ED_MG" | "DV" | "TB";
 
 export function StudioCreatorPlusSuitePanel({
   scriptInput = "",
-  onApplyScript,
+  onApplyScript, workspaceId, onOpenScenes, onGenerateStory,
 }: StudioCreatorPlusSuitePanelProps): ReactElement {
   const [serviceTab, setServiceTab] = useState<ActiveServiceTab>("TG");
 
-  // 1. TG (Tooning Stories, Cut Splitter & TG->TD 3D Studio Interlock) State
-  const [tgAgent, setTgAgent] = useState<TgAgentCategory>("webtoon");
-  const [tgFont, setTgFont] = useState<TgSupportedFont>("Pretendard");
-  const [tgCoverPresetId, setTgCoverPresetId] = useState(TG_COVER_IMAGE_PRESETS[0]!.presetId);
-  const [tgConcepts, setTgConcepts] = useState<readonly TgConceptEntryInstance[]>([
-    {
-      instanceId: "character-profile-1",
-      fieldId: "character-profile",
-      selectedOption: "주인공(여)",
-      inputText: recommendTgConceptValue("character-profile", "female", 0),
-      genderHint: "female",
-    },
-    {
-      instanceId: "worldbuilding-1",
-      fieldId: "worldbuilding",
-      inputText: recommendTgConceptValue("worldbuilding", "neutral", 0),
-    },
-  ]);
-  const [tgCanvasText, setTgCanvasText] = useState(
-    scriptInput.trim() ||
-      "[C#1] 회귀한 황녀 엘레나가 북부 대공의 집무실 문을 열고 들어선다.\n-----\n[C#2] 엘레나: \"대공 전하, 저와 계약 결혼을 하시죠.\" ==운명을 바꿀 거래==가 시작된다.",
-  );
-  const [tgExportFileType, setTgExportFileType] = useState<TgFileType>("Html");
-  const [tgLastExportSummary, setTgLastExportSummary] = useState<string>("");
-
-  const tgSplitBundle = useMemo(() => splitTgStoryIntoCuts(tgCanvasText), [tgCanvasText]);
-  const [tgEditableCuts, setTgEditableCuts] = useState(tgSplitBundle.cuts);
-
-  const activeCuts = tgEditableCuts.length > 0 ? tgEditableCuts : tgSplitBundle.cuts;
-  const tgToTdPackage = useMemo(
-    () => buildTgToTdExportPackage("story-elena-01", "회귀 황녀의 계약 결혼", activeCuts),
-    [activeCuts],
-  );
-  const tgSuggestion = useMemo(
-    () => generateTgPlotSuggestionAndQuestions(tgAgent, tgCanvasText, tgConcepts),
-    [tgAgent, tgCanvasText, tgConcepts],
-  );
-
-  const handleAddCharacterConcept = (gender: "male" | "female") => {
-    const rec = recommendTgConceptValue("character-profile", gender, tgConcepts.length);
-    const res = addTgConceptInstance(tgConcepts, {
-      fieldId: "character-profile",
-      selectedOption: gender === "male" ? "주인공(남)" : "주인공(여)",
-      inputText: rec,
-      genderHint: gender,
-    });
-    if (res.added) setTgConcepts(res.entries);
-  };
-
-  const handleRunTgExport = () => {
-    const payload = exportTgStoryDocument("회귀_황녀의_계약", tgCanvasText, tgExportFileType, tgFont);
-    const published = publishTgStoryToExplore({
-      exploreId: "explore-11",
-      title: "회귀 황녀의 계약",
-      shareType: "Multiple",
-      agentCategory: tgAgent,
-      concepts: tgConcepts,
-      canvasText: tgCanvasText,
-      promptHistory: [compileTgConceptsToPrompt(tgAgent, tgConcepts)],
-    });
-    const cloned = cloneTgExploreWorkConcepts(published);
-    setTgLastExportSummary(
-      `${payload.fileName} (${payload.byteLength}B · BOM:${payload.hasUtf8Bom ? "Y" : "N"}) 내보내기 & 노하우(${cloned.clonedConcepts.length}개 설정) 준비 완료`,
-    );
-  };
+  const [storyText, setStoryText] = useState(scriptInput);
 
   // 2. ED & MG (Multi-Angle <sks>, 3D Mannequin, Magic Bitmask & 5-Image Retouch) State
   const [azimuthDeg, setAzimuthDeg] = useState<0 | 45 | 90 | 135 | 180 | 225 | 270 | 315>(45);
@@ -184,10 +95,10 @@ export function StudioCreatorPlusSuitePanel({
         <div className="flex items-center gap-1.5">
           <Compass size={14} className="text-accent" aria-hidden />
           <strong className="text-xs font-bold text-fg">
-            크리에이터 플러스 7종 도구 통합 워크스페이스
+            창작 워크스페이스
           </strong>
           <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
-            {CREATOR_PLUS_SERVICES.length}개 서비스 완전 내장
+            스토리 · 컷 · 제작 도구
           </span>
         </div>
 
@@ -226,198 +137,12 @@ export function StudioCreatorPlusSuitePanel({
         </div>
       </div>
 
-      {/* Pillar 1: TG (Tooning Stories + Cut Splitter + TG->TD 3D Interlock) */}
-      {serviceTab === "TG" && (
-        <div className="flex flex-col gap-2" data-testid="tooning-pillar-tg">
-          <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="스토리 에이전트 유형">
-              {(
-                [
-                  { id: "webtoon", label: "웹툰 스토리 에이전트" },
-                  { id: "novel", label: "웹소설 에이전트" },
-                  { id: "movie", label: "영화 시나리오 에이전트" },
-                ] as const
-              ).map((ag) => (
-                <button
-                  key={ag.id}
-                  type="button"
-                  aria-pressed={tgAgent === ag.id}
-                  onClick={() => setTgAgent(ag.id)}
-                  className={`rounded border px-2 py-0.5 text-xs font-bold ${
-                    tgAgent === ag.id
-                      ? "border-accent bg-accent-soft text-accent"
-                      : "border-line bg-card text-fg-2"
-                  }`}
-                >
-                  {ag.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-1">
-              <button
-                type="button"
-                onClick={() => handleAddCharacterConcept("male")}
-                className="rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2"
-              >
-                + 남주인공 설정 추천 추가
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAddCharacterConcept("female")}
-                className="rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2"
-              >
-                + 여주인공 설정 추천 추가
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-1">
-            {TG_STARTER_PROMPT_SAMPLES.map((sample) => (
-              <button
-                key={sample.id}
-                type="button"
-                onClick={() => setTgCanvasText(`[C#1] ${sample.promptText}`)}
-                className="rounded border border-line bg-raised px-2 py-0.5 text-xs text-fg-2 hover:border-accent"
-              >
-                예시: {sample.titleKo} ({sample.genreKo})
-              </button>
-            ))}
-          </div>
-
-          <div className="rounded-lg border border-accent/30 bg-accent-soft/30 px-2.5 py-1.5 text-xs">
-            <strong className="text-accent">AI 전개 제안 (ReceiveSuggestion):</strong>{" "}
-            {tgSuggestion.plotSuggestion}
-          </div>
-
-          <div className="rounded-lg border border-line bg-raised p-2">
-            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
-              <span className="inline-flex items-center gap-1 font-bold text-fg">
-                <Scissors size={12} className="text-accent" aria-hidden />
-                컷 분할기 ({activeCuts.length}컷 · 구분자 -----) & 3D 스튜디오 연동 (
-                {tgToTdPackage.deepLinkUrl} · {tgToTdPackage.totalCreditCost} 크레딧)
-              </span>
-              {onApplyScript ? (
-                <button
-                  type="button"
-                  data-testid="tg-apply-split-cuts-to-storyboard-btn"
-                  onClick={() => onApplyScript(activeCuts.map((c) => c.description).join("\n"))}
-                  className="rounded border border-accent bg-accent px-2 py-0.5 text-xs font-bold text-on-accent"
-                >
-                  분할된 {activeCuts.length}개 컷 콘티 대본에 즉시 적용
-                </button>
-              ) : null}
-            </div>
-
-            <div className="flex flex-col gap-1">
-              {activeCuts.map((cut) => {
-                const tdSpec = tgToTdPackage.cuts.find((item) => item.cutNumber === cut.cutIndex);
-                return (
-                  <div
-                    key={cut.markerCode}
-                    className="flex flex-wrap items-center justify-between gap-1.5 rounded border border-line bg-card px-2 py-1 text-xs"
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                      <span className="rounded bg-accent-soft px-1.5 py-0.5 font-mono font-bold text-accent">
-                        {cut.markerCode}
-                      </span>
-                      <input
-                        type="text"
-                        aria-label={`${cut.markerCode} 컷 지문 편집`}
-                        value={cut.description}
-                        onChange={(e) =>
-                          setTgEditableCuts(
-                            updateTgSplitCutDescription(activeCuts, cut.cutIndex, e.target.value),
-                          )
-                        }
-                        className="min-w-0 flex-1 rounded border border-line bg-field px-1.5 py-0.5 text-xs"
-                      />
-                    </div>
-                    <div className="flex items-center gap-1 text-xs text-fg-3">
-                      {tdSpec ? (
-                        <span>
-                          3D: {tdSpec.cameraShotSize} · {tdSpec.cameraAngle} · {tdSpec.cameraLens}
-                        </span>
-                      ) : null}
-                      {cut.isModified ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setTgEditableCuts(resetTgSplitCutDescription(activeCuts, cut.cutIndex))
-                          }
-                          className="rounded border border-line bg-raised px-1.5 py-0.5 text-accent"
-                        >
-                          원복
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card px-2 py-1.5">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <label>
-                폰트(9종):
-                <select
-                  aria-label="스토리 캔버스 폰트"
-                  value={tgFont}
-                  onChange={(e) => setTgFont(e.target.value as TgSupportedFont)}
-                  className="ml-1 rounded border border-line bg-field px-1 py-0.5"
-                >
-                  {TG_SUPPORTED_FONTS.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                커버(844×264):
-                <select
-                  aria-label="스토리 커버 이미지 프리셋"
-                  value={tgCoverPresetId}
-                  onChange={(e) => setTgCoverPresetId(e.target.value)}
-                  className="ml-1 rounded border border-line bg-field px-1 py-0.5"
-                >
-                  {TG_COVER_IMAGE_PRESETS.map((c) => (
-                    <option key={c.presetId} value={c.presetId}>
-                      {c.titleOverlay}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                내보내기(4종):
-                <select
-                  aria-label="스토리 내보내기 파일 포맷"
-                  value={tgExportFileType}
-                  onChange={(e) => setTgExportFileType(e.target.value as TgFileType)}
-                  className="ml-1 rounded border border-line bg-field px-1 py-0.5"
-                >
-                  {(["PDF", "Docx", "Html", "Txt"] as const).map((fmt) => (
-                    <option key={fmt} value={fmt}>
-                      {fmt}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <button
-              type="button"
-              onClick={handleRunTgExport}
-              className="inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
-            >
-              <Download size={11} aria-hidden />
-              스토리 내보내기 & 노하우 발행
-            </button>
-          </div>
-          {tgLastExportSummary ? (
-            <p className="text-xs font-semibold text-good">{tgLastExportSummary}</p>
-          ) : null}
-        </div>
-      )}
+      <div hidden={serviceTab !== "TG"}>
+        <StudioStoryWorkspace
+          workspaceId={workspaceId} scriptInput={scriptInput} onApplyScript={onApplyScript}
+          onOpenScenes={onOpenScenes} onGenerateStory={onGenerateStory} onTextChange={setStoryText}
+        />
+      </div>
 
       {/* Pillar 2: ED & MG */}
       {serviceTab === "ED_MG" && (
@@ -639,7 +364,7 @@ export function StudioCreatorPlusSuitePanel({
 
       {/* Pillar 3 & 4: DV & TB */}
       {(serviceTab === "DV" || serviceTab === "TB") && (
-        <StudioCharacterChatPublishSubPanel mode={serviceTab} novelSampleText={tgCanvasText} />
+        <StudioCharacterChatPublishSubPanel mode={serviceTab} novelSampleText={storyText} />
       )}
     </section>
   );

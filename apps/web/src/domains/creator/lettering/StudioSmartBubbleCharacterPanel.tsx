@@ -6,24 +6,26 @@
  * 9종 웹툰 대지 프리셋 통합 패널.
  */
 import { Combine, Download, Frame, MessageSquarePlus, UserCheck } from "lucide-react";
-import { useMemo, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import type { BubbleVariant } from "../studio-assets";
 import { downloadBlob } from "../export/studio-export";
-import { getSharedResourceCache } from "@/shared/runtime/intelligent-resource-cache";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { StudioSmartCharacterComposer } from "./StudioSmartCharacterComposer";
+import { createSmartEditorCharacterState } from "./studio-smart-character-svg";
+import {
+  buildSmartEditorBubbleAsset, buildSmartEditorCutAsset, buildSmartEditorMergedBubbleAsset,
+  type StudioSmartEditorAsset, type StudioSmartEditorInsert,
+} from "./studio-smart-editor-insertion";
 
 import {
   buildEdEditableCutSvgPath,
   buildEdSpeechBubbleExportSvg,
   clampCustomArtboardSize,
   createDefaultEdProceduralBubbleParams,
-  createDefaultEdSmartCharacterState,
   ED_ARTBOARD_PRESETS,
   ED_CUSTOM_ARTBOARD_LIMITS,
-  ED_SMART_CHARACTER_PART_SLOTS,
   exportEdSpeechBubbleAsset,
-  generateEdProceduralSpeechBubbleSvgPath,
-  mergeEdSpeechBubbles,
   type EdArtboardPresetId,
   type EdProceduralBubbleParams,
   type EdSmartCharacterPartSlot,
@@ -33,6 +35,9 @@ import {
 
 export interface StudioSmartBubbleCharacterPanelProps {
   readonly onInsertBubble?: (variant: BubbleVariant) => void;
+  readonly onInsertAsset?: StudioSmartEditorInsert;
+  readonly insertionDisabled?: boolean;
+  readonly insertionTargetKey?: string;
 }
 
 const BUBBLE_SHAPES: readonly { readonly id: EdSpeechBubbleShapeType; readonly labelKo: string }[] = [
@@ -73,7 +78,11 @@ function mapEdShapeToStudioVariant(shape: EdSpeechBubbleShapeType): BubbleVarian
 
 export function StudioSmartBubbleCharacterPanel({
   onInsertBubble,
+  onInsertAsset,
+  insertionDisabled = false,
+  insertionTargetKey = "standalone",
 }: StudioSmartBubbleCharacterPanelProps): ReactElement {
+  const pick = useBilingual("studio.smartEditorInsertion");
   const [activeSubTab, setActiveSubTab] = useState<"proceduralBubble" | "smartCharacter" | "editableCut">(
     "proceduralBubble",
   );
@@ -83,10 +92,17 @@ export function StudioSmartBubbleCharacterPanel({
     createDefaultEdProceduralBubbleParams("Shout", "Action"),
   );
   const [mergeCount, setMergeCount] = useState<number>(2);
-  const [mergedPathPreview, setMergedPathPreview] = useState<string>("");
+  const [mergedAsset, setMergedAsset] = useState<{ readonly key: string; readonly asset: StudioSmartEditorAsset } | null>(null);
+  const [mergeBusy, setMergeBusy] = useState(false);
+  const [insertionStatus, setInsertionStatus] = useState("");
+  const generation = useRef(0);
+  useEffect(() => {
+    generation.current += 1;
+    return () => { generation.current += 1; };
+  }, [insertionTargetKey, insertionDisabled]);
 
   // Smart Character (16 SVG Slots) State
-  const [smartChar, setSmartChar] = useState(() => createDefaultEdSmartCharacterState());
+  const [smartChar, setSmartChar] = useState(createSmartEditorCharacterState);
   const [selectedPartSlot, setSelectedPartSlot] = useState<EdSmartCharacterPartSlot>("front_hair");
 
   // Editable Polygon Cut & Artboard Preset State
@@ -101,16 +117,29 @@ export function StudioSmartBubbleCharacterPanel({
     () => clampCustomArtboardSize(customWidthPx, customHeightPx),
     [customWidthPx, customHeightPx],
   );
+  const mergeKey = JSON.stringify({ params: bubbleParams, count: mergeCount });
+  const currentMergedAsset = mergedAsset?.key === mergeKey ? mergedAsset.asset : null;
 
-  const svgGeometry = useMemo(() => {
-    const cacheKey = `editor-preset:bubble-svg:${JSON.stringify(bubbleParams)}`;
-    const cache = getSharedResourceCache();
-    const cached = cache.get<ReturnType<typeof generateEdProceduralSpeechBubbleSvgPath>>(cacheKey);
-    if (cached) return cached;
-    const computed = generateEdProceduralSpeechBubbleSvgPath(bubbleParams);
-    cache.set(cacheKey, computed, { kind: "editor-preset", byteSize: 1024, scopeId: "studio-editor" });
-    return computed;
-  }, [bubbleParams]);
+  const insertAsset: StudioSmartEditorInsert = (asset) => {
+    if (insertionDisabled || !onInsertAsset) {
+      setInsertionStatus(pick("현재 원고에 요소를 넣을 수 없어요. 잠금 상태를 확인해 주세요.", "This manuscript is locked or unavailable for insertion."));
+      return false;
+    }
+    try {
+      if (!onInsertAsset(asset)) {
+        setInsertionStatus(pick("요소를 추가하지 못했어요. 원고 상태를 확인한 뒤 다시 시도해 주세요.", "The element was not inserted. Check the manuscript and try again."));
+        return false;
+      }
+      setInsertionStatus(pick("원고에 SVG 요소를 추가했어요.", "The SVG element was added to the manuscript."));
+      return true;
+    } catch {
+      setInsertionStatus(pick("요소를 추가하지 못했어요. 원고 상태를 확인한 뒤 다시 시도해 주세요.", "The element was not inserted. Check the manuscript and try again."));
+      return false;
+    }
+  };
+
+  const bubbleAsset = useMemo(() => buildSmartEditorBubbleAsset(bubbleParams), [bubbleParams]);
+  const isSelfTalk = bubbleParams.shapeType === "SelfTalk";
 
   const handleExportBubble = async (format: "png" | "webp" | "svg") => {
     try {
@@ -144,32 +173,35 @@ export function StudioSmartBubbleCharacterPanel({
     }));
   };
 
-  const handleMergeBubbles = () => {
-    const items = Array.from({ length: mergeCount }, (_, idx) => ({
-      id: `b-${idx + 1}`,
-      params: bubbleParams,
-      offsetX: idx * 95,
-      offsetY: idx * 18,
-    }));
-    const res = mergeEdSpeechBubbles(items);
-    if (res.merged) {
-      setMergedPathPreview(
-        `${res.sourceBubbleIds.length}개 말풍선 불리언 병합 완료 (Ctrl+E) · 경로 길이 ${res.compoundSvgPathD.length}자`,
-      );
+  const handleMergeBubbles = async () => {
+    if (mergeBusy) return;
+    const requestGeneration = generation.current;
+    setMergeBusy(true);
+    setInsertionStatus("");
+    try {
+      const asset = await buildSmartEditorMergedBubbleAsset(bubbleParams, mergeCount);
+      if (generation.current !== requestGeneration) return;
+      setMergedAsset({ key: mergeKey, asset });
+    } catch {
+      if (generation.current === requestGeneration) {
+        setInsertionStatus(pick("말풍선을 연결하지 못했어요. 다시 시도해 주세요.", "The bubbles could not be joined. Try again."));
+      }
+    } finally {
+      setMergeBusy(false);
     }
   };
 
   return (
     <section
-      aria-label="투닝 에디터 절차적 말풍선·16파츠 스마트 캐릭터·가변 다각형 컷"
+      aria-label={pick("말풍선·벡터 캐릭터·다각형 컷 도구", "Bubble, vector character and polygon tools")}
       data-testid="tooning-editor-bubble-character-panel"
-      className="mx-2.5 mt-2.5 flex flex-col gap-2 rounded-xl border border-line bg-card/85 p-2.5 text-xs text-fg"
+      className="mx-2.5 mt-2.5 flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card/85 p-2.5 text-xs text-fg [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="font-bold text-fg">
-          투닝 에디터 (ED) 절차적 말풍선 · 16파츠 스마트 캐릭터 · 가변 컷
+          {pick("말풍선 · 벡터 캐릭터 · 컷 테두리", "Bubbles · Vector characters · Panel borders")}
         </span>
-        <div className="flex gap-1" role="tablist" aria-label="투닝 에디터 도구 모드">
+        <div className="flex flex-wrap gap-1" role="tablist" aria-label={pick("에디터 도구 모드", "Editor tool mode")}>
           {(
             [
               { id: "proceduralBubble", label: "절차적 말풍선·병합", icon: MessageSquarePlus },
@@ -186,7 +218,7 @@ export function StudioSmartBubbleCharacterPanel({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveSubTab(tab.id)}
-                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-bold ${
+                className={`inline-flex min-h-11 items-center gap-1 rounded border px-2 py-0.5 text-xs font-bold ${
                   active
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-raised text-fg-3"
@@ -209,7 +241,7 @@ export function StudioSmartBubbleCharacterPanel({
                 type="button"
                 aria-pressed={bubbleParams.shapeType === shape.id}
                 onClick={() => handleShapeSelect(shape.id)}
-                className={`rounded border px-1.5 py-1 text-xs font-semibold ${
+                className={`min-h-11 rounded border px-1.5 py-1 text-xs font-semibold ${
                   bubbleParams.shapeType === shape.id
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-2"
@@ -226,13 +258,11 @@ export function StudioSmartBubbleCharacterPanel({
                 key={em.id}
                 type="button"
                 aria-pressed={bubbleParams.emotionType === em.id}
-                onClick={() =>
-                  setBubbleParams((prev) => ({
-                    ...prev,
-                    emotionType: em.id,
-                  }))
-                }
-                className={`rounded border px-1.5 py-0.5 text-xs font-bold ${
+                onClick={() => setBubbleParams((prev) => ({ ...prev,
+                  ...createDefaultEdProceduralBubbleParams(prev.shapeType, em.id),
+                  hasTail: prev.hasTail, tailThickness: prev.tailThickness, tailTipOffset: prev.tailTipOffset,
+                }))}
+                className={`min-h-11 rounded border px-1.5 py-0.5 text-xs font-bold ${
                   bubbleParams.emotionType === em.id
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-raised text-fg-3"
@@ -246,14 +276,15 @@ export function StudioSmartBubbleCharacterPanel({
           {/* Procedural Geometry Sliders */}
           <div className="grid grid-cols-2 gap-1.5 rounded border border-line bg-canvas/40 p-2 text-xs">
             <label className="flex flex-col gap-0.5">
-              <span className="tabular-nums [word-break:keep-all]">꼭짓점/구름 수 ({bubbleParams.numPoints})</span>
+              <span className="tabular-nums [word-break:keep-all]">{pick("꼭짓점/구름 수", "Points / cloud lobes")} ({bubbleParams.shapeType === "Thought" ? bubbleParams.numCurves : bubbleParams.numPoints})</span>
               <input
                 type="range"
-                min={8}
-                max={56}
-                value={bubbleParams.numPoints}
+                className="min-h-11 min-w-0 w-full"
+                min={isSelfTalk ? 12 : 8}
+                max={bubbleParams.shapeType === "Thought" ? 30 : isSelfTalk ? 48 : 56}
+                value={bubbleParams.shapeType === "Thought" ? bubbleParams.numCurves : bubbleParams.numPoints}
                 onChange={(e) =>
-                  setBubbleParams((prev) => ({ ...prev, numPoints: Number(e.target.value) }))
+                  setBubbleParams((prev) => ({ ...prev, [prev.shapeType === "Thought" ? "numCurves" : "numPoints"]: Number(e.target.value) }))
                 }
               />
             </label>
@@ -261,6 +292,7 @@ export function StudioSmartBubbleCharacterPanel({
               <span className="tabular-nums [word-break:keep-all]">꼬리 두께 ({bubbleParams.tailThickness})</span>
               <input
                 type="range"
+                className="min-h-11 min-w-0 w-full"
                 min={10}
                 max={100}
                 step={10}
@@ -271,44 +303,59 @@ export function StudioSmartBubbleCharacterPanel({
               />
             </label>
             <label className="flex flex-col gap-0.5">
-              <span className="tabular-nums [word-break:keep-all]">가시 뾰족함 ({bubbleParams.sharpness.toFixed(1)})</span>
+              <span className="tabular-nums [word-break:keep-all]">{isSelfTalk ? pick("가시 길이", "Spine length") : pick("가시 뾰족함", "Spine sharpness")} ({isSelfTalk ? bubbleParams.normalLength : bubbleParams.sharpness.toFixed(1)})</span>
               <input
                 type="range"
-                min={1.2}
-                max={4.5}
-                step={0.1}
-                value={bubbleParams.sharpness}
+                className="min-h-11 min-w-0 w-full"
+                min={isSelfTalk ? 0 : 1.2}
+                max={isSelfTalk ? 120 : 4.5}
+                step={isSelfTalk ? 1 : 0.1}
+                value={isSelfTalk ? bubbleParams.normalLength : bubbleParams.sharpness}
                 onChange={(e) =>
-                  setBubbleParams((prev) => ({ ...prev, sharpness: Number(e.target.value) }))
+                  setBubbleParams((prev) => ({ ...prev, [prev.shapeType === "SelfTalk" ? "normalLength" : "sharpness"]: Number(e.target.value) }))
                 }
               />
             </label>
             <label className="flex flex-col gap-0.5">
-              <span className="tabular-nums [word-break:keep-all]">반지름 편차 ({Math.round(bubbleParams.radiusVariance * 100)}%)</span>
+              <span className="tabular-nums [word-break:keep-all]">{isSelfTalk ? pick("길이 편차", "Length variation") : pick("반지름 편차", "Radius variation")} ({Math.round((isSelfTalk ? bubbleParams.lengthVariance : bubbleParams.radiusVariance) * 100)}%)</span>
               <input
                 type="range"
+                className="min-h-11 min-w-0 w-full"
                 min={0}
                 max={1}
                 step={0.05}
-                value={bubbleParams.radiusVariance}
+                value={isSelfTalk ? bubbleParams.lengthVariance : bubbleParams.radiusVariance}
                 onChange={(e) =>
-                  setBubbleParams((prev) => ({ ...prev, radiusVariance: Number(e.target.value) }))
+                  setBubbleParams((prev) => ({ ...prev, [prev.shapeType === "SelfTalk" ? "lengthVariance" : "radiusVariance"]: Number(e.target.value) }))
                 }
               />
             </label>
             <label className="flex flex-col gap-0.5">
-              <span className="tabular-nums [word-break:keep-all]">각도 편차 ({Math.round(bubbleParams.angleVariance * 100)}%)</span>
+              <span className="tabular-nums [word-break:keep-all]">{isSelfTalk ? pick("안쪽 비율", "Inner ratio") : pick("각도 편차", "Angle variation")} ({Math.round((isSelfTalk ? bubbleParams.innerRatio : bubbleParams.angleVariance) * 100)}%)</span>
               <input
                 type="range"
-                min={0}
-                max={1}
+                className="min-h-11 min-w-0 w-full"
+                min={isSelfTalk ? 0.45 : 0}
+                max={isSelfTalk ? 0.95 : 1}
                 step={0.05}
-                value={bubbleParams.angleVariance}
+                value={isSelfTalk ? bubbleParams.innerRatio : bubbleParams.angleVariance}
                 onChange={(e) =>
-                  setBubbleParams((prev) => ({ ...prev, angleVariance: Number(e.target.value) }))
+                  setBubbleParams((prev) => ({ ...prev, [prev.shapeType === "SelfTalk" ? "innerRatio" : "angleVariance"]: Number(e.target.value) }))
                 }
               />
             </label>
+            {isSelfTalk ? <>
+              <label className="flex flex-col gap-0.5">
+                <span>{pick("가시 밑변 폭", "Spine root width")} ({bubbleParams.taperWidth})</span>
+                <input type="range" className="min-h-11 min-w-0 w-full" min={0.5} max={12} step={0.5} value={bubbleParams.taperWidth}
+                  onChange={(event) => setBubbleParams((previous) => ({ ...previous, taperWidth: Number(event.target.value) }))} />
+              </label>
+              <label className="flex flex-col gap-0.5">
+                <span>{pick("외곽 점선 길이", "Outline dash length")} ({bubbleParams.normalSpacing})</span>
+                <input type="range" className="min-h-11 min-w-0 w-full" min={1} max={24} step={1} value={bubbleParams.normalSpacing}
+                  onChange={(event) => setBubbleParams((previous) => ({ ...previous, normalSpacing: Number(event.target.value) }))} />
+              </label>
+            </> : null}
             <div className="flex flex-wrap items-center gap-1">
               {(
                 [
@@ -336,25 +383,13 @@ export function StudioSmartBubbleCharacterPanel({
           </div>
 
           {/* Live SVG Procedural Path & Boolean Merge (2..5 bubbles) */}
-          <div className="flex items-center justify-between gap-2 rounded border border-line bg-card p-2">
-            <svg
-              viewBox={`0 0 ${bubbleParams.width} ${bubbleParams.height + 35}`}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card p-2">
+            <img
+              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(bubbleAsset.svg)}`}
+              width={bubbleAsset.width} height={bubbleAsset.height}
               className="h-14 w-24 shrink-0 rounded border border-line bg-raised p-1"
-              aria-label="절차적 말풍선 SVG 프리뷰"
-            >
-              <path
-                d={svgGeometry.bodyPathD}
-                fill="currentColor"
-                className="text-card"
-                stroke="var(--color-accent)"
-                strokeWidth="2.5"
-                strokeDasharray={svgGeometry.strokeDasharray}
-              />
-              {svgGeometry.tailPathD ? (
-                <path d={svgGeometry.tailPathD} fill="var(--color-accent)" opacity="0.35" />
-              ) : null}
-            </svg>
-            <div className="flex flex-1 flex-col gap-1">
+              alt={pick("절차적 말풍선 SVG 프리뷰", "Procedural bubble SVG preview")} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-1">
                 <label className="text-xs font-semibold">
                   병합 개수(2~5):
@@ -362,7 +397,7 @@ export function StudioSmartBubbleCharacterPanel({
                     aria-label="병합할 말풍선 개수"
                     value={mergeCount}
                     onChange={(e) => setMergeCount(Number(e.target.value))}
-                    className="ml-1 rounded border border-line bg-field px-1 py-0.5"
+                    className="ml-1 min-h-11 rounded border border-line bg-field px-1 py-0.5"
                   >
                     {[2, 3, 4, 5].map((n) => (
                       <option key={n} value={n}>
@@ -373,25 +408,38 @@ export function StudioSmartBubbleCharacterPanel({
                 </label>
                 <button
                   type="button"
-                  onClick={handleMergeBubbles}
-                  className="inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
+                  onClick={() => void handleMergeBubbles()}
+                  disabled={mergeBusy}
+                  className="inline-flex min-h-11 items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent disabled:opacity-50"
                 >
                   <Combine className="h-3 w-3" aria-hidden />
-                  그룹 말풍선 병합 (Ctrl+E)
+                  {mergeBusy ? pick("말풍선 연결 중…", "Joining bubbles…") : pick("연결 말풍선 만들기", "Join bubbles")}
                 </button>
+                {onInsertAsset ? <button type="button" disabled={insertionDisabled}
+                  onClick={() => insertAsset(bubbleAsset)}
+                  className="min-h-11 rounded bg-accent px-3 text-xs font-bold text-on-accent disabled:opacity-50">
+                  {pick("현재 모양을 SVG 요소로 넣기", "Insert current shape as SVG")}
+                </button> : null}
                 {onInsertBubble ? (
                   <button
                     type="button"
+                    disabled={insertionDisabled}
                     onClick={() => onInsertBubble(mapEdShapeToStudioVariant(bubbleParams.shapeType))}
-                    className="rounded bg-accent px-2 py-0.5 text-xs font-bold text-on-accent"
+                    className="min-h-11 rounded border border-line bg-panel px-3 text-xs font-bold text-fg disabled:opacity-50"
                   >
-                    캔버스에 추가
+                    {pick("기본 텍스트 말풍선 넣기", "Insert basic text bubble")}
                   </button>
                 ) : null}
               </div>
-              {mergedPathPreview ? (
-                <span className="text-xs font-semibold text-good">{mergedPathPreview}</span>
-              ) : null}
+              {currentMergedAsset ? <div className="flex flex-col gap-2">
+                <img alt={pick("연결 말풍선 미리보기", "Joined bubble preview")}
+                  src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(currentMergedAsset.svg)}`}
+                  width={currentMergedAsset.width} height={currentMergedAsset.height} className="h-20 max-w-full object-contain" />
+                {onInsertAsset ? <button type="button" disabled={insertionDisabled}
+                  onClick={() => insertAsset(currentMergedAsset)} className="min-h-11 rounded border border-accent bg-accent-soft px-3 text-xs font-semibold text-accent disabled:opacity-50">
+                  {pick("연결 말풍선을 SVG 요소로 넣기", "Insert joined bubbles as SVG")}
+                </button> : null}
+              </div> : null}
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <label className="inline-flex min-h-11 items-center gap-1.5 rounded border border-line bg-panel px-2 text-xs text-fg-2">
                   <input
@@ -424,73 +472,9 @@ export function StudioSmartBubbleCharacterPanel({
       )}
 
       {activeSubTab === "smartCharacter" && (
-        <div className="flex flex-col gap-2" data-testid="ed-smart-character-tab">
-          <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <div className="flex gap-1" role="group" aria-label="스마트 캐릭터 시점 방향">
-              {(["front", "side", "back"] as const).map((view) => (
-                <button
-                  key={view}
-                  type="button"
-                  aria-pressed={smartChar.viewDirection === view}
-                  onClick={() => setSmartChar((prev) => ({ ...prev, viewDirection: view }))}
-                  className={`rounded border px-2 py-0.5 text-xs font-bold ${
-                    smartChar.viewDirection === view
-                      ? "border-accent bg-accent-soft text-accent"
-                      : "border-line bg-card text-fg-2"
-                  }`}
-                >
-                  {view === "front" ? "정면 (Front)" : view === "side" ? "측면 (Side)" : "후면 (Back)"}
-                </button>
-              ))}
-            </div>
-            <span className="font-mono text-xs text-fg-3">
-              16종 SVG 파츠 슬롯 · 머리 {smartChar.headAngleDeg}° / 몸통 {smartChar.bodyAngleDeg}°
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5">
-            <label className="flex flex-col gap-0.5 text-xs">
-              <span>머리 회전 각도 ({smartChar.headAngleDeg}°)</span>
-              <input
-                type="range"
-                min={-45}
-                max={45}
-                value={smartChar.headAngleDeg}
-                onChange={(e) =>
-                  setSmartChar((prev) => ({ ...prev, headAngleDeg: Number(e.target.value) }))
-                }
-              />
-            </label>
-            <label className="flex flex-col gap-0.5 text-xs">
-              <span>몸통 기울기 각도 ({smartChar.bodyAngleDeg}°)</span>
-              <input
-                type="range"
-                min={-45}
-                max={45}
-                value={smartChar.bodyAngleDeg}
-                onChange={(e) =>
-                  setSmartChar((prev) => ({ ...prev, bodyAngleDeg: Number(e.target.value) }))
-                }
-              />
-            </label>
-          </div>
-
-          <label className="flex flex-col gap-0.5 text-xs font-semibold">
-            16종 SVG 모듈 파츠 슬롯 선택
-            <select
-              aria-label="16종 스마트 캐릭터 파츠 슬롯"
-              value={selectedPartSlot}
-              onChange={(e) => setSelectedPartSlot(e.target.value as EdSmartCharacterPartSlot)}
-              className="rounded border border-line bg-field px-1.5 py-1 text-xs"
-            >
-              {ED_SMART_CHARACTER_PART_SLOTS.map((slot) => (
-                <option key={slot} value={slot}>
-                  {slot} ({smartChar.partPresets[slot]})
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+        <StudioSmartCharacterComposer state={smartChar} onChange={setSmartChar}
+          selectedPart={selectedPartSlot} onSelectPart={setSelectedPartSlot}
+          onInsertAsset={onInsertAsset ? insertAsset : undefined} disabled={insertionDisabled} />
       )}
 
       {activeSubTab === "editableCut" && (
@@ -498,7 +482,7 @@ export function StudioSmartBubbleCharacterPanel({
           <label className="flex flex-col gap-0.5 text-xs font-semibold">
             <span className="[word-break:keep-all]">웹툰 아트보드 규격 프리셋 (9종)</span>
             <select
-              aria-label="투닝 에디터 대지 프리셋"
+              aria-label={pick("대지 규격 참고", "Artboard size reference")}
               value={artboardPreset}
               onChange={(e) => setArtboardPreset(e.target.value as EdArtboardPresetId)}
               className="min-h-11 rounded border border-line bg-field px-1.5 py-1 text-xs"
@@ -535,7 +519,7 @@ export function StudioSmartBubbleCharacterPanel({
                 />
               </label>
               <span className="col-span-2 text-xs text-fg-2 tabular-nums [word-break:keep-all]">
-                적용 크기: {clampedCustomArtboard.widthPx}×{clampedCustomArtboard.heightPx}px
+                선택한 규격: {clampedCustomArtboard.widthPx}×{clampedCustomArtboard.heightPx}px
                 {clampedCustomArtboard.clamped ? " (안전 상한 자동 보정됨)" : ""}
               </span>
             </div>
@@ -544,15 +528,29 @@ export function StudioSmartBubbleCharacterPanel({
             <span>가변 다각형 컷(editableCut) 꼭짓점 코너 라운드 반경: {cutCornerRadius}px</span>
             <input
               type="range"
+                className="min-h-11 min-w-0 w-full"
               min={0}
               max={48}
               value={cutCornerRadius}
               onChange={(e) => setCutCornerRadius(Number(e.target.value))}
             />
           </label>
-          <p className="truncate font-mono text-xs text-fg-3">{editableCutPath}</p>
+          <svg viewBox="0 0 700 450" className="h-32 max-w-full rounded border border-line bg-panel"
+            role="img" aria-label={pick("둥근 다각형 컷 테두리 미리보기", "Rounded panel border preview")}>
+            <path d={editableCutPath} fill="none" stroke="currentColor" strokeWidth="4" />
+          </svg>
+          {onInsertAsset ? <button type="button" disabled={insertionDisabled}
+            onClick={() => insertAsset(buildSmartEditorCutAsset(cutCornerRadius))}
+            className="min-h-11 rounded-lg bg-accent px-3 font-semibold text-on-accent disabled:opacity-50">
+            {pick("컷 테두리를 SVG 요소로 넣기", "Insert panel border as SVG")}
+          </button> : null}
         </div>
       )}
+      <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+        {pick("SVG 요소는 현재 모양을 보존해요. 대사를 편집하려면 기본 텍스트 말풍선을 사용하세요.",
+          "SVG elements preserve the current shape. Use a basic text bubble to edit dialogue.")}
+      </p>
+      {insertionStatus ? <p role="status" aria-live="polite" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{insertionStatus}</p> : null}
     </section>
   );
 }

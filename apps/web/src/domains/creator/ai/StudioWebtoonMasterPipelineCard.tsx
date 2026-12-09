@@ -71,6 +71,8 @@ import { StudioSerialStudioSuitePanel } from "./StudioSerialStudioSuitePanel";
 import { StudioCreatorPlusSuitePanel } from "./StudioCreatorPlusSuitePanel";
 import { StudioWebtoonProductionAssistPanel } from "./StudioWebtoonProductionAssistPanel";
 
+import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
+
 import { cn } from "@/shared/lib/utils";
 
 const VOICE_ARCHETYPE_OPTIONS: readonly {
@@ -105,7 +107,7 @@ const DATASET_SHOT_OPTIONS: readonly {
   { id: "background", label: "배경 세계관" },
 ];
 
-export interface StudioWebtoonMasterPipelineCardProps {
+export interface StudioWebtoonMasterPipelineCardProps extends Pick<StudioStoryWorkspaceProps, "workspaceId" | "onOpenScenes" | "onGenerateStory"> {
   readonly scriptInput: string;
   readonly storyGenre: string;
   readonly coreConflict: string;
@@ -122,7 +124,7 @@ export function StudioWebtoonMasterPipelineCard({
   creatorLevel,
   targetLocale,
   activeArtistStyle,
-  onApplyScript,
+  onApplyScript, workspaceId, onOpenScenes, onGenerateStory,
 }: StudioWebtoonMasterPipelineCardProps): ReactElement {
   const [voiceArchetype, setVoiceArchetype] = useState<CharacterVoiceArchetype>("cold-strategist");
   const [relationshipDynamic, setRelationshipDynamic] =
@@ -766,7 +768,7 @@ export function StudioWebtoonMasterPipelineCard({
       />
 
       {/* 투닝 플러스 (Tooning Plus: TG·TD·ED·MG·DV·TB·CM) 전 제품군 통합 워크스페이스 */}
-      <StudioCreatorPlusSuitePanel scriptInput={scriptInput} onApplyScript={onApplyScript} />
+      <StudioCreatorPlusSuitePanel scriptInput={scriptInput} onApplyScript={onApplyScript} workspaceId={workspaceId} onOpenScenes={onOpenScenes} onGenerateStory={onGenerateStory} />
 
       {/* 4대 카테고리 12대 AI 웹툰·인스타툰 보조 어플 REA 역공학 내재화 통합 워크벤치 */}
       <StudioAiWebtoonEcosystemWorkbenchPanel

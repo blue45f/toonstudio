@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createDefaultStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
@@ -12,11 +12,20 @@ import { StudioBg3dViewPanel } from "./StudioBg3dViewPanel";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { StudioBg3dViewPanelProps } from "./StudioBg3dViewPanelContent";
 
-// Keep the real runtime bridge and lens UI. The unrelated environment/physics presentation is omitted.
+// 실제 런타임 브리지와 렌즈·캐릭터 UI를 유지하고 무관한 환경·물리 패널만 제외한다.
 vi.mock("./StudioBg3dViewPanelContent", async () => {
   const { StudioBg3dCompositionLensPanel } = await import("./StudioBg3dCompositionLensPanel");
+  const { Studio3dCharacterStudioInspectorPanel } = await import("./Studio3dCharacterStudioInspectorPanel");
+  const { useStudioBg3dProSuiteRuntime } = await import("./studio-bg3d-pro-suite-runtime-context");
+  function ConnectedCameraControls() {
+    const runtime = useStudioBg3dProSuiteRuntime();
+    return <><StudioBg3dCompositionLensPanel /><Studio3dCharacterStudioInspectorPanel
+      disabled={runtime?.disabled ?? true}
+      onApplySceneCamera={(camera) => runtime?.onApplyCameraView(camera) !== false}
+    /></>;
+  }
   return {
-    StudioBg3dViewPanel: StudioBg3dCompositionLensPanel,
+    StudioBg3dViewPanel: ConnectedCameraControls,
     StudioBg3dAiReferenceAction: () => null,
     StudioBg3dBabylonDiagnostic: () => null,
   };
@@ -63,6 +72,7 @@ describe("lens composition through the real view-panel runtime bridge", () => {
     let live = saved;
     const update = vi.fn<StudioBg3dViewPanelProps["context"]["updateCameraLens"]>((patch) => {
       live = { ...live, ...patch(live) };
+      return true;
     });
     render(<StudioBg3dViewPanel {...bridgeProps(saved, update)} />);
     // Orbit/pan does not rerender the saved document; the canonical command supplies this later pose.
@@ -97,6 +107,7 @@ describe("lens composition through the real view-panel runtime bridge", () => {
     const before = live;
     const update = vi.fn<StudioBg3dViewPanelProps["context"]["updateCameraLens"]>((patch) => {
       live = { ...live, ...patch(live) };
+      return true;
     });
     render(<StudioBg3dViewPanel {...bridgeProps(saved, update)} />);
     fireEvent.click(screen.getByRole("button", { name: /인물 중심 35°/ }));
@@ -107,5 +118,29 @@ describe("lens composition through the real view-panel runtime bridge", () => {
     fireEvent.click(screen.getByRole("button", { name: /인물 중심 35°/ }));
     expect(live).toEqual({ ...before, fovDegrees: 35 });
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("편집기 카메라 명령이 거절되면 캐릭터 인스펙터가 적용 완료로 표시하지 않는다", () => {
+    const saved: StudioBg3dCameraSettings = { position: [0, 1, 8], target: [0, 1, 0], fovDegrees: 50 };
+    const update = vi.fn<StudioBg3dViewPanelProps["context"]["updateCameraLens"]>(() => false);
+    render(<StudioBg3dViewPanel {...bridgeProps(saved, update)} />);
+    fireEvent.click(screen.getByTestId("td-camera-23-presets-tab"));
+    fireEvent.click(screen.getByRole("button", { name: /장면 카메라에 적용/ }));
+    expect(update).toHaveBeenCalledOnce();
+    expect(within(screen.getByTestId("tooning-3d-studio-inspector-panel")).getByRole("status").textContent).toContain("카메라를 변경하지 못했습니다");
+    expect(screen.queryByText("카메라 구도를 장면에 적용했습니다.")).toBeNull();
+  });
+
+  it("렌즈 계산 이후 문서 확정이 거절되어도 성공으로 표시하지 않는다", () => {
+    const saved: StudioBg3dCameraSettings = { position: [0, 1, 8], target: [0, 1, 0], fovDegrees: 50 };
+    const update = vi.fn<StudioBg3dViewPanelProps["context"]["updateCameraLens"]>((patch) => {
+      patch(saved);
+      return false;
+    });
+    render(<StudioBg3dViewPanel {...bridgeProps(saved, update)} />);
+    fireEvent.click(screen.getByRole("button", { name: /인물 중심 35°/ }));
+    expect(update).toHaveBeenCalledOnce();
+    expect(screen.getByRole("alert").textContent).toContain("지금은 카메라를 변경할 수 없어요");
+    expect(saved.fovDegrees).toBe(50);
   });
 });
