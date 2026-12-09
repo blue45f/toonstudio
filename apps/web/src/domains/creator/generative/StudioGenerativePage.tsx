@@ -1,5 +1,5 @@
 import { Box, Brush, Download, FileVideo, History, ImageIcon, Link2, LoaderCircle, Network, Play, Plus, Sparkles, Square, X } from "lucide-react";
-import { useCallback, useId, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
@@ -52,6 +52,8 @@ import {
 import { StudioLayeredStageWorkbench, type LayeredStageWorkbenchActivity } from "./StudioLayeredStageWorkbench";
 import { useMediaInference, type MediaInferenceError } from "./useMediaInference";
 
+const StudioCreativeWorkspace = lazy(() => import("./creative-workspace/StudioCreativeWorkspace").then((module) => ({ default: module.StudioCreativeWorkspace })));
+
 const INPUT = "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/35";
 const SECONDARY_BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const IMAGE_ACCEPT = "image/png,image/jpeg,image/webp";
@@ -87,9 +89,13 @@ export function StudioGenerativePage() {
   useDocumentTitle(bt("생성 실험실 · ToonStudio", "Generative lab · ToonStudio"));
   const formId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
-  const workspace = searchParams.get("view") === "layers" ? "layers"
+  const workspace = searchParams.get("view") === "creative" ? "creative" : searchParams.get("view") === "layers" ? "layers"
     : searchParams.get("view") === "media" || searchParams.has("mode") || searchParams.has("aspect") ? "media" : "layers";
-  const selectWorkspace = (nextWorkspace: "layers" | "media") => {
+  const [creativeVisited, setCreativeVisited] = useState(workspace === "creative");
+  // URL·이전/다음 탐색으로 들어온 경우에도 입력 중인 작업실을 유지한다.
+  if (workspace === "creative" && !creativeVisited) setCreativeVisited(true);
+  const selectWorkspace = (nextWorkspace: "layers" | "media" | "creative") => {
+    if (nextWorkspace === "creative") setCreativeVisited(true);
     setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", nextWorkspace); return next; }, { replace: true });
   };
   const { configuration: userAiConfiguration } = useUserAi();
@@ -238,7 +244,7 @@ export function StudioGenerativePage() {
       : result ? "model" : null;
   const errorText = inference.error ? mediaErrorText(inference.error, bt) : "";
   const layerErrors = [...new Set([layerActivity?.storageError, layerActivity?.operationError].filter((error): error is string => Boolean(error)))];
-  const showLayerActivity = workspace === "media" && (layerErrors.length > 0 || layerActivity?.saving || layerActivity?.processing);
+  const showLayerActivity = workspace !== "layers" && (layerErrors.length > 0 || layerActivity?.saving || layerActivity?.processing);
   const disabledReason = imageReading
     ? bt("새 입력 이미지를 확인하는 중이에요.", "Checking the new input image.")
     : readiness.state !== "ready"
@@ -260,28 +266,30 @@ export function StudioGenerativePage() {
           lede={bt("레이어로 그리거나, 이미지를 영상·3D로 바꿔요.", "Draw with layers, or turn an image into video or 3D.")}
         />
 
-        <div role="tablist" aria-label={bt("만들기 방식", "Creation workspace")} className="grid grid-cols-2 gap-2 rounded-2xl bg-panel p-2">
-          {(["layers", "media"] as const).map((value) => {
+        <div role="tablist" aria-label={bt("만들기 방식", "Creation workspace")} className="grid grid-cols-3 gap-2 rounded-2xl bg-panel p-2">
+          {(["layers", "media", "creative"] as const).map((value, index) => {
             const selected = workspace === value;
-            const Icon = value === "layers" ? Brush : Sparkles;
+            const Icon = value === "layers" ? Brush : value === "creative" ? Network : Sparkles;
             return <button key={value} type="button" role="tab" id={`${formId}-${value}-tab`}
               aria-selected={selected} aria-controls={`${formId}-${value}-panel`} tabIndex={selected ? 0 : -1}
               onClick={() => selectWorkspace(value)}
               onKeyDown={(event) => {
                 if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
                 event.preventDefault();
-                const next = event.key === "Home" ? "layers" : event.key === "End" ? "media" : value === "layers" ? "media" : "layers";
+                const values = ["layers", "media", "creative"] as const;
+                const next = event.key === "Home" ? "layers" : event.key === "End" ? "creative" : values[(index + (event.key === "ArrowLeft" ? -1 : 1) + values.length) % values.length];
+                if (!next) return;
                 selectWorkspace(next);
                 document.getElementById(`${formId}-${next}-tab`)?.focus();
               }}
               className={cn("flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 selected ? "bg-card text-fg shadow-sm ring-1 ring-line" : "text-fg-2 hover:bg-raised")}>
               <Icon size={20} aria-hidden="true" />
-              {value === "layers" ? bt("레이어 작화", "Draw with layers") : bt("이미지로 만들기", "Create from an image")}
+              {value === "layers" ? bt("레이어 작화", "Draw with layers") : value === "creative" ? bt("창작 작업실", "Creative workspace") : bt("이미지로 만들기", "Create from an image")}
             </button>;
           })}
         </div>
-        {workspace === "layers" && (Boolean(job) || exportProgress !== null) ? <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft px-3 py-2 text-sm text-fg">
+        {workspace !== "media" && (Boolean(job) || exportProgress !== null) ? <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft px-3 py-2 text-sm text-fg">
           <span>{exportProgress !== null ? bt(`영상 연결 중 ${Math.round(exportProgress * 100)}%`, `Stitching video ${Math.round(exportProgress * 100)}%`) : job ? bt(inferenceStateLabel(job.state).ko, inferenceStateLabel(job.state).en) : ""}</span>
           <button type="button" className={SECONDARY_BUTTON} onClick={() => selectWorkspace("media")}>{bt("생성 작업 보기", "View generation job")}</button>
         </div> : null}
@@ -302,6 +310,9 @@ export function StudioGenerativePage() {
           <p role="alert" className="rounded-2xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm leading-6 text-fg">{localError || errorText}</p>
         ) : null}
 
+        <div role="tabpanel" id={`${formId}-creative-panel`} aria-labelledby={`${formId}-creative-tab`} hidden={workspace !== "creative"} tabIndex={0}>
+          {creativeVisited || workspace === "creative" ? <Suspense fallback={<p role="status" className="p-6 text-sm text-fg-2">{bt("창작 도구를 불러오는 중이에요.", "Loading creative tools.")}</p>}><StudioCreativeWorkspace scope={mediaProject} /></Suspense> : null}
+        </div>
         <div role="tabpanel" id={`${formId}-layers-panel`} aria-labelledby={`${formId}-layers-tab`} hidden={workspace !== "layers"} tabIndex={0}>
           <StudioLayeredStageWorkbench onActivityChange={setLayerActivity} />
         </div>

@@ -1,0 +1,135 @@
+# 창작 작업실 기능 대조 및 검증 범위
+
+- 상태: migration
+- 기준일: 2026-12-10 (한국 시각)
+- 조사 대상: Adobe Firefly 웹앱과 Adobe 공식 공개 도움말·API 문서
+- 구현 기반: 870b574896c296ad09012ff099d083c00e500c72
+- 진입점: /studio/generate?view=creative
+- 소유 경로: apps/web/src/domains/creator/generative/creative-workspace/
+- 운영 상태: 작업 브랜치 구현. 병합·운영 배포 및 공급자 실호출 증거는 별도 확인 필요.
+
+## 1. 구현 원칙과 조사 제한
+
+공식 문서에서 관찰한 사용자 동작을 ToonStudio의 기존 모델·저장·전송 권위에 맞춰 독립 구현한다. Adobe의 소스 코드·모델 가중치·비공개 인증 흐름을 가져오는 작업이 아니다. 메뉴나 합성 결과를 실제 기능 구현으로 계산하지 않는다.
+
+REA MCP는 이 세션의 도구 목록에 없었고, 연결된 Mac의 Remote Desktop Commander는 월간 한도 소진으로 명령 실행이 거부됐다. 브라우저의 Firefly 초기 공개 문구는 확인했으나 작업 화면의 DOM 조회가 시간 초과되어 로그인 후 기능을 실조작하지 못했다. 기능 대조의 주 근거는 아래 공식 문서다. REA를 사용했거나 유료 생성 결과를 검증했다고 주장하지 않는다.
+
+실행기가 두 차례 초기화되면서 로컬 작업본과 의존성이 사라졌다. 소스·테스트를 GitHub blob으로 먼저 보존하고 격리 실행기를 재구성했다. 원격 저장 성공, 로컬 검사 통과, 필수 CI 통과, 운영 반영은 서로 다른 상태다.
+
+## 2. 이번 변경의 사용자 동작
+
+| 영역 | 작성한 동작 | 데이터·실행 경계 |
+| --- | --- | --- |
+| 통합 진입 | 기존 생성 화면에 지연 로드되는 창작 작업실 탭, 생성·편집·보드·일괄 작업·보관함 | 기존 레이어/영상 작업은 유지. 계정·작품별 세션 분리 |
+| 이미지 생성 | 현재 허용된 이미지 모델 경로 하나 선택, 후보 1~4개 순차 생성, 지원하는 종횡비, 스타일·구도·인물·소품·공간 참조 | 기존 userAiJson의 전송·비용 가드 유지. 자동 유료 재시도·다른 경로 전환 없음 |
+| 생성 결과 | 실제 출력 디코딩, 부분 실패/취소에서 완료 결과 보존, PNG/JPEG/WebP 다운로드, 즐겨찾기, 보관함 저장·원본 재저장 | 공급자별 미지원 옵션은 보내지 않음. 시드 미지원 명시. 보관 상한 초과 결과는 원본 다운로드를 유지 |
+| 로컬 편집 | 자르기, 90도 회전, 좌우/상하 반전, 크기 변경, 노출·대비·채도, 단색 투명화/페더, 원본 비교, undo/redo | 실제 RGBA 연산. 단색 투명화를 AI 객체 분리라고 표시하지 않음 |
+| 이미지 원본 | PNG/JPEG/WebP 시그니처·헤더·실제 크기 검사 | 원본당 12MiB, 4,194,304픽셀, 한 축 4096px |
+| 보드 | 이미지·메모·도형·아트보드, 이동·크기·색·내용, 다중 선택·정렬·앞뒤 순서, 항목 제거, 로컬 댓글 | 자유 배치의 키보드 대체 조작 제공. 공동 편집·원격 댓글로 표시하지 않음 |
+| 갤러리 | 이름·프롬프트 검색, 즐겨찾기, 결과 크기·모델·프롬프트 표시, 보드 배치, 다운로드, 확인 후 자산 삭제 | 생성 결과는 사용자가 저장한 뒤에 지속됨 |
+| 저장 | SQLite 메타데이터와 기존 OPFS 내용주소 원본 저장소, 원본 pin, 불변 revision, 포인터 커밋, 재읽기 확인 | 새 localStorage/IndexedDB 원고 정본을 만들지 않음. 소유자·작품 튜플 분리 |
+| 실패·동시 편집 | 저장 실패 시 성공 안내 금지, 다른 탭 revision 충돌 시 거절, 이전 저장본·원본 보존, 계정 변경 후 늦은 응답 차단 | 저장 Promise 완료 후에만 성공 표시. Web Locks 없는 환경은 안전 저장 실패 안내 |
+| 파일 교환 | 보드 JSON 내보내기·가져오기, 가져올 때 기존 보드에 합치고 식별자 재발급 | 외부 URL·SVG·미지원 필드·과대 파일·중복 참조 거절 |
+| 작업 그래프 | 원본→회전·반전·크기·색 보정→출력, 연결 선택·분기·복수 출력, 템플릿 JSON | 실제 raster 엔진만 사용. 기존 합성 workflow adapter 미사용 |
+| 일괄 실행 | 원본 1~8개, 최대 32노드, 위상 정렬, 순환·참조·픽셀 예산 사전 검사 | 독립 가지 실패와 하위 차단 구분, 취소 전 중간 결과 보존, 외부 네트워크 없음 |
+
+보드 전체 이미지 원본 합계는 48MiB, 자산 48개, 보드 항목 160개로 제한한다. 프롬프트는 24,000자를 보존한다. 보드 파일 가져오기·내보내기는 같은 96MiB 상한을 사용하며, UTF-8 댓글·프롬프트와 base64 이미지 용량을 함께 고려한다. 가져오기는 기존 내용을 지우지 않는다. 보드의 항목 제거는 원본을 유지한다. 보관함의 자산 삭제는 이미지 이름과 연결된 배치 개수를 확인한 뒤 자산과 해당 배치를 함께 제거하며, 되돌리기로 복원할 수 있다. 이전 revision의 원본 pin은 저장소 안전망 정책대로 유지하므로 즉시 물리 공간 회수를 약속하지 않는다.
+
+## 3. 기존 실제 구현과 연결
+
+아래 경로는 apps/web/src/domains/creator/를 기준으로 한다. '기존'은 코드와 소비 경로를 확인했다는 뜻이며 이번 변경에서 운영 실호출을 새로 검증했다는 뜻은 아니다.
+
+| 기능 | 실제 소스·진입 | 판정 |
+| --- | --- | --- |
+| 생성 채우기·제거·확장·재조명 | ai/StudioFreeImageLayerEditDialog.tsx, ai/useStudioFreeImageLayerEdit.ts → Studio 이미지 inspector | 기존 실제 document authority 사용. 독립 편집 화면에서 원고를 직접 덮어쓰지 않음 |
+| 객체 배경 제거 | studio-onnx-foreground.ts의 U2Netp 경로 | 기존 로컬 모델·런타임 준비 상태에 의존 |
+| 4배 업스케일 | studio-onnx-upscale.ts, studio-onnx-realesrgan.ts | 기존 실제 ONNX/알파 처리, 준비 상태 확인 필요 |
+| 레이어 작화·캐릭터 시트 | generative/StudioLayeredStageWorkbench.tsx, /studio/generate?view=layers | 기존 연결 |
+| 이미지→영상 | generated-video-provider.ts, generated-video-provider-manager.ts | 기존 fal Veo/Kling/Seedance 제출·poll·취소·결과 검증 |
+| 2D→3D·3D→2D | generative/media-inference-client.ts | 기존 추론 서버 준비 상태에 의존 |
+| 타임라인 | generative/GeneratedClipEditor.tsx, /studio/generate?view=media | 기존 trim/split/join/속도/reverse/fade/오디오/자막/실제 export |
+| 음악 | music/StudioMusicPage.tsx, /studio/assets/audio | 기존 서버 status/generate 및 라이브러리 |
+| 음성·전사·모션 | motion-webtoon 계열, /studio/motion-webtoon | 기존 기능. 브라우저 음성 재생을 TTS 파일 생성으로 계산하지 않음 |
+| 사용자 모델 학습 | ai/StudioAiLoraTrainingPanel.tsx, studio-lora-job-manager.ts | 기존 fal 학습 ZIP 업로드·제출·조회·취소·모델 원장 |
+| 참조 보드 | StudioReferencePanel.tsx, studio-reference-board.ts | 기존 원고 내부 reference panel |
+| AI 설정 | /settings/ai | 연결·모델·전송·비용 정책의 기존 권위 |
+
+기존 dynamic-workflow-ecosystem 일부 adapter는 C2PA 검증·게시 결과를 합성한다. 이를 실제 서명·배포·생성 그래프 완료의 근거로 사용하지 않는다. 실제 소비자를 찾지 못한 studio-linked-reference-board.ts도 완료 범위에서 제외한다.
+
+## 4. 아직 동등 구현으로 볼 수 없는 범위
+
+| Firefly 공개 기능 | 현재 차이와 필요한 다음 증거 |
+| --- | --- |
+| Adobe Firefly/Image5 자체 모델 | Adobe Developer Console 서버 인증·entitlement·실호출 검증 없음. 웹 로그인만으로 API 권한이 생기지 않음 |
+| 모든 외부 이미지·영상 모델 | 현재 기존 경로 및 검증된 설정 계약만 재사용. Adobe 파트너 모델 전체 호출권한 미확인 |
+| Markup·객체 회전·생성형 텍스트 편집 | 화면/데이터 계약·객체/마스크 편집·provider별 실제 출력 검증 추가 필요 |
+| Restyle의 강도별 변형 스트립 | 일반 색 보정과 구별. 실제 스타일 변형 모델 및 마스크 보존 검증 필요 |
+| 텍스트→임의 벡터 | PNG를 SVG로 감싸는 대체 구현은 없음. 편집 가능한 벡터 출력 엔진 필요 |
+| 텍스트→영상·카메라 참조·첫/끝 프레임 전체 | 기존 이미지→영상 경로와 다른 모델별 요청 계약 필요 |
+| 영상 프롬프트 편집·프레임 수정·업스케일·배경 제거 | 기존 영상 자르기·재생성으로 동등하다고 주장하지 않음 |
+| 음성/영상 번역·더빙·립싱크·가상 아바타 | 기존 전사·자막·대사 번역과 다른 실제 미디어 출력 검증 필요 |
+| 목소리 가이드 효과음·영상 맞춤 음악 | 기존 음악 생성과 차이가 있음. 별도 입력·타이밍·권한 계약 필요 |
+| Firefly Timeline 전체 | 현행 타임라인의 8클립·240초 등 제약 존재. 자유 멀티트랙·자동 자막/텍스트 기반 컷·Quick/Voice Cut 전체와 동등하지 않음 |
+| 원격 Boards 공동 편집·권한·댓글 | 새 보드는 기기 로컬. 공유 JSON은 실시간 협업이 아님 |
+| AI Assistant 실행·기억·브랜드 관리 | 기존 제안형 디렉터와 구별. 사용자 기억 편집/삭제와 실행 도구 권한 필요 |
+| Graph의 모델 비교·서브그래프·원격 실행 | 이번 graph는 검증 가능한 로컬 이미지 변환에 한정 |
+| Custom Models 전체·Style IDs | 기존 fal LoRA는 Adobe 모델 학습·Design Intelligence의 동등 구현이 아님 |
+| Enterprise Production·Capsules·데이터 병합 | 별도 workflow 실행·권한·템플릿·batch artifact 검증 필요 |
+| Content Credentials·C2PA·Adobe 앱 연동 | 실제 서명/검증/인계 증거 없음. 합성 상태로 성공 처리하지 않음 |
+
+## 5. 검증 계약
+
+실행 결과는 PR과 CI 로그의 정확한 SHA로 확인한다. 작성된 테스트 개수와 통과한 테스트 개수를 섞지 않는다.
+
+필수 확인:
+- 새 도구 전용 Vitest: 입력 검증·픽셀 결과·알파·원본 불변·DAG·취소·부분 결과·저장 실패·원본 pin·동시 탭·계정 전환.
+- 기존 StudioGenerativePage 테스트: 세 작업영역 키보드 탐색·선택·지연 로드·레이어/영상 상태 유지.
+- pnpm harness:verify 및 변경 파일 lint·Secretlint·타입 검사.
+- 데스크톱 1440×900, 모바일 375×812: 가로 넘침, 깨진 이미지, 겹침, 키보드, 조작 영역, 대비, 콘솔·네트워크 오류.
+- 실제 사용 가능한 모델을 통한 별도 수동 생성 검증. 공급자 키가 없거나 비용이 허용되지 않으면 기능이 준비된 것으로 표시하지 않음.
+- 운영 반영은 녹색 필수 CI, 정확한 main SHA, 빌드 메타데이터, 배포 후 스모크를 모두 만족한 뒤에만 기록.
+
+## 6. 검증 실행 환경과 재실행
+
+- 전용 테스트는 `scripts/ci-required-vitest-targets.txt`에 포함했다. 창작 작업실 디렉터리와 기존 생성 페이지 테스트를 필수 core 회귀 검사에서 함께 실행한다.
+- `.github/workflows/creative-workspace.yml`은 같은 테스트와 실제 생성 경로 브라우저 검사를 별도로 실행하고 결과 JSON·스크린샷을 artifact로 올린다. 검사 실패를 성공으로 처리하지 않는다.
+- `scripts/creative-workspace-browser.mjs`는 기존 Vite 앱과 명시적인 guest 오프라인 fixture를 사용한다. 실제 Canvas 픽셀, OPFS 저장·재로드, 보드·레시피를 검사하고 외부 AI 실행 요청은 차단한다. backend 미가용 오류도 숨기지 않는다.
+- 로컬에서 Vite 서버는 기동했으나 Chromium wrapper의 대상 실행 파일이 없었다. Playwright 1.65.2가 요구한 headless shell의 공식 다운로드도 HTTP 403으로 차단됐다. 실제 화면·상호작용·스크린샷 검증은 이 실행에서 완료되지 않았다.
+- 전체 번들 검사는 빌드된 `dist/.vite/manifest.json`이 필요하다. 진입 그래프 정적 검사를 전체 빌드·번들 검사 통과와 혼동하지 않는다.
+
+저장소 루트에서 잠금파일 기준 의존성과 Playwright Chromium을 준비한 뒤 실행한다. 공급자 키 없이 로컬 편집·저장 경로를 검사하며 운영 데이터는 사용하지 않는다.
+
+```bash
+pnpm exec vitest run apps/web/src/domains/creator/generative/creative-workspace apps/web/src/domains/creator/generative/StudioGenerativePage.test.tsx apps/web/src/domains/creator/generative/StudioGenerativePage.export.test.tsx --maxWorkers=2
+pnpm harness:verify
+pnpm exec playwright install chromium --only-shell
+node scripts/creative-workspace-browser.mjs
+```
+
+보고서의 `functionalPass`는 로컬 상호작용 범위이고, `strictErrorsZero`와 화면·접근성 항목까지 통과해야 스크립트가 전체 PASS를 반환한다. 이 결과만으로 공급자 실호출·운영 배포를 주장하지 않는다.
+
+## 7. 공식 조사 근거
+
+- [전체 Firefly 도움말](https://helpx.adobe.com/firefly/web.html)
+- [워크스페이스 구성](https://helpx.adobe.com/firefly/web/get-started/access-the-app/firefly-workspace-overview.html)
+- [통합 생성·편집](https://helpx.adobe.com/firefly/web/unified-generation-and-editing-experience/generate-and-edit-content.html)
+- [이미지 생성](https://helpx.adobe.com/firefly/web/work-with-images/generate-images/generate-images-from-text-descriptions.html)
+- [텍스트 이미지 편집](https://helpx.adobe.com/firefly/web/work-with-images/edit-images/edit-an-image-using-text.html)
+- [Markup](https://helpx.adobe.com/firefly/web/work-with-images/edit-images/use-ai-markup.html)
+- [Restyle](https://helpx.adobe.com/firefly/web/work-with-images/edit-images/restyle-images.html)
+- [벡터 생성](https://helpx.adobe.com/firefly/web/generate-vectors/text-to-vector/generate-vectors-using-text-prompts.html)
+- [영상 생성](https://helpx.adobe.com/firefly/web/work-with-audio-and-video/work-with-video/generate-videos-using-text-prompts.html)
+- [음성 생성](https://helpx.adobe.com/firefly/web/work-with-audio-and-video/work-with-audio/generate-speech-from-text.html)
+- [음악 생성](https://helpx.adobe.com/firefly/web/work-with-audio-and-video/work-with-audio/generate-music.html)
+- [Boards](https://helpx.adobe.com/firefly/web/create-mood-boards/firefly-boards/about-firefly-boards.html)
+- [Timeline](https://helpx.adobe.com/firefly/web/firefly-video-editor/about-firefly-video-editor/about-firefly-video-editor.html)
+- [Graph](https://helpx.adobe.com/firefly/web/firefly-graph/firefly-graph-overview.html)
+- [AI Assistant](https://helpx.adobe.com/firefly/web/firefly-ai-assistant/firefly-ai-assistant-overview.html)
+- [Creative Production](https://helpx.adobe.com/firefly/web/work-with-enterprise-features/creative-production/creative-production-overview.html)
+- [공식 이미지 API·인증](https://developer.adobe.com/firefly-services/docs/firefly-api/getting-started/)
+- [비동기 생성 API](https://developer.adobe.com/firefly-services/docs/firefly-api/guides/how-tos/using-async-apis)
+- [공식 기술 제한](https://developer.adobe.com/firefly-services/docs/firefly-api/getting-started/usage-notes/)
+- [음성·영상 API](https://developer.adobe.com/audio-video-firefly-services/)
+
+Image5 문서에는 feature guide와 migration guide 사이 입력 스키마 차이가 관찰됐다. 확정 스키마와 실호출 증거 없이 새 Adobe adapter를 넣지 않았다. Boards의 2D→3D 문서는 3D 보기·스냅샷을 설명하며 다운로드 가능한 GLB까지 검증된 것으로 확대 해석하지 않았다.
+

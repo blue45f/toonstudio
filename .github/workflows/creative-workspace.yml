@@ -1,0 +1,69 @@
+name: Creative workspace
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/creative-workspace.yml
+      - apps/web/src/domains/creator/generative/**
+      - apps/web/src/domains/creator/studio-local-database*
+      - apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts
+      - scripts/creative-workspace-browser.mjs
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: creative-workspace-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  creative-workspace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/**/*.glb
+            !/apps/web/public/**/*.vrm
+            !/apps/web/public/assets/3d/**/*.jpg
+            !/apps/web/public/assets/3d/**/*.png
+            !/apps/web/public/assets/3d/**/*.webp
+            !/apps/web/public/assets/3d/**/*.hdr
+            !/apps/web/public/assets/studio/**/*.jpg
+            !/apps/web/public/assets/studio/**/*.png
+            !/apps/web/public/assets/studio/**/*.webp
+            !/apps/web/public/assets/studio/**/*.hdr
+            !/artifacts/
+            !/docs/
+            !/tests/benchmarks/results/
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: 잠금파일 기준 웹 의존성 설치
+        run: pnpm --filter . install --frozen-lockfile --prefer-offline
+      - name: 생성·픽셀 편집·저장·보드·레시피 회귀 검사
+        run: pnpm exec vitest run apps/web/src/domains/creator/generative/creative-workspace apps/web/src/domains/creator/generative/StudioGenerativePage.test.tsx apps/web/src/domains/creator/generative/StudioGenerativePage.export.test.tsx --maxWorkers=2
+      - name: 고정된 Chromium 실행 환경 준비
+        run: pnpm exec playwright install --with-deps chromium --only-shell
+      - name: 실제 생성 경로의 데스크톱·모바일 검증
+        run: node scripts/creative-workspace-browser.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: creative-workspace-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/creative-workspace-browser
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,133 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CreativeRecipeEditor } from "./CreativeRecipeEditor";
+import type { CreativeRecipeAsset } from "./creative-recipes";
+import type { CreativeRasterOperation } from "./creative-raster";
+
+const raster = vi.hoisted(() => ({ decode: vi.fn(), apply: vi.fn(), encode: vi.fn() }));
+vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+vi.mock("./creative-raster", () => ({
+  decodeCreativeRaster: raster.decode, applyCreativeRasterOperation: raster.apply, encodeCreativeRaster: raster.encode,
+}));
+const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j+XcAAAAASUVORK5CYII=";
+function asset(id = "source-image"): CreativeRecipeAsset { return { id, name: id + ".png", dataUrl: PNG, width: 2, height: 1 }; }
+type Raster = { width: number; height: number; data: Uint8ClampedArray };
+function deferred<T>() { let resolve: (value: T) => void = () => undefined; const promise = new Promise<T>((done) => { resolve = done; }); return { promise, resolve }; }
+function addRotate() { fireEvent.click(screen.getByRole("button", { name: "단계 추가" })); }
+function run() { fireEvent.click(screen.getByRole("button", { name: "선택 이미지 실행" })); }
+function pasteTemplate(value: unknown) {
+  fireEvent.click(screen.getByText("작업 템플릿 저장·불러오기"));
+  fireEvent.change(screen.getByLabelText("템플릿 JSON"), { target: { value: JSON.stringify(value) } });
+  fireEvent.click(screen.getByRole("button", { name: "JSON 적용" }));
+}
+beforeEach(() => {
+  raster.decode.mockReset().mockResolvedValue({ width: 2, height: 1, data: new Uint8ClampedArray(8) });
+  raster.apply.mockReset().mockImplementation((source: Raster, operation: CreativeRasterOperation) => {
+    if (operation.type === "rotate") return { ...source, width: source.height, height: source.width };
+    if (operation.type === "resize") return { ...source, width: operation.width, height: operation.height };
+    return source;
+  });
+  raster.encode.mockReset().mockImplementation((source: Raster) => ({ dataUrl: PNG, width: source.width, height: source.height }));
+});
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+describe("이미지 작업 그래프 실제 화면", () => {
+  it("원본이 없으면 입력 방법을 안내하고 실행을 막는다", () => {
+    render(<CreativeRecipeEditor assets={[]} />);
+    expect(screen.getByText("이미지를 생성하거나 불러오면 여기에서 선택할 수 있어요.")).toHaveProperty("isConnected", true);
+    expect(screen.getByRole("button", { name: "선택 이미지 실행" })).toHaveProperty("disabled", true);
+    expect(raster.decode).not.toHaveBeenCalled();
+  });
+  it("회전 노드를 원본과 출력에 연결해 실제 래스터 변환 후 결과를 저장한다", async () => {
+    const original = asset(); const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<CreativeRecipeEditor assets={[original]} onSave={onSave} />);
+    addRotate();
+    expect(screen.getByRole("combobox", { name: "입력 연결 2" })).toHaveProperty("value", "source");
+    expect(screen.getByRole("combobox", { name: "입력 연결 3" })).toHaveProperty("value", "step-1");
+    run();
+    await screen.findByText("모든 이미지 작업을 마쳤어요.");
+    expect(raster.decode).toHaveBeenCalledWith(PNG);
+    expect(raster.apply).toHaveBeenCalledWith(expect.objectContaining({ width: 2, height: 1 }), { type: "rotate", direction: "clockwise" });
+    const output = screen.getByRole("region", { name: "완료한 결과" });
+    expect(within(output).getByText("output · 1 × 2")).toHaveProperty("isConnected", true);
+    fireEvent.click(within(output).getByRole("button", { name: "작업실에 저장" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ dataUrl: PNG, name: "source-image-output.png", width: 1, height: 2 }));
+    expect(original).toEqual(asset());
+  });
+  it("최대 8개 선택을 허용하고 아홉 번째는 비활성화한다", () => {
+    render(<CreativeRecipeEditor assets={Array.from({ length: 9 }, (_, i) => asset("image-" + i))} />);
+    const boxes = screen.getAllByRole("checkbox");
+    for (let index = 1; index < 8; index += 1) { const box = boxes[index]; if (!box) throw new Error("선택 fixture 누락"); fireEvent.click(box); }
+    expect(boxes[8]).toHaveProperty("disabled", true);
+    expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(8);
+  });
+  it("입력 연결에 순환을 만들면 설명을 보여 주고 실행을 차단한다", () => {
+    render(<CreativeRecipeEditor assets={[asset()]} />);
+    addRotate(); addRotate();
+    fireEvent.change(screen.getByRole("combobox", { name: "입력 연결 2" }), { target: { value: "step-2" } });
+    expect(screen.getByRole("alert")).toHaveProperty("textContent", expect.stringContaining("순환 연결"));
+    expect(screen.getByRole("button", { name: "선택 이미지 실행" })).toHaveProperty("disabled", true);
+    expect(raster.decode).not.toHaveBeenCalled();
+  });
+  it("순환·미지원 템플릿을 가져와도 기존 작업 구성을 덮어쓰지 않는다", () => {
+    render(<CreativeRecipeEditor assets={[asset()]} />);
+    pasteTemplate({ version: 1, name: "invalid", nodes: [{ id: "input", kind: "input" },
+      { id: "a", kind: "transform", input: "a", operation: { kind: "flip", axis: "horizontal" } }, { id: "out", kind: "output", input: "a" }] });
+    expect(screen.getByRole("alert")).toHaveProperty("textContent", expect.stringContaining("순환 연결"));
+    expect(screen.getByLabelText("작업 이름")).toHaveProperty("value", "이미지 작업");
+    expect(raster.decode).not.toHaveBeenCalled();
+  });
+  it("JSON 템플릿을 불러오면 지정한 연결과 변환으로 실행한다", async () => {
+    render(<CreativeRecipeEditor assets={[asset()]} />);
+    pasteTemplate({ version: 1, name: "상하 반전", nodes: [{ id: "input", kind: "input" },
+      { id: "flip", kind: "transform", input: "input", operation: { kind: "flip", axis: "vertical" } }, { id: "out", kind: "output", input: "flip" }] });
+    expect(screen.getByLabelText("작업 이름")).toHaveProperty("value", "상하 반전");
+    run(); await screen.findByText("모든 이미지 작업을 마쳤어요.");
+    expect(raster.apply).toHaveBeenCalledWith(expect.objectContaining({ width: 2, height: 1 }), { type: "flip", axis: "vertical" });
+  });
+  it("변환 중 중단은 늦게 디코딩된 이미지를 적용하지 않는다", async () => {
+    const waiting = deferred<Raster>(); raster.decode.mockReturnValueOnce(waiting.promise);
+    render(<CreativeRecipeEditor assets={[asset()]} />);
+    addRotate(); run();
+    await waitFor(() => expect(raster.decode).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("button", { name: "중단" }));
+    await act(async () => { waiting.resolve({ width: 2, height: 1, data: new Uint8ClampedArray(8) }); await waiting.promise; });
+    await screen.findByText("중단했어요. 이미 완료한 단계는 아래에서 저장할 수 있어요.");
+    expect(raster.apply).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "완료한 결과" })).toBeNull();
+  });
+  it("실행 중 원본이 사라지면 취소하여 다른 선택에 결과를 붙이지 않는다", async () => {
+    const waiting = deferred<Raster>(); raster.decode.mockReturnValueOnce(waiting.promise);
+    const view = render(<CreativeRecipeEditor assets={[asset()]} />);
+    addRotate(); run();
+    await waitFor(() => expect(raster.decode).toHaveBeenCalledOnce());
+    view.rerender(<CreativeRecipeEditor assets={[]} />);
+    await act(async () => { waiting.resolve({ width: 2, height: 1, data: new Uint8ClampedArray(8) }); await waiting.promise; });
+    await screen.findByText("중단했어요. 이미 완료한 단계는 아래에서 저장할 수 있어요.");
+    expect(raster.apply).not.toHaveBeenCalled();
+  });
+  it("메타데이터와 실제 픽셀 크기가 다르면 실패 상태와 원본 보존을 표시한다", async () => {
+    raster.decode.mockResolvedValueOnce({ width: 10, height: 10, data: new Uint8ClampedArray(400) });
+    const onSave = vi.fn();
+    render(<CreativeRecipeEditor assets={[asset()]} onSave={onSave} />);
+    addRotate(); run();
+    await screen.findByText("일부 단계가 실패했어요. 성공한 결과는 그대로 남아 있어요.");
+    expect(screen.getByText("원본 이미지의 형식·크기·이름을 확인해 주세요.")).toHaveProperty("isConnected", true);
+    expect(raster.apply).not.toHaveBeenCalled(); expect(onSave).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "완료한 결과" })).toBeNull();
+  });
+  it("저장 실패에서도 결과를 유지하여 같은 이미지를 다시 저장할 수 있다", async () => {
+    const onSave = vi.fn().mockRejectedValueOnce(new Error("quota")).mockResolvedValueOnce(undefined);
+    render(<CreativeRecipeEditor assets={[asset()]} onSave={onSave} />);
+    addRotate(); run(); await screen.findByText("모든 이미지 작업을 마쳤어요.");
+    const output = screen.getByRole("region", { name: "완료한 결과" });
+    fireEvent.click(within(output).getByRole("button", { name: "작업실에 저장" }));
+    await screen.findByText("결과를 저장하지 못했어요. 결과는 아래에 남아 있으니 다시 저장하거나 내려받으세요.");
+    expect(within(output).getByRole("img")).toHaveProperty("isConnected", true);
+    fireEvent.click(within(output).getByRole("button", { name: "작업실에 저장" }));
+    await screen.findByText("결과를 작업실에 저장했어요.");
+    expect(onSave).toHaveBeenCalledTimes(2); expect(raster.apply).toHaveBeenCalledTimes(1);
+  });
+});
+

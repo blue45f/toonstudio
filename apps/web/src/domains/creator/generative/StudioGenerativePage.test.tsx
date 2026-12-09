@@ -2,7 +2,8 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
-import { MemoryRouter } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioGenerativePage } from "./StudioGenerativePage";
@@ -13,6 +14,7 @@ import { loadWorkbenchFromLocalDb, workbenchStorageKey } from "./layered-stage-s
 
 import type { PropsWithChildren } from "react";
 import type { LayeredStageGenerationResponse } from "@toonstudio/contracts/layered-stage-pipeline";
+import type { CreativeScope } from "./creative-workspace/creative-workspace-model";
 
 const mocks = vi.hoisted(() => ({
   status: vi.fn(),
@@ -23,6 +25,9 @@ const mocks = vi.hoisted(() => ({
   actorId: null as string | null,
   layerStatus: vi.fn(),
   layerRegion: vi.fn(),
+  creativeScope: vi.fn<(scope: CreativeScope) => void>(),
+  creativeMount: vi.fn(),
+  creativeUnmount: vi.fn(),
 }));
 
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => mocks.actorId }));
@@ -60,12 +65,40 @@ vi.mock("@/shared/seo/use-document-title", () => ({
   useDocumentTitle: vi.fn(),
 }));
 
+vi.mock("./creative-workspace/StudioCreativeWorkspace", () => ({ StudioCreativeWorkspace: MockCreativeWorkspace }));
+
+function MockCreativeWorkspace({ scope }: { scope: CreativeScope }) {
+  const [prompt, setPrompt] = useState("");
+  mocks.creativeScope(scope);
+  useEffect(() => {
+    mocks.creativeMount();
+    return () => { mocks.creativeUnmount(); };
+  }, []);
+  return <section data-testid="creative-boundary">
+    <label>창작 이미지 설명<input value={prompt} onChange={(event) => setPrompt(event.target.value)} /></label>
+    <output data-testid="creative-scope">{JSON.stringify(scope)}</output>
+  </section>;
+}
+
+function NavigationProbe() {
+  const location = useLocation(); const navigate = useNavigate();
+  return <nav aria-label="테스트 주소 탐색">
+    <Link to="/studio/generate?view=creative&projectId=project-a&aspect=portrait">주소로 창작 열기</Link>
+    <Link to="/studio/generate?view=layers&projectId=project-a&aspect=portrait">주소로 레이어 열기</Link>
+    <Link to="/studio/generate?view=creative&projectId=project-b">다음 프로젝트 열기</Link>
+    <button type="button" onClick={() => navigate(-1)}>이전 주소</button>
+    <output data-testid="page-location">{location.pathname + location.search}</output>
+  </nav>;
+}
+function PageHost({ initialEntry }: { initialEntry: string }) {
+  return <MemoryRouter initialEntries={[initialEntry]}><NavigationProbe /><StudioGenerativePage /></MemoryRouter>;
+}
+function renderRoutedPage(initialEntry: string) {
+  const result = render(<PageHost initialEntry={initialEntry} />);
+  return { ...result, refresh: () => result.rerender(<PageHost initialEntry={initialEntry} />) };
+}
 function renderPage(workspace: "media" | "layers" = "media") {
-  const result = render(
-    <MemoryRouter initialEntries={["/studio/generate"]}>
-      <StudioGenerativePage />
-    </MemoryRouter>,
-  );
+  const result = renderRoutedPage("/studio/generate");
   if (workspace === "media") fireEvent.click(screen.getByRole("tab", { name: "이미지로 만들기" }));
   return result;
 }
@@ -101,7 +134,69 @@ afterEach(() => {
 });
 
 describe("StudioGenerativePage", () => {
-  it("다른 탭에서도 원고 저장 실패를 알리고 복귀·재시도 성공 후 경고를 지운다", async () => {
+  it("기존 첫 화면을 유지하고 세 번째 탭을 방문할 때 창작 작업실을 처음 마운트한다", async () => {
+    mocks.status.mockResolvedValue({ configured: false, capabilities: [] });
+    renderPage("layers");
+    const tabs = within(screen.getByRole("tablist", { name: "만들기 방식" })).getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["레이어 작화", "이미지로 만들기", "창작 작업실"]);
+    expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByTestId("creative-boundary")).toBeNull();
+    expect(mocks.creativeMount).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("tab", { name: "창작 작업실" }));
+    await screen.findByRole("textbox", { name: "창작 이미지 설명" });
+    expect(mocks.creativeMount).toHaveBeenCalledOnce();
+    expect(mocks.creativeScope).toHaveBeenLastCalledWith({ ownerId: "local", projectId: "local" });
+    expect(screen.queryByRole("form", { name: "입력 준비" })).toBeNull();
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.layerRegion).not.toHaveBeenCalled();
+  });
+
+  it("외부 URL로 들어온 창작 입력을 탭 이동과 이전 주소 탐색 뒤에도 유지한다", async () => {
+    mocks.actorId = "actor-a";
+    mocks.status.mockResolvedValue({ configured: false, capabilities: [] });
+    renderRoutedPage("/studio/generate?view=layers&projectId=project-a&aspect=portrait");
+    fireEvent.click(screen.getByRole("link", { name: "주소로 창작 열기" }));
+    const prompt = await screen.findByRole("textbox", { name: "창작 이미지 설명" });
+    fireEvent.change(prompt, { target: { value: "달빛 아래 골목의 수채화" } });
+    fireEvent.click(screen.getByRole("tab", { name: "이미지로 만들기" }));
+    expect(screen.queryByRole("textbox", { name: "창작 이미지 설명" })).toBeNull();
+    expect(mocks.creativeUnmount).not.toHaveBeenCalled();
+    const location = new URL(screen.getByTestId("page-location").textContent ?? "", "https://toonstudio.test");
+    expect(location.searchParams.get("view")).toBe("media");
+    expect(location.searchParams.get("projectId")).toBe("project-a");
+    expect(location.searchParams.get("aspect")).toBe("portrait");
+    fireEvent.click(screen.getByRole("tab", { name: "창작 작업실" }));
+    expect(screen.getByRole("textbox", { name: "창작 이미지 설명" })).toBe(prompt);
+    fireEvent.click(screen.getByRole("link", { name: "주소로 레이어 열기" }));
+    expect(screen.getByRole("tab", { name: "레이어 작화" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "이전 주소" }));
+    expect(await screen.findByRole("textbox", { name: "창작 이미지 설명" })).toBe(prompt);
+    expect(prompt).toHaveProperty("value", "달빛 아래 골목의 수채화");
+    expect(mocks.creativeMount).toHaveBeenCalledOnce();
+    expect(mocks.creativeUnmount).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["projectId=project-a", "project-a"],
+    ["id=legacy-project&projectId=ignored-project", "legacy-project"],
+    ["", "local"],
+  ])("창작 URL %s의 프로젝트와 현재 계정을 작업실 저장 경계로 전달한다", async (query, expectedProject) => {
+    mocks.actorId = "actor-a";
+    mocks.status.mockResolvedValue({ configured: false, capabilities: [] });
+    const result = renderRoutedPage("/studio/generate?view=creative&mode=image-to-3d&aspect=portrait&" + query);
+    await screen.findByRole("textbox", { name: "창작 이미지 설명" });
+    expect(screen.getByRole("tab", { name: "창작 작업실" }).getAttribute("aria-selected")).toBe("true");
+    expect(mocks.creativeScope).toHaveBeenLastCalledWith({ ownerId: "actor-a", projectId: expectedProject });
+    fireEvent.click(screen.getByRole("link", { name: "다음 프로젝트 열기" }));
+    expect(mocks.creativeScope).toHaveBeenLastCalledWith({ ownerId: "actor-a", projectId: "project-b" });
+    mocks.actorId = "actor-b"; result.refresh();
+    expect(mocks.creativeScope).toHaveBeenLastCalledWith({ ownerId: "actor-b", projectId: "project-b" });
+    mocks.actorId = null; result.refresh();
+    expect(mocks.creativeScope).toHaveBeenLastCalledWith({ ownerId: "local", projectId: "project-b" });
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it.each(["이미지로 만들기", "창작 작업실"])("%s에서도 원고 저장 실패를 알리고 복귀·재시도 성공 후 경고를 지운다", async (otherWorkspace) => {
     mocks.status.mockResolvedValue({ configured: false, capabilities: [] });
     renderPage("layers");
     await waitFor(() => expect(screen.getByRole("status", { name: "원고 저장 상태" }).textContent).toContain("자동 저장됨"));
@@ -112,7 +207,7 @@ describe("StudioGenerativePage", () => {
     const failedCommit = Promise.withResolvers<boolean>();
     deviceCompareAndSet.mockImplementationOnce(() => failedCommit.promise);
     fireEvent.click(screen.getByRole("button", { name: "새 레이어" }));
-    fireEvent.click(screen.getByRole("tab", { name: "이미지로 만들기" }));
+    fireEvent.click(screen.getByRole("tab", { name: otherWorkspace }));
     expect(screen.getByTestId("layered-workspace-activity").getAttribute("role")).toBe("status");
     expect(within(screen.getByTestId("layered-workspace-activity")).getByText("레이어 원고 저장 중")).toBeTruthy();
     await waitFor(() => expect(deviceCompareAndSet).toHaveBeenCalledTimes(initialWrites + 1));
@@ -138,7 +233,7 @@ describe("StudioGenerativePage", () => {
     await act(async () => retryCommit.resolve());
     await waitFor(() => expect(screen.getByRole("status", { name: "원고 저장 상태" }).textContent).toContain("자동 저장됨"));
     expect((await loadWorkbenchFromLocalDb(null))?.layers).toHaveLength(5);
-    fireEvent.click(screen.getByRole("tab", { name: "이미지로 만들기" }));
+    fireEvent.click(screen.getByRole("tab", { name: otherWorkspace }));
     expect(screen.queryByTestId("layered-workspace-activity")).toBeNull();
     expect(mocks.layerRegion).not.toHaveBeenCalled();
   });
@@ -173,10 +268,15 @@ describe("StudioGenerativePage", () => {
     renderPage("layers");
     const layers = screen.getByRole("tab", { name: "레이어 작화" });
     const media = screen.getByRole("tab", { name: "이미지로 만들기" });
+    const creative = screen.getByRole("tab", { name: "창작 작업실" });
     expect(layers.getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByRole("form", { name: "입력 준비" })).toBeNull();
     layers.focus();
     fireEvent.keyDown(layers, { key: "End" });
+    expect(document.activeElement).toBe(creative);
+    expect(creative.getAttribute("aria-selected")).toBe("true");
+    await screen.findByRole("textbox", { name: "창작 이미지 설명" });
+    fireEvent.keyDown(creative, { key: "ArrowLeft" });
     expect(document.activeElement).toBe(media);
     expect(media.getAttribute("aria-selected")).toBe("true");
     await screen.findByRole("heading", { name: /추론 서버 준비됨/u });
@@ -184,6 +284,8 @@ describe("StudioGenerativePage", () => {
     fireEvent.change(prompt, { target: { value: "밤하늘을 향해 천천히 움직이는 카메라" } });
     fireEvent.keyDown(media, { key: "Home" });
     expect(document.activeElement).toBe(layers);
+    fireEvent.keyDown(layers, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(creative);
     fireEvent.click(media);
     expect(screen.getByRole("textbox", { name: "연출·표현 설명" })).toBe(prompt);
     expect((prompt as HTMLTextAreaElement).value).toBe("밤하늘을 향해 천천히 움직이는 카메라");
@@ -231,6 +333,12 @@ describe("StudioGenerativePage", () => {
     expect(await screen.findByText("GPU 작업 대기")).toBeTruthy();
     const steps = screen.getByRole("list", { name: "생성 진행 단계" });
     expect(within(steps).getAllByRole("listitem")[1]?.getAttribute("aria-current")).toBe("step");
+    fireEvent.click(screen.getByRole("tab", { name: "창작 작업실" }));
+    await screen.findByRole("textbox", { name: "창작 이미지 설명" });
+    expect(screen.queryByRole("list", { name: "생성 진행 단계" })).toBeNull();
+    expect(screen.getByRole("button", { name: "생성 작업 보기" }).closest('[role="status"]')?.textContent).toContain("GPU 작업 대기");
+    fireEvent.click(screen.getByRole("button", { name: "생성 작업 보기" }));
+    expect(screen.getByRole("list", { name: "생성 진행 단계" })).toBe(steps);
     fireEvent.click(screen.getByRole("tab", { name: "레이어 작화" }));
     expect(screen.queryByRole("list", { name: "생성 진행 단계" })).toBeNull();
     expect(screen.getByRole("button", { name: "생성 작업 보기" }).closest('[role="status"]')?.textContent).toContain("GPU 작업 대기");

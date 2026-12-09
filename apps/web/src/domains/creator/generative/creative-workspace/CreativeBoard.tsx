@@ -1,0 +1,141 @@
+import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { AlignCenter, AlignLeft, AlignStartVertical, ArrowDown, ArrowUp, Circle, Frame, MessageSquare, Plus, Square, StickyNote, Trash2 } from "lucide-react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { alignCreativeItems, createCreativeBoardItem, type CreativeBoardItem, type CreativeWorkspace } from "./creative-workspace-model";
+
+const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
+const INPUT = "min-h-11 w-full min-w-0 rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg";
+interface Props { value: CreativeWorkspace; busy: boolean; onChange: (next: CreativeWorkspace) => Promise<void> }
+export function CreativeBoard({ value, busy, onChange }: Props) {
+  const bt = useBilingual("CreativeBoard"); const formId = useId();
+  const viewport = useRef<HTMLDivElement>(null); const [viewportWidth, setViewportWidth] = useState(640); const [zoom, setZoom] = useState(1);
+  const [selection, setSelection] = useState<string[]>([]); const [commentDrafts, setCommentDrafts] = useState<ReadonlyMap<string, string>>(() => new Map()); const [error, setError] = useState("");
+  const [drag, setDrag] = useState<{ id: string; startX: number; startY: number; x: number; y: number; dx: number; dy: number } | null>(null);
+  const dragRef = useRef(drag);
+  function trackDrag(next: typeof drag) { dragRef.current = next; setDrag(next); }
+  const scale = Math.min(1, viewportWidth / 1200) * zoom;
+  const selected = value.items.find((item) => selection.includes(item.id));
+  const comment = selected ? commentDrafts.get(selected.id) ?? "" : "";
+  useEffect(() => {
+    const element = viewport.current; if (!element) return;
+    const measure = () => setViewportWidth(Math.max(240, element.clientWidth));
+    measure(); const observer = new ResizeObserver(measure); observer.observe(element); return () => observer.disconnect();
+  }, []);
+  async function commit(next: CreativeWorkspace) {
+    setError(""); try { await onChange(next); return true; } catch (cause) { setError(cause instanceof Error ? cause.message : bt("보드를 저장하지 못했어요.", "The board could not be saved.")); return false; }
+  }
+  async function update(item: CreativeBoardItem, patch: Partial<CreativeBoardItem>) {
+    const next = { ...item, ...patch };
+    next.width = Math.max(44, Math.min(1200, next.width)); next.height = Math.max(44, Math.min(800, next.height));
+    next.x = Math.max(0, Math.min(1200 - next.width, next.x)); next.y = Math.max(0, Math.min(800 - next.height, next.y));
+    return commit({ ...value, items: value.items.map((current) => current.id === item.id ? next : current) });
+  }
+  function add(kind: CreativeBoardItem["kind"]) {
+    const item = createCreativeBoardItem(kind); setSelection([item.id]); void commit({ ...value, items: [...value.items, item] });
+  }
+  function startDrag(event: PointerEvent<HTMLDivElement>, item: CreativeBoardItem) {
+    if (busy || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId); setSelection([item.id]);
+    trackDrag({ id: item.id, startX: event.clientX, startY: event.clientY, x: item.x, y: item.y, dx: 0, dy: 0 });
+  }
+  function moveDrag(event: PointerEvent<HTMLDivElement>, item: CreativeBoardItem) {
+    const current = dragRef.current; if (!current || current.id !== item.id) return;
+    trackDrag({ ...current, dx: Math.max(-current.x, Math.min(1200 - item.width - current.x, (event.clientX - current.startX) / scale)),
+      dy: Math.max(-current.y, Math.min(800 - item.height - current.y, (event.clientY - current.startY) / scale)) });
+  }
+  function finishDrag(item: CreativeBoardItem) {
+    const current = dragRef.current; trackDrag(null);
+    if (current?.id === item.id && (current.dx || current.dy)) update(item, { x: current.x + current.dx, y: current.y + current.dy });
+  }
+  function order(front: boolean) {
+    const chosen = value.items.filter((item) => selection.includes(item.id)); const others = value.items.filter((item) => !selection.includes(item.id));
+    void commit({ ...value, items: front ? [...others, ...chosen] : [...chosen, ...others] });
+  }
+  return <section aria-label={bt("창작 보드", "Creative board")} className="min-w-0 space-y-4 break-keep">
+    <div className="flex flex-wrap gap-2">
+      <button className={BUTTON} disabled={busy} onClick={() => add("note")}><StickyNote size={16} aria-hidden="true" />{bt("메모", "Note")}</button>
+      <button className={BUTTON} disabled={busy} onClick={() => add("rectangle")}><Square size={16} aria-hidden="true" />{bt("사각형", "Rectangle")}</button>
+      <button className={BUTTON} disabled={busy} onClick={() => add("ellipse")}><Circle size={16} aria-hidden="true" />{bt("원", "Ellipse")}</button>
+      <button className={BUTTON} disabled={busy} onClick={() => add("frame")}><Frame size={16} aria-hidden="true" />{bt("아트보드", "Artboard")}</button>
+      <label className="flex min-h-11 items-center gap-2 text-sm text-fg" htmlFor={formId + "-zoom"}>{bt("확대", "Zoom")}
+        <select id={formId + "-zoom"} className={INPUT} value={zoom} onChange={(event) => setZoom(Number(event.target.value))}><option value={1}>{bt("화면 맞춤", "Fit")}</option><option value={1.5}>150%</option><option value={2}>200%</option></select>
+      </label>
+    </div>
+    {error ? <p role="alert" className="rounded-xl bg-bad/10 p-3 text-sm text-fg">{error}</p> : null}
+    <div ref={viewport} className="max-w-full overflow-auto rounded-2xl border border-line bg-panel">
+      <div style={{ width: 1200 * scale, height: 800 * scale, position: "relative" }}>
+        <div aria-hidden="true" style={{ width: 1200, height: 800, transform: "scale(" + scale + ")", transformOrigin: "top left", position: "relative",
+          backgroundImage: "radial-gradient(#94a3b8 1px, transparent 1px)", backgroundSize: "24px 24px" }}>
+          {value.items.map((item) => {
+            const asset = value.assets.find((candidate) => candidate.id === item.assetId); const offset = drag?.id === item.id ? drag : null;
+            return <div key={item.id} data-board-item={item.id} onPointerDown={(event) => startDrag(event, item)} onPointerMove={(event) => moveDrag(event, item)}
+              onPointerUp={() => finishDrag(item)} onPointerCancel={() => trackDrag(null)}
+              style={{ position: "absolute", left: item.x + (offset?.dx ?? 0), top: item.y + (offset?.dy ?? 0), width: item.width, height: item.height,
+                touchAction: "none", userSelect: "none", cursor: busy ? "wait" : "move", overflow: "hidden",
+                background: item.kind === "image" ? "#ffffff" : item.kind === "frame" ? "transparent" : item.color,
+                color: "#111827", borderRadius: item.kind === "ellipse" ? "50%" : 8,
+                border: item.kind === "frame" ? "3px dashed " + item.color : "1px solid #64748b",
+                outline: selection.includes(item.id) ? "4px solid #2563eb" : undefined }}>
+              {asset ? <img alt="" src={asset.dataUrl} draggable={false} className="h-full w-full object-contain" /> : <p className="whitespace-pre-wrap break-words p-4 text-base font-semibold">{item.text}</p>}
+            </div>;
+          })}
+        </div>
+      </div>
+    </div>
+    <p className="text-xs leading-5 text-fg-2">{bt("이미지를 결과 보관함에서 추가하세요. 드래그 또는 항목 선택 후 방향키로 이동할 수 있어요. Shift를 누르면 여러 항목을 선택해요.", "Add images from the result library. Drag items, or select one below and use arrow keys. Hold Shift to select multiple items.")}</p>
+    <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-2">
+        <h3 className="font-semibold text-fg">{bt("항목", "Items")}</h3>
+        <div className="flex flex-wrap gap-2">
+          <button className={BUTTON} disabled={busy || selection.length < 2} onClick={() => void commit({ ...value, items: alignCreativeItems(value.items, selection, "left") })}><AlignLeft size={16} />{bt("왼쪽", "Left")}</button>
+          <button className={BUTTON} disabled={busy || selection.length < 2} onClick={() => void commit({ ...value, items: alignCreativeItems(value.items, selection, "top") })}><AlignStartVertical size={16} />{bt("위쪽", "Top")}</button>
+          <button className={BUTTON} disabled={busy || selection.length < 2} onClick={() => void commit({ ...value, items: alignCreativeItems(value.items, selection, "center") })}><AlignCenter size={16} />{bt("가운데", "Center")}</button>
+          <button className={BUTTON} disabled={busy || !selection.length} onClick={() => order(true)}><ArrowUp size={16} />{bt("맨 앞", "Front")}</button>
+          <button className={BUTTON} disabled={busy || !selection.length} onClick={() => order(false)}><ArrowDown size={16} />{bt("맨 뒤", "Back")}</button>
+          <button className={BUTTON} disabled={busy || !selection.length} onClick={() => void commit({ ...value, items: value.items.filter((item) => !selection.includes(item.id)) })}><Trash2 size={16} />{bt("보드에서 빼기", "Remove from board")}</button>
+        </div>
+        <ul className="grid max-h-72 gap-2 overflow-y-auto">
+          {value.items.map((item) => <li key={item.id}><button type="button" aria-pressed={selection.includes(item.id)} disabled={busy}
+            className={BUTTON + " w-full justify-start break-words text-left"} onClick={(event) => setSelection(event.shiftKey ? selection.includes(item.id) ? selection.filter((id) => id !== item.id) : [...selection, item.id] : [item.id])}
+            onKeyDown={(event) => {
+              if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+              event.preventDefault(); const step = event.shiftKey ? 10 : 1;
+              update(item, { x: item.x + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0), y: item.y + (event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0) });
+            }}>{item.text || bt("도형", "Shape")}{item.comments.length ? " · " + item.comments.length : ""}</button></li>)}
+        </ul>
+        {!value.items.length ? <p className="rounded-xl border border-dashed border-line p-5 text-sm text-fg-2">{bt("메모와 이미지를 모아 첫 보드를 만들어 보세요.", "Collect notes and images to start your board.")}</p> : null}
+      </div>
+      {selected ? <div className="min-w-0 space-y-3 rounded-2xl border border-line bg-card p-4">
+        <label className="grid gap-1 text-sm text-fg" htmlFor={formId + "-text"}>{bt("내용", "Content")}
+          <textarea key={selected.id + selected.text} id={formId + "-text"} className={INPUT} rows={3} defaultValue={selected.text} maxLength={2000} disabled={busy}
+            onBlur={(event) => { if (event.target.value !== selected.text) update(selected, { text: event.target.value }); }} />
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          {(["x", "y", "width", "height"] as const).map((field) => <label className="grid gap-1 text-xs text-fg-2" key={field} htmlFor={formId + "-" + field}>{field === "width" ? bt("너비", "Width") : field === "height" ? bt("높이", "Height") : field.toUpperCase()}
+            <input id={formId + "-" + field} key={selected.id + field + selected[field]} className={INPUT} type="number" min={field === "x" || field === "y" ? 0 : 44} max={field === "x" || field === "width" ? 1200 : 800}
+              defaultValue={Math.round(selected[field])} disabled={busy} onBlur={(event) => { const number = Number(event.target.value); if (Number.isFinite(number) && number !== selected[field]) update(selected, { [field]: number }); }} />
+          </label>)}
+        </div>
+        <label className="flex min-h-11 items-center gap-3 text-sm text-fg" htmlFor={formId + "-color"}>{bt("색", "Color")}<input className="h-11 w-16" id={formId + "-color"} type="color" value={selected.color} disabled={busy} onChange={(event) => update(selected, { color: event.target.value })} /></label>
+        <h4 className="flex items-center gap-2 text-sm font-semibold text-fg"><MessageSquare size={16} aria-hidden="true" />{bt("로컬 메모", "Local comments")}</h4>
+        <ul className="max-h-40 space-y-2 overflow-y-auto text-sm text-fg-2">{selected.comments.map((entry) => <li className="whitespace-pre-wrap break-words" key={entry.id}>{entry.text}</li>)}</ul>
+        <form className="flex min-w-0 gap-2" onSubmit={(event) => {
+          event.preventDefault(); if (!comment.trim() || busy) return;
+          const submitted = comment; const submittedId = selected.id;
+          void update(selected, { comments: [...selected.comments, { id: crypto.randomUUID(), text: submitted.trim(), createdAt: new Date().toISOString() }] }).then((saved) => {
+            if (saved) setCommentDrafts((current) => {
+              if (current.get(submittedId) !== submitted) return current;
+              const next = new Map(current); next.delete(submittedId); return next;
+            });
+          });
+        }}>
+          <input className={INPUT} value={comment} maxLength={1000} aria-label={bt("메모 작성", "Write a comment")} onChange={(event) => {
+            const next = event.target.value; setCommentDrafts((current) => new Map(current).set(selected.id, next));
+          }} />
+          <button className={BUTTON} disabled={busy || !comment.trim() || selected.comments.length >= 40} aria-label={bt("메모 추가", "Add comment")}><Plus size={18} /></button>
+        </form>
+      </div> : null}
+    </div>
+  </section>;
+}
+
