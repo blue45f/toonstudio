@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "./typecheck-shards-worker-memory.test.mjs";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -13,7 +14,6 @@ import {
   clampHeapToFreeMemory,
   collectChangedTypecheckTargets,
   computeTypecheckShardsCacheKey,
-  createPersistentWorkerPool,
   extractReusableCheckpoint,
   isTypecheckShardsCacheInputPath,
   mergeDiagnostics,
@@ -22,13 +22,9 @@ import {
   partitionFiles,
   resolveAdaptiveTypecheckLimits,
   resolveRuntimeExecutionBudget,
-  resolveWorkerConcurrency,
-  resolveWorkerRecycleThresholds,
   verifyInShards,
-  verifyInShardsAsync,
 } from "./typecheck-shards.mjs";
 import {
-  createPersistentWorkerSession,
   loadFullProgram,
   runWorker,
   serializeDiagnostic,
@@ -884,218 +880,4 @@ test("로컬 --changed-only는 변경 파일과 전이 의존성만 스코프 �
   } finally {
     context.dispose();
   }
-});
-
-test("영속 워커 세션은 프로그램당 loadFullProgram을 1회만 호출해 다중 샤드를 재사용 검사한다", async () => {
-  const context = fixture({
-    "entry.ts": 'import { a } from "./a"; import { b } from "./b"; export const sum: number = a + b;',
-    "a.ts": 'export const a: number = "bad-a";',
-    "b.ts": 'export const b: number = "bad-b";',
-  }, { skipLibCheck: true });
-  try {
-    let loadCalls = 0;
-    const session = createPersistentWorkerSession({
-      loadProgram(project, cwd) {
-        loadCalls += 1;
-        return loadFullProgram(project, cwd);
-      },
-    });
-    const preflight = session.runJob({ project: context.project, cwd: context.root, phase: "inventory-preflight" });
-    assert.equal(loadCalls, 1);
-    assert.equal(preflight.reusedProgram, false);
-    assert.equal(preflight.semanticAllowed, true);
-
-    const shardA = session.runJob({
-      project: context.project,
-      cwd: context.root,
-      phase: "semantic",
-      fingerprint: preflight.fingerprint,
-      files: [join(context.root, "a.ts")],
-    });
-    const shardB = session.runJob({
-      project: context.project,
-      cwd: context.root,
-      phase: "semantic",
-      fingerprint: preflight.fingerprint,
-      files: [join(context.root, "b.ts")],
-    });
-    assert.equal(loadCalls, 1);
-    assert.equal(shardA.reusedProgram, true);
-    assert.equal(shardB.reusedProgram, true);
-    assert.ok(shardA.diagnostics.some((item) => item.file === join(context.root, "a.ts") && item.code === 2322));
-    assert.ok(shardB.diagnostics.some((item) => item.file === join(context.root, "b.ts") && item.code === 2322));
-
-    // 실제 stdio 영속 프로세스 풀을 통해 다중 샤드를 검사해도 1개 워커로 완료·verify-snapshot을 통과한다.
-    let spawned = 0;
-    const pool = createPersistentWorkerPool({ project: context.project, heapMb: 1024, maxBytes: 40 }, context.root, {
-      // This fixture checks reuse; the separate recycling test owns memory pressure.
-      recycleThresholds: null,
-      spawnClient: () => {
-        spawned += 1;
-        return {
-          jobsCompleted: 0,
-          async run(job) { return session.runJob({ project: context.project, cwd: context.root, ...job }); },
-          async close() {},
-          async kill() {},
-        };
-      },
-    });
-    try {
-      const report = await verifyInShardsAsync(
-        { project: context.project, heapMb: 1024, maxBytes: 40, fastPhases: true },
-        (job) => pool.run(job),
-      );
-      assert.equal(spawned, 1);
-      assert.equal(loadCalls, 1);
-      assert.equal(report.complete, true);
-      assert.equal(report.diagnostics.filter((d) => d.code === 2322).length, 2);
-      assert.equal(report.phases.finalSnapshot?.fastVerified, true);
-    } finally {
-      await pool.closeAll();
-    }
-  } finally {
-    context.dispose();
-  }
-});
-
-test("영속 워커 풀은 RSS·heapUsed 임계치 초과 시에만 워커를 재활용하고, 재사용 워커 OOM·크래시 시 단일 샤드 재시도 및 bisect로 진단을 0건도 누락하지 않는다", async () => {
-  const GiB = 1024 ** 3;
-  const MiB = 1024 ** 2;
-  const thresholds = resolveWorkerRecycleThresholds({ heapMb: 10240, safeFreeCapMb: 10000 });
-  assert.equal(thresholds.maxRssBytes, Math.floor(Math.min(10240 * 0.9, 10000 * 0.95) * MiB));
-  assert.equal(thresholds.maxHeapUsedBytes, Math.floor(10240 * 0.78 * MiB));
-
-  // 1) RSS/heapUsed 임계치 초과 시 다음 샤드 전 깔끔하게 새 워커로 교체된다.
-  let spawns = 0;
-  let closes = 0;
-  const pool = createPersistentWorkerPool({ project: "/repo/tsconfig.json", heapMb: 10240 }, "/tmp", {
-    recycleThresholds: { maxRssBytes: 100, maxHeapUsedBytes: 80 },
-    spawnClient: () => {
-      spawns += 1;
-      const clientId = spawns;
-      return {
-        jobsCompleted: 0,
-        async run(job) {
-          return {
-            fingerprint: "fp",
-            checked: job.files ?? [],
-            diagnostics: [],
-            elapsedMs: 1,
-            peakRssBytes: 1,
-            memoryUsage: clientId === 1 ? { rss: 150, heapUsed: 40 } : { rss: 50, heapUsed: 40 },
-          };
-        },
-        async close() { closes += 1; },
-        async kill() {},
-      };
-    },
-  });
-  await pool.run({ phase: "semantic", fingerprint: "fp", files: ["a.ts"] });
-  assert.equal(spawns, 1);
-  assert.equal(closes, 1);
-  await pool.run({ phase: "semantic", fingerprint: "fp", files: ["b.ts"] });
-  assert.equal(spawns, 2);
-  await pool.run({ phase: "semantic", fingerprint: "fp", files: ["c.ts"] });
-  assert.equal(spawns, 2);
-  await pool.closeAll();
-
-  // 2) 재사용 워커가 OOM 크래시 → 단일 샤드 재시도에서도 OOM이면 bisect로 분할해 진단을 100% 수집한다.
-  const identity = {
-    version: "fixture",
-    options: {},
-    files: ["a.ts", "b.ts", "c.ts"].map((path) => ({ path, bytes: 10 })),
-  };
-  let singleShotCalls = 0;
-  const diagA = { code: 2322, category: 1, message: "err-a", file: "a.ts" };
-  const diagB = { code: 2304, category: 1, message: "err-b", file: "b.ts" };
-  const diagC = { code: 2578, category: 1, message: "err-c", file: "c.ts" };
-  const byFile = { "a.ts": diagA, "b.ts": diagB, "c.ts": diagC };
-
-  const fallbackPool = createPersistentWorkerPool({ project: "/repo/tsconfig.json", heapMb: 4096 }, "/tmp", {
-    spawnClient: () => {
-      return {
-        jobsCompleted: 0,
-        async run(job) {
-          if (job.phase === "inventory-preflight") {
-            return { identity, fingerprint: "fp", semanticAllowed: true, diagnostics: [], elapsedMs: 1, peakRssBytes: 1 };
-          }
-          if (job.phase === "verify-snapshot") {
-            return { matched: true, identity, fingerprint: "fp", elapsedMs: 1, peakRssBytes: 1 };
-          }
-          if (job.files.length > 1) {
-            return { failed: true, memoryFailure: true, exit: 134, signal: null, message: "heap out of memory" };
-          }
-          return {
-            fingerprint: "fp",
-            checked: job.files,
-            diagnostics: job.files.map((f) => byFile[f]),
-            elapsedMs: 1,
-            peakRssBytes: 1,
-            memoryUsage: { rss: 10, heapUsed: 10 },
-          };
-        },
-        async close() {},
-        async kill() {},
-      };
-    },
-    runSingleShot: (job) => {
-      singleShotCalls += 1;
-      if (job.files.length > 1) {
-        return { failed: true, memoryFailure: true, exit: 137, signal: null, message: "oom" };
-      }
-      return { fingerprint: "fp", checked: job.files, diagnostics: job.files.map((f) => byFile[f]), elapsedMs: 1, peakRssBytes: 1 };
-    },
-  });
-
-  try {
-    const report = await verifyInShardsAsync(
-      { project: "/repo/tsconfig.json", heapMb: 4096, maxBytes: 100, fastPhases: true },
-      (job) => fallbackPool.run(job),
-    );
-    assert.equal(report.complete, true);
-    assert.equal(singleShotCalls, 1);
-    assert.equal(report.phases.semantic.checkedFiles, 3);
-    assert.deepEqual(report.diagnostics.map((d) => d.code).sort(), [2304, 2322, 2578]);
-    assert.ok(report.workers.some((w) => w.retry === "bisect"));
-  } finally {
-    await fallbackPool.closeAll();
-  }
-
-  // 3) 10240~11263MB 클램프 구간은 8MiB로 안전 제한하고, 11264~12287MB는 16MiB를 허용하며,
-  // --worker-concurrency > 1은 가용 >= concurrency * 12GiB일 때만 허용한다.
-  const tightModerateClamp = clampHeapToFreeMemory(16384, 32 * MiB, 13 * GiB);
-  assert.equal(tightModerateClamp.clamped, true);
-  assert.ok(tightModerateClamp.heapMb >= 10240 && tightModerateClamp.heapMb < 11264);
-  assert.equal(tightModerateClamp.maxBytes, 8 * MiB);
-
-  const relaxedClamp = clampHeapToFreeMemory(16384, 32 * MiB, 14 * GiB);
-  assert.equal(relaxedClamp.clamped, true);
-  assert.ok(relaxedClamp.heapMb >= 11264 && relaxedClamp.heapMb < 12288);
-  assert.equal(relaxedClamp.maxBytes, 16 * MiB);
-
-  // 32GiB 단일 워커 환경에서 가용 메모리가 13.5GiB이고 NODE_OPTIONS=--max-old-space-size=16384이면
-  // V8 10GB+ 프로그램 로딩을 위해 12288MB 이상 단일 워커 힙을 허용한다.
-  const singleDenseRuntime = resolveRuntimeExecutionBudget(
-    parseArguments(["--heap-mb", "8192", "--max-source-bytes", String(12 * MiB), "--auto-tune"], {
-      totalMemoryBytes: 32 * GiB,
-      freeMemoryBytes: 13.5 * GiB,
-      isCi: false,
-      env: {},
-    }),
-    {
-      env: { NODE_OPTIONS: "--max-old-space-size=16384" },
-      totalMemoryBytes: 32 * GiB,
-      freeMemoryBytes: 13.5 * GiB,
-      isCi: false,
-    },
-  );
-  assert.ok(singleDenseRuntime.heapMb >= 12288, `expected >= 12288MB on 32G+NODE_OPTIONS, got ${singleDenseRuntime.heapMb}`);
-  assert.ok(singleDenseRuntime.maxBytes <= 12 * MiB, `expected <= 12MiB shard cap, got ${singleDenseRuntime.maxBytes}`);
-
-  assert.equal(resolveWorkerConcurrency(2, false, 32 * GiB), 1);
-  assert.equal(resolveWorkerConcurrency(2, true, 24 * GiB), 2);
-  assert.equal(resolveWorkerConcurrency(3, true, 24 * GiB), 2);
-  assert.equal(resolveWorkerConcurrency(2, true, 20 * GiB), 1);
-  assert.equal(parseArguments(["--worker-concurrency", "2"], { totalMemoryBytes: 32 * GiB, freeMemoryBytes: 24 * GiB, isCi: false, env: {} }).workerConcurrency, 2);
-  assert.equal(parseArguments(["--worker-concurrency", "2"], { totalMemoryBytes: 32 * GiB, freeMemoryBytes: 16 * GiB, isCi: false, env: {} }).workerConcurrency, 1);
 });

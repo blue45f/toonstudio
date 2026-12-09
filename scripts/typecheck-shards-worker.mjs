@@ -303,6 +303,11 @@ export function runWorker(job) {
   return { ...result, elapsedMs: Date.now() - started, peakRssBytes: process.resourceUsage().maxRSS * 1024 };
 }
 
+function exceedsMemoryThresholds(memoryUsage, thresholds) {
+  return Boolean(memoryUsage && thresholds
+    && (memoryUsage.rss > thresholds.maxRssBytes || memoryUsage.heapUsed > thresholds.maxHeapUsedBytes));
+}
+
 /**
  * 한 워커 프로세스 안에서 `loadFullProgram()`을 최초 1회만 호출해 전체 AST/바인더를 유지하고,
  * 여러 샤드를 순차 검사한다. `verify-snapshot`과 입력 fingerprint 대조는 매번 디스크 기준으로 검증한다.
@@ -312,6 +317,7 @@ export function createPersistentWorkerSession({
   verifySnapshot = verifyProgramInputsSnapshot,
   getMemoryUsage = () => process.memoryUsage(),
   getPeakRssBytes = () => process.resourceUsage().maxRSS * 1024,
+  collectGarbage = typeof globalThis.gc === "function" ? () => globalThis.gc() : null,
 } = {}) {
   let cached = null;
 
@@ -323,9 +329,34 @@ export function createPersistentWorkerSession({
       const started = Date.now();
       const resolvedProject = resolve(job.project);
       const resolvedCwd = resolve(job.cwd);
+      let memoryCollection = null;
       const memSnapshot = () => {
-        const usage = getMemoryUsage();
-        return { rss: usage.rss, heapUsed: usage.heapUsed };
+        const readUsage = () => {
+          const usage = getMemoryUsage();
+          return { rss: usage.rss, heapUsed: usage.heapUsed };
+        };
+        const before = readUsage();
+        if (!exceedsMemoryThresholds(before, job.recycleThresholds) || typeof collectGarbage !== "function") return before;
+        memoryCollection = { attempted: true, status: "failed", before, after: null };
+        try {
+          const collection = collectGarbage();
+          // 비동기 GC는 이 샤드 경계에서 완료를 확인할 수 없어 기존 폐기 판정을 유지한다.
+          if (collection && typeof collection.then === "function") {
+            memoryCollection.status = "unsupported-async";
+            void Promise.resolve(collection).catch(() => {});
+            return before;
+          }
+          const after = readUsage();
+          if (Number.isFinite(after.rss) && after.rss > 0
+            && Number.isFinite(after.heapUsed) && after.heapUsed >= 0) {
+            memoryCollection = { attempted: true, status: "collected", before, after };
+            return after;
+          }
+          memoryCollection.status = "invalid-measurement";
+        } catch {
+          // GC 또는 재측정 실패를 여유 메모리로 간주하지 않는다.
+        }
+        return before;
       };
 
       if (job.phase === "verify-snapshot") {
@@ -335,11 +366,13 @@ export function createPersistentWorkerSession({
           job.identity,
           job.fingerprint,
         );
+        const memoryUsage = memSnapshot();
         return {
           ...verification,
           elapsedMs: Date.now() - started,
           peakRssBytes: getPeakRssBytes(),
-          memoryUsage: memSnapshot(),
+          memoryUsage,
+          ...(memoryCollection ? { memoryCollection } : {}),
           reusedProgram: false,
         };
       }
@@ -363,11 +396,13 @@ export function createPersistentWorkerSession({
       }
 
       const result = executePhaseOnLoaded(cached, job);
+      const memoryUsage = memSnapshot();
       return {
         ...result,
         elapsedMs: Date.now() - started,
         peakRssBytes: getPeakRssBytes(),
-        memoryUsage: memSnapshot(),
+        memoryUsage,
+        ...(memoryCollection ? { memoryCollection } : {}),
         reusedProgram,
       };
     },
@@ -421,7 +456,7 @@ export function createWorkerRunner(options, scratch) {
 
 export function spawnPersistentWorkerClient(options) {
   const cwd = options.cwd ?? WORKER_DEFAULT_CWD;
-  const child = spawn(process.execPath, [`--max-old-space-size=${options.heapMb}`, WORKER_SCRIPT_PATH, "--persistent"], {
+  const child = spawn(process.execPath, [`--max-old-space-size=${options.heapMb}`, "--expose-gc", WORKER_SCRIPT_PATH, "--persistent"], {
     cwd,
     env: { ...process.env, NODE_OPTIONS: withoutHeapOption(process.env.NODE_OPTIONS) },
     stdio: ["pipe", "pipe", "pipe"],
@@ -529,11 +564,7 @@ export function createPersistentWorkerPool(
   const singleShot = runSingleShot ?? createWorkerRunner(options, scratch);
   const idleClients = [];
   const liveClients = new Set();
-  const exceedsMemory = (result) => {
-    const mem = result?.memoryUsage;
-    if (!mem || !recycleThresholds) return false;
-    return mem.rss > recycleThresholds.maxRssBytes || mem.heapUsed > recycleThresholds.maxHeapUsedBytes;
-  };
+  const exceedsMemory = (result) => exceedsMemoryThresholds(result?.memoryUsage, recycleThresholds);
   return {
     async run(job) {
       const client = idleClients.pop() ?? (() => {
@@ -542,7 +573,7 @@ export function createPersistentWorkerPool(
         return created;
       })();
       const wasReused = client.jobsCompleted > 0;
-      const result = await client.run(job);
+      const result = await client.run({ ...job, recycleThresholds });
       if (result.failed) {
         liveClients.delete(client);
         await client.kill();
@@ -553,6 +584,11 @@ export function createPersistentWorkerPool(
         return result;
       }
       client.jobsCompleted += 1;
+      if (result.memoryCollection?.attempted) {
+        const { before, after, status } = result.memoryCollection;
+        const describe = (usage) => `RSS ${(usage.rss / 1024 ** 3).toFixed(2)}GiB · heap ${(usage.heapUsed / 1024 ** 3).toFixed(2)}GiB`;
+        onProgress(`워커 GC(${status}): ${describe(before)} → ${after ? describe(after) : "수거 후 측정 불가"} · 같은 한도로 ${exceedsMemory(result) ? "재활용" : "재사용"}합니다.`);
+      }
       if (exceedsMemory(result)) {
         const { rss, heapUsed } = result.memoryUsage;
         onProgress(`워커 메모리 임계치 초과(RSS ${(rss / 1024 ** 3).toFixed(2)}GiB · heap ${(heapUsed / 1024 ** 3).toFixed(2)}GiB)로 다음 샤드 전 워커를 재활용합니다.`);
