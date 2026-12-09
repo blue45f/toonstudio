@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promi
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
 import ts from "typescript";
 
 import { stageApiWorkspaceRuntime } from "./stage-api-workspace-runtime.mjs";
@@ -22,6 +23,58 @@ async function compiledProductionContracts(root) {
     await compiledPackage(root, `packages/contracts/src/${name}.js`, `module.exports = { contract: ${JSON.stringify(name)} };`);
   }
 }
+
+test("공용 mjs 크레딧 계약을 배포 경계의 CJS로 만들고 실제 require와 상한 검증 및 누락 검사를 통과한다", async () => {
+  const root = await mkdtemp(join(tmpdir(), "toonstudio-api-esm-contract-"));
+  try {
+    await compiledProductionContracts(root);
+    const entries = [
+      "packages/contracts/src/security/csrf.js",
+      ...["creator-role", "creator-resources", "infrastructure-fabric", "production/index"].map(name => `packages/core/src/${name}.js`),
+      "packages/studio-project-model/src/index.js",
+      "packages/studio-format-gateway/src/index.js",
+      ...["work-session", "work-session-evidence", "pinned-review-share", "review-delivery", "review-voice-note", "world-publication", "world-acoustic", "world-conversation", "recording-booth-asset"].map(name => `packages/studio-project-model/src/graph/${name}.js`),
+    ];
+    for (const entry of entries) await compiledPackage(root, entry, "module.exports = { ready: true };\n");
+    const caller = await compiledPackage(root, "apps/api/src/main.js", 'module.exports = require("@toonstudio/contracts/studio-ai-credit-limit");\n');
+    const originalSource = await readFile(new URL("../packages/contracts/src/studio-ai-credit-limit.mjs", import.meta.url), "utf8");
+    await stageApiWorkspaceRuntime(root);
+    const requireFromApi = createRequire(caller);
+    const { isStudioAiCreditLimit, isStudioAiCreditBillingReceipt } = requireFromApi("@toonstudio/contracts/studio-ai-credit-limit");
+    assert.equal(isStudioAiCreditLimit(0), true);
+    assert.equal(isStudioAiCreditLimit(Number.MAX_SAFE_INTEGER), true);
+    for (const invalid of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1, Number.POSITIVE_INFINITY, "25"]) assert.equal(isStudioAiCreditLimit(invalid), false);
+    const receipt = { version: 1, maxCredits: 25, reservedCredits: 20, chargedCredits: 20, status: "captured" };
+    assert.equal(isStudioAiCreditBillingReceipt(receipt), true);
+    assert.equal(isStudioAiCreditBillingReceipt({ ...receipt, maxCredits: 19 }), false);
+    assert.equal(isStudioAiCreditBillingReceipt({ ...receipt, chargedCredits: 21 }), false);
+    assert.equal(isStudioAiCreditBillingReceipt({ ...receipt, status: "unknown", chargedCredits: null, retry: "reconciliation_required" }), true);
+    assert.equal(isStudioAiCreditBillingReceipt({ ...receipt, status: "unknown", chargedCredits: null }), false);
+    assert.equal(await readFile(new URL("../packages/contracts/src/studio-ai-credit-limit.mjs", import.meta.url), "utf8"), originalSource);
+    const packageJson = JSON.parse(await readFile(resolve(root, "node_modules/@toonstudio/contracts/package.json"), "utf8"));
+    assert.equal(packageJson.exports["./studio-ai-credit-limit"], "./studio-ai-credit-limit.js");
+    assert.throws(() => requireFromApi("@toonstudio/contracts/studio-ai-credit-limit.mjs"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
+    assert.throws(() => requireFromApi("@toonstudio/contracts/private-helper"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
+    assert.ok(verifyCompiledApiImports(root).importsChecked > 0);
+
+    // workspace 원본과 모듈 캐시 없이 plain Node가 배포 결과를 직접 실행한다.
+    const smoke = await compiledPackage(root, "apps/api/src/credit-runtime-smoke.js", [
+      'const assert = require("node:assert/strict");',
+      'const credit = require("@toonstudio/contracts/studio-ai-credit-limit");',
+      'assert.equal(credit.isStudioAiCreditLimit(0), true);',
+      'assert.equal(credit.isStudioAiCreditLimit(-1), false);',
+      'assert.equal(credit.isStudioAiCreditBillingReceipt({ version: 1, maxCredits: 1, reservedCredits: 2, chargedCredits: 1, status: "captured" }), false);',
+    ].join("\n"));
+    const run = () => spawnSync(process.execPath, [smoke], { cwd: tmpdir(), encoding: "utf8" });
+    const success = run();
+    assert.equal(success.status, 0, success.stderr);
+    await rm(resolve(root, "packages/contracts/src/studio-ai-credit-limit.js"));
+    assert.throws(() => verifyCompiledApiImports(root), /studio-ai-credit-limit\.js cannot resolve/u);
+    const missing = run();
+    assert.notEqual(missing.status, 0);
+    assert.match(missing.stderr, /MODULE_NOT_FOUND/u);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
 
 test("stages workspace packages inside the emitted API boundary", async () => {
   const root = await mkdtemp(join(tmpdir(), "toonstudio-api-runtime-"));

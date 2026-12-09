@@ -6,8 +6,12 @@
 이번 재개에서 정상 병합 `ba190c4d26b22bcbd926de72a59caa9e611e2271`로
 main `7795b6be1406f59a2a00cb79f7d9a392e6cbbcaa`를 통합했다.
 `547af634e131e5d2181b7cc26ef2aec1659e4978`에는 충분한 메모리의 정규 웹 타입 검사에서 발견한 12개 진단의 수정이 들어 있다.
-그 뒤 원고 템플릿·집필 삽입·페이지 버전·네이티브 페이지 인계 등을 작업 트리에 추가했고, 최신 전체 웹 검사와 통합 검증을 계속하고 있다.
-API의 3종 tsconfig 전체 검사는 exit 0을 확인했으며, 공유 `.mjs` 계약의 API 배포 staging 지원은 별도로 수정·검증 중이다.
+그 뒤 원고 템플릿·집필 삽입·페이지 버전·네이티브 페이지 인계 등을 정상 기능 커밋
+`adaf1decc9dded3e665ab2d872872838c4d045b0`에 포함했다.
+최신 웹 범위 타입은 38개 진입 파일·2,883개 전이 파일에서 진단 0, architecture 검사는 전체 통과했다.
+최신 전체 웹 검사와 나머지 통합 검증은 계속하고 있다.
+API의 3종 tsconfig 전체 검사는 exit 0을 확인했다. 공유 `.mjs` 계약의 API 배포 staging 지원도 Node 32개와 ESLint를 통과했다.
+실제 전체 API 빌드도 exit 0으로 완료했다. 1,672개 컴파일 파일·5,073개 import와 배포 산출물의 크레딧 계약 로딩을 확인했다. 전체 웹 재검사와 원격 통합 게이트는 진행 중이다.
 
 이전 16커밋의 bundle도 복구해 `recovered/comic-creation-workbench`와 71개 변경 경로를 대조했다.
 복구 대기나 예전 Cloud 실행의 메모리 부족을 현재 작업의 유일한 차단 사유로 기록하지 않는다.
@@ -102,7 +106,8 @@ Background/배경 등은 그림 문맥으로 읽고, Location/Time은 이미지 
 
 [원고 예시 3종](../../apps/web/src/domains/creator/ai/studio-comic-script-templates.ts)은 페이지 원고·세로 웹툰·네 컷 원고다.
 [원고 편집기](../../apps/web/src/domains/creator/ai/StudioComicScriptEditor.tsx)에서 내용을 검토하고 복사하거나 `.txt`로 내려받는다.
-빈 원고에는 예시를 넣을 수 있으며 이미 쓴 원고를 템플릿 선택만으로 덮지 않는다. 인물·장소의 `@이름` 삽입도 같은 입력에 연결된다.
+빈 원고에는 예시를 넣을 수 있으며 이미 쓴 원고를 템플릿 선택만으로 덮지 않는다. 캐릭터 `@이름` 삽입도 같은 입력에 연결된다.
+장소는 별도 World 컷 선택기의 대본 내용 제안과 명시적 적용으로 연결한다.
 
 [빈 컷 내보내기](../../apps/web/src/domains/creator/ai/studio-comic-blank-templates.ts)는 **4칸 가로·2×2·3칸 가로·3×2**를
 같은 좌표로 SVG와 3300×2550 Canvas에 그린다. 흰 종이·검은 프레임의 색은 앱 테마와 독립적이다.
@@ -236,7 +241,7 @@ expectedSessionRevision CAS를 사용하고 실패 시 모두 롤백한다. 옛 
 | 캐릭터·참조 | [starter 카탈로그](../../apps/web/src/domains/creator/ai/studio-ai-starter-pack-catalog.ts), 기존 자료실·참조 생성 | 기존 50종 데이터를 재사용한 선택→새 초안→등록 및 쓰기 지침 전달을 정상 커밋에 통합. 범위 회귀와 실제 UI 증거를 확보했으며 전체 게이트는 별도 확인 |
 | 커뮤니티 | [실제 routes](../../apps/web/src/app/routes/groups/community.routes.tsx): `/community`, `/community/post/:id`, `/community/cafes/:slug` | 게시·댓글·반응·검색·신고·자산 첨부는 기존 기능. 이번 집필 구현의 신규 성과로 표시하지 않음 |
 | 개인 커뮤니티 차단 | 기존 계정 메시지 차단 관계 재사용, 글·댓글의 작성자 차단과 메시지 설정의 해제 UI | 신규 [서버 가시성](../../apps/api/src/modules/community/community-member-visibility.ts)·[접근 검사](../../apps/api/src/modules/community/community-member-access.ts)와 [화면 반영](../../apps/web/src/domains/community/member-block-visibility.ts). 목록·상세·댓글·반응·검색에 적용하고 계정별 초안을 보존한다. 기존 카페 제재와 구분하며 전체 통합 게이트는 별도 확인 |
-| 내보내기 | [PNG/JPG/WebP](../../apps/web/src/domains/creator/export/studio-export.ts), [PDF](../../apps/web/src/domains/creator/export/studio-pdf-export.ts), [납품 ZIP](../../apps/web/src/domains/creator/delivery-pack/delivery-pack-bundler.ts) | 기존 편집기·프로젝트 내보내기 경로 재사용. 이번 완성 원고의 모든 형식 왕복은 아직 검증하지 않음 |
+| 내보내기 | [PNG/JPG/WebP](../../apps/web/src/domains/creator/export/studio-export.ts), [PDF](../../apps/web/src/domains/creator/export/studio-pdf-export.ts), [검증 ZIP](../../apps/web/src/domains/creator/export/studio-download-package.ts) | Page 2·4의 실제 네이티브 렌더·PNG·2쪽 PDF·앞뒤 원고를 포함한 4쪽 ZIP과 기존 ZIP 이미지 가져오기를 확인. JPG/WebP·모든 납품 형식·전체 앱 E2E로 일반화하지 않음 |
 | 계정·경제 | 기존 계정 설정, `/pricing`, `/asset-points`, `/creator/revenue`, `/memberships` | 계정·결제·포인트·수익 정책은 기존 기능. 경쟁사의 보상 수치·요금제를 복제한 변경이 아님 |
 | 언어 | 기존 UI i18n과 이번 출력 언어 17개 | 17개 언어의 모든 화면 번역·모델 품질 검증을 완료한 것으로 표시하지 않음 |
 
@@ -288,14 +293,21 @@ World는 owner/baseRevision CAS, 원고는 director expectedRevision CAS를 사�
 생성·청구·계정 저장·기기 영수증을 구분하고 정산 실패는 원고 보존과 `unknown/reconciliation_required`, 영수증 실패는 `save_only`로 처리한다.
 실행·원격 쓰기를 다시 보내지 않는 원장과 단독 복사본의 계약 부재 거절은 [계정 실행 안내](../../tools/toonstudio-mcp/account-writing.md)를 따른다. 실제 계정·유료 제공자·배포는 미검증이다.
 
-## 9. 부분 검증의 근거와 재검증 방법
+## 9. 범위별 검증의 근거와 재검증 방법
 
 아래 결과는 각 변경 시점의 범위별 증거다. 서로 중복되는 테스트 실행을 전체 통합 통과 수로 합산하지 않는다.
-최신 통합 HEAD의 전체 웹/API 타입·빌드·bundle·운영 검증은 별도로 확정해야 한다.
+최신 작업 트리의 전체 웹 타입·빌드·bundle·원격 CI·운영 검증은 별도로 확정해야 한다.
+앞선 `fc17ad86` 계열 검사와 이번 `ba190c4d` 이후 검사를 구분해 기록한다. 예전 검사 수치가 새 변경 전체를 포함한다는 뜻은 아니다.
 
 | 범위 | 확보한 증거와 한계 |
 | --- | --- |
 | 집필 계약·실행 | [65×17 계약](../../packages/contracts/src/studio-story-tool-contract.test.ts)과 [자체 지침](../../packages/contracts/src/studio-comic-art-styles.test.ts) 2 suites / 13 tests 재검증. 취소·인증 전환·기록 저장·실제 route는 별도 범위 회귀 |
+| 내장 집필·컷 추가 | [집필 패널](../../apps/web/src/domains/creator/story-tools/StudioStoryToolsPanel.test.tsx)·[작업대](../../apps/web/src/domains/creator/ai/StudioComicDraftWorkbench.test.tsx)·[검토 계약](../../apps/web/src/domains/creator/ai/studio-comic-draft-review.test.ts) 3 suites / **28 tests**, 8파일 ESLint 통과. auth 전달 정리 후 패널 12개를 재확인했으며 중복 합산하지 않음. 세션·인증 fence, 교체/추가/취소, 12,000자 무절삭, 24컷·2 MiB·ID 충돌·기존 후보 보존 |
+| 원고 헤더·기록·자동 언어 | 파서 **59 tests**, [집필 화면](../../apps/web/src/domains/creator/story-tools/StudioStoryToolsPage.test.tsx) **11 tests**, 설정 **9 tests**, 장면 계약 **26 tests**, 기획 **16 tests** 각각 통과. 기록의 도구/입력/언어/결과 복원, 다른 도구 입력 보존, suffix·Cut·굵은 헤더, `auto` 및 원문 AI 0회 경로 확인. 서로 다른 실행의 개수를 통합 게이트 수로 합산하지 않음 |
+| 빈 컷 템플릿 | 직접 2 suites / **29 tests**, 4파일 ESLint 경고 0. 실제 Chromium **8개 다운로드**에서 4종 PNG의 시그니처·3300×2550·프레임 픽셀, 4종 PDF의 헤더/EOF/xref·1쪽·내장 크기 확인. light/dark/contrast × 1440×900·375×812 **6조건**, 최소 대비 **15.35:1**, 버튼 최소 44px, 넘침·잘림·브라우저 오류 0 |
+| 최신 compose 화면 | 실제 Workbench·내장 집필·페이지 버전과 13개 CSS 레이어를 light/dark × 375×812·768×1024·1440×900 **6조건**에서 확인. 템플릿·캐릭터 삽입·원문 언어·컷 수·집필 교체/추가/취소·컷 append·실제 PNG 페이지 미리보기/복귀 통과. 최소 대비 **5.6717:1**, 터치 44px, 넘침·잘림·깨진 이미지·콘솔/네트워크 오류 0. AI는 명시적인 고정 응답 fixture. 정상 적용 직후 잘못된 stale 안내를 제거한 뒤 패널 12개와 light 375px 실제 흐름을 재확인 |
+| 페이지 버전 | 페이지 버전 계약 13·UI 7·후보 계약 7·실제 이미지 executor 20의 **47 tests** 통과. 기존 세션/기기 보관 7개 추가 통과. 동일 생성 묶음의 완성성·복귀·stale/auth guard·batch ID hydrate 확인. 담당 변경 18파일 ESLint 통과. 실제 공급자 재생성·전체 앱 브라우저 검증은 포함하지 않음 |
+| 네이티브 페이지·파일 왕복 | helper **4 tests** 통과. 실제 host 가져오기·적용 함수와 실제 Konva 프레임/말풍선/텍스트 노드, 제품 raster orchestration을 실행해 원문 Page 2·4를 2개 네이티브 페이지로 추가. PNG 2개·2쪽 PDF·4쪽 ZIP 생성 및 기존 ZIP 이미지 importer의 4개 PNG 바이트 완전 일치 확인. 아래 실행 경계 참고 |
 | 원문·재배치 | [파서](../../apps/web/src/domains/creator/ai/studio-comic-script-import.test.ts), [실제 재배치](../../apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-canvas-element-helpers.test.ts)의 배경 오분류·긴 대사 회귀 |
 | 이미지·World 실행 | [실제 executor 회귀 25개](../../apps/web/src/domains/creator/ai/studio-comic-image-world-runtime.test.ts): 인증 세대, 컷별 준비, 권리 거절, 참조 전달, snapshot/digest stale. 아래 병합 후 34개 실행에 포함되므로 합산하지 않음 |
 | World 네이티브 통합 | 8 suites / 60 tests: metadata 왕복·컷 snapshot·인물/장소 참조 전달·인증 변경 취소 확인. 위 범위와 합산하지 않음 |
@@ -312,9 +324,10 @@ World는 owner/baseRevision CAS, 원고는 director expectedRevision CAS를 사�
 | 서버 비용 상한 | 병합 후 [실제 chat 서비스](../../apps/api/src/modules/studio-ai/studio-ai-credit-limit.test.ts)·기존 service·charge·idempotency·[지갑 경계](../../apps/api/src/modules/membership-wallet/studio-credit-reservation-limit.test.ts) 5 suites / **109 tests** 통과. 최종 견적·예약 재사용·capture·정산 실패·송신 전 사용량 해제·외부 전송 동의 경계. 실제 유료 호출·운영 DB 정산 아님 |
 | DB 실행 등록·병합 정합성 | main `7795b6b` 재통합 후 migration manifest **160개**, PostgreSQL 실행 등록 **46 suites**. 이전 병합 관련 scripts 2 suites / **46 tests** 통과 기록과 새 번호 정렬 검증은 구분. 등록 수는 전체 DB 스위트 실행 통과 수가 아님 |
 | 변경 범위 정규 단위 게이트 | `run-changed-unit-tests.mjs --base=origin/main` 별도 실행에서 Node **63 tests**, Vitest **10 suites / 89 tests** 통과. 게이트 정책상 대형·상한 초과 100파일은 원격 CI 대상이며 전체 실행 통과로 합산하지 않음 |
-| 전체 변경 lint·시크릿 | 변경 소스 **280파일**을 같은 공식 ESLint 설정으로 순차 검사한 뒤, 전체 변경 명령을 다시 실행해 통과. 시크릿 검사 **294파일** 통과. 검증 캐시는 공식 검사 실행만 기록 |
+| 이전 전체 변경 lint·시크릿 | 변경 소스 **280파일**을 같은 공식 ESLint 설정으로 순차 검사한 뒤 전체 변경 명령 재실행 통과, 시크릿 **294파일** 통과. 이번 추가 파일까지 포함한 최신 정규 게이트 완료와 구분 |
 | 마지막 API 공통 코드 정리 | JSON 쓰기 3개 경로의 중복만 제거. [API 계약](../../apps/web/src/platform/api.test.ts)·[오류 문구](../../apps/web/src/platform/api-error-copy.test.ts)·[인증 세대](../../apps/web/src/domains/auth/public/session/auth-session-api-scope.test.ts) **3 suites / 49 tests** 통과. 요청 시점 문구·본문·취소·시간 제한·재시도·401 처리 유지 |
-| 구조·진입 크기 게이트 | 최종 정규 pre-push에서 architecture·문서·배치·도메인 경계·파일 크기·eager graph·유래 코드 격리·workspace links 통과. 앱 셸 **1,101,060B / 한도 1,101,080B**, 전체 정적 모듈 1,713개. 기준선·한도 수정 없이 HTTP 쓰기 중복 314B를 제거 |
+| API 공유 계약 staging | [실행 자산 준비](../../scripts/stage-api-workspace-runtime.mjs)·[직접 회귀](../../scripts/stage-api-workspace-runtime.test.mjs) **Node 32 tests**와 ESLint 통과. 원본 `.mjs`를 CJS로 출력하고 독립 plain Node `require`·크레딧 상한을 확인했다. 자산 누락 시 verify와 runtime 모두 거절한다. 뒤이어 실제 API 전체 빌드 exit 0, 1,672개 컴파일 파일·5,073개 import·native 모듈 로딩·legal-policy 7개 및 실제 dist의 크레딧 상한 검증을 확인 |
+| 이전 구조·진입 크기 게이트 | 앞선 정규 pre-push에서 architecture·문서·배치·도메인 경계·파일 크기·eager graph·유래 코드 격리·workspace links 통과. 당시 앱 셸 **1,101,060B / 한도 1,101,080B**, 전체 정적 모듈 1,713개. 기준선·한도 수정 없이 HTTP 쓰기 중복 314B 제거. 새 lazy 연결을 포함한 현재 수치는 최신 게이트로 확정 |
 | UI | 1440×900·375×812 × light/dark/contrast의 **6조건**. 캐논·집필·도입부·기획 세계관 가져오기 등 범위별 컴포넌트 fixture 증거에 한정 |
 
 UI 기준은 가로 넘침 0, 잘림·깨진 이미지·콘솔/네트워크 오류 0, 본문 대비 4.5:1 이상, 44px 터치 영역이다.
@@ -326,16 +339,42 @@ UI 기준은 가로 넘침 0, 잘림·깨진 이미지·콘솔/네트워크 오�
 기록은 `community-block-verify/results.json`과 `community-block-verify/browser-domain-final.log`다.
 제공자 fixture와 로컬 HTTP fixture는 실제 AI 생성 품질·유료 청구·운영 계정 왕복의 증거가 아니다.
 
+### 네이티브 페이지·파일 검증에서 실제로 실행한 경계
+
+검증 디렉터리는 `/workspace/scratch/639138d21458/comic-native-export-verify`다.
+`extract-host-handlers.mjs`가 현재 `StudioCuttoonEditorHost.tsx`에서 `onImportScenarioProductionPlan`과
+`onApplyScenarioPreview`를 AST로 추출한다. 함수별 SHA-256은 `host-source-evidence.json`에 기록했다.
+새로 작성한 대체 렌더러가 아니라 제품의 `StudioFramePanel`·`StudioKonvaBubbleNode`·`StudioKonvaTextNode`,
+실제 Konva Stage, `waitForStudioCaptureReady`와 `createStudioRasterExportOrchestration`을 사용했다.
+이미지가 있는 frame은 제품 Skia의 지원 범위 밖이므로 정본인 `konva-compatibility` 경로로 캡처된 것을 확인했다.
+
+- 원문 페이지 `[2, 2, 4]`를 `[기존 앞, 2페이지 원고, 4페이지 원고, 기존 뒤]`로 적용했다. 현재 페이지는 첫 삽입 페이지다.
+- `commitPages` 호출은 **1회**, 현재 페이지의 요소 `commit`은 **0회**다. 앞뒤 페이지의 객체·값과 원문·씬·handoff를 보존했다.
+- 저장 거절 시 실제 적용 함수는 오류만 알리고 원고·preview·현재 페이지를 정리하지 않았다.
+- PNG 2개는 각 **720×1080**이며 “기다렸어.”·“편지를 가져왔어.”·“출발하자.” 대사를 실제 출력 이미지에서 확인했다. 3컷의 시험 이미지 색도 픽셀로 대조했다.
+- PDF는 **2쪽**, 각 MediaBox **540×810pt**다. 실제 헤더·EOF·xref와 페이지 수를 확인했다.
+- 검증 ZIP은 앞뒤 원고까지 **4쪽**이다. 제품 `importStudioCbz`로 다시 읽은 PNG 네 장은 인코딩 원본과 바이트가 모두 같다. 레이블·순서·크기도 보존했다.
+- PDF/ZIP 범위 캡처 뒤 현재 페이지·선택·마스터 모드와 busy 상태가 복원됐다. 모델 호출과 브라우저 오류는 0이었다.
+
+ZIP 이미지 importer는 이 파일에 `ComicInfo.xml`이 없고 `manifest.json`·`README.txt`가 이미지가 아니라는 안내를 반환한다.
+이는 확인한 ZIP 형식의 차이이며 페이지 이미지 손실을 뜻하지 않는다. 래스터 파일의 재가져오기가 편집 가능한 대사 레이어의 복원이라는 뜻도 아니다.
+이 실행은 **실제 제품 함수·노드·코덱의 통합 fixture**다. 전체 앱의 로그인·라우팅·저장 UI,
+실제 `commitPages` 내부의 영속 저장·Undo 엔진, 원격 협업이나 운영 계정 왕복까지 실행한 E2E로 표시하지 않는다.
+결과는 `results.json`, 파일은 `downloads/`, 화면은 `screenshots/`에 남겼다.
+빈 컷의 별도 근거는 `/workspace/scratch/639138d21458/comic-blank-template-verify/results.json`과 같은 디렉터리의 다운로드·화면 자료다.
+
 최신 타입 검증 상태는 다음과 같다. 범위 검사나 실행 환경 복구를 전체 게이트 통과로 바꾸어 표시하지 않는다.
 
 | 검사 | 현재 결과 | 필요한 후속 확인 |
 | --- | --- | --- |
-| 공식 전체 웹 | 최신 소스의 별도 전체 검사와 마지막 정규 pre-push 모두 heap 3,072 MiB·worker 1의 프로그램 사전 로드 중 worker SIGKILL. 진단 출력 없이 최종 게이트 exit 2. **미통과·자원 차단** | 충분한 실행 환경에서 전체 검사 재실행. `comic-integration-verify/final-full-web-typecheck.log`, `comic-integration-verify/final-normal-pre-push.log` |
-| 새 모듈 범위 타입 | 공식 changed-only 검사: 새 소스 6개와 전이 의존성 **894파일, 진단 0**. `comic-integration-verify/final-leaf-typecheck.json` | 지정한 소스 범위의 통과이며 전체 웹 타입 검사와 구분 |
-| UI 범위 타입 | 공식 changed-only 검사: UI 소스 4개와 전이 의존성 **934파일, 진단 0**. `comic-integration-verify/final-ui-leaf-typecheck.json` | 앞선 모듈 범위와 의존성이 겹치므로 파일 수를 합산하지 않음 |
-| 마지막 API 클라이언트 범위 타입 | 공식 changed-only 검사: `platform/api.ts`와 전이 의존성 **313파일, 진단 0**. `comic-integration-verify/final-api-client-typecheck.json` | 공통 쓰기 정리의 타입 증거이며 전체 웹 통과와 구분 |
+| 공식 전체 웹 | 32 GiB Mac의 정상 검증 경로에서 전체 검사를 실행해 **12개 진단**을 얻었고 `547af634e`에서 세션·테스트 계약과 집필 화면을 수정. 최신 추가 기능을 포함한 재검사는 Root가 진행 중 | 현재는 전체 검사를 실행할 수 없다는 상태가 아니다. 최종 exit 0과 대상 소스 SHA 확인 전에는 전체 통과로 표시하지 않음 |
+| 공식 전체 API | 공유 `.mjs` 계약의 선언 경로를 보강한 뒤 **3종 tsconfig 모두 exit 0** 확인. 별도 staging Node 32개·ESLint 통과 | 실제 전체 API 빌드도 exit 0. dist의 런타임 의존성과 크레딧 상한을 확인했으며, 운영 배포·원격 CI와는 구분 |
+| 최신 웹 범위 타입·구조 | `adaf1decc`의 기능 통합 전 **38개 진입 파일·2,883개 전이 파일, 진단 0**. architecture 전체 통과 | 실제 검사한 범위의 타입 증거다. 전체 웹 타입·빌드·원격 CI 통과로 바꾸어 표시하지 않음 |
+| 이전 Cloud 전체 검사 | 웹 heap 3,072 MiB·worker 1의 프로그램 로드에서 SIGKILL/exit 2, API 2 GiB 실행에서 exit 137, 1.5 GiB에서 heap OOM/exit 134 | 당시 자원 제약 기록을 보존한다. 현재 충분한 환경의 실행 결과를 대신하지 않음. `comic-integration-verify/final-full-web-typecheck.log`, `final-normal-pre-push.log`, `full-api-typecheck-merged.log` |
+| 이전 새 모듈 범위 타입 | 공식 changed-only 검사: 새 소스 6개와 전이 의존성 **894파일, 진단 0**. `comic-integration-verify/final-leaf-typecheck.json` | 지정한 소스 범위의 통과이며 전체 웹 타입 검사와 구분 |
+| 이전 UI 범위 타입 | 공식 changed-only 검사: UI 소스 4개와 전이 의존성 **934파일, 진단 0**. `comic-integration-verify/final-ui-leaf-typecheck.json` | 앞선 모듈 범위와 의존성이 겹치므로 파일 수를 합산하지 않음 |
+| 이전 API 클라이언트 범위 타입 | 공식 changed-only 검사: `platform/api.ts`와 전이 의존성 **313파일, 진단 0**. `comic-integration-verify/final-api-client-typecheck.json` | 공통 쓰기 정리의 타입 증거이며 전체 웹 통과와 구분 |
 | 이전 World 범위 타입 | World 2,376파일 검사에서 발견한 location null·storage removeItem·dotAll 3진단은 `06f94cb55`에서 수정. 해당 과거 검사와 최신 범위 검사는 별도 증거 | 이전 수정 커밋이나 좁은 검사 결과를 최신 전체 웹 통과로 표시하지 않음 |
-| 전체 API | SAML **5.2.0** 정규 metadata 검증·캐시 복구 후 `293b3689a`의 공식 **3종 tsconfig는 모두 exit 0**. 최신 변경에서는 2 GiB 실행이 exit 137, 1.5 GiB가 heap OOM/exit 134. 최신 병합 HEAD의 **2 GiB 단독 재검사도 exit 137/Killed, TS 진단 없음** | **최신 API 미통과·자원 차단**. 기록: `comic-integration-verify/full-api-typecheck-merged.log`. 충분한 자원에서 전체 검사 재실행 필요. 버전 교체·타입 억제로 우회하지 않음 |
 
 대표 재검증 명령은 다음과 같다. 기존 의존성과 로컬 PostgreSQL 실행 환경을 준비한 뒤 사용한다.
 
@@ -351,37 +390,47 @@ DB 스위트는 운영 DB가 아닌 disposable PostgreSQL에서 실행한다. �
 
 ## 10. 원격 인계 상태와 남은 검증
 
-정상 `git push -u origin feat/comic-creation-completion`은 Git 인증 정보를 읽지 못해
-검증 훅에 진입하기 전에 exit 128로 중단됐다. 기록은 `comic-integration-verify/normal-push.log`다.
-이후 같은 정규 검증 진입점 `pnpm run harness:verify --pre-push`를 별도로 실행했다.
-최종 실행은 빠른 구조·lint·시크릿 검사를 통과했지만 전체 웹 타입의 초기 로드에서 종료됐다.
-그 실행의 후속 전체 API·변경 단위 단계까지 도달한 것으로 표시하지 않는다.
-위 표의 API 전체 검사와 변경 단위 검사는 각각 별도 실행 결과다.
-원격 SHA 일치·PR·필수 CI·운영 배포를 확인하지 못했으므로 현재 결과물은 로컬 구현 브랜치다.
+이전 Cloud의 정상 push는 Git 인증 정보를 읽지 못해 훅 진입 전 exit 128로 종료됐다.
+`comic-integration-verify/normal-push.log`와 이후 메모리 부족으로 중단된 pre-push 로그는 당시 기록으로 보존한다.
+이번 재개에서는 32 GiB Mac의 GitHub 인증·정규 검증 경로를 확보해 실제 전체 타입 진단을 수정하고 있다.
+`adaf1decc`는 정상 기능 커밋이며, 기능 브랜치의 원격 push·PR·필수 CI·운영 반영은 아직 완료하지 않았다.
+
+2026-12-09 **17:30 KST**에 GitHub를 읽기 전용으로 확인한 상태는 다음과 같다.
+
+| 원격 대상 | 관찰한 상태 |
+| --- | --- |
+| main | `7795b6be1406f59a2a00cb79f7d9a392e6cbbcaa`. 작업 브랜치에는 `ba190c4d`로 통합되어 있음 |
+| 해당 main push CI | [run 48251768498](https://github.com/blue45f/toonstudio/actions/runs/48251768498), 16:24:43 KST 생성 뒤 `pending`, 조회한 job 목록은 0개. `core`·`verify` 완료 증거 없음 |
+| 최근 운영 배포 실행 | [run 48253093651](https://github.com/blue45f/toonstudio/actions/runs/48253093651), `Verify main SHA & required CI gates` 실패. GHCR 생성·API·정적 웹·후속 smoke는 모두 `skipped` |
+| 기능 브랜치 | 아직 push 전이므로 위 main 실행들을 이번 기능의 원격 검증으로 표시하지 않음 |
+
+`pending`은 성공이나 취소가 아니며 runner 부족으로 원인을 단정하지 않는다.
+CI·배포 실행을 취소하거나 재실행하지 않았고 필수 게이트를 우회하지 않았다.
 
 - **실제 공급자·모델:** 17언어·23지침·인물/장소 일관성, 실제 참조 이미지 품질, 인증·한도·비용의 운영 호출 검증.
-- **최신 통합 게이트:** 전체 웹/API 타입, 실제 bundle 빌드, 원격 CI 및 실제 편집·내보내기 왕복. 빠른 구조 검사와 범위별 회귀는 통과했으나 정상 pre-push 전체 게이트는 미완료다.
+- **최신 통합 게이트:** 전체 웹 타입·웹 bundle 빌드와 원격 CI. API 3종 타입·실제 전체 빌드·공유 계약 staging과 범위별 회귀·네이티브 파일 왕복은 확인했으나 정상 pre-push 전체 게이트는 미완료다.
+- **전체 앱 여정:** §9의 실제 함수·렌더러·코덱 통합은 확보했다. 로그인·라우팅·영속 저장·Undo·협업까지 포함하는 전체 앱 E2E는 별도다.
 - **운영 배포:** 최신 main 40자리 SHA의 필수 CI, 운영 DB migration/권한 적용, 배포 후 스모크·복구 대상 확인.
 - **최근 세 영역의 전체 검증:** 캐릭터 50종 선택·쓰기 지침, 개인 커뮤니티 차단, 계정 MCP·서버 비용 상한은 정상 커밋·브랜치 통합과 범위별 회귀를 확보했다. 이 증거로 최신 전체 타입·pre-push 게이트·실제 공급자와 운영 계정 왕복을 완료로 표시하지 않는다.
 - **계정 MCP 운영 연결:** 실제 서명 세션 공급·권한·provider·정산 왕복은 미검증이다. 새 OAuth 발급, 전체 기기 캔버스 업로드, 이미지 생성·게시·충전까지 구현했다고 표시하지 않는다.
 - **원격 인계:** 원격 브랜치 SHA 일치와 PR/CI 결과는 별도 확인 대상이며 로컬 브랜치 통합만으로 완료로 표시하지 않는다.
 - **비교 한계:** 공개 사이트 관찰만으로 비공개 기능까지 모두 역공학했다거나 경쟁사와 동일한 결과를 보장하지 않는다.
 
-## 부록. 이전 16커밋의 복구와 독립 구현 대조
+## 부록. 복구한 이전 16커밋과 현재 구현의 대조
 
-`migration`: 재개 당시 이전 16개 커밋을 작업 공간과 GitHub에서 확인하지 못했다. 복구 불가능이나 폐기로 판정하지 않는다.
-최종 commit은 `7b9a3414d4f28f23d98b0fa7a5d29c445d4c3aa4`, 기반은 `dc323399e868a35a566d6e73d336593a708726e9`다.
-
-65종·17언어·자체 23지침·집필 인계·구조화 원고·World·MCP 조회/준비는 이제 현재 계약으로 독립 구현했다.
-이들을 옛 묶음에만 남은 미구현으로 분류하지 않으며, 옛 구현과 이번 구현을 두 번 합산하지도 않는다.
-[집필 README의 대조 기록](../../apps/web/src/domains/creator/story-tools/README.md)을 유지한다.
-복구 후 catalog ID·입력 필드·프롬프트·기기 기록 schema·route·World snapshot과 권한 계약을 비교한다.
-현재 딥링크/MCP ID를 확인 없이 재명명하거나 계정 저장·바이블 원자성 보강을 되돌리지 않는다.
-
-보관 대상 파일은 `toonstudio-comic-workbench-final-ready.bundle.b64`다.
-base64 디코딩 후 bundle SHA-256은 다음과 같아야 한다.
+재개 당시 찾지 못했던 이전 묶음을 **복구했다**. 현재 로컬 ref `recovered/comic-creation-workbench`는
+`7b9a3414d4f28f23d98b0fa7a5d29c445d4c3aa4`를 가리키며 기반은 `dc323399e868a35a566d6e73d336593a708726e9`다.
+이 범위의 16커밋과 71개 변경 경로를 확인했다. 대조 목록은
+`/workspace/scratch/639138d21458/comic-integration-verify/recovered-workbench-files.txt`다.
+원본 보관명은 `toonstudio-comic-workbench-final-ready.bundle.b64`, 디코딩한 bundle은 **142,659 bytes**이며 SHA-256은 다음과 같다.
 
 `e3815a18170ab93bd0e36742c2054627a5dad9813c3e2ef21e9861587bcc4e54`
 
-파일을 확보하면 `git bundle verify`로 기반·객체를 검증하고 현재 통합 브랜치와 대조한 뒤 필요한 부분만 통합한다.
-번들 복구나 일부 테스트의 통과를 운영 배포 완료로 기록하지 않는다.
+65종·17언어·자체 23지침·집필 인계·구조화 원고·World·MCP 조회/준비는 현재의 인증·저장 계약으로 독립 구현되어 있다.
+복구한 기능 지도와 명시 경로를 대조해 빈 컷 다운로드·원고 예시·현재 원고에 집필 결과 넣기·컷 추가·페이지 버전·네이티브 다중페이지 인계를 보완했다.
+옛 묶음 전체를 cherry-pick하거나 현재 계정 저장·바이블 원자성 보강을 되돌리지 않았다.
+같은 기능을 옛 구현과 이번 구현의 성과로 두 번 합산하지 않는다.
+
+[집필 README](../../apps/web/src/domains/creator/story-tools/README.md)는 현재 catalog ID·입력·최근 기록 계약을 설명한다.
+옛 catalog ID·프롬프트·기기 schema와의 완전한 바이트 호환을 보장하는 문서는 아니며, 현재 딥링크/MCP ID를 확인 없이 재명명하지 않는다.
+복구 완료와 일부 테스트의 통과를 최신 전체 게이트·원격 CI·운영 배포 완료로 바꾸어 기록하지 않는다.

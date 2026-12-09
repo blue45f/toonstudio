@@ -34,6 +34,9 @@
       "@toonstudio/contracts": [
         "../../packages/contracts/src/index.ts"
       ],
+      "@toonstudio/contracts/studio-ai-credit-limit": [
+        "../../packages/contracts/src/studio-ai-credit-limit.d.mts"
+      ],
       "@toonstudio/contracts/*": [
         "../../packages/contracts/src/*"
       ],

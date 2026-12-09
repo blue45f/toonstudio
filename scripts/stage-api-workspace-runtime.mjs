@@ -1,6 +1,8 @@
 import { access, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { Script } from "node:vm";
+import ts from "typescript";
 import { runtimeSpecifiers } from "./verify-api-runtime-imports.mjs";
 
 const WORKSPACE_RUNTIME_PACKAGES = Object.freeze([
@@ -53,7 +55,8 @@ const WORKSPACE_RUNTIME_PACKAGES = Object.freeze([
 
 async function contractsRuntimeDefinition(root) {
   const name = "@toonstudio/contracts";
-  const manifest = JSON.parse(await readFile(new URL("../packages/contracts/package.json", import.meta.url), "utf8"));
+  const sourceManifest = new URL("../packages/contracts/package.json", import.meta.url);
+  const manifest = JSON.parse(await readFile(sourceManifest, "utf8"));
   // 기존 필수 계약을 보존하고, 실제 출력의 require만 정식 package exports에 연결한다.
   const subpaths = new Set(["./security/csrf", "./production-workspace", "./operation-policy", "./creator-publication-integrity"]);
   const files = (await readdir(root, { recursive: true, withFileTypes: true }))
@@ -69,24 +72,52 @@ async function contractsRuntimeDefinition(root) {
   }
   const entries = [...subpaths].map((subpath) => {
     const source = manifest.exports[subpath]?.default;
-    if (typeof source !== "string" || !source.startsWith("./src/") || !source.endsWith(".ts")
+    if (typeof source !== "string" || !source.startsWith("./src/") || !/\.(?:ts|mjs)$/u.test(source)
+      || source.includes("\\") || subpath.includes("\\")
       || source.split("/").includes("..") || subpath.split("/").includes("..")) {
       throw new Error(`API 계약 내보내기를 확인할 수 없습니다: ${name}${subpath.slice(1)}. packages/contracts/package.json의 정식 exports를 확인하세요.`);
     }
+    const runtimeSource = source.endsWith(".mjs")
+      ? resolve(dirname(fileURLToPath(sourceManifest)), source) : undefined;
     return {
       subpath,
       target: subpath === "." ? "index.js" : `${subpath.slice(2)}.js`,
-      compiledEntry: `packages/contracts/${source.slice(2, -3)}.js`,
+      compiledEntry: `packages/contracts/${source.slice(2, runtimeSource ? -4 : -3)}.js`,
+      ...(runtimeSource ? { runtimeSource } : {}),
     };
   });
   return {
     name,
-    sourceManifest: new URL("../packages/contracts/package.json", import.meta.url),
+    sourceManifest,
     compiledDirectory: "packages/contracts",
     compiledEntry: entries.find((entry) => entry.subpath === ".")?.compiledEntry,
     exports: Object.fromEntries(entries.map((entry) => [entry.subpath, `./${entry.target}`])),
     subpathEntries: entries.filter((entry) => entry.subpath !== "."),
+    runtimeSources: entries.filter((entry) => entry.runtimeSource),
   };
+}
+
+/** .mjs 정본도 기존 CommonJS 출력과 같은 검사 경계에 둔다. 실행 코드를 따로 구현하지 않는다. */
+async function emitRuntimeContractSource(root, entry) {
+  const source = await readFile(entry.runtimeSource, "utf8");
+  const emitted = ts.transpileModule(source, {
+    // .mjs 이름은 module 옵션과 무관하게 ESM을 유지하므로 배포할 .js 형식으로 emit한다.
+    fileName: entry.compiledEntry,
+    reportDiagnostics: true,
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, newLine: ts.NewLineKind.LineFeed },
+  });
+  if (emitted.diagnostics?.some(diagnostic => diagnostic.category === ts.DiagnosticCategory.Error)) {
+    throw new Error(`API 계약을 CommonJS로 변환하지 못했습니다: ${entry.subpath}. 정식 계약 원본을 확인한 뒤 API 빌드를 다시 실행하세요.`);
+  }
+  try {
+    // top-level await/import.meta처럼 동기 require로 읽을 수 없는 코드를 배포 전에 거절한다.
+    new Script(emitted.outputText, { filename: entry.compiledEntry });
+  } catch (cause) {
+    throw new Error(`API 계약을 동기 CommonJS로 읽을 수 없습니다: ${entry.subpath}. 계약의 실행 형식을 확인한 뒤 API 빌드를 다시 실행하세요.`, { cause });
+  }
+  const target = resolve(root, entry.compiledEntry);
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, emitted.outputText, "utf8");
 }
 
 function packageDirectory(root, packageName) {
@@ -127,6 +158,7 @@ export async function stageApiWorkspaceRuntime(
   const staged = [];
 
   for (const definition of [await contractsRuntimeDefinition(root), ...WORKSPACE_RUNTIME_PACKAGES]) {
+    for (const entry of definition.runtimeSources ?? []) await emitRuntimeContractSource(root, entry);
     const emittedSubpaths = definition.sourceManifest
       ? await emittedWorkspaceSubpaths(root, definition)
       : [];

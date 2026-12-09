@@ -35,14 +35,16 @@ beforeEach(() => useApp.setState({ userId: "writer-a", authGeneration: 1, sessio
 afterEach(() => { cleanup(); useApp.setState({ userId: null, sessionToken: null }); vi.restoreAllMocks(); });
 
 it("65개 도구를 기존 원고 안에서 열고 명시 미리보기 뒤 추가·교체를 선택한다", async () => {
-  const { onApply, session, complete } = show();
+  const { onApply, session, complete, rerender } = show();
   expect(within(screen.getByLabelText(/집필 프리셋/)).getAllByRole("option")).toHaveLength(66);
   const preview = await generateAndPreview();
   expect(onApply).not.toHaveBeenCalled(); expect(preview.textContent).toContain("새 대사");
   fireEvent.click(within(preview).getByRole("button", { name: "뒤에 추가" }));
   expect(onApply).toHaveBeenCalledWith(session, `${session.storyText}\n\n${response.data.content}`);
   expect(complete).toHaveBeenCalledOnce();
+  rerender({ ...session, storyText: `${session.storyText}\n\n${response.data.content}` });
   expect(screen.getByText("검토한 내용을 대본에 반영했어요. 위쪽 저장 상태를 확인해 주세요.")).toBeTruthy();
+  expect(screen.queryByText(/생성하는 동안 대본이나 컷이 바뀌었어요/)).toBeNull();
 });
 
 it("취소는 원고를 건드리지 않고 같은 결과의 명시 교체에는 AI를 다시 호출하지 않는다", async () => {

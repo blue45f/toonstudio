@@ -79,7 +79,7 @@ export function StudioStoryToolsDraftPanel({ session, disabled, onApply, runner,
         "대본이 바뀌었어요. 현재 내용에서 다시 검토해 주세요. 입력은 보존했어요.",
         "The draft changed. Review the current content again. Your input is preserved.",
       );
-      setPending(null); setError("");
+      setSource(null); setPending(null); setError("");
       setMessage(bt("검토한 내용을 대본에 반영했어요. 위쪽 저장 상태를 확인해 주세요.", "The reviewed text was applied to the script. Check the save status above."));
     } catch (cause) {
       setError(cause instanceof StudioComicDraftReviewError ? bt(cause.message, cause.englishMessage)
