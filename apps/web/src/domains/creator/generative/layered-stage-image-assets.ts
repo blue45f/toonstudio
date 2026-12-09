@@ -9,6 +9,12 @@ import { inspectStrictJpegDimensions, inspectStrictStaticWebpDimensions } from "
 import { inspectStudioPngStructure } from "@toonstudio/contracts/studio-png-structure";
 
 import {
+  applyBalloonSafeZoneMaskToCanvas,
+  applyBalloonSafeZoneMaskToRgba,
+  encodeRgbaToLineartPngDataUrl,
+  type BalloonSafeZoneMaskLayout,
+} from "../ai/studio-comfy-balloon-safezone-mask";
+import {
   clampRegion,
   STAGE_METADATA,
   validateWorkbenchDimensions,
@@ -197,4 +203,109 @@ export async function layerFromLocalImage(file: File, state: WorkbenchDocumentSt
       characterId: null, commercialRights: null,
     };
   } finally { bitmap.close(); }
+}
+
+export function activeLayerControlNetGuideDataUrl(
+  state: WorkbenchDocumentState,
+  options: {
+    readonly balloonSafeZoneLayout?: BalloonSafeZoneMaskLayout;
+  } = {},
+): {
+  readonly dataUrl: string;
+  readonly layerLabelKo: string;
+  readonly balloonSafeZoneLayout: BalloonSafeZoneMaskLayout;
+} {
+  const layout: BalloonSafeZoneMaskLayout = options.balloonSafeZoneLayout ?? "none";
+  const active = state.layers.find((layer) => layer.id === state.activeLayerId);
+  const full = canvas(state.canvasWidth, state.canvasHeight);
+  full.context.fillStyle = "rgb(255, 255, 255)";
+  full.context.fillRect(0, 0, state.canvasWidth, state.canvasHeight);
+
+  if (active?.kind === "raster") {
+    const layerSurface = canvas(active.width, active.height);
+    layerSurface.context.putImageData(
+      new ImageData(new Uint8ClampedArray(active.rgba), active.width, active.height),
+      0,
+      0,
+    );
+    full.context.save();
+    full.context.globalAlpha = Math.max(0.1, Math.min(1, active.opacity));
+    full.context.drawImage(layerSurface.canvas, active.x, active.y);
+    full.context.restore();
+  } else {
+    full.context.putImageData(
+      new ImageData(
+        new Uint8ClampedArray(renderWorkbenchCompositeRgba(state)),
+        state.canvasWidth,
+        state.canvasHeight,
+      ),
+      0,
+      0,
+    );
+  }
+
+  const scale = Math.min(1, 1024 / Math.max(state.canvasWidth, state.canvasHeight));
+  const outWidth = Math.max(1, Math.round(state.canvasWidth * scale));
+  const outHeight = Math.max(1, Math.round(state.canvasHeight * scale));
+  const out = canvas(outWidth, outHeight);
+  out.context.fillStyle = "rgb(255, 255, 255)";
+  out.context.fillRect(0, 0, outWidth, outHeight);
+  out.context.drawImage(full.canvas, 0, 0, outWidth, outHeight);
+  applyBalloonSafeZoneMaskToCanvas(out.context, outWidth, outHeight, layout);
+
+  try {
+    const ref = referenceFromCanvas(out.canvas);
+    return {
+      dataUrl: `data:${ref.contentType};base64,${ref.base64}`,
+      layerLabelKo: active?.name ?? "합성 캔버스",
+      balloonSafeZoneLayout: layout,
+    };
+  } catch {
+    const fallbackRgba = new Uint8Array(
+      active?.kind === "raster" && active.width === state.canvasWidth && active.height === state.canvasHeight
+        ? active.rgba
+        : renderWorkbenchCompositeRgba(state),
+    );
+    applyBalloonSafeZoneMaskToRgba(fallbackRgba, state.canvasWidth, state.canvasHeight, layout);
+    return {
+      dataUrl: encodeRgbaToLineartPngDataUrl(state.canvasWidth, state.canvasHeight, fallbackRgba),
+      layerLabelKo: active?.name ?? "합성 캔버스",
+      balloonSafeZoneLayout: layout,
+    };
+  }
+}
+
+export async function layerFromRoundtripDataUrl(input: {
+  readonly dataUrl: string;
+  readonly mime: "image/png" | "image/jpeg" | "image/webp";
+  readonly layerName: string;
+  readonly targetStage: "lineart" | "coloring";
+  readonly state: WorkbenchDocumentState;
+}): Promise<WorkbenchRasterLayer> {
+  const prefix = `data:${input.mime};base64,`;
+  if (!input.dataUrl.startsWith(prefix)) {
+    throw new Error("역전송 콘티 이미지 형식과 데이터 URL 헤더가 일치하지 않아요.");
+  }
+  let binary: string;
+  try {
+    binary = atob(input.dataUrl.slice(prefix.length));
+  } catch {
+    throw new Error("역전송 콘티 이미지 Base64 데이터를 복원하지 못했어요.");
+  }
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  const ext = input.mime === "image/png" ? "png" : input.mime === "image/jpeg" ? "jpg" : "webp";
+  const file = new File([bytes], `${input.layerName.slice(0, 100)}.${ext}`, {
+    type: input.mime,
+  });
+  const base = await layerFromLocalImage(file, {
+    ...input.state,
+    activeStage: input.targetStage,
+  });
+  return {
+    ...base,
+    id: `roundtrip-${crypto.randomUUID()}`,
+    name: input.layerName.slice(0, 150),
+    stage: input.targetStage,
+    blendMode: STAGE_METADATA[input.targetStage].defaultBlend,
+  };
 }

@@ -22,6 +22,7 @@ import {
 
 export * from "./scenario-node-types";
 export * from "./scenario-node-contract";
+export * from "./scenario-comfy-templates";
 export * from "./scenario-node-operations";
 
 function deterministicHash(text: string): number {

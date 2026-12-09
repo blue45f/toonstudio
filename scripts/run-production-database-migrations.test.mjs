@@ -61,11 +61,13 @@ test("manifest lists every numbered SQL migration exactly once in order", () => 
   expect(manifest[132].id).toBe("0133_production_division_os");
   expect(manifest[134].id).toBe("0135_studio_ai_image_generation_ledger");
   expect(manifest[152].id).toBe("0153_studio_ai_monthly_credits_ledger");
-  expect(manifest[153].id).toBe("0154_ip_governance_persistence");
-  expect(manifest.at(-3).id).toBe("0155_studio_layered_stage_job");
-  expect(manifest.at(-2).id).toBe("0156_studio_scenario_project");
-  expect(manifest.at(-1).id).toBe("0157_community_participation");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(157);
+  expect(manifest.slice(153).map(({ id }) => id)).toEqual([
+    "0154_ip_governance_persistence",
+    "0155_studio_layered_stage_job",
+    "0156_studio_scenario_project",
+    "0157_community_participation",
+  ]);
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(manifest.length);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -2364,7 +2366,7 @@ test("applied SAML signing migration is immutable and the inspector skips deploy
   }
   const runtime = { Client: LedgerFixture, createHash, env: { DATABASE_URL: "postgresql://toonstudio-db.db.onpod.local:5432/toonstudio" } };
   expect(await runOnpodLedgerInspectWithClient(manifest, runtime))
-    .toMatchObject({ status: "ok", appliedCount: 157, pendingIds: [], checksumDriftIds: [] });
+    .toMatchObject({ status: "ok", appliedCount: manifest.length, pendingIds: [], checksumDriftIds: [] });
   expect(await runOnpodLedgerInspectWithClient(manifest.map((m) => m.id === id ? { ...m, checksum: editedChecksum } : m), runtime))
     .toMatchObject({ status: "error", reason: "LEDGER_CHECKSUM_DRIFT", checksumDriftIds: [id] });
 });

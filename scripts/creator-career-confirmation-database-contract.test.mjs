@@ -4,17 +4,17 @@ import { expect, test } from 'vitest';
 import { CAREER_CONFIRMATION_FUNCTIONS, CAREER_CONFIRMATION_RELATIONS, buildCareerConfirmationCapabilitySql, buildCareerConfirmationRuntimeAclSql } from './creator-career-confirmation-database-contract.mjs';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const sql = read('../apps/api/src/platform/database/migrations/0080_creator_career_confirmation.sql');
-test('정본 0080은 0144까지 144개 migration과 원본0078을 보존하며 원자성을 유지한다', () => {
+test('정본 0080은 0154까지의 migration과 원본0078을 보존하며 원자성을 유지한다', () => {
   expect(sql).toMatch(/\nBEGIN;[\s\S]*COMMIT;\s*$/u);
-  const migrations = readdirSync(new URL('../apps/api/src/platform/database/migrations/', import.meta.url)).filter((f) => /^\d{4}_.+\.sql$/u.test(f)).sort();
-  expect(migrations).toHaveLength(154);
-  expect(migrations[130]).toBe('0131_studio_space_poll.sql');
-  expect(migrations[131]).toBe('0132_admin_production_changes.sql');
-  expect(migrations[132]).toBe('0133_production_division_os.sql');
-  expect(migrations[133]).toBe('0134_admin_final_submission.sql');
-  expect(migrations[134]).toBe('0135_studio_ai_image_generation_ledger.sql');
-  expect(migrations.at(-2)).toBe('0153_studio_ai_monthly_credits_ledger.sql');
-  expect(migrations.at(-1)).toBe('0154_ip_governance_persistence.sql');
+  const migrationsThrough0154 = readdirSync(new URL('../apps/api/src/platform/database/migrations/', import.meta.url)).filter((f) => /^\d{4}_.+\.sql$/u.test(f)).sort().slice(0, 154);
+  expect(migrationsThrough0154).toHaveLength(154);
+  expect(migrationsThrough0154[130]).toBe('0131_studio_space_poll.sql');
+  expect(migrationsThrough0154[131]).toBe('0132_admin_production_changes.sql');
+  expect(migrationsThrough0154[132]).toBe('0133_production_division_os.sql');
+  expect(migrationsThrough0154[133]).toBe('0134_admin_final_submission.sql');
+  expect(migrationsThrough0154[134]).toBe('0135_studio_ai_image_generation_ledger.sql');
+  expect(migrationsThrough0154.at(-2)).toBe('0153_studio_ai_monthly_credits_ledger.sql');
+  expect(migrationsThrough0154.at(-1)).toBe('0154_ip_governance_persistence.sql');
   expect(createHash('sha256').update(read('../apps/api/src/platform/database/migrations/0078_creator_hiring_workspace.sql')).digest('hex')).toBe('c8094e53ce497dfd8f0649adb3e51ad67ae4a67f27d4547b5863484d2e8e2085');
   expect([...sql.matchAll(/CREATE TABLE (\w+)/gu)].map((m) => m[1]).sort()).toEqual(CAREER_CONFIRMATION_RELATIONS.map((r) => r.relation).sort());
   expect([...sql.matchAll(/CREATE FUNCTION (\w+)/gu)].map((m) => m[1]).sort()).toEqual([...CAREER_CONFIRMATION_FUNCTIONS].sort());

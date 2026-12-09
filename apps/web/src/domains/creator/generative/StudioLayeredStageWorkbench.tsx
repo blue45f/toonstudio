@@ -1,4 +1,4 @@
-import { Brush, Download, FileUp, Image, Info, Palette, PenTool, Plus, RotateCcw, SplitSquareHorizontal } from "lucide-react";
+import { Brush, Download, FileUp, Image, Info, Network, Palette, PenTool, Plus, RotateCcw, SplitSquareHorizontal } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
 import {
@@ -20,20 +20,46 @@ import { cn } from "@/shared/lib/utils";
 import { StudioDetailSection } from "../components/StudioDetailSection";
 
 import {
+  BALLOON_SAFE_ZONE_LABELS_KO,
+  BALLOON_SAFE_ZONE_LAYOUTS,
+  balloonSafeZoneShortBadgeKo,
+  type BalloonSafeZoneMaskLayout,
+} from "../ai/studio-comfy-balloon-safezone-mask";
+import {
+  stageStudioComfyFaceSheet,
+  stageStudioComfyLineartGuide,
+} from "../ai/studio-comfy-lineart-guide-bridge";
+import {
+  clearStagedContiForLayeredStage,
+  publishComfyRecipeRestoreRequest,
+  readStagedContiForLayeredStage,
+  roundtripStageLabelKo,
+  subscribeContiForLayeredStage,
+  type ContiRoundtripTargetStage,
+  type StudioContiToLayeredStagePacket,
+} from "../ai/studio-conti-layered-roundtrip-bridge";
+import {
   clampRegion, MAX_WORKBENCH_LAYER_PIXELS, MOOD_LIGHTING_PALETTES, paintStrokeOnLayer, STAGE_METADATA,
-  type MoodLightingId, type RegionRectBounds, type WorkbenchDocumentState, type WorkbenchRasterLayer,
+  type MoodLightingId, type RegionRectBounds, type RegisteredCharacterSheetEntry, type WorkbenchDocumentState, type WorkbenchRasterLayer,
 } from "./layered-stage-canvas-engine";
 import { LayeredStageArtworkCanvas } from "./LayeredStageArtworkCanvas";
 import { layeredStageDragRegion, type LayeredStageCanvasGesture } from "./layered-stage-canvas-gesture";
 import { LayeredStageBrushInspector } from "./LayeredStageBrushInspector";
 import { LayeredStageCharacterSheetPanel, type CharacterSheetSubmission } from "./LayeredStageCharacterSheetPanel";
-import { LayeredStageLayerDock, type RegionGenerationMode } from "./LayeredStageLayerDock";
 import {
-  assertGeneratedAssetDecodes, assetReference, generatedAssetBlob, exportWorkbenchPng, layerFromGeneratedAsset, layerFromLocalImage, regionReference,
+  loadDocumentLayerRecipes,
+  saveLayerComfyRecipe,
+  serializeLayerComfyRecipeManifestJson,
+} from "./layered-stage-comfy-recipe-store";
+import { LayeredStageComfyRecipeCard } from "./LayeredStageComfyRecipeCard";
+import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
+import {
+  activeLayerControlNetGuideDataUrl, assertGeneratedAssetDecodes, assetReference, exportWorkbenchPng, generatedAssetBlob, layerFromGeneratedAsset, layerFromLocalImage, layerFromRoundtripDataUrl, regionReference,
 } from "./layered-stage-image-assets";
+import { LayeredStageIncomingContiBanner } from "./LayeredStageIncomingContiBanner";
+import { LayeredStageLayerDock, type RegionGenerationMode } from "./LayeredStageLayerDock";
 import { expandLayerForStroke, insertGeneratedStageLayers, isLayerVisible, moveWorkbenchLayer } from "./layered-stage-layer-tree";
 import { exportWorkbenchToLayeredPsd, importLayeredPsdIntoWorkbench } from "./layered-stage-storage-and-psd";
-import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 import { useLayeredStageDocument } from "./use-layered-stage-document";
 import { useLayeredStageGeneration, type LayeredStageOperation } from "./use-layered-stage-generation";
 
@@ -89,6 +115,11 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
   const [compareSplit, setCompareSplit] = useState(50);
   const [localError, setLocalError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [balloonSafeZoneLayout, setBalloonSafeZoneLayout] = useState<BalloonSafeZoneMaskLayout>("none");
+  const [layerRecipes, setLayerRecipes] = useState(() => loadDocumentLayerRecipes(actorId, doc.documentId));
+  useEffect(() => { setLayerRecipes(loadDocumentLayerRecipes(actorId, doc.documentId)); }, [actorId, doc.documentId]);
+  const [incomingConti, setIncomingConti] = useState(() => readStagedContiForLayeredStage(actorId));
+  useEffect(() => subscribeContiForLayeredStage(actorId, setIncomingConti), [actorId]);
   const [preparing, setPreparing] = useState(false);
   const preparingRef = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -389,6 +420,35 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
     };
     edit((previous) => ({ ...previous, layers: insertGeneratedStageLayers(previous.layers, [layer]), activeLayerId: layer.id }));
   };
+  const sendActiveLayerToControlNet = () => {
+    setLocalError(null);
+    try {
+      const { dataUrl, layerLabelKo } = activeLayerControlNetGuideDataUrl(doc, {
+        balloonSafeZoneLayout,
+      });
+      const maskBadge = balloonSafeZoneShortBadgeKo(balloonSafeZoneLayout);
+      const staged = stageStudioComfyLineartGuide({
+        actorId,
+        origin: "2d-layered-canvas",
+        labelKo: `${doc.title.trim() || "웹툰 원고"} · ${layerLabelKo}`,
+        suggestedFileName: "canvas_layer_guide.png",
+        dataUrl,
+        balloonSafeZoneLayout,
+      });
+      setNotice(
+        bt(
+          `"${layerLabelKo}"(${staged.width}×${staged.height}${maskBadge ? ` · ${maskBadge}` : ""}) 레이어를 파일 저장 없이 시나리오 워크벤치 ControlNet Lineart 가이드로 넘겼어요.`,
+          `Sent layer "${layerLabelKo}" (${staged.width}×${staged.height}) directly to the Scenario Workbench ControlNet Lineart guide.`,
+        ),
+      );
+    } catch (cause) {
+      setLocalError(
+        cause instanceof Error
+          ? cause.message
+          : bt("현재 레이어를 ControlNet 가이드로 변환하지 못했어요.", "Could not stage the current layer as a ControlNet guide."),
+      );
+    }
+  };
 
   return (
     <section aria-labelledby={uid + "-heading"} data-layered-stage-workbench="true"
@@ -416,6 +476,28 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
               <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("png")}>{bt("PNG 저장", "Save PNG")}</button>
             </div>
           </StudioDetailSection>
+          <select
+            aria-label={bt("ControlNet 가이드 말풍선 안전영역 마스크", "Balloon safe-zone mask for ControlNet guide")}
+            data-testid="layered-balloon-safezone-select"
+            value={balloonSafeZoneLayout}
+            disabled={documentState.hydrating}
+            onChange={(event) => setBalloonSafeZoneLayout(event.target.value as BalloonSafeZoneMaskLayout)}
+            className="min-h-11 rounded-xl border border-line bg-panel px-2.5 text-xs font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
+          >
+            {BALLOON_SAFE_ZONE_LAYOUTS.map((opt) => (
+              <option key={opt} value={opt}>{BALLOON_SAFE_ZONE_LABELS_KO[opt]}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            data-testid="layered-send-layer-to-controlnet-btn"
+            className={cn(BUTTON, "border-accent/45 text-accent")}
+            disabled={documentState.hydrating}
+            onClick={sendActiveLayerToControlNet}
+          >
+            <Network size={14} aria-hidden="true" />
+            {bt("현재 레이어 → ControlNet 가이드", "Send layer to ControlNet guide")}
+          </button>
         </div>
       </header>
       {documentState.storageError ? <div role="alert" className="mt-3 rounded-xl border border-bad/40 p-3 text-xs text-fg">
@@ -423,6 +505,58 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
         <button type="button" className={cn(BUTTON, "mt-2")} disabled={locked || !documentState.canRetryLoad} onClick={documentState.retryStorage}>
           {bt("저장소 다시 확인", "Check storage again")}</button>
       </div> : null}
+      <LayeredStageIncomingContiBanner
+        packet={incomingConti}
+        locked={locked}
+        onDismiss={() => {
+          clearStagedContiForLayeredStage(actorId);
+          setIncomingConti(null);
+        }}
+        onApply={(packet: StudioContiToLayeredStagePacket, targetStage: ContiRoundtripTargetStage) =>
+          void withPreparation(async () => {
+            const layer = await layerFromRoundtripDataUrl({
+              dataUrl: packet.dataUrl,
+              mime: packet.mime,
+              layerName: `${roundtripStageLabelKo(targetStage)} · ${packet.labelKo}`,
+              targetStage,
+              state: doc,
+            });
+            const usedPixels = doc.layers.reduce(
+              (sum, item) => sum + (item.kind === "raster" ? item.width * item.height : 0),
+              0,
+            );
+            if (usedPixels + layer.width * layer.height > MAX_WORKBENCH_LAYER_PIXELS) {
+              throw new Error(bt("레이어 픽셀 한도를 넘었어요. 원고를 저장한 뒤 크기를 줄여 주세요.", "The layer pixel limit was exceeded."));
+            }
+            assertWorkbenchLayeredExportFits(doc, [
+              { kind: "raster", name: layer.name, width: layer.width, height: layer.height },
+            ]);
+            documentState.edit((previous) => ({ ...previous, activeStage: targetStage, activeLayerId: layer.id, layers: insertGeneratedStageLayers(previous.layers, [layer]) }));
+            if (packet.recipeSnapshot) {
+              setLayerRecipes(saveLayerComfyRecipe(actorId, doc.documentId, layer.id, packet.recipeSnapshot));
+            }
+            clearStagedContiForLayeredStage(actorId);
+            setIncomingConti(null);
+            setNotice(bt(`역전송된 콘티를 ${roundtripStageLabelKo(targetStage)} 레이어로 삽입했어요. 펜선 수정과 실행 취소·PSD 저장이 모두 그대로 동작해요.`, `Inserted the roundtrip conti into ${targetStage}.`));
+          })
+        }
+      />
+      {activeLayer && layerRecipes[activeLayer.id] ? (
+        <LayeredStageComfyRecipeCard
+          layerName={activeLayer.name}
+          recipe={layerRecipes[activeLayer.id]!}
+          locked={documentState.hydrating}
+          onRestoreToRuntime={(recipe) => {
+            publishComfyRecipeRestoreRequest(recipe, actorId);
+            setNotice(bt(`"${activeLayer.name}" 레이어의 ComfyUI 레시피(${recipe.templateId} · 시드 #${recipe.seed})를 시나리오 런타임으로 복원 요청했어요.`, `Restored ComfyUI recipe (#${recipe.seed}) to Scenario Runtime.`));
+          }}
+          onDownloadManifest={(recipe) => {
+            const json = serializeLayerComfyRecipeManifestJson({ documentId: doc.documentId, documentTitle: doc.title, layerId: activeLayer.id, layerName: activeLayer.name, recipe });
+            download(new Blob([json], { type: "application/json;charset=utf-8" }), `comfy-recipe-${activeLayer.id.slice(0, 24)}.json`);
+            setNotice(bt("선택 레이어의 ComfyUI 레시피 매니페스트(.json)를 저장했어요.", "Saved ComfyUI provenance manifest JSON."));
+          }}
+        />
+      ) : null}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label={bt("4단계 작화 공정", "Four drawing stages")} className="grid w-full min-w-0 grid-cols-2 gap-1.5 sm:w-auto sm:flex-1 sm:grid-cols-4">
           {LAYERED_DRAWING_STAGES.map((stage, index) => {
@@ -506,7 +640,54 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
       <div className="mt-4"><LayeredStageCharacterSheetPanel characters={doc.characters} selectedCharacterId={doc.selectedCharacterId}
         locked={locked} generationDisabledReason={generationDisabledReason}
         onSelectCharacter={(characterId) => edit((previous) => ({ ...previous, selectedCharacterId: characterId }))}
-        onGenerate={generateCharacter} /></div>
+        onGenerate={generateCharacter}
+        onSendFaceSheetToComfy={(character: RegisteredCharacterSheetEntry) => {
+          setLocalError(null);
+          try {
+            const asset = character.assets.find((a) => a.view === "front" && a.modality === "color")
+              ?? character.assets.find((a) => a.view === "front")
+              ?? character.assets[0];
+            if (!asset) throw new Error(bt("전송할 캐릭터 시트 이미지가 없어요.", "No character sheet image is available."));
+            const staged = stageStudioComfyFaceSheet({
+              actorId,
+              characterName: character.name,
+              view: asset.view ?? "front",
+              modality: asset.modality ?? "color",
+              dataUrl: `data:${asset.contentType};base64,${asset.base64}`,
+            });
+            setNotice(bt(`"${staged.labelKo}"(${staged.width}×${staged.height})를 시나리오 워크벤치 IPAdapter FaceID 기준으로 넘겼어요.`, `Sent "${staged.labelKo}" to IPAdapter FaceID.`));
+          } catch (cause) {
+            setLocalError(cause instanceof Error ? cause.message : bt("캐릭터 시트를 전송하지 못했어요.", "Could not send character sheet."));
+          }
+        }}
+        onSendLayerAndCharacterHybrid={(character: RegisteredCharacterSheetEntry) => {
+          setLocalError(null);
+          try {
+            const asset = character.assets.find((a) => a.view === "front" && a.modality === "color")
+              ?? character.assets.find((a) => a.view === "front")
+              ?? character.assets[0];
+            if (!asset) throw new Error(bt("전송할 캐릭터 시트 이미지가 없어요.", "No character sheet image is available."));
+            const { dataUrl, layerLabelKo } = activeLayerControlNetGuideDataUrl(doc, { balloonSafeZoneLayout });
+            stageStudioComfyLineartGuide({
+              actorId,
+              origin: "2d-layered-canvas",
+              labelKo: `${doc.title.trim() || "웹툰 원고"} · ${layerLabelKo}`,
+              suggestedFileName: "canvas_layer_guide.png",
+              dataUrl,
+              balloonSafeZoneLayout,
+            });
+            const face = stageStudioComfyFaceSheet({
+              actorId,
+              characterName: character.name,
+              view: asset.view ?? "front",
+              modality: asset.modality ?? "color",
+              dataUrl: `data:${asset.contentType};base64,${asset.base64}`,
+            });
+            setNotice(bt(`"${layerLabelKo}" 선화 레이어와 "${face.labelKo}"를 선화·얼굴 복합(Hybrid) 브리지로 동시 전송했어요.`, `Sent layer "${layerLabelKo}" and "${face.labelKo}" for Hybrid lock.`));
+          } catch (cause) {
+            setLocalError(cause instanceof Error ? cause.message : bt("복합 브리지 전송에 실패했어요.", "Hybrid bridge handoff failed."));
+          }
+        }} /></div>
       <StudioDetailSection title={bt("파일·생성 안내", "File and generation details")} icon={<Info size={16} />} className="mt-4">
         <p className="text-xs leading-5 text-fg-2">{bt(
           "PSD·PSB 지원: 8비트 RGB 래스터·폴더. 색상 프로필·마스크·효과·텍스트·스마트 객체가 포함된 파일은 원본 앱에서 호환 사본을 준비해 주세요.",

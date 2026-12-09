@@ -28,6 +28,8 @@ interface Props {
   readonly generationDisabledReason: string | null;
   readonly onSelectCharacter: (id: string | null) => void;
   readonly onGenerate: (submission: CharacterSheetSubmission) => Promise<void>;
+  readonly onSendFaceSheetToComfy?: (character: RegisteredCharacterSheetEntry) => void;
+  readonly onSendLayerAndCharacterHybrid?: (character: RegisteredCharacterSheetEntry) => void;
 }
 const INPUT = "min-h-11 w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent";
 const BUTTON = "min-h-11 rounded-xl border border-line bg-card px-4 text-xs font-bold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
@@ -102,6 +104,33 @@ export function LayeredStageCharacterSheetPanel(props: Props) {
               </section>
             ))}
           </div>
+          {selected.assets.length > 0 &&
+          (props.onSendFaceSheetToComfy || props.onSendLayerAndCharacterHybrid) ? (
+            <div className="flex flex-wrap gap-2">
+              {props.onSendFaceSheetToComfy ? (
+                <button
+                  type="button"
+                  data-testid="character-sheet-send-faceid-btn"
+                  disabled={locked}
+                  onClick={() => props.onSendFaceSheetToComfy?.(selected)}
+                  className="min-h-11 rounded-xl border border-accent/45 bg-card px-3.5 text-xs font-bold text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  {bt("정면 시트 → IPAdapter FaceID 전송", "Send Front Sheet to IPAdapter FaceID")}
+                </button>
+              ) : null}
+              {props.onSendLayerAndCharacterHybrid ? (
+                <button
+                  type="button"
+                  data-testid="character-sheet-send-hybrid-bundle-btn"
+                  disabled={locked}
+                  onClick={() => props.onSendLayerAndCharacterHybrid?.(selected)}
+                  className="min-h-11 rounded-xl bg-accent px-3.5 text-xs font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  {bt("현재 레이어 + 정면 시트 → 선화·얼굴 복합(Hybrid) 동시 전송", "Send Layer + Front Sheet for Hybrid Lock")}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           <p className="text-xs leading-5 text-fg-2">{selected.commercialRights.rightsNoticeKo}</p>
           <label className="block space-y-1 text-xs text-fg-2">
             <span>{bt("선택 캐릭터 수정 요청", "Changes to this character")}</span>
