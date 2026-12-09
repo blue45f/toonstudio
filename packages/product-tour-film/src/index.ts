@@ -75,3 +75,18 @@ export {
   type TechDeepDiveVisual,
   type TechDeepDiveVisualKind,
 } from "./TechCodeDeepDiveClip";
+
+export {
+  TECH_SYSTEMS_DEEP_DIVE_CLIP_FPS,
+  TECH_SYSTEMS_DEEP_DIVE_CLIP_HEIGHT,
+  TECH_SYSTEMS_DEEP_DIVE_SLIDES,
+  TECH_SYSTEMS_DEEP_DIVE_CLIP_WIDTH,
+  TECH_SYSTEMS_DEEP_DIVE_SLIDE_DURATION_FRAMES,
+  TECH_SYSTEMS_DEEP_DIVE_TOTAL_FRAMES,
+  TechSystemsDeepDiveClip,
+  TechSystemsDeepDiveFrameView,
+  frameForSystemsDeepDiveSlideIndex,
+  slideIndexForSystemsDeepDiveFrame,
+  type TechSystemsDeepDiveClipProps,
+  type TechSystemsDeepDiveFrameViewProps,
+} from "./TechSystemsDeepDiveClip";
