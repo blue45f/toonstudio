@@ -1,16 +1,14 @@
 import { readFileSync } from "node:fs";
+import { BadRequestException } from "@nestjs/common";
 
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
 import { creatorMarketplaceResources } from "../../platform/database/creator-marketplace-resource.schema";
+import { cursorQueryHash, parseCursor } from "./creator-marketplace-cursor";
 
 const repositorySource = readFileSync(
   new URL("./creator-marketplace.repository.ts", import.meta.url),
-  "utf8"
-);
-const serviceSource = readFileSync(
-  new URL("./creator-marketplace.service.ts", import.meta.url),
   "utf8"
 );
 const controllerSource = readFileSync(
@@ -46,10 +44,22 @@ describe("creator marketplace release lifecycle boundary", () => {
     expect(lifecycleMigration).toContain(
       'ALTER COLUMN "updatedAt" TYPE timestamptz(3)'
     );
-    expect(serviceSource).toContain("version: 3");
-    expect(serviceSource).toContain('envelope.version !== 3');
-    expect(serviceSource).toContain('scope: "public-heads"');
-    expect(serviceSource).toContain('scope: "owned-heads"');
+    const queryHash = cursorQueryHash({ sort: "newest", scope: "public-heads" });
+    const envelope = {
+      version: 3, sort: "newest", queryHash,
+      createdAt: "2026-12-01T00:00:00.123Z",
+      id: ["22222222", "2222", "4222", "8222", "222222222222"].join("-"),
+    };
+    const token = Buffer.from(JSON.stringify(envelope)).toString("base64url");
+    expect(parseCursor(token, "newest", queryHash)).toMatchObject({
+      createdAt: new Date(envelope.createdAt), id: envelope.id,
+    });
+    for (const version of [1, 2]) {
+      const oldToken = Buffer.from(JSON.stringify({ ...envelope, version })).toString("base64url");
+      expect(() => parseCursor(oldToken, "newest", queryHash)).toThrow(BadRequestException);
+    }
+    const ownedHash = cursorQueryHash({ sort: "newest", scope: "owned-heads" });
+    expect(() => parseCursor(token, "newest", ownedHash)).toThrow(BadRequestException);
   });
 
   it("never falls back from an invisible head and scopes every package comparison by publisher", () => {

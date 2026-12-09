@@ -19,6 +19,23 @@ const BOARD_FILE_LIMIT_MIB = CREATIVE_BOARD_FILE_BYTE_LIMIT / (1024 * 1024);
 const TABS = ["create", "edit", "board", "recipes", "library"] as const;
 type Tab = typeof TABS[number];
 interface Props { scope: CreativeScope; repository?: CreativeWorkspaceRepository }
+async function verifyImportedImages(value: CreativeWorkspace, signal: AbortSignal): Promise<void> {
+  for (const asset of value.assets) {
+    signal.throwIfAborted();
+    const image = creativeImageBytes(asset.dataUrl);
+    if (typeof createImageBitmap !== "function") throw new Error(workspaceText("이 브라우저에서는 보드 이미지를 검증할 수 없어요. 최신 브라우저에서 다시 열어 주세요.", "This browser cannot verify board images. Open the file in a current browser."));
+    try {
+      const bitmap = await createImageBitmap(new Blob([image.bytes], { type: image.mime }), { imageOrientation: "none" });
+      try {
+        signal.throwIfAborted();
+        if (bitmap.width !== asset.width || bitmap.height !== asset.height) throw new Error("Image dimensions do not match the board.");
+      } finally { bitmap.close(); }
+    } catch (cause) {
+      signal.throwIfAborted();
+      throw new Error(workspaceText("가져온 이미지를 열 수 없어요. 보드 파일의 원본을 확인해 주세요.", "An imported image could not be decoded. Check the originals in the board file."), { cause });
+    }
+  }
+}
 /** 생성·편집 결과는 별도 자산으로 보관하며 원고의 document authority를 직접 수정하지 않는다. */
 export function StudioCreativeWorkspace({ scope, repository = creativeWorkspaceRepository }: Props) {
   const scopeKey = creativeScopeKey(scope);
@@ -32,6 +49,7 @@ function CreativeWorkspaceSession({ scope, repository }: Required<Props>) {
   const [tab, setTab] = useState<Tab>("create"); const [visited, setVisited] = useState<Tab[]>(["create"]);
   const [value, setValue] = useState<CreativeWorkspace>(emptyCreativeWorkspace); const valueRef = useRef(value);
   const [loading, setLoading] = useState(true); const [ready, setReady] = useState(false); const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false); const importTask = useRef<AbortController | null>(null);
   const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [reload, setReload] = useState(0);
   const [query, setQuery] = useState(""); const [favorites, setFavorites] = useState(false);
   const [deleteAssetId, setDeleteAssetId] = useState<string | null>(null);
@@ -40,7 +58,7 @@ function CreativeWorkspaceSession({ scope, repository }: Required<Props>) {
   const [historyVersion, setHistoryVersion] = useState(0);
   useEffect(() => {
     const controller = new AbortController(); lifetime.current = controller;
-    setLoading(true); setReady(false); setError("");
+    importTask.current = null; setImporting(false); setLoading(true); setReady(false); setError("");
     void repository.load(selectedScope, controller.signal).then((loaded) => {
       if (controller.signal.aborted) return;
       const next = loaded?.value ?? emptyCreativeWorkspace();
@@ -100,12 +118,19 @@ function CreativeWorkspaceSession({ scope, repository }: Required<Props>) {
     } catch (cause) { setError(cause instanceof Error ? cause.message : bt("보드를 내보내지 못했어요.", "The board could not be exported.")); }
   }
   async function importBoard(file: File) {
-    setError("");
+    const controller = lifetime.current;
+    if (!ready || !controller || controller.signal.aborted || importTask.current) return;
+    importTask.current = controller; setImporting(true); setError("");
     try {
       if (file.size > CREATIVE_BOARD_FILE_BYTE_LIMIT) throw new Error(bt(`보드 파일은 ${BOARD_FILE_LIMIT_MIB}MiB 이하여야 해요.`, `Board files must be no larger than ${BOARD_FILE_LIMIT_MIB} MiB.`));
-      const input: unknown = JSON.parse(await file.text()); if (lifetime.current?.signal.aborted) return;
-      await commit(mergeCreativeWorkspace(valueRef.current, input)); selectTab("board");
-    } catch (cause) { if (!lifetime.current?.signal.aborted) setError(cause instanceof Error ? cause.message : bt("보드를 가져오지 못했어요.", "The board could not be imported.")); }
+      const input: unknown = JSON.parse(await file.text()); controller.signal.throwIfAborted();
+      const incoming = parseCreativeWorkspace(input);
+      await verifyImportedImages(incoming, controller.signal); controller.signal.throwIfAborted();
+      await commit(mergeCreativeWorkspace(valueRef.current, incoming)); selectTab("board");
+    } catch (cause) { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : bt("보드를 가져오지 못했어요.", "The board could not be imported.")); }
+    finally {
+      if (importTask.current === controller) { importTask.current = null; if (!controller.signal.aborted) setImporting(false); }
+    }
   }
   return <section data-testid="creative-workspace" className="min-w-0 space-y-5 break-keep">
     <header className="flex flex-wrap items-start justify-between gap-3">
@@ -116,12 +141,13 @@ function CreativeWorkspaceSession({ scope, repository }: Required<Props>) {
         <button type="button" className={BUTTON} disabled={busy || !ready || !future.current.length}
           onClick={() => { const next = future.current.at(-1); if (next) void action(next, "redo"); }}><Redo2 size={16} />{bt("다시 실행", "Redo")}</button>
         <button type="button" className={BUTTON} disabled={!ready || busy} onClick={exportBoard}><Download size={16} />{bt("보드 내보내기", "Export board")}</button>
-        <label className={BUTTON + (busy || !ready ? " cursor-not-allowed opacity-40" : " cursor-pointer")}><FolderOpen size={16} />{bt("보드 가져오기", "Import board")}<input className="sr-only" type="file" accept=".json,application/json" disabled={busy || !ready} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importBoard(file); }} /></label>
+        <label className={BUTTON + (busy || importing || !ready ? " cursor-not-allowed opacity-40" : " cursor-pointer")}><FolderOpen size={16} />{bt("보드 가져오기", "Import board")}<input className="sr-only" type="file" accept=".json,application/json" disabled={busy || importing || !ready} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importBoard(file); }} /></label>
       </div>
     </header>
     <div aria-live="polite" className="text-sm text-fg-2">
       {loading ? <span className="inline-flex items-center gap-2"><LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" />{bt("보관함을 불러오는 중이에요.", "Loading your library.")}</span>
         : busy ? bt("원본과 보드를 저장하는 중이에요.", "Saving originals and the board.")
+        : importing ? bt("가져올 보드의 이미지를 확인하는 중이에요.", "Checking images in the imported board.")
         : notice || (ready ? bt("보드는 이 기기에 저장돼요. 파일로 내보내 다른 기기로 옮길 수 있어요.", "Boards are stored on this device. Export a file to move them to another device.") : "")}
     </div>
     {error ? <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm text-fg">

@@ -153,3 +153,65 @@ describe("CreativeBoard의 이동 커밋", () => {
     expect(initial.items[0]).toMatchObject({ x: 1099, y: 710 });
   });
 });
+
+describe("CreativeBoard의 본문 초안 보존", () => {
+  it("저장 실패와 항목 선택 전환 뒤에도 내용을 보존하고 같은 초안으로 재시도한다", async () => {
+    const onChange = vi.fn<Change>().mockRejectedValueOnce(new Error("내용 저장 실패")).mockResolvedValue(undefined);
+    render(<BoardHarness initial={board()} onChange={onChange} />);
+    select("first");
+    fireEvent.change(screen.getByLabelText("내용"), { target: { value: "복구할 본문" } });
+    fireEvent.blur(screen.getByLabelText("내용"));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveProperty("textContent", "내용 저장 실패"));
+    select("second"); fireEvent.change(screen.getByLabelText("내용"), { target: { value: "둘째 본문 초안" } });
+    select("first");
+    expect(screen.getByLabelText("내용")).toHaveProperty("value", "복구할 본문");
+    fireEvent.blur(screen.getByLabelText("내용"));
+    await screen.findByRole("button", { name: "복구할 본문" });
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange.mock.calls[1]?.[0].items[0].text).toBe("복구할 본문");
+    select("second"); expect(screen.getByLabelText("내용")).toHaveProperty("value", "둘째 본문 초안");
+    expect(onChange.mock.calls[1]?.[0].items[1].text).toBe("둘째 메모");
+  });
+
+  it("저장 중 새로 작성한 본문은 이전 저장 성공으로 지우지 않는다", async () => {
+    const pending = deferred(); const onChange = vi.fn<Change>().mockReturnValue(pending.promise);
+    render(<BoardHarness initial={board()} onChange={onChange} />); select("first");
+    fireEvent.change(screen.getByLabelText("내용"), { target: { value: "제출한 본문" } });
+    fireEvent.blur(screen.getByLabelText("내용"));
+    fireEvent.change(screen.getByLabelText("내용"), { target: { value: "첫 메모" } });
+    await act(async () => { pending.resolve(); await pending.promise; });
+    expect(screen.getByRole("button", { name: "제출한 본문" })).toBeTruthy();
+    expect(screen.getByLabelText("내용")).toHaveProperty("value", "첫 메모");
+    select("second"); fireEvent.click(screen.getByRole("button", { name: "제출한 본문" }));
+    expect(screen.getByLabelText("내용")).toHaveProperty("value", "첫 메모");
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it("성공한 본문 초안을 정리한 뒤 외부 undo·저장본 갱신을 즉시 표시한다", async () => {
+    const initial = board(); const onChange = vi.fn<Change>().mockResolvedValue(undefined);
+    const view = render(<CreativeBoard value={initial} busy={false} onChange={onChange} />); select("first");
+    fireEvent.change(screen.getByLabelText("내용"), { target: { value: "저장할 본문" } });
+    await act(async () => { fireEvent.blur(screen.getByLabelText("내용")); });
+    const changed = onChange.mock.calls[0]?.[0]; if (!changed) throw new Error("본문 저장 호출 누락");
+    view.rerender(<CreativeBoard value={changed} busy={false} onChange={onChange} />);
+    expect(screen.getByLabelText("내용")).toHaveProperty("value", "저장할 본문");
+    view.rerender(<CreativeBoard value={initial} busy={false} onChange={onChange} />);
+    expect(screen.getByLabelText("내용")).toHaveProperty("value", "첫 메모");
+    const refreshed = board(); refreshed.items[0].text = "다른 탭에서 저장한 본문";
+    view.rerender(<CreativeBoard value={refreshed} busy={false} onChange={onChange} />);
+    expect(screen.getByLabelText("내용")).toHaveProperty("value", "다른 탭에서 저장한 본문");
+  });
+
+  it("저장하지 못한 본문은 외부 저장본 갱신으로 버리지 않고 최신 보드 위에 다시 저장한다", async () => {
+    const onChange = vi.fn<Change>().mockRejectedValueOnce(new Error("오프라인")).mockResolvedValue(undefined);
+    const view = render(<CreativeBoard value={board()} busy={false} onChange={onChange} />); select("first");
+    fireEvent.change(screen.getByLabelText("내용"), { target: { value: "내 본문 초안" } });
+    await act(async () => { fireEvent.blur(screen.getByLabelText("내용")); });
+    const refreshed = board(); refreshed.items[0].text = "갱신된 원문"; refreshed.items[1].x = 555;
+    view.rerender(<CreativeBoard value={refreshed} busy={false} onChange={onChange} />);
+    expect(screen.getByLabelText("내용")).toHaveProperty("value", "내 본문 초안");
+    await act(async () => { fireEvent.blur(screen.getByLabelText("내용")); });
+    expect(onChange.mock.calls[1]?.[0].items[0].text).toBe("내 본문 초안");
+    expect(onChange.mock.calls[1]?.[0].items[1].x).toBe(555);
+  });
+});

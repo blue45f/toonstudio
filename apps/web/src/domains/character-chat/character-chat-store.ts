@@ -32,8 +32,10 @@ import {
   reviseCharacterChatProfile,
 } from "./character-chat-profile";
 import { buildSeedCharacterChatProfiles } from "./character-chat-seed";
+import { CHARACTER_CONVERSATION_PARTICIPANT_LIMIT, characterConversationParticipantIds } from "./character-chat-conversation";
 import type {
   CharacterChatActivitySummary,
+  CharacterConversationSummary,
   CharacterChatMessage,
   CharacterChatProfile,
   CharacterChatProfileDraft,
@@ -52,6 +54,12 @@ interface ProfileUsageCounters {
 
 const EMPTY_USAGE: ProfileUsageCounters = { fanMessages: 0, characterMessages: 0, blocked: 0 };
 
+export interface CharacterConversationWriteGuard {
+  readonly expectedSessionId?: string;
+  readonly expectedOwnerId?: string | null;
+  readonly speakerProfileId?: string;
+}
+
 interface CharacterChatState {
   readonly profiles: readonly CharacterChatProfile[];
   readonly sessions: readonly CharacterChatSession[];
@@ -67,7 +75,13 @@ interface CharacterChatState {
   /** 캐릭터와의 대화를 가져오거나(없으면 인사말로) 시작한다. */
   ensureSession: (profileId: string) => CharacterChatSession | null;
   getSession: (profileId: string) => CharacterChatSession | undefined;
-  appendMessage: (profileId: string, role: CharacterChatRole, text: string) => CharacterChatMessage | null;
+  appendMessage: (
+    profileId: string, role: CharacterChatRole, text: string, guard?: CharacterConversationWriteGuard,
+  ) => CharacterChatMessage | null;
+  setConversationParticipants: (profileId: string, participantIds: readonly string[]) => boolean;
+  saveConversationSummary: (
+    profileId: string, summary: CharacterConversationSummary, guard: CharacterConversationWriteGuard,
+  ) => boolean;
   /** 금지 주제 입력이 막힌 횟수를 센다(작가 요약용). */
   recordBlockedTurn: (profileId: string) => void;
   /** 작가 요약 리포트 — 대화 내용은 포함하지 않는다. */
@@ -187,12 +201,15 @@ export const useCharacterChatStore = create<CharacterChatState>()(
         const greeting: CharacterChatMessage = {
           id: createSecureRandomUuid(),
           role: "character",
+          speakerProfileId: profile.id,
+          speakerName: profile.characterName,
           text: resolveCharacterGreeting(profile),
           createdAt: now,
         };
         const session: CharacterChatSession = {
           id: createSecureRandomUuid(),
           profileId,
+          participantIds: [profileId],
           ownerId: currentActorId(),
           messages: [greeting],
           createdAt: now,
@@ -204,33 +221,71 @@ export const useCharacterChatStore = create<CharacterChatState>()(
 
       getSession: (profileId) => findOwnSession(get().sessions, profileId),
 
-      appendMessage: (profileId, role, text) => {
+      setConversationParticipants: (profileId, candidateIds) => {
         const state = get();
         const session = findOwnSession(state.sessions, profileId);
-        if (!session) return null;
+        const uniqueIds = [...new Set([profileId, ...candidateIds])];
+        if (!session || uniqueIds.length > CHARACTER_CONVERSATION_PARTICIPANT_LIMIT) return false;
+        if (uniqueIds.some((id) => !state.profiles.some(
+          (profile) => profile.id === id && (id === profileId || profile.chatEnabled),
+        ))) return false;
+        set({
+          sessions: state.sessions.map((item) => item.id === session.id
+            ? { ...item, participantIds: uniqueIds, updatedAt: new Date().toISOString() } : item),
+        });
+        return true;
+      },
+
+      saveConversationSummary: (profileId, summary, guard) => {
+        const state = get();
+        const session = findOwnSession(state.sessions, profileId);
+        if (!session || guard.expectedOwnerId !== currentActorId()
+          || guard.expectedSessionId !== session.id || !summary.text.trim()
+          || summary.messageIds.length === 0
+          || summary.messageIds.some((id) => !session.messages.some((message) => message.id === id))) return false;
+        set({
+          sessions: state.sessions.map((item) => item.id === session.id ? { ...item, summary } : item),
+        });
+        return true;
+      },
+
+      appendMessage: (profileId, role, text, guard) => {
+        const state = get();
+        const session = findOwnSession(state.sessions, profileId);
+        if (!session || !text.trim()) return null;
+        if (guard && "expectedOwnerId" in guard && guard.expectedOwnerId !== currentActorId()) return null;
+        if (guard?.expectedSessionId && guard.expectedSessionId !== session.id) return null;
+        const recipientIds = characterConversationParticipantIds(profileId, session.participantIds)
+          .filter((id) => id === profileId || state.profiles.some((profile) => profile.id === id && profile.chatEnabled));
+        const speakerId = guard?.speakerProfileId ?? profileId;
+        const speaker = state.profiles.find((item) => item.id === speakerId);
+        if (role === "character" && (!speaker || !recipientIds.includes(speakerId))) return null;
         const message: CharacterChatMessage = {
           id: createSecureRandomUuid(),
           role,
           text,
           createdAt: new Date().toISOString(),
+          ...(role === "character" && speaker
+            ? { speakerProfileId: speaker.id, speakerName: speaker.characterName }
+            : { recipientProfileIds: recipientIds }),
         };
+        const usageByProfile = { ...state.usageByProfile };
+        const usageIds = role === "fan" ? recipientIds : [speakerId];
+        for (const id of usageIds) {
+          const previous = usageByProfile[id] ?? EMPTY_USAGE;
+          usageByProfile[id] = {
+            ...previous,
+            fanMessages: previous.fanMessages + (role === "fan" ? 1 : 0),
+            characterMessages: previous.characterMessages + (role === "character" ? 1 : 0),
+          };
+        }
         set({
           sessions: state.sessions.map((item) =>
             item.id === session.id
               ? { ...item, messages: trimMessages([...item.messages, message]), updatedAt: message.createdAt }
               : item,
           ),
-          usageByProfile: {
-            ...state.usageByProfile,
-            [profileId]: {
-              ...(state.usageByProfile[profileId] ?? EMPTY_USAGE),
-              fanMessages:
-                (state.usageByProfile[profileId]?.fanMessages ?? 0) + (role === "fan" ? 1 : 0),
-              characterMessages:
-                (state.usageByProfile[profileId]?.characterMessages ?? 0) +
-                (role === "character" ? 1 : 0),
-            },
-          },
+          usageByProfile,
         });
         return message;
       },
@@ -250,7 +305,9 @@ export const useCharacterChatStore = create<CharacterChatState>()(
 
       activitySummary: (profileId) => {
         const state = get();
-        const sessions = state.sessions.filter((session) => session.profileId === profileId);
+        const sessions = state.sessions.filter((session) => session.profileId === profileId
+          || session.messages.some((message) => message.speakerProfileId === profileId
+            || message.recipientProfileIds?.includes(profileId)));
         const usage = state.usageByProfile[profileId] ?? EMPTY_USAGE;
         const lastActiveAt = sessions.reduce<string | null>(
           (latest, session) => (latest === null || session.updatedAt > latest ? session.updatedAt : latest),

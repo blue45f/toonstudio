@@ -21,6 +21,7 @@ const selected = process.env.CREATIVE_BROWSER_PROFILE;
 if (selected && !profiles.some((profile) => profile.name === selected)) throw new Error("CREATIVE_BROWSER_PROFILE은 desktop 또는 mobile이어야 합니다.");
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const report = { route, sourceHead: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
+  workingTreeDirty: Boolean(execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim()), startedAt: new Date().toISOString(),
   auth: "기존 guest offline fixture", mode: "실제 Vite 개발 앱; AI 요청 실행 안 함", profiles: [], errors: [] };
 let server;
 let browser;
@@ -33,13 +34,19 @@ async function capture(page, name, state, result) {
   const facts = await page.evaluate(() => {
     const scope = document.querySelector('[data-testid="creative-workspace"]');
     const visible = (node) => { const rect = node.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 && !node.closest("[hidden]"); };
-    const controls = [...scope.querySelectorAll("button,input,select,textarea,summary")].filter(visible);
+    const bounds = (node) => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height }; };
+    const controls = [...scope.querySelectorAll("button,input,select,textarea,summary")].map((node) => {
+      // 연결된 label도 실제 클릭 영역이다. 화면 읽기용 파일 input의 1px 크기와 구분해 기록한다.
+      const label = node.matches("input[type=checkbox],input[type=radio],input[type=file]")
+        ? [...node.labels].find(visible) : null;
+      return { node, target: label || node };
+    }).filter(({ target }) => visible(target));
+    const touchTargets = controls.map(({ node, target }) => ({ tag: node.tagName, type: node.getAttribute("type"),
+      text: (node.getAttribute("aria-label") || target.textContent || node.getAttribute("type") || "").trim().slice(0, 90),
+      controlBounds: bounds(node), targetTag: target.tagName, targetSource: target === node ? "control" : "associated-label", targetBounds: bounds(target) }));
     return { overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
       brokenImages: [...document.images].filter(visible).filter((image) => image.complete && image.naturalWidth === 0).map((image) => image.alt),
-      smallTargets: controls.filter((node) => {
-        const target = node.matches("input[type=checkbox],input[type=radio]") ? node.closest("label") || node : node;
-        const rect = target.getBoundingClientRect(); return rect.width < 43.5 || rect.height < 43.5;
-      }).map((node) => ({ tag: node.tagName, text: (node.getAttribute("aria-label") || node.textContent || node.getAttribute("type") || "").slice(0, 90) })),
+      touchTargets, smallTargets: touchTargets.filter(({ targetBounds }) => targetBounds.width < 43.5 || targetBounds.height < 43.5),
       wordBreak: getComputedStyle(scope).wordBreak };
   });
   const screenshot = `${name}-${state}.png`;
@@ -72,6 +79,22 @@ async function download(page, button, filename) {
 async function canvasFacts(editor) {
   return editor.locator("canvas").evaluate((canvas) => ({ width: canvas.width, height: canvas.height,
     pixel: Array.from(canvas.getContext("2d").getImageData(0, 0, 1, 1).data) }));
+}
+
+async function expectCanvasFacts(editor, expected) {
+  const canvas = await editor.locator("canvas").elementHandle();
+  assert.ok(canvas, "편집 캔버스를 찾지 못했어요.");
+  try {
+    // React effect가 실제 픽셀을 그릴 때까지 기다린다. 클릭 완료를 렌더 완료로 간주하지 않는다.
+    await editor.page().waitForFunction(({ canvas, expected }) => {
+      if (canvas.width !== expected.width || canvas.height !== expected.height) return false;
+      const context = canvas.getContext("2d");
+      if (!context) return false;
+      const pixel = context.getImageData(0, 0, 1, 1).data;
+      return expected.pixel.every((value, index) => pixel[index] === value);
+    }, { canvas, expected }, { polling: "raf" });
+    assert.deepEqual(await canvasFacts(editor), expected);
+  } finally { await canvas.dispose(); }
 }
 
 async function runProfile(profile) {
@@ -125,17 +148,19 @@ async function runProfile(profile) {
     const sourceBytes = Buffer.from(sourceData.split(",")[1], "base64"); const sourceHash = sha256(sourceBytes);
     await editor.getByLabel("원본 이미지 열기").setInputFiles({ name: "local-color-study.png", mimeType: "image/png", buffer: sourceBytes });
     await editor.locator("canvas").waitFor();
-    assert.deepEqual(await canvasFacts(editor), { width: 320, height: 160, pixel: [238, 68, 116, 255] });
+    await expectCanvasFacts(editor, { width: 320, height: 160, pixel: [238, 68, 116, 255] });
     await editor.getByRole("button", { name: "90° 회전", exact: true }).click();
-    assert.deepEqual(await canvasFacts(editor), { width: 160, height: 320, pixel: [59, 130, 246, 255] });
+    await expectCanvasFacts(editor, { width: 160, height: 320, pixel: [59, 130, 246, 255] });
     await editor.getByRole("button", { name: "되돌리기", exact: true }).click();
-    assert.deepEqual(await canvasFacts(editor), { width: 320, height: 160, pixel: [238, 68, 116, 255] });
+    await expectCanvasFacts(editor, { width: 320, height: 160, pixel: [238, 68, 116, 255] });
     await editor.getByRole("button", { name: "다시 실행", exact: true }).click();
+    await expectCanvasFacts(editor, { width: 160, height: 320, pixel: [59, 130, 246, 255] });
     await editor.getByRole("button", { name: "원본 비교", exact: true }).click();
-    assert.deepEqual(await canvasFacts(editor), { width: 320, height: 160, pixel: [238, 68, 116, 255] });
+    await expectCanvasFacts(editor, { width: 320, height: 160, pixel: [238, 68, 116, 255] });
     const png = await download(page, editor.getByRole("button", { name: "PNG 다운로드", exact: true }), `${profile.name}-edited.png`);
     assert.equal(png.readUInt32BE(16), 160); assert.equal(png.readUInt32BE(20), 320); assert.equal(sha256(sourceBytes), sourceHash);
     await editor.getByRole("button", { name: "편집 결과 보기", exact: true }).click();
+    await expectCanvasFacts(editor, { width: 160, height: 320, pixel: [59, 130, 246, 255] });
     result.actions.push({ action: "rotate-undo-redo-original-compare-png-export", originalSha256: sourceHash, exportedSha256: sha256(png), width: 160, height: 320 });
     await editor.getByRole("button", { name: "보드에 추가", exact: true }).click();
     await editor.getByRole("status").filter({ hasText: "편집 결과를 보드에 저장했어요." }).waitFor();
@@ -196,12 +221,15 @@ async function runProfile(profile) {
 
 try {
   await mkdir(output, { recursive: true });
+  await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2));
   // 현재 실행기가 소유한 loopback API만 사용한다. 운영 API 환경변수는 이어받지 않는다.
   process.env.NEST_API_URL = "http://127.0.0.1:4001";
   log("기존 Vite 설정으로 로컬 서버를 시작합니다.");
   server = await createServer({ configFile: join(root, "apps/web/vite.config.ts"), server: { host: "127.0.0.1", port, strictPort: true } });
   await server.listen();
   browser = await chromium.launch({ ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {}), headless: true, args: ["--no-sandbox"] });
+  report.browserVersion = browser.version();
+  await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2));
   for (const profile of profiles.filter((entry) => !selected || selected === entry.name)) await runProfile(profile);
 } catch (error) { report.errors.push(error.stack || String(error)); log(`실행 실패: ${error.message}`); }
 finally {

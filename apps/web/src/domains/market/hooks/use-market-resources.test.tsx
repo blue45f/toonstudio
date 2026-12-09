@@ -12,6 +12,7 @@ import {
   creatorMarketplaceJsonByteSize,
   type CreatorMarketplaceResourceListPage,
   type CreatorMarketplaceResourceRecord,
+  type CreatorMarketplaceResourceSort,
 } from "@/shared/lib/creator-marketplace-resource-contract";
 import { listCreatorMarketplaceResources } from "@/domains/market/remotes/market-resource-remote";
 
@@ -110,6 +111,56 @@ afterEach(() => {
 });
 
 describe("useMarketResources", () => {
+
+  it.each(["nameAsc", "nameDesc", "priceAsc", "priceDesc", "reviewCount"] as const)("%s의 다음 페이지도 서버 정렬과 같은 커서를 사용한다", async (sort) => {
+    listResources
+      .mockResolvedValueOnce(page([resource("first")], "name-cursor"))
+      .mockResolvedValueOnce(page([resource("second")], null));
+    const { result } = renderHook(() => useMarketResources({ limit: 12, sort }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(listResources).toHaveBeenNthCalledWith(
+      1, expect.objectContaining({ sort, cursor: undefined }), expect.any(AbortSignal),
+    );
+
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.items.map((item) => item.id)).toEqual(["first", "second"]));
+    expect(listResources).toHaveBeenNthCalledWith(
+      2, expect.objectContaining({ sort, cursor: "name-cursor" }), expect.any(AbortSignal),
+    );
+    expect(result.current.hasMore).toBe(false);
+  });
+
+  it("이름 정렬 방향을 바꾸면 이전 꼬리 페이지를 취소하고 새 첫 페이지에서 이어간다", async () => {
+    const obsoleteTail = deferred<CreatorMarketplaceResourceListPage>();
+    listResources
+      .mockResolvedValueOnce(page([resource("alpha")], "ascending-cursor"))
+      .mockReturnValueOnce(obsoleteTail.promise)
+      .mockResolvedValueOnce(page([resource("zeta")], "descending-cursor"))
+      .mockResolvedValueOnce(page([resource("beta")], null));
+    const { result, rerender } = renderHook(
+      ({ sort }: { sort: CreatorMarketplaceResourceSort }) => useMarketResources({ limit: 12, sort }),
+      { initialProps: { sort: "nameAsc" } },
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => result.current.loadMore());
+    const obsoleteSignal = listResources.mock.calls[1]?.[1];
+
+    rerender({ sort: "nameDesc" });
+    await waitFor(() => expect(result.current.items.map((item) => item.id)).toEqual(["zeta"]));
+    expect(obsoleteSignal?.aborted).toBe(true);
+    expect(listResources).toHaveBeenNthCalledWith(
+      3, expect.objectContaining({ sort: "nameDesc", cursor: undefined }), expect.any(AbortSignal),
+    );
+
+    await act(async () => obsoleteTail.resolve(page([resource("obsolete")], null)));
+    expect(result.current.items.map((item) => item.id)).toEqual(["zeta"]);
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.items.map((item) => item.id)).toEqual(["zeta", "beta"]));
+    expect(listResources).toHaveBeenNthCalledWith(
+      4, expect.objectContaining({ sort: "nameDesc", cursor: "descending-cursor" }), expect.any(AbortSignal),
+    );
+  });
+
   it("passes the publisher UUID through the first page and guarded load-more request", async () => {
     listResources
       .mockResolvedValueOnce(page([resource("resource-1")], "cursor-2"))

@@ -147,6 +147,7 @@ function boardFile(text: string, reportedSize?: number) {
 function importBoardFile(file: File) {
   fireEvent.change(screen.getByLabelText("보드 가져오기"), { target: { files: [file] } });
 }
+function bitmap(width = 1, height = 1): ImageBitmap { return { width, height, close: vi.fn() }; }
 function readBlobText(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -168,6 +169,7 @@ function RoutedWorkspace({ repo }: { repo: CreativeWorkspaceRepository }) {
 beforeEach(() => {
   state.language = "ko"; state.operations.length = 0;
   state.prompt = "original prompt";
+  vi.stubGlobal("createImageBitmap", vi.fn(async () => bitmap()));
   for (const kind of ["generation", "editor", "recipe"] as const) {
     state.mounts[kind] = 0; state.unmounts[kind] = 0;
   }
@@ -175,6 +177,84 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("창작 작업실 소비 경계", () => {
+  it("헤더만 정상인 잘린 이미지의 디코드 실패는 현재 보드를 바꾸거나 저장하지 않는다", async () => {
+    const repo = repository(); repo.load.mockResolvedValueOnce(saved());
+    renderWorkspace(repo); await ready();
+    const incoming = saved("broken.png").value;
+    incoming.assets[0].dataUrl = "data:image/png;base64,iVBORw0KGgoAAAAAAAAAAAAAAAEAAAAB";
+    const decode = vi.mocked(createImageBitmap).mockRejectedValueOnce(new DOMException("Invalid image", "InvalidStateError"));
+    importBoardFile(boardFile(JSON.stringify(incoming)).file);
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("가져온 이미지를 열 수 없어요"));
+    expect(decode).toHaveBeenCalledOnce();
+    expect(decode.mock.calls[0]?.[0]).toHaveProperty("size", 24);
+    expect(repo.save).not.toHaveBeenCalled();
+    tab("보관함");
+    expect(screen.getByRole("img", { name: "original.png" })).toBeTruthy();
+    expect(screen.queryByRole("img", { name: "broken.png" })).toBeNull();
+    expect(screen.getByLabelText("보드 가져오기")).toHaveProperty("disabled", false);
+  });
+
+  it("이미지는 하나씩 검증·해제하고 마지막 이미지 실패 시 일부도 저장하지 않는다", async () => {
+    const pending = deferred<ImageBitmap>(); const first = bitmap();
+    const incoming = saved().value;
+    incoming.assets.push({ ...incoming.assets[0], id: "second-image", name: "second.png" });
+    const decode = vi.mocked(createImageBitmap).mockReturnValueOnce(pending.promise).mockImplementationOnce(async () => {
+      expect(first.close).toHaveBeenCalledOnce();
+      throw new DOMException("Invalid second image", "InvalidStateError");
+    });
+    const repo = repository(); renderWorkspace(repo); await ready();
+    const file = boardFile(JSON.stringify(incoming)); importBoardFile(file.file);
+    await waitFor(() => expect(decode).toHaveBeenCalledOnce());
+    expect(repo.save).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("보드 가져오기")).toHaveProperty("disabled", true);
+    importBoardFile(file.file);
+    expect(file.read).toHaveBeenCalledOnce();
+    await act(async () => { pending.resolve(first); });
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("가져온 이미지를 열 수 없어요"));
+    expect(decode).toHaveBeenCalledTimes(2); expect(first.close).toHaveBeenCalledOnce();
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+
+  it("실제 디코드 치수가 원본 헤더와 다르면 비트맵을 해제하고 저장하지 않는다", async () => {
+    const decoded = bitmap(2, 1); vi.mocked(createImageBitmap).mockResolvedValueOnce(decoded);
+    const repo = repository(); renderWorkspace(repo); await ready();
+    importBoardFile(boardFile(JSON.stringify(saved().value)).file);
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("가져온 이미지를 열 수 없어요"));
+    expect(decoded.close).toHaveBeenCalledOnce(); expect(repo.save).not.toHaveBeenCalled();
+  });
+
+  it("디코드 중 프로젝트가 바뀌면 늦은 비트맵을 해제하고 다음 이미지나 저장을 진행하지 않는다", async () => {
+    const pending = deferred<ImageBitmap>(); const decoded = bitmap();
+    const decode = vi.mocked(createImageBitmap).mockReturnValueOnce(pending.promise);
+    const incoming = saved().value; incoming.assets.push({ ...incoming.assets[0], id: "second-image" });
+    const repo = repository(); const view = renderWorkspace(repo); await ready();
+    importBoardFile(boardFile(JSON.stringify(incoming)).file);
+    await waitFor(() => expect(decode).toHaveBeenCalledOnce());
+    view.update({ ...SCOPE, projectId: "other-project" }); await ready();
+    await act(async () => { pending.resolve(decoded); });
+    expect(decoded.close).toHaveBeenCalledOnce(); expect(decode).toHaveBeenCalledOnce();
+    expect(repo.save).not.toHaveBeenCalled(); expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByLabelText("보드 가져오기")).toHaveProperty("disabled", false);
+  });
+
+  it("모든 디코드가 성공하고 비트맵을 해제한 다음 한 번 저장한다", async () => {
+    const first = bitmap(); const second = bitmap(); const pending = deferred<ImageBitmap>();
+    const decode = vi.mocked(createImageBitmap).mockResolvedValueOnce(first).mockReturnValueOnce(pending.promise);
+    const incoming = saved().value; incoming.assets.push({ ...incoming.assets[0], id: "second-image" });
+    const repo = repository(); repo.save.mockImplementationOnce(async () => {
+      expect(first.close).toHaveBeenCalledOnce(); expect(second.close).toHaveBeenCalledOnce();
+      return NEXT_RECEIPT;
+    });
+    renderWorkspace(repo); await ready();
+    importBoardFile(boardFile(JSON.stringify(incoming)).file);
+    await waitFor(() => expect(decode).toHaveBeenCalledTimes(2));
+    expect(repo.save).not.toHaveBeenCalled(); expect(first.close).toHaveBeenCalledOnce();
+    await act(async () => { pending.resolve(second); });
+    await waitFor(() => expect(repo.save).toHaveBeenCalledOnce());
+    expect(repo.save.mock.calls[0]?.[1].assets).toHaveLength(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it.each([70 * 1024 * 1024 + 1, CREATIVE_BOARD_FILE_BYTE_LIMIT])("70MiB를 넘더라도 공통 상한 안의 %s 바이트 파일을 읽고 저장한다", async (reportedSize) => {
     expect(CREATIVE_BOARD_FILE_BYTE_LIMIT).toBe(96 * 1024 * 1024);
     const repo = repository(); renderWorkspace(repo); await ready();

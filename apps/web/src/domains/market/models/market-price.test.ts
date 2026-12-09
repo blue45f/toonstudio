@@ -3,6 +3,26 @@ import { describe, expect, it } from "vitest";
 import { formatMarketPriceKrw, resolveMarketCardPrice } from "./market-price";
 
 describe("resolveMarketCardPrice (P-4: 카드에 가격 표시)", () => {
+  it.each([false, true])("서버 상품 가격은 공개 설정의 유료 상태(%s)와 표준 가격보다 우선한다", (isPaidMode) => {
+    expect(resolveMarketCardPrice({
+      isPaidMode, defaultPriceKrw: 4900, catalogPriceKrw: 1200,
+    })).toEqual({ kind: "paid", label: "1,200원", caption: null });
+  });
+
+  it.each([false, true])("서버가 무료로 확인한 상품은 유료 상태(%s)에서도 무료로 표시한다", (isPaidMode) => {
+    expect(resolveMarketCardPrice({
+      isPaidMode, defaultPriceKrw: 4900, catalogPriceKrw: 0,
+    })).toEqual({ kind: "free", label: "무료", caption: null });
+  });
+
+  it("올바르지 않은 상품 가격은 표시하지 않고 기존 표준 가격으로 돌아간다", () => {
+    for (const catalogPriceKrw of [-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(resolveMarketCardPrice({
+        isPaidMode: true, defaultPriceKrw: 4900, catalogPriceKrw,
+      })).toEqual({ kind: "paid", label: "4,900원", caption: "표준 가격" });
+    }
+  });
+
   it("무료 운영이면 표준 가격이 있어도 무료다", () => {
     expect(resolveMarketCardPrice({ isPaidMode: false, defaultPriceKrw: 4900 })).toEqual({
       kind: "free",

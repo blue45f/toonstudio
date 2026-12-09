@@ -55,7 +55,7 @@ jobs:
       - name: 잠금파일 기준 웹 의존성 설치
         run: pnpm --filter . install --frozen-lockfile --prefer-offline
       - name: 생성·픽셀 편집·저장·보드·레시피 회귀 검사
-        run: pnpm exec vitest run apps/web/src/domains/creator/generative/creative-workspace apps/web/src/domains/creator/generative/StudioGenerativePage.test.tsx apps/web/src/domains/creator/generative/StudioGenerativePage.export.test.tsx --maxWorkers=2
+        run: pnpm exec vitest run apps/web/src/domains/creator/generative/creative-workspace apps/web/src/domains/creator/generative/StudioGenerativePage.test.tsx apps/web/src/domains/creator/generative/StudioGenerativePage.export.test.tsx apps/web/src/domains/creator/generative/use-media-inference.test.tsx apps/web/src/domains/creator/generative/StudioCreativeImageWorkspace.test.tsx --maxWorkers=2
       - name: 고정된 Chromium 실행 환경 준비
         run: pnpm exec playwright install --with-deps chromium --only-shell
       - name: 실제 생성 경로의 데스크톱·모바일 검증

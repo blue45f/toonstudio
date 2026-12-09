@@ -3,7 +3,8 @@
 - 상태: migration
 - 기준일: 2026-12-10 (한국 시각)
 - 조사 대상: Adobe Firefly 웹앱과 Adobe 공식 공개 도움말·API 문서
-- 구현 기반: 870b574896c296ad09012ff099d083c00e500c72
+- 최초 구현 기반: 870b574896c296ad09012ff099d083c00e500c72
+- 통합 기준 main: 30d4eeddc48eb75545a5e9a9269b4368bdef004c
 - 진입점: /studio/generate?view=creative
 - 소유 경로: apps/web/src/domains/creator/generative/creative-workspace/
 - 운영 상태: 작업 브랜치 구현. 병합·운영 배포 및 공급자 실호출 증거는 별도 확인 필요.
@@ -25,11 +26,11 @@ REA MCP는 이 세션의 도구 목록에 없었고, 연결된 Mac의 Remote Des
 | 생성 결과 | 실제 출력 디코딩, 부분 실패/취소에서 완료 결과 보존, PNG/JPEG/WebP 다운로드, 즐겨찾기, 보관함 저장·원본 재저장 | 공급자별 미지원 옵션은 보내지 않음. 시드 미지원 명시. 보관 상한 초과 결과는 원본 다운로드를 유지 |
 | 로컬 편집 | 자르기, 90도 회전, 좌우/상하 반전, 크기 변경, 노출·대비·채도, 단색 투명화/페더, 원본 비교, undo/redo | 실제 RGBA 연산. 단색 투명화를 AI 객체 분리라고 표시하지 않음 |
 | 이미지 원본 | PNG/JPEG/WebP 시그니처·헤더·실제 크기 검사 | 원본당 12MiB, 4,194,304픽셀, 한 축 4096px |
-| 보드 | 이미지·메모·도형·아트보드, 이동·크기·색·내용, 다중 선택·정렬·앞뒤 순서, 항목 제거, 로컬 댓글 | 자유 배치의 키보드 대체 조작 제공. 공동 편집·원격 댓글로 표시하지 않음 |
+| 보드 | 이미지·메모·도형·아트보드, 이동·크기·색·내용, 다중 선택·정렬·앞뒤 순서, 항목 제거, 로컬 댓글 | 자유 배치의 키보드 대체 조작 제공. 본문·댓글 초안은 항목별로 보존. 공동 편집·원격 댓글로 표시하지 않음 |
 | 갤러리 | 이름·프롬프트 검색, 즐겨찾기, 결과 크기·모델·프롬프트 표시, 보드 배치, 다운로드, 확인 후 자산 삭제 | 생성 결과는 사용자가 저장한 뒤에 지속됨 |
 | 저장 | SQLite 메타데이터와 기존 OPFS 내용주소 원본 저장소, 원본 pin, 불변 revision, 포인터 커밋, 재읽기 확인 | 새 localStorage/IndexedDB 원고 정본을 만들지 않음. 소유자·작품 튜플 분리 |
 | 실패·동시 편집 | 저장 실패 시 성공 안내 금지, 다른 탭 revision 충돌 시 거절, 이전 저장본·원본 보존, 계정 변경 후 늦은 응답 차단 | 저장 Promise 완료 후에만 성공 표시. Web Locks 없는 환경은 안전 저장 실패 안내 |
-| 파일 교환 | 보드 JSON 내보내기·가져오기, 가져올 때 기존 보드에 합치고 식별자 재발급 | 외부 URL·SVG·미지원 필드·과대 파일·중복 참조 거절 |
+| 파일 교환 | 보드 JSON 내보내기·가져오기, 가져올 때 기존 보드에 합치고 식별자 재발급 | 외부 URL·SVG·미지원 필드·과대 파일·중복 참조 거절. 모든 이미지를 순차 디코드·치수 대조한 뒤 한 번 저장 |
 | 작업 그래프 | 원본→회전·반전·크기·색 보정→출력, 연결 선택·분기·복수 출력, 템플릿 JSON | 실제 raster 엔진만 사용. 기존 합성 workflow adapter 미사용 |
 | 일괄 실행 | 원본 1~8개, 최대 32노드, 위상 정렬, 순환·참조·픽셀 예산 사전 검사 | 독립 가지 실패와 하위 차단 구분, 취소 전 중간 결과 보존, 외부 네트워크 없음 |
 
@@ -83,7 +84,7 @@ REA MCP는 이 세션의 도구 목록에 없었고, 연결된 Mac의 Remote Des
 
 필수 확인:
 - 새 도구 전용 Vitest: 입력 검증·픽셀 결과·알파·원본 불변·DAG·취소·부분 결과·저장 실패·원본 pin·동시 탭·계정 전환.
-- 기존 StudioGenerativePage 테스트: 세 작업영역 키보드 탐색·선택·지연 로드·레이어/영상 상태 유지.
+- 기존 StudioGenerativePage 테스트: 레이어·이미지 제작·영상·창작 작업실 네 영역의 키보드 탐색·선택·지연 로드·레이어/영상 상태 유지.
 - pnpm harness:verify 및 변경 파일 lint·Secretlint·타입 검사.
 - 데스크톱 1440×900, 모바일 375×812: 가로 넘침, 깨진 이미지, 겹침, 키보드, 조작 영역, 대비, 콘솔·네트워크 오류.
 - 실제 사용 가능한 모델을 통한 별도 수동 생성 검증. 공급자 키가 없거나 비용이 허용되지 않으면 기능이 준비된 것으로 표시하지 않음.
@@ -95,12 +96,14 @@ REA MCP는 이 세션의 도구 목록에 없었고, 연결된 Mac의 Remote Des
 - `.github/workflows/creative-workspace.yml`은 같은 테스트와 실제 생성 경로 브라우저 검사를 별도로 실행하고 결과 JSON·스크린샷을 artifact로 올린다. 검사 실패를 성공으로 처리하지 않는다.
 - `scripts/creative-workspace-browser.mjs`는 기존 Vite 앱과 명시적인 guest 오프라인 fixture를 사용한다. 실제 Canvas 픽셀, OPFS 저장·재로드, 보드·레시피를 검사하고 외부 AI 실행 요청은 차단한다. backend 미가용 오류도 숨기지 않는다.
 - 로컬에서 Vite 서버는 기동했으나 Chromium wrapper의 대상 실행 파일이 없었다. Playwright 1.65.2가 요구한 headless shell의 공식 다운로드도 HTTP 403으로 차단됐다. 실제 화면·상호작용·스크린샷 검증은 이 실행에서 완료되지 않았다.
+- 통합본의 관련 Vitest 14개 파일, 247개 검사가 모두 통과했다. 기존 이미지 제작 화면 16개, 창작 작업실 209개, 생성 페이지·내보내기·미디어 조회 수명 22개를 포함한다.
+- 후속 정상 런타임 준비로 Chromium 158.0.8127.0 실행 파일을 확보했다. 지정된 CI Chromium 159와 버전 차이가 있어 별도 보조 실행으로 기록한다. 실제 앱 route 진입 뒤 실행기가 메모리 부족으로 종료(137)되어 이 실행도 화면 검증 통과로 계산하지 않는다.
 - 전체 번들 검사는 빌드된 `dist/.vite/manifest.json`이 필요하다. 진입 그래프 정적 검사를 전체 빌드·번들 검사 통과와 혼동하지 않는다.
 
 저장소 루트에서 잠금파일 기준 의존성과 Playwright Chromium을 준비한 뒤 실행한다. 공급자 키 없이 로컬 편집·저장 경로를 검사하며 운영 데이터는 사용하지 않는다.
 
 ```bash
-pnpm exec vitest run apps/web/src/domains/creator/generative/creative-workspace apps/web/src/domains/creator/generative/StudioGenerativePage.test.tsx apps/web/src/domains/creator/generative/StudioGenerativePage.export.test.tsx --maxWorkers=2
+pnpm exec vitest run apps/web/src/domains/creator/generative/creative-workspace apps/web/src/domains/creator/generative/StudioGenerativePage.test.tsx apps/web/src/domains/creator/generative/StudioGenerativePage.export.test.tsx apps/web/src/domains/creator/generative/use-media-inference.test.tsx apps/web/src/domains/creator/generative/StudioCreativeImageWorkspace.test.tsx --maxWorkers=1
 pnpm harness:verify
 pnpm exec playwright install chromium --only-shell
 node scripts/creative-workspace-browser.mjs

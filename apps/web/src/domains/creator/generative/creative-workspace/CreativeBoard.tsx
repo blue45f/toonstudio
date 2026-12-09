@@ -10,6 +10,7 @@ export function CreativeBoard({ value, busy, onChange }: Props) {
   const bt = useBilingual("CreativeBoard"); const formId = useId();
   const viewport = useRef<HTMLDivElement>(null); const [viewportWidth, setViewportWidth] = useState(640); const [zoom, setZoom] = useState(1);
   const [selection, setSelection] = useState<string[]>([]); const [commentDrafts, setCommentDrafts] = useState<ReadonlyMap<string, string>>(() => new Map()); const [error, setError] = useState("");
+  const [textDrafts, setTextDrafts] = useState<ReadonlyMap<string, string>>(() => new Map()); const textSaves = useRef(new Set<string>());
   const [drag, setDrag] = useState<{ id: string; startX: number; startY: number; x: number; y: number; dx: number; dy: number } | null>(null);
   const dragRef = useRef(drag);
   function trackDrag(next: typeof drag) { dragRef.current = next; setDrag(next); }
@@ -29,6 +30,17 @@ export function CreativeBoard({ value, busy, onChange }: Props) {
     next.width = Math.max(44, Math.min(1200, next.width)); next.height = Math.max(44, Math.min(800, next.height));
     next.x = Math.max(0, Math.min(1200 - next.width, next.x)); next.y = Math.max(0, Math.min(800 - next.height, next.y));
     return commit({ ...value, items: value.items.map((current) => current.id === item.id ? next : current) });
+  }
+  async function saveText(item: CreativeBoardItem, submitted: string) {
+    if (busy || textSaves.current.has(item.id)) return;
+    textSaves.current.add(item.id);
+    try {
+      const saved = submitted === item.text || await update(item, { text: submitted });
+      if (saved) setTextDrafts((current) => {
+        if (current.get(item.id) !== submitted) return current;
+        const next = new Map(current); next.delete(item.id); return next;
+      });
+    } finally { textSaves.current.delete(item.id); }
   }
   function add(kind: CreativeBoardItem["kind"]) {
     const item = createCreativeBoardItem(kind); setSelection([item.id]); void commit({ ...value, items: [...value.items, item] });
@@ -107,8 +119,9 @@ export function CreativeBoard({ value, busy, onChange }: Props) {
       </div>
       {selected ? <div className="min-w-0 space-y-3 rounded-2xl border border-line bg-card p-4">
         <label className="grid gap-1 text-sm text-fg" htmlFor={formId + "-text"}>{bt("내용", "Content")}
-          <textarea key={selected.id + selected.text} id={formId + "-text"} className={INPUT} rows={3} defaultValue={selected.text} maxLength={2000} disabled={busy}
-            onBlur={(event) => { if (event.target.value !== selected.text) update(selected, { text: event.target.value }); }} />
+          <textarea id={formId + "-text"} className={INPUT} rows={3} value={textDrafts.get(selected.id) ?? selected.text} maxLength={2000} disabled={busy}
+            onChange={(event) => { const next = event.target.value; setTextDrafts((current) => new Map(current).set(selected.id, next)); }}
+            onBlur={(event) => { void saveText(selected, event.target.value); }} />
         </label>
         <div className="grid grid-cols-2 gap-2">
           {(["x", "y", "width", "height"] as const).map((field) => <label className="grid gap-1 text-xs text-fg-2" key={field} htmlFor={formId + "-" + field}>{field === "width" ? bt("너비", "Width") : field === "height" ? bt("높이", "Height") : field.toUpperCase()}

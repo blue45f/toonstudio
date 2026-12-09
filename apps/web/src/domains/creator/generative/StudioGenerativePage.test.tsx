@@ -9,8 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioGenerativePage } from "./StudioGenerativePage";
 import { LAYERED_TEST_PNG, LAYERED_TEST_STATUS, layeredTestResult } from "../../../../../../tests/fixtures/layered-stage";
 import { deviceCompareAndSet, layeredTestDatabase } from "./__tests__/layered-stage-storage-fixture";
+import { createInitialWorkbenchState } from "./layered-stage-canvas-engine";
 import { LAYERED_WORKBENCH_NAMESPACE } from "./layered-stage-storage-authority";
-import { loadWorkbenchFromLocalDb, workbenchStorageKey } from "./layered-stage-storage-and-psd";
+import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb, workbenchStorageKey } from "./layered-stage-storage-and-psd";
 
 import type { PropsWithChildren } from "react";
 import type { LayeredStageGenerationResponse } from "@toonstudio/contracts/layered-stage-pipeline";
@@ -134,11 +135,19 @@ afterEach(() => {
 });
 
 describe("StudioGenerativePage", () => {
-  it("기존 첫 화면을 유지하고 세 번째 탭을 방문할 때 창작 작업실을 처음 마운트한다", async () => {
+  it("미디어 주소로 바로 열면 서버 상태를 즉시 한 번 확인한다", async () => {
+    mocks.status.mockResolvedValue({ configured: true, capabilities: [{ kind: "image-to-video", ready: true, missing: [] }] });
+    renderRoutedPage("/studio/generate?view=media");
+    expect(await screen.findByRole("heading", { name: /추론 서버 준비됨/u })).toBeTruthy();
+    expect(mocks.status).toHaveBeenCalledOnce();
+    expect(screen.getByRole("tab", { name: "이미지로 만들기" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("기존 첫 화면을 유지하고 창작 작업실 탭을 방문할 때 창작 작업실을 처음 마운트한다", async () => {
     mocks.status.mockResolvedValue({ configured: false, capabilities: [] });
     renderPage("layers");
     const tabs = within(screen.getByRole("tablist", { name: "만들기 방식" })).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["레이어 작화", "이미지로 만들기", "창작 작업실"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["레이어 작화", "이미지 제작", "이미지로 만들기", "창작 작업실"]);
     expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByTestId("creative-boundary")).toBeNull();
     expect(mocks.creativeMount).not.toHaveBeenCalled();
@@ -147,6 +156,7 @@ describe("StudioGenerativePage", () => {
     expect(mocks.creativeMount).toHaveBeenCalledOnce();
     expect(mocks.creativeScope).toHaveBeenLastCalledWith({ ownerId: "local", projectId: "local" });
     expect(screen.queryByRole("form", { name: "입력 준비" })).toBeNull();
+    expect(mocks.status).not.toHaveBeenCalled();
     expect(mocks.create).not.toHaveBeenCalled();
     expect(mocks.layerRegion).not.toHaveBeenCalled();
   });
@@ -157,8 +167,10 @@ describe("StudioGenerativePage", () => {
     renderRoutedPage("/studio/generate?view=layers&projectId=project-a&aspect=portrait");
     fireEvent.click(screen.getByRole("link", { name: "주소로 창작 열기" }));
     const prompt = await screen.findByRole("textbox", { name: "창작 이미지 설명" });
+    expect(mocks.status).not.toHaveBeenCalled();
     fireEvent.change(prompt, { target: { value: "달빛 아래 골목의 수채화" } });
     fireEvent.click(screen.getByRole("tab", { name: "이미지로 만들기" }));
+    expect(mocks.status).toHaveBeenCalledOnce();
     expect(screen.queryByRole("textbox", { name: "창작 이미지 설명" })).toBeNull();
     expect(mocks.creativeUnmount).not.toHaveBeenCalled();
     const location = new URL(screen.getByTestId("page-location").textContent ?? "", "https://toonstudio.test");
@@ -174,6 +186,7 @@ describe("StudioGenerativePage", () => {
     expect(prompt).toHaveProperty("value", "달빛 아래 골목의 수채화");
     expect(mocks.creativeMount).toHaveBeenCalledOnce();
     expect(mocks.creativeUnmount).not.toHaveBeenCalled();
+    expect(mocks.status).toHaveBeenCalledOnce();
   });
 
   it.each([
@@ -185,6 +198,8 @@ describe("StudioGenerativePage", () => {
     mocks.status.mockResolvedValue({ configured: false, capabilities: [] });
     const result = renderRoutedPage("/studio/generate?view=creative&mode=image-to-3d&aspect=portrait&" + query);
     await screen.findByRole("textbox", { name: "창작 이미지 설명" });
+    expect(mocks.status).not.toHaveBeenCalled();
+    expect(mocks.layerStatus).not.toHaveBeenCalled();
     expect(screen.getByRole("tab", { name: "창작 작업실" }).getAttribute("aria-selected")).toBe("true");
     expect(mocks.creativeScope).toHaveBeenLastCalledWith({ ownerId: "actor-a", projectId: expectedProject });
     fireEvent.click(screen.getByRole("link", { name: "다음 프로젝트 열기" }));
@@ -198,8 +213,11 @@ describe("StudioGenerativePage", () => {
 
   it.each(["이미지로 만들기", "창작 작업실"])("%s에서도 원고 저장 실패를 알리고 복귀·재시도 성공 후 경고를 지운다", async (otherWorkspace) => {
     mocks.status.mockResolvedValue({ configured: false, capabilities: [] });
+    // 탭 간 저장 알림을 검증하므로 픽셀 직렬화 시간에 좌우되지 않는 작은 실제 원고를 준비한다.
+    await saveWorkbenchToLocalDb(createInitialWorkbenchState(2, 2), null);
     renderPage("layers");
     await waitFor(() => expect(screen.getByRole("status", { name: "원고 저장 상태" }).textContent).toContain("자동 저장됨"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "새 레이어" }).hasAttribute("disabled")).toBe(false));
     const key = workbenchStorageKey(null);
     const savedBefore = await layeredTestDatabase().kvGet(LAYERED_WORKBENCH_NAMESPACE, key);
     expect(savedBefore).not.toBeNull();
@@ -308,6 +326,15 @@ describe("StudioGenerativePage", () => {
     expect(within(modes).getByRole("button", { name: /2D → 3D 모델/u }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("link", { name: /3D 캐릭터 작업실에서 직접 만들기/u }).getAttribute("href")).toBe("/studio/assets/characters/new");
     expect(mocks.create).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("tab", { name: "창작 작업실" }));
+    await screen.findByRole("textbox", { name: "창작 이미지 설명" });
+    fireEvent.click(screen.getByRole("tab", { name: "이미지로 만들기" }));
+    expect(screen.getByRole("heading", { name: "추론 서버에 연결하지 못했어요." })).toBeTruthy();
+    expect(mocks.status).toHaveBeenCalledOnce();
+    mocks.status.mockResolvedValue({ configured: true, capabilities: [{ kind: "image-to-3d", ready: true, missing: [] }] });
+    fireEvent.click(screen.getByRole("button", { name: "다시 확인" }));
+    expect(await screen.findByRole("heading", { name: /추론 서버 준비됨/u })).toBeTruthy();
+    expect(mocks.status).toHaveBeenCalledTimes(2);
   });
 
   it("submits a ready mode once an image is prepared and tracks the job steps", async () => {

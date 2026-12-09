@@ -58,9 +58,11 @@ async function requestFingerprint(input: InferenceRequest): Promise<string> {
  * ToonStudio 추론 서버의 상태 확인·작업 접수·상태 추적·결과 수신을 한곳에서 관리한다.
  * 같은 입력을 다시 제출하면 같은 Idempotency-Key를 재사용하고, 실패를 자동 재생성으로 덮지 않는다.
  */
-export function useMediaInference() {
+export function useMediaInference(probeEnabled = true) {
   const [probe, setProbe] = useState<MediaServerProbe>({ phase: "checking" });
-  const [probeAttempt, setProbeAttempt] = useState(0);
+  const [probeAttempt, setProbeAttempt] = useState(probeEnabled ? 0 : -1);
+  // 첫 미디어 탭 방문까지 서버 연결을 미룬다. 이후 탭 전환은 진행 중 조회·작업을 중단하지 않는다.
+  if (probeEnabled && probeAttempt < 0) setProbeAttempt(0);
   const [job, setJob] = useState<InferenceJob | null>(null);
   const [history, setHistory] = useState<readonly InferenceJob[] | null>(null);
   const [result, setResult] = useState<GeneratedResult | null>(null);
@@ -82,6 +84,7 @@ export function useMediaInference() {
   }, []);
 
   useEffect(() => {
+    if (probeAttempt < 0) return;
     const controller = new AbortController();
     setProbe({ phase: "checking" });
     inferenceStatus(controller.signal)

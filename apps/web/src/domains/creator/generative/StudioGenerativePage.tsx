@@ -53,6 +53,9 @@ import { StudioLayeredStageWorkbench, type LayeredStageWorkbenchActivity } from 
 import { useMediaInference, type MediaInferenceError } from "./useMediaInference";
 
 const StudioCreativeWorkspace = lazy(() => import("./creative-workspace/StudioCreativeWorkspace").then((module) => ({ default: module.StudioCreativeWorkspace })));
+const StudioCreativeImageWorkspace = lazy(() => import("./StudioCreativeImageWorkspace").then((module) => ({ default: module.StudioCreativeImageWorkspace })));
+const WORKSPACES = ["layers", "images", "media", "creative"] as const;
+type GenerativeWorkspace = typeof WORKSPACES[number];
 
 const INPUT = "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/35";
 const SECONDARY_BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
@@ -89,18 +92,24 @@ export function StudioGenerativePage() {
   useDocumentTitle(bt("생성 실험실 · ToonStudio", "Generative lab · ToonStudio"));
   const formId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
-  const workspace = searchParams.get("view") === "creative" ? "creative" : searchParams.get("view") === "layers" ? "layers"
+  const workspace = searchParams.get("view") === "creative" ? "creative" : searchParams.get("view") === "images" ? "images"
+    : searchParams.get("view") === "layers" ? "layers"
     : searchParams.get("view") === "media" || searchParams.has("mode") || searchParams.has("aspect") ? "media" : "layers";
+  const [layersVisited, setLayersVisited] = useState(workspace === "layers");
+  const [imagesOpened, setImagesOpened] = useState(workspace === "images");
+  const [mediaVisited, setMediaVisited] = useState(workspace === "media");
   const [creativeVisited, setCreativeVisited] = useState(workspace === "creative");
-  // URL·이전/다음 탐색으로 들어온 경우에도 입력 중인 작업실을 유지한다.
+  // 방문한 작업실만 시작하고, URL·이전/다음 탐색 뒤에도 입력·저장·생성 작업을 유지한다.
+  if (workspace === "layers" && !layersVisited) setLayersVisited(true);
+  if (workspace === "images" && !imagesOpened) setImagesOpened(true);
+  if (workspace === "media" && !mediaVisited) setMediaVisited(true);
   if (workspace === "creative" && !creativeVisited) setCreativeVisited(true);
-  const selectWorkspace = (nextWorkspace: "layers" | "media" | "creative") => {
-    if (nextWorkspace === "creative") setCreativeVisited(true);
+  const selectWorkspace = (nextWorkspace: GenerativeWorkspace) => {
     setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", nextWorkspace); return next; }, { replace: true });
   };
   const { configuration: userAiConfiguration } = useUserAi();
   const hasUserApiKey = hasConfiguredUserApiKey(userAiConfiguration.connections);
-  const inference = useMediaInference();
+  const inference = useMediaInference(workspace === "media");
   const [kind, setKind] = useState<InferenceKind>(() => parseGenerativeKindParam(searchParams.get("mode")));
   const mode = generativeMode(kind);
   const [image, setImage] = useState<PreparedInputImage | null>(null);
@@ -266,18 +275,18 @@ export function StudioGenerativePage() {
           lede={bt("레이어로 그리거나, 이미지를 영상·3D로 바꿔요.", "Draw with layers, or turn an image into video or 3D.")}
         />
 
-        <div role="tablist" aria-label={bt("만들기 방식", "Creation workspace")} className="grid grid-cols-3 gap-2 rounded-2xl bg-panel p-2">
-          {(["layers", "media", "creative"] as const).map((value, index) => {
+        <div role="tablist" aria-label={bt("만들기 방식", "Creation workspace")} className="grid grid-cols-2 gap-2 rounded-2xl bg-panel p-2 sm:grid-cols-4">
+          {WORKSPACES.map((value, index) => {
             const selected = workspace === value;
-            const Icon = value === "layers" ? Brush : value === "creative" ? Network : Sparkles;
+            const Icon = value === "layers" ? Brush : value === "images" ? ImageIcon : value === "creative" ? Network : Sparkles;
             return <button key={value} type="button" role="tab" id={`${formId}-${value}-tab`}
               aria-selected={selected} aria-controls={`${formId}-${value}-panel`} tabIndex={selected ? 0 : -1}
               onClick={() => selectWorkspace(value)}
               onKeyDown={(event) => {
                 if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
                 event.preventDefault();
-                const values = ["layers", "media", "creative"] as const;
-                const next = event.key === "Home" ? "layers" : event.key === "End" ? "creative" : values[(index + (event.key === "ArrowLeft" ? -1 : 1) + values.length) % values.length];
+                const next = event.key === "Home" ? "layers" : event.key === "End" ? "creative"
+                  : WORKSPACES[(index + (event.key === "ArrowRight" ? 1 : WORKSPACES.length - 1)) % WORKSPACES.length];
                 if (!next) return;
                 selectWorkspace(next);
                 document.getElementById(`${formId}-${next}-tab`)?.focus();
@@ -285,7 +294,8 @@ export function StudioGenerativePage() {
               className={cn("flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 selected ? "bg-card text-fg shadow-sm ring-1 ring-line" : "text-fg-2 hover:bg-raised")}>
               <Icon size={20} aria-hidden="true" />
-              {value === "layers" ? bt("레이어 작화", "Draw with layers") : value === "creative" ? bt("창작 작업실", "Creative workspace") : bt("이미지로 만들기", "Create from an image")}
+              {value === "layers" ? bt("레이어 작화", "Draw with layers") : value === "images" ? bt("이미지 제작", "Create images")
+                : value === "creative" ? bt("창작 작업실", "Creative workspace") : bt("이미지로 만들기", "Create from an image")}
             </button>;
           })}
         </div>
@@ -313,10 +323,23 @@ export function StudioGenerativePage() {
         <div role="tabpanel" id={`${formId}-creative-panel`} aria-labelledby={`${formId}-creative-tab`} hidden={workspace !== "creative"} tabIndex={0}>
           {creativeVisited || workspace === "creative" ? <Suspense fallback={<p role="status" className="p-6 text-sm text-fg-2">{bt("창작 도구를 불러오는 중이에요.", "Loading creative tools.")}</p>}><StudioCreativeWorkspace scope={mediaProject} /></Suspense> : null}
         </div>
+        <div role="tabpanel" id={`${formId}-images-panel`} aria-labelledby={`${formId}-images-tab`} hidden={workspace !== "images"} tabIndex={0}>
+          {imagesOpened || workspace === "images" ? <Suspense fallback={<p role="status">{bt("이미지 작업공간을 여는 중이에요.", "Opening the image workspace.")}</p>}>
+            <StudioCreativeImageWorkspace ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} onUseForVideo={(result) => {
+              if (active || inference.busy || imageReading) throw new Error(bt("진행 중인 영상 작업이 끝난 뒤 이미지를 가져와 주세요.", "Finish the current video task before importing an image."));
+              const revision = ++imageSequence.current;
+              setImage({ source: result.dataUrl, name: "image-" + result.id, revision });
+              setImageReading(false); setKind("image-to-video"); inference.clearResult();
+              setPrompt((result.userPrompt ?? result.prompt).slice(0, PROMPT_LIMIT));
+              setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", "media"); next.delete("mode"); return next; }, { replace: true });
+            }} />
+          </Suspense> : null}
+        </div>
         <div role="tabpanel" id={`${formId}-layers-panel`} aria-labelledby={`${formId}-layers-tab`} hidden={workspace !== "layers"} tabIndex={0}>
-          <StudioLayeredStageWorkbench onActivityChange={setLayerActivity} />
+          {layersVisited ? <StudioLayeredStageWorkbench onActivityChange={setLayerActivity} /> : null}
         </div>
         <div role="tabpanel" id={`${formId}-media-panel`} aria-labelledby={`${formId}-media-tab`} hidden={workspace !== "media"} tabIndex={0} className="space-y-6">
+        {mediaVisited ? <>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <button type="button" className={SECONDARY_BUTTON} onClick={() => void copyModeLink()}>
             <Link2 size={14} aria-hidden="true" />
@@ -635,6 +658,7 @@ export function StudioGenerativePage() {
 
         <GeneratedVideoProviderPanel key={`provider:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onProjectChange={selectVideoProject} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
         <GeneratedClipEditor key={mediaScope} scope={mediaProject} incoming={incomingClip?.scope === mediaScope ? incomingClip : undefined} onExportProgress={updateVideoExportProgress} />
+        </> : null}
         </div>
         <Link to="/studio/motion-webtoon#scenario-node-studio" data-testid="goto-scenario-node-studio-link" className={SECONDARY_BUTTON}>
           <Network size={16} aria-hidden="true" />{bt("대본으로 영상 만들기", "Create motion from a script")}
