@@ -15,7 +15,7 @@ const databaseUrl = process.env.TEST_DATABASE_URL;
 if (process.env.CI && !databaseUrl) throw new Error("참여 저장소 검증에는 격리 TEST_DATABASE_URL이 필요해요.");
 const schema = `participation_${randomUUID().replaceAll("-", "")}`;
 const scopedSql = (value: string) => value.replaceAll("public.", `"${schema}".`);
-const migration = readFileSync(new URL("../../platform/database/migrations/0157_community_participation.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../../platform/database/migrations/0158_community_participation.sql", import.meta.url), "utf8");
 const input = () => ({
   submissionId: randomUUID(), withdrawalToken: "b".repeat(64), role: "reader", ageGroup: "18-29",
   consent: { storage: true, contact: true, version: "2026-12-09" }, answers: { need: "essential" },

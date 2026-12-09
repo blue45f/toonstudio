@@ -161,7 +161,7 @@ function RouterMotionButton({
   className,
 }: {
   readonly disabled: boolean;
-  readonly onTrigger: () => string | null;
+  readonly onTrigger: () => Promise<string | null>;
   readonly className: string;
 }) {
   const navigate = useNavigate();
@@ -171,8 +171,8 @@ function RouterMotionButton({
       data-testid="story-handoff-motion-btn"
       disabled={disabled}
       title={disabled ? "먼저 컷을 나눠 주세요" : undefined}
-      onClick={() => {
-        const href = onTrigger();
+      onClick={async () => {
+        const href = await onTrigger();
         if (href) navigate(href);
       }}
       className={className}
@@ -192,7 +192,7 @@ export function StoryMotionHandoffControl({
   readonly disabled: boolean;
   readonly handoffHref: string | null;
   readonly btnClass: string;
-  readonly onTrigger: () => string | null;
+  readonly onTrigger: () => Promise<string | null>;
 }) {
   const inRouter = useInRouterContext();
   const primaryCls = `${btnClass} border-accent/50 bg-accent-soft text-accent disabled:opacity-40`;
@@ -207,7 +207,7 @@ export function StoryMotionHandoffControl({
           data-testid="story-handoff-motion-btn"
           disabled={disabled}
           title={disabled ? "먼저 컷을 나눠 주세요" : undefined}
-          onClick={onTrigger}
+          onClick={() => { void onTrigger(); }}
           className={primaryCls}
         >
           <Film className="size-3.5" aria-hidden="true" />

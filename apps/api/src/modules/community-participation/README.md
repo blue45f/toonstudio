@@ -34,7 +34,7 @@
 
 ## 배포·복구
 
-추가 migration은 `apps/api/src/platform/database/migrations/0157_community_participation.sql`이다. 기존 데이터가 있는 DB와 빈 테이블 상태에서 재실행해도 응답을 보존한다. PUBLIC에는 권한을 주지 않는다. 요청 경로에는 DDL이 없다. API 롤아웃 전 migration을 적용한다. 준비 상태 목록에 테이블이 포함되어 있으므로 스키마 누락 서버는 준비 완료로 표시하지 않는다.
+추가 migration은 `apps/api/src/platform/database/migrations/0158_community_participation.sql`이다. 기존 데이터가 있는 DB와 빈 테이블 상태에서 재실행해도 응답을 보존한다. PUBLIC에는 권한을 주지 않는다. 요청 경로에는 DDL이 없다. API 롤아웃 전 migration을 적용한다. 준비 상태 목록에 테이블이 포함되어 있으므로 스키마 누락 서버는 준비 완료로 표시하지 않는다.
 
 기존 `0155_studio_layered_stage_job.sql`, `0156_studio_scenario_project.sql`이 파일로는 존재하지만 운영 manifest에 빠져 있던 항목도 순서대로 등록했다. 둘은 소유자별 생성 결과·시나리오 원고·실행 영수증 테이블과 인덱스를 추가하고 PUBLIC 권한을 제거한다. 기존 테이블 데이터 수정·삭제는 없다. 복구 때는 이전 앱으로 되돌리고 새 테이블·원문은 보존한다. 별도 런타임 DB 역할을 사용하면 기존 migration 운영 절차대로 해당 역할의 필요한 SELECT/INSERT/UPDATE 권한을 확인한다.
 

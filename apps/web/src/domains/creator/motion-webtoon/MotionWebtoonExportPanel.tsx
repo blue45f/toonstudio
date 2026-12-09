@@ -36,6 +36,8 @@ import {
 } from "./motion-webtoon-export";
 import { MOTION_WEBTOON_UI_LABELS as L } from "./motion-webtoon-labels";
 import type { MotionEpisode } from "./motion-webtoon-model";
+import { useMotionCloudDialogue } from "./use-motion-cloud-dialogue";
+import { MotionCloudDialogueControls } from "./MotionCloudDialogueControls";
 
 export interface MotionWebtoonExportPanelProps {
   readonly episode: MotionEpisode;
@@ -106,6 +108,11 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
     onCueSheetSessionImport,
   } = props;
   const t = useBilingual("motion-webtoon");
+  const dialogue = useMotionCloudDialogue(episode);
+  const exportScope = useRef({ episode, key: dialogue.key, revision: 0, mounted: true });
+  if (exportScope.current.episode !== episode || exportScope.current.key !== dialogue.key) {
+    exportScope.current = { ...exportScope.current, episode, key: dialogue.key, revision: exportScope.current.revision + 1 };
+  }
   const [format, setFormat] = useState<MotionExportFormat>("mp4");
   const [fps, setFps] = useState(24);
   const [localAspectRatio, setLocalAspectRatio] = useState<MotionAspectRatioId>(
@@ -133,13 +140,21 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
   };
 
   useEffect(() => {
+    exportScope.current.mounted = true;
     return () => {
+      exportScope.current.mounted = false;
       for (const url of activeUrlsRef.current) {
         URL.revokeObjectURL(url);
       }
       activeUrlsRef.current = [];
     };
   }, []);
+
+  useEffect(() => {
+    for (const url of activeUrlsRef.current) URL.revokeObjectURL(url);
+    activeUrlsRef.current = [];
+    setStatus({ kind: "idle" });
+  }, [episode, dialogue.key]);
 
   const registerBlobUrl = (blob: Blob | null): string | null => {
     if (!blob) return null;
@@ -149,6 +164,8 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
   };
 
   const startExport = async (): Promise<void> => {
+    const revision = ++exportScope.current.revision;
+    const isCurrent = () => exportScope.current.mounted && exportScope.current.revision === revision;
     revokeUrls();
     setStatus({ kind: "working", ratio: 0 });
     try {
@@ -157,13 +174,15 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         fps,
         aspectRatio,
         includeAudio,
+        dialogueAudio: dialogue.audio,
         burnInCaptions,
         includeSubtitles: true,
         includeCueSheetCsv: true,
         captionStyle,
         captionLang: resolveCaptionLang(),
-        onProgress: (ratio) => setStatus({ kind: "working", ratio }),
+        onProgress: (ratio) => { if (isCurrent()) setStatus({ kind: "working", ratio }); },
       });
+      if (!isCurrent()) return;
       const url = registerBlobUrl(outcome.blob)!;
       const wavUrl = registerBlobUrl(outcome.wavBlob);
       const srtUrl = registerBlobUrl(outcome.srtBlob);
@@ -191,6 +210,7 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         cueSheetCsvFileName: outcome.cueSheetCsvFileName,
       });
     } catch (error) {
+      if (!isCurrent()) return;
       setStatus({
         kind: "error",
         message:
@@ -299,7 +319,7 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
           type="button"
           data-testid="mw-export-start-btn"
           className="mw-btn mw-btn-primary min-h-11!"
-          disabled={working || noCuts}
+          disabled={working || noCuts || dialogue.kind === "generating" || (dialogue.signedIn && dialogue.kind === "loading" && !dialogue.validationIssue && !dialogue.preferencesIssue)}
           onClick={() => void startExport()}
         >
           {working
@@ -321,11 +341,13 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         >
           {includeAudio
             ? t(
-                "오디오 함께 저장 켜짐 (영상 + .wav 음원 파일)",
-                "Audio track enabled (MP4/WebM + .wav master)",
+                "음악·효과음·생성한 대사 함께 저장 (영상 + .wav)",
+                "Include music, effects and generated dialogue (video + .wav)",
               )
             : t("오디오 제외 (무음 영상만 내보내기)", "Audio track OFF (silent video only)")}
         </button>
+
+        <MotionCloudDialogueControls episode={episode} controller={dialogue} disabled={working} />
 
         <button
           type="button"

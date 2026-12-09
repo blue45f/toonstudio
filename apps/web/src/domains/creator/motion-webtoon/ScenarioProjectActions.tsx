@@ -1,4 +1,5 @@
-import { Copy, Download, FileUp, FolderOpen, Lightbulb, Save, Sparkles, X } from "lucide-react";
+import type { ScenarioNodeGraphDocument } from "@toonstudio/contracts/scenario-node-pipeline";
+import { Copy, Download, FileUp, FolderOpen, Layers, Lightbulb, RotateCcw, Save, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -11,8 +12,23 @@ import {
   subscribePendingScenarioGraphSeed,
   type PendingScenarioGraphSeedPayload,
 } from "../fresh-ideas/fresh-ideas-scenario-node-bridge";
+import {
+  clearPendingSeasonScenarioBundle,
+  consumePendingSeasonScenarioBundle,
+  peekPendingSeasonScenarioBundle,
+  subscribePendingSeasonScenarioBundle,
+  type SeasonScenarioBundlePack,
+} from "../fresh-ideas/season-arc-scenario-bundle-bridge";
 
+import type { CutProvenanceSummary } from "./motion-webtoon-model";
 import type { useScenarioProject } from "./use-scenario-project";
+
+export interface AppliedSeasonScenarioEpisodePayload {
+  readonly graph: ScenarioNodeGraphDocument;
+  readonly cutProvenance: Readonly<Record<string, CutProvenanceSummary>>;
+  readonly recommendedToneId?: string;
+  readonly statusKo: string;
+}
 
 type Project = Pick<ReturnType<typeof useScenarioProject>, "busy" | "dirty" | "revision" | "projects" | "listing" | "refresh" | "cancel" | "localWarning" | "error">;
 interface Props {
@@ -26,6 +42,13 @@ interface Props {
   readonly onOpenProject: (id: string) => void;
   readonly onImportFreshIdeasSeed?: (seed: PendingScenarioGraphSeedPayload) => void;
   readonly onSendToFreshIdeas?: () => void;
+  readonly currentSnapshot?: {
+    readonly graph: ScenarioNodeGraphDocument;
+    readonly cutProvenance: Readonly<Record<string, CutProvenanceSummary>>;
+  };
+  readonly onApplySeasonBundleEpisode?: (
+    payload: AppliedSeasonScenarioEpisodePayload,
+  ) => void;
 }
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl bg-panel px-3 py-2 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -40,12 +63,25 @@ export function ScenarioProjectActions({
   onOpenProject,
   onImportFreshIdeasSeed,
   onSendToFreshIdeas,
+  currentSnapshot,
+  onApplySeasonBundleEpisode,
 }: Props) {
   const bt = useBilingual("ScenarioProjectActions");
   const fileInput = useRef<HTMLInputElement>(null);
   const [pendingSeed, setPendingSeed] = useState<PendingScenarioGraphSeedPayload | null>(() =>
     onImportFreshIdeasSeed ? peekPendingScenarioGraphSeed(actorId) : null,
   );
+  const [pendingSeasonBundle, setPendingSeasonBundle] =
+    useState<SeasonScenarioBundlePack | null>(() =>
+      onApplySeasonBundleEpisode ? peekPendingSeasonScenarioBundle() : null,
+    );
+  const [activeSeasonBundle, setActiveSeasonBundle] =
+    useState<SeasonScenarioBundlePack | null>(null);
+  const [selectedSeasonPart, setSelectedSeasonPart] = useState<number>(1);
+  const [seasonUndoSnapshot, setSeasonUndoSnapshot] = useState<{
+    readonly graph: ScenarioNodeGraphDocument;
+    readonly cutProvenance: Readonly<Record<string, CutProvenanceSummary>>;
+  } | null>(null);
 
   useEffect(() => {
     if (!onImportFreshIdeasSeed) {
@@ -58,9 +94,157 @@ export function ScenarioProjectActions({
     });
   }, [actorId, onImportFreshIdeasSeed]);
 
+  useEffect(() => {
+    if (!onApplySeasonBundleEpisode) {
+      setPendingSeasonBundle(null);
+      return;
+    }
+    setPendingSeasonBundle(peekPendingSeasonScenarioBundle());
+    return subscribePendingSeasonScenarioBundle(() => {
+      setPendingSeasonBundle(peekPendingSeasonScenarioBundle());
+    });
+  }, [onApplySeasonBundleEpisode]);
+
   const busy = project.busy || fileBusy;
+
+  const handleAcceptSeasonBundle = () => {
+    if (!onApplySeasonBundleEpisode) return;
+    const consumed = consumePendingSeasonScenarioBundle();
+    setPendingSeasonBundle(null);
+    if (!consumed || consumed.episodes.length === 0) return;
+    if (currentSnapshot && !seasonUndoSnapshot) {
+      setSeasonUndoSnapshot(currentSnapshot);
+    }
+    setActiveSeasonBundle(consumed);
+    const first = consumed.episodes[0]!;
+    setSelectedSeasonPart(first.partNumber);
+    onApplySeasonBundleEpisode({
+      graph: first.graph,
+      cutProvenance: first.cutProvenance,
+      recommendedToneId: first.recommendedToneId,
+      statusKo: `${consumed.partCount}부작 시즌 번들(기준 체크포인트 ${consumed.baselineProvenance.checkpointName})을 불러와 '${first.episodeTitleKo}'부터 열었어요.`,
+    });
+  };
+
+  const handleSelectSeasonPart = (partNumber: number) => {
+    if (!activeSeasonBundle || !onApplySeasonBundleEpisode) return;
+    const target = activeSeasonBundle.episodes.find(
+      (ep) => ep.partNumber === partNumber,
+    );
+    if (!target) return;
+    setSelectedSeasonPart(partNumber);
+    onApplySeasonBundleEpisode({
+      graph: target.graph,
+      cutProvenance: target.cutProvenance,
+      recommendedToneId: target.recommendedToneId,
+      statusKo: `시즌 번들 ${target.partNumber}화('${target.episodeTitleKo}') 시나리오·고정 레시피로 전환했어요.`,
+    });
+  };
+
+  const handleUndoSeasonBundle = () => {
+    if (!seasonUndoSnapshot || !onApplySeasonBundleEpisode) return;
+    const snap = seasonUndoSnapshot;
+    setSeasonUndoSnapshot(null);
+    setActiveSeasonBundle(null);
+    onApplySeasonBundleEpisode({
+      graph: snap.graph,
+      cutProvenance: snap.cutProvenance,
+      statusKo: "시즌 아크 번들 반영 이전 원고와 레시피 상태로 되돌렸어요.",
+    });
+  };
+
   return (
     <div className="mt-3 space-y-2 border-y border-line py-2">
+      {pendingSeasonBundle && onApplySeasonBundleEpisode ? (
+        <section
+          aria-label={bt("다회차 시즌 시나리오 번들 수신 알림", "Incoming multi-episode season scenario bundle")}
+          data-testid="scenario-incoming-season-bundle-banner"
+          className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-accent bg-panel p-3 [word-break:keep-all]"
+        >
+          <div className="flex min-w-0 flex-1 items-start gap-2 text-xs text-fg-2">
+            <Layers size={15} strokeWidth={1.6} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+            <div className="min-w-0 space-y-0.5">
+              <p className="font-semibold text-fg">
+                {bt(
+                  `Fresh Ideas ${pendingSeasonBundle.partCount}부작 회차 분리 시나리오 · 고정 레시피 번들 도착`,
+                  `Fresh Ideas ${pendingSeasonBundle.partCount}-part season bundle ready`,
+                )}
+              </p>
+              <p className="font-mono text-xs tabular-nums text-fg-2">
+                {`기준 모델 ${pendingSeasonBundle.baselineProvenance.checkpointName} · 총 ${pendingSeasonBundle.totalSceneCount}씬(${pendingSeasonBundle.totalCutCount}컷) · 평균 견인력 ${pendingSeasonBundle.averagePullScore}/100`}
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              disabled={busy}
+              data-testid="scenario-import-season-bundle-btn"
+              onClick={handleAcceptSeasonBundle}
+              className="min-h-11 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-on-accent hover:opacity-90 disabled:opacity-50"
+            >
+              {bt("다회차 시즌 번들 비파괴 불러오기", "Import season bundle")}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              aria-label={bt("시즌 번들 수신 알림 닫기", "Dismiss season bundle notice")}
+              data-testid="scenario-dismiss-season-bundle-btn"
+              onClick={() => {
+                clearPendingSeasonScenarioBundle();
+                setPendingSeasonBundle(null);
+              }}
+              className="inline-flex size-11 items-center justify-center rounded-xl border border-line bg-card text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-50"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {activeSeasonBundle && onApplySeasonBundleEpisode ? (
+        <div
+          data-testid="scenario-active-season-bundle-bar"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs [word-break:keep-all]"
+        >
+          <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+            <Layers size={14} className="shrink-0 text-accent" aria-hidden="true" />
+            {bt(
+              `시즌 번들 (${activeSeasonBundle.partCount}부작 · ${activeSeasonBundle.baselineProvenance.checkpointName})`,
+              `Season bundle (${activeSeasonBundle.partCount} parts)`,
+            )}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <select
+              aria-label={bt("시즌 번들 회차 전환", "Switch season bundle episode")}
+              data-testid="scenario-season-bundle-ep-select"
+              value={selectedSeasonPart}
+              disabled={busy}
+              onChange={(e) => handleSelectSeasonPart(Number(e.target.value))}
+              className="min-h-11 rounded-xl border border-line bg-card px-2.5 text-xs font-semibold text-fg"
+            >
+              {activeSeasonBundle.episodes.map((ep) => (
+                <option key={ep.partNumber} value={ep.partNumber}>
+                  {`${ep.partNumber}화 · ${ep.episodeTitleKo} (${ep.graph.scenes.length}씬)`}
+                </option>
+              ))}
+            </select>
+            {seasonUndoSnapshot ? (
+              <button
+                type="button"
+                disabled={busy}
+                data-testid="scenario-season-bundle-undo-btn"
+                onClick={handleUndoSeasonBundle}
+                className={BUTTON}
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                <span>{bt("번들 이전 원고로 되돌리기", "Undo season bundle")}</span>
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       {pendingSeed && onImportFreshIdeasSeed ? (
         <section
           aria-label={bt("Fresh Ideas 시드 수신 알림", "Incoming Fresh Ideas seed")}

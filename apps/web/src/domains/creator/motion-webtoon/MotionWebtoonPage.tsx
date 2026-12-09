@@ -1,13 +1,13 @@
 /**
  * 모션 웹툰 페이지 (`/studio/motion-webtoon`).
  *
- * MotionWebtoonEditor를 호스팅하고 회차를 localStorage에 자동 저장한다.
+ * MotionWebtoonEditor를 호스팅하고 회차·컷 이미지를 SQLite/CAS에 자동 저장한다.
  * 공유 링크(#motion-episode=<id>)로 들어오면 저장된 회차를 복원한다.
  */
 
 import { Check, FileSpreadsheet, Link2 } from "lucide-react";
 import type { JSX } from "react";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useInRouterContext } from "react-router-dom";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -19,6 +19,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
+import { MotionDeviceEpisodeLoader } from "./MotionDeviceEpisodeLoader";
+import { useMotionEpisodeAutosave } from "./use-motion-episode-autosave";
 import { MotionWebtoonSeriesManagerBar } from "./MotionWebtoonSeriesManagerBar";
 import { CloudCreditHubDisclosure } from "../generative/CloudCreditHubDisclosure";
 import type { MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
@@ -185,6 +187,16 @@ function resolveInitialState(): InitialState {
 }
 
 export function MotionWebtoonPage(): JSX.Element {
+  const [deviceEpisodeId, setDeviceEpisodeId] = useState(() => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("deviceEpisode"));
+  if (deviceEpisodeId) return <MotionDeviceEpisodeLoader episodeId={deviceEpisodeId} onOpenLocal={() => {
+    const params = new URLSearchParams(window.location.search); params.delete("deviceEpisode");
+    window.history.replaceState(null, "", `${window.location.pathname}${params.size ? `?${params}` : ""}`);
+    setDeviceEpisodeId(null);
+  }}>{(episode) => <MotionWebtoonPageContent key={episode.id} deviceEpisode={episode} />}</MotionDeviceEpisodeLoader>;
+  return <MotionWebtoonPageContent />;
+}
+
+function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: MotionEpisode }): JSX.Element {
   const t = useBilingual("motion-webtoon");
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
@@ -198,14 +210,24 @@ export function MotionWebtoonPage(): JSX.Element {
   const activeRig = SCROLL_RIGS.find((item) => item.id === scrollRig) ?? SCROLL_RIGS[0];
   const activePacing = SYNC_PACINGS.find((item) => item.id === syncPacing) ?? SYNC_PACINGS[0];
   useDocumentTitle(t("모션 웹툰", "Motion webtoon"));
-  const [initial] = useState<InitialState>(resolveInitialState);
+  const [initial] = useState<InitialState>(() => deviceEpisode ? { episode: deviceEpisode, notice: { kind: "resumed" }, saveFailed: false } : resolveInitialState());
   const [notice, setNotice] = useState<PageNotice>(initial.notice);
   // 애니툰 위저드·시즌 매니저가 연 회차 — 동일 회차 ID 재복원 시에도 에디터가 갱신되도록 시퀀스를 함께 키에 둔다.
   const [openedDraft, setOpenedDraft] = useState<MotionEpisode | null>(null);
   const [editorSessionSeq, setEditorSessionSeq] = useState(0);
   const [liveEpisode, setLiveEpisode] = useState<MotionEpisode>(initial.episode);
   // 자동 저장이 실패하면(저장 공간 부족·비공개 모드) 사라지지 않는 안내로 알린다.
-  const [saveFailed, setSaveFailed] = useState(initial.saveFailed);
+  const [initialSaveFailed, setInitialSaveFailed] = useState(initial.saveFailed);
+  const autosave = useMotionEpisodeAutosave(initial.episode, {
+    requireDevice: Boolean(deviceEpisode),
+    onSaved: (episodeId, storage) => {
+      setInitialSaveFailed(false);
+      if (storage !== "device") return;
+      const params = new URLSearchParams(window.location.search); params.set("deviceEpisode", episodeId);
+      window.history.replaceState(null, "", `${window.location.pathname}?${params}`);
+    },
+  });
+  const saveFailed = autosave.state === "error" || initialSaveFailed;
   const noticeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -217,31 +239,19 @@ export function MotionWebtoonPage(): JSX.Element {
   }, [notice]);
 
   const latestEpisodeRef = useRef<MotionEpisode>(initial.episode);
-  const pendingEpisodeRef = useRef<MotionEpisode | null>(null);
-  const saveTimerRef = useRef<number | null>(null);
-
-  const flushPendingSave = useCallback((): void => {
-    if (saveTimerRef.current !== null) {
-      window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = null;
-    }
-    const pending = pendingEpisodeRef.current;
-    if (!pending) return;
-    pendingEpisodeRef.current = null;
-    setSaveFailed(!saveMotionEpisode(pending));
-  }, []);
-
-  // 탭을 닫거나 화면을 떠나면 대기 중인 자동 저장을 즉시 확정한다.
-  useEffect(() => flushPendingSave, [flushPendingSave]);
-
+  const flushPendingSave = (): void => { void autosave.flush(); };
   const handleChange = (episode: MotionEpisode): void => {
-    // 키 입력마다 전체 회차를 직렬화해 동기 저장하면 긴 회차에서 입력이 버벅이고,
-    // 저장 공간이 찬 뒤에는 입력마다 예외가 반복된다. 마지막 변경만 모아 저장한다.
     latestEpisodeRef.current = episode;
-    pendingEpisodeRef.current = episode;
     setLiveEpisode(episode);
-    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = window.setTimeout(flushPendingSave, 600);
+    autosave.schedule(episode);
+  };
+  const openDraft = (episode: MotionEpisode): void => {
+    const params = new URLSearchParams(window.location.search); params.delete("deviceEpisode");
+    window.history.replaceState(null, "", `${window.location.pathname}${params.size ? `?${params}` : ""}`);
+    setOpenedDraft(episode);
+    setEditorSessionSeq((value) => value + 1);
+    setNotice(null);
+    handleChange(episode);
   };
 
   const syncRigQuery = (
@@ -277,9 +287,14 @@ export function MotionWebtoonPage(): JSX.Element {
   };
 
   const handleCopyMotionShareLink = async (): Promise<void> => {
-    flushPendingSave();
-    const ep = openedDraft ?? latestEpisodeRef.current;
-    saveMotionEpisode(ep);
+    const ep = latestEpisodeRef.current;
+    if (!await autosave.flush()) return;
+    // 처음 열린 빈 회차도 링크를 복사하기 전에 저장한다.
+    if (autosave.state === "saved" && !new URLSearchParams(window.location.search).has("deviceEpisode") && !saveMotionEpisode(ep)) {
+      autosave.schedule(ep);
+      if (!await autosave.flush()) return;
+    }
+    if (latestEpisodeRef.current !== ep) return;
     const params = new URLSearchParams(window.location.search);
     params.set("rig", scrollRig);
     params.set("pacing", syncPacing);
@@ -293,7 +308,7 @@ export function MotionWebtoonPage(): JSX.Element {
   };
 
   const handleExportCueSheetCsv = (): void => {
-    const ep = openedDraft ?? latestEpisodeRef.current;
+    const ep = latestEpisodeRef.current;
     const csv = buildMotionEpisodeCueSheetCsv(ep, scrollRig, syncPacing, { aspectRatio });
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -326,13 +341,14 @@ export function MotionWebtoonPage(): JSX.Element {
         </p>
       )}
       {saveFailed && (
-        <p className="mw-page-notice mw-page-notice-warn" role="alert">
+        <div className="mw-page-notice mw-page-notice-warn space-y-2 [word-break:keep-all]" role="alert"><p>
           {t(
             "이 브라우저에 자동 저장하지 못했어요. 작업은 이 탭을 닫기 전까지만 유지돼요. 저장 공간이나 비공개 모드 설정을 확인해 주세요.",
             "Couldn't autosave in this browser. Your work stays only until this tab closes — check storage space or private-mode settings.",
-          )}
-        </p>
+          )}</p><button type="button" className="min-h-11 min-w-11 rounded-lg border border-current px-3 text-sm" onClick={() => { void autosave.retry(); }}>{t("다시 저장", "Retry saving")}</button>
+        </div>
       )}
+      {autosave.state !== "error" && <p className="mx-auto max-w-[80rem] px-4 text-sm text-fg-2 [word-break:keep-all]" role="status" data-testid="motion-episode-save-status">{autosave.state === "saved" ? t("현재 편집 내용이 저장됐어요.", "Current edits are saved.") : t("회차를 저장하고 있어요. 완료될 때까지 이 화면을 유지해 주세요.", "Saving the episode. Keep this page open until it finishes.")}</p>}
       <details className="mx-auto mt-3 max-w-[80rem] shrink-0 rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{pickLang("스크롤·깊이 고급 설정", "Advanced scroll and depth settings")}</summary><section
         data-testid="motion-webtoon-rea-parallax-bar"
         data-own-control-size=""
@@ -454,13 +470,7 @@ export function MotionWebtoonPage(): JSX.Element {
       </section></details>
       <Suspense fallback={null}>
         <LazyMotionWebtoonAnimeToonWizard
-          onOpenDraft={(draft) => {
-            latestEpisodeRef.current = draft;
-            setOpenedDraft(draft);
-            setEditorSessionSeq((n) => n + 1);
-            setLiveEpisode(draft);
-            setNotice(null);
-          }}
+          onOpenDraft={openDraft}
         />
       </Suspense>
       <MotionWebtoonSeriesManagerBar
@@ -470,11 +480,7 @@ export function MotionWebtoonPage(): JSX.Element {
         syncPacing={syncPacing}
         onFlushPendingSave={flushPendingSave}
         onOpenEpisode={(restored) => {
-          latestEpisodeRef.current = restored.episode;
-          setOpenedDraft(restored.episode);
-          setEditorSessionSeq((n) => n + 1);
-          setLiveEpisode(restored.episode);
-          setNotice(null);
+          openDraft(restored.episode);
           if (restored.aspectRatio || restored.scrollRig || restored.syncPacing) {
             handleCueSheetSessionImport({
               aspectRatio: restored.aspectRatio ?? null,
@@ -493,13 +499,7 @@ export function MotionWebtoonPage(): JSX.Element {
         onChange={handleChange}
       />
       <Suspense fallback={null}>
-        <LazyStudioScenarioNodeWorkbench onOpenDraft={(draft) => {
-          latestEpisodeRef.current = draft;
-          setOpenedDraft(draft);
-          setEditorSessionSeq((n) => n + 1);
-          setLiveEpisode(draft);
-          setNotice(null);
-        }} />
+        <LazyStudioScenarioNodeWorkbench onOpenDraft={openDraft} />
       </Suspense>
       <Suspense fallback={null}>
         <LazyMotionInteractiveDirectorPanel episode={liveEpisode} />

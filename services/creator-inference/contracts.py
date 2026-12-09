@@ -6,7 +6,7 @@ from PIL import Image, ImageOps
 
 CHUNK_SIZE = 1024 * 1024
 MAX_UPLOAD = 32 * CHUNK_SIZE
-MODES = {'image-to-video', 'image-to-3d', 'model-to-2d'}
+MODES = {'image-to-video', 'image-to-3d', 'model-to-2d', 'storyboard-images'}
 MIMES = {'image/png', 'image/jpeg', 'image/webp', 'model/gltf-binary'}
 ID = re.compile(r'^[a-f0-9]{32}$')
 HEX = re.compile(r'^[a-f0-9]{64}$')
@@ -42,6 +42,9 @@ def decode_chunk(value):
     return data
 
 def validate_job(value):
+    if isinstance(value, dict) and value.get('mode') == 'storyboard-images':
+        from story_image_contract import validate_story_images
+        return validate_story_images(value)
     if not isinstance(value, dict) or set(value) - {'mode', 'assets', 'prompt', 'negativePrompt', 'seed', 'frames', 'steps', 'strength', 'captions', 'yaw'}: raise ValueError('Unknown inference option')
     mode = value.get('mode')
     if mode not in MODES: raise ValueError('Unsupported inference mode')

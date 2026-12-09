@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/// <reference types="node" />
 
 import { createHash } from "node:crypto";
 import {
@@ -26,6 +27,11 @@ import {
 } from "../deploy/cloudflare-static/src/large-static-assets";
 
 import { isCloudflareAccountId, readLocalWranglerOAuthToken } from "./lib/cloudflare-local-oauth.mjs";
+import {
+  assertR2StorageBudget,
+  planR2StorageBudget,
+  validateR2ObjectListPage,
+} from "./lib/r2-storage-budget.mjs";
 
 export interface R2LargeAssetUpload {
   readonly absolutePath: string;
@@ -39,6 +45,7 @@ export interface R2LargeAssetUpload {
 export interface R2RemoteObject {
   readonly size: number;
   readonly etag: string;
+  readonly storageClass?: string;
 }
 
 export interface R2UploadPlan {
@@ -58,6 +65,8 @@ export interface R2SyncOptions {
   readonly hashConcurrency?: number;
   readonly hashCachePath?: string | null;
   readonly networkRetryBaseMs?: number;
+  /** 명시했을 때만 업로드 전 버킷 저장량 상한을 강제한다. 계정 전체 과금을 보장하지 않는다. */
+  readonly maxStorageBytes?: number;
 }
 
 interface LocalMd5CacheEntry {
@@ -163,7 +172,7 @@ async function cloudflareFetch(
     } catch (error) {
       if (attempt === R2_REQUEST_ATTEMPTS) throw error;
       const delay = Math.min(MAX_NETWORK_RETRY_DELAY_MS, networkRetryBaseMs * 2 ** (attempt - 1));
-      console.log(
+      console.warn(
         `Cloudflare API network error: retrying in ${Math.max(1, Math.ceil(delay / 1_000))}s (${attempt}/${R2_REQUEST_ATTEMPTS})`,
       );
       if (delay > 0) await sleep(delay);
@@ -174,7 +183,7 @@ async function cloudflareFetch(
       : r2RetryDelayMs(response.status, response.headers.get("retry-after"), attempt);
     if (delay === null || attempt === R2_REQUEST_ATTEMPTS) return response;
     await response.body?.cancel();
-    console.log(`Cloudflare API ${response.status}: retrying in ${Math.ceil(delay / 1_000)}s (${attempt}/${R2_REQUEST_ATTEMPTS})`);
+    console.warn(`Cloudflare API ${response.status}: retrying in ${Math.ceil(delay / 1_000)}s (${attempt}/${R2_REQUEST_ATTEMPTS})`);
     if (response.status === 429) requestPacer.pause(delay);
     else await sleep(delay);
   }
@@ -438,6 +447,9 @@ export async function listR2Objects(
   networkRetryBaseMs = DEFAULT_NETWORK_RETRY_BASE_MS,
 ): Promise<Map<string, R2RemoteObject>> {
   const objects = new Map<string, R2RemoteObject>();
+  const seenKeys = new Set<string>();
+  const seenCursors = new Set<string>();
+  let pageNumber = 0;
   let cursor: string | undefined;
   do {
     const query = new URLSearchParams({ per_page: "1000" });
@@ -447,11 +459,13 @@ export async function listR2Objects(
       token,
       networkRetryBaseMs,
     );
-    for (const object of body.result as Array<{ key: string; size: number | string; etag: string }>) {
-      objects.set(object.key, { size: Number(object.size), etag: object.etag });
+    const page = validateR2ObjectListPage(body, { seenKeys, seenCursors, pageNumber: ++pageNumber });
+    for (const object of page.objects) {
+      objects.set(object.key, { size: object.size, etag: object.etag, storageClass: object.storageClass });
+      seenKeys.add(object.key);
     }
-    const info = body.result_info as { cursor?: string; is_truncated?: boolean } | undefined;
-    cursor = info?.is_truncated ? info.cursor : undefined;
+    cursor = page.nextCursor;
+    if (cursor) seenCursors.add(cursor);
   } while (cursor);
   return objects;
 }
@@ -511,6 +525,23 @@ export async function syncCloudflareR2Assets(
     hashCachePath,
   });
   const plan = planR2Uploads(assets, hashResult.localMd5, remote);
+  const storageBudget = planR2StorageBudget({
+    remoteObjects: remote,
+    uploads: plan.uploads,
+    ...(options.maxStorageBytes === undefined ? {} : {
+      hardLimitBytes: options.maxStorageBytes,
+      warningBytes: Math.min(8_500_000_000, options.maxStorageBytes),
+    }),
+  });
+  console.log(
+    `R2 객체 본문 용량(버킷): 현재 ${storageBudget.currentBytes} bytes, 업로드 중 최대 ${storageBudget.peakBytes} bytes. `
+      + "메타데이터·다른 버킷·진행 중 multipart·동시 쓰기·월 청구량은 포함하지 않습니다.",
+  );
+  if (options.maxStorageBytes !== undefined && storageBudget.growthBytes > 0) {
+    assertR2StorageBudget(storageBudget);
+  } else if (storageBudget.status !== "ok") {
+    console.warn("R2 저장량 경고: 읽기 전용 비용 점검으로 계정 전체 무료 할당과 증가 원인을 확인해 주세요.");
+  }
   const uploadBytes = plan.uploads.reduce((sum, asset) => sum + asset.bytes, 0);
   const minutes = Math.ceil(plan.uploads.length / R2_REST_REQUESTS_PER_SECOND / 60);
   console.log(
@@ -536,5 +567,11 @@ if (invokedPath === fileURLToPath(import.meta.url)) {
   const mode = process.argv.includes("--production")
     ? "production"
     : "dry-run";
-  await syncCloudflareR2Assets(mode, undefined, process.argv.includes("--wrangler-oauth"));
+  const configuredLimit = process.env.TOONSTUDIO_R2_MAX_STORAGE_BYTES?.trim();
+  const maxStorageBytes = configuredLimit === undefined ? undefined : Number(configuredLimit);
+  if (configuredLimit !== undefined
+    && (!/^\d+$/u.test(configuredLimit) || !Number.isSafeInteger(maxStorageBytes) || maxStorageBytes! <= 0)) {
+    throw new Error("TOONSTUDIO_R2_MAX_STORAGE_BYTES에는 양의 정수 바이트를 지정해 주세요.");
+  }
+  await syncCloudflareR2Assets(mode, undefined, process.argv.includes("--wrangler-oauth"), { maxStorageBytes });
 }

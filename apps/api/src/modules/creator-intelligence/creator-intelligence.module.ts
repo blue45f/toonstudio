@@ -34,6 +34,10 @@ import {
   type CreatorIntelligencePaidOperation,
 } from "./creator-intelligence-paid-admission";
 import { CreatorIntelligenceMeshArtifactService } from "./creator-intelligence-mesh-artifact.service";
+import { CustomVoiceController } from "./custom-voice.controller";
+import { CustomVoiceService } from "./custom-voice.service";
+import { PostgresCustomVoiceRepository } from "./custom-voice.repository";
+import { createElevenLabsCustomVoiceProvider } from "./custom-voice-provider";
 import {
   signCreatorIntelligenceMeshJobToken,
   verifyCreatorIntelligenceMeshArtifactToken,
@@ -352,7 +356,7 @@ export class CreatorIntelligenceController {
     ...(coordinationModule ? [coordinationModule] : []),
     ...(privateObjectStorageModule ? [privateObjectStorageModule] : []),
   ],
-  controllers: [CreatorIntelligenceController],
+  controllers: [CreatorIntelligenceController, CustomVoiceController],
   providers: [
     ...(
       coordinationModule
@@ -360,6 +364,15 @@ export class CreatorIntelligenceController {
         : [{ provide: UPSTASH_COORDINATION_PORT, useValue: null }]
     ),
     CreatorIntelligencePaidAdmission,
+    {
+      provide: CustomVoiceService,
+      inject: [CreatorIntelligencePaidAdmission],
+      useFactory: (admission: CreatorIntelligencePaidAdmission) => new CustomVoiceService(
+        new PostgresCustomVoiceRepository(async () => (await import("../../platform/database")).dbPool),
+        createElevenLabsCustomVoiceProvider({ env: () => process.env, fetch: (input, init) => fetch(input, init) }),
+        admission,
+      ),
+    },
     CreatorIntelligenceMeshArtifactService,
     studioRemoteReferenceDnsResolverProvider,
     studioRemoteReferenceHttpRequesterProvider,
