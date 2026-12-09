@@ -311,6 +311,16 @@ export function ProductTourMp4Player({
   const handleTimeUpdate = (video: HTMLVideoElement) => {
     if (video.readyState < HTMLMediaElement.HAVE_METADATA || video.seeking) return;
     const currentTime = video.currentTime;
+    if (video.duration > PRODUCT_TOUR.duration && currentTime >= PRODUCT_TOUR.duration) {
+      // 호환 MP4 본편(558초)은 페이지 타임라인(292초)보다 길다. 챕터·대본·진행률이
+      // 모두 292초 기준이므로 292초에서 멈춰 투어 종료 상태로 만든다. 292초 뒤
+      // 구간은 558초 원본의 뒷부분이라 페이지 대본·챕터와 맞지 않는다.
+      requestedStartRef.current = PRODUCT_TOUR.duration;
+      setActiveChapter(creatorFilmChapterAt(PRODUCT_TOUR.duration, chapterStarts));
+      paintProgress(PRODUCT_TOUR.duration);
+      video.pause();
+      return;
+    }
     requestedStartRef.current = currentTime;
     setActiveChapter(creatorFilmChapterAt(currentTime, chapterStarts));
     paintProgress(currentTime);

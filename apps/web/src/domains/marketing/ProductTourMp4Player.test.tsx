@@ -130,6 +130,25 @@ describe("ProductTourMp4Player", () => {
     });
     expect(container.querySelector('[role="alert"]')?.textContent).toContain("현재 위치에서 다시 시도");
   });
+  it("호환 MP4가 페이지 타임라인(292초)을 넘기면 그 지점에서 멈춘다", () => {
+    const { container } = renderPlayer("ko");
+    fireEvent.click(container.querySelector<HTMLButtonElement>(".product-tour-player__poster")!);
+    const video = container.querySelector<HTMLVideoElement>("video")!;
+    fireEvent.loadedMetadata(video);
+    // 포스터 클릭은 자동 재생으로 시작하므로 loadedMetadata 직후에는 멈추지 않는다.
+    expect(HTMLMediaElement.prototype.pause).not.toHaveBeenCalled();
+
+    video.currentTime = 291;
+    fireEvent.timeUpdate(video);
+    expect(HTMLMediaElement.prototype.pause).not.toHaveBeenCalled();
+
+    video.currentTime = 300;
+    fireEvent.timeUpdate(video);
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalledTimes(1);
+    fireEvent.pause(video);
+    expect(resumeBgmForContext).toHaveBeenCalledWith("product-tour-video");
+  });
+
   it("이전 play 요청의 늦은 실패는 새로운 탐색을 되돌리지 않는다", async () => {
     let rejectPrevious: (reason: Error) => void = () => { throw new Error("play request not initialized"); };
     vi.mocked(HTMLMediaElement.prototype.play).mockImplementationOnce(() => new Promise<void>((_resolve, reject) => { rejectPrevious = reject; }));
