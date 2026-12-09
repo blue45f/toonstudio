@@ -52,6 +52,7 @@ import {
 import { StudioLayeredStageWorkbench, type LayeredStageWorkbenchActivity } from "./StudioLayeredStageWorkbench";
 import { useMediaInference, type MediaInferenceError } from "./useMediaInference";
 
+const MotionProductionWorkspace = lazy(() => import("./MotionProductionWorkspace").then((module) => ({ default: module.MotionProductionWorkspace })));
 const StudioCreativeImageWorkspace = lazy(() => import("./StudioCreativeImageWorkspace").then((module) => ({ default: module.StudioCreativeImageWorkspace })));
 const WORKSPACES = ["layers", "images", "media"] as const;
 type GenerativeWorkspace = typeof WORKSPACES[number];
@@ -94,8 +95,10 @@ export function StudioGenerativePage() {
   const [imagesOpened, setImagesOpened] = useState(searchParams.get("view") === "images");
   const workspace = searchParams.get("view") === "images" ? "images" : searchParams.get("view") === "layers" ? "layers"
     : searchParams.get("view") === "media" || searchParams.has("mode") || searchParams.has("aspect") ? "media" : "layers";
+  const [motionOpened, setMotionOpened] = useState(workspace === "media");
   const selectWorkspace = (nextWorkspace: GenerativeWorkspace) => {
     if (nextWorkspace === "images") setImagesOpened(true);
+    if (nextWorkspace === "media") setMotionOpened(true);
     setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", nextWorkspace); return next; }, { replace: true });
   };
   const { configuration: userAiConfiguration } = useUserAi();
@@ -317,6 +320,7 @@ export function StudioGenerativePage() {
               const revision = ++imageSequence.current;
               setImage({ source: result.dataUrl, name: "image-" + result.id, revision });
               setImageReading(false); setKind("image-to-video"); inference.clearResult();
+              setMotionOpened(true);
               setPrompt((result.userPrompt ?? result.prompt).slice(0, PROMPT_LIMIT));
               setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", "media"); next.delete("mode"); return next; }, { replace: true });
             }} />
@@ -643,6 +647,9 @@ export function StudioGenerativePage() {
         </div>
 
         <GeneratedVideoProviderPanel key={`provider:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onProjectChange={selectVideoProject} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
+        {motionOpened || workspace === "media" ? <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("미디어 제작 도구를 여는 중이에요.", "Opening media production tools.")}</p>}>
+          <MotionProductionWorkspace key={`motion:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
+        </Suspense> : null}
         <GeneratedClipEditor key={mediaScope} scope={mediaProject} incoming={incomingClip?.scope === mediaScope ? incomingClip : undefined} onExportProgress={updateVideoExportProgress} />
         </div>
         <Link to="/studio/motion-webtoon#scenario-node-studio" data-testid="goto-scenario-node-studio-link" className={SECONDARY_BUTTON}>
@@ -673,3 +680,4 @@ function mediaErrorText(error: MediaInferenceError, bt: (ko: string, en: string)
       return bt("취소를 확인하지 못했어요.", "Couldn't confirm the cancellation.");
   }
 }
+
