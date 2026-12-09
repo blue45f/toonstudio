@@ -283,7 +283,7 @@ describe("Cloudflare production release gates (all child process calls mocked)",
   });
 
   it("binds clean main to the exact approved HEAD before all build and publication gates", () => {
-    const { result, allCommands, commands } = runProduction();
+    const { result, allCommands, commands, directory } = runProduction();
     expect(result.status).toBe(0);
     expect(allCommands.slice(0, 3)).toEqual([
       { executable: "git", args: ["branch", "--show-current"] },
@@ -295,6 +295,9 @@ describe("Cloudflare production release gates (all child process calls mocked)",
       ["run", "build"],
       ["run", "prepare:cloudflare-static-assets"],
       ["exec", "node", "scripts/verify-static-service-worker.mjs"],
+      ["exec", "node", "scripts/verify-web-release-transition.mjs", "capture", "--dist", join(directory, "dist"),
+        "--sha", approvedSha, "--snapshot", join(directory, "artifacts/cloud-deploy/web-before.json"),
+        "--report", join(directory, "artifacts/cloud-deploy/web-capture.json")],
       ["run", "sync:cloudflare-r2-assets"],
       [
         "exec",
@@ -307,6 +310,9 @@ describe("Cloudflare production release gates (all child process calls mocked)",
         "--var",
         `RELEASE_SHA:${approvedSha}`,
       ],
+      ["exec", "node", "scripts/verify-web-release-transition.mjs", "verify", "--dist", join(directory, "dist"),
+        "--sha", approvedSha, "--snapshot", join(directory, "artifacts/cloud-deploy/web-before.json"),
+        "--report", join(directory, "artifacts/cloud-deploy/web-transition.json")],
     ]);
   });
 
@@ -316,14 +322,14 @@ describe("Cloudflare production release gates (all child process calls mocked)",
       CLOUDFLARE_API_TOKEN: "ignored-fixture",
     }, ["--production", "--wrangler-oauth"], standingApprovalFile);
     expect(result.status).toBe(0);
-    expect(commands[4]).toMatchObject({
+    expect(commands[5]).toMatchObject({
       args: ["run", "sync:cloudflare-r2-assets", "--wrangler-oauth"], staticAuth: false, debugLog: "false",
     });
-    expect(commands[5]).toMatchObject({ staticAuth: false, debugLog: "false" });
-    expect(commands[5].args.slice(0, 5)).toEqual(["exec", "wrangler", "deploy", "--env-file", "/dev/null"]);
+    expect(commands[6]).toMatchObject({ staticAuth: false, debugLog: "false" });
+    expect(commands[6].args.slice(0, 5)).toEqual(["exec", "wrangler", "deploy", "--env-file", "/dev/null"]);
     const explicit = runProduction({ CLOUDFLARE_API_TOKEN: "api-fixture" });
     expect(explicit.commands.slice(4).every((command) => command.staticAuth)).toBe(true);
-    expect(explicit.commands[4].args).toEqual(["run", "sync:cloudflare-r2-assets"]);
+    expect(explicit.commands[5].args).toEqual(["run", "sync:cloudflare-r2-assets"]);
   });
 
   it("CI 또는 계정이 없는 로컬 OAuth 요청은 배포 명령을 시작하지 않는다", () => {
@@ -336,17 +342,18 @@ describe("Cloudflare production release gates (all child process calls mocked)",
 
   it("OAuth R2가 실패하면 Worker와 완료 원장을 건드리지 않는다", () => {
     const { result, commands, directory } = runDeploy({
-      CLOUDFLARE_ACCOUNT_ID: "1".repeat(32), FAKE_FAIL_CALL: "5", TOONSPECTRUM_DEPLOY_LEDGER_DIR: "ledger",
+      CLOUDFLARE_ACCOUNT_ID: "1".repeat(32), FAKE_FAIL_CALL: "6", TOONSPECTRUM_DEPLOY_LEDGER_DIR: "ledger",
     }, ["--production", "--wrangler-oauth"], standingApprovalFile);
     expect(result.status).toBe(17);
     expect(commands.at(-1).args).toEqual(["run", "sync:cloudflare-r2-assets", "--wrangler-oauth"]);
     expect(existsSync(join(directory, "ledger", "cloudflare-static", approvedSha + ".json"))).toBe(false);
   });
 
-  it.each([1, 2, 3, 4, 5, 6])("stops after failing build/publication stage %i", (stage) => {
-    const { result, commands } = runProduction({ FAKE_FAIL_CALL: String(stage) });
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("stops after failing build/publication/verification stage %i", (stage) => {
+    const { result, commands, directory } = runProduction({ FAKE_FAIL_CALL: String(stage), TOONSPECTRUM_DEPLOY_LEDGER_DIR: "ledger" });
     expect(result.status).toBe(17);
     expect(commands).toHaveLength(stage);
+    expect(existsSync(join(directory, "ledger", "cloudflare-static", approvedSha + ".json"))).toBe(false);
   });
 
   it("deploys HEAD under standing approval without per-release env approval", () => {
@@ -357,7 +364,7 @@ describe("Cloudflare production release gates (all child process calls mocked)",
       { executable: "git", args: ["status", "--porcelain"] },
       { executable: "git", args: ["rev-parse", "HEAD"] },
     ]);
-    expect(commands).toHaveLength(6);
+    expect(commands).toHaveLength(8);
   });
 
   it.each([
@@ -435,7 +442,7 @@ describe("Cloudflare production release gates (all child process calls mocked)",
   });
 
   it("supports --skip-build, --skip-r2-sync, and --profile when dist/.vite/build-meta.json matches HEAD", () => {
-    const { result, commands } = runDeploy(
+    const { result, commands, directory } = runDeploy(
       { CLOUDFLARE_API_TOKEN: "", CLOUDFLARE_CORE_API_ORIGIN: "" },
       ["--production", "--skip-build", "--skip-r2-sync", "--profile=onpod-current"],
       {
@@ -457,6 +464,9 @@ describe("Cloudflare production release gates (all child process calls mocked)",
       ["run", "generate:cloudflare-static-rules", "--", "--check"],
       ["exec", "node", "scripts/verify-static-csp.mjs", "dist/index.html"],
       ["exec", "node", "scripts/verify-static-service-worker.mjs"],
+      ["exec", "node", "scripts/verify-web-release-transition.mjs", "capture", "--dist", join(directory, "dist"),
+        "--sha", approvedSha, "--snapshot", join(directory, "artifacts/cloud-deploy/web-before.json"),
+        "--report", join(directory, "artifacts/cloud-deploy/web-capture.json")],
       ["run", "sync:cloudflare-r2-assets:dry-run"],
       [
         "exec",
@@ -471,6 +481,9 @@ describe("Cloudflare production release gates (all child process calls mocked)",
         "--var",
         `RELEASE_SHA:${approvedSha}`,
       ],
+      ["exec", "node", "scripts/verify-web-release-transition.mjs", "verify", "--dist", join(directory, "dist"),
+        "--sha", approvedSha, "--snapshot", join(directory, "artifacts/cloud-deploy/web-before.json"),
+        "--report", join(directory, "artifacts/cloud-deploy/web-transition.json")],
     ]);
   });
 
@@ -520,7 +533,7 @@ describe("Cloudflare production release gates (all child process calls mocked)",
       "dist/legal/THIRD_PARTY_NOTICES.generated.md": "# notices\n",
     };
 
-    const { result, commands } = runDeploy({}, ["--production"], completeDistFiles);
+    const { result, commands, directory } = runDeploy({}, ["--production"], completeDistFiles);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("reusing prebuilt dist");
     expect(result.stdout).toContain("reused-verified-dist");
@@ -528,6 +541,9 @@ describe("Cloudflare production release gates (all child process calls mocked)",
       ["run", "generate:cloudflare-static-rules", "--", "--check"],
       ["exec", "node", "scripts/verify-static-csp.mjs", "dist/index.html"],
       ["exec", "node", "scripts/verify-static-service-worker.mjs"],
+      ["exec", "node", "scripts/verify-web-release-transition.mjs", "capture", "--dist", join(directory, "dist"),
+        "--sha", approvedSha, "--snapshot", join(directory, "artifacts/cloud-deploy/web-before.json"),
+        "--report", join(directory, "artifacts/cloud-deploy/web-capture.json")],
       ["run", "sync:cloudflare-r2-assets"],
       [
         "exec",
@@ -540,6 +556,9 @@ describe("Cloudflare production release gates (all child process calls mocked)",
         "--var",
         `RELEASE_SHA:${approvedSha}`,
       ],
+      ["exec", "node", "scripts/verify-web-release-transition.mjs", "verify", "--dist", join(directory, "dist"),
+        "--sha", approvedSha, "--snapshot", join(directory, "artifacts/cloud-deploy/web-before.json"),
+        "--report", join(directory, "artifacts/cloud-deploy/web-transition.json")],
     ]);
   });
 
