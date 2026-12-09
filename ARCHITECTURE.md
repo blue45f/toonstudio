@@ -1,8 +1,18 @@
 # ToonStudio 아키텍처
 
 - 상태: **현재 구조 + 진행 중인 마이그레이션**
-- 최종 갱신: **2026-11-24**
+- 최종 갱신: **2026-12-10**
 - 적용 범위: 저장소 구조, 애플리케이션 경계, 공유 패키지, 테스트·도구·문서 소유권
+
+## 한눈에 보기 (2026-12-10 기준 확인 수치)
+
+| 항목 | 수치 | 근거·비고 |
+| --- | --- | --- |
+| DB 마이그레이션 원장 | 160개 (`0001`~`0160`) | `scripts/production-database-migrations.manifest` 160행 |
+| 앱 | Web, Admin Web, API, Mobile, Desktop Sync, Brush Lab | `apps/` |
+| 공유 패키지 | `contracts`, `core`, `play-core`, `product-tour-film`, `studio-*` | `packages/` |
+| 교차 앱 소스 참조 | 0 (고정) | `validate-app-boundaries.mjs` ratchet |
+| 새 소스 파일 상한 | 800줄 | `check-source-file-size.mjs` |
 
 ## 1. 권위 순서
 
@@ -409,3 +419,12 @@ DTO·승인·상태 전이·증빙 최신성 규칙을 공유한다. 기존 CI·
 다른 소스·경계·파일 크기 예산, migration 경로·순서 검증과 CI 필수 게이트는 그대로 유지한다.
 리뷰 DB 준비는 새 SQL과 여섯 개의 이력 보호 트리거를 함께 검증한다. 이 소스 구현과 격리 DB
 검증은 운영 DB 적용·onpod 이미지 교체·실제 제출·원본 문서 수정의 승인을 포함하지 않는다.
+
+2026-12-10 상태: **current — 마이그레이션 원장 160개 확인**.
+- DB 마이그레이션 원장은 `0160_comic_world_library.sql`을 포함해 총 **160개** numbered SQL
+  (`scripts/production-database-migrations.manifest` 160행 일치)이다. 2026-11-22 기록의 133개는
+  그 시점 스냅샷이며, 이후 `0134`~`0160` 27개가 추가됐다.
+- 운영 DB 적용 현황은 이 원장 수와 같지 않다. 2026-10-29 조회(`0001`~`0113` 적용)는 오래된
+  스냅샷이므로 현재 적용 상태는 배포 기록으로 별도 확인한다.
+- `apiDatabaseFiles` 상한 등 ratchet 수치는 이 항목에서 바꾸지 않는다. ratchet 변경은
+  `validate-app-boundaries.mjs`·`validate-source-layout.mjs` 실측과 함께 별도 반영한다.

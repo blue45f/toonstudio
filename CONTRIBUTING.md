@@ -3,6 +3,17 @@
 모든 사람과 코딩 에이전트는 먼저 루트 `AGENTS.md`를 읽는다. 수정 대상 경로에 더 가까운
 `AGENTS.md`가 있으면 해당 규칙도 함께 적용한다.
 
+## 한눈에 보기
+
+| 항목 | 내용 |
+| --- | --- |
+| 작업 시작 | `corepack enable` → `pnpm install --frozen-lockfile` → `pnpm harness:doctor` |
+| 커밋 형식 | `<type>(<scope>): <한글 요약>` (Conventional Commits) |
+| 언어 | 한국어 기본. type/scope, 식별자, 명령어, 외부 제품명·오류 원문은 원문 유지 |
+| 새 파일 상한 | 800줄 |
+| 금지 | `--no-verify` 우회, 추적 hook을 editor 전용 검사로 대체 |
+| 최소 검증 | `pnpm harness:verify` + 관련 테스트·타입검사 |
+
 ## 작업 시작
 
 ```bash
