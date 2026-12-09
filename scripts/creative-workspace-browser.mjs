@@ -10,6 +10,7 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 import AxeBuilder from "@axe-core/playwright";
 import { installStudioOfflinePreviewFixture } from "./lib/studio-offline-preview-fixture.mjs";
+import { observeStudioPreviewNavigationRequests } from "./lib/studio-preview-navigation-settlement.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = resolve(process.env.CREATIVE_BROWSER_OUTPUT || join(root, "artifacts/creative-workspace-browser"));
@@ -159,11 +160,15 @@ async function runProfile(profile) {
   });
   const fixture = await installStudioOfflinePreviewFixture(context, base);
   const page = await context.newPage();
+  const navigationRequests = observeStudioPreviewNavigationRequests(page, base);
+  result.navigationSettlements = navigationRequests.receipts;
+  let phase = "initial-load";
   page.setDefaultTimeout(20000);
   page.on("console", (message) => { if (message.type() === "error") result.consoleErrors.push({ message: message.text().slice(0, 1200), url: message.location().url }); });
   page.on("pageerror", (error) => result.pageErrors.push(error.message.slice(0, 1500)));
   page.on("response", (response) => { if (response.status() >= 400) result.failedResponses.push({ path: new URL(response.url()).pathname, status: response.status(), method: response.request().method() }); });
-  page.on("requestfailed", (request) => result.failedRequests.push({ path: new URL(request.url()).pathname, error: request.failure()?.errorText }));
+  page.on("requestfailed", (request) => result.failedRequests.push({ path: new URL(request.url()).pathname, error: request.failure()?.errorText,
+    resourceType: request.resourceType(), phase }));
   try {
     log(`${profileKey}: 실제 route를 여는 중`);
     await page.goto(base + route, { waitUntil: "domcontentloaded", timeout: 120000 });
@@ -230,11 +235,16 @@ async function runProfile(profile) {
     assert.equal(before.items.find((item) => item.kind === "note").x, 33);
     assert.equal(before.items.find((item) => item.kind === "note").comments[0].text, "로컬 저장과 복원 확인");
     await capture(page, profileKey, "board", result);
+    // 검사기의 reload가 진행 중인 자산 요청을 끊지 않게 실제 종료를 기다린다. 실패는 그대로 기록한다.
+    phase = "board-before-reload";
+    await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
+    phase = "board-reload";
     await page.reload({ waitUntil: "domcontentloaded" }); await workspace.waitFor(); await ready(workspace);
     const after = JSON.parse((await download(page, workspace.getByRole("button", { name: "보드 내보내기", exact: true }), `${profileKey}-board-restored.json`)).toString());
     assert.deepEqual(after, before);
     result.actions.push({ action: "board-image-note-shape-comment-keyboard-and-reload", assets: after.assets.length, items: after.items.length, exactReloadMatch: true });
 
+    phase = "recipes";
     await workspace.getByRole("tab", { name: "일괄 작업", exact: true }).click();
     const recipes = workspace.getByRole("region", { name: "이미지 작업 그래프", exact: true });
     await recipes.getByRole("checkbox").first().check();
@@ -247,6 +257,8 @@ async function runProfile(profile) {
     assert.equal(recipePng.readUInt32BE(16), 320); assert.equal(recipePng.readUInt32BE(20), 160);
     result.actions.push({ action: "recipe-actual-raster-download", width: 320, height: 160, sha256: sha256(recipePng) });
     await capture(page, profileKey, "recipes", result);
+    phase = "profile-before-close";
+    await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
     result.functionalPass = true;
   } catch (error) {
     result.error = error.stack || String(error);
@@ -254,11 +266,13 @@ async function runProfile(profile) {
     await page.screenshot({ path: join(output, `${profileKey}-failure.png`), fullPage: true }).catch((cause) => { result.screenshotError = cause.message; });
     result.visibleText = (await page.locator("body").innerText().catch(() => "본문을 읽지 못했어요.")).slice(0, 8000);
   } finally {
+    phase = "context-close";
+    await context.close();
+    navigationRequests.dispose();
     result.fixture = { mode: fixture.mode, responses: fixture.responses, unexpectedResponses: fixture.unexpectedResponses };
     result.backendUnavailable = result.failedResponses.filter((response) => response.status >= 500 && response.path.startsWith("/api/"));
     result.strictErrorsZero = result.consoleErrors.length === 0 && result.pageErrors.length === 0 && result.failedResponses.length === 0 && result.failedRequests.length === 0;
     await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2));
-    await context.close();
   }
 }
 

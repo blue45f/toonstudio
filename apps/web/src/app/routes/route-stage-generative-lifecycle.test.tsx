@@ -26,6 +26,9 @@ vi.mock("@/domains/creator/generative/media-inference-client", () => ({
 vi.mock("@/domains/creator/generative/StudioLayeredStageWorkbench", () => ({
   StudioLayeredStageWorkbench: () => <section aria-label="레이어 작업실"><p>레이어 원고</p></section>,
 }));
+vi.mock("@/domains/creator/generative/creative-workspace/StudioCreativeWorkspace", () => ({
+  StudioCreativeWorkspace: () => <section aria-label="창작 작업실"><p>창작 원고</p></section>,
+}));
 vi.mock("@/domains/creator/generative/GlbCapture", () => ({ GlbCapture: () => null }));
 
 function GenerativeRoute() {
@@ -60,6 +63,7 @@ describe("생성 화면의 상위 라우터 수명 경계", () => {
     const stage = document.querySelector("[data-route-stage-key]");
     const media = screen.getByRole("tab", { name: "이미지로 만들기" });
     const layers = screen.getByRole("tab", { name: "레이어 작화" });
+    const creative = screen.getByRole("tab", { name: "창작 작업실" });
     const prompt = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "연출·표현 설명" });
     fireEvent.change(prompt, { target: { value: "QA 보존할 연출 설명" } });
     media.focus();
@@ -74,8 +78,19 @@ describe("생성 화면의 상위 라우터 수명 경계", () => {
     expect(prompt.closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
 
     fireEvent.keyDown(layers, { key: "End" });
+    expect(screen.getByLabelText("현재 생성 화면 주소").textContent).toBe(`${pathname}?${context}&view=creative`);
+    expect(creative.getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector("[data-route-stage-key]")).toBe(stage);
+    expect(document.activeElement).toBe(creative);
+    expect(prompt.isConnected).toBe(true);
+    expect(prompt.closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
+    expect(prompt.value).toBe("QA 보존할 연출 설명");
+    await screen.findByRole("region", { name: "창작 작업실" });
+
+    fireEvent.keyDown(creative, { key: "ArrowLeft" });
     expect(screen.getByLabelText("현재 생성 화면 주소").textContent).toBe(`${pathname}?${context}&view=media`);
     expect(media.getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector("[data-route-stage-key]")).toBe(stage);
     expect(screen.getByRole("textbox", { name: "연출·표현 설명" })).toBe(prompt);
     expect(prompt.value).toBe("QA 보존할 연출 설명");
     expect(document.activeElement).toBe(media);
@@ -92,7 +107,7 @@ describe("생성 화면의 상위 라우터 수명 경계", () => {
     expect(studioRouteStageKey(location)).toBe(expectedKey);
     expect(resolveStudioRoute(otherTab).lifecycleKey).toBe(expectedKey);
     expect(shouldPreserveStudioRouteLifecycle(location, otherTab)).toBe(true);
-    for (const search of ["", "?view=layers", "?view=media"]) {
+    for (const search of ["", "?view=layers", "?view=images", "?view=tools", "?view=media", "?view=creative"]) {
       expect(resolveStudioRoute({ pathname, search }).lifecycleKey).toBe(pathname);
       expect(studioRouteStageKey({ pathname, search })).toBe(pathname);
       expect(shouldPreserveStudioRouteLifecycle({ pathname }, { pathname, search })).toBe(true);
