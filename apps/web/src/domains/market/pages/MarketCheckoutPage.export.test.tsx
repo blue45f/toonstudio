@@ -20,7 +20,10 @@ const api = vi.hoisted(() => ({
   loadToss: vi.fn(),
 }));
 
-vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ useSession: api.session }));
+vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
+  useSession: api.session,
+  getAuthUserId: () => api.session().status === "authenticated" ? api.session().data.user.id ?? null : null,
+}));
 vi.mock("../commerce-api", () => ({
   getMarketplaceCommerceQuote: api.getQuote,
   createMarketplaceCommerceOrder: api.createOrder,

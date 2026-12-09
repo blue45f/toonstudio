@@ -13,12 +13,12 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   evaluateWebtoonAiCompetitorParity,
-} from "../../creator/ai/studio-webtoon-industry-benchmarks";
+} from "./studio-webtoon-industry-benchmarks";
 import {
   evaluateStudioCspBenchmarkScorecard,
   measureLivePigmentEngineBenchmark,
   measureMagmaAndKlekiEngineBenchmark,
-} from "../../creator/drawing/studio-csp-benchmark-scorecard";
+} from "../drawing/studio-csp-benchmark-scorecard";
 
 afterEach(() => {
   cleanup();
