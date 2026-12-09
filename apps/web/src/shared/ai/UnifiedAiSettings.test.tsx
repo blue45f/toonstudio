@@ -199,7 +199,7 @@ describe("UnifiedAiSettings guided setup", () => {
     expect(screen.getByText("클라우드 연결 편집")).toBeTruthy();
   });
 
-  it("connects an OpenRouter key with one guided action and assigns it to text work", async () => {
+  it("saves and assigns an OpenRouter key, then requires explicit privacy review before text use", async () => {
     render(<UnifiedAiSettings />);
 
     fireEvent.click(screen.getByRole("button", { name: "목록에 없는 서비스 직접 연결" }));
@@ -212,7 +212,8 @@ describe("UnifiedAiSettings guided setup", () => {
     fireEvent.click(screen.getByRole("button", { name: "연결하기" }));
 
     expect(await screen.findByText("OpenRouter 키 저장 완료")).toBeTruthy();
-    expect(screen.getAllByText("고급 설정에서 이 OpenRouter 키의 데이터 처리 조건과 허용 제공자를 확인해 주세요. 확인 전에는 전송하지 않아요.").length).toBeGreaterThan(0);
+    // 완료 문구에는 키 확인 결과도 함께 들어간다. 개인정보 안내 전체는 그대로 보여야 한다.
+    expect(screen.getAllByText(/고급 설정에서 이 OpenRouter 키의 데이터 처리 조건과 허용 제공자를 확인해 주세요\. 확인 전에는 전송하지 않아요\./u).length).toBeGreaterThan(0);
 
     const snapshot = getUserAiSnapshot();
     expect(snapshot.configuration.connections).toHaveLength(1);
@@ -224,7 +225,24 @@ describe("UnifiedAiSettings guided setup", () => {
     expect(providerCalls).toHaveLength(1);
     expect(String(providerCalls[0]?.[0])).toBe("https://openrouter.ai/api/v1/key");
     expect(snapshot.configuration.connections[0]?.apiKeys?.[0]?.openRouterFreeBillingConfirmed).toBe(true);
+    expect(snapshot.configuration.connections[0]?.apiKeys?.[0]?.openRouterPrivacy).toBeUndefined();
     expect(userAiConnectionsForCapability("text")).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "완료", exact: true }));
+    fireEvent.click(screen.getByRole("tab", { name: "고급 설정" }));
+    fireEvent.click(await screen.findByRole("button", { name: "수정·키 교체" }));
+    const privacy = within(screen.getByRole("group", { name: /OpenRouter 데이터 처리 확인/u }));
+    fireEvent.change(privacy.getByRole("textbox"), { target: { value: "synthetic-provider" } });
+    expect(userAiConnectionsForCapability("text")).toHaveLength(0);
+    fireEvent.click(privacy.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /이 주소가 신뢰/u }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /무료 플랜, 모델/u }));
+    fireEvent.click(screen.getByRole("button", { name: "클라우드 연결 적용" }));
+
+    expect(userAiConnectionsForCapability("text").map((route) => route.apiKey)).toEqual(["sk-or-test-key"]);
+    expect(getUserAiSnapshot().configuration.connections[0]?.apiKeys?.[0]?.openRouterPrivacy).toEqual(TEST_OPENROUTER_PRIVACY);
+    // 설정 확인은 작품을 전송하지 않는다. 실제 전송 동의는 요청마다 별도로 받아야 한다.
+    expect(vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => String(url).startsWith("https://openrouter.ai/"))).toEqual(providerCalls);
   });
 
   it("빠른 등록과 고급 설정의 기존 키 안내는 열린 화면에서 언어를 바꾸면 갱신된다", async () => {
