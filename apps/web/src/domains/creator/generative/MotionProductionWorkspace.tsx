@@ -10,6 +10,7 @@ interface Props {
   readonly projectId: string;
   readonly image: string | null;
   readonly onGenerated: (value: IncomingGeneratedVideo) => void;
+  readonly preparation?: MotionWorkflowRequest & { readonly ownerId: string; readonly projectId: string };
 }
 type WorkspaceTab = "production" | "workflow";
 
@@ -17,13 +18,23 @@ type WorkspaceTab = "production" | "workflow";
 export function MotionProductionWorkspace(props: Props) {
   return <MotionProductionWorkspaceSession key={JSON.stringify([props.ownerId, props.projectId])} {...props} />;
 }
-function MotionProductionWorkspaceSession({ ownerId, projectId, image, onGenerated }: Props) {
+function MotionProductionWorkspaceSession({ ownerId, projectId, image, onGenerated, preparation }: Props) {
   const t = useBilingual("studio.motion.workspace"); const id = useId();
   const [tab, setTab] = useState<WorkspaceTab>("production");
   const [request, setRequest] = useState<MotionWorkflowRequest>();
   const workbench = useRef<HTMLDivElement>(null);
   const tabButtons = useRef<Record<WorkspaceTab, HTMLButtonElement | null>>({ production: null, workflow: null });
   const focusPrepared = useRef(false);
+  const consumedPreparations = useRef(new Set<string>());
+  useEffect(() => {
+    if (!preparation || preparation.ownerId !== ownerId || preparation.projectId !== projectId
+      || consumedPreparations.current.has(preparation.id)) return;
+    // 같은 외부 요청은 사용자의 수정이나 이후 흐름 준비를 덮어쓰지 않는다.
+    consumedPreparations.current.add(preparation.id);
+    focusPrepared.current = true;
+    setRequest({ id: preparation.id, operation: preparation.operation, prompt: preparation.prompt });
+    setTab("production");
+  }, [ownerId, projectId, preparation]);
   useEffect(() => {
     if (!focusPrepared.current || tab !== "production") return;
     focusPrepared.current = false; workbench.current?.focus();

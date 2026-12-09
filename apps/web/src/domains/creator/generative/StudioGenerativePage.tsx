@@ -51,6 +51,7 @@ import {
 } from "./studio-generative-csv";
 import { StudioLayeredStageWorkbench, type LayeredStageWorkbenchActivity } from "./StudioLayeredStageWorkbench";
 import { useMediaInference, type MediaInferenceError } from "./useMediaInference";
+import type { MotionWorkflowRequest } from "./motion-workflow-editor";
 
 const MotionProductionWorkspace = lazy(() => import("./MotionProductionWorkspace").then((module) => ({ default: module.MotionProductionWorkspace })));
 const StudioCreativeWorkspace = lazy(() => import("./creative-workspace/StudioCreativeWorkspace").then((module) => ({ default: module.StudioCreativeWorkspace })));
@@ -68,6 +69,7 @@ const WORKSPACES = ["layers", "images", "tools", "media", "creative"] as const;
 type GenerativeWorkspace = typeof WORKSPACES[number];
 
 interface PreparedInputImage {
+  readonly scope: string;
   readonly source: string;
   readonly name: string;
   readonly revision: number;
@@ -118,7 +120,7 @@ export function StudioGenerativePage() {
   const [lastRouteKind, setLastRouteKind] = useState(routeKind);
   if (routeKind !== lastRouteKind) { setLastRouteKind(routeKind); setKind(routeKind); }
   const mode = generativeMode(kind);
-  const [image, setImage] = useState<PreparedInputImage | null>(null);
+  const [preparedImage, setImage] = useState<PreparedInputImage | null>(null);
   const [imageReading, setImageReading] = useState(false);
   const [glb, setGlb] = useState<File | null>(null);
   const [prompt, setPrompt] = useState(() => bt(mode.defaultPrompt.ko, mode.defaultPrompt.en));
@@ -132,6 +134,9 @@ export function StudioGenerativePage() {
   const [bridgeNotice, setBridgeNotice] = useState("");
   const mediaProject = { ownerId: actorId ?? "local", projectId: searchParams.get("id") ?? searchParams.get("projectId") ?? "local" };
   const mediaScope = JSON.stringify([mediaProject.ownerId, mediaProject.projectId]);
+  const image = preparedImage?.scope === mediaScope ? preparedImage : null;
+  const [motionPreparation, setMotionPreparation] = useState<(MotionWorkflowRequest & { readonly ownerId: string; readonly projectId: string }) | undefined>();
+  const currentMotionPreparation = motionPreparation?.ownerId === mediaProject.ownerId && motionPreparation.projectId === mediaProject.projectId ? motionPreparation : undefined;
   const currentMediaScope = useRef(mediaScope); currentMediaScope.current = mediaScope;
   const layerTransfer = useRef<AbortController | null>(null);
   useEffect(() => () => { layerTransfer.current?.abort(); }, [mediaScope]);
@@ -141,6 +146,10 @@ export function StudioGenerativePage() {
   const updateVideoExportProgress = useCallback((value: number | null) => setVideoProgress({ scope: mediaScope, value }), [mediaScope]);
   const [copiedLink, setCopiedLink] = useState(false);
   const imageSequence = useRef(0);
+  useEffect(() => {
+    imageSequence.current += 1;
+    setImage(null); setImageReading(false); setMotionPreparation(undefined);
+  }, [mediaScope]);
   const selectVideoProject = (projectId: string) => {
     imageSequence.current += 1; setImage(null); setIncomingClip(undefined);
     setSearchParams((previous) => {
@@ -215,7 +224,7 @@ export function StudioGenerativePage() {
     try {
       const source = await localSpatialImage(file, INPUT_IMAGE_EDGE);
       if (revision !== imageSequence.current) return;
-      setImage({ source, name: file.name, revision });
+      setImage({ scope: mediaScope, source, name: file.name, revision });
     } catch (cause) {
       if (revision !== imageSequence.current) return;
       setLocalError(cause instanceof Error ? cause.message : String(cause));
@@ -337,7 +346,8 @@ export function StudioGenerativePage() {
             <StudioCreativeImageWorkspace ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} onUseForVideo={(result) => {
               if (active || inference.busy || imageReading) throw new Error(bt("진행 중인 영상 작업이 끝난 뒤 이미지를 가져와 주세요.", "Finish the current video task before importing an image."));
               const revision = ++imageSequence.current;
-              setImage({ source: result.dataUrl, name: "image-" + result.id, revision });
+              setImage({ scope: mediaScope, source: result.dataUrl, name: "image-" + result.id, revision });
+              setMotionPreparation({ ...mediaProject, id: "image-" + revision, operation: "image-to-video", prompt: (result.userPrompt ?? result.prompt).slice(0, PROMPT_LIMIT) });
               setImageReading(false); setKind("image-to-video"); inference.clearResult();
               setPrompt((result.userPrompt ?? result.prompt).slice(0, PROMPT_LIMIT));
               setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", "media"); next.delete("mode"); return next; }, { replace: true });
@@ -425,7 +435,7 @@ export function StudioGenerativePage() {
                   onCapture={(source) => {
                     const revision = ++imageSequence.current;
                     setImageReading(false);
-                    setImage({ source, name: bt("3D 구도 캡처", "3D view capture"), revision });
+                    setImage({ scope: mediaScope, source, name: bt("3D 구도 캡처", "3D view capture"), revision });
                   }}
                   onSendToControlNet={(source) =>
                     sendGuideToControlNet(
@@ -667,7 +677,7 @@ export function StudioGenerativePage() {
 
         <GeneratedVideoProviderPanel key={`provider:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onProjectChange={selectVideoProject} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
         <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("미디어 제작 도구를 여는 중이에요.", "Opening media production tools.")}</p>}>
-          <MotionProductionWorkspace key={`motion:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
+          <MotionProductionWorkspace key={`motion:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} preparation={currentMotionPreparation} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
         </Suspense>
         <div id="creative-video-editor" className="scroll-mt-24"><GeneratedClipEditor key={mediaScope} scope={mediaProject} incoming={incomingClip?.scope === mediaScope ? incomingClip : undefined} onExportProgress={updateVideoExportProgress} /></div>
         </> : null}
