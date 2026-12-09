@@ -272,7 +272,6 @@ import {
 import {
   LEGACY_STUDIO_AUTOSAVE_KEY,
   studioLifecycleAutosaveSidecarKey,
-  studioSharedAutosaveCompatibility,
   type StudioAutosavePayload,
   type StudioPendingStrokeDurabilityReason,
 } from "./studio-autosave";
@@ -1238,7 +1237,8 @@ import type { CreatorAssetReportReason } from "@/shared/lib/creator-asset-contra
 import type { GeneratedAssetQuality, GeneratedAssetSize, SharedAssetCatalogItem, WorkDetail, WorkRevisionSummary } from "@/platform/creator-client";
 import type Konva from "konva";
 import { scheduleIdle } from "@/domains/auth/public/schedule-idle";
-import { scheduleAutosaveDiscovery, settleStudioPromiseWithDeadline } from "./studio-autosave-opfs-bounded-race";
+import { scheduleAutosaveDiscovery } from "./studio-autosave-opfs-bounded-race";
+import { createStudioAutosaveDiscoveryFence, discoverStudioAutosaveRecovery, discoverStudioAutosaveRecoveryBounded, studioAutosaveRecoveryBlockedReason, StudioAutosaveDiscoverySupersededError, useStudioInitialRecoverySessionRevision } from "./save-first/autosave-discovery";
 import { useIsMobile } from "@/shared/hooks/use-media-query";
 import { useResizable } from "@/shared/hooks/use-resizable";
 import { loadChunkWithReloadRecovery } from "@/shared/lib/chunk-load-recovery";
@@ -3527,8 +3527,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [autosaveRetryNonce, setAutosaveRetryNonce] = useState(0), lastAutosaveRetryNonceRef = useRef(0);
   const projectBackupSnapshot = { documentKey: autosaveKey, workHydrated, autosaveChecked, autosaveCheckedDocumentKey, autosaveCheckFailed, hasAutosave };
   const projectBackupUnavailableReason = studioProjectBackupUnavailableReason(projectBackupSnapshot);
-  // B covers standalone local drafts only; shared/scoped writers retain their existing policy.
-  const initialRecoveryLocalDraft = Boolean(studioRoute.draftId) && !workId && !remixId
+  // 최초 로컬 초안과 프로젝트 원고를 보호하며 공동/원격 문서의 기존 권한은 유지한다.
+  const initialRecoveryLocalDraft = Boolean(studioRoute.draftId || (studioRoute.projectId && studioRoute.documentId)) && !workId && !remixId
     && !expectsSharedDocument && !joinedStudioLiveJam;
   const sharedRecoveryVisit = useStudioSharedRecoveryVisit(
     autosaveKey, studioAuthUserId, workId, sharedDocument?.revision, sharedDocument?.access === "edit",
@@ -3540,6 +3540,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const initialRecoveryReady = !initialRecoveryLocalDraft
     || (initialRecoveryChecked && projectBackupUnavailableReason === null);
   const initialRecoveryBlocked = initialRecoveryAdmission.renderBlocked(autosaveKey, initialRecoveryReady);
+  const initialRecoverySessionRevision = useStudioInitialRecoverySessionRevision({
+    admission: initialRecoveryAdmission, key: autosaveKey, session: autosaveOpfsSessionRef, leadership: autosaveDocumentLeadership,
+  });
   useLayoutEffect(() => {
     initialRecoveryAdmission.commit(autosaveKey, initialRecoveryReady);
   }, [initialRecoveryAdmission, autosaveKey, initialRecoveryReady]);
@@ -6457,8 +6460,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // made while the banner is open are written to the lifecycle sidecar on route/pagehide instead
   // of silently dismissing and overwriting that recovery.
 
-  // 로드 시 임시저장 확인 리스너 — 실제 내용이 있는 백업만 복구 배너를 띄운다.
-  // (요소·게시 정보가 전부 빈 백업은 복구 가치가 없고, 과거 버전이 남긴 빈 페이로드도 거른다.)
+  // 로드 시 임시저장 확인 리스너 — 최초 로컬 조회는 늦은 실제 결과를 기다린다.
   useEffect(() => {
     if (!workHydrated) return;
     autosaveRecoveryCandidateRef.current = null;
@@ -6476,62 +6478,66 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setAutosaveCheckedDocumentKey(null);
     setAutosaveChecked(false);
     let cancelled = false;
+    const controller = new AbortController();
     const sessionPromise = autosaveOpfsSessionRef.current;
     const sqlitePromise = autosaveSqliteStoreRef.current;
+    const protectedInitialRead = initialRecoveryAdmission.blocked(autosaveKey);
+    const failInitialRead = () => {
+      setInitialRecoveryChecked(false);
+      setAutosaveCheckFailed(true);
+      setAutosaveCheckedDocumentKey(autosaveKey);
+      setAutosaveChecked(true);
+    };
     const runDiscovery = () => {
+      const fence = createStudioAutosaveDiscoveryFence({
+        key: autosaveKey, session: sessionPromise, sqlite: sqlitePromise, ticket: captureStudioMutationTicket(),
+      }, () => ({
+        key: projectBackupReadinessRef.current.documentKey, session: autosaveOpfsSessionRef.current, sqlite: autosaveSqliteStoreRef.current,
+        access: { ...collaborationAccessRef.current, mounted: editorMountedRef.current, aborted: controller.signal.aborted },
+        leaseDocumentKey: autosaveDocumentLeaseRef.current?.documentKey ?? null, saving: documentSaveInFlightRef.current,
+        drawing: Boolean(drawingRef.current || requireStudioDrawingPointerTransport(drawingPointerTransportRef).getSession()),
+        pendingStroke: Boolean(pendingStrokeCommitsRef.current),
+      }));
       void (async () => {
         let saved: import("./studio-autosave-opfs-session").StudioAutosaveRecoveryCandidate | null;
         let recoveryCheckFailed: boolean;
         let confirmedEmpty = false;
         try {
-          const [{ reconcileStudioAutosaveWithOpfsPrimary }, session, sqlite] = await Promise.all([
-            import("./studio-autosave-opfs-session"),
-            settleStudioPromiseWithDeadline(sessionPromise ?? Promise.resolve(null), null),
-            settleStudioPromiseWithDeadline(sqlitePromise ?? Promise.resolve(null), null),
-          ]);
-          const reconciliation = await settleStudioPromiseWithDeadline(
-            reconcileStudioAutosaveWithOpfsPrimary({ session, sqlite, storage: globalThis.localStorage, key: autosaveKey, allowLegacy: false }),
-            { candidate: null, compatibilityCandidate: null, authority: null, durability: "none", emptyReadIncomplete: true, migratedToOpfs: false },
-            1500,
-          );
+          const input = { key: autosaveKey, storage: globalThis.localStorage, session: sessionPromise ?? Promise.resolve(null), sqlite: sqlitePromise ?? Promise.resolve(null) };
+          const reconciliation = protectedInitialRead
+            ? await discoverStudioAutosaveRecovery({ ...input, signal: controller.signal, isCurrent: fence.isCurrent, onDelayed: (phase) => {
+              if (!fence.sameDocument()) return;
+              failInitialRead();
+              if (import.meta.env.DEV) console.warn("Studio initial autosave recovery is still pending.", { phase, documentKey: autosaveKey });
+            } })
+            : await discoverStudioAutosaveRecoveryBounded(input);
           saved = reconciliation.candidate;
-          recoveryCheckFailed = reconciliation.authority === null;
+          recoveryCheckFailed = reconciliation.authority === null || (protectedInitialRead && !saved && Boolean(reconciliation.emptyReadIncomplete));
           confirmedEmpty = !saved && !recoveryCheckFailed && !reconciliation.emptyReadIncomplete;
         } catch (cause) {
+          if (cancelled || controller.signal.aborted) return;
+          if (protectedInitialRead && (cause instanceof StudioAutosaveDiscoverySupersededError || !fence.isCurrent())) {
+            if (fence.sameDocument()) failInitialRead();
+            return;
+          }
           saved = readStudioCompatibilityRecovery(autosaveKey);
           recoveryCheckFailed = saved === null;
           reportStudioSaveAuthorityDegraded(cause);
-          if (import.meta.env.DEV) {
-            console.warn("Studio OPFS autosave reconciliation fell back.", cause);
-          }
+          if (import.meta.env.DEV) console.warn("Studio OPFS autosave reconciliation fell back.", cause);
         }
         if (cancelled) return;
+        if (protectedInitialRead && !fence.isCurrent()) {
+          if (fence.sameDocument()) failInitialRead();
+          return;
+        }
         setInitialRecoveryChecked(!recoveryCheckFailed);
         autosaveRecoveryCandidateRef.current = saved;
         if (confirmedEmpty) sharedRecoveryVisit?.resolve();
-        const compatibilityOnly =
-          saved?.authority === "browser-storage-compatibility";
-        const compatibility =
-          saved && workId && sharedDocument
-            ? studioSharedAutosaveCompatibility(saved.payload, {
-                workId,
-                revision: sharedDocument.revision,
-              })
-            : null;
-        setAutosaveRestoreBlockedReason(
-          compatibilityOnly
-            ? "legacy-unversioned"
-            : compatibility && !compatibility.compatible
-              ? compatibility.reason
-              : null
-        );
-        if (compatibilityOnly) {
-          reportStudioSaveAuthorityDegraded(
-            new Error(
-              "OPFS와 SQLite 자동저장 원본을 읽지 못해 localStorage 호환 백업만 찾았어요. JSON 백업만 허용해요."
-            )
-          );
-        }
+        const compatibilityOnly = saved?.authority === "browser-storage-compatibility";
+        setAutosaveRestoreBlockedReason(studioAutosaveRecoveryBlockedReason(saved, workId, sharedDocument));
+        if (compatibilityOnly) reportStudioSaveAuthorityDegraded(new Error(
+          "OPFS와 SQLite 자동저장 원본을 읽지 못해 localStorage 호환 백업만 찾았어요. JSON 백업만 허용해요."
+        ));
         setHasAutosave(Boolean(saved));
         setAutosaveCheckFailed(recoveryCheckFailed);
         setAutosaveCheckedDocumentKey(autosaveKey);
@@ -6539,20 +6545,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       })();
     };
     const cancelIdle = scheduleAutosaveDiscovery(studioRoute.surface === "bg3d", runDiscovery, scheduleIdle);
-    return () => {
-      cancelled = true;
-      cancelIdle();
-    };
+    return () => { cancelled = true; controller.abort(); cancelIdle(); };
   }, [
-    autosaveKey,
-    autosaveOpfsSessionRef,
-    autosaveSqliteStoreRef,
-    collaborationDocumentLocked,
-    remixId,
-    sharedDocument,
-    sharedRecoveryVisit,
-    studioRoute.surface, workHydrated,
-    workId,
+    autosaveKey, autosaveOpfsSessionRef, autosaveSqliteStoreRef, collaborationDocumentLocked,
+    remixId, sharedDocument, sharedRecoveryVisit, studioRoute.surface, workHydrated, workId,
+    initialRecoveryAdmission, initialRecoverySessionRevision, captureStudioMutationTicket, projectBackupReadinessRef,
+    collaborationAccessRef, editorMountedRef, autosaveDocumentLeaseRef, documentSaveInFlightRef,
   ]);
 
   function setRecoveryAvailable(available: boolean) {

@@ -803,6 +803,8 @@ export async function reconcileStudioAutosaveWithOpfsPrimary(input: {
   readonly storage: StudioAutosaveStorage;
   readonly key: string;
   readonly allowLegacy?: boolean;
+  /** 복구 후보를 읽을 때 저장소 간 복사와 호환 백업 정리를 수행하지 않는다. */
+  readonly readOnly?: boolean;
   readonly signal?: AbortSignal;
 }): Promise<StudioAutosaveReconciliation> {
   throwIfSignalAborted(input.signal);
@@ -869,8 +871,7 @@ export async function reconcileStudioAutosaveWithOpfsPrimary(input: {
   ));
   let winner = candidates[0] ?? null;
   let migratedToOpfs = false;
-
-  if (winner && input.session && opfsReadable && winner.source === "sqlite-fallback") {
+  if (!input.readOnly && winner && input.session && opfsReadable && winner.source === "sqlite-fallback") {
     try {
       throwIfSignalAborted(input.signal);
       const receipt = winner.state === "snapshot"
@@ -884,7 +885,6 @@ export async function reconcileStudioAutosaveWithOpfsPrimary(input: {
       // 원래 SQLite 승자를 그대로 유지한다.
     }
   }
-
   if (compatibilityCandidate && (!winner || (
     winner.state === "cleared" && timestamp(compatibilityCandidate.savedAt) > timestamp(winner.savedAt)
   ))) {
@@ -913,8 +913,8 @@ export async function reconcileStudioAutosaveWithOpfsPrimary(input: {
   }
 
   if (winner.state === "cleared") {
-    discardAutosaveBrowserCompatibility(input.storage, input.key);
-    if (winner.source === "opfs-journal" && input.sqlite) {
+    if (!input.readOnly) discardAutosaveBrowserCompatibility(input.storage, input.key);
+    if (!input.readOnly && winner.source === "opfs-journal" && input.sqlite) {
       try {
         await input.sqlite.clear(input.key, winner.savedAt);
       } catch {
@@ -931,13 +931,13 @@ export async function reconcileStudioAutosaveWithOpfsPrimary(input: {
     });
   }
 
-  if (
+  if (!input.readOnly && (
     compatibilityCandidate === null
     || timestamp(compatibilityCandidate.savedAt) <= timestamp(winner.savedAt)
-  ) {
+  )) {
     discardAutosaveBrowserCompatibility(input.storage, input.key);
   }
-  if (winner.source === "opfs-journal" && input.sqlite) {
+  if (!input.readOnly && winner.source === "opfs-journal" && input.sqlite) {
     try {
       await input.sqlite.write(input.key, winner.payload!);
     } catch {

@@ -98,6 +98,7 @@ async function readyEditor() {
   await canvas.waitFor({ state: "visible", timeout: 30000 });
   const rect = await canvas.boundingBox();
   check(rect?.width > 100 && rect?.height > 100, "실제 원고 viewport 준비(획 렌더 성공 판정 아님)", rect);
+  await waitState(() => canvas.getAttribute("data-studio-canvas-input-state"), value => value === "ready", "새 원고의 저장 확인 뒤 입력 준비", 30000);
 }
 async function freshEditor() {
   await step("navigate", "/create 실제 시작 화면", () => page.goto(new URL("/create", base).href, { waitUntil: "domcontentloaded", timeout: 45000 }));

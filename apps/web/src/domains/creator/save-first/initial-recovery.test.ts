@@ -9,6 +9,9 @@ import { bindStudioScopedWriteAuthority } from "../studio-collab/studio-scoped-w
 import { createStudioScopedWriteFixture } from "../studio-collab/studio-scoped-write.test-fixture";
 import { canStartStudioScopedDrawing } from "../studio-collab/studio-scoped-drawing-boundary";
 import { studioProjectBackupUnavailableReason } from "./backup-readiness";
+import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
+import { ensureExampleProjectSeeded } from "../studio-example-project-seed";
+import { resolveStudioLocalDocumentSource } from "../studio-local-document-source";
 
 const key = "synthetic-first-visit";
 const ready = (gate: ReturnType<typeof createStudioInitialRecoveryAdmission>) => {
@@ -114,8 +117,20 @@ describe("Host의 B 전용 연결 및 C/D 비변경 계약", () => {
     expect(host).toContain("initialRecoveryAdmission.commit(autosaveKey, initialRecoveryReady)");
   });
   it("실제 reconciliation이 끝나고 cancelled를 확인한 경로만 성공 provenance를 기록한다", () => {
-    expect(host).toContain("if (cancelled) return;\n        setInitialRecoveryChecked(!recoveryCheckFailed);\n        autosaveRecoveryCandidateRef.current = saved;");
     const effect = host.slice(host.indexOf("// 로드 시 임시저장 확인 리스너"), host.indexOf("// Autosave runtime owns these actions"));
+    const publish = effect.indexOf("setInitialRecoveryChecked(!recoveryCheckFailed)");
+    const cancelled = effect.indexOf("if (cancelled) return;");
+    const fenced = effect.indexOf("if (protectedInitialRead && !fence.isCurrent())");
+    expect(publish).toBeGreaterThanOrEqual(0);
+    expect(cancelled).toBeGreaterThanOrEqual(0);
+    expect(fenced).toBeGreaterThanOrEqual(0);
+    expect(cancelled).toBeLessThan(publish);
+    expect(fenced).toBeLessThan(publish);
+    expect(effect).toContain("setInitialRecoveryChecked(!recoveryCheckFailed);\n        autosaveRecoveryCandidateRef.current = saved;");
+    expect(effect).toContain("const protectedInitialRead = initialRecoveryAdmission.blocked(autosaveKey)");
+    expect(effect).toContain("protectedInitialRead && !saved && Boolean(reconciliation.emptyReadIncomplete)");
+    expect(effect).toContain("controller.abort()");
+    expect(effect).toContain("initialRecoverySessionRevision");
     const locked = effect.slice(effect.indexOf("if (collaborationDocumentLocked)"), effect.indexOf("let cancelled = false"));
     expect(locked).toContain("setAutosaveCheckedDocumentKey(autosaveKey)");
     expect(locked).not.toContain("setInitialRecoveryChecked(true)");
@@ -142,20 +157,25 @@ describe("Host의 B 전용 연결 및 C/D 비변경 계약", () => {
 });
 
 
-describe("협업 권한과 최초 local-draft 범위 분리", () => {
+describe("협업 권한과 최초 로컬 초안·프로젝트 원고 범위 분리", () => {
   const host = readFileSync(new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
   // Execute the exact Host eligibility expression, not a second policy implementation.
   const expression = host.match(/const initialRecoveryLocalDraft = ([\s\S]*?);/)?.[1];
   if (!expression) throw new Error("Host eligibility expression missing");
   const eligible = new Function("studioRoute", "workId", "remixId", "expectsSharedDocument", "joinedStudioLiveJam", `return ${expression}`) as (...values: unknown[]) => boolean;
-  it("명시적 standalone draft만 대상이며 hydrated reader/scoped writer/live/project/work는 기존 경계를 유지한다", () => {
+  it("로컬 초안·프로젝트 원고를 보호하고 reader/scoped writer/live/work는 기존 경계를 유지한다", () => {
     expect(eligible({ draftId: key }, null, null, false, false)).toBe(true);
+    expect(eligible({ draftId: null, projectId: "project", documentId: "document" }, null, null, false, false)).toBe(true);
     for (const args of [
       [{ draftId: null }, null, null, false, false],
+      [{ draftId: null, projectId: "project", documentId: null }, null, null, false, false],
+      [{ draftId: null, projectId: null, documentId: "document" }, null, null, false, false],
       [{ draftId: key }, "work", null, false, false],
       [{ draftId: key }, null, "remix", false, false],
       [{ draftId: key }, null, null, true, false],
       [{ draftId: key }, null, null, false, true],
+      [{ draftId: null, projectId: "project", documentId: "document" }, "remote-work", null, true, false],
+      [{ draftId: null, projectId: "project", documentId: "document" }, null, null, false, true],
     ]) {
       expect(eligible(...args)).toBe(false);
       const gate = createStudioInitialRecoveryAdmission(eligible(...args) ? key : null);
@@ -165,6 +185,33 @@ describe("협업 권한과 최초 local-draft 범위 분리", () => {
       guardStudioInitialRecoveryPointer(() => gate.blocked(key), () => {}, scopedAdmit)({});
       expect(scopedAdmit).toHaveBeenCalledOnce();
     }
+  });
+  it("실제 프로젝트 원고 URL의 draftId=null도 최초 저장소 확인 전에는 입력과 쓰기를 열지 않는다", () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (name: string) => values.get(name) ?? null,
+      setItem: (name: string, value: string) => { values.set(name, value); },
+      removeItem: (name: string) => { values.delete(name); },
+    };
+    const seed = ensureExampleProjectSeeded(storage, { at: "2026-12-09T04:00:00.000Z" });
+    if (seed.status !== "seeded" && seed.status !== "already-seeded") throw new Error("예제 원고 메타데이터 준비 실패");
+    const location = new URL(seed.editorHref, "https://studio.test");
+    const parsed = parseStudioWorkspaceRoute(location);
+    expect(parsed.valid).toBe(true);
+    if (!parsed.valid) throw new Error(parsed.errorCode);
+    expect(parsed.workId).toBe(seed.documentId);
+    // 실제 StudioEditorRoute도 등록된 로컬 문서임을 확인한 뒤에만 원격 workId를 비운다.
+    const { route, redirectHref } = resolveStudioLocalDocumentSource(parsed, storage, location.search);
+    expect(redirectHref).toBeNull();
+    expect(route.workId).toBeNull();
+    expect(route.projectId).toBe("example-first-webtoon");
+    expect(route.documentId).toBe("example-ep01");
+    expect(route.draftId).toBeNull();
+    const gate = createStudioInitialRecoveryAdmission(eligible(route, route.workId, route.remixSourceWorkId, false, false) ? key : null);
+    expect(gate.blocked(key)).toBe(true);
+    expect(gate.captureWrite(key)()).toBe(false);
+    gate.commit(key, true);
+    expect(gate.captureWrite(key)()).toBe(true);
   });
   it("local owner의 background transport와 자동 게시된 자기 room은 최초 복구를 우회하지 않는다", () => {
     expect(shouldRequireStudioLiveServer({ expectsSharedDocument: false, draftCollaborationReady: false, liveJam: true })).toBe(true);
