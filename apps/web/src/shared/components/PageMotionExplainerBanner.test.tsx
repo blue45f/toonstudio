@@ -2,7 +2,7 @@
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,6 +18,7 @@ import {
   PageMotionExplainerBanner,
   type PageMotionExplainerBannerProps,
 } from "./PageMotionExplainerBanner";
+import { pageMotionStoryboardSource } from "./page-motion-storyboard-source";
 
 type ObserverCallback = (entries: Array<{ isIntersecting: boolean }>) => void;
 
@@ -155,8 +156,8 @@ describe("PageMotionExplainerBanner", () => {
     });
 
     expect(screen.queryByTestId("pme-guide-video")).toBeNull();
-    const poster = screen.getByTestId("pme-static-poster");
-    expect(poster.getAttribute("src")).toBe(SAMPLE_PROPS.posterSrc);
+    const poster = screen.getByRole("img", { name: SAMPLE_PROPS.posterAlt + " · 설정 복사" });
+    expect(poster.getAttribute("data-storyboard-frame")).toBe("0");
     expect(screen.getByTestId("pme-state-pill").textContent).toBe("정지 포스터 모드");
     expect(playSpy).not.toHaveBeenCalled();
 
@@ -166,7 +167,7 @@ describe("PageMotionExplainerBanner", () => {
     expect(playSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("syncs 3 visual step chips, timeline scrub buttons, and video currentTime", () => {
+  it("uses one pictorial step row and keeps selection, details and video time synchronized", () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
 
@@ -179,8 +180,12 @@ describe("PageMotionExplainerBanner", () => {
     const video = screen.getByTestId("pme-guide-video") as HTMLVideoElement;
     expect(screen.getByTestId("pme-active-step-detail").textContent).toContain("설정 복사");
 
-    // 2단계 칩 클릭 → 상세 설명 & 영상 시점 동기화
-    fireEvent.click(screen.getByRole("button", { name: /02.*로컬 GPU/u }));
+    const steps = screen.getByRole("group", { name: "영상 단계 선택" });
+    expect(within(steps).getAllByRole("button")).toHaveLength(3);
+    fireEvent.click(screen.getByText("설명"));
+    expect(screen.getByText("설명").closest("details")?.hasAttribute("open")).toBe(true);
+    // 실제 단계 선택 하나가 영상 시점과 펼친 설명을 함께 바꾼다.
+    fireEvent.click(within(steps).getByRole("button", { name: /2단계 로컬 GPU/u }));
     expect(screen.getByTestId("pme-active-step-detail").textContent).toContain("Ollama");
     expect(video.currentTime).toBeCloseTo(1.4, 2);
 
@@ -228,7 +233,7 @@ describe("PageMotionExplainerBanner", () => {
     fireEvent.error(video);
 
     expect(screen.queryByTestId("pme-guide-video")).toBeNull();
-    expect(screen.getByTestId("pme-static-poster").getAttribute("src")).toBe(SAMPLE_PROPS.posterSrc);
+    expect(screen.getByRole("img", { name: SAMPLE_PROPS.posterAlt + " · 설정 복사" })).toBeTruthy();
     expect(screen.getByTestId("pme-state-pill").textContent).toBe("정적 가이드 미리보기");
     expect(screen.getByTestId("pme-state-pill").textContent).not.toContain("재생 중");
     expect(screen.queryByTestId("pme-play-toggle")).toBeNull();
@@ -245,9 +250,86 @@ describe("PageMotionExplainerBanner", () => {
     expect(disclosure).not.toBeNull();
     expect(disclosure?.open).toBe(false);
     const summary = disclosure?.querySelector("summary");
-    expect(summary?.textContent).toContain("가이드 펼치기");
+    expect(summary?.textContent).toContain("보기");
     fireEvent.click(summary!);
     expect(disclosure?.open).toBe(true);
+    fireEvent.click(screen.getByText("설명"));
+    expect(screen.getByText("설명").closest("details")?.hasAttribute("open")).toBe(true);
+    expect(disclosure?.open).toBe(true);
+    expect(screen.getByTestId("pme-active-step-detail").textContent).toContain("설정 복사");
+  });
+
+  it("selects an actual still frame without starting playback under reduced motion", () => {
+    reducedMotionMatches = true;
+    installBrowserMocks();
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    render(<PageMotionExplainerBanner {...SAMPLE_PROPS} />);
+    const last = screen.getByRole("button", { name: /3단계 파일 왕복/u });
+    fireEvent.click(last);
+    expect(last.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("img", { name: SAMPLE_PROPS.posterAlt + " · 파일 왕복" }).getAttribute("data-storyboard-frame")).toBe("2");
+    expect(playSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("pme-play-toggle"));
+    const video = screen.getByTestId("pme-guide-video") as HTMLVideoElement;
+    fireEvent.loadedMetadata(video);
+    expect(video.currentTime).toBeCloseTo(2.8);
+  });
+
+  it("keeps step controls available if still frames and the original poster both fail", () => {
+    reducedMotionMatches = true;
+    installBrowserMocks();
+    const { container } = render(<PageMotionExplainerBanner {...SAMPLE_PROPS} />);
+    const still = container.querySelector(".pme-media-frame .pme-storyboard img");
+    expect(still).not.toBeNull();
+    if (!still) throw new Error("정지 프레임을 찾지 못했습니다.");
+    fireEvent.error(still);
+    const poster = screen.getByTestId("pme-static-poster");
+    fireEvent.error(poster);
+    expect(screen.getByText("미리보기 없음")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /3단계 파일 왕복/u }));
+    fireEvent.click(screen.getByText("설명"));
+    expect(screen.getByText("설명").closest("details")?.hasAttribute("open")).toBe(true);
+    expect(screen.getByTestId("pme-active-step-detail").textContent).toContain("PSD와 GLB");
+  });
+
+  it("pauses a visible guide when the document becomes hidden", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    render(<PageMotionExplainerBanner {...SAMPLE_PROPS} />);
+    act(() => observerCallback?.([{ isIntersecting: true }]));
+    expect(screen.getByTestId("pme-play-toggle").getAttribute("aria-pressed")).toBe("true");
+    visibility.mockReturnValue("hidden");
+    fireEvent(document, new Event("visibilitychange"));
+    expect(pauseSpy).toHaveBeenCalled();
+    expect(screen.getByTestId("pme-play-toggle").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("returns to paused controls when the browser rejects autoplay", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockRejectedValue(new DOMException("Blocked", "NotAllowedError"));
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    render(<PageMotionExplainerBanner {...SAMPLE_PROPS} />);
+    await act(async () => { observerCallback?.([{ isIntersecting: true }]); });
+    expect(screen.getByTestId("pme-play-toggle").getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTestId("pme-state-pill").textContent).not.toContain("재생 중");
+  });
+
+  it("ignores a previous playback rejection after the user starts a new attempt", async () => {
+    let rejectPrevious: (reason: DOMException) => void = () => {};
+    const previousAttempt = new Promise<void>((_resolve, reject) => { rejectPrevious = reject; });
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, "play")
+      .mockReturnValueOnce(previousAttempt).mockResolvedValue(undefined);
+    const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    render(<PageMotionExplainerBanner {...SAMPLE_PROPS} />);
+    act(() => observerCallback?.([{ isIntersecting: true }]));
+    const toggle = screen.getByTestId("pme-play-toggle");
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    expect(playSpy).toHaveBeenCalledTimes(2);
+    const pausesBeforeRejection = pauseSpy.mock.calls.length;
+    await act(async () => { rejectPrevious(new DOMException("Interrupted", "AbortError")); });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(pauseSpy.mock.calls.length).toBe(pausesBeforeRejection);
   });
 
   it("verifies Remotion PageIntroGuideClip presets and <400KB web page-guide MP4 assets exist", () => {
@@ -277,6 +359,14 @@ describe("PageMotionExplainerBanner", () => {
       const fullPath = join(publicDir, relPath);
       expect(existsSync(fullPath), relPath).toBe(true);
       expect(statSync(fullPath).size, relPath).toBeLessThan(400 * 1024);
+      const storyboard = pageMotionStoryboardSource(`/${relPath}`);
+      expect(storyboard, relPath).not.toBeNull();
+      if (!storyboard) throw new Error(`정지 프레임 경로 누락: ${relPath}`);
+      expect(existsSync(join(publicDir, storyboard)), storyboard).toBe(true);
+      // 큰 미리보기가 흐려지지 않도록 영상 원본 960px 셀 세 장을 유지한다.
+      expect(statSync(join(publicDir, storyboard)).size, storyboard).toBeLessThan(256 * 1024);
     }
+    expect(pageMotionStoryboardSource("/brand/page-guides/unknown.mp4")).toBeNull();
+    expect(pageMotionStoryboardSource("https://example.com/brand/page-guides/bg3d-staging.mp4")).toBeNull();
   });
 });

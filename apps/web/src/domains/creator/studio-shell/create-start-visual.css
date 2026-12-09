@@ -164,3 +164,90 @@
   .create-start-choice-media > .workflow-illustration { border: 0; visibility: visible; }
   .create-start-choice-select:focus-visible { outline-color: Highlight; }
 }
+
+/* 펼친 도구는 목적 그림으로 고르고, 한 번 연 입력은 native details 안에서 보존한다. */
+.create-start-tool-pickers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block: 16px; }
+.create-start-tool-pickers > .create-start-tool-section { min-width: 0; border: 0; }
+.create-start-tool-pickers > .create-start-tool-section > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 4px; min-height: 144px; padding: 10px 6px; font-size: 0.8125rem; text-align: center; }
+.create-start-tool-pickers > .create-start-tool-section > summary > .workflow-illustration { grid-column: 1 / -1; width: 100%; height: 88px; }
+.create-start-tool-pickers > .create-start-tool-section > summary > span:not(.workflow-illustration) { min-width: 0; overflow-wrap: anywhere; }
+.create-start-tool-pickers > .create-start-tool-section[open] { grid-column: 1 / -1; border-block: 1px solid var(--color-line); }
+.create-start-tool-pickers > .create-start-tool-section[open] > summary { display: flex; min-height: 56px; padding: 8px 12px; text-align: start; }
+.create-start-tool-pickers > .create-start-tool-section[open] > summary > .workflow-illustration { width: 64px; height: 48px; }
+
+/* 규격 그림은 숫자와 같은 비율이다. 예시 그림과 실제 저장 썸네일의 역할을 섞지 않는다. */
+.create-start-formats-heading { margin: 0; color: var(--color-fg); font-size: 0.9375rem; font-weight: 650; line-height: 1.5; word-break: keep-all; }
+.create-start-format-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.create-start-format-card { display: flex; min-width: 0; flex-direction: column; }
+.create-start-format-select { display: flex; min-width: 0; min-height: 44px; flex: 1; flex-direction: column; border: 1px solid var(--color-line); border-radius: 12px; color: var(--color-fg); background: var(--color-panel); text-decoration: none; overflow: hidden; }
+.create-start-format-select:hover { border-color: var(--color-accent); background: var(--color-raised); }
+.create-start-format-select:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.create-start-format-select[aria-busy="true"] { cursor: wait; }
+.create-start-format-card > [role="alert"] { margin-top: 8px; }
+.create-start-size-preview { display: block; width: 100%; height: 144px; min-width: 0; }
+.create-start-size-preview > svg { display: block; width: 100%; height: 100%; }
+.create-start-size-paper { fill: var(--color-card); stroke: var(--color-fg-2); stroke-width: 1.5; }
+.create-start-size-measure { fill: none; stroke: var(--color-accent); stroke-width: 1; }
+.create-start-format-story { height: 144px; border: 0; border-radius: 0; }
+.create-start-format-copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; margin-top: auto; padding: 12px; border-top: 1px solid var(--color-line); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.create-start-format-copy > strong { min-width: 0; font-size: 0.875rem; font-weight: 650; }
+.create-start-format-copy > svg { align-self: center; flex-shrink: 0; color: var(--color-accent); }
+.create-start-format-copy > span { grid-column: 1 / -1; color: var(--color-fg-2); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.create-start-custom-workspace { display: grid; min-width: 0; gap: 24px; margin-top: 12px; }
+.create-start-custom-builder, .create-start-custom-fields { min-width: 0; }
+.create-start-custom-layout { display: grid; min-width: 0; gap: 12px; margin-top: 12px; }
+.create-start-custom-canvas { display: flex; min-width: 0; flex-direction: column; align-items: center; border-radius: 12px; background: var(--color-raised); }
+.create-start-custom-canvas > output { max-width: 100%; padding: 0 8px 12px; color: var(--color-fg-2); font-size: 0.75rem; line-height: 1.5; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.create-start-pro-tools { min-width: 0; padding-top: 16px; border-top: 1px solid var(--color-line); }
+.create-start-pro-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.create-start-pro-destinations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.create-start-pro-destinations .create-start-destination > .workflow-illustration { height: 80px; }
+
+/* 읽을 문단 대신 네 가지 실제 진입점. 번호는 순서이며 완료 상태가 아니다. */
+.create-start-pipeline { min-width: 0; }
+.create-start-pipeline-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.create-start-pipeline-heading > h2 { margin: 0; font-size: 1rem; font-weight: 650; line-height: 1.5; word-break: keep-all; }
+.create-start-pipeline-helper, .create-start-workflow-options > a { display: inline-flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; color: var(--color-fg-2); font-size: 0.8125rem; line-height: 1.5; word-break: keep-all; }
+.create-start-pipeline-helper:hover, .create-start-workflow-options > a:hover { background: var(--color-raised); color: var(--color-accent); }
+.create-start-pipeline-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.create-start-pipeline-steps > li { min-width: 0; }
+.create-start-pipeline-step { display: flex; height: 100%; min-width: 0; flex-direction: column; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-panel); color: var(--color-fg); text-decoration: none; }
+.create-start-pipeline-step > .workflow-illustration { height: 128px; border: 0; border-radius: 12px 12px 0 0; }
+.create-start-pipeline-step:hover { border-color: var(--color-accent); background: var(--color-raised); }
+.create-start-pipeline-label { display: flex; min-height: 56px; align-items: center; gap: 8px; margin-top: auto; padding: 10px; border-top: 1px solid var(--color-line); }
+.create-start-pipeline-label > strong { flex: 1; min-width: 0; font-size: 0.875rem; font-weight: 650; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.create-start-pipeline-label > svg { flex-shrink: 0; color: var(--color-accent); }
+.create-start-pipeline-number { color: var(--color-fg-3); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.create-start-pipeline-note { margin: 12px 0 0; color: var(--color-fg-2); font-size: 0.75rem; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.create-start-workflow-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.create-start-production-jumps { margin-top: 12px; border-top: 1px solid var(--color-line); }
+.create-start-toolbox .create-start-production-jumps > summary { justify-content: space-between; min-height: 44px; padding: 8px 10px; font-size: 0.8125rem; }
+.create-start-production-jumps[open] > summary > svg { transform: rotate(180deg); }
+.create-start-pipeline-step:focus-visible, .create-start-pipeline-helper:focus-visible, .create-start-workflow-options > a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+
+@media (min-width: 640px) {
+  .create-start-format-grid, .create-start-pipeline-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .create-start-custom-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: center; }
+  .create-start-tool-pickers > .create-start-tool-section > summary > .workflow-illustration { height: 112px; }
+  .create-start-pipeline-step > .workflow-illustration { height: 160px; }
+}
+@media (min-width: 1024px) {
+  .create-start-custom-workspace { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
+  .create-start-pro-tools { padding-top: 0; padding-inline-start: 24px; border-top: 0; border-inline-start: 1px solid var(--color-line); }
+}
+/* 낮은 가로 화면에서 접힌 그림 버튼이 고정 헤더 뒤로 밀리지 않게 한다. */
+@media (max-width: 1179px) and (max-height: 480px) and (orientation: landscape) {
+  .create-start-page .create-start-toolbox summary { scroll-margin-block-end: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .create-start-tool-pickers > .create-start-tool-section > summary,
+  .create-start-format-select, .create-start-pipeline-step { transition: none; }
+}
+@media (forced-colors: active) {
+  .create-start-format-select, .create-start-pipeline-step { border-color: CanvasText; background: Canvas; color: CanvasText; }
+  .create-start-size-paper { fill: Canvas; stroke: CanvasText; }
+  .create-start-size-measure { stroke: Highlight; }
+  .create-start-format-copy, .create-start-pipeline-label { border-color: CanvasText; }
+  .create-start-format-select:focus-visible, .create-start-pipeline-step:focus-visible,
+  .create-start-pipeline-helper:focus-visible, .create-start-workflow-options > a:focus-visible { outline-color: Highlight; }
+}

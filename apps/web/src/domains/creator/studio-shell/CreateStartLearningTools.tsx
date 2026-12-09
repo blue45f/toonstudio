@@ -59,7 +59,10 @@ export function CreateStartLearningTools({ locale, children, active = true }: {
       </summary>
       {workflowActivated ? <div className="create-start-learning-body">
         {children}
-        <StudioStageHandoffBar currentStageId="plan-conti" compact className="mt-4" />
+        <details className="create-start-production-jumps" data-testid="create-production-stages-disclosure">
+          <summary>{bt("작업 단계로 이동", "Jump to a production stage")}<ChevronDown size={18} aria-hidden="true" /></summary>
+          <StudioStageHandoffBar currentStageId="plan-conti" compact className="mt-2" />
+        </details>
       </div> : null}
     </details>
     <details data-testid="create-motion-disclosure" className="create-start-learning-row" open={motionOpen} onToggle={(event) => {
