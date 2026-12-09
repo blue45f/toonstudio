@@ -357,6 +357,7 @@ function EpisodeSynopsisEditor({
 
   const fillFromBeats = () => {
     if (!beats || beats.length === 0) return;
+    setSaveResult("idle");
     const fromBeats = deriveSynopsisDraftFromBeats(beats);
     if (!synopsis.trim() && fromBeats.synopsisDraft) setSynopsis(fromBeats.synopsisDraft);
     if (!keyEvents.trim() && fromBeats.keyEvents.length > 0) setKeyEvents(fromBeats.keyEvents.join("\n"));
@@ -379,6 +380,7 @@ function EpisodeSynopsisEditor({
   const applySuggestion = (suggestion: PlotDevelopmentSuggestion) => {
     const result = applyDevelopmentSuggestion(currentPoints, suggestion);
     if (!result.applied) return;
+    setSaveResult("idle");
     setKeyEvents(result.turningPoints.join("\n"));
     // hook 단계 제안의 다음 회차 씨앗은 F-7 인계 재료(cliffhanger)로 곁들일 수 있게 남긴다.
     setPendingSeed(nextEpisodeSeedFromSuggestion(suggestion));
@@ -549,7 +551,7 @@ function EpisodeSynopsisEditor({
             {!cliffhanger.trim() && (
               <button
                 type="button"
-                onClick={() => setCliffhanger(pendingSeed)}
+                onClick={() => { setCliffhanger(pendingSeed); setSaveResult("idle"); }}
                 className="min-h-11 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent"
               >
                 마무리 훅에 씨앗 넣기

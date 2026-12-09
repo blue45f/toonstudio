@@ -81,6 +81,10 @@ describe("회차 이야기 화면의 이전 회차 도입부 인계", () => {
     });
     expect(screen.getByTestId("episode-story-save-status").textContent).toContain("저장했어요");
     expect(current.openingHook).toBe("");
+    const suggestionButton = screen.getAllByRole("button", { name: "이 전개로 넣기" })[0];
+    if (!suggestionButton) throw new Error("전개 제안이 필요합니다.");
+    fireEvent.click(suggestionButton);
+    expect(screen.queryByTestId("episode-story-save-status")).toBeNull();
   });
 
   it("같은 작품·시즌에서 앞선 회차만 읽고 계획된 다음 도입부를 우선한다", () => {
