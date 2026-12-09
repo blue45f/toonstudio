@@ -1,0 +1,195 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test as base, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
+
+import { createMarketCartRecords, installMarketCartApi } from "./market-cart-api";
+
+type MarketApi = Awaited<ReturnType<typeof installMarketCartApi>>;
+interface MarketFixture {
+  readonly records: ReturnType<typeof createMarketCartRecords>;
+  readonly api: MarketApi;
+  signIn: (id: string) => Promise<void>;
+  switchUser: (page: Page, id: string | null) => Promise<void>;
+}
+
+export const CART_KEY = "toonstudio:market:cart:";
+export const ALICE = "6ca47000-0000-4000-9000-000000000001";
+export const BOB = "6ca47000-0000-4000-9000-000000000002";
+
+export async function seedCarts(context: BrowserContext, carts: Record<string, readonly string[]>) {
+  await context.addInitScript(({ prefix, carts }) => {
+    for (const [owner, ids] of Object.entries(carts)) {
+      // reload는 초기 fixture로 덮어쓰지 않고 실제 브라우저에 남은 값을 읽어야 한다.
+      if (localStorage.getItem(prefix + owner) === null) localStorage.setItem(prefix + owner, JSON.stringify(ids));
+    }
+  }, { prefix: CART_KEY, carts });
+}
+
+export async function storedCart(page: Page, owner: string): Promise<string[]> {
+  return page.evaluate((key) => {
+    const value: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+    if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) throw new Error("장바구니에 ID 배열 이외의 값이 저장됐습니다.");
+    return value;
+  }, CART_KEY + owner);
+}
+
+export const test = base.extend<{ market: MarketFixture }>({
+  market: async ({ context, baseURL, browser }, use, info) => {
+    if (!baseURL) throw new Error("마켓 검증용 loopback baseURL이 필요합니다.");
+    const records = createMarketCartRecords();
+    const api = await installMarketCartApi(context, baseURL, records);
+    const theme = String(info.project.metadata.theme);
+    await context.addInitScript((preference) => {
+      localStorage.setItem("toonstudio-theme", JSON.stringify({ state: { preference, studioPreference: preference }, version: 0 }));
+      localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+      localStorage.setItem("toonstudio:site-experience:v1", "vivid");
+      sessionStorage.setItem("toonstudio-compat-dismissed", "true");
+    }, theme);
+    const consoleErrors: { message: string; url: string }[] = [];
+    const pageErrors: string[] = [];
+    const failedResponses: { url: string; status: number; method: string }[] = [];
+    const unexpectedFailedRequests: { url: string; method: string; error: string | undefined }[] = [];
+    const watchPage = (target: Page) => {
+      target.on("console", (message) => {
+        if (message.type() === "error") consoleErrors.push({ message: message.text(), url: message.location().url });
+      });
+      target.on("pageerror", (error) => pageErrors.push(error.message));
+    };
+    context.pages().forEach(watchPage);
+    context.on("page", watchPage);
+    context.on("response", (response) => {
+      if (response.status() >= 400 && !api.isExpectedResponse(response)) failedResponses.push({
+        url: response.url(), status: response.status(), method: response.request().method(),
+      });
+    });
+    context.on("requestfailed", (request) => {
+      // 다음 계정 전환 전에 요청이 실패한 시점의 소유자로 판정한다.
+      if (!api.isExpectedRequestFailure(request)) unexpectedFailedRequests.push({
+        url: request.url(), method: request.method(), error: request.failure()?.errorText,
+      });
+    });
+    try {
+      await use({ records, api, async signIn(id) {
+        api.setUser(id);
+        await context.addInitScript((ownerId) => {
+          // 독서 라이브러리의 기존 서버 소유 상태만 준비한다. 장바구니는 원본 저장소가 읽는다.
+          if (localStorage.getItem("toonstudio-store") === null) localStorage.setItem("toonstudio-store", JSON.stringify({
+            state: { ratings: {}, reads: {}, subscriptions: {}, reviews: {}, likedReviews: {}, collections: [],
+              collectionOutbox: [], libraryOwnerId: ownerId, libraryMergeOwnerId: null }, version: 1,
+          }));
+        }, id);
+      }, async switchUser(target, id) {
+        api.setUser(id);
+        // 검증 전용 응답과 실제 세션 store를 함께 전환한다. 운영 화면에 테스트 컨트롤을 추가하지 않는다.
+        await target.evaluate(async ({ id, modulePath, storePath }) => {
+          const [session, store] = await Promise.all([import(modulePath), import(storePath)]);
+          store.useApp.getState().setSessionIdentity(id, null);
+          if (id !== null) store.useApp.getState().hydrateFromServer({
+            ratings: {}, reads: {}, subscriptions: {}, reviews: {}, likedReviews: {}, collections: [],
+          }, { ownerId: id });
+          session.emitSession(id === null ? null : { user: { id, name: "브라우저 검증 계정", role: "user" }, token: null });
+        }, { id, modulePath: "/src/domains/auth/public/session/auth-session-state.ts", storePath: "/src/shared/lib/store.ts" });
+      } });
+    } finally {
+      // 검사가 시작한 reload/페이지 종료로 정상 자산 요청을 끊지 않는다.
+      for (const target of context.pages()) {
+        if (!target.isClosed()) await target.waitForLoadState("networkidle", { timeout: 20_000 }).catch((error: unknown) => {
+          pageErrors.push(error instanceof Error ? error.message : String(error));
+        });
+        if (info.status !== info.expectedStatus && !target.isClosed()) {
+          try {
+            await info.attach("failure-before-close", { contentType: "image/png", body: await target.screenshot({ fullPage: true }) });
+            await info.attach("failure-visible-page", { contentType: "text/plain", body: `${target.url()}\n${await target.locator("body").innerText()}` });
+          } catch (error) {
+            pageErrors.push(`실패 화면 기록: ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
+      }
+      // 외부 요청 차단은 모든 탭이 종료될 때까지 유지한다.
+      await Promise.all(context.pages().map((target) => target.close()));
+      await api.dispose();
+      const unexpectedConsole = consoleErrors.filter(({ message, url }) => !api.isExpectedConsole(message, url));
+      await info.attach("market-browser-diagnostics", { contentType: "application/json", body: Buffer.from(JSON.stringify({
+        mode: "actual-app-api-fixture", browserVersion: browser.version(), theme,
+        requests: api.requests, expectedFailures: api.expectedFailures, unexpectedRequests: api.unexpectedRequests,
+        unexpectedConsole, pageErrors, failedResponses, unexpectedFailedRequests,
+      }, null, 2)) });
+      expect.soft(api.unexpectedRequests, "미등록 API·외부 요청·거래 요청이 없어야 합니다.").toEqual([]);
+      expect.soft(unexpectedConsole, "예상하지 않은 console error").toEqual([]);
+      expect.soft(pageErrors, "실행 오류").toEqual([]);
+      expect.soft(failedResponses, "예상하지 않은 HTTP 오류").toEqual([]);
+      expect.soft(unexpectedFailedRequests, "예상하지 않은 요청 취소·실패").toEqual([]);
+    }
+  },
+});
+
+export { expect };
+
+export function cartRows(page: Page): Locator {
+  return page.getByRole("list", { name: "장바구니 소재 목록", exact: true }).locator(":scope > li");
+}
+
+export function cartRow(page: Page, name: string): Locator {
+  return cartRows(page).filter({ has: page.getByRole("heading", { name, exact: true }) });
+}
+
+export async function openMarket(page: Page, route: string) {
+  await page.goto(route, { waitUntil: "domcontentloaded" });
+  await page.getByRole("navigation", { name: "마켓 주요 내비게이션" }).waitFor({ timeout: 120_000 });
+  await page.waitForLoadState("networkidle");
+}
+
+/** 원본 UI의 렌더링·폰트·실제 터치 영역과 axe 결과를 이미지와 함께 남긴다. */
+export async function captureMarket(page: Page, info: TestInfo, label: string, selectors: string[]) {
+  await page.evaluate(async () => { await document.fonts.ready; });
+  await page.waitForFunction(() => [...document.images].filter((image) => {
+    const box = image.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 && !image.closest("[hidden]");
+  }).every((image) => image.complete));
+  const facts = await page.evaluate((scopes) => {
+    const visible = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none" && !element.closest("[hidden]");
+    };
+    const elements = [...new Set(scopes.flatMap((selector) => [...document.querySelectorAll(selector)]))];
+    const controls = [...new Set(elements.flatMap((element) => [
+      ...element.querySelectorAll("button,input,select,textarea,summary,a[href]"),
+    ]))];
+    const targets = controls.map((node) => {
+      const label = node instanceof HTMLInputElement && node.matches("[type=checkbox],[type=radio],[type=file]")
+        ? [...node.labels ?? []].find(visible) : null;
+      const target = label ?? node;
+      const box = target.getBoundingClientRect();
+      return { name: node.getAttribute("aria-label") || target.textContent?.trim().slice(0, 80), width: box.width, height: box.height, visible: visible(target) };
+    }).filter((target) => target.visible);
+    return {
+      theme: document.documentElement.dataset.designTheme,
+      viewport: { width: innerWidth, height: innerHeight },
+      overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+      brokenImages: [...document.images].filter(visible).filter((image) => image.naturalWidth === 0).map((image) => ({ src: image.currentSrc, alt: image.alt })),
+      fontsReady: document.fonts.status === "loaded", fontFamily: getComputedStyle(document.body).fontFamily,
+      scopes: scopes.map((selector) => ({ selector, count: document.querySelectorAll(selector).length })),
+      wordBreak: elements.map((element) => getComputedStyle(element).wordBreak),
+      targets, smallTargets: targets.filter((target) => target.width < 43.5 || target.height < 43.5),
+    };
+  }, selectors);
+  let builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]);
+  for (const selector of selectors) builder = builder.include(selector);
+  const accessibility = await builder.analyze();
+  const screenshot = info.outputPath(label + ".png");
+  await page.screenshot({ path: screenshot, fullPage: true });
+  await info.attach(label, { path: screenshot, contentType: "image/png" });
+  await info.attach(label + "-facts", { contentType: "application/json", body: Buffer.from(JSON.stringify({ ...facts,
+    violations: accessibility.violations, unresolved: accessibility.incomplete,
+  }, null, 2)) });
+  expect(facts.theme).toBe(info.project.metadata.theme);
+  expect(facts.overflow).toBe(0);
+  expect(facts.brokenImages).toEqual([]);
+  expect(facts.fontsReady).toBe(true);
+  expect(facts.scopes.every((scope) => scope.count > 0)).toBe(true);
+  expect(facts.targets.length).toBeGreaterThan(0);
+  expect(facts.wordBreak.every((value) => value === "keep-all")).toBe(true);
+  expect(facts.smallTargets).toEqual([]);
+  expect(accessibility.violations).toEqual([]);
+  expect(accessibility.incomplete).toEqual([]);
+}

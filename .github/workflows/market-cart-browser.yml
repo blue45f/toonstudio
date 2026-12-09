@@ -1,0 +1,141 @@
+name: Market cart browser
+
+on:
+  # PR 이후 main에서도 같은 화면 기준을 확인한다. 배포 동작은 포함하지 않는다.
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/market-cart-browser.yml
+      - config/playwright/playwright.market-cart.config.ts
+      - scripts/market-cart-browser*
+      - e2e/market-cart*.spec.ts
+      - e2e/fixtures/market-cart*.ts
+      - apps/web/src/domains/market/**
+      - apps/web/src/domains/auth/**
+      - apps/web/src/app/routes/groups/market.routes.tsx
+      - apps/web/src/**/*.css
+      - apps/web/src/shared/lib/creator-marketplace*
+      - apps/web/src/shared/lib/theme*
+      - apps/web/vite.config.ts
+      - apps/web/config/**
+      - apps/api/src/modules/creator-marketplace/**
+      - packages/contracts/src/creator-marketplace*
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+  pull_request:
+    paths:
+      - .github/workflows/market-cart-browser.yml
+      - config/playwright/playwright.market-cart.config.ts
+      - scripts/market-cart-browser*
+      - e2e/market-cart*.spec.ts
+      - e2e/fixtures/market-cart*.ts
+      - apps/web/src/domains/market/**
+      - apps/web/src/domains/auth/**
+      - apps/web/src/app/routes/groups/market.routes.tsx
+      - apps/web/src/**/*.css
+      - apps/web/src/shared/lib/creator-marketplace*
+      - apps/web/src/shared/lib/theme*
+      - apps/web/vite.config.ts
+      - apps/web/config/**
+      - apps/api/src/modules/creator-marketplace/**
+      - packages/contracts/src/creator-marketplace*
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: market-cart-browser-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  market-cart-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      MARKET_BROWSER_OUTPUT: artifacts/market-cart-browser
+      MARKET_BROWSER_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          # 원본 CSS·마켓 이미지·폰트는 유지한다. 필요한 Studio 이미지는 실제 요청 경로로 선별 추가한다.
+          sparse-checkout: |
+            /*
+            !/apps/web/public/**/*.glb
+            !/apps/web/public/**/*.vrm
+            !/apps/web/public/assets/3d/**/*.jpg
+            !/apps/web/public/assets/3d/**/*.png
+            !/apps/web/public/assets/3d/**/*.webp
+            !/apps/web/public/assets/3d/**/*.hdr
+            !/apps/web/public/assets/studio/**/*.jpg
+            !/apps/web/public/assets/studio/**/*.png
+            !/apps/web/public/assets/studio/**/*.webp
+            !/apps/web/public/assets/studio/**/*.hdr
+            !/artifacts/
+            !/docs/
+            !/tests/benchmarks/results/
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: 설치 전 검증 대상 기록
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+          import { mkdirSync, writeFileSync } from "node:fs";
+          import { join } from "node:path";
+          const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+          const output = process.env.MARKET_BROWSER_OUTPUT;
+          mkdirSync(output, { recursive: true });
+          writeFileSync(join(output, "workflow-source.json"), JSON.stringify({
+            sourceSha: process.env.MARKET_BROWSER_SOURCE_SHA,
+            checkoutSha: git("rev-parse", "HEAD"),
+            treeSha: git("rev-parse", "HEAD^{tree}"),
+            workingTreeDirty: Boolean(git("status", "--porcelain")),
+            nodeVersion: process.version,
+            runId: process.env.GITHUB_RUN_ID,
+            runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+            recordedAt: new Date().toISOString(),
+            mode: "실제 Vite 앱과 loopback API 계약 fixture",
+          }, null, 2) + "\n");
+          NODE
+      - name: 잠금파일 기준 웹 의존성 설치
+        run: pnpm --filter . install --frozen-lockfile --prefer-offline
+      - name: 브라우저 보고서 판정 회귀 검사
+        run: node --test scripts/market-cart-browser.test.mjs
+      - name: 장바구니·상세·내비·목록 정렬 회귀 검사
+        run: >-
+          pnpm exec vitest run
+          apps/web/src/domains/market/hooks/use-market-cart.test.ts
+          apps/web/src/domains/market/components/MarketCartButton.test.tsx
+          apps/web/src/domains/market/components/MarketCartResource.test.tsx
+          apps/web/src/domains/market/pages/MarketCartPage.test.tsx
+          apps/web/src/domains/market/components/MarketNavHeader.test.tsx
+          apps/web/src/domains/market/components/MarketResourceDetailArticle.test.tsx
+          apps/web/src/domains/market/pages/MarketResourceDetailPage.test.tsx
+          apps/web/src/domains/market/components/MarketCatalogSortSelect.test.tsx
+          apps/web/src/domains/market/components/MarketResourceCard.test.tsx
+          apps/web/src/domains/market/hooks/use-market-resources.test.tsx
+          apps/web/src/domains/market/models/market-query.test.ts
+          apps/web/src/domains/market/pages/MarketBrowsePage.test.tsx
+          --maxWorkers=1
+      - name: 잠금파일의 Chromium 실행 환경 준비
+        run: pnpm exec playwright install --with-deps chromium --only-shell
+      - name: 실제 마켓 경로의 기능·데스크톱·모바일·세 가지 테마 검증
+        run: node scripts/market-cart-browser.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: market-cart-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/market-cart-browser
+          retention-days: 7
+          if-no-files-found: warn
