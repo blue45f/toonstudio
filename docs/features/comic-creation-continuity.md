@@ -3,8 +3,9 @@
 상태: `migration` — 독립 구현과 작업 브랜치 통합, 부분 검증 완료. 운영 배포 완료 문서가 아니다.
 기준일: 2026-12-09. 아래 `current`는 소스와 실제 진입 경로의 연결을 뜻하며 운영 노출을 뜻하지 않는다.
 독립 구현 코어, World UI·이미지 실행, 기기 기획 프로젝트 가져오기는 브랜치 통합 커밋에 포함됐다.
-최신 정상 병합 커밋은 `22fcbcf826b7aa8e0139233e164a8ed0f04873c9`이며,
-`origin/main`의 `81bd4eff7ac80d3ed500f73b57d980e659aa7221`을 포함한다. 확인 시점 기준 main보다 0커밋 뒤·37커밋 앞이다.
+소스 검증 기준은 `fc17ad86f2f3faa21820e7e4130417c12564d146`이다.
+정상 병합 `22fcbcf826b7aa8e0139233e164a8ed0f04873c9`로
+`origin/main`의 `81bd4eff7ac80d3ed500f73b57d980e659aa7221`을 포함했다. 소스 검증 시점 기준 main보다 0커밋 뒤·40커밋 앞이다.
 캐릭터 유형·개인 차단·계정 MCP를 포함한 최근 기능 커밋 `412a08e699cd69075d4e78e22f7e42f041b019fc`,
 `d3aa9e81caf4a29990b0f8a2053081897bb5c01f`, `da2623fd68ffb0a13d0a866827a073452e0c8807`,
 `16cbc18963a3409ad8ef0c6a8605a240a5715905`는 모두 정상 훅을 통과했다. 전체 게이트와 원격 push·PR·운영 반영은 아직 완료하지 않았다.
@@ -259,6 +260,10 @@ World는 owner/baseRevision CAS, 원고는 director expectedRevision CAS를 사�
 | MCP | [프리셋](../../tools/toonstudio-mcp/tools-story-writing.test.mjs)·[로컬](../../tools/toonstudio-mcp/local-text-host.test.mjs)·서버·창작 보조·[계정 host](../../tools/toonstudio-mcp/account-host.test.mjs)·[계정 tools](../../tools/toonstudio-mcp/account-tools.test.mjs) 6파일 Node **85 tests**. 기존 56개를 포함하므로 합산하지 않음. 실제 계정 API는 fetch 대역 |
 | 서버 비용 상한 | 병합 후 [실제 chat 서비스](../../apps/api/src/modules/studio-ai/studio-ai-credit-limit.test.ts)·기존 service·charge·idempotency·[지갑 경계](../../apps/api/src/modules/membership-wallet/studio-credit-reservation-limit.test.ts) 5 suites / **109 tests** 통과. 최종 견적·예약 재사용·capture·정산 실패·송신 전 사용량 해제·외부 전송 동의 경계. 실제 유료 호출·운영 DB 정산 아님 |
 | DB 실행 등록·병합 정합성 | migration manifest **159개**, PostgreSQL 실행 등록 **45 suites**. 병합 관련 scripts 2 suites / **46 tests** 통과. 등록 수는 전체 DB 스위트 실행 통과 수가 아님 |
+| 변경 범위 정규 단위 게이트 | `run-changed-unit-tests.mjs --base=origin/main` 별도 실행에서 Node **63 tests**, Vitest **10 suites / 89 tests** 통과. 게이트 정책상 대형·상한 초과 100파일은 원격 CI 대상이며 전체 실행 통과로 합산하지 않음 |
+| 전체 변경 lint·시크릿 | 변경 소스 **280파일**을 같은 공식 ESLint 설정으로 순차 검사한 뒤, 전체 변경 명령을 다시 실행해 통과. 시크릿 검사 **294파일** 통과. 검증 캐시는 공식 검사 실행만 기록 |
+| 마지막 API 공통 코드 정리 | JSON 쓰기 3개 경로의 중복만 제거. [API 계약](../../apps/web/src/platform/api.test.ts)·[오류 문구](../../apps/web/src/platform/api-error-copy.test.ts)·[인증 세대](../../apps/web/src/domains/auth/public/session/auth-session-api-scope.test.ts) **3 suites / 49 tests** 통과. 요청 시점 문구·본문·취소·시간 제한·재시도·401 처리 유지 |
+| 구조·진입 크기 게이트 | 최종 정규 pre-push에서 architecture·문서·배치·도메인 경계·파일 크기·eager graph·유래 코드 격리·workspace links 통과. 앱 셸 **1,101,060B / 한도 1,101,080B**, 전체 정적 모듈 1,713개. 기준선·한도 수정 없이 HTTP 쓰기 중복 314B를 제거 |
 | UI | 1440×900·375×812 × light/dark/contrast의 **6조건**. 캐논·집필·도입부·기획 세계관 가져오기 등 범위별 컴포넌트 fixture 증거에 한정 |
 
 UI 기준은 가로 넘침 0, 잘림·깨진 이미지·콘솔/네트워크 오류 0, 본문 대비 4.5:1 이상, 44px 터치 영역이다.
@@ -274,9 +279,10 @@ UI 기준은 가로 넘침 0, 잘림·깨진 이미지·콘솔/네트워크 오�
 
 | 검사 | 현재 결과 | 필요한 후속 확인 |
 | --- | --- | --- |
-| 공식 전체 웹 | heap 3,072 MiB·worker 1에서 프로그램 사전 로드 중 worker SIGKILL, 진단 출력 없음. **미통과·자원 차단** | 충분한 실행 환경에서 전체 검사 재실행 |
+| 공식 전체 웹 | 최신 소스의 별도 전체 검사와 마지막 정규 pre-push 모두 heap 3,072 MiB·worker 1의 프로그램 사전 로드 중 worker SIGKILL. 진단 출력 없이 최종 게이트 exit 2. **미통과·자원 차단** | 충분한 실행 환경에서 전체 검사 재실행. `comic-integration-verify/final-full-web-typecheck.log`, `comic-integration-verify/final-normal-pre-push.log` |
 | 새 모듈 범위 타입 | 공식 changed-only 검사: 새 소스 6개와 전이 의존성 **894파일, 진단 0**. `comic-integration-verify/final-leaf-typecheck.json` | 지정한 소스 범위의 통과이며 전체 웹 타입 검사와 구분 |
 | UI 범위 타입 | 공식 changed-only 검사: UI 소스 4개와 전이 의존성 **934파일, 진단 0**. `comic-integration-verify/final-ui-leaf-typecheck.json` | 앞선 모듈 범위와 의존성이 겹치므로 파일 수를 합산하지 않음 |
+| 마지막 API 클라이언트 범위 타입 | 공식 changed-only 검사: `platform/api.ts`와 전이 의존성 **313파일, 진단 0**. `comic-integration-verify/final-api-client-typecheck.json` | 공통 쓰기 정리의 타입 증거이며 전체 웹 통과와 구분 |
 | 이전 World 범위 타입 | World 2,376파일 검사에서 발견한 location null·storage removeItem·dotAll 3진단은 `06f94cb55`에서 수정. 해당 과거 검사와 최신 범위 검사는 별도 증거 | 이전 수정 커밋이나 좁은 검사 결과를 최신 전체 웹 통과로 표시하지 않음 |
 | 전체 API | SAML **5.2.0** 정규 metadata 검증·캐시 복구 후 `293b3689a`의 공식 **3종 tsconfig는 모두 exit 0**. 최신 변경에서는 2 GiB 실행이 exit 137, 1.5 GiB가 heap OOM/exit 134. 최신 병합 HEAD의 **2 GiB 단독 재검사도 exit 137/Killed, TS 진단 없음** | **최신 API 미통과·자원 차단**. 기록: `comic-integration-verify/full-api-typecheck-merged.log`. 충분한 자원에서 전체 검사 재실행 필요. 버전 교체·타입 억제로 우회하지 않음 |
 
@@ -292,10 +298,18 @@ node scripts/run-local-exhaustive-suite.mjs --postgres-only --suites apps/api/sr
 DB 스위트는 운영 DB가 아닌 disposable PostgreSQL에서 실행한다. 환경에 따라 POSTGRES_BIN_DIR를 지정한다.
 검증·운영 적용의 정본은 테스트 소스, 최종 CI 결과, migration manifest, 배포 원장이다.
 
-## 10. 완료로 표시하지 않는 범위
+## 10. 원격 인계 상태와 남은 검증
+
+정상 `git push -u origin feat/comic-creation-completion`은 Git 인증 정보를 읽지 못해
+검증 훅에 진입하기 전에 exit 128로 중단됐다. 기록은 `comic-integration-verify/normal-push.log`다.
+이후 같은 정규 검증 진입점 `pnpm run harness:verify --pre-push`를 별도로 실행했다.
+최종 실행은 빠른 구조·lint·시크릿 검사를 통과했지만 전체 웹 타입의 초기 로드에서 종료됐다.
+그 실행의 후속 전체 API·변경 단위 단계까지 도달한 것으로 표시하지 않는다.
+위 표의 API 전체 검사와 변경 단위 검사는 각각 별도 실행 결과다.
+원격 SHA 일치·PR·필수 CI·운영 배포를 확인하지 못했으므로 현재 결과물은 로컬 구현 브랜치다.
 
 - **실제 공급자·모델:** 17언어·23지침·인물/장소 일관성, 실제 참조 이미지 품질, 인증·한도·비용의 운영 호출 검증.
-- **최신 통합 게이트:** 최신 전체 웹/API 타입, architecture, bundle, 변경 테스트와 실제 편집·내보내기 왕복. 정상 pre-push 전체 게이트는 미완료이며 우회하지 않는다.
+- **최신 통합 게이트:** 전체 웹/API 타입, 실제 bundle 빌드, 원격 CI 및 실제 편집·내보내기 왕복. 빠른 구조 검사와 범위별 회귀는 통과했으나 정상 pre-push 전체 게이트는 미완료다.
 - **운영 배포:** 최신 main 40자리 SHA의 필수 CI, 운영 DB migration/권한 적용, 배포 후 스모크·복구 대상 확인.
 - **최근 세 영역의 전체 검증:** 캐릭터 50종 선택·쓰기 지침, 개인 커뮤니티 차단, 계정 MCP·서버 비용 상한은 정상 커밋·브랜치 통합과 범위별 회귀를 확보했다. 이 증거로 최신 전체 타입·pre-push 게이트·실제 공급자와 운영 계정 왕복을 완료로 표시하지 않는다.
 - **계정 MCP 운영 연결:** 실제 서명 세션 공급·권한·provider·정산 왕복은 미검증이다. 새 OAuth 발급, 전체 기기 캔버스 업로드, 이미지 생성·게시·충전까지 구현했다고 표시하지 않는다.
