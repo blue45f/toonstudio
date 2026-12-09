@@ -6,7 +6,7 @@ import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../s
 import { createStudioComicPlaceSnapshot, inspectStudioComicPlaceSnapshot, matchStudioComicWorldPlace,
   studioComicWorldScenePatch, type StudioComicPlaceSnapshot, type StudioComicWorldLibrary } from "./studio-comic-world-scene";
 
-interface Scene { readonly imagePrompt: string; readonly worldPlaceSnapshot?: StudioComicPlaceSnapshot; readonly continuity?: { readonly location?: string } }
+interface Scene { readonly imagePrompt: string; readonly worldPlaceSnapshot?: StudioComicPlaceSnapshot; readonly continuity?: { readonly location?: string | null } }
 export type StudioComicWorldScenePatch = ReturnType<typeof studioComicWorldScenePatch>;
 const BUTTON = "min-h-11 min-w-11 rounded-lg border border-line bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
 

@@ -1,4 +1,5 @@
 import type { StudioProjectLibraryStorage } from "../../studio-project-library-reader";
+import type { StudioProjectDiagnosticSourceStorage } from "../../studio-project-diagnostic-source-store";
 import type { StudioWorldLore } from "../../planning/studio-world-lore";
 
 export interface StudioComicWorldProjectChoice {
@@ -21,7 +22,7 @@ export async function listStudioComicWorldProjects(storage: StudioProjectLibrary
   }]);
 }
 
-export async function readStudioComicWorldProjectSource(storage: StudioProjectLibraryStorage, projectId: string): Promise<StudioComicWorldProjectSource> {
+export async function readStudioComicWorldProjectSource(storage: StudioProjectDiagnosticSourceStorage, projectId: string): Promise<StudioComicWorldProjectSource> {
   const { validProjectId } = await import("../../studio-project-library-reader");
   if (!validProjectId(projectId)) throw new Error("올바른 기획 프로젝트를 선택해 주세요.");
   const { readStudioWorldLore } = await import("../../planning/studio-world-lore-store");
@@ -33,7 +34,7 @@ export async function readStudioComicWorldProjectSource(storage: StudioProjectLi
 }
 
 /** 미리 본 원본이 바뀌거나 삭제되면 새 내용을 묵시적으로 복사하지 않는다. */
-export async function verifyStudioComicWorldProjectSource(storage: StudioProjectLibraryStorage, expected: StudioComicWorldProjectSource): Promise<void> {
+export async function verifyStudioComicWorldProjectSource(storage: StudioProjectDiagnosticSourceStorage, expected: StudioComicWorldProjectSource): Promise<void> {
   const current = await readStudioComicWorldProjectSource(storage, expected.project.id);
   if (current.project.createdAt !== expected.project.createdAt || JSON.stringify(current.lore) !== JSON.stringify(expected.lore)) {
     throw new Error("기획 프로젝트의 세계관이 바뀌었어요. 입력은 보존했으니 세계관을 다시 미리 보고 가져올 항목을 선택해 주세요.");

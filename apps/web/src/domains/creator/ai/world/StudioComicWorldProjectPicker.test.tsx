@@ -60,7 +60,7 @@ describe("기기 기획 프로젝트에서 세계관을 명시적으로 가져�
     await chooseProject();
     await screen.findByText("세계관 미리보기: 기획 프로젝트 제목");
     expect(library.saveDocument).not.toHaveBeenCalled();
-    expect(screen.getByText(/푸른 지붕과 붉은 창문.*입구는 바다를 향하고 나선 계단이 안쪽에 있다\./su)).toBeTruthy();
+    expect(screen.getByText(/푸른 지붕과 붉은 창문[\s\S]*입구는 바다를 향하고 나선 계단이 안쪽에 있다\./u)).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: /기획 정본의 등대/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /밤의 법칙/ }));
     fireEvent.click(screen.getByRole("button", { name: "선택한 자료 가져오기" }));
