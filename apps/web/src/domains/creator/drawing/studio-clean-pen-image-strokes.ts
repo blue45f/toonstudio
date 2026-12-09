@@ -33,7 +33,8 @@ export function studioCleanPenImageStrokeElements(
     opacity: 1, sampleSpacing: 1,
   };
   return [
-    { ...common, id: `clean-pen-erase-${index}`, mode: "eraser", brush: "standard-eraser",
+    // 새 지우개는 현재 입력 규약을 명시한다. 모델 미지정 문서의 legacy 폭 보정은 그대로 둔다.
+    { ...common, id: `clean-pen-erase-${index}`, mode: "eraser", brush: "standard-eraser", pressureModel: "linear-full-v1",
       stroke: "#000000", strokeWidth: stroke.eraseWidth },
     { ...common, id: `clean-pen-draw-${index}`, mode: "pen", brush: "pen", sampleSpacing: 0,
       pressureModel: "linear-residual-path-v3", paintModel: "layered-flow-v1",

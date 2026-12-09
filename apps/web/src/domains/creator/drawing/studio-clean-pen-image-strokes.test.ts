@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { studioInkPressureRadius } from "../brush/studio-ink-pressure-model";
 import { studioCleanPenImagePage, studioCleanPenImageStrokeElements } from "./studio-clean-pen-image-strokes";
 import { CLEAN_PEN_TEST_PNG, CLEAN_PEN_TEST_STROKE } from "./studio-clean-pen-image-test-fixture";
 
@@ -23,6 +24,15 @@ describe("선 정리의 같은 궤적 지우기/그리기 순서", () => {
     points[0] = 900;
     expect(pair[0].points).toEqual([10, 20, 30, 40]); expect(pair[1].points).toEqual(pair[0].points);
     expect(pair[0].pressures).toEqual([1, 1]); expect(pair[1].pressures).toEqual([1, 1]);
+  });
+  it("정본 지우개 모델로 48px 폭을 반경 24px에 고정하고 기존 legacy 폭 해석은 보존한다", () => {
+    const [eraser, pen] = studioCleanPenImageStrokeElements({ ...CLEAN_PEN_TEST_STROKE, eraseWidth: 48, penWidth: 8 }, 0);
+    const pressure = eraser.pressures?.[0];
+    if (pressure !== 1) throw new Error("Clean pen must use constant full pressure.");
+    expect(eraser.pressureModel).toBe("linear-full-v1");
+    expect(studioInkPressureRadius(eraser.strokeWidth, pressure, eraser.pressureModel)).toBe(24);
+    expect(studioInkPressureRadius(pen.strokeWidth, pressure, pen.pressureModel)).toBe(4);
+    expect(studioInkPressureRadius(48, pressure, undefined)).toBeCloseTo(40.8);
   });
   it.each([
     { penWidth: 14 }, { penWidth: 0 }, { eraseWidth: Number.NaN }, { color: "not-a-color" },
