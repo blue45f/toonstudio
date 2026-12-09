@@ -148,6 +148,7 @@ apps/web/src/app/i18n-source-coverage.test.ts
 apps/web/src/app/routes/branching-cuttoon-route.test.ts
 apps/web/src/app/routes/groups/creator-brush-lab-route-contract.test.ts
 apps/web/src/app/routes/groups/creator-poser-document-lifecycle.test.tsx
+apps/web/src/app/routes/groups/learn-route.test.tsx
 apps/web/src/app/service-worker
 apps/web/src/app/spatial-campus/campus-route-coverage.test.ts
 apps/web/src/app/studio-cross-origin-isolation.test.ts
@@ -600,6 +601,7 @@ apps/web/src/domains/creator/localization-sync-pro/__tests__/offline-sync-storag
 apps/web/src/domains/creator/mesh-surface/studio-mesh-surface-plan.test.ts
 apps/web/src/domains/creator/model3d-hand-customizer/model3d-hand-customizer.test.tsx
 apps/web/src/domains/creator/model3d-surface-paint/model3d-surface-paint.test.tsx
+apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.integration.test.ts
 apps/web/src/domains/creator/offline
 apps/web/src/domains/creator/page/studio-bg3d-retained-page-guard.test.ts
 apps/web/src/domains/creator/panel-detect/panel-canvas-geometry.test.ts
