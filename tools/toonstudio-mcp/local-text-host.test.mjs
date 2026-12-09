@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { mkdtemp, open, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -142,6 +142,36 @@ test("전송 후 오류·불완전 응답·과대 응답은 미확인으로 남�
     await createLocalTextHost(config).generate(input);
     assert.equal(calls, 1);
   }
+});
+
+test("부분 쓰기 실패를 반복해도 임시 파일이 쌓이지 않고 결과 저장만 복구한다", async (t) => {
+  let calls = 0;
+  const { host, directory, stateFile } = await setup(t, { fetchImpl: async () => { calls++; return Response.json(generated); } });
+  const probePath = join(directory, "handle-probe");
+  const probe = await open(probePath, "wx");
+  const prototype = Object.getPrototypeOf(probe);
+  await probe.close();
+  await rm(probePath);
+  const originalWrite = prototype.writeFile;
+  let writes = 0;
+  let outOfSpace = true;
+  t.mock.method(prototype, "writeFile", async function (value, ...args) {
+    if (++writes > 1 && outOfSpace) {
+      await originalWrite.call(this, String(value).slice(0, 64), ...args);
+      throw Object.assign(new Error("fixture disk full"), { code: "ENOSPC" });
+    }
+    return originalWrite.call(this, value, ...args);
+  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await host.generate(input);
+    assert.equal(result.execution.status, "completed");
+    assert.equal(result.persistence.status, "failed");
+    assert.equal((await readdir(stateFile + ".local-ai")).length, 1);
+  }
+  outOfSpace = false;
+  assert.equal((await host.generate(input)).persistence.status, "saved");
+  assert.equal(calls, 1);
+  assert.equal((await readdir(stateFile + ".local-ai")).length, 1);
 });
 
 test("인증 거절은 생성 실패로 보고하고 오류 본문의 비밀값을 반환하지 않는다", async (t) => {

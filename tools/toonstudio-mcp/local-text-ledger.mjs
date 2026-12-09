@@ -44,12 +44,16 @@ export function createLocalTextLedger(directory) {
       const serialized = JSON.stringify(next);
       if (Buffer.byteLength(serialized) > MAX_RECORD_BYTES) throw new Error("record-too-large");
       const temporary = path + "." + randomUUID();
-      const file = await open(temporary, "wx", 0o600);
-      try { await file.writeFile(serialized); await file.sync(); }
-      finally { await file.close(); }
-      try { await rename(temporary, path); }
+      let created = false;
+      try {
+        const file = await open(temporary, "wx", 0o600);
+        created = true;
+        try { await file.writeFile(serialized); await file.sync(); }
+        finally { await file.close(); }
+        await rename(temporary, path);
+      }
       catch (error) {
-        try { await unlink(temporary); }
+        try { if (created) await unlink(temporary); }
         catch (cleanupError) {
           if (cleanupError?.code !== "ENOENT") throw new AggregateError([error, cleanupError], "operation-record-write-failed", { cause: cleanupError });
         }
