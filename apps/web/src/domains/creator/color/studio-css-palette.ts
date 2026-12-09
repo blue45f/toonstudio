@@ -1,7 +1,7 @@
 import { MAX_COLORS_PER_PALETTE } from "../studio-palette-library";
 
 /**
- * CSS 팔레트 읽기.
+ * CSS 팔레트 읽기·단일 클래스 직렬화.
  * 클래스 규칙의 color 속성만 견본으로 본다. 클래스 규칙이 없으면 CSS 변수를 읽는다.
  */
 
@@ -296,4 +296,31 @@ export function readStudioCssPalette(text: string): StudioCssPaletteRead {
     name: "CSS 변수 팔레트", colors: variables, skipped,
     alphaDiscarded: variableAlphaDiscarded, fatal: false,
   };
+}
+
+/** `readStudioCssPalette`와 1:1 무손실 왕복되는 단일 클래스(`.스와치명 { color: #rrggbb; }`) CSS 문자열을 조립한다. */
+export function formatStudioCssClassPalette(
+  paletteName: string,
+  colors: ReadonlyArray<{ readonly hex: string; readonly name?: string }>,
+): string {
+  const used = new Set<string>();
+  const safeCommentTitle = paletteName.replace(/\*\//gu, "* /");
+  const lines = [`/* ${safeCommentTitle} — ToonStudio CSS Class Palette */`];
+  colors.forEach((color, index) => {
+    const base =
+      (color.name ?? "")
+        .normalize("NFC")
+        .replace(/[^\p{L}\p{N}_-]+/gu, "_")
+        .replace(/^_+|_+$/gu, "")
+        .slice(0, 240) || `색상-${index + 1}`;
+    let className = base;
+    let suffix = 2;
+    while (used.has(className)) {
+      className = `${base.slice(0, 232)}-${suffix++}`;
+    }
+    used.add(className);
+    lines.push(`.${className} {`, `  color: ${color.hex};`, "}");
+  });
+  lines.push("");
+  return lines.join("\n");
 }
