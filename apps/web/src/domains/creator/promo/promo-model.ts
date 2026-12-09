@@ -1,3 +1,4 @@
+import { parsePromoVoiceGeneration, type PromoVoiceGeneration } from "./promo-voice-generation";
 import { parsePromoMixer, parsePromoVoiceStudio, promoMixer as resolvePromoMixer } from "./promo-voice-studio-model";
 
 import type { PromoMixer, PromoVoiceStudio } from "./promo-voice-studio-model";
@@ -85,7 +86,7 @@ export interface PromoProject {
   style: PromoStyle;
   panels: PromoPanel[];
   audio: { src: string; volume: number } | null;
-  voiceover?: { src: string; volume: number; startSec: number; durationSec: number } | null;
+  voiceover?: { src: string; volume: number; startSec: number; durationSec: number; generation?: PromoVoiceGeneration } | null;
   voiceStudio?: PromoVoiceStudio;
   mixer?: PromoMixer;
   presentation?: {
@@ -382,7 +383,7 @@ function parsePromoExtras(
     if (value.voiceover === null) extras.voiceover = null;
     else {
       const voice = record(value.voiceover);
-      extras.voiceover = { src: promoDataUrl(voice.src, "audio"), volume: numberIn(voice.volume, 0, 1), startSec: numberIn(voice.startSec, 0, 59), durationSec: numberIn(voice.durationSec, 0.01, 180) };
+      extras.voiceover = { src: promoDataUrl(voice.src, "audio"), volume: numberIn(voice.volume, 0, 1), startSec: numberIn(voice.startSec, 0, 59), durationSec: numberIn(voice.durationSec, 0.01, 180), ...(voice.generation === undefined ? {} : { generation: parsePromoVoiceGeneration(voice.generation) }) };
     }
   }
   if (value.presentation !== undefined) {
@@ -446,6 +447,8 @@ export function promoVoiceGain(project: PromoProject, frame: number): number {
   const mix = resolvePromoMixer(project);
   const time = frame / PROMO_FPS;
   const end = Math.min(project.seconds, voice.startSec + voice.durationSec);
+  // 생성 음성은 원본의 첫·끝 발화를 감쇠하지 않고 검증된 구간 전체를 재생한다.
+  if (voice.generation) return time >= voice.startSec && time < end ? voice.volume * mix.masterVolume : 0;
   return voice.volume * mix.masterVolume * Math.max(
     0,
     Math.min(1, (time - voice.startSec) / 0.04, (end - time) / 0.08),

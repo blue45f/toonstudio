@@ -28,7 +28,10 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { StudioDetailSection } from "../components/StudioDetailSection";
 
-import { ScenarioProjectActions } from "./ScenarioProjectActions";
+import {
+  ScenarioProjectActions,
+  type AppliedSeasonScenarioEpisodePayload,
+} from "./ScenarioProjectActions";
 
 import {
   extractSeedFromComfyWorkflowJson,
@@ -521,6 +524,30 @@ function ScenarioWorkspace({
     );
   };
 
+  const handleApplySeasonBundleEpisode = (
+    payload: AppliedSeasonScenarioEpisodePayload,
+  ): void => {
+    commitGraph(payload.graph);
+    setRestoredProvenance({
+      projectId: payload.graph.projectId,
+      map: payload.cutProvenance,
+    });
+    setProjectTitle(payload.graph.title);
+    setGenre(payload.graph.genre);
+    setSynopsisInput(payload.graph.synopsis);
+    if (
+      payload.recommendedToneId &&
+      toneProfiles.some((tone) => tone.id === payload.recommendedToneId)
+    ) {
+      setSelectedToneId(payload.recommendedToneId);
+    }
+    setSelectedSceneNumber(payload.graph.scenes[0]?.sceneNumber ?? 1);
+    setActiveTab("conti");
+    setExpanded(true);
+    setLastMutation(null);
+    setStatusMessage(payload.statusKo);
+  };
+
   const handleSendToFreshIdeas = (): void => {
     const handoff = stageScenarioGraphToFreshIdeas(graph, currentImages);
     setStatusMessage(
@@ -592,6 +619,8 @@ function ScenarioWorkspace({
         onOpenProject={(id) => { void openSavedProject(id); }}
         onImportFreshIdeasSeed={(seed) => safely(() => handleImportFreshIdeasSeed(seed))}
         onSendToFreshIdeas={() => safely(handleSendToFreshIdeas)}
+        currentSnapshot={{ graph, cutProvenance: currentProvenance }}
+        onApplySeasonBundleEpisode={(payload) => safely(() => handleApplySeasonBundleEpisode(payload))}
       />
       {errorMessage ? (
         <p

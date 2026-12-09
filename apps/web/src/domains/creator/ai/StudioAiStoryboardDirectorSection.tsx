@@ -37,7 +37,8 @@ import {
 } from "./studio-ai-storyboard-director";
 import { PANEL_CARD_CLASS, TEXT_FIELD_CLASS } from "./studio-ai-super-suite-options";
 import { auditStoryboardStyleConsistency, blendArtistStyleModels, buildArtistStyleDnaProfile, BUILTIN_ARTIST_STYLE_PRESETS } from "./studio-artist-style-dna";
-import { browserStudioLoraJobStorage, listCompletedStudioStyleModels, loadStudioLoraJobs } from "./studio-lora-training";
+import { listCompletedStudioStyleModels } from "./studio-lora-training";
+import { useStudioLoraModelLibrary } from "./use-studio-lora-model-library";
 import { analyzeFreehandRoughSketchStrokes, ROUGH_SKETCH_STROKE_TEMPLATES } from "./studio-rough-sketch-analyzer";
 import { StudioAiSuiteInputNeeded, StudioCopyTextButton } from "./StudioAiSuperSuiteControls";
 import { StudioContiScrollSimulatorStrip } from "./StudioContiScrollSimulatorStrip";
@@ -72,12 +73,11 @@ export function StudioAiStoryboardDirectorSection({
     }
   }, []);
 
+  const loraJobs = useStudioLoraModelLibrary();
   const availableArtistStyles = useMemo<readonly StoryboardArtistStyleBinding[]>(() => {
-    const trained = listCompletedStudioStyleModels(
-      loadStudioLoraJobs(browserStudioLoraJobStorage()),
-    ).map((job) => bindLoraJobAsArtistStyle(job));
+    const trained = listCompletedStudioStyleModels(loraJobs).map((job) => bindLoraJobAsArtistStyle(job));
     return [...trained, ...BUILTIN_ARTIST_STYLE_PRESETS];
-  }, []);
+  }, [loraJobs]);
 
   const [selectedStyleModelId, setSelectedStyleModelId] = useState(availableArtistStyles[0]?.modelId ?? "");
   const [secondaryStyleModelId, setSecondaryStyleModelId] = useState("");

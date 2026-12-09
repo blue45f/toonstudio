@@ -3,18 +3,19 @@ from __future__ import annotations
 import importlib.util, json, os, shutil, subprocess, sys
 from pathlib import Path
 
-MODEL_IDS = {'wan':'Wan-AI/Wan2.1-I2V-14B-480P-Diffusers','triposr':'stabilityai/TripoSR','sdxl':'stabilityai/stable-diffusion-xl-base-1.0','controlnet':'diffusers/controlnet-canny-sdxl-1.0'}
+MODEL_IDS = {'wan':'Wan-AI/Wan2.1-I2V-14B-480P-Diffusers','triposr':'stabilityai/TripoSR','sdxl':'stabilityai/stable-diffusion-xl-base-1.0','controlnet':'diffusers/controlnet-canny-sdxl-1.0','ip-adapter':'h94/IP-Adapter'}
 def model_root():return Path(os.environ.get('CREATOR_MODEL_ROOT','/models')).resolve()
 def capabilities():
     root=model_root();triposr=Path(os.environ.get('CREATOR_TRIPOSR_CODE','/opt/TripoSR'))
     installed=lambda name:importlib.util.find_spec(name) is not None
     common=installed('torch') and installed('diffusers') and installed('transformers') and installed('accelerate')
     flags={
+        'storyboard-images':common and (root/'sdxl/model_index.json').is_file() and (root/'ip-adapter/sdxl_models/ip-adapter-plus_sdxl_vit-h.safetensors').is_file() and (root/'ip-adapter/models/image_encoder/config.json').is_file() and (root/'ip-adapter/models/image_encoder/model.safetensors').is_file(),
         'image-to-video':common and (root/'wan/model_index.json').is_file() and (root/'wan/image_encoder/config.json').is_file() and bool(shutil.which('ffmpeg')),
         'image-to-3d':all(installed(n) for n in ['torch','torchmcubes','omegaconf','einops','trimesh']) and (root/'dino/config.json').is_file() and (triposr/'tsr/system.py').is_file() and (root/'triposr/config.yaml').is_file() and (root/'triposr/model.ckpt').is_file(),
         'model-to-2d':common and installed('cv2') and (root/'sdxl/model_index.json').is_file() and (root/'controlnet/config.json').is_file() and bool(shutil.which(os.environ.get('CREATOR_BLENDER','blender'))),
     }
-    return {'enabled':os.environ.get('CREATOR_INFERENCE_ENABLED')=='1','engines':{mode:{'configured':bool(value),'model':{'image-to-video':'Wan2.1 I2V','image-to-3d':'TripoSR','model-to-2d':'Blender + SDXL ControlNet'}[mode],'validation':'GPU smoke test required; configuration is not an inference-quality guarantee'} for mode,value in flags.items()},'networkRequiredAfterSetup':False,'apiKeyExposedToClient':False}
+    return {'enabled':os.environ.get('CREATOR_INFERENCE_ENABLED')=='1','engines':{mode:{'configured':bool(value),'model':{'image-to-video':'Wan2.1 I2V','image-to-3d':'TripoSR','model-to-2d':'Blender + SDXL ControlNet','storyboard-images':'SDXL + IP-Adapter Plus'}[mode],'validation':'GPU smoke test required; configuration is not an inference-quality guarantee'} for mode,value in flags.items()},'networkRequiredAfterSetup':False,'apiKeyExposedToClient':False}
 
 def progress(directory,percent,stage):
     tmp=directory/'progress.tmp';tmp.write_text(json.dumps({'progress':int(percent),'stage':stage}));tmp.replace(directory/'progress.json')
@@ -129,7 +130,8 @@ def main():
     from contracts import validate_job, validate_glb
     original={key:value for key,value in request.items() if key!='inputs'};validate_job(original)
     if request['mode']=='model-to-2d':validate_glb(Path(request['inputs'][0]))
-    function={'image-to-video':video,'image-to-3d':mesh,'model-to-2d':illustration}[request['mode']]
+    from story_image_engine import storyboard_images
+    function={'storyboard-images':storyboard_images,'image-to-video':video,'image-to-3d':mesh,'model-to-2d':illustration}[request['mode']]
     artifacts=function(directory,request)
     metadata={'version':1,'mode':request['mode'],'seed':request['seed'],'modelIds':MODEL_IDS,'sourceAssets':request['assets'],'generated':True}
     manifest=model_root()/'manifest.json'

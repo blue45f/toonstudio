@@ -192,13 +192,13 @@
 }
 
 .plotr-spectrum-cta {
-  border-color: color-mix(in oklch, var(--plotr-spec-b) 62%, var(--color-accent));
+  border-color: var(--color-accent);
   background: linear-gradient(
     115deg,
-    color-mix(in oklch, var(--plotr-spec-a) 78%, var(--color-accent)),
-    color-mix(in oklch, var(--plotr-spec-b) 84%, var(--color-accent))
+    var(--color-accent),
+    color-mix(in oklch, var(--color-accent) 90%, var(--color-accent-2))
   );
-  color: oklch(0.99 0.005 260);
+  color: var(--color-on-accent);
 }
 
 .plotr-spectrum-cta:hover:not(:disabled) {

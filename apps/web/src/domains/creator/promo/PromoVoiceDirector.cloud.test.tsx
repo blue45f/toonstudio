@@ -8,6 +8,8 @@ import {
 } from "../creator-intelligence/studio-creator-intelligence-client";
 import { emptyPromoProject, type PromoProject } from "./promo-model";
 import { PromoVoiceDirector } from "./PromoVoiceDirector";
+import { promoCloudVoiceInputIdentity } from "./promo-cloud-voice-cache";
+import { buildPromoCloudVoiceRequest } from "./promo-cloud-voice-request";
 
 type PaidExecution = NonNullable<CreatorIntelligenceStatus["paidExecution"]>;
 
@@ -93,6 +95,27 @@ beforeEach(() => {
     configurable: true,
     value: { getDisplayMedia: vi.fn() },
   });
+});
+
+it("보관 원본 적용은 유료 실행과 로컬 음성 길이 추정에 막히지 않는다", async () => {
+  vi.spyOn(creatorIntelligenceClient, "status").mockResolvedValue(statusWith({ execution: { ...READY_EXECUTION, enabled: false, reason: "disabled" } }));
+  const project = voiceProject("This sentence is too long for the local speech estimate.", 0.5);
+  const request = buildPromoCloudVoiceRequest(project, "gemini");
+  const clip = request.clips[0];
+  if (!clip) throw new Error("대사가 필요해요.");
+  const onApply = vi.fn();
+  const onGenerateCloud = vi.fn();
+  render(<PromoVoiceDirector project={project} disabled={false} onChange={vi.fn()} onGenerate={vi.fn()} onGenerateCloud={onGenerateCloud} cloudRecovery={{
+    originals: [{ inputIdentity: promoCloudVoiceInputIdentity("gemini", clip), provider: "gemini", audioBase64: "AQID", mimeType: "audio/wav", durationSec: 0.4 }],
+    onApply, onClear: vi.fn(),
+  }} />);
+  await screen.findByText(/클라우드 음성 생성이 꺼져 있어요/u);
+  expect(cloudButtons().gemini.disabled).toBe(true);
+  const apply = screen.getByRole<HTMLButtonElement>("button", { name: "Gemini 보관한 음성 적용" });
+  expect(apply.disabled).toBe(false);
+  fireEvent.click(apply);
+  expect(onApply).toHaveBeenCalledExactlyOnceWith(request);
+  expect(onGenerateCloud).not.toHaveBeenCalled();
 });
 
 afterEach(() => {

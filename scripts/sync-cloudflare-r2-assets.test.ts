@@ -22,6 +22,7 @@ import {
   createRequestPacer,
   discoverR2LargeAssets,
   fileMd5,
+  listR2Objects,
   normalizeEtag,
   planR2Uploads,
   r2ObjectPutRequest,
@@ -58,6 +59,90 @@ afterEach(() => {
     const directory = temporaryDirectories.pop();
     if (directory) rmSync(directory, { recursive: true, force: true });
   }
+});
+
+describe("R2 업로드 전 저장 예산과 목록 완전성", () => {
+  it("현재 배포에 없는 예전 객체까지 합산하여 명시한 상한에 도달하는 PUT을 차단한다", async () => {
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "a".repeat(32));
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "budget-fixture");
+    const dist = temporaryDist();
+    smallFile(join(dist, "vrm/new.vrm"), "new");
+    const methods: string[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      methods.push(init.method ?? "GET");
+      return Response.json({ success: true, result: [{ key: "vrm/previous.vrm", size: 98, etag: "a".repeat(32) }] });
+    });
+    await expect(syncCloudflareR2Assets("production", dist, false, { maxStorageBytes: 100, hashCachePath: null }))
+      .rejects.toThrow("저장 예산");
+    expect(methods).toEqual(["GET"]);
+  });
+
+  it("상한을 넘은 버킷도 새 증가분이 없는 축소 업로드는 허용한다", async () => {
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "a".repeat(32));
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "budget-fixture");
+    const dist = temporaryDist();
+    smallFile(join(dist, "vrm/shrink.vrm"), "new");
+    const methods: string[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      methods.push(init.method ?? "GET");
+      return init.method === "PUT" ? new Response(null, { status: 200 })
+        : Response.json({ success: true, result: [{ key: "vrm/shrink.vrm", size: 150, etag: "a".repeat(32) }] });
+    });
+    await expect(syncCloudflareR2Assets("production", dist, false, { maxStorageBytes: 100, hashCachePath: null }))
+      .resolves.toHaveLength(1);
+    expect(methods).toEqual(["GET", "PUT"]);
+  });
+
+  it("상한을 명시하지 않으면 경고만 표시하고 기존 업로드를 유지한다", async () => {
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "a".repeat(32));
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "budget-fixture");
+    const dist = temporaryDist();
+    smallFile(join(dist, "vrm/new.vrm"), "new");
+    const methods: string[] = [];
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      methods.push(init.method ?? "GET");
+      return init.method === "PUT" ? new Response(null, { status: 200 })
+        : Response.json({ success: true, result: [{ key: "vrm/previous.vrm", size: 9_200_000_000, etag: "a".repeat(32) }] });
+    });
+    await syncCloudflareR2Assets("production", dist, false, { hashCachePath: null });
+    expect(methods).toEqual(["GET", "PUT"]);
+    expect(warning).toHaveBeenCalledWith(expect.stringContaining("R2 저장량 경고"));
+  });
+
+  it("다음 페이지를 모두 합산하고 반복 cursor와 페이지 간 중복 객체를 거부한다", async () => {
+    let page = 0;
+    vi.stubGlobal("fetch", async () => Response.json({ success: true,
+      result: [{ key: `vrm/item-${++page}.vrm`, size: "4", etag: "a".repeat(32) }],
+      result_info: page === 1 ? { is_truncated: true, cursor: "page-2" } : { is_truncated: false },
+    }));
+    expect((await listR2Objects("a".repeat(32), "fixture")).size).toBe(2);
+    vi.stubGlobal("fetch", async () => Response.json({ success: true,
+      result: [{ key: `vrm/item-${++page}.vrm`, size: 4, etag: "a".repeat(32) }],
+      result_info: { is_truncated: true, cursor: "repeated" },
+    }));
+    await expect(listR2Objects("a".repeat(32), "fixture")).rejects.toThrow("cursor가 반복");
+    page = 0;
+    vi.stubGlobal("fetch", async () => Response.json({ success: true,
+      result: [{ key: "vrm/duplicate.vrm", size: 4, etag: "a".repeat(32) }],
+      result_info: ++page === 1 ? { is_truncated: true, cursor: "next" } : { is_truncated: false },
+    }));
+    await expect(listR2Objects("a".repeat(32), "fixture")).rejects.toThrow("중복 객체 키");
+  });
+
+  it("완료 여부가 불명확한 목록은 업로드 전에 중단한다", async () => {
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "a".repeat(32));
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "budget-fixture");
+    const dist = temporaryDist();
+    smallFile(join(dist, "vrm/new.vrm"), "new");
+    const methods: string[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      methods.push(init.method ?? "GET");
+      return Response.json({ success: true, result: [], result_info: { is_truncated: true } });
+    });
+    await expect(syncCloudflareR2Assets("production", dist, false, { hashCachePath: null })).rejects.toThrow("cursor가 누락");
+    expect(methods).toEqual(["GET"]);
+  });
 });
 
 describe("Cloudflare R2 large asset synchronization", () => {

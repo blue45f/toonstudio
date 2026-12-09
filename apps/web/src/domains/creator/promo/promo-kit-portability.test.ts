@@ -6,16 +6,17 @@ import { describe, expect, it } from "vitest";
 import canvasSource from "./promo-canvas.ts?raw";
 import { emptyPromoProject, localPromoPlan, parsePromoProject, promoFrameCount, promoMaxPanels, promoShotList, promoSrt, promoTimeline } from "./promo-model";
 import modelSource from "./promo-model.ts?raw";
+import voiceGenerationModelSource from "./promo-voice-generation.ts?raw";
 import voiceStudioModelSource from "./promo-voice-studio-model.ts?raw";
 
 import type { PromoPanel, PromoProject, PromoSeconds } from "./promo-model";
 
 /*
- * Remotion 킷은 promo-model·promo-canvas·promo-voice-studio-model 세 파일의 "원문"만 싣는다(promo-downloads.ts).
+ * Remotion 킷은 promo-model·promo-canvas·promo-voice-studio-model·promo-voice-generation 원문을 싣는다(promo-downloads.ts).
  * 모델에 상수나 규칙을 더할 때 킷에 실리지 않는 파일을 가져오면, 앱 미리보기는 되는데 킷 렌더만 깨진다.
- * 그래서 세 파일이 서로만 가져오는지, 그리고 실린 원문 그대로 실행해도 편집기와 같은 타임라인을 계산하는지 확인한다.
+ * 그래서 실린 파일이 서로만 가져오는지, 그리고 원문 그대로 실행해도 편집기와 같은 타임라인을 계산하는지 확인한다.
  */
-const SHIPPED = ["./promo-model", "./promo-canvas", "./promo-voice-studio-model"];
+const SHIPPED = ["./promo-model", "./promo-canvas", "./promo-voice-studio-model", "./promo-voice-generation"];
 
 function importSpecifiers(source: string): string[] {
   const specifiers: string[] = [];
@@ -44,16 +45,18 @@ function project(count: number, seconds: PromoSeconds): PromoProject {
 }
 
 describe("Remotion 킷 이식성", () => {
-  it("킷에 실리는 세 원문은 서로만 가져온다", () => {
-    for (const [name, source] of [["promo-model", modelSource], ["promo-canvas", canvasSource], ["promo-voice-studio-model", voiceStudioModelSource]] as const) {
+  it("킷에 실리는 원문은 서로만 가져온다", () => {
+    for (const [name, source] of [["promo-model", modelSource], ["promo-canvas", canvasSource], ["promo-voice-studio-model", voiceStudioModelSource], ["promo-voice-generation", voiceGenerationModelSource]] as const) {
       for (const specifier of importSpecifiers(source)) expect(SHIPPED, `${name}이 가져온 ${specifier}`).toContain(specifier);
     }
     expect(importSpecifiers(modelSource)).toContain("./promo-voice-studio-model");
+    expect(importSpecifiers(modelSource)).toContain("./promo-voice-generation");
   });
 
   it("실린 원문 그대로 실행해도 편집기와 같은 길이·컷 상한·타임라인을 계산한다", () => {
     const voiceStudio = load(voiceStudioModelSource, "promo-voice-studio-model", {});
-    const kit = load(modelSource, "promo-model", { "./promo-voice-studio-model": voiceStudio }) as {
+    const generation = load(voiceGenerationModelSource, "promo-voice-generation", {});
+    const kit = load(modelSource, "promo-model", { "./promo-voice-studio-model": voiceStudio, "./promo-voice-generation": generation }) as {
       promoTimeline: typeof promoTimeline; promoFrameCount: typeof promoFrameCount; promoMaxPanels: typeof promoMaxPanels;
       parsePromoProject: typeof parsePromoProject; promoSrt: typeof promoSrt; promoShotList: typeof promoShotList; localPromoPlan: typeof localPromoPlan;
     };
@@ -72,7 +75,8 @@ describe("Remotion 킷 이식성", () => {
 
   it("킷의 캔버스 원문도 가져온 모델 위에서 바로 평가된다", () => {
     const voiceStudio = load(voiceStudioModelSource, "promo-voice-studio-model", {});
-    const model = load(modelSource, "promo-model", { "./promo-voice-studio-model": voiceStudio });
+    const generation = load(voiceGenerationModelSource, "promo-voice-generation", {});
+    const model = load(modelSource, "promo-model", { "./promo-voice-studio-model": voiceStudio, "./promo-voice-generation": generation });
     const canvas = load(canvasSource, "promo-canvas", { "./promo-model": model }) as { drawPromoFrame: unknown; loadPromoImages: unknown };
     expect(typeof canvas.drawPromoFrame).toBe("function");
     expect(typeof canvas.loadPromoImages).toBe("function");

@@ -4,6 +4,7 @@ import type { CutProvenanceSummary, MotionEpisode } from "./motion-webtoon-model
 
 export type EpisodeProvenanceIssueCode =
   | "checkpoint-drift"
+  | "baseline-checkpoint-mismatch"
   | "unanchored-character-cut"
   | "missing-provenance"
   | "rights-review-needed";
@@ -13,7 +14,9 @@ export interface EpisodeProvenanceIssue {
   readonly severity: "warn";
   readonly cutIndices: readonly number[];
   readonly titleKo: string;
+  readonly titleEn?: string;
   readonly detailKo: string;
+  readonly detailEn?: string;
 }
 
 export interface EpisodeProvenanceRightsReport {
@@ -32,6 +35,29 @@ export interface EpisodeRightsBomCutRecord {
   readonly dialogueCount: number;
   readonly balloonSafeZoneLayout: string;
   readonly provenance: CutProvenanceSummary | null;
+}
+
+export type SeasonProvenanceIssueCode =
+  | "cross-episode-checkpoint-drift"
+  | "cross-episode-character-unlock"
+  | "episode-provenance-gap";
+
+export interface SeasonProvenanceIssue {
+  readonly code: SeasonProvenanceIssueCode;
+  readonly episodeIds: readonly string[];
+  readonly titleKo: string;
+  readonly detailKo: string;
+}
+
+export interface SeasonProvenanceConsistencyReport {
+  readonly episodeCount: number;
+  readonly totalCutCount: number;
+  readonly lockedCutCount: number;
+  readonly seasonScore: number;
+  readonly uniqueCheckpoints: readonly string[];
+  readonly readyForSeasonCommercialDelivery: boolean;
+  readonly episodeReports: Readonly<Record<string, EpisodeProvenanceRightsReport>>;
+  readonly issues: readonly SeasonProvenanceIssue[];
 }
 
 function isRasterGeneratedImageUrl(imageUrl: string): boolean {
@@ -89,9 +115,31 @@ export function auditEpisodeProvenanceAndRights(
     });
   }
 
+  const baselineCkpt = episode.baselineProvenance?.checkpointName.trim();
+  if (baselineCkpt) {
+    const mismatched = episode.cuts
+      .map((cut, idx) => {
+        const ckpt = cut.provenance?.checkpointName.trim();
+        return ckpt && ckpt !== baselineCkpt ? idx : -1;
+      })
+      .filter((idx) => idx >= 0);
+    if (mismatched.length > 0) {
+      penalty += 18;
+      issues.push({
+        code: "baseline-checkpoint-mismatch",
+        severity: "warn",
+        cutIndices: mismatched,
+        titleKo: `시즌 기준 체크포인트 이탈 (${mismatched.length}컷)`,
+        detailKo: `시즌 잠금 모델(${baselineCkpt})과 다른 체크포인트가 컷 ${mismatched.map((i) => i + 1).join(", ")}번에 사용됐어요.`,
+      });
+    }
+  }
+
   const usesCharacterLock =
     templates.has("ipadapter-faceid") ||
-    templates.has("controlnet-ipadapter-hybrid");
+    templates.has("controlnet-ipadapter-hybrid") ||
+    episode.baselineProvenance?.templateId === "ipadapter-faceid" ||
+    episode.baselineProvenance?.templateId === "controlnet-ipadapter-hybrid";
   if (usesCharacterLock) {
     const unanchored = episode.cuts
       .map((cut, idx) =>
@@ -112,7 +160,7 @@ export function auditEpisodeProvenanceAndRights(
     }
   }
 
-  if (lockedCutCount > 0) {
+  if (lockedCutCount > 0 || Boolean(episode.baselineProvenance)) {
     const missing = episode.cuts
       .map((cut, idx) =>
         !cut.provenance && isRasterGeneratedImageUrl(cut.imageUrl) ? idx : -1,
@@ -157,6 +205,100 @@ export function auditEpisodeProvenanceAndRights(
   };
 }
 
+/** 다회차 시즌 전체의 체크포인트 일관성·얼굴 잠금 계승·상업 권리 무결성을 교차 감사한다. */
+export function auditSeasonProvenanceConsistency(
+  episodes: readonly MotionEpisode[],
+): SeasonProvenanceConsistencyReport {
+  const episodeReports: Record<string, EpisodeProvenanceRightsReport> = {};
+  const seasonCheckpoints = new Set<string>();
+  const episodesWithCharLock: string[] = [];
+  const episodesWithUnanchoredDialogue: string[] = [];
+  const episodesWithGaps: string[] = [];
+  let totalCutCount = 0;
+  let lockedCutCount = 0;
+
+  for (const ep of episodes) {
+    const rep = auditEpisodeProvenanceAndRights(ep);
+    episodeReports[ep.id] = rep;
+    totalCutCount += rep.totalCutCount;
+    lockedCutCount += rep.lockedCutCount;
+    for (const ckpt of rep.uniqueCheckpoints) {
+      seasonCheckpoints.add(ckpt);
+    }
+    if (ep.baselineProvenance?.checkpointName.trim()) {
+      seasonCheckpoints.add(ep.baselineProvenance.checkpointName.trim());
+    }
+    if (
+      rep.uniqueTemplates.includes("ipadapter-faceid") ||
+      rep.uniqueTemplates.includes("controlnet-ipadapter-hybrid")
+    ) {
+      episodesWithCharLock.push(ep.id);
+    }
+    const hasSdxlDialogue = ep.cuts.some(
+      (cut) =>
+        cut.dialogues.length > 0 && cut.provenance?.templateId === "sdxl-base",
+    );
+    if (hasSdxlDialogue) {
+      episodesWithUnanchoredDialogue.push(ep.id);
+    }
+    if (!rep.readyForCommercialDelivery) {
+      episodesWithGaps.push(ep.id);
+    }
+  }
+
+  const uniqueCheckpoints = [...seasonCheckpoints].sort((a, b) =>
+    a.localeCompare(b, "en"),
+  );
+  const issues: SeasonProvenanceIssue[] = [];
+  let penalty = 0;
+
+  if (uniqueCheckpoints.length > 1) {
+    penalty += 24;
+    issues.push({
+      code: "cross-episode-checkpoint-drift",
+      episodeIds: episodes.map((e) => e.id),
+      titleKo: `시즌 회차 간 체크포인트 모델 불일치 (${uniqueCheckpoints.length}종)`,
+      detailKo: `시즌 전체에서 ${uniqueCheckpoints.join(", ")} 모델이 혼용돼 회차 간 작화 톤이 달라질 수 있어요.`,
+    });
+  }
+
+  if (
+    episodesWithCharLock.length > 0 &&
+    episodesWithUnanchoredDialogue.length > 0
+  ) {
+    penalty += 16;
+    issues.push({
+      code: "cross-episode-character-unlock",
+      episodeIds: episodesWithUnanchoredDialogue,
+      titleKo: `시즌 후속 회차 인물 잠금 누락 (${episodesWithUnanchoredDialogue.length}개 회차)`,
+      detailKo:
+        "선행 회차에서 쓰던 FaceID·복합 잠금이 일부 회차 대사 컷에서 기본 SDXL로 풀려 있어요.",
+    });
+  }
+
+  if (episodesWithGaps.length > 0) {
+    penalty += Math.min(30, episodesWithGaps.length * 10);
+    issues.push({
+      code: "episode-provenance-gap",
+      episodeIds: episodesWithGaps,
+      titleKo: `개별 회차 권리·레시피 점검 필요 (${episodesWithGaps.length}개 회차)`,
+      detailKo:
+        "레시피 누락 또는 상업 권리 미확인 컷이 포함된 회차가 있어요.",
+    });
+  }
+
+  return {
+    episodeCount: episodes.length,
+    totalCutCount,
+    lockedCutCount,
+    seasonScore: Math.max(35, 100 - penalty),
+    uniqueCheckpoints,
+    readyForSeasonCommercialDelivery: issues.length === 0,
+    episodeReports,
+    issues,
+  };
+}
+
 export function serializeEpisodeRightsBomJson(
   episode: MotionEpisode,
   report = auditEpisodeProvenanceAndRights(episode),
@@ -186,6 +328,7 @@ export function serializeEpisodeRightsBomJson(
       exportedAtIso,
       episodeId: episode.id,
       titleKo: episode.titleKo,
+      baselineProvenance: episode.baselineProvenance ?? null,
       totalCutCount: report.totalCutCount,
       lockedCutCount: report.lockedCutCount,
       provenanceScore: report.provenanceScore,
@@ -194,6 +337,45 @@ export function serializeEpisodeRightsBomJson(
       uniqueTemplates: report.uniqueTemplates,
       issues: report.issues,
       cuts,
+      integrityDigest,
+    },
+    null,
+    2,
+  );
+}
+
+export function serializeSeasonRightsBomJson(
+  episodes: readonly MotionEpisode[],
+  seasonReport = auditSeasonProvenanceConsistency(episodes),
+  exportedAtIso = new Date().toISOString(),
+): string {
+  const canonical = episodes
+    .map(
+      (ep) =>
+        `${ep.id}:${ep.cuts.length}:${seasonReport.episodeReports[ep.id]?.provenanceScore ?? 100}`,
+    )
+    .join("|");
+  const digestPayload = `season::${seasonReport.seasonScore}::${canonical}`;
+  const integrityDigest = `${fnv1aHex(digestPayload, 0x811c9dc5)}${fnv1aHex(digestPayload, 0x9e3779b9)}`;
+
+  return JSON.stringify(
+    {
+      schema: "toonstudio.season-provenance-rights-bom/1",
+      exportedAtIso,
+      episodeCount: seasonReport.episodeCount,
+      totalCutCount: seasonReport.totalCutCount,
+      lockedCutCount: seasonReport.lockedCutCount,
+      seasonScore: seasonReport.seasonScore,
+      readyForSeasonCommercialDelivery:
+        seasonReport.readyForSeasonCommercialDelivery,
+      uniqueCheckpoints: seasonReport.uniqueCheckpoints,
+      issues: seasonReport.issues,
+      episodes: episodes.map((ep) => ({
+        episodeId: ep.id,
+        titleKo: ep.titleKo,
+        baselineProvenance: ep.baselineProvenance ?? null,
+        report: seasonReport.episodeReports[ep.id],
+      })),
       integrityDigest,
     },
     null,

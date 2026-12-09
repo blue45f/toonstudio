@@ -15,6 +15,9 @@
 직접 제공하고, 최소 Worker gateway는 API·Socket.IO·OG crawler 경로만 검토된 Core API origin으로
 전달합니다. 동적 원장은 onpod PostgreSQL `toonstudio-db`, Core API는 onpod `toonstudio-api`입니다.
 Cloudflare Durable Objects는 Studio의 임시 실시간 상태를, R2는 대형 공개 에셋을 담당합니다.
+
+R2의 저장 등급·무료 할당·2027년 요율 변경과 읽기 전용 점검, 업로드 전 용량 경고·선택적 예산 검사는
+[R2 에셋 저장 비용 관리](docs/operations/r2-storage-cost-management.md)를 따릅니다.
 Upstash·B2·Supabase 연동 설정이 저장소에 있다는 사실만으로 해당 서비스가 운영 중임을 뜻하지 않습니다.
 Supabase 저장소는 컷오버 기록에서 비활성(`SUPABASE_OBJECT_STORAGE_ENABLED=false`)이며 Neon은 삭제됐습니다.
 현재 연결 경로와 구성요소별 상태·롤백은 [인프라 지도](docs/operations/infrastructure-map.md)를 따릅니다.

@@ -1,29 +1,5 @@
 /**
- * StudioRulersPanel.tsx
- *
- * 자(rulers) + 대칭 그리기 설정 패널.
- *
- * UX 목표: 10초 안에 목적 이해 — "자를 올려놓고 그리면 선이 자에 착 달라붙어요".
- * - 자 종류 카드 4종 (직선/곡선/동심원/퍼스펙티브) + SVG 미니 프리뷰
- * - 올려놓은 자 목록: 표시/숨기기, 스냅 on/off, 자별 색상
- * - 원근 가이드: 1/2/3점 투시 토글 + 그리기 스냅 (studio-perspective-guide).
- *   켜면 소실점 격자 세그먼트를 onPerspectiveGuideChange 로 내보내고,
- *   호스트는 그 세그먼트를 캔버스에 그리고 studio-perspective-pen-snap 으로
- *   펜 입력을 스냅한다. 꺼져 있으면 이 섹션은 접혀 있고 어떤 콜백도
- *   나가지 않아 기존 동작과 완전히 동일하다(기본값 꺼짐).
- * - 원근 가이드 확장: 장면 프리셋 6종(복도·실내 코너·거리·넓은 광장·
- *   고층 올려보기·내려보기), 격자 밀도 4단계, 피쉬아이 곡선 표시,
- *   보조 격자(동심원·방사). 전부 켠 상태에서만 나타나고, 기본값
- *   (프리셋 없음·보통 밀도·직선·보조 없음)은 종전 상태와 동일하다.
- *   상태에는 presetId/gridDensity/displayMode/auxiliaryKind 가 함께
- *   나가므로 호스트가 실제 캔버스 크기로 다시 만들 때도 같은 옵션을
- *   buildPerspectiveGuideSegments 에 넘기면 된다.
- * - 대칭 그리기: 모드(수직/수평/4방향/방사형) + 축·각도·분할 수 조절
- *
- * 접근성: 정적 SVG 프리뷰(role="img" + aria-label), 토글은 aria-pressed,
- * 슬라이더는 label 연결. 애니메이션이 전혀 없어 reduced-motion 대응은
- * 구조적으로 만족한다. 390px 너비 대응: 고정 너비 없음, 2열 카드 그리드.
- * 다크/라이트는 디자인 토큰(bg-card/text-fg/border-line/bg-canvas)으로 대응.
+ * StudioRulersPanel.tsx — 자(rulers) + 원근 가이드 + 대칭 그리기 설정 패널.
  */
 
 import type { StudioPerspectiveGuideState } from "./studio-perspective-guide-state";
@@ -37,6 +13,7 @@ import type { ReactElement } from "react";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
+import { RulerPreview, SliderRow } from "./StudioRulersPanelPrimitives";
 import {
   STUDIO_RULERS_MAX_PER_CANVAS,
   createStudioConcentricRuler,
@@ -72,7 +49,6 @@ import {
 
 const SCOPE = "studioRulersPanel";
 
-/** 패널이 가정하는 캔버스 좌표 공간 (슬라이더 범위 기준). */
 const CANVAS_W = 320;
 const CANVAS_H = 240;
 
@@ -95,15 +71,6 @@ const KIND_CARD_META: ReadonlyArray<{
   { kind: "perspective", Icon: Pyramid },
 ] as const;
 
-/**
- * 원근 가이드 상태 — 패널이 호스트에 내보내는 배선 계약.
- * enabled=false 이면 segments는 항상 빈 배열이고, 호스트는 오버레이를
- * 그리지 않으며 펜 스냅 세션도 열지 않는다(기존 동작과 동일).
- * segments는 패널 좌표 공간(기본 320×240)으로 자른 격자이며, 호스트가
- * 실제 캔버스 크기로 다시 만들려면 guide + buildPerspectiveGuideSegments
- * (studio-perspective-guide)에 gridDensity/displayMode/auxiliaryKind
- * 옵션을 함께 넘기면 된다.
- */
 export type { StudioPerspectiveGuideState } from "./studio-perspective-guide-state";
 
 export interface StudioRulersPanelProps {
@@ -111,21 +78,13 @@ export interface StudioRulersPanelProps {
   readonly initialSymmetry?: Partial<StudioSymmetrySettings>;
   readonly onRulersChange?: (rulers: StudioRuler[]) => void;
   readonly onSymmetryChange?: (settings: StudioSymmetrySettings) => void;
-  /** 원근 가이드 초기 켜짐 여부. 기본 false — 기존 렌더와 동일. */
   readonly initialPerspectiveGuideEnabled?: boolean;
-  /** 원근 가이드 초기 투시 종류. 기본 "two-point". */
   readonly initialPerspectiveKind?: PerspectiveKind;
-  /** 원근 가이드 초기 상태 전체(프리셋·종류보다 우선). */
   readonly initialPerspectiveGuide?: PerspectiveGuide;
-  /** 원근 가이드 초기 장면 프리셋(초기 상태 전체보다 낮고 종류보다 높다). */
   readonly initialPerspectivePresetId?: PerspectiveScenePresetId;
-  /** 원근 가이드 초기 격자 밀도. 기본 "standard". */
   readonly initialPerspectiveGridDensity?: PerspectiveGridDensity;
-  /** 원근 가이드 초기 표시 모드. 기본 "linear". */
   readonly initialPerspectiveDisplayMode?: PerspectiveGuideDisplayMode;
-  /** 원근 가이드 초기 보조 격자. 기본 "none". */
   readonly initialPerspectiveAuxiliaryKind?: PerspectiveAuxiliaryGuideKind;
-  /** 원근 가이드 격자를 만들 캔버스 크기. 기본 320×240(패널 좌표 공간). */
   readonly perspectiveCanvasSize?: {
     readonly width: number;
     readonly height: number;
@@ -133,141 +92,10 @@ export interface StudioRulersPanelProps {
   readonly onPerspectiveGuideChange?: (
     state: StudioPerspectiveGuideState,
   ) => void;
-  /**
-   * 원근 가이드 섹션만 렌더한다(인스펙터 자 섹션 마운트용). 자 목록·대칭은
-   * 인스펙터의 전용 섹션이 이미 실연결로 제공하므로 중복 렌더를 막는다.
-   * 기본 false — 기존 전체 패널 렌더와 동일.
-   */
+  readonly onStagePerspectiveGuideToAi?: (
+    state: StudioPerspectiveGuideState,
+  ) => void;
   readonly perspectiveOnly?: boolean;
-}
-
-function RulerPreview({
-  kind,
-  color,
-  label,
-}: {
-  readonly kind: StudioRulerKind;
-  readonly color: string;
-  readonly label: string;
-}): ReactElement {
-  return (
-    <svg
-      viewBox="0 0 96 64"
-      role="img"
-      aria-label={label}
-      className="h-16 w-full rounded-lg bg-canvas text-fg-3"
-    >
-      {kind === "line" && (
-        <>
-          <line x1="12" y1="50" x2="84" y2="14" stroke={color} strokeWidth="5" strokeLinecap="round" />
-          <path
-            d="M18 38 Q48 42 78 22"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeDasharray="6 5"
-            strokeLinecap="round"
-            opacity="0.6"
-          />
-        </>
-      )}
-      {kind === "curve" && (
-        <>
-          <path
-            d="M10 52 C30 10 66 56 86 14"
-            fill="none"
-            stroke={color}
-            strokeWidth="4"
-            strokeLinecap="round"
-          />
-          <path
-            d="M14 44 C34 30 60 46 80 30"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeDasharray="6 5"
-            strokeLinecap="round"
-            opacity="0.6"
-          />
-        </>
-      )}
-      {kind === "concentric" && (
-        <>
-          <circle cx="48" cy="32" r="9" fill="none" stroke={color} strokeWidth="3" />
-          <circle cx="48" cy="32" r="17" fill="none" stroke={color} strokeWidth="3" opacity="0.7" />
-          <circle cx="48" cy="32" r="25" fill="none" stroke={color} strokeWidth="3" opacity="0.45" />
-          <path
-            d="M48 7 A25 25 0 0 1 70 18"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeDasharray="6 5"
-            strokeLinecap="round"
-            opacity="0.6"
-          />
-        </>
-      )}
-      {kind === "perspective" && (
-        <>
-          <line x1="12" y1="12" x2="86" y2="10" stroke={color} strokeWidth="1.5" opacity="0.8" />
-          <line x1="12" y1="12" x2="86" y2="32" stroke={color} strokeWidth="1.5" opacity="0.8" />
-          <line x1="12" y1="12" x2="86" y2="54" stroke={color} strokeWidth="1.5" opacity="0.8" />
-          <line x1="84" y1="52" x2="10" y2="26" stroke={color} strokeWidth="1.5" opacity="0.8" />
-          <line x1="84" y1="52" x2="10" y2="46" stroke={color} strokeWidth="1.5" opacity="0.8" />
-          <circle cx="12" cy="12" r="3.5" fill={color} />
-          <circle cx="84" cy="52" r="3.5" fill={color} />
-          <line
-            x1="30" y1="18" x2="72" y2="26"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeDasharray="6 5"
-            strokeLinecap="round"
-            opacity="0.6"
-          />
-        </>
-      )}
-    </svg>
-  );
-}
-
-function SliderRow({
-  label,
-  value,
-  min,
-  max,
-  step = 1,
-  unit,
-  onChange,
-}: {
-  readonly label: string;
-  readonly value: number;
-  readonly min: number;
-  readonly max: number;
-  readonly step?: number;
-  readonly unit: string;
-  readonly onChange: (value: number) => void;
-}): ReactElement {
-  return (
-    <label className="block">
-      <span className="flex items-baseline justify-between text-xs text-fg-2">
-        <span>{label}</span>
-        <span className="font-semibold tabular-nums text-fg">
-          {value}
-          {unit}
-        </span>
-      </span>
-      <input
-        type="range"
-        aria-label={label}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
-        className="mt-1 w-full accent-[#4f9cf9]"
-      />
-    </label>
-  );
 }
 
 export function StudioRulersPanel({
@@ -284,6 +112,7 @@ export function StudioRulersPanel({
   initialPerspectiveAuxiliaryKind = "none",
   perspectiveCanvasSize,
   onPerspectiveGuideChange,
+  onStagePerspectiveGuideToAi,
   perspectiveOnly = false,
 }: StudioRulersPanelProps): ReactElement {
   const tx = (ko: string, en: string): string =>
@@ -295,7 +124,6 @@ export function StudioRulersPanel({
   );
   const idCounter = useRef(0);
 
-  /* ---------------- 원근 가이드 (본 배선) ---------------- */
   const perspectiveCanvas = perspectiveCanvasSize ?? {
     width: CANVAS_W,
     height: CANVAS_H,
@@ -394,7 +222,6 @@ export function StudioRulersPanel({
     emitPerspectiveFull(enabled, snapEnabled, guide, currentPerspectiveExtras());
   };
 
-  /** 장면 프리셋 적용 — 소실점/수평선 배치를 한 번에 바꾼다. */
   const applyPerspectivePreset = (presetId: PerspectiveScenePresetId): void => {
     const guide = createPerspectiveGuideFromScenePreset(
       presetId,
@@ -407,7 +234,6 @@ export function StudioRulersPanel({
     });
   };
 
-  /** 1/2/3점 수동 선택 — 프리셋 적용 표시는 해제된다. */
   const applyPerspectiveKind = (kind: PerspectiveKind): void => {
     emitPerspectiveFull(
       true,
@@ -563,7 +389,6 @@ export function StudioRulersPanel({
         )}
       </p>
 
-      {/* 자 종류 카드 */}
       <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label={tx("자 종류", "Ruler types")}>
         {KIND_CARD_META.map(({ kind, Icon }) => (
           <button
@@ -601,7 +426,6 @@ export function StudioRulersPanel({
         </p>
       )}
 
-      {/* 올려놓은 자 목록 */}
       <h3 className="mt-4 text-xs font-bold text-fg-2">{tx("올려놓은 자", "Rulers on canvas")}</h3>
       {rulers.length === 0 ? (
         <p className="mt-1.5 rounded-xl border border-dashed border-line p-3 text-center text-xs leading-5 text-fg-3">
@@ -685,7 +509,6 @@ export function StudioRulersPanel({
       )}
       </>)}
 
-      {/* 원근 가이드 */}
       <div className="mt-4 flex items-center justify-between gap-2">
         <h3 className="text-xs font-bold text-fg-2">
           {tx("원근 가이드", "Perspective guide")}
@@ -949,6 +772,18 @@ export function StudioRulersPanel({
                 />
               ))}
           </svg>
+          {onStagePerspectiveGuideToAi && (
+            <button
+              type="button"
+              onClick={() => onStagePerspectiveGuideToAi(perspectiveState)}
+              className="w-full rounded-lg border border-[#4f9cf9] bg-[#4f9cf9]/10 px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-[#4f9cf9]/20"
+            >
+              {tx(
+                "ComfyUI 구도 가이드로 올리기",
+                "Stage as ComfyUI structure guide",
+              )}
+            </button>
+          )}
           <p className="text-xs leading-4 text-fg-3">
             {tx(
               "격자는 캔버스에 그대로 표시되고, 그리기 스냅을 켜면 펜 선이 소실점 방향으로 정렬돼요",
@@ -959,7 +794,6 @@ export function StudioRulersPanel({
       )}
 
       {!perspectiveOnly && (<>
-      {/* 대칭 그리기 */}
       <h3 className="mt-4 text-xs font-bold text-fg-2">{tx("대칭 그리기", "Mirror drawing")}</h3>
       <p className="mt-1 text-xs leading-5 text-fg-3">
         {tx(

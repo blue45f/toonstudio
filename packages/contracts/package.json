@@ -636,6 +636,11 @@
       "types": "./src/studio-comic-world.ts",
       "import": "./src/studio-comic-world.ts",
       "default": "./src/studio-comic-world.ts"
+    },
+    "./custom-voice": {
+      "types": "./src/custom-voice.ts",
+      "import": "./src/custom-voice.ts",
+      "default": "./src/custom-voice.ts"
     }
   },
   "dependencies": {

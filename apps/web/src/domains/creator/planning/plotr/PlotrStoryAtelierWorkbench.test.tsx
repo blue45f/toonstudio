@@ -61,10 +61,12 @@ describe("PlotrStoryAtelierWorkbench — 실마운트 · 초보자 플로우 · 
 
     const atelier = await screen.findByTestId("plotr-story-atelier-workbench");
     expect(atelier.getAttribute("data-mode")).toBe("simple");
+    await waitFor(() => expect(within(atelier).getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
 
     // 1클릭 로판 샘플 시작
     fireEvent.click(within(atelier).getByTestId("plotr-template-rofan"));
-    expect(within(atelier).getByTestId("plotr-cut-strip-list").children.length).toBeGreaterThanOrEqual(4);
+    await waitFor(() => expect(within(atelier).getByTestId("plotr-cut-strip-list").children.length).toBeGreaterThanOrEqual(4));
+    await waitFor(() => expect(within(atelier).getByTestId("plotr-template-rofan").closest("fieldset")?.disabled).toBe(false));
 
     // 빈 컷 일괄 조립 + 말풍선 올리기 + 대사 직접 수정 후 삭제→재적용 보존
     fireEvent.click(within(atelier).getByTestId("plotr-batch-assemble-btn"));
@@ -95,6 +97,7 @@ describe("PlotrStoryAtelierWorkbench — 실마운트 · 초보자 플로우 · 
       </MemoryRouter>,
     );
 
+    await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
     fireEvent.click(screen.getByTestId("plotr-template-rofan"));
     await waitFor(() => {
       expect(screen.getByTestId("plotr-cut-strip-list").children.length).toBeGreaterThanOrEqual(4);
@@ -110,6 +113,7 @@ describe("PlotrStoryAtelierWorkbench — 실마운트 · 초보자 플로우 · 
     await waitFor(() => {
       expect((screen.getByTestId("plotr-script-textarea") as HTMLTextAreaElement).value).toContain("세레나");
     });
+    await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
 
     // 전문가 모드 → 연속 대본 · 스냅샷 · Codex 탐지
     fireEvent.click(screen.getByTestId("plotr-toggle-expert-mode"));

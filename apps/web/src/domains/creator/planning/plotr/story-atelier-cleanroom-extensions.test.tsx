@@ -5,7 +5,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadMotionEpisode } from "../../motion-webtoon/motion-webtoon-storage";
 import {
   StudioConsistencyAssetStrip,
   type ConsistencyAssetSlot,
@@ -239,6 +238,7 @@ describe("스토리 아틀리에 클린룸 확장 6대 기능 + 비주얼 카드
       </MemoryRouter>,
     );
 
+    await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
     // jsdom 기본 환경에서는 음성 인식/낭독 버튼이 안전하게 비활성 폴백된다.
     expect((screen.getByTestId("story-voice-dictate-btn") as HTMLButtonElement).disabled).toBe(true);
 
@@ -280,11 +280,14 @@ describe("스토리 아틀리에 클린룸 확장 6대 기능 + 비주얼 카드
     const seeded = createPlotrDocumentFromTemplate("proj-handoff", "rofan");
     const episode = convertStoryDocumentToMotionEpisode(seeded);
     expect(episode.cuts).toHaveLength(seeded.cuts.length);
-    const handoff = handoffStoryToMotionWebtoon(seeded);
+    const repository = { save: vi.fn(async () => undefined) };
+    const withOriginals = { ...seeded, cuts: seeded.cuts.map((cut) => ({ ...cut, generatedImage: { dataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==", width: 1, height: 1, model: "fixture", prompt: "test", inputFingerprint: "test", createdAtIso: "2026-12-09T00:00:00Z" } })) };
+    const handoff = await handoffStoryToMotionWebtoon(withOriginals, repository);
     expect(handoff.saved).toBe(true);
     expect(handoff.validationIssueCount).toBe(0);
-    expect(handoff.href).toContain("/studio/motion-webtoon#motion-episode=");
-    expect(loadMotionEpisode(handoff.episode.id)?.titleKo).toBe(seeded.title);
+    expect(handoff.href).toContain("/studio/motion-webtoon?deviceEpisode=");
+    expect(repository.save).toHaveBeenCalledWith(handoff.episode);
+    expect(handoff.episode.cuts[0]?.imageUrl).toBe(withOriginals.cuts[0]?.generatedImage.dataUrl);
 
     const layered = buildSeparatedLayerCutBundle(seeded);
     expect(layered.cuts[0]!.layers.lineart.labelKo).toBe("선화");
@@ -300,9 +303,11 @@ describe("스토리 아틀리에 클린룸 확장 6대 기능 + 비주얼 카드
       </MemoryRouter>,
     );
 
+    await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
     // 목적별 빠른 시작 프리셋(홍보 애니 쇼츠) 클릭 → 9:16 컷 생성
     fireEvent.click(screen.getByTestId("story-audience-preset-promo-shorts"));
-    expect(screen.getByTestId("plotr-format-promo-shorts").getAttribute("aria-pressed")).toBe("true");
+    await waitFor(() => expect(screen.getByTestId("plotr-format-promo-shorts").getAttribute("aria-pressed")).toBe("true"));
+    await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
     expect(screen.getByTestId("plotr-cut-strip-list").children.length).toBeGreaterThanOrEqual(4);
 
     // 3D 구도 선행 배치 무대 조작(초점거리 변경 + 컷 반영) & /studio/bg3d, /studio/poser 링크 확인
