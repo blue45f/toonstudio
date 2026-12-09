@@ -131,6 +131,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       // content-visibility로 접근성 트리에서 빠진 화면 밖 버튼도 DOM에서 찾은 뒤 실제로 스크롤한다.
       const save = poser.locator("button").filter({ hasText: /^OpenPose PNG 저장$/u });
       await expect(save).toBeEnabled({ timeout: 30_000 });
+      await expect.poll(() => poser.locator('[data-studio-mannequin-aside-scroll="true"]').evaluate(element => element.clientHeight)).toBeGreaterThanOrEqual(88);
       const canvas = poser.locator("canvas").filter({ visible: true });
       await expect(canvas).toHaveCount(1);
       expect(await canvas.evaluate(element => element instanceof HTMLCanvasElement && Boolean(element.getContext("webgl2")))).toBe(true);
@@ -186,7 +187,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const contrast = await new AxeBuilder({ page }).include('[data-testid="composition-image-assist"]').withRules(["color-contrast"]).analyze();
       expect(contrast.violations).toEqual([]);
       expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
-      await activate(assist.getByRole("button", { name: "이 구도로 생성하기", exact: true }));
+      await activate(assist.locator("button").filter({ hasText: /^이 구도로 생성하기$/u }));
       await expect.poll(() => requests.length, { timeout: 30_000 }).toBe(1);
       const body = requests[0]?.body;
       if (!body || !Array.isArray(body.references)) throw new Error("Missing actual image reference payload");
@@ -197,7 +198,9 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       expect(sent.opaque).toBe(sent.pixels); expect(sent.black / sent.pixels).toBeGreaterThan(0.5); expect(sent.colorful).toBeGreaterThan(20);
       expect(body.prompt).toEqual(expect.stringContaining("OpenPose COCO 18 pose reference"));
       expect(body.prompt).not.toEqual(expect.stringContaining("Replace the mannequin"));
-      await expect(assist.getByRole("status").filter({ hasText: "생성 이미지를 캔버스에 넣었어요." })).toBeVisible({ timeout: 30_000 });
+      const inserted = assist.locator('[role="status"]').filter({ hasText: "생성 이미지를 캔버스에 넣었어요." });
+      await inserted.scrollIntoViewIfNeeded({ timeout: 30_000 });
+      await expect(inserted).toBeVisible({ timeout: 30_000 });
       await page.keyboard.press("Escape");
       await expect(poser).toBeHidden({ timeout: 10_000 });
       await expect(history(page, "undo")).toBeEnabled();

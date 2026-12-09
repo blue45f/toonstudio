@@ -152,7 +152,7 @@ export function StudioMannequinPoserPanel({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const modalRootRef = useRef<HTMLElement | null>(typeof document !== "undefined" ? document.body : null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const asideScrollRef = useRef<HTMLDivElement | null>(null);
+  const asideScrollRef = useRef<HTMLElement | null>(null);
   useScrollClippedControls(asideScrollRef, { axis: "y", mode: "partial", epsilonPx: 2 });
   const sceneRef = useRef<StudioMannequinSceneHandle | null>(null);
   const lightingRigRef = useRef<StudioMannequinLightingRig | null>(null);
@@ -1621,8 +1621,8 @@ export function StudioMannequinPoserPanel({
             <StudioMannequinViewportNotices error={error} webglContextLost={webglContextLost} sceneError={sceneError} onRetryWebgl={() => { setWebglContextLost(false); setSceneReady(false); setSceneRetryNonce((n) => n + 1); }} onReturnTo2d={closePanel} />
           </div>
 
-          <aside className={presentation === "page" ? "flex w-full flex-col border-t border-line/70 md:min-h-0 md:w-[320px] md:flex-none md:border-l md:border-t-0" : "flex min-h-0 w-full flex-1 basis-1/2 flex-col border-t border-line/70 md:w-[320px] md:flex-none md:basis-auto md:border-l md:border-t-0"}>
-            <nav className="grid grid-cols-3 gap-1 border-b border-line/60 p-2" aria-label="데생 인형 설정 탭">
+          <aside ref={asideScrollRef} data-studio-mannequin-aside-scroll="true" className={presentation === "page" ? "flex w-full flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:min-h-0 md:w-[320px] md:flex-none md:border-l md:border-t-0" : "flex min-h-0 w-full flex-1 basis-1/2 flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:w-[320px] md:flex-none md:basis-auto md:border-l md:border-t-0"}>
+            <nav className="grid shrink-0 grid-cols-3 gap-1 border-b border-line/60 p-2" aria-label="데생 인형 설정 탭">
               {TABS.map((entry) => (
                 <button
                   key={entry.id}
@@ -1637,7 +1637,7 @@ export function StudioMannequinPoserPanel({
               ))}
             </nav>
 
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-line/60 px-3 py-2" aria-label="포즈 변경 히스토리">
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line/60 px-3 py-2" aria-label="포즈 변경 히스토리">
               <button
                 type="button"
                 onClick={handleUndoPose}
@@ -1664,7 +1664,7 @@ export function StudioMannequinPoserPanel({
               <StudioMannequinFootGroundingToggle enabled={footGrounding.enabled} onToggle={footGrounding.onToggle} lastResult={footGrounding.lastResult} />
             </div>
 
-            <div ref={asideScrollRef} data-studio-mannequin-aside-scroll="true" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+            <div className="shrink-0 p-3">
               {tab === "shaper" ? (
                 <StudioShaperPanel supportedCategories={SHAPER_MANNEQUIN_SUPPORTED_CATEGORIES} onSelectionChange={handleShaperSelectionChange} onBodyParamsChange={handleShaperBodyParamsChange} onExportPsd={handleExportPsdFromScene} onTriggerPoseScanner={() => setTab("pose")} onInsertCanvas={handleCapture} />
               ) : null}
