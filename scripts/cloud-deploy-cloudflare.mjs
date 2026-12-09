@@ -108,7 +108,27 @@ export async function fetchActiveWorkerState(accountId, apiToken, scriptName = S
     deploymentId: latestDeployment?.id ?? null,
     activeVersionId,
     activeReleaseSha,
+    activeVersions: (latestDeployment?.versions ?? []).map((version) => ({
+      versionId: version.version_id, percentage: version.percentage,
+    })),
   };
+}
+
+export function assertWorkerState(state) {
+  const versionId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu;
+  if (!versionId.test(state.activeVersionId ?? "") || !/^[a-f0-9]{40}$/u.test(state.activeReleaseSha ?? "")
+    || state.activeVersions?.length !== 1 || state.activeVersions[0].versionId !== state.activeVersionId
+    || state.activeVersions[0].percentage !== 100) {
+    throw new Error("[cloud-deploy:cloudflare] 운영 SHA·Worker 버전·100% 단일 배포 상태를 확인하지 못했습니다. 롤백 대상을 확인하세요.");
+  }
+}
+
+export function assertWorkerReleaseTransition(previous, current, releaseSha) {
+  assertWorkerState(previous);
+  assertWorkerState(current);
+  if (current.activeVersionId === previous.activeVersionId || current.activeReleaseSha !== releaseSha) {
+    throw new Error("[cloud-deploy:cloudflare] 목표 SHA의 단일 Worker 버전 100% 전환을 확인하지 못했습니다. 롤백 증거를 확인하세요.");
+  }
 }
 
 export async function verifyLiveStaticWebSmoke(publicBaseUrl = "https://www.toonstudio.cloud", fetchImpl = fetch) {
@@ -232,18 +252,22 @@ async function runApexRedirect({ dryRun, env }) {
   );
 }
 
-async function runStaticWeb({ dryRun, syncWorkerSecrets, env }) {
+export async function runStaticWeb({ dryRun, syncWorkerSecrets, env }, {
+  rootDir = ROOT, runCommand = runCommandOrThrow, readWorkerState = fetchActiveWorkerState,
+  verifySmoke = verifyLiveStaticWebSmoke,
+} = {}) {
   const releaseSha = (env.RELEASE_SHA || "").trim();
   const coreOrigin = new URL((env.CORE_API_ORIGIN || ONPOD_CANONICAL_ORIGIN).trim()).origin;
 
-  verifyPrebuiltStaticDist(ROOT, releaseSha);
-  runCommandOrThrow("node", ["scripts/cloudflare-static-rules.mjs", "--check"], { env });
-  runCommandOrThrow("node", ["scripts/verify-static-csp.mjs", "dist/index.html"], { env });
-  runCommandOrThrow("node", ["scripts/verify-static-service-worker.mjs"], { env });
+  verifyPrebuiltStaticDist(rootDir, releaseSha);
+  const run = (bin, args, options = {}) => runCommand(bin, args, { cwd: rootDir, env, ...options });
+  run("node", ["scripts/cloudflare-static-rules.mjs", "--check"]);
+  run("node", ["scripts/verify-static-csp.mjs", "dist/index.html"]);
+  run("node", ["scripts/verify-static-service-worker.mjs"]);
 
   if (dryRun) {
-    runCommandOrThrow("pnpm", ["run", "sync:cloudflare-r2-assets:dry-run"], { env });
-    runCommandOrThrow(
+    run("pnpm", ["run", "sync:cloudflare-r2-assets:dry-run"]);
+    run(
       "pnpm",
       [
         "exec",
@@ -278,7 +302,7 @@ async function runStaticWeb({ dryRun, syncWorkerSecrets, env }) {
     throw new Error("[cloud-deploy:cloudflare] CLOUDFLARE_API_TOKEN 및 CLOUDFLARE_ACCOUNT_ID가 필요합니다.");
   }
 
-  const remoteState = await fetchActiveWorkerState(accountId, token, STATIC_WORKER_NAME);
+  const remoteState = await readWorkerState(accountId, token, STATIC_WORKER_NAME);
   if (remoteState.activeReleaseSha && remoteState.activeReleaseSha === releaseSha) {
     throw new Error(
       `[cloud-deploy:cloudflare] 동일 SHA 중복 배포 차단: ${STATIC_WORKER_NAME}에 이미 RELEASE_SHA=${releaseSha}가 활성 배포되어 있습니다.`,
@@ -288,7 +312,8 @@ async function runStaticWeb({ dryRun, syncWorkerSecrets, env }) {
     throw new Error("[cloud-deploy:cloudflare] 컷오버 이전 Worker 버전이 감지되어 배포를 중단합니다.");
   }
 
-  const artifactDir = join(ROOT, "artifacts/cloud-deploy");
+  assertWorkerState(remoteState);
+  const artifactDir = join(rootDir, "artifacts/cloud-deploy");
   mkdirSync(artifactDir, { recursive: true });
   writeFileSync(
     join(artifactDir, "cloudflare-rollback.json"),
@@ -306,10 +331,15 @@ async function runStaticWeb({ dryRun, syncWorkerSecrets, env }) {
     "utf8",
   );
 
+  const transitionArgs = ["--dist", join(rootDir, "dist"), "--sha", releaseSha,
+    "--snapshot", join(artifactDir, "web-before.json")];
+  run("node", ["scripts/verify-web-release-transition.mjs", "capture", ...transitionArgs,
+    "--previous-sha", remoteState.activeReleaseSha, "--report", join(artifactDir, "web-capture.json")]);
+
   if (syncWorkerSecrets) {
     const originSecret = (env.CORE_ORIGIN_SECRET || "").trim();
     if (!isPlaceholderCredentialValue(originSecret) && Buffer.byteLength(originSecret, "utf8") >= 32) {
-      runCommandOrThrow(
+      run(
         "pnpm",
         ["exec", "wrangler", "secret", "put", "CORE_ORIGIN_SECRET", "--config", "deploy/cloudflare-static/wrangler.jsonc"],
         { env, input: originSecret },
@@ -317,7 +347,7 @@ async function runStaticWeb({ dryRun, syncWorkerSecrets, env }) {
     }
     const neisKey = (env.NEIS_API_KEY || "").trim();
     if (!isPlaceholderCredentialValue(neisKey)) {
-      runCommandOrThrow(
+      run(
         "pnpm",
         ["exec", "wrangler", "secret", "put", "NEIS_API_KEY", "--config", "deploy/cloudflare-static/wrangler.jsonc"],
         { env, input: neisKey },
@@ -325,8 +355,8 @@ async function runStaticWeb({ dryRun, syncWorkerSecrets, env }) {
     }
   }
 
-  runCommandOrThrow("pnpm", ["run", "sync:cloudflare-r2-assets"], { env });
-  runCommandOrThrow(
+  run("pnpm", ["run", "sync:cloudflare-r2-assets"]);
+  run(
     "pnpm",
     [
       "exec",
@@ -342,8 +372,15 @@ async function runStaticWeb({ dryRun, syncWorkerSecrets, env }) {
     { env },
   );
 
-  const postDeployState = await fetchActiveWorkerState(accountId, token, STATIC_WORKER_NAME);
-  const smoke = await verifyLiveStaticWebSmoke("https://www.toonstudio.cloud");
+  const postDeployState = await readWorkerState(accountId, token, STATIC_WORKER_NAME);
+  // 원격 상태 불일치도 사후 HTTP 검사와 같은 증거 보관 정책으로 남긴다.
+  writeFileSync(join(artifactDir, "web-worker-state.json"), `${JSON.stringify({
+    targetReleaseSha: releaseSha, previous: remoteState, current: postDeployState,
+  }, null, 2)}\n`, "utf8");
+  assertWorkerReleaseTransition(remoteState, postDeployState, releaseSha);
+  run("node", ["scripts/verify-web-release-transition.mjs", "verify", ...transitionArgs,
+    "--report", join(artifactDir, "web-transition.json")]);
+  const smoke = await verifySmoke("https://www.toonstudio.cloud");
 
   appendStepOutput(
     {
@@ -361,6 +398,7 @@ async function runStaticWeb({ dryRun, syncWorkerSecrets, env }) {
       `- **신규 활성 Worker Version ID:** \`${postDeployState.activeVersionId ?? "확인 필요"}\``,
       `- **직전 정상 롤백 대상 Version ID:** \`${remoteState.activeVersionId ?? "미기록"}\` (복구 명령: \`pnpm exec wrangler versions deploy ${remoteState.activeVersionId ?? "<version-id>"}@100 --name toonspectrum-web --yes\`)`,
       `- **사후 스모크:** \`/studio\` HTTP ${smoke.studioStatus} (\`COOP=${smoke.coop}\`, \`COEP=${smoke.coep}\`), \`/api/auth/providers\` HTTP ${smoke.providersStatus}, \`edgeOriginAuth=${smoke.edgeOriginAuth}\``,
+      "- **웹 전환 검사:** 승인 SHA·SW/manifest·신규/이전 JS/CSS 바이트 및 누락 자산 404 검증 통과. 브라우저·원고 복원 검증은 별도입니다.",
     ],
     env,
   );

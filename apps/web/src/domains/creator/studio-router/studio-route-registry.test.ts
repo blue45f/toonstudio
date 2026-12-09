@@ -23,6 +23,7 @@ describe("Studio route registry", () => {
   it("builds canonical product and project destinations", () => {
     expect(studioRoutePath("home")).toBe("/studio");
     expect(studioRoutePath("personal-space")).toBe("/studio/space");
+    expect(studioRoutePath("story-tools")).toBe("/studio/story-tools");
     expect(studioRoutePath("project-document")).toBe("/studio/p/:projectId/d/:documentId");
     expect(studioProjectSectionPath("series/한글", "story"))
       .toBe("/studio/p/series%2F%ED%95%9C%EA%B8%80/story");
@@ -53,6 +54,14 @@ describe("Studio route registry", () => {
     expect(resolveStudioRouteRegistration("/studio/anchor-lab/")?.id).toBe("anchor-lab");
     expect(studioRouteRegistration("anchor-lab")).toMatchObject({ shell: "studio", resource: "none", preserveRuntimeBy: null });
     expect(STUDIO_DISCOVERY_ROUTE_IDS).not.toContain("anchor-lab");
+  });
+
+  it("집필 도구를 문서 식별자가 필요 없는 정식 제작 경로로 찾는다", () => {
+    expect(resolveStudioRouteRegistration("/studio/story-tools/?from=ai-lab")?.id).toBe("story-tools");
+    expect(studioRouteRegistration("story-tools")).toMatchObject({
+      shell: "studio", resource: "none", preserveRuntimeBy: null,
+      titleKo: "만화 집필 도구", titleEn: "Comic writing tools",
+    });
   });
 
   it("resolves canonical and legacy entry points to the same route owner", () => {

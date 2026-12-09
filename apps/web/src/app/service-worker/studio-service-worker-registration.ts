@@ -32,6 +32,7 @@ export const STUDIO_SERVICE_WORKER_RESET_QUERY = "__toonspectrumSwReset";
 const RESET_SESSION_KEY = "toonspectrum:sw-reset:v1";
 const UPDATE_ATTRIBUTE = "data-studio-sw-update";
 const UPDATE_MESSAGE_TIMEOUT_MS = 5_000;
+const UPDATE_ACTIVATION_TIMEOUT_MS = 10_000;
 const RELOAD_CANCELLED_FEEDBACK_MS = 1_500;
 
 export type StudioServiceWorkerClientStatus =
@@ -355,11 +356,36 @@ export function renderStudioServiceWorkerUpdatePrompt(onApply: () => Promise<voi
   document.body.append(host);
 }
 
-/**
- * Hands control to the waiting worker and reloads. `location.reload()` is a
- * plain navigation, so any `beforeunload` guard Studio installed still gets to
- * warn about unsaved work — the artist keeps the final say.
- */
+/** 새 워커의 활성화 작업과 현재 문서의 제어권 교체가 모두 끝날 때까지 기다린다. */
+function waitForUpdatedController(worker: ServiceWorker): Promise<void> {
+  const container = navigator.serviceWorker;
+  return new Promise((resolve, reject) => {
+    const dispose = (): void => {
+      globalThis.clearTimeout(timer);
+      worker.removeEventListener("statechange", check);
+      container.removeEventListener("controllerchange", check);
+    };
+    const check = (): void => {
+      if (worker.state === "redundant") {
+        dispose();
+        reject(new Error("service-worker-update-redundant"));
+      } else if (worker.state === "activated" && container.controller === worker) {
+        dispose();
+        resolve();
+      }
+    };
+    const timer = globalThis.setTimeout(() => {
+      dispose();
+      reject(new Error("service-worker-activation-timeout"));
+    }, UPDATE_ACTIVATION_TIMEOUT_MS);
+    worker.addEventListener("statechange", check);
+    container.addEventListener("controllerchange", check);
+    // skipWaiting 응답 전에 전환이 끝난 경우도 놓치지 않는다.
+    check();
+  });
+}
+
+/** 저장 상태를 확인하고 워커 전환이 완료된 뒤 새 문서를 연다. beforeunload 보호도 유지한다. */
 export async function applyStudioServiceWorkerUpdate(): Promise<void> {
   const worker = waitingWorker;
   if (!worker) return;
@@ -375,6 +401,13 @@ export async function applyStudioServiceWorkerUpdate(): Promise<void> {
     && (response as { readonly ok?: unknown }).ok === false
   ) {
     throw new Error(String((response as { readonly error?: unknown }).error ?? "service worker update failed"));
+  }
+  // skipWaiting 응답은 activate 작업 완료를 보장하지 않는다. 캐시 정리·제어권 교체가
+  // 진행 중인 WebKit 문서를 닫으면 새 문서의 워커가 activating에 남을 수 있다.
+  await waitForUpdatedController(worker);
+  const latestSafety = getStudioUpdateSafetySnapshot();
+  if (!latestSafety.safe) {
+    throw new Error(`studio-update-blocked:${latestSafety.reason ?? "unsafe"}:${latestSafety.message}`);
   }
   globalThis.location.reload();
 }

@@ -42,7 +42,7 @@ describe("콘티에서 격리된 원고 문서로 복귀", () => {
     const other = restoreDirectorEditorReturn(listener);
     await vi.waitFor(() => expect(listener).toHaveBeenCalledTimes(1));
     stop(); other();
-    expect(listener.mock.calls[0]![0]).toMatchObject({ storyText: session.storyText, variants: 4, qualityProfile: "final" });
+    expect(listener.mock.calls[0]![0]).toMatchObject({ storyText: session.storyText, variants: 4, qualityProfile: "final", comicContext: { deviceSession: { id: session.id, actorId: null } } });
     expect(location.pathname + location.search + location.hash).toBe("/studio/canvas?room=workshop#page");
     expect(history.state).toEqual({ idx: 3 });
     expect(sessionStorage.getItem(receiptKey)).toBeNull();
@@ -75,6 +75,7 @@ describe("콘티에서 격리된 원고 문서로 복귀", () => {
     expect(listener).not.toHaveBeenCalled();
     useApp.setState({ userId: "actor-a" });
     await vi.waitFor(() => expect(listener).toHaveBeenCalledTimes(1));
+    expect(listener.mock.calls[0]?.[0]).toMatchObject({ comicContext: { deviceSession: { id: session.id, actorId: "actor-a" } } });
     unsubscribe();
     visit(prepareDirectorEditorReturn(session, path)!);
     useApp.setState({ userId: "actor-b" });

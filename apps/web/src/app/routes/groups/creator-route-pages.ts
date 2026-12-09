@@ -1,5 +1,11 @@
+import type { ComponentType } from "react";
+
 import { preloadStudioI18nCore } from "@/domains/creator/localization/studio-i18n-priority-loader";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+
+function lazyPage<K extends string, T extends ComponentType>(load: () => Promise<Record<K, T>>, name: K) {
+  return lazyRetry(() => load().then((module) => ({ default: module[name] })), name);
+}
 
 /** Preload only the locale core required before an immersive Studio route mounts. */
 function startStudioI18nCorePreload(): void {
@@ -8,30 +14,10 @@ function startStudioI18nCorePreload(): void {
   void preloadStudioI18nCore().catch(() => undefined);
 }
 
-export const StudioMusicPage = lazyRetry(
-  () => import("@/domains/creator/music/StudioMusicPage").then((module) => ({
-    default: module.StudioMusicPage,
-  })),
-  "StudioMusicPage",
-);
-export const CreateGalleryPage = lazyRetry(
-  () => import("@/domains/creator/CreateGalleryPage").then((module) => ({
-    default: module.CreateGalleryPage,
-  })),
-  "CreateGalleryPage",
-);
-export const ShowcasePage = lazyRetry(
-  () => import("@/domains/creator/ShowcasePage").then((module) => ({
-    default: module.ShowcasePage,
-  })),
-  "ShowcasePage",
-);
-export const CreateStartPage = lazyRetry(
-  () => import("@/domains/creator/CreateStartPage").then((module) => ({
-    default: module.CreateStartPage,
-  })),
-  "CreateStartPage",
-);
+export const StudioMusicPage = lazyPage(() => import("@/domains/creator/music/StudioMusicPage"), "StudioMusicPage");
+export const CreateGalleryPage = lazyPage(() => import("@/domains/creator/CreateGalleryPage"), "CreateGalleryPage");
+export const ShowcasePage = lazyPage(() => import("@/domains/creator/ShowcasePage"), "ShowcasePage");
+export const CreateStartPage = lazyPage(() => import("@/domains/creator/CreateStartPage"), "CreateStartPage");
 export const StudioPinnedReviewShowcasePage = lazyRetry(
   () => import("@/domains/creator/review-share/StudioPinnedReviewShowcasePage").then((module) => ({
     default: module.StudioPinnedReviewShowcasePage,
@@ -44,30 +30,10 @@ export const StudioPinnedReviewShowcaseDetailPage = lazyRetry(
   })),
   "StudioPinnedReviewShowcaseDetailPage",
 );
-export const CreateWorkPage = lazyRetry(
-  () => import("@/domains/creator/CreateWorkPage").then((module) => ({
-    default: module.CreateWorkPage,
-  })),
-  "CreateWorkPage",
-);
-export const CreateSeriesPage = lazyRetry(
-  () => import("@/domains/creator/CreateSeriesPage").then((module) => ({
-    default: module.CreateSeriesPage,
-  })),
-  "CreateSeriesPage",
-);
-export const CreateChallengesPage = lazyRetry(
-  () => import("@/domains/creator/CreateChallengesPage").then((module) => ({
-    default: module.CreateChallengesPage,
-  })),
-  "CreateChallengesPage",
-);
-export const StudioPromoPage = lazyRetry(
-  () => import("@/domains/creator/promo/StudioPromoPage").then((module) => ({
-    default: module.StudioPromoPage,
-  })),
-  "StudioPromoPage",
-);
+export const CreateWorkPage = lazyPage(() => import("@/domains/creator/CreateWorkPage"), "CreateWorkPage");
+export const CreateSeriesPage = lazyPage(() => import("@/domains/creator/CreateSeriesPage"), "CreateSeriesPage");
+export const CreateChallengesPage = lazyPage(() => import("@/domains/creator/CreateChallengesPage"), "CreateChallengesPage");
+export const StudioPromoPage = lazyPage(() => import("@/domains/creator/promo/StudioPromoPage"), "StudioPromoPage");
 export const CharacterShaperLandingPage = lazyRetry(
   () => import("@/domains/creator/CharacterShaperLandingPage").then((module) => ({
     default: module.CharacterShaperLandingPage,
@@ -252,18 +218,8 @@ export const StudioCharacterConversionPage = lazyRetry(
   "StudioCharacterConversionPage",
 );
 
-export const PersonalInferencePage = lazyRetry(
-  () => import("@/domains/creator/ai/PersonalInferencePage").then((module) => ({
-    default: module.PersonalInferencePage,
-  })),
-  "PersonalInferencePage",
-);
-export const StudioStoryToolsPage = lazyRetry(
-  () => import("@/domains/creator/story-tools/StudioStoryToolsPage").then((module) => ({
-    default: module.StudioStoryToolsPage,
-  })),
-  "StudioStoryToolsPage",
-);
+export const PersonalInferencePage = lazyPage(() => import("@/domains/creator/ai/PersonalInferencePage"), "PersonalInferencePage");
+export const StudioStoryToolsPage = lazyPage(() => import("@/domains/creator/story-tools/StudioStoryToolsPage"), "StudioStoryToolsPage");
 export const StudioAiSettingsPage = lazyRetry(
   () => import("@/domains/creator/ai/StudioAiSettingsPage").then((module) => ({
     default: module.StudioAiSettingsPage,

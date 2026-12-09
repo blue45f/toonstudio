@@ -84,6 +84,7 @@ export interface StudioScenarioImageGenerationSnapshot {
   nextCanvasH: number;
   characterDescription: string;
   textAiProvenance: StudioTextAiProvenance | null;
+  deviceSession?: import("./studio-ai-comic-composer-handoff").StudioComicDeviceSession;
 }
 
 /**

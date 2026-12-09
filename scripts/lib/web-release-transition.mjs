@@ -1,0 +1,332 @@
+/** 배포 전후 공개 웹의 실제 바이트를 검사한다. 브라우저·원고 복구 검증은 별도다. */
+import { createHash, randomUUID } from "node:crypto";
+import { lstatSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+export const RELEASE_SCHEMA = "toonstudio.web-release-transition.v1";
+export const TRANSITION_ROUTES = ["/", "/studio/companion/workspace", "/studio/companion/review", "/studio/lift3d", "/studio/projects", "/studio/qa-not-found"];
+const SHA = /^[a-f0-9]{40}$/u;
+const DIGEST = /^[a-f0-9]{64}$/u;
+const BUILD_ID = /^[a-f0-9]{8,64}$/u;
+const MAX_BYTES = 24 * 1024 * 1024;
+const MAX_FILES = 8192;
+const MAX_TOTAL_BYTES = 1024 * 1024 * 1024;
+const SIDECARS = ["/studio", "/sw.js", "/.vite/manifest.json", "/.vite/build-meta.json"];
+const CODE = /\.(?:m?js|css)$/u;
+const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
+
+function requireCondition(value, message) {
+  if (!value) throw new Error(message);
+}
+
+export function normalizeReleaseBaseUrl(value) {
+  const url = new URL(value);
+  requireCondition((url.protocol === "https:" || (url.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)))
+    && !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash,
+  "검사 주소는 자격증명·경로 없는 HTTPS origin 또는 loopback 주소여야 합니다.");
+  return url.origin;
+}
+
+function codePath(value) {
+  requireCondition(typeof value === "string" && /^assets\/[A-Za-z0-9_./-]+$/u.test(value)
+    && !value.split("/").some((part) => !part || part === "." || part === "..") && CODE.test(value),
+  "매니페스트의 JS/CSS 경로가 안전한 동일 출처 자산 경로가 아닙니다.");
+  return `/${value}`;
+}
+
+function parseJson(bytes, label) {
+  try { return JSON.parse(bytes.toString("utf8")); }
+  catch { throw new Error(`${label} JSON을 읽지 못했습니다.`); }
+}
+
+function releaseLayout(meta, manifest, sw, html, expectedSha) {
+  requireCondition(SHA.test(meta?.gitSha ?? "") && BUILD_ID.test(meta?.buildId ?? ""), "빌드 메타데이터의 SHA/buildId가 올바르지 않습니다.");
+  if (expectedSha !== undefined) requireCondition(SHA.test(expectedSha) && meta.gitSha === expectedSha, "웹 빌드 SHA가 검사 대상 SHA와 다릅니다.");
+  requireCondition(manifest && typeof manifest === "object" && !Array.isArray(manifest), "Vite 매니페스트가 객체가 아닙니다.");
+  const entry = manifest["index.html"];
+  requireCondition(entry?.isEntry === true && /\.m?js$/u.test(entry?.file ?? ""), "Vite index 진입점이 없습니다.");
+  const entryPath = codePath(entry.file);
+  requireCondition(html.includes(`src="${entryPath}"`) || html.includes(`src='${entryPath}'`), "HTML과 Vite 진입점이 일치하지 않습니다.");
+  requireCondition(!/^\s*</u.test(sw), "Service Worker가 HTML 응답입니다.");
+  const ids = [...sw.matchAll(/["']?buildId["']?\s*:\s*(["'`])([a-f0-9]{8,64})\1/gu)].map((match) => match[2]);
+  requireCondition(ids.length > 0 && ids.every((id) => id === meta.buildId), "Service Worker와 빌드 메타데이터의 buildId가 다릅니다.");
+  const paths = new Set();
+  const lazyPaths = new Set();
+  for (const item of Object.values(manifest)) {
+    requireCondition(item && typeof item === "object" && typeof item.file === "string", "Vite 매니페스트 항목이 손상됐습니다.");
+    if (/\.(?:m?js|css)(?:[?#]|$)/u.test(item.file)) paths.add(codePath(item.file));
+    for (const kind of ["css", "imports", "dynamicImports"]) {
+      if (item[kind] === undefined) continue;
+      requireCondition(Array.isArray(item[kind]), `Vite ${kind} 목록이 배열이 아닙니다.`);
+      for (const value of item[kind]) {
+        if (kind === "css") {
+          requireCondition(typeof value === "string" && value.endsWith(".css"), "Vite CSS 참조가 손상됐습니다.");
+          paths.add(codePath(value));
+        } else {
+          requireCondition(typeof value === "string" && Object.hasOwn(manifest, value), "Vite 의존 청크 참조가 누락됐습니다.");
+          const referenced = codePath(manifest[value].file);
+          paths.add(referenced);
+          if (kind === "dynamicImports") lazyPaths.add(referenced);
+        }
+      }
+    }
+  }
+  requireCondition(paths.has(entryPath) && paths.size <= MAX_FILES, "Vite 자산 목록이 비었거나 검사 한도를 초과했습니다.");
+  const assetPaths = [...paths].sort();
+  return {
+    schema: RELEASE_SCHEMA, releaseSha: meta.gitSha, buildId: meta.buildId, entryPath,
+    assetPaths, lazyPaths: [...lazyPaths].sort(),
+    coverage: { scriptCount: assetPaths.filter((name) => /\.m?js$/u.test(name)).length,
+      styleCount: assetPaths.filter((name) => name.endsWith(".css")).length, lazyCount: lazyPaths.size },
+  };
+}
+
+function fingerprint(path, bytes) { return { path, bytes: bytes.length, sha256: hash(bytes) }; }
+
+function readLocal(root, name) {
+  let current = root;
+  for (const [index, part] of name.split("/").entries()) {
+    requireCondition(part && part !== "." && part !== "..", "로컬 산출물 경로가 올바르지 않습니다.");
+    current = join(current, part);
+    const info = lstatSync(current);
+    requireCondition(!info.isSymbolicLink() && (index === name.split("/").length - 1 ? info.isFile() && info.size > 0 && info.size <= MAX_BYTES : info.isDirectory()),
+      "로컬 산출물이 일반 파일이 아니거나 크기 한도를 초과했습니다.");
+  }
+  return readFileSync(current);
+}
+
+export function buildLocalRelease({ distDirectory, releaseSha }) {
+  requireCondition(SHA.test(releaseSha ?? ""), "배포 SHA는 소문자 40자리 16진수여야 합니다.");
+  const data = new Map(SIDECARS.map((path) => [path, readLocal(distDirectory, path === "/studio" ? "index.html" : path.slice(1))]));
+  const layout = releaseLayout(parseJson(data.get("/.vite/build-meta.json"), "빌드 메타데이터"),
+    parseJson(data.get("/.vite/manifest.json"), "Vite 매니페스트"), data.get("/sw.js").toString("utf8"), data.get("/studio").toString("utf8"), releaseSha);
+  let total = 0;
+  const files = [...SIDECARS, ...layout.assetPaths].map((path) => {
+    const bytes = data.get(path) ?? readLocal(distDirectory, path.slice(1));
+    total += bytes.length;
+    requireCondition(total <= MAX_TOTAL_BYTES, "JS/CSS 산출물의 전체 크기 한도를 초과했습니다.");
+    return fingerprint(path, bytes);
+  });
+  return { ...layout, files };
+}
+
+function expectedType(path) {
+  if (path === "/studio" || TRANSITION_ROUTES.includes(path)) return "html";
+  if (path.endsWith(".json")) return "json";
+  return path.endsWith(".css") ? "css" : "javascript";
+}
+
+function typeMatches(contentType, expected) {
+  const mime = (contentType ?? "").split(";", 1)[0].trim().toLowerCase();
+  if (expected === "javascript") return ["text/javascript", "application/javascript", "application/ecmascript", "text/ecmascript"].includes(mime);
+  return mime === ({ html: "text/html", css: "text/css", json: "application/json" })[expected];
+}
+
+function createReader({ baseUrl, fetchImpl = fetch, timeoutMs = 20_000 }) {
+  const base = normalizeReleaseBaseUrl(baseUrl);
+  requireCondition(Number.isSafeInteger(timeoutMs) && timeoutMs >= 1 && timeoutMs <= 60_000, "요청 제한 시간은 1~60000ms여야 합니다.");
+  let total = 0;
+  const observations = [];
+  const nonce = randomUUID();
+  const deadline = Date.now() + 10 * 60 * 1000;
+  async function read(path, mode = "revalidated", missing = false) {
+    requireCondition(Date.now() < deadline, "전체 HTTP 검사 제한 시간 10분을 초과했습니다.");
+    requireCondition(SIDECARS.includes(path) || TRANSITION_ROUTES.includes(path) || codePath(path.slice(1)) === path, "허용되지 않은 검사 경로입니다.");
+    const url = new URL(path, base);
+    if (mode === "revalidated") url.searchParams.set("__toonstudio_release_probe", nonce);
+    const observation = { path, mode, ok: false };
+    observations.push(observation);
+    const controller = new AbortController();
+    let timer;
+    try {
+      const bytes = await Promise.race([
+        (async () => {
+          const response = await fetchImpl(url.href, { method: "GET", redirect: "manual", signal: controller.signal,
+            headers: { accept: "*/*", "user-agent": "ToonStudio-Release-Verification/1", ...(mode === "revalidated" ? { "cache-control": "no-cache", pragma: "no-cache" } : {}) } });
+          Object.assign(observation, { status: response.status, contentType: response.headers.get("content-type"),
+            cacheControl: response.headers.get("cache-control"), edgeCache: response.headers.get("cf-cache-status") });
+          if (response.status !== (missing ? 404 : 200)) {
+            await response.body?.cancel();
+            throw new Error(`HTTP ${response.status}: ${missing ? "누락 자산은 404여야 합니다" : "자산을 읽지 못했습니다"}`);
+          }
+          const declaredLength = Number(response.headers.get("content-length"));
+          if (declaredLength > MAX_BYTES) {
+            await response.body?.cancel();
+            throw new Error("응답 크기 한도 초과");
+          }
+          const chunks = [];
+          let length = 0;
+          if (response.body) {
+            const stream = response.body.getReader();
+            try {
+              for (;;) {
+                const next = await stream.read();
+                if (next.done) break;
+                length += next.value.length;
+                total += next.value.length;
+                if (length > MAX_BYTES || total > MAX_TOTAL_BYTES) {
+                  await stream.cancel();
+                  throw new Error("응답 크기 한도 초과");
+                }
+                chunks.push(Buffer.from(next.value));
+              }
+            } finally { stream.releaseLock(); }
+          }
+          return Buffer.concat(chunks);
+        })(),
+        new Promise((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error("응답 제한 시간 초과")); }, timeoutMs); }),
+      ]);
+      Object.assign(observation, fingerprint(path, bytes));
+      const html = /^\s*</u.test(bytes.toString("utf8", 0, 1024));
+      if (missing) {
+        requireCondition(!html && !/html/iu.test(observation.contentType ?? ""), "누락 자산이 HTML입니다.");
+        requireCondition(/(?:^|,)\s*no-store\s*(?:,|$)/iu.test(observation.cacheControl ?? ""), "누락 자산 응답에 no-store가 없습니다.");
+      } else {
+        requireCondition(bytes.length > 0 && typeMatches(observation.contentType, expectedType(path)), "자산의 MIME 또는 본문이 올바르지 않습니다.");
+        requireCondition(expectedType(path) === "html" || !html, "JS/CSS/JSON MIME으로 HTML이 반환됐습니다.");
+        if (SIDECARS.includes(path) || expectedType(path) === "html") {
+          const cacheControl = observation.cacheControl ?? "";
+          requireCondition(!/\bimmutable\b/iu.test(cacheControl) && !/(?:s-maxage|max-age)\s*=\s*[1-9][0-9]*/iu.test(cacheControl)
+            && /\b(?:no-cache|no-store|must-revalidate)\b/iu.test(cacheControl), "HTML·SW·매니페스트가 재검증 없이 장기 캐시됩니다.");
+        }
+      }
+      observation.ok = true;
+      return bytes;
+    } catch (error) {
+      observation.reason = controller.signal.aborted ? "응답 제한 시간 초과" : (error instanceof Error && /^(?:HTTP|응답|자산|누락|JS\/CSS|HTML·)/u.test(error.message) ? error.message : "네트워크 요청 실패");
+      throw new Error(`${path}: ${observation.reason}`, { cause: error });
+    } finally { clearTimeout(timer); }
+  }
+  return { base, observations, read };
+}
+
+async function pool(values, callback) {
+  let cursor = 0;
+  const results = new Array(values.length);
+  await Promise.all(Array.from({ length: Math.min(6, values.length) }, async () => {
+    for (;;) {
+      const index = cursor++;
+      if (index >= values.length) return;
+      try { results[index] = { value: await callback(values[index]) }; }
+      catch (error) { results[index] = { error }; }
+    }
+  }));
+  return results;
+}
+
+async function readLiveLayout(reader, expectedSha) {
+  const metaBytes = await reader.read("/.vite/build-meta.json");
+  const data = new Map([["/.vite/build-meta.json", metaBytes]]);
+  const result = await pool(SIDECARS.filter((path) => !data.has(path)), async (path) => data.set(path, await reader.read(path)));
+  for (const item of result) if (item.error) throw item.error;
+  const layout = releaseLayout(parseJson(metaBytes, "빌드 메타데이터"), parseJson(data.get("/.vite/manifest.json"), "Vite 매니페스트"),
+    data.get("/sw.js").toString("utf8"), data.get("/studio").toString("utf8"), expectedSha);
+  return { layout, data };
+}
+
+export async function captureLiveRelease(options) {
+  const reader = createReader(options);
+  try {
+    const { layout, data } = await readLiveLayout(reader, options.expectedSha);
+    requireCondition(layout.releaseSha !== options.targetSha, "대상 SHA가 이미 운영 중입니다. 배포 전후 전환 증거로 사용할 수 없습니다.");
+    const result = await pool(layout.assetPaths, async (path) => fingerprint(path, await reader.read(path)));
+    for (const item of result) if (item.error) throw item.error;
+    const end = await reader.read("/.vite/build-meta.json");
+    requireCondition(hash(end) === hash(data.get("/.vite/build-meta.json")), "증거 수집 중 운영 배포가 변경됐습니다. 다시 수집하세요.");
+    return { ...layout, baseUrl: reader.base, capturedAt: new Date().toISOString(), assetBytesVerified: true,
+      files: [...SIDECARS.map((path) => fingerprint(path, data.get(path))), ...result.map((item) => item.value)], observations: reader.observations };
+  } catch (error) {
+    error.observations = reader.observations;
+    throw error;
+  }
+}
+
+function validateEvidence(release, previous = false) {
+  requireCondition(release?.schema === RELEASE_SCHEMA && SHA.test(release.releaseSha ?? "") && BUILD_ID.test(release.buildId ?? ""), "배포 증거의 스키마·SHA·buildId가 올바르지 않습니다.");
+  requireCondition(Array.isArray(release.files) && release.files.length > SIDECARS.length && release.files.length <= MAX_FILES + SIDECARS.length, "배포 증거의 자산 목록이 비었거나 너무 큽니다.");
+  const paths = new Set();
+  for (const file of release.files) {
+    requireCondition(file && (SIDECARS.includes(file.path) || codePath(file.path?.slice(1)) === file.path)
+      && !paths.has(file.path) && DIGEST.test(file.sha256 ?? "") && Number.isSafeInteger(file.bytes) && file.bytes > 0 && file.bytes <= MAX_BYTES,
+    "배포 증거의 경로·크기·해시가 올바르지 않습니다.");
+    paths.add(file.path);
+  }
+  requireCondition(SIDECARS.every((path) => paths.has(path)) && paths.has(release.entryPath) && /\.m?js$/u.test(release.entryPath ?? ""), "배포 증거의 필수 파일이 누락됐습니다.");
+  requireCondition(Array.isArray(release.assetPaths) && release.assetPaths.length === paths.size - SIDECARS.length
+    && release.assetPaths.every((path) => paths.has(path) && !SIDECARS.includes(path)) && new Set(release.assetPaths).size === release.assetPaths.length,
+  "매니페스트 자산 목록과 해시 증거가 일치하지 않습니다.");
+  if (previous) {
+    const age = Date.now() - Date.parse(release.capturedAt);
+    requireCondition(Number.isFinite(age) && age >= -60_000 && age <= 2 * 60 * 60 * 1000, "배포 전 증거가 없거나 2시간보다 오래됐습니다. 다시 수집하세요.");
+  }
+}
+
+function report(reader, fields = {}) {
+  return { schema: RELEASE_SCHEMA, scope: "public-http-release-transition", browserVerified: false, fullStudioVerified: false,
+    baseUrl: reader.base, checkedAt: new Date().toISOString(), ok: false, checks: [], ...fields };
+}
+
+async function missingChecks(reader, releaseSha) {
+  return pool(["js", "css"], async (extension) => {
+    const path = `/assets/__toonstudio_missing-${releaseSha}.${extension}`;
+    for (const mode of ["canonical", "revalidated"]) await reader.read(path, mode, true);
+  });
+}
+
+export async function verifyWebReleaseTransition({ previous, target, ...options }) {
+  validateEvidence(previous, true);
+  validateEvidence(target);
+  requireCondition(previous.releaseSha !== target.releaseSha, "이전 SHA와 대상 SHA가 같습니다. 실제 배포 전환을 증명하지 못합니다.");
+  const reader = createReader(options);
+  requireCondition(previous.baseUrl === reader.base, "이전 배포 증거의 origin이 검사 대상과 다릅니다.");
+  const result = report(reader, { previousReleaseSha: previous.releaseSha, targetReleaseSha: target.releaseSha,
+    previousBuildId: previous.buildId, targetBuildId: target.buildId, coverage: target.coverage, retainedAssetCount: previous.assetPaths.length });
+  const expected = new Map(target.files.map((file) => [file.path, file]));
+  for (const file of previous.files.filter((file) => previous.assetPaths.includes(file.path))) {
+    const current = expected.get(file.path);
+    requireCondition(!current || current.sha256 === file.sha256, "동일한 자산 URL의 내용이 변경됐습니다. 새 해시 파일명으로 빌드하세요.");
+    expected.set(file.path, file);
+  }
+  const shell = expected.get("/studio");
+  for (const path of TRANSITION_ROUTES) expected.set(path, { ...shell, path });
+  try {
+    const { layout } = await readLiveLayout(reader, target.releaseSha);
+    requireCondition(layout.buildId === target.buildId, "운영 Service Worker buildId가 대상 빌드와 다릅니다.");
+    const missing = await missingChecks(reader, target.releaseSha);
+    for (const item of missing) if (item.error) throw item.error;
+    const comparisons = await pool([...expected.values()], async (file) => {
+      for (const mode of ["canonical", "revalidated"]) {
+        const bytes = await reader.read(file.path, mode);
+        const check = reader.observations.at(-1);
+        // 병렬 요청 중에도 반드시 이 경로·모드의 관측을 갱신한다.
+        const own = check?.path === file.path && check.mode === mode ? check
+          : reader.observations.findLast((item) => item.path === file.path && item.mode === mode);
+        if (bytes.length !== file.bytes || hash(bytes) !== file.sha256) {
+          own.ok = false;
+          own.reason = "배포 전/빌드 산출물과 실제 응답 바이트가 다릅니다.";
+          throw new Error(`${file.path}: ${own.reason}`);
+        }
+      }
+    });
+    for (const item of comparisons) if (item.error) throw item.error;
+    const finalMeta = await reader.read("/.vite/build-meta.json");
+    requireCondition(hash(finalMeta) === expected.get("/.vite/build-meta.json").sha256, "검사 도중 배포가 다시 변경됐습니다.");
+    result.ok = true;
+  } catch (error) { result.error = error.message; }
+  result.checks = reader.observations;
+  return result;
+}
+
+export async function auditLiveRelease(options) {
+  const reader = createReader(options);
+  const result = report(reader, { scope: "public-http-current-release", assetBytesVerified: false });
+  try {
+    const { layout } = await readLiveLayout(reader, options.expectedSha);
+    Object.assign(result, { releaseSha: layout.releaseSha, buildId: layout.buildId, coverage: layout.coverage });
+    const missing = await missingChecks(reader, layout.releaseSha);
+    for (const item of missing) if (item.error) throw item.error;
+    result.ok = true;
+  } catch (error) { result.error = error.message; }
+  result.checks = reader.observations;
+  return result;
+}

@@ -282,6 +282,7 @@ export function planStudioScenarioProductionImport(input: {
   readonly items: ScenarioPreviewItem[];
   readonly nextCanvasH: number;
   readonly characterDescription: string;
+  readonly deviceSession?: StudioAiComicComposerHandoff["deviceSession"];
 } {
   const existingFrames =
     input.target === "current-page"
@@ -296,6 +297,7 @@ export function planStudioScenarioProductionImport(input: {
   return {
     comicContext: input.handoff.comicContext,
     storyText: input.handoff.storyText,
+    ...(input.handoff.deviceSession ? { deviceSession: input.handoff.deviceSession } : {}),
     sceneCountHint:
       input.handoff.totalCuts >= 2 && input.handoff.totalCuts <= 10
         ? input.handoff.totalCuts
