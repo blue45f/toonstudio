@@ -1,9 +1,6 @@
 import {
   ChevronRight,
-  Download,
   Film,
-  Layers,
-  MessageSquare,
   Palette,
   Scissors,
   Shirt,
@@ -12,10 +9,14 @@ import {
   User,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
+import type { StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
+import { StudioBg3dCharacterShotPanel } from "./StudioBg3dCharacterShotPanel";
 
 import {
   SHAPER_ARCHETYPE_CATALOG,
-  SHAPER_CEL_SHADING_PRESETS,
   SHAPER_GENRE_FILTERS,
   SHAPER_HAIR_SILHOUETTES,
   SHAPER_OUTFIT_SETS,
@@ -23,16 +24,12 @@ import {
   createDefaultShaperCustomizerState,
   findShaperArchetypeSpec,
   type CharacterArchetype,
-  type ShaperCelShadingPresetId,
   type ShaperGenreFilterId,
   type ShaperHairSilhouetteId,
   type ShaperOutfitSetId,
   type ShaperWebtoonCustomizerState,
 } from "../scene-3d/studio-3d-shaper-toon-maker";
-import type { CreatorPlusEmotionPreset, EmoteSfxKind } from "../scene-3d/studio-3d-emotion-fx";
-import type { CutAspectRatio } from "../scene-3d/studio-3d-storyboard-cut-strip";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
 import {
   clearPendingCharacterShaperHandoff,
   readPendingCharacterShaperHandoff,
@@ -42,18 +39,24 @@ import { Studio3dCharacterStudioInspectorPanel } from "./Studio3dCharacterStudio
 import { StudioBg3dKitbashCharacterModelerPanel } from "./StudioBg3dKitbashCharacterModelerPanel";
 
 export interface StudioBg3dShaperCharacterStudioPanelProps {
-  readonly onExportPsd?: () => void;
+  readonly onApplySceneCamera?: (camera: StudioBg3dCameraSettings, labelKo: string) => boolean;
+  readonly baseCamera?: StudioBg3dCameraSettings;
   readonly onStatusChange?: (summaryKo: string) => void;
-  readonly onInsertScenePrimitives?: (primitives: readonly BgPrimitive[], labelKo: string) => void;
+  readonly onInsertScenePrimitives?: StudioBg3dInsertScenePrimitives;
   readonly disabled?: boolean;
 }
 
 export function StudioBg3dShaperCharacterStudioPanel({
-  onExportPsd,
+  onApplySceneCamera,
+  baseCamera,
   onStatusChange,
   onInsertScenePrimitives,
   disabled = false,
 }: StudioBg3dShaperCharacterStudioPanelProps) {
+  const bt = useBilingual("studio-character-workbench");
+  const runtime = useStudioBg3dProSuiteRuntime();
+  const placementDisabled = disabled || !onInsertScenePrimitives || Boolean(runtime?.disabled);
+  const [placementStatus, setPlacementStatus] = useState("");
   const [activeTab, setActiveTab] = useState<"shaper" | "tooning" | "storyboard">("shaper");
 
   // Shaper Genre Filter & Full Webtoon Customizer State (consumes /studio/character handoff if present)
@@ -66,22 +69,6 @@ export function StudioBg3dShaperCharacterStudioPanel({
     const base = createDefaultShaperCustomizerState(initial?.archetype ?? "shonen-hero-8head");
     return initial ? { ...base, headRatio: initial.headRatio } : base;
   });
-  const [isSurfaceInking, setIsSurfaceInking] = useState(false);
-
-  // Tooning Emotion & SFX State
-  const [selectedEmotion, setSelectedEmotion] = useState<CreatorPlusEmotionPreset>("joy-radiant");
-  const [bubbleText, setBubbleText] = useState("너… 정말 그럴 생각이야?");
-  const [selectedEmote, setSelectedEmote] = useState<EmoteSfxKind>("sweat-drop");
-
-  // Storyboard Cut Strip State
-  const [cuts, setCuts] = useState<
-    Array<{ id: string; cutNumber: number; title: string; aspectRatio: CutAspectRatio }>
-  >([
-    { id: "cut-1", cutNumber: 1, title: "1화 도입 롱샷", aspectRatio: "21:9-wide-action" },
-    { id: "cut-2", cutNumber: 2, title: "주인공 등장", aspectRatio: "1:1-square-medium" },
-    { id: "cut-3", cutNumber: 3, title: "감정 클로즈업", aspectRatio: "9:16-vertical-climax" },
-  ]);
-
   const filteredArchetypes = useMemo(
     () =>
       genreFilter === "all"
@@ -109,35 +96,33 @@ export function StudioBg3dShaperCharacterStudioPanel({
     }));
   };
 
-  const handleSelectCelPreset = (presetId: ShaperCelShadingPresetId) => {
-    const preset = SHAPER_CEL_SHADING_PRESETS.find((item) => item.id === presetId);
-    setCustomizer((prev) => ({
-      ...prev,
-      celShadingPresetId: presetId,
-      outlineThicknessMm: preset?.defaultOutlineMm ?? prev.outlineThicknessMm,
-    }));
-  };
-
   const handlePlaceCharacterInScene = () => {
-    onInsertScenePrimitives?.(liveSceneBuild.primitives, liveSceneBuild.labelKo);
-    onStatusChange?.(liveSceneBuild.summaryKo);
-    if (incomingHandoff) {
-      clearPendingCharacterShaperHandoff();
-      setIncomingHandoff(null);
+    if (placementDisabled || !onInsertScenePrimitives) return;
+    try {
+      if (!onInsertScenePrimitives(liveSceneBuild.primitives, liveSceneBuild.labelKo)) {
+        const message = bt("장면을 변경하지 못했습니다. 캐릭터 설정은 유지됩니다.", "The scene was not changed. Character settings are preserved.");
+        setPlacementStatus(message);
+        onStatusChange?.(message);
+        return;
+      }
+      const message = bt(`장면에 캐릭터를 배치했습니다 · ${liveSceneBuild.labelKo}`, `Character added to the scene · ${liveSceneBuild.labelKo}`);
+      setPlacementStatus(message);
+      onStatusChange?.(message);
+      if (incomingHandoff) {
+        clearPendingCharacterShaperHandoff();
+        setIncomingHandoff(null);
+      }
+    } catch {
+      const message = bt("캐릭터 배치에 실패했습니다. 설정은 유지됩니다.", "Could not place the character. Settings are preserved.");
+      setPlacementStatus(message);
+      onStatusChange?.(message);
     }
   };
 
-  const handleAddCut = () => {
-    const nextIdx = cuts.length + 1;
-    setCuts((prev) => [
-      ...prev,
-      {
-        id: `cut-${nextIdx}`,
-        cutNumber: nextIdx,
-        title: `새 컷 ${nextIdx}`,
-        aspectRatio: "1:1-square-medium",
-      },
-    ]);
+  const setSceneLineArt = (enabled: boolean) => {
+    if (disabled || runtime?.disabled || !runtime?.onSetLineArtPreview) return;
+    try { runtime.onSetLineArtPreview(enabled); }
+    catch { setPlacementStatus(bt("선화 미리보기를 변경하지 못했습니다.", "Could not change the line-art preview.")); }
   };
 
   return (
@@ -177,9 +162,9 @@ export function StudioBg3dShaperCharacterStudioPanel({
           </p>
           <button
             type="button"
-            disabled={disabled}
+            disabled={placementDisabled}
             onClick={handlePlaceCharacterInScene}
-            className="min-h-9 rounded-lg bg-accent px-2.5 py-1 text-xs font-bold text-on-accent"
+            className="min-h-11 rounded-lg bg-accent px-2.5 py-1 text-xs font-bold text-on-accent"
           >
             지금 3D 배경에 세우기
           </button>
@@ -213,7 +198,7 @@ export function StudioBg3dShaperCharacterStudioPanel({
           }`}
         >
           <Smile className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-          <span>투닝 표정 &amp; SFX</span>
+          <span>{bt("표정·모션·잉킹", "Expression, motion & inking")}</span>
         </button>
 
         <button
@@ -460,54 +445,16 @@ export function StudioBg3dShaperCharacterStudioPanel({
             </div>
           </div>
 
-          {/* Webtoon Cel-Shading & Outline Presets */}
           <div className="flex flex-col gap-2 rounded-xl border border-line bg-card/70 p-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">
-              <Palette className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-              <span>웹툰 셀셰이딩 &amp; 외곽선 프리셋</span>
+            <div className="flex items-center gap-1.5 font-semibold text-fg-2">
+              <Palette className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              {bt("장면 선화 미리보기", "Scene line-art preview")}
             </div>
-            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="웹툰 셀셰이딩 프리셋">
-              {SHAPER_CEL_SHADING_PRESETS.map((cel) => (
-                <button
-                  key={cel.id}
-                  type="button"
-                  disabled={disabled}
-                  aria-pressed={customizer.celShadingPresetId === cel.id}
-                  data-testid={`shaper-cel-${cel.id}`}
-                  onClick={() => handleSelectCelPreset(cel.id)}
-                  className={`flex min-h-11 items-center rounded-lg border px-2 py-1.5 text-left text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all] ${
-                    customizer.celShadingPresetId === cel.id
-                      ? "border-accent bg-accent/15 text-accent"
-                      : "border-line bg-card text-fg hover:border-line-strong hover:bg-raised"
-                  }`}
-                >
-                  {cel.labelKo}
-                </button>
-              ))}
+            <p className="text-fg-3">{bt("현재 장면의 렌더 설정을 변경합니다. 조명과 패스별 출력은 장면 연출·출력 도구에서 조정하세요.", "Change the scene render setting. Adjust lighting and rendered passes with the scene and export tools.")}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={disabled || runtime?.disabled || !runtime?.onSetLineArtPreview} onClick={() => setSceneLineArt(true)} className="min-h-11 rounded-lg border border-line px-3 py-2 disabled:opacity-50">{bt("선화 켜기", "Enable line art")}</button>
+              <button type="button" disabled={disabled || runtime?.disabled || !runtime?.onSetLineArtPreview} onClick={() => setSceneLineArt(false)} className="min-h-11 rounded-lg border border-line px-3 py-2 disabled:opacity-50">{bt("선화 끄기", "Disable line art")}</button>
             </div>
-            <label className="flex flex-col gap-1 text-xs text-fg-2">
-              <div className="flex justify-between">
-                <span>펜선 외곽선 두께</span>
-                <strong className="tabular-nums text-fg">{customizer.outlineThicknessMm.toFixed(1)} mm</strong>
-              </div>
-              <input
-                type="range"
-                aria-label="펜선 외곽선 두께 슬라이더"
-                data-testid="shaper-slider-outline-mm"
-                min={0.5}
-                max={8.0}
-                step={0.1}
-                disabled={disabled}
-                value={customizer.outlineThicknessMm}
-                onChange={(e) =>
-                  setCustomizer((prev) => ({
-                    ...prev,
-                    outlineThicknessMm: Number(e.target.value),
-                  }))
-                }
-                className="w-full accent-accent"
-              />
-            </label>
           </div>
 
           {/* Live Summary & 3D Scene Placement Action */}
@@ -516,11 +463,11 @@ export function StudioBg3dShaperCharacterStudioPanel({
               className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
               data-testid="shaper-live-character-summary"
             >
-              {liveSceneBuild.summaryKo}
+              {bt(`배치 준비: ${liveSceneBuild.labelKo} · ${liveSceneBuild.primitives.length}개 도형`, `Ready to place: ${liveSceneBuild.labelKo} · ${liveSceneBuild.primitives.length} objects`)}
             </p>
             <button
               type="button"
-              disabled={disabled}
+              disabled={placementDisabled}
               data-testid="shaper-place-scene-btn"
               onClick={handlePlaceCharacterInScene}
               className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-bold text-bg shadow-sm transition-[background-color,border-color,color,transform] duration-150 hover:opacity-90 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all]"
@@ -530,170 +477,22 @@ export function StudioBg3dShaperCharacterStudioPanel({
             </button>
           </div>
 
-          {/* 3D Surface Direct Inking */}
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-card/60 p-2.5 text-xs">
-            <div className="flex flex-col">
-              <span className="font-bold text-fg [word-break:keep-all]">3D 표면 직접 잉킹 (3D Inking)</span>
-              <span className="text-xs text-fg-3 [word-break:keep-all]">
-                3D 캐릭터 표면에 그린 선이 포즈 변형 시에도 자연스럽게 따라 움직임
-              </span>
-            </div>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => setIsSurfaceInking(!isSurfaceInking)}
-              className={`min-h-11 shrink-0 rounded-md border px-3 py-1.5 font-bold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${
-                isSurfaceInking
-                  ? "border-accent bg-accent text-bg"
-                  : "border-line bg-card text-fg hover:bg-raised"
-              }`}
-            >
-              {isSurfaceInking ? "잉킹 활성" : "잉킹 대기"}
-            </button>
-          </div>
+          <p className="rounded-xl border border-line bg-card/60 p-2.5 text-fg-3">
+            {bt("3D 표면 직접 잉킹 (3D Inking)은 캐릭터 편집기의 모델을 열어 사용하세요.", "Open a model in the character editor to use surface inking.")}
+            <a href="/studio/character" className="ml-2 inline-flex min-h-11 items-center text-accent underline">{bt("캐릭터 편집기 열기", "Open character editor")}</a>
+          </p>
         </div>
       )}
 
-      {/* Tab 2: Tooning Emotion & World-Space 3D SFX */}
       {activeTab === "tooning" && (
-        <div className="flex flex-col gap-2.5">
-          <div>
-            <span className="mb-1.5 block text-xs font-semibold text-fg-2 [word-break:keep-all]">
-              16종 표정 블렌드셰이프 프리셋
-            </span>
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              {[
-                { id: "joy-radiant", label: "환한 미소" },
-                { id: "smirk-villain", label: "썩소 / 능글" },
-                { id: "cry-grief", label: "오열 / 눈물" },
-                { id: "rage-furious", label: "분노 / 핏발" },
-                { id: "blush-embarrassed", label: "수줍음 / 홍조" },
-                { id: "shock-aghast", label: "경악 / 충격" },
-                { id: "despair-shadow", label: "절망 / 동공풀림" },
-                { id: "determination-heroic", label: "비장한 결의" },
-              ].map((emotion) => (
-                <button
-                  key={emotion.id}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => setSelectedEmotion(emotion.id as CreatorPlusEmotionPreset)}
-                  className={`min-h-11 rounded-lg border p-1.5 text-center text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all] ${
-                    selectedEmotion === emotion.id
-                      ? "border-accent bg-accent/15 text-accent"
-                      : "border-line bg-card text-fg hover:border-line-strong hover:bg-raised"
-                  }`}
-                >
-                  {emotion.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-card/60 p-2.5">
-            <span className="text-xs font-semibold text-fg-2 [word-break:keep-all]">
-              3D 월드 공간 말풍선 &amp; 대사 (Mouth Tracking)
-            </span>
-            <div className="flex items-center gap-1.5">
-              <MessageSquare className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-              <input
-                type="text"
-                value={bubbleText}
-                disabled={disabled}
-                onChange={(e) => setBubbleText(e.target.value)}
-                placeholder="말풍선 대사 입력"
-                className="min-h-11 w-full rounded-md border border-line bg-field px-2.5 py-1 text-xs text-fg focus:border-accent focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <span className="mb-1.5 block text-xs font-semibold text-fg-2 [word-break:keep-all]">
-              3D 감정 이모트 스티커 파티클
-            </span>
-            <div className="grid grid-cols-3 gap-1.5">
-              {[
-                { id: "sweat-drop", label: "땀방울 (당황)" },
-                { id: "anger-cross", label: "빠직 마크 (분노)" },
-                { id: "sparkle-star", label: "반짝이 (호기심)" },
-                { id: "question-exclamation", label: "물음표 (!?)" },
-                { id: "dark-aura", label: "암흑 오라" },
-                { id: "gloom-lines", label: "세로 침울선" },
-              ].map((emote) => (
-                <button
-                  key={emote.id}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => setSelectedEmote(emote.id as EmoteSfxKind)}
-                  className={`flex min-h-11 items-center justify-center rounded-lg border p-1.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all] ${
-                    selectedEmote === emote.id
-                      ? "border-accent bg-accent/15 text-accent"
-                      : "border-line bg-card text-fg hover:border-line-strong hover:bg-raised"
-                  }`}
-                >
-                  <span>{emote.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3">
+          <p className="text-fg-2">{bt("리그의 표정·포즈·모션과 표면 잉킹은 캐릭터 편집기에서 실제 모델에 적용합니다. 배치용 마네킹의 눈·눈썹·입과 시선은 아래 정밀 인스펙터에서 조절할 수 있습니다.", "Apply rig expressions, poses, motion and surface inking to a model in the character editor. Use the inspector below to adjust a composition mannequin’s eyes, brows, mouth and gaze.")}</p>
+          <a href="/studio/character" className="flex min-h-11 items-center justify-center rounded-lg border border-accent px-3 py-2 font-semibold text-accent">{bt("캐릭터 편집기 열기", "Open character editor")}</a>
         </div>
       )}
 
-      {/* Tab 3: Storyboard Vertical Strip & PSD Multi-Pass Export */}
-      {activeTab === "storyboard" && (
-        <div className="flex flex-col gap-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tabular-nums text-fg-2 [word-break:keep-all]">
-              세로 스크롤 웹툰 컷 리스트 ({cuts.length}컷)
-            </span>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={handleAddCut}
-              className="min-h-11 rounded-md border border-line bg-card px-3 py-1.5 text-xs font-bold text-fg transition-[background-color,border-color,color,transform] duration-150 hover:bg-raised enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
-            >
-              + 컷 추가
-            </button>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            {cuts.map((cut) => (
-              <div
-                key={cut.id}
-                className="flex items-center justify-between rounded-lg border border-line bg-card/60 p-2 text-xs"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/20 font-bold tabular-nums text-accent">
-                    {cut.cutNumber}
-                  </span>
-                  <span className="font-semibold text-fg [word-break:keep-all]">{cut.title}</span>
-                </div>
-                <span className="rounded bg-raised px-1.5 py-0.5 text-xs tabular-nums text-fg-3">
-                  {cut.aspectRatio}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-1 flex flex-col gap-2 rounded-xl border border-line bg-card/60 p-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
-              <Layers className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-              <span>8종 분리 레이어 PSD 마스터 내보내기</span>
-            </div>
-            <p className="text-xs text-fg-3 [word-break:keep-all]">
-              선화(Line), 밑색(Flat), 1·2차 툰 음영(Shadow), 역광(Rim), 감정 SFX, 말풍선, 배경이 각각 독립 분리된 PSD로 즉시 출력돼요.
-            </p>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={onExportPsd}
-              className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-bold text-bg shadow-sm transition-[background-color,border-color,color,transform] duration-150 hover:opacity-90 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all]"
-            >
-              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>클립스튜디오/포토샵용 PSD 내보내기</span>
-            </button>
-          </div>
-        </div>
-      )}
+      {activeTab === "storyboard" && <StudioBg3dCharacterShotPanel disabled={disabled} />}
+      {placementStatus && <p role="status" className="rounded-lg bg-raised p-2 text-fg-2">{placementStatus}</p>}
 
       {/* 파라메트릭 3D 캐릭터 아나토미·복식·포즈 블록아웃 & 배경 킷배시 모델러 */}
       <details
@@ -736,11 +535,18 @@ export function StudioBg3dShaperCharacterStudioPanel({
             <span>3D 캐릭터 정밀 인스펙터 &amp; 카메라</span>
           </span>
           <span className="shrink-0 rounded-md bg-raised px-1.5 py-0.5 text-xs font-medium tabular-nums text-fg-3">
-            21본 · 23카메라
+            {bt("체형 21항목 · 구도 23종", "21 body controls · 23 camera presets")}
           </span>
         </summary>
         <div className="border-t border-line/70 p-2">
-          <Studio3dCharacterStudioInspectorPanel disabled={disabled} />
+          <Studio3dCharacterStudioInspectorPanel
+            disabled={disabled || Boolean(runtime?.disabled)}
+            baseCamera={baseCamera ?? runtime?.baseCamera}
+            bookmarkScope={runtime?.characterBookmarkScope}
+            onApplySceneCamera={onApplySceneCamera}
+            onInsertScenePrimitives={onInsertScenePrimitives}
+            onStatusChange={onStatusChange}
+          />
         </div>
       </details>
     </div>

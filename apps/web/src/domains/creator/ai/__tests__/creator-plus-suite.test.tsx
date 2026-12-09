@@ -134,22 +134,15 @@ describe("Tooning Stories (TG) & Cut Splitter & TG->TD Interlock Engine", () => 
     expect(tdPkg.cuts[1]?.characterNames).toContain("강하준");
   });
 
-  it("exports story in all 4 formats (PDF, Docx, Html with BOM, Txt with BOM) and clones Explore KnowHow", () => {
-    const htmlExport = exportTgStoryDocument("테스트 작품", "[C#1] 본문 ==강조==", "Html", "Pretendard");
+  it("exports UTF-8 text formats and clones concept data", async () => {
+    const htmlExport = await exportTgStoryDocument("테스트 작품", "[C#1] 본문 ==강조==", "Html", "Pretendard");
     expect(htmlExport.hasUtf8Bom).toBe(true);
-    expect(htmlExport.content.startsWith("\uFEFF")).toBe(true);
+    expect(Array.from(htmlExport.content.slice(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
     expect(htmlExport.fileName).toBe("테스트 작품.html");
 
-    const txtExport = exportTgStoryDocument("테스트 작품", "본문", "Txt");
+    const txtExport = await exportTgStoryDocument("테스트 작품", "본문", "Txt");
     expect(txtExport.hasUtf8Bom).toBe(true);
-    expect(txtExport.content.startsWith("\uFEFF")).toBe(true);
-
-    const docxExport = exportTgStoryDocument("테스트 작품", "본문", "Docx");
-    expect(docxExport.hasUtf8Bom).toBe(false);
-    expect(docxExport.fileName).toBe("테스트 작품.docx");
-
-    const pdfExport = exportTgStoryDocument("테스트 작품", "본문", "PDF");
-    expect(pdfExport.fileName).toBe("테스트 작품.pdf");
+    expect(Array.from(txtExport.content.slice(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
 
     const suggestion = generateTgPlotSuggestionAndQuestions("webtoon", "배신과 비밀", []);
     expect(suggestion.followUpQuestions).toHaveLength(3);

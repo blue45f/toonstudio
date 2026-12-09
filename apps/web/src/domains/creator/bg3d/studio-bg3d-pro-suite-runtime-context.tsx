@@ -67,6 +67,8 @@ export interface StudioBg3dProductionBatchRuntime {
 export interface StudioBg3dProSuiteRuntimeValue {
   readonly inplaceTools?: Scene3dInplaceToolsBridge;
   readonly disabled: boolean;
+  /** 문서·사용자별 설정 보관 키. 안정된 저장 문서에서만 제공한다. */
+  readonly characterBookmarkScope?: string;
   /** Actual view-tab visibility; hidden, never-opened specialist tools must not load. */
   readonly proSuiteActive?: boolean;
   readonly baseCamera: StudioBg3dCameraSettings;
@@ -83,7 +85,7 @@ export interface StudioBg3dProSuiteRuntimeValue {
   readonly captureAspectRatio?: number | null;
   /** 캡처 프레임 비율을 바꾼다(null = 자동). 값은 문서 정규화가 한도 안으로 누른다. */
   readonly onSetCaptureAspectRatio?: ((ratio: number | null) => void) | undefined;
-  readonly onApplyCameraView: (camera: StudioBg3dCameraSettings) => void;
+  readonly onApplyCameraView: (camera: StudioBg3dCameraSettings) => boolean | void;
   readonly sixPassLt?: import("./studio-bg3d-scene-document-types").StudioBg3dSixPassLtSettings;
   readonly sixPassLtUnavailableReason?: string | null;
   readonly onSetSixPassLt?: (settings: import("./studio-bg3d-scene-document-types").StudioBg3dSixPassLtSettings | null) => boolean;

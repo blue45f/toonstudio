@@ -319,7 +319,7 @@ export function TooningStep2Studio3dPanel({
           <div className="tp-surface-card">
             <div className="tp-card-head-row">
               <h4 className="tp-card-title [word-break:keep-all]">
-                {ko ? `CUT 0${activeCut.cutNumber} 실시간 3D 연출 프리뷰` : `CUT 0${activeCut.cutNumber} Live Stage Preview`}
+                {ko ? `CUT 0${activeCut.cutNumber} 컷 연출 도식` : `CUT 0${activeCut.cutNumber} Direction Sketch`}
               </h4>
               <span className="tp-pill tabular-nums">
                 {`${activeCamera.lensMm}mm · ${activeCamera.elevationDeg >= 0 ? "+" : ""}${activeCamera.elevationDeg}°`}

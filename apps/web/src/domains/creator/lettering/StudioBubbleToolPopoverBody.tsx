@@ -71,6 +71,7 @@ export function StudioBubbleToolPopoverBody({
   } = toolBelt;
   const {
     addBubble,
+    addCatalogElement,
     addDialogueBubbles,
     openFeatureTutorial,
   } = toolBelt.stableHandlers;
@@ -451,7 +452,15 @@ export function StudioBubbleToolPopoverBody({
 
       <StudioParametricEmotionBubblePanel onInsertBubble={insertBubble} />
 
-      <StudioSmartBubbleCharacterPanel onInsertBubble={insertBubble} />
+      <StudioSmartBubbleCharacterPanel
+        onInsertBubble={insertBubble}
+        onInsertAsset={(asset) => {
+          if (toolBelt.activeSurfaceReviewLocked || toolBelt.pageEditLocked || toolBelt.collaborationDocumentLocked) return false;
+          return addCatalogElement(asset);
+        }}
+        insertionDisabled={toolBelt.activeSurfaceReviewLocked || toolBelt.pageEditLocked || toolBelt.collaborationDocumentLocked}
+        insertionTargetKey={toolBelt.activePage.id}
+      />
 
       <StudioBubblePresetEditorPanel onInsertBubble={insertBubble} />
 

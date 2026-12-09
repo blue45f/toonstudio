@@ -80,6 +80,9 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
     context.shotBatchBlockedReason ?? passReadiness.blockingReason;
   const runtime: StudioBg3dProSuiteRuntimeValue = {
     disabled,
+    characterBookmarkScope: context.recoveryScope?.durability === "durable"
+      ? JSON.stringify([context.recoveryScope.authUserId, context.recoveryScope.workId, context.recoveryScope.pageId, context.recoveryScope.elementId])
+      : undefined,
     proSuiteActive: !props.hidden && context.viewEditorSection === "prosuite",
     baseCamera: context.sceneBaseDocument.camera,
     captureAspectRatio: context.sceneBaseDocument.output.exportAspectRatio ?? null,
@@ -142,18 +145,22 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
       startExport: context.exportSavedShotsAsZip,
     },
     onComposeLens: (fovDegrees, preserveSubjectSize) => {
-      let reason: string | null = t("studio.bg3dPanelStatus.viewPanel.cameraChangeUnavailable", "지금은 카메라를 변경할 수 없어요. 진행 중인 작업을 마친 뒤 다시 시도해 주세요.");
+      const unavailableReason = t("studio.bg3dPanelStatus.viewPanel.cameraChangeUnavailable", "지금은 카메라를 변경할 수 없어요. 진행 중인 작업을 마친 뒤 다시 시도해 주세요.");
+      let reason: string | null = unavailableReason;
       if (disabled) return reason;
-      context.updateCameraLens((liveCamera) => {
+      const accepted = context.updateCameraLens((liveCamera) => {
         const next = composeStudioBg3dLens(liveCamera, fovDegrees, preserveSubjectSize);
         reason = next ? null : liveCamera.projection === "orthographic"
           ? t("studio.bg3dPanelStatus.viewPanel.orthographicFov", "평행 투영에서는 화각을 바꾸지 않아요. 원근 투영을 선택해 주세요.")
           : t("studio.bg3dPanelStatus.viewPanel.subjectSizeUnavailable", "현재 거리에서는 피사체 크기를 유지할 수 없어요. 거리 조절 옵션을 끄고 화각만 바꿔 주세요.");
         return next ?? liveCamera;
       });
-      return reason;
+      return accepted ? reason : reason ?? unavailableReason;
     },
-    onApplyCameraView: (camera) => context.updateCameraLens(() => camera),
+    onApplyCameraView: (camera) => {
+      if (disabled) return false;
+      return context.updateCameraLens(() => camera);
+    },
     sixPassLt: context.sceneBaseDocument.output.sixPassLt,
     onSetSixPassLt: props.onSetSixPassLt,
     sixPassLtUnavailableReason: props.sixPassLtUnavailableReason === "six-pass-unsupported-renderer"

@@ -11,6 +11,8 @@ export interface StudioLiveCanvasBridgeValue {
   readonly projectId: string;
   readonly documentTitleKo: string;
   readonly pages: readonly PageState[];
+  /** 렌더 사이에 확정된 편집까지 포함하는 정본 페이지 읽기. */
+  readonly readPages?: () => readonly PageState[];
   readonly currentPageId: string;
   readonly commitPages: (
     nextPages: PageState[],

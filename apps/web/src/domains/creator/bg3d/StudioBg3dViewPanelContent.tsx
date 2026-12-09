@@ -107,7 +107,7 @@ interface StudioBg3dViewPanelContext {
   readonly STUDIO_BG3D_LENS_MIN_FOCAL_MM: number;
   readonly STUDIO_BG3D_LENS_MAX_FOCAL_MM: number;
   readonly currentFocalLengthMm: number;
-  readonly updateCameraLens: (patch: (view: StudioBg3dCameraSettings) => Partial<StudioBg3dCameraSettings>) => void;
+  readonly updateCameraLens: (patch: (view: StudioBg3dCameraSettings) => Partial<StudioBg3dCameraSettings>) => boolean;
   readonly previewCameraLens: (patch: (view: StudioBg3dCameraSettings) => Partial<StudioBg3dCameraSettings>) => void;
   readonly finishCameraLensGesture: () => void;
   readonly studioBg3dFocalLengthToFovDegrees: (focalLengthMm: number) => number;

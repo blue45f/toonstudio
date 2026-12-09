@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { StudioStoryWorkspace } from "../StudioStoryWorkspace";
+import type { TgExportedFilePayload } from "../story-cut-splitter-suite";
+import { createStoryWorkspaceDocument } from "../story-workspace-document";
+
+const { encodeDocument, download } = vi.hoisted(() => ({ encodeDocument: vi.fn(), download: vi.fn() }));
+vi.mock("../story-document-export", () => ({ encodeStoryDocument: encodeDocument }));
+vi.mock("../../export/studio-export", () => ({ downloadBlob: download }));
+
+function deferred<T>() {
+  let finish: ((value: T) => void) | undefined;
+  let fail: ((reason: Error) => void) | undefined;
+  const promise = new Promise<T>((resolve, reject) => { finish = resolve; fail = reject; });
+  return {
+    promise,
+    resolve(value: T) { if (!finish) throw new Error("비동기 요청이 준비되지 않았습니다."); finish(value); },
+    reject(reason: Error) { if (!fail) throw new Error("비동기 요청이 준비되지 않았습니다."); fail(reason); },
+  };
+}
+
+function chooseBackup(read: Promise<string>, name = "story.json") {
+  const file = new File(["{}"], name, { type: "application/json" });
+  Object.defineProperty(file, "text", { value: () => read });
+  fireEvent.change(screen.getByLabelText("백업 열기"), { target: { files: [file] } });
+}
+
+function backup(text: string) { return JSON.stringify(createStoryWorkspaceDocument(text)); }
+function expectBody(text: string) { expect(screen.getByLabelText("스토리 본문")).toHaveProperty("value", text); }
+const filePayload: TgExportedFilePayload = {
+  fileType: "Txt", fileName: "이전 원고.txt", content: new Uint8Array([65, 66]),
+  byteLength: 2, mimeType: "text/plain;charset=utf-8", hasUtf8Bom: false,
+};
+
+beforeEach(() => { localStorage.clear(); encodeDocument.mockReset(); download.mockReset(); });
+afterEach(cleanup);
+
+describe("스토리 파일 작업의 문서 수명", () => {
+  it("여러 백업을 선택하면 가장 최근 선택만 반영한다", async () => {
+    const first = deferred<string>();
+    const second = deferred<string>();
+    render(<StudioStoryWorkspace scriptInput="현재 원고" />);
+    chooseBackup(first.promise, "first.json");
+    chooseBackup(second.promise, "second.json");
+    await act(async () => { second.resolve(backup("마지막 선택")); });
+    expectBody("마지막 선택");
+    await act(async () => { first.resolve(backup("늦게 끝난 이전 선택")); });
+    expectBody("마지막 선택");
+  });
+
+  it.each([
+    ["스토리 본문", "읽는 동안 수정한 원고"],
+    ["작품 제목", "읽는 동안 수정한 제목"],
+    ["작품 형식", "novel"],
+  ])("백업을 읽는 동안 %s을 바꾸면 편집을 보존한다", async (label, value) => {
+    const read = deferred<string>();
+    render(<StudioStoryWorkspace scriptInput="현재 원고" />);
+    chooseBackup(read.promise);
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    await act(async () => { read.resolve(backup("백업 원고")); });
+    expect(screen.getByLabelText(label)).toHaveProperty("value", value);
+    expectBody(label === "스토리 본문" ? value : "현재 원고");
+    expect(screen.getByRole("alert").textContent).toContain("백업을 다시 선택");
+  });
+
+  it("문서 전환 뒤 끝난 백업 읽기는 새 문서를 변경하지 않는다", async () => {
+    const read = deferred<string>();
+    const view = render(<StudioStoryWorkspace workspaceId="user-a:doc-a" scriptInput="이전 문서" />);
+    chooseBackup(read.promise);
+    view.rerender(<StudioStoryWorkspace workspaceId="user-b:doc-b" scriptInput="현재 문서" />);
+    await act(async () => { read.resolve(backup("이전 문서의 백업")); });
+    expectBody("현재 문서");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("문서를 바꾼 뒤 인코딩이 끝나도 이전 원고를 다운로드하지 않는다", async () => {
+    const encoding = deferred<TgExportedFilePayload>();
+    encodeDocument.mockReturnValue(encoding.promise);
+    const view = render(<StudioStoryWorkspace workspaceId="user-a:doc-a" scriptInput="이전 문서" />);
+    fireEvent.click(screen.getByRole("button", { name: "본문 다운로드" }));
+    await waitFor(() => expect(encodeDocument).toHaveBeenCalledOnce());
+    view.rerender(<StudioStoryWorkspace workspaceId="user-b:doc-b" scriptInput="현재 문서" />);
+    await act(async () => { encoding.resolve(filePayload); });
+    expect(download).not.toHaveBeenCalled();
+    expectBody("현재 문서");
+  });
+
+  it("현재 문서의 파일 인코딩이 끝나면 실제 다운로드를 요청한다", async () => {
+    encodeDocument.mockResolvedValue(filePayload);
+    render(<StudioStoryWorkspace scriptInput="현재 원고" />);
+    fireEvent.click(screen.getByRole("button", { name: "본문 다운로드" }));
+    await waitFor(() => expect(download).toHaveBeenCalledOnce());
+    expect(download).toHaveBeenCalledWith(expect.any(Blob), filePayload.fileName);
+    expect(screen.getByText("이전 원고.txt 다운로드를 시작했습니다.")).toBeTruthy();
+  });
+
+  it("비동기 스토리보드 전달 중 중복 요청을 막고 거절을 표시한다", async () => {
+    const response = deferred<boolean>();
+    const transfer = vi.fn(() => response.promise);
+    render(<StudioStoryWorkspace scriptInput="현재 원고" onOpenScenes={transfer} />);
+    const button = screen.getByRole("button", { name: "스토리보드 컷 만들기" });
+    fireEvent.click(button);
+    expect(button.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(button);
+    expect(transfer).toHaveBeenCalledOnce();
+    await act(async () => { response.reject(new Error("장면을 열 수 없습니다.")); });
+    expect(screen.getByRole("alert").textContent).toContain("장면을 열 수 없습니다");
+    expectBody("현재 원고");
+    expect(button.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("문서를 바꾼 뒤 온 전달 결과를 새 작업 화면에 표시하지 않는다", async () => {
+    const response = deferred<boolean>();
+    const transfer = vi.fn(() => response.promise);
+    const view = render(<StudioStoryWorkspace workspaceId="a" scriptInput="이전 문서" onOpenScenes={transfer} />);
+    fireEvent.click(screen.getByRole("button", { name: "스토리보드 컷 만들기" }));
+    view.rerender(<StudioStoryWorkspace workspaceId="b" scriptInput="현재 문서" onOpenScenes={transfer} />);
+    await act(async () => { response.resolve(false); });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expectBody("현재 문서");
+    expect(screen.getByRole("button", { name: "스토리보드 컷 만들기" }).hasAttribute("disabled")).toBe(false);
+  });
+});

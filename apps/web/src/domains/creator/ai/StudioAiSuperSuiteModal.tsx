@@ -74,12 +74,16 @@ import {
   type GenreHintChoice,
 } from "./studio-ai-super-suite-options";
 
+import { useStoryCanvasConnection } from "./useStoryCanvasConnection";
+import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
+
 import { cn } from "@/shared/lib/utils";
 
 export type { AiSuperSuiteTab } from "./studio-ai-super-suite-options";
 
-export interface StudioAiSuperSuiteModalProps {
+export interface StudioAiSuperSuiteModalProps extends Pick<StudioStoryWorkspaceProps, "workspaceId" | "onOpenScenes" | "onGenerateStory"> {
   readonly open: boolean;
+  readonly storyEditingBlocked?: boolean;
   readonly onClose: () => void;
   readonly onApplyPrompt?: (prompt: string) => void;
   readonly onApplyPromptRecipe?: (handoff: StudioAiSuitePromptHandoff) => void;
@@ -94,8 +98,9 @@ export function StudioAiSuperSuiteModal({
   onClose,
   onApplyPrompt,
   onApplyPromptRecipe,
-  onApplyDirectorBundle,
+  onApplyDirectorBundle, workspaceId, onOpenScenes, onGenerateStory, storyEditingBlocked,
 }: StudioAiSuperSuiteModalProps) {
+  const storyConnection = useStoryCanvasConnection(storyEditingBlocked || !open);
   const rawId = useId();
   const idPrefix = `ai-super-suite-${rawId.replace(/:/gu, "")}`;
   const titleId = `${idPrefix}-title`;
@@ -674,6 +679,7 @@ export function StudioAiSuperSuiteModal({
           {/* TAB 4: Storyboard Director */}
           {activeTab === "storyboard-director" && (
             <StudioAiStoryboardDirectorSection
+              workspaceId={workspaceId ?? storyConnection.workspaceId} onOpenScenes={onOpenScenes ?? storyConnection.onOpenScenes} onGenerateStory={onGenerateStory}
               idPrefix={idPrefix}
               scriptInput={scriptInput}
               onScriptInputChange={setScriptInput}

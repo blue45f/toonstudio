@@ -226,7 +226,7 @@ describe("TooningPlusAllInOneSection UI & Workbench Integration", () => {
 
     fireEvent.click(screen.getByTestId("tooning-deliver-2d-studio"));
     expect(onTransferCutsToScript).toHaveBeenCalledTimes(1);
-    expect(onSelectWorkspacePreset).toHaveBeenCalledWith("storyboard");
+    expect(onSelectWorkspacePreset).not.toHaveBeenCalledWith("storyboard");
   });
 
   it("renders zero Korean characters across all 3 steps when locale is en and integrates inside StudioStoryToWebtoonStartupWorkbench", () => {
@@ -252,7 +252,7 @@ describe("TooningPlusAllInOneSection UI & Workbench Integration", () => {
 
     // Delivering cuts updates the workbench script live
     fireEvent.click(screen.getByTestId("tooning-deliver-2d-studio"));
-    expect(onSelectWorkspacePreset).toHaveBeenCalledWith("storyboard");
+    expect(onSelectWorkspacePreset).not.toHaveBeenCalledWith("storyboard");
     expect(screen.getByTestId("story-to-webtoon-input").textContent).toContain("## PANEL 1");
   });
 

@@ -36,7 +36,6 @@ import {
   type TooningToneId,
 } from "./tooning-plus-allinone-catalog";
 import {
-  applyToneToDialogue,
   BEAT_STAGE_LABELS,
   buildDialogueForBeat,
   GENRE_BEAT_PRESETS,
@@ -486,26 +485,8 @@ export function applyToneVariationToPlan(
     if (!prevCut || !prevCut.customEdited) {
       return freshCut;
     }
-    const tonedCustom = applyToneToDialogue(prevCut.dialogueKo, prevCut.dialogueEn, nextToneId, freshCut.cutNumber);
-    const bubbleStyle = inferSmartBubbleStyle(tonedCustom.ko, freshCut.expressionId, nextToneId, freshCut.beatStage);
-    const sfxId = inferSmartSfx(prevCut.poseId, freshCut.expressionId, tonedCustom.ko, nextToneId);
-    return {
-      ...freshCut,
-      characterId: prevCut.characterId,
-      poseId: prevCut.poseId,
-      backgroundId: prevCut.backgroundId,
-      dialogueKo: tonedCustom.ko,
-      dialogueEn: tonedCustom.en,
-      bubbleStyle,
-      sfxId,
-      customEdited: true,
-      smartLayout: computeSmartBubbleLayout({
-        speakerPosition: prevCut.speakerPosition,
-        bubbleStyle,
-        cameraId: freshCut.cameraId,
-        dialogueLength: tonedCustom.ko.length,
-      }),
-    };
+    // 직접 편집한 대사와 연출은 톤 변경 제안으로 덮어쓰지 않는다.
+    return { ...freshCut, ...prevCut };
   });
 
   return { ...regenerated, cuts: mergedCuts };
