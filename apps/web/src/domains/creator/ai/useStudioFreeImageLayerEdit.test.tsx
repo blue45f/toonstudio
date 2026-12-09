@@ -17,6 +17,7 @@ const runtime = vi.hoisted(() => ({
   erase: vi.fn(),
   edit: vi.fn(),
   expand: vi.fn(),
+  relight: vi.fn(),
 }));
 vi.mock("./studio-free-image-layer-edit", () => ({
   snapshotStudioFreeLayerSource: runtime.snapshot,
@@ -25,6 +26,8 @@ vi.mock("./studio-free-image-layer-edit", () => ({
   editStudioFreeLayerWithFreeImage: runtime.edit,
   expandStudioFreeLayerWithFreeImage: runtime.expand,
 }));
+
+vi.mock("./studio-free-image-relight", () => ({ relightStudioFreeLayerWithFreeImage: runtime.relight }));
 
 const server = vi.hoisted(() => ({
   status: null as unknown,
@@ -99,7 +102,7 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-async function renderReady(initial: Harness, mode: "remove" | "fill" | "expand" = "remove") {
+async function renderReady(initial: Harness, mode: "remove" | "fill" | "expand" | "relight" = "remove") {
   const rendered = renderHook(({ model }) => useStudioFreeImageLayerEdit(model, mode), { initialProps: { model: initial.model } });
   await waitFor(() => expect(rendered.result.current.snapshot.status).toBe("ready"));
   act(() => rendered.result.current.setMask(MASK));
@@ -390,5 +393,76 @@ describe("그림 레이어 AI 편집 훅", () => {
     await waitFor(() => expect(rendered.result.current.notice).toEqual({ kind: "target", code: "skewed" }));
     expect(skewed.commit).not.toHaveBeenCalled();
     expect(rendered.result.current.entry).toMatchObject({ status: "ready", result: { src: RESULT } });
+  });
+});
+
+describe("AI 조명 보정의 사용자 적용 경계", () => {
+  it("마스크 없이 생성하고 자동 적용하지 않으며 수동 삽입 한 번으로 원본을 보존한다", async () => {
+    const initial = harness(IMAGE);
+    runtime.relight.mockResolvedValue({ ok: true, data: { src: RESULT, provenance: PROVENANCE } });
+    const { result } = await renderReady(initial, "relight");
+    act(() => { result.current.setMask(""); setStudioFreeLayerEditRightsConfirmed(true); });
+    await act(() => result.current.runAi("relight"));
+    await waitFor(() => expect(result.current.entry?.status).toBe("ready"));
+    expect(runtime.relight).toHaveBeenCalledTimes(1);
+    expect(runtime.edit).not.toHaveBeenCalled(); expect(initial.commit).not.toHaveBeenCalled();
+    const entry = result.current.entry;
+    if (!entry) throw new Error("missing preview");
+    act(() => result.current.applyAsNewLayer(entry));
+    expect(initial.commit).toHaveBeenCalledTimes(1);
+    const elements = initial.commit.mock.calls[0]?.[0];
+    expect(elements?.find((element) => element.id === IMAGE.id)).toMatchObject({ src: SRC, hidden: true });
+    expect(elements?.find((element) => element.id !== IMAGE.id)).toMatchObject({ src: RESULT, aiProvenance: PROVENANCE });
+    expect(initial.resetPixelSelectionState).toHaveBeenCalledWith(null);
+    expect(result.current.entry).toBeUndefined();
+  });
+
+  it("원고·페이지·선택이 바뀌었다 돌아와도 이전 결과를 넣지 않는다", async () => {
+    const initial = harness(IMAGE), pending = deferred<{ ok: true; data: { src: string; provenance: StudioAiGeneratedAssetProvenance } }>();
+    runtime.relight.mockReturnValue(pending.promise);
+    const { result, rerender } = await renderReady(initial, "relight");
+    act(() => setStudioFreeLayerEditRightsConfirmed(true));
+    let work: Promise<void> | undefined;
+    act(() => { work = result.current.runAi("relight"); });
+    await waitFor(() => expect(runtime.relight).toHaveBeenCalledTimes(1));
+    rerender({ model: { ...initial.model, elements: [OTHER], selected: OTHER, selectedReadableImageSource: OTHER.src, currentPageId: "page-2" } });
+    rerender({ model: initial.model });
+    await act(async () => { pending.resolve({ ok: true, data: { src: RESULT, provenance: PROVENANCE } }); await work; });
+    expect(initial.commit).not.toHaveBeenCalled(); expect(result.current.entry).toBeUndefined();
+  });
+
+  it("닫으면 진행 요청을 중단하고 늦은 응답은 문서를 고치지 않는다", async () => {
+    const initial = harness(IMAGE), pending = deferred<{ ok: true; data: { src: string; provenance: StudioAiGeneratedAssetProvenance } }>();
+    const signals: AbortSignal[] = [];
+    runtime.relight.mockImplementation((input: { signal: AbortSignal }) => { signals.push(input.signal); return pending.promise; });
+    const { result, unmount } = await renderReady(initial, "relight");
+    act(() => setStudioFreeLayerEditRightsConfirmed(true));
+    let work: Promise<void> | undefined;
+    act(() => { work = result.current.runAi("relight"); });
+    await waitFor(() => expect(signals).toHaveLength(1));
+    unmount();
+    expect(signals[0]?.aborted).toBe(true);
+    await act(async () => { pending.resolve({ ok: true, data: { src: RESULT, provenance: PROVENANCE } }); await work; });
+    expect(initial.commit).not.toHaveBeenCalled();
+  });
+
+  it("생성 뒤 생긴 협업 잠금과 commit 거절에서도 결과를 강제로 넣지 않는다", async () => {
+    const initial = harness(IMAGE, {}, false);
+    runtime.relight.mockResolvedValue({ ok: true, data: { src: RESULT, provenance: PROVENANCE } });
+    const { result, rerender } = await renderReady(initial, "relight");
+    act(() => setStudioFreeLayerEditRightsConfirmed(true));
+    await act(() => result.current.runAi("relight"));
+    await waitFor(() => expect(result.current.entry?.status).toBe("ready"));
+    const entry = result.current.entry;
+    if (!entry) throw new Error("missing preview");
+    rerender({ model: { ...initial.model, collaborationDocumentLocked: true } });
+    act(() => result.current.applyAsNewLayer(entry));
+    expect(initial.commit).not.toHaveBeenCalled();
+    expect(result.current.notice).toEqual({ kind: "target", code: "collabLocked" });
+    rerender({ model: initial.model });
+    act(() => result.current.applyAsNewLayer(entry));
+    expect(initial.commit).toHaveBeenCalledTimes(1);
+    expect(result.current.notice).toEqual({ kind: "refused" });
+    expect(result.current.entry?.status).toBe("ready");
   });
 });

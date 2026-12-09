@@ -19,7 +19,7 @@ import type { El } from "../studio-element-model";
 import type { StudioInspectorLayout } from "../studio-inspector-layout";
 import type { LayerGroup } from "../studio-layers";
 
-export type StudioFreeLayerEditMode = "remove" | "fill" | "expand";
+export type StudioFreeLayerEditMode = "remove" | "fill" | "expand" | "relight";
 export type StudioFreeLayerEditOpenOutcome = "opened" | "opening" | "no-image" | "unsupported" | "unhandled";
 
 export const STUDIO_FREE_LAYER_EDIT_OPEN_EVENT = "studio-free-layer-edit-open";
@@ -32,7 +32,7 @@ export interface StudioFreeLayerEditOpenDetail {
   reason?: string;
 }
 
-const MODES: ReadonlySet<unknown> = new Set<StudioFreeLayerEditMode>(["remove", "fill", "expand"]);
+const MODES: ReadonlySet<unknown> = new Set<StudioFreeLayerEditMode>(["remove", "fill", "expand", "relight"]);
 
 /** 창 이벤트 detail이 이 요청의 모양인지(다른 곳에서 같은 이름으로 보낸 이벤트는 무시한다). */
 export function isStudioFreeLayerEditOpenDetail(value: unknown): value is StudioFreeLayerEditOpenDetail {

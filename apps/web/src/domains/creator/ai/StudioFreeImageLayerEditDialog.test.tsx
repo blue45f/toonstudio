@@ -22,6 +22,7 @@ const runtime = vi.hoisted(() => ({
   erase: vi.fn(),
   edit: vi.fn(),
   expand: vi.fn(),
+  relight: vi.fn(),
 }));
 vi.mock("./studio-free-image-layer-edit", () => ({
   snapshotStudioFreeLayerSource: runtime.snapshot,
@@ -30,6 +31,8 @@ vi.mock("./studio-free-image-layer-edit", () => ({
   editStudioFreeLayerWithFreeImage: runtime.edit,
   expandStudioFreeLayerWithFreeImage: runtime.expand,
 }));
+
+vi.mock("./studio-free-image-relight", () => ({ relightStudioFreeLayerWithFreeImage: runtime.relight }));
 
 const server = vi.hoisted(() => ({ status: null as unknown, quota: null as unknown }));
 vi.mock("../studio-server-ai-client", async (importOriginal) => ({
@@ -112,7 +115,7 @@ afterEach(() => {
 describe("그림 레이어 AI 편집 대화 상자", () => {
   it("모달로 열리고 작업을 바꾸면 aria-pressed와 화면이 바뀌며 Esc로 닫힌다", async () => {
     const { onClose } = await openDialog();
-    const dialog = screen.getByRole("dialog", { name: "AI로 지우기·채우기·넓히기" });
+    const dialog = screen.getByRole("dialog", { name: "AI 그림 편집" });
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(screen.getByRole("button", { name: "지우기" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "기기에서 지우기" })).toBeTruthy();
@@ -241,10 +244,47 @@ describe("그림 레이어 AI 편집 대화 상자", () => {
   it("영어 화면에서는 한글 없이 보인다", async () => {
     useI18n.setState({ lang: "en" });
     await openDialog();
-    const dialog = screen.getByRole("dialog", { name: "Erase, fill and expand with AI" });
+    const dialog = screen.getByRole("dialog", { name: "Edit images with AI" });
     expect(screen.getByRole("button", { name: "Erase on this device" })).toBeTruthy();
     expect(dialog.textContent).not.toMatch(/[가-힣]/u);
     fireEvent.click(screen.getByRole("button", { name: "Expand" }));
     expect(dialog.textContent).not.toMatch(/[가-힣]/u);
+  });
+});
+
+describe("AI 조명 보정 화면", () => {
+  it("조명 설정을 고른 뒤 생성·비교·수동 삽입 순서로만 원고를 고친다", async () => {
+    const commit = vi.fn(() => true), undoDocument = vi.fn();
+    const provenance = { action: "edited", provider: "cloudflare", model: "actual-model", transport: "server", promptVersion: 1, createdAt: "2026-12-09T00:00:00.000Z" };
+    runtime.relight.mockResolvedValue({ ok: true, data: { src: "data:image/png;base64,cmVzdWx0", provenance } });
+    await openDialog("remove", { commit, undoDocument });
+    fireEvent.click(screen.getByRole("button", { name: "조명 보정", exact: true }));
+    expect(screen.queryByTestId("fake-mask-editor")).toBeNull();
+    expect(runtime.relight).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("빛의 분위기"), { target: { value: "sunset" } });
+    fireEvent.change(screen.getByLabelText("빛이 오는 쪽 · 그림 원본 기준"), { target: { value: "right" } });
+    fireEvent.change(screen.getByLabelText("보정 강도"), { target: { value: "strong" } });
+    expect(runtime.relight).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /이 그림을 AI로 고칠 권리/u }));
+    fireEvent.click(screen.getByRole("button", { name: "AI 조명 결과 만들기" }));
+    await screen.findByAltText("AI 조명 보정 결과");
+    expect(screen.getByAltText("조명 보정 전 원본")).toBeTruthy();
+    expect(runtime.relight).toHaveBeenCalledWith(expect.objectContaining({ settings: { preset: "sunset", direction: "right", strength: "strong" } }));
+    expect(commit).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "이 레이어에 적용" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "조명 결과를 새 레이어로 넣기" }));
+    expect(commit).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    expect(undoDocument).toHaveBeenCalledTimes(1);
+  });
+
+  it("영어 조명 화면은 설정과 전송·원본 보존 설명까지 영어로 보인다", async () => {
+    useI18n.setState({ lang: "en" });
+    await openDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Relight", exact: true }));
+    expect(screen.getByLabelText("Light mood")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Generate relighting preview" })).toBeTruthy();
+    expect(screen.getByRole("dialog").textContent).not.toMatch(/[가-힣]/u);
+    expect(runtime.relight).not.toHaveBeenCalled();
   });
 });

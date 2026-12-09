@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { requestStudioShadingAssistOpen, studioShadingAssistRouteNoticeKey } from "../shading/studio-shading-assist-open-request";
 
+import { requestStudioFreeLayerEdit, studioFreeLayerEditRouteNoticeKey } from "./studio-free-image-layer-edit-request";
 import { requestStudioImageFillToolOpen, studioImageFillToolRouteNoticeKey, type StudioImageFillTool } from "./studio-image-fill-tools-open-request";
 
 import { useT } from "@/shared/lib/i18n";
@@ -10,6 +11,8 @@ import { cn } from "@/shared/lib/utils";
 
 import "./studio-ai-queue-route-i18n";
 import "./studio-production-workflow-i18n";
+import "./studio-free-image-relight-i18n";
+import "./studio-free-image-layer-edit-i18n";
 import "../shading/studio-shading-depth-i18n";
 
 type ProductionStep = "planning" | "storyboard" | "lineart" | "color" | "effects";
@@ -46,6 +49,12 @@ export function StudioProductionWorkflowPanel({
   const openFill = (tool: StudioImageFillTool) => {
     const routed = requestStudioImageFillToolOpen(tool);
     const [key, fallback] = studioImageFillToolRouteNoticeKey(tool, routed.outcome);
+    if (routed.outcome === "opened" || routed.outcome === "opening" || routed.outcome === "no-image") onLeavePopover();
+    onAnnounce(t(key, { reason: routed.reason ?? "" }, fallback));
+  };
+  const openRelighting = () => {
+    const routed = requestStudioFreeLayerEdit("relight");
+    const [key, fallback] = studioFreeLayerEditRouteNoticeKey(routed.outcome);
     if (routed.outcome === "opened" || routed.outcome === "opening" || routed.outcome === "no-image") onLeavePopover();
     onAnnounce(t(key, { reason: routed.reason ?? "" }, fallback));
   };
@@ -92,6 +101,7 @@ export function StudioProductionWorkflowPanel({
         {step === "effects" ? <>
           <button type="button" className={ACTION} onClick={onOpenShadingDepth} data-studio-ai-shading-depth-launcher="true">{t("studio.productionWorkflow.depth", "입체 명암 만들기")}</button>
           <button type="button" className={ACTION} onClick={openNormalLighting}>{t("studio.productionWorkflow.lighting", "광원·노멀맵 편집")}</button>
+          <button type="button" className={ACTION} onClick={openRelighting}>{t("studio.aiRelighting.open", "AI로 조명 보정")}</button>
           <button type="button" className={ACTION} onClick={onOpenLayerEdit} data-studio-ai-layer-edit-launcher="true">{t("studio.productionWorkflow.retouch", "영역 지우기·보완")}</button>
         </> : null}
       </div>
