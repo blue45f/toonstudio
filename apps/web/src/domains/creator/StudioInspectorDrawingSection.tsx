@@ -469,7 +469,7 @@ export function StudioInspectorDrawingSection({
                         onColor={setColor}
                       />
                       {/* 스탬프 브러시 세부 조절(흐름·경도·최소 굵기) — 스탬프 계열 선택 시에만 노출 */}
-                      {drawMode !== "pixel" && stampTuning
+                      {stampTuning
                         ? (
                           [
                             { key: "flow", label: "흐름" },

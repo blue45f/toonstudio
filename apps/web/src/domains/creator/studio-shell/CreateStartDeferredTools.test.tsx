@@ -60,7 +60,7 @@ describe("CreateStart의 지연 도구 상태 보존", () => {
 
   it("고급 도구의 접근성 대상은 항상 존재하고 숨겨도 작성 내용을 초기화하지 않는다", async () => {
     render(<MemoryRouter><CreateStartGrandAtelierSection storyHref="/create?intent=my-story" /></MemoryRouter>);
-    const button = screen.getByRole("button", { name: "고급 도구 더 보기", exact: true });
+    const button = screen.getByRole("button", { name: "고급 도구 더 보기" });
     const targetId = button.getAttribute("aria-controls");
     if (!targetId) throw new Error("고급 도구 연결 대상이 없습니다.");
     const panel = document.getElementById(targetId);

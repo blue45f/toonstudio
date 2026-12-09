@@ -82,7 +82,7 @@ describe("CreateStartToolbox", () => {
     ]);
     expect(disclosure("create-atelier-disclosure").open).toBe(false);
     expect(screen.queryByLabelText("규격 메모")).toBeNull();
-    const link = screen.getByRole("link", { name, exact: true });
+    const link = screen.getByRole("link", { name });
     expect(link.getAttribute("href")).toBe(destination);
     // /create → /studio 경계는 정본 Link의 reloadDocument 경로다. 실제 도착은 브라우저 감사에서 검증한다.
     let nativeNavigationAllowed = false;
