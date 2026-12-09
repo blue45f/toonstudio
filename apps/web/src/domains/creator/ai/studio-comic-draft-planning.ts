@@ -1,3 +1,4 @@
+import { isStudioAiComicDirectorSessionTitle, STUDIO_AI_COMIC_DIRECTOR_SESSION_TITLE_MAX_LENGTH } from "@toonstudio/contracts/studio-ai-comic-director-limits";
 import { layoutScenarioPanels, type ScenarioPreviewItem } from "../studio-scenario-layout";
 import { buildScenarioScenesPrompt, parseScenarioScenesResponse } from "../studio-scenario-scenes";
 import { compileStudioDerivedBibleContext } from "./studio-comic-derived-session";
@@ -27,8 +28,10 @@ export async function planStudioComicDraft(
   if (signal.aborted) throw new Error("컷 구성을 취소했어요.");
   if (!session.storyText.trim()) throw new Error("이야기나 컷 원고를 입력해 주세요.");
   if (session.cover) throw new Error("표지는 한 장의 구성을 유지해요. 본편에서 컷을 구성해 주세요.");
-  if (session.storyText.length > 12_000 || session.characterDescription.length > 4_000 || session.title.length > 240)
-    throw new Error("제목은 240자, 원고는 12,000자, 인물 설명은 4,000자까지 구성할 수 있어요. 입력한 원문은 보존했어요.");
+  if (!isStudioAiComicDirectorSessionTitle(session.title))
+    throw new Error(`세션 제목은 1~${STUDIO_AI_COMIC_DIRECTOR_SESSION_TITLE_MAX_LENGTH}자로 입력해 주세요. 입력한 원문은 보존했어요.`);
+  if (session.storyText.length > 12_000 || session.characterDescription.length > 4_000)
+    throw new Error("원고는 12,000자, 인물 설명은 4,000자까지 구성할 수 있어요. 입력한 원문은 보존했어요.");
   const settings = session.creationSettings === undefined ? DEFAULT_STUDIO_COMIC_CREATION_SETTINGS : hydrateStudioComicCreationSettings(session.creationSettings);
   if (!settings) throw new Error("화풍과 대사 언어를 다시 선택해 주세요.");
   const script = parseStudioComicScript(session.storyText);

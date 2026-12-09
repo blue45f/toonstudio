@@ -1,3 +1,4 @@
+import { isStudioAiComicDirectorSessionTitle } from "@toonstudio/contracts/studio-ai-comic-director-limits";
 import { layoutScenarioPanels } from "../studio-scenario-layout";
 import {
   createStudioAiComicDirectorSession,
@@ -12,6 +13,13 @@ type Session = StudioAiComicDirectorSessionDocument;
 function text(value: string, maximum: number, label: string, required = false): string {
   if (value.length > maximum) throw new Error(`${label}은 ${maximum.toLocaleString("ko-KR")}자까지 입력할 수 있어요. 내용을 줄인 뒤 다시 시도해 주세요.`);
   if (required && !value.trim()) throw new Error(`${label}을 입력해 주세요.`);
+  return value;
+}
+
+function sessionTitle(value: string, label: string): string {
+  if (!isStudioAiComicDirectorSessionTitle(value)) {
+    throw new Error(`${label}은 1~${STUDIO_COMIC_CONTEXT_LIMITS.sessionTitle}자로 입력해 주세요. 입력한 원문은 보존했어요.`);
+  }
   return value;
 }
 
@@ -72,7 +80,7 @@ export function createStudioNextEpisodeSession(source: Session, input: StudioNex
   const visualBible = structuredClone(source.visualBible);
   return createStudioAiComicDirectorSession({
     id, workId: source.workId, remixSourceWorkId: source.remixSourceWorkId, creationSettings: source.creationSettings,
-    title: text(input.title, limits.title, "회차 제목", true), entrySource: "episode-script",
+    title: sessionTitle(input.title, "회차 제목"), entrySource: "episode-script",
     storyText: text(input.storyText, limits.story, "새 회차 원고"),
     characterDescription: source.characterDescription,
     visualBible, imageReferences: inheritedReferences(source, visualBible),
@@ -95,7 +103,7 @@ export interface StudioComicCoverInput {
 export function createStudioComicCoverSession(source: Session, input: StudioComicCoverInput, id: string): Session {
   if (id === source.id) throw new Error("표지는 새 세션에서 만들어야 해요.");
   const limits = STUDIO_COMIC_CONTEXT_LIMITS;
-  const title = text(input.title, limits.title, "표지 제목", true);
+  const title = sessionTitle(input.title, "표지 제목");
   const subtitle = text(input.subtitle, limits.subtitle, "표지 부제");
   if (!hydrateStudioComicCoverText({ title, subtitle })) throw new Error("표지 제목은 4줄, 부제는 6줄 이내로 입력해 주세요.");
   const brief = text(input.brief, limits.coverBrief, "표지 설명", true);

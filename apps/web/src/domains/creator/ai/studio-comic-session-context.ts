@@ -1,3 +1,4 @@
+import { STUDIO_AI_COMIC_DIRECTOR_SESSION_TITLE_MAX_LENGTH } from "@toonstudio/contracts/studio-ai-comic-director-limits";
 import type { StudioTextAiProvenance } from "./studio-ai-response-parsing";
 import type { StudioAiImageReferenceDocument } from "./studio-ai-image-reference-roles";
 import type { StudioComicCreationSettings } from "./studio-comic-creation-settings";
@@ -35,6 +36,8 @@ export interface StudioComicEditorContext {
 }
 
 export const STUDIO_COMIC_CONTEXT_LIMITS = Object.freeze({
+  sessionTitle: STUDIO_AI_COMIC_DIRECTOR_SESSION_TITLE_MAX_LENGTH,
+  // 기존 표지 문구와 이전 회차의 참고 제목은 저장된 원문 한도를 유지한다.
   title: 240, subtitle: 400, recap: 4_000, endingState: 2_000, opening: 4_000,
   story: 12_000, coverBrief: 4_000,
 });

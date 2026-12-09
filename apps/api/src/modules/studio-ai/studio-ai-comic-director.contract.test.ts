@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isStudioAiComicDirectorSessionTitle } from "@toonstudio/contracts/studio-ai-comic-director-limits";
 
 import {
   parseCreateStudioAiComicApprovalInput,
@@ -11,6 +12,17 @@ import {
 import { studioAiComicDirectorDigest } from "./studio-ai-comic-director.service";
 
 describe("Studio AI Comic Director contracts", () => {
+  it.each(["가".repeat(160), "가".repeat(161), "㍿".repeat(40), "㍿".repeat(41), " \u3000 ", ` ${"가".repeat(160)} `])(
+    "세션 생성과 수정의 제목 한도가 공용 입력 검사와 일치한다", title => {
+      if (isStudioAiComicDirectorSessionTitle(title)) {
+        expect(parseCreateStudioAiComicDirectorSessionInput({ title }).title).toBe(title.normalize("NFKC").trim());
+        expect(parseUpdateStudioAiComicDirectorSessionInput({ expectedRevision: 1, title }).title).toBe(title.normalize("NFKC").trim());
+      } else {
+        expect(() => parseCreateStudioAiComicDirectorSessionInput({ title })).toThrow("160");
+        expect(() => parseUpdateStudioAiComicDirectorSessionInput({ expectedRevision: 1, title })).toThrow("160");
+      }
+    },
+  );
   it("바이블 게시도 세션 CAS를 필수로 받고 공용 입력 계약으로 검증한다", () => {
     expect(parseCreateStudioAiVisualBibleRevisionInput({ expectedSessionRevision: 6, payload: { entries: [] } }))
       .toEqual({ expectedSessionRevision: 6, status: "draft", payload: { entries: [] } });

@@ -56,7 +56,7 @@ describe("별도 표지와 다음 회차 초안", () => {
   it("원고와 제목·문맥·표지 크기 초과를 절삭하지 않고 거절한다", () => {
     expect(() => createStudioNextEpisodeSession(source, { ...input, storyText: "가".repeat(12_001) }, "next")).toThrow("12,000");
     expect(() => createStudioNextEpisodeSession(source, { ...input, recap: "가".repeat(4_001) }, "next")).toThrow("4,000");
-    expect(() => createStudioComicCoverSession(source, { title: "가".repeat(241), subtitle: "", brief: "표지", bibleEntryIds: [] }, "cover")).toThrow("240");
+    expect(() => createStudioComicCoverSession(source, { title: "가".repeat(161), subtitle: "", brief: "표지", bibleEntryIds: [] }, "cover")).toThrow("160");
     expect(() => validateStudioComicProjectCover("data:image/jpeg;base64," + "A".repeat(2_000_000))).toThrow("저장 크기");
     const next = createStudioNextEpisodeSession(source, input, "next");
     expect(hydrateStudioAiComicDirectorSession({ ...next, previousEpisodeContext: { ...next.previousEpisodeContext, recap: "가".repeat(4_001) } })).toBeNull();

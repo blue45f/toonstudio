@@ -1,3 +1,4 @@
+import { STUDIO_AI_COMIC_DIRECTOR_SESSION_TITLE_MAX_LENGTH } from "@toonstudio/contracts/studio-ai-comic-director-limits";
 import {
   StudioAiVisualBiblePublicationSchema,
   type StudioAiVisualBiblePublicationRequest,
@@ -290,7 +291,7 @@ export function parseCreateStudioAiComicDirectorSessionInput(
     ...(remixSourceWorkId === undefined ? {} : { remixSourceWorkId }),
     ...(input.title === undefined
       ? {}
-      : { title: comicDirectorText(input.title, "title", 160) }),
+      : { title: comicDirectorText(input.title, "title", STUDIO_AI_COMIC_DIRECTOR_SESSION_TITLE_MAX_LENGTH) }),
     ...(input.stage === undefined
       ? {}
       : {
@@ -337,7 +338,7 @@ export function parseUpdateStudioAiComicDirectorSessionInput(
     ),
     ...(input.title === undefined
       ? {}
-      : { title: comicDirectorText(input.title, "title", 160) }),
+      : { title: comicDirectorText(input.title, "title", STUDIO_AI_COMIC_DIRECTOR_SESSION_TITLE_MAX_LENGTH) }),
     ...(input.stage === undefined
       ? {}
       : {

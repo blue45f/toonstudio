@@ -26,6 +26,11 @@
       "import": "./src/studio-story-tool-prompts.mjs",
       "default": "./src/studio-story-tool-prompts.mjs"
     },
+    "./studio-ai-comic-director-limits": {
+      "types": "./src/studio-ai-comic-director-limits.ts",
+      "import": "./src/studio-ai-comic-director-limits.ts",
+      "default": "./src/studio-ai-comic-director-limits.ts"
+    },
     "./studio-ai-comic-director-publication": {
       "types": "./src/studio-ai-comic-director-publication.ts",
       "import": "./src/studio-ai-comic-director-publication.ts",
