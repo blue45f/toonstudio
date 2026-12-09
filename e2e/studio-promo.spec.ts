@@ -60,8 +60,8 @@ test("promo editor uploads, edits, plans, exports and cancels", async ({ page },
     await expect(review.getByRole("combobox")).toHaveValue("");
     await expect(review.getByRole("checkbox")).not.toBeChecked();
     await expect(send).toBeDisabled();
-    const system = review.getByLabel("작업 지시 전체", { exact: true });
-    const user = review.getByLabel("보낼 텍스트 전체", { exact: true });
+    const system = review.getByRole("textbox", { name: "작업 지시 전체", exact: true });
+    const user = review.getByRole("textbox", { name: "보낼 텍스트 전체", exact: true });
     await expect(system).toHaveAttribute("readonly", "");
     await expect(user).toHaveAttribute("readonly", "");
     reviewedSystem = await system.inputValue();
