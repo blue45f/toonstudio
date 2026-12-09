@@ -232,8 +232,10 @@ export function createStudioManualChunks(predicates: {
       // 2026-10-16: 삽입 끌기 위치의 격자 스냅. 위 두 삽입 모듈이 쓰는 순수 기하인데, 지연 로드되는 참 바가 함께 가져오면서
       // 자기 공유 청크로 떼어졌다(정적 청크 +1). 같은 그룹에 둔다.
       "studio-object-drag-snap",
-      // 2026-10-15: 원근 가이드 격자·소실점 기하(드로잉 보조). 같은 순수 기하라 같은 그룹에 둔다.
-      "drawing/studio-perspective-guide"]
+      // 원근 가이드는 파일 상한에 맞춰 나눈 순수 기하 네 파일이다. 내부 참조만 있는 전체 폐포를
+      // 함께 두고, 패널·상태 저장소·Worker가 섞이지 않는지는 bundle-leaves 회귀로 검사한다.
+      "drawing/studio-perspective-guide", "drawing/studio-curvilinear-perspective",
+      "drawing/studio-perspective-auxiliary-guide", "drawing/studio-perspective-guide-normalization"]
       .some((name) => id.endsWith(`/src/domains/creator/${name}.ts`))) {
       // Pure placement/guide geometry already used by the static editor graph.
       return "studio-placement-guide-contracts";
