@@ -160,4 +160,3 @@ export function lightResponse(
   }
   return result;
 }
-

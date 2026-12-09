@@ -40,4 +40,3 @@ export function unionLooseBounds(els: readonly ClipboardElementLike[]): { x: num
   }
   return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
 }
-

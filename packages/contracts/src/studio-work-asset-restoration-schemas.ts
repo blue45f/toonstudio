@@ -33,4 +33,3 @@ export const StudioWorkAssetEdgeAwareDenoiseSchema = z
     rangeThreshold: z.number().finite().min(4).max(192),
   })
   .strict();
-

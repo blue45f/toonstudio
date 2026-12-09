@@ -119,4 +119,3 @@ export function copyLight(value: unknown) {
   }
   return null;
 }
-
