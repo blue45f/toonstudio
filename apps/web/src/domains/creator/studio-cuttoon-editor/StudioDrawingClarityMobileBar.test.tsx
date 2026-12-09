@@ -552,7 +552,10 @@ describe("웹 모바일 기본 상단", () => {
     expect(mobileCss).toContain("flex-direction: row;");
     expect(mobileCss).toContain("align-items: center;");
     expect(mobileCss).toContain("gap: 0.5rem;");
-    expect(mobileCss).toMatch(/\.studio-drawing-clarity-mobile-header\s*\{\s*height: 44px;\s*min-height: 44px;\s*max-height: 44px;/u);
+    expect(mobileCss).toMatch(/\.studio-drawing-clarity-mobile-header\s*\{\s*height: var\(--studio-mobile-header-height, 44px\);\s*min-height: var\(--studio-mobile-header-height, 44px\);\s*max-height: var\(--studio-mobile-header-height, 44px\);/u);
+    expect(mobileCss).toContain(":not(:lang(ko)) { --studio-mobile-header-height: 64px; --studio-mobile-notice-height: 60px; }");
+    expect(mobileCss).toContain(".studio-drawing-clarity-title h1:not(.sr-only)");
+    expect(mobileCss).toContain("grid-template-columns: minmax(44px, 1fr) 156px;");
     expect(mobileCss).toContain("[data-studio-connection-notice-summary]:empty");
     expect(mobileCss).not.toContain("-webkit-line-clamp: 1");
 
