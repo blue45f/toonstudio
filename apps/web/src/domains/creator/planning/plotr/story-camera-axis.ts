@@ -1,4 +1,4 @@
-import type { StoryThreeDBlockingState } from "./plotr-types";
+import type { PlotrCameraSide, StoryThreeDBlockingState } from "./plotr-types";
 
 const radians = Math.PI / 180;
 function geometry(blocking: StoryThreeDBlockingState) {
@@ -6,6 +6,13 @@ function geometry(blocking: StoryThreeDBlockingState) {
   const dx = b.x - a.x, dz = b.z - a.z;
   const angle = blocking.cameraAzimuthDeg * radians;
   return { dx, dz, side: dx * Math.cos(angle) - dz * Math.sin(angle) };
+}
+
+/** 배우 축을 기준으로 한 카메라 반구. 각도 부호나 화면 좌우로 추정하지 않는다. */
+export function storyCameraSide(blocking: StoryThreeDBlockingState): PlotrCameraSide {
+  const { dx, dz, side } = geometry(blocking);
+  if (dx * dx + dz * dz <= 0.0001 || Math.abs(side) <= 0.01) return "center";
+  return side > 0 ? "right" : "left";
 }
 
 export function crossesStoryCameraAxis(previous: StoryThreeDBlockingState, current: StoryThreeDBlockingState): boolean {

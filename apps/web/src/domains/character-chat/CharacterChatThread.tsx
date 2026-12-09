@@ -18,6 +18,7 @@
 import { Send, ShieldAlert } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { USER_AI_SETTINGS_HREF } from "@/shared/ai/user-ai-types";
 import { UsageQuotaBadge } from "@/shared/ai/UsageQuotaBadge";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -174,6 +175,12 @@ export function CharacterChatThread({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const handledSceneDraftIdRef = useRef<string | null>(null);
+  const sceneDraftOriginRef = useRef<{
+    readonly id: string;
+    readonly ownerId: string | null;
+    readonly revision: number;
+    readonly profileId: string;
+  } | null>(null);
   const speech = useCharacterChatSpeech(profile);
   // 답변은 비동기로 도착하므로, 그때의 최신 낭독 상태를 읽도록 ref에 둔다.
   const speechRef = useRef(speech);
@@ -194,8 +201,8 @@ export function CharacterChatThread({
       }
     },
   });
-  const { sending, notice, error } = generation;
-  const pendingProfile = participants.find((item) => item.id === generation.pendingProfileId) ?? profile;
+  const { pendingProfileId, sending, notice, error, send: sendConversation, stop: stopGeneration } = generation;
+  const pendingProfile = participants.find((item) => item.id === pendingProfileId) ?? profile;
 
   // 복원이 끝나기 전에 세션을 만들면 복원된 기존 대화에 덮여 사라진다.
   useEffect(() => {
@@ -225,22 +232,36 @@ export function CharacterChatThread({
   }, []);
 
   const send = useCallback(async (rawText: string) => {
-    await generation.send(rawText);
-  }, [generation.send]);
+    await sendConversation(rawText);
+  }, [sendConversation]);
 
   // 장면 스타터 카드에서 전달된 프롬프트 초안/즉시 전송 트리거를 입력창·전송 흐름과 동기화한다.
   useEffect(() => {
-    if (!ready || !hydrated || !session || !scenePromptDraft) return;
-    if (handledSceneDraftIdRef.current === scenePromptDraft.id) return;
-    handledSceneDraftIdRef.current = scenePromptDraft.id;
-    if (scenePromptDraft.autoSend) {
-      void send(scenePromptDraft.text);
-    } else {
-      setDraft(scenePromptDraft.text);
-      inputRef.current?.focus();
+    if (!scenePromptDraft) return;
+    if (sceneDraftOriginRef.current?.id !== scenePromptDraft.id) {
+      sceneDraftOriginRef.current = {
+        id: scenePromptDraft.id, ownerId: actorId,
+        revision: getAuthSessionRevision(), profileId: profile.id,
+      };
     }
-    onConsumeScenePromptDraft?.();
-  }, [hydrated, onConsumeScenePromptDraft, ready, scenePromptDraft, send, session]);
+    const origin = sceneDraftOriginRef.current;
+    // 대기 중 계정이나 캐릭터가 바뀌어도 이전 초안을 새 대화에 보내지 않는다.
+    if (!ready || !hydrated || !session || !origin || origin.ownerId !== actorId || origin.profileId !== profile.id
+      || origin.revision !== getAuthSessionRevision() || (getAuthUserId() ?? null) !== actorId) return;
+    if (handledSceneDraftIdRef.current === scenePromptDraft.id) return;
+    const consumeAcceptedDraft = () => {
+      handledSceneDraftIdRef.current = scenePromptDraft.id;
+      onConsumeScenePromptDraft?.();
+    };
+    if (scenePromptDraft.autoSend) {
+      if (sending) return;
+      void sendConversation(scenePromptDraft.text, undefined, consumeAcceptedDraft);
+      return;
+    }
+    setDraft(scenePromptDraft.text);
+    inputRef.current?.focus();
+    consumeAcceptedDraft();
+  }, [actorId, hydrated, onConsumeScenePromptDraft, profile.id, ready, scenePromptDraft, sendConversation, sending, session]);
 
   const activeFenceOption = spoilerFence
     ? resolveSpoilerFenceOption(spoilerFence)
@@ -334,7 +355,7 @@ export function CharacterChatThread({
             <span className="flex-1 leading-relaxed">{error.text}</span>
             <button
               type="button"
-              onClick={() => void generation.send(error.retry.text, error.retry)}
+              onClick={() => void sendConversation(error.retry.text, error.retry)}
               disabled={sending}
               className="min-h-11 rounded-lg border border-line px-3 font-bold text-fg-2 hover:border-accent/50 hover:text-accent"
             >
@@ -398,7 +419,7 @@ export function CharacterChatThread({
             <Send size={15} aria-hidden />
             {t("보내기", "Send")}
           </button>
-          {sending ? <button type="button" onClick={generation.stop} className="min-h-11 min-w-11 rounded-xl border border-line px-3 text-xs font-semibold text-fg">{t("중단", "Stop")}</button> : null}
+          {sending ? <button type="button" onClick={stopGeneration} className="min-h-11 min-w-11 rounded-xl border border-line px-3 text-xs font-semibold text-fg">{t("중단", "Stop")}</button> : null}
         </form>
         <p className="mt-2 text-xs leading-relaxed text-fg-3">
           {t(

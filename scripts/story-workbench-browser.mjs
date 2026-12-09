@@ -139,7 +139,7 @@ import {useTheme} from '/src/shared/lib/theme.ts';
 import '/src/app/styles/globals.css';import '/src/app/styles/design-themes.css';import '/src/app/styles/unified-theme-contract.css';import '/src/domains/creator/planning/plotr/plotr-story-atelier.css';
 const source=createPlotrDocumentFromTemplate('story-blocking-contrast-fixture','rofan');const actors=source.assets.filter(asset=>asset.category==='character');
 window.storyWorkbenchFixture={useTheme};useTheme.getState().setPreference('dark');
-createRoot(document.getElementById('root')).render(React.createElement(MemoryRouter,null,React.createElement('main',{className:'mx-auto max-w-[1440px] p-4'},React.createElement('section',{className:'plotr-atelier-root p-4'},React.createElement(StoryThreeDBlockingStrip,{activeCut:source.cuts[0],previousCutSide:null,actorALabel:actors[0]?.name??'주인공 A',actorBLabel:actors[1]?.name??'상대역 B',onApplyBlocking:()=>undefined})))));
+createRoot(document.getElementById('root')).render(React.createElement(MemoryRouter,null,React.createElement('main',{className:'mx-auto max-w-[1440px] p-4'},React.createElement('section',{className:'plotr-atelier-root p-4'},React.createElement(StoryThreeDBlockingStrip,{activeCut:source.cuts[0],previousBlocking:null,actorALabel:actors[0]?.name??'주인공 A',actorBLabel:actors[1]?.name??'상대역 B',onApplyBlocking:()=>undefined})))));
 `;
 
 const report = {

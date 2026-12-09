@@ -24,12 +24,10 @@ const engineState = vi.hoisted(() => ({
     ),
 }));
 
-vi.mock("./use-character-chat-engine", () => ({
-  useCharacterChatEngine: () => ({
-    ready: engineState.ready,
-    engine: { id: "test-engine", generateReply: engineState.generateReply },
-  }),
-}));
+vi.mock("./use-character-chat-engine", () => {
+  const engine = { id: "test-engine", generateReply: engineState.generateReply };
+  return { useCharacterChatEngine: () => ({ ready: engineState.ready, engine }) };
+});
 
 function renderPage(route = "/character-chat") {
   return render(

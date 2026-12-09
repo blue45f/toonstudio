@@ -1,7 +1,10 @@
+import "reflect-metadata";
 import assert from "node:assert/strict";
-import test from "node:test";
+import { HttpException } from "@nestjs/common";
+import { test, vi } from "vitest";
 import { MotionProviderClient, MotionProviderError, safeMotionOutputUrl } from "./motion-provider-client";
 import { MotionValidationError } from "./motion-provider-contract";
+import { MotionProductionController } from "./motion-production.controller";
 
 const KEY = "test-user-owned-key";
 const PAYLOAD = { model: "v6", prompt: "A paper bird takes flight.", duration: 5, quality: "720p", aspect_ratio: "16:9" };
@@ -55,6 +58,39 @@ test("HTTP 200 with nonzero ErrCode is rejected without retrying", async () => {
   assert.equal(calls.length, 1);
 });
 
+test.each([500, 99999, 499001, 500010, 500100, 500313, 701007, 987654])(
+  "접수 여부가 불명확한 공급자 코드 %i는 새 유료 작업을 허용하는 거절로 처리하지 않는다", async (code) => {
+    const { calls, client } = mockFetch([reply(null, code)]);
+    await assert.rejects(() => client.submit(KEY, "text-to-video", PAYLOAD), (error: unknown) => {
+      assert.ok(error instanceof MotionProviderError);
+      assert.equal(error.httpStatus, 502);
+      assert.equal(error.deliveryUnknown, true);
+      assert.equal(error.providerCode, code);
+      assert.ok(!error.message.includes(KEY));
+      return true;
+    });
+    assert.equal(calls.length, 1);
+  },
+);
+
+test.each([400017, 500020, 500063, 500090, 500044, 500069, 712008])(
+  "확인된 입력·권한·검열·잔액·요청 제한 코드 %i는 확정 거절로 구분한다", async (code) => {
+    const { calls, client } = mockFetch([reply(null, code)]);
+    await assert.rejects(() => client.submit(KEY, "text-to-video", PAYLOAD), (error: unknown) => {
+      assert.ok(error instanceof MotionProviderError);
+      assert.equal(error.httpStatus, [500044, 500069, 712008].includes(code) ? 429 : 422);
+      assert.equal(error.deliveryUnknown, false);
+      return true;
+    });
+    assert.equal(calls.length, 1);
+  },
+);
+
+test("조회 중 공급자 내부 오류는 유료 요청의 접수 불명 상태로 표시하지 않는다", async () => {
+  const { client } = mockFetch([reply(null, 500100)]);
+  await rejectsCode(() => client.status(KEY, "video", "123"), "PROVIDER_REJECTED", false);
+});
+
 test("lost POST responses report uncertain delivery and never recreate a paid task", async () => {
   const { calls, client } = mockFetch([new Error("socket closed after server acceptance " + KEY)]);
   await rejectsCode(() => client.submit(KEY, "text-to-video", PAYLOAD), "TRANSPORT_ERROR", true);
@@ -66,10 +102,66 @@ test("lost POST responses report uncertain delivery and never recreate a paid ta
 
 test("HTTP failures and redirects are not followed or automatically retried", async () => {
   const redirected = mockFetch([new Response(null, { status: 302, headers: { Location: "https://attacker.example/" } })]);
-  await rejectsCode(() => redirected.client.submit(KEY, "text-to-video", PAYLOAD), "HTTP_ERROR", false);
+  await rejectsCode(() => redirected.client.submit(KEY, "text-to-video", PAYLOAD), "HTTP_ERROR", true);
   assert.equal(redirected.calls.length, 1);
   const failed = mockFetch([new Response(null, { status: 503 })]);
   await rejectsCode(() => failed.client.submit(KEY, "text-to-video", PAYLOAD), "HTTP_ERROR", true);
+});
+
+test.each([400, 401, 403, 429])(
+  "실제 공급자 HTTP %i는 클라이언트에서 보존하고 컨트롤러에서 확정 거절 400으로 변환한다", async (status) => {
+    const direct = mockFetch([new Response(null, { status })]);
+    await assert.rejects(() => direct.client.submit(KEY, "text-to-video", PAYLOAD), (error: unknown) => {
+      assert.ok(error instanceof MotionProviderError);
+      assert.equal(error.code, "HTTP_ERROR");
+      assert.equal(error.httpStatus, status);
+      assert.equal(error.deliveryUnknown, false);
+      return true;
+    });
+    const integrated = mockFetch([new Response(null, { status })]);
+    const controller = new MotionProductionController(integrated.client);
+    await assert.rejects(() => controller.submit("test-actor", KEY, {
+      operation: "text-to-video", payload: PAYLOAD, costConfirmed: true,
+    }), (error: unknown) => {
+      assert.ok(error instanceof HttpException);
+      assert.equal(error.getStatus(), 400);
+      const body = error.getResponse();
+      assert.ok(body && typeof body === "object");
+      assert.equal("code" in body && body.code, "MOTION_PROVIDER_REQUEST_FAILED");
+      assert.equal("deliveryUnknown" in body && body.deliveryUnknown, false);
+      assert.equal("retryable" in body && body.retryable, false);
+      return true;
+    });
+    assert.equal(direct.calls.length, 1);
+    assert.equal(integrated.calls.length, 1);
+  },
+);
+
+test.each([302, 408, 503])(
+  "실제 공급자 HTTP %i는 클라이언트·컨트롤러 경계에서도 접수 불명 502를 유지한다", async (status) => {
+    const { client, calls } = mockFetch([new Response(null, { status })]);
+    const controller = new MotionProductionController(client);
+    await assert.rejects(() => controller.submit("test-actor", KEY, {
+      operation: "text-to-video", payload: PAYLOAD, costConfirmed: true,
+    }), (error: unknown) => {
+      assert.ok(error instanceof HttpException);
+      assert.equal(error.getStatus(), 502);
+      const body = error.getResponse();
+      assert.ok(body && typeof body === "object");
+      assert.equal("code" in body && body.code, "MOTION_SUBMISSION_UNKNOWN");
+      assert.equal("deliveryUnknown" in body && body.deliveryUnknown, true);
+      assert.equal("retryable" in body && body.retryable, false);
+      return true;
+    });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].init?.redirect, "manual");
+  },
+);
+
+test("상태 조회 HTTP 408은 유료 작업 접수 불명으로 취급하지 않는다", async () => {
+  const { client, calls } = mockFetch([new Response(null, { status: 408 })]);
+  await rejectsCode(() => client.status(KEY, "video", "123"), "HTTP_ERROR", false);
+  assert.equal(calls.length, 1);
 });
 
 test("key control characters, path injection, and invalid operations never call the provider", async () => {
@@ -83,6 +175,27 @@ test("key control characters, path injection, and invalid operations never call 
 test("task result identity is checked before exposing output", async () => {
   const { client } = mockFetch([reply({ id: 124, status: 1, url: "https://media.pixverse.ai/result.mp4" })]);
   await rejectsCode(() => client.status(KEY, "video", "123"), "INVALID_RESPONSE", false);
+});
+
+test("작업 식별자가 빠진 응답과 숫자 정밀도를 잃은 작업 ID는 결과로 노출하지 않는다", async () => {
+  const missing = mockFetch([reply({ status: 1, url: "https://media.pixverse.ai/result.mp4" })]);
+  await rejectsCode(() => missing.client.status(KEY, "video", "123"), "INVALID_RESPONSE", false);
+  const rounded = mockFetch([reply({ video_id: Number.MAX_SAFE_INTEGER + 1 })]);
+  await rejectsCode(() => rounded.client.submit(KEY, "text-to-video", PAYLOAD), "INVALID_RESPONSE", true);
+});
+
+test("이미지 생성 결과는 image_id로 조회하고 원본 식별자를 보존한다", async () => {
+  const { calls, client } = mockFetch([
+    reply({ image_id: "9007199254740993", credits: 15 }),
+    reply({ image_id: "9007199254740993", status: 1, url: "https://media.pixverse.ai/result.png" }),
+  ]);
+  const created = await client.submit(KEY, "image-template", { template_id: 1, img_ids: ["2"] });
+  assert.equal(created.kind, "image");
+  assert.equal(created.taskId, "9007199254740993");
+  const result = await client.status(KEY, "image", created.taskId!);
+  assert.equal(calls[1].url, "https://app-api.pixverse.ai/openapi/v2/image/result/9007199254740993");
+  assert.equal(result.status, "completed");
+  assert.equal(result.outputVerified, false);
 });
 
 test("provider states stay distinct and unsafe or missing outputs are unavailable", async () => {
@@ -102,8 +215,11 @@ test("provider states stay distinct and unsafe or missing outputs are unavailabl
     assert.equal(result.providerStatus, value.provider);
     assert.equal(result.outputVerified, false);
   }
+  const credentialUrl = new URL("https://media.pixverse.ai/a.mp4");
+  credentialUrl.username = "fixture-user";
+  credentialUrl.password = "fixture-password";
   for (const unsafe of ["http://media.pixverse.ai/a.mp4", "https://media.pixverse.ai.evil.test/a.mp4",
-    "https://user:pass@media.pixverse.ai/a.mp4", "https://media.pixverse.ai:8443/a.mp4", "https://127.0.0.1/a.mp4"]) {
+    credentialUrl.href, "https://media.pixverse.ai:8443/a.mp4", "https://127.0.0.1/a.mp4"]) {
     assert.equal(safeMotionOutputUrl(unsafe), undefined);
   }
 });
@@ -115,6 +231,34 @@ test("response limits apply to streamed bytes even without content-length", asyn
   const { client, calls } = mockFetch([new Response(stream)]);
   await rejectsCode(() => client.submit(KEY, "text-to-video", PAYLOAD), "RESPONSE_TOO_LARGE", true);
   assert.equal(calls.length, 1);
+});
+
+test("선언된 응답 크기와 잘못된 UTF-8·JSON·응답 구조를 거부한다", async () => {
+  const oversized = mockFetch([new Response("{}", { headers: { "content-length": String(2 * 1024 * 1024 + 1) } })]);
+  await rejectsCode(() => oversized.client.submit(KEY, "text-to-video", PAYLOAD), "RESPONSE_TOO_LARGE", true);
+  for (const response of [new Response("{"), new Response(new Uint8Array([0xff])),
+    new Response("[]"), new Response("{}"), new Response(JSON.stringify({ ErrCode: 0, Resp: null }))]) {
+    const { client } = mockFetch([response]);
+    await rejectsCode(() => client.submit(KEY, "text-to-video", PAYLOAD), "INVALID_RESPONSE", true);
+  }
+});
+
+test("요청 시간 초과는 전송을 중단하고 재시도 없이 접수 불명을 반환한다", async () => {
+  vi.useFakeTimers();
+  try {
+    let calls = 0;
+    const fetchImpl: typeof fetch = async (_input, init) => {
+      calls += 1;
+      return new Promise<Response>((_resolve, reject) => {
+        assert.ok(init?.signal);
+        init.signal.addEventListener("abort", () => reject(new Error("aborted " + KEY)), { once: true });
+      });
+    };
+    const pending = rejectsCode(() => new MotionProviderClient(fetchImpl).submit(KEY, "text-to-video", PAYLOAD), "TRANSPORT_ERROR", true);
+    await vi.advanceTimersByTimeAsync(30000);
+    await pending;
+    assert.equal(calls, 1);
+  } finally { vi.useRealTimers(); }
 });
 
 test("uploads use multipart Blob fields and return resource IDs for subsequent operations", async () => {
@@ -145,6 +289,20 @@ test("audio verification and empty mask selections return utility data without i
   assert.deepEqual(masked.data?.mask_info, []);
 });
 
+test.each(["1.5", "9007199254740991.1", "9007199254740992", 1.5, Number.MAX_SAFE_INTEGER + 1, -1])(
+  "마스크 keyframe_id %s의 소수점과 정밀도 손실을 숨기지 않는다", async (keyframe) => {
+    const { client } = mockFetch([reply({ keyframe_id: keyframe, mask_info: [] })]);
+    await rejectsCode(() => client.submit(KEY, "select-mask", { video_media_id: 1 }), "INVALID_RESPONSE", true);
+  },
+);
+
+test("정수 메타데이터의 소수 값은 반올림하지 않고 제외한다", async () => {
+  const { client } = mockFetch([reply({ id: 1, status: 5, outputWidth: "9007199254740991.1", outputHeight: 720.5 })]);
+  const result = await client.status(KEY, "video", "1");
+  assert.equal(result.data?.width, undefined);
+  assert.equal(result.data?.height, undefined);
+});
+
 test("catalog results expose bounded metadata instead of untrusted envelope fields", async () => {
   const { client } = mockFetch([reply({ effect_items: [{
     template_id: 1, display_name: "Example", display_prompt: "A short scene", arbitrary: KEY,
@@ -157,4 +315,21 @@ test("catalog results expose bounded metadata instead of untrusted envelope fiel
   assert.equal(items[0].thumbnail_video_url, undefined);
   assert.deepEqual(items[0].credit_consume, [{ consume_desc_key: "720p", credit: 15 }]);
   assert.ok(!JSON.stringify(result).includes(KEY));
+});
+
+test("카탈로그의 마지막 페이지는 total이 꽉 차더라도 다음 페이지를 만들지 않는다", async () => {
+  const data = Array.from({ length: 10 }, (_, i) => ({ speaker_id: String(i + 1), name: "Voice " + (i + 1) }));
+  const { calls, client } = mockFetch([reply({ total: 10, data })]);
+  const result = await client.catalog(KEY, "speakers", { page: 1, pageSize: 10 });
+  assert.equal(result.data?.nextPage, undefined);
+  assert.equal(calls[0].url, "https://app-api.pixverse.ai/openapi/v2/video/tts_speaker?page_num=1&page_size=10&speaker_type=all");
+});
+
+test("MIME·크기·카탈로그 페이지·BYOK 검증은 공급자 호출 전에 끝난다", async () => {
+  const { calls, client } = mockFetch([]);
+  await assert.rejects(() => client.upload(KEY, "image", { bytes: new Uint8Array(), filename: "empty.png", mimeType: "image/png" }), MotionValidationError);
+  await assert.rejects(() => client.upload(KEY, "image", { bytes: new Uint8Array([1]), filename: "unsupported.svg", mimeType: "image/svg+xml" }), MotionValidationError);
+  await assert.rejects(() => client.catalog(KEY, "templates", { page: 0 }), MotionValidationError);
+  await assert.rejects(() => client.catalog("", "balance"), MotionValidationError);
+  assert.equal(calls.length, 0);
 });

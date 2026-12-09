@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 import {
   BadRequestException,
   ForbiddenException,
@@ -19,7 +17,6 @@ import {
 
 import {
   CREATOR_MARKETPLACE_STUDIO_CONFIRMABLE_KINDS,
-  creatorMarketplacePackageIdentityPreimage,
 } from "@toonstudio/contracts/creator-marketplace-cloud-library-contract";
 import {
   CREATOR_MARKETPLACE_SOCIAL_COMMENT_MAX_CHARACTERS,
@@ -43,6 +40,7 @@ import { creatorMarketplaceLibraryItems } from "../../platform/database/creator-
 import { isAdminUser } from "../../server/app-config";
 
 import { CreatorMarketplaceService } from "./creator-marketplace.service";
+import { creatorMarketplaceCatalogSocialKey } from "./creator-marketplace-catalog-metrics";
 
 import type { CreatorMarketplaceResourceRecord } from "@toonstudio/contracts/creator-marketplace-resource-contract";
 import type {
@@ -54,7 +52,6 @@ import type {
   UpsertCreatorMarketplaceSocialReview,
 } from "@toonstudio/contracts/creator-marketplace-social-contract";
 
-const MARKET_SOCIAL_KEY_PREFIX = "toonspectrum:market-package:";
 const MARKET_REVIEW_STORAGE_SCHEMA = "toonstudio.market-review.v2";
 const LEGACY_MARKET_REVIEW_STORAGE_SCHEMA = "toonstudio.market-review.v1";
 const STUDIO_CONFIRMABLE_KINDS = new Set<string>(
@@ -96,13 +93,7 @@ function studioVerificationSupported(
 }
 
 function socialKey(resource: CreatorMarketplaceResourceRecord): string {
-  const packageHash = createHash("sha256")
-    .update(creatorMarketplacePackageIdentityPreimage(
-      resource.publisher.id,
-      resource.packageId,
-    ))
-    .digest("hex");
-  return `${MARKET_SOCIAL_KEY_PREFIX}${packageHash}`;
+  return creatorMarketplaceCatalogSocialKey(resource.publisher.id, resource.packageId);
 }
 
 function isoDate(value: Date | null | undefined): string {

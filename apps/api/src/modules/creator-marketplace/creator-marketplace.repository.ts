@@ -27,7 +27,10 @@ import { creatorMarketplaceResourceReports } from "../../platform/database/creat
 import { creatorMarketplaceResources } from "../../platform/database/creator-marketplace-resource.schema";
 
 import { admitCreatorMarketplaceRelease } from "./creator-marketplace-release";
-import { buildCreatorMarketplaceListOrder } from "./creator-marketplace-list-order";
+import {
+  buildCreatorMarketplaceCatalogListOrder,
+  loadCreatorMarketplaceCatalogSortContext,
+} from "./creator-marketplace-catalog-repository";
 import {
   CREATOR_MARKETPLACE_REPORT_GATE_CLEANUP_BATCH_SIZE,
   CREATOR_MARKETPLACE_REPORT_GATE_RETENTION_MS,
@@ -102,10 +105,12 @@ function absolutePackageHeadIsListed(): SQL {
 export class DrizzleCreatorMarketplaceResourceRepository
   implements CreatorMarketplaceResourceRepository
 {
+  getCatalogSortContext = loadCreatorMarketplaceCatalogSortContext;
+
   async list(
     input: CreatorMarketplaceResourceListInput
   ): Promise<readonly CreatorMarketplaceResourceStoredRow[]> {
-    const { relevanceScore, orderBy, cursorBoundary } = buildCreatorMarketplaceListOrder(input);
+    const { relevanceScore, sortValue, orderBy, cursorBoundary } = buildCreatorMarketplaceCatalogListOrder(input);
     const filters: SQL[] = [
       eq(creatorMarketplacePackageModeration.state, "active"),
       eq(users.status, "active"),
@@ -152,6 +157,7 @@ export class DrizzleCreatorMarketplaceResourceRepository
         createdAt: creatorMarketplaceResources.createdAt,
         updatedAt: creatorMarketplaceResources.updatedAt,
         relevanceScore,
+        sortValue,
       })
       .from(creatorMarketplaceResources)
       .innerJoin(
@@ -178,7 +184,7 @@ export class DrizzleCreatorMarketplaceResourceRepository
   async listOwnedHeads(
     input: CreatorMarketplaceOwnedHeadListInput
   ): Promise<readonly CreatorMarketplaceLifecycleStoredRow[]> {
-    const { relevanceScore, orderBy, cursorBoundary } = buildCreatorMarketplaceListOrder(input);
+    const { relevanceScore, sortValue, orderBy, cursorBoundary } = buildCreatorMarketplaceCatalogListOrder(input);
     const filters: SQL[] = [
       eq(creatorMarketplaceResources.publisherId, input.publisherId),
       // Lifecycle state never causes an older release to masquerade as the package head.
@@ -226,6 +232,7 @@ export class DrizzleCreatorMarketplaceResourceRepository
         createdAt: creatorMarketplaceResources.createdAt,
         updatedAt: creatorMarketplaceResources.updatedAt,
         relevanceScore,
+        sortValue,
       })
       .from(creatorMarketplaceResources)
       .innerJoin(

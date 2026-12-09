@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ArrowDownToLine, Check, X } from "lucide-react";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { FAN_CAFE_POST_TEXT_MAX_LENGTH, FAN_CAFE_POST_TITLE_MAX_LENGTH } from "./fan-cafe-constants";
@@ -6,17 +6,23 @@ import { isValidIncomingFanCafeDraft, type IncomingFanCafeDraft } from "./fan-ca
 
 const bi = (ko: string, en: string) => translateBilingualValueForActiveLocale("creationShare", ko, en);
 const fieldClass = "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
-export function FanCafeIncomingDraft({ incoming, blocked, applied, onApply }: {
+export function FanCafeIncomingDraft({ incoming, blocked, applied, onApply, onChange }: {
   readonly incoming: IncomingFanCafeDraft;
   readonly blocked: boolean;
   readonly applied: boolean;
   readonly onApply: (draft: IncomingFanCafeDraft) => void;
+  readonly onChange?: (draft: IncomingFanCafeDraft) => void;
 }) {
   useBilingualI18nRevision();
-  const [title, setTitle] = useState(incoming.title);
-  const [text, setText] = useState(incoming.text);
-  const [images, setImages] = useState<readonly string[]>(incoming.images);
-  const candidate: IncomingFanCafeDraft = { ...incoming, title, text, images };
+  const countId = useId();
+  const [localDraft, setLocalDraft] = useState(incoming);
+  const candidate = onChange ? incoming : localDraft;
+  const { title, text, images } = candidate;
+  function edit(patch: Partial<Pick<IncomingFanCafeDraft, "title" | "text" | "images">>): void {
+    const next = { ...candidate, ...patch };
+    if (onChange) onChange(next);
+    else setLocalDraft(next);
+  }
   const valid = isValidIncomingFanCafeDraft(candidate);
   if (applied) return (
     <div role="status" className="flex items-center gap-2 rounded-xl border border-line bg-panel p-4 text-sm text-fg">
@@ -30,18 +36,20 @@ export function FanCafeIncomingDraft({ incoming, blocked, applied, onApply }: {
       <p className="text-sm leading-6 text-fg-2">{bi("원본은 그대로 두고 이 글에 올릴 제목·내용·이미지를 골라 주세요.", "Keep your original and choose the title, text, and images for this post.")}</p>
       <label className="block space-y-1 text-sm text-fg">
         <span>{bi("공유 제목", "Post title")}</span>
-        <input className={fieldClass} value={title} maxLength={100} onChange={(event) => setTitle(event.target.value)} />
-        <span className="block text-xs text-fg-2">{title.length} / {FAN_CAFE_POST_TITLE_MAX_LENGTH}</span>
+        <input className={fieldClass} value={title} maxLength={100} aria-label={bi("공유 제목", "Post title")}
+          aria-describedby={countId + "-title"} onChange={(event) => edit({ title: event.target.value })} />
+        <span id={countId + "-title"} className="block text-xs text-fg-2">{title.length} / {FAN_CAFE_POST_TITLE_MAX_LENGTH}</span>
       </label>
       <label className="block space-y-1 text-sm text-fg">
         <span>{bi("공유할 본문", "Text to share")}</span>
-        <textarea className={fieldClass + " min-h-40 resize-y"} value={text} maxLength={10_000} rows={7} onChange={(event) => setText(event.target.value)} />
-        <span className="block text-xs text-fg-2">{text.length} / {FAN_CAFE_POST_TEXT_MAX_LENGTH}</span>
+        <textarea className={fieldClass + " min-h-40 resize-y"} value={text} maxLength={10_000} rows={7}
+          aria-label={bi("공유할 본문", "Text to share")} aria-describedby={countId + "-text"} onChange={(event) => edit({ text: event.target.value })} />
+        <span id={countId + "-text"} className="block text-xs text-fg-2">{text.length} / {FAN_CAFE_POST_TEXT_MAX_LENGTH}</span>
       </label>
       {images.length > 0 && <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {images.map((image, index) => <div key={index} className="min-w-0 rounded-xl border border-line p-2">
           <img src={image} alt={bi("공유 이미지", "Image to share") + " " + (index + 1)} className="max-h-48 w-full object-contain" />
-          <button type="button" onClick={() => setImages((current) => current.filter((_, position) => position !== index))}
+          <button type="button" onClick={() => edit({ images: images.filter((_, position) => position !== index) })}
             className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm text-fg-2">
             <X size={16} aria-hidden="true" />{bi("이 글에서 제외", "Exclude from this post")}
           </button>

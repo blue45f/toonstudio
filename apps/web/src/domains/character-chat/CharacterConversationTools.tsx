@@ -149,7 +149,7 @@ export function CharacterConversationTools({
         <button type="button" className={BUTTON} disabled={disabled || busy || selectedCount === 0} onClick={() => onSelectionChange([])}>{t("선택 해제", "Clear selection")}</button>
         <button type="button" className={BUTTON} disabled={disabled || busy || selectedCount === 0} onClick={download}>{t("대화 파일 저장", "Download conversation")}</button>
         <button type="button" className={BUTTON} disabled={disabled || busy || !ready || selectedCount === 0} onClick={() => void summarize()}>{t("선택한 대화 요약", "Summarize selection")}</button>
-        <button type="button" className={BUTTON} disabled={disabled || busy || selectedCount === 0} onClick={() => void share()}>{t("그룹 보드로 보내기", "Send to group board")}</button>
+        <button type="button" className={BUTTON} disabled={disabled || busy || selectedCount === 0} onClick={() => void share()}>{t("그룹 보드로 공유", "Share to group board")}</button>
       </div>
       <p className="mt-2 text-xs leading-relaxed text-fg-2">{t(
         "요약할 때 선택한 내용만 등록한 AI 연결로 보내요. 보드로 보내면 공개 전에 초안을 확인해요.",

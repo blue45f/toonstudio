@@ -11,6 +11,7 @@ import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { getCommunityActorKey, useCommunityActorKey } from "./components/community-draft-scope";
 import { FanCafePanel } from "./components/fan-cafe-panel";
+import type { IncomingFanCafeDraft } from "./components/fan-cafe-incoming-draft-model";
 import { clearPostedCreationShareDraft, readCreationShareDraft, type CreationShareDraft } from "./creation-share-draft";
 
 const bi = (ko: string, en: string) => translateBilingualValueForActiveLocale("creationShare", ko, en);
@@ -54,6 +55,11 @@ export function CreationSharePage() {
 function CreationShareWorkspace({ actorKey, draftId }: { readonly actorKey: string; readonly draftId: string }) {
   const ownerId = getAuthUserId();
   const [source] = useState(() => loadDraft(draftId, ownerId, actorKey));
+  // 그룹 선택과 별개로 준비 편집본을 보관한다. 계정·인증 세대·원본 ID가 바뀌면 workspace key가 초기화한다.
+  const [preparedDraft, setPreparedDraft] = useState<IncomingFanCafeDraft | null>(() => source.draft ? {
+    id: source.draft.id, title: source.draft.title, text: source.draft.text, images: source.draft.images,
+    composeKind: source.draft.source === "conversation" ? "talk" : "fanart",
+  } : null);
   const [cafes, setCafes] = useState<readonly ShareCafe[]>([]);
   const [selectedSlug, setSelectedSlug] = useState("");
   const [loading, setLoading] = useState(Boolean(ownerId && source.draft));
@@ -78,6 +84,11 @@ function CreationShareWorkspace({ actorKey, draftId }: { readonly actorKey: stri
       .finally(() => { if (!controller.signal.aborted && getCommunityActorKey() === actorKey) setLoading(false); });
     return () => controller.abort();
   }, [actorKey, draft, ownerId, retry]);
+
+  function onPreparedDraftChange(next: IncomingFanCafeDraft): void {
+    if (getCommunityActorKey() !== actorKey || !draft || postedId || next.id !== draft.id) return;
+    setPreparedDraft(next);
+  }
 
   function onPosted(post: FanCafePost): void {
     if (getCommunityActorKey() !== actorKey || !draft) return;
@@ -141,7 +152,8 @@ function CreationShareWorkspace({ actorKey, draftId }: { readonly actorKey: stri
           </section>
           {selected && (selected.canPost ? <FanCafePanel scope="cafe" targetId={selected.slug} targetLabel={selected.name}
             initialKind={draft.source === "conversation" ? "talk" : "fanart"}
-            incomingDraft={postedId ? null : { id: draft.id, title: draft.title, text: draft.text, images: draft.images, composeKind: draft.source === "conversation" ? "talk" : "fanart" }}
+            incomingDraft={postedId ? null : preparedDraft}
+            onIncomingDraftChange={onPreparedDraftChange}
             onIncomingPostCreated={onPosted} compact />
             : <section role="status" className="rounded-2xl border border-line bg-panel p-5">
               <p className="text-sm text-fg">{bi("이 그룹에는 현재 글을 올릴 수 없어요. 가입 상태와 작성 권한을 확인해 주세요.", "Posting is not currently available in this group. Check your membership and posting permission.")}</p>

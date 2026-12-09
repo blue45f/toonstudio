@@ -32,7 +32,9 @@ const cut = z.object({
   durationSec: number.positive().max(3_600).optional(), foreshadowTag: text.optional(),
   blocking3d: z.object({ actors: z.tuple([actor, actor]), cameraAzimuthDeg: number, cameraElevationDeg: number, focalLengthMm: number.positive() }).optional(),
   cameraMoveCue: text.optional(), subtitleTimingLabel: text.optional(), generatedImage: generatedImage.optional(),
-  referenceCutIds: ids.optional(), scriptSource: text.optional(), sourceImages: z.array(generatedImage).max(200).optional(),
+  referenceCutIds: ids.optional(), scriptSource: text.optional(),
+  scriptNumber: number.int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
+  sourceImages: z.array(generatedImage).max(200).optional(),
 });
 const asset = z.object({
   id, category: z.enum(["character", "location", "prop"]), name: text, visualNote: text,

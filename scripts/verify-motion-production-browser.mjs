@@ -1,0 +1,148 @@
+#!/usr/bin/env node
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawn } from "node:child_process";
+import { chromium, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const output = path.join(root, "artifacts/motion-production-browser");
+const origin = "http://127.0.0.1:5197";
+const evidence = { status: "running", scope: "실제 컴포넌트·정본 CSS, 인증·외부 API·미디어 저장소는 모의 경계", screens: [], errors: [], paidRequests: 0 };
+await mkdir(output, { recursive: true });
+const server = spawn(process.execPath, [path.join(root, "node_modules/vite/bin/vite.js"), "--config", "config/vite/vite.motion-production.config.mts"], {
+  cwd: root, env: process.env, stdio: ["ignore", "pipe", "pipe"],
+});
+let serverLog = "";
+let serverReady = false;
+const capture = (chunk) => {
+  const text = String(chunk); serverLog = (serverLog + text).slice(-16000);
+  if (serverLog.includes("Local:") && serverLog.includes("5197")) serverReady = true;
+};
+server.stdout.on("data", capture); server.stderr.on("data", capture);
+let browser;
+
+async function checkScreen(page, name) {
+  const geometry = await page.evaluate(() => {
+    const visible = (element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden";
+    const controls = [...document.querySelectorAll("button, summary, select, input:not([type=checkbox]):not([type=radio]), textarea")].filter(visible);
+    const small = controls.flatMap((element) => {
+      const rect = element.getBoundingClientRect();
+      return rect.width + 0.5 < 44 || rect.height + 0.5 < 44 ? [{ label: element.textContent?.trim().slice(0,80), width: rect.width, height: rect.height }] : [];
+    });
+    for (const input of [...document.querySelectorAll("input[type=checkbox], input[type=radio]")].filter(visible)) {
+      const areas = [input, ...input.labels].filter(visible).map((element) => element.getBoundingClientRect());
+      if (!areas.some((area) => area.width + 0.5 >= 44 && area.height + 0.5 >= 44)) small.push({ label: input.getAttribute("aria-label") ?? input.labels[0]?.textContent?.trim().slice(0,80), width: input.offsetWidth, height: input.offsetHeight });
+    }
+    const overflow = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth;
+    const brokenImages = [...document.images].filter((image) => visible(image) && (!image.complete || image.naturalWidth === 0)).length;
+    const escaped = controls.filter((element) => { const box = element.getBoundingClientRect(); return box.left < -1 || box.right > window.innerWidth + 1; }).length;
+    return { overflow, brokenImages, small, escaped };
+  });
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  const violations = axe.violations.map((item) => ({ id: item.id, impact: item.impact, nodes: item.nodes.map((node) => node.target) }));
+  evidence.screens.push({ name, ...geometry, violations });
+  await page.screenshot({ path: path.join(output, name + ".png"), fullPage: true });
+  assert.equal(geometry.overflow, 0, `${name}: 가로 넘침이 있습니다.`);
+  assert.equal(geometry.brokenImages, 0, `${name}: 깨진 이미지가 있습니다.`);
+  assert.equal(geometry.escaped, 0, `${name}: 화면 밖으로 벗어난 입력이 있습니다.`);
+  assert.deepEqual(geometry.small, [], `${name}: 44px 미만의 입력 영역이 있습니다.`);
+  assert.deepEqual(violations, [], `${name}: 접근성 위반이 있습니다.`);
+}
+
+try {
+  const deadline = Date.now() + 45_000;
+  while (!serverReady) {
+    if (server.exitCode !== null) throw new Error("검증 서버를 실행하지 못했어요. 포트 5197과 Vite 의존성을 확인해 주세요.\n" + serverLog);
+    if (Date.now() > deadline) throw new Error("검증 서버가 준비되지 않았어요. Vite 로그와 의존성을 확인해 주세요.\n" + serverLog);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  browser = await chromium.launch({ headless: true });
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
+    const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => evidence.errors.push(error.message));
+    page.on("console", (message) => { if (message.type() === "error") evidence.errors.push(message.text()); });
+    page.on("response", (response) => { if (response.status() >= 400) evidence.errors.push(`${response.status()} ${response.url()}`); });
+    page.on("requestfailed", (request) => evidence.errors.push(`전송 실패: ${request.url()} ${request.failure()?.errorText ?? "unknown"}`));
+    await page.route("**/*", async (route) => {
+      if (new URL(route.request().url()).origin === origin) await route.continue();
+      else { evidence.errors.push("검증 중 예상하지 않은 외부 요청: " + route.request().url()); await route.abort(); }
+    });
+    await page.route("**/api/studio-ai/motion/**", async (route) => {
+      const pathname = new URL(route.request().url()).pathname;
+      if (pathname.endsWith("/requests")) {
+        evidence.paidRequests += 1;
+        await route.fulfill({ json: { id: "123", kind: "video", traceId: "browser-fixture" } });
+      } else if (pathname.includes("/catalog/")) {
+        const kind = pathname.split("/").at(-1);
+        await route.fulfill({ json: { kind, data: { catalog: kind, items: [], page: 1, pageSize: 100, total: 0 }, traceId: "browser-fixture" } });
+      } else {
+        await route.fulfill({ json: { id: "123", kind: "video", state: "running", traceId: "browser-fixture" } });
+      }
+    });
+    await page.goto(origin + "/apps/web/tools/motion-production/", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "영상 제작 워크벤치" })).toBeVisible();
+    for (const appearance of ["dark", "light", "contrast"]) {
+      await page.emulateMedia({ colorScheme: appearance === "light" ? "light" : "dark", contrast: appearance === "contrast" ? "more" : "no-preference" });
+      await page.evaluate((mode) => {
+        document.documentElement.dataset.theme = mode === "light" ? "light" : "dark";
+        document.documentElement.dataset.contrast = mode === "contrast" ? "more" : "normal";
+      }, appearance);
+      await page.getByRole("tab", { name: "바로 제작", exact: true }).click();
+      await checkScreen(page, `${viewport.width}-${appearance}-production`);
+      await page.getByRole("tab", { name: "제작 흐름", exact: true }).click();
+      await checkScreen(page, `${viewport.width}-${appearance}-workflow`);
+    }
+    await page.getByRole("tab", { name: "바로 제작", exact: true }).click();
+    await page.getByRole("button", { name: "말하는 인물", exact: true }).click();
+    await checkScreen(page, `${viewport.width}-portrait-inputs`);
+    await page.getByRole("button", { name: "참조로 영상", exact: true }).click();
+    await checkScreen(page, `${viewport.width}-reference-inputs`);
+    await page.getByRole("tab", { name: "제작 흐름", exact: true }).click();
+    const before = evidence.paidRequests;
+    await page.getByRole("button", { name: "선택 경로 계획", exact: true }).click();
+    await page.getByRole("button", { name: "영상 생성 · 워크벤치에 준비", exact: true }).click();
+    await expect(page.getByRole("tab", { name: "바로 제작", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tabpanel", { name: "바로 제작", exact: true })).toBeFocused();
+    await expect(page.getByRole("textbox", { name: "장면·움직임 설명 *", exact: true })).toHaveValue("인물이 창밖의 비를 바라보고 카메라가 천천히 다가간다.");
+    assert.equal(evidence.paidRequests, before, "흐름 준비가 유료 요청을 자동 접수했어요.");
+    await page.getByLabel("API 키", { exact: true }).fill("fixture-only-motion-key");
+    await page.getByRole("button", { name: "키 사용", exact: true }).click();
+    // 키 연결은 공급자 원본 식별자 재사용을 막기 위해 입력을 초기화한다.
+    await page.getByRole("textbox", { name: "장면·움직임 설명 *", exact: true }).fill("창밖으로 비가 내리는 장면");
+    await page.getByLabel("선택한 생성 비용이 내 PixVerse API 계정에 청구될 수 있음을 확인했어요.", { exact: true }).check();
+    await page.getByRole("button", { name: "이 설정으로 한 번 생성", exact: true }).click();
+    await expect(page.getByRole("heading", { name: / · 대기 중$/u })).toBeVisible();
+    assert.equal(evidence.paidRequests, before + 1, "명시 실행 한 번에 요청이 여러 번 접수됐어요.");
+    await expect(page.getByRole("button", { name: "이 설정으로 한 번 생성", exact: true })).toBeDisabled();
+    const decoder = await page.evaluate(async (modulePath) => {
+      const module = await import(modulePath);
+      const canvas = document.createElement("canvas"); canvas.width = 2; canvas.height = 2;
+      const drawing = canvas.getContext("2d"); if (!drawing) throw new Error("2D canvas unavailable"); drawing.fillRect(0, 0, 2, 2);
+      const original = await new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("PNG unavailable")), "image/png"));
+      const valid = await module.validateMotionArtifact(original, "image");
+      let damagedRejected = false;
+      try { await module.validateMotionArtifact(new Blob([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])], { type: "image/png" }), "image"); }
+      catch { damagedRejected = true; }
+      return { valid, damagedRejected };
+    }, "/apps/web/src/domains/creator/generative/motion-production-client.ts");
+    assert.deepEqual(decoder, { valid: "image/png", damagedRejected: true }, "이미지 디코더가 손상된 원본을 받아들였어요.");
+    await context.close();
+  }
+  assert.deepEqual(evidence.errors, [], "브라우저 또는 네트워크 오류가 있습니다.");
+  evidence.status = "passed";
+  console.log(`미디어 제작 브라우저 검사 통과: ${evidence.screens.length}개 화면, 두 뷰포트의 명시 접수·실제 이미지 디코더 확인`);
+} catch (error) {
+  evidence.status = "failed";
+  evidence.errors.push(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+  console.error("미디어 제작 브라우저 검증이 완료되지 않았어요. artifacts/motion-production-browser/report.json을 확인한 뒤 pnpm exec playwright install chromium --with-deps 및 이 스크립트를 다시 실행하세요.");
+} finally {
+  await browser?.close();
+  server.kill("SIGTERM");
+  await writeFile(path.join(output, "report.json"), JSON.stringify(evidence, null, 2) + "\n");
+  await writeFile(path.join(output, "server.log"), serverLog);
+}

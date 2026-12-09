@@ -62,7 +62,11 @@ export function useCharacterConversationGeneration(options: {
     setNotice(t("답변 생성을 멈췄어요. 받은 답변은 보존돼요.", "Stopped generating. Received replies are kept."));
   }, [t]);
 
-  const send = useCallback(async (rawText: string, retry?: RetryTurn): Promise<boolean> => {
+  const send = useCallback(async (
+    rawText: string,
+    retry?: RetryTurn,
+    onAccepted?: () => void,
+  ): Promise<boolean> => {
     const text = rawText.trim();
     if (!ready || !session || !text || text.length > 1000 || requestRef.current) return false;
     const revision = getAuthSessionRevision();
@@ -97,7 +101,6 @@ export function useCharacterConversationGeneration(options: {
       ? current.messages.find((message) => message.id === retry.fanMessageId && message.role === "fan" && message.text === text)
       : state.appendMessage(primary.id, "fan", text, writeGuard);
     if (!fanMessage) return false;
-    if (!retry) onAcceptedRef.current?.();
     const controller = new AbortController();
     requestRef.current = controller;
     const canAccess = () => requestRef.current === controller && !controller.signal.aborted
@@ -105,6 +108,11 @@ export function useCharacterConversationGeneration(options: {
       && scopeRef.current === scope && useCharacterChatStore.getState().getSession(primary.id)?.id === session.id;
     setNotice(null);
     setError(null);
+    // 질문 기록이 끝난 시점에만 초안을 인계한다. 모델의 완료·실패·중단과는 별개다.
+    if (!retry) {
+      onAcceptedRef.current?.();
+      onAccepted?.();
+    }
     let lastReply: { readonly message: CharacterChatMessage; readonly profile: CharacterChatProfile } | null = null;
     try {
       for (let index = 0; index < targets.length; index += 1) {

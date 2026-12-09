@@ -42,12 +42,11 @@ const engineState = vi.hoisted(() => ({
     ),
 }));
 
-vi.mock("./use-character-chat-engine", () => ({
-  useCharacterChatEngine: () => ({
-    ready: engineState.ready,
-    engine: { id: "test-engine", generateReply: engineState.generateReply },
-  }),
-}));
+vi.mock("./use-character-chat-engine", () => {
+  // 실제 훅처럼 같은 AI 설정에서는 엔진 참조를 유지한다.
+  const engine = { id: "test-engine", generateReply: engineState.generateReply };
+  return { useCharacterChatEngine: () => ({ ready: engineState.ready, engine }) };
+});
 
 function renderPage(route = "/character-chat") {
   return render(

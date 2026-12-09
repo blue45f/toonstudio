@@ -112,7 +112,7 @@ afterEach(() => {
 
 describe("useMarketResources", () => {
 
-  it.each(["nameAsc", "nameDesc"] as const)("%s의 다음 페이지도 서버 정렬과 같은 커서를 사용한다", async (sort) => {
+  it.each(["nameAsc", "nameDesc", "priceAsc", "priceDesc", "reviewCount"] as const)("%s의 다음 페이지도 서버 정렬과 같은 커서를 사용한다", async (sort) => {
     listResources
       .mockResolvedValueOnce(page([resource("first")], "name-cursor"))
       .mockResolvedValueOnce(page([resource("second")], null));

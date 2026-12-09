@@ -782,3 +782,18 @@ test("갈필·기본 배치·진단 원문·SVG 보존 회귀를 소유 Core sha
     assert.ok(!SERIAL_TEST_FILES.includes(target), `일반 shard가 수집하지 않는 성능 시험: ${target}`);
   }
 });
+
+test("콘티 제작·2D 인계·영상 편집 회귀를 필수 foundation에서 정확히 한 번 실행한다", () => {
+  const plotr = [
+    "PlotrStoryAtelierWorkbench.test.tsx", "StoryScriptHelperControls.test.tsx", "StorySheetImageExport.test.tsx", "plotr-engines.test.ts",
+    "plotr-visual-consistency.test.tsx", "story-asset-undo.test.tsx", "story-atelier-cleanroom-extensions.test.tsx", "story-camera-axis.test.ts",
+    "story-cut-reconciliation.test.ts", "story-image-export.test.ts", "story-native-editor-handoff.test.ts", "story-project-assets.test.ts", "story-script-production.test.ts",
+  ].map((name) => "apps/web/src/domains/creator/planning/plotr/" + name);
+  const targets = [...plotr, ...["GeneratedClipEditor.test.tsx", "generated-video-edit.test.ts", "generated-video-frame.test.ts"].map((name) => "apps/web/src/domains/creator/generative/" + name)];
+  const execution = executionTargetsByShard();
+  const files = Object.fromEntries(SHARD_NAMES.map((name) => [name, resolveRequiredTargets(expandGlobTargets(execution[name]))]));
+  for (const target of targets) {
+    assert.ok(REQUIRED_VITEST_TARGETS.includes(target), "필수 콘티 제작 회귀 누락: " + target);
+    assert.deepEqual(SHARD_NAMES.filter((name) => files[name].includes(target)), ["studio-foundation"], "콘티 제작 회귀의 실제 실행 소유자: " + target);
+  }
+});
