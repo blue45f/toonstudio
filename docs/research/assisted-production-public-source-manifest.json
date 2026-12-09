@@ -9,17 +9,21 @@
     "timeoutMs": 30000,
     "maxHeapMb": 1024,
     "exitCode": 0,
-    "parsedFiles": 20,
+    "parsedFiles": 28,
     "parseFailures": 0,
-    "totalBytes": 409426,
-    "astNodes": 57981,
-    "findings": 215,
+    "totalBytes": 478983,
+    "astNodes": 68294,
+    "findings": 308,
     "applicationCoverage": "partial",
-    "semanticCoverage": "partial",
-    "semanticTruncated": true
+    "applicationTruncated": false,
+    "semanticCoverage": "unknown",
+    "semanticTruncated": false,
+    "semanticUnknowns": 28105
   },
-  "sourceManifestSha256": "ecad47c8b19d017f6ca856e78e788489620bcf02879237a887e69cb9ac96fa95",
-  "subjectDigest": "b2e00f1d4d2f6b3ceb4d6b89f7f8c8d1b1facb00d3e93e5c390baed46c0c2d24",
+  "sourceManifestSha256": "345d864c3423372a53bd70c4aa9b70de8bfe10349bf3fa284f01dfaa3e790e3c",
+  "importAuditSha256": "485915f49451a7a1c0f27a3a9dd45358acc48b9f85d17e8e7234886eb160f40c",
+  "subjectDigest": "6cef0e5d7a57a7e3dcaefb8d620397805267ef41404fc2991729819b391100ae",
+  "evidenceId": "ev_6f770d1c53ead7df283afcd892d7d60f20a2f854345c308fe81f01f3c4d048c7",
   "sources": [
     {
       "source_url": "https://glimnavi.com/assets/canvas-editor/main.js?v=lineart-v20-only-20261007",
@@ -160,123 +164,172 @@
       "relative_path": "assets/canvas-editor/utils/work-id.js",
       "bytes": 2885,
       "sha256": "4d682cde45d7a5ce86eba8d5957d37f663fe1fdec1c6b091324390e550979f24"
-    }
-  ],
-  "notCollected": [
+    },
     {
       "source_url": "https://glimnavi.com/assets/canvas-editor/utils/upload-helpers.js?v=layer-save-optimized-20261007",
-      "discovered_from": "https://glimnavi.com/assets/canvas-editor/main.js?v=lineart-v20-only-20261007",
-      "specifier": "./utils/upload-helpers.js?v=layer-save-optimized-20261007",
-      "import_line": 15,
-      "import_kind": "static-import-or-export",
-      "reason": "collection-budget"
+      "final_url": "https://glimnavi.com/assets/canvas-editor/utils/upload-helpers.js?v=layer-save-optimized-20261007",
+      "relative_path": "assets/canvas-editor/utils/upload-helpers.js",
+      "bytes": 7322,
+      "sha256": "95931d00bd60dab021f6e03e761fe6fbfd1a6b502d700f75204ea3f9d4a36727"
     },
     {
       "source_url": "https://glimnavi.com/assets/canvas-editor/utils/basecolor-selection.js",
-      "discovered_from": "https://glimnavi.com/assets/canvas-editor/main.js?v=lineart-v20-only-20261007",
-      "specifier": "./utils/basecolor-selection.js",
-      "import_line": 16,
-      "import_kind": "static-import-or-export",
-      "reason": "collection-budget"
+      "final_url": "https://glimnavi.com/assets/canvas-editor/utils/basecolor-selection.js",
+      "relative_path": "assets/canvas-editor/utils/basecolor-selection.js",
+      "bytes": 2150,
+      "sha256": "d5e11c58e37773f4cebe3691dbb81a8a530fc76c1993aaaa898abd0569341a9f"
     },
     {
       "source_url": "https://glimnavi.com/assets/canvas-editor/ui/reference-popup.js",
-      "discovered_from": "https://glimnavi.com/assets/canvas-editor/main.js?v=lineart-v20-only-20261007",
-      "specifier": "./ui/reference-popup.js",
-      "import_line": 19,
-      "import_kind": "static-import-or-export",
-      "reason": "collection-budget"
+      "final_url": "https://glimnavi.com/assets/canvas-editor/ui/reference-popup.js",
+      "relative_path": "assets/canvas-editor/ui/reference-popup.js",
+      "bytes": 13011,
+      "sha256": "03ac6d88c6dbf055230234646fb6f94d229fd074d0ebcacede117a886b8d33b3"
     },
     {
       "source_url": "https://glimnavi.com/assets/canvas-editor/demo/sample-sets.js",
-      "discovered_from": "https://glimnavi.com/assets/canvas-editor/main.js?v=lineart-v20-only-20261007",
-      "specifier": "./demo/sample-sets.js",
-      "import_line": 22,
-      "import_kind": "static-import-or-export",
-      "reason": "collection-budget"
+      "final_url": "https://glimnavi.com/assets/canvas-editor/demo/sample-sets.js",
+      "relative_path": "assets/canvas-editor/demo/sample-sets.js",
+      "bytes": 8820,
+      "sha256": "e33acbe77601fea6e94bb76cea9f698ce14e831bdf1c75e862e9b4bfcbe5e0cc"
     },
     {
       "source_url": "https://glimnavi.com/assets/lighting/lighting_bridge.js",
-      "discovered_from": "https://glimnavi.com/assets/canvas-editor/main.js?v=lineart-v20-only-20261007",
-      "specifier": "../lighting/lighting_bridge.js",
-      "import_line": 798,
-      "import_kind": "literal-dynamic-import",
-      "reason": "collection-budget"
+      "final_url": "https://glimnavi.com/assets/lighting/lighting_bridge.js",
+      "relative_path": "assets/lighting/lighting_bridge.js",
+      "bytes": 24471,
+      "sha256": "829d1e2e013573b00fa2f4d28390c2c990ece7f1ea25ed3777b22f3d8caf0ef6"
     },
     {
       "source_url": "https://glimnavi.com/assets/canvas-editor/utils/coords.js",
-      "discovered_from": "https://glimnavi.com/assets/canvas-editor/core/drawing.js",
-      "specifier": "../utils/coords.js",
-      "import_line": 7,
-      "import_kind": "static-import-or-export",
-      "reason": "collection-budget"
+      "final_url": "https://glimnavi.com/assets/canvas-editor/utils/coords.js",
+      "relative_path": "assets/canvas-editor/utils/coords.js",
+      "bytes": 3725,
+      "sha256": "fe9e232ce3e114de2b5328be8d3707a2745ba6a19f7588d890dc1762ec9e10cd"
     },
     {
       "source_url": "https://glimnavi.com/assets/canvas-editor/utils/layer-ops.js",
-      "discovered_from": "https://glimnavi.com/assets/canvas-editor/core/drawing.js",
-      "specifier": "../utils/layer-ops.js",
-      "import_line": 8,
-      "import_kind": "static-import-or-export",
-      "reason": "collection-budget"
+      "final_url": "https://glimnavi.com/assets/canvas-editor/utils/layer-ops.js",
+      "relative_path": "assets/canvas-editor/utils/layer-ops.js",
+      "bytes": 1903,
+      "sha256": "42c7009e9bce83e10d2d5293b428968e6c8a953882dd5335be86c0354fdb82f0"
+    },
+    {
+      "source_url": "https://glimnavi.com/assets/canvas-editor/utils/layer-save-controller.js?v=layer-save-optimized-20261007",
+      "final_url": "https://glimnavi.com/assets/canvas-editor/utils/layer-save-controller.js?v=layer-save-optimized-20261007",
+      "relative_path": "assets/canvas-editor/utils/layer-save-controller.js",
+      "bytes": 8155,
+      "sha256": "5490990f270b5e664eeccbbb4b025c1539eb77208d981aa4d3fcc9d894a58358"
     }
   ],
+  "notCollected": [],
   "excludedImports": [
+    "https://cdn.jsdelivr.net/npm/ag-psd@30.1.0/+esm",
+    "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm",
+    "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "https://esm.sh/ag-psd@20"
+  ],
+  "excludedRegexFindings": [
     {
-      "from": "https://glimnavi.com/assets/autocolor/autocolor.page.js?v=debug",
-      "specifier": "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm",
-      "line": 244,
-      "kind": "literal-dynamic-import",
-      "resolved_url": "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm",
-      "reason": "outside-public-js-scope"
+      "source_url": "https://glimnavi.com/assets/lib_relight/three.module.js",
+      "discovered_from": "https://glimnavi.com/assets/lighting/threejs_renderer.js",
+      "specifier": "/assets/lib_relight/three.module.js",
+      "import_line": 7,
+      "reason": "HTTP Error 404: Not Found",
+      "classification": "comment-only-regex-false-positive",
+      "comment_locations": [
+        {
+          "kind": "SingleLineCommentTrivia",
+          "line": 7,
+          "column": 1
+        }
+      ],
+      "ast_import_occurrences": 0
     },
     {
-      "from": "https://glimnavi.com/assets/autocolor/autocolor.page.js?v=debug",
-      "specifier": "https://cdn.jsdelivr.net/npm/ag-psd@30.1.0/+esm",
-      "line": 252,
-      "kind": "literal-dynamic-import",
-      "resolved_url": "https://cdn.jsdelivr.net/npm/ag-psd@30.1.0/+esm",
-      "reason": "outside-public-js-scope"
-    },
-    {
-      "from": "https://glimnavi.com/assets/lighting/lighting_tone_bridge.js?v=live",
-      "specifier": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "line": 993,
-      "kind": "literal-dynamic-import",
-      "resolved_url": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "reason": "outside-public-js-scope"
-    },
-    {
-      "from": "https://glimnavi.com/assets/lighting/lighting_tone_bridge.js?v=live",
-      "specifier": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "line": 1002,
-      "kind": "literal-dynamic-import",
-      "resolved_url": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "reason": "outside-public-js-scope"
-    },
-    {
-      "from": "https://glimnavi.com/assets/canvas-editor/main.js?v=lineart-v20-only-20261007",
-      "specifier": "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm",
-      "line": 739,
-      "kind": "literal-dynamic-import",
-      "resolved_url": "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm",
-      "reason": "outside-public-js-scope"
-    },
-    {
-      "from": "https://glimnavi.com/assets/canvas-editor/main.js?v=lineart-v20-only-20261007",
-      "specifier": "https://esm.sh/ag-psd@20",
-      "line": 761,
-      "kind": "literal-dynamic-import",
-      "resolved_url": "https://esm.sh/ag-psd@20",
-      "reason": "outside-public-js-scope"
-    },
-    {
-      "from": "https://glimnavi.com/assets/lighting/threejs_renderer.js",
-      "specifier": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "line": 5,
-      "kind": "static-import-or-export",
-      "resolved_url": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "reason": "outside-public-js-scope"
+      "source_url": "https://glimnavi.com/assets/canvas-editor/demo/demo/sample-sets.js",
+      "discovered_from": "https://glimnavi.com/assets/canvas-editor/demo/sample-sets.js",
+      "specifier": "./demo/sample-sets.js",
+      "import_line": 7,
+      "reason": "HTTP Error 404: Not Found",
+      "classification": "comment-only-regex-false-positive",
+      "comment_locations": [
+        {
+          "kind": "MultiLineCommentTrivia",
+          "line": 1,
+          "column": 1
+        }
+      ],
+      "ast_import_occurrences": 0
     }
   ],
-  "coverage": "partial: observed same-origin JavaScript imports only; no runtime, accounts, API invocation, models, computed imports, or third-party modules"
+  "dependencyAudit": {
+    "method": "TypeScript AST only; public JavaScript parsed as inert text",
+    "typescript_version": "6.0.3",
+    "scope": {
+      "origin": "https://glimnavi.com",
+      "path_prefix": "/assets/",
+      "pathname_suffix": ".js",
+      "files": 28,
+      "bytes": 478983,
+      "syntax_kinds": [
+        "ImportDeclaration",
+        "ExportDeclaration with moduleSpecifier",
+        "literal import()"
+      ]
+    },
+    "counts": {
+      "import_occurrences": 58,
+      "by_syntax_kind": {
+        "ImportDeclaration": 47,
+        "ExportDeclaration": 0,
+        "literal-import-call": 11
+      },
+      "same_origin_asset_js_occurrences": 50,
+      "same_origin_asset_js_unique_urls": 25,
+      "same_origin_asset_js_unique_paths": 25,
+      "active_missing_occurrences": 0,
+      "external_occurrences": 8,
+      "external_unique_urls": 4,
+      "computed_import_occurrences": 0,
+      "bare_specifier_occurrences": 0,
+      "path_present_version_unverified_occurrences": 0,
+      "other_same_origin_imports": 0,
+      "invalid_url_specifiers": 0,
+      "parse_diagnostics": 0,
+      "integrity_mismatches": 0,
+      "comment_only_regex_false_positives": 2
+    },
+    "all_literal_same_origin_asset_js_urls_present_exactly": true,
+    "limitations": [
+      "Active denotes an AST import/export occurrence; runtime execution and branch reachability are not established.",
+      "The finding applies only to the 28 inventoried files and the listed syntax kinds, not every possible application dependency.",
+      "External packages were recorded but not fetched or parsed. Nonliteral imports, if found, would remain unresolved.",
+      "HTML/import maps, require(), workers, service workers, fetch/eval, other asset types, and runtime-generated paths are outside this audit.",
+      "Exact matches include URL query strings. Equal paths with different query strings would be separately reported as version-unverified.",
+      "Static import closure does not prove complete application behavior or feature parity; original REA coverage remains application partial and semantic unknown."
+    ]
+  },
+  "analysisHistory": [
+    {
+      "analysis": {
+        "tool": "REA 6.9.0",
+        "javascriptEngineFree": true,
+        "timeoutMs": 30000,
+        "maxHeapMb": 1024,
+        "exitCode": 0,
+        "parsedFiles": 20,
+        "parseFailures": 0,
+        "totalBytes": 409426,
+        "astNodes": 57981,
+        "findings": 215,
+        "applicationCoverage": "partial",
+        "semanticCoverage": "partial",
+        "semanticTruncated": true
+      },
+      "sourceManifestSha256": "ecad47c8b19d017f6ca856e78e788489620bcf02879237a887e69cb9ac96fa95",
+      "subjectDigest": "b2e00f1d4d2f6b3ceb4d6b89f7f8c8d1b1facb00d3e93e5c390baed46c0c2d24"
+    }
+  ],
+  "coverage": "partial: inert analysis of 28 inventoried scripts and AST literal imports; no runtime, account, generation, training, model, or external-package execution."
 }
