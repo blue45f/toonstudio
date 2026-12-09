@@ -17,7 +17,7 @@ import "../scene-lighting-atmosphere-advisor";
 import "../studio-3d-lighting-rig";
 
 import { StudioActionFxLabPanel } from "../action-fx-procedural-lab/StudioActionFxLabPanel";
-import { StudioVisualAi4SuitesPanel } from "../ai-creative-suites/StudioVisualAi4SuitesPanel";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioAtelierCastPanel } from "../atelier-cast-customizer";
 import { StudioAtelierOpticalFilterPanel } from "../atelier-optical-filters";
 import { StudioAtelierSolidCadProPanel } from "../atelier-solid-cad-pro";
@@ -46,6 +46,8 @@ import * as sculptMod from "../studio-sculpt-stroke";
 import { StudioSfxHarmonizerFlipbookPanel } from "../studio-sfx-harmonizer-flipbook-pack";
 import * as deformMod from "../studio-weighted-deformation-worker-client";
 import { StudioStyleSpectrumGuardianPanel } from "../style-spectrum-guardian";
+
+const StudioVisualAi4SuitesPanel = lazyRetry(() => import("../ai-creative-suites/StudioVisualAi4SuitesPanel").then(module => ({ default: module.StudioVisualAi4SuitesPanel })), "StudioVisualAi4SuitesPanel");
 
 export const THREE_D_CHARACTER_PANELS = {
   StudioActionFxLabPanel,

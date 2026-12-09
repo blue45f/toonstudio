@@ -3,7 +3,7 @@ import type { StudioEyedropperCapture, StudioEyedropperCapturePlan, StudioEyedro
 import type { PageState } from "../studio-page-state";
 import type { PageGrade } from "../studio-page-grade";
 import type { captureStudioSkiaDocumentForExport } from "../render/studio-skia-document-export";
-import type { acquireStudioImageLayerSource, StudioImageLayerSourceLease } from "../export/studio-image-layer-raster";
+import { acquireStudioImageLayerSource, type StudioImageLayerSourceLease } from "../export/studio-image-layer-source";
 import { readStudioCanvasEyedropperPixels } from "./studio-canvas-eyedropper-pixels";
 
 export type StudioCanvasEyedropperCaptureResult = StudioEyedropperCapture
@@ -38,7 +38,7 @@ export async function captureStudioCanvasEyedropperRegion(
   try {
     if (signal.aborted) return { status: "unavailable", reason: "aborted" };
     const capture = dependencies.capture ?? (await import("../render/studio-skia-document-export")).captureStudioSkiaDocumentForExport;
-    const acquire = dependencies.acquire ?? (await import("../export/studio-image-layer-raster")).acquireStudioImageLayerSource;
+    const acquire = dependencies.acquire ?? acquireStudioImageLayerSource;
     async function readableElements(elements: readonly El[]): Promise<El[]> {
       const readable: El[] = [];
       for (const element of elements) {

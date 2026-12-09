@@ -38,7 +38,6 @@ import { StudioPrismSpatialRenderPanel } from "../prism-spatial-render";
 import { Studio3dWasm64LookdevPanel } from "../scene3d-wasm64-npr/Studio3dWasm64LookdevPanel";
 import * as fiberMod from "../studio-fiber-bristle-brush-worker-client";
 import { StudioGpuLayoutScenePanel } from "../studio-gpu-layout-scene-engine";
-import * as multiLightMod from "../studio-multi-light-surface-worker-client";
 import * as particleMod from "../studio-physics-particle-brush-worker-client";
 import * as spectralMod from "../studio-spectral-pigment-mixing-provider";
 import { StudioTactileBrushTexturePanel } from "../tactile-brush-texture-studio";
@@ -120,7 +119,8 @@ export {
   StudioWebnnPigmentDirectorPanel,
 };
 
-export function runBrushWorkerDiagnosticsSummary(): string {
+export async function runBrushWorkerDiagnosticsSummary(): Promise<string> {
+  const multiLightMod = await import("../studio-multi-light-surface-worker-client");
   const provider = spectralMod.createStudioSpectralPigmentProvider();
   return `강모(${fiberMod.StudioFiberBristleWorkerClient.name}) · 다중광(${multiLightMod.StudioMultiLightSurfaceWorkerClient.name}) · 입자(${particleMod.StudioPhysicsParticleWorkerClient.name}) · 스펙트럼 안료 ${spectralMod.STUDIO_SPECTRAL_PIGMENT_SAMPLE_COUNT}밴드(${spectralMod.STUDIO_SPECTRAL_PIGMENT_MODEL}, ${provider.status})`;
 }

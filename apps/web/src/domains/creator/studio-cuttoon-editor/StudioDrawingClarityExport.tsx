@@ -1,13 +1,14 @@
-import { lazy, Suspense, useEffect, useState, type RefObject } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { Suspense, useEffect, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { CANVAS_W } from "../studio-assets";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
-const ExportPanel = lazy(() => import("../export/StudioExportMenuPanel").then((module) => ({ default: module.StudioExportMenuPanel })));
-const ImageLayerExportSection = lazy(() => import("../export/StudioImageLayerExportSection").then(module => ({ default: module.StudioImageLayerExportSection })));
-const PromoHandoffSection = lazy(() => import("../export/StudioPromoHandoffSection").then((module) => ({ default: module.StudioPromoHandoffSection })));
+const ExportPanel = lazyRetry(() => import("../export/StudioExportMenuPanel").then((module) => ({ default: module.StudioExportMenuPanel })), "ExportPanel");
+const ImageLayerExportSection = lazyRetry(() => import("../export/StudioImageLayerExportSection").then(module => ({ default: module.StudioImageLayerExportSection })), "ImageLayerExportSection");
+const PromoHandoffSection = lazyRetry(() => import("../export/StudioPromoHandoffSection").then((module) => ({ default: module.StudioPromoHandoffSection })), "PromoHandoffSection");
 
 function restoreExportFocus(trigger: HTMLElement | null) {
   const target = trigger?.isConnected ? trigger : document.querySelector<HTMLElement>("[data-studio-clarity-export-trigger]");

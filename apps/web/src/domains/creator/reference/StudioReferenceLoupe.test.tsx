@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { useI18n, resolveTranslationForDisplay } from "@/shared/lib/i18n";
 import { StudioReferenceLoupeControls } from "./StudioReferenceLoupeControls";
@@ -54,13 +54,13 @@ beforeEach(() => {
 afterEach(() => { cleanup(); useI18n.setState({ lang: initialLanguage }); vi.restoreAllMocks(); vi.unstubAllGlobals(); frames.clear(); });
 
 describe("레퍼런스 확대경 포인터 연결", () => {
-  it("열린 확대경과 종료 안내가 언어 변경에 반응하고 미번역 언어에는 영어로 표시한다", () => {
+  it("열린 확대경과 종료 안내가 언어 변경에 반응하고 미번역 언어에는 영어로 표시한다", async () => {
     const onExit = vi.fn();
     const ui = render(<><Harness /><StudioReferenceLoupeControls status={null} onExit={onExit} /></>);
     fireEvent.pointerMove(ui.getByRole("button", { name: "참고 원본" }), { clientX: 50, clientY: 50 }); flushFrames();
-    expect(loupe()?.textContent).toContain("원본 픽셀");
+    await waitFor(() => expect(loupe()?.textContent).toContain("원본 픽셀"));
     act(() => { useI18n.setState({ lang: "en" }); });
-    expect(loupe()?.textContent).toContain("Source pixels");
+    await waitFor(() => expect(loupe()?.textContent).toContain("Source pixels"));
     expect(loupe()?.textContent).not.toContain("원본 픽셀");
     expect(ui.getByText("Press a source pixel to pick its color.")).toBeTruthy();
     const exitButton = ui.getByRole("button", { name: "Turn off reference image eyedropper" });
@@ -69,25 +69,25 @@ describe("레퍼런스 확대경 포인터 연결", () => {
     const data = cache.raster.data.slice(); data[15] = 0;
     ui.rerender(<><Harness sourceCache={{ ...cache, raster: { ...cache.raster, data } }} /><StudioReferenceLoupeControls status={null} onExit={onExit} /></>);
     fireEvent.pointerMove(ui.getByRole("button", { name: "참고 원본" }), { clientX: 50, clientY: 50 }); flushFrames();
-    expect(loupe()?.textContent).toContain("Transparent");
+    await waitFor(() => expect(loupe()?.textContent).toContain("Transparent"));
     expect(resolveTranslationForDisplay("fr", "studio.referenceLoupe.sample")).toBe("Source pixels");
   });
-  it("StrictMode에서도 원본 색·좌표를 표시하며 hover는 패널 재렌더나 색 적용을 만들지 않는다", () => {
+  it("StrictMode에서도 원본 색·좌표를 표시하며 hover는 패널 재렌더나 색 적용을 만들지 않는다", async () => {
     const ui = render(<StrictMode><Harness /></StrictMode>); const initialRenders = renders.mock.calls.length;
     fireEvent.pointerMove(ui.getByRole("button"), { clientX: 50, clientY: 50, pointerType: "mouse" });
     flushFrames();
-    expect(loupe()?.textContent).toContain("#040506");
-    expect(loupe()?.textContent).toContain("원본 픽셀");
-    expect(loupe()?.textContent).toContain("X 1 · Y 1");
+    await waitFor(() => expect(loupe()?.textContent).toContain("#040506"));
+    await waitFor(() => expect(loupe()?.textContent).toContain("원본 픽셀"));
+    await waitFor(() => expect(loupe()?.textContent).toContain("X 1 · Y 1"));
     expect(loupe()?.textContent).not.toContain("주 색");
     expect(renders).toHaveBeenCalledTimes(initialRenders);
     expect(commit).not.toHaveBeenCalled();
   });
-  it("포인터 이탈·취소가 예약된 프레임도 제거한다", () => {
+  it("포인터 이탈·취소가 예약된 프레임도 제거한다", async () => {
     const ui = render(<Harness />); const button = ui.getByRole("button");
     fireEvent.pointerMove(button, { clientX: 50, clientY: 50 }); fireEvent.pointerLeave(button);
     expect(frames.size).toBe(0); flushFrames(); expect(loupe()).toBeNull();
-    fireEvent.pointerMove(button, { clientX: 50, clientY: 50 }); flushFrames(); expect(loupe()).not.toBeNull();
+    fireEvent.pointerMove(button, { clientX: 50, clientY: 50 }); flushFrames(); await waitFor(() => expect(loupe()).not.toBeNull());
     fireEvent.pointerCancel(button); expect(loupe()).toBeNull(); expect(commit).not.toHaveBeenCalled();
   });
   it("선택 원본 변경·모드 종료·unmount 후에는 이전 캐시와 미리보기를 남기지 않는다", () => {
@@ -99,22 +99,22 @@ describe("레퍼런스 확대경 포인터 연결", () => {
     ui.rerender(<Harness />); fireEvent.pointerMove(ui.getByRole("button"), { clientX: 50, clientY: 50 }); ui.unmount();
     expect(frames.size).toBe(0); flushFrames(); expect(loupe()).toBeNull();
   });
-  it("투명한 원본은 이전 색 대신 투명으로 표시하고 이미지 밖에서는 숨긴다", () => {
+  it("투명한 원본은 이전 색 대신 투명으로 표시하고 이미지 밖에서는 숨긴다", async () => {
     const ui = render(<Harness />); fireEvent.pointerMove(ui.getByRole("button"), { clientX: 50, clientY: 50 }); flushFrames();
-    expect(loupe()?.textContent).toContain("#040506");
+    await waitFor(() => expect(loupe()?.textContent).toContain("#040506"));
     const data = cache.raster.data.slice(); data[15] = 0;
     ui.rerender(<Harness sourceCache={{ ...cache, raster: { ...cache.raster, data } }} />);
     fireEvent.pointerMove(ui.getByRole("button"), { clientX: 50, clientY: 50 }); flushFrames();
-    expect(loupe()?.textContent).toContain("투명"); expect(loupe()?.textContent).not.toContain("#040506");
+    await waitFor(() => expect(loupe()?.textContent).toContain("투명")); expect(loupe()?.textContent).not.toContain("#040506");
     fireEvent.pointerMove(ui.getByRole("button"), { clientX: 1, clientY: 1 }); flushFrames();
     expect(loupe()).toBeNull(); expect(commit).not.toHaveBeenCalled();
   });
-  it("터치 이동 중 확대하고 놓은 마지막 좌표를 기존 색 선택 콜백으로 전달한다", () => {
+  it("터치 이동 중 확대하고 놓은 마지막 좌표를 기존 색 선택 콜백으로 전달한다", async () => {
     const ui = render(<Harness />); const button = ui.getByRole("button");
     fireEvent.pointerDown(button, { clientX: 50, clientY: 50, pointerType: "touch" }); flushFrames();
-    expect(loupe()?.textContent).toContain("#040506");
+    await waitFor(() => expect(loupe()?.textContent).toContain("#040506"));
     fireEvent.pointerMove(button, { clientX: 40, clientY: 40, pointerType: "touch" }); flushFrames();
-    expect(loupe()?.textContent).toContain("#0b1621");
+    await waitFor(() => expect(loupe()?.textContent).toContain("#0b1621"));
     expect(commit).not.toHaveBeenCalled();
     fireEvent.pointerUp(button, { clientX: 40, clientY: 40, pointerType: "touch" });
     expect(commit).toHaveBeenCalledExactlyOnceWith(item, item.view, expect.objectContaining({ clientX: 40, clientY: 40 }));

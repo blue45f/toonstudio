@@ -10,7 +10,6 @@ import {
   type StudioBg3dSkpWorkerConvertRequest,
   type StudioBg3dSkpWorkerResponse,
 } from "./studio-bg3d-skp-worker-protocol";
-import { runStudioBg3dSkpConversion } from "./studio-bg3d-skp-worker-runtime";
 
 const scope = self as DedicatedWorkerGlobalScope;
 /** Worker 하나는 변환 하나만 맡는다. 클라이언트는 요청마다 새 Worker 를 만들고 끝나면 종료한다. */
@@ -47,6 +46,7 @@ function exactBuffer(bytes: Uint8Array): ArrayBuffer {
 
 async function execute(request: StudioBg3dSkpWorkerConvertRequest): Promise<void> {
   try {
+    const { runStudioBg3dSkpConversion } = await import("./studio-bg3d-skp-worker-runtime");
     const output = await runStudioBg3dSkpConversion(request.bytes, {
       execution: "worker",
       maxBytes: request.maxBytes,

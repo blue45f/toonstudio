@@ -1,3 +1,4 @@
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import "./shading/studio-normal-lighting-i18n";
 import { StudioNormalMapTransferProvider } from "./shading/StudioNormalMapTransferProvider";
 import { studioLiveAdjustmentDescriptorError } from "./contracts/studio-work-asset-contract";
@@ -5,7 +6,7 @@ import { StudioLiveAdjustmentControls } from "./StudioLiveAdjustmentControls";
 import { StudioLegacyFilterCompatibilityDrawer } from "./filter/StudioLegacyFilterCompatibilityDrawer";
 import { studioLookPatchAtStrength } from "./filter/studio-look-strength";
 import { ChevronDown } from "lucide-react";
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 
 import { isIdentityCurveChannels, normalizeCurve } from "./studio-curves";
 import { createStudioEffectId } from "./studio-effect-favorites";
@@ -32,16 +33,16 @@ function createLookEffectId(lookId: string): StudioEffectId {
   return createStudioEffectId("look", lookId);
 }
 
-const StudioCurvePanel = lazy(() => import("./StudioCurvePanel").then((mod) => ({ default: mod.StudioCurvePanel })));
-const StudioSmartFiltersPanel = lazy(() => import("./StudioSmartFiltersPanel").then((mod) => ({ default: mod.StudioSmartFiltersPanel })));
-const StudioLayerStylePanel = lazy(() => import("./layer/StudioLayerStylePanel").then((mod) => ({ default: mod.StudioLayerStylePanel })));
-const StudioLevelsPanel = lazy(() => import("./StudioLevelsPanel").then((mod) => ({ default: mod.StudioLevelsPanel })));
-const StudioLooksPanel = lazy(() => import("./StudioLooksPanel").then((mod) => ({ default: mod.StudioLooksPanel })));
-const StudioPhotoWebtoonPresetPanel = lazy(() => import("./StudioPhotoWebtoonPresetPanel").then((mod) => ({ default: mod.StudioPhotoWebtoonPresetPanel })));
-const StudioLineCleanupAndDustSection = lazy(() =>
+const StudioCurvePanel = lazyRetry(() => import("./StudioCurvePanel").then((mod) => ({ default: mod.StudioCurvePanel })), "StudioCurvePanel");
+const StudioSmartFiltersPanel = lazyRetry(() => import("./StudioSmartFiltersPanel").then((mod) => ({ default: mod.StudioSmartFiltersPanel })), "StudioSmartFiltersPanel");
+const StudioLayerStylePanel = lazyRetry(() => import("./layer/StudioLayerStylePanel").then((mod) => ({ default: mod.StudioLayerStylePanel })), "StudioLayerStylePanel");
+const StudioLevelsPanel = lazyRetry(() => import("./StudioLevelsPanel").then((mod) => ({ default: mod.StudioLevelsPanel })), "StudioLevelsPanel");
+const StudioLooksPanel = lazyRetry(() => import("./StudioLooksPanel").then((mod) => ({ default: mod.StudioLooksPanel })), "StudioLooksPanel");
+const StudioPhotoWebtoonPresetPanel = lazyRetry(() => import("./StudioPhotoWebtoonPresetPanel").then((mod) => ({ default: mod.StudioPhotoWebtoonPresetPanel })), "StudioPhotoWebtoonPresetPanel");
+const StudioLineCleanupAndDustSection = lazyRetry(() =>
   import("./filter/StudioLineCleanupAndDustSection").then((mod) => ({ default: mod.StudioLineCleanupAndDustSection })),
-);
-const PhotoshopProStudioWorkbench = lazy(() => import("./photoshop-pro/PhotoshopProStudioWorkbench"));
+ "StudioLineCleanupAndDustSection");
+const PhotoshopProStudioWorkbench = lazyRetry(() => import("./photoshop-pro/PhotoshopProStudioWorkbench"), "PhotoshopProStudioWorkbench");
 
 interface StudioImageAdjustmentsPanelProps {
   selected: ImageEl;
@@ -62,7 +63,7 @@ interface StudioImageAdjustmentsPanelProps {
 
 type DeferredAdjustmentSectionProps = Pick<StudioImageAdjustmentsPanelProps, "selected" | "onPatch">;
 
-const StudioAutoAdjustSection = lazy(async () => {
+const StudioAutoAdjustSection = lazyRetry(async () => {
   const [panelMod, autoAdjust] = await Promise.all([
     import("./StudioAutoAdjustPanel"),
     import("./studio-auto-adjust"),
@@ -84,9 +85,9 @@ const StudioAutoAdjustSection = lazy(async () => {
     );
   }
   return { default: StudioAutoAdjustSection };
-});
+}, "StudioAutoAdjustSection");
 
-const StudioColorMatchSection = lazy(async () => {
+const StudioColorMatchSection = lazyRetry(async () => {
   const panelMod = await import("./StudioColorMatchPanel");
   const Panel = panelMod.StudioColorMatchPanel;
   function StudioColorMatchSection({ onPatch }: DeferredAdjustmentSectionProps) {
@@ -97,15 +98,15 @@ const StudioColorMatchSection = lazy(async () => {
     );
   }
   return { default: StudioColorMatchSection };
-});
+}, "StudioColorMatchSection");
 
-const StudioShadingAssistWiredPanel = lazy(() =>
+const StudioShadingAssistWiredPanel = lazyRetry(() =>
   import("./shading/StudioShadingAssistWiredPanel").then((mod) => ({ default: mod.StudioShadingAssistWiredPanel })),
-);
+ "StudioShadingAssistWiredPanel");
 
-const StudioNormalLightingPanel = lazy(() =>
+const StudioNormalLightingPanel = lazyRetry(() =>
   import("./shading/StudioNormalLightingPanel").then((mod) => ({ default: mod.StudioNormalLightingPanel })),
-);
+ "StudioNormalLightingPanel");
 
 function hasAdjustmentValue(value: unknown) {
   if (value == null) return false;

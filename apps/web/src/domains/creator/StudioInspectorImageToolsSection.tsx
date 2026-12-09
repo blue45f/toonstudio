@@ -1,6 +1,6 @@
-import { lazy, Suspense } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { Suspense } from "react";
 import { useStudioAutoColorLayerPairHost } from "./fill/useStudioAutoColorLayerPairHost";
-
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { StudioRadianceExportButton } from "./canvas/StudioRadianceExportButton";
 import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./studio-advanced-fill-settings";
@@ -41,12 +41,12 @@ import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import type { StudioInspectorTabA11y } from "./studio-inspector-tab-a11y";
 
-const StudioAdvancedRasterTransformSection = lazy(() =>
+const StudioAdvancedRasterTransformSection = lazyRetry(() =>
   import("./transform/StudioAdvancedRasterTransformSection").then((m) => ({ default: m.StudioAdvancedRasterTransformSection })),
-);
-const StudioColorizeMaskHostSection = lazy(() =>
+ "StudioAdvancedRasterTransformSection");
+const StudioColorizeMaskHostSection = lazyRetry(() =>
   import("./fill/studio-colorize-mask-host").then((m) => ({ default: m.StudioColorizeMaskHostSection })),
-);
+ "StudioColorizeMaskHostSection");
 
 export function StudioInspectorSelectedImageTools({
   model,

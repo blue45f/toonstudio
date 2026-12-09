@@ -291,7 +291,7 @@ export function BrushWasm3dFrontierHubPanel() {
     setWorkerDiagBusy(true);
     try {
       const { runBrushWorkerDiagnosticsSummary } = await loadBrushFrontierPack();
-      setWorkerDiagSummary(runBrushWorkerDiagnosticsSummary());
+      setWorkerDiagSummary(await runBrushWorkerDiagnosticsSummary());
     } finally {
       setWorkerDiagBusy(false);
     }
