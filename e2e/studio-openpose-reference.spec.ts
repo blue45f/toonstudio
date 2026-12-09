@@ -172,8 +172,17 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await activate(poser.locator("button").filter({ hasText: /^직교$/u }));
       const orthographic = await capture("openpose-orthographic-" + width);
       expect(orthographic.pixelSha256).not.toBe(side.pixelSha256);
+      // 포저 내부 히스토리와 원고 히스토리를 구분한다. 닫힌 뒤 실제 원고 도구에서 불변을 확인한다.
+      await page.keyboard.press("Escape");
+      await expect(poser).toBeHidden({ timeout: 10_000 });
       await expect(history(page, "undo")).toBeDisabled();
       expect(requests).toEqual([]);
+      const resumeMenu = await openStudioMainMenu(page, "ai");
+      await activate(resumeMenu.locator('[data-studio-menu-item-id="ai-assist"]'));
+      await activate(workflow.getByRole("button", { name: "콘티", exact: true }));
+      await activate(workflow.getByRole("button", { name: "3D 포즈·카메라 열기", exact: true }));
+      await expect(poser).toBeVisible({ timeout: 120_000 });
+      await activate(poser.locator("button").filter({ hasText: /^카메라·캡처$/u }));
       const assist = poser.getByTestId("composition-image-assist");
       await assist.scrollIntoViewIfNeeded({ timeout: 10_000 });
       await activate(assist.getByRole("radio", { name: "OpenPose 18관절", exact: true }).locator(".."));
