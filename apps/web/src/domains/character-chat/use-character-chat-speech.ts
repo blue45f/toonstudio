@@ -40,7 +40,7 @@ export interface CharacterChatSpeech {
   readonly settings: CharacterChatVoiceSettings;
   /** 설정과 선호를 이 기기의 음성 목록에 대 본 결과 — 지금 어떤 음성으로 읽게 되는지. */
   readonly choice: CharacterChatVoiceChoice<SpeechSynthesisVoice>;
-  speak(message: { readonly id: string; readonly text: string }): boolean;
+  speak(message: { readonly id: string; readonly text: string; readonly voice?: CharacterChatVoicePreference }): boolean;
   stop(): void;
   setAutoRead(next: boolean): void;
   setAllowOnlineVoices(next: boolean): void;
@@ -90,8 +90,8 @@ export function useCharacterChatSpeech(
 
   const allowOnline = settings.allowOnlineVoices;
   const speak = useCallback(
-    (message: { readonly id: string; readonly text: string }) =>
-      controller.speak({ messageId: message.id, text: message.text, preference, allowOnline }),
+    (message: { readonly id: string; readonly text: string; readonly voice?: CharacterChatVoicePreference }) =>
+      controller.speak({ messageId: message.id, text: message.text, preference: message.voice ? normalizeCharacterChatVoicePreference(message.voice) : preference, allowOnline }),
     [controller, preference, allowOnline],
   );
   const stop = useCallback(() => controller.stop(), [controller]);

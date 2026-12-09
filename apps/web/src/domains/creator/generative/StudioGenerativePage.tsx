@@ -1,5 +1,5 @@
 import { Box, Brush, Download, FileVideo, History, ImageIcon, Link2, LoaderCircle, Network, Play, Plus, Sparkles, Square, X } from "lucide-react";
-import { useCallback, useId, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
@@ -52,6 +52,11 @@ import {
 import { StudioLayeredStageWorkbench, type LayeredStageWorkbenchActivity } from "./StudioLayeredStageWorkbench";
 import { useMediaInference, type MediaInferenceError } from "./useMediaInference";
 
+const MotionProductionWorkspace = lazy(() => import("./MotionProductionWorkspace").then((module) => ({ default: module.MotionProductionWorkspace })));
+const StudioCreativeImageWorkspace = lazy(() => import("./StudioCreativeImageWorkspace").then((module) => ({ default: module.StudioCreativeImageWorkspace })));
+const WORKSPACES = ["layers", "images", "media"] as const;
+type GenerativeWorkspace = typeof WORKSPACES[number];
+
 const INPUT = "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/35";
 const SECONDARY_BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const IMAGE_ACCEPT = "image/png,image/jpeg,image/webp";
@@ -87,9 +92,13 @@ export function StudioGenerativePage() {
   useDocumentTitle(bt("생성 실험실 · ToonStudio", "Generative lab · ToonStudio"));
   const formId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
-  const workspace = searchParams.get("view") === "layers" ? "layers"
+  const [imagesOpened, setImagesOpened] = useState(searchParams.get("view") === "images");
+  const workspace = searchParams.get("view") === "images" ? "images" : searchParams.get("view") === "layers" ? "layers"
     : searchParams.get("view") === "media" || searchParams.has("mode") || searchParams.has("aspect") ? "media" : "layers";
-  const selectWorkspace = (nextWorkspace: "layers" | "media") => {
+  const [motionOpened, setMotionOpened] = useState(workspace === "media");
+  const selectWorkspace = (nextWorkspace: GenerativeWorkspace) => {
+    if (nextWorkspace === "images") setImagesOpened(true);
+    if (nextWorkspace === "media") setMotionOpened(true);
     setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", nextWorkspace); return next; }, { replace: true });
   };
   const { configuration: userAiConfiguration } = useUserAi();
@@ -238,7 +247,7 @@ export function StudioGenerativePage() {
       : result ? "model" : null;
   const errorText = inference.error ? mediaErrorText(inference.error, bt) : "";
   const layerErrors = [...new Set([layerActivity?.storageError, layerActivity?.operationError].filter((error): error is string => Boolean(error)))];
-  const showLayerActivity = workspace === "media" && (layerErrors.length > 0 || layerActivity?.saving || layerActivity?.processing);
+  const showLayerActivity = workspace !== "layers" && (layerErrors.length > 0 || layerActivity?.saving || layerActivity?.processing);
   const disabledReason = imageReading
     ? bt("새 입력 이미지를 확인하는 중이에요.", "Checking the new input image.")
     : readiness.state !== "ready"
@@ -260,28 +269,30 @@ export function StudioGenerativePage() {
           lede={bt("레이어로 그리거나, 이미지를 영상·3D로 바꿔요.", "Draw with layers, or turn an image into video or 3D.")}
         />
 
-        <div role="tablist" aria-label={bt("만들기 방식", "Creation workspace")} className="grid grid-cols-2 gap-2 rounded-2xl bg-panel p-2">
-          {(["layers", "media"] as const).map((value) => {
+        <div role="tablist" aria-label={bt("만들기 방식", "Creation workspace")} className="grid grid-cols-3 gap-2 rounded-2xl bg-panel p-2">
+          {WORKSPACES.map((value) => {
             const selected = workspace === value;
-            const Icon = value === "layers" ? Brush : Sparkles;
+            const Icon = value === "layers" ? Brush : value === "images" ? ImageIcon : Sparkles;
             return <button key={value} type="button" role="tab" id={`${formId}-${value}-tab`}
               aria-selected={selected} aria-controls={`${formId}-${value}-panel`} tabIndex={selected ? 0 : -1}
               onClick={() => selectWorkspace(value)}
               onKeyDown={(event) => {
                 if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
                 event.preventDefault();
-                const next = event.key === "Home" ? "layers" : event.key === "End" ? "media" : value === "layers" ? "media" : "layers";
+                const index = WORKSPACES.indexOf(value);
+                const next = event.key === "Home" ? "layers" : event.key === "End" ? "media"
+                  : WORKSPACES[(index + (event.key === "ArrowRight" ? 1 : WORKSPACES.length - 1)) % WORKSPACES.length] ?? "layers";
                 selectWorkspace(next);
                 document.getElementById(`${formId}-${next}-tab`)?.focus();
               }}
               className={cn("flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 selected ? "bg-card text-fg shadow-sm ring-1 ring-line" : "text-fg-2 hover:bg-raised")}>
               <Icon size={20} aria-hidden="true" />
-              {value === "layers" ? bt("레이어 작화", "Draw with layers") : bt("이미지로 만들기", "Create from an image")}
+              {value === "layers" ? bt("레이어 작화", "Draw with layers") : value === "images" ? bt("이미지 제작", "Create images") : bt("이미지로 만들기", "Create from an image")}
             </button>;
           })}
         </div>
-        {workspace === "layers" && (Boolean(job) || exportProgress !== null) ? <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft px-3 py-2 text-sm text-fg">
+        {workspace !== "media" && (Boolean(job) || exportProgress !== null) ? <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft px-3 py-2 text-sm text-fg">
           <span>{exportProgress !== null ? bt(`영상 연결 중 ${Math.round(exportProgress * 100)}%`, `Stitching video ${Math.round(exportProgress * 100)}%`) : job ? bt(inferenceStateLabel(job.state).ko, inferenceStateLabel(job.state).en) : ""}</span>
           <button type="button" className={SECONDARY_BUTTON} onClick={() => selectWorkspace("media")}>{bt("생성 작업 보기", "View generation job")}</button>
         </div> : null}
@@ -302,6 +313,19 @@ export function StudioGenerativePage() {
           <p role="alert" className="rounded-2xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm leading-6 text-fg">{localError || errorText}</p>
         ) : null}
 
+        <div role="tabpanel" id={`${formId}-images-panel`} aria-labelledby={`${formId}-images-tab`} hidden={workspace !== "images"} tabIndex={0}>
+          {imagesOpened || workspace === "images" ? <Suspense fallback={<p role="status">{bt("이미지 작업공간을 여는 중이에요.", "Opening the image workspace.")}</p>}>
+            <StudioCreativeImageWorkspace ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} onUseForVideo={(result) => {
+              if (active || inference.busy || imageReading) throw new Error(bt("진행 중인 영상 작업이 끝난 뒤 이미지를 가져와 주세요.", "Finish the current video task before importing an image."));
+              const revision = ++imageSequence.current;
+              setImage({ source: result.dataUrl, name: "image-" + result.id, revision });
+              setImageReading(false); setKind("image-to-video"); inference.clearResult();
+              setMotionOpened(true);
+              setPrompt((result.userPrompt ?? result.prompt).slice(0, PROMPT_LIMIT));
+              setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", "media"); next.delete("mode"); return next; }, { replace: true });
+            }} />
+          </Suspense> : null}
+        </div>
         <div role="tabpanel" id={`${formId}-layers-panel`} aria-labelledby={`${formId}-layers-tab`} hidden={workspace !== "layers"} tabIndex={0}>
           <StudioLayeredStageWorkbench onActivityChange={setLayerActivity} />
         </div>
@@ -623,6 +647,9 @@ export function StudioGenerativePage() {
         </div>
 
         <GeneratedVideoProviderPanel key={`provider:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onProjectChange={selectVideoProject} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
+        {motionOpened || workspace === "media" ? <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("미디어 제작 도구를 여는 중이에요.", "Opening media production tools.")}</p>}>
+          <MotionProductionWorkspace key={`motion:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
+        </Suspense> : null}
         <GeneratedClipEditor key={mediaScope} scope={mediaProject} incoming={incomingClip?.scope === mediaScope ? incomingClip : undefined} onExportProgress={updateVideoExportProgress} />
         </div>
         <Link to="/studio/motion-webtoon#scenario-node-studio" data-testid="goto-scenario-node-studio-link" className={SECONDARY_BUTTON}>
@@ -653,3 +680,4 @@ function mediaErrorText(error: MediaInferenceError, bt: (ko: string, en: string)
       return bt("취소를 확인하지 못했어요.", "Couldn't confirm the cancellation.");
   }
 }
+

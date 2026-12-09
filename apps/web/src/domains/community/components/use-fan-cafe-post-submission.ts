@@ -22,7 +22,7 @@ interface SubmissionOptions {
   readonly setPosts: Dispatch<SetStateAction<FanCafePost[]>>;
   readonly setError: (error: string | null) => void;
   readonly clearSubmittedDraft: (submitted: FanCafeSubmissionDraft) => void;
-  readonly onCreated?: (created: FanCafePost) => void;
+  readonly onCreated?: (created: FanCafePost, submitted: FanCafeSubmissionDraft) => void;
   readonly onSaved: () => void;
 }
 
@@ -54,7 +54,7 @@ export function useFanCafePostSubmission(options: SubmissionOptions) {
         throw new Error("팬카페 글 응답이 유효하지 않아요.");
       }
       celebrate(sourceEl, { chars: ["🎉", "✨", "💬"], count: 18 });
-      options.onCreated?.(created);
+      options.onCreated?.(created, draft);
       if (options.canApplyList()) {
         if (!options.matchesFilter(created)) {
           options.setError("현재 필터/검색 조건과 달라 목록에 바로 반영되지 않아요.");

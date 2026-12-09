@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CreatorMarketplaceCatalogSummarySchema } from "./creator-marketplace-resource-sorting";
 
 import {
   inspectKindDefinition,
@@ -29,10 +30,11 @@ export const CREATOR_MARKETPLACE_RESOURCE_LICENSES = [
   "cc-by-nc-4.0",
 ] as const;
 
-export const CREATOR_MARKETPLACE_RESOURCE_SORTS = [
-  "newest",
-  "relevance",
-] as const;
+export {
+  CREATOR_MARKETPLACE_RESOURCE_SORTS,
+  CreatorMarketplaceResourceSortSchema,
+} from "./creator-marketplace-resource-sorting";
+export type { CreatorMarketplaceResourceSort } from "./creator-marketplace-resource-sorting";
 
 export const CREATOR_MARKETPLACE_RESOURCE_ENGINES = [
   "canvas2d",
@@ -110,8 +112,6 @@ export type CreatorMarketplaceResourceKind =
   (typeof CREATOR_MARKETPLACE_RESOURCE_KINDS)[number];
 export type CreatorMarketplaceResourceLicense =
   (typeof CREATOR_MARKETPLACE_RESOURCE_LICENSES)[number];
-export type CreatorMarketplaceResourceSort =
-  (typeof CREATOR_MARKETPLACE_RESOURCE_SORTS)[number];
 export type CreatorMarketplaceResourceEngine =
   (typeof CREATOR_MARKETPLACE_RESOURCE_ENGINES)[number];
 export type CreatorMarketplaceResourceProvenanceOrigin =
@@ -202,9 +202,6 @@ export const CreatorMarketplaceResourceKindSchema = z.enum(
 );
 export const CreatorMarketplaceResourceLicenseSchema = z.enum(
   CREATOR_MARKETPLACE_RESOURCE_LICENSES
-);
-export const CreatorMarketplaceResourceSortSchema = z.enum(
-  CREATOR_MARKETPLACE_RESOURCE_SORTS
 );
 export const CreatorMarketplaceResourceEngineSchema = z.enum(
   CREATOR_MARKETPLACE_RESOURCE_ENGINES
@@ -694,6 +691,7 @@ export const CreatorMarketplaceResourceRecordSchema =
       updatedAt: z.iso.datetime({ offset: true }),
       isOwner: z.boolean(),
       access: z.literal("free"),
+      catalog: CreatorMarketplaceCatalogSummarySchema.optional(),
     })
     .strict()
     .superRefine(refineCreatorMarketplaceManifest);

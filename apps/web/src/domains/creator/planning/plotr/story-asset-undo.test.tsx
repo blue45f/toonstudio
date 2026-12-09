@@ -126,20 +126,19 @@ describe("소재 삭제의 부분 복원", () => {
 
 function editor(initial: PlotrDocumentState) {
   let current = initial;
-  let view: ReturnType<typeof render> | undefined;
   const update: PlotrConsistencyAssetStripProps["onUpdateDocument"] = (updater) => {
     current = updater(current);
-    view?.rerender(element());
+    view.rerender(element());
     return true;
   };
   function element() {
     return <PlotrConsistencyAssetStrip document={current} primaryCut={current.cuts[0] ?? null} onUpdateDocument={update} />;
   }
-  view = render(element());
+  const view = render(element());
   return {
     document: () => current,
-    replace: (next: PlotrDocumentState) => { current = next; view?.rerender(element()); },
-    refresh: () => { view?.rerender(element()); },
+    replace: (next: PlotrDocumentState) => { current = next; view.rerender(element()); },
+    refresh: () => { view.rerender(element()); },
   };
 }
 
