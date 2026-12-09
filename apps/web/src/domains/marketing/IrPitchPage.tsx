@@ -16,7 +16,8 @@ import { productTourChapterHref } from "./product-tour-content";
 import {
   ASKS, BUSINESS_MODEL, CAPABILITIES, FLOW_STEPS, FOUNDER_CAREER, GTM_STEPS,
   IR_DECK_PDF, IR_DECK_PPTX, IR_DECK_SLIDE_COUNT, IR_DECK_UPDATED_AT,
-  IR_FILM_POSTER, IR_FILM_SRC, LANDSCAPE, PROBLEMS, VALIDATION_GOALS,
+  IR_FILM_POSTER, IR_FILM_SRC, LANDSCAPE, MARKET_DRAWING_TOOLS, MARKET_GAP,
+  MARKET_LEAD, PROBLEMS, VALIDATION_GOALS, WHY_WEBTOON,
 } from "./ir-pitch-data";
 
 import Link from "@/shared/navigation/router-link";
@@ -568,12 +569,31 @@ export function IrPitchPage() {
             <p className="mt-2 break-keep font-bold text-fg">{bi("글로벌 웹툰 시장 2024년 → 2030년 전망 (연평균 약 27% 성장, 복수 시장조사 기관 추정치)", "Global webtoon market, 2024 → 2030 forecast (about 27% CAGR, estimates by multiple research firms)")}</p>
           </div>
         </div>
-        <p className="mt-4 max-w-3xl break-keep text-sm leading-7 text-fg-2">
-          {bi(
-            "그런데 정작 웹툰 종주국인 한국에서 제작 표준은 일본 셀시스의 클립스튜디오예요(누적 5,000만 부 — 2025년 4월 공식 발표, 구독 ARR 46억 엔 초과). 이름난 드로잉 툴을 놓고 보면 클립스튜디오(일본), 포토샵(미국), 프로크리에이트(호주), 메디방/이비스(일본)까지 전부 외산이고, 국산 전문 드로잉 툴은 없어요. 공식 점유율 통계가 따로 없어 구조로 어림잡은 수치지만, 전문 드로잉 코어는 사실상 전부 외산이고 국산은 0%에 가깝습니다. 국산 도구는 협업이나 소재 같은 주변에 머물러 있고, 기획부터 연재까지 잇는 제작 중심은 비어 있어요. ToonStudio가 들어가려는 자리가 여기입니다. 왜 웹툰인가 — 웹툰 제작 툴 시장은 클립스튜디오가 거의 독과점하고 있어, 클립스튜디오 하나와 경쟁할 수 있으면 어느 정도 시장 경쟁력을 확보할 수 있다고 봅니다. 또 웹툰은 분업화가 잘 된 산업이라 툴과 플랫폼의 사용성이 들어가기 좋습니다.",
-            "And yet, in Korea — the home of webtoons — the production standard is Japan's Clip Studio by Celsys (50 million copies cumulative, officially announced April 2025; subscription ARR above JPY 4.6 billion). Line up the well-known drawing tools and they are all foreign: Clip Studio (Japan), Photoshop (US), Procreate (Australia), MediBang/ibis (Japan). There is no Korean professional drawing tool. There are no official share statistics, so this is a structural estimate — but the pro drawing core is effectively all foreign, and the Korean share is close to zero. Korean tools stay around the edges, in collaboration and assets, while the production core from planning to release sits empty. That is exactly where ToonStudio aims to be. Why webtoons — the production-tool market is almost a Clip Studio monopoly, so competing with Clip Studio alone can secure market competitiveness. Webtoons are also a well-divided industry, so a tool and platform fit naturally into its workflow.",
-          )}
-        </p>
+        <p className="mt-4 max-w-3xl break-keep text-sm leading-7 text-fg-2">{bi(MARKET_LEAD.ko, MARKET_LEAD.en)}</p>
+        <div className="mt-4 overflow-x-auto rounded-2xl border border-line/70 bg-card/65">
+          <table className="w-full min-w-[28rem] border-collapse text-left text-sm text-fg">
+            <caption className="border-b border-line/70 px-4 py-3 text-left font-bold text-fg">{bi("이름난 전문 드로잉 툴의 원산지", "Origins of the best-known professional drawing tools")}</caption>
+            <thead><tr><th scope="col" className="border-b border-line/70 px-4 py-2.5 font-semibold text-fg">{bi("도구", "Tool")}</th><th scope="col" className="border-b border-line/70 px-4 py-2.5 font-semibold text-fg">{bi("원산지", "Origin")}</th></tr></thead>
+            <tbody>
+              {MARKET_DRAWING_TOOLS.map((tool) => {
+                const copy = bi(tool.ko, tool.en);
+                return (
+                  <tr key={copy.tool} className="border-b border-line/70 last:border-b-0">
+                    <td className="break-keep px-4 py-2.5 font-semibold text-fg">{copy.tool}</td>
+                    <td className="break-keep px-4 py-2.5 text-fg-2">{copy.origin}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-4 max-w-3xl break-keep text-sm leading-7 text-fg-2">{bi(MARKET_GAP.ko, MARKET_GAP.en)}</p>
+        <h3 className="mt-5 font-display text-base font-bold text-fg">{bi("왜 웹툰인가", "Why webtoons")}</h3>
+        <ul className="mt-2 grid gap-2">
+          {WHY_WEBTOON.map((reason) => (
+            <li key={reason.en} className="flex gap-2.5 break-keep text-sm leading-7 text-fg-2"><Check size={16} className="mt-1.5 shrink-0 text-accent" aria-hidden="true" /><span>{bi(reason.ko, reason.en)}</span></li>
+          ))}
+        </ul>
         <p className="mt-2 text-xs leading-5 text-fg-3">
           {bi("출처: 문화체육관광부·한국콘텐츠진흥원 「2025 웹툰 산업 실태조사」 · 글로벌 시장 규모는 복수 시장조사 기관 추정치 · 클립스튜디오 수치는 셀시스 공식 발표(2025년 4월)", "Sources: MCST · KOCCA, 2025 Webtoon Industry Survey · global market size estimated by multiple research firms · Clip Studio figures from Celsys' official announcement (April 2025)")}
         </p>
@@ -635,7 +655,7 @@ export function IrPitchPage() {
             })}
           </ol>
           <p className="mt-4 break-keep border-t border-line/60 pt-4 text-sm leading-6 text-fg-2">
-            {bi("기본 제작·협업 기능을 무료로 시작하고, AI는 제공된 크레딧 범위에서 사용합니다. 유료 전환 시점과 무료 제공 범위는 사용자 검증 후 정합니다. 개인 Pro 월 19,900원은 예시·미확정이며, 팀 가격은 미정입니다.", "Start with free basic creation and collaboration, and use AI within the available credits. The timing of paid plans and free scope will follow user validation. KRW 19,900 a month is an unconfirmed example for an individual Pro plan; team pricing is undecided.")}
+            {bi("기본 제작·협업 기능은 무료로 시작하고, AI는 제공된 크레딧 범위에서 사용합니다. 요금은 사업계획서 기준입니다. 개인 월 9,900원(20GB), 팀 5석 월 29,000원(80GB)·15석 월 79,000원(250GB), 제작사는 2년차부터 월 99만 원이며, 부가세는 별도이고 과금은 2027년 6월부터입니다.", "Basic creation and collaboration start free, and AI runs within the provided credits. Pricing follows the business plan: individual KRW 9,900 a month (20 GB), team 5 seats KRW 29,000 a month (80 GB) and 15 seats KRW 79,000 a month (250 GB), studio KRW 990,000 a month from year 2, VAT excluded, billing from June 2027.")}
           </p>
           <p className="mt-4 break-keep border-t border-line/60 pt-4 text-sm leading-6 text-fg-2">
             <span className="font-bold text-fg">{bi("장기 비전 — 웹툰 포털로 진화", "Long-term vision — evolving into a webtoon portal")}</span>
