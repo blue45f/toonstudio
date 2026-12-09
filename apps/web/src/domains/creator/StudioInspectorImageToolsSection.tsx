@@ -339,7 +339,7 @@ export function StudioInspectorSelectedImageTools({
                             </p>
                           )}
                           {!selectedWorkAssetDestructiveEditReason ? (
-                            <StudioLineCleanupPanel src={selected.src} onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })} />
+                            <StudioLineCleanupPanel model={model} src={selected.src} onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })} />
                           ) : null}
                           <StudioOnnxLineExtractPanel model={model} />
                         </>

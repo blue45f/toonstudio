@@ -1,3 +1,5 @@
+import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
+import { StudioCleanPenImageLauncher } from "./drawing/StudioCleanPenImageLauncher";
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { Loader2, PenTool } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -19,8 +21,10 @@ const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
 export function StudioLineCleanupPanel({
   src,
   onResult,
+  model,
 }: {
   src: string;
+  model?: StudioInspectorAsideModel;
   onResult: (dataUrl: string) => void;
 }) {
   const [threshold, setThreshold] = useState(DEFAULT_LINE_ART_CLEANUP.threshold);
@@ -64,6 +68,7 @@ export function StudioLineCleanupPanel({
 
   return (
     <div ref={rootRef} data-studio-line-cleanup-panel="true" className="flex flex-col gap-2 rounded-xl border border-line bg-panel/50 p-3">
+      {model ? <StudioCleanPenImageLauncher model={model} /> : null}
       <div className="flex items-center gap-1.5 text-sm font-medium text-fg">
         <PenTool size={14} />
         스케치 선화 정리

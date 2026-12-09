@@ -298,4 +298,44 @@ describe("bounded document-space Skia captures", () => {
     expect(context.fillRect).toHaveBeenCalledWith(0, 0, 1440, 600);
     expect(context.globalCompositeOperation).toBe("destination-over");
   });
+
+  it.each([719, 721, 1441])("native 폭 %s를 투명/불투명 모두 scale1로 보존한다", async documentWidth => {
+    for (const transparent of [true, false]) {
+      const deps = dependencies();
+      const result = await captureStudioSkiaDocumentForExport({
+        page: page({ canvasH: 83 }), documentWidth, exportScale: 1, transparent,
+      }, deps.value);
+      expect(result.status).toBe("captured");
+      expect(deps.harness.presented).toMatchObject({
+        width: documentWidth, height: 83, documentWidth, documentHeight: 83, dpr: 1,
+      });
+      expect(deps.output).toMatchObject({ width: documentWidth, height: 83 });
+    }
+  });
+
+  it.each([0, -1, 2.5, Number.NaN, 8193])("유효하지 않은 native documentWidth %s는 렌더 전에 거부한다", async documentWidth => {
+    const deps = dependencies();
+    const result = await captureStudioSkiaDocumentForExport({
+      page: page(), documentWidth, exportScale: 1, transparent: true,
+    }, deps.value);
+    expect(result.status).toBe("unsupported");
+    expect(deps.value.createRenderer).not.toHaveBeenCalled();
+    expect(deps.value.decodePng).not.toHaveBeenCalled();
+  });
+
+  it("native 폭의 마지막 픽셀 crop은 허용하고 범위를 넘긴 crop은 거부한다", async () => {
+    const deps = dependencies();
+    const request = { page: page({ canvasH: 83 }), documentWidth: 721, exportScale: 1, transparent: true };
+    const last = await captureStudioSkiaDocumentForExport({
+      ...request, captureRect: { x: 720, y: 0, width: 1, height: 1 },
+    }, deps.value);
+    expect(last.status).toBe("captured");
+    expect(deps.harness.presented).toMatchObject({ width: 1, height: 1, documentWidth: 721 });
+    expect(deps.output).toMatchObject({ width: 1, height: 1 });
+    const outside = dependencies();
+    expect((await captureStudioSkiaDocumentForExport({
+      ...request, captureRect: { x: 721, y: 0, width: 1, height: 1 },
+    }, outside.value)).status).toBe("unsupported");
+    expect(outside.value.createRenderer).not.toHaveBeenCalled();
+  });
 });

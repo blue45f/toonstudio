@@ -31,6 +31,8 @@ export type StudioSkiaDocumentExportResult =
 
 export interface StudioSkiaDocumentExportInput {
   readonly page: PageState;
+  /** 독립 이미지 편집은 native 픽셀 폭을 쓰고, 일반 원고는 기존 720폭을 유지한다. */
+  readonly documentWidth?: number;
   readonly masterElements?: readonly El[];
   /** 단독 레이어 출력은 실제 프레임 기하를 그리지 않고 클립 문맥으로 제공한다. */
   readonly frameClipElements?: readonly El[];
@@ -76,6 +78,7 @@ function visibleExportElements(
 function backgroundItem(
   page: PageState,
   occupiedIds: ReadonlySet<string>,
+  documentWidth: number,
 ): SkiaDocumentItem | StudioSkiaDocumentExportResult {
   const fill = parseSupportedCssColorToIR(page.bg);
   if (!fill) {
@@ -85,11 +88,11 @@ function backgroundItem(
   while (occupiedIds.has(id)) id = `_${id}`;
   return {
     id,
-    revision: Object.freeze({ pageId: page.id, fill }),
+    revision: Object.freeze({ pageId: page.id, fill, documentWidth }),
     panel: {
       x: 0,
       y: 0,
-      width: CANVAS_W,
+      width: documentWidth,
       height: page.canvasH,
       fill,
       stroke: { r: 0, g: 0, b: 0, a: 0 },
@@ -177,10 +180,14 @@ export async function captureStudioSkiaDocumentForExport(
     return { status: "unsupported", reason: "color-proof-projection-required" };
   }
 
-  const rect = input.captureRect ?? { x: 0, y: 0, width: CANVAS_W, height: page.canvasH };
+  const documentWidth = input.documentWidth ?? CANVAS_W;
+  if (!Number.isSafeInteger(documentWidth) || documentWidth < 1 || documentWidth > 8192) {
+    return { status: "unsupported", reason: "document-export-backing-budget" };
+  }
+  const rect = input.captureRect ?? { x: 0, y: 0, width: documentWidth, height: page.canvasH };
   if (input.captureRect && (!Object.values(rect).every(Number.isSafeInteger)
     || rect.x < 0 || rect.y < 0 || rect.width <= 0 || rect.height <= 0
-    || rect.x + rect.width > CANVAS_W || rect.y + rect.height > page.canvasH)) {
+    || rect.x + rect.width > documentWidth || rect.y + rect.height > page.canvasH)) {
     return { status: "unsupported", reason: "invalid-capture-rect" };
   }
   const width = Math.ceil(rect.width * input.exportScale);
@@ -211,7 +218,7 @@ export async function captureStudioSkiaDocumentForExport(
     // 지우개는 원고의 획만 걷어낸다. 분리된 종이 레이어를 그리는 뷰포트와 같은 순서로 합성한다.
     const compositePaperAfterErasing = !transparent && elements.some(element => element.type === "draw" && element.mode === "eraser");
     if (!transparent) {
-      const background = backgroundItem(page, new Set(plan.ownedDocumentIds));
+      const background = backgroundItem(page, new Set(plan.ownedDocumentIds), documentWidth);
       if ("status" in background) return background;
       if (!compositePaperAfterErasing) items.unshift(background);
     }
@@ -229,7 +236,7 @@ export async function captureStudioSkiaDocumentForExport(
       items,
       width: rect.width,
       height: rect.height,
-      documentWidth: CANVAS_W,
+      documentWidth,
       documentHeight: page.canvasH,
       dpr: input.exportScale,
       camera: { scaleX: 1, scaleY: 1, rotation: 0, offsetX: -rect.x, offsetY: -rect.y },
@@ -274,7 +281,7 @@ export async function captureStudioSkiaDocumentForExport(
           }
         }
         context.fillStyle = page.bg;
-        context.fillRect(0, 0, CANVAS_W * scale, page.canvasH * scale);
+        context.fillRect(0, 0, documentWidth * scale, page.canvasH * scale);
       } finally {
         context.restore();
       }
