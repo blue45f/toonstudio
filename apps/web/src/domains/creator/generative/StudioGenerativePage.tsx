@@ -1,5 +1,5 @@
-import { Box, Brush, Download, FileVideo, History, ImageIcon, Link2, LoaderCircle, Network, Play, Plus, Sparkles, Square, X } from "lucide-react";
-import { useCallback, useId, useRef, useState } from "react";
+import { Box, Brush, Download, FileVideo, History, ImageIcon, Link2, LoaderCircle, Network, Play, Plus, Sparkles, Square, WandSparkles, X } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
@@ -60,6 +60,8 @@ const PROMPT_LIMIT = 2_000;
 const NEGATIVE_LIMIT = 1_000;
 const MAX_SEED = 2_147_483_647;
 const DEFAULT_PROMPTS = new Set(GENERATIVE_MODES.flatMap((mode) => [mode.defaultPrompt.ko, mode.defaultPrompt.en]));
+const CreativeMediaWorkbench = lazy(() => import("./creative-tools/CreativeMediaWorkbench"));
+const WORKSPACES = ["layers", "media", "tools"] as const;
 
 interface PreparedInputImage {
   readonly source: string;
@@ -87,9 +89,11 @@ export function StudioGenerativePage() {
   useDocumentTitle(bt("생성 실험실 · ToonStudio", "Generative lab · ToonStudio"));
   const formId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
-  const workspace = searchParams.get("view") === "layers" ? "layers"
+  const workspace = searchParams.get("view") === "tools" ? "tools" : searchParams.get("view") === "layers" ? "layers"
     : searchParams.get("view") === "media" || searchParams.has("mode") || searchParams.has("aspect") ? "media" : "layers";
-  const selectWorkspace = (nextWorkspace: "layers" | "media") => {
+  const [toolsOpened, setToolsOpened] = useState(workspace === "tools");
+  if (workspace === "tools" && !toolsOpened) setToolsOpened(true);
+  const selectWorkspace = (nextWorkspace: (typeof WORKSPACES)[number]) => {
     setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", nextWorkspace); return next; }, { replace: true });
   };
   const { configuration: userAiConfiguration } = useUserAi();
@@ -111,6 +115,9 @@ export function StudioGenerativePage() {
   const [bridgeNotice, setBridgeNotice] = useState("");
   const mediaProject = { ownerId: actorId ?? "local", projectId: searchParams.get("id") ?? searchParams.get("projectId") ?? "local" };
   const mediaScope = JSON.stringify([mediaProject.ownerId, mediaProject.projectId]);
+  const currentMediaScope = useRef(mediaScope); currentMediaScope.current = mediaScope;
+  const layerTransfer = useRef<AbortController | null>(null);
+  useEffect(() => () => { layerTransfer.current?.abort(); }, [mediaScope]);
   const [incomingClip, setIncomingClip] = useState<(IncomingGeneratedVideo & { readonly scope: string }) | undefined>();
   const [videoProgress, setVideoProgress] = useState<{ readonly scope: string; readonly value: number | null } | null>(null);
   const exportProgress = videoProgress?.scope === mediaScope ? videoProgress.value : null;
@@ -257,27 +264,27 @@ export function StudioGenerativePage() {
           eyebrow="Generative lab"
           introMotif="spark"
           title={bt("그림에서 영상까지", "From artwork to motion")}
-          lede={bt("레이어로 그리거나, 이미지를 영상·3D로 바꿔요.", "Draw with layers, or turn an image into video or 3D.")}
+          lede={bt("레이어 작화와 이미지·영상 제작을 이어가요.", "Connect layered artwork with image and video creation.")}
         />
 
-        <div role="tablist" aria-label={bt("만들기 방식", "Creation workspace")} className="grid grid-cols-2 gap-2 rounded-2xl bg-panel p-2">
-          {(["layers", "media"] as const).map((value) => {
+        <div role="tablist" aria-label={bt("만들기 방식", "Creation workspace")} className="grid grid-cols-3 gap-2 rounded-2xl bg-panel p-2">
+          {WORKSPACES.map((value) => {
             const selected = workspace === value;
-            const Icon = value === "layers" ? Brush : Sparkles;
+            const Icon = value === "layers" ? Brush : value === "tools" ? WandSparkles : Sparkles;
             return <button key={value} type="button" role="tab" id={`${formId}-${value}-tab`}
               aria-selected={selected} aria-controls={`${formId}-${value}-panel`} tabIndex={selected ? 0 : -1}
               onClick={() => selectWorkspace(value)}
               onKeyDown={(event) => {
                 if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
                 event.preventDefault();
-                const next = event.key === "Home" ? "layers" : event.key === "End" ? "media" : value === "layers" ? "media" : "layers";
+                const next = event.key === "Home" ? "layers" : event.key === "End" ? "tools" : WORKSPACES[(WORKSPACES.indexOf(value) + (event.key === "ArrowRight" ? 1 : 2)) % 3] ?? "layers";
                 selectWorkspace(next);
                 document.getElementById(`${formId}-${next}-tab`)?.focus();
               }}
               className={cn("flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 selected ? "bg-card text-fg shadow-sm ring-1 ring-line" : "text-fg-2 hover:bg-raised")}>
               <Icon size={20} aria-hidden="true" />
-              {value === "layers" ? bt("레이어 작화", "Draw with layers") : bt("이미지로 만들기", "Create from an image")}
+              {value === "layers" ? bt("레이어 작화", "Layers") : value === "tools" ? bt("제작 도구", "Creative tools") : bt("이미지로 만들기", "Image to motion")}
             </button>;
           })}
         </div>
@@ -623,7 +630,26 @@ export function StudioGenerativePage() {
         </div>
 
         <GeneratedVideoProviderPanel key={`provider:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onProjectChange={selectVideoProject} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
-        <GeneratedClipEditor key={mediaScope} scope={mediaProject} incoming={incomingClip?.scope === mediaScope ? incomingClip : undefined} onExportProgress={updateVideoExportProgress} />
+        <div id="creative-video-editor" className="scroll-mt-24"><GeneratedClipEditor key={mediaScope} scope={mediaProject} incoming={incomingClip?.scope === mediaScope ? incomingClip : undefined} onExportProgress={updateVideoExportProgress} /></div>
+        </div>
+        <div role="tabpanel" id={`${formId}-tools-panel`} aria-labelledby={`${formId}-tools-tab`} hidden={workspace !== "tools"} tabIndex={0}>
+          {toolsOpened ? <Suspense fallback={<p role="status" className="p-6 text-sm text-fg-2">{bt("제작 도구를 여는 중…", "Opening creative tools…")}</p>}>
+            <CreativeMediaWorkbench ownerId={mediaProject.ownerId} projectId={mediaProject.projectId}
+              onVideo={(artifact, originId) => {
+                setIncomingClip({ id: crypto.randomUUID(), blob: artifact.blob, name: artifact.name, scope: mediaScope, provenance: { schemaVersion: 1, origin: "ai-generated", provider: "fal", providerRequestId: originId } });
+                selectWorkspace("media");
+              }}
+              onLayer={async (artifact, targetStage) => {
+                layerTransfer.current?.abort(); const controller = new AbortController(); layerTransfer.current = controller;
+                const [{ stageContiForLayeredStage }, { creativeBlobDataUrl }] = await Promise.all([
+                  import("../ai/studio-conti-layered-roundtrip-bridge"), import("./creative-tools/creative-input"),
+                ]);
+                const dataUrl = await creativeBlobDataUrl(artifact.blob, controller.signal);
+                if (controller.signal.aborted || currentMediaScope.current !== mediaScope) throw new Error(bt("프로젝트가 바뀌어 이미지 전달을 멈췄어요.", "Stopped image handoff because the project changed."));
+                stageContiForLayeredStage({ actorId, targetStage, projectTitle: artifact.name, sceneNumber: 1, cutId: crypto.randomUUID(), dataUrl });
+                selectWorkspace("layers");
+              }} />
+          </Suspense> : null}
         </div>
         <Link to="/studio/motion-webtoon#scenario-node-studio" data-testid="goto-scenario-node-studio-link" className={SECONDARY_BUTTON}>
           <Network size={16} aria-hidden="true" />{bt("대본으로 영상 만들기", "Create motion from a script")}
