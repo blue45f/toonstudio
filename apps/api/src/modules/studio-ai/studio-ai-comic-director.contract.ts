@@ -1,4 +1,5 @@
 import { STUDIO_AI_COMIC_DIRECTOR_SESSION_TITLE_MAX_LENGTH } from "@toonstudio/contracts/studio-ai-comic-director-limits";
+import { StudioComicWorldSelectionSchema } from "@toonstudio/contracts/studio-comic-world";
 import {
   StudioAiVisualBiblePublicationSchema,
   type StudioAiVisualBiblePublicationRequest,
@@ -211,6 +212,14 @@ export function comicDirectorRecord(
   return record(value ?? {}, name);
 }
 
+function comicDirectorSessionPayload(value: unknown): Record<string, unknown> {
+  const payload = comicDirectorRecord(value);
+  if (payload.worldSelection !== undefined && !StudioComicWorldSelectionSchema.safeParse(payload.worldSelection).success) {
+    throw new TypeError("payload.worldSelection is invalid.");
+  }
+  return payload;
+}
+
 export function comicDirectorId(value: unknown, name: string): string {
   if (typeof value !== "string" || !SAFE_ID.test(value.trim())) {
     throw new TypeError(`${name} is invalid.`);
@@ -321,7 +330,7 @@ export function parseCreateStudioAiComicDirectorSessionInput(
         }),
     ...(input.payload === undefined
       ? {}
-      : { payload: comicDirectorRecord(input.payload) }),
+      : { payload: comicDirectorSessionPayload(input.payload) }),
   };
 }
 
@@ -368,7 +377,7 @@ export function parseUpdateStudioAiComicDirectorSessionInput(
         }),
     ...(input.payload === undefined
       ? {}
-      : { payload: comicDirectorRecord(input.payload) }),
+      : { payload: comicDirectorSessionPayload(input.payload) }),
   };
 }
 

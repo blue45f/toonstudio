@@ -196,7 +196,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   setScenarioProgress(null);
   setScenarioStageLabel(messages.generating);
   try {
-    const worldContext = comicContext ? (await (await import("../ai/world/studio-comic-world-generation")).prepareStudioComicWorldScene({}, comicContext.deviceSession.actorId, controller.signal)).promptContext : "";
+    const worldContext = comicContext ? (await (await import("../ai/world/studio-comic-world-generation")).prepareStudioComicWorldScene({}, comicContext.deviceSession.actorId, controller.signal, comicContext.worldSelection, "planning")).promptContext : "";
     if (!isCurrent() || controller.signal.aborted) return;
     const characterContext = [buildStudioCharacterBiblePromptContext(characterBible), comicContext?.bibleContext, compileStudioPreviousEpisodeContext(comicContext?.previousEpisodeContext), compileStudioComicArtDirection(comicContext?.creationSettings?.artStyleId), worldContext].filter(Boolean).join("\n\n");
     if (comicContext) {

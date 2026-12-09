@@ -83,7 +83,7 @@ export function createStudioNextEpisodeSession(source: Session, input: StudioNex
     title: sessionTitle(input.title, "회차 제목"), entrySource: "episode-script",
     storyText: text(input.storyText, limits.story, "새 회차 원고"),
     characterDescription: source.characterDescription,
-    visualBible, imageReferences: inheritedReferences(source, visualBible),
+    visualBible, imageReferences: inheritedReferences(source, visualBible), worldSelection: source.worldSelection ? structuredClone(source.worldSelection) : undefined,
     previousEpisodeContext: {
       sourceSessionId: source.id, sourceRevision: source.revision, sourceTitle: text(source.title, limits.title, "이전 회차 제목"),
       recap: text(input.recap, limits.recap, "이전 회차 요약", true),
@@ -124,7 +124,7 @@ export function createStudioComicCoverSession(source: Session, input: StudioComi
     id, workId: source.workId, remixSourceWorkId: source.remixSourceWorkId, creationSettings: source.creationSettings,
     title, entrySource: "storyboard", storyText: brief, visualBible,
     characterDescription: compileStudioDerivedBibleContext(visualBible),
-    imageReferences: inheritedReferences({ ...source, imageReferences: undefined }, visualBible),
+    imageReferences: inheritedReferences({ ...source, imageReferences: undefined }, visualBible), worldSelection: source.worldSelection ? structuredClone(source.worldSelection) : undefined,
     cover: { sourceSessionId: source.id, sourceRevision: source.revision },
     scenes: [{ ...panel, comicArtStyleId: source.creationSettings?.artStyleId, frame: { x: 24, y: 24, width: 752, height: 1_128 }, aspect: "portrait", coverText: { title, subtitle } }],
   });

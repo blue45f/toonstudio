@@ -2,6 +2,7 @@ import { STUDIO_AI_COMIC_DIRECTOR_SESSION_TITLE_MAX_LENGTH } from "@toonstudio/c
 import type { StudioTextAiProvenance } from "./studio-ai-response-parsing";
 import type { StudioAiImageReferenceDocument } from "./studio-ai-image-reference-roles";
 import type { StudioComicCreationSettings } from "./studio-comic-creation-settings";
+import type { StudioComicWorldSelection } from "@toonstudio/contracts/studio-comic-world";
 
 /** 이전 회차는 새로 그릴 원고와 별도로 보관한다. 출처 ID는 접근 권한을 부여하지 않는다. */
 export interface StudioPreviousEpisodeContext {
@@ -29,6 +30,7 @@ export interface StudioComicEditorContext {
   readonly previousEpisodeContext?: StudioPreviousEpisodeContext;
   readonly cover?: StudioComicCoverContext;
   readonly imageReferences?: StudioAiImageReferenceDocument;
+  readonly worldSelection?: StudioComicWorldSelection;
   readonly bibleContext?: string;
   readonly generationIndexes?: readonly number[];
   readonly creationSettings?: StudioComicCreationSettings;

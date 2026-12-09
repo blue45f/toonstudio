@@ -7,6 +7,7 @@ import { getStoryToolDefinition } from "./story-tool-catalog";
 import { STORY_TOOL_COMPOSE_TEXT_LIMIT } from "./story-tool-compose-handoff";
 import { STORY_TOOL_CONTROL_CLASS } from "./StudioStoryToolFields";
 import type { StoryToolRunner, StoryToolRunnerState } from "./story-tool-runner";
+import { StudioComicWorldDraftButton } from "../ai/world/StudioComicWorldDraftButton";
 
 export function StudioStoryToolResult({ state, runner, onOpenComposer, currentDraftAction }: {
   readonly state: StoryToolRunnerState;
@@ -62,6 +63,9 @@ export function StudioStoryToolResult({ state, runner, onOpenComposer, currentDr
         disabled={blocked || currentDraftAction.disabled || !state.draftText.trim() || composeTooLong}
         onClick={currentDraftAction.onPreview}>{bt("현재 대본에 사용", "Use in current script")}</button>}
     </div>
+    {definition?.categoryId === "places-locations" && <StudioComicWorldDraftButton disabled={blocked} source={{
+      id: result.id, description: state.draftText, originalText: result.content,
+    }} label={bt("이 장소를 자료실에 저장", "Review this place for the library")} />}
     <p className="text-xs leading-relaxed text-fg-2">{definition?.id === "anime-script"
       ? bt("애니메이션 대본은 새 세션에서 만화 컷으로 구성하는 추가 AI 단계가 필요해요.", "Animation scripts need an additional AI composition step to become comic panels.")
       : definition?.categoryId === "comic-scripts"

@@ -19,6 +19,9 @@ import { StudioComicPageVersions } from "../../ai/StudioComicPageVersions";
 import { reviewStudioComicPanelDraft, reviewStudioComicStoryText } from "../../ai/studio-comic-draft-review";
 import { StudioComicWorldPanel } from "../../ai/world/StudioComicWorldPanel";
 import { StudioComicWorldSceneList } from "../../ai/world/StudioComicWorldSceneList";
+import { StudioComicWorldSceneImport } from "../../ai/world/StudioComicWorldSceneImport";
+import { studioComicWorldSelectionForSession } from "../../ai/world/studio-comic-world-selection";
+import { StudioComicWorldLibraryContext } from "../../ai/world/studio-comic-world-library-context";
 import { useStudioComicWorldLibrary } from "../../ai/world/useStudioComicWorldLibrary";
 import { persistStudioComicDerivedDraft } from "../../ai/studio-comic-derived-draft";
 import { StudioComicDerivedSessionPanel } from "../../ai/StudioComicDerivedSessionPanel";
@@ -432,6 +435,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
     && session.approval.candidateDigest === candidateDigest;
 
   return (
+    <StudioComicWorldLibraryContext.Provider value={worldLibrary}>
     <div
       className="min-h-[calc(100dvh-4rem)] bg-canvas px-3 py-4 text-fg sm:px-5 lg:px-8"
       data-creator-workflow="ai-director"
@@ -617,7 +621,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
               <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
                 <div className="min-w-0 space-y-4">
                 <StudioComicDraftWorkbench session={session} disabled={scopeRejected || networkBusy} onChange={patchSession}
-                  prepareWorldContext={async signal => (await (await import("../../ai/world/studio-comic-world-generation")).prepareStudioComicWorldScene({}, actorId, signal)).promptContext}
+                  prepareWorldContext={async signal => (await (await import("../../ai/world/studio-comic-world-generation")).prepareStudioComicWorldScene({}, actorId, signal, session.worldSelection, "planning")).promptContext}
                   onApplyStory={(issued, storyText) => {
                     if (draft.current !== issued || scopeRejected || networkBusy) return false;
                     patchSession({ storyText: reviewStudioComicStoryText(draft.current, issued, storyText, "replace") });
@@ -628,7 +632,12 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                     patchSession(reviewStudioComicPanelDraft(draft.current, issued, plan, mode));
                     return true;
                   }} />
-                <StudioComicWorldPanel library={worldLibrary} nativeProjectId={null} workId={session.workId} disabled={scopeRejected || networkBusy} />
+                <StudioComicWorldPanel library={worldLibrary} nativeProjectId={null} workId={session.workId} disabled={scopeRejected || networkBusy}
+                  selection={studioComicWorldSelectionForSession(actorId, session)} onSelectionChange={async worldSelection => {
+                    if (scopeRejected || networkBusy || draft.current !== session || worldSelection.ownerId !== actorId) throw new Error("원고나 계정이 바뀌었어요. 현재 작품에서 다시 선택해 주세요.");
+                    patchSession({ worldSelection, scenes: session.scenes.map(scene => ({ ...scene, approvedImageCandidateId: undefined, approvalRevision: undefined })) });
+                    if (!await draft.persist()) throw new Error("이 작품의 장소 선택을 저장하지 못했어요. 선택을 유지했으니 원고 저장을 다시 시도해 주세요.");
+                  }} />
                 </div>
 
                 <aside className="rounded-2xl border border-line bg-panel p-4">
@@ -712,7 +721,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                 >
                   컷 연출 작업면 열기 <ChevronRight size={13} aria-hidden />
                 </button>
-                <StudioComicWorldSceneList scenes={session.scenes} library={worldLibrary.state} disabled={scopeRejected || networkBusy || !worldLibrary.state.ready}
+                <StudioComicWorldSceneList scenes={session.scenes} library={worldLibrary.state} selection={studioComicWorldSelectionForSession(actorId, session)} disabled={scopeRejected || networkBusy || !worldLibrary.state.ready}
                   onChange={async (index, issued, patch) => {
                     const scope = captureStudioComicAuthScope();
                     if (scopeRejected || !mounted.current || draft.current.scenes[index] !== issued) throw new Error("컷이 바뀌었어요. 현재 원고에서 장소를 다시 선택해 주세요.");
@@ -724,6 +733,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
               </section>
             ) : null}
 
+            {(session.stage === "production" || session.stage === "finish") && <StudioComicWorldSceneImport session={session} disabled={scopeRejected || networkBusy} />}
             {session.stage === "production" ? (
               <div className="grid gap-4 xl:grid-cols-2">
                 <section className="rounded-2xl border border-line bg-panel p-4">
@@ -771,5 +781,6 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
         )}
       </div>
     </div>
+    </StudioComicWorldLibraryContext.Provider>
   );
 }

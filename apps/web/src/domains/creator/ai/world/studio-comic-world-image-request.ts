@@ -21,7 +21,7 @@ export async function prepareStudioComicWorldImageRequest(input: {
   const { panel, comicContext, signal } = input;
   if (!comicContext && !panel.worldPlaceSnapshot) return { panel, references: input.references, worldReferenceIds: [] };
   const world = await prepareStudioComicWorldScene(panel,
-    comicContext ? comicContext.deviceSession.actorId : captureStudioComicAuthScope().userId, signal);
+    comicContext ? comicContext.deviceSession.actorId : captureStudioComicAuthScope().userId, signal, comicContext?.worldSelection);
   let references = world.reference ? [...input.references, world.reference] : input.references;
   if (world.reference && input.previewCharacterReference && !references.some(reference => reference.role === "character")) {
     references = [input.previewCharacterReference, ...references];

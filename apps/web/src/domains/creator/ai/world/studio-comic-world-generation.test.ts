@@ -12,11 +12,12 @@ beforeEach(() => { useApp.setState({ userId: null, sessionToken: null, authGener
 afterEach(() => { useApp.setState({ userId: null, sessionToken: null }); vi.unstubAllGlobals(); });
 
 describe("이미지 생성 직전 세계관 확인", () => {
-  it("장소를 고르지 않아도 현재 활성 규칙을 다시 읽는다", async () => {
+  it("장소 없이 명시 선택한 활성 규칙도 요청마다 다시 읽는다", async () => {
+    const selection = { version: 1 as const, ownerId: null, places: [], ruleIds: ["sun"] };
     const first = await browserStudioComicWorldStore.write({ ...emptyStudioComicWorldLocalSnapshot(null), document: worldDocument }, 0, () => true);
-    expect((await prepareStudioComicWorldScene({}, null)).promptContext).toContain("태양은 둘이다.");
+    expect((await prepareStudioComicWorldScene({}, null, undefined, selection)).promptContext).toContain("태양은 둘이다.");
     await browserStudioComicWorldStore.write({ ...first, document: { ...worldDocument, rules: [{ id: "sun", active: true, text: "해는 서쪽에서 뜬다." }] } }, first.localRevision, () => true);
-    const next = await prepareStudioComicWorldScene({}, null);
+    const next = await prepareStudioComicWorldScene({}, null, undefined, selection);
     expect(next.promptContext).toContain("해는 서쪽에서 뜬다."); expect(next.promptContext).not.toContain("태양은 둘이다.");
   });
 
@@ -26,7 +27,8 @@ describe("이미지 생성 직전 세계관 확인", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(worldServer({ ...worldDocument,
       places: [worldPlace, { ...worldPlace, id: "school", instanceId: "school-instance", name: "학교" }],
       rules: [{ id: "night", text: "밤은 열 시간이다.", active: true }] }, 99))));
-    const result = await prepareStudioComicWorldScene({ worldPlaceSnapshot: snapshot }, "actor-a");
+    const result = await prepareStudioComicWorldScene({ worldPlaceSnapshot: snapshot }, "actor-a", undefined,
+      { version: 1, ownerId: "actor-a", places: [{ id: worldPlace.id, instanceId: worldPlace.instanceId }], ruleIds: ["night"] });
     expect(result.promptContext).toContain("푸른 지붕과 낮은 선착장"); expect(result.promptContext).toContain("밤은 열 시간이다.");
     expect(snapshot.libraryRevision).toBe(1);
   });

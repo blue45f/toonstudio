@@ -1,5 +1,6 @@
 import {
   translateCurrentStaticSourceText,
+  useBilingual,
 } from "@/shared/lib/i18n-bilingual-copy";
 import {
   Clapperboard,
@@ -50,6 +51,7 @@ import { StudioAiEpisodeProductionGateway } from "./StudioAiEpisodeProductionGat
 import { StudioAiGenerationQueueGateway } from "./StudioAiGenerationQueueGateway";
 import { StudioAiSuperSuiteGateway } from "./StudioAiSuperSuiteGateway";
 import { StudioCreatorCopilotAndStyleSyncDrawer } from "./StudioCreatorCopilotAndStyleSyncDrawer";
+import { StudioComicWorldDraftButton } from "./world/StudioComicWorldDraftButton";
 
 import type { StudioMenu } from "../studio-editor-tool-model";
 import type { StudioServerAiProviderPreference } from "../studio-server-ai-client";
@@ -76,6 +78,7 @@ export function StudioAiToolPopoverBody({
   toolBelt,
 }: StudioAiToolPopoverBodyProps) {
   const t = useT();
+  const bt = useBilingual("StudioAiToolPopoverBody");
   const { data: session, ready: sessionReady, status: sessionStatus } = useSession();
   useUserAi();
   const lt = (fallback: string, key: string) => {
@@ -529,6 +532,7 @@ export function StudioAiToolPopoverBody({
                   </section>
                   <div ref={assistToolAnchorRef} aria-hidden="true" />
                   {aiAssistTool === "background" ? (
+                    <>
                     <StudioAiBackgroundPanel
                       configured={imageAiConfigured}
                       prompt={aiBgPrompt}
@@ -540,6 +544,9 @@ export function StudioAiToolPopoverBody({
                       onGenerate={onGenerateAiBackground}
                       onCancel={onCancelAiBackground}
                     />
+                    {selected?.type === "image" && <StudioComicWorldDraftButton disabled={aiBgBusy} source={{ id: `background:${activePage.id}:${selected.id}`, description: aiBgPrompt, referenceImage: selected.src }}
+                      label={bt("선택한 배경을 장소 초안으로 검토", "Review the selected background as a place draft")} />}
+                    </>
                   ) : null}
                   {aiAssistTool === "character" ? (
                     <>

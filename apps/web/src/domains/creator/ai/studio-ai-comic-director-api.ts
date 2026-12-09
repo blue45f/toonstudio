@@ -136,7 +136,7 @@ function sessionFromServer(
     baseDocumentRevision: bundle.session.baseDocumentRevision,
     storyText: sourcePayload.storyText,
     characterDescription: sourcePayload.characterDescription, creationSettings: sourcePayload.creationSettings, planningProvenance: sourcePayload.planningProvenance,
-    previousEpisodeContext: sourcePayload.previousEpisodeContext, cover: sourcePayload.cover, imageReferences: sourcePayload.imageReferences,
+    previousEpisodeContext: sourcePayload.previousEpisodeContext, cover: sourcePayload.cover, imageReferences: sourcePayload.imageReferences, worldSelection: sourcePayload.worldSelection,
     scenes: sourcePayload.scenes,
     visualBible:
       sourcePayload.visualBible
@@ -154,7 +154,7 @@ function sessionPayload(session: StudioAiComicDirectorSessionDocument) {
     entrySource: session.entrySource,
     storyText: session.storyText,
     characterDescription: session.characterDescription, creationSettings: session.creationSettings, planningProvenance: session.planningProvenance,
-    previousEpisodeContext: session.previousEpisodeContext, cover: session.cover, imageReferences: session.imageReferences,
+    previousEpisodeContext: session.previousEpisodeContext, cover: session.cover, imageReferences: session.imageReferences, worldSelection: session.worldSelection,
     scenes: session.scenes,
     visualBible: session.visualBible,
     automation: session.automation,

@@ -12,6 +12,15 @@ import {
 import { studioAiComicDirectorDigest } from "./studio-ai-comic-director.service";
 
 describe("Studio AI Comic Director contracts", () => {
+  it("세션의 작품별 장소 선택을 보존하고 손상된 선택은 생성·수정 모두 거절한다", () => {
+    const worldSelection = { version: 1, ownerId: "actor-a", places: [{ id: "harbor", instanceId: "instance-a" }], ruleIds: ["sun"] };
+    expect(parseCreateStudioAiComicDirectorSessionInput({ title: "작품", payload: { worldSelection } })).toMatchObject({ payload: { worldSelection } });
+    expect(parseUpdateStudioAiComicDirectorSessionInput({ expectedRevision: 1, payload: { worldSelection } })).toMatchObject({ payload: { worldSelection } });
+    for (const bad of [{ ...worldSelection, ownerId: 1 }, { ...worldSelection, ruleIds: ["sun", "sun"] }, { version: 1 }]) {
+      expect(() => parseCreateStudioAiComicDirectorSessionInput({ title: "작품", payload: { worldSelection: bad } })).toThrow("worldSelection");
+      expect(() => parseUpdateStudioAiComicDirectorSessionInput({ expectedRevision: 1, payload: { worldSelection: bad } })).toThrow("worldSelection");
+    }
+  });
   it.each(["가".repeat(160), "가".repeat(161), "㍿".repeat(40), "㍿".repeat(41), " \u3000 ", ` ${"가".repeat(160)} `])(
     "세션 생성과 수정의 제목 한도가 공용 입력 검사와 일치한다", title => {
       if (isStudioAiComicDirectorSessionTitle(title)) {

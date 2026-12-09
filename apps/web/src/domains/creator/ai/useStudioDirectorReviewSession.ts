@@ -34,7 +34,7 @@ export function useStudioDirectorReviewSession(input: Input) {
     return { ...createStudioAiComicDirectorSession({
       id: identity, baseDocumentRevision: input.baseDocumentRevision, storyText: input.storyText, scenes: input.items,
       workId: route.valid ? route.workId : null, remixSourceWorkId: route.valid ? route.remixSourceWorkId : null,
-      imageReferences: input.imageReferences, creationSettings: input.comicContext?.creationSettings, planningProvenance: input.comicContext?.planningProvenance,
+      imageReferences: input.imageReferences, creationSettings: input.comicContext?.creationSettings, planningProvenance: input.comicContext?.planningProvenance, worldSelection: input.comicContext?.worldSelection,
     }), stage: input.stage, status: input.busy ? "generating" as const : input.items.length ? "review" as const : "draft" as const, jobs: input.jobs };
   });
   const lastReview = useRef(session);

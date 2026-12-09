@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { StudioComicWorldPlace, StudioComicWorldRule } from "@toonstudio/contracts/studio-comic-world";
+import type { StudioComicWorldPlace, StudioComicWorldRule, StudioComicWorldSelection } from "@toonstudio/contracts/studio-comic-world";
 
 import { useApp } from "@/shared/lib/store";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -9,9 +9,11 @@ import { createStudioComicWorldPlace } from "./studio-comic-world-import";
 import type { StudioComicWorldLibraryController } from "./useStudioComicWorldLibrary";
 import { StudioComicWorldPlaceEditor } from "./StudioComicWorldPlaceEditor";
 import { StudioComicWorldImports } from "./StudioComicWorldImports";
+import { StudioComicWorldSelectionPanel } from "./StudioComicWorldSelectionPanel";
 
 const BUTTON = "min-h-11 min-w-11 rounded-lg border border-line bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
-interface Props { readonly library: StudioComicWorldLibraryController; readonly nativeProjectId?: string | null; readonly workId?: string | null; readonly disabled?: boolean }
+interface Props { readonly library: StudioComicWorldLibraryController; readonly nativeProjectId?: string | null; readonly workId?: string | null; readonly disabled?: boolean;
+  readonly selection?: StudioComicWorldSelection; readonly onSelectionChange?: (next: StudioComicWorldSelection) => Promise<void> }
 const placeContent = (place: StudioComicWorldPlace) => JSON.stringify({ name: place.name, aliases: place.aliases, description: place.description,
   visualAnchors: place.visualAnchors, referenceImage: place.referenceImage, rightsStatus: place.rightsStatus,
   canSendToExternalProvider: place.canSendToExternalProvider, active: place.active, locked: place.locked });
@@ -24,7 +26,7 @@ export function StudioComicWorldPanel(props: Props) {
   return <WorldPanelContent key={identity.key} {...props} />;
 }
 
-function WorldPanelContent({ library, nativeProjectId, workId, disabled }: Props) {
+function WorldPanelContent({ library, nativeProjectId, workId, disabled, selection, onSelectionChange }: Props) {
   const bt = useBilingual("StudioComicWorldPanel");
   const { state } = library;
   const latest = useRef(library); latest.current = library;
@@ -92,7 +94,8 @@ function WorldPanelContent({ library, nativeProjectId, workId, disabled }: Props
 
   return <section aria-label={bt("장소와 공통 규칙", "Places and shared rules")} className="space-y-4 rounded-xl border border-line bg-panel p-4 [word-break:keep-all]">
     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{bt("장소와 공통 규칙", "Places and shared rules")}</h3><p role="status" className="text-xs text-fg-2">{statusText}</p></div>
-    <p className="text-sm text-fg-2">{bt("반복 등장하는 장소의 구조와 특징을 저장하고 컷에서 선택하세요. 공통 규칙은 모든 컷에 적용돼요. 저장한 컷의 장소 묘사는 자동으로 바뀌지 않아요.", "Save recurring locations and select them per panel. Shared rules apply to every panel. A panel's saved place description does not change automatically.")}</p>
+    <p className="text-sm text-fg-2">{bt("반복 등장하는 장소의 구조와 특징을 저장하고 이 작품에서 사용할 자료를 선택하세요. 저장한 컷의 장소 묘사는 자동으로 바뀌지 않아요.", "Save recurring locations and select materials for this comic. A panel's saved place description does not change automatically.")}</p>
+    {selection && onSelectionChange && <StudioComicWorldSelectionPanel library={library} selection={selection} disabled={blocked} onChange={onSelectionChange} />}
     <div className="flex flex-wrap gap-2">
       {state.ownerId !== null && <button type="button" className={BUTTON} disabled={blocked || state.status === "saving" || Boolean(state.conflict) || Boolean(state.deviceConflict)} onClick={() => void action(() => library.sync())}>{bt("계정에 저장", "Save to account")}</button>}
       <button type="button" className={BUTTON} disabled={busy || disabled} onClick={() => void action(() => library.retry())}>{bt("저장 다시 시도", "Retry saving")}</button>

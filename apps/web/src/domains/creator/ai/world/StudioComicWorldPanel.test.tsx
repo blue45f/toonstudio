@@ -93,6 +93,38 @@ describe("장소 자료실과 컷 선택 UI", () => {
     expect(screen.getByText("실제 재시도 장소")).toBeTruthy();
   });
 
+  it("독립 검토에서 쓰는 실제 hook sync는 계정 ACK 전에는 완료되지 않는다", async () => {
+    const ack = worldDeferred<Response>();
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(worldServer())).mockReturnValueOnce(ack.promise);
+    vi.stubGlobal("fetch", fetcher); useApp.setState({ userId: "actor-a", sessionToken: "fixture-a", authGeneration: 1 });
+    const hook = renderHook(() => useStudioComicWorldLibrary());
+    await waitFor(() => expect(hook.result.current.state.status).toBe("synced"));
+    await act(async () => hook.result.current.saveDocument(worldDocument, hook.result.current.state.localRevision));
+    let completed = false;
+    let saving: Promise<void> = Promise.resolve();
+    await act(async () => { saving = hook.result.current.sync().then(() => { completed = true; }); });
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    expect(completed).toBe(false);
+    await act(async () => { ack.resolve(Response.json(worldServer(worldDocument, 1))); await saving; });
+    expect(completed).toBe(true); expect(hook.result.current.state.dirty).toBe(false);
+    expect(hook.result.current.state.status).toBe("synced"); hook.unmount();
+  });
+
+  it("실제 hook sync는 서버 오류를 호출자에게 전하고 다음 저장에서 조회와 ACK까지 마친다", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(worldServer()))
+      .mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(Response.json(worldServer()))
+      .mockResolvedValueOnce(Response.json(worldServer(worldDocument, 1)));
+    vi.stubGlobal("fetch", fetcher); useApp.setState({ userId: "actor-a", sessionToken: "fixture-a", authGeneration: 1 });
+    const hook = renderHook(() => useStudioComicWorldLibrary());
+    await waitFor(() => expect(hook.result.current.state.status).toBe("synced"));
+    await act(async () => hook.result.current.saveDocument(worldDocument, hook.result.current.state.localRevision));
+    await act(async () => { await expect(hook.result.current.sync()).rejects.toThrow("기기 초안을 보존"); });
+    expect(hook.result.current.state.document).toEqual(worldDocument); expect(hook.result.current.state.dirty).toBe(true);
+    await act(async () => hook.result.current.sync());
+    expect(fetcher).toHaveBeenCalledTimes(4); expect(hook.result.current.state.dirty).toBe(false);
+    expect(hook.result.current.state.status).toBe("synced"); hook.unmount();
+  });
+
   it("이전 계정의 늦은 조회가 현재 계정 hook 화면을 바꾸지 않는다", async () => {
     const a = worldDeferred<Response>();
     const fetcher = vi.fn<typeof fetch>().mockReturnValueOnce(a.promise)

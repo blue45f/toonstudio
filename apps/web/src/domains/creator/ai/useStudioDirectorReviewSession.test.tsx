@@ -8,11 +8,11 @@ import { createStudioAiComicDirectorSession } from "./studio-ai-comic-director-s
 import { createStudioComicCoverSession } from "./studio-comic-derived-session";
 import * as drafts from "./studio-director-device-draft";
 
-const source = createStudioAiComicDirectorSession({ id: "body", title: "원고" });
+const source = createStudioAiComicDirectorSession({ id: "body", title: "원고", worldSelection: { version: 1, ownerId: null, places: [], ruleIds: ["source-work-rule"] } });
 const cover = createStudioComicCoverSession(source, { title: "표지", subtitle: "부제", brief: "문 앞", bibleEntryIds: [] }, "cover");
 const references = { version: 1 as const, references: [] };
 const input = {
-  open: true, comicContext: { deviceSession: { id: cover.id, actorId: null, workId: null, remixSourceWorkId: null } },
+  open: true, comicContext: { deviceSession: { id: cover.id, actorId: null, workId: null, remixSourceWorkId: null }, worldSelection: cover.worldSelection },
   baseDocumentRevision: null, storyText: cover.storyText, items: cover.scenes,
   stage: "direction" as const, busy: false, jobs: [], imageReferences: references,
 };
@@ -23,9 +23,10 @@ it("서버 세션 ID 없이 기기 표지의 기준과 metadata를 복원하고 
   await drafts.writeDirectorDeviceDraft(cover.id, null, JSON.stringify(cover), null);
   const hook = renderHook(props => useStudioDirectorReviewSession(props), { initialProps: input });
   await waitFor(() => expect(hook.result.current.reviewBlocked).toBe(false));
-  expect(hook.result.current.session).toMatchObject({ id: cover.id, title: "표지", cover: cover.cover, visualBible: cover.visualBible });
+  expect(hook.result.current.session).toMatchObject({ id: cover.id, title: "표지", cover: cover.cover, visualBible: cover.visualBible, worldSelection: source.worldSelection });
   hook.rerender({ ...input, items: cover.scenes.map(scene => ({ ...scene, coverText: { title: "바꾼 제목", subtitle: "부제" } })) });
   await waitFor(async () => expect((await drafts.readDirectorDeviceDraft(cover.id)).session?.scenes[0]?.coverText?.title).toBe("바꾼 제목"));
+  expect((await drafts.readDirectorDeviceDraft(cover.id)).session?.worldSelection).toEqual(source.worldSelection);
   expect(hook.result.current.reviewFailed).toBe(false);
 });
 

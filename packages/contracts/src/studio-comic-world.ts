@@ -47,6 +47,14 @@ export interface StudioComicWorldDocument {
   readonly rules: readonly StudioComicWorldRule[];
 }
 
+/** 계정 자료실의 원본을 바꾸지 않고 이 제작 세션에서 사용할 항목만 고른다. */
+export interface StudioComicWorldSelection {
+  readonly version: 1;
+  readonly ownerId: string | null;
+  readonly places: readonly { readonly id: string; readonly instanceId: string }[];
+  readonly ruleIds: readonly string[];
+}
+
 export interface StudioComicWorldSnapshot {
   readonly ownerId: string;
   readonly revision: number;
@@ -58,6 +66,18 @@ const id = z.string().min(1).max(160).refine((value) => value.trim().length > 0)
 const timestamp = z.string().datetime({ offset: true });
 const text = (maximum: number) => z.string().refine((value) => [...value].length <= maximum);
 const nonempty = (maximum: number) => text(maximum).refine((value) => value.trim().length > 0);
+
+export const StudioComicWorldSelectionSchema: z.ZodType<StudioComicWorldSelection> = z.object({
+  version: z.literal(1), ownerId: id.nullable(),
+  places: z.array(z.object({ id, instanceId: id }).strict()).max(COMIC_WORLD_PLACES_MAX),
+  ruleIds: z.array(id).max(COMIC_WORLD_RULES_MAX),
+}).strict().superRefine((selection, context) => {
+  if (new Set(selection.places.map(place => place.id)).size !== selection.places.length
+    || new Set(selection.places.map(place => place.instanceId)).size !== selection.places.length
+    || new Set(selection.ruleIds).size !== selection.ruleIds.length) {
+    context.addIssue({ code: "custom", message: "선택한 장소나 규칙이 중복됐어요." });
+  }
+});
 
 export const StudioComicWorldPlaceSchema: z.ZodType<StudioComicWorldPlace> = z.object({
   id, instanceId: id,

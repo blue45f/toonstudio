@@ -25,6 +25,14 @@ import {
 } from "./studio-ai-comic-director.repository";
 import { StudioAiVisualBiblePayloadSizeError } from "./studio-ai-visual-bible-publication.repository";
 
+/** 입력 계약의 거절만 400으로 전달한다. 저장소 실행 오류는 이 경계에서 변환하지 않는다. */
+function parseSessionRequest<T>(parse: (value: unknown) => T, value: unknown): T {
+  try { return parse(value); }
+  catch (cause) {
+    if (cause instanceof TypeError || cause instanceof RangeError) throw new BadRequestException(cause.message);
+    throw cause;
+  }
+}
 function stableSerialize(value: unknown): string {
   if (value === undefined) return "undefined";
   if (value === null || typeof value !== "object") {
@@ -58,7 +66,7 @@ export class StudioAiComicDirectorService {
   createSession(userId: string, body: unknown) {
     return this.repository.createSession(
       userId,
-      parseCreateStudioAiComicDirectorSessionInput(body),
+      parseSessionRequest(parseCreateStudioAiComicDirectorSessionInput, body),
     );
   }
 
@@ -83,7 +91,7 @@ export class StudioAiComicDirectorService {
 
   async updateSession(userId: string, rawSessionId: unknown, body: unknown) {
     const sessionId = comicDirectorId(rawSessionId, "sessionId");
-    const input = parseUpdateStudioAiComicDirectorSessionInput(body);
+    const input = parseSessionRequest(parseUpdateStudioAiComicDirectorSessionInput, body);
     const updated = await this.repository.updateSession(userId, sessionId, input);
     if (updated) return updated;
     const current = await this.repository.getSession(userId, sessionId);

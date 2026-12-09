@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
+import type { StudioComicWorldSelection } from "@toonstudio/contracts/studio-comic-world";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../studio-comic-auth-scope";
 import { createStudioComicPlaceSnapshot, inspectStudioComicPlaceSnapshot, matchStudioComicWorldPlace,
   studioComicWorldScenePatch, type StudioComicPlaceSnapshot, type StudioComicWorldLibrary } from "./studio-comic-world-scene";
@@ -10,10 +11,11 @@ interface Scene { readonly imagePrompt: string; readonly summary?: string; reado
 export type StudioComicWorldScenePatch = ReturnType<typeof studioComicWorldScenePatch>;
 const BUTTON = "min-h-11 min-w-11 rounded-lg border border-line bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
 
-export function StudioComicScenePlacePicker({ library, scene, disabled, onChange }: {
+export function StudioComicScenePlacePicker({ library, scene, disabled, onChange, selection }: {
   readonly library: StudioComicWorldLibrary;
   readonly scene: Scene;
   readonly disabled?: boolean;
+  readonly selection?: StudioComicWorldSelection;
   readonly onChange: (patch: StudioComicWorldScenePatch) => void | Promise<void>;
 }) {
   const bt = useBilingual("StudioComicScenePlacePicker");
@@ -22,7 +24,7 @@ export function StudioComicScenePlacePicker({ library, scene, disabled, onChange
   const [busy, setBusy] = useState<"reading" | "saving" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
-  const latest = useRef({ library, scene }); latest.current = { library, scene };
+  const latest = useRef({ library, scene, selection }); latest.current = { library, scene, selection };
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true; setBusy(null); setError(null);
@@ -30,7 +32,8 @@ export function StudioComicScenePlacePicker({ library, scene, disabled, onChange
   }, [library.ownerId, authGeneration, sessionToken]);
   const snapshot = scene.worldPlaceSnapshot;
   const inspection = snapshot ? inspectStudioComicPlaceSnapshot(snapshot, library) : null;
-  const suggestion = !snapshot ? matchStudioComicWorldPlace(library.document, scene.continuity?.location ?? "", [scene.summary ?? "", scene.imagePrompt]) : null;
+  const places = selection ? library.document.places.filter(place => selection.ownerId === library.ownerId && selection.places.some(binding => binding.id === place.id && binding.instanceId === place.instanceId)) : library.document.places;
+  const suggestion = !snapshot ? matchStudioComicWorldPlace({ ...library.document, places }, scene.continuity?.location ?? "", [scene.summary ?? "", scene.imagePrompt]) : null;
 
   async function select(placeId: string | null) {
     if (disabled || request.current) return;
@@ -39,10 +42,11 @@ export function StudioComicScenePlacePicker({ library, scene, disabled, onChange
     const issued = latest.current;
     const current = () => mounted.current && !abort.signal.aborted && scope.userId === issued.library.ownerId && studioComicAuthScopeIsCurrent(scope)
       && latest.current.library.ownerId === issued.library.ownerId && latest.current.scene.imagePrompt === issued.scene.imagePrompt
-      && latest.current.scene.worldPlaceSnapshot === issued.scene.worldPlaceSnapshot;
+      && latest.current.scene.worldPlaceSnapshot === issued.scene.worldPlaceSnapshot && JSON.stringify(latest.current.selection) === JSON.stringify(issued.selection);
     setBusy("reading"); setError(null);
     try {
       if (!current()) return;
+      if (placeId && !places.some(place => place.id === placeId)) throw new Error(bt("대본 단계에서 이 작품에 사용할 장소를 먼저 선택해 주세요.", "Select this comic's place in the script step first."));
       const next = placeId ? await createStudioComicPlaceSnapshot(issued.library, placeId, abort.signal) : null;
       if (!current()) return;
       if (next) {
@@ -61,8 +65,8 @@ export function StudioComicScenePlacePicker({ library, scene, disabled, onChange
       <select className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-2" value={snapshot?.placeId ?? ""}
         disabled={disabled || busy !== null} onChange={event => void select(event.target.value || null)}>
         <option value="">{bt("지정하지 않음", "No place selected")}</option>
-        {snapshot && !library.document.places.some(place => place.id === snapshot.placeId) && <option value={snapshot.placeId}>{snapshot.name} — {bt("삭제됨", "Removed")}</option>}
-        {library.document.places.map(place => <option key={place.id} value={place.id} disabled={!place.active || place.rightsStatus !== "allowed" || !place.canSendToExternalProvider
+        {snapshot && !places.some(place => place.id === snapshot.placeId) && <option value={snapshot.placeId}>{snapshot.name} — {bt("선택 확인 필요", "Review selection")}</option>}
+        {places.map(place => <option key={place.id} value={place.id} disabled={!place.active || place.rightsStatus !== "allowed" || !place.canSendToExternalProvider
           || library.ownerId !== null && library.confirmedInstances?.[place.id] !== place.instanceId}>
           {place.name}{place.locked ? ` · ${bt("고정", "Locked")}` : ""}{!place.active || place.rightsStatus !== "allowed" || !place.canSendToExternalProvider ? ` · ${bt("권한 확인 필요", "Permission required")}` : ""}
         </option>)}
@@ -78,7 +82,7 @@ export function StudioComicScenePlacePicker({ library, scene, disabled, onChange
       {busy === "reading" && <button type="button" className={BUTTON} onClick={() => request.current?.abort()}>{bt("취소", "Cancel")}</button>}
     </div>
     {busy && <p role="status" className="text-sm text-fg-2">{busy === "reading" ? bt("장소 참조 확인 중…", "Checking the place reference…") : bt("컷에 장소 저장 중…", "Saving the panel's place…")}</p>}
-    <p className="text-xs text-fg-2">{bt("활성 공통 규칙은 장소를 지정하지 않은 컷에도 적용해요.", "Active shared rules also apply to panels without a selected place.")}</p>
+    <p className="text-xs text-fg-2">{bt("대본 단계에서 이 작품에 선택한 규칙은 장소를 지정하지 않은 컷에도 적용해요.", "Rules selected for this comic in the script step also apply to panels without a place.")}</p>
     {error && <p role="alert" className="break-words text-sm text-bad">{error}</p>}
   </section>;
 }

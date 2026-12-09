@@ -105,8 +105,81 @@ describe.skipIf(!databaseUrl)("작품 기준 원자 게시 PostgreSQL·HTTP", ()
     return request<StudioAiVisualBiblePublicationRecord>(`/sessions/${sessionId}/visual-bible`, { expectedSessionRevision, status, payload });
   }
 
+  it("작품별 장소 선택을 HTTP 생성·조회·수정과 실제 PostgreSQL 재접속에서 보존한다", async () => {
+    const worldSelection = { version: 1, ownerId: owner, places: [{ id: "harbor", instanceId: randomUUID() }], ruleIds: ["moon"] };
+    const payload = { storyText: "달빛 항구에서 편지를 읽는다.", scenes: [{ id: "scene-a", sourceScript: { version: 1, page: 2, panel: 7, text: "원문 공백  유지" } }], worldSelection };
+    const created = await request<StudioAiComicDirectorSessionRecord>("/sessions", { title: "항구 원고", payload });
+    expect(created.status).toBe(201);
+    expect(created.body.payload).toEqual(payload);
+    const loaded = await request<{ session: StudioAiComicDirectorSessionRecord }>(`/sessions/${created.body.id}`, undefined, ownerToken, "GET");
+    expect(loaded.status).toBe(200);
+    expect(loaded.body.session.payload).toEqual(payload);
+    const reopened = new PostgresStudioAiComicDirectorRepository(runtimePool);
+    expect((await reopened.getSession(owner, created.body.id))?.payload).toEqual(payload);
+
+    const emptySelection = { version: 1, ownerId: owner, places: [], ruleIds: [] };
+    const next = { ...payload, worldSelection: emptySelection };
+    const updated = await request<StudioAiComicDirectorSessionRecord>(`/sessions/${created.body.id}`, { expectedRevision: 1, payload: next }, ownerToken, "PATCH");
+    expect(updated.status).toBe(200);
+    expect(updated.body.revision).toBe(2);
+    expect((await reopened.getSession(owner, created.body.id))?.payload).toEqual(next);
+    expect(updated.body.payload.scenes).toEqual(payload.scenes);
+  });
+
+  it("장소 선택 수정도 기존 세션 CAS를 따르고 다른 계정에는 선택 본문을 노출하지 않는다", async () => {
+    const worldSelection = { version: 1, ownerId: owner, places: [], ruleIds: ["first"] };
+    const initial = await create({ worldSelection });
+    const responses = await Promise.all(["second", "third"].map(ruleId => request<StudioAiComicDirectorSessionRecord>(`/sessions/${initial.id}`, {
+      expectedRevision: 1, payload: { ...initial.payload, worldSelection: { ...worldSelection, ruleIds: [ruleId] } },
+    }, ownerToken, "PATCH")));
+    expect(responses.map(response => response.status).sort()).toEqual([200, 409]);
+    const accepted = responses.find(response => response.status === 200);
+    const stored = await repository.getSession(owner, initial.id);
+    expect(stored).toEqual(accepted?.body);
+    expect(stored?.revision).toBe(2);
+    const deniedRead = await request(`/sessions/${initial.id}`, undefined, otherToken, "GET");
+    const deniedWrite = await request(`/sessions/${initial.id}`, { expectedRevision: 2, payload: { worldSelection } }, otherToken, "PATCH");
+    for (const denied of [deniedRead, deniedWrite]) {
+      expect(denied.status).toBe(404);
+      expect(denied.body).not.toHaveProperty("session");
+      expect(denied.body).not.toHaveProperty("currentSession");
+      expect(JSON.stringify(denied.body)).not.toContain("worldSelection");
+    }
+    expect(await repository.getSession(owner, initial.id)).toEqual(stored);
+  });
+
+  it("중복·손상된 장소 선택은 HTTP 입력에서 거절하고 원래 원고와 세션 버전을 보존한다", async () => {
+    const initial = await create();
+    const worldSelection = { version: 1, ownerId: owner, places: [{ id: "harbor", instanceId: randomUUID() }], ruleIds: ["moon"] };
+    const invalid = [
+      { ...worldSelection, version: 2 }, { ...worldSelection, ownerId: 1 },
+      { ...worldSelection, places: [...worldSelection.places, ...worldSelection.places] },
+      { ...worldSelection, places: [{ id: "harbor" }] }, { ...worldSelection, ruleIds: ["moon", "moon"] },
+    ];
+    for (const selection of invalid) {
+      expect((await request("/sessions", { title: "거절되는 원고", payload: { worldSelection: selection } })).status).toBe(400);
+      expect((await request(`/sessions/${initial.id}`, { expectedRevision: 1, payload: { ...initial.payload, worldSelection: selection } }, ownerToken, "PATCH")).status).toBe(400);
+    }
+    expect(await repository.getSession(owner, initial.id)).toEqual(initial);
+    const rows = await runtimePool.query('SELECT count(*)::int AS count FROM "studio_ai_comic_director_session" WHERE "userId" = $1', [owner]);
+    expect(rows.rows[0]?.count).toBe(1);
+  });
+
+  it("선택 필드가 없는 기존 세션을 일반 수정이나 바이블 게시가 계정 전체 선택으로 바꾸지 않는다", async () => {
+    const initial = await create();
+    const updated = await request<StudioAiComicDirectorSessionRecord>(`/sessions/${initial.id}`, { expectedRevision: 1, title: "제목만 바꾸기" }, ownerToken, "PATCH");
+    expect(updated.status).toBe(200);
+    expect(updated.body.payload).toEqual(initial.payload);
+    expect(updated.body.payload).not.toHaveProperty("worldSelection");
+    const published = await publish(initial.id, 2);
+    expect(published.status).toBe(201);
+    expect(published.body.session.payload).not.toHaveProperty("worldSelection");
+    expect(published.body.session.payload.scenes).toEqual(initial.payload.scenes);
+  });
+
   it("게시한 정본·이력·세션 버전을 함께 반환하고 원고와 후보는 보존하며 기존 승인은 무효화한다", async () => {
-    const initial = await create({ approval: { id: "legacy-approval" } });
+    const initial = await create({ approval: { id: "legacy-approval" },
+      worldSelection: { version: 1, ownerId: owner, places: [{ id: "station", instanceId: randomUUID() }], ruleIds: ["moon"] } });
     const approval = await repository.createApproval(owner, initial.id, { expectedRevision: 1, candidateDigest: "candidate-1" });
     expect(approval?.status).toBe("active");
     const result = await publish(initial.id, 1);

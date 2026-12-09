@@ -38,8 +38,16 @@ export function useStudioComicWorldLibrary(): StudioComicWorldLibraryController 
     if (active.current?.scope !== scope || !studioComicAuthScopeIsCurrent(scope)) throw new Error("자료실을 불러오는 중이거나 계정이 바뀌었어요.");
     return active.current.controller;
   }
+  async function sync() {
+    await current().sync();
+    if (current().getState().status === "pending") await current().sync();
+    const saved = current().getState();
+    if (saved.ownerId !== null && (saved.dirty || saved.localError || saved.conflict || saved.deviceConflict || saved.status === "error")) {
+      throw new Error(saved.error ?? "계정 저장이 끝나지 않았어요. 입력을 보존했으니 저장을 다시 시도해 주세요.");
+    }
+  }
   return { state: view?.scope === scope ? view.state : initialStudioComicWorldState(ownerId),
-    saveDocument: async (next, expected) => current().saveDocument(next, expected), sync: async () => current().sync(),
+    saveDocument: async (next, expected) => current().saveDocument(next, expected), sync,
     retry: async () => current().retry(), resolveConflict: async choice => current().resolveConflict(choice),
     resolveDeviceConflict: async choice => current().resolveDeviceConflict(choice) };
 }
