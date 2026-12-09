@@ -119,7 +119,7 @@ export function StudioProjectLibraryResumeCard({
         </Link>
       </div>
       <div className="studio-library-resume-state">
-        <p className="tabular-nums">{bt("마지막 열기", "Last opened")} {studioProjectLibraryDateLabel(project.lastOpenedAt, locale)}</p>
+        {!management ? <p className="tabular-nums">{bt("마지막 열기", "Last opened")} {studioProjectLibraryDateLabel(project.lastOpenedAt, locale)}</p> : null}
         {attention || !management ? (
           <Link
             href={`/studio?view=storage&project=${encodeURIComponent(project.id)}`}

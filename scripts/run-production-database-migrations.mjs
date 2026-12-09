@@ -72,6 +72,7 @@ import { buildProductionOperationCapabilitySql, buildProductionOperationRuntimeA
 import { buildProductionOperationsRuntimeAclSql } from "./production-operations-database-contract.mjs";
 import { applyProtectedRecordRuntimeContracts } from "./protected-record-database-contracts.mjs";
 import { POST_BASELINE_RELATIONS } from "./run-production-database-migrations-relations.mjs";
+import { buildStudioAiPersistenceRuntimeAclSql } from "./studio-ai-persistence-runtime-acl.mjs";
 import { buildStudioSpacePollRuntimeAclSql } from "./studio-space-poll-runtime-acl.mjs";
 import { buildStudioVirtualSpaceCapabilitySql, buildStudioVirtualSpaceRuntimeAclSql } from "./studio-virtual-space-database-contract.mjs";
 import { buildWorkVrmCutRuntimeAclSql } from "./studio-work-vrm-cut-runtime-acl.mjs";
@@ -742,6 +743,7 @@ export function runProductionDatabaseMigrations({ // NOSONAR javascript:S3776
     psql(databaseUrl, buildCreatorAssetObjectStorageRuntimeAclSql(runtimeDatabaseRole));
     psql(databaseUrl, buildWorkVrmCutRuntimeAclSql(runtimeDatabaseRole));
     psql(databaseUrl, buildStudioSpacePollRuntimeAclSql(runtimeDatabaseRole));
+    psql(databaseUrl, buildStudioAiPersistenceRuntimeAclSql(runtimeDatabaseRole));
 
     process.stdout.write(
       `Production migration manifest complete: ${adopted} adopted, ${applied} applied, ${skipped} checksum-verified skips\n`,

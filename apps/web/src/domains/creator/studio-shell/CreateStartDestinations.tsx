@@ -10,11 +10,11 @@ const DESTINATIONS: readonly {
   kind: WorkflowVisual;
   testId?: string;
 }[] = [
-  { href: "/studio/easy-comic", ko: "쉬운 웹툰", en: "Easy comic", kind: "storyboard", testId: "create-start-easy-comic-cta" },
-  { href: "/studio/bg3d", ko: "3D 배경", en: "3D scenes", kind: "spatial" },
-  { href: "/studio/poser", ko: "3D 포즈", en: "3D poses", kind: "pose" },
-  { href: "/studio/motion-webtoon", ko: "모션 웹툰", en: "Motion comic", kind: "motion" },
-  { href: "/studio/storyworld", ko: "스토리월드", en: "Storyworld", kind: "world" },
+  { href: "/studio/easy-comic", ko: "쉬운 웹툰", en: "Easy comic", kind: "storyboard-preview", testId: "create-start-easy-comic-cta" },
+  { href: "/studio/bg3d", ko: "3D 배경", en: "3D scenes", kind: "scene-preview" },
+  { href: "/studio/poser", ko: "3D 포즈", en: "3D poses", kind: "character-preview" },
+  { href: "/studio/motion-webtoon", ko: "모션 웹툰", en: "Motion comic", kind: "motion-preview" },
+  { href: "/studio/storyworld", ko: "스토리월드", en: "Storyworld", kind: "story-preview" },
   { href: "/studio/manual", ko: "매뉴얼", en: "Manual", kind: "learn" },
 ];
 

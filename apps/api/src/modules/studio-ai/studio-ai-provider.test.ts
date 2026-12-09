@@ -13,8 +13,16 @@ import {
   studioAiProviderStatuses,
 } from "./studio-ai-provider";
 
+const privacyEnv = {
+  STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED: "true",
+  STUDIO_AI_OPENROUTER_POLICY_VERSION: "2027-01-10",
+  STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS: "testprovider",
+};
+const transmissionConsent = { dataClass: "private" as const, openRouterPolicyVersion: "2027-01-10" };
+
 describe("Studio AI provider resolution", () => {
   const env = {
+    ...privacyEnv,
     ZAI_API_KEY: "zai-test-key",
     ZAI_MODEL: "glm-5.1",
     DEEPSEEK_API_KEY: "deepseek-test-key",
@@ -24,21 +32,21 @@ describe("Studio AI provider resolution", () => {
   };
 
   it("auto는 중복을 제거한 설정 순서로 구성된 제공자만 반환한다", () => {
-    expect(resolveStudioAiProviderOrder({ ...env, STUDIO_AI_PROVIDER_ORDER: "deepseek,zai,openrouter,deepseek" }))
+    expect(resolveStudioAiProviderOrder({ ...env, STUDIO_AI_PROVIDER_ORDER: "deepseek,zai,openrouter,deepseek" }, [], transmissionConsent))
       .toEqual(["deepseek", "zai", "openrouter"]);
-    expect(resolveStudioAiProviders("auto", { ...env, STUDIO_AI_PROVIDER_ORDER: "openrouter,deepseek,zai" }))
+    expect(resolveStudioAiProviders("auto", { ...env, STUDIO_AI_PROVIDER_ORDER: "openrouter,deepseek,zai" }, [], transmissionConsent))
       .toMatchObject([
         { id: "openrouter", model: "stealth/ox-alpha" },
         { id: "deepseek", model: "deepseek-test-model" },
         { id: "zai", model: "glm-5.1" },
       ]);
-    expect(resolveStudioAiProviderOrder({ ...env, STUDIO_AI_PROVIDER_ORDER: "deepseek" }))
+    expect(resolveStudioAiProviderOrder({ ...env, STUDIO_AI_PROVIDER_ORDER: "deepseek" }, [], transmissionConsent))
       .toEqual(["deepseek", "zai", "openrouter"]);
   });
 
   it("명시적 선택은 다른 제공자로 자동 전환하지 않는다", () => {
     expect(resolveStudioAiProviders("zai", env).map(({ id }) => id)).toEqual(["zai"]);
-    expect(resolveStudioAiProviders("openrouter", env).map(({ id }) => id)).toEqual(["openrouter"]);
+    expect(resolveStudioAiProviders("openrouter", env, [], transmissionConsent).map(({ id }) => id)).toEqual(["openrouter"]);
     expect(resolveStudioAiProviders("zai", { DEEPSEEK_API_KEY: "only-deepseek" })).toEqual([]);
   });
 
@@ -46,11 +54,11 @@ describe("Studio AI provider resolution", () => {
     expect(resolveStudioAiProviderCandidates("zai", {
       ...env,
       STUDIO_AI_PROVIDER_ORDER: "deepseek,zai,openrouter",
-    }).map(({ id }) => id)).toEqual(["zai", "deepseek", "openrouter"]);
+    }, [], transmissionConsent).map(({ id }) => id)).toEqual(["zai", "deepseek", "openrouter"]);
     expect(resolveStudioAiProviderCandidates("openrouter", {
       ...env,
       STUDIO_AI_PROVIDER_ORDER: "zai,deepseek,openrouter",
-    }).map(({ id }) => id)).toEqual(["openrouter", "zai", "deepseek"]);
+    }, [], transmissionConsent).map(({ id }) => id)).toEqual(["openrouter", "zai", "deepseek"]);
     expect(resolveStudioAiProviderCandidates("zai", {
       DEEPSEEK_API_KEY: "only-deepseek",
     })).toEqual([]);
@@ -67,6 +75,7 @@ describe("Studio AI provider resolution", () => {
   });
 
   const cloudflareFreeEnv = {
+    ...privacyEnv,
     STUDIO_AI_FREE_POOL_ENABLED: "true",
     STUDIO_AI_FREE_CLOUDFLARE_ACCOUNT_ID: "00000000000000000000000000000000",
     STUDIO_AI_FREE_CLOUDFLARE_API_TOKEN: "cloudflare-free-token",
@@ -108,7 +117,7 @@ describe("Studio AI provider resolution", () => {
       STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
     };
 
-    expect(resolveStudioAiProviders("auto", freeEnv).map(({ id, model }) => ({ id, model })))
+    expect(resolveStudioAiProviders("auto", freeEnv, [], transmissionConsent).map(({ id, model }) => ({ id, model })))
       .toEqual([
         { id: "gemini", model: "gemini-3.8-flash" },
         { id: "qwen", model: "qwen3.7-plus" },
@@ -125,7 +134,7 @@ describe("Studio AI provider resolution", () => {
       STUDIO_AI_FREE_QWEN_MODEL: "qwen-paid-or-unreviewed",
       STUDIO_AI_FREE_ZAI_MODEL: "glm-5.1",
       STUDIO_AI_FREE_SILICONFLOW_MODEL: "deepseek-ai/DeepSeek-V4-Pro",
-    }).map(({ id }) => id)).toEqual([
+    }, [], transmissionConsent).map(({ id }) => id)).toEqual([
       "gemini", "groq", "sambanova", "mistral", "cloudflare", "openrouter",
     ]);
     expect(resolveStudioAiProviders("auto", {
@@ -133,7 +142,7 @@ describe("Studio AI provider resolution", () => {
       STUDIO_AI_FREE_QWEN_CONFIRMED: "false",
       STUDIO_AI_FREE_ZAI_CONFIRMED: "false",
       STUDIO_AI_FREE_SILICONFLOW_CONFIRMED: "false",
-    }).map(({ id }) => id)).toEqual([
+    }, [], transmissionConsent).map(({ id }) => id)).toEqual([
       "gemini", "groq", "sambanova", "mistral", "cloudflare", "openrouter",
     ]);
     expect(classifyStudioAiProviderFailure("qwen", 403, {
@@ -229,6 +238,7 @@ describe("Studio AI provider resolution", () => {
 
   it("사용자가 지정한 무료 공급자 순서를 운영 기본값보다 우선한다", () => {
     const freeEnv = {
+      ...privacyEnv,
       NODE_ENV: "production",
       STUDIO_AI_FREE_POOL_ENABLED: "true",
       STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
@@ -240,14 +250,15 @@ describe("Studio AI provider resolution", () => {
       STUDIO_AI_FREE_OPENROUTER_CONFIRMED: "true",
       STUDIO_AI_FREE_OPENROUTER_MODEL: "openrouter/free",
     };
-    expect(resolveStudioAiProviders("auto", freeEnv, ["openrouter", "groq"])
+    expect(resolveStudioAiProviders("auto", freeEnv, ["openrouter", "groq"], transmissionConsent)
       .map(({ id }) => id)).toEqual(["openrouter", "groq", "gemini"]);
-    expect(resolveStudioAiProviderCandidates("auto", freeEnv, ["groq", "openrouter", "groq"])
+    expect(resolveStudioAiProviderCandidates("auto", freeEnv, ["groq", "openrouter", "groq"], transmissionConsent)
       .map(({ id }) => id)).toEqual(["groq", "openrouter", "gemini"]);
   });
 
   it("기존 Z.AI/OpenRouter 비밀은 확인된 무료 모델 경계와 명시 동의 안에서만 재사용한다", () => {
     const confirmed = resolveStudioAiProviders("auto", {
+      ...privacyEnv,
       NODE_ENV: "production",
       STUDIO_AI_FREE_POOL_ENABLED: "true",
       STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
@@ -256,7 +267,7 @@ describe("Studio AI provider resolution", () => {
       STUDIO_AI_FREE_ZAI_CONFIRMED: "true",
       OPENROUTER_API_KEY: "legacy-openrouter-key",
       STUDIO_AI_FREE_OPENROUTER_CONFIRMED: "true",
-    });
+    }, [], transmissionConsent);
     expect(confirmed.map(({ id, model }) => ({ id, model }))).toEqual([
       { id: "zai", model: "glm-4.7-flash" },
       { id: "openrouter", model: "openrouter/free" },
@@ -281,6 +292,7 @@ describe("Studio AI provider resolution", () => {
 
   it("확인된 OpenRouter 무료 키에도 검색 등 추가 변형이 붙은 모델을 허용하지 않는다", () => {
     const freeEnv = {
+      ...privacyEnv,
       STUDIO_AI_FREE_POOL_ENABLED: "true",
       STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
       STUDIO_AI_FREE_OPENROUTER_CONFIRMED: "true",
@@ -288,10 +300,27 @@ describe("Studio AI provider resolution", () => {
     };
     expect(resolveStudioAiProviders("openrouter", {
       ...freeEnv, STUDIO_AI_FREE_OPENROUTER_MODEL: "vendor/model:online:free",
-    })).toEqual([]);
+    }, [], transmissionConsent)).toEqual([]);
     expect(resolveStudioAiProviders("openrouter", {
       ...freeEnv, STUDIO_AI_FREE_OPENROUTER_MODEL: "vendor/model:free",
-    })).toMatchObject([{ id: "openrouter", freePool: true }]);
+    }, [], transmissionConsent)).toMatchObject([{ id: "openrouter", freePool: true }]);
+  });
+
+  it("전역 학습 허용은 OpenRouter 정책 동의·데이터 분류·계정 확인을 대체하지 않는다", () => {
+    const configured = {
+      ...privacyEnv, STUDIO_AI_FREE_POOL_ENABLED: "true", STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
+      STUDIO_AI_FREE_OPENROUTER_CONFIRMED: "true", STUDIO_AI_FREE_OPENROUTER_API_KEY: "fixture-router-key",
+      STUDIO_AI_FREE_GROQ_CONFIRMED: "true", STUDIO_AI_FREE_GROQ_API_KEY: "fixture-groq-key",
+    };
+    expect(resolveStudioAiProviders("auto", configured).map((p) => p.id)).toEqual(["groq"]);
+    expect(resolveStudioAiProviderCandidates("openrouter", configured)).toEqual([]);
+    for (const dataClass of ["unknown", "personal", "sensitive"] as const) {
+      expect(resolveStudioAiProviders("openrouter", configured, [], { ...transmissionConsent, dataClass })).toEqual([]);
+    }
+    expect(resolveStudioAiProviders("openrouter", configured, [], { ...transmissionConsent, openRouterPolicyVersion: "expired" })).toEqual([]);
+    expect(resolveStudioAiProviders("openrouter", { ...configured, STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED: "false" }, [], transmissionConsent)).toEqual([]);
+    expect(resolveStudioAiProviders("openrouter", { ...configured, STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS: "" }, [], transmissionConsent)).toEqual([]);
+    expect(resolveStudioAiProviders("openrouter", configured, [], { ...transmissionConsent, allowTrainingProviders: false })).toHaveLength(1);
   });
 
   it("공통 timeout을 우선하고 제공자 request ID를 제한해 추출한다", () => {

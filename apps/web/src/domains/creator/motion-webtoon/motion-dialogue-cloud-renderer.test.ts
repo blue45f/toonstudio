@@ -47,6 +47,20 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("과금된 대사 클립의 제한된 재시도 캐시", () => {
+  it("두 구간의 시간 조정에서도 이미 생성한 음성 두 개를 다시 사용한다", async () => {
+    decode.mockResolvedValue(audioBuffer(1.25));
+    vi.mocked(creatorIntelligenceClient.voiceSynthesize).mockResolvedValue(ready);
+    const scope = { ownerId: "timing-owner", episodeId: "timing-episode" };
+    await expect(renderMotionCloudDialogue(scope, "short-timing", request, options())).rejects.toMatchObject({ name: "MotionDialogueError", issue: "timing" });
+    expect(mix).not.toHaveBeenCalled();
+    expect(creatorIntelligenceClient.voiceSynthesize).toHaveBeenCalledTimes(2);
+    const adjusted = { ...request, durationSec: 4, clips: request.clips.map((clip, index) => ({ ...clip, startSec: index * 2, durationSec: 2 })) };
+    const result = await renderMotionCloudDialogue(scope, "adjusted-timing", adjusted, options());
+    expect(result.overrunClipIds).toEqual([]);
+    expect(result.pcm.samples).toHaveLength(96_000);
+    expect(creatorIntelligenceClient.voiceSynthesize).toHaveBeenCalledTimes(2);
+  });
+
   it("등록 음성은 소유권 검증 API로 보내고 기본 음색은 Gemini 요청을 유지한다", async () => {
     vi.mocked(creatorIntelligenceClient.voiceSynthesize).mockResolvedValue(ready);
     vi.mocked(creatorIntelligenceClient.customVoiceSynthesize).mockResolvedValue({ ...ready, provider: "elevenlabs" });

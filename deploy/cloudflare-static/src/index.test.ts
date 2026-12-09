@@ -111,6 +111,15 @@ describe("Cloudflare static gateway", () => {
     expect(COMMON_SECURITY_HEADERS["Content-Security-Policy"]).toContain(
       "style-src 'self' 'unsafe-inline' https://accounts.google.com",
     );
+    const connectionSources = COMMON_SECURITY_HEADERS["Content-Security-Policy"]
+      .split(";")
+      .find((directive) => directive.trim().startsWith("connect-src "))
+      ?.trim().split(/\s+/u) ?? [];
+    expect(connectionSources.filter((source) => source.includes("openrouter.ai"))).toEqual([
+      "https://openrouter.ai",
+      "https://eu.openrouter.ai",
+      "https://us.openrouter.ai",
+    ]);
   });
 
   it("keeps the Worker-first route list limited to dynamic, crawler, large-file and R2 media paths", () => {

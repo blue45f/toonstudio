@@ -1,5 +1,7 @@
 # Cloud-only free-first AI runtime
 
+> 상태: `current` 런타임 설명 + `migration` OpenRouter 전송 제한. 2026-12-09 추가한 [AI 데이터 전송 정책](ai-data-transmission-policy.md)의 재확인·허용목록·요청별 자료 구분이 OpenRouter 경로에 추가 적용된다. 기존 무료 사용 확인이나 BYOK 키 등록만으로 재활성화하지 않는다. 운영 계정의 보관·학습 설정은 별도 검증 대상이다.
+
 ToonStudio can provide text AI without requiring every user to paste a key. The runtime combines an operator-funded premium route ("ToonStudio AI", budget-capped), a billing-disabled shared free pool and user-configured cloud API routes, and fails closed when no permitted cloud route is available. Local LLMs, localhost gateways, private-network endpoints, browser model downloads, and self-hosted GPU inference are not supported AI execution paths.
 
 Order of use (user decision 2026-10-29): a key the user registered is used first; without one, the server runs **ToonStudio AI** — the operator premium route first, then the shared free pool in quality order.
@@ -45,6 +47,8 @@ A shared provider is eligible only when:
 - its `STUDIO_AI_FREE_*_CONFIRMED=true` approval exists;
 - its endpoint and model satisfy the hardcoded free-only policy.
 
+OpenRouter에는 별도로 `STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED`, `STUDIO_AI_OPENROUTER_POLICY_VERSION`, `STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS`, `STUDIO_AI_OPENROUTER_REGION`에 따른 데이터 처리 확인이 필요하다. 기존 `CONFIRMED`는 무료 과금 확인이며 외부 계정의 학습·보관 설정 확인을 대신하지 않는다. 값이 없거나 조건을 충족하지 않으면 해당 경로는 전송 전에 차단한다. 계정 확인 의미와 적용 전 검증은 [AI 데이터 전송 정책](ai-data-transmission-policy.md)을 따른다.
+
 Shared keys never appear in `VITE_` variables, browser responses, logs, or artwork files.
 
 ## Personal cloud routing
@@ -58,6 +62,8 @@ Three modes are available:
 - **Manual:** one exact connection/key/model route is selected for each capability.
 
 Paid `user-funded-byok` routes are excluded from automatic and priority fallback until the user explicitly enables paid use. Registering a paid key through the paste box requires confirming that charges may apply, and that confirmation enables paid use. Manual selection is treated as explicit consent to use that route.
+
+OpenRouter의 데이터 처리 조건은 비용 동의·수동 선택과 별개다. 기존 연결을 포함해 새 정책 버전, 하위 제공업체 허용목록과 외부 계정 설정 확인이 필요하며, 각 요청에도 검토한 자료 구분을 선언해야 한다. 확인되지 않은 요청을 통과시키기 위해 자료 구분을 자동 추정하거나 전송 제한을 완화하지 않는다.
 
 ## Cloud-only endpoint policy
 

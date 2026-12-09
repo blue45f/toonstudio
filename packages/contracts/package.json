@@ -611,6 +611,11 @@
       "types": "./src/studio-normal-lighting.ts",
       "import": "./src/studio-normal-lighting.ts",
       "default": "./src/studio-normal-lighting.ts"
+    },
+    "./studio-ai-transmission-policy": {
+      "types": "./src/studio-ai-transmission-policy.ts",
+      "import": "./src/studio-ai-transmission-policy.ts",
+      "default": "./src/studio-ai-transmission-policy.ts"
     }
   },
   "dependencies": {

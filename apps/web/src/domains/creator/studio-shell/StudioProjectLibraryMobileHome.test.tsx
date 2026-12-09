@@ -80,7 +80,7 @@ describe("모바일 작업 홈의 재개와 저장 정보", () => {
     expect(management?.open).toBe(false);
     expect(screen.getByRole("button", { name: "보관" }).closest("details")).toBe(management);
     expect(screen.getByText("3번째 컷").closest("details")).toBeNull();
-    fireEvent.click(screen.getByText("작업 관리", { exact: true }));
+    fireEvent.click(screen.getByText("관리", { exact: true }));
     fireEvent.click(screen.getByRole("button", { name: "정식 저장" }));
     expect(save).toHaveBeenCalledOnce();
     const details = container.querySelector("details");

@@ -162,6 +162,7 @@ describe("기존 검색·전체 선택 계약", () => {
     }
     const { container } = showLibrary("trash");
     expect(container.querySelectorAll("[data-studio-selection-checkbox]")).toHaveLength(24);
+    fireEvent.click(screen.getByText("보기", { exact: true }));
     fireEvent.click(screen.getByRole("button", { name: "전체 선택 (30)" }));
     fireEvent.click(screen.getByRole("button", { name: "선택 완전 삭제" }));
     const dialog = await screen.findByRole("alertdialog");

@@ -20,7 +20,7 @@ const { chromium } = createRequire(path.join(root, "package.json"))("playwright"
 const { waitForAuditRouteReadiness, classifyAuditRouteCoverage } = await import(pathToFileURL(path.join(root, "scripts/lib/sitewide-visual-ux-audit.mjs")));
 const profiles = [{ name: "desktop", width: 1440, height: 900 }, { name: "mobile", width: 375, height: 812 }];
 const definitions = [
-  { id: "S01", title: "6목적 그림의 실제 한 번 클릭 이동", route: "/create" },
+  { id: "S01", title: "도구의 6작업실·템플릿·가져오기 실제 이동", route: "/create" },
   { id: "S02", title: "도구의 점진 공개와 작성 내용 유지", route: "/create" },
   { id: "S03", title: "아이디어/해시 직접 진입과 콘티 초안", route: "/create?idea=우주에서%20편지를%20배달하는%20고양이#ai-composer" },
   { id: "S04", title: "이름·보관·복원·휴지통·삭제 취소/확정", route: "/studio", fixture: "three-local-metadata-only-projects" },
@@ -66,24 +66,99 @@ try {
     page.setDefaultTimeout(15000);
     page.on("pageerror", (error) => result.pageErrors.push(error.message.slice(0, 400)));
     const check = (label, actual, expected) => { result.checks.push({ label, actual, expected }); assert.deepEqual(actual, expected, label); };
-    const action = async (label, perform) => { const entry = { label, before: page.url(), status: "started" }; result.actions.push(entry); await perform(); await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))); entry.after = page.url(); entry.status = "done"; };
+    const action = async (label, perform) => {
+      const entry = { label, before: page.url(), status: "started" };
+      result.actions.push(entry);
+      try {
+        await perform();
+        for (let attempt = 1; attempt <= 3; attempt += 1) {
+          try {
+            await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            break;
+          } catch (error) {
+            if (!/Execution context was destroyed|Cannot find context with specified id/u.test(error.message)) throw error;
+            (entry.navigationSettling ??= []).push({ attempt, url: page.url(), reason: error.message.slice(0, 300) });
+            if (attempt === 3) throw error;
+            // 정식 문서 이동으로 중단된 읽기만 기다린다. 클릭·입력·검증은 반복하지 않는다.
+            await page.waitForLoadState("domcontentloaded", { timeout: 15000 });
+          }
+        }
+        entry.after = page.url();
+        entry.status = "done";
+      } catch (error) { entry.status = "failed"; entry.error = error.message; throw error; }
+    };
     const go = async (route) => { await page.goto(new URL(route, base).href, { waitUntil: "domcontentloaded", timeout: 60000 }); await page.locator("main").waitFor(); };
     const click = (locator, label) => action(label, () => locator.click());
-    const screenshot = async (name) => { const filename = `screenshots/${target.id}-${profile.name}-${name}.png`; await page.screenshot({ path: path.join(output, filename), animations: "disabled" }); result.screenshots.push(filename); };
+    const screenshot = async (name) => { const filename = `screenshots/${target.id}-${profile.name}-${name}.png`; await page.screenshot({ path: path.join(output, filename), animations: "disabled" }); result.screenshots.push(filename); return filename; };
+    const openCreateTools = async () => {
+      const tools = page.getByTestId("create-start-toolbox");
+      await tools.waitFor();
+      if (!await tools.evaluate((element) => element.open)) await click(tools.locator(":scope > summary"), "도구 열기");
+      check("도구 펼침", await tools.evaluate((element) => element.open), true);
+      return tools;
+    };
+    const openLibraryView = async () => {
+      const options = page.locator(".studio-library-list-options");
+      await options.waitFor();
+      if (!await options.evaluate((element) => element.open)) await click(options.locator(":scope > summary"), "보기 열기");
+      check("보기 펼침", await options.evaluate((element) => element.open), true);
+      await options.getByRole("navigation", { name: "내 작업 보기", exact: true }).waitFor();
+      return options;
+    };
+    const chooseLibraryView = async (href, label) => {
+      const options = await openLibraryView();
+      await click(options.getByRole("navigation", { name: "내 작업 보기", exact: true }).locator(`a[href='${href}']`), label);
+    };
+    const captureInitial = async () => {
+      const ready = target.route.startsWith("/create") ? page.getByTestId("create-start-persona-guide")
+        : target.id === "S06" ? page.getByRole("alert").filter({ hasText: /저장|불러|확인/u }).first()
+          : target.id === "S05" ? page.locator("[data-studio-library-search-input='true']")
+            : page.locator("[data-studio-card-continue='true']").first();
+      await ready.waitFor({ timeout: 30000 });
+      if (target.id === "S03") await page.getByTestId("ai-quick-blueprint-composer").getByLabel("웹툰 아이디어 한 줄 입력", { exact: true }).waitFor();
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const metrics = await page.evaluate(measureExperienceClarity);
+      result.initial = {
+        url: page.url(), screenshot: await screenshot("initial"), measurement: metrics.measurement,
+        text: metrics.text, controls: metrics.controls, headings: metrics.headings,
+        viewport: metrics.viewport, overflowPixels: metrics.overflowPixels,
+        scope: "사용자 조작 전 실제 표시 글자와 조작 요소. 이미지 면적이나 기능 성공으로 해석하지 않음",
+      };
+      result.initial.previewStates = await page.locator("[data-studio-project-thumbnail]").evaluateAll((elements) => elements.map((element) => ({
+        state: element.getAttribute("data-project-preview-state"),
+        imageLoaded: [...element.querySelectorAll("img")].some((image) => image.complete && image.naturalWidth > 0),
+      })));
+    };
     try {
       await go(target.route);
+      await captureInitial();
       if (target.id === "S01") {
         const expected = ["/studio/easy-comic", "/studio/bg3d", "/studio/poser", "/studio/motion-webtoon", "/studio/storyworld", "/studio/manual"];
+        await openCreateTools();
         const links = page.getByRole("navigation", { name: "작업실 바로 가기", exact: true }).locator("a");
         await links.first().waitFor();
         check("등록된 목적지6개", await links.evaluateAll((elements) => elements.map((element) => element.getAttribute("href"))), expected);
         result.destinations = [];
         for (const href of expected) {
           await go("/create");
+          const actionStart = result.actions.length;
+          await openCreateTools();
           await click(page.locator(`.create-start-destination[href='${href}']`), `목적 그림 ${href}`);
           await page.waitForURL((url) => url.pathname !== "/create");
           const readiness = await waitForAuditRouteReadiness(page, { timeoutMs: 20000 });
-          result.destinations.push({ href, finalUrl: page.url(), coverage: classifyAuditRouteCoverage(readiness, href), clicksFromCreate: 1, functionalScope: "클릭 이동만 확인; 목적지 엔진 실행은 별도" });
+          result.destinations.push({ href, finalUrl: page.url(), coverage: classifyAuditRouteCoverage(readiness, href), clicksFromCreate: result.actions.slice(actionStart).filter((entry) => entry.status === "done").length, functionalScope: "클릭 이동만 확인; 목적지 엔진 실행은 별도" });
+        }
+        result.materialDestinations = [];
+        for (const [name, href] of [["템플릿", "/studio/templates"], ["가져오기", "/studio/import"]]) {
+          await go("/create");
+          const actionStart = result.actions.length;
+          const tools = await openCreateTools();
+          const link = tools.getByRole("link", { name, exact: true });
+          check("자료 진입 주소", await link.getAttribute("href"), href);
+          await click(link, `${name} 실제 화면 열기`);
+          await page.waitForURL((url) => url.pathname !== "/create");
+          const readiness = await waitForAuditRouteReadiness(page, { timeoutMs: 20000 });
+          result.materialDestinations.push({ href, finalUrl: page.url(), coverage: classifyAuditRouteCoverage(readiness, href), clicksFromCreate: result.actions.slice(actionStart).filter((entry) => entry.status === "done").length, functionalScope: "정식 문서 이동만 확인; 템플릿 적용·실제 파일 읽기는 별도" });
         }
       } else if (target.id === "S02" || target.id === "S03") {
         const outer = page.getByTestId("create-start-toolbox");
@@ -91,7 +166,7 @@ try {
         check("도구 초기 펼침", await outer.evaluate((element) => element.open), target.id === "S03");
         if (target.id === "S02") {
           check("비활성AI도구초기미장착", await page.getByTestId("ai-quick-blueprint-composer").count(), 0);
-          await click(outer.locator(":scope > summary"), "더 많은 도구 열기");
+          await click(outer.locator(":scope > summary"), "도구 열기");
           await click(page.getByTestId("create-ai-blueprint-disclosure").locator(":scope > summary"), "AI 콘티 도구 열기");
         }
         const composer = page.getByTestId("ai-quick-blueprint-composer");
@@ -106,7 +181,7 @@ try {
         await page.getByTestId("ai-blueprint-result-panel").waitFor();
         result.resultScope = "현재 클라이언트 콘티 초안 UI; 외부 AI 생성·서버 저장 성공으로 세지 않음";
       } else if (target.id === "S08") {
-        await click(page.getByTestId("create-start-toolbox").locator(":scope > summary"), "더 많은 도구 열기");
+        await click(page.getByTestId("create-start-toolbox").locator(":scope > summary"), "도구 열기");
         await click(page.getByTestId("create-atelier-disclosure").locator(":scope > summary"), "규격·제작 도구 열기");
         await click(page.getByTestId("create-allinone-pro-suite-disclosure").getByRole("button", { name: "고급 도구 더 보기", exact: true }), "고급 도구 열기");
         const pro = page.getByTestId("studio-ppt-pro-drawing-panel");
@@ -147,13 +222,13 @@ try {
         await renamed.waitFor();
         await click(renamed.locator("summary"), "QA 원고 관리 다시 열기");
         await click(renamed.getByRole("button", { name: "보관", exact: true }), "QA 원고 보관");
-        await click(page.locator("a[href='/studio?view=archived']:visible").first(), "보관함 열기");
+        await chooseLibraryView("/studio?view=archived", "보관함 열기");
         await click(card("QA 이름을 바꾼 원고").getByRole("button", { name: "복원", exact: true }), "보관된 QA 원고 복원");
-        await click(page.locator("[data-studio-library-views] a[href='/studio']:visible"), "활성 원고로 돌아가기");
+        await chooseLibraryView("/studio", "활성 원고로 돌아가기");
         await card("QA 이름을 바꾼 원고").waitFor();
         await click(card("QA 이름을 바꾼 원고").locator("summary"), "QA 원고 관리 열기");
         await click(card("QA 이름을 바꾼 원고").getByRole("button", { name: "휴지통", exact: true }), "QA 원고 휴지통 이동");
-        await click(page.locator("a[href='/studio?view=trash']:visible").first(), "휴지통 열기");
+        await chooseLibraryView("/studio?view=trash", "휴지통 열기");
         await click(card("QA 이름을 바꾼 원고").getByRole("button", { name: "완전 삭제", exact: true }), "QA 원고 삭제 보호 대화상자");
         const dialog = page.getByRole("alertdialog", { name: "완전히 삭제할까요?", exact: true });
         await click(dialog.getByRole("button", { name: "취소", exact: true }), "삭제 취소");
@@ -174,7 +249,7 @@ try {
         await screenshot("empty-search");
         await click(page.getByRole("button", { name: "검색어 지우기", exact: true }).first(), "검색어 지우기");
         check("검색어 초기화", await search.inputValue(), "");
-        await click(page.locator(".studio-library-list-options > summary"), "정렬 도구 열기");
+        await openLibraryView();
         await action("이름순 선택", () => page.getByRole("combobox", { name: "정렬", exact: true }).selectOption("name"));
         check("이름순 선택값", await page.getByRole("combobox", { name: "정렬", exact: true }).inputValue(), "name");
       } else if (target.id === "S06") {

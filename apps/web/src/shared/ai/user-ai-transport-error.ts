@@ -8,6 +8,7 @@ export type UserAiTransportErrorCode =
   | "all-free-exhausted"
   | "authentication"
   | "outcome-unknown"
+  | "privacy-blocked"
   | "http-error";
 
 export class UserAiTransportError extends Error {

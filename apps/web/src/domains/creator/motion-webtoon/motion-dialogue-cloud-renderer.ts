@@ -1,7 +1,7 @@
 import { creatorIntelligenceClient, type VoiceSynthesizeResponse } from "../creator-intelligence/studio-creator-intelligence-client";
 import type { PromoCloudVoiceRenderRequest } from "../promo/promo-cloud-voice";
-import type { MotionDialogueScope, MotionStoredDialogue } from "./motion-dialogue-device-store";
 import { MotionDialogueError } from "./motion-dialogue-cloud-model";
+import type { MotionDialogueScope, MotionStoredDialogue } from "./motion-dialogue-device-store";
 import { decodeMotionDialogueWave } from "./motion-dialogue-wave";
 
 const MAX_CACHE_BYTES = 24 * 1024 * 1024;

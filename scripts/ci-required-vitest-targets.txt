@@ -1056,6 +1056,7 @@ scripts/run-production-database-migrations.test.mjs
 scripts/secretlint-files.test.mjs
 scripts/seed/persona-accounts-seed.test.mjs
 scripts/setup-toonstudio-blender-pipeline.test.mjs
+scripts/studio-ai-persistence-runtime-acl.test.mjs
 scripts/studio-bg3d-bundle-runtime-acl.test.mjs
 scripts/studio-brush-frame-budget-policy.test.ts
 scripts/studio-brush-frame-budget-profiler.test.ts

@@ -45,6 +45,8 @@ export class StudioOpenAiAssistIdempotency {
     const requestHash = createHash("sha256").update(JSON.stringify([
       "studio-openai-assist-v1", key, input.mode, input.inputText, input.projectTitle ?? "",
       input.genreOrTone ?? "", input.targetPlatform ?? "", input.allowZeroBillCascade ?? false,
+      ...(input.dataClass !== undefined || input.openRouterPolicyVersion !== undefined
+        ? [[input.dataClass ?? "unknown", input.openRouterPolicyVersion ?? null]] : []),
     ])).digest();
     const receipt = { userId, userKeyHash, requestHash, fence: randomBytes(6).readUIntBE(0, 6).toString() };
     const cacheKey = Buffer.from(userKeyHash).toString("hex") + requestHash.toString("hex");

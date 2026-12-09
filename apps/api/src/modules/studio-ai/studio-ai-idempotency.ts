@@ -68,6 +68,8 @@ export function studioAiCanonicalRequestHash(input: StudioAiChatDto): Uint8Array
     input.promptVersion,
     input.system,
     input.user,
+    ...(input.dataClass !== undefined || input.openRouterPolicyVersion !== undefined
+      ? [[input.dataClass ?? "unknown", input.openRouterPolicyVersion ?? null]] : []),
   ]);
 }
 
@@ -91,6 +93,8 @@ export function studioAiCanonicalMessagesRequestHash(
     input.system ?? null,
     input.messages,
     input.output_config ?? null,
+    ...(input.dataClass !== undefined || input.openRouterPolicyVersion !== undefined
+      ? [[input.dataClass ?? "unknown", input.openRouterPolicyVersion ?? null]] : []),
   ]);
 }
 

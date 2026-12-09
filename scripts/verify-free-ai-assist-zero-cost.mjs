@@ -5,8 +5,8 @@
  * - `.env.local` / `.env.infrastructure.local`에서 설정된 무료 AI 공급자를 읽되
  *   비밀값(API 키·토큰·계정 ID)은 절대 출력·저장·반환하지 않는다.
  * - 기본 동작과 --offline-only는 외부 통신 없이 구성과 차단 규칙을 점검한다.
- * - --live-openrouter는 STUDIO_AI_FREE_OPENROUTER_CONFIRMED로 유료 부가 기능 차단을 확인한 키에서만
- *   웹 검색을 끄고 단가 상한 0의 무료 모델에 합성 입력을 1회 보낸다.
+ * - --live-openrouter는 과금 확인과 별도의 현재 개인정보 설정 확인·제공자 허용목록이 있는 키에서만
+ *   웹 검색·캐시를 끄고 단가 상한 0·학습 금지·무보관 정책으로 합성 입력을 1회 보낸다.
  * - OpenAI 크레딧 실행은 계정 증거를 검증하는 studio-openai-credit-evaluation.mts에서 수행한다.
  * - HTTP 402/429·insufficient_quota·billing_hard_limit·90% 안전선 차단 시뮬레이션과
  *   시크릿 누출 0건 자체 감사를 함께 실행해 JSON 리포트를 출력한다.
@@ -18,6 +18,14 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { isOpenRouterFreeModel, OPENROUTER_FREE_REQUEST_OPTIONS } from "../packages/contracts/src/studio-openrouter-free.ts";
+import {
+  AI_TRANSMISSION_POLICY_VERSION,
+  OPENROUTER_PRIVACY_REQUEST_HEADERS,
+  openRouterBaseUrlForRegion,
+  openRouterPrivacyIssue,
+  prepareOpenRouterTransmission,
+  resolveOpenRouterPrivacySettings,
+} from "../packages/contracts/src/studio-ai-transmission-policy.ts";
 import { FREE_AI_14_MODES_CATALOG } from "../tools/toonstudio-mcp/tools-division-ai.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -271,7 +279,8 @@ function resolveProbeSpecs(env) {
         "ONPOD_API_ENV_STUDIO_AI_FREE_OPENROUTER_API_KEY",
         "OPENROUTER_API_KEY",
       ]),
-      endpoint: "https://openrouter.ai/api/v1/chat/completions",
+      openRouterPrivacy: resolveOpenRouterPrivacySettings(env),
+      endpoint: `${openRouterBaseUrlForRegion(resolveOpenRouterPrivacySettings(env).region)}/chat/completions`,
       model: readFirst(env, ["STUDIO_AI_FREE_OPENROUTER_MODEL", "ONPOD_API_ENV_STUDIO_AI_FREE_OPENROUTER_MODEL"]) || "openrouter/free",
     },
   ];
@@ -295,6 +304,23 @@ async function runSingleHardCappedProbe(spec, liveOpenRouter, fetchImpl) {
     return { ...result, outcome: "skipped-account-billing-unverified", diagnosticCode: "account_billing_unverified" };
   }
 
+  if (openRouterPrivacyIssue(spec.openRouterPrivacy)) {
+    return { ...result, outcome: "fail-closed-privacy-unverified", diagnosticCode: "account_privacy_unverified" };
+  }
+  // 운영 원고를 읽지 않는 고정 합성 입력에도 실제 송신과 같은 경계를 적용한다.
+  const requestBody = prepareOpenRouterTransmission({
+    model: spec.model,
+    messages: [{ role: "user", content: "Reply with exactly OK." }],
+    max_tokens: MAX_PROBE_TOKENS,
+    temperature: 0,
+    ...OPENROUTER_FREE_REQUEST_OPTIONS,
+    usage: { include: true },
+  }, {
+    privacy: spec.openRouterPrivacy,
+    dataClass: "public",
+    consentVersion: AI_TRANSMISSION_POLICY_VERSION,
+  });
+
   const startedAt = Date.now();
   result.probeExecuted = true;
   result.usageTotalTokens = null;
@@ -304,15 +330,9 @@ async function runSingleHardCappedProbe(spec, liveOpenRouter, fetchImpl) {
       headers: {
         Authorization: `Bearer ${spec.apiKey}`,
         "Content-Type": "application/json",
+        ...OPENROUTER_PRIVACY_REQUEST_HEADERS,
       },
-      body: JSON.stringify({
-        model: spec.model,
-        messages: [{ role: "user", content: "Reply with exactly OK." }],
-        max_tokens: MAX_PROBE_TOKENS,
-        temperature: 0,
-        ...OPENROUTER_FREE_REQUEST_OPTIONS,
-        usage: { include: true },
-      }),
+      body: JSON.stringify(requestBody),
       redirect: "error",
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     });

@@ -1,3 +1,12 @@
+import { BadRequestException } from "@nestjs/common";
+import {
+  AI_TRANSMISSION_POLICY_VERSION,
+  prepareOpenRouterTransmission,
+  openRouterBaseUrlForRegion,
+  type AiTransmissionDataClass,
+  type OpenRouterPrivacySettings,
+} from "@toonstudio/contracts/studio-ai-transmission-policy";
+
 type EnvLike = Partial<Record<string, string | undefined>>;
 
 /**
@@ -10,8 +19,9 @@ export const STUDIO_AI_MANUSCRIPT_SAFE_FREE_PROVIDER_IDS = [
 ] as const;
 
 /**
- * 학습 허용(Gemini·Mistral), 프로토타입·약관 미확인(SambaNova·OpenRouter), 또는 중국 리전(Qwen·Z.AI·SiliconFlow) 무료 공급자.
- * 명시적 동의(`allowTrainingProviders: true` 또는 `STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS=true`) 없이는 자동 호출을 차단한다.
+ * 학습 허용·약관 미확인·별도 리전 확인이 필요한 무료 공급자.
+ * OpenRouter는 학습 동의와 별개로 현재 정책·데이터 분류·운영자 계정 확인을 모두 요구한다.
+ * 다른 제공자는 기존의 명시적 학습 동의 정책을 따른다.
  */
 export const STUDIO_AI_OPT_IN_TRAINING_FREE_PROVIDER_IDS = [
   "gemini",
@@ -89,7 +99,7 @@ export const STUDIO_AI_PROVIDER_DATA_TERMS: Record<
   },
   openrouter: {
     dataUsage: "varies",
-    dataTermsLabel: "무료 모델 제공자마다 데이터 학습 여부가 달라요",
+    dataTermsLabel: "현재 정책 동의와 운영자가 무보관·학습 금지 설정을 확인한 연결만 사용할 수 있어요",
   },
   siliconflow: {
     dataUsage: "unconfirmed",
@@ -107,3 +117,42 @@ export const STUDIO_AI_PREMIUM_DATA_TERMS: StudioAiProviderDataTerms = {
   dataUsage: "no-training",
   dataTermsLabel: "상용 API 약관상 입력·출력을 모델 학습에 쓰지 않아요",
 };
+
+/** 과금·학습 동의와 별개인 요청 단위 전송 승인. 미분류 입력은 승인으로 추정하지 않는다. */
+export interface StudioAiTransmissionConsent {
+  readonly dataClass?: AiTransmissionDataClass;
+  readonly openRouterPolicyVersion?: string;
+}
+
+export function studioAiOpenRouterConsentAllowed(input: StudioAiTransmissionConsent): boolean {
+  return input.openRouterPolicyVersion === AI_TRANSMISSION_POLICY_VERSION
+    && (input.dataClass === "public" || input.dataClass === "private");
+}
+
+export function studioAiTransmissionBlocked(): BadRequestException {
+  return new BadRequestException({
+    code: "OPENROUTER_TRANSMISSION_BLOCKED",
+    message: "OpenRouter 전송 정책 확인이 필요해 이 요청을 차단했어요. 데이터 분류·정책 동의·연결 설정을 확인해 주세요.",
+  });
+}
+
+/** 마지막 송신 경계에서 검증하며, 거절 사유에 원고·키·공급자 응답을 섞지 않는다. */
+export function prepareStudioAiOpenRouterTransmission(
+  body: Record<string, unknown>,
+  privacy: OpenRouterPrivacySettings,
+  consent: StudioAiTransmissionConsent,
+  endpoint: string,
+): Record<string, unknown> {
+  try {
+    if (endpoint !== `${openRouterBaseUrlForRegion(privacy.region)}/chat/completions`) {
+      throw studioAiTransmissionBlocked();
+    }
+    return prepareOpenRouterTransmission(body, {
+      privacy,
+      dataClass: consent.dataClass ?? "unknown",
+      consentVersion: consent.openRouterPolicyVersion,
+    });
+  } catch {
+    throw studioAiTransmissionBlocked();
+  }
+}

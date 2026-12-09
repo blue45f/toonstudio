@@ -8,6 +8,9 @@ const env = {
   GEMINI_API_KEY: "simulated-second-key",
   OPENROUTER_API_KEY: "simulated-router-key",
   STUDIO_AI_FREE_OPENROUTER_CONFIRMED: "true",
+  STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED: "true",
+  STUDIO_AI_OPENROUTER_POLICY_VERSION: "2027-01-10",
+  STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS: "google-vertex",
 };
 
 function verify(args, reply, customEnv = env) {
@@ -50,6 +53,12 @@ test("실행 모드는 단가가 0인 OpenRouter 요청 1건만 보내고 공급
   assert.deepEqual(body.provider.max_price, { prompt: 0, completion: 0, request: 0 });
   assert.deepEqual(body.plugins, [{ id: "web", enabled: false }]);
   assert.equal(options.redirect, "error");
+  assert.equal(options.headers["X-OpenRouter-Cache"], "false");
+  assert.equal(body.provider.data_collection, "deny");
+  assert.equal(body.provider.zdr, true);
+  assert.equal(body.provider.allow_fallbacks, false);
+  assert.deepEqual(body.provider.only, ["google-vertex"]);
+  assert.equal(body.store, false);
   assert.equal(report.ok, true);
   assert.equal(report.reportedCostUsd, 0);
   for (const id of ["openai-free-share", "gemini-free"]) {
@@ -94,4 +103,31 @@ test("불확실한 응답, 과금, 할당량 초과 및 연결 오류를 성공�
     assert.equal(report.reportedCostUsd, cost);
     assert.equal(report.liveProbes.find((probe) => probe.probeExecuted).diagnosticCode, diagnostic);
   }
+});
+
+
+test("과금 확인만 있거나 개인정보 설정이 오래되면 합성 입력도 전송하지 않는다", async () => {
+  for (const overrides of [
+    { STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED: "" },
+    { STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED: "false", ONPOD_API_ENV_STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED: "true" },
+    { STUDIO_AI_OPENROUTER_POLICY_VERSION: "outdated" },
+    { STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS: "" },
+    { STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS: "*" },
+    { STUDIO_AI_OPENROUTER_REGION: "invalid" },
+  ]) {
+    const run = verify(["--live-openrouter"], undefined, { ...env, ...overrides });
+    const report = await run.report;
+    assert.equal(report.ok, false);
+    assert.equal(run.calls.length, 0);
+    assert.equal(report.liveProbes.find((probe) => probe.id === "openrouter-free").diagnosticCode, "account_privacy_unverified");
+  }
+});
+
+test("검증한 지역 API를 사용하며 다른 지역으로 폴백하지 않는다", async () => {
+  const run = verify(["--live-openrouter"], () => new Response("unavailable", { status: 503 }), {
+    ...env, STUDIO_AI_OPENROUTER_REGION: "europe",
+  });
+  assert.equal((await run.report).ok, false);
+  assert.equal(run.calls.length, 1);
+  assert.equal(run.calls[0].url, "https://eu.openrouter.ai/api/v1/chat/completions");
 });

@@ -484,7 +484,7 @@ export async function guardFreeAiRuntimeRequest(
 
   const normalizedMethod = method.toUpperCase();
   assertManagedEndpoint(connection, path, normalizedMethod, body);
-  if (connection.costPolicy === "openrouter-free") assertFreeAiConnection(connection, capability);
+  if (connection.costPolicy === "openrouter-free" && body !== undefined) assertFreeAiConnection(connection, capability);
   const prepared = body === undefined
     ? { body, reservedTokens: 0, maxOutputTokens: 0 }
     : prepareManagedBody(connection, body);
