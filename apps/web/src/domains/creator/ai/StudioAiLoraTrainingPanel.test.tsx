@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useI18n } from "@/shared/lib/i18n";
+import { currentStudioLoraAccountScope } from "./studio-lora-job-scope";
+import { STUDIO_LORA_JOBS_STORAGE_KEY, studioLoraJobsStorageKey } from "./studio-lora-job-storage";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -48,6 +51,7 @@ function seedCompletedJob(): StudioLoraTrainingJob {
       nowIso: "2026-10-06T00:00:00.000Z",
     }),
     status: "completed",
+    resultVerifiedAt: "2026-10-06T00:00:00.000Z",
     loraFileUrl: "https://cdn.example/haru.safetensors",
   };
   saveStudioLoraJobs(browserStudioLoraJobStorage(), [job]);
@@ -67,10 +71,18 @@ function renderPanel(fetchImpl?: StudioLoraFetch, onInsertImage = vi.fn()) {
 }
 
 describe("StudioAiLoraTrainingPanel", () => {
-  afterEach(cleanup);
+  const originalLanguage = useI18n.getState().lang;
+  afterEach(() => {
+    cleanup();
+    useI18n.setState({ lang: originalLanguage });
+  });
   beforeEach(() => {
+    useI18n.setState({ lang: "ko" });
     globalThis.sessionStorage?.clear();
     globalThis.localStorage?.clear();
+    Object.defineProperty(navigator, "locks", { configurable: true, value: {
+      request: (_name: string, _options: unknown, callback: (lock: {name: string}) => unknown) => callback({name: "test-lock"}),
+    } });
   });
 
   it("키가 없으면 비활성 안내와 키 허브 링크만 보인다", () => {
@@ -145,8 +157,8 @@ describe("StudioAiLoraTrainingPanel", () => {
       if (init?.method === "PUT") return new Response(null, { status: 200 });
       return jsonResponse(200, {
         request_id: "train-1",
-        status_url: "https://queue.example/status/train-1",
-        response_url: "https://queue.example/response/train-1",
+        status_url: "https://queue.fal.run/fal-ai/flux-lora-fast-training/requests/train-1/status",
+        response_url: "https://queue.fal.run/fal-ai/flux-lora-fast-training/requests/train-1",
       });
     };
     const pngDataUrl = (seed: number) => {
@@ -205,6 +217,7 @@ describe("StudioAiLoraTrainingPanel", () => {
     expect(validCheck.ready).toBe(false);
     expect(validCheck.blockingReason).toContain("창작 그림체 데이터");
 
+    seedKey();
     const styleJob: StudioLoraTrainingJob = {
       ...createStudioLoraJobRecord({
         id: "lora-style-moon",
@@ -223,6 +236,7 @@ describe("StudioAiLoraTrainingPanel", () => {
         },
       }),
       status: "completed",
+      resultVerifiedAt: "2026-10-06T00:00:00.000Z",
       loraFileUrl: "https://cdn.example/moonrom.safetensors",
     };
 
@@ -249,43 +263,75 @@ describe("StudioAiLoraTrainingPanel", () => {
     expect(screen.getByLabelText(/본인 창작 그림체 데이터/)).toBeTruthy();
   });
 
-  it("키가 없으면 프리셋 안내만 표시하고 완료 모델이 있어도 생성하지 않는다", () => {
+  it("키와 실제 학습 결과 없이 가짜 완료 모델을 만들지 않는다", () => {
+    const onInsertImage = vi.fn();
+    renderPanel(undefined, onInsertImage);
+    expect(screen.queryByTestId("enable-builtin-style-engine-btn")).toBeNull();
+    expect(screen.queryByRole("button", { name: /학습 시작/ })).toBeNull();
+    expect(loadStudioLoraJobs(browserStudioLoraJobStorage())).toEqual([]);
+    expect(onInsertImage).not.toHaveBeenCalled();
+  });
+  it("키가 없으면 프리셋 안내만 표시하고 이전 완료 기록으로 생성하지 않는다", () => {
     seedCompletedJob();
     const fetchImpl = vi.fn<StudioLoraFetch>();
     const onInsertImage = vi.fn();
-    const before = loadStudioLoraJobs(browserStudioLoraJobStorage());
+    const before = localStorage.getItem(STUDIO_LORA_JOBS_STORAGE_KEY);
     renderPanel(fetchImpl, onInsertImage);
     expect(screen.getByText(/프리셋은 모델 학습을 수행하지 않아요/)).toBeTruthy();
-    expect(screen.queryByTestId("enable-builtin-style-engine-btn")).toBeNull();
     expect(screen.queryByRole("button", { name: /학습 시작|학습 모델로 생성/ })).toBeNull();
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(onInsertImage).not.toHaveBeenCalled();
-    expect(loadStudioLoraJobs(browserStudioLoraJobStorage())).toEqual(before);
+    expect(localStorage.getItem(STUDIO_LORA_JOBS_STORAGE_KEY)).toBe(before);
   });
 
-  it("이전 로컬 프리셋은 보존하지만 학습 완료·다운로드·생성 선택에서 제외한다", () => {
+  it("현재 계정의 이전 프리셋은 읽기 전용으로 구분하고 언어 변경을 반영한다", () => {
     seedKey();
     const legacy: StudioLoraTrainingJob = {
       ...seedCompletedJob(),
-      id: "lora-local-toonchar-4", kind: "style", providerRequestId: "local-toonchar-4",
+      id: "legacy-virtual", kind: "style", providerRequestId: "request-old",
       loraFileUrl: "lora://builtin-style/toonchar.safetensors",
     };
     saveStudioLoraJobs(browserStudioLoraJobStorage(), [legacy]);
+    const key = studioLoraJobsStorageKey(currentStudioLoraAccountScope());
+    const before = localStorage.getItem(key);
     const fetchImpl = vi.fn<StudioLoraFetch>();
     renderPanel(fetchImpl);
     expect(screen.getByText("이전 프리셋 기록")).toBeTruthy();
     expect(screen.getByText(/실제 학습 모델이 아닌 이전 로컬 프리셋/)).toBeTruthy();
     expect(screen.queryByText("완료", { exact: true })).toBeNull();
     expect(screen.queryByRole("link", { name: "LoRA 파일 열기" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "이 모델로 생성" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /이 모델로 생성|상태 새로고침|학습 취소 요청|기존 요청 확인/ })).toBeNull();
     expect(screen.queryByLabelText("사용할 학습 모델")).toBeNull();
     expect(fetchImpl).not.toHaveBeenCalled();
-    expect(loadStudioLoraJobs(browserStudioLoraJobStorage())[0]?.loraFileUrl).toBe(legacy.loraFileUrl);
+    expect(loadStudioLoraJobs(browserStudioLoraJobStorage())[0]).toMatchObject({ loraFileUrl: null, legacyLocalPreset: true });
+    expect(localStorage.getItem(key)).toBe(before);
+    act(() => useI18n.setState({ lang: "en" }));
+    expect(screen.getByText("Previous preset record")).toBeTruthy();
+    expect(screen.getByText("This is a previous local preset, not a trained model.")).toBeTruthy();
+    expect(screen.queryByText("이전 프리셋 기록")).toBeNull();
   });
+
+  it("소유 계정을 확인하지 못한 전역 기록은 보존하되 현재 계정에 상세를 노출하거나 가져오지 않는다", () => {
+    seedKey();
+    const unknownOwner: StudioLoraTrainingJob = {
+      ...createStudioLoraJobRecord({
+        id: "legacy-unknown-owner", characterLabel: "소유 미확인 인물",
+        triggerWord: "PRIVATE_PRESET", kind: "style", providerRequestId: "local-private",
+        statusUrl: null, responseUrl: null, trainingImageCount: 7, nowIso: "2026-10-06T00:00:00.000Z",
+      }),
+      status: "completed", loraFileUrl: "lora://builtin-style/private.safetensors",
+    };
+    saveStudioLoraJobs(browserStudioLoraJobStorage(), [unknownOwner], null);
+    const before = localStorage.getItem(STUDIO_LORA_JOBS_STORAGE_KEY);
+    const fetchImpl = vi.fn<StudioLoraFetch>();
+    renderPanel(fetchImpl);
+    expect(screen.queryByText(unknownOwner.characterLabel)).toBeNull();
+    expect(screen.queryByText(unknownOwner.triggerWord)).toBeNull();
+    expect(screen.queryByText("이전 프리셋 기록")).toBeNull();
+    expect(loadStudioLoraJobs(browserStudioLoraJobStorage())).toEqual([]);
+    expect(localStorage.getItem(studioLoraJobsStorageKey(currentStudioLoraAccountScope()))).toBeNull();
+    expect(localStorage.getItem(STUDIO_LORA_JOBS_STORAGE_KEY)).toBe(before);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
 });
-
-
-
-
-
-

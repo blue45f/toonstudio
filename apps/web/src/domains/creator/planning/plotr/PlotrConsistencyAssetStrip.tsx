@@ -4,11 +4,10 @@
  * - 빈 슬롯(+) 클릭 채우기, 이중 의미 ✕(채움→비움→삭제·되돌리기),
  *   다른 작품 소재 이름 병합 가져오기, 현재 컷 참조 토글(`소재 N 참조`)을 담당한다.
  */
-import { Check, Download, Lock, Plus, RotateCcw, Undo2, X } from "lucide-react";
+import { Check, Lock, Plus, RotateCcw, Undo2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   createConsistencyAsset,
-  mergeImportedConsistencyAssets,
   removeOrClearConsistencyAsset,
   restoreOriginalAssetAppearance,
   updateConsistencyAssetAppearance,
@@ -26,7 +25,13 @@ import {
   type PlotrDocumentState,
 } from "./plotr-types";
 
+import { StoryAssetImageInput } from "./StoryAssetImageInput";
+import { StoryAssetImageImport } from "./StoryAssetImageImport";
+import { StoryProjectAssetImport } from "./StoryProjectAssetImport";
+
 export interface PlotrConsistencyAssetStripProps {
+  readonly onGenerateAsset?: (id: string) => void;
+  readonly imageBusy?: boolean;
   readonly document: PlotrDocumentState;
   readonly primaryCut: PlotrCutCard | null;
   readonly onUpdateDocument: (
@@ -35,41 +40,6 @@ export interface PlotrConsistencyAssetStripProps {
   ) => void;
 }
 
-const IMPORTABLE_SAMPLE_ASSETS: readonly PlotrConsistencyAsset[] = Object.freeze([
-  {
-    id: "imp-shared-watch",
-    category: "prop",
-    name: "은빛 회중시계",
-    visualNote: "푸른 태엽이 빛나는 앤티크 은장 회중시계",
-    swatchOklch: "oklch(0.69 0.15 215)",
-    costumeOrMaterial: "은장 금속 + 사파이어 유리",
-  },
-  {
-    id: "imp-shared-dagger",
-    category: "prop",
-    name: "낡은 강철 단검",
-    visualNote: "손잡이에 가죽 끈을 감은 실전형 단검, 칼날 끝 룬 각인",
-    swatchOklch: "oklch(0.7 0.15 160)",
-    costumeOrMaterial: "무광 강철 + 청록 룬",
-  },
-  {
-    id: "imp-shared-recorder",
-    category: "prop",
-    name: "빨간 LED 녹음기",
-    visualNote: "모서리가 긁힌 은회색 금속 녹음기, 상단 적색 점멸등",
-    swatchOklch: "oklch(0.62 0.22 25)",
-    costumeOrMaterial: "금속 바디 + 적색 LED",
-  },
-  {
-    id: "imp-shared-mentor",
-    category: "character",
-    name: "공통 조력자",
-    visualNote: "안경 쓴 차분한 인상, 긴 트렌치코트",
-    swatchOklch: "oklch(0.66 0.14 230)",
-    costumeOrMaterial: "베이지 코트 + 가죽 수첩",
-  },
-]);
-
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
@@ -77,6 +47,8 @@ export function PlotrConsistencyAssetStrip({
   document,
   primaryCut,
   onUpdateDocument,
+  onGenerateAsset,
+  imageBusy = false,
 }: PlotrConsistencyAssetStripProps) {
   const [assetFilter, setAssetFilter] = useState<PlotrAssetCategory | "all">("all");
   const [undoDeletedAsset, setUndoDeletedAsset] = useState<PlotrConsistencyAsset | null>(null);
@@ -142,17 +114,6 @@ export function PlotrConsistencyAssetStrip({
     );
   };
 
-  const handleImportOtherProjectAssets = () => {
-    const merged = mergeImportedConsistencyAssets(
-      document.assets,
-      IMPORTABLE_SAMPLE_ASSETS,
-      "이전 연재작 시트",
-    );
-    onUpdateDocument(
-      (prev) => ({ ...prev, assets: merged.nextAssets }),
-      `이전 작품에서 빈 슬롯 ${merged.filledExistingCount}건을 채우고 새 소재 ${merged.addedNewCount}건을 가져왔어요(이미 채워진 ${merged.skippedFilledCount}건은 유지).`,
-    );
-  };
 
   return (
     <section
@@ -166,7 +127,7 @@ export function PlotrConsistencyAssetStrip({
             1. 인물 · 배경 · 소품 일관성 고정
           </h3>
           <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
-            소재를 눌러 현재 컷({primaryCut?.sceneTitle ?? "선택 없음"})에 참조를 걸면 컷마다 같은 얼굴·배경을 유지해요.
+            소재를 눌러 현재 컷({primaryCut?.sceneTitle ?? "선택 없음"})에 참조를 걸어 이미지 생성에 전달해요. 결과의 얼굴·배경은 직접 확인해 주세요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -178,15 +139,8 @@ export function PlotrConsistencyAssetStrip({
             <Plus className="size-3.5" aria-hidden="true" />
             <span>소재 추가</span>
           </button>
-          <button
-            type="button"
-            data-testid="plotr-import-assets-btn"
-            onClick={handleImportOtherProjectAssets}
-            className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
-          >
-            <Download className="size-3.5" aria-hidden="true" />
-            <span>다른 작품 소재 가져오기</span>
-          </button>
+          <StoryAssetImageImport document={document} onChange={(next) => onUpdateDocument(() => next)} disabled={imageBusy} />
+          <StoryProjectAssetImport document={document} onChange={(next) => onUpdateDocument(() => next)} disabled={imageBusy} />
           {undoDeletedAsset ? (
             <button
               type="button"
@@ -318,9 +272,9 @@ export function PlotrConsistencyAssetStrip({
                   }}
                   className="inline-flex min-h-11 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  {asset.referenceImageDataUrl ? (
+                  {(asset.referenceImageDataUrl || asset.generatedImage) ? (
                     <img
-                      src={asset.referenceImageDataUrl}
+                      src={asset.referenceImageDataUrl ?? asset.generatedImage?.dataUrl}
                       alt={`${asset.name} 참조 썸네일`}
                       className="size-8 shrink-0 rounded-md border border-line object-cover"
                     />
@@ -341,6 +295,8 @@ export function PlotrConsistencyAssetStrip({
                     </span>
                   </span>
                 </button>
+                <StoryAssetImageInput asset={asset} projectId={document.projectId} disabled={imageBusy} onChange={(next) => onUpdateDocument((previous) => ({ ...previous, assets: previous.assets.map((entry) => entry.id === asset.id ? next : entry) }))} />
+                {onGenerateAsset ? <button type="button" className={`${BTN} border-line bg-panel text-fg`} disabled={imageBusy} onClick={() => onGenerateAsset(asset.id)}>{asset.generatedImage ? "소재 이미지 새로 생성" : "소재 이미지 생성"}</button> : null}
                 {isProtected ? (
                   <span
                     data-testid={`story-asset-protected-${asset.id}`}

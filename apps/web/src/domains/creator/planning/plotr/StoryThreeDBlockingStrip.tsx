@@ -31,7 +31,7 @@ export interface StoryThreeDBlockingStripProps {
 const STAGE_W = 360;
 const STAGE_H = 180;
 const BTN =
-  "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "plotr-btn-tactile inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 const clampCoord = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, Math.round(value)));

@@ -77,17 +77,17 @@ describe("fal 키 보관", () => {
 describe("학습 입력 조립", () => {
   it("캐릭터 학습은 마스크 생성을 켜고, 화풍 학습은 끈다", () => {
     expect(
-      buildFalLoraTrainingInput({ imagesDataUrl: "https://x/z.zip", triggerWord: "hero", isStyle: false }),
+      buildFalLoraTrainingInput({ imagesDataUrl: "https://cdn.example/z.zip", triggerWord: "hero", isStyle: false }),
     ).toEqual({
-      images_data_url: "https://x/z.zip",
+      images_data_url: "https://cdn.example/z.zip",
       trigger_word: "hero",
       is_style: false,
       create_masks: true,
     });
     expect(
-      buildFalLoraTrainingInput({ imagesDataUrl: "https://x/z.zip", triggerWord: "ink", isStyle: true, steps: 800.7 }),
+      buildFalLoraTrainingInput({ imagesDataUrl: "https://cdn.example/z.zip", triggerWord: "ink", isStyle: true, steps: 800.7 }),
     ).toEqual({
-      images_data_url: "https://x/z.zip",
+      images_data_url: "https://cdn.example/z.zip",
       trigger_word: "ink",
       is_style: true,
       create_masks: false,
@@ -100,7 +100,7 @@ describe("학습 잡 제출", () => {
   it("키가 없으면 fetch를 아예 호출하지 않는다", async () => {
     const { fetchImpl, calls } = recordingFetch(() => jsonResponse(200, {}));
     const result = await submitStudioLoraTraining({ fetchImpl }, "", {
-      imagesDataUrl: "https://x/z.zip",
+      imagesDataUrl: "https://cdn.example/z.zip",
       triggerWord: "hero",
       isStyle: false,
     });
@@ -116,8 +116,8 @@ describe("학습 잡 제출", () => {
     const { fetchImpl, calls } = recordingFetch(() =>
       jsonResponse(200, {
         request_id: "req-1",
-        status_url: "https://queue.fal.run/status/req-1",
-        response_url: "https://queue.fal.run/response/req-1",
+        status_url: "https://queue.fal.run/fal-ai/flux-lora-fast-training/requests/req-1/status",
+        response_url: "https://queue.fal.run/fal-ai/flux-lora-fast-training/requests/req-1",
       }),
     );
     const result = await submitStudioLoraTraining({ fetchImpl }, "fal-secret", {
@@ -128,7 +128,7 @@ describe("학습 잡 제출", () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.data.requestId).toBe("req-1");
-      expect(result.data.statusUrl).toBe("https://queue.fal.run/status/req-1");
+      expect(result.data.statusUrl).toBe("https://queue.fal.run/fal-ai/flux-lora-fast-training/requests/req-1/status");
     }
     expect(calls).toHaveLength(1);
     const call = calls[0];
@@ -145,7 +145,7 @@ describe("학습 잡 제출", () => {
   it("거부 응답은 provider_error로 사유만 전한다", async () => {
     const { fetchImpl } = recordingFetch(() => jsonResponse(401, { detail: "Invalid API key" }));
     const result = await submitStudioLoraTraining({ fetchImpl }, "bad-key", {
-      imagesDataUrl: "https://x/z.zip",
+      imagesDataUrl: "https://cdn.example/z.zip",
       triggerWord: "hero",
       isStyle: false,
     });
@@ -197,10 +197,10 @@ describe("응답 파싱", () => {
   it("학습 결과는 diffusers_lora_file.url을 뽑는다", () => {
     expect(
       parseFalLoraTrainingResult({
-        diffusers_lora_file: { url: "https://cdn/lora.safetensors" },
-        config_file: { url: "https://cdn/config.json" },
+        diffusers_lora_file: { url: "https://cdn.example/lora.safetensors" },
+        config_file: { url: "https://cdn.example/config.json" },
       }),
-    ).toEqual({ loraFileUrl: "https://cdn/lora.safetensors", configFileUrl: "https://cdn/config.json" });
+    ).toEqual({ loraFileUrl: "https://cdn.example/lora.safetensors", configFileUrl: "https://cdn.example/config.json" });
     expect(parseFalLoraTrainingResult({ diffusers_lora_file: {} })).toBeNull();
     expect(parseFalLoraTrainingResult({ error: "boom" })).toBeNull();
   });
@@ -208,17 +208,17 @@ describe("응답 파싱", () => {
   it("생성 결과는 첫 이미지와 seed를 뽑는다", () => {
     expect(
       parseFalLoraGenerationResult({
-        images: [{ url: "https://cdn/out.png", width: 832, height: 1216 }],
+        images: [{ url: "https://cdn.example/out.png", width: 832, height: 1216 }],
         seed: 42,
       }),
-    ).toEqual({ imageUrl: "https://cdn/out.png", width: 832, height: 1216, seed: 42 });
+    ).toEqual({ imageUrl: "https://cdn.example/out.png", width: 832, height: 1216, seed: 42 });
     expect(parseFalLoraGenerationResult({ images: [] })).toBeNull();
   });
 
   it("생성 입력은 loras 배열에 학습 파일을 건다", () => {
-    expect(buildFalLoraGenerationInput({ prompt: "hero, smiling", loraFileUrl: "https://cdn/lora" })).toEqual({
+    expect(buildFalLoraGenerationInput({ prompt: "hero, smiling", loraFileUrl: "https://cdn.example/lora.safetensors" })).toEqual({
       prompt: "hero, smiling",
-      loras: [{ path: "https://cdn/lora", scale: 1 }],
+      loras: [{ path: "https://cdn.example/lora.safetensors", scale: 1 }],
       output_format: "png",
       num_images: 1,
     });
@@ -237,30 +237,30 @@ describe("학습 모델 생성(큐 폴링)", () => {
         return jsonResponse(200, { status: statusCalls < 2 ? "IN_PROGRESS" : "COMPLETED" });
       }
       return jsonResponse(200, {
-        images: [{ url: "https://cdn/gen.png", width: 1024, height: 1024 }],
+        images: [{ url: "https://cdn.example/gen.png", width: 1024, height: 1024 }],
         seed: 7,
       });
     });
     const result = await generateStudioLoraImage(
       { fetchImpl, sleep: () => Promise.resolve() },
       "fal-secret",
-      { prompt: "hero, 우산을 쓴 모습", loraFileUrl: "https://cdn/lora.safetensors" },
+      { prompt: "hero, 우산을 쓴 모습", loraFileUrl: "https://cdn.example/lora.safetensors" },
     );
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.data.imageUrl).toBe("https://cdn/gen.png");
+      expect(result.data.imageUrl).toBe("https://cdn.example/gen.png");
       expect(result.data.seed).toBe(7);
     }
     // 제출 본문에 loras가 실렸는지 확인한다.
     const submitBody = JSON.parse(String(calls[0]?.init?.body)) as Record<string, unknown>;
-    expect(submitBody["loras"]).toEqual([{ path: "https://cdn/lora.safetensors", scale: 1 }]);
+    expect(submitBody["loras"]).toEqual([{ path: "https://cdn.example/lora.safetensors", scale: 1 }]);
   });
 
   it("프롬프트가 비면 제출하지 않는다", async () => {
     const { fetchImpl, calls } = recordingFetch(() => jsonResponse(200, {}));
     const result = await generateStudioLoraImage({ fetchImpl }, "fal-secret", {
       prompt: "  ",
-      loraFileUrl: "https://cdn/lora",
+      loraFileUrl: "https://cdn.example/lora.safetensors",
     });
     expect(result.ok).toBe(false);
     expect(calls).toHaveLength(0);
@@ -274,7 +274,7 @@ describe("학습 모델 생성(큐 폴링)", () => {
     const result = await generateStudioLoraImage(
       { fetchImpl, sleep: () => Promise.resolve() },
       "fal-secret",
-      { prompt: "hero", loraFileUrl: "https://cdn/lora" },
+      { prompt: "hero", loraFileUrl: "https://cdn.example/lora.safetensors" },
       { maxPollAttempts: 3 },
     );
     expect(result.ok).toBe(false);

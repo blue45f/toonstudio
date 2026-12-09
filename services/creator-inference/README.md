@@ -4,6 +4,11 @@ Wan2.1 image-to-video, TripoSR single-view reconstruction, Blender-rendered SDXL
 image-to-image를 실행하는 별도 model adapter 서비스다. 성공 형태의 placeholder inference는 없다.
 model이 설정되지 않으면 503, inference가 실패하면 실패 상태를 유지한다.
 
+콘티 이미지에는 `storyboard-images` 모드를 추가했다. 로컬 SDXL·IP-Adapter로 소재를 먼저 생성하고
+참조 컷을 이어 생성한다. 브라우저 재접속·동일 요청 복구·결과 검증과 모델 설치·GPU 승인 절차는
+[콘티 이미지 런타임 운영 문서](../../docs/operations/story-image-runtime.md)를 따른다.
+실제 모델 승인 시험은 `gpu-smoke.py --storyboard-only`로 별도 실행하며 CPU 시험과 구분한다.
+
 ## 운영 상태
 
 CPU API·validation test는 weight 없이 **test-only runner**를 주입해 실행한다. 생성 품질을 측정하지

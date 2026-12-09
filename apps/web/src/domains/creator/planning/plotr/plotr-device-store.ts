@@ -2,7 +2,7 @@
  * Plotr 스토리 아틀리에 로컬 기기 영속 스토어.
  *
  * - 제품 런타임에서는 `withPlanningDocument("studio-plotr-workbenches", ...)`(기기 내장 DB)를 우선 사용한다.
- * - 테스트/비지원 환경에서는 `sessionStorage` + 메모리 캐시로 안전 폴백해 새로고침/재마운트 복원을 보장한다.
+ * - 저장 실패 시 메모리·세션 캐시에 최신 편집을 보존하되 기기 저장 완료로 표시하지 않는다.
  * - `studio-browser-kv-authority-boundary.test.ts` 규약을 100% 준수한다(직접 localStorage 쓰기 0건).
  */
 import { createSpatialStoryBoardDocument } from "../studio-spatial-story-board-canvas";
@@ -13,6 +13,7 @@ import {
   type PlotrGenreTemplate,
 } from "./plotr-genre-templates";
 import { parseScriptToPlotrCuts } from "./plotr-script-cut-engine";
+import { validateStoryDocument } from "./story-document-validation";
 import type {
   PlotrDocumentState,
   PlotrGenreTemplateId,
@@ -21,6 +22,16 @@ import type {
 export const STUDIO_PLOTR_UPDATED_EVENT = "toonstudio:plotr-atelier-updated";
 
 const memoryFallbackStore = new Map<string, string>();
+const dirtyKeys = new Set<string>();
+const damagedDocuments = new Map<string, string>();
+const writeQueues = new Map<string, Promise<unknown>>();
+export const STORY_DOCUMENT_MAX_CHARS = 64 * 1024 * 1024;
+
+export class StoryDocumentLoadError extends Error {
+  constructor(readonly reason: "corrupt" | "unavailable") {
+    super(reason === "corrupt" ? "저장된 콘티 형식을 확인하지 못했어요. 원본을 보존했고 새 내용으로 덮어쓰지 않았어요." : "기기 저장소를 읽지 못했어요. 다시 불러온 뒤 편집해 주세요.");
+  }
+}
 
 export function plotrStorageKey(projectId: string): string {
   const normalized = projectId.trim() || "default";
@@ -114,19 +125,9 @@ export function parsePlotrDocumentState(
   expectedProjectId: string,
 ): PlotrDocumentState | null {
   if (!raw) return null;
+  if (raw.length > STORY_DOCUMENT_MAX_CHARS) return null;
   try {
-    const parsed = JSON.parse(raw) as Partial<PlotrDocumentState> | null;
-    if (
-      !parsed ||
-      parsed.schemaVersion !== 1 ||
-      typeof parsed.projectId !== "string" ||
-      parsed.projectId !== (expectedProjectId.trim() || "default") ||
-      !Array.isArray(parsed.cuts) ||
-      !Array.isArray(parsed.assets)
-    ) {
-      return null;
-    }
-    return parsed as PlotrDocumentState;
+    return validateStoryDocument(JSON.parse(raw), expectedProjectId);
   } catch {
     return null;
   }
@@ -158,27 +159,56 @@ function writeFallbackRaw(key: string, serialized: string): void {
 
 export function clearPlotrMemoryStoreForTest(): void {
   memoryFallbackStore.clear();
+  dirtyKeys.clear();
+  damagedDocuments.clear();
+  writeQueues.clear();
+}
+
+export function storyDocumentRecoveryRaw(projectId: string): string | null {
+  const key = plotrStorageKey(projectId);
+  return damagedDocuments.get(key) ?? readFallbackRaw(key);
+}
+
+export function storyDocumentIsUnsaved(projectId: string): boolean {
+  return dirtyKeys.has(plotrStorageKey(projectId));
+}
+
+export function storyDocumentDamagedRaw(projectId: string): string | null {
+  return damagedDocuments.get(plotrStorageKey(projectId)) ?? null;
 }
 
 export async function loadPlotrDocument(
   projectId: string,
 ): Promise<PlotrDocumentState> {
   const key = plotrStorageKey(projectId);
+  const local = parsePlotrDocumentState(readFallbackRaw(key), projectId);
+  if (dirtyKeys.has(key) && local) return local;
   try {
-    const loaded = await withPlanningDocument(
+    const raw = await withPlanningDocument(
       "studio-plotr-workbenches",
       key,
-      async (_store, raw) => parsePlotrDocumentState(raw, projectId),
+      async (_store, value) => value,
     );
+    const latest = parsePlotrDocumentState(readFallbackRaw(key), projectId);
+    if (dirtyKeys.has(key) && latest) return latest;
+    const loaded = parsePlotrDocumentState(raw, projectId);
+    if (raw !== null && !loaded) {
+      damagedDocuments.set(key, raw);
+      throw new StoryDocumentLoadError("corrupt");
+    }
     if (loaded) {
       writeFallbackRaw(key, JSON.stringify(loaded));
+      damagedDocuments.delete(key);
       return loaded;
     }
-  } catch {
-    // 기기 저장소 워커가 없는 테스트/오프라인 환경에서는 폴백 저장소에서 읽는다.
+    if (local) dirtyKeys.add(key);
+    return local ?? createEmptyPlotrDocument(projectId);
+  } catch (error) {
+    if (error instanceof StoryDocumentLoadError) throw error;
+    const latest = parsePlotrDocumentState(readFallbackRaw(key), projectId);
+    if (latest) { dirtyKeys.add(key); return latest; }
+    throw new StoryDocumentLoadError("unavailable");
   }
-  const fallback = parsePlotrDocumentState(readFallbackRaw(key), projectId);
-  return fallback ?? createEmptyPlotrDocument(projectId);
 }
 
 export function loadPlotrDocumentSync(projectId: string): PlotrDocumentState {
@@ -191,31 +221,33 @@ export async function savePlotrDocument(
   doc: PlotrDocumentState,
 ): Promise<{ readonly savedToDevice: boolean; readonly document: PlotrDocumentState }> {
   const nextDoc: PlotrDocumentState = Object.freeze({
-    ...doc,
+    ...validateStoryDocument(doc),
     updatedAtIso: new Date().toISOString(),
   });
   const key = plotrStorageKey(nextDoc.projectId);
+  if (damagedDocuments.has(key)) throw new StoryDocumentLoadError("corrupt");
   const serialized = JSON.stringify(nextDoc);
+  if (serialized.length > STORY_DOCUMENT_MAX_CHARS) throw new Error("콘티 저장 용량이 커요. 원본을 내보낸 뒤 회차를 나눠 주세요.");
+  dirtyKeys.add(key);
   writeFallbackRaw(key, serialized);
-
-  let savedToDevice = false;
-  try {
-    await withPlanningDocument(
-      "studio-plotr-workbenches",
-      key,
-      async (store) => {
+  const run = async () => {
+    let savedToDevice = false;
+    try {
+      await withPlanningDocument("studio-plotr-workbenches", key, async (store) => {
         await store.set(key, serialized);
-      },
-    );
-    savedToDevice = true;
-  } catch {
-    // 기기 저장소 미연결 시에도 세션/메모리 폴백에 보존된다.
-  }
-
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(
-      new CustomEvent(STUDIO_PLOTR_UPDATED_EVENT, { detail: nextDoc }),
-    );
-  }
-  return { savedToDevice, document: nextDoc };
+      });
+      savedToDevice = true;
+    } catch {
+      // 최신 편집과 dirty 표시는 유지하며 호출자가 재시도·백업을 제공한다.
+    }
+    if (memoryFallbackStore.get(key) === serialized) {
+      if (savedToDevice) dirtyKeys.delete(key);
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(STUDIO_PLOTR_UPDATED_EVENT, { detail: nextDoc }));
+    }
+    return { savedToDevice, document: nextDoc };
+  };
+  const pending = (writeQueues.get(key) ?? Promise.resolve()).then(run, run);
+  writeQueues.set(key, pending);
+  void pending.finally(() => { if (writeQueues.get(key) === pending) writeQueues.delete(key); }).catch(() => undefined);
+  return pending;
 }

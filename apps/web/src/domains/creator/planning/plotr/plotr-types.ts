@@ -83,6 +83,18 @@ export interface PlotrCharacterBibleSpec {
   readonly silhouetteRule: string;
 }
 
+/** 실제 공급자 결과의 원본과 생성 입력을 함께 보존한다. */
+export interface StoryCutImage {
+  readonly dataUrl: string;
+  readonly width: number;
+  readonly height: number;
+  readonly model: string;
+  readonly prompt: string;
+  readonly createdAtIso: string;
+  readonly inputFingerprint: string;
+  readonly provider?: string;
+}
+
 export interface PlotrConsistencyAsset {
   readonly id: string;
   readonly category: PlotrAssetCategory;
@@ -97,6 +109,7 @@ export interface PlotrConsistencyAsset {
   readonly characterBible?: PlotrCharacterBibleSpec;
   /** 직접 첨부한 참조 이미지 DataURL(옵션). */
   readonly referenceImageDataUrl?: string;
+  readonly generatedImage?: StoryCutImage;
   /** 외형 덮어쓰기·초기화 직전 보존된 원래 외형 스냅샷(30일 복원용, 옵션). */
   readonly originalVisualSnapshot?: StoryAssetVisualSnapshot;
 }
@@ -140,6 +153,12 @@ export interface PlotrCutCard {
   readonly cameraMoveCue?: string;
   /** 드라마·영상 자막 타이밍 표시(옵션). */
   readonly subtitleTimingLabel?: string;
+  readonly generatedImage?: StoryCutImage;
+  readonly referenceCutIds?: readonly string[];
+  /** 컷 병합 뒤에도 제거된 컷의 생성 원본을 보존한다. */
+  readonly sourceImages?: readonly StoryCutImage[];
+  /** 재분해 시 원문과 수동 편집을 구별하기 위한 원문 조각. */
+  readonly scriptSource?: string;
 }
 
 export interface PlotrArtStyleDna {
@@ -150,6 +169,7 @@ export interface PlotrArtStyleDna {
   readonly coloringTone: "cel" | "watercolor" | "monochrome" | "cinematic";
   readonly textureGrain: number;
   readonly backgroundAtmosphere: string;
+  readonly referenceImages?: readonly string[];
 }
 
 export interface PlotrScriptHelperConfig {

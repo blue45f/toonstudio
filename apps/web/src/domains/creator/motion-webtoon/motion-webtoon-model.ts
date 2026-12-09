@@ -188,6 +188,8 @@ export interface MotionEpisode {
   readonly titleEn: string;
   readonly characters: readonly MotionCharacter[];
   readonly cuts: readonly MotionCut[];
+  /** 다회차 시즌 이어쓰기·아크 이관 시 상속되는 기준 체크포인트·레시피 잠금 앵커(선택 사항). */
+  readonly baselineProvenance?: CutProvenanceSummary;
 }
 
 export const MOTION_CUT_MIN_DURATION_SECONDS = 2;
@@ -215,15 +217,15 @@ export function defaultCutBgmCue(): CutBgmCue {
 export function sceneMoodToBgmMood(sceneMood: MotionSceneMood): BgmMood {
   switch (sceneMood) {
     case "battle":
-      return "virtual"; // 활기찬 플럭 리듬
+      return "virtual";
     case "tension":
-      return "studio"; // 집중되는 마이너 아르페지오
+      return "studio";
     case "romance":
-      return "home"; // 따뜻한 메이저 패드
+      return "home";
     case "daily":
-      return "material"; // 호기심 자극
+      return "material";
     case "sad":
-      return "draw"; // 몽환적
+      return "draw";
     case "mystery":
       return "draw";
     case "comedy":

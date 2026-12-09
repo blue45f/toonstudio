@@ -1,12 +1,12 @@
 /**
- * 모션 웹툰 다회차(시즌) 시리즈 전환 · 다음 화 이어쓰기 · 회차 복제 · 시즌 JSON 백업/복원
+ * 모션 웹툰 다회차(시즌) 시리즈 전환 · 다음 화 이어쓰기 · 회차 복제 · 시즌 JSON 백업/복원 · 시즌 Rights BOM 감사
  * 및 5-Lens 연재 아크(3·4·5부작) 원클릭 수신 바.
  *
  * 주의: 페이지 최상단 히어로 `<h1>`보다 위에 배치되므로 제목 위계 규칙(첫 헤딩 = `H1`)을 지키기 위해
  * 내부에 `<h1..h6>` 요소를 두지 않고 시맨틱 `<section>`·`<p>`·`<label>`로 구성한다.
  */
 
-import { Copy, Download, FilePlus2, Film, FolderUp, Layers, RotateCcw } from "lucide-react";
+import { Copy, Download, FilePlus2, Film, FolderUp, Layers, RotateCcw, ShieldCheck } from "lucide-react";
 import type { ChangeEvent, JSX } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -19,6 +19,10 @@ import {
   type PendingMotionSeasonArcSeedPayload,
 } from "../fresh-ideas/fresh-ideas-motion-season-bridge";
 
+import {
+  auditSeasonProvenanceConsistency,
+  serializeSeasonRightsBomJson,
+} from "./episode-provenance-rights-audit";
 import type { MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
 import type {
   MotionScrollRigId,
@@ -131,6 +135,11 @@ export function MotionWebtoonSeriesManagerBar(
     [allEpisodes],
   );
 
+  const seasonProvenance = useMemo(
+    () => auditSeasonProvenanceConsistency(allEpisodes),
+    [allEpisodes],
+  );
+
   const showStorageError = () => setStatusMessage({
     kind: "error",
     ko: "회차를 기기에 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
@@ -223,7 +232,7 @@ export function MotionWebtoonSeriesManagerBar(
     onOpenEpisode({ episode: nextEp });
     setStatusMessage({
       kind: "ok",
-      ko: `등장인물 ${nextEp.characters.length}명의 보이스 설정을 이어받아 '${nextEp.titleKo}' 회차를 만들었어요.`,
+      ko: `등장인물 ${nextEp.characters.length}명의 보이스 설정${nextEp.baselineProvenance ? ` 및 기준 체크포인트(${nextEp.baselineProvenance.checkpointName || nextEp.baselineProvenance.templateId})` : ""}을 이어받아 '${nextEp.titleKo}' 회차를 만들었어요.`,
       en: `Created '${nextEp.titleEn}' inheriting ${nextEp.characters.length} character voice preset(s).`,
     });
   };
@@ -257,6 +266,18 @@ export function MotionWebtoonSeriesManagerBar(
       kind: "ok",
       ko: `전체 ${allEpisodes.length}개 회차(${totalSeasonCuts}컷) 시즌 아카이브(.json)를 내려받았어요.`,
       en: `Exported season archive (.json) with ${allEpisodes.length} episode(s) (${totalSeasonCuts} cuts).`,
+    });
+  };
+
+  const handleExportSeasonRightsBom = () => {
+    onFlushPendingSave();
+    saveMotionEpisode(currentEpisode);
+    const bomJson = serializeSeasonRightsBomJson(allEpisodes, seasonProvenance);
+    downloadJsonFile(bomJson, `toonstudio-season-rights-bom-${allEpisodes.length}ep.json`);
+    setStatusMessage({
+      kind: "ok",
+      ko: `시즌 전체 ${allEpisodes.length}개 회차(${seasonProvenance.lockedCutCount}/${seasonProvenance.totalCutCount}컷 박제) Rights BOM(.json)을 내려받았어요.`,
+      en: `Exported season Rights BOM (.json) across ${allEpisodes.length} episode(s).`,
     });
   };
 
@@ -297,7 +318,7 @@ export function MotionWebtoonSeriesManagerBar(
       nextAspectRatio: parsed.archive.aspectRatio,
       nextScrollRig: parsed.archive.scrollRig,
       nextSyncPacing: parsed.archive.syncPacing,
-      statusKo: `시즌 아카이브에서 ${parsed.archive.episodes.length}개 회차를 복원하고 '${targetActive.titleKo}'을(를) 열었어요.`,
+      statusKo: `시즌 아카이브에서 ${parsed.archive.episodes.length}개 회차를 복원하고 '${targetActive.titleKo}' 회차를 열었어요.`,
       statusEn: `Restored ${parsed.archive.episodes.length} episode(s) from archive and opened '${targetActive.titleEn}'.`,
     });
   };
@@ -393,6 +414,22 @@ export function MotionWebtoonSeriesManagerBar(
               `${allEpisodes.length} ep(s) · ${totalSeasonCuts} total cuts`,
             )}
           </span>
+          {seasonProvenance.lockedCutCount > 0 && (
+            <span
+              data-testid="mw-season-provenance-badge"
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold tabular-nums ${
+                seasonProvenance.readyForSeasonCommercialDelivery
+                  ? "border-good text-good"
+                  : "border-bad text-bad"
+              }`}
+            >
+              <ShieldCheck size={13} aria-hidden="true" />
+              {t(
+                `시즌 레시피 일관성 ${seasonProvenance.seasonScore}점`,
+                `Season provenance ${seasonProvenance.seasonScore}/100`,
+              )}
+            </span>
+          )}
         </div>
 
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -447,6 +484,16 @@ export function MotionWebtoonSeriesManagerBar(
           >
             <Download size={13} aria-hidden="true" />
             <span>{t("시즌 백업(.json)", "Export season (.json)")}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="mw-series-export-rights-bom-btn"
+            onClick={handleExportSeasonRightsBom}
+            className="mw-btn min-h-11! inline-flex items-center gap-1 px-2.5 text-xs font-semibold text-fg-2"
+          >
+            <ShieldCheck size={13} aria-hidden="true" />
+            <span>{t("시즌 Rights BOM", "Season Rights BOM")}</span>
           </button>
 
           <button

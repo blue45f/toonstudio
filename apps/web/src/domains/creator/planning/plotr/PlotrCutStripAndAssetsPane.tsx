@@ -11,12 +11,9 @@ import {
   Play,
   Scissors,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  cancelBatchCutQueue,
-  createBatchCutQueue,
   resolveContextPromptMode,
-  stepBatchCutQueue,
 } from "./plotr-consistency-and-batch";
 import { auditCharacterConsistencyAcrossCuts } from "./plotr-character-sheet-model";
 import {
@@ -37,7 +34,6 @@ import {
 } from "./plotr-visual-cut-renderer";
 import {
   PLOTR_SFX_PRESETS,
-  type PlotrBatchQueueState,
   type PlotrCameraFramingId,
   type PlotrCutCard,
   type PlotrDocumentState,
@@ -48,6 +44,12 @@ import { PlotrConsistencyAssetStrip } from "./PlotrConsistencyAssetStrip";
 import { PlotrTensionAndStylePanel } from "./PlotrTensionAndStylePanel";
 import { PlotrVisualCutPreviewCard } from "./PlotrVisualCutPreviewCard";
 import { StoryThreeDBlockingStrip } from "./StoryThreeDBlockingStrip";
+import { useStoryImageGeneration } from "./use-story-image-generation";
+import { StoryImageGenerationStatus } from "./StoryImageGenerationStatus";
+import { StoryStyleReferencePanel } from "./StoryStyleReferencePanel";
+import { StoryCutImagePreview } from "./StoryCutImagePreview";
+import { createStoryPromptCut } from "./story-prompt-cut";
+import type { StoryCutImageOptions } from "./story-image-generation";
 import type { DerivedThreeDBlockingSpec } from "./story-atelier-presets-and-blocking";
 import {
   EffectLineVisualCards,
@@ -57,6 +59,7 @@ import {
 export interface PlotrCutStripAndAssetsPaneProps {
   readonly document: PlotrDocumentState;
   readonly expertMode: boolean;
+  readonly readOnly?: boolean;
   readonly onUpdateDocument: (
     updater: (prev: PlotrDocumentState) => PlotrDocumentState,
     noticeKo?: string,
@@ -69,23 +72,21 @@ const BTN =
 export function PlotrCutStripAndAssetsPane({
   document,
   expertMode,
+  readOnly = false,
   onUpdateDocument,
 }: PlotrCutStripAndAssetsPaneProps) {
   const [selectedCutIds, setSelectedCutIds] = useState<readonly string[]>(() =>
     document.cuts[0] ? [document.cuts[0].id] : [],
   );
   const [promptInput, setPromptInput] = useState("");
-  const [batchQueue, setBatchQueue] = useState<PlotrBatchQueueState>({
-    active: false,
-    cancelled: false,
-    phase: "idle",
-    pendingAssetIds: [],
-    queuedCutIds: [],
-    completedCutIds: [],
-    concurrency: 3,
-    statusMessageKo: "",
-  });
-  const cutIdCounterRef = useRef(1);
+  const images = useStoryImageGeneration({ document, onChange: (next) => onUpdateDocument(() => next), readOnly });
+  const generateCut = images.generateCut;
+  const [pendingCut, setPendingCut] = useState<{ id: string; options: StoryCutImageOptions } | null>(null);
+  useEffect(() => {
+    if (!pendingCut || !document.cuts.some((cut) => cut.id === pendingCut.id)) return;
+    setPendingCut(null);
+    void generateCut(pendingCut.id, pendingCut.options);
+  }, [pendingCut, document.cuts, generateCut]);
 
   const validSelectedIds = useMemo(() => {
     const existing = new Set(document.cuts.map((c) => c.id));
@@ -172,18 +173,6 @@ export function PlotrCutStripAndAssetsPane({
     );
   };
 
-  // Esc 키로 빈 컷 일괄 조립 즉시 중단
-  useEffect(() => {
-    if (!batchQueue.active) return undefined;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setBatchQueue((prev) => cancelBatchCutQueue(prev));
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [batchQueue.active]);
-
   const handleToggleCutSelection = (cutId: string, multi: boolean) => {
     setSelectedCutIds((prev) => {
       if (!multi) {
@@ -195,151 +184,23 @@ export function PlotrCutStripAndAssetsPane({
     });
   };
 
-  const handleRunBatchAssembly = () => {
-    const queue = createBatchCutQueue(document.assets, document.cuts);
-    if (!queue.active) {
-      setBatchQueue(queue);
-      return;
-    }
-    const step1 = stepBatchCutQueue(queue, document.assets, document.cuts, document.artStyle);
-    let nextQueue = step1.nextQueue;
-    let nextAssets = step1.nextAssets;
-    let nextCuts = step1.nextCuts;
-    if (nextQueue.active && queue.phase === "resolving-assets") {
-      const step2 = stepBatchCutQueue(nextQueue, nextAssets, nextCuts, document.artStyle);
-      nextQueue = step2.nextQueue;
-      nextAssets = step2.nextAssets;
-      nextCuts = step2.nextCuts;
-    }
-    setBatchQueue(nextQueue);
-    onUpdateDocument(
-      (prev) => ({ ...prev, assets: nextAssets, cuts: nextCuts }),
-      nextQueue.statusMessageKo,
-    );
-  };
-
-  const handleContinueBatchStep = () => {
-    if (!batchQueue.active) return;
-    const stepped = stepBatchCutQueue(
-      batchQueue,
-      document.assets,
-      document.cuts,
-      document.artStyle,
-    );
-    setBatchQueue(stepped.nextQueue);
-    onUpdateDocument(
-      (prev) => ({
-        ...prev,
-        assets: stepped.nextAssets,
-        cuts: stepped.nextCuts,
-      }),
-      stepped.nextQueue.statusMessageKo,
-    );
-  };
-
   const handleContextPromptSubmit = () => {
     const instruction = promptInput.trim();
-    if (!instruction) return;
-    const seq = cutIdCounterRef.current;
-    cutIdCounterRef.current += 1;
-
-    if (promptMode.mode === "create") {
-      const created: PlotrCutCard = {
-        id: `plotr-cut-add-${seq}`,
-        orderIndex: document.cuts.length,
-        sceneTitle: `${document.cuts.length + 1}컷`,
-        actionSummary: instruction,
-        dialogues: [],
-        cameraShot: "미디엄샷 · 아이레벨",
-        cameraSide: "center",
-        locationName:
-          document.assets.find((a) => a.category === "location")?.name ?? "주요 무대",
-        emotionBeat: "새 장면 추가",
-        tensionScore: 68,
-        effectLine: "none",
-        sfxText: "",
-        referencedAssetIds: [],
-        bubblesApplied: false,
-        panelBorderEnabled: document.panelBorderEnabled,
-        panelBorderWidthPx: document.panelBorderWidthPx,
-        renderReady: true,
-        compositionBrief: `[${document.artStyle.labelKo}] ${instruction}`,
-      };
-      onUpdateDocument(
-        (prev) => ({ ...prev, cuts: [...prev.cuts, created] }),
-        `새 컷(${created.sceneTitle})을 추가했어요.`,
-      );
-      setSelectedCutIds([created.id]);
-    } else if (promptMode.mode === "edit" && primaryCut) {
-      onUpdateDocument(
-        (prev) => ({
-          ...prev,
-          cuts: prev.cuts.map((cut) =>
-            cut.id === primaryCut.id
-              ? {
-                  ...cut,
-                  actionSummary: instruction,
-                  compositionBrief: `[${prev.artStyle.labelKo}] ${instruction}`,
-                }
-              : cut,
-          ),
-        }),
-        `${primaryCut.sceneTitle} 연출 지시를 바로 수정했어요.`,
-      );
+    if (!instruction || images.busy || readOnly) return;
+    if (promptMode.mode === "edit" && primaryCut) {
+      void images.generateCut(primaryCut.id, { mode: primaryCut.generatedImage ? "edit" : "generate", instruction });
     } else {
-      const refCuts = document.cuts.filter((c) => validSelectedIds.includes(c.id));
-      const mergedAssetIds = Array.from(
-        new Set(refCuts.flatMap((c) => c.referencedAssetIds)),
-      );
-      const composed: PlotrCutCard = {
-        id: `plotr-cut-ref-${seq}`,
-        orderIndex: document.cuts.length,
-        sceneTitle: `${document.cuts.length + 1}컷`,
-        actionSummary: `${instruction} (${refCuts.map((c) => c.sceneTitle).join(" + ")} 참조 합성)`,
-        dialogues: [],
-        cameraShot: "투샷 합성 구도 35mm",
-        cameraSide: "center",
-        locationName: refCuts[0]?.locationName ?? "주요 무대",
-        emotionBeat: "참조 연결",
-        tensionScore: Math.min(95, Math.max(...refCuts.map((c) => c.tensionScore)) + 5),
-        effectLine: "focus",
-        sfxText: "",
-        referencedAssetIds: mergedAssetIds,
-        bubblesApplied: false,
-        panelBorderEnabled: document.panelBorderEnabled,
-        panelBorderWidthPx: document.panelBorderWidthPx,
-        renderReady: true,
-        compositionBrief: `[${document.artStyle.labelKo} · 참조 합성] ${instruction}`,
-      };
-      onUpdateDocument(
-        (prev) => ({ ...prev, cuts: [...prev.cuts, composed] }),
-        `${refCuts.length}개 컷을 참조한 새 연결 컷을 만들었어요.`,
-      );
-      setSelectedCutIds([composed.id]);
+      const created = createStoryPromptCut(document, instruction, validSelectedIds);
+      onUpdateDocument((previous) => ({ ...previous, cuts: [...previous.cuts, created] }), "새 컷의 생성 요청을 준비했어요.");
+      setSelectedCutIds([created.id]);
+      setPendingCut({ id: created.id, options: { mode: "generate", instruction, referenceCutIds: validSelectedIds } });
     }
     setPromptInput("");
   };
-
   const handleStyleOnlyRestyle = () => {
-    if (!primaryCut) return;
-    onUpdateDocument(
-      (prev) => ({
-        ...prev,
-        cuts: prev.cuts.map((cut) =>
-          cut.id === primaryCut.id
-            ? {
-                ...cut,
-                renderReady: true,
-                compositionBrief: `[화풍만 변경 · ${prev.artStyle.labelKo}] 구도 유지 · ${cut.actionSummary}`,
-              }
-            : cut,
-        ),
-      }),
-      `${primaryCut.sceneTitle}의 구도는 유지하고 '${document.artStyle.labelKo}' 그림체로 맞췄어요.`,
-    );
+    if (primaryCut?.generatedImage && !images.busy) void images.generateCut(primaryCut.id, { mode: "restyle" });
   };
-
-  const emptyCutCount = document.cuts.filter((c) => !c.renderReady).length;
+  const emptyCutCount = document.cuts.filter((cut) => !cut.generatedImage).length;
   const activeRefCount = primaryCut?.referencedAssetIds.length ?? 0;
 
   return (
@@ -348,6 +209,8 @@ export function PlotrCutStripAndAssetsPane({
         document={document}
         primaryCut={primaryCut}
         onUpdateDocument={onUpdateDocument}
+        onGenerateAsset={(id) => { void images.generateAsset(id); }}
+        imageBusy={images.busy}
       />
 
       <PlotrCharacterConsistencySheet
@@ -364,33 +227,15 @@ export function PlotrCutStripAndAssetsPane({
         <button
           type="button"
           data-testid="plotr-batch-assemble-btn"
-          onClick={handleRunBatchAssembly}
-          disabled={document.cuts.length === 0}
+          onClick={() => { void images.generateAll(); }}
+          disabled={document.cuts.length === 0 || images.busy || emptyCutCount === 0}
           title={document.cuts.length === 0 ? "먼저 대본을 컷으로 나눠 주세요" : undefined}
           className={`${BTN} border-accent bg-accent text-on-accent disabled:opacity-40`}
         >
           <Play className="size-3.5" aria-hidden="true" />
-          <span className="tabular-nums">빈 컷 한꺼번에 조립 ({emptyCutCount}컷)</span>
+          <span className="tabular-nums">빈 컷 이미지 생성 ({emptyCutCount}컷)</span>
         </button>
 
-        {batchQueue.active ? (
-          <>
-            <button
-              type="button"
-              onClick={handleContinueBatchStep}
-              className={`${BTN} border-accent/50 bg-accent-soft text-accent`}
-            >
-              다음 3컷 이어서 조립
-            </button>
-            <button
-              type="button"
-              onClick={() => setBatchQueue((prev) => cancelBatchCutQueue(prev))}
-              className={`${BTN} border-warn/50 bg-warn/10 text-warn`}
-            >
-              조립 멈추기 (Esc)
-            </button>
-          </>
-        ) : null}
 
         <button
           type="button"
@@ -464,11 +309,7 @@ export function PlotrCutStripAndAssetsPane({
         ) : null}
       </section>
 
-      {batchQueue.statusMessageKo ? (
-        <p role="status" aria-live="polite" className="text-xs text-fg-2">
-          {batchQueue.statusMessageKo}
-        </p>
-      ) : null}
+      <StoryImageGenerationStatus status={images.status} busy={images.busy} onCancel={images.cancel} onRetry={() => { void images.retryFailed(); }} disabled={readOnly} />
 
       {reverseShotWarnings.length > 0 ? (
         <div
@@ -548,11 +389,12 @@ export function PlotrCutStripAndAssetsPane({
                       </span>
                     ) : null}
                     <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-fg-2">
-                      {cut.renderReady ? "콘티 준비됨" : "글콘티"}
+                      {cut.generatedImage ? "생성 이미지" : "구도 미리보기"}
                     </span>
                   </div>
                 </div>
 
+                {cut.generatedImage ? <StoryCutImagePreview document={document} cut={cut} /> : null}
                 <PlotrVisualCutPreviewCard
                   cut={cut}
                   worldSettingNote={document.helper.worldSettingNote}
@@ -563,6 +405,7 @@ export function PlotrCutStripAndAssetsPane({
                   onChangeLightingMood={handleChangeCutLightingMood}
                 />
 
+                <button type="button" className={`${BTN} border-line bg-panel text-fg`} disabled={images.busy || readOnly} onClick={() => { void images.generateCut(cut.id, { mode: "generate" }); }} data-testid={`story-generate-cut-${cut.id}`}>{cut.generatedImage ? "이미지 새로 생성" : "이 컷 이미지 생성"}</button>
                 <p className="text-xs leading-relaxed text-fg [word-break:keep-all]">
                   {cut.actionSummary}
                 </p>
@@ -739,6 +582,7 @@ export function PlotrCutStripAndAssetsPane({
       )}
 
       {/* 선택 개수 반응형 하단 액션 바 (0=생성 / 1=수정·화풍변경 / 2+=참조합성) */}
+      <fieldset disabled={images.busy || readOnly} className="min-w-0 border-0 p-0">
       <StoryContextPromptBar
         mode={promptMode.mode}
         badgeKo={promptMode.badgeKo}
@@ -748,12 +592,14 @@ export function PlotrCutStripAndAssetsPane({
         activeRefCount={activeRefCount}
         artStyleLabelKo={document.artStyle.labelKo}
         promptInput={promptInput}
-        canRestyleOnly={promptMode.mode === "edit" && Boolean(primaryCut)}
+        canRestyleOnly={promptMode.mode === "edit" && Boolean(primaryCut?.generatedImage)}
         onPromptInputChange={setPromptInput}
         onSubmit={handleContextPromptSubmit}
         onRestyleOnly={handleStyleOnlyRestyle}
       />
 
+      </fieldset>
+      <StoryStyleReferencePanel document={document} onChange={(next) => onUpdateDocument(() => next)} disabled={images.busy || readOnly} />
       <PlotrTensionAndStylePanel
         document={document}
         expertMode={expertMode}
