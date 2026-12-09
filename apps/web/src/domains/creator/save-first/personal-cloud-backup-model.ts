@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { generatedVideoProjectScopeSchema } from "../generative/generated-video-project";
+import { storyColorArchiveManifestSchema, type StoryColorArchiveManifest } from "../planning/plotr/story-color-archive-model";
 import { PERSONAL_CLOUD_PROVIDER_IDS } from "./personal-cloud-client";
 
 export const cloudBackupText = (ko: string, en: string) => translateBilingualPair("studio.personalCloudBackup", ko, en);
@@ -35,6 +36,7 @@ export const personalCloudBackupManifestSchema = z.object({
   sourceScope: generatedVideoProjectScopeSchema, projectTitle: z.string().min(1).max(1024),
   basePackageHash: backupHashSchema,
   story: z.unknown().refine((value) => value !== undefined).nullable(), video: z.unknown().refine((value) => value !== undefined).nullable(),
+  completedColor: storyColorArchiveManifestSchema.optional(),
   assets: z.array(backupRemoteAssetSchema).min(1).max(PERSONAL_CLOUD_BACKUP_LIMITS.assets),
 }).strict();
 export type PersonalCloudBackupManifest = z.infer<typeof personalCloudBackupManifestSchema>;
@@ -43,6 +45,7 @@ export interface PersonalCloudBackupDraft {
   readonly backupId: string; readonly createdAtIso: string;
   readonly sourceScope: z.infer<typeof generatedVideoProjectScopeSchema>; readonly projectTitle: string;
   readonly basePackageHash: BackupHash; readonly story: unknown | null; readonly video: unknown | null;
+  readonly completedColor?: StoryColorArchiveManifest;
   readonly parts: readonly PersonalCloudBackupPart[];
 }
 export type PersonalCloudBackupErrorCode = "invalid" | "conflict" | "cancelled" | "unauthorized" | "provider" | "write-unverified";

@@ -1,0 +1,425 @@
+{
+  "status": "current-verified-historical-recovery",
+  "recoveredAtDate": "2026-12-09",
+  "baseCommit": "020b76099faaedb31f8acaca4853017f57afc1cf",
+  "originalBranch": "feat/storyboard-production-workflow",
+  "originalFolder": "/private/tmp/toonstudio-storyboard-production",
+  "fileCount": 80,
+  "totalBytes": 769549,
+  "sourceArchiveSha256": "8e8745ed4acd7dcee203e0d6d47885d96d46383f834ad1a8038d53fa28329414",
+  "patch": "storyboard-original-recovery.patch",
+  "patchSha256": "6e3fb24e6269b5cdb84798f57a74163049ab4a7f9fa07d9e0511b85b263a1bae",
+  "patchBytes": 571262,
+  "verification": {
+    "originalSecretlint": "passed-80-files",
+    "originalFilesUnmodified": true,
+    "restoredFileHashesMatched": 80,
+    "isolatedIndexApplyCheck": "passed",
+    "isolatedIndexReconstructionHashesMatched": 80,
+    "fileModeVerification": "not-recorded-original-byte-content-only",
+    "appliedToCurrentProduct": false
+  },
+  "note": "현재 제품 코드를 덮어쓰지 않은 역사적 원본 복구 패치다. 미커밋 원본 80개 파일을 기준 커밋 위에 바이트 단위로 복원한다. 기능 대조와 필요한 개선은 현재 인증·저장 계약에 맞춰 별도 통합한다.",
+  "files": [
+    {
+      "path": "apps/web/src/domains/creator/motion-webtoon/MotionWebtoonDeviceHandoff.test.tsx",
+      "bytes": 6096,
+      "sha256": "d7c1419c28034cd7555c3e10959435b207b64bbfacb94489e2ec17ca60802cc2"
+    },
+    {
+      "path": "apps/web/src/domains/creator/motion-webtoon/MotionWebtoonDeviceHandoff.tsx",
+      "bytes": 3099,
+      "sha256": "75535e8cbb5811f2f6f2b9b9376d638a9e565e02ce1613c599273d995bc45695"
+    },
+    {
+      "path": "apps/web/src/domains/creator/motion-webtoon/MotionWebtoonPage.tsx",
+      "bytes": 23782,
+      "sha256": "3996afed44effde7bae8c96df5937a968becf81153107c6fb5b9b6c19ba7046e"
+    },
+    {
+      "path": "apps/web/src/domains/creator/motion-webtoon/motion-webtoon-device-storage.test.ts",
+      "bytes": 8955,
+      "sha256": "6e19e9e479f2e851b3ec0bd21f507c25715ac77cc68409d2f98a667142ad9573"
+    },
+    {
+      "path": "apps/web/src/domains/creator/motion-webtoon/motion-webtoon-device-storage.ts",
+      "bytes": 12350,
+      "sha256": "159c152c0a04b67681ab444ad442c922247a1189f9fc42997b303a8783bbbcf0"
+    },
+    {
+      "path": "apps/web/src/domains/creator/motion-webtoon/use-motion-episode-autosave.ts",
+      "bytes": 4065,
+      "sha256": "6b3de77e756df19d055f823ff6cb7544d0b88c4e352bb08f31c49ab14138863a"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/PlotrCharacterConsistencySheet.tsx",
+      "bytes": 21983,
+      "sha256": "a092fea08bb031df149877bc1b5c1162cb542962bef6c4fd6bc5f4996f9571f3"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/PlotrConsistencyAssetStrip.tsx",
+      "bytes": 18043,
+      "sha256": "c0e176f0d9b6c01e755aa35b8014d87ee2f180e72f18c225e9ec84dc61079761"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/PlotrCutStripAndAssetsPane.tsx",
+      "bytes": 28450,
+      "sha256": "0bdb1579a866777512f313f0fd1ffff9d30272c9d2e7a3b3efa4212db35c6366"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/PlotrIdeaToWebtoonBar.tsx",
+      "bytes": 7350,
+      "sha256": "202f99800548d02ad7d26d0dbd546ec86131cc6fde79e48a8345f855bf867852"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/PlotrScriptHelperDrawer.tsx",
+      "bytes": 7681,
+      "sha256": "c1030f873a9c4ca23c3bc093f49768c9c6f086bf01b418023265eb742a02da1b"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.test.tsx",
+      "bytes": 9647,
+      "sha256": "b1401cb9cfed515b46dcdc7a8236a5901fe7919fb69f622307b8e47f4d2eba05"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.tsx",
+      "bytes": 32827,
+      "sha256": "86cc5ec12faaa8aa149e444c150f31b5b9256494a23549bbfa3ccc018675b141"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/PlotrTensionAndStylePanel.tsx",
+      "bytes": 5561,
+      "sha256": "930fb0a52fa24ee9e852791e1bbdffad3c41152572f777bf83785d45e7f34358"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/PlotrVisualCutPreviewCard.tsx",
+      "bytes": 19073,
+      "sha256": "257bbe3ec4623c54281f9b162b32fc6ce4bcb5e2359ee203ed17a19d701d2dd7"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryAssetImageInput.tsx",
+      "bytes": 2259,
+      "sha256": "b4e080cce478a052f215cc5d5e79e231f95cf7286c3b9063252310444bab2beb"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryAssetImportPanel.tsx",
+      "bytes": 7990,
+      "sha256": "9b690e3211ea126267aeedb524f238c422919ba6665b2204b6ca9c1553e23757"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryCutPreviewLayers.tsx",
+      "bytes": 5013,
+      "sha256": "d444810ec9e31d62cf1f29804e97f31f5385a1f3e5b5e8c64b49ac0f050ea974"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryDocumentRecoveryControl.tsx",
+      "bytes": 2394,
+      "sha256": "d1b21ec3140a24aee1b1f4db11aa8328ba75ac87a108e76b83afc0818f549b2b"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryDocumentSaveStatus.tsx",
+      "bytes": 2257,
+      "sha256": "c5c1adb892eb640619895c176513f62d394204dc9c99f8f5e18fe6eb5e0f917c"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryEditorHandoffControl.tsx",
+      "bytes": 4485,
+      "sha256": "1773d07124be6473e669aebd06d1a157e4ba8e1e5a8b7871de44e197a7e1e967"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryEditorHandoffReceiver.tsx",
+      "bytes": 7263,
+      "sha256": "3358d2aad7e4aa5f986c856ccaa583c01ed86588d162b56d0484361d7fb47b0b"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryImageExportControls.test.tsx",
+      "bytes": 4826,
+      "sha256": "5398e879035c538441d036b1350d6c80e0bfe199eefee7cf4b4f754f62a8b84a"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryImageExportControls.tsx",
+      "bytes": 8631,
+      "sha256": "481e5b3b8b04d3e18a418f18f1c8ce7359ea7dd125b6bf3beb95f1881433393b"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryImageGenerationStatus.tsx",
+      "bytes": 1972,
+      "sha256": "02ffc4b5ef139532c63b849e399b7de4ec135ab0bcd7c12c79fc1476a9776e65"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryScriptCandidatePanel.tsx",
+      "bytes": 3497,
+      "sha256": "91edb5fece276161a062ca61b4ea932bcd62123084cfbe412eb09cfc332baef6"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryStyleReferencePanel.tsx",
+      "bytes": 2580,
+      "sha256": "e0997f9e191895d224ff480330a7a1452388f0aee7795f5c3375636034028c94"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryThreeDBlockingStrip.tsx",
+      "bytes": 15922,
+      "sha256": "d68ad46c1474ab549131e8b799e32b83fda82dab441fc8a3239ece84cce63d2c"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryVisualControlCards.tsx",
+      "bytes": 15103,
+      "sha256": "221f864794b1728a41609cf6e525ca5be315e9065cdf8fb6c65dacba02f3ff7e"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/StoryVisualFormatCards.tsx",
+      "bytes": 11236,
+      "sha256": "ce3e3053a38829cdc958e05c65d648b0771fc9eec6baeca55d297a959f382f30"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/plotr-consistency-and-batch.ts",
+      "bytes": 20853,
+      "sha256": "514bc79c47aab6326c586a2845f840c2dfd5e077fefe2fd4f6d0ddfde8b81bff"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/plotr-device-store.ts",
+      "bytes": 13048,
+      "sha256": "9c60eb1d9701f3f250ae73f4acda4c4afd24e8a3405114b0c2caf922fab9b8ec"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/plotr-genre-templates.ts",
+      "bytes": 7707,
+      "sha256": "899586cec0a797d8d78fa54b72781fb47c9eb51b04cc9de421c051691f5704f1"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/plotr-script-cut-engine.ts",
+      "bytes": 20967,
+      "sha256": "0adae63008b8e78f648113349c4dc25b081ea34e8ac55c068c2ad6e73700e37d"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/plotr-story-atelier.css",
+      "bytes": 9009,
+      "sha256": "9a0ddc5d889887b0d8f6bd8d22d00a7066c40df33faa7055fc0cdbc09b20e85c"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/plotr-types.ts",
+      "bytes": 10989,
+      "sha256": "5d773cbfced0a4479ee9ea077f90adb1a7dc27937d085fd0d0136841843ca895"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/plotr-visual-canvas-export.ts",
+      "bytes": 13465,
+      "sha256": "ba4ef63a37d3cb4b76476cf41054a9efe32735674f01f0e37d94702ec92468e9"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/plotr-visual-consistency.test.tsx",
+      "bytes": 15321,
+      "sha256": "788de3dd7c5c376d9ed68904bd9eef416123958c17d59dcb6e3c99719a086e97"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-asset-image-input.ts",
+      "bytes": 1253,
+      "sha256": "e2c7cb4d55b00e6347f1cc947d3821a19143c62e5b13612698998c0a0faf28cd"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-asset-import-sources.ts",
+      "bytes": 1751,
+      "sha256": "cc384c148e92360d80f4ea5118ad8a22535ed5c4390ee87536e5fdcdc85b6d2f"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-asset-import.test.tsx",
+      "bytes": 10144,
+      "sha256": "22f2d49064b2968cb721b1d117d7841f6d41c56b7fc3b7d225c257d9b52e1cac"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-atelier-cleanroom-extensions.test.tsx",
+      "bytes": 15148,
+      "sha256": "d49d1fb0ac1ed31d828aded889baefe87fabb983a4aa895d380f69e946141153"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-atelier-presets-and-blocking.ts",
+      "bytes": 8618,
+      "sha256": "3eee722ab165b8d0554277fd73257430dd786daf6b32df34892afaf3001e54b7"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-camera-axis.test.ts",
+      "bytes": 3346,
+      "sha256": "8c0575e9c1f1b2ed10b9cb537491ced4bae0f3f1bd4a7717ef90f88757c174b2"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-camera-axis.ts",
+      "bytes": 1683,
+      "sha256": "37ec5a4c192bce659fc507b9c48bd9004f3c296d83b4db697ca4c91f4e5b3fe0"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-cut-preview.test.tsx",
+      "bytes": 7901,
+      "sha256": "c24de9bb55a58a69b80ab77e5e8293e60df68e5b656b2bd7fb59b46458fbeea5"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-cut-reconciliation.ts",
+      "bytes": 2418,
+      "sha256": "6fd8e240f6de0575a835266adfc8d5ce4d1ca325237602e238d4955a94c36be0"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-document-history.test.tsx",
+      "bytes": 11789,
+      "sha256": "e8f172cf842167e4826c5fd8317ba4ab48f32f91dd72500f2746661c03d2713f"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-document-history.ts",
+      "bytes": 3487,
+      "sha256": "fdfa6bc26fb02db7be39c317b5eb177c7d77c8ebdd7fdabb78922386435a0d14"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-document-index.ts",
+      "bytes": 2731,
+      "sha256": "4637fa53989e8462b0b372697a8ba47da5f185e5886261966b42d35603022618"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-document-storage.test.ts",
+      "bytes": 15776,
+      "sha256": "47039654621dccbaf45498eb9a56d54fc0b3b0bc6ccdc58c58a449d2a619b973"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-document-validation.ts",
+      "bytes": 7433,
+      "sha256": "22ff274b6adfba7589cc2c107c37be4c9de61402515b86176f309c1a207cb280"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-editor-handoff-copy.ts",
+      "bytes": 2927,
+      "sha256": "21d693017b343071133636110cd54e0a0ac9a365b5ee45c16afb99ed0d7f9ee7"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-editor-handoff-model.ts",
+      "bytes": 3914,
+      "sha256": "d1a50f49c45bf2396694f902c5d261e6402b96d0eae4ce8f745a74babb8c1c4a"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-editor-handoff.test.tsx",
+      "bytes": 15489,
+      "sha256": "2209014ead382ff313a6068d129c288de7854a8dc57718910185fad4b607afea"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-editor-handoff.ts",
+      "bytes": 7490,
+      "sha256": "bd092571740f585d7b52bf474eb39c5d96c967a94b54803de1dee99409840369"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-editor-page-import.ts",
+      "bytes": 5346,
+      "sha256": "eccc5b960811028153105d755a499dcc376b55adae9f6e84caeef1a6da2ba5a7"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-image-batch.test.ts",
+      "bytes": 14590,
+      "sha256": "bdac312fada4ec35971f44010592dcf305b5bd38c5d778050e92fe72f1602234"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-image-batch.ts",
+      "bytes": 12386,
+      "sha256": "d85512af87adf8bf52472574a8e114f841ea3c4a80a7ee4f52195324466964c2"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-image-export-renderer.ts",
+      "bytes": 12922,
+      "sha256": "81192ac6eebb3f312340ec814a4cd23394d31453180316d92c7508fe40e2e129"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-image-export.test.ts",
+      "bytes": 11369,
+      "sha256": "516451894c081ddc164aff6963f1a836d5f4c158ef2e55c49fb8947890432b64"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-image-export.ts",
+      "bytes": 14714,
+      "sha256": "a60e3710a9cfa00f0552dfbe024646ba2a62bde69083af04e3c25dc3d3014283"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-image-generation-i18n.ts",
+      "bytes": 6339,
+      "sha256": "acbcee92cc4bd32131e808392b5b31984db6fbdc4f6607b69d2ba1b206f24195"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-image-generation.test.ts",
+      "bytes": 9251,
+      "sha256": "c5db74825414854d298e065be3a54b76f878acc14caa8dedb22dfde5252d749e"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-image-generation.ts",
+      "bytes": 13765,
+      "sha256": "240cae47b0cd8b897ee72e4742d8f3bd173a069514e736b692f019d8828cfa43"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-image-model.ts",
+      "bytes": 4819,
+      "sha256": "8867525899b18208102aa6f1f1bfee514bb373587dcddb4850aaf6009d4e8fb6"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-image-workflow.test.tsx",
+      "bytes": 7212,
+      "sha256": "7f894f135bd8a8ead2a3deabe29c6e05790b791ee0446365037864110ed0892d"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-motion-and-layered-export.ts",
+      "bytes": 16071,
+      "sha256": "3bf4aadcdb006c9ce2c5bb7a1a73b0295537addb6741f675adb73b43c84012c5"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-motion-device-handoff.ts",
+      "bytes": 1865,
+      "sha256": "68de56fb4556cedf7eb121e71a5ba003a711ab6017703d902b9151a932edb705"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-script-assistance.test.tsx",
+      "bytes": 9166,
+      "sha256": "0c154663e93397b4fe1d1b7bcd228828d76c19ea11b0dcdae4515a7a5afef17d"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/story-script-assistance.ts",
+      "bytes": 5099,
+      "sha256": "ceb72d9d1fcea8809aa9b1c02c22eb7779bc713dd43e0c654f9864e339b89e4d"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/use-story-document-replacement.ts",
+      "bytes": 4479,
+      "sha256": "22b3de97e39d4965b08a3a699936d499f0930e38477cfe20f73a8b887073077f"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/use-story-document.ts",
+      "bytes": 6412,
+      "sha256": "60e3553a8106487245f57afaef31320432811e219dfcffba30368258a963a2c2"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/use-story-image-generation.test.tsx",
+      "bytes": 9189,
+      "sha256": "fd65e89196d0cd2f4c2e70e80006b517607b81700e5fc6482558b9e4cf064508"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/use-story-image-generation.ts",
+      "bytes": 6492,
+      "sha256": "5112d402e8ee3ad57f534e01dd3651fc971e72d2a797e4e1b20e1491566df09d"
+    },
+    {
+      "path": "apps/web/src/domains/creator/planning/plotr/use-story-script-assistance.ts",
+      "bytes": 2479,
+      "sha256": "68a5e2621bf282bbc9dad5ad8204dee01dd2391e8011e85262cb17acb662a99d"
+    },
+    {
+      "path": "apps/web/src/domains/creator/studio-router/routes/StudioEditorRoute.tsx",
+      "bytes": 6910,
+      "sha256": "8b03549fd8c632d61ef395df87ef35b57cb7db95e1767316060eff7ee7ee6796"
+    },
+    {
+      "path": "docs/engineering/storyboard-production-workflow.md",
+      "bytes": 12542,
+      "sha256": "897d0dbb8bc66692949f08b90931c37af0a17b4e23c7184e12bc4ab25d5be579"
+    },
+    {
+      "path": "scripts/storyboard-browser-layout.mjs",
+      "bytes": 14597,
+      "sha256": "8ba93b2928410b0c515e12a4cffac91745e0904a439c6168ecba4e2f7ad1e88c"
+    },
+    {
+      "path": "scripts/storyboard-image-workflow-browser.mjs",
+      "bytes": 22488,
+      "sha256": "3af8c762efffed581b1b76042e8352cfe52cdfda7a74b6a347273f8936f63d1b"
+    }
+  ]
+}

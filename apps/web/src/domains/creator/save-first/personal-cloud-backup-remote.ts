@@ -1,5 +1,5 @@
 import type { PersonalCloudAccessToken, PersonalCloudProviderId } from "./personal-cloud-client";
-import { projectFolderName, uploadPersonalCloudProjectPackage } from "./personal-cloud-upload";
+import { PersonalCloudUploadError, projectFolderName, uploadPersonalCloudProjectPackage } from "./personal-cloud-upload";
 import {
   PERSONAL_CLOUD_BACKUP_LIMITS, PERSONAL_CLOUD_BACKUP_SUFFIX, PersonalCloudBackupError, assertCloudBackupActive,
   backupRemoteFileSchema, cloudBackupText as t, invalidCloudBackup, type BackupRemoteFile,
@@ -56,6 +56,25 @@ function assertBackupUploadTarget(provider: PersonalCloudProviderId, input: Para
   const headers = new Headers(init?.headers ?? (typeof input === "string" || input instanceof URL ? undefined : input.headers));
   if (target.protocol !== "https:" || target.username || target.password || target.port || target.hash || (!api && !session)
     || (!api && headers.has("Authorization"))) throw invalidCloudBackup("백업 업로드 요청 대상 또는 인증 범위 / backup upload target or credential scope");
+}
+
+function googleResumeReply(response: Response, sentHeaders: Headers): Response {
+  const sent = /^bytes (\d+)-(\d+)\/(\d+)$/u.exec(sentHeaders.get("Content-Range") ?? "");
+  const start = Number(sent?.[1]); const end = Number(sent?.[2]); const total = Number(sent?.[3]);
+  const fail = () => new PersonalCloudBackupError("write-unverified", t(
+    "Drive 중간 업로드 응답의 Range·상태 헤더를 확인하지 못했어요. 완료로 표시하지 않았어요. 연결 권한을 확인하고 다시 시도해 주세요.",
+    "The Drive upload Range or status header could not be verified. The backup was not marked complete. Check the connection permissions and retry.",
+  ));
+  if (!sent || ![start, end, total].every(Number.isSafeInteger) || start < 0 || start > end || end >= total) throw fail();
+  const override = response.headers.get("X-HTTP-Status-Code-Override");
+  if (override === "308") {
+    const received = /^bytes=0-(\d+)$/u.exec(response.headers.get("Range") ?? ""); const receivedEnd = Number(received?.[1]);
+    if (response.status !== 200 || !received || !Number.isSafeInteger(receivedEnd) || receivedEnd < start || receivedEnd > end || receivedEnd >= total - 1) throw fail();
+    // 네트워크 redirect가 아니다. 검증한 누적 수신 범위를 기존 uploader의 재개 응답으로 변환한다.
+    return new Response(null, { status: 308, headers: { Range: `bytes=0-${receivedEnd}` } });
+  }
+  if (override !== null || response.status === 308 || (response.ok && (end !== total - 1 || ![200, 201].includes(response.status)))) throw fail();
+  return response;
 }
 
 export async function createPersonalCloudBackupRemote(provider: PersonalCloudProviderId, credential: PersonalCloudAccessToken, options: RemoteOptions = {}): Promise<PersonalCloudBackupRemote> {
@@ -240,8 +259,22 @@ export async function createPersonalCloudBackupRemote(provider: PersonalCloudPro
     const uploaded = await uploadPersonalCloudProjectPackage(provider, { projectId, result: { blob, fileName: name }, binding: null, credential,
       signal, fetchImpl: async (url, init) => {
         active(); assertBackupUploadTarget(provider, url, init);
-        const response = await fetcher(url, { ...init, credentials: "omit", redirect: "error", referrerPolicy: "no-referrer" }); active(); return response;
-      } });
+        const headers = new Headers(init?.headers); const googleChunk = provider === "google-drive" && init?.method === "PUT";
+        // Google 공식 API client의 재개 규약. HTTP 308 대신 200+override를 받아 redirect:error를 유지한다.
+        // https://chromium.googlesource.com/external/github.com/google/google-api-go-client/+/refs/tags/v0.191.0/internal/gensupport/resumable.go
+        if (googleChunk) headers.set("X-GUploader-No-308", "yes");
+        const response = await fetcher(url, { ...init, headers, credentials: "omit", redirect: "error", referrerPolicy: "no-referrer" }); active();
+        if (!googleChunk) return response;
+        const result = googleResumeReply(response, headers);
+        // 정상 중간 응답을 cancel하면 Chromium이 업로드를 ERR_ABORTED로 기록한다. 작은 본문만 끝까지 읽는다.
+        if (result !== response && response.body) { await boundedBlob(response, 64 * 1024); active(); }
+        return result;
+      } }).catch((cause: unknown) => {
+      active();
+      // 공통 uploader가 감싼 백업 검증 오류는 원래의 가시적 안내를 보존한다.
+      if (cause instanceof PersonalCloudUploadError && cause.cause instanceof PersonalCloudBackupError) throw cause.cause;
+      throw cause;
+    });
     active(); const confirmed = await metadata(uploaded.remoteId);
     if (confirmed.name !== name || confirmed.bytes !== blob.size || !uploaded.remoteVersion || confirmed.version !== uploaded.remoteVersion) throw new PersonalCloudBackupError("write-unverified", t("업로드 결과를 다시 확인하지 못했어요. 완료된 백업으로 표시하지 않았어요.", "The upload could not be verified. It was not marked as a completed backup."));
     return confirmed;

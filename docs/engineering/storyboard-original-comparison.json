@@ -1,0 +1,1402 @@
+{
+  "schemaVersion": 1,
+  "kind": "read-only-original-current-functional-audit",
+  "originalHead": "020b76099faaedb31f8acaca4853017f57afc1cf",
+  "currentHead": "bf145f0de209715a41346cd36deefa08687793cc",
+  "originalFilesVerified": 80,
+  "scope": "80 original paths mapped; grouped source/consumer/test-contract review. No heavy commands, paid calls, primary/original writes, or new PASS claims.",
+  "findings": [
+    {
+      "id": "R1",
+      "classification": "data-association-regression",
+      "files": [
+        "story-cut-reconciliation.ts",
+        "plotr-script-cut-engine.ts"
+      ],
+      "summary": "번호 없는 컷의 순번 ID를 내용 정체성으로 사용하여 앞 삽입/삭제 뒤 원본 이미지·참조를 다른 컷에 붙일 수 있음. 원문 수정 시 기존 수동 대사/구도 보존도 해제됨.",
+      "implementation": "유일 명시 번호 또는 유일한 원문/안정 내용으로 매칭. 모호함은 자동 연결 금지, unmatched ID 충돌 회피, parser 기반과 사용자 수정 구별. 백업·복원함 계약 유지.",
+      "status": "authorized-proposal-pending"
+    },
+    {
+      "id": "R2",
+      "classification": "visible-handoff-regression",
+      "files": [
+        "story-editor-page-import.ts",
+        "story-native-editor-pages.ts"
+      ],
+      "summary": "2D 새 페이지 인계에서 컷 테두리 frame과 SFX text가 사라져 제작 메모에만 남음.",
+      "implementation": "기존 document authority append 경로 안에 편집 가능한 frame/text 요소만 추가. 원본/대사/Undo/중복 방지/권한 유지.",
+      "status": "authorized-proposal-pending"
+    },
+    {
+      "id": "R3",
+      "classification": "asset-identity-regression",
+      "files": [
+        "plotr-consistency-and-batch.ts",
+        "story-project-assets.ts"
+      ],
+      "summary": "실제 다른 작품 소재 병합의 NFKC·공백 축약·case 정규화가 빠져 동일 소재를 중복 추가함.",
+      "implementation": "category+정규화 이름으로 매칭, 기존 ID/이미지/수동 메모 보호, 새 소재 UUID 유지.",
+      "status": "authorized-proposal-pending"
+    },
+    {
+      "id": "R4",
+      "classification": "legacy-export-entry-regression",
+      "files": [
+        "PlotrCharacterConsistencySheet.tsx",
+        "plotr-visual-canvas-export.ts"
+      ],
+      "summary": "바이블 패널 PNG 버튼이 전체컷 실제 생성 이미지 출력 대신 첫 4컷의 도형 구도를 그리는 구형 renderer로 되돌아감. 별도 전체 이미지 출력기는 현재 정상 존재.",
+      "implementation": "검증된 현재 downloadStoryImages 또는 exportStoryImages 경로를 재사용하며 전체컷·취소·오류 상태 표시. 구도 전용 old helper는 실제 생성 이미지 출력으로 오인되지 않게 보호.",
+      "status": "authorized-proposal-pending"
+    },
+    {
+      "id": "R5",
+      "classification": "script-input-and-copy-regression",
+      "files": [
+        "PlotrScriptHelperDrawer.tsx",
+        "story-script-assistance.ts"
+      ],
+      "summary": "장르·대상 독자·단편/연재 범위 입력이 빠지고 분량 표시는 5/6컷인데 실제 요청은 8/16컷.",
+      "implementation": "기존 helper fields 입력 재연결, 실제 4/8/16 요청과 UI 일치, 진행 상태 명시.",
+      "status": "authorized-proposal-pending"
+    },
+    {
+      "id": "R6",
+      "classification": "camera-geometry-inconsistency",
+      "files": [
+        "story-atelier-presets-and-blocking.ts",
+        "story-camera-axis.ts"
+      ],
+      "summary": "인라인 derive는 이전 컷 없이 cross 음수만으로 경고하며 방위각 부호를 섞어 같은 반구도 좌/우가 달라짐. 현재 연속컷 audit 기하는 이미 별도로 정상 경로.",
+      "implementation": "공통 배우 축 부호 거리와 반구 비교 재사용. 첫 컷/축 위/겹친 배우 무경고, 같은 반구/반대 반구 회귀.",
+      "status": "authorized-proposal-pending"
+    },
+    {
+      "id": "R7",
+      "classification": "result-description-regression",
+      "files": [
+        "PlotrIdeaToWebtoonBar.tsx",
+        "StoryVisualFormatCards.tsx"
+      ],
+      "summary": "실제 AI 대본 후보 버튼이 즉시 비주얼 생성으로 표시되고 제작지시서 JSON이 분리 레이어 결과처럼 불림.",
+      "implementation": "AI 대본 초안→검토/적용→컷 생성 단계와 제작지시서 JSON을 정확하게 표시. 실제 PSD 생성 경로는 기존 출력기 사용.",
+      "status": "authorized-proposal-pending"
+    }
+  ],
+  "files": [
+    {
+      "originalPath": "apps/web/src/domains/creator/motion-webtoon/MotionWebtoonDeviceHandoff.test.tsx",
+      "originalSha256": "d7c1419c28034cd7555c3e10959435b207b64bbfacb94489e2ec17ca60802cc2",
+      "originalBytes": 6096,
+      "atOriginalComparison": "missing",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/motion-webtoon/motion-episode-storage.test.tsx",
+          "sha256": "b46a217b904ca8ee91a685a3f43479b1cffe4bb25f96ad23c03e51c33afa2546"
+        },
+        {
+          "path": "scripts/motion-dialogue-browser.mjs",
+          "sha256": "20ffb6d64d850883e49df140f2227430abe9490c7d6bfc31d6b87925f6299bc1"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/motion-webtoon/MotionWebtoonDeviceHandoff.tsx",
+      "originalSha256": "75535e8cbb5811f2f6f2b9b9376d638a9e565e02ce1613c599273d995bc45695",
+      "originalBytes": 3099,
+      "atOriginalComparison": "missing",
+      "status": "renamed-or-consolidated",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/motion-webtoon/MotionDeviceEpisodeLoader.tsx",
+          "sha256": "452826bc69903dde57120e6729c73b20c95b7d7755ab6926dd4cade384bd7c92"
+        },
+        {
+          "path": "apps/web/src/domains/creator/motion-webtoon/MotionWebtoonPage.tsx",
+          "sha256": "62593d531f1827a0a2e056331faa588961962b4f747490b8ad7a19d21e2126c0"
+        }
+      ],
+      "findingIds": [],
+      "note": "대응 파일로 기능/검증을 옮김. 이름 부재만으로 누락 판정하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/motion-webtoon/MotionWebtoonPage.tsx",
+      "originalSha256": "3996afed44effde7bae8c96df5937a968becf81153107c6fb5b9b6c19ba7046e",
+      "originalBytes": 23782,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/motion-webtoon/MotionWebtoonPage.tsx",
+          "sha256": "62593d531f1827a0a2e056331faa588961962b4f747490b8ad7a19d21e2126c0"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/motion-webtoon/motion-webtoon-device-storage.test.ts",
+      "originalSha256": "6e19e9e479f2e851b3ec0bd21f507c25715ac77cc68409d2f98a667142ad9573",
+      "originalBytes": 8955,
+      "atOriginalComparison": "missing",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/motion-webtoon/motion-episode-storage.test.tsx",
+          "sha256": "b46a217b904ca8ee91a685a3f43479b1cffe4bb25f96ad23c03e51c33afa2546"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/motion-webtoon/motion-webtoon-device-storage.ts",
+      "originalSha256": "159c152c0a04b67681ab444ad442c922247a1189f9fc42997b303a8783bbbcf0",
+      "originalBytes": 12350,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/motion-webtoon/motion-webtoon-device-storage.ts",
+          "sha256": "306b5b90b59325bb89729fd476fd1f299df5cf6b9c1c3fa55b74092277b2dcc0"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/motion-webtoon/use-motion-episode-autosave.ts",
+      "originalSha256": "6b3de77e756df19d055f823ff6cb7544d0b88c4e352bb08f31c49ab14138863a",
+      "originalBytes": 4065,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/motion-webtoon/use-motion-episode-autosave.ts",
+          "sha256": "58b80fe56eb68952e1fce1e5b4b5788f1f7755a596cc1a2edca7ccf3c8964749"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/PlotrCharacterConsistencySheet.tsx",
+      "originalSha256": "a092fea08bb031df149877bc1b5c1162cb542962bef6c4fd6bc5f4996f9571f3",
+      "originalBytes": 21983,
+      "atOriginalComparison": "different",
+      "status": "confirmed-regression-proposal-authorized",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/PlotrCharacterConsistencySheet.tsx",
+          "sha256": "b3590ab714649db3ecfb547846ab0cf519d910c5f2822269366ae215cde2e482"
+        }
+      ],
+      "findingIds": [
+        "R4"
+      ],
+      "note": "확정된 제한적 접점 회귀. finding IDs 참조. 현재 authority/storage 계약 그대로 보정 예정."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/PlotrConsistencyAssetStrip.tsx",
+      "originalSha256": "c0e176f0d9b6c01e755aa35b8014d87ee2f180e72f18c225e9ec84dc61079761",
+      "originalBytes": 18043,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/PlotrConsistencyAssetStrip.tsx",
+          "sha256": "855efae28885c5e14e2274c67898e60183ef3d804f270fca00da0917e91bd1b2"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/PlotrCutStripAndAssetsPane.tsx",
+      "originalSha256": "0bdb1579a866777512f313f0fd1ffff9d30272c9d2e7a3b3efa4212db35c6366",
+      "originalBytes": 28450,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/PlotrCutStripAndAssetsPane.tsx",
+          "sha256": "f5d0e0b06a434befbbec2164fc00038715ee9caa10f22ba077d17fb1e2c1c98c"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/PlotrIdeaToWebtoonBar.tsx",
+      "originalSha256": "202f99800548d02ad7d26d0dbd546ec86131cc6fde79e48a8345f855bf867852",
+      "originalBytes": 7350,
+      "atOriginalComparison": "different",
+      "status": "confirmed-regression-proposal-authorized",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/PlotrIdeaToWebtoonBar.tsx",
+          "sha256": "9739753fcf7df86203f99e3f4bece276c2324526e63be8d69796bb93eedd8215"
+        }
+      ],
+      "findingIds": [
+        "R7"
+      ],
+      "note": "확정된 제한적 접점 회귀. finding IDs 참조. 현재 authority/storage 계약 그대로 보정 예정."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/PlotrScriptHelperDrawer.tsx",
+      "originalSha256": "c1030f873a9c4ca23c3bc093f49768c9c6f086bf01b418023265eb742a02da1b",
+      "originalBytes": 7681,
+      "atOriginalComparison": "different",
+      "status": "confirmed-regression-proposal-authorized",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/PlotrScriptHelperDrawer.tsx",
+          "sha256": "8d5ec9c680ba0a3d737835c9a75923b30bbaa447441764230a8409c2402d6009"
+        }
+      ],
+      "findingIds": [
+        "R5"
+      ],
+      "note": "확정된 제한적 접점 회귀. finding IDs 참조. 현재 authority/storage 계약 그대로 보정 예정."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.test.tsx",
+      "originalSha256": "b1401cb9cfed515b46dcdc7a8236a5901fe7919fb69f622307b8e47f4d2eba05",
+      "originalBytes": 9647,
+      "atOriginalComparison": "different",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.test.tsx",
+          "sha256": "a0567ac9ead77967a61691ef345198253d82f0a9387603068d33b42d3e601da4"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.tsx",
+      "originalSha256": "86cc5ec12faaa8aa149e444c150f31b5b9256494a23549bbfa3ccc018675b141",
+      "originalBytes": 32827,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.tsx",
+          "sha256": "3ebebffdd57fd471424ad495fb1200bb8b25cafbc10ff56a54e7e4e68473152f"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/PlotrTensionAndStylePanel.tsx",
+      "originalSha256": "930fb0a52fa24ee9e852791e1bbdffad3c41152572f777bf83785d45e7f34358",
+      "originalBytes": 5561,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/PlotrTensionAndStylePanel.tsx",
+          "sha256": "8c0f2d93dd69e4f32fe116f03b0d5d58c2bf93424b73820f54ca554894c7ccee"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/PlotrVisualCutPreviewCard.tsx",
+      "originalSha256": "257bbe3ec4623c54281f9b162b32fc6ce4bcb5e2359ee203ed17a19d701d2dd7",
+      "originalBytes": 19073,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/PlotrVisualCutPreviewCard.tsx",
+          "sha256": "37cc30e0e6fb9679f9450af19812697dea35198bbb85165b70b2c7b7f6880fa9"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryAssetImageInput.tsx",
+      "originalSha256": "b4e080cce478a052f215cc5d5e79e231f95cf7286c3b9063252310444bab2beb",
+      "originalBytes": 2259,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryAssetImageInput.tsx",
+          "sha256": "530e40427a639b9e923b6ef2cd861559ce071e559e15426b596137a3c4ee1337"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryAssetImportPanel.tsx",
+      "originalSha256": "9b690e3211ea126267aeedb524f238c422919ba6665b2204b6ca9c1553e23757",
+      "originalBytes": 7990,
+      "atOriginalComparison": "missing",
+      "status": "renamed-or-consolidated",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryProjectAssetImport.tsx",
+          "sha256": "029445ffd8517d5ea16ab960d0a23ea31ad4896bcd39f64d636d0b45bf4f00bc"
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-project-assets.ts",
+          "sha256": "8b91d187d50aeb3a816a1f72ca6a27d4c5ec9179cd27aba2b9a3f55ad101f1e9"
+        }
+      ],
+      "findingIds": [],
+      "note": "대응 파일로 기능/검증을 옮김. 이름 부재만으로 누락 판정하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryCutPreviewLayers.tsx",
+      "originalSha256": "d444810ec9e31d62cf1f29804e97f31f5385a1f3e5b5e8c64b49ac0f050ea974",
+      "originalBytes": 5013,
+      "atOriginalComparison": "missing",
+      "status": "renamed-or-consolidated",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryCutImagePreview.tsx",
+          "sha256": "c7a3adc853553df9258a63eaaba40ef2535842f68f54e4230b957e84dca4efb9"
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-image-export-renderer.ts",
+          "sha256": "1b2587717e1233ce59f2f12dcb6e073acb4d8735445b162f563b1258c43b70cc"
+        }
+      ],
+      "findingIds": [],
+      "note": "대응 파일로 기능/검증을 옮김. 이름 부재만으로 누락 판정하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryDocumentRecoveryControl.tsx",
+      "originalSha256": "d1b21ec3140a24aee1b1f4db11aa8328ba75ac87a108e76b83afc0818f549b2b",
+      "originalBytes": 2394,
+      "atOriginalComparison": "missing",
+      "status": "renamed-or-consolidated",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryDocumentSaveStatus.tsx",
+          "sha256": "edf30446a55098b850f2b70c3f0797ce8a09ab48f65e2504ba119da77abd7ca0"
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/use-story-document-replacement.ts",
+          "sha256": "cdfdeae0e5b82c258553d74fdf9ea2c025af78a7095f43ef3108808eeb19a6c2"
+        }
+      ],
+      "findingIds": [],
+      "note": "대응 파일로 기능/검증을 옮김. 이름 부재만으로 누락 판정하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryDocumentSaveStatus.tsx",
+      "originalSha256": "c5c1adb892eb640619895c176513f62d394204dc9c99f8f5e18fe6eb5e0f917c",
+      "originalBytes": 2257,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryDocumentSaveStatus.tsx",
+          "sha256": "edf30446a55098b850f2b70c3f0797ce8a09ab48f65e2504ba119da77abd7ca0"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryEditorHandoffControl.tsx",
+      "originalSha256": "1773d07124be6473e669aebd06d1a157e4ba8e1e5a8b7871de44e197a7e1e967",
+      "originalBytes": 4485,
+      "atOriginalComparison": "missing",
+      "status": "renamed-or-consolidated",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryNativeEditorHandoffControl.tsx",
+          "sha256": "ef51dc4c43b8074ff28b063d98df4e15d1c848a92399529f0dca284b18fc5ad2"
+        }
+      ],
+      "findingIds": [],
+      "note": "대응 파일로 기능/검증을 옮김. 이름 부재만으로 누락 판정하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryEditorHandoffReceiver.tsx",
+      "originalSha256": "3358d2aad7e4aa5f986c856ccaa583c01ed86588d162b56d0484361d7fb47b0b",
+      "originalBytes": 7263,
+      "atOriginalComparison": "missing",
+      "status": "renamed-or-consolidated",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryNativeEditorHandoff.tsx",
+          "sha256": "e379fbfff22c6fd0262d04a90387065b2a15bd5876f262871659737f0cb1ddf4"
+        }
+      ],
+      "findingIds": [],
+      "note": "대응 파일로 기능/검증을 옮김. 이름 부재만으로 누락 판정하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryImageExportControls.test.tsx",
+      "originalSha256": "5398e879035c538441d036b1350d6c80e0bfe199eefee7cf4b4f754f62a8b84a",
+      "originalBytes": 4826,
+      "atOriginalComparison": "different",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryImageExportControls.test.tsx",
+          "sha256": "0e04667caccea8759099621f9d4756621fe90c86e0d434a054c302d1e52f66ec"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryImageExportControls.tsx",
+      "originalSha256": "481e5b3b8b04d3e18a418f18f1c8ce7359ea7dd125b6bf3beb95f1881433393b",
+      "originalBytes": 8631,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryImageExportControls.tsx",
+          "sha256": "6042f29b87e84876a13616203ae9e4f88107a582abfc1810fba3560b84c40665"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryImageGenerationStatus.tsx",
+      "originalSha256": "02ffc4b5ef139532c63b849e399b7de4ec135ab0bcd7c12c79fc1476a9776e65",
+      "originalBytes": 1972,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryImageGenerationStatus.tsx",
+          "sha256": "cee16d4dd26d5e9d2e8cf6f73f16645a8f59dba497a9a8881944ea87f38d1e79"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryScriptCandidatePanel.tsx",
+      "originalSha256": "91edb5fece276161a062ca61b4ea932bcd62123084cfbe412eb09cfc332baef6",
+      "originalBytes": 3497,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryScriptCandidatePanel.tsx",
+          "sha256": "77cbc48d3e65fb025144309d15e71300ceac7841c4ff9845480b2456c6d38891"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryStyleReferencePanel.tsx",
+      "originalSha256": "e0997f9e191895d224ff480330a7a1452388f0aee7795f5c3375636034028c94",
+      "originalBytes": 2580,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryStyleReferencePanel.tsx",
+          "sha256": "97e12f925af9fd8e048e756794e2b6883b2763a490e33bd1133a39266fae421e"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryThreeDBlockingStrip.tsx",
+      "originalSha256": "d68ad46c1474ab549131e8b799e32b83fda82dab441fc8a3239ece84cce63d2c",
+      "originalBytes": 15922,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryThreeDBlockingStrip.tsx",
+          "sha256": "1a0940c8a81b08fe52ae7df6a21da11d2c5b31492df7bd699cc647f8866c0ae4"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryVisualControlCards.tsx",
+      "originalSha256": "221f864794b1728a41609cf6e525ca5be315e9065cdf8fb6c65dacba02f3ff7e",
+      "originalBytes": 15103,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryVisualControlCards.tsx",
+          "sha256": "7637d607323b1b2229d70a6b90e2ea8a82ff26e50b2dc1316b955a51d2a364ee"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/StoryVisualFormatCards.tsx",
+      "originalSha256": "ce3e3053a38829cdc958e05c65d648b0771fc9eec6baeca55d297a959f382f30",
+      "originalBytes": 11236,
+      "atOriginalComparison": "different",
+      "status": "confirmed-regression-proposal-authorized",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryVisualFormatCards.tsx",
+          "sha256": "c0032e0ebee7b11598f34301fc7ac02aea09210efcdb4220336be0b8f2f5c353"
+        }
+      ],
+      "findingIds": [
+        "R7"
+      ],
+      "note": "확정된 제한적 접점 회귀. finding IDs 참조. 현재 authority/storage 계약 그대로 보정 예정."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/plotr-consistency-and-batch.ts",
+      "originalSha256": "514bc79c47aab6326c586a2845f840c2dfd5e077fefe2fd4f6d0ddfde8b81bff",
+      "originalBytes": 20853,
+      "atOriginalComparison": "different",
+      "status": "confirmed-regression-proposal-authorized",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/plotr-consistency-and-batch.ts",
+          "sha256": "b80f337a882a2457771a2c80a7280902f45ac26852f380ee7f1b5f4544d8f382"
+        }
+      ],
+      "findingIds": [
+        "R3"
+      ],
+      "note": "확정된 제한적 접점 회귀. finding IDs 참조. 현재 authority/storage 계약 그대로 보정 예정."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/plotr-device-store.ts",
+      "originalSha256": "9c60eb1d9701f3f250ae73f4acda4c4afd24e8a3405114b0c2caf922fab9b8ec",
+      "originalBytes": 13048,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/plotr-device-store.ts",
+          "sha256": "0ffe5cae0b0af0c5304cc69bed59b7d2f316200591739fa6ac6faef014292a9c"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/plotr-genre-templates.ts",
+      "originalSha256": "899586cec0a797d8d78fa54b72781fb47c9eb51b04cc9de421c051691f5704f1",
+      "originalBytes": 7707,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/plotr-genre-templates.ts",
+          "sha256": "cd7aa3af112d6a51c6d406fedecf6407c617df3d448330ed8579d5fb41eb74a3"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/plotr-script-cut-engine.ts",
+      "originalSha256": "0adae63008b8e78f648113349c4dc25b081ea34e8ac55c068c2ad6e73700e37d",
+      "originalBytes": 20967,
+      "atOriginalComparison": "different",
+      "status": "confirmed-regression-proposal-authorized",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/plotr-script-cut-engine.ts",
+          "sha256": "929c8c36881c86247121370df2442d0fad396d1b74178435d84c5e1b6037e55c"
+        }
+      ],
+      "findingIds": [
+        "R1"
+      ],
+      "note": "확정된 제한적 접점 회귀. finding IDs 참조. 현재 authority/storage 계약 그대로 보정 예정."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/plotr-story-atelier.css",
+      "originalSha256": "9a0ddc5d889887b0d8f6bd8d22d00a7066c40df33faa7055fc0cdbc09b20e85c",
+      "originalBytes": 9009,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/plotr-story-atelier.css",
+          "sha256": "cc8acde718c07bccd3edbf1fbc153a04005d7f1b14775ee37a987c4c82d9923c"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/plotr-types.ts",
+      "originalSha256": "5d773cbfced0a4479ee9ea077f90adb1a7dc27937d085fd0d0136841843ca895",
+      "originalBytes": 10989,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/plotr-types.ts",
+          "sha256": "2fb7e79af8649432db59b03ccb9ecbe4ea94deb59811e3520b141fe924d50983"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/plotr-visual-canvas-export.ts",
+      "originalSha256": "ba4ef63a37d3cb4b76476cf41054a9efe32735674f01f0e37d94702ec92468e9",
+      "originalBytes": 13465,
+      "atOriginalComparison": "different",
+      "status": "confirmed-regression-proposal-authorized",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/plotr-visual-canvas-export.ts",
+          "sha256": "82939d6e47316c4acef68fea9a00302706890491df649bb5cea5bebb066175ca"
+        }
+      ],
+      "findingIds": [
+        "R4"
+      ],
+      "note": "확정된 제한적 접점 회귀. finding IDs 참조. 현재 authority/storage 계약 그대로 보정 예정."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/plotr-visual-consistency.test.tsx",
+      "originalSha256": "788de3dd7c5c376d9ed68904bd9eef416123958c17d59dcb6e3c99719a086e97",
+      "originalBytes": 15321,
+      "atOriginalComparison": "different",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/plotr-visual-consistency.test.tsx",
+          "sha256": "516d249a533751bec64f3049c2fd3a0c00dc47866e610ebfa30d756e2bf1cb98"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-asset-image-input.ts",
+      "originalSha256": "e2c7cb4d55b00e6347f1cc947d3821a19143c62e5b13612698998c0a0faf28cd",
+      "originalBytes": 1253,
+      "atOriginalComparison": "missing",
+      "status": "renamed-or-consolidated",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-image-raster.ts",
+          "sha256": "924f63cd0f9c65aa3ee629b2b0aea35516f3bff2b3802994e23c4092730b5aa6"
+        }
+      ],
+      "findingIds": [],
+      "note": "대응 파일로 기능/검증을 옮김. 이름 부재만으로 누락 판정하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-asset-import-sources.ts",
+      "originalSha256": "cc384c148e92360d80f4ea5118ad8a22535ed5c4390ee87536e5fdcdc85b6d2f",
+      "originalBytes": 1751,
+      "atOriginalComparison": "missing",
+      "status": "discovery-policy-narrowed",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryProjectAssetImport.tsx",
+          "sha256": "029445ffd8517d5ea16ab960d0a23ea31ad4896bcd39f64d636d0b45bf4f00bc"
+        },
+        {
+          "path": "apps/web/src/domains/creator/studio-project-library-reader.ts",
+          "sha256": "765e38d967af2df9f95a99e7a6efab0e27f2a9000dd39e92982b1d0de6885127"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 실제 프로젝트 library의 active 목록 사용. 구형 session-only/미등록 문서 인덱스 탐색은 재도입하지 않음. 정상 등록 작품 가져오기는 존재하며 orphan 복구 UI는 동등 기능으로 주장하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-asset-import.test.tsx",
+      "originalSha256": "22f2d49064b2968cb721b1d117d7841f6d41c56b7fc3b7d225c257d9b52e1cac",
+      "originalBytes": 10144,
+      "atOriginalComparison": "missing",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryProjectAssetImport.test.tsx",
+          "sha256": "cf192bd9db2202eb2a89e29e31463a954a286333b9713e4a4cb6e2df45aed2de"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-atelier-cleanroom-extensions.test.tsx",
+      "originalSha256": "d49d1fb0ac1ed31d828aded889baefe87fabb983a4aa895d380f69e946141153",
+      "originalBytes": 15148,
+      "atOriginalComparison": "different",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-atelier-cleanroom-extensions.test.tsx",
+          "sha256": "d9553cef058bb983917fb783ff79823d761b51d9120b05b8b91c5183227c68d4"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-atelier-presets-and-blocking.ts",
+      "originalSha256": "3eee722ab165b8d0554277fd73257430dd786daf6b32df34892afaf3001e54b7",
+      "originalBytes": 8618,
+      "atOriginalComparison": "different",
+      "status": "confirmed-regression-proposal-authorized",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-atelier-presets-and-blocking.ts",
+          "sha256": "9887ea424dbffd55c185295cbc8e3d844fa54cc32dc5fec2334ff992142540d6"
+        }
+      ],
+      "findingIds": [
+        "R6"
+      ],
+      "note": "확정된 제한적 접점 회귀. finding IDs 참조. 현재 authority/storage 계약 그대로 보정 예정."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-camera-axis.test.ts",
+      "originalSha256": "8c0575e9c1f1b2ed10b9cb537491ced4bae0f3f1bd4a7717ef90f88757c174b2",
+      "originalBytes": 3346,
+      "atOriginalComparison": "missing",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-script-production.test.ts",
+          "sha256": "655152d9908f79bdd90ba42fcde7ff0b6d95945eaa06d8380bc8d4796f18cbd1"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-camera-axis.ts",
+      "originalSha256": "37ec5a4c192bce659fc507b9c48bd9004f3c296d83b4db697ca4c91f4e5b3fe0",
+      "originalBytes": 1683,
+      "atOriginalComparison": "different",
+      "status": "confirmed-regression-proposal-authorized",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-camera-axis.ts",
+          "sha256": "4b8459572def3063b9e78f2636752edeb467fe45fed427249cf9f4d082a7a7ef"
+        }
+      ],
+      "findingIds": [
+        "R6"
+      ],
+      "note": "확정된 제한적 접점 회귀. finding IDs 참조. 현재 authority/storage 계약 그대로 보정 예정."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-cut-preview.test.tsx",
+      "originalSha256": "c24de9bb55a58a69b80ab77e5e8293e60df68e5b656b2bd7fb59b46458fbeea5",
+      "originalBytes": 7901,
+      "atOriginalComparison": "missing",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-image-rendering.test.ts",
+          "sha256": "18497df7961ae301ddf35e2901776dfb7d4fc967f40c80745295179fabac11e7"
+        },
+        {
+          "path": "scripts/story-image-export-browser.mjs",
+          "sha256": "63e3489de156c4e02111d70a2822d871f26f9c0ca8764d0a601d5bdf62872bb8"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-cut-reconciliation.ts",
+      "originalSha256": "6fd8e240f6de0575a835266adfc8d5ce4d1ca325237602e238d4955a94c36be0",
+      "originalBytes": 2418,
+      "atOriginalComparison": "different",
+      "status": "confirmed-regression-proposal-authorized",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-cut-reconciliation.ts",
+          "sha256": "e429ac52ade5aa13b83b80bbffa1cd2e8c89128c8e4915c026559b77edb5f41c"
+        }
+      ],
+      "findingIds": [
+        "R1"
+      ],
+      "note": "확정된 제한적 접점 회귀. finding IDs 참조. 현재 authority/storage 계약 그대로 보정 예정."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-document-history.test.tsx",
+      "originalSha256": "e8f172cf842167e4826c5fd8317ba4ab48f32f91dd72500f2746661c03d2713f",
+      "originalBytes": 11789,
+      "atOriginalComparison": "missing",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-document-storage.test.ts",
+          "sha256": "6407397449436bf20a097eac0e115701bebef147ffc3d9ac55cc7af78ac4855f"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-document-history.ts",
+      "originalSha256": "fdfa6bc26fb02db7be39c317b5eb177c7d77c8ebdd7fdabb78922386435a0d14",
+      "originalBytes": 3487,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-document-history.ts",
+          "sha256": "265886083d7f4714824c09cd6ab580d4875567f16bdf3666bbc970f3cad11e12"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-document-index.ts",
+      "originalSha256": "4637fa53989e8462b0b372697a8ba47da5f185e5886261966b42d35603022618",
+      "originalBytes": 2731,
+      "atOriginalComparison": "missing",
+      "status": "discovery-policy-narrowed",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryProjectAssetImport.tsx",
+          "sha256": "029445ffd8517d5ea16ab960d0a23ea31ad4896bcd39f64d636d0b45bf4f00bc"
+        },
+        {
+          "path": "apps/web/src/domains/creator/studio-project-library-reader.ts",
+          "sha256": "765e38d967af2df9f95a99e7a6efab0e27f2a9000dd39e92982b1d0de6885127"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 실제 프로젝트 library의 active 목록 사용. 구형 session-only/미등록 문서 인덱스 탐색은 재도입하지 않음. 정상 등록 작품 가져오기는 존재하며 orphan 복구 UI는 동등 기능으로 주장하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-document-storage.test.ts",
+      "originalSha256": "47039654621dccbaf45498eb9a56d54fc0b3b0bc6ccdc58c58a449d2a619b973",
+      "originalBytes": 15776,
+      "atOriginalComparison": "different",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-document-storage.test.ts",
+          "sha256": "6407397449436bf20a097eac0e115701bebef147ffc3d9ac55cc7af78ac4855f"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-document-validation.ts",
+      "originalSha256": "22ff274b6adfba7589cc2c107c37be4c9de61402515b86176f309c1a207cb280",
+      "originalBytes": 7433,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-document-validation.ts",
+          "sha256": "293931c69df75d6b9cf670264f492ebb66de6779ae60cf462866ab834dde4ef0"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-editor-handoff-copy.ts",
+      "originalSha256": "21d693017b343071133636110cd54e0a0ac9a365b5ee45c16afb99ed0d7f9ee7",
+      "originalBytes": 2927,
+      "atOriginalComparison": "missing",
+      "status": "renamed-or-consolidated",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryNativeEditorHandoff.tsx",
+          "sha256": "e379fbfff22c6fd0262d04a90387065b2a15bd5876f262871659737f0cb1ddf4"
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryNativeEditorHandoffControl.tsx",
+          "sha256": "ef51dc4c43b8074ff28b063d98df4e15d1c848a92399529f0dca284b18fc5ad2"
+        }
+      ],
+      "findingIds": [],
+      "note": "대응 파일로 기능/검증을 옮김. 이름 부재만으로 누락 판정하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-editor-handoff-model.ts",
+      "originalSha256": "d1a50f49c45bf2396694f902c5d261e6402b96d0eae4ce8f745a74babb8c1c4a",
+      "originalBytes": 3914,
+      "atOriginalComparison": "missing",
+      "status": "renamed-or-consolidated",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-native-editor-handoff.ts",
+          "sha256": "7cb89524e11aee52f7aea01b62afacaa2d594d153be781b9c522ed8e0cf4d85b"
+        }
+      ],
+      "findingIds": [],
+      "note": "대응 파일로 기능/검증을 옮김. 이름 부재만으로 누락 판정하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-editor-handoff.test.tsx",
+      "originalSha256": "2209014ead382ff313a6068d129c288de7854a8dc57718910185fad4b607afea",
+      "originalBytes": 15489,
+      "atOriginalComparison": "missing",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-native-editor-handoff.test.ts",
+          "sha256": "e01dbc8e2ed0704fef5060c039ef29b032ccf4bf550bedc3ad209441fcd7c060"
+        },
+        {
+          "path": "scripts/story-workbench-browser.mjs",
+          "sha256": "75fda7b70b4b727aa17bcb66392639b154777d380dca2ec052e690e2cc40c9a5"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-editor-handoff.ts",
+      "originalSha256": "bd092571740f585d7b52bf474eb39c5d96c967a94b54803de1dee99409840369",
+      "originalBytes": 7490,
+      "atOriginalComparison": "missing",
+      "status": "renamed-or-consolidated",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-native-editor-handoff.ts",
+          "sha256": "7cb89524e11aee52f7aea01b62afacaa2d594d153be781b9c522ed8e0cf4d85b"
+        }
+      ],
+      "findingIds": [],
+      "note": "대응 파일로 기능/검증을 옮김. 이름 부재만으로 누락 판정하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-editor-page-import.ts",
+      "originalSha256": "eccc5b960811028153105d755a499dcc376b55adae9f6e84caeef1a6da2ba5a7",
+      "originalBytes": 5346,
+      "atOriginalComparison": "missing",
+      "status": "confirmed-regression-proposal-authorized",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-native-editor-pages.ts",
+          "sha256": "59a9b900e384447e7c5f865889a7484b5bc32e5288b16da86112426c51c3c31f"
+        }
+      ],
+      "findingIds": [
+        "R2"
+      ],
+      "note": "확정된 제한적 접점 회귀. finding IDs 참조. 현재 authority/storage 계약 그대로 보정 예정."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-image-batch.test.ts",
+      "originalSha256": "bdac312fada4ec35971f44010592dcf305b5bd38c5d778050e92fe72f1602234",
+      "originalBytes": 14590,
+      "atOriginalComparison": "missing",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/use-story-image-generation.test.tsx",
+          "sha256": "355a6cc937e142d9ffc046f06327831fcb9f13d8a30e0bd615606ba95b5f6883"
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-image-provider.test.ts",
+          "sha256": "dc9eb9547b1298ba44f05312be68765fbb612a8a2700e250df38a8b95601ae20"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-image-batch.ts",
+      "originalSha256": "d85512af87adf8bf52472574a8e114f841ea3c4a80a7ee4f52195324466964c2",
+      "originalBytes": 12386,
+      "atOriginalComparison": "missing",
+      "status": "renamed-or-consolidated",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/use-story-image-generation.ts",
+          "sha256": "eda194d675676e792c4a6e800e471f3d0fb96326c7bc1563afdeb64b2f27387a"
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-image-provider.ts",
+          "sha256": "5df9776d812c1c66d958f5742b51ee9c026cb6780c1ca4dada5677b78fe8e2a1"
+        }
+      ],
+      "findingIds": [],
+      "note": "대응 파일로 기능/검증을 옮김. 이름 부재만으로 누락 판정하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-image-export-renderer.ts",
+      "originalSha256": "81192ac6eebb3f312340ec814a4cd23394d31453180316d92c7508fe40e2e129",
+      "originalBytes": 12922,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-image-export-renderer.ts",
+          "sha256": "1b2587717e1233ce59f2f12dcb6e073acb4d8735445b162f563b1258c43b70cc"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-image-export.test.ts",
+      "originalSha256": "516451894c081ddc164aff6963f1a836d5f4c158ef2e55c49fb8947890432b64",
+      "originalBytes": 11369,
+      "atOriginalComparison": "different",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-image-export.test.ts",
+          "sha256": "9ccc5557287fd4ae9fc3c2147338ff2f38d9ac53d10583da2ab2ec952a93b8f4"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-image-export.ts",
+      "originalSha256": "a60e3710a9cfa00f0552dfbe024646ba2a62bde69083af04e3c25dc3d3014283",
+      "originalBytes": 14714,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-image-export.ts",
+          "sha256": "5c1b6aeb63bf29bcfcffb82a97c06ab9d3991a9331c1a907e3cf26facddfea48"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-image-generation-i18n.ts",
+      "originalSha256": "acbcee92cc4bd32131e808392b5b31984db6fbdc4f6607b69d2ba1b206f24195",
+      "originalBytes": 6339,
+      "atOriginalComparison": "missing",
+      "status": "renamed-or-consolidated",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-image-copy.ts",
+          "sha256": "c5358bfaff1f7bda76f70a7f2158a68163c4c3c4b187a8da333a927eba09048b"
+        }
+      ],
+      "findingIds": [],
+      "note": "대응 파일로 기능/검증을 옮김. 이름 부재만으로 누락 판정하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-image-generation.test.ts",
+      "originalSha256": "c5db74825414854d298e065be3a54b76f878acc14caa8dedb22dfde5252d749e",
+      "originalBytes": 9251,
+      "atOriginalComparison": "different",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-image-generation.test.ts",
+          "sha256": "47b3f8bbca7ad4404582713ee85d2438cfb0618605e95612e7a853bbd46f7338"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-image-generation.ts",
+      "originalSha256": "240cae47b0cd8b897ee72e4742d8f3bd173a069514e736b692f019d8828cfa43",
+      "originalBytes": 13765,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-image-generation.ts",
+          "sha256": "e3d12dfa9027e8fab5bd1a546d74599fe3ca56b5d6525d5a65cc0b1fc64952a3"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-image-model.ts",
+      "originalSha256": "8867525899b18208102aa6f1f1bfee514bb373587dcddb4850aaf6009d4e8fb6",
+      "originalBytes": 4819,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-image-model.ts",
+          "sha256": "eb432c0997125ffd534dbb95c34e907f99ade0bce9738857496946486d36d946"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-image-workflow.test.tsx",
+      "originalSha256": "7f894f135bd8a8ead2a3deabe29c6e05790b791ee0446365037864110ed0892d",
+      "originalBytes": 7212,
+      "atOriginalComparison": "missing",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.test.tsx",
+          "sha256": "a0567ac9ead77967a61691ef345198253d82f0a9387603068d33b42d3e601da4"
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/use-story-image-generation.test.tsx",
+          "sha256": "355a6cc937e142d9ffc046f06327831fcb9f13d8a30e0bd615606ba95b5f6883"
+        },
+        {
+          "path": "scripts/story-image-generation-browser.mjs",
+          "sha256": "b76d99a2cedc6f664b622f3690b181ebfdc3d18f0aeafe7a9a7af6eca1ebc5f2"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-motion-and-layered-export.ts",
+      "originalSha256": "3bf4aadcdb006c9ce2c5bb7a1a73b0295537addb6741f675adb73b43c84012c5",
+      "originalBytes": 16071,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-motion-and-layered-export.ts",
+          "sha256": "9d6259ebec2fbabdea67ebd670c2d60b0b2accd06e3ee8ed45c12d133bc094e9"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-motion-device-handoff.ts",
+      "originalSha256": "68de56fb4556cedf7eb121e71a5ba003a711ab6017703d902b9151a932edb705",
+      "originalBytes": 1865,
+      "atOriginalComparison": "missing",
+      "status": "renamed-or-consolidated",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-motion-and-layered-export.ts",
+          "sha256": "9d6259ebec2fbabdea67ebd670c2d60b0b2accd06e3ee8ed45c12d133bc094e9"
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-motion-preview-raster.ts",
+          "sha256": "1c64b6b28b55c0a1f99132570d1162a163ca68da46c56b0a386aab80dfff7988"
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/use-story-motion-handoff.ts",
+          "sha256": "ddbd3fd57ac167f0186cdbb9670b709089979515802fe3e31c2e6924bab33003"
+        }
+      ],
+      "findingIds": [],
+      "note": "대응 파일로 기능/검증을 옮김. 이름 부재만으로 누락 판정하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-script-assistance.test.tsx",
+      "originalSha256": "0c154663e93397b4fe1d1b7bcd228828d76c19ea11b0dcdae4515a7a5afef17d",
+      "originalBytes": 9166,
+      "atOriginalComparison": "missing",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-script-production.test.ts",
+          "sha256": "655152d9908f79bdd90ba42fcde7ff0b6d95945eaa06d8380bc8d4796f18cbd1"
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.test.tsx",
+          "sha256": "a0567ac9ead77967a61691ef345198253d82f0a9387603068d33b42d3e601da4"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/story-script-assistance.ts",
+      "originalSha256": "ceb72d9d1fcea8809aa9b1c02c22eb7779bc713dd43e0c654f9864e339b89e4d",
+      "originalBytes": 5099,
+      "atOriginalComparison": "different",
+      "status": "confirmed-regression-proposal-authorized",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-script-assistance.ts",
+          "sha256": "6eb811078d2fb11dc3dd2d205896c319b86c924c1387a4df5b6403152756c0e8"
+        }
+      ],
+      "findingIds": [
+        "R5"
+      ],
+      "note": "확정된 제한적 접점 회귀. finding IDs 참조. 현재 authority/storage 계약 그대로 보정 예정."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/use-story-document-replacement.ts",
+      "originalSha256": "22b3de97e39d4965b08a3a699936d499f0930e38477cfe20f73a8b887073077f",
+      "originalBytes": 4479,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/use-story-document-replacement.ts",
+          "sha256": "cdfdeae0e5b82c258553d74fdf9ea2c025af78a7095f43ef3108808eeb19a6c2"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/use-story-document.ts",
+      "originalSha256": "60e3553a8106487245f57afaef31320432811e219dfcffba30368258a963a2c2",
+      "originalBytes": 6412,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/use-story-document.ts",
+          "sha256": "b45675cf2a027a21e354caf07b9e90074af89379d9776f2354c0a0e2fb37eeea"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/use-story-image-generation.test.tsx",
+      "originalSha256": "fd65e89196d0cd2f4c2e70e80006b517607b81700e5fc6482558b9e4cf064508",
+      "originalBytes": 9189,
+      "atOriginalComparison": "different",
+      "status": "test-counterpart-read-only",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/use-story-image-generation.test.tsx",
+          "sha256": "355a6cc937e142d9ffc046f06327831fcb9f13d8a30e0bd615606ba95b5f6883"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 대응 테스트의 의미/소스를 대조했으며 이번 audit에서 재실행하지 않음. 과거 PASS를 전이하지 않음."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/use-story-image-generation.ts",
+      "originalSha256": "5112d402e8ee3ad57f534e01dd3651fc971e72d2a797e4e1b20e1491566df09d",
+      "originalBytes": 6492,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/use-story-image-generation.ts",
+          "sha256": "eda194d675676e792c4a6e800e471f3d0fb96326c7bc1563afdeb64b2f27387a"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/planning/plotr/use-story-script-assistance.ts",
+      "originalSha256": "68a5e2621bf282bbc9dad5ad8204dee01dd2391e8011e85262cb17acb662a99d",
+      "originalBytes": 2479,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/use-story-script-assistance.ts",
+          "sha256": "e92c5b1f8121ed116f143f0ac681f6604004feff7708264aeb2e39f00c267cc5"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "apps/web/src/domains/creator/studio-router/routes/StudioEditorRoute.tsx",
+      "originalSha256": "8b03549fd8c632d61ef395df87ef35b57cb7db95e1767316060eff7ee7ee6796",
+      "originalBytes": 6910,
+      "atOriginalComparison": "different",
+      "status": "same-path-current-contract",
+      "counterparts": [
+        {
+          "path": "apps/web/src/domains/creator/studio-router/routes/StudioEditorRoute.tsx",
+          "sha256": "58f34994e3f644e55bd712422b33167860f1f55c4820768275f8f101887f1afb"
+        }
+      ],
+      "findingIds": [],
+      "note": "현재 정본의 동일 기능을 유지하며 신규 계약/기능을 추가함. 원형 덮어쓰기 대상 아님."
+    },
+    {
+      "originalPath": "docs/engineering/storyboard-production-workflow.md",
+      "originalSha256": "897d0dbb8bc66692949f08b90931c37af0a17b4e23c7184e12bc4ab25d5be579",
+      "originalBytes": 12542,
+      "atOriginalComparison": "different",
+      "status": "historical-evidence-replaced",
+      "counterparts": [
+        {
+          "path": "docs/engineering/storyboard-production-workflow.md",
+          "sha256": "b7f4e694116a937e8ef12f6fb0a569a0b37d314c62424ae3d84b9c92dfb612de"
+        }
+      ],
+      "findingIds": [],
+      "note": "과거 하네스/문서와 현재 분리된 evidence scope를 구분. 구형 결과를 현재 소스 PASS로 재사용하지 않음."
+    },
+    {
+      "originalPath": "scripts/storyboard-browser-layout.mjs",
+      "originalSha256": "8ba93b2928410b0c515e12a4cffac91745e0904a439c6168ecba4e2f7ad1e88c",
+      "originalBytes": 14597,
+      "atOriginalComparison": "missing",
+      "status": "historical-evidence-replaced",
+      "counterparts": [
+        {
+          "path": "scripts/story-image-export-contrast.mjs",
+          "sha256": "0e94a5055369784d24363c47b2dff4829a9d5d89a45e91a6c8dd0934ec1c970c"
+        },
+        {
+          "path": "scripts/story-workbench-browser.mjs",
+          "sha256": "75fda7b70b4b727aa17bcb66392639b154777d380dca2ec052e690e2cc40c9a5"
+        },
+        {
+          "path": "scripts/story-image-export-browser.mjs",
+          "sha256": "63e3489de156c4e02111d70a2822d871f26f9c0ca8764d0a601d5bdf62872bb8"
+        }
+      ],
+      "findingIds": [],
+      "note": "과거 하네스/문서와 현재 분리된 evidence scope를 구분. 구형 결과를 현재 소스 PASS로 재사용하지 않음."
+    },
+    {
+      "originalPath": "scripts/storyboard-image-workflow-browser.mjs",
+      "originalSha256": "3af8c762efffed581b1b76042e8352cfe52cdfda7a74b6a347273f8936f63d1b",
+      "originalBytes": 22488,
+      "atOriginalComparison": "missing",
+      "status": "historical-evidence-replaced",
+      "counterparts": [
+        {
+          "path": "scripts/story-workbench-browser.mjs",
+          "sha256": "75fda7b70b4b727aa17bcb66392639b154777d380dca2ec052e690e2cc40c9a5"
+        },
+        {
+          "path": "scripts/story-image-generation-browser.mjs",
+          "sha256": "b76d99a2cedc6f664b622f3690b181ebfdc3d18f0aeafe7a9a7af6eca1ebc5f2"
+        },
+        {
+          "path": "scripts/motion-dialogue-browser.mjs",
+          "sha256": "20ffb6d64d850883e49df140f2227430abe9490c7d6bfc31d6b87925f6299bc1"
+        },
+        {
+          "path": "scripts/story-image-export-browser.mjs",
+          "sha256": "63e3489de156c4e02111d70a2822d871f26f9c0ca8764d0a601d5bdf62872bb8"
+        }
+      ],
+      "findingIds": [],
+      "note": "과거 하네스/문서와 현재 분리된 evidence scope를 구분. 구형 결과를 현재 소스 PASS로 재사용하지 않음."
+    }
+  ],
+  "operationalBoundary": "External provider/GPU/native AAC/production required gates are not recovered-source omissions. Current batch queues, media editing, cloud backup, style analysis/color and common provenance are newer work and must not be overwritten by the old snapshot."
+}

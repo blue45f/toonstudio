@@ -44,7 +44,7 @@ export function StudioPersonalCloudBackupPanel({ projects = [], scope: fixedScop
     className="min-w-0 space-y-4 rounded-2xl border border-line bg-card p-4 text-fg [overflow-wrap:anywhere] [word-break:keep-all] sm:p-5" data-testid="personal-cloud-backup-panel">
     <div className="space-y-2">
       <h2 className="text-lg font-bold">{bt("콘티·영상 원본 백업과 복원", "Back up and restore storyboard and video originals")}</h2>
-      <p className="text-sm leading-6 text-fg-2">{bt("기기에 저장한 콘티, 이미지 원본, 영상 편집·자막·오디오와 기존 캔버스 원고를 개인 드라이브에 보관해요. 복원할 때는 새 프로젝트를 만들어요.", "Keep saved storyboards, original images, video edits, captions, audio and existing canvas documents in your personal drive. Restore creates a new project.")}</p>
+      <p className="text-sm leading-6 text-fg-2">{bt("기기에 저장한 콘티, 이미지 원본, 완료된 채색·레이어, 영상 편집·자막·오디오와 기존 캔버스 원고를 개인 드라이브에 보관해요. 복원할 때는 새 프로젝트를 만들어요.", "Keep saved storyboards, original images, completed coloring and layers, video edits, captions, audio and existing canvas documents in your personal drive. Restore creates a new project.")}</p>
       <p className="text-sm leading-6 text-fg-2">{bt("직접 백업 버튼을 누를 때만 전송해요. 완료될 때까지 탭을 열어 두세요. API 키·앱 설정·진행 중인 AI 작업은 포함하지 않아요.", "Files are sent only when you press Back up. Keep this tab open until completion. API keys, app settings and in-progress AI jobs are excluded.")}</p>
     </div>
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -95,7 +95,7 @@ export function StudioPersonalCloudBackupPanel({ projects = [], scope: fixedScop
       <dl className="grid min-w-0 gap-2 text-sm leading-6 sm:grid-cols-2">
         <div><dt className="font-semibold">{bt("백업 시각", "Backup time")}</dt><dd>{manifest.createdAtIso}</dd></div>
         <div><dt className="font-semibold">{bt("검증할 원본", "Originals to verify")}</dt><dd>{manifest.assets.length} · {Math.ceil(manifest.assets.reduce((sum, part) => sum + part.bytes, 0) / 1024 / 1024)} MiB</dd></div>
-        <div><dt className="font-semibold">{bt("추가 제작 데이터", "Production data")}</dt><dd>{[manifest.story !== null ? bt("콘티·이미지", "Storyboard and images") : null, manifest.video !== null ? bt("영상 편집·입력 미디어", "Video edits and source media") : null].filter(Boolean).join(" · ") || bt("기존 캔버스 원고", "Existing canvas documents")}</dd></div>
+        <div><dt className="font-semibold">{bt("추가 제작 데이터", "Production data")}</dt><dd>{[manifest.story !== null ? bt("콘티·이미지", "Storyboard and images") : null, manifest.video !== null ? bt("영상 편집·입력 미디어", "Video edits and source media") : null, manifest.completedColor?.records.length ? bt(`완료 채색 ${manifest.completedColor.records.length}개·원본과 레이어`, `${manifest.completedColor.records.length} completed coloring results, originals and layers`) : null].filter(Boolean).join(" · ") || bt("기존 캔버스 원고", "Existing canvas documents")}</dd></div>
       </dl>
       <p className="text-sm leading-6">{bt("모든 원본을 내려받아 검증한 뒤 새 프로젝트로 복원해요. 현재 프로젝트는 자동으로 덮어쓰지 않아요.", "All originals are downloaded and verified before restoring a new project. The current project is never automatically overwritten.")}</p>
       <button type="button" className={button} disabled={!cloud.canRestore} onClick={() => { void cloud.restore(); }}>{bt("새 프로젝트로 복원", "Restore as a new project")}</button>
@@ -105,6 +105,7 @@ export function StudioPersonalCloudBackupPanel({ projects = [], scope: fixedScop
       <Link href={cloud.restored.result.href} className={button}>{bt("복원한 프로젝트 열기", "Open restored project")}</Link>
       {cloud.restored.storyHref ? <Link href={cloud.restored.storyHref} className={button}>{bt("복원한 콘티 열기", "Open restored storyboard")}</Link> : null}
       {cloud.restored.videoHref ? <Link href={cloud.restored.videoHref} className={button}>{bt("복원한 영상 편집 열기", "Open restored video edit")}</Link> : null}
+      {cloud.restored.colorHref ? <Link href={cloud.restored.colorHref} className={button}>{bt("채색 기록이 있는 원고 열기", "Open the story with restored coloring")}</Link> : null}
     </div> : null}
     <p className="text-xs leading-5 text-fg-2">{bt("원본 합계 2 GiB · 편집 정보 16 MiB · 파일별 520 MB 한도예요. 백업은 원본 검증 후 목록에 추가되며, 자동 동기화는 하지 않아요.", "Limits: 2 GiB total originals, 16 MiB editing metadata and 520 MB per file. Backups are listed after original-file verification. This does not synchronize automatically.")}</p>
   </section>;
