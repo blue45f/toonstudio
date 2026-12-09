@@ -86,6 +86,12 @@ export interface SvgTextElLike extends SvgElMeta, SkewFields {
   flowInsideCircle?: boolean;
   flowInsideTriangle?: boolean;
   flowEllipseHeight?: number;
+  wrapInBox?: boolean;
+  flowShapeId?: string;
+  baselineShift?: number;
+  dominantBaseline?: "alphabetic" | "central" | "hanging" | "ideographic";
+  alignmentBaseline?: "alphabetic" | "central" | "hanging";
+  rangeFormats?: readonly import("../studio-element-model").StudioDialogueRangeFormat[];
   textPath?: TextPathConfig;
   rubySpans?: readonly StudioRubySpanInput[];
 }

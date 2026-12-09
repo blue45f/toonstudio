@@ -305,7 +305,9 @@ export {
   inferSceneTimeFromLightingHint,
   mapShotCodeToCameraFramingRule,
   mapShotCodeToDirectorCameraMotion,
+  parseRecommendedCutRoutingFromDirectingRule,
   peekPendingScenarioGraphSeed,
+  recommendComfyTemplateAndSafeZoneForCut,
   stagePendingScenarioGraphFromSeasonArc,
   stagePendingScenarioGraphFromStoryboard,
   stageScenarioGraphToFreshIdeas,
@@ -313,5 +315,14 @@ export {
   type BuildScenarioGraphSeedOptions,
   type BuiltScenarioGraphFromFreshIdeas,
   type PendingScenarioGraphSeedPayload,
+  type RecommendedCutComfyRouting,
   type ScenarioGraphSeedOriginKind,
 } from "../fresh-ideas/fresh-ideas-scenario-node-bridge";
+export {
+  analyzeScenarioYieldForFreshIdeas,
+  stageScenarioYieldPrescriptionToFreshIdeas,
+  type AnalyzeScenarioYieldForFreshIdeasInput,
+  type IntentionalRetouchSeparationSummary,
+  type ScenarioYieldPrescriptionResult,
+  type SceneYieldFailureHotspot,
+} from "../fresh-ideas/fresh-ideas-runtime-yield-prescription";
