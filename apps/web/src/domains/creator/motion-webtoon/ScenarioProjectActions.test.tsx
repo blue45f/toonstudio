@@ -57,4 +57,38 @@ describe("scenario file and save actions", () => {
     fireEvent.click(screen.getByRole("button", { name: "원고 다운로드" }));
     expect(input.onDownload).toHaveBeenCalledTimes(1);
   });
+
+  it("기기 저장 완료와 실패를 서버 revision과 구분하고 접힌 메뉴 밖에 재시도를 둔다", () => {
+    const input = props(), retry = vi.fn(async () => undefined);
+    const view = render(<ScenarioProjectActions {...input} project={{
+      ...input.project, revision: 3, localSaved: false, localSaving: true, retryLocalStorage: retry,
+    }} />);
+    expect(screen.getByRole("status").textContent).toContain("서버 저장됨");
+    expect(screen.getByRole("status").textContent).toContain("기기 저장 중");
+    view.rerender(<ScenarioProjectActions {...input} project={{
+      ...input.project, revision: 3, localSaved: false, localSaving: false,
+      localWarning: "기기 저장 실패: JSON으로 보관", retryLocalStorage: retry,
+    }} />);
+    expect(screen.getByRole("status").textContent).not.toContain("기기에 저장됨");
+    expect(screen.getByRole("alert").textContent).toContain("기기 저장 실패");
+    fireEvent.click(screen.getByRole("button", { name: "기기 저장 다시 확인" }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it("이전 기기 원고와 문체는 로그인한 사용자의 명시적인 가져오기 클릭으로만 선택한다", () => {
+    const input = props(), draftImport = vi.fn(), toneImport = vi.fn();
+    const view = render(<ScenarioProjectActions {...input}
+      onImportLegacyDraft={draftImport} onImportLegacyTones={toneImport} />);
+    expect(draftImport).not.toHaveBeenCalled();
+    expect(toneImport).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("파일·사본"));
+    fireEvent.click(screen.getByRole("button", { name: "이전 기기 원고 가져오기" }));
+    fireEvent.click(screen.getByRole("button", { name: "이전 기기 문체 가져오기" }));
+    expect(draftImport).toHaveBeenCalledOnce();
+    expect(toneImport).toHaveBeenCalledOnce();
+    view.rerender(<ScenarioProjectActions {...input} actorId={null}
+      onImportLegacyDraft={draftImport} onImportLegacyTones={toneImport} />);
+    expect(screen.queryByRole("button", { name: "이전 기기 원고 가져오기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "이전 기기 문체 가져오기" })).toBeNull();
+  });
 });

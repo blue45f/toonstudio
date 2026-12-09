@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { layeredStagePersistence, resetLayeredStagePersistence, restoreLayeredStagePersistenceLocks } from "../../../../../../tests/fixtures/layered-stage-persistence";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
+import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LayeredStageGenerationResponse, RegionGenerationRequest } from "@toonstudio/contracts/layered-stage-pipeline";
@@ -10,6 +11,14 @@ import { createInitialWorkbenchState } from "./layered-stage-canvas-engine";
 import { saveWorkbenchToLocalDb } from "./layered-stage-storage-and-psd";
 import { StudioLayeredStageWorkbench, type LayeredStageWorkbenchActivity } from "./StudioLayeredStageWorkbench";
 import { LAYERED_TEST_PNG, LAYERED_TEST_STATUS, layeredTestAsset, layeredTestResult } from "../../../../../../tests/fixtures/layered-stage";
+
+vi.mock("../studio-local-database-runtime", async () => ({
+  acquireStudioLocalDatabase: (await import("../../../../../../tests/fixtures/layered-stage-persistence")).acquireLayeredStageTestDatabase,
+  retryFailedStudioLocalDatabaseOpen: async () => false,
+}));
+vi.mock("../studio-asset-library-sqlite-opfs-repository", async () => ({
+  acquireProductStudioAssetCasStore: (await import("../../../../../../tests/fixtures/layered-stage-persistence")).acquireLayeredStageTestAssets,
+}));
 
 const harness = vi.hoisted(() => ({
   actorId: "actor-a" as string | null,
@@ -276,7 +285,7 @@ it("첫 저장소 읽기를 복구해 다른 원고로 돌아가면 임시 원�
   const onActivityChange = vi.fn<(activity: LayeredStageWorkbenchActivity) => void>();
   const stored = createInitialWorkbenchState(512, 512);
   await saveWorkbenchToLocalDb({ ...stored, layers: stored.layers.slice(0, 1), activeLayerId: "layer-lineart", activeStage: "lineart" }, "actor-a");
-  vi.spyOn(IDBObjectStore.prototype, "get").mockImplementationOnce(() => { throw new Error("첫 읽기 실패"); });
+  layeredStagePersistence.database.kvGet.mockRejectedValueOnce(new Error("첫 읽기 실패"));
   const pending = deferred<LayeredStageGenerationResponse>();
   harness.region.mockReturnValueOnce(pending.promise);
   render(<StudioLayeredStageWorkbench onActivityChange={onActivityChange} />);
@@ -296,3 +305,6 @@ it("첫 저장소 읽기를 복구해 다른 원고로 돌아가면 임시 원�
   expect(screen.getByText("레이어 (1)")).toBeTruthy();
   expect(harness.region).toHaveBeenCalledTimes(1);
 });
+
+beforeEach(() => resetLayeredStagePersistence());
+afterEach(() => restoreLayeredStagePersistenceLocks());

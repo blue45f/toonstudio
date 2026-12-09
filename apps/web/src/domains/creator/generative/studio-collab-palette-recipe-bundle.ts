@@ -16,7 +16,6 @@ import {
   type StudioPaletteInterchangeDocument,
 } from "../studio-palette-interchange";
 import {
-  saveLayerComfyRecipe,
   type LayerComfyRecipeMap,
 } from "./layered-stage-comfy-recipe-store";
 
@@ -267,10 +266,6 @@ export function serializeStudioCollabPaletteRecipeBundleJson(params: {
  */
 export function importStudioCollabPaletteRecipeBundleJson(
   jsonText: string,
-  options: {
-    readonly persistToDocumentId?: string;
-    readonly actorId?: string | null;
-  } = {},
 ): ImportedStudioCollabBundleResult {
   if (!jsonText || !jsonText.trim()) {
     throw new StudioCollabBundleImportError("empty");
@@ -357,16 +352,6 @@ export function importStudioCollabPaletteRecipeBundleJson(
     throw new StudioCollabBundleImportError("invalid-palette");
   }
 
-  if (options.persistToDocumentId) {
-    for (const [layerId, recipe] of Object.entries(layerRecipes)) {
-      saveLayerComfyRecipe(
-        options.actorId,
-        options.persistToDocumentId,
-        layerId,
-        recipe,
-      );
-    }
-  }
 
   return Object.freeze({
     documentId: obj.documentId,

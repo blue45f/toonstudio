@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { studioLocalDatabaseOwnershipBusyUserMessage } from "../studio-local-database-ownership";
 
 import {
   createInitialWorkbenchState,
   validateWorkbenchLayers,
   type WorkbenchDocumentState,
 } from "./layered-stage-canvas-engine";
-import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb, WorkbenchStorageConflictError } from "./layered-stage-storage-and-psd";
+import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb, retryWorkbenchStorage, WorkbenchStorageConflictError } from "./layered-stage-storage-and-psd";
+import { validateLayerComfyRecipeMap } from "./layered-stage-comfy-recipe-store";
 import { boundedDocumentHistory, validateCharacterImages } from "./layered-stage-document-memory";
 import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 
@@ -36,6 +38,7 @@ function reduceDocument(state: DocumentHistory, action: DocumentAction): Documen
   if (document === state.document) return state;
   validateWorkbenchLayers(document.layers);
   validateCharacterImages(document.characters);
+  validateLayerComfyRecipeMap(document.layerRecipes);
   assertWorkbenchLayeredExportFits(document);
   const candidates = [...state.history, { document: state.document, identity: state.identity }];
   const retained = boundedDocumentHistory(document, candidates.map((entry) => entry.document));
@@ -48,6 +51,9 @@ function reduceDocument(state: DocumentHistory, action: DocumentAction): Documen
 }
 
 function saveFailureMessage(error: unknown): string {
+  const ownership = studioLocalDatabaseOwnershipBusyUserMessage(error,
+    "다른 Studio 탭이 로컬 저장소를 사용 중이에요. 이 탭의 편집은 임시로만 유지되니 PSD로 보관해 주세요.");
+  if (ownership) return ownership;
   if (error && typeof error === "object" && "name" in error && error.name === "QuotaExceededError") {
     return "원고 저장 공간이 부족해요. PSD로 내보내고 저장 공간을 확보해 주세요.";
   }
@@ -95,7 +101,7 @@ export function useLayeredStageDocument(actorId: string | null) {
     }).catch((error: unknown) => {
       if (cancelled) return;
       setLoadFailed(true);
-      setStorageError(error instanceof Error ? error.message : "저장된 원고를 불러오지 못했어요.");
+      setStorageError(saveFailureMessage(error));
     }).finally(() => { if (!cancelled) setHydrating(false); });
     return () => { cancelled = true; };
   }, [actorId, loadAttempt, transition]);
@@ -133,8 +139,12 @@ export function useLayeredStageDocument(actorId: string | null) {
     undo: () => transition({ type: "undo" }),
     retryStorage: () => {
       if (saveConflict || loadFailed && current.current.revision !== 0) return;
-      if (loadFailed) setLoadAttempt((attempt) => attempt + 1);
-      else setSaveAttempt((attempt) => attempt + 1);
+      const expected = current.current;
+      void retryWorkbenchStorage().then(() => {
+        if (current.current !== expected) return;
+        if (loadFailed) setLoadAttempt((attempt) => attempt + 1);
+        else setSaveAttempt((attempt) => attempt + 1);
+      }).catch((error: unknown) => setStorageError(saveFailureMessage(error)));
     },
     canRetryLoad: !saveConflict && (!loadFailed || state.revision === 0),
   };

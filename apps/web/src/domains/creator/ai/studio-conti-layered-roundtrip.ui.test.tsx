@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { resetLayeredStagePersistence, restoreLayeredStagePersistenceLocks } from "../../../../../../tests/fixtures/layered-stage-persistence";
 import {
   cleanup,
   fireEvent,
@@ -14,6 +15,14 @@ import { StudioLayeredStageWorkbench } from "../generative/StudioLayeredStageWor
 import type { ScenarioFetchFn } from "../motion-webtoon/scenario-runtime-endpoint-client";
 import { StudioScenarioNodeWorkbench } from "../motion-webtoon/StudioScenarioNodeWorkbench";
 import { clearStagedContiForLayeredStage } from "./studio-conti-layered-roundtrip-bridge";
+
+vi.mock("../studio-local-database-runtime", async () => ({
+  acquireStudioLocalDatabase: (await import("../../../../../../tests/fixtures/layered-stage-persistence")).acquireLayeredStageTestDatabase,
+  retryFailedStudioLocalDatabaseOpen: async () => false,
+}));
+vi.mock("../studio-asset-library-sqlite-opfs-repository", async () => ({
+  acquireProductStudioAssetCasStore: (await import("../../../../../../tests/fixtures/layered-stage-persistence")).acquireLayeredStageTestAssets,
+}));
 
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({
   useAuthActorId: () => null,
@@ -169,3 +178,6 @@ describe("04 콘티 → 2D 레이어 작화대 양방향 무저장 라운드트�
     ).toBe(false);
   });
 });
+
+beforeEach(() => resetLayeredStagePersistence());
+afterEach(() => restoreLayeredStagePersistenceLocks());

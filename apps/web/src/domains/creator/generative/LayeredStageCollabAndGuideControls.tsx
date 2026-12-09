@@ -258,10 +258,7 @@ export function LayeredStageCollabAndGuideControls(
   const handleImportCollabBundle = async (file: File): Promise<void> => {
     try {
       const rawJson = await file.text();
-      const restored = importStudioCollabPaletteRecipeBundleJson(rawJson, {
-        actorId: props.actorId,
-        persistToDocumentId: props.doc.documentId,
-      });
+      const restored = importStudioCollabPaletteRecipeBundleJson(rawJson);
       const mergedRecipes: LayerComfyRecipeMap = {
         ...props.layerRecipes,
         ...restored.layerRecipes,

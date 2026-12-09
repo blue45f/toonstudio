@@ -1,9 +1,18 @@
 // @vitest-environment jsdom
+import { resetLayeredStagePersistence, restoreLayeredStagePersistenceLocks } from "../../../../../../tests/fixtures/layered-stage-persistence";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioLayeredStageWorkbench } from "./StudioLayeredStageWorkbench";
+
+vi.mock("../studio-local-database-runtime", async () => ({
+  acquireStudioLocalDatabase: (await import("../../../../../../tests/fixtures/layered-stage-persistence")).acquireLayeredStageTestDatabase,
+  retryFailedStudioLocalDatabaseOpen: async () => false,
+}));
+vi.mock("../studio-asset-library-sqlite-opfs-repository", async () => ({
+  acquireProductStudioAssetCasStore: (await import("../../../../../../tests/fixtures/layered-stage-persistence")).acquireLayeredStageTestAssets,
+}));
 
 const observed = vi.hoisted(() => ({ paint: vi.fn(), composite: vi.fn() }));
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => null }));
@@ -161,3 +170,6 @@ describe("레이어 캔버스 합성과 포인터 소유권", () => {
     expect(observed.paint).toHaveBeenCalledTimes(1);
   });
 });
+
+beforeEach(() => resetLayeredStagePersistence());
+afterEach(() => restoreLayeredStagePersistenceLocks());

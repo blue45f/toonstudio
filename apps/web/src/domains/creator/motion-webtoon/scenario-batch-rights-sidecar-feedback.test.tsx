@@ -18,7 +18,7 @@ import { resetFreshIdeasBridgeEnvelope } from "../fresh-ideas/fresh-ideas-spark-
 import { StudioFreshIdeasV2WorkbenchCard } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
 import {
   importDocumentComfyRecipeSidecarJson,
-  saveLayerComfyRecipe,
+  withLayerComfyRecipe,
   serializeDocumentComfyRecipeSidecarJson,
 } from "../generative/layered-stage-comfy-recipe-store";
 
@@ -105,9 +105,8 @@ describe("시나리오 배치 큐·사이드카 레시피·권리 BOM·수율 �
       pngBytes,
     );
 
-    const recipes = saveLayerComfyRecipe(
-      "author-batch-qa",
-      "doc-origin",
+    const recipes = withLayerComfyRecipe(
+      {},
       "layer-origin-1",
       snapshot,
     );
@@ -121,8 +120,7 @@ describe("시나리오 배치 큐·사이드카 레시피·권리 BOM·수율 �
 
     // 타 기기에서 PSD 재수입으로 레이어 ID가 바뀌어도 동일 레이어 이름으로 정확히 매칭 복원
     const restored = importDocumentComfyRecipeSidecarJson({
-      actorId: "collaborator-b",
-      targetDocumentId: "doc-collab",
+      currentRecipes: {},
       targetLayers: [
         { id: "psd-reimported-layer-9", name: "선화 · 씬 1 주인공", stage: "lineart" },
       ],
@@ -139,8 +137,7 @@ describe("시나리오 배치 큐·사이드카 레시피·권리 BOM·수율 �
     const tamperedJson = sidecarJson.replace("778899", "111111");
     expect(() =>
       importDocumentComfyRecipeSidecarJson({
-        actorId: "collaborator-b",
-        targetDocumentId: "doc-collab",
+        currentRecipes: {},
         targetLayers: [],
         rawJson: tamperedJson,
       }),
@@ -291,7 +288,7 @@ describe("시나리오 배치 큐·사이드카 레시피·권리 BOM·수율 �
       </div>,
     );
 
-    fireEvent.change(screen.getByTestId("runtime-comfyui-url-input"), {
+    fireEvent.change(await screen.findByTestId("runtime-comfyui-url-input"), {
       target: { value: "https://comfy.example" },
     });
 
@@ -389,7 +386,7 @@ describe("시나리오 배치 큐·사이드카 레시피·권리 BOM·수율 �
     clearScenarioRuntimeYieldEvents("author-batch-qa", "deeptoon-demo-ep1");
     render(<StudioScenarioNodeWorkbench onOpenDraft={vi.fn()} defaultExpanded />);
 
-    fireEvent.change(screen.getByTestId("runtime-comfyui-url-input"), {
+    fireEvent.change(await screen.findByTestId("runtime-comfyui-url-input"), {
       target: { value: "https://comfy.example" },
     });
     fireEvent.click(screen.getByTestId("runtime-exec-batch-comfyui-btn"));

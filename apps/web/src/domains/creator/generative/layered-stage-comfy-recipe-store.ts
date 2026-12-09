@@ -37,93 +37,29 @@ export interface ImportedComfyRecipeSidecarResult {
   readonly matchedByNameCount: number;
 }
 
-const RECIPE_STORAGE_PREFIX = "ts_layered_comfy_recipes:";
 const MAX_STORED_LAYERS = 128;
-const memoryRecipes = new Map<string, LayerComfyRecipeMap>();
 
-function buildScopeKey(
-  actorId: string | null | undefined,
-  documentId: string,
-): string {
-  const actor = actorId?.trim() ? actorId.trim().slice(0, 120) : "guest";
-  const doc = documentId.trim().slice(0, 120) || "default-doc";
-  return `${RECIPE_STORAGE_PREFIX}${encodeURIComponent(actor)}:${encodeURIComponent(doc)}`;
-}
-
-function persistRecipeMap(
-  actorId: string | null | undefined,
-  documentId: string,
-  next: LayerComfyRecipeMap,
-): LayerComfyRecipeMap {
-  const key = buildScopeKey(actorId, documentId);
-  memoryRecipes.set(key, next);
-  if (typeof localStorage !== "undefined") {
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      // localStorage 용량 초과 시 메모리 맵으로 유지
+/** 레시피는 원고 revision의 일부다. 이 모듈은 저장소를 읽거나 쓰지 않는다. */
+export function validateLayerComfyRecipeMap(raw: unknown): LayerComfyRecipeMap {
+  if (raw === undefined) return {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("레이어 레시피 형식이 올바르지 않아요.");
+  const entries = Object.entries(raw);
+  if (entries.length > MAX_STORED_LAYERS) throw new Error("레이어 레시피 보관 한도를 넘었어요.");
+  return Object.fromEntries(entries.map(([layerId, candidate]) => {
+    const recipe = validateComfyProvenanceRecipeSnapshot(candidate);
+    if (!recipe || !layerId || layerId.length > 200 || ["__proto__", "constructor", "prototype"].includes(layerId)) {
+      throw new Error("레이어 레시피의 식별자 또는 생성 정보를 확인할 수 없어요.");
     }
-  }
-  return next;
+    return [layerId, recipe];
+  }));
 }
 
-function sanitizeRecipeMap(raw: unknown): LayerComfyRecipeMap {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-  const entries = Object.entries(raw as Record<string, unknown>);
-  const out: Record<string, ComfyProvenanceRecipeSnapshot> = {};
-  let count = 0;
-  for (const [layerId, candidate] of entries) {
-    if (count >= MAX_STORED_LAYERS) break;
-    const cleanId = layerId.trim().slice(0, 140);
-    if (!cleanId) continue;
-    const validated = validateComfyProvenanceRecipeSnapshot(candidate);
-    if (validated) {
-      out[cleanId] = validated;
-      count += 1;
-    }
-  }
-  return out;
-}
-
-export function loadDocumentLayerRecipes(
-  actorId: string | null | undefined,
-  documentId: string,
-): LayerComfyRecipeMap {
-  const key = buildScopeKey(actorId, documentId);
-  const inMemory = memoryRecipes.get(key);
-  if (inMemory) return inMemory;
-  if (typeof localStorage === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw || raw.length > 250_000) return {};
-    const parsed = sanitizeRecipeMap(JSON.parse(raw));
-    memoryRecipes.set(key, parsed);
-    return parsed;
-  } catch {
-    return {};
-  }
-}
-
-export function saveLayerComfyRecipe(
-  actorId: string | null | undefined,
-  documentId: string,
-  layerId: string,
-  recipe: ComfyProvenanceRecipeSnapshot,
-): LayerComfyRecipeMap {
-  const validated = validateComfyProvenanceRecipeSnapshot(recipe);
-  const current = loadDocumentLayerRecipes(actorId, documentId);
-  if (!validated) return current;
-  const cleanId = layerId.trim().slice(0, 140);
-  if (!cleanId) return current;
-
-  const entries = Object.entries(current).filter(([id]) => id !== cleanId);
-  const trimmedEntries = entries.slice(-(MAX_STORED_LAYERS - 1));
-  const next: LayerComfyRecipeMap = Object.fromEntries([
-    ...trimmedEntries,
-    [cleanId, validated],
+export function withLayerComfyRecipe(current: LayerComfyRecipeMap, layerId: string, recipe: ComfyProvenanceRecipeSnapshot): LayerComfyRecipeMap {
+  const next = Object.fromEntries([
+    ...Object.entries(current).filter(([id]) => id !== layerId).slice(-(MAX_STORED_LAYERS - 1)),
+    [layerId, recipe],
   ]);
-
-  return persistRecipeMap(actorId, documentId, next);
+  return validateLayerComfyRecipeMap(next);
 }
 
 export function serializeLayerComfyRecipeManifestJson(params: {
@@ -204,8 +140,7 @@ export function serializeDocumentComfyRecipeSidecarJson(params: {
 }
 
 export function importDocumentComfyRecipeSidecarJson(params: {
-  readonly actorId: string | null | undefined;
-  readonly targetDocumentId: string;
+  readonly currentRecipes?: LayerComfyRecipeMap;
   readonly targetLayers: readonly DocumentSidecarLayerDescriptor[];
   readonly rawJson: string;
 }): ImportedComfyRecipeSidecarResult {
@@ -223,10 +158,7 @@ export function importDocumentComfyRecipeSidecarJson(params: {
   }
   const obj = parsed as Record<string, unknown>;
 
-  const current = loadDocumentLayerRecipes(
-    params.actorId,
-    params.targetDocumentId,
-  );
+  const current = validateLayerComfyRecipeMap(params.currentRecipes);
   const targetById = new Set(params.targetLayers.map((layer) => layer.id));
   const targetIdByName = new Map<string, string>();
   for (const layer of params.targetLayers) {
@@ -248,9 +180,8 @@ export function importDocumentComfyRecipeSidecarJson(params: {
       ? rawId
       : (targetIdByName.get(rawName) ?? rawId);
     const matchedByNameCount = resolvedId !== rawId ? 1 : 0;
-    const nextRecipes = saveLayerComfyRecipe(
-      params.actorId,
-      params.targetDocumentId,
+    const nextRecipes = withLayerComfyRecipe(
+      current,
       resolvedId,
       singleRecipe,
     );
@@ -314,10 +245,6 @@ export function importDocumentComfyRecipeSidecarJson(params: {
   const trimmed = Object.fromEntries(
     Object.entries(merged).slice(-MAX_STORED_LAYERS),
   );
-  const nextRecipes = persistRecipeMap(
-    params.actorId,
-    params.targetDocumentId,
-    trimmed,
-  );
+  const nextRecipes = validateLayerComfyRecipeMap(trimmed);
   return { nextRecipes, importedCount, matchedByNameCount };
 }

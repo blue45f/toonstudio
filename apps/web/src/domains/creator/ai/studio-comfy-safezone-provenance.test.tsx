@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { resetLayeredStagePersistence, restoreLayeredStagePersistenceLocks } from "../../../../../../tests/fixtures/layered-stage-persistence";
 import {
   exportComfyUiContiWorkflowJson,
   inspectComfyInputRasterBytes,
@@ -17,8 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LAYERED_TEST_PNG } from "../../../../../../tests/fixtures/layered-stage";
 import { StudioFreshIdeasV2WorkbenchCard } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
 import {
-  loadDocumentLayerRecipes,
-  saveLayerComfyRecipe,
+  withLayerComfyRecipe,
   serializeLayerComfyRecipeManifestJson,
 } from "../generative/layered-stage-comfy-recipe-store";
 import { StudioLayeredStageWorkbench } from "../generative/StudioLayeredStageWorkbench";
@@ -36,6 +36,14 @@ import {
   readStagedContiForLayeredStage,
   stageContiForLayeredStage,
 } from "./studio-conti-layered-roundtrip-bridge";
+
+vi.mock("../studio-local-database-runtime", async () => ({
+  acquireStudioLocalDatabase: (await import("../../../../../../tests/fixtures/layered-stage-persistence")).acquireLayeredStageTestDatabase,
+  retryFailedStudioLocalDatabaseOpen: async () => false,
+}));
+vi.mock("../studio-asset-library-sqlite-opfs-repository", async () => ({
+  acquireProductStudioAssetCasStore: (await import("../../../../../../tests/fixtures/layered-stage-persistence")).acquireLayeredStageTestAssets,
+}));
 
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({
   useAuthActorId: () => null,
@@ -207,14 +215,13 @@ describe("말풍선 안전영역 마스크 ControlNet 가이드 + ComfyUI 레시
       readStagedContiForLayeredStage("creator-1")?.recipeSnapshot?.checkpointName
     ).toBe("illustrious_toon_xl.safetensors");
 
-    const map = saveLayerComfyRecipe(
-      "creator-1",
-      "doc-42",
+    const map = withLayerComfyRecipe(
+      {},
       "layer-roundtrip-1",
       staged.recipeSnapshot!
     );
     expect(map["layer-roundtrip-1"]?.guideImageName).toBe("safezone_guide.png");
-    expect(loadDocumentLayerRecipes("creator-2", "doc-42")).toEqual({});
+    expect(withLayerComfyRecipe({}, "independent-layer", staged.recipeSnapshot!)).not.toHaveProperty("layer-roundtrip-1");
 
     const manifest = JSON.parse(
       serializeLayerComfyRecipeManifestJson({
@@ -414,3 +421,6 @@ describe("말풍선 안전영역 마스크 ControlNet 가이드 + ComfyUI 레시
     ).toContain("Fresh Ideas 콘티 여백");
   });
 });
+
+beforeEach(() => resetLayeredStagePersistence());
+afterEach(() => restoreLayeredStagePersistenceLocks());

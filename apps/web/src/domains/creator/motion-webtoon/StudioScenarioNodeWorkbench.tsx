@@ -11,12 +11,9 @@ import {
   type CameraFramingRule,
   type ScenarioGenrePreset,
   type ScenarioNodeGraphDocument,
-  type ToneStyleProfile,
 } from "@toonstudio/contracts/scenario-node-pipeline";
 import {
   extractScenarioDocumentFromInput,
-  MAX_TONE_FILE_BYTES,
-  parseToneStyleFileContent,
   serializeToneStyleFileContent,
 } from "@toonstudio/studio-format-gateway/docx-scenario-extractor";
 import { ChevronDown, ChevronUp, Network, Play } from "lucide-react";
@@ -49,6 +46,7 @@ import {
   scenarioShotInputFingerprint,
 } from "./scenario-runtime-identity";
 import { useScenarioProject } from "./use-scenario-project";
+import { useScenarioToneProfiles } from "./use-scenario-tone-profiles";
 import {
   ScenarioRuntimeWorkbench,
   type ScenarioRenderedImage,
@@ -58,9 +56,7 @@ import {
 import type { CutProvenanceSummary, MotionEpisode } from "./motion-webtoon-model";
 import {
   convertScenarioGraphToMotionEpisode,
-  loadSavedToneProfiles,
   parseScenarioGraphOrProvenanceBundle,
-  saveCustomToneProfile,
   serializeScenarioGraphWithProvenanceBundle,
 } from "./scenario-node-to-motion-bridge";
 import {
@@ -90,13 +86,18 @@ export function StudioScenarioNodeWorkbench(
   );
 }
 
-function ScenarioWorkspace({
-  onOpenDraft,
-  defaultExpanded = true,
-  actorId,
-}: StudioScenarioNodeWorkbenchProps & {
-  readonly actorId: string | null;
-}): JSX.Element {
+type ScenarioWorkspaceProps = StudioScenarioNodeWorkbenchProps & { readonly actorId: string | null };
+function ScenarioWorkspace(props: ScenarioWorkspaceProps): JSX.Element {
+  const project = useScenarioProject(props.actorId);
+  const bt = useBilingual("StudioScenarioNodeWorkbench");
+  if (project.hydrating) return <section id="scenario-node-studio" role="status" className="mx-auto mt-3 min-h-11 rounded-3xl border border-line bg-card p-4 text-fg">
+    {bt("기기 원고를 불러오는 중이에요.", "Loading the draft saved on this device.")}
+  </section>;
+  return <ScenarioEditor key={project.hydrationSequence} {...props} project={project} />;
+}
+function ScenarioEditor({
+  onOpenDraft, defaultExpanded = true, actorId, project,
+}: ScenarioWorkspaceProps & { readonly project: ReturnType<typeof useScenarioProject> }): JSX.Element {
   const bt = useBilingual("StudioScenarioNodeWorkbench");
   useLayoutEffect(() => {
     if (window.location.hash !== "#scenario-node-studio") return;
@@ -107,13 +108,11 @@ function ScenarioWorkspace({
     );
     return () => cancelAnimationFrame(frame);
   }, []);
-  const project = useScenarioProject(actorId);
   const graph = project.graph;
   const rawScenarioText = graph.sourceText;
   const [expanded, setExpanded] = useState(defaultExpanded);
-  const [toneProfiles, setToneProfiles] = useState<readonly ToneStyleProfile[]>(
-    () => loadSavedToneProfiles(actorId)
-  );
+  const tones = useScenarioToneProfiles(actorId);
+  const toneProfiles = tones.profiles;
   const [rendered, setRendered] = useState<{
     projectId: string;
     images: Readonly<Record<string, ScenarioRenderedImage>>;
@@ -184,7 +183,7 @@ function ScenarioWorkspace({
     setGenre(loaded.genre);
     setSelectedSceneNumber(loaded.scenes[0]?.sceneNumber ?? 1);
     setLastMutation(null);
-    setStatusMessage("서버에 저장한 작품을 불러왔어요.");
+    setStatusMessage(bt("선택한 작품을 불러왔어요. 기기와 서버의 저장 상태를 확인해 주세요.", "Opened the selected project. Check its device and server save states."));
   };
   const saveProject = async (): Promise<void> => {
     try {
@@ -330,42 +329,26 @@ function ScenarioWorkspace({
     setFileBusy(true);
     setErrorMessage("");
     try {
-      if (file.size > MAX_TONE_FILE_BYTES)
-        throw new Error(".ton 문체 파일은 64KiB 이하여야 해요.");
-      const raw = await file.text();
-      if (!alive.current || sequence !== fileSequence.current) return;
-      const parsed = parseToneStyleFileContent(raw, file.name);
-      const customProfile: ToneStyleProfile = {
-        id: `custom-ton-${crypto.randomUUID()}`,
-        fileName: parsed.fileName,
-        labelKo: parsed.labelKo,
-        sentenceCadence: parsed.sentenceCadence,
-        endingRegister: parsed.endingRegister,
-        sensoryDensity: parsed.sensoryDensity,
-        signatureDirectivesKo: parsed.signatureDirectivesKo,
-      };
-      const nextList = saveCustomToneProfile(
-        customProfile,
-        actorId,
-        toneProfiles
-      );
-      setToneProfiles(nextList);
-      setSelectedToneId(customProfile.id);
-      commitGraph(batchGenerateAllWriterBeats(graph, customProfile));
-      setStatusMessage(
-        `${customProfile.fileName} 문체 프로필을 적용해 전체 비트를 갱신했어요.`
-      );
+      const profile = await tones.importFile(file);
+      if (!profile || !alive.current || sequence !== fileSequence.current) return;
+      if (!project.isCurrentGraph(graph)) throw new Error("문체를 읽는 동안 원고가 바뀌어 적용하지 않았어요. 문체 목록에서 다시 선택해 주세요.");
+      setSelectedToneId(profile.id);
+      commitGraph(batchGenerateAllWriterBeats(graph, profile));
+      setStatusMessage(profile.fileName + " 문체 프로필을 적용해 전체 비트를 갱신했어요.");
     } catch (cause) {
       if (alive.current && sequence === fileSequence.current)
-        setErrorMessage(
-          cause instanceof Error
-            ? cause.message
-            : ".ton 문체 파일을 해석하지 못했어요."
-        );
+        setErrorMessage(cause instanceof Error ? cause.message : ".ton 문체 파일을 해석하거나 저장하지 못했어요.");
     } finally {
-      if (alive.current && sequence === fileSequence.current)
-        setFileBusy(false);
+      if (alive.current && sequence === fileSequence.current) setFileBusy(false);
     }
+  };
+  const importLegacyProject = async (): Promise<void> => {
+    const imported = await project.importLegacyDraft();
+    if (!imported || !alive.current) return;
+    setProjectTitle(imported.title);
+    setGenre(imported.genre);
+    setSelectedSceneNumber(imported.scenes[0]?.sceneNumber ?? 1);
+    setStatusMessage(bt("이전 기기 원고를 새 사본으로 가져왔어요. 기기 저장 상태를 확인해 주세요.", "Imported the previous device draft as a new copy. Check its device save status."));
   };
 
   const handleDownloadActiveTone = (): void => {
@@ -602,11 +585,13 @@ function ScenarioWorkspace({
       <ScenarioProjectActions
         actorId={actorId}
         project={project}
-        fileBusy={fileBusy}
+        fileBusy={fileBusy || tones.loading || tones.busy}
         onSave={() => { void saveProject(); }}
         onDownload={() => safely(() => downloadScenarioTextBlob(`${graph.projectId}.json`, serializeScenarioGraphWithProvenanceBundle({ graph, cutProvenance: currentProvenance })))}
         onImport={(file) => { void importGraphFile(file); }}
-        onCopy={() => safely(() => { const copy = project.copy(); setProjectTitle(copy.title); setGenre(copy.genre); })}
+        onImportLegacyDraft={() => { void importLegacyProject(); }}
+        onImportLegacyTones={() => { void tones.importLegacy(); }}
+        onCopy={() => { void project.copy().then((copy) => { if (copy && alive.current) { setProjectTitle(copy.title); setGenre(copy.genre); } }); }}
         onOpenProject={(id) => { void openSavedProject(id); }}
         onImportFreshIdeasSeed={(seed) => safely(() => handleImportFreshIdeasSeed(seed))}
         onSendToFreshIdeas={() => safely(handleSendToFreshIdeas)}
@@ -614,6 +599,8 @@ function ScenarioWorkspace({
         onApplySeasonBundleEpisode={(payload) => safely(() => handleApplySeasonBundleEpisode(payload))}
         onExportMotionDubbingSrt={() => safely(handleExportMotionDubbingSrt)}
       />
+      {tones.warning ? <div className="mt-3 text-xs text-bad"><p role="alert">{tones.warning}</p>
+        {actorId ? <button type="button" className="min-h-11 rounded-xl bg-panel px-3 font-semibold text-fg" disabled={tones.busy} onClick={() => { void tones.retry(); }}>{bt("문체 다시 불러오기", "Reload saved tones")}</button> : null}</div> : null}
       {errorMessage ? (
         <p
           role="alert"
@@ -634,7 +621,7 @@ function ScenarioWorkspace({
 
       <div hidden={!expanded} className="mt-4 space-y-5">
         <fieldset
-          disabled={project.busy || fileBusy}
+          disabled={project.busy || fileBusy || tones.loading || tones.busy || project.importingLegacy}
           className="min-w-0 space-y-5"
         >
           <ScenarioModuleTabsView

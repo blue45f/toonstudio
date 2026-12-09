@@ -1,3 +1,4 @@
+import type { LayerComfyRecipeMap } from "./layered-stage-comfy-recipe-store";
 import type {
   GenerationQualityTier,
   LayeredDrawingStage,
@@ -55,6 +56,7 @@ export interface RegisteredCharacterSheetEntry {
 export interface WorkbenchDocumentState {
   readonly documentId: string;
   readonly storageRevision?: string;
+  readonly layerRecipes?: LayerComfyRecipeMap;
   readonly title: string;
   readonly canvasWidth: number;
   readonly canvasHeight: number;

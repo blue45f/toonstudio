@@ -25,11 +25,11 @@ import {
   removeStudioAssetBg3dSceneSidecar,
 } from "./live/studio-asset-library-bg3d-sidecar";
 import { studioBundleSourceCreditProperties } from "./catalog/studio-bundle-source-credit";
-import {
-  createStudioOpfsAssetStore,
-  type StudioOpfsAssetStore,
-  type StudioOpfsContentHash,
-  type StudioOpfsStorageEstimator,
+import { createStudioProductAssetCasStore } from "./storage/studio-asset-cas-runtime";
+import type {
+  StudioOpfsAssetStore,
+  StudioOpfsContentHash,
+  StudioOpfsStorageEstimator,
 } from "./studio-opfs-asset-store";
 import {
   createStudioOpfsNativeFileSystem,
@@ -502,7 +502,7 @@ export function acquireProductStudioAssetCasStore(): Promise<StudioOpfsAssetStor
     const estimator = typeof storage.estimate === "function"
       ? storage as StudioOpfsStorageEstimator
       : null;
-    return createStudioOpfsAssetStore({
+    return createStudioProductAssetCasStore({
       fs: createStudioOpfsNativeFileSystem(manager, STUDIO_ASSET_LIBRARY_CAS_ROOT),
       estimator,
     });

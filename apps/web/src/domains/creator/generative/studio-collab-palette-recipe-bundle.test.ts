@@ -6,7 +6,6 @@ import {
   exportCssVariablePalette,
   importCssVariablePalette,
 } from "../studio-palette-interchange";
-import { loadDocumentLayerRecipes } from "./layered-stage-comfy-recipe-store";
 import {
   importStudioCollabPaletteRecipeBundleJson,
   serializeStudioCollabPaletteRecipeBundleJson,
@@ -95,10 +94,6 @@ describe("05 단일 클래스 CSS 팔레트 왕복 + 서명된 레시피·상업
 
     const restored = importStudioCollabPaletteRecipeBundleJson(
       serialized.jsonText,
-      {
-        actorId: "collab-artist-b",
-        persistToDocumentId: "doc-ep1-restored",
-      },
     );
     expect(restored.palette.name).toBe("옥상 야간 채색 팔레트");
     expect(restored.palette.colors).toEqual([
@@ -108,11 +103,7 @@ describe("05 단일 클래스 CSS 팔레트 왕복 + 서명된 레시피·상업
     expect(restored.layerRecipes["layer-bg-1"]?.seed).toBe(987654321);
     expect(restored.rightsBlockedLayerIds).toEqual(["layer-prop-2"]);
 
-    const persisted = loadDocumentLayerRecipes(
-      "collab-artist-b",
-      "doc-ep1-restored",
-    );
-    expect(persisted["layer-bg-1"]?.imageContentHash).toBe("0123456789abcdef");
+    expect(restored.layerRecipes["layer-bg-1"]?.imageContentHash).toBe("0123456789abcdef");
 
     // 시드나 상업 권리 플래그가 변조되면 integrity-mismatch 에러로 즉시 거부
     const tamperedJson = serialized.jsonText.replace(
