@@ -41,6 +41,9 @@ interface ScenarioRuntimeBindingBarProps {
   readonly onProbeAll: () => void;
   readonly onRunLiveLlmBeats: () => void;
   readonly onRunLiveComfyCut: () => void;
+  readonly onRunBatchComfyScenes?: () => void;
+  readonly unrenderedSceneCount?: number;
+  readonly batchProgressLabelKo?: string | null;
   readonly onRunLiveT2vShot: () => void;
   readonly stagedStudioGuide?: StudioComfyLineartGuidePacket | null;
   readonly stagedFaceSheet?: StudioComfyFaceSheetPacket | null;
@@ -482,6 +485,29 @@ export function ScenarioRuntimeBindingBar(
                 </button>
               ) : null}
             </div>
+            {!isWanVideo && props.onRunBatchComfyScenes ? (
+              <button
+                type="button"
+                data-testid="runtime-exec-batch-comfyui-btn"
+                disabled={isBusy}
+                onClick={props.onRunBatchComfyScenes}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/50 bg-card px-3 py-2 text-xs font-bold text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <WandSparkles size={13} aria-hidden="true" />
+                {props.unrenderedSceneCount && props.unrenderedSceneCount > 0
+                  ? `미렌더 ${props.unrenderedSceneCount}개 씬 순차 배치 렌더링`
+                  : "전체 씬 콘티 순차 배치 재렌더링"}
+              </button>
+            ) : null}
+            {props.batchProgressLabelKo ? (
+              <p
+                role="status"
+                data-testid="runtime-batch-comfy-progress"
+                className="font-mono text-[11px] font-semibold tabular-nums text-accent"
+              >
+                {props.batchProgressLabelKo}
+              </p>
+            ) : null}
           </div>
 
           <div className="space-y-2 rounded-xl bg-raised/75 p-3">

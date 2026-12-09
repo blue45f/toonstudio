@@ -20,6 +20,7 @@ import {
   type DubbingVoiceToneId,
   type MultilingualDubbingPack,
 } from "./motion-interactive-director";
+import { serializeDubbingCuesToSubRipSrt } from "./scenario-node-to-motion-bridge";
 
 export interface MotionDubbingCueSheetTabProps {
   readonly isKo: boolean;
@@ -328,6 +329,23 @@ export function MotionDubbingCueSheetTab(props: MotionDubbingCueSheetTabProps): 
         >
           <Download size={14} aria-hidden="true" />
           {pick("WebVTT 내려받기", "Download WebVTT")}
+        </button>
+        <button
+          type="button"
+          data-testid="dubbing-download-srt"
+          onClick={() =>
+            props.onDownloadFile(
+              serializeDubbingCuesToSubRipSrt(activeSheet.cues),
+              `motion-dubbing-${dubbingLocale}-${episodeId}.srt`,
+              "application/x-subrip;charset=utf-8",
+              `${activeSheet.localeLabel} SubRip(.srt) 자막을 내려받았어요.`,
+              `Downloaded ${activeSheet.localeLabel} SubRip (.srt).`,
+            )
+          }
+          className={`${btnClass} border border-line bg-panel text-fg-2 hover:text-fg [word-break:keep-all]`}
+        >
+          <Download size={14} aria-hidden="true" />
+          {pick("SubRip (.srt) 내려받기", "Download SubRip (.srt)")}
         </button>
       </div>
     </div>
