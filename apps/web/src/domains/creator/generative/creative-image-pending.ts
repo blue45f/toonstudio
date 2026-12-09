@@ -29,7 +29,10 @@ function listenBeforeUnload(handler: (event: BeforeUnloadEvent) => void): () => 
 function scopeKey(scope: CreativeImageScope): string {
   for (const value of [scope.ownerId, scope.projectId]) {
     if (typeof value !== "string" || !value || value.length > 160 || value.trim() !== value
-      || /[\u0000-\u001f\u007f]/u.test(value)) {
+      || [...value].some((character) => {
+        const code = character.codePointAt(0) ?? 0;
+        return code < 32 || code === 127;
+      })) {
       throw new Error(t("생성 결과의 계정·프로젝트 범위를 확인해 주세요.", "Check the account and project for this result."));
     }
   }
