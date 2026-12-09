@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { readStudioPageCompositionSource } from "./studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+import { studioAutosaveRecoveryBlockedReason } from "./save-first/autosave-discovery";
 
 
 const studioPage = readStudioPageCompositionSource();
@@ -30,6 +31,9 @@ const savePipeline = readFileSync(
 const autosaveRuntimeActions = readFileSync(
   new URL("./studio-page-autosave-runtime.ts", import.meta.url),
   "utf8",
+);
+const autosaveDiscovery = readFileSync(
+  new URL("./save-first/autosave-discovery.ts", import.meta.url), "utf8",
 );
 
 function sourceBetween(
@@ -120,7 +124,10 @@ describe("Studio OPFS + SQLite autosave product boundary", () => {
       "function prepareStudioDocumentReplacement",
     );
 
-    expect(discovery).toContain("reconcileStudioAutosaveWithOpfsPrimary");
+    expect(discovery).toContain("discoverStudioAutosaveRecovery(");
+    expect(discovery).toContain("discoverStudioAutosaveRecoveryBounded(input)");
+    expect(autosaveDiscovery).toContain("runtime.reconcileStudioAutosaveWithOpfsPrimary");
+    expect(autosaveDiscovery).toContain("readOnly: true");
     expect(discovery).toContain("saved = reconciliation.candidate");
     expect(discovery).toContain("confirmedEmpty = !saved && !recoveryCheckFailed && !reconciliation.emptyReadIncomplete");
     expect(discovery).toContain("if (confirmedEmpty) sharedRecoveryVisit?.resolve()");
@@ -129,7 +136,7 @@ describe("Studio OPFS + SQLite autosave product boundary", () => {
       discovery.indexOf("setHasAutosave(Boolean(saved))"),
     );
     expect(discovery).toContain("if (cancelled) return");
-    expect(discovery).toContain("allowLegacy: false");
+    expect(autosaveDiscovery).toContain("allowLegacy: false");
     expect(discovery).not.toContain("allowLegacy: !workId");
   });
 
@@ -138,7 +145,7 @@ describe("Studio OPFS + SQLite autosave product boundary", () => {
       "readStudioAutosave(localStorage, autosaveKey, !workId && !remixId)",
     );
     expect(studioPage).not.toContain("allowLegacy: !workId && !remixId");
-    expect(studioPage).toContain("allowLegacy: false");
+    expect(autosaveDiscovery).toContain("allowLegacy: false");
   });
 
   it("retains the reconciled durable candidate for restore and backup without rereading its browser mirror", () => {
@@ -173,7 +180,12 @@ describe("Studio OPFS + SQLite autosave product boundary", () => {
     );
 
     expect(discovery).toContain('saved?.authority === "browser-storage-compatibility"');
-    expect(discovery).toContain('? "legacy-unversioned"');
+    expect(discovery).toContain("setAutosaveRestoreBlockedReason(studioAutosaveRecoveryBlockedReason(saved, workId, sharedDocument))");
+    expect(studioAutosaveRecoveryBlockedReason({
+      key: "synthetic-compatibility-recovery", authority: "browser-storage-compatibility",
+      savedAt: "2026-12-09T04:00:00.000Z", sequence: null, revision: null,
+      payload: { version: 2, savedAt: "2026-12-09T04:00:00.000Z", pagesList: [] },
+    }, null, null)).toBe("legacy-unversioned");
     expect(discovery).toContain("reportStudioSaveAuthorityDegraded(");
     expect(discovery).toContain("JSON 백업만 허용해요");
     expect(autosaveSession).not.toContain("writeAutosaveCompatibilitySnapshot");

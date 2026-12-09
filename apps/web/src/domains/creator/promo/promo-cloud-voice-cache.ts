@@ -9,7 +9,7 @@ export interface PromoCloudVoiceIdentityInput {
 
 export interface PromoCloudVoiceOriginal {
   readonly inputIdentity: string;
-  readonly provider: CreatorIntelligenceVoiceProvider;
+  readonly provider: VoiceSynthesizeResponse["provider"];
   readonly model?: string;
   readonly voice?: string;
   readonly generatedAt?: string;

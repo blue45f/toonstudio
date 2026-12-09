@@ -30,6 +30,7 @@ export const POSTGRES_INTEGRATION_SUITES = Object.freeze([
   "apps/api/src/modules/admin-production-changes/admin-production-changes.integration.test.ts",
   "apps/api/src/modules/admin-nestjs-quality/admin-nestjs-quality.integration.test.ts",
   "scripts/production-operations-runtime-acl.integration.test.mjs",
+  "scripts/studio-ai-persistence-runtime-acl.integration.test.mjs",
   "scripts/production-release-compatibility.integration.test.mjs",
   "apps/api/src/modules/operation-policy/operation-policy.integration.test.ts",
   "apps/api/src/modules/admin-workspace/admin-workspace.integration.test.ts",

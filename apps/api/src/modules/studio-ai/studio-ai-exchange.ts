@@ -5,6 +5,11 @@
  */
 import { createHmac, randomUUID } from "node:crypto";
 import type { StudioAiCreditBillingReceipt } from "@toonstudio/contracts/studio-ai-credit-limit";
+import {
+  OPENROUTER_PRIVACY_REQUEST_HEADERS,
+  resolveOpenRouterPrivacySettings,
+} from "@toonstudio/contracts/studio-ai-transmission-policy";
+import { prepareStudioAiOpenRouterTransmission, type StudioAiTransmissionConsent } from "./studio-ai-privacy-guard";
 
 import {
   BadGatewayException,
@@ -111,6 +116,7 @@ export interface StudioAiExchange {
   readonly task: StudioAiChatDto["task"];
   readonly maxCredits?: number;
   readonly reservedTokens: number;
+  readonly openRouterAudit?: { readonly channel: "chat" | "messages"; readonly consent: StudioAiTransmissionConsent };
   readonly viaGateway?: (
     provider: StudioAiProviderConfig,
     context: { tenantId: string; clientSignal?: AbortSignal }
@@ -380,7 +386,9 @@ export function studioAiMessagesCandidates(
     [],
     { premiumAllowed },
   ).map((provider) => (requestedModel ? { ...provider, model: requestedModel } : provider));
-  const free = resolveStudioAiProviders("auto", process.env, [], { premiumAllowed: false })
+  const free = resolveStudioAiProviders("auto", process.env, [], {
+    premiumAllowed: false, dataClass: input.dataClass, openRouterPolicyVersion: input.openRouterPolicyVersion,
+  })
     .filter((provider) => provider.freePool);
   let freeCandidates: StudioAiProviderConfig[] = free;
   if (studioAiMessagesHasImages(input)) {
@@ -393,6 +401,17 @@ export function studioAiMessagesCandidates(
     });
   }
   return [...premiumProviders, ...freeCandidates].slice(0, STUDIO_AI_MAX_PROVIDER_ATTEMPTS);
+}
+
+/** 필터를 우회해 구성된 후보도 실제 송신 직전에 같은 정책을 통과해야 한다. */
+function prepareProviderBody(
+  provider: StudioAiProviderConfig,
+  body: Record<string, unknown>,
+  input: Pick<StudioAiChatDto, "dataClass" | "openRouterPolicyVersion">,
+): Record<string, unknown> {
+  return provider.id === "openrouter"
+    ? prepareStudioAiOpenRouterTransmission(body, provider.openRouterPrivacy ?? resolveOpenRouterPrivacySettings({}), input, provider.endpoint)
+    : body;
 }
 
 /** 텍스트 작업(시스템 지시 + 사용자 글)의 제공자별 요청·응답 방식. */
@@ -418,6 +437,7 @@ export function buildStudioAiChatExchange(
     task: input.task,
     ...(input.maxCredits === undefined ? {} : { maxCredits: input.maxCredits }),
     reservedTokens,
+    openRouterAudit: { channel: "chat", consent: { dataClass: input.dataClass, openRouterPolicyVersion: input.openRouterPolicyVersion } },
     viaGateway: (provider, context) => gateway(provider, {
       reservedTokens,
       spec,
@@ -444,21 +464,22 @@ export function buildStudioAiChatExchange(
           Authorization: `Bearer ${provider.apiKey}`,
           "Content-Type": "application/json",
           ...(provider.id === "zai" ? { "Accept-Language": "en-US,en" } : {}),
+          ...(provider.id === "openrouter" ? OPENROUTER_PRIVACY_REQUEST_HEADERS : {}),
         },
-        body: {
+        body: prepareProviderBody(provider, {
           model: provider.model,
           ...studioAiFreeProviderRequestOptions(provider),
           messages: [
             { role: "system", content: system },
             { role: "user", content: input.user },
           ],
-          ...(!provider.freePool ? { thinking: { type: "disabled" } } : {}),
+          ...(!provider.freePool && provider.id !== "openrouter" ? { thinking: { type: "disabled" } } : {}),
           temperature: spec.temperature,
           max_tokens: spec.maxTokens,
           stream: false,
           ...(spec.responseFormat === "json" ? { response_format: { type: "json_object" } } : {}),
           ...(provider.id === "deepseek" && anonymousUserId ? { user_id: anonymousUserId } : {}),
-        },
+        }, input),
       };
     },
     parse: (provider, payload) => provider.id === STUDIO_AI_PREMIUM_PROVIDER_ID
@@ -504,6 +525,7 @@ export function buildStudioAiMessagesExchange(
   return {
     task: MESSAGES_LEDGER_TASK,
     reservedTokens,
+    openRouterAudit: { channel: "messages", consent: { dataClass: input.dataClass, openRouterPolicyVersion: input.openRouterPolicyVersion } },
     request: (provider) => {
       if (provider.id === STUDIO_AI_PREMIUM_PROVIDER_ID) {
         const body = buildPremiumMessagesRequest(input, { model: provider.model, scope: CREATOR_SCOPE });
@@ -514,11 +536,12 @@ export function buildStudioAiMessagesExchange(
           Authorization: `Bearer ${provider.apiKey}`,
           "Content-Type": "application/json",
           ...(provider.id === "zai" ? { "Accept-Language": "en-US,en" } : {}),
+          ...(provider.id === "openrouter" ? OPENROUTER_PRIVACY_REQUEST_HEADERS : {}),
         },
-        body: {
+        body: prepareProviderBody(provider, {
           ...premiumMessagesToFreeChatBody(input, { model: provider.model, scope: CREATOR_SCOPE }),
           ...studioAiFreeProviderRequestOptions(provider),
-        },
+        }, input),
       };
     },
     parse: (provider, payload) => provider.id === STUDIO_AI_PREMIUM_PROVIDER_ID

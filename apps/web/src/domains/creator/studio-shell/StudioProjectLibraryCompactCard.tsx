@@ -81,7 +81,7 @@ export function StudioProjectLibraryCardActions(props: CardProps & {
     >
       <summary ref={menuTrigger as RefObject<HTMLElement> | undefined} aria-label={manageLabel} title={bt("작업 관리", "Manage work")}>
         <MoreHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
-        <span className="sr-only">{bt("작업 관리", "Manage work")}</span>
+        <span>{bt("관리", "Manage")}</span>
       </summary>
       <div className="studio-library-card-menu-panel">
         {onStartRename ? (
@@ -132,7 +132,6 @@ export function StudioProjectLibraryCompactCard(props: CardProps & { readonly se
   const attention = profile.bindings.some((binding) => binding.syncState === "conflict"
     || binding.syncState === "error" || binding.connectionRequired);
   const kindLabel = studioProjectLibraryTypeLabel(project);
-  const dateLabel = studioProjectLibraryDateLabel(project.lastOpenedAt, locale);
   const projectFormat = project.definition?.format ?? project.kind;
   const isPractice = !props.resumeExact && (project.id === EXAMPLE_PROJECT_ID || project.id === SAMPLE_PROJECT_ID);
 
@@ -157,13 +156,7 @@ export function StudioProjectLibraryCompactCard(props: CardProps & { readonly se
           <StudioProjectCardThumbnail project={project} authUserId={authUserId} locale={locale} variant="cover" />
         </div>
         <div className="studio-library-project-row-description">
-          <p className="studio-library-row-meta tabular-nums">
-            <span className="studio-library-format-dot" aria-hidden="true" />
-            <span>{kindLabel}</span>
-            {isPractice ? <span className="studio-library-practice-badge">{bt("연습용", "Practice")}</span> : null}
-            <span aria-hidden="true">·</span>
-            <span>{dateLabel}</span>
-          </p>
+          {isPractice ? <p className="studio-library-row-meta"><span className="studio-library-practice-badge">{bt("연습용", "Practice")}</span></p> : null}
           {rename.renaming && onRename ? (
             <StudioProjectRenameForm title={project.title} onRename={onRename} onClose={rename.close} />
           ) : (

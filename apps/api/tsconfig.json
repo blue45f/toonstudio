@@ -10,6 +10,7 @@
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "verbatimModuleSyntax": false,
+    "rewriteRelativeImportExtensions": true,
     "baseUrl": ".",
     "paths": {
       "@toonstudio/core": [

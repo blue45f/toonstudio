@@ -170,54 +170,58 @@ export function StudioProjectLibraryManagementContent({
   // 시딩된 예제는 개인 활동으로 올리지 않고 실제로 이어 갈 원고가 있을 때만 대표 카드로 보여 준다.
   const listToolsVisible = viewCounts.active >= STUDIO_LIBRARY_LIST_TOOLS_MIN_WORKS;
   const firstWork = !hasPersonalResume && !recentOwnerWork ? (
-    <section aria-labelledby="studio-library-first-work-title" data-studio-first-work="true" className="studio-vivid-first-work flex flex-col gap-4 rounded-2xl border border-line bg-panel p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
-      <div className="flex min-w-0 items-center gap-4">
-        <WorkflowIllustration kind="create" decorative priority className="studio-library-first-art" />
-        <div className="min-w-0 space-y-1">
-          <h2 id="studio-library-first-work-title" className="text-base font-semibold text-fg [word-break:keep-all]">{bi("첫 원고를 펼쳐요", "Your first manuscript")}</h2>
-          <p className="text-sm text-fg-2 [word-break:keep-all]">{bi("이 기기에 저장되는 세로 웹툰", "A vertical webtoon saved on this device")}</p>
-          {quickDraw.state === "blocked" ? (
-            <p role="alert" className="text-xs text-fg-2">
-              {bi("이 브라우저에 새 작품을 저장하지 못했어요.", "Couldn't save a new work in this browser.")}{" "}
-              <Link href={STUDIO_QUICK_START_UNSAVED_HREF} className="font-semibold text-accent underline underline-offset-4">{bi("저장 없이 그리기", "Draw without saving")}</Link>
-            </p>
-          ) : null}
+    <section aria-labelledby="studio-library-first-work-title" data-studio-first-work="true" className="studio-vivid-first-work studio-library-first-canvas">
+      <figure className="studio-library-first-preview">
+        <WorkflowIllustration kind="comic-preview" decorative priority className="studio-library-first-art" />
+        <figcaption>{bi("예시 결과", "Example result")}</figcaption>
+      </figure>
+      <div className="studio-library-first-copy">
+        <h2 id="studio-library-first-work-title">{bi("첫 원고를 펼쳐요", "Your first manuscript")}</h2>
+        <p>{bi("이 기기에 저장되는 세로 웹툰", "A vertical webtoon saved on this device")}</p>
+        {quickDraw.state === "blocked" ? (
+          <p role="alert">
+            {bi("이 브라우저에 새 작품을 저장하지 못했어요.", "Couldn't save a new work in this browser.")}{" "}
+            <Link href={STUDIO_QUICK_START_UNSAVED_HREF} className="font-semibold text-accent underline underline-offset-4">{bi("저장 없이 그리기", "Draw without saving")}</Link>
+          </p>
+        ) : null}
+        <div className="studio-library-first-actions">
+          <Link href="/create" onClick={quickDraw.onClick} onMouseEnter={quickDraw.warm}
+            onFocus={quickDraw.warm} onTouchStart={quickDraw.warm}
+            aria-busy={quickDraw.state === "starting" ? true : undefined} data-studio-library-quick-draw="true"
+            className={buttonClass({ size: "lg", className: "min-h-12 gap-2 rounded-lg font-semibold" })}>
+            {bi("바로 그리기", "Start drawing")}<ArrowRight size={16} aria-hidden="true" />
+          </Link>
+          <Link href="/studio/import" data-studio-library-import="true" className={buttonClass({ variant: "outline", className: "min-h-12 gap-2 rounded-lg" })}>
+            <FileUp size={16} aria-hidden="true" />{bi("파일 가져오기", "Import files")}
+          </Link>
         </div>
-      </div>
-      <div className="studio-library-first-actions">
-        <Link
-          href="/create"
-          onClick={quickDraw.onClick}
-          onMouseEnter={quickDraw.warm}
-          onFocus={quickDraw.warm}
-          onTouchStart={quickDraw.warm}
-          aria-busy={quickDraw.state === "starting" ? true : undefined}
-          data-studio-library-quick-draw="true"
-          className={buttonClass({ size: "lg", className: "fx-sheen min-h-12 rounded-lg font-semibold" })}
-        >
-          {bi("바로 그리기", "Start drawing")}
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-        <Link href="/studio/import" data-studio-library-import="true" className={buttonClass({ variant: "outline", className: "min-h-12 gap-2 rounded-lg" })}>
-          <FileUp size={16} aria-hidden="true" />
-          {bi("파일 가져오기", "Import files")}
-        </Link>
-        {/* 예제 원고는 아래 목록이 열고, 추가 제작 방식과 실습은 보조 링크로 안내한다. */}
-        {/* 폰에서는 하단 탭 '만들기'가 같은 /create로, '더보기'의 배우기가 실습 과정으로 간다. */}
-        <Link href={STUDIO_START_GATEWAY_HREF} data-studio-library-other-starts="true" className="hidden min-h-11 items-center text-sm font-semibold text-fg-2 underline underline-offset-4 hover:text-fg md:inline-flex">
-          {bi("다른 방법으로 시작", "Other ways to start")}
-        </Link>
-        <Link href={STUDIO_PRACTICE_COURSE_HREF} data-studio-library-practice-course="true" className="hidden min-h-11 items-center text-sm font-semibold text-fg-2 underline underline-offset-4 hover:text-fg md:inline-flex">
-          {bi("실습 과정으로 배우기", "Learn with practice lessons")}
-        </Link>
+        <details className="studio-library-first-options">
+          <summary>{bi("다른 시작", "More ways to start")}</summary>
+          <div>
+            <Link href={STUDIO_START_GATEWAY_HREF} data-studio-library-other-starts="true">{bi("다른 방법으로 시작", "Other ways to start")}</Link>
+            <Link href={STUDIO_PRACTICE_COURSE_HREF} data-studio-library-practice-course="true">{bi("실습 과정으로 배우기", "Learn with practice lessons")}</Link>
+          </div>
+        </details>
       </div>
     </section>
   ) : null;
+  const quickStartOptions = firstWork ? null : (
+    <section aria-label={bi("빠른 작업 시작", "Quick start")} data-studio-bento-fast-start="true"
+      data-studio-create-state="returning" className="studio-library-more-starts">
+      <h2>{bi("새 작업", "New work")}</h2>
+      <StudioProjectLibraryFastStartStrip columns={4} />
+      <details className="studio-vivid-try-sample" data-studio-dialogue-sample-disclosure="true">
+        <summary><MessageSquareText size={16} aria-hidden="true" /><span>{bi("샘플로 가볍게 연습하기", "Try a sample first")}</span><ChevronDown size={16} aria-hidden="true" /></summary>
+        <div><StudioDialogueSampleStart /></div>
+      </details>
+    </section>
+  );
   // 전문 도구는 원고 목록 다음에 모아 이어 작업할 문서를 먼저 보여 준다.
   const specialtyTools = (
     <details className="studio-library-toolbox" data-studio-specialty-tools="true">
       <summary><WorkflowIllustration kind="assets" decorative /><span>{bi("작업 도구", "Creation tools")}</span><ChevronDown size={18} aria-hidden="true" /></summary>
       <div className="studio-library-toolbox-body">
+        {quickStartOptions}
       <nav
         aria-label={bi("전문 작업실 바로 열기", "Direct specialty studios")}
         data-studio-specialty-quick-launch="true"
@@ -316,27 +320,6 @@ export function StudioProjectLibraryManagementContent({
           </Link>
         ) : null}
       </div> : null}
-      {firstWork ? null : (
-        <section
-          aria-label={bi("빠른 작업 시작", "Quick start")}
-          data-studio-bento-fast-start="true"
-          data-studio-create-state={hasPersonalResume ? "returning" : "first-work"}
-          className="studio-vivid-create"
-        >
-          <div className="studio-vivid-create-heading">
-            <h2>{bi("새로운 장면을 시작해요", "Start a new scene")}</h2>
-          </div>
-          <StudioProjectLibraryFastStartStrip className="flex-1" columns={hasPersonalResume ? 2 : 4} />
-          <details className="studio-vivid-try-sample" data-studio-dialogue-sample-disclosure="true">
-            <summary>
-              <MessageSquareText size={16} aria-hidden="true" />
-              <span>{bi("샘플로 가볍게 연습하기", "Try a sample first")}</span>
-              <ChevronDown size={16} aria-hidden="true" />
-            </summary>
-            <div><StudioDialogueSampleStart /></div>
-          </details>
-        </section>
-      )}
     </div>
   ) : null;
 
@@ -350,14 +333,14 @@ export function StudioProjectLibraryManagementContent({
       <h2 className="mt-3 text-xl font-semibold text-fg">
         {query
           ? bi("검색 결과가 없어요", "No matching projects")
-          : bi("표시할 작업이 없어요", "No work to show")}
+          : view === "archived" ? bi("보관함이 비어 있어요", "Archive is empty") : bi("휴지통이 비어 있어요", "Trash is empty")}
       </h2>
       <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-fg-3">
         {query
           ? bi("검색어를 바꾸거나 필터를 초기화해 보세요.", "Try another search or clear the filters.")
           : view === "archived"
-            ? bi("보관한 프로젝트가 없어요. 진행 중인 작업을 정리할 때 보관함으로 옮겨 두면 이곳에서 언제든 복원할 수 있어요.", "There are no archived projects. Move active work here whenever you want to tidy up and restore it later.")
-            : bi("휴지통이 비어 있어요. 삭제한 작업은 완전 삭제 전까지 이곳에서 복원할 수 있어요.", "Trash is empty. Deleted work stays here until you permanently remove it.")}
+            ? bi("보관한 원고를 이곳에서 다시 꺼낼 수 있어요.", "Restore archived work here.")
+            : bi("완전 삭제 전까지 원고를 복원할 수 있어요.", "Restore work before it is permanently deleted.")}
       </p>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
         {query ? (
@@ -481,7 +464,7 @@ export function StudioProjectLibraryManagementContent({
         >
           <summary className="studio-library-disclosure-summary">
             <span className="flex min-w-0 items-center gap-2">
-              <span>{bi("보관함·저장·제작 관리", "Archive, storage & production")}</span>
+              <span>{bi("저장·관리", "Storage & management")}</span>
               <span className="studio-library-disclosure-count tabular-nums">
                 {formatI18nTemplate(String(bi("보관 {value0} · 휴지통 {value1}", "Archive {value0} · Trash {value1}")), {
                   value0: viewCounts.archived,

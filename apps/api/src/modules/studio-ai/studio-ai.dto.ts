@@ -45,6 +45,8 @@ export const StudioAiChatSchema = z
     providerOrder: z.array(StudioAiFreeProviderSchema).max(9).optional(),
     allowTrainingProviders: z.boolean().optional(),
     maxCredits: z.number().refine(isStudioAiCreditLimit, "요청별 크레딧 상한은 0 이상의 안전한 정수여야 해요.").optional(),
+    dataClass: z.enum(["public", "private", "personal", "sensitive", "unknown"]).optional(),
+    openRouterPolicyVersion: z.string().max(32).optional(),
     promptVersion: z.literal(1),
     system: z.string().trim().min(1, "AI 작업 지시가 비어 있어요.").max(6_000),
     user: z.string().trim().min(1, "AI에 전달할 내용이 비어 있어요.").max(12_000),

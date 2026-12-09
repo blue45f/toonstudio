@@ -15,8 +15,16 @@ import {
   type WeightedProviderInput,
 } from "./studio-free-ai-weighted-scheduler";
 
+const privacyEnv = {
+  STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED: "true",
+  STUDIO_AI_OPENROUTER_POLICY_VERSION: "2027-01-10",
+  STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS: "testprovider",
+};
+const transmissionConsent = { dataClass: "private" as const, openRouterPolicyVersion: "2027-01-10" };
+
 function buildAllConfiguredEnv(): Record<string, string> {
   return {
+    ...privacyEnv,
     STUDIO_AI_FREE_OPENAI_CONFIRMED: "true",
     STUDIO_AI_FREE_GEMINI_CONFIRMED: "true",
     STUDIO_AI_FREE_GITHUB_MODELS_CONFIRMED: "true",
@@ -91,7 +99,7 @@ describe("StudioFreeAiWeightedScheduler (9-Pool ₩0 할당량·지연시간 가
   it("1번 공급자만 소진시키지 않고 건강한 8개 무료 클라우드 공급자 전체에 가중 분산하며 ₩0 불변식을 지킨다", () => {
     const nowMs = Date.parse("2026-11-26T05:00:00.000Z");
     const zeroBillRouter = new StudioFreeAiZeroBillRouter();
-    const quotaReport = zeroBillRouter.getFreeQuotaStatus(buildAllConfiguredEnv(), nowMs);
+    const quotaReport = zeroBillRouter.getFreeQuotaStatus(buildAllConfiguredEnv(), nowMs, transmissionConsent);
     const scheduler = new StudioFreeAiWeightedScheduler({ ewmaAlpha: 1 });
 
     // 공급자별 상이한 지연시간 반영: groq(250ms, 초고속) vs openrouter(5,000ms, 저속)
@@ -229,20 +237,20 @@ describe("StudioFreeAiResponseCache (PII 안전 SHA-256 + Bounded LRU + TTL 캐�
     expect(k1).toMatch(/^[0-9a-f]{64}$/u);
     expect(k1).not.toBe(k3);
 
-    const miss = cache.get({ mode: "panel-pacing", locale: "ko-KR", prompt: "웹툰 3컷 연출 추천" }, t0);
+    const miss = cache.get({ isPrivateUserContext: false, mode: "panel-pacing", locale: "ko-KR", prompt: "웹툰 3컷 연출 추천" }, t0);
     expect(miss.hit).toBe(false);
     expect(miss.bypassed).toBe(false);
 
     const stored = cache.set(
-      { mode: "panel-pacing", locale: "ko-KR", prompt: "웹툰 3컷 연출 추천" },
+      { isPrivateUserContext: false, mode: "panel-pacing", locale: "ko-KR", prompt: "웹툰 3컷 연출 추천" },
       { providerId: "groq-free", model: "llama-3.3-70b-versatile", content: '{"ok":true}', tokensSavedEstimate: 420 },
       t0,
     );
     expect(stored.stored).toBe(true);
     expect(stored.key).toBe(k1);
 
-    const hit1 = cache.get({ mode: "panel-pacing", locale: "ko-KR", prompt: "  웹툰   3컷\t연출 추천 " }, t0 + 1_000);
-    const hit2 = cache.get({ mode: "PANEL-PACING", locale: "ko-kr", prompt: "웹툰 3컷 연출 추천" }, t0 + 2_000);
+    const hit1 = cache.get({ isPrivateUserContext: false, mode: "panel-pacing", locale: "ko-KR", prompt: "  웹툰   3컷\t연출 추천 " }, t0 + 1_000);
+    const hit2 = cache.get({ isPrivateUserContext: false, mode: "PANEL-PACING", locale: "ko-kr", prompt: "웹툰 3컷 연출 추천" }, t0 + 2_000);
     expect(hit1.hit).toBe(true);
     expect(hit1.entry?.content).toBe('{"ok":true}');
     expect(hit2.hit).toBe(true);
@@ -256,35 +264,43 @@ describe("StudioFreeAiResponseCache (PII 안전 SHA-256 + Bounded LRU + TTL 캐�
     expect(stats.paidBillingBlocked).toBe(true);
   });
 
+  it("공개 입력으로 명시하지 않은 원고는 PII가 없어도 캐시 조회·저장을 차단한다", () => {
+    const cache = new StudioFreeAiResponseCache();
+    const input = { mode: "dialogue", locale: "ko", prompt: "미공개 결말에서 주인공이 돌아온다." };
+    expect(cache.set(input, { providerId: "groq-free", model: "fixture", content: "비공개 결과", tokensSavedEstimate: 1 })).toMatchObject({ stored: false, bypassReason: "private_user_context_bypass" });
+    expect(cache.get(input)).toMatchObject({ hit: false, entry: null, bypassReason: "private_user_context_bypass" });
+    expect(cache.getStats().entries).toBe(0);
+  });
+
   it("Bounded LRU 용량 초과 제거와 TTL 만료를 정확히 적용한다", () => {
     const t0 = Date.parse("2026-11-26T09:00:00.000Z");
     const cache = new StudioFreeAiResponseCache({ maxEntries: 2, ttlMs: 5_000 });
 
     cache.set(
-      { mode: "story", locale: "ko", prompt: "프롬프트 A" },
+      { isPrivateUserContext: false, mode: "story", locale: "ko", prompt: "프롬프트 A" },
       { providerId: "gemini-free", model: "gemini-2.5-flash", content: "A", tokensSavedEstimate: 100 },
       t0,
     );
     cache.set(
-      { mode: "story", locale: "ko", prompt: "프롬프트 B" },
+      { isPrivateUserContext: false, mode: "story", locale: "ko", prompt: "프롬프트 B" },
       { providerId: "gemini-free", model: "gemini-2.5-flash", content: "B", tokensSavedEstimate: 100 },
       t0 + 100,
     );
     // A를 조회해 MRU로 승격 -> 다음 C 삽입 시 B가 제거되어야 함
-    expect(cache.get({ mode: "story", locale: "ko", prompt: "프롬프트 A" }, t0 + 200).hit).toBe(true);
+    expect(cache.get({ isPrivateUserContext: false, mode: "story", locale: "ko", prompt: "프롬프트 A" }, t0 + 200).hit).toBe(true);
 
     cache.set(
-      { mode: "story", locale: "ko", prompt: "프롬프트 C" },
+      { isPrivateUserContext: false, mode: "story", locale: "ko", prompt: "프롬프트 C" },
       { providerId: "gemini-free", model: "gemini-2.5-flash", content: "C", tokensSavedEstimate: 100 },
       t0 + 300,
     );
 
-    expect(cache.get({ mode: "story", locale: "ko", prompt: "프롬프트 B" }, t0 + 400).hit).toBe(false);
-    expect(cache.get({ mode: "story", locale: "ko", prompt: "프롬프트 A" }, t0 + 400).hit).toBe(true);
+    expect(cache.get({ isPrivateUserContext: false, mode: "story", locale: "ko", prompt: "프롬프트 B" }, t0 + 400).hit).toBe(false);
+    expect(cache.get({ isPrivateUserContext: false, mode: "story", locale: "ko", prompt: "프롬프트 A" }, t0 + 400).hit).toBe(true);
     expect(cache.getStats().lruEvictions).toBe(1);
 
     // TTL 만료(t0 + 6,000ms) -> A 만료 제거
-    expect(cache.get({ mode: "story", locale: "ko", prompt: "프롬프트 A" }, t0 + 6_000).hit).toBe(false);
+    expect(cache.get({ isPrivateUserContext: false, mode: "story", locale: "ko", prompt: "프롬프트 A" }, t0 + 6_000).hit).toBe(false);
     expect(cache.getStats().expiredEvictions).toBe(1);
   });
 
@@ -294,19 +310,19 @@ describe("StudioFreeAiResponseCache (PII 안전 SHA-256 + Bounded LRU + TTL 캐�
 
     // 먼저 동일 문구의 공개 캐시를 넣어 둔 상태에서도 비공개/PII 요청은 교차 노출되면 안 됨
     cache.set(
-      { mode: "dialogue", locale: "ko", prompt: "주인공 대사 다듬기" },
+      { isPrivateUserContext: false, mode: "dialogue", locale: "ko", prompt: "주인공 대사 다듬기" },
       { providerId: "openai-free-share", model: "gpt-4o-mini", content: "공개 캐시", tokensSavedEstimate: 300 },
       t0,
     );
 
     // 1) piiRedactedCount > 0
     const piiWrite = cache.set(
-      { mode: "dialogue", locale: "ko", prompt: "[연락처 비공개] 대사 수정", piiRedactedCount: 1 },
+      { isPrivateUserContext: false, mode: "dialogue", locale: "ko", prompt: "[연락처 비공개] 대사 수정", piiRedactedCount: 1 },
       { providerId: "openai-free-share", model: "gpt-4o-mini", content: "민감 응답", tokensSavedEstimate: 300 },
       t0,
     );
     const piiRead = cache.get(
-      { mode: "dialogue", locale: "ko", prompt: "주인공 대사 다듬기", piiRedactedCount: 1 },
+      { isPrivateUserContext: false, mode: "dialogue", locale: "ko", prompt: "주인공 대사 다듬기", piiRedactedCount: 1 },
       t0,
     );
     expect(piiWrite.stored).toBe(false);
@@ -333,7 +349,7 @@ describe("StudioFreeAiResponseCache (PII 안전 SHA-256 + Bounded LRU + TTL 캐�
 
     // 3) 방어 심층 검사: piiRedactedCount가 0이어도 원문에 이메일·전화번호가 남아 있으면 캐싱 차단
     const rawEmailWrite = cache.set(
-      { mode: "dialogue", locale: "ko", prompt: "문의 author@example.com 로 연락", piiRedactedCount: 0 },
+      { isPrivateUserContext: false, mode: "dialogue", locale: "ko", prompt: "문의 author@example.com 로 연락", piiRedactedCount: 0 },
       { providerId: "groq-free", model: "llama-3.3-70b-versatile", content: "이메일 포함", tokensSavedEstimate: 150 },
       t0,
     );

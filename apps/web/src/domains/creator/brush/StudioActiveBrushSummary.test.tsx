@@ -90,6 +90,38 @@ describe("StudioActiveBrushSummary", () => {
     expect(screen.getByText("26px")).toBeTruthy();
   });
 
+  it("keeps the captured sample and live values outside collapsed metadata without resetting settings", () => {
+    const props = { ...commonProps, brushId: "pencil-grain", brushName: "그레인 연필", compact: true };
+    const view = render(<StudioActiveBrushSummary {...props} />);
+    const details = screen.getByText("브러시 특징").closest("details");
+    expect(details?.open).toBe(false);
+    const sample = screen.getByRole("button", { name: "그레인 연필 프리셋 획 견본 확대" });
+    expect(sample.closest("details")).toBeNull();
+    expect(screen.getByText("26px").closest("details")).toBeNull();
+    expect(screen.getByText("농도 94%").closest("details")).toBeNull();
+    fireEvent.click(screen.getByText("브러시 특징"));
+    expect(details?.open).toBe(true);
+    expect(details?.querySelector("[data-studio-brush-runtime-chip]")).not.toBeNull();
+    view.rerender(<StudioActiveBrushSummary {...props} strokeWidth={12} opacity={0.4} />);
+    expect(details?.open).toBe(true);
+    expect(screen.getByText("12px")).toBeTruthy();
+    expect(screen.getByText("농도 40%")).toBeTruthy();
+    fireEvent.click(screen.getByText("브러시 특징"));
+    expect(details?.open).toBe(false);
+    expect(screen.getByText("12px")).toBeTruthy();
+    expect(sample.querySelector("img")?.getAttribute("src")).toBe("/assets/studio/brush-samples/pencil-grain.png");
+  });
+
+  it("does not hide deferred metadata readiness in the compact disclosure", async () => {
+    render(<StudioActiveBrushSummary {...commonProps} compact brushId="heart-stamp" brushName="하트 도장" />);
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("정보 불러오는 중");
+    expect(status.closest("details")).toBeNull();
+    await act(() => vi.dynamicImportSettled());
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByText("하트 도장").closest("[data-studio-active-brush-summary]")?.getAttribute("data-studio-brush-metadata-state")).toBe("loaded");
+  });
+
   it("uses an honest loading state before resolving deferred pro metadata", async () => {
     render(
       <StudioActiveBrushSummary

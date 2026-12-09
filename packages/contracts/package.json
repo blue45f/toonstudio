@@ -646,6 +646,11 @@
       "types": "./src/custom-voice.ts",
       "import": "./src/custom-voice.ts",
       "default": "./src/custom-voice.ts"
+    },
+    "./studio-ai-transmission-policy": {
+      "types": "./src/studio-ai-transmission-policy.ts",
+      "import": "./src/studio-ai-transmission-policy.ts",
+      "default": "./src/studio-ai-transmission-policy.ts"
     }
   },
   "dependencies": {

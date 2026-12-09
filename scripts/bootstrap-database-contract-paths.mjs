@@ -30,6 +30,8 @@ export const BOOTSTRAP_CONTRACT_PATHS = Object.freeze([
   "scripts/admin-final-submission-database-contract.mjs",
   "scripts/production-database-migrations.manifest",
   "scripts/production-operations-database-contract.mjs",
+  "scripts/database-runtime-role.mjs",
+  "scripts/studio-ai-persistence-runtime-acl.mjs",
   "scripts/run-production-database-migrations.mjs", "scripts/studio-bg3d-bundle-runtime-acl.mjs", "scripts/production-database-connection.mjs",
   "scripts/validate-production-database-url.mjs",
   "scripts/verify-production-database-capabilities.mjs",

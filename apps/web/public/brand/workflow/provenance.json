@@ -41,6 +41,24 @@
       "alpha": true,
       "sha256": "10bff1baef305a65db60b0c815440e94d5f3979e9497ef61239b2106bfc79d2f",
       "sourceSha256": "d7c974b72063e2da1d953158c0e6f1160a81ea1e506355e2cfab0da25291ee78"
+    },
+    {
+      "file": "atelier-outcomes.webp",
+      "generatedAt": "2026-12-09",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 333804,
+      "alpha": false,
+      "sha256": "4a1e0f505fa5c9c4c4a0d759d5f6c47f5b3c3ff5c71f3f26c67b56b9eae5a00a",
+      "sourceSha256": "83f2eb4c803d9df3b0e907d227cd24ddde3b9de6f814fe52755251f1c9f34b15",
+      "concepts": [
+        "comic-preview",
+        "story-preview",
+        "character-preview",
+        "scene-preview",
+        "motion-preview",
+        "storyboard-preview"
+      ]
     }
   ]
 }

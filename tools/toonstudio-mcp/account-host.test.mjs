@@ -57,7 +57,8 @@ test("자격 누락·원본 재정의·알 수 없는 인자·잘못된 상한�
   const { host, calls, config } = await setup(t);
   for (const args of [null, { ...input, maxCredits: undefined }, { ...input, maxCredits: -1 }, { ...input, maxCredits: 1.5 },
     { ...input, maxCredits: Number.MAX_SAFE_INTEGER + 1 }, { ...input, token: credential }, { ...input, url: "https://example.invalid" },
-    { ...input, operationId: "../record" }, { ...input, system: "s".repeat(6001) }, { ...input, dryRun: "false" }]) {
+    { ...input, operationId: "../record" }, { ...input, system: "s".repeat(6001) }, { ...input, dryRun: "false" },
+    { ...input, dataClass: "private" }, { ...input, openRouterPolicyVersion: "2027-01-10" }]) {
     assert.equal((await host.generate(args)).ok, false);
   }
   for (const env of [{}, { TOONSTUDIO_ACCOUNT_SESSION_TOKEN: "https://user:password@example.invalid" },
@@ -166,7 +167,7 @@ test("서버가 상한 집행 계약을 광고하지 않으면 chat을 보내지
   assert.equal(calls.some(call => call.path === "/api/studio-ai/chat"), false);
 });
 
-test("실제 chat 계약은 상한·명시 동의·헤더 멱등키를 보내고 결과·청구·저장을 구분한다", async t => {
+test("실제 chat 계약은 상한·학습 제공자 제한·헤더 멱등키를 보내며 전송 동의를 자동 생성하지 않는다", async t => {
   const { host, calls } = await setup(t);
   const result = await host.generate(input);
   const call = calls.find(call => call.path === "/api/studio-ai/chat");
@@ -179,6 +180,26 @@ test("실제 chat 계약은 상한·명시 동의·헤더 멱등키를 보내고
   assert.equal(result.billing.status, "captured");
   assert.equal(result.persistence.status, "not_requested");
   assert.equal(result.receiptStorage.status, "saved");
+});
+
+test("전송 정책의 실행 전 거절은 안전한 코드로 보관하고 같은 요청을 재시작해도 다시 보내지 않는다", async t => {
+  const { host, calls, config } = await setup(t, { respond: (path, request, fallback) => path === "/api/studio-ai/chat"
+    ? Response.json({ code: "OPENROUTER_TRANSMISSION_BLOCKED", message: credential }, { status: 400 }) : fallback(path, request) });
+  const result = await host.generate(input);
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.execution, { status: "failed", kind: "none", aiExecuted: false });
+  assert.deepEqual(result.error, { code: "OPENROUTER_TRANSMISSION_BLOCKED", retry: "new_operation_after_fix" });
+  assert.equal(result.httpStatus, 400);
+  assert.equal(result.result, undefined);
+  assert.equal(result.billing, undefined);
+  assert.equal(result.receiptStorage.status, "saved");
+  for (const replay of [await host.generate(input), await createAccountHost(config).generate(input)]) {
+    assert.equal(replay.replayed, true);
+    assert.equal(replay.execution.aiExecuted, false);
+    assert.equal(replay.error.code, "OPENROUTER_TRANSMISSION_BLOCKED");
+  }
+  assert.equal(calls.filter(call => call.path === "/api/studio-ai/chat").length, 1);
+  assert.equal(JSON.stringify(result).includes(credential), false);
 });
 
 test("상한 초과 HTTP 거절은 미실행으로 남고 재시작에도 같은 요청을 다시 보내지 않는다", async t => {

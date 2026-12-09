@@ -1,6 +1,7 @@
 import { ConflictException, HttpException } from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isStudioAiCreditBillingReceipt } from "@toonstudio/contracts/studio-ai-credit-limit";
+import { AI_TRANSMISSION_POLICY_VERSION } from "@toonstudio/contracts/studio-ai-transmission-policy";
 
 import { InMemoryPaidOperationsSettingStore } from "../membership-wallet/paid-operations-gate";
 import { reserveStudioCreditsWithLimit } from "../membership-wallet/studio-credit-reservation-limit";
@@ -50,7 +51,7 @@ function fixture(options: { price?: number; settlementFailure?: boolean; walletM
 describe("실제 chat 서비스의 요청별 크레딧 상한", () => {
   beforeEach(() => {
     for (const key of Object.keys(process.env)) {
-      if (key.startsWith("STUDIO_AI_") || key.startsWith("ZAI_") || key.startsWith("DEEPSEEK_")) delete process.env[key];
+      if (key.startsWith("STUDIO_AI_") || key.startsWith("ZAI_") || key.startsWith("DEEPSEEK_") || key.startsWith("OPENROUTER_")) delete process.env[key];
     }
     process.env.DEEPSEEK_API_KEY = "fixture-provider-key";
     process.env.DEEPSEEK_USER_ID_SALT = "fixture-user-salt-long-enough";
@@ -61,9 +62,47 @@ describe("실제 chat 서비스의 요청별 크레딧 상한", () => {
     const { maxCredits: _maximum, ...legacy } = request;
     expect(StudioAiChatSchema.parse(legacy)).not.toHaveProperty("maxCredits");
     expect(StudioAiChatSchema.parse({ ...request, maxCredits: 0 }).maxCredits).toBe(0);
+    expect(StudioAiChatSchema.parse({ ...request, dataClass: "private", openRouterPolicyVersion: AI_TRANSMISSION_POLICY_VERSION }))
+      .toMatchObject({ maxCredits: 5, dataClass: "private", openRouterPolicyVersion: AI_TRANSMISSION_POLICY_VERSION });
     for (const maxCredits of [-1, 1.1, Number.MAX_SAFE_INTEGER + 1, Number.NaN, "5", null]) {
       expect(StudioAiChatSchema.safeParse({ ...request, maxCredits }).success).toBe(false);
     }
+  });
+
+  it("비용 상한 지정은 OpenRouter 전송 동의를 대신하지 않으며 예약 전에 거절한다", async () => {
+    const { service, provider, debit, wallet, usage, admission } = fixture();
+    const error = await service.complete("owner-a", { ...request, provider: "openrouter" }, operationId).catch((cause: unknown) => cause);
+    expect(error).toBeInstanceOf(HttpException);
+    expect((error as HttpException).getStatus()).toBe(400);
+    expect((error as HttpException).getResponse()).toMatchObject({ code: "OPENROUTER_TRANSMISSION_BLOCKED" });
+    expect(admission.acquire).not.toHaveBeenCalled();
+    expect(usage.reserve).not.toHaveBeenCalled();
+    expect(debit).not.toHaveBeenCalled();
+    expect(wallet.reserveStudioCredits).not.toHaveBeenCalled();
+    expect(wallet.captureCreditReservation).not.toHaveBeenCalled();
+    expect(provider).not.toHaveBeenCalled();
+  });
+
+  it("동의 후 최종 본문 검증에서 거절되면 AI 송신 없이 비용 예약과 토큰을 해제한다", async () => {
+    process.env.OPENROUTER_API_KEY = "fixture-openrouter-key";
+    process.env.STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED = "true";
+    process.env.STUDIO_AI_OPENROUTER_POLICY_VERSION = AI_TRANSMISSION_POLICY_VERSION;
+    process.env.STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS = "testprovider";
+    const { service, provider, debit, wallet, usage, admission } = fixture();
+    const privateText = "담당자 author@example.com 에게 연락";
+    const error = await service.complete("owner-a", { ...request, provider: "openrouter", dataClass: "private",
+      openRouterPolicyVersion: AI_TRANSMISSION_POLICY_VERSION, user: privateText }, operationId).catch((cause: unknown) => cause);
+    expect(error).toBeInstanceOf(HttpException);
+    expect((error as HttpException).getStatus()).toBe(400);
+    expect((error as HttpException).getResponse()).toMatchObject({ code: "OPENROUTER_TRANSMISSION_BLOCKED" });
+    expect(JSON.stringify((error as HttpException).getResponse())).not.toContain(privateText);
+    expect(debit).toHaveBeenCalledTimes(1);
+    expect(wallet.releaseCreditReservation).toHaveBeenCalledWith("credit-reservation-a");
+    expect(wallet.captureCreditReservation).not.toHaveBeenCalled();
+    expect(provider).not.toHaveBeenCalled();
+    expect(admission.markSent).not.toHaveBeenCalled();
+    expect(admission.abandonBeforeSend).toHaveBeenCalledTimes(1);
+    expect(usage.finalize).toHaveBeenCalledWith(expect.objectContaining({ status: "content_filtered", usage: { totalTokens: 0 } }));
   });
 
   it("최종 요금이 상한 초과이면 provider·차감 0회이고 사용량 예약도 0 토큰으로 해제한다", async () => {

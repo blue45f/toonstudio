@@ -6,6 +6,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 
 import { aiSharedStatusText } from "./ai-status-i18n";
+import { AiDataTransferPolicyFields } from "./AiDataTransferPolicyFields";
 import { freeAiRuntimeBudgetEntryId, getFreeAiRuntimeBudgetSnapshot } from "./free-ai-runtime-budget";
 import { getFreeAiPoolStatus, type FreeAiPoolStatus } from "./free-ai-pool-status";
 import {
@@ -249,6 +250,7 @@ function AiSettingsEditor({
       models: draftModels,
       apiKey: firstKey?.apiKey ?? "",
       openRouterFreeBillingConfirmed: firstKey?.openRouterFreeBillingConfirmed === true,
+      openRouterPrivacy: firstKey?.openRouterPrivacy,
       textModel: firstText?.model ?? "",
       imageModel: firstImage?.model ?? "",
     };
@@ -269,6 +271,7 @@ function AiSettingsEditor({
         ...connection,
         apiKey: key.apiKey,
         openRouterFreeBillingConfirmed: key.openRouterFreeBillingConfirmed === true,
+        openRouterPrivacy: key.openRouterPrivacy,
         textModel: model.capability === "text" ? model.model : "",
         imageModel: model.capability === "image" ? model.model : "",
       };
@@ -332,7 +335,8 @@ function AiSettingsEditor({
       connections,
       assignments,
       routeAssignments,
-    });
+    }, { confirmedOpenRouterKeys: (connection.apiKeys ?? []).filter((key) => key.openRouterPrivacy?.confirmed)
+      .map((key) => ({ connectionId: connection.id, apiKeyId: key.id })) });
   };
 
   const removeConnection = (id: string) => {
@@ -387,7 +391,8 @@ function AiSettingsEditor({
             patch({
               baseUrl: value,
               apiKey: "",
-              apiKeys: draftKeys.map((item) => ({ ...item, apiKey: "", openRouterFreeBillingConfirmed: false })),
+              openRouterPrivacy: undefined,
+              apiKeys: draftKeys.map((item) => ({ ...item, apiKey: "", openRouterFreeBillingConfirmed: false, openRouterPrivacy: undefined })),
               costPolicy: "unverified",
             });
           } else {
@@ -591,7 +596,7 @@ function AiSettingsEditor({
           {draftKeys.map((key, index) => (
             <div key={key.id} className="grid gap-2 rounded-lg border border-line p-3 md:grid-cols-[1fr_2fr_8rem_auto_auto]">
               <input className={INPUT} aria-label={formatI18nTemplate(translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "키 {v0} 이름"), { v0: String(index + 1) })} value={key.label} onChange={(event) => patch({ apiKeys: draftKeys.map((item) => item.id === key.id ? { ...item, label: event.target.value } : item) })} />
-              <input className={INPUT} aria-label={formatI18nTemplate(translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "키 {v0} 값"), { v0: String(index + 1) })} type={showSecrets ? "text" : "password"} autoComplete="off" placeholder={previousConnection ? translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "비워 두면 기존 키 유지") : translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "API 키")} value={key.apiKey} onChange={(event) => patch({ apiKeys: draftKeys.map((item) => item.id === key.id ? { ...item, apiKey: event.target.value, openRouterFreeBillingConfirmed: false } : item) })} />
+              <input className={INPUT} aria-label={formatI18nTemplate(translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "키 {v0} 값"), { v0: String(index + 1) })} type={showSecrets ? "text" : "password"} autoComplete="off" placeholder={previousConnection ? translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "비워 두면 기존 키 유지") : translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "API 키")} value={key.apiKey} onChange={(event) => patch({ apiKeys: draftKeys.map((item) => item.id === key.id ? { ...item, apiKey: event.target.value, openRouterFreeBillingConfirmed: false, openRouterPrivacy: undefined } : item) })} />
               <input className={INPUT} aria-label={formatI18nTemplate(translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "키 {v0} 우선순위"), { v0: String(index + 1) })} type="number" min={1} max={999} value={key.priority} onChange={(event) => patch({ apiKeys: draftKeys.map((item) => item.id === key.id ? { ...item, priority: Number(event.target.value) } : item) })} />
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={key.enabled} onChange={(event) => patch({ apiKeys: draftKeys.map((item) => item.id === key.id ? { ...item, enabled: event.target.checked } : item) })} />{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "활성")}</label>
               <button type="button" className={formatI18nTemplate(translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "en", "{v0} text-bad"), { v0: String(BUTTON) })} disabled={draftKeys.length <= 1} onClick={() => patch({ apiKeys: draftKeys.filter((item) => item.id !== key.id) })}>{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "삭제")}</button>
@@ -604,6 +609,9 @@ function AiSettingsEditor({
                   {key.label} · {t("shared.aiStatus.settings.openRouterFreeConfirmation", "OpenRouter 계정에서 이 키의 추가 과금이 차단되고 조직이 강제하는 유료 플러그인이 모두 꺼져 있는지 확인했어요.")}
                 </label>
               )}
+              <AiDataTransferPolicyFields baseUrl={draft.baseUrl} keyLabel={key.label} value={key.openRouterPrivacy}
+                keyAvailable={Boolean(key.apiKey.trim() || previousConnection?.apiKeys?.some((item) => item.id === key.id && previousConnection.baseUrl === draft.baseUrl))}
+                onChange={(openRouterPrivacy) => patch({ apiKeys: draftKeys.map((item) => item.id === key.id ? { ...item, openRouterPrivacy } : item) })} />
             </div>
           ))}
         </fieldset>

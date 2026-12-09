@@ -20,10 +20,12 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 
 import "./ai-status-i18n";
+import { isOpenRouterConnection, openRouterConnectionPrivacyIssue } from "./ai-data-transfer-policy";
 import {
   connectionFromFreeAiPreset,
   FREE_AI_PRESETS,
   freeAiConnectionPolicyIssue,
+  freeAiConnectionSetupIssue,
   type FreeAiPreset,
 } from "./free-ai-policy";
 import {
@@ -377,8 +379,6 @@ export function UnifiedAiSettings() {
     setWizardStep("credentials");
   };
 
-  // BYOK 프리셋 적용 — applyByokPreset 결과를 위저드 주소·모델 필드로 옮긴다.
-  // 키와 연결 배열은 건드리지 않으며, 실제 저장은 기존 saveWizardConnection이 맡는다.
   const selectByokPreset = (presetId: string) => {
     const applied = applyByokPresetToWizard(presetId, {
       baseUrl: wizardBaseUrl,
@@ -440,7 +440,7 @@ export function UnifiedAiSettings() {
       };
       const route = resolvedUserAiRoutes(connection, wizardCapability)[0];
       if (!route) throw new Error("사용할 키와 모델을 확인해 주세요.");
-      const policyIssue = freeAiConnectionPolicyIssue(route, wizardCapability);
+      const policyIssue = freeAiConnectionSetupIssue(route, wizardCapability);
       if (policyIssue) throw new Error(policyIssue);
 
       let verificationMessage = "연결 정보를 확인하고 안전하게 저장했어요.";
@@ -486,7 +486,7 @@ export function UnifiedAiSettings() {
       });
       setWizardApiKey("");
       setShowWizardSecret(false);
-      setWizardResult(verificationMessage);
+      setWizardResult([verificationMessage, openRouterConnectionPrivacyIssue(route)].filter(Boolean).join(" "));
       setWizardStep("done");
     } catch (error) {
       setWizardError(error instanceof Error ? error.message : "AI 연결을 저장하지 못했어요.");
@@ -944,7 +944,7 @@ function ConnectionWizard(props: ConnectionWizardProps) {
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-accent">{props.step === "choose" ? "1 / 2" : props.step === "credentials" ? "2 / 2" : "완료"}</p>
           <h4 id="ai-connection-wizard-title" className="mt-1 text-lg font-bold">
-            {props.step === "choose" ? "어떤 AI를 연결할까요?" : props.step === "credentials" ? `${props.selectedMeta?.name ?? "AI"} 연결` : "AI가 연결됐어요"}
+            {props.step === "choose" ? "어떤 AI를 연결할까요?" : props.step === "credentials" ? `${props.selectedMeta?.name ?? "AI"} 연결` : isOpenRouterConnection(props.baseUrl) ? t("shared.aiStatus.privacy.connectionSaved", "연결 정보를 저장했어요. 데이터 처리 확인이 필요해요.") : "AI가 연결됐어요"}
           </h4>
         </div>
         <button type="button" className="grid size-11 place-items-center rounded-xl text-fg-2 hover:bg-raised" aria-label="AI 연결 창 닫기" onClick={props.onClose}>
@@ -1095,7 +1095,7 @@ function ConnectionWizard(props: ConnectionWizardProps) {
       {props.step === "done" && (
         <div className="mt-6 rounded-2xl border border-good/30 bg-good/5 p-5 text-center">
           <span className="mx-auto grid size-12 place-items-center rounded-full bg-good/15 text-good" aria-hidden><Check size={23} /></span>
-          <h5 className="mt-3 font-bold">{props.selectedMeta?.name} 연결 완료</h5>
+          <h5 className="mt-3 font-bold">{props.selectedMeta?.name} {isOpenRouterConnection(props.baseUrl) ? t("shared.aiStatus.privacy.keySaved", "키 저장 완료") : "연결 완료"}</h5>
           <p className="mt-2 text-sm leading-6 text-fg-2">{props.result}</p>
           <button type="button" className={`${PRIMARY_BUTTON} mt-4`} onClick={props.onClose}>완료</button>
         </div>

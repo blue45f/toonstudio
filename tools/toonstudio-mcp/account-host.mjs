@@ -125,7 +125,7 @@ export function createAccountHost({ env = process.env, stateFile, dryRun = false
         let code = "account_http_error";
         try {
           const error = await readResponse(response);
-          if (["studio_credit_limit_exceeded", "invalid_credit_limit", "credit_guard_unavailable", "credit_reservation_not_active", "credit_limit_unverified", "PAID_OPERATIONS_DISABLED"].includes(error?.code)) code = error.code;
+          if (["studio_credit_limit_exceeded", "invalid_credit_limit", "credit_guard_unavailable", "credit_reservation_not_active", "credit_limit_unverified", "PAID_OPERATIONS_DISABLED", "OPENROUTER_TRANSMISSION_BLOCKED"].includes(error?.code)) code = error.code;
         } catch { /* 에러 본문은 출력·기록하지 않는다. */ }
         throw new AccountRequestError(code, response.status);
       }

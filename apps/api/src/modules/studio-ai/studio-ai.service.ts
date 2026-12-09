@@ -1,5 +1,13 @@
 import { rejectUnavailableServerAi, sharedFreeAiPoolEnabled } from "../../config/user-funded-ai-policy";
 import { studioAiCapabilityStatuses } from "./studio-ai-capabilities";
+import {
+  assertStudioAiChatTransmissionConsent,
+  beginStudioAiExchangeAudit,
+  buildStudioAiGatewayPayload,
+  resolveStudioAiChatTransmissionProviders,
+  studioAiProviderUnavailableException,
+  type StudioAiChatGenerationSpec,
+} from "./studio-ai-gateway-transmission";
 
 import {
   BadRequestException,
@@ -49,7 +57,6 @@ import { StudioAiStatelessPremiumBudget } from "./studio-ai-stateless-budget";
 import { studioAiPremiumBudgetFailure } from "./studio-ai-premium-failure";
 import {
   classifyStudioAiProviderFailure,
-  resolveStudioAiProviderCandidates,
   resolveStudioAiProviders,
   resolveStudioAiProviderOrder,
   resolveStudioAiTimeoutMs,
@@ -527,22 +534,12 @@ export class StudioAiService {
       requestHash: studioAiCanonicalRequestHash(input),
     };
     const providerPreference = input.provider ?? "auto";
+    assertStudioAiChatTransmissionConsent(input);
     const premiumDecision = await this.premiumDecision(userId, providerPreference);
-    const providers = resolveStudioAiProviderCandidates(
-      providerPreference,
-      process.env,
-      input.providerOrder ?? [],
-      { premiumAllowed: premiumDecision.allowed, allowTrainingProviders: input.allowTrainingProviders },
-    );
+    const providers = resolveStudioAiChatTransmissionProviders(input, premiumDecision.allowed);
     if (providers.length === 0) {
       if (premiumDecision.budgetExhausted) throw dailyQuotaExceededException();
-      throw new ServiceUnavailableException({
-        code: "FREE_AI_POOL_UNAVAILABLE",
-        message: providerPreference === "auto"
-          ? "자동 무료 AI가 아직 연결되지 않았어요. 개인 무료 API 키를 입력하면 계속 사용할 수 있어요."
-          : "선택한 무료 AI 제공자가 준비되지 않았어요. 자동 선택이나 개인 무료 API 키를 이용하세요.",
-        settingsHref: "/settings/ai",
-      });
+      throw studioAiProviderUnavailableException(providerPreference);
     }
     const exchange = buildStudioAiChatExchange(userId, input, providers, (provider, call) => this.completeViaCapabilityBoundary(
       input, provider, call.reservedTokens, call.spec, call.anonymousUserId, idempotencyKey, call.tenantId, call.timeoutMs, call.clientSignal
@@ -653,11 +650,7 @@ export class StudioAiService {
     input: StudioAiChatDto,
     provider: StudioAiProviderConfig,
     reservedTokens: number,
-    spec: {
-      temperature: number;
-      maxTokens: number;
-      responseFormat: "json" | "text";
-    },
+    spec: StudioAiChatGenerationSpec,
     anonymousUserId: string | undefined,
     idempotencyKey: string,
     tenantId: string,
@@ -667,21 +660,9 @@ export class StudioAiService {
     // 분산 웹훅의 입력 계약은 OpenRouter를 받지 않는다. 무료 요청은 아래 직접 경로에서 가격·플러그인 제한을 전송한다.
     if (!this.capabilityDispatcher || (provider.id === "openrouter" && provider.freePool)) return null;
 
-    const payload = {
-      operation: "studio-ai-chat",
-      capability: "studio-ai-chat",
-      tenant: tenantId,
-      provider: provider.id,
-      modelHint: provider.model,
-      temperature: spec.temperature,
-      maxTokens: spec.maxTokens,
-      responseFormat: spec.responseFormat,
-      task: input.task,
-      system: input.system,
-      user: input.user,
-      anonymousUserId: anonymousUserId ?? null,
-      requestKey: idempotencyKey,
-    };
+    const payload = buildStudioAiGatewayPayload({
+      request: input, provider, spec, anonymousUserId, idempotencyKey, tenantId,
+    });
     const dispatchResult = await this.capabilityDispatcher.dispatch(
       {
         tenantId,
@@ -854,6 +835,16 @@ export class StudioAiService {
         attemptCount = index + 1;
         usage = {};
         const hasFallback = index < providers.length - 1;
+        // 원고·정책 검증은 sent 영수증을 쓰기 전 완료한다. 개인정보 거절은 다른 공급자로 넘기지 않는다.
+        let guardedRequest: ReturnType<StudioAiExchange["request"]> | undefined;
+        try {
+          guardedRequest = provider.id === "openrouter" ? exchange.request(provider) : undefined;
+        } catch (error) {
+          // 실제 송신이 없으므로 미확정 사용량의 보수적 상한을 청구하지 않는다.
+          outcomeStatus = "content_filtered";
+          usage = { totalTokens: 0 };
+          throw error;
+        }
 
         let sent = false;
         try {
@@ -899,21 +890,24 @@ export class StudioAiService {
         }
 
         // 제공자 형식(Messages API·OpenAI 호환)에 맞춘 본문은 교환 방식이 만든다. 키는 헤더에만 싣는다.
-        const prepared = exchange.request(provider);
+        const prepared = guardedRequest ?? exchange.request(provider);
         if (!prepared) {
           outcomeStatus = "provider_error";
           throw new BadGatewayException("AI 요청 형식을 만들지 못했어요.");
         }
 
+        const transmissionAudit = beginStudioAiExchangeAudit(provider, exchange);
         let response: Response;
         try {
           response = await fetch(provider.endpoint, {
             method: "POST",
+            redirect: "error",
             headers: prepared.headers,
             body: JSON.stringify(prepared.body),
             signal: upstreamController.signal,
           });
         } catch {
+          transmissionAudit?.transportError();
           const cancellationResult = cancellation();
           if (cancellationResult) {
             outcomeStatus = cancellationResult.status;
@@ -929,6 +923,7 @@ export class StudioAiService {
 
         if (!response.ok) {
           const errorPayload = await safeProviderErrorPayload(response);
+          transmissionAudit?.response(errorPayload, response.status);
           throwIfCancelled();
           const providerError = providerFailure(provider, response.status, errorPayload);
           if (providerError.failoverReason === STUDIO_AI_PREMIUM_FAILOVER_REASON) {
@@ -963,7 +958,9 @@ export class StudioAiService {
         let payload: ProviderPayload;
         try {
           payload = (await response.json()) as ProviderPayload;
+          transmissionAudit?.response(payload, response.status);
         } catch {
+          transmissionAudit?.response(null, response.status);
           const cancellationResult = cancellation();
           if (cancellationResult) {
             outcomeStatus = cancellationResult.status;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TEST_OPENROUTER_PRIVACY } from "./ai-data-transfer.test-fixtures";
 
 import {
   assertFreeAiConnection,
@@ -54,6 +55,7 @@ describe("cloud-only AI connection policy", () => {
       textModel: "openrouter/free",
       costPolicy: "openrouter-free" as const,
       openRouterFreeBillingConfirmed: true,
+      openRouterPrivacy: TEST_OPENROUTER_PRIVACY,
     };
     expect(() => assertFreeAiConnection(free, "text")).not.toThrow();
     expect(() => assertFreeAiConnection({ ...free, openRouterFreeBillingConfirmed: false }, "text")).toThrow(/추가 청구/u);

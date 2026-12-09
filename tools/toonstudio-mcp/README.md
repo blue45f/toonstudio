@@ -98,6 +98,8 @@ node tools/toonstudio-mcp/cli.mjs draw-demo
 API 원본은 고정 HTTPS이며 로그인이나 OAuth 토큰 발급을 새로 구현하지 않는다.
 생성·청구·계정 저장·기기 영수증을 따로 보고하고, 미확인 실행을 자동 재전송하지 않는다.
 공용 contracts가 없는 독립 복사본은 계정 도구를 성공으로 가장하지 않고 거절한다.
+계정 집필은 `provider:auto`, `allowTrainingProviders:false`를 유지하며 OpenRouter의 요청별 자료 분류·전송 동의를 자동 생성하지 않는다. 따라서 전송 동의가 없는 OpenRouter는 서버 후보에서 제외된다. `--account`, 비용 상한 승인, 프롬프트 준비는 전송 동의를 대신하지 않는다.
+서버가 `OPENROUTER_TRANSMISSION_BLOCKED`로 실행 전에 거절하면 해당 안전한 코드와 미실행 상태를 기기 영수증에 남기며, 같은 작업을 다른 제공자나 새 요청으로 자동 재전송하지 않는다.
 [계정 설정·비용 상한·저장·복구 절차](account-writing.md)를 따른다.
 
 창작 보조의 규칙 기반 점검은 AI 모델 실행으로 표시하지 않는다. 응답의 실행 종류·모델 실행 여부와 기기 저장 상태를 각각 확인한다.
