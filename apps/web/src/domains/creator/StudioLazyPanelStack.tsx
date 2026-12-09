@@ -123,7 +123,7 @@ interface StudioLazyScenarioResult { comicContext?: import("./ai/studio-comic-se
   items: ScenarioPreviewItem[];
   nextCanvasH: number;
   characterDescription: string;
-  textAiProvenance: StudioTextAiProvenance | null; deviceSession?: StudioAiComicComposerHandoff["deviceSession"];
+  textAiProvenance: StudioTextAiProvenance | null;
 }
 
 interface StudioLazyWriterRoomAiReview {
@@ -181,7 +181,7 @@ export interface StudioLazyPanelStackHandlers {
   onCancelScenario: () => void;
   onChangeScenarioScene: (index: number, patch: Partial<ScenarioPreviewItem>) => void;
   onDiscardScenarioPreview: () => void;
-  onGenerateScenario: (context?: import("./ai/studio-comic-creation-context").StudioComicGenerationContext) => void;
+  onGenerateScenario: () => void;
   onGenerateScenarioImages: (request?: StudioScenarioImageGenerationRequest, onStarted?: () => void) => void;
   onImportScenarioProductionPlan: (handoff: StudioAiComicComposerHandoff) => void;
   onRegenerateScenarioImage: (index: number) => void;

@@ -247,7 +247,7 @@ FAQ의 21개 표기와 현재 API가 다르다. 2026-12-09 공개 MCP `list_comi
 | 만화 감독 세션·API | `apps/web/src/domains/creator/ai/studio-ai-comic-director-session.ts`, `studio-ai-comic-director-api.ts` | `current/source` |
 | 집필 도구·입력 계약 | `packages/contracts/src/studio-story-tool-catalog.ts`, `studio-story-tool-prompts.ts` | 이번 변경 `current/source`, 웹·MCP 공유 |
 | 작화 스타일·대사 언어 | `packages/contracts/src/studio-comic-art-styles.ts` | 이번 변경 `current/source`, 웹·MCP 공유 |
-| 집필 초안 화면 | `apps/web/src/domains/creator/story-tools/StoryToolsPage.tsx`, `StudioStoryToolsPanel.tsx` | 이번 변경 `current/source`, 기존 텍스트 생성 클라이언트 연결 |
+| 집필 초안 화면 | `apps/web/src/domains/creator/story-tools/StudioStoryToolsPage.tsx`, `StudioStoryToolsPanel.tsx` | 이번 변경 `current/source`, 기존 텍스트 생성 클라이언트 연결 |
 | 이미지 인코딩·다운로드 | `apps/web/src/domains/creator/export/studio-export.ts` | `current/source` |
 | PDF 바이트 생성·렌더링·다운로드 | `apps/web/src/domains/creator/export/studio-pdf-export.ts` | `current/source` |
 | 인쇄·단행본 PDF | `apps/web/src/domains/creator/export/studio-pdf-print-export.ts`, `studio-book-pdf-export.ts` | `current/source` |
