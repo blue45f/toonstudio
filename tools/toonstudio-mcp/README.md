@@ -74,6 +74,12 @@ node tools/toonstudio-mcp/cli.mjs draw-demo
 - **무과금 AI & 현지화·출고 (5종)**: `studio.ai.list_modes`, `studio.ai.free_quota_status`, `studio.ai.run_creative_assist`, `studio.localization.translate_episode`, `studio.export.preflight_check`
 - **웹툰 모델러·IP·광장·카페·RBAC·고객센터·세션 (9종)**: `studio.modeler.compile_cut`, `studio.ip.evaluate_readiness`, `studio.plaza.list_roles`, `studio.plaza.create_party`, `studio.cafe.create_post`, `studio.rbac.check_permission`, `studio.rbac.assign_role`, `studio.support.triage`, `studio.session.snapshot`
 
+## 실제 로컬 집필 실행
+
+독립 CLI/STDIO 호스트에서 명시적으로 로컬 AI를 연결하면 실제 Ollama 텍스트 생성 도구가 추가된다. 기본 44개 도구와 플러그인 권한은 유지한다. [설정·실행·복구 절차](local-writing.md)를 따른다.
+
+창작 보조의 규칙 기반 점검은 AI 모델 실행으로 표시하지 않는다. 응답의 실행 종류·모델 실행 여부와 기기 저장 상태를 각각 확인한다.
+
 ## MCP Resources & Prompts
 
 - **Resources (`resources/list`, `resources/read`)**: `toonstudio://state/snapshot`, `toonstudio://catalog/platforms`, `toonstudio://policy/zero-bill-ai`, `toonstudio://catalog/materials`

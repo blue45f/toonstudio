@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 
 import { createToonStudioMcpEngine, startStdioMcpServer } from "./server.mjs";
 import { verifyPluginManifestSandbox } from "./tools-ecosystem-v2.mjs";
+import { createLocalTextHost } from "./local-text-host.mjs";
 
 const MCP_PACKAGE_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT_DIR = resolve(MCP_PACKAGE_DIR, "..", "..");
@@ -56,11 +57,12 @@ function parseFlagValue(args, flag) {
   return eqArg ? eqArg.slice(eqPrefix.length) : undefined;
 }
 
-function buildClientMcpConfig(client, { stateFile, apiUrl }) {
+function buildClientMcpConfig(client, { stateFile, apiUrl, localAi }) {
   const serverScript = join(MCP_PACKAGE_DIR, "server.mjs");
   const resolvedState = stateFile || ".cache/toonstudio-mcp-state.json";
   const serverArgs = [serverScript, "--state-file", resolvedState];
   if (apiUrl) serverArgs.push("--api-url", apiUrl);
+  if (localAi) serverArgs.push("--local-ai");
 
   const safeEnv = { TOONSTUDIO_ZERO_BILL_GUARD: "1" };
 
@@ -249,11 +251,14 @@ function inspectPluginFile(filePath) {
 
 export function runToonStudioCli(argv, options = {}) {
   const [command = "help", ...rest] = argv;
-  const stateFile = parseFlagValue(rest, "--state-file") ?? process.env.TOONSTUDIO_MCP_STATE_FILE;
   const env = options.env ?? process.env;
+  const stateFile = parseFlagValue(rest, "--state-file") ?? env.TOONSTUDIO_MCP_STATE_FILE;
   const explicitApiUrl = parseFlagValue(rest, "--api-url");
   const apiUrl = explicitApiUrl ?? env.TOONSTUDIO_API_URL;
-  const runtime = { stateFile, apiUrl, env, remoteAiEnabled: Boolean(explicitApiUrl), dryRun: rest.includes("--dry-run") };
+  const dryRun = rest.includes("--dry-run");
+  const localAi = rest.includes("--local-ai");
+  const localTextHost = localAi ? createLocalTextHost({ env, stateFile, dryRun, fetchImpl: options.fetchImpl }) : null;
+  const runtime = { stateFile, apiUrl, env, localTextHost, remoteAiEnabled: Boolean(explicitApiUrl), dryRun };
   const engine = createToonStudioMcpEngine(runtime);
 
   if (command === "mcp") {
@@ -379,7 +384,7 @@ export function runToonStudioCli(argv, options = {}) {
         ),
       };
     }
-    const config = buildClientMcpConfig(client, { stateFile, apiUrl });
+    const config = buildClientMcpConfig(client, { stateFile, apiUrl, localAi });
     return { exitCode: 0, output: JSON.stringify(config, null, 2) };
   }
 
