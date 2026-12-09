@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Header, Headers, HttpCode, HttpStatus, Inject, Param, Post, Put, Req, Res, UnauthorizedException } from "@nestjs/common";
 import {
-  scenarioNodeChatEditRequestSchema, scenarioNodeContiRequestSchema, scenarioNodeDispatchRequestSchema,
+  scenarioNodeChatEditRequestSchema, scenarioNodeContiRequestSchema, scenarioNodeDispatchRequestSchema, scenarioNodeComfyUploadRequestSchema,
   scenarioNodeParseRequestSchema, scenarioNodeRetakeRequestSchema, scenarioNodeSaveProjectRequestSchema,
   scenarioNodeSynopsisRequestSchema, scenarioNodeWriterRequestSchema,
 } from "@toonstudio/contracts/scenario-node-pipeline";
@@ -41,6 +41,13 @@ export class StudioScenarioNodeController {
   @Get("dispatches/:requestId")
   @Header("Cache-Control", "no-store, max-age=0")
   dispatchStatus(@Headers("x-user-id") userId: string | undefined, @Param("requestId") id: string) { return this.service.getDispatch(requireUser(userId), id); }
+  @Post("upload-comfy-input")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store, max-age=0")
+  uploadComfyInput(@Headers("x-user-id") userId: string | undefined, @Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    const actor = requireUser(userId); const input = parseScenarioRequest(scenarioNodeComfyUploadRequestSchema, body);
+    return withClientAbort(request, response, (signal) => this.service.uploadComfyInputImage(actor, input, signal));
+  }
   @Post("dispatch-comfy")
   @HttpCode(HttpStatus.OK)
   @Header("Cache-Control", "no-store, max-age=0")

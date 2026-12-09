@@ -114,6 +114,14 @@ export const scenarioNodeDispatchRequestSchema = mutation.extend({
   faceReferenceImageName: comfySafeAssetNameSchema.optional(),
   wanUnetName: comfySafeAssetNameSchema.optional(),
 }).strict();
+/** JSON 본문 16MiB 안에서 여유 있게 전송한다. 브라우저 직접 업로드의 16MB 제한과 별개다. */
+export const SCENARIO_COMFY_SERVER_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
+export const scenarioNodeComfyUploadRequestSchema = mutation.extend({
+  fileName: z.string().min(1).max(240).regex(/^[^/\\\p{Cc}]+$/u, "파일 이름에 경로나 제어 문자를 넣을 수 없어요."),
+  imageBase64: z.string().min(4).max(Math.ceil(SCENARIO_COMFY_SERVER_IMAGE_MAX_BYTES / 3) * 4)
+    .regex(/^[A-Za-z0-9+/]+={0,2}$/u, "이미지는 base64로 보내야 해요.")
+    .refine((value) => value.length % 4 === 0, "이미지 base64 길이가 올바르지 않아요."),
+}).strict();
 export const scenarioNodeIdempotencyKeySchema = z.string().min(8).max(128).regex(/^[A-Za-z0-9_-]+$/u);
 export const scenarioNodeDispatchResponseSchema = z.object({ requestId: scenarioNodeIdSchema, state: z.enum(["submitting", "accepted", "unknown"]), promptId: text(200).min(1).regex(/^[A-Za-z0-9_-]+$/u).nullable(), origin: text(2_048).url().nullable(), replayed: z.boolean(), receiptStored: z.boolean() }).strict().superRefine((receipt, ctx) => {
   if ((receipt.state === "accepted") !== (receipt.promptId !== null && receipt.origin !== null) || ((receipt.promptId === null) !== (receipt.origin === null))) ctx.addIssue({ code: "custom", message: "실행 상태와 제공자 영수증이 일치하지 않아요." });

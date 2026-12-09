@@ -231,3 +231,10 @@ storage/admission 실패는 provider 호출 전 503, quota 거절은 호출 전 
 환경변수 `STUDIO_AI_DAILY_REQUEST_LIMIT`, `STUDIO_AI_DAILY_TOKEN_LIMIT`,
 `STUDIO_AI_GLOBAL_DAILY_REQUEST_LIMIT`, `STUDIO_AI_GLOBAL_DAILY_TOKEN_LIMIT`로 조정한다.
 운영 배포 전에 production migration manifest를 적용하고 schema preflight를 통과해야 한다.
+
+
+### 서버 ComfyUI 입력 이미지
+
+`POST /api/studio-ai/scenario-node/upload-comfy-input`는 서명 세션과 원고 소유권·현재 revision을 확인한 뒤 서버에 설정된 ComfyUI에 이미지를 올린다. 요청은 `projectId`, `expectedRevision`, `fileName`, `imageBase64`만 받으며 JSON 경계 안에서 원본 이미지를 8MiB로 제한한다. 브라우저 직접 연결의 16MB 업로드 경로는 기존대로 유지한다.
+
+래스터 형식·크기를 검증하고 기존 파일은 덮어쓰지 않는다. 응답의 `savedName`은 같은 원고의 `dispatch-comfy` 요청에 `guideImageName` 또는 `faceReferenceImageName`으로 사용할 수 있다. 외부 주소는 요청 본문에서 받지 않고 서버 설정을 사용하며, DNS 고정·리다이렉트 거절·본문 상한과 클라이언트 연결 취소를 적용한다. 업로드는 이미지 생성이나 유료 추론을 실행하지 않는다.
