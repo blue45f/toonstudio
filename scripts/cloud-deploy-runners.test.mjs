@@ -194,6 +194,16 @@ describe("클라우드 배포 실행기 및 정본 워크플로 정책 검증", 
     assert.match(receipt?.uses ?? "", /^actions\/upload-artifact@[a-f0-9]{40}/u);
     assert.match(receipt?.if ?? "", /steps\.verify_web_artifact\.outcome == 'success'/u);
     for (const step of [steps[dryRun], steps[live]]) assert.doesNotMatch(step.if ?? "", /always\(/u);
+    const browser = steps.findIndex((step) => /verify-studio-service-worker-update-flow\.mjs/u.test(step.run ?? ""));
+    assert.ok(browser > verify && browser < live, "실제 업데이트 UI 회귀는 publication 이전에 실행한다");
+    assert.equal(steps[browser].if, steps[live].if);
+    assert.notEqual(steps[browser]["continue-on-error"], true);
+    assert.match(steps[browser].run, /set -euo pipefail/u);
+    for (const engine of ["webkit", "chromium"]) {
+      assert.ok(steps[browser].run.includes(`--browser ${engine} --report artifacts/cloud-deploy/sw-update-${engine}.json`));
+      const evidence = steps.find((step) => step.with?.path?.includes(`artifacts/cloud-deploy/sw-update-${engine}.json`));
+      assert.match(evidence?.if ?? "", /always\(\)/u);
+    }
   });
 
   test("정본 cloud-production-deploy.yml은 정책을 통과하되 안전 게이트 훼손이나 타 워크플로 퍼블리셔는 차단한다", () => {

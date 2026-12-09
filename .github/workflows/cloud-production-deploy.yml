@@ -245,6 +245,15 @@ jobs:
           set -euo pipefail
           node scripts/web-artifact-receipt.mjs verify dist "$RELEASE_SHA" artifacts/cloud-deploy/web-entry-receipt.json
 
+      - name: Verify actual Service Worker update UI before publication
+        if: ${{ needs.verify-release-gate.outputs.effective_deploy_web == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec playwright install --with-deps webkit chromium
+          node scripts/verify-studio-service-worker-update-flow.mjs --browser webkit --report artifacts/cloud-deploy/sw-update-webkit.json
+          node scripts/verify-studio-service-worker-update-flow.mjs --browser chromium --report artifacts/cloud-deploy/sw-update-chromium.json
+
       - name: Execute Cloudflare static web & R2 dry-run
         if: ${{ needs.verify-release-gate.outputs.effective_deploy_web != 'true' }}
         shell: bash
@@ -275,7 +284,14 @@ jobs:
         if: ${{ always() && (needs.verify-release-gate.outputs.effective_deploy_web == 'true') }}
         with:
           name: cloudflare-web-rollback-${{ needs.verify-release-gate.outputs.release_sha }}
-          path: artifacts/cloud-deploy/cloudflare-rollback.json
+          path: |
+            artifacts/cloud-deploy/cloudflare-rollback.json
+            artifacts/cloud-deploy/web-before.json
+            artifacts/cloud-deploy/web-capture.json
+            artifacts/cloud-deploy/web-transition.json
+            artifacts/cloud-deploy/web-worker-state.json
+            artifacts/cloud-deploy/sw-update-webkit.json
+            artifacts/cloud-deploy/sw-update-chromium.json
           if-no-files-found: ignore
           retention-days: 14
 
