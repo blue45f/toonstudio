@@ -44,7 +44,9 @@ export function creativeReferenceAccept(operation: CreativeOperation | "resize")
 
 export function creativeReferenceRole(operation: CreativeOperation | "resize", kind: CreativeReference["kind"], index: number): CreativeReference["role"] {
   if (operation === "video-frames") return index === 0 ? "first-frame" : "last-frame";
-  if (operation === "video-reference" || operation === "image-edit") return "reference";
+  if (operation === "image-edit") return index === 0 ? "source" : "reference";
+  if (operation === "avatar" || operation === "video-lipsync") return "source";
+  if (operation === "video-reference") return "reference";
   return kind === "audio" ? "reference" : "source";
 }
 
