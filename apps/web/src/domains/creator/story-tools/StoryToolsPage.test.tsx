@@ -7,7 +7,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useApp } from "@/shared/lib/store";
 import { records, writeDevice } from "../planning/__tests__/planning-device-database";
 import { readDirectorDeviceDraft } from "../ai/studio-director-device-draft";
-import { readStoryToolHistory, writeStoryToolHistory } from "./story-tool-history";
+import { readLegacyStoryToolHistory, storyToolHistoryKey } from "./story-tool-history";
 import { StoryToolsPage } from "./StoryToolsPage";
 
 const fixture = vi.hoisted(() => ({ complete: vi.fn(), api: vi.fn() }));
@@ -19,10 +19,10 @@ vi.mock("@/shared/lib/store", async () => {
 });
 
 function seedResult(content: string, actorId: string | null = null) {
-  writeStoryToolHistory([{
+  localStorage.setItem(storyToolHistoryKey(actorId), JSON.stringify({ schema: 1, entries: [{
     id: "saved-result", toolId: "scripts-comic", language: "ko", inputs: { premise: "달빛 서점" },
     content, createdAt: "2026-12-09T00:00:00.000Z",
-  }], actorId);
+  }] }));
 }
 
 function DraftArrival() {
@@ -81,7 +81,7 @@ describe("집필 결과에서 새 만화 작업대 열기", () => {
     const saved = await arrivedDraft();
     expect(saved.session).toMatchObject({ storyText: text, stage: "brief", workId: null, remixSourceWorkId: null, scenes: [], approval: null });
     expect(JSON.parse(saved.raw ?? "{}").localCheckpoint).toEqual({ dirty: true, remoteRevision: null });
-    expect(readStoryToolHistory().entries[0]?.content).toBe(text);
+    expect(readLegacyStoryToolHistory().entries[0]?.content).toBe(text);
     expect(useApp.getState().userId).toBeNull();
     expect(fixture.api).not.toHaveBeenCalled();
     expect(fixture.complete).not.toHaveBeenCalled();
@@ -96,7 +96,7 @@ describe("집필 결과에서 새 만화 작업대 열기", () => {
     expect((screen.getByRole("textbox", { name: "생성된 초안" }) as HTMLTextAreaElement).value).toBe(text);
     expect(writeDevice).not.toHaveBeenCalled();
     expect(screen.queryByTestId("compose-session")).toBeNull();
-    expect(readStoryToolHistory().entries[0]?.content).toBe(text);
+    expect(readLegacyStoryToolHistory().entries[0]?.content).toBe(text);
   });
 
   it("저장 실패 후 결과를 유지하고 AI를 재호출하지 않고 저장을 다시 시도한다", async () => {
@@ -128,7 +128,7 @@ describe("집필 결과에서 새 만화 작업대 열기", () => {
     expect(screen.queryByTestId("compose-session")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "대본에 사용" }));
     expect((await arrivedDraft()).session?.storyText).toBe("B의 초안");
-    expect(readStoryToolHistory("writer-a").entries[0]?.content).toBe("A의 비공개 초안");
+    expect(readLegacyStoryToolHistory("writer-a").entries[0]?.content).toBe("A의 비공개 초안");
     expect(fixture.api).not.toHaveBeenCalled();
   });
 });
