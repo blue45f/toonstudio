@@ -26,7 +26,7 @@ export function createCloudProviderFixture(provider, report) {
   };
   function addFile(name, bytes, { parent = null, path = name } = {}) {
     check(![...files.values()].some(file => file.parent === parent && file.path === path), 'Fixture가 기존 원격 파일을 덮어쓰려 했습니다.');
-    check(bytes.length > 0 && bytes.length < 4 * 1024 * 1024, 'Fixture 원본 바이트 한도를 넘었습니다.');
+    check(bytes.length > 0 && bytes.length < 16 * 1024 * 1024, 'Fixture 원본 바이트 한도를 넘었습니다.');
     const id = provider + '-file-' + ++sequence;
     const file = { id, name, path, parent, version: '1', bytes: Buffer.from(bytes) }; files.set(id, file);
     report.transfers.push({ provider, operation: 'upload-completed', id, name, bytes: bytes.length, sha256: digest(bytes) });
@@ -60,8 +60,10 @@ export function createCloudProviderFixture(provider, report) {
     const range = /^bytes (\d+)-(\d+)\/(\d+)$/u.exec(headers['content-range'] ?? '');
     check(range && Number(range[1]) === session.offset && body.length === Number(range[2]) - Number(range[1]) + 1, '업로드 바이트 범위가 다릅니다.');
     session.parts.push(body); session.offset += body.length;
-    if (session.offset < Number(range[3])) return provider === 'google-drive'
-      ? { status: 308, body: '', headers: { Range: 'bytes=0-' + (session.offset - 1) } }
+    const partial=session.offset<Number(range[3]);const no308=headers['x-guploader-no-308']==='yes';
+    report.chunks.push({provider,range:headers['content-range'],bytes:body.length,sha256:digest(body),receivedEnd:session.offset-1,no308,responseStatus:partial?(provider==='google-drive'?(no308?200:308):202):201});
+    if (partial) return provider === 'google-drive'
+      ? { status: no308?200:308, body: '', headers: { Range: 'bytes=0-' + (session.offset - 1), ...(no308?{'X-HTTP-Status-Code-Override':'308'}:{}) } }
       : json({ nextExpectedRanges: [session.offset + '-'] }, 202);
     check(session.offset === Number(range[3]), '업로드 최종 길이가 다릅니다.');
     const file = addFile(session.name, Buffer.concat(session.parts), { parent: session.parent }); sessions.delete(id);
@@ -109,6 +111,22 @@ export function createCloudProviderFixture(provider, report) {
         return { ...json({ error_summary: 'path/not_found/' }, 409), expectedMissing: true };
       }
       const argument = JSON.parse(headers['dropbox-api-arg'] ?? 'null');
+      if (url.pathname.endsWith('/files/upload_session/start')) {
+        check(argument.close === false && body.length === 8 * 1024 * 1024, 'Dropbox 시작 조각 계약이 다릅니다.');
+        const id = 'dropbox-session-' + ++sequence; sessions.set(id, { parts: [body], offset: body.length });
+        report.chunks.push({ provider, operation: 'start', bytes: body.length, sha256: digest(body), receivedEnd: body.length - 1, responseStatus: 200 });
+        return json({ session_id: id });
+      }
+      if (url.pathname.endsWith('/files/upload_session/append_v2') || url.pathname.endsWith('/files/upload_session/finish')) {
+        const session = sessions.get(argument.cursor?.session_id); check(session && session.offset === argument.cursor.offset && body.length > 0, 'Dropbox 조각 순서 또는 원본 길이가 다릅니다.');
+        session.parts.push(body); session.offset += body.length; check(session.offset < 16 * 1024 * 1024, 'Dropbox fixture 누적 용량 한도를 넘었습니다.');
+        const finish = url.pathname.endsWith('/finish');
+        report.chunks.push({ provider, operation: finish ? 'finish' : 'append', bytes: body.length, sha256: digest(body), receivedEnd: session.offset - 1, responseStatus: 200 });
+        if (!finish) { check(argument.close === false, 'Dropbox 중간 조각을 닫았습니다.'); return json(null); }
+        const commit = argument.commit; check(commit.mode['.tag'] === 'add' && commit.strict_conflict && !commit.autorename, 'Dropbox 완료가 덮어쓰기 모드를 사용했습니다.');
+        const file = addFile(commit.path.split('/').at(-1), Buffer.concat(session.parts), { path: commit.path }); sessions.delete(argument.cursor.session_id);
+        return json(dropbox(file));
+      }
       if (url.pathname.endsWith('/files/upload')) {
         check(argument.mode['.tag'] === 'add' && argument.strict_conflict && !argument.autorename, 'Dropbox가 덮어쓰기 모드를 사용했습니다.');
         return json(dropbox(addFile(argument.path.split('/').at(-1), body, { path: argument.path })));

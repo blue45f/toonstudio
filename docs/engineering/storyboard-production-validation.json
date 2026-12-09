@@ -4194,9 +4194,9 @@
         "normalHooks": true
       }
     ],
-    "upstreamMainObserved": "7795b6be1406f59a2a00cb79f7d9a392e6cbbcaa",
-    "upstreamMainMerged": false,
-    "remoteHead": "271330f909a607f86dd73951ae423bff5d109a60",
+    "upstreamMainObserved": "a842ae5f5e6c82a4ef299fe4e81cebd2128057ac",
+    "upstreamMainMerged": true,
+    "remoteHead": "47c728e2c2f0110765b19599d89481a59c0db2e6",
     "remoteCore": {
       "runId": 48235199301,
       "productionBuildJobId": 148068453323,
@@ -5118,8 +5118,8 @@
       },
       "productionSourcesSameAcrossSixScreens": true
     },
-    "latestObservedMain": "7795b6be1406f59a2a00cb79f7d9a392e6cbbcaa",
-    "latestObservedMainIntegrated": false,
+    "latestObservedMain": "a842ae5f5e6c82a4ef299fe4e81cebd2128057ac",
+    "latestObservedMainIntegrated": true,
     "oldHeadCoreFinalObservation": {
       "head": "271330f909a607f86dd73951ae423bff5d109a60",
       "runId": 48235199301,
@@ -5532,14 +5532,41 @@
       "realOAuthCalls": 0,
       "sixScreenValidation": "pending",
       "largeOriginalBoundary": {
-        "status": "correction-and-large-fixture-validation-pending",
+        "status": "compatibility-correction-integrated-large-browser-validation-pending",
+        "nativeChromiumRaw308FailureReproduced": false,
+        "nodeFetchRaw308DiffersFromChromium": true,
         "smallMediaDoesNotValidateIntermediate308": true,
-        "officialSource": "https://chromium.googlesource.com/external/github.com/google/google-api-go-client/+/refs/tags/v0.191.0/internal/gensupport/resumable.go"
+        "officialSource": "https://chromium.googlesource.com/external/github.com/google/google-api-go-client/+/refs/tags/v0.191.0/internal/gensupport/resumable.go",
+        "patchSha256": "7fa0a798bf741c1ca19bcdb1232621f73c4872ae0c8bc1de4b810cff1047f08c",
+        "units": {
+          "tests": 19,
+          "passed": 19,
+          "log": "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/vitest-cloud-upload.log",
+          "firstObservedFailureLog": "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/vitest-cloud-upload-first.log"
+        },
+        "strict": {
+          "roots": 87,
+          "sources": 3142,
+          "diagnostics": 0,
+          "log": "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/typecheck-cloud-upload.log"
+        },
+        "lint": {
+          "files": 4,
+          "errors": 0,
+          "warnings": 0,
+          "logs": [
+            "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/lint-cloud-upload.log",
+            "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/lint-cloud-chunks-harness.log"
+          ]
+        },
+        "native308Report": "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/browser-native-308-report.json",
+        "native308Sha256": "c4ee9521465675b6194c479bc7070d58c886094de662a99bebe0b79fb60a7fca",
+        "realOAuthCorsVerified": false
       }
     },
     "latestMainIntegration": {
       "main": "7795b6be1406f59a2a00cb79f7d9a392e6cbbcaa",
-      "mergeCommit": null,
+      "mergeCommit": "13f4ae94f0a5ce38f4617382f35d6acaae1caa5f",
       "conflictsResolved": 6,
       "relatedRegression": {
         "path": "/workspace/scratch/7e770692ad41/remaining-main-integration-validation.log",
@@ -5564,6 +5591,335 @@
       },
       "restoredCatalogBlob": "8dcf22bbe2c4e751faa7c31c28f1e2b2514ce710",
       "generatedStaticHeadersSynchronized": true
+    },
+    "remoteCheckpoint": {
+      "repository": "blue45f/toonstudio",
+      "branch": "fix/storyboard-production-followup-20261209",
+      "pr": 3409,
+      "remoteHead": "47c728e2c2f0110765b19599d89481a59c0db2e6",
+      "remoteTree": "34d503f15217a78202b4096f8fc680c4742d493d",
+      "localHead": "13f4ae94f0a5ce38f4617382f35d6acaae1caa5f",
+      "treeIdentical": true,
+      "remoteParents": [
+        "271330f909a607f86dd73951ae423bff5d109a60",
+        "7795b6be1406f59a2a00cb79f7d9a392e6cbbcaa"
+      ],
+      "observedPrState": "closed",
+      "observedMerged": true,
+      "mergeCommit": "a842ae5f5e6c82a4ef299fe4e81cebd2128057ac",
+      "mergedAt": "2026-12-09T10:10:26Z",
+      "ciRun": 48278340510,
+      "verifiedAt": "2026-12-09T10:11:14.519Z"
+    },
+    "latestObservedMainContentMatchesLocalCheckpoint": true,
+    "nextCoreObservation": {
+      "head": "47c728e2c2f0110765b19599d89481a59c0db2e6",
+      "runId": 48278340510,
+      "status": "queued-at-observation",
+      "requiredChecksPassed": false
+    },
+    "mainCoreObservation": {
+      "head": "a842ae5f5e6c82a4ef299fe4e81cebd2128057ac",
+      "runId": 48278373760,
+      "status": "pending-at-observation",
+      "requiredChecksPassed": false
+    },
+    "externalMainMerge": {
+      "localMergeCommit": "563abfe8bedb27c7853510981f0dd363ef75d9c7",
+      "main": "a842ae5f5e6c82a4ef299fe4e81cebd2128057ac",
+      "unchangedTree": "34d503f15217a78202b4096f8fc680c4742d493d"
+    },
+    "storyColorInitialIntegration": {
+      "status": "unit-types-lint-pass-browser-pending",
+      "patchSha256": "836d1407f2d86c9528bc769adcadcf5f8aa28b3f8c71f31e64ba6773938270f2",
+      "primaryHeadObserved": "13f4ae94f0a5ce38f4617382f35d6acaae1caa5f",
+      "primaryEdited": true,
+      "externalPaidCalls": 0,
+      "unit": {
+        "command": "NODE_OPTIONS='--max-old-space-size=2048' node node_modules/vitest/vitest.mjs run --config /workspace/scratch/7e770692ad41/story-color-proposal/vitest-color-proposal.mjs --maxWorkers 1 --reporter verbose",
+        "cwd": "/workspace/scratch/7e770692ad41/toonstudio-code",
+        "exitCode": 0,
+        "files": [
+          "apps/web/src/domains/creator/planning/plotr/story-color-source.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-local.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-worker-client.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-files.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-storage.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-manager.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-ai.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/StoryColorInputs.test.tsx",
+          "apps/web/src/domains/creator/fill/studio-underpainting-three-layer-engine.test.ts",
+          "apps/web/src/domains/creator/generative/layered-stage-api.test.ts"
+        ],
+        "suites": 10,
+        "tests": 73,
+        "log": "/workspace/scratch/7e770692ad41/story-color-proposal/vitest-color-frozen.log",
+        "logSha256": "93dbd695a7380cad13e6106250beb85bdb94204b9a9ad7820b63393e62a2f959"
+      },
+      "types": {
+        "command": "NODE_OPTIONS='--max-old-space-size=2048' node /workspace/scratch/7e770692ad41/story-color-proposal/typecheck-color-proposal.mjs",
+        "cwd": "/workspace/scratch/7e770692ad41/toonstudio-code",
+        "exitCode": 0,
+        "typescript": "6.0.3",
+        "roots": 111,
+        "sources": 3171,
+        "diagnostics": 0,
+        "log": "/workspace/scratch/7e770692ad41/story-color-proposal/typecheck-color-frozen.log",
+        "sourceManifest": "typecheck-source-manifest.json",
+        "sameProjectOptions": true,
+        "newDeclarationShims": false,
+        "logSha256": "cd0a746f1363d4e4c3d839627894c34dcd1f98ec1635d867c6a92c6e22c6e20f"
+      },
+      "lint": {
+        "command": "NODE_OPTIONS='--max-old-space-size=2048' node /workspace/scratch/7e770692ad41/story-color-proposal/lint-color-proposal.mjs",
+        "cwd": "/workspace/scratch/7e770692ad41/toonstudio-code",
+        "exitCode": 0,
+        "files": [
+          "apps/web/src/domains/creator/planning/plotr/StoryColorInputs.test.tsx",
+          "apps/web/src/domains/creator/planning/plotr/StoryColorInputs.tsx",
+          "apps/web/src/domains/creator/planning/plotr/StoryColorResults.tsx",
+          "apps/web/src/domains/creator/planning/plotr/StoryColorWorkbench.tsx",
+          "apps/web/src/domains/creator/planning/plotr/story-color-ai.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-ai.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-export.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-files.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-local.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-local.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-manager.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-manager.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-model.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-psd.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-recovery.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-source.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-source.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-storage.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-storage.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-test-fixtures.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-worker-client.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-worker-client.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-worker-protocol.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-worker-runtime.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color.worker.ts",
+          "apps/web/src/domains/creator/planning/plotr/use-story-color-workspace.ts"
+        ],
+        "errors": 0,
+        "warnings": 0,
+        "log": "/workspace/scratch/7e770692ad41/story-color-proposal/lint-color-final.log",
+        "logSha256": "2e0bbbb57f84577bea73dd6e0a06e21a413dae88e5bd1284d2ac4619d810e0eb"
+      },
+      "browser": {
+        "status": "not-run",
+        "harnessProposal": "/workspace/scratch/7e770692ad41/story-color-browser-proposal/story-color-browser.patch",
+        "nodeSyntaxExitCode": 0,
+        "provider": "explicit mock HTTP; no paid provider calls",
+        "mount": "actual StoryColorWorkbench in fixture, not full Studio route"
+      },
+      "retainedFailedRuns": [
+        "vitest-color-first.log",
+        "typecheck-color-first.log",
+        "lint-color-first.log"
+      ],
+      "limitations": [
+        "미실행: 실제 Worker/SQLite/OffscreenCanvas 브라우저·6조건 화면",
+        "미실행: 실제 공급자 채색 품질·운영/전체 pre-push gate",
+        "후속 구현: 별도 선화 추출, 클립보드/공용 에셋, 첫 AI 완료 이미지 실제 참조 전달, 완료 채색 클라우드 백업·복원"
+      ],
+      "sourceHashes": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorInputs.test.tsx",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "2dbfcc8a66f37690597e02bfb31c5e1097db8a76eb84ad8c73127cbf5aaa9c7c",
+          "bytes": 3192
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorInputs.tsx",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "14ed0238543ea15409ecdf9ce5c28b38dd03abb6b3bd9c080303198715efc3d4",
+          "bytes": 8678
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorResults.tsx",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "0eeac6b8bbc430647c1a92b4f553fd8dbab925d17b1fb5bd19788cf67faf381e",
+          "bytes": 7974
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorWorkbench.tsx",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "a985e325ae0808855494c98c882c3e71adc9224e10870458827963561d62fad7",
+          "bytes": 14672
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-ai.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "2ebbdefe5fe0961d58555c77834ab3d01698ab8de70e9d55a8e060eddecaa80e",
+          "bytes": 4136
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-ai.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "1c9baa7593b4d90647adc64dd22632373e093c4753d6da360cbc64ecdf48ed2d",
+          "bytes": 9977
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-export.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "d2b7f50dfa0d98fdb3c0dad89a99eb4acaecfcdf52f67dee61c8ad6cc297bec3",
+          "bytes": 6573
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-files.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "33e486806144bf883cfe0dfc047c0a0eb47569c034c1a6701c903b288baba6e8",
+          "bytes": 5012
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-local.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "36900ae1af0606a15112e1314252faaaaa9c5cecbb959fdf28398c2451d7cadf",
+          "bytes": 3917
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-local.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "14fe7ad86d677ea834322e283aca20c3743ca89dac03dde356eaa734f2d6a724",
+          "bytes": 4316
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-manager.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "55a833bae4114301393d5e59cbdb417c532318d2744280c11b3bf5535a3cba94",
+          "bytes": 15303
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-manager.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "0d6b29f576fb591a3f6b3b866d1a8340b0c83053d87e7cf74954b0ed80e7ee3b",
+          "bytes": 17623
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-model.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "70b1db707f94cc3ddb2261204ba1b60563afe60de0577897578fcda5b4b3dd35",
+          "bytes": 8875
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-psd.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "f62190a6bc5ecdae72d87491c4f5cd02070d9b4342eb9bab641e445acd1e1d4d",
+          "bytes": 2008
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-recovery.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "8d486b177336b93eb791ca6615faf5c26b4d381fa2d36cb71c1712dae039f247",
+          "bytes": 4067
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-source.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "8bc79e23752fbd509c75a136fa194225252348ca1d6ac4d3ba40d99629c8f64a",
+          "bytes": 4795
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-source.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "80a1edcf8ce7efe764afd70b5148173d0ecba82865c2d03cda0ea23c459ed7cc",
+          "bytes": 6011
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-storage.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "95de6c2d6125016ed8bcc4523437851262d794d7f4d27d4580d215b986fa214f",
+          "bytes": 11013
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-storage.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "21af4641ba46ca2759f8d0af1e1c0a3b242572e4ac2ba51921523d65e286a879",
+          "bytes": 19104
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-test-fixtures.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "f9d254ca71371e533ab5b75532dbe46c8d88720ecd4f17c171654924fc7eab96",
+          "bytes": 8313
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-worker-client.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "6f56e84f68af4d8a0dc25efa1b098298008c77011e525e203ccdfa79cac7ea02",
+          "bytes": 3426
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-worker-client.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "30f53139203a82cb510e636f3d26c125069dcf72e9bb33613575d2ee7179f60b",
+          "bytes": 2645
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-worker-protocol.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "dc240d4b3351e94c24ac3c4510cc32badabbc37249b08641e961cc7836a4e0d0",
+          "bytes": 6549
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-worker-runtime.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "3bf9b94c93e596d2c1a0592c2965c6f44ddfe400e4e49ee0eb213beb2d5d888e",
+          "bytes": 12483
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color.worker.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "07f05677cf834930c7e86b75f8387d2158064c803f3d213b7e27ce56c5a4e930",
+          "bytes": 1253
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/use-story-color-workspace.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "5d3c83ee5f7e5e9b515ba3045db34a3d2a57f293c4594a52134b1f498a9a2236",
+          "bytes": 9460
+        }
+      ],
+      "productEntry": [
+        "apps/web/src/domains/creator/planning/plotr/PlotrCutStripAndAssetsPane.tsx",
+        "apps/web/src/domains/creator/planning/plotr/StoryColorControls.tsx",
+        "apps/web/src/domains/creator/planning/plotr/StoryColorWorkbench.tsx"
+      ]
     }
+  },
+  "followupPrObservedMerged": {
+    "number": 3409,
+    "head": "47c728e2c2f0110765b19599d89481a59c0db2e6",
+    "mergeCommit": "a842ae5f5e6c82a4ef299fe4e81cebd2128057ac",
+    "mergedAt": "2026-12-09T10:10:26Z",
+    "mergeActionIssuedByThisCheckpoint": false
   }
 }

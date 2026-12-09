@@ -10,9 +10,11 @@ import { createCloudProviderFixture, CLOUD_FIXTURE_TOKEN } from './personal-clou
 
 const flags = new Map(process.argv.slice(2).map(value => { const at=value.indexOf('=');return[value.slice(0,at<0?undefined:at),at<0?'1':value.slice(at+1)]; }));
 const root=process.env.CLOUD_BACKUP_REPO_ROOT??path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const phase=flags.get('--phase')??'media';const screen=flags.get('--screen');const condition=screen?.match(/^(375|1440)-(light|dark|contrast)$/u);
+const phase=flags.get('--phase')??'media';const largeSource=flags.get('--large-source')==='1';const onlyProvider=flags.get('--provider');const screen=flags.get('--screen');const condition=screen?.match(/^(375|1440)-(light|dark|contrast)$/u);
 function check(value,message,details){if(!value)throw new Error(message+(details===undefined?'':': '+JSON.stringify(details)));}
 check(['media','screen'].includes(phase)&&(phase==='screen'?condition:!screen),'media 또는 screen(375-light 등 한 조건) phase를 지정해 주세요.');
+check(onlyProvider===undefined||(phase==='media'&&['google-drive','dropbox','onedrive'].includes(onlyProvider)),'독립 media 검증은 --provider에 실제 지원 공급자를 지정해 주세요.');
+const selectedProviders=phase==='media'?(onlyProvider?[onlyProvider]:['google-drive','dropbox','onedrive']):['google-drive'];
 const directory=path.resolve(process.env.CLOUD_BACKUP_ARTIFACTS??path.join(root,'../personal-cloud-backup-evidence'),phase==='screen'?screen:'media');
 const port=Number(process.env.CLOUD_BACKUP_PORT??4217);const origin='http://127.0.0.1:'+port;const routePath='/__personal-cloud-backup';const virtualId='\0personal-cloud-backup-fixture';
 const width=Number(condition?.[1]??1440);const theme=condition?.[2]??'light';
@@ -26,15 +28,15 @@ const chromium=playwright.chromium??playwright.default?.chromium;const digest=va
 const names=['personal-cloud-backup-model.ts','personal-cloud-backup-remote.ts','personal-cloud-backup-transfer.ts','studio-production-backup-codec.ts','studio-production-backup-device.ts','studio-production-backup-metadata.ts','use-personal-cloud-backup.ts','StudioPersonalCloudBackupPanel.tsx','personal-cloud-upload.ts','studio-project-package-import.ts'];
 const sources=names.map(name=>'apps/web/src/domains/creator/save-first/'+name).concat(['apps/web/src/domains/creator/planning/plotr/plotr-device-store.ts','apps/web/src/domains/creator/generative/generated-video-project-storage.ts','apps/web/src/domains/creator/generative/generated-video-project.ts','config/http-response-headers.json','apps/web/src/app/styles/globals.css','apps/web/src/app/styles/design-themes.css','apps/web/src/app/styles/unified-theme-contract.css']);
 const sourceHashes=async()=>Object.fromEntries(await Promise.all(sources.map(async name=>[name,digest(await fs.readFile(path.join(root,name)))])));
-const report={phase,screen:screen??null,scope:'실제 개인 클라우드 패널·제품 connect-src·원고/영상/오디오/기존 canvas JSON의 SQLite·OPFS 저장과 새 프로젝트 복원. 실제 OAuth, 실제 개인 계정 전송, 자동 동기화 및 전체 앱 라우트는 이 시험 범위가 아님.',
-  paidProviderCalls:0,realOAuthCalls:0,realCloudWrites:0,stages:[],layouts:[],requests:[],transfers:[],published:[],errors:[],consoleErrors:[],httpFailures:[],failedRequests:[],expectedHttpMisses:[],expectedConsoleMisses:[],expectedLocalMediaAborts:[],intentionalRequestAborts:[],blockedExternal:[],targetCrashes:[],cspViolations:[]};
+const report={phase,largeSource,selectedProviders,screen:screen??null,scope:'실제 개인 클라우드 패널·제품 connect-src·원고/영상/오디오/기존 canvas JSON의 SQLite·OPFS 저장과 새 프로젝트 복원. 실제 OAuth, 실제 개인 계정 전송, 자동 동기화 및 전체 앱 라우트는 이 시험 범위가 아님.',
+  paidProviderCalls:0,realOAuthCalls:0,realCloudWrites:0,stages:[],layouts:[],requests:[],chunks:[],transfers:[],published:[],errors:[],consoleErrors:[],httpFailures:[],failedRequests:[],expectedHttpMisses:[],expectedConsoleMisses:[],expectedLocalMediaAborts:[],intentionalRequestAborts:[],blockedExternal:[],targetCrashes:[],cspViolations:[]};
 const stage=(name,details={})=>{report.stages.push({name,passed:true,...details});console.log('개인 클라우드 시험: '+name+' PASS');};
 const providers=new Map(['google-drive','dropbox','onedrive'].map(provider=>[provider,createCloudProviderFixture(provider,report)]));
 const expectedMisses=new Set();const intentionalAbortUrls=new Set();const observations=[];const contexts=[];const holds=[];let nextHold=null;let server;let browser;let closing=false;
 function holdNext(predicate){let release;const held={predicate,url:null,promise:new Promise(resolve=>{release=resolve;}),release:()=>release()};nextHold=held;holds.push(held);return held;}
 await fs.mkdir(directory,{recursive:true});
 process.env.TOONSPECTRUM_VITE_DISABLE_OPTIMIZE_DEPS='1';process.env.TOONSTUDIO_VITE_DISABLE_WATCH='1';
-function wave(){const sampleRate=48000;const frames=48000;const bytes=Buffer.alloc(44+frames*4);bytes.write('RIFF',0);bytes.writeUInt32LE(bytes.length-8,4);bytes.write('WAVEfmt ',8);bytes.writeUInt32LE(16,16);bytes.writeUInt16LE(1,20);bytes.writeUInt16LE(2,22);bytes.writeUInt32LE(sampleRate,24);bytes.writeUInt32LE(sampleRate*4,28);bytes.writeUInt16LE(4,32);bytes.writeUInt16LE(16,34);bytes.write('data',36);bytes.writeUInt32LE(frames*4,40);for(let i=0;i<frames;i++){bytes.writeInt16LE(Math.round(Math.sin(i*2*Math.PI*440/sampleRate)*6000),44+i*4);bytes.writeInt16LE(Math.round(Math.sin(i*2*Math.PI*660/sampleRate)*4000),46+i*4);}return bytes;}
+function wave(){const sampleRate=48000;const frames=48000;const padding=largeSource?8*1024*1024:0;const pcmEnd=44+frames*4;const bytes=Buffer.alloc(pcmEnd+(padding?padding+8:0));bytes.write('RIFF',0);bytes.writeUInt32LE(bytes.length-8,4);bytes.write('WAVEfmt ',8);bytes.writeUInt32LE(16,16);bytes.writeUInt16LE(1,20);bytes.writeUInt16LE(2,22);bytes.writeUInt32LE(sampleRate,24);bytes.writeUInt32LE(sampleRate*4,28);bytes.writeUInt16LE(4,32);bytes.writeUInt16LE(16,34);bytes.write('data',36);bytes.writeUInt32LE(frames*4,40);for(let i=0;i<frames;i++){bytes.writeInt16LE(Math.round(Math.sin(i*2*Math.PI*440/sampleRate)*6000),44+i*4);bytes.writeInt16LE(Math.round(Math.sin(i*2*Math.PI*660/sampleRate)*4000),46+i*4);}if(padding){bytes.write('JUNK',pcmEnd);bytes.writeUInt32LE(padding,pcmEnd+4);bytes.fill(71,pcmEnd+8);}return bytes;}
 try {
   report.sourceSha256Before=await sourceHashes();report.head=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
   report.executedHarness={path:fileURLToPath(import.meta.url),sha256:digest(await fs.readFile(fileURLToPath(import.meta.url))),fixtureSha256:digest(await fs.readFile(new URL('./personal-cloud-backup-browser-fixture.mjs',import.meta.url))),providerFixtureSha256:digest(await fs.readFile(new URL('./personal-cloud-backup-browser-provider-fixture.mjs',import.meta.url)))};
@@ -60,7 +62,7 @@ try {
   async function newPage(mode){
     const context=await browser.newContext({viewport:{width,height:width===375?812:900},deviceScaleFactor:1,reducedMotion:'reduce',locale:'ko-KR',timezoneId:'Asia/Seoul'});contexts.push(context);
     await context.addInitScript(installMediaObservation,origin);await context.addInitScript(()=>{window.cloudCspViolations=[];document.addEventListener('securitypolicyviolation',event=>window.cloudCspViolations.push({directive:event.effectiveDirective,blockedURI:event.blockedURI}));});
-    const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'GET,POST,PUT,OPTIONS','access-control-allow-headers':'authorization,content-type,content-range,x-upload-content-type,x-upload-content-length,dropbox-api-arg','access-control-expose-headers':'location,range,content-length','cross-origin-resource-policy':'cross-origin'};
+    const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'GET,POST,PUT,OPTIONS','access-control-allow-headers':'authorization,content-type,content-range,x-upload-content-type,x-upload-content-length,x-guploader-no-308,dropbox-api-arg','access-control-expose-headers':'location,range,x-http-status-code-override,content-length','cross-origin-resource-policy':'cross-origin'};
     await context.route('**/*',async route=>{
       const request=route.request();const url=new URL(request.url());
       if(url.origin===origin||url.protocol==='blob:'||url.protocol==='data:'){await route.continue();return;}
@@ -100,7 +102,7 @@ try {
   check(before.originals.length===2&&before.originals.every(item=>item.hash===item.actualHash)&&!before.rawContainsToken,'실제 원본의 CAS 저장 또는 키 제외가 다릅니다.',before.originals);report.original=before;report.runtime=await source.page.evaluate(()=>window.cloudBackupFixture.runtime);
   check(before.content.video.clips.every(item=>item.provenance?.sourceSha256===item.sha256)&&before.content.video.audioTracks.every(item=>item.provenance?.sourceSha256===item.sha256),'실제 원본 해시와 새 provenance 계약이 다릅니다.');
   stage('실제 PNG·분할 공유 WebM·스테레오 WAV·기존 canvas 원고 SQLite/OPFS 준비',{sourceId,casOriginals:before.originals});
-  if(phase==='media'){
+  if(phase==='media'&&selectedProviders.includes('google-drive')){
     await source.panel.getByRole('combobox',{name:'백업할 기기 프로젝트',exact:true}).selectOption(sourceId);
     const pending=holdNext(url=>url.hostname==='www.googleapis.com'&&url.searchParams.get('alt')==='media');
     await click(source.panel.getByRole('button',{name:'원본 포함 새 백업 만들기',exact:true}));await wait('실제 업로드 뒤 원본 readback 대기',()=>pending.url,Boolean);
@@ -108,10 +110,13 @@ try {
     check(report.published.length===0&&(await source.page.evaluate(id=>window.cloudBackupFixture.read(id),sourceId)).digest===before.digest,'사용자 중단이 manifest 또는 원본을 변경했습니다.');
     stage('실제 업로드 뒤 사용자 중단·늦은 응답은 완료 manifest를 게시하지 않음');
   }
-  const selectedProviders=phase==='media'?['google-drive','dropbox','onedrive']:['google-drive'];
   for(const provider of selectedProviders){
     await choose(source.panel,provider);await source.panel.getByRole('combobox',{name:'백업할 기기 프로젝트',exact:true}).selectOption(sourceId);
     await click(source.panel.getByRole('button',{name:'원본 포함 새 백업 만들기',exact:true}));await ready(source.panel);
+    if(await source.panel.getByRole('alert').count()){
+      const retained=await source.page.evaluate(id=>window.cloudBackupFixture.read(id),sourceId);
+      report.failedBackupOriginals={provider,digest:retained.digest,revision:retained.revision,unchanged:retained.digest===before.digest&&retained.revision===before.revision};
+    }
     check(await source.panel.getByRole('alert').count()===0,'백업 중 오류를 표시했습니다.',await source.panel.innerText());
     check((await source.panel.innerText()).includes('백업을 완료했어요.'),'원격 원본 확인 후 백업 완료가 없습니다.');
     const published=report.published.findLast(entry=>entry.provider===provider);check(published&&published.manifest.assets.length===4,'백업 원본 개수 또는 manifest가 다릅니다.',published?.manifest.assets);
@@ -155,6 +160,8 @@ try {
     }
   }
   const after=await source.page.evaluate(id=>window.cloudBackupFixture.read(id),sourceId);check(after.digest===before.digest&&after.revision===before.revision,'백업·복원이 현재 원본을 변경했습니다.');stage('현재 프로젝트 원본·저장 revision 미변경');
+  if(largeSource&&selectedProviders.includes('google-drive')){check(report.chunks.some(item=>item.provider==='google-drive'&&item.no308&&item.responseStatus===200&&item.receivedEnd===8388607),'8MiB 초과 원본의 공식 no-308 중간 Range 응답이 없습니다.',report.chunks);stage('8MiB 초과 실제 WAV 원본·Drive no-308 중간 Range·최종 metadata·원본 SHA 동일',{chunks:report.chunks.filter(item=>item.provider==='google-drive')});}
+  if(largeSource){check(dialogue.length>8*1024*1024&&selectedProviders.every(provider=>report.transfers.some(item=>item.provider===provider&&item.operation==='upload-completed'&&item.sha256===digest(dialogue))),'대용량 원본 바이트 전체 업로드와 해시 확인이 없습니다.');stage('8MiB 초과 원본 WAV의 전체 바이트·원본 해시 보존',{bytes:dialogue.length,providers:selectedProviders});}
   report.cspViolations.push(...await source.page.evaluate(()=>window.cloudCspViolations));await Promise.all(observations);
   report.sourceSha256After=await sourceHashes();check(JSON.stringify(report.sourceSha256Before)===JSON.stringify(report.sourceSha256After),'검증 중 제품 소스가 변경됐습니다.');
   check(!report.errors.length&&!report.consoleErrors.length&&!report.httpFailures.length&&!report.failedRequests.length&&!report.blockedExternal.length&&!report.targetCrashes.length&&!report.cspViolations.length,'브라우저 검증에 예상하지 않은 오류가 있습니다.',report);
