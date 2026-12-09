@@ -228,7 +228,7 @@ describe("UnifiedAiSettings guided setup", () => {
     expect(snapshot.configuration.connections[0]?.apiKeys?.[0]?.openRouterPrivacy).toBeUndefined();
     expect(userAiConnectionsForCapability("text")).toHaveLength(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "완료", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^완료$/u }));
     fireEvent.click(screen.getByRole("tab", { name: "고급 설정" }));
     fireEvent.click(await screen.findByRole("button", { name: "수정·키 교체" }));
     const privacy = within(screen.getByRole("group", { name: /OpenRouter 데이터 처리 확인/u }));

@@ -552,7 +552,12 @@ promo Vitest **37 suites / 518 tests**와 ESLint는 통과했으나, 브라우�
 `comic-integration-verify/promo-privacy-e2e-retry.log`와 `promo-privacy-e2e-resources.jsonl`을 보존한다.
 이후 `2500ec54`의 실제 Mac Chrome 실행은 **5개 통과·1개 실패**였다. 전송 검토 대화상자는 표시됐지만, 본문을 찾는 `getByLabel(..., exact: true)`가 실패했다.
 실제 브라우저 접근성 트리에서 두 본문의 정확한 textbox 이름을 확인하고 `8c99fe3bce`에서 그 이름을 사용하는 role 선택자로 정합화했다.
-본문 전체·readonly·동의 전 요청 0·취소·재확인·실제 전송 payload 일치의 모든 단언은 유지했으며, **이 선택자 수정 뒤의 Mac E2E 결과는 아직 확인 대상**이다.
+본문 전체·readonly·동의 전 요청 0·취소·재확인·실제 전송 payload 일치의 모든 단언을 유지했다.
+`93a0863b1be15c11b7679163fcaa87504a0e34cf`의 실제 Mac Chrome 재실행은 **2026-12-09 21:33:32 KST에 6개 모두 통과**했다. 영상·자막·프로젝트 내보내기, 취소, 읽기 전용 전송 내용과 실제 payload 일치를 포함한다.
+
+이어 같은 후보의 정규 pre-push는 전체 **35,214 / 35,214파일**을 검사하고 테스트 선언의 진단 2개로 중단됐다.
+DOM·Worker global overload가 겹친 spy 대상을 실제 `Window` 타입으로 명시하고, Testing Library role 조회의 지원되지 않는 `exact` 옵션은 동일한 전체 이름을 요구하는 정규식으로 바꿨다.
+기존 두 테스트 파일의 **21개·12개** 회귀와 ESLint는 통과했다. 이 선언 보정 뒤 전체 타입·정규 push는 다시 확인해야 한다.
 
 이 체크포인트의 **정규 pre-push·push, 원격 SHA 일치와 필수 CI, PR 병합, 병합된 main CI, 운영 배포·스모크**는 아직 후속 확인 대상이다.
 이전 커밋의 타입·CI 통과나 위 합본 회귀를 이 체크포인트의 전체 게이트·운영 완료로 바꾸어 기록하지 않는다.
