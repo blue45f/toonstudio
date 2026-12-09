@@ -1,4 +1,4 @@
-import { readStudioCssPalette } from "./color/studio-css-palette";
+import { formatStudioCssClassPalette, readStudioCssPalette } from "./color/studio-css-palette";
 import {
   MAX_COLORS_PER_PALETTE,
   parseGplPalette,
@@ -777,6 +777,21 @@ export function exportCssVariablePalette(
   });
   lines.push("}", "");
   const data = lines.join("\n");
+  assertByteBudget(textEncoder.encode(data).byteLength);
+  return {
+    data,
+    exportedColors: prepared.colors.length,
+    skippedColors: prepared.skippedColors,
+    truncated: prepared.truncated,
+    warnings: uniqueWarnings(prepared.warnings),
+  };
+}
+
+export function exportCssClassPalette(
+  palette: StudioPaletteInterchangeDocument
+): StudioPaletteInterchangeExportResult<string> {
+  const prepared = prepareExport(palette);
+  const data = formatStudioCssClassPalette(prepared.name, prepared.colors);
   assertByteBudget(textEncoder.encode(data).byteLength);
   return {
     data,
