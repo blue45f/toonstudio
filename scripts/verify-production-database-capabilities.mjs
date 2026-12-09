@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import { buildProtectedRecordCapabilitySql } from "./protected-record-database-contracts.mjs";
 import { buildStudioSpacePollRuntimeAclViolationSql } from "./studio-space-poll-runtime-acl.mjs";
+import { buildStudioAiPersistenceRuntimeAclViolationSql } from "./studio-ai-persistence-runtime-acl.mjs";
 import { buildWorkVrmCutRuntimeAclViolationSql } from "./studio-work-vrm-cut-runtime-acl.mjs";
 import { buildProductionOperationsRuntimeAclViolationSql } from "./production-operations-database-contract.mjs";
+import { validateRuntimeDatabaseRole } from "./database-runtime-role.mjs";
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -80,17 +82,7 @@ function sqlLiteral(value) {
   return `'${String(value).replaceAll("'", "''")}'`;
 }
 
-export function validateRuntimeDatabaseRole(runtimeDatabaseRole) {
-  if (
-    typeof runtimeDatabaseRole !== "string" ||
-    !/^[a-z_][a-z0-9_]{0,62}$/u.test(runtimeDatabaseRole)
-  ) {
-    fail(
-      "Runtime database role must be an explicit lowercase PostgreSQL role name",
-    );
-  }
-  return runtimeDatabaseRole;
-}
+export { validateRuntimeDatabaseRole };
 
 export function buildAuthSchemaCapabilityViolationSql() {
   return `(
@@ -472,6 +464,11 @@ BEGIN
   IF ${buildStudioProductionRuntimeAclViolationSql(runtimeDatabaseRole)} THEN
     RAISE EXCEPTION
       'runtime role lacks the exact Studio production privileges';
+  END IF;
+
+  IF ${buildStudioAiPersistenceRuntimeAclViolationSql(runtimeDatabaseRole)} THEN
+    RAISE EXCEPTION
+      'Studio AI 저장소의 런타임 권한이 누락되거나 허용 범위를 벗어났습니다';
   END IF;
 
   IF ${buildCreatorMarketplaceRuntimeAclViolationSql(runtimeDatabaseRole)} THEN

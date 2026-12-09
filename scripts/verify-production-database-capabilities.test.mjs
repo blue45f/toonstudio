@@ -3,6 +3,7 @@ import { buildIpGovernanceRuntimeAclSql, buildIpGovernanceCapabilitySql } from "
 import { applyProtectedRecordRuntimeContracts, buildProtectedRecordCapabilitySql } from "./protected-record-database-contracts.mjs";
 import { buildAiOperationsRuntimeAclSql, buildAiOperationsCapabilitySql } from "./ai-operations-database-contract.mjs";
 import { buildCustomerSupportRuntimeAclSql, buildCustomerSupportCapabilitySql } from "./customer-support-database-contract.mjs";
+import { buildStudioAiPersistenceRuntimeAclViolationSql } from "./studio-ai-persistence-runtime-acl.mjs";
 
 import {
   buildAuthRuntimeAclViolationSql,
@@ -68,6 +69,7 @@ test("generated verification covers runtime capabilities and exact migration che
   const sql = buildProductionCapabilityVerificationSql("webdex_runtime");
   expect(sql).toContain(buildAiOperationsCapabilitySql("webdex_runtime"));
   expect(sql).toContain(buildCustomerSupportCapabilitySql("webdex_runtime"));
+  expect(sql).toContain(buildStudioAiPersistenceRuntimeAclViolationSql("webdex_runtime"));
   expect(sql).toContain(
     buildCreatorAssetObjectStorageRuntimeAclViolationSql("webdex_runtime"),
   );
