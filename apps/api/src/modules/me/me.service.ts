@@ -10,6 +10,7 @@ import { parseCreatorRoleProfileInput } from "@toonstudio/contracts/creator-role
 import { parseRegionSettings } from "@toonstudio/contracts/region-settings";
 import { db, ratings, reviews, reviewLikes, reads, subscriptions } from "../../platform/database";
 import { deleteMyAccount, loadMe, updateProfile, type UpdateProfileInput } from "../../server/me";
+import { requireVisibleCommunityReview } from "../community/community-member-access";
 import type { MembershipRewardService } from "../membership-wallet/membership-wallet.tokens";
 
 import { type MeCollectionRepository } from "./me-collection.repository";
@@ -331,6 +332,7 @@ export class MeService {
     const payload = requirePayloadObject<ReviewLikePayload>(rawPayload);
     const reviewId = String(payload.reviewId ?? "").trim();
     if (!reviewId) throw new BadRequestException("reviewId 필요");
+    await requireVisibleCommunityReview(reviewId, uid);
 
     const [existing] = await db
       .select()
