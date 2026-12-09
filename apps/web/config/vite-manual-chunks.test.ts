@@ -53,6 +53,16 @@ describe("createStudioManualChunks", () => {
       .toBe("studio-selection-tools");
   });
 
+  it("분리된 원근 기하 폐포만 같은 청크에 두고 상태·입력·패널은 합치지 않는다", () => {
+    for (const file of [
+      "studio-perspective-guide.ts", "studio-curvilinear-perspective.ts",
+      "studio-perspective-auxiliary-guide.ts", "studio-perspective-guide-normalization.ts",
+    ]) expect(manualChunk(creatorModule(`drawing/${file}`))).toBe("studio-placement-guide-contracts");
+    for (const file of ["studio-perspective-guide-state.ts", "studio-perspective-pen-snap.ts", "StudioRulersPanel.tsx"]) {
+      expect(manualChunk(creatorModule(`drawing/${file}`))).toBeUndefined();
+    }
+  });
+
   it("merges the tiny dependency-free editor leaves into the micro-model chunk", () => {
     // 2026-10-16: 모듈마다 따로 생기던 0.4~1.4 KiB 공유 청크(gzip 효율이 나쁘다)를 합친다.
     for (const leaf of [

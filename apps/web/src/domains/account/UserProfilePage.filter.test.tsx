@@ -55,7 +55,8 @@ vi.mock("@/shared/seo/use-document-title", () => ({
   usePageSocialMeta: vi.fn(),
 }));
 
-vi.mock("@/domains/community/public/reviews", () => ({
+vi.mock("@/domains/community/public/reviews", async () => ({
+  useCommunityResource: (await import("@/platform/use-api-resource")).useApiResource,
   ReviewCard: ({ review }: { review: SeedReview }) => (
     <div data-testid={`review-card-${review.id}`}>{review.text}</div>
   ),

@@ -1,14 +1,22 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ScenarioNodeGraphDocument, ScenarioNodeProjectResponse } from "@toonstudio/contracts/scenario-node-pipeline";
 
+import { useApp } from "@/shared/lib/store";
 import type { ScenarioNodeApiClient } from "./scenario-node-api";
 import { ScenarioNodeApiError } from "./scenario-node-api";
 import { defaultScenarioGraph, loadSavedScenarioDraft, saveScenarioDraft } from "./scenario-node-storage";
+import { deviceCompareAndSet, deviceRead, scenarioTestDatabase } from "./__tests__/scenario-device-database";
 import { useScenarioProject } from "./use-scenario-project";
 
-vi.mock("@/shared/lib/store", () => ({ useApp: { getState: () => ({ sessionToken: null }) } }));
+const initialAuth = (() => {
+  const { userId, authGeneration, sessionToken } = useApp.getState();
+  return { userId, authGeneration, sessionToken };
+})();
+function authenticate(actor: string, generation: number): void {
+  useApp.setState({ userId: actor, authGeneration: initialAuth.authGeneration + generation, sessionToken: `synthetic-${actor}-${generation}` });
+}
 function deferred<T>() {
   let resolve: (value: T) => void = () => { throw new Error("Promise 준비 전이에요."); };
   let reject: (reason: unknown) => void = () => { throw new Error("Promise 준비 전이에요."); };
@@ -27,13 +35,133 @@ function apiFixture() {
 async function setup(actor: string | null = "a", api = apiFixture()) {
   const initialProps: { actor: string | null } = { actor };
   const hook = renderHook(({ actor: currentActor }) => useScenarioProject(currentActor, api), { initialProps });
-  await act(async () => { await Promise.resolve(); });
+  await waitFor(() => expect(hook.result.current.hydrating).toBe(false));
   return { hook, api };
 }
-beforeEach(() => { localStorage.clear(); });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); localStorage.clear(); });
+async function storedTitle(actor: string): Promise<string | undefined> {
+  const raw = await scenarioTestDatabase().kvGet("studio-scenario-node-drafts", JSON.stringify([actor]));
+  if (raw === null) return undefined;
+  return JSON.parse(JSON.parse(raw).draftRaw).graph.title;
+}
+beforeEach(() => { localStorage.clear(); authenticate("a", 1); });
+afterEach(() => { cleanup(); useApp.setState(initialAuth); vi.restoreAllMocks(); vi.useRealTimers(); localStorage.clear(); });
 
 describe("Scenario 원고의 비동기 보존 경계", () => {
+  it("늦은 기기 복원 중 편집·저장을 받지 않고 A→B→A의 첫 응답을 거절한다", async () => {
+    const pending = deferred<string | null>();
+    deviceRead.mockImplementationOnce(() => pending.promise);
+    const api = apiFixture();
+    const hook = renderHook(({ actor }) => useScenarioProject(actor, api), { initialProps: { actor: "a" } });
+    await waitFor(() => expect(deviceRead).toHaveBeenCalled());
+    const before = hook.result.current.graph;
+    act(() => { expect(hook.result.current.edit({ ...before, title: "복원 중 입력" })).toBe(false); });
+    expect(hook.result.current.graph).toBe(before);
+    await act(async () => { expect(await hook.result.current.save()).toBe(false); });
+    expect(api.save).not.toHaveBeenCalled();
+    await act(async () => { hook.rerender({ actor: "b" }); });
+    await waitFor(() => expect(hook.result.current.hydrating).toBe(false));
+    await act(async () => { hook.rerender({ actor: "a" }); });
+    await waitFor(() => expect(hook.result.current.hydrating).toBe(false));
+    act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "현재 A 편집" }); });
+    const old = { version: 1, graph: { ...defaultScenarioGraph(), title: "이전 A 복원" }, revision: 1, dirty: false };
+    await act(async () => { pending.resolve(JSON.stringify({ schemaVersion: 1, draftRaw: JSON.stringify(old), unreadableRaw: null })); });
+    expect(hook.result.current.graph.title).toBe("현재 A 편집");
+  });
+
+  it("기기 ACK 전에는 창 닫기를 보호하고 실제 저장 실패에서도 본문을 보존한다", async () => {
+    const { hook } = await setup();
+    const pending = deferred<boolean>();
+    deviceCompareAndSet.mockImplementationOnce(() => pending.promise);
+    act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "아직 저장 중인 본문" }); });
+    await waitFor(() => expect(deviceCompareAndSet).toHaveBeenCalled());
+    const before = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(before);
+    expect(before.defaultPrevented).toBe(true);
+    await act(async () => { pending.resolve(false); });
+    expect(hook.result.current.graph.title).toBe("아직 저장 중인 본문");
+    expect(hook.result.current.localWarning).toMatch(/저장.*못했/u);
+    const after = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(true);
+  });
+
+  it("A의 posted 저장만 A에 남기고 queued 편집은 다른 계정에 노출하지 않으며 A 복귀 때 복구한다", async () => {
+    const { hook } = await setup();
+    const ack = deferred<void>();
+    deviceCompareAndSet.mockImplementationOnce(async (namespace, key, expected, next) => {
+      const saved = await scenarioTestDatabase().kvCompareAndSet(namespace, key, expected, next);
+      await ack.promise;
+      return saved;
+    });
+    act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "A의 이미 전달한 편집" }); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe("A의 이미 전달한 편집"));
+    const staleEdit = hook.result.current.edit;
+    act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "A만 볼 수 있는 미확정 본문" }); });
+    expect(deviceCompareAndSet).toHaveBeenCalledTimes(1);
+    act(() => { authenticate("b", 2); hook.rerender({ actor: "b" }); });
+    await waitFor(() => expect(hook.result.current.ready).toBe(true));
+    expect(hook.result.current.graph.title).not.toContain("A만 볼 수");
+    expect(hook.result.current.localWarning).toContain("다른 계정");
+    expect(hook.result.current.localWarning).not.toContain("A만 볼 수");
+    await act(async () => { ack.resolve(); });
+    expect(deviceCompareAndSet).toHaveBeenCalledTimes(1);
+    expect(await storedTitle("a")).toBe("A의 이미 전달한 편집");
+    expect(await storedTitle("b")).toBeUndefined();
+
+    deviceCompareAndSet.mockRejectedValueOnce(new Error("일시적 쓰기 실패"));
+    act(() => { authenticate("a", 3); hook.rerender({ actor: "a" }); });
+    await waitFor(() => expect(hook.result.current.localWarning).toContain("저장을 완료하지 못했"));
+    expect(hook.result.current.graph.title).toBe("A만 볼 수 있는 미확정 본문");
+    expect(await storedTitle("a")).toBe("A의 이미 전달한 편집");
+    const currentError = hook.result.current.error;
+    act(() => { expect(staleEdit({ ...hook.result.current.graph, title: "이전 화면 콜백" })).toBe(false); });
+    expect(hook.result.current.error).toBe(currentError);
+    act(() => { hook.result.current.retryLocal(); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe("A만 볼 수 있는 미확정 본문"));
+    await waitFor(() => expect(hook.result.current.localWarning).toBeNull());
+    expect((await loadSavedScenarioDraft("a")).draft.graph.title).toBe("A만 볼 수 있는 미확정 본문");
+    const beforeUnload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(beforeUnload);
+    expect(beforeUnload.defaultPrevented).toBe(false);
+  });
+
+  it("같은 계정의 새 인증 세대에서도 미확정 본문을 보존하고 이전 세대 쓰기를 실행하지 않는다", async () => {
+    const { hook } = await setup();
+    const oldRead = deferred<string | null>();
+    const readOldSnapshot = vi.fn(() => oldRead.promise);
+    deviceRead.mockImplementationOnce(readOldSnapshot);
+    act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "인증 갱신 중 편집본" }); });
+    await waitFor(() => expect(readOldSnapshot).toHaveBeenCalledOnce());
+    expect(deviceCompareAndSet).not.toHaveBeenCalled();
+    deviceCompareAndSet.mockRejectedValueOnce(new Error("기기 저장 불가"));
+    act(() => { authenticate("a", 2); });
+    await waitFor(() => expect(hook.result.current.localWarning).toContain("저장을 완료하지 못했"));
+    expect(hook.result.current.graph.title).toBe("인증 갱신 중 편집본");
+    await act(async () => { oldRead.resolve(null); });
+    expect(deviceCompareAndSet).toHaveBeenCalledTimes(1);
+    expect(await storedTitle("a")).toBeUndefined();
+    act(() => { hook.result.current.retryLocal(); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe("인증 갱신 중 편집본"));
+    expect((await loadSavedScenarioDraft("a")).draft.graph.title).toBe("인증 갱신 중 편집본");
+  });
+
+  it("기기 읽기 오류에서는 편집과 덮어쓰기를 막고 재시도로 실제 원고를 복원한다", async () => {
+    const original = { version: 1 as const, graph: { ...defaultScenarioGraph(), title: "기기 정본 원고" }, revision: 2, dirty: true };
+    expect(await saveScenarioDraft("a", original)).toBe(true);
+    const writes = deviceCompareAndSet.mock.calls.length;
+    deviceRead.mockRejectedValueOnce(new Error("읽기 연결 실패"));
+    const { hook } = await setup();
+    expect(hook.result.current.ready).toBe(false);
+    expect(hook.result.current.localWarning).toContain("읽지 못해");
+    act(() => { expect(hook.result.current.edit({ ...hook.result.current.graph, title: "덮어쓰기 금지" })).toBe(false); });
+    expect(deviceCompareAndSet).toHaveBeenCalledTimes(writes);
+    expect(await storedTitle("a")).toBe("기기 정본 원고");
+    act(() => { hook.result.current.retryLocal(); });
+    await waitFor(() => expect(hook.result.current.ready).toBe(true));
+    expect(hook.result.current.graph.title).toBe("기기 정본 원고");
+    expect(hook.result.current.localWarning).toBeNull();
+  });
+
   it("게스트는 로컬 편집을 유지하고 서버 목록·저장을 호출하지 않는다", async () => {
     const { hook, api } = await setup(null);
     act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "게스트 편집" }); });
@@ -116,28 +244,30 @@ describe("Scenario 원고의 비동기 보존 경계", () => {
     const { hook, api } = await setup();
     const pending = deferred<ScenarioNodeProjectResponse>(); api.save.mockReturnValueOnce(pending.promise);
     act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "A 계정 원고" }); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe("A 계정 원고"));
     const oldGraph = hook.result.current.graph; let saving = Promise.resolve(false);
     act(() => { saving = hook.result.current.save(); });
     const oldSignal = api.save.mock.calls[0]?.[2];
     await act(async () => { hook.rerender({ actor: "b" }); });
     expect(oldSignal?.aborted).toBe(true);
-    expect(loadSavedScenarioDraft("a").draft.graph.title).toBe("A 계정 원고");
+    expect((await loadSavedScenarioDraft("a")).draft.graph.title).toBe("A 계정 원고");
     const newId = hook.result.current.graph.projectId;
     await act(async () => { pending.resolve(response(oldGraph, 5)); expect(await saving).toBe(false); });
     expect(hook.result.current.graph.projectId).toBe(newId); expect(hook.result.current.revision).toBe(0);
   });
 
-  it("unmount는 최근 편집을 먼저 보관하고 늦은 저장 결과를 적용하지 않는다", async () => {
+  it("unmount는 이미 저장 확인된 편집본을 보존하고 늦은 서버 결과를 적용하지 않는다", async () => {
     const { hook, api } = await setup();
     const pending = deferred<ScenarioNodeProjectResponse>(); api.save.mockReturnValueOnce(pending.promise);
     act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "닫기 직전 편집" }); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe("닫기 직전 편집"));
     const oldGraph = hook.result.current.graph; let saving = Promise.resolve(false);
     act(() => { saving = hook.result.current.save(); });
     hook.unmount();
     expect(api.save.mock.calls[0]?.[2]?.aborted).toBe(true);
-    expect(loadSavedScenarioDraft("a").draft.graph.title).toBe("닫기 직전 편집");
+    expect((await loadSavedScenarioDraft("a")).draft.graph.title).toBe("닫기 직전 편집");
     await act(async () => { pending.resolve(response(oldGraph, 9)); expect(await saving).toBe(false); });
-    expect(loadSavedScenarioDraft("a").draft.revision).toBe(0);
+    expect((await loadSavedScenarioDraft("a")).draft.revision).toBe(0);
   });
 
   it("취소 직후 새 저장을 시작해도 이전 응답이 새 요청을 종료하지 않는다", async () => {
@@ -155,40 +285,37 @@ describe("Scenario 원고의 비동기 보존 경계", () => {
     expect(hook.result.current.busy).toBe(false); expect(hook.result.current.revision).toBe(1);
   });
 
-  it("pagehide는 지연 저장 타이머 전에 최신 편집을 보관한다", async () => {
-    vi.useFakeTimers();
+  it("pagehide도 같은 저장 큐를 요청하고 실제 ACK 뒤에 최신 편집을 읽는다", async () => {
     const { hook } = await setup();
     act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "페이지 종료 편집" }); });
     expect(localStorage.getItem("ts_scenario_node_graph_doc:a")).toBeNull();
     act(() => { window.dispatchEvent(new Event("pagehide")); });
-    expect(loadSavedScenarioDraft("a").draft.graph.title).toBe("페이지 종료 편집");
+    await waitFor(async () => expect(await storedTitle("a")).toBe("페이지 종료 편집"));
   });
 
   it("이전 탭에서 복원한 미저장 원고는 다시 열어 계속 편집할 수 있다", async () => {
-    vi.useFakeTimers();
     const original = { version: 1 as const, graph: defaultScenarioGraph(), revision: 2, dirty: true, writerId: "11111111-1111-4111-8111-111111111111" };
-    expect(saveScenarioDraft("a", original)).toBe(true);
+    expect(await saveScenarioDraft("a", original)).toBe(true);
     const { hook } = await setup();
     expect(hook.result.current.graph).toEqual(original.graph);
     act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "복구 후 이어 쓴 원고" }); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
-    expect(loadSavedScenarioDraft("a").draft.graph.title).toBe("복구 후 이어 쓴 원고");
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect((await loadSavedScenarioDraft("a")).draft.graph.title).toBe("복구 후 이어 쓴 원고");
     expect(hook.result.current.localWarning).toBeNull();
   });
 
   it("자동 복구본 저장 실패는 현재 원고를 유지하고 보관 방법을 안내한다", async () => {
-    vi.useFakeTimers();
     const original = { version: 1 as const, graph: defaultScenarioGraph(), revision: 2, dirty: false };
-    saveScenarioDraft("a", original);
+    await saveScenarioDraft("a", original);
     const { hook } = await setup();
-    const beforeQuotaFailure = loadSavedScenarioDraft("a").draft;
+    const beforeQuotaFailure = (await loadSavedScenarioDraft("a")).draft;
     expect(beforeQuotaFailure).toMatchObject(original);
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
+    deviceCompareAndSet.mockRejectedValueOnce(new DOMException("full", "QuotaExceededError"));
     act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "저장 공간 부족 편집" }); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(hook.result.current.graph.title).toBe("저장 공간 부족 편집");
     expect(hook.result.current.localWarning).toMatch(/저장.*못했/u);
     expect(hook.result.current.localWarning).toContain("JSON");
-    expect(loadSavedScenarioDraft("a").draft).toEqual(beforeQuotaFailure);
+    expect((await loadSavedScenarioDraft("a")).draft).toEqual(beforeQuotaFailure);
   });
 });

@@ -14,12 +14,14 @@ const styles = [
   "../apps/web/src/domains/creator/studio-shell/studio-visual-identity-v2.css",
   "../apps/web/src/domains/creator/studio-shell/studio-document-chrome.css",
   "../apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarity.css",
+  "../apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingDocument.css",
   "../apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingMobileWorkspace.css",
 ].map(path => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
 
 /** 제품 CSS와 저장 요약의 실제 중첩 구조를 사용한다. 앱의 획·저장 검증은 별도 production 검사에서 한다. */
 async function mountHeader(page: Page, mobile: boolean) {
   // 데스크톱 제목 폭은 실패 실행의 실측값이며 주변 도구는 제품의 44px 타깃을 따른다. 모바일 더보기는 실제 dock에 둔다.
+  // 모바일 제목 영역은 MobileBar·MobileDocumentSheet의 직접 자식 구조를 따른다. 원고 정보 시트 조작은 별도 검사한다.
   await page.setContent(`<html lang="ko"${mobile ? ' data-studio-mobile-immersive="true"' : ""}><head><style>
     @layer theme,base,components,utilities;
     *,::before,::after{box-sizing:border-box;border:0 solid}
@@ -27,14 +29,25 @@ async function mountHeader(page: Page, mobile: boolean) {
     button{font:inherit;color:inherit;background:transparent;padding:0}
     :root{--color-panel:#fff;--color-raised:#eee;--color-card:#fff;--color-fg:#111;--color-fg-2:#333;--color-line:#aaa;--color-accent:#1464c0;--color-accent-soft:#e8efff;--color-line-strong:#777;--color-on-accent:#fff}
     @media(prefers-color-scheme:dark){:root{--color-panel:#181818;--color-raised:#222;--color-card:#181818;--color-fg:#fff;--color-fg-2:#ddd}}
-    @layer utilities{.flex{display:flex}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.items-start{align-items:flex-start}.justify-end{justify-content:flex-end}.gap-x-2{column-gap:8px}.gap-2{gap:8px}.min-w-0{min-width:0}.flex-1{flex:1}.text-left{text-align:left}.grid{display:grid}.place-items-center{place-items:center}.size-3\\.5{width:14px;height:14px}.size-4{width:16px;height:16px}.mt-2{margin-top:8px}.mt-3{margin-top:12px}.font-semibold{font-weight:600}.space-y-3>:not([hidden])~:not([hidden]){margin-top:12px}}
+    @layer utilities{.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border-width:0}.flex{display:flex}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.items-start{align-items:flex-start}.justify-end{justify-content:flex-end}.gap-x-2{column-gap:8px}.gap-2{gap:8px}.min-w-0{min-width:0}.flex-1{flex:1}.text-left{text-align:left}.grid{display:grid}.place-items-center{place-items:center}.size-3\\.5{width:14px;height:14px}.size-4{width:16px;height:16px}.mt-2{margin-top:8px}.mt-3{margin-top:12px}.font-semibold{font-weight:600}.space-y-3>:not([hidden])~:not([hidden]){margin-top:12px}}
   </style></head><body><main id="main-content">
     <div id="studio-app-shell" style="display:flex;flex-direction:column;min-width:0;height:100dvh" data-studio-editor="true" data-studio-drawing-clarity="true"
       ${mobile ? 'data-studio-mobile-immersive="true" data-studio-drawing-clarity-mobile="true"' : ""}>
       <header id="studio-menubar" data-studio-app-menubar="true" data-studio-drawing-clarity-header="true"
         class="studio-drawing-clarity-header${mobile ? " studio-drawing-clarity-mobile-header" : ""}">
         <button type="button" class="studio-drawing-clarity-button" aria-label="Studio로 돌아가기">←</button>
-        <div class="studio-drawing-clarity-title"${mobile ? "" : ' style="flex:0 1 292.765625px"'}><h1>나의 원고</h1>
+        <div class="studio-drawing-clarity-title"${mobile ? "" : ' style="flex:0 1 292.765625px"'}><h1${mobile ? ' class="sr-only"' : ""}>나의 원고</h1>
+          ${mobile ? `<button type="button" class="studio-drawing-document-trigger studio-drawing-mobile-document-trigger"
+            data-studio-document-popover-trigger="true" data-studio-mobile-document-trigger="true" data-studio-save-dot-state="pending"
+            aria-haspopup="dialog" aria-expanded="false" aria-labelledby="fixture-draft-action fixture-draft-identity">
+            <span id="fixture-draft-action" class="sr-only">원고 정보 열기:</span>
+            <span id="fixture-draft-identity" class="studio-drawing-document-identity">
+              <span class="studio-drawing-document-trigger-title" title="나의 원고">나의 원고</span>
+              <span class="studio-drawing-document-trigger-status" data-state="pending">
+                <span class="studio-drawing-save-dot" data-state="pending" aria-hidden="true"></span><span>아직 저장 전</span>
+              </span>
+            </span>
+          </button>` : ""}
           <div id="studio-document-chrome-slot" data-studio-document-chrome-slot="true">
             <div data-studio-save-status-chrome-mount><div data-studio-save-sync-status-center class="studio-drawing-save-center">
               <button type="button" class="studio-drawing-save-summary" data-studio-drawing-save-summary="true"
@@ -128,8 +141,9 @@ test("좁은320 화면과 두 배 글꼴에서도 경고 전문과 복구 동작
   const summary = page.locator("button[data-studio-drawing-save-summary=true]");
   await summary.evaluate(node => { node.style.fontSize = "24px"; });
   const before = await geometry(page);
-  expect(before.header.height).toBe(44);
-  expect(before.title.height).toBe(44);
+  // 긴 번역을 위한 비한국어 모바일의 64px 예약 높이는 안내가 없을 때도 유지한다.
+  expect(before.header.height).toBe(64);
+  expect(before.title.height).toBe(64);
   expect(before.horizontalOverflow).toBe(0);
   const messages = ["Offline tools could not be prepared · Check again", "Storage about 95% full · Back up your work"];
   const updateNotices = async (texts: string[]) => {
@@ -156,7 +170,7 @@ test("좁은320 화면과 두 배 글꼴에서도 경고 전문과 복구 동작
       fontSize: Number.parseFloat(style.fontSize), lineHeight: Number.parseFloat(style.lineHeight),
     };
   });
-  expect(summaryBounds.button.height).toBe(44);
+  expect(summaryBounds.button.height).toBe(64);
   expect(summaryBounds.fontSize).toBe(24);
   expect(summaryBounds.lineHeight).toBeGreaterThanOrEqual(summaryBounds.fontSize);
   expect(summaryBounds.firstWord.left).toBeGreaterThanOrEqual(summaryBounds.button.left);

@@ -4,11 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { openStudioLayerNavigator, openStudioMainMenu, runStudioClarityAction } from "./studio-shell-interactions";
 
-function isDomVisible(element: HTMLElement): boolean {
+function isDomControlVisible(element: HTMLElement): boolean {
   if (element.closest("[hidden]")) return false;
-  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-    if (parent instanceof HTMLDetailsElement && !parent.open
-      && !parent.querySelector(":scope > summary")?.contains(element)) return false;
+  for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+    if (ancestor.tagName === "DETAILS" && !ancestor.hasAttribute("open")
+      && !ancestor.querySelector(":scope > summary")?.contains(element)) return false;
   }
   return true;
 }
@@ -23,7 +23,7 @@ function domLocator(resolve: () => HTMLElement[], timings: { operation: string; 
   };
   return {
     filter: ({ visible }: { visible: boolean }) => next(() => resolve().filter(
-      (element) => isDomVisible(element) === visible)),
+      (element) => isDomControlVisible(element) === visible)),
     locator: (selector: string) => next(() => resolve().flatMap(
       (element) => [...element.querySelectorAll<HTMLElement>(selector)])),
     first: () => next(() => resolve().slice(0, 1)),
@@ -44,7 +44,7 @@ function domLocator(resolve: () => HTMLElement[], timings: { operation: string; 
   } as unknown as Locator;
 }
 
-function fixture({ clarity = true, duplicate = false }: { clarity?: boolean; duplicate?: boolean } = {}) {
+function fixture({ clarity = true, duplicate = false, collapsed = false }: { clarity?: boolean; duplicate?: boolean; collapsed?: boolean } = {}) {
   const buttons = (owner: string) => ["file", "filter", "layer", ...(duplicate && owner === "project" ? ["filter"] : [])]
     .map((id) => `<button data-studio-main-menu-trigger="${id}" data-owner="${owner}">${id}</button>`).join("");
   document.body.innerHTML = `
@@ -52,7 +52,9 @@ function fixture({ clarity = true, duplicate = false }: { clarity?: boolean; dup
       ${clarity ? `<nav data-studio-main-menu="true">${buttons("quick")}</nav>
         <summary data-studio-clarity-more-trigger="true">더보기</summary>
         <div data-studio-drawing-task-browser="true" hidden>
+          ${collapsed ? '<details class="studio-drawing-all-tools"><summary>모든 원고 도구</summary>' : ""}
           <button data-drawing-task-category="workspace">화면과 도움말</button>
+          ${collapsed ? "</details>" : ""}
           <button data-studio-clarity-action="windows" hidden>프로젝트·창 도구</button>
         </div>
         <section data-studio-drawing-project-tools="true" hidden>
@@ -173,6 +175,36 @@ function standardMenuFixture(mode: "compact" | "inline", duplicate = false) {
 afterEach(() => { vi.restoreAllMocks(); document.body.replaceChildren(); document.onkeydown = null; });
 
 describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
+  it("접힌 모든 원고 도구를 실제 summary 클릭으로 열고 원래 분류·창 명령을 실행한다", async () => {
+    const { page, state, timings } = fixture({ collapsed: true });
+    const disclosure = document.querySelector<HTMLDetailsElement>("details.studio-drawing-all-tools")!;
+    const order: string[] = [];
+    let now = 0;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    for (const [selector, label] of [
+      ['[data-studio-clarity-more-trigger="true"]', "more"],
+      ["details.studio-drawing-all-tools > summary", "disclosure"],
+      ['[data-drawing-task-category="workspace"]', "workspace"],
+      ['[data-studio-clarity-action="windows"]', "windows"],
+    ]) document.querySelector<HTMLElement>(selector!)!.addEventListener("click", () => { order.push(label!); now += 100; });
+    expect(disclosure.open).toBe(false);
+    await runStudioClarityAction(page, "windows", 1_000);
+    expect(order).toEqual(["more", "disclosure", "workspace", "windows"]);
+    expect(disclosure.open).toBe(true);
+    expect(state.projectOpens).toBe(1);
+    expect(state.selectedImage).toBe(true);
+    expect(timings.filter(({ operation }) => operation === "click").map(({ timeout }) => timeout)).toEqual([1_000, 900, 800, 700]);
+  });
+
+  it("모든 원고 도구의 표시된 펼침 진입점이 중복되면 하나를 임의 선택하지 않는다", async () => {
+    const { page, state } = fixture({ collapsed: true });
+    const disclosure = document.querySelector<HTMLDetailsElement>("details.studio-drawing-all-tools")!;
+    disclosure.after(disclosure.cloneNode(true));
+    await expect(runStudioClarityAction(page, "windows", 1_000)).rejects.toThrow("조작 대상");
+    expect(state.projectOpens).toBe(0);
+    expect([...document.querySelectorAll<HTMLDetailsElement>("details")].every(element => !element.open)).toBe(true);
+  });
+
   it("간단히 화면의 body 팝오버를 열고 세로 메뉴의 오른쪽 방향키로 같은 명령을 실행한다", async () => {
     const { page, state, standard } = standardMenuFixture("compact");
     for (const [group, item] of [["view", "fit"], ["file", "export-json"], ["filter", "filter-gallery"]] as const) {
@@ -237,6 +269,7 @@ describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
     const category = document.querySelector<HTMLElement>('[data-drawing-task-category="workspace"]');
     if (!category) throw new Error("원고 도구 분류가 없습니다.");
     const details = document.createElement("details");
+    details.className = "studio-drawing-all-tools";
     details.open = open;
     const summary = document.createElement("summary");
     summary.textContent = "모든 원고 도구";

@@ -452,7 +452,7 @@ test("16GiB CI 러너에서 NODE_OPTIONS 12GiB가 주어지면 GC 스래싱을 �
   assert.deepEqual(unchanged, base);
 });
 
-test("메모리 실패 발생 시 남은 큐 샤드도 즉시 안전한 절반 상한으로 분할해 반복 OOM 재시도를 방지한다", () => {
+test("같은 크기에서 반복 실패하는 그룹도 각각 이분해 전체 coverage를 완료한다", () => {
   const files = ["a", "b", "c", "d", "e", "f", "g", "h"].map((path) => ({ path, bytes: 10 }));
   const identity = { version: "fixture", options: {}, files };
   const semanticBatches = [];
@@ -466,16 +466,14 @@ test("메모리 실패 발생 시 남은 큐 샤드도 즉시 안전한 절반 �
   const report = verifyInShards({ maxBytes: 40 }, worker);
   assert.equal(report.complete, true);
   assert.equal(report.phases.semantic.checkedFiles, 8);
-  // 첫 4개 그룹만 OOM 1회 발생하고, 두 번째 4개 그룹은 미리 2개씩 분할돼 OOM 없이 통과한다.
+  // 두 번째 그룹은 원래 크기로 확인하고 실제 실패한 뒤에만 나눠 빠짐없이 검사한다.
   const oomRetries = report.workers.filter((item) => item.retry === "bisect");
-  assert.equal(oomRetries.length, 1);
+  assert.equal(oomRetries.length, 2);
   assert.deepEqual(semanticBatches, [
-    ["a", "b", "c", "d"],
-    ["a", "b"],
-    ["c", "d"],
-    ["e", "f"],
-    ["g", "h"],
+    ["a", "b", "c", "d"], ["a", "b"], ["c", "d"],
+    ["e", "f", "g", "h"], ["e", "f"], ["g", "h"],
   ]);
+  assertCompleteCoverage(files.map((file) => file.path), report.workers.filter((item) => !item.retry).map((item) => item.files));
 });
 
 test("CI의 3MiB 초기 바이트 예산(3145728)도 16GiB 러너에서는 11796MB·8MiB로 승격되고 7GiB에서는 3MiB를 유지한다", () => {

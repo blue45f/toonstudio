@@ -11,10 +11,40 @@
   "module": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    "./custom-voice": {
-      "types": "./src/custom-voice.ts",
-      "import": "./src/custom-voice.ts",
-      "default": "./src/custom-voice.ts"
+    "./studio-ai-credit-limit": {
+      "types": "./src/studio-ai-credit-limit.d.mts",
+      "import": "./src/studio-ai-credit-limit.mjs",
+      "default": "./src/studio-ai-credit-limit.mjs"
+    },
+    "./studio-story-tool-catalog": {
+      "types": "./src/studio-story-tool-catalog.d.mts",
+      "import": "./src/studio-story-tool-catalog.mjs",
+      "default": "./src/studio-story-tool-catalog.mjs"
+    },
+    "./studio-story-tool-input": {
+      "types": "./src/studio-story-tool-input.d.mts",
+      "import": "./src/studio-story-tool-input.mjs",
+      "default": "./src/studio-story-tool-input.mjs"
+    },
+    "./studio-story-tool-prompts": {
+      "types": "./src/studio-story-tool-prompts.d.mts",
+      "import": "./src/studio-story-tool-prompts.mjs",
+      "default": "./src/studio-story-tool-prompts.mjs"
+    },
+    "./studio-ai-comic-director-limits": {
+      "types": "./src/studio-ai-comic-director-limits.ts",
+      "import": "./src/studio-ai-comic-director-limits.ts",
+      "default": "./src/studio-ai-comic-director-limits.ts"
+    },
+    "./studio-ai-comic-director-publication": {
+      "types": "./src/studio-ai-comic-director-publication.ts",
+      "import": "./src/studio-ai-comic-director-publication.ts",
+      "default": "./src/studio-ai-comic-director-publication.ts"
+    },
+    "./studio-character-canon": {
+      "types": "./src/studio-character-canon.ts",
+      "import": "./src/studio-character-canon.ts",
+      "default": "./src/studio-character-canon.ts"
     },
     "./admin-production-change": {
       "types": "./src/admin-production-change.ts",
@@ -611,6 +641,21 @@
       "types": "./src/studio-normal-lighting.ts",
       "import": "./src/studio-normal-lighting.ts",
       "default": "./src/studio-normal-lighting.ts"
+    },
+    "./studio-comic-art-styles": {
+      "types": "./src/studio-comic-art-styles.d.mts",
+      "import": "./src/studio-comic-art-styles.mjs",
+      "default": "./src/studio-comic-art-styles.mjs"
+    },
+    "./studio-comic-world": {
+      "types": "./src/studio-comic-world.ts",
+      "import": "./src/studio-comic-world.ts",
+      "default": "./src/studio-comic-world.ts"
+    },
+    "./custom-voice": {
+      "types": "./src/custom-voice.ts",
+      "import": "./src/custom-voice.ts",
+      "default": "./src/custom-voice.ts"
     },
     "./studio-ai-transmission-policy": {
       "types": "./src/studio-ai-transmission-policy.ts",

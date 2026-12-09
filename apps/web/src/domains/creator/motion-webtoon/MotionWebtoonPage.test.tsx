@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
+import "./__tests__/scenario-device-database";
 import { MotionWebtoonPage } from "./MotionWebtoonPage";
 import type { MotionEpisode } from "./motion-webtoon-model";
-import { saveMotionEpisode } from "./motion-webtoon-storage";
+import { loadLastEpisodeId, loadMotionEpisode, saveMotionEpisode } from "./motion-webtoon-storage";
 
 function makeEpisode(id: string, titleKo = "공유 회차"): MotionEpisode {
   return {
@@ -99,11 +100,15 @@ describe("MotionWebtoonPage", () => {
     fireEvent.change(titleInput, { target: { value: "저장 안 되는 회차" } });
     // 자동 저장은 입력 단위 폭주를 막기 위해 모아 두었다가 실행되므로 배너도 그 시점에 뜬다.
     expect((await screen.findByRole("alert")).textContent).toContain("자동 저장하지 못했어요");
+    expect((titleInput as HTMLInputElement).value).toBe("저장 안 되는 회차");
 
     setItem.mockRestore();
     fireEvent.change(titleInput, { target: { value: "다시 저장되는 회차" } });
     await waitFor(() => {
       expect(screen.queryByText(/자동 저장하지 못했어요/u)).toBeNull();
+      const episodeId = loadLastEpisodeId();
+      expect(episodeId).not.toBeNull();
+      expect(episodeId && loadMotionEpisode(episodeId)?.titleKo).toBe("다시 저장되는 회차");
     });
   });
 

@@ -3,6 +3,8 @@ import { storyImageTrashSnapshotDocument } from "../planning/plotr/story-image-t
 import { isStoryRasterDataUrl } from "../planning/plotr/story-image-model";
 import { decodeStoryOriginalRaster } from "../planning/plotr/story-source-archive";
 import { decodeStoryImage } from "../planning/plotr/story-image-raster";
+import { storyColorArchiveManifestSchema, storyColorArchiveRefs, type StoryColorArchiveManifest } from "../planning/plotr/story-color-archive-model";
+import { validateCompletedStoryColorArchive, type exportCompletedStoryColorArchive } from "../planning/plotr/story-color-archive";
 import { parseStoredGeneratedVideoProject, snapshotGeneratedVideoProject, type GeneratedVideoProject, type GeneratedVideoProjectScope, type LoadedGeneratedVideoProject, type StoredGeneratedVideoProject } from "../generative/generated-video-project";
 import { normalizeGeneratedVideoOutput } from "../generative/generated-video-output";
 import { probeGeneratedVideo } from "../generative/generated-video-media";
@@ -73,6 +75,18 @@ function hydrateJson(value: unknown, images: ReadonlyMap<string, string>, used: 
   throw invalidCloudBackup("지원하지 않는 편집 정보 / unsupported editing metadata");
 }
 
+function storyMediaHashes(value: unknown, hashes = new Set<string>(), depth = 0): ReadonlySet<string> {
+  if (depth > PERSONAL_CLOUD_BACKUP_LIMITS.jsonDepth) throw invalidCloudBackup("JSON 중첩 한도 / JSON depth limit");
+  if (Array.isArray(value)) for (const child of value) storyMediaHashes(child, hashes, depth + 1);
+  else if (value && typeof value === "object") {
+    if ("$backupMedia" in value) {
+      if (Object.keys(value).length !== 1) throw invalidCloudBackup("원본 참조 구조 / media reference structure");
+      hashes.add(backupHashSchema.parse(value.$backupMedia));
+    } else for (const child of Object.values(value)) storyMediaHashes(child, hashes, depth + 1);
+  }
+  return hashes;
+}
+
 function dataUrl(bytes: Uint8Array, mime: string): string {
   const parts: string[] = [];
   for (let offset = 0; offset < bytes.length; offset += 32_768) parts.push(String.fromCharCode(...bytes.subarray(offset, offset + 32_768)));
@@ -85,6 +99,7 @@ function dataUrl(bytes: Uint8Array, mime: string): string {
 export async function encodeStudioProductionBackup(input: {
   readonly scope: GeneratedVideoProjectScope; readonly projectTitle: string; readonly basePackage: StudioProjectPackageResult;
   readonly story: PlotrDocumentState | null; readonly video: LoadedGeneratedVideoProject | null;
+  readonly completedColor?: Awaited<ReturnType<typeof exportCompletedStoryColorArchive>>;
   readonly signal?: AbortSignal; readonly backupId?: string; readonly createdAtIso?: string;
 }, ports: MediaReadPorts = {}): Promise<PersonalCloudBackupDraft> {
   const { signal } = input; assertCloudBackupActive(signal);
@@ -131,24 +146,43 @@ export async function encodeStudioProductionBackup(input: {
       clips, audioTracks, captions: source.captions, includeAudio: source.includeAudio, includeSourceAudio: source.includeSourceAudio,
       ...(source.sourceAudioVolumes ? { sourceAudioVolumes: source.sourceAudioVolumes } : {}), outputSettings: normalizeGeneratedVideoOutput(source.outputSettings) });
   }
+  let completedColor: StoryColorArchiveManifest | undefined;
+  if (input.completedColor) {
+    const manifest = storyColorArchiveManifestSchema.parse(input.completedColor.manifest);
+    const refs = new Map(storyColorArchiveRefs(manifest).map(ref => [ref.hash, ref]));
+    const source = new Map(input.completedColor.assets.map(asset => [asset.hash, asset]));
+    if (source.size !== input.completedColor.assets.length || source.size !== refs.size) throw invalidCloudBackup("완료 채색 원본 개수 / completed coloring source count");
+    const media = new Map<string, Blob>();
+    for (const ref of refs.values()) {
+      const asset = source.get(ref.hash);
+      if (!asset || asset.bytes !== ref.bytes || asset.mime !== ref.mime) throw invalidCloudBackup("완료 채색 원본 참조 / completed coloring source reference");
+      const part = await add(asset.blob, asset.mime);
+      if (part.hash !== ref.hash || part.bytes !== ref.bytes) throw invalidCloudBackup("완료 채색 원본 해시 / completed coloring source hash");
+      media.set(ref.hash, asset.blob);
+    }
+    await validateCompletedStoryColorArchive(manifest, media, signal);
+    if (manifest.records.length) completedColor = manifest;
+  }
   assertCloudBackupActive(signal);
   return { backupId: input.backupId ?? crypto.randomUUID(), createdAtIso: input.createdAtIso ?? new Date().toISOString(), sourceScope: input.scope,
-    projectTitle: input.projectTitle, basePackageHash: base.hash, story, video, parts: [...parts.values()] };
+    projectTitle: input.projectTitle, basePackageHash: base.hash, story, video, ...(completedColor ? { completedColor } : {}), parts: [...parts.values()] };
 }
 
 export interface DecodedStudioProductionBackup {
   readonly manifest: PersonalCloudBackupManifest; readonly basePackage: File;
   readonly story: PlotrDocumentState | null; readonly video: GeneratedVideoProject | null;
+  readonly completedColor?: { readonly manifest: StoryColorArchiveManifest; readonly mediaMap: ReadonlyMap<string, Blob> };
 }
 
 /** 모든 해시·원본 형식·편집 계약을 확인한 뒤 반환한다. 이 함수는 저장소에 쓰지 않는다. */
 export async function decodeStudioProductionBackup(input: unknown, blobs: ReadonlyMap<string, Blob>, signal?: AbortSignal, ports: MediaReadPorts = {}): Promise<DecodedStudioProductionBackup> {
   const manifest = parseCloudBackupManifest(input); const used = new Set<string>([manifest.basePackageHash]); const images = new Map<string, string>();
+  const imageHashes = storyMediaHashes(manifest.story);
   const refs = new Map(manifest.assets.map((asset) => [asset.hash, asset]));
   for (const asset of manifest.assets) {
     const blob = blobs.get(asset.hash); if (!blob) throw invalidCloudBackup("누락된 원본 / missing original");
     await verifyCloudBackupPart(asset, blob, signal);
-    if (["image/png", "image/jpeg", "image/webp"].includes(asset.mime)) images.set(asset.hash, dataUrl(new Uint8Array(await blob.arrayBuffer()), asset.mime));
+    if (imageHashes.has(asset.hash) && ["image/png", "image/jpeg", "image/webp"].includes(asset.mime)) images.set(asset.hash, dataUrl(new Uint8Array(await blob.arrayBuffer()), asset.mime));
   }
   const base = blobs.get(manifest.basePackageHash); if (!base) throw invalidCloudBackup("기본 프로젝트 파일 / base project file");
   let story: PlotrDocumentState | null = null;
@@ -186,7 +220,18 @@ export async function decodeStudioProductionBackup(input: unknown, blobs: Readon
     video = snapshotGeneratedVideoProject({ clips, audioTracks, captions: stored.captions, includeAudio: stored.includeAudio,
       includeSourceAudio: stored.includeSourceAudio, ...(stored.sourceAudioVolumes ? { sourceAudioVolumes: stored.sourceAudioVolumes } : {}), outputSettings: stored.outputSettings });
   }
+  let completedColor: DecodedStudioProductionBackup["completedColor"];
+  if (manifest.completedColor) {
+    const mediaMap = new Map<string, Blob>();
+    for (const ref of storyColorArchiveRefs(manifest.completedColor)) {
+      const asset = refs.get(ref.hash); const blob = blobs.get(ref.hash);
+      if (!asset || !blob || asset.bytes !== ref.bytes || asset.mime !== ref.mime) throw invalidCloudBackup("완료 채색 원본 참조 / completed coloring source reference");
+      used.add(ref.hash); mediaMap.set(ref.hash, blob.type === ref.mime ? blob : blob.slice(0, blob.size, ref.mime));
+    }
+    await validateCompletedStoryColorArchive(manifest.completedColor, mediaMap, signal);
+    if (manifest.completedColor.records.length) completedColor = { manifest: manifest.completedColor, mediaMap };
+  }
   if (used.size !== refs.size || [...refs.keys()].some((hash) => !used.has(hash))) throw invalidCloudBackup("사용하지 않는 원본 참조 / unreferenced media");
   assertCloudBackupActive(signal);
-  return { manifest, story, video, basePackage: new File([base], "restored-project.toonstudio", { type: "application/vnd.toonstudio.project+zip" }) };
+  return { manifest, story, video, ...(completedColor ? { completedColor } : {}), basePackage: new File([base], "restored-project.toonstudio", { type: "application/vnd.toonstudio.project+zip" }) };
 }

@@ -29,12 +29,14 @@ function literal(node) {
 function parseModule(filename, text) {
   const source = ts.createSourceFile(filename, text, ts.ScriptTarget.Latest, true);
   const variables = new Map();
+  const constants = new Set();
   const imports = new Map();
   for (const statement of source.statements) {
     if (ts.isVariableStatement(statement)) {
       for (const declaration of statement.declarationList.declarations) {
         if (ts.isIdentifier(declaration.name) && declaration.initializer) {
           variables.set(declaration.name.text, declaration.initializer);
+          if (statement.declarationList.flags & ts.NodeFlags.Const) constants.add(declaration.name.text);
         }
       }
     }
@@ -50,7 +52,7 @@ function parseModule(filename, text) {
       }
     }
   }
-  return { filename, source, variables, imports };
+  return { filename, source, variables, constants, imports };
 }
 
 function fail(module, node, reason) {
@@ -92,6 +94,7 @@ export async function collectDeclaredAuditRoutes(repositoryRoot, {
   async function resolveImport(module, specifier) {
     if (!specifier.startsWith(".")) fail(module, module.source, `라우트 배열 import ${specifier}를 해석할 수 없습니다`);
     const base = path.posix.normalize(path.posix.join(path.posix.dirname(module.filename), specifier));
+    if (base === ".." || base.startsWith("../")) fail(module, module.source, "라우트 배열 import가 저장소 밖을 가리킵니다");
     for (const filename of [base, `${base}.tsx`, `${base}.ts`]) {
       try { return await load(filename); } catch (error) {
         if (error?.code !== "ENOENT") throw error;
@@ -133,9 +136,10 @@ export async function collectDeclaredAuditRoutes(repositoryRoot, {
     fail(module, node, "path 표현식을 정적 경로로 해석할 수 없습니다");
   }
 
-  async function visitArray(module, name) {
+  async function visitStaticArray(module, name, visitEntry) {
     const key = `${module.filename}#${name}`;
     if (active.has(key)) fail(module, module.source, `${name} 라우트 배열이 순환 참조합니다`);
+    if (!module.constants.has(name)) fail(module, module.source, `${name} 배열이 정적 상수가 아닙니다`);
     active.add(key);
     try {
       for (const entry of arrayInitializer(module, name).elements) {
@@ -143,25 +147,30 @@ export async function collectDeclaredAuditRoutes(repositoryRoot, {
           if (!ts.isIdentifier(entry.expression)) fail(module, entry, "라우트 spread가 정적 식별자가 아닙니다");
           const spreadName = entry.expression.text;
           const imported = module.imports.get(spreadName);
-          if (imported) await visitArray(await resolveImport(module, imported.specifier), imported.name);
-          else await visitArray(module, spreadName);
+          if (imported) await visitStaticArray(await resolveImport(module, imported.specifier), imported.name, visitEntry);
+          else await visitStaticArray(module, spreadName, visitEntry);
           continue;
         }
-        let id;
-        let pattern;
-        if (ts.isObjectLiteralExpression(entry)) {
-          id = literal(property(entry, "id"));
-          pattern = routePath(module, property(entry, "path"));
-        } else if (ts.isCallExpression(entry) && entry.expression.getText(module.source) === "route") {
-          id = literal(entry.arguments[0]);
-          pattern = routePath(module, entry.arguments[1]);
-        } else fail(module, entry, "라우트 항목을 해석할 수 없습니다");
-        if (!id) fail(module, entry, "라우트 ID가 정적 문자열이 아닙니다");
-        records.push(provenance(module, entry, name, "app-route", id, pattern));
+        await visitEntry(module, entry, name);
       }
     } finally {
       active.delete(key);
     }
+  }
+  async function visitArray(module, name) {
+    await visitStaticArray(module, name, (sourceModule, entry, sourceName) => {
+      let id;
+      let pattern;
+      if (ts.isObjectLiteralExpression(entry)) {
+        id = literal(property(entry, "id"));
+        pattern = routePath(sourceModule, property(entry, "path"));
+      } else if (ts.isCallExpression(entry) && entry.expression.getText(sourceModule.source) === "route") {
+        id = literal(entry.arguments[0]);
+        pattern = routePath(sourceModule, entry.arguments[1]);
+      } else fail(sourceModule, entry, "라우트 항목을 해석할 수 없습니다");
+      if (!id) fail(sourceModule, entry, "라우트 ID가 정적 문자열이 아닙니다");
+      records.push(provenance(sourceModule, entry, sourceName, "app-route", id, pattern));
+    });
   }
   await visitArray(await load(APP_ROUTES), "appRoutes");
   for (const entry of registrations) {
@@ -228,13 +237,13 @@ export async function collectDeclaredAuditRoutes(repositoryRoot, {
     ["learning-paths.ts", "LEARNING_PATHS", "/learn/paths"],
   ]) {
     const module = await load(`apps/web/src/domains/learn/${filename}`);
-    for (const entry of arrayInitializer(module, symbol).elements) {
+    await visitStaticArray(module, symbol, (sourceModule, entry, sourceName) => {
       const id = ts.isObjectLiteralExpression(entry) && literal(property(entry, "id"));
-      if (!id) fail(module, entry, `${symbol} ID가 정적 문자열이 아닙니다`);
+      if (!id) fail(sourceModule, entry, `${sourceName} ID가 정적 문자열이 아닙니다`);
       const url = `${prefix}/${encodeURIComponent(id)}`;
       if (symbol === "LESSONS") lessons.push(url);
-      records.push(provenance(module, entry, symbol, "learning-content-id", id, url));
-    }
+      records.push(provenance(sourceModule, entry, sourceName, "learning-content-id", id, url));
+    });
   }
   const learningContent = await load("apps/web/src/domains/learn/LearnContent.tsx");
   const visitLearningRoutes = (node) => {

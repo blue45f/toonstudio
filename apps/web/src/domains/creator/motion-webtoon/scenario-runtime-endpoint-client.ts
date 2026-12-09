@@ -21,6 +21,7 @@ import {
   type ScenarioFetchFn,
 } from "./scenario-runtime-http";
 import { validatedScenarioVideo } from "./scenario-runtime-media";
+import { commitScenarioDeviceRecord, readScenarioDeviceRecord, readScenarioLegacyValue, scenarioDeviceKey, type ScenarioDeviceGuard } from "./scenario-device-store";
 
 export {
   sanitizeEndpointUrl,
@@ -132,32 +133,37 @@ function cleanConfig(value: unknown): ScenarioRuntimeConfig {
   };
 }
 
-export function loadSavedScenarioRuntimeConfig(
-  actorId: string | null = null
-): ScenarioRuntimeConfig {
-  if (!actorId || typeof localStorage === "undefined")
-    return DEFAULT_SCENARIO_RUNTIME_CONFIG;
-  try {
-    const raw = localStorage.getItem(storageKey(actorId));
-    return raw && raw.length <= 10_000
-      ? cleanConfig(JSON.parse(raw))
-      : DEFAULT_SCENARIO_RUNTIME_CONFIG;
-  } catch {
-    return DEFAULT_SCENARIO_RUNTIME_CONFIG;
-  }
+function configRecord(actorId: string, current?: ScenarioDeviceGuard, importLegacy = false) {
+  return readScenarioDeviceRecord({
+    namespace: "studio-scenario-runtime-config", key: scenarioDeviceKey(actorId), maxBytes: 40_000, current,
+    legacy: importLegacy ? () => readScenarioLegacyValue(storageKey(actorId), 10_000) : undefined,
+  });
 }
 
-export function saveScenarioRuntimeConfig(
+export async function importLegacyScenarioRuntimeConfig(actorId: string | null, current?: ScenarioDeviceGuard): Promise<boolean> {
+  if (!actorId) throw new Error("이전 연결 설정을 가져오려면 해당 계정으로 로그인해 주세요.");
+  return (await configRecord(actorId, current, true)).imported;
+}
+
+export async function loadSavedScenarioRuntimeConfig(actorId: string | null = null, current?: ScenarioDeviceGuard): Promise<ScenarioRuntimeConfig> {
+  if (!actorId) return DEFAULT_SCENARIO_RUNTIME_CONFIG;
+  const { raw } = await configRecord(actorId, current);
+  if (raw === null) return DEFAULT_SCENARIO_RUNTIME_CONFIG;
+  if (raw.length > 10_000) throw new Error("저장한 연결 설정이 크기 제한을 넘어요.");
+  return cleanConfig(JSON.parse(raw));
+}
+
+export async function saveScenarioRuntimeConfig(
   config: ScenarioRuntimeConfig,
-  actorId: string | null = null
-): boolean {
-  if (!actorId || typeof localStorage === "undefined") return false;
+  actorId: string | null = null,
+  current?: ScenarioDeviceGuard,
+): Promise<boolean> {
+  if (!actorId) return false;
   try {
-    localStorage.setItem(
-      storageKey(actorId),
-      JSON.stringify(cleanConfig(config))
-    );
-    return true;
+    const record = await configRecord(actorId, current);
+    const raw = JSON.stringify(cleanConfig(config));
+    if (raw.length > 10_000) return false;
+    return await commitScenarioDeviceRecord(record, raw);
   } catch {
     return false;
   }

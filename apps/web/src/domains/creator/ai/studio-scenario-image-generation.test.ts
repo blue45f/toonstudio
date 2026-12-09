@@ -9,6 +9,8 @@ import * as studioAiFreeImage from "./studio-ai-free-image";
 import { createEmptyStudioAiImageReferenceDocument } from "./studio-ai-image-reference-roles";
 import { createEmptyStudioAiProvenanceDocument, serializeStudioAiProvenanceDocument } from "./studio-ai-provenance";
 import { recordPendingStudioAiOperation, settleStudioAiOperation } from "./studio-ai-provenance-recorder";
+import { createStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
+import { inspectStudioComicPageVersions } from "./studio-comic-page-versions";
 import {
   createStudioScenarioImageGenerationExecutors,
   type StudioScenarioImageGenerationContext,
@@ -118,6 +120,51 @@ beforeEach(() => {
   vi.spyOn(studioAiFreeImage, "generateFreeServerReferenceImage").mockImplementation(generateFreeReferenceImage);
 });
 afterEach(() => vi.restoreAllMocks());
+
+describe("페이지 제작 묶음 기록", () => {
+  const completeImage = { ok: true, data: { dataUrl: "data:image/png;base64,cGFnZQ==" } } as const;
+  const versions = (current: ReturnType<typeof session>) => inspectStudioComicPageVersions({
+    ...createStudioAiComicDirectorSession({ id: "generated-page" }), scenes: current.preview()?.items ?? [],
+  })[0]?.versions ?? [];
+
+  it("같은 배치의 변형을 모든 컷에 공통으로 기록하고 다음 제작과 구분한다", async () => {
+    const current = session("background", false);
+    generateImage.mockResolvedValue(completeImage);
+    await current.generate({ indexes: [0, 1], variants: 2 });
+    const first = current.preview()?.items[0]?.imageCandidates?.map(candidate => candidate.generationBatchId);
+    const second = current.preview()?.items[1]?.imageCandidates?.map(candidate => candidate.generationBatchId);
+    expect(first).toHaveLength(2);
+    expect(first).toEqual(second);
+    expect(new Set(first).size).toBe(2);
+    expect(versions(current)).toHaveLength(2);
+    await current.generate({ indexes: [0, 1], variants: 1 });
+    expect(versions(current)).toHaveLength(3);
+    expect(current.preview()?.items[0]?.imageCandidates?.at(-1)?.generationBatchId).not.toBe(first?.[0]);
+    expect(generateImage).toHaveBeenCalledTimes(6);
+  });
+
+  it.each(["failure", "cancellation"])("마지막 컷의 %s를 완성된 페이지 버전으로 표시하지 않는다", async kind => {
+    const current = session("background", false);
+    generateImage.mockResolvedValueOnce(completeImage).mockImplementationOnce(async () => {
+      if (kind === "cancellation") { current.controllerRef.current?.abort(); return completeImage; }
+      return { ok: false, code: "http_error", error: "마지막 컷 실패" };
+    });
+    await current.generate({ indexes: [0, 1], variants: 1 });
+    expect(current.preview()?.items[0]?.imageCandidates).toHaveLength(1);
+    expect(current.preview()?.items[1]?.imageCandidates).toBeUndefined();
+    expect(versions(current)).toEqual([]);
+  });
+
+  it("한 컷 재생성은 실제 operation ID를 기록하며 여러 컷의 페이지 완료로 만들지 않는다", async () => {
+    const current = session("background", false);
+    generateImage.mockResolvedValue(completeImage);
+    await current.regenerate();
+    const candidate = current.preview()?.items[0]?.imageCandidates?.[0];
+    expect(candidate?.generationBatchId).toBe(current.ledger().operations[0]?.id);
+    expect(candidate?.generationBatchId).toBe(candidate?.id);
+    expect(versions(current)).toEqual([]);
+  });
+});
 
 describe("개인 이미지 키가 없을 때의 무료 이미지 경로", () => {
   function freeSession(
@@ -253,7 +300,7 @@ describe("reviewed scenario image replacement integrity", () => {
     const running = current.regenerate();
 
     expect(current.preview()?.items[0]).toEqual(current.original.items[0]);
-    expect(current.ledger().operations[0]?.status).toBe("pending");
+    await vi.waitFor(() => expect(current.ledger().operations[0]?.status).toBe("pending"));
     resolve({ ok: false, code: "http_error", error: "새 이미지 생성에 실패했어요." });
     await running;
 
@@ -377,6 +424,7 @@ describe("reviewed scenario image replacement integrity", () => {
     let resolve!: (result: StudioAiResult<{ dataUrl: string }>) => void;
     generateImage.mockImplementation(() => new Promise((done) => { resolve = done; }));
     const running = current.regenerate();
+    await vi.waitFor(() => expect(generateImage).toHaveBeenCalledOnce());
     current.controllerRef.current!.abort();
     resolve({ ok: false, code: "network_error", error: "요청이 취소됐어요." });
     await running;

@@ -120,6 +120,40 @@ describe("Studio local database Worker client", () => {
     await expect(write).resolves.toBeUndefined();
   });
 
+  it("원자적 KV 비교값과 null을 그대로 전달하고 충돌의 false를 보존한다", async () => {
+    const worker = new FakeWorker();
+    const database = createStudioLocalDatabaseWorkerProxy({ workerFactory: () => worker });
+    const inserted = database.kvCompareAndSet("account-a", "draft", null, "new");
+    worker.succeed(1, undefined);
+    await flushMicrotasks();
+    expect(worker.posted[1]).toMatchObject({
+      kind: "call", method: "kvCompareAndSet", args: ["account-a", "draft", null, "new"],
+    });
+    worker.succeed(2, true);
+    await expect(inserted).resolves.toBe(true);
+    const conflict = database.kvCompareAndSet("account-a", "draft", "stale", null);
+    await flushMicrotasks();
+    expect(worker.posted[2]).toMatchObject({
+      kind: "call", method: "kvCompareAndSet", args: ["account-a", "draft", "stale", null],
+    });
+    worker.succeed(3, false);
+    await expect(conflict).resolves.toBe(false);
+  });
+
+  it("조건부 쓰기 ACK를 잃으면 확정 실패 대신 결과 불명확 오류를 반환한다", async () => {
+    const worker = new FakeWorker();
+    const database = createStudioLocalDatabaseWorkerProxy({ workerFactory: () => worker });
+    const mutation = database.kvCompareAndSet("account-a", "draft", "old", "new");
+    worker.succeed(1, undefined);
+    await flushMicrotasks();
+    worker.crash();
+    await expect(mutation).rejects.toMatchObject({
+      name: "StudioLocalDatabaseCommitOutcomeUnknownError",
+      code: "commit-outcome-unknown", method: "kvCompareAndSet",
+    });
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+  });
+
   it("marks only in-flight mutations unknown when the Worker crashes", async () => {
     const worker = new FakeWorker();
     const database = createStudioLocalDatabaseWorkerProxy({ workerFactory: () => worker });

@@ -99,6 +99,8 @@ export const POST_BASELINE_RELATIONS = Object.freeze([
   "admin_workspace_business_grant",
   "admin_workspace_access_audit",
   "business_inquiry",
+  "character_canon_library",
+  "comic_world_library",
   "commerce_entitlement",
   "commerce_order",
   "commerce_payment_event",

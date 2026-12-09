@@ -5,7 +5,7 @@
 - ToonStudio 감사 초기 기준: `386be59055a6ee236aaccf84e87a9e24efeb2ee6`
 - 목적: GlimNavi의 공개 제작 기능을 독립적인 동작 계약으로 정리하고 ToonStudio 실제 사용자 경로와 비교한다.
 
-> **현재 체크포인트(2026-12-09):** 새 클라우드 통합 범위는 선택 단위 88파일·733/733 PASS이며, 새 UI 16사례의 실제 완료는 0개다. 전체 타입·브라우저·최신 main 통합·CI·배포는 완료되지 않았다. 아래 ‘클라우드 재구성 체크포인트’가 현재 판정이며, 그 앞의 완료 수와 대기 상태는 각 당시 SHA의 역사적 증거로 보존한다.
+> **현재 체크포인트(2026-12-10 KST):** 공개 `7e334351…` 작업본에 main `0427b3d8…` 원문을 통합한 뒤 선택 단위 **103파일·926/926 PASS**를 확인했다. 이후 eager 용량 초과를 기존 지연 실행 경계로 수정하고 **4파일·53/53 및 전체 architecture PASS**를 확인했다. 두 실행을 합산하지 않는다. 이 통합본의 전체 타입·실제 UI·필수 CI·병합 커밋·원격 공개·배포는 완료되지 않았다. 아래 ‘최신 main 통합 체크포인트’가 현재 판정이며, 앞의 `currentCheckpoint`와 완료 수는 각 당시 원문·SHA의 역사적 증거다.
 
 ## 판정 기준
 
@@ -274,6 +274,40 @@ OpenPose의 현재·측면·직교 PNG는 실제 포저의 카메라·관절로 
 <!-- CURRENT_CLOUD_CHECKPOINT_END -->
 
 크레딧 가격·모델 품질·처리 시간·비공개 서버 동작은 공개 UI와 정적 분석으로 확정하지 않는다. 이 문서는 확인된 연결과 남은 차이를 추적하는 기준이다.
+
+<!-- CURRENT_MAIN_INTEGRATION_CHECKPOINT_BEGIN -->
+## 최신 main 통합 체크포인트 (2026-12-10 KST, migration)
+
+이 절은 공개 체크포인트 `7e334351309b8800ea401c97e3195298975c82bf`에서 만든 별도 작업본에 main `0427b3d812d1ec500595abd78281722996b01f06` 변경을 합친 뒤의 증거다. 기존 클라우드 작업본(`24eb…`)과 Mac 비공개 작업본은 보존했다. Mac 미공개 커밋을 클라우드 이력의 조상으로 사용하지 않았다. 아래 검사 당시 `HEAD`는 공개된 부모 `7e334351…`이며, **통합 원문은 아직 병합 commit이나 원격 공개 상태가 아니다.** 검사한 index tree와 이후 발행할 commit SHA를 구분한다.
+
+다섯 충돌은 양쪽 동작과 회귀를 보존해 해결했고, 읽기 확인 시 unmerged index는 0개였다. `packages/contracts/package.json`은 양쪽 export를 보존해 **132개**로 통합했으며 export 외 필드는 같았다. 충돌 파일 목록과 확인 범위는 [검증 원장](assisted-production-validation-evidence.json)의 `currentIntegrationCheckpoint.mergeResolution`에 남겼다.
+
+### 통합 뒤 실제 실행과 수정 순서
+
+| 순서·범위 | 실제 결과 | 검사 대상과 원문 근거 |
+| --- | --- | --- |
+| 병합 원문 선택 단위 | **103파일·926/926 PASS**, failed/pending/todo 0, 165.53초. sourceStable=true, manifest 789경로. 저장소 전체 단위 실행은 아니다. | index tree `77a66583d877da7a8f98b9c826cfbbddca06fa15`; `/tmp/toonstudio-post-merge-unit-result.json`, `-unit.json` |
+| 최초 통합 architecture | **실제 실패**, exit 1. eager 정적 도달 원본 18,386,008 B가 허용 18,377,723 B를 **8,285 B 초과**했다. | 같은 tree; `/tmp/toonstudio-post-merge-architecture-result.json`, `.log` |
+| eager 경계 수정 | Host의 참조 팔레트 prompt 합성을 **이미 존재하는 AI 이미지 실행기의 사용자 의도 지연 경계**로 옮겼다. 새 지연 import를 추가하거나 기준선을 늘리지 않았다. 이미지·문서·mutation ticket 캡처, 승인·취소·결과 적용 경계는 유지했다. | 두 파일 후보 `/tmp/toonstudio-eager-colorize-intent-candidate.json`; candidate SHA `b79afee187c95f2b145541eb18ecee0e96c701ea6904699ebb4c98354cf146f5` |
+| 경계 수정 뒤 좁은 회귀 | **4파일·53/53 PASS**, failed/pending/todo 0, 6.59초. prompt·팔레트·기존 실행기 회귀다. | `/tmp/toonstudio-eager-intent-unit.json`, `-validation.json`; sourceStable=true, baselineUnchanged=true |
+| 경계 수정 뒤 전체 architecture | `pnpm run validate:architecture` **exit 0**, 13.96초. 정적 도달 **1,732모듈·17.52 MiB**, 금지 도메인 도달 0, 지연 무효화 0. eager 검사는 정적 import 검사이며 빌드는 실행하지 않는다. | 수정 뒤 index tree `4621deeddb1853f588958bc5a30c997fb01a67f7`; `/tmp/toonstudio-eager-intent-architecture.log` |
+
+926 실행은 2026-12-10 03:14:59–03:17:44 KST(2026-12-09 18:14:59–18:17:44 UTC)이며 JSON 보고서 SHA는 `21cba11f1004b3f3774de065eeb3480ce2be9fbfb6bfe9bc383b9ab6ead3dac2`다. **926은 eager 수정 전, 53은 수정 뒤의 별도 범위**다. 이를 합산해 979개 고유 통과 또는 최종 전체 통과라고 기록하지 않는다. 최초 architecture 실패 원문을 보존하며 환경 문제로 바꾸지 않는다. 모든 보고서의 경로·SHA·크기와 관측 주체는 원장의 `currentIntegrationCheckpoint`에 기록했다.
+
+### 실제 UI와 필수 CI의 남은 증거
+
+기존 `core → verify`의 제작 E2E config는 이번 역사적 10개 spec을 선택하지 않는다. 따라서 새 5개 spec만 확인하는 별도 lane을 넘어 **기존 10개·26사례 + 신규 5개·16사례 = 15개 spec·42사례**를 같은 최종 HEAD의 필수 reusable CI에서 확인하는 후보를 작성 중이다. 데스크톱 1440×900과 터치 375×812에 각각 21사례가 선언되어 있으며, 제목은 모두 기존 `1440px`/`375px` 판별식과 맞는다. 통합 담당자가 정본 `playwright.config.ts`·Chromium으로 실행한 **`--list`는 exit 0, 3.59초, 15파일·42사례**를 확인했다(`/tmp/toonstudio-42-ui-list-result.json`). 해당 기록의 `browserExecution:false`처럼 이는 목록 확인이며 실제 브라우저 실행·성공이 아니다. 후보의 적용·공개·CI 성공을 선반영하지 않는다.
+
+역사적 완료 22사례와 기존 파일 전체 26사례의 차이는 `studio-production-workflow.spec.ts` 때문이다. 과거 22에는 그 파일의 depth→normal 시험 2사례만 포함됐고, 전체 파일은 세 시험×두 viewport로 6사례다. 기존 자동채색 v1 결과 ZIP, 이미지·조명 출력, OpenPose, 표지·기획, AI 조명 취소, mapped humanoid, loupe·스포이드·클린펜의 최종 HEAD 회귀를 유지한다. 새 채색 v2 시험으로 기존 배경 없는 v1 출력 검증을 대신하지 않는다. PNG 수나 GLB·FBX 형식 수로 시험 수를 늘리지 않는다.
+
+현재 통합본의 **실제 완료 UI는 0사례**다. 기존 Chromium 부재·공식 다운로드 HTTP 403, 초기 전체 타입 inventory의 SIGKILL·`complete:false` 기록은 앞 체크포인트에 보존한다. 전체 Web/API 타입·정본 pre-push·빌드/번들·필수 CI·원격 통합본·PR 병합·운영 배포는 실제 성공 근거를 확인할 때 갱신한다. b6의 Web 35,253/API 3/build/bundle/push PASS, 과거 UI 22, main 통합 전 733은 각 당시 원문에만 귀속한다. 후속 문서·CI 편집이나 발행될 commit을 이번 architecture 또는 선택 단위 검사로 자동 인증하지 않는다.
+### 필수 UI 연결의 적용과 계약 검사
+
+후속 편집에서 `typecheck → assisted-ui → core → verify`를 연결했다. 새 reusable workflow는 같은 caller `github.sha`의 브라우저만 담당하고 기존 전체 Web/API 타입 명령·예산과 기존 8개 필수 lane, a11y 35분을 보존했다. 15파일42사례·화면별21사례·단일 Chromium·재시도0·실패/생략/중복/누락0·소스 불변을 요구한다.
+
+실제 작업본에서 **Node 5파일69/69 PASS와 Vitest 1파일56/56 PASS**를 확인했고 관련8파일은 실행 중 같았다(`/tmp/toonstudio-required-ci-validation.json`). 첫 시도는 sparse 작업본에 Linux PNG2개가 없고 Vitest 전용 파일을 Node로 호출해 68통과/2실패였다. 공개 HEAD/index와 같은 PNG blob을 복원하고 정본 runner로 실행해 해결했으며 제품이나 기대값은 바꾸지 않았다. 이 계약 검사125개는 실제 화면42개나 전체 타입 성공 수가 아니다. 위의 후보 준비 설명은 이전 관측이며, 현재 연결은 로컬 적용·계약 확인까지 끝나고 원격 CI 실행은 대기한다.
+
+<!-- CURRENT_MAIN_INTEGRATION_CHECKPOINT_END -->
 
 ## 공개 확인 페이지
 

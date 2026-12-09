@@ -1,3 +1,4 @@
+import type { StudioComicEditorContext } from "./studio-comic-session-context";
 import type {
   StudioAiEpisodeProductionPlan,
   StudioAiVariantCount,
@@ -15,6 +16,7 @@ export interface StudioAiComicComposerScene extends ScenarioSceneInput, Scenario
 }
 
 export interface StudioAiComicComposerHandoff {
+  readonly comicContext?: StudioComicEditorContext;
   readonly version: 1;
   readonly source: "episode-production-director";
   readonly episodeTitle: string;

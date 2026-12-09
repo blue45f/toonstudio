@@ -18,6 +18,14 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
+  "community.status.block.open": "작성자 차단",
+  "community.status.block.confirmLabel": "작성자 차단 확인",
+  "community.status.block.question": "{name} 님을 차단할까요?",
+  "community.status.block.explanation": "내 커뮤니티에서 이 회원의 글과 댓글을 숨기고 메시지 수신을 막아요. 메시지 설정에서 해제할 수 있어요.",
+  "community.status.block.failed": "차단을 저장하지 못했어요. 내용을 유지했으니 다시 시도해 주세요.",
+  "community.status.block.saving": "차단 중…",
+  "community.status.block.confirm": "차단하기",
+  "community.status.block.cancel": "취소",
   "community.status.events.emptyTitle": "아직 올라온 이벤트 소식이 없어요",
   "community.status.post.loadFailed": "토론 글을 불러오지 못했어요.",
   "community.status.post.notFoundTitle": "토론 글을 찾을 수 없어요",
@@ -47,6 +55,14 @@ registerI18nLocaleEntries("ko", {
 });
 
 registerI18nLocaleEntries("en", {
+  "community.status.block.open": "Block author",
+  "community.status.block.confirmLabel": "Confirm author block",
+  "community.status.block.question": "Block {name}?",
+  "community.status.block.explanation": "Hide this member’s community posts and comments, and stop messages. You can unblock them in message settings.",
+  "community.status.block.failed": "Could not save the block. The content is kept. Please try again.",
+  "community.status.block.saving": "Blocking…",
+  "community.status.block.confirm": "Block",
+  "community.status.block.cancel": "Cancel",
   "community.status.events.emptyTitle": "No event news posted yet",
   "community.status.post.loadFailed": "Could not load the discussion post.",
   "community.status.post.notFoundTitle": "Couldn't find the discussion post",

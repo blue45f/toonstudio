@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "./__tests__/layered-stage-storage-fixture";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -172,9 +173,10 @@ describe("스튜디오 5대 고도화 실배선 UI 통합 테스트", () => {
       .spyOn(URL, "revokeObjectURL")
       .mockImplementation(() => undefined);
 
-    clearScenarioRuntimeYieldEvents("ui-wave-tester", "deeptoon-demo-ep1");
+    await clearScenarioRuntimeYieldEvents("ui-wave-tester", "deeptoon-demo-ep1");
     render(<StudioScenarioNodeWorkbench onOpenDraft={vi.fn()} defaultExpanded />);
 
+    await waitFor(() => expect(screen.getByTestId("runtime-yield-stage-corrective-seed-btn").matches(":disabled")).toBe(false));
     fireEvent.click(
       screen.getByTestId("runtime-yield-stage-corrective-seed-btn"),
     );

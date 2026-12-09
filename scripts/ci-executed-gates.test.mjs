@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { resolveRequiredCoreLane } from "./ci-assisted-production-contract.mjs";
 import { REQUIRED_CORE_GATES } from "./ci-core-gate.mjs";
 import { CORE_DATABASE_VITEST_TARGETS, SHARD_NAMES } from "./ci-core-regression-shards.mjs";
 import { fixtureGitEnvironment, sparsePatterns } from "./ci-checkout-test-helpers.mjs";
@@ -139,8 +140,7 @@ test("core retains every mandatory quality lane without a bypass", () => {
   assert.match(source, /permissions:\n {2}contents: read\n {2}pull-requests: read/);
 
   for (const name of REQUIRED_CORE_GATES) {
-    const block = job(name);
-    assert.doesNotMatch(block, /^ {4}needs:/m, `${name} must start independently`);
+    const block = resolveRequiredCoreLane(name, job(name));
     if (name === "vello") {
       assert.match(block, /cargo \+1\.97\.0 test --locked/);
       assert.match(block, /node scripts\/build-vello-artifacts\.mjs --check/);

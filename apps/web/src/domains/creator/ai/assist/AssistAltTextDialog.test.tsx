@@ -9,6 +9,7 @@ import { UserAiTransportError } from "@/shared/ai/user-ai-transport-error";
 import { lockUserAi, setUserAiConfiguration } from "@/shared/ai/user-ai-store";
 import { EMPTY_AI_CONNECTION } from "@/shared/ai/user-ai-types";
 import { useI18n } from "@/shared/lib/i18n";
+import { useApp } from "@/shared/lib/store";
 
 import { normalizeAltText, type AltTextRaw, type AltTextScope } from "./assist-alt-text";
 import { AssistAltTextDialog } from "./AssistAltTextDialog";
@@ -131,6 +132,7 @@ function capValue(text: string | undefined): number {
 
 describe("AssistAltTextDialog", () => {
   beforeEach(() => {
+    useApp.setState({ userId: null, authGeneration: 1, sessionToken: null });
     useI18n.setState({ lang: "ko" });
     localStorage.clear();
     sessionStorage.clear();
@@ -151,6 +153,29 @@ describe("AssistAltTextDialog", () => {
     resetAssistUsage();
     resetAssistBudgetForTests();
     useI18n.setState({ lang: INITIAL_LANGUAGE });
+    useApp.setState({ userId: null, authGeneration: 1, sessionToken: null });
+  });
+
+  it("이미지 설명 결과에 장소 초안 검토를 노출하고 AI 실행을 중복하지 않는다", async () => {
+    connectAssist(); renderDialog(); await chooseImage();
+    fireEvent.click(screen.getByRole("button", { name: RUN }));
+    await screen.findByRole("button", { name: "장소 초안으로 검토" });
+    expect(runAltText).toHaveBeenCalledOnce();
+  });
+
+  it("A→B→A 동안 진행한 이미지 설명은 취소하고 늦은 결과를 장소로 넘기지 않는다", async () => {
+    useApp.setState({ userId: "actor-a", authGeneration: 1 });
+    let complete: (value: AltTextRunResult) => void = () => {};
+    runAltText.mockReturnValueOnce(new Promise<AltTextRunResult>(resolve => { complete = resolve; }));
+    connectAssist(); renderDialog(); await chooseImage();
+    fireEvent.click(screen.getByRole("button", { name: RUN }));
+    await waitFor(() => expect(runAltText).toHaveBeenCalledOnce());
+    act(() => useApp.setState({ userId: "actor-b", authGeneration: 2 }));
+    act(() => useApp.setState({ userId: "actor-a", authGeneration: 3 }));
+    await act(async () => complete(outcome()));
+    expect(runAltText.mock.calls[0]?.[3].signal.aborted).toBe(true);
+    expect(screen.queryByRole("button", { name: "장소 초안으로 검토" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "대체 텍스트" })).toBeNull();
   });
 
   describe("처음 열었을 때", () => {

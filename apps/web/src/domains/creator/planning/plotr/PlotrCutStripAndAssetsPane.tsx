@@ -47,6 +47,7 @@ import { StoryThreeDBlockingStrip } from "./StoryThreeDBlockingStrip";
 import { useStoryImageGeneration } from "./use-story-image-generation";
 import { StoryImageGenerationStatus } from "./StoryImageGenerationStatus";
 import { StoryStyleReferencePanel } from "./StoryStyleReferencePanel";
+import { StoryColorControls } from "./StoryColorControls";
 import { StoryCutImagePreview } from "./StoryCutImagePreview";
 import { createStoryPromptCut } from "./story-prompt-cut";
 import type { StoryCutImageOptions } from "./story-image-generation";
@@ -603,6 +604,7 @@ export function PlotrCutStripAndAssetsPane({
 
       </fieldset>
       <StoryStyleReferencePanel document={document} readCurrent={readCurrent} onChange={(next, guard) => onUpdateDocument((current) => ({ ...current, artStyle: next.artStyle, updatedAtIso: next.updatedAtIso }), undefined, guard)} disabled={images.busy || readOnly} />
+      <StoryColorControls document={document} disabled={images.busy || readOnly} />
       <PlotrTensionAndStylePanel
         document={document}
         expertMode={expertMode}

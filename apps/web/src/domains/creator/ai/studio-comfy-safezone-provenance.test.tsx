@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "../generative/__tests__/layered-stage-storage-fixture";
 import {
   exportComfyUiContiWorkflowJson,
   inspectComfyInputRasterBytes,
@@ -164,7 +165,7 @@ describe("말풍선 안전영역 마스크 ControlNet 가이드 + ComfyUI 레시
     expect(inspected.height).toBe(guide.height);
   });
 
-  it("ComfyUI 워크플로 시드 추출 및 2D 레이어 레시피 스냅샷 박제·매니페스트 직렬화를 무손실 수행한다", () => {
+  it("ComfyUI 워크플로 시드 추출 및 2D 레이어 레시피 스냅샷 박제·매니페스트 직렬화를 무손실 수행한다", async () => {
     const graph = parseScenarioToNodeGraph({
       title: "레시피 검증 원고",
       rawScenarioText:
@@ -207,14 +208,14 @@ describe("말풍선 안전영역 마스크 ControlNet 가이드 + ComfyUI 레시
       readStagedContiForLayeredStage("creator-1")?.recipeSnapshot?.checkpointName
     ).toBe("illustrious_toon_xl.safetensors");
 
-    const map = saveLayerComfyRecipe(
+    const map = await saveLayerComfyRecipe(
       "creator-1",
       "doc-42",
       "layer-roundtrip-1",
       staged.recipeSnapshot!
     );
     expect(map["layer-roundtrip-1"]?.guideImageName).toBe("safezone_guide.png");
-    expect(loadDocumentLayerRecipes("creator-2", "doc-42")).toEqual({});
+    expect(await loadDocumentLayerRecipes("creator-2", "doc-42")).toEqual({});
 
     const manifest = JSON.parse(
       serializeLayerComfyRecipeManifestJson({

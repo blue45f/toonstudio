@@ -68,8 +68,16 @@ describe("제작 스토리", () => {
     expect(document.querySelectorAll("article[id]")).toHaveLength(PUBLISHED_ENGINEERING_CHAPTERS.length);
     expect(expectTocTargetsExist(firstToc(/기술 스토리 목차|Engineering story table of contents/u))).toBe(PUBLISHED_ENGINEERING_CHAPTERS.length);
 
-    // 머리말 대표 이미지는 페이지에 매핑된 기존 브랜드 아트(create)를 쓴다.
-    const heroArt = screen.getByRole("img", { name: /선화를 채색|Line art becomes/u });
+    // 기본 닫힘 상태의 문서 안내를 실제 summary로 펼친 뒤 기존 브랜드 아트(create)를 확인한다.
+    const guideSummary = screen.getByText(/^문서 안내와 예시 이미지$|^Document guide and concept image$/u);
+    const guide = guideSummary.closest("details");
+    if (!guide || guideSummary.tagName !== "SUMMARY") throw new Error("문서 안내의 네이티브 summary가 없습니다.");
+    expect(guide.open).toBe(false);
+    fireEvent.click(guideSummary);
+    expect(guide.open).toBe(true);
+    const heroArt = screen.getByRole("img", {
+      name: /^(?:펜으로 세로 웹툰 원고를 그리는 모습|A pen draws a vertical webtoon manuscript)$/u,
+    });
     expect(heroArt.getAttribute("src")).toBe("/brand/workflow-20260928/create-640.webp");
 
     const pager = screen.getByRole("navigation", { name: /기술 문서 이어보기|Continue through/u });

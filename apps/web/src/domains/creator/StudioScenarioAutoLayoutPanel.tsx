@@ -68,7 +68,7 @@ function applyFingerprint(
   items: readonly ScenarioPreviewItem[],
 ): string {
   const serialized = JSON.stringify({
-    sessionId: props.sessionId ?? "legacy",
+    sessionId: props.sessionId ?? props.comicContext?.deviceSession.id ?? "legacy", actorId: props.comicContext?.deviceSession.actorId,
     target: props.applyTarget,
     baseDocumentRevision: props.baseDocumentRevision ?? null,
     panels: items.map((item, index) => ({
@@ -77,7 +77,7 @@ function applyFingerprint(
       candidateFingerprint: item.imageCandidates?.find(
         (candidate) => candidate.id === item.selectedImageCandidateId,
       )?.inputFingerprint ?? null,
-      dialogue: item.dialogue,
+      dialogue: item.dialogue, coverText: item.coverText,
       layerSource: item.layerManifest?.sourceCandidateId ?? null,
       layerMethod: item.layerManifest?.method ?? null,
     })),

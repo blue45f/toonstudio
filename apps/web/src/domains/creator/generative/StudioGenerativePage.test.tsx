@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
+import { IDBFactory } from "fake-indexeddb";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioGenerativePage } from "./StudioGenerativePage";
 import { LAYERED_TEST_PNG, LAYERED_TEST_STATUS, layeredTestResult } from "../../../../../../tests/fixtures/layered-stage";
+import { deviceCompareAndSet, layeredTestDatabase } from "./__tests__/layered-stage-storage-fixture";
+import { LAYERED_WORKBENCH_NAMESPACE } from "./layered-stage-storage-authority";
+import { loadWorkbenchFromLocalDb, workbenchStorageKey } from "./layered-stage-storage-and-psd";
 
 import type { PropsWithChildren } from "react";
 import type { LayeredStageGenerationResponse } from "@toonstudio/contracts/layered-stage-pipeline";
@@ -102,19 +105,39 @@ describe("StudioGenerativePage", () => {
     mocks.status.mockResolvedValue({ configured: false, capabilities: [] });
     renderPage("layers");
     await waitFor(() => expect(screen.getByRole("status", { name: "원고 저장 상태" }).textContent).toContain("자동 저장됨"));
-    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementationOnce(() => { throw new Error("테스트 저장 공간 부족"); });
+    const key = workbenchStorageKey(null);
+    const savedBefore = await layeredTestDatabase().kvGet(LAYERED_WORKBENCH_NAMESPACE, key);
+    expect(savedBefore).not.toBeNull();
+    const initialWrites = deviceCompareAndSet.mock.calls.length;
+    const failedCommit = Promise.withResolvers<boolean>();
+    deviceCompareAndSet.mockImplementationOnce(() => failedCommit.promise);
     fireEvent.click(screen.getByRole("button", { name: "새 레이어" }));
     fireEvent.click(screen.getByRole("tab", { name: "이미지로 만들기" }));
     expect(screen.getByTestId("layered-workspace-activity").getAttribute("role")).toBe("status");
     expect(within(screen.getByTestId("layered-workspace-activity")).getByText("레이어 원고 저장 중")).toBeTruthy();
+    await waitFor(() => expect(deviceCompareAndSet).toHaveBeenCalledTimes(initialWrites + 1));
+    expect(await layeredTestDatabase().kvGet(LAYERED_WORKBENCH_NAMESPACE, key)).toBe(savedBefore);
+    await act(async () => failedCommit.reject(new Error("테스트 저장 공간 부족")));
     await waitFor(() => expect(screen.getByTestId("layered-workspace-activity").getAttribute("role")).toBe("alert"));
     expect(within(screen.getByTestId("layered-workspace-activity")).getByText("테스트 저장 공간 부족")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "레이어 작화 보기" }));
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "레이어 작화" }));
     expect(screen.queryByTestId("layered-workspace-activity")).toBeNull();
     expect(screen.getByRole("alert").textContent).toContain("테스트 저장 공간 부족");
+    expect(screen.getByText("레이어 (5)")).toBeTruthy();
+    expect((await loadWorkbenchFromLocalDb(null))?.layers).toHaveLength(4);
+    const retryCommit = Promise.withResolvers<void>();
+    deviceCompareAndSet.mockImplementationOnce(async (namespace, recordKey, expected, next) => {
+      await retryCommit.promise;
+      return layeredTestDatabase().kvCompareAndSet(namespace, recordKey, expected, next);
+    });
     fireEvent.click(screen.getByRole("button", { name: "저장소 다시 확인" }));
+    await waitFor(() => expect(deviceCompareAndSet).toHaveBeenCalledTimes(initialWrites + 2));
+    expect(screen.getByRole("status", { name: "원고 저장 상태" }).textContent).not.toContain("자동 저장됨");
+    expect(await layeredTestDatabase().kvGet(LAYERED_WORKBENCH_NAMESPACE, key)).toBe(savedBefore);
+    await act(async () => retryCommit.resolve());
     await waitFor(() => expect(screen.getByRole("status", { name: "원고 저장 상태" }).textContent).toContain("자동 저장됨"));
+    expect((await loadWorkbenchFromLocalDb(null))?.layers).toHaveLength(5);
     fireEvent.click(screen.getByRole("tab", { name: "이미지로 만들기" }));
     expect(screen.queryByTestId("layered-workspace-activity")).toBeNull();
     expect(mocks.layerRegion).not.toHaveBeenCalled();

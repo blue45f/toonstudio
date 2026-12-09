@@ -1,35 +1,35 @@
 {
   "recordDate": "2026-12-09",
-  "source": "Root\uc640 \uad6c\ud604 \ub2f4\ub2f9\uc790\uac00 \uc2e4\uc81c \ubcf4\uace0\uc11c\u00b7HEAD\u00b7\uc815\uc0c1 hook \uacb0\uacfc\ub97c \ud655\uc778\ud574 \uc804\ub2ec\ud55c \uad00\uce21; \uc774 \uc900\ube44 \ud30c\uc77c \uc790\uccb4\ub294 \uc2e4\ud589 \ubcf4\uace0\uc11c\uac00 \uc544\ub2d8",
+  "source": "Root와 구현 담당자가 실제 보고서·HEAD·정상 hook 결과를 확인해 전달한 관측; 이 준비 파일 자체는 실행 보고서가 아님",
   "rootIntegrationHeadAtPreparation": "7dc8bbb3dae914f07aa56bd581e848e5631aea4f",
   "qaCommit": "e7c0ceff367b80254ba1595ea097fc2aa1d680f0",
   "qaCommitParent": "f97c1a19785f264c640dbb939a875bd9a3033a25",
   "qaCleanAfterCommit": true,
   "completedUniqueBrowserCases": 22,
-  "countingRule": "spec\u00b7test title\u00b7viewport\uac00 \uac19\uc740 \uc7ac\uc2e4\ud589\uc740 \ucd94\uac00\ud558\uc9c0 \uc54a\ub294\ub2e4. \uae30\uc87420\uac1c\ub294 \uc11c\ub85c \ub2e4\ub978 tested HEAD\uc758 \uc99d\uac70\uc774\uba70 \ub3d9\uc77c \ucd5c\uc885 \ud1b5\ud569 SHA\uc5d0\uc11c20\uac1c\ub97c \ud55c \ubc88\uc5d0 \uc2e4\ud589\ud588\ub2e4\ub294 \ub73b\uc774 \uc544\ub2c8\ub2e4.",
+  "countingRule": "spec·test title·viewport가 같은 재실행은 추가하지 않는다. 기존20개는 서로 다른 tested HEAD의 증거이며 동일 최종 통합 SHA에서20개를 한 번에 실행했다는 뜻이 아니다.",
   "priorCompletedGroups": [
     {
-      "name": "AI \uc7ac\uc870\uba85",
+      "name": "AI 재조명",
       "cases": 4,
       "testedHead": "57d93a63a4d14b1ccc73ebb89045c7ca46f90928"
     },
     {
-      "name": "\uae4a\uc774\u00b7\ub178\uba40",
+      "name": "깊이·노멀",
       "cases": 2,
       "testedHead": "57d93a63a4d14b1ccc73ebb89045c7ca46f90928"
     },
     {
-      "name": "\ucc38\uc870 \ud655\ub300\uacbd",
+      "name": "참조 확대경",
       "cases": 2,
       "testedHead": "01d12d8fdb849ceec011e5f816f9b5f996aaa3d6"
     },
     {
-      "name": "\uc790\ub3d9\ucc44\uc0c9 \uacb0\uacfc \ubb36\uc74c",
+      "name": "자동채색 결과 묶음",
       "cases": 2,
       "testedHead": "02f9662f85e230382007ad415a18d2060870edca"
     },
     {
-      "name": "\uc774\ubbf8\uc9c0\u00b7\uc870\uba85 \ub0b4\ubcf4\ub0b4\uae30",
+      "name": "이미지·조명 내보내기",
       "cases": 2,
       "testedHead": "02f9662f85e230382007ad415a18d2060870edca"
     }
@@ -58,7 +58,7 @@
     "empty": 6,
     "report": "/private/tmp/toonstudio-eyedropper-popup-browser-report.json",
     "metadata": "/private/tmp/toonstudio-eyedropper-popup-run.json",
-    "boundary": "\uc2e4\uc81c \ub85c\uceec PNG \uac00\uc838\uc624\uae30\u00b7\ube0c\ub7ec\uc2dc RGB\u00b7\uc694\uccad \uc644\ub8cc/\uc790\ub3d9 \ubcf5\uadc0\u00b7\ubb38\uc11c \ubd88\ubcc0\uc744 \ud655\uc778; HTTP \uacbd\uacc4 fixture, \uc720\ub8cc provider \ud638\ucd9c \uc5c6\uc74c"
+    "boundary": "실제 로컬 PNG 가져오기·브러시 RGB·요청 완료/자동 복귀·문서 불변을 확인; HTTP 경계 fixture, 유료 provider 호출 없음"
   },
   "productionCoverPlanning": {
     "cases": 2,
@@ -80,7 +80,7 @@
     "report": "/private/tmp/toonstudio-production-cover-planning-visual-native-details-imports-browser-report.json",
     "metadata": "/private/tmp/toonstudio-production-cover-planning-visual-native-details-imports-run.json",
     "finalizer": "/private/tmp/toonstudio-assisted-qa-finalize-native-details-imports-result.json",
-    "boundary": "\uc2e4\uc81c \ud30c\uc77c chooser\u00b7multipart PNG \uc6d0\ubcf8 bytes\u00b7RGBA \ubbf8\ub9ac\ubcf4\uae30\u00b7\uc218\ub3d9 \uc800\uc7a5\u00b7\uc0c8 draft\u00b7reload\ub97c \ud655\uc778. cover/prepare\uc640 \ud504\ub85c\uc81d\ud2b8 \uc77d\uae30/\uc800\uc7a5\uc740 HTTP fixture\uc774\uba70 \uc2e4\uc11c\ubc84 \uc774\ubbf8\uc9c0 \ubcc0\ud658\u00b7DB \uc4f0\uae30\u00b7\uc778\uac00\ub97c \uc774 UI \uc2e4\ud589\uc73c\ub85c \uc99d\uba85\ud558\uc9c0 \uc54a\uc74c.",
+    "boundary": "실제 파일 chooser·multipart PNG 원본 bytes·RGBA 미리보기·수동 저장·새 draft·reload를 확인. cover/prepare와 프로젝트 읽기/저장은 HTTP fixture이며 실서버 이미지 변환·DB 쓰기·인가를 이 UI 실행으로 증명하지 않음.",
     "nativePngDownloadVerifiedByThisSpec": false,
     "actualUploadedPngBytesAndPreviewPixelsVerified": true,
     "sameCasesEarlierRunSeconds": 19.25,
@@ -110,20 +110,20 @@
     "report": "/private/tmp/toonstudio-openpose-5a971914d1e1-followup-ui-20261209T091650775084Z-result.json",
     "actualDownloadedPng": 6,
     "pngPerViewport": [
-      "\ud604\uc7ac \uce74\uba54\ub77c",
-      "\uce21\uba74 \uce74\uba54\ub77c",
-      "\uc9c1\uad50 \uce74\uba54\ub77c"
+      "현재 카메라",
+      "측면 카메라",
+      "직교 카메라"
     ],
     "pngAssertions": [
       "PNG signature",
-      "header\uc640 decoded \uce58\uc218 \uc77c\uce58",
-      "viewport \ube44\uc728 \uc624\ucc28<0.01",
-      "\uc804\uccb4 alpha255",
-      "\uac80\uc740 \ud53d\uc140>50%",
-      "\uc0c9 \ud53d\uc140>20",
-      "\uce74\uba54\ub77c \ubcc0\uacbd \ud6c4 pixel SHA \ubcc0\ud654"
+      "header와 decoded 치수 일치",
+      "viewport 비율 오차<0.01",
+      "전체 alpha255",
+      "검은 픽셀>50%",
+      "색 픽셀>20",
+      "카메라 변경 후 pixel SHA 변화"
     ],
-    "generationBoundary": "OpenPose\uc758 \ud604\uc7ac\u00b7\uce21\uba74\u00b7\uc9c1\uad50 PNG\ub294 \uc2e4\uc81c \ud3ec\uc800\uc758 \uce74\uba54\ub77c\u00b7\uad00\uc808\ub85c \ub9cc\ub4e0 \ub2e4\uc6b4\ub85c\ub4dc 6\uac1c\ub97c \uac80\uc0ac\ud588\ub2e4. \uc0dd\uc131 \uacbd\ub85c\ub294 \ube0c\ub77c\uc6b0\uc800\uac00 \ubcf4\ub0b8 `/api/studio-ai/images` \uc694\uccad\uc744 HTTP fixture\ub85c \uac00\ub85c\ucc44 \ud3ec\uc988 \ucc38\uc870 \ud53d\uc140\u00b7prompt\ub97c \ud655\uc778\ud558\uace0, \uc9c1\uc811 \ub9cc\ub4e0 \ud30c\ub780 256px PNG \uc751\ub2f5\uc744 \uc0bd\uc785\ud574 \ub2e8\uc77c Undo/Redo\ub97c \uac80\uc0ac\ud588\ub2e4. \uc720\ub8cc provider \uc694\uccad\uc774\ub098 \uc2e4\uc81c \ubaa8\ub378 \ucd94\ub860\u00b7\uc0dd\uc131 \ud488\uc9c8\uc740 \uac80\uc99d\ud558\uc9c0 \uc54a\uc558\ub2e4. \uad00\uc808\ubcc4 \uc88c\ud45c \uc77c\uce58\ub294 \ubcc4\ub3c4 pure/model/scene \ub2e8\uc704 \uadfc\uac70\uc774\uba70 \uc774 \ube0c\ub77c\uc6b0\uc800 \uac80\uc0ac\uc758 \uce21\uc815 \ud56d\ubaa9\uc774 \uc544\ub2c8\ub2e4.",
+    "generationBoundary": "OpenPose의 현재·측면·직교 PNG는 실제 포저의 카메라·관절로 만든 다운로드 6개를 검사했다. 생성 경로는 브라우저가 보낸 `/api/studio-ai/images` 요청을 HTTP fixture로 가로채 포즈 참조 픽셀·prompt를 확인하고, 직접 만든 파란 256px PNG 응답을 삽입해 단일 Undo/Redo를 검사했다. 유료 provider 요청이나 실제 모델 추론·생성 품질은 검증하지 않았다. 관절별 좌표 일치는 별도 pure/model/scene 단위 근거이며 이 브라우저 검사의 측정 항목이 아니다.",
     "externalProviderPosts": 0,
     "onnxRequests": 0,
     "pageErrors": 0,
@@ -131,7 +131,7 @@
     "assistAxeViolations": 0,
     "assistAxeIncompleteZeroVerified": false,
     "jointCoordinateAccuracyMeasuredInE2e": false,
-    "boundary": "\uad00\uc808\ubcc4 \uc88c\ud45c \uc77c\uce58\ub294 pure/model/scene \ub2e8\uc704 \uadfc\uac70. \uc774 UI \uc2e4\ud589\uc740 \uad00\uc808\ubcc4 \uc624\ucc28\u00b7OpenPose JSON \uac00\uc838\uc624\uae30\u00b7\uc784\uc758 GLB/FBX \ub9ac\uadf8 \ud3ec\uc9d5\u00b7\uc2e4\uc81c \uc720\ub8cc \uc0dd\uc131 \ud488\uc9c8\uc744 \uc99d\uba85\ud558\uc9c0 \uc54a\uc74c."
+    "boundary": "관절별 좌표 일치는 pure/model/scene 단위 근거. 이 UI 실행은 관절별 오차·OpenPose JSON 가져오기·임의 GLB/FBX 리그 포징·실제 유료 생성 품질을 증명하지 않음."
   },
   "cleanPen": {
     "cases": 2,
@@ -159,18 +159,18 @@
     "localStrokeUndoPassed": true,
     "cancelDocumentUnchanged": true,
     "actualFileChooserMouseTouchSkiaAndNativeDownload": true,
-    "boundary": "guest/offline HTTP fixture; \ub85c\uceec \uc2e4\uc81c \ud30c\uc77c\u00b7mouse/touch\u00b7Skia\u00b7native PNG \uacbd\ub85c. AI\u00b7\uc720\ub8cc \ucd94\ub860 \ud638\ucd9c \uc5c6\uc74c.",
+    "boundary": "guest/offline HTTP fixture; 로컬 실제 파일·mouse/touch·Skia·native PNG 경로. AI·유료 추론 호출 없음.",
     "pressureRegression": {
       "actualProductBug": true,
       "inputWidthPx": 48,
       "previousLegacyActualWidthPx": 81.6,
-      "cause": "\uc0c8 \uc9c0\uc6b0\uac1c DrawEl\uc5d0 \uc815\ubcf8 pressureModel \uba54\ud0c0\ub370\uc774\ud130 \ub204\ub77d",
-      "fix": "\uc0c8 \ud68d\uc5d0 pressureModel:linear-full-v1 \ucd94\uac00",
+      "cause": "새 지우개 DrawEl에 정본 pressureModel 메타데이터 누락",
+      "fix": "새 획에 pressureModel:linear-full-v1 추가",
       "globalLegacyFormulaModified": false,
       "expectedBoundingBoxRelaxed": false,
       "outsideAndAlphaAssertionsRelaxed": false
     },
-    "priorAttemptsPreserved": "\uc774\uc804 desktop \uac1c\ubcc4 PASS/mobile \ub2eb\uae30 selector \uc2e4\ud328 \ubc0f \uc2e4\uc81c \uc555\ub825 \ud3ed \ud68c\uadc0 \uc2e4\ud328\ub97c \ubcf4\uc874\ud558\uace0 \ucd94\uac00 \uace0\uc720 \uc0ac\ub840\ub85c \ud569\uc0b0\ud558\uc9c0 \uc54a\uc74c",
+    "priorAttemptsPreserved": "이전 desktop 개별 PASS/mobile 닫기 selector 실패 및 실제 압력 폭 회귀 실패를 보존하고 추가 고유 사례로 합산하지 않음",
     "rootIntegration": {
       "head": "7dc8bbb3dae914f07aa56bd581e848e5631aea4f",
       "clean": true,
@@ -181,24 +181,24 @@
     }
   },
   "preserveExistingClaimsAndLimits": [
-    "\uae30\uc87412\uac1c UI \ud45c\uc640 \uac01 tested HEAD",
-    "LoRA39\u00b7color156 \ub4f1 \uae30\uc874 \ub2e8\uc704 \uae30\ub85d\uc740 \uac01 \uc2e4\ud589 \uae30\uc900\uc73c\ub85c \ubcf4\uc874\ud558\uace0 \ucd5c\uc2e0 \ub2e8\uc704 \uc218\uc5d0 \ub204\uc801 \ud569\uc0b0\ud558\uc9c0 \uc54a\uc74c",
-    "architecture57d93 \ub2f9\uc2dc \uacb0\uacfc\u00b7typecheck OOM \ub2f9\uc2dc \uae30\ub85d\u00b7\ubbf8push/\ubbf8deploy \ub2f9\uc2dc \uae30\ub85d",
-    "\ucd08\uae30 autosaveCheckFailed \ubc31\uc5c5 \uc900\ube44 \uc2e4\ud328\ub294 \uc6d0\uc778 \ud574\uacb0\ub85c \ud310\uc815\ud558\uc9c0 \uc54a\uc74c",
-    "HTTP fixture \uacbd\uacc4 \ubc0f \uc720\ub8cc provider \ubbf8\ud638\ucd9c",
-    "\ud45c\uc9c0/\uae30\ud68d \uc811\uadfc\uc131\uc740 \uc2e4\uc81c \uae30\ubcf8 \ud14c\ub9c8\uc758 \uc0c8 UI \ubc94\uc704\u00b7\uc2e4\uc81c \ubc84\ud2bc4\uac1c/\ud654\uba74\uc5d0 \ud55c\uc815",
-    "\ucd5c\uc885 \ud1b5\ud569 \uc804\uccb4 \ud0c0\uc785\u00b7\ubc88\ub4e4\u00b7CI\u00b7\ubc30\ud3ec \uc131\uacf5\uc740 \uc774 \uc99d\uac70 \ubaa9\ub85d\uc73c\ub85c \uc8fc\uc7a5\ud558\uc9c0 \uc54a\uc74c"
+    "기존12개 UI 표와 각 tested HEAD",
+    "LoRA39·color156 등 기존 단위 기록은 각 실행 기준으로 보존하고 최신 단위 수에 누적 합산하지 않음",
+    "architecture57d93 당시 결과·typecheck OOM 당시 기록·미push/미deploy 당시 기록",
+    "초기 autosaveCheckFailed 백업 준비 실패는 원인 해결로 판정하지 않음",
+    "HTTP fixture 경계 및 유료 provider 미호출",
+    "표지/기획 접근성은 실제 기본 테마의 새 UI 범위·실제 버튼4개/화면에 한정",
+    "최종 통합 전체 타입·번들·CI·배포 성공은 이 증거 목록으로 주장하지 않음"
   ],
   "qaIntegrationCommit": "ee881c846a016dae22668691e10ee2ab318c32f6",
   "documentSha256BeforePatch": "f09aa4ce54544b4d0b2ea22db9b396ab36d09009177ee68cc856b29fd7c5e81d",
   "separateUnitCountsReportedByRoot": [
     {
-      "scope": "\ud45c\uc9c0 \uc900\ube44 API",
+      "scope": "표지 준비 API",
       "passed": 14,
       "countIsAdditionalToAllOtherRuns": false
     },
     {
-      "scope": "OpenPose pure/model/scene \ub4f1 \ubcc4\ub3c4 \ub2e8\uc704",
+      "scope": "OpenPose pure/model/scene 등 별도 단위",
       "passed": 179,
       "countIsAdditionalToAllOtherRuns": false
     }
@@ -207,28 +207,28 @@
   "mappedHumanoidHistoricalPhase2B": {
     "status": "helpers-passed-integration-in-progress",
     "testedBase": "118ede6c4897339934b00c7dff0ed02b1501e0cf",
-    "testedSource": "phase2B exact manifest, \uc544\uc9c1 \ubbf8\ucee4\ubc0b",
+    "testedSource": "phase2B exact manifest, 아직 미커밋",
     "testSuitesPassed": 7,
     "testsPassed": 32,
     "unitSeconds": 4.31,
     "eslintAndDiffPassed": true,
     "report": "/private/tmp/toonstudio-mapped-humanoid-phase2b-20261209T092025988265Z-result.json",
-    "priorFailurePreserved": "phase2A 31\uac1c \uc91130 PASS/\ubc30\uce581 FAIL; \ucd08\uae30 skin\uc774 control\uc7582.3\ubc30\uc600\ub358 \uc2e4\uc81c \uc9c4\ub2e8 \ubcf4\uc874",
-    "fix": "\uc218\ub3d9 normalization wrapper \ubd80\ucc29 \ud6c4 \uccab skin sync \uc804\uc5d0 world matrix \uac31\uc2e0",
+    "priorFailurePreserved": "phase2A 31개 중30 PASS/배치1 FAIL; 초기 skin이 control의2.3배였던 실제 진단 보존",
+    "fix": "수동 normalization wrapper 부착 후 첫 skin sync 전에 world matrix 갱신",
     "coverage": [
-      "\uc2e4\uc81c skin/control \ucd08\uae30 \uc77c\uce58",
-      "\uad00\uc808\u00b7\uc190\ubaa9 off-axis skin \ubcc0\ud615",
-      "\uc2e4\uc81c asset root \ube44\uc601\uc810 \ubcc0\ud658",
-      "\uc2e4\uc81c \uce21\uc815 IK \uae38\uc774",
-      "\uacf5\uc720 \uc790\uc6d0\uacfc \ubaa8\ub378 \uc18c\uc720\uad8c \ubd84\ub9ac",
-      "NaN \ubc30\uce58\u00b7\uc0dd\uc131 \uc2e4\ud328 userData \uc6d0\ubcf5"
+      "실제 skin/control 초기 일치",
+      "관절·손목 off-axis skin 변형",
+      "실제 asset root 비영점 변환",
+      "실제 측정 IK 길이",
+      "공유 자원과 모델 소유권 분리",
+      "NaN 배치·생성 실패 userData 원복"
     ],
     "notYetVerified": [
-      "\uc2e4\uc81c GLB/FBX \ud30c\uc77c \uac00\uc838\uc624\uae30 UI",
-      "\uc7a5\uba74 \uad50\uccb4\u00b7\uc6d0\ub798 \uc7a5\uba74 \ubcf4\uc874",
-      "\uc800\uc7a5\u00b7\ubcf5\uc6d0",
-      "\uc2e4\uc81c \ube0c\ub77c\uc6b0\uc800 raycast/\uad00\uc808 \uc120\ud0dd",
-      "\ub450 \ud654\uba74 UI"
+      "실제 GLB/FBX 파일 가져오기 UI",
+      "장면 교체·원래 장면 보존",
+      "저장·복원",
+      "실제 브라우저 raycast/관절 선택",
+      "두 화면 UI"
     ],
     "completedBrowserCases": 0
   },
@@ -386,11 +386,11 @@
       "seconds": 91.71,
       "cases": [
         {
-          "title": "studio-mapped-humanoid-import.spec.ts / 1440px \uc2e4\uc81c \uc0ac\ub78c\ud615 GLB\u00b7FBX / \uc9c1\uc811 \ub9cc\ub4e0 \uc2a4\ud0a8 \ud30c\uc77c\uc758 \ub9e4\ud551\u00b7\ud3ec\uc988\u00b7PNG\u00b7\uc800\uc7a5 \ubcf5\uc6d0\uacfc \ud6c4\ubcf4 \ucde8\uc18c\ub97c \ubcf4\uc874\ud55c\ub2e4",
+          "title": "studio-mapped-humanoid-import.spec.ts / 1440px 실제 사람형 GLB·FBX / 직접 만든 스킨 파일의 매핑·포즈·PNG·저장 복원과 후보 취소를 보존한다",
           "file": "studio-mapped-humanoid-import.spec.ts"
         },
         {
-          "title": "studio-mapped-humanoid-import.spec.ts / 375px \uc2e4\uc81c \uc0ac\ub78c\ud615 GLB\u00b7FBX / \uc9c1\uc811 \ub9cc\ub4e0 \uc2a4\ud0a8 \ud30c\uc77c\uc758 \ub9e4\ud551\u00b7\ud3ec\uc988\u00b7PNG\u00b7\uc800\uc7a5 \ubcf5\uc6d0\uacfc \ud6c4\ubcf4 \ucde8\uc18c\ub97c \ubcf4\uc874\ud55c\ub2e4",
+          "title": "studio-mapped-humanoid-import.spec.ts / 375px 실제 사람형 GLB·FBX / 직접 만든 스킨 파일의 매핑·포즈·PNG·저장 복원과 후보 취소를 보존한다",
           "file": "studio-mapped-humanoid-import.spec.ts"
         }
       ]
@@ -853,9 +853,9 @@
   "currentCheckpoint": {
     "recordDate": "2026-12-09",
     "state": "migration",
-    "scope": "\uacf5\uac1c b6\uc5d0\uc11c \ud6c4\ubcf4 \uc6d0\ubb38\uc73c\ub85c \uc7ac\uad6c\uc131\ud55c \ud074\ub77c\uc6b0\ub4dc \ud6c4\uc18d \ubcc0\uacbd\uc758 \ucd5c\uc2e0 main \ud1b5\ud569 \uc804 \uccb4\ud06c\ud3ec\uc778\ud2b8",
+    "scope": "공개 b6에서 후보 원문으로 재구성한 클라우드 후속 변경의 최신 main 통합 전 체크포인트",
     "provenance": {
-      "source": "\ud1b5\ud569 \ub2f4\ub2f9\uc790 \uc2e4\uc81c \uad00\uce21\uacfc \uc774 \ubb38\uc11c \uc791\uc131\uc790\uc758 \uc9c0\uc815 \ud074\ub77c\uc6b0\ub4dc \ubcf4\uace0\uc11c \uc77d\uae30",
+      "source": "통합 담당자 실제 관측과 이 문서 작성자의 지정 클라우드 보고서 읽기",
       "productWritesByDocumentationAuthor": 0,
       "testProcessesStartedByDocumentationAuthor": 0,
       "historicalEvidencePreserved": true,
@@ -877,12 +877,12 @@
         "GeneratedClipEditor.tsx"
       ],
       "mergedHeadTested": false,
-      "note": "149\ub294 \uc120\ud0dd \ub2e8\uc704 \uac80\uc99d\uc758 \uace0\uc815 \uc81c\ud488\u00b7\ud14c\uc2a4\ud2b8 manifest \ud06c\uae30\ub2e4. \uc804\uccb4 Git \ubcc0\uacbd \uc218\ub098 \ucd5c\uc2e0 main \ubcd1\ud569 \uacb0\uacfc\uc758 \ud30c\uc77c \uc218\uac00 \uc544\ub2c8\ub2e4."
+      "note": "149는 선택 단위 검증의 고정 제품·테스트 manifest 크기다. 전체 Git 변경 수나 최신 main 병합 결과의 파일 수가 아니다."
     },
     "historicalPublishedBase": {
       "testedHead": "b6c4d87c74ce8275f7341ed6654666847e1e4502",
       "status": "passed-on-b6-only",
-      "provenance": "\ud1b5\ud569 \ub2f4\ub2f9\uc790\uac00 cloud \uc774\uc804 Mac \uc6d0\ubcf8 \ubcf4\uace0\uc11c\u00b7\uc815\uc0c1 hook\u00b7\uc6d0\uaca9 \ubc18\uc601\uc744 \ud655\uc778\ud588\ub2e4. \uc774\ubc88 \ubb38\uc11c \uc791\uc131\uc790\ub294 Mac \uacbd\ub85c\ub97c \uc7ac\uc5f4\ub78c\ud558\uc9c0 \uc54a\uc558\ub2e4.",
+      "provenance": "통합 담당자가 cloud 이전 Mac 원본 보고서·정상 hook·원격 반영을 확인했다. 이번 문서 작성자는 Mac 경로를 재열람하지 않았다.",
       "fullWebType": {
         "observedFiles": 35253,
         "completedFiles": 35253,
@@ -911,39 +911,39 @@
     },
     "implementedScope": [
       {
-        "feature": "\uba85\uc554 \ub77c\uc18c\u00b7\ubc30\uacbd \uc81c\uc678",
+        "feature": "명암 라소·배경 제외",
         "status": "integrated-source",
-        "boundary": "\uc815\ubcf8 \ub77c\uc18c \ub798\uc2a4\ud130\ub85c \ucd9c\ub825 \uc54c\ud30c\ub97c \uc81c\ud55c\ud558\uace0 \ubb38\uc11c\u00b7\uc778\uc2a4\ud134\uc2a4\u00b7A\u2192B\u2192A \ubcc0\uacbd\uc758 \uc624\ub798\ub41c \uc601\uc5ed\uc744 \uac70\ubd80\ud55c\ub2e4.",
+        "boundary": "정본 라소 래스터로 출력 알파를 제한하고 문서·인스턴스·A→B→A 변경의 오래된 영역을 거부한다.",
         "source": "apps/web/src/domains/creator/shading/StudioShadingAssistWiredPanel.tsx"
       },
       {
-        "feature": "\ub178\uba40 \uc815\uba74 \ubcf4\uc815\u00b7\ub514\ud14c\uc77c",
+        "feature": "노멀 정면 보정·디테일",
         "status": "integrated-source",
-        "boundary": "\uc77d\uc740 \ud615\ud0dc\uc758 RGB \ub178\uba40\uc5d0 \ub85c\uceec \ucc98\ub9ac; \ub450 \uc635\uc158 \uae30\ubcf8 off, mask \ubc16 \ubcf4\uc874, abort \uc720\uc9c0. \uc0ac\uc124 AI \ub178\uba40 \ubaa8\ub378 \ub3d9\uc77c\uc131\uc744 \uc8fc\uc7a5\ud558\uc9c0 \uc54a\ub294\ub2e4.",
+        "boundary": "읽은 형태의 RGB 노멀에 로컬 처리; 두 옵션 기본 off, mask 밖 보존, abort 유지. 사설 AI 노멀 모델 동일성을 주장하지 않는다.",
         "source": "apps/web/src/domains/creator/shading/StudioDepthNormalMapTransfer.tsx"
       },
       {
-        "feature": "\uc6d0\uadfc 0\u2013200%\u00b7\ub2e8\uc21c/\ub9cc\ud654\u00b7\uc190 \ucc38\uc870",
+        "feature": "원근 0–200%·단순/만화·손 참조",
         "status": "integrated-source",
-        "boundary": "\uc2e4\uc81c \ud3ec\uc800 \uad00\uc808\u00b7skin\uacfc \uc8fc\ucc38\uc870+\uc88c\uc6b0 \uc190 \ud655\ub300 \ubb36\uc74c PNG 2\uc7a5\uc758 \uba85\uc2dc \uc804\ub2ec.",
+        "boundary": "실제 포저 관절·skin과 주참조+좌우 손 확대 묶음 PNG 2장의 명시 전달.",
         "source": "apps/web/src/domains/creator/scene-3d/perspective/"
       },
       {
-        "feature": "\uc218\ub3d9 \uae30\ubcf8 \ucc44\uc0c9\u00b7\uc644\ub8cc \ud68d\u00b73\ub808\uc774\uc5b4",
+        "feature": "수동 기본 채색·완료 획·3레이어",
         "status": "integrated-source",
-        "boundary": "\uc778\ubb3c/\ubc30\uacbd \ubc11\uc0c9\uacfc \ud22c\uba85 \uc120\ud654\uc758 \uad00\uacc4, \uc120\ud0dd\uc801 \uc790\ub3d9 \uc801\uc6a9, \uc644\ub8cc\ub41c \ud68d\ub9cc \ucc98\ub9ac, \ub2e8\uc77c commit/Undo.",
+        "boundary": "인물/배경 밑색과 투명 선화의 관계, 선택적 자동 적용, 완료된 획만 처리, 단일 commit/Undo.",
         "source": "apps/web/src/domains/creator/fill/"
       },
       {
-        "feature": "\uc2e4\uc81c AI PNG \uc785\ub825\u00b7\uc6d0\ubcf8 \ubcf4\uc874 \uc120\ud654",
+        "feature": "실제 AI PNG 입력·원본 보존 선화",
         "status": "integrated-source",
-        "boundary": "\uc120\ud0dd \uc774\ubbf8\uc9c0/\ubcf4\uc774\ub294 \uc6d0\uace0 \uc785\ub825, \uae30\ubcf8/\uc6d0\ubcf8 \ubcf4\uc874\uc758 \uc2e4\uc81c \uc694\uccad\uacfc \ud53d\uc140 \ucc28\uc774, \uad8c\ud55c\u00b7\uc138\ub300\u00b7\ucde8\uc18c\u00b7\uc218\ub3d9 \uc801\uc6a9 \ubcf4\ud638.",
+        "boundary": "선택 이미지/보이는 원고 입력, 기본/원본 보존의 실제 요청과 픽셀 차이, 권한·세대·취소·수동 적용 보호.",
         "source": "apps/web/src/domains/creator/ai/drawing-layer/"
       },
       {
-        "feature": "bare \uce94\ubc84\uc2a4 \uc9c0\uc5f0 \ubcf5\uad6c",
+        "feature": "bare 캔버스 지연 복구",
         "status": "integrated-source",
-        "boundary": "OPFS/SQLite/journal\uc758 \ub2a6\uc740 \uc800\uc7a5\ubcf8 \ubcf4\ud638; work/remix/shared/live/\ubd88\uc644\uc804 project-document \uc870\ud569 \uc81c\uc678 \uc720\uc9c0.",
+        "boundary": "OPFS/SQLite/journal의 늦은 저장본 보호; work/remix/shared/live/불완전 project-document 조합 제외 유지.",
         "source": "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"
       }
     ],
@@ -995,7 +995,7 @@
           "verification": "read-only local JSON inspection; no test process started by documentation author"
         },
         "failureKind": "actual-product-assertions",
-        "failureBoundary": "studio-mannequin-perspective-controller: shoulders=true/false\uc758 \uac00\uc838\uc628 skin\u00b7\uc81c\uc5b4 \uad00\uc808 \ube44\ub840 \ubcf5\uc6d0 assertion, \uc2e4\uc81c \uc624\ucc28 \uc57d0.3475 >1e-6",
+        "failureBoundary": "studio-mannequin-perspective-controller: shoulders=true/false의 가져온 skin·제어 관절 비례 복원 assertion, 실제 오차 약0.3475 >1e-6",
         "preservedAsFailed": true,
         "countAddedToOtherRuns": false
       },
@@ -1051,7 +1051,7 @@
           "sqlite-authority",
           "journal-read"
         ],
-        "failureBoundary": "\uc218\uc815 \uc804 Host \uc790\uaca9 \uc870\uac74\uc5d0\uc11c \uc2e4\uc81c \uc800\uc7a5 pages payload\uac00 undefined\uc5ec\uc11c \uae4a\uc740 \ub3d9\ub4f1\uc131 assertion\uc774 \uc2e4\ud328\ud588\ub2e4.",
+        "failureBoundary": "수정 전 Host 자격 조건에서 실제 저장 pages payload가 undefined여서 깊은 동등성 assertion이 실패했다.",
         "moduleLoadOrUrlErrorCountedAsProof": false,
         "negativeControlNotCountedAsPassingUnits": true
       },
@@ -1076,7 +1076,7 @@
       "status": "passed",
       "scope": "full-architecture",
       "reportPath": null,
-      "provenance": "\ud1b5\ud569 \ub2f4\ub2f9\uc790\uc758 \uc2e4\uc81c \uc2e4\ud589 \ud655\uc778. \ubcc4\ub3c4 \ubcf4\uace0\uc11c \uacbd\ub85c\ub294 \uc804\ub2ec\ub418\uc9c0 \uc54a\uc558\uc73c\uba70 cloud-static-report\ub97c \uc804\uccb4 architecture \ubcf4\uace0\uc11c\ub85c \uc624\uc778\ud558\uc9c0 \uc54a\ub294\ub2e4."
+      "provenance": "통합 담당자의 실제 실행 확인. 별도 보고서 경로는 전달되지 않았으며 cloud-static-report를 전체 architecture 보고서로 오인하지 않는다."
     },
     "staticChecks": {
       "report": {
@@ -1134,7 +1134,7 @@
         "recordedDiagnostics": [],
         "diagnosticAnalysisCompleted": false,
         "reportPath": null,
-        "provenance": "complete:false/\uc9c4\ub2e8 \uc5c6\uc74c\uc740 \ud1b5\ud569 \ub2f4\ub2f9\uc790 \uad00\uce21; \ubb38\uc11c \uc791\uc131\uc790\ub294 exit2 \uacb0\uacfc \ubc0f SIGKILL \ub85c\uadf8\ub97c \uc9c1\uc811 \ud655\uc778\ud588\ub2e4."
+        "provenance": "complete:false/진단 없음은 통합 담당자 관측; 문서 작성자는 exit2 결과 및 SIGKILL 로그를 직접 확인했다."
       },
       "noDiagnosticsDoesNotMeanTypePass": true,
       "currentFullWebApiTypePassClaimed": false
@@ -1167,7 +1167,7 @@
         "status": "blocked",
         "httpStatus": 403,
         "reportPath": null,
-        "provenance": "\ud1b5\ud569 \ub2f4\ub2f9\uc790 \uc2e4\uc81c \ub2e4\uc6b4\ub85c\ub4dc \uad00\uce21; \ubb38\uc11c \uc791\uc131\uc790\ub294 \uc7ac\uc2dc\ub3c4\ud558\uc9c0 \uc54a\uc558\ub2e4."
+        "provenance": "통합 담당자 실제 다운로드 관측; 문서 작성자는 재시도하지 않았다."
       },
       "specs": [
         {
@@ -1224,17 +1224,446 @@
       "pullRequest": "draft-validation-pending",
       "merge": "pending",
       "deployment": "pending",
-      "provenance": "\ud1b5\ud569 \ub2f4\ub2f9\uc790\uac00 PR\uc744 draft\ub85c \ub3cc\ub9b0 \uac83\uc744 \ud655\uc778\ud588\ub2e4. \uc774\ud6c4 workflow \uacf5\uac1c\u00b7push\u00b7merge \uc131\uacf5\uc744 \uc120\ubc18\uc601\ud558\uc9c0 \uc54a\ub294\ub2e4.",
+      "provenance": "통합 담당자가 PR을 draft로 돌린 것을 확인했다. 이후 workflow 공개·push·merge 성공을 선반영하지 않는다.",
       "laterMergedShaMayNotReuseThisSnapshotAsFinalValidation": true
     },
     "limits": [
-      "\ud6c4\ubcf4 \uad6c\ud604\u00b7\uc120\ud0dd \ub2e8\uc704 \ud1b5\uacfc\u00b7\uc2e4\uc81c UI \uc644\ub8cc\u00b7\uc6d0\uaca9 \uacf5\uac1c\u00b7CI\u00b7\ubcd1\ud569\u00b7\uc6b4\uc601 \ubc30\ud3ec\ub97c \ubd84\ub9ac\ud55c\ub2e4.",
-      "733\uc740 \uc9c0\uc81588\ud30c\uc77c\uc758 \ud55c \ubc88\uc758 \uc2e4\uc81c \uc2e4\ud589\uc774\ub2e4. \uc774\uc804 \uc2e4\ud328\u00b7\uc218\uc815\u00b7\uc911\ubcf5 \uc2e4\ud589\uc758 \uc218\ub97c \ud569\uc0b0\ud558\uc9c0 \uc54a\ub294\ub2e4.",
-      "\uae30\uc87422\uac1c \uc644\ub8cc UI\ub294 \uac01 \uacfc\uac70 SHA\uc758 \uae30\ub85d\uc774\ub2e4. \ud604\uc7ac16\uac1c \uc0c8 UI\ub294 \uc791\uc131\u00b7\ubaa9\ub85d \ud655\uc778\uacfc \uc2e4\ud589\uae30 \ucc28\ub2e8\ub9cc \uc99d\uba85\ud55c\ub2e4.",
-      "\uc0c8 private workflow/weights/model \ud488\uc9c8\u00b7\uc720\ub8cc AI \uc2e4\ud589\uc744 \uac80\uc99d\ud55c \uac83\uc73c\ub85c \uc8fc\uc7a5\ud558\uc9c0 \uc54a\ub294\ub2e4.",
-      "bare \ubcf5\uad6c \uc74c\uc131 \ub300\uc870\ub97c \uacfc\uac70 \ubaa8\ub4e0 autosaveCheckFailed \uc6d0\uc778 \ud574\uacb0\ub85c \ud655\ub300\ud558\uc9c0 \uc54a\ub294\ub2e4.",
-      "Mac \ube44\uacf5\uac1c \uc791\uc5c5\ubcf8\uc758 \uc6d0\ubb38 \uc804\uccb4 \ub610\ub294 \ubbf8\uacf5\uac1c Git \uc774\ub825\uc744 \ubcf5\uc6d0\ud588\ub2e4\uace0 \uc8fc\uc7a5\ud558\uc9c0 \uc54a\ub294\ub2e4.",
-      "\ubb38\uc11c\u00b7workflow \ud6c4\uc18d \ubcc0\uacbd \ubc0f \ucd5c\uc2e0 main \ud1b5\ud569 \ud6c4\uc5d0\ub294 \uc815\ud655\ud55c \uc6d0\ubb38\u00b7SHA\ub85c gate \uacb0\uacfc\ub97c \ub2e4\uc2dc \ud310\uc815\ud55c\ub2e4."
+      "후보 구현·선택 단위 통과·실제 UI 완료·원격 공개·CI·병합·운영 배포를 분리한다.",
+      "733은 지정88파일의 한 번의 실제 실행이다. 이전 실패·수정·중복 실행의 수를 합산하지 않는다.",
+      "기존22개 완료 UI는 각 과거 SHA의 기록이다. 현재16개 새 UI는 작성·목록 확인과 실행기 차단만 증명한다.",
+      "새 private workflow/weights/model 품질·유료 AI 실행을 검증한 것으로 주장하지 않는다.",
+      "bare 복구 음성 대조를 과거 모든 autosaveCheckFailed 원인 해결로 확대하지 않는다.",
+      "Mac 비공개 작업본의 원문 전체 또는 미공개 Git 이력을 복원했다고 주장하지 않는다.",
+      "문서·workflow 후속 변경 및 최신 main 통합 후에는 정확한 원문·SHA로 gate 결과를 다시 판정한다."
     ]
+  },
+  "latestCheckpoint": "currentIntegrationCheckpoint",
+  "currentIntegrationCheckpoint": {
+    "recordDate": "2026-12-10",
+    "recordTimezone": "Asia/Seoul",
+    "evidenceUtcDate": "2026-12-09",
+    "state": "migration",
+    "scope": "공개 7e 체크포인트에 main 0427 변경을 통합한 작업본과 후속 eager 경계 수정의 증거; 통합 커밋·원격 공개·전체 gate 완료 전",
+    "provenance": {
+      "source": "지정 보고서·로그·소스의 읽기 전용 확인과 통합 담당자의 명시 관측",
+      "productWritesByDocumentationAuthor": 0,
+      "testProcessesStartedByDocumentationAuthor": 0,
+      "historicalEvidencePreserved": true,
+      "previousCheckpointKey": "currentCheckpoint",
+      "currentBrowserPassClaimed": false
+    },
+    "sourceOrigin": {
+      "activeWorktree": "/workspace/scratch/4a08dcc9648d/toonstudio-integration",
+      "publishedCheckpoint": "7e334351309b8800ea401c97e3195298975c82bf",
+      "publishedCheckpointRemoteMatch": "통합 담당자가 정확한 원격 SHA 일치를 확인함",
+      "incomingMain": "0427b3d812d1ec500595abd78281722996b01f06",
+      "uncommittedMergeHead": "7e334351309b8800ea401c97e3195298975c82bf",
+      "initialResolvedIndexTree": "77a66583d877da7a8f98b9c826cfbbddca06fa15",
+      "intentFixValidatedIndexTree": "4621deeddb1853f588958bc5a30c997fb01a67f7",
+      "integrationCommit": null,
+      "integrationPublished": false,
+      "originalCloudWorktreePreserved": {
+        "path": "/workspace/scratch/4a08dcc9648d/toonstudio",
+        "headPrefixReportedByCoordinator": "24eb",
+        "verification": "통합 담당자 확인; 문서 작성자가 해당 작업본을 변경하거나 재검증하지 않음"
+      },
+      "macPrivateWorktreeChanged": false,
+      "macUnpublishedCommitUsedAsCloudAncestor": false,
+      "note": "HEAD 7e는 이미 공개된 부모다. 77a66583 및 4621deed는 검사 당시 병합 index tree이며 공개된 병합 commit SHA가 아니다. 문서·CI 후속 편집에도 검사 결과를 자동 귀속하지 않는다."
+    },
+    "mergeResolution": {
+      "status": "resolved-in-worktree-not-committed",
+      "conflictFiles": [
+        "apps/web/src/domains/creator/generative/use-generated-video-project.test.tsx",
+        "apps/web/src/domains/creator/production-hub/ProductionProjectCoverSettings.tsx",
+        "packages/contracts/package.json",
+        "scripts/lib/studio-shell-interactions.test.ts",
+        "scripts/lib/studio-shell-interactions.ts"
+      ],
+      "unmergedIndexEntriesObserved": 0,
+      "bothSidesBehaviorPreserved": "통합 담당자가 다섯 충돌에서 양쪽 동작·회귀의 보존을 확인; 아래 선택 단위의 실제 실행 범위를 함께 기록",
+      "initialConflictRecord": {
+        "path": "/tmp/toonstudio-main-integration-merge-result.json",
+        "sha256": "278c0d0647702c1b9cc9f4a0a88f617d5543832aca725dd9bd4fb49ef61ac09d",
+        "bytes": 474,
+        "verification": "문서 작성자가 기존 로컬 원문을 읽음; 검사 프로세스는 실행하지 않음"
+      },
+      "packageExports": {
+        "path": "packages/contracts/package.json",
+        "base": 121,
+        "ours": 123,
+        "incomingMain": 130,
+        "resolved": 132,
+        "allNonExportFieldsIdentical": true,
+        "preservedAllBothSideExports": true,
+        "resolvedSha256": "f095116560c1f0165f85786529c3d8df445de69da3081865817591526810eda1",
+        "record": {
+          "path": "/tmp/toonstudio-contracts-package-merge-resolution.json",
+          "sha256": "db02b41b729dbe14381986746da75c14e6fd19cea40f87c2c503e3a7e49d9d83",
+          "bytes": 397,
+          "verification": "문서 작성자가 기존 로컬 원문을 읽음; 검사 프로세스는 실행하지 않음"
+        }
+      }
+    },
+    "postMergeTargetedUnit": {
+      "status": "passed",
+      "scope": "명시한 103파일의 병합 원문 회귀; eager 경계 수정 전",
+      "repositoryWideSuite": false,
+      "files": 103,
+      "total": 926,
+      "passed": 926,
+      "failed": 0,
+      "pending": 0,
+      "todo": 0,
+      "exitCode": 0,
+      "seconds": 165.53,
+      "sourceStable": true,
+      "sourceManifestPaths": 789,
+      "sourceManifestOwner": "/tmp/toonstudio-post-merge-unit-result.json#sourceManifest",
+      "parent": "7e334351309b8800ea401c97e3195298975c82bf",
+      "incomingMain": "0427b3d812d1ec500595abd78281722996b01f06",
+      "mergedIndexTree": "77a66583d877da7a8f98b9c826cfbbddca06fa15",
+      "startedAt": "2026-12-09T18:14:59.079697+00:00",
+      "finishedAt": "2026-12-09T18:17:44.782580+00:00",
+      "result": {
+        "path": "/tmp/toonstudio-post-merge-unit-result.json",
+        "sha256": "d212669ac637ac69656d4cbf1d0baac0b25cd97e3a4c4751a0e64f65aa9a657c",
+        "bytes": 121442,
+        "verification": "문서 작성자가 기존 로컬 원문을 읽음; 검사 프로세스는 실행하지 않음"
+      },
+      "report": {
+        "path": "/tmp/toonstudio-post-merge-unit.json",
+        "sha256": "21cba11f1004b3f3774de065eeb3480ce2be9fbfb6bfe9bc383b9ab6ead3dac2",
+        "bytes": 401395,
+        "verification": "문서 작성자가 기존 로컬 원문을 읽음; 검사 프로세스는 실행하지 않음"
+      },
+      "countsAddedToPreviousRuns": false,
+      "appliesToLaterIntentFixAsFullRetest": false,
+      "appliesToFinalPublishedHead": false
+    },
+    "postMergeArchitectureFailure": {
+      "status": "failed",
+      "command": [
+        "pnpm",
+        "run",
+        "validate:architecture"
+      ],
+      "exitCode": 1,
+      "seconds": 14.81,
+      "mergedIndexTree": "77a66583d877da7a8f98b9c826cfbbddca06fa15",
+      "cause": "Studio 진입 그래프의 정적 도달 원본 크기가 허용량을 초과",
+      "observedBytes": 18386008,
+      "allowedBytes": 18377723,
+      "excessBytes": 8285,
+      "result": {
+        "path": "/tmp/toonstudio-post-merge-architecture-result.json",
+        "sha256": "f417ed510eb3098853e2a11ae97d0b848554bbfe5b1e969017364fa2905098c1",
+        "bytes": 283,
+        "verification": "문서 작성자가 기존 로컬 원문을 읽음; 검사 프로세스는 실행하지 않음"
+      },
+      "log": {
+        "path": "/tmp/toonstudio-post-merge-architecture.log",
+        "sha256": "855d72fdeb941230a54d990fdfb7dd059485ac38bd88e763ea1897b4e091263e",
+        "bytes": 7899,
+        "verification": "문서 작성자가 기존 로컬 원문을 읽음; 검사 프로세스는 실행하지 않음"
+      },
+      "failurePreserved": true,
+      "classifiedAsEnvironmentFailure": false
+    },
+    "eagerIntentFix": {
+      "status": "applied-and-specifically-validated",
+      "candidate": {
+        "path": "/tmp/toonstudio-eager-colorize-intent-candidate.json",
+        "sha256": "b79afee187c95f2b145541eb18ecee0e96c701ea6904699ebb4c98354cf146f5",
+        "bytes": 5763,
+        "verification": "문서 작성자가 기존 로컬 원문을 읽음; 검사 프로세스는 실행하지 않음"
+      },
+      "changedFiles": [
+        {
+          "path": "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+          "beforeSha256": "668e8d87d163b391a2e70c65728b68618982db120582878d48da87595db05f42",
+          "afterSha256": "ac9aeb40e028a527a34de96dd0919b586b56e4ffcfac48636f9a149b46c9f1b0"
+        },
+        {
+          "path": "apps/web/src/domains/creator/studio-cuttoon-edit/studio-image-ai-executors.ts",
+          "beforeSha256": "4a415ba8b84929cd46e5ecd9d8de3ee603fe3d47ae54fa22b50c5d1fb3896d24",
+          "afterSha256": "c359a8d27a331cdcbfe5685c05a9b40b58d6543d024cce69c5334fbc967d49a6"
+        }
+      ],
+      "behavior": "초기 렌더에 필요 없는 참조 팔레트 prompt 합성을 이미 존재하는 AI 이미지 실행기의 사용자 의도 지연 경계로 옮김. 문서·이미지·mutation ticket 캡처, 요청 승인과 AbortController, 결과 적용·Undo 보호를 유지.",
+      "newDynamicImportSiteAdded": false,
+      "baselineUnchanged": true,
+      "protectedBaseline": [
+        {
+          "path": "scripts/studio-eager-graph-baseline.json",
+          "sha256": "e687c563d435041935896c591e4589cf8b2ca8aeeea664ae0fec60f924ec6556"
+        }
+      ],
+      "sourceStable": true,
+      "mergedIndexTree": "4621deeddb1853f588958bc5a30c997fb01a67f7",
+      "validation": {
+        "path": "/tmp/toonstudio-eager-intent-validation.json",
+        "sha256": "76f6047859c4dc77a77303339d4828a0650190649d8030d2acb60688715fb54f",
+        "bytes": 1116,
+        "verification": "문서 작성자가 기존 로컬 원문을 읽음; 검사 프로세스는 실행하지 않음"
+      },
+      "targetedUnit": {
+        "status": "passed",
+        "files": 4,
+        "total": 53,
+        "passed": 53,
+        "failed": 0,
+        "pending": 0,
+        "todo": 0,
+        "exitCode": 0,
+        "seconds": 6.59,
+        "scope": "prompt·reference palette·기존 lazy executor의 네 파일 회귀",
+        "report": {
+          "path": "/tmp/toonstudio-eager-intent-unit.json",
+          "sha256": "3534c63e0e0a46cfa21950be304ce31b2d98c073f4f1a55452db1fb49fe899ed",
+          "bytes": 23837,
+          "verification": "문서 작성자가 기존 로컬 원문을 읽음; 검사 프로세스는 실행하지 않음"
+        },
+        "log": {
+          "path": "/tmp/toonstudio-eager-intent-unit.log",
+          "sha256": "be65e7bae7aedf7cef965f750f6731ba03d729606aa7497ecfd09f4f5fcb867c",
+          "bytes": 1084,
+          "verification": "문서 작성자가 기존 로컬 원문을 읽음; 검사 프로세스는 실행하지 않음"
+        },
+        "notAddedTo926": true,
+        "repositoryWideSuite": false
+      },
+      "architecture": {
+        "status": "passed",
+        "scope": "pnpm run validate:architecture 전체 명령",
+        "exitCode": 0,
+        "seconds": 13.96,
+        "log": {
+          "path": "/tmp/toonstudio-eager-intent-architecture.log",
+          "sha256": "c54426ced016e3060267649a9b4a7cd7ecdf33036014666b148fb0d90d2bb373",
+          "bytes": 8769,
+          "verification": "문서 작성자가 기존 로컬 원문을 읽음; 검사 프로세스는 실행하지 않음"
+        },
+        "staticReachableModules": 1732,
+        "staticSourceSizeMiBReported": 17.52,
+        "staticSourceSizeKiBReported": 17944.7,
+        "forbiddenDomainStaticReachability": 0,
+        "lazyInvalidationModules": 0,
+        "forbiddenExportImports": 0,
+        "buildPerformedByEagerCheck": false,
+        "appliesToLaterDocsOrCiChangesAutomatically": false
+      }
+    },
+    "browserCoveragePlan": {
+      "status": "required-ci-wiring-applied-locally",
+      "published": false,
+      "workflowExecuted": false,
+      "playwrightListConfirmedForExpanded42": true,
+      "countMethod": "현재 소스의 test 선언·두 viewport 반복을 정적으로 대조하고, 통합 담당자의 canonical Playwright --list 결과 15파일42사례를 원문으로 확인; 브라우저 실행 결과는 아님",
+      "specFiles": 15,
+      "expectedCases": 42,
+      "expectedPerViewport": 21,
+      "viewports": [
+        {
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "width": 375,
+          "height": 812,
+          "isMobile": true,
+          "hasTouch": true
+        }
+      ],
+      "viewportTitlePattern": "(?:^|\\s)(1440|375)px(?:\\s|$)",
+      "allListedTitlesCompatible": true,
+      "newSpecs": [
+        {
+          "path": "e2e/studio-ai-drawing-layer.spec.ts",
+          "expectedCases": 8
+        },
+        {
+          "path": "e2e/studio-auto-color-workflow.spec.ts",
+          "expectedCases": 2
+        },
+        {
+          "path": "e2e/studio-shading-region.spec.ts",
+          "expectedCases": 2
+        },
+        {
+          "path": "e2e/studio-perspective-hand-reference.spec.ts",
+          "expectedCases": 2
+        },
+        {
+          "path": "e2e/studio-depth-normal-refinement.spec.ts",
+          "expectedCases": 2
+        }
+      ],
+      "existingSpecs": [
+        {
+          "path": "e2e/studio-ai-relighting.spec.ts",
+          "expectedCases": 4,
+          "historicallyCompletedCases": 4
+        },
+        {
+          "path": "e2e/studio-production-workflow.spec.ts",
+          "expectedCases": 6,
+          "historicallyCompletedCases": 2
+        },
+        {
+          "path": "e2e/studio-reference-loupe.spec.ts",
+          "expectedCases": 2,
+          "historicallyCompletedCases": 2
+        },
+        {
+          "path": "e2e/studio-color-layer-pair-output.spec.ts",
+          "expectedCases": 2,
+          "historicallyCompletedCases": 2
+        },
+        {
+          "path": "e2e/studio-image-layer-output.spec.ts",
+          "expectedCases": 2,
+          "historicallyCompletedCases": 2
+        },
+        {
+          "path": "e2e/studio-eyedropper-sampling.spec.ts",
+          "expectedCases": 2,
+          "historicallyCompletedCases": 2
+        },
+        {
+          "path": "e2e/production-cover-planning.spec.ts",
+          "expectedCases": 2,
+          "historicallyCompletedCases": 2
+        },
+        {
+          "path": "e2e/studio-openpose-reference.spec.ts",
+          "expectedCases": 2,
+          "historicallyCompletedCases": 2
+        },
+        {
+          "path": "e2e/studio-clean-pen-image.spec.ts",
+          "expectedCases": 2,
+          "historicallyCompletedCases": 2
+        },
+        {
+          "path": "e2e/studio-mapped-humanoid-import.spec.ts",
+          "expectedCases": 2,
+          "historicallyCompletedCases": 2
+        }
+      ],
+      "newExpectedCases": 16,
+      "existingFullSpecExpectedCases": 26,
+      "historicallyCompletedUniqueCases": 22,
+      "newCompletedUniqueCases": 0,
+      "currentIntegrationCompletedCases": 0,
+      "countBoundary": "역사적 22는 studio-production-workflow의 세 번째 시험 두 viewport만 포함한다. 해당 파일 전체는 6사례여서 기존 10파일 전체는 26이다. 여러 PNG·GLB/FBX 형식을 별도 시험 수로 세지 않는다.",
+      "existingCoreCoverage": "기존 a11y의 네 제작 spec은 유지한다. 새 assisted-ui reusable job이 기존 typecheck 성공 뒤 같은 github.sha의 15파일42사례를 실행하도록 적용했고 core와 verify의 실제 성공 의존에 연결했다. 원격 실행은 대기한다.",
+      "canonicalConfig": "playwright.config.ts",
+      "gpuPolicyRelaxed": false,
+      "paidProviderRun": false,
+      "earlierEnvironmentBlock": "currentCheckpoint.browser의 Chromium 부재 및 공식 다운로드 HTTP 403 기록을 유지; 새 실제 UI 성공 증거는 없음",
+      "enumeration": {
+        "status": "listed-not-executed",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright",
+          "test",
+          "--config=playwright.config.ts",
+          "--project=chromium",
+          "e2e/studio-ai-drawing-layer.spec.ts",
+          "e2e/studio-auto-color-workflow.spec.ts",
+          "e2e/studio-shading-region.spec.ts",
+          "e2e/studio-perspective-hand-reference.spec.ts",
+          "e2e/studio-depth-normal-refinement.spec.ts",
+          "e2e/studio-ai-relighting.spec.ts",
+          "e2e/studio-production-workflow.spec.ts",
+          "e2e/studio-reference-loupe.spec.ts",
+          "e2e/studio-color-layer-pair-output.spec.ts",
+          "e2e/studio-image-layer-output.spec.ts",
+          "e2e/studio-eyedropper-sampling.spec.ts",
+          "e2e/production-cover-planning.spec.ts",
+          "e2e/studio-openpose-reference.spec.ts",
+          "e2e/studio-clean-pen-image.spec.ts",
+          "e2e/studio-mapped-humanoid-import.spec.ts",
+          "--list"
+        ],
+        "exitCode": 0,
+        "seconds": 3.59,
+        "listedFiles": 15,
+        "listedCases": 42,
+        "browserExecution": false,
+        "result": {
+          "path": "/tmp/toonstudio-42-ui-list-result.json",
+          "sha256": "adf55b067f0686695c72564aab16abef02bf3e3ef139342076e4dacc8f818de4",
+          "bytes": 2252,
+          "verification": "문서 작성자가 통합 담당자의 기존 실행 결과를 읽음; Playwright를 실행하지 않음"
+        }
+      }
+    },
+    "releaseState": {
+      "localMainSourceIntegration": "resolved-in-worktree",
+      "localMergeCommit": "pending",
+      "latestIntegrationPublication": "pending",
+      "fullWebApiType": "pending",
+      "fullPrePushHarness": "pending",
+      "build": "pending",
+      "bundle": "pending",
+      "requiredReusableBrowserCi": "applied-and-contract-tested-pending-published-run",
+      "actualBrowser": "pending",
+      "requiredCi": "pending",
+      "pullRequestMerge": "pending",
+      "deployment": "pending"
+    },
+    "limits": [
+      "926은 eager 수정 전 103파일, 53은 수정 후 4파일 실행이다. 서로 더해 979개 고유 통과 또는 최종 전체 통과라고 표현하지 않는다.",
+      "현재 체크포인트는 미커밋 병합 index tree의 실제 검증을 기록한다. 부모 7e 또는 이후 발행될 commit에 검사 범위를 자동 귀속하지 않는다.",
+      "b6의 전체 Web 35,253/API 3/build/bundle/push와 과거 UI 22는 각각의 과거 SHA에 귀속되며 기존 원장 값을 변경하지 않는다.",
+      "42는 소스 선언 대조와 canonical Playwright --list에서 확인한 사례 수다. 브라우저 실행·성공·원격 CI 증거는 실제 결과를 확인한 뒤 갱신한다.",
+      "문서 후보 작성자는 보고서 읽기·후보 저장만 수행했으며 제품 수정, 테스트, 타입, 하네스, 브라우저를 실행하지 않았다."
+    ],
+    "requiredUiWiring": {
+      "state": "applied-and-contract-tested-not-published",
+      "sameCallerSha": true,
+      "dependencyChain": [
+        "typecheck",
+        "assisted-ui",
+        "core",
+        "verify"
+      ],
+      "fullTypeOwner": "기존 ci.yml/typecheck; browser-only callee는 전체 타입 성공을 주장하지 않음",
+      "existingEightLanesPreserved": true,
+      "a11yTimeoutMinutesUnchanged": 35,
+      "browserStepTimeoutMinutes": 90,
+      "newReusableJobTimeoutMinutes": 110,
+      "nodeContracts": {
+        "files": 5,
+        "passed": 69,
+        "failed": 0,
+        "seconds": 4.48
+      },
+      "vitestContract": {
+        "files": 1,
+        "passed": 56,
+        "failed": 0,
+        "seconds": 6.64
+      },
+      "sourceStable": true,
+      "result": {
+        "path": "/tmp/toonstudio-required-ci-validation.json",
+        "sha256": "cb27691490059b9b7826d3a6cd4393b2ff39e6f07e17df8f3a87f591aaeb979e"
+      },
+      "initialAttempt": {
+        "path": "/tmp/toonstudio-required-ci-contracts-result.json",
+        "status": "68-pass-2-environment-harness-errors",
+        "causes": [
+          "sparse worktree에 Git 추적 Linux PNG 2개가 물리적으로 없음",
+          "Vitest 전용 파일을 Node test runner로 호출함"
+        ],
+        "resolution": "공개 HEAD와 index의 동일 blob을 복원하고 해당 파일을 원래 Vitest로 실행. 제품·assertion 변경 없음."
+      },
+      "actualBrowserCompletedCases": 0,
+      "githubCiExecuted": false
+    }
   }
 }

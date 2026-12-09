@@ -428,6 +428,7 @@ export function StudioInspectorDrawingSection({
                   strokeWidth={strokeWidth}
                   opacity={brushOpacity}
                   recentSizes={recentBrushSizes}
+                  color={color}
                   onSizeChange={setStrokeWidth}
                   onSizeInteractionEnd={rememberRecentBrushSize}
                   onPresetCommit={commitBrushSizePreset}

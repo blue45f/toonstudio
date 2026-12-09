@@ -25,7 +25,7 @@ export function StudioCharacterCanonDirectorSection({
   /** 현재 선택된 컷 수 — 버튼 문구와 비활성화에 쓴다. */
   readonly selectedPanelCount: number;
   /** 선택된 캐릭터 시트들을 부모(디렉터 패널)가 선택 컷들에 주입한다. */
-  readonly onApplyCanon: (sheets: readonly CharacterCanonSheet[]) => void;
+  readonly onApplyCanon: (sheets: readonly CharacterCanonSheet[]) => boolean | void;
   readonly disabled?: boolean;
 }) {
   const bt = useBilingual("canon.director");
@@ -44,7 +44,7 @@ export function StudioCharacterCanonDirectorSection({
   const apply = () => {
     const sheets = canon.sheets.filter((sheet) => selectedIds.includes(sheet.id));
     if (sheets.length === 0 || selectedPanelCount === 0 || disabled) return;
-    onApplyCanon(sheets);
+    if (onApplyCanon(sheets) === false) { setNotice(null); return; }
     setNotice(
       formatI18nTemplate(
         bt("{v0}개 캐릭터를 {v1}개 컷의 프롬프트에 반영했어요.", "Applied {v0} character(s) to {v1} panel prompt(s)."),

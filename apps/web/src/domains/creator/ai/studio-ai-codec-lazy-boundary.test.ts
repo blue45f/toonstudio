@@ -17,6 +17,12 @@ function functionSource(startToken: string, endToken: string): string {
 }
 
 describe("Studio AI on-demand codec boundary", () => {
+  it("compose 원고 계획도 장면 코덱의 동적 경계를 유지한다", () => {
+    const planning = readFileSync(new URL("./studio-comic-draft-planning.ts", import.meta.url), "utf8");
+    expect(planning).not.toMatch(/import\s*\{[^}]*\}\s*from\s*["']\.\.\/studio-scenario-scenes["']/u);
+    expect(planning).toContain('import("../studio-scenario-scenes")');
+    expect(planning.indexOf('if (script.kind === "structured")')).toBeLessThan(planning.indexOf("await loadOptionalStudioAiCodec"));
+  });
   it("keeps scenario planning validation ahead of its optional prompt codec", () => {
     const generateScenario = functionSource(
       "export async function generateScenarioScenes",

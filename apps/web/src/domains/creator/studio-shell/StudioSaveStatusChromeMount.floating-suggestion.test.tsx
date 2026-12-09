@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, isInaccessible, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { StudioSaveStatusChromeMount } from "../StudioSaveStatusChromeMount";
@@ -64,12 +64,24 @@ describe("StudioSaveStatusChromeMount: 게시 제안 카드는 메뉴바 흐름 
     expect(anchor!.classList.contains("top-full")).toBe(true);
     expect(anchor!.classList.contains("pointer-events-none")).toBe(true);
 
-    const mount = slot.querySelector('[data-studio-save-status-chrome-mount="true"]');
+    const mount = slot.querySelector<HTMLElement>('[data-studio-save-status-chrome-mount="true"]');
     expect(mount).not.toBeNull();
-    // 상단 크롬 슬롯 안에서 "이 기기에 저장됨" 시각 문구가 중복 노출되지 않고 알약 버튼 하나로 표시된다.
-    const matches = (mount?.textContent ?? "").match(/이 기기에 저장됨/gu) ?? [];
-    expect(matches).toHaveLength(1);
-    expect(mount?.querySelector('[role="status"]')).not.toBeNull();
+    if (!mount) throw new Error("저장 상태 크롬이 마운트되어야 해요.");
+    // 시각 문구와 버튼의 접근성 이름·저장 전환 안내를 각각 검증한다.
+    const visibleLabels = within(mount).getAllByText(/이 기기에 저장됨/u)
+      .filter((element) => !element.closest(".sr-only"));
+    expect(visibleLabels).toHaveLength(1);
+    for (const label of visibleLabels) expect(isInaccessible(label)).toBe(false);
+    const pills = within(mount).getAllByRole("button", { name: /저장 상태 열기: 이 기기에 저장됨/u });
+    expect(pills).toHaveLength(1);
+    for (const pill of pills) expect(isInaccessible(pill)).toBe(false);
+    expect(within(mount).getByText("저장 상태 열기: 이 기기에 저장됨").classList.contains("sr-only")).toBe(true);
+    const liveRegions = within(mount).getAllByRole("status");
+    expect(liveRegions).toHaveLength(1);
+    for (const liveRegion of liveRegions) {
+      expect(liveRegion.getAttribute("aria-live")).toBe("polite");
+      expect(liveRegion.classList.contains("sr-only")).toBe(true);
+    }
   });
 
   it("첫 저장 전에는 카드가 없고, 저장 신호가 오면 나타난다", async () => {

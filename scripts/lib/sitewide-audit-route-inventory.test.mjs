@@ -119,6 +119,69 @@ test("학습 상세는 실제 콘텐츠 ID로 펼치고 JSX 경로와 pathname �
   assert.equal(inventory.entries.find((entry) => entry.path === "/learn/lessons/first-lesson").sources.length, 2);
 });
 
+test("학습·경로 배열의 로컬 상수와 별칭 import spread를 따라 실제 선언 출처를 보존한다", async () => {
+  const courseFile = `${LEARN}direction/direction-course.ts`;
+  const inventory = await collectAuditRouteInventory("/unused", fixture({
+    [`${LEARN}learning-content.ts`]: `
+      import { DIRECTION_LESSONS as directionLessons } from "./direction/direction-course";
+      const localLessons = Object.freeze([{ id: "first-lesson" }]);
+      export const LESSONS = [...localLessons, ...directionLessons] as const;
+      throw new Error("학습 콘텐츠 모듈은 실행하면 안 됩니다");
+    `,
+    [courseFile]: `
+      const foundation = [{ id: "direction-reading", sections: [{ id: "not-a-lesson" }] }];
+      export const DIRECTION_LESSONS = [...foundation, { id: "direction-shots" }] satisfies readonly Lesson[];
+      export const DIRECTION_PATHS = [{ id: "direction-starter" }];
+      throw new Error("참조한 수업 모듈도 실행하면 안 됩니다");
+    `,
+    [`${LEARN}learning-paths.ts`]: `
+      import { DIRECTION_PATHS as directionPaths } from "./direction/direction-course";
+      export const LEARNING_PATHS = [{ id: "starter" }, ...directionPaths];
+    `,
+  }));
+  for (const [id, source, symbol] of [
+    ["first-lesson", `${LEARN}learning-content.ts`, "localLessons"],
+    ["direction-reading", courseFile, "foundation"],
+    ["direction-shots", courseFile, "DIRECTION_LESSONS"],
+  ]) {
+    const entry = inventory.entries.find((item) => item.path === `/learn/lessons/${id}`);
+    assert.ok(entry, id);
+    const declaration = entry.sources.find((item) => item.kind === "learning-content-id");
+    assert.equal(declaration.source, source);
+    assert.equal(declaration.symbol, symbol);
+    assert.ok(declaration.line > 0);
+    assert.equal(entry.sources.filter((item) => item.kind === "learning-route").length, 1);
+  }
+  const directionPath = inventory.entries.find((item) => item.path === "/learn/paths/direction-starter");
+  assert.equal(directionPath.sources[0].source, courseFile);
+  assert.equal(directionPath.sources[0].symbol, "DIRECTION_PATHS");
+  assert.ok(!inventory.routes.includes("/learn/lessons/not-a-lesson"));
+  assert.ok(!inventory.routes.includes("/learn/lessons/visual-audit"));
+  assert.ok(inventory.sources.includes(courseFile));
+  assert.equal(new Set(inventory.sources).size, inventory.sources.length);
+});
+
+test("학습 spread의 알 수 없는 값·가변 배열·함수 실행·순환·외부 import를 거부한다", async () => {
+  for (const declaration of [
+    'export const LESSONS = [...missing];',
+    'let changing = [{ id: "changed" }]; export const LESSONS = [...changing];',
+    'export const LESSONS = [...buildLessons()];',
+    'const computed = buildLessons(); export const LESSONS = [...computed];',
+    'export const LESSONS = [{ id: buildId() }];',
+    'const other = [...LESSONS]; export const LESSONS = [...other];',
+    'import { DIRECTION_LESSONS } from "untrusted-lessons"; export const LESSONS = [...DIRECTION_LESSONS];',
+    'import { DIRECTION_LESSONS } from "../../../../../../../outside"; export const LESSONS = [...DIRECTION_LESSONS];',
+  ]) {
+    await assert.rejects(() => collectAuditRouteInventory("/unused", fixture({
+      [`${LEARN}learning-content.ts`]: declaration,
+    })), /경로 권위와 감사 수집기/u);
+  }
+  await assert.rejects(() => collectAuditRouteInventory("/unused", fixture({
+    [`${LEARN}learning-content.ts`]: 'import { DIRECTION_LESSONS } from "./direction/direction-course"; export const LESSONS = [...DIRECTION_LESSONS];',
+    [`${LEARN}direction/direction-course.ts`]: 'import { LESSONS } from "../learning-content"; export const DIRECTION_LESSONS = [...LESSONS];',
+  })), /순환 참조/u);
+});
+
 test("해석할 수 없는 path·누락된 spread·순환 배열을 조용히 제외하지 않고 실패한다", async () => {
   for (const declaration of [
     'export const appRoutes = [{ id: "dynamic", path: buildRoute(), element: null }];',

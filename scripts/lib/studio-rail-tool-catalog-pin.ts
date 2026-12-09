@@ -18,7 +18,7 @@ export async function studioRailToolDiagnosticError(page: Page, id: string, erro
           connected: element.isConnected, hidden: element.hidden, display: style.display, visibility: style.visibility,
           x: rect.x, y: rect.y, width: rect.width, height: rect.height,
           pressed: element.getAttribute("aria-pressed"), disabled: element.getAttribute("aria-disabled"),
-          pinPressed: catalogId ? element.parentElement?.querySelector('button[aria-pressed]')?.getAttribute("aria-pressed") ?? null : null });
+          pinPressed: catalogId ? element.closest('div:has(> button[aria-pressed])')?.querySelector(':scope > button[aria-pressed]')?.getAttribute("aria-pressed") ?? null : null });
         if (states.length >= 80) break;
       }
       return { toolId, states };
@@ -35,9 +35,10 @@ export async function pinStudioRailToolInCatalog(catalog: Locator, id: string, e
     await catalog.getByRole("searchbox", { name: "전체 도구 검색", exact: true }).fill(id);
     const entry = catalog.locator(`button[data-studio-catalog-tool-id="${id}"]`);
     if (entryTimeoutMs !== undefined) await entry.waitFor({ state: "visible", timeout: entryTimeoutMs });
-    const row = entry.locator(".."), pin = row.locator("button[aria-pressed]");
+    // 설명 래퍼 유무와 관계없이 핀을 직접 가진 가장 가까운 행을 찾는다.
+    const row = entry.locator("xpath=ancestor::div[button[@aria-pressed]][1]"), pin = row.locator(":scope > button[aria-pressed]");
     if (await pin.getAttribute("aria-pressed") !== "true") await pin.click();
-    await row.locator('button[aria-pressed="true"]').waitFor({ state: "visible", timeout: entryTimeoutMs ?? 10_000 });
+    await row.locator(':scope > button[aria-pressed="true"]').waitFor({ state: "visible", timeout: entryTimeoutMs ?? 10_000 });
   } catch (error) { throw await studioRailToolDiagnosticError(catalog.page(), id, error); }
 }
 

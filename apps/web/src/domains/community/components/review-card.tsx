@@ -2,6 +2,8 @@ import { EyeOff, Heart } from "lucide-react";
 import { useState } from "react";
 
 import { ReviewReplies } from "./review-replies";
+import { MemberBlockButton } from "./member-block-button";
+import { useCommunityAuthorHidden } from "../use-community-visibility";
 
 import type { SeedReview, Title } from "@/shared/lib/types";
 
@@ -44,6 +46,7 @@ export function ReviewCard({
   const liked = useApp((s) => s.likedReviews[review.id]);
   const toggleLike = useApp((s) => s.toggleLikeReview);
   const t = useT();
+  const authorHidden = useCommunityAuthorHidden(review.userId);
   const likeCount = review.likes + (hydrated && liked ? 1 : 0);
   const hideText = review.spoiler && !revealed;
   const profileHref = review.userId ? `/u/${review.userId}` : null;
@@ -57,6 +60,7 @@ export function ReviewCard({
     </span>
   );
 
+  if (authorHidden) return null;
   return (
     <article
       className={cn(
@@ -156,6 +160,7 @@ export function ReviewCard({
         </button>
       </footer>
 
+      <MemberBlockButton userId={review.userId} name={review.author} />
       {enableReplies ? <ReviewReplies reviewId={review.id} /> : null}
     </article>
   );

@@ -12,6 +12,7 @@ export const STUDIO_ROUTE_IDS = [
   "generate",
   "ai-settings",
   "ai-lab",
+  "story-tools",
   "ai-runtime",
   "character-convert",
   "ecosystem",
@@ -102,6 +103,7 @@ export const STUDIO_ROUTE_REGISTRY: readonly StudioRouteRegistration[] = Object.
   route("generate", "/studio/generate", "studio", "none", "생성형 제작", "Generative creation"),
   route("ai-settings", "/studio/ai-settings", "studio", "none", "AI 설정", "AI settings"),
   route("ai-lab", "/studio/ai-lab", "studio", "none", "외부 AI Runtime", "External AI runtime"),
+  route("story-tools", "/studio/story-tools", "studio", "none", "집필 도구", "Writing tools"),
   route("ai-runtime", "/studio/ai-runtime", "studio", "none", "AI Runtime 이전 경로", "AI runtime legacy route"),
   route("character-convert", "/studio/character-convert", "studio", "none", "캐릭터 변환", "Character conversion"),
   route("ecosystem", "/studio/ecosystem", "studio", "none", "제작 생태계", "Creator ecosystem"),
@@ -146,6 +148,7 @@ const ROUTE_BY_ID = new Map(STUDIO_ROUTE_REGISTRY.map((registration) => [registr
 export const STUDIO_DISCOVERY_ROUTE_IDS = Object.freeze([
   "generate",
   "ai-lab",
+  "story-tools",
   "ai-runtime",
   "character-convert",
   "ecosystem",

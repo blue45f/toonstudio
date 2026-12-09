@@ -1,7 +1,11 @@
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 
 import { validateAttachmentImages } from "@toonstudio/contracts/image-attach";
 import { escapeLikePattern } from "../modules/community/sql-like";
+import { requireVisibleCommunityPost, requireVisibleCommunityReview } from "../modules/community/community-member-access";
+import { communityMemberVisibilityCondition } from "../modules/community/community-member-visibility";
+import { buildReplyTree, countReplyTree, maskDeletedReply } from "../modules/community/community-reply-tree";
 import {
   communityCafeMembers,
   communityCafes,
@@ -28,6 +32,8 @@ import type {
 import type { SQL } from "drizzle-orm";
 
 import { createSchemaReadinessCheck } from "../modules/health/schema-readiness";
+
+export { maskDeletedReply } from "../modules/community/community-reply-tree";
 
 export interface ValidatedFanPostInput {
   scope: FanCafeScope;
@@ -82,28 +88,6 @@ export const ensureCommunityTables = createSchemaReadinessCheck([
 
 function clampId(value: unknown, max: number) {
   return String(value ?? "").trim().slice(0, max);
-}
-
-function buildReplyTree<T extends { id: string; parentId?: string | null; createdAt: string | number }>(
-  rows: T[]
-): T[] {
-  const nodes = rows.map((row) => ({
-    ...row,
-    children: [] as T[],
-  }));
-  const lookup = new Map<string, T & { children: T[] }>(nodes.map((n) => [n.id, n]));
-  const roots: T[] = [];
-  for (const node of nodes) {
-    if (node.parentId) {
-      const parent = lookup.get(node.parentId);
-      if (parent) {
-        parent.children.push(node);
-        continue;
-      }
-    }
-    roots.push(node);
-  }
-  return roots;
 }
 
 function safeDate(value: Date | number | null | undefined): string {
@@ -218,7 +202,7 @@ export function parseFanPostCursor(value: unknown): FanCafePostCursor | null {
   const idRaw = third ?? second;
   if (!createdAtRaw || !idRaw) return null;
   const createdAt = Number(createdAtRaw);
-  if (!Number.isFinite(createdAt) || !idRaw.trim()) return null;
+  if (!Number.isFinite(new Date(createdAt).getTime()) || !idRaw.trim()) return null;
   if (isOldCursor) return { createdAt, id: idRaw };
   const replyCount = Number(first);
   return {
@@ -273,7 +257,8 @@ function buildTagFilterCondition(tag: string) {
 
 async function getReviewReplyDepth(
   reviewId: string,
-  parentId: string | null
+  parentId: string | null,
+  viewerId: string,
 ): Promise<{ ok: true; depth: number } | { ok: false; reason: "missing" | "cycle" | "exceed" }> {
   if (!parentId) return { ok: true, depth: 0 };
   const seen = new Set<string>();
@@ -286,7 +271,8 @@ async function getReviewReplyDepth(
     const parent = await db
       .select({ id: reviewReplies.id, parentId: reviewReplies.parentId })
       .from(reviewReplies)
-      .where(and(eq(reviewReplies.id, current), eq(reviewReplies.reviewId, reviewId)))
+      .where(and(eq(reviewReplies.id, current), eq(reviewReplies.reviewId, reviewId),
+        depth === 0 ? communityMemberVisibilityCondition(reviewReplies.userId, viewerId) : undefined))
       .limit(1);
     if (parent.length === 0) return { ok: false, reason: "missing" };
     if (seen.has(parent[0].parentId ?? "")) return { ok: false, reason: "cycle" };
@@ -298,7 +284,8 @@ async function getReviewReplyDepth(
 
 async function getFanPostReplyDepth(
   postId: string,
-  parentId: string | null
+  parentId: string | null,
+  viewerId: string,
 ): Promise<{ ok: true; depth: number } | { ok: false; reason: "missing" | "cycle" | "exceed" }> {
   if (!parentId) return { ok: true, depth: 0 };
   const seen = new Set<string>();
@@ -311,7 +298,8 @@ async function getFanPostReplyDepth(
     const parent = await db
       .select({ id: fanPostReplies.id, postId: fanPostReplies.postId, parentId: fanPostReplies.parentId })
       .from(fanPostReplies)
-      .where(and(eq(fanPostReplies.id, current), eq(fanPostReplies.postId, postId)))
+      .where(and(eq(fanPostReplies.id, current), eq(fanPostReplies.postId, postId),
+        depth === 0 ? communityMemberVisibilityCondition(fanPostReplies.userId, viewerId) : undefined))
       .limit(1);
     if (parent.length === 0) return { ok: false, reason: "missing" };
     if (seen.has(parent[0].parentId ?? "")) return { ok: false, reason: "cycle" };
@@ -348,17 +336,9 @@ export function validatePostInput(input: unknown): {
   return { value: { scope, targetId, targetLabel, kind, title, text, tags, images: attachments.images } };
 }
 
-// 소프트 삭제된 답글 표시용 마스킹 — 본문·작성자를 비우고 deleted 플래그만 남긴다(스레드 구조 보존).
-export function maskDeletedReply<T extends { text: string; author: { id?: string; name: string; avatar: string } }>(
-  reply: T,
-  deleted: boolean
-): T & { deleted: boolean } {
-  if (!deleted) return { ...reply, deleted: false };
-  return { ...reply, deleted: true, text: "", author: { name: "삭제됨", avatar: "#5b5751" } };
-}
-
-export async function listReviewReplies(reviewId: string): Promise<ReviewReply[]> {
+export async function listReviewReplies(reviewId: string, viewerId?: string | null): Promise<ReviewReply[]> {
   await ensureCommunityTables();
+  await requireVisibleCommunityReview(reviewId, viewerId);
   const rows = await db
     .select({
       id: reviewReplies.id,
@@ -374,7 +354,7 @@ export async function listReviewReplies(reviewId: string): Promise<ReviewReply[]
     })
     .from(reviewReplies)
     .innerJoin(users, eq(reviewReplies.userId, users.id))
-    .where(eq(reviewReplies.reviewId, reviewId))
+    .where(and(eq(reviewReplies.reviewId, reviewId), communityMemberVisibilityCondition(reviewReplies.userId, viewerId)))
     .orderBy(reviewReplies.createdAt);
 
   const mapped = rows.map((row) =>
@@ -431,9 +411,11 @@ export async function createReviewReply(input: {
   spoiler?: boolean;
 }): Promise<ReviewReply> {
   await ensureCommunityTables();
-  const depthCheck = await getReviewReplyDepth(input.reviewId, input.parentId ?? null);
+  await requireVisibleCommunityReview(input.reviewId, input.userId);
+  const depthCheck = await getReviewReplyDepth(input.reviewId, input.parentId ?? null, input.userId);
   if (!depthCheck.ok) {
-    throw new Error(replyDepthErrorMessage(depthCheck.reason));
+    if (depthCheck.reason === "missing") throw new NotFoundException(replyDepthErrorMessage(depthCheck.reason));
+    throw new BadRequestException(replyDepthErrorMessage(depthCheck.reason));
   }
   const id = crypto.randomUUID();
   await db.insert(reviewReplies).values({
@@ -465,7 +447,8 @@ export async function listFanPosts(
   sort: CommunityPostSort = "recent",
   cursor: string | null = null,
   limit: number = COMMUNITY_PAGE_SIZE,
-  authorId: string | null = null
+  authorId: string | null = null,
+  viewerId: string | null = null,
 ): Promise<FanCafePostList> {
   await ensureCommunityTables();
   if (scope !== "all" && !targetId) {
@@ -475,6 +458,7 @@ export async function listFanPosts(
   const search = String(query ?? "").trim().toLowerCase();
   const normalizedTag = normalizeTagFilter(tag);
   const parsedCursor = parseFanPostCursor(cursor);
+  const cursorTimestamp = parsedCursor ? new Date(parsedCursor.createdAt).toISOString() : null;
   let whereClause: SQL | undefined;
 
   const addWhere = (condition: SQL | undefined) => {
@@ -489,6 +473,7 @@ export async function listFanPosts(
   }
   if (authorId) addWhere(eq(fanPosts.userId, authorId));
   addWhere(eq(fanPosts.hidden, false)); // 비노출 처리 글은 공개 목록에서 제외
+  addWhere(communityMemberVisibilityCondition(fanPosts.userId, viewerId));
 
   if (kind) addWhere(eq(fanPosts.kind, kind));
 
@@ -508,8 +493,8 @@ export async function listFanPosts(
   if (parsedCursor && (sort === "recent" || parsedCursor.replyCount === undefined)) {
     addWhere(
       or(
-        sql`${fanPosts.createdAt} < ${parsedCursor.createdAt}`,
-        and(sql`${fanPosts.createdAt} = ${parsedCursor.createdAt}`, sql`${fanPosts.id} < ${parsedCursor.id}`)
+        sql`${fanPosts.createdAt} < ${cursorTimestamp}`,
+        and(sql`${fanPosts.createdAt} = ${cursorTimestamp}`, sql`${fanPosts.id} < ${parsedCursor.id}`)
       )
     );
   }
@@ -540,7 +525,7 @@ export async function listFanPosts(
       })
       .from(fanPosts)
       .innerJoin(users, eq(fanPosts.userId, users.id))
-      .leftJoin(fanPostReplies, eq(fanPosts.id, fanPostReplies.postId))
+      .leftJoin(fanPostReplies, and(eq(fanPosts.id, fanPostReplies.postId), communityMemberVisibilityCondition(fanPostReplies.userId, viewerId)))
       .$dynamic();
 
     if (whereClause) postQuery = postQuery.where(whereClause);
@@ -552,8 +537,8 @@ export async function listFanPosts(
           OR (
             ${replyCountExpr} = ${parsedCursor.replyCount}
             AND (
-              ${fanPosts.createdAt} < ${parsedCursor.createdAt}
-              OR (${fanPosts.createdAt} = ${parsedCursor.createdAt} AND ${fanPosts.id} < ${parsedCursor.id})
+              ${fanPosts.createdAt} < ${cursorTimestamp}
+              OR (${fanPosts.createdAt} = ${cursorTimestamp} AND ${fanPosts.id} < ${parsedCursor.id})
             )
           )
         )`
@@ -633,7 +618,7 @@ export async function listFanPosts(
     ? await db
         .select({ postId: fanPostReplies.postId, count: sql<number>`count(*)`.as("count") })
         .from(fanPostReplies)
-        .where(inArray(fanPostReplies.postId, postIds))
+        .where(and(inArray(fanPostReplies.postId, postIds), communityMemberVisibilityCondition(fanPostReplies.userId, viewerId)))
         .groupBy(fanPostReplies.postId)
     : [];
   const replyCount = new Map(counts.map((row) => [row.postId, Number(row.count)]));
@@ -667,7 +652,8 @@ export async function listCommunityBoards(
   scope: FanCafeScopeFilter,
   query?: string,
   sort: "recent" | "popular" = "popular",
-  limit: number = 30
+  limit: number = 30,
+  viewerId: string | null = null,
 ): Promise<FanCafeBoard[]> {
   await ensureCommunityTables();
   const search = String(query ?? "").trim().toLowerCase();
@@ -680,6 +666,8 @@ export async function listCommunityBoards(
   };
 
   if (scope !== "all") addWhere(eq(fanPosts.scope, scope));
+  addWhere(eq(fanPosts.hidden, false));
+  addWhere(communityMemberVisibilityCondition(fanPosts.userId, viewerId));
 
   if (search) {
     const pattern = `%${escapeLikePattern(search)}%`;
@@ -700,7 +688,7 @@ export async function listCommunityBoards(
       latestPostAt: latestExpr.as("latestPostAt"),
     })
     .from(fanPosts)
-    .leftJoin(fanPostReplies, eq(fanPosts.id, fanPostReplies.postId))
+    .leftJoin(fanPostReplies, and(eq(fanPosts.id, fanPostReplies.postId), communityMemberVisibilityCondition(fanPostReplies.userId, viewerId)))
     .$dynamic();
 
   if (whereClause) boardQuery = boardQuery.where(whereClause);
@@ -765,7 +753,7 @@ export async function getFanPostLikeState(
   const [count] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(fanPostLikes)
-    .where(eq(fanPostLikes.postId, postId));
+    .where(and(eq(fanPostLikes.postId, postId), communityMemberVisibilityCondition(fanPostLikes.userId, viewerId)));
   let viewerLiked = false;
   if (viewerId) {
     const [mine] = await db
@@ -789,7 +777,7 @@ export async function toggleFanPostLike(
   const [post] = await db
     .select({ id: fanPosts.id })
     .from(fanPosts)
-    .where(and(eq(fanPosts.id, postId), eq(fanPosts.hidden, false)))
+    .where(and(eq(fanPosts.id, postId), eq(fanPosts.hidden, false), communityMemberVisibilityCondition(fanPosts.userId, userId)))
     .limit(1);
   if (!post) return null;
 
@@ -871,10 +859,10 @@ export async function getFanPost(
     })
     .from(fanPosts)
     .innerJoin(users, eq(fanPosts.userId, users.id))
-    .where(and(eq(fanPosts.id, postId), eq(fanPosts.hidden, false)))
+    .where(and(eq(fanPosts.id, postId), eq(fanPosts.hidden, false), communityMemberVisibilityCondition(fanPosts.userId, viewerId)))
     .limit(1);
   if (!row) return null;
-  const replies = await listFanPostReplies(postId);
+  const replies = await listFanPostReplies(postId, viewerId);
   const likeState = await getFanPostLikeState(postId, viewerId);
   return {
     id: row.id,
@@ -895,13 +883,6 @@ export async function getFanPost(
   };
 }
 
-function countReplyTree(items: { children?: unknown[] }[]): number {
-  return items.reduce(
-    (count, item) => count + 1 + countReplyTree((item.children ?? []) as { children?: unknown[] }[]),
-    0
-  );
-}
-
 // 팬카페 글 삭제(작성자 또는 관리자). FK ON DELETE CASCADE로 답글도 함께 정리된다.
 export async function deleteFanPost(userId: string, id: string, isAdmin: boolean): Promise<{ deleted: boolean }> {
   await ensureCommunityTables();
@@ -916,8 +897,9 @@ export async function deleteFanPost(userId: string, id: string, isAdmin: boolean
   return { deleted: true };
 }
 
-export async function listFanPostReplies(postId: string): Promise<FanCafeReply[]> {
+export async function listFanPostReplies(postId: string, viewerId?: string | null): Promise<FanCafeReply[]> {
   await ensureCommunityTables();
+  await requireVisibleCommunityPost(postId, viewerId);
   const rows = await db
     .select({
       id: fanPostReplies.id,
@@ -932,7 +914,7 @@ export async function listFanPostReplies(postId: string): Promise<FanCafeReply[]
     })
     .from(fanPostReplies)
     .innerJoin(users, eq(fanPostReplies.userId, users.id))
-    .where(eq(fanPostReplies.postId, postId))
+    .where(and(eq(fanPostReplies.postId, postId), communityMemberVisibilityCondition(fanPostReplies.userId, viewerId)))
     .orderBy(fanPostReplies.createdAt);
 
   const mapped = rows.map((row) =>
@@ -1219,13 +1201,11 @@ export async function createFanPostReply(input: {
   text: string;
 }): Promise<FanCafeReply> {
   await ensureCommunityTables();
-  const [post] = await db.select({ id: fanPosts.id }).from(fanPosts).where(eq(fanPosts.id, input.postId)).limit(1);
-  if (!post) {
-    throw new Error("댓글을 달 게시글을 찾을 수 없어요.");
-  }
-  const depthCheck = await getFanPostReplyDepth(input.postId, input.parentId ?? null);
+  await requireVisibleCommunityPost(input.postId, input.userId);
+  const depthCheck = await getFanPostReplyDepth(input.postId, input.parentId ?? null, input.userId);
   if (!depthCheck.ok) {
-    throw new Error(replyDepthErrorMessage(depthCheck.reason));
+    if (depthCheck.reason === "missing") throw new NotFoundException(replyDepthErrorMessage(depthCheck.reason));
+    throw new BadRequestException(replyDepthErrorMessage(depthCheck.reason));
   }
   const id = crypto.randomUUID();
   await db.insert(fanPostReplies).values({

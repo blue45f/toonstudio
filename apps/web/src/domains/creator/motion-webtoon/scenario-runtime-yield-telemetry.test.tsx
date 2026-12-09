@@ -13,6 +13,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { deviceCompareAndSet, scenarioTestDatabase } from "./__tests__/scenario-device-database";
+import { scenarioDeviceKey } from "./scenario-device-store";
+
 import { LAYERED_TEST_PNG } from "../../../../../../tests/fixtures/layered-stage";
 import {
   clearStagedStudioComfyFaceSheet,
@@ -28,8 +31,10 @@ import {
   evaluateHybridPipelineReadiness,
   inspectScenarioContinuityDiagnostics,
   loadScenarioRuntimeYieldEvents,
+  importLegacyScenarioRuntimeYieldEvents,
   recordScenarioRuntimeYieldEvent,
   serializeScenarioRuntimeYieldCsv,
+  subscribeScenarioRuntimeYield,
 } from "./scenario-runtime-yield-telemetry";
 import { StudioScenarioNodeWorkbench } from "./StudioScenarioNodeWorkbench";
 
@@ -82,8 +87,65 @@ afterEach(() => {
 });
 
 describe("scenario-runtime-yield-telemetry (Lens 02 · 03 · 04 통합 검증)", () => {
-  it("계정·프로젝트별로 수율을 격리 집계하고 UTF-8 BOM CSV에서 원고 대사·수식 인젝션을 원천 차단한다", () => {
-    recordScenarioRuntimeYieldEvent({
+  it("명시 가져오기 뒤 초기화한 기록은 이전 원문에서 다시 살아나지 않는다", async () => {
+    const original = [{ id: "legacy-1", recordedAtIso: "2026-12-09T00:00:00.000Z", kind: "comfy-conti", sceneNumber: 1, targetId: "cut-1", durationMs: 10, adopted: true, failed: false }];
+    const key = "toonstudio:scenario-runtime-yield:v1:author-a:proj-alpha";
+    localStorage.setItem(key, JSON.stringify(original));
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    const remove = vi.spyOn(Storage.prototype, "removeItem");
+    expect(await loadScenarioRuntimeYieldEvents("author-a", "proj-alpha")).toEqual([]);
+    expect(await importLegacyScenarioRuntimeYieldEvents("author-a", "proj-alpha")).toBe(true);
+    expect(await loadScenarioRuntimeYieldEvents("author-a", "proj-alpha")).toEqual(original);
+    await clearScenarioRuntimeYieldEvents("author-a", "proj-alpha");
+    expect(await importLegacyScenarioRuntimeYieldEvents("author-a", "proj-alpha")).toBe(false);
+    expect(await loadScenarioRuntimeYieldEvents("author-a", "proj-alpha")).toEqual([]);
+    expect(await scenarioTestDatabase().kvGet("studio-scenario-runtime-yield", scenarioDeviceKey("author-a", "proj-alpha"))).toBe("[]");
+    expect(localStorage.getItem(key)).toBe(JSON.stringify(original));
+    expect(write).not.toHaveBeenCalled(); expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("동시 기록은 CAS로 합치고 저장 실패는 알림·성공으로 보고하지 않는다", async () => {
+    const base = { actorId: "author-a", projectId: "proj-alpha", kind: "comfy-conti" as const, sceneNumber: 1, adopted: true };
+    await Promise.all(["cut-1", "cut-2", "cut-3"].map((targetId) => recordScenarioRuntimeYieldEvent({ ...base, targetId })));
+    expect(await loadScenarioRuntimeYieldEvents("author-a", "proj-alpha")).toHaveLength(3);
+    const changed = vi.fn();
+    const otherAccount = vi.fn();
+    const stop = subscribeScenarioRuntimeYield("author-a", "proj-alpha", changed);
+    const stopOther = subscribeScenarioRuntimeYield("author-b", "proj-alpha", otherAccount);
+    try {
+      deviceCompareAndSet.mockRejectedValueOnce(new Error("write failed"));
+      await expect(recordScenarioRuntimeYieldEvent({ ...base, targetId: "failed" })).rejects.toThrow();
+      expect(changed).not.toHaveBeenCalled(); expect(otherAccount).not.toHaveBeenCalled();
+      await recordScenarioRuntimeYieldEvent({ ...base, targetId: "saved" });
+      expect(changed).toHaveBeenCalledTimes(1); expect(otherAccount).not.toHaveBeenCalled();
+      expect(await loadScenarioRuntimeYieldEvents("author-a", "proj-alpha")).toHaveLength(4);
+      deviceCompareAndSet.mockRejectedValueOnce(new Error("clear failed"));
+      await expect(clearScenarioRuntimeYieldEvents("author-a", "proj-alpha")).rejects.toThrow();
+      expect(changed).toHaveBeenCalledTimes(1);
+      expect(await loadScenarioRuntimeYieldEvents("author-a", "proj-alpha")).toHaveLength(4);
+    } finally { stop(); stopOther(); }
+  });
+
+  it("손상 기록을 조용히 제거하거나 새 기록으로 덮어쓰지 않고 원문을 보존한다", async () => {
+    const raw = JSON.stringify([{ kind: "unknown", originalText: "손상 원문" }]);
+    const key = scenarioDeviceKey("author-a", "proj-alpha");
+    await scenarioTestDatabase().kvSet("studio-scenario-runtime-yield", key, raw);
+    await expect(loadScenarioRuntimeYieldEvents("author-a", "proj-alpha")).rejects.toThrow(/원문/u);
+    await expect(recordScenarioRuntimeYieldEvent({ actorId: "author-a", projectId: "proj-alpha", kind: "llm-beat", sceneNumber: 1, targetId: "new", adopted: true })).rejects.toThrow(/원문/u);
+    expect(deviceCompareAndSet).not.toHaveBeenCalled();
+    expect(await scenarioTestDatabase().kvGet("studio-scenario-runtime-yield", key)).toBe(raw);
+  });
+
+  it("이전 치환 키의 계정 충돌을 가져오지 않고 새 raw 키는 구분한다", async () => {
+    localStorage.setItem("toonstudio:scenario-runtime-yield:v1:actor_a:proj", "[]");
+    await expect(importLegacyScenarioRuntimeYieldEvents("actor:a", "proj")).rejects.toThrow(/범위/u);
+    await recordScenarioRuntimeYieldEvent({ actorId: "actor:a", projectId: "proj", kind: "llm-beat", sceneNumber: 1, targetId: "one", adopted: true });
+    expect(await loadScenarioRuntimeYieldEvents("actor_a", "proj")).toEqual([]);
+    expect(await loadScenarioRuntimeYieldEvents("actor:a", "proj")).toHaveLength(1);
+  });
+
+  it("계정·프로젝트별로 수율을 격리 집계하고 UTF-8 BOM CSV에서 원고 대사·수식 인젝션을 원천 차단한다", async () => {
+    await recordScenarioRuntimeYieldEvent({
       actorId: "author-a",
       projectId: "proj-alpha",
       kind: "comfy-conti",
@@ -95,7 +157,7 @@ describe("scenario-runtime-yield-telemetry (Lens 02 · 03 · 04 통합 검증)",
       balloonSafeZoneLayout: "top-right-lead",
       recordedAtIso: "2026-12-09T01:00:00.000Z",
     });
-    recordScenarioRuntimeYieldEvent({
+    await recordScenarioRuntimeYieldEvent({
       actorId: "author-a",
       projectId: "proj-alpha",
       kind: "comfy-conti",
@@ -107,7 +169,7 @@ describe("scenario-runtime-yield-telemetry (Lens 02 · 03 · 04 통합 검증)",
       templateId: "sdxl-base",
       recordedAtIso: "2026-12-09T01:02:00.000Z",
     });
-    recordScenarioRuntimeYieldEvent({
+    await recordScenarioRuntimeYieldEvent({
       actorId: "author-a",
       projectId: "proj-alpha",
       kind: "layered-roundtrip",
@@ -118,7 +180,7 @@ describe("scenario-runtime-yield-telemetry (Lens 02 · 03 · 04 통합 검증)",
       roundtripTargetStage: "lineart",
       recordedAtIso: "2026-12-09T01:03:00.000Z",
     });
-    recordScenarioRuntimeYieldEvent({
+    await recordScenarioRuntimeYieldEvent({
       actorId: "author-b",
       projectId: "proj-alpha",
       kind: "comfy-conti",
@@ -129,7 +191,7 @@ describe("scenario-runtime-yield-telemetry (Lens 02 · 03 · 04 통합 검증)",
       templateId: "ipadapter-faceid",
     });
 
-    const eventsA = loadScenarioRuntimeYieldEvents("author-a", "proj-alpha");
+    const eventsA = await loadScenarioRuntimeYieldEvents("author-a", "proj-alpha");
     expect(eventsA).toHaveLength(3);
     const summary = computeScenarioRuntimeYieldSummary(eventsA);
     expect(summary.comfyRuns).toBe(2);
@@ -276,8 +338,9 @@ describe("scenario-runtime-yield-telemetry (Lens 02 · 03 · 04 통합 검증)",
     vi.stubGlobal("fetch", mockFetch);
 
     try {
-      clearScenarioRuntimeYieldEvents("author-telemetry", "deeptoon-demo-ep1");
+      await clearScenarioRuntimeYieldEvents("author-telemetry", "deeptoon-demo-ep1");
       render(<StudioScenarioNodeWorkbench onOpenDraft={vi.fn()} defaultExpanded />);
+      await waitFor(() => expect(screen.getByTestId("runtime-exec-comfyui-btn").matches(":disabled")).toBe(false));
 
       expect(
         screen.getByTestId("hybrid-readiness-step-01").getAttribute("data-ready"),

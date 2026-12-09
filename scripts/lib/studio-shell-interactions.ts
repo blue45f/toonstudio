@@ -115,11 +115,9 @@ export async function runStudioClarityAction(page: Page, actionId: string, timeo
     if (await action.filter({ visible: true }).count() === 0) {
       const category = page.locator(`[data-drawing-task-category="${categoryId}"]`);
       if (await category.filter({ visible: true }).count() === 0) {
-        const collapsedSummary = page.locator(
-          `[data-studio-drawing-task-browser="true"] details:not([open]):has([data-drawing-task-category="${categoryId}"]) > summary`,
-        );
-        if (await collapsedSummary.filter({ visible: true }).count() > 0) {
-          await click(await visibleStudioControl(collapsedSummary, "모든 원고 도구 펼치기", remaining()));
+        const collapsedTools = taskBrowser.locator("details.studio-drawing-all-tools:not([open]) > summary");
+        if (await collapsedTools.filter({ visible: true }).count() > 0) {
+          await click(await visibleStudioControl(collapsedTools, "모든 원고 도구 펼치기", remaining()));
         } else {
           await click(await visibleStudioControl(page.getByRole("button", { name: /^(원고 도구 분류로 돌아가기|Back to draft tool categories)$/u }), "원고 도구 분류 복귀", remaining()));
         }

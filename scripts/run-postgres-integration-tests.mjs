@@ -23,6 +23,10 @@ const CREATOR_MARKETPLACE_DB_VERIFIER =
   "scripts/verify-creator-marketplace-db.mts";
 
 export const POSTGRES_INTEGRATION_SUITES = Object.freeze([
+  "apps/api/src/modules/community/community-member-visibility.integration.test.ts",
+  "apps/api/src/modules/community/community-post-reactions.integration.test.ts",
+  "apps/api/src/modules/me/me-character-canon.integration.test.ts",
+  "apps/api/src/modules/me/me-comic-world.integration.test.ts",
   "apps/api/src/modules/admin-production-changes/admin-production-changes.integration.test.ts",
   "apps/api/src/modules/admin-nestjs-quality/admin-nestjs-quality.integration.test.ts",
   "scripts/production-operations-runtime-acl.integration.test.mjs",
@@ -42,6 +46,7 @@ export const POSTGRES_INTEGRATION_SUITES = Object.freeze([
   "apps/api/src/modules/customer-support/customer-support.repository.integration.test.ts",
   "apps/api/src/modules/health/health-readiness.repository.integration.test.ts",
   "apps/api/src/modules/studio-ai/studio-ai-admission.repository.integration.test.ts",
+  "apps/api/src/modules/studio-ai/studio-ai-visual-bible-publication.integration.test.ts",
   "apps/api/src/modules/studio-ai/studio-layered-stage-job.repository.integration.test.ts",
   "apps/api/src/modules/studio-ai/studio-scenario-project.repository.integration.test.ts",
   "apps/api/src/modules/community-participation/community-participation.repository.integration.test.ts",

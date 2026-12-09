@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import "./__tests__/scenario-device-database";
 import {
   deconstructFreshIdeasThesis,
   ingestFreshIdeasSources,
@@ -18,6 +19,7 @@ import {
   buildScenarioMotionDubbingPack,
   exportScenarioMotionDubbingSrt,
 } from "./scenario-motion-srt-cuesheet-sync";
+import { loadScenarioRuntimeYieldEvents } from "./scenario-runtime-yield-telemetry";
 
 function buildSampleScenarioFromFreshIdeas() {
   const bundle = ingestFreshIdeasSources([
@@ -85,6 +87,7 @@ describe("04 샷 코드별 ComfyUI 라우팅 + 순차 배치 큐 + 모션 .srt �
 
     const abortController = new AbortController();
     const runResult = await runScenarioComfyBatchQueue({
+      actorId: "author-batch-suite",
       graph: liveGraph,
       getLatestGraph: () => liveGraph,
       cutWorkflowRouting: built.cutWorkflowRouting,
@@ -123,6 +126,8 @@ describe("04 샷 코드별 ComfyUI 라우팅 + 순차 배치 큐 + 모션 .srt �
     );
     expect(runResult.nextAppliedImages["scene-2-cut-1"]).toBeUndefined();
     expect(runResult.recordedYieldEvents).toHaveLength(1);
+    expect(runResult.telemetryWarnings).toEqual([]);
+    expect(await loadScenarioRuntimeYieldEvents("author-batch-suite", liveGraph.projectId)).toEqual(runResult.recordedYieldEvents);
   });
 
   it("시나리오 대사와 말풍선 안전영역 좌표를 동기화해 표준 SubRip(.srt)과 화자별 더빙 큐시트를 생성한다", () => {

@@ -10,6 +10,7 @@ export const STUDIO_LOCAL_DATABASE_WORKER_PROTOCOL_VERSION = 1 as const;
 
 export const STUDIO_LOCAL_DATABASE_WORKER_METHODS = Object.freeze([
   "kvGet",
+  "kvCompareAndSet",
   "kvSet",
   "kvDelete",
   "putTournamentWinner",
@@ -60,6 +61,7 @@ export type StudioLocalDatabaseWorkerMethod =
  */
 const METHOD_EFFECT = Object.freeze({
   kvGet: "read",
+  kvCompareAndSet: "mutation",
   kvSet: "mutation",
   kvDelete: "mutation",
   putTournamentWinner: "mutation",

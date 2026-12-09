@@ -11,8 +11,11 @@ import { buildCanonPromptBlock } from "./studio-character-canon-prompt";
 import { StudioCharacterCanonEditor } from "./StudioCharacterCanonEditor";
 import { StudioCharacterCanonGallery } from "./StudioCharacterCanonGallery";
 import { StudioPhotoCharacterWizard } from "./StudioPhotoCharacterWizard";
+import { StudioCharacterCanonSyncStatus } from "./StudioCharacterCanonSyncStatus";
+import { StudioCharacterArchetypeLauncher } from "./StudioCharacterArchetypeLauncher";
+import { createCanonDraftFromWritingGuide } from "./studio-character-archetype";
 import type { useStudioCharacterCanon } from "./useStudioCharacterCanon";
-import type { CharacterCanonSheet } from "./studio-character-canon";
+import type { CanonSheetDraft, CharacterCanonSheet } from "./studio-character-canon";
 
 type CanonApi = ReturnType<typeof useStudioCharacterCanon>;
 
@@ -66,7 +69,15 @@ function SheetCard({
   );
 }
 
-export function StudioCharacterCanonManager({
+export function StudioCharacterCanonManager(props: {
+  readonly canon: CanonApi;
+  readonly locale: string;
+  readonly onClose?: () => void;
+}) {
+  return <CanonManagerContent key={props.canon.ownerKey} {...props} />;
+}
+
+function CanonManagerContent({
   canon,
   locale,
   onClose,
@@ -80,16 +91,19 @@ export function StudioCharacterCanonManager({
   const [editorOpen, setEditorOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [editing, setEditing] = useState<CharacterCanonSheet | null>(null);
+  const [initialDraft, setInitialDraft] = useState<CanonSheetDraft | null>(null);
   const [galleryActiveId, setGalleryActiveId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const openNew = () => {
     setEditing(null);
+    setInitialDraft(null);
     setEditorOpen(true);
   };
   const openEdit = (sheet: CharacterCanonSheet) => {
     setEditing(sheet);
+    setInitialDraft(null);
     setEditorOpen(true);
   };
 
@@ -111,7 +125,7 @@ export function StudioCharacterCanonManager({
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-bold">{bt("캐릭터 캐논", "Character canon")}</h3>
-          <p className="truncate text-xs text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
             {bt(
               "매 패널마다 같은 얼굴·의상으로 그려지도록 캐릭터를 고정해요.",
               "Lock a character so every panel draws the same face and outfit.",
@@ -141,6 +155,9 @@ export function StudioCharacterCanonManager({
           <Plus size={14} aria-hidden />
           {bt("새 캐릭터 등록", "Register character")}
         </button>
+        <StudioCharacterArchetypeLauncher disabled={editorOpen || wizardOpen} onChoose={(guide) => {
+          setEditing(null); setInitialDraft(createCanonDraftFromWritingGuide(guide)); setEditorOpen(true);
+        }} />
         {onClose ? (
           <button type="button" onClick={onClose} aria-label={bt("닫기", "Close")} className="grid size-11 place-items-center rounded-lg border border-line text-fg-3 hover:bg-raised hover:text-fg">
             <X size={16} aria-hidden />
@@ -148,14 +165,7 @@ export function StudioCharacterCanonManager({
         ) : null}
       </div>
 
-      {canon.isGuest ? (
-        <p className="rounded-lg border border-line bg-panel p-2 text-xs leading-relaxed text-fg-3">
-          {bt(
-            "게스트로 쓰는 중이에요. 캐논 시트는 이 브라우저에만 저장돼요. 로그인하면 서버에 보관되고 다른 기기에서도 쓸 수 있어요.",
-            "You're browsing as a guest — canon sheets are stored in this browser only. Sign in to keep them on the server and use them on other devices.",
-          )}
-        </p>
-      ) : null}
+      <StudioCharacterCanonSyncStatus canon={canon} />
 
       <div className="flex gap-1" role="tablist" aria-label={bt("캐논 보기", "Canon views")}>
         {(
@@ -242,11 +252,13 @@ export function StudioCharacterCanonManager({
           <div className="max-h-full w-full max-w-xl overflow-y-auto rounded-2xl border border-line bg-canvas p-4 shadow-2xl">
             <StudioCharacterCanonEditor
               sheet={editing}
+              initialDraft={initialDraft}
               onSubmit={(draft) => {
                 const result = canon.saveSheet(draft, editing?.id ?? null);
                 if (result.ok) {
                   setEditorOpen(false);
                   setEditing(null);
+                  setInitialDraft(null);
                   return [];
                 }
                 return result.errors;
@@ -254,6 +266,7 @@ export function StudioCharacterCanonManager({
               onCancel={() => {
                 setEditorOpen(false);
                 setEditing(null);
+                setInitialDraft(null);
               }}
             />
           </div>

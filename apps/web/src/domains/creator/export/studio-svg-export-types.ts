@@ -87,6 +87,7 @@ export interface SvgTextElLike extends SvgElMeta, SkewFields {
   flowInsideTriangle?: boolean;
   flowEllipseHeight?: number;
   wrapInBox?: boolean;
+  /** 닫힌 도형 안에 글자를 흘릴 때 그 도형의 id. */
   flowShapeId?: string;
   baselineShift?: number;
   dominantBaseline?: "alphabetic" | "central" | "hanging" | "ideographic";

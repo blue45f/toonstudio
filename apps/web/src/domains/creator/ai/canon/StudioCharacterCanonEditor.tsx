@@ -26,6 +26,7 @@ import {
 } from "./studio-character-canon";
 import { toRenderableReferenceImageSrc } from "./reference-image-src";
 import { BUNDLED_CANON_AVATARS } from "./bundled-canon-avatars";
+import { StudioCharacterWritingGuide } from "./StudioCharacterWritingGuide";
 
 const REFERENCE_IMAGE_MAX_BYTES = 350_000;
 const REFERENCE_IMAGE_MAX_EDGE = 512;
@@ -61,26 +62,29 @@ async function fileToCanonDataUrl(
 
 type ReferenceTab = "upload" | "avatar" | "shaper";
 
-export function StudioCharacterCanonEditor({
-  sheet,
-  onSubmit,
-  onCancel,
-  busy,
-}: {
+interface CanonEditorProps {
   readonly sheet?: CharacterCanonSheet | null;
+  readonly initialDraft?: CanonSheetDraft | null;
   /** 검증 오류 목록을 돌려준다 — 비어 있으면 저장이 끝난 것으로 보고 부모가 닫는다. */
   readonly onSubmit: (draft: CanonSheetDraft) => readonly string[];
   readonly onCancel: () => void;
   readonly busy?: boolean;
-}) {
+}
+
+export function StudioCharacterCanonEditor(props: CanonEditorProps) {
+  return <CanonEditorForm key={props.sheet ? `sheet:${props.sheet.id}` : `new:${props.initialDraft?.writingGuide?.sourceId ?? "blank"}`} {...props} />;
+}
+
+function CanonEditorForm({ sheet, initialDraft, onSubmit, onCancel, busy }: CanonEditorProps) {
   const bt = useBilingual("canon.editor");
-  const [name, setName] = useState(sheet?.name ?? "");
-  const [appearance, setAppearance] = useState(sheet?.appearance ?? "");
-  const [outfit, setOutfit] = useState(sheet?.outfit ?? "");
-  const [tagsText, setTagsText] = useState(sheet?.tags.join(", ") ?? "");
-  const [referenceImage, setReferenceImage] = useState<string | null>(sheet?.referenceImage ?? null);
-  const [referenceSource, setReferenceSource] = useState<CanonReferenceSource | null>(sheet?.referenceSource ?? null);
-  const [referenceLabel, setReferenceLabel] = useState<string | null>(sheet?.referenceLabel ?? null);
+  const [original] = useState(() => sheet ?? initialDraft);
+  const [name, setName] = useState(original?.name ?? "");
+  const [appearance, setAppearance] = useState(original?.appearance ?? "");
+  const [outfit, setOutfit] = useState(original?.outfit ?? "");
+  const [tagsText, setTagsText] = useState(original?.tags.join(", ") ?? "");
+  const [referenceImage, setReferenceImage] = useState<string | null>(original?.referenceImage ?? null);
+  const [referenceSource, setReferenceSource] = useState<CanonReferenceSource | null>(original?.referenceSource ?? null);
+  const [referenceLabel, setReferenceLabel] = useState<string | null>(original?.referenceLabel ?? null);
   const [tab, setTab] = useState<ReferenceTab>("upload");
   const [shaperUrl, setShaperUrl] = useState("");
   const [errors, setErrors] = useState<readonly string[]>([]);
@@ -150,6 +154,7 @@ export function StudioCharacterCanonEditor({
       referenceImage,
       referenceSource,
       referenceLabel,
+      ...(original?.writingGuide ? { writingGuide: original.writingGuide } : {}),
     };
     const validation = onSubmit(draft);
     setErrors(validation);
@@ -162,7 +167,8 @@ export function StudioCharacterCanonEditor({
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 [word-break:keep-all]">
+      {original?.writingGuide ? <StudioCharacterWritingGuide guide={original.writingGuide} /> : null}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/25 bg-accent/5 px-3 py-2">
         <span className="text-xs font-semibold text-fg-2">
           {bt(
@@ -175,7 +181,7 @@ export function StudioCharacterCanonEditor({
           data-testid="canon-claude-auto-architect-btn"
           disabled={Boolean(busy) || aiDrafting}
           onClick={() => void handleRunClaudeCanonArchitect()}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-on-accent hover:bg-accent/90 disabled:opacity-60"
+          className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-on-accent hover:bg-accent/90 disabled:opacity-60"
         >
           <Compass size={13} aria-hidden />
           {aiDrafting

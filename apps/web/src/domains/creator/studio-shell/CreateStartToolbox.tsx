@@ -86,10 +86,11 @@ export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, co
         </Link>
       </nav>
       <CreateStartDestinations />
-      <ToolSection title={bt("규격·제작 도구", "Formats & tools")} kind="assets" testId="create-atelier-disclosure">
+      <div className="create-start-tool-pickers">
+      <ToolSection title={bt("규격·제작 도구", "Formats & tools")} kind="create" testId="create-atelier-disclosure">
         <CreateStartGrandAtelierSection storyHref={storyHref} />
       </ToolSection>
-      <ToolSection title={bt("AI 콘티", "AI storyboard")} kind="ai" testId="create-ai-blueprint-disclosure" requested={requestComposer} anchorRequested={composerAnchorRequested}>
+      <ToolSection title={bt("AI 콘티", "AI storyboard")} kind="storyboard-preview" testId="create-ai-blueprint-disclosure" requested={requestComposer} anchorRequested={composerAnchorRequested}>
         <Suspense fallback={<LoadingState variant="skeleton" label={bt("콘티 도구 불러오는 중", "Loading storyboard tools")} />}>
           <AiComposer initialIdea={initialIdea} className="mt-0 border-0 bg-transparent p-0 shadow-none sm:p-0" />
         </Suspense>
@@ -99,6 +100,7 @@ export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, co
           <PersonalStyle locale={locale} />
         </Suspense>
       </ToolSection>
+      </div>
       <CloudCreditHubDisclosure dataTestId="create-cloud-credit-hub" defaultPrompt={initialIdea} className="mt-2" />
       {typeof children === "function" ? children(open) : children}
     </div> : null}

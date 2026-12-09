@@ -4194,9 +4194,9 @@
         "normalHooks": true
       }
     ],
-    "upstreamMainObserved": "7795b6be1406f59a2a00cb79f7d9a392e6cbbcaa",
-    "upstreamMainMerged": false,
-    "remoteHead": "271330f909a607f86dd73951ae423bff5d109a60",
+    "upstreamMainObserved": "a842ae5f5e6c82a4ef299fe4e81cebd2128057ac",
+    "upstreamMainMerged": true,
+    "remoteHead": "47c728e2c2f0110765b19599d89481a59c0db2e6",
     "remoteCore": {
       "runId": 48235199301,
       "productionBuildJobId": 148068453323,
@@ -4227,15 +4227,14 @@
       "https://plotr.studio/for/drama/"
     ],
     "remainingImplementation": [
-      "원본 해상도 다중 채색·실제 PSD/ZIP 및 완료 결과 백업",
-      "별도 선화 추출·클립보드/에셋 선택·첫 AI 완성 컷 후속 참조",
-      "기존 2D 립싱크의 확인된 AI 원본 표시와 출력 출처 JSON"
+      "완료 채색 archive의 기존 개인 클라우드 백업·복원 연결",
+      "복구 Mac 원본 대조의 7개 접점 보정 통합·검증"
     ],
     "pendingVerification": [
       "클라우드 6조건 실제 UI",
       "통합 음악/AI 표시/출력 설정을 포함한 실제 영상 편집·매체와 6조건 UI",
       "AI 립싱크 실제 입력·SQLite/OPFS·편집 인계·6조건 UI",
-      "화풍·채색·4K·출처 실제 브라우저/파일 및 후속 strict 검사",
+      "화풍·채색·2D 립싱크 실제 브라우저/파일 및 후속 strict 검사",
       "최신 main 통합 뒤 정식 전체 게이트와 필수 CI"
     ],
     "paidProviderCalls": 0,
@@ -5118,8 +5117,8 @@
       },
       "productionSourcesSameAcrossSixScreens": true
     },
-    "latestObservedMain": "7795b6be1406f59a2a00cb79f7d9a392e6cbbcaa",
-    "latestObservedMainIntegrated": false,
+    "latestObservedMain": "a842ae5f5e6c82a4ef299fe4e81cebd2128057ac",
+    "latestObservedMainIntegrated": true,
     "oldHeadCoreFinalObservation": {
       "head": "271330f909a607f86dd73951ae423bff5d109a60",
       "runId": 48235199301,
@@ -5532,14 +5531,41 @@
       "realOAuthCalls": 0,
       "sixScreenValidation": "pending",
       "largeOriginalBoundary": {
-        "status": "correction-and-large-fixture-validation-pending",
+        "status": "compatibility-correction-integrated-large-browser-validation-pending",
+        "nativeChromiumRaw308FailureReproduced": false,
+        "nodeFetchRaw308DiffersFromChromium": true,
         "smallMediaDoesNotValidateIntermediate308": true,
-        "officialSource": "https://chromium.googlesource.com/external/github.com/google/google-api-go-client/+/refs/tags/v0.191.0/internal/gensupport/resumable.go"
+        "officialSource": "https://chromium.googlesource.com/external/github.com/google/google-api-go-client/+/refs/tags/v0.191.0/internal/gensupport/resumable.go",
+        "patchSha256": "7fa0a798bf741c1ca19bcdb1232621f73c4872ae0c8bc1de4b810cff1047f08c",
+        "units": {
+          "tests": 19,
+          "passed": 19,
+          "log": "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/vitest-cloud-upload.log",
+          "firstObservedFailureLog": "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/vitest-cloud-upload-first.log"
+        },
+        "strict": {
+          "roots": 87,
+          "sources": 3142,
+          "diagnostics": 0,
+          "log": "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/typecheck-cloud-upload.log"
+        },
+        "lint": {
+          "files": 4,
+          "errors": 0,
+          "warnings": 0,
+          "logs": [
+            "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/lint-cloud-upload.log",
+            "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/lint-cloud-chunks-harness.log"
+          ]
+        },
+        "native308Report": "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/browser-native-308-report.json",
+        "native308Sha256": "c4ee9521465675b6194c479bc7070d58c886094de662a99bebe0b79fb60a7fca",
+        "realOAuthCorsVerified": false
       }
     },
     "latestMainIntegration": {
       "main": "7795b6be1406f59a2a00cb79f7d9a392e6cbbcaa",
-      "mergeCommit": null,
+      "mergeCommit": "13f4ae94f0a5ce38f4617382f35d6acaae1caa5f",
       "conflictsResolved": 6,
       "relatedRegression": {
         "path": "/workspace/scratch/7e770692ad41/remaining-main-integration-validation.log",
@@ -5564,6 +5590,2373 @@
       },
       "restoredCatalogBlob": "8dcf22bbe2c4e751faa7c31c28f1e2b2514ce710",
       "generatedStaticHeadersSynchronized": true
+    },
+    "remoteCheckpoint": {
+      "repository": "blue45f/toonstudio",
+      "branch": "fix/storyboard-production-followup-20261209",
+      "pr": 3409,
+      "remoteHead": "47c728e2c2f0110765b19599d89481a59c0db2e6",
+      "remoteTree": "34d503f15217a78202b4096f8fc680c4742d493d",
+      "localHead": "13f4ae94f0a5ce38f4617382f35d6acaae1caa5f",
+      "treeIdentical": true,
+      "remoteParents": [
+        "271330f909a607f86dd73951ae423bff5d109a60",
+        "7795b6be1406f59a2a00cb79f7d9a392e6cbbcaa"
+      ],
+      "observedPrState": "closed",
+      "observedMerged": true,
+      "mergeCommit": "a842ae5f5e6c82a4ef299fe4e81cebd2128057ac",
+      "mergedAt": "2026-12-09T10:10:26Z",
+      "ciRun": 48278340510,
+      "verifiedAt": "2026-12-09T10:11:14.519Z"
+    },
+    "latestObservedMainContentMatchesLocalCheckpoint": true,
+    "nextCoreObservation": {
+      "head": "47c728e2c2f0110765b19599d89481a59c0db2e6",
+      "runId": 48278340510,
+      "status": "queued-at-observation",
+      "requiredChecksPassed": false
+    },
+    "mainCoreObservation": {
+      "head": "a842ae5f5e6c82a4ef299fe4e81cebd2128057ac",
+      "runId": 48278373760,
+      "status": "pending-at-observation",
+      "requiredChecksPassed": false
+    },
+    "externalMainMerge": {
+      "localMergeCommit": "563abfe8bedb27c7853510981f0dd363ef75d9c7",
+      "main": "a842ae5f5e6c82a4ef299fe4e81cebd2128057ac",
+      "unchangedTree": "34d503f15217a78202b4096f8fc680c4742d493d"
+    },
+    "storyColorInitialIntegration": {
+      "status": "unit-types-lint-pass-browser-pending",
+      "patchSha256": "836d1407f2d86c9528bc769adcadcf5f8aa28b3f8c71f31e64ba6773938270f2",
+      "primaryHeadObserved": "13f4ae94f0a5ce38f4617382f35d6acaae1caa5f",
+      "primaryEdited": true,
+      "externalPaidCalls": 0,
+      "unit": {
+        "command": "NODE_OPTIONS='--max-old-space-size=2048' node node_modules/vitest/vitest.mjs run --config /workspace/scratch/7e770692ad41/story-color-proposal/vitest-color-proposal.mjs --maxWorkers 1 --reporter verbose",
+        "cwd": "/workspace/scratch/7e770692ad41/toonstudio-code",
+        "exitCode": 0,
+        "files": [
+          "apps/web/src/domains/creator/planning/plotr/story-color-source.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-local.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-worker-client.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-files.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-storage.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-manager.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-ai.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/StoryColorInputs.test.tsx",
+          "apps/web/src/domains/creator/fill/studio-underpainting-three-layer-engine.test.ts",
+          "apps/web/src/domains/creator/generative/layered-stage-api.test.ts"
+        ],
+        "suites": 10,
+        "tests": 73,
+        "log": "/workspace/scratch/7e770692ad41/story-color-proposal/vitest-color-frozen.log",
+        "logSha256": "93dbd695a7380cad13e6106250beb85bdb94204b9a9ad7820b63393e62a2f959"
+      },
+      "types": {
+        "command": "NODE_OPTIONS='--max-old-space-size=2048' node /workspace/scratch/7e770692ad41/story-color-proposal/typecheck-color-proposal.mjs",
+        "cwd": "/workspace/scratch/7e770692ad41/toonstudio-code",
+        "exitCode": 0,
+        "typescript": "6.0.3",
+        "roots": 111,
+        "sources": 3171,
+        "diagnostics": 0,
+        "log": "/workspace/scratch/7e770692ad41/story-color-proposal/typecheck-color-frozen.log",
+        "sourceManifest": "typecheck-source-manifest.json",
+        "sameProjectOptions": true,
+        "newDeclarationShims": false,
+        "logSha256": "cd0a746f1363d4e4c3d839627894c34dcd1f98ec1635d867c6a92c6e22c6e20f"
+      },
+      "lint": {
+        "command": "NODE_OPTIONS='--max-old-space-size=2048' node /workspace/scratch/7e770692ad41/story-color-proposal/lint-color-proposal.mjs",
+        "cwd": "/workspace/scratch/7e770692ad41/toonstudio-code",
+        "exitCode": 0,
+        "files": [
+          "apps/web/src/domains/creator/planning/plotr/StoryColorInputs.test.tsx",
+          "apps/web/src/domains/creator/planning/plotr/StoryColorInputs.tsx",
+          "apps/web/src/domains/creator/planning/plotr/StoryColorResults.tsx",
+          "apps/web/src/domains/creator/planning/plotr/StoryColorWorkbench.tsx",
+          "apps/web/src/domains/creator/planning/plotr/story-color-ai.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-ai.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-export.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-files.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-local.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-local.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-manager.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-manager.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-model.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-psd.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-recovery.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-source.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-source.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-storage.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-storage.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-test-fixtures.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-worker-client.test.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-worker-client.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-worker-protocol.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color-worker-runtime.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-color.worker.ts",
+          "apps/web/src/domains/creator/planning/plotr/use-story-color-workspace.ts"
+        ],
+        "errors": 0,
+        "warnings": 0,
+        "log": "/workspace/scratch/7e770692ad41/story-color-proposal/lint-color-final.log",
+        "logSha256": "2e0bbbb57f84577bea73dd6e0a06e21a413dae88e5bd1284d2ac4619d810e0eb"
+      },
+      "browser": {
+        "status": "not-run",
+        "harnessProposal": "/workspace/scratch/7e770692ad41/story-color-browser-proposal/story-color-browser.patch",
+        "nodeSyntaxExitCode": 0,
+        "provider": "explicit mock HTTP; no paid provider calls",
+        "mount": "actual StoryColorWorkbench in fixture, not full Studio route"
+      },
+      "retainedFailedRuns": [
+        "vitest-color-first.log",
+        "typecheck-color-first.log",
+        "lint-color-first.log"
+      ],
+      "limitations": [
+        "미실행: 실제 Worker/SQLite/OffscreenCanvas 브라우저·6조건 화면",
+        "미실행: 실제 공급자 채색 품질·운영/전체 pre-push gate",
+        "후속 구현: 별도 선화 추출, 클립보드/공용 에셋, 첫 AI 완료 이미지 실제 참조 전달, 완료 채색 클라우드 백업·복원"
+      ],
+      "sourceHashes": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorInputs.test.tsx",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "2dbfcc8a66f37690597e02bfb31c5e1097db8a76eb84ad8c73127cbf5aaa9c7c",
+          "bytes": 3192
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorInputs.tsx",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "14ed0238543ea15409ecdf9ce5c28b38dd03abb6b3bd9c080303198715efc3d4",
+          "bytes": 8678
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorResults.tsx",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "0eeac6b8bbc430647c1a92b4f553fd8dbab925d17b1fb5bd19788cf67faf381e",
+          "bytes": 7974
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorWorkbench.tsx",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "a985e325ae0808855494c98c882c3e71adc9224e10870458827963561d62fad7",
+          "bytes": 14672
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-ai.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "2ebbdefe5fe0961d58555c77834ab3d01698ab8de70e9d55a8e060eddecaa80e",
+          "bytes": 4136
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-ai.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "1c9baa7593b4d90647adc64dd22632373e093c4753d6da360cbc64ecdf48ed2d",
+          "bytes": 9977
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-export.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "d2b7f50dfa0d98fdb3c0dad89a99eb4acaecfcdf52f67dee61c8ad6cc297bec3",
+          "bytes": 6573
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-files.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "33e486806144bf883cfe0dfc047c0a0eb47569c034c1a6701c903b288baba6e8",
+          "bytes": 5012
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-local.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "36900ae1af0606a15112e1314252faaaaa9c5cecbb959fdf28398c2451d7cadf",
+          "bytes": 3917
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-local.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "14fe7ad86d677ea834322e283aca20c3743ca89dac03dde356eaa734f2d6a724",
+          "bytes": 4316
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-manager.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "55a833bae4114301393d5e59cbdb417c532318d2744280c11b3bf5535a3cba94",
+          "bytes": 15303
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-manager.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "0d6b29f576fb591a3f6b3b866d1a8340b0c83053d87e7cf74954b0ed80e7ee3b",
+          "bytes": 17623
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-model.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "70b1db707f94cc3ddb2261204ba1b60563afe60de0577897578fcda5b4b3dd35",
+          "bytes": 8875
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-psd.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "f62190a6bc5ecdae72d87491c4f5cd02070d9b4342eb9bab641e445acd1e1d4d",
+          "bytes": 2008
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-recovery.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "8d486b177336b93eb791ca6615faf5c26b4d381fa2d36cb71c1712dae039f247",
+          "bytes": 4067
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-source.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "8bc79e23752fbd509c75a136fa194225252348ca1d6ac4d3ba40d99629c8f64a",
+          "bytes": 4795
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-source.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "80a1edcf8ce7efe764afd70b5148173d0ecba82865c2d03cda0ea23c459ed7cc",
+          "bytes": 6011
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-storage.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "95de6c2d6125016ed8bcc4523437851262d794d7f4d27d4580d215b986fa214f",
+          "bytes": 11013
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-storage.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "21af4641ba46ca2759f8d0af1e1c0a3b242572e4ac2ba51921523d65e286a879",
+          "bytes": 19104
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-test-fixtures.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "f9d254ca71371e533ab5b75532dbe46c8d88720ecd4f17c171654924fc7eab96",
+          "bytes": 8313
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-worker-client.test.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "6f56e84f68af4d8a0dc25efa1b098298008c77011e525e203ccdfa79cac7ea02",
+          "bytes": 3426
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-worker-client.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "30f53139203a82cb510e636f3d26c125069dcf72e9bb33613575d2ee7179f60b",
+          "bytes": 2645
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-worker-protocol.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "dc240d4b3351e94c24ac3c4510cc32badabbc37249b08641e961cc7836a4e0d0",
+          "bytes": 6549
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-worker-runtime.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "3bf9b94c93e596d2c1a0592c2965c6f44ddfe400e4e49ee0eb213beb2d5d888e",
+          "bytes": 12483
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color.worker.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "07f05677cf834930c7e86b75f8387d2158064c803f3d213b7e27ce56c5a4e930",
+          "bytes": 1253
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/use-story-color-workspace.ts",
+          "baseExists": false,
+          "baseSha256": null,
+          "sha256": "5d3c83ee5f7e5e9b515ba3045db34a3d2a57f293c4594a52134b1f498a9a2236",
+          "bytes": 9460
+        }
+      ],
+      "productEntry": [
+        "apps/web/src/domains/creator/planning/plotr/PlotrCutStripAndAssetsPane.tsx",
+        "apps/web/src/domains/creator/planning/plotr/StoryColorControls.tsx",
+        "apps/web/src/domains/creator/planning/plotr/StoryColorWorkbench.tsx"
+      ]
+    },
+    "mediaDisclosureBrowser": {
+      "summaryReport": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/browser-summary.json",
+      "summarySha256": "9ea0d64a41a091e495f55487bb65aad703bcf99da6eb3a32b794b7fcff539b68",
+      "passed": true,
+      "scope": "실제 StoryImageExportControls·GeneratedVideoTimelinePreview·GeneratedVideoOutputPreview+제품 CSS, 실제3840px 파일·영상/PCM·unsigned 출처·SQLite/OPFS 왕복. 전체 Editor/공급자 생성/외부 진위 인증 범위 아님.",
+      "head": "15457b38a72def72546a23a44a486fe0963b9d77",
+      "overlay": null,
+      "paidProviderCalls": 0,
+      "mediaStages": 9,
+      "screenConditions": 6,
+      "uiRegions": 18,
+      "sourceFiles": 33,
+      "sameProductSourcesAcrossSelectedRuns": true,
+      "allOwnedBrowserAndServersClosed": true,
+      "browserErrorCounts": {
+        "errors": 0,
+        "consoleErrors": 0,
+        "httpFailures": 0,
+        "failedRequests": 0,
+        "unexpectedApi": 0,
+        "blockedExternal": 0,
+        "targetCrashes": 0
+      },
+      "minimumMeasuredIncompleteContrast": 15.37792537643877,
+      "reports": [
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-2/media/report.json",
+          "sha256": "ccac8fba01c84db1ae18619d968542d6db0c0dcc51670dbdb9df089feafff23e",
+          "phase": "media",
+          "screen": null,
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "c56aeb36b7ed5f2bd21414fed4c239ceacbb48d203d39ef4115eeaf7df75ade7",
+            "fixtureSha256": "93a0cfcbc3176f53a9904c2069e46745b159f320ea464f598f55d62b5f6b12ad"
+          }
+        },
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-1/375-light/report.json",
+          "sha256": "cbf36220408324063ac6554799e422254b971997c821b05435fbbfeaefbe8ff2",
+          "phase": "screen",
+          "screen": "375-light",
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "a1d7175016dc6229a88020f84c6032d8f508ebc0296ce8fdae950e9b31792311",
+            "fixtureSha256": "6a7db9c10674cf31030ea015b03812ae629e2a9a7c55b50b7bb961c22fcf7a9a"
+          }
+        },
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-2/375-dark/report.json",
+          "sha256": "3b1dd7c1445553c62aff0ec8ac4a7d80d9c601902703ae9ec797a0c4eb53bedf",
+          "phase": "screen",
+          "screen": "375-dark",
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "c56aeb36b7ed5f2bd21414fed4c239ceacbb48d203d39ef4115eeaf7df75ade7",
+            "fixtureSha256": "93a0cfcbc3176f53a9904c2069e46745b159f320ea464f598f55d62b5f6b12ad"
+          }
+        },
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-2/375-contrast/report.json",
+          "sha256": "a1d448f453293aafd13bc58260025a6020ca4746856eeddc5793a0cea8aa814d",
+          "phase": "screen",
+          "screen": "375-contrast",
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "c56aeb36b7ed5f2bd21414fed4c239ceacbb48d203d39ef4115eeaf7df75ade7",
+            "fixtureSha256": "93a0cfcbc3176f53a9904c2069e46745b159f320ea464f598f55d62b5f6b12ad"
+          }
+        },
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-2/1440-light/report.json",
+          "sha256": "15b41e17658513f23b60c93176061f4aba57321e97371bd1ffa0c1d8f526aa93",
+          "phase": "screen",
+          "screen": "1440-light",
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "c56aeb36b7ed5f2bd21414fed4c239ceacbb48d203d39ef4115eeaf7df75ade7",
+            "fixtureSha256": "93a0cfcbc3176f53a9904c2069e46745b159f320ea464f598f55d62b5f6b12ad"
+          }
+        },
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-2/1440-dark/report.json",
+          "sha256": "475c983e74ccb022687b37c96ebc00d093a1e279bcada0a0b742439366122d18",
+          "phase": "screen",
+          "screen": "1440-dark",
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "c56aeb36b7ed5f2bd21414fed4c239ceacbb48d203d39ef4115eeaf7df75ade7",
+            "fixtureSha256": "93a0cfcbc3176f53a9904c2069e46745b159f320ea464f598f55d62b5f6b12ad"
+          }
+        },
+        {
+          "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-2/1440-contrast/report.json",
+          "sha256": "04165d5e2ad88247da2ec4a0ef64852073613a165aac1567be9b44169075e4dc",
+          "phase": "screen",
+          "screen": "1440-contrast",
+          "executedHarness": {
+            "path": "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+            "sha256": "c56aeb36b7ed5f2bd21414fed4c239ceacbb48d203d39ef4115eeaf7df75ade7",
+            "fixtureSha256": "93a0cfcbc3176f53a9904c2069e46745b159f320ea464f598f55d62b5f6b12ad"
+          }
+        }
+      ],
+      "sourceSha256": {
+        "apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx": "0afa8ad03381ecf366c146c073c9c2fdd78930a47401d6af171e48817e8e1f1a",
+        "apps/web/src/domains/creator/generative/GeneratedClipEditor.tsx": "3dfddda984b265ed06c129cf1cf5b73c3f33c8e6c0e9300919d719b1cc6e1405",
+        "apps/web/src/domains/creator/generative/GeneratedVideoOutputPreview.tsx": "c40e88cd90f84e7a227f09b92dc079997bf868003e0bd5dbd2c55678bd4dd5c4",
+        "apps/web/src/domains/creator/generative/GeneratedVideoProviderPanel.tsx": "a58562ec94ca3a4a9c7237d71248bc92e0fdccd88637b1a088d6a23a0bd8a5f3",
+        "apps/web/src/domains/creator/generative/GeneratedVideoTimelinePreview.tsx": "95e62590c2ad900a49feb1273ce4f954143ff1d813914e5523fb67dde28134d1",
+        "apps/web/src/domains/creator/generative/StudioGenerativePage.tsx": "a0f51a9b78329d1299f2089bcd647f527972955a05423fc0b743b79b06167fbb",
+        "apps/web/src/domains/creator/generative/generated-video-audio.ts": "e2f1b5ae1d83b239d78d0869b909f739a9973b395918035f4037ed06d51f654f",
+        "apps/web/src/domains/creator/generative/generated-video-composition.ts": "a77db97acd4e9ec83a6fc41c51af5738feb1baf5f2967d53a1b4a88f8ca5b6f2",
+        "apps/web/src/domains/creator/generative/generated-video-disclosure-composition.test.ts": "c414f35175db3ac9aadf4b2ce9272a1c26e8da4f461b84306b0f344c914d7a63",
+        "apps/web/src/domains/creator/generative/generated-video-disclosure.test.ts": "04400f9fa6f9847813528cf824bdd0f761c7bd1651dbb42893b2e4f3b8afb210",
+        "apps/web/src/domains/creator/generative/generated-video-disclosure.ts": "3e141836291d4cacdb99684f1e245fb30e120a5ff1c15250db0295be781f2b9b",
+        "apps/web/src/domains/creator/generative/generated-video-edit.ts": "c705bffc268f4274e619dadb0a67da3a585582dd19f8d2e4474aa95a9fb69fb9",
+        "apps/web/src/domains/creator/generative/generated-video-export.ts": "9e484025612db2e12febc7408aa019d3c5343ff9a50eaad68419220ff3246103",
+        "apps/web/src/domains/creator/generative/generated-video-project.ts": "1e5a97593a574d75938a731ca570450959fcb3806be18f8791dace7b59fb7853",
+        "apps/web/src/domains/creator/generative/generated-video-provenance-storage.test.ts": "dd390983a62c4fd3ff8f29451c509100d22b837d52ddb22d027c2000a27a9003",
+        "apps/web/src/domains/creator/generative/generated-video-provider-manager.ts": "61b6094df305cbf8ccf9f1b5da0e0c097330935b2cc1c3bbbe6c67fe1f8a1b70",
+        "apps/web/src/domains/creator/planning/plotr/StoryImageExportControls.test.tsx": "0e04667caccea8759099621f9d4756621fe90c86e0d434a054c302d1e52f66ec",
+        "apps/web/src/domains/creator/planning/plotr/StoryImageExportControls.tsx": "6042f29b87e84876a13616203ae9e4f88107a582abfc1810fba3560b84c40665",
+        "apps/web/src/domains/creator/planning/plotr/story-export-raster.ts": "8e5523384bc3498a258858842db01d231037e903f6ec9e7abbefc3574fe41c25",
+        "apps/web/src/domains/creator/planning/plotr/story-image-disclosure.test.ts": "40cac6c33eab43556001399f692681660278ab5840a643d503f5c073dc5a2371",
+        "apps/web/src/domains/creator/planning/plotr/story-image-disclosure.ts": "23ca7cdaa70ffbe0fe5742f8b3259ac5fa8e0c36bbe523dac2c1d0474c4560d8",
+        "apps/web/src/domains/creator/planning/plotr/story-image-export-renderer.ts": "1b2587717e1233ce59f2f12dcb6e073acb4d8735445b162f563b1258c43b70cc",
+        "apps/web/src/domains/creator/planning/plotr/story-image-export.ts": "5c1b6aeb63bf29bcfcffb82a97c06ab9d3991a9331c1a907e3cf26facddfea48",
+        "apps/web/src/domains/creator/planning/plotr/story-image-rendering.test.ts": "18497df7961ae301ddf35e2901776dfb7d4fc967f40c80745295179fabac11e7",
+        "apps/web/src/domains/creator/studio-media-provenance.test.ts": "6ad6a7dc3162dc0cb5dc0e85da49c067074a96b9d7569a0474e636b6d7fe3624",
+        "apps/web/src/domains/creator/studio-media-provenance.ts": "3439c05eb696a17a2c27844fba506e12448c0f40d7611f9793d6f7dd46b371b5",
+        "apps/web/src/domains/creator/generative/generated-video-project-storage.ts": "7d7c73e7e4bbe38b778b1848fce321ae853f1706380c907f4d257ca6d2e46f02",
+        "apps/web/src/domains/creator/generative/generated-video-media.ts": "687cabf6b1e0f7ce8547722a6ffd080497f73ee127e484d433eddc9e1a851334",
+        "apps/web/src/domains/creator/studio-opfs-asset-store.ts": "e4f56549ea3060213d97e164644eb1abf4c94e8fad32f6e5c865fa79dfdc6009",
+        "apps/web/src/app/styles/globals.css": "375b9e896ba82627e6ceee08900d62ea8996738f2f7460e9546823777c01e854",
+        "apps/web/src/app/styles/design-themes.css": "e495daa9664606f4b25c664a3eaed1ee653229365f3b6dc1fdee4869321d1813",
+        "apps/web/src/app/styles/unified-theme-contract.css": "141dece2a28f4374eb514ddf2e01346b3773e9425ef71f20ef34ecae8f3b67b1",
+        "scripts/story-image-export-contrast.mjs": "0e94a5055369784d24363c47b2dff4829a9d5d89a45e91a6c8dd0934ec1c970c"
+      },
+      "retainedPriorAttempt": {
+        "path": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-1/media/report.json",
+        "review": "/workspace/scratch/7e770692ad41/media-disclosure-evidence/attempt-1/review.json",
+        "status": "excluded as overall media proof: unknown-preview sampled zero-size disposed canvas; corrected fixture waits for rendered mode and actual832x480 source pixel. Actual media attempt2 measured valid pixels. Valid375-light screen had a real832x480 known-AI frame and remains included."
+      },
+      "outputBoundary": "3840×2706 PNG/JPEG pass.3840 square ZIP and layered PSD intentionally fail128MiB admission without shrink/download.4K is requested output width/upscale, not new AI detail.",
+      "preparedHarnessFiles": [
+        "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser.mjs",
+        "/workspace/scratch/7e770692ad41/media-disclosure-proposal/media-disclosure-browser-fixture.mjs"
+      ],
+      "rootVisualReview": {
+        "conditions": 6,
+        "regionsSampled": [
+          "story",
+          "timeline",
+          "output"
+        ],
+        "overlapOrClippingObserved": false
+      }
+    },
+    "lipSyncDisclosureIntegration": {
+      "status": "integrated-code-gates-passed-browser-pending",
+      "patchSha256": "c2ae0c61c6543d489906853108f870c83147eeeb2ec8cd93e08ecadbb2542241",
+      "validation": {
+        "tests": {
+          "files": 6,
+          "passed": 44
+        },
+        "strictTypes": {
+          "version": "6.0.3",
+          "roots": 28,
+          "sources": 2703,
+          "diagnostics": 0
+        },
+        "lint": {
+          "files": 12,
+          "errors": 0,
+          "warnings": 0
+        },
+        "logs": {
+          "tests-attempt-3.log": "ea222c08f77d5430f311a460cb449e3315445c83e0d28c77575051abea13318e",
+          "typecheck-attempt-3.log": "2cf7938c2cf0cc1bd474f2767abe2f073b7a8d59db0a4c9031c9cdc59f8ee068",
+          "lint-attempt-2.log": "34753bd42f283859818a4e525f873ef36dcb4f33017c9e492c28dc4f88bcc3a0"
+        }
+      },
+      "retainedAttempts": {
+        "typecheck-attempt-1.log": "새 테스트 초기props 추론1건. 명시형으로 수정. 제품 타입진단없음.",
+        "lint-attempt-1.log": "React Compiler가 optional객체 수동 memo를 거부. wrapper수동memo제거/metadata안정문자열scope로보정.",
+        "tests-attempt-1.log": "44PASS; 타입annotation이전",
+        "tests-attempt-2.log": "44PASS; compiler memo보정이전",
+        "typecheck-attempt-2.log": "0진단; compiler memo보정이전"
+      },
+      "sourceSha256": {
+        "apps/web/src/domains/creator/animation/LipSyncPreview.tsx": "8487f3d1d7fd9d89f443563c9f8759babc4a75b8f4320fa10faf2aec0562a13c",
+        "apps/web/src/domains/creator/animation/StudioAudioLipSyncPanel.tsx": "14df854fa525fa34c77c7ef62e8b3d9824d24e537a99080e06b938895a5db80d",
+        "apps/web/src/domains/creator/animation/lip-sync-disclosure.test.ts": "27110ae91a17b16ec410fe27993d6c53de4a0c2cef55fa456986cfd3fc2a67f3",
+        "apps/web/src/domains/creator/animation/lip-sync-disclosure.ts": "043a2095320f3c08e180143133404f3752394008a6218b7d12df0264626262aa",
+        "apps/web/src/domains/creator/animation/lip-sync-model.ts": "1ca672474a4cb58f22e681047ee38105ff1293033d02d476bb07ad2431223dd2",
+        "apps/web/src/domains/creator/animation/lip-sync-renderer.test.ts": "c7189ba7b6f99a49fb64546db9652fca81c451e82d54bca862353c54be9778dc",
+        "apps/web/src/domains/creator/animation/lip-sync-renderer.ts": "ab1559f27c171b9fd2cd398b72fe9219d61a58f50a133975921f6930dc5caeb2",
+        "apps/web/src/domains/creator/animation/use-lip-sync-editor.test.tsx": "5fd5a57b1e7632da96553c77b17b61c19dfde2d4fd0d1bfe7d6e8ac64e980960",
+        "apps/web/src/domains/creator/animation/use-lip-sync-editor.ts": "74248ce4e464db32f6a7534457d411f41c3c2dacc9c23c5eea27d61166d56d05",
+        "apps/web/src/domains/creator/planning/plotr/StoryLipSyncControls.test.tsx": "915de43f486e5272805e2c6ca53d01f75cac1ed2d05eda5d2367ae45e0252fd1",
+        "apps/web/src/domains/creator/planning/plotr/StoryLipSyncControls.tsx": "968393cc926213c4ac5de88e49f8714c2d498e65339c86a25d9123ab45e69d61",
+        "apps/web/src/domains/creator/planning/plotr/story-lip-sync-source.ts": "dc49797f54cd141de8527dc6e1f33bcdc13e538a0ea72300ee1e4431a70b2aa5"
+      },
+      "browserPending": true
+    },
+    "macOriginalRecovery": {
+      "status": "current-verified-historical-recovery",
+      "baseCommit": "020b76099faaedb31f8acaca4853017f57afc1cf",
+      "fileCount": 80,
+      "totalBytes": 769549,
+      "patchSha256": "6e3fb24e6269b5cdb84798f57a74163049ab4a7f9fa07d9e0511b85b263a1bae",
+      "verification": {
+        "originalSecretlint": "passed-80-files",
+        "originalFilesUnmodified": true,
+        "restoredFileHashesMatched": 80,
+        "isolatedIndexApplyCheck": "passed",
+        "isolatedIndexReconstructionHashesMatched": 80,
+        "fileModeVerification": "not-recorded-original-byte-content-only",
+        "appliedToCurrentProduct": false
+      },
+      "manifest": "docs/engineering/storyboard-original-recovery.json",
+      "functionalAudit": {
+        "status": "completed-read-only-fixes-in-progress",
+        "currentHead": "bf145f0de209715a41346cd36deefa08687793cc",
+        "mappedFiles": 80,
+        "confirmedFixes": 7,
+        "report": "docs/engineering/storyboard-original-comparison.md",
+        "mapping": "docs/engineering/storyboard-original-comparison.json",
+        "mappingSha256": "7f159c9e96180a4d5379946492f75f1a10c41e4d259b986468eb9a20ccbadb4f"
+      }
+    },
+    "storyColorCheckpoint": {
+      "repository": "blue45f/toonstudio",
+      "pr": 3416,
+      "url": "https://github.com/blue45f/toonstudio/pull/3416",
+      "branch": "feat/story-color-production",
+      "remoteHead": "b79dd51ded1e4c7eeec17568cae44c7accab3f2e",
+      "remoteTree": "995f285499496f643b8de9db9eafa5b6d1cbb19a",
+      "localHead": "15457b38a72def72546a23a44a486fe0963b9d77",
+      "treeIdentical": true,
+      "draft": true,
+      "state": "open",
+      "merged": false,
+      "verifiedAt": "2026-12-09T10:24:28.772Z"
+    },
+    "googleLargeNativeBrowser": {
+      "report": "/workspace/scratch/7e770692ad41/personal-cloud-backup-evidence/native-large-google-3/media/report.json",
+      "sha256": "df531669aa21737a03c1c9b9a56d6f9b85e30b97bb0d67ad4643806d77292092",
+      "passed": true,
+      "originalWaveBytes": 8580660,
+      "stages": [
+        {
+          "name": "실제 PNG·분할 공유 WebM·스테레오 WAV·기존 canvas 원고 SQLite/OPFS 준비",
+          "passed": true
+        },
+        {
+          "name": "실제 업로드 뒤 사용자 중단·늦은 응답은 완료 manifest를 게시하지 않음",
+          "passed": true
+        },
+        {
+          "name": "google-drive 실제 HTTP 어댑터·원본 readback·manifest 마지막 게시",
+          "passed": true
+        },
+        {
+          "name": "선택 뒤 원격 version 변경은 새 프로젝트 생성 전 거부",
+          "passed": true
+        },
+        {
+          "name": "원본 SHA 불일치는 현재·새 프로젝트 쓰기 전 거부",
+          "passed": true
+        },
+        {
+          "name": "실제 SQLite repository 단일 쓰기 오류 주입·새 원고 rollback·현재 데이터 보존",
+          "passed": true
+        },
+        {
+          "name": "실제 auth 세대 전환·늦은 응답은 새 프로젝트 쓰기와 성공 표시를 막음",
+          "passed": true
+        },
+        {
+          "name": "google-drive 새 기기 새 프로젝트 복원·실제 원본/편집/자막/음성/출처/원고 동일",
+          "passed": true
+        },
+        {
+          "name": "google-drive 재접속 이후 SQLite/OPFS readback 보존",
+          "passed": true
+        },
+        {
+          "name": "현재 프로젝트 원본·저장 revision 미변경",
+          "passed": true
+        },
+        {
+          "name": "8MiB 초과 실제 WAV 원본·Drive no-308 중간 Range·최종 metadata·원본 SHA 동일",
+          "passed": true
+        },
+        {
+          "name": "8MiB 초과 원본 WAV의 전체 바이트·원본 해시 보존",
+          "passed": true
+        }
+      ],
+      "sourceSha256": {
+        "apps/web/src/domains/creator/save-first/personal-cloud-backup-model.ts": "99cee7d030344f3b532d802f1b36f108c2aa649699209eb25cd0464a6ba4aec7",
+        "apps/web/src/domains/creator/save-first/personal-cloud-backup-remote.ts": "6f70e49259990b316342326ef02a7e964f7a9a3fe1b17f3d86c92e3f1a2d4afc",
+        "apps/web/src/domains/creator/save-first/personal-cloud-backup-transfer.ts": "e1b09fc01c9cba4b9121e31cd844a9b032b811d8bbd162f630c058080afb68ec",
+        "apps/web/src/domains/creator/save-first/studio-production-backup-codec.ts": "6447d36feed25351b4103a98f68cbc19263ebad57835070d67dfb5755a492322",
+        "apps/web/src/domains/creator/save-first/studio-production-backup-device.ts": "444d486b961c76e0c2ce2d1461095af0828b6fbda9f89b86d9bf325499915a66",
+        "apps/web/src/domains/creator/save-first/studio-production-backup-metadata.ts": "43a3b7bce1f09715ccab58785e9aaf4046293ca5b20878817855992e8332e721",
+        "apps/web/src/domains/creator/save-first/use-personal-cloud-backup.ts": "6ffc8332674976f69466dc4bf7622b92b48512a1335387ecb57a500ec1b8047c",
+        "apps/web/src/domains/creator/save-first/StudioPersonalCloudBackupPanel.tsx": "2daf030d9c916cabd32d3e3e8d95fa8dbed76ce10e9b4f8baf14be111f7c427b",
+        "apps/web/src/domains/creator/save-first/personal-cloud-upload.ts": "29d8d2f9385b6dd9e9edcf0e90a2961165bbff5460723800c665cd89eee87a5d",
+        "apps/web/src/domains/creator/save-first/studio-project-package-import.ts": "ba0515c7430b5585efe587590b37da696bd797a5ecdf84aa9c2fd41b2b21ae1c",
+        "apps/web/src/domains/creator/planning/plotr/plotr-device-store.ts": "0ffe5cae0b0af0c5304cc69bed59b7d2f316200591739fa6ac6faef014292a9c",
+        "apps/web/src/domains/creator/generative/generated-video-project-storage.ts": "7d7c73e7e4bbe38b778b1848fce321ae853f1706380c907f4d257ca6d2e46f02",
+        "apps/web/src/domains/creator/generative/generated-video-project.ts": "1e5a97593a574d75938a731ca570450959fcb3806be18f8791dace7b59fb7853",
+        "config/http-response-headers.json": "8e42111641f8db750ae5c627a2407060dcd0cf922db6ef050a90cdf2f3d436c6",
+        "apps/web/src/app/styles/globals.css": "375b9e896ba82627e6ceee08900d62ea8996738f2f7460e9546823777c01e854",
+        "apps/web/src/app/styles/design-themes.css": "e495daa9664606f4b25c664a3eaed1ee653229365f3b6dc1fdee4869321d1813",
+        "apps/web/src/app/styles/unified-theme-contract.css": "141dece2a28f4374eb514ddf2e01346b3773e9425ef71f20ef34ecae8f3b67b1"
+      },
+      "sourceHashesMatchCurrentPrimary": true,
+      "runtime": {
+        "wasm": true,
+        "opfs": true
+      },
+      "executedHarness": {
+        "path": "/workspace/scratch/7e770692ad41/personal-cloud-backup-native-proposal/proposed/scripts/personal-cloud-backup-browser.mjs",
+        "sha256": "a800aa1212205757259f0111ff6f772b6ee14ad9387bd77f7291a64fd040dbed",
+        "fixtureSha256": "f6fd42cb0c0389977ef72da546166a35f0b739ee675662d02e855efbe102c7f6",
+        "providerFixtureSha256": "146ba4f124e899b2a3a0f849c7ecefea502374cb8ede593b37c84ddf6d0640a2",
+        "nativeFixtureSha256": "8fde77ebd279f019e009601b742e8e2ce3fac14ac4d3f1241f5e8aff41e9769c"
+      },
+      "nativeFixture": {
+        "transport": "loopback HTTP CONNECT and TLS",
+        "allowedHosts": [
+          "www.googleapis.com",
+          "openidconnect.googleapis.com",
+          "api.dropboxapi.com",
+          "content.dropboxapi.com",
+          "graph.microsoft.com",
+          "sn3302.up.1drv.com",
+          "fixture.storage.live.com"
+        ],
+        "spkiSha256": "RYWXSEIXa6qcTAcazG/7q7pMFBdTp3EHMVHbcbicjCQ=",
+        "requestByteLimit": 16777216,
+        "writeChunkBytes": 65536,
+        "preflights": [
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "requestedMethod": "POST",
+            "requestedHeaders": "authorization,content-type"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "requestedMethod": "POST",
+            "requestedHeaders": "authorization,content-type,x-upload-content-length,x-upload-content-type"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "requestedMethod": "PUT",
+            "requestedHeaders": "content-range,content-type,x-guploader-no-308"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-5",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-5",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "requestedMethod": "PUT",
+            "requestedHeaders": "content-range,content-type,x-guploader-no-308"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "requestedMethod": "PUT",
+            "requestedHeaders": "content-range,content-type,x-guploader-no-308"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "requestedMethod": "PUT",
+            "requestedHeaders": "content-range,content-type,x-guploader-no-308"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "requestedMethod": "PUT",
+            "requestedHeaders": "content-range,content-type,x-guploader-no-308"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "requestedMethod": "PUT",
+            "requestedHeaders": "content-range,content-type,x-guploader-no-308"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "requestedMethod": "GET",
+            "requestedHeaders": "authorization"
+          }
+        ],
+        "completedReplies": [
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 12
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "POST",
+            "status": 200,
+            "bytes": 17
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 12
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "POST",
+            "status": 200,
+            "bytes": 17
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 12
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "POST",
+            "status": 200,
+            "bytes": 17
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "method": "POST",
+            "status": 200,
+            "bytes": 0
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "method": "PUT",
+            "status": 201,
+            "bytes": 213
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-5",
+            "method": "GET",
+            "status": 200,
+            "bytes": 213
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-5",
+            "method": "GET",
+            "status": 200,
+            "bytes": 213
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-5",
+            "method": "GET",
+            "status": 200,
+            "bytes": 4753
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 109
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 107
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 114
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "method": "POST",
+            "status": 200,
+            "bytes": 0
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "method": "PUT",
+            "status": 201,
+            "bytes": 213
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "method": "GET",
+            "status": 200,
+            "bytes": 213
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "method": "GET",
+            "status": 200,
+            "bytes": 213
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "method": "GET",
+            "status": 200,
+            "bytes": 4753
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "method": "GET",
+            "status": 200,
+            "bytes": 213
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 109
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 107
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 114
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "method": "POST",
+            "status": 200,
+            "bytes": 0
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "method": "PUT",
+            "status": 201,
+            "bytes": 212
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "method": "GET",
+            "status": 200,
+            "bytes": 212
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "method": "GET",
+            "status": 200,
+            "bytes": 212
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "method": "GET",
+            "status": 200,
+            "bytes": 314
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "method": "GET",
+            "status": 200,
+            "bytes": 212
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 109
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 107
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 114
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "method": "POST",
+            "status": 200,
+            "bytes": 0
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "method": "PUT",
+            "status": 201,
+            "bytes": 214
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "method": "GET",
+            "status": 200,
+            "bytes": 214
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "method": "GET",
+            "status": 200,
+            "bytes": 214
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "method": "GET",
+            "status": 200,
+            "bytes": 1083
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "method": "GET",
+            "status": 200,
+            "bytes": 214
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 109
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 107
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 114
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "method": "POST",
+            "status": 200,
+            "bytes": 0
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "method": "PUT",
+            "status": 200,
+            "bytes": 0
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "method": "PUT",
+            "status": 201,
+            "bytes": 217
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "method": "GET",
+            "status": 200,
+            "bytes": 217
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "method": "GET",
+            "status": 200,
+            "bytes": 217
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "method": "GET",
+            "status": 200,
+            "bytes": 8580660
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "method": "GET",
+            "status": 200,
+            "bytes": 217
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 109
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 107
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 114
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "method": "POST",
+            "status": 200,
+            "bytes": 0
+          },
+          {
+            "provider": "google-drive",
+            "path": "/upload/drive/v3/files",
+            "method": "PUT",
+            "status": 201,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 22980
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 288
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 22980
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 288
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 22980
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 22980
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "method": "GET",
+            "status": 200,
+            "bytes": 213
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "method": "GET",
+            "status": 200,
+            "bytes": 4753
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "method": "GET",
+            "status": 200,
+            "bytes": 213
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 22980
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "method": "GET",
+            "status": 200,
+            "bytes": 213
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "method": "GET",
+            "status": 200,
+            "bytes": 4753
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "method": "GET",
+            "status": 200,
+            "bytes": 213
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "method": "GET",
+            "status": 200,
+            "bytes": 212
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "method": "GET",
+            "status": 200,
+            "bytes": 314
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "method": "GET",
+            "status": 200,
+            "bytes": 212
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "method": "GET",
+            "status": 200,
+            "bytes": 214
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "method": "GET",
+            "status": 200,
+            "bytes": 1083
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "method": "GET",
+            "status": 200,
+            "bytes": 214
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "method": "GET",
+            "status": 200,
+            "bytes": 217
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "method": "GET",
+            "status": 200,
+            "bytes": 8580660
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "method": "GET",
+            "status": 200,
+            "bytes": 217
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 22980
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files",
+            "method": "GET",
+            "status": 200,
+            "bytes": 288
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 22980
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 22980
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "method": "GET",
+            "status": 200,
+            "bytes": 213
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "method": "GET",
+            "status": 200,
+            "bytes": 4753
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-7",
+            "method": "GET",
+            "status": 200,
+            "bytes": 213
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "method": "GET",
+            "status": 200,
+            "bytes": 212
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "method": "GET",
+            "status": 200,
+            "bytes": 314
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-9",
+            "method": "GET",
+            "status": 200,
+            "bytes": 212
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "method": "GET",
+            "status": 200,
+            "bytes": 214
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "method": "GET",
+            "status": 200,
+            "bytes": 1083
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-11",
+            "method": "GET",
+            "status": 200,
+            "bytes": 214
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "method": "GET",
+            "status": 200,
+            "bytes": 217
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "method": "GET",
+            "status": 200,
+            "bytes": 8580660
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-13",
+            "method": "GET",
+            "status": 200,
+            "bytes": 217
+          },
+          {
+            "provider": "google-drive",
+            "path": "/drive/v3/files/google-drive-file-15",
+            "method": "GET",
+            "status": 200,
+            "bytes": 251
+          },
+          {
+            "provider": "google-drive",
+            "path": "/v1/userinfo",
+            "method": "GET",
+            "status": 200,
+            "bytes": 37
+          }
+        ],
+        "tlsErrors": [],
+        "externalConnections": 0,
+        "scope": "실제 URL·CSP·fetch·CORS·TLS 스트림을 사용하며, 공급자 응답과 이 공개 SPKI의 인증서만 테스트 대역이다.",
+        "proxy": "http://127.0.0.1:41287",
+        "closed": true
+      },
+      "errorCounts": {
+        "errors": 0,
+        "consoleErrors": 0,
+        "httpFailures": 0,
+        "failedRequests": 0,
+        "cspViolations": 0,
+        "blockedExternal": 0,
+        "targetCrashes": 0
+      },
+      "paidProviderCalls": 0,
+      "realOAuthCalls": 0,
+      "realCloudWrites": 0,
+      "scope": "실제 개인 클라우드 패널·제품 connect-src·원고/영상/오디오/기존 canvas JSON의 SQLite·OPFS 저장과 새 프로젝트 복원. 실제 OAuth, 실제 개인 계정 전송, 자동 동기화 및 전체 앱 라우트는 이 시험 범위가 아님.",
+      "canonicalConnectSrcUnchanged": true,
+      "retainedFailures": [
+        "native-large-google-1: fixture 응답 Content-Length 중복으로 정상 거부",
+        "native-large-google-2: 기능 12단계 통과 후 중간 응답 body.cancel()의 ERR_ABORTED 1건으로 전체 FAIL"
+      ],
+      "ackDrainValidation": {
+        "patch": "/workspace/scratch/7e770692ad41/personal-cloud-backup-ack-drain.patch",
+        "sha256": "0a42c55587ef6274e5f40f600417840584306fc898ea7c16dc526353332c9c87",
+        "files": [
+          {
+            "path": "apps/web/src/domains/creator/save-first/personal-cloud-backup-remote.ts",
+            "beforeSha256": "59d7f5fd5529dfac9f6f0f0addda0312eb0a0e3e9ec32c500970664bd3859e47",
+            "afterSha256": "6f70e49259990b316342326ef02a7e964f7a9a3fe1b17f3d86c92e3f1a2d4afc"
+          },
+          {
+            "path": "apps/web/src/domains/creator/save-first/personal-cloud-backup-remote.test.ts",
+            "beforeSha256": "e26c59c3845fd02cbb33f98ec345f43dbea2c38274eec06c8bbaa35659f4ea45",
+            "afterSha256": "4685d4b1ab63d7cf8922e9a10f20f2eff54857ae9bdd4c2d9f75afe1f693c075"
+          }
+        ],
+        "unitTests": 20,
+        "passed": 20,
+        "strict": {
+          "roots": 87,
+          "sources": 3162,
+          "diagnostics": 0,
+          "log": "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/typecheck-cloud-upload-drain.log"
+        },
+        "lint": {
+          "files": 2,
+          "errors": 0,
+          "warnings": 0,
+          "log": "/workspace/scratch/7e770692ad41/personal-cloud-backup-proposal/lint-cloud-upload-drain.log"
+        },
+        "reason": "Native browser completed 12 functional stages but Response.body.cancel reported one normal intermediate PUT as net::ERR_ABORTED; bounded drain avoids network cancellation."
+      },
+      "nativeHarnessValidation": {
+        "patch": "/workspace/scratch/7e770692ad41/personal-cloud-backup-native-fixture.patch",
+        "sha256": "4cddb35cff98bcd2a05837067f0e28ea4009bac9c21eb780cb255c60aabe7698",
+        "files": [
+          {
+            "path": "scripts/personal-cloud-backup-browser.mjs",
+            "beforeSha256": "6e66bdf2434a5e88f959e5230b2faa396457a41010e2f88e49f749febcfdeb21",
+            "afterSha256": "a800aa1212205757259f0111ff6f772b6ee14ad9387bd77f7291a64fd040dbed"
+          },
+          {
+            "path": "scripts/personal-cloud-backup-native-fixture.mjs",
+            "beforeSha256": null,
+            "afterSha256": "8fde77ebd279f019e009601b742e8e2ce3fac14ac4d3f1241f5e8aff41e9769c"
+          }
+        ],
+        "validation": {
+          "syntax": "2 files passed",
+          "boundedNativeTlsProbe": "1KiB exact request/reply; local-only; server closed",
+          "browser": "12 functional stages passed; strict network gate failed on normal ack body cancellation. Retrying after product drain fix.",
+          "lint": {
+            "files": 2,
+            "errors": 0,
+            "warnings": 0,
+            "log": "/workspace/scratch/7e770692ad41/personal-cloud-backup-native-proposal/lint-native-final.log"
+          }
+        },
+        "productChanges": 0,
+        "tlsScope": "only ephemeral fixture certificate SPKI accepted in isolated test Chromium; no broad ignoreHTTPSErrors",
+        "csp": "canonical connect-src preserved without additions"
+      },
+      "cleanup": {
+        "browserDisconnected": true,
+        "serverStopped": true
+      }
+    },
+    "followupCheckpointAfterMediaRecovery": {
+      "repository": "blue45f/toonstudio",
+      "branch": "feat/story-color-production",
+      "pr": 3416,
+      "remoteHead": "9b694987d8de91c377c2b1bf5698f68fe8fd699a",
+      "remoteTree": "81b5ac509a607ed186acfbabc18bd71222e7727a",
+      "localHead": "bf145f0de209715a41346cd36deefa08687793cc",
+      "treeIdentical": true,
+      "originalRecoveryBlob": "8b39dbc71cb02d043ef517e255a1185a10320454",
+      "observedPrState": "open",
+      "draft": true,
+      "merged": false,
+      "verifiedAt": "2026-12-09T10:48:55.322Z"
+    },
+    "storyColorCompletionIntegration": {
+      "status": "integrated-code-gates-passed-browser-pending",
+      "patchSha256": "ab4d2e011874d8e41edbfd1a0bc5496b3587258e114661af4b3b730687f0ceb6",
+      "validation": {
+        "verificationDate": "2026-12-09",
+        "sourceManifest": "source-manifest.json",
+        "patchSha256": "ab4d2e011874d8e41edbfd1a0bc5496b3587258e114661af4b3b730687f0ceb6",
+        "primaryMutation": false,
+        "paidProviderCalls": 0,
+        "browser": {
+          "executed": false,
+          "fixture": "actual StoryColorWorkbench/Worker/SQLite/OPFS; same-origin provider HTTP explicitly mocked",
+          "nodeSyntaxChecks": {
+            "scripts/story-color-browser.mjs": 0,
+            "scripts/story-color-browser-fixture.mjs": 0
+          },
+          "planned": [
+            "actual source PNG/PSD/ZIP roundtrip",
+            "clipboard actual API and shared SQLite/CAS source hash/rights",
+            "original-size luminance/Sobel line PNG+original ZIP",
+            "actual 3/4 JPEG POST and exact prePOST ledger",
+            "completed archive original/first-reference/layer restore without request authority",
+            "375x812 and 1440x900 light/dark/contrast"
+          ]
+        },
+        "unit": {
+          "command": "NODE_OPTIONS='--max-old-space-size=2048' node node_modules/vitest/vitest.mjs run --config /workspace/scratch/7e770692ad41/story-color-completion-proposal/vitest-color-proposal.mjs --maxWorkers 1 --reporter verbose",
+          "cwd": "/workspace/scratch/7e770692ad41/toonstudio-code",
+          "log": "vitest-completion-final.log",
+          "exitCode": 0,
+          "files": [
+            "apps/web/src/domains/creator/planning/plotr/story-color-archive.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-imports.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-lineart.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-first-reference.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/StoryColorImportControls.test.tsx",
+            "apps/web/src/domains/creator/planning/plotr/story-color-source.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-local.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-worker-client.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-files.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-storage.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-manager.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-ai.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/StoryColorInputs.test.tsx",
+            "apps/web/src/domains/creator/fill/studio-underpainting-three-layer-engine.test.ts",
+            "apps/web/src/domains/creator/generative/layered-stage-api.test.ts"
+          ],
+          "testFiles": 15,
+          "passed": 105,
+          "failed": 0
+        },
+        "typecheck": {
+          "command": "NODE_OPTIONS='--max-old-space-size=2048' node /workspace/scratch/7e770692ad41/story-color-completion-proposal/typecheck-color-proposal.mjs",
+          "cwd": "/workspace/scratch/7e770692ad41/toonstudio-code",
+          "log": "typecheck-completion-final.log",
+          "exitCode": 0,
+          "typescript": "6.0.3",
+          "roots": 110,
+          "programSources": 3177,
+          "diagnostics": 0,
+          "options": "Unchanged actual focused primary tsconfig options; existing 14 declarations; no new shim or suppression",
+          "sourceHashes": "typecheck-source-manifest.json",
+          "changedTsFiles": 25
+        },
+        "lint": {
+          "command": "NODE_OPTIONS='--max-old-space-size=2048' node /workspace/scratch/7e770692ad41/story-color-completion-proposal/lint-color-proposal.mjs",
+          "cwd": "/workspace/scratch/7e770692ad41/toonstudio-code",
+          "log": "lint-completion-final.log",
+          "json": "lint-color-results.json",
+          "exitCode": 0,
+          "files": [
+            "apps/web/src/domains/creator/planning/plotr/StoryColorImportControls.test.tsx",
+            "apps/web/src/domains/creator/planning/plotr/StoryColorImportControls.tsx",
+            "apps/web/src/domains/creator/planning/plotr/StoryColorInputs.tsx",
+            "apps/web/src/domains/creator/planning/plotr/StoryColorLineartControls.tsx",
+            "apps/web/src/domains/creator/planning/plotr/StoryColorResults.tsx",
+            "apps/web/src/domains/creator/planning/plotr/StoryColorWorkbench.tsx",
+            "apps/web/src/domains/creator/planning/plotr/story-color-ai.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-archive-model.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-archive.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-archive.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-control-styles.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-export.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-first-reference.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-imports.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-imports.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-lineart.test.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-lineart.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-manager.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-model.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-source-origin.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-source.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-storage.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-worker-protocol.ts",
+            "apps/web/src/domains/creator/planning/plotr/story-color-worker-runtime.ts",
+            "apps/web/src/domains/creator/planning/plotr/use-story-color-workspace.ts",
+            "scripts/story-color-browser-fixture.mjs",
+            "scripts/story-color-browser.mjs"
+          ],
+          "errors": 0,
+          "warnings": 0
+        },
+        "historicalFailures": [
+          {
+            "log": "typecheck-completion-first.log",
+            "diagnostics": 1,
+            "resolution": "readonly RGB arrays are normalized through the existing strict completed record schema; no cast/options change"
+          },
+          {
+            "log": "lint-completion-first.log",
+            "errors": 2,
+            "resolution": "duplicate source import consolidated"
+          }
+        ],
+        "review": {
+          "agent": "image_generation",
+          "scope": "archive fresh target/exact rollback/auth ABA/request authority exclusion",
+          "additionalP0P1": 0,
+          "readOnly": true
+        },
+        "fullHarness": {
+          "executedByThisTask": false,
+          "owner": "root"
+        },
+        "sessionsRunning": 0
+      },
+      "sourceFiles": [
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorImportControls.test.tsx",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "f1ff949e8292bdabd547d3600031a039ab085594674ddbf390ecb74a737d9cdf",
+          "lines": 40,
+          "typeProgramSha256": "f1ff949e8292bdabd547d3600031a039ab085594674ddbf390ecb74a737d9cdf",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorImportControls.tsx",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "f6a7fb670adb90a7e7be452fb892f0caeb25b090e7403efed216093ffc9e3836",
+          "lines": 28,
+          "typeProgramSha256": "f6a7fb670adb90a7e7be452fb892f0caeb25b090e7403efed216093ffc9e3836",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorInputs.tsx",
+          "kind": "modified",
+          "baseSha256": "14ed0238543ea15409ecdf9ce5c28b38dd03abb6b3bd9c080303198715efc3d4",
+          "sha256": "bd711b942dda1d2eb55001e38b0746381bbb837f1ca0e2320b1c9aff01f32f69",
+          "lines": 56,
+          "typeProgramSha256": "bd711b942dda1d2eb55001e38b0746381bbb837f1ca0e2320b1c9aff01f32f69",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorLineartControls.tsx",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "7e964b3ebb1261193671befd74fbaaf3f65a74510fe738f99a3673e161ade05f",
+          "lines": 14,
+          "typeProgramSha256": "7e964b3ebb1261193671befd74fbaaf3f65a74510fe738f99a3673e161ade05f",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorResults.tsx",
+          "kind": "modified",
+          "baseSha256": "0eeac6b8bbc430647c1a92b4f553fd8dbab925d17b1fb5bd19788cf67faf381e",
+          "sha256": "b6bad157fe9b7a7f9a47804aa7bb435beff34bb866344c62269f9ee41ff04918",
+          "lines": 33,
+          "typeProgramSha256": "b6bad157fe9b7a7f9a47804aa7bb435beff34bb866344c62269f9ee41ff04918",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/StoryColorWorkbench.tsx",
+          "kind": "modified",
+          "baseSha256": "a985e325ae0808855494c98c882c3e71adc9224e10870458827963561d62fad7",
+          "sha256": "fbea1c98e6909f422227e25bd8050e326e3cb601b4b95fee176e43481b98a22f",
+          "lines": 50,
+          "typeProgramSha256": "fbea1c98e6909f422227e25bd8050e326e3cb601b4b95fee176e43481b98a22f",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-ai.ts",
+          "kind": "modified",
+          "baseSha256": "1c9baa7593b4d90647adc64dd22632373e093c4753d6da360cbc64ecdf48ed2d",
+          "sha256": "171b73a620b4e7b8389584a998476bb270f2ffb4d01ad471f1d45fd73c45086e",
+          "lines": 87,
+          "typeProgramSha256": "171b73a620b4e7b8389584a998476bb270f2ffb4d01ad471f1d45fd73c45086e",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-archive-model.ts",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "3622c8b631b200ef22c968077ec6f85d05613016709e958b792a3192afc2e48b",
+          "lines": 56,
+          "typeProgramSha256": "3622c8b631b200ef22c968077ec6f85d05613016709e958b792a3192afc2e48b",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-archive.test.ts",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "af48a936d38c9564411c1677fad3c37e07e688a51c51d60dc897dacc62b33a15",
+          "lines": 137,
+          "typeProgramSha256": "af48a936d38c9564411c1677fad3c37e07e688a51c51d60dc897dacc62b33a15",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-archive.ts",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "3a46179a49bd82b557d5b11cf995ac11e1ea9efb68d283d5fdd0118b22700d06",
+          "lines": 100,
+          "typeProgramSha256": "3a46179a49bd82b557d5b11cf995ac11e1ea9efb68d283d5fdd0118b22700d06",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-control-styles.ts",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "c2dd93a8b242449bf7801f9239898f1fe4f3d33d159b36c0722d43973e228c2e",
+          "lines": 2,
+          "typeProgramSha256": "c2dd93a8b242449bf7801f9239898f1fe4f3d33d159b36c0722d43973e228c2e",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-export.ts",
+          "kind": "modified",
+          "baseSha256": "d2b7f50dfa0d98fdb3c0dad89a99eb4acaecfcdf52f67dee61c8ad6cc297bec3",
+          "sha256": "4bd4ab5515ff43c97de387777b85c7cdad7313b5416ceed3f3970a46758a35ee",
+          "lines": 60,
+          "typeProgramSha256": "4bd4ab5515ff43c97de387777b85c7cdad7313b5416ceed3f3970a46758a35ee",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-first-reference.test.ts",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "6ed87a02b1b51ad6fbce8ee61b7a7b9860ad3f711b13e8a0fdd65b2feb37a85e",
+          "lines": 97,
+          "typeProgramSha256": "6ed87a02b1b51ad6fbce8ee61b7a7b9860ad3f711b13e8a0fdd65b2feb37a85e",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-imports.test.ts",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "6952f02a5132cd4fc1a4fca91bd6c75a777d67a666bad09cc94261d87abaae1b",
+          "lines": 61,
+          "typeProgramSha256": "6952f02a5132cd4fc1a4fca91bd6c75a777d67a666bad09cc94261d87abaae1b",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-imports.ts",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "3e6694dd6b26887c61087332caa04393d43cfde6170d3e1a0b21d32208b5fe46",
+          "lines": 63,
+          "typeProgramSha256": "3e6694dd6b26887c61087332caa04393d43cfde6170d3e1a0b21d32208b5fe46",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-lineart.test.ts",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "c5e0c6f08555d73440f773c68f5cdd7dde6e745436391e8c3f7fa567d5c0e00a",
+          "lines": 38,
+          "typeProgramSha256": "c5e0c6f08555d73440f773c68f5cdd7dde6e745436391e8c3f7fa567d5c0e00a",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-lineart.ts",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "d05987f64d212fc7ca4796a68f15452f8fd3b5f746fddd081aad6f3f0bb72e26",
+          "lines": 32,
+          "typeProgramSha256": "d05987f64d212fc7ca4796a68f15452f8fd3b5f746fddd081aad6f3f0bb72e26",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-manager.ts",
+          "kind": "modified",
+          "baseSha256": "0d6b29f576fb591a3f6b3b866d1a8340b0c83053d87e7cf74954b0ed80e7ee3b",
+          "sha256": "68861750d9e3f1cd7f04e6d41f4411f253a9b5861ddc8c72fadb9c8df2db2a38",
+          "lines": 187,
+          "typeProgramSha256": "68861750d9e3f1cd7f04e6d41f4411f253a9b5861ddc8c72fadb9c8df2db2a38",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-model.ts",
+          "kind": "modified",
+          "baseSha256": "70b1db707f94cc3ddb2261204ba1b60563afe60de0577897578fcda5b4b3dd35",
+          "sha256": "5f9df6eccb84ded1a0ec3bab298bc473be8e352af12430062993c516e0a3c5da",
+          "lines": 74,
+          "typeProgramSha256": "5f9df6eccb84ded1a0ec3bab298bc473be8e352af12430062993c516e0a3c5da",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-source-origin.ts",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "403cf3406bf8eaeea85b531c67e92d754ab3861b440bab89d8dac30721c459e3",
+          "lines": 23,
+          "typeProgramSha256": "403cf3406bf8eaeea85b531c67e92d754ab3861b440bab89d8dac30721c459e3",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-source.ts",
+          "kind": "modified",
+          "baseSha256": "80a1edcf8ce7efe764afd70b5148173d0ecba82865c2d03cda0ea23c459ed7cc",
+          "sha256": "f0a275e0c655d62cbc455794c2dfb78a153891d023cf379a18114b0bee42903b",
+          "lines": 70,
+          "typeProgramSha256": "f0a275e0c655d62cbc455794c2dfb78a153891d023cf379a18114b0bee42903b",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-storage.ts",
+          "kind": "modified",
+          "baseSha256": "21af4641ba46ca2759f8d0af1e1c0a3b242572e4ac2ba51921523d65e286a879",
+          "sha256": "57604df20e9f6e3de1ec6c8ff2c33479dd8bf08d1dfcf09f5c80a3558d938a99",
+          "lines": 223,
+          "typeProgramSha256": "57604df20e9f6e3de1ec6c8ff2c33479dd8bf08d1dfcf09f5c80a3558d938a99",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-worker-protocol.ts",
+          "kind": "modified",
+          "baseSha256": "dc240d4b3351e94c24ac3c4510cc32badabbc37249b08641e961cc7836a4e0d0",
+          "sha256": "e177b7b36293ad3d45bba6fea9a7b5eef8c2a419944c06613d9dabad0e5207f4",
+          "lines": 48,
+          "typeProgramSha256": "e177b7b36293ad3d45bba6fea9a7b5eef8c2a419944c06613d9dabad0e5207f4",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/story-color-worker-runtime.ts",
+          "kind": "modified",
+          "baseSha256": "3bf9b94c93e596d2c1a0592c2965c6f44ddfe400e4e49ee0eb213beb2d5d888e",
+          "sha256": "c204fdcac4753e76114ca8163d2f05609821bdd63948df30619801aae42ce751",
+          "lines": 141,
+          "typeProgramSha256": "c204fdcac4753e76114ca8163d2f05609821bdd63948df30619801aae42ce751",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "apps/web/src/domains/creator/planning/plotr/use-story-color-workspace.ts",
+          "kind": "modified",
+          "baseSha256": "5d3c83ee5f7e5e9b515ba3045db34a3d2a57f293c4594a52134b1f498a9a2236",
+          "sha256": "c2fd56d50c2c9d41517def4e8ece5c20a37996a99fabaadec80401a707a9e1c7",
+          "lines": 100,
+          "typeProgramSha256": "c2fd56d50c2c9d41517def4e8ece5c20a37996a99fabaadec80401a707a9e1c7",
+          "typeProgramMatches": true
+        },
+        {
+          "path": "scripts/story-color-browser-fixture.mjs",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "f63c1d07f8752c7f46cfc4542cd11e7192410eaa54bf78e8dcd3ea30cd78878a",
+          "lines": 89,
+          "typeProgramSha256": null,
+          "typeProgramMatches": null
+        },
+        {
+          "path": "scripts/story-color-browser.mjs",
+          "kind": "new",
+          "baseSha256": null,
+          "sha256": "40486d92b9617cfa4ebe2d7c4fdfda69722c91d4a90734f348800578ca50a389",
+          "lines": 177,
+          "typeProgramSha256": null,
+          "typeProgramMatches": null
+        }
+      ],
+      "archiveCloudConsumer": "next-integration-pending"
     }
+  },
+  "followupPrObservedMerged": {
+    "number": 3409,
+    "head": "47c728e2c2f0110765b19599d89481a59c0db2e6",
+    "mergeCommit": "a842ae5f5e6c82a4ef299fe4e81cebd2128057ac",
+    "mergedAt": "2026-12-09T10:10:26Z",
+    "mergeActionIssuedByThisCheckpoint": false
   }
 }

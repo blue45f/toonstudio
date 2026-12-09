@@ -1,8 +1,11 @@
-import { ArrowRight, ChevronDown, Film, Pause, Play } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Film, ImageOff, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useInRouterContext } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
+
+import { PageMotionStoryboard } from "./PageMotionStoryboard";
+import { pageMotionStoryboardSource } from "./page-motion-storyboard-source";
 
 import "./page-motion-explainer.css";
 
@@ -62,8 +65,8 @@ function readReducedMotionPreference(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function tryPlayVideo(video: HTMLVideoElement | null, onUnsupported?: () => void): void {
-  if (!video || typeof video.play !== "function") return;
+function tryPlayVideo(video: HTMLVideoElement | null, onUnsupported?: () => void, onPaused?: () => void): void {
+  if (!video || typeof video.play !== "function") { onPaused?.(); return; }
   try {
     const result = video.play();
     if (result && typeof result.catch === "function") {
@@ -71,11 +74,13 @@ function tryPlayVideo(video: HTMLVideoElement | null, onUnsupported?: () => void
         const name = cause && typeof cause === "object" && "name" in cause ? String((cause as { name?: unknown }).name) : "";
         if (name === "NotSupportedError" || name === "MediaError") {
           onUnsupported?.();
+        } else {
+          onPaused?.();
         }
       });
     }
   } catch {
-    // JSDOM 또는 자동재생 제한 환경에서는 정적 포스터 상태를 유지한다.
+    onPaused?.();
   }
 }
 
@@ -89,9 +94,9 @@ function tryPauseVideo(video: HTMLVideoElement | null): void {
 }
 
 /**
- * 핵심 허브 페이지 상단용 2열 Calm Atelier 4초 모션 가이드 배너.
+ * 실제 영상·정지 프레임과 단일 단계 선택으로 구성한 안내.
  * - `main.tsx`·`AppShell.tsx`에서 절대 import하지 않고 지연 라우트 페이지에서만 사용한다.
- * - `preload="none"` + 경량 WebP 포스터 + `IntersectionObserver` 뷰포트 지연 재생으로 LCP 회귀 0을 보장한다.
+ * - `preload="none"`과 가시성 확인으로 접힌 화면·숨긴 탭의 재생을 중단한다.
  * - `prefers-reduced-motion: reduce`에서는 자동 재생을 중단하고 선명한 정적 포스터 모드로 동작한다.
  */
 export function PageMotionExplainerBanner({
@@ -120,11 +125,15 @@ export function PageMotionExplainerBanner({
   const hostRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const wasPlayingRef = useRef(false);
+  const requestedTimeRef = useRef(0);
 
   const [expanded, setExpanded] = useState(() => !useCollapsedShell);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [inView, setInView] = useState(false);
   const [videoError, setVideoError] = useState(false);
+  const [failedStoryboard, setFailedStoryboard] = useState<string | null>(null);
+  const [failedPoster, setFailedPoster] = useState<string | null>(null);
+  const [pageVisible, setPageVisible] = useState(() => typeof document === "undefined" || document.visibilityState !== "hidden");
   const [reducedMotion, setReducedMotion] = useState<boolean>(readReducedMotionPreference);
   const [userPlaybackOverride, setUserPlaybackOverride] = useState<"playing" | "paused" | null>(null);
 
@@ -165,8 +174,15 @@ export function PageMotionExplainerBanner({
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const updateVisibility = () => setPageVisible(document.visibilityState !== "hidden");
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => document.removeEventListener("visibilitychange", updateVisibility);
+  }, []);
+
   const shouldPlay =
-    !videoError
+    pageVisible
+    && !videoError
     && expanded
     && (userPlaybackOverride === "playing"
       ? true
@@ -177,13 +193,17 @@ export function PageMotionExplainerBanner({
   const isStaticPosterMode = videoError || (reducedMotion && userPlaybackOverride !== "playing");
 
   useEffect(() => {
+    let currentAttempt = true;
     if (shouldPlay) {
       wasPlayingRef.current = true;
-      tryPlayVideo(videoRef.current, () => setVideoError(true));
+      tryPlayVideo(videoRef.current,
+        () => { if (currentAttempt) setVideoError(true); },
+        () => { if (currentAttempt) setUserPlaybackOverride("paused"); });
     } else if (wasPlayingRef.current) {
       wasPlayingRef.current = false;
       tryPauseVideo(videoRef.current);
     }
+    return () => { currentAttempt = false; };
   }, [shouldPlay]);
 
   const handleTogglePlay = useCallback(() => {
@@ -199,6 +219,7 @@ export function PageMotionExplainerBanner({
       const targetStep = steps[index];
       if (!targetStep) return;
       setActiveStepIndex(index);
+      requestedTimeRef.current = targetStep.previewTimeSec;
       const video = videoRef.current;
       if (video) {
         try {
@@ -215,6 +236,7 @@ export function PageMotionExplainerBanner({
     const video = videoRef.current;
     if (!video || !Number.isFinite(video.currentTime)) return;
     const time = video.currentTime;
+    requestedTimeRef.current = time;
     let matchedIndex = 0;
     for (let index = steps.length - 1; index >= 0; index -= 1) {
       if (time >= steps[index]!.previewTimeSec) {
@@ -226,222 +248,141 @@ export function PageMotionExplainerBanner({
   }, [steps]);
 
   const activeStep = steps[activeStepIndex] ?? steps[0];
-  const resolvedKicker = kicker ?? (ko ? "이 화면에서 할 수 있는 일" : "What you can do here");
+  const storyboardSrc = pageMotionStoryboardSource(videoSrc);
+  const showStoryboard = storyboardSrc !== null && failedStoryboard !== storyboardSrc;
+  const detailId = headingId + "-detail";
+  const summaryId = headingId + "-summary";
   const playToggleAriaLabel = shouldPlay
     ? (ko ? "안내 영상 일시정지" : "Pause guide video")
     : (ko ? "안내 영상 재생" : "Play guide video");
-  const playToggleText = shouldPlay
-    ? (ko ? "일시정지" : "Pause")
-    : (ko ? "재생" : "Play");
   const stateBadgeLabel = videoError
     ? (ko ? "정적 가이드 미리보기" : "Static visual preview")
     : isStaticPosterMode
       ? (ko ? "정지 포스터 모드" : "Static poster mode")
       : shouldPlay
-        ? (ko ? "4초 모션 가이드 재생 중" : "4s guide playing")
-        : (ko ? "모션 가이드 대기 중" : "Motion guide paused");
+        ? (ko ? "안내 영상 재생 중" : "Guide playing")
+        : (ko ? "안내 영상 일시정지" : "Guide paused");
   const isHashHref = cta.href.startsWith("#");
   const ctaClassName = "pme-cta min-h-11";
 
+  const staticPreview = showStoryboard ? (
+    <PageMotionStoryboard src={storyboardSrc} frameIndex={activeStepIndex}
+      label={posterAlt + " · " + activeStep.label}
+      onError={() => setFailedStoryboard(storyboardSrc)} />
+  ) : posterSrc && failedPoster !== posterSrc ? (
+    <img src={posterSrc} alt={posterAlt} width={960} height={540}
+      loading="lazy" decoding="async" className="pme-poster-img"
+      data-testid="pme-static-poster" onError={() => setFailedPoster(posterSrc)} />
+  ) : (
+    <div className="pme-preview-unavailable" role="img" aria-label={posterAlt}>
+      <ImageOff size={32} aria-hidden="true" />
+      <span>{ko ? "미리보기 없음" : "Preview unavailable"}</span>
+    </div>
+  );
+
   const bannerSection = (
-    <section
-      ref={hostRef}
-      id={id}
-      aria-labelledby={headingId}
+    <section ref={hostRef} id={id} aria-labelledby={headingId}
       data-page-motion-explainer="true"
       data-motion-state={videoError ? "fallback-static" : isStaticPosterMode ? "reduced-static" : shouldPlay ? "playing" : "paused"}
       data-spectrum-domain={domain}
-      className={className ? `pme-banner ${className}` : "pme-banner"}
-    >
-      <div className="pme-copy">
-        <div className="pme-kicker-row">
-          <span className="pme-kicker">
-            <span className="pme-kicker-dot" aria-hidden="true" />
-            <span>{resolvedKicker}</span>
-          </span>
-          <span className="pme-duration-tag">
-            <Film size={13} aria-hidden="true" />
-            <span>{ko ? `${durationSeconds}초 요약 가이드` : `${durationSeconds}s visual guide`}</span>
-          </span>
-        </div>
-
-        <h2 id={headingId} className="pme-heading">
-          {heading}
-        </h2>
-        <p className="pme-summary">{summary}</p>
-
-        <div
-          className="pme-step-chips"
-          role="group"
-          aria-label={ko ? "단계별 핵심 기능 미리보기" : "Preview workflow steps"}
-        >
-          {steps.map((step, index) => (
-            <button
-              key={step.id}
-              type="button"
-              className="pme-step-chip min-h-11"
-              aria-pressed={activeStepIndex === index}
-              data-explainer-step={step.id}
-              onClick={() => handleSelectStep(index)}
-            >
-              <span className="pme-step-chip-num">0{index + 1}</span>
-              <span className="pme-step-chip-label">{step.label}</span>
-            </button>
-          ))}
-        </div>
-
-        <p className="pme-step-detail" data-testid="pme-active-step-detail">
-          <strong>0{activeStepIndex + 1} · {activeStep.label}:</strong> {activeStep.detail}
-        </p>
-
-        <div className="pme-actions">
-          {isHashHref || !inRouter ? (
-            <a href={cta.href} className={ctaClassName}>
-              <span>{cta.label}</span>
-              <ArrowRight size={15} aria-hidden="true" />
-            </a>
-          ) : (
-            <Link href={cta.href} className={ctaClassName}>
-              <span>{cta.label}</span>
-              <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          )}
-        </div>
-      </div>
+      className={className && !useCollapsedShell ? "pme-banner " + className : "pme-banner"}>
+      <header className={useCollapsedShell ? "pme-header sr-only" : "pme-header"}>
+        {kicker ? <span className="sr-only">{kicker}</span> : null}
+        <h2 id={headingId} className="pme-heading">{heading}</h2>
+        <span className="pme-duration-tag"><Film size={14} aria-hidden="true" />
+          {ko ? durationSeconds + "초" : durationSeconds + "s"}
+        </span>
+      </header>
 
       <div className="pme-stage">
         <div className="pme-media-frame">
-          {isStaticPosterMode ? (
-            posterSrc ? (
-              <img
-                src={posterSrc}
-                alt={posterAlt}
-                width={960}
-                height={540}
-                loading="lazy"
-                decoding="async"
-                className="pme-poster-img"
-                data-testid="pme-static-poster"
-              />
-            ) : null
-          ) : (
-            <video
-              ref={videoRef}
-              src={videoSrc}
-              poster={posterSrc}
-              muted
-              loop
-              playsInline
-              preload="none"
-              aria-label={posterAlt}
-              className="pme-video"
-              data-testid="pme-guide-video"
+          {isStaticPosterMode ? staticPreview : (
+            <video ref={videoRef} src={videoSrc} poster={posterSrc}
+              muted loop playsInline preload="none" aria-label={posterAlt}
+              className="pme-video" data-testid="pme-guide-video"
               onTimeUpdate={handleTimeUpdate}
-              onError={() => {
-                setVideoError(true);
-                setUserPlaybackOverride("paused");
+              onLoadedMetadata={() => {
+                const video = videoRef.current;
+                if (video && Number.isFinite(requestedTimeRef.current)) {
+                  video.currentTime = requestedTimeRef.current;
+                }
               }}
-            />
+              onError={() => { setVideoError(true); setUserPlaybackOverride("paused"); }} />
           )}
-
           <div className="pme-media-overlay">
-            <span className="pme-state-pill" data-testid="pme-state-pill">
-              {stateBadgeLabel}
-            </span>
+            <span className="pme-example-label">{ko ? "안내 예시" : "Illustrated guide"}</span>
+            <span className="sr-only" data-testid="pme-state-pill">{stateBadgeLabel}</span>
             {!videoError ? (
-              <button
-                type="button"
-                className="pme-play-toggle min-h-11 min-w-11"
-                aria-label={playToggleAriaLabel}
-                aria-pressed={shouldPlay}
-                data-testid="pme-play-toggle"
-                onClick={handleTogglePlay}
-              >
-                {shouldPlay ? (
-                  <Pause size={15} aria-hidden="true" />
-                ) : (
-                  <Play size={15} aria-hidden="true" />
-                )}
-                <span>{playToggleText}</span>
+              <button type="button" className="pme-play-toggle min-h-11 min-w-11"
+                aria-label={playToggleAriaLabel} aria-pressed={shouldPlay}
+                data-testid="pme-play-toggle" onClick={handleTogglePlay}>
+                {shouldPlay ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+                <span>{shouldPlay ? (ko ? "일시정지" : "Pause") : (ko ? "재생" : "Play")}</span>
               </button>
             ) : null}
           </div>
-
-          <div className="pme-media-caption" aria-hidden="true">
-            <span>
-              0{activeStepIndex + 1} · {activeStep.label}
-            </span>
-            <span className="pme-media-caption-time">
-              {activeStep.previewTimeSec.toFixed(1)}s / {durationSeconds.toFixed(1)}s
-            </span>
-          </div>
         </div>
+      </div>
 
-        <div
-          className="pme-scrub-bar"
-          role="group"
-          aria-label={ko ? "영상 구간 바로 이동" : "Jump to guide timestamp"}
-        >
+      <div className="pme-controls">
+        <div className="pme-scrub-bar" role="group" aria-label={ko ? "영상 단계 선택" : "Choose a guide step"}>
           {steps.map((step, index) => (
-            <button
-              key={`scrub-${step.id}`}
-              type="button"
-              className="pme-scrub-segment min-h-11"
+            <button key={step.id} type="button" className="pme-scrub-segment min-h-11"
               aria-pressed={activeStepIndex === index}
-              aria-label={
-                ko
-                  ? `${index + 1}단계 ${step.label} (${step.previewTimeSec.toFixed(1)}초) 미리보기`
-                  : `Step ${index + 1}: ${step.label} (${step.previewTimeSec.toFixed(1)}s)`
-              }
-              data-explainer-scrub={step.id}
-              onClick={() => handleSelectStep(index)}
-            >
-              <span>0{index + 1} · {step.label}</span>
-              <span className="pme-scrub-track" aria-hidden="true">
-                <span className="pme-scrub-fill" />
-              </span>
+              aria-label={ko ? (index + 1) + "단계 " + step.label + " 미리보기" : "Step " + (index + 1) + ": " + step.label}
+              data-explainer-step={step.id} data-explainer-scrub={step.id}
+              onClick={() => handleSelectStep(index)}>
+              {showStoryboard ? (
+                <PageMotionStoryboard src={storyboardSrc} frameIndex={index} decorative
+                  onError={() => setFailedStoryboard(storyboardSrc)} />
+              ) : <span className="pme-step-shape" aria-hidden="true">{index + 1}</span>}
+              <span className="pme-step-label"><span className="pme-step-number" aria-hidden="true">{index + 1}</span>{step.label}</span>
+              {activeStepIndex === index ? <Check className="pme-step-selected" size={16} aria-hidden="true" /> : null}
             </button>
           ))}
         </div>
+
+        <div className="pme-actions">
+          {isHashHref || !inRouter
+            ? <a href={cta.href} className={ctaClassName}><span>{cta.label}</span><ArrowRight size={18} aria-hidden="true" /></a>
+            : <Link href={cta.href} className={ctaClassName}><span>{cta.label}</span><ArrowRight size={18} aria-hidden="true" /></Link>}
+        </div>
+
+        <details className="pme-notes">
+          <summary className="min-h-11" aria-controls={summaryId}>
+            <span>{ko ? "설명" : "Details"}</span><ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <div id={summaryId} className="pme-notes-body">
+            <p className="pme-summary">{summary}</p>
+            <p id={detailId} className="pme-step-detail" data-testid="pme-active-step-detail">
+              <strong>{activeStep.label}</strong><span>{activeStep.detail}</span>
+            </p>
+          </div>
+        </details>
       </div>
     </section>
   );
 
-  if (!useCollapsedShell) {
-    return bannerSection;
-  }
+  if (!useCollapsedShell) return bannerSection;
 
   return (
-    <details
-      className={className ? `pme-disclosure ${className}` : "pme-disclosure"}
-      data-page-motion-explainer-disclosure="true"
-      data-spectrum-domain={domain}
-      open={expanded}
-      onToggle={(event) => setExpanded(event.currentTarget.open)}
-    >
+    <details className={className ? "pme-disclosure " + className : "pme-disclosure"}
+      data-page-motion-explainer-disclosure="true" data-spectrum-domain={domain}
+      open={expanded} onToggle={(event) => {
+        if (event.target === event.currentTarget) setExpanded(event.currentTarget.open);
+      }}>
       <summary className="pme-disclosure-summary min-h-11">
         <span className="pme-disclosure-summary__meta">
-          {posterSrc ? (
-            <img
-              src={posterSrc}
-              alt=""
-              aria-hidden="true"
-              width={96}
-              height={60}
-              loading="lazy"
-              decoding="async"
-              className="pme-disclosure__thumb"
-            />
-          ) : null}
-          <span className="pme-kicker">
-            <span className="pme-kicker-dot" aria-hidden="true" />
-            <span>{resolvedKicker}</span>
-          </span>
+          {posterSrc && failedPoster !== posterSrc ? (
+            <img src={posterSrc} alt="" aria-hidden="true" width={96} height={60}
+              loading="lazy" decoding="async" className="pme-disclosure__thumb"
+              onError={() => setFailedPoster(posterSrc)} />
+          ) : <Film size={22} aria-hidden="true" />}
           <span className="pme-disclosure-summary__title">{heading}</span>
         </span>
         <span className="pme-disclosure-summary__action">
-          <span>{expanded ? (ko ? "가이드 접기" : "Hide guide") : (ko ? "가이드 펼치기" : "Show guide")}</span>
-          <ChevronDown size={15} aria-hidden="true" className="pme-disclosure-summary__chevron" />
+          <span>{expanded ? (ko ? "접기" : "Hide") : (ko ? "보기" : "View")}</span>
+          <ChevronDown size={16} aria-hidden="true" className="pme-disclosure-summary__chevron" />
         </span>
       </summary>
       <div className="pme-disclosure-body">{bannerSection}</div>

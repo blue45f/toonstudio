@@ -41,12 +41,10 @@
   outline-offset: 3px;
 }
 
-.studio-drawing-direct-tool .studio-drawing-direct-art {
+.studio-drawing-direct-tool > .studio-drawing-tool-diagram {
   width: 100%;
   height: clamp(4rem, 13vw, 5.5rem);
-  min-height: 0;
-  border: 0;
-  border-radius: 0;
+  background: var(--color-panel);
 }
 
 .studio-drawing-direct-caption {
@@ -89,4 +87,78 @@
 
 .studio-drawing-all-tools[open] > summary > svg {
   rotate: 180deg;
+}
+
+.studio-drawing-tool-diagram {
+  display: block;
+  flex-shrink: 0;
+  min-width: 0;
+  color: var(--studio-diagram-ink, var(--color-fg-2));
+  pointer-events: none;
+}
+
+.studio-drawing-task-action-visual > .studio-drawing-tool-diagram {
+  color: var(--studio-diagram-ink, var(--color-fg-2));
+}
+
+.studio-drawing-tool-diagram-compact {
+  width: 58px;
+  height: 40px;
+}
+
+.studio-drawing-task-action.studio-drawing-task-action-visual {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 18px;
+  align-items: center;
+  min-height: 56px;
+  gap: 10px;
+  word-break: keep-all;
+}
+
+.studio-drawing-all-tools .studio-drawing-task-purpose {
+  min-height: 64px;
+  grid-template-columns: 58px minmax(0, 1fr);
+  grid-template-rows: auto;
+}
+
+.studio-drawing-task-category-heading > .studio-drawing-tool-diagram {
+  width: 44px;
+  height: 32px;
+}
+
+.studio-drawing-diagram-ink {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+/* 탐색 의도가 있을 때만 한 번 획을 보여 주고, 기본 상태는 완성된 정지 도식이다. */
+@media (prefers-reduced-motion: no-preference) {
+  .studio-drawing-direct-tool:focus-visible .studio-drawing-diagram-ink,
+  .studio-drawing-task-action-visual:focus-visible .studio-drawing-diagram-ink {
+    animation: studio-drawing-tool-stroke 450ms ease-out 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .studio-drawing-direct-tool:hover .studio-drawing-diagram-ink {
+    animation: studio-drawing-tool-stroke 450ms ease-out 1;
+  }
+}
+
+@keyframes studio-drawing-tool-stroke {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (forced-colors: active) {
+  .studio-drawing-tool-diagram {
+    --studio-diagram-paper: Canvas;
+    --studio-diagram-accent: Highlight;
+    --studio-diagram-soft: Canvas;
+    --studio-diagram-ink: CanvasText;
+  }
+  .studio-drawing-direct-tool:focus-visible,
+  .studio-drawing-all-tools > summary:focus-visible {
+    outline-color: Highlight;
+  }
 }

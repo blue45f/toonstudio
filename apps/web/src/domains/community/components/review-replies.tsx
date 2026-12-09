@@ -5,6 +5,12 @@ import { EyeOff, MessageCircle, Send, AlertTriangle, ShieldCheck, Trash2 } from 
 import { useEffect, useRef, useState } from "react";
 
 import { insertReplyNode } from "./fan-cafe-tree-utils";
+import { MemberBlockButton } from "./member-block-button";
+import { getCommunityActorKey, useCommunityActorKey } from "./community-draft-scope";
+import { useCommunityReplyDrafts } from "./use-community-reply-drafts";
+import { useCommunityItems, useCommunityRefreshRevision, useCommunityVisibilityKey } from "../use-community-visibility";
+import { getMemberBlockVisibilityKey } from "@/domains/community/public/member-block-visibility";
+import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 
 import type { ReviewReply } from "@/shared/lib/types";
 
@@ -18,26 +24,26 @@ const MAX_REPLY_DEPTH = 4;
 const MAX_REPLY_LENGTH = 700;
 
 export function ReviewReplies({ reviewId }: { reviewId: string }) {
-  const userId = useApp((state) => state.userId);
-  return <ReviewRepliesContent key={`${reviewId}:${userId ?? "guest"}`} reviewId={reviewId} />;
+  const actorKey = useCommunityActorKey();
+  return <ReviewRepliesContent key={JSON.stringify([reviewId, actorKey])} reviewId={reviewId} />;
 }
 
 function ReviewRepliesContent({ reviewId }: { reviewId: string }) {
-  const userId = useApp((s) => s.userId);
-  const sessionToken = useApp((s) => s.sessionToken);
-  const [open, setOpen] = useState(false);
+  const userId = getAuthUserId();
+  const sessionToken = useApp((s) => s.userId === userId ? s.sessionToken : null);
+  const visibilityKey = useCommunityVisibilityKey();
+  const refreshRevision = useCommunityRefreshRevision();
+  const [refreshTick, setRefreshTick] = useState(0);
+  const draftState = useCommunityReplyDrafts("review", reviewId);
+  const { open, setOpen, drafts, setDrafts, spoilerDrafts, setSpoilerDrafts, openComposerFor, setOpenComposerFor,
+    pending, writeRevision, actorKey } = draftState;
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [replies, setReplies] = useState<ReviewReply[]>([]);
+  const [replies, setReplies] = useCommunityItems<ReviewReply>();
   const [error, setError] = useState<string | null>(null);
-  const [openComposerFor, setOpenComposerFor] = useState<string | null>(null);
-  const [drafts, setDrafts] = useState<Record<string, string>>({ [ROOT_REPLY]: "" });
-  const [spoilerDrafts, setSpoilerDrafts] = useState<Record<string, boolean>>({ [ROOT_REPLY]: false });
 
-  const pendingRef = useRef(new Set<string>());
   const loadControllerRef = useRef<AbortController | null>(null);
   const activeRef = useRef(true);
-  const [pending, setPending] = useState<Record<string, boolean>>({});
   const [notice, setNotice] = useState("");
   useEffect(() => {
     activeRef.current = true;
@@ -57,18 +63,23 @@ function ReviewRepliesContent({ reviewId }: { reviewId: string }) {
     setOpenComposerFor((current) => (current === parentId ? null : parentId));
   }
 
-  async function load(force = false) {
+  function load(force = false) {
     setOpen(true);
-    if ((!force && loaded) || loading || pendingRef.current.size) return;
+    if ((!force && loaded) || loading || Object.values(pending).some(Boolean)) return;
+    setRefreshTick((current) => current + 1);
+  }
+
+  useEffect(() => {
+    if (!open) return;
     const controller = new AbortController();
+    const current = () => !controller.signal.aborted && activeRef.current && visibilityKey === getMemberBlockVisibilityKey();
     loadControllerRef.current?.abort();
     loadControllerRef.current = controller;
     setLoading(true);
     setError(null);
-    try {
-      const res = await apiFetch(`/api/reviews/${encodeURIComponent(reviewId)}/replies`, { cache: "no-store", signal: controller.signal });
+    void apiFetch(`/api/reviews/${encodeURIComponent(reviewId)}/replies`, { cache: "no-store", signal: controller.signal }).then(async (res) => {
       const data = await safeParseJson<unknown>(res);
-      if (controller.signal.aborted || !activeRef.current) return;
+      if (!current()) return;
       if (!res.ok) {
         setError(resolveApiError(data, communityStatusText("community.status.reviewReplies.loadFailedWithStatus", { status: res.status }, "답글 목록을 불러오지 못했어요. ({status})")));
         return;
@@ -79,23 +90,22 @@ function ReviewRepliesContent({ reviewId }: { reviewId: string }) {
       }
       setReplies(ensureArray<ReviewReply>(data));
       setLoaded(true);
-    } catch {
-      if (!controller.signal.aborted && activeRef.current) setError(communityStatusText("community.status.reviewReplies.loadFailed", "답글을 불러오지 못했어요."));
-    } finally {
-      if (!controller.signal.aborted && activeRef.current) setLoading(false);
-    }
-  }
+    }).catch(() => {
+      if (current()) setError(communityStatusText("community.status.reviewReplies.loadFailed", "답글을 불러오지 못했어요."));
+    }).finally(() => { if (current()) setLoading(false); });
+    return () => controller.abort();
+  }, [open, refreshTick, refreshRevision, writeRevision, reviewId, setReplies, visibilityKey]);
 
   async function submit(parentId: string | null = null) {
+    const authRevision = getAuthSessionRevision();
     const key = parentId ?? ROOT_REPLY;
     const submittedValue = drafts[key] ?? "";
     const draft = submittedValue.trim();
-    if (!draft || !userId || pendingRef.current.has(key)) return;
+    if (!draft || !userId || actorKey !== getCommunityActorKey() || !draftState.beginWrite(key)) return;
     const spoiler = spoilerDrafts[key] ?? false;
-    pendingRef.current.add(key);
+    let saved = false;
     loadControllerRef.current?.abort();
     setLoading(false);
-    setPending((current) => ({ ...current, [key]: true }));
     setError(null);
     setNotice("");
     try {
@@ -106,24 +116,27 @@ function ReviewRepliesContent({ reviewId }: { reviewId: string }) {
         body: JSON.stringify({ text: draft, spoiler, ...(parentId ? { parentId } : {}) }),
       }));
       const data = await safeParseJson<unknown>(res);
-      if (!activeRef.current) return;
+      if (authRevision !== getAuthSessionRevision()) return;
       if (!res.ok) {
+        if (!activeRef.current) return;
         setError(resolveApiError(data, communityStatusText("community.status.reviewReplies.saveFailedWithStatus", { status: res.status }, "답글을 저장하지 못했어요. ({status}) 입력 내용은 유지돼요.")));
         return;
       }
       if (!data || typeof data !== "object" || !("id" in data) || typeof data.id !== "string" || !("author" in data) || !data.author) {
-        setError(communityStatusText("community.status.reviewReplies.responseInvalid", "답글 응답 형식이 유효하지 않아요."));
+        if (activeRef.current) setError(communityStatusText("community.status.reviewReplies.responseInvalid", "답글 응답 형식이 유효하지 않아요."));
         return;
       }
+      saved = true;
+      draftState.clearSubmitted(key, submittedValue, spoiler);
+      if (!activeRef.current) return;
+      loadControllerRef.current?.abort();
       setReplies((current) => insertReplyNode(current, parentId, data as ReviewReply));
-      setDrafts((current) => current[key] === submittedValue ? { ...current, [key]: "" } : current);
       setLoaded(true);
       setNotice("답글을 등록했어요.");
     } catch {
-      if (activeRef.current) setError(communityStatusText("community.status.reviewReplies.saveFailed", "답글을 저장하지 못했어요. 입력 내용은 유지돼요. 연결 상태를 확인한 뒤 다시 등록해 주세요."));
+      if (activeRef.current && authRevision === getAuthSessionRevision()) setError(communityStatusText("community.status.reviewReplies.saveFailed", "답글을 저장하지 못했어요. 입력 내용은 유지돼요. 연결 상태를 확인한 뒤 다시 등록해 주세요."));
     } finally {
-      pendingRef.current.delete(key);
-      if (activeRef.current) setPending((current) => ({ ...current, [key]: false }));
+      draftState.finishWrite(key, saved);
     }
   }
 
@@ -147,13 +160,14 @@ function ReviewRepliesContent({ reviewId }: { reviewId: string }) {
   }
 
   async function deleteReply(replyId: string) {
+    const authRevision = getAuthSessionRevision();
     const key = `delete:${replyId}`;
-    if (!userId || pendingRef.current.has(key)) return;
+    if (!userId || actorKey !== getCommunityActorKey()) return;
     if (!globalThis.confirm("이 답글을 삭제할까요?")) return;
-    pendingRef.current.add(key);
+    if (!draftState.beginWrite(key)) return;
+    let saved = false;
     loadControllerRef.current?.abort();
     setLoading(false);
-    setPending((current) => ({ ...current, [key]: true }));
     setError(null);
     setNotice("");
     try {
@@ -166,8 +180,9 @@ function ReviewRepliesContent({ reviewId }: { reviewId: string }) {
         })
       );
       const data = await safeParseJson<unknown>(res);
-      if (!activeRef.current) return;
+      if (authRevision !== getAuthSessionRevision()) return;
       if (!res.ok) {
+        if (!activeRef.current) return;
         setError(resolveApiError(data, communityStatusText("community.status.reviewReplies.deleteFailed", "답글을 삭제하지 못했어요.")));
         return;
       }
@@ -176,13 +191,15 @@ function ReviewRepliesContent({ reviewId }: { reviewId: string }) {
         setError(communityStatusText("community.status.reviewReplies.deleteFailed", "답글을 삭제하지 못했어요."));
         return;
       }
+      saved = true;
+      if (!activeRef.current) return;
+      loadControllerRef.current?.abort();
       setReplies((current) => (result.soft ? maskNode(current, replyId) : removeNode(current, replyId)));
       setNotice("답글을 삭제했어요.");
     } catch {
-      if (activeRef.current) setError(communityStatusText("community.status.reviewReplies.deleteFailed", "답글을 삭제하지 못했어요."));
+      if (activeRef.current && authRevision === getAuthSessionRevision()) setError(communityStatusText("community.status.reviewReplies.deleteFailed", "답글을 삭제하지 못했어요."));
     } finally {
-      pendingRef.current.delete(key);
-      if (activeRef.current) setPending((current) => ({ ...current, [key]: false }));
+      draftState.finishWrite(key, saved);
     }
   }
 
@@ -399,6 +416,7 @@ function ReviewReplyItem({
           </button>
         )}
       </div>
+      {!isDeleted && <MemberBlockButton userId={reply.author.id} name={reply.author.name} />}
       {isDeleted ? (
         <p className="text-sm italic leading-relaxed text-fg-3">삭제된 답글이에요.</p>
       ) : (

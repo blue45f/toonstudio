@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
   post: vi.fn(),
   userId: null as string | null,
 }));
+vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
+  getAuthUserId: () => mocks.userId, getAuthSessionRevision: () => 0, listeners: new Set<() => void>(),
+}));
 vi.mock("@/platform/api", () => ({
   api: { get: mocks.get, post: mocks.post },
   getApiErrorMessage: async () => "잠시 후 다시 시도해 주세요.",

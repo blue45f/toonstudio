@@ -25,8 +25,10 @@ import {
 import { scenarioCutInputFingerprint } from "./scenario-runtime-identity";
 import {
   recordScenarioRuntimeYieldEvent,
+  type RecordScenarioRuntimeYieldInput,
   type ScenarioRuntimeYieldEvent,
 } from "./scenario-runtime-yield-telemetry";
+import { captureScenarioDeviceGuard, type ScenarioDeviceGuard } from "./scenario-device-store";
 
 export interface AppliedScenarioCutImageEntry {
   readonly dataUrl: string;
@@ -71,6 +73,7 @@ export interface RunScenarioComfyBatchResult {
   readonly cancelled: boolean;
   readonly nextAppliedImages: AppliedScenarioCutImageMap;
   readonly recordedYieldEvents: readonly ScenarioRuntimeYieldEvent[];
+  readonly telemetryWarnings: readonly string[];
 }
 
 function inferFallbackRoutingForCameraRule(params: {
@@ -185,6 +188,7 @@ export async function runScenarioComfyBatchQueue(params: {
   readonly forceAll?: boolean;
   readonly actorId?: string | null;
   readonly signal?: AbortSignal;
+  readonly current?: ScenarioDeviceGuard;
   readonly nowMs?: () => number;
   readonly onProgress?: (update: ScenarioComfyBatchProgressUpdate) => void;
   readonly onCutAdopted?: (
@@ -202,6 +206,7 @@ export async function runScenarioComfyBatchQueue(params: {
     readonly recipe?: ComfyProvenanceRecipeSnapshot;
   }>;
 }): Promise<RunScenarioComfyBatchResult> {
+  const current = captureScenarioDeviceGuard(() => !params.signal?.aborted && (params.current?.() ?? true));
   const nowMs = params.nowMs ?? (() => Date.now());
   const targets = planScenarioComfyBatchTargets({
     graph: params.graph,
@@ -222,10 +227,16 @@ export async function runScenarioComfyBatchQueue(params: {
     readonly errorMessageKo: string;
   }> = [];
   const recordedYieldEvents: ScenarioRuntimeYieldEvent[] = [];
+  const telemetryWarnings: string[] = [];
+  const recordYield = async (input: RecordScenarioRuntimeYieldInput): Promise<void> => {
+    if (!current()) return;
+    try { recordedYieldEvents.push(await recordScenarioRuntimeYieldEvent(input, current)); }
+    catch { if (current()) telemetryWarnings.push("제작 기록을 기기에 저장하지 못했어요. 완성된 컷은 보존했어요."); }
+  };
   let cancelled = false;
 
   for (let index = 0; index < targets.length; index += 1) {
-    if (params.signal?.aborted) {
+    if (!current()) {
       cancelled = true;
       break;
     }
@@ -254,7 +265,7 @@ export async function runScenarioComfyBatchQueue(params: {
         signal: params.signal,
       });
 
-      if (params.signal?.aborted) {
+      if (!current()) {
         cancelled = true;
         break;
       }
@@ -294,7 +305,7 @@ export async function runScenarioComfyBatchQueue(params: {
         Object.freeze({ ...nextApplied }),
       );
 
-      const ev = recordScenarioRuntimeYieldEvent({
+      await recordYield({
         actorId: params.actorId ?? null,
         projectId: latestGraph.projectId,
         kind: "comfy-conti",
@@ -306,7 +317,6 @@ export async function runScenarioComfyBatchQueue(params: {
         templateId: target.templateId,
         balloonSafeZoneLayout: target.balloonSafeZoneLayout,
       });
-      recordedYieldEvents.push(ev);
 
       params.onProgress?.({
         currentIndex: index,
@@ -318,7 +328,7 @@ export async function runScenarioComfyBatchQueue(params: {
         failedCount: failedCuts.length,
       });
     } catch (error) {
-      if (params.signal?.aborted) {
+      if (!current()) {
         cancelled = true;
         break;
       }
@@ -332,7 +342,7 @@ export async function runScenarioComfyBatchQueue(params: {
         errorMessageKo: message,
       });
 
-      const ev = recordScenarioRuntimeYieldEvent({
+      await recordYield({
         actorId: params.actorId ?? null,
         projectId: params.graph.projectId,
         kind: "comfy-conti",
@@ -344,7 +354,6 @@ export async function runScenarioComfyBatchQueue(params: {
         templateId: target.templateId,
         balloonSafeZoneLayout: target.balloonSafeZoneLayout,
       });
-      recordedYieldEvents.push(ev);
 
       params.onProgress?.({
         currentIndex: index,
@@ -366,5 +375,6 @@ export async function runScenarioComfyBatchQueue(params: {
     cancelled,
     nextAppliedImages: Object.freeze(nextApplied),
     recordedYieldEvents: Object.freeze(recordedYieldEvents),
+    telemetryWarnings: Object.freeze(telemetryWarnings),
   });
 }

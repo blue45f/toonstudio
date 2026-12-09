@@ -12,6 +12,7 @@ export const REQUIRED_CORE_GATES = Object.freeze([
   "build",
   "database",
   "vello",
+  "assisted-ui",
 ]);
 
 export function assertCoreResults(results) {

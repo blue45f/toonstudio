@@ -242,7 +242,8 @@ describe("Studio mobile editing dock module boundary", () => {
       "const mobileBrushDockButtonRef = useRef",
       "useStudioModalSheet({",
       "function dismissBrushManagerToDraw()",
-      "function openBrushManager(launcher: HTMLButtonElement)",
+      "function openBrushManager(launcher: HTMLElement)",
+      "brushManagerReturnFocusRef.current = launcher;",
       "useStudioStableHandlers<StudioMobileEditingDockHandlers>({",
     ]) {
       expect(page.source).toContain(controllerContract);

@@ -83,6 +83,7 @@ describe("기존 workspace 가져오기와 새 제작 프로젝트 복원", () =
     const h = ports(); const storyRead = vi.fn(); const encode = vi.fn(encodeStudioProductionBackup);
     const prepared = await prepareStudioProductionBackup({ scope: BACKUP_SCOPE, storage: localStorage, isCurrent: () => true }, {
       video: h.repository, loadStory: storyRead, collectWorkspace: async () => [], encode: (input) => encode(input, backupMediaPorts()),
+      exportColor: async () => ({ manifest: { schemaVersion: 1, records: [] }, assets: [], contentKey: "empty-color-fixture" }),
     });
     expect(prepared.draft.video).not.toBeNull(); expect(prepared.draft.story).toBeNull(); expect(storyRead).not.toHaveBeenCalled();
     expect(readStudioProjectLibrary(localStorage).projects).toHaveLength(0); expect(await prepared.validateSource()).toBe(true);

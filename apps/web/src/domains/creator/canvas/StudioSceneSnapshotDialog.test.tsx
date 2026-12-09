@@ -57,7 +57,7 @@ describe("StudioSceneSnapshotDialog", () => {
   it("opens one mobile-safe modal and retains the honest local-only panel", async () => {
     render(<StudioSceneSnapshotDialog {...createProps()} />);
 
-    const dialog = screen.getByRole("dialog", { name: "장면 스냅샷" });
+    const dialog = screen.getByRole("dialog", { name: "장면 버전 보관함" });
     expect(dialog.getAttribute("data-studio-modal-owner")).toBe("scene-snapshot");
     expect(dialog.className).toContain("100dvh");
     expect(screen.getByText("개인 · 이 기기 전용")).toBeTruthy();

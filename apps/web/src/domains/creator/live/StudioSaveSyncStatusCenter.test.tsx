@@ -430,6 +430,50 @@ describe("drawing save purpose screen", () => {
   const status: StudioSaveSyncStatus = { documentId: "drawing", localDurable: true, pendingOperationsCount: 0,
     lastSavedAt: savedAt, lastCheckpointAt: savedAt, cloudSyncStatus: "synced", summaryText: "" };
 
+  it("모달 안내가 돌아와 요약 버튼이 다시 표시된 뒤 초점을 복구한다", async () => {
+    render(<><StudioSaveSyncStatusCenter presentation="drawing" journal={createEmptyOperationJournal("notice-focus")} />
+      <PortalledSaveNotice /></>);
+    const dialog = drawingDialog(), trigger = screen.getByRole("button", { name: /^저장 상태 열기/u });
+    const focus = trigger.focus.bind(trigger);
+    // 실제 크롬은 안내가 비면 요약 자리를 숨긴다. jsdom에서 같은 비초점 상태를 표현한다.
+    vi.spyOn(trigger, "focus").mockImplementation(options => {
+      if (trigger.querySelector('[role="status"]')) focus(options);
+    });
+    fireEvent.click(trigger);
+    expect(trigger.querySelector('[role="status"]')).toBeNull();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(dialog.hidden).toBe(true);
+    expect(trigger.contains(screen.getByText("연결 없이 작업 중이에요"))).toBe(true);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
+  it("초점 복구를 기다리는 동안의 다른 작업·재열기·화면 해제를 존중한다", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(callback => frames.push(callback));
+    vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
+    const flushFrames = () => { for (const callback of frames.splice(0)) callback(performance.now()); };
+    const view = render(<><button type="button">다른 작업</button>
+      <StudioSaveSyncStatusCenter presentation="drawing" journal={createEmptyOperationJournal("notice-focus-boundary")} />
+      <PortalledSaveNotice /></>);
+    const next = screen.getByRole("button", { name: "다른 작업" });
+    const dialog = drawingDialog(), trigger = screen.getByRole("button", { name: /^저장 상태 열기/u });
+    const focus = trigger.focus.bind(trigger);
+    vi.spyOn(trigger, "focus").mockImplementation(options => {
+      if (trigger.querySelector('[role="status"]')) focus(options);
+    });
+    fireEvent.click(trigger); fireEvent.keyDown(dialog, { key: "Escape" });
+    next.focus(); flushFrames();
+    expect(document.activeElement).toBe(next);
+    fireEvent.click(trigger); fireEvent.keyDown(dialog, { key: "Escape" });
+    fireEvent.click(trigger); flushFrames();
+    expect(dialog.open).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "저장 상태 닫기" }));
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    view.unmount(); flushFrames();
+    expect(document.activeElement).toBe(document.body);
+    expect(getActiveEditorStatusSlot()).toBeNull();
+  });
+
   it("shows the actual local receipt, keeps permanent hidden hosts and restores the header focus", () => {
     const recheck = vi.fn(), checkpoint = vi.fn();
     const view = render(<StudioSaveSyncStatusCenter presentation="drawing" journal={createEmptyOperationJournal("drawing")}

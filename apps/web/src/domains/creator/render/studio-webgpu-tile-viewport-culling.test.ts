@@ -252,9 +252,10 @@ describe("studio-webgpu-tile-viewport-culling", () => {
         ],
       } as unknown as Parameters<typeof planStudioGpuTilePresentation>[0],
       viewport,
+      { width: viewport.logicalWidth, height: viewport.logicalHeight },
       scratch,
     );
     expect(pres.vertices.buffer).toBe(scratch.buffer);
-    expect(pres.vertices.length).toBe(24);
+    expect(pres.vertices.length).toBe(30);
   });
 });

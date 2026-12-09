@@ -1,5 +1,5 @@
-import { IDBFactory } from "fake-indexeddb";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { deviceRead } from "./__tests__/layered-stage-storage-fixture";
+import { describe, expect, it } from "vitest";
 
 import { encodeLayeredPsdOrPsb } from "@toonstudio/studio-format-gateway/layered-psd-roundtrip";
 
@@ -18,8 +18,6 @@ function folder(id: string, visible = true): WorkbenchLayer {
   return { id, name: id, kind: "folder", stage: "sketch", parentId: null, visible, opacity: 0.5, blendMode: "normal" };
 }
 const savedAt = "2026-12-08T00:00:00.000Z";
-beforeEach(() => vi.stubGlobal("indexedDB", new IDBFactory()));
-afterEach(() => vi.unstubAllGlobals());
 
 describe("레이어 원고의 순서·폴더·픽셀 보존", () => {
   it.each(["psd", "psb"] as const)("단계가 섞인 %s의 원래 순서, 숨김 폴더와 위치를 유지한다", (format) => {
@@ -113,7 +111,7 @@ describe("계정별 저장과 손상·메모리 방어", () => {
   });
 
   it("저장소를 사용할 수 없으면 성공으로 표시하지 않는다", async () => {
-    vi.stubGlobal("indexedDB", undefined);
+    deviceRead.mockRejectedValue(new Error("원고 자동 저장소를 열지 못했어요."));
     await expect(saveWorkbenchToLocalDb(createInitialWorkbenchState(1, 1), "actor-a")).rejects.toThrow(/자동 저장/u);
     await expect(loadWorkbenchFromLocalDb("actor-a")).rejects.toThrow(/자동 저장/u);
   });

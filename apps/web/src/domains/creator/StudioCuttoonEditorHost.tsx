@@ -55,7 +55,6 @@ import {
 import { createColorizeCandidateSession, isStudioAiColorizeCandidateSessionReusable, selectColorizeCandidate } from "./ai/studio-ai-colorize-candidates";
 import { createContextNote } from "./ai/studio-ai-context-note";
 import { loadContextNote } from "./ai/studio-ai-context-note-storage";
-import { composeColorizeContextPrompt } from "./ai/studio-ai-context-prompt";
 import type { StudioAiColorizeWiring } from "./ai/studio-ai-colorize-wiring";
 import { removeReferenceAttachment, type StudioAiReferenceAttachment } from "./ai/studio-ai-reference-attachments";
 import { buildReferenceColorizeRequest } from "./ai/studio-ai-reference-request";
@@ -799,7 +798,6 @@ import {
   planStudioPaperSurfaceApply,
 } from "./brush/studio-paper-surface-catalog";
 import { studioPaperVectorDocumentIneligibilityReason } from "./brush/studio-paper-vector-document-adapter";
-import { insertBlankPageAt } from "./studio-pages";
 import {
   appendStudioPagesHistorySnapshot,
   createStudioLifecycleEmergencyAutosave,
@@ -1332,7 +1330,7 @@ import {
   type StudioGroupResizeSession,
 } from "./studio-cuttoon-edit/studio-host-view-and-resize-helpers";
 import {
-  buildStudioTextAiSettlementOptions, planStudioScenarioProductionImport, resolveStudioAddReferenceAttachment,
+  buildStudioTextAiSettlementOptions, planStudioScenarioProductionImport, resolveStudioAddReferenceAttachment, buildStudioComicNativeElements, planStudioComicNativePageInsertion,
   cancelStudioAiRequest, runStudioApplyAiAssistPresetPrompt, runStudioApplyDialogueSuggestion,
   runStudioExecuteSuggestColorPalette, runStudioExecuteSuggestDialogueLines, runStudioWriterRoomAiDraft,
   type StudioAiDialogueLockedTarget,
@@ -12101,7 +12099,7 @@ const puppetWarpArmed =
   const [scenarioError, setScenarioError] = useState<string | null>(null);
   // 장면 분할이 끝나면 채워진다. 이미지 생성은 검토 뒤 별도 단계라 items는 텍스트 초안만 가진 채로도
   // 유효하다. characterDescription은 이후 일괄/단일 이미지 생성 시 첫 기준 이미지를 만들 때 재사용한다.
-  const [scenarioResult, setScenarioResult] = useState<{
+  const [scenarioResult, setScenarioResult] = useState<{ comicContext?: StudioAiComicComposerHandoff["comicContext"];
     items: ScenarioPreviewItem[];
     nextCanvasH: number;
     characterDescription: string;
@@ -14921,9 +14919,6 @@ const puppetWarpArmed =
     if (!selected || selected.type !== "image" || aiColorizeBusy || (!personalImageAi && !(serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured))) return;
     const basePrompt = aiColorizePrompt.trim();
     if (!basePrompt) return;
-    const prompt = composeColorizeContextPrompt({ basePrompt, note: aiContextNote });
-    const referenceResult = buildReferenceColorizeRequest({ prompt, attachments: aiReferenceAttachments });
-    setAiReferenceWarnings(referenceResult.ok ? referenceResult.request.warnings : []);
     const target: StudioColorizeTarget = {
       surface: imageAiSurface, elementId: selected.id, src: selected.src, ticket: captureStudioMutationTicket(),
     };
@@ -14933,9 +14928,12 @@ const puppetWarpArmed =
       provenanceById: aiColorizeCandidateProvenanceRef.current,
       setSession: setAiColorizeCandidateSession, setTarget: setAiColorizeCandidateTarget,
     } : undefined;
-    runWithAiNotice(() => void runImageAiRequest("colorize", target.ticket, (engine, _ticket, controller) =>
-      engine.executeAiColorize(target, prompt, controller, candidateOutput),
-    ));
+    runWithAiNotice(() => void runImageAiRequest("colorize", target.ticket, (engine, _ticket, controller) => {
+      const prompt = engine.composeColorizeContextPrompt({ basePrompt, note: aiContextNote });
+      const referenceResult = buildReferenceColorizeRequest({ prompt, attachments: aiReferenceAttachments });
+      setAiReferenceWarnings(referenceResult.ok ? referenceResult.request.warnings : []);
+      return engine.executeAiColorize(target, prompt, controller, candidateOutput);
+    }));
   }
   function onColorizeSelected() { requestColorize(false); }
   function onCancelColorize() { cancelStudioAiRequest(aiColorizeAbortRef, setAiColorizeBusy); }
@@ -15022,10 +15020,10 @@ const puppetWarpArmed =
       setScenarioStageLabel, characterBible, pendingTextAiProviderContext,
       beginTrackedStudioAiOperation, settleTrackedTextAiOperation, scenarioSceneCountHint,
       activePageId: activePage.id, canApplyStudioMutation, scenarioApplyTarget, elements, canvasH,
-      setScenarioResult,
-      requestScenarioScenes: (storyText, characterContext, signal, operationId) =>
+      setScenarioResult, comicContext: scenarioResult?.comicContext,
+      requestScenarioScenes: (storyText, characterContext, signal, operationId, dialogueLanguage) =>
         generateScenarioScenes(aiSettings, storyText, {
-          sceneCountHint: scenarioSceneCountHint, characterContext, signal,
+          sceneCountHint: scenarioSceneCountHint, characterContext, signal, dialogueLanguage, strictReview: Boolean(scenarioResult?.comicContext),
         }, studioTextAiTransportForOperation(textAiTransport, operationId)),
       messages: {
         generating: t("studio.hostStatus.scenarioGenerating", "장면 구성 생성 중…"),
@@ -15036,12 +15034,12 @@ const puppetWarpArmed =
 
   function onImportScenarioProductionPlan(handoff: StudioAiComicComposerHandoff) {
     if (collaborationAccessRef.current.locked || scenarioBusy || scenarioRegeneratingIndex !== null) return;
-    const plan = planStudioScenarioProductionImport({ handoff, target: scenarioApplyTarget, elements, canvasH });
-    setScenarioStoryText(plan.storyText); setScenarioSceneCountHint(plan.sceneCountHint);
+    const plan = planStudioScenarioProductionImport({ handoff, target: handoff.comicContext?.cover ? "new-page" : scenarioApplyTarget, elements, canvasH }); if (handoff.comicContext?.cover) setScenarioApplyTarget("new-page");
+    setScenarioStoryText(plan.storyText); setScenarioSceneCountHint(plan.sceneCountHint); if (plan.comicContext?.imageReferences) setScenarioImageReferenceDocument(plan.comicContext.imageReferences);
     setScenarioError(null); setScenarioProgress(null); setScenarioStageLabel(null);
     setScenarioResult({
       items: plan.items, nextCanvasH: plan.nextCanvasH,
-      characterDescription: plan.characterDescription, textAiProvenance: null,
+      characterDescription: plan.characterDescription, textAiProvenance: plan.comicContext?.planningProvenance ?? null, comicContext: plan.comicContext,
     });
   }
 
@@ -15145,51 +15143,21 @@ const puppetWarpArmed =
       scenarioApplyTarget === "current-page"
         ? relayoutScenarioDrafts(scenarioResult.items, "current-page")
         : { items: scenarioResult.items, nextCanvasH: scenarioResult.nextCanvasH };
-    const newEls: El[] = [];
-    for (const item of layoutForApply.items) {
-      newEls.push({
-        id: uid(),
-        type: "frame",
-        x: item.frame.x,
-        y: item.frame.y,
-        width: item.frame.width,
-        height: item.frame.height,
-        storyBeat: {
-          type: item.beatType,
-          summary: item.summary,
-          ...(item.continuity ? { continuity: item.continuity } : {}),
-          ...(scenarioResult.textAiProvenance
-            ? { textAiProvenance: scenarioResult.textAiProvenance }
-            : {}),
-        },
-        ...(item.imageProvenance ? { aiProvenance: item.imageProvenance } : {}),
-        ...(item.imageDataUrl ? { bg: item.imageDataUrl } : {}),
-      });
-      for (const b of item.bubbles) {
-        newEls.push({ id: uid(), ...b });
-      }
-    }
-    if (newEls.length === 0) return false;
+    if (layoutForApply.items.length === 0) return false;
     if (scenarioApplyTarget === "new-page") {
-      const currentIndex = Math.max(0, pages.findIndex((page: PageState) => page.id === activePage.id));
-      const nextPages = insertBlankPageAt(
-        pages,
-        currentIndex + 1,
-        uid,
-        Math.max(1080, layoutForApply.nextCanvasH)
-      );
-      const insertedPage = nextPages[currentIndex + 1];
-      const populatedPages = nextPages.map((page: PageState) =>
-        page.id === insertedPage.id
-          ? { ...page, elements: newEls, canvasH: Math.max(1080, layoutForApply.nextCanvasH) }
-          : page
-      );
-      if (!commitPages(populatedPages)) {
+      let planned: ReturnType<typeof planStudioComicNativePageInsertion>;
+      try {
+        planned = planStudioComicNativePageInsertion({ pages, afterPageId: activePage.id,
+          items: layoutForApply.items, nextCanvasH: layoutForApply.nextCanvasH, allocateId: uid,
+          textAiProvenance: scenarioResult.textAiProvenance });
+      } catch (cause) { setScenarioError(cause instanceof Error ? cause.message : "새 원고 페이지를 준비하지 못했어요."); return false; }
+      if (!commitPages(planned.pages)) {
         setScenarioError(t("studio.hostStatus.scenarioNewPageApplyFailed", "새 페이지에 시나리오를 적용하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
         return false;
       }
-      setCurrentPageId(insertedPage.id);
+      setCurrentPageId(planned.firstPageId);
     } else {
+      const newEls = buildStudioComicNativeElements(layoutForApply.items, uid, scenarioResult.textAiProvenance);
       if (!commit([...elements, ...newEls], { canvasH: Math.max(canvasH, layoutForApply.nextCanvasH) })) {
         setScenarioError(t("studio.hostStatus.scenarioCurrentPageApplyFailed", "현재 페이지에 시나리오를 적용하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
         return false;

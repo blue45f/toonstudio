@@ -33,7 +33,14 @@ describe("브러시·캔버스 사전 첫 로드", () => {
     const key = "studio.brushCanvasStatus.brushLab.connecting";
     expect(body.brushCanvasStatusText(key, "폴백")).toBe(DICT.en[key]);
     expect(body.brushCanvasStatusText(key, "폴백")).not.toMatch(/[가-힣]/u);
-    expect(Object.keys(DICT.en).filter((key) => key.startsWith("studio.brushCanvasStatus.")))
-      .toHaveLength(111);
+    const englishKeys = Object.keys(DICT.en).filter((key) => key.startsWith("studio.brushCanvasStatus.")).sort();
+    const koreanKeys = Object.keys(DICT.ko).filter((key) => key.startsWith("studio.brushCanvasStatus.")).sort();
+    expect(englishKeys).toHaveLength(113);
+    expect(koreanKeys).toEqual(englishKeys);
+    expect(DICT.en).toMatchObject({
+      "studio.brushCanvasStatus.canvas.legacyPigmentConfirm": "Earlier pigment stroke · review required",
+      "studio.brushCanvasStatus.lettering.textPathCurveLockedReason": "When the shape is “None”, the curve cannot be adjusted. Choose another shape first.",
+      "studio.brushCanvasStatus.lettering.textPathStartLockedReason": "When the shape is “None”, the start position cannot be adjusted. Choose another shape first.",
+    });
   });
 });
