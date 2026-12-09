@@ -1,6 +1,6 @@
 import { Loader2, Paintbrush } from "lucide-react";
 import { cx } from "@/shared/lib/cx";
-import { STUDIO_AUTO_COLOR_APPLY_TARGET_MODES, type StudioAutoColorApplyTargetMode } from "./studio-auto-color-hints-advanced-fill";
+import { STUDIO_AUTO_COLOR_APPLY_TARGET_MODES, type StudioAutoColorApplyTargetMode } from "../studio-auto-color-hints-advanced-fill";
 
 export function StudioAutoColorApplyControls(props: {
   mode: StudioAutoColorApplyTargetMode;

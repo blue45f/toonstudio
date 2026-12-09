@@ -1,10 +1,10 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { uid } from "./studio-id";
-import { isEffectivelyHidden, isEffectivelyLocked } from "./studio-layers";
-import { studioWorkspaceDocumentIdentity } from "./studio-workspace-route";
+import { uid } from "../studio-id";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../studio-layers";
+import { studioWorkspaceDocumentIdentity } from "../studio-workspace-route";
 import { buildStudioAutoColorLayerPairCommit, studioAutoColorLayerPairUnsupportedReason } from "./studio-auto-color-layer-pair-commit";
 import type { StudioAutoColorLayerPairOutput } from "./studio-auto-color-layer-pair";
-import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
+import type { StudioInspectorAsideModel } from "../useStudioInspectorAsideModel";
 
 export type StudioAutoColorLayerPairHostModel = Pick<StudioInspectorAsideModel,
   "studioRoute" | "masterEditMode" | "currentPageId" | "selected" | "elements" | "groups"

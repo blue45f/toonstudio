@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { StudioAutoColorHintsPanel } from "./StudioAutoColorHintsPanel";
-import { createStudioAutoColorHintsDemoRequest } from "./studio-auto-color-hints-summary";
-import { planStudioAutoColorHints } from "./studio-auto-color-hints";
+import { StudioAutoColorHintsPanel } from "../StudioAutoColorHintsPanel";
+import { createStudioAutoColorHintsDemoRequest } from "../studio-auto-color-hints-summary";
+import { planStudioAutoColorHints } from "../studio-auto-color-hints";
 import { useStudioAutoColorLayerPairHost, type StudioAutoColorLayerPairHostModel } from "./useStudioAutoColorLayerPairHost";
-import type { El } from "./studio-element-model";
+import type { El } from "../studio-element-model";
 
 const png = { baseDataUrl: "data:image/png;base64,YmFzZQ==", lineDataUrl: "data:image/png;base64,bGluZQ==", width: 8, height: 8 };
 function model(): StudioAutoColorLayerPairHostModel {

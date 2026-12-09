@@ -1,4 +1,4 @@
-import type { El } from "./studio-element-model";
+import type { El } from "../studio-element-model";
 import type { StudioAutoColorLayerPairOutput } from "./studio-auto-color-layer-pair";
 
 export type StudioAutoColorPairImage = Extract<El, { type: "image" }>;

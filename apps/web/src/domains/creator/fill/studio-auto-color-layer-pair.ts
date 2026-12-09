@@ -1,6 +1,6 @@
-import { applyColorToAlpha } from "./studio-color-to-alpha";
-import { STUDIO_AUTO_COLOR_HINT_MAX_PIXELS, type StudioAutoColorHintImageDataLike, type StudioAutoColorHintPlan } from "./studio-auto-color-hints";
-import { applyStudioAutoColorHintsToPaintTarget, createStudioAutoColorBlankPaintTarget } from "./studio-auto-color-hints-advanced-fill";
+import { applyColorToAlpha } from "../studio-color-to-alpha";
+import { STUDIO_AUTO_COLOR_HINT_MAX_PIXELS, type StudioAutoColorHintImageDataLike, type StudioAutoColorHintPlan } from "../studio-auto-color-hints";
+import { applyStudioAutoColorHintsToPaintTarget, createStudioAutoColorBlankPaintTarget } from "../studio-auto-color-hints-advanced-fill";
 
 /** 두 PNG를 모두 준비한 뒤에만 전달하는 원자적 출력 계약. */
 export interface StudioAutoColorLayerPairOutput {

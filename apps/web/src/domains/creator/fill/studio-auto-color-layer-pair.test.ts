@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planStudioAutoColorHints, type StudioAutoColorHintImageDataLike } from "./studio-auto-color-hints";
+import { planStudioAutoColorHints, type StudioAutoColorHintImageDataLike } from "../studio-auto-color-hints";
 import { buildStudioAutoColorHintLayerPair } from "./studio-auto-color-layer-pair";
 import { buildStudioAutoColorLayerPairCommit, studioAutoColorLayerPairUnsupportedReason, type StudioAutoColorPairImage } from "./studio-auto-color-layer-pair-commit";
 

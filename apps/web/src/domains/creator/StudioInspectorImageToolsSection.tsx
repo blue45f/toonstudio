@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { useStudioAutoColorLayerPairHost } from "./useStudioAutoColorLayerPairHost";
+import { useStudioAutoColorLayerPairHost } from "./fill/useStudioAutoColorLayerPairHost";
 
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { StudioRadianceExportButton } from "./canvas/StudioRadianceExportButton";

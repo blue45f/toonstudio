@@ -47,8 +47,8 @@ import {
   type StudioAutoColorHintPlanSummary,
 } from "./studio-auto-color-hints-summary";
 
-import { StudioAutoColorApplyControls } from "./StudioAutoColorApplyControls";
-import type { StudioAutoColorLayerPairOutput } from "./studio-auto-color-layer-pair";
+import { StudioAutoColorApplyControls } from "./fill/StudioAutoColorApplyControls";
+import type { StudioAutoColorLayerPairOutput } from "./fill/studio-auto-color-layer-pair";
 
 import { BetaBadge } from "@/shared/components/ui/beta-badge";
 import { StudioAiConnectionBadge } from "./ai/StudioAiConnectionBadge";
@@ -382,7 +382,7 @@ export function StudioAutoColorHintsPanel({
     setApplyStatus(null);
     try {
       if (usePair) {
-        const { buildStudioAutoColorHintLayerPair } = await import("./studio-auto-color-layer-pair");
+        const { buildStudioAutoColorHintLayerPair } = await import("./fill/studio-auto-color-layer-pair");
         if (activeInputs.current !== inputs) return;
         const pair = buildStudioAutoColorHintLayerPair(activePlan, plannedImage);
         const output = {
