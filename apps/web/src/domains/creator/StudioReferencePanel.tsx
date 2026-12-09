@@ -29,7 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { StudioReferenceRangeControl as ReferenceRangeControl } from "./StudioReferenceRangeControl";
+import { StudioReferenceRangeControl as ReferenceRangeControl } from "./reference/StudioReferenceRangeControl";
 
 import { loadImageFileForCanvas } from "./canvas/studio-canvas-image-io";
 import { frozenStatusText } from "./studio-frozen-status-i18n";
