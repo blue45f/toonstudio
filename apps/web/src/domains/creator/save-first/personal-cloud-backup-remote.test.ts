@@ -82,6 +82,18 @@ describe("공식 개인 클라우드 읽기 경로와 권한", () => {
     await expect(remote.upload("project", h.name, blob)).rejects.toThrow(/Range/u);
     expect(h.mock.mock.calls.filter(([, init]) => init?.method === "PUT")).toHaveLength(2);
   });
+  it("Drive 중간 응답 본문이 64KiB를 넘으면 읽기 한도에서 멈추고 다음 원본 조각을 보내지 않는다", async () => {
+    const blob = new Blob([new Uint8Array(8 * 1024 * 1024 + 3)]);
+    const h = uploadProtocol("google-drive", "https://www.googleapis.com/upload/drive/v3/files?upload_id=fixture", blob.size);
+    const original = h.mock.getMockImplementation(); if (!original) throw new Error("HTTP fixture 누락");
+    h.mock.mockImplementation(async (url, init) => init?.method === "PUT"
+      ? new Response(new Uint8Array(64 * 1024 + 1), { headers: { "X-HTTP-Status-Code-Override": "308", Range: "bytes=0-8388607" } })
+      : original(url, init));
+    const remote = await createPersonalCloudBackupRemote("google-drive", credential, { fetchImpl: h.mock });
+    await expect(remote.upload("project", h.name, blob)).rejects.toThrow(/download size limit|용량 한도/u);
+    expect(h.mock.mock.calls.filter(([, init]) => init?.method === "PUT")).toHaveLength(1);
+    expect(h.mock.mock.calls.some(([url]) => String(url).includes("/drive/v3/files/file?fields="))).toBe(false);
+  });
   it.each(["google-drive", "onedrive"] as const)("%s의 임의 업로드 세션 주소에는 원본 바이트를 전송하지 않는다", async (provider) => {
     const h = uploadProtocol(provider, "https://attacker.example/originals");
     const remote = await createPersonalCloudBackupRemote(provider, credential, { fetchImpl: h.mock });

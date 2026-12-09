@@ -6,6 +6,7 @@ import { assertStoryColorSize, STORY_COLOR_LIMITS, type StoryColorLayer, type St
 import { decodeStoryColorBitmap } from "./story-color-source";
 import { encodeStoryColorPsd } from "./story-color-psd";
 import type { StoryColorWorkerRequest, StoryColorWorkerReply } from "./story-color-worker-protocol";
+import { extractStoryColorLineart } from "./story-color-lineart";
 
 function memory(bytes: number, retained: number): void { if (bytes + retained > STORY_COLOR_LIMITS.maxWorkingBytes) throw new RangeError("작업 예상 메모리가 512MiB를 넘어요. 다른 결과를 내보내고 작업 수를 줄여 주세요."); }
 function canvas(width: number, height: number) {
@@ -90,6 +91,19 @@ async function psd(result: StoryColorResult, retained: number): Promise<Blob> {
   }
   return encodeStoryColorPsd(composite, layers);
 }
+async function lineart(task: Extract<StoryColorWorkerRequest["task"], { type: "lineart" }>): Promise<Blob> {
+  const source = task.source; memory(source.width * source.height * 28 + 1_048_576, task.retainedBytes);
+  if (source.provenance?.origin === "ai-generated" && (source.width < 160 || source.height < 48)) throw new Error("AI 포함 표기를 읽을 수 있도록 160×48px 이상의 원본이 필요해요.");
+  const extracted = extractStoryColorLineart(await sourceRgba(source), task.method, task.threshold);
+  const target = canvas(source.width, source.height);
+  try {
+    target.context.putImageData(new ImageData(new Uint8ClampedArray(extracted.data), extracted.width, extracted.height), 0, 0);
+    if (source.provenance?.origin === "ai-generated") paintStudioAiDisclosure(target.context, source.width, source.height);
+    const blob = await target.element.convertToBlob({ type: "image/png" });
+    if (blob.type !== "image/png" || !blob.size || blob.size > STORY_COLOR_LIMITS.maxResultBytes) throw new Error("실제 선화 PNG를 만들지 못했어요.");
+    return blob;
+  } finally { target.element.width = 0; target.element.height = 0; }
+}
 async function zip(task: Extract<StoryColorWorkerRequest["task"], { type: "zip" }>): Promise<Blob> {
   const total = task.files.reduce((sum, item) => sum + item.blob.size, 0);
   if (total > STORY_COLOR_LIMITS.maxArchiveBytes) throw new RangeError("ZIP 입력이 128MiB를 넘어요. 완료 이미지를 나눠 내보내 주세요.");
@@ -109,6 +123,7 @@ export async function runStoryColorWorker(request: StoryColorWorkerRequest): Pro
   if (task.type === "ai-result") return { id, type: "result", result: await aiResult(task) };
   if (task.type === "psd") return { id, type: "file", blob: await psd(task.result, task.retainedBytes) };
   if (task.type === "zip") return { id, type: "file", blob: await zip(task) };
+  if (task.type === "lineart") return { id, type: "file", blob: await lineart(task) };
   memory(task.source.width * task.source.height * 4 + 1_048_576, task.retainedBytes);
   const bitmap = await decodeStoryColorBitmap(task.source); const target = canvas(64, 64);
   try {

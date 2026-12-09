@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { cloudBackupFixtureModule, measureCloudBackupLayout } from './personal-cloud-backup-browser-fixture.mjs';
 import { createCloudProviderFixture, CLOUD_FIXTURE_TOKEN } from './personal-cloud-backup-browser-provider-fixture.mjs';
+import { createNativeCloudFixture } from './personal-cloud-backup-native-fixture.mjs';
 
 const flags = new Map(process.argv.slice(2).map(value => { const at=value.indexOf('=');return[value.slice(0,at<0?undefined:at),at<0?'1':value.slice(at+1)]; }));
 const root=process.env.CLOUD_BACKUP_REPO_ROOT??path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -32,14 +33,14 @@ const report={phase,largeSource,selectedProviders,screen:screen??null,scope:'실
   paidProviderCalls:0,realOAuthCalls:0,realCloudWrites:0,stages:[],layouts:[],requests:[],chunks:[],transfers:[],published:[],errors:[],consoleErrors:[],httpFailures:[],failedRequests:[],expectedHttpMisses:[],expectedConsoleMisses:[],expectedLocalMediaAborts:[],intentionalRequestAborts:[],blockedExternal:[],targetCrashes:[],cspViolations:[]};
 const stage=(name,details={})=>{report.stages.push({name,passed:true,...details});console.log('개인 클라우드 시험: '+name+' PASS');};
 const providers=new Map(['google-drive','dropbox','onedrive'].map(provider=>[provider,createCloudProviderFixture(provider,report)]));
-const expectedMisses=new Set();const intentionalAbortUrls=new Set();const observations=[];const contexts=[];const holds=[];let nextHold=null;let server;let browser;let closing=false;
+const expectedMisses=new Set();const intentionalAbortUrls=new Set();const observations=[];const contexts=[];const holds=[];let nextHold=null;let server;let browser;let nativeFixture;let closing=false;
 function holdNext(predicate){let release;const held={predicate,url:null,promise:new Promise(resolve=>{release=resolve;}),release:()=>release()};nextHold=held;holds.push(held);return held;}
 await fs.mkdir(directory,{recursive:true});
 process.env.TOONSPECTRUM_VITE_DISABLE_OPTIMIZE_DEPS='1';process.env.TOONSTUDIO_VITE_DISABLE_WATCH='1';
 function wave(){const sampleRate=48000;const frames=48000;const padding=largeSource?8*1024*1024:0;const pcmEnd=44+frames*4;const bytes=Buffer.alloc(pcmEnd+(padding?padding+8:0));bytes.write('RIFF',0);bytes.writeUInt32LE(bytes.length-8,4);bytes.write('WAVEfmt ',8);bytes.writeUInt32LE(16,16);bytes.writeUInt16LE(1,20);bytes.writeUInt16LE(2,22);bytes.writeUInt32LE(sampleRate,24);bytes.writeUInt32LE(sampleRate*4,28);bytes.writeUInt16LE(4,32);bytes.writeUInt16LE(16,34);bytes.write('data',36);bytes.writeUInt32LE(frames*4,40);for(let i=0;i<frames;i++){bytes.writeInt16LE(Math.round(Math.sin(i*2*Math.PI*440/sampleRate)*6000),44+i*4);bytes.writeInt16LE(Math.round(Math.sin(i*2*Math.PI*660/sampleRate)*4000),46+i*4);}if(padding){bytes.write('JUNK',pcmEnd);bytes.writeUInt32LE(padding,pcmEnd+4);bytes.fill(71,pcmEnd+8);}return bytes;}
 try {
   report.sourceSha256Before=await sourceHashes();report.head=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
-  report.executedHarness={path:fileURLToPath(import.meta.url),sha256:digest(await fs.readFile(fileURLToPath(import.meta.url))),fixtureSha256:digest(await fs.readFile(new URL('./personal-cloud-backup-browser-fixture.mjs',import.meta.url))),providerFixtureSha256:digest(await fs.readFile(new URL('./personal-cloud-backup-browser-provider-fixture.mjs',import.meta.url)))};
+  report.executedHarness={path:fileURLToPath(import.meta.url),sha256:digest(await fs.readFile(fileURLToPath(import.meta.url))),fixtureSha256:digest(await fs.readFile(new URL('./personal-cloud-backup-browser-fixture.mjs',import.meta.url))),providerFixtureSha256:digest(await fs.readFile(new URL('./personal-cloud-backup-browser-provider-fixture.mjs',import.meta.url))),nativeFixtureSha256:digest(await fs.readFile(new URL('./personal-cloud-backup-native-fixture.mjs',import.meta.url)))};
   const headers=JSON.parse(await fs.readFile(path.join(root,'config/http-response-headers.json'),'utf8'));
   const policy=headers.headers.find(entry=>entry.source==='/(.*)').headers.find(entry=>entry.key==='Content-Security-Policy').value;
   const connect=policy.split(';').map(value=>value.trim()).find(value=>value.startsWith('connect-src '));check(connect,'제품 connect-src가 없습니다.');
@@ -56,27 +57,17 @@ try {
     resolveId(id){if(id===virtualId)return virtualId;},load(id){if(id===virtualId)return cloudBackupFixtureModule(png,CLOUD_FIXTURE_TOKEN);},
     configureServer(vite){vite.middlewares.use('/__personal-cloud-fixtures',(req,res)=>{const isVideo=req.url==='/video.webm';const bytes=isVideo?video:dialogue;res.setHeader('Content-Type',isVideo?'video/webm':'audio/wav');res.setHeader('Content-Length',bytes.length);res.end(bytes);});vite.middlewares.use(routePath,async(_req,res,next)=>{try{const html=await vite.transformIndexHtml(routePath,'<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>개인 클라우드 실제 저장소 시험</title></head><body class="bg-surface text-fg"><div id="root"></div><script type="module" src="/@id/__x00__personal-cloud-backup-fixture"></script></body></html>');res.setHeader('Content-Type','text/html');res.setHeader('Content-Security-Policy',report.enforcedContentSecurityPolicy);res.end(html);}catch(cause){next(cause);}});},
   }]});await server.listen();
-  browser=await chromium.launch({executablePath:process.env.STORYBOARD_CHROMIUM_PATH??'/tmp/chromium',headless:true,ignoreDefaultArgs:['--disable-dev-shm-usage'],args:['--no-sandbox','--disable-gpu','--enable-automation']});
+  nativeFixture=await createNativeCloudFixture({directory,origin,providers,report,
+    beforeReply:async(url,request)=>{if(nextHold?.predicate(url,request)){const held=nextHold;nextHold=null;held.url=request.url();await held.promise;}},
+    onExpectedMissing:(url,provider,status)=>{expectedMisses.add(url);report.expectedHttpMisses.push({provider,url,status});},
+    isIntentionalAbort:url=>intentionalAbortUrls.has(url),
+  });
+  browser=await chromium.launch({executablePath:process.env.STORYBOARD_CHROMIUM_PATH??'/tmp/chromium',headless:true,proxy:nativeFixture.proxy,ignoreDefaultArgs:['--disable-dev-shm-usage'],args:['--no-sandbox','--disable-gpu','--enable-automation','--ignore-certificate-errors-spki-list='+nativeFixture.spkiSha256]});
   const diagnostic=await browser.newBrowserCDPSession();report.chromiumArguments=(await diagnostic.send('Browser.getBrowserCommandLine')).arguments;
   check(!report.chromiumArguments.includes('--disable-dev-shm-usage'),'실제 공유 메모리를 사용해야 합니다.');diagnostic.on('Target.targetCrashed',event=>report.targetCrashes.push(event));await diagnostic.send('Target.setDiscoverTargets',{discover:true});
   async function newPage(mode){
     const context=await browser.newContext({viewport:{width,height:width===375?812:900},deviceScaleFactor:1,reducedMotion:'reduce',locale:'ko-KR',timezoneId:'Asia/Seoul'});contexts.push(context);
     await context.addInitScript(installMediaObservation,origin);await context.addInitScript(()=>{window.cloudCspViolations=[];document.addEventListener('securitypolicyviolation',event=>window.cloudCspViolations.push({directive:event.effectiveDirective,blockedURI:event.blockedURI}));});
-    const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'GET,POST,PUT,OPTIONS','access-control-allow-headers':'authorization,content-type,content-range,x-upload-content-type,x-upload-content-length,x-guploader-no-308,dropbox-api-arg','access-control-expose-headers':'location,range,x-http-status-code-override,content-length','cross-origin-resource-policy':'cross-origin'};
-    await context.route('**/*',async route=>{
-      const request=route.request();const url=new URL(request.url());
-      if(url.origin===origin||url.protocol==='blob:'||url.protocol==='data:'){await route.continue();return;}
-      const provider=['www.googleapis.com','openidconnect.googleapis.com'].includes(url.hostname)?'google-drive':['api.dropboxapi.com','content.dropboxapi.com'].includes(url.hostname)?'dropbox':['graph.microsoft.com','sn3302.up.1drv.com','fixture.storage.live.com'].includes(url.hostname)?'onedrive':null;
-      if(!provider){report.blockedExternal.push({host:url.host,path:url.pathname,method:request.method()});await route.abort();return;}
-      try{
-        if(request.method()==='OPTIONS'){await route.fulfill({status:204,headers:cors});return;}
-        const result=await providers.get(provider).handle(request);
-        if(nextHold?.predicate(url,request)){const held=nextHold;nextHold=null;held.url=request.url();await held.promise;}
-        const {expectedMissing,...response}=result;
-        if(expectedMissing){expectedMisses.add(request.url());report.expectedHttpMisses.push({provider,url:request.url(),status:result.status});}
-        await route.fulfill({...response,headers:{...cors,...response.headers}});
-      }catch(cause){if(intentionalAbortUrls.has(request.url())&&request.failure()?.errorText==='net::ERR_ABORTED'){report.intentionalRequestAborts.push({url:request.url(),reason:'사용자 중단 이후 늦은 fixture 응답 정리',message:cause.message});return;}report.errors.push(cause.message);await route.fulfill({status:500,headers:cors,contentType:'application/json',body:JSON.stringify({fixtureError:cause.message})});}
-    });
     const page=await context.newPage();page.on('pageerror',cause=>report.errors.push(cause.message));
     page.on('console',message=>{if(message.type()!=='error')return;const entry={text:message.text(),location:message.location()};if(expectedMisses.has(entry.location.url)&&/^Failed to load resource: the server responded with a status of (404|409)/u.test(entry.text))report.expectedConsoleMisses.push(entry);else report.consoleErrors.push(entry);});
     page.on('response',response=>{if(response.status()>=400&&!expectedMisses.has(response.url()))report.httpFailures.push({url:response.url(),status:response.status()});});
@@ -164,10 +155,10 @@ try {
   if(largeSource){check(dialogue.length>8*1024*1024&&selectedProviders.every(provider=>report.transfers.some(item=>item.provider===provider&&item.operation==='upload-completed'&&item.sha256===digest(dialogue))),'대용량 원본 바이트 전체 업로드와 해시 확인이 없습니다.');stage('8MiB 초과 원본 WAV의 전체 바이트·원본 해시 보존',{bytes:dialogue.length,providers:selectedProviders});}
   report.cspViolations.push(...await source.page.evaluate(()=>window.cloudCspViolations));await Promise.all(observations);
   report.sourceSha256After=await sourceHashes();check(JSON.stringify(report.sourceSha256Before)===JSON.stringify(report.sourceSha256After),'검증 중 제품 소스가 변경됐습니다.');
-  check(!report.errors.length&&!report.consoleErrors.length&&!report.httpFailures.length&&!report.failedRequests.length&&!report.blockedExternal.length&&!report.targetCrashes.length&&!report.cspViolations.length,'브라우저 검증에 예상하지 않은 오류가 있습니다.',report);
+  check(!report.errors.length&&!report.consoleErrors.length&&!report.httpFailures.length&&!report.failedRequests.length&&!report.blockedExternal.length&&!report.targetCrashes.length&&!report.cspViolations.length&&!report.nativeFixture.tlsErrors.length,'브라우저 검증에 예상하지 않은 오류가 있습니다.',{errors:report.errors,consoleErrors:report.consoleErrors,httpFailures:report.httpFailures,failedRequests:report.failedRequests,blockedExternal:report.blockedExternal,targetCrashes:report.targetCrashes,cspViolations:report.cspViolations,tlsErrors:report.nativeFixture.tlsErrors});
   report.remote=Object.fromEntries([...providers].map(([id,provider])=>[id,provider.summaries()]));report.passed=true;
 }catch(cause){report.passed=false;report.failure={message:cause.message,stack:cause.stack};console.error(cause.stack??cause);process.exitCode=1;}
 finally{
-  closing=true;for(const held of holds)held.release();await Promise.allSettled(contexts.map(context=>context.close()));await browser?.close();await server?.close();await Promise.all(observations);
+  closing=true;for(const held of holds)held.release();await Promise.allSettled(contexts.map(context=>context.close()));await browser?.close();await nativeFixture?.close();await server?.close();await Promise.all(observations);
   report.cleanup={browserDisconnected:!browser?.isConnected(),serverStopped:!server?.httpServer?.listening};await fs.writeFile(path.join(directory,'report.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({passed:report.passed,stages:report.stages.length,layouts:report.layouts.length,report:path.join(directory,'report.json'),cleanup:report.cleanup}));
 }

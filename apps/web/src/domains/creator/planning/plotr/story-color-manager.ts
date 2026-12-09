@@ -5,7 +5,8 @@ import { prepareStoryColorAi, assertStoryColorAiStatus, storyColorAiArtifact, va
 import { assertStoryColorResultSource, STORY_COLOR_LIMITS, storyColorSourcesBytes, storyColorJobInputSources, storyColorResultReservation, validateStoryColorInput, type StoryColorScope, type StoryColorInput, type StoryColorJob } from "./story-color-model";
 import { storyColorStorage, storyColorScopeKey, type StoryColorStorage } from "./story-color-storage";
 import { runStoryColorTask } from "./story-color-worker-client";
-import { storyColorResultSchema, storyColorSnapshotSchema } from "./story-color-worker-protocol";
+import { storyColorResultSchema, storyColorSnapshotSchema, storyColorSourceSchema } from "./story-color-worker-protocol";
+import { studioMediaProvenanceSchema } from "../../studio-media-provenance";
 import { storyColorHash } from "./story-color-source";
 import { readStoryColorRecovery, reserveStoryColorRecovery, retainStoryColorRecovery, savedStoryColorRecovery, releaseStoryColorRecovery, discardStoryColorRecovery, forgetVerifiedStoryColorRecovery } from "./story-color-recovery";
 
@@ -46,6 +47,7 @@ export function createStoryColorManager(scope: StoryColorScope, options: Options
     if (state.jobs.length + inputs.length > STORY_COLOR_LIMITS.maxJobs) throw new Error("기기 채색 작업은 작품당 24개까지 보관해요. 다운로드한 완료 기록을 먼저 정리해 주세요.");
     const sources = [...state.jobs.flatMap(job => storyColorJobInputSources(job.snapshot)), ...inputs.flatMap(input => [input.source, ...input.palettes.flatMap(palette => palette.reference ? [palette.reference] : [])])];
     if (storyColorSourcesBytes(sources) > STORY_COLOR_LIMITS.maxSourceTotalBytes) throw new Error("채색 원본과 A–F 참조의 합계가 128MiB를 넘어요.");
+    if (inputs.filter(input => input.settings.mode === "ai").length > 1 && inputs.some(input => input.settings.carryFirstAi) && storyColorSourcesBytes(sources) + STORY_COLOR_LIMITS.maxSourceBytes > STORY_COLOR_LIMITS.maxSourceTotalBytes) throw new Error("첫 AI 완성 참조의 최대 12MiB까지 보관할 여유가 필요해요. 원본을 줄여 주세요.");
   }
   function beforeRun(job: StoryColorJob) {
     if (job.result) return;
@@ -58,10 +60,30 @@ export function createStoryColorManager(scope: StoryColorScope, options: Options
     active(controller, auth); const saved = await storage.save(scope, job, job.revision || null, controller.signal, () => boundary(controller, auth));
     if (token) savedStoryColorRecovery(job, token); active(controller, auth); update(saved); return saved;
   }
+  async function prepareStoredRequest(initial: StoryColorJob, controller: AbortController, auth: number): Promise<StoryColorJob> {
+    if (initial.request || initial.artifact || initial.result || initial.snapshot.settings.mode !== "ai") return initial;
+    let snapshot = initial.snapshot;
+    if (snapshot.firstAiJobId && !snapshot.firstAiReference) {
+      const stored = await storage.load(scope, controller.signal); active(controller, auth);
+      const first = stored.find(value => value.snapshot.id === snapshot.firstAiJobId);
+      if (!first || first.phase !== "complete" || !first.persisted || !first.result || !first.artifact) throw new Error("첫 AI 채색의 실제 완료 결과와 기기 저장을 먼저 확인해 주세요. 이 후속 원고는 아직 보내지 않았어요.");
+      const artifact = first.artifact;
+      const parsed = studioMediaProvenanceSchema.safeParse({ schemaVersion: 1, origin: "ai-generated", sourceSha256: artifact.sha256, provider: artifact.receipt.provider, model: artifact.receipt.model, providerRequestId: artifact.receipt.requestId, generatedAtIso: first.snapshot.createdAtIso });
+      const reference = storyColorSourceSchema.parse({ id: crypto.randomUUID(), name: "first-ai-completed-reference", blob: artifact.blob, sha256: artifact.sha256, width: artifact.width, height: artifact.height, mime: artifact.blob.type, provenance: parsed.success ? parsed.data : { schemaVersion: 1, origin: "ai-generated", sourceSha256: artifact.sha256 } });
+      snapshot = storyColorSnapshotSchema.parse({ ...snapshot, firstAiReference: reference });
+      const retained = [...state.jobs.filter(value => value.snapshot.id !== snapshot.id).flatMap(value => storyColorJobInputSources(value.snapshot)), ...storyColorJobInputSources(snapshot)];
+      if (storyColorSourcesBytes(retained) > STORY_COLOR_LIMITS.maxSourceTotalBytes) throw new Error("첫 AI 완성 참조를 포함한 원본 합계가 128MiB를 넘어요. 이 후속 요청은 보내지 않았어요.");
+    }
+    let status = state.status;
+    if (!status) { status = await api.status(AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)])); active(controller, auth); assertStoryColorAiStatus(status); publish({ status }); }
+    const request = await prepare(snapshot, status, controller.signal); active(controller, auth);
+    // 실제 네 번째 참조와 정확한 body를 원장에 함께 쓰고 읽은 후에만 POST가 가능하다.
+    return persist({ ...initial, snapshot, request, phase: "prepared", error: null, persisted: false }, controller, auth);
+  }
   async function perform(initial: StoryColorJob, controller: AbortController, auth: number): Promise<void> {
     let job = initial; let token: symbol | undefined;
     try {
-      active(controller, auth); beforeRun(job); token = reserveStoryColorRecovery(job);
+      active(controller, auth); beforeRun(job); job = await prepareStoredRequest(job, controller, auth); active(controller, auth); beforeRun(job); token = reserveStoryColorRecovery(job);
       if (job.result) { await persist(job, controller, auth, token); return; }
       if (job.snapshot.settings.mode === "ai" && !job.artifact) {
         if (!job.request || !scope.ownerId) throw new Error("보관된 AI 요청이나 계정이 없어요. 새로운 유료 요청은 보내지 않았어요.");
@@ -130,13 +152,16 @@ export function createStoryColorManager(scope: StoryColorScope, options: Options
       if (!inputs.length || inputs.length > STORY_COLOR_LIMITS.maxSources) throw new Error("채색할 원본 1~24개를 선택해 주세요.");
       capacity(inputs); for (const input of inputs) validateStoryColorInput(input);
       if (inputs.some(input => input.settings.mode === "ai") && (!aiConsent || !state.status || !scope.ownerId)) throw new Error("AI 연결과 세 참조 전송 동의를 확인해 주세요.");
-      const queued: StoryColorJob[] = [];
+      if (inputs.filter(input => input.settings.mode === "ai").length > 1 && inputs.some(input => input.settings.carryFirstAi) && (state.status?.references.maxReferences ?? 0) < 4) throw new Error("첫 AI 완성 참조를 함께 보내려면 실제 참조 네 장을 받는 서버가 필요해요.");
+      const queued: StoryColorJob[] = []; let firstAiJobId: string | undefined;
       for (const input of inputs) {
         active(controller, auth);
         if (input.settings.mode === "ai" && state.jobs.some(job => job.snapshot.settings.mode === "ai" && job.snapshot.source.sha256 === input.source.sha256 && !["failed", "complete"].includes(job.phase))) throw new Error("이 원본의 미확인 AI 요청이 있어요. 기존 요청 확인·재시도를 사용해 주세요.");
-        const snapshot = storyColorSnapshotSchema.parse({ ...input, id: crypto.randomUUID(), scope, createdAtIso: new Date().toISOString() });
+        const id = crypto.randomUUID();
+        const snapshot = storyColorSnapshotSchema.parse({ source: input.source, marks: input.marks, palettes: input.palettes, settings: input.settings, id, scope, createdAtIso: new Date().toISOString(), firstAiJobId: input.settings.mode === "ai" && input.settings.carryFirstAi ? firstAiJobId : undefined });
+        if (input.settings.mode === "ai" && !firstAiJobId) firstAiJobId = id;
         let job: StoryColorJob = { snapshot, phase: "prepared", error: null, request: null, remoteJobId: null, artifact: null, result: null, revision: 0, persisted: false };
-        beforeRun(job); if (snapshot.settings.mode === "ai") { const status = state.status; if (!status) throw new Error("AI 연결을 다시 확인해 주세요."); job = { ...job, request: await prepare(snapshot, status, controller.signal) }; }
+        beforeRun(job);
         active(controller, auth); job = await persist(job, controller, auth); queued.push(job);
       }
       for (const job of queued) { active(controller, auth); publish({ busy: job.snapshot.id }); await perform(job, controller, auth); }

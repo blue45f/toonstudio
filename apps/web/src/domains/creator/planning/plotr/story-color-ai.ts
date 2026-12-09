@@ -25,10 +25,12 @@ async function reference(element: HTMLCanvasElement, signal: AbortSignal): Promi
 /** 원본과 마킹 사본은 동일한 여백/비율을 사용한다. A–F 전체는 세 번째 한 장에 실제로 합성한다. */
 export async function prepareStoryColorAi(snapshot: StoryColorSnapshot, status: LayeredStageStatus, signal: AbortSignal): Promise<StoryColorAiPrepared> {
   validateStoryColorInput(snapshot); assertStoryColorAiStatus(status); assertStoryColorActive(signal);
+  if (snapshot.firstAiJobId && !snapshot.firstAiReference) throw new Error(t("첫 AI 완성 이미지가 아직 준비되지 않아 후속 요청을 보내지 않았어요.", "The first completed AI image is not ready; the following request was not submitted."));
+  if (snapshot.firstAiReference && status.references.maxReferences < 4) throw new Error(t("현재 서버는 첫 AI 완성 이미지를 포함한 참조 네 장을 받을 수 없어요.", "The current service cannot accept four references including the first completed AI image."));
   if (!snapshot.scope.ownerId) throw new Error(t("AI 채색은 로그인한 계정에서 요청해 주세요.", "Sign in before requesting AI coloring."));
   const edge = Math.min(512, status.references.maxEdge); const scale = Math.min(edge / status.width, edge / status.height);
   const width = Math.max(1, Math.round(status.width * scale)), height = Math.max(1, Math.round(status.height * scale));
-  const original = canvas(width, height), marked = canvas(width, height), sheet = canvas(edge, edge);
+  const original = canvas(width, height), marked = canvas(width, height), sheet = canvas(edge, edge), first = snapshot.firstAiReference ? canvas(edge, edge) : null;
   const sourceRect = fit(snapshot.source.width, snapshot.source.height, width, height);
   try {
     const bitmap = await decodeStoryColorBitmap(snapshot.source, signal);
@@ -52,14 +54,21 @@ export async function prepareStoryColorAi(snapshot: StoryColorSnapshot, status: 
     }
     const references: LayeredStageImageReference[] = [];
     for (const target of [original, marked, sheet]) references.push(await reference(target.element, signal));
+    if (first && snapshot.firstAiReference) {
+      const bitmap = await decodeStoryColorBitmap(snapshot.firstAiReference, signal);
+      try { const rect = fit(bitmap.width, bitmap.height, edge, edge); first.context.drawImage(bitmap, rect.x, rect.y, rect.width, rect.height); }
+      finally { bitmap.close(); }
+      references.push(await reference(first.element, signal));
+    }
     const sceneInstruction = [
-      "Color the exact line art in reference 1. Reference 2 is the same canvas with A–F location labels; REMOVE all letter markers in the output. Reference 3 is the complete A–F sheet: each labeled cell contains its actual reference when supplied and base/shadow/highlight swatches. Match each marked character to the corresponding cell. Preserve framing, outlines, all white letterbox margins and output the same canvas aspect. Return one completed coloring, not a claimed decomposition into base/shadow layers.",
+      "Color reference 1 without changing outlines or framing. Reference 2 marks A–F positions; remove the letters from output. Reference 3 contains actual A–F references and base/shadow/highlight swatches; apply each cell to its marked character. Keep the same canvas aspect and white letterbox margins. Return one completed color image, not separate base or shadow layers.",
+      snapshot.firstAiReference ? "Reference 4 is the actual first completed AI coloring. Keep its character colors and color treatment while following the new source framing and marks; do not copy its composition." : "",
       snapshot.settings.instruction.trim(),
     ].filter(Boolean).join("\n");
     const body = regionGenerationRequestSchema.parse({ requestId: snapshot.id, projectId: snapshot.scope.projectId, targetStages: ["coloring"], regionMask: { kind: "rect", x: 0, y: 0, width: snapshot.source.width, height: snapshot.source.height }, characterId: null, sceneInstruction, backgroundReferenceRef: null, references });
-    if (new TextEncoder().encode(JSON.stringify(body)).byteLength > STORY_COLOR_LIMITS.maxRequestBytes) throw new Error(t("실제 세 참조 요청이 3MiB를 넘어요.", "The three-reference request exceeds 3 MiB."));
-    assertStoryColorActive(signal); return storyColorPreparedSchema.parse({ body, sourceRect, referenceWidth: width, referenceHeight: height });
-  } finally { for (const target of [original, marked, sheet]) { target.element.width = 0; target.element.height = 0; } }
+    if (new TextEncoder().encode(JSON.stringify(body)).byteLength > STORY_COLOR_LIMITS.maxRequestBytes) throw new Error(t("실제 참조 이미지 요청이 3MiB를 넘어요.", "The actual reference-image request exceeds 3 MiB."));
+    assertStoryColorActive(signal); return storyColorPreparedSchema.parse({ body, sourceRect, referenceWidth: width, referenceHeight: height, firstAiReferenceSha256: snapshot.firstAiReference?.sha256 });
+  } finally { for (const target of [original, marked, sheet, ...(first ? [first] : [])]) { target.element.width = 0; target.element.height = 0; } }
 }
 export function validateStoryColorAiResponse(value: unknown, prepared: StoryColorAiPrepared, remoteJobId: string | null): LayeredStageGenerationResponse {
   const response = layeredStageGenerationResponseSchema.parse(value);

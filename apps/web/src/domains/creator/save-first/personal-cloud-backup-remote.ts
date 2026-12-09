@@ -266,7 +266,8 @@ export async function createPersonalCloudBackupRemote(provider: PersonalCloudPro
         const response = await fetcher(url, { ...init, headers, credentials: "omit", redirect: "error", referrerPolicy: "no-referrer" }); active();
         if (!googleChunk) return response;
         const result = googleResumeReply(response, headers);
-        if (result !== response) { await response.body?.cancel(); active(); }
+        // 정상 중간 응답을 cancel하면 Chromium이 업로드를 ERR_ABORTED로 기록한다. 작은 본문만 끝까지 읽는다.
+        if (result !== response && response.body) { await boundedBlob(response, 64 * 1024); active(); }
         return result;
       } }).catch((cause: unknown) => {
       active();

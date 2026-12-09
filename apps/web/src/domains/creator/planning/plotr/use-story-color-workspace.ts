@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { DEFAULT_CHARACTER_PALETTES } from "../../fill/studio-underpainting-three-layer-engine";
 import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../../studio-media-provenance";
@@ -7,7 +7,9 @@ import { createStoryColorManager } from "./story-color-manager";
 import { DEFAULT_STORY_COLOR_SETTINGS, STORY_COLOR_LABELS, STORY_COLOR_LIMITS, storyColorSourcesBytes, type StoryColorJob, type StoryColorMark, type StoryColorPalette, type StoryColorSettings, type StoryColorSource } from "./story-color-model";
 import { readStoryColorSource, storyColorBlobFromDataUrl } from "./story-color-source";
 import { runStoryColorTask } from "./story-color-worker-client";
-import { downloadStoryColorFile, storyColorFileName, storyColorOriginalExtension, storyColorPsd, storyColorPsdArchive, storyColorRetainedBytes } from "./story-color-export";
+import { downloadStoryColorFile, storyColorFileName, storyColorLineartArchive, storyColorOriginalExtension, storyColorPsd, storyColorPsdArchive, storyColorRetainedBytes } from "./story-color-export";
+import { readStoryColorClipboard, storyColorSharedAssets, type StoryColorImportFile, type StoryColorSharedAsset } from "./story-color-imports";
+import type { StoryColorLineartMethod } from "./story-color-lineart";
 
 export function useStoryColorWorkspace(document: PlotrDocumentState, ownerId: string | null, authRevision: number, disabled: boolean) {
   const projectId = document.projectId;
@@ -18,11 +20,12 @@ export function useStoryColorWorkspace(document: PlotrDocumentState, ownerId: st
   const [marks, setMarks] = useState<Readonly<Record<string, readonly StoryColorMark[]>>>({});
   const [palettes, setPalettes] = useState<readonly StoryColorPalette[]>(() => STORY_COLOR_LABELS.map(label => ({ ...DEFAULT_CHARACTER_PALETTES[label] })));
   const [settings, setSettings] = useState<StoryColorSettings>(DEFAULT_STORY_COLOR_SETTINGS);
+  const [sharedAssets, setSharedAssets] = useState<readonly StoryColorSharedAsset[] | null>(null);
   const [ioBusy, setIoBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   const pending = useRef<AbortController | null>(null); const live = useRef({ disabled, ownerId, authRevision, projectId }); live.current = { disabled, ownerId, authRevision, projectId };
   const busy = Boolean(state.busy) || ioBusy;
-  useEffect(() => { void manager.load(); return () => { manager.dispose(); pending.current?.abort(); }; }, [manager]);
-  useEffect(() => { if (disabled) { manager.cancel(); pending.current?.abort(); } }, [disabled, manager]);
+  useLayoutEffect(() => { void manager.load(); return () => { manager.dispose(); pending.current?.abort(); }; }, [manager]);
+  useLayoutEffect(() => { if (disabled) { manager.cancel(); pending.current?.abort(); } }, [disabled, manager]);
   const current = (controller: AbortController) => pending.current === controller && !controller.signal.aborted && !live.current.disabled && live.current.ownerId === ownerId && getAuthUserId() === ownerId && getAuthSessionRevision() === authRevision && live.current.projectId === projectId;
   const operation = async (task: (controller: AbortController) => Promise<void>) => {
     if (pending.current || live.current.disabled || state.busy || state.loading) return;
@@ -31,13 +34,14 @@ export function useStoryColorWorkspace(document: PlotrDocumentState, ownerId: st
     finally { if (pending.current === controller) { pending.current = null; setIoBusy(false); } }
   };
   const inputBytes = (extra: readonly StoryColorSource[] = []) => storyColorSourcesBytes([...sources, ...palettes.flatMap(palette => palette.reference ? [palette.reference] : []), ...extra]);
-  const importSources = (input: readonly { readonly blob: Blob; readonly name: string; readonly provenance?: StudioMediaProvenance }[] | (() => readonly { readonly blob: Blob; readonly name: string; readonly provenance?: StudioMediaProvenance }[])) => operation(async controller => {
-    const files = typeof input === "function" ? input() : input;
+  const importSources = (input: readonly StoryColorImportFile[] | ((controller: AbortController) => readonly StoryColorImportFile[] | Promise<readonly StoryColorImportFile[]>)) => operation(async controller => {
+    const files = typeof input === "function" ? await input(controller) : input;
+    if (!current(controller)) return;
     if (sources.length + files.length > STORY_COLOR_LIMITS.maxSources) throw new Error("채색할 원본은 24장까지 가져올 수 있어요.");
     const additions: StoryColorSource[] = []; const failures: string[] = [];
     for (const file of files) {
       try {
-        const source = await readStoryColorSource(file.blob, file.name, controller.signal, file.provenance); if (!current(controller)) return;
+        const source = await readStoryColorSource(file.blob, file.name, controller.signal, file.provenance, file.origin); if (!current(controller)) return;
         if ([...sources, ...additions].some(value => value.sha256 === source.sha256)) throw new Error("같은 원본이 이미 있어요.");
         if (inputBytes([...additions, source]) > STORY_COLOR_LIMITS.maxSourceTotalBytes) throw new Error("원본·참조 합계가 128MiB를 넘어요."); additions.push(source);
       } catch (cause) { if (controller.signal.aborted || !current(controller)) return; failures.push(file.name + ": " + (cause instanceof Error ? cause.message : "읽기 실패")); }
@@ -63,10 +67,18 @@ export function useStoryColorWorkspace(document: PlotrDocumentState, ownerId: st
     downloadStoryColorFile(blob, storyColorFileName(job.snapshot.source.name) + "-" + type + "." + extension, controller.signal, () => current(controller));
   });
   return {
-    state, manager, sources, selected, marks, palettes, settings, busy, error,
+    state, manager, sources, selected, marks, palettes, settings, sharedAssets, busy, error,
     setSelected, setSettings, setPalettes,
     setSourceMarks: (id: string, next: readonly StoryColorMark[]) => { if (next.length <= STORY_COLOR_LIMITS.maxMarks) setMarks(previous => ({ ...previous, [id]: next })); },
     importFiles: (files: readonly File[]) => importSources(files.map(file => ({ blob: file, name: file.name }))),
+    importClipboard: () => importSources(controller => readStoryColorClipboard(controller.signal, () => current(controller))),
+    pasteFiles: (files: readonly File[]) => importSources(files.map(file => ({ blob: file, name: file.name || "clipboard.png", origin: { kind: "clipboard", capturedAtIso: new Date().toISOString() } }))),
+    loadSharedAssets: () => operation(async controller => { const entries = await storyColorSharedAssets.list(controller.signal, () => current(controller)); if (current(controller)) setSharedAssets(entries); }),
+    importSharedAsset: (entry: StoryColorSharedAsset) => importSources(async controller => [await storyColorSharedAssets.read(entry, controller.signal, () => current(controller))]),
+    extractLineart: (source: StoryColorSource, method: StoryColorLineartMethod, threshold: number) => operation(async controller => {
+      const blob = await storyColorLineartArchive(source, method, threshold, inputBytes() + storyColorRetainedBytes(state.jobs), controller.signal);
+      downloadStoryColorFile(blob, storyColorFileName(source.name) + "-local-lineart-original.zip", controller.signal, () => current(controller));
+    }),
     importStory: () => importSources(() => document.cuts.flatMap(cut => {
       const image = cut.generatedImage; if (!image) return [];
       const parsed = studioMediaProvenanceSchema.safeParse({ schemaVersion: 1, origin: "ai-generated", provider: image.provider, model: image.model, generatedAtIso: image.createdAtIso });
