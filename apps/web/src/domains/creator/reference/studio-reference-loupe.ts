@@ -37,6 +37,8 @@ export function createStudioReferenceLoupeFrame(
   geometry: Omit<StudioReferenceColorSampleGeometry, "sourceWidth" | "sourceHeight">,
   pointer: StudioEyedropperPointerAnchor,
 ): StudioEyedropperPreviewFrame | null {
+  if (!Number.isSafeInteger(raster.width) || raster.width <= 0
+    || !Number.isSafeInteger(raster.height) || raster.height <= 0) return null;
   const required = raster.width * raster.height * 4;
   if (!Number.isSafeInteger(required) || required < 4 || raster.data.length < required
     || !Number.isFinite(pointer.clientX) || !Number.isFinite(pointer.clientY)) return null;
@@ -51,11 +53,16 @@ export function createStudioReferenceLoupeFrame(
   }
   const hex = sampleStudioReferenceRasterPixel(raster, pixel);
   const offset = (pixel.y * raster.width + pixel.x) * 4;
+  const red = raster.data[offset];
+  const green = raster.data[offset + 1];
+  const blue = raster.data[offset + 2];
+  const alpha = raster.data[offset + 3];
+  if (red === undefined || green === undefined || blue === undefined || alpha === undefined) return null;
   return {
     pointer,
     capture: { imageData: { width: plan.width, height: plan.height, data }, sampleX: plan.sampleX, sampleY: plan.sampleY, averageRadius: 0, plan },
     sample: hex ? {
-      hex, rgba: [raster.data[offset]!, raster.data[offset + 1]!, raster.data[offset + 2]!, raster.data[offset + 3]!],
+      hex, rgba: [red, green, blue, alpha],
       sampleCount: 1, candidateCount: 1, averageRadius: 0,
     } : null,
     target: "primary", currentTargetColor: "",

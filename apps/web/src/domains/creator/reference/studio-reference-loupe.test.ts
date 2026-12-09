@@ -39,6 +39,11 @@ describe("참고 원본 픽셀 확대경", () => {
     expect(createStudioReferenceLoupeFrame({ ...raster(), data: new Uint8ClampedArray(4) }, { x: 50, y: 50 }, geometry, pointer)).toBeNull();
     expect(createStudioReferenceLoupeFrame(raster(), { x: 50, y: 50 }, geometry, { ...pointer, clientX: NaN })).toBeNull();
   });
+  it("정수가 아닌 크기와 음수 크기를 유효한 RGBA 버퍼로 오인하지 않는다", () => {
+    for (const dimensions of [{ width: 0.5, height: 20 }, { width: 20, height: 0.5 }, { width: -20, height: -20 }, { width: 0, height: 20 }]) {
+      expect(createStudioReferenceLoupeFrame({ ...raster(), ...dimensions }, { x: 50, y: 50 }, geometry, pointer)).toBeNull();
+    }
+  });
   it("클릭과 확대경의 공통 기하가 표시용 불투명도·흑백을 샘플에 굽지 않는다", () => {
     const item: StudioReferenceBoardItem = { id: "ref", asset: { sha256: "sha256:" + "a".repeat(64) as `sha256:${string}`, width: 20, height: 20 },
       view: { ...DEFAULT_STUDIO_REFERENCE_BOARD_ITEM_VIEW, opacity: 0.2, grayscale: true } };

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { StrictMode } from "react";
+import { useI18n, resolveTranslationForDisplay } from "@/shared/lib/i18n";
+import { StudioReferenceLoupeControls } from "./StudioReferenceLoupeControls";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioReferenceLoupe } from "./StudioReferenceLoupe";
 import { useStudioReferenceLoupe } from "./useStudioReferenceLoupe";
@@ -8,6 +10,7 @@ import type { StudioAsset } from "../studio-asset-library";
 import { DEFAULT_STUDIO_REFERENCE_BOARD_ITEM_VIEW, type StudioReferenceBoardDocument, type StudioReferenceBoardItem } from "../studio-reference-board";
 import { defaultReferencePanelSettings } from "../studio-reference-panel";
 
+const initialLanguage = useI18n.getState().lang;
 const SOURCE = "data:image/png;base64,AAAA";
 const item: StudioReferenceBoardItem = { id: "reference", asset: { sha256: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", width: 2, height: 2 }, view: { ...DEFAULT_STUDIO_REFERENCE_BOARD_ITEM_VIEW } };
 const scope: StudioReferenceBoardDocument = { version: 1, items: [item] };
@@ -37,6 +40,7 @@ function flushFrames() {
 function loupe() { return document.querySelector('[data-studio-eyedropper-loupe="true"]'); }
 
 beforeEach(() => {
+  useI18n.setState({ lang: "ko" });
   frames.clear(); nextFrame = 0; commit.mockClear(); renders.mockClear();
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { const id = ++nextFrame; frames.set(id, callback); return id; });
   vi.stubGlobal("cancelAnimationFrame", (id: number) => { frames.delete(id); });
@@ -47,9 +51,27 @@ beforeEach(() => {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 100));
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); frames.clear(); });
+afterEach(() => { cleanup(); useI18n.setState({ lang: initialLanguage }); vi.restoreAllMocks(); vi.unstubAllGlobals(); frames.clear(); });
 
 describe("레퍼런스 확대경 포인터 연결", () => {
+  it("열린 확대경과 종료 안내가 언어 변경에 반응하고 미번역 언어에는 영어로 표시한다", () => {
+    const onExit = vi.fn();
+    const ui = render(<><Harness /><StudioReferenceLoupeControls status={null} onExit={onExit} /></>);
+    fireEvent.pointerMove(ui.getByRole("button", { name: "참고 원본" }), { clientX: 50, clientY: 50 }); flushFrames();
+    expect(loupe()?.textContent).toContain("원본 픽셀");
+    act(() => { useI18n.setState({ lang: "en" }); });
+    expect(loupe()?.textContent).toContain("Source pixels");
+    expect(loupe()?.textContent).not.toContain("원본 픽셀");
+    expect(ui.getByText("Press a source pixel to pick its color.")).toBeTruthy();
+    const exitButton = ui.getByRole("button", { name: "Turn off reference image eyedropper" });
+    expect(exitButton.textContent).toBe("Exit eyedropper");
+    fireEvent.keyDown(exitButton, { key: "Escape" }); expect(onExit).toHaveBeenCalledOnce();
+    const data = cache.raster.data.slice(); data[15] = 0;
+    ui.rerender(<><Harness sourceCache={{ ...cache, raster: { ...cache.raster, data } }} /><StudioReferenceLoupeControls status={null} onExit={onExit} /></>);
+    fireEvent.pointerMove(ui.getByRole("button", { name: "참고 원본" }), { clientX: 50, clientY: 50 }); flushFrames();
+    expect(loupe()?.textContent).toContain("Transparent");
+    expect(resolveTranslationForDisplay("fr", "studio.referenceLoupe.sample")).toBe("Source pixels");
+  });
   it("StrictMode에서도 원본 색·좌표를 표시하며 hover는 패널 재렌더나 색 적용을 만들지 않는다", () => {
     const ui = render(<StrictMode><Harness /></StrictMode>); const initialRenders = renders.mock.calls.length;
     fireEvent.pointerMove(ui.getByRole("button"), { clientX: 50, clientY: 50, pointerType: "mouse" });
@@ -87,7 +109,7 @@ describe("레퍼런스 확대경 포인터 연결", () => {
     fireEvent.pointerMove(ui.getByRole("button"), { clientX: 1, clientY: 1 }); flushFrames();
     expect(loupe()).toBeNull(); expect(commit).not.toHaveBeenCalled();
   });
-  it("터치 이동 중 확대하고 놓은 마지막 좌표만 기존 색 선택 콜백으로 전달한다", () => {
+  it("터치 이동 중 확대하고 놓은 마지막 좌표를 기존 색 선택 콜백으로 전달한다", () => {
     const ui = render(<Harness />); const button = ui.getByRole("button");
     fireEvent.pointerDown(button, { clientX: 50, clientY: 50, pointerType: "touch" }); flushFrames();
     expect(loupe()?.textContent).toContain("#040506");

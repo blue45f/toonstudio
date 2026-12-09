@@ -25,6 +25,7 @@ export interface StudioEyedropperLoupeProps {
   currentTargetColor: string;
   showTargetColor?: boolean;
   sampleLabel?: string;
+  transparentLabel?: string;
   referenceLabel: string;
   layerName?: string | null;
   viewport?: Readonly<{ width: number; height: number }>;
@@ -43,6 +44,7 @@ export function StudioEyedropperLoupe({
   currentTargetColor,
   showTargetColor = true,
   sampleLabel = "채집",
+  transparentLabel = "투명",
   referenceLabel,
   layerName = null,
   viewport,
@@ -94,7 +96,7 @@ export function StudioEyedropperLoupe({
     sampleX: capture.sampleX,
     sampleY: capture.sampleY,
   });
-  const sampledHex = sample?.hex ?? "투명";
+  const sampledHex = sample?.hex ?? transparentLabel;
   const targetLabel = target === "primary" ? "주 색" : "보조 색";
 
   return createPortal(
