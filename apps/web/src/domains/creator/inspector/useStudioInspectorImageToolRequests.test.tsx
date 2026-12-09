@@ -3,17 +3,17 @@ import { useState } from "react";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { requestStudioFreeLayerEdit, takeStudioFreeLayerEditRequest } from "./ai/studio-free-image-layer-edit-request";
-import { getStudioImageFillToolRequestSnapshot, requestStudioImageFillToolOpen, takeStudioImageFillToolRequest } from "./ai/studio-image-fill-tools-open-request";
-import { StudioProductionWorkflowPanel } from "./ai/StudioProductionWorkflowPanel";
-import { useStudioImageFillToolFocus } from "./ai/useStudioImageFillToolFocus";
-import { getStudioShadingAssistRequestSnapshot, requestStudioShadingAssistOpen, takeStudioShadingAssistRequest } from "./shading/studio-shading-assist-open-request";
-import { DEFAULT_STUDIO_INSPECTOR_LAYOUT } from "./studio-inspector-layout";
+import { requestStudioFreeLayerEdit, takeStudioFreeLayerEditRequest } from "../ai/studio-free-image-layer-edit-request";
+import { getStudioImageFillToolRequestSnapshot, requestStudioImageFillToolOpen, takeStudioImageFillToolRequest } from "../ai/studio-image-fill-tools-open-request";
+import { StudioProductionWorkflowPanel } from "../ai/StudioProductionWorkflowPanel";
+import { useStudioImageFillToolFocus } from "../ai/useStudioImageFillToolFocus";
+import { getStudioShadingAssistRequestSnapshot, requestStudioShadingAssistOpen, takeStudioShadingAssistRequest } from "../shading/studio-shading-assist-open-request";
+import { DEFAULT_STUDIO_INSPECTOR_LAYOUT } from "../studio-inspector-layout";
 import { useStudioImageToolInspectorWake } from "./useStudioImageToolInspectorWake";
 import { useStudioInspectorImageToolRequests, type StudioInspectorImageToolRequestOptions } from "./useStudioInspectorImageToolRequests";
 
-import type { ImageEl } from "./studio-element-model";
-import type { StudioInspectorRoute } from "./studio-inspector-layout";
+import type { ImageEl } from "../studio-element-model";
+import type { StudioInspectorRoute } from "../studio-inspector-layout";
 
 import { useI18n } from "@/shared/lib/i18n";
 

@@ -1,4 +1,4 @@
-import { useStudioInspectorImageToolRequests } from "./useStudioInspectorImageToolRequests";
+import { useStudioInspectorImageToolRequests } from "./inspector/useStudioInspectorImageToolRequests";
 import { useEffect, useMemo, useState } from "react";
 
 import { adjustStudioBrushSize } from "./brush/studio-draw-ux";

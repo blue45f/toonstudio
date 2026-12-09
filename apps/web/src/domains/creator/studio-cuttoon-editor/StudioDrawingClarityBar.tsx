@@ -1,4 +1,4 @@
-import { useStudioImageToolInspectorWake } from "../useStudioImageToolInspectorWake";
+import { useStudioImageToolInspectorWake } from "../inspector/useStudioImageToolInspectorWake";
 import { X } from "lucide-react";
 import { Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 

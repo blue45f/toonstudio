@@ -1,4 +1,4 @@
-import { STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../studio-inspector-image-tool-channel";
+import { STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../inspector/studio-inspector-image-tool-channel";
 
 /**
  * 그림 레이어 AI 지우기·채우기·넓히기 대화 상자를 여는 요청(REA 8회차).

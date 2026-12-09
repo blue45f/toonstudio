@@ -1,5 +1,5 @@
-import { copyStudioMultiLightSurfaceArtisticResponse, type StudioMultiLightSurfaceArtisticResponse } from "./studio-multi-light-surface-artistic";
-import { lightResponse, normalize3 } from "./studio-multi-light-surface-light-response";
+import { copyStudioMultiLightSurfaceArtisticResponse, type StudioMultiLightSurfaceArtisticResponse } from "./shading/studio-multi-light-surface-artistic";
+import { lightResponse, normalize3 } from "./shading/studio-multi-light-surface-light-response";
 import { sha256HexPortable } from "./studio-sha256";
 
 /**

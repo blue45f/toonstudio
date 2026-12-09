@@ -1,4 +1,4 @@
-import { STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../studio-inspector-image-tool-channel";
+import { STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../inspector/studio-inspector-image-tool-channel";
 
 /**
  * 그림 레이어 "채우기·선화" 탭의 선화 정리·자동 채색 힌트를 여는 요청(REA 8 studio-free-image-layer-edit-request.ts·

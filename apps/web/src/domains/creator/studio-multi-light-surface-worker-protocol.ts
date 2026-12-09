@@ -1,5 +1,5 @@
-import { copyLight, copyTuple3 } from "./studio-multi-light-surface-worker-light";
-import { hasOnlyKeys, isFiniteNumber, isPlainRecord } from "./studio-multi-light-surface-worker-values";
+import { copyLight, copyTuple3 } from "./shading/studio-multi-light-surface-worker-light";
+import { hasOnlyKeys, isFiniteNumber, isPlainRecord } from "./shading/studio-multi-light-surface-worker-values";
 import { sha256HexPortable } from "./studio-sha256";
 
 import type {

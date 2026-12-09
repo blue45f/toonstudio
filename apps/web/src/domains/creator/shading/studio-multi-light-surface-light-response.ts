@@ -1,4 +1,4 @@
-import type { StudioMultiLightSurfaceAttenuation, StudioMultiLightSurfaceLight } from "./studio-multi-light-surface-provider";
+import type { StudioMultiLightSurfaceAttenuation, StudioMultiLightSurfaceLight } from "../studio-multi-light-surface-provider";
 
 /** 다중 광원 오라클과 법선 표본이 함께 쓰는 결정적 벡터 계산이다. */
 type Vec3 = readonly [number, number, number];

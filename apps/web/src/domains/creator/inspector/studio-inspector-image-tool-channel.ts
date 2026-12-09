@@ -1,4 +1,4 @@
-import type { StudioInspectorRoute } from "./studio-inspector-layout";
+import type { StudioInspectorRoute } from "../studio-inspector-layout";
 
 export const STUDIO_INSPECTOR_IMAGE_TOOL_WAKE_EVENT = "studio-inspector-image-tool-wake";
 export const STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY = ["studio.inspectorImageTool.opening", "속성 패널을 여는 중이에요. 선택한 그림을 확인한 뒤 도구로 이동해요."] as const;

@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 
-import { useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
+import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { isStudioInspectorImageToolWakeDetail, STUDIO_INSPECTOR_IMAGE_TOOL_WAKE_EVENT } from "./studio-inspector-image-tool-channel";
 
-import type { StudioInspectorRoute } from "./studio-inspector-layout";
+import type { StudioInspectorRoute } from "../studio-inspector-layout";
 
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 

@@ -1,4 +1,4 @@
-import { STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../studio-inspector-image-tool-channel";
+import { STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../inspector/studio-inspector-image-tool-channel";
 
 /**
  * 그림 레이어 "자동 명암" 섹션을 AI 입체가 골라진 채 여는 요청(REA 9회차, REA 8 studio-free-image-layer-edit-request.ts와

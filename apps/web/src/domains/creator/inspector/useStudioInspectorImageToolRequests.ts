@@ -4,23 +4,23 @@ import {
   getStudioFreeLayerEditRequestSnapshot, isStudioFreeLayerEditOpenDetail, resolveStudioFreeLayerEditOpenRequest,
   STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, STUDIO_FREE_LAYER_EDIT_REQUEST_TTL_MS, studioFreeLayerEditRouteNoticeKey,
   takeStudioFreeLayerEditRequest,
-} from "./ai/studio-free-image-layer-edit-request";
-import { STUDIO_FREE_LAYER_EDIT_TARGET_COPY } from "./ai/studio-free-image-layer-edit-target";
+} from "../ai/studio-free-image-layer-edit-request";
+import { STUDIO_FREE_LAYER_EDIT_TARGET_COPY } from "../ai/studio-free-image-layer-edit-target";
 import {
   getStudioImageFillToolRequestSnapshot, isStudioImageFillToolOpenDetail, resolveStudioImageFillToolOpenRequest,
   STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, STUDIO_IMAGE_FILL_TOOL_REQUEST_TTL_MS, STUDIO_IMAGE_FILL_TOOL_TARGET_COPY,
   studioImageFillToolRouteNoticeKey, takeStudioImageFillToolRequest,
-} from "./ai/studio-image-fill-tools-open-request";
+} from "../ai/studio-image-fill-tools-open-request";
 import {
   getStudioShadingAssistRequestSnapshot, isStudioShadingAssistOpenDetail, resolveStudioShadingAssistOpenRequest,
   STUDIO_SHADING_ASSIST_OPEN_EVENT, STUDIO_SHADING_ASSIST_REQUEST_TTL_MS, STUDIO_SHADING_ASSIST_TARGET_COPY,
   studioShadingAssistRouteNoticeKey, takeStudioShadingAssistRequest,
-} from "./shading/studio-shading-assist-open-request";
+} from "../shading/studio-shading-assist-open-request";
 
-import type { StudioFreeLayerEditOpenDetail } from "./ai/studio-free-image-layer-edit-request";
-import type { StudioImageFillToolOpenDetail, StudioImageFillToolOpenInput, StudioImageFillToolOpenOutcome } from "./ai/studio-image-fill-tools-open-request";
-import type { StudioShadingAssistOpenDetail } from "./shading/studio-shading-assist-open-request";
-import type { StudioInspectorLayout } from "./studio-inspector-layout";
+import type { StudioFreeLayerEditOpenDetail } from "../ai/studio-free-image-layer-edit-request";
+import type { StudioImageFillToolOpenDetail, StudioImageFillToolOpenInput, StudioImageFillToolOpenOutcome } from "../ai/studio-image-fill-tools-open-request";
+import type { StudioShadingAssistOpenDetail } from "../shading/studio-shading-assist-open-request";
+import type { StudioInspectorLayout } from "../studio-inspector-layout";
 
 import { useT } from "@/shared/lib/i18n";
 
