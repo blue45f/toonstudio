@@ -38,7 +38,13 @@ import type {
   StudioGpuTileRenderTask,
 } from "./studio-webgpu-tile-runtime";
 
-const PRESENTATION_VERTEX_FLOATS = 4;
+/** 위치(2), UV(2), 타일 단위 1:1 표본화 값(1). GPU 파이프라인과 공유하는 정본 배치. */
+export const STUDIO_GPU_PRESENTATION_VERTEX_FLOATS = 5;
+export const STUDIO_GPU_PRESENTATION_VERTEX_ATTRIBUTES = [
+  { shaderLocation: 0, offset: 0, format: "float32x2" },
+  { shaderLocation: 1, offset: 8, format: "float32x2" },
+  { shaderLocation: 2, offset: 16, format: "float32" },
+] as const;
 /**
  * center(2) + quad radius(2) + premultiplied color(4) + nominal-radius-to-quad-radius ratio(1)
  * + 물리 픽셀 중심(2) + 물리 quad 반지름의 역수(2).
@@ -382,10 +388,11 @@ function logicalPointToNdc(
 export function planStudioGpuTilePresentation<Resource>(
   frame: StudioGpuTileCompositeFrame<Resource>,
   viewport: StudioGpuNormalizedTileViewport,
+  backingSize: { readonly width: number; readonly height: number },
   scratch?: Float32Array,
 ): StudioGpuTilePresentationPlan<Resource> {
   const drawable = frame.items.filter((item) => item.resource && item.descriptor);
-  const requiredFloats = drawable.length * 6 * PRESENTATION_VERTEX_FLOATS;
+  const requiredFloats = drawable.length * 6 * STUDIO_GPU_PRESENTATION_VERTEX_FLOATS;
   const vertices = scratch !== undefined && scratch.length >= requiredFloats
     ? scratch.subarray(0, requiredFloats)
     : new Float32Array(requiredFloats);
@@ -404,16 +411,27 @@ export function planStudioGpuTilePresentation<Resource>(
     const v0 = descriptor.contentY / descriptor.height;
     const u1 = (descriptor.contentX + descriptor.contentWidth) / descriptor.width;
     const v1 = (descriptor.contentY + descriptor.contentHeight) / descriptor.height;
+    // 실제 content 텍셀 수를 backing 픽셀에서의 표시 크기와 비교한다.
+    // 표시 크기는 pan/flip 투영 좌표와 독립적으로 계산하고 타일마다 하나의 flat 값으로 전달한다.
+    // fragment 미분의 반올림 오차로 같은 1:1 화면 안에서 자동 선예화가 달라지는 현상을 막는다.
+    const displayedWidth = item.tile.width * Math.abs(viewport.scaleX)
+      * backingSize.width / viewport.logicalWidth;
+    const displayedHeight = item.tile.height * Math.abs(viewport.scaleY)
+      * backingSize.height / viewport.logicalHeight;
+    const nativeTexelGrid = Number.isFinite(displayedWidth) && displayedWidth > 0
+      && Number.isFinite(displayedHeight) && displayedHeight > 0
+      && descriptor.contentWidth === displayedWidth && descriptor.contentHeight === displayedHeight;
     for (let cornerIndex = 0; cornerIndex < corners.length; cornerIndex += 1) {
       const [horizontal, vertical] = corners[cornerIndex]!;
       const x = item.tile.x + item.tile.width * horizontal;
       const y = item.tile.y + item.tile.height * vertical;
       const [positionX, positionY] = logicalPointToNdc(x, y, viewport);
-      const offset = (firstVertex + cornerIndex) * PRESENTATION_VERTEX_FLOATS;
+      const offset = (firstVertex + cornerIndex) * STUDIO_GPU_PRESENTATION_VERTEX_FLOATS;
       vertices[offset] = positionX;
       vertices[offset + 1] = positionY;
       vertices[offset + 2] = horizontal === 0 ? u0 : u1;
       vertices[offset + 3] = vertical === 0 ? v0 : v1;
+      vertices[offset + 4] = nativeTexelGrid ? 1 : 0;
     }
     draws.push({ resource, firstVertex, vertexCount: 6, tileId: item.tile.id });
   }
