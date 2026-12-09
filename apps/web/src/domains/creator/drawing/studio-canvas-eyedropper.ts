@@ -37,7 +37,7 @@ function layerCandidate(element: El, scope: StudioCanvasEyedropperScope): Studio
     visible: !isEffectivelyHidden(element, groups) && !scope.hiddenIds.has(element.id),
     locked: isEffectivelyLocked(element, groups),
     textual: element.type === "text" || element.type === "bubble" || element.layerRole === "lettering",
-    background: element.type === "frame" || element.type === "bg3d",
+    background: element.type === "frame",
     draft: element.layerRole === "rough" || element.layerRole === "storyboard" || Boolean(element.emeresSourceId),
     reference: element.layerRole === "reference",
     // Alpha from the canonical renderer decides the hit. Approximate boxes can drop rotated ink,
@@ -98,7 +98,7 @@ captureCompatibility: CaptureCompatibility = captureCompatibilityOnDemand): Prom
   if (reference.kind === "unavailable") return { status: "empty", reason: reference.reason };
   const visibleIds = new Set(candidates.filter(candidate => candidate.visible).map(candidate => candidate.id));
   const visible = all.filter(element => visibleIds.has(element.id));
-  async function captureSource(element?: El) {
+  const captureSource = async (element?: El) => {
     // 저장된 설정의 존재는 화면 효과의 활성 여부가 아니다. 정본 문서는 그대로 두고 읽기 투영만 정리한다.
     const isolatedPage: PageState = element
       ? { ...page, elements: [element], hideMaster: true, paperGrainVisible: false, colorProof: undefined, animTimeline: undefined }
@@ -112,7 +112,7 @@ captureCompatibility: CaptureCompatibility = captureCompatibilityOnDemand): Prom
     });
     return !element && "status" in captured && surface
       ? captureCompatibility({ surface, plan, signal, isCurrent }) : captured;
-  }
+  };
 
   const layerIds = reference.kind === "layer-stack" ? reference.layerIds
     : reference.kind === "layer" ? [reference.layerId] : [null];

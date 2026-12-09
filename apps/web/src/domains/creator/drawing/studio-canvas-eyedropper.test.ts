@@ -38,7 +38,7 @@ describe("canonical canvas eyedropper wiring", () => {
 
   it("isolates the selected layer and retains the actual visible frame clipping context", async () => {
     const frame: El = { id: "frame", type: "frame", x: 0, y: 0, width: 100, height: 100,
-      rotation: 0, stroke: "#000000", strokeWidth: 1, bgColor: "#ffffff" };
+      stroke: "#000000", strokeWidth: 1, bgColor: "#ffffff" };
     const source = eyedropperImage("top", { frameClipId: "frame", locked: true, opacity: 0.5, flipped: true });
     const scope = eyedropperScope({ page: eyedropperPage({ elements: [frame, source] }) });
     const capture = vi.fn(captureBlue);
