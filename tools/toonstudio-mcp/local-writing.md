@@ -8,6 +8,8 @@
 
 기존 GPU 브리지를 127.0.0.1에서 실행하고 로컬 모델을 설치한다. 호스트 프로세스의 환경에 다음 설정을 제공한다. 페어링 값은 채팅·도구 입력·설정 출력에 붙여 넣지 않는다.
 
+브리지는 local-chat 경로를 지원하는 버전이어야 한다. 생성 전에 Ollama의 모델 정보에서 로컬 가중치 정보를 확인하고 cloud 모델·원격 별칭·확인할 수 없는 모델을 거절한다. 구버전 브리지의 일반 chat 경로로 자동 전환하지 않는다. [Ollama의 로컬 API도 클라우드 모델을 실행할 수 있으므로](https://docs.ollama.com/cloud), 루프백 주소만으로 로컬 추론을 판정하지 않는다. 데몬 수준의 추가 제한은 [공식 cloud 비활성화 설정](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)을 따른다.
+
 | 환경변수 | 의미 |
 | --- | --- |
 | TOONSTUDIO_LOCAL_AI_PAIR_TOKEN | 사용자가 연결한 GPU 브리지의 페어링 자격 증명 |

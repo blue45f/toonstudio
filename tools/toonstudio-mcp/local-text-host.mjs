@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { sanitizeManuscript } from "./creative-assist.mjs";
 import { createLocalTextLedger, digestLocalTextInput } from "./local-text-ledger.mjs";
 
-const BRIDGE_PATH = "/v1/bridge/ollama/chat";
+const BRIDGE_PATH = "/v1/bridge/ollama/local-chat";
 const MAX_RESPONSE_BYTES = 256_000;
 const INPUT_KEYS = new Set(["operationId", "system", "user", "dryRun"]);
 
@@ -87,6 +87,7 @@ export function createLocalTextHost({ env = process.env, stateFile, dryRun = fal
     try { reservation = await ledger.reserve(input.operationId, inputDigest); }
     catch { return { ...base, ...failure("operation_record_unavailable") }; }
     if (!reservation.fresh) {
+      if (!reservation.record) return { ...base, ...failure("operation_outcome_unknown", "unknown", "do_not_resend") };
       if (reservation.record.inputDigest !== inputDigest) return { ...base, ...failure("operation_conflict") };
       const saved = reservation.record.response;
       if (saved && ["completed", "failed", "unknown"].includes(saved.execution?.status)

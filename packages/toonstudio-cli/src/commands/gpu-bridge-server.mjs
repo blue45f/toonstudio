@@ -13,6 +13,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import os from "node:os";
 import { Readable } from "node:stream";
+import { verifyLocalOllamaModel } from "./gpu-local-model-guard.mjs";
 
 export const DEFAULT_BRIDGE_HOST = "127.0.0.1";
 export const DEFAULT_BRIDGE_PORT = 48124;
@@ -546,6 +547,7 @@ export async function startGpuBridgeServer(options) {
         },
         zeroCost: true,
         tokenRequiredForChat: true,
+        localOnlyChatSupported: true,
         creditWaterfall: {
           tier: 3,
           role: "local-gpu-fallback",
@@ -555,7 +557,8 @@ export async function startGpuBridgeServer(options) {
       return;
     }
 
-    if (method === "POST" && pathname === "/v1/bridge/ollama/chat") {
+    const localOnlyChat = pathname === "/v1/bridge/ollama/local-chat";
+    if (method === "POST" && (pathname === "/v1/bridge/ollama/chat" || localOnlyChat)) {
       const providedToken = req.headers["x-toonstudio-pair-token"];
       if (!verifyBridgePairToken(pairToken, typeof providedToken === "string" ? providedToken : "")) {
         writeJsonResponse(res, 401, {
@@ -599,11 +602,25 @@ export async function startGpuBridgeServer(options) {
       req.on("close", onClientClose);
 
       try {
+        if (localOnlyChat) {
+          const verified = await verifyLocalOllamaModel({
+            baseUrl: safeOllamaBaseUrl, model: sanitized.payload.model, fetchImpl, signal: controller.signal,
+          });
+          if (!verified.ok) {
+            writeJsonResponse(res, 422, {
+              ok: false, code: verified.code,
+              error: "설치된 로컬 모델인지 확인하지 못했습니다. 원격 모델 또는 별칭을 선택하지 않았는지 확인하세요.",
+            });
+            return;
+          }
+        }
         const upstream = await fetchImpl(`${safeOllamaBaseUrl}/api/chat`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(sanitized.payload),
           signal: controller.signal,
+          redirect: "error",
+          credentials: "omit",
         });
         const contentType = upstream.headers.get("content-type") ?? "application/json; charset=utf-8";
         res.writeHead(upstream.status, { "Content-Type": contentType });

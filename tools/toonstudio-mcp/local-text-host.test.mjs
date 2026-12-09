@@ -105,6 +105,36 @@ test("전송 전 기록 실패는 모델을 호출하지 않는다", async (t) =
   assert.equal(calls, 0);
 });
 
+test("다른 프로세스가 시작 기록을 쓰는 중이면 미실행으로 단정하지 않는다", async (t) => {
+  let calls = 0;
+  const { host, directory, config } = await setup(t, { fetchImpl: async () => { calls++; return Response.json(generated); } });
+  const probePath = join(directory, "handle-probe");
+  const probe = await open(probePath, "wx");
+  const prototype = Object.getPrototypeOf(probe);
+  await probe.close();
+  await rm(probePath);
+  const originalWrite = prototype.writeFile;
+  let release;
+  let entered;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const ready = new Promise((resolve) => { entered = resolve; });
+  let firstWrite = true;
+  t.mock.method(prototype, "writeFile", async function (...args) {
+    if (firstWrite) { firstWrite = false; entered(); await gate; }
+    return originalWrite.apply(this, args);
+  });
+  const first = host.generate(input);
+  await ready;
+  try {
+    const second = await createLocalTextHost(config).generate(input);
+    assert.equal(second.execution.status, "unknown");
+    assert.equal(second.execution.aiExecuted, null);
+    assert.equal(second.error.retry, "do_not_resend");
+  } finally { release(); }
+  assert.equal((await first).execution.status, "completed");
+  assert.equal(calls, 1);
+});
+
 test("추론 성공 후 저장 실패는 결과를 보존하고 저장만 재시도한다", async (t) => {
   let calls = 0;
   let writes = 0;
@@ -206,6 +236,10 @@ test("CLI와 실제 페어링 브리지의 HTTP 경로를 연결하고 결과·�
     port: 0, pairingCode: "fixture", pairToken,
     gpuDetector: () => ({ detected: false, vendor: "unknown" }),
     fetchImpl: async (url, options) => {
+      if (url.endsWith("/api/show")) return Response.json({
+        details: { format: "gguf", family: "llama" }, model_info: { "general.architecture": "llama", "general.parameter_count": 1_000_000 },
+        capabilities: ["completion"],
+      });
       requests++;
       assert.equal(url, "http://127.0.0.1:11434/api/chat");
       assert.equal(JSON.parse(options.body).messages[1].content, input.user);
@@ -236,4 +270,28 @@ test("CLI와 실제 페어링 브리지의 HTTP 경로를 연결하고 결과·�
   const configuration = JSON.parse(runToonStudioCli(["mcp-config", "--client", "claude", "--local-ai"], { env }).output);
   assert.ok(configuration.mcpServers.toonstudio.args.includes("--local-ai"));
   assert.equal(JSON.stringify(configuration).includes(pairToken), false);
+});
+
+test("실제 브리지에서 원격 모델 별칭을 거절하면 원고 추론을 보내지 않는다", async (t) => {
+  let inferenceRequests = 0;
+  const bridge = await startGpuBridgeServer({
+    port: 0, pairingCode: "fixture", pairToken,
+    gpuDetector: () => ({ detected: false, vendor: "unknown" }),
+    fetchImpl: async (url, options) => {
+      if (url.endsWith("/api/show")) {
+        assert.equal(JSON.stringify(options).includes(input.user), false);
+        assert.equal(JSON.stringify(options).includes(pairToken), false);
+        return Response.json({ remote_model: "cloud-fixture", remote_host: "https://ollama.example.invalid" });
+      }
+      inferenceRequests++;
+      return Response.json(generated);
+    },
+  });
+  t.after(() => bridge.close());
+  const { host } = await setup(t, { env: { ...baseEnv, TOONSTUDIO_LOCAL_AI_BRIDGE_URL: bridge.baseUrl }, fetchImpl: globalThis.fetch });
+  const result = await host.generate(input);
+  assert.equal(result.execution.status, "failed");
+  assert.equal(result.execution.aiExecuted, false);
+  assert.equal(result.httpStatus, 422);
+  assert.equal(inferenceRequests, 0);
 });

@@ -28,7 +28,10 @@ export function createLocalTextLedger(directory) {
       let file;
       try { file = await open(path, "wx", 0o600); }
       catch (error) {
-        if (error?.code === "EEXIST") return { fresh: false, record: await read(path) };
+        if (error?.code === "EEXIST") {
+          try { return { fresh: false, record: await read(path) }; }
+          catch { return { fresh: false, record: null }; }
+        }
         throw error;
       }
       const record = { version: 1, inputDigest, status: "started", createdAt: new Date().toISOString() };
