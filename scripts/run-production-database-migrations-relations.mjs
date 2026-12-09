@@ -144,6 +144,7 @@ export const POST_BASELINE_RELATIONS = Object.freeze([
   "creator_marketplace_resource",
   "creator_marketplace_resource_report",
   "creator_marketplace_resource_report_gate",
+  "creator_marketplace_review_attachment",
   "creator_portfolio_entry",
   "creator_promotion_bookmark",
   "creator_promotion_comment",

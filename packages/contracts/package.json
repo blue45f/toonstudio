@@ -671,6 +671,16 @@
       "types": "./src/community-participation.ts",
       "import": "./src/community-participation.ts",
       "default": "./src/community-participation.ts"
+    },
+    "./creator-marketplace-review-attachment-contract": {
+      "types": "./src/creator-marketplace-review-attachment-contract.ts",
+      "import": "./src/creator-marketplace-review-attachment-contract.ts",
+      "default": "./src/creator-marketplace-review-attachment-contract.ts"
+    },
+    "./creator-marketplace-review-photo-page": {
+      "types": "./src/creator-marketplace-review-photo-page.ts",
+      "import": "./src/creator-marketplace-review-photo-page.ts",
+      "default": "./src/creator-marketplace-review-photo-page.ts"
     }
   },
   "dependencies": {

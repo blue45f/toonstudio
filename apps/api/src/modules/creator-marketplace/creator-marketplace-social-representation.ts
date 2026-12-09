@@ -1,3 +1,4 @@
+import { CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE } from "@toonstudio/contracts/creator-marketplace-review-attachment-contract";
 import {
   CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE,
 } from "@toonstudio/contracts/creator-marketplace-social-contract";
@@ -9,12 +10,13 @@ export interface MarketplaceSocialResponseHeaders {
 
 export interface MarketplaceSocialRepresentation {
   readonly includePurchaseVerification?: boolean;
+  readonly includeReviewPhotos?: boolean;
 }
 
-function acceptsPurchaseVerification(accept: string | undefined): boolean {
+function acceptsRepresentation(accept: string | undefined, expectedMediaType: string): boolean {
   return (accept ?? "").split(",").some((entry) => {
     const [mediaType, ...parameters] = entry.trim().toLowerCase().split(";");
-    if (mediaType?.trim() !== CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE) {
+    if (mediaType?.trim() !== expectedMediaType) {
       return false;
     }
     const qualities = parameters.map((parameter) => parameter.trim())
@@ -37,5 +39,8 @@ export function marketplaceSocialRepresentation(
   if (!tokens.some((token) => token === "*" || token.toLowerCase() === "accept")) {
     response.setHeader("Vary", [...tokens, "Accept"].join(", "));
   }
-  return { includePurchaseVerification: acceptsPurchaseVerification(accept) };
+  return {
+    includePurchaseVerification: acceptsRepresentation(accept, CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE),
+    ...(acceptsRepresentation(accept, CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE) ? { includeReviewPhotos: true } : {}),
+  };
 }

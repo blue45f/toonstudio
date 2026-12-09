@@ -6,6 +6,7 @@ import {
 } from "./creator-marketplace-social-client";
 
 import { CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE } from "@/shared/lib/creator-marketplace-social-contract";
+import { CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE } from "@/shared/lib/creator-marketplace-review-photo-contract";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -48,7 +49,7 @@ describe("마켓 소셜 클라이언트의 구매 인증 호환", () => {
     const result = await getCreatorMarketplaceSocialPage(resourceId, signal);
     expect(mocks.get).toHaveBeenCalledWith(`/creator/marketplace/resources/${resourceId}/social`, {
       signal,
-      headers: { Accept: `${CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE}, application/json` },
+      headers: { Accept: `${CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE}, application/json` },
     });
     expect(result.reviews[0]).not.toHaveProperty("verifiedPurchase");
   });

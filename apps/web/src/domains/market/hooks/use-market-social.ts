@@ -293,7 +293,7 @@ async function mutateStore(
     if (controller.signal.aborted) return;
     publish(store, { status: "ready", data, error: null });
     announceChange(store, data);
-    // 쓰기 응답은 구형 계약을 유지하므로 협상된 GET으로 구매 인증을 다시 확인한다.
+    // 쓰기 응답은 구형 계약을 유지하므로 협상된 GET으로 구매 인증과 사진을 다시 확인한다.
     await loadStore(store, true);
   } catch (error) {
     if (controller.signal.aborted) return;
