@@ -33,7 +33,7 @@ export interface ProductTourFilmChapter {
   readonly accent: string;
 }
 
-export const PRODUCT_TOUR_DURATION_SECONDS = 292;
+export const PRODUCT_TOUR_DURATION_SECONDS = 558;
 export const PRODUCT_TOUR_FPS = 30;
 
 /**
@@ -66,7 +66,7 @@ const concept = (src: string): ProductTourFilmAsset => ({ src, visual: "concept"
 export const PRODUCT_TOUR_FILM_CHAPTERS: readonly ProductTourFilmChapter[] = [
   {
     start: 0,
-    end: 32,
+    end: 48,
     kicker: "01 · WHAT IS TOONSTUDIO",
     title: "아이디어에서 연재·운영까지,\n하나의 작품 안에서.",
     body: "툰스튜디오는 그림 한 장을 그리는 도구가 아니라 웹툰 제작의 앞뒤 과정을 연결하는 브라우저 기반 창작 작업실입니다.",
@@ -77,8 +77,8 @@ export const PRODUCT_TOUR_FILM_CHAPTERS: readonly ProductTourFilmChapter[] = [
     accent: STARLIGHT.violet,
   },
   {
-    start: 32,
-    end: 62,
+    start: 48,
+    end: 108,
     kicker: "02 · PLAN THE STORY",
     title: "무엇을 그릴지 먼저,\n이야기의 기준을 세웁니다.",
     body: "세계관과 인물, 욕망과 장애물, 회차와 장면 목적을 정리해 다음 제작 단계가 필요한 맥락을 남깁니다.",
@@ -89,8 +89,8 @@ export const PRODUCT_TOUR_FILM_CHAPTERS: readonly ProductTourFilmChapter[] = [
     accent: STARLIGHT.cyan,
   },
   {
-    start: 62,
-    end: 91,
+    start: 108,
+    end: 174,
     kicker: "03 · DRAW",
     title: "캔버스가 주인공인\n전문 드로잉 공간.",
     body: "브러시, 레이어, 선택, 질감과 보정을 작업 화면 가까이에 두고 복잡한 설정은 필요할 때만 펼칩니다.",
@@ -101,8 +101,8 @@ export const PRODUCT_TOUR_FILM_CHAPTERS: readonly ProductTourFilmChapter[] = [
     accent: STARLIGHT.violet,
   },
   {
-    start: 91,
-    end: 118,
+    start: 174,
+    end: 228,
     kicker: "04 · TELL WITH PANELS",
     title: "한 장면을 컷과 대사로,\n읽히는 흐름으로.",
     body: "컷 분할, 말풍선, 대사와 장면 리듬을 같은 원고 문맥에서 다듬어 그림을 이야기로 이어갑니다.",
@@ -114,8 +114,8 @@ export const PRODUCT_TOUR_FILM_CHAPTERS: readonly ProductTourFilmChapter[] = [
     accent: STARLIGHT.pink,
   },
   {
-    start: 118,
-    end: 150,
+    start: 228,
+    end: 300,
     kicker: "05 · BUILD IN 3D",
     title: "포즈와 카메라, 공간을\n장면 설계의 도구로.",
     body: "캐릭터 포즈와 배경, 카메라 구도를 3D로 탐색하고 현재 컷의 2D 제작으로 다시 연결합니다. 배경은 테마 팩 42개와 배치할 수 있는 에셋 14,928개, 프리셋 9개로 빠르게 시작합니다.",
@@ -126,8 +126,8 @@ export const PRODUCT_TOUR_FILM_CHAPTERS: readonly ProductTourFilmChapter[] = [
     accent: STARLIGHT.cyan,
   },
   {
-    start: 150,
-    end: 178,
+    start: 300,
+    end: 354,
     kicker: "06 · STEP INTO THE STUDIO",
     title: "작품 속 공간으로,\n직접 걸어 들어갑니다.",
     body: "가상 스튜디오는 내 캐릭터로 작품의 공간을 걷고, 가까이 다가가 대화하며, 팀과 같은 작업실에 모이는 온라인 무대입니다. 클래식 2D 무대에 3D 배경을 더해 장면이 서는 공간을 구성합니다.",
@@ -139,8 +139,8 @@ export const PRODUCT_TOUR_FILM_CHAPTERS: readonly ProductTourFilmChapter[] = [
     accent: STARLIGHT.pink,
   },
   {
-    start: 178,
-    end: 205,
+    start: 354,
+    end: 408,
     kicker: "07 · ASSIST, DON'T REPLACE",
     title: "반복 작업은 줄이고,\n판단은 창작자가.",
     body: "개인 Creator Runtime과 생성 도구를 반복 제작과 아이디어 탐색에 활용하되 결과 검토와 최종 선택은 작업자가 유지합니다.",
@@ -151,8 +151,8 @@ export const PRODUCT_TOUR_FILM_CHAPTERS: readonly ProductTourFilmChapter[] = [
     accent: STARLIGHT.violet,
   },
   {
-    start: 205,
-    end: 234,
+    start: 408,
+    end: 474,
     kicker: "08 · PRODUCE TOGETHER",
     title: "파일을 넘기는 대신,\n작품의 상태를 함께 봅니다.",
     body: "담당자, 진행 상태, 수정 요청, 변경 이력과 검토를 실제 작업물에 연결해 팀 제작의 누락과 병목을 줄입니다.",
@@ -163,8 +163,8 @@ export const PRODUCT_TOUR_FILM_CHAPTERS: readonly ProductTourFilmChapter[] = [
     accent: STARLIGHT.cyan,
   },
   {
-    start: 234,
-    end: 263,
+    start: 474,
+    end: 522,
     kicker: "09 · LEARN & COLLECT",
     title: "만들면서 배우고,\n필요한 재료를 바로 찾고.",
     body: "웹툰 제작 강좌와 레퍼런스, 소재와 오디오를 작업 흐름 가까이에 두어 막힌 단계에서 다음 행동을 찾습니다.",
@@ -175,8 +175,8 @@ export const PRODUCT_TOUR_FILM_CHAPTERS: readonly ProductTourFilmChapter[] = [
     accent: STARLIGHT.violet,
   },
   {
-    start: 263,
-    end: 292,
+    start: 522,
+    end: 558,
     kicker: "10 · FINISH THE WORK",
     title: "완성한 원고를 검사하고,\n내보내, 연재로 이어갑니다.",
     body: "원고 규격과 게시 설정을 확인하고 내보내기와 게시를 같은 작품 흐름으로 이어갑니다. 투어는 여기서 끝나지만, 작품은 연재와 운영으로 계속됩니다.",

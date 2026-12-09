@@ -138,11 +138,11 @@ describe("ProductTourMp4Player", () => {
     const video = container.querySelector<HTMLVideoElement>("video")!;
     fireEvent.loadedMetadata(video);
     fireEvent.click(container.querySelectorAll<HTMLButtonElement>(".product-tour-player__chapter > button")[2]!);
-    expect(video.currentTime).toBe(62);
+    expect(video.currentTime).toBe(108);
     await act(async () => { rejectPrevious(new Error("old decode failure")); });
     expect(container.querySelector("video")).toBe(video);
     expect(video.getAttribute("src")).not.toContain("recovery=");
-    expect(video.currentTime).toBe(62);
+    expect(video.currentTime).toBe(108);
   });
 
 });
