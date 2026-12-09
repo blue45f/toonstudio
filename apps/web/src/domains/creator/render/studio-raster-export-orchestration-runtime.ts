@@ -9,7 +9,7 @@ import {
   studioExportSplitChoiceRequest,
   studioExportSplitRequiredRequest,
 } from "../studio-destructive-command-catalog";
-import { normalizePageGrade } from "../studio-page-grade";
+import { normalizePageGrade, type PageGrade } from "../studio-page-grade";
 import { bakeStudioPageGradeIntoCanvas } from "./studio-page-grade-bake";
 
 import type { ExportFormat } from "../export/studio-export";
