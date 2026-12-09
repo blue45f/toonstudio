@@ -501,10 +501,11 @@ cp.execFileSync = (bin, args) => {
   }
   throw new Error("Unexpected execFileSync: " + bin);
 };
-let call = 0;
 cp.spawnSync = (bin, args, opts) => {
   log({ bin, args, hasStaticToken: Boolean(opts.env.CLOUDFLARE_API_TOKEN) });
-  return { status: ++call === Number(process.env.FAKE_FAIL_CALL) ? 17 : 0 };
+  const failPublication = process.env.FAKE_FAIL_R2_PUBLICATION === "1"
+    && bin === "pnpm" && args[0] === "run" && args[1] === "sync:cloudflare-r2-assets";
+  return { status: failPublication ? 17 : 0 };
 };
 require("node:module").syncBuiltinESMExports();
 `,
@@ -560,9 +561,19 @@ require("node:module").syncBuiltinESMExports();
         .split("\n")
         .map((line) => JSON.parse(line))
         .filter((entry) => entry.bin === "pnpm");
-      assert.equal(placeholderCmds[4].hasStaticToken, false);
-      assert.ok(placeholderCmds[4].args.includes("--wrangler-oauth"));
-      assert.equal(placeholderCmds[5].hasStaticToken, false);
+      const isR2Publication = (entry) => entry.args[0] === "run"
+        && entry.args[1] === "sync:cloudflare-r2-assets";
+      const isWorkerPublication = (entry) => entry.args[0] === "exec"
+        && entry.args[1] === "wrangler" && entry.args[2] === "deploy"
+        && !entry.args.includes("--dry-run");
+      const r2Publications = placeholderCmds.filter(isR2Publication);
+      const workerPublications = placeholderCmds.filter(isWorkerPublication);
+      assert.equal(r2Publications.length, 1);
+      assert.equal(workerPublications.length, 1);
+      assert.equal(r2Publications[0].hasStaticToken, false);
+      assert.ok(r2Publications[0].args.includes("--wrangler-oauth"));
+      assert.equal(workerPublications[0].hasStaticToken, false);
+      assert.ok(placeholderCmds.indexOf(r2Publications[0]) < placeholderCmds.indexOf(workerPublications[0]));
 
       // 3) 셸 토큰으로 게시 단계 실패 시 원문 비노출 + 명확한 OAuth 폴백 안내 출력
       writeFileSync(commandLog, "");
@@ -574,7 +585,7 @@ require("node:module").syncBuiltinESMExports();
           FAKE_HEAD: SHA_TARGET,
           CLOUDFLARE_CORE_API_ORIGIN: "https://toonstudio-api.onpod.ai",
           CLOUDFLARE_API_TOKEN: "expired_secret_marker_must_not_appear",
-          FAKE_FAIL_CALL: "5",
+          FAKE_FAIL_R2_PUBLICATION: "1",
           TOONSPECTRUM_DEPLOY_LEDGER_DIR: join(dir, "ledger-fail"),
         },
         encoding: "utf8",
@@ -582,6 +593,10 @@ require("node:module").syncBuiltinESMExports();
       assert.equal(failedWithShellToken.status, 17);
       assert.ok(failedWithShellToken.stderr.includes(SAFE_LOCAL_OAUTH_WEB_COMMAND));
       assert.ok(!failedWithShellToken.stderr.includes("expired_secret_marker_must_not_appear"));
+      const failedCommands = readFileSync(commandLog, "utf8").trim().split("\n")
+        .map((line) => JSON.parse(line)).filter((entry) => entry.bin === "pnpm");
+      assert.equal(failedCommands.filter(isR2Publication).length, 1);
+      assert.equal(failedCommands.filter(isWorkerPublication).length, 0);
     });
   });
 });
