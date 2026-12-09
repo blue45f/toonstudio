@@ -57,7 +57,9 @@ snapshot에는 소유 계정, 장소 ID, instanceId, 장소 버전과 선택 당
 
 ## 데이터베이스 적용과 복구
 
-`0158_comic_world_library.sql`은 기존 자료를 건드리지 않는 추가형·재실행 안전 migration이다.
+`0159_comic_world_library.sql`은 기존 자료를 건드리지 않는 추가형·재실행 안전 migration이다.
+기존 `0157_custom_voice.sql` 뒤에 캐릭터 자료실 `0158_character_canon_library.sql`,
+세계관 자료실 `0159_comic_world_library.sql` 순서로 적용한다. 두 자료실 SQL 본문은 번호 조정으로 바뀌지 않는다.
 운영 migration·빈 DB bootstrap·관리형 준비·readiness 검증에 같은 테이블·권한 계약을 등록한다.
 런타임 역할은 SELECT/INSERT와 revision·document·updatedAt의 UPDATE만 허용한다.
 소유 계정·생성 시각 변경, 직접 DELETE, TRUNCATE, 권한 재부여는 허용하지 않는다.

@@ -22,7 +22,7 @@ import { MeCharacterCanonController } from "./me-character-canon.controller";
 import { ME_CHARACTER_CANON_REPOSITORY, PostgresMeCharacterCanonRepository } from "./me-character-canon.repository";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
-const migration = readFileSync(new URL("../../platform/database/migrations/0157_character_canon_library.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../../platform/database/migrations/0158_character_canon_library.sql", import.meta.url), "utf8");
 const document = (name: string): CharacterCanonDocument => ({ ...emptyCharacterCanonDocument(), sheets: [{
   id: "same-character-id", name, appearance: "은발", outfit: "작업복", tags: [], referenceImage: null,
   referenceSource: null, referenceLabel: null, createdAt: "2026-12-09T00:00:00.000Z", updatedAt: "2026-12-09T00:00:00.000Z",
