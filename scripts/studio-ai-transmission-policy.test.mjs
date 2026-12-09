@@ -9,7 +9,7 @@ import {
   openRouterRegionForBaseUrl,
   prepareOpenRouterTransmission,
   resolveOpenRouterPrivacySettings,
-} from "./studio-ai-transmission-policy.ts";
+} from "../packages/contracts/src/studio-ai-transmission-policy.ts";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const privacy = {
