@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -85,7 +85,8 @@ describe("생성 화면의 상위 라우터 수명 경계", () => {
     expect(prompt.isConnected).toBe(true);
     expect(prompt.closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
     expect(prompt.value).toBe("QA 보존할 연출 설명");
-    await screen.findByRole("region", { name: "창작 작업실" });
+    await act(async () => { await vi.dynamicImportSettled(); });
+    expect(screen.getByRole("region", { name: "창작 작업실" }).isConnected).toBe(true);
 
     fireEvent.keyDown(creative, { key: "ArrowLeft" });
     expect(screen.getByLabelText("현재 생성 화면 주소").textContent).toBe(`${pathname}?${context}&view=media`);
