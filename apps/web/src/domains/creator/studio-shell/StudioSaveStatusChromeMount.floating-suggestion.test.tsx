@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, isInaccessible, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { StudioSaveStatusChromeMount } from "../StudioSaveStatusChromeMount";
@@ -64,12 +64,16 @@ describe("StudioSaveStatusChromeMount: 게시 제안 카드는 메뉴바 흐름 
     expect(anchor!.classList.contains("top-full")).toBe(true);
     expect(anchor!.classList.contains("pointer-events-none")).toBe(true);
 
-    const mount = slot.querySelector('[data-studio-save-status-chrome-mount="true"]');
+    const mount = slot.querySelector<HTMLElement>('[data-studio-save-status-chrome-mount="true"]');
     expect(mount).not.toBeNull();
-    // 상단 크롬 슬롯 안에서 "이 기기에 저장됨" 시각 문구가 중복 노출되지 않고 알약 버튼 하나로 표시된다.
-    const matches = (mount?.textContent ?? "").match(/이 기기에 저장됨/gu) ?? [];
-    expect(matches).toHaveLength(1);
-    expect(mount?.querySelector('[role="status"]')).not.toBeNull();
+    if (!mount) throw new Error("저장 상태 크롬이 문서 슬롯에 없습니다.");
+    // 낭독용 이름과 표시 문구를 구분해 저장 버튼과 실제 표시 문구가 각각 하나인지 확인한다.
+    const trigger = within(mount).getByRole("button", { name: "저장 상태 열기: 이 기기에 저장됨" });
+    const visibleStatus = within(mount).getByText("이 기기에 저장됨", { exact: true });
+    expect(isInaccessible(visibleStatus)).toBe(false);
+    expect(visibleStatus.closest(".sr-only")).toBeNull();
+    expect(trigger.contains(visibleStatus)).toBe(true);
+    expect(mount.querySelector('[role="status"]')).not.toBeNull();
   });
 
   it("첫 저장 전에는 카드가 없고, 저장 신호가 오면 나타난다", async () => {

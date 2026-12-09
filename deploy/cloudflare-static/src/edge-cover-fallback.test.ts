@@ -352,7 +352,8 @@ describe("fetchEdgeCoverFallback & Cloudflare gateway 503 회복성", () => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (url.startsWith("https://core.example.test/")) return new Response("unavailable", { status: 503 });
       const headers = new Headers(init?.headers);
-      expect(headers.get("user-agent")).toBe("ToonStudio/1.0 (+https://www.toonstudio.cloud/about/crawler)");
+      expect(headers.get("user-agent")).toMatch(/^Mozilla\/5\.0\b/u);
+      expect(headers.get("user-agent")).not.toContain("crawler");
       expect(headers.has("referer")).toBe(false);
       return denied
         ? new Response("denied", { status: 403 })

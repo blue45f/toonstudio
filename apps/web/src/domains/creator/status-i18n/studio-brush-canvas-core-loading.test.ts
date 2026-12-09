@@ -15,6 +15,8 @@ describe("브러시·캔버스 사전 첫 로드", () => {
     expect(brushCanvasStatusText(key, "한국어 폴백")).toBe(DICT.en[key]);
     expect(brushCanvasStatusText(key, "한국어 폴백")).not.toMatch(/[가-힣]/u);
     expect(DICT.en["studio.brushCanvasStatus.brushLab.connecting"]).toBeUndefined();
+    expect(DICT.en["studio.brushCanvasStatus.lettering.textPathStartLabel"]).toBeUndefined();
+    expect(DICT.en["studio.brushCanvasStatus.lettering.textPathStartLockedReason"]).toBeUndefined();
     expect(brushCanvasStatusText("studio.unknown", { count: 3 }, "항목 {count}개")).toBe("항목 3개");
     useI18n.setState({ lang: "ko" });
     expect(brushCanvasStatusText("studio.brushCanvasStatus.canvas.gpuRetry", "폴백"))
@@ -33,7 +35,14 @@ describe("브러시·캔버스 사전 첫 로드", () => {
     const key = "studio.brushCanvasStatus.brushLab.connecting";
     expect(body.brushCanvasStatusText(key, "폴백")).toBe(DICT.en[key]);
     expect(body.brushCanvasStatusText(key, "폴백")).not.toMatch(/[가-힣]/u);
+    for (const [addedKey, english] of [
+      ["studio.brushCanvasStatus.lettering.textPathStartLabel", "Start position"],
+      ["studio.brushCanvasStatus.lettering.textPathStartLockedReason", "When the shape is “None”, the start position cannot be adjusted. Choose another shape first."],
+    ] as const) {
+      expect(DICT.en[addedKey]).toBe(english);
+      expect(body.brushCanvasStatusText(addedKey, "폴백")).toBe(english);
+    }
     expect(Object.keys(DICT.en).filter((key) => key.startsWith("studio.brushCanvasStatus.")))
-      .toHaveLength(111);
+      .toHaveLength(113);
   });
 });
