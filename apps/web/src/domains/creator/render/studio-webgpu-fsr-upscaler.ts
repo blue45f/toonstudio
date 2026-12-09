@@ -274,6 +274,7 @@ export function buildStudioGpuTilePresentationShader(
   struct VertexOutput {
     @builtin(position) position: vec4<f32>,
     @location(0) uv: vec2<f32>,
+    @location(2) @interpolate(flat) native_texel_grid: f32,
   }
 
   @group(0) @binding(0) var tile_sampler: sampler;
@@ -308,10 +309,12 @@ ${STUDIO_WEBGPU_FSR_SHARED_MATH_WGSL}
   fn vs_main(
     @location(0) position: vec2<f32>,
     @location(1) uv: vec2<f32>,
+    @location(2) native_texel_grid: f32,
   ) -> VertexOutput {
     var output: VertexOutput;
     output.position = vec4<f32>(position, 0.0, 1.0);
     output.uv = uv;
+    output.native_texel_grid = native_texel_grid;
     return output;
   }
 
@@ -397,13 +400,15 @@ ${STUDIO_WEBGPU_FSR_SHARED_MATH_WGSL}
       sample_rgba = mix(bilinear, easu, easu_blend);
     }
 
-    // 5-탭 RCAS 대비 적응형 샤프닝 (1:1 인접 줌에서는 미세 선예화, 확대 시 전체 RCAS 적용)
+    // 재래스터된 타일의 실제 1:1 출력은 원래 coverage를 보존한다. 자동 미세 선예화가
+    // 유색 잉크의 알파까지 바꾸지 않게 하며, 분수 pan의 bilinear 보간은 그대로 유지한다.
+    // 명시적 compute/CPU RCAS와 재표본화된 표시의 기존 선예화는 이 정책과 별개다.
     let nearest = vec2<i32>(round(px));
     let n_tap = load_tile_clamped(nearest + vec2<i32>(0, -1), max_coord);
     let s_tap = load_tile_clamped(nearest + vec2<i32>(0, 1), max_coord);
     let w_tap = load_tile_clamped(nearest + vec2<i32>(-1, 0), max_coord);
     let e_tap = load_tile_clamped(nearest + vec2<i32>(1, 0), max_coord);
-    let rcas_strength = ${sharpnessLiteral} * smoothstep(1.12, 0.72, texel_step);
+    let rcas_strength = select(${sharpnessLiteral} * smoothstep(1.12, 0.72, texel_step), 0.0, input.native_texel_grid == 1.0);
     let sharpened = fsr_rcas_5tap_linear(sample_rgba, n_tap, s_tap, w_tap, e_tap, rcas_strength);
     return linear_premultiplied_to_srgb(sharpened);
   }

@@ -45,6 +45,12 @@ describe("campus route authority coverage", () => {
     expect(campusBinding("creator-studio-mcp", "/studio/mcp"))
       .toEqual({ routeId: "creator-studio-mcp", districtId: "academy", surface: "room", private: true });
   });
+  it("keeps story tools private and the community participation route public", () => {
+    expect(campusBinding("creator-story-tools", "/studio/story-tools"))
+      .toEqual({ routeId: "creator-story-tools", districtId: "atelier", surface: "room", private: true });
+    expect(campusBinding("community-participate", "/community/participate"))
+      .toEqual({ routeId: "community-participate", districtId: "gallery", surface: "room", private: false });
+  });
   it("covers all fourteen market routes without inventing checkout capability", () => {
     const market = routes.filter((route) => route.id.startsWith("market-"));
     expect(market).toHaveLength(14);
@@ -54,6 +60,16 @@ describe("campus route authority coverage", () => {
   });
   it("does not turn an unknown future route into a fake plaza page", () => {
     expect(campusBinding("future-unregistered", "/unknown")).toBeNull();
+  });
+  it.each([
+    ["creator-story-tools", "/studio/story-tools", "atelier", true],
+    ["community-participate", "/community/participate", "gallery", false],
+  ] as const)("%s의 실제 경로를 명시 분류하고 기존 표시 보호를 유지한다", (id, pathname, districtId, privateRoute) => {
+    expect(routes.find((route) => route.id === id)).toEqual({ id, path: pathname });
+    expect(campusBinding(id, pathname))
+      .toEqual({ routeId: id, districtId, surface: "room", private: privateRoute });
+    expect(campusBinding(id, pathname, "?shareToken=private-token"))
+      .toEqual({ routeId: id, districtId, surface: "protected", private: privateRoute });
   });
   it.each([
     ["creator-character-shaper-alias", "/character-shaper", "creator-studio-assets-character-new", "/studio/assets/characters/new"],

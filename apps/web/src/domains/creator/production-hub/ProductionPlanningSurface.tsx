@@ -8,6 +8,8 @@ import {
 
 import type { AssetRequirement, DecisionAuthorityRule, ProductionProjectAggregate, ProductionRiskStatus } from "@toonstudio/core/production";
 
+import { ProductionBriefAudienceSettings } from "./ProductionBriefAudienceSettings";
+import type { ProductionCommandExecutor } from "./production-command-execution";
 import { ProductionCutDependencyTimeEstimatorSuite } from "./ProductionCutDependencyTimeEstimatorSuite";
 import { ProductionVisualPlanningWorkspace } from "./ProductionVisualPlanningWorkspace";
 import type { ProductionClientCommand } from "./production-api";
@@ -72,10 +74,12 @@ const RISK_STATUS_LABELS: Readonly<Record<ProductionRiskStatus, BilingualLabel>>
 export function ProductionPlanningSurface({
   aggregate,
   execute,
+  executeStrict,
   canEdit,
 }: {
   readonly aggregate: ProductionProjectAggregate;
   readonly execute: (command: ProductionClientCommand, message: string) => Promise<void>;
+  readonly executeStrict?: ProductionCommandExecutor;
   readonly canEdit: boolean;
 }) {
   const bt = useBilingual("ProductionPlanningSurface");
@@ -109,7 +113,8 @@ export function ProductionPlanningSurface({
                 <p className="mt-2 text-xs leading-6 text-fg-2">{brief.synopsis}</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <div className="rounded-xl border border-line bg-panel p-3"><p className="text-xs font-bold text-fg">{hubText("독자·장르")}</p><p className="mt-2 text-xs leading-5 text-fg-2">{[...brief.audience, ...brief.genreKeys].join(" · ")}</p></div>
+                <ProductionBriefAudienceSettings brief={brief} projectId={aggregate.projectId} revision={aggregate.revision}
+                  execute={executeStrict ?? execute} canEdit={canEdit} />
                 <div className="rounded-xl border border-line bg-panel p-3"><p className="text-xs font-bold text-fg">{hubText("사업·제약")}</p><p className="mt-2 text-xs leading-5 text-fg-2">{[...brief.businessGoals, ...brief.constraints].join(" · ")}</p></div>
               </div>
             </div>

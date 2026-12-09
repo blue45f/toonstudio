@@ -84,7 +84,7 @@ export function ProductionTeamSurface({
   };
   return (
     <div className="space-y-4">
-      <ProductionProjectCoverSettings aggregate={aggregate} execute={execute} canEdit={access.edit} />
+      <ProductionProjectCoverSettings aggregate={aggregate} execute={executeStrict ?? execute} canEdit={access.edit} isDemo={isDemo} />
       {!isDemo && access.manage && executeStrict ? <ProductionCollaborationRoleSection aggregate={aggregate} canManage={access.manage}
         execute={executeStrict} refresh={refresh} hasUnconfirmedCommand={hasUnconfirmedCommand} /> : null}
       {!isDemo && aggregate.projectId !== "sample-project" && access.view ? <ProductionScopedWriteSection aggregate={aggregate} /> : null}

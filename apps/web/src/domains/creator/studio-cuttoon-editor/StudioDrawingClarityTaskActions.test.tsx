@@ -29,7 +29,7 @@ describe("그리기 더보기의 시각 진입과 전체 기능 보존", () => {
     for (const action of actions.slice(0, 4)) {
       const button = screen.getByRole("button", { name: action.label });
       expect(button.getAttribute("data-studio-drawing-shortcut")).toBe(action.id);
-      expect(button.querySelector("img")?.getAttribute("alt")).toBe("");
+      expect(button.querySelector(`[data-studio-tool-diagram="${action.id}"]`)?.getAttribute("aria-hidden")).toBe("true");
       fireEvent.click(button);
       expect(run).toHaveBeenLastCalledWith(action);
       // native 닫기·초점 복귀 후 실행하는 부모 권위를 이 카드가 우회하지 않는다.
@@ -37,6 +37,24 @@ describe("그리기 더보기의 시각 진입과 전체 기능 보존", () => {
     }
     expect(run).toHaveBeenCalledTimes(4);
     expect(disclosure?.open).toBe(false);
+  });
+
+  it("기기에서 제공하는 행동과 목적지 이름을 그대로 쓰고 그림 탐색만으로 실행하지 않는다", () => {
+    const { actions, run } = fixture();
+    const desktop = actions.filter(action => action.id !== "bubble");
+    const view = render(<StudioDrawingClarityTaskActions actions={desktop} run={run} />);
+    expect(screen.queryByRole("button", { name: "말풍선" })).toBeNull();
+    const brush = screen.getByRole("button", { name: "브러시 설정" });
+    brush.focus();
+    fireEvent.mouseEnter(brush);
+    expect(run).not.toHaveBeenCalled();
+    const mobileBrush = { id: "brush", label: "내 브러시 관리", run: vi.fn() };
+    view.rerender(<StudioDrawingClarityTaskActions actions={[mobileBrush, ...actions.slice(1)]} run={run} />);
+    expect(screen.getByRole("button", { name: "말풍선" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "브러시 설정" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "내 브러시 관리" }));
+    expect(run).toHaveBeenCalledExactlyOnceWith(mobileBrush);
+    expect(mobileBrush.run).not.toHaveBeenCalled();
   });
 
   it("분류와 뒤로 이동에서 초점을 보존하고 추가된 원래 명령까지 찾을 수 있다", async () => {

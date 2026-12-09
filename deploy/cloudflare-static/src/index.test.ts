@@ -2457,7 +2457,7 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
   it("REL-001: COVER_IMAGE_POLICY=off 또는 x-toonstudio-cover-policy=off 시 /api/cover 엣지 폴백을 차단한다", async () => {
     const upstreamFetch = vi.fn<typeof fetch>(async (input) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-      if (url.startsWith("https://core.example.test")) {
+      if (new URL(url).origin === "https://core.example.test") {
         return new Response("origin busy", {
           status: 503,
           headers: { "x-toonstudio-cover-policy": "off" },

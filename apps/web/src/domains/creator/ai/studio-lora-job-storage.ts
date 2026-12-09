@@ -1,5 +1,6 @@
 import type { StudioArtistStyleTrait, StudioLoraJobLifecycle, StudioLoraTrainingJob } from "./studio-lora-training";
 import { currentStudioLoraAccountScope } from "./studio-lora-job-scope";
+import { isLegacyLocalStudioLoraJob } from "./studio-lora-legacy-presets";
 import { isStudioLoraPublicUrl, isStudioLoraRequestId, isStudioLoraWeightsFile } from "./studio-lora-protocol";
 
 export interface StudioLoraJobStorage {
@@ -95,7 +96,10 @@ function normalizeStudioLoraJob(value: unknown): StudioLoraTrainingJob | null {
   if (accountScope !== null && !/^fal:[a-f0-9]{64}$/u.test(accountScope)) return null;
   const resultVerifiedAt = readJobString(record, "resultVerifiedAt");
   const loraFileUrl = readJobString(record, "loraFileUrl");
-  const verifiedResult = resultVerifiedAt && Number.isFinite(Date.parse(resultVerifiedAt))
+  const legacyLocalPreset = isLegacyLocalStudioLoraJob({
+    providerRequestId, loraFileUrl, legacyLocalPreset: record["legacyLocalPreset"] === true,
+  });
+  const verifiedResult = !legacyLocalPreset && resultVerifiedAt && Number.isFinite(Date.parse(resultVerifiedAt))
     && record["provider"] === "fal" && accountScope && providerRequestId
     && isStudioLoraWeightsFile({ url: loraFileUrl });
   return Object.freeze({
@@ -123,6 +127,7 @@ function normalizeStudioLoraJob(value: unknown): StudioLoraTrainingJob | null {
     ...(readJobString(record, "inputFingerprint") ? { inputFingerprint: readJobString(record, "inputFingerprint") ?? undefined } : {}),
     cancelUrl: readJobString(record, "cancelUrl"),
     resultVerifiedAt: verifiedResult ? resultVerifiedAt : null,
+    ...(legacyLocalPreset ? { legacyLocalPreset: true } : {}),
     lifecycle: status === "completed" && !verifiedResult ? "unverified" : lifecycle as StudioLoraJobLifecycle | null,
     ...(artistOwnershipConfirmed !== undefined ? { artistOwnershipConfirmed } : {}),
     ...(styleTraits !== undefined ? { styleTraits } : {}),
@@ -194,4 +199,3 @@ export function removeStudioLoraJob(
 ): readonly StudioLoraTrainingJob[] {
   return Object.freeze(jobs.filter((job) => job.id !== jobId));
 }
-

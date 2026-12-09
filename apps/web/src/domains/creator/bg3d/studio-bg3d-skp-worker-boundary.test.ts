@@ -65,7 +65,8 @@ function workerGraph(): { readonly files: string[]; readonly packages: string[] 
     const current = pending.pop();
     if (current === undefined || files.includes(current)) continue;
     files.push(current);
-    for (const specifier of scanImports(current).runtime) {
+    const imports = scanImports(current);
+    for (const specifier of [...imports.runtime, ...imports.dynamic.filter(name => name.startsWith("."))]) {
       if (specifier.startsWith(".")) pending.push(resolveRelative(specifier));
       else packages.add(specifier);
     }

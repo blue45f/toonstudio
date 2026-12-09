@@ -40,7 +40,7 @@ function App(){const [projectId,setProjectId]=useState('lip-sync-browser');fixtu
 return React.createElement('main',{id:'test-root',className:'mx-auto grid min-w-0 max-w-3xl gap-4 p-4 text-fg [word-break:keep-all]'},React.createElement('h1',{className:'text-xl font-bold'},'실제 오디오 립싱크 검증'),React.createElement(StoryLipSyncControls,{document:{...initial,projectId,cuts:[{...initial.cuts[0],generatedImage:image}]}}));}
 useTheme.getState().setPreference('dark');createRoot(document.getElementById('root')).render(React.createElement(App));
 `;
-const report = { scope: "실제 제품 콘티→립싱크 연결, 원본 PNG/WAV 해독, DSP 구간 편집, 브라우저 실제 WebM 인코딩. 외부 공급자·GPU 추론 호출 없음.", layouts: [], behavior: [], media: null, errors: [], consoleErrors: [], externalRequests: [], failedRequests: [] };
+const report = { scope: "실제 제품 콘티→립싱크 연결, 원본 PNG/WAV 해독, DSP 구간 편집, 브라우저 실제 WebM 인코딩. 외부 공급자·GPU 추론 호출 없음.", layouts: [], behavior: [], sourceAudio: null, media: null, errors: [], consoleErrors: [], externalRequests: [], failedRequests: [] };
 await fs.mkdir(artifacts, { recursive: true }); await fs.writeFile(path.join(artifacts, "source.wav"), wav);
 process.env.TOONSPECTRUM_VITE_DISABLE_OPTIMIZE_DEPS = "1"; process.env.TOONSTUDIO_VITE_DISABLE_WATCH = "1";
 let server, browser;
@@ -66,6 +66,12 @@ try {
   await upload("기준 이미지 교체", "base.png", "image/png", base);
   await upload("음성 파일 (최대 180초·24MiB)", "실제 파형.wav", "audio/wav", wav);
   for (const [shape, label] of [["closed", "닫힌 입 PNG (필수)"], ["open", "열린 입 PNG (필수)"], ["wide", "넓게 벌린 입 PNG (선택)"], ["round", "둥근 입 PNG (선택)"]]) await upload(label, `${shape}.png`, "image/png", mouths[shape]);
+  report.sourceAudio = await page.evaluate(async () => {
+    const element = document.querySelector("audio"); if (!element) throw new Error("원본 음성 플레이어가 없습니다.");
+    const context = new AudioContext();
+    try { const audio = await context.decodeAudioData(await (await fetch(element.src)).arrayBuffer()); const samples = audio.getChannelData(0); let energy = 0; const count = Math.round(audio.sampleRate * 0.05); for (const value of samples.subarray(samples.length - count)) energy += value ** 2; return { duration: audio.duration, channels: audio.numberOfChannels, tailRms: Math.sqrt(energy / count) }; }
+    finally { await context.close(); }
+  });
   console.log("실제 원본 파일 입력 완료");
   await page.getByLabel("미리보기 대사 자막 (선택)", { exact: true }).fill("직접 입력한 검증용 대사입니다.");
   await page.getByLabel("수정할 입모양", { exact: true }).selectOption("E"); await page.getByRole("button", { name: "선택 구간에 입모양 적용", exact: true }).click();

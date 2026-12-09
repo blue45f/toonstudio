@@ -14,6 +14,7 @@ import { fromDb } from "@toonstudio/contracts/api-helpers";
 import { getTitle } from "../../../../packages/core/src/catalog/catalog-store";
 import { withDatabaseCapability } from "../platform/http/service-availability";
 import { db, reviewLikes, reviews, users } from "../platform/database";
+import { communityMemberVisibilityCondition } from "../modules/community/community-member-visibility";
 
 export type ReviewSort = "recent" | "likes" | "high" | "low";
 
@@ -115,6 +116,7 @@ export async function getReviewsData(opts: {
   spoiler?: string;
   rating?: string;
   userId?: string;
+  viewerId?: string | null;
   includeHidden?: boolean;
   /** 페이지 크기 (1~100). 없으면 전체 반환 — 기존 호출 호환. */
   limit?: number;
@@ -124,6 +126,8 @@ export async function getReviewsData(opts: {
   return withDatabaseCapability("community.reviews.read", async () => {
     const sort = normalizeReviewSort(opts.sort);
     const conditions: SQL[] = [NON_MARKET_REVIEW_CONDITION];
+    const visibility = communityMemberVisibilityCondition(reviews.userId, opts.viewerId);
+    if (visibility) conditions.push(visibility);
     if (opts.userId) conditions.push(eq(reviews.userId, opts.userId));
     if (opts.spoiler === "hide") conditions.push(eq(reviews.spoiler, false));
     if (opts.rating === "high") conditions.push(gte(reviews.rating, 40));
@@ -156,7 +160,7 @@ export async function getReviewsData(opts: {
             count: sql<number>`count(*)`.as("count"),
           })
           .from(reviewLikes)
-          .where(inArray(reviewLikes.reviewId, reviewIds))
+          .where(and(inArray(reviewLikes.reviewId, reviewIds), communityMemberVisibilityCondition(reviewLikes.userId, opts.viewerId)))
           .groupBy(reviewLikes.reviewId)
       : [];
     const likeCount = new Map(

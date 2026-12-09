@@ -67,9 +67,9 @@ function placeholders(value: string): string[] {
 }
 
 describe("messages.status 사전 (r3c05 등록 모듈)", () => {
-  it("ko/en 키가 패리티를 이루고 29키이며 en에 한글이 없다", () => {
+  it("ko/en 키가 패리티를 이루고 30키이며 en에 한글이 없다", () => {
     expect(Object.keys(DICTS.en).sort()).toEqual(MESSAGE_STATUS_KEYS);
-    expect(MESSAGE_STATUS_KEYS).toHaveLength(29);
+    expect(MESSAGE_STATUS_KEYS).toHaveLength(30);
     for (const key of MESSAGE_STATUS_KEYS) {
       expect(key.startsWith("messages.status."), key).toBe(true);
       expect(DICTS.ko[key], `ko missing ${key}`).toBeTruthy();

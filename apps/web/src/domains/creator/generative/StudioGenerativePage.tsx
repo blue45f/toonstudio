@@ -22,6 +22,7 @@ import { localSpatialImage } from "../spatial-reader/spatial-book";
 import { hasConfiguredUserApiKey } from "./cloud-credit-media-adapter";
 import { CloudCreditPriorityPanel } from "./CloudCreditPriorityPanel";
 import { GeneratedClipEditor, type IncomingGeneratedVideo } from "./GeneratedClipEditor";
+import { GeneratedVideoProviderPanel } from "./GeneratedVideoProviderPanel";
 import {
   ASPECT_OPTIONS,
   GENERATIVE_MODES,
@@ -108,13 +109,20 @@ export function StudioGenerativePage() {
   const [localError, setLocalError] = useState("");
   const [layerActivity, setLayerActivity] = useState<LayeredStageWorkbenchActivity | null>(null);
   const [bridgeNotice, setBridgeNotice] = useState("");
-  const mediaScope = `${actorId ?? "local"}:${searchParams.get("id") ?? searchParams.get("projectId") ?? "local"}`;
+  const mediaProject = { ownerId: actorId ?? "local", projectId: searchParams.get("id") ?? searchParams.get("projectId") ?? "local" };
+  const mediaScope = JSON.stringify([mediaProject.ownerId, mediaProject.projectId]);
   const [incomingClip, setIncomingClip] = useState<(IncomingGeneratedVideo & { readonly scope: string }) | undefined>();
   const [videoProgress, setVideoProgress] = useState<{ readonly scope: string; readonly value: number | null } | null>(null);
   const exportProgress = videoProgress?.scope === mediaScope ? videoProgress.value : null;
   const updateVideoExportProgress = useCallback((value: number | null) => setVideoProgress({ scope: mediaScope, value }), [mediaScope]);
   const [copiedLink, setCopiedLink] = useState(false);
   const imageSequence = useRef(0);
+  const selectVideoProject = (projectId: string) => {
+    imageSequence.current += 1; setImage(null); setIncomingClip(undefined);
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous); next.delete("id"); next.set("projectId", projectId); next.set("view", "media"); return next;
+    });
+  };
 
   const sendGuideToControlNet = (
     origin: StudioComfyLineartGuideOrigin,
@@ -548,7 +556,7 @@ export function StudioGenerativePage() {
                     <button
                       type="button"
                       className={SECONDARY_BUTTON}
-                      onClick={() => setIncomingClip({ id: crypto.randomUUID(), blob: result.blob, name: result.job.artifacts[0]?.name ?? "generated-video.webm", scope: mediaScope })}
+                      onClick={() => setIncomingClip({ id: crypto.randomUUID(), blob: result.blob, name: result.job.artifacts[0]?.name ?? "generated-video.webm", scope: mediaScope, provenance: { schemaVersion: 1, origin: "ai-generated", provider: "toonstudio-media", providerRequestId: result.job.id } })}
                     >
                       <Plus size={15} aria-hidden="true" />
                       {bt("영상 편집에 추가", "Add to video editor")}
@@ -614,7 +622,8 @@ export function StudioGenerativePage() {
           </section>
         </div>
 
-        <GeneratedClipEditor key={mediaScope} incoming={incomingClip?.scope === mediaScope ? incomingClip : undefined} onExportProgress={updateVideoExportProgress} />
+        <GeneratedVideoProviderPanel key={`provider:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onProjectChange={selectVideoProject} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
+        <GeneratedClipEditor key={mediaScope} scope={mediaProject} incoming={incomingClip?.scope === mediaScope ? incomingClip : undefined} onExportProgress={updateVideoExportProgress} />
         </div>
         <Link to="/studio/motion-webtoon#scenario-node-studio" data-testid="goto-scenario-node-studio-link" className={SECONDARY_BUTTON}>
           <Network size={16} aria-hidden="true" />{bt("대본으로 영상 만들기", "Create motion from a script")}

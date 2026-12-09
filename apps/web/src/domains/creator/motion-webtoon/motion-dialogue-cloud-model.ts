@@ -6,7 +6,7 @@ import type { MotionCharacter, MotionEpisode } from "./motion-webtoon-model";
 export const MOTION_CLOUD_VOICES = ["Charon", "Aoede", "Gacrux", "Puck", "Kore", "Orus", "Leda", "Sulafat"] as const;
 export type MotionCloudVoice = (typeof MOTION_CLOUD_VOICES)[number] | `custom:${string}`;
 export type MotionCloudVoiceSettings = Readonly<Record<string, MotionCloudVoice>>;
-export type MotionDialogueIssue = "no-dialogue" | "duration" | "clips" | "text" | "timing" | "character" | "custom-voice" | "storage" | "generation" | "cancelled";
+export type MotionDialogueIssue = "no-dialogue" | "duration" | "clips" | "text" | "timing" | "generated-timing" | "character" | "custom-voice" | "storage" | "generation" | "cancelled";
 export class MotionDialogueError extends Error {
   constructor(readonly issue: MotionDialogueIssue) { super(issue); this.name = "MotionDialogueError"; }
 }

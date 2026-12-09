@@ -1,3 +1,5 @@
+import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
+
 export const GENERATED_VIDEO_LIMITS = Object.freeze({
   maxSourceBytes: 64 * 1024 * 1024,
   maxSourceSeconds: 30,
@@ -25,6 +27,8 @@ export interface GeneratedVideoEdit {
   readonly reverse: boolean;
   readonly fadeInSec: number;
   readonly fadeOutSec: number;
+  readonly transitionIn?: "cut" | "crossfade";
+  readonly transitionSec?: number;
 }
 
 /** 기존 생성 결과도 편집 정보 없이 그대로 전달할 수 있다. */
@@ -33,6 +37,7 @@ export interface GeneratedClip {
   readonly caption: string;
   readonly edit?: GeneratedVideoEdit;
   readonly source?: GeneratedVideoSource;
+  readonly provenance?: StudioMediaProvenance;
 }
 
 export interface EditableGeneratedClip extends GeneratedClip {
@@ -68,19 +73,33 @@ export function validateGeneratedVideoEdit(edit: GeneratedVideoEdit, sourceDurat
   if (edit.fadeInSec < 0 || edit.fadeOutSec < 0 || edit.fadeInSec > duration / 2 || edit.fadeOutSec > duration / 2) {
     throw new RangeError("각 페이드는 편집 구간 재생 길이의 절반 이하여야 해요.");
   }
+  if (edit.transitionIn !== undefined && edit.transitionIn !== "cut" && edit.transitionIn !== "crossfade") throw new TypeError("영상 전환은 컷 또는 교차 페이드여야 해요.");
+  if (edit.transitionSec !== undefined && (!Number.isFinite(edit.transitionSec) || edit.transitionSec < 0 || edit.transitionSec > GENERATED_VIDEO_LIMITS.maxOutputSeconds / 2)) {
+    throw new RangeError("영상 전환 길이는 0~120초 사이의 정상 숫자여야 해요.");
+  }
+}
+
+/** 첫 구간에는 이전 영상이 없다. 이후 교차 페이드는 인접 출력 구간의 절반까지만 겹친다. */
+export function generatedVideoTransitionDuration(previous: GeneratedVideoEdit | undefined, current: GeneratedVideoEdit): number {
+  if (!previous || current.transitionIn !== "crossfade") return 0;
+  const seconds = current.transitionSec ?? 0;
+  const maximum = Math.min(generatedVideoDuration(previous), generatedVideoDuration(current)) / 2;
+  if (!Number.isFinite(seconds) || seconds <= 0 || seconds > maximum + 1e-9) throw new RangeError("교차 페이드는 0초보다 길고 양쪽 편집 구간 길이의 절반 이하여야 해요.");
+  return Math.min(seconds, maximum);
 }
 
 export function validateGeneratedVideoSequence(clips: readonly EditableGeneratedClip[]): number {
   if (!clips.length || clips.length > GENERATED_VIDEO_LIMITS.maxClips) throw new RangeError("영상 편집은 1~8개 구간을 지원해요.");
   const ids = new Set<string>();
   let total = 0;
-  for (const clip of clips) {
+  for (const [index, clip] of clips.entries()) {
     if (ids.has(clip.id)) throw new TypeError("편집 구간 ID가 중복됐어요.");
     ids.add(clip.id);
     if (clip.blob.size <= 0 || clip.blob.size > GENERATED_VIDEO_LIMITS.maxSourceBytes) throw new RangeError("영상 원본 한 파일은 64 MiB 이하여야 해요.");
     if (clip.caption.length > 100) throw new RangeError("영상 구간 자막은 100자까지 지원해요.");
+    if (clip.provenance) studioMediaProvenanceSchema.parse(clip.provenance);
     validateGeneratedVideoEdit(clip.edit, clip.source.durationSec);
-    total += generatedVideoDuration(clip.edit);
+    total += generatedVideoDuration(clip.edit) - generatedVideoTransitionDuration(clips[index - 1]?.edit, clip.edit);
   }
   if (total > GENERATED_VIDEO_LIMITS.maxOutputSeconds + 1e-9) throw new RangeError("편집한 영상의 전체 길이는 4분 이하여야 해요.");
   return total;
@@ -107,13 +126,54 @@ export function splitGeneratedVideoClip(clip: EditableGeneratedClip, outputSec: 
   }
   const point = clip.edit.reverse ? clip.edit.endSec - outputSec * clip.edit.speed : clip.edit.startSec + outputSec * clip.edit.speed;
   const first = { ...clip.edit, ...(clip.edit.reverse ? { startSec: point } : { endSec: point }), fadeInSec: Math.min(clip.edit.fadeInSec, outputSec / 2), fadeOutSec: 0 };
-  const second = { ...clip.edit, ...(clip.edit.reverse ? { endSec: point } : { startSec: point }), fadeInSec: 0, fadeOutSec: Math.min(clip.edit.fadeOutSec, (duration - outputSec) / 2) };
+  const second = { ...clip.edit, ...(clip.edit.reverse ? { endSec: point } : { startSec: point }), fadeInSec: 0, fadeOutSec: Math.min(clip.edit.fadeOutSec, (duration - outputSec) / 2), transitionIn: "cut" as const, transitionSec: 0 };
   return [{ ...clip, edit: first }, { ...clip, id: nextId, edit: second }];
 }
 
 export function canJoinGeneratedVideoClips(first: EditableGeneratedClip, second: EditableGeneratedClip): boolean {
   return first.blob === second.blob && first.caption === second.caption && first.edit.reverse === second.edit.reverse &&
+    JSON.stringify(first.provenance ? studioMediaProvenanceSchema.parse(first.provenance) : null) === JSON.stringify(second.provenance ? studioMediaProvenanceSchema.parse(second.provenance) : null) &&
+    second.edit.transitionIn !== "crossfade" &&
     first.edit.speed === second.edit.speed && Math.abs(first.edit.reverse ? first.edit.startSec - second.edit.endSec : first.edit.endSec - second.edit.startSec) < 0.0001;
+}
+
+/** 길이·순서 편집으로 짧아진 이웃에 맞춰 이미 선택한 전환만 줄인다. 원본 Blob은 유지한다. */
+function fitGeneratedVideoTransitions(clips: readonly EditableGeneratedClip[]): readonly EditableGeneratedClip[] {
+  return clips.map((clip, index) => {
+    const previous = clips[index - 1];
+    if (!previous || clip.edit.transitionIn !== "crossfade") return clip;
+    const maximum = Math.min(generatedVideoDuration(previous.edit), generatedVideoDuration(clip.edit)) / 2;
+    const seconds = Math.min(clip.edit.transitionSec ?? 0, maximum);
+    return seconds === clip.edit.transitionSec ? clip : { ...clip, edit: { ...clip.edit, transitionSec: seconds } };
+  });
+}
+
+export function moveGeneratedVideoClip(clips: readonly EditableGeneratedClip[], id: string, targetIndex: number): readonly EditableGeneratedClip[] {
+  const index = clips.findIndex((clip) => clip.id === id);
+  if (index < 0 || !Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= clips.length) throw new RangeError("이동할 영상 구간과 위치를 확인해 주세요.");
+  const selected = clips[index];
+  if (!selected) throw new RangeError("이동할 영상 구간이 없어요.");
+  const next = clips.filter((clip) => clip.id !== id); next.splice(targetIndex, 0, selected);
+  const fitted = fitGeneratedVideoTransitions(next); validateGeneratedVideoSequence(fitted); return fitted;
+}
+
+/** 표시된 시작/끝 손잡이를 출력 시간만큼 옮긴다. 역재생의 원본 경계도 같은 방향으로 잘린다. */
+export function trimGeneratedVideoClip(clips: readonly EditableGeneratedClip[], id: string, edge: "start" | "end", deltaOutputSec: number): readonly EditableGeneratedClip[] {
+  if (!Number.isFinite(deltaOutputSec)) throw new TypeError("트림 이동 시간은 정상 숫자여야 해요.");
+  const selected = clips.find((clip) => clip.id === id);
+  if (!selected) throw new RangeError("자를 영상 구간이 없어요.");
+  const edit = selected.edit; const delta = deltaOutputSec * edit.speed;
+  // 큰 끝 시각에서 한 프레임을 빼면 부동소수점 오차로 최소 길이보다 작아질 수 있다.
+  const minimum = Math.max(1, edit.speed) / GENERATED_VIDEO_LIMITS.framesPerSecond + 1e-9;
+  const atSourceStart = (edge === "start") !== edit.reverse;
+  const shift = edit.reverse ? -delta : delta;
+  const nextEdit = atSourceStart
+    ? { ...edit, startSec: Math.max(0, Math.min(edit.endSec - minimum, edit.startSec + shift)) }
+    : { ...edit, endSec: Math.min(selected.source.durationSec, Math.max(edit.startSec + minimum, edit.endSec + shift)) };
+  const half = generatedVideoDuration(nextEdit) / 2;
+  nextEdit.fadeInSec = Math.min(nextEdit.fadeInSec, half); nextEdit.fadeOutSec = Math.min(nextEdit.fadeOutSec, half);
+  const next = fitGeneratedVideoTransitions(clips.map((clip) => clip.id === id ? { ...clip, edit: nextEdit } : clip));
+  validateGeneratedVideoSequence(next); return next;
 }
 
 export function joinGeneratedVideoClips(first: EditableGeneratedClip, second: EditableGeneratedClip): EditableGeneratedClip {

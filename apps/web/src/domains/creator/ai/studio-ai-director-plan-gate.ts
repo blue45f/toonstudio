@@ -8,7 +8,7 @@
  */
 import type { ScenarioPreviewItem } from "../studio-scenario-layout";
 import type { CharacterCanonSheet } from "./canon/studio-character-canon";
-import { applyCanonPromptBlocks } from "./canon/studio-character-canon-prompt";
+import { compileCanonScenePrompt } from "./canon/studio-character-canon-prompt";
 import { analyzeStudioAiComicDirectorQuality } from "./studio-ai-comic-director";
 import {
   buildPreviousCutVisualAnchorReference,
@@ -279,7 +279,7 @@ export function buildAutoBoundCanonUpdates(input: {
     const item = input.items[index];
     const primarySheet = sheets[0];
     if (!item || !primarySheet) continue;
-    const nextImagePrompt = applyCanonPromptBlocks(item.imagePrompt, sheets).slice(0, 4_000);
+    const nextImagePrompt = compileCanonScenePrompt(item.imagePrompt, sheets);
     if (nextImagePrompt !== item.imagePrompt) {
       updates.push({ index, nextImagePrompt, sheet: primarySheet });
     }
@@ -307,11 +307,12 @@ export function buildCanonApplicationUpdates(input: {
   readonly sheets: readonly CharacterCanonSheet[];
 }): readonly { readonly index: number; readonly nextImagePrompt: string }[] {
   if (input.sheets.length === 0 || input.indexes.length === 0) return [];
-  return [...input.indexes]
+  return [...new Set(input.indexes)]
     .sort((left, right) => left - right)
     .flatMap((index) => {
       const item = input.items[index];
       if (!item) return [];
-      return [{ index, nextImagePrompt: applyCanonPromptBlocks(item.imagePrompt, input.sheets).slice(0, 4_000) }];
+      const nextImagePrompt = compileCanonScenePrompt(item.imagePrompt, input.sheets);
+      return nextImagePrompt === item.imagePrompt ? [] : [{ index, nextImagePrompt }];
     });
 }

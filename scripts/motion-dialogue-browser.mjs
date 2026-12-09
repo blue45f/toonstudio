@@ -13,8 +13,16 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const artifacts = process.env.MOTION_DIALOGUE_ARTIFACTS ?? path.resolve(root, "../motion-dialogue-browser-evidence");
 const port = Number(process.env.MOTION_DIALOGUE_PORT ?? 4177);
 const origin = `http://127.0.0.1:${port}`;
-const isolatedPage = process.env.MOTION_DIALOGUE_ISOLATED_PAGE === "1";
-const pagePath = isolatedPage ? "/__motion-dialogue-page" : "/studio/motion-webtoon";
+const panelOnly = process.env.MOTION_DIALOGUE_PANEL_ONLY === "1";
+const isolatedPage = !panelOnly && process.env.MOTION_DIALOGUE_ISOLATED_PAGE === "1";
+const isolatedFixture = panelOnly || isolatedPage;
+const pagePath = panelOnly ? "/__motion-dialogue-panel" : isolatedPage ? "/__motion-dialogue-page" : "/studio/motion-webtoon";
+const allLayoutCases = [375, 1440].flatMap((width) => ["light", "dark", "contrast"].map((theme) => ({ width, theme, id: `${width}-${theme}` })));
+const requestedLayoutCase = process.env.MOTION_DIALOGUE_LAYOUT_CASE;
+if (requestedLayoutCase && (!panelOnly || !allLayoutCases.some((item) => item.id === requestedLayoutCase))) {
+  throw new Error("개별 화면 검증은 MOTION_DIALOGUE_PANEL_ONLY=1과 375-light 등 유효한 MOTION_DIALOGUE_LAYOUT_CASE를 지정해 다시 실행하세요.");
+}
+const layoutCases = requestedLayoutCase ? allLayoutCases.filter((item) => item.id === requestedLayoutCase) : allLayoutCases;
 const virtualId = "\0motion-dialogue-page-fixture";
 async function waitForStableBounds(locator) {
   await locator.evaluate(async (element) => {
@@ -32,7 +40,21 @@ const moduleCode = `
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter} from 'react-router-dom';
-import {MotionWebtoonPage} from '/src/domains/creator/motion-webtoon/MotionWebtoonPage.tsx';
+${panelOnly ? `import {MotionCloudDialogueControls} from '/src/domains/creator/motion-webtoon/MotionCloudDialogueControls.tsx';
+import {useMotionCloudDialogue} from '/src/domains/creator/motion-webtoon/use-motion-cloud-dialogue.ts';
+import {MotionDeviceEpisodeLoader} from '/src/domains/creator/motion-webtoon/MotionDeviceEpisodeLoader.tsx';
+import '/src/domains/creator/motion-webtoon/motion-webtoon.css';
+function VoiceControlsFixture({episode}) {
+  const controller=useMotionCloudDialogue(episode);
+  return React.createElement('main',{className:'mw-page'},React.createElement('div',{className:'mw-editor'},React.createElement('div',{className:'mw-editor-grid'},
+    React.createElement('div',{className:'mw-editor-left'}),React.createElement('div',{className:'mw-editor-middle'}),
+    React.createElement('div',{className:'mw-editor-right'},React.createElement('section',{className:'mw-panel'},React.createElement(MotionCloudDialogueControls,{episode,controller,disabled:false}))))));
+}
+function MotionVoiceFixture() {
+  const episodeId=new URLSearchParams(location.search).get('deviceEpisode');
+  return episodeId ? React.createElement(MotionDeviceEpisodeLoader,{episodeId,onOpenLocal:()=>{}},episode=>React.createElement(VoiceControlsFixture,{episode}))
+    : React.createElement(VoiceControlsFixture,{episode:__MOTION_EPISODE_FIXTURE__});
+}` : "import {MotionWebtoonPage} from '/src/domains/creator/motion-webtoon/MotionWebtoonPage.tsx';"}
 import {SessionContext,persistSession} from '/src/domains/auth/public/session/auth-session-store.ts';
 import {useTheme} from '/src/shared/lib/theme.ts';
 import '/src/app/styles/globals.css';
@@ -41,7 +63,7 @@ import '/src/app/styles/unified-theme-contract.css';
 const data={user:{id:'motion-voice-browser-owner',name:'음성 검증 계정',email:null,image:null,role:'user'},token:null};
 persistSession(data);
 useTheme.getState().setPreference('dark');
-createRoot(document.getElementById('root')).render(React.createElement(BrowserRouter,null,React.createElement(SessionContext.Provider,{value:{data,ready:true,status:'authenticated',update:async()=>data}},React.createElement(MotionWebtoonPage))));
+createRoot(document.getElementById('root')).render(React.createElement(BrowserRouter,null,React.createElement(SessionContext.Provider,{value:{data,ready:true,status:'authenticated',update:async()=>data}},React.createElement(${panelOnly ? "MotionVoiceFixture" : "MotionWebtoonPage"}))));
 `;
 const episodeId = "motion-dialogue-browser-fixture";
 const customVoiceId = "bf5800ad-d15b-4dc1-b17a-cccd74931321";
@@ -61,7 +83,7 @@ const image = Buffer.from(encodePng(new Image(320, 240, { colorModel: "RGBA", bi
 const episode = { id: episodeId, titleKo: "음성 브라우저 검증", titleEn: "Voice browser verification", characters: [{ id: "speaker", nameKo: "검증 화자", nameEn: "Fixture speaker", presetId: "narrator" }],
   cuts: [{ id: "cut", imageUrl: `data:image/png;base64,${image}`, altKo: "검증 그림", altEn: "Fixture image", direction: { cameraMove: "zoom-in", durationSeconds: 2, intensity: 0.2 },
     transitionIn: "fade", bgm: { sceneMood: "daily", crossfadeSeconds: 0.2, duckingDb: -9 }, dialogues: [{ id: "line", text: "실제 음성 대신 검증용 파형입니다.", characterId: "speaker", startOffsetSeconds: 0 }] }] };
-const report = { scope: isolatedPage ? "제품 MotionWebtoonPage·CSS를 격리 마운트한 신규 음성 패널. 전체 /studio/motion-webtoon route 검증은 아님." : "실제 /studio/motion-webtoon route의 신규 음성 패널", isolatedPage, fixtures: {
+const report = { scope: panelOnly ? "제품 MotionCloudDialogueControls·MotionCustomVoiceLibrary·실제 hook/CSS의 격리 UI 검증. 기존 mw-editor/grid/right/panel 폭을 재현한다. 전체 MotionWebtoonPage·route·영상 출력 검증은 아님." : isolatedPage ? "제품 MotionWebtoonPage·CSS를 격리 마운트한 신규 음성 패널. 전체 /studio/motion-webtoon route 검증은 아님." : "실제 /studio/motion-webtoon route의 신규 음성 패널", panelOnly, isolatedPage, expectedLayoutCases: layoutCases.map((item) => item.id), fixtures: {
   voice: "0.5초 440Hz PCM WAV fixture. 실제 TTS 모델 품질·운영 연결·비용은 검증하지 않음.",
   auth: "격리된 테스트 계정 응답. 실제 사용자·자격 증명 없음.",
   customVoice: "사용자 클릭의 등록·소유 음성 목록·삭제 응답 fixture. 실제 ElevenLabs API 호출 없음. 서버 권한·철회 race는 별도 단위 테스트에서 검증.",
@@ -70,7 +92,7 @@ const report = { scope: isolatedPage ? "제품 MotionWebtoonPage·CSS를 격리 
   scenarioProjects: "scenarioNodeProjectListResponseSchema에 맞춘 빈 projects 배열. 서버 원고 저장은 검증하지 않음.",
   persistence: "제품 SQLite + OPFS CAS 실제 저장·해시검증·새로고침 복원.",
   failedSave: "두 번째 클릭 생성에서 최종 WAV repository.save만 명시적으로 실패시킨 뒤 실제 저장 함수를 복원한다. 미저장 복구·새 유료 생성 차단·종료 경고를 확인한다.",
-  media: "실제 bounce 및 브라우저 WebCodecs mux. ffprobe/ffmpeg로 오디오 스트림 검사.",
+  media: panelOnly ? "이 UI 전용 실행에서는 영상 출력을 수행하지 않는다. 별도 전체 제품 Page 실행의 실제 오디오 증거를 사용한다." : "실제 bounce 및 브라우저 WebCodecs mux. ffprobe/ffmpeg로 오디오 스트림 검사.",
 }, paidProviderCalls: 0, voiceRequests: [], customVoiceRequests: [], unknownApiRequests: [], externalRequests: [], pageErrors: [], consoleErrors: [], failedRequests: [], httpFailures: [], stages: [], layouts: [], downloads: [] };
 await fs.mkdir(artifacts, { recursive: true });
 process.env.TOONSPECTRUM_VITE_DISABLE_OPTIMIZE_DEPS = "1";
@@ -84,10 +106,10 @@ try {
       // 다른 브라우저 하네스의 캐시·대규모 의존성 탐색과 분리하고 실제 Compiler CJS 런타임을 변환한다.
       config.optimizeDeps = { ...config.optimizeDeps, noDiscovery: true, include: ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime", "react-router-dom", "lucide-react", "@toonstudio/react-compiler-runtime-cjs"] };
     },
-  }, ...(isolatedPage ? [{
+  }, ...(isolatedFixture ? [{
     name: "motion-dialogue-page-fixture",
     resolveId(id) { if (id === virtualId) return virtualId; },
-    load(id) { if (id === virtualId) return moduleCode; },
+    load(id) { if (id === virtualId) return moduleCode.replace("__MOTION_EPISODE_FIXTURE__", JSON.stringify(episode)); },
     configureServer(vite) {
       vite.middlewares.use(pagePath, async (_req, res, next) => {
         try {
@@ -101,10 +123,11 @@ try {
   browser = await chromium.launch({ executablePath: process.env.STORYBOARD_CHROMIUM_PATH ?? "/tmp/chromium", headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"] });
   console.log("모션 브라우저: Chromium 준비 완료");
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: "ko-KR", timezoneId: "Asia/Seoul", acceptDownloads: true });
-  await context.addInitScript(() => {
+  await context.addInitScript((fixtureOrigin) => {
+    if (location.origin !== fixtureOrigin) return;
     localStorage.setItem("toonstudio-lang", "ko");
     if (!localStorage.getItem("toonstudio-theme")) localStorage.setItem("toonstudio-theme", JSON.stringify({ state: { theme: "dark", preference: "dark", studioPreference: "inherit" }, version: 0 }));
-  });
+  }, origin);
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) { report.externalRequests.push(url.origin + url.pathname); await route.abort("blockedbyclient"); return; }
@@ -144,7 +167,7 @@ try {
     if (response.status() === 200) successfulResponsePaths.add(new URL(response.url()).pathname);
   });
   await page.goto(`${origin}${pagePath}`, { waitUntil: "domcontentloaded" });
-  await page.getByTestId("mw-cloud-dialogue").waitFor({ timeout: 45000 }); console.log(isolatedPage ? "모션 브라우저: 격리 제품 페이지 준비 완료" : "모션 브라우저: 실제 route 준비 완료");
+  await page.getByTestId("mw-cloud-dialogue").waitFor({ timeout: 45000 }); console.log(panelOnly ? "모션 브라우저: 격리 제품 음성 패널 준비 완료" : isolatedPage ? "모션 브라우저: 격리 제품 페이지 준비 완료" : "모션 브라우저: 실제 route 준비 완료");
   await page.evaluate(async (fixture) => { const { motionEpisodeDeviceRepository } = await import("/src/domains/creator/motion-webtoon/motion-webtoon-device-storage.ts"); await motionEpisodeDeviceRepository.save(fixture); }, episode);
   await page.goto(`${origin}${pagePath}?deviceEpisode=${episodeId}`, { waitUntil: "domcontentloaded" });
   const panel = page.getByTestId("mw-cloud-dialogue");
@@ -209,7 +232,7 @@ try {
     const koreanWordBreakFailures = [...node.querySelectorAll("p,label,legend,button,summary")].filter((element) => visible(element) && /[가-힣]/u.test(element.textContent) && getComputedStyle(element).wordBreak !== "keep-all").map((element) => element.tagName);
     return { width: innerWidth, theme: document.documentElement.dataset.designTheme, baseTheme: document.documentElement.dataset.theme, contrast: document.documentElement.dataset.contrast, overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth), touchFailures, clippedControls, overlaps, brokenImages, koreanWordBreakFailures, controls: controls.length };
   };
-  for (const width of [375, 1440]) for (const theme of ["light", "dark", "contrast"]) {
+  for (const { width, theme } of layoutCases) {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
     await page.evaluate(async (theme) => { const { useTheme } = await import("/src/shared/lib/theme.ts"); useTheme.getState().setPreference(theme); }, theme);
     await panel.evaluate((node) => node.scrollIntoView({ block: "center" }));
@@ -250,6 +273,7 @@ try {
   await panel.getByText("대사 WAV를 이 기기에 저장했어요.", { exact: false }).waitFor();
   const savedRecovery = await download(panel.getByRole("link", { name: "대사 원본 WAV 다운로드" }), "dialogue-recovery-saved.wav");
   report.stages.push({ stage: "recovery-retry-persisted-original-wave", passed: unsaved.bytes.equals(savedRecovery.bytes) && report.voiceRequests.length === 2 });
+  if (!panelOnly) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByTestId("mw-export-format-select").selectOption("webm");
   await page.getByTestId("mw-export-fps-select").selectOption("12");
@@ -285,11 +309,12 @@ try {
   await customPanel.getByRole("button", { name: "동의 철회하고 음성 삭제", exact: true }).click();
   await customPanel.getByText("공급자 삭제 완료", { exact: true }).waitFor();
   report.stages.push({ stage: "custom-voice-withdrawal-blocks-new-synthesis-keeps-existing-wave", passed: await generate.isDisabled() && await panel.getByRole("link", { name: "대사 원본 WAV 다운로드" }).count() === 1 && report.customVoiceRequests.filter((entry) => entry.operation === "delete").length === 1 });
+  }
   const cleanupPaths = new Set(["/audio/playlist.json", "/api/me/merge", "/api/me", "/api/studio-ai/scenario-node/projects"]);
   report.expectedCleanupCancellations = report.failedRequests.filter((entry) => entry.reason === "net::ERR_ABORTED" && cleanupPaths.has(new URL(entry.url).pathname) && successfulResponsePaths.has(new URL(entry.url).pathname)
     && !report.httpFailures.some((failure) => new URL(failure.url).pathname === new URL(entry.url).pathname));
   report.networkErrors = report.failedRequests.filter((entry) => !report.expectedCleanupCancellations.includes(entry));
-  report.passed = report.stages.every((entry) => entry.passed) && report.layouts.length === 6 && report.layouts.every((entry) => entry.passed) && !report.pageErrors.length && !report.consoleErrors.length && !report.unknownApiRequests.length && !report.externalRequests.length && !report.httpFailures.length && !report.networkErrors.length;
+  report.passed = report.stages.every((entry) => entry.passed) && report.layouts.length === layoutCases.length && report.layouts.every((entry) => entry.passed) && !report.pageErrors.length && !report.consoleErrors.length && !report.unknownApiRequests.length && !report.externalRequests.length && !report.httpFailures.length && !report.networkErrors.length;
 } catch (error) { report.fatal = error.stack ?? String(error); report.passed = false; console.error("음성 브라우저 검증 실패. 보고서를 확인하고 node scripts/motion-dialogue-browser.mjs로 재실행하세요.", error.message); }
 finally {
   await fs.writeFile(path.join(artifacts, "motion-dialogue-browser-report.json"), JSON.stringify(report, null, 2));

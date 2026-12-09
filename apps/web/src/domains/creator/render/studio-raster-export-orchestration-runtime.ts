@@ -1,3 +1,5 @@
+import { runStudioImageLayerExport } from "../export/studio-image-layer-export-runtime";
+import type { StudioImageLayerExportOptions, StudioImageLayerExportResult } from "../export/studio-image-layer-export-contract";
 import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
 import { BrushStudioV6LegacyPigmentMigrationRequiredError, hasVisibleLegacyMixboxStrokes } from "../brush-lab/brush-studio-v6-legacy-pigment";
 import { CANVAS_W } from "../studio-assets";
@@ -7,17 +9,12 @@ import {
   studioExportSplitChoiceRequest,
   studioExportSplitRequiredRequest,
 } from "../studio-destructive-command-catalog";
-import {
-  drawVignette,
-  isDefaultPageGrade,
-  normalizePageGrade,
-  pageGradeToCssFilter,
-  type PageGrade,
-} from "../studio-page-grade";
+import { normalizePageGrade, type PageGrade } from "../studio-page-grade";
+import { bakeStudioPageGradeIntoCanvas } from "./studio-page-grade-bake";
 
 import type { ExportFormat } from "../export/studio-export";
 import type { PresetExportResult, PresetSliceExportOptions, PresetExportPage } from "../export/studio-export-presets";
-import type { StudioPresetRasterRegion, StudioPresetTiledRasterSource } from "../export/studio-preset-tiled-raster";
+import type { StudioPresetTiledRasterSource } from "../export/studio-preset-tiled-raster";
 import type { El } from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
 import type {
@@ -28,33 +25,7 @@ import type { StudioExportStageLike } from "../canvas/studio-stage-handle-types"
 import type { WatermarkSettings } from "../studio-watermark";
 import { formatNumber } from "@toonstudio/core/format";
 
-/** 선택된 페이지 그레이드 합성 표면을 만들 수 없어 원본으로 대체하지 않았음을 나타낸다. */
-export class StudioPageGradeBakeUnavailableError extends Error {
-  constructor() {
-    super("페이지 색보정 합성 표면을 만들지 못해 내보내기를 중단했어요.");
-    this.name = "StudioPageGradeBakeUnavailableError";
-  }
-}
-
-export function bakeStudioPageGradeIntoCanvas(
-  source: HTMLCanvasElement,
-  grade: PageGrade,
-  region?: StudioPresetRasterRegion & { pageWidth: number; pageHeight: number },
-): HTMLCanvasElement {
-  if (isDefaultPageGrade(grade)) return source;
-  const output = document.createElement("canvas");
-  output.width = source.width;
-  output.height = source.height;
-  const context = output.getContext("2d");
-  if (!context) throw new StudioPageGradeBakeUnavailableError();
-  const cssFilter = pageGradeToCssFilter(grade);
-  if (cssFilter) context.filter = cssFilter;
-  context.drawImage(source, 0, 0);
-  context.filter = "none";
-  if (region) context.translate(-region.x, -region.y);
-  drawVignette(context, region?.pageWidth ?? output.width, region?.pageHeight ?? output.height, grade.vignette);
-  return output;
-}
+export { bakeStudioPageGradeIntoCanvas, StudioPageGradeBakeUnavailableError } from "./studio-page-grade-bake";
 
 /** Capture at the requested output scale so the current viewport zoom cannot drop a pixel. */
 export function captureStudioRasterAtExportScale(
@@ -89,6 +60,7 @@ export interface StudioRasterExportOrchestrationInput {
   readonly effectiveScale: number;
   readonly pageGrade: PageGrade;
   readonly title: string;
+  readonly sourceWorkId?: string | null;
   readonly exportRevision?: number | null;
   readonly ensureSharedDocumentAvailableForExport: () => boolean;
   readonly ensureWatermarkLoaded: () => Promise<WatermarkSettings>;
@@ -107,6 +79,7 @@ export interface StudioRasterExportOrchestrationInput {
 }
 
 export interface StudioRasterExportOrchestration {
+  readonly exportCurrentPageImageAssets: (options: StudioImageLayerExportOptions) => Promise<StudioImageLayerExportResult>;
   readonly handleExportPresetSlices: (
     indices: readonly number[] | null,
     options: Omit<PresetSliceExportOptions, "pages">,
@@ -145,6 +118,7 @@ export function createStudioRasterExportOrchestration({
   exportScale,
   effectiveScale,
   title,
+  sourceWorkId,
   exportRevision,
   ensureSharedDocumentAvailableForExport,
   ensureWatermarkLoaded,
@@ -725,6 +699,11 @@ export function createStudioRasterExportOrchestration({
   }
 
   return {
+    exportCurrentPageImageAssets: (options) => runStudioImageLayerExport({
+      title, sourceWorkId, selectedId, masterEditMode, ensureSharedDocumentAvailableForExport,
+      preparePage: () => capturePage(activePage), preserveStudioViewBeforeCapture,
+      setSelectedId, setMasterEditMode, setIsExporting,
+    }, options),
     handleExportPresetSlices,
     handleDownload,
     exportCurrentPageToRasterInterchange,

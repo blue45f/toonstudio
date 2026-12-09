@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { Image, encodePng } from "image-js";
-import { createStudioLoraJobManager, type StudioLoraTrainingInput } from "./studio-lora-job-manager";
+import { createStudioLoraJobManager, isStudioLoraPollingJob, type StudioLoraTrainingInput } from "./studio-lora-job-manager";
+import { createStudioLoraJobRecord } from "./studio-lora-training";
 import { studioLoraAccountScope } from "./studio-lora-job-scope";
-import { readStudioLoraJobSnapshot, studioLoraJobsStorageKey, type StudioLoraJobStorage } from "./studio-lora-job-storage";
+import { readStudioLoraJobSnapshot, saveStudioLoraJobs, studioLoraJobsStorageKey, type StudioLoraJobStorage } from "./studio-lora-job-storage";
 import { FAL_LORA_TRAINING_MODEL_ID, FAL_QUEUE_BASE_URL, type StudioLoraFetch } from "./studio-lora-fal";
 
 const apiKey = "fixture-fal-key-not-a-credential";
@@ -224,4 +225,35 @@ describe("학습 작업 원장과 비동기 경계", () => {
     expect(fixture.submissions()).toHaveLength(1);
     instance.dispose(); restored.dispose();
   });
+  it("과거 프리셋은 조회·취소·복구하지 않고 로컬 요청 ID를 공급자에 보내지 않는다", async () => {
+    const storage = new MemoryStorage();
+    const fixture = provider();
+    const base = createStudioLoraJobRecord({
+      id: "legacy-local", characterLabel: "이전 그림체", triggerWord: "PRESET",
+      kind: "style", providerRequestId: "local-old", statusUrl: null, responseUrl: null,
+      trainingImageCount: 4, nowIso: new Date(now()).toISOString(),
+    });
+    saveStudioLoraJobs(storage, [
+      base,
+      { ...base, id: "legacy-virtual", providerRequestId: "request-old", status: "completed", loraFileUrl: "lora://builtin-style/old.safetensors" },
+      { ...base, id: "unknown-submit", providerRequestId: "", lifecycle: "submission-unknown" },
+    ], scope());
+    const before = storage.getItem(studioLoraJobsStorageKey(scope()));
+    const instance = manager(storage, fixture);
+    for (const id of ["legacy-local", "legacy-virtual"]) {
+      const job = instance.getSnapshot().jobs.find((item) => item.id === id);
+      expect(job && isStudioLoraPollingJob(job)).toBe(false);
+      await instance.refresh(id);
+      await instance.refresh(id, true);
+      await instance.cancel(id);
+      await instance.recover(id, "req-1");
+    }
+    await instance.recover("unknown-submit", "local-old");
+    await instance.restoreRequest("local-old", input);
+    expect(fixture.calls).toEqual([]);
+    expect(storage.getItem(studioLoraJobsStorageKey(scope()))).toBe(before);
+    expect(instance.getSnapshot().jobs).toHaveLength(3);
+    instance.dispose();
+  });
+
 });

@@ -1,3 +1,4 @@
+import { assertStudioAutoColorLayerPairElement } from "../studio-auto-color-layer-pair";
 import { parseStudioBg3dSixPassBundleImageReference } from "../studio-bg3d-six-pass-reference";
 import { STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS, isStudioFilterMaskReferenceProps } from "../studio-filter-mask-surface-contract";
 import { parseStudioLegacyPigmentArchive, STUDIO_LEGACY_PIGMENT_ARCHIVE_STROKE_VERSION, STUDIO_LEGACY_PIGMENT_ARCHIVE_ELEMENT_EXTENSION_KEYS } from "../studio-legacy-pigment-archive";
@@ -91,6 +92,7 @@ export function projectStudioCrdtSceneElement(record: StudioCrdtAuthoringSceneRe
     for (const key of STUDIO_WORK_ASSET_REFERENCE_EDIT_KEYS) if (key !== "bundleSourceCredit" && !Object.hasOwn(referenceProps, key)) delete result[key];
   }
   if (record.layerId === "page-root") delete result.groupId; else result.groupId = record.layerId;
+  assertStudioAutoColorLayerPairElement(result);
   return result;
 }
 

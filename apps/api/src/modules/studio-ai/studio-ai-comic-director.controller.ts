@@ -15,6 +15,7 @@ import {
 } from "@nestjs/common";
 
 import { StudioAiComicDirectorService } from "./studio-ai-comic-director.service";
+import { StudioAiVisualBiblePublicationDto } from "./studio-ai-visual-bible-publication.dto";
 
 function authenticatedUserId(value: string | undefined): string {
   const userId = value?.trim();
@@ -96,7 +97,7 @@ export class StudioAiComicDirectorController {
   appendVisualBibleRevision(
     @Headers("x-user-id") rawUserId: string | undefined,
     @Param("sessionId") sessionId: string,
-    @Body() body: unknown,
+    @Body() body: StudioAiVisualBiblePublicationDto,
   ) {
     return this.service.appendVisualBibleRevision(
       authenticatedUserId(rawUserId),

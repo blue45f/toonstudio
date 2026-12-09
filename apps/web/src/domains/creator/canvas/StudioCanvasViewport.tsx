@@ -13,6 +13,7 @@ import { StudioCinematicCanvasWelcome } from "./StudioCinematicCanvasWelcome";
 import { shouldShowStudioCinematicCanvasWelcome } from "./studio-cinematic-canvas-welcome-visibility";
 import { useStudioCanvasViewportInteraction } from "./studio-canvas-viewport-interaction";
 import { useStudioCanvasViewportLiveSurfaces } from "./studio-canvas-viewport-live-surfaces";
+import { useStudioCanvasEyedropperSurface } from "../drawing/useStudioCanvasEyedropperSurface";
 import { useStudioCanvasAutoScale } from "./use-studio-canvas-auto-scale";
 import { studioCanvasWheelAriaLabel } from "./studio-canvas-wheel-aria-label";
 import { useStudioHandNavigation } from "./useStudioHandNavigation";
@@ -57,6 +58,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
   const existingSourceNotice = props.sourceHydrationPending || props.collaborationDocumentUnavailable;
   const zoomHostNodeRef = zoomHostRef;
   const live = useStudioCanvasViewportLiveSurfaces(props);
+  useStudioCanvasEyedropperSurface(props, live);
   /**
    * Ref identity, not memoisation.
    *

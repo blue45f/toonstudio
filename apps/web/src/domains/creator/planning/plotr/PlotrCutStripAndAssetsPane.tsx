@@ -47,6 +47,7 @@ import { StoryThreeDBlockingStrip } from "./StoryThreeDBlockingStrip";
 import { useStoryImageGeneration } from "./use-story-image-generation";
 import { StoryImageGenerationStatus } from "./StoryImageGenerationStatus";
 import { StoryStyleReferencePanel } from "./StoryStyleReferencePanel";
+import { StoryColorControls } from "./StoryColorControls";
 import { StoryCutImagePreview } from "./StoryCutImagePreview";
 import { createStoryPromptCut } from "./story-prompt-cut";
 import type { StoryCutImageOptions } from "./story-image-generation";
@@ -60,10 +61,12 @@ export interface PlotrCutStripAndAssetsPaneProps {
   readonly document: PlotrDocumentState;
   readonly expertMode: boolean;
   readonly readOnly?: boolean;
+  readonly readCurrent?: () => PlotrDocumentState;
   readonly onUpdateDocument: (
     updater: (prev: PlotrDocumentState) => PlotrDocumentState,
     noticeKo?: string,
-  ) => void;
+    guard?: () => boolean,
+  ) => boolean | void | Promise<boolean | void>;
 }
 
 const BTN =
@@ -74,12 +77,13 @@ export function PlotrCutStripAndAssetsPane({
   expertMode,
   readOnly = false,
   onUpdateDocument,
+  readCurrent,
 }: PlotrCutStripAndAssetsPaneProps) {
   const [selectedCutIds, setSelectedCutIds] = useState<readonly string[]>(() =>
     document.cuts[0] ? [document.cuts[0].id] : [],
   );
   const [promptInput, setPromptInput] = useState("");
-  const images = useStoryImageGeneration({ document, onChange: (next) => onUpdateDocument(() => next), readOnly });
+  const images = useStoryImageGeneration({ document, onChange: (next, guard) => onUpdateDocument(() => next, undefined, guard), readOnly, readCurrent });
   const generateCut = images.generateCut;
   const [pendingCut, setPendingCut] = useState<{ id: string; options: StoryCutImageOptions } | null>(null);
   useEffect(() => {
@@ -599,7 +603,8 @@ export function PlotrCutStripAndAssetsPane({
       />
 
       </fieldset>
-      <StoryStyleReferencePanel document={document} onChange={(next) => onUpdateDocument(() => next)} disabled={images.busy || readOnly} />
+      <StoryStyleReferencePanel document={document} readCurrent={readCurrent} onChange={(next, guard) => onUpdateDocument((current) => ({ ...current, artStyle: next.artStyle, updatedAtIso: next.updatedAtIso }), undefined, guard)} disabled={images.busy || readOnly} />
+      <StoryColorControls document={document} disabled={images.busy || readOnly} />
       <PlotrTensionAndStylePanel
         document={document}
         expertMode={expertMode}

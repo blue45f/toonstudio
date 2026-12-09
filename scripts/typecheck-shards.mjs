@@ -30,6 +30,7 @@ import {
   createWorkerRunner,
   spawnPersistentWorkerClient,
 } from "./typecheck-shards-worker.mjs";
+import { partitionFiles, repartitionFailedTypecheckShard } from "./lib/typecheck-shard-partition.mjs";
 
 export {
   buildScopedTsconfig, clampHeapToFreeMemory, collectChangedTypecheckTargets,
@@ -38,6 +39,7 @@ export {
   parseDarwinVmStatAvailableBytes, readHostAvailableMemoryBytes,
   resolveAdaptiveTypecheckLimits, resolveRuntimeExecutionBudget,
   resolveWorkerConcurrency, resolveWorkerRecycleThresholds, spawnPersistentWorkerClient,
+  partitionFiles,
 };
 
 export const REPOSITORY_ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -49,26 +51,6 @@ export function diagnosticKey(diagnostic) {
 export function mergeDiagnostics(groups) {
   const records = new Map(groups.flat().map((record) => [diagnosticKey(record), record]));
   return [...records.values()].sort((left, right) => diagnosticKey(left).localeCompare(diagnosticKey(right), "en"));
-}
-
-/** 모든 Program SourceFile을 한 번씩 배정한다. skipLibCheck도 컴파일러가 직접 적용한다. */
-export function partitionFiles(identity, maxBytes) {
-  const groups = [];
-  let group = [];
-  let bytes = 0;
-  for (const file of identity.files) {
-    const cost = (identity.options.skipLibCheck && file.declaration)
-      || (identity.options.skipDefaultLibCheck && file.defaultLibrary) ? 0 : file.bytes;
-    if (group.length > 0 && bytes + cost > maxBytes) {
-      groups.push(group);
-      group = [];
-      bytes = 0;
-    }
-    group.push(file.path);
-    bytes += cost;
-  }
-  if (group.length > 0) groups.push(group);
-  return groups;
 }
 
 export function assertCompleteCoverage(expected, groups) {
@@ -464,26 +446,19 @@ function createSemanticSessionState({ options, identity, fingerprint, reuse, pre
     checkedCount: checked.flat().length,
     diagnostics,
     pending,
+    maxBytes: options.maxBytes,
   };
 }
 
 function applySemanticResult(state, files, result, onProgress, onCheckpoint) {
   if (result.failed) {
     if (result.memoryFailure && files.length > 1) {
-      const middle = Math.ceil(files.length / 2);
-      const adaptedPending = [];
-      for (const queued of state.pending) {
-        if (queued.length <= middle) adaptedPending.push(queued);
-        else {
-          for (let offset = 0; offset < queued.length; offset += middle) {
-            adaptedPending.push(queued.slice(offset, offset + middle));
-          }
-        }
-      }
-      state.pending = [files.slice(0, middle), files.slice(middle), ...adaptedPending];
+      const split = repartitionFailedTypecheckShard(state.identity, files, state.pending, state.maxBytes);
+      state.pending = split.pending;
+      state.maxBytes = split.maxBytes;
       state.report.workers.push({ files, ...result, retry: "bisect" });
       onCheckpoint(state.report);
-      onProgress(`메모리 한도로 ${files.length}개 그룹을 ${middle}/${files.length - middle}개로 나눠 다시 검사하고 남은 큐 상한도 ${middle}개로 조정합니다.`);
+      onProgress(`메모리 한도로 ${files.length}개 그룹만 ${split.left.length}/${split.right.length}개로 나눕니다. 나머지 대기 그룹은 ${split.maxBytes}바이트 예산을 유지합니다.`);
       return "continue";
     }
     state.report.failure = { files, ...result };

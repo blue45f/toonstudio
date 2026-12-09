@@ -1,3 +1,4 @@
+import type { StudioCanvasEyedropperPick } from "../drawing/studio-canvas-eyedropper-context";
 import type { StudioStageLike } from "../canvas/studio-stage-handle-types";
 import type { StudioNodeEditPointerSession } from "../vector/studio-node-edit-pointer-session";
 
@@ -233,7 +234,7 @@ export type StudioCuttoonStagePointersHost = {
   persistImmediateStrokeEmergencyAutosave: () => void;
   perspectiveRayRef: any;
   perspectiveGuideSnapRef: any;
-  pickCanvasColorAt: any;
+  pickCanvasColorAt: StudioCanvasEyedropperPick;
   gapRepairPenTargetId?: string | null;
   pixelBrushRadius: any;
   pixelCombine: any;

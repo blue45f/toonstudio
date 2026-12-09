@@ -66,14 +66,22 @@ describe("StudioSaveStatusChromeMount: 게시 제안 카드는 메뉴바 흐름 
 
     const mount = slot.querySelector<HTMLElement>('[data-studio-save-status-chrome-mount="true"]');
     expect(mount).not.toBeNull();
-    if (!mount) throw new Error("저장 상태 크롬이 문서 슬롯에 없습니다.");
-    // 낭독용 이름과 표시 문구를 구분해 저장 버튼과 실제 표시 문구가 각각 하나인지 확인한다.
-    const trigger = within(mount).getByRole("button", { name: "저장 상태 열기: 이 기기에 저장됨" });
-    const visibleStatus = within(mount).getByText("이 기기에 저장됨", { exact: true });
-    expect(isInaccessible(visibleStatus)).toBe(false);
-    expect(visibleStatus.closest(".sr-only")).toBeNull();
-    expect(trigger.contains(visibleStatus)).toBe(true);
-    expect(mount.querySelector('[role="status"]')).not.toBeNull();
+    if (!mount) throw new Error("저장 상태 크롬이 마운트되어야 해요.");
+    // 시각 문구와 버튼의 접근성 이름·저장 전환 안내를 각각 검증한다.
+    const visibleLabels = within(mount).getAllByText(/이 기기에 저장됨/u)
+      .filter((element) => !element.closest(".sr-only"));
+    expect(visibleLabels).toHaveLength(1);
+    for (const label of visibleLabels) expect(isInaccessible(label)).toBe(false);
+    const pills = within(mount).getAllByRole("button", { name: /저장 상태 열기: 이 기기에 저장됨/u });
+    expect(pills).toHaveLength(1);
+    for (const pill of pills) expect(isInaccessible(pill)).toBe(false);
+    expect(within(mount).getByText("저장 상태 열기: 이 기기에 저장됨").classList.contains("sr-only")).toBe(true);
+    const liveRegions = within(mount).getAllByRole("status");
+    expect(liveRegions).toHaveLength(1);
+    for (const liveRegion of liveRegions) {
+      expect(liveRegion.getAttribute("aria-live")).toBe("polite");
+      expect(liveRegion.classList.contains("sr-only")).toBe(true);
+    }
   });
 
   it("첫 저장 전에는 카드가 없고, 저장 신호가 오면 나타난다", async () => {

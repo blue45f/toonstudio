@@ -29,6 +29,7 @@ import { MessagesConversationHeader } from "./MessagesConversationHeader";
 import { MessagesInboxTabs } from "./MessagesInboxTabs";
 import { EmptyInbox, ThreadListItem, type InboxTab } from "./MessagesThreadList";
 import { MessagingSettingsPanel } from "./MessagingSettingsPanel";
+import { setCommunityMemberBlocked } from "@/domains/community/public/member-block-visibility";
 import { ConversationSkeleton, ThreadListSkeleton } from "./MessagingSkeletons";
 import { messageDayKey, messageDayLabel } from "./message-time";
 import { MESSAGES_INBOX_PANEL_ID, messagesInboxTabId } from "./messages-inbox-navigation";
@@ -330,7 +331,7 @@ export function MessagesPage() {
     const target = blockConfirmTarget;
     setBusy("block");
     try {
-      await messagingClient.blockUser(target.id);
+      await setCommunityMemberBlocked(target.id, true);
       setBlockConfirmTarget(null);
       await refreshDetail(true);
       void refreshThreads(true);

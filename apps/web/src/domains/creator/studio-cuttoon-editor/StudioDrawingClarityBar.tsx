@@ -1,3 +1,4 @@
+import { useStudioImageToolInspectorWake } from "../inspector/useStudioImageToolInspectorWake";
 import { X } from "lucide-react";
 import { Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -102,6 +103,7 @@ interface ExpandedToolsLaunch {
 
 /** 메뉴와 같은 명령 바인딩과 저장 책임을 쓰는 기본 드로잉 화면이다. */
 export function StudioDrawingClarityBar({ session: s, projectUtilities }: { readonly session: StudioCuttoonEditorViewSession; readonly projectUtilities?: ReactNode }) {
+  useStudioImageToolInspectorWake(s.studioMobileEditingDockHandlers.openInspectorRoute);
   const clarity = useStudioDrawingClarity();
   const documentLayout = useContext(StudioDocumentLayoutContext);
   const expandedScope = JSON.stringify(documentLayout

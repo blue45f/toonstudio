@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 
 import {
   parseStudioAiIdempotencyKey,
@@ -61,6 +62,20 @@ describe("Studio AI durable idempotency identity", () => {
     expect(base).toHaveLength(32);
   });
 
+  it("상한 미지정의 기존 해시를 보존하고 상한·제공자 순서·동의를 요청 ID에 결합한다", () => {
+    const legacy = createHash("sha256").update(JSON.stringify([
+      "toonstudio-studio-ai-request-v1", input.task, "auto", input.promptVersion, input.system, input.user,
+    ])).digest();
+    expect(Buffer.from(studioAiCanonicalRequestHash(input))).toEqual(legacy);
+    const capped = { ...input, maxCredits: 3 };
+    const digest = studioAiCanonicalRequestHash(capped);
+    expect(digest).not.toEqual(studioAiCanonicalRequestHash(input));
+    expect(digest).not.toEqual(studioAiCanonicalRequestHash({ ...capped, maxCredits: 4 }));
+    expect(digest).not.toEqual(studioAiCanonicalRequestHash({ ...capped, providerOrder: ["groq"] }));
+    expect(digest).not.toEqual(studioAiCanonicalRequestHash({ ...capped, allowTrainingProviders: true }));
+    expect(digest).toEqual(studioAiCanonicalRequestHash({ ...capped, provider: "auto" }));
+  });
+
   it("같은 작업 키의 데이터 분류·정책 동의 변경을 다른 요청으로 판정한다", () => {
     const consent = { dataClass: "private" as const, openRouterPolicyVersion: "2027-01-10" };
     const base = studioAiCanonicalRequestHash({ ...input, ...consent });
@@ -70,6 +85,29 @@ describe("Studio AI durable idempotency identity", () => {
     const messages: StudioAiMessagesRequest = { ...consent, max_tokens: 100, messages: [{ role: "user", content: "허구의 장면" }] };
     expect(studioAiCanonicalMessagesRequestHash(messages, "same-operation"))
       .not.toEqual(studioAiCanonicalMessagesRequestHash({ ...messages, dataClass: "sensitive" }, "same-operation"));
+  });
+
+  it("정책만 또는 비용 상한만 지정한 기존 요청의 해시를 그대로 보존한다", () => {
+    const legacyTuple = ["toonstudio-studio-ai-request-v1", input.task, "auto", input.promptVersion, input.system, input.user];
+    const policyOnly = createHash("sha256").update(JSON.stringify([...legacyTuple, ["private", "2027-01-10"]])).digest();
+    const cappedOnly = createHash("sha256").update(JSON.stringify([...legacyTuple, "credit-limit-v1", 3, [], null])).digest();
+    expect(Buffer.from(studioAiCanonicalRequestHash({ ...input, dataClass: "private", openRouterPolicyVersion: "2027-01-10" }))).toEqual(policyOnly);
+    expect(Buffer.from(studioAiCanonicalRequestHash({ ...input, maxCredits: 3 }))).toEqual(cappedOnly);
+  });
+
+  it("비용 상한과 전송 동의를 함께 지정해도 어느 한쪽 변경을 동일 요청으로 재사용하지 않는다", () => {
+    const reviewed = { ...input, maxCredits: 3, dataClass: "private" as const, openRouterPolicyVersion: "2027-01-10" };
+    const digest = studioAiCanonicalRequestHash(reviewed);
+    expect(digest).toEqual(studioAiCanonicalRequestHash({ ...reviewed, provider: "auto" }));
+    for (const changed of [
+      { ...reviewed, maxCredits: 4 },
+      { ...reviewed, maxCredits: undefined },
+      { ...reviewed, dataClass: "public" as const },
+      { ...reviewed, openRouterPolicyVersion: "expired" },
+      { ...reviewed, dataClass: undefined, openRouterPolicyVersion: undefined },
+      { ...reviewed, providerOrder: ["groq" as const] },
+      { ...reviewed, allowTrainingProviders: true },
+    ]) expect(digest).not.toEqual(studioAiCanonicalRequestHash(changed));
   });
 
   it("treats a re-run of the same assist request with a new key as a new request, but keeps same-key replays identical", () => {

@@ -66,7 +66,7 @@ function makeTestGraph() {
 }
 
 describe("03 런타임 수율·색온도·구도 연속성 → Fresh Ideas 교정 콘티 자동 역처방", () => {
-  it("채택된 컷의 의도적 2D 리터치(layered-roundtrip)와 실제 생성 미채택·실패(comfy-conti)를 엄격히 분리한다", () => {
+  it("채택된 컷의 의도적 2D 리터치(layered-roundtrip)와 실제 생성 미채택·실패(comfy-conti)를 엄격히 분리한다", async () => {
     const graph = makeTestGraph();
     const events: readonly ScenarioRuntimeYieldEvent[] = [
       {
@@ -130,7 +130,7 @@ describe("03 런타임 수율·색온도·구도 연속성 → Fresh Ideas 교�
       },
     ];
 
-    const result = analyzeScenarioYieldForFreshIdeas({ graph, events });
+    const result = await analyzeScenarioYieldForFreshIdeas({ graph, events });
 
     expect(result.retouchSeparation.intentional2dRetouchCount).toBe(2);
     expect(result.retouchSeparation.intentional2dRetouchScenes).toEqual([1]);
@@ -146,10 +146,10 @@ describe("03 런타임 수율·색온도·구도 연속성 → Fresh Ideas 교�
     expect(result.correctiveStoryboardPacket.allCutsMobileLegible).toBe(true);
   });
 
-  it("stageScenarioYieldPrescriptionToFreshIdeas 호출 시 Fresh Ideas 브리지 엔벨로프에 역처방 패킷과 reviewFeedback을 스테이징한다", () => {
+  it("stageScenarioYieldPrescriptionToFreshIdeas 호출 시 Fresh Ideas 브리지 엔벨로프에 역처방 패킷과 reviewFeedback을 스테이징한다", async () => {
     resetFreshIdeasBridgeEnvelope();
     const graph = makeTestGraph();
-    const staged = stageScenarioYieldPrescriptionToFreshIdeas({
+    const staged = await stageScenarioYieldPrescriptionToFreshIdeas({
       graph,
       events: [],
       nowIso: "2026-12-09T02:00:00.000Z",

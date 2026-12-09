@@ -348,13 +348,11 @@ describe("fetchEdgeCoverFallback & Cloudflare gateway 503 회복성", () => {
 
   it("원본 403 이후 회복한 이미지를 읽고 성공 응답만 엣지 캐시에 저장한다", async () => {
     let denied = true;
+    const coverHeaders: Headers[] = [];
     const runtimeFetch = vi.fn<typeof fetch>(async (input, init) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (url.startsWith("https://core.example.test/")) return new Response("unavailable", { status: 503 });
-      const headers = new Headers(init?.headers);
-      expect(headers.get("user-agent")).toMatch(/^Mozilla\/5\.0\b/u);
-      expect(headers.get("user-agent")).not.toContain("crawler");
-      expect(headers.has("referer")).toBe(false);
+      coverHeaders.push(new Headers(init?.headers));
       return denied
         ? new Response("denied", { status: 403 })
         : new Response(JPEG_MAGIC, { headers: { "content-type": "image/jpeg" } });
@@ -381,6 +379,11 @@ describe("fetchEdgeCoverFallback & Cloudflare gateway 503 회복성", () => {
     expect(cached.status).toBe(200);
     expect(cached.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
     expect(runtimeFetch).toHaveBeenCalledTimes(4);
+    expect(coverHeaders).toHaveLength(2);
+    for (const headers of coverHeaders) {
+      expect(headers.get("user-agent")).toBe("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+      expect(headers.has("referer")).toBe(false);
+    }
   });
 
   it("업스트림 5xx 일시 장애는 502와 no-store를 유지한다", async () => {

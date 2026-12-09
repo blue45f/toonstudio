@@ -1,3 +1,4 @@
+import type { StudioComicEditorContext } from "./studio-comic-session-context";
 import {
   inspectStudioScenarioImageGeneration,
   scenarioCandidateReviewStatus,
@@ -125,6 +126,7 @@ function productionModeLabel(
 }
 
 export function createStudioToonProductionHandoff(input: {
+  readonly comicContext?: StudioComicEditorContext;
   readonly title: string;
   readonly storyText: string;
   readonly characterDescription: string;
@@ -142,11 +144,12 @@ export function createStudioToonProductionHandoff(input: {
   };
   const preflight = inspectStudioScenarioImageGeneration(input.scenes, request);
   const selectedIndexes = input.request ? preflight.indexes : allIndexes;
-  const scenes = selectedIndexes.map((index) => ({ index, scene: input.scenes[index]! }));
+  const scenes = (input.comicContext ? allIndexes : selectedIndexes).map((index) => ({ index, scene: input.scenes[index]! }));
   const totalCuts = scenes.length;
 
   return {
     version: 1,
+    comicContext: input.comicContext ? { ...input.comicContext, generationIndexes: selectedIndexes } : undefined,
     source: "episode-production-director",
     episodeTitle: input.title,
     storyText: input.storyText,
@@ -156,8 +159,8 @@ export function createStudioToonProductionHandoff(input: {
     variationStrategy: preflight.variationStrategy,
     modeLabel: productionModeLabel(request, input.scenes),
     totalCuts,
-    projectedOutputCount: totalCuts * preflight.variants,
-    generationWorkUnits: totalCuts * preflight.variants,
+    projectedOutputCount: selectedIndexes.length * preflight.variants,
+    generationWorkUnits: selectedIndexes.length * preflight.variants,
     scenes: scenes.map(({ index, scene }) => ({
       sourceSceneNumber: index + 1,
       sourceCutNumber: index + 1,

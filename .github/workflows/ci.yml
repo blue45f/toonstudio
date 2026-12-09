@@ -293,11 +293,11 @@ jobs:
           node-version: 24
           cache: pnpm
       - name: Verify mandatory CI wiring before installing dependencies
-        run: node --test scripts/ci-core-gate.test.mjs scripts/agent-harness.test.mjs scripts/deployment-preflight.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/ci-executed-gates.test.mjs scripts/ci-vello-gate.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs scripts/studio-bundle-temporary-allowance.test.mjs scripts/ci-merge-reliability.test.mjs scripts/architecture-workflow-concurrency.test.mjs scripts/ci-throughput-policy.test.mjs scripts/ci-queue-and-typecheck-cache.test.mjs scripts/type-coverage-gate-contract.test.mjs scripts/code-structure-gates-contract.test.mjs scripts/check-source-file-size.test.mjs scripts/ci-shared-typecheck.test.mjs scripts/ci-typecheck-receipt.test.mjs scripts/ci-typecheck-lookup.test.mjs scripts/onpod-admin-db-audit-payload.test.mjs scripts/run-onpod-admin-readonly-audit.test.mjs
+        run: node --test scripts/ci-core-gate.test.mjs scripts/ci-assisted-production-contract.test.mjs scripts/agent-harness.test.mjs scripts/deployment-preflight.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/ci-executed-gates.test.mjs scripts/ci-vello-gate.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs scripts/studio-bundle-temporary-allowance.test.mjs scripts/ci-merge-reliability.test.mjs scripts/architecture-workflow-concurrency.test.mjs scripts/ci-throughput-policy.test.mjs scripts/ci-queue-and-typecheck-cache.test.mjs scripts/type-coverage-gate-contract.test.mjs scripts/code-structure-gates-contract.test.mjs scripts/check-source-file-size.test.mjs scripts/ci-shared-typecheck.test.mjs scripts/ci-typecheck-receipt.test.mjs scripts/ci-typecheck-lookup.test.mjs scripts/onpod-admin-db-audit-payload.test.mjs scripts/run-onpod-admin-readonly-audit.test.mjs
       - name: Verify QA classification and failure exit codes before installing dependencies
         run: node --test scripts/lib/qa-page-state.test.mjs scripts/qa-studio-cross-browser-soak.test.mjs
       - name: 수동 배포의 CI 승인·실행 추적 계약
-        run: node --test scripts/pre-push-order.test.mjs scripts/release-required-ci.test.mjs scripts/dispatch-cloud-workflow.test.mjs
+        run: node --test scripts/pre-push-order.test.mjs scripts/release-required-ci.test.mjs scripts/dispatch-cloud-workflow.test.mjs scripts/web-release-transition.test.mjs scripts/web-release-transition-cli.test.mjs scripts/web-release-deploy-gates.test.mjs scripts/verify-studio-service-worker-deploy-boundary.test.mjs scripts/verify-studio-service-worker-update-flow.test.mjs
       - name: Verify deduplicated PR workflow policy
         run: python3 scripts/verify-pr-workflow-fanout.py
       # 의존성 설치 전에 끝나는 파일 크기 래칫: 새 파일 줄 수 상한, 기록된 초과 파일 증가 금지, 새 @ts-nocheck 금지(상한 값은 기준선 한 곳에만 둔다).
@@ -314,7 +314,7 @@ jobs:
           node scripts/generate-i18n-builtins.mjs --check
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Commercial audit and complete typechecker regression tests
-        run: node --test scripts/typecheck-shards.test.mjs scripts/check-restricted-model-distribution.test.mjs scripts/third-party-license-files.test.mjs
+        run: node --test scripts/typecheck-shards.test.mjs scripts/typecheck-shard-partition.test.mjs scripts/check-restricted-model-distribution.test.mjs scripts/third-party-license-files.test.mjs
       # 빌드 없이 Studio 진입 그래프의 정적 성장을 원인 import 와 함께 알린다(typecheck 보다 먼저 몇 초 안에 실패).
       - name: Studio entry graph ratchet (static imports only, no build)
         run: pnpm run check:studio-eager-graph
@@ -1422,10 +1422,17 @@ jobs:
           apps/api/src/modules/creator/studio-role-pipeline-migration.integration.test.ts
           apps/api/src/modules/creator/studio-work-asset.repository.integration.test.ts
           apps/api/src/modules/creator/studio-bg3d-bundle.repository.integration.test.ts
+  assisted-ui:
+    # 전체 타입 소유자가 성공한 같은 CI SHA에서 실제 제작 UI를 검사한다. 기존 필수 lane은 그대로 유지한다.
+    name: Assisted production UI
+    if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
+    needs: typecheck
+    uses: ./.github/workflows/studio-assisted-production.yml
+
   core:
     name: core
     if: ${{ always() && !cancelled() }}
-    needs: [lint, typecheck, static, serial, a11y, build, database, vello]
+    needs: [lint, typecheck, static, serial, a11y, build, database, vello, assisted-ui]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -1434,7 +1441,7 @@ jobs:
           CORE_RESULTS: ${{ toJSON(needs) }}
         run: |
           node --input-type=module <<'NODE'
-          const required = ["lint", "typecheck", "static", "serial", "a11y", "build", "database", "vello"];
+          const required = ["lint", "typecheck", "static", "serial", "a11y", "build", "database", "vello", "assisted-ui"];
           const results = JSON.parse(process.env.CORE_RESULTS ?? "null");
           if (!results || typeof results !== "object" || Array.isArray(results)) {
             throw new Error("core requires the GitHub needs object");

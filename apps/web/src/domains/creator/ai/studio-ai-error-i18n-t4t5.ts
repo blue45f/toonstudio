@@ -112,9 +112,12 @@ const KO_REST = {
   "studio.aiError.comicApi.serverUnreachable": "AI 코믹 디렉터 저장 서버에 연결하지 못했어요.",
   "studio.aiError.comicApi.responseUnparseable": "AI 코믹 디렉터 서버 응답을 해석하지 못했어요.",
   "studio.aiError.comicApi.requestFailedWithStatus": "요청이 실패했어요 (HTTP {status}).",
+  "studio.aiError.comicApi.savedContextUnparseable": "저장된 콘티 문맥을 읽지 못했어요. 현재 기기의 초안을 보존했어요.",
+  "studio.aiError.comicApi.savedBibleVersionUnverified": "작품 기준의 저장 버전을 확인하지 못했어요.",
   // character-canon 검증
   "studio.aiError.canon.nameRequired": "캐릭터 이름을 입력해 주세요.",
   "studio.aiError.canon.appearanceRequired": "외모 설명을 입력해 주세요. 얼굴·머리·체형이 드러나면 좋아요.",
+  "studio.aiError.canon.writingGuideInvalid": "집필 가이드의 형식이나 길이를 확인해 주세요. 원문을 줄이거나 삭제하지 않고 초안을 유지했어요.",
   // comic-director-session 영속 job.error
   "studio.aiError.session.providerCompletionUnverified": "브라우저 연결이 끊긴 동안 공급자 완료 여부를 확인하지 못했어요.",
   // stroke-proposal-bridge (T5)
@@ -213,8 +216,11 @@ const EN_REST: Readonly<Record<keyof typeof KO_REST, string>> = {
   "studio.aiError.comicApi.serverUnreachable": "Could not connect to the AI Comic Director storage server.",
   "studio.aiError.comicApi.responseUnparseable": "Could not parse the AI Comic Director server response.",
   "studio.aiError.comicApi.requestFailedWithStatus": "The request failed (HTTP {status}).",
+  "studio.aiError.comicApi.savedContextUnparseable": "Could not read the saved storyboard context. The draft on this device has been preserved.",
+  "studio.aiError.comicApi.savedBibleVersionUnverified": "Could not verify the saved version of the work's visual bible.",
   "studio.aiError.canon.nameRequired": "Enter a character name.",
   "studio.aiError.canon.appearanceRequired": "Enter an appearance description. It helps to show the face, hair, and build.",
+  "studio.aiError.canon.writingGuideInvalid": "Check the writing guide's format and length. The draft has been kept without shortening or deleting the original text.",
   "studio.aiError.session.providerCompletionUnverified": "While the browser connection was lost, provider completion could not be verified.",
   "studio.aiError.bridge.noRecentStroke": "There are no recent committed strokes to propose from.",
   "studio.aiError.bridge.sourceElementMissing": "Could not find the source element for the proposed stroke.",

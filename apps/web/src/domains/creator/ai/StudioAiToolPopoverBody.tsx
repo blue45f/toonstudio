@@ -1,5 +1,6 @@
 import {
   translateCurrentStaticSourceText,
+  useBilingual,
 } from "@/shared/lib/i18n-bilingual-copy";
 import {
   Clapperboard,
@@ -10,7 +11,6 @@ import {
   ScanText,
   Settings2,
   SlidersHorizontal,
-  Sun,
   PenTool,
 } from "lucide-react";
 import { Suspense, useCallback, useRef } from "react";
@@ -49,7 +49,9 @@ import { preloadStudioAiSuperSuiteModal } from "./studio-ai-super-suite-loader";
 import { StudioAiEpisodeProductionGateway } from "./StudioAiEpisodeProductionGateway";
 import { StudioAiGenerationQueueGateway } from "./StudioAiGenerationQueueGateway";
 import { StudioAiSuperSuiteGateway } from "./StudioAiSuperSuiteGateway";
+import { StudioProductionWorkflowPanel } from "./StudioProductionWorkflowPanel";
 import { StudioCreatorCopilotAndStyleSyncDrawer } from "./StudioCreatorCopilotAndStyleSyncDrawer";
+import { StudioComicWorldDraftButton } from "./world/StudioComicWorldDraftButton";
 
 import type { StudioMenu } from "../studio-editor-tool-model";
 import type { StudioServerAiProviderPreference } from "../studio-server-ai-client";
@@ -76,6 +78,7 @@ export function StudioAiToolPopoverBody({
   toolBelt,
 }: StudioAiToolPopoverBodyProps) {
   const t = useT();
+  const bt = useBilingual("StudioAiToolPopoverBody");
   const { data: session, ready: sessionReady, status: sessionStatus } = useSession();
   useUserAi();
   const lt = (fallback: string, key: string) => {
@@ -126,7 +129,7 @@ export function StudioAiToolPopoverBody({
     setBg3dOpen,
     setDialogueTranslateOpen,
     setMenu,
-    setScenarioOpen,
+    setScenarioOpen, setMannequinPoserOpen,
     setTool,
     textAiConfigured,
     textAiTransport,
@@ -432,34 +435,16 @@ export function StudioAiToolPopoverBody({
               }
               toolPanel={
                 <>
-                  <button
-                    type="button"
-                    onClick={openLayerEdit}
-                    data-studio-ai-layer-edit-launcher="true"
-                    className="flex min-h-12 w-full min-w-0 items-center gap-2 rounded-xl border border-line bg-card/55 px-2.5 py-2 text-left transition-colors hover:border-accent/45 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
-                      <SlidersHorizontal size={14} aria-hidden />
-                    </span>
-                    <span className="min-w-0">
-                      <strong className="block truncate text-xs font-bold text-fg">{t("studio.aiToolPopover.layerEdit", "그림 레이어 AI 지우기·채우기·넓히기")}</strong>
-                      <span className="block truncate text-xs text-fg-3">{t("studio.aiToolPopover.layerEditHint", "선택한 그림에서 열어요 · 지우기는 기기에서 무제한")}</span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openShadingDepth}
-                    data-studio-ai-shading-depth-launcher="true"
-                    className="flex min-h-12 w-full min-w-0 items-center gap-2 rounded-xl border border-line bg-card/55 px-2.5 py-2 text-left transition-colors hover:border-accent/45 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
-                      <Sun size={14} aria-hidden />
-                    </span>
-                    <span className="min-w-0">
-                      <strong className="block truncate text-xs font-bold text-fg">{t("studio.aiToolPopover.shadingDepth", "그림 레이어 AI 입체 명암")}</strong>
-                      <span className="block truncate text-xs text-fg-3">{t("studio.aiToolPopover.shadingDepthHint", "선택한 그림에서 열어요 · 기기 안·무제한")}</span>
-                    </span>
-                  </button>
+                  <StudioProductionWorkflowPanel
+                    planningDisabled={masterEditMode}
+                    onOpenScenario={() => { if (!masterEditMode) { setScenarioOpen(true); setMenu(null); } }}
+                    onOpenComposition={() => { setAiAssistTool("composition"); assistToolAnchorRef.current?.scrollIntoView({ block: "nearest" }); }}
+                    onOpenPose={() => { setMannequinPoserOpen(true); setMenu(null); }}
+                    onOpenLayerEdit={openLayerEdit}
+                    onOpenShadingDepth={openShadingDepth}
+                    onLeavePopover={() => setMenu(null)}
+                    onAnnounce={announceDrawingShortcut}
+                  />
                   <section
                     className="rounded-xl border border-line bg-card/55 p-2"
                     aria-label="AI 번역·검수 바로가기"
@@ -529,6 +514,7 @@ export function StudioAiToolPopoverBody({
                   </section>
                   <div ref={assistToolAnchorRef} aria-hidden="true" />
                   {aiAssistTool === "background" ? (
+                    <>
                     <StudioAiBackgroundPanel
                       configured={imageAiConfigured}
                       prompt={aiBgPrompt}
@@ -540,6 +526,9 @@ export function StudioAiToolPopoverBody({
                       onGenerate={onGenerateAiBackground}
                       onCancel={onCancelAiBackground}
                     />
+                    {selected?.type === "image" && <StudioComicWorldDraftButton disabled={aiBgBusy} source={{ id: `background:${activePage.id}:${selected.id}`, description: aiBgPrompt, referenceImage: selected.src }}
+                      label={bt("선택한 배경을 장소 초안으로 검토", "Review the selected background as a place draft")} />}
+                    </>
                   ) : null}
                   {aiAssistTool === "character" ? (
                     <>

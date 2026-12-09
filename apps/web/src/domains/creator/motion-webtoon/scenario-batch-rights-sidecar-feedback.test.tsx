@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "../generative/__tests__/layered-stage-storage-fixture";
 import { parseScenarioToNodeGraph } from "@toonstudio/contracts/scenario-node-pipeline";
 import {
   cleanup,
@@ -18,7 +19,7 @@ import { resetFreshIdeasBridgeEnvelope } from "../fresh-ideas/fresh-ideas-spark-
 import { StudioFreshIdeasV2WorkbenchCard } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
 import {
   importDocumentComfyRecipeSidecarJson,
-  withLayerComfyRecipe,
+  saveLayerComfyRecipe,
   serializeDocumentComfyRecipeSidecarJson,
 } from "../generative/layered-stage-comfy-recipe-store";
 
@@ -88,7 +89,7 @@ afterEach(() => {
 });
 
 describe("시나리오 배치 큐·사이드카 레시피·권리 BOM·수율 교정 환류 통합 검증", () => {
-  it("05 · 사이드카 레시피 매니페스트(.recipe-manifest.json)를 타 기기 레이어 이름 매칭으로 복원하고 해시 변조를 차단한다", () => {
+  it("05 · 사이드카 레시피 매니페스트(.recipe-manifest.json)를 타 기기 레이어 이름 매칭으로 복원하고 해시 변조를 차단한다", async () => {
     const pngBytes = base64ToBytes(LAYERED_TEST_PNG);
     const snapshot = buildComfyProvenanceRecipeSnapshot(
       {
@@ -105,8 +106,9 @@ describe("시나리오 배치 큐·사이드카 레시피·권리 BOM·수율 �
       pngBytes,
     );
 
-    const recipes = withLayerComfyRecipe(
-      {},
+    const recipes = await saveLayerComfyRecipe(
+      "author-batch-qa",
+      "doc-origin",
       "layer-origin-1",
       snapshot,
     );
@@ -119,8 +121,9 @@ describe("시나리오 배치 큐·사이드카 레시피·권리 BOM·수율 �
     });
 
     // 타 기기에서 PSD 재수입으로 레이어 ID가 바뀌어도 동일 레이어 이름으로 정확히 매칭 복원
-    const restored = importDocumentComfyRecipeSidecarJson({
-      currentRecipes: {},
+    const restored = await importDocumentComfyRecipeSidecarJson({
+      actorId: "collaborator-b",
+      targetDocumentId: "doc-collab",
       targetLayers: [
         { id: "psd-reimported-layer-9", name: "선화 · 씬 1 주인공", stage: "lineart" },
       ],
@@ -135,13 +138,14 @@ describe("시나리오 배치 큐·사이드카 레시피·권리 BOM·수율 �
 
     // 시드 변조 시 integrityDigest 불일치로 즉시 차단
     const tamperedJson = sidecarJson.replace("778899", "111111");
-    expect(() =>
+    await expect(
       importDocumentComfyRecipeSidecarJson({
-        currentRecipes: {},
+        actorId: "collaborator-b",
+        targetDocumentId: "doc-collab",
         targetLayers: [],
         rawJson: tamperedJson,
       }),
-    ).toThrow(/무결성 해시/u);
+    ).rejects.toThrow(/무결성 해시/u);
   });
 
   it("01·02·05 · 말풍선 안전영역 포커스·단일 호흡(<=4.5초) SRT·시나리오 레시피 번들·체크포인트 혼용 Rights BOM 감사를 수행한다", () => {
@@ -277,7 +281,7 @@ describe("시나리오 배치 큐·사이드카 레시피·권리 BOM·수율 �
     });
     vi.stubGlobal("fetch", mockFetch);
 
-    clearScenarioRuntimeYieldEvents("author-batch-qa", "deeptoon-demo-ep1");
+    await clearScenarioRuntimeYieldEvents("author-batch-qa", "deeptoon-demo-ep1");
     render(
       <div>
         <StudioScenarioNodeWorkbench onOpenDraft={vi.fn()} defaultExpanded />
@@ -288,12 +292,14 @@ describe("시나리오 배치 큐·사이드카 레시피·권리 BOM·수율 �
       </div>,
     );
 
-    fireEvent.change(await screen.findByTestId("runtime-comfyui-url-input"), {
+    await waitFor(() => expect(screen.getByTestId("runtime-comfyui-url-input").matches(":disabled")).toBe(false));
+    fireEvent.change(screen.getByTestId("runtime-comfyui-url-input"), {
       target: { value: "https://comfy.example" },
     });
 
     const batchBtn = screen.getByTestId("runtime-exec-batch-comfyui-btn");
     expect(batchBtn.textContent).toContain("미렌더 3개 씬 순차 배치 렌더링");
+    await waitFor(() => expect(batchBtn.matches(":disabled")).toBe(false));
     fireEvent.click(batchBtn);
 
     await waitFor(() =>
@@ -383,12 +389,14 @@ describe("시나리오 배치 큐·사이드카 레시피·권리 BOM·수율 �
     });
     vi.stubGlobal("fetch", mockFetch);
 
-    clearScenarioRuntimeYieldEvents("author-batch-qa", "deeptoon-demo-ep1");
+    await clearScenarioRuntimeYieldEvents("author-batch-qa", "deeptoon-demo-ep1");
     render(<StudioScenarioNodeWorkbench onOpenDraft={vi.fn()} defaultExpanded />);
 
-    fireEvent.change(await screen.findByTestId("runtime-comfyui-url-input"), {
+    await waitFor(() => expect(screen.getByTestId("runtime-comfyui-url-input").matches(":disabled")).toBe(false));
+    fireEvent.change(screen.getByTestId("runtime-comfyui-url-input"), {
       target: { value: "https://comfy.example" },
     });
+    await waitFor(() => expect(screen.getByTestId("runtime-exec-batch-comfyui-btn").matches(":disabled")).toBe(false));
     fireEvent.click(screen.getByTestId("runtime-exec-batch-comfyui-btn"));
 
     // 씬 1 완료 후 씬 2 진행 중(2/3씬) 상태에서 요청 중단 클릭

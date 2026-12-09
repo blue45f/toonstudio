@@ -2,8 +2,10 @@
  * studio-ai-context-prompt.ts — 맥락 노트·힌트·팔레트 프롬프트 합성 (순수 모듈, fetch 없음).
  *
  * 맥락 노트(studio-ai-context-note.ts)의 캐릭터·팔레트·배경·금지 규칙을
- * 300자 상한을 넘기지 않는 프롬프트에 일관되게 합성한다.
+ * 자유 지시 300자와 검증된 참조 배색 블록을 분리해 합성한다. 일반 지시는 기존 상한을 유지한다.
  */
+
+import { fitReferencePalettePrompt, parseReferencePalettePrompt, REFERENCE_PALETTE_PROMPT_MAX } from "./reference-palette/studio-reference-palette";
 
 import type { StudioAiContextNote } from "./studio-ai-context-note";
 import { listContextNotePromptSections } from "./studio-ai-context-note";
@@ -33,7 +35,9 @@ export function noteFragmentsFromContextNote(note?: StudioAiContextNote | null):
 export function composeColorizeContextPrompt(
   input: StudioAiContextPromptInput,
 ): string {
-  let prompt = input.basePrompt.trim().slice(0, STUDIO_AI_CONTEXT_PROMPT_MAX);
+  const reference = parseReferencePalettePrompt(input.basePrompt);
+  if (!reference.ok) return "";
+  let prompt = reference.value.basePrompt.trim().slice(0, STUDIO_AI_CONTEXT_PROMPT_MAX);
 
   function appendIfFits(fragment: string): boolean {
     const text = fragment.trim();
@@ -53,5 +57,7 @@ export function composeColorizeContextPrompt(
   }
   for (const fragment of input.hintFragments ?? []) appendIfFits(fragment);
   if (input.palettePhrase) appendIfFits(input.palettePhrase);
-  return prompt;
+  return reference.value.block
+    ? fitReferencePalettePrompt([prompt, reference.value.block].filter(Boolean).join("\n\n"), REFERENCE_PALETTE_PROMPT_MAX)
+    : prompt;
 }

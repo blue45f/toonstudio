@@ -15,7 +15,6 @@ import {
   STUDIO_BG3D_MODEL_THUMBNAIL_MAX_PIXELS,
   STUDIO_BG3D_MODEL_THUMBNAIL_WIDTH,
 } from "./studio-bg3d-model-thumbnail-data";
-import { createStudioBg3dThreeWebglCaptureAdapter } from "./studio-bg3d-three-webgl-capture";
 
 import type {
   StudioBg3dCaptureAdapter,
@@ -420,6 +419,7 @@ async function createThumbnailAdapter(
   camera: THREE.PerspectiveCamera,
 ): Promise<StudioBg3dCaptureAdapter> {
   if (backend === "webgl") {
+    const { createStudioBg3dThreeWebglCaptureAdapter } = await import("./studio-bg3d-three-webgl-capture");
     return createStudioBg3dThreeWebglCaptureAdapter({
       renderer: renderer as unknown as THREE.WebGLRenderer,
       scene,

@@ -209,12 +209,27 @@ export class StudioToonBridgeClient {
     remoteJobId: string,
     outputId: string,
     signal?: AbortSignal,
+    maxBytes = 2 * 1024 * 1024 * 1024,
   ): Promise<Blob> {
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 2 * 1024 * 1024 * 1024) throw new RangeError("출력 파일의 허용 용량을 확인해 주세요.");
     const response = await this.request(
       `/v2/jobs/${encodeURIComponent(remoteJobId)}/outputs/${encodeURIComponent(outputId)}`,
       { signal },
     );
     if (!response.ok) await parseJsonResponse(response);
-    return response.blob();
+    if (!response.body || Number(response.headers.get("content-length") ?? 0) > maxBytes) { await response.body?.cancel(); throw new Error("실행기 출력 파일이 허용 용량을 넘었어요."); }
+    const reader = response.body.getReader(); const chunks: Uint8Array<ArrayBuffer>[] = []; let bytes = 0;
+    try {
+      for (;;) {
+        if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+        const part = await reader.read(); if (part.done) break;
+        bytes += part.value.byteLength;
+        if (bytes > maxBytes) throw new Error("실행기 출력 파일이 허용 용량을 넘었어요.");
+        chunks.push(Uint8Array.from(part.value));
+      }
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      return new Blob(chunks, { type: response.headers.get("content-type") ?? "application/octet-stream" });
+    } catch (cause) { await reader.cancel().catch(() => undefined); throw cause; }
+    finally { reader.releaseLock(); }
   }
 }

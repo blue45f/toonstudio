@@ -18,6 +18,24 @@ function setup() {
 }
 
 describe("콘티의 로컬 대본과 클라우드 revision", () => {
+  it("바이블만 게시한 응답이 미저장 원고를 지우거나 저장 완료로 바꾸지 않는다", async () => {
+    const { initial, draft, reopen } = setup();
+    draft.receive("read", initial, initial);
+    draft.edit({ storyText: "아직 클라우드에 보내지 않은 원고" });
+    const sent = draft.current;
+    const bible = { ...initial.visualBible, revision: 8 };
+    const remote = { ...initial, revision: 2, visualBible: bible };
+    expect(draft.receiveBible(sent, remote)).toBe("local");
+    expect(draft.remoteRevision).toBe(2);
+    await draft.persist();
+    expect(reopen().current.storyText).toBe("아직 클라우드에 보내지 않은 원고");
+    expect(reopen().receive("read", reopen().current, remote)).toBe("local");
+    const second = draft.current;
+    draft.edit({ visualBible: { ...bible, revision: 9 } });
+    draft.receiveBible(second, { ...remote, revision: 3, visualBible: { ...bible, revision: 10 } });
+    expect(draft.current.visualBible.revision).toBe(9);
+    expect(draft.remoteRevision).toBe(3);
+  });
   it("조회 중 입력한 대본을 보존하고 충돌 상태에서는 명시적으로 서버본을 다시 열 수 있다", async () => {
     const { initial, draft, reopen } = setup();
     draft.edit({ storyText: "입력 중인 대사" });

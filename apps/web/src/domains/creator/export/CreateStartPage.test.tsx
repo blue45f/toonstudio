@@ -226,15 +226,15 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     const atelierPresets = await screen.findByTestId("create-grand-atelier-presets");
     // 규격을 고르는 카드는 마법사로 가며, 이름도 "바로 그리기"가 아니라 하는 일대로 짓는다.
     expect(within(atelierPresets).queryByRole("link", { name: /바로 그리기/ })).toBeNull();
-    expect(within(atelierPresets).getByRole("link", { name: "이 규격으로 만들기" }).getAttribute("href"))
+    expect(within(atelierPresets).getByRole("link", { name: /세로 웹툰.*이 규격으로 만들기/ }).getAttribute("href"))
       .toContain("/studio/new?lane=blank&preset=webtoon-standard");
-    expect(within(atelierPresets).getByRole("link", { name: "4컷 규격으로 만들기" }).getAttribute("href"))
+    expect(within(atelierPresets).getByRole("link", { name: /4컷 만화.*4컷 규격으로 만들기/ }).getAttribute("href"))
       .toContain("/studio/new?lane=blank&preset=instatoon-square");
     // 가로 스케치는 보조 선택으로 남고, 받지 않는 형식(CLIP)을 약속하지 않는다.
-    expect(within(atelierPresets).getByRole("link", { name: "가로 스케치 열기" })).toBeTruthy();
+    expect(within(atelierPresets).getByRole("link", { name: /가로 스케치.*가로 스케치 열기/ })).toBeTruthy();
     expect(atelierPresets.textContent).not.toMatch(/CLIP|클튜/u);
     // 규격 카드는 실제로 만들어지는 크기를 쓰고, 확인할 수 없는 플랫폼 이름·장수·자동 기능을 말하지 않는다.
-    expect(within(atelierPresets).getByText("세로 웹툰 800×12,800")).toBeTruthy();
+    expect(within(atelierPresets).getByText("800 × 12,800 px")).toBeTruthy();
     expect(atelierPresets.textContent).not.toMatch(/네이버|카카오|최대 10장|자동/u);
     // 펼친 영역에 근거 없는 개수 표기·단계 번호 머리말이 없다.
     const atelier = screen.getByTestId("create-grand-atelier");
@@ -281,7 +281,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect(screen.queryByTestId("create-start-genre-starters")).toBeNull();
     fireEvent.click(within(screen.getByTestId("create-workflow-disclosure")).getByText("제작 순서"));
     expect(await screen.findByTestId("create-rea-story-pipeline")).toBeTruthy();
-    expect(screen.getByTestId("create-start-genre-starters")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "장르로 시작" }).getAttribute("href")).toBe("/create?section=presets");
     expect(within(guide).getByRole("link", { name: "이야기" }).getAttribute("href")).toBe("/create?intent=my-story");
     expect(within(guide).getByRole("button", { name: "그리기" })).toBeTruthy();
     // 두 그림 전체가 각각 하나의 실제 시작 동작이다.
@@ -414,13 +414,14 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     fireEvent.click(screen.getByTestId("create-start-section-pipeline"));
     const pipeline = screen.getByTestId("create-rea-story-pipeline");
     expect(pipeline.textContent).not.toMatch(/[가-힣]/u);
-    for (const step of ["1 · Plan", "2 · New work", "3 · Edit", "4 · Finish"]) {
+    for (const step of ["Story", "Set up", "Panels & art", "Prepare to publish"]) {
       expect(within(pipeline).getByText(step)).toBeTruthy();
     }
     const publishStep = within(pipeline).getByRole("link", { name: /Open episode publishing settings/ });
     expect(publishStep.getAttribute("href")).toBe("/studio/publish");
-    expect(publishStep.textContent).toContain("Preparing files does not publish them externally");
-    expect(publishStep.textContent).toContain("upload and schedule in the destination channel");
+    const publishNote = document.getElementById(publishStep.getAttribute("aria-describedby") ?? "");
+    expect(publishNote?.textContent).toContain("Preparing files does not publish them externally");
+    expect(publishNote?.textContent).toContain("Upload and schedule in the destination channel");
     expect(screen.queryByTestId("create-start-persona-guide")).toBeNull();
     for (const stepLink of within(pipeline).getAllByRole("link")) {
       expect(stepLink.className).toContain("min-h-11");
@@ -446,8 +447,9 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect(screen.queryByRole("navigation", { name: "다른 시작 화면" })).toBeNull();
     expect(screen.queryByRole("region", { name: "다른 시작 방법 · 기획, 콘티, 템플릿, 파일" })).toBeNull();
     expect(screen.getByRole("link", { name: "작품 시작으로 돌아가기" }).getAttribute("href")).toBe("/create?from=home#start");
-    expect(screen.getByRole("link", { name: /회차 게시 설정 열기/ }).textContent)
-      .toContain("게시용 파일 준비는 외부 게시 완료와 달라요");
+    const publishLink = screen.getByRole("link", { name: /회차 게시 설정 열기/ });
+    expect(document.getElementById(publishLink.getAttribute("aria-describedby") ?? "")?.textContent)
+      .toContain("파일 준비만으로 외부에 게시되지 않아요");
   });
 
   it.each(["pipeline", "tools"])("%s 도구 화면은 장르·주제를 중복하지 않고 관련 화면으로 연결한다", (section) => {
@@ -465,7 +467,10 @@ describe("CreateStartPage (작품 시작 시트)", () => {
 
   it("주제와 장르를 별도 화면에서 고르고 query·hash·브라우저 Back을 보존한다", async () => {
     renderStartSheet("/create?from=home&idea=idea#notes", <HistoryBack />);
-    openMoreTopics();
+    openToolbox();
+    fireEvent.click(within(screen.getByTestId("create-workflow-disclosure")).getByText("제작 순서"));
+    fireEvent.click(await screen.findByRole("link", { name: "장르로 시작" }));
+    fireEvent.click(screen.getByRole("link", { name: "이야기 주제 고르기" }));
     expect(screen.getByTestId("location").textContent).toBe("/create?from=home&idea=idea&section=topics#notes");
     expect(screen.getByRole("list", { name: "이야기 주제 바로 고르기" })).toBeTruthy();
     expect(screen.queryByTestId("create-rea-story-pipeline")).toBeNull();
@@ -745,7 +750,7 @@ describe("CreateStartPage — \"바로 그리기\"는 어디서나 같은 일", 
     openToolbox();
     fireEvent.click(screen.getByText("규격·제작 도구"));
     const presets = await screen.findByTestId("create-grand-atelier-presets");
-    fireEvent.click(within(presets).getByRole("link", { name: "가로 스케치 열기" }));
+    fireEvent.click(within(presets).getByRole("link", { name: /가로 스케치.*가로 스케치 열기/ }));
     await settle();
     expect(projects()).toHaveLength(1);
     expect(projects()[0]).toMatchObject({ kind: "illustration", templateId: "quick-sketch" });

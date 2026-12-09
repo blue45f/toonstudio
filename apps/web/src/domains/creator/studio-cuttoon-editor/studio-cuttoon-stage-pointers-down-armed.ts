@@ -41,6 +41,7 @@ import {
   shouldKeepStudioAutoColorStrokeSample,
   STUDIO_AUTO_COLOR_STROKE_MIN_DISTANCE_DOC_DEFAULT,
 } from "../studio-auto-color-hints-canvas-seed";
+import { createStudioAutoColorPreviewHit } from "../fill/studio-auto-color-stroke-completion";
 import { normalizeCalligraphyStylusInput, strokeSampleDistanceForScale } from "../studio-brush";
 import {
   hasStudioCanonicalVNextQualityShadowRuntime,
@@ -364,11 +365,7 @@ export function bindStudioCuttoonStagePointersDownArmed(
           };
           autoColorCanvasSeedNonceRef.current += 1;
           setAutoColorCanvasSeedHits(null);
-          setAutoColorCanvasSeedHit({
-            x: sample.x,
-            y: sample.y,
-            nonce: autoColorCanvasSeedNonceRef.current,
-          });
+          setAutoColorCanvasSeedHit(createStudioAutoColorPreviewHit(sample, autoColorCanvasSeedNonceRef.current));
           return true;
         }
         setError(frozenStatus6Text("studio.frozenStatus6.downArmed.dragInsideLineart", "선화 이미지 안을 드래그해 시드를 찍어 주세요."));

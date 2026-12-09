@@ -194,6 +194,18 @@ function request(): {
 // ── 인코딩 흐름 ─────────────────────────────────────────────────────────
 
 describe("WebCodecs 영상 내보내기", () => {
+  it("선택한 0.1ms 시간 눈금을 muxer에 전달하고 생략한 호출의 1ms 기본값을 유지한다", async () => {
+    const fine = request(); const legacy = request();
+    const selected = await startWebCodecsVideoExport({ ...fine.options, timestampScaleNs: 100000 }).done;
+    const original = await startWebCodecsVideoExport(legacy.options).done;
+    const hex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    // EBML TimestampScale(0x2AD7B1), 3바이트 uint의 실제 파일 표현을 확인한다.
+    expect(hex(selected.bytes)).toContain("2ad7b1830186a0");
+    expect(hex(original.bytes)).toContain("2ad7b1830f4240");
+    expect(selected.durationSec).toBe(original.durationSec);
+    expect(selected.frameCount).toBe(original.frameCount);
+  });
+
   it("타임라인 순서 그대로 인코딩하고 타임스탬프·키프레임 지시를 그대로 전달한다", async () => {
     const { harness: h, options } = request();
     const result = await startWebCodecsVideoExport(options).done;

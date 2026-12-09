@@ -1,11 +1,13 @@
 import { communityStatusText } from "../community-status-i18n";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Flame, Image as ImageIcon, MessagesSquare, RotateCcw } from "lucide-react";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { CommunityUnderlineTabs } from "./community-underline-tabs";
 import { KIND_LABEL } from "./fan-cafe-utils";
+import { useCommunityRefreshRevision, useCommunityVisibilityKey } from "../use-community-visibility";
+import { getMemberBlockRefreshRevision, getMemberBlockVisibilityKey } from "@/domains/community/public/member-block-visibility";
 
 import type { FanCafePost } from "@/shared/lib/types";
 
@@ -47,6 +49,8 @@ const TAB_POOL: Record<ActivityTab, PoolKey> = {
 };
 
 const LOADING_POOL: PoolState = { status: "loading", posts: [] };
+const EMPTY_POOLS: Record<PoolKey, PoolState> = { popular: LOADING_POOL, recent: LOADING_POOL, fanart: LOADING_POOL, events: LOADING_POOL };
+const currentReadKey = () => `${getMemberBlockVisibilityKey()}:${getMemberBlockRefreshRevision()}`;
 
 /** 인기 목록에서 종류가 겹치지 않게 먼저 고르고, 남은 자리는 인기 순으로 채운다. */
 function curateRecommended(posts: readonly FanCafePost[], limit = 4): FanCafePost[] {
@@ -136,29 +140,53 @@ function SkeletonCards({ count }: { count: number }) {
 
 export function CommunityActivityPreview() {
   const t = useBilingual("domains.community.CommunityActivityPreview");
-  const [pools, setPools] = useState<Record<PoolKey, PoolState>>({
-    popular: LOADING_POOL,
-    recent: LOADING_POOL,
-    fanart: LOADING_POOL,
-    events: LOADING_POOL,
-  });
+  const visibilityKey = useCommunityVisibilityKey();
+  const refreshRevision = useCommunityRefreshRevision();
+  const readKey = `${visibilityKey}:${refreshRevision}`;
+  const mounted = useRef(false);
+  const poolTickets = useRef<Record<PoolKey, number>>({ popular: 0, recent: 0, fanart: 0, events: 0 });
+  const [poolState, setPoolState] = useState({ key: readKey, pools: EMPTY_POOLS });
+  const pools = poolState.key === readKey ? poolState.pools : EMPTY_POOLS;
+  const setPools = useCallback((update: (current: Record<PoolKey, PoolState>) => Record<PoolKey, PoolState>) => {
+    if (!mounted.current || currentReadKey() !== readKey) return;
+    setPoolState((previous) => !mounted.current || currentReadKey() !== readKey ? previous : {
+      key: readKey, pools: update(previous.key === readKey ? previous.pools : EMPTY_POOLS),
+    });
+  }, [readKey]);
   const [tab, setTab] = useState<ActivityTab>("recommend");
   const [fanVoteOpen, setFanVoteOpen] = useState(false);
 
+  useEffect(() => {
+    const tickets = poolTickets.current;
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      for (const key of POOL_KEYS) tickets[key] += 1;
+    };
+  }, []);
+
   const loadPool = useCallback(async (key: PoolKey, signal?: AbortSignal) => {
+    if (!mounted.current || signal?.aborted || currentReadKey() !== readKey) return;
+    const ticket = ++poolTickets.current[key];
+    const current = () => mounted.current && !signal?.aborted && poolTickets.current[key] === ticket && currentReadKey() === readKey;
+    const apply = (value: PoolState) => {
+      if (current()) setPools((previous) => current() ? { ...previous, [key]: value } : previous);
+    };
+    apply(LOADING_POOL);
     try {
       const data = await api.get<{ items?: unknown }>(`/community/posts?${POOL_QUERIES[key]}`, {
         signal,
         errorMessage: communityStatusText("community.status.activity.loadFailed", "커뮤니티 글을 불러오지 못했어요."),
       });
+      if (!current()) return;
       if (!Array.isArray(data.items)) throw new Error("invalid payload");
-      setPools((current) => ({ ...current, [key]: { status: "ready", posts: data.items as FanCafePost[] } }));
+      apply({ status: "ready", posts: data.items as FanCafePost[] });
     } catch (caught) {
-      if ((caught as Error)?.name === "AbortError") return;
+      if (!current() || (caught as Error)?.name === "AbortError") return;
       const message = await getApiErrorMessage(caught, communityStatusText("community.status.activity.loadFailed", "커뮤니티 글을 불러오지 못했어요."));
-      setPools((current) => ({ ...current, [key]: { status: "error", posts: [], message } }));
+      if (current()) apply({ status: "error", posts: [], message });
     }
-  }, []);
+  }, [readKey, setPools]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -168,7 +196,6 @@ export function CommunityActivityPreview() {
 
   const retryPool = useCallback(
     (key: PoolKey) => {
-      setPools((current) => ({ ...current, [key]: LOADING_POOL }));
       void loadPool(key);
     },
     [loadPool],

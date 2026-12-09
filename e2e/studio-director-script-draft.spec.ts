@@ -52,7 +52,7 @@ for (const language of ["ko", "en"] as const) {
     }, { lang: language, origin: new URL(baseURL!).origin });
     await page.goto("/studio/compose/new", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/studio\/compose\/(?!new(?:$|\?))[^/?]+/);
-    const script = page.getByRole("textbox", { name: "이야기 또는 회차 대본" });
+    const script = page.getByRole("textbox", { name: language === "ko" ? "이야기 또는 회차 대본" : "Story or episode script" });
     const text = "첫 차가 떠난 뒤, 창에 비친 간판만 남았다.\n다음 컷에는 간판을 가까이 잡는다.";
     await script.fill(text);
     const alert = page.getByRole("alert").filter({ hasText: language === "ko" ? "이 기기에 대본을 저장하지 못했어요" : "Your script could not be saved on this device" });

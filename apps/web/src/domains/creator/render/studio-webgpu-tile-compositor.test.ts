@@ -22,6 +22,8 @@ import {
   planStudioGpuVisibleTileFrame,
   resolveStudioGpuTileTasks,
   STUDIO_GPU_DAB_INSTANCE_FLOATS,
+  STUDIO_GPU_PRESENTATION_VERTEX_ATTRIBUTES,
+  STUDIO_GPU_PRESENTATION_VERTEX_FLOATS,
   studioGpuLogicalViewBox,
 } from "./studio-webgpu-tile-compositor";
 import {
@@ -32,10 +34,11 @@ import {
   type StudioGpuTile,
 } from "./studio-webgpu-tile-plan";
 
-import type {
-  StudioGpuTileCompositeFrame,
-  StudioGpuTileRenderTask,
-  StudioGpuTileTextureDescriptor,
+import {
+  describeStudioGpuTileTexture,
+  type StudioGpuTileCompositeFrame,
+  type StudioGpuTileRenderTask,
+  type StudioGpuTileTextureDescriptor,
 } from "./studio-webgpu-tile-runtime";
 
 const VIEWPORT = {
@@ -103,6 +106,32 @@ function task(
     nextOperationCount: 1,
     ...overrides,
   };
+}
+
+function presentationFrame(
+  sourceTile: StudioGpuTile,
+  logicalWidth: number,
+  logicalHeight: number,
+  resolutionScale: number,
+): StudioGpuTileCompositeFrame<{ id: string }> {
+  const texture = describeStudioGpuTileTexture(sourceTile, {
+    logicalWidth, logicalHeight, tileSize: 512, bleed: 2,
+  }, { resolutionScale, bytesPerPixel: 8, maxTextureDimension2D: 8_192 });
+  if (!texture) throw new Error("Expected a valid physical tile texture");
+  return {
+    kind: "tile-resource-frame",
+    frameId: "native-presentation",
+    token: {} as StudioGpuTileCompositeFrame<{ id: string }>["token"],
+    deviceGeneration: 1,
+    items: [{ tile: sourceTile, descriptor: texture, resource: { id: "texture" } }],
+    residentBytes: texture.byteLength,
+    residentEntries: 1,
+  };
+}
+
+function nativeFlags(vertices: Float32Array): number[] {
+  return Array.from({ length: vertices.length / STUDIO_GPU_PRESENTATION_VERTEX_FLOATS },
+    (_, index) => vertices[index * STUDIO_GPU_PRESENTATION_VERTEX_FLOATS + 4]!);
 }
 
 describe("studio WebGPU tile compositor planning", () => {
@@ -509,7 +538,7 @@ describe("studio WebGPU tile compositor planning", () => {
       residentBytes: descriptor().byteLength,
       residentEntries: 1,
     };
-    const planned = planStudioGpuTilePresentation(frame, { ...VIEWPORT, flipX: true });
+    const planned = planStudioGpuTilePresentation(frame, { ...VIEWPORT, flipX: true }, { width: 1_024, height: 4_096 });
 
     expect(planned.draws).toEqual([{
       resource,
@@ -522,6 +551,86 @@ describe("studio WebGPU tile compositor planning", () => {
     expect(planned.vertices[2]).toBeCloseTo(2 / 516);
     expect(planned.vertices[3]).toBeCloseTo(2 / 516);
     expect(planned.vertices[4]).toBe(0);
-    expect(planned.vertices[6]).toBeCloseTo(514 / 516);
+    expect(planned.vertices[5]).toBe(0);
+    expect(planned.vertices[7]).toBeCloseTo(514 / 516);
+  });
+
+  it.each([
+    { name: "DPR 1", dpr: 1, scaleX: 1, scaleY: 1, expected: 1 },
+    { name: "DPR 1.25", dpr: 1.25, scaleX: 1, scaleY: 1, expected: 1 },
+    { name: "DPR 1.5", dpr: 1.5, scaleX: 1, scaleY: 1, expected: 1 },
+    { name: "DPR 2", dpr: 2, scaleX: 1, scaleY: 1, expected: 1 },
+    { name: "rerasterized zoom", dpr: 1, scaleX: 1.5, scaleY: 1.5, expected: 1 },
+    { name: "DPR 2 with zoom out", dpr: 2, scaleX: 0.5, scaleY: 0.5, expected: 1 },
+    { name: "horizontal anisotropy", dpr: 1, scaleX: 2, scaleY: 1, expected: 0 },
+    { name: "vertical anisotropy", dpr: 1.5, scaleX: 1, scaleY: 2, expected: 0 },
+    { name: "strictly above native", dpr: 1, scaleX: 1 + Number.EPSILON, scaleY: 1, expected: 0 },
+    { name: "strictly below native", dpr: 1, scaleX: 1 - Number.EPSILON, scaleY: 1, expected: 0 },
+  ])("encodes one stable native flag per tile at $name", ({ dpr, scaleX, scaleY, expected }) => {
+    const viewport = { ...VIEWPORT, scaleX, scaleY };
+    const backingSize = { width: viewport.logicalWidth * dpr, height: viewport.logicalHeight * dpr };
+    const density = Math.max(backingSize.width / viewport.logicalWidth * scaleX,
+      backingSize.height / viewport.logicalHeight * scaleY);
+    const frame = presentationFrame(tile(), viewport.logicalWidth, viewport.logicalHeight, density);
+    const planned = planStudioGpuTilePresentation(frame, viewport, backingSize);
+    expect(planned.vertices).toHaveLength(30);
+    expect(nativeFlags(planned.vertices)).toEqual(Array(6).fill(expected));
+  });
+
+  it.each([0.5, 2])("keeps resampled output at scale %s on the original sharpening path", (scale) => {
+    const viewport = { ...VIEWPORT, scaleX: scale, scaleY: scale };
+    const frame = presentationFrame(tile(), viewport.logicalWidth, viewport.logicalHeight, 1);
+    const planned = planStudioGpuTilePresentation(frame, viewport, {
+      width: viewport.logicalWidth, height: viewport.logicalHeight,
+    });
+    expect(nativeFlags(planned.vertices)).toEqual(Array(6).fill(0));
+  });
+
+  it.each([
+    { dpr: 1, expected: 1 }, { dpr: 1.25, expected: 0 },
+    { dpr: 1.5, expected: 0 }, { dpr: 2, expected: 1 },
+  ])("uses actual rounded backing and global crop edges for odd partial tiles at DPR $dpr", ({ dpr, expected }) => {
+    const viewport = { ...VIEWPORT, logicalWidth: 639, logicalHeight: 1_087, scaleX: 1, scaleY: 1 };
+    const backingSize = {
+      width: Math.round(viewport.logicalWidth * dpr), height: Math.round(viewport.logicalHeight * dpr),
+    };
+    const partial = { ...tile(), id: "1:2", column: 1, x: 512, width: 127, height: 63 };
+    const density = Math.max(backingSize.width / viewport.logicalWidth, backingSize.height / viewport.logicalHeight);
+    const frame = presentationFrame(partial, viewport.logicalWidth, viewport.logicalHeight, density);
+    const texture = frame.items[0]!.descriptor!;
+    expect(texture.contentWidth).toBe(Math.round(639 * density) - Math.round(512 * density));
+    expect(texture.contentHeight).toBe(Math.round(1_087 * density) - Math.round(1_024 * density));
+    expect(texture.width).toBeGreaterThan(texture.contentWidth);
+    const planned = planStudioGpuTilePresentation(frame, viewport, backingSize);
+    expect(nativeFlags(planned.vertices)).toEqual(Array(6).fill(expected));
+  });
+
+  it("keeps native classification independent of fractional pan, very large offsets, and flip", () => {
+    const viewport = { ...VIEWPORT, scaleY: 1 };
+    const frame = presentationFrame(tile(), viewport.logicalWidth, viewport.logicalHeight, 1);
+    const backingSize = { width: viewport.logicalWidth, height: viewport.logicalHeight };
+    for (const flipX of [false, true]) {
+      for (const offset of [0.375, 2 ** 42 + 0.375, -(2 ** 42) - 0.375]) {
+        const planned = planStudioGpuTilePresentation(frame, {
+          ...viewport, offsetX: offset, offsetY: -offset, flipX,
+        }, backingSize);
+        expect(nativeFlags(planned.vertices)).toEqual(Array(6).fill(1));
+      }
+    }
+  });
+
+  it("fails closed for non-finite or empty backing extents and shares the complete packed vertex ABI", () => {
+    const viewport = { ...VIEWPORT, scaleY: 1 };
+    const frame = presentationFrame(tile(), viewport.logicalWidth, viewport.logicalHeight, 1);
+    for (const width of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+      const planned = planStudioGpuTilePresentation(frame, viewport, { width, height: viewport.logicalHeight });
+      expect(nativeFlags(planned.vertices)).toEqual(Array(6).fill(0));
+    }
+    expect(STUDIO_GPU_PRESENTATION_VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT).toBe(20);
+    expect(STUDIO_GPU_PRESENTATION_VERTEX_ATTRIBUTES).toEqual([
+      { shaderLocation: 0, offset: 0, format: "float32x2" },
+      { shaderLocation: 1, offset: 8, format: "float32x2" },
+      { shaderLocation: 2, offset: 16, format: "float32" },
+    ]);
   });
 });

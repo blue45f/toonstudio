@@ -1,0 +1,30 @@
+import { expect, it, vi } from "vitest";
+import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { bindStudioMediaOriginal } from "../media-provenance/studio-media-provenance";
+import { createGeneratedVideoProjectRepository } from "./generated-video-project-storage";
+import { defaultGeneratedVideoEdit } from "./generated-video-edit";
+import { emptyGeneratedVideoProject } from "./generated-video-project";
+import type { GeneratedVideoAudioTrack } from "./generated-video-audio";
+
+it("영상·음성 출처는 실제 CAS 저장·재진입 뒤에도 원본 해시와 함께 남는다", async () => {
+  const metadata = new Map<string, string>(); const kv = { get: async (key: string) => metadata.get(key) ?? null, set: async (key: string, value: string) => { metadata.set(key, value); }, delete: async (key: string) => { metadata.delete(key); } };
+  const fs = createStudioOpfsMemoryFileSystem(); const cas = createStudioOpfsAssetStore({ fs });
+  const source = { durationSec: 1, width: 320, height: 180, mimeType: "video/webm" as const };
+  const blob = new Blob([Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3])], { type: "video/webm" });
+  const voiceBlob = new Blob(["voice fixture"], { type: "audio/wav" });
+  const provenance = { schemaVersion: 1 as const, origin: "ai-generated" as const, provider: "fixture", model: "fixture-model", providerRequestId: "fixture-job" };
+  const clip = { id: "clip", name: "원본.webm", blob, caption: "원본 자막", source, edit: defaultGeneratedVideoEdit(1), provenance: await bindStudioMediaOriginal(blob, provenance) };
+  const voice: GeneratedVideoAudioTrack = { id: "voice", name: "원본.wav", blob: voiceBlob, channels: [new Float32Array(8000)], sampleRate: 8000, durationSec: 1, timelineStartSec: 0, sourceStartSec: 0, sourceEndSec: 1, volume: 1, provenance: await bindStudioMediaOriginal(voiceBlob, provenance) };
+  const deps = { acquireMetadata: async () => kv, acquireAssets: async () => cas, probeVideo: vi.fn(async () => source), decodeAudio: vi.fn(async (file: File) => ({ ...voice, blob: file })) };
+  const scope = { ownerId: "owner", projectId: "project" }; const repository = createGeneratedVideoProjectRepository(deps);
+  await repository.save(scope, { ...emptyGeneratedVideoProject(), clips: [clip], audioTracks: [voice], includeAudio: true }, { expectedRevision: null });
+  await cas.sweep({ graceMs: 0 });
+  const restored = await createGeneratedVideoProjectRepository(deps).load(scope);
+  expect(restored?.value.clips[0]?.provenance).toEqual(clip.provenance); expect(restored?.value.audioTracks[0]?.provenance).toEqual(voice.provenance);
+  const restoredClip = restored?.value.clips[0]; if (!restoredClip) throw new Error("복원 원본 누락");
+  expect(new Uint8Array(await restoredClip.blob.arrayBuffer())).toEqual(new Uint8Array(await blob.arrayBuffer()));
+  expect(await restored?.value.audioTracks[0]?.blob.text()).toBe("voice fixture");
+  expect(await createGeneratedVideoProjectRepository(deps).load({ ...scope, ownerId: "other" })).toBeNull();
+  expect([...metadata.values()].join("")).not.toMatch(/apiKey|Authorization/u);
+});

@@ -27,6 +27,7 @@ export interface StudioShadingLayerContext {
   readonly elements: readonly El[];
   readonly groups: readonly LayerGroup[];
   readonly masterEditMode?: boolean;
+  readonly pageId?: string;
 }
 
 export type StudioShadingImageElement = Extract<El, { type: "image" }>;

@@ -150,6 +150,8 @@ crates/**/target/
 /**/.remember/
 /.swarm/
 /**/.swarm/
+/.serena/
+/.worktrees/
 /.codex/*
 !/.codex/config.toml
 /hidden_files/

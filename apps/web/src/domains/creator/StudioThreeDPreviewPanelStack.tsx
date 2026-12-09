@@ -558,7 +558,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
 
       {mannequinPoserOpen ? guardPanel("3D 데생 인형", mannequinPoserOpen, () => setMannequinPoserOpen(false), <Suspense fallback={<MannequinLoadingOverlay />}>
           <StudioMannequinPoserPanel
-            open
+            open generationContextKey={`${cutDocumentKey}:${activePageId}:${masterEditMode}`}
             onClose={() => setMannequinPoserOpen(false)}
             onInsert={insertMannequinResult}
           />
@@ -741,7 +741,7 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
             imageReferenceMissingCount={scenarioImageReferenceMissingCount}
             imageReferencesLoading={scenarioImageReferencesLoading}
             onImageReferenceDocumentChange={setScenarioImageReferenceDocument}
-            preview={scenarioResult?.items ?? null}
+            preview={scenarioResult?.items ?? null} comicContext={scenarioResult?.comicContext}
             textProvenance={scenarioResult?.textAiProvenance ?? null}
             onGenerate={onGenerateScenario}
             onGenerateImages={onGenerateScenarioImages}

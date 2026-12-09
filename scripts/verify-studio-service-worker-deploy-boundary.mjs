@@ -85,7 +85,7 @@ export async function createFixtureServer(bundles) {
   };
 }
 
-async function bundleWorkers() {
+export async function bundleWorkers() {
   const { build } = await import("vite");
   const bundles = {};
   for (const version of ["a", "b"]) {

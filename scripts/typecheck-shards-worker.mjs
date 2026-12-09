@@ -71,6 +71,8 @@ export function loadFullProgram(project, cwd) {
   if (loaded.error) parsed.errors.unshift(loaded.error);
   // CLI와 같은 기본 parent-node 생성 정책을 사용한다. 바인더가 필요한 부모를 설정한다.
   const host = ts.createCompilerHost(parsed.options);
+  // TypeScript CLI와 같은 오류 검사용 JSDoc만 파싱하며 JS의 타입 주석은 보존한다.
+  host.jsDocParsingMode = ts.JSDocParsingMode.ParseForTypeErrors;
   // getSourceFile는 생성 당시 host.readFile을 호출한다. 모든 읽기 입력의 해시를 보존한다.
   host.readFile = read;
   host.getCurrentDirectory = () => cwd;
@@ -109,6 +111,7 @@ export function loadFullProgram(project, cwd) {
   const inputs = [...reads].sort(([left], [right]) => left.localeCompare(right, "en"));
   const identity = {
     version: ts.version,
+    jsDocParsingMode: host.jsDocParsingMode,
     cwd,
     project,
     roots: [...parsed.fileNames].map((file) => resolve(file)).sort(),
@@ -148,6 +151,9 @@ export function verifyProgramInputsSnapshot(project, cwd, expectedIdentity, expe
     || resolve(String(expectedIdentity.cwd ?? "")) !== resolvedCwd
   ) {
     return { matched: false, reason: "metadata-mismatch" };
+  }
+  if (expectedIdentity.jsDocParsingMode !== ts.JSDocParsingMode.ParseForTypeErrors) {
+    return { matched: false, reason: "jsdoc-parsing-mode-mismatch" };
   }
   if (digest(JSON.stringify(expectedIdentity)) !== expectedFingerprint) {
     return { matched: false, reason: "fingerprint-mismatch" };

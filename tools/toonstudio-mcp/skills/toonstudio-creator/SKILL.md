@@ -1,6 +1,6 @@
 ---
 name: toonstudio-creator
-description: ToonStudio MCP 서버(44종 표준 툴)와 통합 CLI로 웹툰 기획·드로잉·3D/VRM·브러시 검수·분업·글로벌 외주·6대 플랫폼 프리플라이트·C2PA 저작권 증빙·OSMU IP 확장을 ₩0 무과금 안전 가드레일 안에서 자동화하는 공식 스킬입니다.
+description: ToonStudio MCP 서버(47종 표준 툴)와 통합 CLI로 웹툰 기획·드로잉·3D/VRM·브러시 검수·분업·글로벌 외주·6대 플랫폼 프리플라이트·C2PA 저작권 증빙·OSMU IP 확장을 ₩0 무과금 안전 가드레일 안에서 자동화하는 공식 스킬입니다.
 version: 2.4.0
 metadata:
   author: ToonStudio
@@ -26,7 +26,7 @@ metadata:
 작업 시작 전 환경 진단과 클라이언트 연동 JSON 생성은 다음 CLI 명령을 사용한다.
 
 ```sh
-# 1) 환경·빌드 산출물·44종 MCP 툴·플러그인 무결성 진단
+# 1) 환경·빌드 산출물·47종 MCP 툴·플러그인 무결성 진단
 node tools/toonstudio-mcp/cli.mjs doctor
 
 # 2) 클라이언트별 복붙 즉시 연동 JSON 생성
@@ -44,9 +44,14 @@ node tools/toonstudio-mcp/cli.mjs completion zsh
 node tools/toonstudio-mcp/cli.mjs verify-plugin tools/toonstudio-mcp/plugin.json
 ```
 
-## 3. 5단계 웹툰 창작 표준 워크플로 (44종 MCP 툴 매핑)
+## 3. 5단계 웹툰 창작 표준 워크플로 (47종 MCP 툴 매핑)
 
 ### 단계 1 — 기획 · 하이퍼 오토메이션
+
+- `studio.story.list_presets`에서 집필 도구 ID·입력 항목·출력 언어를 확인하고 `studio.story.prepare_prompt`로 입력을 검증한다. 준비 응답은 모델 실행이나 저장 완료로 보고하지 않는다.
+- `studio.comic.list_styles`에서 자체 작화 지침 23종을 조회한다.
+- 실제 집필 실행이 요청되고 독립 호스트가 `--local-ai`로 연결되었을 때만 `studio.story.generate_text` 또는 `studio.ai.generate_text`를 호출한다. 처음 정한 `operationId`를 재시도에도 유지한다. `execution`과 `persistence`를 각각 확인하고, 저장 실패를 새 생성 호출로 복구하지 않는다. 연결 방법은 [로컬 집필 실행](../../local-writing.md)을 따른다.
+
 - `toonstudio_hyper_automate_episode`: 한 줄 아이디어와 공정별 `0~99%` 자동화 비중(`stageAutonomy`)으로 3막 구조·컷 분할·레이어 구성을 산출한다. 인간 창작 제어권(`manualControlOpen: true`)은 항상 유지된다.
 - `studio.ai.list_modes` / `studio.ai.free_quota_status` / `studio.ai.run_creative_assist`: 14종 무과금 웹툰 AI 보조 모드를 실행한다.
 

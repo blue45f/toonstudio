@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { FreshIdeasSourceRecallNotice } from "./FreshIdeasSourceRecallNotice";
+import { FreshIdeasActionAuthorityContext, freshIdeasActionErrorMessage, useFreshIdeasActionAuthority, type FreshIdeasAuthoritySource } from "./use-fresh-ideas-action-authority";
 
 import {
   loadFreshIdeasUserConfig, loadPreferredSessionLensId, recordSessionLensAffinity, saveFreshIdeasUserConfig,
@@ -71,6 +72,7 @@ export interface StudioFreshIdeasV2WorkbenchCardProps {
   readonly sourceSummaryKo: string;
   readonly sourceMetricsSummaryKo?: string;
   readonly disabled?: boolean;
+  readonly captureSourceAuthority?: FreshIdeasAuthoritySource;
   readonly crossLabsEnvelope?: CrossLabFreshIdeasEnvelopeV2;
   readonly episodeTelemetrySource?: EpisodeTelemetrySourceInput;
   readonly reviewFeedback?: FreshIdeasReviewFeedbackSignal | null;
@@ -83,8 +85,10 @@ export interface StudioFreshIdeasV2WorkbenchCardProps {
 export function StudioFreshIdeasV2WorkbenchCard({
   sourceTitle, sourceSummaryKo, sourceMetricsSummaryKo, disabled = false,
   crossLabsEnvelope, episodeTelemetrySource, targetWorkId, reviewFeedback = null,
-  onExportStorySeed, onCreateStoryboardSeedPacket, onExportSeriesArcBible, onStatusChange,
+  onExportStorySeed, onCreateStoryboardSeedPacket, onExportSeriesArcBible, onStatusChange: notifyStatus, captureSourceAuthority,
 }: StudioFreshIdeasV2WorkbenchCardProps) {
+  const captureAction = useFreshIdeasActionAuthority({ projectId: targetWorkId, disabled, captureSourceAuthority });
+  const onStatusChange = (notice: string) => { if (captureAction()) notifyStatus?.(notice); };
   const [userConfig, setUserConfig] = useState<FreshIdeasUserConfig>(() => loadFreshIdeasUserConfig());
   const [preferredCoreLensId, setPreferredCoreLensId] = useState<CoreLensId>(
     () => loadPreferredSessionLensId() ?? "contrarian-take",
@@ -118,6 +122,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
   }));
 
   const [streamedText, setStreamedText] = useState<string>("");
+  const [streamError, setStreamError] = useState<{ message: string; current: () => boolean } | null>(null);
   const [streamProgressPct, setStreamProgressPct] = useState<number>(0);
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const [savedRecords, setSavedRecords] = useState<readonly StoredIdeaBankRecord[]>([]);
@@ -138,7 +143,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
   const lensCardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
-  useEffect(() => () => { streamAbortRef.current?.abort(); }, []);
+  useEffect(() => { if (disabled) { streamAbortRef.current?.abort(); setIsStreaming(false); } return () => { streamAbortRef.current?.abort(); }; }, [disabled, targetWorkId]);
   useEffect(() => subscribeFreshIdeasBridgeSync(() => setBridgeEnvelope(loadFreshIdeasBridgeEnvelope())), []);
 
   useEffect(() => {
@@ -166,6 +171,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
   }, []);
 
   const persistUserConfig = (nextDraft: FreshIdeasUserConfig): FreshIdeasUserConfig => {
+    if (!captureAction()) return userConfig;
     userTouchedPrefsRef.current = true;
     const saved = saveFreshIdeasUserConfig(nextDraft);
     setUserConfig(saved);
@@ -210,6 +216,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
   const activeStoryboardPacket = storyboardPacketState?.key === currentPacketKey ? storyboardPacketState.packet : null;
 
   const selectLensAt = (idx: number) => {
+    if (!captureAction()) return;
     const lens = pipeline.activeLenses[idx];
     if (!lens) return;
     setPromotedHybridLens(null);
@@ -274,11 +281,12 @@ export function StudioFreshIdeasV2WorkbenchCard({
     onStatusChange?.("02번 실경험 슬롯 초기화 완료");
   };
   const handleRunStream = async (selectedHeadlineKey?: HeadlineVariantKey) => {
+    const allowed = captureAction(); if (!allowed) return;
     streamAbortRef.current?.abort();
     const controller = new AbortController();
     streamAbortRef.current = controller;
     setIsStreaming(true);
-    setStreamedText("");
+    setStreamError(null);
     setStreamProgressPct(0);
     try {
       const gen = streamFreshIdeasRemixDraft({
@@ -287,13 +295,15 @@ export function StudioFreshIdeasV2WorkbenchCard({
         selectedHeadlineKey, signal: controller.signal, chunkDelayMs: 0,
       });
       for await (const chunk of gen) {
-        if (controller.signal.aborted) break;
+        if (controller.signal.aborted || !allowed()) { controller.abort(); return; }
         setStreamedText(chunk.accumulatedText);
         setStreamProgressPct(chunk.progressPct);
       }
-      onStatusChange?.(`Fresh Ideas v2.4 스트리밍 초안 완료 (${pipeline.modeBDraft.channelLabelKo})`);
+      if (allowed() && !controller.signal.aborted) onStatusChange?.(`Fresh Ideas v2.4 스트리밍 초안 완료 (${pipeline.modeBDraft.channelLabelKo})`);
+    } catch (cause) {
+      if (allowed() && !controller.signal.aborted) setStreamError({ message: freshIdeasActionErrorMessage(cause), current: allowed });
     } finally {
-      setIsStreaming(false);
+      if (streamAbortRef.current === controller) { streamAbortRef.current = null; setIsStreaming(false); }
     }
   };
   const handleStopStream = () => { streamAbortRef.current?.abort(); setIsStreaming(false); };
@@ -302,9 +312,11 @@ export function StudioFreshIdeasV2WorkbenchCard({
     task: () => Promise<{ readonly records: readonly StoredIdeaBankRecord[]; readonly notice?: string; readonly emitStatus?: boolean }>,
     fallbackError: string, clearNotice = true,
   ) => {
+    const allowed = captureAction(); if (!allowed) return;
     if (clearNotice) setExportNoticeKo("");
     try {
       const { records, notice, emitStatus } = await task();
+      if (!allowed()) return;
       setSavedRecords(records);
       setBankError("");
       if (notice) {
@@ -312,7 +324,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
         if (emitStatus) onStatusChange?.(notice);
       }
     } catch (cause) {
-      setBankError(ideaBankErrorMessage(cause, fallbackError));
+      if (allowed()) setBankError(ideaBankErrorMessage(cause, fallbackError));
     }
   };
   const handleSaveToIdeaBank = () =>
@@ -379,10 +391,12 @@ export function StudioFreshIdeasV2WorkbenchCard({
   const publishWithClipboard = async (
     text: string, formatMessage: (copied: boolean) => string, target: "mode-c" | "mode-b" = "mode-c",
   ) => {
+    const allowed = captureAction(); if (!allowed) return;
     let copied = false;
     try {
       if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); copied = true; }
     } catch { copied = false; }
+    if (!allowed()) return;
     const msg = formatMessage(copied);
     if (target === "mode-b") setModeBCopyNoticeKo(msg);
     else setExportNoticeKo(msg);
@@ -414,6 +428,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
     );
   };
   const handleDownloadSheetsCsvFile = () => {
+    if (!captureAction()) return;
     const bomCsv = serializeIdeaBankCsvWithBom(pipeline.modeC.ideaBankRows, { deidentify: privacyMaskEnabled });
     try {
       const blob = new Blob([bomCsv], { type: "text/csv;charset=utf-8;" });
@@ -429,6 +444,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
     onStatusChange?.(msg);
   };
   const handleExportStorySeed = async (lensOverride?: FreshIdeaLensCardV2) => {
+    if (!captureAction()) return;
     const payload = buildFreshIdeasStorySeedPayload({
       sourceTitle: privacyMaskEnabled ? deidentifyInternalDraftText(pipeline.effectiveTitle) : pipeline.effectiveTitle,
       lens: lensOverride ?? pipeline.activeLens, modeC: lensOverride ? undefined : pipeline.modeC,
@@ -441,6 +457,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
   };
 
   const generateStoryboardForLens = async (lens: FreshIdeaLensCardV2, cutCount: StoryboardCutCountOption) => {
+    if (!captureAction()) return;
     const secondaryCandidate = lens.secondaryLensId
       ? pipeline.activeLenses.find((item) => item.id === lens.secondaryLensId)
       : undefined;
@@ -461,18 +478,20 @@ export function StudioFreshIdeasV2WorkbenchCard({
     await publishWithClipboard(mdOut, (copied) => `${packet.summaryKo}${copied ? " · 클립보드 복사됨" : ""}`);
   };
   const handleUpdateStoryboardCutDialogue = (cutNumber: number, nextDialogueKo: string) => {
-    if (!activeStoryboardPacket) return;
+    if (!captureAction() || !activeStoryboardPacket) return;
     const updatedPacket = applyStoryboardCutDialogueOverride(activeStoryboardPacket, cutNumber, nextDialogueKo);
     setStoryboardPacketState({ key: currentPacketKey, packet: updatedPacket });
     onCreateStoryboardSeedPacket?.(updatedPacket);
   };
   const handleReplaceStoryboardPacket = (nextPacket: FreshIdeasThreeCutStoryboardPacket, noticeKo?: string) => {
+    if (!captureAction()) return;
     setStoryboardPacketState({ key: currentPacketKey, packet: nextPacket });
     publishStoryboardToPaceBoard(buildFreshIdeasToPaceStoryboardSync(nextPacket, pipeline.activeLens));
     onCreateStoryboardSeedPacket?.(nextPacket);
     if (noticeKo) onStatusChange?.(noticeKo);
   };
   const handleImportSparkHandoff = (spark: SparkToFreshIdeasHandoffPacket) => {
+    if (!captureAction()) return;
     setInboundMotionFeedback(undefined);
     setPromotedHybridLens(null);
     setCustomDraft((prev) => ({
@@ -487,6 +506,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
     onStatusChange?.(`챌린지 3컷 스파크 연동 완료: ${spark.challengeTitle}`);
   };
   const handleImportPaceHandoff = (pace: PaceToFreshIdeasHandoffPacket) => {
+    if (!captureAction()) return;
     setInboundMotionFeedback(undefined);
     setPromotedHybridLens(null);
     setCustomDraft((prev) => ({
@@ -501,6 +521,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
     onStatusChange?.(`연재 마감 페이스 시드 연동 완료: ${pace.episodeLabel}`);
   };
   const handleImportMotionHandoff = (motion: MotionToFreshIdeasHandoffPacket) => {
+    if (!captureAction()) return;
     setSourceBeforeBankRecall({ draft: customDraft, motionFeedback: inboundMotionFeedback });
     setPromotedHybridLens(null);
     setInboundMotionFeedback(motion.reviewFeedback);
@@ -534,10 +555,12 @@ export function StudioFreshIdeasV2WorkbenchCard({
   };
 
   return (
+    <FreshIdeasActionAuthorityContext.Provider value={captureAction}>
     <section
       data-testid="studio-fresh-ideas-v2-workbench"
       className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4 text-xs text-fg [word-break:keep-all]"
     >
+      {streamError?.current() ? <p role="alert" className="rounded-lg border border-line bg-panel p-3 text-sm text-fg [overflow-wrap:anywhere]">{streamError.message}</p> : null}
       <StudioFreshIdeasToolbar
         disabled={disabled} activeMode={activeMode} promotedHybridLens={promotedHybridLens}
         privacyMaskEnabled={privacyMaskEnabled} audit={pipeline.audit} savedRecordsCount={savedRecords.length}
@@ -557,11 +580,11 @@ export function StudioFreshIdeasV2WorkbenchCard({
         <FreshIdeasCrossSurfaceBridgeBar
           disabled={disabled} envelope={bridgeEnvelope}
           onImportSpark={handleImportSparkHandoff}
-          onDismissSpark={() => setBridgeEnvelope(clearFreshIdeasInboundHandoff("spark"))}
+          onDismissSpark={() => { if (captureAction()) setBridgeEnvelope(clearFreshIdeasInboundHandoff("spark")); }}
           onImportPace={handleImportPaceHandoff}
-          onDismissPace={() => setBridgeEnvelope(clearFreshIdeasInboundHandoff("pace"))}
+          onDismissPace={() => { if (captureAction()) setBridgeEnvelope(clearFreshIdeasInboundHandoff("pace")); }}
           onImportMotion={handleImportMotionHandoff}
-          onDismissMotion={() => setBridgeEnvelope(clearFreshIdeasInboundHandoff("motion"))}
+          onDismissMotion={() => { if (captureAction()) setBridgeEnvelope(clearFreshIdeasInboundHandoff("motion")); }}
         />
         <FreshIdeasReviewFeedbackBanner
           disabled={disabled}
@@ -731,6 +754,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
           onExportStorySeed={() => void handleExportStorySeed()}
           onExportHybridStorySeed={(hybrid) => void handleExportStorySeed(hybrid)}
           onExportSeriesArcBible={onExportSeriesArcBible ? (arcPack) => {
+            if (!captureAction()) return;
             onExportSeriesArcBible(arcPack);
             void publishWithClipboard(
               arcPack.arcBibleMarkdownKo,
@@ -765,5 +789,6 @@ export function StudioFreshIdeasV2WorkbenchCard({
         />
       </div>
     </section>
+    </FreshIdeasActionAuthorityContext.Provider>
   );
 }

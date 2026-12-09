@@ -1,0 +1,316 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+import {
+  auditLiveRelease,
+  buildLocalRelease,
+  captureLiveRelease,
+  verifyWebReleaseTransition,
+} from "./lib/web-release-transition.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
+const schema = "toonstudio.web-release-transition.v1";
+const privateMarker = "fixture-response-body-must-not-enter-evidence";
+const shaFor = (version) => version.repeat(40);
+const buildFor = (version) => version.repeat(12);
+const digest = (body) => createHash("sha256").update(body).digest("hex");
+
+function releaseFiles(version) {
+  const entry = `assets/entry-${version}.js`;
+  const shared = `assets/shared-${version}.js`;
+  const lazy = `assets/lazy-${version}.js`;
+  const nested = `assets/nested-${version}.js`;
+  const manifest = {
+    "index.html": { file: entry, isEntry: true, imports: ["_shared.js"], dynamicImports: ["src/lazy.ts"], css: [`assets/entry-${version}.css`] },
+    "_shared.js": { file: shared },
+    "src/lazy.ts": { file: lazy, isDynamicEntry: true, imports: ["_shared.js"], dynamicImports: ["src/nested.ts"], css: [`assets/lazy-${version}.css`] },
+    "src/nested.ts": { file: nested, isDynamicEntry: true },
+  };
+  return new Map([
+    ["/studio", `<!doctype html><html lang="ko"><main>배포 ${version}</main><script type="module" src="/${entry}"></script></html>`],
+    ["/.vite/manifest.json", JSON.stringify(manifest)],
+    ["/.vite/build-meta.json", JSON.stringify({ gitSha: shaFor(version), buildId: buildFor(version) })],
+    ["/sw.js", `const manifest = ${JSON.stringify({ buildId: buildFor(version), criticalUrls: [`/${entry}`] })}; self.addEventListener("fetch", () => {});`],
+    [`/${entry}`, `import "./shared-${version}.js"; export const build = "${version}";`],
+    [`/${shared}`, "export const shared = true;"],
+    [`/${lazy}`, `export const lazy = "${version}"; /* ${privateMarker} */`],
+    [`/${nested}`, `export const nested = "${version}";`],
+    [`/assets/entry-${version}.css`, "body { color: #123; }"],
+    [`/assets/lazy-${version}.css`, ".lazy { display: block; }"],
+  ]);
+}
+
+function contentType(pathname) {
+  if (pathname.endsWith(".json")) return "application/json; charset=utf-8";
+  if (/\.m?js$/u.test(pathname)) return "application/javascript; charset=utf-8";
+  if (pathname.endsWith(".css")) return "text/css; charset=utf-8";
+  return "text/html; charset=utf-8";
+}
+
+async function createDeployment() {
+  const directory = await mkdtemp(join(tmpdir(), "web-release-transition-"));
+  const distDirectory = join(directory, "dist");
+  const versions = { a: releaseFiles("a"), b: releaseFiles("b") };
+  for (const [pathname, body] of versions.b) {
+    const filename = join(distDirectory, pathname === "/studio" ? "index.html" : pathname.slice(1));
+    await mkdir(dirname(filename), { recursive: true });
+    await writeFile(filename, body);
+  }
+  const state = { version: "a", fault: null };
+  const requests = [];
+  const server = createServer((request, response) => {
+    const url = new URL(request.url, "http://127.0.0.1");
+    requests.push({ pathname: url.pathname, search: url.search, method: request.method });
+    if (state.fault?.({ url, request, response })) return;
+    const current = versions[state.version];
+    let body = current.get(url.pathname);
+    if (body === undefined && url.pathname.startsWith("/assets/")) body = versions.a.get(url.pathname);
+    if (body === undefined && !url.pathname.startsWith("/assets/") && !/\.[a-z]+$/u.test(url.pathname)) body = current.get("/studio");
+    if (body === undefined) {
+      response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+      response.end("검증용 누락 자산");
+      return;
+    }
+    response.writeHead(200, { "content-type": contentType(url.pathname), "cache-control": url.pathname.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache", "cf-cache-status": url.search ? "MISS" : "HIT" });
+    response.end(body);
+  });
+  await new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
+  return {
+    directory, distDirectory, versions, state, requests,
+    baseUrl: `http://127.0.0.1:${server.address().port}`,
+    async close() { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); await rm(directory, { recursive: true, force: true }); },
+  };
+}
+
+async function capturedTransition(fixture) {
+  const previous = await captureLiveRelease({ baseUrl: fixture.baseUrl, expectedSha: shaFor("a"), timeoutMs: 1500 });
+  const target = buildLocalRelease({ distDirectory: fixture.distDirectory, releaseSha: shaFor("b") });
+  fixture.state.version = "b";
+  return { previous, target, baseUrl: fixture.baseUrl, timeoutMs: 1500 };
+}
+
+test("로컬 증거는 main 진입점뿐 아니라 중첩 lazy JS와 CSS의 실제 바이트를 고정한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const release = buildLocalRelease({ distDirectory: fixture.distDirectory, releaseSha: shaFor("b") });
+    assert.equal(release.schema, schema);
+    assert.equal(release.releaseSha, shaFor("b"));
+    assert.equal(release.buildId, buildFor("b"));
+    assert.equal(release.entryPath, "/assets/entry-b.js");
+    assert.equal(release.coverage.scriptCount, 4);
+    assert.equal(release.coverage.styleCount, 2);
+    assert.ok(release.coverage.lazyCount >= 2);
+    assert.deepEqual(new Set(release.files.map(({ path }) => path)), new Set(fixture.versions.b.keys()));
+    for (const file of release.files) {
+      const body = fixture.versions.b.get(file.path);
+      assert.equal(file.bytes, Buffer.byteLength(body));
+      assert.equal(file.sha256, digest(body));
+    }
+    assert.doesNotMatch(JSON.stringify(release), new RegExp(privateMarker, "u"));
+    assert.throws(() => buildLocalRelease({ distDirectory: fixture.distDirectory, releaseSha: shaFor("a") }));
+  } finally { await fixture.close(); }
+});
+
+test("실제 A→B 전환은 이전 lazy 자산과 새 빌드를 일반 URL 및 캐시 우회 요청으로 확인한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    const requestStart = fixture.requests.length;
+    const report = await verifyWebReleaseTransition(options);
+    assert.equal(report.ok, true, JSON.stringify(report));
+    assert.ok(report.checks.length > 0);
+    assert.ok(report.checks.every(({ ok }) => ok === true));
+    const requests = fixture.requests.slice(requestStart);
+    for (const pathname of ["/assets/lazy-a.js", "/assets/nested-a.js", "/assets/lazy-a.css", "/assets/lazy-b.js", "/sw.js", "/.vite/build-meta.json"]) {
+      assert.ok(requests.some((request) => request.pathname === pathname && request.search === ""), `일반 URL 증거: ${pathname}`);
+      assert.ok(requests.some((request) => request.pathname === pathname && request.search !== ""), `캐시 우회 증거: ${pathname}`);
+    }
+    assert.ok(requests.every(({ method }) => method === "GET"));
+    assert.doesNotMatch(JSON.stringify(report), new RegExp(privateMarker, "u"));
+  } finally { await fixture.close(); }
+});
+
+for (const fault of ["html", "disguised-html", "404", "redirect", "byte-drift", "cached-drift", "bypass-drift"]) {
+  test(`구 lazy 청크 ${fault} 응답은 정상 SPA와 새 SW가 있어도 운영 전환 실패다`, async () => {
+    const fixture = await createDeployment();
+    try {
+      const options = await capturedTransition(fixture);
+      fixture.state.fault = ({ url, response }) => {
+        if (url.pathname !== "/assets/lazy-a.js") return false;
+        if (fault === "cached-drift" && url.search) return false;
+        if (fault === "bypass-drift" && !url.search) return false;
+        const status = fault === "404" ? 404 : fault === "redirect" ? 302 : 200;
+        const body = fault.endsWith("html") ? "<!doctype html><main>잘못된 SPA 응답</main>" : "export const lazy = 'tampered';";
+        response.writeHead(status, { "content-type": fault === "html" ? "text/html" : "application/javascript", "cache-control": "no-store", ...(fault === "redirect" ? { location: "/assets/lazy-b.js" } : {}) });
+        response.end(body);
+        return true;
+      };
+      const report = await verifyWebReleaseTransition(options);
+      assert.equal(report.ok, false);
+      assert.ok(report.checks.some(({ path, ok }) => path === "/assets/lazy-a.js" && ok === false), JSON.stringify(report));
+    } finally { await fixture.close(); }
+  });
+}
+
+test("새 build metadata 뒤에 이전 SW를 제공하면 SHA만 맞아도 통과하지 않는다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    fixture.versions.b.set("/sw.js", fixture.versions.a.get("/sw.js"));
+    const report = await verifyWebReleaseTransition(options);
+    assert.equal(report.ok, false);
+    assert.ok(report.checks.some(({ path, ok }) => path === "/sw.js" && ok === false)
+      || /Service Worker.*buildId/u.test(report.error ?? ""), "HTTP 성공과 SW/metadata 계약 불일치를 구분해 기록한다");
+  } finally { await fixture.close(); }
+});
+
+test("운영 캡처는 manifest/SW buildId와 요구한 SHA를 각각 확인한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    await assert.rejects(() => captureLiveRelease({ baseUrl: fixture.baseUrl, expectedSha: shaFor("b"), timeoutMs: 1500 }));
+    fixture.versions.a.set("/sw.js", fixture.versions.b.get("/sw.js"));
+    await assert.rejects(() => captureLiveRelease({ baseUrl: fixture.baseUrl, expectedSha: shaFor("a"), timeoutMs: 1500 }));
+  } finally { await fixture.close(); }
+});
+
+test("누락 JS와 CSS에 대한 HTML·캐시 가능 404를 읽기 전용 감사가 거부한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    assert.equal((await auditLiveRelease({ baseUrl: fixture.baseUrl, timeoutMs: 1500 })).ok, true);
+    for (const mode of ["html", "cacheable-404"]) {
+      fixture.state.fault = ({ url, response }) => {
+        if (!url.pathname.startsWith("/assets/__toonstudio_missing-")) return false;
+        response.writeHead(mode === "html" ? 200 : 404, { "content-type": mode === "html" ? "text/html" : "text/plain", "cache-control": mode === "html" ? "no-store" : "public, max-age=86400" });
+        response.end(mode === "html" ? "<!doctype html><main>SPA fallback</main>" : "not found");
+        return true;
+      };
+      const report = await auditLiveRelease({ baseUrl: fixture.baseUrl, timeoutMs: 1500 });
+      assert.equal(report.ok, false, mode);
+    }
+  } finally { await fixture.close(); }
+});
+
+test("manifest의 외부 URL·경로 이동 및 누락 import는 자산 요청 전에 차단한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const original = fixture.versions.b.get("/.vite/manifest.json");
+    for (const file of ["../secret.js", "assets/../secret.js", "https://example.invalid/escape.js", "//example.invalid/escape.js", "assets/%2e%2e/escape.js"]) {
+      const manifest = JSON.parse(original);
+      manifest["src/lazy.ts"].file = file;
+      await writeFile(join(fixture.distDirectory, ".vite/manifest.json"), JSON.stringify(manifest));
+      assert.throws(() => buildLocalRelease({ distDirectory: fixture.distDirectory, releaseSha: shaFor("b") }), file);
+    }
+    const missing = JSON.parse(original);
+    missing["index.html"].dynamicImports.push("missing-entry.ts");
+    await writeFile(join(fixture.distDirectory, ".vite/manifest.json"), JSON.stringify(missing));
+    assert.throws(() => buildLocalRelease({ distDirectory: fixture.distDirectory, releaseSha: shaFor("b") }));
+  } finally { await fixture.close(); }
+});
+
+test("전환 증거의 원점·시각·파일 경로 변조를 실제 네트워크 요청 없이 거부한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    const badSnapshots = [
+      { ...options.previous, baseUrl: "https://example.invalid" },
+      { ...options.previous, capturedAt: "2000-01-01T00:00:00.000Z" },
+      { ...options.previous, files: [...options.previous.files, { path: "/assets/../secret.js", bytes: 1, sha256: "c".repeat(64) }] },
+    ];
+    for (const previous of badSnapshots) {
+      const requestCount = fixture.requests.length;
+      await assert.rejects(() => verifyWebReleaseTransition({ ...options, previous }));
+      assert.equal(fixture.requests.length, requestCount);
+    }
+  } finally { await fixture.close(); }
+});
+
+test("응답 헤더 뒤에 멈춘 청크 본문도 제한 시간 안에 실패한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/assets/lazy-a.js") return false;
+      response.writeHead(200, { "content-type": "application/javascript" });
+      response.write("export const pending = ");
+      return true;
+    };
+    const started = Date.now();
+    const report = await verifyWebReleaseTransition({ ...options, timeoutMs: 100 });
+    assert.equal(report.ok, false);
+    assert.ok(Date.now() - started < 5000, "본문 수신에도 제한 시간을 적용해야 한다");
+    assert.ok(report.checks.some(({ path, ok }) => path === "/assets/lazy-a.js" && ok === false));
+  } finally { await fixture.close(); }
+});
+
+test("과대 청크 응답은 본문을 모두 다운로드하기 전에 거부한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/assets/lazy-a.js") return false;
+      response.writeHead(200, { "content-type": "application/javascript", "content-length": String(25 * 1024 * 1024) });
+      response.flushHeaders();
+      return true;
+    };
+    const started = Date.now();
+    const report = await verifyWebReleaseTransition({ ...options, timeoutMs: 5000 });
+    assert.equal(report.ok, false);
+    assert.ok(Date.now() - started < 4000, "본문 타임아웃을 기다리지 않고 선언 크기를 검사한다");
+    assert.ok(report.checks.some(({ path, ok, reason }) => path === "/assets/lazy-a.js" && !ok && /크기/u.test(reason ?? "")));
+  } finally { await fixture.close(); }
+});
+
+test("배포 전 캡처 도중 SHA가 바뀌면 혼합된 A/B 증거를 생성하지 않는다", async () => {
+  const fixture = await createDeployment();
+  try {
+    let metadataReads = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/.vite/build-meta.json" || ++metadataReads === 1) return false;
+      response.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache" });
+      response.end(fixture.versions.b.get("/.vite/build-meta.json"));
+      return true;
+    };
+    await assert.rejects(() => captureLiveRelease({ baseUrl: fixture.baseUrl, expectedSha: shaFor("a"), timeoutMs: 1500 }), /수집 중.*변경/u);
+  } finally { await fixture.close(); }
+});
+
+test("외부 HTTP·자격증명·경로가 있는 검사 주소는 요청 전에 거부한다", async () => {
+  let requests = 0;
+  const fetchImpl = () => { requests += 1; throw new Error("요청하면 안 됨"); };
+  for (const baseUrl of ["http://example.invalid", "https://fixture:password@example.invalid", "https://example.invalid/path", "https://example.invalid?token=fixture"]) {
+    await assert.rejects(() => captureLiveRelease({ baseUrl, fetchImpl }));
+  }
+  assert.equal(requests, 0);
+});
+
+test("같은 SHA의 관측을 배포 전후 전환 증거로 재사용하지 않는다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const previous = await captureLiveRelease({ baseUrl: fixture.baseUrl, expectedSha: shaFor("a"), timeoutMs: 1500 });
+    const requestStart = fixture.requests.length;
+    await assert.rejects(() => verifyWebReleaseTransition({ previous, target: previous, baseUrl: fixture.baseUrl, timeoutMs: 1500 }));
+    assert.equal(fixture.requests.length, requestStart, "동일 SHA는 네트워크 검사 전에 거부한다");
+    await assert.rejects(() => captureLiveRelease({ baseUrl: fixture.baseUrl, targetSha: shaFor("a"), timeoutMs: 1500 }));
+    assert.ok(fixture.requests.slice(requestStart).every(({ pathname }) => !pathname.startsWith("/assets/")), "이미 목표 SHA이면 구 자산을 다운로드하거나 snapshot을 만들지 않는다");
+  } finally { await fixture.close(); }
+});
+
+test("KAN 경로의 현재 HTML 바이트가 맞아도 immutable 장기 캐시면 전환을 거부한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/studio/projects") return false;
+      response.writeHead(200, { "content-type": "text/html", "cache-control": "public, max-age=31536000, immutable" });
+      response.end(fixture.versions.b.get("/studio"));
+      return true;
+    };
+    const report = await verifyWebReleaseTransition(options);
+    assert.equal(report.ok, false);
+    assert.ok(report.checks.some(({ path, ok, reason }) => path === "/studio/projects" && !ok && /캐시/u.test(reason ?? "")), "현재 배포의 HTML 일치와 다음 배포를 방해하는 캐시 정책을 함께 판정한다");
+  } finally { await fixture.close(); }
+});

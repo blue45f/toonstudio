@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
@@ -8,10 +8,22 @@ import { CommunityActivityPreview } from "./community-activity-preview";
 import type { FanCafePost } from "@/shared/lib/types";
 
 const getMock = vi.fn();
+const errorMessageMock = vi.fn();
+const auth = vi.hoisted(() => ({ revision: 0, listeners: new Set<() => void>() }));
+vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
+  getAuthSessionRevision: () => auth.revision,
+  listeners: auth.listeners,
+}));
 vi.mock("@/platform/api", () => ({
   api: { get: (...args: unknown[]) => getMock(...args) },
-  getApiErrorMessage: async () => "커뮤니티 글을 불러오지 못했어요.",
+  getApiErrorMessage: (...args: unknown[]) => errorMessageMock(...args),
 }));
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => { throw new Error("검증 Promise 미초기화"); };
+  const promise = new Promise<T>((done) => { resolve = done; });
+  return { promise, resolve };
+}
 
 function makePost(id: string, kind: FanCafePost["kind"], title: string): FanCafePost {
   return {
@@ -60,10 +72,13 @@ function renderPreview() {
 }
 
 beforeEach(() => {
+  auth.revision += 1;
   getMock.mockReset();
+  errorMessageMock.mockReset().mockResolvedValue("커뮤니티 글을 불러오지 못했어요.");
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
 });
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("CommunityActivityPreview", () => {
   it("활동 스트립과 추천 탭 카드를 피드 쿼리로 렌더링한다", async () => {
@@ -127,5 +142,57 @@ describe("CommunityActivityPreview", () => {
     const callsBefore = getMock.mock.calls.length;
     fireEvent.click(retry);
     await waitFor(() => expect(getMock.mock.calls.length).toBeGreaterThan(callsBefore));
+  });
+
+  it("signal 없는 수동 재시도가 focus 재조회 뒤 늦게 끝나도 이전 개인정보 목록을 복원하지 않는다", async () => {
+    const oldRetry = deferred<{ items: FanCafePost[] }>();
+    const fresh = deferred<{ items: FanCafePost[] }>();
+    let popularCalls = 0;
+    getMock.mockImplementation((url: string) => {
+      if (!url.includes("sort=popular")) return Promise.resolve({ items: [] });
+      popularCalls += 1;
+      if (popularCalls === 1) return Promise.reject(new Error("initial failure"));
+      return popularCalls === 2 ? oldRetry.promise : fresh.promise;
+    });
+    renderPreview();
+    fireEvent.click(await screen.findByRole("button", { name: "다시 시도" }));
+    await waitFor(() => expect(popularCalls).toBe(2));
+    fireEvent.focus(window);
+    await waitFor(() => expect(popularCalls).toBe(3));
+    await act(async () => fresh.resolve({ items: [makePost("fresh", "talk", "차단 확인 후 최신 글")] }));
+    expect(screen.getAllByText("차단 확인 후 최신 글").length).toBeGreaterThan(0);
+    await act(async () => oldRetry.resolve({ items: [makePost("old", "talk", "이전 차단 대상 글")] }));
+    expect(screen.queryByText("이전 차단 대상 글")).toBeNull();
+    expect(screen.getAllByText("차단 확인 후 최신 글").length).toBeGreaterThan(0);
+  });
+
+  it("이전 요청의 오류 메시지를 기다리는 동안 scope가 바뀌면 최신 성공을 오류로 덮지 않는다", async () => {
+    const oldMessage = deferred<string>();
+    errorMessageMock.mockReturnValueOnce(oldMessage.promise);
+    let popularCalls = 0;
+    getMock.mockImplementation((url: string) => {
+      if (!url.includes("sort=popular")) return Promise.resolve({ items: [] });
+      popularCalls += 1;
+      return popularCalls === 1 ? Promise.reject(new Error("old failure"))
+        : Promise.resolve({ items: [makePost("fresh", "talk", "새 개인정보 범위의 글")] });
+    });
+    renderPreview();
+    await waitFor(() => expect(errorMessageMock).toHaveBeenCalledTimes(1));
+    fireEvent.focus(window);
+    await screen.findAllByText("새 개인정보 범위의 글");
+    await act(async () => oldMessage.resolve("이전 요청 오류"));
+    expect(screen.queryByText("이전 요청 오류")).toBeNull();
+    expect(screen.getAllByText("새 개인정보 범위의 글").length).toBeGreaterThan(0);
+  });
+
+  it("focus 조회 중에는 이전 개인화 목록을 숨기며 재조회 실패 뒤에도 노출하지 않는다", async () => {
+    mockPools();
+    renderPreview();
+    await screen.findAllByText("인기 잡담 글");
+    getMock.mockRejectedValue(new Error("offline"));
+    fireEvent.focus(window);
+    expect(screen.queryByText("인기 잡담 글")).toBeNull();
+    await screen.findByText("커뮤니티 활동을 불러오지 못했어요");
+    expect(screen.queryByText("인기 잡담 글")).toBeNull();
   });
 });

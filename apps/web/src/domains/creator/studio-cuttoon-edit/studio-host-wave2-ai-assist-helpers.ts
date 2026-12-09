@@ -49,6 +49,9 @@ import type {
   StudioWriterRoomStage,
 } from "../studio-writer-room";
 
+export { buildStudioComicCoverTextElements } from "../ai/studio-comic-cover-text";
+export { buildStudioComicNativeElements, planStudioComicNativePageInsertion } from "../ai/studio-comic-native-pages";
+
 type StudioTrackedAiOperationPayload = Omit<StudioAiPendingOperationInput, "id">;
 type StudioWriterRoomDraftData = Extract<
   Awaited<ReturnType<typeof generateStudioWriterRoomDraft>>,
@@ -273,11 +276,13 @@ export function planStudioScenarioProductionImport(input: {
   readonly elements: readonly El[];
   readonly canvasH: number;
 }): {
+  readonly comicContext?: StudioAiComicComposerHandoff["comicContext"];
   readonly storyText: string;
   readonly sceneCountHint: number | undefined;
   readonly items: ScenarioPreviewItem[];
   readonly nextCanvasH: number;
   readonly characterDescription: string;
+  readonly deviceSession?: StudioAiComicComposerHandoff["deviceSession"];
 } {
   const existingFrames =
     input.target === "current-page"
@@ -290,7 +295,9 @@ export function planStudioScenarioProductionImport(input: {
     input.handoff.scenes,
   );
   return {
+    comicContext: input.handoff.comicContext,
     storyText: input.handoff.storyText,
+    ...(input.handoff.deviceSession ? { deviceSession: input.handoff.deviceSession } : {}),
     sceneCountHint:
       input.handoff.totalCuts >= 2 && input.handoff.totalCuts <= 10
         ? input.handoff.totalCuts

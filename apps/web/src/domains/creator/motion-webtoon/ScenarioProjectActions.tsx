@@ -30,8 +30,7 @@ export interface AppliedSeasonScenarioEpisodePayload {
   readonly statusKo: string;
 }
 
-type Project = Pick<ReturnType<typeof useScenarioProject>, "busy" | "dirty" | "revision" | "projects" | "listing" | "refresh" | "cancel" | "localWarning" | "error">
-  & Partial<Pick<ReturnType<typeof useScenarioProject>, "hydrating" | "localSaving" | "localSaved" | "importingLegacy" | "retryLocalStorage">>;
+type Project = Pick<ReturnType<typeof useScenarioProject>, "busy" | "dirty" | "revision" | "projects" | "listing" | "refresh" | "cancel" | "localWarning" | "error">;
 interface Props {
   readonly actorId: string | null;
   readonly project: Project;
@@ -39,8 +38,6 @@ interface Props {
   readonly onSave: () => void;
   readonly onDownload: () => void;
   readonly onImport: (file: File) => void;
-  readonly onImportLegacyDraft?: () => void;
-  readonly onImportLegacyTones?: () => void;
   readonly onCopy: () => void;
   readonly onOpenProject: (id: string) => void;
   readonly onImportFreshIdeasSeed?: (seed: PendingScenarioGraphSeedPayload) => void;
@@ -63,8 +60,6 @@ export function ScenarioProjectActions({
   onSave,
   onDownload,
   onImport,
-  onImportLegacyDraft,
-  onImportLegacyTones,
   onCopy,
   onOpenProject,
   onImportFreshIdeasSeed,
@@ -112,7 +107,7 @@ export function ScenarioProjectActions({
     });
   }, [onApplySeasonBundleEpisode]);
 
-  const busy = project.busy || fileBusy || Boolean(project.hydrating || project.importingLegacy);
+  const busy = project.busy || fileBusy;
 
   const handleAcceptSeasonBundle = () => {
     if (!onApplySeasonBundleEpisode) return;
@@ -313,9 +308,6 @@ export function ScenarioProjectActions({
           {busy ? bt("처리 중", "Working") : !actorId ? bt("게스트 작업 · 다운로드로 보관", "Guest draft · download to keep")
             : project.dirty ? bt("저장할 변경 있음", "Unsaved changes")
               : project.revision > 0 ? bt("서버 저장됨", "Saved on server") : bt("새 원고", "New draft")}
-          {actorId && project.localSaved !== undefined ? <span>{project.localSaving ? bt(" · 기기 저장 중", " · Saving on device")
-            : project.localWarning ? bt(" · 기기 저장 확인 필요", " · Device save needs attention")
-              : project.localSaved ? bt(" · 기기에 저장됨", " · Saved on this device") : bt(" · 기기 저장 대기", " · Device save pending")}</span> : null}
         </span>
         {project.busy ? <button type="button" className={BUTTON} onClick={project.cancel}>{bt("요청 취소", "Cancel request")}</button> : null}
         {onSendToFreshIdeas ? (
@@ -352,8 +344,6 @@ export function ScenarioProjectActions({
             <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className={BUTTON}>
               <FileUp size={16} aria-hidden="true" />{bt("원고 JSON 복원", "Restore draft JSON")}
             </button>
-            {actorId && onImportLegacyDraft ? <button type="button" disabled={busy} onClick={onImportLegacyDraft} className={BUTTON}>{bt("이전 기기 원고 가져오기", "Import previous device draft")}</button> : null}
-            {actorId && onImportLegacyTones ? <button type="button" disabled={busy} onClick={onImportLegacyTones} className={BUTTON}>{bt("이전 기기 문체 가져오기", "Import previous device tones")}</button> : null}
             <button type="button" disabled={busy} onClick={onCopy} className={BUTTON}>
               <Copy size={16} aria-hidden="true" />{bt("새 사본 만들기", "Create a copy")}
             </button>
@@ -370,10 +360,9 @@ export function ScenarioProjectActions({
           </select>
           <button type="button" disabled={project.listing || project.busy} onClick={() => { void project.refresh(); }} className={BUTTON}>{bt("목록 새로고침", "Refresh list")}</button>
         </div>
-        <p className="text-xs text-fg-2">{bt("기기 원고와 서버 원고의 저장 상태는 별개예요. 이전 기기 자료는 파일·사본 메뉴에서 직접 가져올 수 있어요.", "Device and server drafts have separate save states. Import previous device data from Files and copies.")}</p>
+        <p className="text-xs text-fg-2">{bt("이 계정의 최근 작업은 기기에서 복구하고, 여러 작품은 서버에 보관해요.", "The latest local draft and saved server projects belong to this account.")}</p>
       </StudioDetailSection> : null}
       {project.localWarning ? <p role="alert" className="text-xs text-bad">{project.localWarning}</p> : null}
-      {actorId && project.localWarning && project.retryLocalStorage ? <button type="button" disabled={busy || project.localSaving} onClick={() => { void project.retryLocalStorage?.(); }} className={BUTTON}>{bt("기기 저장 다시 확인", "Retry device save")}</button> : null}
       {project.error ? <p role="alert" className="text-xs text-bad">{project.error}</p> : null}
     </div>
   );

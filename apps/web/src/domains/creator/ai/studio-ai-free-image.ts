@@ -7,6 +7,7 @@
 import {
   completeStudioServerText,
   generateStudioServerFreeImage,
+  STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH,
   type StudioServerFreeImageReference,
 } from "../studio-server-ai-client";
 
@@ -56,7 +57,7 @@ export async function freeImageEnglishPrompt(prompt: string, signal?: AbortSigna
  */
 export async function generateFreeServerBackgroundImage(
   prompt: string,
-  opts: { signal?: AbortSignal } = {}
+  opts: { signal?: AbortSignal; preservePrompt?: boolean } = {}
 ): Promise<StudioAiResult<{ dataUrl: string; width: number; height: number; model: string }>> {
   const trimmed = prompt.trim();
   if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.backgroundPromptRequired", "배경 프롬프트를 입력하세요.") };
@@ -64,6 +65,7 @@ export async function generateFreeServerBackgroundImage(
   if (opts.signal?.aborted) {
     return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }
+  if (opts.preservePrompt && englishPrompt.length > STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH) return promptLimitError();
   const result = await generateStudioServerFreeImage({ prompt: englishPrompt }, opts.signal);
   if (!result.ok) return result;
   return {
@@ -86,9 +88,14 @@ const FREE_IMAGE_REFERENCE_ROLE_TEXT: Record<StudioAiResolvedImageReference["rol
   location: "location reference: maintain spatial architecture, lighting mood and environment landmarks; adapt framing cleanly to the cut direction",
 };
 
-function freeImageReferenceLegend(references: readonly StudioAiResolvedImageReference[]): string {
+function promptLimitError(): { ok: false; code: "invalid_input"; error: string } {
+  return { ok: false, code: "invalid_input", error: "이미지 설명이 무료 모델의 2,000자 한도를 넘었어요. 설명이나 참조를 줄인 뒤 다시 시도해 주세요. 원문은 그대로 보존했어요." };
+}
+
+function freeImageReferenceLegend(references: readonly StudioAiResolvedImageReference[], preserveLabels = false): string {
   const lines = references.map((reference, index) => {
-    const label = reference.label?.replace(/\s+/gu, " ").trim().slice(0, 60);
+    const normalizedLabel = reference.label?.replace(/\s+/gu, " ").trim();
+    const label = preserveLabels ? normalizedLabel : normalizedLabel?.slice(0, 60);
     return `image ${index}: ${FREE_IMAGE_REFERENCE_ROLE_TEXT[reference.role]}${label ? ` (label: "${label.replace(/"/gu, "'")}")` : ""}.`;
   });
   return ["Reference images:", ...lines].join("\n");
@@ -136,16 +143,20 @@ export async function generateFreeServerCharacterImage(
 export async function generateFreeServerReferenceImage(
   prompt: string,
   references: readonly StudioAiResolvedImageReference[],
-  opts: { signal?: AbortSignal; maxReferences: number; maxEdge: number },
+  opts: { signal?: AbortSignal; maxReferences: number; maxEdge: number; requireAllReferences?: boolean },
 ): Promise<StudioAiResult<{ dataUrl: string; width: number; height: number; model: string; referenceCount: number }>> {
   const trimmed = prompt.trim();
   if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.backgroundPromptRequired", "배경 프롬프트를 입력하세요.") };
+  if (opts.requireAllReferences && references.length > opts.maxReferences) return { ok: false, code: "invalid_input", error: "선택한 참조가 이미지 모델의 한도를 넘었어요. 참조를 줄인 뒤 다시 시도해 주세요." };
   const usable: StudioAiResolvedImageReference[] = [];
   const payloads: StudioServerFreeImageReference[] = [];
   for (const reference of references.slice(0, Math.max(0, opts.maxReferences))) {
     const payload = await prepareStudioFreeImageReference(reference.dataUrl, opts.maxEdge);
     if (opts.signal?.aborted) break;
-    if (!payload) continue;
+    if (!payload) {
+      if (opts.requireAllReferences) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.referenceImageReadFailed", "기준 이미지를 읽지 못했어요.") };
+      continue;
+    }
     usable.push(reference);
     payloads.push(payload);
   }
@@ -153,15 +164,17 @@ export async function generateFreeServerReferenceImage(
     return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }
   if (payloads.length === 0) {
-    const plain = await generateFreeServerBackgroundImage(trimmed, { signal: opts.signal });
+    const plain = await generateFreeServerBackgroundImage(trimmed, { signal: opts.signal, preservePrompt: opts.requireAllReferences });
     return plain.ok ? { ok: true, data: { ...plain.data, referenceCount: 0 } } : plain;
   }
   const englishPrompt = await freeImageEnglishPrompt(trimmed, opts.signal);
   if (opts.signal?.aborted) {
     return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }
+  const compiledPrompt = `${freeImageReferenceLegend(usable, opts.requireAllReferences)}\n\nScene: ${englishPrompt}`;
+  if (opts.requireAllReferences && compiledPrompt.length > STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH) return promptLimitError();
   const result = await generateStudioServerFreeImage(
-    { prompt: `${freeImageReferenceLegend(usable)}\n\nScene: ${englishPrompt}`, references: payloads },
+    { prompt: compiledPrompt, references: payloads },
     opts.signal,
   );
   if (!result.ok) return result;

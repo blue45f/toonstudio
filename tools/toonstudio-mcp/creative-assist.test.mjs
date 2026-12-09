@@ -58,7 +58,8 @@ test("원격 선택 시 결과 계약을 검증하고 대기 후 한 번만 기�
   assert.equal(engine.getState().ai.runs.length, 0);
   const completed = await pending;
   assert.equal(completed.id, 9);
-  assert.equal(completed.result.structuredContent.run.remoteStatus, "completed");
+  assert.equal(completed.result.structuredContent.run.remoteStatus, "local-coach");
+  assert.deepEqual(completed.result.structuredContent.run.execution, { kind: "local_coach", aiExecuted: false });
   assert.deepEqual(completed.result.structuredContent.run.result, result);
   const invalid = (await call(engine, manuscript)).result.structuredContent.run;
   assert.equal(invalid.remoteStatus, "invalid-response");
@@ -90,11 +91,11 @@ test("CLI의 call과 batch는 원격 결과와 단계 순서를 보존하고 dry
   assert.equal((await read(input)).run.remoteStatus, "not-requested");
   assert.equal((await read([...input, "--api-url", origin, "--dry-run"])).run.remoteStatus, "dry-run");
   assert.equal(requests, 0);
-  assert.equal((await read([...input, "--api-url", origin])).run.remoteStatus, "completed");
+  assert.equal((await read([...input, "--api-url", origin])).run.remoteStatus, "local-coach");
   const batch = await read(["batch", "--api-url", origin, "--json", JSON.stringify([
     { tool, arguments: manuscript }, { tool: "studio.session.snapshot" },
   ])]);
-  assert.equal(batch.results[0].result.run.remoteStatus, "completed");
+  assert.equal(batch.results[0].result.run.remoteStatus, "local-coach");
   assert.deepEqual(batch.results[1].result.state.ai.runs[0].result, result);
   assert.equal(requests, 2);
 });
@@ -111,6 +112,31 @@ test("STDIO 미리보기는 JSON-RPC 요청 ID를 보존한다", () => {
   const response = JSON.parse(proc.stdout);
   assert.equal(response.id, "preview-14");
   assert.equal(response.result.structuredContent.run.remoteStatus, "dry-run");
+});
+
+test("제공자 계층과 모델 증거를 보존하고 규칙 기반·미확인 응답을 AI 실행으로 표시하지 않는다", async () => {
+  for (const [evidence, status, kind, aiExecuted] of [
+    [{ provider: "gemini-free", providerTier: "cloud-free", model: "model-fixture" }, "completed", "cloud_model", true],
+    [{ provider: "gemini-free" }, "execution-unverified", "unverified", null],
+    [{ provider: "gemini-free", providerTier: "cloud-free" }, "execution-unverified", "unverified", null],
+    [{ provider: "local-zero-cost-fallback", providerTier: "cloud-free", model: "model-fixture" }, "local-coach", "local_coach", false],
+    [{ provider: "fixture", providerTier: "local-fallback", model: "toonstudio-deterministic-coach-v2" }, "local-coach", "local_coach", false],
+  ]) {
+    const engine = createToonStudioMcpEngine({
+      apiUrl: "https://toonstudio.invalid",
+      fetchImpl: async () => Response.json({ ...evidence, result, paidBillingBlocked: true, costGuaranteedZeroUsd: 0 }),
+    });
+    const run = (await call(engine, manuscript)).result.structuredContent.run;
+    assert.equal(run.remoteStatus, status);
+    assert.deepEqual(run.execution, { kind, aiExecuted });
+    assert.deepEqual(run.result, result);
+  }
+});
+
+test("잘못된 원고 입력은 MCP 오류로 반환한다", () => {
+  const response = call(createToonStudioMcpEngine({ env: {} }), { ...manuscript, inputText: "" });
+  assert.equal(response.result.isError, true);
+  assert.equal(response.result.structuredContent.ok, false);
 });
 
 test("원고와 제목의 연락처·주소·토큰을 전송 본문과 결과 기록에서 보호한다", async () => {
@@ -131,7 +157,7 @@ test("원고와 제목의 연락처·주소·토큰을 전송 본문과 결과 �
   });
   const doc = { ...manuscript, inputText: `신청서 ${phone}, ${address}에 전달. ${token}`, projectTitle: token };
   const response = await call(engine, doc);
-  assert.equal(response.result.structuredContent.run.remoteStatus, "completed");
+  assert.equal(response.result.structuredContent.run.remoteStatus, "local-coach");
   for (const sensitive of inputs) {
     assert.equal(outgoing.includes(sensitive), false);
     assert.equal(JSON.stringify(engine.getState().ai.runs).includes(sensitive), false);

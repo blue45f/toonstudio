@@ -42,6 +42,7 @@ import {
   type StudioMannequinHandContactMap,
   type StudioMannequinPersistentState,
   type StudioMannequinPose,
+  parseStudioMannequinState,
 } from "./studio-mannequin-poses";
 import {
   applyStudioMannequinJointLocks,
@@ -53,6 +54,7 @@ import {
   type StudioMannequinPoseSemanticMeta,
   type StudioPoseHistory,
 } from "./studio-pose-history";
+import { STUDIO_MANNEQUIN_IMPORTED_DOCUMENT_VERSION } from "./imported-rig/studio-mannequin-imported-persistence";
 
 const RIG_FOV_MIN_DEG = 15;
 const RIG_FOV_MAX_DEG = 85;
@@ -74,6 +76,7 @@ export type StudioMannequinStateImportSourceFormat =
   | "state-v1"
   | "state-v2"
   | "state-v3"
+  | "state-v4"
   | "pose-v1"
   | "legacy-unversioned";
 
@@ -222,6 +225,20 @@ export function importStudioMannequinStateWithDiagnostics(
       messageKo: "데생 인형 전용 JSON 파일이 아니에요. 기존 포즈 데이터를 그대로 유지해요.",
     };
   }
+
+  // v4의 모델·포즈를 같은 정본 parser로 검증하고 손상 metadata를 기본 인형으로 떨어뜨리지 않는다.
+  if (doc.version === STUDIO_MANNEQUIN_IMPORTED_DOCUMENT_VERSION) {
+    const state = parseStudioMannequinState(doc);
+    if (!state) {
+      return {
+        ok: false,
+        reason: "invalid-shape",
+        messageKo: "유효하지 않은 데생 인형 데이터 형식이에요. 기존 포즈 데이터를 그대로 유지해요.",
+      };
+    }
+    return { ok: true, state, warnings: [], sourceFormat: "state-v4" };
+  }
+
 
   if (
     doc.version !== STUDIO_MANNEQUIN_STATE_DOC_VERSION &&

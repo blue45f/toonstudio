@@ -1,0 +1,44 @@
+import { Camera, Move3d, PersonStanding, Sliders, UserRound, Wand2 } from "lucide-react";
+import type { ReactElement } from "react";
+
+import type { AnatomicalPinState, GizmoManipulationMode, HandGripQuickPresetId, QuickBodyRegionId, QuickCameraLensPresetId } from "../studio-3d-tactile-pose-controls";
+import type { StudioAsset3dMannequinPosePresetId } from "../studio-asset3d-character-lab-diorama-catalog";
+import type { StudioMannequinBodyParams } from "../studio-mannequin-model";
+import type { StudioMannequinTimeOfDay } from "../studio-mannequin-lighting";
+import type { StudioMannequinPoserPanelContract } from "../studio-mannequin-poser-panel-contract";
+
+export type StudioMannequinApplyBody = (patch: Partial<StudioMannequinBodyParams>, presetId?: StudioAsset3dMannequinPosePresetId | (string & {})) => Promise<boolean>;
+
+export interface Studio3dQuickPoseHandle {
+  readonly setGizmoMode: (mode: GizmoManipulationMode) => void;
+  readonly setPins: (pins: AnatomicalPinState) => void;
+  readonly selectBodyRegion: (region: QuickBodyRegionId) => void;
+  readonly mirrorPose: () => void;
+  readonly copySideMirrored: (direction: "left-to-right" | "right-to-left") => void;
+  readonly applyHandGrip: (gripId: HandGripQuickPresetId, syncPartner: boolean) => void;
+  readonly applyCameraLens: (lensId: QuickCameraLensPresetId) => void;
+  readonly applyLightingTimeOfDay: (timeOfDay: StudioMannequinTimeOfDay) => void;
+}
+
+export type StudioMannequinPoserPanelProps = StudioMannequinPoserPanelContract<StudioMannequinApplyBody, Studio3dQuickPoseHandle>;
+
+export type MannequinTabId = "shaper" | "body" | "pose" | "magic" | "joint" | "camera";
+export type StudioMannequinPersistenceStatus = "idle" | "loading" | "ready" | "saving" | "memory-only";
+
+export interface StudioMannequinPhotoPoseApplyStatus {
+  readonly sourceName: string;
+  readonly confidencePercent: number;
+  readonly appliedJointCount: number;
+}
+
+export const STUDIO_MANNEQUIN_PHOTO_MIN_APPLIED_JOINTS = 6;
+export const STUDIO_MANNEQUIN_HAND_MAX_FRAME_FAILURES = 20;
+
+export const TABS: readonly { id: MannequinTabId; label: string; icon: ReactElement }[] = Object.freeze([
+  { id: "shaper", label: "인형 외형", icon: <Wand2 size={13} aria-hidden /> },
+  { id: "body", label: "체형", icon: <UserRound size={13} aria-hidden /> },
+  { id: "pose", label: "포즈", icon: <PersonStanding size={13} aria-hidden /> },
+  { id: "magic", label: "매직 포저", icon: <Move3d size={13} aria-hidden /> },
+  { id: "joint", label: "관절", icon: <Sliders size={13} aria-hidden /> },
+  { id: "camera", label: "카메라·캡처", icon: <Camera size={13} aria-hidden /> },
+]);

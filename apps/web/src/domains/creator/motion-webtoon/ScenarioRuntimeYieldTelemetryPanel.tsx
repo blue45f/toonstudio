@@ -4,7 +4,7 @@ import {
 } from "@toonstudio/contracts/scenario-node-pipeline";
 import { Activity, CheckCircle2, Download, Lightbulb, RotateCcw, SlidersHorizontal, Thermometer } from "lucide-react";
 import type { JSX } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -13,14 +13,17 @@ import { StudioDetailSection } from "../components/StudioDetailSection";
 import { stageScenarioYieldPrescriptionToFreshIdeas } from "../fresh-ideas/fresh-ideas-runtime-yield-prescription";
 
 import { auditScenarioRetakeAndConfounders } from "./scenario-retake-confounder-audit";
+import { useScenarioDeviceScope, type ScenarioDeviceGuard } from "./scenario-device-store";
 import {
   clearScenarioRuntimeYieldEvents,
   computeScenarioRuntimeYieldSummary,
   evaluateHybridPipelineReadiness,
   inspectScenarioContinuityDiagnostics,
+  importLegacyScenarioRuntimeYieldEvents,
   loadScenarioRuntimeYieldEvents,
   serializeScenarioRuntimeYieldCsv,
   subscribeScenarioRuntimeYield,
+  type ScenarioRuntimeYieldEvent,
 } from "./scenario-runtime-yield-telemetry";
 import {
   splitLayeredRoundtripIntent,
@@ -68,17 +71,45 @@ export function ScenarioRuntimeYieldTelemetryPanel({
   renderedCutCount,
 }: ScenarioRuntimeYieldTelemetryPanelProps): JSX.Element {
   const bt = useBilingual("ScenarioRuntimeYieldTelemetryPanel");
-  const [events, setEvents] = useState(() =>
-    loadScenarioRuntimeYieldEvents(actorId, graph.projectId),
-  );
+  const { epoch: deviceEpoch, capture: captureDeviceScope } = useScenarioDeviceScope(actorId);
+  const projectEpoch = useMemo(() => ({ projectId: graph.projectId }), [graph.projectId]);
+  const latestProjectEpoch = useRef(projectEpoch);
+  latestProjectEpoch.current = projectEpoch;
+  const [events, setEvents] = useState<readonly ScenarioRuntimeYieldEvent[]>([]);
+  const [storageError, setStorageError] = useState("");
+  const [ready, setReady] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const refresh = useRef<() => Promise<void>>(async () => undefined);
   const [feedbackNotice, setFeedbackNotice] = useState<string>("");
 
   useEffect(() => {
-    setEvents(loadScenarioRuntimeYieldEvents(actorId, graph.projectId));
-    return subscribeScenarioRuntimeYield(actorId, graph.projectId, () => {
-      setEvents(loadScenarioRuntimeYieldEvents(actorId, graph.projectId));
-    });
-  }, [actorId, graph.projectId]);
+    const valid = captureDeviceScope();
+    let active = true; let sequence = 0;
+    const current = () => active && valid();
+    setEvents([]); setReady(false); setChanging(false); setStorageError("");
+    const reload = async () => {
+      const issued = ++sequence;
+      try {
+        const loaded = await loadScenarioRuntimeYieldEvents(actorId, graph.projectId, current);
+        if (current() && issued === sequence) { setEvents(loaded); setStorageError(""); }
+      } catch { if (current() && issued === sequence) setStorageError("제작 기록을 읽지 못했어요. 기존 원문과 현재 표시는 보존했어요."); }
+      finally { if (current() && issued === sequence) setReady(true); }
+    };
+    refresh.current = reload;
+    void reload();
+    const unsubscribe = subscribeScenarioRuntimeYield(actorId, graph.projectId, () => { void reload(); });
+    return () => { active = false; unsubscribe(); };
+  }, [actorId, graph.projectId, deviceEpoch, captureDeviceScope]);
+
+  const changeRecords = async (action: (current: ScenarioDeviceGuard) => Promise<void>): Promise<void> => {
+    const authCurrent = captureDeviceScope();
+    const valid = () => authCurrent() && latestProjectEpoch.current === projectEpoch;
+    if (!ready || changing || !valid()) return;
+    setChanging(true); setStorageError("");
+    try { await action(valid); if (valid()) await refresh.current(); }
+    catch (cause) { if (valid()) setStorageError(cause instanceof Error ? cause.message : "제작 기록을 저장하지 못했어요. 기존 기록은 보존했어요."); }
+    finally { if (valid()) setChanging(false); }
+  };
 
   const summary = useMemo(
     () => computeScenarioRuntimeYieldSummary(events),
@@ -136,6 +167,7 @@ export function ScenarioRuntimeYieldTelemetryPanel({
       data-testid="scenario-runtime-yield-panel"
       className="space-y-3 rounded-2xl border border-line bg-panel p-3.5 text-xs [word-break:keep-all]"
     >
+      {storageError && <p role="alert" className="text-bad">{storageError}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Activity size={15} className="shrink-0 text-accent" aria-hidden="true" />
@@ -347,17 +379,22 @@ export function ScenarioRuntimeYieldTelemetryPanel({
             <button
               type="button"
               data-testid="runtime-yield-stage-corrective-seed-btn"
+              disabled={!ready || changing}
               onClick={() => {
+                void changeRecords(async (current) => {
                 const { prescription, handoffPacket } =
-                  stageScenarioYieldPrescriptionToFreshIdeas({
+                  await stageScenarioYieldPrescriptionToFreshIdeas({
                     graph,
                     events,
                     actorId,
                     stageToScenarioNodeQueue: true,
+                    current,
                   });
+                if (!current()) return;
                 setFeedbackNotice(
                   `${handoffPacket.prescriptionKo} (${prescription.correctiveStoryboardPacket.cuts.length}컷 교정 콘티 시드를 상단 노드 그래프 수신함에 올렸어요.)`,
                 );
+                });
               }}
               className={ACTION_BTN}
             >
@@ -457,14 +494,19 @@ export function ScenarioRuntimeYieldTelemetryPanel({
             </button>
             <button
               type="button"
-              disabled={events.length === 0}
+              disabled={!ready || changing || events.length === 0}
               data-testid="runtime-yield-clear-btn"
-              onClick={() => clearScenarioRuntimeYieldEvents(actorId, graph.projectId)}
+              onClick={() => { void changeRecords((current) => clearScenarioRuntimeYieldEvents(actorId, graph.projectId, current)); }}
               className={ACTION_BTN}
             >
               <RotateCcw size={14} aria-hidden="true" />
               {bt("계측 초기화", "Reset telemetry")}
             </button>
+            <button type="button" className={ACTION_BTN} disabled={!ready || changing || !actorId} onClick={() => {
+              void changeRecords(async (current) => {
+                if (!await importLegacyScenarioRuntimeYieldEvents(actorId, graph.projectId, current)) throw new Error("이미 기기에 저장된 기록이 있거나 가져올 이전 기록이 없어요.");
+              });
+            }}>{bt("이전 기기 제작 기록 가져오기", "Import earlier device production records")}</button>
           </div>
         </div>
       </StudioDetailSection>

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { resetLayeredStagePersistence, restoreLayeredStagePersistenceLocks } from "../../../../../../tests/fixtures/layered-stage-persistence";
 import {
   cleanup,
   fireEvent,
@@ -15,14 +14,9 @@ import { StudioLayeredStageWorkbench } from "../generative/StudioLayeredStageWor
 import type { ScenarioFetchFn } from "../motion-webtoon/scenario-runtime-endpoint-client";
 import { StudioScenarioNodeWorkbench } from "../motion-webtoon/StudioScenarioNodeWorkbench";
 import { clearStagedContiForLayeredStage } from "./studio-conti-layered-roundtrip-bridge";
-
-vi.mock("../studio-local-database-runtime", async () => ({
-  acquireStudioLocalDatabase: (await import("../../../../../../tests/fixtures/layered-stage-persistence")).acquireLayeredStageTestDatabase,
-  retryFailedStudioLocalDatabaseOpen: async () => false,
-}));
-vi.mock("../studio-asset-library-sqlite-opfs-repository", async () => ({
-  acquireProductStudioAssetCasStore: (await import("../../../../../../tests/fixtures/layered-stage-persistence")).acquireLayeredStageTestAssets,
-}));
+import "../generative/__tests__/layered-stage-storage-fixture";
+import { loadDocumentLayerRecipes } from "../generative/layered-stage-comfy-recipe-store";
+import { loadWorkbenchFromLocalDb } from "../generative/layered-stage-storage-and-psd";
 
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({
   useAuthActorId: () => null,
@@ -176,8 +170,11 @@ describe("04 콘티 → 2D 레이어 작화대 양방향 무저장 라운드트�
     expect(
       screen.getByRole("button", { name: "실행 취소" }).hasAttribute("disabled")
     ).toBe(false);
+    await waitFor(() => expect(screen.getByRole("status", { name: "원고 저장 상태" }).textContent).toContain("자동 저장됨"));
+    const saved = await loadWorkbenchFromLocalDb(null);
+    expect(saved?.layers).toHaveLength(5);
+    expect(saved?.activeStage).toBe("lineart");
+    const recipes = await loadDocumentLayerRecipes(null, "local-layered-document");
+    expect(saved && recipes[saved.activeLayerId]).toBeTruthy();
   });
 });
-
-beforeEach(() => resetLayeredStagePersistence());
-afterEach(() => restoreLayeredStagePersistenceLocks());

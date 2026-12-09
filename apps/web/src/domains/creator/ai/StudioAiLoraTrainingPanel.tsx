@@ -20,6 +20,8 @@ import { Link } from "react-router-dom";
 import { ImagePlus, Layers, Loader2, Play, Compass, TriangleAlert, X } from "lucide-react";
 
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useI18n } from "@/shared/lib/i18n";
+import { STUDIO_LORA_TRAINING_COPY } from "./studio-lora-training-i18n";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
 import { StudioLoraJobList } from "./StudioLoraJobList";
 import { useStudioLoraJobs } from "./use-studio-lora-jobs";
@@ -63,6 +65,7 @@ export function StudioAiLoraTrainingPanel({
 }: StudioAiLoraTrainingPanelProps) {
   const deps = useMemo<StudioLoraClientDeps>(() => clientDeps ?? {}, [clientDeps]);
   const bt = useBilingual("StudioAiLoraTrainingPanel");
+  const copy = STUDIO_LORA_TRAINING_COPY[useI18n((state) => state.lang.startsWith("ko") ? "ko" : "en")];
   const training = useStudioLoraJobs(deps);
   const { jobs, configured, scope, manager } = training;
   const [characterLabel, setCharacterLabel] = useState("");
@@ -218,6 +221,7 @@ export function StudioAiLoraTrainingPanel({
               "fal.ai 키가 없어 학습 기능이 꺼져 있어요. 키가 없을 때는 위쪽 참조 이미지 방식(캐릭터 일관성)이 그대로 동작해요.",
             )}
           </p>
+          <p className="mt-2 text-xs leading-5 text-fg-2">{copy.presets}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Link
               to="/settings/api-keys"

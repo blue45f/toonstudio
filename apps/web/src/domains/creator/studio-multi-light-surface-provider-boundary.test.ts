@@ -15,7 +15,7 @@ const file = ts.createSourceFile(
   ts.ScriptKind.TS,
 );
 
-function moduleAnalysis() {
+function moduleAnalysis(parsedFile = file) {
   const staticImports: string[] = [];
   const dynamicImports: string[] = [];
   const identifiers = new Set<string>();
@@ -52,11 +52,11 @@ function moduleAnalysis() {
           && node.expression.name.text === "now"
         )
       )
-    ) nondeterministicCalls.push(node.expression.getText(file));
+    ) nondeterministicCalls.push(node.expression.getText(parsedFile));
     ts.forEachChild(node, visit);
   }
 
-  for (const statement of file.statements) {
+  for (const statement of parsedFile.statements) {
     if (
       (
         ts.isFunctionDeclaration(statement)
@@ -70,7 +70,7 @@ function moduleAnalysis() {
       )
     ) exported.add(statement.name.text);
   }
-  visit(file);
+  visit(parsedFile);
   return {
     staticImports,
     dynamicImports,
@@ -81,11 +81,22 @@ function moduleAnalysis() {
 }
 
 const analysis = moduleAnalysis();
+const responseSource = readFileSync(new URL("./shading/studio-multi-light-surface-light-response.ts", import.meta.url), "utf8");
+const responseFile = ts.createSourceFile("shading/studio-multi-light-surface-light-response.ts", responseSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const responseAnalysis = moduleAnalysis(responseFile);
+const artisticSource = readFileSync(new URL("./shading/studio-multi-light-surface-artistic.ts", import.meta.url), "utf8");
+const artisticAnalysis = moduleAnalysis(ts.createSourceFile("shading/studio-multi-light-surface-artistic.ts", artisticSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS));
 
 describe("Studio multi-light surface clean-room AST boundary", () => {
-  it("depends only on portable hashing and not another filter implementation", () => {
-    expect(analysis.staticImports).toEqual(["./studio-sha256"]);
+  it("depends only on portable hashing and the extracted light response", () => {
+    expect(analysis.staticImports).toEqual(["./shading/studio-multi-light-surface-artistic", "./shading/studio-multi-light-surface-light-response", "./studio-sha256"]);
     expect(analysis.dynamicImports).toEqual([]);
+    expect(responseAnalysis.dynamicImports).toEqual([]);
+    expect(artisticAnalysis.staticImports).toEqual([]);
+    expect(artisticAnalysis.dynamicImports).toEqual([]);
+    for (const statement of responseFile.statements) {
+      if (ts.isImportDeclaration(statement)) expect(statement.importClause?.isTypeOnly).toBe(true);
+    }
     expect(analysis.staticImports.some(
       (specifier) => (
         specifier.includes("live-surface")
@@ -113,6 +124,8 @@ describe("Studio multi-light surface clean-room AST boundary", () => {
     ];
     for (const identifier of forbiddenIdentifiers) {
       expect(analysis.identifiers.has(identifier), identifier).toBe(false);
+      expect(responseAnalysis.identifiers.has(identifier), identifier).toBe(false);
+      expect(artisticAnalysis.identifiers.has(identifier), identifier).toBe(false);
     }
     expect(analysis.identifiers.has("Float32Array")).toBe(true);
     expect(source).toContain(
@@ -153,6 +166,8 @@ describe("Studio multi-light surface clean-room AST boundary", () => {
 
   it("contains no time, random, commercial-product or vendor-specific inputs", () => {
     expect(analysis.nondeterministicCalls).toEqual([]);
+    expect(responseAnalysis.nondeterministicCalls).toEqual([]);
+    expect(artisticAnalysis.nondeterministicCalls).toEqual([]);
     expect(source).not.toMatch(/\bvendor(?:Mode|Id|Code)\b/u);
     expect(source).not.toMatch(/\bphotoshop\b/iu);
     expect(source).not.toMatch(/\baffinity\b/iu);

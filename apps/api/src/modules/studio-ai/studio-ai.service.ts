@@ -77,7 +77,7 @@ import {
   STUDIO_AI_USAGE_STORE,
 } from "./studio-ai-usage";
 import { InMemoryStudioAiCostLedger, STUDIO_AI_COST_LEDGER, recordStudioAiCostSafely } from "./studio-ai-cost-ledger";
-import { beginStudioAiCreditCharge, settleStudioAiCreditCharge, STUDIO_AI_CREDIT_WALLET, PAID_OPERATIONS_SETTING_STORE, type StudioAiCreditCharge, type StudioAiCreditWallet, type PaidOperationsSettingStore } from "./studio-ai-credit-charge";
+import { beginStudioAiCreditCharge, finalizeStudioAiCreditCharge, studioAiCreditHttpError, STUDIO_AI_CREDIT_WALLET, PAID_OPERATIONS_SETTING_STORE, type StudioAiCreditCharge, type StudioAiCreditWallet, type PaidOperationsSettingStore } from "./studio-ai-credit-charge";
 
 import type {
   StudioAiAdmissionGate,
@@ -464,6 +464,7 @@ export class StudioAiService {
     };
     if (!sharedFreeAiPoolEnabled() && !premium.configured) return {
       configured: false, provider: "none" as const, model: "", providers: [],
+      creditLimit: { version: 1, enforced: true },
       selection: { default: "auto" as const, order: [], fallback: false },
       capabilities: [], poolCapabilities: [], requiresAuth: true, operatorFunded: false, freePool: true, settingsHref: "/settings/ai",
       premium: premiumStatus,
@@ -474,6 +475,7 @@ export class StudioAiService {
     const preferred = configuredProviders[0];
     return {
       configured: configuredProviders.length > 0,
+      creditLimit: { version: 1, enforced: true },
       provider: preferred?.id ?? "none",
       model: preferred?.model ?? "",
       providers,
@@ -745,6 +747,18 @@ export class StudioAiService {
       throw dailyQuotaExceededException();
     }
 
+    const usageDay = reservation.usageDay;
+    const releaseBeforeSend = async () => {
+      try {
+        await this.usageStore.finalize({ userId, usageDay, reservedTokens,
+          task: exchange.task, provider: providers[0].id, model: providers[0].model,
+          attemptCount: 1, status: "network_error", usage: { totalTokens: 0 }, startedAt,
+          finishedAt: new Date(Math.max(Date.now(), startedAt.getTime())) });
+        return true;
+      } catch { return false; }
+      finally { await abandonBeforeSend(); }
+    };
+
     // Quota reservation may wait on the service-wide daily row. Reset the fenced lease only after
     // that wait, immediately before the upstream timeout begins, so admission time cannot consume
     // the paid-call concurrency budget. The exact identity permits an expired-but-unreplaced lease
@@ -756,29 +770,7 @@ export class StudioAiService {
       // Normalize storage failures below after releasing the already-reserved token budget.
     }
     if (!renewedLease) {
-      const finishedAt = new Date(Math.max(Date.now(), startedAt.getTime()));
-      let ledgerFailed = false;
-      try {
-        await this.usageStore.finalize({
-          userId,
-          usageDay: reservation.usageDay,
-          reservedTokens,
-          task: exchange.task,
-          provider: providers[0].id,
-          model: providers[0].model,
-          attemptCount: 1,
-          status: "network_error",
-          // No provider request was sent. Make the zero charge explicit so conservative fallback
-          // accounting does not consume the full token reservation during fenced admission loss.
-          usage: { totalTokens: 0 },
-          startedAt,
-          finishedAt,
-        });
-      } catch {
-        ledgerFailed = true;
-      }
-      await abandonBeforeSend();
-      if (ledgerFailed) throw usageLedgerUnavailableException();
+      if (!(await releaseBeforeSend())) throw usageLedgerUnavailableException();
       throw admissionUnavailableException();
     }
 
@@ -786,10 +778,10 @@ export class StudioAiService {
     // 예약 없이 진행하고, 예약 실패(잔액·한도)는 AI 호출 전에 차단한다.
     let creditCharge: StudioAiCreditCharge;
     try {
-      creditCharge = await beginStudioAiCreditCharge(this.creditWallet, { userId, task: exchange.task, idempotencyKey, providers }, this.paidOperationsStore ?? undefined);
+      creditCharge = await beginStudioAiCreditCharge(this.creditWallet, { userId, task: exchange.task, idempotencyKey, providers, maxCredits: exchange.maxCredits }, this.paidOperationsStore ?? undefined);
     } catch (error) {
-      await abandonBeforeSend();
-      throw error;
+      if (!(await releaseBeforeSend())) throw usageLedgerUnavailableException();
+      throw studioAiCreditHttpError(error);
     }
 
     const upstreamController = new AbortController();
@@ -1050,11 +1042,10 @@ export class StudioAiService {
     }
 
     // 최종 제공자·결과로 판정한다. 정산 실패는 성공 결과를 가리지 않는다.
-    try {
-      await settleStudioAiCreditCharge(this.creditWallet, creditCharge, { succeeded: receiptOutcome === "succeeded", providerFreePool: ledgerProvider.freePool || ledgerProvider.sponsored === true });
-    } catch {
-      console.error("[studio-ai] credit settlement failed", { provider: ledgerProvider.id });
-    }
+    const billing = await finalizeStudioAiCreditCharge(this.creditWallet, creditCharge,
+      { succeeded: receiptOutcome === "succeeded", providerFreePool: ledgerProvider.freePool || ledgerProvider.sponsored === true },
+      () => console.error("[studio-ai] credit settlement failed", { provider: ledgerProvider.id }));
+    if (result && billing) result = { ...result, billing };
 
     if (ledgerProvider.id === STUDIO_AI_PREMIUM_PROVIDER_ID && outcomeStatus !== "provider_rate_limited") {
       this.statelessBudget.recordUsage(userId, usage.totalTokens ?? reservedTokens);

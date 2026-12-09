@@ -1,3 +1,4 @@
+import { remapStudioAutoColorLayerPairCopies } from "./contracts/studio-auto-color-layer-pair-copy";
 import { remapStudioLayerComps } from "./layer/studio-layer-comps-document";
 /**
  * Studio Pages — pure multi-page state operations for cuttoon editor.
@@ -91,8 +92,8 @@ export function duplicatePageState<P extends PageLike>(page: P, makeId: () => st
   const duplicated = {
     ...page,
     id: nextPageId,
-    elements: copiedElements.map(({ source, nextId }) =>
-      copyStudioSmartShapeSnapshot(source, { ...source, id: nextId })),
+    elements: remapStudioAutoColorLayerPairCopies(copiedElements.map(({ source, nextId }) =>
+      copyStudioSmartShapeSnapshot(source, { ...source, id: nextId })), elementIdMap),
   } as P;
   if (page.layerComps !== undefined) {
     const comps = remapStudioLayerComps(page.layerComps, elementIdMap);
@@ -267,7 +268,7 @@ export function duplicateMirroredPage<P extends PageLike>(
   const mirrored = {
     ...page,
     id: makeId(),
-    elements: mirroredEls,
+    elements: remapStudioAutoColorLayerPairCopies(mirroredEls, elementIdMap),
     ...(drawingAssist
       ? { drawingAssist: mirrorStudioDrawingAssistDocument(drawingAssist, canvasW) }
       : {}),

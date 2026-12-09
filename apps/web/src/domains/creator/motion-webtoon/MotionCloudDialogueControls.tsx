@@ -14,6 +14,7 @@ const ERRORS: Readonly<Record<MotionDialogueIssue, readonly [string, string]>> =
   clips: ["대사는 한 번에 48개까지 만들 수 있어요.", "Generate up to 48 dialogue clips at a time."],
   text: ["각 대사는 1,500자 이하로 줄여 주세요.", "Keep each dialogue clip within 1,500 characters."],
   timing: ["컷을 벗어나거나 비어 있는 대사 타이밍을 고쳐 주세요.", "Fix dialogue timing that is empty or outside its panel."],
+  "generated-timing": ["생성된 음성이 배정 구간보다 길어요. 대사 시작 시각이나 컷 길이를 조정한 뒤 다시 시도해 주세요. 완료된 대사는 이 세션에서 재사용해요.", "The generated voice is longer than its assigned interval. Adjust the dialogue start or panel duration, then retry. Completed dialogue is reused in this session."],
   character: ["모든 대사에 등록된 화자를 연결해 주세요.", "Assign a registered speaker to every dialogue line."],
   "custom-voice": ["선택한 복제 음성의 계정 소유권·동의·공급자 확인 상태를 확인해 주세요. 기존 WAV는 보관하지만 새 합성은 중단해요.", "Check the selected custom voice's ownership, consent and provider verification. Existing WAV files are retained; new synthesis is blocked."],
   storage: ["저장된 음성을 확인하지 못해 중복 과금을 막고 생성을 멈췄어요. 기기 저장을 다시 확인해 주세요.", "Saved audio could not be checked. Generation is blocked to prevent duplicate charges. Retry device storage."],

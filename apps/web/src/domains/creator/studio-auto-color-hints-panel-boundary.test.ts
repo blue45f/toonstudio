@@ -1,3 +1,4 @@
+/// <reference types="node" />
 /**
  * Structural boundary: auto-color hints panel is exportable glue, not a StudioPage rewrite.
  */
@@ -40,6 +41,7 @@ describe("studio auto-color hints panel export boundary", () => {
     const inspector = readSource("./StudioInspectorImageToolsSection.tsx");
     const lazyUi = readSource("./studio-page-lazy-ui.ts");
     const panel = readSource("./StudioAutoColorHintsPanel.tsx");
+    const runner = readSource("./fill/studio-auto-color-workflow-runner.ts");
 
     // Page must not grow a binary rewrite for this thin path.
     expect(page).not.toContain("StudioAutoColorHintsPanel");
@@ -70,13 +72,18 @@ describe("studio auto-color hints panel export boundary", () => {
     const mountAt = inspector.indexOf("<StudioAutoColorHintsPanel");
     expect(mountAt).toBeGreaterThanOrEqual(0);
     // Span the JSX open + onRun body + multi-layer onApplyNewLayer handler.
-    const mountSnippet = inspector.slice(mountAt, mountAt + 3_200);
-    expect(mountSnippet).toMatch(/onRun=\{async\s*\(request\)\s*=>/u);
+    const mountSnippet = inspector.slice(mountAt, inspector.indexOf("<StudioColorizeMaskHostSection", mountAt));
+    expect(mountSnippet).toContain("onRun={runStudioAutoColorWorkflowWorker}");
+    expect(inspector).toContain('from "./fill/studio-auto-color-workflow-runner"');
+    expect(runner).toMatch(/runStudioAutoColorHintsWorker\(request,\s*\{\s*signal\s*\}\)/u);
     // Dynamic import may be multi-line (`import(\n  "./…")`); match the call shape.
-    expect(mountSnippet).toMatch(
-      /import\s*\(\s*["']\.\/studio-auto-color-hints-worker-client["']\s*\)/u,
+    expect(runner).toMatch(
+      /import\s*\(\s*["']\.\.\/studio-auto-color-hints-worker-client["']\s*\)/u,
     );
-    expect(mountSnippet).toContain("runStudioAutoColorHintsWorker");
+    expect(runner).toContain("signal?: AbortSignal");
+    expect(mountSnippet).toContain("onWorkflowActiveChange={model.onAutoColorWorkflowActiveChange}");
+    expect(mountSnippet).toContain("{...autoColorLayerPair}");
+    expect(inspector).toContain("useStudioAutoColorLayerPairHost(model)");
     // Reserved linked-pass locators are resolved through the shared verified raster presentation
     // before on-demand pixel decode (never passed to the panel as a raw private scheme).
     expect(mountSnippet).toMatch(/\bimageSrc=\{selectedReadableImageSource\}/u);

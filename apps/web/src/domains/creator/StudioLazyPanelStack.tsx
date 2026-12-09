@@ -119,7 +119,7 @@ interface StudioLazyContinuityScene {
   beat: StudioStoryBeat;
 }
 
-interface StudioLazyScenarioResult {
+interface StudioLazyScenarioResult { comicContext?: import("./ai/studio-comic-session-context").StudioComicEditorContext;
   items: ScenarioPreviewItem[];
   nextCanvasH: number;
   characterDescription: string;

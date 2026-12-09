@@ -509,20 +509,26 @@ export function createDivisionAndAiMcpTools({ state, persistState, apiUrl, remot
         const preview = dryRun === true || args.dryRun === true;
         const recommendations = reviewLocalManuscript(mode, safeInput ?? rawInput, state.canvas, safeInput !== null);
         const finish = (remote) => {
-          const completed = remote.status === "completed";
+          const resultReceived = remote.result !== undefined;
+          const execution = remote.execution ?? { kind: "local_coach", aiExecuted: false };
           const run = {
             id: preview ? null : `ai-run-${state.ai.runs.length + 1}`,
             mode, labelKo: descriptor.labelKo,
-            provider: completed ? remote.provider : "local-zero-cost-fallback",
+            provider: resultReceived ? remote.provider : "local-zero-cost-fallback",
+            providerTier: resultReceived ? remote.providerTier : "local-fallback",
+            model: resultReceived ? remote.model : "toonstudio-deterministic-coach-v2",
+            execution,
             costGuaranteedZeroUsd: 0, paidBillingBlocked: true,
-            summaryKo: completed
-              ? `'${title}'의 ${descriptor.labelKo} 결과를 받았습니다.`
-              : `'${title}'의 원고를 바탕으로 ${descriptor.labelKo} 작업을 준비했습니다.`,
+            summaryKo: execution.aiExecuted
+              ? `'${title}'의 ${descriptor.labelKo} AI 생성 결과를 받았습니다.`
+              : resultReceived
+                ? `'${title}'의 ${descriptor.labelKo} 검토 결과입니다. 모델 실행은 확인되지 않았습니다.`
+                : `'${title}'의 원고를 바탕으로 ${descriptor.labelKo} 작업을 준비했습니다.`,
             inputPreview: safeInput?.slice(0, 120) ?? "",
             recommendations,
             remoteStatus: remote.status,
             ...(remote.httpStatus ? { remoteHttpStatus: remote.httpStatus } : {}),
-            ...(completed ? { result: remote.result } : {}),
+            ...(resultReceived ? { result: remote.result } : {}),
             createdAt: new Date().toISOString(),
           };
           if (!preview) {

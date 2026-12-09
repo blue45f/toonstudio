@@ -6,7 +6,7 @@ import { buildStoryDurablePlan } from "./story-durable-image-plan";
 import { applyStoryDurableResults } from "./story-durable-image-results";
 import { createStoryDurableStorage, type StoryDurableReceipt, type StoryDurableStorage } from "./story-durable-image-storage";
 import { PersonalInferenceError, type PersonalInferenceJob } from "../../ai/personal-inference-client";
-import type { StoryCutImage } from "./plotr-types";
+import type { PlotrDocumentState, StoryCutImage } from "./plotr-types";
 
 const disk = vi.hoisted(() => ({ data: new Map<string, string>(), fail: false }));
 vi.mock("../studio-planning-document-store", () => ({ withPlanningDocument: async (_namespace: string, key: string, update: (store: { get: (name: string) => Promise<string | null>; set: (name: string, raw: string) => Promise<void> }, raw: string | null) => unknown) => update({ get: async (name) => disk.data.get(name) ?? null, set: async (name, raw) => { if (disk.fail) throw new Error("disk full"); disk.data.set(name, raw); } }, disk.data.get(key) ?? null) }));
@@ -19,9 +19,9 @@ function fixture(storage: StoryDurableStorage = createStoryDurableStorage(SCOPE,
   const client: typeof storyDurableClient = { ...storyDurableClient,
     capabilities: vi.fn(async () => ({ enabled: true, engines: { "storyboard-images": { configured: true, model: "test adapter", validation: "fixture only" } } })),
     upload: vi.fn(async () => "c".repeat(32)), submit: vi.fn(async () => job()), lookup: vi.fn(async () => job()), cancel: vi.fn(async () => job("cancelled")),
-    results: vi.fn(async (receipt: StoryDurableReceipt) => ({ images: new Map<string, StoryCutImage>(receipt.targets.map((target) => [target.id, { ...image, provider: "personal-runtime", inputFingerprint: receipt.inputKey }])), files: {} })),
+    results: vi.fn<typeof storyDurableClient.results>(async (receipt) => ({ images: new Map<string, StoryCutImage>(receipt.targets.map((target) => [target.id, { ...image, provider: "personal-runtime", inputFingerprint: receipt.inputKey }])), files: {} })),
   };
-  const apply = vi.fn((next) => { current = next; });
+  const apply = vi.fn<(next: PlotrDocumentState, guard?: () => boolean) => boolean | void | Promise<boolean | void>>((next) => { current = next; });
   const create = () => createStoryDurableImageManager({ scope: SCOPE, projectId: "p", storage, current: () => ownerMatches, read: () => current, apply, client });
   return { client, apply, storage, create, manager: create(), read: () => current, edit: () => { current = { ...current, title: "새로운 편집" }; }, ownerChanged: () => { ownerMatches = false; } };
 }
@@ -131,5 +131,65 @@ describe("서버 이미지 생성 요청과 재접속 복구", () => {
     const entries: StoryDurableReceipt[] = JSON.parse(raw); entries[0].scope = "d".repeat(64); const damaged = JSON.stringify(entries); disk.data.set(key, damaged);
     await expect(f.storage.read()).rejects.toThrow();
     await expect(f.storage.write(entries[0])).rejects.toThrow(); expect(disk.data.get(key)).toBe(damaged);
+  });
+});
+
+function delayedStoryApply<Value>() {
+  let resolve: (value: Value) => void = () => { throw new Error("반영 Promise가 준비되지 않았어요."); };
+  const promise = new Promise<Value>((accept) => { resolve = accept; }); return { promise, resolve };
+}
+async function completedStoryReceipt(value: ReturnType<typeof fixture>): Promise<StoryDurableReceipt> {
+  await value.manager.submit(); const pending = (await value.storage.read())[0]; if (!pending) throw new Error("접수 기록 fixture가 필요해요.");
+  vi.mocked(value.client.lookup).mockResolvedValueOnce(job("succeeded")); await value.manager.refresh(pending.id);
+  const complete = (await value.storage.read()).find((entry) => entry.id === pending.id); if (!complete) throw new Error("완료 기록 fixture가 필요해요."); return complete;
+}
+
+describe("서버 이미지 반영의 비동기 원본 보관 경계", () => {
+  it.each(["false", "throw"])("archive의 async %s는 현재 원본과 완료 결과를 보존하고 applied:false를 유지한다", async (failure) => {
+    const f = fixture(); const receipt = await completedStoryReceipt(f); const original = f.read();
+    const gate = delayedStoryApply<boolean>();
+    f.apply.mockImplementationOnce(async (_next, guard) => {
+      await gate.promise; expect(guard?.()).toBe(true);
+      if (failure === "throw") throw new Error("archive quota fixture"); return false;
+    });
+    const pending = f.manager.apply(receipt.id);
+    await vi.waitFor(() => expect(f.apply).toHaveBeenCalledOnce());
+    expect(f.manager.getSnapshot().busy).toBe(true); expect((await f.storage.read())[0]?.applied).toBe(false);
+    expect(f.read()).toBe(original); expect(f.manager.getSnapshot().message).not.toContain("반영했어요");
+    gate.resolve(false); expect(await pending).toBeNull();
+    expect(f.read()).toBe(original); expect((await f.storage.read())[0]).toEqual(receipt);
+    expect((await f.storage.read())[0]?.job?.state).toBe("succeeded"); expect(f.manager.getSnapshot().busy).toBe(false);
+    expect(f.manager.getSnapshot().error).toContain(failure === "throw" ? "archive quota fixture" : "보관하지 못해");
+  });
+
+  it("Promise<void> 반영도 완료까지 기다린 뒤에만 원고와 applied 영수증을 갱신한다", async () => {
+    const f = fixture(); const receipt = await completedStoryReceipt(f); const original = f.read();
+    const applyNow = f.apply.getMockImplementation(); if (!applyNow) throw new Error("원고 commit fixture가 필요해요.");
+    const gate = delayedStoryApply<void>();
+    f.apply.mockImplementationOnce(async (next, guard) => { await gate.promise; if (guard?.() === false) return false; await applyNow(next, guard); });
+    const pending = f.manager.apply(receipt.id); await vi.waitFor(() => expect(f.apply).toHaveBeenCalledOnce());
+    expect(f.read()).toBe(original); expect((await f.storage.read())[0]?.applied).toBe(false); expect(f.manager.getSnapshot().busy).toBe(true);
+    gate.resolve(undefined); await pending;
+    expect(f.read().cuts.every((cut) => cut.generatedImage)).toBe(true); expect((await f.storage.read())[0]?.applied).toBe(true);
+    expect(f.manager.getSnapshot().busy).toBe(false); expect(f.manager.getSnapshot().error).toBeNull(); expect(f.manager.getSnapshot().message).toContain("반영했어요");
+  });
+
+  it.each(["stop-transfer", "dispose-activate", "owner"])("archive await 중 %s 뒤 guard는 false이며 원고·applied 기록을 바꾸지 않는다", async (change) => {
+    const f = fixture(); const receipt = await completedStoryReceipt(f); const original = f.read();
+    const applyNow = f.apply.getMockImplementation(); if (!applyNow) throw new Error("원고 commit fixture가 필요해요.");
+    const gate = delayedStoryApply<void>(); const decisions: boolean[] = [];
+    f.apply.mockImplementationOnce(async (next, guard) => {
+      await gate.promise; const allowed = guard?.() !== false; decisions.push(allowed);
+      if (!allowed) return false; await applyNow(next, guard); return true;
+    });
+    const pending = f.manager.apply(receipt.id); await vi.waitFor(() => expect(f.apply).toHaveBeenCalledOnce());
+    const guard = f.apply.mock.calls[0]?.[1]; expect(guard).toBeTypeOf("function"); expect(guard?.()).toBe(true);
+    if (change === "stop-transfer") f.manager.stopTransfer();
+    else if (change === "dispose-activate") { f.manager.dispose(); f.manager.activate(); }
+    else f.ownerChanged();
+    expect(guard?.()).toBe(false); gate.resolve(undefined); expect(await pending).toBeNull();
+    expect(decisions).toEqual([false]); expect(f.read()).toBe(original); expect((await f.storage.read())[0]).toEqual(receipt);
+    expect(f.manager.getSnapshot().error).toBeNull();
+    if (change !== "owner") expect(f.manager.getSnapshot().busy).toBe(false);
   });
 });

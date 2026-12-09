@@ -62,6 +62,7 @@ import {
   validateCommunityCafeUpdateInput,
 } from "./community-governance";
 import { getReviewsData } from "../../server/reviews";
+import { listAllCommunityPostReplyIds } from "./community-member-access";
 import {
   MEMBERSHIP_REWARD_SERVICE,
   type MembershipRewardService,
@@ -206,18 +207,6 @@ export class CommunityService {
     }
   }
 
-  private replyIds(replies: FanCafeReply[]): string[] {
-    const result: string[] = [];
-    const visit = (items: FanCafeReply[]) => {
-      for (const reply of items) {
-        result.push(reply.id);
-        if (reply.children?.length) visit(reply.children);
-      }
-    };
-    visit(replies);
-    return result;
-  }
-
   async boards(
     scopeValue: string | null,
     query: string | null,
@@ -234,6 +223,7 @@ export class CommunityService {
         String(query ?? "").trim(),
         sort,
         safeLimit,
+        viewerId,
       );
       const visibleBoards = await filterAccessibleCafeBoards(boards, viewerId);
       return {
@@ -282,6 +272,7 @@ export class CommunityService {
         cursor,
         safeLimit,
         mineUserId,
+        query.viewerId ?? null,
       );
       return {
         ...result,
@@ -359,7 +350,7 @@ export class CommunityService {
   async deletePost(postId: string, userId: string) {
     return withDatabaseCapability("community.posts.write", async () => {
       if (!postId) throw new BadRequestException("postId 필요");
-      const replyIds = this.replyIds(await listFanPostReplies(postId));
+      const replyIds = await listAllCommunityPostReplyIds(postId);
       const result = await governed(
         () => deleteGovernedCommunityPost(postId, userId),
         "community.posts.write",
@@ -414,7 +405,7 @@ export class CommunityService {
         () => assertCafePostAccess(postId, viewerId),
         "community.posts.read",
       );
-      return listFanPostReplies(postId);
+      return listFanPostReplies(postId, viewerId);
     });
   }
 
@@ -593,10 +584,10 @@ export class CommunityService {
     });
   }
 
-  async listReviewReplies(reviewId: string): Promise<ReviewReply[]> {
+  async listReviewReplies(reviewId: string, viewerId: string | null = null): Promise<ReviewReply[]> {
     return withDatabaseCapability("community.reviews.read", async () => {
       if (!reviewId) throw new BadRequestException("reviewId 필요");
-      return listReviewReplies(reviewId);
+      return listReviewReplies(reviewId, viewerId);
     });
   }
 
@@ -627,12 +618,13 @@ export class CommunityService {
    * 리뷰 피드 페이지네이션 입력 검증 — controller 경계에서 넘어온
    * 문자열 쿼리를 안전한 숫자로 변환한다. 비정상 값은 무시(undefined).
    */
-  async getReviewsData(query: ReviewPayload) {    return withDatabaseCapability("community.reviews.read", () =>
+  async getReviewsData(query: ReviewPayload, viewerId: string | null = null) {    return withDatabaseCapability("community.reviews.read", () =>
       getReviewsData({
         sort: query.sort ?? undefined,
         spoiler: query.spoiler ?? undefined,
         rating: query.rating ?? undefined,
         userId: query.userId ?? undefined,
+        viewerId,
         limit: parseReviewsLimit(query.limit),
         offset: parseReviewsOffset(query.offset),
       }),

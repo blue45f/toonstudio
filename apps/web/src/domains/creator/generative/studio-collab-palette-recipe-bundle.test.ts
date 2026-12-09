@@ -1,3 +1,4 @@
+import "./__tests__/layered-stage-storage-fixture";
 import { describe, expect, it } from "vitest";
 
 import { readStudioCssPalette } from "../color/studio-css-palette";
@@ -6,6 +7,7 @@ import {
   exportCssVariablePalette,
   importCssVariablePalette,
 } from "../studio-palette-interchange";
+import { loadDocumentLayerRecipes } from "./layered-stage-comfy-recipe-store";
 import {
   importStudioCollabPaletteRecipeBundleJson,
   serializeStudioCollabPaletteRecipeBundleJson,
@@ -45,7 +47,7 @@ describe("05 단일 클래스 CSS 팔레트 왕복 + 서명된 레시피·상업
     expect(legacyVarCss.data).toContain(":root {");
   });
 
-  it("단일 클래스 CSS 팔레트 + ComfyUI 생성 레시피 + 상업 권리 원장을 서명 번들로 내보내고 위변조를 차단한다", () => {
+  it("단일 클래스 CSS 팔레트 + ComfyUI 생성 레시피 + 상업 권리 원장을 서명 번들로 내보내고 위변조를 차단한다", async () => {
     const serialized = serializeStudioCollabPaletteRecipeBundleJson({
       documentId: "doc-ep1-collab",
       documentTitle: "옥상 추격전 1화 작화본",
@@ -92,8 +94,12 @@ describe("05 단일 클래스 CSS 팔레트 왕복 + 서명된 레시피·상업
     expect(serialized.exportedRecipeCount).toBe(1);
     expect(serialized.rightsBlockedLayerIds).toEqual(["layer-prop-2"]);
 
-    const restored = importStudioCollabPaletteRecipeBundleJson(
+    const restored = await importStudioCollabPaletteRecipeBundleJson(
       serialized.jsonText,
+      {
+        actorId: "collab-artist-b",
+        persistToDocumentId: "doc-ep1-restored",
+      },
     );
     expect(restored.palette.name).toBe("옥상 야간 채색 팔레트");
     expect(restored.palette.colors).toEqual([
@@ -103,15 +109,18 @@ describe("05 단일 클래스 CSS 팔레트 왕복 + 서명된 레시피·상업
     expect(restored.layerRecipes["layer-bg-1"]?.seed).toBe(987654321);
     expect(restored.rightsBlockedLayerIds).toEqual(["layer-prop-2"]);
 
-    expect(restored.layerRecipes["layer-bg-1"]?.imageContentHash).toBe("0123456789abcdef");
+    const persisted = await loadDocumentLayerRecipes(
+      "collab-artist-b",
+      "doc-ep1-restored",
+    );
+    expect(persisted["layer-bg-1"]?.imageContentHash).toBe("0123456789abcdef");
 
     // 시드나 상업 권리 플래그가 변조되면 integrity-mismatch 에러로 즉시 거부
     const tamperedJson = serialized.jsonText.replace(
       '"commercialUseAllowed": false',
       '"commercialUseAllowed": true',
     );
-    expect(() =>
-      importStudioCollabPaletteRecipeBundleJson(tamperedJson),
-    ).toThrowError(StudioCollabBundleImportError);
+    await expect(importStudioCollabPaletteRecipeBundleJson(tamperedJson))
+      .rejects.toThrowError(StudioCollabBundleImportError);
   });
 });

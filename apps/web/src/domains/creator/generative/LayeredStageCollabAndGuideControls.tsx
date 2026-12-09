@@ -1,8 +1,9 @@
 import { Compass, Download, FileCode2, FileUp, ShieldCheck } from "lucide-react";
-import { useRef, useState, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { captureLayeredStageStorageGuard } from "./layered-stage-storage-authority";
 
 import type { BalloonSafeZoneMaskLayout } from "../ai/studio-comfy-balloon-safezone-mask";
 import { stage2dPerspectiveComfyGuide } from "../ai/studio-comfy-perspective-guide-bridge";
@@ -180,6 +181,11 @@ export function LayeredStageCollabAndGuideControls(
   props: LayeredStageCollabAndGuideControlsProps,
 ): JSX.Element {
   const bt = useBilingual("LayeredStageCollabAndGuideControls");
+  const current = useRef(props);
+  current.current = props;
+  const mounted = useRef(true);
+  const importBusy = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const bundleInputRef = useRef<HTMLInputElement | null>(null);
   const [presetId, setPresetId] = useState<PerspectiveGuidePresetOptionId>(
     "two-point-curvilinear",
@@ -256,9 +262,23 @@ export function LayeredStageCollabAndGuideControls(
   };
 
   const handleImportCollabBundle = async (file: File): Promise<void> => {
+    if (importBusy.current || props.locked || props.hydrating) return;
+    importBusy.current = true;
+    const issued = props;
+    const guard = captureLayeredStageStorageGuard(() => {
+      if (!mounted.current || current.current.actorId !== issued.actorId || current.current.doc !== issued.doc) {
+        throw new Error(bt("현재 계정이나 원고가 바뀌어 협업 번들 가져오기를 중단했어요.", "The account or document changed. Collab import was stopped."));
+      }
+    });
     try {
       const rawJson = await file.text();
-      const restored = importStudioCollabPaletteRecipeBundleJson(rawJson);
+      guard.assertCurrent();
+      const restored = await importStudioCollabPaletteRecipeBundleJson(rawJson, {
+        actorId: props.actorId,
+        persistToDocumentId: props.doc.documentId,
+        assertCurrent: guard.assertCurrent,
+      });
+      guard.assertCurrent();
       const mergedRecipes: LayerComfyRecipeMap = {
         ...props.layerRecipes,
         ...restored.layerRecipes,
@@ -280,6 +300,7 @@ export function LayeredStageCollabAndGuideControls(
         ),
       );
     } catch (cause) {
+      if (!mounted.current) return;
       if (cause instanceof StudioCollabBundleImportError) {
         props.onError(describeCollabBundleErrorKo(cause.code));
         return;
@@ -289,6 +310,8 @@ export function LayeredStageCollabAndGuideControls(
           ? cause.message
           : bt("협업 번들을 복원하지 못했어요.", "Could not restore collab bundle."),
       );
+    } finally {
+      importBusy.current = false;
     }
   };
 

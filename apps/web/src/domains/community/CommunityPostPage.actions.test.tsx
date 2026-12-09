@@ -31,8 +31,8 @@ const postFixture = {
   replies: [],
 };
 
-vi.mock("@/platform/use-api-resource", () => ({
-  useApiResource: () => ({
+vi.mock("./use-community-resource", () => ({
+  useCommunityResource: () => ({
     data: postFixture,
     loading: false,
     error: null,

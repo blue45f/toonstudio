@@ -25,6 +25,12 @@ afterEach(() => {
  * 고정한다.
  */
 describe("studio route registry alias contract", () => {
+  it("집필 도구는 편집기 와일드카드보다 구체적인 지연 로딩 경로에 연결된다", () => {
+    expect(matchRoutes(appRoutes, "/studio/story-tools")?.at(-1)?.route.id).toBe("creator-story-tools");
+    expect(matchRoutes(appRoutes, "/studio/story-tools/?from=ai-lab")?.at(-1)?.route.id).toBe("creator-story-tools");
+    expect(matchRoutes(appRoutes, "/studio/compose/new")?.at(-1)?.route.id).toBe("creator-studio");
+  });
+
   it("resolves every declared registry alias to a real route, never the global 404", () => {
     const unresolved: string[] = [];
     for (const registration of STUDIO_ROUTE_REGISTRY) {

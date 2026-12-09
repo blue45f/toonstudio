@@ -31,8 +31,8 @@ const QUALITY_GATES: ArchitectureGuideSection = {
       "Higher gates are lighter checks that catch problems sooner. Hooks can be skipped on a machine, so CI is the last assurance, and only the manual release gate is opened by a person.",
     ),
     alt: t(
-      "첫째 문은 내 컴퓨터의 커밋과 푸시 훅으로 하네스와 잠금 파일과 lint와 비밀값을 봅니다. 둘째는 PR의 CI core로 일곱 개 잡이 모두 실제로 성공해야 합니다. 셋째는 import와 파일 수와 경고 수를 기록된 상한에 묶는 구조 래칫이고, 넷째는 접근성 스모크와 시험의 정직성 검사, 다섯째는 비밀값과 취약점과 코드 분석입니다. 여섯째는 빌드와 배포 스크립트 안에서 프리캐시 예산과 CSP와 헤더 규칙을 보는 검사이고, 마지막 일곱째는 사람이 여는 수동 배포 관문입니다.",
-      "The first gate is the commit and push hooks on my machine, which look at the harness, the lockfile, lint and secrets. The second is CI core on a PR, where all seven jobs must truly succeed. The third is the structure ratchets that tie imports, file counts and warning counts to recorded ceilings, the fourth is the accessibility smoke test and the honesty checks on tests, and the fifth is secrets, vulnerabilities and code analysis. The sixth is the checks inside the build and deploy scripts on the precache budget, CSP and header rules, and the seventh is the manual release gate that a person opens.",
+      "첫째 문은 내 컴퓨터의 커밋과 푸시 훅으로 하네스와 잠금 파일과 lint와 비밀값을 봅니다. 둘째는 PR의 CI core로 아홉 개 잡이 모두 실제로 성공해야 합니다. 셋째는 import와 파일 수와 경고 수를 기록된 상한에 묶는 구조 래칫이고, 넷째는 접근성 스모크와 시험의 정직성 검사, 다섯째는 비밀값과 취약점과 코드 분석입니다. 여섯째는 빌드와 배포 스크립트 안에서 프리캐시 예산과 CSP와 헤더 규칙을 보는 검사이고, 마지막 일곱째는 사람이 여는 수동 배포 관문입니다.",
+      "The first gate is the commit and push hooks on my machine, which look at the harness, the lockfile, lint and secrets. The second is CI core on a PR, where all nine jobs must truly succeed. The third is the structure ratchets that tie imports, file counts and warning counts to recorded ceilings, the fourth is the accessibility smoke test and the honesty checks on tests, and the fifth is secrets, vulnerabilities and code analysis. The sixth is the checks inside the build and deploy scripts on the precache budget, CSP and header rules, and the seventh is the manual release gate that a person opens.",
     ),
     layers: [
       {
@@ -44,8 +44,8 @@ const QUALITY_GATES: ArchitectureGuideSection = {
       },
       {
         id: "ci",
-        label: t("② PR · CI core 7개 잡", "2 PR: the 7 jobs of CI core"),
-        sub: t("lint·타입·회귀 5샤드·성능·접근성·빌드·DB(스튜디오 검수), 모두 실제 성공", "lint, types, 5 regression shards, perf, a11y, build, DB (studio review): all truly pass"),
+        label: t("② PR · CI core 9개 잡", "2 PR: the 9 jobs of CI core"),
+        sub: t("lint·타입·회귀 5샤드·성능·접근성·빌드·DB·Vello·제작 보조 UI, 모두 실제 성공", "lint, types, 5 regression shards, perf, a11y, build, DB, Vello, assisted UI: all truly pass"),
         tone: "external",
         chips: ["GitHub Actions", "Vitest", "Playwright"],
       },
@@ -93,8 +93,8 @@ const QUALITY_GATES: ArchitectureGuideSection = {
       "A commit checks the harness, lockfile, lint, secrets and Korean subject; a push checks boundaries, types and lint of changed files.",
     ),
     t(
-      "PR에서는 CI core의 7개 잡(lint, 타입, 회귀, 성능, 접근성, 빌드, DB)이 모두 실제로 성공해야 합니다.",
-      "On a PR, all 7 jobs of CI core (lint, types, regression, performance, accessibility, build, DB) must truly succeed.",
+      "PR에서는 CI core의 9개 잡(lint, 타입, 회귀, 성능, 접근성, 빌드, DB, Vello, 제작 보조 UI)이 모두 실제로 성공해야 합니다.",
+      "On a PR, all 9 jobs of CI core (lint, types, regression, performance, accessibility, build, DB, Vello, 제작 보조 UI) must truly succeed.",
     ),
     t(
       "구조 래칫이 나쁜 import·파일 수·경고 수·번들 크기·소스 파일 크기를 기록된 값에 묶습니다.",
@@ -119,8 +119,8 @@ const QUALITY_GATES: ArchitectureGuideSection = {
       "A ratchet is a gear that turns only one way. Bad import counts, files per folder, the lint warning count, the size of source files (new files up to 800 lines) and the Studio bundle size (within 2% of the last accepted measurement) are nailed to today's values so things cannot get worse. File size is checked first by the typecheck job of core, before dependencies are installed, and the push hook's validate:architecture and the full test run (a diagnostic) check the same baseline again. For accessibility, every PR opens key-screen scenarios and checks them with axe, failing only on serious and critical violations, while the exhaustive whole-site audit is manual. For security, the secret scan sits in core and the vulnerability audit (pnpm audit) runs nightly and manually (and in the push hook when dependencies change), and the build fails if the service-worker precache passes its budget.",
     ),
     t(
-      "0건이 아니라 동결이라 위반이 남아 있고, 상한은 PR로 올릴 수 있어 마지막 방어선은 사람의 리뷰입니다. 병합 조건에 들어 있는 것은 core의 7개 잡뿐입니다. CodeQL은 PR과 main push에서도 돌지만 core에는 속하지 않고, 취약점 감사는 야간·수동으로, 전수 접근성 감사는 수동으로만 돕니다. GitHub 브랜치 보호 설정은 저장소 파일로 확인할 수 없어, core가 머지 조건이라는 DEPLOY.md 서술을 근거로 합니다.",
-      "These are freezes, not zeros, so violations remain, and since a PR can raise a ceiling the last line of defense is human review. Only the 7 jobs of core are in the merge condition. CodeQL also runs on PRs and main pushes but is not part of core; the vulnerability audit runs only nightly or by hand, and the exhaustive accessibility audit only by hand. GitHub branch-protection settings cannot be confirmed from the repository, so this rests on DEPLOY.md saying core is a merge condition.",
+      "0건이 아니라 동결이라 위반이 남아 있고, 상한은 PR로 올릴 수 있어 마지막 방어선은 사람의 리뷰입니다. 병합 조건에 들어 있는 것은 core의 9개 잡뿐입니다. CodeQL은 PR과 main push에서도 돌지만 core에는 속하지 않고, 취약점 감사는 야간·수동으로, 전수 접근성 감사는 수동으로만 돕니다. GitHub 브랜치 보호 설정은 저장소 파일로 확인할 수 없어, core가 머지 조건이라는 DEPLOY.md 서술을 근거로 합니다.",
+      "These are freezes, not zeros, so violations remain, and since a PR can raise a ceiling the last line of defense is human review. Only the 9 jobs of core are in the merge condition. CodeQL also runs on PRs and main pushes but is not part of core; the vulnerability audit runs only nightly or by hand, and the exhaustive accessibility audit only by hand. GitHub branch-protection settings cannot be confirmed from the repository, so this rests on DEPLOY.md saying core is a merge condition.",
     ),
   ],
   inService: [
@@ -135,8 +135,8 @@ const QUALITY_GATES: ArchitectureGuideSection = {
     {
       what: t("CI core (병합 조건)", "CI core (the merge condition)"),
       role: t(
-        "7개 잡이 모두 실제 성공이어야 core가 통과하고, 회귀 시험은 5개 샤드로 나눠 돕니다.",
-        "Core passes only when all 7 jobs truly succeed, and regression tests are split into 5 shards.",
+        "9개 잡이 모두 실제 성공이어야 core가 통과하고, 회귀 시험은 5개 샤드로 나눠 돕니다.",
+        "Core passes only when all 9 jobs truly succeed, and regression tests are split into 5 shards.",
       ),
       paths: [".github/workflows/ci.yml", "scripts/ci-core-regression-shards-impl.mjs", "docs/operations/ci-merge-reliability.md"],
     },
@@ -192,7 +192,7 @@ const QUALITY_GATES: ArchitectureGuideSection = {
       ),
     },
     {
-      choice: t("병합 조건은 7개 잡, 느린 전수 검사는 따로", "Seven jobs gate merging; slow exhaustive audits run apart"),
+      choice: t("병합 조건은 9개 잡, 느린 전수 검사는 따로", "Nine jobs gate merging; slow exhaustive audits run apart"),
       because: t(
         "전수 접근성 감사와 야간 진단을 매 PR에 얹으면 대기열이 길어져 병합이 지연됩니다.",
         "Putting the exhaustive accessibility audit and the nightly diagnostics on every PR would lengthen the queue and delay merges.",
@@ -219,7 +219,7 @@ const QUALITY_GATES: ArchitectureGuideSection = {
     "Saying every PR passes the vulnerability audit and the exhaustive accessibility check is wrong. pnpm audit is not in core and runs nightly and manually (and in the push hook when dependencies change), and the exhaustive accessibility audit is manual.",
   ),
   facts: [
-    { value: "7", label: t("CI core가 요구하는 필수 잡 수", "Required jobs behind CI core"), source: ".github/workflows/ci.yml" },
+    { value: "9", label: t("CI core가 요구하는 필수 잡 수", "Required jobs behind CI core"), source: ".github/workflows/ci.yml" },
     {
       value: "17",
       label: t("import 경계 래칫 규칙 수", "Import-boundary ratchet rules"),
@@ -290,7 +290,7 @@ const AI_ASSISTED_DEV: ArchitectureGuideSection = {
       { id: "rules", label: t("AGENTS.md", "AGENTS.md"), sub: t("루트 1 + 영역별 8", "1 root + 8 area files"), tone: "good", shape: "cylinder", at: [1, 1] },
       { id: "work", label: t("변경 제안", "Proposed change"), sub: t("근거 경로 먼저 · 작게", "evidence first, small"), tone: "ai", at: [2, 1] },
       { id: "local", label: t("내 쪽 검증", "Checks on my side"), sub: t("harness:verify · 훅", "harness:verify, hooks"), tone: "local", at: [3, 1] },
-      { id: "ci", label: t("CI core", "CI core"), sub: t("필수 7개 실제 성공", "7 required, truly passed"), tone: "external", at: [4, 1] },
+      { id: "ci", label: t("CI core", "CI core"), sub: t("필수 9개 실제 성공", "9 required, truly passed"), tone: "external", at: [4, 1] },
       { id: "human", label: t("사람의 리뷰", "Human review"), sub: t("강제 여부는 미확인", "enforcement unconfirmed"), tone: "warn", at: [5, 1] },
       { id: "release", label: t("수동 배포", "Manual release"), sub: t("별도 명시적 승인", "separate explicit approval"), tone: "warn", at: [5, 2] },
     ],
@@ -319,8 +319,8 @@ const AI_ASSISTED_DEV: ArchitectureGuideSection = {
       "The author runs harness:verify for lint, secrets, boundaries and types in the changed scope, and the commit and push hooks block again.",
     ),
     t(
-      "PR에서는 사람이 쓴 변경과 똑같이 CI core의 필수 7개 잡이 실제로 성공해야 합니다.",
-      "On a PR, the 7 required CI core jobs must truly succeed, exactly as for a change written by a person.",
+      "PR에서는 사람이 쓴 변경과 똑같이 CI core의 필수 9개 잡이 실제로 성공해야 합니다.",
+      "On a PR, the 9 required CI core jobs must truly succeed, exactly as for a change written by a person.",
     ),
     t(
       "병합 전 사람의 리뷰는 강제 여부를 확인하지 못했고, 운영 배포는 별개로 사용자의 명시적 승인이 필요합니다.",
@@ -440,7 +440,7 @@ const AI_ASSISTED_DEV: ArchitectureGuideSection = {
       label: t("AGENTS.md를 가리키는 도구 어댑터 수", "Tool adapters that point to AGENTS.md"),
       source: "scripts/agent-harness.mjs",
     },
-    { value: "7", label: t("CI core가 요구하는 필수 잡 수", "Required jobs behind CI core"), source: ".github/workflows/ci.yml" },
+    { value: "9", label: t("CI core가 요구하는 필수 잡 수", "Required jobs behind CI core"), source: ".github/workflows/ci.yml" },
   ],
   status: "live",
   atlasIds: ["agents-md-single-policy", "agent-harness-verify-gates", "openwiki-fact-precedence", "opencode-loop-commands"],

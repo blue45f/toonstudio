@@ -39,6 +39,7 @@ import { dbPool } from "../../platform/database";
 import { isAdminUser } from "../../server/app-config";
 import { logAuditAction } from "../admin/admin-types";
 import { GROWTH_MILESTONES } from "./growth-milestones";
+import { assertStudioCreditReservationLimit, reserveStudioCreditsWithLimit, type StudioCreditReservationInput } from "./studio-credit-reservation-limit";
 
 const RESERVATION_TTL_MS = 10 * 60 * 1000;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -393,35 +394,19 @@ export class MembershipWalletService {
     };
   }
 
-  async reserveStudioCredits(input: {
-    userId: string;
-    feature: CreditFeatureKey;
-    units?: number;
-    idempotencyKey: string;
-    metadata?: Record<string, unknown>;
-  }) {
-    await this.ensureBetaFounderPromotion(input.userId);
-    await this.releaseExpiredReservations(input.userId);
-    await this.expireAvailableLots(input.userId);
-    const planId = await this.resolveMembershipPlan(input.userId);
-    const plan = await this.effectivePlanPolicy(
-      planId,
-      await this.loadPolicyOverrides(),
-    );
-    await this.ensureMonthlyMembershipCredits(
-      input.userId,
-      planId,
-      Number(plan.entitlements["credit.monthlyIncluded"]),
-    );
-    const estimate = await this.estimateCredits(input.feature, input.units ?? 1);
-    return this.reserveAsset({
-      userId: input.userId,
-      asset: "studio_credit",
-      amount: estimate.credits,
-      featureKey: input.feature,
-      idempotencyKey: input.idempotencyKey,
-      dailyLimit: Number(plan.entitlements["credit.dailyLimit"]),
-      metadata: input.metadata ?? {},
+  async reserveStudioCredits(input: StudioCreditReservationInput) {
+    return reserveStudioCreditsWithLimit(input, {
+      prepare: async () => {
+        await this.ensureBetaFounderPromotion(input.userId);
+        await this.releaseExpiredReservations(input.userId);
+        await this.expireAvailableLots(input.userId);
+        const planId = await this.resolveMembershipPlan(input.userId);
+        const plan = await this.effectivePlanPolicy(planId, await this.loadPolicyOverrides());
+        await this.ensureMonthlyMembershipCredits(input.userId, planId, Number(plan.entitlements["credit.monthlyIncluded"]));
+        return Number(plan.entitlements["credit.dailyLimit"]);
+      },
+      estimate: (feature, units) => this.estimateCredits(feature, units),
+      reserve: request => this.reserveAsset(request),
     });
   }
 
@@ -749,8 +734,10 @@ export class MembershipWalletService {
     idempotencyKey: string;
     dailyLimit?: number;
     metadata?: Record<string, unknown>;
+    maxCredits?: number;
   }) {
     const amountToReserve = positiveInteger(input.amount, "예약량");
+    assertStudioCreditReservationLimit(amountToReserve, input.maxCredits);
     const idempotencyKey = boundedText(input.idempotencyKey, 200);
     if (!idempotencyKey) {
       throw new BadRequestException("예약 요청 식별자가 필요해요.");
@@ -776,6 +763,7 @@ export class MembershipWalletService {
         [input.userId, idempotencyKey],
       );
       if (existing.rows[0]) {
+        assertStudioCreditReservationLimit(asInt(existing.rows[0].requestedAmount), input.maxCredits);
         return this.projectReservation(existing.rows[0]);
       }
 

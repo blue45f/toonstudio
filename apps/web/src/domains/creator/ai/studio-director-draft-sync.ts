@@ -47,6 +47,19 @@ export class StudioDirectorDraftSync {
     return { session: this.current, storageFailed: this.storageFailed, saving: this.saving };
   }
 
+  get remoteRevision(): number | null { return this.state.remoteRevision; }
+
+  receiveBible(issued: Session, remote: Session): "saved" | "local" {
+    if (issued.id !== this.current.id || remote.id !== issued.id || remote.workId !== this.current.workId || remote.remixSourceWorkId !== this.current.remixSourceWorkId)
+      throw new Error("다른 작품의 기준 응답이에요.");
+    const unchangedBible = this.current.visualBible === issued.visualBible;
+    this.current = { ...this.current, revision: Math.max(this.current.revision, remote.revision),
+      visualBible: unchangedBible ? remote.visualBible : this.current.visualBible, approval: null };
+    this.state = { dirty: this.state.dirty || !unchangedBible, remoteRevision: remote.revision };
+    this.conflicted = false; this.persist();
+    return this.state.dirty ? "local" : "saved";
+  }
+
   persist(retryOpening = false) {
     if (this.openingFailed && !retryOpening) return Promise.resolve(false);
     const value = JSON.stringify({ ...this.current, localCheckpoint: this.state });

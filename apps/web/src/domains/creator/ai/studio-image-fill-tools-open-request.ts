@@ -1,10 +1,12 @@
+import { STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../inspector/studio-inspector-image-tool-channel";
+
 /**
  * 그림 레이어 "채우기·선화" 탭의 선화 정리·자동 채색 힌트를 여는 요청(REA 8 studio-free-image-layer-edit-request.ts·
  * REA 9 shading/studio-shading-assist-open-request.ts와 같은 모양).
  *
  * AI 도구 팝오버의 "AI 작업 바로가기"는 인스펙터 밖에 있어 탭을 직접 열 수 없다. 그래서 대기 요청을 이 모듈에 적고(60초
  * 유효) 창 이벤트를 동기로 보내, 인스펙터(useStudioInspectorAsideModel)가 판단해 detail에 적은 결과를 그 자리에서
- * 돌려받는다. 듣는 곳이 없으면(휴대 기기에서 속성 시트가 닫혀 있는 등) "unhandled"다. 두 패널은 마운트되거나 대기 요청이
+ * 돌려받는다. 듣는 곳이 없으면(휴대 기기에서 속성 시트가 닫혀 있는 등) "unhandled"다. 상시 헤더가 있으면 정본 패널·모바일 시트를 깨워 "opening"을 반환하고, 마운트 뒤 현재 대상 검사를 다시 한다. 두 패널은 마운트되거나 대기 요청이
  * 바뀌면 자기 도구의 요청만 꺼내 화면 안으로 스크롤하고 실행 단추에 초점을 준다(useStudioImageFillToolFocus).
  *
  * 판단은 순수 함수(resolveStudioImageFillToolOpenRequest)가 하고, 패널이 실제로 그려지는 조건을 따른다. 선화 정리는 팀
@@ -20,8 +22,8 @@ import type { StudioInspectorLayout } from "../studio-inspector-layout";
 // 아래 문구 키(studio.aiQueue.*)의 사전은 요청을 보내는 바로가기 청크가 등록한다. 이 모듈은 인스펙터 청크에도 실리므로
 // 사전을 직접 불러오지 않는다(이벤트가 오기 전에 이미 등록돼 있고, 없더라도 t(key, ko)가 한국어로 돌아간다).
 
-export type StudioImageFillTool = "line-cleanup" | "auto-color";
-export type StudioImageFillToolOpenOutcome = "opened" | "no-image" | "unsupported" | "unhandled";
+export type StudioImageFillTool = "line-cleanup" | "auto-color" | "reference-palette";
+export type StudioImageFillToolOpenOutcome = "opened" | "opening" | "no-image" | "unsupported" | "unhandled";
 
 export const STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT = "studio-image-fill-tool-open";
 export const STUDIO_IMAGE_FILL_TOOL_REQUEST_TTL_MS = 60_000;
@@ -33,7 +35,7 @@ export interface StudioImageFillToolOpenDetail {
   reason?: string;
 }
 
-const TOOLS: ReadonlySet<unknown> = new Set<StudioImageFillTool>(["line-cleanup", "auto-color"]);
+const TOOLS: ReadonlySet<unknown> = new Set<StudioImageFillTool>(["line-cleanup", "auto-color", "reference-palette"]);
 
 export function isStudioImageFillToolOpenDetail(value: unknown): value is StudioImageFillToolOpenDetail {
   return typeof value === "object" && value !== null && "tool" in value && TOOLS.has(value.tool);
@@ -86,7 +88,9 @@ export function requestStudioImageFillToolOpen(
   if (typeof window === "undefined") return { outcome: "unhandled" };
   const detail: StudioImageFillToolOpenDetail = { tool };
   window.dispatchEvent(new CustomEvent<StudioImageFillToolOpenDetail>(STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, { detail }));
-  const outcome = detail.outcome ?? "unhandled";
+  let outcome = detail.outcome ?? "unhandled";
+  if (outcome === "opened") wakeStudioImageToolInspector({ primary: "properties", image: tool === "reference-palette" ? "quick" : "fill" });
+  else if (outcome !== "unsupported" && wakeStudioImageToolInspector() && outcome === "unhandled") outcome = "opening";
   if (outcome === "unsupported") setPending(null);
   return detail.reason ? { outcome, reason: detail.reason } : { outcome };
 }
@@ -113,7 +117,7 @@ export interface StudioImageFillToolOpenInput {
 }
 
 export interface StudioImageFillToolOpenDecision {
-  readonly outcome: Exclude<StudioImageFillToolOpenOutcome, "unhandled">;
+  readonly outcome: Exclude<StudioImageFillToolOpenOutcome, "unhandled" | "opening">;
   readonly code?: StudioImageFillToolTargetCode;
   readonly effects: {
     readonly layout?: StudioInspectorLayout;
@@ -127,8 +131,8 @@ function targetCode(input: StudioImageFillToolOpenInput, selected: El): StudioIm
   if (isEffectivelyHidden(selected, [...input.groups])) return "hidden";
   if (input.reviewLocked) return "reviewLocked";
   if (input.collaborationLocked) return "collabLocked";
-  if (input.tool === "auto-color" && !input.readable) return "unreadable";
-  if (input.tool === "line-cleanup" && input.workAssetReason) return "teamAsset";
+  if (input.tool !== "line-cleanup" && !input.readable) return "unreadable";
+  if (input.tool !== "auto-color" && input.workAssetReason) return "teamAsset";
   return null;
 }
 
@@ -138,7 +142,7 @@ function targetCode(input: StudioImageFillToolOpenInput, selected: El): StudioIm
  */
 export function resolveStudioImageFillToolOpenRequest(input: StudioImageFillToolOpenInput): StudioImageFillToolOpenDecision {
   const { selected } = input;
-  const layout: StudioInspectorLayout = { ...input.layout, primary: "properties", image: "fill" };
+  const layout: StudioInspectorLayout = { ...input.layout, primary: "properties", image: input.tool === "reference-palette" ? "quick" : "fill" };
   const openRightPanel = input.panelOpen ? {} : { openRightPanel: true };
   if (!selected || selected.type !== "image") return { outcome: "no-image", effects: { layout, ...openRightPanel } };
   const code = targetCode(input, selected);
@@ -162,7 +166,9 @@ export function studioImageFillToolRouteNoticeKey(
   outcome: StudioImageFillToolOpenOutcome,
 ): readonly [key: string, ko: string] {
   switch (outcome) {
+    case "opening": return STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY;
     case "opened":
+      if (tool === "reference-palette") return ["studio.aiQueue.fillTool.opened.referencePalette", "선택한 그림 레이어의 참조 색상 채색을 열었어요."];
       return tool === "line-cleanup"
         ? ["studio.aiQueue.fillTool.opened.lineCleanup", "선택한 그림 레이어의 선화 정리를 열었어요."]
         : ["studio.aiQueue.fillTool.opened.autoColor", "선택한 그림 레이어의 자동 채색 힌트를 열었어요."];

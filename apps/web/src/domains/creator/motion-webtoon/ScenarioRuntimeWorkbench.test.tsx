@@ -23,6 +23,7 @@ import {
   executeLiveLlmCompletion,
   executeLiveT2vShotRender,
 } from "./scenario-runtime-endpoint-client";
+import "./__tests__/scenario-device-database";
 import { DEFAULT_SAMPLE_SCENARIO_TEXT } from "./scenario-node-sample";
 
 vi.mock("./scenario-runtime-endpoint-client", async (importOriginal) => {
@@ -91,6 +92,7 @@ describe("실제 런타임 워크벤치의 원고 적용과 요청 수명", () =
       deferred<Awaited<ReturnType<typeof executeLiveLlmCompletion>>>();
     llm.mockReturnValue(pending.promise);
     render(<ScenarioRuntimeWorkbench {...input} />);
+    await waitFor(() => expect(screen.getByTestId("runtime-exec-llm-btn").matches(":disabled")).toBe(false));
     const button = screen.getByTestId("runtime-exec-llm-btn");
     act(() => {
       fireEvent.click(button);
@@ -118,6 +120,7 @@ describe("실제 런타임 워크벤치의 원고 적용과 요청 수명", () =
       deferred<Awaited<ReturnType<typeof executeLiveLlmCompletion>>>();
     llm.mockReturnValue(pending.promise);
     const view = render(<ScenarioRuntimeWorkbench {...input} />);
+    await waitFor(() => expect(screen.getByTestId("runtime-exec-llm-btn").matches(":disabled")).toBe(false));
     fireEvent.click(screen.getByTestId("runtime-exec-llm-btn"));
     view.rerender(
       <ScenarioRuntimeWorkbench
@@ -137,6 +140,7 @@ describe("실제 런타임 워크벤치의 원고 적용과 요청 수명", () =
       deferred<Awaited<ReturnType<typeof executeLiveLlmCompletion>>>();
     llm.mockReturnValue(pending.promise);
     const view = render(<ScenarioRuntimeWorkbench key="actor-a" {...input} />);
+    await waitFor(() => expect(screen.getByTestId("runtime-exec-llm-btn").matches(":disabled")).toBe(false));
     fireEvent.click(screen.getByTestId("runtime-exec-llm-btn"));
     const signal = llm.mock.calls[0]?.[0].signal;
     view.rerender(
@@ -163,6 +167,7 @@ describe("실제 런타임 워크벤치의 원고 적용과 요청 수명", () =
         imageDataUrl: "data:image/png;base64,test",
       });
     render(<ScenarioRuntimeWorkbench {...input} />);
+    await waitFor(() => expect(screen.getByTestId("runtime-exec-llm-btn").matches(":disabled")).toBe(false));
     fireEvent.click(screen.getByTestId("runtime-exec-comfyui-btn"));
     await waitFor(() => expect(screen.getByText(/작업 job-1/u)).toBeTruthy());
     await waitFor(() => expect(screen.getByTestId("runtime-exec-comfyui-btn")).toHaveProperty("disabled", false));
@@ -179,6 +184,7 @@ describe("실제 런타임 워크벤치의 원고 적용과 요청 수명", () =
       submitted: true,
     });
     render(<ScenarioRuntimeWorkbench {...input} />);
+    await waitFor(() => expect(screen.getByTestId("runtime-exec-llm-btn").matches(":disabled")).toBe(false));
     fireEvent.click(screen.getByTestId("runtime-exec-comfyui-btn"));
     await waitFor(() =>
       expect(screen.getByRole("alert").textContent).toContain("연결 끊김")
@@ -202,6 +208,7 @@ describe("실제 런타임 워크벤치의 원고 적용과 요청 수명", () =
         imageDataUrl: "data:image/png;base64,second",
       });
     const view = render(<ScenarioRuntimeWorkbench {...input} />);
+    await waitFor(() => expect(screen.getByTestId("runtime-exec-llm-btn").matches(":disabled")).toBe(false));
     fireEvent.click(screen.getByTestId("runtime-exec-comfyui-btn"));
     const changed = {
       ...input.graph,
@@ -240,6 +247,7 @@ describe("실제 런타임 워크벤치의 원고 적용과 요청 수명", () =
       .spyOn(URL, "revokeObjectURL")
       .mockImplementation(() => undefined);
     render(<ScenarioRuntimeWorkbench {...input} />);
+    await waitFor(() => expect(screen.getByTestId("runtime-exec-llm-btn").matches(":disabled")).toBe(false));
     fireEvent.click(screen.getByTestId("runtime-exec-t2v-btn"));
     fireEvent.click(screen.getByRole("button", { name: /요청 취소/u }));
     await act(async () =>

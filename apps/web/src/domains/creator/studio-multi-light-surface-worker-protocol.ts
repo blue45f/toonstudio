@@ -1,3 +1,5 @@
+import { copyLight, copyTuple3 } from "./shading/studio-multi-light-surface-worker-light";
+import { hasOnlyKeys, isFiniteNumber, isPlainRecord } from "./shading/studio-multi-light-surface-worker-values";
 import { sha256HexPortable } from "./studio-sha256";
 
 import type {
@@ -161,24 +163,6 @@ const ERROR_CODES: readonly StudioMultiLightSurfaceErrorCode[] = Object.freeze([
   "runtime-failed",
 ]);
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false;
-  }
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
-
-function hasOnlyKeys(
-  value: Readonly<Record<string, unknown>>,
-  required: readonly string[],
-  optional: readonly string[] = [],
-): boolean {
-  const keys = Object.keys(value);
-  return required.every((key) => Object.hasOwn(value, key))
-    && keys.every((key) => required.includes(key) || optional.includes(key));
-}
-
 function isPositiveInteger(value: unknown): value is number {
   return typeof value === "number"
     && Number.isSafeInteger(value)
@@ -189,10 +173,6 @@ function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number"
     && Number.isSafeInteger(value)
     && value >= 0;
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
 }
 
 function isContentHash(value: unknown): value is `sha256:${string}` {
@@ -226,17 +206,6 @@ function resourceHash(data: Float32Array): `sha256:${string}` {
   return hashBytes(float32BytesLittleEndian(data));
 }
 
-function copyTuple3(
-  value: unknown,
-): readonly [number, number, number] | null {
-  if (
-    !Array.isArray(value)
-    || value.length !== 3
-    || !value.every(isFiniteNumber)
-  ) return null;
-  return Object.freeze([value[0], value[1], value[2]]);
-}
-
 function copyScalarMaterial(value: unknown) {
   if (
     !isPlainRecord(value)
@@ -245,107 +214,6 @@ function copyScalarMaterial(value: unknown) {
     || !isFiniteNumber(value.value)
   ) return null;
   return Object.freeze({ source: value.source, value: value.value });
-}
-
-function copyAttenuation(value: unknown) {
-  if (
-    !isPlainRecord(value)
-    || !hasOnlyKeys(value, ["kind", "range", "minimumDistance"])
-    || (
-      value.kind !== "inverse-square"
-      && value.kind !== "smooth-range"
-    )
-    || !isFiniteNumber(value.range)
-    || !isFiniteNumber(value.minimumDistance)
-  ) return null;
-  return Object.freeze({
-    kind: value.kind,
-    range: value.range,
-    minimumDistance: value.minimumDistance,
-  });
-}
-
-function copyLight(value: unknown) {
-  if (
-    !isPlainRecord(value)
-    || typeof value.id !== "string"
-    || value.id.length === 0
-    || !isFiniteNumber(value.intensity)
-  ) return null;
-  const color = copyTuple3(value.color);
-  if (!color) return null;
-  if (
-    value.kind === "directional"
-    && hasOnlyKeys(
-      value,
-      ["id", "kind", "direction", "color", "intensity"],
-    )
-  ) {
-    const direction = copyTuple3(value.direction);
-    return direction
-      ? Object.freeze({
-          id: value.id,
-          kind: "directional" as const,
-          direction,
-          color,
-          intensity: value.intensity,
-        })
-      : null;
-  }
-  if (
-    value.kind === "point"
-    && hasOnlyKeys(
-      value,
-      ["id", "kind", "position", "color", "intensity", "attenuation"],
-    )
-  ) {
-    const position = copyTuple3(value.position);
-    const attenuation = copyAttenuation(value.attenuation);
-    return position && attenuation
-      ? Object.freeze({
-          id: value.id,
-          kind: "point" as const,
-          position,
-          color,
-          intensity: value.intensity,
-          attenuation,
-        })
-      : null;
-  }
-  if (
-    value.kind === "spot"
-    && hasOnlyKeys(value, [
-      "id",
-      "kind",
-      "position",
-      "direction",
-      "color",
-      "intensity",
-      "attenuation",
-      "innerConeDegrees",
-      "outerConeDegrees",
-    ])
-    && isFiniteNumber(value.innerConeDegrees)
-    && isFiniteNumber(value.outerConeDegrees)
-  ) {
-    const position = copyTuple3(value.position);
-    const direction = copyTuple3(value.direction);
-    const attenuation = copyAttenuation(value.attenuation);
-    return position && direction && attenuation
-      ? Object.freeze({
-          id: value.id,
-          kind: "spot" as const,
-          position,
-          direction,
-          color,
-          intensity: value.intensity,
-          attenuation,
-          innerConeDegrees: value.innerConeDegrees,
-          outerConeDegrees: value.outerConeDegrees,
-        })
-      : null;
-  }
-  return null;
 }
 
 function copyRecipe(value: unknown): StudioMultiLightSurfaceRecipe | null {

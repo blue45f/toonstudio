@@ -77,6 +77,22 @@ describe("scenario-node-pipeline (5-module narrative graph & scoped scene direct
     expect(scene3After.mood).toBe("uneasy-dark");
     expect(scene3After.cuts[0]?.cameraRule).toBe("extreme-closeup");
     expect(scene3After.dialogues).toEqual(scene3DialoguesBefore);
+
+    const englishSceneEdit = applyScopedSceneChatEdit({
+      graph: initial,
+      chatInstruction: "2번 대신 Scene 2 배경을 새벽으로 변경",
+    });
+    expect(englishSceneEdit.mutatedSceneNumber).toBe(2);
+    expect(englishSceneEdit.graph.scenes[1]?.timeOfDay).toBe("dawn");
+
+    const zeroFloodStart = performance.now();
+    expect(() =>
+      applyScopedSceneChatEdit({
+        graph: initial,
+        chatInstruction: "0".repeat(80_000),
+      }),
+    ).toThrow("씬 지시는 1~600자로 입력해 주세요.");
+    expect(performance.now() - zeroFloodStart).toBeLessThan(250);
   });
 
   it("validates .ton style profiles and batch-generates prose across all beats", () => {

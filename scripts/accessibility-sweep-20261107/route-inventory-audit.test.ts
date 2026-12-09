@@ -115,19 +115,28 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
     },
   );
 
-  it("현재 라우트 전체(선언 363건, 구체 확장 491건, 와일드카드 위임 5건)를 누락 없이 인벤토리화한다", async () => {
+  it("현재 라우트 전체(선언 365건, 구체 확장 509건, 와일드카드 위임 5건)를 누락 없이 인벤토리화한다", async () => {
     const report = await auditSitewideRouteInventory(REPO_ROOT);
 
-    // apps/web/src/app/routes/groups/creator.routes.tsx에 creator-learning-home(/learn) 선언 1건이 추가되어 363건.
-    expect(report.counts.appRouteDeclarations).toBe(363);
+    // 기존 363개 선언에 creator-story-tools와 community-participate가 추가됐다.
+    expect(report.counts.appRouteDeclarations).toBe(365);
     // Studio 정본의 /studio/canvas/poser와 캐릭터 호환 주소를 포함하고 중복은 제거한다.
     // MCP·CLI 안내는 편집기 와일드카드와 별개인 /studio/mcp 앱 라우트로 포함한다.
-    expect(report.counts.expandedRoutes).toBe(491);
+    // 기존 491개 URL + 앱 경로 2개 + 연출 수업 14개 + 연출 실습·학습 과정 각 1개.
+    expect(report.counts.expandedRoutes).toBe(509);
     expect(report.counts.wildcardExclusions).toBe(5);
-    expect(report.counts.studioRegistrationsAndAliases).toBe(57);
+    expect(report.counts.studioRegistrationsAndAliases).toBe(58);
     expect(report.counts.studioManifestRoutes).toBeGreaterThanOrEqual(45);
     expect(report.counts.adminRoutesAndAliases).toBeGreaterThanOrEqual(15);
-    expect(report.counts.learningRoutes).toBe(61);
+    expect(report.counts.learningRoutes).toBe(77);
+    const lessons = (await collectAuditRouteInventory(REPO_ROOT)).entries.filter((entry) =>
+      entry.sources.some((source: { source: string; symbol: string }) =>
+        source.source === "apps/web/src/domains/learn/direction/direction-course.ts"
+        && source.symbol === "DIRECTION_LESSONS"));
+    expect(lessons).toHaveLength(14);
+    expect(lessons.map((entry) => entry.path)).toEqual(expect.arrayContaining([
+      "/learn/lessons/direction-reading", "/learn/lessons/direction-story",
+    ]));
 
     expect(report.sourceAuthorities).toEqual(expect.arrayContaining([
       "apps/web/src/app/routes/groups/app-routes.tsx",
@@ -138,14 +147,15 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
       "apps/web/src/domains/learn/LearnPage.tsx",
       "apps/web/src/domains/learn/learning-content.ts",
       "apps/web/src/domains/learn/learning-paths.ts",
+      "apps/web/src/domains/learn/direction/direction-course.ts",
     ]));
     expect(new Set(report.sourceAuthorities).size).toBe(report.sourceAuthorities.length);
     for (const source of report.sourceAuthorities) {
       expect(fs.statSync(path.join(REPO_ROOT, source)).isFile()).toBe(true);
     }
 
-    expect(report.allExpandedRoutes).toHaveLength(491);
-    expect(new Set(report.allExpandedRoutes).size).toBe(491);
+    expect(report.allExpandedRoutes).toHaveLength(509);
+    expect(new Set(report.allExpandedRoutes).size).toBe(509);
 
     for (const route of report.allExpandedRoutes) {
       expect(route.startsWith("/")).toBe(true);
@@ -168,8 +178,11 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
     expect(report.allExpandedRoutes).toContain("/compare/studio");
     expect(report.allExpandedRoutes).toContain("/tech");
     expect(report.allExpandedRoutes).toContain("/community");
+    expect(report.allExpandedRoutes).toContain("/community/participate");
     expect(report.allExpandedRoutes).toContain("/market");
     expect(report.allExpandedRoutes).toContain("/learn");
+    expect(report.allExpandedRoutes).toContain("/learn/direction");
+    expect(report.allExpandedRoutes).toContain("/learn/paths/direction-practice");
     expect(report.allExpandedRoutes).toContain("/accessibility");
     expect(report.allExpandedRoutes).toContain("/settings");
     expect(report.allExpandedRoutes).toContain("/fortune");
@@ -177,11 +190,32 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
     expect(report.allExpandedRoutes).toContain("/production");
     expect(report.allExpandedRoutes).toContain("/studio");
     expect(report.allExpandedRoutes).toContain("/studio/mcp");
+    expect(report.allExpandedRoutes).toContain("/studio/story-tools");
     expect(report.allExpandedRoutes).toContain("/studio/canvas");
     expect(report.allExpandedRoutes).toContain("/studio/canvas/poser");
     expect(report.allExpandedRoutes).toContain("/brush-lab");
     expect(report.allExpandedRoutes).toContain("/shaper");
     expect(report.allExpandedRoutes).toContain("/admin/overview");
+  });
+
+  it("별도 배열에 선언한 연출 수업 14개의 URL·원본 출처를 모두 수집한다", async () => {
+    const inventory = await collectAuditRouteInventory(REPO_ROOT);
+    const source = "apps/web/src/domains/learn/direction/direction-course.ts";
+    const lessonIds = [
+      "direction-angles", "direction-color", "direction-emotion", "direction-expression",
+      "direction-framing", "direction-lettering", "direction-panels", "direction-reading",
+      "direction-scroll", "direction-shots", "direction-space", "direction-story",
+      "direction-time", "direction-transitions",
+    ];
+    const lessons = inventory.entries.filter((entry) => entry.sources.some((item) => item.source === source));
+    expect(lessons.map((entry) => entry.path)).toEqual(lessonIds.map((id) => `/learn/lessons/${id}`));
+    for (const [index, lesson] of lessons.entries()) {
+      expect(lesson.usesPlaceholder).toBe(false);
+      expect(lesson.sources).toEqual(expect.arrayContaining([expect.objectContaining({
+        source, symbol: "DIRECTION_LESSONS", kind: "learning-content-id", id: lessonIds[index],
+      })]));
+      expect(lesson.sources.filter((item) => item.kind === "learning-route")).toHaveLength(1);
+    }
   });
 
   it("MCP·CLI 안내와 캐릭터 호환 주소를 실제 앱 선언 출처와 함께 수집한다", async () => {

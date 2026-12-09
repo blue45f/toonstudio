@@ -92,11 +92,20 @@ export const SHADING_ASSIST_MAX_PIXELS = 16 * 1024 * 1024;
 // 결과 타입
 // ---------------------------------------------------------------------------
 
+/** 원본 해상도 적용 강도. 생략하면 기존 전체 영역 출력을 그대로 유지한다. */
+export interface StudioShadingOutputMask {
+  readonly width: number;
+  readonly height: number;
+  readonly data: Uint8Array;
+}
+
 export type ShadingAssistRefusalReason =
   | "invalid-source"
   | "source-too-large"
   | "no-opaque-pixels"
-  | "geometry-required";
+  | "geometry-required"
+  | "invalid-region"
+  | "empty-region";
 
 export type ShadingAssistDraft =
   | {
@@ -380,6 +389,7 @@ export function buildStudioShadingAssistDraft(
   options?: Partial<ShadingAssistOptions> | null,
   geometry?: StudioShadingNormalField | null,
   lineWalls?: StudioShadingLineWalls | null,
+  outputMask?: StudioShadingOutputMask | null,
 ): ShadingAssistDraft {
   const opts = normalizeShadingAssistOptions(options);
   const { width, height, data } = source;
@@ -404,6 +414,10 @@ export function buildStudioShadingAssistDraft(
       detail: `이미지가 너무 커요(최대 ${SHADING_ASSIST_MAX_PIXELS.toLocaleString()}픽셀).`,
     };
   }
+  if (outputMask && (outputMask.width !== width || outputMask.height !== height
+    || !(outputMask.data instanceof Uint8Array) || outputMask.data.length !== width * height)) {
+    return { status: "refused", reason: "invalid-region", detail: "적용 영역과 원본 크기가 맞지 않아요." };
+  }
   const shadingModel: ShadingAssistModel = opts.shadingModel ?? "linear";
   if (shadingModel === "depth" && (!geometry || geometry.width < 1 || geometry.height < 1 || geometry.normals.length < geometry.width * geometry.height * 3)) {
     return {
@@ -419,10 +433,12 @@ export function buildStudioShadingAssistDraft(
   let maxX = -1;
   let maxY = -1;
   let opaquePixelCount = 0;
+  let includedPixelCount = 0;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       if (data[(y * width + x) * 4 + 3] > 0) {
         opaquePixelCount += 1;
+        if (!outputMask || outputMask.data[y * width + x] > 0) includedPixelCount += 1;
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;
@@ -436,6 +452,10 @@ export function buildStudioShadingAssistDraft(
       reason: "no-opaque-pixels",
       detail: "채색된(불투명한) 영역이 없어 음영 초안을 만들 수 없어요.",
     };
+  }
+
+  if (includedPixelCount === 0) {
+    return { status: "refused", reason: "empty-region", detail: "선택 영역에 명암을 넣을 픽셀이 없어요." };
   }
 
   const [lx, ly] = shadingAssistLightVector(opts.azimuthDeg);
@@ -509,7 +529,8 @@ export function buildStudioShadingAssistDraft(
       const pixelIndex = y * width + x;
       const idx = pixelIndex * 4;
       const alpha = data[idx + 3];
-      if (alpha <= 0) continue;
+      const regionAlpha = outputMask ? outputMask.data[pixelIndex] / 255 : 1;
+      if (alpha <= 0 || regionAlpha <= 0) continue;
       // t: 1=광원에 가장 가까움, 0=가장 멂. 단면(선) 영역은 0.5.
       let t = pSpan > 0 ? ((x - cx) * lx + (y - cy) * ly - pMin) / pSpan : 0.5;
       let lightAmount = 0;
@@ -549,7 +570,7 @@ export function buildStudioShadingAssistDraft(
 
       if (factor > 0) {
         shadedPixelCount += 1;
-        const maskAlpha = Math.round(factor * strengthRatio * alpha);
+        const maskAlpha = Math.round(factor * strengthRatio * alpha * regionAlpha);
         maskData[idx] = sr;
         maskData[idx + 1] = sg;
         maskData[idx + 2] = sb;
@@ -571,9 +592,9 @@ export function buildStudioShadingAssistDraft(
             lightAmount = rimAlpha;
           } else {
             rimLightPixelCount += 1;
-            previewData[idx] = Math.round(previewData[idx] + (rr - previewData[idx]) * rimAlpha);
-            previewData[idx + 1] = Math.round(previewData[idx + 1] + (rg - previewData[idx + 1]) * rimAlpha);
-            previewData[idx + 2] = Math.round(previewData[idx + 2] + (rb - previewData[idx + 2]) * rimAlpha);
+            previewData[idx] = Math.round(previewData[idx] + (rr - previewData[idx]) * rimAlpha * regionAlpha);
+            previewData[idx + 1] = Math.round(previewData[idx + 1] + (rg - previewData[idx + 1]) * rimAlpha * regionAlpha);
+            previewData[idx + 2] = Math.round(previewData[idx + 2] + (rb - previewData[idx + 2]) * rimAlpha * regionAlpha);
           }
         }
       }
@@ -584,7 +605,7 @@ export function buildStudioShadingAssistDraft(
         lightData[idx] = rr;
         lightData[idx + 1] = rg;
         lightData[idx + 2] = rb;
-        lightData[idx + 3] = Math.round(lightAmount * alpha);
+        lightData[idx + 3] = Math.round(lightAmount * alpha * regionAlpha);
       }
     }
   }
@@ -594,10 +615,10 @@ export function buildStudioShadingAssistDraft(
     mask: { data: maskData, width, height },
     preview: { data: previewData, width, height },
     ...(lightData ? { light: { data: lightData, width, height } } : {}),
-    opaquePixelCount,
+    opaquePixelCount: includedPixelCount,
     shadedPixelCount,
     ...(rimStrength01 > 0 || lightData ? { rimLightPixelCount } : {}),
-    coverageRatio: shadedPixelCount / opaquePixelCount,
+    coverageRatio: shadedPixelCount / includedPixelCount,
     options: opts,
   };
 }

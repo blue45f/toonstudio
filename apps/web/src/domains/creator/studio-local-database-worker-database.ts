@@ -1,3 +1,4 @@
+import type { StudioAtomicKeyValueDatabase } from "./storage/studio-local-conditional-writes";
 import type {
   StudioBrushLibraryDatabase,
   StudioCrdtOutboxDatabase,
@@ -7,7 +8,8 @@ import type {
 import type { StudioLocalDatabaseWorkerMethod } from "./studio-local-database-worker-protocol";
 
 /** The concrete SQLite implementation's complete public async capability surface. */
-export type StudioLocalDatabaseWorkerDatabase = StudioBrushLibraryDatabase &
+export type StudioLocalDatabaseWorkerDatabase = StudioAtomicKeyValueDatabase &
+  StudioBrushLibraryDatabase &
   StudioFilterLibraryDatabase &
   StudioCrdtOutboxDatabase &
   StudioCrdtRecoveryDatabase;

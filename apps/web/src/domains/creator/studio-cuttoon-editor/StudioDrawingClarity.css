@@ -1,13 +1,13 @@
 /* 원고·실제 저장 권위는 그대로 두고 단일 44px 상단바·48px 9그룹 레일·82%+ 캔버스 시야의 차분한 아틀리에 크롬을 구성한다. */
 [data-studio-editor="true"] button:active:not([data-studio-allow-press-feedback="true"]){transform:none!important;scale:none!important}
-.studio-drawing-clarity-header{position:relative;z-index:50;isolation:isolate;display:flex;align-items:center;gap:8px;height:44px;min-height:44px;max-height:44px;flex-shrink:0;padding:0 12px;background:var(--color-panel);box-shadow:none;color:var(--color-fg)}
-/* 44px 헤더 안의 고대비 조작 크기와 공유 메뉴바 구분선을 맞춰 터치 영역이 넘치지 않게 한다. */
+.studio-drawing-clarity-header{--studio-save-notice-inline-size:156px;position:relative;z-index:50;isolation:isolate;display:flex;align-items:center;gap:8px;height:44px;min-height:44px;max-height:44px;flex-shrink:0;padding:0 12px;background:var(--color-panel);box-shadow:none;color:var(--color-fg)}
+/* 44px 헤더에서 공유 메뉴바 테마의 물리적 구분선이 터치 영역을 0.5px 밀지 않게 한다. */
 [data-studio-editor=true] .studio-drawing-clarity-header[data-studio-drawing-clarity-header=true]{--site-control-size:44px;border-block-width:0!important}
 .studio-drawing-clarity-header::after{content:"";position:absolute;inset:0;pointer-events:none;border-block-end:1px solid var(--color-line)}
 :root[data-design-theme=contrast] .studio-drawing-clarity-header::after{border-block-end-color:var(--color-line-strong)}
 /* 44px 단일 상단바 안에서 원고명과 저장 상태 요약을 고정 예약해 캔버스 원점이 밀리지 않게 한다. */
 .studio-drawing-header-zone{display:inline-flex;align-items:center;min-width:0;gap:6px}
-.studio-drawing-header-zone--brand{flex:1 1 0%;min-width:128px;height:44px;gap:6px}
+.studio-drawing-header-zone--brand{flex:1 1 0%;min-width:calc(192px + var(--studio-save-notice-inline-size));height:44px;gap:6px}
 .studio-drawing-clarity-title{position:relative;flex:1;min-width:96px;height:44px;min-height:44px;max-height:44px;overflow:hidden}
 .studio-drawing-clarity-title h1{position:absolute;inset:4px 0 auto;z-index:1;pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;letter-spacing:-0.015em;line-height:16px;color:var(--color-fg);word-break:keep-all}
 .studio-drawing-clarity-title:not(:has(button[data-studio-drawing-save-summary=true])) h1{inset:0;display:flex;align-items:center}
@@ -74,8 +74,8 @@ button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-n
   #studio-workspace .studio-drawing-clarity-rail{flex-basis:48px;width:48px;padding-inline:2px}
 }
 @media (min-width: 768px) and (max-width: 1023px) {
-  #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) :is(.studio-drawing-omnibox,.studio-drawing-clarity-preview-btn,[data-studio-clarity-history-btn="true"],.studio-drawing-clarity-share)>span:not(.studio-tool-art){display:none}
-  #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) :is(.studio-drawing-omnibox,.studio-drawing-clarity-preview-btn,[data-studio-clarity-history-btn="true"],.studio-drawing-clarity-share){min-width:44px;padding-inline:8px;justify-content:center}
+  #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) :is(.studio-drawing-omnibox,.studio-drawing-clarity-preview-btn,[data-studio-clarity-history-btn="true"],[data-studio-clarity-layers-btn="true"],.studio-drawing-clarity-share,.studio-drawing-clarity-export)>span:not(.studio-tool-art){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) :is(.studio-drawing-omnibox,.studio-drawing-clarity-preview-btn,[data-studio-clarity-history-btn="true"],[data-studio-clarity-layers-btn="true"],.studio-drawing-clarity-share,.studio-drawing-clarity-export){width:44px;min-width:44px;padding-inline:0;justify-content:center}
   #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) [data-studio-aux-control="true"]{display:none}
 }
 /* 중요한 안내는 원고명 아래의 24px 자리에 우선 표시한다. 큰 글꼴에서도 행간을 함께 키우고,
@@ -975,12 +975,12 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 /* 행2는 세로 넘침을 자른다. 초점 링을 안쪽으로 그려 위아래가 잘리지 않게 한다. */
 #studio-app-shell .studio-drawing-ergonomics-bar[data-studio-context-aux="popover"] :is([data-studio-options-trigger="popover"],[data-studio-zoom-menu-trigger="true"],[data-studio-brush-active-pill]):focus-visible{outline-offset:-2px}
 @media (prefers-reduced-motion:reduce){.studio-drawing-row-popover-item{transition:none}}
-/* 제목·기기 저장 상태를 44px 안에 모으고, 연결 알림의 상세 진입은 문제가 있을 때 함께 표시한다. */
+.studio-drawing-clarity-header:not(:lang(ko)){--studio-save-notice-inline-size:232px}
 .studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]){display:flex;flex:1 1 0%;min-width:0;align-items:center;gap:4px;overflow:visible}
 /* 집중처럼 보조 묶음이 비면 빈 테두리 상자와 구분선을 남기지 않는다. */
 .studio-drawing-clarity-header .studio-drawing-header-utility-cluster:not(:has(button)){display:none}
 .studio-drawing-clarity-header:not(:has(.studio-drawing-header-utility-cluster button)) .studio-drawing-header-divider{display:none}
-.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger])>[data-studio-document-chrome-slot]{flex:1 1 0%;min-width:0;width:auto}
+.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger])>[data-studio-document-chrome-slot]{flex:0 0 var(--studio-save-notice-inline-size);min-width:0;width:var(--studio-save-notice-inline-size)}
 .studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) button[data-studio-drawing-save-summary=true],
 .studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)){align-items:center;padding-block:0}
 .studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty))>span{display:flex;align-items:center;width:100%;max-height:40px;line-height:1.2}

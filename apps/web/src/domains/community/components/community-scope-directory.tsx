@@ -6,7 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { TypographicCover } from "@/shared/components/typographic-cover";
-import { useApiResource } from "@/platform/use-api-resource";
+import { useCommunityResource } from "../use-community-resource";
 import { COMMUNITY_SCOPE_LABEL, COMMUNITY_SORT_OPTIONS, getCommunityScopeTargetLink, parseCommunitySort } from "@/shared/lib/community-ui";
 
 export type DirectoryScope = "title" | "author" | "pencafe";
@@ -28,7 +28,7 @@ export function CommunityScopeDirectory({ scope }: { scope: DirectoryScope }) {
   const sort = parseCommunitySort(params.get("sort"));
   const request = new URLSearchParams({ scope, sort, limit: "60" });
   if (query.trim()) request.set("q", query.trim());
-  const { data, loading, error, notFound, reload } = useApiResource<BoardResponse>(
+  const { data, loading, error, notFound, reload } = useCommunityResource<BoardResponse>(
     `/api/community/boards?${request.toString()}`,
     communityStatusText("community.status.scope.loadFailed", "커뮤니티 목록을 불러오지 못했어요."),
   );

@@ -8,11 +8,11 @@ import type { ReviewFeedItem, ReviewsResponse, Title } from "@/shared/lib/types"
 import { ReviewsPage } from "./ReviewsPage";
 
 const mocks = vi.hoisted(() => ({
-  useApiResource: vi.fn(),
+  useCommunityResource: vi.fn(),
   fetchApiResource: vi.fn(),
 }));
 
-vi.mock("@/platform/use-api-resource", () => mocks);
+vi.mock("./use-community-resource", () => mocks);
 vi.mock("./components/review-card", () => ({
   ReviewCard: ({ review }: { readonly review: ReviewFeedItem }) => (
     <article data-testid="review-card">{review.text}</article>
@@ -94,7 +94,7 @@ function sampleResponse(): ReviewsResponse {
 }
 
 beforeEach(() => {
-  mocks.useApiResource.mockReturnValue({
+  mocks.useCommunityResource.mockReturnValue({
     data: sampleResponse(),
     loading: false,
     error: null,

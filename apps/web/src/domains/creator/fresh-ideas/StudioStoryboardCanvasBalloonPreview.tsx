@@ -79,6 +79,7 @@ import {
   StudioStoryboardCutSfxBar,
 } from "./StudioStoryboardSfxLayerControl";
 import { StudioStoryboardCutSlantBar } from "./StudioStoryboardSlantGutterControl";
+import { useFreshIdeasActionAuthority } from "./use-fresh-ideas-action-authority";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
@@ -108,6 +109,7 @@ export function StudioStoryboardCanvasBalloonPreview({
   targetWorkId,
 }: StudioStoryboardCanvasBalloonPreviewProps) {
   const liveCanvas = useStudioLiveCanvasBridge();
+  const captureAction = useFreshIdeasActionAuthority({ projectId: targetWorkId ?? liveCanvas?.projectId, disabled });
   const [viewMode, setViewMode] = useState<StoryboardPreviewMode>("cards");
   const [stageNoticeKo, setStageNoticeKo] = useState<string>("");
   const [speakerPresetByCut, setSpeakerPresetByCut] = useState<
@@ -209,6 +211,7 @@ export function StudioStoryboardCanvasBalloonPreview({
   const activePages = localizedPreviewResult ? localizedPreviewResult.pages : staggeredPages;
 
   const handleStageToStoryEditor = () => {
+    if (!captureAction()) return;
     const effectiveScript = applyMask(packet.scriptText);
     const staged = stagePendingStudioScriptSeed({
       targetWorkId: targetWorkId ?? liveCanvas?.projectId,
@@ -244,6 +247,7 @@ export function StudioStoryboardCanvasBalloonPreview({
   };
 
   const handleStageToMotionTimeline = () => {
+    if (!captureAction()) return;
     const effectivePacket: FreshIdeasThreeCutStoryboardPacket = privacyMaskEnabled
       ? {
           ...packet,
@@ -271,6 +275,7 @@ export function StudioStoryboardCanvasBalloonPreview({
   };
 
   const handleStageToScenarioNodeStudio = () => {
+    if (!captureAction()) return;
     const effectivePacket: FreshIdeasThreeCutStoryboardPacket = privacyMaskEnabled
       ? {
           ...packet,
@@ -289,6 +294,7 @@ export function StudioStoryboardCanvasBalloonPreview({
   };
 
   const handleSendSafeZoneControlNetGuide = () => {
+    if (!captureAction()) return;
     const leadCut = packet.cuts[0];
     const layout: BalloonSafeZoneMaskLayout =
       packet.cutCountOption === 4 ? "dual-diagonal" : "top-right-lead";
@@ -376,7 +382,7 @@ export function StudioStoryboardCanvasBalloonPreview({
             disabled={disabled}
             packet={packet}
             privacyMaskEnabled={privacyMaskEnabled}
-            onDownloadFile={downloadTextFileSafe}
+            onDownloadFile={(...args) => { if (captureAction()) downloadTextFileSafe(...args); }}
             onReplaceStoryboardPacket={onReplaceStoryboardPacket}
           />
         </div>
@@ -393,6 +399,7 @@ export function StudioStoryboardCanvasBalloonPreview({
             disabled={disabled}
             data-testid="fresh-ideas-mode-a-download-sheet-btn"
             onClick={() => {
+              if (!captureAction()) return;
               downloadTextFileSafe(
                 `conti-preflight-${packet.packetId}.md`,
                 scrollPreflight.shootingSheetMarkdownKo,

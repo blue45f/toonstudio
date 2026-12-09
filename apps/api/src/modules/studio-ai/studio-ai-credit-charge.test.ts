@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   beginStudioAiCreditCharge,
+  finalizeStudioAiCreditCharge,
   settleStudioAiCreditCharge,
   shouldChargeStudioAiCredits,
   studioAiCreditFeatureForTask,
@@ -48,6 +49,67 @@ describe("studioAiCreditFeatureForTask", () => {
     const key = studioAiCreditIdempotencyKey("a".repeat(128));
     expect(key.startsWith("studio-ai-credit:")).toBe(true);
     expect(key.length).toBeLessThanOrEqual(200);
+  });
+});
+
+describe("명시적 상한·정산 영수증", () => {
+  const capped = { userId: "owner-a", task: "assistant", idempotencyKey: "account-writing-0001", providers: [{ freePool: false }], maxCredits: 5 };
+  const paid = new InMemoryPaidOperationsSettingStore(true);
+
+  it("지갑이 없으면 capped 유료 경로는 실행을 허용하지 않는다", async () => {
+    await expect(beginStudioAiCreditCharge(null, capped, paid)).rejects.toMatchObject({ code: "credit_guard_unavailable" });
+  });
+
+  it.each(["captured", "released", "expired"])("기존 %s 예약은 두 번째 AI 실행을 허용하지 않는다", async status => {
+    const { wallet } = stubWallet();
+    vi.mocked(wallet.reserveStudioCredits).mockResolvedValue({ id: "old-reservation", status, requestedAmount: 4 });
+    await expect(beginStudioAiCreditCharge(wallet, capped, paid)).rejects.toMatchObject({ code: "credit_reservation_not_active" });
+    expect(wallet.captureCreditReservation).not.toHaveBeenCalled();
+  });
+
+  it("상한을 검증할 수 없는 예약은 해제하고 실행을 거절한다", async () => {
+    const { wallet } = stubWallet();
+    vi.mocked(wallet.reserveStudioCredits).mockResolvedValue({ id: "bad-reservation", status: "reserved", requestedAmount: 6 });
+    await expect(beginStudioAiCreditCharge(wallet, capped, paid)).rejects.toMatchObject({ code: "credit_limit_unverified" });
+    expect(wallet.releaseCreditReservation).toHaveBeenCalledWith("bad-reservation");
+    expect(wallet.captureCreditReservation).not.toHaveBeenCalled();
+  });
+
+  it("정산된 실제 금액만 캡처 영수증으로 보고한다", async () => {
+    const { wallet } = stubWallet();
+    vi.mocked(wallet.reserveStudioCredits).mockResolvedValue({ id: "reservation", status: "reserved", requestedAmount: 4 });
+    vi.mocked(wallet.captureCreditReservation).mockResolvedValue({ status: "captured", capturedAmount: 4 });
+    const charge = await beginStudioAiCreditCharge(wallet, capped, paid);
+    expect(wallet.reserveStudioCredits).toHaveBeenCalledWith(expect.objectContaining({ maxCredits: 5 }));
+    await expect(settleStudioAiCreditCharge(wallet, charge, { succeeded: true, providerFreePool: false })).resolves.toEqual({
+      version: 1, maxCredits: 5, reservedCredits: 4, chargedCredits: 4, status: "captured",
+    });
+  });
+
+  it("capture 실패·잘못된 반환은 재추론 대신 정산 미확인으로 남긴다", async () => {
+    const { wallet } = stubWallet();
+    const charge = { charged: true, reservationId: "reservation", maxCredits: 5, reservedCredits: 4 };
+    const onFailure = vi.fn();
+    vi.mocked(wallet.captureCreditReservation).mockRejectedValueOnce(new Error("private database detail"));
+    vi.mocked(wallet.captureCreditReservation).mockResolvedValueOnce({ status: "captured", capturedAmount: 6 });
+    for (let i = 0; i < 2; i++) {
+      await expect(finalizeStudioAiCreditCharge(wallet, charge, { succeeded: true, providerFreePool: false }, onFailure)).resolves.toEqual({
+        version: 1, maxCredits: 5, reservedCredits: 4, chargedCredits: null, status: "unknown", retry: "reconciliation_required",
+      });
+    }
+    expect(onFailure).toHaveBeenCalledTimes(2);
+    expect(wallet.reserveStudioCredits).not.toHaveBeenCalled();
+  });
+
+  it("무료·후원 경로의 0 상한은 지갑을 부르지 않고 0 청구 영수증을 반환한다", async () => {
+    const { wallet } = stubWallet();
+    for (const providers of [[{ freePool: true }], [{ freePool: false, sponsored: true }]]) {
+      const charge = await beginStudioAiCreditCharge(wallet, { ...capped, providers, maxCredits: 0 });
+      await expect(settleStudioAiCreditCharge(wallet, charge, { succeeded: true, providerFreePool: true })).resolves.toEqual({
+        version: 1, maxCredits: 0, reservedCredits: 0, chargedCredits: 0, status: "not_charged",
+      });
+    }
+    expect(wallet.reserveStudioCredits).not.toHaveBeenCalled();
   });
 });
 

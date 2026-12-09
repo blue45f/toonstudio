@@ -168,8 +168,8 @@ export const OPS_SLIDES = [
     ),
     facts: [
       { value: "5,100+", label: t("웹 테스트 파일(Vitest, git 추적 기준)", "Web test files (Vitest, tracked by git)") },
-      { value: "117", label: t("E2E 스펙(Playwright)", "E2E specs (Playwright)") },
-      { value: "109", label: t("GitHub Actions 워크플로 파일", "GitHub Actions workflow files") },
+      { value: "133", label: t("E2E 스펙(Playwright)", "E2E specs (Playwright)") },
+      { value: "110", label: t("GitHub Actions 워크플로 파일", "GitHub Actions workflow files") },
       { value: "0", label: t("앱 간 직접 import(래칫)", "Cross-app imports (ratchet)") },
     ],
     points: [
@@ -179,8 +179,8 @@ export const OPS_SLIDES = [
     ],
     stack: ["Vitest", "Testing Library", "Playwright", "@axe-core/playwright", "GitHub Actions"],
     notes: t(
-      "웹 테스트 5,100개 이상·워크플로 109개는 2026-12-02 기준, E2E 117개는 2026-12-09 재집계입니다.\n래칫: 앱 간 import는 0, 레거시 shared→domain(0)과 도메인 간 깊은 import(0)는 상한이라 늘면 CI가 실패하며, 깊은 import 실측은 0입니다.\n접근성은 코어 스모크가 모션 감소 설정에서 axe, 터치, 초점 복귀와 소재 검색 Enter·Escape를 검사합니다. 강제 색상은 수동 매트릭스이며 키보드 탐색 전수 검증은 아닙니다. 근거는 architecture-boundary-ratchet.json입니다. 다음은 성능입니다. 질문이 나오면 ‘Architecture boundary ratchet’ 카드를 엽니다.",
-      "Web test and workflow counts use Git-tracked files as of 2026-12-02: over 5,100 web test files and 109 workflows. E2E specs were recounted on 2026-12-09: 117.\nRatchet: cross-app imports stay at 0, and legacy shared→domain (0) and cross-domain deep imports (0) are caps, so CI fails if they grow; measured deep imports are 0.\nAccessibility: the core smoke uses reduced motion and checks axe, touch, focus return and Enter/Escape in material search. Forced colors remain in the manual matrix; this is not exhaustive keyboard navigation coverage. The basis is architecture-boundary-ratchet.json. Next, performance. If asked, open the ‘Architecture boundary ratchet’ card.",
+      "웹 테스트 5,100개 이상·워크플로 110개는 2026-12-02 기준, E2E 133개는 2026-12-09 재집계입니다.\n래칫: 앱 간 import는 0, 레거시 shared→domain(0)과 도메인 간 깊은 import(0)는 상한이라 늘면 CI가 실패하며, 깊은 import 실측은 0입니다.\n접근성은 코어 스모크가 모션 감소 설정에서 axe, 터치, 초점 복귀와 소재 검색 Enter·Escape를 검사합니다. 강제 색상은 수동 매트릭스이며 키보드 탐색 전수 검증은 아닙니다. 근거는 architecture-boundary-ratchet.json입니다. 다음은 성능입니다. 질문이 나오면 ‘Architecture boundary ratchet’ 카드를 엽니다.",
+      "Web test and workflow counts use Git-tracked files as of 2026-12-02: over 5,100 web test files and 110 workflows. E2E specs were recounted on 2026-12-09: 133.\nRatchet: cross-app imports stay at 0, and legacy shared→domain (0) and cross-domain deep imports (0) are caps, so CI fails if they grow; measured deep imports are 0.\nAccessibility: the core smoke uses reduced motion and checks axe, touch, focus return and Enter/Escape in material search. Forced colors remain in the manual matrix; this is not exhaustive keyboard navigation coverage. The basis is architecture-boundary-ratchet.json. Next, performance. If asked, open the ‘Architecture boundary ratchet’ card.",
     ),
     chapterId: "quality",
     evidence: [
@@ -242,19 +242,19 @@ export const OPS_SLIDES = [
     ),
     points: [
       t("규칙은 AGENTS.md 한 곳 — 도구별 파일은 핵심만 요약해 가리키고 하네스가 연결을 검사", "One rulebook in AGENTS.md — tool files summarize and point to it and the harness checks the links"),
-      t("harness:verify → 커밋·푸시 훅 → CI core 필수 8개 검사를 정책상 AI의 변경도 똑같이 통과", "harness:verify, then commit and push hooks, then the 8 required CI core checks — by policy AI changes pass the same gates"),
+      t("harness:verify → 커밋·푸시 훅 → CI core 필수 9개 검사를 정책상 AI의 변경도 똑같이 통과", "harness:verify, then commit and push hooks, then the 9 required CI core checks — by policy AI changes pass the same gates"),
       t("OpenWiki는 길잡이일 뿐 — 사실은 소스·테스트가 먼저, 갱신은 주 1회 PR(자동 병합 없음)", "OpenWiki is a guide only — source and tests win; it updates weekly by PR with no auto-merge"),
       t("루프 명령 23개는 외부 플러그인의 이름표 — 실행 기록과 효과 수치는 확인 못 해 ‘설정 필요’", "The 23 loop commands are name tags for an external plugin — no run history or effect figures, so ‘setup required’"),
     ],
     facts: [
       { value: "9", label: t("하네스가 확인하는 AGENTS.md 파일 수(루트 1 + 영역 8)", "AGENTS.md files the harness checks (1 root + 8 areas)") },
-      { value: "8", label: t("CI core가 요구하는 필수 검사 수", "Required checks of the CI core gate") },
+      { value: "9", label: t("CI core가 요구하는 필수 검사 수", "Required checks of the CI core gate") },
       { value: "23", label: t("loop 명령 파일 수", "Loop command files") },
     ],
     atlas: { id: "agent-harness-verify-gates", view: "diagram" },
     notes: t(
-      "AI가 ‘다 했습니다’라고 해도 확인합니다. 규칙은 AGENTS.md 한 곳이고 도구별 파일은 핵심만 요약해 가리킵니다. 공항 검색대처럼 정책상 AI의 변경도 harness:verify와 훅, CI core 필수 8개 검사를 지나고, 운영 배포는 사람이 따로 승인합니다.\n정직하게, OpenWiki는 길잡이일 뿐 코드가 먼저이고, 루프 명령 23개는 외부 플러그인의 이름표라 실행 기록을 확인하지 못했으며 효과 수치도 없습니다. 근거는 agent-harness.mjs입니다. 다음은 운영입니다. 질문이 나오면 ‘AGENTS.md’ 카드를 엽니다.",
-      "We check an AI's ‘done’ rather than believe it. The rulebook is AGENTS.md and tool files summarize and point to it. Like airport security, by policy an AI's change goes through harness:verify, the hooks and the 8 required CI core checks, and a human approves any production release separately.\nBe honest: OpenWiki is only a guide and code comes first, and the 23 loop commands are name tags for an external plugin whose run history we could not confirm; there are no effect figures either. The basis is agent-harness.mjs. Next, operations. If asked, open the ‘AGENTS.md’ card.",
+      "AI가 ‘다 했습니다’라고 해도 확인합니다. 규칙은 AGENTS.md 한 곳이고 도구별 파일은 핵심만 요약해 가리킵니다. 공항 검색대처럼 정책상 AI의 변경도 harness:verify와 훅, CI core 필수 9개 검사를 지나고, 운영 배포는 사람이 따로 승인합니다.\n정직하게, OpenWiki는 길잡이일 뿐 코드가 먼저이고, 루프 명령 23개는 외부 플러그인의 이름표라 실행 기록을 확인하지 못했으며 효과 수치도 없습니다. 근거는 agent-harness.mjs입니다. 다음은 운영입니다. 질문이 나오면 ‘AGENTS.md’ 카드를 엽니다.",
+      "We check an AI's ‘done’ rather than believe it. The rulebook is AGENTS.md and tool files summarize and point to it. Like airport security, by policy an AI's change goes through harness:verify, the hooks and the 9 required CI core checks, and a human approves any production release separately.\nBe honest: OpenWiki is only a guide and code comes first, and the 23 loop commands are name tags for an external plugin whose run history we could not confirm; there are no effect figures either. The basis is agent-harness.mjs. Next, operations. If asked, open the ‘AGENTS.md’ card.",
     ),
     chapterId: "ai-assisted-engineering",
     evidence: [

@@ -1,8 +1,9 @@
-/* 모바일 44px 상단바 높이를 고정해 제목·저장 상태가 캔버스 위로 넘치지 않게 한다. */
+/* 긴 번역도 같은 예약 높이 안에 두어 상태가 추가될 때 캔버스 원점이 바뀌지 않게 한다. */
+#studio-app-shell[data-studio-drawing-clarity-mobile=true]:not(:lang(ko)) { --studio-mobile-header-height: 64px; --studio-mobile-notice-height: 60px; }
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header {
-  height: 44px;
-  min-height: 44px;
-  max-height: 44px;
+  height: var(--studio-mobile-header-height, 44px);
+  min-height: var(--studio-mobile-header-height, 44px);
+  max-height: var(--studio-mobile-header-height, 44px);
   padding-block: 0;
   padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
   overflow: hidden;
@@ -10,14 +11,16 @@
 
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title {
   align-self: center;
-  height: 44px;
-  min-height: 44px;
-  max-height: 44px;
+  height: var(--studio-mobile-header-height, 44px);
+  min-height: var(--studio-mobile-header-height, 44px);
+  max-height: var(--studio-mobile-header-height, 44px);
   overflow: hidden;
 }
 
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true] {
-  max-height: 44px;
+  height: var(--studio-mobile-header-height, 44px);
+  min-height: var(--studio-mobile-header-height, 44px);
+  max-height: var(--studio-mobile-header-height, 44px);
   overflow: hidden;
 }
 
@@ -35,13 +38,6 @@
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-connection-notice-summary]:empty {
   display: none;
 }
-
-/* 44px 상단바 안에서 제목(16px)과 한 줄 상태(14px)를 세로 중앙에 맞춰 하단 잘림을 막는다. */
-#studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-connection-notice-summary] > * {
   display: block;
   min-width: 0;
@@ -50,6 +46,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+#studio-app-shell[data-studio-drawing-clarity-mobile=true]:not(:lang(ko)) [data-studio-connection-notice-summary] > * { white-space: normal; overflow-wrap: anywhere; }
 
 /* 두 상태 문구가 있을 때 저장 아이콘을 제목 줄에 두어 안내 너비를 확보한다. */
 .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1 {
@@ -92,7 +89,7 @@
     flex-shrink: 0;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true] {
-    width: auto;
+    width: 100%;
     min-width: 44px;
     align-items: center;
     padding: 0 6px;
@@ -108,13 +105,6 @@
   .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1 {
     font-size: 12px;
     line-height: 1.2;
-  }
-  .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > svg {
-    margin-bottom: 0;
-  }
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) {
-    padding: 0 6px;
-    font-size: 12px;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > span {
     line-height: 1.15;
@@ -135,9 +125,9 @@
     gap: 0.5rem;
     flex: 1 1 0%;
     min-width: 0;
-    height: 44px;
-    min-height: 44px;
-    max-height: 44px;
+    height: var(--studio-mobile-header-height, 44px);
+    min-height: var(--studio-mobile-header-height, 44px);
+    max-height: var(--studio-mobile-header-height, 44px);
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title h1:not(.sr-only),
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1:not(.sr-only) {
@@ -157,7 +147,7 @@
     flex: 1 1 0%;
     min-width: 0;
     width: auto;
-    height: 44px;
+    height: var(--studio-mobile-header-height, 44px);
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true],
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) {
@@ -165,9 +155,9 @@
     align-items: center;
     width: auto;
     max-width: 100%;
-    min-height: 44px;
-    height: 44px;
-    max-height: 44px;
+    min-height: var(--studio-mobile-header-height, 44px);
+    height: var(--studio-mobile-header-height, 44px);
+    max-height: var(--studio-mobile-header-height, 44px);
     padding: 0 6px;
     line-height: 1.25;
   }
@@ -182,7 +172,7 @@
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > span {
     flex: 0 1 auto;
     min-width: 0;
-    max-height: 44px;
+    max-height: var(--studio-mobile-notice-height, 44px);
     line-height: 1.25;
   }
 }
@@ -784,9 +774,9 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
 }
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > span {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   width: 100%;
-  max-height: 40px;
+  max-height: var(--studio-mobile-notice-height, 40px);
   line-height: 1.2;
 }
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) [data-studio-connection-notice-summary] {
@@ -794,8 +784,14 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
   min-width: 0;
 }
 @media (max-width: 559px) {
+  /* 안내 한 개부터 두 줄의 폭을 예약해 준비 상태가 바뀌어도 제목과 캔버스를 밀지 않는다. */
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]):has([data-studio-save-dot-state="problem"], [data-studio-connection-notice-summary]:not(:empty)) {
+    display: grid;
+    grid-template-columns: minmax(44px, 1fr) 156px;
+  }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]):has([data-studio-save-dot-state="problem"], [data-studio-connection-notice-summary]:not(:empty)) > [data-studio-mobile-document-trigger] {
-    max-width: min(38%, calc(100% - 10rem));
+    width: 100%;
+    max-width: none;
   }
 }
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-mobile-document-trigger {

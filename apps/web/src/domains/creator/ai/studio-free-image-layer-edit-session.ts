@@ -120,7 +120,7 @@ export function settleStudioFreeLayerEditEntry(
 ): void {
   controllers.delete(id);
   replaceEntry(id, (entry) => ("result" in outcome
-    ? { ...entry, status: "ready", result: outcome.result, autoApply: (openTargets.get(entry.request.targetKey) ?? 0) > 0 }
+    ? { ...entry, status: "ready", result: outcome.result, autoApply: entry.request.mode !== "relight" && (openTargets.get(entry.request.targetKey) ?? 0) > 0 }
     : { ...entry, status: "failed", error: outcome.error }));
 }
 

@@ -9,6 +9,7 @@ import {
   type StudioDrawingAssistDocument,
 } from "../brush/studio-drawing-assist-document";
 import { remapStudioBg3dLtCopiedBundles } from "../contracts/studio-bg3d-lt-copy-remap";
+import { remapStudioAutoColorLayerPairCopies } from "../contracts/studio-auto-color-layer-pair-copy";
 import { CANVAS_W } from "../studio-assets";
 import type { StudioClip } from "../studio-clips";
 import { studioBg3dSixPassCopyUnavailableReason } from "../studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-copy-guard";
@@ -153,6 +154,7 @@ export function runStudioInsertClip({
   const dx = cx - (clipBounds.x + clipBounds.w / 2);
   const dy = cy - (clipBounds.y + clipBounds.h / 2);
   const groupMap = new Map<string, string>();
+  const idMap = new Map<string, string>();
   const newEls = clipElements.map((e) => {
     let groupId = e.groupId;
     if (groupId) {
@@ -160,9 +162,10 @@ export function runStudioInsertClip({
       groupId = groupMap.get(groupId);
     }
     const shifted = shiftEl(e, dx, dy);
-    return copyStudioSmartShapeSnapshot(shifted, { ...shifted, id: uid(), groupId, hidden: false, locked: false });
+    const id = uid(); idMap.set(e.id, id);
+    return copyStudioSmartShapeSnapshot(shifted, { ...shifted, id, groupId, hidden: false, locked: false });
   });
-  const insertedElements = remapStudioBg3dLtCopiedBundles(newEls, masterEditMode);
+  const insertedElements = remapStudioBg3dLtCopiedBundles(remapStudioAutoColorLayerPairCopies(newEls, idMap), masterEditMode);
   const clipGroups = masterEditMode
     ? []
     : missingLayerGroupIds(insertedElements, groups).map((groupId, index) =>

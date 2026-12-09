@@ -17,10 +17,11 @@ export async function measureStoryPixelContrast(page, selectors) {
       await target.scrollIntoViewIfNeeded();
       const appearance = await target.evaluate((element) => {
         const style = getComputedStyle(element);
+        const svgText = element.namespaceURI === "http://www.w3.org/2000/svg" && ["text", "tspan"].includes(element.localName);
         const canvas = document.createElement("canvas"); canvas.width = 1; canvas.height = 1;
         const context = canvas.getContext("2d");
         if (!context) throw new Error("대비 계산 색상 변환 캔버스가 없습니다.");
-        context.fillStyle = style.color; context.fillRect(0, 0, 1, 1);
+        context.fillStyle = svgText && style.fill !== "currentcolor" ? style.fill : style.color; context.fillRect(0, 0, 1, 1);
         const color = [...context.getImageData(0, 0, 1, 1).data];
         const blockers = [];
         for (let ancestor = element; ancestor; ancestor = ancestor.parentElement) {
@@ -28,20 +29,26 @@ export async function measureStoryPixelContrast(page, selectors) {
           if (Number(ancestorStyle.opacity) !== 1 || ancestorStyle.mixBlendMode !== "normal" || ancestorStyle.filter !== "none") blockers.push("opacity/blend/filter");
         }
         if (style.textShadow !== "none" || color[3] !== 255) blockers.push("translucent-text/shadow");
-        return { color, blockers, font: style.font, backgroundImage: style.backgroundImage };
+        if (svgText && (Number(style.fillOpacity) !== 1 || style.stroke !== "none")) blockers.push("svg-translucent-fill/stroke");
+        return { color, blockers, svgText, font: style.font || `${style.fontStyle} ${style.fontWeight} ${style.fontSize}/${style.lineHeight} ${style.fontFamily}`, backgroundImage: style.backgroundImage };
       });
       result.font = appearance.font;
+      result.foregroundRgba = appearance.color;
       if (appearance.blockers.length) { result.reason = appearance.blockers.join(","); checks.push(result); continue; }
       const box = await target.boundingBox();
       if (!box) throw new Error("보이는 텍스트 영역이 없습니다.");
       const clip = { x: Math.floor(box.x), y: Math.floor(box.y), width: Math.ceil(box.x + box.width) - Math.floor(box.x), height: Math.ceil(box.y + box.height) - Math.floor(box.y) };
       const painted = decode(await page.screenshot({ clip, animations: "disabled" }));
-      savedStyles = await target.evaluate((element) => {
+      savedStyles = await target.evaluate((element, svgText) => {
         const nodes = [element, ...element.querySelectorAll("*")];
         const styles = nodes.map((node) => node.getAttribute("style"));
-        for (const node of nodes) { node.style.setProperty("color", "transparent", "important"); node.style.setProperty("-webkit-text-fill-color", "transparent", "important"); node.style.setProperty("text-shadow", "none", "important"); }
+        for (const node of nodes) {
+          // SVG text는 CSS color 대신 fill로 칠해지므로 실제 글자만 투명하게 만든다.
+          if (svgText) node.style.setProperty("fill", "transparent", "important");
+          else { node.style.setProperty("color", "transparent", "important"); node.style.setProperty("-webkit-text-fill-color", "transparent", "important"); node.style.setProperty("text-shadow", "none", "important"); }
+        }
         return styles;
-      });
+      }, appearance.svgText);
       const background = decode(await page.screenshot({ clip, animations: "disabled" }));
       await target.evaluate((element, styles) => {
         for (const [index, node] of [element, ...element.querySelectorAll("*")].entries()) { const style = styles[index]; if (style === null) node.removeAttribute("style"); else node.setAttribute("style", style); }

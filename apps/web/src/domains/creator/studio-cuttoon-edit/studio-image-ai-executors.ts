@@ -9,6 +9,7 @@ import {
   type StudioAiSettings,
 } from "../ai/studio-ai-client-lazy";
 import { addColorizeCandidate, type StudioAiColorizeCandidateSession } from "../ai/studio-ai-colorize-candidates";
+import { composeColorizeContextPrompt } from "../ai/studio-ai-context-prompt";
 import { captureStudioAiGeneratedAssetProvenance, type StudioAiGeneratedAssetProvenance } from "../ai/studio-ai-generated-asset-model";
 import {
   parseStudioAiRequestedSize,
@@ -410,6 +411,7 @@ export function createStudioImageAiExecutors({
     setMenu(null); // 다른 "생성 후 팝오버 닫기" 흐름(AI 배경 생성 등)과 동일 UX.
   }
   return {
+    composeColorizeContextPrompt,
     executeAiBackgroundGenerate,
     executeAiColorize,
     executeAiCharacterConsistency,

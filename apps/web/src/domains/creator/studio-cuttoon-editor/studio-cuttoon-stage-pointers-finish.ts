@@ -10,6 +10,7 @@ import {
   ownsStudioNodeEditPointer,
 } from "../vector/studio-node-edit-pointer-session";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
+import { finishStudioAutoColorCanvasStroke } from "../fill/studio-auto-color-canvas-stroke";
 import { endStudioAdvancedFillTap } from "../studio-advanced-fill-tap";
 import { colorDropGestureView, endColorDropSession } from "../studio-colordrop-gesture";
 import { isStudioLiquifyPointerOwner } from "../studio-liquify-pointer";
@@ -103,6 +104,7 @@ export function bindStudioCuttoonStagePointersFinish(
       return;
     }
 
+    if (finishStudioAutoColorCanvasStroke(h, "pointercancel")) return;
     hideBrushCursor();
     if (groupResizeRef.current) {
       cancelCanvasSelectionResize();

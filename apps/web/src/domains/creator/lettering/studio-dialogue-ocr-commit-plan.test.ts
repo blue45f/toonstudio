@@ -331,6 +331,18 @@ describe("planStudioDialogueOcrCommit — 한 번에 반영", () => {
     expect(canonical?.id).toBe("strip");
   });
 
+  it("OCR 백업의 새 ID에는 채색 관계를 떼고 같은 ID의 지운 원본에는 유지한다", () => {
+    const pair = { kind: "studio-auto-color-layer-pair" as const, version: 1 as const,
+      sourceLayerId: "source", baseLayerId: STRIP.id, lineartLayerId: "line", role: "color" as const };
+    const original = { ...STRIP, autoColorLayerPair: pair };
+    const plan = planStudioDialogueOcrCommit(commitInput({ pages: basePages(original) }));
+    if (!plan.ok) throw new Error("거절됨");
+    const elements = elementsOf(plan.pages);
+    expect(elements.find(element => element.id === studioDialogueOcrBackupId(STRIP.id))).not.toHaveProperty("autoColorLayerPair");
+    expect(elements.find(element => element.id === STRIP.id)).toHaveProperty("autoColorLayerPair", pair);
+    expect(original.autoColorLayerPair).toEqual(pair);
+  });
+
   it("두 번째 반영은 우리가 만든 src(알려진 src)에서 이어 지우고, 이미 넣은 초안은 다시 지우지 않는다", () => {
     const first = planStudioDialogueOcrCommit(commitInput());
     if (!first.ok) throw new Error("거절됨");

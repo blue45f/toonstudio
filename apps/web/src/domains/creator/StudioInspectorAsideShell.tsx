@@ -3,7 +3,7 @@ import "./studio-inspector-responsive.css";
 import { StudioEditTargetSummary } from "./StudioEditTargetSummary";
 import { StudioPinnedColorPanelSlot } from "./color/StudioPinnedColorPanelSlot";
 import { ChevronRight, Loader2, Move, PanelRight } from "lucide-react";
-import { lazy, Suspense, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 
 import { StudioLayerBorderEffectPanel } from "./layer/StudioLayerBorderEffectPanel";
 import { StudioLayerCompsPanel } from "./layer/StudioLayerCompsPanel";
@@ -61,10 +61,12 @@ import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import type { ReactNode } from "react";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
-const StudioLayerEffectsStackPanel = lazy(() =>
-  import("./layer/StudioLayerEffectsStackPanel").then((m) => ({ default: m.StudioLayerEffectsStackPanel })),
+const StudioLayerEffectsStackPanel = lazyRetry(
+  () => import("./layer/StudioLayerEffectsStackPanel").then((m) => ({ default: m.StudioLayerEffectsStackPanel })),
+  "StudioLayerEffectsStackPanel",
 );
 
 function isDrawingInspectorFocusTarget(

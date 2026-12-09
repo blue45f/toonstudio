@@ -18,27 +18,30 @@ import {
   FanCafeSpaceGuide,
   FanCafeStarterEmpty,
 } from "./fan-cafe-composer";
-import { fanCafeDraftStorageKey, isComposerDraftKind, type FanCafeComposerDraft } from "./fan-cafe-composer-draft";
 import {
-  FAN_CAFE_POST_TAGS_MAX_LENGTH,
-  FAN_CAFE_POST_TEXT_MAX_LENGTH,
-  FAN_CAFE_POST_TITLE_MAX_LENGTH,
   KIND_ITEMS,
   TAG_CHIP_LIMIT,
   type FanCafeComposeLock,
   type FanCafeKindFilter,
 } from "./fan-cafe-constants";
+import { refreshFanCafeFeed } from "./fan-cafe-feed-refresh";
 import { FanCafeFilterToggle } from "./fan-cafe-filter-toggle";
 import FanPostCard from "./fan-cafe-post-card";
 import { FanPostCardSkeleton } from "./fan-cafe-post-card-skeleton";
+import { useCommunityItems, useCommunityRefreshRevision, useCommunityVisibilityKey } from "../use-community-visibility";
 import { FAN_CAFE_SEARCH_LIMIT, useFanCafeSearch, type FanCafeRouteSearch } from "./use-fan-cafe-search";
 
-import type { FanCafePost, FanCafePostKind, FanCafeScopeFilter } from "@/shared/lib/types";
+import { useCommunityActorKey } from "./community-draft-scope";
+import { useFanCafeComposerDraft } from "./use-fan-cafe-composer-draft";
+import { useFanCafePostSubmission } from "./use-fan-cafe-post-submission";
+
+import type { FanCafePost, FanCafeScopeFilter } from "@/shared/lib/types";
 
 import { api, getApiErrorMessage } from "@/platform/api";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
-import { useCelebrate } from "@/shared/hooks/use-celebrate";
+import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
+import { getMemberBlockVisibilityKey } from "@/domains/community/public/member-block-visibility";
 import {
   COMMUNITY_SCOPE_LABEL_WITH_ALL,
   FAN_CAFE_SCOPE_COPY,
@@ -69,20 +72,7 @@ export type FanCafeEmptyGuide = {
   readonly secondary?: { readonly href: string; readonly label: string };
 };
 
-export function FanCafePanel({
-  scope,
-  targetId,
-  targetLabel,
-  compact = false,
-  initialKind = "all",
-  feedFirst = false,
-  composeLock = null,
-  emptyGuide,
-  hideSpaceGuide = false,
-  routeSearch,
-  onTopLevelReplyDelta,
-  onTopLevelPostCreated,
-}: {
+type FanCafePanelProps = {
   scope: FanCafeScopeFilter;
   targetId?: string;
   targetLabel: string;
@@ -96,16 +86,41 @@ export function FanCafePanel({
   routeSearch?: FanCafeRouteSearch;
   onTopLevelReplyDelta?: (post: FanCafePost, delta: number) => void;
   onTopLevelPostCreated?: (post: FanCafePost) => void;
-}) {
+};
+
+export function FanCafePanel(props: FanCafePanelProps) {
+  const actorKey = useCommunityActorKey();
+  return <FanCafePanelContent key={JSON.stringify([actorKey, props.scope, props.targetId])} {...props} />;
+}
+
+function FanCafePanelContent({
+  scope,
+  targetId,
+  targetLabel,
+  compact = false,
+  initialKind = "all",
+  feedFirst = false,
+  composeLock = null,
+  emptyGuide,
+  hideSpaceGuide = false,
+  routeSearch,
+  onTopLevelReplyDelta,
+  onTopLevelPostCreated,
+}: FanCafePanelProps) {
   useBilingualI18nRevision();
-  const userId = useApp((s) => s.userId);
-  const sessionToken = useApp((s) => s.sessionToken);
-  const [posts, setPosts] = useState<FanCafePost[]>([]);
+  const actorKey = useCommunityActorKey();
+  const userId = getAuthUserId();
+  const sessionToken = useApp((s) => s.userId === userId ? s.sessionToken : null);
+  const visibilityKey = useCommunityVisibilityKey();
+  const refreshRevision = useCommunityRefreshRevision();
+  const [posts, setPosts] = useCommunityItems<FanCafePost>();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filterKind, setFilterKind] = useState<FanCafeKindFilter>(initialKind);
-  const [composeKind, setComposeKind] = useState<FanCafePostKind>(initialKind === "all" ? "talk" : initialKind);
+  const draft = useFanCafeComposerDraft(userId, scope, targetId, initialKind === "all" ? "talk" : initialKind);
+  const { title, setTitle, text, setText, tags, setTags, images, setImages, composeKind, setComposeKind,
+    previewing, setPreviewing, draftSavedAt, pendingDraft, applyPendingDraft, discardPendingDraft, clearSubmittedDraft } = draft;
   const [sort, setSort] = useState<"popular" | "recent">("recent");
   const { searchField, queryText, resetSearch } = useFanCafeSearch(routeSearch);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -113,25 +128,17 @@ export function FanCafePanel({
     context: "",
     tag: null,
   });
-  const [title, setTitle] = useState("");
-  const [text, setText] = useState("");
-  const [tags, setTags] = useState("");
-  const [images, setImages] = useState<string[]>([]);
   const [attachBusy, setAttachBusy] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [isSubmittingPost, setIsSubmittingPost] = useState(false);
-  const [previewing, setPreviewing] = useState(false);
-  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
-  const [pendingDraft, setPendingDraft] = useState<FanCafeComposerDraft | null>(null);
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const [showMyPostsOnly, setShowMyPostsOnly] = useState(false);
   const [postPulse, setPostPulse] = useState(0);
   const postsRequestRef = useRef<{ signature: string; signal?: AbortSignal; ready: boolean }>({ signature: "", ready: false });
   const postPulseTimerRef = useRef<number | null>(null);
-  const celebrate = useCelebrate();
+  const loadedPagesRef = useRef(1);
   const selectedTagContext = `${scope}|${targetId ?? ""}`;
 
   function applyTopLevelReplyDelta(postItem: FanCafePost, delta: number) {
@@ -189,10 +196,7 @@ export function FanCafePanel({
     return params.toString();
   }, [filterKind, scope, selectedTag, showOnlyMine, sort, targetId]);
 
-  const requestSignature = useMemo(
-    () => JSON.stringify([scope, targetId, filterKind, sort, selectedTag, queryText, showOnlyMine, userId]),
-    [filterKind, queryText, scope, selectedTag, showOnlyMine, sort, targetId, userId],
-  );
+  const requestSignature = JSON.stringify([scope, targetId, filterKind, sort, selectedTag, queryText, showOnlyMine, userId, visibilityKey]);
 
   const canComposePost = scope !== "all" && Boolean(targetId);
   const isUnifiedFlat = scope === "all" && hideSpaceGuide;
@@ -241,88 +245,8 @@ export function FanCafePanel({
   }, []);
 
   useEffect(() => {
-    setPendingDraft(null);
-    if (!userId || !canComposePost) return;
-    if (title || text || tags) return;
-    try {
-      const raw = globalThis.localStorage.getItem(fanCafeDraftStorageKey(userId, scope, targetId));
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<FanCafeComposerDraft> | null;
-      if (parsed && (parsed.title || parsed.text || parsed.tags)) {
-        setPendingDraft({
-          title: String(parsed.title ?? ""),
-          text: String(parsed.text ?? ""),
-          tags: String(parsed.tags ?? ""),
-          composeKind: isComposerDraftKind(parsed.composeKind) ? parsed.composeKind : "talk",
-          savedAt: String(parsed.savedAt ?? ""),
-        });
-      }
-    } catch {
-      setPendingDraft(null);
-    }
-  }, [userId, scope, targetId, canComposePost, title, text, tags]);
-
-  useEffect(() => {
-    if (!userId || !canComposePost || pendingDraft) return;
-    const key = fanCafeDraftStorageKey(userId, scope, targetId);
-    if (!title.trim() && !text.trim() && !tags.trim()) {
-      try {
-        globalThis.localStorage.removeItem(key);
-      } catch {
-        // 저장 공간 접근 실패는 작성 흐름을 막지 않는다.
-      }
-      setDraftSavedAt(null);
-      return;
-    }
-    const timer = globalThis.setTimeout(() => {
-      try {
-        globalThis.localStorage.setItem(
-          key,
-          JSON.stringify({ title, text, tags, composeKind, savedAt: new Date().toISOString() } satisfies FanCafeComposerDraft),
-        );
-        setDraftSavedAt(new Date().toISOString());
-      } catch {
-        setDraftSavedAt(null);
-      }
-    }, 800);
-    return () => globalThis.clearTimeout(timer);
-  }, [userId, scope, targetId, canComposePost, title, text, tags, composeKind, pendingDraft]);
-
-  function applyPendingDraft() {
-    if (!pendingDraft) return;
-    setTitle(pendingDraft.title.slice(0, FAN_CAFE_POST_TITLE_MAX_LENGTH));
-    setText(pendingDraft.text.slice(0, FAN_CAFE_POST_TEXT_MAX_LENGTH));
-    setTags(pendingDraft.tags.slice(0, FAN_CAFE_POST_TAGS_MAX_LENGTH));
-    setComposeKind(pendingDraft.composeKind);
-    setDraftSavedAt(pendingDraft.savedAt || null);
-    setPendingDraft(null);
-  }
-
-  function discardPendingDraft() {
-    if (!userId) return;
-    try {
-      globalThis.localStorage.removeItem(fanCafeDraftStorageKey(userId, scope, targetId));
-    } catch {
-      // 저장 공간 접근 실패는 작성 흐름을 막지 않는다.
-    }
-    setDraftSavedAt(null);
-    setPendingDraft(null);
-  }
-
-  function clearComposerDraft() {
-    if (!userId) return;
-    try {
-      globalThis.localStorage.removeItem(fanCafeDraftStorageKey(userId, scope, targetId));
-    } catch {
-      // 등록 성공 후에는 임시글이 남으면 안 된다.
-    }
-    setDraftSavedAt(null);
-    setPendingDraft(null);
-    setPreviewing(false);
-  }
-
-  useEffect(() => {
     const isContextChanged = postsRequestRef.current.signature !== requestSignature;
+    if (isContextChanged) loadedPagesRef.current = 1;
     const controller = new AbortController();
     const request = { signature: requestSignature, signal: controller.signal, ready: false };
     postsRequestRef.current = request;
@@ -338,33 +262,21 @@ export function FanCafePanel({
         setNextCursor(null);
       }
     }, 0);
-    const params = new URLSearchParams(apiQuery);
-    if (queryText) params.set("q", queryText);
-    params.set("limit", "20");
-    api
-      .get<{ items?: unknown; nextCursor?: string | null; hasMore?: boolean }>(
-        `/community/posts?${params.toString()}`,
-        {
-          signal: controller.signal,
-          headers: authHeaders,
-          errorMessage: POSTS_LOAD_ERROR(),
-        },
-      )
+    const requestedPages = isContextChanged ? 1 : loadedPagesRef.current;
+    refreshFanCafeFeed({ query: apiQuery, search: queryText, pages: requestedPages,
+      signal: controller.signal, headers: authHeaders, errorMessage: POSTS_LOAD_ERROR() })
       .then((data) => {
         if (controller.signal.aborted) return;
         globalThis.clearTimeout(resetTimer);
-        if (!Array.isArray(data.items)) throw new Error("invalid payload");
         request.ready = true;
-        const nextItems = ensureArray(data.items) as FanCafePost[];
+        loadedPagesRef.current = data.pages;
+        const nextItems = data.items;
         let incomingPosts = 0;
 
         setPosts((currentPosts) => {
           if (!isContextChanged && sort === "recent" && currentPosts.length > 0) {
-            const currentIdSet = new Set(currentPosts.map((post) => post.id));
-            const nextIdSet = new Set(nextItems.map((post) => post.id));
-            incomingPosts = nextItems.reduce((count, post) => (currentIdSet.has(post.id) ? count : count + 1), 0);
-            const retained = currentPosts.filter((post) => !nextIdSet.has(post.id));
-            return [...nextItems, ...retained];
+            const currentIds = new Set(currentPosts.map((post) => post.id));
+            incomingPosts = nextItems.filter((post) => !currentIds.has(post.id)).length;
           }
           return nextItems;
         });
@@ -394,7 +306,7 @@ export function FanCafePanel({
       globalThis.clearTimeout(resetTimer);
       controller.abort();
     };
-  }, [apiQuery, authHeaders, queryText, refreshTick, requestSignature, sort]);
+  }, [apiQuery, authHeaders, queryText, refreshTick, refreshRevision, requestSignature, setPosts, sort, visibilityKey]);
 
   async function loadMore() {
     const { signal, signature, ready } = postsRequestRef.current;
@@ -417,7 +329,11 @@ export function FanCafePanel({
       if (signal.aborted) return;
       if (!Array.isArray(data.items)) throw new Error("invalid payload");
       const nextItems = ensureArray<FanCafePost>(data.items);
-      setPosts((current) => [...current, ...nextItems]);
+      loadedPagesRef.current += 1;
+      setPosts((current) => {
+        const ids = new Set(current.map((post) => post.id));
+        return [...current, ...nextItems.filter((post) => !ids.has(post.id))];
+      });
       setNextCursor(data.nextCursor ?? null);
       setHasMore(Boolean(data.hasMore));
     } catch (caught) {
@@ -449,74 +365,14 @@ export function FanCafePanel({
     }
   }
 
-  async function submit(sourceEl?: HTMLElement | null) {
-    if (!userId) return;
-    if (!title.trim() || !text.trim()) return;
-    if (!canComposePost) {
-      setError("팬카페 대상이 지정된 보드에서만 글을 작성할 수 있어요.");
-      return;
-    }
-    setIsSubmittingPost(true);
-    setError(null);
-    try {
-      const created = await api.post<FanCafePost>(
-        "/community/posts",
-        {
-          scope,
-          targetId,
-          targetLabel,
-          kind: composeKind,
-          title,
-          text,
-          images,
-          tags: tags
-            .split(/[,\s#]+/)
-            .map((tag) => tag.trim().toLowerCase())
-            .filter(Boolean),
-        },
-        {
-          headers: authHeaders,
-          errorMessage: "팬카페 글을 저장하지 못했어요. 입력한 내용은 유지돼요.",
-        },
-      );
-      if (!created || typeof created !== "object") {
-        throw new Error("팬카페 글 응답이 유효하지 않아요.");
-      }
-      celebrate(sourceEl, { chars: ["🎉", "✨", "💬"], count: 18 });
-      onTopLevelPostCreated?.(created);
-      const normalizedCreatedTags = created.tags.map((tag) => tag.toLowerCase());
-      const tagMatch = !selectedTag || normalizedCreatedTags.includes(selectedTag);
-      const shouldInsert =
-        (filterKind === "all" || filterKind === created.kind) &&
-        tagMatch &&
-        (!queryText || `${created.title} ${created.text}`.toLowerCase().includes(queryText));
-
-      if (!shouldInsert) {
-        setError("현재 필터/검색 조건과 달라 목록에 바로 반영되지 않아요.");
-      } else {
-        setError(null);
-        setPosts((current) => {
-          const next = [created, ...current];
-          if (sort === "popular") {
-            return next
-              .slice()
-              .sort((a, b) => b.replyCount - a.replyCount || b.createdAt.localeCompare(a.createdAt));
-          }
-          return next;
-        });
-      }
-      setTitle("");
-      setText("");
-      setTags("");
-      setImages([]);
-      clearComposerDraft();
-      setRefreshTick((current) => current + 1);
-    } catch (caught) {
-      setError(await getApiErrorMessage(caught, "팬카페 글을 저장하지 못했어요. 입력한 내용은 유지돼요."));
-    } finally {
-      setIsSubmittingPost(false);
-    }
-  }
+  const { submit, isSubmittingPost } = useFanCafePostSubmission({
+    actorKey, userId, scope, targetId, targetLabel, draft, headers: authHeaders, sort, setPosts, setError,
+    canApplyList: () => postsRequestRef.current.signature === requestSignature && getMemberBlockVisibilityKey() === visibilityKey,
+    matchesFilter: (created) => (filterKind === "all" || filterKind === created.kind)
+      && (!selectedTag || created.tags.some((tag) => tag.toLowerCase() === selectedTag))
+      && (!queryText || `${created.title} ${created.text}`.toLowerCase().includes(queryText)),
+    clearSubmittedDraft, onCreated: onTopLevelPostCreated, onSaved: () => setRefreshTick((current) => current + 1),
+  });
 
   function refreshNow() {
     setLoading(true);

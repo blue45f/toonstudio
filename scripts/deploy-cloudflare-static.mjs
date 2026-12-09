@@ -420,6 +420,13 @@ const pipelineCommands = [
     executable: "pnpm",
     args: ["exec", "node", "scripts/verify-static-service-worker.mjs"],
   },
+  ...(mode === "production" ? [{
+    label: "capture-web-release",
+    executable: "pnpm",
+    args: ["exec", "node", "scripts/verify-web-release-transition.mjs", "capture", "--dist", resolve(process.cwd(), "dist"),
+      "--sha", productionHead, "--snapshot", resolve(process.cwd(), "artifacts/cloud-deploy/web-before.json"),
+      "--report", resolve(process.cwd(), "artifacts/cloud-deploy/web-capture.json")],
+  }] : []),
   {
     label: mode === "production" && !skipR2Sync ? "sync-r2-production" : "sync-r2-dry-run",
     publishes: mode === "production" && !skipR2Sync,
@@ -451,6 +458,13 @@ const pipelineCommands = [
       ? { ...baseChildEnvironment, WRANGLER_WRITE_LOGS: "false" }
       : baseChildEnvironment),
   },
+  ...(mode === "production" ? [{
+    label: "verify-web-release-transition",
+    executable: "pnpm",
+    args: ["exec", "node", "scripts/verify-web-release-transition.mjs", "verify", "--dist", resolve(process.cwd(), "dist"),
+      "--sha", productionHead, "--snapshot", resolve(process.cwd(), "artifacts/cloud-deploy/web-before.json"),
+      "--report", resolve(process.cwd(), "artifacts/cloud-deploy/web-transition.json")],
+  }] : []),
 ];
 
 const pipelineStartedAt = Date.now();

@@ -17,6 +17,12 @@
 
 /** opfs-sahpool VFS 메타데이터+DB 파일이 사는 OPFS 루트 디렉터리. */
 import {
+  assertAtomicKeyValueWrite,
+  assertCompareAndRestoreRecordEntries,
+  assertCompareAndRestoreSidecars,
+  type StudioAtomicKeyValueDatabase,
+} from "./storage/studio-local-conditional-writes";
+import {
   getLastStudioSqliteRecoveryReceipt,
   quarantineCorruptStudioSqliteImage,
   STUDIO_SQLITE_OPFS_QUARANTINE_DIRECTORY,
@@ -1355,37 +1361,8 @@ function sameFilterLibraryRecord(
   return sameSqlBindValues(filterRecordBindValues(left), filterRecordBindValues(right));
 }
 
-function assertCompareAndRestoreRecordEntries<
-  T extends { readonly id: string; readonly expected: { readonly id: string }; readonly restore: { readonly id: string } | null },
->(entries: readonly T[], kind: string): void {
-  const ids = new Set<string>();
-  for (const entry of entries) {
-    if (
-      entry.id.length === 0
-      || entry.expected.id !== entry.id
-      || (entry.restore !== null && entry.restore.id !== entry.id)
-      || ids.has(entry.id)
-    ) {
-      throw new Error(`studio local database: invalid ${kind} compare-and-restore entry`);
-    }
-    ids.add(entry.id);
-  }
-}
-
-function assertCompareAndRestoreSidecars(
-  sidecars: readonly StudioKeyValueSqlCompareAndRestoreEntry[],
-): void {
-  const keys = new Set<string>();
-  for (const sidecar of sidecars) {
-    const identity = `${sidecar.namespace}\u0000${sidecar.key}`;
-    if (sidecar.namespace.length === 0 || sidecar.key.length === 0 || keys.has(identity)) {
-      throw new Error("studio local database: invalid KV compare-and-restore entry");
-    }
-    keys.add(identity);
-  }
-}
-
 class SqliteStudioLocalDatabase implements
+  StudioAtomicKeyValueDatabase,
   StudioBrushLibraryDatabase,
   StudioFilterLibraryDatabase,
   StudioCrdtOutboxDatabase,
@@ -1484,6 +1461,20 @@ class SqliteStudioLocalDatabase implements
     const first = rows[0];
     if (first === undefined) return null;
     return expectString(first[0], "value");
+  }
+
+  async kvCompareAndSet(namespace: string, key: string, expected: string | null, next: string | null): Promise<boolean> {
+    assertAtomicKeyValueWrite(namespace, key, expected, next);
+    let matched = false;
+    this.transaction(() => {
+      const row = this.selectRows(KV_GET_SQL, [namespace, key], 1)[0];
+      const current = row === undefined ? null : expectString(row[0], "value");
+      if (current !== expected) return;
+      if (next === null) this.run(KV_DELETE_SQL, [namespace, key]);
+      else this.run(KV_SET_SQL, [namespace, key, next, this.now()]);
+      matched = true;
+    });
+    return matched;
   }
 
   async kvSet(namespace: string, key: string, value: string): Promise<void> {

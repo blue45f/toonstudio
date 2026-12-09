@@ -23,6 +23,8 @@ import { fileURLToPath } from "node:url";
 
 import { createToonStudioMcpEngine, startStdioMcpServer } from "./server.mjs";
 import { verifyPluginManifestSandbox } from "./tools-ecosystem-v2.mjs";
+import { createLocalTextHost } from "./local-text-host.mjs";
+import { createAccountHost } from "./account-host.mjs";
 
 const MCP_PACKAGE_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT_DIR = resolve(MCP_PACKAGE_DIR, "..", "..");
@@ -56,11 +58,13 @@ function parseFlagValue(args, flag) {
   return eqArg ? eqArg.slice(eqPrefix.length) : undefined;
 }
 
-function buildClientMcpConfig(client, { stateFile, apiUrl }) {
+function buildClientMcpConfig(client, { stateFile, apiUrl, localAi, account }) {
   const serverScript = join(MCP_PACKAGE_DIR, "server.mjs");
   const resolvedState = stateFile || ".cache/toonstudio-mcp-state.json";
   const serverArgs = [serverScript, "--state-file", resolvedState];
   if (apiUrl) serverArgs.push("--api-url", apiUrl);
+  if (localAi) serverArgs.push("--local-ai");
+  if (account) serverArgs.push("--account");
 
   const safeEnv = { TOONSTUDIO_ZERO_BILL_GUARD: "1" };
 
@@ -249,11 +253,17 @@ function inspectPluginFile(filePath) {
 
 export function runToonStudioCli(argv, options = {}) {
   const [command = "help", ...rest] = argv;
-  const stateFile = parseFlagValue(rest, "--state-file") ?? process.env.TOONSTUDIO_MCP_STATE_FILE;
   const env = options.env ?? process.env;
+  const stateFile = parseFlagValue(rest, "--state-file") ?? env.TOONSTUDIO_MCP_STATE_FILE;
   const explicitApiUrl = parseFlagValue(rest, "--api-url");
   const apiUrl = explicitApiUrl ?? env.TOONSTUDIO_API_URL;
-  const runtime = { stateFile, apiUrl, env, remoteAiEnabled: Boolean(explicitApiUrl), dryRun: rest.includes("--dry-run") };
+  const dryRun = rest.includes("--dry-run");
+  const localAi = rest.includes("--local-ai");
+  const localTextHost = localAi ? createLocalTextHost({ env, stateFile, dryRun, fetchImpl: options.fetchImpl }) : null;
+  const account = rest.includes("--account");
+  if (account && explicitApiUrl) return { exitCode: 1, output: "계정 MCP는 고정 HTTPS 원본만 사용하므로 --api-url과 함께 실행할 수 없어요." };
+  const accountHost = account ? createAccountHost({ env, stateFile, dryRun, fetchImpl: options.fetchImpl }) : null;
+  const runtime = { stateFile, apiUrl, env, localTextHost, accountHost, remoteAiEnabled: Boolean(explicitApiUrl), dryRun };
   const engine = createToonStudioMcpEngine(runtime);
 
   if (command === "mcp") {
@@ -344,10 +354,11 @@ export function runToonStudioCli(argv, options = {}) {
         pluginManifestValid: Boolean(pluginCheck.report.valid),
         totalResources: resourcesRes.result.resources.length,
         totalPrompts: promptsRes.result.prompts.length,
-        zeroBillGuaranteed: true,
+        zeroBillGuaranteed: !account,
         secretsRedacted: true,
       },
       zeroBillGuard: {
+        ...(account ? { scope: "default_tools" } : {}),
         guaranteedZeroCostLabel: quotaRes.result.structuredContent.guaranteedZeroCostLabel,
         paidBillingBlocked: quotaRes.result.structuredContent.paidBillingBlocked,
         safetyCutoffRatio: quotaRes.result.structuredContent.safetyCutoffRatio,
@@ -358,6 +369,7 @@ export function runToonStudioCli(argv, options = {}) {
       preflightVerdict: preflightRes.result.structuredContent.verdict,
       stateFileConfigured: Boolean(stateFile),
       apiUrlConfigured: Boolean(apiUrl),
+      ...(account ? { accountMode: { enabled: true, accountVerified: false, maxCreditsRequired: true } } : {}),
     };
     return { exitCode: report.ok ? 0 : 1, output: JSON.stringify(report, null, 2) };
   }
@@ -379,7 +391,7 @@ export function runToonStudioCli(argv, options = {}) {
         ),
       };
     }
-    const config = buildClientMcpConfig(client, { stateFile, apiUrl });
+    const config = buildClientMcpConfig(client, { stateFile, apiUrl: account ? undefined : apiUrl, localAi, account });
     return { exitCode: 0, output: JSON.stringify(config, null, 2) };
   }
 
@@ -618,8 +630,8 @@ export function runToonStudioCli(argv, options = {}) {
   return {
     exitCode: 0,
     output: [
-      "ToonStudio CLI & MCP Bridge v2.4 (44종 풀스튜디오 툴 · ₩0 Fail-Closed AI · 공식 스킬/플러그인)",
-      "  list                                                              사용 가능한 전체 44종 MCP 툴 목록 출력",
+      "ToonStudio CLI & MCP Bridge v2.4 (기본 47종 · 선택 로컬 49종 · 계정 모드 8종 추가)",
+      "  list                                                              현재 명시적으로 켠 MCP 툴 목록 출력",
       "  quota                                                             무료 AI 공급자 안전 할당량(₩0) 조회 (키 미노출)",
       "  ai-modes                                                          14종 무과금 웹툰 AI 창작 보조 모드 목록 출력",
       "  doctor [--state-file <p>] [--api-url <u>]                         환경·빌드·로컬 스택·플러그인·무과금 AI 종합 진단",
@@ -631,6 +643,8 @@ export function runToonStudioCli(argv, options = {}) {
       "  call <tool> [--state-file <p>] [--api-url <u>] [--dry-run] [--json '<json>']  지정된 툰스튜디오 툴 실행",
       "  draw-demo                                                         CLI 드로잉·말풍선·VFX SVG 생성 데모",
       "  mcp [--state-file <p>] [--api-url <u>]                            JSON-RPC 2.0 MCP stdio 서버 실행",
+      "  --account                                                        고정 HTTPS 계정 API 8종 활성화; 서명 세션은 환경변수로만 전달",
+      "  --local-ai                                                       별도 로컬 모델 실행 도구 2종 활성화",
     ].join("\n"),
   };
 }

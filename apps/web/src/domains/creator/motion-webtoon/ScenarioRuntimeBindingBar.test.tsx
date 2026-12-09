@@ -18,6 +18,7 @@ import {
 } from "../ai/studio-comfy-lineart-guide-bridge";
 import type { MotionEpisode } from "./motion-webtoon-model";
 import type { ScenarioFetchFn } from "./scenario-runtime-endpoint-client";
+import "./__tests__/scenario-device-database";
 import { StudioScenarioNodeWorkbench } from "./StudioScenarioNodeWorkbench";
 
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({

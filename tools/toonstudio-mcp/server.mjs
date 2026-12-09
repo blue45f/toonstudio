@@ -23,6 +23,10 @@ import {
   readMcpResourceByUri,
 } from "./tools-ecosystem-v2.mjs";
 import { createProMediaMcpTools } from "./tools-pro-media.mjs";
+import { createLocalTextHost, createLocalTextMcpTools } from "./local-text-host.mjs";
+import { createStoryWritingMcpTools } from "./tools-story-writing.mjs";
+import { createAccountHost } from "./account-host.mjs";
+import { createAccountMcpTools } from "./account-tools.mjs";
 
 function escapeXml(value) {
   return String(value ?? "")
@@ -578,6 +582,9 @@ export function createToonStudioMcpEngine(options = {}) {
       env,
     }),
     ...createEcosystemV2McpTools({ state, persistState }),
+    ...createLocalTextMcpTools(options.localTextHost, { dryRun: options.dryRun }),
+    ...createStoryWritingMcpTools({ localTextHost: options.localTextHost, dryRun: options.dryRun }),
+    ...createAccountMcpTools(options.accountHost, { dryRun: options.dryRun }),
   ];
 
   const toolMap = new Map(tools.map((t) => [t.name, t]));
@@ -611,10 +618,11 @@ export function createToonStudioMcpEngine(options = {}) {
         jsonrpc: "2.0",
         id,
         result: {
-          tools: tools.map(({ name, description, inputSchema }) => ({
+          tools: tools.map(({ name, description, inputSchema, annotations }) => ({
             name,
             description,
             inputSchema,
+            ...(annotations ? { annotations } : {}),
           })),
         },
       };
@@ -637,6 +645,7 @@ export function createToonStudioMcpEngine(options = {}) {
         result: {
           content: [{ type: "text", text: JSON.stringify(data) }],
           structuredContent: data,
+          ...(data?.ok === false ? { isError: true } : {}),
         },
       });
       const data = tool.handler(args);
@@ -745,5 +754,9 @@ if (isDirectEntrypoint(import.meta.url, process.argv[1])) {
   const stateFile = stateIdx !== -1 ? process.argv[stateIdx + 1] : process.env.TOONSTUDIO_MCP_STATE_FILE;
   const apiIdx = process.argv.indexOf("--api-url");
   const apiUrl = apiIdx !== -1 ? process.argv[apiIdx + 1] : process.env.TOONSTUDIO_API_URL;
-  startStdioMcpServer({ stateFile, apiUrl, remoteAiEnabled: apiIdx !== -1, dryRun: process.argv.includes("--dry-run") });
+  const dryRun = process.argv.includes("--dry-run");
+  const localTextHost = process.argv.includes("--local-ai") ? createLocalTextHost({ stateFile, dryRun }) : null;
+  if (process.argv.includes("--account") && apiIdx !== -1) throw new Error("계정 MCP는 --api-url 재정의를 허용하지 않아요.");
+  const accountHost = process.argv.includes("--account") ? createAccountHost({ stateFile, dryRun }) : null;
+  startStdioMcpServer({ stateFile, apiUrl, localTextHost, accountHost, remoteAiEnabled: apiIdx !== -1, dryRun });
 }

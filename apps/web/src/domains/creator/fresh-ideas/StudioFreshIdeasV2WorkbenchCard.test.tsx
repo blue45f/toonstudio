@@ -1,10 +1,19 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as authSession from "@/domains/auth/public/session/auth-session-state";
 
 import type { FreshIdeasThreeCutStoryboardPacket } from "./fresh-ideas-storyboard-seed-packet";
 
 import { StudioFreshIdeasV2WorkbenchCard } from "./StudioFreshIdeasV2WorkbenchCard";
+import * as streaming from "./fresh-ideas-streaming-cloud-bridge";
+import { expandLensToChannelDraft } from "./fresh-ideas-channels-localization";
+import * as canvasHandoff from "../lettering/studio-pending-script-seed";
+import * as motionHandoff from "./fresh-ideas-timeline-audio-bridge";
+import * as channelHandoff from "./fresh-ideas-channel-motion-bridge";
+import * as scenarioHandoff from "./fresh-ideas-scenario-node-bridge";
+import * as guideHandoff from "../ai/studio-comfy-lineart-guide-bridge";
+import { freshIdeasIdeaBank } from "./fresh-ideas-idea-bank-repository";
 
 const { database } = vi.hoisted(() => {
   const store = new Map<string, string>();
@@ -27,7 +36,7 @@ beforeEach(() => {
   database.kvSet.mockClear();
 });
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("StudioFreshIdeasV2WorkbenchCard (@unslop 9-pass UI v2.2)", () => {
   it("renders 100/100 badge, supports cold-start/multi-source drawer, contrarian modes, 9 extended lenses, streaming, OSMU, and Idea Bank status switching", async () => {
@@ -340,5 +349,107 @@ describe("StudioFreshIdeasV2WorkbenchCard (@unslop 9-pass UI v2.2)", () => {
 
     fireEvent.click(screen.getByTestId("fresh-ideas-remove-banned-기준선"));
     expect(screen.queryByTestId("fresh-ideas-audit-violations")).toBeNull();
+  });
+});
+
+function actionGate() {
+  let resolve: () => void = () => { throw new Error("작업 대기 fixture가 준비되지 않았어요."); };
+  const promise = new Promise<void>((accept) => { resolve = accept; });
+  return { promise, resolve };
+}
+
+describe("Fresh Ideas 원고 읽기 권위와 실제 action 경계", () => {
+  it.each([new Error("공급자 503 응답"), { message: "다른 realm의 네트워크 실패" }])("유효한 요청의 실패 %s를 화면에 표시하고 기존 응답 보존·명시 재시도를 허용한다", async (cause) => {
+    let requestCount = 0; const status = vi.fn();
+    const stream = vi.spyOn(streaming, "streamFreshIdeasRemixDraft").mockImplementation(async function* (request): ReturnType<typeof streaming.streamFreshIdeasRemixDraft> {
+      requestCount += 1;
+      if (requestCount === 2) throw cause;
+      const finalText = requestCount === 1 ? "확인된 기존 응답" : "명시 재시도 성공 응답";
+      yield { stage: "complete", deltaText: finalText, accumulatedText: finalText, progressPct: 100, source: "cloud-sse" };
+      return { completed: true, cancelled: false, source: "cloud-sse", finalText, chunkCount: 1, draft: expandLensToChannelDraft(request.lens, request.channelId) };
+    });
+    render(<StudioFreshIdeasV2WorkbenchCard targetWorkId="authority-visible-error" sourceTitle="현재 원고" sourceSummaryKo="기존 응답을 보존한다." onStatusChange={status} />);
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-b-channel-draft"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-stream-btn"));
+    await waitFor(() => expect(screen.getByTestId("fresh-ideas-stream-output").textContent).toContain("확인된 기존 응답"));
+    await waitFor(() => expect(screen.getByTestId<HTMLButtonElement>("fresh-ideas-stream-btn").disabled).toBe(false));
+    status.mockClear(); fireEvent.click(screen.getByTestId("fresh-ideas-stream-btn"));
+    expect((await screen.findByRole("alert")).textContent).toContain(cause.message);
+    expect(screen.getByTestId("fresh-ideas-stream-output").textContent).toContain("확인된 기존 응답");
+    expect(status.mock.calls.flat().some((value) => String(value).includes("스트리밍 초안 완료"))).toBe(false);
+    fireEvent.click(screen.getByTestId("fresh-ideas-stream-btn"));
+    await waitFor(() => expect(screen.getByTestId("fresh-ideas-stream-output").textContent).toContain("명시 재시도 성공 응답"));
+    expect(screen.queryByRole("alert")).toBeNull(); expect(stream).toHaveBeenCalledTimes(3);
+  });
+
+  it("React 렌더 전 계정이 바뀌면 활성 상태의 실제 유료 스트림 handler도 시작하지 않는다", async () => {
+    let ownerId: string | null = null;
+    vi.spyOn(authSession, "getAuthUserId").mockImplementation(() => ownerId);
+    const stream = vi.spyOn(streaming, "streamFreshIdeasRemixDraft"); const status = vi.fn();
+    render(<StudioFreshIdeasV2WorkbenchCard targetWorkId="authority-account" sourceTitle="현재 원고" sourceSummaryKo="기존에 선택한 원고" onStatusChange={status} />);
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-b-channel-draft"));
+    const button = screen.getByTestId<HTMLButtonElement>("fresh-ideas-stream-btn"); expect(button.disabled).toBe(false);
+    status.mockClear(); ownerId = "another-owner";
+    fireEvent.click(button);
+    await act(async () => { await Promise.resolve(); });
+    expect(stream).not.toHaveBeenCalled(); expect(status).not.toHaveBeenCalled();
+  });
+
+  it("DOM은 활성 상태여도 현재 원고 권위가 없으면 생성·저장·하위 인계 handler가 실행되지 않고 기존 패킷을 유지한다", async () => {
+    let ready = true;
+    const source = () => ready ? () => ready : null;
+    const exported = vi.fn(); const created = vi.fn();
+    const stream = vi.spyOn(streaming, "streamFreshIdeasRemixDraft");
+    const append = vi.spyOn(freshIdeasIdeaBank, "append");
+    const writeSpies = [vi.spyOn(canvasHandoff, "stagePendingStudioScriptSeed"), vi.spyOn(motionHandoff, "stagePendingMotionTimelineSeed"),
+      vi.spyOn(channelHandoff, "stagePendingMotionChannelSeed"), vi.spyOn(scenarioHandoff, "stagePendingScenarioGraphFromStoryboard"), vi.spyOn(guideHandoff, "stageStudioComfyLineartGuide")];
+    render(<StudioFreshIdeasV2WorkbenchCard targetWorkId="authority-project" sourceTitle="기존 원본" sourceSummaryKo="도서관의 단서를 발견한다." captureSourceAuthority={source} onExportStorySeed={exported} onCreateStoryboardSeedPacket={created} />);
+    fireEvent.click(screen.getByTestId("fresh-ideas-v3-generate-storyboard-btn"));
+    await waitFor(() => expect(created).toHaveBeenCalledOnce());
+    const original = JSON.stringify(created.mock.calls[0]?.[0]);
+    // disabled/inert를 사용하지 않는다. 최신 권위 ref만 바꾼 뒤 실제 handler를 직접 호출한다.
+    ready = false;
+    expect(screen.getByTestId<HTMLButtonElement>("fresh-ideas-v3-generate-storyboard-btn").disabled).toBe(false);
+    fireEvent.click(screen.getByTestId("fresh-ideas-v3-generate-storyboard-btn"));
+    for (const id of ["fresh-ideas-stage-canvas-seed-btn", "fresh-ideas-stage-motion-timeline-btn", "fresh-ideas-stage-scenario-node-btn"]) fireEvent.click(screen.getByTestId(id));
+    fireEvent.click(screen.getByTestId("fresh-ideas-send-safezone-guide-btn"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-b-channel-draft"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-stream-btn"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-b-stage-motion-btn"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("fresh-ideas-save-bank-btn"));
+      fireEvent.click(screen.getByTestId("fresh-ideas-export-story-seed-btn"));
+      await Promise.resolve();
+    });
+    expect(stream).not.toHaveBeenCalled(); expect(append).not.toHaveBeenCalled(); expect(exported).not.toHaveBeenCalled();
+    for (const write of writeSpies) expect(write).not.toHaveBeenCalled();
+    expect(created).toHaveBeenCalledOnce(); expect(JSON.stringify(created.mock.calls[0]?.[0])).toBe(original);
+  });
+
+  it.each(["원고 실패·재시도", "동일 계정 재로그인"])("시작 후 %s로 세대가 바뀌면 ready가 돌아와도 늦은 생성 응답·완료 문구를 반영하지 않는다", async (boundary) => {
+    let generation = 1; let ready = true; const delayed = actionGate(); let signal: AbortSignal | undefined;
+    let revision = 30;
+    vi.spyOn(authSession, "getAuthSessionRevision").mockImplementation(() => revision);
+    const source = () => { if (!ready) return null; const expected = generation; return () => ready && generation === expected; };
+    const status = vi.fn();
+    const stream = vi.spyOn(streaming, "streamFreshIdeasRemixDraft").mockImplementation(async function* (request): ReturnType<typeof streaming.streamFreshIdeasRemixDraft> {
+      signal = request.signal;
+      yield { stage: "body", deltaText: "보존할 응답", accumulatedText: "이미 확인한 보존할 응답", progressPct: 30, source: "cloud-sse" };
+      await delayed.promise;
+      yield { stage: "complete", deltaText: "늦은 응답", accumulatedText: "재시도 이전의 늦은 응답", progressPct: 100, source: "cloud-sse" };
+      return { completed: true, cancelled: false, source: "cloud-sse", finalText: "재시도 이전의 늦은 응답", chunkCount: 2, draft: expandLensToChannelDraft(request.lens, request.channelId) };
+    });
+    render(<StudioFreshIdeasV2WorkbenchCard targetWorkId="authority-retry" sourceTitle="보존할 원고" sourceSummaryKo="현재 원고의 초안" captureSourceAuthority={source} onStatusChange={status} />);
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-b-channel-draft"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-stream-btn"));
+    await waitFor(() => expect(screen.getByTestId("fresh-ideas-stream-output").textContent).toContain("이미 확인한 보존할 응답"));
+    if (boundary === "원고 실패·재시도") { ready = false; generation += 1; ready = true; }
+    else revision += 1;
+    await act(async () => { delayed.resolve(); await delayed.promise; });
+    expect(stream).toHaveBeenCalledOnce(); expect(signal?.aborted).toBe(true);
+    expect(screen.getByTestId("fresh-ideas-stream-output").textContent).toContain("이미 확인한 보존할 응답");
+    expect(screen.getByTestId("fresh-ideas-stream-output").textContent).not.toContain("재시도 이전의 늦은 응답");
+    expect(status.mock.calls.flat().some((value) => String(value).includes("스트리밍 초안 완료"))).toBe(false);
   });
 });

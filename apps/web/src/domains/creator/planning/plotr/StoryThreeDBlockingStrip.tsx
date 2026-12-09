@@ -231,35 +231,42 @@ export function StoryThreeDBlockingStrip({
             </g>
             {(
               [
-                { actor: actorA, tag: "A", fill: "oklch(0.65 0.19 340)", testId: "story-3d-actor-a" },
-                { actor: actorB, tag: "B", fill: "oklch(0.60 0.19 250)", testId: "story-3d-actor-b" },
+                { actor: actorA, tag: "A", fill: "oklch(0.50 0.17 340)", testId: "story-3d-actor-a" },
+                { actor: actorB, tag: "B", fill: "oklch(0.48 0.16 250)", testId: "story-3d-actor-b" },
               ] as const
-            ).map(({ actor, tag, fill, testId }) => (
-              <g
-                key={actor.id}
-                data-testid={testId}
-                transform={`translate(${actor.x} ${actor.z})`}
-                onPointerDown={(e) => {
-                  e.currentTarget.setPointerCapture?.(e.pointerId);
-                  setSelectedActor(actor.id);
-                  setDraggingActor(actor.id);
-                }}
-                className="cursor-grab"
-              >
-                <circle
-                  r={15}
-                  fill={fill}
-                  stroke={selectedActor === actor.id ? "var(--color-fg)" : "var(--color-card)"}
-                  strokeWidth={selectedActor === actor.id ? 2.5 : 1.5}
-                />
-                <text y={4} textAnchor="middle" fill="var(--plotr-svg-overlay-fg)" fontSize={10} fontWeight={700}>
-                  {tag}
-                </text>
-                <text y={26} textAnchor="middle" fill="var(--color-fg)" fontSize={9.5} fontWeight={700}>
-                  {actor.labelKo.slice(0, 8)}
-                </text>
-              </g>
-            ))}
+            ).map(({ actor, tag, fill, testId }) => {
+              const label = actor.labelKo.slice(0, 8);
+              const labelWidth = Math.max(44, label.length * 10 + 12);
+              const labelX = clampCoord(actor.x, labelWidth / 2 + 3, STAGE_W - labelWidth / 2 - 3) - actor.x;
+              const labelY = actor.z > STAGE_H - 32 ? -22 : 28;
+              return (
+                <g
+                  key={actor.id}
+                  data-testid={testId}
+                  transform={`translate(${actor.x} ${actor.z})`}
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                    setSelectedActor(actor.id);
+                    setDraggingActor(actor.id);
+                  }}
+                  className="cursor-grab"
+                >
+                  <circle
+                    r={15}
+                    fill={fill}
+                    stroke={selectedActor === actor.id ? "var(--color-fg)" : "var(--color-card)"}
+                    strokeWidth={selectedActor === actor.id ? 2.5 : 1.5}
+                  />
+                  <text y={4} textAnchor="middle" fill="var(--plotr-svg-overlay-fg)" fontSize={10} fontWeight={700}>
+                    {tag}
+                  </text>
+                  <rect x={labelX - labelWidth / 2} y={labelY - 12} width={labelWidth} height={18} rx={4} fill="var(--color-card)" />
+                  <text data-role="actor-name" x={labelX} y={labelY} textAnchor="middle" fill="var(--color-fg)" fontSize={9.5} fontWeight={700}>
+                    {label}
+                  </text>
+                </g>
+              );
+            })}
           </svg>
 
           <div className="flex flex-wrap items-center gap-1.5 text-xs">

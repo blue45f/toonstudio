@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { studioLocalDatabaseOwnershipBusyUserMessage } from "../studio-local-database-ownership";
 
 import {
   createInitialWorkbenchState,
   validateWorkbenchLayers,
   type WorkbenchDocumentState,
 } from "./layered-stage-canvas-engine";
-import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb, retryWorkbenchStorage, WorkbenchStorageConflictError } from "./layered-stage-storage-and-psd";
-import { validateLayerComfyRecipeMap } from "./layered-stage-comfy-recipe-store";
+import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb, WorkbenchStorageConflictError } from "./layered-stage-storage-and-psd";
 import { boundedDocumentHistory, validateCharacterImages } from "./layered-stage-document-memory";
 import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
+import { captureLayeredStageStorageGuard } from "./layered-stage-storage-authority";
+import { isStudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
 
 interface DocumentSnapshot {
   readonly document: WorkbenchDocumentState;
@@ -38,7 +38,6 @@ function reduceDocument(state: DocumentHistory, action: DocumentAction): Documen
   if (document === state.document) return state;
   validateWorkbenchLayers(document.layers);
   validateCharacterImages(document.characters);
-  validateLayerComfyRecipeMap(document.layerRecipes);
   assertWorkbenchLayeredExportFits(document);
   const candidates = [...state.history, { document: state.document, identity: state.identity }];
   const retained = boundedDocumentHistory(document, candidates.map((entry) => entry.document));
@@ -51,9 +50,9 @@ function reduceDocument(state: DocumentHistory, action: DocumentAction): Documen
 }
 
 function saveFailureMessage(error: unknown): string {
-  const ownership = studioLocalDatabaseOwnershipBusyUserMessage(error,
-    "다른 Studio 탭이 로컬 저장소를 사용 중이에요. 이 탭의 편집은 임시로만 유지되니 PSD로 보관해 주세요.");
-  if (ownership) return ownership;
+  if (isStudioLocalDatabaseCommitOutcomeUnknownError(error)) {
+    return "원고 저장 응답을 확인하지 못해 자동 저장을 멈췄어요. 현재 원고를 PSD로 보관한 뒤 저장소를 다시 열어 주세요.";
+  }
   if (error && typeof error === "object" && "name" in error && error.name === "QuotaExceededError") {
     return "원고 저장 공간이 부족해요. PSD로 내보내고 저장 공간을 확보해 주세요.";
   }
@@ -80,6 +79,10 @@ export function useLayeredStageDocument(actorId: string | null) {
   const [savedRevision, setSavedRevision] = useState(-1);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [saveAttempt, setSaveAttempt] = useState(0);
+  const [importing, setImporting] = useState(false);
+  const importingRef = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   const storageRevision = useRef<string | null>(null);
 
@@ -101,18 +104,21 @@ export function useLayeredStageDocument(actorId: string | null) {
     }).catch((error: unknown) => {
       if (cancelled) return;
       setLoadFailed(true);
-      setStorageError(saveFailureMessage(error));
+      setStorageError(error instanceof Error ? error.message : "저장된 원고를 불러오지 못했어요.");
     }).finally(() => { if (!cancelled) setHydrating(false); });
     return () => { cancelled = true; };
   }, [actorId, loadAttempt, transition]);
 
   useEffect(() => {
     // 읽지 못한 원본을 빈 문서나 수정본으로 덮어쓰지 않는다.
-    if (hydrating || loadFailed || saveConflict || savedRevision === state.revision) return;
+    if (hydrating || loadFailed || saveConflict || importing || savedRevision === state.revision) return;
     let active = true;
+    const guard = captureLayeredStageStorageGuard(() => {
+      if (!mounted.current || current.current.identity !== state.identity) throw new Error("원고 수명이 바뀌어 이전 자동 저장을 중단했어요.");
+    });
     const timer = globalThis.setTimeout(() => {
       saveQueue.current = saveQueue.current.catch(() => undefined)
-        .then(() => saveWorkbenchToLocalDb(state.document, actorId, storageRevision.current))
+        .then(() => saveWorkbenchToLocalDb(state.document, actorId, storageRevision.current, guard))
         .then((saved) => {
           storageRevision.current = saved.storageRevision;
           if (!active) return;
@@ -120,18 +126,59 @@ export function useLayeredStageDocument(actorId: string | null) {
           setStorageError(null);
         }).catch((error: unknown) => {
           if (active) {
-            if (error instanceof WorkbenchStorageConflictError) setSaveConflict(true);
+            if (error instanceof WorkbenchStorageConflictError || isStudioLocalDatabaseCommitOutcomeUnknownError(error)) setSaveConflict(true);
             setStorageError(saveFailureMessage(error));
           }
         });
     }, 350);
     return () => { active = false; globalThis.clearTimeout(timer); };
-  }, [actorId, hydrating, loadFailed, saveConflict, savedRevision, state.document, state.revision, saveAttempt]);
+  }, [actorId, hydrating, loadFailed, saveConflict, importing, savedRevision, state.document, state.identity, state.revision, saveAttempt]);
+
+  const importDocument = async (document: WorkbenchDocumentState, expectedRevision: number, identity: string): Promise<void> => {
+    if (hydrating || loadFailed || saveConflict || importingRef.current) throw new Error("현재 저장 상태를 확인한 뒤 이전 원고를 가져와 주세요.");
+    const issued = current.current;
+    const guard = captureLayeredStageStorageGuard(() => {
+      if (!mounted.current || current.current !== issued || issued.identity !== identity || issued.revision !== expectedRevision
+        || document.documentId !== issued.document.documentId) {
+        throw new Error("원고를 확인하는 동안 현재 작업이 바뀌어 가져오기를 중단했어요. 현재 편집은 보존돼요.");
+      }
+    });
+    guard.assertCurrent();
+    validateWorkbenchLayers(document.layers);
+    validateCharacterImages(document.characters);
+    assertWorkbenchLayeredExportFits(document);
+    importingRef.current = true;
+    setImporting(true);
+    let committed = false;
+    const task = saveQueue.current.catch(() => undefined).then(async () => {
+      guard.assertCurrent();
+      const saved = await saveWorkbenchToLocalDb(document, actorId, storageRevision.current, guard);
+      committed = true;
+      guard.assertCurrent();
+      storageRevision.current = saved.storageRevision;
+      transition({ type: "replace", document: { ...document, storageRevision: saved.storageRevision, lastSavedAtIso: saved.savedAtIso },
+        expectedRevision, identity: crypto.randomUUID() });
+      setSavedRevision(current.current.revision);
+      setStorageError(null);
+    });
+    saveQueue.current = task;
+    try { await task; }
+    catch (cause) {
+      if (mounted.current) {
+        if (committed || cause instanceof WorkbenchStorageConflictError || isStudioLocalDatabaseCommitOutcomeUnknownError(cause)) setSaveConflict(true);
+        setStorageError(saveFailureMessage(cause));
+      }
+      throw cause;
+    } finally {
+      importingRef.current = false;
+      if (mounted.current) setImporting(false);
+    }
+  };
 
   return {
     document: state.document, documentIdentity: state.identity, revision: state.revision, canUndo: state.history.length > 0,
     isCurrentDocument: (identity: string) => current.current.identity === identity,
-    hydrating, loadFailed, storageError,
+    hydrating, loadFailed, storageError, importing, importDocument,
     saved: !hydrating && !storageError && savedRevision === state.revision,
     edit: (update: (document: WorkbenchDocumentState) => WorkbenchDocumentState) => transition({ type: "edit", update }),
     replace: (document: WorkbenchDocumentState, expectedRevision: number) =>
@@ -139,12 +186,8 @@ export function useLayeredStageDocument(actorId: string | null) {
     undo: () => transition({ type: "undo" }),
     retryStorage: () => {
       if (saveConflict || loadFailed && current.current.revision !== 0) return;
-      const expected = current.current;
-      void retryWorkbenchStorage().then(() => {
-        if (current.current !== expected) return;
-        if (loadFailed) setLoadAttempt((attempt) => attempt + 1);
-        else setSaveAttempt((attempt) => attempt + 1);
-      }).catch((error: unknown) => setStorageError(saveFailureMessage(error)));
+      if (loadFailed) setLoadAttempt((attempt) => attempt + 1);
+      else setSaveAttempt((attempt) => attempt + 1);
     },
     canRetryLoad: !saveConflict && (!loadFailed || state.revision === 0),
   };
