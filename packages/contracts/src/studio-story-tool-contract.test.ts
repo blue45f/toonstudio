@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { getStoryToolDefinition, STORY_TOOL_CATEGORIES, STORY_TOOL_PRESETS } from "./studio-story-tool-catalog.mjs";
 import { normalizeStoryToolInput, STORY_TOOL_LANGUAGES } from "./studio-story-tool-input.mjs";
-import { buildStoryToolPrompt } from "./studio-story-tool-prompts.mjs";
+import { buildStoryToolPrompt, STORY_TOOL_PROMPT_LIMITS, StoryToolPromptLimitError } from "./studio-story-tool-prompts.mjs";
 
 describe("공용 집필 계약", () => {
   it("8개 작업 분류에서 중복 없는 65개 목적별 도구와 17개 출력 언어를 제공한다", () => {
@@ -92,5 +92,32 @@ describe("공용 집필 계약", () => {
   it("컴파일러에 직접 전달한 불완전 입력도 모델 호출 전에 거부한다", () => {
     expect(() => buildStoryToolPrompt({ presetId: "comic-script", language: "ko", values: {} })).toThrow("Premise is required");
     expect(() => buildStoryToolPrompt({ presetId: "story-idea", language: "ko", values: { extra: "unwanted" } })).toThrow("no field named extra");
+  });
+
+  it("65개 도구의 최대 일반 원문은 그대로 전달하며 최종 system/user 상한을 지킨다", () => {
+    for (const preset of STORY_TOOL_PRESETS) {
+      const values = Object.fromEntries(preset.fields.map((field) => [field.id, field.defaultValue ?? "가".repeat(field.maxLength)]));
+      const input = normalizeStoryToolInput(preset.id, { values, language: "ko" });
+      expect(input.ok).toBe(true);
+      if (!input.ok) throw Error("Expected maximal ordinary text to be valid");
+      const prompt = buildStoryToolPrompt(input.value);
+      expect(prompt.system.length).toBeLessThanOrEqual(STORY_TOOL_PROMPT_LIMITS.system);
+      expect(prompt.user.length).toBeLessThanOrEqual(STORY_TOOL_PROMPT_LIMITS.user);
+      expect(JSON.parse(prompt.user).source).toEqual(values);
+    }
+  });
+
+  it("이스케이프 후 12,000자는 허용하고 12,001자는 원문 절삭 없이 거부한다", () => {
+    const base = { presetId: "comic-script", language: "ko" as const, values: { premise: "x", genre: "", beatCount: "8" } };
+    const overhead = buildStoryToolPrompt(base).user.length - 1;
+    const available = STORY_TOOL_PROMPT_LIMITS.user - overhead;
+    const exact = "\u0000".repeat(Math.floor(available / 6)) + "x".repeat(available % 6);
+    expect(exact.length).toBeLessThanOrEqual(4_000);
+    expect(buildStoryToolPrompt({ ...base, values: { ...base.values, premise: exact } }).user).toHaveLength(12_000);
+    const tooLong = { ...base, values: { ...base.values, premise: `${exact}x` } };
+    expect(() => buildStoryToolPrompt(tooLong)).toThrow(StoryToolPromptLimitError);
+    try { buildStoryToolPrompt(tooLong); }
+    catch (error) { expect(error).toMatchObject({ part: "user", actualLength: 12_001, maxLength: 12_000 }); }
+    expect(tooLong.values.premise).toBe(`${exact}x`);
   });
 });
