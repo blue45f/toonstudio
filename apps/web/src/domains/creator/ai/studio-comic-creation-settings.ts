@@ -1,10 +1,12 @@
 import { DEFAULT_STUDIO_COMIC_ART_STYLE_ID, findStudioComicArtStyle } from "@toonstudio/contracts/studio-comic-art-styles";
 import { STORY_TOOL_LANGUAGES, type StoryToolLanguageId } from "@toonstudio/contracts/studio-story-tool-input";
 
+export type StudioComicDialogueLanguage = StoryToolLanguageId | "auto";
+
 export interface StudioComicCreationSettings {
   readonly version: 1;
   readonly artStyleId: string;
-  readonly dialogueLanguage: StoryToolLanguageId;
+  readonly dialogueLanguage: StudioComicDialogueLanguage;
 }
 
 export const DEFAULT_STUDIO_COMIC_CREATION_SETTINGS: StudioComicCreationSettings = Object.freeze({
@@ -15,8 +17,10 @@ export function hydrateStudioComicCreationSettings(value: unknown): StudioComicC
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const raw = value as Record<string, unknown>;
   if (raw.version !== 1 || !findStudioComicArtStyle(raw.artStyleId)) return undefined;
-  const language = STORY_TOOL_LANGUAGES.find(entry => entry.id === raw.dialogueLanguage);
-  return language ? { version: 1, artStyleId: String(raw.artStyleId), dialogueLanguage: language.id } : undefined;
+  const dialogueLanguage = raw.dialogueLanguage === "auto"
+    ? "auto"
+    : STORY_TOOL_LANGUAGES.find(entry => entry.id === raw.dialogueLanguage)?.id;
+  return dialogueLanguage ? { version: 1, artStyleId: String(raw.artStyleId), dialogueLanguage } : undefined;
 }
 
 /** 선택값은 제공자에 전달되는 실제 지침이다. 이미지에 대사를 그리도록 요청하지 않는다. */

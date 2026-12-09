@@ -1,15 +1,18 @@
 # 만화 집필·제작·자료실의 현재 연결과 검증 경계
 
-상태: `migration` — 독립 구현과 작업 브랜치 통합, 부분 검증 완료. 운영 배포 완료 문서가 아니다.
-기준일: 2026-12-09. 아래 `current`는 소스와 실제 진입 경로의 연결을 뜻하며 운영 노출을 뜻하지 않는다.
-독립 구현 코어, World UI·이미지 실행, 기기 기획 프로젝트 가져오기는 브랜치 통합 커밋에 포함됐다.
-소스 검증 기준은 `fc17ad86f2f3faa21820e7e4130417c12564d146`이다.
-정상 병합 `22fcbcf826b7aa8e0139233e164a8ed0f04873c9`로
-`origin/main`의 `81bd4eff7ac80d3ed500f73b57d980e659aa7221`을 포함했다. 소스 검증 시점 기준 main보다 0커밋 뒤·40커밋 앞이다.
-캐릭터 유형·개인 차단·계정 MCP를 포함한 최근 기능 커밋 `412a08e699cd69075d4e78e22f7e42f041b019fc`,
-`d3aa9e81caf4a29990b0f8a2053081897bb5c01f`, `da2623fd68ffb0a13d0a866827a073452e0c8807`,
-`16cbc18963a3409ad8ef0c6a8605a240a5715905`는 모두 정상 훅을 통과했다. 전체 게이트와 원격 push·PR·운영 반영은 아직 완료하지 않았다.
-이 로컬 커밋 확인은 원격 체크포인트의 SHA 일치, PR 병합, 필수 CI 또는 운영 배포 확인을 대신하지 않는다.
+상태: `migration` — 기능 연결과 범위별 검증을 마치고 전체 통합 게이트를 실행 중이다. 운영 배포 완료 문서가 아니다.
+기준일: 2026-12-09. 아래 `current`는 작업 브랜치의 소스와 실제 진입 경로의 연결을 뜻하며 운영 노출을 뜻하지 않는다.
+
+이번 재개에서 정상 병합 `ba190c4d26b22bcbd926de72a59caa9e611e2271`로
+main `7795b6be1406f59a2a00cb79f7d9a392e6cbbcaa`를 통합했다.
+`547af634e131e5d2181b7cc26ef2aec1659e4978`에는 충분한 메모리의 정규 웹 타입 검사에서 발견한 12개 진단의 수정이 들어 있다.
+그 뒤 원고 템플릿·집필 삽입·페이지 버전·네이티브 페이지 인계 등을 작업 트리에 추가했고, 최신 전체 웹 검사와 통합 검증을 계속하고 있다.
+API의 3종 tsconfig 전체 검사는 exit 0을 확인했으며, 공유 `.mjs` 계약의 API 배포 staging 지원은 별도로 수정·검증 중이다.
+
+이전 16커밋의 bundle도 복구해 `recovered/comic-creation-workbench`와 71개 변경 경로를 대조했다.
+복구 대기나 예전 Cloud 실행의 메모리 부족을 현재 작업의 유일한 차단 사유로 기록하지 않는다.
+기능 브랜치 `feat/comic-creation-completion`은 이 문서 갱신 시점에 아직 원격 push 전이다.
+로컬 커밋·범위 테스트는 원격 SHA 일치, PR 병합, 필수 CI 또는 운영 배포 확인을 대신하지 않는다.
 
 ## 1. 공개 비교의 범위
 
@@ -20,14 +23,17 @@
 
 공개 화면의 화풍 안내는 20종·21종처럼 서로 달라 경쟁사 정본 수를 확정하지 않았다.
 이번 **23종은 ToonStudio가 독립 작성한 작화 지침**이다. 경쟁사의 모델·프롬프트·화풍을 그대로 복제했다는 뜻이 아니다.
-65종은 공개 집필 목적을 참고해 도구별 입력과 지시문을 독립 구현했다. 원래 미복구 묶음과의 동일성은 별도 비교 대상이다.
+65종은 공개 집필 목적을 참고해 도구별 입력과 지시문을 독립 구현했다. 복구한 옛 묶음과 현재 계약을 대조하되 동일 기능을 두 번 합산하지 않는다.
 
 ## 2. 실제 진입 경로와 코드 소유권
 
 | 사용 흐름 | 실제 진입 | 이번 변경과 주요 소스 |
 | --- | --- | --- |
 | 집필 보조 | `/studio/story-tools`, `/studio/ai-lab`의 집필 링크 | 신규 [집필 화면](../../apps/web/src/domains/creator/story-tools/StudioStoryToolsPage.tsx), [lazy route](../../apps/web/src/app/routes/groups/creator.routes.tsx) |
+| 현재 원고에 집필 결과 넣기 | compose 작업대의 집필 도구 패널 | [내장 집필 패널](../../apps/web/src/domains/creator/story-tools/StudioStoryToolsPanel.tsx)에서 미리보기 후 교체·뒤에 추가·취소 |
 | 원고·화풍·언어·컷 검토 | `/studio/compose/new`, `/studio/compose/:sessionId` | 기존 director route에 [원고 작업대](../../apps/web/src/domains/creator/ai/StudioComicDraftWorkbench.tsx) 연결 |
+| 원고·빈 컷 템플릿 | compose 원고 입력의 템플릿·파일 저장 | [원고 편집](../../apps/web/src/domains/creator/ai/StudioComicScriptEditor.tsx), 지연 로딩하는 [빈 컷 PNG/PDF](../../apps/web/src/domains/creator/ai/StudioComicBlankTemplates.tsx) |
+| 페이지 버전·재제작 검토 | compose 제작 단계의 페이지 버전 패널 | [완성 버전 비교·복귀](../../apps/web/src/domains/creator/ai/StudioComicPageVersions.tsx), 선택 페이지의 컷만 기존 편집기로 인계 |
 | 작품·리믹스 제작 | `/studio/work/:id/compose/:sessionId`, `/studio/remix/:id/compose/:sessionId` | 기존 작품 범위와 [실제 route](../../apps/web/src/domains/creator/studio-router/routes/StudioAiComicDirectorRoute.tsx) 재사용 |
 | World 장소·공통 규칙 | compose의 자료실 및 각 컷의 장소 선택 | 신규 [자료실](../../apps/web/src/domains/creator/ai/world/StudioComicWorldPanel.tsx), [컷 목록 연결](../../apps/web/src/domains/creator/ai/world/StudioComicWorldSceneList.tsx) |
 | 캐릭터 자료실 | director의 캐릭터 기준 → 자료실 → 유형에서 시작 | [계정 동기화](../../apps/web/src/domains/creator/ai/canon/studio-character-canon-sync.ts)와 [유형 선택](../../apps/web/src/domains/creator/ai/canon/StudioCharacterArchetypePicker.tsx) 연결 |
@@ -53,9 +59,15 @@ URL 등록의 정본은 [Studio 등록부](../../apps/web/src/domains/creator/st
 - 실제 응답의 provider·model·requestId를 표시하고, 취소·중복 클릭·인증 세대 변경 뒤의 응답은 반영하지 않는다.
 - 생성 원본과 편집본을 분리한다. 원본을 기록에 보관하고 편집본을 복사·다운로드하거나 제작으로 넘긴다.
 - 최근 10개는 **계정별 기기 기록**이다. 서버 계정 동기화나 편집본 자동 저장으로 표시하지 않는다.
+- 최근 기록을 고르면 도구·입력·출력 언어·결과를 함께 복원한다. 다른 도구에 작성 중인 입력은 보존한다.
 - 기기 기록 저장 실패에도 결과를 유지한다. 재시도는 저장만 수행하며 모델을 다시 호출하지 않는다.
 - 제작 인계는 새 UUID와 actor별 기기 CAS 저장을 완료한 뒤 이동한다. 원문과 출력 언어를 보존한다.
 - 12,000자를 넘는 제작 인계는 절삭하지 않고 안내한다. 저장 재시도에는 같은 ID와 JSON을 사용한다.
+
+compose에 내장한 [집필 패널](../../apps/web/src/domains/creator/story-tools/StudioStoryToolsPanel.tsx)은 같은 카탈로그와 실행기를 재사용한다.
+결과를 현재 대본에 넣기 전에 원문을 미리 보고 **교체·뒤에 추가·취소**를 고른다.
+검토한 세션·인증 세대와 현재 상태가 달라졌거나 생성·저장 중이면 적용하지 않는다. 12,000자 초과도 절삭하지 않는다.
+내장 모드의 도구 선택과 기록 복원은 compose URL과 문서 제목을 바꾸지 않는다.
 
 상세 동작과 옛 묶음 호환 주의는 [집필 README](../../apps/web/src/domains/creator/story-tools/README.md),
 [실행 상태기](../../apps/web/src/domains/creator/story-tools/story-tool-runner.ts),
@@ -70,18 +82,55 @@ URL 등록의 정본은 [Studio 등록부](../../apps/web/src/domains/creator/st
 [원고 파서](../../apps/web/src/domains/creator/ai/studio-comic-script-import.ts)는 명시적인 Page/Panel 원고를
 최대 24컷까지 **AI 호출 없이** 가져온다. 원문 대사, 원래 페이지·컷 번호, 컷 원문을 `sourceScript`로 보존한다.
 페이지·컷의 한글·일본어·베트남어 별칭과 전각 번호를 지원하되 대사 자체를 정규화·번역하지 않는다.
+`1페이지`·`1쪽`·`1コマ` 같은 뒤붙임 번호, `Cut`·`장면`, 굵게 표시한 헤더와 연출·대사 별칭도 같은 검증 경로로 읽는다.
 Background/배경 등은 그림 문맥으로 읽고, Location/Time은 이미지 문맥에서만 메타데이터로 해석한다.
 명시적 대사 안에서 같은 단어를 화자 이름으로 사용하면 대사를 유지한다.
 
 중복 컷, 잘못된 번호, 컷 밖의 미배정 내용, 빈 컷, 24컷 초과, 원고 초과는 부분 가져오기 대신 오류로 알린다.
 일반 이야기에는 기존 텍스트 엔진이 컷 후보를 만든다. 후보는 검토 후 적용하며 현재 원문을 자동으로 바꾸지 않는다.
 원문·설정이 바뀐 뒤 도착한 후보는 현재 초안에 적용하지 않는다.
+일반 이야기의 AI 컷 수는 자동 또는 2~10컷이며, 요청한 수와 다른 모델 결과는 현재 원고·컷을 보존한 채 거절한다.
+대사 언어의 `auto`는 원문의 언어·말투를 유지하는 지시다. 기존 한국어와 공유 17개 명시 언어 선택도 유지한다.
 
 [계획 실행](../../apps/web/src/domains/creator/ai/studio-comic-draft-planning.ts)과
 [작업대](../../apps/web/src/domains/creator/ai/StudioComicDraftWorkbench.tsx)는 준비·실행·검토·적용을 구분한다.
 [레이아웃](../../apps/web/src/domains/creator/studio-scenario-layout.ts)과
 [실제 재배치 helper](../../apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-canvas-element-helpers.ts)는
 원문 컷의 긴 대사를 프레임 안에 유지하고 다음 컷과 겹치지 않도록 출처·화풍·장소 문맥을 전달한다.
+
+### 원고 예시와 빈 컷 파일
+
+[원고 예시 3종](../../apps/web/src/domains/creator/ai/studio-comic-script-templates.ts)은 페이지 원고·세로 웹툰·네 컷 원고다.
+[원고 편집기](../../apps/web/src/domains/creator/ai/StudioComicScriptEditor.tsx)에서 내용을 검토하고 복사하거나 `.txt`로 내려받는다.
+빈 원고에는 예시를 넣을 수 있으며 이미 쓴 원고를 템플릿 선택만으로 덮지 않는다. 인물·장소의 `@이름` 삽입도 같은 입력에 연결된다.
+
+[빈 컷 내보내기](../../apps/web/src/domains/creator/ai/studio-comic-blank-templates.ts)는 **4칸 가로·2×2·3칸 가로·3×2**를
+같은 좌표로 SVG와 3300×2550 Canvas에 그린다. 흰 종이·검은 프레임의 색은 앱 테마와 독립적이다.
+기존 `canvasToBlob`·`downloadBlob`·`exportPagesToPdf`를 클릭 후 로드하고, 파일 검증을 마친 뒤 다운로드를 시작한다.
+PNG는 시그니처·IHDR 크기를 검사한다. PDF는 기존 96dpi 좌표 규칙으로 내장 이미지 3300×2550,
+MediaBox 2475×1912.5pt의 한 페이지를 만든다. 300dpi 인쇄 규격으로 표시하지 않는다.
+중복 클릭 잠금·준비·취소·오류와 재시도·완료 파일명 표시가 있으며, 취소나 패널 닫기 뒤 늦게 완성된 파일은 내려받지 않는다.
+
+### 검토한 컷 추가와 원래 페이지 경계
+
+[검토 적용 계약](../../apps/web/src/domains/creator/ai/studio-comic-draft-review.ts)은 컷 교체와 뒤에 추가를 구분한다.
+추가는 24컷·저장 크기·ID 충돌을 확인하고 기존 컷의 후보·승인·`sourceScript`를 유지한다.
+
+편집기의 실제 `onImportScenarioProductionPlan`은 장면을 네이티브 720px 폭에 재배치한다.
+`onApplyScenarioPreview`의 새 페이지 분기는 [네이티브 삽입 계획](../../apps/web/src/domains/creator/ai/studio-comic-native-pages.ts)을 사용한다.
+연속한 원래 페이지 번호별로 프레임·이미지·말풍선을 만들고, 현재 페이지 뒤에 전체 묶음을 **한 번의 `commitPages`**로 추가한다.
+다른 원고를 이어 붙여 같은 번호가 다시 나타나도 멀리 떨어진 묶음을 합치지 않는다.
+기존 앞뒤 페이지는 유지하며, 저장 경계가 거절하면 검토 원고와 preview를 비우지 않는다.
+이 경로의 실제 함수·렌더러·파일 왕복 검증과 전체 앱 E2E의 구분은 §9를 따른다.
+
+### 페이지 단위 제작 버전
+
+[페이지 버전 계약](../../apps/web/src/domains/creator/ai/studio-comic-page-versions.ts)은 각 컷 후보의 `generationBatchId`를 이용한다.
+페이지의 모든 컷에 같은 실행·변형의 유효한 후보가 있어야 완성 버전으로 표시한다. 일부 컷 성공을 페이지 성공으로 합치지 않는다.
+입력 fingerprint·참조 signature·후보 ID·이미지 형식·시각을 검증하고 중복·부족·오래된 후보를 제외한다.
+복귀는 검토한 세션이 그대로일 때만 한 번에 적용하며, 다른 페이지·원문·대사는 유지한다. 기존 승인은 해제하고 다시 검토한다.
+재제작 버튼은 그 페이지의 컷 색인을 기존 편집기로 전달해 비용과 참조를 검토하도록 한다. 버튼만으로 추론을 자동 실행하지 않는다.
+후보 기록의 보존 범위 안에서 동작하며, 임의의 과거 세션 전체를 영구 복원하는 기능으로 표시하지 않는다.
 
 ## 5. World 장소·공통 규칙과 계정 저장
 

@@ -24,6 +24,7 @@ export async function planStudioComicDraft(
   complete: typeof completeAutomaticFreeText = async (system, user, abort) =>
     (await import("../studio-server-ai-client")).completeAutomaticFreeText(system, user, abort),
   worldContext = "",
+  sceneCountHint?: number,
 ): Promise<StudioComicDraftPlan> {
   if (signal.aborted) throw new Error("컷 구성을 취소했어요.");
   if (!session.storyText.trim()) throw new Error("이야기나 컷 원고를 입력해 주세요.");
@@ -32,6 +33,8 @@ export async function planStudioComicDraft(
     throw new Error(`세션 제목은 1~${STUDIO_AI_COMIC_DIRECTOR_SESSION_TITLE_MAX_LENGTH}자로 입력해 주세요. 입력한 원문은 보존했어요.`);
   if (session.storyText.length > 12_000 || session.characterDescription.length > 4_000)
     throw new Error("원고는 12,000자, 인물 설명은 4,000자까지 구성할 수 있어요. 입력한 원문은 보존했어요.");
+  if (sceneCountHint !== undefined && (!Number.isSafeInteger(sceneCountHint) || sceneCountHint < 2 || sceneCountHint > 10))
+    throw new Error("AI 컷 수는 자동 또는 2~10컷으로 선택해 주세요. 원문과 기존 컷은 보존했어요.");
   const settings = session.creationSettings === undefined ? DEFAULT_STUDIO_COMIC_CREATION_SETTINGS : hydrateStudioComicCreationSettings(session.creationSettings);
   if (!settings) throw new Error("화풍과 대사 언어를 다시 선택해 주세요.");
   const script = parseStudioComicScript(session.storyText);
@@ -48,13 +51,15 @@ export async function planStudioComicDraft(
   const context = [session.characterDescription, compileStudioDerivedBibleContext(session.visualBible),
     compileStudioPreviousEpisodeContext(session.previousEpisodeContext), compileStudioComicArtDirection(settings.artStyleId), worldContext].filter(Boolean).join("\n\n");
   if (context.length > 12_000) throw new Error("이번 컷 구성에 쓰는 인물·세계관·이전 회차 문맥을 12,000자 이내로 줄여 주세요. 기준을 생략하지 않았어요.");
-  const prompt = buildScenarioScenesPrompt(session.storyText, undefined, context, settings.dialogueLanguage, { strictContextLength: true });
+  const prompt = buildScenarioScenesPrompt(session.storyText, sceneCountHint, context, settings.dialogueLanguage, { strictContextLength: true });
   if (prompt.system.length > 6_000 || prompt.user.length > 12_000) throw new Error("원고와 제작 기준을 합친 AI 입력이 12,000자를 넘었어요. 이번에 구성할 원고나 참고 문맥을 줄여 주세요. 원문은 그대로 보존했어요.");
   const result = await complete(prompt.system, prompt.user, signal);
   if (signal.aborted) throw new Error("컷 구성을 취소했어요.");
   if (!result.ok) throw new Error(result.error);
   const parsed = parseScenarioScenesResponse(result.data.content, { rejectOverflow: true });
   if (!parsed.ok) throw new Error(parsed.error);
+  if (sceneCountHint !== undefined && parsed.data.scenes.length !== sceneCountHint)
+    throw new Error(`AI가 요청한 ${sceneCountHint}컷 대신 ${parsed.data.scenes.length}컷을 반환했어요. 원고와 기존 컷은 보존했어요. 컷 수를 다시 선택해 구성해 주세요.`);
   if (parsed.data.characterDescription.length > 4_000) throw new Error("생성된 인물 설명이 저장 한도를 넘었어요. 원고와 기존 컷은 보존했어요.");
   return { kind: "ai", creationSettings: settings, characterDescription: session.characterDescription || parsed.data.characterDescription,
     scenes: layoutScenarioPanels([], 800, 1_280, parsed.data.scenes.map(scene => ({ ...scene, comicArtStyleId: settings.artStyleId }))).panels,

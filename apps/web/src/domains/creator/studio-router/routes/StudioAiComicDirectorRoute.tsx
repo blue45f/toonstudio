@@ -15,6 +15,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import { StudioComicDraftWorkbench } from "../../ai/StudioComicDraftWorkbench";
+import { StudioComicPageVersions } from "../../ai/StudioComicPageVersions";
+import { reviewStudioComicPanelDraft, reviewStudioComicStoryText } from "../../ai/studio-comic-draft-review";
 import { StudioComicWorldPanel } from "../../ai/world/StudioComicWorldPanel";
 import { StudioComicWorldSceneList } from "../../ai/world/StudioComicWorldSceneList";
 import { useStudioComicWorldLibrary } from "../../ai/world/useStudioComicWorldLibrary";
@@ -616,10 +618,14 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                 <div className="min-w-0 space-y-4">
                 <StudioComicDraftWorkbench session={session} disabled={scopeRejected || networkBusy} onChange={patchSession}
                   prepareWorldContext={async signal => (await (await import("../../ai/world/studio-comic-world-generation")).prepareStudioComicWorldScene({}, actorId, signal)).promptContext}
-                  onApply={(issued, plan) => {
-                    if (draft.current !== issued || scopeRejected) return false;
-                    patchSession({ scenes: [...plan.scenes], creationSettings: plan.creationSettings, characterDescription: plan.characterDescription,
-                      planningProvenance: plan.provenance ?? undefined, status: "ready" });
+                  onApplyStory={(issued, storyText) => {
+                    if (draft.current !== issued || scopeRejected || networkBusy) return false;
+                    patchSession({ storyText: reviewStudioComicStoryText(draft.current, issued, storyText, "replace") });
+                    return true;
+                  }}
+                  onApply={(issued, plan, mode) => {
+                    if (draft.current !== issued || scopeRejected || networkBusy) return false;
+                    patchSession(reviewStudioComicPanelDraft(draft.current, issued, plan, mode));
                     return true;
                   }} />
                 <StudioComicWorldPanel library={worldLibrary} nativeProjectId={null} workId={session.workId} disabled={scopeRejected || networkBusy} />
@@ -738,6 +744,13 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                   <p className="mt-1 text-xs text-fg-3">후보 {session.scenes.reduce((total, scene) => total + (scene.imageCandidates?.length ?? 0), 0)}개 · 편집 레이어 {session.scenes.reduce((total, scene) => total + (scene.layerManifest?.layers.length ?? 0), 0)}개</p>
                   <button type="button" onClick={continueInEditor} className="mt-4 min-h-11 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent">제작·수리 작업면 열기</button>
                 </section>
+                <div className="min-w-0 xl:col-span-2"><StudioComicPageVersions session={session} disabled={scopeRejected || networkBusy}
+                  onGenerate={indexes => { void openScenesInEditor({ indexes }); }}
+                  onApply={(issued, scenes) => {
+                    if (!mounted.current || scopeRejected || networkBusy || draft.current !== issued) return false;
+                    patchSession({ scenes: [...scenes] });
+                    return true;
+                  }} /></div>
               </div>
             ) : null}
 

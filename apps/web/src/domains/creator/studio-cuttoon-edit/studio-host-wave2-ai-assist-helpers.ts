@@ -50,6 +50,7 @@ import type {
 } from "../studio-writer-room";
 
 export { buildStudioComicCoverTextElements } from "../ai/studio-comic-cover-text";
+export { buildStudioComicNativeElements, planStudioComicNativePageInsertion } from "../ai/studio-comic-native-pages";
 
 type StudioTrackedAiOperationPayload = Omit<StudioAiPendingOperationInput, "id">;
 type StudioWriterRoomDraftData = Extract<

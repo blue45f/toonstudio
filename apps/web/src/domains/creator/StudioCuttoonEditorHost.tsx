@@ -798,7 +798,6 @@ import {
   planStudioPaperSurfaceApply,
 } from "./brush/studio-paper-surface-catalog";
 import { studioPaperVectorDocumentIneligibilityReason } from "./brush/studio-paper-vector-document-adapter";
-import { insertBlankPageAt } from "./studio-pages";
 import {
   appendStudioPagesHistorySnapshot,
   createStudioLifecycleEmergencyAutosave,
@@ -1331,7 +1330,7 @@ import {
   type StudioGroupResizeSession,
 } from "./studio-cuttoon-edit/studio-host-view-and-resize-helpers";
 import {
-  buildStudioTextAiSettlementOptions, planStudioScenarioProductionImport, resolveStudioAddReferenceAttachment, buildStudioComicCoverTextElements,
+  buildStudioTextAiSettlementOptions, planStudioScenarioProductionImport, resolveStudioAddReferenceAttachment, buildStudioComicNativeElements, planStudioComicNativePageInsertion,
   cancelStudioAiRequest, runStudioApplyAiAssistPresetPrompt, runStudioApplyDialogueSuggestion,
   runStudioExecuteSuggestColorPalette, runStudioExecuteSuggestDialogueLines, runStudioWriterRoomAiDraft,
   type StudioAiDialogueLockedTarget,
@@ -15144,51 +15143,21 @@ const puppetWarpArmed =
       scenarioApplyTarget === "current-page"
         ? relayoutScenarioDrafts(scenarioResult.items, "current-page")
         : { items: scenarioResult.items, nextCanvasH: scenarioResult.nextCanvasH };
-    const newEls: El[] = [];
-    for (const item of layoutForApply.items) {
-      newEls.push({
-        id: uid(),
-        type: "frame",
-        x: item.frame.x,
-        y: item.frame.y,
-        width: item.frame.width,
-        height: item.frame.height,
-        storyBeat: {
-          type: item.beatType,
-          summary: item.summary,
-          ...(item.continuity ? { continuity: item.continuity } : {}),
-          ...(scenarioResult.textAiProvenance
-            ? { textAiProvenance: scenarioResult.textAiProvenance }
-            : {}),
-        },
-        ...(item.imageProvenance ? { aiProvenance: item.imageProvenance } : {}),
-        ...(item.imageDataUrl ? { bg: item.imageDataUrl } : {}),
-      });
-      for (const b of item.bubbles) {
-        newEls.push({ id: uid(), ...b });
-      } newEls.push(...buildStudioComicCoverTextElements(item, uid));
-    }
-    if (newEls.length === 0) return false;
+    if (layoutForApply.items.length === 0) return false;
     if (scenarioApplyTarget === "new-page") {
-      const currentIndex = Math.max(0, pages.findIndex((page: PageState) => page.id === activePage.id));
-      const nextPages = insertBlankPageAt(
-        pages,
-        currentIndex + 1,
-        uid,
-        Math.max(1080, layoutForApply.nextCanvasH)
-      );
-      const insertedPage = nextPages[currentIndex + 1];
-      const populatedPages = nextPages.map((page: PageState) =>
-        page.id === insertedPage.id
-          ? { ...page, elements: newEls, canvasH: Math.max(1080, layoutForApply.nextCanvasH) }
-          : page
-      );
-      if (!commitPages(populatedPages)) {
+      let planned: ReturnType<typeof planStudioComicNativePageInsertion>;
+      try {
+        planned = planStudioComicNativePageInsertion({ pages, afterPageId: activePage.id,
+          items: layoutForApply.items, nextCanvasH: layoutForApply.nextCanvasH, allocateId: uid,
+          textAiProvenance: scenarioResult.textAiProvenance });
+      } catch (cause) { setScenarioError(cause instanceof Error ? cause.message : "새 원고 페이지를 준비하지 못했어요."); return false; }
+      if (!commitPages(planned.pages)) {
         setScenarioError(t("studio.hostStatus.scenarioNewPageApplyFailed", "새 페이지에 시나리오를 적용하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
         return false;
       }
-      setCurrentPageId(insertedPage.id);
+      setCurrentPageId(planned.firstPageId);
     } else {
+      const newEls = buildStudioComicNativeElements(layoutForApply.items, uid, scenarioResult.textAiProvenance);
       if (!commit([...elements, ...newEls], { canvasH: Math.max(canvasH, layoutForApply.nextCanvasH) })) {
         setScenarioError(t("studio.hostStatus.scenarioCurrentPageApplyFailed", "현재 페이지에 시나리오를 적용하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
         return false;

@@ -117,6 +117,8 @@ export interface ScenarioImageLayerManifest {
 
 export interface ScenarioImageCandidate {
   id: string;
+  /** 같은 제작 실행·같은 변형으로 완성한 컷을 페이지 버전으로 묶는 식별자. */
+  generationBatchId?: string;
   imageDataUrl: string;
   imageProvenance?: StudioPublishAiProvenance;
   inputFingerprint: string;

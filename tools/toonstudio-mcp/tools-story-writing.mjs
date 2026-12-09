@@ -92,13 +92,14 @@ export function createStoryWritingMcpTools({ localTextHost = null, dryRun = fals
     },
     {
       name: "studio.comic.list_styles",
-      description: "만화 제작에서 선택하는 자체 작화 지침 23종을 조회합니다. 이미지 생성이나 특정 생성 품질을 보장하는 도구는 아닙니다.",
+      description: "만화 제작의 자체 작화 지침 23종과 원문 유지·17개 대사 언어를 조회합니다. 이미지 생성이나 특정 생성 품질을 보장하는 도구는 아닙니다.",
       annotations: readOnly,
       inputSchema: { type: "object", additionalProperties: false, properties: {} },
       handler: (args = {}) => {
         if (!accepts(args, [])) return failed("invalid_arguments");
         if (!contracts) return failed("writing_contract_unavailable");
-        return { ok: true, execution: preparedExecution, totalStyles: contracts.STUDIO_COMIC_ART_STYLES.length, styles: contracts.STUDIO_COMIC_ART_STYLES };
+        return { ok: true, execution: preparedExecution, totalStyles: contracts.STUDIO_COMIC_ART_STYLES.length, styles: contracts.STUDIO_COMIC_ART_STYLES,
+          dialogueLanguages: [{ id: "auto", nameKo: "원문 언어 유지", nameEn: "Keep the source language", nativeName: "원문 유지" }, ...contracts.STORY_TOOL_LANGUAGES] };
       },
     },
   ];

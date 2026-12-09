@@ -13,6 +13,16 @@ import { buildStoryToolPrompt } from "../../packages/contracts/src/studio-story-
 const input = { presetId: "story-idea", language: "ko", values: { genre: "미스터리", seed: "사라진 역의 편지" } };
 const tool = (name, options) => createStoryWritingMcpTools(options).find((entry) => entry.name === name);
 
+test("작화 목록은 제작의 원문 유지와 17언어를 함께 알리되 집필 입력에 auto를 허용하지 않는다", () => {
+  const styles = tool("studio.comic.list_styles").handler({});
+  assert.equal(styles.ok, true);
+  assert.equal(styles.dialogueLanguages.length, 18);
+  assert.equal(styles.dialogueLanguages[0].id, "auto");
+  assert.equal(new Set(styles.dialogueLanguages.map(language => language.id)).size, 18);
+  assert.equal(styles.execution.aiExecuted, false);
+  assert.equal(tool("studio.story.prepare_prompt").handler({ ...input, language: "auto" }).ok, false);
+});
+
 test("기본 집필 도구는 읽기 전용 3종이며 공용 65개와 17언어를 노출한다", () => {
   const tools = createStoryWritingMcpTools();
   assert.equal(tools.length, 3);

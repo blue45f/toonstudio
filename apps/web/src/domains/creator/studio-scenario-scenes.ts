@@ -75,7 +75,7 @@ export function buildScenarioScenesPrompt(
   options: { readonly strictContextLength?: boolean } = {},
 ): { system: string; user: string } {
   const language = STORY_TOOL_LANGUAGES.find(entry => entry.id === dialogueLanguage);
-  if (!language) throw new Error("지원하는 대사 언어를 선택해 주세요.");
+  if (!language && dialogueLanguage !== "auto") throw new Error("지원하는 대사 언어를 선택해 주세요.");
   const countInstruction = isValidSceneCountHint(sceneCountHint)
     ? `정확히 ${Math.round(sceneCountHint)}개의 장면으로 나누세요.`
     : "스토리 길이에 맞게 자연스럽게 3~8개의 장면으로 나누세요.";
@@ -94,7 +94,9 @@ export function buildScenarioScenesPrompt(
     "각 장면의 summary: 이 장면에서 무엇이 일어나고 무엇이 달라지는지 번역투 없는 자연스러운 한국어 한 문장으로.",
     "각 장면의 imagePrompt: 그 장면의 세로 스크롤 컷 구도(와이드/미디엄/접사/액션 등)·배경·동작을 과밀하지 않게 묘사하고, 등장인물의 핵심 고정 식별자(안경·흉터·문신·고유 무기 등)가 빠지지 않게 유지하세요.",
     '각 장면의 dialogue: 그 장면 대사를 한 줄에 한 마디씩 "이름: 대사" 형식으로 적으세요(지문·내레이션은 "(지문)"처럼 괄호로 감싸세요). 원문에 말맛이 살아 있는 핵심 대사는 임의로 밋밋하게 바꾸지 말고 최대한 살리세요. 대사가 없는 장면은 빈 문자열("")로 두세요.',
-    `dialogue의 대사·내레이션은 ${language.nameEn} (${language.nativeName}, ${language.id})로 작성하세요. JSON 필드 이름과 beatType 코드는 번역하지 마세요. 인물 고유명은 일관되게 유지하세요.`,
+    language
+      ? `dialogue의 대사·내레이션은 ${language.nameEn} (${language.nativeName}, ${language.id})로 작성하세요. JSON 필드 이름과 beatType 코드는 번역하지 마세요. 인물 고유명은 일관되게 유지하세요.`
+      : "dialogue의 대사·내레이션은 원문 언어와 말투를 유지하세요. 여러 언어가 섞인 원문은 각 대사의 언어를 유지하고, 특정 언어로 임의 번역하거나 말투를 바꾸지 마세요. JSON 필드 이름과 beatType 코드는 번역하지 마세요. 인물 고유명은 일관되게 유지하세요.",
     "각 장면의 continuity: characterNames(등장인물 이름 배열), location(장소), time(시간대), costumes(캐릭터 이름→[고정] 의상과 고정 외형 앵커 포함), props(소품·무기 이름→상태·소유·위치)를 명시하세요.",
     "직전 장면과 장소·시간·의상·소품이 의도적으로 달라지면 continuity.transitionExplanations의 같은 필드(의상·소품은 같은 이름 키)에 변경 이유를 적으세요. 알 수 없는 값은 추측하지 말고 생략하세요.",
     ...(normalizedCharacterContext

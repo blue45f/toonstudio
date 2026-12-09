@@ -39,6 +39,25 @@ describe("컷별 장소 설정", () => {
     expect(matchStudioComicWorldPlace({ ...worldDocument, places: [worldPlace, { ...worldPlace, id: "ambiguous" }] }, "항구")).toBeNull();
   });
 
+  it("명시한 장소가 없으면 원고 문장 속 유일한 이름·별칭만 제안한다", () => {
+    expect(matchStudioComicWorldPlace(worldDocument, "", ["항구에서 친구를 기다린다."])?.id).toBe(worldPlace.id);
+    expect(matchStudioComicWorldPlace(worldDocument, "", ["별빛 항구 근처의 낮은 선착장"])?.id).toBe(worldPlace.id);
+    expect(matchStudioComicWorldPlace(worldDocument, "", ["신항구역 앞의 광장"])).toBeNull();
+    expect(matchStudioComicWorldPlace({ ...worldDocument, places: [{ ...worldPlace, active: false }] }, "", ["항구"])).toBeNull();
+    const forest = { ...worldPlace, id: "forest", name: "숲", aliases: ["숲길"] };
+    const multiple = { ...worldDocument, places: [worldPlace, forest] };
+    expect(matchStudioComicWorldPlace(multiple, "", ["항구와 숲길 사이"])).toBeNull();
+    expect(matchStudioComicWorldPlace(multiple, "항구", ["숲길을 떠올리는 인물"])?.id).toBe(worldPlace.id);
+  });
+
+  it("문장 제안은 정규식 문자를 포함한 별칭도 글자 그대로 비교한다", () => {
+    const place = { ...worldPlace, aliases: ["역[1]", "A+B"] };
+    const document = { ...worldDocument, places: [place] };
+    expect(matchStudioComicWorldPlace(document, "", ["역[1]에서 만난다."])?.id).toBe(place.id);
+    expect(matchStudioComicWorldPlace(document, "", ["AAB 건물"])).toBeNull();
+    expect(matchStudioComicWorldPlace(document, "", ["A+B 앞에서 기다린다."])?.id).toBe(place.id);
+  });
+
   it("공용 API에서 허용하는 한글 소유자와 장소 식별자도 저장·복원한다", async () => {
     const place = { ...worldPlace, id: "장소:별빛 항구" };
     const snapshot = await createStudioComicPlaceSnapshot({ ownerId: "작가:가람", revision: 1,

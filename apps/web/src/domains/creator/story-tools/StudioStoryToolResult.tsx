@@ -8,10 +8,11 @@ import { STORY_TOOL_COMPOSE_TEXT_LIMIT } from "./story-tool-compose-handoff";
 import { STORY_TOOL_CONTROL_CLASS } from "./StudioStoryToolFields";
 import type { StoryToolRunner, StoryToolRunnerState } from "./story-tool-runner";
 
-export function StudioStoryToolResult({ state, runner, onOpenComposer }: {
+export function StudioStoryToolResult({ state, runner, onOpenComposer, currentDraftAction }: {
   readonly state: StoryToolRunnerState;
   readonly runner: StoryToolRunner;
   readonly onOpenComposer: () => void;
+  readonly currentDraftAction?: { readonly disabled: boolean; readonly onPreview: () => void };
 }) {
   const bt = useBilingual("StudioStoryToolResult");
   const [actionMessage, setActionMessage] = useState("");
@@ -57,6 +58,9 @@ export function StudioStoryToolResult({ state, runner, onOpenComposer }: {
         disabled={blocked || !state.draftText.trim() || composeTooLong} onClick={onOpenComposer}>
         {state.composeSaving ? bt("새 대본 저장 중…", "Saving a new draft…") : state.composeError ? bt("새 대본 저장 다시 시도", "Retry saving the comic draft") : bt("새 코믹으로 열기", "Open as a new comic")}
       </button>
+      {currentDraftAction && <button type="button" className={actionClass}
+        disabled={blocked || currentDraftAction.disabled || !state.draftText.trim() || composeTooLong}
+        onClick={currentDraftAction.onPreview}>{bt("현재 대본에 사용", "Use in current script")}</button>}
     </div>
     <p className="text-xs leading-relaxed text-fg-2">{definition?.id === "anime-script"
       ? bt("애니메이션 대본은 새 세션에서 만화 컷으로 구성하는 추가 AI 단계가 필요해요.", "Animation scripts need an additional AI composition step to become comic panels.")

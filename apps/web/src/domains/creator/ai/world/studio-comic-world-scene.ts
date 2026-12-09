@@ -79,12 +79,19 @@ export function inspectStudioComicPlaceSnapshot(snapshot: StudioComicPlaceSnapsh
 }
 
 const normalize = (value: string) => value.normalize("NFKC").trim().toLocaleLowerCase();
-export function matchStudioComicWorldPlace(document: StudioComicWorldDocument, location: string): StudioComicWorldPlace | null {
+export function matchStudioComicWorldPlace(document: StudioComicWorldDocument, location: string, sceneText: readonly string[] = []): StudioComicWorldPlace | null {
   const name = normalize(location);
-  if (!name) return null;
-  const matches = document.places.filter(place => canSendStudioComicWorldPlace(place)
+  const available = document.places.filter(canSendStudioComicWorldPlace);
+  const matches = available.filter(place => name
     && [place.name, ...place.aliases].some(alias => normalize(alias) === name));
-  return matches.length === 1 ? matches[0] ?? null : null;
+  if (matches.length || !sceneText.length) return matches.length === 1 ? matches[0] ?? null : null;
+  const contextText = normalize([location, ...sceneText].join("\n"));
+  const mentioned = available.filter(place => [place.name, ...place.aliases].some(alias => {
+    const escaped = normalize(alias).replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+    if (!escaped) return false;
+    return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}]|(?:에서|으로|부터|까지|에|로|의|은|는|와|과|을|를|도)(?:$|[^\\p{L}\\p{N}]))`, "u").test(contextText);
+  }));
+  return mentioned.length === 1 ? mentioned[0] ?? null : null;
 }
 
 const escapeJson = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");

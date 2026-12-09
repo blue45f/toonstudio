@@ -1,4 +1,5 @@
 import type { StudioComicEditorContext } from "./studio-comic-session-context";
+import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 import { compileStudioComicArtDirection } from "./studio-comic-creation-settings";
 import { studioComicEditorContextIsCurrent } from "./studio-comic-editor-scope";
 import { parseCanonPromptBlocks } from "./canon/studio-character-canon-prompt";
@@ -305,6 +306,7 @@ export function createStudioScenarioImageGenerationExecutors(
     let currentCutIndex: number | null = null;
     let firstSuccessForCurrentCut: string | null = null;
     try {
+      const generationBatchId = createSecureRandomUuid("페이지 제작 기록에 필요한 식별자를 만들 수 없어요. 기존 후보는 보존했어요.");
       const characterContext = [buildStudioCharacterBiblePromptContext(characterBible, 4_000), compileStudioComicArtDirection(snapshot.comicContext?.creationSettings?.artStyleId)].filter(Boolean).join("\n\n");
       const freeClient = useFreeImage ? await loadFreeImageClient() : null;
       if (!isCurrent()) return;
@@ -434,6 +436,7 @@ export function createStudioScenarioImageGenerationExecutors(
                     itemIndex === index
                       ? appendScenarioImageCandidate(item, {
                           id: operationId,
+                          generationBatchId: `${generationBatchId}:${task.variant}`,
                           imageDataUrl: dataUrl,
                           imageProvenance: requestProvenance,
                           inputFingerprint: scenarioImageInputFingerprint(
@@ -646,6 +649,7 @@ export function createStudioScenarioImageGenerationExecutors(
                   ? imageResult.ok
                     ? appendScenarioImageCandidate(item, {
                       id: operationId,
+                      generationBatchId: operationId,
                       imageDataUrl: imageResult.data.dataUrl,
                       imageProvenance: requestProvenance,
                       inputFingerprint: scenarioImageInputFingerprint(

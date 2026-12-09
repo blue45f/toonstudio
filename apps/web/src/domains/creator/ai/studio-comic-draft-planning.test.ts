@@ -63,6 +63,33 @@ it("17언어를 실제 모델 프롬프트에 보내며 화풍·허용된 기준
   }
 });
 
+it("선택한 컷 수를 실제 프롬프트에 넣고 응답 개수까지 검증한다", async () => {
+  const source = { ...seed(), storyText: "기차역에서 다시 만난 친구" };
+  const complete = execute();
+  complete.mockResolvedValueOnce({ ok: true, data: { provider: "gemini", model: "fixture",
+    content: JSON.stringify({ scenes: [{ imagePrompt: "밤의 역", dialogue: "하린: 기다렸어." }, { imagePrompt: "편지의 접사", dialogue: "도윤: 답장을 가져왔어." }] }) } });
+  const result = await planStudioComicDraft(source, new AbortController().signal, complete, "", 2);
+  expect(complete.mock.calls[0]?.[0]).toContain("정확히 2개의 장면");
+  expect(result.scenes).toHaveLength(2);
+  await expect(planStudioComicDraft(source, new AbortController().signal, complete, "", 2)).rejects.toThrow("2컷 대신 1컷");
+  expect(source.scenes).toHaveLength(0);
+  expect(source.storyText).toBe("기차역에서 다시 만난 친구");
+});
+
+it.each([0, 1, 11, 2.5, Number.NaN])("잘못된 컷 수 %s는 모델을 호출하기 전에 거절한다", async count => {
+  const complete = execute();
+  await expect(planStudioComicDraft({ ...seed(), storyText: "일반 이야기" }, new AbortController().signal, complete, "", count)).rejects.toThrow("2~10컷");
+  expect(complete).not.toHaveBeenCalled();
+});
+
+it("산문의 컷 수 선택이 번호를 붙인 작가 원고의 컷 수를 바꾸지 않는다", async () => {
+  const complete = execute();
+  const result = await planStudioComicDraft(seed(), new AbortController().signal, complete, "", 10);
+  expect(result.scenes).toHaveLength(2);
+  expect(result.kind).toBe("authored-script");
+  expect(complete).not.toHaveBeenCalled();
+});
+
 it("취소·과도한 입력·모델 실패·초과 응답을 부분 성공으로 숨기지 않는다", async () => {
   const controller = new AbortController(); controller.abort(); const complete = execute();
   await expect(planStudioComicDraft(seed(), controller.signal, complete)).rejects.toThrow("취소");

@@ -14,20 +14,20 @@ export type StudioComicScriptImport =
 
 export const STUDIO_COMIC_SCRIPT_LIMITS = Object.freeze({ characters: 12_000, panels: 24 });
 
-const PAGE = /^(?:#{1,4}\s*)?(?:\[\s*)?(?:page|페이지|ページ|trang)\s*([+-]?[0-9０-９]+)\s*\]?\s*(?:[:：.-]\s*(.*))?$/iu;
-const PANEL = /^(?:#{1,4}\s*)?(?:\[\s*)?(?:panel|컷|패널|コマ|khung)\s*([+-]?[0-9０-９]+)\s*\]?\s*(?:[:：.-]\s*(.*))?$/iu;
-const SCENE = /^(?:scene|visual|action|camera|background|장면|그림|연출|행동|구도|배경|画面|場面|描写|背景|cảnh|hình ảnh|hành động|bối cảnh)\s*[:：]\s?(.*)$/iu;
+const PAGE = /^(?:#{1,6}\s*)?(?:\[\s*)?(?:(?:page|페이지|쪽|ページ|trang)\s*([+-]?[0-9０-９]+)|([+-]?[0-9０-９]+)\s*(?:페이지|쪽|ページ))\s*\]?\s*(?:[:：.\-–—]\s*(.*))?$/iu;
+const PANEL = /^(?:#{1,6}\s*)?(?:\[\s*)?(?:(?:panel|cut|컷|패널|장면|コマ|khung)\s*([+-]?[0-9０-９]+)|([+-]?[0-9０-９]+)\s*(?:컷|コマ))\s*\]?\s*(?:[:：.\-–—]\s*(.*))?$/iu;
+const SCENE = /^(?:scene|visual|action|camera|background|shot|setting|description|sfx|sound|장면|그림|연출|행동|구도|배경|샷|카메라|동작|설명|묘사|효과음|画面|場面|描写|背景|cảnh|hình ảnh|hành động|bối cảnh)\s*[:：]\s?(.*)$/iu;
 const SCENE_CONTEXT = /^(?:location|time|장소|시간|場所|時間|địa điểm|thời gian)\s*[:：]/iu;
-const DIALOGUE = /^(?:dialogue|dialog|대사|セリフ|対話|thoại|lời thoại)\s*[:：]\s?(.*)$/iu;
+const DIALOGUE = /^(?:dialogue|dialog|대사|대화|台詞|セリフ|対話|thoại|lời thoại)\s*[:：]\s?(.*)$/iu;
 const NARRATION = /^(?:narration|caption|내레이션|나레이션|ナレーション|dẫn chuyện)\s*[:：]\s?(.*)$/iu;
 
 function header(line: string) {
   // 헤더의 전각 숫자만 정규화한다. 대사·작가 원문의 Unicode와 공백은 보존한다.
-  const normalized = line.trim();
+  const normalized = line.trim().replace(/^(#{1,6}\s*)?\*\*(.*?)\*\*\s*$/u, "$1$2");
   const page = PAGE.exec(normalized);
-  if (page) return { kind: "page" as const, number: Number(page[1].normalize("NFKC")), description: page[2] ?? "" };
+  if (page) return { kind: "page" as const, number: Number((page[1] ?? page[2]).normalize("NFKC")), description: page[3] ?? "" };
   const panel = PANEL.exec(normalized);
-  return panel ? { kind: "panel" as const, number: Number(panel[1].normalize("NFKC")), description: panel[2] ?? "" } : null;
+  return panel ? { kind: "panel" as const, number: Number((panel[1] ?? panel[2]).normalize("NFKC")), description: panel[3] ?? "" } : null;
 }
 
 function parseBody(lines: readonly string[], heading: string) {
@@ -44,7 +44,7 @@ function parseBody(lines: readonly string[], heading: string) {
     else if (field === "image" && SCENE_CONTEXT.test(line.trimStart())) image.push(line);
     else if (speech) { field = "dialogue"; if (speech[1]) dialogue.push(speech[1]); }
     else if (narration) { field = "dialogue"; if (narration[1]) dialogue.push(`(${narration[1]})`); }
-    else if (field === "dialogue" || /^[^:：\n]{1,60}[:：]\s*\S/u.test(trimmed)) {
+    else if (field === "dialogue" || /^\(.*\)$/u.test(trimmed) || /^[^:：\n]{1,60}[:：]\s*\S/u.test(trimmed)) {
       field = "dialogue"; dialogue.push(line);
     } else image.push(line);
   }

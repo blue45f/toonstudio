@@ -16,13 +16,15 @@ const result: StudioComicDraftPlan = {
 beforeEach(() => useApp.setState({ userId: "a", sessionToken: "fixture-session-a", authGeneration: 1 }));
 afterEach(() => { cleanup(); useApp.setState({ userId: null, sessionToken: null }); vi.restoreAllMocks(); });
 
-it("공용 23화풍·17언어를 표시하고 선택값을 실제 세션 수정에 전달한다", () => {
+it("공용 23화풍·17언어와 원문 유지 선택을 실제 세션 수정에 전달한다", () => {
   const onChange = vi.fn();
   render(<StudioComicDraftWorkbench session={seed()} onChange={onChange} onApply={() => true} />);
-  const styles = screen.getByLabelText("화풍 · 23종"); const languages = screen.getByLabelText("AI 대사 언어 · 17개");
-  expect(styles.querySelectorAll("option")).toHaveLength(23); expect(languages.querySelectorAll("option")).toHaveLength(17);
+  const styles = screen.getByLabelText("화풍 · 23종"); const languages = screen.getByLabelText("AI 대사 언어 · 17개 + 원문 유지");
+  expect(styles.querySelectorAll("option")).toHaveLength(23); expect(languages.querySelectorAll("option")).toHaveLength(18);
   fireEvent.change(languages, { target: { value: "vi" } });
   expect(onChange).toHaveBeenLastCalledWith({ creationSettings: { version: 1, artStyleId: "webtoon-clean", dialogueLanguage: "vi" } });
+  fireEvent.change(languages, { target: { value: "auto" } });
+  expect(onChange).toHaveBeenLastCalledWith({ creationSettings: { version: 1, artStyleId: "webtoon-clean", dialogueLanguage: "auto" } });
 });
 
 it("가져온 컷은 명시 적용 전 기존 세션을 바꾸지 않으며 저장 실패를 완료로 표시하지 않는다", async () => {
@@ -79,4 +81,35 @@ it("취소 뒤 늦은 성공 응답을 후보로 표시하지 않는다", async 
   await act(async () => finish?.(result));
   expect(plan.mock.calls[0]?.[1].aborted).toBe(true);
   expect(screen.queryByRole("button", { name: "이 컷 구성 적용" })).toBeNull();
+});
+
+it("기존 컷이 있으면 명시 교체와 추가를 분리하고 선택한 적용 모드만 전달한다", async () => {
+  const session = { ...seed(), scenes: result.scenes }; const onApply = vi.fn().mockReturnValue(true);
+  const plan = vi.fn<typeof planStudioComicDraft>().mockResolvedValue(result);
+  render(<StudioComicDraftWorkbench session={session} plan={plan} onChange={() => {}} onApply={onApply} />);
+  fireEvent.click(screen.getByRole("button", { name: "컷 구성 검토" }));
+  const append = await screen.findByRole("button", { name: "기존 컷 뒤에 추가" });
+  expect(screen.getByRole("button", { name: "기존 컷 교체" })).toBeTruthy(); expect(onApply).not.toHaveBeenCalled();
+  fireEvent.click(append); expect(onApply).toHaveBeenCalledWith(session, result, "append");
+  expect(plan).toHaveBeenCalledOnce();
+});
+
+it("합계 24컷을 넘는 추가는 막고 후보 취소는 현재 세션을 건드리지 않는다", async () => {
+  const first = result.scenes[0]; if (!first) throw new Error("컷 fixture 없음");
+  const session = { ...seed(), scenes: Array.from({ length: 24 }, () => first) }; const onApply = vi.fn();
+  render(<StudioComicDraftWorkbench session={session} plan={vi.fn<typeof planStudioComicDraft>().mockResolvedValue(result)} onChange={() => {}} onApply={onApply} />);
+  fireEvent.click(screen.getByRole("button", { name: "컷 구성 검토" }));
+  expect((await screen.findByRole("button", { name: "기존 컷 뒤에 추가" })).hasAttribute("disabled")).toBe(true);
+  expect(screen.getByRole("button", { name: "기존 컷 교체" }).hasAttribute("disabled")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "후보 취소" }));
+  expect(screen.queryByRole("region", { name: "컷 구성 후보" })).toBeNull(); expect(onApply).not.toHaveBeenCalled();
+});
+
+it("후보 표시 후 토큰이 바뀌면 이전 계정의 컷을 적용하지 않는다", async () => {
+  const onApply = vi.fn();
+  render(<StudioComicDraftWorkbench session={seed()} plan={vi.fn<typeof planStudioComicDraft>().mockResolvedValue(result)} onChange={() => {}} onApply={onApply} />);
+  fireEvent.click(screen.getByRole("button", { name: "컷 구성 검토" }));
+  const apply = await screen.findByRole("button", { name: "이 컷 구성 적용" });
+  act(() => useApp.setState({ sessionToken: "fixture-renewed" })); fireEvent.click(apply);
+  expect(onApply).not.toHaveBeenCalled();
 });
