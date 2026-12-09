@@ -27,7 +27,9 @@ export async function renderMotionCloudDialogue(scope: MotionDialogueScope, fing
   const { createPromoCloudVoiceCache, renderPromoCloudVoiceTimeline } = await import("../promo/promo-cloud-voice");
   const ensureCurrent = () => { if (options.signal.aborted || !options.isCurrent()) throw new DOMException("Cancelled", "AbortError"); };
   ensureCurrent();
-  const result = await renderPromoCloudVoiceTimeline(request, {
+  // 자막의 컷:대사 식별자는 보존하고 공유 렌더러 안에서만 유효한 식별자를 사용한다.
+  const renderRequest = { ...request, clips: request.clips.map((clip, index) => ({ ...clip, id: `motion-${index}` })) };
+  const result = await renderPromoCloudVoiceTimeline(renderRequest, {
     cache: createPromoCloudVoiceCache(), signal: options.signal, onProgress: options.onProgress,
     synthesize: async (input, signal) => {
       ensureCurrent();
