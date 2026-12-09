@@ -12,6 +12,7 @@ import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { EpisodePacingVisualStrip } from "./StudioStoryPlanningVisuals";
+import { StudioEpisodeOpeningHandoff } from "./StudioEpisodeOpeningHandoff";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
 import type { SeasonPlan } from "@toonstudio/core/production";
 import {
@@ -95,7 +96,10 @@ export function StudioEpisodeStoryPage({
   showVisualHeaderStrip = true,
 }: StudioEpisodeStoryPageProps) {
   const t = useT();
-  const arc = useMemo(() => seasonArcView(season, plans), [season, plans]);
+  const scopedPlans = useMemo(() => plans.filter((plan) =>
+    plan.projectId === season.projectId && plan.seasonId === season.seasonId,
+  ), [plans, season.projectId, season.seasonId]);
+  const arc = useMemo(() => seasonArcView(season, scopedPlans), [season, scopedPlans]);
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(
     arc.episodes[0]?.episodeId ?? null,
   );
@@ -110,7 +114,7 @@ export function StudioEpisodeStoryPage({
     setInternalSelectedId(episodeId);
     onSelectEpisode?.(episodeId);
   };
-  const selected = plans.find((plan) => plan.episodeId === selectedId) ?? null;
+  const selected = scopedPlans.find((plan) => plan.episodeId === selectedId) ?? null;
 
   return (
     <section aria-label="이야기 짜기" className="space-y-4 text-fg">
@@ -144,7 +148,7 @@ export function StudioEpisodeStoryPage({
       </header>
 
       {showVisualHeaderStrip ? (
-        <EpisodePacingVisualStrip episodes={plans} selectedEpisodeId={selectedId} title={`${arc.title} · 회차 호흡 리듬`} />
+        <EpisodePacingVisualStrip episodes={scopedPlans} selectedEpisodeId={selectedId} title={`${arc.title} · 회차 호흡 리듬`} />
       ) : null}
 
       {genreSkeletonOpen ? (
@@ -247,8 +251,10 @@ export function StudioEpisodeStoryPage({
         {selected && (
           <div className="space-y-4">
             <EpisodeSynopsisEditor
-              key={selected.episodeId}
+              key={JSON.stringify([selected.projectId, selected.seasonId, selected.episodeId])}
               plan={selected}
+              season={season}
+              plans={scopedPlans}
               beats={beatsByEpisodeId?.[selected.episodeId]}
               genre={genre}
               onSavePlan={onSavePlan}
@@ -300,12 +306,16 @@ export function StudioEpisodeStoryPage({
 
 function EpisodeSynopsisEditor({
   plan,
+  season,
+  plans,
   beats,
   genre,
   onSavePlan,
   storyboardHref,
 }: {
   readonly plan: EpisodePlanWithSynopsis;
+  readonly season: SeasonPlan;
+  readonly plans: readonly EpisodePlanWithSynopsis[];
   readonly beats?: readonly StudioStoryBeat[];
   readonly genre?: string;
   readonly onSavePlan: (plan: EpisodePlanWithSynopsis) => boolean | void;
@@ -318,6 +328,8 @@ function EpisodeSynopsisEditor({
   const [emotionTo, setEmotionTo] = useState(plan.emotionalArc?.to ?? "");
   const [keyEvents, setKeyEvents] = useState(plan.turningPoints.join("\n"));
   const [cliffhanger, setCliffhanger] = useState(plan.cliffhanger);
+  const [openingHook, setOpeningHook] = useState(plan.openingHook);
+  const [saveResult, setSaveResult] = useState<"idle" | "saved" | "failed">("idle");
   // 전개 제안 루프 상태 — 무시는 이 화면의 세션 상태일 뿐 저장 데이터에 남지 않는다.
   const [dismissedIds, setDismissedIds] = useState<readonly string[]>([]);
   const [pendingSeed, setPendingSeed] = useState("");
@@ -328,9 +340,20 @@ function EpisodeSynopsisEditor({
     emotionalArc: { from: emotionFrom, to: emotionTo },
     turningPoints: keyEvents.split("\n").map((line) => line.trim()).filter(Boolean),
     cliffhanger,
+    openingHook,
   };
   const hints = synopsisHints(draft);
   const card = episodeStoryCard(draft);
+  const saveDraft = (): boolean => {
+    try {
+      const saved = onSavePlan(draft) !== false;
+      setSaveResult(saved ? "saved" : "failed");
+      return saved;
+    } catch {
+      setSaveResult("failed");
+      return false;
+    }
+  };
 
   const fillFromBeats = () => {
     if (!beats || beats.length === 0) return;
@@ -369,9 +392,10 @@ function EpisodeSynopsisEditor({
     <form
       aria-label={`${plan.episodeNumber}화 줄거리`}
       className="space-y-4 rounded-xl border border-line bg-panel p-4 sm:p-5"
+      onChange={() => setSaveResult("idle")}
       onSubmit={(event) => {
         event.preventDefault();
-        onSavePlan(draft);
+        saveDraft();
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
@@ -398,6 +422,13 @@ function EpisodeSynopsisEditor({
           </p>
         </section>
       ) : null}
+
+      <StudioEpisodeOpeningHandoff
+        season={season}
+        plans={plans}
+        draft={draft}
+        onChange={(value) => { setOpeningHook(value); setSaveResult("idle"); }}
+      />
 
       <label className="block text-xs font-semibold text-fg-2">
         이번 화의 목표
@@ -524,7 +555,7 @@ function EpisodeSynopsisEditor({
                 마무리 훅에 씨앗 넣기
               </button>
             )}
-            <p className="text-fg-2">다음 회차를 열면 이 마무리 훅이 오프닝 초안으로 이어받아져요.</p>
+            <p className="text-fg-2">{bt("저장한 마무리 훅은 다음 회차에서 도입부 가져오기 버튼으로 이어받을 수 있어요.", "After saving, import this closing hook with the opening import button in the next episode.")}</p>
           </div>
         )}
       </section>
@@ -551,6 +582,13 @@ function EpisodeSynopsisEditor({
       )}
 
       <div className="space-y-3 border-t border-line pt-4">
+        {saveResult !== "idle" ? (
+          <p role="status" data-testid="episode-story-save-status" className={`text-xs leading-relaxed [word-break:keep-all] ${saveResult === "failed" ? "text-bad" : "text-fg-2"}`}>
+            {saveResult === "failed"
+              ? bt("회차 기획을 저장하지 못했어요. 입력은 유지돼요. 저장 공간을 확인하고 다시 저장해 주세요.", "The episode plan could not be saved. Your input is kept. Check device storage and save again.")
+              : bt("도입부와 회차 기획을 저장했어요.", "The opening and episode plan have been saved.")}
+          </p>
+        ) : null}
         <p aria-live="polite" className="text-xs font-medium text-fg-2">
           {card.needsSynopsis
             ? r3c04StatusText("studio.r3c04Status.planning.storyPage.synopsisEmpty", "아직 줄거리 칸이 비어 있어요.")
@@ -570,7 +608,7 @@ function EpisodeSynopsisEditor({
             <Link
               href={storyboardHref}
               onClick={(event) => {
-                if (onSavePlan(draft) === false) event.preventDefault();
+                if (!saveDraft()) event.preventDefault();
               }}
               className="inline-flex min-h-11 items-center rounded-lg border border-accent/45 bg-accent-soft px-4 text-sm font-semibold text-accent transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
