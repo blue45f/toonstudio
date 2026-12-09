@@ -17,9 +17,9 @@ const QUEUE = "https://queue.fal.run/";
 const requestIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/u);
 const submittedSchema = z.object({
   request_id: requestIdSchema,
-  status_url: z.string().max(2048).optional(),
-  response_url: z.string().max(2048).optional(),
-  cancel_url: z.string().max(2048).optional(),
+  status_url: z.string().max(2048).nullish(),
+  response_url: z.string().max(2048).nullish(),
+  cancel_url: z.string().max(2048).nullish(),
 });
 const statusSchema = z.object({
   request_id: requestIdSchema,
@@ -63,7 +63,7 @@ export async function submitCreativeTool(input: CreativeRequest, key: string, de
   for (const [supplied, action] of [
     [submitted.status_url, "status"], [submitted.response_url, "result"], [submitted.cancel_url, "cancel"],
   ] as const) {
-    if (supplied !== undefined && supplied !== creativeQueueUrl(input.operation, submitted.request_id, action)) {
+    if (supplied != null && supplied !== creativeQueueUrl(input.operation, submitted.request_id, action)) {
       return invalidResponse();
     }
   }

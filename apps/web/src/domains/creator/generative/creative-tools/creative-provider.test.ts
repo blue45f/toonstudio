@@ -7,6 +7,10 @@ import { creativeProviderRequest } from "./creative-provider-request";
 import { CREATIVE_LIMITS, parseCreativeRequest, type CreativeOperation, type CreativeReference, type CreativeRequest } from "./creative-provider-schema";
 import { creativeBoundedBytes } from "./creative-provider-transport";
 
+vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
+  translateBilingualPair: (_namespace: string, ko: string) => ko,
+}));
+
 const KEY = "synthetic-creative-test-key";
 const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
 const MP4 = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109]);
@@ -135,6 +139,14 @@ describe("창작 공급자 큐와 취소", () => {
     expect(mock.mock.calls[0]?.[1]).toMatchObject({ method: "POST", credentials: "omit", redirect: "error", headers: { Authorization: "Key " + KEY } });
     expect(creativeQueueUrl("video-reference", ID, "result")).toBe("https://queue.fal.run/bytedance/seedance-2.0/requests/" + ID);
     expect(() => creativeQueueUrl("image-edit", "../other", "status")).toThrow();
+  });
+  it("null 편의 URL은 같은 요청 ID의 안전한 큐 주소로 조회한다", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValueOnce(json({
+      request_id: ID, status_url: null, response_url: null, cancel_url: null,
+    })).mockResolvedValueOnce(json({ request_id: ID, status: "IN_QUEUE" }));
+    await expect(submitCreativeTool(fixture("image-edit"), KEY, deps(mock))).resolves.toBe(ID);
+    await expect(pollCreativeTool("image-edit", ID, KEY, deps(mock))).resolves.toBe("queued");
+    expect(mock.mock.calls[1]?.[0]).toBe("https://queue.fal.run/fal-ai/bytedance/requests/" + ID + "/status");
   });
   it("다른 호스트·다른 모델·접수 주소가 섞인 큐 URL을 신뢰하지 않는다", async () => {
     for (const statusUrl of [
