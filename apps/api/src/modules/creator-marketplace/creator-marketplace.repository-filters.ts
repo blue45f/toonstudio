@@ -82,6 +82,7 @@ export function mapStoredRow(row: {
   createdAt: Date;
   updatedAt: Date;
   relevanceScore?: number;
+  sortValue?: number;
 }): CreatorMarketplaceResourceStoredRow {
   return row;
 }
@@ -102,6 +103,7 @@ export function mapLifecycleStoredRow(row: {
   createdAt: Date;
   updatedAt: Date;
   relevanceScore?: number;
+  sortValue?: number;
 }): CreatorMarketplaceLifecycleStoredRow {
   if (row.packageState !== "active" && row.packageState !== "hidden") {
     throw new Error("creator_marketplace_package_moderation_state_invalid");

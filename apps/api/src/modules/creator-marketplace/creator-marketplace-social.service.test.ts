@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
+import { creatorMarketplaceCatalogSocialKey } from "./creator-marketplace-catalog-metrics";
 
 const serviceSource = readFileSync(
   resolve(
@@ -33,7 +34,9 @@ describe("CreatorMarketplaceSocialService policy boundary", () => {
   });
 
   it("reuses the mature review, reply, and reaction relations behind a private namespace", () => {
-    expect(serviceSource).toContain('const MARKET_SOCIAL_KEY_PREFIX = "toonspectrum:market-package:"');
+    expect(serviceSource).toContain("creatorMarketplaceCatalogSocialKey(resource.publisher.id, resource.packageId)");
+    expect(creatorMarketplaceCatalogSocialKey("publisher", "official/brush/ink"))
+      .toMatch(/^toonspectrum:market-package:[a-f0-9]{64}$/u);
     expect(serviceSource).toContain("reviewLikes");
     expect(serviceSource).toContain("reviewReplies");
     expect(serviceSource).toContain("reviews");

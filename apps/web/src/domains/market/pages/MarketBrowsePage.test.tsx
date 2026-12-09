@@ -105,7 +105,7 @@ describe("MarketBrowsePage", () => {
   });
 
 
-  it.each(["nameAsc", "nameDesc"] as const)("검색어 없이도 %s 정렬을 전체 목록 요청에 전달한다", (sort) => {
+  it.each(["nameAsc", "nameDesc", "priceAsc", "priceDesc", "reviewCount"] as const)("검색어 없이도 %s 정렬을 전체 목록 요청에 전달한다", (sort) => {
     render(
       <MemoryRouter initialEntries={[`/market/browse?kind=3d-asset&license=cc0-1.0&sort=${sort}`]}>
         <MarketBrowsePage />
@@ -118,7 +118,7 @@ describe("MarketBrowsePage", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("전체 이름 정렬을 선택하면 이전 화면 정렬을 해제하고 뒤로 가기에서 URL 조건을 복원한다", () => {
+  it.each(["nameDesc", "priceAsc", "priceDesc", "reviewCount"] as const)("전체 %s 정렬 선택은 화면 정렬을 해제하고 뒤로 가기에서 URL 조건을 복원한다", (sort) => {
     render(
       <MemoryRouter initialEntries={[
         "/market/browse?kind=3d-preset&sort=nameAsc",
@@ -130,13 +130,13 @@ describe("MarketBrowsePage", () => {
       </MemoryRouter>,
     );
     fireEvent.change(screen.getByRole("combobox", { name: "정렬 기준" }), {
-      target: { value: "nameDesc" },
+      target: { value: sort },
     });
     expect(Object.fromEntries(new URLSearchParams(
       screen.getByLabelText("현재 검색 쿼리").textContent ?? "",
-    ))).toEqual({ kind: "3d-asset", license: "cc0-1.0", sort: "nameDesc" });
+    ))).toEqual({ kind: "3d-asset", license: "cc0-1.0", sort });
     expect(useResources).toHaveBeenLastCalledWith(expect.objectContaining({
-      kind: "3d-asset", license: "cc0-1.0", sort: "nameDesc",
+      kind: "3d-asset", license: "cc0-1.0", sort,
     }));
 
     fireEvent.click(screen.getByRole("button", { name: "뒤로" }));

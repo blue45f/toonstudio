@@ -1,4 +1,5 @@
 import { asc, desc, eq, gt, lt, sql, type SQL } from "drizzle-orm";
+import { isCreatorMarketplaceCatalogSort } from "@toonstudio/contracts/creator-marketplace-resource-sorting";
 
 import { creatorMarketplaceResources } from "../../platform/database/creator-marketplace-resource.schema";
 import { isCreatorMarketplaceNameSort } from "./creator-marketplace-name-order";
@@ -29,9 +30,13 @@ function relevanceScoreExpression(search: string): SQL<number> {
 /** 공개 목록과 판매자 목록에 같은 정렬·키셋 경계를 적용한다. */
 export function buildCreatorMarketplaceListOrder(
   input: Pick<CreatorMarketplaceResourceListInput, "sort" | "search" | "cursor">,
+  sortValue?: SQL<number>,
 ): { relevanceScore: SQL<number>; orderBy: SQL[]; cursorBoundary: SQL | undefined } {
   if (input.cursor && input.cursor.sort !== input.sort) {
     throw new Error("creator_marketplace_cursor_sort_mismatch");
+  }
+  if (isCreatorMarketplaceCatalogSort(input.sort) && !sortValue) {
+    throw new Error("creator_marketplace_catalog_value_missing");
   }
   let relevanceScore = sql<number>`0`;
   if (input.sort === "relevance") {
@@ -48,6 +53,9 @@ export function buildCreatorMarketplaceListOrder(
     desc(creatorMarketplaceResources.id),
   ];
   if (input.sort === "relevance") orderBy.unshift(desc(relevanceScore));
+  if (isCreatorMarketplaceCatalogSort(input.sort) && sortValue) {
+    orderBy.unshift(input.sort === "priceAsc" ? asc(sortValue) : desc(sortValue));
+  }
   if (isCreatorMarketplaceNameSort(input.sort)) {
     orderBy.unshift(input.sort === "nameAsc" ? asc(nameKey) : desc(nameKey));
   }
@@ -59,6 +67,15 @@ export function buildCreatorMarketplaceListOrder(
       cursorBoundary = sql`(
         ${lt(relevanceScore, cursor.relevanceScore)}
         or (${eq(relevanceScore, cursor.relevanceScore)} and ${newestBoundary})
+      )`;
+    } else if (cursor.sort === "priceAsc" || cursor.sort === "priceDesc" || cursor.sort === "reviewCount") {
+      if (!sortValue) throw new Error("creator_marketplace_catalog_value_missing");
+      const numericBoundary = cursor.sort === "priceAsc"
+        ? gt(sortValue, cursor.sortValue)
+        : lt(sortValue, cursor.sortValue);
+      cursorBoundary = sql`(
+        ${numericBoundary}
+        or (${eq(sortValue, cursor.sortValue)} and ${newestBoundary})
       )`;
     } else if (cursor.sort === "nameAsc" || cursor.sort === "nameDesc") {
       const nameBoundary = cursor.sort === "nameAsc"

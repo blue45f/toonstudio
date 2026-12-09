@@ -12,6 +12,16 @@ import type {
   CreatorMarketplaceResourceSort,
   CreatorMarketplaceStoredResourceManifest,
 } from "@toonstudio/contracts/creator-marketplace-resource-contract";
+import type { CreatorMarketplaceCatalogSort } from "@toonstudio/contracts/creator-marketplace-resource-sorting";
+import type {
+  CreatorMarketplaceCatalogIdentity,
+  CreatorMarketplaceCatalogPricePolicy,
+} from "./creator-marketplace-catalog-metrics";
+
+export interface CreatorMarketplaceCatalogSortContext {
+  readonly pricePolicy: CreatorMarketplaceCatalogPricePolicy;
+  readonly values: ReadonlyMap<string, number>;
+}
 
 export const CREATOR_MARKETPLACE_RESOURCE_REPOSITORY = Symbol(
   "CREATOR_MARKETPLACE_RESOURCE_REPOSITORY"
@@ -34,6 +44,12 @@ export type CreatorMarketplaceResourceCursor =
       nameKey: string;
       createdAt: Date;
       id: string;
+    }
+  | {
+      sort: CreatorMarketplaceCatalogSort;
+      sortValue: number;
+      createdAt: Date;
+      id: string;
     };
 
 export interface CreatorMarketplaceResourceListInput {
@@ -42,6 +58,7 @@ export interface CreatorMarketplaceResourceListInput {
   limit: number;
   cursor: CreatorMarketplaceResourceCursor | null;
   sort: CreatorMarketplaceResourceSort;
+  catalogPricePolicy?: CreatorMarketplaceCatalogPricePolicy;
   search?: string;
   tag?: string;
   kind?: CreatorMarketplaceResourceKind;
@@ -72,6 +89,8 @@ export interface CreatorMarketplaceResourceStoredRow {
   updatedAt: Date;
   /** Internal keyset value. It is selected only for relevance-sorted list rows. */
   relevanceScore?: number;
+  /** 공개 가격 또는 공개 리뷰 수. 해당 전체 정렬에서만 사용한다. */
+  sortValue?: number;
 }
 
 export interface CreatorMarketplaceLifecycleStoredRow
@@ -199,6 +218,10 @@ export interface CreatorMarketplaceOrphanReportDismissResult {
 }
 
 export interface CreatorMarketplaceResourceRepository {
+  getCatalogSortContext(
+    sort: CreatorMarketplaceCatalogSort,
+    identities: readonly CreatorMarketplaceCatalogIdentity[],
+  ): Promise<CreatorMarketplaceCatalogSortContext>;
   list(
     input: CreatorMarketplaceResourceListInput
   ): Promise<readonly CreatorMarketplaceResourceStoredRow[]>;

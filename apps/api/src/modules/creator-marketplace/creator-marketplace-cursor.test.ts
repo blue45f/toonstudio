@@ -29,7 +29,7 @@ function queryHash(sort: CreatorMarketplaceResourceSort): string {
 }
 
 describe("소재 목록 정렬 커서", () => {
-  it.each(["newest", "relevance", "nameAsc", "nameDesc"])("%s를 공통 계약에서 허용한다", (sort) => {
+  it.each(["newest", "relevance", "nameAsc", "nameDesc", "priceAsc", "priceDesc", "reviewCount"])("%s를 공통 계약에서 허용한다", (sort) => {
     expect(CreatorMarketplaceResourceSortSchema.parse(sort)).toBe(sort);
   });
 
@@ -113,5 +113,30 @@ describe("소재 목록 정렬 커서", () => {
     for (const invalid of [token.slice(0, 10), token + "=", "a".repeat(513)]) {
       expect(() => parseCursor(invalid, "nameAsc", queryHash("nameAsc"))).toThrow(BadRequestException);
     }
+  });
+
+  it.each(["priceAsc", "priceDesc", "reviewCount"] as const)("%s의 수치와 버전 5를 보존한다", (sort) => {
+    const item = { ...candidate("작업실"), sortValue: 4900 };
+    const token = encodeListCursor(item, sort, queryHash(sort));
+    const envelope = JSON.parse(Buffer.from(token, "base64url").toString("utf8"));
+    expect(envelope.version).toBe(5);
+    expect(token.length).toBeLessThanOrEqual(512);
+    expect(parseCursor(token, sort, queryHash(sort))).toEqual({
+      sort, sortValue: 4900, id: item.record.id, createdAt: new Date(item.createdAtMs),
+    });
+    expect(() => parseCursor(token, "newest", queryHash("newest"))).toThrow(BadRequestException);
+  });
+
+  it.each([-1, 1.5, Number.MAX_SAFE_INTEGER + 1, null, "4900"])("손상된 집계값 %s를 거부한다", (sortValue) => {
+    const token = encodeListCursor({ ...candidate("작업실"), sortValue: 0 }, "priceAsc", queryHash("priceAsc"));
+    const envelope = JSON.parse(Buffer.from(token, "base64url").toString("utf8"));
+    envelope.sortValue = sortValue;
+    const malformed = Buffer.from(JSON.stringify(envelope)).toString("base64url");
+    expect(() => parseCursor(malformed, "priceAsc", queryHash("priceAsc"))).toThrow(BadRequestException);
+  });
+
+  it("집계값이 누락된 항목으로 페이지 경계를 만들지 않는다", () => {
+    expect(() => encodeListCursor(candidate("작업실"), "reviewCount", queryHash("reviewCount")))
+      .toThrow("creator_marketplace_catalog_value_invalid");
   });
 });

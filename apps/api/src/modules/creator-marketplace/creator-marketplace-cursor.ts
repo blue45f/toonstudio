@@ -8,6 +8,8 @@ import {
 } from "@toonstudio/contracts/creator-marketplace-resource-contract";
 
 import { sha256, type CreatorMarketplaceListCandidate } from "./creator-marketplace-list-helpers";
+import { isCreatorMarketplaceCatalogSort } from "@toonstudio/contracts/creator-marketplace-resource-sorting";
+import { requireCreatorMarketplaceCatalogValue } from "./creator-marketplace-catalog-order";
 import {
   creatorMarketplaceNameKey,
   isCreatorMarketplaceNameSort,
@@ -30,6 +32,7 @@ interface CreatorMarketplaceCursorQuery {
   engine?: CreatorMarketplaceResourceEngine;
   commercial?: boolean;
   origin?: CreatorMarketplaceResourceProvenanceOrigin;
+  pricePolicyKey?: string;
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -58,6 +61,7 @@ export function cursorQueryHash(query: CreatorMarketplaceCursorQuery): string {
     kind: query.kind ?? null,
     license: query.license ?? null,
     ...extraFacets,
+    ...(query.pricePolicyKey === undefined ? {} : { pricePolicyKey: query.pricePolicyKey }),
   }));
 }
 
@@ -119,9 +123,10 @@ export function parseCursor(
     if (decoded.toString("base64url") !== value) throw new Error("cursor_encoding");
     if (decoded[0] === 4) return readNameCursor(decoded, expectedSort, expectedQueryHash);
     const envelope: unknown = JSON.parse(decoded.toString("utf8"));
+    const numericSort = isCreatorMarketplaceCatalogSort(expectedSort);
     if (
       !isRecord(envelope)
-      || envelope.version !== 3
+      || envelope.version !== (numericSort ? 5 : 3)
       || envelope.sort !== expectedSort
       || envelope.queryHash !== expectedQueryHash
       || typeof envelope.createdAt !== "string"
@@ -135,6 +140,18 @@ export function parseCursor(
     if (!Number.isFinite(createdAt.getTime()) || createdAt.toISOString() !== envelope.createdAt) {
       throw new Error("cursor_date");
     }
+    if (numericSort) {
+      if (typeof envelope.sortValue !== "number" || envelope.relevanceScore !== undefined) {
+        throw new Error("cursor_catalog_value");
+      }
+      return {
+        sort: expectedSort,
+        sortValue: requireCreatorMarketplaceCatalogValue(envelope.sortValue),
+        createdAt,
+        id: envelope.id,
+      };
+    }
+    if (envelope.sortValue !== undefined) throw new Error("cursor_unexpected_catalog_value");
     if (expectedSort === "relevance") {
       if (
         typeof envelope.relevanceScore !== "number"
@@ -199,11 +216,18 @@ function encodeBoundary(
   createdAt: Date,
   id: string,
   relevanceScore: number | undefined,
+  sortValue: number | undefined,
   sort: CreatorMarketplaceResourceSort,
   queryHash: string,
 ): string {
   if (isCreatorMarketplaceNameSort(sort)) {
     return encodeNameCursor(name, createdAt, id, sort, queryHash);
+  }
+  if (isCreatorMarketplaceCatalogSort(sort)) {
+    return Buffer.from(JSON.stringify({
+      version: 5, sort, queryHash, createdAt: createdAt.toISOString(), id,
+      sortValue: requireCreatorMarketplaceCatalogValue(sortValue),
+    }), "utf8").toString("base64url");
   }
   if (
     sort === "relevance"
@@ -226,7 +250,7 @@ export function encodeCursor(
   sort: CreatorMarketplaceResourceSort,
   queryHash: string,
 ): string {
-  return encodeBoundary(row.manifest.name, row.createdAt, row.id, row.relevanceScore, sort, queryHash);
+  return encodeBoundary(row.manifest.name, row.createdAt, row.id, row.relevanceScore, row.sortValue, sort, queryHash);
 }
 
 export function encodeListCursor(
@@ -236,6 +260,6 @@ export function encodeListCursor(
 ): string {
   return encodeBoundary(
     candidate.record.name, new Date(candidate.createdAtMs), candidate.record.id,
-    candidate.relevanceScore, sort, queryHash,
+    candidate.relevanceScore, candidate.sortValue, sort, queryHash,
   );
 }
