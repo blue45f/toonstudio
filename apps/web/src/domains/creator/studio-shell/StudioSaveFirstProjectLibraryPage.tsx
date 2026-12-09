@@ -1,6 +1,6 @@
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { CheckCircle2, CloudOff, Copy, Download, ExternalLink, FileArchive, FolderOpen, HardDrive, Plus, RotateCcw, Search, Send, ShieldCheck, Trash2, Upload } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -32,6 +32,8 @@ import { usePersonalCloudConnections } from "./usePersonalCloudConnections";
 import { useStudioProjectLibrary } from "./useStudioProjectLibrary";
 import { useStudioSaveProfiles } from "./useStudioSaveProfiles";
 import "./studio-illustrated-project-surfaces.css";
+
+const StudioPersonalCloudBackupPanel = lazy(() => import("../save-first/StudioPersonalCloudBackupPanel").then((module) => ({ default: module.StudioPersonalCloudBackupPanel })));
 
 type Locale = string;
 type LibraryView = "active" | "storage" | "exports" | "publications" | "archived" | "trash";
@@ -623,6 +625,9 @@ export function StudioSaveFirstProjectLibraryPage({
         {view === "storage" ? (
           <div className="mt-7 space-y-5">
             <PersonalCloudConnectionPanel locale={legacyLocale} controller={cloud} />
+            <Suspense fallback={<p role="status" className="text-sm text-fg">{bt("원본 백업 도구 준비 중", "Preparing original-file backup tools")}</p>}>
+              <StudioPersonalCloudBackupPanel projects={activeProjects} />
+            </Suspense>
             <section className="rounded-2xl border border-line bg-card p-5">
               <div className="flex items-start gap-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><HardDrive size={18} aria-hidden="true" /></span>

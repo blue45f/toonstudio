@@ -13,6 +13,7 @@ import type {
   ScriptSceneCard,
 } from "../../writer-room/studio-scrivenings-snapshot-codex";
 
+import type { DrawingStyleRecipe } from "../../ai/studio-drawing-style-model";
 import type { StoryAssetVisualSnapshot } from "./story-asset-snapshot-vault";
 
 export type PlotrOutputFormat =
@@ -170,6 +171,7 @@ export interface PlotrArtStyleDna {
   readonly textureGrain: number;
   readonly backgroundAtmosphere: string;
   readonly referenceImages?: readonly string[];
+  readonly traitRecipe?: DrawingStyleRecipe;
 }
 
 export interface PlotrScriptHelperConfig {

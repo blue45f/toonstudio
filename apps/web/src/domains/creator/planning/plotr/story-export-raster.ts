@@ -61,10 +61,26 @@ export function assertStoryExportBytes(bytes: number): void {
 }
 
 export function resolveStoryExportWidth(width: number = STORY_EXPORT_LIMITS.defaultWidth): number {
-  if (!Number.isSafeInteger(width) || width < 128 || width > 2048) {
-    throw new RangeError("출력 너비는 128~2048 사이의 정수여야 해요.");
+  if (!Number.isSafeInteger(width) || width < 128 || width > 4096) {
+    throw new RangeError("출력 너비는 128~4096 사이의 정수여야 해요.");
   }
   return width;
+}
+
+/** 현재 살아 있는 RGBA·원본 해독·인코더 작업 버퍼를 출력 용량과 별도로 제한한다. */
+export function assertStoryWorkingBytes(bytes: number): void {
+  if (!Number.isSafeInteger(bytes) || bytes < 0 || bytes > STORY_EXPORT_LIMITS.maxBytes) {
+    throw new RangeError("이미지 작업 메모리가 128 MiB를 넘어요. 너비를 줄이거나 개별 컷 ZIP을 선택해 주세요.");
+  }
+}
+
+export function storyCutRenderBytes(width: number, height: number, includeLayers = false, sourcePixels = 0, reservedBytes = 0): number {
+  assertStoryRasterSize(width, height);
+  if (!Number.isSafeInteger(sourcePixels) || sourcePixels < 0 || sourcePixels > STORY_EXPORT_LIMITS.maxPixels) throw new RangeError("원본 이미지 해독 크기를 확인해 주세요.");
+  assertStoryWorkingBytes(reservedBytes);
+  // 평면 출력은 캔버스 1개+RGBA 읽기 1개만 쓴다. PSD는 캔버스 4개+RGBA 4개다.
+  const bytes = width * height * 4 * (includeLayers ? 8 : 2) + sourcePixels * 4 + reservedBytes;
+  assertStoryWorkingBytes(bytes); return bytes;
 }
 
 export function createStoryRaster(width: number, height: number): StoryRaster {
@@ -89,21 +105,57 @@ export function placeStoryRaster(target: StoryRaster, source: StoryRaster, left:
 }
 
 /** 정사각 출력은 전체 컷을 담고 남은 공간을 흰 여백으로 채운다. */
-export function squareStoryRaster(source: StoryRaster): StoryRaster {
+export function squareStoryRaster(source: StoryRaster, reservedBytes = 0): StoryRaster {
   const size = Math.max(source.width, source.height);
+  assertStoryWorkingBytes(reservedBytes);
+  assertStoryWorkingBytes(reservedBytes + source.data.byteLength + size * size * 4);
   const target = createStoryRaster(size, size);
   placeStoryRaster(target, source, Math.floor((size - source.width) / 2), Math.floor((size - source.height) / 2));
   return target;
+}
+
+/** 큰 평면 출력은 브라우저 인코더를 써 JS PNG/JPEG 인코더의 전체 프레임 복사를 피한다. */
+async function encodeLargeStoryRaster(raster: StoryRaster, kind: "png" | "jpg", signal: AbortSignal | undefined, reservedBytes: number): Promise<Uint8Array> {
+  if (typeof document === "undefined") throw new Error("큰 이미지 출력은 브라우저에서 실행해 주세요.");
+  const canvas = document.createElement("canvas");
+  try {
+    canvas.width = raster.width; canvas.height = raster.height;
+    const context = canvas.getContext("2d"); if (!context) throw new Error("브라우저가 출력 이미지를 만들지 못했어요.");
+    if (!(raster.data.buffer instanceof ArrayBuffer)) throw new TypeError("출력 픽셀은 독립 ArrayBuffer여야 해요.");
+    const pixels = new Uint8ClampedArray(raster.data.buffer, raster.data.byteOffset, raster.data.length);
+    context.putImageData(new ImageData(pixels, raster.width, raster.height), 0, 0);
+    const mime = kind === "jpg" ? "image/jpeg" : "image/png";
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      let settled = false;
+      const finish = (value: Blob | null, error?: Error) => {
+        if (settled) return; settled = true; clearTimeout(timer); signal?.removeEventListener("abort", abort);
+        if (error) reject(error); else if (!value || value.type !== mime) reject(new Error("요청한 형식으로 이미지를 인코딩하지 못했어요.")); else resolve(value);
+      };
+      const abort = () => finish(null, new DOMException("Aborted", "AbortError"));
+      const timer = setTimeout(() => finish(null, new Error("이미지 인코딩 시간이 초과됐어요.")), 30_000);
+      signal?.addEventListener("abort", abort, { once: true });
+      if (signal?.aborted) { abort(); return; }
+      try { canvas.toBlob((value) => finish(value), mime, 0.92); } catch (cause) { finish(null, cause instanceof Error ? cause : new Error("이미지를 인코딩하지 못했어요.")); }
+    });
+    assertStoryExportActive(signal);
+    if (typeof context.isContextLost === "function" && context.isContextLost()) throw new Error("이미지 캔버스 메모리를 사용할 수 없어요. 너비를 줄여 다시 출력해 주세요.");
+    canvas.width = 0; canvas.height = 0;
+    assertStoryExportBytes(blob.size); assertStoryWorkingBytes(reservedBytes + raster.data.byteLength + blob.size * 2);
+    const bytes = new Uint8Array(await blob.arrayBuffer()); await yieldStoryExport(signal); return bytes;
+  } finally { canvas.width = 0; canvas.height = 0; }
 }
 
 export async function encodeStoryRaster(
   raster: StoryRaster,
   kind: "png" | "jpg",
   signal?: AbortSignal,
+  reservedBytes = 0,
 ): Promise<Uint8Array> {
-  assertStoryExportActive(signal);
-  assertStoryRaster(raster);
-  // 사용자 내보내기 의도가 생긴 뒤에만 이미지 코덱을 로드한다.
+  assertStoryExportActive(signal); assertStoryRaster(raster); assertStoryWorkingBytes(reservedBytes);
+  const large = raster.width * raster.height > 4_194_304;
+  // 작은 JS 인코더는 입력·필터·성장 버퍼·압축 결과, 큰 native 인코더는 입력·Canvas·출력 여유를 예약한다.
+  assertStoryWorkingBytes(reservedBytes + raster.data.byteLength * (large ? 3 : 7) + 2 * 1024 * 1024);
+  if (large) return encodeLargeStoryRaster(raster, kind, signal, reservedBytes);
   const { Image, encodePng, encodeJpeg } = await import("image-js");
   assertStoryExportActive(signal);
   const image = new Image(raster.width, raster.height, { data: raster.data, colorModel: "RGBA" });

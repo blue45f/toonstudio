@@ -12,6 +12,8 @@ import type { MotionEpisode } from "./motion-webtoon-model";
 import { encodeMonoPcm16Wave } from "../promo/promo-cloud-voice";
 import { decodeMotionDialogueWave } from "./motion-dialogue-wave";
 import { motionDialogueRecoveryStore as recoveries } from "./motion-dialogue-recovery";
+import { MotionDialogueError } from "./motion-dialogue-cloud-model";
+import { MotionCloudDialogueControls } from "./MotionCloudDialogueControls";
 
 const auth = vi.hoisted(() => ({ owner: "voice-owner" }));
 const customLibrary = vi.hoisted(() => ({ configured: false, voices: [] as import("@toonstudio/contracts/custom-voice").CustomVoice[] }));
@@ -63,6 +65,18 @@ afterEach(() => {
 });
 
 describe("클라우드 대사 생성·복원·내보내기", () => {
+  it("생성 음성의 길이가 넘으면 시간 조정을 안내하고 WAV 저장 성공을 만들지 않는다", async () => {
+    const source = episode();
+    vi.mocked(renderMotionCloudDialogue).mockRejectedValue(new MotionDialogueError("generated-timing"));
+    const { result } = renderHook(() => useMotionCloudDialogue(source));
+    await waitFor(() => expect(result.current.kind).toBe("idle"));
+    await act(async () => { await result.current.generate(); });
+    expect(result.current.issue).toBe("generated-timing"); expect(result.current.audio).toBeNull();
+    expect(result.current.kind).toBe("error"); expect(result.current.result).toBeUndefined(); expect(repository.save).not.toHaveBeenCalled();
+    render(<MotionCloudDialogueControls episode={source} controller={result.current} disabled={false} />);
+    expect(screen.getByText(/생성된 음성이 배정 구간보다 길어요/u)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /WAV/u })).toBeNull();
+  });
   it("복제 동의를 철회해도 기존 WAV를 복원하고 수정 대사의 새 유료 합성은 막는다", async () => {
     const id = "bf5800ad-d15b-4dc1-b17a-cccd74931321";
     const time = "2026-12-09T00:00:00.000Z";

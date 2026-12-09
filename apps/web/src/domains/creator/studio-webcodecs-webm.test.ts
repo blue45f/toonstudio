@@ -409,3 +409,50 @@ describe("muxWebm 방어 규칙", () => {
     expect(source).toContain("공식 인증을 의미하지 않는다");
   });
 });
+
+describe("선택적 Opus 초기 지연과 끝 패딩", () => {
+  const audioTrack = { codecId: "A_OPUS", sampleRate: 48000, channels: 2, codecPrivate: new TextEncoder().encode("OpusHead"), codecDelayNs: 6500000, seekPreRollNs: 80000000 } as const;
+  const audioFrames = [
+    { timestampUs: 0, durationUs: 20000, data: new Uint8Array([0xf8, 1]) },
+    { timestampUs: 20000, durationUs: 20000, data: new Uint8Array([0xf8, 2]), discardPaddingNs: 13500000 },
+  ];
+  it("Opus 지연·seek pre-roll을 정확히 담고 양수 signed 끝 패딩을 BlockGroup에 쓴다", () => {
+    const { bytes } = muxWebm({ track: TRACK, frames: [frame(0, true)], audioTrack, audioFrames });
+    const top = parseChildren(bytes, 0, bytes.length); const header = find(top, EBML_ID.ebml);
+    expect(uintOf(bytes, find(parseChildren(bytes, header.dataStart, header.end), EBML_ID.docTypeVersion))).toBe(4);
+    const segment = find(top, EBML_ID.segment); const children = parseChildren(bytes, segment.dataStart, segment.end);
+    const tracks = find(children, EBML_ID.tracks);
+    const entries = parseChildren(bytes, tracks.dataStart, tracks.end);
+    const audio = entries[1]; if (!audio) throw new Error("오디오 트랙이 없어요.");
+    const fields = parseChildren(bytes, audio.dataStart, audio.end);
+    expect(uintOf(bytes, find(fields, EBML_ID.codecDelay))).toBe(6500000);
+    expect(uintOf(bytes, find(fields, EBML_ID.seekPreRoll))).toBe(80000000);
+    const cluster = find(children, EBML_ID.cluster); const blocks = parseChildren(bytes, cluster.dataStart, cluster.end);
+    const group = find(blocks, EBML_ID.blockGroup); const groupFields = parseChildren(bytes, group.dataStart, group.end);
+    const padding = childData(bytes, find(groupFields, EBML_ID.discardPadding));
+    expect(padding[0]).toBe(0); // 13,500,000의 최상위 비트가 음수 부호로 읽히지 않는다.
+    expect(uintOf(bytes, find(groupFields, EBML_ID.discardPadding))).toBe(13500000);
+    const block = childData(bytes, find(groupFields, EBML_ID.block));
+    expect(Array.from(block)).toEqual([0x82, 0, 20, 0, 0xf8, 2]);
+    expect(blocks.filter((entry) => entry.id === EBML_ID.simpleBlock)).toHaveLength(2);
+  });
+  it("메타데이터를 요청하지 않은 기존 PCM·무음 호출은 v2와 SimpleBlock을 유지한다", () => {
+    const { bytes } = muxWebm({ track: TRACK, frames: [frame(0, true)], audioTrack: { codecId: "A_PCM/INT/LIT", sampleRate: 48000, channels: 1, bitDepth: 16 }, audioFrames: [{ timestampUs: 0, data: new Uint8Array([1, 2]) }] });
+    const top = parseChildren(bytes, 0, bytes.length); const header = find(top, EBML_ID.ebml);
+    expect(uintOf(bytes, find(parseChildren(bytes, header.dataStart, header.end), EBML_ID.docTypeVersion))).toBe(2);
+    const segment = find(top, EBML_ID.segment); const children = parseChildren(bytes, segment.dataStart, segment.end);
+    const cluster = find(children, EBML_ID.cluster); const blocks = parseChildren(bytes, cluster.dataStart, cluster.end);
+    expect(blocks.filter((entry) => entry.id === EBML_ID.simpleBlock)).toHaveLength(2);
+    expect(blocks.some((entry) => entry.id === EBML_ID.blockGroup)).toBe(false);
+  });
+  it("정규화 전 음수 시각을 clamp하지 않고 거부한다", () => {
+    expect(() => muxWebm({ track: TRACK, frames: [frame(0, true)], audioTrack, audioFrames: [{ ...audioFrames[0], timestampUs: -6500, data: new Uint8Array([0xf8]) }] })).toThrow(/공통 기준/);
+  });
+  it("잘못된 지연·중간 패딩·패킷보다 긴 패딩·클러스터 밖 시간을 거부한다", () => {
+    const frames = [frame(0, true)];
+    expect(() => muxWebm({ track: TRACK, frames, audioTrack: { ...audioTrack, codecDelayNs: -1 }, audioFrames })).toThrow(/지연 시간/);
+    expect(() => muxWebm({ track: TRACK, frames, audioTrack, audioFrames: audioFrames.map((packet) => ({ ...packet, discardPaddingNs: 1 })) })).toThrow(/마지막 패킷/);
+    expect(() => muxWebm({ track: TRACK, frames, audioTrack, audioFrames: [{ timestampUs: 0, durationUs: 20000, data: new Uint8Array([0xf8]), discardPaddingNs: 20000001 }] })).toThrow(/패딩/);
+    expect(() => muxWebm({ track: TRACK, frames, audioTrack, audioFrames: [{ timestampUs: 40_000_000, data: new Uint8Array([0xf8]) }] })).toThrow(/클러스터/);
+  });
+});

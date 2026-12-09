@@ -149,4 +149,27 @@ describe("startWebCodecsMp4Export", () => {
     const error: unknown = await handle.done.catch((caught: unknown) => caught);
     expect(isWebCodecsExportCancelled(error)).toBe(true);
   });
+
+  it("실제 AAC 트랙 계약을 muxer에 전달하고 MIME에 AAC를 기록한다", async () => {
+    const { deps } = createFakeDeps(); const timeline = planConstantRateTimeline({ frameCount: 3, fps: 10 });
+    const audioTrack = { codec: "aac" as const, sampleRate: 48000, channels: 2 as const, codecPrivate: new Uint8Array([0x11, 0x90]), encoderDelayFrames: 1024, sampleFrames: 14400, samples: Array.from({ length: 16 }, () => ({ data: new Uint8Array([0x21, 0]) })) };
+    const result = await startWebCodecsMp4Export({ timeline, config: avcConfig(), deps, audioTrack }).done;
+    expect(result.hasAudioTrack).toBe(true); expect(result.mimeType).toBe('video/mp4; codecs="avc1.640028,mp4a.40.2"');
+    expect(new TextDecoder().decode(result.bytes)).toContain("esds");
+  });
+
+  it("기존 PCM 중간 파일은 AAC로 잘못 표기하지 않는다", async () => {
+    const { deps } = createFakeDeps(); const timeline = planConstantRateTimeline({ frameCount: 3, fps: 10 });
+    const result = await startWebCodecsMp4Export({ timeline, config: avcConfig(), deps, audioTrack: { pcmS16Le: new Uint8Array(14400 * 4), sampleRate: 48000, channels: 2 } }).done;
+    expect(result.hasAudioTrack).toBe(true); expect(result.mimeType).not.toContain("mp4a"); expect(new TextDecoder().decode(result.bytes)).toContain("sowt");
+  });
+
+  it("실제 프레임 읽기 대기 중 취소하면 늦은 프레임을 encode하지 않고 닫는다", async () => {
+    const base = createFakeDeps(); let release: (() => void) | undefined; let closed = 0; let encoded = 0;
+    const wait = new Promise<void>((resolve) => { release = resolve; });
+    const deps: WebCodecsVideoExportDeps = { ...base.deps, createFrame: async () => { await wait; return { close: () => { closed++; } }; }, createEncoder: (handlers) => { const encoder = base.deps.createEncoder(handlers); return { ...encoder, encode: (frame, options) => { encoded++; encoder.encode(frame, options); } }; } };
+    const handle = startWebCodecsMp4Export({ timeline: planConstantRateTimeline({ frameCount: 3, fps: 10 }), config: avcConfig(), deps });
+    handle.cancel(); if (!release) throw new Error("fixture not waiting"); release();
+    const error: unknown = await handle.done.catch((caught: unknown) => caught); expect(isWebCodecsExportCancelled(error)).toBe(true); expect(closed).toBe(1); expect(encoded).toBe(0);
+  });
 });

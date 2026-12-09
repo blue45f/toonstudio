@@ -8,9 +8,10 @@ vi.mock("../creator-intelligence/studio-creator-intelligence-client", () => ({ c
 vi.mock("../promo/promo-cloud-voice", async (original) => {
   const actual = await original<typeof import("../promo/promo-cloud-voice")>();
   return { ...actual, renderPromoCloudVoiceTimeline: async (request: PromoCloudVoiceRenderRequest, options: Parameters<typeof actual.renderPromoCloudVoiceTimeline>[1]): Promise<PromoCloudVoiceRenderResult> => {
-    expect(options.cache).toBeInstanceOf(Map);
     if (!options.synthesize) throw new Error("Missing synthesis fixture");
+    expect(options.cache).toBeInstanceOf(Map);
     for (const clip of request.clips) {
+      expect(clip.id).toMatch(/^[A-Za-z0-9_-]{1,80}$/u);
       const response = await options.synthesize({ provider: request.provider, text: clip.text, voice: clip.voice, language: clip.language, style: clip.style }, options.signal);
       if (response.status !== "ready") throw new Error("Fixture provider failed");
     }
@@ -23,8 +24,8 @@ vi.mock("../promo/promo-cloud-voice", async (original) => {
   } };
 });
 const request: PromoCloudVoiceRenderRequest = { provider: "gemini", durationSec: 2, clips: [
-  { id: "first", text: "첫 대사", voice: "Charon", startSec: 0, durationSec: 1 },
-  { id: "second", text: "둘째 대사", voice: "Puck", startSec: 1, durationSec: 1 },
+  { id: "cut:first", text: "첫 대사", voice: "Charon", startSec: 0, durationSec: 1 },
+  { id: "cut:second", text: "둘째 대사", voice: "Puck", startSec: 1, durationSec: 1 },
 ] };
 const ready = { status: "ready", provider: "gemini", audioBase64: "AA==", mimeType: "audio/wav" } as const;
 const options = () => ({ signal: new AbortController().signal, isCurrent: () => true, onProgress: vi.fn() });
@@ -35,7 +36,7 @@ describe("과금된 대사 클립의 제한된 재시도 캐시", () => {
     vi.mocked(creatorIntelligenceClient.voiceSynthesize).mockResolvedValue(ready);
     renderFixture.needsTiming = true;
     const scope = { ownerId: "timing-owner", episodeId: "timing-episode" };
-    await expect(renderMotionCloudDialogue(scope, "short-timing", request, options())).rejects.toMatchObject({ name: "MotionDialogueError", issue: "timing" });
+    await expect(renderMotionCloudDialogue(scope, "short-timing", request, options())).rejects.toMatchObject({ name: "MotionDialogueError", issue: "generated-timing" });
     expect(creatorIntelligenceClient.voiceSynthesize).toHaveBeenCalledTimes(2);
     renderFixture.needsTiming = false;
     const adjusted = { ...request, durationSec: 4, clips: request.clips.map((clip, index) => ({ ...clip, startSec: index * 2, durationSec: 2 })) };

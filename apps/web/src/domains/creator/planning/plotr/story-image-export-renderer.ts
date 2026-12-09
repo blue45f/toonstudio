@@ -5,6 +5,7 @@ import {
   assertStoryRasterSize,
   resolveStoryExportWidth,
   STORY_EXPORT_LIMITS,
+  storyCutRenderBytes,
   type StoryRasterLayer,
   type StoryRenderedCut,
 } from "./story-export-raster";
@@ -21,6 +22,7 @@ export interface StoryCutRenderOptions {
   readonly widthPx?: number;
   readonly signal?: AbortSignal;
   readonly includeLayers?: boolean;
+  readonly reservedBytes?: number;
 }
 
 export type StoryCutRenderer = (
@@ -35,7 +37,7 @@ function canvasSurface(width: number, height: number) {
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new Error("브라우저가 2D 캔버스를 만들지 못했어요.");
+  if (!context) { canvas.width = 0; canvas.height = 0; throw new Error("브라우저가 2D 캔버스를 만들지 못했어요."); }
   return { canvas, context };
 }
 
@@ -192,49 +194,50 @@ export const renderStoryCut: StoryCutRenderer = async (document, cut, options) =
   if (typeof globalThis.document === "undefined") throw new Error("이미지 합성은 브라우저에서 실행해 주세요.");
   const textLength = cut.sceneTitle.length + cut.actionSummary.length + cut.sfxText.length + cut.dialogues.reduce((sum, dialogue) => sum + dialogue.text.length + dialogue.speaker.length, 0);
   if (textLength > 20_000) throw new RangeError("한 컷의 식자 내용은 2만 자까지 지원해요. 컷을 나누어 주세요.");
+  if (cut.generatedImage) storyCutRenderBytes(1, 1, false, cut.generatedImage.width * cut.generatedImage.height, options.reservedBytes);
   const original = cut.generatedImage ? await loadStoryImage(cut.generatedImage, signal) : undefined;
-  assertStoryExportActive(signal);
-  const fontSize = Math.max(14, Math.round(width / 32));
-  const lineHeight = Math.ceil(fontSize * 1.55);
-  const padding = Math.ceil(width / 32);
-  const measure = canvasSurface(1, 1);
-  measure.context.font = `600 ${fontSize}px ${FONT}`;
-  const title = `${cut.sceneTitle || "컷"}${original ? "" : " · 구도 미리보기"}`;
-  const titleLines = wrapStoryText(measure.context, title, width - padding * 2);
-  const imageTop = titleLines.length * lineHeight + padding * 2;
-  const imageHeight = Math.max(1, Math.round(original ? width * original.naturalHeight / original.naturalWidth : width * 9 / 16));
-  let height = imageTop + imageHeight;
-  const blocks: TextBlock[] = [];
-  measure.context.font = `500 ${fontSize}px ${FONT}`;
-  const appendText = (text: string, speech: boolean) => {
-    const lines = wrapStoryText(measure.context, text, width - padding * 4);
-    const blockHeight = lines.length * lineHeight + padding * 2;
-    blocks.push({ lines, top: height + padding, height: blockHeight, speech });
-    height += blockHeight + padding;
-  };
-  if (!original && cut.actionSummary.trim()) appendText(cut.actionSummary, false);
-  if (cut.bubblesApplied) {
-    for (const dialogue of cut.dialogues) {
-      if (!dialogue.text.trim()) continue;
-      appendText(`${dialogue.speaker ? `${dialogue.speaker}: ` : ""}${dialogue.text}`, dialogue.kind === "speech");
-    }
-  }
-  // 효과음도 길이를 자르지 않고 별도 효과 레이어의 행으로 보존한다.
-  const sfxLines = cut.sfxText.trim() ? wrapStoryText(measure.context, cut.sfxText, width - padding * 4) : [];
-  const sfxTop = height + padding;
-  if (sfxLines.length) height += sfxLines.length * lineHeight + padding * 2;
-  height += padding;
-  measure.canvas.width = 0;
-  measure.canvas.height = 0;
-  assertStoryRasterSize(width, height);
-  if (width * height * (options.includeLayers ? 8 : 5) * 4 > STORY_EXPORT_LIMITS.maxBytes) {
-    throw new RangeError("한 컷의 합성 메모리가 안전 한도를 넘어요. 너비를 줄이거나 긴 대사를 여러 컷으로 나누어 주세요.");
-  }
-  const image = canvasSurface(width, height);
-  const effects = canvasSurface(width, height);
-  const lettering = canvasSurface(width, height);
-  const composite = canvasSurface(width, height);
+  const owned: ReturnType<typeof canvasSurface>[] = [];
+  const surface = (w: number, h: number) => { const value = canvasSurface(w, h); owned.push(value); return value; };
   try {
+    assertStoryExportActive(signal);
+    const fontSize = Math.max(14, Math.round(width / 32));
+    const lineHeight = Math.ceil(fontSize * 1.55);
+    const padding = Math.ceil(width / 32);
+    const measure = surface(1, 1);
+    measure.context.font = `600 ${fontSize}px ${FONT}`;
+    const title = `${cut.sceneTitle || "컷"}${original ? " · AI GENERATED" : " · 구도 미리보기"}`;
+    const titleLines = wrapStoryText(measure.context, title, width - padding * 2);
+    const imageTop = titleLines.length * lineHeight + padding * 2;
+    const imageHeight = Math.max(1, Math.round(original ? width * original.naturalHeight / original.naturalWidth : width * 9 / 16));
+    let height = imageTop + imageHeight;
+    const blocks: TextBlock[] = [];
+    measure.context.font = `500 ${fontSize}px ${FONT}`;
+    const appendText = (text: string, speech: boolean) => {
+      const lines = wrapStoryText(measure.context, text, width - padding * 4);
+      const blockHeight = lines.length * lineHeight + padding * 2;
+      blocks.push({ lines, top: height + padding, height: blockHeight, speech });
+      height += blockHeight + padding;
+    };
+    if (!original && cut.actionSummary.trim()) appendText(cut.actionSummary, false);
+    if (cut.bubblesApplied) {
+      for (const dialogue of cut.dialogues) {
+        if (!dialogue.text.trim()) continue;
+        appendText(`${dialogue.speaker ? `${dialogue.speaker}: ` : ""}${dialogue.text}`, dialogue.kind === "speech");
+      }
+    }
+    // 효과음도 길이를 자르지 않고 별도 효과 레이어의 행으로 보존한다.
+    const sfxLines = cut.sfxText.trim() ? wrapStoryText(measure.context, cut.sfxText, width - padding * 4) : [];
+    const sfxTop = height + padding;
+    if (sfxLines.length) height += sfxLines.length * lineHeight + padding * 2;
+    height += padding;
+    measure.canvas.width = 0;
+    measure.canvas.height = 0;
+    assertStoryRasterSize(width, height);
+    storyCutRenderBytes(width, height, options.includeLayers, original ? original.naturalWidth * original.naturalHeight : 0, options.reservedBytes);
+    const composite = surface(width, height);
+    const image = options.includeLayers ? surface(width, height) : composite;
+    const effects = options.includeLayers ? surface(width, height) : composite;
+    const lettering = options.includeLayers ? surface(width, height) : composite;
     image.context.fillStyle = "#ffffff";
     image.context.fillRect(0, 0, width, height);
     if (original) image.context.drawImage(original, 0, imageTop, width, imageHeight);
@@ -260,7 +263,7 @@ export const renderStoryCut: StoryCutRenderer = async (document, cut, options) =
     effects.context.font = `700 ${fontSize}px ${FONT}`;
     effects.context.textBaseline = "top";
     for (const [index, line] of sfxLines.entries()) effects.context.fillText(line, padding * 2, sfxTop + index * lineHeight);
-    for (const surface of [image, effects, lettering]) composite.context.drawImage(surface.canvas, 0, 0);
+    if (options.includeLayers) for (const item of [image, effects, lettering]) composite.context.drawImage(item.canvas, 0, 0);
     assertStoryExportActive(signal);
     const layers: StoryRasterLayer[] = [];
     if (options.includeLayers) {
@@ -274,9 +277,7 @@ export const renderStoryCut: StoryCutRenderer = async (document, cut, options) =
     }
     return { width, height, data: composite.context.getImageData(0, 0, width, height).data, cutId: cut.id, preview: !original, layers };
   } finally {
-    for (const surface of [image, effects, lettering, composite]) {
-      surface.canvas.width = 0;
-      surface.canvas.height = 0;
-    }
+    for (const item of owned) { item.canvas.width = 0; item.canvas.height = 0; }
+    if (original) original.src = "";
   }
 };
