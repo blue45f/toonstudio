@@ -1,6 +1,6 @@
 import { isStudioAiComicDirectorSessionTitle, STUDIO_AI_COMIC_DIRECTOR_SESSION_TITLE_MAX_LENGTH } from "@toonstudio/contracts/studio-ai-comic-director-limits";
 import { layoutScenarioPanels, type ScenarioPreviewItem } from "../studio-scenario-layout";
-import { buildScenarioScenesPrompt, parseScenarioScenesResponse } from "../studio-scenario-scenes";
+import { loadOptionalStudioAiCodec } from "./studio-ai-optional-codec";
 import { compileStudioDerivedBibleContext } from "./studio-comic-derived-session";
 import { compileStudioPreviousEpisodeContext } from "./studio-comic-session-context";
 import { DEFAULT_STUDIO_COMIC_CREATION_SETTINGS, hydrateStudioComicCreationSettings, compileStudioComicArtDirection, type StudioComicCreationSettings } from "./studio-comic-creation-settings";
@@ -25,6 +25,7 @@ export async function planStudioComicDraft(
     (await import("../studio-server-ai-client")).completeAutomaticFreeText(system, user, abort),
   worldContext = "",
   sceneCountHint?: number,
+  importScenarioCodec: () => Promise<typeof import("../studio-scenario-scenes")> = () => import("../studio-scenario-scenes"),
 ): Promise<StudioComicDraftPlan> {
   if (signal.aborted) throw new Error("컷 구성을 취소했어요.");
   if (!session.storyText.trim()) throw new Error("이야기나 컷 원고를 입력해 주세요.");
@@ -51,6 +52,7 @@ export async function planStudioComicDraft(
   const context = [session.characterDescription, compileStudioDerivedBibleContext(session.visualBible),
     compileStudioPreviousEpisodeContext(session.previousEpisodeContext), compileStudioComicArtDirection(settings.artStyleId), worldContext].filter(Boolean).join("\n\n");
   if (context.length > 12_000) throw new Error("이번 컷 구성에 쓰는 인물·세계관·이전 회차 문맥을 12,000자 이내로 줄여 주세요. 기준을 생략하지 않았어요.");
+  const { buildScenarioScenesPrompt, parseScenarioScenesResponse } = await loadOptionalStudioAiCodec(importScenarioCodec, signal);
   const prompt = buildScenarioScenesPrompt(session.storyText, sceneCountHint, context, settings.dialogueLanguage, { strictContextLength: true });
   if (prompt.system.length > 6_000 || prompt.user.length > 12_000) throw new Error("원고와 제작 기준을 합친 AI 입력이 12,000자를 넘었어요. 이번에 구성할 원고나 참고 문맥을 줄여 주세요. 원문은 그대로 보존했어요.");
   const result = await complete(prompt.system, prompt.user, signal);

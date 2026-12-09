@@ -78,6 +78,7 @@ import {
 import { studioImageFormatField } from "./studio-ai-image-format";
 import { isStudioAiConfigured, type StudioAiSettings } from "./studio-ai-settings";
 import { aiErrorText } from "./studio-ai-error-i18n";
+import { isAbortError, loadOptionalStudioAiCodec } from "./studio-ai-optional-codec";
 
 import {
   buildOpenAiConnectionTestBody,
@@ -178,9 +179,6 @@ function buildUrl(baseUrl: string, path: string): string {
 }
 
 /** 응답 바디를 텍스트로 먼저 읽고(2xx/에러 양쪽에서 재사용), 상태코드/JSON 유효성을 순서대로 판정한다. */
-function isAbortError(error: unknown): boolean {
-  return Boolean(error && typeof error === "object" && "name" in error && error.name === "AbortError");
-}
 
 function networkErrorMessage(error: unknown): string {
   if (isAbortError(error)) return aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.");
@@ -190,65 +188,6 @@ function networkErrorMessage(error: unknown): string {
     return aiErrorText("studio.aiError.client.endpointUnreachable", "엔드포인트에 연결할 수 없어요. 주소·네트워크 상태와 CORS 허용 여부를 확인해 주세요.");
   }
   return error instanceof Error ? error.message : aiErrorText("studio.aiError.client.networkRequestFailed", "네트워크 요청에 실패했어요.");
-}
-
-function createStudioAiAbortError(): Error {
-  const error = new Error("The Studio AI operation was aborted.");
-  error.name = "AbortError";
-  return error;
-}
-
-/**
- * Optional prompt/parser chunks are pure client modules, so one bounded importer retry never
- * repeats a provider/model request. A browser may recover a transient module fetch failure on the
- * second import; parse/evaluation failures still fail closed. Validation and configuration checks
- * stay at each callsite, while an already-aborted request does not start a chunk load.
- */
-function importOptionalStudioAiCodec<T>(importCodec: () => Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (signal?.aborted) return Promise.reject(createStudioAiAbortError());
-  return new Promise<T>((resolve, reject) => {
-    const cleanup = () => {
-      globalThis.clearTimeout(timer);
-      signal?.removeEventListener("abort", abort);
-    };
-    const abort = () => { cleanup(); reject(createStudioAiAbortError()); };
-    const timer = globalThis.setTimeout(() => {
-      cleanup();
-      const error = new Error(aiErrorText("studio.aiError.client.storyToolsLoadTimeout", "스토리 편집 도구를 불러오는 시간이 초과됐어요. 다시 시도해 주세요."));
-      error.name = "TimeoutError";
-      reject(error);
-    }, 30_000);
-    signal?.addEventListener("abort", abort, { once: true });
-    if (signal?.aborted) { abort(); return; }
-    try {
-      // Both handlers remain attached after cancellation so a late chunk failure
-      // cannot become an unhandled rejection or start a provider request.
-      importCodec().then(
-        (codec) => { cleanup(); resolve(codec); },
-        (error: unknown) => { cleanup(); reject(error); },
-      );
-    } catch (error) { cleanup(); reject(error); }
-  });
-}
-
-async function loadOptionalStudioAiCodec<T>(
-  importCodec: () => Promise<T>,
-  signal?: AbortSignal
-): Promise<T> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    if (signal?.aborted) throw createStudioAiAbortError();
-    try {
-      const codec = await importOptionalStudioAiCodec(importCodec, signal);
-      if (signal?.aborted) throw createStudioAiAbortError();
-      return codec;
-    } catch (error) {
-      if (signal?.aborted || isAbortError(error)) throw createStudioAiAbortError();
-      if (error instanceof Error && error.name === "TimeoutError") throw error;
-      lastError = error;
-    }
-  }
-  throw lastError;
 }
 
 async function parseHttpResponse(res: Response, signal?: AbortSignal): Promise<StudioAiResult<unknown>> {
