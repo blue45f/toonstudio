@@ -155,6 +155,24 @@ describe("CreativeBoard의 이동 커밋", () => {
 });
 
 describe("CreativeBoard의 본문 초안 보존", () => {
+  it("본문을 입력해도 명시적으로 연결한 레이블의 텍스트에는 내용만 남는다", () => {
+    const onChange = vi.fn<Change>().mockResolvedValue(undefined);
+    render(<BoardHarness initial={board()} onChange={onChange} />); select("first");
+    const input = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "내용" });
+    const labels = Array.from(input.labels ?? []);
+    expect(labels).toHaveLength(1);
+    expect(labels[0].htmlFor).toBe(input.id);
+    expect(labels[0].control).toBe(input);
+    expect(labels[0].contains(input)).toBe(false);
+    expect(labels[0].textContent).toBe("내용");
+    expect(input.value).toBe("첫 메모");
+    fireEvent.change(input, { target: { value: "레이블에 합쳐지지 않을 본문" } });
+    expect(screen.getByLabelText("내용", { exact: true })).toBe(input);
+    expect(labels[0].textContent).toBe("내용");
+    expect(input.value).toBe("레이블에 합쳐지지 않을 본문");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("저장 실패와 항목 선택 전환 뒤에도 내용을 보존하고 같은 초안으로 재시도한다", async () => {
     const onChange = vi.fn<Change>().mockRejectedValueOnce(new Error("내용 저장 실패")).mockResolvedValue(undefined);
     render(<BoardHarness initial={board()} onChange={onChange} />);

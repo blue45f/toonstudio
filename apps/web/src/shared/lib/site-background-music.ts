@@ -339,7 +339,10 @@ export function resolveSiteOstTrackIndex(
   return bestIndex;
 }
 
-export function loadSiteOstManifest(signal?: AbortSignal): Promise<readonly SiteOstTrack[]> {
+export async function loadSiteOstManifest(signal?: AbortSignal): Promise<readonly SiteOstTrack[]> {
+  // 같은 실행 흐름에서 폐기되는 effect는 요청을 보내지 않는다. 시작한 요청에는 취소 신호를 그대로 전달한다.
+  await Promise.resolve();
+  signal?.throwIfAborted();
   return runOnlineBackgroundRequest(async () => {
     const response = await fetch("/audio/playlist.json?catalog=prism-awakening-20260921", {
       signal,

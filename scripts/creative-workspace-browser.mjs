@@ -16,9 +16,13 @@ const output = resolve(process.env.CREATIVE_BROWSER_OUTPUT || join(root, "artifa
 const port = Number(process.env.CREATIVE_BROWSER_PORT || 5319);
 const base = `http://127.0.0.1:${port}`;
 const route = "/studio/generate?view=creative";
-const profiles = [{ name: "desktop", width: 1440, height: 900 }, { name: "mobile", width: 375, height: 812 }];
+const themes = ["light", "dark", "contrast"];
+const profiles = [{ name: "desktop", width: 1440, height: 900 }, { name: "mobile", width: 375, height: 812 }]
+  .flatMap((profile) => themes.map((theme) => ({ ...profile, theme })));
 const selected = process.env.CREATIVE_BROWSER_PROFILE;
+const selectedTheme = process.env.CREATIVE_BROWSER_THEME;
 if (selected && !profiles.some((profile) => profile.name === selected)) throw new Error("CREATIVE_BROWSER_PROFILE은 desktop 또는 mobile이어야 합니다.");
+if (selectedTheme && !themes.includes(selectedTheme)) throw new Error("CREATIVE_BROWSER_THEME은 light, dark 또는 contrast여야 합니다.");
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const report = { route, sourceHead: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
   workingTreeDirty: Boolean(execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim()), startedAt: new Date().toISOString(),
@@ -31,11 +35,14 @@ async function capture(page, name, state, result) {
   await page.evaluate(async () => { await document.fonts.ready; await new Promise((done) => requestAnimationFrame(done)); });
   const workspace = page.getByTestId("creative-workspace");
   await workspace.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => [...document.images].filter((node) => {
+    const rect = node.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 && !node.closest("[hidden]");
+  }).every((node) => node.complete), undefined, { timeout: 20000 });
   const facts = await page.evaluate(() => {
     const scope = document.querySelector('[data-testid="creative-workspace"]');
     const visible = (node) => { const rect = node.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 && !node.closest("[hidden]"); };
     const bounds = (node) => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height }; };
-    const controls = [...scope.querySelectorAll("button,input,select,textarea,summary")].map((node) => {
+    const controls = [...scope.querySelectorAll("button,input,select,textarea,summary,a[href]")].map((node) => {
       // 연결된 label도 실제 클릭 영역이다. 화면 읽기용 파일 input의 1px 크기와 구분해 기록한다.
       const label = node.matches("input[type=checkbox],input[type=radio],input[type=file]")
         ? [...node.labels].find(visible) : null;
@@ -44,15 +51,18 @@ async function capture(page, name, state, result) {
     const touchTargets = controls.map(({ node, target }) => ({ tag: node.tagName, type: node.getAttribute("type"),
       text: (node.getAttribute("aria-label") || target.textContent || node.getAttribute("type") || "").trim().slice(0, 90),
       controlBounds: bounds(node), targetTag: target.tagName, targetSource: target === node ? "control" : "associated-label", targetBounds: bounds(target) }));
-    return { overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
-      brokenImages: [...document.images].filter(visible).filter((image) => image.complete && image.naturalWidth === 0).map((image) => image.alt),
+    return { theme: document.documentElement.dataset.designTheme,
+      overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+      brokenImages: [...document.images].filter(visible).filter((image) => !image.complete || image.naturalWidth === 0).map((image) => image.alt),
       touchTargets, smallTargets: touchTargets.filter(({ targetBounds }) => targetBounds.width < 43.5 || targetBounds.height < 43.5),
       wordBreak: getComputedStyle(scope).wordBreak };
   });
   const screenshot = `${name}-${state}.png`;
   await page.screenshot({ path: join(output, screenshot), fullPage: true });
   const axe = await new AxeBuilder({ page }).include('[data-testid="creative-workspace"]').withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-  result.states.push({ state, screenshot, ...facts, violations: axe.violations.map(({ id, impact, description, nodes }) => ({ id, impact, description, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })) });
+  result.states.push({ state, screenshot, ...facts,
+    unresolved: axe.incomplete.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })),
+    violations: axe.violations.map(({ id, impact, description, nodes }) => ({ id, impact, description, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })) });
   log(`${name} ${state}: overflow=${facts.overflow}, axe=${axe.violations.length}, smallTargets=${facts.smallTargets.length}`);
 }
 
@@ -98,17 +108,18 @@ async function expectCanvasFacts(editor, expected) {
 }
 
 async function runProfile(profile) {
+  const profileKey = `${profile.name}-${profile.theme}`;
   const result = { profile, actions: [], states: [], consoleErrors: [], pageErrors: [], failedResponses: [], failedRequests: [], blockedRequests: [], functionalPass: false };
   report.profiles.push(result);
   const context = await browser.newContext({ viewport: { width: profile.width, height: profile.height }, deviceScaleFactor: 1,
-    locale: "ko-KR", colorScheme: "light", reducedMotion: "reduce", serviceWorkers: "block",
+    locale: "ko-KR", colorScheme: profile.theme === "light" ? "light" : "dark", reducedMotion: "reduce", serviceWorkers: "block",
     isMobile: profile.name === "mobile", hasTouch: profile.name === "mobile", acceptDownloads: true });
-  await context.addInitScript(() => {
-    localStorage.setItem("toonstudio-theme", JSON.stringify({ state: { preference: "light", studioPreference: "light" }, version: 0 }));
+  await context.addInitScript((theme) => {
+    localStorage.setItem("toonstudio-theme", JSON.stringify({ state: { preference: theme, studioPreference: theme }, version: 0 }));
     localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
     localStorage.setItem("toonstudio:site-experience:v1", "vivid");
     sessionStorage.setItem("toonstudio-compat-dismissed", "true");
-  });
+  }, profile.theme);
   await context.route("**/*", async (requestRoute) => {
     const request = requestRoute.request(); const url = new URL(request.url());
     const external = ["http:", "https:"].includes(url.protocol) && url.origin !== base;
@@ -124,13 +135,14 @@ async function runProfile(profile) {
   page.on("response", (response) => { if (response.status() >= 400) result.failedResponses.push({ path: new URL(response.url()).pathname, status: response.status(), method: response.request().method() }); });
   page.on("requestfailed", (request) => result.failedRequests.push({ path: new URL(request.url()).pathname, error: request.failure()?.errorText }));
   try {
-    log(`${profile.name}: 실제 route를 여는 중`);
+    log(`${profileKey}: 실제 route를 여는 중`);
     await page.goto(base + route, { waitUntil: "domcontentloaded", timeout: 120000 });
     const workspace = page.getByTestId("creative-workspace");
     await workspace.waitFor({ timeout: 120000 });
     await ready(workspace);
-    result.runtime = await page.evaluate(() => ({ secureContext: isSecureContext, isolated: crossOriginIsolated, opfs: typeof navigator.storage?.getDirectory === "function" }));
-    await capture(page, profile.name, "generate", result);
+    result.runtime = await page.evaluate(() => ({ secureContext: isSecureContext, isolated: crossOriginIsolated, opfs: typeof navigator.storage?.getDirectory === "function", theme: document.documentElement.dataset.designTheme }));
+    assert.equal(result.runtime.theme, profile.theme, "요청한 화면 테마가 실제로 적용되어야 합니다.");
+    await capture(page, profileKey, "generate", result);
 
     const editTab = workspace.getByRole("tab", { name: "편집", exact: true });
     await workspace.getByRole("tab", { name: "생성", exact: true }).focus();
@@ -157,7 +169,7 @@ async function runProfile(profile) {
     await expectCanvasFacts(editor, { width: 160, height: 320, pixel: [59, 130, 246, 255] });
     await editor.getByRole("button", { name: "원본 비교", exact: true }).click();
     await expectCanvasFacts(editor, { width: 320, height: 160, pixel: [238, 68, 116, 255] });
-    const png = await download(page, editor.getByRole("button", { name: "PNG 다운로드", exact: true }), `${profile.name}-edited.png`);
+    const png = await download(page, editor.getByRole("button", { name: "PNG 다운로드", exact: true }), `${profileKey}-edited.png`);
     assert.equal(png.readUInt32BE(16), 160); assert.equal(png.readUInt32BE(20), 320); assert.equal(sha256(sourceBytes), sourceHash);
     await editor.getByRole("button", { name: "편집 결과 보기", exact: true }).click();
     await expectCanvasFacts(editor, { width: 160, height: 320, pixel: [59, 130, 246, 255] });
@@ -165,7 +177,7 @@ async function runProfile(profile) {
     await editor.getByRole("button", { name: "보드에 추가", exact: true }).click();
     await editor.getByRole("status").filter({ hasText: "편집 결과를 보드에 저장했어요." }).waitFor();
     await ready(workspace);
-    await capture(page, profile.name, "edit", result);
+    await capture(page, profileKey, "edit", result);
 
     await workspace.getByRole("tab", { name: "보관함", exact: true }).click();
     await workspace.getByRole("button", { name: "보드에 추가", exact: true }).click();
@@ -182,13 +194,13 @@ async function runProfile(profile) {
     await board.getByText("로컬 저장과 복원 확인", { exact: true }).waitFor();
     await board.getByRole("button", { name: "사각형", exact: true }).click(); await ready(workspace);
     await board.getByLabel("X", { exact: true }).fill("420"); await board.getByLabel("X", { exact: true }).press("Tab"); await ready(workspace);
-    const before = JSON.parse((await download(page, workspace.getByRole("button", { name: "보드 내보내기", exact: true }), `${profile.name}-board.json`)).toString());
+    const before = JSON.parse((await download(page, workspace.getByRole("button", { name: "보드 내보내기", exact: true }), `${profileKey}-board.json`)).toString());
     assert.equal(before.assets.length, 1); assert.equal(before.items.length, 3);
     assert.equal(before.items.find((item) => item.kind === "note").x, 33);
     assert.equal(before.items.find((item) => item.kind === "note").comments[0].text, "로컬 저장과 복원 확인");
-    await capture(page, profile.name, "board", result);
+    await capture(page, profileKey, "board", result);
     await page.reload({ waitUntil: "domcontentloaded" }); await workspace.waitFor(); await ready(workspace);
-    const after = JSON.parse((await download(page, workspace.getByRole("button", { name: "보드 내보내기", exact: true }), `${profile.name}-board-restored.json`)).toString());
+    const after = JSON.parse((await download(page, workspace.getByRole("button", { name: "보드 내보내기", exact: true }), `${profileKey}-board-restored.json`)).toString());
     assert.deepEqual(after, before);
     result.actions.push({ action: "board-image-note-shape-comment-keyboard-and-reload", assets: after.assets.length, items: after.items.length, exactReloadMatch: true });
 
@@ -200,15 +212,15 @@ async function runProfile(profile) {
     await recipes.getByRole("button", { name: "선택 이미지 실행", exact: true }).click();
     await recipes.getByRole("status").filter({ hasText: "모든 이미지 작업을 마쳤어요." }).waitFor();
     const outputs = recipes.getByRole("region", { name: "완료한 결과", exact: true });
-    const recipePng = await download(page, outputs.getByRole("button", { name: "내려받기", exact: true }), `${profile.name}-recipe.png`);
+    const recipePng = await download(page, outputs.getByRole("button", { name: "내려받기", exact: true }), `${profileKey}-recipe.png`);
     assert.equal(recipePng.readUInt32BE(16), 320); assert.equal(recipePng.readUInt32BE(20), 160);
     result.actions.push({ action: "recipe-actual-raster-download", width: 320, height: 160, sha256: sha256(recipePng) });
-    await capture(page, profile.name, "recipes", result);
+    await capture(page, profileKey, "recipes", result);
     result.functionalPass = true;
   } catch (error) {
     result.error = error.stack || String(error);
-    log(`${profile.name} 실패: ${error.message}`);
-    await page.screenshot({ path: join(output, `${profile.name}-failure.png`), fullPage: true }).catch((cause) => { result.screenshotError = cause.message; });
+    log(`${profileKey} 실패: ${error.message}`);
+    await page.screenshot({ path: join(output, `${profileKey}-failure.png`), fullPage: true }).catch((cause) => { result.screenshotError = cause.message; });
     result.visibleText = (await page.locator("body").innerText().catch(() => "본문을 읽지 못했어요.")).slice(0, 8000);
   } finally {
     result.fixture = { mode: fixture.mode, responses: fixture.responses, unexpectedResponses: fixture.unexpectedResponses };
@@ -230,13 +242,13 @@ try {
   browser = await chromium.launch({ ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {}), headless: true, args: ["--no-sandbox"] });
   report.browserVersion = browser.version();
   await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2));
-  for (const profile of profiles.filter((entry) => !selected || selected === entry.name)) await runProfile(profile);
+  for (const profile of profiles.filter((entry) => (!selected || selected === entry.name) && (!selectedTheme || selectedTheme === entry.theme))) await runProfile(profile);
 } catch (error) { report.errors.push(error.stack || String(error)); log(`실행 실패: ${error.message}`); }
 finally {
   await browser?.close(); await server?.close();
   await mkdir(output, { recursive: true });
   await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2));
 }
-const pass = report.errors.length === 0 && report.profiles.length > 0 && report.profiles.every((result) => result.functionalPass && result.strictErrorsZero && result.states.every((state) => state.overflow === 0 && state.brokenImages.length === 0 && state.smallTargets.length === 0 && state.violations.length === 0));
+const pass = report.errors.length === 0 && report.profiles.length > 0 && report.profiles.every((result) => result.functionalPass && result.strictErrorsZero && result.states.every((state) => state.theme === result.profile.theme && state.wordBreak === "keep-all" && state.overflow === 0 && state.brokenImages.length === 0 && state.smallTargets.length === 0 && state.violations.length === 0 && state.unresolved.length === 0));
 log(`보고서: ${join(output, "report.json")} / 전체 기준 ${pass ? "PASS" : "미충족"}`);
 if (!pass) process.exitCode = 1;

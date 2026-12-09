@@ -7,7 +7,7 @@
 - 통합 기준 main: 31f0ddef7e56f788410c7a163e1e9e886c75be66
 - 진입점: /studio/generate?view=creative
 - 소유 경로: apps/web/src/domains/creator/generative/creative-workspace/
-- 운영 상태: 작업 브랜치 구현. 병합·운영 배포 및 공급자 실호출 증거는 별도 확인 필요.
+- 소스 상태: [PR #3437](https://github.com/blue45f/toonstudio/pull/3437)이 main의 107e1376b30f132e726cc238e060e6a0b07aafb7에 병합됐다. 실제 브라우저에서 발견된 문제는 후속 검증 브랜치에서 수정한다. 운영 배포와 공급자 실호출은 별도 확인 필요.
 
 ## 1. 구현 원칙과 조사 제한
 
@@ -50,7 +50,7 @@ REA MCP는 이 세션의 도구 목록에 없었고, 연결된 Mac의 Remote Des
 | 2D→3D·3D→2D | generative/media-inference-client.ts | 기존 추론 서버 준비 상태에 의존 |
 | 타임라인 | generative/GeneratedClipEditor.tsx, /studio/generate?view=media | 기존 trim/split/join/속도/reverse/fade/오디오/자막/실제 export |
 | 음악 | music/StudioMusicPage.tsx, /studio/assets/audio | 기존 서버 status/generate 및 라이브러리 |
-| 음성·전사·모션 | motion-webtoon 계열, /studio/motion-webtoon | 기존 기능. 브라우저 음성 재생을 TTS 파일 생성으로 계산하지 않음 |
+| 음성·전사·모션 | motion-webtoon 계열, /studio/motion-webtoon | 기존 서버 TTS·사용자 음성 합성→WAV 경로와 전사·모션 연결. 브라우저 미리듣기와 실제 파일 출력을 구분하며 공급자 실출력은 미검증 |
 | 사용자 모델 학습 | ai/StudioAiLoraTrainingPanel.tsx, studio-lora-job-manager.ts | 기존 fal 학습 ZIP 업로드·제출·조회·취소·모델 원장 |
 | 참조 보드 | StudioReferencePanel.tsx, studio-reference-board.ts | 기존 원고 내부 reference panel |
 | 제작 도구 | generative/creative-tools/CreativeMediaWorkbench.tsx, /studio/generate?view=tools | 최신 main의 생성·마스크·결과 전달 흐름을 보존. 세부 범위는 [제작 도구 대조](../creator/creative-tools-capability-matrix.md) 참조 |
@@ -68,9 +68,9 @@ REA MCP는 이 세션의 도구 목록에 없었고, 연결된 Mac의 Remote Des
 | Markup·객체 회전·생성형 텍스트 편집 | 화면/데이터 계약·객체/마스크 편집·provider별 실제 출력 검증 추가 필요 |
 | Restyle의 강도별 변형 스트립 | 일반 색 보정과 구별. 실제 스타일 변형 모델 및 마스크 보존 검증 필요 |
 | 텍스트→임의 벡터 | PNG를 SVG로 감싸는 대체 구현은 없음. 편집 가능한 벡터 출력 엔진 필요 |
-| 텍스트→영상·카메라 참조·첫/끝 프레임 전체 | 기존 이미지→영상 경로와 다른 모델별 요청 계약 필요 |
-| 영상 프롬프트 편집·프레임 수정·업스케일·배경 제거 | 기존 영상 자르기·재생성으로 동등하다고 주장하지 않음 |
-| 음성/영상 번역·더빙·립싱크·가상 아바타 | 기존 전사·자막·대사 번역과 다른 실제 미디어 출력 검증 필요 |
+| 텍스트→영상·카메라 참조·첫/끝 프레임 전체 | 최신 main에 PixVerse 텍스트→영상·전환, fal Veo 첫/끝 프레임 등 실제 요청 경로가 존재한다. 공급자별 실출력 및 Firefly 전체 제어와의 동등성은 미검증 |
+| 영상 프롬프트 편집·프레임 수정·업스케일·배경 제거 | 최신 main의 PixVerse 업스케일·restyle·확장과 fal LTX 영상 마스크 편집을 보존했다. 영상별 실제 결과와 잔여 편집 기능 검증 필요 |
+| 음성/영상 번역·더빙·립싱크·가상 아바타 | 서버 TTS→WAV, fal/PixVerse 립싱크·아바타 요청 경로가 존재한다. 번역·화자 보존·음성 합성·립싱크를 묶은 전체 더빙과 공급자 실출력은 미검증 |
 | 목소리 가이드 효과음·영상 맞춤 음악 | 기존 음악 생성과 차이가 있음. 별도 입력·타이밍·권한 계약 필요 |
 | Firefly Timeline 전체 | 현행 타임라인의 8클립·240초 등 제약 존재. 자유 멀티트랙·자동 자막/텍스트 기반 컷·Quick/Voice Cut 전체와 동등하지 않음 |
 | 원격 Boards 공동 편집·권한·댓글 | 새 보드는 기기 로컬. 공유 JSON은 실시간 협업이 아님 |
@@ -88,7 +88,7 @@ REA MCP는 이 세션의 도구 목록에 없었고, 연결된 Mac의 Remote Des
 - 새 도구 전용 Vitest: 입력 검증·픽셀 결과·알파·원본 불변·DAG·취소·부분 결과·저장 실패·원본 pin·동시 탭·계정 전환.
 - 기존 StudioGenerativePage 테스트: 레이어·이미지 제작·제작 도구·영상·창작 작업실 다섯 영역의 키보드 탐색·선택·지연 로드·레이어/영상 상태 유지.
 - pnpm harness:verify 및 변경 파일 lint·Secretlint·타입 검사.
-- 데스크톱 1440×900, 모바일 375×812: 가로 넘침, 깨진 이미지, 겹침, 키보드, 조작 영역, 대비, 콘솔·네트워크 오류.
+- 데스크톱 1440×900, 모바일 375×812의 light/dark/contrast: 가로 넘침, 깨진 이미지, 겹침, 키보드, 조작 영역, 대비, 콘솔·네트워크 오류.
 - 실제 사용 가능한 모델을 통한 별도 수동 생성 검증. 공급자 키가 없거나 비용이 허용되지 않으면 기능이 준비된 것으로 표시하지 않음.
 - 운영 반영은 녹색 필수 CI, 정확한 main SHA, 빌드 메타데이터, 배포 후 스모크를 모두 만족한 뒤에만 기록.
 
@@ -99,6 +99,9 @@ REA MCP는 이 세션의 도구 목록에 없었고, 연결된 Mac의 Remote Des
 - `scripts/creative-workspace-browser.mjs`는 기존 Vite 앱과 명시적인 guest 오프라인 fixture를 사용한다. 실제 Canvas 픽셀, OPFS 저장·재로드, 보드·레시피를 검사하고 외부 AI 실행 요청은 차단한다. backend 미가용 오류도 숨기지 않는다.
 - 로컬에서 Vite 서버는 기동했으나 Chromium wrapper의 대상 실행 파일이 없었다. Playwright 1.65.2가 요구한 headless shell의 공식 다운로드도 HTTP 403으로 차단됐다. 실제 화면·상호작용·스크린샷 검증은 이 실행에서 완료되지 않았다.
 - 30d4eedd 기준 통합본의 관련 Vitest 14개 파일, 247개 검사가 모두 통과했다. 기존 이미지 제작 화면 16개, 창작 작업실 209개, 생성 페이지·내보내기·미디어 조회 수명 22개를 포함한다.
+- 31f0ddef 통합 후 관련 테스트는 18개 파일·299개다. 합동 실행에서 17개 파일 284개가 통과했지만 페이지 검사가 중단되어 프로세스는 실패했다. 해당 페이지를 별도 실행해 15개 모두 통과했다. 299개 전체가 한 명령에서 통과했다고 기록하지 않는다.
+- PR 원본 08c706956b5cbea1a75cb926467b10c5d6ecbc3b의 [전용 CI](https://github.com/blue45f/toonstudio/actions/runs/48401680013)에서도 247개 회귀 검사가 통과했다. Chromium 159.0.8154.6의 두 viewport에서 이미지 편집·PNG 출력·저장 및 생성/편집 화면의 넘침·터치·axe 검사는 통과했다. 보드 내용 label에 textarea 본문이 포함되는 문제와 배경음악 목록 요청 중단으로 전체 브라우저 검사는 실패했다. 후속 수정·재검증 결과는 해당 PR의 정확한 SHA로 기록한다.
+- 마지막 로컬 전체 타입 precheck는 실행기에서 SIGKILL로 종료됐다. 이전 진단 0건 기록을 최종 통합본의 타입 검사 통과로 사용하지 않는다. 전체 harness·필수 CI가 모두 통과했다는 뜻도 아니다.
 - 후속 정상 런타임 준비로 Chromium 158.0.8127.0 실행 파일을 확보했다. 지정된 CI Chromium 159와 버전 차이가 있어 별도 보조 실행으로 기록한다. 실제 앱 route 진입 뒤 실행기가 메모리 부족으로 종료(137)되어 이 실행도 화면 검증 통과로 계산하지 않는다.
 - 전체 번들 검사는 빌드된 `dist/.vite/manifest.json`이 필요하다. 진입 그래프 정적 검사를 전체 빌드·번들 검사 통과와 혼동하지 않는다.
 
@@ -111,7 +114,7 @@ pnpm exec playwright install chromium --only-shell
 node scripts/creative-workspace-browser.mjs
 ```
 
-보고서의 `functionalPass`는 로컬 상호작용 범위이고, `strictErrorsZero`와 화면·접근성 항목까지 통과해야 스크립트가 전체 PASS를 반환한다. 이 결과만으로 공급자 실호출·운영 배포를 주장하지 않는다.
+보고서의 `functionalPass`는 로컬 상호작용 범위이고, `strictErrorsZero`와 실제 테마·한국어 줄바꿈·화면·접근성 항목까지 통과해야 스크립트가 전체 PASS를 반환한다. 자동 접근성 검사에서 판정하지 못한 항목도 기록하며 전체 통과로 처리하지 않는다. 이 결과만으로 공급자 실호출·운영 배포를 주장하지 않는다.
 
 ## 7. 공식 조사 근거
 
