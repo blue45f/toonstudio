@@ -10,6 +10,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { StudioDetailSection } from "../components/StudioDetailSection";
+import { stageScenarioYieldPrescriptionToFreshIdeas } from "../fresh-ideas/fresh-ideas-runtime-yield-prescription";
 
 import { auditScenarioRetakeAndConfounders } from "./scenario-retake-confounder-audit";
 import {
@@ -229,7 +230,7 @@ export function ScenarioRuntimeYieldTelemetryPanel({
           >
             {summary.layeredRoundtripCount}회 ({summary.layeredRoundtripRatioPercent}%)
           </dd>
-          <p
+          <dd
             data-testid="yield-kpi-roundtrip-breakdown"
             className="mt-0.5 font-mono text-[10px] tabular-nums text-fg-2"
           >
@@ -237,7 +238,7 @@ export function ScenarioRuntimeYieldTelemetryPanel({
               `선화 ${retouchBreakdown.structuralLineartReworkCount} · 채색 ${retouchBreakdown.coloringPolishCount}`,
               `Line ${retouchBreakdown.structuralLineartReworkCount} · Color ${retouchBreakdown.coloringPolishCount}`,
             )}
-          </p>
+          </dd>
         </div>
         <div className="col-span-2 rounded-xl border border-line bg-card px-3 py-2 sm:col-span-1">
           <dt className="text-[11px] text-fg-2">
@@ -324,24 +325,49 @@ export function ScenarioRuntimeYieldTelemetryPanel({
               </span>
             ))}
           </div>
-          <button
-            type="button"
-            data-testid="runtime-yield-send-fresh-ideas-btn"
-            onClick={() => {
-              const { analysis } = stageRuntimeTelemetryFeedbackToFreshIdeas({
-                graph,
-                events,
-              });
-              setFeedbackNotice(analysis.prescriptionHeadlineKo);
-            }}
-            className={cn(ACTION_BTN, "border-accent/50 text-accent")}
-          >
-            <Lightbulb size={13} aria-hidden="true" />
-            {bt(
-              "수율·연속성 교정 시드를 Fresh Ideas로 전송",
-              "Send yield & continuity fix to Fresh Ideas",
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="runtime-yield-send-fresh-ideas-btn"
+              onClick={() => {
+                const { analysis } = stageRuntimeTelemetryFeedbackToFreshIdeas({
+                  graph,
+                  events,
+                });
+                setFeedbackNotice(analysis.prescriptionHeadlineKo);
+              }}
+              className={cn(ACTION_BTN, "border-accent/50 text-accent")}
+            >
+              <Lightbulb size={13} aria-hidden="true" />
+              {bt(
+                "수율·연속성 교정 시드를 Fresh Ideas로 전송",
+                "Send yield & continuity fix to Fresh Ideas",
+              )}
+            </button>
+            <button
+              type="button"
+              data-testid="runtime-yield-stage-corrective-seed-btn"
+              onClick={() => {
+                const { prescription, handoffPacket } =
+                  stageScenarioYieldPrescriptionToFreshIdeas({
+                    graph,
+                    events,
+                    actorId,
+                    stageToScenarioNodeQueue: true,
+                  });
+                setFeedbackNotice(
+                  `${handoffPacket.prescriptionKo} (${prescription.correctiveStoryboardPacket.cuts.length}컷 교정 콘티 시드를 상단 노드 그래프 수신함에 올렸어요.)`,
+                );
+              }}
+              className={ACTION_BTN}
+            >
+              <Lightbulb size={13} aria-hidden="true" />
+              {bt(
+                "교정 3컷 콘티 시드 즉시 생성",
+                "Stage corrective 3-cut storyboard seed",
+              )}
+            </button>
+          </div>
         </div>
         {continuity.diagnostics.map((diag) => (
           <p

@@ -21,6 +21,7 @@ export const LEARNING_PATH_TINTS: Readonly<Record<string, string>> = {
   "collaboration-production": "oklch(0.64 0.16 45)",
   "classroom-teaching": "oklch(0.62 0.14 100)",
   "advanced-craft": "oklch(0.59 0.18 10)",
+  "direction-practice": "oklch(0.60 0.15 220)",
 };
 
 export function learningPathTint(pathId: string): string | undefined {

@@ -155,6 +155,7 @@ test("real product selectors partition into static and mandatory PostgreSQL exec
     "apps/api/src/modules/admin-production-changes/admin-production-changes.integration.test.ts",
     "apps/api/src/modules/admin-workspace/admin-workspace.integration.test.ts",
     "apps/api/src/modules/business-plan/business-plan.integration.test.ts",
+    "apps/api/src/modules/community-participation/community-participation.repository.integration.test.ts",
     "apps/api/src/modules/production-collaboration/production-auth-http.integration.test.ts",
     "apps/api/src/modules/studio-project-graph/studio-review-capture-source-revision.integration.test.ts",
     "apps/api/src/modules/studio-project-graph/studio-review-pen-comment.integration.test.ts",

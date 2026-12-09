@@ -34,7 +34,7 @@ import { ME_COMIC_WORLD_REPOSITORY, PostgresMeComicWorldRepository } from "./me-
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 if (process.env.CI && !databaseUrl) throw new Error("세계관 저장소 검증에는 격리 TEST_DATABASE_URL이 필요합니다.");
-const migration = readFileSync(new URL("../../platform/database/migrations/0159_comic_world_library.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../../platform/database/migrations/0160_comic_world_library.sql", import.meta.url), "utf8");
 const clientTime = "2020-01-01T00:00:00.000Z";
 function document(name = "달빛역"): StudioComicWorldDocument {
   return { version: 1, places: [{

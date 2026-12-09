@@ -7,11 +7,11 @@ import { buildManagedRuntimeAclSql } from "./prepare-managed-database-bootstrap.
 import { buildProtectedRecordCapabilitySql } from "./protected-record-database-contracts.mjs";
 
 describe("세계관 자료실 운영 DB 권한", () => {
-  it("기존 음성 migration 뒤의 두 자료실 번호와 정본 fingerprint가 함께 갱신된다", () => {
+  it("기존 음성·참여 migration 뒤의 두 자료실 번호와 정본 fingerprint가 함께 갱신된다", () => {
     const contract = loadBootstrapContract();
-    const libraries = contract.manifest.filter(({ sequence }) => sequence >= 157 && sequence <= 159);
+    const libraries = contract.manifest.filter(({ sequence }) => sequence >= 157 && sequence <= 160);
     expect(libraries.map(({ id }) => id)).toEqual([
-      "0157_custom_voice", "0158_character_canon_library", "0159_comic_world_library",
+      "0157_custom_voice", "0158_community_participation", "0159_character_canon_library", "0160_comic_world_library",
     ]);
     expect(contract.fingerprintPaths).toEqual(expect.arrayContaining(libraries.map(({ relativePath }) => relativePath)));
     expect(contract.fingerprintPaths).not.toContain("apps/api/src/platform/database/migrations/0157_character_canon_library.sql");

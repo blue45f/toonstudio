@@ -151,8 +151,8 @@ export const StudioDocumentWorkspaceRoute = lazyRetry(
   "StudioDocumentWorkspaceRoute",
 );
 export const LearnPage = lazyRetry(
-  () => import("@/domains/learn/LearnPage").then((module) => ({
-    default: module.LearnPage,
+  () => import("./learn-route").then((module) => ({
+    default: module.LearnRoute,
   })),
   "LearnPage",
 );

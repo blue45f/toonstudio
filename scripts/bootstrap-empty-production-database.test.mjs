@@ -559,8 +559,9 @@ describe("bootstrap SQL and repository contract", () => {
       "0155_studio_layered_stage_job",
       "0156_studio_scenario_project",
       "0157_custom_voice",
-      "0158_character_canon_library",
-      "0159_comic_world_library",
+      "0158_community_participation",
+      "0159_character_canon_library",
+      "0160_comic_world_library",
     ]);
     expect(contract.fingerprint).toMatch(/^[0-9a-f]{64}$/u);
     expect(contract.fingerprintPaths).toEqual(expect.arrayContaining([

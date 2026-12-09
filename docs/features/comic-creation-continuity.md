@@ -100,9 +100,11 @@ Background/배경 등은 그림 문맥으로 읽고, Location/Time은 이미지 
 | 기기 | guest·계정별 저장키, 탭 간 CAS, 저장 실패 시 입력 보존·재시도. 미동기화 초안을 서버 저장 완료로 표시하지 않음 |
 | 충돌 UI | 기기·계정 저장본 및 다른 탭의 저장본을 비교하고 명시적으로 선택. 자동 덮어쓰기·자동 재전송 없음 |
 
-추가형 `0159_comic_world_library.sql`과 운영 manifest·bootstrap·readiness·runtime ACL이 연결돼 있다.
-최신 main의 기존 `0157_custom_voice.sql`을 보존하도록 미배포 자료실 migration의 번호를 정렬했다.
-런타임은 소유자·생성시각 변경, 직접 DELETE/TRUNCATE, 권한 재부여를 할 수 없다. 운영 적용 완료 주장은 별개다.
+추가형 `0160_comic_world_library.sql`과 운영 manifest·bootstrap·readiness·runtime ACL이 연결돼 있다.
+최신 main의 기존 `0157_custom_voice.sql`과 `0158_community_participation.sql`을 보존하도록 미배포 자료실 migration의 번호를 정렬했다.
+역할 분리 배치의 런타임은 소유자·생성시각 변경, 직접 DELETE/TRUNCATE, 권한 재부여를 할 수 없다.
+현재 onpod의 명시적 `single-owner` 배치는 이 분리 ACL의 적용 증거가 아니다. API 계정·owner·CAS 경계는 배치 방식과 관계없이 검사한다.
+운영 적용 완료 주장은 별개다.
 
 ### 컷별 고정 내용과 현재 권한
 
@@ -154,7 +156,7 @@ IndexedDB 실패 사본은 새 값의 재저장과 readback 확인 뒤에만 정
 
 - [공용 계약](../../packages/contracts/src/studio-character-canon.ts), [컨트롤러](../../apps/api/src/modules/me/me-character-canon.controller.ts), [CAS 저장소](../../apps/api/src/modules/me/me-character-canon.repository.ts)
 - [로컬 실패 복구](../../apps/web/src/domains/creator/ai/canon/studio-character-canon-local-store.ts), [동기화](../../apps/web/src/domains/creator/ai/canon/studio-character-canon-sync.ts)
-- 추가형 `0158_character_canon_library.sql`은 운영 등록·권한·readiness 검사에 포함된다. 기존 자료 일괄 이관 SQL은 없다.
+- 추가형 `0159_character_canon_library.sql`은 운영 등록·권한·readiness 검사에 포함된다. 기존 자료 일괄 이관 SQL은 없다.
 
 ### 다음 회차·표지·도입부
 
@@ -259,7 +261,7 @@ World는 owner/baseRevision CAS, 원고는 director expectedRevision CAS를 사�
 | 게시글·댓글 초안과 프로필 | 8 suites / **57 tests** 통과. 이후 동일 계정 인증 갱신의 800ms 경계를 보강한 제출 suite **11 tests**도 통과. 후자는 기존 7개와 추가 4개를 포함하므로 57+11로 합산하지 않음. 기록: `bible-publication-verify/community-drafts-final-privacy.log`, `bible-publication-verify/community-draft-same-actor.log` |
 | MCP | [프리셋](../../tools/toonstudio-mcp/tools-story-writing.test.mjs)·[로컬](../../tools/toonstudio-mcp/local-text-host.test.mjs)·서버·창작 보조·[계정 host](../../tools/toonstudio-mcp/account-host.test.mjs)·[계정 tools](../../tools/toonstudio-mcp/account-tools.test.mjs) 6파일 Node **85 tests**. 기존 56개를 포함하므로 합산하지 않음. 실제 계정 API는 fetch 대역 |
 | 서버 비용 상한 | 병합 후 [실제 chat 서비스](../../apps/api/src/modules/studio-ai/studio-ai-credit-limit.test.ts)·기존 service·charge·idempotency·[지갑 경계](../../apps/api/src/modules/membership-wallet/studio-credit-reservation-limit.test.ts) 5 suites / **109 tests** 통과. 최종 견적·예약 재사용·capture·정산 실패·송신 전 사용량 해제·외부 전송 동의 경계. 실제 유료 호출·운영 DB 정산 아님 |
-| DB 실행 등록·병합 정합성 | migration manifest **159개**, PostgreSQL 실행 등록 **45 suites**. 병합 관련 scripts 2 suites / **46 tests** 통과. 등록 수는 전체 DB 스위트 실행 통과 수가 아님 |
+| DB 실행 등록·병합 정합성 | main `7795b6b` 재통합 후 migration manifest **160개**, PostgreSQL 실행 등록 **46 suites**. 이전 병합 관련 scripts 2 suites / **46 tests** 통과 기록과 새 번호 정렬 검증은 구분. 등록 수는 전체 DB 스위트 실행 통과 수가 아님 |
 | 변경 범위 정규 단위 게이트 | `run-changed-unit-tests.mjs --base=origin/main` 별도 실행에서 Node **63 tests**, Vitest **10 suites / 89 tests** 통과. 게이트 정책상 대형·상한 초과 100파일은 원격 CI 대상이며 전체 실행 통과로 합산하지 않음 |
 | 전체 변경 lint·시크릿 | 변경 소스 **280파일**을 같은 공식 ESLint 설정으로 순차 검사한 뒤, 전체 변경 명령을 다시 실행해 통과. 시크릿 검사 **294파일** 통과. 검증 캐시는 공식 검사 실행만 기록 |
 | 마지막 API 공통 코드 정리 | JSON 쓰기 3개 경로의 중복만 제거. [API 계약](../../apps/web/src/platform/api.test.ts)·[오류 문구](../../apps/web/src/platform/api-error-copy.test.ts)·[인증 세대](../../apps/web/src/domains/auth/public/session/auth-session-api-scope.test.ts) **3 suites / 49 tests** 통과. 요청 시점 문구·본문·취소·시간 제한·재시도·401 처리 유지 |

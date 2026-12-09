@@ -64,6 +64,10 @@ import {
   serializeScenarioGraphWithProvenanceBundle,
 } from "./scenario-node-to-motion-bridge";
 import {
+  downloadScenarioMotionDubbingSrt,
+  downloadScenarioTextBlob,
+} from "./scenario-motion-srt-cuesheet-sync";
+import {
   ScenarioModuleTabsView,
   type ScenarioModuleTabId,
 } from "./ScenarioModuleTabsView";
@@ -75,22 +79,6 @@ import {
 interface StudioScenarioNodeWorkbenchProps {
   readonly onOpenDraft: (episode: MotionEpisode) => void;
   readonly defaultExpanded?: boolean;
-}
-
-function downloadTextBlob(
-  filename: string,
-  content: string,
-  mime = "application/json"
-): void {
-  const blob = new Blob([content], { type: `${mime};charset=utf-8` });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function StudioScenarioNodeWorkbench(
@@ -392,7 +380,7 @@ function ScenarioWorkspace({
       sensoryDensity: active.sensoryDensity,
       signatureDirectivesKo: active.signatureDirectivesKo,
     });
-    downloadTextBlob(active.fileName, serialized);
+    downloadScenarioTextBlob(active.fileName, serialized);
   };
 
   const handleBatchGenerateBeats = (): void => {
@@ -447,7 +435,7 @@ function ScenarioWorkspace({
       faceReferenceImageName: saved.comfyFaceRefImageName || undefined,
       wanUnetName: saved.comfyWanUnetModel || undefined,
     });
-    downloadTextBlob(`${graph.projectId}-${saved.comfyTemplateId}.json`, json);
+    downloadScenarioTextBlob(`${graph.projectId}-${saved.comfyTemplateId}.json`, json);
     setStatusMessage(
       `${saved.comfyTemplateId} 템플릿 ComfyUI 호환 워크플로 JSON 파일을 내보냈어요.`
     );
@@ -555,6 +543,9 @@ function ScenarioWorkspace({
     );
   };
 
+  const handleExportMotionDubbingSrt = (): void =>
+    setStatusMessage(downloadScenarioMotionDubbingSrt({ graph, renderedImages: currentImages }));
+
   const yieldMetrics = computeDirectorShotYieldMetrics(graph);
 
   return (
@@ -613,7 +604,7 @@ function ScenarioWorkspace({
         project={project}
         fileBusy={fileBusy}
         onSave={() => { void saveProject(); }}
-        onDownload={() => safely(() => downloadTextBlob(`${graph.projectId}.json`, serializeScenarioGraphWithProvenanceBundle({ graph, cutProvenance: currentProvenance })))}
+        onDownload={() => safely(() => downloadScenarioTextBlob(`${graph.projectId}.json`, serializeScenarioGraphWithProvenanceBundle({ graph, cutProvenance: currentProvenance })))}
         onImport={(file) => { void importGraphFile(file); }}
         onCopy={() => safely(() => { const copy = project.copy(); setProjectTitle(copy.title); setGenre(copy.genre); })}
         onOpenProject={(id) => { void openSavedProject(id); }}
@@ -621,6 +612,7 @@ function ScenarioWorkspace({
         onSendToFreshIdeas={() => safely(handleSendToFreshIdeas)}
         currentSnapshot={{ graph, cutProvenance: currentProvenance }}
         onApplySeasonBundleEpisode={(payload) => safely(() => handleApplySeasonBundleEpisode(payload))}
+        onExportMotionDubbingSrt={() => safely(handleExportMotionDubbingSrt)}
       />
       {errorMessage ? (
         <p

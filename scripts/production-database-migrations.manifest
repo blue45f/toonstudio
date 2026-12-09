@@ -155,5 +155,6 @@ apps/api/src/platform/database/migrations/0154_ip_governance_persistence.sql
 apps/api/src/platform/database/migrations/0155_studio_layered_stage_job.sql
 apps/api/src/platform/database/migrations/0156_studio_scenario_project.sql
 apps/api/src/platform/database/migrations/0157_custom_voice.sql
-apps/api/src/platform/database/migrations/0158_character_canon_library.sql
-apps/api/src/platform/database/migrations/0159_comic_world_library.sql
+apps/api/src/platform/database/migrations/0158_community_participation.sql
+apps/api/src/platform/database/migrations/0159_character_canon_library.sql
+apps/api/src/platform/database/migrations/0160_comic_world_library.sql

@@ -11,6 +11,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useServiceStatusSlot, type ServiceStatusSlot } from "@/shared/lib/modal-status-slot";
 import { useOverlayClearance } from "@/shared/lib/overlay-clearance";
 import { cn } from "@/shared/lib/utils";
+import { usePathname } from "@/shared/navigation/navigation";
 import Link from "@/shared/navigation/router-link";
 
 const COPY_SCOPE = "ServiceDegradedBanner";
@@ -44,6 +45,9 @@ function unavailableLabels(
 export function ServiceDegradedBanner({ immersive = false }: { immersive?: boolean }) {
   const state = useServiceCapabilityState();
   const bt = useBilingual(COPY_SCOPE);
+  const pathname = usePathname();
+  // 로컬 학습 조작을 가리지 않도록 안내를 본문 위 문서 흐름에 둔다.
+  const pageInline = !immersive && (pathname === "/learn" || pathname.startsWith("/learn/"));
   const [recoveryVisible, setRecoveryVisible] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -135,12 +139,15 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
       aria-live="polite"
       aria-atomic="true"
       data-service-degraded-banner={recovered ? "recovered" : "degraded"}
+      data-service-status-placement={pageInline ? "page-inline" : undefined}
       className={cn(
         "border px-3 py-2.5 text-sm shadow-lg",
         recovered
           ? "border-good/35 bg-panel text-good"
           : "border-warn/40 bg-panel text-fg",
-        immersive
+        pageInline
+          ? "mx-auto my-2 w-[calc(100%_-_2rem)] max-w-[var(--site-content-max,82.5rem)] rounded-2xl"
+          : immersive
           ? "pointer-events-none fixed left-1/2 bottom-[calc(max(5.5rem,var(--immersive-dock-clearance,0px),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem))+env(safe-area-inset-bottom))] z-[90] w-[min(46rem,calc(100vw-1rem))] -translate-x-1/2 rounded-2xl border bg-panel md:left-4 md:bottom-4 md:w-auto md:max-w-[34rem] md:translate-x-0"
           : "fixed bottom-[calc(var(--site-bottom-tabs-height,0px)+0.75rem)] left-3 z-[65] max-w-[min(34rem,calc(100vw-4.5rem))] rounded-2xl md:bottom-4 md:left-4",
       )}
