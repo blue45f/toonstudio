@@ -17,18 +17,22 @@ import {
 } from "./scenario-node-api";
 import {
   claimScenarioDraft,
+  defaultScenarioDraft,
+  importLegacyScenarioDraft,
   loadSavedScenarioDraft,
   saveScenarioDraft,
   type SavedScenarioDraft,
 } from "./scenario-node-storage";
+
+import { useScenarioDeviceScope, type ScenarioDeviceGuard } from "./scenario-device-store";
 
 const defaultApi = createScenarioNodeApiClient();
 export function useScenarioProject(
   actorId: string | null,
   api: ScenarioNodeApiClient = defaultApi
 ) {
-  const [initial] = useState(() => loadSavedScenarioDraft(actorId));
-  const [draft, setDraft] = useState(initial.draft);
+  const { epoch: deviceEpoch, capture: captureDeviceScope } = useScenarioDeviceScope(actorId);
+  const [draft, setDraft] = useState(defaultScenarioDraft);
   const current = useRef(draft);
   const writerId = useRef(crypto.randomUUID());
   const actor = useRef(actorId);
@@ -36,12 +40,13 @@ export function useScenarioProject(
   const pending = useRef<AbortController | null>(null);
   const listRequest = useRef<AbortController | null>(null);
   const persistNeeded = useRef(false);
+  const hydrated = useRef(actorId === null);
+  const persistQueue = useRef<Promise<void>>(Promise.resolve());
+  const [hydrating, setHydrating] = useState(actorId !== null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [localWarning, setLocalWarning] = useState(initial.warning);
-  const [projects, setProjects] = useState<
-    ScenarioNodeProjectListResponse["projects"]
-  >([]);
+  const [localWarning, setLocalWarning] = useState<string | null>(null);
+  const [projects, setProjects] = useState<ScenarioNodeProjectListResponse["projects"]>([]);
   const [listing, setListing] = useState(false);
 
   const publish = (next: SavedScenarioDraft): void => {
@@ -50,48 +55,92 @@ export function useScenarioProject(
     persistNeeded.current = true;
     setDraft(owned);
   };
+  const queueLocalSave = useCallback((snapshot: SavedScenarioDraft, valid: ScenarioDeviceGuard): void => {
+    if (!actorId || !hydrated.current || !valid()) return;
+    persistQueue.current = persistQueue.current.then(async () => {
+      if (!valid()) return;
+      let saved: boolean;
+      try { saved = await saveScenarioDraft(actorId, snapshot, valid); }
+      catch { saved = false; }
+      if (!valid() || current.current !== snapshot) return;
+      if (saved) { persistNeeded.current = false; setLocalWarning(null); }
+      else setLocalWarning("기기 저장을 완료하지 못했어요. 현재 편집본은 유지했으며 서버 저장 또는 JSON 다운로드로 보관해 주세요.");
+    });
+  }, [actorId]);
   useLayoutEffect(() => {
     alive.current = true;
+    const valid = captureDeviceScope();
+    let active = true;
+    const stillCurrent = () => active && valid();
+    writerId.current = crypto.randomUUID();
+    persistQueue.current = Promise.resolve();
     if (actor.current !== actorId) {
       actor.current = actorId;
-      writerId.current = crypto.randomUUID();
-      const next = loadSavedScenarioDraft(actorId);
-      current.current = next.draft;
-      setDraft(next.draft);
-      setLocalWarning(next.warning);
-      setError(null);
-      setProjects([]);
-      setBusy(false);
+      current.current = defaultScenarioDraft();
+      setDraft(current.current);
+      setLocalWarning(null); setError(null); setProjects([]); setBusy(false);
       persistNeeded.current = false;
     }
-    if (actorId) claimScenarioDraft(actorId, current.current, writerId.current);
+    hydrated.current = actorId === null || persistNeeded.current;
+    setHydrating(!hydrated.current);
+    const before = current.current;
+    if (actorId && !persistNeeded.current) {
+      void (async () => {
+        const loaded = await loadSavedScenarioDraft(actorId, stillCurrent);
+        if (!stillCurrent() || current.current !== before) return;
+        if (loaded.warning) setLocalWarning(loaded.warning);
+        else {
+          const claimed = await claimScenarioDraft(actorId, loaded.draft, writerId.current, stillCurrent);
+          if (!stillCurrent() || current.current !== before) return;
+          current.current = { ...loaded.draft, writerId: writerId.current };
+          setDraft(current.current);
+          setLocalWarning(claimed ? null : "복구본의 쓰기 소유를 확인하지 못했어요. 현재 원고를 보존하고 저장할 때 다시 확인해요.");
+        }
+      })().finally(() => {
+        if (stillCurrent()) { hydrated.current = true; setHydrating(false); }
+      });
+    }
     return () => {
-      if (actorId && actor.current === actorId && persistNeeded.current)
-        saveScenarioDraft(actorId, current.current);
+      active = false;
       alive.current = false;
-      pending.current?.abort();
-      pending.current = null;
-      listRequest.current?.abort();
-      listRequest.current = null;
+      pending.current?.abort(); pending.current = null;
+      listRequest.current?.abort(); listRequest.current = null;
     };
-  }, [actorId]);
+  }, [actorId, deviceEpoch, captureDeviceScope]);
 
   useEffect(() => {
-    if (!persistNeeded.current || !actorId) return;
-    const timer = setTimeout(() => {
-      if (!alive.current || actor.current !== actorId) return;
-      if (saveScenarioDraft(actorId, current.current)) setLocalWarning(null);
-      else
-        setLocalWarning(
-          "다른 탭의 복구본 또는 저장 공간 때문에 로컬 저장을 완료하지 못했어요. 서버 저장 또는 JSON 다운로드로 현재 원고를 보관해 주세요."
-        );
-      persistNeeded.current = false;
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [actorId, draft]);
+    if (persistNeeded.current && actorId && !hydrating) queueLocalSave(current.current, captureDeviceScope());
+  }, [actorId, draft, hydrating, captureDeviceScope, queueLocalSave]);
+
+  const importLegacy = async (): Promise<boolean> => {
+    const valid = captureDeviceScope();
+    if (!actorId || !hydrated.current || pending.current || !valid()) return false;
+    if (persistNeeded.current) { setLocalWarning("현재 편집본을 보존했어요. 이전 기기 원고로 덮어쓰지 않았어요."); return false; }
+    const before = current.current;
+    hydrated.current = false; setHydrating(true);
+    try {
+      if (!await importLegacyScenarioDraft(actorId, valid)) {
+        if (valid()) setLocalWarning("이미 기기에 저장된 원고가 있거나 가져올 이전 원고가 없어요.");
+        return false;
+      }
+      const loaded = await loadSavedScenarioDraft(actorId, valid);
+      if (!valid() || current.current !== before) return false;
+      if (loaded.warning) { setLocalWarning(loaded.warning); return false; }
+      const claimed = await claimScenarioDraft(actorId, loaded.draft, writerId.current, valid);
+      if (!valid() || current.current !== before || !claimed) return false;
+      current.current = { ...loaded.draft, writerId: writerId.current };
+      setDraft(current.current); setLocalWarning(null);
+      return true;
+    } catch (cause) {
+      if (valid()) setLocalWarning(cause instanceof Error ? cause.message : "이전 원고를 가져오지 못했어요. 원문은 보존했어요.");
+      return false;
+    } finally { if (valid()) { hydrated.current = true; setHydrating(false); } }
+  };
 
   const refresh = useCallback(async (): Promise<void> => {
     if (!actorId) return;
+    const scopeCurrent = captureDeviceScope();
+    if (!scopeCurrent()) return;
     listRequest.current?.abort();
     const controller = new AbortController();
     listRequest.current = controller;
@@ -100,7 +149,7 @@ export function useScenarioProject(
     try {
       const response = await api.list(controller.signal);
       if (
-        alive.current &&
+        alive.current && scopeCurrent() &&
         actor.current === actorId &&
         !controller.signal.aborted &&
         listRequest.current === controller
@@ -108,7 +157,7 @@ export function useScenarioProject(
         setProjects(response.projects);
     } catch (cause) {
       if (
-        alive.current &&
+        alive.current && scopeCurrent() &&
         actor.current === actorId &&
         !controller.signal.aborted
       )
@@ -120,7 +169,7 @@ export function useScenarioProject(
     } finally {
       clearTimeout(timer);
       if (
-        alive.current &&
+        alive.current && scopeCurrent() &&
         actor.current === actorId &&
         listRequest.current === controller
       ) {
@@ -128,7 +177,7 @@ export function useScenarioProject(
         setListing(false);
       }
     }
-  }, [actorId, api]);
+  }, [actorId, api, captureDeviceScope]);
   useEffect(() => {
     void refresh();
     return () => listRequest.current?.abort();
@@ -137,13 +186,26 @@ export function useScenarioProject(
   useEffect(() => {
     const flush = (): void => {
       if (actorId && actor.current === actorId && persistNeeded.current)
-        saveScenarioDraft(actorId, current.current);
+        queueLocalSave(current.current, captureDeviceScope());
     };
+    const protectPending = (event: BeforeUnloadEvent): void => {
+      if (!actorId || !persistNeeded.current) return;
+      event.preventDefault(); event.returnValue = "";
+    };
+    const flushWhenHidden = (): void => { if (document.visibilityState === "hidden") flush(); };
     window.addEventListener("pagehide", flush);
-    return () => window.removeEventListener("pagehide", flush);
-  }, [actorId]);
+    window.addEventListener("blur", flush);
+    document.addEventListener("visibilitychange", flushWhenHidden);
+    window.addEventListener("beforeunload", protectPending);
+    return () => {
+      window.removeEventListener("pagehide", flush); window.removeEventListener("blur", flush);
+      document.removeEventListener("visibilitychange", flushWhenHidden);
+      window.removeEventListener("beforeunload", protectPending);
+    };
+  }, [actorId, queueLocalSave, captureDeviceScope]);
 
   const edit = (graph: ScenarioNodeGraphDocument): boolean => {
+    if (!hydrated.current || !captureDeviceScope()()) { setError("기기 원고를 읽는 동안에는 편집을 잠시 기다려 주세요."); return false; }
     const parsed = scenarioNodeGraphDocumentSchema.safeParse(graph);
     if (!parsed.success) {
       setError(
@@ -170,7 +232,9 @@ export function useScenarioProject(
   const run = async <T>(
     operation: (signal: AbortSignal) => Promise<T>
   ): Promise<T | null> => {
-    if (!actorId || pending.current) return null;
+    if (!actorId || pending.current || !hydrated.current) return null;
+    const scopeCurrent = captureDeviceScope();
+    if (!scopeCurrent()) return null;
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
@@ -184,14 +248,14 @@ export function useScenarioProject(
     );
     try {
       const result = await operation(controller.signal);
-      return alive.current &&
+      return alive.current && scopeCurrent() &&
         actor.current === actorId &&
         !controller.signal.aborted
         ? result
         : null;
     } catch (cause) {
       if (
-        alive.current &&
+        alive.current && scopeCurrent() &&
         actor.current === actorId &&
         (!controller.signal.aborted ||
           controller.signal.reason?.name === "TimeoutError")
@@ -205,7 +269,7 @@ export function useScenarioProject(
     } finally {
       clearTimeout(timer);
       if (
-        alive.current &&
+        alive.current && scopeCurrent() &&
         actor.current === actorId &&
         pending.current === controller
       ) {
@@ -258,14 +322,15 @@ export function useScenarioProject(
       projectId: crypto.randomUUID(),
       title: `${current.current.graph.title.slice(0, 110)} 사본`,
     };
-    edit(graph);
+    if (!edit(graph)) throw new Error("원고를 읽는 동안에는 사본을 만들 수 없어요.");
     return graph;
   };
   return {
     graph: draft.graph,
     revision: draft.revision,
     dirty: draft.dirty,
-    busy,
+    busy: busy || hydrating,
+    hydrating,
     error,
     localWarning,
     projects,
@@ -276,6 +341,7 @@ export function useScenarioProject(
     copy,
     refresh,
     cancel,
+    importLegacy,
     clearError: () => setError(null),
   };
 }
