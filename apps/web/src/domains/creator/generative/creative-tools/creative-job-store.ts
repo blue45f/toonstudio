@@ -44,7 +44,7 @@ export type CreativeJobUpdate = Pick<CreativeJob, "state" | "updatedAt"> &
 const artifactSchema = z.object({
   blob: z.custom<Blob>((value) => typeof Blob !== "undefined" && value instanceof Blob),
   name: z.string().min(1).max(240),
-  kind: z.enum(["image", "video"]),
+  kind: z.enum(["image", "video", "text"]),
   layerIndex: z.number().int().min(0).max(31).optional(),
   sha256: z.string().regex(/^[a-f0-9]{64}$/u),
 }).strict();
@@ -96,6 +96,13 @@ async function verifyArtifact(artifact: CreativeArtifact) {
   const metadata = artifactSchema.omit({ sha256: true }).parse(artifact);
   const { blob, kind } = metadata;
   if (!blob.size || blob.size > MAX_RESULT_BYTES) throw new Error(t("결과 파일의 크기가 보관 한도를 벗어났어요.", "The result file is empty or exceeds the archive limit."));
+  if (kind === "text") {
+    if (blob.type !== "text/plain" || blob.size > 64 * 1024) throw new Error(t("설명 원본은 64KiB 이하의 일반 텍스트여야 해요.", "Caption originals must be plain text no larger than 64 KiB."));
+    const buffer = await blob.arrayBuffer();
+    const content = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+    if (!content.trim()) throw new Error(t("설명 원본이 비어 있어요.", "The caption original is blank."));
+    return { ...metadata, sha256: await digest(buffer) };
+  }
   const bytes = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
   const starts = (values: readonly number[]) => values.every((value, index) => bytes[index] === value);
   const ascii = (offset: number, value: string) => [...value].every((char, index) => bytes[offset + index] === char.charCodeAt(0));
@@ -230,13 +237,14 @@ export function createCreativeJobStore(options: { readonly indexedDB?: IDBFactor
       if (!outputs.length || outputs.length > 32 || outputs.reduce((size, artifact) => size + artifact.blob.size, 0) > MAX_RESULT_BYTES) {
         throw new Error(t("결과 파일 수 또는 전체 크기가 보관 한도를 벗어났어요.", "The result count or combined size exceeds the archive limit."));
       }
-      const artifacts = [];
+      const artifacts: Awaited<ReturnType<typeof verifyArtifact>>[] = [];
       for (const output of outputs) { artifacts.push(await verifyArtifact(output)); assertCurrent(guard); }
       return readAll(scope, "readwrite", guard, (records, table, finish, fail) => {
         const previous = records.find((record) => record.job.id === id);
         if (!previous?.job.providerRequestId) throw new Error(t("접수가 확인된 작업만 완료 원본을 보관할 수 있어요.", "Only a confirmed submission can receive completed originals."));
         if (terminal(previous.job.state)) { finish(previous.job); return; }
-        const expectedKind = previous.job.operation.startsWith("video-") || previous.job.operation === "avatar" ? "video" : "image";
+        const expectedKind = previous.job.operation === "visual-prompt" ? "text" :
+          previous.job.operation.startsWith("video-") || previous.job.operation === "avatar" ? "video" : "image";
         if (artifacts.some((artifact) => artifact.kind !== expectedKind)) throw new Error(t("작업 종류와 결과 파일이 일치하지 않아요.", "The result files do not match the operation."));
         const job = creativeJobSchema.parse({ ...previous.job, state: "completed", artifactCount: artifacts.length, error: undefined, updatedAt: new Date().toISOString() });
         const next = { ...previous, job, artifacts };

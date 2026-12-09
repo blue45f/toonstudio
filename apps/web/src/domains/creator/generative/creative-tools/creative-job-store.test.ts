@@ -164,8 +164,8 @@ describe("창작 작업의 원본과 원자 저장", () => {
   it("트랜잭션 도중 취소 신호가 오면 완료 원본과 상태를 롤백한다", async () => {
     const h = harness(); const queued = await accepted(h); const controller = new AbortController();
     const original = MemoryObjectStore.prototype.put;
-    vi.spyOn(MemoryObjectStore.prototype, "put").mockImplementationOnce(function (this: MemoryObjectStore, ...args: Parameters<MemoryObjectStore["put"]>) {
-      const request = original.apply(this, args);
+    vi.spyOn(MemoryObjectStore.prototype, "put").mockImplementationOnce(function (this: InstanceType<typeof MemoryObjectStore>, value: unknown, key?: IDBValidKey) {
+      const request = original.call(this, value, key);
       request.addEventListener("success", () => controller.abort(), { once: true });
       return request;
     });
@@ -185,6 +185,28 @@ describe("창작 작업의 원본과 원자 저장", () => {
     expect(await h.store.list(scope)).toEqual([]);
     await expect(h.store.getArtifacts(scope, queued.id)).rejects.toThrow();
     expect(await h.store.remove(scope, queued.id)).toBe(false);
+    await h.store.close();
+  });
+
+  it("설명 텍스트의 UTF-8 원본을 보관하고 손상·공백·한도 초과 텍스트를 거절한다", async () => {
+    const h = harness(); const base = job();
+    const original: CreativeJob = { ...base, operation: "visual-prompt", prompt: "",
+      request: { ...base.request, operation: "visual-prompt", prompt: "" } };
+    await h.store.prepare(scope, original);
+    await h.store.update(scope, original.id, { state: "submission-unknown", updatedAt: original.updatedAt });
+    await h.store.update(scope, original.id, { state: "queued", providerRequestId: "caption-request", updatedAt: original.updatedAt });
+    for (const blob of [new Blob([" \n\t"], { type: "text/plain" }),
+      new Blob([new Uint8Array([0xc0, 0x80])], { type: "text/plain" }),
+      new Blob(["x".repeat(64 * 1024 + 1)], { type: "text/plain" }),
+      new Blob(["<p>설명</p>"], { type: "text/html" })]) {
+      await expect(h.store.complete(scope, original.id, [{ blob, name: "caption.txt", kind: "text" }])).rejects.toThrow();
+      expect((await h.store.get(scope, original.id)).state).toBe("queued");
+    }
+    await expect(h.store.complete(scope, original.id, [artifact()])).rejects.toThrow();
+    await h.store.complete(scope, original.id, [{ blob: new Blob(["한글 장면 설명 🖼️"], { type: "text/plain" }), name: "caption.txt", kind: "text" }]);
+    const saved = await h.store.getArtifacts(scope, original.id);
+    expect(saved[0]?.kind).toBe("text");
+    expect(await saved[0]?.blob.text()).toBe("한글 장면 설명 🖼️");
     await h.store.close();
   });
 });
