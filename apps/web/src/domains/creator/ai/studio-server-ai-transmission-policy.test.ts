@@ -5,7 +5,7 @@ import { TEST_OPENROUTER_CONNECTION, TEST_PUBLIC_TRANSFER_CONSENT, setReviewedFi
 import { resetFreeAiRuntimeBudget } from "@/shared/ai/free-ai-runtime-budget";
 import { lockUserAi, setUserAiConfiguration } from "@/shared/ai/user-ai-store";
 import { UserAiTransportError } from "@/shared/ai/user-ai-transport-error";
-import { completeStudioServerText } from "./studio-server-ai-client";
+import { completeStudioServerText } from "../studio-server-ai-client";
 
 // UI 상호작용은 별도 jsdom 테스트가 검증한다. 여기서는 실제 앱→BYOK→fetch 경로의 전달 횟수를 검증한다.
 vi.mock("@/shared/ai/ai-data-transfer-review", () => ({ requestOpenRouterTransferReview: vi.fn() }));
