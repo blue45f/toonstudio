@@ -195,3 +195,36 @@ it("focus 재검증 실패나 이전 요청의 늦은 응답이 이전 글을 �
   expect(screen.queryByText(created.title, { selector: "article" })).toBeNull();
   expect(input("본문").value).toBe("현재 원고");
 });
+
+
+it("복원한 기존 글을 게시해도 아직 적용하지 않은 창작 초안을 게시 완료로 처리하지 않는다", async () => {
+  const key = fanCafeDraftStorageKey("member-a", "pencafe", "board-a");
+  localStorage.setItem(key, JSON.stringify({ title: "기존 원고", text: "이전 작성 본문", tags: "", composeKind: "talk", savedAt: "" }));
+  const incomingPosted = vi.fn();
+  mocks.post.mockResolvedValue(created);
+  render(<MemoryRouter><FanCafePanel scope="pencafe" targetId="board-a" targetLabel="카페 A"
+    incomingDraft={{ id: "incoming-work", title: "새 작품", text: "아직 공유하지 않은 창작 내용", images: [], composeKind: "fanart" }}
+    onIncomingPostCreated={incomingPosted} onTopLevelPostCreated={mocks.created} /></MemoryRouter>);
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "작성 화면으로 가져오기" }).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "이어쓰기" }));
+  fireEvent.click(screen.getByRole("button", { name: "글 올리기" }));
+  await waitFor(() => expect(mocks.created).toHaveBeenCalledTimes(1));
+  expect(incomingPosted).not.toHaveBeenCalled();
+});
+
+it("실제로 적용한 창작 원고의 제출만 알리고 제출 중 새 입력을 그대로 남긴다", async () => {
+  const pending = deferred<typeof created>();
+  mocks.post.mockReturnValue(pending.promise);
+  const incomingPosted = vi.fn();
+  render(<MemoryRouter><FanCafePanel scope="pencafe" targetId="board-a" targetLabel="카페 A"
+    incomingDraft={{ id: "incoming-work", title: "새 작품", text: "선택한 창작 내용", images: [], composeKind: "fanart" }}
+    onIncomingPostCreated={incomingPosted} /></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "작성 화면으로 가져오기" }));
+  fireEvent.click(screen.getByRole("button", { name: "글 올리기" }));
+  fireEvent.click(screen.getByRole("button", { name: "작성으로 돌아가기" }));
+  fill("다음 글", "게시 대기 중 입력한 새 원고");
+  await act(async () => pending.resolve(created));
+  expect(incomingPosted).toHaveBeenCalledTimes(1);
+  expect(input("본문").value).toBe("게시 대기 중 입력한 새 원고");
+  expect(input("제목").value).toBe("다음 글");
+});

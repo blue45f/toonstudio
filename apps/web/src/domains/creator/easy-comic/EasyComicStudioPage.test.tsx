@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CreateStartPage } from "@/domains/creator/CreateStartPage";
 import {
@@ -13,19 +13,27 @@ import {
 } from "@/domains/creator/studio-route-registry";
 import * as studioExport from "../export/studio-export";
 import { EasyComicStudioPage } from "./EasyComicStudioPage";
+import type { EasyComicLibraryStorage } from "./easy-comic-project-library";
+
+let testStorage: EasyComicLibraryStorage;
+beforeEach(() => {
+  const data = new Map<string, string>();
+  testStorage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value); } };
+});
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
 
-describe("EasyComicStudioPage (쉬운 웹툰 제작실)", () => {
-  it("기본 4컷 예시를 띄우고 한 줄 스토리로 6컷 세로 웹툰을 즉시 조립한다", () => {
+describe("EasyComicStudioPage (쉬운 웹툰 제작실)", async () => {
+  it("기본 4컷 예시를 띄우고 한 줄 스토리로 6컷 세로 웹툰을 즉시 조립한다", async () => {
     render(
       <MemoryRouter initialEntries={["/studio/easy-comic"]}>
-        <EasyComicStudioPage />
+        <EasyComicStudioPage storage={testStorage} />
       </MemoryRouter>,
     );
+    await screen.findByTestId("easy-comic-panel-1");
 
     expect(screen.getByRole("heading", { level: 1, name: "쉬운 웹툰 제작실" })).toBeTruthy();
     expect(screen.getByTestId("easy-comic-panel-1")).toBeTruthy();
@@ -43,14 +51,15 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", () => {
     expect(screen.getByTestId("easy-comic-status").textContent).toContain("6컷을 자동으로 완성했어요");
   });
 
-  it("대사 감정 자동 연출, 화자 전환, 컷 추가·삭제, 전 컷 캐릭터 외형 변경과 JSON 저장이 동작한다", () => {
+  it("대사 감정 자동 연출, 화자 전환, 컷 추가·삭제, 전 컷 캐릭터 외형 변경과 JSON 저장이 동작한다", async () => {
     const downloadSpy = vi.spyOn(studioExport, "downloadBlob").mockImplementation(() => undefined);
 
     render(
       <MemoryRouter initialEntries={["/studio/easy-comic"]}>
-        <EasyComicStudioPage />
+        <EasyComicStudioPage storage={testStorage} />
       </MemoryRouter>,
     );
+    await screen.findByTestId("easy-comic-panel-1");
 
     // 2번 컷 선택 후 충격 대사 입력 -> 자동 감정 연출 적용
     fireEvent.click(within(screen.getByTestId("easy-comic-panel-2")).getByRole("button", { name: "2번 컷 선택" }));
@@ -137,12 +146,13 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", () => {
     expect(toolbox.open).toBe(true);
   });
 
-  it("컷 가독성 사전 점검 서랍에서 말풍선 얼굴 겹침을 감지하고 원클릭 자동 다듬기로 해소한다", () => {
+  it("컷 가독성 사전 점검 서랍에서 말풍선 얼굴 겹침을 감지하고 원클릭 자동 다듬기로 해소한다", async () => {
     render(
       <MemoryRouter initialEntries={["/studio/easy-comic"]}>
-        <EasyComicStudioPage />
+        <EasyComicStudioPage storage={testStorage} />
       </MemoryRouter>,
     );
+    await screen.findByTestId("easy-comic-panel-1");
 
     const drawer = screen.getByTestId("easy-comic-readability-drawer") as HTMLDetailsElement;
     expect(drawer.open).toBe(false);
@@ -167,13 +177,14 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", () => {
     expect(screen.getByTestId("easy-comic-status").textContent).toContain("3번 컷 말풍선 위치를 다듬었어요");
   });
 
-  it("세로 2분할, 다국어 말풍선 인플레이스 재생성, 출연진 회차 간 캐논 고정이 동작한다", () => {
+  it("세로 2분할, 다국어 말풍선 인플레이스 재생성, 출연진 회차 간 캐논 고정이 동작한다", async () => {
     window.localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/studio/easy-comic"]}>
-        <EasyComicStudioPage />
+        <EasyComicStudioPage storage={testStorage} />
       </MemoryRouter>,
     );
+    await screen.findByTestId("easy-comic-panel-1");
 
     // 1. 세로 2분할
     fireEvent.click(screen.getByTestId("easy-comic-split-vertical-btn"));
@@ -191,5 +202,24 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", () => {
     fireEvent.click(screen.getByTestId("easy-comic-save-cast-canon-btn"));
     expect(screen.getByTestId("easy-comic-status").textContent).toContain("캐논 시트에 고정했어요");
     expect(window.localStorage.getItem("toonspectrum:studio-character-canon:v1")).toContain("하늘");
+  });
+
+  it("제목·폴더를 저장하고 다시 열었을 때 원고와 실행 취소 동작을 보존한다", async () => {
+    const rendered = render(<MemoryRouter><EasyComicStudioPage storage={testStorage} /></MemoryRouter>);
+    await screen.findByTestId("easy-comic-panel-1");
+    fireEvent.change(screen.getByLabelText("작품 제목"), { target: { value: "복원할 이야기" } });
+    fireEvent.change(screen.getByLabelText("보관 폴더"), { target: { value: "수업 작품" } });
+    fireEvent.click(screen.getByRole("button", { name: "실행 취소" }));
+    expect(screen.getByLabelText<HTMLInputElement>("보관 폴더").value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "다시 실행" }));
+    fireEvent.change(screen.getByLabelText("선택한 컷 대사 입력"), { target: { value: "다시 열어도 남는 대사" } });
+    fireEvent.click(screen.getByRole("button", { name: "지금 저장" }));
+    await waitFor(() => expect(screen.getByTestId("easy-comic-save-status").textContent).toBe("이 기기에 저장됨"));
+    rendered.unmount();
+    render(<MemoryRouter><EasyComicStudioPage storage={testStorage} /></MemoryRouter>);
+    await screen.findByTestId("easy-comic-panel-1");
+    expect(screen.getByLabelText<HTMLInputElement>("작품 제목").value).toBe("복원할 이야기");
+    expect(screen.getByLabelText<HTMLInputElement>("보관 폴더").value).toBe("수업 작품");
+    expect(screen.getByLabelText<HTMLTextAreaElement>("선택한 컷 대사 입력").value).toBe("다시 열어도 남는 대사");
   });
 });
