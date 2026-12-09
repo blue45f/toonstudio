@@ -404,6 +404,54 @@ export function parseScenarioToNodeGraph(input: {
   });
 }
 
+function isAsciiDigitCode(code: number): boolean {
+  return code >= 0x30 && code <= 0x39;
+}
+
+function skipUnicodeWhitespace(text: string, start: number): number {
+  let cursor = start;
+  while (cursor < text.length && /\s/u.test(text[cursor]!)) {
+    cursor += 1;
+  }
+  return cursor;
+}
+
+function extractTargetSceneNumber(instruction: string): number | null {
+  for (let i = 0; i < instruction.length; i += 1) {
+    const code = instruction.charCodeAt(i);
+    if (isAsciiDigitCode(code)) {
+      let digitEnd = i + 1;
+      while (digitEnd < instruction.length && isAsciiDigitCode(instruction.charCodeAt(digitEnd))) {
+        digitEnd += 1;
+      }
+      let cursor = skipUnicodeWhitespace(instruction, digitEnd);
+      if (instruction[cursor] === "번") {
+        cursor = skipUnicodeWhitespace(instruction, cursor + 1);
+      }
+      if (instruction[cursor] === "씬") {
+        return Number.parseInt(instruction.slice(i, digitEnd), 10);
+      }
+      i = digitEnd - 1;
+      continue;
+    }
+    if (
+      (code === 0x73 || code === 0x53) &&
+      instruction.slice(i, i + 5).toLowerCase() === "scene"
+    ) {
+      const digitStart = skipUnicodeWhitespace(instruction, i + 5);
+      let digitEnd = digitStart;
+      while (digitEnd < instruction.length && isAsciiDigitCode(instruction.charCodeAt(digitEnd))) {
+        digitEnd += 1;
+      }
+      if (digitEnd > digitStart) {
+        return Number.parseInt(instruction.slice(digitStart, digitEnd), 10);
+      }
+      i = digitStart - 1;
+    }
+  }
+  return null;
+}
+
 export function applyScopedSceneChatEdit(input: {
   readonly graph: ScenarioNodeGraphDocument;
   readonly chatInstruction: string;
@@ -416,8 +464,7 @@ export function applyScopedSceneChatEdit(input: {
   readonly untouchedSceneNumbers: readonly number[];
   readonly preservedDialogue: boolean;
 } {
-  const numMatch = /(\d+)\s*(?:번\s*)?씬|scene\s*(\d+)/iu.exec(input.chatInstruction);
-  const parsedNum = numMatch ? Number.parseInt(numMatch[1] ?? numMatch[2] ?? "1", 10) : null;
+  const parsedNum = extractTargetSceneNumber(input.chatInstruction);
   const targetNum =
     input.explicitSceneNumber ??
     parsedNum ?? input.graph.scenes[0]?.sceneNumber;

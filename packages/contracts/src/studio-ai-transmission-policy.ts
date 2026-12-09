@@ -37,8 +37,54 @@ const ALLOWED_BODY_FIELDS = new Set([
   "stream_options", "response_format", "reasoning", "provider", "plugins", "store", "usage", "n",
 ]);
 // 탐지는 보조 방어다. 사용자가 분류하지 않은 내용을 개인정보 없음으로 추정하지 않는다.
-const CREDENTIAL_FIELD = /(?:password|passwd|api[_ -]?key|access[_ -]?token|refresh[_ -]?token|client[_ -]?secret|비밀번호|인증[_ ]?토큰|비밀[_ ]?키|카드\s*(?:보안코드|비밀번호)|\b(?:cvv|cvc|pin)\b)\s*["']?\s*[:=：]\s*["']?[^\s"',;{}\x5B\x5D]{3,}/iu;
+// 라벨 탐색에는 무제한 반복 없는 패턴만 쓰고 공백·구분자는 단방향 스캐너로 읽어 다항 시간 역추적을 차단한다.
+const CREDENTIAL_LABEL_PATTERN =
+  /password|passwd|api[_ -]?key|access[_ -]?token|refresh[_ -]?token|client[_ -]?secret|비밀번호|인증[_ ]?토큰|비밀[_ ]?키|카드|\b(?:cvv|cvc|pin)\b/giu;
 const PRIVATE_KEY = /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/u;
+
+function skipWhitespace(input: string, start: number): number {
+  let cursor = start;
+  while (cursor < input.length && /\s/u.test(input[cursor]!)) cursor += 1;
+  return cursor;
+}
+
+function isCredentialValueCodePoint(codePoint: number): boolean {
+  const ch = String.fromCodePoint(codePoint);
+  return !/\s/u.test(ch)
+    && ch !== '"' && ch !== "'" && ch !== "," && ch !== ";"
+    && ch !== "{" && ch !== "}" && ch !== "[" && ch !== "]";
+}
+
+function hasCredentialAssignment(value: string): boolean {
+  CREDENTIAL_LABEL_PATTERN.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = CREDENTIAL_LABEL_PATTERN.exec(value)) !== null) {
+    let cursor = skipWhitespace(value, CREDENTIAL_LABEL_PATTERN.lastIndex);
+    if (match[0] === "카드") {
+      if (value.startsWith("보안코드", cursor) || value.startsWith("비밀번호", cursor)) {
+        cursor = skipWhitespace(value, cursor + 4);
+      } else {
+        continue;
+      }
+    }
+    if (value[cursor] === '"' || value[cursor] === "'") {
+      cursor = skipWhitespace(value, cursor + 1);
+    }
+    const separator = value[cursor];
+    if (separator !== ":" && separator !== "=" && separator !== "：") continue;
+    cursor = skipWhitespace(value, cursor + 1);
+    if (value[cursor] === '"' || value[cursor] === "'") cursor += 1;
+    let valueCodePoints = 0;
+    while (cursor < value.length && valueCodePoints < 3) {
+      const codePoint = value.codePointAt(cursor)!;
+      if (!isCredentialValueCodePoint(codePoint)) break;
+      cursor += codePoint > 0xffff ? 2 : 1;
+      valueCodePoints += 1;
+    }
+    if (valueCodePoints >= 3) return true;
+  }
+  return false;
+}
 
 export class AiTransmissionPolicyError extends Error {
   readonly code = "OPENROUTER_TRANSMISSION_BLOCKED";
@@ -116,7 +162,7 @@ function validateTextData(value: unknown, depth = 0, budget = { characters: 0 })
   if (typeof value === "string") {
     budget.characters += value.length;
     if (budget.characters > MAX_TEXT_CHARACTERS) blocked("검토할 텍스트가 너무 길어 요청을 중단했어요.");
-    if (redactCreatorSensitiveText(value).redactedCount > 0 || CREDENTIAL_FIELD.test(value) || PRIVATE_KEY.test(value)) {
+    if (redactCreatorSensitiveText(value).redactedCount > 0 || hasCredentialAssignment(value) || PRIVATE_KEY.test(value)) {
       blocked("개인정보 또는 인증정보로 보이는 내용이 있어 전송을 중단했어요. 원문에서 해당 내용을 제거해 주세요.");
     }
   } else if (Array.isArray(value)) {

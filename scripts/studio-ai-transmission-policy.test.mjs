@@ -113,6 +113,7 @@ test("알려진 개인정보와 인증정보는 public·private 진술만으로 
     "Contact test.person@example.org", "휴대폰 010-1234-5678", "카드 4111 1111 1111 1111",
     "password: fictional-test-value", "api_key=simulated-key-value", "CVC: 123",
     "-----BEGIN PRIVATE KEY-----", "비밀번호 = fictional-test-value",
+    "카드 보안코드: 987", "카드\t\t비밀번호 = '4321'", 'client_secret" : "secret-token"',
   ]) {
     assert.throws(() => prepareOpenRouterTransmission({ ...body, messages: [{ role: "user", content }] }, consent),
       (error) => error instanceof AiTransmissionPolicyError && !error.message.includes(content));
@@ -120,6 +121,19 @@ test("알려진 개인정보와 인증정보는 public·private 진술만으로 
   assert.throws(() => prepareOpenRouterTransmission({ ...body,
     response_format: { type: "json_schema", json_schema: { name: "result", schema: { description: "test.person@example.org" } } },
   }, consent), AiTransmissionPolicyError);
+
+  const paddedBenign = `비밀번호${"\t".repeat(120_000)}안내 문구`;
+  const start = globalThis.performance.now();
+  assert.equal(
+    prepareOpenRouterTransmission({ ...body, messages: [{ role: "user", content: paddedBenign }] }, consent).store,
+    false,
+  );
+  const paddedSecret = `비밀번호${"\t".repeat(120_000)}= secret-value`;
+  assert.throws(
+    () => prepareOpenRouterTransmission({ ...body, messages: [{ role: "user", content: paddedSecret }] }, consent),
+    AiTransmissionPolicyError,
+  );
+  assert.ok(globalThis.performance.now() - start < 500);
 });
 
 test("순환·숨은 직렬화·과도한 본문도 원문을 오류에 남기지 않고 거부한다", () => {

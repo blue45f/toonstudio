@@ -143,6 +143,18 @@ describe("scenario-comfy-templates (ControlNet Lineart, IPAdapter FaceID, Hybrid
     expect(
       normalizeComfyUploadFileName("jueun_turnaround 정면.webp", "image/webp", "99ff0011"),
     ).toBe("jueun_turnaround_99ff0011.webp");
+    expect(
+      normalizeComfyUploadFileName("--hero___pose--.tar.png", "image/png", "12ab34cd"),
+    ).toBe("hero_pose--_tar_12ab34cd.png");
+
+    const dashFloodStart = globalThis.performance.now();
+    const normalizedFlood = normalizeComfyUploadFileName(
+      `a${"-".repeat(60_000)}!`,
+      "image/jpeg",
+      "cafe1234",
+    );
+    expect(globalThis.performance.now() - dashFloodStart).toBeLessThan(250);
+    expect(normalizedFlood).toBe("a_cafe1234.jpg");
 
     expect(() =>
       inspectComfyInputRasterBytes(new TextEncoder().encode("<svg></svg>")),
