@@ -6,7 +6,7 @@ import { studioHistoryControlSelector } from "../scripts/lib/studio-verify-histo
 
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 function historyControl(page: Page, kind: "undo" | "redo") {
   return page.locator(studioHistoryControlSelector(kind))
@@ -202,7 +202,13 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       test.setTimeout(240_000);
       const errors: string[] = [], modelRequests: string[] = [];
       page.on("pageerror", error => errors.push(error.message));
-      page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+      const consoleErrors: { text: string; url: string }[] = [], offlineResponses = new Set<string>();
+      // 게스트 fixture가 의도한 API 503만 실제 응답 URL로 구분하고, 다른 콘솔 오류는 실패시킨다.
+      page.on("response", response => {
+        if (response.status() === 503 && new URL(response.url()).pathname.startsWith("/api/")) offlineResponses.add(response.url());
+      });
+      page.on("console", message => { if (message.type() === "error") consoleErrors.push({ text: message.text(), url: message.location().url }); });
+      const activate = async (target: Locator) => { if (mobile) await target.tap(); else await target.click(); };
       page.on("request", request => { if (/\.onnx(?:[?#]|$)/iu.test(new URL(request.url()).pathname)) modelRequests.push(request.url()); });
       const generationRequests = observeExecutionRequests(page);
       await openEditor(page, mobile);
@@ -223,7 +229,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const transferBox = await useNormal.boundingBox();
       expect(transferBox?.width).toBeGreaterThanOrEqual(44);
       expect(transferBox?.height).toBeGreaterThanOrEqual(44);
-      await useNormal.click();
+      await activate(useNormal);
       const panel = page.locator('[data-studio-normal-lighting="true"]').filter({ visible: true });
       await expect(panel.getByText("읽은 형태의 RGB 노멀맵을 받았어요. OpenGL · Y 위로 조명을 미리 보고 있어요.", { exact: true })).toBeVisible();
       await expect(panel.getByRole("combobox", { name: "노멀맵 Y 방향", exact: true })).toHaveValue("opengl");
@@ -232,11 +238,14 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await expect.poll(() => preview.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(16);
       const before = await preview.getAttribute("src");
       const elevation = panel.getByLabel("고도 (°)", { exact: true });
-      await elevation.click(); await elevation.press("ControlOrMeta+A"); await elevation.pressSequentially("-35");
+      await activate(elevation); await elevation.press("ControlOrMeta+A"); await elevation.pressSequentially("-35");
       await expect(elevation).toHaveValue("-35");
-      await panel.getByText("후면광 · 림광", { exact: true }).click();
-      await panel.getByRole("checkbox", { name: "후면광 켜기", exact: true }).check();
-      await panel.getByRole("checkbox", { name: "림광 켜기", exact: true }).check();
+      await activate(panel.getByText("후면광 · 림광", { exact: true }));
+      for (const label of ["후면광 켜기", "림광 켜기"]) {
+        const checkbox = panel.getByRole("checkbox", { name: label, exact: true });
+        await activate(checkbox.locator(".."));
+        await expect(checkbox).toBeChecked();
+      }
       const rim = panel.getByLabel("림광 세기", { exact: true });
       await rim.fill("0.65");
       await panel.getByRole("button", { name: "조명 설정 실행 취소", exact: true }).click();
@@ -250,7 +259,9 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       }
       const contrast = await new AxeBuilder({ page }).include('[data-studio-normal-lighting="true"]').withRules(["color-contrast"]).analyze();
       expect(contrast.violations).toEqual([]);
-      await rim.scrollIntoViewIfNeeded();
+      await activate(panel.getByLabel("후면광 세기", { exact: true }));
+      await page.screenshot({ path: testInfo.outputPath("normal-shape-backlight-" + width + ".png") });
+      await activate(rim);
       await page.screenshot({ path: testInfo.outputPath("normal-shape-controls-" + width + ".png") });
       const visual = await page.evaluate(() => ({
         overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
@@ -272,7 +283,14 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       if (await options.getAttribute("open") === null) await options.locator("summary").click();
       await expect(page.getByLabel("후면광 세기", { exact: true })).toHaveValue("0.5");
       await expect(page.getByLabel("림광 세기", { exact: true })).toHaveValue("0.65");
+      const unexpectedConsoleErrors = consoleErrors.filter(error => !(offlineResponses.has(error.url) &&
+        error.text === "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"));
+      await testInfo.attach("normal-lighting-browser-checks", {
+        body: JSON.stringify({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, visual, offlineResponses: [...offlineResponses], consoleErrors }),
+        contentType: "application/json",
+      });
       expect(modelRequests).toEqual([]); expect(generationRequests).toEqual([]); expect(errors).toEqual([]);
+      expect(unexpectedConsoleErrors).toEqual([]);
     });
   });
 }
