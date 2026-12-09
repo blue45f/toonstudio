@@ -23,6 +23,7 @@ import "@/domains/creator/panel-detect/panel-import-i18n";
 import "@/domains/creator/branching-cuttoon/branching-cuttoon-i18n";
 import "@/domains/creator/anchor-consistency/anchor-lab-i18n";
 import "@/domains/creator/reader-preview/reader-preview-i18n";
+import "@/domains/creator/components/asset-board-share-i18n";
 import "@/domains/legal/customer-support-i18n";
 import "@/domains/legal/creator-support-i18n";
 import "@/domains/legal/support-us-i18n";
