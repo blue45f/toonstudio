@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { comfyWorkflowTemplateIdSchema } from "@toonstudio/contracts/scenario-node-pipeline";
 import { VOICE_CHARACTER_PRESET_IDS } from "@/shared/voice/voice-character-presets";
 import { MOTION_EASING_PRESETS } from "./motion-webtoon-easing";
 import { CAMERA_MOVES, CUT_TRANSITIONS, MOTION_SCENE_MOODS, type MotionEpisode } from "./motion-webtoon-model";
@@ -8,6 +9,15 @@ export const MOTION_IMAGE_MAX_BYTES = 12 * 1024 * 1024;
 const identity = z.string().min(1).max(240).refine((value) => value.trim() === value);
 const text = z.string().max(20_000);
 const focus = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
+export const motionProvenanceSchema = z.object({
+  templateId: comfyWorkflowTemplateIdSchema, seed: z.number().finite().int().min(0), checkpointName: z.string().max(200),
+  controlNetName: z.string().max(200).optional(), imageContentHash: z.string().max(128).optional(), commercialRightsVerified: z.boolean().optional(),
+});
+export const motionBalloonSafeZoneSchema = z.object({
+  layout: z.enum(["none", "top-right-lead", "top-left-lead", "dual-diagonal"]),
+  boxes: z.array(z.object({ xNorm: z.number().min(0).max(1), yNorm: z.number().min(0).max(1), widthNorm: z.number().min(0).max(1), heightNorm: z.number().min(0).max(1), roleKo: text })).max(64),
+  subjectFocus: focus,
+});
 
 /** 저장 원고의 이미지 주소는 실행 가능한 URL과 임의 SVG를 받지 않는다. 내장 샘플은 원문으로 식별한다. */
 export function isMotionEpisodeImageUrl(value: string): boolean {
@@ -26,6 +36,7 @@ export const motionEpisodeSchema = z.object({
   id: identity,
   titleKo: text,
   titleEn: text,
+  baselineProvenance: motionProvenanceSchema.optional(),
   characters: z.array(z.object({ id: identity, nameKo: text, nameEn: text, presetId: z.enum(VOICE_CHARACTER_PRESET_IDS) })).max(200),
   cuts: z.array(z.object({
     id: identity,
@@ -42,6 +53,8 @@ export const motionEpisodeSchema = z.object({
     bgm: z.object({ sceneMood: z.enum(MOTION_SCENE_MOODS), crossfadeSeconds: z.number().min(0).max(30), duckingDb: z.number().min(-60).max(0).optional() }),
     dialogues: z.array(z.object({ id: identity, text, characterId: identity, startOffsetSeconds: z.number().min(0).max(30) })).max(200),
     sfxCues: z.array(z.object({ kind: z.string().min(1).max(100), atSeconds: z.number().min(0).max(30) })).max(200).optional(),
+    provenance: motionProvenanceSchema.optional(),
+    balloonSafeZone: motionBalloonSafeZoneSchema.optional(),
   })).max(500),
 }).superRefine((episode, context) => {
   const unique = (ids: readonly string[], path: string) => {

@@ -1,8 +1,8 @@
 /**
- * 모션 웹툰 회차 마스터 타임라인 스트립 · 일괄 연출 프리셋 · 출고 프리플라이트 QA 자동 보정 · 5-Lens 역전송 바.
+ * 모션 웹툰 회차 마스터 타임라인 스트립 · 일괄 연출 프리셋 · 출고 프리플라이트 QA · 대사 오디오 명료도 보정 · 5-Lens 역전송 바.
  */
 
-import { ArrowUpRight, CheckCircle2, Download, RotateCcw, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Download, RotateCcw, ShieldCheck, Sparkles, Volume2, Wand2 } from "lucide-react";
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
 
@@ -11,10 +11,13 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { stageMotionEpisodeToFreshIdeas } from "../fresh-ideas/fresh-ideas-channel-motion-bridge";
 
 import {
+  auditEpisodeDialogueAudioClarity,
+  autoFixEpisodeDialogueAudioClarity,
+} from "./episode-dialogue-audio-clarity";
+import {
   auditEpisodeProvenanceAndRights,
   serializeEpisodeRightsBomJson,
 } from "./episode-provenance-rights-audit";
-
 import {
   applyEpisodeBatchPreset,
   auditEpisodePreflightQa,
@@ -55,6 +58,10 @@ export function MotionWebtoonEpisodeMasterQaBar(
   const report = useMemo(() => auditEpisodePreflightQa(episode), [episode]);
   const provenanceReport = useMemo(
     () => auditEpisodeProvenanceAndRights(episode),
+    [episode],
+  );
+  const audioClarityReport = useMemo(
+    () => auditEpisodeDialogueAudioClarity(episode),
     [episode],
   );
 
@@ -108,6 +115,17 @@ export function MotionWebtoonEpisodeMasterQaBar(
     setStatusNote({
       ko: `출고 전 점검 이슈 ${fixed.fixedCount}건(대사 타이밍·BGM 덕킹·화자 연결)을 자동 보정했어요.`,
       en: `Auto-fixed ${fixed.fixedCount} preflight issue(s) across the episode.`,
+    });
+  };
+
+  const handleAutoFixAudioClarity = () => {
+    const fixed = autoFixEpisodeDialogueAudioClarity(episode);
+    if (fixed.fixedCutCount === 0) return;
+    setUndoEpisode(episode);
+    onEpisodeChange(fixed.episode);
+    setStatusNote({
+      ko: `대사 구간 오디오 명료도 보정 완료: 덕킹 -10dB ${fixed.duckedCutCount}컷 · 효과음 비겹침 스태거링 ${fixed.staggeredSfxCount}개.`,
+      en: `Dialogue audio clarity fixed: ${fixed.duckedCutCount} ducked cut(s) · ${fixed.staggeredSfxCount} staggered SFX cue(s).`,
     });
   };
 
@@ -192,6 +210,22 @@ export function MotionWebtoonEpisodeMasterQaBar(
               `Provenance ${provenanceReport.provenanceScore}/100 (${provenanceReport.lockedCutCount}/${provenanceReport.totalCutCount})`,
             )}
           </span>
+          {audioClarityReport.spokenCutCount > 0 && (
+            <span
+              data-testid="mw-audio-clarity-badge"
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 font-semibold ${
+                audioClarityReport.readyForAudioBounce
+                  ? "border-good text-good"
+                  : "border-warn text-warn"
+              }`}
+            >
+              <Volume2 size={12} aria-hidden="true" />
+              {t(
+                `대사 오디오 명료도 ${audioClarityReport.clarityScore}점`,
+                `Voice clarity ${audioClarityReport.clarityScore}/100`,
+              )}
+            </span>
+          )}
         </div>
       </div>
 
@@ -202,15 +236,39 @@ export function MotionWebtoonEpisodeMasterQaBar(
         >
           {provenanceReport.issues.map((issue) => (
             <p key={issue.code} className="m-0 leading-5">
-              <span className="font-semibold text-bad">{issue.titleKo}</span>
+              <span className="font-semibold text-bad">
+                {t(issue.titleKo, issue.titleEn ?? `Provenance alert (${issue.code})`)}
+              </span>
               {" · "}
-              <span>{issue.detailKo}</span>
+              <span>
+                {t(
+                  issue.detailKo,
+                  issue.detailEn ??
+                    `Review provenance consistency on cuts ${issue.cutIndices.map((i) => i + 1).join(", ")}.`,
+                )}
+              </span>
             </p>
           ))}
         </div>
       )}
 
-      {/* 비례 컷 마스터 스트립 — 모바일에서도 가로 오버플로 없이 컷 점프 제공 */}
+      {audioClarityReport.issues.length > 0 && (
+        <div
+          data-testid="mw-audio-clarity-issues"
+          className="rounded-lg border border-warn/40 bg-panel px-2.5 py-1.5 text-xs text-fg-2"
+        >
+          {audioClarityReport.issues.map((issue) => (
+            <p key={`${issue.code}-${issue.cutId}`} className="m-0 leading-5">
+              <span className="font-semibold text-warn">
+                {t(issue.titleKo, issue.titleEn)}
+              </span>
+              {" · "}
+              <span>{t(issue.detailKo, issue.detailEn)}</span>
+            </p>
+          ))}
+        </div>
+      )}
+
       <div
         data-testid="mw-episode-master-strip"
         role="group"
@@ -286,6 +344,23 @@ export function MotionWebtoonEpisodeMasterQaBar(
           <Download size={13} aria-hidden="true" />
           <span>{t("Rights BOM 내보내기", "Export Rights BOM")}</span>
         </button>
+
+        {!audioClarityReport.readyForAudioBounce && (
+          <button
+            type="button"
+            data-testid="mw-audio-clarity-autofix-btn"
+            onClick={handleAutoFixAudioClarity}
+            className="mw-btn min-h-11! inline-flex items-center gap-1 px-2.5 text-xs font-semibold text-accent border-accent"
+          >
+            <Volume2 size={13} aria-hidden="true" />
+            <span>
+              {t(
+                `대사 덕킹·효과음 충돌 ${audioClarityReport.issues.length}건 보정`,
+                `Fix ${audioClarityReport.issues.length} dialogue audio collision(s)`,
+              )}
+            </span>
+          </button>
+        )}
 
         {report.autoFixableCount > 0 && (
           <button

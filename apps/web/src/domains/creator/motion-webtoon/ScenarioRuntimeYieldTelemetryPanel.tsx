@@ -2,7 +2,7 @@ import {
   type ComfyWorkflowTemplateId,
   type ScenarioNodeGraphDocument,
 } from "@toonstudio/contracts/scenario-node-pipeline";
-import { Activity, CheckCircle2, Download, Lightbulb, RotateCcw, Thermometer } from "lucide-react";
+import { Activity, CheckCircle2, Download, Lightbulb, RotateCcw, SlidersHorizontal, Thermometer } from "lucide-react";
 import type { JSX } from "react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -11,6 +11,7 @@ import { cn } from "@/shared/lib/utils";
 
 import { StudioDetailSection } from "../components/StudioDetailSection";
 
+import { auditScenarioRetakeAndConfounders } from "./scenario-retake-confounder-audit";
 import {
   clearScenarioRuntimeYieldEvents,
   computeScenarioRuntimeYieldSummary,
@@ -89,6 +90,17 @@ export function ScenarioRuntimeYieldTelemetryPanel({
   const continuity = useMemo(
     () => inspectScenarioContinuityDiagnostics(graph),
     [graph],
+  );
+  const hasFaceAnchor = Boolean(comfyFaceRefImageName.trim()) || hasStagedFace;
+  const confounderReport = useMemo(
+    () =>
+      auditScenarioRetakeAndConfounders({
+        graph,
+        events,
+        activeTemplateId: comfyTemplateId,
+        hasFaceAnchor,
+      }),
+    [graph, events, comfyTemplateId, hasFaceAnchor],
   );
   const readiness = useMemo(
     () =>
@@ -239,6 +251,59 @@ export function ScenarioRuntimeYieldTelemetryPanel({
           </dd>
         </div>
       </dl>
+
+      <div
+        data-testid="scenario-retake-confounder-card"
+        className="space-y-1.5 rounded-xl border border-line bg-card p-2.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+            <SlidersHorizontal size={13} className="shrink-0 text-accent" aria-hidden="true" />
+            {bt(
+              "디렉터 리테이크 수율 · 모션 교란 변수 분리 진단",
+              "Director retake yield & motion confounder isolation",
+            )}
+          </span>
+          <span
+            data-testid="retake-overhead-badge"
+            className="font-mono text-[11px] tabular-nums text-fg-2"
+          >
+            {bt(
+              `총 ${confounderReport.totalShots}샷 · 추가 리테이크 ${confounderReport.extraRetakeCount}회 (${confounderReport.retakeOverheadPercent}%)`,
+              `${confounderReport.totalShots} shots · ${confounderReport.extraRetakeCount} extra retakes (${confounderReport.retakeOverheadPercent}%)`,
+            )}
+          </span>
+        </div>
+        <p
+          data-testid="retake-confounder-headline"
+          className="text-[11px] font-semibold text-fg-2"
+        >
+          {confounderReport.headlinePrescriptionKo}
+        </p>
+        <div className="grid gap-1.5 sm:grid-cols-3">
+          {confounderReport.evidenceRows.map((row) => (
+            <div
+              key={row.templateId}
+              data-testid={`retake-confounder-row-${row.templateId}`}
+              className={cn(
+                "rounded-lg border px-2.5 py-1.5 text-[11px]",
+                row.hasConfounderWarning
+                  ? "border-warn/50 bg-panel"
+                  : "border-line bg-panel/60",
+              )}
+            >
+              <div className="flex items-center justify-between gap-1 font-semibold text-fg">
+                <span>{row.templateLabelKo}</span>
+                <span className="font-mono text-[10px] tabular-nums text-accent">
+                  {row.observedValueKo}
+                </span>
+              </div>
+              <p className="mt-0.5 text-[10px] text-fg-2">{row.confounderGuardKo}</p>
+              <p className="mt-0.5 text-[10px] text-fg-3">{row.prescriptionKo}</p>
+            </div>
+          ))}
+        </div>
+      </div>
 
       <div
         data-testid="scenario-continuity-diagnostics"

@@ -4,7 +4,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { BookOpen, CheckCircle2, Clapperboard, Copy, Download, FileSpreadsheet, FileText, Film, Layers, Network } from "lucide-react";
+import { BookOpen, CheckCircle2, Clapperboard, Copy, Download, FileSpreadsheet, FileText, Film, Layers, Network, ShieldCheck } from "lucide-react";
 
 import type { KoreanSpeechRegister } from "./fresh-ideas-contracts";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
@@ -20,6 +20,7 @@ import type {
 } from "./fresh-ideas-quality-ecosystem";
 import { buildSerializedArcBiblePack, type SerializedArcBiblePack } from "./fresh-ideas-series-arc-and-sharpen";
 import type { StoryboardCutCountOption } from "./fresh-ideas-storyboard-seed-packet";
+import { stagePendingSeasonScenarioBundle } from "./season-arc-scenario-bundle-bridge";
 import { downloadTextFileSafe } from "./storyboard-preview-helpers";
 
 const MOTION_BTN =
@@ -229,6 +230,21 @@ export function StudioFreshIdeasSeriesCard({
           >
             <Network size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
             <span>시나리오 노드(전 회차) 예약</span>
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="fresh-ideas-stage-season-bundle-btn"
+            onClick={() => {
+              const bundle = stagePendingSeasonScenarioBundle(arcPack);
+              setStagedMotionNoticeKo(
+                `${bundle.partCount}부작 회차별 분리 시나리오·고정 레시피 번들(${bundle.baselineProvenance.checkpointName} · 총 ${bundle.totalCutCount}컷)을 시나리오 스튜디오에 예약했어요.`,
+              );
+            }}
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-raised px-2.5 py-1 text-xs font-medium text-fg ${MOTION_BTN}`}
+          >
+            <ShieldCheck size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+            <span>다회차 시나리오+고정 레시피 번들 예약</span>
           </button>
           <button
             type="button"

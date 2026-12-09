@@ -8,6 +8,7 @@ import { parseMotionEpisode } from "./motion-episode-validation";
 import { SAMPLE_CUT_IMAGE_URIS } from "./motion-webtoon-sample-art";
 import type { MotionEpisode } from "./motion-webtoon-model";
 import { useMotionEpisodeAutosave } from "./use-motion-episode-autosave";
+import { auditEpisodeProvenanceAndRights } from "./episode-provenance-rights-audit";
 
 const IMAGE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j+XcAAAAASUVORK5CYII=";
 function episode(id = "episode"): MotionEpisode { return {
@@ -28,6 +29,56 @@ function deferred<T>() { let resolve: (value: T) => void = () => undefined; cons
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("회차 본문과 이미지의 기기 저장", () => {
+  it("회차 기준 출처와 체크포인트 불일치 경고를 저장 뒤에도 유지한다", async () => {
+    const h = harness(); const source = episode(); const first = source.cuts[0]; if (!first) throw new Error("fixture 누락");
+    const value: MotionEpisode = { ...source,
+      baselineProvenance: { templateId: "sdxl-base", seed: 0, checkpointName: "season-base", commercialRightsVerified: false },
+      cuts: [{ ...first, provenance: { templateId: "sdxl-base", seed: 1, checkpointName: "different-model", commercialRightsVerified: true } }],
+    };
+    const before = auditEpisodeProvenanceAndRights(value);
+    expect(before.issues.some((issue) => issue.code === "baseline-checkpoint-mismatch")).toBe(true);
+    expect(parseMotionEpisode(value)).toEqual(value);
+    await h.repository.save(value);
+    const loaded = await createMotionEpisodeDeviceRepository(h.options).load(value.id);
+    expect(loaded).toEqual(value);
+    if (!loaded) throw new Error("저장본 누락");
+    expect(auditEpisodeProvenanceAndRights(loaded)).toEqual(before);
+    const damaged: MotionEpisode = { ...value, baselineProvenance: { templateId: "sdxl-base", seed: -1, checkpointName: "invalid" } };
+    await expect(h.repository.save(damaged)).rejects.toThrow();
+    expect(await h.repository.load(value.id)).toEqual(value);
+  });
+  it("최신 생성 출처·권리 미확인·말풍선 안전영역을 저장 왕복에서 그대로 보존한다", async () => {
+    const h = harness(); const source = episode(); const first = source.cuts[0]; if (!first) throw new Error("fixture 누락");
+    const value: MotionEpisode = { ...source, cuts: [{ ...first,
+      provenance: { templateId: "sdxl-base", seed: 0, checkpointName: "", controlNetName: "depth", imageContentHash: "a".repeat(64), commercialRightsVerified: false },
+      balloonSafeZone: { layout: "top-right-lead", boxes: [{ xNorm: 0.6, yNorm: 0, widthNorm: 0.4, heightNorm: 0.3, roleKo: "대사" }], subjectFocus: { x: 0.25, y: 0.6 } },
+    }] };
+    const before = auditEpisodeProvenanceAndRights(value);
+    expect(before.issues.some((issue) => issue.code === "rights-review-needed")).toBe(true);
+    expect(parseMotionEpisode(value)).toEqual(value);
+    await h.repository.save(value);
+    const loaded = await createMotionEpisodeDeviceRepository(h.options).load(value.id);
+    expect(loaded).toEqual(value);
+    if (!loaded) throw new Error("저장본 누락");
+    expect(auditEpisodeProvenanceAndRights(loaded)).toEqual(before);
+  });
+  it("손상된 새 생성 메타데이터는 이전 원고를 덮거나 성공 저장으로 바꾸지 않는다", async () => {
+    const h = harness(); const source = episode(); const first = source.cuts[0]; if (!first) throw new Error("fixture 누락");
+    await h.repository.save(source);
+    const invalid = [
+      { provenance: { templateId: "sdxl-base", seed: -1, checkpointName: "model" } },
+      { provenance: { templateId: "sdxl-base", seed: 0, checkpointName: "model", commercialRightsVerified: "true" } },
+      { provenance: { templateId: "unknown-template", seed: 0, checkpointName: "model" } },
+      { balloonSafeZone: { layout: "unknown", boxes: [], subjectFocus: { x: 0.5, y: 0.5 } } },
+      { balloonSafeZone: { layout: "none", boxes: [{ xNorm: 1.1, yNorm: 0, widthNorm: 0.5, heightNorm: 0.5, roleKo: "대사" }], subjectFocus: { x: 0.5, y: 0.5 } } },
+    ];
+    for (const patch of invalid) {
+      const damaged = { ...source, cuts: [{ ...first, ...patch }] };
+      expect(() => parseMotionEpisode(damaged)).toThrow();
+      await expect(h.repository.save(damaged as MotionEpisode)).rejects.toThrow();
+      expect(await h.repository.load(source.id)).toEqual(source);
+    }
+  });
   it("이미지는 CAS에 보존하고 새 저장소에서도 원고·이미지 원문을 복원한다", async () => {
     const h = harness();
     await h.repository.save(episode());

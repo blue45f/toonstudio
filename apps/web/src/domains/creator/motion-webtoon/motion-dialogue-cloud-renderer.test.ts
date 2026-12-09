@@ -6,18 +6,20 @@ import { renderMotionCloudDialogue } from "./motion-dialogue-cloud-renderer";
 vi.mock("../creator-intelligence/studio-creator-intelligence-client", () => ({ creatorIntelligenceClient: { voiceSynthesize: vi.fn(), customVoiceSynthesize: vi.fn() } }));
 vi.mock("../promo/promo-cloud-voice", async (original) => {
   const actual = await original<typeof import("../promo/promo-cloud-voice")>();
-  return { ...actual, renderPromoCloudVoiceTimeline: async (request: PromoCloudVoiceRenderRequest, options: Parameters<typeof actual.renderPromoCloudVoiceTimeline>[1] = {}) => {
+  return { ...actual, renderPromoCloudVoiceTimeline: async (request: PromoCloudVoiceRenderRequest, options: Parameters<typeof actual.renderPromoCloudVoiceTimeline>[1]) => {
     if (!options.synthesize) throw new Error("Missing synthesis fixture");
+    expect(options.cache).toBeInstanceOf(Map);
     for (const clip of request.clips) {
+      expect(clip.id).toMatch(/^[A-Za-z0-9_-]{1,80}$/u);
       const response = await options.synthesize({ provider: request.provider, text: clip.text, voice: clip.voice, language: clip.language, style: clip.style }, options.signal);
       if (response.status !== "ready") throw new Error("Fixture provider failed");
     }
-    return { blob: actual.encodeMonoPcm16Wave(Float32Array.of(0, 0.5, 0), 24000), provider: request.provider, generatedClipCount: request.clips.length, overrunClipIds: [] };
+    return { status: "ready", blob: actual.encodeMonoPcm16Wave(Float32Array.of(0, 0.5, 0), 24000), provider: request.provider, generatedClipCount: request.clips.length, generation: { version: 1, clips: [] } };
   } };
 });
 const request: PromoCloudVoiceRenderRequest = { provider: "gemini", durationSec: 2, clips: [
-  { id: "first", text: "첫 대사", voice: "Charon", startSec: 0, durationSec: 1 },
-  { id: "second", text: "둘째 대사", voice: "Puck", startSec: 1, durationSec: 1 },
+  { id: "cut:first", text: "첫 대사", voice: "Charon", startSec: 0, durationSec: 1 },
+  { id: "cut:second", text: "둘째 대사", voice: "Puck", startSec: 1, durationSec: 1 },
 ] };
 const ready = { status: "ready", provider: "gemini", audioBase64: "AA==", mimeType: "audio/wav" } as const;
 const options = () => ({ signal: new AbortController().signal, isCurrent: () => true, onProgress: vi.fn() });

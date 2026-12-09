@@ -1,5 +1,5 @@
 /**
- * 모션 웹툰 내보내기 — GIF·MP4·WebM (+ 숏폼 화면비 프리셋·세이프존 자막 번인·오프라인 PCM/WAV·SRT/VTT·CSV 번들).
+ * 모션 웹툰 내보내기 — GIF·MP4·WebM (+ 숏폼 화면비 프리셋·세이프존 자막 번인·오프라인 PCM/WAV·SRT/VTT·CSV·Rights BOM 번들).
  */
 
 import { encodeGif, gifDelayCentiseconds, type GifEncoderFrame } from "../studio-gif-encoder";
@@ -24,6 +24,12 @@ import {
   startWebCodecsMp4Export,
   type Avc1ProbeResult,
 } from "../export/studio-webcodecs-mp4-export";
+import {
+  auditEpisodeProvenanceAndRights,
+  serializeEpisodeRightsBomJson,
+  type EpisodeProvenanceIssue,
+} from "./episode-provenance-rights-audit";
+import { resolveSafeSubtitleStyleForCut } from "./motion-balloon-aspect-collision";
 import {
   DEFAULT_MOTION_ASPECT_RATIO,
   getMotionAspectRatioPreset,
@@ -141,6 +147,18 @@ export function motionExportFileName(
     return `${safeBase}-${slug}-motion.${format}`;
   }
   return `${safeBase}-motion.${format}`;
+}
+
+export function motionRightsBomFileName(
+  title: string,
+  aspectRatio?: MotionAspectRatioId,
+): string {
+  const safeBase = title.trim() || "toonstudio";
+  if (aspectRatio && aspectRatio !== DEFAULT_MOTION_ASPECT_RATIO) {
+    const { slug } = getMotionAspectRatioPreset(aspectRatio);
+    return `${safeBase}-${slug}-rights-bom.json`;
+  }
+  return `${safeBase}-rights-bom.json`;
 }
 
 // ── 프레임 계획 (순수) ────────────────────────────────────────────────
@@ -269,6 +287,12 @@ export interface MotionExportOptions {
   readonly includeSubtitles?: boolean;
   /** true이면 컷별 시선 포커스·이징·오디오·화면비 규격을 담은 프로덕션 큐시트(.csv)를 함께 생성한다. */
   readonly includeCueSheetCsv?: boolean;
+  /** true이면 납품 번들에 FNV-1a 무결성 해시가 포함된 Rights BOM(.json) 사이드카를 함께 생성한다. */
+  readonly includeRightsBomJson?: boolean;
+  /** true이면 상업 납품 전 레시피·권리 무결성 잠금을 강제 검증한다. */
+  readonly enforceCommercialRightsLock?: boolean;
+  /** 반증·예외 경계: 내부 스케치·무드보드 로컬 프리뷰일 때 상업 권리 잠금 차단을 우회하고 경고만 기록한다. */
+  readonly allowUnverifiedPreviewExport?: boolean;
   readonly scrollRig?: MotionScrollRigId;
   readonly syncPacing?: MotionSyncPacingId;
   readonly captionStyle?: CaptionStyle;
@@ -294,12 +318,23 @@ export interface MotionExportOutcome {
   readonly vttFileName: string | null;
   readonly cueSheetCsvBlob: Blob | null;
   readonly cueSheetCsvFileName: string | null;
+  readonly rightsBomJsonBlob: Blob | null;
+  readonly rightsBomFileName: string | null;
 }
 
 export class MotionExportImageError extends Error {
   constructor(readonly cutNumber: number) {
     super(`Could not load the image for cut ${cutNumber}.`);
     this.name = "MotionExportImageError";
+  }
+}
+
+export class MotionCommercialRightsLockError extends Error {
+  constructor(readonly issues: readonly EpisodeProvenanceIssue[]) {
+    super(
+      `상업 납품 레시피·권리 잠금 미통과: ${issues.map((i) => i.titleKo).join(" · ")}`,
+    );
+    this.name = "MotionCommercialRightsLockError";
   }
 }
 
@@ -354,6 +389,23 @@ export async function exportMotionEpisode(
   options: MotionExportOptions,
 ): Promise<MotionExportOutcome> {
   if (episode.cuts.length === 0) throw new Error("내보낼 컷이 없어요.");
+
+  const needProvenanceAudit = Boolean(
+    options.enforceCommercialRightsLock || options.includeRightsBomJson,
+  );
+  const provenanceReport = needProvenanceAudit
+    ? auditEpisodeProvenanceAndRights(episode)
+    : null;
+
+  if (
+    options.enforceCommercialRightsLock &&
+    !options.allowUnverifiedPreviewExport &&
+    provenanceReport &&
+    !provenanceReport.readyForCommercialDelivery
+  ) {
+    throw new MotionCommercialRightsLockError(provenanceReport.issues);
+  }
+
   const effectiveAspectRatio = options.aspectRatio ?? DEFAULT_MOTION_ASPECT_RATIO;
   const probeDims = resolveMotionExportDimensions(
     options.format === "gif" ? "gif" : "mp4",
@@ -435,6 +487,16 @@ export async function exportMotionEpisode(
     ? motionCueSheetCsvFileName(episode.titleKo, options.aspectRatio)
     : null;
 
+  const rightsBomJsonBlob =
+    options.includeRightsBomJson && provenanceReport
+      ? new Blob([serializeEpisodeRightsBomJson(episode, provenanceReport)], {
+          type: "application/json;charset=utf-8",
+        })
+      : null;
+  const rightsBomFileName = rightsBomJsonBlob
+    ? motionRightsBomFileName(episode.titleKo, options.aspectRatio)
+    : null;
+
   const renderWidth = plan.pipeline === "webcodecs-avc" && probes.avc ? probes.avc.config.width : width;
   const renderHeight = plan.pipeline === "webcodecs-avc" && probes.avc ? probes.avc.config.height : height;
   const canvas = document.createElement("canvas");
@@ -459,10 +521,15 @@ export async function exportMotionEpisode(
     });
     if (options.burnInCaptions && captionTrack && captionCueCount > 0) {
       const activeCue = findActiveCaptionCueAtTime(captionTrack, frame.atSeconds);
+      const cutSafeStyle = resolveSafeSubtitleStyleForCut(
+        cut,
+        captionStyle,
+        effectiveAspectRatio,
+      );
       drawSubtitleBurnInOverlay(
         ctx,
         activeCue,
-        captionStyle,
+        cutSafeStyle,
         canvas.width,
         canvas.height,
         captionLang,
@@ -510,6 +577,8 @@ export async function exportMotionEpisode(
       vttFileName,
       cueSheetCsvBlob,
       cueSheetCsvFileName,
+      rightsBomJsonBlob,
+      rightsBomFileName,
     };
   }
 
@@ -550,6 +619,8 @@ export async function exportMotionEpisode(
       vttFileName,
       cueSheetCsvBlob,
       cueSheetCsvFileName,
+      rightsBomJsonBlob,
+      rightsBomFileName,
     };
   }
 
@@ -596,6 +667,8 @@ export async function exportMotionEpisode(
       vttFileName,
       cueSheetCsvBlob,
       cueSheetCsvFileName,
+      rightsBomJsonBlob,
+      rightsBomFileName,
     };
   }
 

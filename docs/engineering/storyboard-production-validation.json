@@ -11,48 +11,6 @@
     "vitest": "4.1.12",
     "lockfileSha256": "8a2eee45a4aa224bc460b7c38e42229e9f5abf89b62512a53b9e2eb3e0590308"
   },
-  "webRegression": {
-    "fileCount": 32,
-    "tests": 261,
-    "passed": 261,
-    "failed": 0,
-    "success": true,
-    "files": [
-      "apps/web/src/domains/creator/ai/StudioAiLoraTrainingPanel.test.tsx",
-      "apps/web/src/domains/creator/ai/StudioAiSuperSuiteModal.test.tsx",
-      "apps/web/src/domains/creator/ai/personal-inference-client.test.ts",
-      "apps/web/src/domains/creator/ai/personal-story-inference-client.test.ts",
-      "apps/web/src/domains/creator/ai/studio-lora-fal.test.ts",
-      "apps/web/src/domains/creator/ai/studio-lora-job-manager.test.ts",
-      "apps/web/src/domains/creator/ai/studio-lora-training.test.ts",
-      "apps/web/src/domains/creator/animation/lip-sync-export.test.ts",
-      "apps/web/src/domains/creator/animation/lip-sync-model.test.ts",
-      "apps/web/src/domains/creator/animation/use-lip-sync-editor.test.tsx",
-      "apps/web/src/domains/creator/motion-webtoon/custom-voice-workflow.test.tsx",
-      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-audio.test.ts",
-      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.test.ts",
-      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-recovery.test.ts",
-      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-workflow.test.tsx",
-      "apps/web/src/domains/creator/motion-webtoon/motion-episode-storage.test.tsx",
-      "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.test.tsx",
-      "apps/web/src/domains/creator/planning/plotr/StoryLipSyncControls.test.tsx",
-      "apps/web/src/domains/creator/planning/plotr/StoryProjectAssetImport.test.tsx",
-      "apps/web/src/domains/creator/planning/plotr/plotr-engines.test.ts",
-      "apps/web/src/domains/creator/planning/plotr/plotr-visual-consistency.test.tsx",
-      "apps/web/src/domains/creator/planning/plotr/story-atelier-cleanroom-extensions.test.tsx",
-      "apps/web/src/domains/creator/planning/plotr/story-document-storage.test.ts",
-      "apps/web/src/domains/creator/planning/plotr/story-durable-image-manager.test.ts",
-      "apps/web/src/domains/creator/planning/plotr/story-image-export.test.ts",
-      "apps/web/src/domains/creator/planning/plotr/story-image-generation.test.ts",
-      "apps/web/src/domains/creator/planning/plotr/story-image-provider.test.ts",
-      "apps/web/src/domains/creator/planning/plotr/story-native-editor-handoff.test.ts",
-      "apps/web/src/domains/creator/planning/plotr/story-script-production.test.ts",
-      "apps/web/src/domains/creator/planning/plotr/story-source-archive.test.ts",
-      "apps/web/src/domains/creator/planning/plotr/use-story-image-generation.test.tsx",
-      "apps/web/src/domains/creator/studio-router/routes/StudioEditorRoute.local-source.test.tsx"
-    ],
-    "reportSha256": "5118238b6ae6c4078d508ad907b3941ef0cde74ce746a1cedfadf04a223d0c49"
-  },
   "focusedTypecheck": {
     "roots": 54,
     "typescript": "6.0.3",
@@ -64,7 +22,8 @@
       "StudioAiStoryboardDirectorSection"
     ],
     "wholeWebOrApiPassed": false,
-    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "integrationBase": "edd944f67059f3dc80bd0cb37c97e5bcff327734"
   },
   "pythonRuntime": {
     "newStoryTestsPassed": 26,
@@ -247,6 +206,815 @@
       "reportSha256": "2713504fc81c1196f60ce4b3562cb79337e17ee9a60dd8de0b9e39e2af932ffe"
     },
     "motionVoicePanel": {
+      "scope": "최신 main의 실제 MotionCloudDialogueControls·MotionCustomVoiceLibrary·hook·Promo renderer·제품 CSS를 작은 격리 패널에서 검증. 전체 Page/route/영상 출력 검증은 아님.",
+      "providerFixture": "HTTP 응답만 명시적 0.5초 24kHz PCM WAV. 실제 motion renderer 및 Promo timing 계약 사용. 실제 유료 공급자 요청 0.",
+      "paidProviderCalls": 0,
+      "head": "169bf9dc330d9bbbf0a67202bb8f2eedc6d4676d",
+      "expectedCases": [
+        "375-light",
+        "375-dark",
+        "375-contrast",
+        "1440-light",
+        "1440-dark",
+        "1440-contrast"
+      ],
+      "cases": [
+        {
+          "case": "375-light",
+          "passed": true,
+          "exitCode": 0,
+          "report": "/workspace/scratch/7e770692ad41/motion-dialogue-browser-evidence/latest-main-panel-retry/375-light/motion-dialogue-browser-report.json",
+          "layouts": [
+            {
+              "width": 375,
+              "theme": "light",
+              "baseTheme": "light",
+              "contrast": "standard",
+              "overflow": 0,
+              "touchFailures": [],
+              "clippedControls": [],
+              "overlaps": [],
+              "brokenImages": [],
+              "koreanWordBreakFailures": [],
+              "controls": 11,
+              "panelState": "unsaved-earlier-input-recovery-and-custom-voice-registration",
+              "axeViolations": [],
+              "pixelChecks": [
+                {
+                  "selector": "select",
+                  "passed": true,
+                  "visiblePaintPixels": 474,
+                  "minimumContrast": 16.024703087632705,
+                  "font": "normal 400 13.6px/21.488px \"Pretendard Variable\", Pretendard, \"Apple SD Gothic Neo\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+                  "foregroundRgba": [
+                    40,
+                    30,
+                    23,
+                    255
+                  ],
+                  "unstablePixels": 0
+                }
+              ],
+              "passed": true,
+              "screenshot": "/workspace/scratch/7e770692ad41/motion-dialogue-browser-evidence/latest-main-panel-retry/375-light/motion-dialogue-375-light.png"
+            }
+          ],
+          "stages": [
+            {
+              "stage": "no-automatic-paid-generation",
+              "passed": true
+            },
+            {
+              "stage": "explicit-click-provider-contract",
+              "passed": true
+            },
+            {
+              "stage": "actual-wave-download",
+              "passed": true
+            },
+            {
+              "stage": "sqlite-opfs-refresh-without-recharge",
+              "passed": true
+            },
+            {
+              "stage": "failed-save-survives-setting-change",
+              "passed": true
+            },
+            {
+              "stage": "custom-voice-explicit-consent-registration",
+              "passed": true
+            },
+            {
+              "stage": "previous-wave-saved-without-overwriting-current-input",
+              "passed": true
+            },
+            {
+              "stage": "recovery-retry-persisted-original-wave",
+              "passed": true
+            }
+          ],
+          "fatal": null
+        },
+        {
+          "case": "375-dark",
+          "passed": true,
+          "exitCode": 0,
+          "report": "/workspace/scratch/7e770692ad41/motion-dialogue-browser-evidence/latest-main-panel-retry/375-dark/motion-dialogue-browser-report.json",
+          "layouts": [
+            {
+              "width": 375,
+              "theme": "dark",
+              "baseTheme": "dark",
+              "contrast": "standard",
+              "overflow": 0,
+              "touchFailures": [],
+              "clippedControls": [],
+              "overlaps": [],
+              "brokenImages": [],
+              "koreanWordBreakFailures": [],
+              "controls": 11,
+              "panelState": "unsaved-earlier-input-recovery-and-custom-voice-registration",
+              "axeViolations": [],
+              "pixelChecks": [
+                {
+                  "selector": "select",
+                  "passed": true,
+                  "visiblePaintPixels": 485,
+                  "minimumContrast": 16.113695441412606,
+                  "font": "normal 400 13.6px/21.488px \"Pretendard Variable\", Pretendard, \"Apple SD Gothic Neo\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+                  "foregroundRgba": [
+                    241,
+                    238,
+                    231,
+                    255
+                  ],
+                  "unstablePixels": 0
+                }
+              ],
+              "passed": true,
+              "screenshot": "/workspace/scratch/7e770692ad41/motion-dialogue-browser-evidence/latest-main-panel-retry/375-dark/motion-dialogue-375-dark.png"
+            }
+          ],
+          "stages": [
+            {
+              "stage": "no-automatic-paid-generation",
+              "passed": true
+            },
+            {
+              "stage": "explicit-click-provider-contract",
+              "passed": true
+            },
+            {
+              "stage": "actual-wave-download",
+              "passed": true
+            },
+            {
+              "stage": "sqlite-opfs-refresh-without-recharge",
+              "passed": true
+            },
+            {
+              "stage": "failed-save-survives-setting-change",
+              "passed": true
+            },
+            {
+              "stage": "custom-voice-explicit-consent-registration",
+              "passed": true
+            },
+            {
+              "stage": "previous-wave-saved-without-overwriting-current-input",
+              "passed": true
+            },
+            {
+              "stage": "recovery-retry-persisted-original-wave",
+              "passed": true
+            }
+          ],
+          "fatal": null
+        },
+        {
+          "case": "375-contrast",
+          "passed": true,
+          "exitCode": 0,
+          "report": "/workspace/scratch/7e770692ad41/motion-dialogue-browser-evidence/latest-main-panel-retry/375-contrast/motion-dialogue-browser-report.json",
+          "layouts": [
+            {
+              "width": 375,
+              "theme": "contrast",
+              "baseTheme": "dark",
+              "contrast": "more",
+              "overflow": 0,
+              "touchFailures": [],
+              "clippedControls": [],
+              "overlaps": [],
+              "brokenImages": [],
+              "koreanWordBreakFailures": [],
+              "controls": 11,
+              "panelState": "unsaved-earlier-input-recovery-and-custom-voice-registration",
+              "axeViolations": [],
+              "pixelChecks": [
+                {
+                  "selector": "select",
+                  "passed": true,
+                  "visiblePaintPixels": 485,
+                  "minimumContrast": 19.230955995355195,
+                  "font": "normal 400 13.6px/21.488px \"Pretendard Variable\", Pretendard, \"Apple SD Gothic Neo\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+                  "foregroundRgba": [
+                    253,
+                    253,
+                    253,
+                    255
+                  ],
+                  "unstablePixels": 0
+                }
+              ],
+              "passed": true,
+              "screenshot": "/workspace/scratch/7e770692ad41/motion-dialogue-browser-evidence/latest-main-panel-retry/375-contrast/motion-dialogue-375-contrast.png"
+            }
+          ],
+          "stages": [
+            {
+              "stage": "no-automatic-paid-generation",
+              "passed": true
+            },
+            {
+              "stage": "explicit-click-provider-contract",
+              "passed": true
+            },
+            {
+              "stage": "actual-wave-download",
+              "passed": true
+            },
+            {
+              "stage": "sqlite-opfs-refresh-without-recharge",
+              "passed": true
+            },
+            {
+              "stage": "failed-save-survives-setting-change",
+              "passed": true
+            },
+            {
+              "stage": "custom-voice-explicit-consent-registration",
+              "passed": true
+            },
+            {
+              "stage": "previous-wave-saved-without-overwriting-current-input",
+              "passed": true
+            },
+            {
+              "stage": "recovery-retry-persisted-original-wave",
+              "passed": true
+            }
+          ],
+          "fatal": null
+        },
+        {
+          "case": "1440-light",
+          "passed": true,
+          "exitCode": 0,
+          "report": "/workspace/scratch/7e770692ad41/motion-dialogue-browser-evidence/latest-main-panel-retry/1440-light/motion-dialogue-browser-report.json",
+          "layouts": [
+            {
+              "width": 1440,
+              "theme": "light",
+              "baseTheme": "light",
+              "contrast": "standard",
+              "overflow": 0,
+              "touchFailures": [],
+              "clippedControls": [],
+              "overlaps": [],
+              "brokenImages": [],
+              "koreanWordBreakFailures": [],
+              "controls": 11,
+              "panelState": "unsaved-earlier-input-recovery-and-custom-voice-registration",
+              "axeViolations": [],
+              "pixelChecks": [
+                {
+                  "selector": "select",
+                  "passed": true,
+                  "visiblePaintPixels": 474,
+                  "minimumContrast": 16.024703087632705,
+                  "font": "normal 400 13.6px/21.488px \"Pretendard Variable\", Pretendard, \"Apple SD Gothic Neo\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+                  "foregroundRgba": [
+                    40,
+                    30,
+                    23,
+                    255
+                  ],
+                  "unstablePixels": 0
+                }
+              ],
+              "passed": true,
+              "screenshot": "/workspace/scratch/7e770692ad41/motion-dialogue-browser-evidence/latest-main-panel-retry/1440-light/motion-dialogue-1440-light.png"
+            }
+          ],
+          "stages": [
+            {
+              "stage": "no-automatic-paid-generation",
+              "passed": true
+            },
+            {
+              "stage": "explicit-click-provider-contract",
+              "passed": true
+            },
+            {
+              "stage": "actual-wave-download",
+              "passed": true
+            },
+            {
+              "stage": "sqlite-opfs-refresh-without-recharge",
+              "passed": true
+            },
+            {
+              "stage": "failed-save-survives-setting-change",
+              "passed": true
+            },
+            {
+              "stage": "custom-voice-explicit-consent-registration",
+              "passed": true
+            },
+            {
+              "stage": "previous-wave-saved-without-overwriting-current-input",
+              "passed": true
+            },
+            {
+              "stage": "recovery-retry-persisted-original-wave",
+              "passed": true
+            }
+          ],
+          "fatal": null
+        },
+        {
+          "case": "1440-dark",
+          "passed": true,
+          "exitCode": 0,
+          "report": "/workspace/scratch/7e770692ad41/motion-dialogue-browser-evidence/latest-main-panel-retry/1440-dark/motion-dialogue-browser-report.json",
+          "layouts": [
+            {
+              "width": 1440,
+              "theme": "dark",
+              "baseTheme": "dark",
+              "contrast": "standard",
+              "overflow": 0,
+              "touchFailures": [],
+              "clippedControls": [],
+              "overlaps": [],
+              "brokenImages": [],
+              "koreanWordBreakFailures": [],
+              "controls": 11,
+              "panelState": "unsaved-earlier-input-recovery-and-custom-voice-registration",
+              "axeViolations": [],
+              "pixelChecks": [
+                {
+                  "selector": "select",
+                  "passed": true,
+                  "visiblePaintPixels": 485,
+                  "minimumContrast": 16.113695441412606,
+                  "font": "normal 400 13.6px/21.488px \"Pretendard Variable\", Pretendard, \"Apple SD Gothic Neo\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+                  "foregroundRgba": [
+                    241,
+                    238,
+                    231,
+                    255
+                  ],
+                  "unstablePixels": 0
+                }
+              ],
+              "passed": true,
+              "screenshot": "/workspace/scratch/7e770692ad41/motion-dialogue-browser-evidence/latest-main-panel-retry/1440-dark/motion-dialogue-1440-dark.png"
+            }
+          ],
+          "stages": [
+            {
+              "stage": "no-automatic-paid-generation",
+              "passed": true
+            },
+            {
+              "stage": "explicit-click-provider-contract",
+              "passed": true
+            },
+            {
+              "stage": "actual-wave-download",
+              "passed": true
+            },
+            {
+              "stage": "sqlite-opfs-refresh-without-recharge",
+              "passed": true
+            },
+            {
+              "stage": "failed-save-survives-setting-change",
+              "passed": true
+            },
+            {
+              "stage": "custom-voice-explicit-consent-registration",
+              "passed": true
+            },
+            {
+              "stage": "previous-wave-saved-without-overwriting-current-input",
+              "passed": true
+            },
+            {
+              "stage": "recovery-retry-persisted-original-wave",
+              "passed": true
+            }
+          ],
+          "fatal": null
+        },
+        {
+          "case": "1440-contrast",
+          "passed": true,
+          "exitCode": 0,
+          "report": "/workspace/scratch/7e770692ad41/motion-dialogue-browser-evidence/latest-main-panel-retry/1440-contrast/motion-dialogue-browser-report.json",
+          "layouts": [
+            {
+              "width": 1440,
+              "theme": "contrast",
+              "baseTheme": "dark",
+              "contrast": "more",
+              "overflow": 0,
+              "touchFailures": [],
+              "clippedControls": [],
+              "overlaps": [],
+              "brokenImages": [],
+              "koreanWordBreakFailures": [],
+              "controls": 11,
+              "panelState": "unsaved-earlier-input-recovery-and-custom-voice-registration",
+              "axeViolations": [],
+              "pixelChecks": [
+                {
+                  "selector": "select",
+                  "passed": true,
+                  "visiblePaintPixels": 485,
+                  "minimumContrast": 19.230955995355195,
+                  "font": "normal 400 13.6px/21.488px \"Pretendard Variable\", Pretendard, \"Apple SD Gothic Neo\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+                  "foregroundRgba": [
+                    253,
+                    253,
+                    253,
+                    255
+                  ],
+                  "unstablePixels": 0
+                }
+              ],
+              "passed": true,
+              "screenshot": "/workspace/scratch/7e770692ad41/motion-dialogue-browser-evidence/latest-main-panel-retry/1440-contrast/motion-dialogue-1440-contrast.png"
+            }
+          ],
+          "stages": [
+            {
+              "stage": "no-automatic-paid-generation",
+              "passed": true
+            },
+            {
+              "stage": "explicit-click-provider-contract",
+              "passed": true
+            },
+            {
+              "stage": "actual-wave-download",
+              "passed": true
+            },
+            {
+              "stage": "sqlite-opfs-refresh-without-recharge",
+              "passed": true
+            },
+            {
+              "stage": "failed-save-survives-setting-change",
+              "passed": true
+            },
+            {
+              "stage": "custom-voice-explicit-consent-registration",
+              "passed": true
+            },
+            {
+              "stage": "previous-wave-saved-without-overwriting-current-input",
+              "passed": true
+            },
+            {
+              "stage": "recovery-retry-persisted-original-wave",
+              "passed": true
+            }
+          ],
+          "fatal": null
+        }
+      ],
+      "sourcesUnchanged": true,
+      "sourceSha256Before": {
+        "scripts/motion-dialogue-browser.mjs": "20ffb6d64d850883e49df140f2227430abe9490c7d6bfc31d6b87925f6299bc1",
+        "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.ts": "ef616002ddd4f6a656863cf05cae161f4f946773b42c56134b504d69687bf474",
+        "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-model.ts": "313194cf66433683b0bea5f1975e0a8ad99ae7c5f4eadd8162dc003d63329aa1",
+        "apps/web/src/domains/creator/motion-webtoon/MotionCloudDialogueControls.tsx": "098b0e3ff576e1772b0ae9ade697e275d7e76371bf1cc002b3b9d75ac6283547",
+        "apps/web/src/domains/creator/motion-webtoon/use-motion-cloud-dialogue.ts": "13443f2552d6610be44e783cac67f932ee75baf398fbced6ec04d1da914cb8d3",
+        "apps/web/src/domains/creator/motion-webtoon/motion-episode-validation.ts": "72544190a10532ec3a7f5d2e893f015b57826118c9cbe18c9591bfd6e29070e5",
+        "apps/web/src/domains/creator/promo/promo-cloud-voice.ts": "a4a01bdbcaf10c84ddb050ea703f9816db77773d42df9c599f2d7f4cd187e8c4",
+        "apps/web/src/domains/creator/promo/promo-cloud-voice-cache.ts": "1d73f8bc6adcd8d15c63a741eb33494dc9fc0d6537e4868947691bce6f2cdb39",
+        "apps/web/src/domains/creator/promo/promo-voice-generation.ts": "549c7facd80b418307d0f4de2733312790677dda8165f9c73bcdde2c01057aa4"
+      },
+      "sourceSha256After": {
+        "scripts/motion-dialogue-browser.mjs": "20ffb6d64d850883e49df140f2227430abe9490c7d6bfc31d6b87925f6299bc1",
+        "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.ts": "ef616002ddd4f6a656863cf05cae161f4f946773b42c56134b504d69687bf474",
+        "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-model.ts": "313194cf66433683b0bea5f1975e0a8ad99ae7c5f4eadd8162dc003d63329aa1",
+        "apps/web/src/domains/creator/motion-webtoon/MotionCloudDialogueControls.tsx": "098b0e3ff576e1772b0ae9ade697e275d7e76371bf1cc002b3b9d75ac6283547",
+        "apps/web/src/domains/creator/motion-webtoon/use-motion-cloud-dialogue.ts": "13443f2552d6610be44e783cac67f932ee75baf398fbced6ec04d1da914cb8d3",
+        "apps/web/src/domains/creator/motion-webtoon/motion-episode-validation.ts": "72544190a10532ec3a7f5d2e893f015b57826118c9cbe18c9591bfd6e29070e5",
+        "apps/web/src/domains/creator/promo/promo-cloud-voice.ts": "a4a01bdbcaf10c84ddb050ea703f9816db77773d42df9c599f2d7f4cd187e8c4",
+        "apps/web/src/domains/creator/promo/promo-cloud-voice-cache.ts": "1d73f8bc6adcd8d15c63a741eb33494dc9fc0d6537e4868947691bce6f2cdb39",
+        "apps/web/src/domains/creator/promo/promo-voice-generation.ts": "549c7facd80b418307d0f4de2733312790677dda8165f9c73bcdde2c01057aa4"
+      },
+      "passed": true,
+      "harness": "scripts/motion-dialogue-browser.mjs",
+      "reportSha256": "34b5a3ef8b56da3eabd22dcb2c7dc6fd078bc978c275789212478b656bd103a9",
+      "finalVerificationSha256": "5daeffa93309d164baaff664a21a0d25d80148be21e1457d076660bbd2c78019",
+      "priorFailedRunSha256": "ddb01874269ea5c6cf732804be84e12cec0da444167b34e65200611c2079b535",
+      "laterChangeScope": "브라우저 실행 뒤 baselineProvenance와 공유 metadata schema를 보정했고 metadataRegression 23개로 검증했다. 전체 Page/route/길이 초과 UI 브라우저 검증을 뜻하지 않는다."
+    },
+    "workbenchIntegration": {
+      "harness": "scripts/story-workbench-browser.mjs",
+      "scope": "실제 PlotrStoryAtelierWorkbench 간편 모드 + 제품 CSS + 실제 SQLite/OPFS 원본 저장 + StoryNativeEditorHandoff. 전체 Studio/2D Host 라우트·전문가 탭·열지 않은 서랍 실행은 아님.",
+      "originalOverallPassed": false,
+      "checks": [
+        {
+          "name": "실제 프로젝트 생성 href 및 SQLite/OPFS 원본 저장",
+          "passed": true
+        },
+        {
+          "name": "원고 입력 UI 수정의 실제 SQLite 저장",
+          "passed": true
+        },
+        {
+          "name": "페이지 재로딩 후 SQLite 원고·원본 재복원",
+          "passed": true
+        },
+        {
+          "name": "복원된 원고가 실제 textarea에 표시됨",
+          "passed": true
+        },
+        {
+          "name": "SQLite PNG의 실제 해독·미리보기 캔버스 픽셀",
+          "passed": true
+        },
+        {
+          "name": "숨김 파일 입력과 실제 파일 붙이기 버튼 연결",
+          "passed": true
+        },
+        {
+          "name": "실제 SQLite 원본 인계 토큰과 생성된 대상 href",
+          "passed": true
+        },
+        {
+          "name": "읽기 전용 read/apply 어댑터는 적용 버튼 비활성",
+          "passed": true
+        },
+        {
+          "name": "기존 페이지 보존·별도 이미지/말풍선/메모 새 페이지 적용",
+          "passed": true
+        },
+        {
+          "name": "동일 인계의 UI 비활성 및 실제 append 중복 방지",
+          "passed": true
+        }
+      ],
+      "note": "원래 전체 보고서는 SVG 글자 대비 때문에 실패다. 아래 후속 검사는 실제 수정한 구도 컴포넌트만 검증하며 전체 앱 성공으로 대체하지 않는다.",
+      "reportSha256": "a80905778b21d0c2ddc2ed4b8f3ab4581a12ad6d3989ba7a266520a40500ed21"
+    },
+    "blockingSvgCorrection": {
+      "scope": "실제 StoryThreeDBlockingStrip + 제품 CSS/테마의 SVG 글자 4개 집중 검증. 전체 Workbench/SQLite/인계 검증은 이전 보고서와 구분한다.",
+      "passed": true,
+      "layouts": [
+        {
+          "surface": "blocking-svg",
+          "width": 1440,
+          "theme": "light",
+          "overflow": 0,
+          "touchFailures": [],
+          "clipped": [],
+          "overlaps": [],
+          "brokenImages": [],
+          "axeViolations": [],
+          "passed": true,
+          "pixelChecks": [
+            {
+              "selector": "[data-testid=\"story-3d-actor-a\"] > text[y=\"4\"]",
+              "passed": true,
+              "visiblePaintPixels": 115,
+              "minimumContrast": 6.199586791973521,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-a\"] > text[data-role=\"actor-name\"]",
+              "passed": true,
+              "visiblePaintPixels": 508,
+              "minimumContrast": 16.28059459566153,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-b\"] > text[y=\"4\"]",
+              "passed": true,
+              "visiblePaintPixels": 141,
+              "minimumContrast": 6.088217464921109,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-b\"] > text[data-role=\"actor-name\"]",
+              "passed": true,
+              "visiblePaintPixels": 463,
+              "minimumContrast": 16.28059459566153,
+              "unstablePixels": 0
+            }
+          ]
+        },
+        {
+          "surface": "blocking-svg",
+          "width": 1440,
+          "theme": "dark",
+          "overflow": 0,
+          "touchFailures": [],
+          "clipped": [],
+          "overlaps": [],
+          "brokenImages": [],
+          "axeViolations": [],
+          "passed": true,
+          "pixelChecks": [
+            {
+              "selector": "[data-testid=\"story-3d-actor-a\"] > text[y=\"4\"]",
+              "passed": true,
+              "visiblePaintPixels": 115,
+              "minimumContrast": 6.199586791973521,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-a\"] > text[data-role=\"actor-name\"]",
+              "passed": true,
+              "visiblePaintPixels": 508,
+              "minimumContrast": 15.37792537643877,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-b\"] > text[y=\"4\"]",
+              "passed": true,
+              "visiblePaintPixels": 141,
+              "minimumContrast": 6.088217464921109,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-b\"] > text[data-role=\"actor-name\"]",
+              "passed": true,
+              "visiblePaintPixels": 467,
+              "minimumContrast": 15.37792537643877,
+              "unstablePixels": 0
+            }
+          ]
+        },
+        {
+          "surface": "blocking-svg",
+          "width": 1440,
+          "theme": "contrast",
+          "overflow": 0,
+          "touchFailures": [],
+          "clipped": [],
+          "overlaps": [],
+          "brokenImages": [],
+          "axeViolations": [],
+          "passed": true,
+          "pixelChecks": [
+            {
+              "selector": "[data-testid=\"story-3d-actor-a\"] > text[y=\"4\"]",
+              "passed": true,
+              "visiblePaintPixels": 115,
+              "minimumContrast": 6.199586791973521,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-a\"] > text[data-role=\"actor-name\"]",
+              "passed": true,
+              "visiblePaintPixels": 509,
+              "minimumContrast": 18.266012385236092,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-b\"] > text[y=\"4\"]",
+              "passed": true,
+              "visiblePaintPixels": 132,
+              "minimumContrast": 6.088217464921109,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-b\"] > text[data-role=\"actor-name\"]",
+              "passed": true,
+              "visiblePaintPixels": 465,
+              "minimumContrast": 18.266012385236092,
+              "unstablePixels": 0
+            }
+          ]
+        },
+        {
+          "surface": "blocking-svg",
+          "width": 375,
+          "theme": "light",
+          "overflow": 0,
+          "touchFailures": [],
+          "clipped": [],
+          "overlaps": [],
+          "brokenImages": [],
+          "axeViolations": [],
+          "passed": true,
+          "pixelChecks": [
+            {
+              "selector": "[data-testid=\"story-3d-actor-a\"] > text[y=\"4\"]",
+              "passed": true,
+              "visiblePaintPixels": 20,
+              "minimumContrast": 6.199586791973521,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-a\"] > text[data-role=\"actor-name\"]",
+              "passed": true,
+              "visiblePaintPixels": 130,
+              "minimumContrast": 16.28059459566153,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-b\"] > text[y=\"4\"]",
+              "passed": true,
+              "visiblePaintPixels": 25,
+              "minimumContrast": 6.088217464921109,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-b\"] > text[data-role=\"actor-name\"]",
+              "passed": true,
+              "visiblePaintPixels": 116,
+              "minimumContrast": 16.28059459566153,
+              "unstablePixels": 0
+            }
+          ]
+        },
+        {
+          "surface": "blocking-svg",
+          "width": 375,
+          "theme": "dark",
+          "overflow": 0,
+          "touchFailures": [],
+          "clipped": [],
+          "overlaps": [],
+          "brokenImages": [],
+          "axeViolations": [],
+          "passed": true,
+          "pixelChecks": [
+            {
+              "selector": "[data-testid=\"story-3d-actor-a\"] > text[y=\"4\"]",
+              "passed": true,
+              "visiblePaintPixels": 20,
+              "minimumContrast": 6.199586791973521,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-a\"] > text[data-role=\"actor-name\"]",
+              "passed": true,
+              "visiblePaintPixels": 132,
+              "minimumContrast": 15.37792537643877,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-b\"] > text[y=\"4\"]",
+              "passed": true,
+              "visiblePaintPixels": 25,
+              "minimumContrast": 6.088217464921109,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-b\"] > text[data-role=\"actor-name\"]",
+              "passed": true,
+              "visiblePaintPixels": 118,
+              "minimumContrast": 15.37792537643877,
+              "unstablePixels": 0
+            }
+          ]
+        },
+        {
+          "surface": "blocking-svg",
+          "width": 375,
+          "theme": "contrast",
+          "overflow": 0,
+          "touchFailures": [],
+          "clipped": [],
+          "overlaps": [],
+          "brokenImages": [],
+          "axeViolations": [],
+          "passed": true,
+          "pixelChecks": [
+            {
+              "selector": "[data-testid=\"story-3d-actor-a\"] > text[y=\"4\"]",
+              "passed": true,
+              "visiblePaintPixels": 21,
+              "minimumContrast": 6.199586791973521,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-a\"] > text[data-role=\"actor-name\"]",
+              "passed": true,
+              "visiblePaintPixels": 123,
+              "minimumContrast": 18.266012385236092,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-b\"] > text[y=\"4\"]",
+              "passed": true,
+              "visiblePaintPixels": 23,
+              "minimumContrast": 6.088217464921109,
+              "unstablePixels": 0
+            },
+            {
+              "selector": "[data-testid=\"story-3d-actor-b\"] > text[data-role=\"actor-name\"]",
+              "passed": true,
+              "visiblePaintPixels": 118,
+              "minimumContrast": 18.266012385236092,
+              "unstablePixels": 0
+            }
+          ]
+        }
+      ],
+      "reportSha256": "3899f4b1afff2e1bb52b5d37c06362307e0a7fa18acd6ebbbda35f206e3fa8ae"
+    },
+    "earlierMotionVoicePanel": {
       "harness": "scripts/motion-dialogue-browser.mjs",
       "scope": "실제 제품 음성 패널과 hook/CSS의 조건별 독립 프로세스 검증. 전체 Page/route/영상 출력 검증과 구분한다.",
       "passed": true,
@@ -626,317 +1394,631 @@
       ],
       "reportSha256": "5caa52ca7fc0b48b5ec4d7e68fda87320210b798aafb0ea89de92243286d3d3e"
     },
-    "workbenchIntegration": {
-      "harness": "scripts/story-workbench-browser.mjs",
-      "scope": "실제 PlotrStoryAtelierWorkbench 간편 모드 + 제품 CSS + 실제 SQLite/OPFS 원본 저장 + StoryNativeEditorHandoff. 전체 Studio/2D Host 라우트·전문가 탭·열지 않은 서랍 실행은 아님.",
-      "originalOverallPassed": false,
-      "checks": [
+    "generatedVideoAudio": {
+      "scope": "실제 GeneratedClipEditor, 제품 CSS, 로컬 파일 해독·Opus 인코딩·공유 muxer. 전체 Studio route 검증 아님.",
+      "fixture": "외부 API 없이 직접 만든 RGB 영상, 서로 다른 시작/중간/끝 주파수의 실제 stereo WAV와 MP3.",
+      "paidProviderCalls": 0,
+      "media": [
         {
-          "name": "실제 프로젝트 생성 href 및 SQLite/OPFS 원본 저장",
-          "passed": true
-        },
-        {
-          "name": "원고 입력 UI 수정의 실제 SQLite 저장",
-          "passed": true
-        },
-        {
-          "name": "페이지 재로딩 후 SQLite 원고·원본 재복원",
-          "passed": true
-        },
-        {
-          "name": "복원된 원고가 실제 textarea에 표시됨",
-          "passed": true
-        },
-        {
-          "name": "SQLite PNG의 실제 해독·미리보기 캔버스 픽셀",
-          "passed": true
-        },
-        {
-          "name": "숨김 파일 입력과 실제 파일 붙이기 버튼 연결",
-          "passed": true
-        },
-        {
-          "name": "실제 SQLite 원본 인계 토큰과 생성된 대상 href",
-          "passed": true
-        },
-        {
-          "name": "읽기 전용 read/apply 어댑터는 적용 버튼 비활성",
-          "passed": true
-        },
-        {
-          "name": "기존 페이지 보존·별도 이미지/말풍선/메모 새 페이지 적용",
-          "passed": true
-        },
-        {
-          "name": "동일 인계의 UI 비활성 및 실제 append 중복 방지",
+          "name": "audio-captions.webm",
+          "metadata": {
+            "programs": [],
+            "stream_groups": [],
+            "streams": [
+              {
+                "codec_name": "vp9",
+                "codec_type": "video",
+                "width": 832,
+                "height": 480,
+                "start_time": "0.000000"
+              },
+              {
+                "codec_name": "opus",
+                "codec_type": "audio",
+                "sample_rate": "48000",
+                "channels": 2,
+                "start_time": "-0.006500"
+              }
+            ],
+            "format": {
+              "duration": "3.000000"
+            }
+          },
+          "timing": true,
+          "colors": [
+            {
+              "sec": 0.25,
+              "rgb": [
+                254,
+                0,
+                0
+              ],
+              "passed": true
+            },
+            {
+              "sec": 1.5,
+              "rgb": [
+                1,
+                128,
+                1
+              ],
+              "passed": true
+            },
+            {
+              "sec": 2.8,
+              "rgb": [
+                0,
+                0,
+                253
+              ],
+              "passed": true
+            }
+          ],
+          "captionFrames": [
+            {
+              "sec": 0.25,
+              "rgb": [
+                254,
+                0,
+                0
+              ],
+              "passed": true
+            },
+            {
+              "sec": 1.5,
+              "rgb": [
+                0,
+                0,
+                0
+              ],
+              "passed": true
+            },
+            {
+              "sec": 2.8,
+              "rgb": [
+                0,
+                0,
+                253
+              ],
+              "passed": true
+            }
+          ],
+          "pcm": {
+            "sampleFrames": 144000,
+            "durationSec": 3,
+            "firstSignal": [
+              4.1666666666666665e-05,
+              4.1666666666666665e-05
+            ],
+            "lastSignal": [
+              2.999979166666667,
+              2.999979166666667
+            ],
+            "bands": [
+              {
+                "start": 0.05,
+                "end": 0.3,
+                "channels": [
+                  {
+                    "hz": 440,
+                    "rms": 0.1554989558058141,
+                    "toneAmplitude": 0.21990735778329623,
+                    "passed": true
+                  },
+                  {
+                    "hz": 660,
+                    "rms": 0.15561893579204664,
+                    "toneAmplitude": 0.22006303667117738,
+                    "passed": true
+                  }
+                ]
+              },
+              {
+                "start": 1.3,
+                "end": 1.5,
+                "channels": [
+                  {
+                    "hz": 880,
+                    "rms": 0.15570640865587584,
+                    "toneAmplitude": 0.2201966779939056,
+                    "passed": true
+                  },
+                  {
+                    "hz": 990,
+                    "rms": 0.155228545994177,
+                    "toneAmplitude": 0.219506545864991,
+                    "passed": true
+                  }
+                ]
+              },
+              {
+                "start": 2.85,
+                "end": 2.99,
+                "channels": [
+                  {
+                    "hz": 1320,
+                    "rms": 0.15493990446412917,
+                    "toneAmplitude": 0.21911956540348193,
+                    "passed": true
+                  },
+                  {
+                    "hz": 1760,
+                    "rms": 0.15509988503225453,
+                    "toneAmplitude": 0.2193482147192937,
+                    "passed": true
+                  }
+                ]
+              }
+            ],
+            "passed": true
+          },
           "passed": true
         }
       ],
-      "note": "원래 전체 보고서는 SVG 글자 대비 때문에 실패다. 아래 후속 검사는 실제 수정한 구도 컴포넌트만 검증하며 전체 앱 성공으로 대체하지 않는다.",
-      "reportSha256": "a80905778b21d0c2ddc2ed4b8f3ab4581a12ad6d3989ba7a266520a40500ed21"
-    },
-    "blockingSvgCorrection": {
-      "scope": "실제 StoryThreeDBlockingStrip + 제품 CSS/테마의 SVG 글자 4개 집중 검증. 전체 Workbench/SQLite/인계 검증은 이전 보고서와 구분한다.",
+      "capabilities": {
+        "canPlayPcmMp4": "",
+        "canPlayAacMp4": "probably",
+        "opus": {
+          "config": {
+            "bitrate": 128000,
+            "bitrateMode": "variable",
+            "codec": "opus",
+            "numberOfChannels": 2,
+            "sampleRate": 48000
+          },
+          "supported": true
+        },
+        "aac": {
+          "config": {
+            "bitrate": 128000,
+            "bitrateMode": "variable",
+            "codec": "mp4a.40.2",
+            "numberOfChannels": 2,
+            "sampleRate": 48000
+          },
+          "supported": false
+        },
+        "avc": [
+          {
+            "config": {
+              "alpha": "discard",
+              "avc": {
+                "format": "avc"
+              },
+              "bitrate": 6000000,
+              "bitrateMode": "variable",
+              "codec": "avc1.640033",
+              "contentHint": "",
+              "framerate": 24,
+              "hardwareAcceleration": "no-preference",
+              "height": 480,
+              "latencyMode": "quality",
+              "width": 832
+            },
+            "supported": true
+          },
+          {
+            "config": {
+              "alpha": "discard",
+              "avc": {
+                "format": "avc"
+              },
+              "bitrate": 6000000,
+              "bitrateMode": "variable",
+              "codec": "avc1.640028",
+              "contentHint": "",
+              "framerate": 24,
+              "hardwareAcceleration": "no-preference",
+              "height": 480,
+              "latencyMode": "quality",
+              "width": 832
+            },
+            "supported": true
+          },
+          {
+            "config": {
+              "alpha": "discard",
+              "avc": {
+                "format": "avc"
+              },
+              "bitrate": 6000000,
+              "bitrateMode": "variable",
+              "codec": "avc1.4d0028",
+              "contentHint": "",
+              "framerate": 24,
+              "hardwareAcceleration": "no-preference",
+              "height": 480,
+              "latencyMode": "quality",
+              "width": 832
+            },
+            "supported": true
+          },
+          {
+            "config": {
+              "alpha": "discard",
+              "avc": {
+                "format": "avc"
+              },
+              "bitrate": 6000000,
+              "bitrateMode": "variable",
+              "codec": "avc1.42001f",
+              "contentHint": "",
+              "framerate": 24,
+              "hardwareAcceleration": "no-preference",
+              "height": 480,
+              "latencyMode": "quality",
+              "width": 832
+            },
+            "supported": true
+          }
+        ]
+      },
+      "originalVideoPreserved": true,
+      "originalWavePreserved": true,
+      "originalMp3Preserved": true,
+      "mixPcm": {
+        "sampleFrames": 144000,
+        "durationSec": 3,
+        "firstSignal": [
+          4.1666666666666665e-05,
+          4.1666666666666665e-05
+        ],
+        "lastSignal": [
+          2.999979166666667,
+          2.999979166666667
+        ],
+        "bands": [
+          {
+            "start": 0.05,
+            "end": 0.3,
+            "channels": [
+              {
+                "hz": 440,
+                "rms": 0.15550393490480344,
+                "toneAmplitude": 0.21991577068320797,
+                "passed": true
+              },
+              {
+                "hz": 660,
+                "rms": 0.15544383982610224,
+                "toneAmplitude": 0.21983077363823114,
+                "passed": true
+              }
+            ]
+          },
+          {
+            "start": 1.3,
+            "end": 1.5,
+            "channels": [
+              {
+                "hz": 880,
+                "rms": 0.1553557805808662,
+                "toneAmplitude": 0.21970621364126894,
+                "passed": true
+              },
+              {
+                "hz": 990,
+                "rms": 0.1553040296404842,
+                "toneAmplitude": 0.21963300382841566,
+                "passed": true
+              }
+            ]
+          },
+          {
+            "start": 2.85,
+            "end": 2.99,
+            "channels": [
+              {
+                "hz": 1320,
+                "rms": 0.1551170207191725,
+                "toneAmplitude": 0.2193811951932243,
+                "passed": true
+              },
+              {
+                "hz": 1760,
+                "rms": 0.15476849226255643,
+                "toneAmplitude": 0.2189024879637731,
+                "passed": true
+              }
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "browserDecodedAudio": {
+        "channels": 2,
+        "sampleRate": 48000,
+        "frames": 144000,
+        "duration": 3,
+        "samples": [
+          {
+            "channel": 0,
+            "first": 4.1666666666666665e-05,
+            "last": 2.999979166666667,
+            "tailRms": 0.15544455001049184
+          },
+          {
+            "channel": 1,
+            "first": 4.1666666666666665e-05,
+            "last": 2.999979166666667,
+            "tailRms": 0.15523667493711804
+          }
+        ],
+        "passed": true
+      },
+      "fractionalAudio": {
+        "requestedEditSec": 2.9,
+        "frameRoundedSec": 2.916667,
+        "expectedFrames": 140001,
+        "actualFrames": 140001,
+        "tailRms": [
+          0.15544306153177734,
+          0.15465592602040623
+        ],
+        "browser": {
+          "sampleFrames": 140001,
+          "durationSec": 2.9166875,
+          "channels": 2,
+          "sampleRate": 48000
+        },
+        "passed": true
+      },
+      "audioUnsupportedExplicit": true,
+      "mp4WithAudio": {
+        "supported": false,
+        "explicit": true,
+        "reason": "이 브라우저는 MP4의 PCM(sowt) 오디오 재생을 지원한다고 응답하지 않았어요. 오디오 WebM 또는 무음 MP4를 직접 선택해 주세요. 원본은 그대로 있어요.",
+        "originalsPreserved": true,
+        "passed": true
+      },
+      "mp4Silent": {
+        "name": "silent.mp4",
+        "metadata": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "codec_type": "video",
+              "width": 832,
+              "height": 480,
+              "start_time": "0.000000"
+            }
+          ],
+          "format": {
+            "duration": "3.000000"
+          }
+        },
+        "timing": true,
+        "colors": [
+          {
+            "sec": 0.25,
+            "rgb": [
+              254,
+              0,
+              0
+            ],
+            "passed": true
+          },
+          {
+            "sec": 1.5,
+            "rgb": [
+              1,
+              128,
+              1
+            ],
+            "passed": true
+          },
+          {
+            "sec": 2.8,
+            "rgb": [
+              2,
+              0,
+              255
+            ],
+            "passed": true
+          }
+        ],
+        "captionFrames": [
+          {
+            "sec": 0.25,
+            "rgb": [
+              254,
+              0,
+              0
+            ],
+            "passed": true
+          },
+          {
+            "sec": 1.5,
+            "rgb": [
+              0,
+              3,
+              2
+            ],
+            "passed": true
+          },
+          {
+            "sec": 2.8,
+            "rgb": [
+              0,
+              1,
+              253
+            ],
+            "passed": true
+          }
+        ],
+        "pcm": null,
+        "passed": true,
+        "supported": true
+      },
+      "cancelWithoutLateDownload": true,
       "passed": true,
+      "harness": "scripts/generated-video-audio-browser.mjs",
+      "mediaReportSha256": "1c79a0d1dfd0c77a1879e5471afacade828f522b0318891503c3ecbc180d98fe",
+      "priorRendererFailureSha256": "e08677e3a5c086f723dff8601c224df15314042e49c931264e98df521739b8c4",
       "layouts": [
         {
-          "surface": "blocking-svg",
-          "width": 1440,
-          "theme": "light",
-          "overflow": 0,
-          "touchFailures": [],
-          "clipped": [],
-          "overlaps": [],
-          "brokenImages": [],
-          "axeViolations": [],
+          "case": "375-light",
           "passed": true,
-          "pixelChecks": [
-            {
-              "selector": "[data-testid=\"story-3d-actor-a\"] > text[y=\"4\"]",
-              "passed": true,
-              "visiblePaintPixels": 115,
-              "minimumContrast": 6.199586791973521,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-a\"] > text[data-role=\"actor-name\"]",
-              "passed": true,
-              "visiblePaintPixels": 508,
-              "minimumContrast": 16.28059459566153,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-b\"] > text[y=\"4\"]",
-              "passed": true,
-              "visiblePaintPixels": 141,
-              "minimumContrast": 6.088217464921109,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-b\"] > text[data-role=\"actor-name\"]",
-              "passed": true,
-              "visiblePaintPixels": 463,
-              "minimumContrast": 16.28059459566153,
-              "unstablePixels": 0
-            }
-          ]
+          "layout": {
+            "width": 375,
+            "theme": "light",
+            "overflow": 0,
+            "touchFailures": [],
+            "clipped": [],
+            "overlaps": [],
+            "brokenImages": [],
+            "brokenVideos": [],
+            "wordBreakFailures": [],
+            "controls": 41,
+            "axeViolations": [],
+            "unresolved": [],
+            "pixelChecks": [],
+            "passed": true
+          },
+          "reportSha256": "3f01eb6b73a84a4cc19ea950c041284a8c465c11d916ef7cfff594f22f44a8d0",
+          "errors": [],
+          "consoleErrors": [],
+          "httpFailures": [],
+          "failedRequests": []
         },
         {
-          "surface": "blocking-svg",
-          "width": 1440,
-          "theme": "dark",
-          "overflow": 0,
-          "touchFailures": [],
-          "clipped": [],
-          "overlaps": [],
-          "brokenImages": [],
-          "axeViolations": [],
+          "case": "375-dark",
           "passed": true,
-          "pixelChecks": [
-            {
-              "selector": "[data-testid=\"story-3d-actor-a\"] > text[y=\"4\"]",
-              "passed": true,
-              "visiblePaintPixels": 115,
-              "minimumContrast": 6.199586791973521,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-a\"] > text[data-role=\"actor-name\"]",
-              "passed": true,
-              "visiblePaintPixels": 508,
-              "minimumContrast": 15.37792537643877,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-b\"] > text[y=\"4\"]",
-              "passed": true,
-              "visiblePaintPixels": 141,
-              "minimumContrast": 6.088217464921109,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-b\"] > text[data-role=\"actor-name\"]",
-              "passed": true,
-              "visiblePaintPixels": 467,
-              "minimumContrast": 15.37792537643877,
-              "unstablePixels": 0
-            }
-          ]
+          "layout": {
+            "width": 375,
+            "theme": "dark",
+            "overflow": 0,
+            "touchFailures": [],
+            "clipped": [],
+            "overlaps": [],
+            "brokenImages": [],
+            "brokenVideos": [],
+            "wordBreakFailures": [],
+            "controls": 41,
+            "axeViolations": [],
+            "unresolved": [],
+            "pixelChecks": [],
+            "passed": true
+          },
+          "reportSha256": "63b838d2e32ca252ed42df5eb2baa6fb844614de6a3346d9eb21f4a07f6fed6a",
+          "errors": [],
+          "consoleErrors": [],
+          "httpFailures": [],
+          "failedRequests": []
         },
         {
-          "surface": "blocking-svg",
-          "width": 1440,
-          "theme": "contrast",
-          "overflow": 0,
-          "touchFailures": [],
-          "clipped": [],
-          "overlaps": [],
-          "brokenImages": [],
-          "axeViolations": [],
+          "case": "375-contrast",
           "passed": true,
-          "pixelChecks": [
-            {
-              "selector": "[data-testid=\"story-3d-actor-a\"] > text[y=\"4\"]",
-              "passed": true,
-              "visiblePaintPixels": 115,
-              "minimumContrast": 6.199586791973521,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-a\"] > text[data-role=\"actor-name\"]",
-              "passed": true,
-              "visiblePaintPixels": 509,
-              "minimumContrast": 18.266012385236092,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-b\"] > text[y=\"4\"]",
-              "passed": true,
-              "visiblePaintPixels": 132,
-              "minimumContrast": 6.088217464921109,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-b\"] > text[data-role=\"actor-name\"]",
-              "passed": true,
-              "visiblePaintPixels": 465,
-              "minimumContrast": 18.266012385236092,
-              "unstablePixels": 0
-            }
-          ]
+          "layout": {
+            "width": 375,
+            "theme": "contrast",
+            "overflow": 0,
+            "touchFailures": [],
+            "clipped": [],
+            "overlaps": [],
+            "brokenImages": [],
+            "brokenVideos": [],
+            "wordBreakFailures": [],
+            "controls": 41,
+            "axeViolations": [],
+            "unresolved": [],
+            "pixelChecks": [],
+            "passed": true
+          },
+          "reportSha256": "3bbe3ac061dc23b12332fadd5a8a36c8d56ecfaeba619deda78debb7f4f6b896",
+          "errors": [],
+          "consoleErrors": [],
+          "httpFailures": [],
+          "failedRequests": []
         },
         {
-          "surface": "blocking-svg",
-          "width": 375,
-          "theme": "light",
-          "overflow": 0,
-          "touchFailures": [],
-          "clipped": [],
-          "overlaps": [],
-          "brokenImages": [],
-          "axeViolations": [],
+          "case": "1440-light",
           "passed": true,
-          "pixelChecks": [
-            {
-              "selector": "[data-testid=\"story-3d-actor-a\"] > text[y=\"4\"]",
-              "passed": true,
-              "visiblePaintPixels": 20,
-              "minimumContrast": 6.199586791973521,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-a\"] > text[data-role=\"actor-name\"]",
-              "passed": true,
-              "visiblePaintPixels": 130,
-              "minimumContrast": 16.28059459566153,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-b\"] > text[y=\"4\"]",
-              "passed": true,
-              "visiblePaintPixels": 25,
-              "minimumContrast": 6.088217464921109,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-b\"] > text[data-role=\"actor-name\"]",
-              "passed": true,
-              "visiblePaintPixels": 116,
-              "minimumContrast": 16.28059459566153,
-              "unstablePixels": 0
-            }
-          ]
+          "layout": {
+            "width": 1440,
+            "theme": "light",
+            "overflow": 0,
+            "touchFailures": [],
+            "clipped": [],
+            "overlaps": [],
+            "brokenImages": [],
+            "brokenVideos": [],
+            "wordBreakFailures": [],
+            "controls": 41,
+            "axeViolations": [],
+            "unresolved": [],
+            "pixelChecks": [],
+            "passed": true
+          },
+          "reportSha256": "ccc4dd1313b24d15685913a7272510fb83cf3a4418da392cf6cd0cef49f058eb",
+          "errors": [],
+          "consoleErrors": [],
+          "httpFailures": [],
+          "failedRequests": []
         },
         {
-          "surface": "blocking-svg",
-          "width": 375,
-          "theme": "dark",
-          "overflow": 0,
-          "touchFailures": [],
-          "clipped": [],
-          "overlaps": [],
-          "brokenImages": [],
-          "axeViolations": [],
+          "case": "1440-dark",
           "passed": true,
-          "pixelChecks": [
-            {
-              "selector": "[data-testid=\"story-3d-actor-a\"] > text[y=\"4\"]",
-              "passed": true,
-              "visiblePaintPixels": 20,
-              "minimumContrast": 6.199586791973521,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-a\"] > text[data-role=\"actor-name\"]",
-              "passed": true,
-              "visiblePaintPixels": 132,
-              "minimumContrast": 15.37792537643877,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-b\"] > text[y=\"4\"]",
-              "passed": true,
-              "visiblePaintPixels": 25,
-              "minimumContrast": 6.088217464921109,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-b\"] > text[data-role=\"actor-name\"]",
-              "passed": true,
-              "visiblePaintPixels": 118,
-              "minimumContrast": 15.37792537643877,
-              "unstablePixels": 0
-            }
-          ]
+          "layout": {
+            "width": 1440,
+            "theme": "dark",
+            "overflow": 0,
+            "touchFailures": [],
+            "clipped": [],
+            "overlaps": [],
+            "brokenImages": [],
+            "brokenVideos": [],
+            "wordBreakFailures": [],
+            "controls": 41,
+            "axeViolations": [],
+            "unresolved": [],
+            "pixelChecks": [],
+            "passed": true
+          },
+          "reportSha256": "9e99a40a7d19d29a43e54c26cf449aae3e983d6ef8d9a3d474a1aee06fec0d7a",
+          "errors": [],
+          "consoleErrors": [],
+          "httpFailures": [],
+          "failedRequests": []
         },
         {
-          "surface": "blocking-svg",
-          "width": 375,
-          "theme": "contrast",
-          "overflow": 0,
-          "touchFailures": [],
-          "clipped": [],
-          "overlaps": [],
-          "brokenImages": [],
-          "axeViolations": [],
+          "case": "1440-contrast",
           "passed": true,
-          "pixelChecks": [
-            {
-              "selector": "[data-testid=\"story-3d-actor-a\"] > text[y=\"4\"]",
-              "passed": true,
-              "visiblePaintPixels": 21,
-              "minimumContrast": 6.199586791973521,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-a\"] > text[data-role=\"actor-name\"]",
-              "passed": true,
-              "visiblePaintPixels": 123,
-              "minimumContrast": 18.266012385236092,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-b\"] > text[y=\"4\"]",
-              "passed": true,
-              "visiblePaintPixels": 23,
-              "minimumContrast": 6.088217464921109,
-              "unstablePixels": 0
-            },
-            {
-              "selector": "[data-testid=\"story-3d-actor-b\"] > text[data-role=\"actor-name\"]",
-              "passed": true,
-              "visiblePaintPixels": 118,
-              "minimumContrast": 18.266012385236092,
-              "unstablePixels": 0
-            }
-          ]
+          "layout": {
+            "width": 1440,
+            "theme": "contrast",
+            "overflow": 0,
+            "touchFailures": [],
+            "clipped": [],
+            "overlaps": [],
+            "brokenImages": [],
+            "brokenVideos": [],
+            "wordBreakFailures": [],
+            "controls": 41,
+            "axeViolations": [],
+            "unresolved": [],
+            "pixelChecks": [],
+            "passed": true
+          },
+          "reportSha256": "96e6a88839b4f4c187e8213dc6a4d07829a7aae41f027cad88fb2c18716aac70",
+          "errors": [],
+          "consoleErrors": [],
+          "httpFailures": [],
+          "failedRequests": []
         }
       ],
-      "reportSha256": "3899f4b1afff2e1bb52b5d37c06362307e0a7fa18acd6ebbbda35f206e3fa8ae"
+      "requestAccounting": {
+        "activeFailures": 0,
+        "releasedBlobRequestCount": 1,
+        "completedMediaRangeRequestCount": 1,
+        "note": "원시 ERR_ABORTED 이벤트를 폐기하지 않고 실제 revoke·DOM 비참조 또는 HAVE_ENOUGH_DATA·일치한 완료 미디어를 확인해 별도 기록했다."
+      }
     }
   },
   "uncompletedGates": [
-    "최신 main의 동시 변경과 음성 API·모션 메타데이터 통합 재검사",
+    "정식 harness:verify: 전체 기준 문서·참조 매체 체크아웃이 필요해 documentation 단계에서 미통과",
     "전체 웹·API 타입 검사: 환경 메모리 제한으로 중단",
     "전체 타입 게이트를 포함하는 정식 production build",
     "최종 head 필수 원격 CI",
@@ -1116,7 +2198,7 @@
     "observedAtUtc": "2026-12-09T04:21:27Z",
     "mergedByThisWork": false
   },
-  "followupIntegrationBase": "dcb5377c8f88b5543f7eb0a05023eed7c4a831d0",
+  "followupIntegrationBase": "edd944f67059f3dc80bd0cb37c97e5bcff327734",
   "durableImageAuthorityRegression": {
     "files": 3,
     "testsPassed": 21,
@@ -1127,5 +2209,339 @@
       "동일 입력의 최신 메타데이터 보존",
       "재렌더 전 프로젝트 전환의 늦은 결과 차단"
     ]
+  },
+  "followupPr": "https://github.com/blue45f/toonstudio/pull/3409",
+  "earlierWebRegression": {
+    "fileCount": 32,
+    "tests": 261,
+    "passed": 261,
+    "failed": 0,
+    "success": true,
+    "files": [
+      "apps/web/src/domains/creator/ai/StudioAiLoraTrainingPanel.test.tsx",
+      "apps/web/src/domains/creator/ai/StudioAiSuperSuiteModal.test.tsx",
+      "apps/web/src/domains/creator/ai/personal-inference-client.test.ts",
+      "apps/web/src/domains/creator/ai/personal-story-inference-client.test.ts",
+      "apps/web/src/domains/creator/ai/studio-lora-fal.test.ts",
+      "apps/web/src/domains/creator/ai/studio-lora-job-manager.test.ts",
+      "apps/web/src/domains/creator/ai/studio-lora-training.test.ts",
+      "apps/web/src/domains/creator/animation/lip-sync-export.test.ts",
+      "apps/web/src/domains/creator/animation/lip-sync-model.test.ts",
+      "apps/web/src/domains/creator/animation/use-lip-sync-editor.test.tsx",
+      "apps/web/src/domains/creator/motion-webtoon/custom-voice-workflow.test.tsx",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-audio.test.ts",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.test.ts",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-recovery.test.ts",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-workflow.test.tsx",
+      "apps/web/src/domains/creator/motion-webtoon/motion-episode-storage.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/StoryLipSyncControls.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/StoryProjectAssetImport.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/plotr-engines.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/plotr-visual-consistency.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/story-atelier-cleanroom-extensions.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/story-document-storage.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-durable-image-manager.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-image-export.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-image-generation.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-image-provider.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-native-editor-handoff.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-script-production.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-source-archive.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/use-story-image-generation.test.tsx",
+      "apps/web/src/domains/creator/studio-router/routes/StudioEditorRoute.local-source.test.tsx"
+    ],
+    "reportSha256": "5118238b6ae6c4078d508ad907b3941ef0cde74ce746a1cedfadf04a223d0c49"
+  },
+  "webRegression": {
+    "fileCount": 35,
+    "tests": 275,
+    "passed": 275,
+    "failed": 0,
+    "skipped": 0,
+    "success": true,
+    "files": [
+      "apps/web/src/domains/creator/ai/StudioAiLoraTrainingPanel.test.tsx",
+      "apps/web/src/domains/creator/ai/StudioAiSuperSuiteModal.test.tsx",
+      "apps/web/src/domains/creator/ai/personal-inference-client.test.ts",
+      "apps/web/src/domains/creator/ai/personal-story-inference-client.test.ts",
+      "apps/web/src/domains/creator/ai/studio-lora-fal.test.ts",
+      "apps/web/src/domains/creator/ai/studio-lora-job-manager.test.ts",
+      "apps/web/src/domains/creator/ai/studio-lora-training.test.ts",
+      "apps/web/src/domains/creator/animation/lip-sync-export.test.ts",
+      "apps/web/src/domains/creator/animation/lip-sync-model.test.ts",
+      "apps/web/src/domains/creator/animation/use-lip-sync-editor.test.tsx",
+      "apps/web/src/domains/creator/motion-webtoon/custom-voice-workflow.test.tsx",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-audio.test.ts",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.test.ts",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-recovery.test.ts",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-workflow.test.tsx",
+      "apps/web/src/domains/creator/motion-webtoon/motion-episode-storage.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/StoryLipSyncControls.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/StoryProjectAssetImport.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/plotr-engines.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/plotr-visual-consistency.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/story-atelier-cleanroom-extensions.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/story-document-storage.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-durable-image-manager.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-image-export.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-image-generation.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-image-provider.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-native-editor-handoff.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-script-production.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-source-archive.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/use-story-image-generation.test.tsx",
+      "apps/web/src/domains/creator/studio-router/routes/StudioEditorRoute.local-source.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/StoryDurableImageControls.test.tsx",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-promo-contract.test.ts",
+      "apps/web/src/domains/creator/motion-webtoon/season-rights-aspect-retake-audio.test.tsx"
+    ],
+    "reportSha256": "7fa4767a47aee216dd7c7c6190e05ad1471b904bcdb141d54846c1e5cbdcf31a",
+    "integrationBase": "edd944f67059f3dc80bd0cb37c97e5bcff327734",
+    "note": "baselineProvenance 보정 뒤 실행. 이후 시즌 메타데이터 공유 schema 보정은 아래 metadataRegression 4개 파일로 재검증했다. 겹치는 시험 수를 더하지 않는다."
+  },
+  "mainIntegrationRepairs": [
+    "새 공용 음성 cache/ready-needs_timing/식별자 계약을 실제 함수 경계에서 검증",
+    "시간 조정 재시도는 기존 계정·회차 음성 원본 재사용, 다른 계정·회차는 분리",
+    "provenance/balloonSafeZone을 검증하며 false 권리 확인 값과 seed0를 저장 왕복에서 보존",
+    "손상된 신규 메타데이터 저장 거절과 이전 원고 보존",
+    "edd944f의 새 baselineProvenance를 기기 저장 schema에 명시해 권리 감사 결과를 보존",
+    "시즌 JSON의 별도 metadata sanitizer를 공유 schema로 교체해 정상 seed·이름·hash·안전영역 보존 및 손상 입력 전체 거절",
+    "공용 캐시의 실제 응답 provider 타입에 등록 음성 ElevenLabs가 포함되도록 VoiceSynthesizeResponse 계약 사용"
+  ],
+  "initialFollowupIntegrationBase": "dcb5377c8f88b5543f7eb0a05023eed7c4a831d0",
+  "previousMainIntegrationWebRegression": {
+    "fileCount": 34,
+    "tests": 269,
+    "passed": 269,
+    "failed": 0,
+    "success": true,
+    "files": [
+      "apps/web/src/domains/creator/ai/StudioAiLoraTrainingPanel.test.tsx",
+      "apps/web/src/domains/creator/ai/StudioAiSuperSuiteModal.test.tsx",
+      "apps/web/src/domains/creator/ai/personal-inference-client.test.ts",
+      "apps/web/src/domains/creator/ai/personal-story-inference-client.test.ts",
+      "apps/web/src/domains/creator/ai/studio-lora-fal.test.ts",
+      "apps/web/src/domains/creator/ai/studio-lora-job-manager.test.ts",
+      "apps/web/src/domains/creator/ai/studio-lora-training.test.ts",
+      "apps/web/src/domains/creator/animation/lip-sync-export.test.ts",
+      "apps/web/src/domains/creator/animation/lip-sync-model.test.ts",
+      "apps/web/src/domains/creator/animation/use-lip-sync-editor.test.tsx",
+      "apps/web/src/domains/creator/motion-webtoon/custom-voice-workflow.test.tsx",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-audio.test.ts",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.test.ts",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-recovery.test.ts",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-workflow.test.tsx",
+      "apps/web/src/domains/creator/motion-webtoon/motion-episode-storage.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/StoryLipSyncControls.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/StoryProjectAssetImport.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/plotr-engines.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/plotr-visual-consistency.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/story-atelier-cleanroom-extensions.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/story-document-storage.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-durable-image-manager.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-image-export.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-image-generation.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-image-provider.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-native-editor-handoff.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-script-production.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/story-source-archive.test.ts",
+      "apps/web/src/domains/creator/planning/plotr/use-story-image-generation.test.tsx",
+      "apps/web/src/domains/creator/studio-router/routes/StudioEditorRoute.local-source.test.tsx",
+      "apps/web/src/domains/creator/planning/plotr/StoryDurableImageControls.test.tsx",
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-promo-contract.test.ts"
+    ],
+    "reportSha256": "84dfd6b125ac6e7288b317d31a7ccf9a1df90155bea0228f3fe84d4f385586d7",
+    "integrationBase": "dcb5377c8f88b5543f7eb0a05023eed7c4a831d0"
+  },
+  "metadataRegression": {
+    "fileCount": 4,
+    "testsPassed": 23,
+    "exitCode": 0,
+    "files": [
+      "apps/web/src/domains/creator/motion-webtoon/motion-season-metadata.test.ts",
+      "apps/web/src/domains/creator/motion-webtoon/motion-webtoon-series-manager.test.ts",
+      "apps/web/src/domains/creator/motion-webtoon/motion-episode-storage.test.tsx",
+      "apps/web/src/domains/creator/motion-webtoon/season-rights-aspect-retake-audio.test.tsx"
+    ],
+    "logSha256": "11e44d7a794df8f18c3b6ca11ad2fe5625eeea702195e5f485c85e32abc54f0f",
+    "failuresReproducedBeforeFix": [
+      {
+        "scope": "기기 저장의 baselineProvenance 제거",
+        "failedTests": 1,
+        "logSha256": "aa25d388259309e8907250706646771e912dd67c39ec03ba829db6c111cebdd7"
+      },
+      {
+        "scope": "시즌 복원의 정상 metadata 절단 및 손상 metadata 성공 처리",
+        "failedTests": 2,
+        "logSha256": "f298219ee5bc6492b1bea747f347e38963bdc149e42581ef17ac28b9dbe3fddf"
+      }
+    ],
+    "guarantees": [
+      "회차 baselineProvenance와 권리 감사 결과 저장 왕복 보존",
+      "큰 seed·200자 이내 모델명·hash 접두사·공백을 변경하지 않음",
+      "기기 저장·시즌 가져오기의 공통 provenance/safe-zone schema",
+      "손상 metadata는 아카이브 전체 실패; 기존 기기 저장본 보존"
+    ]
+  },
+  "videoAudioRegression": {
+    "fileCount": 10,
+    "testsPassed": 104,
+    "exitCode": 0,
+    "logSha256": "d8611b30e8f38279b06b25ab78efca5b582200c8e9df1e9babc4352d20f0b209",
+    "eslintFiles": 17,
+    "eslintExitCode": 0,
+    "eslintLogSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "note": "아래 영상 출력 및 UI와 동일 제품 소스. 0.1ms 전달 회귀와 브라우저 요청 분류 보정 포함.",
+    "files": [
+      "apps/web/src/domains/creator/generative/generated-video-edit.test.ts",
+      "apps/web/src/domains/creator/generative/generated-video-media.test.ts",
+      "apps/web/src/domains/creator/generative/generated-video-audio.test.ts",
+      "apps/web/src/domains/creator/generative/generated-video-opus.test.ts",
+      "apps/web/src/domains/creator/generative/generated-video-captions.test.ts",
+      "apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx",
+      "apps/web/src/domains/creator/studio-webcodecs-webm.test.ts",
+      "apps/web/src/domains/creator/export/studio-webcodecs-video-export.test.ts",
+      "apps/web/src/domains/creator/export/studio-webcodecs-mp4-export.test.ts",
+      "apps/web/src/domains/creator/studio-cuttoon-editor/studio-webcodecs-mp4.test.ts"
+    ],
+    "eslintFilesList": [
+      "apps/web/src/domains/creator/generative/generated-video-audio.ts",
+      "apps/web/src/domains/creator/generative/generated-video-audio.test.ts",
+      "apps/web/src/domains/creator/generative/generated-video-opus.ts",
+      "apps/web/src/domains/creator/generative/generated-video-opus.test.ts",
+      "apps/web/src/domains/creator/generative/generated-video-captions.ts",
+      "apps/web/src/domains/creator/generative/generated-video-captions.test.ts",
+      "apps/web/src/domains/creator/generative/GeneratedClipAudioEditor.tsx",
+      "apps/web/src/domains/creator/generative/GeneratedClipCaptionEditor.tsx",
+      "apps/web/src/domains/creator/generative/GeneratedVideoOutputPreview.tsx",
+      "apps/web/src/domains/creator/generative/generated-video-export.ts",
+      "apps/web/src/domains/creator/generative/GeneratedClipEditor.tsx",
+      "apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx",
+      "apps/web/src/domains/creator/studio-webcodecs-webm.ts",
+      "apps/web/src/domains/creator/studio-webcodecs-webm.test.ts",
+      "apps/web/src/domains/creator/export/studio-webcodecs-video-export.ts",
+      "apps/web/src/domains/creator/export/studio-webcodecs-video-export.test.ts",
+      "scripts/generated-video-audio-browser.mjs"
+    ]
+  },
+  "remainingMovieImplementation": [
+    "중앙 다중 유료 영상 엔진의 실제 공급자·과금·지속 작업 연결",
+    "클립 편집·원본 자산의 프로젝트 영구 저장 및 재접속 복원",
+    "입력 영상의 원본 오디오 자동 추출",
+    "실시간 타임라인 합성 미리보기·드래그 트림·교차 전환 프리셋",
+    "편집기 내부 CC0 효과음 카탈로그·프리셋 TTS 선택기",
+    "AAC 포함 MP4 출력 구현·실제 지원 브라우저 검증"
+  ],
+  "customPromoContractRegression": {
+    "fileCount": 2,
+    "testsPassed": 31,
+    "exitCode": 0,
+    "files": [
+      "apps/web/src/domains/creator/motion-webtoon/motion-dialogue-promo-contract.test.ts",
+      "apps/web/src/domains/creator/promo/promo-cloud-voice.test.ts"
+    ],
+    "logSha256": "7577bb89f7f12ea303d7997349590dc6e12527073b33de9316118fa208d11e08",
+    "note": "실제 Promo 함수·캐시·출처 파서·WAV 경로. 공급자와 WebAudio 장치 fixture. 새 응답 provider 타입은 VoiceSynthesizeResponse의 정확한 union을 사용하며 실행 요청 공급자 목록을 넓히지 않았다."
+  },
+  "finalFocusedTypechecks": [
+    {
+      "name": "video",
+      "configuration": "generated-video-focused-types.json",
+      "roots": 18,
+      "exitCode": 0,
+      "seconds": 31.52,
+      "log": "story-followup-final-types-video-restored.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "story",
+      "configuration": "story-final-focused-types.json",
+      "roots": 54,
+      "exitCode": 0,
+      "seconds": 33.86,
+      "log": "story-followup-final-types-story-restored.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "motion",
+      "configuration": "motion-voice-focused-web.json",
+      "roots": 20,
+      "exitCode": 0,
+      "seconds": 31.55,
+      "log": "story-followup-final-types-motion-restored.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "focusedTypecheckInitialMainAttempts": {
+    "results": [
+      {
+        "name": "video",
+        "configuration": "generated-video-focused-types.json",
+        "roots": 18,
+        "exitCode": 2,
+        "seconds": 29.24,
+        "log": "story-followup-final-types-video.log",
+        "logSha256": "9d793607c14c227cb097e13fb3eb108d4356d39b52affa011c467bfc9931a4f8"
+      },
+      {
+        "name": "story",
+        "configuration": "story-final-focused-types.json",
+        "roots": 54,
+        "exitCode": 2,
+        "seconds": 34.85,
+        "log": "story-followup-final-types-story.log",
+        "logSha256": "6b97cc57815dc69bd0a1813be1030527790bb84b718a25d46f34825440f110d1"
+      },
+      {
+        "name": "motion",
+        "configuration": "motion-voice-focused-web.json",
+        "roots": 20,
+        "exitCode": 2,
+        "seconds": 29.38,
+        "log": "story-followup-final-types-motion.log",
+        "logSha256": "bc5faf6698e72a3cf7822cbc0fbed2687da810c3f38352639d6d2d12440b1b36"
+      }
+    ],
+    "resolution": "main merge가 sparse checkout 원본 manifest/Vello 선언을 제거해 HEAD 원문을 그대로 복원했다. 공용 음성 캐시의 ElevenLabs 응답 provider 타입 불일치 한 건도 정확한 응답 union으로 보정했다. 같은 strict 설정으로 18·54·20개 진입점 모두 재검사 exit0. gate/설정/lock 변경 없음."
+  },
+  "requiredHarness": {
+    "command": "pnpm harness:verify",
+    "passed": false,
+    "attempts": [
+      {
+        "command": "pnpm harness:verify",
+        "base": "edd944f67059f3dc80bd0cb37c97e5bcff327734",
+        "exitCode": 1,
+        "seconds": 18.2,
+        "log": "story-followup-final-harness.log",
+        "logSha256": "4e248cdb0a10ea0de982bad09f6216a028cc026806f1ad240a2e7305fa10f041"
+      },
+      {
+        "command": "pnpm harness:verify",
+        "base": "edd944f67059f3dc80bd0cb37c97e5bcff327734",
+        "exitCode": 1,
+        "seconds": 11.66,
+        "log": "story-followup-final-harness-restored.log",
+        "logSha256": "c6e46e26766f1be015927e0da7772a18be37985c221ba3be8f3b1dc2c1432ae0"
+      }
+    ],
+    "passedStages": [
+      "하네스 필수 파일·설정 무결성",
+      "전체 저장소 네이밍 검사",
+      "agent-harness 테스트 11개",
+      "pnpm lockfile 21개 importer 정합성",
+      "변경 소스 41개 lint",
+      "변경 텍스트 44개 secretlint",
+      "아키텍처의 문서·워크스페이스·스크립트 정합성"
+    ],
+    "blockingStage": "validate:documentation",
+    "initialMissingBaselineFilesRestored": 12,
+    "additionalTrackedBaselineFilesRestoredWithExactGitBlobHashes": 115,
+    "latestDocumentationIssueCount": 159,
+    "latestDocumentationLogSha256": "91d894a4ae810734b57380186f76efb0e60c3e63d7f819cb77a0cd723ee21330",
+    "limitation": "부분 체크아웃의 기존 문서·참조 매체 누락. 후속 참조 복원 중 apps/web/public/brand/beta-promo/landscape.mp4의 GitHub 파일 전송이 Transport closed로 중단됨. 기준 파일을 조작하거나 필수 게이트를 우회하지 않았으며, 하네스는 후속 타입·단위시험 단계까지 도달하지 못했다. 별도 focused 검사와 구분한다."
   }
 }

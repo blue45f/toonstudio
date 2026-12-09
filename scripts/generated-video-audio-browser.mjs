@@ -17,7 +17,7 @@ const artifacts = path.resolve(process.env.GENERATED_VIDEO_AUDIO_ARTIFACTS ?? pa
 const port = Number(process.env.GENERATED_VIDEO_AUDIO_PORT ?? 4190);
 const origin = `http://127.0.0.1:${port}`;
 const virtualId = "\0generated-video-audio-browser-fixture";
-const report = { scope: "실제 GeneratedClipEditor, 제품 CSS, 로컬 파일 해독·Opus 인코딩·공유 muxer. 전체 Studio route 검증 아님.", fixture: "외부 API 없이 직접 만든 RGB 영상, 서로 다른 시작/중간/끝 주파수의 실제 stereo WAV와 MP3.", paidProviderCalls: 0, media: [], layouts: [], errors: [], consoleErrors: [], httpFailures: [], failedRequests: [], externalRequests: [], apiRequests: [] };
+const report = { scope: "실제 GeneratedClipEditor, 제품 CSS, 로컬 파일 해독·Opus 인코딩·공유 muxer. 전체 Studio route 검증 아님.", fixture: "외부 API 없이 직접 만든 RGB 영상, 서로 다른 시작/중간/끝 주파수의 실제 stereo WAV와 MP3.", paidProviderCalls: 0, media: [], layouts: [], errors: [], consoleErrors: [], httpFailures: [], failedRequests: [], releasedBlobRequests: [], completedMediaRangeRequests: [], externalRequests: [], apiRequests: [] };
 await fs.mkdir(artifacts, { recursive: true });
 const videoFile = path.join(artifacts, "source.webm");
 const waveFile = path.join(artifacts, "dialogue.wav");
@@ -86,7 +86,8 @@ function inspectMedia(filename, audioExpected) {
 
 process.env.TOONSPECTRUM_VITE_DISABLE_OPTIMIZE_DEPS = "1";
 process.env.TOONSTUDIO_VITE_DISABLE_WATCH = "1";
-let server; let browser; let activePage;
+let server; let browser; let activePage; let closing = false;
+const requestChecks = [];
 try {
   const dependencies = await fs.realpath(path.join(root, "node_modules/.pnpm"));
   server = await createServer({ root: path.join(root, "apps/web"), configFile: path.join(root, "apps/web/vite.config.ts"), cacheDir: path.join(root, "node_modules/.vite-generated-video-audio"), logLevel: "warn", server: { host: "127.0.0.1", port, strictPort: true, watch: null, fs: { allow: [root, dependencies] } }, plugins: [{
@@ -108,11 +109,37 @@ try {
   browser = await chromium.launch({ executablePath: process.env.STORYBOARD_CHROMIUM_PATH ?? "/tmp/chromium", headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"] });
   const width = Number(screenMatch?.[1] ?? 1440); const theme = screenMatch?.[2] ?? "light";
   const context = await browser.newContext({ viewport: { width, height: width === 375 ? 812 : 900 }, deviceScaleFactor: 1, reducedMotion: "reduce", locale: "ko-KR", timezoneId: "Asia/Seoul", acceptDownloads: true });
-  await context.addInitScript((expected) => { if (location.origin === expected) localStorage.setItem("toonstudio-lang", "ko"); }, origin);
+  await context.addInitScript((expected) => {
+    if (location.origin !== expected) return;
+    localStorage.setItem("toonstudio-lang", "ko");
+    // 원래 함수를 그대로 호출하고 수명주기만 기록한다. 미디어 바이트·응답은 대체하지 않는다.
+    window.generatedAudioObjectUrls = {};
+    const create = URL.createObjectURL.bind(URL); const revoke = URL.revokeObjectURL.bind(URL);
+    URL.createObjectURL = (blob) => { const url = create(blob); window.generatedAudioObjectUrls[url] = { type: blob.type, size: blob.size, revoked: false }; return url; };
+    URL.revokeObjectURL = (url) => { const entry = window.generatedAudioObjectUrls[url]; if (entry) entry.revoked = true; revoke(url); };
+  }, origin);
   await context.route("**/*", async (route) => { const url = new URL(route.request().url()); if (url.origin !== origin) { report.externalRequests.push(url.origin + url.pathname); await route.abort("blockedbyclient"); return; } if (url.pathname.startsWith("/api/")) { report.apiRequests.push(url.pathname); await route.abort("blockedbyclient"); return; } await route.continue(); });
   const page = await context.newPage(); activePage = page;
   page.on("pageerror", (error) => report.errors.push(error.message)); page.on("console", (message) => { if (message.type() === "error") report.consoleErrors.push(message.text()); });
-  page.on("response", (response) => { if (response.status() >= 400) report.httpFailures.push({ url: response.url(), status: response.status() }); }); page.on("requestfailed", (request) => report.failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
+  page.on("response", (response) => { if (response.status() >= 400) report.httpFailures.push({ url: response.url(), status: response.status() }); });
+  page.on("requestfailed", (request) => {
+    const entry = { url: request.url(), error: request.failure()?.errorText };
+    const check = async () => {
+      if (entry.url.startsWith("blob:") && entry.error === "net::ERR_ABORTED") {
+        if (closing) { report.releasedBlobRequests.push({ ...entry, reason: "검증 종료 후 브라우저가 로컬 미디어 읽기를 해제함" }); return; }
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const observation = await page.evaluate((url) => ({ lifecycle: window.generatedAudioObjectUrls[url], references: [...document.querySelectorAll("audio,video,source,track,a[href]")].filter((element) => element.getAttribute("src") === url || element.getAttribute("href") === url || (element instanceof HTMLMediaElement && element.currentSrc === url)).map((element) => ({ tag: element.tagName, readyState: element instanceof HTMLMediaElement ? element.readyState : null, error: element instanceof HTMLMediaElement ? element.error?.code ?? null : null, duration: element instanceof HTMLMediaElement && Number.isFinite(element.duration) ? element.duration : null, currentSourceMatches: element instanceof HTMLMediaElement && element.currentSrc === url })) }), entry.url);
+        if (!observation.references.length && observation.lifecycle?.revoked) { report.releasedBlobRequests.push({ ...entry, observation, reason: "제품의 revokeObjectURL을 관찰했고 현재 미디어·링크 DOM에도 남아 있지 않은 로컬 프리뷰 해제" }); return; }
+        if (observation.lifecycle?.type === "audio/wav" && !observation.lifecycle.revoked && observation.references.some((reference) => reference.tag === "AUDIO" && reference.currentSourceMatches && reference.readyState === 4 && reference.error === null && reference.duration !== null && Math.abs(reference.duration - 3) <= 1 / 48000)) {
+          report.completedMediaRangeRequests.push({ ...entry, observation, range: request.headers().range, expectedDurationSec: 3, reason: "같은 로컬 WAV가 예상 길이로 HAVE_ENOUGH_DATA에 도달했고 media.error가 없는 상태에서 브라우저가 프리로드 읽기를 종료함" }); return;
+        }
+        entry.observation = observation;
+        entry.range = request.headers().range;
+      }
+      report.failedRequests.push(entry);
+    };
+    requestChecks.push(check().catch((error) => { report.failedRequests.push({ ...entry, classificationError: error.message }); }));
+  });
   let downloadCount = 0; page.on("download", () => { downloadCount++; });
   await page.goto(`${origin}/__video-audio-fixture`, { waitUntil: "networkidle", timeout: 90000 });
   await page.getByTestId("generated-clip-editor").waitFor();
@@ -145,8 +172,8 @@ try {
   const saveDownload = async (control, filename, failOnAlert = false) => {
     const pending = page.waitForEvent("download", { timeout: 90000 }).then((value) => ({ value }));
     await control.click();
-    const alert = failOnAlert ? panel.getByRole("alert").waitFor({ timeout: 90000 }).then(async () => ({ error: await panel.getByRole("alert").textContent() })).catch(() => ({ error: "다운로드 없이 출력이 종료됐습니다." })) : new Promise(() => {});
-    const result = await Promise.race([pending, alert]);
+    const alert = failOnAlert ? panel.getByRole("alert").waitFor({ timeout: 90000 }).then(async () => ({ error: await panel.getByRole("alert").textContent() })).catch(() => ({ error: "다운로드 없이 출력이 종료됐습니다." })) : null;
+    const result = alert ? await Promise.race([pending, alert]) : await pending;
     if ("error" in result) throw new Error(`제품 출력 오류: ${result.error}`);
     const filenamePath = path.join(artifacts, filename); await result.value.saveAs(filenamePath); if (await result.value.failure()) throw new Error("실제 다운로드가 실패했습니다."); return filenamePath;
   };
@@ -194,7 +221,13 @@ try {
     const fractionalPcm = execFileSync("ffmpeg", ["-v", "error", "-i", fractionalPath, "-map", "0:a:0", "-f", "f32le", "-acodec", "pcm_f32le", "-ar", "48000", "-ac", "2", "-"], { maxBuffer: 4 * 1024 * 1024 });
     const fractionalFrames = fractionalPcm.length / 8; const expectedFrames = Math.ceil(2.916667 * 48000 - .000001);
     const tailRms = [0, 1].map((channel) => { let sum = 0; const start = Math.max(0, fractionalFrames - 2400); for (let i = start; i < fractionalFrames; i++) sum += fractionalPcm.readFloatLE(i * 8 + channel * 4) ** 2; return Math.sqrt(sum / (fractionalFrames - start)); });
-    report.fractionalAudio = { requestedEditSec: 2.9, frameRoundedSec: 2.916667, expectedFrames, actualFrames: fractionalFrames, tailRms, passed: fractionalFrames === expectedFrames && tailRms.every((rms) => rms > .1) };
+    const fractionalBrowser = await page.evaluate(async () => {
+      const context = new AudioContext({ sampleRate: 48000 });
+      try { const audio = await context.decodeAudioData(await (await fetch('/__video-audio-artifact/fractional-audio.webm')).arrayBuffer());
+        return { sampleFrames: audio.length, durationSec: audio.duration, channels: audio.numberOfChannels, sampleRate: audio.sampleRate };
+      } finally { await context.close(); }
+    });
+    report.fractionalAudio = { requestedEditSec: 2.9, frameRoundedSec: 2.916667, expectedFrames, actualFrames: fractionalFrames, tailRms, browser: fractionalBrowser, passed: fractionalFrames === expectedFrames && fractionalBrowser.sampleFrames === expectedFrames && fractionalBrowser.channels === 2 && tailRms.every((rms) => rms > .1) };
     await sourceRange.getByLabel("끝 (초)", { exact: true }).fill("3"); await sourceRange.getByRole("button", { name: "구간·속도 적용", exact: true }).click();
     await audioRows.first().getByLabel("오디오 원본 끝 (초)", { exact: true }).fill("3"); await audioRows.first().getByRole("button", { name: "배치·음량 적용", exact: true }).click();
     const beforeUnsupported = downloadCount;
@@ -226,6 +259,7 @@ try {
   }
 }
 finally {
+  await Promise.all(requestChecks); closing = true;
   if (browser) await browser.close(); if (server) await server.close();
   report.passed = !report.errors.length && !report.consoleErrors.length && !report.httpFailures.length && !report.failedRequests.length && !report.externalRequests.length && !report.apiRequests.length && (screen ? report.layouts.length === 1 && report.layouts.every((row) => row.passed) : report.media.length > 0 && report.media.every((entry) => entry.passed) && report.mixPcm?.passed && report.browserDecodedAudio?.passed && report.actualOutputPlayback?.passed && report.fractionalAudio?.passed && report.originalVideoPreserved && report.originalWavePreserved && report.originalMp3Preserved && report.audioUnsupportedExplicit && report.mp4WithAudio?.passed && report.mp4Silent?.passed && report.cancelWithoutLateDownload);
   await fs.writeFile(path.join(artifacts, "report.json"), JSON.stringify(report, null, 2));

@@ -1,10 +1,11 @@
 # 콘티 제작 기능 복구와 검증
 
-- 상태: `current` — 초기 복구 PR 병합 확인, 최종 매체·저장 보정은 후속 브랜치에서 검증 중. 운영 배포 확인 전.
+- 상태: `current` — 초기 복구 PR 병합 확인. 후속 매체·저장 보정의 부분 검증 확정, 정식 전체 게이트 미통과. 운영 배포 확인 전.
 - 기준일: 2026-12-09
 - 초기 복구 PR: [#3403](https://github.com/blue45f/toonstudio/pull/3403), 2026-12-09 병합 확인.
+- 후속 수정 PR: [#3409](https://github.com/blue45f/toonstudio/pull/3409), Draft.
 - 복구 기준: main `04fb210aa5bf0c2bd908f7251a651cc1592802f1`
-- 후속 통합 기준: main `dcb5377c8f88b5543f7eb0a05023eed7c4a831d0`
+- 후속 통합 기준: main `edd944f67059f3dc80bd0cb37c97e5bcff327734` (초기 후속 기준 `dcb5377c8f88b5543f7eb0a05023eed7c4a831d0` 이후 회차 메타데이터 변경 포함)
 
 ## 복구의 의미
 
@@ -30,12 +31,27 @@
 | 원본 보존 | 생성 원본·병합 전 원본을 바이트 그대로 ZIP에 넣고 SHA-256 manifest를 제공한다. | C2PA 서명 검증·재서명은 하지 않는다. 재인코딩한 이미지의 SynthID 보존을 보장하지 않는다. |
 | 기존 2D 편집기 | 검증된 원본 이미지, 편집 가능한 말풍선, 숨김 대사/구도 메모를 새 페이지로 추가한다. 기존 페이지를 보존하고 인계 토큰 중복을 차단한다. | 실제 `StudioEditorRoute`에 연결됐으나 격리 브라우저 시험이 전체 2D Host의 렌더러·undo·권한·저장을 대신하지는 않는다. |
 | 모션 인계 | 실제 컷 원본 또는 명시적인 구도 미리보기 PNG와 대사를 모션 회차로 전달한다. SQLite/CAS 저장 성공 뒤 링크를 제공한다. | 원고·모션 양쪽을 실시간 동기화하는 기능은 아니다. |
-| 대사 오디오 | PCM을 실제 WAV로 만들고 음악·효과음과 영상 오디오에 혼합한다. 동일 입력 저장본 재사용·저장 실패 복구·계정 전환 차단을 지원한다. | 음성 공급자 실행과 로컬 파일 혼합은 서로 다른 검증 경로다. |
+| 대사 오디오 | PCM을 실제 WAV로 만들고 음악·효과음과 영상 오디오에 혼합한다. 동일 입력 저장본 재사용·저장 실패 복구·계정 전환 차단을 지원한다. 최신 공용 음성 API의 캐시·식별자·시간 초과 계약에도 맞춘다. | 생성 음성이 배정 구간보다 길면 자르거나 성공 저장하지 않고 시간 조정을 요청한다. 실제 유료 공급자 호출은 검증하지 않았다. |
 | 자기 목소리 등록 | 실제 ElevenLabs 등록·조회·TTS·동의 철회·삭제 API와 DB 원장, 화자별 음색 선택기를 연결한다. | 실제 유료 호출은 하지 않았다. 사용자 동의 확인은 생체 본인 인증을 의미하지 않는다. 지갑 크레딧 차감은 연결하지 않았다. |
 | 2D 립싱크 | 기준 그림·WAV/MP3·입 모양 PNG를 넣고 파형 기반 입 모양을 편집한 뒤 실제 오디오 포함 WebM을 만든다. | 2D 합성이며 얼굴 재연 모델의 추론이 아니다. 출력 상한은 1,280px·24fps다. |
-| 영상 클립 편집 | 로컬 MP4/WebM 가져오기, trim·split·reverse·0.25~4배속·재배치·fade·연속 구간 합치기·클립 및 전체 시간 자막, 별도 WAV/MP3 배치·음량·혼합 미리듣기, Opus 오디오 WebM과 지원 브라우저의 H.264 MP4를 연결했다. | 원본 영상 소리는 자동 추출하지 않는다. 현재 검증 브라우저는 AAC 인코딩과 MP4 PCM 재생을 지원하지 않아 MP4는 무음만 출력하며, 오디오 요청을 임의로 버리지 않고 오류로 알린다. 최종 6조건 UI는 검증 중이다. |
+| 영상 클립 편집 | 로컬 MP4/WebM 가져오기, trim·split·reverse·0.25~4배속·재배치·fade·연속 구간 합치기·클립 및 전체 시간 자막, 별도 WAV/MP3 배치·음량·혼합 미리듣기, Opus 오디오 WebM과 지원 브라우저의 H.264 MP4를 연결했다. | 원본 영상 소리는 자동 추출하지 않는다. 현재 검증 브라우저는 AAC 인코딩과 MP4 PCM 재생을 지원하지 않아 MP4는 무음만 출력하며, 오디오 요청을 임의로 버리지 않고 오류로 알린다. 실제 편집기 6조건 UI와 매체 해독 검증을 통과했다. |
 
 자동채색·그림체 변경에 대응하는 기존 참조 이미지 수정/재생성 경로는 재사용한다. 특정 서비스의 자동채색 알고리즘·부분 수정 정확도·요금제·팀 권한·클라우드 정책을 동일하게 구현했다고 주장하지 않는다. 기존 공유·리뷰·프로젝트 권한은 기존 제품 경로를 계속 사용한다.
+
+## 추가 구현이 필요한 영상 기능
+
+공개 무비 흐름과 비교했을 때 다음 기능은 구현 완료로 표시하지 않는다. 실제 유료·GPU 검증이 필요한 운영 게이트와 별개로 제품 코드에 남은 차이다.
+
+| 기능 | 현재 범위와 남은 작업 |
+| --- | --- |
+| 여러 유료 영상 엔진 생성 | 중앙 클라우드 생성은 현재 503 비활성 경로다. 기존 개인 Wan 런타임 경로와 별개로 Veo·Kling·Seedance 등의 공급자 접수·과금·지속 작업 연결이 남아 있다. |
+| 편집 프로젝트 복원 | 영상·오디오 배치는 현재 탭 상태다. 탭 종료 후 원본 자산과 편집 타임라인을 다시 여는 영구 저장 경로는 아직 없다. |
+| 원본 영상 소리 | 별도 WAV/MP3 최대 4개를 실제 혼합한다. 입력 영상에서 원본 오디오를 자동 추출하는 경로는 없다. |
+| 편집 중 합성 미리보기 | 원본과 최종 결과의 재생은 제공한다. 실시간 타임라인 합성, 드래그 트림, 교차 전환 프리셋은 추가 구현 대상이다. 현재 전환은 구간별 검은색 fade다. |
+| 편집기 안의 효과음·TTS | CC0 효과음 카탈로그와 프리셋 TTS 생성 선택기는 아직 연결하지 않았다. 별도 모션 음성 경로에서 받은 WAV를 가져올 수 있다. |
+| 오디오 포함 MP4 | PCM 경로는 브라우저 지원 확인이 필요하며 이번 환경에서는 명시적 미지원이다. AAC 인코더 경로의 구현·실파일 검증은 남아 있다. |
+
+현재 영상 출력은 832×480·24fps, 최대 8구간·4분이다. 입력 영상은 파일당 30초·64 MiB, 별도 오디오는 파일당 180초·24 MiB 제한을 적용한다.
 
 ## 데이터 보호와 실패 처리
 
@@ -53,6 +69,8 @@
 
 자기 목소리 등록·합성은 기존 paid admission의 인증·중복·일일 한도를 사용한다. 등록 공급자의 응답을 잃으면 자동 재등록하지 않는다. 동의 철회는 원장에 먼저 기록하고 공급자 삭제 결과를 확인한다. 합성 중 또는 분산 영수증 완료 중 동의를 철회하면 늦은 결과도 사용자에게 반환하지 않는다. 이미 만들어 저장한 WAV는 새 합성 동의와 분리해 보존한다.
 
+최신 main의 모션 컷에 추가된 생성 출처·seed·체크포인트·권리 확인 값과 말풍선 안전영역은 저장 스키마에서 명시적으로 검증·보존한다. 특히 `commercialRightsVerified: false`를 저장 중 제거하거나 기본 참으로 바꾸지 않으며, 손상된 새 메타데이터는 기존 원고를 유지한 채 거절한다. 이어 추가된 회차 `baselineProvenance`도 보존한다. 시즌 JSON 복원도 같은 schema를 사용해 유효한 큰 seed·긴 모델명·해시·안전영역을 변형하지 않고, 손상 metadata가 있으면 일부 회차만 남긴 성공 응답 대신 아카이브 전체 실패를 반환한다.
+
 운영 상세는 [콘티 이미지 런타임](../operations/story-image-runtime.md)과 [복제 음성 등록·모션 대사](../operations/custom-voice.md)를 따른다.
 
 ## 검증 결과
@@ -65,16 +83,20 @@
 
 | 범위 | 실행 결과 |
 | --- | --- |
-| 최종 고정 웹 회귀 | 32개 시험 파일·261개 시험 통과. 콘티 저장·대본·컷·인계·내보내기, 개인 런타임 계약, LoRA, 모션 대사·복제 음성, 립싱크, 실제 `StudioEditorRoute`의 로컬 문서 인계 연결을 포함한다. 새 영상 오디오·컨테이너 시험은 별도 범위다. |
+| 최신 main 통합 웹 회귀 | 35개 시험 파일·275개 시험 통과. 콘티 저장·대본·컷·인계·내보내기, 개인 런타임 계약, LoRA, 모션 대사·복제 음성, 립싱크, 실제 `StudioEditorRoute` 연결, 재렌더 전 원고 경합, 최신 공용 음성 API와 모션 메타데이터·회차 기준 출처 보존을 포함한다. 이후 공통 metadata schema와 ElevenLabs 응답 타입 보정은 아래 별도 회귀로 다시 검증했다. 새 영상 오디오·컨테이너 시험은 별도 범위다. |
 | 백그라운드 이미지의 프런트 계약 | manager·기존 client·신규 client 3개 파일·32개 시험 통과. |
 | 재렌더 전 이미지 반영 경합 | 실제 Controls·hook의 신규 3개 회귀를 포함해 manager·Workbench 3개 파일·21개 시험 통과. 수정 전 최신 대본 덮어쓰기를 재현했다. |
 | 신규 Python 콘티 계약 | 26개 시험 통과. 순서·참조·SQLite·동일 요청·소유자·취소·507 공간 제한·GPU 승인 요청 형식 포함. |
 | 기존 Python runtime까지 포함한 검사 | 새 GPU 승인 요청 시험 추가 전 실행: 71개 통과·2개 실패·1개 skip. 실패는 변경하지 않은 의존성 하한 기대값과 현재 requirements의 불일치다. skip은 설치되지 않은 모델 의존성이 필요한 기존 시험이다. |
 | 복제 음성의 PostgreSQL | 실제 격리 PostgreSQL 17.12에서 11개 경계 통과. migration 반복·동시 등록·소유자·중복·철회 경합·한도 rollback 포함. |
 | 빈 DB bootstrap의 마이그레이션 계약 | 이번 `0157_custom_voice` 추가를 고정 기대 목록에 반영한 뒤 `scripts/bootstrap-empty-production-database.test.mjs` 35개 시험 통과. 기존 마이그레이션 기대값은 유지했다. |
-| 복제 음성·모션 focused 타입 | 정본 tsconfig를 상속한 API 4개 진입점·웹 20개 진입점 TypeScript 6 검사 통과. |
-| 영상·오디오 focused 타입 | 실제 `StudioGenerativePage`·편집기·오디오/자막·공유 WebM mux와 새 시험을 포함한 18개 진입점 TypeScript 6 검사 통과. 이후 실제 브라우저에서 확인한 raw Opus와 0.1ms 시간 눈금 보정까지 포함한 최종 재검사는 최신 main 통합 뒤 수행한다. |
-| 콘티 focused 타입 | 실제 `PlotrStoryAtelierWorkbench`·`PersonalRuntimeWorkspace`·`StudioAiStoryboardDirectorSection`을 포함한 제품 진입점 54개를 정본 tsconfig·strict·실제 의존성으로 검사해 통과. sparse checkout에서 빠진 Vello 선언은 HEAD의 원본 그대로 복원했다. 이후 원고 authority 보정과 최신 main 통합을 포함해 재검사한다. 전체 `StudioEditorRoute`·2D Host 타입 검사 통과를 뜻하지 않는다. |
+| 저장·시즌 아카이브 metadata 후속 회귀 | 4개 파일·23개 시험 통과. 기준 출처 소실과 정상 seed·긴 모델명·hash 절단을 수정 전 재현했으며, 공통 schema 적용 후 저장·아카이브 왕복과 손상 metadata 전체 거절을 확인했다. |
+| 실제 Promo·자기 목소리 호출 계약 | 2개 파일·31개 시험 통과. ElevenLabs 응답을 실행 공급자 목록과 혼동하지 않고 보존하며, 실제 공용 렌더러·캐시·WAV 경로에서 자기 목소리 재시도를 확인했다. 유료 HTTP 응답은 fixture다. |
+| 영상·오디오 회귀 | 10개 시험 파일·104개 시험 통과. 실제 시간 눈금 전달, 오디오 혼합·자막·Opus·WebM/MP4 컨테이너와 편집기 오류 처리 포함. 17개 파일 ESLint도 진단 없이 통과했다. |
+| 복제 음성·모션 focused 타입 | 정본 tsconfig를 상속한 웹 20개 진입점 TypeScript 6 최종 검사 통과. API 4개 진입점도 앞서 통과했으며 이번 main 추가 변경에는 API 변경이 없다. |
+| 영상·오디오 focused 타입 | 실제 `StudioGenerativePage`·편집기·오디오/자막·공유 WebM mux와 새 시험을 포함한 18개 진입점 TypeScript 6 최종 검사 통과. 실제 브라우저에서 확인한 raw Opus와 0.1ms 시간 눈금 보정 및 main 통합을 포함한다. |
+| 콘티 focused 타입 | 실제 `PlotrStoryAtelierWorkbench`·`PersonalRuntimeWorkspace`·`StudioAiStoryboardDirectorSection`을 포함한 제품 진입점 54개를 정본 tsconfig·strict·실제 의존성으로 검사해 통과. sparse checkout에서 빠진 Vello 선언은 HEAD의 원본 그대로 복원했다. 이후 원고 authority 보정·최신 main·공유 metadata schema·실제 음성 응답 타입까지 포함한 최종 재검사도 통과했다. 전체 `StudioEditorRoute`·2D Host 타입 검사 통과를 뜻하지 않는다. |
+| 정식 `pnpm harness:verify` | 44개 변경 기준으로 실행했다. 하네스 무결성·전체 네이밍·11개 하네스 시험·lock 정합성·41개 소스 lint·44개 secretlint·아키텍처 기본 검사는 통과했다. 부분 체크아웃의 기존 문서·참조 매체 누락으로 documentation 단계에서 실패했으며 뒤의 전체 타입·단위시험 단계에 도달하지 못했다. |
 | 전체 웹·API 타입 | 환경 메모리 제한에서 SIGKILL/137로 중단. 오류 0 또는 통과로 기록하지 않는다. 별도 TS 7 보조 시도도 중단됐으며 정본 게이트의 대체 증거로 사용하지 않는다. |
 
 중복되는 부분 집합 시험 수를 더해 전체 통과 수로 표시하지 않는다. 최종 통합 시험과 화면 검증의 확정 수치는 아래 실행 기록과 PR에 기록한다.
@@ -89,8 +111,9 @@
 | `scripts/story-image-export-browser.mjs` | 실제 이미지 출력·원본 ZIP·PSD/PDF와 6조건. 생성 모델 호출 없음. |
 | `scripts/story-durable-images-browser.mjs` | 6조건 통과. 브라우저 새로고침 전후 POST 1회, 실제 SQLite gateway, 소재 1개·컷 2개 원고 저장, 원본 ZIP 3개 PNG+manifest, 서버 취소 확인. 모델은 CPU 이미지 fixture. |
 | `scripts/generated-video-browser.mjs` | 6조건과 실제 5개 영상 출력 통과. 2배속 1초/24프레임, 역재생·재배치 3초/72프레임, fade·MP4 입력, 원본 해시 보존·취소·미지원 처리 포함. |
+| `scripts/generated-video-audio-browser.mjs` | 매체와 UI 6조건 통과. 실제 Opus WebM을 Chromium과 FFmpeg에서 각각 해독해 3초·144,000 스테레오 표본 및 2.916667초·140,001 표본, 처음·중간·마지막 좌우 신호를 확인했다. 실제 H.264 무음 MP4는 3초·72프레임이다. 자막·원본 SHA-256·취소·미지원 오류도 확인했다. 조건마다 실제 컨트롤 41개이며 넘침·터치·잘림·겹침·깨진 매체·axe·콘솔·HTTP·활성 요청 오류는 0이다. 최초 모바일 고대비 renderer 종료는 별도 실패 기록에 보존했다. |
 | `scripts/audio-lip-sync-browser.mjs` | 6조건 통과. VP9+Opus 파일을 실제 디코딩해 입 모양 4개 프레임과 음성을 확인했다. 2초 입력의 마지막 50ms 신호 RMS는 원본 0.424256·출력 0.423974다. 꼬리 무음을 실제 버퍼에 추가한 후 영상 2.145초·디코딩 오디오 2.1초로 끝 신호 보존을 확인했다. |
-| `scripts/motion-dialogue-browser.mjs` | 최종 음성 패널·hook·제품 CSS의 6조건 모두 통과. 조건당 기능/복구 8개, 최저 대비 16.02(light)·16.11(dark)·19.23(contrast), 넘침·겹침·접근성·콘솔 오류 0. 별도 격리 `MotionWebtoonPage` 실행은 기능 13개와 실제 오디오 포함 영상 확인까지 통과했지만 당시 누락 이미지 때문에 전체 보고서는 실패했다. 전체 Page/route가 최종 6조건을 통과했다고 해석하지 않는다. |
+| `scripts/motion-dialogue-browser.mjs` | 새 Promo 계약과 실제 renderer를 사용한 음성 패널·hook·제품 CSS의 6조건 모두 통과. HTTP 응답만 0.5초 WAV fixture다. 조건당 기능/복구 8개, 컨트롤 11개, 최저 대비 16.02(light)·16.11(dark)·19.23(contrast), 넘침·겹침·접근성·콘솔 오류 0. 실제 결과 WAV 96,044바이트의 새로고침 전후 SHA-256이 일치한다. 최초 저장 중 renderer 종료는 실패로 보존했다. 별도 격리 `MotionWebtoonPage` 실행은 기능 13개와 실제 오디오 포함 영상 확인까지 통과했지만 당시 누락 이미지 때문에 전체 보고서는 실패했다. 전체 Page/route 또는 길이 초과 안내의 브라우저 검증을 의미하지 않는다. |
 | `scripts/story-workbench-browser.mjs` | 실제 Workbench 간편 모드의 SQLite 저장→재로딩과 인계 기능 10개, 6조건의 2D 인계 소비자 검증을 통과했다. 기존 전체 보고서는 SVG 글자 대비 때문에 실패로 남겼다. 실제 컴포넌트의 색과 이름 배경을 수정하고 6조건·24개 SVG 글자를 별도로 재검증해 모두 4.5:1 이상임을 확인했다. 전체 2D Host의 read/apply는 어댑터이며 렌더러·undo·권한·저장 검증을 대신하지 않는다. |
 
 다음 명령은 저장소 루트에서 실행한다. 브라우저에는 해당 환경에서 설치한 Chromium 실행 경로를 `STORYBOARD_CHROMIUM_PATH`로 지정한다. 자기 목소리 DB 시험은 격리된 로컬 PostgreSQL만 허용한다.
@@ -104,6 +127,7 @@ node scripts/story-durable-images-browser.mjs
 node scripts/story-workbench-browser.mjs
 node scripts/audio-lip-sync-browser.mjs
 node scripts/generated-video-browser.mjs
+node scripts/generated-video-audio-browser.mjs
 MOTION_DIALOGUE_ISOLATED_PAGE=1 node scripts/motion-dialogue-browser.mjs
 MOTION_DIALOGUE_PANEL_ONLY=1 node scripts/motion-dialogue-browser.mjs
 ```
@@ -120,6 +144,8 @@ Python 환경은 `requirements-test.txt` 설치가 필요하다. 브라우저 �
 
 세 번째 체크포인트에서는 architecture boundaries·collaboration document sync·competitor replacement certification이 통과했다. Creator hiring 시험은 667개 통과·1개 실패로, 이번에 추가한 `0157_custom_voice`가 빈 DB bootstrap의 고정 기대 목록에 빠진 문제였다. 해당 목록의 누락 한 줄을 추가한 뒤 로컬 35개 시험이 모두 통과했다. 나머지 원격 실행의 대기·진행 상태는 성공으로 간주하지 않는다.
 
-같은 head의 marketplace 실행은 1,929개 통과·3개 실패였다. 위 bootstrap 누락 외 두 건은 변경하지 않은 `home-nav-create-vivid.contract.test.tsx`와 `market-vivid-clarity.test.tsx`의 UI 계약 불일치다. 최신 main에는 별도 병렬 작업의 음성 생성 API와 모션 메타데이터 변경도 포함돼 있어 후속 통합 시 호환성을 다시 검사한다.
+같은 head의 marketplace 실행은 1,929개 통과·3개 실패였다. 위 bootstrap 누락 외 두 건은 변경하지 않은 `home-nav-create-vivid.contract.test.tsx`와 `market-vivid-clarity.test.tsx`의 UI 계약 불일치다. 최신 main에 포함된 별도 병렬 작업의 음성 생성 API와 모션 메타데이터 변경은 후속 호출·저장 계약에 반영했으며 통합 회귀 275개가 통과했다. 이후 main `edd944f`의 회차 기준·시즌 출처 계약도 통합하고 관련 23개 회귀를 통과했다.
 
-운영 반영에는 전체 타입·빌드·필수 CI, 전체 Studio/2D Host의 통합 시험, 실제 GPU 생성과 공급자 계정의 명시적 실호출, `0157_custom_voice.sql`의 운영 적용·환경 설정이 남아 있다. 미실행 항목을 완료로 표시하거나 게이트를 우회하지 않는다. GPU 호스팅·유료 공급자·모델 라이선스의 운영 승인과 배포는 기존 저장소 절차를 따른다.
+정식 하네스의 초기 누락 파일 12개와 후속 기준 문서·자산 115개는 HEAD 원본 및 Git blob SHA 대조로 복원했다. 이어진 기존 문서의 참조 검사에는 159건이 남았으며, 관련 홍보 MP4를 가져오는 GitHub 파일 전송은 `Transport closed`로 중단됐다. 문서 파일·링크를 지우거나 기준 검사를 축소해 성공으로 바꾸지 않았다. 이 하네스 결과는 실패다.
+
+운영 반영에는 완전한 기준 체크아웃에서의 정식 하네스, 전체 타입·빌드·필수 CI, 전체 Studio/2D Host의 통합 시험, 실제 GPU 생성과 공급자 계정의 명시적 실호출, `0157_custom_voice.sql`의 운영 적용·환경 설정이 남아 있다. 미실행 항목을 완료로 표시하거나 게이트를 우회하지 않는다. GPU 호스팅·유료 공급자·모델 라이선스의 운영 승인과 배포는 기존 저장소 절차를 따른다.

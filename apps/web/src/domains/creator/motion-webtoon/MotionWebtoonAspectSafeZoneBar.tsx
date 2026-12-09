@@ -1,32 +1,69 @@
 /**
- * 숏폼 플랫폼 화면비 프리셋(`9:16` 릴스·쇼츠·틱톡, `3:4` 네이버 컷츠, `1:1` 피드 카드) 선택 바 및
+ * 숏폼 플랫폼 화면비 프리셋(`9:16` 릴스·쇼츠·틱톡, `3:4` 네이버 컷츠, `1:1` 피드 카드) 선택 바,
+ * 말풍선 안전영역 × 플랫폼 네이티브 UI 가림(`IoB`) 교차 검증·원클릭 리플로우 및
  * 플레이어 스테이지 위 플랫폼 네이티브 UI 가림 영역(Safe-Zone) 가이드 오버레이.
  */
 
-import { Scan, Smartphone } from "lucide-react";
+import { RotateCcw, Scan, Smartphone, Wand2 } from "lucide-react";
 import type { JSX } from "react";
+import { useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import {
+  auditEpisodeBalloonAspectCollisions,
+  reflowEpisodeBalloonSafeZonesForAspect,
+} from "./motion-balloon-aspect-collision";
 import {
   MOTION_ASPECT_RATIO_IDS,
   getMotionAspectRatioPreset,
   type MotionAspectRatioId,
 } from "./motion-webtoon-aspect-safezone";
+import type { MotionCut, MotionEpisode } from "./motion-webtoon-model";
 
 export interface MotionWebtoonAspectSafeZoneBarProps {
   readonly aspectRatio: MotionAspectRatioId;
   readonly onAspectRatioChange: (next: MotionAspectRatioId) => void;
   readonly showSafeZone: boolean;
   readonly onShowSafeZoneChange: (next: boolean) => void;
+  readonly episode?: MotionEpisode;
+  readonly onEpisodeChange?: (next: MotionEpisode) => void;
 }
 
 export function MotionWebtoonAspectSafeZoneBar(
   props: MotionWebtoonAspectSafeZoneBarProps,
 ): JSX.Element {
-  const { aspectRatio, onAspectRatioChange, showSafeZone, onShowSafeZoneChange } = props;
+  const {
+    aspectRatio,
+    onAspectRatioChange,
+    showSafeZone,
+    onShowSafeZoneChange,
+    episode,
+    onEpisodeChange,
+  } = props;
   const t = useBilingual("motion-webtoon");
   const activePreset = getMotionAspectRatioPreset(aspectRatio);
+  const [undoEpisode, setUndoEpisode] = useState<MotionEpisode | null>(null);
+
+  const collisionReport = useMemo(
+    () =>
+      episode ? auditEpisodeBalloonAspectCollisions(episode, aspectRatio) : null,
+    [episode, aspectRatio],
+  );
+
+  const handleReflowBalloons = () => {
+    if (!episode || !onEpisodeChange) return;
+    const outcome = reflowEpisodeBalloonSafeZonesForAspect(episode, aspectRatio);
+    if (outcome.reflowedCutCount === 0) return;
+    setUndoEpisode(episode);
+    onEpisodeChange(outcome.episode);
+  };
+
+  const handleUndoReflow = () => {
+    if (!undoEpisode || !onEpisodeChange) return;
+    onEpisodeChange(undoEpisode);
+    setUndoEpisode(null);
+  };
 
   return (
     <div
@@ -97,6 +134,68 @@ export function MotionWebtoonAspectSafeZoneBar(
         </span>
       </button>
 
+      {collisionReport && collisionReport.checkedBalloonCutCount > 0 && (
+        <div
+          data-testid="mw-aspect-balloon-collision-card"
+          className="flex flex-col gap-1.5 rounded-lg border border-line bg-card p-2 text-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span
+              data-testid="mw-aspect-balloon-collision-badge"
+              className={`font-mono text-[11px] font-semibold tabular-nums ${
+                collisionReport.readyForShortFormAspect ? "text-good" : "text-warn"
+              }`}
+            >
+              {collisionReport.readyForShortFormAspect
+                ? t(
+                    `말풍선 가림 0컷 (${aspectRatio} 안전 프레임 통과)`,
+                    `0 balloon collisions (${aspectRatio} safe)`,
+                  )
+                : t(
+                    `말풍선 가림 위험 ${collisionReport.collidingCuts.length}컷 (최대 IoB ${Math.round(collisionReport.maxEpisodeIoB * 100)}%)`,
+                    `${collisionReport.collidingCuts.length} cut(s) collide with UI (max IoB ${Math.round(collisionReport.maxEpisodeIoB * 100)}%)`,
+                  )}
+            </span>
+          </div>
+          {!collisionReport.readyForShortFormAspect && (
+            <p className="m-0 text-[11px] leading-4 text-fg-2">
+              {collisionReport.collidingCuts
+                .map((c) => `컷 ${c.cutIndex + 1}(${c.obstructedBandsLabelKo})`)
+                .join(" · ")}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-1.5">
+            {!collisionReport.readyForShortFormAspect && onEpisodeChange && (
+              <button
+                type="button"
+                data-testid="mw-aspect-reflow-balloon-btn"
+                onClick={handleReflowBalloons}
+                className="mw-btn mw-btn-primary min-h-11! inline-flex flex-1 items-center justify-center gap-1 px-2.5 text-xs font-semibold"
+              >
+                <Wand2 size={13} aria-hidden="true" />
+                <span>
+                  {t(
+                    "말풍선·포커스 안전 프레임 리플로우",
+                    "Reflow balloons & focus into safe frame",
+                  )}
+                </span>
+              </button>
+            )}
+            {undoEpisode && onEpisodeChange && (
+              <button
+                type="button"
+                data-testid="mw-aspect-reflow-undo-btn"
+                onClick={handleUndoReflow}
+                className="mw-btn min-h-11! inline-flex items-center justify-center gap-1 px-2.5 text-xs font-semibold text-accent border-accent"
+              >
+                <RotateCcw size={13} aria-hidden="true" />
+                <span>{t("되돌리기", "Undo")}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="flex items-center gap-2">
         <svg viewBox="0 0 28 40" fill="none" aria-hidden="true" className="h-9 w-7 shrink-0 text-fg">
           <rect x="1" y="1" width="26" height="38" rx="3" fill="currentColor" fillOpacity="0.04" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1" />
@@ -126,6 +225,7 @@ export function MotionWebtoonAspectSafeZoneBar(
 
 export interface MotionWebtoonSafeZoneOverlayProps {
   readonly aspectRatio: MotionAspectRatioId;
+  readonly activeCut?: MotionCut;
 }
 
 export function MotionWebtoonSafeZoneOverlay(
@@ -137,6 +237,7 @@ export function MotionWebtoonSafeZoneOverlay(
   const bottomPct = Math.round(preset.safeInsetsRatio.bottom * 100);
   const leftPct = Math.round(preset.safeInsetsRatio.left * 100);
   const rightPct = Math.round(preset.safeInsetsRatio.right * 100);
+  const balloonBoxes = props.activeCut?.balloonSafeZone?.boxes ?? [];
 
   return (
     <div
@@ -145,7 +246,6 @@ export function MotionWebtoonSafeZoneOverlay(
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-10 select-none [word-break:keep-all]"
     >
-      {/* 상단 상태바·스토리 헤더 가림 영역 */}
       <div
         style={{ height: `${topPct}%` }}
         className="mw-safezone-band absolute inset-x-0 top-0 flex items-center justify-center border-b border-dashed px-2 text-[10px] font-semibold"
@@ -153,7 +253,6 @@ export function MotionWebtoonSafeZoneOverlay(
         <span>{t(`상단 헤더 ${topPct}%`, `Top UI ${topPct}%`)}</span>
       </div>
 
-      {/* 우측 좋아요·댓글·공유 액션 레일 가림 영역 */}
       {rightPct >= 10 && (
         <div
           style={{
@@ -167,7 +266,6 @@ export function MotionWebtoonSafeZoneOverlay(
         </div>
       )}
 
-      {/* 하단 크리에이터 핸들·캡션·음원 티커 가림 영역 */}
       <div
         style={{ height: `${bottomPct}%` }}
         className="mw-safezone-band absolute inset-x-0 bottom-0 flex items-center justify-center border-t border-dashed px-2 text-[10px] font-semibold"
@@ -175,7 +273,20 @@ export function MotionWebtoonSafeZoneOverlay(
         <span>{t(`하단 캡션·음원 바 ${bottomPct}%`, `Bottom UI ${bottomPct}%`)}</span>
       </div>
 
-      {/* 안전 노출 프레임 (자막 번인이 이 영역 내부로 자동 클램핑됨) */}
+      {balloonBoxes.map((box, idx) => (
+        <div
+          key={`balloon-${idx}`}
+          data-testid={`mw-overlay-balloon-box-${idx}`}
+          style={{
+            left: `${Math.round(box.xNorm * 1000) / 10}%`,
+            top: `${Math.round(box.yNorm * 1000) / 10}%`,
+            width: `${Math.round(box.widthNorm * 1000) / 10}%`,
+            height: `${Math.round(box.heightNorm * 1000) / 10}%`,
+          }}
+          className="absolute rounded border border-dashed border-accent bg-accent/10"
+        />
+      ))}
+
       <div
         data-testid="mw-player-safezone-inner-box"
         style={{
