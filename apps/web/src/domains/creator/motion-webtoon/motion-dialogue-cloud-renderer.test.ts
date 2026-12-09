@@ -3,7 +3,7 @@ import type { PromoCloudVoiceRenderRequest } from "../promo/promo-cloud-voice";
 import { creatorIntelligenceClient } from "../creator-intelligence/studio-creator-intelligence-client";
 import { renderMotionCloudDialogue } from "./motion-dialogue-cloud-renderer";
 
-vi.mock("../creator-intelligence/studio-creator-intelligence-client", () => ({ creatorIntelligenceClient: { voiceSynthesize: vi.fn() } }));
+vi.mock("../creator-intelligence/studio-creator-intelligence-client", () => ({ creatorIntelligenceClient: { voiceSynthesize: vi.fn(), customVoiceSynthesize: vi.fn() } }));
 vi.mock("../promo/promo-cloud-voice", async (original) => {
   const actual = await original<typeof import("../promo/promo-cloud-voice")>();
   return { ...actual, renderPromoCloudVoiceTimeline: async (request: PromoCloudVoiceRenderRequest, options: Parameters<typeof actual.renderPromoCloudVoiceTimeline>[1] = {}) => {
@@ -24,6 +24,16 @@ const options = () => ({ signal: new AbortController().signal, isCurrent: () => 
 beforeEach(() => { vi.resetAllMocks(); });
 
 describe("과금된 대사 클립의 제한된 재시도 캐시", () => {
+  it("등록 음성은 소유권 검증 API로 보내고 기본 음색은 Gemini 요청을 유지한다", async () => {
+    vi.mocked(creatorIntelligenceClient.voiceSynthesize).mockResolvedValue(ready);
+    vi.mocked(creatorIntelligenceClient.customVoiceSynthesize).mockResolvedValue({ ...ready, provider: "elevenlabs" });
+    const id = "bf5800ad-d15b-4dc1-b17a-cccd74931321";
+    const mixed = { ...request, clips: request.clips.map((clip, index) => index === 0 ? { ...clip, voice: `custom:${id}` } : clip) };
+    await renderMotionCloudDialogue({ ownerId: "custom-render-owner", episodeId: "custom-render" }, "mixed-input", mixed, options());
+    expect(creatorIntelligenceClient.customVoiceSynthesize).toHaveBeenCalledWith(id, "첫 대사", expect.any(AbortSignal));
+    expect(creatorIntelligenceClient.voiceSynthesize).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(creatorIntelligenceClient.voiceSynthesize).mock.calls[0]?.[0].voice).toBe("Puck");
+  });
   it("부분 실패의 성공 클립을 재사용하고 계정·음색이 다르면 다시 요청한다", async () => {
     let fails = true;
     vi.mocked(creatorIntelligenceClient.voiceSynthesize).mockImplementation(async (input) => {

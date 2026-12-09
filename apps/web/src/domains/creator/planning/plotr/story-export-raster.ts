@@ -60,7 +60,7 @@ export function assertStoryExportBytes(bytes: number): void {
   }
 }
 
-export function resolveStoryExportWidth(width = STORY_EXPORT_LIMITS.defaultWidth): number {
+export function resolveStoryExportWidth(width: number = STORY_EXPORT_LIMITS.defaultWidth): number {
   if (!Number.isSafeInteger(width) || width < 128 || width > 2048) {
     throw new RangeError("출력 너비는 128~2048 사이의 정수여야 해요.");
   }

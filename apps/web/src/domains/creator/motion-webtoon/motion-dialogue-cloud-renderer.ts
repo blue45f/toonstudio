@@ -33,7 +33,9 @@ export async function renderMotionCloudDialogue(scope: MotionDialogueScope, fing
       const key = JSON.stringify([scope.ownerId, scope.episodeId, input]);
       const existing = cache.get(key);
       if (existing) return existing;
-      const response = await creatorIntelligenceClient.voiceSynthesize(input, signal);
+      const response = input.voice?.startsWith("custom:")
+        ? await creatorIntelligenceClient.customVoiceSynthesize(input.voice.slice(7), input.text, signal)
+        : await creatorIntelligenceClient.voiceSynthesize(input, signal);
       // 이미 과금된 응답은 취소 후에도 원래 계정·입력의 재시도 캐시로 남긴다.
       remember(key, response);
       ensureCurrent();

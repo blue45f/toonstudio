@@ -4,6 +4,7 @@ Each selected model requires a reviewed immutable revision and explicit license 
 import argparse, hashlib, json, re
 from pathlib import Path
 MODELS={
+ 'ip-adapter':('h94/IP-Adapter',['sdxl_models/ip-adapter-plus_sdxl_vit-h.safetensors','models/image_encoder/config.json','models/image_encoder/model.safetensors','LICENSE*','README*']),
  'wan':('Wan-AI/Wan2.1-I2V-14B-480P-Diffusers',['*.json','*.safetensors','*.txt','*.model','LICENSE*','README*']),
  'triposr':('stabilityai/TripoSR',['config.yaml','model.ckpt','LICENSE*','README*']),
  'dino':('facebook/dino-vitb16',['config.json','LICENSE*','README*']),

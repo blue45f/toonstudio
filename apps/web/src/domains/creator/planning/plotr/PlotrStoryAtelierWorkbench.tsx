@@ -67,6 +67,8 @@ import { reconcileStoryCuts } from "./story-cut-reconciliation";
 import { StoryDocumentSaveStatus } from "./StoryDocumentSaveStatus";
 import { StoryScriptCandidatePanel } from "./StoryScriptCandidatePanel";
 import { StoryImageExportControls } from "./StoryImageExportControls";
+import { StoryLipSyncControls } from "./StoryLipSyncControls";
+import { StoryDurableImageControls } from "./StoryDurableImageControls";
 import { StoryNativeEditorHandoffControl } from "./StoryNativeEditorHandoffControl";
 import { useStoryMotionHandoff } from "./use-story-motion-handoff";
 import "./plotr-story-atelier.css";
@@ -539,7 +541,9 @@ export function PlotrStoryAtelierWorkbench({
             ) : null}
           </div>
 
-          <StoryImageExportControls document={doc} />
+          <StoryDurableImageControls document={doc} onChange={(next) => commit(() => next)} readOnly={story.readOnly || replacement.busy} />
+              <StoryLipSyncControls document={doc} readOnly={story.readOnly || replacement.busy} />
+              <StoryImageExportControls document={doc} />
 
           <button type="button" className={BTN} disabled={!doc.rawScript.trim() || scriptAi.busy} onClick={() => { void scriptAi.run("analyze"); }}>원고 AI 분석</button>
 

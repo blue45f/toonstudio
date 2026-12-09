@@ -1,13 +1,13 @@
 import { z } from "zod";
 import type { StudioAsyncKeyValueStore } from "../studio-local-database";
 import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
-import { MOTION_CLOUD_VOICES, type MotionCloudVoiceSettings } from "./motion-dialogue-cloud-model";
+import { isMotionCloudVoice, type MotionCloudVoice, type MotionCloudVoiceSettings } from "./motion-dialogue-cloud-model";
 import { decodeMotionDialogueWave, MAX_MOTION_DIALOGUE_WAVE_BYTES, type MotionDialoguePcm } from "./motion-dialogue-wave";
 
 const NAMESPACE = "studio-motion-dialogue-audio";
 const identity = z.string().trim().min(1).max(240);
 const hash = z.string().regex(/^sha256:[a-f0-9]{64}$/u);
-const settingsSchema = z.record(z.string().max(240), z.enum(MOTION_CLOUD_VOICES)).refine((value) => Object.keys(value).length <= 200);
+const settingsSchema = z.record(z.string().max(240), z.custom<MotionCloudVoice>(isMotionCloudVoice)).refine((value) => Object.keys(value).length <= 200);
 const scopeSchema = z.object({ ownerId: identity, episodeId: identity });
 const preferencesSchema = scopeSchema.extend({ schemaVersion: z.literal(1), voices: settingsSchema });
 const storedSchema = scopeSchema.extend({ schemaVersion: z.literal(1), fingerprint: hash,

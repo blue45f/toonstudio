@@ -14,6 +14,8 @@ import { decodeMotionDialogueWave } from "./motion-dialogue-wave";
 import { motionDialogueRecoveryStore as recoveries } from "./motion-dialogue-recovery";
 
 const auth = vi.hoisted(() => ({ owner: "voice-owner" }));
+const customLibrary = vi.hoisted(() => ({ configured: false, voices: [] as import("@toonstudio/contracts/custom-voice").CustomVoice[] }));
+vi.mock("./use-custom-voice-library", () => ({ useCustomVoiceLibrary: () => ({ kind: "ready", ...customLibrary, busy: false, failedAction: false, reload: vi.fn(), create: vi.fn(), refresh: vi.fn(), remove: vi.fn() }) }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ useSession: () => ({ ready: true, data: auth.owner ? { user: { id: auth.owner } } : null }) }));
 vi.mock("./motion-dialogue-device-store", () => ({
   motionDialogueDeviceRepository: { loadSettings: vi.fn(), saveSettings: vi.fn(), load: vi.fn(), save: vi.fn() },
@@ -36,6 +38,7 @@ function deferred<T>() { let resolve: (value: T) => void = () => {}; const promi
 const stored = new Map<string, MotionDialogueWaveResult>();
 beforeEach(() => {
   vi.resetAllMocks(); auth.owner = "voice-owner"; stored.clear();
+  customLibrary.configured = false; customLibrary.voices = [];
   vi.stubGlobal("crypto", webcrypto);
   vi.stubGlobal("Blob", BinaryBlob);
   URL.createObjectURL = vi.fn(() => "blob:audio"); URL.revokeObjectURL = vi.fn();
@@ -60,6 +63,34 @@ afterEach(() => {
 });
 
 describe("클라우드 대사 생성·복원·내보내기", () => {
+  it("복제 동의를 철회해도 기존 WAV를 복원하고 수정 대사의 새 유료 합성은 막는다", async () => {
+    const id = "bf5800ad-d15b-4dc1-b17a-cccd74931321";
+    const time = "2026-12-09T00:00:00.000Z";
+    const voice = { id, name: "내 목소리", provider: "elevenlabs", state: "ready", consentPolicy: "own-voice-synthesis-consent", consentAtIso: time, revokedAtIso: null, createdAtIso: time, updatedAtIso: time } as const;
+    customLibrary.configured = true; customLibrary.voices = [voice];
+    vi.mocked(repository.loadSettings).mockResolvedValue({ speaker: `custom:${id}` });
+    const source = episode();
+    const first = renderHook(() => useMotionCloudDialogue(source));
+    await waitFor(() => expect(first.result.current.kind).toBe("idle"));
+    await act(async () => { await first.result.current.generate(); });
+    const original = first.result.current.result?.blob;
+    customLibrary.voices = [{ ...voice, state: "deleted", revokedAtIso: time }];
+    first.rerender();
+    expect(first.result.current.validationIssue).toBe("custom-voice");
+    expect(first.result.current.result?.blob).toBe(original);
+    expect(first.result.current.audio?.samples[1]).toBe(0.5);
+    first.unmount();
+    const restored = renderHook(({ value }) => useMotionCloudDialogue(value), { initialProps: { value: source } });
+    await waitFor(() => expect(restored.result.current.kind).toBe("ready"));
+    expect(restored.result.current.result?.blob).toBe(original);
+    expect(restored.result.current.validationIssue).toBe("custom-voice");
+    restored.rerender({ value: episode("voice-episode", "철회 뒤 새 대사") });
+    await waitFor(() => expect(restored.result.current.kind).toBe("idle"));
+    await act(async () => { await restored.result.current.generate(); });
+    expect(restored.result.current.audio).toBeNull();
+    expect(renderMotionCloudDialogue).toHaveBeenCalledTimes(1);
+  });
+
   it("클릭 전 합성하지 않고 생성 결과를 다음 마운트에서 다시 과금하지 않고 복원한다", async () => {
     const source = episode();
     const first = renderHook(() => useMotionCloudDialogue(source));

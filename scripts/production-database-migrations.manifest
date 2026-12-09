@@ -154,3 +154,4 @@ apps/api/src/platform/database/migrations/0153_studio_ai_monthly_credits_ledger.
 apps/api/src/platform/database/migrations/0154_ip_governance_persistence.sql
 apps/api/src/platform/database/migrations/0155_studio_layered_stage_job.sql
 apps/api/src/platform/database/migrations/0156_studio_scenario_project.sql
+apps/api/src/platform/database/migrations/0157_custom_voice.sql

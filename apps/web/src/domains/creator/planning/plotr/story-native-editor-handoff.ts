@@ -10,7 +10,7 @@ import { isStoryRasterDataUrl } from "./story-image-model";
 
 const tokenSchema = z.string().uuid();
 const handoffSchema = z.object({ token: tokenSchema, owner: z.string().min(1).max(256), projectId: z.string(), documentId: z.string(), createdAtIso: z.string().datetime(), document: storyDocumentSchema });
-export type StoryNativeHandoff = z.infer<typeof handoffSchema>;
+export type StoryNativeHandoff = Omit<z.infer<typeof handoffSchema>, "document"> & { readonly document: PlotrDocumentState };
 export function storyHandoffOwner(): string { return getAuthUserId() ?? "guest"; }
 function key(token: string) { return `story-native-handoff:${tokenSchema.parse(token)}`; }
 

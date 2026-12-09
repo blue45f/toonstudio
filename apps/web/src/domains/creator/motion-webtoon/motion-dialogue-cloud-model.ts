@@ -4,9 +4,9 @@ import { buildCaptionTrack } from "./motion-webtoon-captions";
 import type { MotionCharacter, MotionEpisode } from "./motion-webtoon-model";
 
 export const MOTION_CLOUD_VOICES = ["Charon", "Aoede", "Gacrux", "Puck", "Kore", "Orus", "Leda", "Sulafat"] as const;
-export type MotionCloudVoice = (typeof MOTION_CLOUD_VOICES)[number];
+export type MotionCloudVoice = (typeof MOTION_CLOUD_VOICES)[number] | `custom:${string}`;
 export type MotionCloudVoiceSettings = Readonly<Record<string, MotionCloudVoice>>;
-export type MotionDialogueIssue = "no-dialogue" | "duration" | "clips" | "text" | "timing" | "character" | "storage" | "generation" | "cancelled";
+export type MotionDialogueIssue = "no-dialogue" | "duration" | "clips" | "text" | "timing" | "character" | "custom-voice" | "storage" | "generation" | "cancelled";
 export class MotionDialogueError extends Error {
   constructor(readonly issue: MotionDialogueIssue) { super(issue); this.name = "MotionDialogueError"; }
 }
@@ -14,7 +14,7 @@ const PRESET_VOICE: Readonly<Record<VoiceCharacterPresetId, MotionCloudVoice>> =
   narrator: "Charon", friendly: "Aoede", mystic: "Gacrux", passionate: "Puck", dramatic: "Kore", artisan: "Orus",
 };
 export function isMotionCloudVoice(value: unknown): value is MotionCloudVoice {
-  return MOTION_CLOUD_VOICES.some((voice) => voice === value);
+  return MOTION_CLOUD_VOICES.some((voice) => voice === value) || (typeof value === "string" && /^custom:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(value));
 }
 export function motionCloudVoiceFor(character: MotionCharacter, settings: MotionCloudVoiceSettings): MotionCloudVoice {
   const selected = settings[character.id];
@@ -34,8 +34,9 @@ export function buildMotionCloudDialogueRequest(episode: MotionEpisode, settings
     const line = episode.cuts[cue.cutIndex]?.dialogues.find((entry) => entry.id === cue.dialogueId);
     const character = episode.characters.find((entry) => entry.id === line?.characterId);
     if (!character) throw new MotionDialogueError("character");
+    const voice = motionCloudVoiceFor(character, settings);
     return { id: cue.id, text: cue.text, startSec: cue.startSeconds, durationSec,
-      voice: motionCloudVoiceFor(character, settings), style: getVoiceCharacterPreset(character.presetId).descriptionEn.slice(0, 240),
+      voice, style: voice.startsWith("custom:") ? undefined : getVoiceCharacterPreset(character.presetId).descriptionEn.slice(0, 240),
       language: /[가-힣ㄱ-ㅎㅏ-ㅣ]/u.test(cue.text) ? "ko" : /[ぁ-んァ-ヶ]/u.test(cue.text) ? "ja" : "en" };
   });
   return { provider: "gemini", clips, durationSec: track.totalDurationSeconds };

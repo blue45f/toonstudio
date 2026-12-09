@@ -6,6 +6,7 @@ import { motionDialogueDeviceRepository as repository, withMotionDialogueLock, t
 import type { MotionEpisode } from "./motion-webtoon-model";
 import { motionDialogueRecoveryStore as recoveries } from "./motion-dialogue-recovery";
 import { decodeMotionDialogueWave } from "./motion-dialogue-wave";
+import { useCustomVoiceLibrary } from "./use-custom-voice-library";
 
 interface Preferences { scope: string; loaded: boolean; voices: MotionCloudVoiceSettings; issue: boolean }
 interface RenderState {
@@ -18,6 +19,7 @@ const EMPTY_VOICES: MotionCloudVoiceSettings = Object.freeze({});
 export function useMotionCloudDialogue(episode: MotionEpisode) {
   const { data: session, ready } = useSession();
   const ownerId = ready ? session?.user.id ?? null : null;
+  const customVoices = useCustomVoiceLibrary(ownerId);
   const scope = JSON.stringify([ownerId, episode.id]);
   useSyncExternalStore(recoveries.subscribe, recoveries.getRevision, () => 0);
   const recoverySlot = ownerId ? recoveries.read({ ownerId, episodeId: episode.id }) : null;
@@ -34,6 +36,8 @@ export function useMotionCloudDialogue(episode: MotionEpisode) {
   }, [episode, voices]);
   const input = plan.request ? motionDialogueInputKey(episode.id, plan.request) : `invalid:${plan.issue}`;
   const hasRequest = plan.request !== null;
+  const customVoiceUnavailable = plan.request?.clips.some((clip) => clip.voice?.startsWith("custom:")
+    && (!customVoices.configured || !customVoices.voices.some((voice) => voice.id === clip.voice?.slice(7) && voice.state === "ready" && !voice.revokedAtIso))) ?? false;
   const key = JSON.stringify([scope, input]);
   const [state, setState] = useState<RenderState>({ key, kind: "loading" });
   const live = useRef({ scope, key, mounted: true });
@@ -43,6 +47,7 @@ export function useMotionCloudDialogue(episode: MotionEpisode) {
   const inputRevision = useRef(0);
   const settingRevision = useRef(0);
   const current: RenderState = state.key === key ? state : { key, kind: "loading" };
+  useEffect(() => { if (customVoiceUnavailable) active.current?.abort(); }, [customVoiceUnavailable]);
 
   useEffect(() => {
     const lifetime = live.current;
@@ -98,7 +103,7 @@ export function useMotionCloudDialogue(episode: MotionEpisode) {
   };
 
   const generate = async () => {
-    if (!ownerId || !preferencesLoaded || !plan.request || !current.fingerprint || current.result || current.issue === "storage" || active.current || recoverySlot || !recoveries.hasCapacity()) return;
+    if (!ownerId || !preferencesLoaded || !plan.request || customVoiceUnavailable || customVoices.busy || !current.fingerprint || current.result || current.issue === "storage" || active.current || recoverySlot || !recoveries.hasCapacity()) return;
     const controller = new AbortController();
     active.current = controller;
     const fingerprint = current.fingerprint;
@@ -176,7 +181,8 @@ export function useMotionCloudDialogue(episode: MotionEpisode) {
 
   return { ...current, voices, changeVoice, generate, retrySave, cancel: () => active.current?.abort(),
     reload: () => setReload((value) => value + 1), signedIn: ownerId !== null, preferencesLoaded, preferencesIssue,
-    validationIssue: plan.issue, clipCount: plan.request?.clips.length ?? 0,
+    validationIssue: plan.issue ?? (customVoiceUnavailable ? "custom-voice" as const : null), clipCount: plan.request?.clips.length ?? 0,
+    customVoices, customVoiceOwnerKey: ownerId ?? "signed-out",
     recovery: recoverySlot?.result && recoverySlot.fingerprint !== current.result?.fingerprint ? recoverySlot.result : null,
     recoveryBlocked: Boolean(recoverySlot) || !recoveries.hasCapacity(), recoveryFull: !recoverySlot && !recoveries.hasCapacity(),
     recoverySaving, retryRecoverySave, dismissRecovery,
