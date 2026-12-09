@@ -4,7 +4,6 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { studioRoutePath } from "@/domains/creator/studio-route-registry";
 import { defineAppRoutes } from "../app-route-definition";
-import { LearnRouteBreadcrumb } from "./LearnRouteBreadcrumb";
 import { StudioEntryRedirect } from "./LegacyCanvasRedirect";
 import { creatorCharacterAliasRoutes } from "./creator-character-alias-routes";
 import {
@@ -96,8 +95,8 @@ export const creatorRoutes = defineAppRoutes([
   { id: "creator-studio-work-brush-lab", path: "/studio/work/:workId/brush-lab", element: <StudioBrushLabPage /> },
   { id: "creator-studio-remix-brush-lab", path: "/studio/remix/:sourceWorkId/brush-lab", element: <StudioBrushLabPage /> },
 
-  { id: "creator-learning-home", path: "/learn", element: <LearnRouteBreadcrumb><LearnPage /></LearnRouteBreadcrumb> },
-  { id: "creator-learning", path: "/learn/*", element: <LearnRouteBreadcrumb><LearnPage /></LearnRouteBreadcrumb> },
+  { id: "creator-learning-home", path: "/learn", element: <LearnPage /> },
+  { id: "creator-learning", path: "/learn/*", element: <LearnPage /> },
   { id: "creator-studio-manual", path: studioRoutePath("manual"), element: <StudioManualPage /> },
   { id: "creator-studio-manual-article", path: studioRoutePath("manual-article"), element: <StudioManualPage /> },
 

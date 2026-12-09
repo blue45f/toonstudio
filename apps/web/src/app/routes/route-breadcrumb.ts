@@ -137,6 +137,7 @@ const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
   "/learn/classroom": trail(LEARN, "클래스룸", "Classroom"),
   "/learn/classes": trail(LEARN, "클래스", "Classes"),
   "/learn/trace": trail(LEARN, "따라 그리기", "Trace practice"),
+  "/learn/direction": trail(LEARN, "연출 실습", "Direction practice"),
   "/learn/recipes": trail(LEARN, "제작 레시피", "Recipes"),
   "/learn/studio": trail(LEARN, "스튜디오 실습 과정", "Studio practice"),
   "/learn/glossary": trail(LEARN, "용어 사전", "Glossary"),

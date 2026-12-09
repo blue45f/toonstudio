@@ -72,6 +72,7 @@ const NAV_GROUPS: readonly LearnNavGroupSpec[] = [
     id: "practice",
     label: defineBilingualText("learnPageNavGroup", "practice", "실습·참고", "Practice & references"),
     items: [
+      { id: "direction", path: "/learn/direction", icon: Presentation, label: defineBilingualText("learnPageNav", "direction", "연출 실습", "Direction practice") },
       { id: "trace", path: "/learn/trace", icon: PenTool, label: defineBilingualText("learnPageNav", "trace", "따라 그리기", "Trace practice") },
       { id: "recipes", path: "/learn/recipes", icon: FlaskConical, label: defineBilingualText("learnPageNav", "recipes", "제작 레시피", "Recipes") },
       { id: "studio", path: "/learn/studio", icon: Shapes, label: defineBilingualText("learnPageNav", "studio", "Studio 실습 과정", "Studio practice") },

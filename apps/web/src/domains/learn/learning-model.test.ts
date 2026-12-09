@@ -9,9 +9,9 @@ const termIds = TERMS.map((term) => term.id);
 const parse = (value: unknown) => parseProgress(JSON.stringify(value), LESSONS, termIds);
 
 describe("webtoon learning content contract", () => {
-  it("ships thirty-six original lessons and ninety unique terms", () => {
-    assert.equal(LESSONS.length, 36);
-    assert.equal(TERMS.length, 90);
+  it("기존 과정과 연출 실습을 합쳐 독자 수업 50개와 용어 141개를 제공한다", () => {
+    assert.equal(LESSONS.length, 50);
+    assert.equal(TERMS.length, 141);
     assert.equal(new Set(LESSONS.map((item) => item.id)).size, LESSONS.length);
     assert.equal(new Set(termIds).size, TERMS.length);
     assert.equal(LESSONS.filter((item) => item.track === "studio").length, 12);

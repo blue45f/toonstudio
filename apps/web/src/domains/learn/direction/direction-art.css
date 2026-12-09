@@ -1,0 +1,42 @@
+/* 도식의 색은 학습 데이터이며 UI 테마와 독립적으로 비교한다. UI는 --color-* 의미 토큰을 따른다. */
+.direction-art, .direction-expression-lab {
+  --direction-art-day-sky: oklch(0.9277 0.0601 89.41);
+  --direction-art-day-ground: oklch(0.6563 0.1204 38.04);
+  --direction-art-day-ink: oklch(0.3591 0.0531 266.55);
+  --direction-art-soft-sky: oklch(0.8864 0.0249 242.37);
+  --direction-art-soft-ground: oklch(0.5881 0.0538 258.00);
+  --direction-art-soft-ink: oklch(0.3161 0.0515 259.79);
+  --direction-art-night-sky: oklch(0.3402 0.0570 255.01);
+  --direction-art-night-ground: oklch(0.4147 0.0621 255.03);
+  --direction-art-night-ink: oklch(0.2054 0.0332 241.43);
+  --direction-art-moon: oklch(0.9293 0.0417 95.13);
+  --direction-art-sun: oklch(0.9344 0.0882 91.32);
+  --direction-art-coat: oklch(0.4999 0.0726 205.23);
+  --direction-art-neck: oklch(0.7662 0.1042 52.02);
+  --direction-art-skin: oklch(0.8625 0.0684 60.21);
+  --direction-art-scarf: oklch(0.7171 0.1445 37.37);
+  --direction-art-hand: oklch(0.8017 0.0954 51.76);
+  --direction-art-paper: oklch(0.9668 0.0364 86.17);
+  --direction-art-tear: oklch(0.7902 0.0723 220.21);
+  --direction-art-fire: oklch(0.5354 0.1629 28.71);
+  --direction-art-darkness: oklch(0.2577 0.0387 256.67);
+  --direction-art-spiral: oklch(0.4004 0.1041 297.63);
+  --direction-art-rain: oklch(0.4632 0.0711 244.48);
+  --direction-art-tension: oklch(0.5048 0.1828 15.66);
+  --direction-art-flame-light: oklch(0.8464 0.1113 70.52);
+  --direction-art-flame-mid: oklch(0.6852 0.1560 32.24);
+  --direction-art-deep-shadow: oklch(0.1506 0.0303 261.87);
+  --direction-art-spiral-light: oklch(0.8050 0.0756 306.99);
+  --direction-art-spiral-dark: oklch(0.2333 0.0735 286.07);
+  --direction-art-rain-light: oklch(0.8188 0.0451 242.09);
+  --direction-art-tension-dark: oklch(0.2514 0.0785 356.18);
+  --direction-art-impact: oklch(0.9049 0.1180 89.16);
+  --direction-art-impact-ink: oklch(0.3486 0.0533 250.51);
+  --direction-art-speed: oklch(0.9678 0.0153 257.20);
+  --direction-art-sound-ink: oklch(0.2931 0.0463 247.47);
+  --direction-art-sound-outline: oklch(0.9678 0.0316 82.77);
+  --direction-art-quiet-ink: oklch(0.2757 0.0443 252.06);
+  --direction-art-sound-paper: oklch(0.9637 0.0416 87.36);
+  --direction-art-sound-border: oklch(0.2928 0.0469 254.11);
+}
+.direction-art { display: block; width: 100%; height: auto; }

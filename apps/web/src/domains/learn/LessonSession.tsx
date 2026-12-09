@@ -1,5 +1,5 @@
 import { Award, BookOpen, CheckCircle2, RotateCcw } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useNavigationType, useSearchParams } from "react-router-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -17,6 +17,11 @@ import type { LearningStore } from "./use-learning-progress";
 import { learnStatusText } from "./learn-status-i18n";
 import { r44LearnStatusText } from "./r44-cat1-status-i18n";
 import "./learning-lesson-steps.css";
+import { directionMode } from "./direction/direction-lab-registry";
+import { directionStorage, rememberDirectionLesson } from "./direction/direction-resume";
+import { DirectionReadingTools } from "./direction/DirectionReadingTools";
+
+const LazyDirectionLab = lazy(() => import("./direction/DirectionLab"));
 
 const LEVEL_LABELS = { starter: "처음 시작", growing: "기초를 익힌 뒤", advanced: "완성·게시 단계" } as const;
 const MISSION_STATUS_LABELS: Readonly<Record<MissionStatus, string>> = {
@@ -38,6 +43,10 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
   const finishHeadingRef = useRef<HTMLHeadingElement>(null);
   const practice = useLearningPractice();
   const saved = store.progress.lessons[lesson.id] ?? EMPTY_LESSON;
+  const customDirectionLab = directionMode(lesson.id);
+  useEffect(() => {
+    if (customDirectionLab) rememberDirectionLesson(directionStorage(), lesson.id);
+  }, [customDirectionLab, lesson.id]);
   useEffect(() => {
     if (hash === `#${lesson.id}-notes`) setNotesOpen(true);
     if (hash === `#${lesson.id}-lab`) setExampleOpen(true);
@@ -174,6 +183,7 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
           <p className="learn-lesson-record-status">{t(`자가 점검 ${progress}% · ${status}`, `Self-check ${progress}% · ${saved.completed ? "Complete" : progress > 0 ? "In progress" : "Not started"}`)}</p>
         </div>
         <p className="learn-visually-hidden" role="status">{shortcutNotice}</p>
+        {customDirectionLab && <DirectionReadingTools articleRef={rootRef} lessonId={lesson.id} title={lesson.title} contentKey={step} />}
       </header>
 
       <nav className="learn-step-navigation" aria-label={t("수업 단계", "Lesson steps")}>
@@ -216,7 +226,9 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
           </div>
           <details className="learn-lesson-disclosure" open={exampleOpen} onToggle={(event) => setExampleOpen(event.currentTarget.open)}>
             <summary onClick={(event) => { event.preventDefault(); setExampleOpen(!exampleOpen); }}>{t("예제 움직여 보며 이해하기", "Explore the interactive example")}</summary>
-            <div hidden={!exampleOpen} id={`${lesson.id}-lab`} className="learn-anchor-target" tabIndex={-1}><LessonLab key={lesson.id} kind={lesson.lab} active={step === "practice" && exampleOpen} /></div>
+            <div hidden={!exampleOpen} id={`${lesson.id}-lab`} className="learn-anchor-target" tabIndex={-1}>
+              {customDirectionLab ? <Suspense fallback={<p role="status">{t("실습 도식을 준비하고 있어요.", "Loading the practice diagram.")}</p>}><LazyDirectionLab key={lesson.id} lessonId={lesson.id} active={step === "practice" && exampleOpen} /></Suspense> : <LessonLab key={lesson.id} kind={lesson.lab} active={step === "practice" && exampleOpen} />}
+            </div>
           </details>
           <details className="learn-lesson-disclosure"><summary>{t("실습에 필요한 자료 찾기", "Find references for your task")}</summary><p>{t("장면에 필요한 자료를 출처와 함께 모을 수 있어요.", "Collect references for your scene together with their sources.")}</p><Link className="learn-secondary" to="/research">{t("장면 자료 찾기", "Find scene references")} →</Link></details>
           <aside className="learn-caution"><h3>{t("이것만 주의하세요", "Keep this in mind")}</h3><p>{lesson.mistake}</p></aside>

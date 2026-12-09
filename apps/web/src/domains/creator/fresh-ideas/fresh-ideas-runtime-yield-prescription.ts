@@ -41,7 +41,11 @@ import {
   convertEpisodeReviewCommentsToLensSeed,
   type ReviewCommentLensConversionResult,
 } from "./fresh-ideas-review-comment-converter";
-import { buildScenarioToFreshIdeasHandoff } from "./fresh-ideas-scenario-node-bridge";
+import {
+  buildScenarioToFreshIdeasHandoff,
+  stagePendingScenarioGraphFromStoryboard,
+  type PendingScenarioGraphSeedPayload,
+} from "./fresh-ideas-scenario-node-bridge";
 import { sanitizeScenarioSafeIdToken } from "./fresh-ideas-scenario-node-queue";
 import {
   publishMotionHandoffToFreshIdeas,
@@ -373,10 +377,12 @@ export function analyzeScenarioYieldForFreshIdeas(
 export function stageScenarioYieldPrescriptionToFreshIdeas(
   input: AnalyzeScenarioYieldForFreshIdeasInput & {
     readonly nowIso?: string;
+    readonly stageToScenarioNodeQueue?: boolean;
   },
 ): {
   readonly prescription: ScenarioYieldPrescriptionResult;
   readonly handoffPacket: MotionToFreshIdeasHandoffPacket;
+  readonly stagedScenarioSeed: PendingScenarioGraphSeedPayload | null;
 } {
   const prescription = analyzeScenarioYieldForFreshIdeas(input);
   const nowIso = input.nowIso ?? new Date().toISOString();
@@ -404,5 +410,14 @@ export function stageScenarioYieldPrescriptionToFreshIdeas(
   });
 
   publishMotionHandoffToFreshIdeas(handoffPacket);
-  return Object.freeze({ prescription, handoffPacket });
+  const stagedScenarioSeed = input.stageToScenarioNodeQueue
+    ? stagePendingScenarioGraphFromStoryboard(
+        prescription.correctiveStoryboardPacket,
+        {
+          actorId: input.actorId,
+          autoSharpenCliffhanger: true,
+        },
+      )
+    : null;
+  return Object.freeze({ prescription, handoffPacket, stagedScenarioSeed });
 }

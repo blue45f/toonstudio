@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+
+import { COMMUNITY_PARTICIPATION_PRIVACY_VERSION, CommunityParticipationSchema } from "./community-participation";
+
+const base = {
+  submissionId: "c41b7b19-8dd9-4b20-a3ca-8d1748a9d154",
+  withdrawalToken: "a".repeat(64),
+  ageGroup: "18-29",
+  consent: { storage: true, contact: false, version: COMMUNITY_PARTICIPATION_PRIVACY_VERSION },
+};
+
+describe("공개 참여 계약", () => {
+  it.each(["reader", "creator"])("%s는 모든 선택 응답을 건너뛸 수 있다", (role) => {
+    expect(CommunityParticipationSchema.safeParse({ ...base, role, answers: {} }).success).toBe(true);
+    expect(CommunityParticipationSchema.safeParse({ ...base, role, ageGroup: "under14", answers: {} }).success).toBe(true);
+  });
+
+  it("이메일과 선택 배열을 정규화한다", () => {
+    const parsed = CommunityParticipationSchema.parse({ ...base, role: "reader",
+      consent: { ...base.consent, contact: true }, contact: { email: "  Reader@Example.test  " },
+      answers: { purchases: ["support", "episodes", "support"], feedback: "  의견  " } });
+    expect(parsed.contact?.email).toBe("reader@example.test");
+    expect(parsed.answers).toEqual({ purchases: ["episodes", "support"], feedback: "의견" });
+  });
+
+  it.each([
+    { extra: "unexpected" }, { answers: { unexpected: "response" } },
+    { consent: { ...base.consent, storage: false } },
+    { consent: { ...base.consent, version: "old" } },
+    { answers: { need: "arbitrary" } }, { answers: { purchases: ["none", "support"] } },
+    { answers: { seasonBudget: -1 } }, { answers: { seasonBudget: 1_000_001 } },
+    { answers: { seasonBudget: "1000" } }, { answers: { feedback: "x".repeat(1_001) } },
+    { answers: { feedback: "\u0000" } }, { withdrawalToken: "guessable" },
+  ])("임의 필드와 범위 밖 응답은 저장 계약을 통과하지 않는다: %j", (patch) => {
+    expect(CommunityParticipationSchema.safeParse({ ...base, role: "reader", answers: {}, ...patch }).success).toBe(false);
+  });
+
+  it.each(["under14", "undisclosed"])("%s 연령은 연락 동의를 체크해도 개인정보를 받지 않는다", (ageGroup) => {
+    expect(CommunityParticipationSchema.safeParse({ ...base, ageGroup, role: "reader", answers: {},
+      consent: { ...base.consent, contact: true }, contact: { email: "reader@example.test" } }).success).toBe(false);
+  });
+
+  it("연락 정보가 있으면 별도 동의를 요구하고 독자에게 작가 정보를 받지 않는다", () => {
+    expect(CommunityParticipationSchema.safeParse({ ...base, role: "reader", answers: {},
+      contact: { email: "reader@example.test" } }).success).toBe(false);
+    expect(CommunityParticipationSchema.safeParse({ ...base, role: "reader", answers: {},
+      consent: { ...base.consent, contact: true }, contact: { email: "reader@example.test", penName: "필명" } }).success).toBe(false);
+  });
+
+  it("소식 신청은 이메일만 받으며 주소 없는 응답을 승인하지 않는다", () => {
+    const input = { ...base, role: "updates", answers: {}, consent: { ...base.consent, contact: true } };
+    expect(CommunityParticipationSchema.safeParse(input).success).toBe(false);
+    expect(CommunityParticipationSchema.safeParse({ ...input, contact: { email: "bad" } }).success).toBe(false);
+    expect(CommunityParticipationSchema.safeParse({ ...input, contact: { email: "updates@example.test" } }).success).toBe(true);
+    expect(CommunityParticipationSchema.safeParse({ ...input, answers: { feedback: "추가" }, contact: { email: "updates@example.test" } }).success).toBe(false);
+  });
+
+  it.each(["https://example.test/portfolio", "https://example.test/portfolio?work=1"])("작가 HTTPS 포트폴리오 %s를 허용한다", (portfolio) => {
+    expect(CommunityParticipationSchema.safeParse({ ...base, role: "creator", answers: {},
+      consent: { ...base.consent, contact: true }, contact: { portfolio } }).success).toBe(true);
+  });
+
+  it.each(["invalid", "http://example.test", "javascript:alert(1)"])("작가 포트폴리오 %s를 안전하게 거부한다", (portfolio) => {
+    expect(CommunityParticipationSchema.safeParse({ ...base, role: "creator", answers: {},
+      consent: { ...base.consent, contact: true }, contact: { portfolio } }).success).toBe(false);
+  });
+
+  it("포트폴리오 주소에 포함된 테스트용 인증 정보도 거부한다", () => {
+    const portfolio = new URL("https://portfolio.example.test");
+    portfolio.username = "test-reader";
+    portfolio.password = "test-only";
+    expect(CommunityParticipationSchema.safeParse({ ...base, role: "creator", answers: {},
+      consent: { ...base.consent, contact: true }, contact: { portfolio: portfolio.href } }).success).toBe(false);
+  });
+});

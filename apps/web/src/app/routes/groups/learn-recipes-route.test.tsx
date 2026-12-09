@@ -34,5 +34,9 @@ describe("제작 레시피 라우트 요소(LearnRecipesRoute)", () => {
       .filter((link) => link.getAttribute("aria-current") === "page");
     expect(currents.map((link) => link.getAttribute("href"))).toEqual(["/learn/recipes"]);
     expect(screen.queryByText("불러오는 중")).toBeNull();
+    const breadcrumbs = screen.getAllByRole("navigation", { name: "현재 위치" });
+    expect(breadcrumbs).toHaveLength(1);
+    expect(within(breadcrumbs[0]).getByText("제작 레시피").getAttribute("aria-current")).toBe("page");
+    expect(within(breadcrumbs[0]).getByRole("link", { name: "웹툰 배우기" }).getAttribute("href")).toBe("/learn");
   });
 });

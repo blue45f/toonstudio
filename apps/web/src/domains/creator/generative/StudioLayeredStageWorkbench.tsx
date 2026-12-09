@@ -53,6 +53,7 @@ import {
   serializeDocumentComfyRecipeSidecarJson,
   serializeLayerComfyRecipeManifestJson,
 } from "./layered-stage-comfy-recipe-store";
+import { LayeredStageCollabAndGuideControls } from "./LayeredStageCollabAndGuideControls";
 import { LayeredStageComfyRecipeCard } from "./LayeredStageComfyRecipeCard";
 import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 import {
@@ -505,6 +506,22 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
               <button type="button" data-testid="layered-export-recipe-sidecar-btn" className={BUTTON} disabled={documentState.hydrating} onClick={exportRecipeSidecar}>{bt("사이드카 레시피 내보내기", "Export recipe sidecar")}</button>
               <input ref={sidecarInputRef} data-testid="layered-import-recipe-sidecar-input" type="file" accept=".json,application/json" hidden onChange={(event) => { const f = event.target.files?.[0]; if (f) importRecipeSidecar(f); event.currentTarget.value = ""; }} />
               <button type="button" data-testid="layered-import-recipe-sidecar-btn" className={BUTTON} disabled={locked} onClick={() => sidecarInputRef.current?.click()}>{bt("사이드카 레시피 복원", "Restore recipe sidecar")}</button>
+              <LayeredStageCollabAndGuideControls
+                actorId={actorId}
+                doc={doc}
+                moodId={moodId}
+                selectedColorHex={selectedColorHex}
+                balloonSafeZoneLayout={balloonSafeZoneLayout}
+                layerRecipes={layerRecipes}
+                locked={locked}
+                hydrating={documentState.hydrating}
+                buttonClass={BUTTON}
+                onDownloadBlob={download}
+                onRestoreRecipes={setLayerRecipes}
+                onSelectColorHex={setSelectedColorHex}
+                onNotice={(msg) => { setLocalError(null); setNotice(msg); }}
+                onError={(msg) => setLocalError(msg)}
+              />
             </div>
           </StudioDetailSection>
           <select

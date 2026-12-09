@@ -49,6 +49,7 @@ interface Props {
   readonly onApplySeasonBundleEpisode?: (
     payload: AppliedSeasonScenarioEpisodePayload,
   ) => void;
+  readonly onExportMotionDubbingSrt?: () => void;
 }
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl bg-panel px-3 py-2 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -65,6 +66,7 @@ export function ScenarioProjectActions({
   onSendToFreshIdeas,
   currentSnapshot,
   onApplySeasonBundleEpisode,
+  onExportMotionDubbingSrt,
 }: Props) {
   const bt = useBilingual("ScenarioProjectActions");
   const fileInput = useRef<HTMLInputElement>(null);
@@ -318,6 +320,18 @@ export function ScenarioProjectActions({
           >
             <Lightbulb size={14} className="shrink-0 text-accent" aria-hidden="true" />
             <span>{bt("Fresh Ideas 5-Lens 리믹스로 보내기", "Send to Fresh Ideas 5-Lens remix")}</span>
+          </button>
+        ) : null}
+        {onExportMotionDubbingSrt ? (
+          <button
+            type="button"
+            disabled={busy}
+            data-testid="scenario-export-motion-srt-btn"
+            onClick={onExportMotionDubbingSrt}
+            className={BUTTON}
+          >
+            <Download size={14} className="shrink-0 text-accent" aria-hidden="true" />
+            <span>{bt("모션 더빙 .srt 내려받기", "Export motion dubbing .srt")}</span>
           </button>
         ) : null}
         <StudioDetailSection title={bt("파일·사본", "Files and copies")} icon={<FolderOpen size={16} />} className="border-0 sm:ml-auto">

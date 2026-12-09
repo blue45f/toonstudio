@@ -36,6 +36,7 @@ apps/api/src/modules/catalog/cover-transcode-policy.test.ts
 apps/api/src/modules/catalog/cover-transcode.decode-limit.test.ts
 apps/api/src/modules/catalog/cover-transcode.jpeg-equivalence.test.ts
 apps/api/src/modules/catalog/cover-transcode.png-equivalence.test.ts
+apps/api/src/modules/community-participation
 apps/api/src/modules/community/community.controller.test.ts
 apps/api/src/modules/creator-ecosystem/creator-ecosystem.rate-limit.test.ts
 apps/api/src/modules/creator-intelligence/creator-intelligence-core.test.ts
@@ -147,6 +148,7 @@ apps/web/src/app/i18n-source-coverage.test.ts
 apps/web/src/app/routes/branching-cuttoon-route.test.ts
 apps/web/src/app/routes/groups/creator-brush-lab-route-contract.test.ts
 apps/web/src/app/routes/groups/creator-poser-document-lifecycle.test.tsx
+apps/web/src/app/routes/groups/learn-route.test.tsx
 apps/web/src/app/service-worker
 apps/web/src/app/spatial-campus/campus-route-coverage.test.ts
 apps/web/src/app/studio-cross-origin-isolation.test.ts
@@ -169,6 +171,7 @@ apps/web/src/domains/collaboration/hiring/HiringDiscovery.test.tsx
 apps/web/src/domains/collaboration/hiring/plaza/PlazaTalkComposer.test.tsx
 apps/web/src/domains/collaboration/hiring/plaza/floor/PlazaFloorStage.test.tsx
 apps/web/src/domains/collaboration/hiring/plaza/plaza-accessibility-interactions.test.tsx
+apps/web/src/domains/community/participation
 apps/web/src/domains/creator-resources/open-creation.test.ts
 apps/web/src/domains/creator/StudioColorHarmoniesPanel.test.tsx
 apps/web/src/domains/creator/StudioColorPopoverAdvanced.test.tsx
@@ -598,6 +601,7 @@ apps/web/src/domains/creator/localization-sync-pro/__tests__/offline-sync-storag
 apps/web/src/domains/creator/mesh-surface/studio-mesh-surface-plan.test.ts
 apps/web/src/domains/creator/model3d-hand-customizer/model3d-hand-customizer.test.tsx
 apps/web/src/domains/creator/model3d-surface-paint/model3d-surface-paint.test.tsx
+apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.integration.test.ts
 apps/web/src/domains/creator/offline
 apps/web/src/domains/creator/page/studio-bg3d-retained-page-guard.test.ts
 apps/web/src/domains/creator/panel-detect/panel-canvas-geometry.test.ts
@@ -856,6 +860,11 @@ apps/web/src/domains/learn/AccessibleWebtoonGuidePage.test.tsx
 apps/web/src/domains/learn/LearningContractChecklistPage.test.tsx
 apps/web/src/domains/learn/accessible-webtoon-guide-docs.test.ts
 apps/web/src/domains/learn/accessible-webtoon-guide.test.ts
+apps/web/src/domains/learn/direction
+apps/web/src/domains/learn/learning-glossary-index.test.ts
+apps/web/src/domains/learn/learning-home-classroom.test.tsx
+apps/web/src/domains/learn/learning-model.test.ts
+apps/web/src/domains/learn/learning-paths.test.ts
 apps/web/src/domains/legal/CustomerSupportChat.test.tsx
 apps/web/src/domains/legal/SupportPage.test.tsx
 apps/web/src/domains/legal/technology/EngineeringLibrariesPage.test.tsx
@@ -914,6 +923,7 @@ packages/contracts/src/admin-production-change.test.ts
 packages/contracts/src/admin-workspace
 packages/contracts/src/ai-operations.test.ts
 packages/contracts/src/business-plan/business-plan.test.ts
+packages/contracts/src/community-participation.test.ts
 packages/contracts/src/final-submission
 packages/contracts/src/production-workflow.test.ts
 packages/contracts/src/studio-legacy-pigment-archive.test.ts

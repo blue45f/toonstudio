@@ -1,6 +1,9 @@
 import type { GlossaryTerm, Lesson } from "./learning-model";
+import { DIRECTION_LESSONS } from "./direction/direction-course";
+import { DIRECTION_TERMS } from "./direction/direction-terms";
 
 export const READINGS: Readonly<Record<string, { title: string; url: string }>> = {
+  "direction-reference": { title: "공개 연출 학습 · 기능 구성 참고 (수업 본문은 독자 작성)", url: "https://1toon.net/lesson/" },
   academy: { title: "WEBTOON 공식 아카데미 · 창작자 학습 자료", url: "https://www.webtoons.com/en/creators101/webtoon-academy" },
   scroll: { title: "CLIP STUDIO · 세로 스크롤 웹툰 연출", url: "https://www.clipstudio.net/how-to-draw/archives/157055" },
   perspective: { title: "CLIP STUDIO 공식 매뉴얼 · 원근법 자", url: "https://help.clip-studio.com/en-us/manual_en/510_ruler/Perspective_Rulers.htm" },
@@ -516,7 +519,9 @@ export const LESSONS: readonly Lesson[] = [
     mistake: "조건이 다른 화면에서 비교하면 표시 차이까지 수정 효과로 착각하게 돼요. 배율과 비교 지점을 먼저 고정하세요.",
     quiz: { question: "비교 검수를 시작하기 전에 고정할 것은?", options: ["비교할 지점과 두 버전의 표시 조건(배율·밝기)", "검수자의 선호 색상", "파일 이름의 순서"], answer: 0, explanation: "비교는 통제가 생명이에요. 지점과 조건을 고정해야 차이가 수정 때문인지 표시 때문인지 가릴 수 있어요." },
     terms: ["side-by-side-review", "before-after", "revision"], sources: ["studio", "publish"],
-  },];
+  },
+  ...DIRECTION_LESSONS,
+];
 
 type TermRow = readonly [string, string, string, string, string, string, string, string, string];
 const TERM_ROWS: readonly TermRow[] = [
@@ -610,6 +615,9 @@ const TERM_ROWS: readonly TermRow[] = [
   ["color-candidate", "채색 후보", "Color candidate", "색채", "자동 채색이 제안한, 검수와 수정을 거쳐 확정될 채색안이에요.", "후보 두 개를 기준색과 대조해 채택할 부분을 골라요.", "후보라는 말처럼 제안일 뿐, 확정은 작가의 검수가 해요.", "studio-ai-coloring", "채색안 후보색상"],
   ["side-by-side-review", "나란히 비교 검수", "Side-by-side review", "협업", "두 버전을 같은 조건으로 나란히 놓고 차이로 판단하는 검수 방식이에요.", "수정 전후를 같은 배율로 놓고 말풍선 위치의 차이를 봐요.", "표시 조건이 다르면 수정 효과와 화면 차이를 구분할 수 없어요.", "studio-compare-review", "비교검수 나란히보기"],
   ["before-after", "전후 비교", "Before and after", "협업", "수정 전과 후의 버전을 대조해 변경의 효과를 확인하는 비교예요.", "전후 비교로 배경 밀도를 낮춘 효과를 확인하고 승인해요.", "어느 쪽이 전인지 표시하지 않으면 비교 기록이 무의미해져요.", "studio-compare-review", "수정전후 비포애프터"],];
-export const TERMS: readonly GlossaryTerm[] = TERM_ROWS.map(([id, name, english, category, definition, example, caution, lesson, aliases]) => ({
-  id, name, english, category, definition, example, caution, lesson, aliases: aliases.split(" "),
-}));
+export const TERMS: readonly GlossaryTerm[] = [
+  ...TERM_ROWS.map(([id, name, english, category, definition, example, caution, lesson, aliases]) => ({
+    id, name, english, category, definition, example, caution, lesson, aliases: aliases.split(" "),
+  })),
+  ...DIRECTION_TERMS,
+];

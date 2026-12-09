@@ -179,7 +179,7 @@ describe("소재 마켓 Zero-Violet · 절차적 커버 · 직관적 필터 · �
     expect(screen.queryByRole("combobox", { name: "소재 종류 필터" })).toBeNull();
   });
 
-  it("MarketHomePage는 4토글 권리 행과 기본 접힘 스타터 바(목표별 추천 4종)를 제공해 필터 충돌을 차단한다", async () => {
+  it("MarketHomePage는 전체를 포함한 이용 조건 선택과 기본 접힘 스타터 바(목표별 추천 4종)를 제공한다", async () => {
     const brushRec = await makeRecord("brush", "r-brush");
     const bg3dRec = await makeRecord("3d-asset", "r-3d");
     useResources.mockReturnValue(emptyPage([brushRec, bg3dRec]));
@@ -191,13 +191,15 @@ describe("소재 마켓 Zero-Violet · 절차적 커버 · 직관적 필터 · �
     );
 
     const rightsGroup = screen.getByTestId("market-quick-license-filters");
-    const rightsButtons = within(rightsGroup).getAllByRole("button");
-    expect(rightsButtons).toHaveLength(4);
-    expect(rightsButtons.map((b) => b.textContent)).toEqual([
-      "무료·CC0",
-      "상업 허용",
-      "No-AI",
-      "팀 공유",
+    const rightsSelect = within(rightsGroup).getByRole<HTMLSelectElement>("combobox", { name: "이용 조건" });
+    expect(rightsSelect.multiple).toBe(false);
+    expect(rightsSelect.value).toBe("all");
+    expect(within(rightsSelect).getAllByRole<HTMLOptionElement>("option").map((option) => [option.value, option.textContent])).toEqual([
+      ["all", "전체"],
+      ["free-cc0", "무료·CC0"],
+      ["commercial", "상업 허용"],
+      ["no-ai", "No-AI"],
+      ["team-ready", "팀 공유"],
     ]);
 
     const starterDetails = screen

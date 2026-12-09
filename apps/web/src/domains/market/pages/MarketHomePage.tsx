@@ -109,6 +109,8 @@ export function MarketHomePage() {
   const explicitSectionParam = searchParamsSnapshot.get("section")?.trim().toLowerCase() ?? "";
   const urlPreset = parseMarketHomePresetParam(searchParamsSnapshot.get("preset"));
   const urlRights = parseMarketHomeRightsParam(searchParamsSnapshot.get("rights"));
+  const hasUrlFilters = searchParamsSnapshot.has("preset") || searchParamsSnapshot.has("rights");
+  const filterQuery = JSON.stringify([searchParamsSnapshot.get("preset"), searchParamsSnapshot.get("rights")]);
   const isUnifiedHub = section === "buy" && explicitSectionParam !== "buy";
   const showBand = (band: MarketHomeSection) => isUnifiedHub || section === band;
   const marketHomeDescription = t(
@@ -158,7 +160,8 @@ export function MarketHomePage() {
     (item) => item.kind === "3d-asset" || item.kind === "3d-preset",
   );
   const allPresetRef = useRef<HTMLButtonElement>(null);
-  const initialStarterGoal = resolveMarketBeginnerGoal(loadSavedMarketBeginnerGoal());
+  // 공유한 조건은 저장된 추천 목표와 섞지 않는다. 생략되거나 잘못된 조건은 전체다.
+  const initialStarterGoal = hasUrlFilters ? null : resolveMarketBeginnerGoal(loadSavedMarketBeginnerGoal());
   const [activePresetId, setActivePresetId] = useState<MarketEcosystemPresetId>(
     () => urlPreset ?? initialStarterGoal?.presetId ?? "all",
   );
@@ -166,10 +169,19 @@ export function MarketHomePage() {
     () => urlRights ?? normalizeRightsFilter(initialStarterGoal?.quickFilterId),
   );
   const [beginnerGoalId, setBeginnerGoalId] = useState<MarketBeginnerGoalId | null>(
-    () => (urlPreset || urlRights ? null : initialStarterGoal?.id ?? null),
+    () => initialStarterGoal?.id ?? null,
   );
+  const [previousFilterQuery, setPreviousFilterQuery] = useState(filterQuery);
   const [quickPreviewRecord, setQuickPreviewRecord] =
     useState<CreatorMarketplaceResourceRecord | null>(null);
+
+  // 필터 주소가 바뀐 경우만 복원한다. 구역·해시 이동은 화면에서 고른 조건을 유지한다.
+  if (previousFilterQuery !== filterQuery) {
+    setPreviousFilterQuery(filterQuery);
+    setActivePresetId(urlPreset ?? initialStarterGoal?.presetId ?? "all");
+    setQuickFilterId(urlRights ?? normalizeRightsFilter(initialStarterGoal?.quickFilterId));
+    setBeginnerGoalId(initialStarterGoal?.id ?? null);
+  }
 
   const handleSelectBeginnerGoal = (goal: MarketBeginnerGoal) => {
     setBeginnerGoalId(goal.id);

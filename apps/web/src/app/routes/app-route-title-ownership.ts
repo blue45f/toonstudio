@@ -32,7 +32,7 @@ export function shouldAppRouterOwnDocumentTitle({
   if (/^\/showcase\/(?:work|series)\/[^/]+\/?$/u.test(pathname) || pathname === "/showcase/challenges") return false;
   if (pathname === "/learn" || pathname.startsWith("/learn/")) return false;
   if (pathname.startsWith("/u/")) return false;
-  if (pathname.startsWith("/community/cafes/")) return false;
+  if (pathname.startsWith("/community/cafes/") || /^\/community\/participate\/?$/u.test(pathname)) return false;
   if (pathname.startsWith("/community/post/")) return false;
   if (pathname === "/community/promote" || pathname.startsWith("/community/promote/")) return false;
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return false;

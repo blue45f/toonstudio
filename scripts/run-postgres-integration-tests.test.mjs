@@ -243,8 +243,9 @@ describe("PostgreSQL integration test runner", () => {
     ).toBe("true");
   });
 
-  it("등록된 PostgreSQL 통합 스위트 40개를 한 번씩 직렬 실행한다", () => {
-    expect(POSTGRES_INTEGRATION_SUITES).toHaveLength(40);
+  it("등록된 PostgreSQL 통합 스위트 41개를 한 번씩 직렬 실행한다", () => {
+    expect(POSTGRES_INTEGRATION_SUITES).toHaveLength(41);
+    expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/community-participation/community-participation.repository.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("scripts/studio-ai-persistence-runtime-acl.integration.test.mjs");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/studio-ai/studio-scenario-project.repository.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/studio-ai/studio-layered-stage-job.repository.integration.test.ts");
@@ -264,7 +265,7 @@ describe("PostgreSQL integration test runner", () => {
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/customer-support/customer-support.repository.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("scripts/production-release-compatibility.integration.test.mjs");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/production-collaboration/production-auth-http.integration.test.ts");
-    expect(new Set(POSTGRES_INTEGRATION_SUITES)).toHaveProperty("size", 40);
+    expect(new Set(POSTGRES_INTEGRATION_SUITES)).toHaveProperty("size", 41);
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/admin/admin-schema.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/studio-project-graph/studio-project-graph-conflict.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/studio-project-graph/studio-project-graph-review-race.integration.test.ts");

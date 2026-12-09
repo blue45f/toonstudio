@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { Body, Controller, Module, Post, type INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { MAX_AI_OPERATIONS_BYTES } from "@toonstudio/contracts/ai-operations";
+import { COMMUNITY_PARTICIPATION_MAX_BYTES } from "@toonstudio/contracts/community-participation";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { configureApiBodyParserBoundary } from "./api-body-parser-boundary";
 
@@ -11,7 +12,7 @@ const execution = vi.fn();
 
 @Controller()
 class BodyParserProbeController {
-  @Post(["admin/ai-operations", "parser-probe"])
+  @Post(["admin/ai-operations", "parser-probe", "community/participation", "community/participation/withdraw"])
   receive(@Body() body: unknown) {
     execution(body);
     return { received: true };
@@ -84,4 +85,14 @@ describe("운영 보드 실제 Nest/Express 본문 한도", () => {
     expect(await post(base, "/api/parser-probe", [body], true)).toBe(201);
     expect(execution).toHaveBeenCalledWith({});
   });
+
+  it.each(["/api/community/participation", "/API/COMMUNITY/PARTICIPATION/WITHDRAW/"])(
+    "%s의 공개 접수 한도는 chunked UTF-8 본문과 폼에도 적용된다", async (path) => {
+      const text = "가".repeat(Math.ceil(COMMUNITY_PARTICIPATION_MAX_BYTES / 3));
+      expect(await post(base, path, ['{"feedback":"', text, '"}'], false)).toBe(413);
+      expect(await post(base, path, ["note=" + "x".repeat(COMMUNITY_PARTICIPATION_MAX_BYTES)], true,
+        "application/x-www-form-urlencoded")).toBe(413);
+      expect(execution).not.toHaveBeenCalled();
+    },
+  );
 });

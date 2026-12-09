@@ -64,6 +64,17 @@ export function isStudioRealtimeTicketMutationRequest(req: Request): boolean {
   );
 }
 
+/** 비로그인 설문과 철회에도 브라우저의 허용 출처와 앱 헤더 증명을 요구한다. */
+export function isCommunityParticipationMutationRequest(req: Request): boolean {
+  const candidates = [normalizedRequestPath(req.path), normalizedRequestPath(req.originalUrl)];
+  return candidates.some((path) =>
+    path === "/community/participation"
+    || path === "/api/community/participation"
+    || path === "/community/participation/withdraw"
+    || path === "/api/community/participation/withdraw",
+  );
+}
+
 /**
  * Sign in with Apple is the one intentional cross-site unsafe-method callback.
  * Apple posts the authorization response as form-urlencoded when name/email
@@ -213,7 +224,8 @@ export function createCsrfProtectionMiddleware(
     }
     const authMutation = isAuthMutationRequest(req);
     const ticketMutation = isStudioRealtimeTicketMutationRequest(req);
-    if (authenticationSource !== "cookie" && !authMutation && !ticketMutation) {
+    const participationMutation = isCommunityParticipationMutationRequest(req);
+    if (authenticationSource !== "cookie" && !authMutation && !ticketMutation && !participationMutation) {
       next();
       return;
     }
@@ -236,6 +248,7 @@ export function createCsrfProtectionMiddleware(
     } else if (
       authMutation
       || ticketMutation
+      || participationMutation
       || !hasAllowedMissingOriginFetchMetadata(req)
     ) {
       rejectCsrfRequest(res);

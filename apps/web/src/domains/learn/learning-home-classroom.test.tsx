@@ -24,7 +24,7 @@ describe("다음 실습 우선 학습 홈",()=>{
     mount(); const session=screen.getByRole("region",{name:LESSONS[0].title});
     expect(within(session).getByRole("link",{name:"시작하기"}).getAttribute("href")).toMatch(/story-board\?from=/);
     expect(within(session).getByText(/약 12분/)).toBeTruthy(); expect(within(session).getByText("22분")).toBeTruthy();
-    expect(within(session).getByText("0/36")).toBeTruthy();
+    expect(within(session).getByText(`0/${LESSONS.length}`)).toBeTruthy();
     const progressLabel = document.querySelector(".learn-dashboard-heading > strong");
     expect(progressLabel?.textContent).toBe("전체 강좌 0% 완료");
     expect(progressLabel?.hasAttribute("aria-label")).toBe(false);
@@ -88,7 +88,7 @@ describe("다음 실습 우선 학습 홈",()=>{
     state.progress.lessons[LESSONS[0].id]={checks:[0],answer:null,notes:"",completed:false};
     const first=mount(); expect(screen.getByRole("link",{name:"계속하기"})).toBeTruthy(); first.unmount();
     state.progress.lessons[LESSONS[0].id].completed=true;
-    mount(); expect(screen.getByRole("heading",{level:2,name:LESSONS[1].title})).toBeTruthy(); expect(screen.getByText("1/36")).toBeTruthy();
+    mount(); expect(screen.getByRole("heading",{level:2,name:LESSONS[1].title})).toBeTruthy(); expect(screen.getByText(`1/${LESSONS.length}`)).toBeTruthy();
   });
   it("계획 앵커·역량 탭·완료비율 안내를 유지한다",()=>{
     mount("/learn#learn-plan"); expect(document.querySelector<HTMLDetailsElement>("#learn-plan")?.open).toBe(true);
