@@ -15024,9 +15024,9 @@ const puppetWarpArmed =
       beginTrackedStudioAiOperation, settleTrackedTextAiOperation, scenarioSceneCountHint,
       activePageId: activePage.id, canApplyStudioMutation, scenarioApplyTarget, elements, canvasH,
       setScenarioResult, comicContext: scenarioResult?.comicContext,
-      requestScenarioScenes: (storyText, characterContext, signal, operationId) =>
+      requestScenarioScenes: (storyText, characterContext, signal, operationId, dialogueLanguage) =>
         generateScenarioScenes(aiSettings, storyText, {
-          sceneCountHint: scenarioSceneCountHint, characterContext, signal,
+          sceneCountHint: scenarioSceneCountHint, characterContext, signal, dialogueLanguage,
         }, studioTextAiTransportForOperation(textAiTransport, operationId)),
       messages: {
         generating: t("studio.hostStatus.scenarioGenerating", "장면 구성 생성 중…"),
@@ -15042,7 +15042,7 @@ const puppetWarpArmed =
     setScenarioError(null); setScenarioProgress(null); setScenarioStageLabel(null);
     setScenarioResult({
       items: plan.items, nextCanvasH: plan.nextCanvasH,
-      characterDescription: plan.characterDescription, textAiProvenance: null, comicContext: plan.comicContext,
+      characterDescription: plan.characterDescription, textAiProvenance: plan.comicContext?.planningProvenance ?? null, comicContext: plan.comicContext,
     });
   }
 

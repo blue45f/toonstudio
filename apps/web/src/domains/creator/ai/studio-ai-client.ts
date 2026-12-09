@@ -947,7 +947,7 @@ export async function suggestSceneComposition(
 export async function generateScenarioScenes(
   settings: StudioAiSettings,
   storyText: string,
-  opts: { sceneCountHint?: number; characterContext?: string; signal?: AbortSignal } = {},
+  opts: { sceneCountHint?: number; characterContext?: string; signal?: AbortSignal; dialogueLanguage?: string } = {},
   transport: StudioTextAiTransport = DEFAULT_TEXT_AI_TRANSPORT,
   importScenarioCodec: () => Promise<typeof import("../studio-scenario-scenes")> = () =>
     import("../studio-scenario-scenes")
@@ -965,7 +965,7 @@ export async function generateScenarioScenes(
     return { ok: false, code: "network_error", error: networkErrorMessage(error) };
   }
   const { buildScenarioScenesPrompt, parseScenarioScenesResponse } = scenarioCodec;
-  const { system, user } = buildScenarioScenesPrompt(trimmed, opts.sceneCountHint, opts.characterContext);
+  const { system, user } = buildScenarioScenesPrompt(trimmed, opts.sceneCountHint, opts.characterContext, opts.dialogueLanguage);
   const result = await postTextCompletion(settings, {
     task: "scenario",
     system,

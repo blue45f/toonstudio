@@ -111,7 +111,7 @@ export function restoreDirectorEditorReturn(listener: (handoff: StudioAiComicCom
           title: saved.title, storyText: saved.storyText, characterDescription: prepared.characterDescription, scenes: prepared.scenes,
           request: receipt.request,
           comicContext: { deviceSession: { id: saved.id, actorId: actor, workId: saved.workId, remixSourceWorkId: saved.remixSourceWorkId },
-            previousEpisodeContext: saved.previousEpisodeContext, cover: saved.cover, imageReferences: prepared.imageReferences,
+            creationSettings: saved.creationSettings, planningProvenance: saved.planningProvenance, previousEpisodeContext: saved.previousEpisodeContext, cover: saved.cover, imageReferences: prepared.imageReferences,
             bibleContext: compileStudioDerivedBibleContext(saved.visualBible) },
         }));
         return;

@@ -1,4 +1,5 @@
 import type { StudioComicEditorContext } from "./studio-comic-session-context";
+import { compileStudioComicArtDirection } from "./studio-comic-creation-settings";
 import { studioComicEditorContextIsCurrent } from "./studio-comic-editor-scope";
 import {
   buildStudioCharacterBiblePromptContext,
@@ -292,7 +293,7 @@ export function createStudioScenarioImageGenerationExecutors(
     let continuityReferenceDataUrl = snapshot.comicContext?.cover ? null : snapshot.items.find((item) => item.imageDataUrl)?.imageDataUrl ?? null;
     let currentCutIndex: number | null = null;
     let firstSuccessForCurrentCut: string | null = null;
-    const characterContext = buildStudioCharacterBiblePromptContext(characterBible, 4_000);
+    const characterContext = [buildStudioCharacterBiblePromptContext(characterBible, 4_000), compileStudioComicArtDirection(snapshot.comicContext?.creationSettings?.artStyleId)].filter(Boolean).join("\n\n");
 
     try {
       onStarted?.();
@@ -510,7 +511,7 @@ export function createStudioScenarioImageGenerationExecutors(
     );
     const referenceImageDataUrl =
       snapshot.items.find((item, itemIndex) => itemIndex !== index && item.imageDataUrl)?.imageDataUrl ?? null;
-    const characterContext = buildStudioCharacterBiblePromptContext(characterBible, 4_000);
+    const characterContext = [buildStudioCharacterBiblePromptContext(characterBible, 4_000), compileStudioComicArtDirection(snapshot.comicContext?.creationSettings?.artStyleId)].filter(Boolean).join("\n\n");
     const defaultRecipe = compileStudioScenarioImagePromptDirective();
     const reviewedImagePrompt = reviewedCutPrompt(panel, characterContext, defaultRecipe.promptDirective);
     const roleReferences = useFreeImage

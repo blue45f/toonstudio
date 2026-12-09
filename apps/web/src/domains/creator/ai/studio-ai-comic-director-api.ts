@@ -135,7 +135,7 @@ function sessionFromServer(
     revision: bundle.session.revision,
     baseDocumentRevision: bundle.session.baseDocumentRevision,
     storyText: sourcePayload.storyText,
-    characterDescription: sourcePayload.characterDescription,
+    characterDescription: sourcePayload.characterDescription, creationSettings: sourcePayload.creationSettings, planningProvenance: sourcePayload.planningProvenance,
     previousEpisodeContext: sourcePayload.previousEpisodeContext, cover: sourcePayload.cover, imageReferences: sourcePayload.imageReferences,
     scenes: sourcePayload.scenes,
     visualBible:
@@ -153,7 +153,7 @@ function sessionPayload(session: StudioAiComicDirectorSessionDocument) {
   return {
     entrySource: session.entrySource,
     storyText: session.storyText,
-    characterDescription: session.characterDescription,
+    characterDescription: session.characterDescription, creationSettings: session.creationSettings, planningProvenance: session.planningProvenance,
     previousEpisodeContext: session.previousEpisodeContext, cover: session.cover, imageReferences: session.imageReferences,
     scenes: session.scenes,
     visualBible: session.visualBible,

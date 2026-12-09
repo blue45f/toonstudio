@@ -1,3 +1,8 @@
+import { hydrateStudioComicPlanningProvenance } from "./studio-comic-planning-provenance";
+import { hydrateStudioComicScriptSource } from "./studio-comic-script-source";
+import type { StudioTextAiProvenance } from "./studio-ai-response-parsing";
+import { hydrateStudioComicCreationSettings, type StudioComicCreationSettings } from "./studio-comic-creation-settings";
+import { findStudioComicArtStyle } from "@toonstudio/contracts/studio-comic-art-styles";
 import type { ScenarioPreviewItem } from "../studio-scenario-layout";
 
 import {
@@ -112,6 +117,8 @@ export interface StudioAiComicDirectorSessionDocument {
   readonly baseDocumentRevision: string | null;
   readonly storyText: string;
   readonly characterDescription: string;
+  readonly creationSettings?: StudioComicCreationSettings;
+  readonly planningProvenance?: StudioTextAiProvenance;
   readonly previousEpisodeContext?: StudioPreviousEpisodeContext;
   readonly cover?: StudioComicCoverContext;
   readonly imageReferences?: StudioAiImageReferenceDocument;
@@ -226,6 +233,8 @@ export function createStudioAiComicDirectorSession(input: {
   readonly baseDocumentRevision?: string | null;
   readonly storyText?: string;
   readonly characterDescription?: string;
+  readonly creationSettings?: StudioComicCreationSettings;
+  readonly planningProvenance?: StudioTextAiProvenance;
   readonly previousEpisodeContext?: StudioPreviousEpisodeContext;
   readonly cover?: StudioComicCoverContext;
   readonly imageReferences?: StudioAiImageReferenceDocument;
@@ -247,6 +256,7 @@ export function createStudioAiComicDirectorSession(input: {
     baseDocumentRevision: input.baseDocumentRevision ?? null,
     storyText: input.storyText ?? "",
     characterDescription: input.characterDescription ?? "",
+    creationSettings: input.creationSettings, planningProvenance: input.planningProvenance,
     previousEpisodeContext: input.previousEpisodeContext, cover: input.cover, imageReferences: input.imageReferences,
     scenes: input.scenes ? [...input.scenes] : [],
     visualBible: input.visualBible ?? defaultBible(),
@@ -356,6 +366,12 @@ export function hydrateStudioAiComicDirectorSession(
 ): StudioAiComicDirectorSessionDocument | null {
   const raw = object(value);
   if (raw.version !== 1 || typeof raw.id !== "string") return null;
+  const planningProvenance = hydrateStudioComicPlanningProvenance(raw.planningProvenance);
+  if (raw.planningProvenance !== undefined && !planningProvenance) return null;
+  const creationSettings = hydrateStudioComicCreationSettings(raw.creationSettings);
+  if (raw.creationSettings !== undefined && !creationSettings) return null;
+  if (Array.isArray(raw.scenes) && raw.scenes.some(scene => object(scene).sourceScript !== undefined && !hydrateStudioComicScriptSource(object(scene).sourceScript))) return null;
+  if (Array.isArray(raw.scenes) && raw.scenes.some(scene => object(scene).comicArtStyleId !== undefined && !findStudioComicArtStyle(object(scene).comicArtStyleId))) return null;
   const previousEpisodeContext = hydrateStudioPreviousEpisodeContext(raw.previousEpisodeContext);
   const cover = hydrateStudioComicCoverContext(raw.cover);
   if ((raw.previousEpisodeContext !== undefined && !previousEpisodeContext) || (raw.cover !== undefined && !cover)) return null;
@@ -398,7 +414,7 @@ export function hydrateStudioAiComicDirectorSession(
       raw.baseDocumentRevision == null ? null : text(raw.baseDocumentRevision),
     storyText: text(raw.storyText),
     characterDescription: text(raw.characterDescription),
-    previousEpisodeContext, cover, imageReferences,
+    creationSettings, planningProvenance, previousEpisodeContext, cover, imageReferences,
     scenes: Array.isArray(raw.scenes) ? (raw.scenes as ScenarioPreviewItem[]) : [],
     visualBible: hydrateVisualBible(raw.visualBible),
     automation: hydrateStudioToonAutomationDocument(raw.automation),

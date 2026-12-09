@@ -1,6 +1,5 @@
 import "../../studio-shell/creator-workflow-surfaces.css";
 import {
-  BookOpenCheck,
   ChevronRight,
   Cloud,
   CloudOff,
@@ -14,6 +13,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
+import { StudioComicDraftWorkbench } from "../../ai/StudioComicDraftWorkbench";
 import { persistStudioComicDerivedDraft } from "../../ai/studio-comic-derived-draft";
 import { StudioComicDerivedSessionPanel } from "../../ai/StudioComicDerivedSessionPanel";
 import { StudioComicCoverActions } from "../../ai/StudioComicCoverActions";
@@ -119,7 +119,8 @@ export function StudioAiComicDirectorRoute({
 }: StudioAiComicDirectorRouteProps): ReactElement {
   const actorId = useApp(state => state.userId);
   const authGeneration = useApp(state => state.authGeneration);
-  const key = JSON.stringify([actorId, authGeneration, resolution.sessionId, resolution.workId, resolution.remixSourceWorkId]);
+  const sessionToken = useApp(state => state.sessionToken);
+  const key = JSON.stringify([actorId, authGeneration, sessionToken, resolution.sessionId, resolution.workId, resolution.remixSourceWorkId]);
   return resolution.sessionId === "new" ? <DirectorNewSession key={key} resolution={resolution}/> : <DirectorDeviceSession key={key} resolution={resolution}/>;
 }
 
@@ -607,44 +608,13 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
           <section className="min-w-0">
             {session.stage === "brief" ? (
               <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
-                <section className="rounded-2xl border border-line bg-panel p-4">
-                  <div className="mb-3 flex items-center gap-2">
-                    <BookOpenCheck size={16} className="text-accent" aria-hidden />
-                    <div>
-                      <h2 className="text-sm font-bold">이야기와 제작 기준</h2>
-                      <p className="text-xs text-fg-3">
-                        원문은 보존되고 Studio 편집기로 그대로 전달돼요.
-                      </p>
-                    </div>
-                  </div>
-                  <label className="block text-xs font-semibold text-fg-2">
-                    세션 제목
-                    <input
-                      type="text"
-                      value={session.title}
-                      onChange={(event) => patchSession({ title: event.target.value })}
-                      className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3 outline-none focus:border-accent"
-                    />
-                  </label>
-                  <label className="mt-3 block text-xs font-semibold text-fg-2">
-                    이야기 또는 회차 대본
-                    <textarea
-                      value={session.storyText}
-                      onChange={(event) => patchSession({ storyText: event.target.value })}
-                      rows={12}
-                      className="mt-1 w-full resize-y rounded-xl border border-line bg-card px-3 py-2 leading-relaxed outline-none focus:border-accent"
-                    />
-                  </label>
-                  <label className="mt-3 block text-xs font-semibold text-fg-2">
-                    캐릭터·스타일 고정 설명
-                    <textarea
-                      value={session.characterDescription}
-                      onChange={(event) => patchSession({ characterDescription: event.target.value })}
-                      rows={5}
-                      className="mt-1 w-full resize-y rounded-xl border border-line bg-card px-3 py-2 outline-none focus:border-accent"
-                    />
-                  </label>
-                </section>
+                <StudioComicDraftWorkbench session={session} disabled={scopeRejected || networkBusy} onChange={patchSession}
+                  onApply={(issued, plan) => {
+                    if (draft.current !== issued || scopeRejected) return false;
+                    patchSession({ scenes: [...plan.scenes], creationSettings: plan.creationSettings, characterDescription: plan.characterDescription,
+                      planningProvenance: plan.provenance ?? undefined, status: "ready" });
+                    return true;
+                  }} />
 
                 <aside className="rounded-2xl border border-line bg-panel p-4">
                   <div className="flex items-center gap-2">

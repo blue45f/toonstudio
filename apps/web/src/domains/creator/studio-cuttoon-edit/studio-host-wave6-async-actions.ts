@@ -1,4 +1,5 @@
 import { studioComicEditorContextIsCurrent } from "../ai/studio-comic-editor-scope";
+import { compileStudioComicArtDirection } from "../ai/studio-comic-creation-settings";
 import { compileStudioPreviousEpisodeContext, type StudioComicEditorContext } from "../ai/studio-comic-session-context";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { StudioReadonlyRef, StudioStageLike } from "../canvas/studio-stage-handle-types";
@@ -135,6 +136,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
     characterContext: string,
     signal: AbortSignal,
     operationId: string,
+    dialogueLanguage?: string,
   ) => ReturnType<typeof generateScenarioScenes>;
   readonly canApplyStudioMutation: (ticket: Ticket) => boolean;
   readonly scenarioApplyTarget: "current-page" | "new-page";
@@ -164,6 +166,22 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
     const error = await (await import("../ai/studio-comic-request-authorization")).studioComicRequestAuthorizationError(comicContext);
     if (error) { setScenarioError(error); return; }
     if (scenarioAbortControllerRef.current || !canApplyStudioMutation(mutationTicket)) return;
+    const { parseStudioComicScript } = await import("../ai/studio-comic-script-import");
+    if (!canApplyStudioMutation(mutationTicket) || !studioComicEditorContextIsCurrent(comicContext)) return;
+    const script = parseStudioComicScript(scenarioStoryText);
+    if (script.kind === "invalid") { setScenarioError(script.issues.map(issue => `${issue.line}행: ${issue.message}`).join("\n")); return; }
+    if (script.kind === "structured") {
+      const frames = scenarioApplyTarget === "current-page" ? elements.filter((element): element is FrameEl => element.type === "frame") : [];
+      const result = layoutScenarioPanels(frames, CANVAS_W, scenarioApplyTarget === "current-page" ? canvasH : 1080,
+        script.panels.map(panel => ({ imagePrompt: panel.imagePrompt, dialogue: panel.dialogue,
+          comicArtStyleId: comicContext.creationSettings?.artStyleId,
+          sourceScript: { version: 1 as const, page: panel.sourcePage, panel: panel.sourcePanel, text: panel.sourceText },
+        })));
+      setScenarioError(null);
+      setScenarioResult({ comicContext, items: result.panels, nextCanvasH: result.nextCanvasH,
+        characterDescription: buildStudioCharacterBiblePromptContext(characterBible), textAiProvenance: null });
+      return;
+    }
   }
 
   scenarioCancelRef.current = false;
@@ -172,7 +190,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   setScenarioError(null);
   setScenarioProgress(null);
   setScenarioStageLabel(messages.generating);
-  const characterContext = [buildStudioCharacterBiblePromptContext(characterBible), comicContext?.bibleContext, compileStudioPreviousEpisodeContext(comicContext?.previousEpisodeContext)].filter(Boolean).join("\n\n");
+  const characterContext = [buildStudioCharacterBiblePromptContext(characterBible), comicContext?.bibleContext, compileStudioPreviousEpisodeContext(comicContext?.previousEpisodeContext), compileStudioComicArtDirection(comicContext?.creationSettings?.artStyleId)].filter(Boolean).join("\n\n");
   const pendingProvider = pendingTextAiProviderContext();
   const operationId = beginTrackedStudioAiOperation("scenario-text", {
     kind: "text",
@@ -196,6 +214,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
       characterContext,
       controller.signal,
       operationId,
+      comicContext?.creationSettings?.dialogueLanguage,
     );
     if (!canApplyStudioMutation(mutationTicket)) return;
     if (!scenesResult.ok) {
@@ -215,7 +234,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
       existingFrames,
       CANVAS_W,
       baseCanvasH,
-      scenesResult.data.scenes,
+      scenesResult.data.scenes.map(scene => ({ ...scene, comicArtStyleId: comicContext?.creationSettings?.artStyleId })),
     );
     if (panels.length === 0) {
       setScenarioError(messages.empty);

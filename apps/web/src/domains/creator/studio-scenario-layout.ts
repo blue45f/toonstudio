@@ -16,6 +16,7 @@
 import { layoutDialogueBubbles, parseDialogueScript, type DialogueBubbleSeed } from "./studio-dialogue";
 import { normalizeScenarioBeatType, type ScenarioBeatType } from "./studio-story-beats";
 
+import type { StudioComicScriptSource } from "./ai/studio-comic-script-source";
 import type { StudioComicCoverText } from "./ai/studio-comic-session-context";
 import type { StudioStoryBeat } from "./studio-continuity";
 import type { StudioPublishAiProvenance } from "./studio-publish-preflight";
@@ -29,6 +30,8 @@ const BUBBLE_BOTTOM_PAD = 32;
 export type ScenarioFrameRect = { x: number; y: number; width: number; height: number };
 
 export interface ScenarioSceneInput {
+  sourceScript?: StudioComicScriptSource;
+  comicArtStyleId?: string;
   coverText?: StudioComicCoverText;
   beatType?: ScenarioBeatType;
   summary?: string;
@@ -134,6 +137,8 @@ export function scenarioPanelAspect(width: number, height: number): ScenarioPane
 }
 
 export interface ScenarioPanelSeed {
+  sourceScript?: StudioComicScriptSource;
+  comicArtStyleId?: string;
   coverText?: StudioComicCoverText;
   frame: ScenarioFrameRect;
   bubbles: DialogueBubbleSeed[];
@@ -167,11 +172,13 @@ export interface ScenarioPreviewItem extends ScenarioPanelSeed {
 /** 컷을 재배치할 때 좌표·말풍선은 새로 계산하고 검토한 그림과 이력은 그대로 전달한다. */
 export type ScenarioReviewedArtwork = Pick<ScenarioPreviewItem,
   "imageDataUrl" | "imageError" | "imageProvenance" | "imageCandidates" | "selectedImageCandidateId"
-  | "approvedImageCandidateId" | "qualityReport" | "layerManifest" | "approvalRevision" | "coverText">;
+  | "approvedImageCandidateId" | "qualityReport" | "layerManifest" | "approvalRevision" | "coverText" | "sourceScript" | "comicArtStyleId">;
 
 export function scenarioReviewedArtwork(source: ScenarioReviewedArtwork = {}): ScenarioReviewedArtwork {
   return {
     ...(source.coverText ? { coverText: source.coverText } : {}),
+    ...(source.sourceScript ? { sourceScript: source.sourceScript } : {}),
+    ...(source.comicArtStyleId ? { comicArtStyleId: source.comicArtStyleId } : {}),
     ...(source.imageDataUrl ? { imageDataUrl: source.imageDataUrl } : {}),
     ...(source.imageError ? { imageError: source.imageError } : {}),
     ...(source.imageProvenance ? { imageProvenance: source.imageProvenance } : {}),
@@ -247,7 +254,7 @@ export function layoutScenarioPanels(
       0,
     );
     const height = scene.coverText ? Math.round(frameW * 1.5) : Math.min(
-      MAX_FRAME_HEIGHT,
+      scene.sourceScript ? Number.POSITIVE_INFINITY : MAX_FRAME_HEIGHT,
       Math.max(
         MIN_FRAME_HEIGHT,
         bubbleStackHeight > 0
@@ -276,6 +283,8 @@ export function layoutScenarioPanels(
         || scene.dialogue.trim().split("\n")[0]
         || "장면",
       imagePrompt: scene.imagePrompt,
+      ...(scene.sourceScript ? { sourceScript: scene.sourceScript } : {}),
+      ...(scene.comicArtStyleId ? { comicArtStyleId: scene.comicArtStyleId } : {}),
       dialogue: scene.dialogue,
       ...(scene.continuity ? { continuity: scene.continuity } : {}),
       ...(scene.coverText ? { coverText: scene.coverText } : {}),

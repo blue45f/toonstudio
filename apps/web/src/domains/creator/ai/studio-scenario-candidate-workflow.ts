@@ -250,12 +250,13 @@ export function scenarioImageReferenceSignature(
 }
 
 export function scenarioImageInputFingerprint(
-  item: Pick<ScenarioPreviewItem, "imagePrompt" | "continuity" | "aspect">,
+  item: Pick<ScenarioPreviewItem, "imagePrompt" | "continuity" | "aspect" | "comicArtStyleId">,
   referenceSignature = "",
 ): string {
   return hashText(
     stableSerialize({
       imagePrompt: normalizeText(item.imagePrompt),
+      ...(item.comicArtStyleId ? { comicArtStyleId: item.comicArtStyleId } : {}),
       continuity: item.continuity ?? null,
       aspect: item.aspect,
       references: referenceSignature,

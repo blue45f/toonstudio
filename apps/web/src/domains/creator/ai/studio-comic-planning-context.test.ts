@@ -66,3 +66,18 @@ it("표지를 본편 장면으로 다시 구성하거나 다른 작품에서 이
   expect(other.requestScenarioScenes).not.toHaveBeenCalled();
   expect(other.input.setScenarioError).toHaveBeenCalledWith(expect.stringContaining("작품"));
 });
+
+it("네이티브 편집기에서도 구조 원고는 원문 그대로 가져오고 모델이나 AI 이력을 만들지 않는다", async () => {
+  const { input, requestScenarioScenes, setScenarioResult } = setup();
+  await runStudioExecuteGenerateScenario({ ...input, scenarioStoryText: "Page 3\nPanel 2\nDialogue: 민수: 원문을 지켜!" });
+  expect(requestScenarioScenes).not.toHaveBeenCalled();
+  expect(input.settleTrackedTextAiOperation).not.toHaveBeenCalled();
+  expect(setScenarioResult.mock.calls[0]?.[0]).toMatchObject({ textAiProvenance: null, items: [{ dialogue: "민수: 원문을 지켜!", sourceScript: { page: 3, panel: 2 } }] });
+});
+
+it("네이티브의 잘못된 구조 원고는 일부 컷을 버리거나 AI로 다시 쓰지 않는다", async () => {
+  const { input, requestScenarioScenes, setScenarioResult } = setup();
+  await runStudioExecuteGenerateScenario({ ...input, scenarioStoryText: "Page 1\nPanel 1" });
+  expect(requestScenarioScenes).not.toHaveBeenCalled(); expect(setScenarioResult).not.toHaveBeenCalled();
+  expect(input.setScenarioError).toHaveBeenCalledWith(expect.stringContaining("내용이 없는 컷"));
+});

@@ -1,4 +1,6 @@
+import type { StudioTextAiProvenance } from "./studio-ai-response-parsing";
 import type { StudioAiImageReferenceDocument } from "./studio-ai-image-reference-roles";
+import type { StudioComicCreationSettings } from "./studio-comic-creation-settings";
 
 /** 이전 회차는 새로 그릴 원고와 별도로 보관한다. 출처 ID는 접근 권한을 부여하지 않는다. */
 export interface StudioPreviousEpisodeContext {
@@ -28,6 +30,8 @@ export interface StudioComicEditorContext {
   readonly imageReferences?: StudioAiImageReferenceDocument;
   readonly bibleContext?: string;
   readonly generationIndexes?: readonly number[];
+  readonly creationSettings?: StudioComicCreationSettings;
+  readonly planningProvenance?: StudioTextAiProvenance;
 }
 
 export const STUDIO_COMIC_CONTEXT_LIMITS = Object.freeze({

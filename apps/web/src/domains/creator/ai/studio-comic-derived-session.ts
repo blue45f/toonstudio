@@ -71,7 +71,7 @@ export function createStudioNextEpisodeSession(source: Session, input: StudioNex
   const limits = STUDIO_COMIC_CONTEXT_LIMITS;
   const visualBible = structuredClone(source.visualBible);
   return createStudioAiComicDirectorSession({
-    id, workId: source.workId, remixSourceWorkId: source.remixSourceWorkId,
+    id, workId: source.workId, remixSourceWorkId: source.remixSourceWorkId, creationSettings: source.creationSettings,
     title: text(input.title, limits.title, "회차 제목", true), entrySource: "episode-script",
     storyText: text(input.storyText, limits.story, "새 회차 원고"),
     characterDescription: source.characterDescription,
@@ -113,11 +113,11 @@ export function createStudioComicCoverSession(source: Session, input: StudioComi
   const panel = layoutScenarioPanels([], 800, 1_200, [{ imagePrompt, dialogue: "", summary: "표지 일러스트", beatType: "setup" }]).panels[0];
   if (!panel) throw new Error("표지 틀을 만들지 못했어요.");
   return createStudioAiComicDirectorSession({
-    id, workId: source.workId, remixSourceWorkId: source.remixSourceWorkId,
+    id, workId: source.workId, remixSourceWorkId: source.remixSourceWorkId, creationSettings: source.creationSettings,
     title, entrySource: "storyboard", storyText: brief, visualBible,
     characterDescription: compileStudioDerivedBibleContext(visualBible),
     imageReferences: inheritedReferences({ ...source, imageReferences: undefined }, visualBible),
     cover: { sourceSessionId: source.id, sourceRevision: source.revision },
-    scenes: [{ ...panel, frame: { x: 24, y: 24, width: 752, height: 1_128 }, aspect: "portrait", coverText: { title, subtitle } }],
+    scenes: [{ ...panel, comicArtStyleId: source.creationSettings?.artStyleId, frame: { x: 24, y: 24, width: 752, height: 1_128 }, aspect: "portrait", coverText: { title, subtitle } }],
   });
 }
