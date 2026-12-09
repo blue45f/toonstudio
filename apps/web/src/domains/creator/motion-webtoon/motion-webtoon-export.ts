@@ -253,6 +253,8 @@ export function drawMotionFrame(
 // ── 브라우저 실행 ─────────────────────────────────────────────────────
 
 export interface MotionExportOptions {
+  /** 별도 사용자 클릭으로 생성한 실제 대사 PCM. 내보내기는 유료 합성을 수행하지 않는다. */
+  readonly dialogueAudio?: import("./motion-dialogue-wave").MotionDialoguePcm | null;
   readonly format: MotionExportFormat;
   readonly fps?: number;
   /** 숏폼 타깃 플랫폼 화면비 프리셋(`9:16`·`3:4`·`1:1`). 생략 시 기본 `3:4`(`720×960`/GIF `480×640`). */
@@ -385,7 +387,7 @@ export async function exportMotionEpisode(
   }
 
   const bouncedAudio = options.includeAudio
-    ? synthesizeMotionEpisodeAudio(episode, { sampleRate: 22050, channels: 1 })
+    ? synthesizeMotionEpisodeAudio(episode, { sampleRate: 22050, channels: 1, dialogueAudio: options.dialogueAudio })
     : null;
   const wavBlob = bouncedAudio
     ? new Blob([bouncedAudio.wavBytes as unknown as BlobPart], { type: "audio/wav" })

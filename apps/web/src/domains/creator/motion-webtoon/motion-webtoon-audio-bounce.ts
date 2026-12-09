@@ -19,12 +19,15 @@ import {
   type MotionSceneMood,
 } from "./motion-webtoon-model";
 import { buildCutSfxCues } from "./motion-webtoon-sfx-auto";
+import { sampleMotionDialogueAudio, type MotionDialoguePcm } from "./motion-dialogue-wave";
 
 export interface MotionAudioBounceOptions {
   readonly sampleRate?: 22050 | 44100;
   readonly channels?: 1 | 2;
   readonly chunkDurationMs?: number;
   readonly masterGain?: number;
+  /** 이미 생성·복원된 실제 음성. 이 함수는 네트워크 합성을 시작하지 않는다. */
+  readonly dialogueAudio?: MotionDialoguePcm | null;
 }
 
 export interface MotionPcmAudioPacket {
@@ -114,6 +117,8 @@ export function synthesizeMotionEpisodeAudio(
   episode: MotionEpisode,
   options: MotionAudioBounceOptions = {},
 ): MotionEpisodeAudioBounceResult {
+  if (options.dialogueAudio && (!Number.isFinite(options.dialogueAudio.sampleRate) || options.dialogueAudio.sampleRate < 8000 || options.dialogueAudio.sampleRate > 192000 ||
+    options.dialogueAudio.samples.length > options.dialogueAudio.sampleRate * 60 || options.dialogueAudio.samples.some((sample) => !Number.isFinite(sample)))) throw new TypeError("Invalid dialogue PCM");
   const sampleRate: 22050 | 44100 = options.sampleRate === 44100 ? 44100 : 22050;
   const channels: 1 | 2 = options.channels === 2 ? 2 : 1;
   const chunkDurationMs = Math.max(20, Math.min(500, Math.round(options.chunkDurationMs ?? 100)));
@@ -195,14 +200,15 @@ export function synthesizeMotionEpisodeAudio(
   let offset = 0;
 
   for (let i = 0; i < sampleFrames; i += 1) {
-    const clampedL = Math.tanh((left[i] ?? 0) * masterGain);
+    const dialogue = options.dialogueAudio ? sampleMotionDialogueAudio(options.dialogueAudio, i, sampleRate) * 0.95 : 0;
+    const clampedL = Math.tanh(((left[i] ?? 0) + dialogue) * masterGain);
     const absL = Math.abs(clampedL);
     if (absL > peakAmplitude) peakAmplitude = absL;
     pcmView.setInt16(offset, Math.round(clampedL * 32_767), true);
     offset += 2;
 
     if (right) {
-      const clampedR = Math.tanh((right[i] ?? 0) * masterGain);
+      const clampedR = Math.tanh(((right[i] ?? 0) + dialogue) * masterGain);
       const absR = Math.abs(clampedR);
       if (absR > peakAmplitude) peakAmplitude = absR;
       pcmView.setInt16(offset, Math.round(clampedR * 32_767), true);

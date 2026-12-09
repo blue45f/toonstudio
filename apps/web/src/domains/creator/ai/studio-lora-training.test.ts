@@ -136,17 +136,18 @@ describe("학습 아카이브(zip)", () => {
 });
 
 describe("잡 저장소", () => {
-  it("저장→로드 왕복, 손상 항목은 버려진다", () => {
+  it("저장→로드 왕복, 손상 원장은 덮어쓰지 않고 보존한다", () => {
     const storage = memoryStorage();
     const job = baseJob();
     expect(saveStudioLoraJobs(storage, [job])).toBe(true);
-    expect(loadStudioLoraJobs(storage)).toEqual([job]);
+    expect(loadStudioLoraJobs(storage)).toMatchObject([job]);
 
     storage.map.set(
       "toonstudio-studio-lora-jobs-v1",
       JSON.stringify([job, { id: 42 }, null, "junk"]),
     );
-    expect(loadStudioLoraJobs(storage)).toEqual([job]);
+    expect(loadStudioLoraJobs(storage)).toEqual([]);
+    expect(storage.map.get("toonstudio-studio-lora-jobs-v1")).toContain("junk");
 
     storage.map.set("toonstudio-studio-lora-jobs-v1", "{broken");
     expect(loadStudioLoraJobs(storage)).toEqual([]);
@@ -179,7 +180,7 @@ describe("잡 저장소", () => {
     const completed = baseJob({
       id: "job-2",
       status: "completed",
-      loraFileUrl: "https://cdn/lora.safetensors",
+      loraFileUrl: "https://cdn.example/lora.safetensors",
       updatedAt: "2026-10-06T01:00:00.000Z",
     });
     let jobs = upsertStudioLoraJob([], queued);
@@ -196,7 +197,7 @@ describe("잡 저장소", () => {
 describe("잡 상태 새로고침 전이", () => {
   it("종료 상태 잡은 조회하지 않는다", async () => {
     const { fetchImpl, urls } = routingFetch({ status: () => jsonResponse(200, { status: "IN_QUEUE" }) });
-    const completed = baseJob({ status: "completed", loraFileUrl: "https://cdn/lora" });
+    const completed = baseJob({ status: "completed", loraFileUrl: "https://cdn.example/lora.safetensors" });
     const outcome = await refreshStudioLoraJob({ fetchImpl, now: FIXED_NOW }, "key", completed);
     expect(outcome.ok).toBe(true);
     if (outcome.ok) {
@@ -230,16 +231,16 @@ describe("잡 상태 새로고침 전이", () => {
       status: () => jsonResponse(200, { status: "COMPLETED" }),
       result: () =>
         jsonResponse(200, {
-          diffusers_lora_file: { url: "https://cdn/lora.safetensors" },
-          config_file: { url: "https://cdn/config.json" },
+          diffusers_lora_file: { url: "https://cdn.example/lora.safetensors" },
+          config_file: { url: "https://cdn.example/config.json" },
         }),
     });
     const outcome = await refreshStudioLoraJob({ fetchImpl, now: FIXED_NOW }, "key", baseJob());
     expect(outcome.ok).toBe(true);
     if (outcome.ok) {
       expect(outcome.data.job.status).toBe("completed");
-      expect(outcome.data.job.loraFileUrl).toBe("https://cdn/lora.safetensors");
-      expect(outcome.data.job.configFileUrl).toBe("https://cdn/config.json");
+      expect(outcome.data.job.loraFileUrl).toBe("https://cdn.example/lora.safetensors");
+      expect(outcome.data.job.configFileUrl).toBe("https://cdn.example/config.json");
     }
     expect(urls.some((url) => url.endsWith("/status"))).toBe(true);
     expect(urls.some((url) => url.endsWith("/req-1"))).toBe(true);

@@ -48,6 +48,7 @@ function seedCompletedJob(): StudioLoraTrainingJob {
       nowIso: "2026-10-06T00:00:00.000Z",
     }),
     status: "completed",
+    resultVerifiedAt: "2026-10-06T00:00:00.000Z",
     loraFileUrl: "https://cdn.example/haru.safetensors",
   };
   saveStudioLoraJobs(browserStudioLoraJobStorage(), [job]);
@@ -71,6 +72,9 @@ describe("StudioAiLoraTrainingPanel", () => {
   beforeEach(() => {
     globalThis.sessionStorage?.clear();
     globalThis.localStorage?.clear();
+    Object.defineProperty(navigator, "locks", { configurable: true, value: {
+      request: (_name: string, _options: unknown, callback: (lock: {name: string}) => unknown) => callback({name: "test-lock"}),
+    } });
   });
 
   it("키가 없으면 비활성 안내와 키 허브 링크만 보인다", () => {
@@ -145,8 +149,8 @@ describe("StudioAiLoraTrainingPanel", () => {
       if (init?.method === "PUT") return new Response(null, { status: 200 });
       return jsonResponse(200, {
         request_id: "train-1",
-        status_url: "https://queue.example/status/train-1",
-        response_url: "https://queue.example/response/train-1",
+        status_url: "https://queue.fal.run/fal-ai/flux-lora-fast-training/requests/train-1/status",
+        response_url: "https://queue.fal.run/fal-ai/flux-lora-fast-training/requests/train-1",
       });
     };
     const pngDataUrl = (seed: number) => {
@@ -205,6 +209,7 @@ describe("StudioAiLoraTrainingPanel", () => {
     expect(validCheck.ready).toBe(false);
     expect(validCheck.blockingReason).toContain("창작 그림체 데이터");
 
+    seedKey();
     const styleJob: StudioLoraTrainingJob = {
       ...createStudioLoraJobRecord({
         id: "lora-style-moon",
@@ -223,6 +228,7 @@ describe("StudioAiLoraTrainingPanel", () => {
         },
       }),
       status: "completed",
+      resultVerifiedAt: "2026-10-06T00:00:00.000Z",
       loraFileUrl: "https://cdn.example/moonrom.safetensors",
     };
 
@@ -249,59 +255,12 @@ describe("StudioAiLoraTrainingPanel", () => {
     expect(screen.getByLabelText(/본인 창작 그림체 데이터/)).toBeTruthy();
   });
 
-  it("BYOK 키 없이도 기본 화풍 엔진 모드로 즉시 화풍 모델을 생성하고 캔버스에 추가할 수 있다", async () => {
-    const pngDataUrl = (seed: number) => {
-      const bytes = new Uint8Array([137, 80, 78, 71, seed, 2, 3, 4]);
-      let binary = "";
-      for (const byte of bytes) binary += String.fromCharCode(byte);
-      return `data:image/png;base64,${btoa(binary)}`;
-    };
+  it("키와 실제 학습 결과 없이 가짜 완료 모델을 만들지 않는다", () => {
     const onInsertImage = vi.fn();
-    const view = render(
-      <MemoryRouter>
-        <StudioAiLoraTrainingPanel
-          selectedImageSrc={pngDataUrl(1)}
-          onInsertImage={onInsertImage}
-        />
-      </MemoryRouter>,
-    );
-
-    fireEvent.click(screen.getByTestId("enable-builtin-style-engine-btn"));
-    expect(screen.getByRole("button", { name: /학습 시작/ })).toBeTruthy();
-
-    fireEvent.change(screen.getByLabelText(/캐릭터\(또는 화풍\) 이름/), {
-      target: { value: "무협 수묵체" },
-    });
-    for (const seed of [1, 2, 3, 4]) {
-      view.rerender(
-        <MemoryRouter>
-          <StudioAiLoraTrainingPanel
-            selectedImageSrc={pngDataUrl(seed)}
-            onInsertImage={onInsertImage}
-          />
-        </MemoryRouter>,
-      );
-      fireEvent.click(screen.getByRole("button", { name: /선택한 이미지 담기/ }));
-    }
-
-    fireEvent.click(screen.getByRole("button", { name: /학습 시작/ }));
-    expect(await screen.findByText(/내장 화풍 DNA 엔진으로 작가 그림체 모델을 즉시 생성·등록했어요/)).toBeTruthy();
-
-    fireEvent.change(screen.getByLabelText("만들 장면"), {
-      target: { value: "절벽 위에서 검을 뽑는 무사" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /학습 모델로 생성/ }));
-
-    const preview = await screen.findByAltText("학습 모델 생성 결과");
-    expect(preview.getAttribute("src")?.startsWith("data:image/svg+xml;base64,")).toBe(true);
-
-    fireEvent.click(screen.getByRole("button", { name: "캔버스에 추가" }));
-    await waitFor(() => expect(onInsertImage).toHaveBeenCalledTimes(1));
+    renderPanel(undefined, onInsertImage);
+    expect(screen.queryByTestId("enable-builtin-style-engine-btn")).toBeNull();
+    expect(screen.queryByRole("button", { name: /학습 시작/ })).toBeNull();
+    expect(loadStudioLoraJobs(browserStudioLoraJobStorage())).toEqual([]);
+    expect(onInsertImage).not.toHaveBeenCalled();
   });
 });
-
-
-
-
-
-
