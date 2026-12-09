@@ -40,9 +40,9 @@ it("구형 기기 원본을 한 번 이전하고 다른 창의 새 대본을 덮
 it("저장 큐를 기다리는 사이 계정이나 작업이 바뀌면 새 대본을 쓰지 않는다", async () => {
   const session = createStudioAiComicDirectorSession({ id: "cancelled-handoff", storyText: "이전 계정의 결과" });
   let current = true;
-  const saving = writeDirectorDeviceDraft(session.id, null, JSON.stringify(session), () => current);
+  const saving = writeDirectorDeviceDraft(session.id, null, JSON.stringify(session), null, () => current);
   current = false;
-  await expect(saving).rejects.toThrow("저장을 취소");
+  await expect(saving).rejects.toThrow("편집 계정이나 작업이 바뀌었어요");
   expect(writeDevice).not.toHaveBeenCalled();
   expect((await readDirectorDeviceDraft(session.id)).session).toBeNull();
 });
