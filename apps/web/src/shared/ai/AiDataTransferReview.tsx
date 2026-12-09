@@ -38,13 +38,13 @@ export function AiDataTransferReview({ request, onComplete }: {
           <Dialog.Description className="text-sm leading-6 text-fg-2">{t("shared.aiTransfer.review.intro", "아래 내용 전체가 OpenRouter와 허용한 제공자 중 하나에 전달돼요. 이번 요청에만 적용하며, 취소하면 다른 AI로 자동 전송하지 않아요.")}</Dialog.Description>
           <dl className="grid min-w-0 gap-x-4 gap-y-2 rounded-lg border border-line p-3 text-sm sm:grid-cols-[auto_1fr]">
             <dt>{t("shared.aiTransfer.settings.version", "적용 정책")}</dt><dd>{AI_TRANSMISSION_POLICY_VERSION}</dd>
-            <dt>{t("shared.aiTransfer.review.model", "모델")}</dt><dd className="break-all font-mono">{request.model}</dd>
-            <dt>{t("shared.aiTransfer.review.providers", "허용 제공자")}</dt><dd className="break-all">{request.privacy.allowedProviders.join(", ")}</dd>
-            <dt>{t("shared.aiTransfer.review.region", "처리 경로")}</dt><dd className="break-all">{t(`shared.aiTransfer.region.${request.privacy.region}`, request.privacy.region)} · {request.baseUrl}</dd>
+            <dt>{t("shared.aiTransfer.review.model", "모델")}</dt><dd className="[overflow-wrap:anywhere] font-mono">{request.model}</dd>
+            <dt>{t("shared.aiTransfer.review.providers", "허용 제공자")}</dt><dd className="[overflow-wrap:anywhere]">{request.privacy.allowedProviders.join(", ")}</dd>
+            <dt>{t("shared.aiTransfer.review.region", "처리 경로")}</dt><dd className="[overflow-wrap:anywhere]">{t(`shared.aiTransfer.region.${request.privacy.region}`, request.privacy.region)} · {request.baseUrl}</dd>
           </dl>
           <div className="min-w-0 space-y-3">
-            <label className="block space-y-1 text-sm"><span>{t("shared.aiTransfer.review.system", "작업 지시 전체")}</span><textarea readOnly rows={5} value={request.system} className="w-full resize-y rounded-lg border border-line bg-card p-3 font-mono text-xs leading-5 [word-break:normal] focus-visible:outline-2 focus-visible:outline-accent" /></label>
-            <label className="block space-y-1 text-sm"><span>{t("shared.aiTransfer.review.user", "보낼 텍스트 전체")}</span><textarea readOnly rows={8} value={request.user} className="w-full resize-y rounded-lg border border-line bg-card p-3 font-mono text-xs leading-5 [word-break:normal] focus-visible:outline-2 focus-visible:outline-accent" /></label>
+            <label className="block space-y-1 text-sm"><span>{t("shared.aiTransfer.review.system", "작업 지시 전체")}</span><textarea readOnly rows={5} value={request.system} className="w-full resize-y rounded-lg border border-line bg-card p-3 font-mono text-xs leading-5 [overflow-wrap:anywhere] [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-accent" /></label>
+            <label className="block space-y-1 text-sm"><span>{t("shared.aiTransfer.review.user", "보낼 텍스트 전체")}</span><textarea readOnly rows={8} value={request.user} className="w-full resize-y rounded-lg border border-line bg-card p-3 font-mono text-xs leading-5 [overflow-wrap:anywhere] [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-accent" /></label>
           </div>
           <label className="block space-y-1 text-sm"><span>{t("shared.aiTransfer.review.class", "이번 내용의 종류")}</span>
             <select className="min-h-11 w-full rounded-lg border border-line bg-card p-2 focus-visible:outline-2 focus-visible:outline-accent" value={dataClass} onChange={(event) => { setDataClass(event.target.value); setConfirmed(false); }}>
