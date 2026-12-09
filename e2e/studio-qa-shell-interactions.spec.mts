@@ -22,6 +22,29 @@ test("더보기의 실제 분류를 통해 명령에 도달한다", async ({ pag
   await expect(page.locator("output")).toHaveText("진단 열림");
 });
 
+for (const summary of ["모든 원고 도구", "All draft tools"]) {
+  test(`처음 접힌 ${summary}의 native summary를 열어 창 도구에 도달한다`, async ({ page }) => {
+    await page.setContent(`<button data-studio-clarity-more-trigger="true"
+      onclick="document.querySelector('[data-studio-drawing-task-browser]').hidden=false">더보기</button>
+      <section data-studio-drawing-task-browser="true" hidden>
+        <details class="studio-drawing-all-tools"><summary>${summary}</summary>
+          <nav><button data-drawing-task-category="workspace"
+            onclick="this.closest('details').hidden=true;document.querySelector('[data-studio-clarity-action]').hidden=false">화면과 도움말</button></nav>
+        </details>
+        <button data-studio-clarity-action="windows" hidden
+          onclick="document.querySelector('output').textContent='창 도구 열림'">프로젝트·창 도구</button>
+      </section><output data-selection="active"></output>`);
+    const disclosure = page.locator("details.studio-drawing-all-tools");
+    await expect(disclosure).not.toHaveAttribute("open");
+    await expect(page.locator('[data-drawing-task-category="workspace"]')).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "원고 도구 분류로 돌아가기" })).toHaveCount(0);
+    await runStudioClarityAction(page, "windows", 2_000);
+    await expect(disclosure).toHaveAttribute("open", "");
+    await expect(page.locator("output")).toHaveText("창 도구 열림");
+    await expect(page.locator("output")).toHaveAttribute("data-selection", "active");
+  });
+}
+
 test("다른 작업 분류가 열려 있으면 뒤로 돌아간 뒤 필요한 명령을 고른다", async ({ page }) => {
   await page.setContent(`<section data-studio-drawing-task-browser="true">
     <button aria-label="원고 도구 분류로 돌아가기" onclick="this.hidden=true;document.querySelector('[data-drawing-task-category]').hidden=false">뒤로</button>
