@@ -4,6 +4,7 @@ import { PrivateObjectStorageModule } from "../../platform/adapters/private-obje
 import { TeamWorkspaceController } from "./team-workspace.controller";
 import { PRODUCTION_TEAM_POOL, TeamWorkspaceRepository } from "./team-workspace.repository";
 import { ProductionCollaborationController } from "./production-collaboration.controller";
+import { ProductionProjectCoverController } from "./production-project-cover.controller";
 import { ProductionIntegrationController } from "./production-integration.controller";
 import { ProductionCollaborationRepository } from "./production-collaboration.repository";
 import { ProductionIntegrationRepository } from "./production-integration.repository";
@@ -30,6 +31,7 @@ const privateObjectStorageModule = PrivateObjectStorageModule.fromEnvironment(pr
   imports: [...(privateObjectStorageModule ? [privateObjectStorageModule] : [])],
   controllers: [
     ProductionCollaborationController,
+    ProductionProjectCoverController,
     ProductionIntegrationController,
     TeamWorkspaceController,
     PresenceController,

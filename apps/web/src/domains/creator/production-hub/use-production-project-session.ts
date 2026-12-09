@@ -49,6 +49,9 @@ const roleRevisionChangedKey = defineBilingualText("productionHub.session", "rol
 const handoffRevisionChangedKey = defineBilingualText("productionHub.session", "handoffRevisionChanged",
   "인계 작업을 읽은 뒤 프로젝트가 갱신되어 요청을 보내지 않았어요. 현재 입력과 작업 상태를 확인한 뒤 다시 선택하세요.",
   "The project changed after this handoff was read, so the request was not sent. Review the current inputs and task before choosing again.");
+const projectDetailsRevisionChangedKey = defineBilingualText("productionHub.session", "projectDetailsRevisionChanged",
+  "표지나 기획서를 편집한 뒤 프로젝트가 바뀌어서 보내지 않았어요. 현재 내용을 확인한 뒤 다시 저장하세요.",
+  "The project changed after the cover or brief was edited, so the request was not sent. Review the current state before saving again.");
 const roleManageDeniedKey = defineBilingualText("productionHub.session", "roleManageDenied",
   "참여 계정과 공정 역할을 관리할 권한이 없어요.",
   "You do not have permission to manage participant accounts and production roles.");
@@ -340,6 +343,12 @@ export function useProductionProjectSession(projectId: string | undefined, actor
       }
       if (!isDemo && taskOutputSaveExpectation && requestedRevision !== record.aggregate.revision) {
         throw new ProductionCommandRevisionChangedError(t(taskOutputRevisionChangedKey));
+      }
+      if (!isDemo && options
+        && (capturedCommand.type === "set-project-cover"
+          || (capturedCommand.type === "upsert-planning-record" && capturedCommand.record.kind === "project-brief"))
+        && (!Number.isSafeInteger(requestedRevision) || requestedRevision !== record.aggregate.revision)) {
+        throw new ProductionCommandRevisionChangedError(t(projectDetailsRevisionChangedKey));
       }
       const mutationCommand = structuredClone(capturedCommand);
       const mutation: PendingProductionCommand = { mutationId: globalThis.crypto.randomUUID(), expectedRevision: record.aggregate.revision, command: mutationCommand,

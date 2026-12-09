@@ -131,7 +131,7 @@ function SurfaceContent({
   const { aggregate, access, execute, executeStrict, roleLens, isDemo } = props;
   switch (surface) {
     case "overview": return <OverviewSurface {...props} />;
-    case "planning": return <ProductionPlanningSurface aggregate={aggregate} execute={execute} canEdit={access.edit} />;
+    case "planning": return <ProductionPlanningSurface aggregate={aggregate} execute={execute} executeStrict={executeStrict} canEdit={access.edit} />;
     case "episodes": return <ProductionEpisodeOperationsWorkspace aggregate={aggregate} execute={execute} canEdit={access.edit} />;
     case "manuscripts": return <ProductionManuscriptWorkspace aggregate={aggregate} canEdit={access.edit} isDemo={isDemo} execute={execute} />;
     case "production": return <BoardSurface {...props} />;
