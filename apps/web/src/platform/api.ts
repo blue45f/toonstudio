@@ -1,6 +1,4 @@
-// 공유 HTTP 클라이언트 — ky 인스턴스 1개로 통일한다(이전엔 각 모듈이 fetch를 직접 호출).
-// 인증 진실원천은 same-origin HttpOnly 쿠키다. 브라우저 저장소의 bearer를 읽거나
-// x-user-id로 자동 전송하지 않는다.
+// 공유 HTTP 클라이언트. HttpOnly 쿠키로 인증하며 저장소 bearer를 자동 전송하지 않는다.
 import ky, { HTTPError, type ResponsePromise, type Options } from "ky";
 
 import {
@@ -52,18 +50,24 @@ function isCredentialAttemptPath(pathname: string): boolean {
   );
 }
 
+function reconcileApiSession(response: Response, pathname: string, revision: number | undefined): void {
+  if (response.status === 401 && !isCredentialAttemptPath(pathname) && revision === getAuthSessionRevision()) {
+    handleUnauthorizedSession();
+  } else if (response.ok) {
+    notifyApiOriginSuccess(pathname, response);
+  }
+}
+
 // Ky는 응답 처리 전에 Request를 복제한다. 요청마다 분리된 context를 키로 쓰면
 // 요청 교체·재시도에도 시작 당시 인증 세대를 유지하고 완료된 요청은 GC에 맡길 수 있다.
 const requestAuthRevisions = new WeakMap<object, number>();
 
-// 공유 ky 클라이언트. URL 은 호출부에서 apiPath() 로 만들고, 인증 헤더만 beforeRequest 훅에서 일괄 주입한다.
+// URL은 apiPath(), 쓰기 CSRF 증명은 beforeRequest에서 설정한다.
 const client = ky.create({
   baseUrl: resolveBaseUrl(),
   // 기존 fetch 호출은 모두 cache:"no-store" 였다 — 동작 보존을 위해 기본값으로 둔다(호출부에서 덮어쓰기 가능).
   cache: "no-store",
-  // HttpOnly auth cookie is the browser session credential. The API base is
-  // fixed by deployment configuration, and credentialed cross-origin access
-  // is still constrained by the server's exact CORS/CSRF Origin allowlist.
+  // 쿠키 전송 대상은 배포 API 설정과 서버의 CORS·CSRF Origin 허용 목록으로 제한한다.
   credentials: "include",
   // 기본 인스턴스는 재생을 금지한다. GET만 아래 readOptions에서 제한된 타임아웃·재시도를 적용한다.
   timeout: false,
@@ -84,15 +88,7 @@ const client = ky.create({
     afterResponse: [
       ({ request, response, options }) => {
         const pathname = new URL(request.url).pathname;
-        if (
-          response.status === 401
-          && !isCredentialAttemptPath(pathname)
-          && requestAuthRevisions.get(options.context) === getAuthSessionRevision()
-        ) {
-          handleUnauthorizedSession();
-        } else if (response.ok) {
-          notifyApiOriginSuccess(pathname, response);
-        }
+        reconcileApiSession(response, pathname, requestAuthRevisions.get(options.context));
       },
     ],
   },
@@ -211,14 +207,7 @@ function apiFetchTimeoutError(): DOMException {
   );
 }
 
-/**
- * Fetch-compatible internal API request for response-oriented legacy callers.
- *
- * This deliberately preserves the native `fetch(url, init)` contract (including AbortSignal and
- * caller-owned response parsing). Typed `api.get/post/...` calls use the bounded read-retry policy;
- * this compatibility path does not silently replay requests. It still centralizes credentials,
- * CSRF proof, auth-session invalidation, and public capability-outage observation.
- */
+/** fetch의 signal·본문 처리 계약을 보존한다. 쿠키·CSRF·세션 처리는 공유하며 재전송하지 않는다. */
 export async function apiFetch(
   path: string,
   init: RequestInit = {},
@@ -248,15 +237,7 @@ export async function apiFetch(
       ...(timeoutController ? { signal: timeoutController.signal } : {}),
     });
     const pathname = new URL(url, resolveBaseUrl()).pathname;
-    if (
-      response.status === 401
-      && !isCredentialAttemptPath(pathname)
-      && requestAuthRevision === getAuthSessionRevision()
-    ) {
-      handleUnauthorizedSession();
-    } else if (response.ok) {
-      notifyApiOriginSuccess(pathname, response);
-    }
+    reconcileApiSession(response, pathname, requestAuthRevision);
     // Browser responses always support clone(). Minimal fetch doubles used by tests or embedded
     // hosts may not; preserving the response contract is more important than optional observation.
     if (typeof response.clone === "function") {
