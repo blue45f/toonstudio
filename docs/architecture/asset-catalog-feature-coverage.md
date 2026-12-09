@@ -8,7 +8,7 @@
 - 이름 전체 정렬·3D 제작 연결: [PR #3430](https://github.com/blue45f/toonstudio/pull/3430), main 병합 `4323fb7df95d0238e868a3251c8fd90166b4012a`
 - 가격·공개 후기 전체 정렬: [PR #3439](https://github.com/blue45f/toonstudio/pull/3439), 구현 `380a940f3fa417344c60ca38845f1263cbb7f481`, main 병합 `4596f547e1ee274157fc4fd13dd341eac98d73a9`
 - 상품별 진행 장바구니·공개 리뷰 도움 반응 정렬·비공개 고객지원 연결·숫자 커서 범위 검증: [PR #3448](https://github.com/blue45f/toonstudio/pull/3448), main 병합 `ec12295ef8aae69dcc8ff35f738ee0561efdc3be`.
-- 실제 브라우저 검증 보강: [PR #3456](https://github.com/blue45f/toonstudio/pull/3456). #3449의 실행·증거 수집 방식을 적용하며 현재 전체 브라우저 검증은 진행 중이다.
+- 실제 브라우저 검증 보강: [PR #3456](https://github.com/blue45f/toonstudio/pull/3456). #3449의 실행·증거 수집 방식을 적용해 로컬 Chromium의 필수 21개 검사와 18개 화면 증거를 확인했다. 원격 CI 성공·main 병합·운영 반영은 별도다.
 - 반영 구분: #3430·#3439·#3448의 main 병합과 #3456의 검증 보강을 구분한다. 필수 CI·전체 검증·운영 배포 성공과는 별개다.
 - 이 문서는 공개 기능 조사, 기존 소스의 연결 상태, 이번 변경 범위와 남은 검증을 구분한다. 전체 서비스의 기능 동등성이나 운영 반영 완료를 선언하는 문서가 아니다.
 
@@ -199,7 +199,7 @@ API 부분 타입 검사는 실제 `apps/api/tsconfig.json`의 규칙을 상속�
 
 독립 읽기 검토에서 계정 분리·공개 집계·DB/스타터 키셋·가격 커서 경계의 추가 차단 문제는 발견하지 못했다. 이 검토도 전체 타입 검사·실제 DB·운영 검증을 대체하지 않는다.
 
-### 7.2 #3456 실제 브라우저 검증 보강 — 전체 실행 미완료
+### 7.2 #3456 실제 브라우저 검증 보강 — 로컬 전체 통과·원격 CI 대기
 
 [실행 스크립트](../../scripts/market-cart-browser.mjs), [Playwright 설정](../../config/playwright/playwright.market-cart.config.ts), [기능 검사](../../e2e/market-cart.spec.ts), [시각 검사](../../e2e/market-cart.visual.spec.ts), [API fixture](../../e2e/fixtures/market-cart-api.ts), [브라우저 fixture](../../e2e/fixtures/market-cart-browser.ts), [독립 대비 증명](../../e2e/fixtures/market-cart-contrast-proof.ts), [전용 CI](../../.github/workflows/market-cart-browser.yml)를 추가했다. 실제 Chromium이 원본 Vite 앱의 `/market/cart`·`/market/browse`·`/market/resource/:id`와 CSS·폰트·클라이언트 코드를 실행한다. 별도 컴포넌트 데모를 렌더링한 결과로 실제 라우트 통과를 대신하지 않는다.
 
@@ -211,10 +211,10 @@ API 부분 타입 검사는 실제 `apps/api/tsconfig.json`의 규칙을 상속�
 | 브라우저 보고서 판정 회귀 | **39개 통과** | [판정 테스트](../../scripts/market-cart-browser.test.mjs). 필수 검사 누락·중복·다른 제목/파일/프로젝트·건너뛰기·예상 실패·재시도 성공·손상된 JSON·집계 불일치와 18개 화면 증거 누락·중복·손상을 거절. UI 39개 통과라는 뜻이 아님 |
 | 독립 대비 증명 회귀 | **46개 통과** | [대비 증명 테스트](../../scripts/market-cart-contrast-proof.test.mjs). 누락·투명도·가림·다른 행별 스택·배경 이미지·효과·부족한 대비·손상된 값 등을 거절. 원본 axe 미판정을 변경하는 검사가 아님 |
 | 부분 strict TypeScript | **5개 진입 파일과 전이 소스 543개, 진단 0개** | 원본 `tsconfig.json` 옵션에 Node·Vite 타입을 적용한 `noEmit` 검사. API/browser fixture, 기능/시각 spec, Playwright 설정과 독립 대비 모듈을 포함하며 저장소 전체 타입 검사와 구분 |
-| ESLint·Secretlint | **검사한 변경 파일의 개별 실행 통과·종료 코드 0** | 공식 설정의 코드 품질·비밀정보 검사. `market-eslint.log`, `market-secretlint.log`의 무출력과 실행 종료 코드 0을 함께 확인했으며 브라우저 통과를 대신하지 않음 |
+| ESLint·Secretlint | **검사한 변경 파일의 개별 실행 통과·종료 코드 0** | 공식 설정으로 변경 코드·설정·문서를 검사. 기본 ignore 대상인 Playwright 설정도 `--no-ignore`로 확인하고 import 간격을 수정해 경고 0개. 신규 대비 모듈·테스트와 최종 문서도 별도 검사 |
 | 전체 harness | **미완료** | 이번 환경의 전체 실행은 lint 단계에서 pnpm의 의존성 자동 설치가 저장 공간 부족(`ENOSPC`)을 만나 중단됨. 하네스 무결성 검사·하네스 자체 11개·lockfile 검사 성공을 전체 통과로 확대하지 않음 |
-| 실제 Chromium 기능·시각 검사 | **기능 15개·데스크톱 3프로필 통과, 모바일 재검증 중** | `4c84b6a0`의 clean 실행은 총 18통과·3실패. 모바일은 키보드 이동 후 남은 중간 스크롤에서 sticky 헤더가 안내 문구를 덮어 axe가 미판정했으며 실패로 보존. 캡처 원점을 고친 뒤 21개 전체 완주로 재판정 예정 |
-| #3456 원격 CI | **확인 시점 queued** | 대기열 상태는 성공이 아니다. 최종 대상 head의 실행 결과와 artifact를 다시 확인해야 함 |
+| 실제 Chromium 기능·시각 검사 | **21개 전부 통과, 재시도·건너뛰기 0** | source/checkout `4ddd60f11b48deed6c824e5ec6670f7564e2afa2`, clean tree `8e016cd60fad2060d28a2bfe00f424e892aa63df`. `run-GOfVLb`에 기능 15개·시각 6개, 18 PNG/facts, 21 diagnostics. 비예상 오류 0, 종료 코드 0 |
+| #3456 원격 CI | **확인 시점 queued/pending** | [검증 코드의 전용 CI 실행](https://github.com/blue45f/toonstudio/actions/runs/48431429412). 대기열 상태는 성공이 아니다. 최종 PR head의 실행 결과와 artifact는 별도 확인 필요 |
 | 실제 API·PostgreSQL·결제·배포 | **이번 브라우저 검사의 범위 밖** | 인증·카탈로그·견적의 fixture 성공으로 실제 DB 정렬·세션 발급·주문·획득·결제 승인·배포 성공을 판정하지 않음 |
 
 위 157개, 보고서 판정 39개, 독립 대비 증명 46개, 타입 검사와 새 브라우저 21개는 검증 대상이 서로 다르므로 하나의 UI 성공 개수로 합산하지 않는다. 두 Node 검사 파일을 함께 실행한 결과는 85개 통과다. Vitest의 native config loader 및 Node의 TS 직접 import 모듈 유형 안내를 테스트 실패로 집계하지 않는다.
@@ -229,7 +229,7 @@ API 부분 타입 검사는 실제 `apps/api/tsconfig.json`의 규칙을 상속�
 
 증명은 단순 텍스트 문단, 같은 불투명 단색 조상까지 행별 스택 일치, 모든 텍스트 경계 포함, 실제 다중 지점 hit test에서 가림 없음, 색을 바꾸는 투명도·필터·이미지·혼합·마스크·생성 콘텐츠 없음, 실제 CSS색을 sRGB로 변환한 WCAG 대비 4.5:1 이상을 요구한다. 차이는 해당 불투명 표면 뒤 장식 SVG에만 있어야 한다. 조건이 빠지거나 모호하면 실패한다. 원본 `axeIncomplete`와 별도의 `contrastProofs`를 함께 보존하고, 증명되지 않은 노드는 `unresolved`에 남겨 실패시킨다. 원본 axe가 자동 통과한 것처럼 기록하지 않는다.
 
-보강 PR의 최초 원격 커밋 `73273c7`과 로컬 `caad8d7246188430b52adb707bb9798da95b1445`는 동일한 tree `89e55fcbd7d1711bb7aa2f1277fa57a0d9c0e1a6`를 가지며 커밋 메타데이터가 다르다. 이후 미커밋 보강분을 포함한 실행은 보고서의 `workingTreeDirty`와 별도로 해석해야 한다.
+보강 PR의 최초 원격 커밋 `73273c7`과 로컬 `caad8d7246188430b52adb707bb9798da95b1445`는 동일한 tree `89e55fcbd7d1711bb7aa2f1277fa57a0d9c0e1a6`를 가지며 커밋 메타데이터가 다르다. 최종 전체 검사는 원격과 일치하는 `4ddd60f1`의 `workingTreeDirty: false` 상태에서 실행했다. 이 실행 뒤 검증 결과 문서만 갱신하며, 테스트 소스는 바꾸지 않는다.
 
 #### 기능 15개와 시각 프로필 6개의 완료 조건
 
@@ -299,6 +299,8 @@ pnpm exec vitest run \
 
 `workingTreeStatusSha256`는 `workingTreeStatusHashScope: "paths-and-status-only"`로 명시된 파일 경로·Git 상태의 해시다. 미커밋 파일 내용 전체의 해시로 설명하지 않는다. 최종 판정에는 실제 실행 소스와 해당 실행의 증거를 대조해야 한다.
 
-**최종 실행 결과 갱신란:** `4c84b6a06fc9e278d8dd6be6ec48c75717e103df`의 clean 전체 실행은 18통과·3실패이며 `run-uZr4Xv`에 실패 보고서·trace를 보존했다. 모바일 캡처 원점 보강 후 새 실행의 21개 결과와 18개 화면 증거, 비예상 오류 0건을 확인한 뒤 완료 판정한다. #3456 CI는 확인 시점 대기 중이다. `report.status`가 `passed`가 아니거나 필수 결과가 빠지면 실패 근거를 보존하고 수정 후 새 실행으로 재검증한다. 결과를 통과로 덮어쓰거나 이전 artifact를 재사용하지 않는다.
+**최종 실행 결과:** 2026-12-10 08:38:49 KST, `run-GOfVLb`의 `report.status: passed`·21개 통과·18개 화면 증거·비예상 오류 0개를 확인했다. 실제 Chromium은 **158.0.8127.0**, Playwright는 **1.65.2**이며 명시한 로컬 실행 파일을 사용했다. CI가 잠금파일로 준비하는 Chromium 159 실행과 구분한다. axe 확정 위반은 0개다. 밝은·어두운 모바일 장바구니의 원본 미판정 **2개 노드**는 그대로 보존했고, 별도 증명에서 각각 **8.864469570822338:1**, **9.265267764381361:1**을 확인해 남은 미판정은 0개다.
+
+이전 `4c84b6a06fc9e278d8dd6be6ec48c75717e103df`의 18통과·3실패 실행은 `run-uZr4Xv`에 보존하며 성공 개수에 포함하지 않는다. #3456 CI는 확인 시점 대기 중이며 main 병합·운영 배포는 수행하지 않았다. 결과 묶음에는 최종 원본 보고서·PNG/facts·diagnostics·검증 로그와 이전 실패 진단을 함께 보존한다. `report.status`가 `passed`가 아니거나 필수 결과가 빠지면 실패 근거를 보존하고 수정 후 새 실행으로 재검증하며, 이전 artifact를 재사용해 완료 처리하지 않는다.
 
 운영 절차와 상시 승인 범위는 [AGENTS.md](../../AGENTS.md), [배포 빠른 시작](../operations/ai-deployment-quickstart.md)을 따른다. 이번 문서와 기능 대응표는 필수 CI나 운영 검증을 대신하지 않는다.
