@@ -203,7 +203,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const errors: string[] = [], modelRequests: string[] = [];
       page.on("pageerror", error => errors.push(error.message));
       page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
-      page.on("request", request => { if (/depth.*\.onnx|depth-anything/iu.test(request.url())) modelRequests.push(request.url()); });
+      page.on("request", request => { if (/\.onnx(?:[?#]|$)/iu.test(new URL(request.url()).pathname)) modelRequests.push(request.url()); });
       const generationRequests = observeExecutionRequests(page);
       await openEditor(page, mobile);
       const source = await solidImage(page, "#845529");
@@ -226,12 +226,14 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await useNormal.click();
       const panel = page.locator('[data-studio-normal-lighting="true"]').filter({ visible: true });
       await expect(panel.getByText("읽은 형태의 RGB 노멀맵을 받았어요. OpenGL · Y 위로 조명을 미리 보고 있어요.", { exact: true })).toBeVisible();
-      await expect(panel.getByLabel("노멀맵 Y 방향", { exact: true })).toHaveValue("opengl");
+      await expect(panel.getByRole("combobox", { name: "노멀맵 Y 방향", exact: true })).toHaveValue("opengl");
       const preview = panel.getByRole("img", { name: "노멀맵 조명 미리보기", exact: true });
       await expect(preview).toBeVisible();
       await expect.poll(() => preview.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(16);
       const before = await preview.getAttribute("src");
-      await panel.getByLabel("고도 (°)", { exact: true }).fill("-35");
+      const elevation = panel.getByLabel("고도 (°)", { exact: true });
+      await elevation.click(); await elevation.press("ControlOrMeta+A"); await elevation.pressSequentially("-35");
+      await expect(elevation).toHaveValue("-35");
       await panel.getByText("후면광 · 림광", { exact: true }).click();
       await panel.getByRole("checkbox", { name: "후면광 켜기", exact: true }).check();
       await panel.getByRole("checkbox", { name: "림광 켜기", exact: true }).check();

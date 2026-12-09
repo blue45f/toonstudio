@@ -8,7 +8,7 @@ import { DEFAULT_NORMAL_LIGHTING } from "./studio-normal-lighting";
 
 function Controls() {
   const [settings, setSettings] = useState(DEFAULT_NORMAL_LIGHTING);
-  return <StudioNormalLightingControls settings={settings} onChange={setSettings} />;
+  return <><button type="button" onClick={() => setSettings(DEFAULT_NORMAL_LIGHTING)}>이전 광원으로</button><StudioNormalLightingControls settings={settings} onChange={setSettings} /></>;
 }
 function input(label: string): HTMLInputElement {
   const element = screen.getByLabelText(label);
@@ -18,6 +18,18 @@ function input(label: string): HTMLInputElement {
 afterEach(cleanup);
 
 describe("후면광·림광 컨트롤", () => {
+  it("음수 입력 중 빈 문자열을 유지하고 blur 또는 외부 복원 시 유효한 값으로 돌아간다", () => {
+    render(<Controls />);
+    const elevation = input("고도 (°)");
+    fireEvent.change(elevation, { target: { value: "" } });
+    expect(elevation.value).toBe("");
+    fireEvent.blur(elevation); expect(elevation.value).toBe("45");
+    fireEvent.change(elevation, { target: { value: "-35" } });
+    expect(elevation.value).toBe("-35");
+    fireEvent.change(elevation, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "이전 광원으로" }));
+    expect(elevation.value).toBe("45");
+  });
   it("두 효과는 처음 꺼져 있고 각각 켜기·세기·집중도를 바꿀 수 있다", () => {
     render(<Controls />);
     fireEvent.click(screen.getByText("후면광 · 림광"));

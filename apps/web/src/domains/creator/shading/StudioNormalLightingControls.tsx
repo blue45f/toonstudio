@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createNormalLightingLight, NORMAL_LIGHTING_MAX_LIGHTS } from "./studio-normal-lighting";
 import "./studio-normal-lighting-i18n";
 
@@ -10,9 +11,20 @@ const button = "min-h-11 rounded border border-line bg-card px-3 text-fg hover:b
 function NumberControl({ label, value, min, max, step = 1, change }: {
   label: string; value: number; min: number; max: number; step?: number; change: (value: number) => void;
 }) {
+  // 마이너스·소수점의 입력 중간 상태는 초안으로 두고 문서 설정에는 유효한 수만 전달한다.
+  const [draft, setDraft] = useState({ external: value, text: String(value) });
+  const shown = draft.external === value ? draft : { external: value, text: String(value) };
+  if (shown !== draft) setDraft(shown);
   return <label className="grid min-w-0 gap-1 text-xs"><span>{label}</span>
-    <input type="number" className={field} value={value} min={min} max={max} step={step}
-      onChange={(event) => { const next = event.currentTarget.valueAsNumber; if (Number.isFinite(next)) change(Math.min(max, Math.max(min, next))); }} />
+    <input type="number" className={field} value={shown.text} min={min} max={max} step={step}
+      onBlur={() => setDraft({ external: value, text: String(value) })}
+      onChange={(event) => {
+        const text = event.currentTarget.value, parsed = event.currentTarget.valueAsNumber;
+        if (!Number.isFinite(parsed)) { setDraft({ external: value, text }); return; }
+        const next = Math.min(max, Math.max(min, parsed));
+        setDraft({ external: next, text: next === parsed ? text : String(next) });
+        change(next);
+      }} />
   </label>;
 }
 export function StudioNormalLightingControls({ settings, onChange }: {
