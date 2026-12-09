@@ -267,10 +267,10 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
           <div className="flex flex-wrap gap-1">
             {TG_STARTER_PROMPT_SAMPLES.filter((sample) => sample.agentCategory === story.agentCategory).map((sample) => <button key={sample.id} type="button" className={buttonClass} onClick={() => update({ prompt: sample.promptText })}>{t("studio.story.sample", { title: sample.titleKo }, "예시: {title}")}</button>)}
           </div>
-          {onGenerateStory ? <div className="flex gap-1">
+          <div className="flex gap-1">
             <button type="button" className={primaryClass} disabled={generating || !story.prompt.trim()} onClick={() => { void requestGeneration(); }}>{generating ? t("studio.story.generating", "생성 중…") : t("studio.story.generate", "AI 스토리 생성")}</button>
             {generating && <button type="button" className={buttonClass} onClick={() => { generation.current?.abort(); setGenerating(false); }}>{t("studio.story.cancelGeneration", "생성 취소")}</button>}
-          </div> : <p className="text-fg-3">{t("studio.story.generationUnavailable", "이 화면에서는 AI 생성이 연결되어 있지 않습니다. 본문을 직접 작성하거나 콘티 대본을 가져올 수 있습니다.")}</p>}
+          </div>
           {story.generatedText && <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-generated`}>{t("studio.story.generationResult", "생성 결과 검토")}</label>
             <textarea id={`${id}-generated`} className={fieldClass} rows={6} value={story.generatedText} onChange={(event) => update({ generatedText: event.target.value })} />
