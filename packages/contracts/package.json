@@ -11,6 +11,21 @@
   "module": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
+    "./studio-story-tool-catalog": {
+      "types": "./src/studio-story-tool-catalog.d.mts",
+      "import": "./src/studio-story-tool-catalog.mjs",
+      "default": "./src/studio-story-tool-catalog.mjs"
+    },
+    "./studio-story-tool-input": {
+      "types": "./src/studio-story-tool-input.d.mts",
+      "import": "./src/studio-story-tool-input.mjs",
+      "default": "./src/studio-story-tool-input.mjs"
+    },
+    "./studio-story-tool-prompts": {
+      "types": "./src/studio-story-tool-prompts.d.mts",
+      "import": "./src/studio-story-tool-prompts.mjs",
+      "default": "./src/studio-story-tool-prompts.mjs"
+    },
     "./studio-ai-comic-director-publication": {
       "types": "./src/studio-ai-comic-director-publication.ts",
       "import": "./src/studio-ai-comic-director-publication.ts",
