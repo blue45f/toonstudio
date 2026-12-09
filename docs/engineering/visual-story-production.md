@@ -18,7 +18,7 @@
 
 Mac 연결은 Desktop Commander 월간 한도로, 브라우저 확인은 renderer 오류 및 실행기 Chromium 본체 누락으로 막혔다. Playwright의 공식 다운로드도 HTTP 403으로 실패했다. 로그인 후 전 기능 실사용이나 공급자 내부 코드·모델을 분석한 것으로 기록하지 않는다.
 
-REA 명령은 `rea-agents analyze-javascript-application <수집한 로컬 디렉터리> --artifact-format directory --source-path main.caa3edf3bf5b37ac.js --semantic-analysis structure-only --max-heap-mb 128 --analysis-timeout-ms 30000 --detail summary --no-retain --json`이다. 대상 코드는 실행하지 않았다.
+REA 명령은 `rea-agents analyze-javascript-application <수집한 로컬 디렉터리> --artifact-format directory --source-path main.caa3edf3bf5b37ac.js --semantic-analysis structure-only --max-heap-mb 128 --analysis-timeout-ms 30000 --detail summary --evidence_output <존재하지 않는 새 출력 경로> --no-retain --json`이다. 대상 코드는 실행하지 않았다.
 
 | 수집한 공개 URL | 바이트 | SHA-256 |
 | --- | ---: | --- |
@@ -72,15 +72,39 @@ REA 명령은 `rea-agents analyze-javascript-application <수집한 로컬 디�
 
 ## 검증 및 인계
 
-소스 저장과 Git blob readback은 실행했다. 구현 과정에서 작성한 Vitest는 통합 후 실행 결과를 확인해야 한다.
-아래 범위를 우선 검증하며, 실행하지 않은 항목을 통과로 기록하지 않는다.
+최초 구현 [PR #3429](https://github.com/blue45f/toonstudio/pull/3429)은 별도 통합 작업에서 main에 병합됐다. 병합 커밋은 `6781577a12c9df7495e684c877ea765c810207d3`이다. 병합 사실 자체를 CI 통과나 운영 배포 완료의 근거로 사용하지 않는다.
 
-- `apps/web/src/domains/creator/easy-comic` 저장·controller·Page·director 회귀
-- `apps/web/src/domains/character-chat` 기존 저장·소유자·프롬프트·사용량 및 새 다중 대화 회귀
-- `apps/web/src/domains/creator/AssetBoardShareButton.test.tsx`
-- `apps/web/src/domains/community/creation-share-draft.test.ts`
-- `apps/web/src/domains/community/components/fan-cafe-incoming-draft.test.tsx`
-- 기존 보드 제출·인증 경합 회귀, 변경 범위 타입·lint, 하네스와 번들 경계
-- 데스크톱 1440×900 및 모바일 375×812의 실제 연결·저장·복원·공유 준비 화면
+후속 보완 [PR #3438](https://github.com/blue45f/toonstudio/pull/3438)도 별도 통합 작업에서 main에 병합됐다. 구현 커밋은 `beb9db019ab88edad66255786952387f5b6ea516`, 병합 커밋은 `12364011d1ab963ca11c7c81e67e3c8fe9981404`, 구현 기준 main은 `f474293fcc0313ec67c10c953d9df12cec08920c`이다. 기존 main의 필수 테스트 목록을 유지하며 회귀 검사 19개 파일을 추가했다. 두 PR 모두 병합 후의 필수 CI·실제 화면·운영 배포를 별도로 확인해야 한다.
 
-기준 정책의 core·verify CI와 실제 화면 검증 전에는 main 병합·운영 배포 완료로 보고하지 않는다.
+### 실제 실행한 검사
+
+Vitest는 매 실행 `--maxWorkers 1`로 제한했다. 아래 실행에는 겹치는 테스트가 있으므로 전체 고유 테스트 건수로 합산하지 않는다.
+
+| 실행 범위 | 결과 |
+| --- | --- |
+| 간편 만화 library/controller/Page/retry/PDF helper/PDF button/recovery, 7파일 | 42개 통과 |
+| 캐릭터 engine/prompt/quota/owner scope/group store/conversation/generation, 7파일 | 42개 통과 |
+| 캐릭터 기존 음성 낭독·장면 선택·새 장면 대기·선택 공유 도구, 4파일 | 38개 통과 |
+| 최종 recovery 9건 포함 controller/retry/기존 chat store/IDB 이관/캐릭터 대화 페이지, 6파일 | 42개 통과 |
+| 공유 페이지·incoming draft·게시 중 원고 보존, 3파일 | 22개 통과 |
+| 소재 카드 공유 | 15개 통과 |
+| 공유 초안 입력·보관 계약 | 7개 통과 |
+| 변경 TypeScript 53파일 ESLint | import 순서·Hook 의존성 수정 후 오류·경고 0개 |
+| 변경 소스·문서 Secretlint | 통과 |
+| 하네스 무결성·lockfile importer 무결성 | 통과, importer 21개 확인 |
+| `node --test scripts/run-core-vitest.test.mjs` | 6개 통과 |
+| source-file-size·naming-hygiene·studio-eager-graph | 통과, 새 정적 금지 도메인 진입 없음 |
+| `git diff --check` | 통과 |
+
+검사 과정에서 공유 입력의 접근성 이름 충돌, 공유 버튼과 채팅 전송 버튼 이름 충돌을 수정했다. 기존 테스트의 AI 엔진 mock은 실제 `useMemo` 엔진 수명과 같게 고정했으며 assertion이나 테스트를 삭제하지 않았다. 독립 코드 검토에서 원고 복제·복구·게시·장면 전송 경계를 대조했다.
+
+### 완료하지 못한 필수 검사
+
+- `harness:verify` 전체: 실행기 자동 의존성 설치 및 lint 프로세스의 메모리 종료로 완료하지 못했다. 개별 lint·테스트 통과를 전체 하네스 통과로 바꾸지 않는다.
+- 53개 파일과 전이 의존성의 타입 검사: 저장소의 `typecheck-shards.mjs --changed-only`를 1,024MiB 및 1,536MiB 단일 워커로 실행했지만 두 경우 모두 프로그램·사전 검사에서 JavaScript heap 부족으로 종료했다. 의미 타입 검사 통과를 확인하지 못했다.
+- production build와 실제 `check:studio-bundle`: 미완료. 정적 eager graph 통과와 별개의 항목이다.
+- 데스크톱 1440×900 및 모바일 375×812: Chromium 실행 파일이 없고 공식 Playwright 다운로드가 HTTP 403으로 실패했다. 실제 화면 오버플로·대비·깨진 이미지·PDF 픽셀·실제 OPFS 재실행 검증은 미완료다.
+- 필수 원격 `core`·`verify`: 2026-12-10 확인 시 구현 head `beb9db0`의 [CI 실행](https://github.com/blue45f/toonstudio/actions/runs/48396368105)은 lint·회귀·접근성·타입·build 작업 모두 대기 중이었다. 녹색 결과를 확인하지 못했으며 배포할 정확한 main SHA 기준으로 재확인해야 한다.
+- 운영 배포와 배포 후 스모크: 이번 작업에서 수행하지 않았다.
+
+재개 시 먼저 main의 최신 SHA와 두 구현 PR의 반영 상태를 확인하고, 메모리와 브라우저가 갖춰진 환경에서 타입·build·bundle·실제 화면을 검증한다. 기준 정책의 필수 CI와 실제 화면 검증 전에는 운영 배포 완료로 보고하지 않는다.
