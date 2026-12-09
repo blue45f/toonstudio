@@ -73,13 +73,20 @@ describe("이미지 제작 요청", () => {
     await expect(test.run(settings, { ...request, batchCount }, { signal: test.controller.signal, onResult: test.onResult })).rejects.toMatchObject({ completed: 0 });
     expect(test.generate).not.toHaveBeenCalled();
   });
+
+  it.each(["", " spaced", "line\nfeed", "x".repeat(161)])("보관할 수 없는 모델 식별자 %j를 유료 요청 전에 거부한다", async (imageModel) => {
+    const test = fixture();
+    await expect(test.run({ ...settings, imageModel }, request, { signal: test.controller.signal, onResult: test.onResult })).rejects.toMatchObject({ completed: 0 });
+    expect(test.generate).not.toHaveBeenCalled();
+    expect(test.onResult).not.toHaveBeenCalled();
+  });
 });
 
 describe("픽셀 검증과 비동기 경계", () => {
   it("공급자가 주장한 크기가 아니라 실제 픽셀 크기를 저장한다", async () => {
     const test = fixture();
     await expect(test.run(settings, request, { signal: test.controller.signal, onResult: test.onResult })).resolves.toEqual({ completed: 1, cancelled: false });
-    expect(test.results[0]).toMatchObject({ width: 1, height: 1, model: "reported-image-model", operation: "generate", userPrompt: request.prompt });
+    expect(test.results[0]).toMatchObject({ width: 1, height: 1, model: settings.imageModel, operation: "generate", userPrompt: request.prompt });
     expect(test.generate).toHaveBeenCalledWith(settings, expect.any(String), { size: "1024x1024", signal: test.controller.signal });
   });
 
