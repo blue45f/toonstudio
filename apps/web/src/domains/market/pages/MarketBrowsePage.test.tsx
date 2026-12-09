@@ -80,6 +80,96 @@ beforeEach(() => {
 });
 
 describe("MarketBrowsePage", () => {
+  it.each(["3d-asset", "3d-preset"] as const)("%s에서 실제 포즈·배경·템플릿 제작 도구로 연결한다", (kind) => {
+    render(
+      <MemoryRouter initialEntries={[`/market/browse?kind=${kind}`]}>
+        <MarketBrowsePage />
+      </MemoryRouter>,
+    );
+    const tools = screen.getByRole("navigation", { name: "3D 제작 도구" });
+    expect(within(tools).getByRole("link", { name: /^포즈·캐릭터/u }).getAttribute("href"))
+      .toBe("/studio/poser");
+    expect(within(tools).getByRole("link", { name: /^공간·배경/u }).getAttribute("href"))
+      .toBe("/studio/bg3d");
+    expect(within(tools).getByRole("link", { name: /^장면 템플릿/u }).getAttribute("href"))
+      .toBe("/studio/templates");
+  });
+
+  it("브러시 탐색에는 3D 제작 도구를 표시하지 않는다", () => {
+    render(
+      <MemoryRouter initialEntries={["/market/browse?kind=brush"]}>
+        <MarketBrowsePage />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("navigation", { name: "3D 제작 도구" })).toBeNull();
+  });
+
+
+  it.each(["nameAsc", "nameDesc"] as const)("검색어 없이도 %s 정렬을 전체 목록 요청에 전달한다", (sort) => {
+    render(
+      <MemoryRouter initialEntries={[`/market/browse?kind=3d-asset&license=cc0-1.0&sort=${sort}`]}>
+        <MarketBrowsePage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "정렬 기준" }).value).toBe(sort);
+    expect(useResources).toHaveBeenLastCalledWith(expect.objectContaining({
+      kind: "3d-asset", license: "cc0-1.0", sort, search: undefined,
+    }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("전체 이름 정렬을 선택하면 이전 화면 정렬을 해제하고 뒤로 가기에서 URL 조건을 복원한다", () => {
+    render(
+      <MemoryRouter initialEntries={[
+        "/market/browse?kind=3d-preset&sort=nameAsc",
+        "/market/browse?kind=3d-asset&license=cc0-1.0&sort=newest&displaySort=nameAsc",
+      ]} initialIndex={1}>
+        <MarketBrowsePage />
+        <LocationProbe />
+        <BackButton />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "정렬 기준" }), {
+      target: { value: "nameDesc" },
+    });
+    expect(Object.fromEntries(new URLSearchParams(
+      screen.getByLabelText("현재 검색 쿼리").textContent ?? "",
+    ))).toEqual({ kind: "3d-asset", license: "cc0-1.0", sort: "nameDesc" });
+    expect(useResources).toHaveBeenLastCalledWith(expect.objectContaining({
+      kind: "3d-asset", license: "cc0-1.0", sort: "nameDesc",
+    }));
+
+    fireEvent.click(screen.getByRole("button", { name: "뒤로" }));
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "정렬 기준" }).value).toBe("nameAsc");
+    expect(useResources).toHaveBeenLastCalledWith(expect.objectContaining({
+      kind: "3d-preset", sort: "nameAsc",
+    }));
+    expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe("?kind=3d-preset&sort=nameAsc");
+  });
+
+  it("검색어 지우기가 대기 중이어도 새로 선택한 이름 정렬을 유지한다", () => {
+    vi.useFakeTimers();
+    render(
+      <MemoryRouter initialEntries={["/market/browse?q=seed&kind=3d-asset&sort=relevance"]}>
+        <MarketBrowsePage />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByRole("searchbox", { name: "어떤 소재가 필요한가요?" }), {
+      target: { value: "" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "정렬 기준" }), {
+      target: { value: "nameDesc" },
+    });
+    act(() => vi.advanceTimersByTime(350));
+    expect(Object.fromEntries(new URLSearchParams(
+      screen.getByLabelText("현재 검색 쿼리").textContent ?? "",
+    ))).toEqual({ kind: "3d-asset", sort: "nameDesc" });
+    expect(useResources).toHaveBeenLastCalledWith(expect.objectContaining({
+      kind: "3d-asset", sort: "nameDesc", search: undefined,
+    }));
+  });
+
   it("clears relevance and pending input from the no-results reset action", () => {
     vi.useFakeTimers();
     render(
@@ -490,6 +580,9 @@ it("웹툰 제작 공정별 원클릭 프리셋 필터 바로 종류와 사용�
 
   fireEvent.click(screen.getByRole("button", { name: "3D 배경·소품" }));
   expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe("?kind=3d-asset");
+
+  fireEvent.click(screen.getByRole("button", { name: "3D 배경·연출 프리셋" }));
+  expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe("?kind=3d-preset");
 
   fireEvent.click(screen.getByRole("button", { name: "무료/즉시 사용" }));
   expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe("?license=cc0-1.0");

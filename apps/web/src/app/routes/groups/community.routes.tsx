@@ -10,6 +10,10 @@ const ReviewsPage = lazyRetry(
   () => import("@/domains/community/ReviewsPage").then((m) => ({ default: m.ReviewsPage })),
   "ReviewsPage",
 );
+const CreationSharePage = lazyRetry(
+  () => import("@/domains/community/CreationSharePage").then((m) => ({ default: m.CreationSharePage })),
+  "CreationSharePage",
+);
 const CommunityPage = lazyRetry(
   () => import("@/domains/community/CommunityPage").then((m) => ({ default: m.CommunityPage })),
   "CommunityPage",
@@ -92,6 +96,7 @@ export const communityRoutes = defineAppRoutes([
   { id: "collaboration-post", path: "/collaborate/:id", element: <CollaborationPostPage /> },
   { id: "community-reviews", path: "/reviews", element: <ReviewsPage /> },
   { id: "community-home", path: "/community", element: <PageIntro variant="community"><CommunityPage /></PageIntro> },
+  { id: "community-creation-share", path: "/community/share", element: <CreationSharePage /> },
   { id: "community-events", path: "/community/events", element: <PageIntro variant="community"><CommunityEventsPage /></PageIntro> },
   { id: "community-participate", path: "/community/participate", element: <CommunityParticipationRoute /> },
   { id: "community-promote-home", path: "/community/promote", element: <PageIntro variant="promote"><PromotionBoardPage /></PageIntro> },

@@ -18,7 +18,7 @@ const PROCESS_PRESET_FILTERS: readonly ProcessPresetFilter[] = [
   { id: "all", labelKo: "전체 공정", labelEn: "All stages", kind: null, tag: null, license: null },
   { id: "3d-bg", labelKo: "3D 배경·소품", labelEn: "3D backgrounds & props", kind: "3d-asset", tag: null, license: null },
   { id: "line-brush", labelKo: "선화·펜 브러시", labelEn: "Line-art & pen brushes", kind: "brush", tag: null, license: null },
-  { id: "pose-char", labelKo: "포즈·캐릭터", labelEn: "Poses & characters", kind: "3d-preset", tag: null, license: null },
+  { id: "pose-char", labelKo: "3D 배경·연출 프리셋", labelEn: "3D backgrounds & staging presets", kind: "3d-preset", tag: null, license: null },
   { id: "color-tone", labelKo: "채색·톤·텍스처", labelEn: "Color, tone & textures", kind: "palette", tag: null, license: null },
   { id: "lettering", labelKo: "식자·말풍선", labelEn: "Lettering & balloons", kind: "template", tag: null, license: null },
   { id: "free-cc0", labelKo: "무료/즉시 사용", labelEn: "Free / CC0 ready", kind: null, tag: null, license: "cc0-1.0" },

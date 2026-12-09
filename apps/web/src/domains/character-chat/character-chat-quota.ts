@@ -34,9 +34,10 @@ export function countMonthlyFanMessages(
   const monthEnd = nextQuotaResetAt("month", now);
   let count = 0;
   for (const session of sessions) {
-    if (session.profileId !== profileId) continue;
     for (const message of session.messages) {
       if (message.role !== "fan") continue;
+      const recipientIds = message.recipientProfileIds ?? [session.profileId];
+      if (!recipientIds.includes(profileId)) continue;
       const at = Date.parse(message.createdAt);
       if (Number.isFinite(at) && at >= monthStart && at < monthEnd) count += 1;
     }

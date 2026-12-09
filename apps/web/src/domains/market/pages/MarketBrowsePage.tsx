@@ -20,6 +20,8 @@ import {
 } from "../components/MarketBrowseCategoryAndStagePanel";
 import { MarketBrowseEmptyState } from "../components/MarketBrowseEmptyState";
 import { MarketBrowseFacetBar } from "../components/MarketBrowseFacetBar";
+import { Market3dCreationLinks } from "../components/Market3dCreationLinks";
+import { MarketCatalogSortSelect } from "../components/MarketCatalogSortSelect";
 import { MarketCompareShelf } from "../components/MarketCompareShelf";
 import { MarketFamilyPicker } from "../components/MarketFamilyPicker";
 import { MarketQuickPreviewDialog } from "../components/MarketQuickPreviewDialog";
@@ -238,7 +240,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
     if (!parsed.success) return;
     pendingSearchTimerRef.current = setTimeout(() => {
       pendingSearchTimerRef.current = null;
-      patchParams({ q: parsed.data || null, ...(parsed.data ? {} : { sort: null }) });
+      patchParams({ q: parsed.data || null, ...(!parsed.data && searchParamsRef.current.get("sort") === "relevance" ? { sort: null } : {}) });
     }, 300);
   }, [cancelPendingSearchCommit, patchParams]);
 
@@ -406,7 +408,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                 const parsed = CreatorMarketplaceResourceSearchQuerySchema.safeParse(draftSearch);
                 if (parsed.success) {
                   if (parsed.data) recordRecentSearch(parsed.data);
-                  patchParams({ q: parsed.data || null, ...(parsed.data ? {} : { sort: null }) });
+                  patchParams({ q: parsed.data || null, ...(!parsed.data && searchParamsRef.current.get("sort") === "relevance" ? { sort: null } : {}) });
                 }
               }}
             >
@@ -532,15 +534,14 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                   />
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2">
-                  <select
-                    aria-label={t("정렬 기준", "Sort by")}
-                    value={query.sort}
-                    onChange={(event) => patchParams({ sort: event.target.value })}
-                    className="h-12 min-h-12 rounded-[9px] border border-line bg-card pl-2.5 pr-9 py-2 text-base leading-snug text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 sm:text-sm"
-                  >
-                    <option value="relevance" disabled={!query.search}>{t("관련도순", "By relevance")}</option>
-                    <option value="newest">{t("최신순", "Newest")}</option>
-                  </select>
+                  <MarketCatalogSortSelect
+                    sort={query.sort}
+                    hasSearch={Boolean(query.search)}
+                    onChange={(sort) => {
+                      setDisplaySort("server");
+                      patchParams({ sort, displaySort: null });
+                    }}
+                  />
                   <button
                     ref={filterTrigger}
                     type="button"
@@ -591,6 +592,8 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                   <MarketViewToggle value={layout} onChange={(value) => patchParams({ layout: value })} />
                 </div>
               </div>
+
+              {activeFamily?.id === "3d" ? <Market3dCreationLinks /> : null}
 
               <section
                 ref={filterPanel}

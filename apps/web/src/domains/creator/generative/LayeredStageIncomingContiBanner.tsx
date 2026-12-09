@@ -49,11 +49,15 @@ export function LayeredStageIncomingContiBanner(
         <div className="min-w-0 text-xs">
           <p className="font-bold text-accent">
             {bt(
-              "시나리오 04 콘티 역전송 수신 · 무저장 라운드트립",
-              "Scenario 04 Conti Roundtrip Received"
+              "받은 이미지 · 원고에 추가",
+              "Received image · add to artwork"
             )}
           </p>
           <p className="truncate font-semibold text-fg">{packet.labelKo}</p>
+          <p className="mt-1 text-fg-2">{bt(
+            "삽입하면 현재 원고 크기에 맞춰 새 레이어로 추가합니다.",
+            "Insert to add a new layer fitted to the current artwork."
+          )}</p>
           <p className="tabular-nums text-fg-2">
             {packet.width}×{packet.height}px ·{" "}
             {roundtripStageLabelKo(stageOverride)}{" "}
@@ -106,7 +110,7 @@ export function LayeredStageIncomingContiBanner(
           data-testid="layered-dismiss-incoming-conti-btn"
           disabled={props.locked}
           onClick={props.onDismiss}
-          aria-label={bt("역전송 콘티 비우기", "Dismiss incoming conti")}
+          aria-label={bt("받은 이미지 비우기", "Dismiss received image")}
           className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
         >
           <X size={14} aria-hidden="true" />

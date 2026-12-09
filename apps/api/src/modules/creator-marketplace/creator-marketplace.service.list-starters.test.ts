@@ -87,6 +87,11 @@ function makeRepository(rows: CreatorMarketplaceResourceStoredRow[]) {
     const cursor: CreatorMarketplaceResourceCursor | null = input.cursor;
     const afterCursor = (row: CreatorMarketplaceResourceStoredRow) => {
       if (!cursor) return true;
+      if (cursor.sort === "nameAsc" || cursor.sort === "nameDesc") {
+        const key = row.manifest.name.replace(/[A-Z]/gu, (value) => value.toLowerCase());
+        const difference = Buffer.compare(Buffer.from(key), Buffer.from(cursor.nameKey));
+        if (difference !== 0) return cursor.sort === "nameAsc" ? difference > 0 : difference < 0;
+      }
       const ms = row.createdAt.getTime();
       const cursorMs = cursor.createdAt.getTime();
       const afterNewest = ms < cursorMs
@@ -99,6 +104,11 @@ function makeRepository(rows: CreatorMarketplaceResourceStoredRow[]) {
       return afterNewest;
     };
     const sorted = rows.filter(afterCursor).sort((a, b) => {
+      if (input.sort === "nameAsc" || input.sort === "nameDesc") {
+        const fold = (name: string) => name.replace(/[A-Z]/gu, (value) => value.toLowerCase());
+        const difference = Buffer.compare(Buffer.from(fold(a.manifest.name)), Buffer.from(fold(b.manifest.name)));
+        if (difference !== 0) return input.sort === "nameAsc" ? difference : -difference;
+      }
       if (input.sort === "relevance") {
         const diff = (b.relevanceScore ?? 0) - (a.relevanceScore ?? 0);
         if (diff !== 0) return diff;
@@ -323,4 +333,47 @@ describe("CreatorMarketplaceService.list 공식 스타터 병합", () => {
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
+  it.each(["nameAsc", "nameDesc"] as const)("%s는 DB·기본 소재를 전 페이지에서 중복·누락 없이 병합한다", async (sort) => {
+    const names = ["Z 회의실", "a 작업실", "A 작업실", "가구", "\uE000 공간", "😀 공간", "가".repeat(80)];
+    const rows = names.map((name, index) => makeStoredRow({
+      id: ["90000000", "0000", "4000", "8000", "00000000000" + String(index + 1)].join("-"),
+      createdAt: index % 2 === 0 ? "2026-12-01T00:00:00.000Z" : "2026-11-01T00:00:00.000Z",
+      name,
+    }));
+    const { service, repository } = makeService(rows);
+    const expected = [
+      ...CREATOR_MARKETPLACE_STARTER_RECORDS.map((record) => ({
+        id: record.id, name: record.name, createdAt: record.createdAt,
+      })),
+      ...rows.map((row) => ({
+        id: row.id, name: row.manifest.name, createdAt: row.createdAt.toISOString(),
+      })),
+    ];
+    const fold = (name: string) => name.replace(/[A-Z]/gu, (value) => value.toLowerCase());
+    expected.sort((a, b) => {
+      const nameDifference = Buffer.compare(Buffer.from(fold(a.name)), Buffer.from(fold(b.name)));
+      if (nameDifference !== 0) return sort === "nameAsc" ? nameDifference : -nameDifference;
+      const timeDifference = Date.parse(b.createdAt) - Date.parse(a.createdAt);
+      if (timeDifference !== 0) return timeDifference;
+      return a.id === b.id ? 0 : a.id < b.id ? 1 : -1;
+    });
+    const collected: string[] = [];
+    let cursor: string | undefined;
+    const maxPages = Math.ceil(expected.length / 5) + 2;
+    for (let index = 0; index < maxPages; index += 1) {
+      const page = await service.list(query({ sort, limit: 5, cursor }));
+      collected.push(...page.items.map((item) => item.id));
+      if (!page.hasMore) {
+        expect(page.nextCursor).toBeNull();
+        break;
+      }
+      if (!page.nextCursor) throw new Error("다음 페이지 커서가 필요합니다.");
+      expect(page.nextCursor.length).toBeLessThanOrEqual(512);
+      cursor = page.nextCursor;
+    }
+    expect(collected).toEqual(expected.map((record) => record.id));
+    expect(new Set(collected).size).toBe(expected.length);
+    expect(repository.list).toHaveBeenLastCalledWith(expect.objectContaining({ sort }));
+  });
+
 });

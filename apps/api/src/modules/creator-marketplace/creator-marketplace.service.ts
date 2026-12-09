@@ -40,7 +40,7 @@ import {
   sha256,
   starterListCandidates,
 } from "./creator-marketplace-list-helpers";
-import type { CreatorMarketplaceListCandidate } from "./creator-marketplace-list-helpers";
+import { cursorQueryHash, encodeCursor, encodeListCursor, parseCursor } from "./creator-marketplace-cursor";
 
 import {
   CREATOR_MARKETPLACE_PUBLISH_GATE,
@@ -72,7 +72,6 @@ import type {
   ReportCreatorMarketplaceResourceDto,
 } from "./creator-marketplace.dto";
 import type {
-  CreatorMarketplaceResourceCursor,
   CreatorMarketplaceResourceRepository,
   CreatorMarketplaceResourceStoredRow,
 } from "./creator-marketplace.repository-contract";
@@ -81,39 +80,14 @@ import type {
   CreatorMarketplaceOrphanReportDismissReceipt,
   CreatorMarketplaceOwnedHeadPage,
   CreatorMarketplaceOwnedHistoryPage,
-  CreatorMarketplaceResourceEngine,
   CreatorMarketplaceResourceHistoryPage,
   CreatorMarketplaceResourceIdentity,
   CreatorMarketplaceResourceModerationQueuePage,
   CreatorMarketplaceResourceModerationReceipt,
-  CreatorMarketplaceResourceProvenanceOrigin,
   CreatorMarketplaceResourceRecord,
   CreatorMarketplaceResourceRelistReceipt,
   CreatorMarketplaceResourceReportReceipt,
 } from "@toonstudio/contracts/creator-marketplace-resource-contract";
-
-interface CreatorMarketplaceCursorEnvelope {
-  version: 3;
-  sort: "newest" | "relevance";
-  queryHash: string;
-  createdAt: string;
-  id: string;
-  relevanceScore?: number;
-}
-
-interface CreatorMarketplaceCursorQuery {
-  scope: "owned-heads" | "public-heads";
-  sort: "newest" | "relevance";
-  publisherId?: string;
-  search?: string;
-  tag?: string;
-  kind?: string;
-  license?: string;
-  containsAi?: boolean;
-  engine?: CreatorMarketplaceResourceEngine;
-  commercial?: boolean;
-  origin?: CreatorMarketplaceResourceProvenanceOrigin;
-}
 
 type CreatorMarketplaceFailureOperation =
   | "delete"
@@ -131,127 +105,6 @@ type CreatorMarketplaceFailureOperation =
   | "publish-gate-release"
   | "relist"
   | "report";
-
-function cursorQueryHash(query: CreatorMarketplaceCursorQuery): string {
-  const extraFacets =
-    query.containsAi !== undefined
-    || query.engine !== undefined
-    || query.commercial !== undefined
-    || query.origin !== undefined
-      ? {
-          containsAi: query.containsAi ?? null,
-          engine: query.engine ?? null,
-          commercial: query.commercial ?? null,
-          origin: query.origin ?? null,
-        }
-      : {};
-  return sha256(JSON.stringify({
-    scope: query.scope,
-    sort: query.sort,
-    publisherId: query.publisherId ?? null,
-    search: query.search ?? null,
-    tag: query.tag ?? null,
-    kind: query.kind ?? null,
-    license: query.license ?? null,
-    ...extraFacets,
-  }));
-}
-
-function parseCursor(
-  value: string | undefined,
-  expectedSort: CreatorMarketplaceCursorEnvelope["sort"],
-  expectedQueryHash: string
-): CreatorMarketplaceResourceCursor | null {
-  if (!value) return null;
-  try {
-    const decoded = Buffer.from(value, "base64url");
-    if (decoded.byteLength < 1 || decoded.byteLength > 512) throw new Error("cursor_size");
-    const envelope = JSON.parse(decoded.toString("utf8")) as Partial<CreatorMarketplaceCursorEnvelope>;
-    if (
-      envelope.version !== 3 ||
-      envelope.sort !== expectedSort ||
-      envelope.queryHash !== expectedQueryHash ||
-      typeof envelope.queryHash !== "string" ||
-      !/^[0-9a-f]{64}$/u.test(envelope.queryHash) ||
-      typeof envelope.createdAt !== "string" ||
-      typeof envelope.id !== "string" ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-        envelope.id
-      )
-    ) {
-      throw new Error("cursor_shape");
-    }
-    const createdAt = new Date(envelope.createdAt);
-    if (!Number.isFinite(createdAt.getTime()) || createdAt.toISOString() !== envelope.createdAt) {
-      throw new Error("cursor_date");
-    }
-    if (expectedSort === "relevance") {
-      if (
-        !Number.isSafeInteger(envelope.relevanceScore)
-        || (envelope.relevanceScore ?? -1) < 0
-      ) {
-        throw new Error("cursor_relevance_score");
-      }
-      return {
-        sort: "relevance",
-        relevanceScore: envelope.relevanceScore!,
-        createdAt,
-        id: envelope.id,
-      };
-    }
-    if (envelope.relevanceScore !== undefined) throw new Error("cursor_newest_score");
-    return { sort: "newest", createdAt, id: envelope.id };
-  } catch {
-    throw new BadRequestException({
-      code: "creator_marketplace_cursor_invalid",
-      message: "마켓 목록 커서가 올바르지 않아요.",
-    });
-  }
-}
-
-function encodeCursor(
-  row: CreatorMarketplaceResourceStoredRow,
-  sort: CreatorMarketplaceCursorEnvelope["sort"],
-  queryHash: string
-): string {
-  if (
-    sort === "relevance"
-    && (!Number.isSafeInteger(row.relevanceScore) || (row.relevanceScore ?? -1) < 0)
-  ) {
-    throw new Error("creator_marketplace_relevance_score_missing");
-  }
-  const envelope: CreatorMarketplaceCursorEnvelope = {
-    version: 3,
-    sort,
-    queryHash,
-    createdAt: row.createdAt.toISOString(),
-    id: row.id,
-    ...(sort === "relevance" ? { relevanceScore: row.relevanceScore } : {}),
-  };
-  return Buffer.from(JSON.stringify(envelope), "utf8").toString("base64url");
-}
-
-function encodeListCursor(
-  candidate: CreatorMarketplaceListCandidate,
-  sort: "newest" | "relevance",
-  queryHash: string
-): string {
-  if (
-    sort === "relevance"
-    && (!Number.isSafeInteger(candidate.relevanceScore) || candidate.relevanceScore < 0)
-  ) {
-    throw new Error("creator_marketplace_relevance_score_missing");
-  }
-  const envelope: CreatorMarketplaceCursorEnvelope = {
-    version: 3,
-    sort,
-    queryHash,
-    createdAt: new Date(candidate.createdAtMs).toISOString(),
-    id: candidate.record.id,
-    ...(sort === "relevance" ? { relevanceScore: candidate.relevanceScore } : {}),
-  };
-  return Buffer.from(JSON.stringify(envelope), "utf8").toString("base64url");
-}
 
 @Injectable()
 export class CreatorMarketplaceService {
