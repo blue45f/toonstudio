@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -29,6 +29,37 @@ const browserStep = step(called, "실제 데스크톱·터치 제작 UI 42사례
 const verdictStep = step(called, "정확한 42사례·재시도·누락·실패 검사");
 const verdictBody = verdictStep.match(/node --input-type=module <<'NODE'\n([\s\S]*?)\n {10}NODE/u)?.[1]?.replace(/^ {10}/gmu, "");
 assert.ok(verdictBody, "실제 workflow의 JSON 판정 본문을 읽어야 합니다.");
+
+test("증거 경로는 job 구문 분석 후 실행기의 임시 폴더에서 초기화한다", () => {
+  const jobSetup = job(called, "verify").split("\n    steps:\n")[0];
+  assert.doesNotMatch(jobSetup, /\$\{\{[^}]*\brunner\./u, "job env에서는 runner context를 사용할 수 없습니다.");
+  const setup = step(called, "검사 증거 임시 경로 준비");
+  assert.ok(called.indexOf(setup) < called.indexOf("      - uses: actions/checkout@"));
+  const body = setup.split("        run: |\n")[1]?.replace(/^ {10}/gmu, "");
+  assert.ok(body, "실제 workflow의 경로 초기화 셸을 실행해야 합니다.");
+  const dir = mkdtempSync(join(tmpdir(), "toonstudio-assisted-environment-"));
+  try {
+    const runnerTemp = join(dir, "runner temp");
+    const githubEnv = join(dir, "github env");
+    writeFileSync(githubEnv, "EXISTING_VALUE=preserved\n");
+    const env = { ...process.env, RUNNER_TEMP: runnerTemp, GITHUB_ENV: githubEnv };
+    const result = spawnSync("bash", ["--noprofile", "--norc", "-c", body], { encoding: "utf8", env, timeout: 10_000 });
+    assert.equal(result.status, 0, result.stderr);
+    const expected = join(runnerTemp, "studio-assisted-production");
+    assert.equal(statSync(expected).isDirectory(), true);
+    const saved = readFileSync(githubEnv, "utf8");
+    assert.equal(saved, "EXISTING_VALUE=preserved\nASSISTED_EVIDENCE_DIR=" + expected + "\n");
+    for (const missing of ["RUNNER_TEMP", "GITHUB_ENV"]) {
+      const failedEnv = { ...env };
+      delete failedEnv[missing];
+      const failed = spawnSync("bash", ["--noprofile", "--norc", "-c", body], { encoding: "utf8", env: failedEnv, timeout: 10_000 });
+      assert.notEqual(failed.status, 0, missing + " 누락은 실행을 중단해야 합니다.");
+      assert.equal(readFileSync(githubEnv, "utf8"), saved);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test("새 UI는 기존 타입 완료를 기다리고 필수 core·verify가 실제 성공을 기다린다", () => {
   assert.deepEqual(REQUIRED_CORE_GATES, [...originalGates, "assisted-ui"]);
