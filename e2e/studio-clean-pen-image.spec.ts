@@ -145,7 +145,7 @@ async function downloadNativePng(page: Page, info: TestInfo, layerId: string): P
   const bytes = await readFile(path);
   expect(Array.from(bytes.subarray(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
   if (await panel.isVisible()) {
-    const close = panel.getByRole("button", { name: "출력 패널 닫기", exact: true }).filter({ visible: true });
+    const close = panel.getByRole("button", { name: "출력 설정 닫기", exact: true }).filter({ visible: true });
     await expect(close).toHaveCount(1, { timeout: 10_000 }); await clickVisible(close);
     await expect(panel).toBeHidden({ timeout: 10_000 });
   }
