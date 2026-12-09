@@ -80,7 +80,7 @@
     align-items: center;
     gap: 6px;
   }
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title h1 {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title h1:not(.sr-only) {
     position: static;
     flex: 1 1 auto;
     min-width: 0;
@@ -139,8 +139,8 @@
     min-height: 44px;
     max-height: 44px;
   }
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title h1,
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1 {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title h1:not(.sr-only),
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1:not(.sr-only) {
     position: static;
     inset: auto;
     flex: 0 1 auto;
@@ -795,7 +795,7 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
 }
 @media (max-width: 559px) {
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]):has([data-studio-save-dot-state="problem"], [data-studio-connection-notice-summary]:not(:empty)) > [data-studio-mobile-document-trigger] {
-    max-width: 38%;
+    max-width: min(38%, calc(100% - 10rem));
   }
 }
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-mobile-document-trigger {

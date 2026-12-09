@@ -137,100 +137,138 @@ test("1280 원고에서 일곱 빠른 메뉴와 오프라인 안내가 캔버스
   expect(await canvas.boundingBox()).toEqual(before);
 });
 
-test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비를 함께 읽어도 캔버스 원점을 유지한다", async ({ page }) => {
-  await page.route("**/api/health/capabilities*", route => route.fulfill({ status: 503, json: { status: "unavailable" } }));
-  const retryMessage = "연결 복구 후 재시도";
-  const message = "일부 오프라인 도구 준비 필요";
-  for (const size of [{ width: 1440, height: 1100 }, { width: 1280, height: 900 }, { width: 390, height: 844 }]) {
-    await test.step(`${size.width}px에서 두 안내를 추가하고 해제한다`, async () => {
-      await page.setViewportSize(size);
-      const { header, canvas, summary, notice, titleTrigger, history } = await openManuscriptHeader(page, true);
-      const title = header.locator(".studio-drawing-clarity-title");
-      const retry = summary.locator("[data-studio-draft-save-attention]");
-      await expect(retry).toHaveText(retryMessage);
-      await offlinePhase(page, "ready");
-      await expect(summary).toHaveAccessibleDescription(retryMessage);
-      const origin = await canvas.boundingBox();
-      const titleContainerBox = await title.boundingBox();
-      const titleBox = await titleTrigger.boundingBox();
-      const historyBox = await history.boundingBox();
-      expect(origin).not.toBeNull();
-      expect(titleContainerBox).not.toBeNull();
-      expect(titleBox).not.toBeNull();
-      expect(historyBox).not.toBeNull();
-      const isMobile = size.width < 1024;
-      const mobileExport = header.locator('[data-studio-clarity-export-btn="true"]');
-      const mobileMore = page.locator('[data-studio-clarity-more-trigger="true"]').filter({ visible: true }).first();
-      let mobileExportBefore: Awaited<ReturnType<typeof mobileExport.boundingBox>> = null;
-      let mobileMoreBefore: Awaited<ReturnType<typeof mobileMore.boundingBox>> = null;
-      if (isMobile) {
-        await expect(mobileExport).toBeVisible();
-        await expect(mobileMore).toBeVisible();
-        mobileExportBefore = await mobileExport.boundingBox();
-        mobileMoreBefore = await mobileMore.boundingBox();
-        if (!mobileExportBefore || !mobileMoreBefore || !titleBox) throw new Error("모바일 상단바 핵심 단추 좌표를 읽을 수 없습니다.");
-        expect(mobileExportBefore.width).toBeGreaterThan(0);
-        expect(mobileExportBefore.x).toBeGreaterThanOrEqual(0);
-        expect(mobileExportBefore.x + mobileExportBefore.width).toBeLessThanOrEqual(size.width);
-        expect(mobileMoreBefore.width).toBeGreaterThan(0);
-        expect(mobileMoreBefore.x).toBeGreaterThanOrEqual(0);
-        expect(mobileMoreBefore.x + mobileMoreBefore.width).toBeLessThanOrEqual(size.width);
-        expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(mobileExportBefore.x + 0.5);
-        if (Math.abs(mobileMoreBefore.y - mobileExportBefore.y) < 44) {
-          expect(mobileExportBefore.x + mobileExportBefore.width).toBeLessThanOrEqual(mobileMoreBefore.x + 0.5);
+for (const preference of ["light", "dark", "contrast"] as const) {
+  test(preference + ": 1440·1280·820·640·390·375·320 원고에서 연결 복구와 오프라인 도구 준비를 함께 읽어도 캔버스 원점을 유지한다", async ({ page }, testInfo) => {
+    await page.addInitScript((theme) => localStorage.setItem("toonstudio-theme", JSON.stringify({ state: { preference: theme, studioPreference: "inherit" }, version: 0 })), preference);
+    await page.route("**/api/health/capabilities*", route => route.fulfill({ status: 503, json: { status: "unavailable" } }));
+    const retryMessage = "연결 복구 후 재시도";
+    const message = "일부 오프라인 도구 준비 필요";
+    for (const size of [{ width: 1440, height: 1100 }, { width: 1280, height: 900 }, { width: 820, height: 1180 }, { width: 640, height: 900 }, { width: 390, height: 844 }, { width: 375, height: 812 }, { width: 320, height: 844 }]) {
+      await test.step(`${size.width}px에서 두 안내를 추가하고 해제한다`, async () => {
+        await page.setViewportSize(size);
+        const { header, canvas, summary, notice, titleTrigger, history } = await openManuscriptHeader(page, true);
+        await expect(page.locator("html")).toHaveAttribute("data-design-theme", preference);
+        const title = header.locator(".studio-drawing-clarity-title");
+        const retry = summary.locator("[data-studio-draft-save-attention]");
+        await expect(retry).toHaveText(retryMessage);
+        await offlinePhase(page, "ready");
+        await expect(summary).toHaveAccessibleDescription(retryMessage);
+        const origin = await canvas.boundingBox();
+        const titleContainerBox = await title.boundingBox();
+        const titleBox = await titleTrigger.boundingBox();
+        const historyBox = await history.boundingBox();
+        expect(origin).not.toBeNull();
+        expect(titleContainerBox).not.toBeNull();
+        expect(titleBox).not.toBeNull();
+        expect(historyBox).not.toBeNull();
+        const isTablet = size.width >= 768 && size.width < 1024 && size.height >= 600;
+        const isPhone = size.width < 1024 && !isTablet;
+        // 태블릿은 데스크톱 상단바의 메뉴를 쓰고, 폰만 하단 더보기를 쓴다.
+        const tabletMenu = header.locator('[data-studio-clarity-menu-trigger="true"]');
+        let tabletMenuBefore: Awaited<ReturnType<typeof tabletMenu.boundingBox>> = null;
+        if (isTablet) {
+          await expect(tabletMenu).toBeVisible();
+          await expect(tabletMenu).toBeEnabled();
+          tabletMenuBefore = await tabletMenu.boundingBox();
+          if (!tabletMenuBefore) throw new Error("태블릿 메뉴 단추 좌표를 읽을 수 없습니다.");
+          expect(tabletMenuBefore.width).toBeGreaterThanOrEqual(44);
+          expect(tabletMenuBefore.height).toBeGreaterThanOrEqual(44);
+          expect(tabletMenuBefore.x).toBeGreaterThanOrEqual(0);
+          expect(tabletMenuBefore.x + tabletMenuBefore.width).toBeLessThanOrEqual(size.width);
+          await tabletMenu.click();
+          const menu = page.locator('[data-studio-clarity-menu-popover="true"]')
+            .getByRole("menubar", { name: "표준 7대 메뉴", exact: true });
+          await expect(menu.getByRole("menuitem")).toHaveCount(7);
+          await page.keyboard.press("Escape");
+          await expect(menu).toBeHidden();
         }
-      }
+        const mobileExport = header.locator('[data-studio-clarity-export-btn="true"]');
+        const mobileMore = page.locator('[data-studio-clarity-more-trigger="true"]').filter({ visible: true }).first();
+        let mobileExportBefore: Awaited<ReturnType<typeof mobileExport.boundingBox>> = null;
+        let mobileMoreBefore: Awaited<ReturnType<typeof mobileMore.boundingBox>> = null;
+        if (isPhone) {
+          expect(titleBox?.width).toBeGreaterThanOrEqual(44);
+          expect(titleBox?.height).toBeGreaterThanOrEqual(44);
+          await expect(mobileExport).toBeVisible();
+          await expect(mobileMore).toBeVisible();
+          mobileExportBefore = await mobileExport.boundingBox();
+          mobileMoreBefore = await mobileMore.boundingBox();
+          if (!mobileExportBefore || !mobileMoreBefore || !titleBox) throw new Error("모바일 상단바 핵심 단추 좌표를 읽을 수 없습니다.");
+          expect(mobileExportBefore.width).toBeGreaterThan(0);
+          expect(mobileExportBefore.x).toBeGreaterThanOrEqual(0);
+          expect(mobileExportBefore.x + mobileExportBefore.width).toBeLessThanOrEqual(size.width);
+          expect(mobileMoreBefore.width).toBeGreaterThan(0);
+          expect(mobileMoreBefore.x).toBeGreaterThanOrEqual(0);
+          expect(mobileMoreBefore.x + mobileMoreBefore.width).toBeLessThanOrEqual(size.width);
+          expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(mobileExportBefore.x + 0.5);
+          if (Math.abs(mobileMoreBefore.y - mobileExportBefore.y) < 44) {
+            expect(mobileExportBefore.x + mobileExportBefore.width).toBeLessThanOrEqual(mobileMoreBefore.x + 0.5);
+          }
+        }
 
-      await offlinePhase(page, "partial");
-      await expect(summary).toHaveAccessibleDescription(`${retryMessage} ${message}`);
-      const hit = await summary.boundingBox();
-      if (!hit) throw new Error("저장 상태 버튼의 터치 영역이 없습니다.");
-      expect(hit.width).toBeGreaterThanOrEqual(44);
-      expect(hit.height).toBeGreaterThanOrEqual(44);
-      for (const [label, expected] of [[retry, retryMessage], [notice, message]] as const) {
-        await expect(label).toHaveText(expected);
-        await expect(label).toBeVisible();
-        const lines = await label.evaluate(node => {
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          return Array.from(range.getClientRects(), rect => ({ left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }));
-        });
-        expect(new Set(lines.map(rect => Math.round(rect.top))).size).toBe(1);
-        expect(Math.min(...lines.map(rect => rect.left))).toBeGreaterThanOrEqual(hit.x - 1);
-        expect(Math.max(...lines.map(rect => rect.right))).toBeLessThanOrEqual(hit.x + hit.width + 1);
-        expect(Math.min(...lines.map(rect => rect.top))).toBeGreaterThanOrEqual(hit.y - 1);
-        expect(Math.max(...lines.map(rect => rect.bottom))).toBeLessThanOrEqual(hit.y + hit.height + 1);
-        expect(await label.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
-      }
-      if (isMobile && mobileExportBefore && mobileMoreBefore) {
-        const titleAfter = await titleTrigger.boundingBox();
-        const exportAfter = await mobileExport.boundingBox();
-        const moreAfter = await mobileMore.boundingBox();
-        if (!titleAfter || !exportAfter || !moreAfter) throw new Error("모바일 알림 상태 단추 좌표를 읽을 수 없습니다.");
-        expect(exportAfter.width).toBeGreaterThan(0);
-        expect(exportAfter.x).toBeGreaterThanOrEqual(0);
-        expect(exportAfter.x + exportAfter.width).toBeLessThanOrEqual(size.width);
-        expect(moreAfter.width).toBeGreaterThan(0);
-        expect(moreAfter.x).toBeGreaterThanOrEqual(0);
-        expect(moreAfter.x + moreAfter.width).toBeLessThanOrEqual(size.width);
-        expect(titleAfter.x + titleAfter.width).toBeLessThanOrEqual(exportAfter.x + 0.5);
-        if (Math.abs(moreAfter.y - exportAfter.y) < 44) {
-          expect(exportAfter.x + exportAfter.width).toBeLessThanOrEqual(moreAfter.x + 0.5);
+        await offlinePhase(page, "partial");
+        await expect(summary).toHaveAccessibleDescription(`${retryMessage} ${message}`);
+        const hit = await summary.boundingBox();
+        if (!hit) throw new Error("저장 상태 버튼의 터치 영역이 없습니다.");
+        expect(hit.width).toBeGreaterThanOrEqual(44);
+        expect(hit.height).toBeGreaterThanOrEqual(44);
+        if (isPhone && titleContainerBox) {
+          expect(hit.x).toBeGreaterThanOrEqual(titleContainerBox.x - 1);
+          expect(hit.x + hit.width).toBeLessThanOrEqual(titleContainerBox.x + titleContainerBox.width + 1);
         }
-        expect(Math.abs(exportAfter.x - mobileExportBefore.x)).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(moreAfter.x - mobileMoreBefore.x)).toBeLessThanOrEqual(0.5);
-      }
-      expect(await title.boundingBox()).toEqual(titleContainerBox);
-      expect(await titleTrigger.boundingBox()).toEqual(titleBox);
-      expect(await history.boundingBox()).toEqual(historyBox);
-      expect(await canvas.boundingBox()).toEqual(origin);
-      await offlinePhase(page, "ready");
-      await expect(notice).toHaveCount(0);
-      await expect(summary).toHaveAccessibleDescription(retryMessage);
-      expect(await title.boundingBox()).toEqual(titleContainerBox);
-      expect(await titleTrigger.boundingBox()).toEqual(titleBox);
-      expect(await history.boundingBox()).toEqual(historyBox);
-      expect(await canvas.boundingBox()).toEqual(origin);
-    });
-  }
-});
+        await summary.click({ trial: true });
+        for (const [label, expected] of [[retry, retryMessage], [notice, message]] as const) {
+          await expect(label).toHaveText(expected);
+          await expect(label).toBeVisible();
+          const lines = await label.evaluate(node => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return Array.from(range.getClientRects(), rect => ({ left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }));
+          });
+          expect(new Set(lines.map(rect => Math.round(rect.top))).size).toBe(1);
+          expect(Math.min(...lines.map(rect => rect.left))).toBeGreaterThanOrEqual(hit.x - 1);
+          expect(Math.max(...lines.map(rect => rect.right))).toBeLessThanOrEqual(hit.x + hit.width + 1);
+          expect(Math.min(...lines.map(rect => rect.top))).toBeGreaterThanOrEqual(hit.y - 1);
+          expect(Math.max(...lines.map(rect => rect.bottom))).toBeLessThanOrEqual(hit.y + hit.height + 1);
+          expect(await label.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+        }
+        if (isPhone && mobileExportBefore && mobileMoreBefore) {
+          const titleAfter = await titleTrigger.boundingBox();
+          const exportAfter = await mobileExport.boundingBox();
+          const moreAfter = await mobileMore.boundingBox();
+          if (!titleAfter || !exportAfter || !moreAfter) throw new Error("모바일 알림 상태 단추 좌표를 읽을 수 없습니다.");
+          expect(exportAfter.width).toBeGreaterThan(0);
+          expect(exportAfter.x).toBeGreaterThanOrEqual(0);
+          expect(exportAfter.x + exportAfter.width).toBeLessThanOrEqual(size.width);
+          expect(moreAfter.width).toBeGreaterThan(0);
+          expect(moreAfter.x).toBeGreaterThanOrEqual(0);
+          expect(moreAfter.x + moreAfter.width).toBeLessThanOrEqual(size.width);
+          expect(titleAfter.x + titleAfter.width).toBeLessThanOrEqual(exportAfter.x + 0.5);
+          if (Math.abs(moreAfter.y - exportAfter.y) < 44) {
+            expect(exportAfter.x + exportAfter.width).toBeLessThanOrEqual(moreAfter.x + 0.5);
+          }
+          expect(Math.abs(exportAfter.x - mobileExportBefore.x)).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(moreAfter.x - mobileMoreBefore.x)).toBeLessThanOrEqual(0.5);
+        }
+        if (isTablet) expect(await tabletMenu.boundingBox()).toEqual(tabletMenuBefore);
+        expect(await title.boundingBox()).toEqual(titleContainerBox);
+        expect(await titleTrigger.boundingBox()).toEqual(titleBox);
+        expect(await history.boundingBox()).toEqual(historyBox);
+        expect(await canvas.boundingBox()).toEqual(origin);
+        if (size.width === 375 || size.width === 820) {
+          const screenshot = testInfo.outputPath("mobile-status-" + preference + "-" + size.width + ".png");
+          await page.screenshot({ path: screenshot });
+          await testInfo.attach("mobile-status-" + preference + "-" + size.width, { path: screenshot, contentType: "image/png" });
+        }
+        await offlinePhase(page, "ready");
+        await expect(notice).toHaveCount(0);
+        await expect(summary).toHaveAccessibleDescription(retryMessage);
+        if (isTablet) expect(await tabletMenu.boundingBox()).toEqual(tabletMenuBefore);
+        expect(await title.boundingBox()).toEqual(titleContainerBox);
+        expect(await titleTrigger.boundingBox()).toEqual(titleBox);
+        expect(await history.boundingBox()).toEqual(historyBox);
+        expect(await canvas.boundingBox()).toEqual(origin);
+      });
+    }
+  });
+}
