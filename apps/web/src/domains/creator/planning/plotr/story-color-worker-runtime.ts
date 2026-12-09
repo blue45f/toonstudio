@@ -1,6 +1,6 @@
 import { inspectStudioPngStructure } from "@toonstudio/contracts/studio-png-structure";
 import type { UnderpaintingImageLike } from "../../fill/studio-underpainting-three-layer-engine";
-import { paintStudioAiDisclosure, studioMediaProvenanceSchema, withStudioMediaSourceHash, type StudioMediaProvenance } from "../../studio-media-provenance";
+import { paintStudioAiDisclosure, studioMediaProvenanceSchema, withStudioMediaSourceHash, type StudioMediaProvenance } from "../../media-provenance/studio-media-provenance";
 import { colorStoryRgba } from "./story-color-local";
 import { assertStoryColorSize, STORY_COLOR_LIMITS, type StoryColorLayer, type StoryColorResult, type StoryColorSource } from "./story-color-model";
 import { decodeStoryColorBitmap } from "./story-color-source";

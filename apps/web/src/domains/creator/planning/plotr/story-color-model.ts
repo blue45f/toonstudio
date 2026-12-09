@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { RegionGenerationRequest, LayeredStageGenerationResponse } from "@toonstudio/contracts/layered-stage-pipeline";
 import type { UnderpaintingCharacterPalette, UnderpaintingImageLike, UnderpaintingOutputLayer } from "../../fill/studio-underpainting-three-layer-engine";
-import type { StudioMediaProvenance } from "../../studio-media-provenance";
+import type { StudioMediaProvenance } from "../../media-provenance/studio-media-provenance";
 import { storyImageText as t } from "./story-image-copy";
 import { validateStoryColorSourceOrigin, type StoryColorSourceOrigin } from "./story-color-source-origin";
 

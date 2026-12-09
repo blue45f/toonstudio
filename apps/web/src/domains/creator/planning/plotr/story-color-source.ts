@@ -1,7 +1,7 @@
 import { inspectStrictJpegDimensions, inspectStrictStaticWebpDimensions } from "@toonstudio/contracts/strict-raster-image-inspector";
 import { inspectStudioPngStructure } from "@toonstudio/contracts/studio-png-structure";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
-import { withStudioMediaSourceHash, type StudioMediaProvenance } from "../../studio-media-provenance";
+import { withStudioMediaSourceHash, type StudioMediaProvenance } from "../../media-provenance/studio-media-provenance";
 import { isStoryRasterDataUrl } from "./story-image-model";
 import { assertStoryColorActive, assertStoryColorSize, STORY_COLOR_LIMITS, type StoryColorSource } from "./story-color-model";
 import { storyImageText as t } from "./story-image-copy";

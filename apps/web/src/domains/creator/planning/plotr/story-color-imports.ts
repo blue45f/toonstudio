@@ -1,7 +1,7 @@
 import type { StudioAssetManifestEntry } from "../../studio-asset-library-sqlite-opfs-repository";
 import type { StudioAsyncKeyValueStore } from "../../studio-local-database";
 import type { StudioOpfsAssetStore } from "../../studio-opfs-asset-store";
-import type { StudioMediaProvenance } from "../../studio-media-provenance";
+import type { StudioMediaProvenance } from "../../media-provenance/studio-media-provenance";
 import { STORY_COLOR_LIMITS, assertStoryColorActive } from "./story-color-model";
 import { inspectStoryColorBytes, storyColorHash } from "./story-color-source";
 import type { StoryColorSourceOrigin } from "./story-color-source-origin";

@@ -1,6 +1,6 @@
 import { analyzeAudioVisemeTrack, PRESTON_BLAIR_VISEMES, type AnalyzedVisemeTrack, type VisemeId } from "./studio-audio-scrub-lipsync-cycle";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
-import type { StudioMediaProvenance } from "../studio-media-provenance";
+import type { StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 
 export const lipSyncText = (ko: string, en: string): string => translateBilingualPair("studio.lipSync", ko, en);
 export const LIP_SYNC_MAX_DURATION_SEC = 180;

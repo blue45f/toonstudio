@@ -1,4 +1,4 @@
-import { studioMediaProvenanceSchema } from "../../studio-media-provenance";
+import { studioMediaProvenanceSchema } from "../../media-provenance/studio-media-provenance";
 import type { LipSyncRaster } from "../../animation/lip-sync-model";
 import type { StoryCutImage } from "./plotr-types";
 

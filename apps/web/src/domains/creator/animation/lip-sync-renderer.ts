@@ -2,7 +2,7 @@ import { assertLipSyncActive } from "./lip-sync-audio";
 import { lipSyncMouthShape, sampleLipSyncViseme, validateLipSyncPlacement, lipSyncText as t,
   type LipSyncMouthImages, type LipSyncMouthPlacement, type LipSyncMouthShape, type LipSyncPlan, type LipSyncRaster } from "./lip-sync-model";
 import { isStoryRasterDataUrl } from "../planning/plotr/story-image-model";
-import { hasStudioAiMedia, paintStudioAiDisclosure, type StudioMediaProvenance } from "../studio-media-provenance";
+import { hasStudioAiMedia, paintStudioAiDisclosure, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 import { lipSyncRasterProvenance } from "./lip-sync-disclosure";
 
 export interface LipSyncSprites {

@@ -1,5 +1,5 @@
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
-import { hasStudioAiMedia, studioMediaBlobSha256, withStudioMediaSourceHash, type StudioMediaProvenance } from "../studio-media-provenance";
+import { hasStudioAiMedia, studioMediaBlobSha256, withStudioMediaSourceHash, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 import { decodeStoryOriginalRaster } from "../planning/plotr/story-source-archive";
 import { assertLipSyncActive } from "./lip-sync-audio";
 import { lipSyncMouthShape, lipSyncOutputSize, sampleLipSyncViseme,
