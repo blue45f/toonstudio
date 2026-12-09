@@ -157,7 +157,7 @@ export function createLocalTextHost({ env = process.env, stateFile, dryRun = fal
   };
 }
 
-export function createLocalTextMcpTools(host) {
+export function createLocalTextMcpTools(host, { dryRun = false } = {}) {
   if (!host) return [];
   return [{
     name: "studio.ai.generate_text",
@@ -172,6 +172,8 @@ export function createLocalTextMcpTools(host) {
       },
       required: ["operationId", "system", "user"],
     },
-    handler: (args) => host.generate(args),
+    handler: (args) => host.generate(dryRun && args && typeof args === "object" && !Array.isArray(args)
+      && (args.dryRun === undefined || typeof args.dryRun === "boolean")
+      ? { ...args, dryRun: true } : args),
   }];
 }

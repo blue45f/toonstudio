@@ -45,6 +45,22 @@ test("dry-run은 페어링·모델 설정이 없어도 전송과 실행 기록�
   assert.deepEqual(await readdir(directory), []);
 });
 
+test("엔진 dry-run은 외부에서 주입한 실행 호스트에도 적용되고 잘못된 입력을 허용하지 않는다", async (t) => {
+  let calls = 0;
+  const { host, directory } = await setup(t, { fetchImpl: async () => { calls++; throw new Error("unexpected"); } });
+  const engine = createToonStudioMcpEngine({ dryRun: true, localTextHost: host });
+  const call = (args) => engine.handleJsonRpcRequest({
+    jsonrpc: "2.0", id: 1, method: "tools/call",
+    params: { name: "studio.ai.generate_text", arguments: args },
+  });
+  const result = await call({ ...input, dryRun: false });
+  assert.equal(result.result.structuredContent.execution.status, "prepared");
+  assert.equal(result.result.structuredContent.execution.aiExecuted, false);
+  assert.equal((await call({ ...input, dryRun: "false" })).result.isError, true);
+  assert.equal(calls, 0);
+  assert.deepEqual(await readdir(directory), []);
+});
+
 test("자격 증명 누락·비루프백·리다이렉트 대상·잘못된 입력은 전송 전에 차단한다", async (t) => {
   let calls = 0;
   for (const env of [

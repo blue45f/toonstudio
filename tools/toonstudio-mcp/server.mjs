@@ -579,7 +579,7 @@ export function createToonStudioMcpEngine(options = {}) {
       env,
     }),
     ...createEcosystemV2McpTools({ state, persistState }),
-    ...createLocalTextMcpTools(options.localTextHost),
+    ...createLocalTextMcpTools(options.localTextHost, { dryRun: options.dryRun }),
   ];
 
   const toolMap = new Map(tools.map((t) => [t.name, t]));
