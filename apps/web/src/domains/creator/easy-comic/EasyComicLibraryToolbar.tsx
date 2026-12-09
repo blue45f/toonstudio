@@ -83,7 +83,7 @@ export function EasyComicLibraryToolbar({ controller, state, externalBusy = fals
       </label>
     </div>
     <div className="flex flex-wrap gap-2">
-      <button type="button" className={BUTTON} disabled={busy || state.saving} onClick={() => void controller.save()}><Save size={16} aria-hidden />{bt("지금 저장", "Save now")}</button>
+      <button type="button" className={BUTTON} disabled={busy || state.saving} onClick={() => void controller.retrySave()}><Save size={16} aria-hidden />{bt("지금 저장", "Save now")}</button>
       <button type="button" className={BUTTON} disabled={busy} onClick={() => void controller.newProject()}><Plus size={16} aria-hidden />{bt("새 작품", "New work")}</button>
       <button type="button" className={BUTTON} disabled={busy} onClick={() => void controller.duplicateProject(bt("사본", "Copy"))}><CopyPlus size={16} aria-hidden />{state.error === "conflict" ? bt("충돌 사본 저장", "Save conflict copy") : bt("작품 복제", "Duplicate work")}</button>
       <button type="button" className={BUTTON} disabled={busy || !state.canUndo} onClick={controller.undo}><Undo2 size={16} aria-hidden />{bt("실행 취소", "Undo")}</button>

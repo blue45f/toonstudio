@@ -58,7 +58,7 @@ function setup(select: boolean) {
 describe("대화 선택과 공유 화면", () => {
   it("선택 없는 상태에서 대화 전체를 공유하거나 요약하지 않는다", () => {
     setup(false);
-    const share = screen.getByRole("button", { name: "그룹 보드로 보내기" });
+    const share = screen.getByRole("button", { name: "그룹 보드로 공유" });
     expect(share.hasAttribute("disabled")).toBe(true);
     fireEvent.click(share);
     expect(mocked.stage).not.toHaveBeenCalled();
@@ -67,7 +67,7 @@ describe("대화 선택과 공유 화면", () => {
 
   it("선택한 메시지만 로컬 공유 초안으로 보내고 검토 화면을 연다", async () => {
     setup(true);
-    fireEvent.click(screen.getByRole("button", { name: "그룹 보드로 보내기" }));
+    fireEvent.click(screen.getByRole("button", { name: "그룹 보드로 공유" }));
     await waitFor(() => expect(mocked.stage).toHaveBeenCalledTimes(1));
     const [draft] = mocked.stage.mock.calls[0] ?? [];
     expect(draft).toEqual(expect.objectContaining({ source: "conversation", text: expect.stringContaining("공유할 창작 아이디어") }));
@@ -77,7 +77,7 @@ describe("대화 선택과 공유 화면", () => {
 
   it("공유 모듈을 기다리는 중 화면을 떠나면 초안을 만들거나 이동하지 않는다", async () => {
     const { unmount } = setup(true);
-    fireEvent.click(screen.getByRole("button", { name: "그룹 보드로 보내기" }));
+    fireEvent.click(screen.getByRole("button", { name: "그룹 보드로 공유" }));
     unmount();
     await act(async () => { await import("@/domains/community/public/creation-share"); });
     expect(mocked.stage).not.toHaveBeenCalled();

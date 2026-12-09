@@ -32,6 +32,7 @@ import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../a
 import { createEasyComicLibraryController, type EasyComicLibraryController, type EasyComicLibrarySnapshot } from "./easy-comic-project-controller";
 import type { EasyComicLibraryStorage } from "./easy-comic-project-library";
 import { EasyComicLibraryToolbar } from "./EasyComicLibraryToolbar";
+import { EasyComicPdfExportButton } from "./EasyComicPdfExportButton";
 
 import { downloadBlob } from "../export/studio-export";
 import {
@@ -98,7 +99,7 @@ export function EasyComicSavedWorkspace({ controller }: { readonly controller: E
     {state.phase === "loading" ? <p role="status">{bt("이 계정의 기기 보관함을 여는 중이에요…", "Opening this account's device library…")}</p>
       : <div role="alert" className="space-y-3 text-fg">
         <p>{bt("기존 작품을 안전하게 읽지 못해 편집을 시작하지 않았어요. 저장 기록은 덮어쓰지 않았어요.", "Editing has not started because saved work could not be read safely. The saved records were not overwritten.")}</p>
-        <button type="button" className="min-h-11 rounded-xl border border-line px-4" onClick={() => void controller.load()}>{bt("다시 불러오기", "Retry loading")}</button>
+        <button type="button" className="min-h-11 rounded-xl border border-line px-4" onClick={() => void controller.retryLoad()}>{bt("다시 불러오기", "Retry loading")}</button>
       </div>}
   </Container>;
   return <EasyComicWorkspace key={state.project.id} controller={controller} library={state} />;
@@ -427,6 +428,7 @@ function EasyComicWorkspace({ controller, library }: {
           </div>
 
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="저장 및 확장 연결">
+            <EasyComicPdfExportButton project={project} controller={controller} onStatus={setStatusMessage} />
             <button type="button" disabled={sharing} onClick={() => void handleShareToBoard()}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               <Share2 size={15} aria-hidden />{sharing ? bt("공유 사본 준비 중…", "Preparing a sharing copy…") : bt("그룹 보드로 보내기", "Send to group board")}
