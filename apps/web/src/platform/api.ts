@@ -249,6 +249,15 @@ export async function apiFetch(
   }
 }
 
+const jsonWriter = (
+  method: "post" | "patch" | "put",
+  fallback = "변경 내용을 저장하지 못했어요.",
+) => <T>(path: string, body?: unknown, options?: ApiOptions): Promise<T> =>
+  requestJson<T>(
+    client[method](apiPath(path), { ...writeOptions(options), json: body }),
+    errorFallback(options, fallback),
+  );
+
 /**
  * 공유 ky 래퍼. path 는 `/api` 이후 경로(예: "/creator/works") 또는 전체 `/api/...` 둘 다 받는다.
  * apiPath() 로 정규화하므로 호출부는 fetch 시절 URL 을 그대로 넘기면 된다.
@@ -261,21 +270,9 @@ export const api = {
       client.get(apiPath(path), readOptions(options)),
       errorFallback(options, "데이터를 불러오지 못했어요."),
     ),
-  post: <T>(path: string, body?: unknown, options?: ApiOptions): Promise<T> =>
-    requestJson<T>(
-      client.post(apiPath(path), { ...writeOptions(options), json: body }),
-      errorFallback(options, "요청을 처리하지 못했어요."),
-    ),
-  patch: <T>(path: string, body?: unknown, options?: ApiOptions): Promise<T> =>
-    requestJson<T>(
-      client.patch(apiPath(path), { ...writeOptions(options), json: body }),
-      errorFallback(options, "변경 내용을 저장하지 못했어요."),
-    ),
-  put: <T>(path: string, body?: unknown, options?: ApiOptions): Promise<T> =>
-    requestJson<T>(
-      client.put(apiPath(path), { ...writeOptions(options), json: body }),
-      errorFallback(options, "변경 내용을 저장하지 못했어요."),
-    ),
+  post: jsonWriter("post", "요청을 처리하지 못했어요."),
+  patch: jsonWriter("patch"),
+  put: jsonWriter("put"),
   delete: <T = void>(path: string, options?: ApiOptions): Promise<T> =>
     requestJson<T>(
       client.delete(apiPath(path), writeOptions(options)),
