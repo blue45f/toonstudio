@@ -107,6 +107,36 @@ async function expectCanvasFacts(editor, expected) {
   } finally { await canvas.dispose(); }
 }
 
+async function verifyBoardKeyboardPan(page, board, result) {
+  const canvas = board.getByRole("region", { name: "보드 캔버스", exact: true });
+  const zoom = board.getByLabel("확대", { exact: true });
+  const viewport = await canvas.elementHandle();
+  assert.ok(viewport, "키보드로 이동할 보드 캔버스를 찾지 못했어요.");
+  const waitForFit = () => page.waitForFunction((node) => {
+    const surface = node.querySelector("[data-creative-board-surface]");
+    return surface && Math.abs(surface.getBoundingClientRect().width - Math.min(1200, node.clientWidth)) <= 1
+      && node.scrollWidth <= node.clientWidth + 1;
+  }, viewport, { polling: "raf" });
+  try {
+    // reduced-motion에서도 정적인 좌표 배율이 사라지지 않는지 실제 경계로 확인한다.
+    await waitForFit();
+    const fit = await canvas.evaluate((node) => ({ viewportWidth: node.clientWidth,
+      surfaceWidth: node.querySelector("[data-creative-board-surface]").getBoundingClientRect().width,
+      scrollWidth: node.scrollWidth }));
+    await zoom.selectOption("2");
+    await page.waitForFunction((node) => node.scrollWidth > node.clientWidth + 1, viewport, { polling: "raf" });
+    await zoom.focus();
+    await page.keyboard.press("Tab");
+    assert.equal(await canvas.evaluate((node) => document.activeElement === node), true);
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction((node) => node.scrollLeft > 0, viewport, { polling: "raf" });
+    const keyboardScrollLeft = await canvas.evaluate((node) => node.scrollLeft);
+    await zoom.selectOption("1");
+    await waitForFit();
+    result.actions.push({ action: "board-fit-and-keyboard-pan", ...fit, keyboardScrollLeft, reducedMotion: "reduce" });
+  } finally { await viewport.dispose(); }
+}
+
 async function runProfile(profile) {
   const profileKey = `${profile.name}-${profile.theme}`;
   const result = { profile, actions: [], states: [], consoleErrors: [], pageErrors: [], failedResponses: [], failedRequests: [], blockedRequests: [], functionalPass: false };
@@ -183,6 +213,7 @@ async function runProfile(profile) {
     await workspace.getByRole("button", { name: "보드에 추가", exact: true }).click();
     await ready(workspace);
     const board = workspace.getByRole("region", { name: "창작 보드", exact: true });
+    await verifyBoardKeyboardPan(page, board, result);
     await board.getByRole("button", { name: "메모", exact: true }).click(); await ready(workspace);
     await board.getByLabel("내용", { exact: true }).fill("브라우저 검증 메모");
     await board.getByLabel("내용", { exact: true }).press("Tab"); await ready(workspace);
