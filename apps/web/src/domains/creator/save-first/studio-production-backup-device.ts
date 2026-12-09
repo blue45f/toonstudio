@@ -1,6 +1,7 @@
 import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
 import { loadPlotrDocument, stageNewPlotrDocument, storyDocumentIsUnsaved } from "../planning/plotr/plotr-device-store";
 import { storyDocumentContentKey } from "../planning/plotr/story-document-validation";
+import { exportCompletedStoryColorArchive, stageCompletedStoryColorArchive } from "../planning/plotr/story-color-archive";
 import { generatedVideoProjectRepository, type GeneratedVideoProjectRepository } from "../generative/generated-video-project-storage";
 import { generatedVideoProjectScopeSchema, type GeneratedVideoProjectScope, type LoadedGeneratedVideoProject } from "../generative/generated-video-project";
 import { buildStudioProjectPackage } from "./studio-project-package";
@@ -17,6 +18,8 @@ export interface ProductionBackupDevicePorts {
   readonly loadStory?: typeof loadPlotrDocument;
   readonly storyIsUnsaved?: typeof storyDocumentIsUnsaved;
   readonly stageStory?: typeof stageNewPlotrDocument;
+  readonly exportColor?: typeof exportCompletedStoryColorArchive;
+  readonly stageColor?: typeof stageCompletedStoryColorArchive;
   readonly collectWorkspace?: typeof collectStudioProjectWorkspaceSnapshots;
   readonly buildPackage?: typeof buildStudioProjectPackage;
   readonly encode?: typeof encodeStudioProductionBackup;
@@ -51,6 +54,9 @@ export async function prepareStudioProductionBackup(
   const story = metadata.project ? await loadStory(scope.projectId) : null; active();
   if (story && unsaved(scope.projectId)) throw new PersonalCloudBackupError("conflict", t("콘티의 기기 저장이 아직 끝나지 않았어요. 저장을 마친 뒤 백업해 주세요.", "The storyboard has not finished saving to this device. Finish saving before backup."));
   const storyKey = story ? storyDocumentContentKey(story) : null;
+  const colorScope = { ownerId: scope.ownerId === "local" ? null : scope.ownerId, projectId: scope.projectId };
+  const exportColor = ports.exportColor ?? exportCompletedStoryColorArchive;
+  const completedColor = await exportColor(colorScope, input.signal, input.isCurrent); active();
   const collect = ports.collectWorkspace ?? collectStudioProjectWorkspaceSnapshots;
   const workspaceInput = { storage: input.storage, projectId: project.id, documents: metadata.documents, authUserId: scope.ownerId === "local" ? null : scope.ownerId,
     allowGuestFallback: false, requireReadableSource: true, lastOpenedDocumentId: project.lastOpenedDocumentId };
@@ -61,7 +67,7 @@ export async function prepareStudioProductionBackup(
   const profile = { ...(metadata.profile ?? defaultProfile), storageMode: defaultProfile.storageMode, bindings: defaultProfile.bindings };
   const basePackage = (ports.buildPackage ?? buildStudioProjectPackage)({ project, documents: metadata.documents, profile, submissions: metadata.submissions,
     additionalEntries: buildStudioProjectWorkspacePackageEntries(metadata.documents, snapshots) });
-  const draft = await (ports.encode ?? encodeStudioProductionBackup)({ scope, projectTitle: project.title, basePackage, story, video, signal: input.signal }); active();
+  const draft = await (ports.encode ?? encodeStudioProductionBackup)({ scope, projectTitle: project.title, basePackage, story, video, completedColor, signal: input.signal }); active();
   return { draft, validateSource: async () => {
     active();
     if (JSON.stringify(sourceMetadata(input.storage, scope.projectId)) !== metadataKey || (story && unsaved(scope.projectId))) return false;
@@ -70,14 +76,16 @@ export async function prepareStudioProductionBackup(
     const latestVideo = await repository.load(scope, input.signal); active();
     if (latestVideo?.revision !== video?.revision) return false;
     const latestSnapshots = await collect(workspaceInput); active();
+    const latestColor = await exportColor(colorScope, input.signal, input.isCurrent); active();
     return JSON.stringify(sourceMetadata(input.storage, scope.projectId)) === metadataKey
-      && JSON.stringify(latestSnapshots.map(({ documentId, payload }) => ({ documentId, payload }))) === workspaceKey;
+      && JSON.stringify(latestSnapshots.map(({ documentId, payload }) => ({ documentId, payload }))) === workspaceKey
+      && latestColor.contentKey === completedColor.contentKey;
   } };
 }
 
 export interface RestoredStudioProductionBackup {
   readonly result: StudioProjectPackageImportResult;
-  readonly storyHref: string | null; readonly videoHref: string | null;
+  readonly storyHref: string | null; readonly videoHref: string | null; readonly colorHref?: string | null;
 }
 
 /** 원본을 덮어쓰는 옵션은 없다. 기존 가져오기에서 확보한 새 ID에만 부가 미디어를 먼저 저장한다. */
@@ -96,7 +104,7 @@ export async function restoreStudioProductionBackup(
   const result = await (ports.importPackage ?? importStudioProjectPackage)(decoded.basePackage, {
     storage: input.storage, authUserId: input.ownerId === "local" ? null : input.ownerId,
     signal: input.signal, isCurrent: importAuthority,
-    allowProductionOnlyProject: decoded.story !== null || decoded.video !== null,
+    allowProductionOnlyProject: decoded.story !== null || decoded.video !== null || decoded.completedColor !== undefined,
     prepareProject: async ({ projectId, sourceProject }) => {
       active();
       if (sourceProject.id !== decoded.manifest.sourceScope.projectId || sourceProject.title !== decoded.manifest.projectTitle || projectId === sourceProject.id) throw invalidCloudBackup("기본 프로젝트와 백업 범위 불일치 / base package and backup scope mismatch");
@@ -117,6 +125,12 @@ export async function restoreStudioProductionBackup(
           rollback.push(async () => { if (!repository.discardImport) throw invalidCloudBackup("복원 정리 기능 / restore rollback"); await repository.discardImport(scope, receipt.revision); });
           active();
         }
+        if (decoded.completedColor) {
+          const scope = { ownerId: input.ownerId === "local" ? null : input.ownerId, projectId };
+          const staged = await (ports.stageColor ?? stageCompletedStoryColorArchive)(scope, decoded.completedColor.manifest,
+            decoded.completedColor.mediaMap, () => !input.signal?.aborted && input.isCurrent(), input.signal);
+          rollback.push(staged.rollback); active();
+        }
         return { rollback: cleanup };
       } catch (cause) {
         try { await cleanup(); }
@@ -127,5 +141,6 @@ export async function restoreStudioProductionBackup(
   });
   // import가 반환한 순간 새 프로젝트는 이미 공개됐다. 이후 취소를 저장 실패로 바꾸지 않는다.
   return { result, storyHref: decoded.story ? `/studio/p/${encodeURIComponent(result.project.id)}/story` : null,
-    videoHref: decoded.video ? `/studio/generate?projectId=${encodeURIComponent(result.project.id)}` : null };
+    videoHref: decoded.video ? `/studio/generate?projectId=${encodeURIComponent(result.project.id)}` : null,
+    ...(decoded.completedColor ? { colorHref: `/studio/p/${encodeURIComponent(result.project.id)}/story?view=episodes` } : {}) };
 }

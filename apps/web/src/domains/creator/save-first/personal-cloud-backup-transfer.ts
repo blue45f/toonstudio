@@ -44,14 +44,14 @@ export async function uploadPersonalCloudBackup(draft: PersonalCloudBackupDraft,
   }
   active();
   if (!await options.validateSource()) throw new PersonalCloudBackupError("conflict", t(
-    "백업을 준비하는 동안 기기의 원고·영상이 변경됐어요. 이전 백업은 유지했어요. 저장을 마친 뒤 다시 백업해 주세요.",
-    "The device document or video changed while preparing the backup. Previous backups were retained. Finish saving and retry.",
+    "백업을 준비하는 동안 기기의 원고·영상·완료 채색이 변경됐어요. 이전 백업은 유지했어요. 저장을 마친 뒤 다시 백업해 주세요.",
+    "The device document, video or completed coloring changed while preparing the backup. Previous backups were retained. Finish saving and retry.",
   ));
   active();
   const manifest = parseCloudBackupManifest({ format: "toonstudio-production-backup", schemaVersion: 1,
     backupId: draft.backupId, createdAtIso: draft.createdAtIso, provider: remote.provider, providerAccountId: remote.accountId,
     sourceScope: draft.sourceScope, projectTitle: draft.projectTitle, basePackageHash: draft.basePackageHash,
-    story: draft.story, video: draft.video, assets });
+    story: draft.story, video: draft.video, ...(draft.completedColor ? { completedColor: draft.completedColor } : {}), assets });
   const blob = cloudBackupManifestBlob(manifest);
   const title = [...studioProjectPackageFileStem(draft.projectTitle)].slice(0, 32).join("");
   const stamp = draft.createdAtIso.slice(0, 19).replace(/[-:T]/gu, "");

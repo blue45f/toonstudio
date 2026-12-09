@@ -1,3 +1,5 @@
+import { cloudBackupColorBrowserModule } from './personal-cloud-backup-color-browser-fixture.mjs';
+
 export function cloudBackupFixtureModule(png, token) {
   return `
 import React from 'react';
@@ -28,6 +30,7 @@ const token=${JSON.stringify(token)};const png=${JSON.stringify(png)};
 const runtime=await probeStudioLocalDatabaseRuntime();if(!runtime.wasm||!runtime.opfs)throw new Error('실제 SQLite·OPFS를 사용할 수 없어요: '+runtime.reason);
 const mode=new URL(location.href).searchParams.get('mode')??'source';const sourceKey='personal-cloud-browser-source';
 const digest=async(bytes)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(value=>value.toString(16).padStart(2,'0')).join('');
+${cloudBackupColorBrowserModule}
 let creation=JSON.parse(localStorage.getItem(sourceKey)??'null');
 if(mode==='source'&&!creation){
  creation=createStudioProjectWithInitialDocument(localStorage,{title:'구름 보관함의 실제 콘티와 대사 😀 원본',kind:'webtoon',document:{width:640,height:960}});
@@ -38,6 +41,7 @@ if(mode==='source'&&!creation){
  const audioBlob=await(await fetch('/__personal-cloud-fixtures/dialogue.wav')).blob();const audio=await readGeneratedVideoAudio(new File([audioBlob],'대사 원본.wav',{type:'audio/wav'}));
  const sourceSha256=await digest(await video.arrayBuffer());const provenance={schemaVersion:1,origin:'ai-generated',provider:'explicit-browser-fixture',model:'not-a-live-model',generatedAtIso:'2026-12-09T00:00:00.000Z',providerRequestId:'fixture-video-receipt',inputFingerprint:png.sha256,sourceSha256};
  await generatedVideoProjectRepository.save({ownerId:'local',projectId},{...emptyGeneratedVideoProject(),clips:[{id:'clip-a',name:'보존할 원본.webm',blob:video,caption:'첫 자막',source,provenance,edit:{...edit,endSec:1}},{id:'clip-b',name:'같은 원본의 나머지.webm',blob:video,caption:'뒤집힌 자막',source,provenance:{schemaVersion:1,origin:'unknown',sourceSha256},edit:{...edit,startSec:1,reverse:true,speed:.5,transitionIn:'crossfade',transitionSec:.2}}],audioTracks:[{...audio,id:'dialogue',provenance:{...provenance,providerRequestId:'fixture-audio-receipt',sourceSha256:await digest(await audio.blob.arrayBuffer())},timelineStartSec:.2,sourceStartSec:.1,sourceEndSec:.9,volume:.6}],captions:[{id:'caption',startSec:0,endSec:1,text:'전체 자막 원문'}],includeAudio:true,includeSourceAudio:false,sourceAudioVolumes:{'clip-a':0,'clip-b':1.5},outputSettings:{mode:'preset',aspectRatio:'9:16',resolution:'1080p'}},{expectedRevision:null});
+ await prepareCompletedColorFixture(projectId,png);
  const autosave=await acquireStudioAutosaveSqliteStore();await autosave.write(studioAutosaveKey({userId:null,workId:creation.document.id}),{version:2,savedAt:'2026-12-09T00:00:00.000Z',currentPageId:'page-one',pagesList:[{id:'page-one',canvasH:960,elements:[{id:'original-ink',type:'draw',points:[1,2,3,4]}]}]});
  localStorage.setItem(sourceKey,JSON.stringify(creation));
 }
@@ -46,12 +50,14 @@ const restoreVideo=createGeneratedVideoProjectRepository({acquireMetadata:async(
 const fixture={runtime,useTheme,mode,creation,projects:()=>readStudioProjectLibrary(localStorage).projects,
  changeAuth:(id)=>{persistSession(id?{token:null,user:{id,name:'명시적 fixture 계정',email:'fixture@example.test'}}:null);return getAuthUserId();},
  failNextRestoreWrite:()=>{failRestoreWrite=true;},
- async staged(){const db=await acquireStudioLocalDatabase();const story=db.asAsyncKeyValueStore('studio-plotr-workbenches');const video=db.asAsyncKeyValueStore('studio-generated-video-projects');return Promise.all(stagedIds.map(async projectId=>({projectId,story:await story.get(plotrStorageKey(projectId)),fallback:sessionStorage.getItem(plotrStorageKey(projectId)),video:await video.get('current:'+generatedVideoProjectScopeKey({ownerId:'local',projectId}))})));},
+ failNextColorRestoreWrite:()=>{failColorRestoreWrite=true;},
+ async staged(){const db=await acquireStudioLocalDatabase();const story=db.asAsyncKeyValueStore('studio-plotr-workbenches');const video=db.asAsyncKeyValueStore('studio-generated-video-projects');const color=db.asAsyncKeyValueStore('studio-story-color-jobs-v1');return Promise.all(stagedIds.map(async projectId=>({projectId,story:await story.get(plotrStorageKey(projectId)),fallback:sessionStorage.getItem(plotrStorageKey(projectId)),video:await video.get('current:'+generatedVideoProjectScopeKey({ownerId:'local',projectId})),color:await color.get(storyColorScopeKey({ownerId:null,projectId}))})));},
  async read(projectId){
   const story=await loadPlotrDocument(projectId);const video=await generatedVideoProjectRepository.load({ownerId:'local',projectId});
   if(!video)throw new Error('실제 저장한 영상 프로젝트가 없어요.');
   const clips=await Promise.all(video.value.clips.map(async({blob,...item})=>({...item,bytes:blob.size,sha256:await digest(await blob.arrayBuffer())})));
   const audioTracks=await Promise.all(video.value.audioTracks.map(async({blob,channels,...item})=>({...item,bytes:blob.size,sha256:await digest(await blob.arrayBuffer()),channelFrames:channels.map(channel=>channel.length)})));
+  const color=await readCompletedColorFixture(projectId);
   const documents=readStudioProjectDocuments(localStorage,projectId).documents;
   const snapshots=await collectStudioProjectWorkspaceSnapshots({storage:localStorage,projectId,documents,authUserId:null,allowGuestFallback:false,requireReadableSource:true});
   const workspace=snapshots.map(({payload})=>payload);const value={...video.value,clips,audioTracks};const normalizedStory=story?{...story,projectId:'normalized-id'}:null;
@@ -59,10 +65,10 @@ const fixture={runtime,useTheme,mode,creation,projects:()=>readStudioProjectLibr
   const pointer=JSON.parse(await kv.get('current:'+key));const raw=await kv.get('revision:'+key+':'+pointer.revision);const record=JSON.parse(raw);
   const cas=await acquireProductStudioAssetCasStore();const refs=await cas.ownerRefs('studio-generated-video-projects:'+key);
   const originals=[];for(const hash of new Set([...record.clips,...record.audioTracks].map(item=>item.asset.hash))){const bytes=await cas.get(hash,{verify:true});if(!bytes)throw new Error('CAS 원본 누락');originals.push({hash,bytes:bytes.length,actualHash:'sha256:'+await digest(bytes)});}
-  return{projectId,content:{story:normalizedStory,video:value,workspace},digest:await digest(new TextEncoder().encode(JSON.stringify({story:normalizedStory,video:value,workspace}))),revision:video.revision,casRefs:refs,originals,rawContainsToken:raw.includes(token)};
+  return{projectId,content:{story:normalizedStory,video:value,workspace,completedColor:color.content},color,digest:await digest(new TextEncoder().encode(JSON.stringify({story:normalizedStory,video:value,workspace,completedColor:color.content}))),revision:video.revision,casRefs:refs,originals,rawContainsToken:raw.includes(token)};
  }
 };window.cloudBackupFixture=fixture;
-const dependencies={listConnections:async()=>['google-drive','dropbox','onedrive'].map(provider=>({provider,label:provider,configured:true,connected:true,reason:null,accountLabel:'fixture@example.test',scope:[],accessTokenExpiresAt:'2099-01-01T00:00:00.000Z',updatedAt:null,lastUsedAt:null})),getCredential:async()=>({accessToken:token,tokenType:'Bearer',expiresAt:'2099-01-01T00:00:00.000Z',scope:[],accountLabel:'fixture@example.test'}),connect:async()=>{throw new Error('실제 OAuth 연결을 호출하지 않아요.');},restore:(decoded,options)=>restoreStudioProductionBackup(decoded,options,{video:restoreVideo,stageStory:async(...args)=>{const result=await stageNewPlotrDocument(...args);stagedIds.push(result.document.projectId);return result;}})};
+const dependencies={listConnections:async()=>['google-drive','dropbox','onedrive'].map(provider=>({provider,label:provider,configured:true,connected:true,reason:null,accountLabel:'fixture@example.test',scope:[],accessTokenExpiresAt:'2099-01-01T00:00:00.000Z',updatedAt:null,lastUsedAt:null})),getCredential:async()=>({accessToken:token,tokenType:'Bearer',expiresAt:'2099-01-01T00:00:00.000Z',scope:[],accountLabel:'fixture@example.test'}),connect:async()=>{throw new Error('실제 OAuth 연결을 호출하지 않아요.');},restore:(decoded,options)=>restoreStudioProductionBackup(decoded,options,{video:restoreVideo,stageColor:restoreColorArchive.stageCompletedStoryColorArchive,stageStory:async(...args)=>{const result=await stageNewPlotrDocument(...args);stagedIds.push(result.document.projectId);return result;}})};
 createRoot(document.getElementById('root')).render(React.createElement(BrowserRouter,null,React.createElement('main',{className:'mx-auto min-w-0 max-w-4xl p-4 [word-break:keep-all]'},React.createElement('h1',{className:'mb-4 text-xl font-bold'},'개인 클라우드 실제 저장소 검증'),React.createElement(StudioPersonalCloudBackupPanel,{projects:fixture.projects(),dependencies}))));
 `;
 }
