@@ -35,8 +35,41 @@ async function readyPoser(page: Page): Promise<Locator> {
   await canvas.scrollIntoViewIfNeeded();
   await expect(canvas).toBeVisible({ timeout: 10_000 });
   expect(await canvas.evaluate(element => element instanceof HTMLCanvasElement && Boolean(element.getContext("webgl2")))).toBe(true);
+  try {
+    await expect.poll(async () => {
+      const rect = await canvas.boundingBox();
+      const backing = await canvas.evaluate(element => {
+        if (!(element instanceof HTMLCanvasElement)) throw new Error("실제 포저 캔버스가 없습니다.");
+        return { width: element.width, height: element.height };
+      });
+      return Boolean(rect && rect.width >= 100 && rect.height >= 100 && backing.width >= 100 && backing.height >= 100);
+    }, { timeout: 10_000, message: "화면과 실제 렌더 버퍼가 모두 100px 이상으로 준비되어야 합니다." }).toBe(true);
+  } catch (cause) {
+    const diagnostics = await canvas.evaluate(element => {
+      if (!(element instanceof HTMLCanvasElement)) throw new Error("실제 포저 캔버스가 없습니다.");
+      const ancestors = [];
+      let current: Element | null = element;
+      for (let depth = 0; current && depth < 5; depth += 1) {
+        const rect = current.getBoundingClientRect(), style = getComputedStyle(current);
+        ancestors.push({ depth, tag: current.tagName, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+          style: { display: style.display, position: style.position, width: style.width, height: style.height,
+            minWidth: style.minWidth, minHeight: style.minHeight, maxHeight: style.maxHeight, flex: style.flex,
+            flexDirection: style.flexDirection, alignItems: style.alignItems, alignSelf: style.alignSelf,
+            overflow: style.overflow, contentVisibility: style.contentVisibility } });
+        current = current.parentElement;
+      }
+      return { backing: { width: element.width, height: element.height }, viewport: { width: innerWidth, height: innerHeight }, ancestors };
+    }).catch(error => ({ unavailable: String(error) }));
+    await test.info().attach("poser-layout-not-ready", { body: JSON.stringify(diagnostics), contentType: "application/json" });
+    throw cause;
+  }
   const bounds = await canvas.boundingBox();
   if (!bounds || bounds.width < 100 || bounds.height < 100) throw new Error("실제 포저 렌더링 영역이 없습니다.");
+  const backing = await canvas.evaluate(element => {
+    if (!(element instanceof HTMLCanvasElement)) throw new Error("실제 포저 캔버스가 없습니다.");
+    return { width: element.width, height: element.height };
+  });
+  expect(backing.width).toBeGreaterThanOrEqual(100); expect(backing.height).toBeGreaterThanOrEqual(100);
   await activate(page.getByTestId("studio-poser-capture-mode-download"));
   return poser;
 }
@@ -102,7 +135,7 @@ async function chooseModel(page: Page, panel: Locator, format: "glb" | "fbx"): P
   return mapping;
 }
 async function reviewMapping(panel: Locator, mapping: Locator): Promise<void> {
-  const pelvis = mapping.getByLabel("골반", { exact: true }), head = mapping.getByLabel("머리", { exact: true });
+  const pelvis = mapping.getByRole("combobox", { name: "골반", exact: true }), head = mapping.getByRole("combobox", { name: "머리", exact: true });
   const previous = await head.inputValue();
   await head.selectOption(await pelvis.inputValue());
   const apply = panel.locator("button").filter({ hasText: /^중립 자세로 모델 적용$/u });
