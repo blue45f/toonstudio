@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createStoryWritingMcpTools } from "./tools-story-writing.mjs";
 import { createLocalTextHost } from "./local-text-host.mjs";
 import { STORY_TOOL_PRESETS } from "../../packages/contracts/src/studio-story-tool-catalog.mjs";
@@ -104,4 +105,49 @@ test("엔진 점검 모드와 잘못된 프리셋 입력은 모델 호출·기�
   assert.equal((await execute.handler({ ...input, operationId: "story-prepare-003", dryRun: "false" })).ok, false);
   assert.equal(calls, 0);
   assert.deepEqual(await readdir(directory), []);
+});
+
+async function copyStandaloneTools(t) {
+  const directory = await mkdtemp(join(tmpdir(), "toonstudio-writing-standalone-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const toolDirectory = join(directory, "tools", "toonstudio-mcp");
+  await cp(fileURLToPath(new URL(".", import.meta.url)), toolDirectory, { recursive: true });
+  return { directory, toolDirectory };
+}
+
+test("단독 복사본은 47종 목록을 유지하고 계약 없는 준비·실행을 원문 노출 없이 거절한다", async (t) => {
+  const { directory, toolDirectory } = await copyStandaloneTools(t);
+  const { createToonStudioMcpEngine } = await import(pathToFileURL(join(toolDirectory, "server.mjs")).href);
+  const list = { jsonrpc: "2.0", id: 1, method: "tools/list" };
+  assert.equal(createToonStudioMcpEngine().handleJsonRpcRequest(list).result.tools.length, 47);
+  let calls = 0;
+  const engine = createToonStudioMcpEngine({ stateFile: join(directory, "state.json"),
+    localTextHost: { generate: async () => { calls++; throw Error("unexpected-model-call"); } },
+  });
+  assert.equal(engine.handleJsonRpcRequest(list).result.tools.length, 49);
+  for (const [name, args] of [
+    ["studio.story.list_presets", {}],
+    ["studio.story.prepare_prompt", input],
+    ["studio.comic.list_styles", {}],
+    ["studio.story.generate_text", { ...input, operationId: "standalone-writing-001" }],
+  ]) {
+    const reply = await engine.handleJsonRpcRequest({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: args } });
+    assert.equal(reply.result.isError, true);
+    assert.equal(reply.result.structuredContent.error.code, "writing_contract_unavailable");
+    assert.deepEqual(reply.result.structuredContent.execution, { status: "failed", kind: "none", aiExecuted: false });
+    assert.equal(JSON.stringify(reply).includes(input.values.seed), false);
+  }
+  assert.equal(calls, 0);
+  assert.deepEqual(await readdir(directory), ["tools"]);
+});
+
+test("공용 계약의 구문 오류를 단독 복사본의 계약 부재로 숨기지 않는다", async (t) => {
+  const { directory, toolDirectory } = await copyStandaloneTools(t);
+  const contractDirectory = join(directory, "packages", "contracts", "src");
+  await mkdir(contractDirectory, { recursive: true });
+  for (const name of ["studio-story-tool-catalog", "studio-story-tool-input", "studio-story-tool-prompts", "studio-comic-art-styles"]) {
+    await cp(new URL(`../../packages/contracts/src/${name}.mjs`, import.meta.url), join(contractDirectory, `${name}.mjs`));
+  }
+  await writeFile(join(contractDirectory, "studio-story-tool-catalog.mjs"), "export const = invalid;");
+  await assert.rejects(import(pathToFileURL(join(toolDirectory, "tools-story-writing.mjs")).href), SyntaxError);
 });

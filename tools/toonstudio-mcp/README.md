@@ -80,6 +80,13 @@ node tools/toonstudio-mcp/cli.mjs draw-demo
 - `studio.story.prepare_prompt`: 입력을 검사하고 비밀값을 가린 공용 프롬프트를 준비한다. 모델 호출과 저장은 하지 않는다.
 - `studio.comic.list_styles`: 자체 작화 지침 23종을 조회한다.
 
+이 3개 도구와 프리셋 모델 실행은 저장소의 `packages/contracts/src`를 단일 정본으로 사용한다.
+`tools/toonstudio-mcp` 디렉터리만 복사한 환경에서도 기존 로컬 점검과 47개 도구 목록은 시작된다.
+공용 계약이 빠지면 집필·작화 조회와 준비·프리셋 실행은 `writing_contract_unavailable`,
+`aiExecuted:false`로 실패하며 입력 전송·원장 기록·가짜 카탈로그나 프롬프트 생성을 하지 않는다.
+해당 기능을 사용하려면 원래 상대 경로가 유지되는 저장소 checkout에서 실행한다.
+계약 파일의 구문 오류 등은 계약 부재로 처리하지 않고 시작 오류로 드러낸다.
+
 ## 실제 로컬 집필 실행
 
 독립 CLI/STDIO 호스트에서 명시적으로 로컬 AI를 연결하면 `studio.ai.generate_text`와 프리셋 실행용 `studio.story.generate_text`가 추가되어 총 49개가 된다. 두 실행 도구는 같은 중복 방지·복구 원장을 사용한다. 기본 47개 도구와 플러그인 권한은 유지한다. [설정·실행·복구 절차](local-writing.md)를 따른다.
