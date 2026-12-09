@@ -1,3 +1,4 @@
+import type { StudioMannequinCaptureResult } from "./studio-mannequin-capture-result";
 /**
  * Studio 3D 데생 인형 — Three.js 씬 계층 (v3 에코르셰·작화 보조선·무게중심 추선·관절 잠금·견갑상완 리듬 통합).
  * 관절 선택·손발 IK·원근/직교 카메라·오빗·캡처를 담당하며, on-demand rAF와 결정적 DataTexture만 사용한다.
@@ -63,15 +64,7 @@ export {
 
 export type StudioMannequinProjection = "perspective" | "orthographic";
 
-export interface StudioMannequinCaptureResult {
-  readonly pngDataUrl: string;
-  readonly width: number;
-  readonly height: number;
-  readonly displayWidth?: number;
-  readonly displayHeight?: number;
-  readonly lighting?: StudioMannequinLightingSnapshot;
-  readonly camera?: CompositionCameraSnapshot;
-}
+export type { StudioMannequinCaptureResult } from "./studio-mannequin-capture-result";
 
 /** 캡처 래스터와 논리 뷰 크기로 삽입 결과를 만든다(순수 함수). */
 export function resolveStudioMannequinCaptureResult(input: {

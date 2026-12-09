@@ -21,7 +21,9 @@ describe("기존 참조 이미지 공급자 연결", () => {
     const signal = new AbortController().signal;
     const provider = { settings, freeImage };
     expect(studioCompositionReferenceProviderReady(provider)).toBe(true);
-    expect(await generateStudioCompositionReferenceImage(provider, reference, "scene", signal)).toEqual({ ok: true, data: { dataUrl: PNG } });
+    const result = await generateStudioCompositionReferenceImage(provider, reference, "scene", signal);
+    expect(result).toMatchObject({ ok: true, data: { dataUrl: PNG, aiProvenance: { action: "generated", provider: "images.example", model: settings.imageModel, transport: "byok", promptVersion: 1 } } });
+    expect(JSON.stringify(result)).not.toContain("fixture-key");
     expect(calls.byok).toHaveBeenCalledWith(settings, [reference], "scene", { signal });
     expect(calls.prepare).not.toHaveBeenCalled(); expect(calls.server).not.toHaveBeenCalled();
   });
@@ -29,10 +31,10 @@ describe("기존 참조 이미지 공급자 연결", () => {
   it("무료 경로는 실제 캡처를 변환한 참조 payload를 필수로 보내며 텍스트만 생성하지 않는다", async () => {
     const payload = { contentType: "image/png", base64: PNG.split(",")[1] };
     calls.prepare.mockResolvedValue(payload);
-    calls.server.mockResolvedValue({ ok: true, data: { dataUrl: PNG, width: 1, height: 1 } });
+    calls.server.mockResolvedValue({ ok: true, data: { dataUrl: PNG, width: 1, height: 1, provider: "response-provider", model: "response-model" } });
     const signal = new AbortController().signal;
     const result = await generateStudioCompositionReferenceImage({ settings: defaults, freeImage }, reference, "scene", signal);
-    expect(result).toEqual({ ok: true, data: { dataUrl: PNG } });
+    expect(result).toMatchObject({ ok: true, data: { dataUrl: PNG, aiProvenance: { action: "generated", provider: "response-provider", model: "response-model", transport: "server", promptVersion: 1 } } });
     expect(calls.prepare).toHaveBeenCalledWith(PNG, 1024);
     expect(calls.server).toHaveBeenCalledWith({ prompt: expect.stringContaining("Reference image 0: composition reference"), references: [payload] }, signal);
     expect(calls.server).toHaveBeenCalledOnce(); expect(calls.byok).not.toHaveBeenCalled();
@@ -53,4 +55,15 @@ describe("기존 참조 이미지 공급자 연결", () => {
     expect(result.ok).toBe(false);
     expect(calls.byok).toHaveBeenCalledOnce(); expect(calls.server).not.toHaveBeenCalled();
   });
+
+  it("요청 중 설정이 바뀌어도 생성된 이미지에는 요청 시작 시점의 출처만 남긴다", async () => {
+    const settings = { ...defaults, apiKey: "fixture-key", baseUrl: "https://images.example/v1", imageModel: "requested-model" };
+    calls.byok.mockImplementation(async () => {
+      settings.imageModel = "later-model";
+      return { ok: true, data: { dataUrl: PNG } };
+    });
+    const result = await generateStudioCompositionReferenceImage({ settings, freeImage }, reference, "scene", new AbortController().signal);
+    expect(result).toMatchObject({ ok: true, data: { aiProvenance: { model: "requested-model", provider: "images.example" } } });
+  });
+
 });

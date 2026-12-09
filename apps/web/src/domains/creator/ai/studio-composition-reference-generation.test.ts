@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { StudioAiResult } from "./studio-ai-client";
+import type { StudioCompositionGeneratedImage } from "./studio-composition-reference-runtime";
 import type { CompositionGenerationRequest } from "./studio-composition-generation-brief";
 import { captureStudioCompositionReference, runStudioCompositionReferenceGeneration, type StudioCompositionReferenceGenerationInput } from "./studio-composition-reference-generation";
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==";
+const PROVENANCE = { action: "generated" as const, provider: "images.example", model: "image-fixture", transport: "byok" as const, promptVersion: 1 as const, createdAt: "2026-12-08T18:00:00.000Z" };
 const request: CompositionGenerationRequest = {
   version: 1, prompt: "A hero in this camera composition", briefKo: "주인공 구도",
   consistencyKeys: ["hero"], requiresCompositionReference: true, negativePrompt: "captions",
@@ -16,7 +18,7 @@ function deferred<T>() {
 }
 function setup(patch: Partial<StudioCompositionReferenceGenerationInput> = {}) {
   const capture = vi.fn(async () => ({ pngDataUrl: PNG, width: 1, height: 1 }));
-  const generate = vi.fn<StudioCompositionReferenceGenerationInput["generate"]>().mockResolvedValue({ ok: true, data: { dataUrl: PNG } });
+  const generate = vi.fn<StudioCompositionReferenceGenerationInput["generate"]>().mockResolvedValue({ ok: true, data: { dataUrl: PNG, aiProvenance: PROVENANCE } });
   const measure = vi.fn(async () => ({ width: 1, height: 1 }));
   const onInsert = vi.fn(() => true);
   const controller = new AbortController();
@@ -31,7 +33,7 @@ describe("포저 구도 참조 생성", () => {
     expect(s.capture).toHaveBeenCalledOnce();
     expect(s.generate).toHaveBeenCalledWith(expect.objectContaining({ role: "method", dataUrl: PNG, referenceId: "composition-capture" }), expect.stringContaining("Avoid: captions"), s.controller.signal);
     expect(s.measure).toHaveBeenCalledWith(PNG, s.controller.signal);
-    expect(s.onInsert).toHaveBeenCalledWith({ pngDataUrl: PNG, width: 1, height: 1 });
+    expect(s.onInsert).toHaveBeenCalledWith({ pngDataUrl: PNG, width: 1, height: 1, aiProvenance: PROVENANCE });
   });
 
   it("장면이나 저장 상태가 준비되지 않으면 캡처를 시작하지 않는다", async () => {
@@ -77,20 +79,20 @@ describe("포저 구도 참조 생성", () => {
   });
 
   it("공급자가 중단을 무시해도 취소를 즉시 마치고 늦은 결과를 버린다", async () => {
-    const pending = deferred<StudioAiResult<{ dataUrl: string }>>();
+    const pending = deferred<StudioAiResult<StudioCompositionGeneratedImage>>();
     const s = setup({ generate: () => pending.promise });
     const result = runStudioCompositionReferenceGeneration(s.input);
     await Promise.resolve(); await Promise.resolve();
     s.controller.abort();
     expect(await result).toEqual({ ok: false, reason: "cancelled" });
-    pending.resolve({ ok: true, data: { dataUrl: PNG } });
+    pending.resolve({ ok: true, data: { dataUrl: PNG, aiProvenance: PROVENANCE } });
     await Promise.resolve();
     expect(s.onInsert).not.toHaveBeenCalled();
   });
 
   it("생성 중 문서·페이지가 바뀌면 삽입 전에 거부한다", async () => {
     let current = true;
-    const s = setup({ isCurrent: () => current, generate: async () => { current = false; return { ok: true, data: { dataUrl: PNG } }; } });
+    const s = setup({ isCurrent: () => current, generate: async () => { current = false; return { ok: true, data: { dataUrl: PNG, aiProvenance: PROVENANCE } }; } });
     expect(await runStudioCompositionReferenceGeneration(s.input)).toEqual({ ok: false, reason: "document" });
     expect(s.onInsert).not.toHaveBeenCalled();
   });

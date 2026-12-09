@@ -1,3 +1,4 @@
+import type { StudioCompositionGeneratedImage } from "./studio-composition-reference-runtime";
 import type { StudioMannequinCaptureResult, StudioMannequinSceneHandle } from "../scene-3d/studio-mannequin-scene";
 import type { StudioAiResult } from "./studio-ai-client";
 import { dataUrlToBlob, inspectStudioAiReferenceImageDataUrl, matchesStudioAiReferenceImageSignature, prepareStudioAiRoleReferences, type StudioAiResolvedImageReference } from "./studio-ai-reference-images";
@@ -14,7 +15,7 @@ export interface StudioCompositionReferenceGenerationInput {
   readonly request: CompositionGenerationRequest;
   readonly signal: AbortSignal;
   readonly capture: () => Promise<StudioMannequinCaptureResult>;
-  readonly generate: (reference: StudioAiResolvedImageReference, prompt: string, signal: AbortSignal) => Promise<StudioAiResult<{ dataUrl: string }>>;
+  readonly generate: (reference: StudioAiResolvedImageReference, prompt: string, signal: AbortSignal) => Promise<StudioAiResult<StudioCompositionGeneratedImage>>;
   readonly measure: (dataUrl: string, signal: AbortSignal) => Promise<{ width: number; height: number }>;
   readonly isCurrent: () => boolean;
   readonly onInsert: (result: StudioMannequinCaptureResult) => Promise<boolean | void> | boolean | void;
@@ -93,7 +94,10 @@ export async function runStudioCompositionReferenceGeneration(
       return { ok: false, reason: "output" };
     }
     stage = "document";
-    const accepted = await input.onInsert({ pngDataUrl: generated.data.dataUrl, width: size.width, height: size.height });
+    const accepted = await input.onInsert({
+      pngDataUrl: generated.data.dataUrl, width: size.width, height: size.height,
+      aiProvenance: generated.data.aiProvenance,
+    });
     return accepted === false ? { ok: false, reason: "document" } : { ok: true };
   } catch {
     return guard() ?? { ok: false, reason: stage };

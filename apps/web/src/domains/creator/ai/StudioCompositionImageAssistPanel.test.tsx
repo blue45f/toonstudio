@@ -20,6 +20,7 @@ vi.mock("./StudioCompositionGenerationBriefPanel", () => ({
   ),
 }));
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==";
+const PROVENANCE = { action: "generated" as const, provider: "images.example", model: "image-fixture", transport: "byok" as const, promptVersion: 1 as const, createdAt: "2026-12-08T18:00:00.000Z" };
 const snapshot: CompositionGenerationSnapshot = { characterId: "mannequin", camera: { fovDegrees: 45, azimuthDegrees: 0, elevationDegrees: 0, framing: "full-body" } };
 
 function setup() {
@@ -32,7 +33,7 @@ function setup() {
 }
 
 describe("포저 생성 명시 실행과 수명", () => {
-  beforeEach(() => { calls.ready = true; calls.generate.mockReset(); calls.generate.mockResolvedValue({ ok: true, data: { dataUrl: PNG } }); });
+  beforeEach(() => { calls.ready = true; calls.generate.mockReset(); calls.generate.mockResolvedValue({ ok: true, data: { dataUrl: PNG, aiProvenance: PROVENANCE } }); });
   afterEach(() => { cleanup(); vi.useRealTimers(); });
 
   it("열기만으로 요청하지 않고 중복 클릭을 하나로 제한한다", async () => {

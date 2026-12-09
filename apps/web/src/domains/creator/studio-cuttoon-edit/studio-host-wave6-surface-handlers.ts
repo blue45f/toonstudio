@@ -1,3 +1,5 @@
+import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
+import { insertStudioMannequinResult } from "./studio-mannequin-result-insertion";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
 import type { StudioCanvasViewportHandlers } from "../canvas/StudioCanvasViewport";
@@ -185,7 +187,7 @@ export function buildStudioLazyPanelStackRestHandlers<Ticket>({
     dataUrl: string,
     width: number,
     height: number,
-    aiProvenance: undefined,
+    aiProvenance: StudioPublishAiProvenance | undefined,
     preferFrameBg: false,
     meta: { name: string },
   ) => boolean;
@@ -193,20 +195,10 @@ export function buildStudioLazyPanelStackRestHandlers<Ticket>({
 }): Omit<StudioLazyPanelStackHandlers, LazyPanelInlineKeys> {
   return {
     ...forwarded,
-    insertMannequinResult: (result) => {
-      if (
-        !mannequinMutationTicketRef.current
-        || !canApplyStudioMutation(mannequinMutationTicketRef.current)
-      ) return false;
-      return addRenderedImage(
-        result.pngDataUrl,
-        result.displayWidth ?? result.width,
-        result.displayHeight ?? result.height,
-        undefined,
-        false,
-        { name: "3D 데생 인형(마네킹)" },
-      );
-    },
+    insertMannequinResult: (result) => insertStudioMannequinResult({
+      result, ticket: mannequinMutationTicketRef.current,
+      canApply: canApplyStudioMutation, addRenderedImage,
+    }),
   };
 }
 
