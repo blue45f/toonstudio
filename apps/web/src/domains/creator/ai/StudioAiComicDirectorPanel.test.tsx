@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useApp } from "@/shared/lib/store";
 
 import { deviceKey, records, writeDevice } from "../planning/__tests__/planning-device-database";
 import { getStudioServerAiStatus } from "../studio-server-ai-client";
@@ -18,6 +19,7 @@ import {
 import { STUDIO_FREE_EXTEND_INSTRUCTION } from "./studio-ai-free-image-extend-prompt";
 import { scenarioImageInputFingerprint } from "./studio-scenario-candidate-workflow";
 import type { ScenarioImageLayerManifest, ScenarioImageQualityReport, ScenarioPreviewItem } from "../studio-scenario-layout";
+import { buildCharacterCanonSheet, CHARACTER_CANON_STORAGE_KEY, emptyCharacterCanonDocument } from "./canon/studio-character-canon";
 
 vi.mock("./StudioDirectorMaskEditor", () => ({
   StudioDirectorMaskEditor: ({ onChange }: { readonly onChange: (mask: string) => void }) => (
@@ -157,6 +159,37 @@ afterEach(() => {
 });
 
 describe("StudioAiComicDirectorPanel", () => {
+  it.each(["selected", "matched"] as const)("%s 캐논 적용 한도 실패를 실제 컷 연출 화면에 알리고 후보와 승인을 보존한다", async (mode) => {
+    const originalAuth = useApp.getState();
+    useApp.setState({ userId: null, sessionToken: null, authGeneration: originalAuth.authGeneration + 1 });
+    const sheet = buildCharacterCanonSheet({ name: "유진", appearance: "검은 단발", outfit: "", tags: [],
+      referenceImage: null, referenceSource: null, referenceLabel: null,
+      writingGuide: { sourceId: "source", label: "차분한 유형", speechEndings: ["~군요"], sampleLines: ["반가워요."], forbiddenLines: [], visualDirection: "편지를 접는다." } });
+    localStorage.setItem(CHARACTER_CANON_STORAGE_KEY, JSON.stringify({ ...emptyCharacterCanonDocument(), sheets: [sheet] }));
+    const reviewed = twoCandidates();
+    const preview = [{ ...reviewed, dialogue: "유진: 안녕.", approvedImageCandidateId: "source-a", approvalRevision: 4 },
+      { ...reviewed, dialogue: "유진: 다시 왔구나.", imagePrompt: "가".repeat(4_000) }];
+    const original = JSON.stringify(preview);
+    const onChangeScene = vi.fn();
+    try {
+      render(<StudioAiComicDirectorPanel {...props({ preview, onChangeScene })} />);
+      fireEvent.click(screen.getByRole("button", { name: /컷 연출/u }));
+      const character = await screen.findByRole("button", { name: /유진.*시트 등록됨/u });
+      fireEvent.click(screen.getByRole("button", { name: "전체 선택" }));
+      if (mode === "selected") {
+        fireEvent.click(character);
+        fireEvent.click(screen.getByRole("button", { name: "선택한 2컷에 캐논 반영" }));
+      } else fireEvent.click(screen.getByTestId("director-auto-bind-canon-btn"));
+      expect((await screen.findByRole("alert")).textContent).toContain("원고·승인·후보는 그대로 유지했어요");
+      expect(screen.queryByText(/캐릭터를 2개 컷의 프롬프트에 반영했어요/u)).toBeNull();
+      expect(onChangeScene).not.toHaveBeenCalled();
+      expect(JSON.stringify(preview)).toBe(original);
+    } finally {
+      cleanup(); localStorage.removeItem(CHARACTER_CANON_STORAGE_KEY); localStorage.removeItem(`${CHARACTER_CANON_STORAGE_KEY}:pending`);
+      useApp.setState({ userId: originalAuth.userId, sessionToken: originalAuth.sessionToken, authGeneration: originalAuth.authGeneration });
+    }
+  });
+
   it("opens the reviewed plan as an accessible four-stage production flow", () => {
     render(<StudioAiComicDirectorPanel {...props()} />);
 

@@ -2,7 +2,7 @@ import {
   CANON_NAME_MAX, CANON_APPEARANCE_MAX, CANON_OUTFIT_MAX,
   CANON_TAGS_MAX, CANON_TAG_MAX, CANON_USAGE_MAX,
   CHARACTER_CANON_DOCUMENT_VERSION, emptyCharacterCanonDocument,
-  type CanonReferenceSource, type CharacterCanonSheet,
+  CanonWritingGuideSchema, type CanonWritingGuide, type CanonReferenceSource, type CharacterCanonSheet,
   type CanonPanelUsage, type CharacterCanonDocument,
 } from "@toonstudio/contracts/studio-character-canon";
 
@@ -19,7 +19,7 @@ export {
   CANON_NAME_MAX, CANON_APPEARANCE_MAX, CANON_OUTFIT_MAX,
   CANON_TAGS_MAX, CANON_TAG_MAX, CANON_USAGE_MAX,
   CHARACTER_CANON_DOCUMENT_VERSION, CHARACTER_CANON_SERVER_PATH, emptyCharacterCanonDocument,
-  type CanonReferenceSource, type CharacterCanonSheet,
+  type CanonWritingGuide, type CanonReferenceSource, type CharacterCanonSheet,
   type CanonPanelUsage, type CharacterCanonDocument,
 } from "@toonstudio/contracts/studio-character-canon";
 
@@ -33,6 +33,20 @@ export interface CanonSheetDraft {
   readonly referenceImage: string | null;
   readonly referenceSource: CanonReferenceSource | null;
   readonly referenceLabel: string | null;
+  readonly writingGuide?: CanonWritingGuide | null;
+}
+
+export class InvalidCanonWritingGuideError extends Error {
+  constructor() {
+    super("캐릭터 집필 가이드의 형식이나 길이를 확인해 주세요. 원문은 자르지 않았어요.");
+    this.name = "InvalidCanonWritingGuideError";
+  }
+}
+
+function readWritingGuide(value: unknown): CanonWritingGuide {
+  const result = CanonWritingGuideSchema.safeParse(value);
+  if (!result.success) throw new InvalidCanonWritingGuideError();
+  return result.data;
 }
 
 export interface CanonStorage {
@@ -106,6 +120,9 @@ export function validateCanonSheetDraft(
   if (!normalizeText(draft.appearance, CANON_APPEARANCE_MAX)) {
     errors.push(aiErrorText("studio.aiError.canon.appearanceRequired", "외모 설명을 입력해 주세요. 얼굴·머리·체형이 드러나면 좋아요."));
   }
+  if (draft.writingGuide != null && !CanonWritingGuideSchema.safeParse(draft.writingGuide).success) {
+    errors.push(aiErrorText("studio.aiError.canon.writingGuideInvalid", "집필 가이드의 형식이나 길이를 확인해 주세요. 원문을 줄이거나 삭제하지 않고 초안을 유지했어요."));
+  }
   return errors;
 }
 
@@ -127,6 +144,7 @@ export function buildCharacterCanonSheet(
     referenceLabel: draft.referenceLabel
       ? normalizeText(draft.referenceLabel, 60)
       : null,
+    ...(draft.writingGuide == null ? {} : { writingGuide: readWritingGuide(draft.writingGuide) }),
     createdAt: now,
     updatedAt: now,
   });
@@ -138,7 +156,7 @@ export function touchCharacterCanonSheet(
   now: string = new Date().toISOString(),
 ): CharacterCanonSheet {
   return {
-    ...buildCharacterCanonSheet(draft, { id: sheet.id, now }),
+    ...buildCharacterCanonSheet({ ...draft, writingGuide: draft.writingGuide === undefined ? sheet.writingGuide : draft.writingGuide }, { id: sheet.id, now }),
     createdAt: sheet.createdAt,
     updatedAt: now,
   };
@@ -169,6 +187,7 @@ function normalizeSheet(value: unknown): CharacterCanonSheet | null {
       typeof record.referenceLabel === "string" && record.referenceLabel
         ? normalizeText(record.referenceLabel, 60)
         : null,
+    ...(record.writingGuide == null ? {} : { writingGuide: readWritingGuide(record.writingGuide) }),
     createdAt:
       typeof record.createdAt === "string"
         ? record.createdAt
@@ -226,7 +245,8 @@ export function parseCharacterCanonDocument(
           .slice(-CANON_USAGE_MAX)
       : [];
     return { version: CHARACTER_CANON_DOCUMENT_VERSION, sheets, usage };
-  } catch {
+  } catch (error) {
+    if (error instanceof InvalidCanonWritingGuideError) throw error;
     return emptyCharacterCanonDocument();
   }
 }
@@ -238,7 +258,8 @@ export function loadCharacterCanonDocument(
     return parseCharacterCanonDocument(
       storage.getItem(CHARACTER_CANON_STORAGE_KEY),
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof InvalidCanonWritingGuideError) throw error;
     return emptyCharacterCanonDocument();
   }
 }

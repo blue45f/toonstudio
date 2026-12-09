@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { buildCharacterCanonSheet } from "./canon/studio-character-canon";
+import { CANON_SCENE_PROMPT_MAX, CanonScenePromptLimitError, compileCanonScenePrompt } from "./canon/studio-character-canon-prompt";
 import { createEmptyStudioAiImageReferenceDocument } from "./studio-ai-image-reference-roles";
 import {
   appendPreviousCutAnchorToDocument,
   buildAutoBoundCanonUpdates,
+  buildCanonApplicationUpdates,
   evaluateComicDirectorPreRenderPlan,
   resolvePreviousCutVisualAnchor,
 } from "./studio-ai-director-plan-gate";
@@ -91,5 +93,28 @@ describe("AI 코믹 디렉터 사전 레이아웃 게이트·캐논 자동 바�
     );
     expect(updatedDoc.references).toHaveLength(1);
     expect(updatedDoc.references[0]?.id).toContain("prev-cut-1-cand-approved");
+  });
+
+  it("실제 컴파일한 4000자 경계까지 보존하고 초과 시 선택·자동 바인딩 모두 거절한다", () => {
+    const sheet = buildCharacterCanonSheet({ name: "서하", appearance: "검은 머리", outfit: "", tags: [],
+      referenceImage: null, referenceSource: null, referenceLabel: null,
+      writingGuide: { sourceId: "source", label: "말투 유형", speechEndings: ["~군요"], sampleLines: ["😀 안녕하세요"], forbiddenLines: [], visualDirection: "편지를 접는다." } });
+    const block = compileCanonScenePrompt("", [sheet]);
+    const exact = makeScene({ imagePrompt: "가".repeat(CANON_SCENE_PROMPT_MAX - block.length - 2) });
+    const expected = compileCanonScenePrompt(exact.imagePrompt, [sheet]);
+    expect(expected).toHaveLength(CANON_SCENE_PROMPT_MAX);
+    expect(buildCanonApplicationUpdates({ items: [exact], indexes: [0, 0], sheets: [sheet] })).toEqual([{ index: 0, nextImagePrompt: expected }]);
+    const over = makeScene({ imagePrompt: exact.imagePrompt + "😀" });
+    expect(() => buildCanonApplicationUpdates({ items: [exact, over], indexes: [0, 1], sheets: [sheet] })).toThrow(CanonScenePromptLimitError);
+    expect(() => buildAutoBoundCanonUpdates({ items: [exact, over], bindings: [{ panelIndex: 0, sheet }, { panelIndex: 1, sheet }] })).toThrow(CanonScenePromptLimitError);
+    expect(over.imagePrompt).toBe(exact.imagePrompt + "😀");
+  });
+
+  it("원문 길이가 짧아도 JSON 이스케이프를 거친 제어문자의 실제 길이로 제한한다", () => {
+    const sheet = buildCharacterCanonSheet({ name: "서하", appearance: "검은 머리", outfit: "", tags: [],
+      referenceImage: null, referenceSource: null, referenceLabel: null,
+      writingGuide: { sourceId: "source", label: "말투 유형", speechEndings: [], sampleLines: [String.fromCharCode(1).repeat(700)], forbiddenLines: [], visualDirection: "" } });
+    expect(sheet.writingGuide?.sampleLines[0]).toHaveLength(700);
+    expect(() => buildCanonApplicationUpdates({ items: [makeScene()], indexes: [0], sheets: [sheet] })).toThrow(CanonScenePromptLimitError);
   });
 });

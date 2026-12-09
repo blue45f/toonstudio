@@ -60,12 +60,10 @@ import {
 import { StudioDirectorCutSelectionHeader, StudioDirectorGenerationAction } from "./StudioDirectorCutSelection";
 import { StudioCharacterCanonDirectorSection } from "./canon/StudioCharacterCanonDirectorSection";
 import { useStudioCharacterCanon } from "./canon/useStudioCharacterCanon";
-import type { CharacterCanonSheet } from "./canon/studio-character-canon";
+import { useStudioDirectorCanonApplication } from "./canon/useStudioDirectorCanonApplication";
 import { StudioAiDirectorPlanGateBanner } from "./StudioAiDirectorPlanGateBanner";
 import {
   appendPreviousCutAnchorToDocument,
-  buildAutoBoundCanonUpdates,
-  buildCanonApplicationUpdates,
   evaluateComicDirectorPreRenderPlan,
   resolvePreviousCutVisualAnchor,
 } from "./studio-ai-director-plan-gate";
@@ -288,6 +286,17 @@ function DirectorReviewSession({
     [sessionApiClient, sessionId],
   );
   const canon = useStudioCharacterCanon();
+  const preRenderPlan = evaluateComicDirectorPreRenderPlan({
+    items, selectedIndexes, canonSheets: canon.sheets, referenceSignature: mediaInputs.referenceSignature,
+    referencesLoading: imageReferencesLoading, missingReferenceCount: imageReferenceMissingCount,
+    referenceCount: imageReferenceDocument.references.length, referenceLimit: STUDIO_AI_IMAGE_REFERENCE_PROVIDER_SAFE_MAX,
+  });
+  const { applyCanonToSelected, autoBindMatchedCanon, error: canonApplicationError } = useStudioDirectorCanonApplication({
+    busy, items, selectedIndexes, matchedBindings: preRenderPlan.unboundMatchedCanons,
+    sessionId, sessionTitle: session.title, storyText, onChangeScene,
+    recordUsage: canon.recordUsage,
+    onApplied: () => setSession((current) => updateStudioAiComicDirectorSession(current, { scenes: items, approval: null })),
+  });
 
   useEffect(() => {
     setActiveIndex((current) => Math.min(Math.max(0, current), Math.max(0, items.length - 1)));
@@ -417,29 +426,7 @@ function DirectorReviewSession({
     mutateLocalSession({ scenes: items, approval: null });
   };
 
-  const applyCanonToSelected = (sheets: readonly CharacterCanonSheet[]) => {
-    if (busy) return;
-    const sessionLabel = session.title || storyText.split("\n")[0]?.trim().slice(0, 40) || translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "AI 코믹 디렉터");
-    for (const { index, nextImagePrompt } of buildCanonApplicationUpdates({ items, indexes: selectedIndexes, sheets })) {
-      onChangeScene(index, { imagePrompt: nextImagePrompt, approvedImageCandidateId: undefined, approvalRevision: undefined });
-      sheets.forEach((sheet) => canon.recordUsage({ characterId: sheet.id, sessionId: sessionId ?? "", sessionLabel, panelIndex: index, panelSummary: items[index]?.summary ?? "" }));
-    }
-    mutateLocalSession({ scenes: items, approval: null });
-  };
-  const preRenderPlan = evaluateComicDirectorPreRenderPlan({
-    items, selectedIndexes, canonSheets: canon.sheets, referenceSignature: mediaInputs.referenceSignature,
-    referencesLoading: imageReferencesLoading, missingReferenceCount: imageReferenceMissingCount,
-    referenceCount: imageReferenceDocument.references.length, referenceLimit: STUDIO_AI_IMAGE_REFERENCE_PROVIDER_SAFE_MAX,
-  });
   const previousCutAnchor = resolvePreviousCutVisualAnchor(items, activeIndex);
-  const autoBindMatchedCanon = () => {
-    if (busy) return;
-    for (const { index, nextImagePrompt, sheet } of buildAutoBoundCanonUpdates({ items, bindings: preRenderPlan.unboundMatchedCanons })) {
-      onChangeScene(index, { imagePrompt: nextImagePrompt, approvedImageCandidateId: undefined, approvalRevision: undefined });
-      canon.recordUsage({ characterId: sheet.id, sessionId: sessionId ?? "", sessionLabel: session.title || "AI 코믹 디렉터", panelIndex: index, panelSummary: items[index]?.summary ?? "" });
-    }
-    mutateLocalSession({ scenes: items, approval: null });
-  };
 
   const chooseCandidate = (candidateId: string) => {
     if (!activeItem) return;
@@ -712,6 +699,7 @@ function DirectorReviewSession({
                   onApplyCanon={applyCanonToSelected}
                   disabled={busy}
                 />
+                {canonApplicationError ? <p role="alert" className="mt-2 rounded-lg border border-line bg-card p-3 text-sm text-fg [word-break:keep-all]">{canonApplicationError}</p> : null}
                 <StudioAiDirectorPlanGateBanner
                   report={preRenderPlan}
                   previousCutAnchor={previousCutAnchor}

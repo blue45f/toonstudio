@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  CANON_REFERENCE_MAX_CHARS, CharacterCanonDocumentSchema, SaveCharacterCanonSchema,
+  CANON_REFERENCE_MAX_CHARS, CANON_GUIDE_ITEMS_MAX, CANON_GUIDE_LINE_MAX,
+  CharacterCanonDocumentSchema, CharacterCanonSnapshotSchema, SaveCharacterCanonSchema,
   emptyCharacterCanonDocument, isPortableCanonReference, type CharacterCanonSheet,
 } from "./studio-character-canon";
 
@@ -40,5 +41,36 @@ describe("캐논 계정 저장 경계", () => {
     expect(CharacterCanonDocumentSchema.safeParse({ ...document, sheets: [{ ...sheet, referenceImage: largeImage }] }).success).toBe(false);
     const image = "data:image/png;base64," + "a".repeat(1_048_576);
     expect(CharacterCanonDocumentSchema.safeParse({ ...document, sheets: Array.from({ length: 8 }, (_, i) => ({ ...sheet, id: `hero-${i}`, referenceImage: image })) }).success).toBe(false);
+  });
+
+  it("선택적 집필 가이드를 저장 요청과 계정 스냅샷에서 원문 그대로 왕복한다", () => {
+    const writingGuide = {
+      sourceId: "royal_editor", label: "청혼사를 첨삭하는 왕녀",
+      speechEndings: ["~군요", "~면 좋겠어요"], sampleLines: ["첫 줄\n둘째 줄 😀"],
+      forbiddenLines: ["감히 왕녀를 넘봐?"], visualDirection: "같은 단어 세 곳에 밑줄을 긋는다.",
+    };
+    const request = SaveCharacterCanonSchema.parse({ expectedOwnerId: "owner-a", baseRevision: 2,
+      document: { ...document, sheets: [{ ...sheet, writingGuide }] } });
+    const restored = CharacterCanonSnapshotSchema.parse(JSON.parse(JSON.stringify({
+      ownerId: "owner-a", revision: 3, document: request.document, updatedAt: sheet.updatedAt,
+    })));
+    expect(restored.document.sheets[0]?.writingGuide).toEqual(writingGuide);
+    expect(restored.document.sheets[0]?.referenceImage).toBeNull();
+    expect(CharacterCanonDocumentSchema.parse(document).sheets[0]).not.toHaveProperty("writingGuide");
+  });
+
+  it("집필 원문이 상한을 넘거나 잘못되면 자르지 않고 요청을 거절한다", () => {
+    const writingGuide = { sourceId: "source", label: "유형", speechEndings: [], sampleLines: [], forbiddenLines: [], visualDirection: "행동" };
+    for (const guide of [
+      { ...writingGuide, sampleLines: ["😀".repeat(CANON_GUIDE_LINE_MAX + 1)] },
+      { ...writingGuide, speechEndings: Array.from({ length: CANON_GUIDE_ITEMS_MAX + 1 }, () => "~군요") },
+      { ...writingGuide, forbiddenLines: [false] },
+      { ...writingGuide, visualDirection: String.fromCharCode(0) },
+      { ...writingGuide, sampleLines: [String.fromCharCode(0xD800)] },
+      { ...writingGuide, label: String.fromCharCode(0xDC00) },
+      { ...writingGuide, automaticallyApproved: true },
+    ]) {
+      expect(CharacterCanonDocumentSchema.safeParse({ ...document, sheets: [{ ...sheet, writingGuide: guide }] }).success).toBe(false);
+    }
   });
 });

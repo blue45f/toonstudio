@@ -1,6 +1,7 @@
 import type { StudioComicEditorContext } from "./studio-comic-session-context";
 import { compileStudioComicArtDirection } from "./studio-comic-creation-settings";
 import { studioComicEditorContextIsCurrent } from "./studio-comic-editor-scope";
+import { parseCanonPromptBlocks } from "./canon/studio-character-canon-prompt";
 import { abortOnStudioComicAuthScopeChange, captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 import {
   buildStudioCharacterBiblePromptContext,
@@ -48,6 +49,10 @@ import type { Dispatch, SetStateAction } from "react";
 
 /** 무료 이미지 클라이언트는 키 없이 그릴 때만 쓰므로 스튜디오 진입 그래프에 넣지 않고 그때 불러온다. */
 const loadFreeImageClient = () => import("./studio-ai-free-image");
+
+function requiresCompleteScenarioInputs(snapshot: StudioScenarioImageGenerationSnapshot, panel: ScenarioPreviewItem): boolean {
+  return Boolean(snapshot.comicContext || panel.worldPlaceSnapshot || parseCanonPromptBlocks(panel.imagePrompt).length > 0);
+}
 
 function describeContinuityStates(states: NonNullable<ScenarioPreviewItem["continuity"]>["props"]): string {
   return Object.entries(states ?? {})
@@ -209,7 +214,7 @@ export function createStudioScenarioImageGenerationExecutors(
 
   /**
    * 무료 참조 생성(FLUX.2 klein)에 보낼 참조. 참조 팩이 없어도 앞 장면 이미지를 캐릭터 연속성 참조로 쓰고,
-   * 모델 한도(4장)를 넘으면 캐릭터 정체성 참조를 먼저 남긴다. 서버가 참조를 받지 못하면 빈 목록이다.
+   * 일반 요청은 모델 한도에서 캐릭터 참조를 우선한다. 확정 기준이 있는 컷은 전체 참조를 검증 경계로 넘긴다.
    */
   function freeImageRoleReferences(
     previewCharacterDataUrl: string | null,
@@ -227,13 +232,13 @@ export function createStudioScenarioImageGenerationExecutors(
     return scenarioResult?.comicContext || preserveAll ? ordered : ordered.slice(0, freeImageReferences.maxReferences);
   }
 
-  async function contextError(snapshot: StudioScenarioImageGenerationSnapshot): Promise<string | null> {
+  async function contextError(snapshot: StudioScenarioImageGenerationSnapshot, panels = snapshot.items): Promise<string | null> {
     if (!studioComicEditorContextIsCurrent(snapshot.comicContext)) return "편집 계정이나 작품이 바뀌었어요. 현재 원고에서 제작을 다시 열어 주세요.";
     if (snapshot.comicContext) {
       const error = await (await import("./studio-comic-request-authorization")).studioComicRequestAuthorizationError(snapshot.comicContext);
       if (error) return error;
     }
-    if (!snapshot.comicContext || personalImageConfigured || !scenarioImageReferenceDocument.references.length) return null;
+    if (!panels.some(panel => requiresCompleteScenarioInputs(snapshot, panel)) || personalImageConfigured || !scenarioImageReferenceDocument.references.length) return null;
     if (!freeImageReferences) return "선택한 참조를 받을 이미지 연결이 없어요. 참조를 유지하려면 이미지 연결을 확인해 주세요.";
     if (scenarioImageReferenceDocument.references.length > freeImageReferences.maxReferences) return `이 이미지 연결은 참조를 ${freeImageReferences.maxReferences}개까지 받아요. 참조를 줄인 뒤 다시 시도해 주세요.`;
     return null;
@@ -270,10 +275,6 @@ export function createStudioScenarioImageGenerationExecutors(
       setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceAssetsMissing", { count: scenarioImageReferenceResolution.missing.length }, "연결된 AI 참조 소재 {count}개를 찾을 수 없어요. 참조 팩에서 제거하거나 소재를 다시 추가해 주세요."));
       return;
     }
-    const blocked = snapshot.comicContext ? await contextError(snapshot) : null;
-    if (!isCurrent()) return;
-    if (blocked) { setScenarioError(blocked); return; }
-    if (scenarioAbortControllerRef.current || !canApplyStudioMutation(mutationTicket)) return;
     const generationPreflight = inspectStudioScenarioImageGeneration(snapshot.items, request);
     if (!generationPreflight.withinLimit) {
       setScenarioError(aiErrorText("studio.aiError.scenarioImage.batchLimitExceeded", { count: STUDIO_SCENARIO_IMAGE_MAX_REQUESTS_PER_BATCH }, "한 번에 최대 {count}개까지 생성할 수 있어요. 선택 컷 또는 후보 수를 줄여 나눠 생성해 주세요."));
@@ -281,6 +282,10 @@ export function createStudioScenarioImageGenerationExecutors(
     }
     const tasks = planStudioScenarioImageGeneration(snapshot.items, request);
     if (tasks.length === 0) return;
+    const blocked = await contextError(snapshot, tasks.map(task => snapshot.items[task.index]));
+    if (!isCurrent()) return;
+    if (blocked) { setScenarioError(blocked); return; }
+    if (scenarioAbortControllerRef.current || !canApplyStudioMutation(mutationTicket)) return;
     const referenceSignature = scenarioImageReferenceSignature(
       scenarioImageReferenceDocument.references
     );
@@ -314,7 +319,8 @@ export function createStudioScenarioImageGenerationExecutors(
           firstSuccessForCurrentCut = null;
         }
         const panel = snapshot.items[index];
-        const references = useFreeImage ? freeImageRoleReferences(continuityReferenceDataUrl, Boolean(panel.worldPlaceSnapshot)) : scenarioRoleReferencesForRequest(continuityReferenceDataUrl);
+        const preserveInputs = requiresCompleteScenarioInputs(snapshot, panel);
+        const references = useFreeImage ? freeImageRoleReferences(continuityReferenceDataUrl, preserveInputs) : scenarioRoleReferencesForRequest(continuityReferenceDataUrl);
         const prepared = snapshot.comicContext || panel.worldPlaceSnapshot ? await (await import("./world/studio-comic-world-image-request")).prepareStudioComicWorldImageRequest({
           panel, comicContext: snapshot.comicContext, signal: controller.signal,
           references,
@@ -385,10 +391,10 @@ export function createStudioScenarioImageGenerationExecutors(
           imageResult = await freeClient.generateFreeServerReferenceImage(requestPrompt, roleReferences, {
             signal: controller.signal,
             maxReferences: freeImageReferences.maxReferences,
-            maxEdge: freeImageReferences.maxEdge, requireAllReferences: Boolean(snapshot.comicContext || panel.worldPlaceSnapshot),
+            maxEdge: freeImageReferences.maxEdge, requireAllReferences: preserveInputs,
           });
         } else if (freeClient) {
-          imageResult = await freeClient.generateFreeServerBackgroundImage(requestPrompt, { signal: controller.signal, preservePrompt: Boolean(snapshot.comicContext || panel.worldPlaceSnapshot) });
+          imageResult = await freeClient.generateFreeServerBackgroundImage(requestPrompt, { signal: controller.signal, preservePrompt: preserveInputs });
         } else if (usesRoleReferences) {
           imageResult = await generateImageWithRoleReferences(
             aiSettings,
@@ -514,7 +520,7 @@ export function createStudioScenarioImageGenerationExecutors(
     const referenceSignature = scenarioImageReferenceSignature(
       scenarioImageReferenceDocument.references
     );
-    const blocked = snapshot.comicContext ? await contextError(snapshot) : null;
+    const blocked = await contextError(snapshot, [panel]);
     if (!isCurrent()) return;
     if (blocked) { setScenarioError(blocked); return; }
     if (scenarioAbortControllerRef.current || !canApplyStudioMutation(mutationTicket)) return;
@@ -536,7 +542,8 @@ export function createStudioScenarioImageGenerationExecutors(
       snapshot.items.find((item, itemIndex) => itemIndex !== index && item.imageDataUrl)?.imageDataUrl ?? null;
     try {
       const freeClient = useFreeImage ? await loadFreeImageClient() : null;
-      const references = useFreeImage ? freeImageRoleReferences(referenceImageDataUrl, Boolean(panel.worldPlaceSnapshot)) : scenarioRoleReferencesForRequest(referenceImageDataUrl);
+      const preserveInputs = requiresCompleteScenarioInputs(snapshot, panel);
+      const references = useFreeImage ? freeImageRoleReferences(referenceImageDataUrl, preserveInputs) : scenarioRoleReferencesForRequest(referenceImageDataUrl);
       const prepared = snapshot.comicContext || panel.worldPlaceSnapshot ? await (await import("./world/studio-comic-world-image-request")).prepareStudioComicWorldImageRequest({
         panel, comicContext: snapshot.comicContext, signal: controller.signal,
         references,
@@ -607,10 +614,10 @@ export function createStudioScenarioImageGenerationExecutors(
         ? await freeClient.generateFreeServerReferenceImage(requestPrompt, roleReferences, {
             signal: controller.signal,
             maxReferences: freeImageReferences.maxReferences,
-            maxEdge: freeImageReferences.maxEdge, requireAllReferences: Boolean(snapshot.comicContext || panel.worldPlaceSnapshot),
+            maxEdge: freeImageReferences.maxEdge, requireAllReferences: preserveInputs,
           })
         : freeClient
-        ? await freeClient.generateFreeServerBackgroundImage(requestPrompt, { signal: controller.signal, preservePrompt: Boolean(snapshot.comicContext || panel.worldPlaceSnapshot) })
+        ? await freeClient.generateFreeServerBackgroundImage(requestPrompt, { signal: controller.signal, preservePrompt: preserveInputs })
         : usesRoleReferences
         ? await generateImageWithRoleReferences(aiSettings, roleReferences, requestPrompt, {
             signal: controller.signal,

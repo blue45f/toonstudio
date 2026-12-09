@@ -1,5 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { generateFreeServerBackgroundImage, generateFreeServerReferenceImage } from "./studio-ai-free-image";
+import { buildCharacterCanonSheet } from "./canon/studio-character-canon";
+import { compileCanonScenePrompt } from "./canon/studio-character-canon-prompt";
 
 const mocks = vi.hoisted(() => ({ prepare: vi.fn(), image: vi.fn(), text: vi.fn() }));
 vi.mock("./studio-ai-free-image-reference", () => ({ prepareStudioFreeImageReference: mocks.prepare }));
@@ -40,4 +42,17 @@ it("유효한 참조를 모두 보내고 긴 참조 이름도 임의로 자르�
   const label = "l".repeat(100);
   expect(await generateFreeServerReferenceImage("A hero at a doorway", [{ ...reference, label }], options)).toMatchObject({ ok: true, data: { referenceCount: 1 } });
   expect(mocks.image.mock.calls[0]?.[0]).toMatchObject({ prompt: expect.stringContaining(label), references: [{ contentType: "image/png", base64: "aGVybw==" }] });
+});
+
+it.each(["background", "reference"] as const)("캐논 가이드를 번역한 %s 요청이 최종 2000자 한도를 넘으면 이미지 요청 전에 알린다", async mode => {
+  const prompt = compileCanonScenePrompt("편지를 읽는 장면", [buildCharacterCanonSheet({
+    name: "유진", appearance: "검은 단발", outfit: "", tags: [], referenceImage: null, referenceSource: null, referenceLabel: null,
+    writingGuide: { sourceId: "source", label: "말투 유형", speechEndings: ["~군요"], sampleLines: ["반가워요."], forbiddenLines: ["피할 표현"], visualDirection: "편지에 밑줄을 긋는다." },
+  })]);
+  mocks.text.mockResolvedValue({ ok: true, data: { content: "x".repeat(2_001) } });
+  const result = mode === "background" ? await generateFreeServerBackgroundImage(prompt, { preservePrompt: true })
+    : await generateFreeServerReferenceImage(prompt, [reference], options);
+  expect(result).toMatchObject({ ok: false, code: "invalid_input", error: expect.stringContaining("2,000") });
+  expect(mocks.text.mock.calls[0]?.[0].user).toBe(prompt);
+  expect(mocks.image).not.toHaveBeenCalled();
 });

@@ -18,8 +18,15 @@ import {
   type StudioScenarioImageGenerationSnapshot,
 } from "./studio-scenario-image-generation";
 import { prepareStudioComicWorldImageRequest } from "./world/studio-comic-world-image-request";
+import { buildCharacterCanonSheet } from "./canon/studio-character-canon";
+import { compileCanonScenePrompt } from "./canon/studio-character-canon-prompt";
 
 vi.mock("./world/studio-comic-world-image-request", () => ({ prepareStudioComicWorldImageRequest: vi.fn() }));
+const freeImages = vi.hoisted(() => ({
+  background: vi.fn<typeof import("./studio-ai-free-image").generateFreeServerBackgroundImage>(),
+  references: vi.fn<typeof import("./studio-ai-free-image").generateFreeServerReferenceImage>(),
+}));
+vi.mock("./studio-ai-free-image", () => ({ generateFreeServerBackgroundImage: freeImages.background, generateFreeServerReferenceImage: freeImages.references }));
 
 type ImageResult = StudioAiResult<{ dataUrl: string }>;
 type Flow = "batch" | "regenerate";
@@ -45,11 +52,12 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function session(reviewed = true) {
+function session(reviewed = true, canonPrompt?: string) {
   const references = createEmptyStudioAiImageReferenceDocument();
   const signature = scenarioImageReferenceSignature(references.references);
   const panels = layoutScenarioPanels([], 800, 1200, [0, 1, 2].map(index => ({
-    imagePrompt: `original-panel-${index}`, dialogue: "", worldPlaceSnapshot: PLACE,
+    imagePrompt: canonPrompt ?? `original-panel-${index}`, dialogue: "",
+    ...(canonPrompt === undefined ? { worldPlaceSnapshot: PLACE } : {}),
   }))).panels;
   let preview: StudioScenarioImageGenerationSnapshot | null = {
     items: panels.map((panel, index) => reviewed ? {
@@ -82,8 +90,8 @@ function session(reviewed = true) {
   };
   return {
     context, original, controllerRef, signature, preview: () => preview,
-    run: (flow: Flow, indexes: readonly number[] = [0, 1, 2]) => {
-      const executors = createStudioScenarioImageGenerationExecutors({ ...context, scenarioResult: preview });
+    run: (flow: Flow, indexes: readonly number[] = [0, 1, 2], overrides: Partial<StudioScenarioImageGenerationContext> = {}) => {
+      const executors = createStudioScenarioImageGenerationExecutors({ ...context, ...overrides, scenarioResult: preview });
       return flow === "regenerate" ? executors.executeRegenerateScenarioImage(0)
         : executors.executeGenerateScenarioImages({ indexes, variants: 1 });
     },
@@ -97,8 +105,63 @@ beforeEach(() => {
   vi.spyOn(studioAiClient, "generateConsistentCharacterImage").mockImplementation(generateImage);
   vi.spyOn(studioAiClient, "generateImageWithRoleReferences").mockImplementation(generateImage);
   prepareWorld.mockReset().mockImplementation(async input => ({ panel: input.panel, references: input.references, worldReferenceIds: [] }));
+  freeImages.background.mockReset().mockResolvedValue({ ok: true, data: { dataUrl: NEW_IMAGE, width: 1024, height: 1024, model: "fixture-free" } });
+  freeImages.references.mockReset().mockResolvedValue({ ok: true, data: { dataUrl: NEW_IMAGE, width: 1024, height: 1024, model: "fixture-free", referenceCount: 1 } });
 });
 afterEach(() => { useApp.setState(initialAuth); vi.restoreAllMocks(); });
+
+describe.each(["batch", "regenerate"] as const)("기존 %s 캐논 컷의 공급자 입력 보존", flow => {
+  const canonPrompt = compileCanonScenePrompt("A hero reads a letter.", [buildCharacterCanonSheet({
+    name: "유진 [대역]", appearance: "검은 단발", outfit: "파란 외투", tags: [], referenceImage: null, referenceSource: null, referenceLabel: null,
+    writingGuide: { sourceId: "royal_editor", label: "첨삭하는 인물", speechEndings: ["~군요"], sampleLines: ["반가워요."], forbiddenLines: ["피할 표현"], visualDirection: "편지에 밑줄을 긋는다." },
+  })]);
+  const free = { personalImageConfigured: false, freeImageModel: "fixture-free", freeImageReferences: null };
+
+  it.each([false, true])("World·compose 포인터가 없어도 캐논 원문과 strict 모드를 전달한다(참조: %s)", async reviewed => {
+    const current = session(reviewed, canonPrompt);
+    await current.run(flow, [0], { ...free, ...(reviewed ? { freeImageReferences: { model: "fixture-free", maxReferences: 4, maxEdge: 512 } } : {}) });
+    expect(prepareWorld).not.toHaveBeenCalled();
+    if (reviewed) {
+      expect(freeImages.references).toHaveBeenCalledWith(expect.stringContaining(canonPrompt), expect.any(Array), expect.objectContaining({ requireAllReferences: true }));
+    } else expect(freeImages.background).toHaveBeenCalledWith(expect.stringContaining(canonPrompt), expect.objectContaining({ preservePrompt: true }));
+  });
+
+  it("캐논 컷의 참조 팩을 받을 수 없으면 참조 없는 생성으로 바꾸지 않는다", async () => {
+    const current = session(true, canonPrompt);
+    await current.run(flow, [0], { ...free, scenarioImageReferenceDocument: { version: 1,
+      references: [{ id: "hero", role: "character", asset: { assetId: "hero-asset" } }] } });
+    expect(freeImages.background).not.toHaveBeenCalled(); expect(freeImages.references).not.toHaveBeenCalled();
+    expect(current.context.setScenarioError).toHaveBeenLastCalledWith(expect.stringContaining("참조를 받을"));
+    expect(current.preview()?.items).toEqual(current.original.items);
+  });
+
+  it("선택하지 않은 캐논 컷 때문에 일반 컷의 기존 실행을 차단하지 않는다", async () => {
+    const current = session(false, canonPrompt);
+    current.context.setScenarioResult(previous => previous ? { ...previous,
+      items: previous.items.map((panel, index) => index === 0 ? { ...panel, imagePrompt: "A plain scene." } : panel),
+    } : previous);
+    await current.run(flow, [0], { ...free, scenarioImageReferenceDocument: { version: 1,
+      references: [{ id: "hero", role: "character", asset: { assetId: "hero-asset" } }] } });
+    expect(freeImages.background).toHaveBeenCalledWith(expect.stringContaining("A plain scene."), expect.objectContaining({ preservePrompt: false }));
+    expect(freeImages.references).not.toHaveBeenCalled();
+  });
+
+  it("앞 컷과 네 장의 참조를 일부 제외하지 않고 한도 실패 후 기존 후보를 유지한다", async () => {
+    const current = session(true, canonPrompt);
+    const references: StudioAiResolvedImageReference[] = Array.from({ length: 4 }, (_, index) => ({ referenceId: `style-${index}`, role: "style", dataUrl: "data:image/png;base64,c3R5bGU=" }));
+    freeImages.references.mockResolvedValueOnce({ ok: false, code: "invalid_input", error: "참조 한도 초과" });
+    await current.run(flow, [0], { ...free, freeImageReferences: { model: "fixture-free", maxReferences: 4, maxEdge: 512 },
+      scenarioImageReferenceDocument: { version: 1, references: references.map(reference => ({ id: reference.referenceId, role: reference.role, asset: { assetId: reference.referenceId } })) },
+      scenarioImageReferenceResolution: { references, missing: [], trackingAssetIds: references.map(reference => reference.referenceId), hasCharacterReference: false },
+    });
+    expect(freeImages.references.mock.calls[0]?.[1]).toHaveLength(5);
+    expect(freeImages.references.mock.calls[0]?.[2].requireAllReferences).toBe(true);
+    expect(freeImages.background).not.toHaveBeenCalled();
+    expect(current.preview()?.items[0]?.imagePrompt).toBe(canonPrompt);
+    expect(current.preview()?.items[0]?.imageCandidates).toEqual(current.original.items[0]?.imageCandidates);
+    expect(current.preview()?.items[0]?.approvedImageCandidateId).toBe(current.original.items[0]?.approvedImageCandidateId);
+  });
+});
 
 describe.each(["batch", "regenerate"] as const)("실제 %s 이미지 실행의 인증·World 경계", flow => {
   it.each(["authGeneration", "sessionToken"] as const)("같은 owner의 %s 교체 후 늦은 이미지를 반영하거나 다음 컷을 보내지 않는다", async field => {

@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { emptyCharacterCanonDocument } from "@toonstudio/contracts/studio-character-canon";
+import { SaveCharacterCanonSchema, emptyCharacterCanonDocument, type CharacterCanonDocument } from "@toonstudio/contracts/studio-character-canon";
 import { TOONSPECTRUM_CSRF_HEADER, TOONSPECTRUM_CSRF_HEADER_VALUE } from "@/shared/lib/csrf";
 
 import { CanonSyncError, createCharacterCanonTransport } from "./studio-character-canon-sync-client";
+import { buildCharacterCanonSheet } from "./studio-character-canon";
 
 vi.mock("@/platform/api", () => ({ apiPath: (path: string) => `http://localhost${path}` }));
 const payload = (ownerId = "owner-a") => ({ ownerId, revision: 1, document: emptyCharacterCanonDocument(), updatedAt: "2026-12-09T00:00:00.000Z" });
@@ -52,5 +53,22 @@ describe("캐논 동기화 HTTP 클라이언트", () => {
     const rejection = expect(pending).rejects.toMatchObject({ kind: "network" });
     await vi.advanceTimersByTimeAsync(30_000); await rejection;
     expect(network).toHaveBeenCalledOnce();
+  });
+
+  it("서버와 같은 저장 schema 및 응답 파서를 거쳐 집필 가이드 전체를 왕복한다", async () => {
+    const writingGuide = { sourceId: "source", label: "차분한 인물", speechEndings: ["~군요"],
+      sampleLines: ["첫 줄\n둘째 줄"], forbiddenLines: ["피할 표현"], visualDirection: "손에 쥔 편지를 접는다." };
+    const document = { ...emptyCharacterCanonDocument(), sheets: [buildCharacterCanonSheet({
+      name: "유진", appearance: "검은 머리", outfit: "파란 외투", tags: [],
+      referenceImage: null, referenceSource: null, referenceLabel: null, writingGuide,
+    })] };
+    let saved: CharacterCanonDocument = document;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
+      if (init?.body) saved = SaveCharacterCanonSchema.parse(JSON.parse(String(init.body))).document;
+      return Response.json({ ...payload(), document: saved });
+    }));
+    const transport = createCharacterCanonTransport("owner-a");
+    expect((await transport.save(0, document, new AbortController().signal)).document.sheets[0]?.writingGuide).toEqual(writingGuide);
+    expect((await transport.get(new AbortController().signal)).document.sheets[0]?.writingGuide).toEqual(writingGuide);
   });
 });

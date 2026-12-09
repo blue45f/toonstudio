@@ -12,8 +12,22 @@ export const CANON_USAGE_MAX = 200;
 export const CANON_SHEETS_MAX = 1_000;
 export const CANON_DOCUMENT_MAX_BYTES = 8 * 1024 * 1024;
 export const CANON_REFERENCE_MAX_CHARS = 2 * 1024 * 1024;
+export const CANON_GUIDE_LABEL_MAX = 120;
+export const CANON_GUIDE_ITEMS_MAX = 8;
+export const CANON_GUIDE_LINE_MAX = 1_000;
+export const CANON_GUIDE_DIRECTION_MAX = 1_000;
 
 export type CanonReferenceSource = "upload" | "avatar" | "shaper" | "url";
+
+/** 집필 유형의 원문을 보존한다. 행동 연출은 캐릭터 외모·의상과 별개다. */
+export interface CanonWritingGuide {
+  readonly sourceId: string;
+  readonly label: string;
+  readonly speechEndings: readonly string[];
+  readonly sampleLines: readonly string[];
+  readonly forbiddenLines: readonly string[];
+  readonly visualDirection: string;
+}
 
 export interface CharacterCanonSheet {
   readonly id: string;
@@ -24,6 +38,7 @@ export interface CharacterCanonSheet {
   readonly referenceImage: string | null;
   readonly referenceSource: CanonReferenceSource | null;
   readonly referenceLabel: string | null;
+  readonly writingGuide?: CanonWritingGuide;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -55,6 +70,29 @@ const text = (max: number) => z.string().refine((value) => [...value].length <= 
 const id = z.string().min(1).max(160);
 const timestamp = z.string().datetime({ offset: true });
 
+function isPortableGuideText(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code === 0 || (code >= 0xDC00 && code <= 0xDFFF)) return false;
+    if (code >= 0xD800 && code <= 0xDBFF) {
+      const next = value.charCodeAt(index + 1);
+      if (!(next >= 0xDC00 && next <= 0xDFFF)) return false;
+      index += 1;
+    }
+  }
+  return true;
+}
+const guideText = (max: number) => text(max).refine(isPortableGuideText, "집필 가이드에는 NUL이나 짝이 없는 유니코드 문자를 저장할 수 없어요.");
+
+export const CanonWritingGuideSchema: z.ZodType<CanonWritingGuide> = z.object({
+  sourceId: id.refine(isPortableGuideText),
+  label: guideText(CANON_GUIDE_LABEL_MAX).refine((value) => value.trim().length > 0),
+  speechEndings: z.array(guideText(CANON_GUIDE_LINE_MAX)).max(CANON_GUIDE_ITEMS_MAX),
+  sampleLines: z.array(guideText(CANON_GUIDE_LINE_MAX)).max(CANON_GUIDE_ITEMS_MAX),
+  forbiddenLines: z.array(guideText(CANON_GUIDE_LINE_MAX)).max(CANON_GUIDE_ITEMS_MAX),
+  visualDirection: guideText(CANON_GUIDE_DIRECTION_MAX),
+}).strict();
+
 /** blob: 주소는 브라우저 세션에만 유효하므로 동기화한 영속 참조로 받지 않는다. */
 export function isPortableCanonReference(value: string): boolean {
   if (value.startsWith("/") && !value.startsWith("//") && !value.includes("\\")) return true;
@@ -76,6 +114,7 @@ const sheetSchema = z.object({
   referenceImage: z.string().max(CANON_REFERENCE_MAX_CHARS).refine(isPortableCanonReference).nullable(),
   referenceSource: z.enum(["upload", "avatar", "shaper", "url"]).nullable(),
   referenceLabel: text(60).nullable(),
+  writingGuide: CanonWritingGuideSchema.optional(),
   createdAt: timestamp,
   updatedAt: timestamp,
 }).strict();
