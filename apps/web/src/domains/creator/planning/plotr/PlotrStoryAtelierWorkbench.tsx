@@ -399,6 +399,7 @@ export function PlotrStoryAtelierWorkbench({
         <PlotrIdeaToWebtoonBar
           initialIdea={doc.helper.logline}
           cutCount={doc.cuts.length}
+          busy={scriptAi.busy}
           onGenerateFromIdea={handleGenerateFourCutFromIdea}
           onAttachManuscript={handleAttachManuscript}
           onAttachReferenceImage={handleAttachReferenceImage}
@@ -471,6 +472,7 @@ export function PlotrStoryAtelierWorkbench({
           {showScriptHelper ? (
             <PlotrScriptHelperDrawer
               document={doc}
+              busy={scriptAi.busy}
               onUpdateDocument={commitDocument}
               onGenerateDraft={handleGenerateDraftFromHelper}
               onExtractCharacters={handleExtractCharacters}

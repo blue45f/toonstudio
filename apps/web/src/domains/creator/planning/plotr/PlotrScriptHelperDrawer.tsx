@@ -2,6 +2,7 @@
  * Plotr 대본 도우미 드로어(작품 제목·분위기·분량·로그라인·세계관·트렌드 태그·초안 작성).
  */
 import { Compass } from "lucide-react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { PLOTR_TREND_TAGS } from "./plotr-genre-templates";
 import type { PlotrDocumentState } from "./plotr-types";
 
@@ -13,6 +14,7 @@ export interface PlotrScriptHelperDrawerProps {
   ) => void;
   readonly onGenerateDraft: () => void;
   readonly onExtractCharacters: () => void;
+  readonly busy?: boolean;
 }
 
 const BTN =
@@ -23,12 +25,54 @@ export function PlotrScriptHelperDrawer({
   onUpdateDocument,
   onGenerateDraft,
   onExtractCharacters,
+  busy = false,
 }: PlotrScriptHelperDrawerProps) {
+  const t = useBilingual("studio.storyScript.helper");
   return (
     <div
       data-testid="plotr-script-helper-drawer"
       className="space-y-3 rounded-xl border border-line bg-panel p-3"
     >
+      <div className="grid gap-2 sm:grid-cols-3">
+        <label className="text-xs font-semibold text-fg-2">
+          {t("장르", "Genre")}
+          <input
+            type="text"
+            value={doc.helper.genre}
+            onChange={(event) => onUpdateDocument((prev) => ({
+              ...prev, helper: { ...prev.helper, genre: event.target.value },
+            }))}
+            className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+          />
+        </label>
+        <label className="text-xs font-semibold text-fg-2">
+          {t("대상 독자", "Audience")}
+          <input
+            type="text"
+            value={doc.helper.targetReader}
+            onChange={(event) => onUpdateDocument((prev) => ({
+              ...prev, helper: { ...prev.helper, targetReader: event.target.value },
+            }))}
+            className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+          />
+        </label>
+        <label className="text-xs font-semibold text-fg-2">
+          {t("이야기 범위", "Story scope")}
+          <select
+            value={doc.helper.scope}
+            onChange={(event) => {
+              const scope = event.target.value;
+              if (scope === "oneshot" || scope === "series-ep1") {
+                onUpdateDocument((prev) => ({ ...prev, helper: { ...prev.helper, scope } }));
+              }
+            }}
+            className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+          >
+            <option value="oneshot">{t("단편", "One-shot")}</option>
+            <option value="series-ep1">{t("연재 첫 회", "Series premiere")}</option>
+          </select>
+        </label>
+      </div>
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="text-xs font-semibold text-fg-2">
           작품 제목
@@ -70,9 +114,9 @@ export function PlotrScriptHelperDrawer({
             }
             className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
           >
-            <option value="short">짧게 (4컷)</option>
-            <option value="medium">보통 (5컷)</option>
-            <option value="long">길게 (6컷)</option>
+            <option value="short">{t("짧게 (4컷)", "Short (4 panels)")}</option>
+            <option value="medium">{t("보통 (8컷)", "Medium (8 panels)")}</option>
+            <option value="long">{t("길게 (16컷)", "Long (16 panels)")}</option>
           </select>
         </label>
       </div>
@@ -143,11 +187,13 @@ export function PlotrScriptHelperDrawer({
         <button
           type="button"
           data-testid="plotr-generate-draft-btn"
+          disabled={busy}
+          aria-busy={busy}
           onClick={onGenerateDraft}
           className={`${BTN} border-accent bg-accent text-on-accent`}
         >
           <Compass className="size-3.5" aria-hidden="true" />
-          <span>태그로 대본 초안 쓰기</span>
+          <span>{busy ? t("대본 초안 작성 중", "Writing a script draft") : t("대본 초안 쓰기", "Write a script draft")}</span>
         </button>
         <button
           type="button"

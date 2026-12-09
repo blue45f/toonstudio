@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { STORY_CUT_MARKER } from "./story-script-parser";
+import { storyScriptCutNumbers } from "./story-script-parser";
 import type { PlotrDocumentState, PlotrScriptHelperConfig } from "./plotr-types";
 
 export type StoryScriptOperation = "draft" | "rewrite" | "analyze";
@@ -28,13 +28,13 @@ export function parseStoryScriptCandidate(content: string, operation: StoryScrip
   }
   const script = parsed.script?.trim();
   if (!script) throw new Error("AI가 원고를 반환하지 않았어요.");
-  const numbers = script.split("\n").map((line) => STORY_CUT_MARKER.exec(line.trim())).filter((value) => value !== null).map((match) => Number(match[1] ?? match[2] ?? match[3] ?? match[4]));
+  const numbers = storyScriptCutNumbers(script);
   if (numbers.length !== expected.length || numbers.some((number, index) => number !== expected[index])) throw new Error(`AI 원고의 컷 번호가 요청한 ${expected.length}컷과 일치하지 않아요. 기존 원고는 유지했어요.`);
   return { operation, script, analysis: parsed.analysis.trim(), inputFingerprint };
 }
 
 export async function requestStoryScript(document: PlotrDocumentState, operation: StoryScriptOperation, instruction: string, signal: AbortSignal, helper: PlotrScriptHelperConfig = document.helper): Promise<StoryScriptCandidate> {
-  const originalNumbers = document.rawScript.split("\n").map((line) => STORY_CUT_MARKER.exec(line.trim())).filter((match) => match !== null).map((match) => Number(match[1] ?? match[2] ?? match[3] ?? match[4]));
+  const originalNumbers = storyScriptCutNumbers(document.rawScript);
   const count = helper.length === "short" ? 4 : helper.length === "long" ? 16 : 8;
   const expected = operation === "rewrite" && originalNumbers.length ? originalNumbers : Array.from({ length: count }, (_, index) => index + 1);
   const context = JSON.stringify({ operation, title: document.title, format: document.format, helper, instruction: instruction.slice(0, 3_000), cutNumbers: expected,

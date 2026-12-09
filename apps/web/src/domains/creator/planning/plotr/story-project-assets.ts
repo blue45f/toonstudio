@@ -2,11 +2,16 @@ import type { PlotrConsistencyAsset } from "./plotr-types";
 import { storyAssetImage } from "./story-image-generation";
 import { storyImageText as t } from "./story-image-copy";
 
+function normalizedAssetName(name: string): string {
+  return name.normalize("NFKC").replace(/\s+/gu, " ").trim().toLowerCase();
+}
+
 /** 같은 종류·이름은 빈 정보만 채우며 이미 편집한 외형과 생성 원본은 보존한다. */
 export function mergeStoryProjectAssets(current: readonly PlotrConsistencyAsset[], incoming: readonly PlotrConsistencyAsset[], sourceTitle: string): readonly PlotrConsistencyAsset[] {
   const result = [...current];
   for (const asset of incoming) {
-    const existingIndex = result.findIndex((entry) => entry.category === asset.category && entry.name.trim() === asset.name.trim());
+    const key = normalizedAssetName(asset.name);
+    const existingIndex = result.findIndex((entry) => entry.category === asset.category && normalizedAssetName(entry.name) === key);
     const existing = result[existingIndex];
     if (existing) {
       const hasImage = Boolean(storyAssetImage(existing));

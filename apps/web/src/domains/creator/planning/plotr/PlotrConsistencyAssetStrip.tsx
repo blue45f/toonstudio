@@ -5,7 +5,11 @@
  *   다른 작품 소재 이름 병합 가져오기, 현재 컷 참조 토글(`소재 N 참조`)을 담당한다.
  */
 import { Check, Lock, Plus, RotateCcw, Undo2, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
+import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
+import { captureStoryAssetDeletion, restoreDeletedStoryAsset, type StoryAssetDeletion } from "./story-asset-undo";
+import { storyImageText as t } from "./story-image-copy";
 import {
   createConsistencyAsset,
   removeOrClearConsistencyAsset,
@@ -20,7 +24,6 @@ import { toggleCutAssetReference } from "./plotr-script-cut-engine";
 import {
   PLOTR_ASSET_CATEGORY_LABELS,
   type PlotrAssetCategory,
-  type PlotrConsistencyAsset,
   type PlotrCutCard,
   type PlotrDocumentState,
 } from "./plotr-types";
@@ -37,7 +40,13 @@ export interface PlotrConsistencyAssetStripProps {
   readonly onUpdateDocument: (
     updater: (prev: PlotrDocumentState) => PlotrDocumentState,
     noticeKo?: string,
-  ) => void;
+  ) => void | boolean | Promise<void | boolean>;
+}
+
+interface AssetEditScope {
+  readonly ownerId: string;
+  readonly projectId: string;
+  readonly sessionRevision: number;
 }
 
 const BTN =
@@ -51,7 +60,22 @@ export function PlotrConsistencyAssetStrip({
   imageBusy = false,
 }: PlotrConsistencyAssetStripProps) {
   const [assetFilter, setAssetFilter] = useState<PlotrAssetCategory | "all">("all");
-  const [undoDeletedAsset, setUndoDeletedAsset] = useState<PlotrConsistencyAsset | null>(null);
+  const ownerId = useAuthActorId() ?? "local";
+  const sessionRevision = getAuthSessionRevision();
+  const scope = useRef<AssetEditScope>({ ownerId, projectId: document.projectId, sessionRevision });
+  if (scope.current.ownerId !== ownerId || scope.current.projectId !== document.projectId || scope.current.sessionRevision !== sessionRevision) {
+    scope.current = { ownerId, projectId: document.projectId, sessionRevision };
+  }
+  const [undoRecord, setUndoRecord] = useState<{ scope: AssetEditScope; deletion: StoryAssetDeletion } | null>(null);
+  const undoDeletedAsset = undoRecord?.scope === scope.current ? undoRecord.deletion : null;
+  const [workingScope, setWorkingScope] = useState<AssetEditScope | null>(null);
+  const [mutationError, setMutationError] = useState<{ scope: AssetEditScope; message: string } | null>(null);
+  const pending = useRef<AssetEditScope | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const [editingAssetId, setEditingAssetId] = useState<string | null>(null);
   const [assetVisualDraft, setAssetVisualDraft] = useState("");
   const [showAddAsset, setShowAddAsset] = useState(false);
@@ -67,59 +91,77 @@ export function PlotrConsistencyAssetStrip({
     [document.assets, assetFilter],
   );
 
-  const handleRemoveOrClearAsset = (assetId: string) => {
-    const res = removeOrClearConsistencyAsset(document.assets, assetId, document.projectId);
-    if (res.action === "noop") return;
-    if (res.action === "deleted-asset" && res.removedAsset) {
-      setUndoDeletedAsset(res.removedAsset);
+  const mutate = async (
+    updater: (previous: PlotrDocumentState) => PlotrDocumentState,
+    notice: string,
+    after?: (completedScope: AssetEditScope) => void,
+  ) => {
+    const startedScope = scope.current;
+    if (pending.current === startedScope) return;
+    const isCurrent = () => mounted.current && scope.current === startedScope &&
+      (getAuthUserId() ?? "local") === startedScope.ownerId && getAuthSessionRevision() === startedScope.sessionRevision;
+    if (!isCurrent()) return;
+    pending.current = startedScope;
+    setWorkingScope(startedScope);
+    setMutationError(null);
+    try {
+      const applied = await onUpdateDocument(
+        (previous) => isCurrent() && previous.projectId === startedScope.projectId ? updater(previous) : previous,
+        notice,
+      );
+      if (!isCurrent()) return;
+      if (applied === false) {
+        setMutationError({ scope: startedScope, message: t("변경을 적용하지 못했어요. 현재 소재를 확인하고 다시 시도해 주세요.", "The change was not applied. Check the current asset and try again.") });
+      } else after?.(startedScope);
+    } catch (error) {
+      if (isCurrent()) setMutationError({ scope: startedScope, message: error instanceof Error ? error.message : t("소재 변경을 적용하지 못했어요.", "The asset change could not be applied.") });
+    } finally {
+      if (pending.current === startedScope) pending.current = null;
+      if (mounted.current) setWorkingScope((current) => current === startedScope ? null : current);
     }
-    onUpdateDocument(
-      (prev) => ({
-        ...prev,
-        assets: res.nextAssets,
-        cuts:
-          res.action === "deleted-asset"
-            ? prev.cuts.map((cut) => ({
-                ...cut,
-                referencedAssetIds: cut.referencedAssetIds.filter((id) => id !== assetId),
-              }))
-            : prev.cuts,
-      }),
-      res.action === "cleared-visual"
-        ? "외형 메모를 비워 빈 슬롯(+)으로 되돌렸어요. 30일 이내 언제든 '원래 외형 복원'으로 살릴 수 있어요."
-        : "빈 소재를 삭제했어요. 원하면 바로 되돌릴 수 있어요.",
-    );
+  };
+
+  const handleRemoveOrClearAsset = (assetId: string) => {
+    let deletion: StoryAssetDeletion | null = null;
+    void mutate((previous) => {
+      const result = removeOrClearConsistencyAsset(previous.assets, assetId, previous.projectId);
+      if (result.action === "noop") return previous;
+      if (result.action === "deleted-asset") deletion = captureStoryAssetDeletion(previous, assetId, scope.current.ownerId);
+      return {
+        ...previous,
+        assets: result.nextAssets,
+        cuts: result.action === "deleted-asset"
+          ? previous.cuts.map((cut) => ({ ...cut, referencedAssetIds: cut.referencedAssetIds.filter((id) => id !== assetId) }))
+          : previous.cuts,
+      };
+    }, t("소재 변경을 적용했어요. 삭제한 빈 소재와 컷 참조는 되돌릴 수 있어요.", "Asset updated. You can undo an empty asset deletion and restore its cut references."), (completedScope) => {
+      if (deletion) setUndoRecord({ scope: completedScope, deletion });
+    });
   };
 
   const handleRestoreOriginalAppearance = (assetId: string, assetName: string) => {
-    const res = restoreOriginalAssetAppearance(
-      document.assets,
-      assetId,
-      document.projectId,
-    );
-    if (!res.restored) return;
-    onUpdateDocument(
-      (prev) => ({ ...prev, assets: res.nextAssets }),
-      `'${assetName}' 소재의 원래 외형 스냅샷을 복원했어요.`,
-    );
+    void mutate((previous) => {
+      const result = restoreOriginalAssetAppearance(previous.assets, assetId, previous.projectId);
+      return result.restored ? { ...previous, assets: result.nextAssets } : previous;
+    }, t("'" + assetName + "' 소재의 원래 외형 스냅샷을 복원했어요.", "Restored the original appearance of '" + assetName + "'."));
   };
 
   const handleUndoDeleteAsset = () => {
-    if (!undoDeletedAsset) return;
-    const restore = undoDeletedAsset;
-    setUndoDeletedAsset(null);
-    onUpdateDocument(
-      (prev) => ({ ...prev, assets: [...prev.assets, restore] }),
-      `삭제한 소재 '${restore.name}'를 되돌렸어요.`,
-    );
+    const deletion = undoDeletedAsset;
+    if (!deletion) return;
+    void mutate((previous) => {
+      const restored = restoreDeletedStoryAsset(previous, deletion, scope.current.ownerId);
+      if (!restored) throw new Error(t("같은 소재가 이미 있거나 작업 범위가 바뀌어 되돌리지 못했어요. 현재 소재를 확인해 주세요.", "This asset already exists or the working scope changed. Check the current assets before retrying."));
+      return restored;
+    }, t("삭제한 소재와 기존 컷 참조를 원래 위치에 복원했어요.", "Restored the deleted asset and its cut references in their original order."), () => setUndoRecord(null));
   };
 
-
   return (
-    <section
+    <fieldset
+      disabled={workingScope === scope.current}
       aria-label="일관성 소재 줄"
       data-testid="plotr-consistency-strip"
-      className="space-y-3 rounded-xl border border-line bg-panel p-3.5"
+      className="min-w-0 space-y-3 rounded-xl border border-line bg-panel p-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -377,7 +419,8 @@ export function PlotrConsistencyAssetStrip({
           })
         )}
       </div>
-    </section>
+      {mutationError?.scope === scope.current ? <p role="alert" className="text-xs text-fg">{mutationError.message}</p> : null}
+    </fieldset>
   );
 }
 
