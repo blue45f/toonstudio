@@ -127,7 +127,7 @@ TypeScript 6.0.3으로 공개 JavaScript를 실행하지 않고 `ImportDeclarati
 | 참고 원본 확대경 | 기존 픽셀 sampler·rAF preview store 사용, 마우스 hover/click 및 모바일 연속 터치, 원고·참고 배치 보존 | 실제 desktop/mobile 2개 시나리오 통과. 모바일 터치 취소를 재현한 뒤 `touchAction` 수정과 computed style·이벤트·최종 픽셀을 재검증했다. |
 | 표지·기획의 명시 저장 | `ProductionProjectCoverSettings`의 파일 준비→미리보기→명시 저장, `ProductionBriefAudienceSettings`의 취소·정규화·새 draft 저장으로 승인된 기존 개요를 보존. | desktop/mobile 2 PASS; 준비 PNG2회·수동 저장4회·reload 확인. 서버 준비/저장은 HTTP fixture 경계. |
 | 원고 스포이드의 샘플링 설정 | 표시색/현재/최상위 source, 정확한 픽셀·3×3·11×11, 잠금 제외·숨김·투명 처리와 실제 브러시색·자동 복귀를 정본 host에 연결. | desktop/mobile 2 PASS;34요청 중28 sampled·6 empty; 원고 불변 확인. |
-| OpenPose 조건 PNG 출력 | 실제 포저의 현재/측면/직교 카메라 PNG 다운로드와 명시 생성 요청의 pose 참조 전달·응답 이미지 삽입. | desktop/mobile 2 PASS; 실제 다운로드 PNG6개·픽셀/치수/alpha·카메라 변화·단일 Undo/Redo. 유료 생성은 fixture 외부. |
+| OpenPose 조건 PNG 출력 | 실제 포저의 현재/측면/직교 카메라 PNG 다운로드와 명시 생성 요청의 pose 참조 전달·응답 이미지 삽입. | desktop/mobile 2 PASS; 실제 다운로드 PNG6개·픽셀/치수/alpha·카메라 변화·단일 Undo/Redo. AI 요청·응답은 HTTP fixture로 검증했으며 유료 provider 추론은 실행하지 않았다. |
 | 가져온 휴머노이드의 수학·소유권 | 실제 bound Bone 매핑·rest 축 보정·정본 IK 길이·skin 선택 및 소유권/rollback 보조 모듈. | Phase2B 7 suites·32 tests PASS. 실제 GLB/FBX 파일/UI·장면 교체·저장 복원은 통합 중이며 브라우저 완료0개. |
 | 클린펜의 실제 이미지 작업 | 실제 파일·mouse/touch·로컬 Skia 처리 후 원본 보존·숨김+새 PNG를 한 commit으로 적용. 신규 지우개 획의 정본 압력 메타데이터도 보완. | 동일 실행 desktop/mobile 2 PASS; native721×480·영역 밖 RGBA 변경0·alpha·로컬 Undo/취소·단일 문서 Undo/Redo. 통합 후8개 파일70개 단위 PASS; AI 호출 없음. |
 
@@ -199,6 +199,38 @@ TypeScript 6.0.3으로 공개 JavaScript를 실행하지 않고 `ImportDeclarati
 - 초기 `autosaveCheckFailed`로 JSON 백업이 비활성화됐던 관측은 해결됐다고 판정하지 않는다. 이후 준비 경로에서 반복되지 않았다는 사실과 근본 원인 해결은 구분한다.
 - 기존 LoRA39/color156 등의 단위 기록, 당시 architecture 결과와 typecheck OOM·미push/미deploy 기록은 원래 실행 기준으로 보존한다. 반복·부분 중첩된 단위 수를 누적 합산하지 않는다. 최종 통합 전체 타입·번들·CI·배포 결과는 이 UI·보조 모듈 검증과 별도로 확인해야 한다.
 <!-- FINAL_VALIDATION_ADDITIONS_END -->
+
+<!-- FINAL_RELEASE_BASELINE_NOTE -->
+앞선 추가 검증 블록은 고유 화면 20개의 고정 기록이다. 최신 합계와 마감 상태는 다음 최종 통합 검증 블록을 따른다.
+
+<!-- FINAL_RELEASE_EVIDENCE_START -->
+### 최종 통합 검증 상태
+
+문서 작성 시점의 상태다. 최종 결과는 PR의 정확한 HEAD별 검증 근거를 따른다.
+
+기존 20개는 앞선 기록의 서로 다른 tested SHA에서 확인한 고유 화면 사례다. 재실행은 추가하지 않는다. 현재 완료 합계는 **22개**이며, 최종 통합 SHA 하나에서 모두 재실행했다는 뜻은 아니다.
+
+| 항목 | 실제 상태 | 근거 |
+| --- | --- | --- |
+| 매핑 리그 단위 | 210/210 PASS, failed/pending/failed suite 모두 0; source stable | `/private/tmp/toonstudio-mapped-root-whitespace-v2-20261209T123206988589Z-result.json` |
+| 매핑 리그 브라우저 | desktop/touch mobile 2 PASS, 재시도·skip·실패 0, 추가 고유 사례 2개 | `/private/tmp/toonstudio-mapped-humanoid-ui-20261209T121507258677Z-result.json` |
+| 매핑 리그 커밋 근거 | PASS | `6bad352ff40ee69cdbae6d048161017aa1d809dc` |
+| 전체 타입 | 대기 | 증거 대기 |
+| 프로덕션 번들 | 대기 | 증거 대기 |
+| 정상 push | 대기 | 증거 대기 |
+| 원격 CI | 대기 | 증거 대기 |
+| 운영 배포 | 미실행 | 증거 대기 |
+
+매핑 리그 단위 210개·23파일은 `0610f35d5aa4e2a22ed5d956fe4cf0736a042314`에서 실제 실행한 결과다. 이후 세 파일의 공백 수정은 `/private/tmp/toonstudio-mapped-root-whitespace-v2-20261209T123206988589Z-ast-proof.json`의 AST·파싱된 토큰·문자열 동일성과 기존 사례 ID 대조를 근거로 결과를 유지했다. 공백 후속에서 단위·변경 타입·브라우저를 재실행하지 않았다. 원실행 결과: `/private/tmp/toonstudio-mapped-root-integration-20261209T121712323937Z-result.json`.
+
+단위 수는 원실행 결과이며 이전 32개·181개·187개 또는 다른 기능 단위에 누적 합산하지 않는다. 단위 원본: `/private/tmp/toonstudio-mapped-root-integration-20261209T121712323937Z-unit-report.json`.
+
+매핑 리그의 실제 browser tested HEAD: `6bad352ff40ee69cdbae6d048161017aa1d809dc`, spec SHA256: `c66607eb9fb1743d9f97109641f479730c39f7d791ab3366ecc76f2c94d0c7cc`. 실제 파일 입력·관절 설정·PNG skin mask·JSON/재열기 범위이며, 이 결과를 실제 mesh ray-pick·IK handle drag 검증으로 확대하지 않는다.
+
+OpenPose의 현재·측면·직교 PNG는 실제 포저의 카메라·관절로 만든 다운로드 6개를 검사했다. 생성 경로는 브라우저가 보낸 `/api/studio-ai/images` 요청을 HTTP fixture로 가로채 포즈 참조 픽셀·prompt를 확인하고, 직접 만든 파란 256px PNG 응답을 삽입해 단일 Undo/Redo를 검사했다. 유료 provider 요청이나 실제 모델 추론·생성 품질은 검증하지 않았다. 관절별 좌표 일치는 별도 pure/model/scene 단위 근거이며 이 브라우저 검사의 측정 항목이 아니다.
+
+기존 HTTP fixture 경계, 초기 autosaveCheckFailed 관측 미해결, 기본 테마의 제한된 대비·44px 근거는 유지한다. 최종 타입·번들·push·CI·배포는 각 행의 실제 완료 상태로 구분한다.
+<!-- FINAL_RELEASE_EVIDENCE_END -->
 <!-- FINAL_VALIDATION_END -->
 
 크레딧 가격·모델 품질·처리 시간·비공개 서버 동작은 공개 UI와 정적 분석으로 확정하지 않는다. 이 문서는 확인된 연결과 남은 차이를 추적하는 기준이다.
