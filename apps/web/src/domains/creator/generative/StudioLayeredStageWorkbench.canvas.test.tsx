@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "./__tests__/layered-stage-storage-fixture";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

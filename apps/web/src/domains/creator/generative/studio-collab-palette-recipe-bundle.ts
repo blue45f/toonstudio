@@ -16,7 +16,7 @@ import {
   type StudioPaletteInterchangeDocument,
 } from "../studio-palette-interchange";
 import {
-  saveLayerComfyRecipe,
+  mergeDocumentLayerRecipes,
   type LayerComfyRecipeMap,
 } from "./layered-stage-comfy-recipe-store";
 
@@ -265,13 +265,14 @@ export function serializeStudioCollabPaletteRecipeBundleJson(params: {
 /**
  * 협업 사이드카 JSON 번들의 무결성 다이제스트·CSS 단일 클래스 팔레트·ComfyUI 레시피·상업 권리 원장을 검증해 복원한다.
  */
-export function importStudioCollabPaletteRecipeBundleJson(
+export async function importStudioCollabPaletteRecipeBundleJson(
   jsonText: string,
   options: {
     readonly persistToDocumentId?: string;
     readonly actorId?: string | null;
+    readonly assertCurrent?: () => void;
   } = {},
-): ImportedStudioCollabBundleResult {
+): Promise<ImportedStudioCollabBundleResult> {
   if (!jsonText || !jsonText.trim()) {
     throw new StudioCollabBundleImportError("empty");
   }
@@ -358,14 +359,7 @@ export function importStudioCollabPaletteRecipeBundleJson(
   }
 
   if (options.persistToDocumentId) {
-    for (const [layerId, recipe] of Object.entries(layerRecipes)) {
-      saveLayerComfyRecipe(
-        options.actorId,
-        options.persistToDocumentId,
-        layerId,
-        recipe,
-      );
-    }
+    await mergeDocumentLayerRecipes(options.actorId, options.persistToDocumentId, layerRecipes, options);
   }
 
   return Object.freeze({
