@@ -86,13 +86,25 @@ describe("PostgreSQL 카탈로그 집계식", () => {
     expect(query.sql).not.toMatch(/digest\(|pgcrypto|chr\(0\)|limit|userId|library_item|rating|review_like/iu);
   });
 
+  it("도움 반응은 공개 리뷰에 조인하여 댓글·고아 반응과 숨김 리뷰를 제외한다", () => {
+    const query = dialect.sqlToQuery(expressions().helpfulCount);
+    expect(query.sql).toContain('select count(*)');
+    expect(query.sql).toContain('from "review_like"');
+    expect(query.sql).toContain('inner join "review" on "review_like"."reviewId" = "review"."id"');
+    expect(query.sql).toContain('"review"."titleId" = $1 || pg_catalog.encode(');
+    expect(query.sql).toContain('"review"."hidden" = $4');
+    expect(query.params[0]).toBe("toonspectrum:market-package:");
+    expect(query.params[3]).toBe(false);
+    expect(query.sql).not.toMatch(/limit|userId|library_item|entitlement|review_reply|commerce_product_price|::int(?:eger|4)?\b/iu);
+  });
+
   it("배급자와 패키지 입력은 SQL 문자열에 보간하지 않고 파라미터로 전달한다", () => {
     const publisherId = "publisher'); select 'untrusted";
     const packageId = "official/brush/ink";
     const metrics = buildCreatorMarketplaceCatalogMetricsSql({
       publisherId: sql`${publisherId}`, packageId: sql`${packageId}`,
     }, paid);
-    for (const expression of [metrics.priceKrw, metrics.reviewCount]) {
+    for (const expression of [metrics.priceKrw, metrics.reviewCount, metrics.helpfulCount]) {
       const query = dialect.sqlToQuery(expression);
       expect(query.sql).not.toContain(publisherId);
       expect(query.sql).not.toContain(packageId);
@@ -137,9 +149,27 @@ describe("기본 제공 카탈로그 집계", () => {
     expect(query.sql).not.toMatch(/::int(?:eger|4)?\b/iu);
   });
 
+  it.each([["free", free], ["paid", paid]] as const)("%s 운영에서도 도움 반응은 실제 공개 집계를 조회하며 0과 큰 정수를 보존한다", async (_mode, policy) => {
+    const execute = vi.fn(async (_query: SQL) => ({ rows: [
+      { id: "starter-a", sortValue: String(Number.MAX_SAFE_INTEGER) },
+      { id: "starter-b", sortValue: 0n },
+    ] }));
+    const values = await loadCreatorMarketplaceCatalogMetrics("helpfulCount", identities, policy, execute);
+    expect(values.get("starter-a")).toBe(Number.MAX_SAFE_INTEGER);
+    expect(values.get("starter-b")).toBe(0);
+    expect(execute).toHaveBeenCalledTimes(1);
+    const call = execute.mock.calls[0];
+    if (!call) throw new Error("도움 반응 집계 쿼리가 필요합니다.");
+    const query = dialect.sqlToQuery(call[0]);
+    expect(query.sql).toContain('from "review_like"');
+    expect(query.sql).toContain('inner join "review"');
+    expect(query.sql).not.toContain("commerce_product_price");
+  });
+
   it("빈 목록과 무료 가격순은 DB 조회가 필요하지 않다", async () => {
     const execute = vi.fn(async () => ({ rows: [] }));
     expect((await loadCreatorMarketplaceCatalogMetrics("reviewCount", [], paid, execute)).size).toBe(0);
+    expect((await loadCreatorMarketplaceCatalogMetrics("helpfulCount", [], free, execute)).size).toBe(0);
     const values = await loadCreatorMarketplaceCatalogMetrics("priceAsc", identities, free, execute);
     expect([...values.values()]).toEqual([0, 0]);
     expect(execute).not.toHaveBeenCalled();
@@ -169,9 +199,11 @@ describe("기본 제공 카탈로그 집계", () => {
   it.each([null, undefined, "", " 1", "1.5", -1, 1.5, "9007199254740992", Number.NaN, Number.POSITIVE_INFINITY])(
     "정렬값 %s가 유효한 음이 아닌 안전한 정수가 아니면 거부한다",
     async (sortValue) => {
-      await expect(loadCreatorMarketplaceCatalogMetrics("reviewCount", [identities[0]!], paid,
-        async () => ({ rows: [{ id: "starter-a", sortValue }] }),
-      )).rejects.toThrow("creator_marketplace_catalog_metric_invalid");
+      for (const sort of ["reviewCount", "helpfulCount"] as const) {
+        await expect(loadCreatorMarketplaceCatalogMetrics(sort, [identities[0]!], paid,
+          async () => ({ rows: [{ id: "starter-a", sortValue }] }),
+        )).rejects.toThrow("creator_marketplace_catalog_metric_invalid");
+      }
     },
   );
 

@@ -96,6 +96,13 @@ describe("parseMarketBrowseQuery", () => {
     ]);
   });
 
+  it("공개 리뷰 도움 반응순을 검색어 없이 서버 정렬 조건으로 유지한다", () => {
+    const parsed = parseMarketBrowseQuery(new URLSearchParams({ sort: "helpfulCount" }));
+    expect(parsed.issues).toEqual([]);
+    expect(parsed.values.sort).toBe("helpfulCount");
+    expect(resolveMarketBrowseSort(parsed.values)).toBe("helpfulCount");
+  });
+
   it("No-AI·상업 이용·엔진·제작 출처 URL 필터를 파싱하고 잘못된 값은 거절한다", () => {
     const valid = parseMarketBrowseQuery(new URLSearchParams({
       containsAi: " false ",

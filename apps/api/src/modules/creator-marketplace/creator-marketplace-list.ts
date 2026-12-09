@@ -4,7 +4,10 @@ import {
   CreatorMarketplaceOwnedHeadPageSchema,
   CreatorMarketplaceResourceListPageSchema,
 } from "@toonstudio/contracts/creator-marketplace-resource-contract";
-import { isCreatorMarketplaceCatalogSort } from "@toonstudio/contracts/creator-marketplace-resource-sorting";
+import {
+  isCreatorMarketplaceCatalogSort,
+  isCreatorMarketplacePriceSort,
+} from "@toonstudio/contracts/creator-marketplace-resource-sorting";
 import { cursorQueryHash, encodeCursor, encodeListCursor, parseCursor } from "./creator-marketplace-cursor";
 import {
   compareListCandidates,
@@ -13,7 +16,10 @@ import {
   projectRecord,
   starterListCandidates,
 } from "./creator-marketplace-list-helpers";
-import { requireCreatorMarketplaceCatalogValue } from "./creator-marketplace-catalog-order";
+import {
+  creatorMarketplaceCatalogSummary,
+  requireCreatorMarketplaceCatalogValue,
+} from "./creator-marketplace-catalog-order";
 import type {
   CreatorMarketplaceOwnedHeadPage,
   CreatorMarketplaceResourceListPage,
@@ -57,7 +63,7 @@ export async function listCreatorMarketplaceResources(
     : undefined;
   const queryHash = cursorQueryHash({
     scope: "public-heads",
-    pricePolicyKey: context && sort !== "reviewCount"
+    pricePolicyKey: context && isCreatorMarketplacePriceSort(sort)
       ? JSON.stringify(context.pricePolicy)
       : undefined,
     publisherId,
@@ -104,12 +110,12 @@ export async function listCreatorMarketplaceResources(
       createdAtMs: row.createdAt.getTime(),
       idKey: row.id.toLowerCase(),
       relevanceScore: row.relevanceScore ?? 0,
-      sortValue: context ? requireCreatorMarketplaceCatalogValue(row.sortValue) : undefined,
+      sortValue: context ? requireCreatorMarketplaceCatalogValue(row.sortValue, sort) : undefined,
     })),
     ...starters.filter((candidate) => !listedDbIds.has(candidate.idKey)).map((candidate) => ({
       ...candidate,
       sortValue: context
-        ? requireCreatorMarketplaceCatalogValue(context.values.get(candidate.record.id))
+        ? requireCreatorMarketplaceCatalogValue(context.values.get(candidate.record.id), sort)
         : undefined,
     })),
   ]
@@ -122,9 +128,7 @@ export async function listCreatorMarketplaceResources(
     items: pageCandidates.map((candidate) => ({
       ...candidate.record,
       ...(context ? {
-        catalog: sort === "reviewCount"
-          ? { reviewCount: candidate.sortValue }
-          : { priceKrw: candidate.sortValue },
+        catalog: creatorMarketplaceCatalogSummary(candidate.sortValue, sort),
       } : {}),
     })),
     limit: query.limit,
@@ -152,7 +156,7 @@ export async function listOwnedCreatorMarketplaceResources(
     : undefined;
   const queryHash = cursorQueryHash({
     scope: "owned-heads",
-    pricePolicyKey: context && sort !== "reviewCount"
+    pricePolicyKey: context && isCreatorMarketplacePriceSort(sort)
       ? JSON.stringify(context.pricePolicy)
       : undefined,
     publisherId,
@@ -185,7 +189,16 @@ export async function listOwnedCreatorMarketplaceResources(
   const hasMore = rows.length > query.limit;
   const pageRows = hasMore ? rows.slice(0, query.limit) : rows;
   return CreatorMarketplaceOwnedHeadPageSchema.parse({
-    items: pageRows.map(projectOwnedRelease),
+    items: pageRows.map((row) => {
+      const release = projectOwnedRelease(row);
+      return context ? {
+        ...release,
+        resource: {
+          ...release.resource,
+          catalog: creatorMarketplaceCatalogSummary(row.sortValue, sort),
+        },
+      } : release;
+    }),
     limit: query.limit,
     hasMore,
     nextCursor: hasMore && pageRows.length > 0

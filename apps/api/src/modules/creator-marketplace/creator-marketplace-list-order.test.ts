@@ -51,6 +51,7 @@ describe("소재 SQL 이름 정렬", () => {
     ["priceAsc", "asc", ">"],
     ["priceDesc", "desc", "<"],
     ["reviewCount", "desc", "<"],
+    ["helpfulCount", "desc", "<"],
   ] as const)("%s의 실제 값과 동률 키셋을 LIMIT 앞에서 적용한다", (sort, direction, comparison) => {
     const actualValue = sql<number>`public_catalog_value`;
     const result = buildCreatorMarketplaceListOrder({

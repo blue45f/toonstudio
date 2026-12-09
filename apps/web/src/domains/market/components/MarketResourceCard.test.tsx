@@ -256,4 +256,18 @@ describe("MarketResourceCard", () => {
     expect(container.querySelector('[data-market-price="paid-unknown"]')?.textContent).toBe("유료");
     expect(container.querySelector('[data-market-price="free"]')).toBeNull();
   });
+
+  it.each(["card", "row"] as const)("%s가 공개 리뷰 도움 반응의 합계와 0개를 표시한다", async (presentation) => {
+    const record = { ...await resourceRecord(), catalog: { helpfulCount: 1234 } };
+    const { container, rerender } = render(<MemoryRouter><MarketResourceCard record={record} presentation={presentation} /></MemoryRouter>);
+    expect(screen.getByText("리뷰 도움 반응 1,234개")).toBeTruthy();
+    expect(container.querySelector('[data-market-helpful-count="1234"]')).not.toBeNull();
+    expect(container.querySelector("[data-market-review-count]")).toBeNull();
+
+    rerender(<MemoryRouter><MarketResourceCard record={{ ...record, catalog: { helpfulCount: 0 } }} presentation={presentation} /></MemoryRouter>);
+    expect(screen.getByText("리뷰 도움 반응 0개")).toBeTruthy();
+
+    rerender(<MemoryRouter><MarketResourceCard record={{ ...record, catalog: {} }} presentation={presentation} /></MemoryRouter>);
+    expect(container.querySelector("[data-market-helpful-count]")).toBeNull();
+  });
 });

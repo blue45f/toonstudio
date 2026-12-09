@@ -38,6 +38,8 @@ interface CreatorMarketplaceCursorQuery {
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const HASH_PATTERN = /^[0-9a-f]{64}$/u;
 const NAME_HEADER_BYTES = 58;
+// 관련도 SQL은 integer CASE 합이므로 잘못된 바인드가 DB 오류로 넘어가지 않게 한다.
+const MAX_RELEVANCE_CURSOR_SCORE = 2_147_483_647;
 
 export function cursorQueryHash(query: CreatorMarketplaceCursorQuery): string {
   const extraFacets =
@@ -146,7 +148,7 @@ export function parseCursor(
       }
       return {
         sort: expectedSort,
-        sortValue: requireCreatorMarketplaceCatalogValue(envelope.sortValue),
+        sortValue: requireCreatorMarketplaceCatalogValue(envelope.sortValue, expectedSort),
         createdAt,
         id: envelope.id,
       };
@@ -157,6 +159,7 @@ export function parseCursor(
         typeof envelope.relevanceScore !== "number"
         || !Number.isSafeInteger(envelope.relevanceScore)
         || envelope.relevanceScore < 0
+        || envelope.relevanceScore > MAX_RELEVANCE_CURSOR_SCORE
       ) {
         throw new Error("cursor_relevance_score");
       }
@@ -226,12 +229,13 @@ function encodeBoundary(
   if (isCreatorMarketplaceCatalogSort(sort)) {
     return Buffer.from(JSON.stringify({
       version: 5, sort, queryHash, createdAt: createdAt.toISOString(), id,
-      sortValue: requireCreatorMarketplaceCatalogValue(sortValue),
+      sortValue: requireCreatorMarketplaceCatalogValue(sortValue, sort),
     }), "utf8").toString("base64url");
   }
   if (
     sort === "relevance"
-    && (typeof relevanceScore !== "number" || !Number.isSafeInteger(relevanceScore) || relevanceScore < 0)
+    && (typeof relevanceScore !== "number" || !Number.isSafeInteger(relevanceScore)
+      || relevanceScore < 0 || relevanceScore > MAX_RELEVANCE_CURSOR_SCORE)
   ) {
     throw new Error("creator_marketplace_relevance_score_missing");
   }

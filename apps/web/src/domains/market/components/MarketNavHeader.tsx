@@ -7,6 +7,7 @@ import {
   PackagePlus,
   Palette,
   ReceiptText,
+  ShoppingCart,
   Search,
   ShieldCheck,
   type LucideIcon,
@@ -14,6 +15,7 @@ import {
 import { useLocation } from "react-router-dom";
 
 import { useMarketCompare } from "../hooks/use-market-compare";
+import { useMarketCart } from "../hooks/use-market-cart";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -104,6 +106,7 @@ export function MarketNavHeader({ className }: MarketNavHeaderProps) {
   const findingAsset = isFindingAsset(canonicalPath);
   const { wishlistCount } = useMarketWishlist();
   const { compareCount } = useMarketCompare();
+  const { cartCount } = useMarketCart();
 
   return (
     <nav
@@ -119,6 +122,18 @@ export function MarketNavHeader({ className }: MarketNavHeaderProps) {
           {bt("툰스튜디오 · 웹툰 소재 작업실", "ToonStudio · Webtoon Material Desk")}
         </Link>
         <div className="flex flex-wrap items-center gap-4 text-xs text-fg-2">
+          <Link
+            href="/market/cart"
+            aria-current={canonicalPath === "/market/cart" ? "page" : undefined}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-1 rounded-[8px] [word-break:keep-all] transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+              canonicalPath === "/market/cart" && "font-medium text-accent",
+            )}
+          >
+            <ShoppingCart className="size-3.5" aria-hidden="true" />
+            {bt("장바구니", "Cart")}
+            {cartCount > 0 ? <span aria-hidden="true" className="rounded-full bg-accent/10 px-1.5 text-accent">{cartCount}</span> : null}
+          </Link>
           <Link
             href="/market/orders"
             aria-current={canonicalPath === "/market/orders" ? "page" : undefined}

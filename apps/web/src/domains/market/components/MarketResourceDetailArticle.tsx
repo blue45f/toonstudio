@@ -1,4 +1,4 @@
-import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
+import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   Box,
   CheckCircle2,
@@ -46,6 +46,7 @@ import { Market3dAssetPreview } from "./Market3dAssetPreview";
 import { MarketAcquisitionModal } from "./MarketAcquisitionModal";
 import { MarketAssetRecipePreview } from "./MarketAssetRecipePreview";
 import { MarketBrushPreview } from "./MarketBrushPreview";
+import { MarketCartButton } from "./MarketCartButton";
 import { MarketCommentsSection } from "./MarketCommentsSection";
 import { MarketCompareToggle } from "./MarketCompareToggle";
 import { MarketDetailLicenseAdvisor } from "./MarketDetailLicenseAdvisor";
@@ -126,6 +127,7 @@ export function MarketResourceDetailArticle({
   staleSavedAt,
   onRetry,
 }: MarketResourceDetailArticleProps) {
+  const bt = useBilingual("MarketResourceDetailArticle");
   const kind = marketKindMeta(record.kind);
   const license = marketLicenseMeta(record.license);
   const palettePreviews = palettePreviewData(record);
@@ -413,6 +415,13 @@ export function MarketResourceDetailArticle({
         <div className="space-y-4 lg:sticky lg:top-[var(--site-header-sticky-offset,5rem)] lg:self-start">
           <div className="flex flex-col gap-2 rounded-xl border border-line bg-card p-4">
             <CreatorMarketplaceCloudLibraryAction record={record} />
+            <MarketCartButton resourceId={currentRecord.id} resourceName={currentRecord.name} />
+            <Link
+              href="/support#support-chat"
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 w-full whitespace-normal [word-break:keep-all]" })}
+            >
+              {bt("비공개 고객지원", "Private customer support")}
+            </Link>
             <MarketDeviceInstallStatus
               record={currentRecord}
               snapshot={deviceInstall}

@@ -150,8 +150,8 @@ export function compareListCandidates(
   sort: CreatorMarketplaceResourceSort,
 ): number {
   if (isCreatorMarketplaceCatalogSort(sort)) {
-    const difference = requireCreatorMarketplaceCatalogValue(a.sortValue)
-      - requireCreatorMarketplaceCatalogValue(b.sortValue);
+    const difference = requireCreatorMarketplaceCatalogValue(a.sortValue, sort)
+      - requireCreatorMarketplaceCatalogValue(b.sortValue, sort);
     if (difference !== 0) return sort === "priceAsc" ? difference : -difference;
   }
   if (isCreatorMarketplaceNameSort(sort)) {
@@ -172,8 +172,9 @@ export function isAfterListCursor(
   cursor: CreatorMarketplaceResourceCursor | null,
 ): boolean {
   if (!cursor) return true;
-  if (cursor.sort === "priceAsc" || cursor.sort === "priceDesc" || cursor.sort === "reviewCount") {
-    const difference = requireCreatorMarketplaceCatalogValue(candidate.sortValue) - cursor.sortValue;
+  if (cursor.sort === "priceAsc" || cursor.sort === "priceDesc"
+    || cursor.sort === "reviewCount" || cursor.sort === "helpfulCount") {
+    const difference = requireCreatorMarketplaceCatalogValue(candidate.sortValue, cursor.sort) - cursor.sortValue;
     if (difference !== 0) return cursor.sort === "priceAsc" ? difference > 0 : difference < 0;
   }
   if (cursor.sort === "nameAsc" || cursor.sort === "nameDesc") {

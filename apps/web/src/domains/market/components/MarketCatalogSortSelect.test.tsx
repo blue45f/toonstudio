@@ -12,6 +12,7 @@ describe("마켓 서버 정렬 선택", () => {
     ["priceAsc", "낮은 가격순"],
     ["priceDesc", "높은 가격순"],
     ["reviewCount", "공개 리뷰 많은순"],
+    ["helpfulCount", "리뷰 도움 반응순"],
   ] as const)("검색어 없이도 %s 선택을 공통 계약 값으로 전달한다", (sort, label) => {
     const onChange = vi.fn();
     render(<MarketCatalogSortSelect sort="newest" hasSearch={false} onChange={onChange} />);

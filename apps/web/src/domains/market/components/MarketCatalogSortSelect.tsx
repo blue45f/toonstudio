@@ -31,6 +31,7 @@ export function MarketCatalogSortSelect({
       <option value="priceAsc">{t("낮은 가격순", "Price: low to high")}</option>
       <option value="priceDesc">{t("높은 가격순", "Price: high to low")}</option>
       <option value="reviewCount">{t("공개 리뷰 많은순", "Most public reviews")}</option>
+      <option value="helpfulCount">{t("리뷰 도움 반응순", "Most helpful review reactions")}</option>
     </select>
   );
 }

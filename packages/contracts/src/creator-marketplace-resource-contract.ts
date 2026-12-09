@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { CreatorMarketplaceCatalogSummarySchema } from "./creator-marketplace-resource-sorting";
 
 import {
   inspectKindDefinition,
   inspectPortablePayload,
   isPlainRecord,
 } from "./creator-marketplace-payload-policy";
+import { CreatorMarketplaceCatalogSummarySchema } from "./creator-marketplace-resource-sorting";
 import {
   CREATOR_MARKETPLACE_SEMVER_MAX_CHARACTERS,
   isCreatorMarketplaceSemver,
