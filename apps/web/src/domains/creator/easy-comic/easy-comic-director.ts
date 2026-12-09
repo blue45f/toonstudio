@@ -564,11 +564,9 @@ export function updateComicCharacter(
 
 export function switchProjectFormat(project: EasyComicProject, formatId: EasyComicFormatId): EasyComicProject {
   const format = getEasyComicFormat(formatId);
-  let panels = [...project.panels];
-  if (panels.length > format.maxPanels) {
-    panels = panels.slice(0, format.maxPanels);
-  }
-  const nextProject: EasyComicProject = { ...project, formatId, panels };
+  // 규격 전환이 기존 컷을 조용히 잘라 버리지 않게 한다. UI에서 사본 정리를 안내한다.
+  if (project.panels.length > format.maxPanels) return project;
+  const nextProject: EasyComicProject = { ...project, formatId, panels: [...project.panels] };
   return { ...nextProject, promptBundle: buildEasyComicPromptBundle(nextProject) };
 }
 

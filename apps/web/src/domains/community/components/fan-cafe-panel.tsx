@@ -31,7 +31,9 @@ import { FanPostCardSkeleton } from "./fan-cafe-post-card-skeleton";
 import { useCommunityItems, useCommunityRefreshRevision, useCommunityVisibilityKey } from "../use-community-visibility";
 import { FAN_CAFE_SEARCH_LIMIT, useFanCafeSearch, type FanCafeRouteSearch } from "./use-fan-cafe-search";
 
-import { useCommunityActorKey } from "./community-draft-scope";
+import { getCommunityActorKey, useCommunityActorKey } from "./community-draft-scope";
+import { FanCafeIncomingDraft } from "./FanCafeIncomingDraft";
+import { canApplyIncomingFanCafeDraft, type IncomingFanCafeDraft } from "./fan-cafe-incoming-draft-model";
 import { useFanCafeComposerDraft } from "./use-fan-cafe-composer-draft";
 import { useFanCafePostSubmission } from "./use-fan-cafe-post-submission";
 
@@ -86,6 +88,8 @@ type FanCafePanelProps = {
   routeSearch?: FanCafeRouteSearch;
   onTopLevelReplyDelta?: (post: FanCafePost, delta: number) => void;
   onTopLevelPostCreated?: (post: FanCafePost) => void;
+  incomingDraft?: IncomingFanCafeDraft | null;
+  onIncomingPostCreated?: (post: FanCafePost) => void;
 };
 
 export function FanCafePanel(props: FanCafePanelProps) {
@@ -106,6 +110,8 @@ function FanCafePanelContent({
   routeSearch,
   onTopLevelReplyDelta,
   onTopLevelPostCreated,
+  incomingDraft = null,
+  onIncomingPostCreated,
 }: FanCafePanelProps) {
   useBilingualI18nRevision();
   const actorKey = useCommunityActorKey();
@@ -371,7 +377,10 @@ function FanCafePanelContent({
     matchesFilter: (created) => (filterKind === "all" || filterKind === created.kind)
       && (!selectedTag || created.tags.some((tag) => tag.toLowerCase() === selectedTag))
       && (!queryText || `${created.title} ${created.text}`.toLowerCase().includes(queryText)),
-    clearSubmittedDraft, onCreated: onTopLevelPostCreated, onSaved: () => setRefreshTick((current) => current + 1),
+    clearSubmittedDraft, onCreated: (created, submitted) => {
+      onTopLevelPostCreated?.(created);
+      if (incomingDraft && submitted.incomingDraftId === incomingDraft.id) onIncomingPostCreated?.(created);
+    }, onSaved: () => setRefreshTick((current) => current + 1),
   });
 
   function refreshNow() {
@@ -383,6 +392,11 @@ function FanCafePanelContent({
 
   const headingTitle = scope === "cafe" || scope === "pencafe" || scope === "all" ? targetLabel : `${targetLabel} ${bi("대화방", "Board")}`;
   const composer = canComposePost ? (
+    <div className="space-y-3">
+      {incomingDraft && userId && !composeLock && <FanCafeIncomingDraft key={incomingDraft.id}
+        incoming={incomingDraft} applied={draft.incomingDraftId === incomingDraft.id}
+        blocked={isSubmittingPost || !canApplyIncomingFanCafeDraft(draft)}
+        onApply={(incoming) => { if (getCommunityActorKey() === actorKey && !isSubmittingPost) draft.applyIncomingDraft(incoming); }} />}
     <FanCafeComposerColumn
       userId={userId}
       composeLock={composeLock}
@@ -408,6 +422,7 @@ function FanCafePanelContent({
       onDiscardDraft={discardPendingDraft}
       error={error}
     />
+    </div>
   ) : !hideSpaceGuide ? (
     <div>
       <FanCafeSpaceGuide />

@@ -1,4 +1,5 @@
 import { useEffect, useState, type SetStateAction } from "react";
+import { canApplyIncomingFanCafeDraft, isValidIncomingFanCafeDraft, type IncomingFanCafeDraft } from "./fan-cafe-incoming-draft-model";
 
 import { fanCafeDraftStorageKey, isComposerDraftKind, type FanCafeComposerDraft } from "./fan-cafe-composer-draft";
 import { FAN_CAFE_POST_TAGS_MAX_LENGTH, FAN_CAFE_POST_TEXT_MAX_LENGTH, FAN_CAFE_POST_TITLE_MAX_LENGTH } from "./fan-cafe-constants";
@@ -6,6 +7,7 @@ import { FAN_CAFE_POST_TAGS_MAX_LENGTH, FAN_CAFE_POST_TEXT_MAX_LENGTH, FAN_CAFE_
 import type { FanCafePostKind, FanCafeScopeFilter } from "@/shared/lib/types";
 
 export interface FanCafeSubmissionDraft {
+  readonly incomingDraftId?: string | null;
   readonly title: string;
   readonly text: string;
   readonly tags: string;
@@ -16,6 +18,7 @@ interface ComposerState extends FanCafeSubmissionDraft {
   readonly previewing: boolean;
   readonly pendingDraft: FanCafeComposerDraft | null;
   readonly storageReady: boolean;
+  readonly incomingDraftId: string | null;
 }
 
 function readDraft(key: string | null): FanCafeComposerDraft | null {
@@ -34,7 +37,7 @@ export function useFanCafeComposerDraft(userId: string | null, scope: FanCafeSco
   initialKind: FanCafePostKind) {
   const storageKey = userId && scope !== "all" && targetId ? fanCafeDraftStorageKey(userId, scope, targetId) : null;
   const [state, setState] = useState<ComposerState>(() => ({
-    title: "", text: "", tags: "", images: [], composeKind: initialKind, previewing: false, pendingDraft: null, storageReady: false,
+    title: "", text: "", tags: "", images: [], composeKind: initialKind, previewing: false, pendingDraft: null, storageReady: false, incomingDraftId: null,
   }));
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const { title, text, tags, composeKind, pendingDraft, storageReady } = state;
@@ -76,15 +79,26 @@ export function useFanCafeComposerDraft(userId: string | null, scope: FanCafeSco
     setState((current) => {
       const value = typeof action === "function" ? action(current[field]) : action;
       const startsNewDraft = (field === "title" || field === "text" || field === "tags") && Boolean(value);
-      return { ...current, [field]: value, pendingDraft: startsNewDraft ? null : current.pendingDraft };
+      const next = { ...current, [field]: value, pendingDraft: startsNewDraft ? null : current.pendingDraft };
+      return next.title.length === 0 && next.text.length === 0 && next.tags.length === 0 && next.images.length === 0
+        ? { ...next, incomingDraftId: null } : next;
     });
+  }
+
+  function applyIncomingDraft(incoming: IncomingFanCafeDraft): void {
+    if (!isValidIncomingFanCafeDraft(incoming)) return;
+    // 상태 업데이트를 기다리는 동안 입력된 글도 최신 상태에서 다시 확인해 보존한다.
+    setState((current) => canApplyIncomingFanCafeDraft(current) ? {
+      ...current, title: incoming.title, text: incoming.text, tags: "", images: [...incoming.images],
+      composeKind: incoming.composeKind, previewing: true, incomingDraftId: incoming.id,
+    } : current);
   }
 
   function clearSubmittedDraft(submitted: FanCafeSubmissionDraft): void {
     setState((current) => current.title === submitted.title && current.text === submitted.text && current.tags === submitted.tags
       && current.composeKind === submitted.composeKind && current.images.length === submitted.images.length
       && current.images.every((image, index) => image === submitted.images[index])
-      ? { ...current, title: "", text: "", tags: "", images: [], pendingDraft: null, previewing: false } : current);
+      ? { ...current, title: "", text: "", tags: "", images: [], pendingDraft: null, previewing: false, incomingDraftId: null } : current);
   }
 
   function applyPendingDraft(): void {
@@ -103,7 +117,7 @@ export function useFanCafeComposerDraft(userId: string | null, scope: FanCafeSco
     setDraftSavedAt(null);
   }
 
-  return { ...state, draftSavedAt, clearSubmittedDraft, applyPendingDraft, discardPendingDraft,
+  return { ...state, draftSavedAt, clearSubmittedDraft, applyPendingDraft, discardPendingDraft, applyIncomingDraft,
     setTitle: (action: SetStateAction<string>) => setField("title", action),
     setText: (action: SetStateAction<string>) => setField("text", action),
     setTags: (action: SetStateAction<string>) => setField("tags", action),
