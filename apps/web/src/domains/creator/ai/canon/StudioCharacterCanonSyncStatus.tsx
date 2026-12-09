@@ -32,7 +32,7 @@ export function StudioCharacterCanonSyncStatus({ canon }: { readonly canon: Retu
         : bt("기기 저장소에 보관하지 못했어요. 저장 공간을 확보하고 다시 시도해 주세요. 이 화면을 닫으면 편집 내용이 사라질 수 있어요.", "Device storage failed. Free storage and retry. Closing this screen may lose your edits.")}</p> : null}
       {state.conflict ? (
         <div className="space-y-2">
-          <p>{bt("서버에 저장된 캐릭터", "Characters on the server")}: {state.conflict.document.sheets.map((sheet) => sheet.name).slice(0, 5).join(", ") || bt("없음", "None")} ({state.conflict.document.sheets.length})</p>
+          <p className="break-words">{bt("서버에 저장된 캐릭터", "Characters on the server")}: {state.conflict.document.sheets.map((sheet) => sheet.name).slice(0, 5).join(", ") || bt("없음", "None")} ({state.conflict.document.sheets.length})</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={button} onClick={() => canon.resolveSyncConflict("server")}>
               {bt("현재 초안 대신 서버 버전 사용", "Replace this draft with the server version")}
