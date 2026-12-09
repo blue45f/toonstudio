@@ -13,6 +13,7 @@
 | --- | --- | --- |
 | 기존 SW 오류 계약 | 실제 제품 SW, A/B manifest, HTML·404·보존·설치 거부 | 사용자 화면 복구, 운영 청크 보존 |
 | 실제 업데이트 UI fixture | 제품 등록 코드·저장 안전 판정, 나중에/새로고침, A/B controller와 문서 | 전체 Studio 라우트, OPFS 원고 영속성, 실기기 WebView |
+| 원고 전환 fixture | 제품 OPFS autosave 저장·새 세션 재열기, 실제 업데이트 UI·A/B 워커 전환, 미저장·저장 중·저장 실패·reset | 전체 Studio 화면, SQLite 폴백, 운영 데이터, 실기기 WebView |
 | HTTP 운영 전환 | 승인 SHA, SW/manifest/진입 HTML, 모든 Vite JS/CSS의 실제 바이트, 구 청크 보존, 누락 자산 404 | React 화면 렌더링, 사용자 원고의 저장·재열기 |
 | 실제 원고·기기 검수 | 테스트 원고 저장·재열기, 주요 경로 조작, iOS/Android WebView | 별도 실행 증거가 필요함 |
 
@@ -92,6 +93,39 @@ node scripts/verify-studio-service-worker-update-flow.mjs \
 브라우저 fixture에는 저장소에 고정한 Vite/Playwright와 해당 브라우저가 필요하다. WebKit 엔진 실행을 iOS WKWebView 실기기 검사로 기록하지 않는다.
 
 제품 적용 함수는 waiting Worker가 `activated` 상태가 되고 현재 controller가 된 뒤에 새로고침한다. 10초 제한·폐기 실패 시 현재 문서를 유지하며, 전환을 기다리는 사이 생긴 미저장 작업도 reload 직전에 재검사한다. A/B fixture의 등록 클라이언트는 모두 현재 후보 소스를 사용한다. 이미 열려 있는 운영 탭의 옛 등록 코드까지 첫 전환에서 수정됐다고 주장하지 않으며, 그 탭에는 구 청크 보존 및 실제 전환 세션 검증이 계속 필요하다.
+
+## 격리된 WebKit 원고 전환 회귀
+
+`scripts/verify-studio-service-worker-manuscript.mjs`는 기존 15가지 SW 오류 시나리오나 운영 HTTP 보존 검사를 다시 구현하지 않는다. 기존 A/B worker 번들·서버와 업데이트 UI 상태 조회를 재사용하고, 제품 `createStudioAutosaveOpfsSession`·`persistStudioAutosaveWithOpfsPrimary`·autosave 판독기를 연결한다. 실제 저장 완료 영수증과 새 저장 세션의 원고가 일치해야 업데이트 안전 상태를 해제한다.
+
+| 시나리오 | 추가 검증 |
+| --- | --- |
+| `later-draft-reopen` | 나중에를 누르면 A 문서·A controller와 미저장 마지막 획 유지. 이후 저장하고 별도 문서에서 재열기 |
+| `saved-apply-reopen` | 최신 원고의 OPFS 영수증을 받은 뒤 실제 버튼으로 B 활성화·새 문서 진입. 정확히 한 번 reload |
+| `pending-save-apply-reopen` | native writable close를 대기시킨 상태에서 UI·공개 적용 API 모두 차단. close·readback 완료 후 전환·재열기 |
+| `failed-save-blocks-update` | 실제 파일 쓰기 경계에 quota 오류 주입. 실패를 반환하고 최신 초안·이전 영속 원고 보존, 업데이트 차단 |
+| `activation-edit-cancels-reload` | 실제 controllerchange 때 새 획 발생. B controller여도 A 문서를 reload하지 않고 미저장 초안 보존 |
+| `reset-preserves-manuscript` | 실제 SW 등록 해제·앱 캐시 정리 후 원고와 무관한 캐시 보존, 별도 문서에서 원고 재열기 |
+
+두 페이지·여러 획·마지막 획 좌표·굵기·텍스트·한글·이모지가 있는 합성 원고를 사용한다. 전체 직렬화 바이트와 SHA-256, 실제 journal revision·sequence, 새 문서의 초안까지 비교한다. 부팅 시에는 원고를 다시 쓰지 않으며, 저장소에서 사라진 원고를 fixture가 재생성해 통과시키지 못하게 검사한다. 메모리 폴백·지원 불가·실행 실패를 통과나 skip으로 집계하지 않는다.
+
+시나리오마다 새 임시 persistent profile과 HTTP loopback origin을 만든다. WebKit의 비영속 컨텍스트는 OPFS API가 있어도 getDirectory 호출을 거부할 수 있으므로 native 저장을 지원하는 새 임시 프로필을 사용한다. 종료할 때 자신이 만든 프로필만 제거한다. 운영 URL·기존 브라우저 profile을 받는 옵션은 없고 외부 origin 요청을 차단한다. SW reset과 quota 오류는 이 격리된 테스트 저장소에서만 실행된다.
+
+저장소 루트에서 실행한다. Vite·Playwright 및 실제 브라우저와 시스템 라이브러리를 준비해야 한다.
+
+```bash
+node --test scripts/verify-studio-service-worker-manuscript.test.mjs
+
+node scripts/verify-studio-service-worker-manuscript.mjs \
+  --browser webkit --report artifacts/sw-manuscript-webkit.json
+
+node scripts/verify-studio-service-worker-manuscript.mjs \
+  --browser chromium --report artifacts/sw-manuscript-chromium.json
+```
+
+`--list`와 `--scenario <이름>`으로 선택할 수 있다. 보고서에 선택 범위와 전체 실행 여부, browser version, dependency version, 실제 번들에 들어간 제품 소스 해시, native 저장 기록, 전환 전후 상태를 남긴다. 입력이 정상인데 브라우저 준비·번들·native 저장에서 실패해도 실패 JSON과 종료 코드 1을 남긴다.
+
+이 검사는 실제 제품 저장 모듈과 SW/UI를 작은 fixture에 결합한 결과다. 전체 Studio의 React 상태·그리기 엔진·실제 저장 안전 source 연결, 다른 탭의 dirty 원고, SQLite 폴백, 저장소 schema 이관, 이미 열린 운영 A 탭의 옛 클라이언트 코드, iOS WKWebView·Chromium WebView 검사를 대신하지 않는다. A/B 클라이언트는 모두 현재 후보 소스다. 보고서의 `productionVerified`, `oldProductionChunksVerified`, `fullStudioVerified`, `sqliteFallbackVerified`, `deviceWebViewVerified`는 false로 남긴다. 이 CLI를 추가하는 패치는 배포 workflow를 실행하거나 변경하지 않는다.
 
 ## 실패 처리와 원고 검수
 
