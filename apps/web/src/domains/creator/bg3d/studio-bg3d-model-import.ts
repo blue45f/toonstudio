@@ -82,6 +82,7 @@ import {
   throwIfAborted,
   type StudioBg3dParsedExportCandidate,
 } from "./studio-bg3d-model-import-shared";
+import { parseStudioBg3dFbxImportRuntime } from "./studio-bg3d-fbx-import-runtime";
 
 export {
   STUDIO_BG3D_IMPORT_DIRECT_MAX_BYTES,
@@ -1390,20 +1391,7 @@ async function parseFbxImport(
 ): Promise<ParsedImport> {
   const bytes = await readBytes(item.primary, signal);
   const tracked = await createTrackedLoadingManager(resolver);
-  throwIfAborted(signal);
-  const { FBXLoader } = await import("three/examples/jsm/loaders/FBXLoader.js");
-  throwIfAborted(signal);
-  let root: THREE.Group | null = null;
-  try {
-    root = new FBXLoader(tracked.manager).parse(bytes, "");
-    throwIfAborted(signal);
-    await tracked.waitForIdle(signal);
-    throwIfAborted(signal);
-    return { root, animations: root.animations };
-  } catch (error) {
-    if (root) disposeStudioBg3dThreeResources(root);
-    throw error;
-  }
+  return parseStudioBg3dFbxImportRuntime(bytes, tracked, signal);
 }
 
 async function parseDaeImport(

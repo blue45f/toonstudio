@@ -173,6 +173,8 @@ function importedState(document: Record<string, unknown>) {
 }
 async function capturePng(page: Page, poser: Locator, info: TestInfo, label: string): Promise<Buffer> {
   await section(poser, "카메라·캡처");
+  // 포즈 JSON이 저장하지 않는 orbit/target 대신 모든 캡처에 같은 공개 화면 맞춤을 명시한다.
+  await activate(poser.getByTitle("카메라 초기 위치로", { exact: true }));
   const action = poser.locator("button").filter({ hasText: /^PNG로 저장$/u });
   await action.scrollIntoViewIfNeeded({ timeout: 10_000 });
   await expect(action).toBeEnabled({ timeout: 30_000 });
