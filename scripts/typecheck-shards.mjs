@@ -458,7 +458,7 @@ function applySemanticResult(state, files, result, onProgress, onCheckpoint) {
       state.maxBytes = split.maxBytes;
       state.report.workers.push({ files, ...result, retry: "bisect" });
       onCheckpoint(state.report);
-      onProgress(`메모리 한도로 ${files.length}개 그룹을 ${split.left.length}/${split.right.length}개로 나누고 남은 큐를 ${split.maxBytes}바이트 비용으로 다시 묶습니다.`);
+      onProgress(`메모리 한도로 ${files.length}개 그룹만 ${split.left.length}/${split.right.length}개로 나눕니다. 나머지 대기 그룹은 ${split.maxBytes}바이트 예산을 유지합니다.`);
       return "continue";
     }
     state.report.failure = { files, ...result };

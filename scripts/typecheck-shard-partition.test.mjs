@@ -43,8 +43,8 @@ test("OOM 뒤 1,000개 선언을 count 상한으로 쪼개지 않고 원래 순�
   const worker = recordingWorker(identity, (paths) => paths.reduce((sum, path) => sum + typecheckFileCost(identity.options, metadata.get(path)), 0) > 20);
   const report = verifyInShards({ maxBytes: 40 }, worker.run);
   assert.equal(report.complete, true);
-  assert.equal(report.workers.filter((entry) => entry.retry === "bisect").length, 1);
-  assert.deepEqual(worker.attempts.map((group) => group.length), [4, 2, 2, 2, 1_002]);
+  assert.equal(report.workers.filter((entry) => entry.retry === "bisect").length, 2);
+  assert.deepEqual(worker.attempts.map((group) => group.length), [4, 2, 2, 1_004, 2, 1_002]);
   assert.equal(report.phases.semantic.checkedFiles, 1_008);
   const checked = report.workers.filter((entry) => !entry.retry).map((entry) => entry.files);
   assert.deepEqual(checked.flat(), files.map((entry) => entry.path));
@@ -57,21 +57,46 @@ test("skipLibCheck false에서는 선언 비용을 제외하지 않고 실제 OO
   const worker = recordingWorker(identity, (paths) => paths.length > 2);
   const report = verifyInShards({ maxBytes: 40 }, worker.run);
   assert.equal(report.complete, true);
-  assert.deepEqual(worker.attempts.map((group) => group.length), [4, 2, 2, 2, 2, 2, 2]);
+  assert.deepEqual(worker.attempts.map((group) => group.length), [4, 2, 2, 4, 2, 2, 4, 2, 2]);
+  assert.equal(report.workers.filter((entry) => entry.retry === "bisect").length, 3);
   assert.equal(report.phases.semantic.checkedFiles, 12);
+  assertCompleteCoverage(files.map((entry) => entry.path), report.workers.filter((entry) => !entry.retry).map((entry) => entry.files));
 });
 
-test("서로 다른 파일 크기는 누적 비용으로 나누며 큐의 바이트 상한은 증가하지 않는다", () => {
+test("서로 다른 파일 크기는 누적 비용으로 나누며 나머지 큐와 바이트 예산은 보존한다", () => {
   const files = [file("large.ts", 80), file("a.ts", 5), file("b.ts", 5), file("c.ts", 5), file("d.ts", 5), file("later.ts", 10)];
   const identity = { options: {}, files };
-  const split = repartitionFailedTypecheckShard(identity, files.slice(0, 5).map((entry) => entry.path), [["later.ts"]], 100);
+  const pending = [["later.ts"]];
+  const split = repartitionFailedTypecheckShard(identity, files.slice(0, 5).map((entry) => entry.path), pending, 100);
   assert.deepEqual(split.left, ["large.ts"]);
   assert.deepEqual(split.right, ["a.ts", "b.ts", "c.ts", "d.ts"]);
-  assert.equal(split.maxBytes, 50);
+  assert.equal(split.maxBytes, 100);
+  assert.equal(split.pending[2], pending[0]);
+  assert.deepEqual(pending, [["later.ts"]]);
   const tighter = repartitionFailedTypecheckShard(identity, split.right, [["later.ts"]], 8);
   assert.equal(tighter.maxBytes, 8);
   assertCompleteCoverage(files.map((entry) => entry.path), split.pending);
   assert.throws(() => repartitionFailedTypecheckShard(identity, ["a.ts", "missing.ts"], [], 8), /전체 프로그램/u);
+  assert.throws(() => repartitionFailedTypecheckShard(identity, ["a.ts", "b.ts"], [["missing.ts"]], 8), /전체 프로그램/u);
+});
+
+test("중첩 실패도 형제 그룹과 뒤의 정상 8MiB 그룹을 원래 크기로 검사한다", async () => {
+  const MiB = 1024 ** 2;
+  const files = [..."abcdefghijklmnop"].map((path) => file(path, MiB));
+  const identity = { version: "fixture", options: {}, files };
+  for (const asynchronous of [false, true]) {
+    const worker = recordingWorker(identity, (paths) => paths.includes("a") && paths.length > 1);
+    const report = asynchronous
+      ? await verifyInShardsAsync({ maxBytes: 8 * MiB }, async (job) => worker.run(job))
+      : verifyInShards({ maxBytes: 8 * MiB }, worker.run);
+    assert.equal(report.complete, true);
+    assert.deepEqual(worker.attempts, [
+      [..."abcdefgh"], [..."abcd"], [..."ab"], ["a"], ["b"], [..."cd"], [..."efgh"], [..."ijklmnop"],
+    ]);
+    assert.equal(report.workers.filter((entry) => entry.retry === "bisect").length, 3);
+    assert.equal(report.phases.semantic.checkedFiles, files.length);
+    assertCompleteCoverage(files.map((entry) => entry.path), report.workers.filter((entry) => !entry.retry).map((entry) => entry.files));
+  }
 });
 
 test("비용 0인 그룹도 반복 OOM이면 한 파일까지 줄이며 단일 실패는 완료로 숨기지 않는다", async () => {
@@ -95,17 +120,41 @@ test("비용 0인 그룹도 반복 OOM이면 한 파일까지 줄이며 단일 �
   assert.equal(report.failure.memoryFailure, true);
 });
 
-test("비동기 병렬 OOM 재분할도 이미 실행 중인 파일과 중복하거나 coverage를 빠뜨리지 않는다", async () => {
-  const files = [..."abcdefghijklmnop"].map((path) => file(path));
+test("병렬 중첩 실패도 실행 중·완료한 파일을 재등록하지 않고 대기 그룹 크기와 전체 coverage를 보존한다", async () => {
+  const files = Array.from({ length: 32 }, (_, index) => file(`source-${String(index).padStart(2, "0")}.ts`));
   files.push(...Array.from({ length: 50 }, (_, index) => file(`type-${index}.d.ts`, 1, true)));
   const identity = { version: "fixture", options: { skipLibCheck: true }, files };
   const byPath = new Map(files.map((entry) => [entry.path, entry]));
   const worker = recordingWorker(identity, (paths) => paths.filter((path) => !byPath.get(path).declaration).length > 2);
-  const report = await verifyInShardsAsync({ maxBytes: 40, workerConcurrency: 2 }, async (job) => {
+  const active = new Set();
+  const completed = new Set();
+  let inFlight = 0;
+  let peakInFlight = 0;
+  const report = await verifyInShardsAsync({ maxBytes: 80, workerConcurrency: 2 }, async (job) => {
+    if (job.phase !== "semantic") return worker.run(job);
+    for (const path of job.files) {
+      assert.equal(active.has(path), false, `이미 실행 중인 파일: ${path}`);
+      assert.equal(completed.has(path), false, `이미 완료한 파일: ${path}`);
+      active.add(path);
+    }
+    peakInFlight = Math.max(peakInFlight, ++inFlight);
     await Promise.resolve();
-    return worker.run(job);
+    const result = worker.run(job);
+    for (const path of job.files) {
+      active.delete(path);
+      if (!result.failed) completed.add(path);
+    }
+    inFlight -= 1;
+    return result;
   });
   assert.equal(report.complete, true);
+  assert.equal(peakInFlight, 2);
+  assert.equal(active.size, 0);
+  assert.equal(completed.size, files.length);
+  assert.equal(report.workers.filter((entry) => entry.retry === "bisect").length, 12);
+  for (const original of partitionFiles(identity, 80)) {
+    assert.equal(worker.attempts.filter((group) => JSON.stringify(group) === JSON.stringify(original)).length, 1);
+  }
   assert.equal(report.phases.semantic.checkedFiles, files.length);
   assertCompleteCoverage(files.map((entry) => entry.path), report.workers.filter((entry) => !entry.retry).map((entry) => entry.files));
 });
@@ -123,15 +172,15 @@ test("실제 TypeScript 진단·global 문맥·fingerprint가 OOM 재분할 전�
     try {
       const mono = loadFullProgram(project, root);
       const expected = mergeDiagnostics([ts.getPreEmitDiagnostics(mono.program).map(serializeDiagnostic)]);
-      let failed = false;
+      const failures = [];
       const report = await verifyInShardsAsync({ maxBytes: 100_000_000, fastPhases: true }, async (job) => {
-        if (job.phase === "semantic" && !failed && job.files.length > 1) {
-          failed = true;
+        if (job.phase === "semantic" && job.files.includes(join(root, "entry.ts")) && job.files.length > 1) {
+          failures.push(job.files);
           return { failed: true, memoryFailure: true, exit: 134 };
         }
         return session.runJob({ project, cwd: root, ...job });
       });
-      assert.equal(failed, true);
+      assert.ok(failures.length >= 2);
       assert.equal(report.complete, true);
       assert.deepEqual(report.diagnostics, expected);
       assert.equal(report.fingerprint, mono.fingerprint);

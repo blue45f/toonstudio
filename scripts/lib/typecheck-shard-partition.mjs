@@ -24,8 +24,8 @@ export function partitionFiles(identity, maxBytes) {
 }
 
 /**
- * 실패한 작업은 유효 소스 비용을 기준으로 두 부분으로 줄인다. 남은 큐에도 같은 바이트
- * 예산을 적용해 비용 0인 .d.ts 수만큼 전체 AST를 반복 로드하는 count 기반 분할을 피한다.
+ * 실패한 작업만 유효 소스 비용으로 양분하고 나머지 대기 그룹과 원래 바이트 예산은 유지한다.
+ * 한 그룹의 메모리 실패 때문에 다른 그룹까지 줄여 전체 AST를 반복 로드하지 않는다.
  * 실제 OOM이 비용 0인 그룹에서 발생한 경우에도 파일 수를 줄여 결국 한 파일까지 확인한다.
  */
 export function repartitionFailedTypecheckShard(identity, failedFiles, pending, maxBytes) {
@@ -57,11 +57,7 @@ export function repartitionFailedTypecheckShard(identity, failedFiles, pending, 
   }
   const left = failedFiles.slice(0, splitAt);
   const right = failedFiles.slice(splitAt);
-  const nextMaxBytes = totalCost > 0 ? Math.max(1, Math.min(maxBytes, Math.floor(totalCost / 2))) : maxBytes;
-  const queuedFiles = pending.flat().map(fileFor);
-  // 비용 0 실패는 이미 분할한 형제를 다시 합치지 않는다. 반복 실패 시에도 크기가 감소한다.
-  const queued = totalCost > 0
-    ? partitionFiles({ ...identity, files: queuedFiles }, nextMaxBytes)
-    : pending;
-  return { left, right, maxBytes: nextMaxBytes, pending: [left, right, ...queued] };
+  for (const group of pending) for (const path of group) fileFor(path);
+  // 중첩 실패에서도 이미 나눈 형제나 실행 전 그룹을 다시 합치거나 쪼개지 않는다.
+  return { left, right, maxBytes, pending: [left, right, ...pending] };
 }
