@@ -8,36 +8,13 @@ import {
   buildCharacterCanonSheet, canonPanelUsageForCharacter, characterCanonSheetById,
   emptyCharacterCanonDocument, recordCanonPanelUsage, removeCharacterCanonSheet,
   touchCharacterCanonSheet, upsertCharacterCanonSheet, validateCanonSheetDraft,
-  type CanonPanelUsage, type CanonSheetDraft, type CanonStorage, type CharacterCanonDocument,
+  type CanonPanelUsage, type CanonSheetDraft, type CharacterCanonDocument,
 } from "./studio-character-canon";
 import { browserCharacterCanonLocalStore } from "./studio-character-canon-local-store";
 import { createCharacterCanonTransport } from "./studio-character-canon-sync-client";
 import {
   CharacterCanonSyncSession, initialCharacterCanonSyncState, type CharacterCanonSyncState,
 } from "./studio-character-canon-sync";
-
-export function loadCanonPanelThumbnail(
-  storage: Pick<CanonStorage, "getItem">,
-  sessionId: string,
-  panelIndex: number,
-): string | null {
-  if (!sessionId) return null;
-  try {
-    const raw = storage.getItem(
-      `toonspectrum:studio-ai-comic-director:${sessionId}`,
-    );
-    if (!raw) return null;
-    const document = JSON.parse(raw) as {
-      readonly scenes?: readonly { readonly imageDataUrl?: unknown }[];
-    };
-    const scene = document.scenes?.[panelIndex];
-    return typeof scene?.imageDataUrl === "string" && scene.imageDataUrl
-      ? scene.imageDataUrl
-      : null;
-  } catch {
-    return null;
-  }
-}
 
 export function useStudioCharacterCanon() {
   const bt = useBilingual("canon.sync");
