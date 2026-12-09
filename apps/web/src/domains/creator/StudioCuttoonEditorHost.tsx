@@ -19884,7 +19884,7 @@ function clearSelectionForEdit() {
     effectiveScale: effScale,
     pageGrade,
     title,
-    exportRevision: loadedWork?.revision ?? sharedDocument?.revision ?? studioRevisionProjectGenerationRef.current,
+    sourceWorkId: workId, exportRevision: loadedWork?.revision ?? sharedDocument?.revision ?? studioRevisionProjectGenerationRef.current,
     ensureSharedDocumentAvailableForExport,
     ensureWatermarkLoaded,
     captureReadyStageForPage,
@@ -19898,7 +19898,7 @@ function clearSelectionForEdit() {
   });
   const {
     handleDownload,
-    exportCurrentPageToRasterInterchange,
+    exportCurrentPageToRasterInterchange, exportCurrentPageImageAssets,
     handleDownloadAll,
     handleCapturePagesForPreset,
     handleCapturePagesForIndices,
@@ -20942,7 +20942,7 @@ function clearSelectionForEdit() {
     toggleHistoryPanel: () => setHistoryPanelOpen((open) => !open),
     undo,
     exportCurrentPageToPsd,
-    exportCurrentPageToRasterInterchange,
+    exportCurrentPageToRasterInterchange, exportCurrentPageImageAssets,
     exportCurrentPageToInkMl,
     exportCurrentPageToWillV1,
     exportCurrentPageToSvg,

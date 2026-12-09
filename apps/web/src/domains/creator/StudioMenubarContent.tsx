@@ -888,6 +888,7 @@ function StudioMenubarOverflowMenu({
  * `useStudioStableHandlers` 계약상 핸들러 백은 평면(함수만)이어야 해서 여기에 펼쳐 둔다.
  */
 export interface StudioMenubarContentHandlers extends StudioProjectReviewActionHandlers {
+  exportCurrentPageImageAssets?: import("./export/studio-image-layer-export-contract").StudioImageAssetExportHandlers["exportCurrentPageImageAssets"];
   applyStudioWorkspaceLayout: (
     layout: StudioWorkspaceLayout,
     workspaceId?: StudioWorkspaceId,
@@ -908,9 +909,7 @@ export interface StudioMenubarContentHandlers extends StudioProjectReviewActionH
   setUiAdvancedToolsExpanded?: (expanded: boolean) => void;
   ensureWatermarkLoaded: () => Promise<WatermarkSettings>;
   exportCurrentPageToPsd: () => Promise<PsdExportResult>;
-  exportCurrentPageToRasterInterchange: (
-    format: StudioRasterInterchangeFormat
-  ) => Promise<StudioRasterEncoded>;
+  exportCurrentPageToRasterInterchange: (format: StudioRasterInterchangeFormat) => Promise<StudioRasterEncoded>;
   exportCurrentPageToInkMl: () => Promise<StudioInkMlExportResult>;
   exportCurrentPageToWillV1: () => Promise<StudioWillV1PageExportResult>;
   exportCurrentPageToSvg: () => Promise<SvgExportResult>;

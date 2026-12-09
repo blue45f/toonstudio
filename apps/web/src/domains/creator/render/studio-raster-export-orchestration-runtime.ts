@@ -1,3 +1,5 @@
+import { runStudioImageLayerExport } from "../export/studio-image-layer-export-runtime";
+import type { StudioImageLayerExportOptions, StudioImageLayerExportResult } from "../export/studio-image-layer-export-contract";
 import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
 import { BrushStudioV6LegacyPigmentMigrationRequiredError, hasVisibleLegacyMixboxStrokes } from "../brush-lab/brush-studio-v6-legacy-pigment";
 import { CANVAS_W } from "../studio-assets";
@@ -89,6 +91,7 @@ export interface StudioRasterExportOrchestrationInput {
   readonly effectiveScale: number;
   readonly pageGrade: PageGrade;
   readonly title: string;
+  readonly sourceWorkId?: string | null;
   readonly exportRevision?: number | null;
   readonly ensureSharedDocumentAvailableForExport: () => boolean;
   readonly ensureWatermarkLoaded: () => Promise<WatermarkSettings>;
@@ -107,6 +110,7 @@ export interface StudioRasterExportOrchestrationInput {
 }
 
 export interface StudioRasterExportOrchestration {
+  readonly exportCurrentPageImageAssets: (options: StudioImageLayerExportOptions) => Promise<StudioImageLayerExportResult>;
   readonly handleExportPresetSlices: (
     indices: readonly number[] | null,
     options: Omit<PresetSliceExportOptions, "pages">,
@@ -145,6 +149,7 @@ export function createStudioRasterExportOrchestration({
   exportScale,
   effectiveScale,
   title,
+  sourceWorkId,
   exportRevision,
   ensureSharedDocumentAvailableForExport,
   ensureWatermarkLoaded,
@@ -725,6 +730,11 @@ export function createStudioRasterExportOrchestration({
   }
 
   return {
+    exportCurrentPageImageAssets: (options) => runStudioImageLayerExport({
+      title, sourceWorkId, selectedId, masterEditMode, ensureSharedDocumentAvailableForExport,
+      preparePage: () => capturePage(activePage), preserveStudioViewBeforeCapture,
+      setSelectedId, setMasterEditMode, setIsExporting,
+    }, options),
     handleExportPresetSlices,
     handleDownload,
     exportCurrentPageToRasterInterchange,

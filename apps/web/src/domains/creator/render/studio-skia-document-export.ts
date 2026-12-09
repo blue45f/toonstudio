@@ -32,6 +32,8 @@ export type StudioSkiaDocumentExportResult =
 export interface StudioSkiaDocumentExportInput {
   readonly page: PageState;
   readonly masterElements?: readonly El[];
+  /** 단독 레이어 출력은 실제 프레임 기하를 그리지 않고 클립 문맥으로 제공한다. */
+  readonly frameClipElements?: readonly El[];
   readonly exportScale: number;
   readonly transparent: boolean;
   readonly frameTheme?: "classic" | "soft" | "vivid";
@@ -191,6 +193,7 @@ export async function captureStudioSkiaDocumentForExport(
       elements,
       input.frameTheme ?? "classic",
       projection.sources,
+      input.frameClipElements,
     );
     if (!plan.supported) {
       return { status: "unsupported", reason: plan.reason ?? "unsupported-document" };

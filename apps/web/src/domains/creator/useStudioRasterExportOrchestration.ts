@@ -81,6 +81,8 @@ export function createStudioRasterExportIntentController(
   };
 
   return {
+    exportCurrentPageImageAssets: (options) =>
+      runExclusive(async () => (await load()).exportCurrentPageImageAssets(options)),
     handleExportPresetSlices: (indices, options) =>
       runExclusive(async () => (await load()).handleExportPresetSlices(indices, options)),
     handleDownload: async () => {
