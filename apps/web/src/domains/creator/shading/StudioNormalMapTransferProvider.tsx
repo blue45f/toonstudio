@@ -3,13 +3,13 @@ import { useContext, useEffect, useId, useRef, useState } from "react";
 import { StudioDocumentRuntimeContext } from "../studio-router/studio-document-runtime-context";
 import { StudioNormalMapTransferContext } from "./studio-normal-map-transfer-context";
 
-import type { ImageEl } from "../studio-element-model";
+import type { El } from "../studio-element-model";
 import type { StudioNormalMapTransfer, StudioNormalMapTransferImage } from "./studio-normal-map-transfer-context";
 import type { StudioShadingLayerContext } from "./studio-shading-lineart-reference";
 import type { ReactNode } from "react";
 
 interface Props {
-  readonly selected: ImageEl;
+  readonly selected: Extract<El, { type: "image" }>;
   readonly shadingLayers?: StudioShadingLayerContext;
   readonly disabledReason?: string | null;
   readonly children: ReactNode;

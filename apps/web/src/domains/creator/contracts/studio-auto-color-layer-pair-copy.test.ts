@@ -45,7 +45,11 @@ describe("자동채색 관계를 보존하거나 분리하는 실제 복제 경�
     const commit = vi.fn((_next: El[]) => true), setError = vi.fn();
     runStudioInsertClip({
       clip: { id: "clip", name: "채색 클립", createdAt: 1, els: selected }, setError,
-      spawnCenter: () => [360, 450], shiftEl: (element, dx, dy) => ({ ...element, x: element.x + dx, y: element.y + dy }),
+      spawnCenter: () => [360, 450],
+      shiftEl: (element, dx, dy) => {
+        if (element.type !== "image") throw new Error("이미지 fixture 필요");
+        return { ...element, x: element.x + dx, y: element.y + dy };
+      },
       masterEditMode: false, groups: [], elements: [], commit, setMenu: vi.fn(), setTool: vi.fn(),
     });
     expect(setError).not.toHaveBeenCalled(); expect(commit).toHaveBeenCalledOnce();

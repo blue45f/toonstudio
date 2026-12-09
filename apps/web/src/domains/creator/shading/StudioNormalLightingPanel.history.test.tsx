@@ -6,12 +6,14 @@ import { StudioDocumentRuntimeContext } from "../studio-router/studio-document-r
 import { StudioNormalLightingPanel } from "./StudioNormalLightingPanel";
 import { DEFAULT_NORMAL_LIGHTING } from "./studio-normal-lighting";
 
-import type { ImageEl } from "../studio-element-model";
+import type { El } from "../studio-element-model";
 import type { StudioImageDataLike } from "../studio-filters";
 import type { NormalLightingResult } from "./studio-normal-lighting";
 import type { StudioShadingCommitOutcome, StudioShadingCommitRequest } from "./studio-shading-layer-commit-plan";
 
 import { useI18n } from "@/shared/lib/i18n";
+
+type ImageLayer = Extract<El, { type: "image" }>;
 
 const runtime = vi.hoisted(() => ({ load: vi.fn(), file: vi.fn(), encode: vi.fn(), render: vi.fn() }));
 vi.mock("./studio-normal-lighting-runtime", () => ({
@@ -20,7 +22,7 @@ vi.mock("./studio-normal-lighting-runtime", () => ({
 }));
 const pixels: StudioImageDataLike = { width: 1, height: 1, data: new Uint8ClampedArray([100, 120, 180, 255]) };
 const output: NormalLightingResult = { shadow: pixels, light: pixels, baked: pixels, canSplit: true };
-const target: ImageEl = { id: "art", type: "image", src: "data:original", x: 0, y: 0, width: 100, height: 100, rotation: 0 };
+const target: ImageLayer = { id: "art", type: "image", src: "data:original", x: 0, y: 0, width: 100, height: 100, rotation: 0 };
 function deferred<T>() {
   let complete: (value: T) => void = () => { throw new Error("uninitialized"); };
   const promise = new Promise<T>((resolve) => { complete = resolve; });
@@ -68,7 +70,7 @@ describe("조명 설정의 적용 전 실행 취소", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "광원 삭제" })[1]);
     expect(screen.getAllByLabelText("광원 종류")).toHaveLength(1);
     fireEvent.click(undo()); expect(screen.getAllByLabelText("광원 종류")).toHaveLength(2);
-    fireEvent.click(screen.getAllByRole("button", { name: "오른쪽", exact: true })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: /^오른쪽$/u })[0]);
     expect(screen.getAllByLabelText("방위 (°)")[0]?.getAttribute("value")).toBe("90");
     fireEvent.click(undo()); expect(screen.getAllByLabelText("방위 (°)")[0]?.getAttribute("value")).toBe("315");
     fireEvent.click(redo()); expect(screen.getAllByLabelText("방위 (°)")[0]?.getAttribute("value")).toBe("90");
@@ -113,9 +115,9 @@ describe("조명 설정의 적용 전 실행 취소", () => {
   it("이전 원본의 늦은 디코드가 새 원본에서 복원하고 편집한 설정을 덮지 않는다", async () => {
     const old = deferred<StudioImageDataLike>();
     runtime.load.mockReturnValueOnce(old.promise);
-    const original: ImageEl = { ...target, id: "original", hidden: true, locked: true,
+    const original: ImageLayer = { ...target, id: "original", hidden: true, locked: true,
       normalLightingAttachment: { ownerId: "art", role: "source" } };
-    const saved = (src: string, amount: number): ImageEl => ({ ...target, src, normalLighting: {
+    const saved = (src: string, amount: number): ImageLayer => ({ ...target, src, normalLighting: {
       kind: "studio-normal-lighting", version: 1, sourceLayerId: "original", normalLayerId: null,
       output: "bake", outputLayerIds: [], settings: { ...DEFAULT_NORMAL_LIGHTING, ambient: amount },
     } });

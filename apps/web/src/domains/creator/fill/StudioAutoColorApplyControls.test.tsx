@@ -26,7 +26,7 @@ describe("자동채색 두 레이어 적용 문구", () => {
     expect(target.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(target);
     expect(onChange).toHaveBeenCalledExactlyOnceWith("line-base-layers");
-    fireEvent.click(screen.getByRole("button", { name: "Apply as transparent line art and base color", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Apply as transparent line art and base color$/u }));
     expect(onApply).toHaveBeenCalledOnce();
     expect(view.container.textContent).not.toMatch(/[가-힣]/u);
     const source = createAutoColorPairFixture()[0]!;

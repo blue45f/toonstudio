@@ -1,9 +1,11 @@
-import type { ImageEl } from "../studio-element-model";
+import type { El } from "../studio-element-model";
 import { buildStudioAutoColorLayerPairCommit } from "./studio-auto-color-layer-pair-commit";
 
 export const AUTO_COLOR_TEST_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO2u5xkAAAAASUVORK5CYII=";
-export function createAutoColorPairFixture(sourcePatch: Partial<ImageEl> = {}): ImageEl[] {
-  const source: ImageEl = {
+type AutoColorPairFixtureImage = Extract<El, { type: "image" }>;
+
+export function createAutoColorPairFixture(sourcePatch: Partial<AutoColorPairFixtureImage> = {}): AutoColorPairFixtureImage[] {
+  const source: AutoColorPairFixtureImage = {
     id: "color-source", type: "image", src: AUTO_COLOR_TEST_PNG, name: "원고", x: 10, y: 20, width: 100, height: 100, rotation: 12,
     ...sourcePatch,
   };
