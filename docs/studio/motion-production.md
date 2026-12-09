@@ -1,6 +1,6 @@
 # 모션 제작: 공개 API 연결과 네이티브 제작 흐름
 
-- 상태: `current` — 작업 브랜치의 구현과 검증 기록. 운영에는 아직 배포하지 않았다.
+- 상태: `current` — 소스 구현과 이 작업에서 확인한 검증 기록. 운영 반영은 별도 검증이 필요하다.
 - 조사·검증 기준일: **2026-12-10**.
 - 목표 상태: `target` — 별도 계약이 필요한 기능군과 전체 그래프 실행은 이 문서의 미구현 범위에 기록한다.
 
@@ -27,6 +27,20 @@
 | 커뮤니티·게시 | [공식 Game 화면](https://game.pixverse.ai/)과 웹에는 탐색·공유·게시 경험이 있다. | 이번 모션 연결에서 커뮤니티 조회·게시를 구현하지 않음 |
 
 예를 들어 CLI의 `pixverse-c1`을 공개 OpenAPI의 `model`에 그대로 전달하지 않는다. 현재 공개 계약은 `c1`이다. 웹의 구독·모델 목록만 보고 API 키의 모델 접근권한이나 비용을 추정하지 않는다. CLI의 로그인이나 결제 기능도 이번 서버 경로에 섞지 않는다.
+
+### 기존 ToonStudio 기능과 재사용 경계
+
+아래는 소스에서 실제 화면·클라이언트·서버 연결을 확인한 범위다. 현재 운영 설정이나 실제 유료 호출 성공까지 검증했다는 뜻은 아니다.
+
+| 영역 | 이미 있는 네이티브 구현 | 이번 연결의 남은 경계 |
+| --- | --- | --- |
+| 이미지 생성·편집 | `StudioCreativeImageWorkspace`와 `creative-image-engine`의 생성·자유 수정·배경·조명·시점·화풍·제거 작업, 참조 이미지, 보관함 | 기존 이미지 선택을 영상 폼의 `image-to-video`와 프롬프트로 준비한다. PixVerse CLI의 모든 이미지 모델·옵션을 연결한 것은 아니다. |
+| 음성·음악·효과음 | `GeneratedVideoAudioLibrary`의 대사 합성, `MotionCustomVoiceLibrary`의 자기 목소리 관리, `StudioMusicPage`·`studio-music-core`의 음악 생성, 기존 효과음 클라이언트 | 공급자별 활성화·사용량·동의·식별자 경계를 유지한다. PixVerse 음성 ID와 기존 공급자의 ID를 서로 바꾸어 쓰지 않는다. |
+| 영상 편집·출력 | `GeneratedClipEditor`의 자막·트림·오디오 혼합, `GeneratedVideoSavedMusicPicker`의 저장 음악 선택, 파일 출력 | 새 모션 결과는 검증된 영상 원본으로 전달한다. 이미지 결과를 이미지 편집기로 직접 되돌리는 연결은 아직 없다. |
+| 그래프·배치 실행 | `StudioScenarioNodeWorkbench`, `ScenarioRuntimeWorkbench`, `scenario-comfy-batch-queue`의 시나리오·콘티 작업과 실제 컷 렌더 실행 | 새 모션 DAG 전체의 단계별 자산 해석·접수·복구·내보내기 실행 어댑터는 별도로 필요하다. |
+| 협업·팀·가상 공간 | `studio-crdt-document`·`StudioCuttoonEditorView`의 공동 편집, `StudioTeamPanel`, 가상 공간 저작·게시와 미니게임 | PixVerse Canvas·팀 동기화 및 생성형 World/Game 세션과 동등한 연결로 분류하지 않는다. |
+
+기존 `dynamic-workflow-orchestrator`의 완료 보고서에는 로컬에서 정한 출력값도 포함된다. 그 상태를 실제 외부 생성·검증·게시가 수행됐다는 증거로 사용하지 않는다. 전체 그래프 실행 완료는 각 단계의 실제 접수와 검증된 산출물 전달로 확인해야 한다.
 
 ## 2. `current`: 활성 작업 계약
 
@@ -72,6 +86,8 @@
 ### 실제 화면·서버 연결
 
 [`StudioGenerativePage`](../../apps/web/src/domains/creator/generative/StudioGenerativePage.tsx)는 계정·작품 범위의 [`MotionProductionWorkspace`](../../apps/web/src/domains/creator/generative/MotionProductionWorkspace.tsx)를 지연 로딩한다. 작업 공간의 바로 제작 탭은 [`MotionProductionPanel`](../../apps/web/src/domains/creator/generative/MotionProductionPanel.tsx), 제작 흐름 탭은 [`MotionWorkflowPanel`](../../apps/web/src/domains/creator/generative/MotionWorkflowPanel.tsx)에 연결한다. 보관한 원본은 기존 [`GeneratedClipEditor`](../../apps/web/src/domains/creator/generative/GeneratedClipEditor.tsx)에 전달한다.
+
+이미지 작업 공간에서 사용자가 **영상 원본으로 사용**을 누르면, 같은 계정·작품의 이미지와 프롬프트를 바로 제작 폼으로 전달한다. 준비 요청 ID를 한 번만 소비하여 사용자가 고친 입력이나 이후 그래프의 준비를 덮지 않는다. 계정·작품 전환 시 이전 이미지와 준비 요청을 비우고, 전환 전에 시작한 이미지 읽기는 새 작품에 반영하지 않는다. 이 동작은 원본 업로드나 유료 생성을 자동 실행하지 않는다.
 
 서버는 [`studio-ai.module.ts`](../../apps/api/src/modules/studio-ai/studio-ai.module.ts)에 등록된 [`MotionProductionController`](../../apps/api/src/modules/studio-ai/motion-production.controller.ts)를 사용한다. 컨트롤러 상대 경로는 `studio-ai/motion`이며 기능·작업 접수·상태·카탈로그·업로드·원본 수집 경로가 연결되어 있다. [`cors.ts`](../../apps/api/src/config/cors.ts)는 이 연결에 필요한 헤더를 다룬다. 새 패널을 만들기만 하고 실제 페이지·모듈에서 빠뜨린 상태는 아니다.
 
@@ -136,10 +152,10 @@
 | --- | --- | --- |
 | API 집중 Vitest | 4개 파일, **83개 테스트 통과** | 계약·BYOK·오류 분류·업로드·원본 수집·취소 전달·자원 제한 등 모의 경계 |
 | API strict TypeScript | 통과 | 변경한 API 코드·테스트. 외부 선언 파일은 기존 검증 방식에 따라 `skipLibCheck` 적용 |
-| 웹 집중 Vitest | 7개 파일, **97개 테스트 통과** | 입력·접수·복구·보관·그래프·패널 연결 검사. 추가 변경 시 통합 기록의 최종 수치로 갱신 |
+| 웹 집중 Vitest | 8개 파일, **109개 테스트 통과** | 최종 단일 worker 통합 실행. 입력·접수·복구·보관·그래프·패널 및 실제 페이지의 이미지 전달·범위 전환 검사 |
 | 웹·서버 계약 통합 | 1개 파일, **28개 테스트 통과** | 18개 정상 작업 입력, 잘못된 입력의 양쪽 거부, 큰 식별자의 정밀도 보존 |
 | 컴포넌트 fixture Vite 빌드 | 통과 | 실제 컴포넌트·정본 CSS와 모의 외부 포트의 번들. 운영 Studio 진입 번들 예산 검사를 대신하지 않음 |
-| 웹 전체 TypeScript | **미완료** | 복구 작업본의 상위 의존성이 부족하여 전체 검사가 종료 코드 2로 끝남. 변경한 16개 파일에서 진단이 없다는 사실을 전체 타입 검사 통과로 대체하지 않음 |
+| 웹 전체 TypeScript | **미완료** | 복구 작업본의 상위 의존성이 부족한 검사에서는 종료 코드 2, 전체 소스 의존성을 보강한 검사에서는 실행기 강제 종료(137)로 끝남. 일부 파일의 진단이 없다는 사실을 전체 타입 검사 통과로 대체하지 않음 |
 | 로컬 실제 Chromium 화면 | **미실행** | 실행 파일이 없고 추가 설치 CDN이 HTTP 403을 반환하여 차단됨 |
 | 유료 생성·운영 배포 | **미실행** | 테스트 통과를 실계정 생성·운영 배포 완료로 보고하지 않음 |
 
@@ -147,7 +163,7 @@ API 집중 검증에 사용한 `vitest.motion-api.config.ts`와 `tsconfig.motion
 
 ### 집중 워크플로
 
-[`.github/workflows/motion-production.yml`](../../.github/workflows/motion-production.yml)은 관련 PR 변경에 대해 API 테스트 4개와 웹 모션 테스트 7개, 웹·서버 입력 계약 통합 테스트를 실행한다. `MotionProductionPanel`, `MotionWorkflowPanel`, `MotionProductionWorkspace`의 컴포넌트 테스트도 포함한다. Node.js 24, 고정된 액션 SHA, 잠금 파일 기준 의존성 설치, 읽기 전용 저장소 권한을 사용한다. 배포 단계나 공급자 시크릿은 없다. 기존 `core`·`verify` 필수 게이트를 유지하며 전체 타입·번들 게이트를 중복 실행하거나 대체하지 않는다.
+[`.github/workflows/motion-production.yml`](../../.github/workflows/motion-production.yml)은 관련 PR 변경과 수동 실행에 대해 API 테스트 4개와 웹 모션 테스트 7개, 이미지→모션 페이지 연결 회귀, 웹·서버 입력 계약 통합 테스트를 실행한다. `MotionProductionPanel`, `MotionWorkflowPanel`, `MotionProductionWorkspace`의 컴포넌트 테스트와 `StudioGenerativePage.motion.test.tsx`를 포함한다. 수동 실행은 병합된 main에서도 같은 검사를 재현할 수 있도록 제공하며 배포를 실행하지 않는다. Node.js 24, 고정된 액션 SHA, 잠금 파일 기준 의존성 설치, 읽기 전용 저장소 권한을 사용한다. 배포 단계나 공급자 시크릿은 없다. 기존 `core`·`verify` 필수 게이트를 유지하며 전체 타입·번들 게이트를 중복 실행하거나 대체하지 않는다.
 
 브라우저 단계는 [`verify-motion-production-browser.mjs`](../../scripts/verify-motion-production-browser.mjs)와 [`vite.motion-production.config.mts`](../../config/vite/vite.motion-production.config.mts), [`motion-production` 검증 페이지](../../apps/web/tools/motion-production/)를 사용한다. 실제 작업 공간 컴포넌트와 정본 CSS를 렌더링하되 인증·저장·API 경계는 모의 구현이다. 이 결과는 데스크톱·모바일의 컴포넌트 화면 증거이며 **전체 운영 사이트의 로그인·권한·네트워크·실제 생성에 대한 E2E 증거는 아니다.**
 

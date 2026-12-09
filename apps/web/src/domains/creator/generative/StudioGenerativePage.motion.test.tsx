@@ -1,0 +1,271 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ComponentProps, PropsWithChildren } from "react";
+import { MemoryRouter, useLocation, useSearchParams } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { CreativeImageResult } from "./creative-image-engine";
+import type { StudioCreativeImageWorkspaceProps } from "./StudioCreativeImageWorkspace";
+import { StudioGenerativePage } from "./StudioGenerativePage";
+import type { useMediaInference } from "./useMediaInference";
+
+type MotionProps = ComponentProps<typeof import("./MotionProductionWorkspace").MotionProductionWorkspace>;
+type ProviderProps = ComponentProps<typeof import("./GeneratedVideoProviderPanel").GeneratedVideoProviderPanel>;
+type FileProps = ComponentProps<typeof import("./GenerativeParts").FileDropZone>;
+
+const mocks = vi.hoisted(() => {
+  const inference: ReturnType<typeof useMediaInference> = {
+    probe: { phase: "ready", status: { configured: true, capabilities: [{ kind: "image-to-video", ready: true, missing: [] }] } },
+    retryStatus: vi.fn(), job: null, selectJob: vi.fn(), history: null,
+    loadHistory: vi.fn().mockResolvedValue(undefined), result: null, clearResult: vi.fn(),
+    busy: false, error: null, clearError: vi.fn(), submit: vi.fn().mockResolvedValue(undefined),
+    cancel: vi.fn().mockResolvedValue(undefined), loadResult: vi.fn().mockResolvedValue(undefined),
+  };
+  return {
+    actorId: "actor-a", image: vi.fn<(file: File, edge: number) => Promise<string>>(), inference,
+    motionRenders: [] as MotionProps[], providerRenders: [] as ProviderProps[],
+    imageProps: null as StudioCreativeImageWorkspaceProps | null,
+    result: null as CreativeImageResult | null,
+  };
+});
+
+vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => mocks.actorId }));
+vi.mock("@/shared/ai/user-ai-store", () => ({ useUserAi: () => ({ configuration: { connections: [] } }) }));
+vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+vi.mock("@/shared/lib/utils", () => ({ cn: (...values: unknown[]) => values.filter(Boolean).join(" ") }));
+vi.mock("@/shared/lib/copy-text", () => ({ copyText: vi.fn() }));
+vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
+vi.mock("@/shared/components/section", () => ({ Container: ({ children }: PropsWithChildren) => <div>{children}</div> }));
+vi.mock("@/shared/components/site-experience/SiteArtSurfaceSpotlight", () => ({ SiteArtSurfaceSpotlight: () => null }));
+vi.mock("../components/StudioDetailSection", () => ({ StudioDetailSection: ({ children }: PropsWithChildren) => <div>{children}</div> }));
+vi.mock("../ai/AiStudioSurfaceNav", () => ({ AiStudioPageHeader: () => null }));
+vi.mock("../ai/studio-comfy-lineart-guide-bridge", () => ({ stageStudioComfyLineartGuide: vi.fn() }));
+vi.mock("../spatial-reader/spatial-book", () => ({ localSpatialImage: mocks.image }));
+vi.mock("./cloud-credit-media-adapter", () => ({ hasConfiguredUserApiKey: () => false }));
+vi.mock("./CloudCreditPriorityPanel", () => ({ CloudCreditPriorityPanel: () => null }));
+vi.mock("./GeneratedClipEditor", () => ({ GeneratedClipEditor: () => null }));
+vi.mock("./GlbCapture", () => ({ GlbCapture: () => null }));
+vi.mock("./StudioLayeredStageWorkbench", () => ({ StudioLayeredStageWorkbench: () => null }));
+vi.mock("./useMediaInference", () => ({ useMediaInference: () => mocks.inference }));
+vi.mock("./media-inference-client", () => ({ isInferenceTerminal: (state: string) => ["succeeded", "failed", "cancelled"].includes(state) }));
+vi.mock("./GenerativeParts", () => ({
+  GenerativeModePicker: () => null, InferenceStepper: () => null, MediaServerStatusCard: () => null,
+  FileDropZone: ({ label, accept, disabled, onFile }: FileProps) => <input type="file" aria-label={label} accept={accept} disabled={disabled}
+    onChange={(event) => { const file = event.target.files?.[0]; if (file) onFile(file); }} />,
+}));
+vi.mock("./StudioCreativeImageWorkspace", () => ({
+  StudioCreativeImageWorkspace: (props: StudioCreativeImageWorkspaceProps) => {
+    mocks.imageProps = props;
+    return <div><input aria-label="이미지 편집 메모" defaultValue="" />
+      <button type="button" onClick={() => { if (mocks.result) props.onUseForVideo(mocks.result); }}>선택한 이미지를 영상으로</button>
+    </div>;
+  },
+}));
+vi.mock("./MotionProductionWorkspace", () => ({
+  MotionProductionWorkspace: (props: MotionProps) => {
+    // 효과가 이전 입력을 정리하기 전 렌더도 남겨 범위가 다른 값의 일시 전달을 잡는다.
+    mocks.motionRenders.push(props);
+    return <output data-testid="motion-scope">{props.ownerId}/{props.projectId}</output>;
+  },
+}));
+vi.mock("./GeneratedVideoProviderPanel", () => ({
+  GeneratedVideoProviderPanel: (props: ProviderProps) => {
+    mocks.providerRenders.push(props);
+    return <button type="button" onClick={() => props.onProjectChange?.("project-b")}>영상 목록에서 다른 작품 선택</button>;
+  },
+}));
+vi.mock("./creative-tools/CreativeMediaWorkbench", () => ({
+  default: () => <input aria-label="제작 도구 편집 메모" defaultValue="" />,
+}));
+vi.mock("./creative-workspace/StudioCreativeWorkspace", () => ({
+  StudioCreativeWorkspace: () => <p>창작 작업실 내용</p>,
+}));
+
+const SOURCE = "data:image/png;base64,QUFB";
+const CURRENT_SOURCE = "data:image/png;base64,QkJC";
+const SAVED_IMAGE: CreativeImageResult = {
+  id: "saved-image-a", dataUrl: SOURCE, prompt: "공급자용 지시문", userPrompt: "작은 별을 향해 천천히 이동",
+  operation: "generate", model: "image-model", createdAt: 1_792_000_000_000, width: 1024, height: 1024,
+};
+
+function RouteControls() {
+  const location = useLocation();
+  const [, setParams] = useSearchParams();
+  return <div>
+    <output data-testid="page-location">{location.search}</output>
+    {["a", "b"].map((project) => <button key={project} type="button" onClick={() => setParams((previous) => {
+      const next = new URLSearchParams(previous); next.delete("id"); next.set("projectId", "project-" + project); return next;
+    })}>작품 {project.toUpperCase()}로 이동</button>)}
+  </div>;
+}
+function PageFixture({ entry }: { readonly entry: string }) {
+  return <MemoryRouter initialEntries={[entry]}><StudioGenerativePage /><RouteControls /></MemoryRouter>;
+}
+function renderPage(entry = "/studio/generate?view=images&projectId=project-a") {
+  return render(<PageFixture entry={entry} />);
+}
+function currentMotion(): MotionProps {
+  const props = mocks.motionRenders.at(-1);
+  if (!props) throw new Error("모션 작업공간이 아직 렌더링되지 않았어요.");
+  return props;
+}
+function currentLocation(): URLSearchParams {
+  return new URLSearchParams(screen.getByTestId("page-location").textContent ?? "");
+}
+async function sendSavedImage() {
+  fireEvent.click(await screen.findByRole("button", { name: "선택한 이미지를 영상으로" }));
+  await screen.findByTestId("motion-scope");
+}
+function chooseImage(name: string) {
+  fireEvent.change(screen.getByLabelText("만화 컷 · 구도 이미지 선택"), {
+    target: { files: [new File([name], name, { type: "image/png" })] },
+  });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.actorId = "actor-a";
+  mocks.result = SAVED_IMAGE;
+  mocks.imageProps = null;
+  mocks.motionRenders.length = 0;
+  mocks.providerRenders.length = 0;
+  mocks.image.mockReset().mockResolvedValue(SOURCE);
+});
+afterEach(() => { cleanup(); });
+
+describe("생성 실험실의 이미지 → 모션 전달", () => {
+  it("저장한 그림과 제한된 사용자 원문을 현재 범위의 모션 준비로 보내고 유료 생성을 시작하지 않는다", async () => {
+    const userPrompt = "별".repeat(2_005);
+    mocks.result = { ...SAVED_IMAGE, userPrompt };
+    renderPage("/studio/generate?view=images&id=project-a&projectId=ignored&mode=image-to-3d&aspect=portrait");
+    await sendSavedImage();
+
+    expect(currentMotion()).toMatchObject({
+      ownerId: "actor-a", projectId: "project-a", image: SOURCE,
+      preparation: { ownerId: "actor-a", projectId: "project-a", operation: "image-to-video", prompt: userPrompt.slice(0, 2_000) },
+    });
+    expect(currentMotion().preparation?.id).toEqual(expect.any(String));
+    expect(currentMotion().preparation?.id.length).toBeGreaterThan(0);
+    expect(screen.getByRole("tab", { name: "이미지로 만들기" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "연출·표현 설명" }).value).toBe(userPrompt.slice(0, 2_000));
+    expect(screen.getByRole("img", { name: "변환 입력 미리보기" }).getAttribute("src")).toBe(SOURCE);
+    expect(currentLocation().get("view")).toBe("media");
+    expect(currentLocation().has("mode")).toBe(false);
+    expect(currentLocation().get("aspect")).toBe("portrait");
+    expect(mocks.inference.clearResult).toHaveBeenCalledOnce();
+    expect(mocks.inference.submit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "영상 목록에서 다른 작품 선택" }));
+    expect(currentLocation().has("id")).toBe(false);
+    expect(currentLocation().get("projectId")).toBe("project-b");
+    expect(currentMotion()).toMatchObject({ projectId: "project-b", image: null, preparation: undefined });
+  });
+
+  it("사용자 원문이 없는 결과는 기존 설명을 쓰고 명시적으로 다시 보내면 새 준비 ID를 만든다", async () => {
+    const { userPrompt: _userPrompt, ...withoutUserPrompt } = SAVED_IMAGE;
+    mocks.result = withoutUserPrompt;
+    renderPage();
+    await sendSavedImage();
+    const firstId = currentMotion().preparation?.id;
+    expect(currentMotion().preparation?.prompt).toBe(SAVED_IMAGE.prompt);
+    fireEvent.click(screen.getByRole("tab", { name: "이미지 제작" }));
+    await sendSavedImage();
+    expect(currentMotion().preparation?.id).not.toBe(firstId);
+    expect(currentMotion().preparation?.prompt).toBe(SAVED_IMAGE.prompt);
+    expect(mocks.inference.submit).not.toHaveBeenCalled();
+  });
+
+  it.each(["계정", "작품"] as const)("%s이 바뀌면 첫 렌더부터 이전 이미지와 준비 요청을 넘기지 않고 복귀해도 되살리지 않는다", async (change) => {
+    const page = renderPage();
+    await sendSavedImage();
+    const firstNewRender = mocks.motionRenders.length;
+    const firstNewProviderRender = mocks.providerRenders.length;
+    if (change === "계정") {
+      mocks.actorId = "actor-b";
+      page.rerender(<PageFixture entry="/studio/generate?view=images&projectId=project-a" />);
+    } else fireEvent.click(screen.getByRole("button", { name: "작품 B로 이동" }));
+
+    expect(mocks.motionRenders.slice(firstNewRender).length).toBeGreaterThan(0);
+    for (const props of mocks.motionRenders.slice(firstNewRender)) {
+      expect(props.ownerId).toBe(change === "계정" ? "actor-b" : "actor-a");
+      expect(props.projectId).toBe(change === "작품" ? "project-b" : "project-a");
+      expect(props.image).toBeNull();
+      expect(props.preparation).toBeUndefined();
+    }
+    for (const props of mocks.providerRenders.slice(firstNewProviderRender)) expect(props.image).toBeNull();
+    expect(screen.queryByRole("img", { name: "변환 입력 미리보기" })).toBeNull();
+    if (change === "계정") {
+      mocks.actorId = "actor-a";
+      page.rerender(<PageFixture entry="/studio/generate?view=images&projectId=project-a" />);
+    } else fireEvent.click(screen.getByRole("button", { name: "작품 A로 이동" }));
+    expect(currentMotion()).toMatchObject({ image: null, preparation: undefined });
+    expect(mocks.inference.submit).not.toHaveBeenCalled();
+  });
+
+  it.each(["완료", "실패"] as const)("이전 작품의 파일 읽기가 늦게 %s되어도 새 작품의 읽기와 입력을 바꾸지 않는다", async (completion) => {
+    const older = Promise.withResolvers<string>();
+    const current = Promise.withResolvers<string>();
+    mocks.image.mockReturnValueOnce(older.promise).mockReturnValueOnce(current.promise);
+    renderPage("/studio/generate?view=media&projectId=project-a");
+    await screen.findByTestId("motion-scope");
+    chooseImage("old-project.png");
+    fireEvent.click(screen.getByRole("button", { name: "작품 B로 이동" }));
+    chooseImage("new-project.png");
+    await act(async () => {
+      if (completion === "완료") older.resolve(SOURCE);
+      else older.reject(new Error("이전 작품 파일 오류"));
+    });
+
+    expect(currentMotion()).toMatchObject({ projectId: "project-b", image: null, preparation: undefined });
+    expect(screen.getByText("새 입력 이미지를 확인하는 중이에요.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "생성 시작" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.submit(screen.getByRole("form", { name: "입력 준비" }));
+    expect(mocks.inference.submit).not.toHaveBeenCalled();
+
+    await act(async () => current.resolve(CURRENT_SOURCE));
+    expect(currentMotion()).toMatchObject({ projectId: "project-b", image: CURRENT_SOURCE });
+    expect(screen.getByRole("img", { name: "변환 입력 미리보기" }).getAttribute("src")).toBe(CURRENT_SOURCE);
+    expect(screen.getByRole("button", { name: "생성 시작" }).hasAttribute("disabled")).toBe(false);
+    expect(mocks.inference.submit).not.toHaveBeenCalled();
+  });
+
+  it("작품 A에서 B를 거쳐 A로 돌아와도 떠나기 전에 읽던 파일을 복구하지 않는다", async () => {
+    const pending = Promise.withResolvers<string>();
+    mocks.image.mockReturnValueOnce(pending.promise);
+    renderPage("/studio/generate?view=media&projectId=project-a");
+    await screen.findByTestId("motion-scope");
+    chooseImage("old-session.png");
+    fireEvent.click(screen.getByRole("button", { name: "작품 B로 이동" }));
+    fireEvent.click(screen.getByRole("button", { name: "작품 A로 이동" }));
+    await act(async () => pending.resolve(SOURCE));
+    expect(currentMotion()).toMatchObject({ ownerId: "actor-a", projectId: "project-a", image: null, preparation: undefined });
+    expect(screen.queryByRole("img", { name: "변환 입력 미리보기" })).toBeNull();
+    expect(screen.queryByText("새 입력 이미지를 확인하는 중이에요.")).toBeNull();
+    expect(screen.getByRole("button", { name: "생성 시작" }).hasAttribute("disabled")).toBe(true);
+    expect(mocks.inference.submit).not.toHaveBeenCalled();
+  });
+
+  it("기존 다섯 탭을 유지하고 이미지·제작 도구에서 편집한 상태를 모션 탭 왕복 후에도 보존한다", async () => {
+    renderPage();
+    const tabs = within(screen.getByRole("tablist", { name: "만들기 방식" })).getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["레이어 작화", "이미지 제작", "제작 도구", "이미지로 만들기", "창작 작업실"]);
+    const imageNote = await screen.findByRole<HTMLInputElement>("textbox", { name: "이미지 편집 메모" });
+    fireEvent.change(imageNote, { target: { value: "그림 편집 유지" } });
+    fireEvent.click(screen.getByRole("tab", { name: "제작 도구" }));
+    const toolsNote = await screen.findByRole<HTMLInputElement>("textbox", { name: "제작 도구 편집 메모" });
+    fireEvent.change(toolsNote, { target: { value: "도구 편집 유지" } });
+    fireEvent.click(screen.getByRole("tab", { name: "이미지로 만들기" }));
+    await waitFor(() => expect(currentMotion().projectId).toBe("project-a"));
+    fireEvent.click(screen.getByRole("tab", { name: "이미지 제작" }));
+    expect(screen.getByRole("textbox", { name: "이미지 편집 메모" })).toBe(imageNote);
+    expect(imageNote.value).toBe("그림 편집 유지");
+    fireEvent.click(screen.getByRole("tab", { name: "제작 도구" }));
+    expect(screen.getByRole("textbox", { name: "제작 도구 편집 메모" })).toBe(toolsNote);
+    expect(toolsNote.value).toBe("도구 편집 유지");
+    fireEvent.click(screen.getByRole("tab", { name: "창작 작업실" }));
+    expect(await screen.findByText("창작 작업실 내용")).toBeTruthy();
+    expect(mocks.inference.submit).not.toHaveBeenCalled();
+  });
+});

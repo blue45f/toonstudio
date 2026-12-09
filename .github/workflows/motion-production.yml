@@ -1,6 +1,7 @@
 name: 모션 제작 집중 검증
 
 on:
+  workflow_dispatch:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
     paths:
@@ -9,7 +10,7 @@ on:
       - 'apps/api/src/config/cors.ts'
       - 'apps/web/src/domains/creator/generative/motion-*.ts'
       - 'apps/web/src/domains/creator/generative/Motion*.tsx'
-      - 'apps/web/src/domains/creator/generative/StudioGenerativePage.tsx'
+      - 'apps/web/src/domains/creator/generative/StudioGenerativePage*.tsx'
       - 'apps/web/tools/motion-production/**'
       - 'config/vite/vite.motion-production.config.mts'
       - 'scripts/verify-motion-production-browser.mjs'
@@ -57,6 +58,7 @@ jobs:
             apps/web/src/domains/creator/generative/MotionProductionPanel.test.tsx \
             apps/web/src/domains/creator/generative/MotionWorkflowPanel.test.tsx \
             apps/web/src/domains/creator/generative/MotionProductionWorkspace.test.tsx \
+            apps/web/src/domains/creator/generative/StudioGenerativePage.motion.test.tsx \
             tests/integration/motion-production-contract.test.ts
       - name: Chromium 준비
         run: pnpm exec playwright install chromium --with-deps

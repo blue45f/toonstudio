@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MotionProductionWorkspace } from "./MotionProductionWorkspace";
 import type { MotionWorkflowRequest } from "./motion-workflow-editor";
@@ -9,7 +10,14 @@ vi.mock("./MotionProductionPanel", () => ({
   MotionProductionPanel: ({ ownerId, projectId, image, workflowRequest }: {
     readonly ownerId: string; readonly projectId: string; readonly image: string | null;
     readonly workflowRequest?: MotionWorkflowRequest;
-  }) => <div data-testid="prepared-workbench" data-owner={ownerId} data-project={projectId} data-image={image ?? ""}>{workflowRequest ? JSON.stringify(workflowRequest) : "준비 전"}</div>,
+  }) => {
+    const [prompt, setPrompt] = useState("");
+    useEffect(() => { setPrompt(workflowRequest?.prompt ?? ""); }, [workflowRequest]);
+    return <div data-testid="prepared-workbench" data-owner={ownerId} data-project={projectId} data-image={image ?? ""}>
+      {workflowRequest ? JSON.stringify(workflowRequest) : "준비 전"}
+      <input aria-label="준비된 제작 지시" value={prompt} onChange={(event) => setPrompt(event.target.value)} />
+    </div>;
+  },
 }));
 beforeEach(() => localStorage.clear());
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -45,6 +53,73 @@ describe("제작 흐름과 워크벤치 연결", () => {
     view.rerender(<MotionProductionWorkspace ownerId="another" projectId="second" image={null} onGenerated={vi.fn()} />);
     expect(screen.getByTestId("prepared-workbench").textContent).toBe("준비 전");
     expect(screen.getByTestId("prepared-workbench").getAttribute("data-owner")).toBe("another");
+  });
+
+  it("같은 계정·작품의 이미지 준비 요청을 전달하고 제작 탭으로 이동하지만 요청을 실행하지 않는다", () => {
+    const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
+    const onGenerated = vi.fn();
+    const props = { ownerId: "owner", projectId: "project", image: "data:image/png;base64,fixture", onGenerated };
+    const view = render(<MotionProductionWorkspace {...props} />);
+    fireEvent.click(screen.getByRole("tab", { name: "제작 흐름" }));
+    view.rerender(<MotionProductionWorkspace {...props} preparation={{ id: "image-selection", ownerId: "owner", projectId: "project", operation: "image-to-video", prompt: "그림 속 인물이 고개를 든다." }} />);
+    expect(screen.getByTestId("prepared-workbench").textContent).toBe(JSON.stringify({ id: "image-selection", operation: "image-to-video", prompt: "그림 속 인물이 고개를 든다." }));
+    expect(screen.getByTestId("prepared-workbench").getAttribute("data-image")).toBe(props.image);
+    expect(screen.getByRole("tab", { name: "바로 제작" }).getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByRole("tabpanel", { name: "바로 제작" }));
+    expect(fetch).not.toHaveBeenCalled(); expect(onGenerated).not.toHaveBeenCalled();
+  });
+
+  it("한 번 받은 외부 요청은 초안과 선택 탭을 보존하고 새 식별자의 요청만 준비한다", () => {
+    const props = { ownerId: "owner", projectId: "project", image: null, onGenerated: vi.fn() };
+    const preparation = { id: "first-image", ownerId: "owner", projectId: "project", operation: "image-to-video" as const, prompt: "첫 지시" };
+    const view = render(<MotionProductionWorkspace {...props} preparation={preparation} />);
+    fireEvent.change(screen.getByLabelText("준비된 제작 지시"), { target: { value: "사용자가 고친 지시" } });
+    fireEvent.click(screen.getByRole("tab", { name: "제작 흐름" }));
+    view.rerender(<MotionProductionWorkspace {...props} preparation={{ ...preparation, prompt: "같은 식별자로 바뀐 지시" }} />);
+    const draft = screen.getByLabelText("준비된 제작 지시");
+    expect(draft instanceof HTMLInputElement && draft.value).toBe("사용자가 고친 지시");
+    expect(screen.getByRole("tab", { name: "제작 흐름" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByTestId("prepared-workbench").textContent).toContain('"prompt":"첫 지시"');
+    view.rerender(<MotionProductionWorkspace {...props} preparation={{ ...preparation, id: "second-image", prompt: "새 그림의 지시" }} />);
+    expect(draft instanceof HTMLInputElement && draft.value).toBe("새 그림의 지시");
+    expect(screen.getByRole("tab", { name: "바로 제작" }).getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByRole("tabpanel", { name: "바로 제작" }));
+    view.rerender(<MotionProductionWorkspace {...props} preparation={{ ...preparation }} />);
+    expect(draft instanceof HTMLInputElement && draft.value).toBe("새 그림의 지시");
+    expect(screen.getByTestId("prepared-workbench").textContent).toContain('"id":"second-image"');
+  });
+
+  it("다른 계정이나 작품의 외부 요청은 소비하지 않고 범위 전환 때 이전 요청을 제거한다", () => {
+    const props = { ownerId: "owner", projectId: "project", image: null, onGenerated: vi.fn() };
+    const preparation = { id: "scoped-image", ownerId: "another", projectId: "project", operation: "image-to-video" as const, prompt: "이미지 지시" };
+    const view = render(<MotionProductionWorkspace {...props} preparation={preparation} />);
+    expect(screen.getByTestId("prepared-workbench").textContent).toBe("준비 전");
+    view.rerender(<MotionProductionWorkspace {...props} preparation={{ ...preparation, ownerId: "owner", projectId: "other-project" }} />);
+    expect(screen.getByTestId("prepared-workbench").textContent).toBe("준비 전");
+    const matching = { ...preparation, ownerId: "owner" };
+    view.rerender(<MotionProductionWorkspace {...props} preparation={matching} />);
+    expect(screen.getByTestId("prepared-workbench").textContent).toContain('"id":"scoped-image"');
+    view.rerender(<MotionProductionWorkspace {...props} projectId="new-project" preparation={matching} />);
+    expect(screen.getByTestId("prepared-workbench").textContent).toBe("준비 전");
+    view.rerender(<MotionProductionWorkspace {...props} ownerId="new-owner" preparation={matching} />);
+    expect(screen.getByTestId("prepared-workbench").textContent).toBe("준비 전");
+  });
+
+  it("흐름에서 새 입력을 준비한 뒤 남아 있는 외부 요청을 다시 적용하지 않는다", () => {
+    const props = { ownerId: "owner", projectId: "project", image: null, onGenerated: vi.fn() };
+    const preparation = { id: "source-image", ownerId: "owner", projectId: "project", operation: "image-to-video" as const, prompt: "외부 이미지 지시" };
+    const view = render(<MotionProductionWorkspace {...props} preparation={preparation} />);
+    fireEvent.click(screen.getByRole("tab", { name: "제작 흐름" }));
+    fireEvent.click(screen.getByRole("button", { name: "선택 경로 계획" }));
+    fireEvent.click(screen.getByRole("button", { name: "영상 생성 · 워크벤치에 준비" }));
+    const preparedGraph = screen.getByTestId("prepared-workbench").textContent;
+    expect(preparedGraph).toContain('"operation":"text-to-video"');
+    fireEvent.change(screen.getByLabelText("준비된 제작 지시"), { target: { value: "흐름 준비 후 고친 지시" } });
+    view.rerender(<MotionProductionWorkspace {...props} />);
+    view.rerender(<MotionProductionWorkspace {...props} preparation={{ ...preparation }} />);
+    expect(screen.getByTestId("prepared-workbench").textContent).toBe(preparedGraph);
+    const draft = screen.getByLabelText("준비된 제작 지시");
+    expect(draft instanceof HTMLInputElement && draft.value).toBe("흐름 준비 후 고친 지시");
   });
 
   it("화살표·Home·End로 탭을 이동하고 탭 전환 중 편집한 초안을 유지한다", () => {
