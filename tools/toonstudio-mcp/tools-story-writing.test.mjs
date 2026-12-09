@@ -57,6 +57,18 @@ test("비밀값은 준비 응답과 모델 입력에서 가리고 긴 원고는 
   assert.equal(prepare.handler({ ...input, language: "unsupported" }).ok, false);
 });
 
+test("이스케이프 후 커진 프롬프트를 준비·실행 양쪽에서 모델 호출 없이 거절한다", async () => {
+  const input = { presetId: "comic-script", language: "ko", values: { premise: "\u0000".repeat(4_000) } };
+  const prepared = tool("studio.story.prepare_prompt").handler(input);
+  assert.equal(prepared.ok, false); assert.equal(prepared.error.code, "prompt_limit");
+  assert.equal(prepared.error.part, "user"); assert.equal(prepared.execution.aiExecuted, false);
+  let calls = 0;
+  const executed = await tool("studio.story.generate_text", { localTextHost: { generate: async () => { calls++; } } })
+    .handler({ ...input, operationId: "prompt-length-001" });
+  assert.equal(executed.error.code, "prompt_limit"); assert.equal(calls, 0);
+  assert.equal(input.values.premise.length, 4_000);
+});
+
 test("로컬 프리셋 실행의 중복 ID는 같은 원장을 사용하고 새 입력은 충돌한다", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "toonstudio-story-writing-"));
   t.after(() => rm(directory, { recursive: true, force: true }));

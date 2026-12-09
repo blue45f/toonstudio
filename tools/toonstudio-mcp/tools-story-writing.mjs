@@ -1,6 +1,6 @@
 import { STORY_TOOL_CATEGORIES, STORY_TOOL_PRESETS } from "../../packages/contracts/src/studio-story-tool-catalog.mjs";
 import { STORY_TOOL_LANGUAGES, normalizeStoryToolInput } from "../../packages/contracts/src/studio-story-tool-input.mjs";
-import { buildStoryToolPrompt } from "../../packages/contracts/src/studio-story-tool-prompts.mjs";
+import { buildStoryToolPrompt, StoryToolPromptLimitError } from "../../packages/contracts/src/studio-story-tool-prompts.mjs";
 import { STUDIO_COMIC_ART_STYLES } from "../../packages/contracts/src/studio-comic-art-styles.mjs";
 import { sanitizeManuscript } from "./creative-assist.mjs";
 
@@ -29,8 +29,14 @@ function prepare(args) {
   if (Object.values(sanitized).some((value) => value === null)) return failed("redaction_contract_unavailable");
   const checked = normalizeStoryToolInput(normalized.value.presetId, { values: sanitized, language: normalized.value.language });
   if (!checked.ok) return failed("invalid_redacted_input", checked.issues);
-  return { ok: true, prompt: buildStoryToolPrompt(checked.value),
-    inputRedacted: Object.keys(sanitized).some((key) => sanitized[key] !== normalized.value.values[key]) };
+  try {
+    return { ok: true, prompt: buildStoryToolPrompt(checked.value),
+      inputRedacted: Object.keys(sanitized).some((key) => sanitized[key] !== normalized.value.values[key]) };
+  } catch (cause) {
+    return cause instanceof StoryToolPromptLimitError
+      ? { ...failed("prompt_limit"), error: { code: "prompt_limit", part: cause.part, actualLength: cause.actualLength, maxLength: cause.maxLength } }
+      : failed("prompt_compilation_failed");
+  }
 }
 
 /** 기본 패키지는 읽기·준비만 제공한다. 모델 실행은 명시적인 로컬 호스트가 있을 때만 등록한다. */
