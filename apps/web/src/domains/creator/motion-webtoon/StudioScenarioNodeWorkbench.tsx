@@ -7,7 +7,6 @@ import {
   computeDirectorShotYieldMetrics,
   exportComfyUiContiWorkflowJson,
   parseScenarioToNodeGraph,
-  scenarioNodeGraphDocumentSchema,
   selectDirectorShotRetakeIndex,
   type CameraFramingRule,
   type ScenarioGenrePreset,
@@ -32,6 +31,7 @@ import { StudioDetailSection } from "../components/StudioDetailSection";
 import { ScenarioProjectActions } from "./ScenarioProjectActions";
 
 import {
+  extractSeedFromComfyWorkflowJson,
   roundtripStageLabelKo,
   stageContiForLayeredStage,
 } from "../ai/studio-conti-layered-roundtrip-bridge";
@@ -52,11 +52,13 @@ import {
   type ScenarioRenderedVideo,
 } from "./ScenarioRuntimeWorkbench";
 
-import type { MotionEpisode } from "./motion-webtoon-model";
+import type { CutProvenanceSummary, MotionEpisode } from "./motion-webtoon-model";
 import {
   convertScenarioGraphToMotionEpisode,
   loadSavedToneProfiles,
+  parseScenarioGraphOrProvenanceBundle,
   saveCustomToneProfile,
+  serializeScenarioGraphWithProvenanceBundle,
 } from "./scenario-node-to-motion-bridge";
 import {
   ScenarioModuleTabsView,
@@ -129,6 +131,10 @@ function ScenarioWorkspace({
     projectId: string;
     videos: Readonly<Record<string, ScenarioRenderedVideo>>;
   }>({ projectId: graph.projectId, videos: {} });
+  const [restoredProvenance, setRestoredProvenance] = useState<{
+    projectId: string;
+    map: Readonly<Record<string, CutProvenanceSummary>>;
+  }>({ projectId: graph.projectId, map: {} });
   const [fileBusy, setFileBusy] = useState(false);
   const fileSequence = useRef(0);
   const alive = useRef(true);
@@ -208,12 +214,12 @@ function ScenarioWorkspace({
     try {
       if (file.size > 2_200_000)
         throw new Error("원고 JSON은 2MiB 이하여야 해요.");
-      const parsed = scenarioNodeGraphDocumentSchema.parse(
-        JSON.parse(await file.text())
-      );
+      const bundle = parseScenarioGraphOrProvenanceBundle(await file.text());
       if (!alive.current || sequence !== fileSequence.current) return;
-      const copy = { ...parsed, projectId: crypto.randomUUID() };
+      const nextProjectId = crypto.randomUUID();
+      const copy = { ...bundle.graph, projectId: nextProjectId };
       commitGraph(copy);
+      setRestoredProvenance({ projectId: nextProjectId, map: bundle.cutProvenance });
       setProjectTitle(copy.title);
       setGenre(copy.genre);
       setSelectedSceneNumber(copy.scenes[0]?.sceneNumber ?? 1);
@@ -446,6 +452,10 @@ function ScenarioWorkspace({
 
   const currentImages: Record<string, string> = {};
   const currentVideos: Record<string, string> = {};
+  const currentProvenance: Record<string, CutProvenanceSummary> =
+    restoredProvenance.projectId === graph.projectId
+      ? { ...restoredProvenance.map }
+      : {};
   for (const scene of graph.scenes) {
     if (rendered.projectId === graph.projectId)
       for (const cut of scene.cuts) {
@@ -453,8 +463,18 @@ function ScenarioWorkspace({
         if (
           result?.sceneFingerprint ===
           scenarioCutInputFingerprint(graph, scene, cut)
-        )
+        ) {
           currentImages[cut.id] = result.dataUrl;
+          if (result.recipe) {
+            currentProvenance[cut.id] = {
+              templateId: result.recipe.templateId,
+              seed: extractSeedFromComfyWorkflowJson(result.recipe.workflowJson) ?? 0,
+              checkpointName: result.recipe.checkpointName ?? "",
+              ...(result.recipe.controlNetName ? { controlNetName: result.recipe.controlNetName } : {}),
+              commercialRightsVerified: true,
+            };
+          }
+        }
       }
     if (renderedVideos.projectId === graph.projectId)
       for (const shot of scene.shots)
@@ -469,7 +489,9 @@ function ScenarioWorkspace({
         }
   }
   const handleOpenInMotionTimeline = (): void => {
-    const episode = convertScenarioGraphToMotionEpisode(graph, currentImages);
+    const episode = convertScenarioGraphToMotionEpisode(graph, currentImages, {
+      cutProvenance: currentProvenance,
+    });
     onOpenDraft(episode);
     setStatusMessage(
       bt(`"${episode.titleKo}"(${episode.cuts.length}컷)을 모션 웹툰 타임라인으로 보냈어요.`, `Sent "${episode.titleKo}" (${episode.cuts.length} cuts) to the motion comic timeline.`)
@@ -564,7 +586,7 @@ function ScenarioWorkspace({
         project={project}
         fileBusy={fileBusy}
         onSave={() => { void saveProject(); }}
-        onDownload={() => safely(() => downloadTextBlob(`${graph.projectId}.json`, JSON.stringify(graph, null, 2)))}
+        onDownload={() => safely(() => downloadTextBlob(`${graph.projectId}.json`, serializeScenarioGraphWithProvenanceBundle({ graph, cutProvenance: currentProvenance })))}
         onImport={(file) => { void importGraphFile(file); }}
         onCopy={() => safely(() => { const copy = project.copy(); setProjectTitle(copy.title); setGenre(copy.genre); })}
         onOpenProject={(id) => { void openSavedProject(id); }}

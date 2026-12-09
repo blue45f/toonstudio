@@ -43,9 +43,17 @@ import {
   readDialogueRubySpans,
   type StudioVerticalRubyLayoutPlan,
 } from "../lettering/studio-dialogue-ruby-layout";
-import { buildTextPathData, isFlatTextPath, normalizeTextPath, textPathAdvanceWidth } from "../lettering/studio-text-path";
-import { resolveStudioTextShapeFlow } from "../lettering/studio-text-shape-flow";
+import { studioTextRaisedPx } from "../lettering/studio-text-baseline-shift";
 import { computeTextBoxBackgroundRect, computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
+import { wrapTextInBox } from "../lettering/studio-text-box-wrap";
+import { buildTextPathData, isFlatTextPath, normalizeTextPath, textPathAdvanceWidth } from "../lettering/studio-text-path";
+import { planStudioTextRangeRuns } from "../lettering/studio-text-range-runs";
+import {
+  layoutTextInShape,
+  readShapeFlowOutline,
+  resolveStudioTextShapeFlow,
+  textWithShapeFlow,
+} from "../lettering/studio-text-shape-flow";
 import { estimateTextGradientBBox, legacyTextGradientToSpec } from "../studio-gradient-engine";
 import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
 import {
@@ -72,12 +80,15 @@ import { studioSvgPanelClip } from "./studio-svg-panel-clip";
 import {
   estimateLineWidth,
   horizontalRubyBlockMarkup,
+  rangeRunsTextBlockMarkup,
+  shapeFlowTextBlockMarkup,
   SVG_VERTICAL_MEASURER,
   textBlockMarkup,
   verticalRubyBlockMarkup,
   verticalTextBlockMarkup,
 } from "./studio-svg-text-block";
 
+import type { El, TextEl } from "../studio-element-model";
 import type {
   ExportCtx,
   SvgBubbleElLike,
@@ -129,7 +140,8 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   const fontFamily = el.font ?? "Pretendard, sans-serif";
   const fontStyle = el.fontStyle ?? "bold";
   ctx.fonts.add(fontFamily);
-  const transform = nodeTransform(el.x, el.y, el.rotation, el);
+  const raisedPx = studioTextRaisedPx(el);
+  const transform = nodeTransform(el.x, el.y - raisedPx, el.rotation, el);
   const opacity = el.opacity ?? 1;
   const shadowEnabled = !!el.shadowColor && (el.shadowOpacity ?? 0) > 0;
   const filter = shadowEnabled
@@ -238,15 +250,72 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
     return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${inner}</g>`;
   }
 
-  const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);
-  const content = shapeFlow.text;
   const lineHeight = el.lineHeight ?? 1;
   const letterSpacing = el.letterSpacing ?? 0;
+  const shapeOutline = rubySpans ? undefined : readShapeFlowOutline(el as unknown as TextEl);
+  const shapeLayout = shapeOutline
+    ? layoutTextInShape(el.text, shapeOutline, el.fontSize, letterSpacing, lineHeight)
+    : null;
+  if (shapeLayout) {
+    const shapeTransform = nodeTransform(shapeLayout.originX, shapeLayout.originY - raisedPx, el.rotation, el);
+    const maxLineW = Math.max(1, ...shapeLayout.lines.map((line) => line.width));
+    const estShapeH = Math.max(el.fontSize, shapeLayout.lines.length * el.fontSize * lineHeight);
+    const fill = gradientSpec
+      ? gradientDef(ctx, gradientSpec, { x: 0, y: 0, width: maxLineW, height: estShapeH }, { x: 0, y: 0 })
+      : el.fill;
+    const shapeBlock = shapeFlowTextBlockMarkup({
+      layout: shapeLayout,
+      fontSize: el.fontSize,
+      letterSpacing,
+      fontFamily,
+      fontStyle,
+      fill,
+      stroke: el.stroke,
+      strokeWidth: el.strokeWidth,
+      filter,
+    });
+    return `<g${shapeTransform ? att("transform", shapeTransform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(shapeBlock, maxLineW, estShapeH)}</g>`;
+  }
+
+  const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);
+  const content = shapeFlow.inShape
+    ? shapeFlow.text
+    : el.wrapInBox && !rubySpans
+      ? wrapTextInBox(el.text, el.width, el.fontSize, letterSpacing)
+      : el.text;
+  const rangeRuns = !shapeFlow.inShape && !el.wrapInBox && !rubySpans && !gradientSpec
+    ? planStudioTextRangeRuns({
+        text: content,
+        fontSize: el.fontSize,
+        fill: el.fill,
+        fontStyle,
+        letterSpacing,
+        align: shapeFlow.align,
+        boxWidth: el.width,
+        dominantBaseline: el.dominantBaseline,
+        alignmentBaseline: el.alignmentBaseline,
+        ranges: el.rangeFormats,
+      })
+    : null;
+  if (rangeRuns) {
+    const runsBlock = rangeRunsTextBlockMarkup({
+      runs: rangeRuns,
+      letterSpacing,
+      fontFamily,
+      defaultFontStyle: fontStyle,
+      stroke: el.stroke,
+      strokeWidth: el.strokeWidth,
+      filter,
+    });
+    const estRunHeight = Math.max(el.fontSize, ...rangeRuns.map((run) => run.y + run.fontSize));
+    return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(runsBlock, el.width, estRunHeight)}</g>`;
+  }
+
   const fill = gradientSpec
     ? gradientDef(ctx, gradientSpec, estimateTextGradientBBox({ width: el.width, text: content, fontSize: el.fontSize, lineHeight }), { x: 0, y: 0 })
     : el.fill;
-  // 자동 줄바꿈은 SVG 에 없음 — 수동 줄바꿈 없이 박스 폭을 넘길 것으로 추정되면 근사 고지.
-  if (content.split("\n").some((line) => estimateLineWidth(line, el.fontSize, letterSpacing) > el.width * 1.02)) {
+  // 자동 줄바꿈은 SVG 에 없음 — 수동 줄바꿈이나 wrapInBox 없이 박스 폭을 넘길 것으로 추정되면 근사 고지.
+  if (!el.wrapInBox && content.split("\n").some((line) => estimateLineWidth(line, el.fontSize, letterSpacing) > el.width * 1.02)) {
     addSkip(ctx, el, "approximated", { code: "manualWrapOnly" });
   }
   const block = textBlockMarkup({
@@ -647,9 +716,16 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
       case "draw":
         markup = serializeDraw(ctx, el);
         break;
-      case "text":
-        markup = serializeText(ctx, el);
+      case "text": {
+        const preparedText = el.flowShapeId
+          ? (textWithShapeFlow(
+              el as unknown as El,
+              input.elements as unknown as readonly El[],
+            ) as unknown as SvgTextElLike)
+          : el;
+        markup = serializeText(ctx, preparedText);
         break;
+      }
       case "sticker":
         markup = serializeSticker(ctx, el);
         break;

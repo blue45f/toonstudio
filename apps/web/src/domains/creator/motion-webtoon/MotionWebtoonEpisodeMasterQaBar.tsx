@@ -2,13 +2,18 @@
  * 모션 웹툰 회차 마스터 타임라인 스트립 · 일괄 연출 프리셋 · 출고 프리플라이트 QA 자동 보정 · 5-Lens 역전송 바.
  */
 
-import { ArrowUpRight, CheckCircle2, RotateCcw, Sparkles, Wand2 } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Download, RotateCcw, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { stageMotionEpisodeToFreshIdeas } from "../fresh-ideas/fresh-ideas-channel-motion-bridge";
+
+import {
+  auditEpisodeProvenanceAndRights,
+  serializeEpisodeRightsBomJson,
+} from "./episode-provenance-rights-audit";
 
 import {
   applyEpisodeBatchPreset,
@@ -48,6 +53,10 @@ export function MotionWebtoonEpisodeMasterQaBar(
   } | null>(null);
 
   const report = useMemo(() => auditEpisodePreflightQa(episode), [episode]);
+  const provenanceReport = useMemo(
+    () => auditEpisodeProvenanceAndRights(episode),
+    [episode],
+  );
 
   if (episode.cuts.length === 0) {
     return null;
@@ -120,6 +129,21 @@ export function MotionWebtoonEpisodeMasterQaBar(
     });
   };
 
+  const handleExportRightsBom = () => {
+    const bomJson = serializeEpisodeRightsBomJson(episode, provenanceReport);
+    const blob = new Blob([bomJson], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${episode.id}-rights-bom.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setStatusNote({
+      ko: `회차 레시피·권리 무결성 명세서(Rights BOM · ${provenanceReport.lockedCutCount}/${provenanceReport.totalCutCount}컷 박제)를 내보냈어요.`,
+      en: `Exported episode provenance & Rights BOM (${provenanceReport.lockedCutCount}/${provenanceReport.totalCutCount} cuts locked).`,
+    });
+  };
+
   return (
     <section
       data-testid="mw-episode-master-qa-bar"
@@ -154,8 +178,37 @@ export function MotionWebtoonEpisodeMasterQaBar(
             <CheckCircle2 size={12} aria-hidden="true" />
             {t(`출고 준비도 ${report.readinessScore}점`, `Readiness ${report.readinessScore}/100`)}
           </span>
+          <span
+            data-testid="mw-provenance-lock-badge"
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 font-semibold ${
+              provenanceReport.readyForCommercialDelivery
+                ? "border-good text-good"
+                : "border-bad text-bad"
+            }`}
+          >
+            <ShieldCheck size={12} aria-hidden="true" />
+            {t(
+              `레시피·권리 ${provenanceReport.provenanceScore}점 (${provenanceReport.lockedCutCount}/${provenanceReport.totalCutCount}컷)`,
+              `Provenance ${provenanceReport.provenanceScore}/100 (${provenanceReport.lockedCutCount}/${provenanceReport.totalCutCount})`,
+            )}
+          </span>
         </div>
       </div>
+
+      {provenanceReport.issues.length > 0 && (
+        <div
+          data-testid="mw-provenance-issues"
+          className="rounded-lg border border-bad/40 bg-panel px-2.5 py-1.5 text-xs text-fg-2"
+        >
+          {provenanceReport.issues.map((issue) => (
+            <p key={issue.code} className="m-0 leading-5">
+              <span className="font-semibold text-bad">{issue.titleKo}</span>
+              {" · "}
+              <span>{issue.detailKo}</span>
+            </p>
+          ))}
+        </div>
+      )}
 
       {/* 비례 컷 마스터 스트립 — 모바일에서도 가로 오버플로 없이 컷 점프 제공 */}
       <div
@@ -222,6 +275,16 @@ export function MotionWebtoonEpisodeMasterQaBar(
         >
           <ArrowUpRight size={13} aria-hidden="true" />
           <span>{t("5-Lens 홍보·리믹스로 전송", "Send to 5-Lens Remix & Promo")}</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="mw-export-rights-bom-btn"
+          onClick={handleExportRightsBom}
+          className="mw-btn min-h-11! inline-flex items-center gap-1 px-2.5 text-xs font-semibold text-fg"
+        >
+          <Download size={13} aria-hidden="true" />
+          <span>{t("Rights BOM 내보내기", "Export Rights BOM")}</span>
         </button>
 
         {report.autoFixableCount > 0 && (

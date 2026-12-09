@@ -1,18 +1,26 @@
 import {
   CAMERA_LABELS_KO,
-  scenarioNodeGraphDocumentSchema,
+  comfyWorkflowTemplateIdSchema,
   MOOD_LABELS_KO,
+  scenarioNodeGraphDocumentSchema,
   TIME_LABELS_KO,
   type ScenarioNodeGraphDocument,
   type ScenarioSceneNode,
   type SceneMoodTone,
   type SceneTimeOfDay,
 } from "@toonstudio/contracts/scenario-node-pipeline";
+
 import type { VoiceCharacterPresetId } from "@/shared/voice/voice-character-presets";
 
 import {
+  isBalloonSafeZoneMaskLayout,
+  resolveNormalizedBalloonSafeZonePlacement,
+  type BalloonSafeZoneMaskLayout,
+} from "../ai/studio-comfy-balloon-safezone-mask";
+import {
   clampCutDuration,
   type CameraMove,
+  type CutProvenanceSummary,
   type CutTransition,
   type DialogueLine,
   type MotionCharacter,
@@ -206,9 +214,33 @@ export function renderSceneStoryboardSvgDataUrl(
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
+export interface ScenarioMotionBridgeOptions {
+  readonly cutProvenance?: Readonly<Record<string, CutProvenanceSummary>>;
+  readonly cutSafeZones?: Readonly<Record<string, BalloonSafeZoneMaskLayout>>;
+}
+
+export const MAX_SINGLE_BREATH_DIALOGUE_SECONDS = 4.5;
+
+export function estimateSingleBreathSpeechSeconds(line: string): number {
+  const nonSpaceChars = line.replace(/\s+/gu, "").length;
+  const raw = 0.8 + nonSpaceChars * 0.11;
+  return Number(Math.min(MAX_SINGLE_BREATH_DIALOGUE_SECONDS, Math.max(1.2, raw)).toFixed(2));
+}
+
+function inferDefaultBalloonSafeZone(
+  turnCount: number,
+  explicit?: BalloonSafeZoneMaskLayout,
+): BalloonSafeZoneMaskLayout {
+  if (explicit && isBalloonSafeZoneMaskLayout(explicit)) return explicit;
+  if (turnCount >= 2) return "dual-diagonal";
+  if (turnCount === 1) return "top-right-lead";
+  return "none";
+}
+
 export function convertScenarioGraphToMotionEpisode(
   input: ScenarioNodeGraphDocument,
-  renderedImages: Readonly<Record<string, string>> = {}
+  renderedImages: Readonly<Record<string, string>> = {},
+  options: ScenarioMotionBridgeOptions = {},
 ): MotionEpisode {
   const graph = scenarioNodeGraphDocumentSchema.parse(input);
   const characters: MotionCharacter[] = graph.characters.map(
@@ -217,11 +249,11 @@ export function convertScenarioGraphToMotionEpisode(
       nameKo: character.name,
       nameEn: character.name,
       presetId: VOICE_POOL[index % VOICE_POOL.length] ?? "narrator",
-    })
+    }),
   );
   const fallbackCharacter = characters[0]?.id ?? "char-1";
   const characterIds = new Map(
-    characters.map((character) => [character.nameKo, character.id])
+    characters.map((character) => [character.nameKo, character.id]),
   );
   const cuts: MotionCut[] = graph.scenes.flatMap((scene, sceneIndex) =>
     scene.cuts.map((cut, cutIndex) => {
@@ -229,27 +261,47 @@ export function convertScenarioGraphToMotionEpisode(
       const shot = shots[0];
       const take = shot?.retakes[shot.activeRetakeIndex];
       const turns = cutIndex === 0 ? scene.dialogues : [];
+      const speechBudgets = turns.map((turn) =>
+        estimateSingleBreathSpeechSeconds(turn.line),
+      );
+      const totalSpeechSec = speechBudgets.reduce(
+        (sum, sec) => sum + sec + 0.25,
+        0.6,
+      );
       const durationSeconds = clampCutDuration(
-        Math.max(take?.durationSec ?? 5, turns.length * 2 + 2)
+        Math.max(take?.durationSec ?? 5, Math.ceil(totalSpeechSec), turns.length * 2 + 2),
       );
       const cameraMove: CameraMove = take?.cameraMotion ?? "zoom-in";
       const transitionIn: CutTransition =
         sceneIndex === 0 && cutIndex === 0
           ? "fade"
           : scene.mood === "tense-battle"
-          ? "flash"
-          : "cut";
-      const dialogues: DialogueLine[] = turns.map((dialogue, index) => ({
-        id: `${cut.id}-dlg-${index + 1}`,
-        text: dialogue.line.trim(),
-        characterId: characterIds.get(dialogue.speaker) ?? fallbackCharacter,
-        startOffsetSeconds: Number(
-          (
-            0.4 +
-            (index * (durationSeconds - 0.9)) / Math.max(1, turns.length)
-          ).toFixed(3)
-        ),
-      }));
+            ? "flash"
+            : "cut";
+
+      let cursorSec = 0.35;
+      const dialogues: DialogueLine[] = turns.map((dialogue, index) => {
+        const budget = speechBudgets[index] ?? 1.6;
+        const startOffsetSeconds = Number(
+          Math.min(Math.max(0.2, durationSeconds - 0.8), cursorSec).toFixed(3),
+        );
+        cursorSec += budget + 0.25;
+        return {
+          id: `${cut.id}-dlg-${index + 1}`,
+          text: dialogue.line.trim(),
+          characterId: characterIds.get(dialogue.speaker) ?? fallbackCharacter,
+          startOffsetSeconds,
+        };
+      });
+
+      const safeZoneLayout = inferDefaultBalloonSafeZone(
+        turns.length,
+        options.cutSafeZones?.[cut.id],
+      );
+      const balloonSafeZone =
+        resolveNormalizedBalloonSafeZonePlacement(safeZoneLayout);
+      const provenance = options.cutProvenance?.[cut.id];
+
       return {
         id: `${cut.id}-motion-cut`,
         imageUrl:
@@ -265,6 +317,12 @@ export function convertScenarioGraphToMotionEpisode(
           cameraMove,
           durationSeconds,
           intensity: scene.mood === "tense-battle" ? 0.78 : 0.52,
+          ...(safeZoneLayout !== "none"
+            ? {
+                focusStart: balloonSafeZone.subjectFocus,
+                focusEnd: balloonSafeZone.subjectFocus,
+              }
+            : {}),
         },
         transitionIn,
         bgm: {
@@ -273,8 +331,10 @@ export function convertScenarioGraphToMotionEpisode(
           duckingDb: -6,
         },
         dialogues,
+        balloonSafeZone,
+        ...(provenance ? { provenance } : {}),
       };
-    })
+    }),
   );
   return {
     id: `ep-${graph.projectId}`,
@@ -282,5 +342,135 @@ export function convertScenarioGraphToMotionEpisode(
     titleEn: graph.title,
     characters,
     cuts,
+  };
+}
+
+function formatSubRipTimestamp(seconds: number): string {
+  const totalMs = Math.max(0, Math.round(seconds * 1000));
+  const hrs = Math.floor(totalMs / 3_600_000);
+  const mins = Math.floor((totalMs % 3_600_000) / 60_000);
+  const secs = Math.floor((totalMs % 60_000) / 1000);
+  const ms = totalMs % 1000;
+  return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
+}
+
+export function serializeDubbingCuesToSubRipSrt(
+  cues: readonly {
+    readonly speakerName: string;
+    readonly startSeconds: number;
+    readonly endSeconds: number;
+    readonly localizedScript: string;
+  }[],
+): string {
+  if (cues.length === 0) return "";
+  return (
+    cues
+      .map((cue, index) => {
+        const start = formatSubRipTimestamp(cue.startSeconds);
+        const end = formatSubRipTimestamp(
+          Math.max(cue.startSeconds + 0.5, cue.endSeconds),
+        );
+        const speaker = cue.speakerName.trim();
+        const line = speaker
+          ? `[${speaker}] ${cue.localizedScript.trim()}`
+          : cue.localizedScript.trim();
+        return `${index + 1}\r\n${start} --> ${end}\r\n${line}`;
+      })
+      .join("\r\n\r\n") + "\r\n"
+  );
+}
+
+export interface ScenarioGraphProvenanceBundle {
+  readonly schema: "toonstudio.scenario-graph-bundle/1";
+  readonly exportedAtIso: string;
+  readonly graph: ScenarioNodeGraphDocument;
+  readonly cutProvenance: Readonly<Record<string, CutProvenanceSummary>>;
+  readonly cutSafeZones: Readonly<Record<string, BalloonSafeZoneMaskLayout>>;
+}
+
+export function serializeScenarioGraphWithProvenanceBundle(params: {
+  readonly graph: ScenarioNodeGraphDocument;
+  readonly cutProvenance?: Readonly<Record<string, CutProvenanceSummary>>;
+  readonly cutSafeZones?: Readonly<Record<string, BalloonSafeZoneMaskLayout>>;
+  readonly exportedAtIso?: string;
+}): string {
+  const cutProvenance = params.cutProvenance ?? {};
+  const cutSafeZones = params.cutSafeZones ?? {};
+  if (
+    Object.keys(cutProvenance).length === 0 &&
+    Object.keys(cutSafeZones).length === 0
+  ) {
+    return JSON.stringify(params.graph, null, 2);
+  }
+  const bundle: ScenarioGraphProvenanceBundle = {
+    schema: "toonstudio.scenario-graph-bundle/1",
+    exportedAtIso: params.exportedAtIso ?? new Date().toISOString(),
+    graph: params.graph,
+    cutProvenance,
+    cutSafeZones,
+  };
+  return JSON.stringify(bundle, null, 2);
+}
+
+export function parseScenarioGraphOrProvenanceBundle(rawJson: string): {
+  readonly graph: ScenarioNodeGraphDocument;
+  readonly cutProvenance: Readonly<Record<string, CutProvenanceSummary>>;
+  readonly cutSafeZones: Readonly<Record<string, BalloonSafeZoneMaskLayout>>;
+} {
+  const parsed: unknown = JSON.parse(rawJson);
+  if (
+    parsed &&
+    typeof parsed === "object" &&
+    !Array.isArray(parsed) &&
+    (parsed as Record<string, unknown>).schema ===
+      "toonstudio.scenario-graph-bundle/1"
+  ) {
+    const obj = parsed as Record<string, unknown>;
+    const graph = scenarioNodeGraphDocumentSchema.parse(obj.graph);
+    const rawProv =
+      obj.cutProvenance && typeof obj.cutProvenance === "object"
+        ? (obj.cutProvenance as Record<string, unknown>)
+        : {};
+    const cutProvenance: Record<string, CutProvenanceSummary> = {};
+    for (const [cutId, entry] of Object.entries(rawProv)) {
+      if (!entry || typeof entry !== "object") continue;
+      const item = entry as Record<string, unknown>;
+      const tpl = comfyWorkflowTemplateIdSchema.safeParse(item.templateId);
+      if (
+        tpl.success &&
+        typeof item.seed === "number" &&
+        Number.isFinite(item.seed) &&
+        typeof item.checkpointName === "string"
+      ) {
+        cutProvenance[cutId] = {
+          templateId: tpl.data,
+          seed: Math.max(0, Math.trunc(item.seed)),
+          checkpointName: item.checkpointName.slice(0, 160),
+          ...(typeof item.controlNetName === "string"
+            ? { controlNetName: item.controlNetName.slice(0, 160) }
+            : {}),
+          ...(typeof item.imageContentHash === "string"
+            ? { imageContentHash: item.imageContentHash.slice(0, 128) }
+            : {}),
+          ...(typeof item.commercialRightsVerified === "boolean"
+            ? { commercialRightsVerified: item.commercialRightsVerified }
+            : {}),
+        };
+      }
+    }
+    const rawSafe =
+      obj.cutSafeZones && typeof obj.cutSafeZones === "object"
+        ? (obj.cutSafeZones as Record<string, unknown>)
+        : {};
+    const cutSafeZones: Record<string, BalloonSafeZoneMaskLayout> = {};
+    for (const [cutId, layout] of Object.entries(rawSafe)) {
+      if (isBalloonSafeZoneMaskLayout(layout)) cutSafeZones[cutId] = layout;
+    }
+    return { graph, cutProvenance, cutSafeZones };
+  }
+  return {
+    graph: scenarioNodeGraphDocumentSchema.parse(parsed),
+    cutProvenance: {},
+    cutSafeZones: {},
   };
 }
