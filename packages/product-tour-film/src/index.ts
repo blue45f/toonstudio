@@ -90,3 +90,18 @@ export {
   type TechSystemsDeepDiveClipProps,
   type TechSystemsDeepDiveFrameViewProps,
 } from "./TechSystemsDeepDiveClip";
+
+export {
+  TECH_STUDIO_DEEP_DIVE_CLIP_FPS,
+  TECH_STUDIO_DEEP_DIVE_CLIP_HEIGHT,
+  TECH_STUDIO_DEEP_DIVE_SLIDES,
+  TECH_STUDIO_DEEP_DIVE_CLIP_WIDTH,
+  TECH_STUDIO_DEEP_DIVE_SLIDE_DURATION_FRAMES,
+  TECH_STUDIO_DEEP_DIVE_TOTAL_FRAMES,
+  TechStudioDeepDiveClip,
+  TechStudioDeepDiveFrameView,
+  frameForStudioDeepDiveSlideIndex,
+  slideIndexForStudioDeepDiveFrame,
+  type TechStudioDeepDiveClipProps,
+  type TechStudioDeepDiveFrameViewProps,
+} from "./TechStudioDeepDiveClip";
