@@ -24,7 +24,7 @@ const browser = await chromium.launch({ ...(process.env.AUDIT_CHROME ? { executa
 try {
   for (const profile of profiles) {
     const context = await browser.newContext({ viewport: { width: profile.width, height: profile.height }, locale: "ko-KR", colorScheme: "light", reducedMotion: "reduce", serviceWorkers: "block", isMobile: profile.name === "mobile", hasTouch: profile.name === "mobile" });
-    const result = { profile: profile.name, status: "running", pageErrors: [], staticHttpErrors: [], steps: [] };
+    const result = { profile: profile.name, status: "running", browserVersion: browser.version(), pageErrors: [], staticHttpErrors: [], storageWarnings: [], steps: [] };
     await context.addInitScript(() => {
       localStorage.setItem("toonstudio-theme", JSON.stringify({ state: { preference: "light", studioPreference: "light" }, version: 0 }));
       localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
@@ -39,6 +39,12 @@ try {
     });
     await context.routeWebSocket("**", socket => socket.close());
     const page = await context.newPage();
+    const observationStartedAt = Date.now();
+    page.on("console", message => {
+      if (!["warning", "error"].includes(message.type()) || result.storageWarnings.length >= 80) return;
+      const text = message.text();
+      if (/OPFS|SQLITE|LEASE_|autosave|hydrat|recover/i.test(text)) result.storageWarnings.push({ elapsedMs: Date.now() - observationStartedAt, type: message.type(), text: text.slice(0, 1500) });
+    });
     page.on("pageerror", error => result.pageErrors.push(error.message.slice(0, 1000)));
     page.on("response", response => { if (response.status() >= 400 && !new URL(response.url()).pathname.startsWith("/api/")) result.staticHttpErrors.push({ url: response.url(), status: response.status() }); });
     const link = page.locator(selector).first();
@@ -89,6 +95,14 @@ try {
       result.status = "fail";
       result.error = String(error.message || error).slice(0, 1500);
       result.lastPreview = await previewFacts().catch(() => null);
+      // 저장 실패와 후보 발견·복구 대기를 실제 화면 상태로 구분한다. 원고나 저장소는 변경하지 않는다.
+      result.editorState = await page.evaluate(() => {
+        const markers = 'button[data-studio-drawing-save-summary="true"], [data-studio-canvas-input-state], [data-studio-canvas-input-notice], [data-studio-recovery-notice], [data-studio-autosave-document-follower], [data-studio-reliability-signal="save"]';
+        return [...document.querySelectorAll(markers)].slice(0, 40).map(element => {
+          const rect = element.getBoundingClientRect();
+          return { tag: element.tagName, visible: rect.width > 0 && rect.height > 0, text: element.textContent?.trim().slice(0, 500), attributes: Object.fromEntries([...element.attributes].filter(attribute => attribute.name.startsWith("data-studio-") || attribute.name === "aria-busy").map(attribute => [attribute.name, attribute.value])) };
+        });
+      }).catch(() => null);
       result.screenshot = "screenshots/library-" + profile.name + "-failed.png";
       await page.screenshot({ path: path.join(output, result.screenshot), animations: "disabled" }).catch(() => undefined);
     } finally {
