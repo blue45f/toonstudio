@@ -4,6 +4,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { openStudioLayerNavigator, openStudioMainMenu, runStudioClarityAction } from "./studio-shell-interactions";
 
+function isDomVisible(element: HTMLElement): boolean {
+  if (element.closest("[hidden]")) return false;
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (parent instanceof HTMLDetailsElement && !parent.open
+      && !parent.querySelector(":scope > summary")?.contains(element)) return false;
+  }
+  return true;
+}
+
 /** 브라우저 설치 없이 실제 DOM 범위·숨김·키 입력 계약을 검증하는 최소 Locator 어댑터다. */
 function domLocator(resolve: () => HTMLElement[], timings: { operation: string; timeout: number }[]): Locator {
   const next = (read: () => HTMLElement[]) => domLocator(read, timings);
@@ -14,7 +23,7 @@ function domLocator(resolve: () => HTMLElement[], timings: { operation: string; 
   };
   return {
     filter: ({ visible }: { visible: boolean }) => next(() => resolve().filter(
-      (element) => (element.closest("[hidden]") === null) === visible)),
+      (element) => isDomVisible(element) === visible)),
     locator: (selector: string) => next(() => resolve().flatMap(
       (element) => [...element.querySelectorAll<HTMLElement>(selector)])),
     first: () => next(() => resolve().slice(0, 1)),
@@ -219,6 +228,29 @@ describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
     }
     expect(state.projectOpens).toBe(3);
     expect(state.selected).toEqual(["project", "project", "project"]);
+    expect(state.escapes).toBe(0);
+    expect(state.selectedImage).toBe(true);
+  });
+
+  it.each([false, true])("모든 원고 도구의 펼침 상태(%s)에 맞춰 한 번만 분류를 준비한다", async open => {
+    const { page, state } = fixture();
+    const category = document.querySelector<HTMLElement>('[data-drawing-task-category="workspace"]');
+    if (!category) throw new Error("원고 도구 분류가 없습니다.");
+    const details = document.createElement("details");
+    details.open = open;
+    const summary = document.createElement("summary");
+    summary.textContent = "모든 원고 도구";
+    details.append(summary);
+    category.replaceWith(details);
+    details.append(category);
+    let summaryClicks = 0;
+    summary.addEventListener("click", () => { summaryClicks += 1; });
+
+    await runStudioClarityAction(page, "windows", 1_000);
+
+    expect(summaryClicks).toBe(open ? 0 : 1);
+    expect(details.open).toBe(true);
+    expect(state.projectOpens).toBe(1);
     expect(state.escapes).toBe(0);
     expect(state.selectedImage).toBe(true);
   });
