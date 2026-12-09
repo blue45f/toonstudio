@@ -13,6 +13,7 @@ import {
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import "./__tests__/scenario-device-database";
 import { LAYERED_TEST_PNG } from "../../../../../../tests/fixtures/layered-stage";
 import { resolveNormalizedBalloonSafeZonePlacement } from "../ai/studio-comfy-balloon-safezone-mask";
 import { resetFreshIdeasBridgeEnvelope } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
@@ -397,7 +398,10 @@ describe("시즌 권리 연속성 · 숏폼 말풍선 가림 리플로우 · 리
       ).toContain("toonstudio_sdxl_season_master.safetensors"),
     );
 
-    fireEvent.click(screen.getByTestId("scenario-import-season-bundle-btn"));
+    const importBundle = screen.getByTestId("scenario-import-season-bundle-btn");
+    // 기기 원고를 읽는 동안 비파괴 가져오기는 잠긴다. 실제 SQLite 복원 완료 뒤에 실행한다.
+    await waitFor(() => expect(importBundle.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(importBundle);
     await waitFor(() =>
       expect(screen.getByTestId("scenario-active-season-bundle-bar")).toBeTruthy(),
     );
