@@ -11,6 +11,11 @@
   "module": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
+    "./studio-ai-credit-limit": {
+      "types": "./src/studio-ai-credit-limit.d.mts",
+      "import": "./src/studio-ai-credit-limit.mjs",
+      "default": "./src/studio-ai-credit-limit.mjs"
+    },
     "./studio-story-tool-catalog": {
       "types": "./src/studio-story-tool-catalog.d.mts",
       "import": "./src/studio-story-tool-catalog.mjs",

@@ -68,6 +68,7 @@ export function studioAiCanonicalRequestHash(input: StudioAiChatDto): Uint8Array
     input.promptVersion,
     input.system,
     input.user,
+    ...(input.maxCredits === undefined ? [] : ["credit-limit-v1", input.maxCredits, input.providerOrder ?? [], input.allowTrainingProviders ?? null]),
   ]);
 }
 

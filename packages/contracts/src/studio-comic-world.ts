@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isPortableCanonReference } from "./studio-character-canon";
+import { isPortableCanonReference } from "@toonstudio/contracts/studio-character-canon";
 
 export const COMIC_WORLD_DOCUMENT_VERSION = 1;
 export const COMIC_WORLD_SERVER_PATH = "/api/me/comic-world";

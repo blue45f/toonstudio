@@ -21,11 +21,13 @@
  *    모호함(ambiguous) 결과에 capture하지 않는 것은 불확실한 결과에
  *    과금하지 않기 위한 선택이며, 운영자 부담 리스크로 기록에 남긴다.
  *
- * 지갑이 주입되지 않은 경우(null — 기존 단위 테스트 구성 등) 차감은
- * 건너뛴다. 운영 배선(StudioAiModule이 MembershipWalletModule을 import)
- * 에서는 지갑이 항상 제공되므로, null 경로는 테스트용 폴백이다.
+ * 상한이 없는 기존 호출은 지갑 미주입 시 차감을 건너뛴다. 명시적 상한이
+ * 있는 유료 호출은 지갑이 없으면 실행을 거절한다. 운영 배선에서는
+ * StudioAiModule이 MembershipWalletModule을 import해 지갑을 제공한다.
  */
+import { HttpException } from "@nestjs/common";
 import type { CreditFeatureKey } from "../membership-wallet/credit-pricing";
+import { isStudioAiCreditLimit, type StudioAiCreditBillingReceipt } from "@toonstudio/contracts/studio-ai-credit-limit";
 import {
   PAID_OPERATIONS_DISABLED,
   PAID_OPERATIONS_SETTING_STORE,
@@ -61,7 +63,8 @@ export interface StudioAiCreditWallet {
     units?: number;
     idempotencyKey: string;
     metadata?: Record<string, unknown>;
-  }): Promise<{ id: string; status: string }>;
+    maxCredits?: number;
+  }): Promise<{ id: string; status: string; requestedAmount?: number }>;
   captureCreditReservation(reservationId: string): Promise<unknown>;
   releaseCreditReservation(reservationId: string): Promise<unknown>;
 }
@@ -70,6 +73,8 @@ export interface StudioAiCreditCharge {
   charged: boolean;
   reservationId?: string;
   feature?: CreditFeatureKey;
+  maxCredits?: number;
+  reservedCredits?: number;
 }
 
 export function studioAiCreditFeatureForTask(
@@ -111,6 +116,12 @@ export class StudioAiCreditError extends Error {
   }
 }
 
+export function studioAiCreditHttpError(error: unknown): unknown {
+  return error instanceof StudioAiCreditError
+    ? new HttpException({ code: error.code, message: error.message, ...error.details }, error.status)
+    : error;
+}
+
 export async function beginStudioAiCreditCharge(
   wallet: StudioAiCreditWallet | null | undefined,
   input: {
@@ -118,10 +129,18 @@ export async function beginStudioAiCreditCharge(
     task: string;
     idempotencyKey: string;
     providers: readonly StudioAiCreditProviderLike[];
+    maxCredits?: number;
   },
   paidOperations?: PaidOperationsSettingStore,
 ): Promise<StudioAiCreditCharge> {
-  if (!wallet || !shouldChargeStudioAiCredits(input.providers)) {
+  if (input.maxCredits !== undefined && !isStudioAiCreditLimit(input.maxCredits)) {
+    throw new StudioAiCreditError("invalid_credit_limit", 400, "크레딧 상한을 확인해 주세요.");
+  }
+  if (!shouldChargeStudioAiCredits(input.providers)) {
+    return { charged: false, ...(input.maxCredits === undefined ? {} : { maxCredits: input.maxCredits, reservedCredits: 0 }) };
+  }
+  if (!wallet) {
+    if (input.maxCredits !== undefined) throw new StudioAiCreditError("credit_guard_unavailable", 503, "크레딧 상한을 확인할 수 없어 실행하지 않았어요.");
     return { charged: false };
   }
   // 유료 실행 게이트: 운영자 부담 차감 경로에서, 예약 전에 검사한다.
@@ -142,11 +161,20 @@ export async function beginStudioAiCreditCharge(
     feature,
     units: 1,
     idempotencyKey: studioAiCreditIdempotencyKey(input.idempotencyKey),
+    ...(input.maxCredits === undefined ? {} : { maxCredits: input.maxCredits }),
     metadata: {
       task: input.task,
       studioAiIdempotencyKey: input.idempotencyKey,
     },
   });
+  if (input.maxCredits !== undefined) {
+    if (reservation.status !== "reserved") throw new StudioAiCreditError("credit_reservation_not_active", 409, "이미 정산되거나 만료된 요청은 다시 실행하지 않았어요.");
+    if (!isStudioAiCreditLimit(reservation.requestedAmount) || reservation.requestedAmount > input.maxCredits) {
+      await wallet.releaseCreditReservation(reservation.id);
+      throw new StudioAiCreditError("credit_limit_unverified", 503, "예약 금액의 상한을 확인할 수 없어 실행하지 않았어요.");
+    }
+    return { charged: true, reservationId: reservation.id, feature, maxCredits: input.maxCredits, reservedCredits: reservation.requestedAmount };
+  }
   return { charged: true, reservationId: reservation.id, feature };
 }
 
@@ -154,11 +182,32 @@ export async function settleStudioAiCreditCharge(
   wallet: StudioAiCreditWallet | null | undefined,
   charge: StudioAiCreditCharge,
   outcome: { succeeded: boolean; providerFreePool: boolean },
-): Promise<void> {
-  if (!wallet || !charge.charged || !charge.reservationId) return;
-  if (outcome.succeeded && !outcome.providerFreePool) {
-    await wallet.captureCreditReservation(charge.reservationId);
-  } else {
-    await wallet.releaseCreditReservation(charge.reservationId);
+): Promise<StudioAiCreditBillingReceipt | undefined> {
+  if (!charge.charged) return charge.maxCredits === undefined ? undefined : {
+    version: 1, maxCredits: charge.maxCredits, reservedCredits: 0, chargedCredits: 0, status: "not_charged",
+  };
+  if (!wallet || !charge.reservationId) throw new Error("credit-settlement-unavailable");
+  const capturing = outcome.succeeded && !outcome.providerFreePool;
+  const settled = capturing ? await wallet.captureCreditReservation(charge.reservationId) : await wallet.releaseCreditReservation(charge.reservationId);
+  if (charge.maxCredits === undefined) return;
+  const record = settled && typeof settled === "object" ? settled as Record<string, unknown> : null;
+  const expectedStatus = capturing ? "captured" : "released";
+  if (record?.status !== expectedStatus || !isStudioAiCreditLimit(record.capturedAmount)
+    || record.capturedAmount > (charge.reservedCredits ?? 0) || (!capturing && record.capturedAmount !== 0)) {
+    throw new Error("credit-settlement-unverified");
+  }
+  return { version: 1, maxCredits: charge.maxCredits, reservedCredits: charge.reservedCredits ?? 0,
+    chargedCredits: record.capturedAmount, status: expectedStatus };
+}
+
+/** 정산 장애가 생성 결과를 가리거나 재추론을 유도하지 않도록 청구 상태만 따로 남긴다. */
+export async function finalizeStudioAiCreditCharge(wallet: StudioAiCreditWallet | null | undefined,
+  charge: StudioAiCreditCharge, outcome: { succeeded: boolean; providerFreePool: boolean }, onFailure: () => void,
+): Promise<StudioAiCreditBillingReceipt | undefined> {
+  try { return await settleStudioAiCreditCharge(wallet, charge, outcome); }
+  catch {
+    onFailure();
+    return charge.maxCredits === undefined ? undefined : { version: 1, maxCredits: charge.maxCredits,
+      reservedCredits: charge.reservedCredits ?? 0, chargedCredits: null, status: "unknown", retry: "reconciliation_required" };
   }
 }

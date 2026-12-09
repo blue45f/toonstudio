@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 
 import {
   parseStudioAiIdempotencyKey,
@@ -59,6 +60,20 @@ describe("Studio AI durable idempotency identity", () => {
     expect(base).not.toEqual(studioAiCanonicalRequestHash({ ...input, provider: "deepseek" }));
     expect(base).not.toEqual(studioAiCanonicalRequestHash({ ...input, user: "다른 장면" }));
     expect(base).toHaveLength(32);
+  });
+
+  it("상한 미지정의 기존 해시를 보존하고 상한·제공자 순서·동의를 요청 ID에 결합한다", () => {
+    const legacy = createHash("sha256").update(JSON.stringify([
+      "toonstudio-studio-ai-request-v1", input.task, "auto", input.promptVersion, input.system, input.user,
+    ])).digest();
+    expect(Buffer.from(studioAiCanonicalRequestHash(input))).toEqual(legacy);
+    const capped = { ...input, maxCredits: 3 };
+    const digest = studioAiCanonicalRequestHash(capped);
+    expect(digest).not.toEqual(studioAiCanonicalRequestHash(input));
+    expect(digest).not.toEqual(studioAiCanonicalRequestHash({ ...capped, maxCredits: 4 }));
+    expect(digest).not.toEqual(studioAiCanonicalRequestHash({ ...capped, providerOrder: ["groq"] }));
+    expect(digest).not.toEqual(studioAiCanonicalRequestHash({ ...capped, allowTrainingProviders: true }));
+    expect(digest).toEqual(studioAiCanonicalRequestHash({ ...capped, provider: "auto" }));
   });
 
   it("treats a re-run of the same assist request with a new key as a new request, but keeps same-key replays identical", () => {
