@@ -172,6 +172,22 @@ describe("단일 창작 헤더", () => {
       .toBe("/create");
   });
 
+  it.each(["/create", "/studio"])("%s는 작업 목적지 둘을 먼저 보여 주고 탐색·학습은 전체 메뉴에서 계속 찾을 수 있다", async (pathname) => {
+    render(<HeaderWithAppearance pathname={pathname} />);
+    const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
+    expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a[data-navigation-entry]"), (link) => link.dataset.navigationEntry))
+      .toEqual(["studio", "virtual-studio"]);
+    fireEvent.click(screen.getByRole("button", { name: /^전체 메뉴/u }));
+    const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
+    const search = within(dialog).getByRole("searchbox");
+    for (const [query, href] of [["작품 찾기", "/discover"], ["배우기", "/learn"]]) {
+      fireEvent.change(search, { target: { value: query } });
+      expect(within(dialog).getByRole("link", { name: query }).getAttribute("href")).toBe(href);
+    }
+    fireEvent.keyDown(search, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "전체 메뉴" })).toBeNull());
+  });
+
   it("주 메뉴 1차 표시는 글자 링크만 두고 브랜드 옆에 에디토리얼 BETA 배지를 표시한다", () => {
     const { container } = render(<HeaderWithAppearance />);
     const header = screen.getByRole("banner");

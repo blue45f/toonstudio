@@ -1,4 +1,8 @@
-export const WORKFLOW_VISUALS = ['plan', 'storyboard', 'create', 'spatial', 'pose', 'character', 'motion', 'world', 'brushes', 'collaborate', 'review', 'publish', 'assets', 'learn', 'ai', 'recovery', 'rights', 'community'] as const;
+export const WORKFLOW_VISUALS = [
+  'plan', 'storyboard', 'create', 'spatial', 'pose', 'character', 'motion', 'world', 'brushes',
+  'collaborate', 'review', 'publish', 'assets', 'learn', 'ai', 'recovery', 'rights', 'community',
+  'comic-preview', 'story-preview', 'character-preview', 'scene-preview', 'motion-preview', 'storyboard-preview',
+] as const;
 export type WorkflowVisual = (typeof WORKFLOW_VISUALS)[number];
 export const WORKFLOW_ART_ROOT = '/brand/workflow-20260928';
 
@@ -22,10 +26,20 @@ export const WORKFLOW_VISUAL_COPY: Readonly<Record<WorkflowVisual, { ko: string;
   recovery: { ko: '시간순으로 남은 이전 원고 버전에서 작업을 복구하는 모습', en: 'A previous manuscript version is selected for recovery', fallback: 'canvas-noir' },
   rights: { ko: '원고와 사용 권리 확인서를 함께 점검하는 모습', en: 'A manuscript and its usage-rights checklist are inspected together', fallback: 'materials' },
   community: { ko: '여러 창작자의 작품을 모아 보고 의견을 나누는 모습', en: 'Creators browse a gallery and exchange feedback', fallback: 'project-romance' },
+  'comic-preview': { ko: '그리기로 만들 수 있는 웹툰 한 컷 예시', en: 'Example of a finished webtoon panel you can draw', fallback: 'hero' },
+  'story-preview': { ko: '인물·배경·사건을 그림 카드로 정리한 이야기 노트 예시', en: 'Example story notebook with character, setting and plot cards', fallback: 'storyboard' },
+  'character-preview': { ko: '같은 인물의 모습과 표정을 정리한 캐릭터 시트 예시', en: 'Example character sheet with poses and expressions', fallback: 'luna' },
+  'scene-preview': { ko: '웹툰 배경으로 구성할 수 있는 작은 동네 예시', en: 'Example miniature neighborhood for a webtoon background', fallback: 'background-city' },
+  'motion-preview': { ko: '연속된 그림으로 손을 흔드는 동작을 표현한 모션 예시', en: 'Example motion sequence of a character waving', fallback: 'project-romance' },
+  'storyboard-preview': { ko: '이야기의 흐름을 여섯 컷으로 나눈 콘티 예시', en: 'Example storyboard showing a story across six panels', fallback: 'storyboard' },
 };
 
 export function workflowIllustrationSource(kind: WorkflowVisual, width: 320 | 640 | 960 = 640): string {
-  const legacyKind: Partial<Record<WorkflowVisual, WorkflowVisual>> = { spatial: 'create', pose: 'create', character: 'create', motion: 'publish', world: 'plan', brushes: 'assets' };
+  const legacyKind: Partial<Record<WorkflowVisual, WorkflowVisual>> = {
+    spatial: 'create', pose: 'create', character: 'create', motion: 'publish', world: 'plan', brushes: 'assets',
+    'comic-preview': 'create', 'story-preview': 'plan', 'character-preview': 'create',
+    'scene-preview': 'create', 'motion-preview': 'publish', 'storyboard-preview': 'storyboard',
+  };
   const sourceKind = legacyKind[kind] ?? kind;
   return `${WORKFLOW_ART_ROOT}/${sourceKind}-${width}.webp`;
 }
@@ -58,4 +72,10 @@ export const WORKFLOW_ATLAS_ART: Readonly<Record<WorkflowVisual, {
   rights: { src: '/brand/workflow/atelier-guidance.webp', column: 0, row: 1 },
   ai: { src: '/brand/workflow/atelier-guidance.webp', column: 1, row: 1 },
   review: { src: '/brand/workflow/atelier-guidance.webp', column: 2, row: 1 },
+  'comic-preview': { src: '/brand/workflow/atelier-outcomes.webp', column: 0, row: 0 },
+  'story-preview': { src: '/brand/workflow/atelier-outcomes.webp', column: 1, row: 0 },
+  'character-preview': { src: '/brand/workflow/atelier-outcomes.webp', column: 2, row: 0 },
+  'scene-preview': { src: '/brand/workflow/atelier-outcomes.webp', column: 0, row: 1 },
+  'motion-preview': { src: '/brand/workflow/atelier-outcomes.webp', column: 1, row: 1 },
+  'storyboard-preview': { src: '/brand/workflow/atelier-outcomes.webp', column: 2, row: 1 },
 };

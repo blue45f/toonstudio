@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -32,6 +32,7 @@ function mockReducedMotion(matches: boolean) {
 }
 
 afterEach(() => {
+  cleanup();
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     configurable: true,
@@ -107,7 +108,7 @@ describe("StudioInteractiveMotionStage & CreateStartPage integration", () => {
     expect(screen.queryByRole("button", { name: /Remotion|모션 릴/iu })).toBeNull();
   });
 
-  it("mounts 3D tilt persona cards and lazy Remotion motion stage inside CreateStartPage", async () => {
+  it("keeps the motion stage deferred until tools and its preview are opened", async () => {
     mockReducedMotion(false);
     const { container } = render(
       <MemoryRouter initialEntries={["/create"]}>
@@ -116,6 +117,14 @@ describe("StudioInteractiveMotionStage & CreateStartPage integration", () => {
     );
     expect(container.querySelector('[data-spectrum-domain="draw"]')).not.toBeNull();
     expect(container.querySelector('[data-spectrum-domain="character"]')).not.toBeNull();
+    expect(screen.queryByTestId("studio-interactive-motion-stage")).toBeNull();
+    const toolbox = screen.getByTestId("create-start-toolbox");
+    fireEvent.click(within(toolbox).getByText("도구"));
+    fireEvent(toolbox, new Event("toggle"));
+    expect(screen.queryByTestId("studio-interactive-motion-stage")).toBeNull();
+    const preview = screen.getByTestId("create-motion-disclosure");
+    fireEvent.click(within(preview).getByText("움직이는 예시"));
+    fireEvent(preview, new Event("toggle"));
     await waitFor(() => {
       expect(screen.getByTestId("studio-interactive-motion-stage")).toBeTruthy();
     });

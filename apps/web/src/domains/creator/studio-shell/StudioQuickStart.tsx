@@ -74,41 +74,33 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
 
   if (presentation === "drawing-card") {
     return (
-      <article
-        className="create-start-choice create-start-choice-drawing ink-frame"
-        data-spectrum-domain="draw"
-      >
-        <div className="create-start-choice-copy">
-          <div className="create-start-choice-text">
-            <h2>{copy("그리기", "Draw")}</h2>
-            <p className="create-start-choice-description">{copy("빈 원고부터", "A blank manuscript")}</p>
-          </div>
-          <div>
-            <button
-              type="button"
-              disabled={busyId !== null}
-              onClick={() => start(QUICK_STARTS[0])}
-              className="create-start-choice-action fx-sheen ink-arrow"
-              aria-busy={busyId !== null}
-              aria-describedby={error ? errorId : undefined}
-            >
-              {busyId ? copy("새 웹툰 여는 중…", "Opening a new webtoon…") : copy("바로 그리기", "Start drawing")}
-              <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
-            </button>
-            {error ? (
-              <p id={errorId} role="alert" className="create-start-choice-error">
-                <span className="block">{error}</span>
-                <Link href={STUDIO_QUICK_START_UNSAVED_HREF} className="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold text-accent underline underline-offset-4">
-                  {copy("저장 없이 그려 보기", "Draw without saving")}
-                  <ArrowRight size={14} aria-hidden="true" />
-                </Link>
-              </p>
-            ) : null}
-          </div>
-        </div>
-        <div className="create-start-choice-media" aria-hidden="true">
-          <WorkflowIllustration kind="create" decorative priority className="create-start-choice-art" />
-        </div>
+      <article className="create-start-choice create-start-choice-drawing" data-spectrum-domain="draw">
+        <button
+          type="button"
+          disabled={busyId !== null}
+          onClick={() => start(QUICK_STARTS[0])}
+          data-create-start-selection="draw"
+          className="create-start-choice-select ink-arrow min-h-11 min-w-11 [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          aria-busy={busyId !== null}
+          aria-describedby={error ? errorId : undefined}
+        >
+          <span className="create-start-choice-media" aria-hidden="true">
+            <WorkflowIllustration kind="comic-preview" decorative priority className="create-start-choice-art" />
+          </span>
+          <span className="create-start-choice-label">
+            {busyId ? copy("여는 중…", "Opening…") : copy("그리기", "Draw")}
+            <ArrowRight size={18} strokeWidth={1.8} aria-hidden="true" />
+          </span>
+        </button>
+        {error ? (
+          <p id={errorId} role="alert" className="create-start-choice-error">
+            <span className="block">{error}</span>
+            <Link href={STUDIO_QUICK_START_UNSAVED_HREF} className="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold text-accent underline underline-offset-4">
+              {copy("저장 없이 그려 보기", "Draw without saving")}
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </p>
+        ) : null}
       </article>
     );
   }

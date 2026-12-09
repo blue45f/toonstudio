@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { StudioDrawingClarityTaskActions } from "./StudioDrawingClarityTaskActions";
+import type { StudioDrawingClarityAction } from "./StudioDrawingClarityMore";
+
+afterEach(cleanup);
+
+function fixture() {
+  const actions: StudioDrawingClarityAction[] = [
+    { id: "brush", label: "브러시 설정", run: vi.fn() },
+    { id: "layers", label: "레이어", run: vi.fn() },
+    { id: "bubble", label: "말풍선", run: vi.fn() },
+    { id: "assets", label: "소재 찾기", run: vi.fn() },
+    { id: "export", label: "내보내기", run: vi.fn() },
+    { id: "custom-help", label: "추가 도움말", run: vi.fn() },
+  ];
+  const run = vi.fn();
+  return { actions, run };
+}
+
+describe("그리기 더보기의 시각 진입과 전체 기능 보존", () => {
+  it("원래 브러시·레이어·말풍선·소재 행동을 분류 이동 없이 부모 실행 경로로 보낸다", () => {
+    const { actions, run } = fixture();
+    render(<StudioDrawingClarityTaskActions actions={actions} run={run} />);
+    const disclosure = screen.getByText("모든 원고 도구").closest("details");
+    expect(disclosure?.open).toBe(false);
+    for (const action of actions.slice(0, 4)) {
+      const button = screen.getByRole("button", { name: action.label });
+      expect(button.getAttribute("data-studio-drawing-shortcut")).toBe(action.id);
+      expect(button.querySelector("img")?.getAttribute("alt")).toBe("");
+      fireEvent.click(button);
+      expect(run).toHaveBeenLastCalledWith(action);
+      // native 닫기·초점 복귀 후 실행하는 부모 권위를 이 카드가 우회하지 않는다.
+      expect(action.run).not.toHaveBeenCalled();
+    }
+    expect(run).toHaveBeenCalledTimes(4);
+    expect(disclosure?.open).toBe(false);
+  });
+
+  it("분류와 뒤로 이동에서 초점을 보존하고 추가된 원래 명령까지 찾을 수 있다", async () => {
+    const { actions, run } = fixture();
+    render(<StudioDrawingClarityTaskActions actions={actions} run={run} />);
+    fireEvent.click(screen.getByText("모든 원고 도구"));
+    const workspace = screen.getByRole("button", { name: "화면과 도움말" });
+    fireEvent.click(workspace);
+    const heading = screen.getByRole("heading", { name: "화면과 도움말" });
+    expect(document.activeElement).toBe(heading);
+    expect(screen.queryByRole("button", { name: "레이어" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "추가 도움말" }));
+    expect(run).toHaveBeenCalledExactlyOnceWith(actions[5]);
+    fireEvent.click(screen.getByRole("button", { name: "원고 도구 분류로 돌아가기" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "화면과 도움말" })));
+    expect(screen.getByText("모든 원고 도구").closest("details")?.open).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "내보내기와 협업" }));
+    fireEvent.click(screen.getByRole("button", { name: "내보내기" }));
+    expect(run).toHaveBeenLastCalledWith(actions[4]);
+  });
+
+  it("접힌 나머지 도구도 검색하며 비활성 필터 사유와 실제 실행 경계를 유지한다", () => {
+    const { actions, run } = fixture();
+    const onSelect = vi.fn(), onDisabledSelect = vi.fn();
+    render(<StudioDrawingClarityTaskActions actions={actions} run={run} filterItems={[
+      { id: "blur", label: "가우시안 블러", onSelect },
+      { id: "ink", label: "잉크 블러", onSelect: onDisabledSelect, disabled: true, unavailableReason: "레이어를 선택하세요" },
+    ]} />);
+    const search = screen.getByRole("searchbox", { name: "원고 명령 검색" });
+    fireEvent.change(search, { target: { value: " 도움말 " } });
+    fireEvent.click(screen.getByRole("button", { name: "추가 도움말" }));
+    expect(run).toHaveBeenLastCalledWith(actions[5]);
+    fireEvent.change(search, { target: { value: "블러" } });
+    const disabled = screen.getByRole("button", { name: "잉크 블러 — 레이어를 선택하세요" });
+    expect(disabled.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(disabled);
+    expect(run).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "가우시안 블러" }));
+    expect(run).toHaveBeenLastCalledWith({ id: "blur", label: "가우시안 블러", run: onSelect });
+    expect(onDisabledSelect).not.toHaveBeenCalled();
+    fireEvent.change(search, { target: { value: "없는 작업" } });
+    expect(screen.getByRole("status").textContent).toBe("일치하는 도구나 필터가 없어요.");
+    fireEvent.change(search, { target: { value: "" } });
+    expect(screen.getByRole("button", { name: "레이어" })).toBeTruthy();
+    expect(screen.getByText("모든 원고 도구").closest("details")?.open).toBe(false);
+  });
+});

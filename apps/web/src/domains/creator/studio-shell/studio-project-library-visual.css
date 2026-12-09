@@ -1,12 +1,135 @@
-/* 실제 최근 원고를 우선하고, 새 작업·빈 상태에만 목적 그림을 더한다. */
-.studio-vivid-first-work .studio-library-first-art { flex: 0 0 112px; width: 112px; height: 112px; aspect-ratio: 1; }
+/* 원고 표지가 첫 화면의 중심이다. 예시 그림은 첫 시작과 도구에만 사용한다. */
+.studio-vivid-workbench[data-studio-has-resume="true"] { grid-template-columns: minmax(0, 1fr); }
+[data-studio-library-vivid="true"] .studio-library-resume-cover { height: clamp(230px, 44vw, 340px); }
+[data-studio-library-vivid="true"] .studio-library-resume-content { padding: 20px 20px 8px; }
+[data-studio-library-vivid="true"] .studio-library-resume-content h2 { font-size: clamp(1.5rem, 2.8vw, 2rem); }
+[data-studio-library-vivid="true"] .studio-library-resume-state { margin-top: 0; padding: 8px 20px 16px; border-top: 0; }
+.studio-library-resume-selection { position: absolute; z-index: 3; }
+.studio-library-resume-content .studio-library-resume-summary { margin-block: 8px 16px; }
+
+/* 검색 입력은 같은 DOM 위치에 유지하고, 보기·정렬·일괄 선택은 한 곳에서 연다. */
+.studio-library-current-view { color: var(--color-fg-3); font-size: 0.75rem; }
+.studio-library-search-field { display: flex; min-width: 0; align-items: center; gap: 4px; }
+.studio-library-view-options { display: grid; min-width: 0; gap: 12px; }
+.studio-library-view-options .studio-library-view-tabs { gap: 4px 14px; border-bottom: 0; }
+.studio-library-view-options .studio-library-view-tab { padding-inline: 8px; border-radius: 6px; }
+.studio-library-view-options .studio-library-view-tab-current { background: var(--color-raised); }
+.studio-library-list-options:only-child { grid-column: 1 / -1; justify-self: end; }
+.studio-library-list-options:only-child[open] { justify-self: stretch; }
+
+/* 작은 목록 행을 실제 표지 갤러리로 바꾼다. 이어하기 링크와 관리/선택의 누름 영역은 분리한다. */
+.studio-library-workspace .studio-library-compact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+[data-studio-library-vivid="true"] .studio-library-workspace .studio-library-project-row {
+  justify-content: flex-start;
+  padding: 0;
+  border-color: var(--color-line);
+  background: var(--color-panel);
+  box-shadow: none;
+}
+.studio-library-workspace .studio-library-project-row-main,
+.studio-library-workspace .studio-library-project-row-main:has([data-studio-selection-checkbox]) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+.studio-library-workspace .studio-library-project-row-thumbnail,
+.studio-library-workspace .studio-library-project-row-main:has([data-studio-selection-checkbox]) .studio-library-project-row-thumbnail {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  border-radius: 13px 13px 0 0;
+}
+.studio-library-workspace .studio-library-project-row-description { gap: 5px; padding: 12px 12px 6px; }
+.studio-library-workspace .studio-library-project-row-description h3 { font-size: 0.9375rem; line-height: 1.45; }
+.studio-library-workspace .studio-library-row-resume-context { font-size: 0.75rem; }
+.studio-library-workspace .studio-library-project-row [data-studio-selection-checkbox] {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 3;
+  box-shadow: 0 0 0 1px var(--color-line);
+}
+.studio-library-workspace .studio-library-project-row-actions { top: 7px; right: 7px; }
+.studio-library-card-menu > summary {
+  display: inline-flex;
+  width: auto;
+  min-width: 68px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 9px;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.studio-library-card-menu > summary svg { width: 16px; height: 16px; }
+.studio-library-row-continue { color: var(--color-fg); }
+.studio-library-project-row-description form { min-width: 0; }
+.studio-library-project-row-description form input { min-width: 0; width: 100%; }
+
+/* 첫 방문에는 생성될 형식을 크게 보여주되, 실제 저장 원고와 혼동하지 않도록 예시임을 표시한다. */
+.studio-vivid-first-work.studio-library-first-canvas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  background: var(--color-panel);
+  box-shadow: none;
+  overflow: hidden;
+}
+.studio-library-first-preview {
+  position: relative;
+  min-width: 0;
+  height: clamp(210px, 55vw, 320px);
+  margin: 0;
+  padding: 12px;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-canvas);
+}
+.studio-vivid-first-work .studio-library-first-art { width: 100%; height: 100%; aspect-ratio: auto; }
+.studio-library-first-preview figcaption {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-panel);
+  color: var(--color-fg-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+.studio-library-first-copy { min-width: 0; padding: 22px 20px 12px; }
+.studio-library-first-copy h2 { margin: 0; font-size: clamp(1.5rem, 2.8vw, 2rem); font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
+.studio-library-first-copy > p { margin: 8px 0 18px; color: var(--color-fg-2); font-size: 0.875rem; line-height: 1.6; word-break: keep-all; }
+.studio-library-first-copy > p[role="alert"] a { display: inline-flex; min-height: 44px; align-items: center; }
+.studio-library-first-actions { justify-content: flex-start; gap: 8px; }
+.studio-library-first-options { margin-top: 8px; color: var(--color-fg-2); }
+.studio-library-first-options > summary { display: flex; width: fit-content; min-height: 44px; align-items: center; gap: 8px; padding-inline: 2px; font-size: 0.8125rem; cursor: pointer; list-style: none; }
+.studio-library-first-options > summary::-webkit-details-marker { display: none; }
+.studio-library-first-options > summary::after { content: "＋"; }
+.studio-library-first-options[open] > summary::after { content: "−"; }
+.studio-library-first-options > div { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-bottom: 8px; }
+.studio-library-first-options a { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-fg); font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 4px; }
+
+/* 새 작업과 전문 도구는 원고 목록 뒤에서 필요할 때 펼친다. */
+.studio-library-more-starts { display: grid; min-width: 0; gap: 12px; }
+.studio-library-more-starts > h2 { margin: 0; font-size: 0.875rem; font-weight: 600; }
 .studio-vivid-start-tile { gap: 12px; min-height: 112px; }
 .studio-vivid-start-tile > .studio-library-start-art { width: 88px; height: 88px; flex: 0 0 88px; aspect-ratio: 1; }
 .studio-vivid-start-copy { flex: 1; }
 .studio-library-toolbox { min-width: 0; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-panel); }
 .studio-library-toolbox > summary {
   display: flex;
-  min-height: 64px;
+  min-height: 56px;
   align-items: center;
   gap: 12px;
   padding: 8px 14px;
@@ -20,16 +143,54 @@
 }
 .studio-library-toolbox > summary::-webkit-details-marker { display: none; }
 .studio-library-toolbox > summary:hover { background: var(--color-raised); }
-.studio-library-toolbox > summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
-.studio-library-toolbox > summary > .workflow-illustration { width: 64px; height: 48px; flex: 0 0 64px; }
+.studio-library-toolbox > summary > .workflow-illustration { width: 48px; height: 36px; flex: 0 0 48px; }
 .studio-library-toolbox > summary > span:not(.workflow-illustration) { flex: 1; }
 .studio-library-toolbox[open] > summary > svg { transform: rotate(180deg); }
-.studio-library-toolbox-body { display: grid; gap: 12px; padding: 12px; border-top: 1px solid var(--color-line); }
+.studio-library-toolbox-body { display: grid; gap: 16px; padding: 16px 12px; border-top: 1px solid var(--color-line); }
+.studio-library-management-links a { min-height: 44px; }
+.studio-library-first-options :is(summary, a):focus-visible,
+.studio-library-list-options :is(summary, a, select, button):focus-visible,
+.studio-library-toolbox > summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 
+@media (min-width: 768px) {
+  .studio-library-workspace .studio-library-compact-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; }
+  [data-studio-library-vivid="true"] .studio-library-resume {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    min-height: 340px;
+  }
+  [data-studio-library-vivid="true"] .studio-library-resume-cover {
+    grid-row: 1 / 3;
+    height: 340px;
+    min-height: 0;
+    border-bottom: 0;
+    border-inline-end: 1px solid var(--color-line);
+    border-radius: 17px 0 0 17px;
+  }
+  [data-studio-library-vivid="true"] .studio-library-resume-cover > [data-studio-project-thumbnail="cover"] > img { object-fit: contain; }
+  [data-studio-library-vivid="true"] .studio-library-resume-content { align-self: center; padding: 28px 28px 12px; }
+  [data-studio-library-vivid="true"] .studio-library-resume-state { grid-column: 2; padding: 12px 28px 20px; }
+  .studio-vivid-first-work.studio-library-first-canvas { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .studio-library-first-preview { height: 360px; padding: 20px; border-bottom: 0; border-inline-end: 1px solid var(--color-line); }
+  .studio-library-first-copy { align-self: center; padding: 28px; }
+}
+@media (min-width: 1280px) {
+  .studio-library-workspace .studio-library-compact-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  /* 왼쪽 표지의 메뉴는 화면 안쪽으로 펼친다. 오른쪽 표지는 기존 오른쪽 정렬을 유지한다. */
+  .studio-library-compact-grid > .studio-library-project-row:nth-child(odd) .studio-library-card-menu-panel { right: auto; left: 0; width: min(220px, calc(100vw - 80px)); }
+}
 @media (max-width: 639px) {
-  .studio-vivid-first-work .studio-library-first-art { flex-basis: 88px; width: 88px; height: 88px; }
+  .studio-library-card-menu > summary > svg { display: none; }
   .studio-vivid-start-tile { flex-direction: column; align-items: flex-start; }
   .studio-vivid-start-tile > .studio-library-start-art { width: 100%; height: 96px; flex-basis: 96px; aspect-ratio: auto; }
   .studio-vivid-start-copy { flex: auto; }
+  .studio-library-first-actions > a { flex: 1; justify-content: center; padding-inline: 10px; font-size: 0.8125rem; }
 }
-@media (forced-colors: active) { .studio-library-toolbox { border: 1px solid CanvasText; } }
+@media (forced-colors: active) {
+  .studio-library-toolbox, .studio-library-first-canvas, .studio-library-card-menu > summary,
+  .studio-library-first-preview figcaption { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
+  .studio-library-view-options .studio-library-view-tab-current { outline: 1px solid Highlight; background: Canvas; }
+}

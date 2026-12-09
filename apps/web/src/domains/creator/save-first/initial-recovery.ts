@@ -1,5 +1,5 @@
 /**
- * First mounted standalone local draft only. Null leaves other document policies unchanged. Once opened, or once navigation leaves that document, this gate
+ * 최초 로컬 초안·프로젝트 원고에만 적용한다. null은 다른 문서의 정책을 유지한다. Once opened, or once navigation leaves that document, this gate
  * never closes again. Later accepted-input recovery and in-flight writes need a separate protocol.
  */
 export function createStudioInitialRecoveryAdmission(initialDocumentKey: string | null) {

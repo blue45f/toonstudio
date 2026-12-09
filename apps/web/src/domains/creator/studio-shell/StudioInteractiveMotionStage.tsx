@@ -49,6 +49,7 @@ function prefersReducedMotionNow(): boolean {
 export interface StudioInteractiveMotionStageProps {
   readonly locale?: AtelierFlowLocale;
   readonly className?: string;
+  readonly active?: boolean;
 }
 
 /**
@@ -58,6 +59,7 @@ export interface StudioInteractiveMotionStageProps {
 export function StudioInteractiveMotionStage({
   locale = "ko",
   className,
+  active = true,
 }: StudioInteractiveMotionStageProps) {
   useBilingualI18nRevision();
   const bt = (ko: string, en: string): string =>
@@ -73,7 +75,7 @@ export function StudioInteractiveMotionStage({
 
   const tilt = usePointerTilt<HTMLDivElement>({
     maxTilt: 4.5,
-    disabled: reducedMotion,
+    disabled: reducedMotion || !active,
     perspectivePx: 1080,
     enableSpecularRim: true,
   });
@@ -94,14 +96,24 @@ export function StudioInteractiveMotionStage({
     return () => mq.removeEventListener("change", sync);
   }, []);
 
+  // 접힌 도구의 장면과 프레임은 보존하고 재생만 멈춘다. 다시 열어도 자동 재생하지 않는다.
+  useEffect(() => {
+    if (active && !reducedMotion) return;
+    playerRef.current?.pause();
+    setPlaying(false);
+  }, [active, liveMotionActive, playerFailed, reducedMotion]);
+
   useEffect(() => {
     const player = playerRef.current;
-    if (!player || !liveMotionActive || playerFailed) return;
+    if (!player || !liveMotionActive || playerFailed || reducedMotion) return;
     const handleTimeUpdate = (event: { readonly detail: { readonly frame: number } }) => {
       const nextIdx = atelierFlowStageIndexAtFrame(event.detail.frame);
       setActiveIndex((prev) => (prev === nextIdx ? prev : nextIdx));
     };
-    const handlePlay = () => setPlaying(true);
+    const handlePlay = () => {
+      if (!active || reducedMotion) { player.pause(); return; }
+      setPlaying(true);
+    };
     const handlePause = () => setPlaying(false);
     const handleError = () => {
       setPlayerFailed(true);
@@ -117,7 +129,7 @@ export function StudioInteractiveMotionStage({
       player.removeEventListener("pause", handlePause);
       player.removeEventListener("error", handleError);
     };
-  }, [liveMotionActive, playerFailed]);
+  }, [active, liveMotionActive, playerFailed, reducedMotion]);
 
   const inputProps = useMemo<AtelierVisualFlowClipProps>(() => ({ locale }), [locale]);
 
@@ -156,7 +168,7 @@ export function StudioInteractiveMotionStage({
   );
 
   const togglePlayback = useCallback(() => {
-    if (reducedMotion || playerFailed) return;
+    if (!active || reducedMotion || playerFailed) return;
     if (!liveMotionActive) {
       setLiveMotionActive(true);
       setPlaying(true);
@@ -171,7 +183,7 @@ export function StudioInteractiveMotionStage({
       player.play();
       setPlaying(true);
     }
-  }, [liveMotionActive, playerFailed, reducedMotion]);
+  }, [active, liveMotionActive, playerFailed, reducedMotion]);
 
   const activeStage = ATELIER_FLOW_STAGES[activeIndex];
   const showRemotionPlayer = liveMotionActive && !reducedMotion && !playerFailed;
@@ -272,7 +284,7 @@ export function StudioInteractiveMotionStage({
               compositionHeight={ATELIER_FLOW_HEIGHT}
               fps={ATELIER_FLOW_FPS}
               initialFrame={activeStage.startFrame + 12}
-              autoPlay
+              autoPlay={active && playing}
               loop
               controls={false}
               clickToPlay

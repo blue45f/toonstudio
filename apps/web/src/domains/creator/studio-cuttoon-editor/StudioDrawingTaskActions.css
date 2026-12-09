@@ -1,0 +1,92 @@
+/* The native tools dialog keeps its position when reduced motion disables transforms. */
+@media (min-width: 640px) {
+  .studio-drawing-task-dialog[data-studio-drawing-task="tools"] {
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+    transform: none;
+  }
+}
+
+.studio-drawing-direct-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-block: 0.8rem;
+}
+
+.studio-drawing-direct-tool {
+  display: flex;
+  min-width: 44px;
+  min-height: 44px;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 0.85rem;
+  background: var(--color-card);
+  color: var(--color-fg);
+  text-align: start;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.studio-drawing-direct-tool:hover {
+  border-color: var(--color-accent);
+  background: var(--color-raised);
+}
+
+.studio-drawing-direct-tool:focus-visible,
+.studio-drawing-all-tools > summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.studio-drawing-direct-tool .studio-drawing-direct-art {
+  width: 100%;
+  height: clamp(4rem, 13vw, 5.5rem);
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.studio-drawing-direct-caption {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.studio-drawing-direct-caption > svg {
+  flex-shrink: 0;
+  color: var(--color-fg-3);
+}
+
+.studio-drawing-all-tools > summary {
+  display: flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  border-radius: 0.65rem;
+  padding: 0.5rem;
+  color: var(--color-fg-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  list-style: none;
+  word-break: keep-all;
+}
+
+.studio-drawing-all-tools > summary::-webkit-details-marker {
+  display: none;
+}
+
+.studio-drawing-all-tools[open] > summary > svg {
+  rotate: 180deg;
+}

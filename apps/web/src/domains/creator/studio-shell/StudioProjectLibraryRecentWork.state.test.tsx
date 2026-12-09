@@ -59,7 +59,7 @@ describe("개인 활동에 따른 작업 홈", () => {
     render(<SessionContext.Provider value={pending}><MemoryRouter initialEntries={["/studio"]}><Harness content /></MemoryRouter></SessionContext.Provider>);
     const card = screen.getByRole("heading", { name: project.title }).closest("article");
     if (!card) throw new Error("원본 프로젝트 카드가 없습니다.");
-    fireEvent.click(within(card).getByText("작업 관리", { exact: true }));
+    fireEvent.click(within(card).getByText("관리", { exact: true }));
     const beforeClick = Object.entries(window.localStorage).sort();
     const beforeIds = readStudioProjectLibrary(window.localStorage).projects.map(({ id }) => id);
     fireEvent.click(within(card).getByRole("button", { name: project.title + " 복제" }));
@@ -79,7 +79,7 @@ describe("개인 활동에 따른 작업 홈", () => {
     const { rerender } = render(showSession(guest));
     const card = screen.getByRole("heading", { name: project.title }).closest("article");
     if (!card) throw new Error("원본 프로젝트 카드가 없습니다.");
-    fireEvent.click(within(card).getByText("작업 관리", { exact: true }));
+    fireEvent.click(within(card).getByText("관리", { exact: true }));
     fireEvent.click(within(card).getByRole("button", { name: project.title + " 복제" }));
     // 기기 저장 실패를 주입해 실행 환경의 OPFS/SQLite 유무와 상관없이 재시도 경로를 검증한다.
     await screen.findByRole("button", { name: "다시 시도" });
@@ -99,10 +99,11 @@ describe("개인 활동에 따른 작업 홈", () => {
     expect(document.querySelectorAll("[data-studio-library-primary-action]")).toHaveLength(0);
     expect(screen.queryByRole("link", { name: "새 작업" })).toBeNull();
     expect(screen.queryByText("개인 작업은 아직 없어요. 아래 예제를 열어 체험할 수 있어요.")).toBeNull();
-    // 맨 위 카드는 원탭 '바로 그리기'와 글자 링크 둘(다른 방법으로 시작·실습 과정)이다.
+    // 맨 위는 그리기·가져오기이고, 다른 시작과 실습은 직접 접이를 열어 접근한다.
     // 예제 원고는 목록의 예제 카드가 연다. 같은 곳으로 가는 '예제로 해 보기' 링크를 맨 위에 또 두지 않는다.
     const firstWork = screen.getByRole("region", { name: "첫 원고를 펼쳐요" });
     expect(within(firstWork).getByRole("link", { name: "바로 그리기" }).getAttribute("data-studio-library-quick-draw")).toBe("true");
+    fireEvent.click(within(firstWork).getByText("다른 시작", { exact: true }));
     expect(within(firstWork).getByRole("link", { name: "실습 과정으로 배우기" }).getAttribute("href")).toBe("/learn/studio");
     expect(Array.from(firstWork.querySelectorAll("a"), (link) => link.textContent)).toEqual(["바로 그리기", "파일 가져오기", "다른 방법으로 시작", "실습 과정으로 배우기"]);
     expect(Array.from(document.querySelectorAll<HTMLAnchorElement>("a[href]"), (link) => link.getAttribute("href")).some((href) => href?.includes(`/studio/p/${EXAMPLE_PROJECT_ID}/`))).toBe(true);
@@ -201,13 +202,16 @@ describe("개인 활동에 따른 작업 홈", () => {
     expect(screen.getByRole("link", { name: "새 작업" }).hasAttribute("data-studio-library-primary-action")).toBe(false);
   });
 
-  it("제목에 샘플이 들어가도 사용자가 만든 작업은 우선하며 빠른 시작 4종을 첫 화면 벤토에서 바로 고른다", () => {
+  it("제목에 샘플이 들어가도 사용자가 만든 작업을 우선하고 빠른 시작 4종은 도구에서 고른다", () => {
     seedExamples();
     seedProject("user-named-sample", "샘플이라는 이름의 나의 작품");
     show(true);
     expect(screen.getByRole("region", { name: "최근 작업 빠른 이어하기" }).textContent).toContain("샘플이라는 이름의 나의 작품");
+    const toolbox = screen.getByText("작업 도구", { exact: true }).closest("details");
+    expect(toolbox?.open).toBe(false);
+    fireEvent.click(within(toolbox!).getByText("작업 도구", { exact: true }));
     const starts = screen.getByRole("navigation", { name: "작업 시작 방식" });
-    expect(starts.closest("details")).toBeNull();
+    expect(starts.closest("details")).toBe(toolbox);
     expect(within(starts).getAllByRole("link")).toHaveLength(4);
     expect(within(starts).getByRole("link", { name: /3D 장면 만들기/u }).getAttribute("href")).toBe("/studio/bg3d");
   });
@@ -243,7 +247,7 @@ describe("개인 활동에 따른 작업 홈", () => {
     expect(screen.getByRole("region", { name: "선택 작업" }).textContent).toContain("1개 선택");
     fireEvent.click(screen.getByRole("button", { name: "선택 마치기" }));
     expect(screen.queryByRole("region", { name: "선택 작업" })).toBeNull();
-    fireEvent.click(within(recent).getByText("작업 관리", { exact: true }));
+    fireEvent.click(within(recent).getByText("관리", { exact: true }));
     const archive = within(recent).getByRole("button", { name: "보관" });
     archive.focus();
     fireEvent.click(archive);
@@ -278,7 +282,7 @@ describe("개인 활동에 따른 작업 홈", () => {
     const explanation = screen.getByText("저장 설정이 있는 프로젝트예요. 실제 저장 위치와 완료 시각은 원고에서 확인하세요.");
     const details = explanation.closest("details");
     expect(details?.open).toBe(false);
-    fireEvent.click(screen.getByText("보관함·저장·제작 관리", { exact: true }));
+    fireEvent.click(screen.getByText("저장·관리", { exact: true }));
     expect(details?.open).toBe(true);
     expect(explanation.closest('[data-studio-project-sections="true"]')).toBeNull();
   });
