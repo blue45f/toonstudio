@@ -16,7 +16,8 @@ export const STUDIO_COMIC_SCRIPT_LIMITS = Object.freeze({ characters: 12_000, pa
 
 const PAGE = /^(?:#{1,4}\s*)?(?:\[\s*)?(?:page|페이지|ページ|trang)\s*([+-]?[0-9０-９]+)\s*\]?\s*(?:[:：.-]\s*(.*))?$/iu;
 const PANEL = /^(?:#{1,4}\s*)?(?:\[\s*)?(?:panel|컷|패널|コマ|khung)\s*([+-]?[0-9０-９]+)\s*\]?\s*(?:[:：.-]\s*(.*))?$/iu;
-const SCENE = /^(?:scene|visual|action|camera|장면|그림|연출|행동|구도|画面|場面|描写|cảnh|hình ảnh|hành động)\s*[:：]\s?(.*)$/iu;
+const SCENE = /^(?:scene|visual|action|camera|background|장면|그림|연출|행동|구도|배경|画面|場面|描写|背景|cảnh|hình ảnh|hành động|bối cảnh)\s*[:：]\s?(.*)$/iu;
+const SCENE_CONTEXT = /^(?:location|time|장소|시간|場所|時間|địa điểm|thời gian)\s*[:：]/iu;
 const DIALOGUE = /^(?:dialogue|dialog|대사|セリフ|対話|thoại|lời thoại)\s*[:：]\s?(.*)$/iu;
 const NARRATION = /^(?:narration|caption|내레이션|나레이션|ナレーション|dẫn chuyện)\s*[:：]\s?(.*)$/iu;
 
@@ -39,6 +40,8 @@ function parseBody(lines: readonly string[], heading: string) {
     const speech = DIALOGUE.exec(line.trimStart());
     const narration = NARRATION.exec(line.trimStart());
     if (scene) { field = "image"; if (scene[1]) image.push(scene[1]); }
+    // 장소·시간은 그림 문맥에서만 메타데이터다. 명시적인 대사 안의 같은 화자 이름은 보존한다.
+    else if (field === "image" && SCENE_CONTEXT.test(line.trimStart())) image.push(line);
     else if (speech) { field = "dialogue"; if (speech[1]) dialogue.push(speech[1]); }
     else if (narration) { field = "dialogue"; if (narration[1]) dialogue.push(`(${narration[1]})`); }
     else if (field === "dialogue" || /^[^:：\n]{1,60}[:：]\s*\S/u.test(trimmed)) {

@@ -312,6 +312,8 @@ export function computeStudioScenarioDraftRelayout(input: {
     CANVAS_W,
     input.target === "current-page" ? input.canvasHeight : 1080,
     input.items.map((item) => ({
+      sourceScript: item.sourceScript,
+      comicArtStyleId: item.comicArtStyleId,
       beatType: item.beatType,
       summary: item.summary,
       imagePrompt: item.imagePrompt,

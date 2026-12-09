@@ -32,6 +32,33 @@ describe("원문을 보존하는 만화 대본 가져오기", () => {
       expect(result.panels[0]?.sourceText).not.toContain("```");
     }
   });
+  it.each(["Background", "배경", "背景", "Bối cảnh"])("%s 설명은 대사 뒤에 있어도 그림 문맥으로 읽는다", (label) => {
+    const source = `Page 1\nPanel 1\nDialogue:\n하린:  아직 기다릴게.\n${label}: 비 오는 역 앞\n물웅덩이에 비친 불빛\nDialogue:\n민수:  곧 도착해.`;
+    const result = parseStudioComicScript(source);
+    expect(result.kind).toBe("structured");
+    if (result.kind !== "structured") throw Error("구조화 원고가 아닙니다.");
+    expect(result.panels[0]).toMatchObject({
+      sourceText: source.split("\n").slice(1).join("\n"),
+      imagePrompt: "비 오는 역 앞\n물웅덩이에 비친 불빛",
+      dialogue: "하린:  아직 기다릴게.\n민수:  곧 도착해.",
+    });
+  });
+  it.each([
+    ["Location", "Time"], ["장소", "시간"], ["場所", "時間"], ["Địa điểm", "Thời gian"],
+  ])("그림 문맥의 %s / %s 메타데이터는 화자 대사로 바꾸지 않는다", (location, time) => {
+    const metadata = `${location}: 기차역\n${time}: 새벽`;
+    const result = parseStudioComicScript(`Panel 1\n${metadata}\nDialogue:\n하린: 이제 떠나자.`);
+    expect(result.kind === "structured" && result.panels[0]).toMatchObject({
+      imagePrompt: metadata, dialogue: "하린: 이제 떠나자.",
+    });
+  });
+  it("명시적인 대사 안에서 Location과 Time이라는 화자 이름은 그대로 보존한다", () => {
+    const dialogue = "Location: 내 이름을 기억해.\nTime:  다음 역에서 만나.";
+    const result = parseStudioComicScript(`Panel 1\nScene: 기차 안\nDialogue:\n${dialogue}`);
+    expect(result.kind === "structured" && result.panels[0]).toMatchObject({
+      imagePrompt: "기차 안", dialogue,
+    });
+  });
   it.each([
     ["Page 0\nPanel 1: 역", "invalid_number"],
     ["Page 1\nPanel -1: 역", "invalid_number"],
