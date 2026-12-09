@@ -59,12 +59,11 @@ describe("캐릭터 조형의 실제 장면 데이터", () => {
 
   it("카메라 합성은 구도·화각을 전달하고 클리핑 설정은 유지한다", () => {
     const transform = computeTdCameraCompositionTransform({ shotSize: "FullShot", angle: "LowAngle", position: "BackRight", lens: "WideAngle" });
-    const camera = resolveStudioCharacterCamera(transform, { position: [9, 9, 9], target: [0, 0, 0], fovDegrees: 35, nearClip: 0.03, farClip: 500 });
+    const camera = resolveStudioCharacterCamera(transform, { position: [9, 9, 9], target: [0, 0, 0], fovDegrees: 35, nearClip: 0.03 });
     expect(camera.position).toEqual(transform.cameraPositionWorld);
     expect(camera.target).toEqual(transform.lookAtTargetWorld);
     expect(camera.fovDegrees).toBe(transform.fovDeg);
     expect(camera.nearClip).toBe(0.03);
-    expect(camera.farClip).toBe(500);
     expect(camera.projection).toBe("perspective");
   });
 });

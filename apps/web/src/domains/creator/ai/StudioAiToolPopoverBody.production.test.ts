@@ -40,9 +40,15 @@ describe("StudioAiToolPopoverBody webtoon AI production wiring", () => {
     expect(popover).toContain(
       "<StudioAiEpisodeProductionGateway onApplyPlan={applyEpisodeProductionPlan} />"
     );
-    expect(popover).toContain(
-      "<StudioAiSuperSuiteGateway onApplyPrompt={applySuperSuitePrompt} />"
-    );
+    const gatewayProps = popover.match(/<StudioAiSuperSuiteGateway\b([\s\S]*?)\/>/u)?.[1] ?? "";
+    expect(gatewayProps).toMatch(/\bonApplyPrompt\s*=\s*\{\s*applySuperSuitePrompt\s*\}/u);
+    const blockingExpression = gatewayProps.match(/\bstoryEditingBlocked\s*=\s*\{([^{}]+)\}/u)?.[1] ?? "";
+    expect(blockingExpression.split("||").map((term) => term.trim()).sort()).toEqual([
+      "toolBelt.masterEditMode", "toolBelt.activeSurfaceReviewLocked",
+      "toolBelt.pageEditLocked", "toolBelt.collaborationDocumentLocked",
+    ].sort());
+    const modalProps = suiteGateway.match(/<StudioAiSuperSuiteModal\b([\s\S]*?)\/>/u)?.[1] ?? "";
+    expect(modalProps).toMatch(/\bstoryEditingBlocked\s*=\s*\{\s*storyEditingBlocked\s*\}/u);
   });
 
   it("keeps AI controls above the canvas and exposes truthful recovery entry points", () => {
