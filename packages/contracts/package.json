@@ -626,6 +626,11 @@
       "types": "./src/studio-comic-art-styles.d.mts",
       "import": "./src/studio-comic-art-styles.mjs",
       "default": "./src/studio-comic-art-styles.mjs"
+    },
+    "./studio-comic-world": {
+      "types": "./src/studio-comic-world.ts",
+      "import": "./src/studio-comic-world.ts",
+      "default": "./src/studio-comic-world.ts"
     }
   },
   "dependencies": {
