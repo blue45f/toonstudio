@@ -81,7 +81,7 @@ registerStudioServiceWorker();
   return chunks[0].code;
 }
 
-async function inspect(page, kind) {
+export async function inspect(page, kind) {
   return page.evaluate(async (target) => {
     const registration = await navigator.serviceWorker.getRegistration();
     const worker = target === "controller" ? navigator.serviceWorker.controller : registration?.waiting;
@@ -95,7 +95,7 @@ async function inspect(page, kind) {
   }, kind);
 }
 
-async function snapshot(page, navigations) {
+export async function snapshot(page, navigations) {
   const state = {
     controllerBuild: await inspect(page, "controller"), waitingBuild: await inspect(page, "waiting"),
     documentBuild: await page.evaluate(() => window.fixtureBuild),
@@ -104,7 +104,7 @@ async function snapshot(page, navigations) {
   return { ...state, navigationCount: navigations.length };
 }
 
-async function waitForWorkerBuild(page, kind, buildId) {
+export async function waitForWorkerBuild(page, kind, buildId) {
   const deadline = Date.now() + 10_000;
   while (Date.now() < deadline) {
     if (await inspect(page, kind) === buildId) return;
