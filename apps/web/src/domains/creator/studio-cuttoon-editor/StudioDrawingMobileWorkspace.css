@@ -774,7 +774,7 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
 }
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > span {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   width: 100%;
   max-height: var(--studio-mobile-notice-height, 40px);
   line-height: 1.2;

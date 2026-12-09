@@ -137,6 +137,7 @@ export function StudioSaveSyncStatusCenter({
   const [noticeSummary, setNoticeSummary] = useState<HTMLSpanElement | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const focusFrame = useRef<number | null>(null);
   const peakPendingRef = useRef(0);
   const diagnosticsCopy = useStudioCopyFeedback(2000);
   const diagnosticsCopyStatus = diagnosticsCopy.statusFor("save-sync-diagnostics");
@@ -163,6 +164,10 @@ export function StudioSaveSyncStatusCenter({
     trigger.addEventListener("click", toggle);
     return () => trigger.removeEventListener("click", toggle);
   }, []);
+  useEffect(() => () => {
+    if (focusFrame.current !== null) cancelAnimationFrame(focusFrame.current);
+    focusFrame.current = null;
+  }, []);
 
   const closeAndRestoreFocus = useCallback(() => {
     if (drawing && closeRequested.current) return;
@@ -170,12 +175,28 @@ export function StudioSaveSyncStatusCenter({
     const node = dialogRef.current;
     if (node?.open) { if (typeof node.close === "function") node.close(); else node.removeAttribute("open"); }
     setOpen(false);
-    triggerRef.current?.focus({ preventScroll: true });
+    const trigger = triggerRef.current;
+    trigger?.focus({ preventScroll: true });
+    if (!drawing || !trigger || trigger.ownerDocument.activeElement === trigger) return;
+    // 안내 포털이 모달에서 돌아오기 전에는 요약 버튼이 숨겨져 있다. 다음 렌더 뒤 다시 초점을 돌린다.
+    if (focusFrame.current !== null) cancelAnimationFrame(focusFrame.current);
+    const frame = requestAnimationFrame(() => {
+      if (focusFrame.current !== frame) return;
+      focusFrame.current = null;
+      if (!trigger.isConnected || !node?.isConnected || triggerRef.current !== trigger || node.open
+        || node.returnValue === "next-task" || !closeRequested.current) return;
+      const active = trigger.ownerDocument.activeElement;
+      if (active && active !== trigger.ownerDocument.body && active !== trigger && !node?.contains(active)) return;
+      trigger.focus({ preventScroll: true });
+    });
+    focusFrame.current = frame;
   }, [drawing]);
   useEffect(() => {
     const node = dialogRef.current;
     if (!drawing || !node) return;
     if (open) {
+      if (focusFrame.current !== null) cancelAnimationFrame(focusFrame.current);
+      focusFrame.current = null;
       closeRequested.current = false; node.returnValue = "";
       if (!node.open) { if (typeof node.showModal === "function") { node.showModal(); node.setAttribute("aria-modal", "true"); } else { node.setAttribute("open", ""); node.setAttribute("aria-modal", "false"); } }
       closeButtonRef.current?.focus({ preventScroll: true });
