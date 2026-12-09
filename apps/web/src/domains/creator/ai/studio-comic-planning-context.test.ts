@@ -83,14 +83,36 @@ it("네이티브의 잘못된 구조 원고는 일부 컷을 버리거나 AI로 
   expect(input.setScenarioError).toHaveBeenCalledWith(expect.stringContaining("내용이 없는 컷"));
 });
 
-it("장소 미지정 원고도 기기에 저장된 최신 공통 규칙으로 구성한다", async () => {
+it("장소 미지정 원고에는 작품에서 명시적으로 선택한 최신 규칙만 보낸다", async () => {
   await browserStudioComicWorldStore.write({ ...emptyStudioComicWorldLocalSnapshot(null), document: {
-    version: 1, places: [], rules: [{ id: "two-moons", text: "이 세계에는 달이 둘이고 밤에는 문이 열린다.", active: true }],
+    version: 1, places: [], rules: [
+      { id: "two-moons", text: "이 세계에는 달이 둘이고 밤에는 문이 열린다.", active: true },
+      { id: "unselected", text: "선택하지 않은 다른 작품의 규칙", active: true },
+    ],
   } }, 0, () => true);
-  const { input, requestScenarioScenes } = setup();
+  const worldSelection = { version: 1 as const, ownerId: null, places: [], ruleIds: ["two-moons"] };
+  await writeDirectorDeviceDraft(source.id, JSON.stringify({ ...source, visualBible: bible }),
+    JSON.stringify({ ...source, visualBible: bible, worldSelection }), null);
+  const { input, requestScenarioScenes } = setup({ ...context, worldSelection });
   await runStudioExecuteGenerateScenario(input);
+  expect(requestScenarioScenes).toHaveBeenCalledOnce();
   expect(requestScenarioScenes.mock.calls[0]?.[1]).toContain("이 세계에는 달이 둘이고 밤에는 문이 열린다.");
+  expect(requestScenarioScenes.mock.calls[0]?.[1]).not.toContain("선택하지 않은 다른 작품의 규칙");
 });
+
+it.each([undefined, { version: 1 as const, ownerId: null, places: [], ruleIds: [] }])(
+  "작품 선택이 없거나 비어 있으면 계정·기기의 전체 규칙을 자동으로 보내지 않는다 (%j)", async worldSelection => {
+    await browserStudioComicWorldStore.write({ ...emptyStudioComicWorldLocalSnapshot(null), document: {
+      version: 1, places: [], rules: [{ id: "two-moons", text: "이 세계에는 달이 둘이고 밤에는 문이 열린다.", active: true }],
+    } }, 0, () => true);
+    await writeDirectorDeviceDraft(source.id, JSON.stringify({ ...source, visualBible: bible }),
+      JSON.stringify({ ...source, visualBible: bible, worldSelection }), null);
+    const { input, requestScenarioScenes } = setup({ ...context, worldSelection });
+    await runStudioExecuteGenerateScenario(input);
+    expect(requestScenarioScenes).toHaveBeenCalledOnce();
+    expect(requestScenarioScenes.mock.calls[0]?.[1]).not.toContain("이 세계에는 달이 둘이고 밤에는 문이 열린다.");
+  },
+);
 
 it("같은 계정으로 다시 로그인하면 기다리던 텍스트 요청을 취소하고 늦은 결과를 적용하지 않는다", async () => {
   useApp.setState({ userId: "writer", authGeneration: 1, sessionToken: "old-session" });

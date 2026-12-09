@@ -146,7 +146,7 @@ function sessionFromServer(
     approval: bundle.approval ?? sourcePayload.approval,
     updatedAt: bundle.session.updatedAt,
   });
-  return local ? { ok: true, data: local } : { ok: false, code: "parse_error", message: "저장된 콘티 문맥을 읽지 못했어요. 현재 기기의 초안을 보존했어요." };
+  return local ? { ok: true, data: local } : { ok: false, code: "parse_error", message: aiErrorText("studio.aiError.comicApi.savedContextUnparseable", "저장된 콘티 문맥을 읽지 못했어요. 현재 기기의 초안을 보존했어요.") };
 }
 
 function sessionPayload(session: StudioAiComicDirectorSessionDocument) {
@@ -304,7 +304,7 @@ export function createStudioAiComicDirectorApiClient(input: {
         },
       );
       if (!result.ok) return result;
-      if (!record(result.data.session) || result.data.session.id !== sessionId) return { ok: false, code: "parse_error", message: "작품 기준의 저장 버전을 확인하지 못했어요." };
+      if (!record(result.data.session) || result.data.session.id !== sessionId) return { ok: false, code: "parse_error", message: aiErrorText("studio.aiError.comicApi.savedBibleVersionUnverified", "작품 기준의 저장 버전을 확인하지 못했어요.") };
       const restored = sessionFromServer({ session: result.data.session });
       if (!restored.ok) return restored;
       remoteRevisions.set(sessionId, restored.data.revision);

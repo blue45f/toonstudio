@@ -68,9 +68,9 @@ function collectCalls(file: string): Array<{ key: string; fallback: string }> {
 }
 
 describe("studio.aiError T4+T5 사전", () => {
-  it("ko/en 키 집합이 일치하고 94키다", () => {
+  it("ko/en 키 집합이 일치하고 97키다", () => {
     expect(Object.keys(STUDIO_AI_ERROR_T4T5_EN).sort()).toEqual(KO_KEYS);
-    expect(KO_KEYS).toHaveLength(94);
+    expect(KO_KEYS).toHaveLength(97);
     expect(KO_KEYS.every((key) => key.startsWith("studio.aiError."))).toBe(true);
   });
 
@@ -81,16 +81,16 @@ describe("studio.aiError T4+T5 사전", () => {
     }
   });
 
-  it("네임스페이스 구간 수가 트랜치 범위와 대응한다 (issue 43·media 25·onnx 9·scenarioImage 4·comicApi 4·preflight 3·bridge 3·canon 2·session 1)", () => {
+  it("네임스페이스 구간 수가 트랜치 범위와 대응한다 (issue 43·media 25·onnx 9·scenarioImage 4·comicApi 6·preflight 3·bridge 3·canon 3·session 1)", () => {
     const count = (prefix: string) => KO_KEYS.filter((key) => key.startsWith(prefix)).length;
     expect(count("studio.aiError.issue.")).toBe(43);
     expect(count("studio.aiError.media.")).toBe(25);
     expect(count("studio.aiError.onnx.")).toBe(9);
     expect(count("studio.aiError.scenarioImage.")).toBe(4);
-    expect(count("studio.aiError.comicApi.")).toBe(4);
+    expect(count("studio.aiError.comicApi.")).toBe(6);
     expect(count("studio.aiError.preflight.")).toBe(3);
     expect(count("studio.aiError.bridge.")).toBe(3);
-    expect(count("studio.aiError.canon.")).toBe(2);
+    expect(count("studio.aiError.canon.")).toBe(3);
     expect(count("studio.aiError.session.")).toBe(1);
   });
 });
