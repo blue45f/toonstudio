@@ -4,10 +4,11 @@
 - 확인일: 2026-12-10
 - 요청 대상: <https://toonsquare.imweb.me/>
 - 기능 감사 기준: `bcb151ffe778eeb3aaa8ff4a31957dea566fb4c4`
-- 변경 작업본에서 확인한 기반 HEAD: `870b574896c296ad09012ff099d083c00e500c72`
-- 작업 브랜치: `feat/asset-catalog-workflow`
-- 원격 체크포인트: [`5b82978898dff77e24f9b558e166c783204c7e93`](https://github.com/blue45f/toonstudio/commit/5b82978898dff77e24f9b558e166c783204c7e93), [초안 PR #3430](https://github.com/blue45f/toonstudio/pull/3430)
-- 반영 구분: 위 체크포인트 이후 추가한 가격·후기 정렬은 문서 갱신 시점에 로컬 변경이다. PR 게시·병합·운영 반영과 구분한다.
+- 최초 변경 기반: `870b574896c296ad09012ff099d083c00e500c72`
+- 이름 전체 정렬·3D 제작 연결: [PR #3430](https://github.com/blue45f/toonstudio/pull/3430), main 병합 `4323fb7df95d0238e868a3251c8fd90166b4012a`
+- 가격·공개 후기 전체 정렬: [PR #3439](https://github.com/blue45f/toonstudio/pull/3439), 구현 `380a940f3fa417344c60ca38845f1263cbb7f481`, main 병합 `4596f547e1ee274157fc4fd13dd341eac98d73a9`
+- 후속 보강: 상품별 진행 장바구니, 공개 리뷰 도움 반응 정렬, 비공개 고객지원 연결, 숫자 커서 범위 검증. 해당 구현과 본 문서는 같은 변경 범위에 포함된다.
+- 반영 구분: 두 구현의 main 병합을 확인했다. 필수 CI·전체 검증·운영 배포 성공과는 별개다.
 - 이 문서는 공개 기능 조사, 기존 소스의 연결 상태, 이번 변경 범위와 남은 검증을 구분한다. 전체 서비스의 기능 동등성이나 운영 반영 완료를 선언하는 문서가 아니다.
 
 ## 1. 근거와 판정 기준
@@ -51,14 +52,16 @@
 | --- | --- | --- |
 | 소재 탐색 | [마켓 라우트](../../apps/web/src/app/routes/groups/market.routes.tsx), [목록 화면](../../apps/web/src/domains/market/pages/MarketBrowsePage.tsx) | `/market/browse`에 검색·필터·목록과 페이지 추가가 연결되어 있음 |
 | 분류 | [작업군·하위 분류](../../apps/web/src/domains/market/models/market-resource-taxonomy.ts) | 3D 소재와 3D 프리셋이 있음. 포즈·공간·씬을 동일한 마켓 자산 유형으로 지원한다고 보지 않음 |
-| 전체 목록 정렬 | [정렬 계약](../../packages/contracts/src/creator-marketplace-resource-sorting.ts), [저장소](../../apps/api/src/modules/creator-marketplace/creator-marketplace.repository.ts) | 기준 소스의 `newest`·`relevance`에 `nameAsc`·`nameDesc`·`priceAsc`·`priceDesc`·`reviewCount`를 추가. DB 키셋 조회와 공식 스타터 병합에 같은 정렬값·경계를 적용 |
+| 전체 목록 정렬 | [정렬 계약](../../packages/contracts/src/creator-marketplace-resource-sorting.ts), [저장소](../../apps/api/src/modules/creator-marketplace/creator-marketplace.repository.ts) | 기준 소스의 `newest`·`relevance`에 `nameAsc`·`nameDesc`·`priceAsc`·`priceDesc`·`reviewCount`·`helpfulCount`를 추가. 새 정렬은 DB 키셋 조회와 공식 스타터 병합에 같은 정렬값·경계를 적용 |
 | 불러온 목록 정렬 | [화면 정렬](../../apps/web/src/domains/market/models/market-similar-resources.ts) | 기존 `displaySort=nameAsc`는 현재 로드한 결과만 정렬함. 이를 전체 카탈로그 이름 정렬로 설명하지 않음 |
 | 상품 상세 | [상세 본문](../../apps/web/src/domains/market/components/MarketResourceDetailArticle.tsx) | 미리보기, 패키지 항목 선택, 사용권, 3D 뷰어, 획득과 Studio 인계가 연결됨 |
-| 보관·비교·구매 | [마켓 라우트](../../apps/web/src/app/routes/groups/market.routes.tsx) | `/market/library`·`/market/wishlist`·`/market/compare`·`/market/checkout/:id`·`/market/orders` 존재. 다중 상품 장바구니까지 동일하다는 판정은 하지 않음 |
-| 후기·문의 | [상세 본문](../../apps/web/src/domains/market/components/MarketResourceDetailArticle.tsx) | 리뷰와 댓글 진입점이 있음. 판매자 전용 Q&A, 비공개 1:1 문의, 구매자 전용 포토 후기까지 동등한지는 별도 검증 필요 |
+| 보관·비교·구매 | [마켓 라우트](../../apps/web/src/app/routes/groups/market.routes.tsx) | `/market/library`·`/market/wishlist`·`/market/compare`·`/market/checkout/:id`·`/market/orders` 존재. 이번 보강으로 `/market/cart`와 상세·내비 진입을 추가. 장바구니는 여러 소재를 보관하고 각각 진행하며 주문·결제 계약은 기존 단일 상품 단위 유지 |
+| 후기·문의 | [공개 질문·답변](../../apps/web/src/domains/market/components/MarketCommentsSection.tsx), [소셜 권한 검증](../../apps/api/src/modules/creator-marketplace/creator-marketplace-social.service.ts) | 공개 질문·1단계 답글·배급자 답변 완료/대기 필터와 검색이 있음. 후기 작성은 서버에서 소장·지원 종류의 Studio 설치 근거를 확인함. 유료 주문 구매 인증·사진 첨부·비공개 판매자 문의는 별도 구현이 필요 |
 | 가격 | [서버 가격·후기 집계](../../apps/api/src/modules/creator-marketplace/creator-marketplace-catalog-metrics.ts), [가격 표시 정책](../../apps/web/src/domains/market/models/market-price.ts) | 무료 운영 모드는 0원. 유료 모드는 활성 개별 상품 가격을 우선하고 없으면 기본 마켓 가격을 사용. 목록 정렬 시점의 공개 가격이며 결제 확정 금액은 결제 견적으로 다시 확인 |
 | 후기 수 | [서버 가격·후기 집계](../../apps/api/src/modules/creator-marketplace/creator-marketplace-catalog-metrics.ts) | 배급자·패키지 정본 키에 대응하는 `hidden=false` 공개 리뷰 전체를 집계. 릴리스 UUID나 현재 페이지의 후기 표본으로 순위를 만들지 않음 |
-| 카드의 정렬 근거 표시 | [선택적 목록 요약 계약](../../packages/contracts/src/creator-marketplace-resource-sorting.ts) | 응답의 선택적 `catalog.priceKrw`·`catalog.reviewCount`를 카드와 행에 표시하도록 연결했다. 상품별 가격에는 표준 가격 캡션을 붙이지 않고 0원·후기 0개를 보존한다. 값이 없는 응답을 0원·후기 0개로 단정하지 않음 |
+| 공개 반응 정렬 | [서버 가격·후기 집계](../../apps/api/src/modules/creator-marketplace/creator-marketplace-catalog-metrics.ts) | 같은 패키지의 공개 리뷰에 연결된 `reviewLikes` 행수 합계를 `helpfulCount`로 제공. 리뷰와 조인해 댓글 반응·삭제된 리뷰의 잔여 반응·숨긴 리뷰를 제외하며 사용자·소장 정보를 조회하지 않음 |
+| 카드의 정렬 근거 표시 | [선택적 목록 요약 계약](../../packages/contracts/src/creator-marketplace-resource-sorting.ts) | 응답의 선택적 `catalog.priceKrw`·`catalog.reviewCount`·`catalog.helpfulCount`를 카드와 행에 표시. 상품별 가격에는 표준 가격 캡션을 붙이지 않고 0원·후기 0개·반응 0개를 보존. 필드 없는 응답을 0으로 단정하지 않음 |
+| 비공개 고객지원 | [상세 본문](../../apps/web/src/domains/market/components/MarketResourceDetailArticle.tsx), [지원 화면](../../apps/web/src/domains/legal/SupportPage.tsx) | 기존 `/support#support-chat`의 계정↔운영자 상담을 상세에서 연결. 서버는 문의 소유자와 운영자 권한을 구분한다. 판매자별 개인 수신함과는 별개이며 화면 이동으로 상담·메시지를 자동 생성하지 않음 |
 | 창작 도구 진입 | `/studio/poser`·`/studio/bg3d`·`/studio/templates` | 이번 변경에서 3D 작업군에 실제 포즈·배경·장면 템플릿 도구 링크를 연결. 도구 이동과 현재 상품 자동 삽입은 다른 동작 |
 
 ### 서버 카탈로그 정렬의 검증 대상
@@ -73,11 +76,21 @@
 
 관련 정본은 [서비스](../../apps/api/src/modules/creator-marketplace/creator-marketplace.service.ts), [목록 병합](../../apps/api/src/modules/creator-marketplace/creator-marketplace-list-helpers.ts), [리소스 훅](../../apps/web/src/domains/market/hooks/use-market-resources.ts)이다.
 
-가격순은 오름차순·내림차순을 제공하고, 후기순은 공개 후기 수가 많은 순서다. 동일한 정렬값은 기존 생성 시각·UUID 경계로 결정한다. [정렬 조건](../../apps/api/src/modules/creator-marketplace/creator-marketplace-list-order.ts)과 [커서](../../apps/api/src/modules/creator-marketplace/creator-marketplace-cursor.ts)의 테스트는 고정된 데이터에서 DB·스타터를 여러 페이지에 걸쳐 병합하는 경우를 검증한다.
+가격순은 오름차순·내림차순을 제공하고, 후기순은 공개 후기 수가 많은 순서다. 도움 반응순은 공개 리뷰에 누적된 `도움돼요` 반응 합계의 내림차순이다. 동일한 정렬값은 기존 생성 시각·UUID 경계로 결정한다. [정렬 조건](../../apps/api/src/modules/creator-marketplace/creator-marketplace-list-order.ts)과 [커서](../../apps/api/src/modules/creator-marketplace/creator-marketplace-cursor.ts)의 테스트는 고정된 데이터에서 DB·스타터를 여러 페이지에 걸쳐 병합하는 경우를 검증한다.
 
-**정책 해시는 전체 조회 결과를 고정한 스냅샷이 아니다.** 무료/유료 모드·기본 가격 변경은 감지하지만, 개별 상품 가격 또는 공개 후기 수가 페이지 사이에 바뀌면 정렬 위치도 바뀔 수 있다. 실시간 변경 중에도 모든 페이지가 첫 조회 시점과 완전히 같다고 보장하지 않는다. 해당 보장이 필요한 경우에는 별도 스냅샷·만료 계약과 동시 변경 통합 검증이 필요하다.
+**정책 해시는 전체 조회 결과를 고정한 스냅샷이 아니다.** 무료/유료 모드·기본 가격 변경은 감지하지만, 개별 상품 가격 또는 공개 후기·도움 반응 수가 페이지 사이에 바뀌면 정렬 위치도 바뀔 수 있다. 실시간 변경 중에도 모든 페이지가 첫 조회 시점과 완전히 같다고 보장하지 않는다. 해당 보장이 필요한 경우에는 별도 스냅샷·만료 계약과 동시 변경 통합 검증이 필요하다.
 
-인기도순은 아직 제공하지 않는다. 개인 보관함·획득 관계를 공개 인기 지표로 사용하지 않으며, 공개 집계의 정의와 수집·노출 계약이 먼저 필요하다. 기존 `relevance`는 검색어와의 관련도 정렬이며, 외부 서비스의 비공개 AI 추천 알고리즘을 재현했다는 뜻이 아니다.
+공개 반응은 기존 소셜 응답의 `reviews[].helpfulCount`와 같은 공개 데이터로 정의한다. 한 사람이 여러 리뷰에 반응하면 여러 건이므로 고유 이용자 수·판매량으로 설명하지 않는다. 화면 명칭은 `리뷰 도움 반응순`이며 외부 서비스의 비공개 인기 알고리즘을 재현했다는 뜻이 아니다. 기존 `relevance`도 검색어와의 관련도 정렬로, 외부 AI 추천과 구분한다.
+
+숫자 커서에는 실제 저장·비교 범위를 적용했다. 가격은 계약 상한 10,000,000원, 공개 후기·도움 반응 수는 안전 정수 범위다. 기존 관련도 커서는 SQL integer 범위까지만 허용하며 v3 형식과 조건 해시는 유지한다. 값이 범위를 넘는 요청은 DB 정수 오류로 넘어가기 전에 잘못된 커서로 거부한다.
+
+### 상품별 진행 장바구니
+
+[장바구니 훅](../../apps/web/src/domains/market/hooks/use-market-cart.ts)은 계정·게스트별로 최대 50개의 정규화된 릴리스 ID만 저장한다. 계정 전환 시 이전 목록과 오래된 응답을 숨기고, 저장 실패 시 성공 표시나 항목 삭제를 하지 않는다. 게스트 목록을 로그인 계정으로 자동 병합하지 않으며 브라우저 간 동기화를 약속하지 않는다.
+
+[장바구니 화면](../../apps/web/src/domains/market/pages/MarketCartPage.tsx)은 처음 12개만 조회하고 더 보기로 다음 항목을 연다. [각 소재 행](../../apps/web/src/domains/market/components/MarketCartResource.tsx)은 최신 상세·현재 공개 릴리스·서버 견적을 확인한 뒤 진행한다. 조회 오류·과거 캐시·비공개 상태·맞지 않는 상품 ID·잘못된 가격이면 진행을 막고 재시도와 제거를 제공한다.
+
+무료 또는 기존 권한이 있는 소재는 기존 동의 모달에서 획득하고, 유료 소재는 해당 상품의 기존 결제 화면으로 이동한다. 담기·모달 열기·결제 페이지 이동만으로 구매나 획득 성공을 기록하지 않으며 항목도 자동 삭제하지 않는다. 다중 상품 합계·한 번 결제 기능은 포함하지 않는다.
 
 ## 4. 연결된 창작 제품군과 ToonStudio 대응
 
@@ -129,38 +142,56 @@ Tooning Plus의 Stories·3D Studio·Editor는 스토어와 연결된 별도 창�
 
 | 우선순위 | 남은 항목 | 구체적인 완료 조건 |
 | --- | --- | --- |
-| 1 | 전체 정렬의 통합·운영 검증 | 이름·가격 양방향 및 공개 후기 수 정렬의 로컬 회귀 테스트를 통과함. 실제 DB와 프론트엔드에서도 고정 데이터의 전체 페이지 중복·누락, 필터·정렬·가격 정책 변경과 이전 커서 차단을 검증 |
+| 1 | 전체 정렬의 통합·운영 검증 | 이름·가격 양방향 및 공개 후기·도움 반응 수 정렬의 로컬 회귀 테스트를 통과함. 실제 DB와 프론트엔드에서도 고정 데이터의 전체 페이지 중복·누락, 필터·정렬·가격 정책 변경과 이전 커서 차단을 검증 |
 | 1 | 3D 탐색→실제 도구 이동 | 3D 목록에서 포즈·배경·장면 템플릿 링크가 올바른 라우트를 열고 키보드·모바일에서 조작 가능. 자동 삽입으로 오인시키는 문구 없음 |
 | 1 | 소재 획득·장면 인계 | 승인된 자체/허용 소재로 상세→보관→Studio 삽입→저장→재열기. 단일 모델·포즈 묶음·완성 씬의 정본과 카메라·조명 보존 범위 기록 |
 | 1 | 미연결 모델러의 성공 표시 | 생성 핸들러가 없으면 생성 성공으로 이력을 늘리지 않음. 실제 composition 생성 경로를 재사용할 경우 오류·취소·결과 검증과 삽입을 연결 |
-| 2 | 가격·후기의 실시간 변경 | 개별 가격·후기 변경 중의 페이지 결과는 고정 스냅샷이 아님. 동시 변경에서 기대하는 갱신·재탐색 동작을 정하고 실제 DB로 검증. 첫 조회 시점의 고정 결과가 필요하면 별도 스냅샷 계약 추가 |
-| 2 | 인기도순 | 공개 인기 지표의 정의·집계·노출 계약을 마련한 뒤 서버 정렬·커서·테스트 추가. 개인 보관함·획득 관계를 인기 점수로 대체하지 않음 |
+| 2 | 가격·후기·반응의 실시간 변경 | 개별 가격·공개 후기·반응 변경 중의 페이지 결과는 고정 스냅샷이 아님. 동시 변경에서 기대하는 갱신·재탐색 동작을 정하고 실제 DB로 검증. 첫 조회 시점의 고정 결과가 필요하면 별도 스냅샷 계약 추가 |
+| 2 | 추천·인기 알고리즘 동등성 | 검색 관련도와 공개 리뷰 도움 반응순은 구현됨. 외부 AI 추천·인기 알고리즘은 비공개여서 동일성 미확인. 내부 추천을 추가할 때 실제 공개 근거·순위 설명·검증 데이터 정의 필요 |
 | 2 | 포즈·공간·씬 카탈로그 분류 | 실제 수신 가능한 자산 형식·분류 메타데이터·전달 어댑터를 정의하고 존재하는 소재로 검증. 비어 있거나 지원하지 않는 태그를 기능으로 광고하지 않음 |
 | 2 | 공유 씬 복원 | 권한·유효기간·링크 철회·누락 에셋·권리 표시를 확인하고, 새 작업으로 복제한 뒤 재열기에서 원본 의미 보존 |
 | 2 | 3D 자동 브리프 범위 | 실제 VRM·공유 stage 정본의 표정·의상·환경과 브리프 일치. 지원하지 않는 속성을 명시하며 사용자 편집을 덮지 않음 |
 | 2 | 공동 편집·미리보기 동등성 | 두 실제 계정으로 컷·획·3D 수정, 저장 ACK, 단절·재접속·재열기를 확인. 공유 stage의 생략 속성은 캡처 비교로 별도 판정 |
-| 3 | 장바구니·판매자 Q&A·교육 기능 | 현재 주문·문의·권한 경로와 정확히 대조한 뒤 필요한 독립 계약·테스트를 추가. 기존 단일 구매·댓글을 동일 기능으로 간주하지 않음 |
+| 2 | 장바구니의 결제·기기 범위 | 계정별 브라우저 장바구니와 상품별 견적·획득·결제 연결은 구현됨. 다른 기기 동기화·다중 상품 일괄 결제·공유 합계는 미구현이며 주문·정산·환불의 독립 계약과 검증 필요 |
+| 3 | 판매자 비공개 문의·포토 구매평 | 공개 Q&A, 소장/설치 근거 검증 후기, 비공개 운영자 상담 진입은 존재함. 판매자별 비공개 수신함, 유료 주문 구매 인증, 사진 첨부·필터는 각각 독립 계약·참여자 권한·테스트 필요 |
+| 3 | 교육 제품군 | 일반·교육용 Tooning의 교사·학생·학급 권한과 게시·공유 정책은 별도 제품 감사 범위. 이번 3D 소재 스토어 정렬 변경으로 완료 판정하지 않음 |
 
 ## 7. 검증 및 반영 기록
 
-2026-12-10 문서 갱신 시점의 결과다. 최초 원격 체크포인트 이후 가격·후기 변경을 포함하며, 정확한 반영 커밋과 CI 결과는 [PR #3430](https://github.com/blue45f/toonstudio/pull/3430)의 최신 head에서 확인한다.
+2026-12-10 문서 갱신 시점의 결과다. #3430·#3439의 병합된 변경과 이번 장바구니·공개 반응·커서 후속 변경을 포함한다. 실행한 테스트를 반복 횟수로 합산하지 않으며, 로컬 구현 검증과 최신 main·운영 검증을 구분한다.
 
 | 항목 | 문서 갱신 시점 상태 |
 | --- | --- |
 | 외부 공개 기능 조사 | 완료: 공식 공개 페이지와 렌더링 결과 확인. 로그인 후 실행 미검증 |
 | 고정 SHA 소스 대조 | 완료: 마켓·창작 호출 경로 읽기 |
-| 서버 이름·가격·후기 정렬 | 코드와 DB 키셋·스타터 병합 회귀 검증 반영. 이 PR의 후속 커밋에 가격·후기 추가분 포함 |
-| 화면 이름 정렬·3D 도구 링크 | 위 원격 체크포인트에 포함. 실제 브라우저 검증은 미완료 |
-| 카드 가격·후기 요약 | 카드·행에 상품 가격과 공개 후기 수 연결 완료. jsdom 표시·선택·페이지 이동 테스트 통과 |
-| API 관련 단위·회귀 테스트 | 수정 후 테스트 4개 파일, **84개 통과**. 앞선 실행과 중복 합산하지 않음 |
-| 화면 관련 단위·회귀 테스트 | 정렬 선택·카드·가격 모델·목록 훅·브라우즈·내보내기·쿼리 7개 파일, **94개 통과**. jsdom 동작 검사이며 실제 CSS·브라우저 검증을 대체하지 않음 |
-| 추가 정책 경계 검사 | 공통 키·커서 추출에 맞춰 기존 검사를 실제 커서 호환성 검증으로 보강. 후속 4파일 실행은 자원 부족으로 exit 137, 완료 근거로 사용하지 않음 |
-| 원격 검토·CI | 초안 PR #3430 생성. 문서 갱신 시점 CI 대기열 상태이며 성공으로 판정하지 않음 |
-| `pnpm harness:check`·Secretlint·`pnpm harness:verify` | 통합 담당자의 최종 실행 결과 기록 필요 |
-| 전체 타입·번들·브라우저 | 미검증. 1440×900·375×812, 오버플로·대비·터치 영역·콘솔 오류 확인 필요 |
-| main 병합·운영 반영 | 이 문서 작업에서 수행하지 않음 |
+| 서버 이름·가격·후기 정렬 | 코드와 DB 키셋·스타터 병합 회귀 검증 반영. #3430·#3439에서 main 병합 확인 |
+| 화면 이름 정렬·3D 도구 링크 | #3430에서 main 병합 확인. 실제 브라우저 검증은 미완료 |
+| 카드 가격·후기·반응 요약 | 카드·행에 상품 가격과 공개 후기·도움 반응 수 연결 완료. jsdom 표시·선택·페이지 이동 테스트 통과 |
+| API 정렬·커서 회귀 | 집계·커서·목록 정렬·DB/스타터 병합의 4개 파일, **105개 통과** |
+| API 정책 경계 | 공개 소셜·생명주기·검색 관련도·배급자 권한의 별도 4개 파일, **19개 통과** |
+| 기존 탐색 화면 회귀 | 정렬 선택·카드·가격·목록 훅·브라우즈·내보내기·쿼리 7개 파일, **101개 통과** |
+| 새 장바구니 회귀 | 계정별 저장 훅·담기 버튼·소재 행·페이지 4개 파일, **24개 통과**. 계정 전환·저장 실패·오류 재시도·오래된 응답·견적 검증 포함 |
+| 기존 상세·내비 회귀 | 상세 본문 **25개**, 내비 헤더 **13개** 통과. 장바구니와 고객지원 진입 추가 후 기존 동작 확인 |
+| API 부분 strict 타입 검사 | 실제 API tsconfig를 상속한 5개 진입 파일과 전이 참조 검사 통과. 누락 원본 소스 복구 후 진단 0개·종료 코드 0. 전체 저장소 타입 검사와 구분 |
+| 웹 부분 strict 타입 검사 | 미통과. 누락 원본 214개를 SHA 대조해 복구했으나 StudioAsset의 브러시·AI·CRDT 전이 참조가 계속 누락됨. 메모리 부족 재시도 후 실제 진단에는 TS2307 164건과 후속 타입 오류가 남음. 변경한 마켓 파일의 진단 0건만으로 전체 통과 판정하지 않음 |
+| 원격 검토·CI | #3430·#3439 병합 확인. 확인 시점 main CI 대기열 상태이며 성공으로 판정하지 않음 |
+| 하네스 정책·lockfile·소스 제한 | 하네스 check, lockfile importer 무결성, 네이밍, 파일 크기, diff 공백 검사 통과 |
+| ESLint·Secretlint | 공식 설정으로 JS/TS 46개 파일 ESLint, 텍스트 48개 파일 Secretlint 통과. 규칙 완화·ignore 추가 없음. 후속 변경만을 대상으로 한 canonical harness의 lint·secrets 단계도 통과 |
+| 전체 harness | 미통과. 하네스 자체 11개 테스트와 lockfile·lint·secrets 후 architecture 단계에서 누락된 원본 경로 관련 31건으로 중단. 모바일·데스크톱·공통 앱 원본 부재를 구현 오류 해결 또는 전체 통과로 기록하지 않음 |
+| 실제 CSS | 원본 CSS 14개, 폰트 CSS·사용 서체를 복구하고 Vite·정식 PostCSS를 거쳐 13개 스타일 진입의 HTTP 200·CSS 모듈 생성을 확인. 화면 렌더링 검증과 구분 |
+| 실제 브라우저 | 미검증. Chromium 실행 파일이 없고 공식 Playwright headless shell 다운로드가 네트워크 정책의 403으로 차단되어 중단. 준비한 컴포넌트 화면의 1440×900·375×812·3개 테마 렌더링, 오버플로·터치 영역·콘솔 검사는 통과로 기록하지 않음 |
+| 전체 타입·빌드·번들·PostgreSQL | 미검증. 전체 게이트와 실제 DB 페이지 조회 결과를 별도로 확인해야 함 |
+| main 병합·운영 반영 | 두 기능 PR의 main 병합 확인. 운영 배포 완료·배포 SHA 일치는 미확인 |
 | 배포와 롤백 | 대상 main SHA, 필수 `core`·`verify` 성공, 직전 정상 버전과 배포 후 스모크가 확보된 뒤 기존 배포 절차 적용 |
 
-84개 결과는 작업 검증 로그 `asset-catalog-metric-tests.log`의 `Test Files 4 passed (4)`·`Tests 84 passed (84)`와 종료 코드 0을 확인했다. 대상은 [가격·후기 집계 테스트](../../apps/api/src/modules/creator-marketplace/creator-marketplace-catalog-metrics.test.ts), [목록 정렬 테스트](../../apps/api/src/modules/creator-marketplace/creator-marketplace-list-order.test.ts), [커서 테스트](../../apps/api/src/modules/creator-marketplace/creator-marketplace-cursor.test.ts), [DB·스타터 병합 테스트](../../apps/api/src/modules/creator-marketplace/creator-marketplace.service.list-starters.test.ts)다. SQL 구성과 저장소 대역을 사용하는 검증을 실제 PostgreSQL·운영 결제·브라우저 실행 성공으로 확대하지 않는다.
+최종 기능 테스트는 서로 다른 **21개 파일·287개 테스트**다. API 124개, 기존 탐색 화면 101개, 새 장바구니 24개, 상세·내비 38개로 구성된다. 하네스 자체 11개는 이 합계에 포함하지 않는다. Vitest의 실제 설정·alias·변환기를 상속해 native config loader와 단일 worker로 실행했고 종료 코드 0을 확인했다. jsdom 검사는 CSS를 생략하므로 실제 화면 검증을 대체하지 않는다.
+
+API 대상은 [집계 테스트](../../apps/api/src/modules/creator-marketplace/creator-marketplace-catalog-metrics.test.ts), [목록 정렬 테스트](../../apps/api/src/modules/creator-marketplace/creator-marketplace-list-order.test.ts), [커서 테스트](../../apps/api/src/modules/creator-marketplace/creator-marketplace-cursor.test.ts), [DB·스타터 병합 테스트](../../apps/api/src/modules/creator-marketplace/creator-marketplace.service.list-starters.test.ts)와 공개 소셜·생명주기·관련도·배급자 권한 경계다. SQL 구성과 저장소 대역을 사용하는 검증을 실제 PostgreSQL·운영 결제 성공으로 확대하지 않는다.
+
+장바구니 대상은 `use-market-cart.test.ts`, `MarketCartButton.test.tsx`, `MarketCartResource.test.tsx`, `MarketCartPage.test.tsx`다. 가격·최신 공개 head 검증 실패와 계정 전환 뒤 오래된 응답을 막는 경우를 포함한다. 운영 결제·실제 장면 저장은 실행하지 않았다.
+
+API 부분 타입 검사는 실제 `apps/api/tsconfig.json`의 규칙을 상속하고 커서·목록·정렬·집계·서비스 5개 진입 파일과 전이 참조를 검사했다. `asset-catalog-final-api-types.log`에서 진단 0개·종료 코드 0을 확인했다. 복원 원본은 구현 커밋과 Git blob SHA가 같은 파일만 사용했으며 stub·진단 억제·제품 설정 완화를 추가하지 않았다.
+
+독립 읽기 검토에서 계정 분리·공개 집계·DB/스타터 키셋·가격 커서 경계의 추가 차단 문제는 발견하지 못했다. 이 검토도 전체 타입 검사·실제 DB·운영 검증을 대체하지 않는다.
 
 운영 절차와 상시 승인 범위는 [AGENTS.md](../../AGENTS.md), [배포 빠른 시작](../operations/ai-deployment-quickstart.md)을 따른다. 이번 문서와 기능 대응표는 필수 CI나 운영 검증을 대신하지 않는다.

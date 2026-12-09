@@ -21,6 +21,8 @@ import type {
   CreatorMarketplaceResourceListInput,
   CreatorMarketplaceResourceRepository,
   CreatorMarketplaceResourceStoredRow,
+  CreatorMarketplaceOwnedHeadListInput,
+  CreatorMarketplaceLifecycleStoredRow,
 } from "./creator-marketplace.repository-contract";
 
 function sha256Hex(value: string): string {
@@ -34,11 +36,12 @@ function makeStoredRow(input: {
   name?: string;
   relevanceScore?: number;
   sortValue?: number;
+  packageId?: string;
 }): CreatorMarketplaceResourceStoredRow {
   const runtimeRef = "studio-asset:sample-v1";
   const manifest = CreatorMarketplaceStoredResourceManifestSchema.parse({
     schemaVersion: 1,
-    packageId: "tester/sample-asset",
+    packageId: input.packageId ?? "tester/sample-asset",
     name: input.name ?? "테스트 에셋",
     description: "목록 병합 테스트용 리소스입니다.",
     kind: "asset",
@@ -91,7 +94,8 @@ function makeRepository(rows: CreatorMarketplaceResourceStoredRow[], values: Rea
     const cursor: CreatorMarketplaceResourceCursor | null = input.cursor;
     const afterCursor = (row: CreatorMarketplaceResourceStoredRow) => {
       if (!cursor) return true;
-      if (cursor.sort === "priceAsc" || cursor.sort === "priceDesc" || cursor.sort === "reviewCount") {
+      if (cursor.sort === "priceAsc" || cursor.sort === "priceDesc"
+        || cursor.sort === "reviewCount" || cursor.sort === "helpfulCount") {
         const value = row.sortValue ?? 0;
         if (value !== cursor.sortValue) return cursor.sort === "priceAsc" ? value > cursor.sortValue : value < cursor.sortValue;
       }
@@ -112,7 +116,8 @@ function makeRepository(rows: CreatorMarketplaceResourceStoredRow[], values: Rea
       return afterNewest;
     };
     const sorted = rows.filter(afterCursor).sort((a, b) => {
-      if (input.sort === "priceAsc" || input.sort === "priceDesc" || input.sort === "reviewCount") {
+      if (input.sort === "priceAsc" || input.sort === "priceDesc"
+        || input.sort === "reviewCount" || input.sort === "helpfulCount") {
         const difference = (a.sortValue ?? 0) - (b.sortValue ?? 0);
         if (difference !== 0) return input.sort === "priceAsc" ? difference : -difference;
       }
@@ -142,7 +147,13 @@ function makeRepository(rows: CreatorMarketplaceResourceStoredRow[], values: Rea
     pricePolicy: { operationMode: "paid", defaultMarketPriceKrw: 4900 } as CreatorMarketplaceCatalogPricePolicy,
     values: new Map(identities.filter(({ id }) => values.has(id)).map(({ id }) => [id, values.get(id)!])),
   }));
-  return { list, findById, findListedIds, getCatalogSortContext };
+  const listOwnedHeads = vi.fn(async (input: CreatorMarketplaceOwnedHeadListInput) =>
+    (await list(input)).map((row): CreatorMarketplaceLifecycleStoredRow => ({
+      ...row, releaseOrdinal: 1, hidden: false, delistedAt: null,
+      packageState: "active", packageRevision: 1, packageHiddenAt: null,
+    })),
+  );
+  return { list, listOwnedHeads, findById, findListedIds, getCatalogSortContext };
 }
 
 function makeService(rows: CreatorMarketplaceResourceStoredRow[], values?: ReadonlyMap<string, number>) {
@@ -395,7 +406,7 @@ describe("CreatorMarketplaceService.list 공식 스타터 병합", () => {
     expect(repository.list).toHaveBeenLastCalledWith(expect.objectContaining({ sort }));
   });
 
-  it.each(["priceAsc", "priceDesc", "reviewCount"] as const)("%s는 실제 집계값과 동일값 경계로 모든 페이지를 병합한다", async (sort) => {
+  it.each(["priceAsc", "priceDesc", "reviewCount", "helpfulCount"] as const)("%s는 실제 집계값과 동일값 경계로 모든 페이지를 병합한다", async (sort) => {
     const values = new Map(CREATOR_MARKETPLACE_STARTER_RECORDS.map((record, index) => [
       record.id, [0, 4900, 12000][index % 3]!,
     ]));
@@ -418,7 +429,9 @@ describe("CreatorMarketplaceService.list 공식 스타터 병합", () => {
       const page = await service.list(query({ sort, limit: 3, cursor }));
       for (const record of page.items) {
         const value = expected.find((candidate) => candidate.id === record.id)!.value;
-        expect(record.catalog).toEqual(sort === "reviewCount" ? { reviewCount: value } : { priceKrw: value });
+        expect(record.catalog).toEqual(sort === "reviewCount"
+          ? { reviewCount: value }
+          : sort === "helpfulCount" ? { helpfulCount: value } : { priceKrw: value });
       }
       ids.push(...page.items.map((record) => record.id));
       if (!page.hasMore) break;
@@ -448,6 +461,50 @@ describe("CreatorMarketplaceService.list 공식 스타터 병합", () => {
     const { service } = makeService([]);
     await expect(service.list(query({ sort: "reviewCount" })))
       .rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it.each(["reviewCount", "helpfulCount"] as const)("%s의 공개 목록 커서는 무료·유료 설정 변경의 영향을 받지 않는다", async (sort) => {
+    const values = new Map(CREATOR_MARKETPLACE_STARTER_RECORDS.map((record, index) => [record.id, index % 3]));
+    const { service, repository } = makeService([], values);
+    const first = await service.list(query({ sort, limit: 2 }));
+    if (!first.nextCursor) throw new Error("두 번째 페이지가 필요합니다.");
+    repository.getCatalogSortContext.mockResolvedValue({
+      pricePolicy: { operationMode: "free", defaultMarketPriceKrw: 0 }, values,
+    });
+    const second = await service.list(query({ sort, limit: 2, cursor: first.nextCursor }));
+    expect(second.items).toHaveLength(2);
+    expect(second.items.some((item) => first.items.some((previous) => previous.id === item.id))).toBe(false);
+    expect(second.items.every((item) => item.catalog?.[sort] !== undefined)).toBe(true);
+  });
+
+  it("소유 목록의 도움 반응순도 동률·0·운영 전환을 보존하며 공개 목록 커서와 분리한다", async () => {
+    const rows = [3, 3, 0].map((sortValue, index) => makeStoredRow({
+      id: ["90000000", "0000", "4000", "8000", "00000000000" + String(index + 1)].join("-"),
+      packageId: `tester/owned-asset-${index + 1}`,
+      createdAt: "2026-12-01T00:00:00.000Z", sortValue,
+    }));
+    const publisherId = rows[0]?.publisherId;
+    if (!publisherId) throw new Error("소유 목록 배급자가 필요합니다.");
+    const { service, repository } = makeService(rows);
+    const first = await service.listOwnedHeads(publisherId, query({ sort: "helpfulCount", limit: 2 }));
+    expect(first.items.map((release) => release.resource.id)).toEqual([rows[1]?.id, rows[0]?.id]);
+    expect(first.items.map((release) => release.resource.catalog)).toEqual([{ helpfulCount: 3 }, { helpfulCount: 3 }]);
+    if (!first.nextCursor) throw new Error("소유 목록 두 번째 페이지가 필요합니다.");
+    repository.getCatalogSortContext.mockResolvedValue({
+      pricePolicy: { operationMode: "free", defaultMarketPriceKrw: 0 }, values: new Map(),
+    });
+    const second = await service.listOwnedHeads(publisherId, query({
+      sort: "helpfulCount", limit: 2, cursor: first.nextCursor,
+    }));
+    expect(second.items.map((release) => release.resource.id)).toEqual([rows[2]?.id]);
+    expect(second.items[0]?.resource.catalog).toEqual({ helpfulCount: 0 });
+    expect(second.hasMore).toBe(false);
+    expect(second.nextCursor).toBeNull();
+    expect(repository.listOwnedHeads).toHaveBeenLastCalledWith(expect.objectContaining({
+      publisherId, sort: "helpfulCount", cursor: expect.objectContaining({ sort: "helpfulCount", sortValue: 3 }),
+    }));
+    await expect(service.list(query({ sort: "helpfulCount", cursor: first.nextCursor }), { publisherId }))
+      .rejects.toBeInstanceOf(BadRequestException);
   });
 
 });

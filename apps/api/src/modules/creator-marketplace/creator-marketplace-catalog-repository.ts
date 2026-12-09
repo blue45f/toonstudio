@@ -1,6 +1,9 @@
 import { sql } from "drizzle-orm";
 
-import { isCreatorMarketplaceCatalogSort } from "@toonstudio/contracts/creator-marketplace-resource-sorting";
+import {
+  isCreatorMarketplaceCatalogSort,
+  isCreatorMarketplacePriceSort,
+} from "@toonstudio/contracts/creator-marketplace-resource-sorting";
 import { db } from "../../platform/database";
 import { creatorMarketplaceResources } from "../../platform/database/creator-marketplace-resource.schema";
 import { getCommerceConfig } from "../commerce/commerce-config";
@@ -22,9 +25,9 @@ export async function loadCreatorMarketplaceCatalogSortContext(
   sort: CreatorMarketplaceCatalogSort,
   identities: readonly CreatorMarketplaceCatalogIdentity[],
 ): Promise<CreatorMarketplaceCatalogSortContext> {
-  const config = sort === "reviewCount"
-    ? { operationMode: "free" as const, defaultMarketPriceKrw: 0 }
-    : await getCommerceConfig();
+  const config = isCreatorMarketplacePriceSort(sort)
+    ? await getCommerceConfig()
+    : { operationMode: "free" as const, defaultMarketPriceKrw: 0 };
   const pricePolicy = {
     operationMode: config.operationMode,
     defaultMarketPriceKrw: config.defaultMarketPriceKrw,
@@ -44,7 +47,9 @@ export function buildCreatorMarketplaceCatalogListOrder(input: CreatorMarketplac
       publisherId: creatorMarketplaceResources.publisherId,
       packageId: creatorMarketplaceResources.packageId,
     }, input.catalogPricePolicy);
-    sortValue = input.sort === "reviewCount" ? metrics.reviewCount : metrics.priceKrw;
+    sortValue = input.sort === "reviewCount"
+      ? metrics.reviewCount
+      : input.sort === "helpfulCount" ? metrics.helpfulCount : metrics.priceKrw;
   }
   return { sortValue, ...buildCreatorMarketplaceListOrder(input, sortValue) };
 }

@@ -1,10 +1,14 @@
 import { createHash } from "node:crypto";
 import { and, eq, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { creatorMarketplacePackageIdentityPreimage } from "@toonstudio/contracts/creator-marketplace-cloud-library-contract";
-import type { CreatorMarketplaceCatalogSort } from "@toonstudio/contracts/creator-marketplace-resource-sorting";
+import {
+  CREATOR_MARKETPLACE_CATALOG_MAX_PRICE_KRW,
+  isCreatorMarketplacePriceSort,
+  type CreatorMarketplaceCatalogSort,
+} from "@toonstudio/contracts/creator-marketplace-resource-sorting";
 import { CREATOR_MARKETPLACE_SOCIAL_THREAD_PREFIX } from "@toonstudio/contracts/creator-marketplace-social-namespace";
 
-import { reviews } from "../../platform/database/schema/catalog.schema";
+import { reviewLikes, reviews } from "../../platform/database/schema/catalog.schema";
 import { commerceProductPrices } from "../../platform/database/schema/commerce.schema";
 
 export interface CreatorMarketplaceCatalogPricePolicy {
@@ -21,13 +25,13 @@ export interface CreatorMarketplaceCatalogIdentity {
 export interface CreatorMarketplaceCatalogMetrics {
   readonly priceKrw: number;
   readonly reviewCount: number;
+  readonly helpfulCount: number;
 }
 
 export type CreatorMarketplaceCatalogMetricsExecutor = (
   query: SQL,
 ) => Promise<{ rows: readonly Record<string, unknown>[] }>;
 
-const MAX_PRICE_KRW = 10_000_000;
 // 계약의 String.trim()과 같은 문자만 제거해 Node와 PostgreSQL의 해시 입력을 맞춘다.
 const IDENTITY_TRIM_CHARACTERS =
   "\u0009\u000a\u000b\u000c\u000d\u0020\u00a0\u1680"
@@ -68,7 +72,7 @@ function catalogMetricValue(value: unknown, maximum: number): number {
 export function buildCreatorMarketplaceCatalogMetricsSql(
   identity: { readonly publisherId: SQLWrapper; readonly packageId: SQLWrapper },
   policy: CreatorMarketplaceCatalogPricePolicy,
-): { priceKrw: SQL<number>; reviewCount: SQL<number> } {
+): { priceKrw: SQL<number>; reviewCount: SQL<number>; helpfulCount: SQL<number> } {
   const productId = sql<string>`${identity.publisherId} || '/' || ${identity.packageId}`;
   const priceKrw = (policy.operationMode === "free"
     ? sql<number>`0`
@@ -81,7 +85,7 @@ export function buildCreatorMarketplaceCatalogMetricsSql(
           eq(commerceProductPrices.active, true),
         )}
       ), ${policy.defaultMarketPriceKrw})`
-  ).mapWith((value) => catalogMetricValue(value, MAX_PRICE_KRW));
+  ).mapWith((value) => catalogMetricValue(value, CREATOR_MARKETPLACE_CATALOG_MAX_PRICE_KRW));
 
   const publisherId = sql`pg_catalog.btrim(${identity.publisherId}, ${IDENTITY_TRIM_CHARACTERS})`;
   const packageId = sql`pg_catalog.btrim(${identity.packageId}, ${IDENTITY_TRIM_CHARACTERS})`;
@@ -98,7 +102,15 @@ export function buildCreatorMarketplaceCatalogMetricsSql(
     from ${reviews}
     where ${and(eq(reviews.titleId, socialKey), eq(reviews.hidden, false))}
   )`.mapWith((value) => catalogMetricValue(value, Number.MAX_SAFE_INTEGER));
-  return { priceKrw, reviewCount };
+  // reviewLikes는 댓글 반응도 보관하므로 공개 리뷰에 연결된 도움 반응만 센다.
+  // 조인에서 삭제된 리뷰의 잔여 반응도 제외하며 이용자·소장 여부는 조회하지 않는다.
+  const helpfulCount = sql<number>`(
+    select count(*)
+    from ${reviewLikes}
+    inner join ${reviews} on ${eq(reviewLikes.reviewId, reviews.id)}
+    where ${and(eq(reviews.titleId, socialKey), eq(reviews.hidden, false))}
+  )`.mapWith((value) => catalogMetricValue(value, Number.MAX_SAFE_INTEGER));
+  return { priceKrw, reviewCount, helpfulCount };
 }
 
 /** 한정된 기본 제공 카탈로그를 한 번에 조회하며 선택한 정렬값만 계산한다. */
@@ -118,7 +130,7 @@ export async function loadCreatorMarketplaceCatalogMetrics(
     requested.set(identity.id, identity);
   }
   if (requested.size === 0) return new Map();
-  if (sort !== "reviewCount" && policy.operationMode === "free") {
+  if (isCreatorMarketplacePriceSort(sort) && policy.operationMode === "free") {
     return new Map([...requested.keys()].map((id) => [id, 0]));
   }
   const values = [...requested.values()].map((identity) => sql`(
@@ -128,7 +140,9 @@ export async function loadCreatorMarketplaceCatalogMetrics(
     publisherId: sql`catalog_identity."publisherId"`,
     packageId: sql`catalog_identity."packageId"`,
   }, policy);
-  const sortValue = sort === "reviewCount" ? expressions.reviewCount : expressions.priceKrw;
+  const sortValue = sort === "reviewCount"
+    ? expressions.reviewCount
+    : sort === "helpfulCount" ? expressions.helpfulCount : expressions.priceKrw;
   const result = await execute(sql`
     select catalog_identity.id as "id", ${sortValue} as "sortValue"
     from (values ${sql.join(values, sql`, `)})
@@ -141,7 +155,7 @@ export async function loadCreatorMarketplaceCatalogMetrics(
     }
     metrics.set(row.id, catalogMetricValue(
       row.sortValue,
-      sort === "reviewCount" ? Number.MAX_SAFE_INTEGER : MAX_PRICE_KRW,
+      isCreatorMarketplacePriceSort(sort) ? CREATOR_MARKETPLACE_CATALOG_MAX_PRICE_KRW : Number.MAX_SAFE_INTEGER,
     ));
   }
   if (metrics.size !== requested.size) {

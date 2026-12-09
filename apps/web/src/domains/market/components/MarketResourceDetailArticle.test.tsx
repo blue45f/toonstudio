@@ -120,6 +120,17 @@ function renderDetail(record: CreatorMarketplaceResourceRecord) {
 }
 
 describe("MarketResourceDetailArticle actions and metadata", () => {
+  it.each([
+    ["ko", "비공개 고객지원"],
+    ["en", "Private customer support"],
+  ] as const)("%s 상세에서 기존 비공개 고객지원 화면으로 연결한다", (locale, label) => {
+    useI18n.getState().setLang(locale);
+    renderDetail(marketRecord("asset"));
+    const support = screen.getByRole("link", { name: label });
+    expect(support.getAttribute("href")).toBe("/support#support-chat");
+    expect(support.className).toContain("min-h-11");
+  });
+
   it.each(["ko", "en"] as const)("%s 이용 조건 제목을 읽고 바로 초점을 옮길 수 있다", (locale) => {
     useI18n.getState().setLang(locale);
     render(<MarketDetailLicenseAdvisor record={marketRecord("asset")} />);
@@ -139,6 +150,9 @@ describe("MarketResourceDetailArticle actions and metadata", () => {
   it("describes asset insertion and connects publisher profile, catalog, and license routes", () => {
     const record = marketRecord("asset");
     const { container } = renderDetail(record);
+    expect(screen.getByRole("link", { name: "비공개 고객지원" }).getAttribute("href"))
+      .toBe("/support#support-chat");
+    expect(screen.getByRole("button", { name: `${record.name} 장바구니 담기` })).toBeTruthy();
 
     const studioHref = new URL(
       screen.getByRole("link", { name: "스튜디오 캔버스에 소재 삽입" }).getAttribute("href")!,

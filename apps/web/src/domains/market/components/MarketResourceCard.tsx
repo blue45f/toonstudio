@@ -1,4 +1,4 @@
-import { Eye, Heart, MessageSquare, ShieldCheck, Store } from "lucide-react";
+import { Eye, Heart, MessageSquare, ShieldCheck, Store, ThumbsUp } from "lucide-react";
 
 import { useCommerceConfig } from "../hooks/use-commerce-config";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
@@ -63,6 +63,16 @@ export function MarketResourceCard({
     >
       <MessageSquare className="size-3" aria-hidden="true" />
       {bi(`공개 리뷰 ${reviewCount.toLocaleString("ko-KR")}개`, `Public reviews: ${reviewCount.toLocaleString("en-US")}`)}
+    </span>
+  ) : null;
+  const helpfulCount = record.catalog?.helpfulCount;
+  const helpfulCountBadge = helpfulCount !== undefined ? (
+    <span
+      data-market-helpful-count={helpfulCount}
+      className="inline-flex items-center gap-1 rounded-[6px] border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 tabular-nums"
+    >
+      <ThumbsUp className="size-3" aria-hidden="true" />
+      {bi(`리뷰 도움 반응 ${helpfulCount.toLocaleString("ko-KR")}개`, `Helpful review reactions: ${helpfulCount.toLocaleString("en-US")}`)}
     </span>
   ) : null;
   const wishlisted = isWishlisted(record.id);
@@ -130,6 +140,7 @@ export function MarketResourceCard({
           </p>
           <div data-market-card-badges="" className="mt-1 flex flex-wrap items-center gap-1.5">
             {reviewCountBadge}
+            {helpfulCountBadge}
             <MarketProductionFitBadge record={record} />
             {!record.containsAi ? (
               <span
@@ -282,6 +293,7 @@ export function MarketResourceCard({
 
         <div data-market-card-badges="" className="flex flex-wrap items-center gap-1.5">
           {reviewCountBadge}
+          {helpfulCountBadge}
           <MarketProductionFitBadge record={record} />
           {!record.containsAi ? (
             <span

@@ -33,6 +33,10 @@ const MarketCloudLibraryPage = lazyRetry(
   () => import("@/domains/market/pages/MarketCloudLibraryPage").then((m) => ({ default: m.MarketCloudLibraryPage })),
   "MarketCloudLibraryPage",
 );
+const MarketCartPage = lazyRetry(
+  () => import("@/domains/market/pages/MarketCartPage").then((m) => ({ default: m.MarketCartPage })),
+  "MarketCartPage",
+);
 const MarketWishlistPage = lazyRetry(
   () => import("@/domains/market/pages/MarketWishlistPage").then((m) => ({ default: m.MarketWishlistPage })),
   "MarketWishlistPage",
@@ -76,6 +80,7 @@ export const marketRoutes = defineAppRoutes([
   // 판매자 센터 정본.
   { id: "market-seller", path: "/market/seller", element: <PageIntro variant="market">{withRouteBreadcrumb(resolveBreadcrumbTrail("/market/seller"), <MarketSellerPage />)}</PageIntro> },
   { id: "market-library", path: "/market/library", element: <PageIntro variant="market">{withRouteBreadcrumb(resolveBreadcrumbTrail("/market/library"), <MarketCloudLibraryPage />)}</PageIntro> },
+  { id: "market-cart", path: "/market/cart", element: <PageIntro variant="market">{withRouteBreadcrumb(resolveBreadcrumbTrail("/market/cart"), <MarketCartPage />)}</PageIntro> },
   { id: "market-wishlist", path: "/market/wishlist", element: <PageIntro variant="market">{withRouteBreadcrumb(resolveBreadcrumbTrail("/market/wishlist"), <MarketWishlistPage />)}</PageIntro> },
   { id: "market-compare", path: "/market/compare", element: <PageIntro variant="market">{withRouteBreadcrumb(resolveBreadcrumbTrail("/market/compare"), <MarketComparePage />)}</PageIntro> },
   { id: "market-orders", path: "/market/orders", element: <PageIntro variant="market">{withRouteBreadcrumb(resolveBreadcrumbTrail("/market/orders"), <MarketOrdersPage />)}</PageIntro> },

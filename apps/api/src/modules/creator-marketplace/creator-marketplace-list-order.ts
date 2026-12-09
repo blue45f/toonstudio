@@ -68,7 +68,8 @@ export function buildCreatorMarketplaceListOrder(
         ${lt(relevanceScore, cursor.relevanceScore)}
         or (${eq(relevanceScore, cursor.relevanceScore)} and ${newestBoundary})
       )`;
-    } else if (cursor.sort === "priceAsc" || cursor.sort === "priceDesc" || cursor.sort === "reviewCount") {
+    } else if (cursor.sort === "priceAsc" || cursor.sort === "priceDesc"
+      || cursor.sort === "reviewCount" || cursor.sort === "helpfulCount") {
       if (!sortValue) throw new Error("creator_marketplace_catalog_value_missing");
       const numericBoundary = cursor.sort === "priceAsc"
         ? gt(sortValue, cursor.sortValue)
