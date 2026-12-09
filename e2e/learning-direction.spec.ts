@@ -68,7 +68,9 @@ async function openPractice(page: Page, mode: DirectionMode): Promise<Locator> {
 
 async function checkLayout(page: Page, surface: Locator) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "문서 가로 넘침").toBeLessThanOrEqual(0);
-  const brokenImages = await page.locator("img").evaluateAll((images) => images.filter((image) => image.complete && image.naturalWidth === 0).map((image) => image.currentSrc));
+  const brokenImages = await page.locator("img").evaluateAll((images) => images.flatMap((image) =>
+    image instanceof HTMLImageElement && image.complete && image.naturalWidth === 0 ? [image.currentSrc] : [],
+  ));
   expect(brokenImages, "깨진 이미지").toEqual([]);
   const undersized = await surface.locator("button, a[href], input:not([type=checkbox]):not([type=radio]), textarea, select, summary").evaluateAll((elements) => elements.flatMap((element) => {
     const box = element.getBoundingClientRect();
@@ -93,7 +95,60 @@ async function captureViewport(page: Page, info: TestInfo, name: string) {
   await info.attach(name, { path, contentType: "image/png" });
 }
 
+async function expectPointerTarget(control: Locator) {
+  await control.scrollIntoViewIfNeeded();
+  const target = await control.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return {
+      reachable: hit === element || (hit !== null && element.contains(hit)),
+      hit: hit?.tagName ?? null,
+      bounds: { x: box.x, y: box.y, width: box.width, height: box.height },
+    };
+  });
+  expect(target.reachable, `실제 포인터 대상: ${JSON.stringify(target)}`).toBe(true);
+  return target;
+}
+
 for (const viewport of VIEWPORTS) {
+  test(`${viewport.name}: 온라인 기능 제한 안내가 학습 조작을 가리지 않는다`, async ({ page }, info) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    const errors = observeErrors(page);
+    const lab = await openPractice(page, "color");
+    const notice = page.locator('[data-service-degraded-banner="degraded"]');
+    // 기능 제한 fixture와 경고를 유지한 상태로 부모 레이아웃과 실제 클릭 대상을 검사한다.
+    await expect(notice).toBeVisible();
+    await expect(notice).toHaveAttribute("data-service-status-placement", "page-inline");
+    await expect(notice).toHaveCSS("position", "static");
+    await expect(notice).toContainText("일부 온라인 기능을 잠시 쓸 수 없어요.");
+    const noticeBounds = await notice.boundingBox();
+    const mainBounds = await page.locator("#main-content").boundingBox();
+    if (!noticeBounds || !mainBounds) throw new Error("상태 안내 또는 학습 본문의 화면 영역이 없습니다.");
+    expect(noticeBounds.y + noticeBounds.height, "상태 안내가 학습 본문 앞의 공간을 차지한다").toBeLessThanOrEqual(mainBounds.y);
+    await notice.scrollIntoViewIfNeeded();
+    await captureViewport(page, info, `${viewport.name}-degraded-inline-notice`);
+
+    const slider = lab.getByRole("slider", { name: /명도 비교 경계/u });
+    await slider.press("Home");
+    await expect(slider).toHaveValue("0");
+    const sliderTarget = await expectPointerTarget(slider);
+    await slider.click();
+    await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(0);
+    const reset = lab.getByRole("button", { name: "처음 상태", exact: true });
+    const resetTarget = await expectPointerTarget(reset);
+    await reset.click();
+    await expect(slider).toHaveValue("50");
+    await expect(notice).toHaveCount(1);
+    await expect(page.locator("html")).toHaveAttribute("data-service-capability-state", "degraded");
+    await checkLayout(page, lab);
+    await captureViewport(page, info, `${viewport.name}-degraded-inline-controls`);
+    await info.attach("nonblocking-status-evidence", {
+      body: JSON.stringify({ noticeBounds, mainBounds, sliderTarget, resetTarget, errors }, null, 2),
+      contentType: "application/json",
+    });
+    expect(errors).toEqual([]);
+  });
+
   test(`${viewport.name}: 허브와 14개 실제 연출 실습의 폭·조작 영역·런타임을 검증한다`, async ({ page }, info) => {
     test.setTimeout(300_000);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
