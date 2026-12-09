@@ -63,7 +63,11 @@ export async function creativeQueueJson(
   const signal = AbortSignal.any([deps.signal, AbortSignal.timeout(30_000)]);
   const response = await (deps.fetch ?? fetch)(url, {
     method, signal, credentials: "omit", redirect: "error",
-    headers: { Authorization: "Key " + key.trim(), ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+    headers: {
+      Authorization: "Key " + key.trim(),
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(method === "POST" ? { "x-app-fal-disable-fallback": "true" } : {}),
+    },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   const bytes = await creativeBoundedBytes(response, CREATIVE_LIMITS.jsonBytes, signal, acceptedStatuses);

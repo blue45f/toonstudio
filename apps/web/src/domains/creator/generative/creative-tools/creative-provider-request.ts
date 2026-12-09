@@ -23,6 +23,8 @@ const MODELS = {
   "video-extend": ["fal-ai/ltx-2.3/extend-video", "LTX 2.3 Extend"],
   avatar: ["fal-ai/kling-video/ai-avatar/v2/pro", "Kling Avatar Pro"],
   "video-lipsync": ["fal-ai/sync-lipsync/v2/pro", "Sync LipSync Pro"],
+  "visual-prompt": ["fal-ai/florence-2-large/more-detailed-caption", "Florence-2 Detailed Caption"],
+  "video-inpaint": ["fal-ai/ltx-2.3-quality/inpaint", "LTX 2.3 Video Inpaint"],
 } as const satisfies Record<CreativeOperation, readonly [string, string]>;
 const ALLOWED_OPTIONS: Record<CreativeOperation, readonly string[]> = {
   "image-generate": ["count", "size", "seed"],
@@ -37,6 +39,8 @@ const ALLOWED_OPTIONS: Record<CreativeOperation, readonly string[]> = {
   "video-extend": ["durationSec"],
   avatar: [],
   "video-lipsync": [],
+  "visual-prompt": [],
+  "video-inpaint": ["frameRate", "numFrames", "videoStrength", "generateAudio", "seed"],
 };
 export function creativeModel(operation: CreativeOperation): CreativeModel {
   const [id, label] = MODELS[creativeOperationSchema.parse(operation)];
@@ -135,7 +139,7 @@ export function creativeProviderRequest(input: CreativeRequest): Payload {
   const totalBytes = request.references.reduce((sum, reference) => sum + creativeReferenceBytes(reference), 0);
   if (totalBytes > CREATIVE_LIMITS.totalInputBytes) invalid("참조 원본의 합계는 64MiB 이하여야 해요.", "The combined reference files must not exceed 64 MiB.");
   const prompt = request.prompt.trim();
-  if (["image-generate", "image-edit", "image-inpaint", "video-reference", "video-frames"].includes(request.operation) && !prompt) {
+  if (["image-generate", "image-edit", "image-inpaint", "video-reference", "video-frames", "video-inpaint"].includes(request.operation) && !prompt) {
     invalid("생성하거나 수정할 내용을 입력해 주세요.", "Describe what to generate or edit.");
   }
   const count = options.count ?? 1;
@@ -174,6 +178,9 @@ export function creativeProviderRequest(input: CreativeRequest): Payload {
       return { image_url: singleImage(request.references).dataUrl, upscale_factor: options.upscaleFactor ?? 2, enable_safety_checker: true, ...(prompt ? { prompt } : {}), ...seedOption(options) };
     case "image-layers":
       return { image_url: singleImage(request.references).dataUrl, num_layers: options.layers ?? 4, output_format: "png", enable_safety_checker: true, ...(prompt ? { prompt } : {}), ...seedOption(options) };
+    case "visual-prompt":
+      if (prompt) invalid("이미지 설명 추출은 원본 이미지 한 장을 사용해요. 지시문은 비워 주세요.", "Image captioning uses one source image. Leave the prompt empty.");
+      return { image_url: singleImage(request.references).dataUrl };
     case "video-reference":
       return multiReferenceVideo(request, prompt, options);
     case "video-frames": {
@@ -199,6 +206,27 @@ export function creativeProviderRequest(input: CreativeRequest): Payload {
       const [source, audio] = exactPair(request.references, "video", "source", "audio", "source");
       if (prompt) invalid("입 모양 동기화는 영상과 음성을 사용해요. 지시문은 비워 주세요.", "Lip sync uses video and audio references. Leave the prompt empty.");
       return { video_url: source.dataUrl, audio_url: audio.dataUrl, sync_mode: "cut_off", enable_safety_checker: true };
+    }
+    case "video-inpaint": {
+      const [source, mask] = exactPair(request.references, "video", "source", "video", "mask");
+      const duration = source.durationSec;
+      const maskDuration = mask.durationSec;
+      if (!duration || !maskDuration || duration > 20 || maskDuration > 20
+        || Math.abs(duration - maskDuration) > 0.05 + 1e-9
+        || !source.width || !source.height || source.width !== mask.width || source.height !== mask.height) {
+        invalid("원본과 영상 마스크는 같은 가로·세로, 길이 차이 0.05초 이내의 20초 이하 영상이어야 해요.", "The source and mask must have the same dimensions, durations within 0.05 seconds, and be no longer than 20 seconds.");
+      }
+      const frameRate = options.frameRate ?? 24;
+      const numFrames = options.numFrames ?? Math.round(duration * frameRate);
+      if (numFrames < 9 || numFrames > 481) {
+        invalid("원본 길이와 FPS에 맞는 출력 프레임 수가 9~481 범위를 넘어섰어요. 자동으로 자르지 않았어요.", "The output frame count for the source duration and FPS is outside 9–481. The source was not automatically trimmed.");
+      }
+      return {
+        prompt, video_url: source.dataUrl, mask_video_url: mask.dataUrl,
+        num_frames: numFrames, frames_per_second: frameRate, video_strength: options.videoStrength ?? 1,
+        generate_audio: options.generateAudio ?? false, enable_prompt_expansion: false,
+        enable_safety_checker: true, ...seedOption(options),
+      };
     }
   }
 }
