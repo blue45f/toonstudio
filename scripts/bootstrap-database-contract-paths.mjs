@@ -35,6 +35,7 @@ export const BOOTSTRAP_CONTRACT_PATHS = Object.freeze([
   "scripts/verify-production-database-capabilities.mjs",
   "apps/api/src/modules/health/health-readiness-inventory.ts",
   "scripts/customer-support-database-contract.mjs",
+  "scripts/character-canon-database-contract.mjs",
   "scripts/ip-governance-database-contract.mjs",
   "apps/api/src/modules/health/health-customer-support-acl.ts",
   "scripts/admin-database-contract.mjs",

@@ -22,6 +22,7 @@ export const REQUIRED_DATABASE_RELATIONS = [
   "admin_workspace_receipt",
   "app_setting",
   "business_inquiry",
+  "character_canon_library",
   "collection",
   "collection_item",
   "commerce_entitlement",

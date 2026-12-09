@@ -11,6 +11,11 @@
   "module": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
+    "./studio-character-canon": {
+      "types": "./src/studio-character-canon.ts",
+      "import": "./src/studio-character-canon.ts",
+      "default": "./src/studio-character-canon.ts"
+    },
     "./admin-production-change": {
       "types": "./src/admin-production-change.ts",
       "import": "./src/admin-production-change.ts",

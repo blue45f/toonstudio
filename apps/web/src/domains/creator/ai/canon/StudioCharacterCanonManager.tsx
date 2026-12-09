@@ -11,6 +11,7 @@ import { buildCanonPromptBlock } from "./studio-character-canon-prompt";
 import { StudioCharacterCanonEditor } from "./StudioCharacterCanonEditor";
 import { StudioCharacterCanonGallery } from "./StudioCharacterCanonGallery";
 import { StudioPhotoCharacterWizard } from "./StudioPhotoCharacterWizard";
+import { StudioCharacterCanonSyncStatus } from "./StudioCharacterCanonSyncStatus";
 import type { useStudioCharacterCanon } from "./useStudioCharacterCanon";
 import type { CharacterCanonSheet } from "./studio-character-canon";
 
@@ -66,7 +67,15 @@ function SheetCard({
   );
 }
 
-export function StudioCharacterCanonManager({
+export function StudioCharacterCanonManager(props: {
+  readonly canon: CanonApi;
+  readonly locale: string;
+  readonly onClose?: () => void;
+}) {
+  return <CanonManagerContent key={props.canon.ownerKey} {...props} />;
+}
+
+function CanonManagerContent({
   canon,
   locale,
   onClose,
@@ -148,14 +157,7 @@ export function StudioCharacterCanonManager({
         ) : null}
       </div>
 
-      {canon.isGuest ? (
-        <p className="rounded-lg border border-line bg-panel p-2 text-xs leading-relaxed text-fg-3">
-          {bt(
-            "게스트로 쓰는 중이에요. 캐논 시트는 이 브라우저에만 저장돼요. 로그인하면 서버에 보관되고 다른 기기에서도 쓸 수 있어요.",
-            "You're browsing as a guest — canon sheets are stored in this browser only. Sign in to keep them on the server and use them on other devices.",
-          )}
-        </p>
-      ) : null}
+      <StudioCharacterCanonSyncStatus canon={canon} />
 
       <div className="flex gap-1" role="tablist" aria-label={bt("캐논 보기", "Canon views")}>
         {(
