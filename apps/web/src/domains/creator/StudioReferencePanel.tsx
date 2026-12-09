@@ -30,6 +30,10 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { StudioReferenceRangeControl as ReferenceRangeControl } from "./reference/StudioReferenceRangeControl";
+import { StudioReferenceLoupe } from "./reference/StudioReferenceLoupe";
+import { StudioReferenceLoupeControls } from "./reference/StudioReferenceLoupeControls";
+import { useStudioReferenceLoupe } from "./reference/useStudioReferenceLoupe";
+import { studioReferenceColorSampleGeometry, type StudioReferenceColorRasterCache as ReferenceColorRasterCache } from "./reference/studio-reference-loupe";
 
 import { loadImageFileForCanvas } from "./canvas/studio-canvas-image-io";
 import { frozenStatusText } from "./studio-frozen-status-i18n";
@@ -61,7 +65,6 @@ import {
   loadStudioReferenceImageRaster,
   sampleStudioReferenceColorAtBoardPoint,
   studioReferenceItemFramePercent,
-  type StudioReferenceImageRaster,
   type StudioReferencePoint,
 } from "./studio-reference-color-sampler";
 import {
@@ -168,11 +171,7 @@ type ItemTransformSession = {
 type LibraryStatus = "idle" | "loading" | "ready" | "error";
 type ColorAnalysisStatus = "idle" | "loading" | "ready" | "error";
 type ReferencePanelPreferencesAuthority = "loading" | "sqlite-opfs" | "memory-only";
-type ReferenceColorRasterCache = {
-  itemId: string;
-  source: string;
-  raster: StudioReferenceImageRaster;
-};
+
 type ReferenceImportTicket = {
   generation: number;
   document: StudioReferenceBoardDocument;
@@ -357,6 +356,10 @@ export function StudioReferencePanel({
     : null;
   const selectedColorSource = effectiveSelectedAsset?.dataUrl ?? null;
   const colorPickingEnabled = typeof onPickColor === "function";
+  const referenceLoupe = useStudioReferenceLoupe({
+    enabled: open && inspectorOpen && eyedropperActive && colorAnalysisStatus === "ready",
+    selectedId: effectiveSelectedId, asset: effectiveSelectedAsset, cache: colorRasterRef.current, scope: document, layout: settings,
+  });
   const pickedColorInfo = pickedColor ? describeStudioReferencePickedColor(pickedColor) : null;
   const pickedColorRegistered = pickedColorInfo
     ? registeredPaletteColors.includes(pickedColorInfo.hex)
@@ -1000,21 +1003,8 @@ export function StudioReferencePanel({
       setColorInteractionStatus(frozenStatusText("studio.frozenStatus.reference.boardSizeUnknown", "레퍼런스 캔버스 크기를 확인하지 못했어요."));
       return;
     }
-    const displayWidth = item.asset.width ?? asset.width ?? cache.raster.width;
-    const displayHeight = item.asset.height ?? asset.height ?? cache.raster.height;
-    const framePercent = studioReferenceItemFramePercent(displayWidth, displayHeight);
-    const hex = sampleStudioReferenceColorAtBoardPoint(cache.raster, point, {
-      boardWidth: boardRect.width,
-      boardHeight: boardRect.height,
-      centerX: view.centerX,
-      centerY: view.centerY,
-      frameWidth: boardRect.width * framePercent.width / 100,
-      frameHeight: boardRect.height * framePercent.height / 100,
-      zoom: view.zoom,
-      rotationDeg: view.rotationDeg,
-      flipX: view.flipX,
-      flipY: view.flipY,
-    });
+    const hex = sampleStudioReferenceColorAtBoardPoint(cache.raster, point,
+      studioReferenceColorSampleGeometry(item, view, boardRect, asset, cache.raster));
     if (!hex) {
       setColorInteractionStatus("투명한 곳이거나 이미지 밖이에요. 이미지 안쪽을 눌러 주세요.");
       return;
@@ -1084,6 +1074,7 @@ export function StudioReferencePanel({
         setInspectorOpen(true);
         return;
       }
+      referenceLoupe.preview(item, view, event);
       sampleReferenceItemFromPointer(item, view, event);
       return;
     }
@@ -1378,6 +1369,7 @@ export function StudioReferencePanel({
       className="fixed z-[70] flex flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_18px_56px_oklch(0.05_0.01_70/0.48)] outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
       style={{ left: settings.x, top: settings.y, width: settings.width, height: settings.height }}
     >
+      <StudioReferenceLoupe store={referenceLoupe.store} />
       <input
         ref={fileInputRef}
         type="file"
@@ -1487,6 +1479,7 @@ export function StudioReferencePanel({
           </button>
         </div>
       </header>
+      {eyedropperActive && <StudioReferenceLoupeControls status={colorInteractionStatus} onExit={() => setEyedropperActive(false)} />}
 
       {arrangeMenuOpen ? (
         <div
@@ -1649,10 +1642,12 @@ export function StudioReferencePanel({
                   transformOrigin: "center",
                 }}
                 onPointerDown={(event) => beginItemDrag(item, view, event)}
-                onPointerMove={previewItemDrag}
-                onPointerUp={finishItemDrag}
-                onPointerCancel={cancelItemDrag}
-                onLostPointerCapture={cancelItemDrag}
+                onPointerMove={(event) => eyedropperActive && isSelected ? referenceLoupe.preview(item, view, event) : previewItemDrag(event)}
+                onPointerUp={(event) => { referenceLoupe.finish(item, view, event, sampleReferenceItemFromPointer); finishItemDrag(event); }}
+                onPointerCancel={(event) => { referenceLoupe.hide(); cancelItemDrag(event); }}
+                onLostPointerCapture={(event) => { referenceLoupe.hide(); cancelItemDrag(event); }}
+                onPointerLeave={referenceLoupe.hide}
+                onBlur={referenceLoupe.hide}
                 onDoubleClick={(event) => {
                   event.stopPropagation();
                   setSelectedItemId(item.id);
@@ -1917,7 +1912,7 @@ export function StudioReferencePanel({
           </div>
         ) : null}
 
-        {inspectorOpen && effectiveSelectedItem && selectedView ? (
+        {inspectorOpen && !eyedropperActive && effectiveSelectedItem && selectedView ? (
           <div className="absolute inset-x-0 bottom-12 z-20 max-h-[58%] overflow-y-auto border-t border-line bg-panel/95 p-2 shadow-[0_-8px_22px_oklch(0.08_0.01_70/0.35)]">
             <div className="mb-2 flex items-center gap-1">
               <p className="mr-auto min-w-0 truncate text-xs font-semibold text-fg">

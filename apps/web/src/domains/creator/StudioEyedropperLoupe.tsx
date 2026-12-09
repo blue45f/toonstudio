@@ -23,6 +23,8 @@ export interface StudioEyedropperLoupeProps {
   sample: StudioEyedropperSample | null;
   target: StudioEyedropperTarget;
   currentTargetColor: string;
+  showTargetColor?: boolean;
+  sampleLabel?: string;
   referenceLabel: string;
   layerName?: string | null;
   viewport?: Readonly<{ width: number; height: number }>;
@@ -39,6 +41,8 @@ export function StudioEyedropperLoupe({
   sample,
   target,
   currentTargetColor,
+  showTargetColor = true,
+  sampleLabel = "채집",
   referenceLabel,
   layerName = null,
   viewport,
@@ -150,12 +154,13 @@ export function StudioEyedropperLoupe({
             style={{ backgroundColor: safeSwatch(sample?.hex) }}
           />
           <span className="min-w-0">
-            <span className="block text-xs text-fg-3">채집</span>
+            <span className="block text-xs text-fg-3">{sampleLabel}</span>
             <span className="block truncate font-mono text-xs font-semibold uppercase text-fg">
               {sampledHex}
             </span>
           </span>
         </span>
+        {showTargetColor ? <>
         <span className="h-7 w-px bg-line" />
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           <span
@@ -169,6 +174,7 @@ export function StudioEyedropperLoupe({
             </span>
           </span>
         </span>
+        </> : null}
       </div>
       <p className="mt-1.5 truncate text-center text-xs text-fg-3">
         {referenceLabel}{layerName ? ` · ${layerName}` : ""}
