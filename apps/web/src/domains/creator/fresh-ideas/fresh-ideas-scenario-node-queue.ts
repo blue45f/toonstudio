@@ -1,7 +1,11 @@
 import {
   scenarioNodeGraphDocumentSchema,
+  type ComfyWorkflowTemplateId,
   type ScenarioNodeGraphDocument,
 } from "@toonstudio/contracts/scenario-node-pipeline";
+
+import type { BalloonSafeZoneMaskLayout } from "../ai/studio-comfy-balloon-safezone-mask";
+import type { StoryboardCameraShotCode } from "./fresh-ideas-storyboard-seed-packet";
 
 export const STUDIO_PENDING_SCENARIO_GRAPH_SEED_KEY =
   "toonstudio:pending-scenario-node-graph-seed";
@@ -11,6 +15,15 @@ export const STUDIO_PENDING_SCENARIO_GRAPH_SEED_EVENT =
 export type ScenarioGraphSeedOriginKind =
   | "fresh-ideas-storyboard"
   | "fresh-ideas-season-arc";
+
+export interface RecommendedCutComfyRouting {
+  readonly cutId: string;
+  readonly sceneNumber: number;
+  readonly shotCode: StoryboardCameraShotCode;
+  readonly templateId: ComfyWorkflowTemplateId;
+  readonly balloonSafeZoneLayout: BalloonSafeZoneMaskLayout;
+  readonly rationaleKo: string;
+}
 
 export interface BuildScenarioGraphSeedOptions {
   readonly autoSharpenCliffhanger?: boolean;
@@ -29,6 +42,7 @@ export interface BuiltScenarioGraphFromFreshIdeas {
   readonly totalDurationSeconds: number;
   readonly averagePullScore: number;
   readonly sharpenedCount: number;
+  readonly cutWorkflowRouting?: Readonly<Record<string, RecommendedCutComfyRouting>>;
   readonly graph: ScenarioNodeGraphDocument;
 }
 
@@ -45,6 +59,7 @@ export interface PendingScenarioGraphSeedPayload {
   readonly totalDurationSeconds: number;
   readonly averagePullScore: number;
   readonly sharpenedCount: number;
+  readonly cutWorkflowRouting?: Readonly<Record<string, RecommendedCutComfyRouting>>;
   readonly graph: ScenarioNodeGraphDocument;
   readonly stagedAtIso: string;
 }
@@ -108,6 +123,7 @@ export function writePendingScenarioGraphSeed(
     totalDurationSeconds: built.totalDurationSeconds,
     averagePullScore: built.averagePullScore,
     sharpenedCount: built.sharpenedCount,
+    ...(built.cutWorkflowRouting ? { cutWorkflowRouting: built.cutWorkflowRouting } : {}),
     graph: built.graph,
     stagedAtIso,
   });

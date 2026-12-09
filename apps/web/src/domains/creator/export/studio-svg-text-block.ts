@@ -1,8 +1,10 @@
-/** SVG 텍스트 블록·세로쓰기·루비 배치의 순수 마크업 직렬화. */
+/** SVG 텍스트 블록·세로쓰기·루비·다각형 도형 조판·혼합 기준선 배치의 순수 마크업 직렬화. */
 import type {
   StudioRubyOverlayPlacement,
   StudioVerticalRubyLayoutPlan,
 } from "../lettering/studio-dialogue-ruby-layout";
+import type { StudioTextRangeRun } from "../lettering/studio-text-range-runs";
+import type { ShapeFlowLayout } from "../lettering/studio-text-shape-flow";
 import {
   verticalTextItemGeometry,
   type VerticalTextItem,
@@ -48,7 +50,6 @@ interface TextBlockOptions {
 export function textBlockMarkup(opts: TextBlockOptions): string {
   const lines = opts.text.split("\n");
   const lineHeightPx = opts.fontSize * opts.lineHeight;
-  // verticalAlign middle — 블록 높이를 박스 안 가운데로(Konva alignY 산식).
   const alignY = opts.boxHeight !== undefined ? (opts.boxHeight - lines.length * lineHeightPx) / 2 : 0;
   const anchor = opts.align === "center" ? "middle" : opts.align === "right" ? "end" : "start";
   const anchorX = opts.align === "center" ? opts.x + opts.boxWidth / 2 : opts.align === "right" ? opts.x + opts.boxWidth : opts.x;
@@ -73,16 +74,72 @@ export function textBlockMarkup(opts: TextBlockOptions): string {
   );
 }
 
-// ---------------------------------------------------------------------------
-// 세로쓰기(縦組み) — studio-vertical-text 코어를 캔버스와 같은 지오메트리로 SVG에 옮긴다
-// ---------------------------------------------------------------------------
+/** 닫힌 도형(`flowShapeId`) 내부 가로 구간에 맞춘 줄별 `<text>` 마크업 (Konva `shapeLayout` 1:1 대응). */
+export function shapeFlowTextBlockMarkup(opts: {
+  readonly layout: ShapeFlowLayout;
+  readonly fontSize: number;
+  readonly letterSpacing: number;
+  readonly fontFamily: string;
+  readonly fontStyle: "normal" | "bold" | "italic" | "bold italic";
+  readonly fill: string;
+  readonly stroke?: string;
+  readonly strokeWidth?: number;
+  readonly filter?: string;
+}): string {
+  return opts.layout.lines
+    .map((line) =>
+      textBlockMarkup({
+        text: line.text,
+        x: line.x - opts.layout.originX,
+        y: line.y - opts.layout.originY,
+        boxWidth: Math.max(1, line.width),
+        fontSize: opts.fontSize,
+        lineHeight: 1,
+        letterSpacing: opts.letterSpacing,
+        align: "left",
+        fontFamily: opts.fontFamily,
+        fontStyle: opts.fontStyle,
+        fill: opts.fill,
+        stroke: opts.stroke,
+        strokeWidth: opts.strokeWidth,
+        filter: opts.filter,
+      }),
+    )
+    .join("");
+}
 
-/**
- * SVG 내보내기용 세로쓰기 글자 폭 측정기 — 이 모듈은 순수/Worker 안전이라 캔버스 measureText를
- * 쓸 수 없으므로 `estimateLineWidth` 근사를 쓴다. 한글/한자만 있는 세로쓰기는 회전 런이 없어
- * 폭 측정 자체가 호출되지 않으므로 화면과 열 나눔이 정확히 같다. 라틴/숫자 구간이 섞이면
- * 그 런의 길이만 근사가 되어 열 나눔 지점이 화면과 달라질 수 있고, 그때는 정직하게 고지한다.
- */
+/** 혼합 글자 크기·색상 구간(`planStudioTextRangeRuns` · `alignmentBaseline` 포함) `<text>` 마크업. */
+export function rangeRunsTextBlockMarkup(opts: {
+  readonly runs: readonly StudioTextRangeRun[];
+  readonly letterSpacing: number;
+  readonly fontFamily: string;
+  readonly defaultFontStyle: "normal" | "bold" | "italic" | "bold italic";
+  readonly stroke?: string;
+  readonly strokeWidth?: number;
+  readonly filter?: string;
+}): string {
+  return opts.runs
+    .map((run) =>
+      textBlockMarkup({
+        text: run.text,
+        x: run.x,
+        y: run.y,
+        boxWidth: 0,
+        fontSize: run.fontSize,
+        lineHeight: 1,
+        letterSpacing: opts.letterSpacing,
+        align: "left",
+        fontFamily: opts.fontFamily,
+        fontStyle: run.fontStyle ?? opts.defaultFontStyle,
+        fill: run.fill,
+        stroke: opts.stroke,
+        strokeWidth: opts.strokeWidth,
+        filter: opts.filter,
+      }),
+    )
+    .join("");
+}
+
 export const SVG_VERTICAL_MEASURER: VerticalTextMeasurer = {
   measureWidth: (text, fontPx) => estimateLineWidth(text, fontPx, 0),
 };
@@ -93,19 +150,12 @@ interface VerticalTextBlockOptions {
   letterSpacing: number;
   fontFamily: string;
   fontStyle: "normal" | "bold" | "italic" | "bold italic";
-  /** 단색이면 그대로, 그라데이션이면 아이템 로컬 좌표계마다 새 def를 만들어야 해 콜백으로 받는다. */
   fill: (item: VerticalTextItem) => string;
   stroke?: string;
   strokeWidth?: number;
   filter?: string;
 }
 
-/**
- * 세로쓰기 블록 마크업 — 아이템마다 `<g transform="translate(x y)[ rotate(90)]">` 안에 로컬
- * 원점 기준 `textBlockMarkup`을 하나 넣는다. Konva 쪽(StudioKonvaTextNodes의 세로쓰기 노드)이
- * 만드는 노드 트리와 **좌표계가 1:1로 대응**하므로(자식 노드 = 이 `<g>`), 그라데이션처럼 노드
- * 로컬 좌표계에서 해석되는 값도 캔버스와 같은 결과가 된다.
- */
 export function verticalTextBlockMarkup(opts: VerticalTextBlockOptions): string {
   const parts: string[] = [];
   for (const column of opts.layout.columns) {
@@ -190,4 +240,3 @@ export function verticalRubyBlockMarkup(
     }))
     .join("");
 }
-

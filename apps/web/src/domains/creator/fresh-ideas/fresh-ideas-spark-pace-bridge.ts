@@ -137,7 +137,7 @@ function dispatchBridgeEvent(): void {
 }
 
 export function loadFreshIdeasBridgeEnvelope(): FreshIdeasCrossSurfaceBridgeEnvelope {
-  if (typeof window === "undefined") return EMPTY_ENVELOPE;
+  if (typeof window === "undefined") return memoryBridgeEnvelope ?? EMPTY_ENVELOPE;
   try {
     const raw = window.sessionStorage.getItem(FRESH_IDEAS_BRIDGE_STORAGE_KEY);
     if (!raw) return memoryBridgeEnvelope ?? EMPTY_ENVELOPE;

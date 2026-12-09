@@ -4,12 +4,14 @@
  */
 
 import {
+  COMFY_WORKFLOW_TEMPLATE_IDS,
   DEFAULT_TONE_STYLE_PROFILES,
   evaluatePromptConsistencyWithFeedback,
   resolveScenarioToneProfile,
   scenarioNodeGraphDocumentSchema,
   synthesizeBeatNovelProse,
   type CameraFramingRule,
+  type ComfyWorkflowTemplateId,
   type ScenarioCharacterNode,
   type ScenarioDialogueTurn,
   type ScenarioGenrePreset,
@@ -23,6 +25,10 @@ import {
   type ToneStyleProfile,
 } from "@toonstudio/contracts/scenario-node-pipeline";
 
+import {
+  isBalloonSafeZoneMaskLayout,
+  type BalloonSafeZoneMaskLayout,
+} from "../ai/studio-comfy-balloon-safezone-mask";
 import { convertScenarioGraphToMotionEpisode } from "../motion-webtoon/scenario-node-to-motion-bridge";
 import { buildMotionToFreshIdeasHandoff } from "./fresh-ideas-channel-motion-bridge";
 import { auditStoryboardCliffhangerPull } from "./fresh-ideas-cliffhanger-pull-audit";
@@ -38,6 +44,7 @@ import {
   type BuildScenarioGraphSeedOptions,
   type BuiltScenarioGraphFromFreshIdeas,
   type PendingScenarioGraphSeedPayload,
+  type RecommendedCutComfyRouting,
   type ScenarioGraphSeedOriginKind,
 } from "./fresh-ideas-scenario-node-queue";
 import {
@@ -65,6 +72,7 @@ export {
   type BuildScenarioGraphSeedOptions,
   type BuiltScenarioGraphFromFreshIdeas,
   type PendingScenarioGraphSeedPayload,
+  type RecommendedCutComfyRouting,
   type ScenarioGraphSeedOriginKind,
 };
 
@@ -124,6 +132,108 @@ export function mapShotCodeToDirectorCameraMotion(
     case "HIGH":
       return "pan-left";
   }
+}
+
+/**
+ * 컷별 카메라 샷 코드·화자 유무·대사 글자 수·엔딩 여부에 맞춰
+ * 최적 ComfyUI 워크플로 템플릿과 말풍선 안전영역 배치를 결정론적으로 배정한다.
+ */
+export function recommendComfyTemplateAndSafeZoneForCut(params: {
+  readonly shotCode: StoryboardCameraShotCode;
+  readonly dialogueCharacterCount: number;
+  readonly hasCharacterSpeaker: boolean;
+  readonly sceneNumber: number;
+  readonly isEpisodeEndingCut?: boolean;
+}): {
+  readonly templateId: ComfyWorkflowTemplateId;
+  readonly balloonSafeZoneLayout: BalloonSafeZoneMaskLayout;
+  readonly rationaleKo: string;
+} {
+  const {
+    shotCode,
+    dialogueCharacterCount,
+    hasCharacterSpeaker,
+    sceneNumber,
+    isEpisodeEndingCut = false,
+  } = params;
+
+  let balloonSafeZoneLayout: BalloonSafeZoneMaskLayout = "none";
+  if (dialogueCharacterCount > 0) {
+    if (
+      dialogueCharacterCount >= 26 ||
+      (isEpisodeEndingCut && dialogueCharacterCount >= 16)
+    ) {
+      balloonSafeZoneLayout = "dual-diagonal";
+    } else if (sceneNumber % 2 === 1) {
+      balloonSafeZoneLayout = "top-right-lead";
+    } else {
+      balloonSafeZoneLayout = "top-left-lead";
+    }
+  }
+
+  if (shotCode === "ECU" || shotCode === "CU") {
+    if (!hasCharacterSpeaker) {
+      return {
+        templateId: "controlnet-lineart",
+        balloonSafeZoneLayout,
+        rationaleKo: `${shotCode} 소품·단서 클로즈업이라 선화 구조 가이드(controlnet-lineart)를 우선 고정해요.`,
+      };
+    }
+    if (dialogueCharacterCount <= 12 && balloonSafeZoneLayout === "none") {
+      return {
+        templateId: "ipadapter-faceid",
+        balloonSafeZoneLayout,
+        rationaleKo: `${shotCode} 인물 표정 단독 포커스 컷이라 얼굴 일관성(ipadapter-faceid)을 우선 적용해요.`,
+      };
+    }
+    return {
+      templateId: "controlnet-ipadapter-hybrid",
+      balloonSafeZoneLayout,
+      rationaleKo: `${shotCode} 인물 표정 시트와 말풍선 여백(${balloonSafeZoneLayout})을 동시에 잠그는 하이브리드 워크플로예요.`,
+    };
+  }
+
+  if (shotCode === "EWS" || shotCode === "WS" || shotCode === "HIGH") {
+    return {
+      templateId: "controlnet-lineart",
+      balloonSafeZoneLayout,
+      rationaleKo: `${shotCode} 공간·투시 설정 컷이라 배경 구조 선화(controlnet-lineart) 정합을 최우선으로 배정해요.`,
+    };
+  }
+
+  return {
+    templateId: "controlnet-ipadapter-hybrid",
+    balloonSafeZoneLayout,
+    rationaleKo: `${shotCode} 인물 실루엣과 배경 구도를 함께 유지하는 하이브리드 워크플로예요.`,
+  };
+}
+
+/** `directingRuleKo`에 박제된 `[Comfy:<templateId> · 여백:<layout>]` 태그를 복원한다. */
+export function parseRecommendedCutRoutingFromDirectingRule(
+  directingRuleKo: string | undefined,
+): {
+  readonly templateId?: ComfyWorkflowTemplateId;
+  readonly balloonSafeZoneLayout?: BalloonSafeZoneMaskLayout;
+} {
+  if (!directingRuleKo) return {};
+  const match = /\[Comfy:([a-z0-9-]+)\s*·\s*여백:([a-z0-9-]+)\]/iu.exec(
+    directingRuleKo,
+  );
+  if (!match) return {};
+  const rawTemplate = match[1]?.toLowerCase();
+  const rawLayout = match[2]?.toLowerCase();
+  const templateId = (
+    COMFY_WORKFLOW_TEMPLATE_IDS as readonly string[]
+  ).includes(rawTemplate ?? "")
+    ? (rawTemplate as ComfyWorkflowTemplateId)
+    : undefined;
+  const balloonSafeZoneLayout = isBalloonSafeZoneMaskLayout(rawLayout)
+    ? rawLayout
+    : undefined;
+  return {
+    ...(templateId ? { templateId } : {}),
+    ...(balloonSafeZoneLayout ? { balloonSafeZoneLayout } : {}),
+  };
 }
 
 export function inferSceneTimeFromLightingHint(lightingHintKo: string): SceneTimeOfDay {
@@ -200,9 +310,13 @@ function compileCutSpecsToScenarioGraph(params: {
   readonly worldSetting: string;
   readonly sourceText: string;
   readonly specs: readonly CutSceneCompilationSpec[];
-}): ScenarioNodeGraphDocument {
+}): {
+  readonly graph: ScenarioNodeGraphDocument;
+  readonly cutWorkflowRouting: Readonly<Record<string, RecommendedCutComfyRouting>>;
+} {
   const characterMap = new Map<string, ScenarioCharacterNode>();
   const locationMap = new Map<string, ScenarioLocationNode>();
+  const routingMap: Record<string, RecommendedCutComfyRouting> = {};
 
   const ensureCharacter = (rawSpeaker: string | null): ScenarioCharacterNode => {
     const cleanName = (rawSpeaker?.trim() || "주인공").slice(0, 120);
@@ -233,6 +347,8 @@ function compileCutSpecsToScenarioGraph(params: {
   for (let idx = 0; idx < params.specs.length; idx += 1) {
     const spec = params.specs[idx]!;
     const sceneId = `scene-${spec.sceneNumber}`;
+    const cutId = `${sceneId}-cut-1`;
+    const shotId = `${sceneId}-shot-1`;
     const speakerNode = ensureCharacter(spec.cut.speakerKo);
     const timeOfDay = inferSceneTimeFromLightingHint(spec.cut.lightingHintKo);
     const cameraRule = mapShotCodeToCameraFramingRule(spec.cut.cameraShotCode);
@@ -242,6 +358,23 @@ function compileCutSpecsToScenarioGraph(params: {
     const dialogues: ScenarioDialogueTurn[] = dialogueLine
       ? [{ speaker: speakerNode.name, line: dialogueLine }]
       : [];
+
+    const recommendedRouting = recommendComfyTemplateAndSafeZoneForCut({
+      shotCode: spec.cut.cameraShotCode,
+      dialogueCharacterCount: spec.cut.dialogueCharacterCount,
+      hasCharacterSpeaker:
+        spec.cut.speakerKo !== null && spec.cut.dialogueKind !== "narration",
+      sceneNumber: spec.sceneNumber,
+      isEpisodeEndingCut: spec.isEpisodeEndingCut,
+    });
+    routingMap[cutId] = Object.freeze({
+      cutId,
+      sceneNumber: spec.sceneNumber,
+      shotCode: spec.cut.cameraShotCode,
+      templateId: recommendedRouting.templateId,
+      balloonSafeZoneLayout: recommendedRouting.balloonSafeZoneLayout,
+      rationaleKo: recommendedRouting.rationaleKo,
+    });
 
     const actionLines = [
       `[${spec.cut.cameraShotCode}] ${spec.cut.actionDirectionKo}`,
@@ -263,6 +396,7 @@ function compileCutSpecsToScenarioGraph(params: {
     });
 
     const directingParts = [
+      `[Comfy:${recommendedRouting.templateId} · 여백:${recommendedRouting.balloonSafeZoneLayout}]`,
       `샷 ${spec.cut.cameraShotCode}`,
       spec.cut.lightingHintKo,
       spec.cut.bg3dGuidanceKo,
@@ -283,8 +417,6 @@ function compileCutSpecsToScenarioGraph(params: {
     });
     prevPrompts.push(optimized.optimizedPrompt);
 
-    const cutId = `${sceneId}-cut-1`;
-    const shotId = `${sceneId}-shot-1`;
     const durationSec = Number(
       Math.max(3, Math.min(12, Math.max(spec.voiceDurationSec + 1.2, 3.6))).toFixed(1),
     );
@@ -371,7 +503,7 @@ function compileCutSpecsToScenarioGraph(params: {
     }
   }
 
-  return scenarioNodeGraphDocumentSchema.parse({
+  const graph = scenarioNodeGraphDocumentSchema.parse({
     sourceText: params.sourceText.slice(0, 240_000),
     projectId: params.projectId,
     title: clampTitle(params.title, "Fresh Ideas 시나리오 콘티"),
@@ -391,6 +523,11 @@ function compileCutSpecsToScenarioGraph(params: {
         "입력 원고와 참조 자료의 권리, 실제 사용한 생성 제공자의 약관을 확인해 주세요. 이 초안만으로 이미지·영상의 소유권이나 상업 이용 권한을 보증하지 않아요.",
     },
   });
+
+  return {
+    graph,
+    cutWorkflowRouting: Object.freeze(routingMap),
+  };
 }
 
 /**
@@ -431,7 +568,7 @@ export function buildScenarioGraphFromStoryboardPacket(
   }));
 
   const safePacketToken = sanitizeScenarioSafeIdToken(effectivePacket.packetId, "storyboard");
-  const graph = compileCutSpecsToScenarioGraph({
+  const { graph, cutWorkflowRouting } = compileCutSpecsToScenarioGraph({
     projectId: `proj-fi-${safePacketToken}`,
     title: `${effectivePacket.sourceTitleKo} (${effectivePacket.lensIndexTag} · ${effectivePacket.v3LensAngleKo})`,
     genre: style.genre,
@@ -458,6 +595,7 @@ export function buildScenarioGraphFromStoryboardPacket(
     totalDurationSeconds,
     averagePullScore: cliffhangerReport.totalPullScore,
     sharpenedCount,
+    cutWorkflowRouting,
     graph,
   });
 }
@@ -528,7 +666,7 @@ export function buildScenarioGraphFromSeasonArcPack(
     "season-arc",
   );
 
-  const graph = compileCutSpecsToScenarioGraph({
+  const { graph, cutWorkflowRouting } = compileCutSpecsToScenarioGraph({
     projectId: `proj-arc-${arcToken}`,
     title: `${baseTitle} (${arcPack.partCount}부작 시즌 아크 · 총 ${specs.length}컷)`,
     genre: primaryStyle.genre,
@@ -557,6 +695,7 @@ export function buildScenarioGraphFromSeasonArcPack(
     totalDurationSeconds,
     averagePullScore,
     sharpenedCount,
+    cutWorkflowRouting,
     graph,
   });
 }
