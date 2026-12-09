@@ -5,6 +5,23 @@
 
 외부에 내놓는 주 제품은 **ToonStudio**이고, **Spectrum**은 작품 검색과 랭킹, 비교, 리서치를 맡는 내부 제품 계층입니다. 외부 플랫폼의 유료 본문이나 회차 이미지는 호스팅하지 않습니다. 공개 메타데이터와 사용자가 만든 작품, 리뷰, 창작 리소스만 각 정책이 허용하는 범위에서 다룹니다.
 
+## 한눈에 보기 (2026-12-10 기준 확인 수치)
+
+| 항목 | 수치 | 근거·비고 |
+| --- | --- | --- |
+| 3D 배경 테마팩 | 42개 | IR·사업계획서 기준 확인 수치 |
+| 3D 배경 에셋 | 14,928개 | IR·사업계획서 기준 확인 수치 |
+| 배경 프리셋 | 9개 | IR·사업계획서 기준 확인 수치 |
+| 배경 생성 프리셋 | 226개 | IR·사업계획서 기준 확인 수치 |
+| 제작 파이프라인 | 7단계 | IR·사업계획서 기준 확인 수치 |
+| 통합 카탈로그 | 60,234편 | `apps/api/data/catalog.json.gz` (`count`, 2026-06-27 스냅샷) |
+| 랭킹 축 | 8축 | `packages/core/src/ranking.ts`의 `RANK_AXES` |
+| 수집 소스 | 19개 | `scripts/crawl.mjs`의 `DEFAULT_SOURCE_IDS` |
+| DB 마이그레이션 원장 | 160개 (`0001`~`0160`) | `scripts/production-database-migrations.manifest` 160행 |
+
+> **검증 목표(실적이 아님):** 작가 5,000명, MAU 20,000, 작품 1,000개, 구독자 1,000명. 이 수치는 달성 목표이며 현재 실적으로 읽지 않는다.
+> ToonStudio는 **1인 창업자**가 운영하는 제품이다. 문서·발표 자료에 실제 팀이 있는 것처럼 적지 않는다.
+
 <br/>
 
 <p align="center">
@@ -18,7 +35,7 @@
 
 ## 현재 저장소와 개발 기준
 
-2026-11-22 기준 ToonStudio 저장소는 하나의 모노레포에서 Web, Admin, API, Mobile, Desktop Sync,
+2026-12-10 기준 ToonStudio 저장소는 하나의 모노레포에서 Web, Admin, API, Mobile, Desktop Sync,
 선택형 서비스와 Studio 핵심 패키지를 함께 관리합니다. 도메인은 `packages/domains/*`로 분리하지 않고
 각 애플리케이션 안에서 논리적으로 구성합니다.
 
@@ -26,7 +43,7 @@
 apps/
   web/                 사용자·창작자용 Vite/React 애플리케이션
   admin-web/           독립 관리자 UI, 기능 이전 중
-  api/                 NestJS API (PostgreSQL 마이그레이션 0001~0133)
+  api/                 NestJS API (PostgreSQL 마이그레이션 0001~0160)
   mobile/              Capacitor Android/iOS wrapper
   desktop-sync/        로컬·클라우드 양방향 동기화
   brush-lab/           브러시 엔진 실험 앱, 배포 대상 아님 (구 `character-lab`은 2026-11-27 `/studio/character`로 흡수·퇴역)
@@ -61,7 +78,7 @@ docs/                  현재 정본 문서, ADR, 아카이브(`docs/archive/`)�
 | --- | :---: | :---: |
 | 플랫폼과 관계없이 모은 통합 작품 DB | ✕ | ✓ |
 | 무료, 기다무, 유료 조건을 비교하는 **"어디서 봐" 라우터** | ✕ | ✓ |
-| 산식을 공개하는 6개 축 랭킹 | △ 단순 조회수 | ✓ |
+| 산식을 공개하는 8개 축 랭킹 | △ 단순 조회수 | ✓ |
 | 믿을 수 있는 소셜 리뷰와 **가변 별점**(별/10점/100점) | △ | ✓ |
 | 스포일러 가리기와 리뷰 태그 | ✕ | ✓ |
 | **원작과 웹툰, 영상화를 잇는 어댑테이션 그래프** | ✕ | ✓ |
@@ -77,7 +94,7 @@ docs/                  현재 정본 문서, ADR, 아카이브(`docs/archive/`)�
 
 - **홈** `/`: 에디토리얼 히어로, 실시간 인기 랭킹, 장르 스펙트럼, 어댑테이션 스포트라이트, 큐레이션 레일
 - **통합 검색** `/search`: 검색어와 패싯 필터(유형, 장르, 상태, 플랫폼, 평점, 이용가, 무료), 정렬, 그리드/리스트 보기
-- **통합 랭킹** `/ranking`: 인기, 급상승, 평점, 정주행 몰입, 완결, 신작의 **6개 축**과 기간(일/주/월/전체)으로 순위를 보고, **순위 산식을 공개**합니다
+- **통합 랭킹** `/ranking`: 실시간 인기, 급상승, 관심 폭발, 평점 명작, 숨은 명작, 정주행 몰입, 완결 정주행, 기대 신작의 **8개 축**과 기간(일/주/월/전체)으로 순위를 보고, **순위 산식을 공개**합니다
 - **탐색** `/explore`: 18개 장르를 색으로 나눈 스펙트럼과 태그 클라우드로 작품을 찾습니다
 - **연재 캘린더** `/calendar`: 연재 요일 메타데이터로 만든 요일별 보드입니다. **표시할 플랫폼을 여러 개 골라** 원하는 플랫폼만 볼 수 있습니다
 - **작품 상세** `/title/[slug]`: "어디서 봐" 라우터, 평점 분포와 정주행 지표, 어댑테이션 그래프, 리뷰, 비슷한 작품
@@ -299,7 +316,7 @@ DB는 **PostgreSQL**입니다.
 
 - **현재 운영 쓰기 권위 (`current`, 2026-10-23 컷오버)**: 서울 onpod PostgreSQL **`toonstudio-db`**(PG 17, 단일 소유자 역할). 접속 경로·비밀 저장 위치(`.env.infrastructure.local`)·허용 목록·스키마 반영 절차는 [`docs/operations/infrastructure-map.md`](docs/operations/infrastructure-map.md)와 [`deploy/onpod/README.md`](deploy/onpod/README.md)가 정본입니다.
 - **퇴역·미사용 자원 (`retired` / `legacy exception`)**: Render Core API는 `2026-10-23` 삭제, Neon `toonspectrum-production`은 `2026-10-22` 소유자 삭제 완료, Supabase `toonspectrum-collaboration`은 `legacy exception`(미사용·Core API 미연결) 상태입니다.
-- **저장소 마이그레이션 원장 (`2026-11-22` 기준)**: `apps/api/src/platform/database/migrations/`에 `0001`~`0133_production_division_os.sql` **133개** 번호 SQL이 있으며 `scripts/production-database-migrations.manifest`(133행)와 1:1 일치합니다(`scripts/lib/deploy-preflight-drift.mjs`로 드리프트 검증). `2026-10-29` 운영 DB 조회 시점에는 `0001`~`0113` 113개가 적용되어 있으며, `0114`~`0133` 20건의 운영 DB 반영은 별도 승인 대기 상태입니다.
+- **저장소 마이그레이션 원장 (`2026-12-10` 기준)**: `apps/api/src/platform/database/migrations/`에 `0001`~`0160_comic_world_library.sql` **160개** 번호 SQL이 있으며 `scripts/production-database-migrations.manifest`(160행)와 1:1 일치합니다(`scripts/lib/deploy-preflight-drift.mjs`로 드리프트 검증). `2026-10-29` 운영 DB 조회 시점(`0001`~`0113` 적용)은 오래된 스냅샷이므로 현재 운영 DB 적용 현황은 배포 기록으로 별도 확인합니다.
 - **불변·fail-closed 원칙**: 이미 적용한 migration은 재실행하지 않으며, 파일 변조·중단 상태·번호 누락을 fail-closed로 차단합니다. 필요한 capability가 빠진 프로세스는 요청 중 DDL을 실행하지 않고 부팅/readiness 단계에서 실패합니다.
 
 **A. 로컬 docker Postgres**
@@ -318,7 +335,7 @@ export STUDIO_LIVE_POSTGRES_URL="$DATABASE_URL"
 
 **C. 완전한 빈 로컬 DB 최초 provision (`db:bootstrap:production-empty`)**
 
-`drizzle-kit push`는 public table이 없는 빈 DB에 처음 한 번만 사용하며, 이미 provision된 DB의 upgrade나 운영 rolling migration에는 사용하지 않습니다. 수동 DDL 대신 fail-closed bootstrap 명령으로 `--plan` 읽기 전용 점검 후 `--execute`를 실행하면 `pg_trgm`, 현재 Drizzle base, reviewed `0001`~`0019` 구조, checksum adoption, `0020`~`0133` 전체 forward migration, runtime 최소 권한, idempotent 재실행과 capability 검증까지 순서대로 진행합니다.
+`drizzle-kit push`는 public table이 없는 빈 DB에 처음 한 번만 사용하며, 이미 provision된 DB의 upgrade나 운영 rolling migration에는 사용하지 않습니다. 수동 DDL 대신 fail-closed bootstrap 명령으로 `--plan` 읽기 전용 점검 후 `--execute`를 실행하면 `pg_trgm`, 현재 Drizzle base, reviewed `0001`~`0019` 구조, checksum adoption, `0020`~`0160` 전체 forward migration, runtime 최소 권한, idempotent 재실행과 capability 검증까지 순서대로 진행합니다.
 
 ```bash
 release_sha="$(git rev-parse HEAD)"
