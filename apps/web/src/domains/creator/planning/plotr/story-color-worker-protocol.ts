@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { regionGenerationRequestSchema, layeredStageCommercialRightsSchema } from "@toonstudio/contracts/layered-stage-pipeline";
 import { STORY_COLOR_LABELS, STORY_COLOR_LIMITS, storyColorMarkSchema, storyColorSettingsSchema, type StoryColorAiArtifact, type StoryColorAiPrepared, type StoryColorResult, type StoryColorSnapshot } from "./story-color-model";
-import { studioMediaProvenanceSchema } from "../../studio-media-provenance";
+import { studioMediaProvenanceSchema } from "../../media-provenance/studio-media-provenance";
 import { storyColorSourceOriginSchema } from "./story-color-source-origin";
 import { storyColorLineartMethodSchema } from "./story-color-lineart";
 

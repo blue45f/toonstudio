@@ -6,7 +6,7 @@ import { assertStoryColorResultSource, STORY_COLOR_LIMITS, storyColorSourcesByte
 import { storyColorStorage, storyColorScopeKey, type StoryColorStorage } from "./story-color-storage";
 import { runStoryColorTask } from "./story-color-worker-client";
 import { storyColorResultSchema, storyColorSnapshotSchema, storyColorSourceSchema } from "./story-color-worker-protocol";
-import { studioMediaProvenanceSchema } from "../../studio-media-provenance";
+import { studioMediaProvenanceSchema } from "../../media-provenance/studio-media-provenance";
 import { storyColorHash } from "./story-color-source";
 import { readStoryColorRecovery, reserveStoryColorRecovery, retainStoryColorRecovery, savedStoryColorRecovery, releaseStoryColorRecovery, discardStoryColorRecovery, forgetVerifiedStoryColorRecovery } from "./story-color-recovery";
 

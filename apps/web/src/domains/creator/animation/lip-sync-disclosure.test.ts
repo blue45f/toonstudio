@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createLipSyncDisclosure, lipSyncRasterProvenance } from "./lip-sync-disclosure";
 import { correctLipSyncRange, createLipSyncPlan, DEFAULT_LIP_SYNC_PLACEMENT, type LipSyncRaster } from "./lip-sync-model";
 import { storyLipSyncSource } from "../planning/plotr/story-lip-sync-source";
-import type { StudioMediaProvenance } from "../studio-media-provenance";
+import type { StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 
 const dataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j+XcAAAAASUVORK5CYII=";
 const image: LipSyncRaster = { dataUrl, width: 1, height: 1 };

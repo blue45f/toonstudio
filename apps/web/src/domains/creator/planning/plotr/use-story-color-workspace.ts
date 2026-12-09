@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { DEFAULT_CHARACTER_PALETTES } from "../../fill/studio-underpainting-three-layer-engine";
-import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../../studio-media-provenance";
+import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../../media-provenance/studio-media-provenance";
 import type { PlotrDocumentState } from "./plotr-types";
 import { createStoryColorManager } from "./story-color-manager";
 import { DEFAULT_STORY_COLOR_SETTINGS, STORY_COLOR_LABELS, STORY_COLOR_LIMITS, storyColorSourcesBytes, type StoryColorJob, type StoryColorMark, type StoryColorPalette, type StoryColorSettings, type StoryColorSource } from "./story-color-model";

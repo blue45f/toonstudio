@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { StudioBundleSourceCreditSchema } from "@toonstudio/contracts/studio-bundle-source-credit";
 import { studioBundleSourceCreditProperties } from "../../catalog/studio-bundle-source-credit";
-import type { StudioMediaProvenance } from "../../studio-media-provenance";
+import type { StudioMediaProvenance } from "../../media-provenance/studio-media-provenance";
 import { storyImageText as t } from "./story-image-copy";
 
 const rights = z.object({ sourceKind: z.enum(["local-upload", "ai-generated", "3d-generated", "imported", "unknown"]), sourceId: z.string().max(512).nullable(), licenseId: z.string().min(1).max(256), licenseLabel: z.string().max(512), licenseUrl: z.string().max(2048).url().refine(value => value.startsWith("https://")).nullable(), attributionRequired: z.boolean().nullable(), attributionText: z.string().max(4000), rightsConfirmed: z.boolean() }).strict();

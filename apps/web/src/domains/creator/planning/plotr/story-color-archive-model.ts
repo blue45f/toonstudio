@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { studioMediaProvenanceSchema } from "../../studio-media-provenance";
+import { studioMediaProvenanceSchema } from "../../media-provenance/studio-media-provenance";
 import { STORY_COLOR_LABELS, STORY_COLOR_LIMITS, storyColorMarkSchema, storyColorSettingsSchema } from "./story-color-model";
 import { storyColorAiReceiptSchema } from "./story-color-worker-protocol";
 import { storyColorSourceOriginSchema, validateStoryColorSourceOrigin } from "./story-color-source-origin";

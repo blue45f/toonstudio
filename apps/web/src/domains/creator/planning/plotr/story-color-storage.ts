@@ -3,7 +3,7 @@ import { inspectStudioPngStructure } from "@toonstudio/contracts/studio-png-stru
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import type { StudioAsyncKeyValueStore } from "../../studio-local-database";
 import type { StudioOpfsAssetStore } from "../../studio-opfs-asset-store";
-import { studioMediaProvenanceSchema } from "../../studio-media-provenance";
+import { studioMediaProvenanceSchema } from "../../media-provenance/studio-media-provenance";
 import { STORY_COLOR_LIMITS, assertStoryColorActive, assertStoryColorResultSource, validateStoryColorInput, storyColorSettingsSchema, type StoryColorJob, type StoryColorScope, type StoryColorSource, type StoryColorResult } from "./story-color-model";
 import { storyColorAiReceiptSchema, storyColorSourceSchema, storyColorScopeSchema, storyColorPaletteSchema, storyColorSnapshotSchema, storyColorPreparedSchema, storyColorResultSchema, storyColorReferenceTransformSchema } from "./story-color-worker-protocol";
 import { inspectStoryColorBytes, storyColorHash } from "./story-color-source";
