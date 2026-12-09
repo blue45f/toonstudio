@@ -2,7 +2,7 @@ import { Loader2, Users } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import type { StudioAsset } from "./studio-asset-library";
+import type { StudioAsset } from "../studio-asset-library";
 
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { registerI18nLocaleEntries, useT } from "@/shared/lib/i18n";
@@ -88,7 +88,7 @@ export function AssetBoardShareButton({ asset }: Props) {
     setPending(true);
     try {
       // 기존 소재 디코더의 바이트 제한을 재사용한다. URL을 fetch하지 않는다.
-      const { decodeStudioAssetDataUrl } = await import("./studio-asset-library");
+      const { decodeStudioAssetDataUrl } = await import("../studio-asset-library");
       requireAccess();
       const { bytes, mimeType } = decodeStudioAssetDataUrl(asset.dataUrl);
       if (!hasRasterSignature(mimeType, bytes)) throw new Error("래스터 이미지 헤더가 올바르지 않아요.");

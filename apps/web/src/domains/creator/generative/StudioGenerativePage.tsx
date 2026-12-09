@@ -53,6 +53,7 @@ import { StudioLayeredStageWorkbench, type LayeredStageWorkbenchActivity } from 
 import { useMediaInference, type MediaInferenceError } from "./useMediaInference";
 
 const MotionProductionWorkspace = lazy(() => import("./MotionProductionWorkspace").then((module) => ({ default: module.MotionProductionWorkspace })));
+const StudioCreativeWorkspace = lazy(() => import("./creative-workspace/StudioCreativeWorkspace").then((module) => ({ default: module.StudioCreativeWorkspace })));
 const StudioCreativeImageWorkspace = lazy(() => import("./StudioCreativeImageWorkspace").then((module) => ({ default: module.StudioCreativeImageWorkspace })));
 const INPUT = "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/35";
 const SECONDARY_BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
@@ -63,7 +64,8 @@ const NEGATIVE_LIMIT = 1_000;
 const MAX_SEED = 2_147_483_647;
 const DEFAULT_PROMPTS = new Set(GENERATIVE_MODES.flatMap((mode) => [mode.defaultPrompt.ko, mode.defaultPrompt.en]));
 const CreativeMediaWorkbench = lazy(() => import("./creative-tools/CreativeMediaWorkbench"));
-const WORKSPACES = ["layers", "images", "tools", "media"] as const;
+const WORKSPACES = ["layers", "images", "tools", "media", "creative"] as const;
+type GenerativeWorkspace = typeof WORKSPACES[number];
 
 interface PreparedInputImage {
   readonly source: string;
@@ -91,20 +93,26 @@ export function StudioGenerativePage() {
   useDocumentTitle(bt("생성 실험실 · ToonStudio", "Generative lab · ToonStudio"));
   const formId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [imagesOpened, setImagesOpened] = useState(searchParams.get("view") === "images");
-  const workspace = searchParams.get("view") === "images" ? "images" : searchParams.get("view") === "tools" ? "tools" : searchParams.get("view") === "layers" ? "layers"
+  const workspace = searchParams.get("view") === "creative" ? "creative" : searchParams.get("view") === "images" ? "images"
+    : searchParams.get("view") === "tools" ? "tools" : searchParams.get("view") === "layers" ? "layers"
     : searchParams.get("view") === "media" || searchParams.has("mode") || searchParams.has("aspect") ? "media" : "layers";
+  const [layersVisited, setLayersVisited] = useState(workspace === "layers");
+  const [imagesOpened, setImagesOpened] = useState(workspace === "images");
   const [toolsOpened, setToolsOpened] = useState(workspace === "tools");
-  const [motionOpened, setMotionOpened] = useState(workspace === "media");
-  if (workspace === "tools" && !toolsOpened) setToolsOpened(true);
-  if (workspace === "media" && !motionOpened) setMotionOpened(true);
+  const [mediaVisited, setMediaVisited] = useState(workspace === "media");
+  const [creativeVisited, setCreativeVisited] = useState(workspace === "creative");
+  // 방문한 작업실만 시작하고, URL·이전/다음 탐색 뒤에도 입력·저장·생성 작업을 유지한다.
+  if (workspace === "layers" && !layersVisited) setLayersVisited(true);
   if (workspace === "images" && !imagesOpened) setImagesOpened(true);
-  const selectWorkspace = (nextWorkspace: (typeof WORKSPACES)[number]) => {
+  if (workspace === "tools" && !toolsOpened) setToolsOpened(true);
+  if (workspace === "media" && !mediaVisited) setMediaVisited(true);
+  if (workspace === "creative" && !creativeVisited) setCreativeVisited(true);
+  const selectWorkspace = (nextWorkspace: GenerativeWorkspace) => {
     setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", nextWorkspace); return next; }, { replace: true });
   };
   const { configuration: userAiConfiguration } = useUserAi();
   const hasUserApiKey = hasConfiguredUserApiKey(userAiConfiguration.connections);
-  const inference = useMediaInference();
+  const inference = useMediaInference(workspace === "media");
   const [kind, setKind] = useState<InferenceKind>(() => parseGenerativeKindParam(searchParams.get("mode")));
   const routeKind = parseGenerativeKindParam(searchParams.get("mode"));
   const [lastRouteKind, setLastRouteKind] = useState(routeKind);
@@ -276,24 +284,27 @@ export function StudioGenerativePage() {
           lede={bt("레이어 작화와 이미지·영상 제작을 이어가요.", "Connect layered artwork with image and video creation.")}
         />
 
-        <div role="tablist" aria-label={bt("만들기 방식", "Creation workspace")} className="grid grid-cols-2 gap-2 rounded-2xl bg-panel p-2 sm:grid-cols-4">
-          {WORKSPACES.map((value) => {
+        <div role="tablist" aria-label={bt("만들기 방식", "Creation workspace")} className="grid grid-cols-2 gap-2 rounded-2xl bg-panel p-2 sm:grid-cols-5">
+          {WORKSPACES.map((value, index) => {
             const selected = workspace === value;
-            const Icon = value === "layers" ? Brush : value === "images" ? ImageIcon : value === "tools" ? WandSparkles : Sparkles;
+            const Icon = value === "layers" ? Brush : value === "images" ? ImageIcon : value === "tools" ? WandSparkles : value === "creative" ? Network : Sparkles;
             return <button key={value} type="button" role="tab" id={`${formId}-${value}-tab`}
               aria-selected={selected} aria-controls={`${formId}-${value}-panel`} tabIndex={selected ? 0 : -1}
               onClick={() => selectWorkspace(value)}
               onKeyDown={(event) => {
                 if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
                 event.preventDefault();
-                const next = event.key === "Home" ? "layers" : event.key === "End" ? "media" : WORKSPACES[(WORKSPACES.indexOf(value) + (event.key === "ArrowRight" ? 1 : WORKSPACES.length - 1)) % WORKSPACES.length] ?? "layers";
+                const next = event.key === "Home" ? "layers" : event.key === "End" ? "creative"
+                  : WORKSPACES[(index + (event.key === "ArrowRight" ? 1 : WORKSPACES.length - 1)) % WORKSPACES.length];
+                if (!next) return;
                 selectWorkspace(next);
                 document.getElementById(`${formId}-${next}-tab`)?.focus();
               }}
               className={cn("flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 selected ? "bg-card text-fg shadow-sm ring-1 ring-line" : "text-fg-2 hover:bg-raised")}>
               <Icon size={20} aria-hidden="true" />
-              {value === "layers" ? bt("레이어 작화", "Draw with layers") : value === "images" ? bt("이미지 제작", "Create images") : value === "tools" ? bt("제작 도구", "Creative tools") : bt("이미지로 만들기", "Create from an image")}
+              {value === "layers" ? bt("레이어 작화", "Draw with layers") : value === "images" ? bt("이미지 제작", "Create images")
+                : value === "tools" ? bt("제작 도구", "Creative tools") : value === "creative" ? bt("창작 작업실", "Creative workspace") : bt("이미지로 만들기", "Create from an image")}
             </button>;
           })}
         </div>
@@ -318,8 +329,11 @@ export function StudioGenerativePage() {
           <p role="alert" className="rounded-2xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm leading-6 text-fg">{localError || errorText}</p>
         ) : null}
 
+        <div role="tabpanel" id={`${formId}-creative-panel`} aria-labelledby={`${formId}-creative-tab`} hidden={workspace !== "creative"} tabIndex={0}>
+          {creativeVisited || workspace === "creative" ? <Suspense fallback={<p role="status" className="p-6 text-sm text-fg-2">{bt("창작 도구를 불러오는 중이에요.", "Loading creative tools.")}</p>}><StudioCreativeWorkspace scope={mediaProject} /></Suspense> : null}
+        </div>
         <div role="tabpanel" id={`${formId}-images-panel`} aria-labelledby={`${formId}-images-tab`} hidden={workspace !== "images"} tabIndex={0}>
-          {imagesOpened ? <Suspense fallback={<p role="status">{bt("이미지 작업공간을 여는 중이에요.", "Opening the image workspace.")}</p>}>
+          {imagesOpened || workspace === "images" ? <Suspense fallback={<p role="status">{bt("이미지 작업공간을 여는 중이에요.", "Opening the image workspace.")}</p>}>
             <StudioCreativeImageWorkspace ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} onUseForVideo={(result) => {
               if (active || inference.busy || imageReading) throw new Error(bt("진행 중인 영상 작업이 끝난 뒤 이미지를 가져와 주세요.", "Finish the current video task before importing an image."));
               const revision = ++imageSequence.current;
@@ -331,9 +345,10 @@ export function StudioGenerativePage() {
           </Suspense> : null}
         </div>
         <div role="tabpanel" id={`${formId}-layers-panel`} aria-labelledby={`${formId}-layers-tab`} hidden={workspace !== "layers"} tabIndex={0}>
-          <StudioLayeredStageWorkbench onActivityChange={setLayerActivity} />
+          {layersVisited ? <StudioLayeredStageWorkbench onActivityChange={setLayerActivity} /> : null}
         </div>
         <div role="tabpanel" id={`${formId}-media-panel`} aria-labelledby={`${formId}-media-tab`} hidden={workspace !== "media"} tabIndex={0} className="space-y-6">
+        {mediaVisited ? <>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <button type="button" className={SECONDARY_BUTTON} onClick={() => void copyModeLink()}>
             <Link2 size={14} aria-hidden="true" />
@@ -651,10 +666,11 @@ export function StudioGenerativePage() {
         </div>
 
         <GeneratedVideoProviderPanel key={`provider:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onProjectChange={selectVideoProject} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
-        {motionOpened || workspace === "media" ? <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("미디어 제작 도구를 여는 중이에요.", "Opening media production tools.")}</p>}>
+        <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("미디어 제작 도구를 여는 중이에요.", "Opening media production tools.")}</p>}>
           <MotionProductionWorkspace key={`motion:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
-        </Suspense> : null}
+        </Suspense>
         <div id="creative-video-editor" className="scroll-mt-24"><GeneratedClipEditor key={mediaScope} scope={mediaProject} incoming={incomingClip?.scope === mediaScope ? incomingClip : undefined} onExportProgress={updateVideoExportProgress} /></div>
+        </> : null}
         </div>
         <div role="tabpanel" id={`${formId}-tools-panel`} aria-labelledby={`${formId}-tools-tab`} hidden={workspace !== "tools"} tabIndex={0}>
           {toolsOpened ? <Suspense fallback={<p role="status" className="p-6 text-sm text-fg-2">{bt("제작 도구를 여는 중…", "Opening creative tools…")}</p>}>
@@ -713,3 +729,4 @@ function mediaErrorText(error: MediaInferenceError, bt: (ko: string, en: string)
       return bt("취소를 확인하지 못했어요.", "Couldn't confirm the cancellation.");
   }
 }
+

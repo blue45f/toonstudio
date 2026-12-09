@@ -1,4 +1,4 @@
-import { AssetBoardShareButton } from "./AssetBoardShareButton";
+import { AssetBoardShareButton } from "./components/AssetBoardShareButton";
 import type { StudioAssetMenuPanelProps } from "./catalog/studio-asset-menu-panel-props";
 // "에셋" 툴바 그룹 팝오버 안에 서브탭 콘텐츠로 얹히는 컴포넌트 — 팝오버 위치·z-index·max-height는
 // 호출부(StudioPage.tsx의 에셋 그룹 wrapper)가 담당한다(2026-07-05 툴바 그룹화로 이관, 자체 wrapper 없음).

@@ -1,0 +1,242 @@
+#!/usr/bin/env node
+/** 실제 생성 route의 로컬 편집·저장만 검증한다. 서버 AI 성공을 대신 만들지 않는다. */
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { createServer } from "vite";
+import AxeBuilder from "@axe-core/playwright";
+import { installStudioOfflinePreviewFixture } from "./lib/studio-offline-preview-fixture.mjs";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const output = resolve(process.env.CREATIVE_BROWSER_OUTPUT || join(root, "artifacts/creative-workspace-browser"));
+const port = Number(process.env.CREATIVE_BROWSER_PORT || 5319);
+const base = `http://127.0.0.1:${port}`;
+const route = "/studio/generate?view=creative";
+const profiles = [{ name: "desktop", width: 1440, height: 900 }, { name: "mobile", width: 375, height: 812 }];
+const selected = process.env.CREATIVE_BROWSER_PROFILE;
+if (selected && !profiles.some((profile) => profile.name === selected)) throw new Error("CREATIVE_BROWSER_PROFILE은 desktop 또는 mobile이어야 합니다.");
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const report = { route, sourceHead: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
+  workingTreeDirty: Boolean(execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim()), startedAt: new Date().toISOString(),
+  auth: "기존 guest offline fixture", mode: "실제 Vite 개발 앱; AI 요청 실행 안 함", profiles: [], errors: [] };
+let server;
+let browser;
+const log = (message) => console.log(`[creative-browser] ${message}`);
+
+async function capture(page, name, state, result) {
+  await page.evaluate(async () => { await document.fonts.ready; await new Promise((done) => requestAnimationFrame(done)); });
+  const workspace = page.getByTestId("creative-workspace");
+  await workspace.scrollIntoViewIfNeeded();
+  const facts = await page.evaluate(() => {
+    const scope = document.querySelector('[data-testid="creative-workspace"]');
+    const visible = (node) => { const rect = node.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 && !node.closest("[hidden]"); };
+    const bounds = (node) => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height }; };
+    const controls = [...scope.querySelectorAll("button,input,select,textarea,summary")].map((node) => {
+      // 연결된 label도 실제 클릭 영역이다. 화면 읽기용 파일 input의 1px 크기와 구분해 기록한다.
+      const label = node.matches("input[type=checkbox],input[type=radio],input[type=file]")
+        ? [...node.labels].find(visible) : null;
+      return { node, target: label || node };
+    }).filter(({ target }) => visible(target));
+    const touchTargets = controls.map(({ node, target }) => ({ tag: node.tagName, type: node.getAttribute("type"),
+      text: (node.getAttribute("aria-label") || target.textContent || node.getAttribute("type") || "").trim().slice(0, 90),
+      controlBounds: bounds(node), targetTag: target.tagName, targetSource: target === node ? "control" : "associated-label", targetBounds: bounds(target) }));
+    return { overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+      brokenImages: [...document.images].filter(visible).filter((image) => image.complete && image.naturalWidth === 0).map((image) => image.alt),
+      touchTargets, smallTargets: touchTargets.filter(({ targetBounds }) => targetBounds.width < 43.5 || targetBounds.height < 43.5),
+      wordBreak: getComputedStyle(scope).wordBreak };
+  });
+  const screenshot = `${name}-${state}.png`;
+  await page.screenshot({ path: join(output, screenshot), fullPage: true });
+  const axe = await new AxeBuilder({ page }).include('[data-testid="creative-workspace"]').withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  result.states.push({ state, screenshot, ...facts, violations: axe.violations.map(({ id, impact, description, nodes }) => ({ id, impact, description, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })) });
+  log(`${name} ${state}: overflow=${facts.overflow}, axe=${axe.violations.length}, smallTargets=${facts.smallTargets.length}`);
+}
+
+async function ready(workspace) {
+  await workspace.getByRole("button", { name: "보드 내보내기", exact: true }).waitFor({ state: "visible", timeout: 120000 });
+  await workspace.getByRole("button", { name: "보드 내보내기", exact: true }).evaluate((button) => new Promise((done, reject) => {
+    const start = Date.now();
+    const timer = setInterval(() => {
+      if (!button.disabled) { clearInterval(timer); done(); }
+      else if (Date.now() - start > 20000) { clearInterval(timer); reject(new Error("보드 저장 준비 시간이 초과됐어요.")); }
+    }, 50);
+  }));
+}
+
+async function download(page, button, filename) {
+  const pending = page.waitForEvent("download");
+  await button.click();
+  const file = await pending;
+  await file.saveAs(join(output, filename));
+  assert.equal(await file.failure(), null);
+  return readFile(join(output, filename));
+}
+
+async function canvasFacts(editor) {
+  return editor.locator("canvas").evaluate((canvas) => ({ width: canvas.width, height: canvas.height,
+    pixel: Array.from(canvas.getContext("2d").getImageData(0, 0, 1, 1).data) }));
+}
+
+async function expectCanvasFacts(editor, expected) {
+  const canvas = await editor.locator("canvas").elementHandle();
+  assert.ok(canvas, "편집 캔버스를 찾지 못했어요.");
+  try {
+    // React effect가 실제 픽셀을 그릴 때까지 기다린다. 클릭 완료를 렌더 완료로 간주하지 않는다.
+    await editor.page().waitForFunction(({ canvas, expected }) => {
+      if (canvas.width !== expected.width || canvas.height !== expected.height) return false;
+      const context = canvas.getContext("2d");
+      if (!context) return false;
+      const pixel = context.getImageData(0, 0, 1, 1).data;
+      return expected.pixel.every((value, index) => pixel[index] === value);
+    }, { canvas, expected }, { polling: "raf" });
+    assert.deepEqual(await canvasFacts(editor), expected);
+  } finally { await canvas.dispose(); }
+}
+
+async function runProfile(profile) {
+  const result = { profile, actions: [], states: [], consoleErrors: [], pageErrors: [], failedResponses: [], failedRequests: [], blockedRequests: [], functionalPass: false };
+  report.profiles.push(result);
+  const context = await browser.newContext({ viewport: { width: profile.width, height: profile.height }, deviceScaleFactor: 1,
+    locale: "ko-KR", colorScheme: "light", reducedMotion: "reduce", serviceWorkers: "block",
+    isMobile: profile.name === "mobile", hasTouch: profile.name === "mobile", acceptDownloads: true });
+  await context.addInitScript(() => {
+    localStorage.setItem("toonstudio-theme", JSON.stringify({ state: { preference: "light", studioPreference: "light" }, version: 0 }));
+    localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+    localStorage.setItem("toonstudio:site-experience:v1", "vivid");
+    sessionStorage.setItem("toonstudio-compat-dismissed", "true");
+  });
+  await context.route("**/*", async (requestRoute) => {
+    const request = requestRoute.request(); const url = new URL(request.url());
+    const external = ["http:", "https:"].includes(url.protocol) && url.origin !== base;
+    const aiMutation = url.pathname.startsWith("/api/") && /(?:studio-ai|inference|generate)/u.test(url.pathname) && request.method() !== "GET";
+    if (external || aiMutation) { result.blockedRequests.push({ origin: url.origin, path: url.pathname, method: request.method(), reason: external ? "외부 네트워크 금지" : "AI 생성 실행 금지" }); return requestRoute.abort("blockedbyclient"); }
+    return requestRoute.fallback();
+  });
+  const fixture = await installStudioOfflinePreviewFixture(context, base);
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  page.on("console", (message) => { if (message.type() === "error") result.consoleErrors.push({ message: message.text().slice(0, 1200), url: message.location().url }); });
+  page.on("pageerror", (error) => result.pageErrors.push(error.message.slice(0, 1500)));
+  page.on("response", (response) => { if (response.status() >= 400) result.failedResponses.push({ path: new URL(response.url()).pathname, status: response.status(), method: response.request().method() }); });
+  page.on("requestfailed", (request) => result.failedRequests.push({ path: new URL(request.url()).pathname, error: request.failure()?.errorText }));
+  try {
+    log(`${profile.name}: 실제 route를 여는 중`);
+    await page.goto(base + route, { waitUntil: "domcontentloaded", timeout: 120000 });
+    const workspace = page.getByTestId("creative-workspace");
+    await workspace.waitFor({ timeout: 120000 });
+    await ready(workspace);
+    result.runtime = await page.evaluate(() => ({ secureContext: isSecureContext, isolated: crossOriginIsolated, opfs: typeof navigator.storage?.getDirectory === "function" }));
+    await capture(page, profile.name, "generate", result);
+
+    const editTab = workspace.getByRole("tab", { name: "편집", exact: true });
+    await workspace.getByRole("tab", { name: "생성", exact: true }).focus();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await editTab.getAttribute("aria-selected"), "true");
+    assert.equal(await editTab.evaluate((node) => document.activeElement === node), true);
+    await page.keyboard.press("Tab");
+    result.actions.push({ action: "tabs-keyboard", focusedAfterTab: await page.evaluate(() => ({ tag: document.activeElement.tagName, label: document.activeElement.getAttribute("aria-label"), type: document.activeElement.getAttribute("type") })) });
+    const editor = workspace.getByRole("region", { name: "로컬 이미지 편집", exact: true });
+    const sourceData = await page.evaluate(() => {
+      const canvas = document.createElement("canvas"); canvas.width = 320; canvas.height = 160; const ctx = canvas.getContext("2d");
+      for (const [color, x, y] of [["#ee4474", 0, 0], ["#38a169", 160, 0], ["#3b82f6", 0, 80], ["#f6c744", 160, 80]]) { ctx.fillStyle = color; ctx.fillRect(x, y, 160, 80); }
+      return canvas.toDataURL("image/png");
+    });
+    const sourceBytes = Buffer.from(sourceData.split(",")[1], "base64"); const sourceHash = sha256(sourceBytes);
+    await editor.getByLabel("원본 이미지 열기").setInputFiles({ name: "local-color-study.png", mimeType: "image/png", buffer: sourceBytes });
+    await editor.locator("canvas").waitFor();
+    await expectCanvasFacts(editor, { width: 320, height: 160, pixel: [238, 68, 116, 255] });
+    await editor.getByRole("button", { name: "90° 회전", exact: true }).click();
+    await expectCanvasFacts(editor, { width: 160, height: 320, pixel: [59, 130, 246, 255] });
+    await editor.getByRole("button", { name: "되돌리기", exact: true }).click();
+    await expectCanvasFacts(editor, { width: 320, height: 160, pixel: [238, 68, 116, 255] });
+    await editor.getByRole("button", { name: "다시 실행", exact: true }).click();
+    await expectCanvasFacts(editor, { width: 160, height: 320, pixel: [59, 130, 246, 255] });
+    await editor.getByRole("button", { name: "원본 비교", exact: true }).click();
+    await expectCanvasFacts(editor, { width: 320, height: 160, pixel: [238, 68, 116, 255] });
+    const png = await download(page, editor.getByRole("button", { name: "PNG 다운로드", exact: true }), `${profile.name}-edited.png`);
+    assert.equal(png.readUInt32BE(16), 160); assert.equal(png.readUInt32BE(20), 320); assert.equal(sha256(sourceBytes), sourceHash);
+    await editor.getByRole("button", { name: "편집 결과 보기", exact: true }).click();
+    await expectCanvasFacts(editor, { width: 160, height: 320, pixel: [59, 130, 246, 255] });
+    result.actions.push({ action: "rotate-undo-redo-original-compare-png-export", originalSha256: sourceHash, exportedSha256: sha256(png), width: 160, height: 320 });
+    await editor.getByRole("button", { name: "보드에 추가", exact: true }).click();
+    await editor.getByRole("status").filter({ hasText: "편집 결과를 보드에 저장했어요." }).waitFor();
+    await ready(workspace);
+    await capture(page, profile.name, "edit", result);
+
+    await workspace.getByRole("tab", { name: "보관함", exact: true }).click();
+    await workspace.getByRole("button", { name: "보드에 추가", exact: true }).click();
+    await ready(workspace);
+    const board = workspace.getByRole("region", { name: "창작 보드", exact: true });
+    await board.getByRole("button", { name: "메모", exact: true }).click(); await ready(workspace);
+    await board.getByLabel("내용", { exact: true }).fill("브라우저 검증 메모");
+    await board.getByLabel("내용", { exact: true }).press("Tab"); await ready(workspace);
+    await board.getByRole("button", { name: "브라우저 검증 메모", exact: true }).focus();
+    await page.keyboard.press("ArrowRight"); await ready(workspace);
+    assert.equal(await board.getByLabel("X", { exact: true }).inputValue(), "33");
+    await board.getByLabel("메모 작성", { exact: true }).fill("로컬 저장과 복원 확인");
+    await board.getByRole("button", { name: "메모 추가", exact: true }).click(); await ready(workspace);
+    await board.getByText("로컬 저장과 복원 확인", { exact: true }).waitFor();
+    await board.getByRole("button", { name: "사각형", exact: true }).click(); await ready(workspace);
+    await board.getByLabel("X", { exact: true }).fill("420"); await board.getByLabel("X", { exact: true }).press("Tab"); await ready(workspace);
+    const before = JSON.parse((await download(page, workspace.getByRole("button", { name: "보드 내보내기", exact: true }), `${profile.name}-board.json`)).toString());
+    assert.equal(before.assets.length, 1); assert.equal(before.items.length, 3);
+    assert.equal(before.items.find((item) => item.kind === "note").x, 33);
+    assert.equal(before.items.find((item) => item.kind === "note").comments[0].text, "로컬 저장과 복원 확인");
+    await capture(page, profile.name, "board", result);
+    await page.reload({ waitUntil: "domcontentloaded" }); await workspace.waitFor(); await ready(workspace);
+    const after = JSON.parse((await download(page, workspace.getByRole("button", { name: "보드 내보내기", exact: true }), `${profile.name}-board-restored.json`)).toString());
+    assert.deepEqual(after, before);
+    result.actions.push({ action: "board-image-note-shape-comment-keyboard-and-reload", assets: after.assets.length, items: after.items.length, exactReloadMatch: true });
+
+    await workspace.getByRole("tab", { name: "일괄 작업", exact: true }).click();
+    const recipes = workspace.getByRole("region", { name: "이미지 작업 그래프", exact: true });
+    await recipes.getByRole("checkbox").first().check();
+    await recipes.getByLabel("추가할 단계", { exact: true }).selectOption("rotate");
+    await recipes.getByRole("button", { name: "단계 추가", exact: true }).click();
+    await recipes.getByRole("button", { name: "선택 이미지 실행", exact: true }).click();
+    await recipes.getByRole("status").filter({ hasText: "모든 이미지 작업을 마쳤어요." }).waitFor();
+    const outputs = recipes.getByRole("region", { name: "완료한 결과", exact: true });
+    const recipePng = await download(page, outputs.getByRole("button", { name: "내려받기", exact: true }), `${profile.name}-recipe.png`);
+    assert.equal(recipePng.readUInt32BE(16), 320); assert.equal(recipePng.readUInt32BE(20), 160);
+    result.actions.push({ action: "recipe-actual-raster-download", width: 320, height: 160, sha256: sha256(recipePng) });
+    await capture(page, profile.name, "recipes", result);
+    result.functionalPass = true;
+  } catch (error) {
+    result.error = error.stack || String(error);
+    log(`${profile.name} 실패: ${error.message}`);
+    await page.screenshot({ path: join(output, `${profile.name}-failure.png`), fullPage: true }).catch((cause) => { result.screenshotError = cause.message; });
+    result.visibleText = (await page.locator("body").innerText().catch(() => "본문을 읽지 못했어요.")).slice(0, 8000);
+  } finally {
+    result.fixture = { mode: fixture.mode, responses: fixture.responses, unexpectedResponses: fixture.unexpectedResponses };
+    result.backendUnavailable = result.failedResponses.filter((response) => response.status >= 500 && response.path.startsWith("/api/"));
+    result.strictErrorsZero = result.consoleErrors.length === 0 && result.pageErrors.length === 0 && result.failedResponses.length === 0 && result.failedRequests.length === 0;
+    await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2));
+    await context.close();
+  }
+}
+
+try {
+  await mkdir(output, { recursive: true });
+  await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2));
+  // 현재 실행기가 소유한 loopback API만 사용한다. 운영 API 환경변수는 이어받지 않는다.
+  process.env.NEST_API_URL = "http://127.0.0.1:4001";
+  log("기존 Vite 설정으로 로컬 서버를 시작합니다.");
+  server = await createServer({ configFile: join(root, "apps/web/vite.config.ts"), server: { host: "127.0.0.1", port, strictPort: true } });
+  await server.listen();
+  browser = await chromium.launch({ ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {}), headless: true, args: ["--no-sandbox"] });
+  report.browserVersion = browser.version();
+  await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2));
+  for (const profile of profiles.filter((entry) => !selected || selected === entry.name)) await runProfile(profile);
+} catch (error) { report.errors.push(error.stack || String(error)); log(`실행 실패: ${error.message}`); }
+finally {
+  await browser?.close(); await server?.close();
+  await mkdir(output, { recursive: true });
+  await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2));
+}
+const pass = report.errors.length === 0 && report.profiles.length > 0 && report.profiles.every((result) => result.functionalPass && result.strictErrorsZero && result.states.every((state) => state.overflow === 0 && state.brokenImages.length === 0 && state.smallTargets.length === 0 && state.violations.length === 0));
+log(`보고서: ${join(output, "report.json")} / 전체 기준 ${pass ? "PASS" : "미충족"}`);
+if (!pass) process.exitCode = 1;
