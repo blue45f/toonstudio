@@ -263,7 +263,11 @@ export function createCreativeImageRunner(dependencies: CreativeImageEngineDepen
       };
       const selectedSettings = { ...settings };
       if (!isStudioAiConfigured(selectedSettings) || !selectedSettings.imageModel.trim() || selectedSettings.imageModel.length > 160
-        || selectedSettings.imageModel.trim() !== selectedSettings.imageModel || /[\u0000-\u001f\u007f]/u.test(selectedSettings.imageModel)) {
+        || selectedSettings.imageModel.trim() !== selectedSettings.imageModel
+        || [...selectedSettings.imageModel].some((character) => {
+          const code = character.codePointAt(0) ?? 0;
+          return code < 32 || code === 127;
+        })) {
         throw new Error(t("AI 설정에서 사용할 이미지 연결을 선택해 주세요.", "Choose an image connection in AI settings."));
       }
       const prompt = prepareCreativeImagePrompt(snapshot);
