@@ -6,6 +6,7 @@ import {
 } from "../filter/studio-filter-edit-history";
 
 import type { StudioFilterEditHistory } from "../filter/studio-filter-edit-history";
+import type { NormalLightingCelSettings } from "@toonstudio/contracts/studio-normal-lighting";
 import type { NormalLightingLight, NormalLightingSettings } from "./studio-normal-lighting";
 
 export type NormalLightingHistoryScope = readonly (string | null)[];
@@ -21,12 +22,18 @@ export type NormalLightingHistoryAction =
 const lightFields = ["id", "kind", "enabled", "color", "intensity", "azimuth", "elevation",
   "x", "y", "height", "targetX", "targetY", "range", "cone", "backlightStrength", "rimStrength", "rimPower"] as const satisfies readonly (keyof NormalLightingLight)[];
 
+const celFields = ["enabled", "shadowThreshold", "highlightThreshold", "smoothness", "cleanup", "shadowColor",
+  "highlightColor", "gamma", "gain", "mix"] as const satisfies readonly (keyof NormalLightingCelSettings)[];
+
 function snapshot(settings: NormalLightingSettings): NormalLightingSettings {
-  return { ...settings, lights: settings.lights.map((light) => ({ ...light })) };
+  return { ...settings, lights: settings.lights.map((light) => ({ ...light })), ...(settings.cel ? { cel: { ...settings.cel } } : {}) };
+}
+function sameCel(before: NormalLightingCelSettings | undefined, after: NormalLightingCelSettings | undefined): boolean {
+  return before === undefined || after === undefined ? before === after : celFields.every(field => before[field] === after[field]);
 }
 function sameSettings(before: NormalLightingSettings, after: NormalLightingSettings): boolean {
   return before.ambient === after.ambient && before.ambientColor === after.ambientColor
-    && before.convention === after.convention && before.lights.length === after.lights.length
+    && before.convention === after.convention && sameCel(before.cel, after.cel) && before.lights.length === after.lights.length
     && before.lights.every((light, index) => {
       const other = after.lights[index];
       return other !== undefined && lightFields.every((field) => {

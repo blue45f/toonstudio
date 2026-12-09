@@ -56,6 +56,8 @@ export interface CharacterChatEngineInput {
   readonly profile: CharacterChatProfile;
   readonly history: readonly CharacterChatMessage[];
   readonly userText: string;
+  /** 그룹 대화에서는 질문이 이미 history에 들어 있다. */
+  readonly userMessageAlreadyIncluded?: boolean;
   readonly signal?: AbortSignal;
   /**
    * 이 답변이 곧바로 소리 내어 읽힐 예정인지(듣는 사람이 자동 낭독을 켠 경우). true면 시스템
@@ -124,7 +126,7 @@ export function createByokCharacterChatEngine(
         spoilerFence: input.spoilerFence,
         personaTone: input.personaTone,
       });
-      const user = buildCharacterChatUserPrompt(input.profile, input.history, input.userText);
+      const user = buildCharacterChatUserPrompt(input.profile, input.history, input.userText, input.userMessageAlreadyIncluded);
       let raw: string;
       try {
         raw = await completer(system, user, input.signal);

@@ -98,11 +98,12 @@ export function buildCharacterChatUserPrompt(
   profile: CharacterChatProfile,
   history: readonly CharacterChatMessage[],
   userText: string,
+  userMessageAlreadyIncluded = false,
 ): string {
   const recent = history.slice(-CHARACTER_CHAT_HISTORY_TURNS);
   const transcript = recent
     .map((message) => {
-      const speaker = message.role === "fan" ? "독자" : profile.characterName;
+      const speaker = message.role === "fan" ? "독자" : (message.speakerName || profile.characterName);
       return `${speaker}: ${clipMessage(message.text)}`;
     })
     .join("\n");
@@ -110,7 +111,7 @@ export function buildCharacterChatUserPrompt(
   if (transcript) {
     parts.push(`[지금까지의 대화]\n${transcript}`);
   }
-  parts.push(`독자: ${clipMessage(userText)}`);
+  if (!userMessageAlreadyIncluded) parts.push(`독자: ${clipMessage(userText)}`);
   parts.push(`${profile.characterName}로서 이어서 답해줘.`);
   return parts.join("\n\n");
 }

@@ -160,6 +160,8 @@ export interface PlotrCutCard {
   readonly sourceImages?: readonly StoryCutImage[];
   /** 재분해 시 원문과 수동 편집을 구별하기 위한 원문 조각. */
   readonly scriptSource?: string;
+  /** 사용자가 원문에 명시한 컷 번호. 배열 순서로 추정하지 않는다. */
+  readonly scriptNumber?: number;
 }
 
 export interface PlotrArtStyleDna {

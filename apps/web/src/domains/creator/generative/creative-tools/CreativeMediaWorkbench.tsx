@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -20,7 +20,7 @@ interface Props {
   readonly ownerId: string;
   readonly projectId: string;
   readonly onVideo: (artifact: CreativeArtifact, originId: string) => void;
-  readonly onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring") => Promise<void>;
+  readonly onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring", signal: AbortSignal) => Promise<void>;
 }
 type Snapshot = ReturnType<ReturnType<typeof createCreativeJobManager>["getSnapshot"]>;
 const EMPTY: Snapshot = { ready: false, busy: false, jobs: [], error: "" };
@@ -45,6 +45,8 @@ function referenceForTool(tool: CreativeTool, reference: CreativeReference | nul
 
 function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer }: Props & { readonly apiKey: string }) {
   const bt = useBilingual("studio.creative.workbench");
+  const location = useLocation();
+  const currentLocation = useRef(location); currentLocation.current = location;
   const [params, setParams] = useSearchParams();
   const toolId = params.get("tool");
   const tool = creativeTool(CREATIVE_TOOLS.some((item) => item.id === toolId) && toolId ? toolId : "image-create");
@@ -57,6 +59,8 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer
   const manager = useMemo(() => apiKey ? createCreativeJobManager({ ownerId, projectId, key: () => currentKey.current === readKey() ? currentKey.current : "" }) : null, [ownerId, projectId, apiKey]);
   const snapshot = useSyncExternalStore(manager?.subscribe ?? noSubscribe, manager?.getSnapshot ?? emptySnapshot, emptySnapshot);
   useEffect(() => { void manager?.initialize(); return () => { manager?.dispose(); handoff.current?.abort(); }; }, [manager]);
+  // 상위 탭·뒤로가기·앵커 이동과 세션 해제도 이전 전달을 같은 커밋에서 취소한다.
+  useLayoutEffect(() => () => { handoff.current?.abort(); }, [location]);
   useEffect(() => {
     if (!manager || !snapshot.ready) return;
     const poll = () => {
@@ -75,20 +79,27 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer
     setLocalError(""); setNotice("");
     setParams((previous) => { const next = new URLSearchParams(previous); next.set("view", "tools"); next.set("tool", selected.id); return next; }, { replace: true });
   };
+  const isCurrentHandoff = (controller: AbortController, origin: typeof location) =>
+    handoff.current === controller && !controller.signal.aborted && currentLocation.current === origin && apiKey === readKey();
   async function reuse(artifact: CreativeArtifact) {
     handoff.current?.abort(); const controller = new AbortController(); handoff.current = controller;
+    const origin = location;
     setLocalError(""); setNotice("");
     try {
       const reference = await readCreativeReference(new File([artifact.blob], artifact.name, { type: artifact.blob.type }), "source", controller.signal);
-      if (controller.signal.aborted) return;
+      if (!isCurrentHandoff(controller, origin)) return;
       setIncoming(reference); select(creativeTool(artifact.kind === "image" ? "image-recreate" : "video-extend"));
       setNotice(bt("결과를 참조로 연결했어요. 원하는 도구를 골라 이어서 만들 수 있어요.", "The result is now a reference. Choose a compatible tool to continue."));
-    } catch (cause) { if (!controller.signal.aborted) setLocalError(cause instanceof Error ? cause.message : String(cause)); }
+    } catch (cause) { if (isCurrentHandoff(controller, origin)) setLocalError(cause instanceof Error ? cause.message : String(cause)); }
+    finally { if (handoff.current === controller) handoff.current = null; }
   }
   async function continueLayer(artifact: CreativeArtifact, stage: "lineart" | "coloring") {
+    handoff.current?.abort(); const controller = new AbortController(); handoff.current = controller;
+    const origin = location;
     setLocalError("");
-    try { await onLayer(artifact, stage); }
-    catch (cause) { setLocalError(cause instanceof Error ? cause.message : String(cause)); }
+    try { await onLayer(artifact, stage, controller.signal); }
+    catch (cause) { if (isCurrentHandoff(controller, origin)) setLocalError(cause instanceof Error ? cause.message : String(cause)); }
+    finally { if (handoff.current === controller) handoff.current = null; }
   }
   const initialReference = referenceForTool(tool, incoming);
   return <div data-testid="creative-media-workbench" className="min-w-0 space-y-5 break-keep">

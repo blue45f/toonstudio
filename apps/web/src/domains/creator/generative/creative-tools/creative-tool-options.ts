@@ -2,6 +2,9 @@ import type { CreativeOperation, CreativeReference, CreativeRequest } from "./cr
 
 export interface CreativeFormOptions {
   readonly seed: string;
+  readonly frameRate: number;
+  readonly numFrames: number;
+  readonly videoStrength: number;
   readonly count: number;
   readonly size: "square_hd" | "portrait_16_9" | "landscape_16_9" | "auto_2K";
   readonly durationSec: number;
@@ -14,6 +17,7 @@ export interface CreativeFormOptions {
 }
 export const DEFAULT_CREATIVE_OPTIONS: CreativeFormOptions = {
   seed: "",
+  frameRate: 24, numFrames: 120, videoStrength: 1,
   count: 1, size: "square_hd", durationSec: 6, aspect: "16:9", resolution: "720p", generateAudio: false,
   upscaleFactor: 2, layers: 4, expand: { left: 128, right: 128, top: 0, bottom: 0 },
 };
@@ -30,7 +34,8 @@ export function creativeOptionsForOperation(operation: CreativeOperation, form: 
     case "video-reference": return { durationSec: form.durationSec, aspect: form.aspect, resolution: form.resolution === "1080p" ? "720p" : form.resolution, generateAudio: form.generateAudio };
     case "video-frames": return { durationSec: [4, 6, 8].includes(form.durationSec) ? form.durationSec : 6, aspect: form.aspect === "1:1" ? "16:9" : form.aspect, resolution: form.resolution === "480p" ? "720p" : form.resolution, generateAudio: form.generateAudio, ...seed };
     case "video-extend": return { durationSec: form.durationSec };
-    case "image-remove-background": case "avatar": case "video-lipsync": return {};
+    case "video-inpaint": return { frameRate: form.frameRate, numFrames: form.numFrames, videoStrength: form.videoStrength, generateAudio: form.generateAudio, ...seed };
+    case "image-remove-background": case "avatar": case "video-lipsync": case "visual-prompt": return {};
   }
 }
 
@@ -38,12 +43,13 @@ export function creativeReferenceAccept(operation: CreativeOperation | "resize")
   if (operation === "video-reference") return "image/png,image/jpeg,image/webp,video/mp4,video/webm,audio/mpeg,audio/wav,audio/x-wav";
   if (operation === "avatar") return "image/png,image/jpeg,image/webp,audio/mpeg,audio/wav,audio/x-wav";
   if (operation === "video-lipsync") return "video/mp4,video/webm,audio/mpeg,audio/wav,audio/x-wav";
-  if (operation === "video-extend") return "video/mp4,video/webm";
+  if (operation === "video-extend" || operation === "video-inpaint") return "video/mp4,video/webm";
   return "image/png,image/jpeg,image/webp";
 }
 
 export function creativeReferenceRole(operation: CreativeOperation | "resize", kind: CreativeReference["kind"], index: number): CreativeReference["role"] {
   if (operation === "video-frames") return index === 0 ? "first-frame" : "last-frame";
+  if (operation === "video-inpaint") return index === 0 ? "source" : "mask";
   if (operation === "image-edit") return index === 0 ? "source" : "reference";
   if (operation === "avatar" || operation === "video-lipsync") return "source";
   if (operation === "video-reference") return "reference";
@@ -54,6 +60,6 @@ export function creativeReferenceLimit(operation: CreativeOperation | "resize"):
   if (operation === "image-generate") return 0;
   if (operation === "image-edit") return 10;
   if (operation === "video-reference") return 12;
-  if (["video-frames", "avatar", "video-lipsync"].includes(operation)) return 2;
+  if (["video-frames", "video-inpaint", "avatar", "video-lipsync"].includes(operation)) return 2;
   return 1;
 }

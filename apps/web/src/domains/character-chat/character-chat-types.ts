@@ -110,12 +110,26 @@ export interface CharacterChatMessage {
   readonly role: CharacterChatRole;
   readonly text: string;
   readonly createdAt: string;
+  /** 응답 당시의 화자. 구 기록은 세션의 대표 캐릭터로 읽는다. */
+  readonly speakerProfileId?: string;
+  readonly speakerName?: string;
+  /** 질문을 받을 캐릭터를 당시 값으로 보존해 사용량 집계가 바뀌지 않게 한다. */
+  readonly recipientProfileIds?: readonly string[];
+}
+
+export interface CharacterConversationSummary {
+  readonly text: string;
+  readonly messageIds: readonly string[];
+  readonly createdAt: string;
 }
 
 /** 한 캐릭터와의 대화 세션 — 브라우저에 그대로 남는다. */
 export interface CharacterChatSession {
   readonly id: string;
   readonly profileId: string;
+  /** 대표 캐릭터를 포함한 대화 참여자. 없으면 기존 1:1 대화다. */
+  readonly participantIds?: readonly string[];
+  readonly summary?: CharacterConversationSummary;
   /**
    * 대화를 나눈 팬의 계정 ID. null이면 게스트 또는 레거시(미귀속).
    * 대화 전문은 개인 기록이라 다른 계정이 이어 읽거나 이어 쓰면 안 된다.

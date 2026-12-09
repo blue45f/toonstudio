@@ -211,14 +211,48 @@ describe("MarketResourceCard", () => {
     expect(container.textContent).not.toContain("Rights BOM");
   });
 
-  it("행 카드도 유료 운영의 표준 가격과 미확정 가격을 구분한다", async () => {
+  it.each(["card", "row"] as const)("%s가 목록의 상품 가격을 우선하고 표준 가격 캡션을 붙이지 않는다", async (presentation) => {
+    const record = { ...await resourceRecord(), catalog: { priceKrw: 1200 } };
+    commerce.isPaidMode = true;
+    commerce.defaultPriceKrw = 4900;
+    const { container } = render(<MemoryRouter><MarketResourceCard record={record} presentation={presentation} /></MemoryRouter>);
+    expect(container.querySelector('[data-market-price="paid"]')?.textContent).toBe("1,200원");
+    expect(screen.queryByText("표준 가격")).toBeNull();
+    expect(container.querySelector("[data-market-review-count]")).toBeNull();
+  });
+
+  it.each(["card", "row"] as const)("%s가 유료 운영 중에도 목록에서 확인한 무료 상품을 표시한다", async (presentation) => {
+    const record = { ...await resourceRecord(), catalog: { priceKrw: 0 } };
+    commerce.isPaidMode = true;
+    commerce.defaultPriceKrw = 4900;
+    const { container } = render(<MemoryRouter><MarketResourceCard record={record} presentation={presentation} /></MemoryRouter>);
+    expect(container.querySelector('[data-market-price="free"]')?.textContent).toBe("무료");
+    expect(screen.queryByText("표준 가격")).toBeNull();
+  });
+
+  it.each(["card", "row"] as const)("%s가 제공된 공개 리뷰 수만 표시하고 0개도 보존한다", async (presentation) => {
+    const record = { ...await resourceRecord(), catalog: { reviewCount: 1234 } };
+    commerce.isPaidMode = true;
+    commerce.defaultPriceKrw = 4900;
+    const { container, rerender } = render(<MemoryRouter><MarketResourceCard record={record} presentation={presentation} /></MemoryRouter>);
+    expect(screen.getByText("공개 리뷰 1,234개")).toBeTruthy();
+    expect(container.querySelector('[data-market-review-count="1234"]')).not.toBeNull();
+    expect(container.querySelector('[data-market-price="paid"]')?.textContent).toBe("4,900원표준 가격");
+
+    rerender(<MemoryRouter><MarketResourceCard record={{ ...record, catalog: { reviewCount: 0 } }} presentation={presentation} /></MemoryRouter>);
+    expect(screen.getByText("공개 리뷰 0개")).toBeTruthy();
+    expect(container.querySelector('[data-market-review-count="0"]')).not.toBeNull();
+  });
+
+  it.each(["card", "row"] as const)("%s가 상품 정보가 없으면 기존 표준 가격과 미확정 가격을 구분한다", async (presentation) => {
     const record = await resourceRecord();
     commerce.isPaidMode = true;
     commerce.defaultPriceKrw = 1500;
-    const { container, rerender } = render(<MemoryRouter><MarketResourceCard record={record} presentation="row" /></MemoryRouter>);
+    const { container, rerender } = render(<MemoryRouter><MarketResourceCard record={record} presentation={presentation} /></MemoryRouter>);
     expect(container.querySelector('[data-market-price="paid"]')?.textContent).toBe("1,500원표준 가격");
+    expect(container.querySelector("[data-market-review-count]")).toBeNull();
     commerce.defaultPriceKrw = null;
-    rerender(<MemoryRouter><MarketResourceCard record={record} presentation="row" /></MemoryRouter>);
+    rerender(<MemoryRouter><MarketResourceCard record={record} presentation={presentation} /></MemoryRouter>);
     expect(container.querySelector('[data-market-price="paid-unknown"]')?.textContent).toBe("유료");
     expect(container.querySelector('[data-market-price="free"]')).toBeNull();
   });

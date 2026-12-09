@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StudioNormalCelControls } from "./StudioNormalCelControls";
 import { createNormalLightingLight, NORMAL_LIGHTING_MAX_LIGHTS } from "./studio-normal-lighting";
 import "./studio-normal-lighting-i18n";
 
@@ -39,6 +40,7 @@ export function StudioNormalLightingControls({ settings, onChange }: {
     ["s", "아래"], ["sw", "왼쪽 아래"], ["w", "왼쪽"], ["nw", "왼쪽 위"],
   ] as const;
   return <div className="space-y-3 [word-break:keep-all]">
+    <StudioNormalCelControls settings={settings} onChange={onChange} />
     <div className="grid grid-cols-2 gap-2">
       <NumberControl label={t("studio.normalLighting.ambient", "주변광 세기")} value={settings.ambient} min={0} max={2} step={0.05}
         change={(ambient) => onChange({ ...settings, ambient })} />

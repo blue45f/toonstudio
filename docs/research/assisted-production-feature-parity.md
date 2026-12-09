@@ -5,7 +5,7 @@
 - ToonStudio 감사 초기 기준: `386be59055a6ee236aaccf84e87a9e24efeb2ee6`
 - 목적: GlimNavi의 공개 제작 기능을 독립적인 동작 계약으로 정리하고 ToonStudio 실제 사용자 경로와 비교한다.
 
-> **현재 체크포인트(2026-12-10 KST):** 공개 `7e334351…` 작업본에 main `0427b3d8…` 원문을 통합한 뒤 선택 단위 **103파일·926/926 PASS**를 확인했다. 이후 eager 용량 초과를 기존 지연 실행 경계로 수정하고 **4파일·53/53 및 전체 architecture PASS**를 확인했다. 두 실행을 합산하지 않는다. 이 통합본의 전체 타입·실제 UI·필수 CI·병합 커밋·원격 공개·배포는 완료되지 않았다. 아래 ‘최신 main 통합 체크포인트’가 현재 판정이며, 앞의 `currentCheckpoint`와 완료 수는 각 당시 원문·SHA의 역사적 증거다.
+> **현재 체크포인트:** 선택형 셀 명암·작은 점 정리·여덟 방향 통합 프리셋을 구현했고 단위 13파일·120/120을 통과했다. CI 시작 설정도 수정했다. main 통합 뒤 저장·안내 회귀 6파일·119/119와 아키텍처를 통과했고, 후속 `bcb151ff…` 통합의 기획·명암 영역 회귀 5파일·62/62도 통과했다. **실제 UI 44사례·전체 타입·필수 원격 CI·운영 배포는 미완료다.** 아래 ‘셀 명암 후속 체크포인트’가 현재 판정이며 이전 절의 공개·병합·실패 기록은 당시 SHA의 역사적 근거다.
 
 ## 판정 기준
 
@@ -308,6 +308,96 @@ OpenPose의 현재·측면·직교 PNG는 실제 포저의 카메라·관절로 
 실제 작업본에서 **Node 5파일69/69 PASS와 Vitest 1파일56/56 PASS**를 확인했고 관련8파일은 실행 중 같았다(`/tmp/toonstudio-required-ci-validation.json`). 첫 시도는 sparse 작업본에 Linux PNG2개가 없고 Vitest 전용 파일을 Node로 호출해 68통과/2실패였다. 공개 HEAD/index와 같은 PNG blob을 복원하고 정본 runner로 실행해 해결했으며 제품이나 기대값은 바꾸지 않았다. 이 계약 검사125개는 실제 화면42개나 전체 타입 성공 수가 아니다. 위의 후보 준비 설명은 이전 관측이며, 현재 연결은 로컬 적용·계약 확인까지 끝나고 원격 CI 실행은 대기한다.
 
 <!-- CURRENT_MAIN_INTEGRATION_CHECKPOINT_END -->
+
+<!-- CURRENT_PUBLISHED_CHECKPOINT_BEGIN -->
+## 공개 체크포인트와 병합 관측 (2026-12-10 KST, migration)
+
+앞의 미공개 작업본 기록 이후 정상 로컬 commit 두 개와 원격 공개 두 개를 확인했다. 로컬 commit hook은 통과했고 전후 tree가 같았다. 통합 담당자는 원격 시작점 `7e334351309b8800ea401c97e3195298975c82bf`에 대한 strict lease와 `force:false`를 사용한 뒤 공개 SHA·tree를 readback으로 확인했다. 문서 작성자는 로컬 JSON·로그를 읽었으며 원격 공개·PR 상태의 관측 주체는 통합 담당자다.
+
+| 범위 | 정상 로컬 commit | 공개 commit | 원문 tree |
+| --- | --- | --- | --- |
+| main `0427b3d8…`와 제작 보조 기능·필수 UI 연결 통합 | `1bc3c4b74a430d87dee99db5b457a002078a1065` | `9dacf9fa76e6f5b3ededcdcba5f1fa77526b12d4` | `9dbe57ed147042008551949f1bb42d1707a02bb7` |
+| 최신 main `969463ca…` 추가 통합 | `6f182edf73f52ab4a76f6ac763861f32b6c19c8d` | `195b7476410f3bac23460fd0ce2f8bf4f3aff45d` | `062fae53176517a7a509c38527c4c42a41475276` |
+
+정상 로컬 commit 결과는 각각 exit 0·22.13초와 exit 0·3.49초이며 모두 sourceStable=true다. 근거는 `/tmp/toonstudio-integration-normal-commit-result.json`과 `/tmp/toonstudio-latest-main-normal-commit-result.json` 및 각 `.log`다. 이는 **로컬 commit hook의 성공**이며 아래 전체 pre-push 성공을 뜻하지 않는다. 원격 공개 준비 payload도 보존했지만 payload 파일 자체를 원격 쓰기 성공 증거로 간주하지 않는다.
+
+### 최신 원문의 정본 pre-push 결과
+
+main `969463ca76d8bc84e711eff9c8774f8c746283b9`의 JSDoc 파싱·worker GC 개선까지 통합한 뒤 같은 정본 `pnpm run harness:verify --pre-push`를 실행했다. **71.14초 뒤 exit 2**, sourceStable=true·추적 변경 없음이다. 하네스·네이밍·변경 lint·시크릿 검사·전체 architecture·workspace links를 지난 뒤, 전체 TypeScript 프로그램 inventory/preflight에서 **SIGKILL**로 중단됐다. 전체 타입 보고서는 `complete:false`이며 **diagnostics 필드가 없다**. 이를 타입 오류 0 또는 분석 완료로 표현하지 않는다. 뒤에 연결된 API 타입 검사도 이 실행에서는 도달하지 못했다.
+
+실행 구간은 2026-12-10 03:41:15–03:42:26 KST(2026-12-09 18:41:15–18:42:26 UTC)다. 정본 로그의 당시 메모리는 가용 5.9 GiB/전체 9.7 GiB였고 worker heap은 8192→4800 MB, shard 상한은 4.0 MiB로 자동 조정됐다. 검사 범위나 예산을 수동으로 완화하지 않았다. 이 실행의 eager 정적 그래프는 1,732모듈·17.52 MiB·금지 도메인 도달 0으로 통과했다. 결과 `/tmp/toonstudio-latest-main-prepush-result.json`의 SHA는 `1bc13bdd0dbc74ac3975ddb2ba18acadcf8fcd1c334121c843230c804386253b`이며 동명 `.log`를 보존한다.
+
+### PR 병합과 검증·배포의 구분
+
+[PR #3418](https://github.com/blue45f/toonstudio/pull/3418)은 **2026-12-10 03:46:05 KST(2026-12-09 18:46:05 UTC)**에 이미 병합됐고 main은 `3eadefa294bb3d6cd5c84cc33638ca8fa8402bf0`로 관측됐다. 통합 담당자는 merge 호출을 수행하지 않았다. 외부 동작 또는 앞서 설정된 자동 병합으로 관측했으며 구체적인 실행 주체는 이 기록에서 확정하지 않는다. draft로 돌리려던 요청은 이미 merged 상태에서 일반 오류를 반환했다.
+
+이 병합 전에 새 실제 UI가 실행되거나 필수 CI 성공이 확인된 것은 아니다. 이후 main CI와 assisted workflow 두 run은 시작 단계에서 실패했으며 다른 workflow는 대기로 관측됐다. 같은 최종 HEAD의 `typecheck → assisted-ui → core → verify` 실제 성공을 확인해야 한다. **42사례는 15개 spec의 목록 확인까지이며 실제 완료 UI는 0사례**다. 로컬 pre-push 미완료와 원격 공개·PR 병합 사실을 각각 유지한다. **운영 배포는 수행하지 않았다.** main 병합을 운영 반영이나 전체 검증 완료로 기록하지 않는다.
+
+### CI 시작 실패와 확인한 설정 오류
+
+main `3eadefa2…`의 [CI run 48377836304](https://github.com/blue45f/toonstudio/actions/runs/48377836304)와 [assisted workflow run 48377833213](https://github.com/blue45f/toonstudio/actions/runs/48377833213)은 모두 **completed·failure**로 끝났다. 통합 담당자가 확인한 원본 run 데이터에서는 created/updated 시각이 같고 job/check 실행 기록이 없었다. 이를 브라우저나 제품 assertion 실패로 세지 않으며 실제 UI 완료는 여전히 0이다. raw run 데이터는 담당자 세션 store에 있고 이 문서 작성자에게 별도 로컬 보고서 경로는 제공되지 않았다.
+
+별도로 `.github/workflows/studio-assisted-production.yml`의 `jobs.verify.env.ASSISTED_EVIDENCE_DIR`가 `${{ runner.temp }}`를 사용하는 **설정 오류를 확인했다.** [GitHub 공식 context availability 표](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability)는 job-level env에서 runner context를 허용하지 않으며 step-level env에서는 허용한다. 이 규칙은 공식 페이지를 직접 읽어 확인했다. 다만 connector의 check-suites URL 미지원과 공개 run 페이지 접근 불가로 **run annotations는 읽지 못했으며**, 서비스가 반환한 정확한 오류 문구나 유일한 실패 원인을 annotations로 확인했다고 표현하지 않는다.
+
+통합 담당자는 실행 단계에서 `GITHUB_ENV`로 증거 경로를 설정하고 필요한 runner context를 step env에 두도록 수정 중이다. 기존 필수 gate와 42사례 검증을 유지하는 수정이며, 수정본 적용·공개·재실행 성공을 이 기록에 선반영하지 않는다. 다른 workflow의 queued 상태를 이 두 run의 현재 상태로 덮어쓰지 않는다.
+
+### 확인된 잔여 구현
+
+명암 결과의 **셀 톤 처리**와 **전체 방향 명암 프리셋**은 독립 후보를 구현 중이다. 이번 공개 체크포인트에 적용·UI 검증을 마친 기능으로 세지 않는다. 그 밖의 공개 서비스 모든 매개변수·모델 품질과 일대일 동등하다고 확대하지 않는다. 후보 적용·실제 픽셀 처리·단일 commit/Undo·데스크톱/모바일 결과는 후속 원문과 실행 근거가 생길 때 갱신한다.
+
+새 원장 항목은 `currentPublishedCheckpoint`이며 `latestCheckpoint`가 이를 가리킨다. 기존 `currentCheckpoint`, `currentIntegrationCheckpoint`, 정상 b6 전체 gate·과거 UI 22·선택 단위 733/926/53·CI 계약·42 목록 기록은 원래 내용과 적용 범위를 보존했다. 서로 다른 실행을 합산하거나 최신 공개 commit·main에 재귀속하지 않는다.
+<!-- CURRENT_PUBLISHED_CHECKPOINT_END -->
+
+<!-- CURRENT_CEL_LIGHTING_CHECKPOINT_BEGIN -->
+## 셀 명암 후속 체크포인트 (2026-12-09 UTC, migration)
+
+이 절은 위 공개 체크포인트 뒤의 **구현·선택 검증 결과**다. 전체 기능 내재화 완료, 현재 전체 타입 성공, 실제 UI 성공, 운영 배포를 뜻하지 않는다. 이전 42사례 목록·733/926/53 단위 결과와 b6·22 UI 이력은 당시 원문에 남기며 합산하지 않는다.
+
+### 구현한 사용자 동작
+
+- 기존 연속 조명을 기본으로 보존한다. 기존 문서에 `cel` 설정을 자동으로 추가하지 않으며, 셀 모드 꺼짐과 혼합 0은 기존 워커 출력을 그대로 사용한다.
+- 셀 모드를 켜면 그림자·중립·빛 분류와 두 색, 경계 부드러움, 명암 곡선, 광량 보정, 혼합을 조절한다. 작은 점 정리는 원래 분류의 8이웃을 한 번 읽어 적용하므로 지운 픽셀이 다음 픽셀의 이웃을 연쇄 변경하지 않는다.
+- 여덟 방향 셀 프리셋은 하나의 광원·주변광·톤을 한 번에 바꾸고 설정 실행 취소 한 번으로 되돌린다. 기존 방향 버튼의 동작은 보존한다.
+- 기존 lazy 패널·미리보기·취소·정본 적용·작품 JSON·자동 저장·CRDT 설정 경로를 사용한다. 원본·워커 버퍼·알파를 보존하며 두 pass는 16,384픽셀마다 양보와 취소를 확인한다. 기존 4MP·최대 변 16,384 입력 한도는 유지한다.
+- 새 실제 화면 회귀는 다운로드 PNG, 프리셋 및 원고 Undo/Redo, 실제 JSON 재가져오기, 두 화면의 접근성·넘침·오류를 검사하도록 연결했다. **목록 확인이 완료됐으며 실제 브라우저 실행은 아직 없다.**
+
+### 실제 실행한 검사와 범위
+
+| 검사 | 결과 | 구분 |
+| --- | --- | --- |
+| 셀·노멀·기존 조명 단위 | 13파일·120/120 PASS, 15.42초, sourceStable | 새 UI·픽셀 계산·worker·계약·history; 전체 타입과 별개 |
+| CI 및 필수 gate 계약 | 70/70 PASS, 4.59초 | 44개 결과 판정·누락·중복·실패 거부 및 기존 gate 유지 |
+| 단위 실행 목록 계약 | 34/34 PASS, 6.05초 | 13개 shading 파일이 필수 foundation에 정확히 한 번 포함 |
+| lint·Secretlint·하네스 무결성 | PASS | 당시 변경 16개 코드·17개 텍스트; 정상 commit hook도 별도 통과 |
+| Playwright 목록 | 16파일·44사례, 화면별22, 3.63초 | **실제 실행 0**; 셀 명암 1파일·2사례 추가 |
+| main 통합 뒤 저장·복원·기술 안내 | 6파일·119/119 PASS, 15.22초 | 위 120개와 24사례가 겹치므로 합산하지 않음 |
+| main 통합 뒤 CI 연결 | 8/8 PASS, 1.56초 | 위 70개와 겹치는 후속 검사 |
+| 전체 아키텍처 | main 전17.48초·통합 뒤18.05초 PASS | eager1,732모듈, 기존 baseline 불변 |
+
+첫 단위 실행은 **119/120 PASS·실패1·unhandled1**이었다. 넓은 이미지의 취소 시험이 fake timer의 다음 callback 진행 뒤 취소해서 손상된 두 번째 묶음을 먼저 읽었다. 처리 시작 직후 abort timer를 예약하고 pending의 양쪽 결과를 즉시 수집하도록 시험을 수정했다. `AbortError`, 뒤쪽 손상 픽셀을 읽기 전에 중단, 원본 버퍼 불변 조건은 유지했다. 이후 해당 11개와 전체 관련 120개가 통과했다. 최초 실패를 삭제하거나 제품 검증 기준을 완화하지 않았다.
+
+### CI 수정 및 통합 provenance
+
+`runner.temp`를 step env에서 읽고 `GITHUB_ENV`로 후속 단계에 증거 경로를 전달하도록 수정했다. 최종 `always` 단계에도 독립 step env를 둔다. 변경범위 하네스8.31초와 정상 commit4.4초를 통과했으며 원래 잘못된 job env를 거부하는 회귀를 추가했다. **GitHub에서 새 workflow가 시작·완료됐다는 증거는 아직 없다.** 필수 `typecheck → assisted-ui → core → verify`와 기존 실패 판정·예산을 유지한다.
+
+| 정상 로컬 commit | 원격 준비 commit 객체 | 일치 확인한 tree |
+| --- | --- | --- |
+| `2b13ef3c77a62c1c8cf6df7c08add3255106e62d` | `02adba304aee3f120320f5b775b6638faee20bcd` | `a782c44d1540c3edc33c4df54dcd2fa18a8268cd` |
+| `9364cd1e4a23acb79b21b41b73a490d675bebda7` | `1ec018552244521cc827ca37f6860303b0f79137` | `9bf46135b71365a29021f07ee736e9a92c79bf3f` |
+| `53ce191957fe0eaa91f0282b5c4ff1e2d544d39c` | `6cd1a20c26a21a75cb6cd506090381bad5de61e0` | `a13b9a30bff017229f2aa045caa57c165d1ed881` |
+
+마지막 정상 로컬 commit은 main `e658045f26601a816a331ae068fcf99e9233cc33`을 충돌 없이 통합한 결과다. 필수 단위 대상1,154개와 E2E **스펙 파일134개**를 실제 집계로 기술 안내에 반영했다. 스펙 파일 수를 실행 사례 수로 사용하지 않는다. feature와 merge commit hook은 각각6.01초·5.15초 PASS, sourceStable이다. 한 차례 공간 부족으로 `git add`가 실패한 뒤, 이전에 만든 깨끗한 작업본의 ignored 의존성만 정리해 복구했으며 추적 소스·커밋·검증 로그는 보존했다.
+
+원격 객체는 정확한 tree와 parent를 GET으로 확인했다. **이 문서 작성 시점에는 새 branch ref와 PR이 아직 없으므로 객체 생성을 branch 공개로 세지 않는다.** 후속 `feat/studio-cel-tone-lighting` PR을 초안으로 만들고 실제 ref readback과 같은 CI SHA의 전체 타입·44사례 완료를 확인해야 한다. 운영 배포는 수행하지 않았다.
+
+실행 원문과 SHA256은 JSON 원장의 `currentCelLightingCheckpoint`에 기록했다. 핵심 원문은 `/tmp/toonstudio-cel-lighting-unit-final-result.json`, `/tmp/toonstudio-cel-lighting-unit-final.json`, `/tmp/toonstudio-cel-ci-manifest-final-result.json`, `/tmp/toonstudio-cel-main-integration-unit-result.json`, `/tmp/toonstudio-cel-main-architecture-result.json`이다. 전체 타입 inventory의 이전 SIGKILL 및 공식 Chromium 다운로드403 환경 제약도 그대로 남긴다. 비공개 모델과 모든 매개변수·출력 품질의 일대일 동등성을 주장하지 않는다.
+### 게시 전 병행 main 수정 추가 통합
+
+이 기록을 준비하던 중 main이 `bcb151ffe778eeb3aaa8ff4a31957dea566fb4c4`로 전진해 공개 변경 6파일을 추가 병합했다. 병행 수정의 `RUNNER_TEMP` 기반 초기 단계와 실제 셸 회귀를 보존하면서 이 브랜치의 step env·44사례·13개 필수 단위 파일도 유지했다. AI 장면의 `sourceScript` 출처 타입, 명암 영역 시험의 Testing Library 지원 옵션, 실제 배포 안내 계약도 원문대로 보존했다.
+
+후속 검사는 **기획·명암 영역·배치 5파일62/62 PASS(11.29초)**, **CI·배포 계약20/20 PASS(2.05초)**, **eager PASS(2.59초)**이고 sourceStable이다. 이 결과는 위 실행들과 합산하지 않는다. 관련 원문은 `/tmp/toonstudio-cel-followup-main-unit-result.json`과 `/tmp/toonstudio-cel-followup-main-contract-result.json`이다. 해당 main의 CI run `48384829312`는 대기로 관측했으며 새 작업 브랜치의 전체 타입·실제44 UI 완료 증거로 사용하지 않는다.
+
+<!-- CURRENT_CEL_LIGHTING_CHECKPOINT_END -->
 
 ## 공개 확인 페이지
 

@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { bindStudioMediaOriginal, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 import type { GeneratedVideoDisclosure } from "./generated-video-disclosure";
+import type { GeneratedVideoFrameOutput } from "./generated-video-frame";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
@@ -70,7 +71,7 @@ function GeneratedClipEditorSession({ incoming, onExportProgress, scope }: Gener
   const [cloudOpen, setCloudOpen] = useState(false);
   const [cloudBusy, setCloudBusy] = useState(false);
   const [clips, setClips] = useState<readonly EditableGeneratedClip[]>([]);
-  const [loading, setLoading] = useState<"import" | "export" | "audio-import" | "audio-mix" | null>(null);
+  const [loading, setLoading] = useState<"import" | "export" | "frame-export" | "audio-import" | "audio-mix" | null>(null);
   const [audioTracks, setAudioTracks] = useState<readonly GeneratedVideoAudioTrack[]>([]);
   const [includeAudio, setIncludeAudio] = useState(false);
   const [includeSourceAudio, setIncludeSourceAudio] = useState(false);
@@ -82,6 +83,7 @@ function GeneratedClipEditorSession({ incoming, onExportProgress, scope }: Gener
   const [audioPreview, setAudioPreview] = useState<Blob | null>(null);
   const [captions, setCaptions] = useState<readonly GeneratedVideoCaption[]>([]);
   const [output, setOutput] = useState<{ blob: Blob; format: "webm" | "mp4"; hasAudio: boolean; captions: readonly GeneratedVideoCaption[]; disclosure: GeneratedVideoDisclosure } | null>(null);
+  const [frameOutput, setFrameOutput] = useState<GeneratedVideoFrameOutput | null>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -91,7 +93,7 @@ function GeneratedClipEditorSession({ incoming, onExportProgress, scope }: Gener
     setClips(value.clips); setAudioTracks(value.audioTracks); setCaptions(value.captions); setIncludeAudio(value.includeAudio);
     setIncludeSourceAudio(value.includeSourceAudio); setSourceAudioVolumes(value.sourceAudioVolumes ?? {});
     setOutputSettings(normalizeGeneratedVideoOutput(value.outputSettings));
-    setAudioPreview(null); setOutput(null); setError(""); setNotice(""); setPlayheadSec(0);
+    setAudioPreview(null); setOutput(null); setFrameOutput(null); setError(""); setNotice(""); setPlayheadSec(0);
     setSeekRequest((previous) => ({ revision: previous.revision + 1, timeSec: 0 }));
   }, []);
   const persistence = useGeneratedVideoProject({ scope: scope ?? null, value: project, onRestore: restoreProject, disabled: loading !== null });
@@ -276,6 +278,22 @@ function GeneratedClipEditorSession({ incoming, onExportProgress, scope }: Gener
       if (work.current === controller) { work.current = null; setLoading(null); onExportProgress?.(null); }
     }
   };
+  const exportFrame = async () => {
+    if (busy || !clips.length) return;
+    const controller = new AbortController(); work.current = controller;
+    const isCurrent = captureAuthority(controller);
+    setLoading("frame-export"); setError(""); setNotice("");
+    try {
+      const { exportGeneratedVideoFrame } = await import("./generated-video-frame");
+      if (!isCurrent()) return;
+      const result = await exportGeneratedVideoFrame(project, playheadSec, controller.signal);
+      if (!isCurrent()) return;
+      downloadVideo(result.blob, `toonstudio-frame-${result.disclosure.composition.timeSec.toFixed(3)}s.png`);
+      setFrameOutput(result);
+      setNotice(`${bt("현재 합성 프레임 PNG 다운로드를 시작했어요.", "The current composed frame PNG download has started.")} ${result.disclosure.composition.timeSec.toFixed(3)}${t("studio.videoEdit.seconds", "초")}`);
+    } catch (cause) { if (isCurrent()) setError(cause instanceof Error ? cause.message : bt("현재 프레임을 저장하지 못했어요. 편집 내용은 그대로 있어요.", "Could not save the current frame. Your edits are preserved.")); }
+    finally { if (work.current === controller) { work.current = null; setLoading(null); } }
+  };
   const cancel = () => { work.current?.abort(); work.current = null; setLoading(null); onExportProgress?.(null); setNotice(t("studio.videoEdit.canceled", "작업을 취소했어요. 원본과 편집 구간은 그대로 있어요.")); };
 
   return (
@@ -297,12 +315,13 @@ function GeneratedClipEditorSession({ incoming, onExportProgress, scope }: Gener
         <button type="button" className={BUTTON} disabled={busy || clips.length >= 8} onClick={() => input.current?.click()}>{t("studio.videoEdit.import", "영상 파일 가져오기")}</button>
         <button type="button" className={BUTTON} disabled={busy || !clips.length || !!sequenceValidation || timelineAudio.preparing || !!timelineAudio.error} onClick={() => void exportVideo("webm")}>{t("studio.videoEdit.export", "편집 영상 WebM 내보내기")}</button>
         <button type="button" className={BUTTON} disabled={busy || !clips.length || !!sequenceValidation || timelineAudio.preparing || !!timelineAudio.error} onClick={() => void exportVideo("mp4")}>{t("studio.videoEdit.exportMp4", "편집 영상 MP4 내보내기")}</button>
+        <button type="button" className={BUTTON} disabled={busy || !clips.length || !!sequenceValidation} onClick={() => void exportFrame()}>{bt("현재 프레임 PNG 저장", "Save current frame PNG")}</button>
         {loading !== null && <button type="button" className={BUTTON} onClick={cancel}>{t("studio.videoEdit.cancel", "영상 작업 취소")}</button>}
       </div>
       <label className="block max-w-lg space-y-1 text-sm text-fg-2"><span>{bt("오디오 포함 MP4 인코더", "MP4 audio encoder")}</span><select className={FIELD} value={mp4Encoder} disabled={busy} onChange={(event) => setMp4Encoder(event.target.value === "toonbridge" ? "toonbridge" : "browser")}><option value="browser">{bt("브라우저 AAC (지원하는 경우)", "Browser AAC (when supported)")}</option><option value="toonbridge">{bt("연결한 ToonBridge의 FFmpeg", "FFmpeg through connected ToonBridge")}</option></select></label>
       {mp4Encoder === "toonbridge" && <p className="text-sm leading-6 text-fg-2">{bt("내보내기를 누르면 연결해 둔 ToonBridge에 편집 영상·오디오를 보내 AAC MP4로 변환합니다. 제작 도구 설정에서 실행기와 FFmpeg를 먼저 연결해 주세요.", "Export sends the edited video and audio to your connected ToonBridge for AAC MP4 conversion. Connect the runner and FFmpeg in production tool settings first.")} <a href={scope?.projectId ? `/studio/engines?projectId=${encodeURIComponent(scope.projectId)}` : "/studio/engines"} className="inline-flex min-h-11 items-center underline">{bt("제작 도구 열기", "Open production tools")}</a></p>}
       <p className="text-sm text-fg-2">{clips.length}{t("studio.videoEdit.segmentCount", "개 구간")} · {outputSec.toFixed(3)}{t("studio.videoEdit.seconds", "초")}</p>
-      <div role="status" aria-live="polite" className="min-h-6 text-sm text-fg-2">{loading === "import" ? t("studio.videoEdit.reading", "원본의 실제 길이와 프레임을 읽고 있어요.") : loading === "export" ? `${t("studio.videoEdit.exporting", "실제 프레임·오디오 출력 중")} ${Math.round(progress * 100)}%` : loading === "audio-import" ? t("studio.videoEdit.readingAudio", "실제 오디오를 해독하고 있어요.") : loading === "audio-mix" ? t("studio.videoEdit.mixingAudio", "배치한 오디오를 혼합하고 있어요.") : notice}</div>
+      <div role="status" aria-live="polite" className="min-h-6 text-sm text-fg-2">{loading === "import" ? t("studio.videoEdit.reading", "원본의 실제 길이와 프레임을 읽고 있어요.") : loading === "export" ? `${t("studio.videoEdit.exporting", "실제 프레임·오디오 출력 중")} ${Math.round(progress * 100)}%` : loading === "frame-export" ? bt("현재 시각의 전환·자막을 합성해 PNG로 저장하고 있어요.", "Saving a PNG with the transitions and captions at the current time.") : loading === "audio-import" ? t("studio.videoEdit.readingAudio", "실제 오디오를 해독하고 있어요.") : loading === "audio-mix" ? t("studio.videoEdit.mixingAudio", "배치한 오디오를 혼합하고 있어요.") : notice}</div>
       {error && <p role="alert" className="rounded-xl border border-line bg-card p-3 text-sm text-fg">{error}</p>}
       {sequenceValidation && <p role="alert" className="text-sm text-fg">{sequenceValidation}</p>}
       {timelineAudio.preparing && <p role="status" className="text-sm text-fg-2">{bt("현재 편집에 맞춰 실제 미리보기 오디오를 준비하고 있어요.", "Preparing audio for the current edit.")}</p>}
@@ -314,6 +333,13 @@ function GeneratedClipEditorSession({ incoming, onExportProgress, scope }: Gener
       <GeneratedClipAudioEditor tracks={audioTracks} captions={captions} busy={busy} includeAudio={includeAudio} canPreview={!!clips.length && !!audioTracks.length && !audioValidation} preview={audioPreview} validationMessage={audioValidation} onImport={(files) => void importAudio(files)} onChange={changeAudio} onToggleAudio={() => { setIncludeAudio(!includeAudio); setOutput(null); }} onPreview={() => void previewAudio()} />
       <GeneratedVideoAudioLibrary scope={scope} disabled={busy || !clips.length || audioTracks.length >= 4} onAdd={(request) => void addLibraryAudio(request)} />
       <GeneratedClipCaptionEditor cues={captions} durationSec={outputSec} busy={busy} onChange={changeCaptions} />
+      {frameOutput && <div className="space-y-2 rounded-xl border border-line bg-card p-3">
+        <p className="text-sm text-fg-2">{bt("저장한 합성 프레임", "Saved composed frame")} · {frameOutput.disclosure.composition.timeSec.toFixed(3)}{t("studio.videoEdit.seconds", "초")} · {frameOutput.disclosure.output.width}×{frameOutput.disclosure.output.height}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={BUTTON} disabled={busy} onClick={() => downloadVideo(frameOutput.blob, `toonstudio-frame-${frameOutput.disclosure.composition.timeSec.toFixed(3)}s.png`)}>{bt("프레임 PNG 다시 저장", "Save frame PNG again")}</button>
+          <button type="button" className={BUTTON} disabled={busy} onClick={() => downloadVideo(new Blob([JSON.stringify(frameOutput.disclosure, null, 2)], { type: "application/json" }), `toonstudio-frame-${frameOutput.disclosure.composition.timeSec.toFixed(3)}s-disclosure.json`)}>{bt("프레임 출처 JSON 저장", "Save frame provenance JSON")}</button>
+        </div>
+      </div>}
       {output && <GeneratedVideoOutputPreview output={output} />}
       <ol className="min-w-0 space-y-4">
         {clips.map((clip, index) => {

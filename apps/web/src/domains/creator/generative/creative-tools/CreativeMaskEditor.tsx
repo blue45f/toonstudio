@@ -167,12 +167,12 @@ export function CreativeMaskEditor({ source, onMaskChange, disabled = false }: {
 
   return <section aria-label={t("부분 편집 마스크", "Partial edit mask")} className="min-w-0 space-y-3 rounded-2xl border border-line bg-panel p-3 text-fg [word-break:keep-all]">
     <h3 className="text-base font-semibold">{t("수정할 영역 선택", "Select an area to edit")}</h3>
-    <p id={`${id}-help`} className="text-sm leading-6 text-fg-2">{t("원본 위를 칠하면 해당 영역만 수정합니다. 마스크는 흰색이 수정, 검은색이 보호 영역이며 원본 크기를 유지합니다. 방향키로 위치를 옮기고 Space로 칠할 수도 있어요.", "Paint over the source to select an editable area. In the mask, white is editable and black is protected, at the original pixel size. You can also move with arrow keys and paint with Space.")}</p>
+    <p id={`${id}-help`} className="text-sm leading-6 text-fg-2">{t("칠한 영역을 수정하도록 요청합니다. 마스크는 원본 크기의 흑백 이미지로 전송하며 흰색은 수정, 검은색은 보호 영역입니다. 방향키로 위치를 옮기고 Space로 칠할 수도 있어요.", "The mask requests edits in the painted region. It is sent at the source size, with white requesting edits and black requesting preservation. You can also move with arrow keys and paint with Space.")}</p>
     <label htmlFor={`${id}-brush`} className="block text-sm text-fg-2">{t("브러시 크기 · 원본 픽셀", "Brush size · source pixels")}: {brush}
       <input id={`${id}-brush`} type="range" min="1" max="256" value={brush} disabled={!ready || disabled} onChange={(event) => setBrush(Number(event.target.value))} className="block min-h-11 w-full accent-accent" />
     </label>
     <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-card">
-      <canvas ref={canvasRef} role="img" aria-label={t("마스크 그리기 캔버스", "Mask drawing canvas")} aria-describedby={`${id}-help`} aria-disabled={!ready || disabled} tabIndex={ready && !disabled ? 0 : -1}
+      <canvas ref={canvasRef} role="img" aria-label={t("마스크 그리기 캔버스", "Mask drawing canvas")} aria-describedby={`${id}-help`} tabIndex={ready && !disabled ? 0 : -1}
         className={`block h-auto w-full touch-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${ready ? "" : "hidden"}`} style={{ cursor: ready && !disabled ? "crosshair" : "default" }}
         onPointerDown={start} onPointerMove={move} onPointerUp={(event) => finish(event)} onPointerCancel={(event) => finish(event, true)} onLostPointerCapture={(event) => finish(event)} onKeyDown={keyboard} />
       {!ready && <p role="status" className="p-4 text-sm leading-6 text-fg-2">{status === "loading" ? t("원본 이미지의 실제 크기를 확인하고 있어요.", "Checking the source image's actual dimensions.") : t("이미지 원본을 선택하면 이곳에서 수정할 영역을 그릴 수 있어요.", "Select a source image to paint an editable area here.")}</p>}

@@ -21,14 +21,14 @@ export function CreativeToolOptions({ operation, value, onChange, disabled }: Pr
   const change = (patch: Partial<CreativeFormOptions>) => onChange({ ...value, ...patch });
   const images = ["image-generate", "image-edit", "image-inpaint", "image-expand"].includes(operation);
   const video = operation === "video-reference" || operation === "video-frames";
-  const seeded = ["image-generate", "image-edit", "image-inpaint", "image-expand", "image-upscale", "image-layers", "video-frames"].includes(operation);
+  const seeded = ["image-generate", "image-edit", "image-inpaint", "image-expand", "image-upscale", "image-layers", "video-frames", "video-inpaint"].includes(operation);
   const durations = operation === "video-frames" ? [4, 6, 8] : Array.from({ length: operation === "video-extend" ? 19 : 12 }, (_, i) => i + (operation === "video-extend" ? 2 : 4));
   const resolutions = operation === "video-frames" ? ["720p", "1080p"] as const : ["480p", "720p"] as const;
   const aspects = operation === "video-frames" ? ["16:9", "9:16"] as const : ["16:9", "9:16", "1:1"] as const;
   const count = ["image-inpaint", "image-expand"].includes(operation) ? 4 : 6;
   const sides = [{ key: "left", ko: "왼쪽", en: "Left" }, { key: "right", ko: "오른쪽", en: "Right" }, { key: "top", ko: "위쪽", en: "Top" }, { key: "bottom", ko: "아래쪽", en: "Bottom" }] as const;
 
-  if (!images && !video && !["image-upscale", "image-layers", "video-extend"].includes(operation)) return null;
+  if (!images && !video && !["image-upscale", "image-layers", "video-extend", "video-inpaint"].includes(operation)) return null;
 
   return <fieldset disabled={disabled} className="grid min-w-0 gap-3 rounded-2xl border border-line bg-panel/40 p-3 sm:grid-cols-2">
     <legend className="px-1 text-sm font-semibold text-fg">{bt("결과 설정", "Output settings")}</legend>
@@ -73,6 +73,13 @@ export function CreativeToolOptions({ operation, value, onChange, disabled }: Pr
     {operation === "image-layers" ? <label className="grid gap-1.5 text-xs font-semibold text-fg-2">{bt("분리할 레이어 수", "Layer count")}
       <select className={CREATIVE_FIELD} value={value.layers} onChange={(e) => change({ layers: Number(e.target.value) })}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}</select>
     </label> : null}
+    {operation === "video-inpaint" ? <>
+      <label className="grid gap-1.5 text-xs font-semibold text-fg-2">{bt("출력 프레임 수", "Output frame count")}<input className={CREATIVE_FIELD} type="number" min={9} max={481} step={1} value={value.numFrames} onChange={(e) => change({ numFrames: Number(e.target.value) })} /></label>
+      <label className="grid gap-1.5 text-xs font-semibold text-fg-2">{bt("초당 프레임", "Frames per second")}<input className={CREATIVE_FIELD} type="number" min={1} max={60} step={1} value={value.frameRate} onChange={(e) => change({ frameRate: Number(e.target.value) })} /></label>
+      <label className="grid gap-1.5 text-xs font-semibold text-fg-2 sm:col-span-2">{bt(`원본 참조 강도 ${value.videoStrength.toFixed(2)}`, `Source strength ${value.videoStrength.toFixed(2)}`)}<input className="min-h-11 accent-accent" type="range" min={0} max={1} step={0.05} value={value.videoStrength} onChange={(e) => change({ videoStrength: Number(e.target.value) })} /></label>
+      <p className="text-xs leading-5 text-fg-3 sm:col-span-2">{bt(`설정한 출력 길이 ${value.frameRate > 0 ? (value.numFrames / value.frameRate).toFixed(2) : "—"}초. 원본과 다른 길이로 설정하면 생성 결과의 길이가 바뀔 수 있어요.`, `Requested duration: ${value.frameRate > 0 ? (value.numFrames / value.frameRate).toFixed(2) : "—"}s. Changing this from the source length can change the generated clip duration.`)}</p>
+      <label className="flex min-h-11 items-center gap-2 text-sm text-fg"><input type="checkbox" checked={value.generateAudio} onChange={(e) => change({ generateAudio: e.target.checked })} className="size-4 accent-accent" />{bt("소리도 생성", "Generate audio")}</label>
+    </> : null}
     {operation === "image-expand" ? <fieldset className="grid grid-cols-2 gap-2 sm:col-span-2">
       <legend className="mb-2 text-xs font-semibold text-fg-2">{bt("늘릴 여백 · 픽셀", "Extend edges · pixels")}</legend>
       {sides.map((side) => <label key={side.key} className="grid gap-1 text-xs text-fg-2" htmlFor={id + side.key}>{bt(side.ko, side.en)}

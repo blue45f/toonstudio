@@ -17,13 +17,22 @@ import {
   Play,
   Plus,
   Rows3,
+  Share2,
   Trash2,
   Wand2,
 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { Container } from "@/shared/components/section";
 import Link from "@/shared/navigation/router-link";
+import { useApp } from "@/shared/lib/store";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../ai/studio-comic-auth-scope";
+import { createEasyComicLibraryController, type EasyComicLibraryController, type EasyComicLibrarySnapshot } from "./easy-comic-project-controller";
+import type { EasyComicLibraryStorage } from "./easy-comic-project-library";
+import { EasyComicLibraryToolbar } from "./EasyComicLibraryToolbar";
+import { EasyComicPdfExportButton } from "./EasyComicPdfExportButton";
 
 import { downloadBlob } from "../export/studio-export";
 import {
@@ -42,7 +51,6 @@ import {
   buildEasyComicPromptBundle,
   buildPromoHandoffUrl,
   buildProStudioHandoffUrl,
-  createStarterEasyComicProject,
   duplicateComicPanel,
   exportEasyComicJson,
   loadSavedEasyComicCast,
@@ -62,14 +70,54 @@ import { EasyComicInspector } from "./EasyComicInspector";
 import { EasyComicPanelCanvas } from "./EasyComicPanelCanvas";
 import { getEasyComicVfxPreset } from "./easy-comic-vfx";
 
-export function EasyComicStudioPage() {
-  const [project, setProject] = useState<EasyComicProject>(() => createStarterEasyComicProject("four-cut-grid"));
-  const [premiseInput, setPremiseInput] = useState(
-    "마감 10분 전 단골 카페에서 영감이 번쩍 떠오른 순간",
-  );
-  const [genre, setGenre] = useState<EasyComicGenreId>("daily");
+export function EasyComicStudioPage({ storage }: { readonly storage?: EasyComicLibraryStorage } = {}) {
+  const userId = useApp(state => state.userId);
+  const authGeneration = useApp(state => state.authGeneration);
+  const sessionToken = useApp(state => state.sessionToken);
+  const controller = useMemo(() => {
+    const scope = { userId, authGeneration, sessionToken };
+    return createEasyComicLibraryController({ actorId: userId, storage, isCurrent: () => studioComicAuthScopeIsCurrent(scope) });
+  }, [userId, authGeneration, sessionToken, storage]);
+  return <EasyComicSavedWorkspace key={userId === null ? "guest:" + authGeneration : "actor:" + userId + ":" + authGeneration} controller={controller} />;
+}
+
+export function EasyComicSavedWorkspace({ controller }: { readonly controller: EasyComicLibraryController }) {
+  const bt = useBilingual("EasyComicSavedWorkspace");
+  const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  useEffect(() => {
+    controller.activate();
+    void controller.load();
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      const snapshot = controller.getSnapshot();
+      if (snapshot.dirty || snapshot.saving) { event.preventDefault(); event.returnValue = ""; }
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => { window.removeEventListener("beforeunload", beforeUnload); controller.dispose(); };
+  }, [controller]);
+  if (state.phase !== "ready") return <Container size="wide" className="space-y-4 py-8">
+    <h1 className="text-2xl font-bold text-fg">{bt("쉬운 웹툰 제작실", "Easy comic studio")}</h1>
+    {state.phase === "loading" ? <p role="status">{bt("이 계정의 기기 보관함을 여는 중이에요…", "Opening this account's device library…")}</p>
+      : <div role="alert" className="space-y-3 text-fg">
+        <p>{bt("기존 작품을 안전하게 읽지 못해 편집을 시작하지 않았어요. 저장 기록은 덮어쓰지 않았어요.", "Editing has not started because saved work could not be read safely. The saved records were not overwritten.")}</p>
+        <button type="button" className="min-h-11 rounded-xl border border-line px-4" onClick={() => void controller.retryLoad()}>{bt("다시 불러오기", "Retry loading")}</button>
+      </div>}
+  </Container>;
+  return <EasyComicWorkspace key={state.project.id} controller={controller} library={state} />;
+}
+
+function EasyComicWorkspace({ controller, library }: {
+  readonly controller: EasyComicLibraryController;
+  readonly library: EasyComicLibrarySnapshot;
+}) {
+  const bt = useBilingual("EasyComicWorkspace");
+  const navigate = useNavigate();
+  const project = library.project;
+  const setProject = controller.editProject;
+  const premiseInput = project.premise;
+  const genre = project.genre;
+  const [sharing, setSharing] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [previewMode, setPreviewMode] = useState<"grid" | "vertical">("grid");
+  const [previewMode, setPreviewMode] = useState<"grid" | "vertical">(() => getEasyComicFormat(project.formatId).defaultPreviewMode);
   const [exportingPng, setExportingPng] = useState(false);
   const [statusMessage, setStatusMessage] = useState(
     "예시 4컷을 바로 눌러 고치거나, 위에 한 줄 이야기를 적어 새 콘티를 만들어 보세요.",
@@ -103,6 +151,10 @@ export function EasyComicStudioPage() {
 
   const handleSelectFormat = (formatId: EasyComicFormatId) => {
     const nextFormat = getEasyComicFormat(formatId);
+    if (project.panels.length > nextFormat.maxPanels) {
+      setStatusMessage(bt("현재 컷이 새 규격의 한도보다 많아 전환하지 않았어요. 작품을 복제한 뒤 컷을 정리해 주세요.", "The current panels exceed this format's limit. Duplicate the work and organize its panels before switching."));
+      return;
+    }
     const next = switchProjectFormat(project, formatId);
     setProject(next);
     setPreviewMode(nextFormat.defaultPreviewMode);
@@ -307,6 +359,7 @@ export function EasyComicStudioPage() {
     setExportingPng(true);
     try {
       const blob = await renderComicStripPngBlob(project);
+      if (!controller.isActive()) return;
       const ext = blob.type.includes("png") ? "png" : "svg";
       downloadBlob(blob, `${project.id}.${ext}`);
       setStatusMessage(`세로 웹툰 이미지(${ext.toUpperCase()})를 이 기기에 저장했어요.`);
@@ -323,8 +376,39 @@ export function EasyComicStudioPage() {
     setStatusMessage("프로젝트 JSON 파일을 저장했어요.");
   };
 
+
+  const handleShareToBoard = async () => {
+    if (sharing) return;
+    if (project.title.length > 100) {
+      setStatusMessage(bt("보드로 보낼 작품 제목은 100자 이내로 정리해 주세요. 현재 제목은 그대로 유지했어요.", "Use a title of at most 100 characters for board sharing. Your current title was preserved."));
+      return;
+    }
+    const scope = captureStudioComicAuthScope();
+    const current = () => controller.isActive() && studioComicAuthScopeIsCurrent(scope);
+    setSharing(true);
+    try {
+      if (!await controller.save() || !current()) return;
+      const blob = await renderComicStripPngBlob(project);
+      if (!current()) return;
+      const { fileToAttachmentDataUrl } = await import("@/shared/lib/image-attach");
+      if (!current()) return;
+      const image = await fileToAttachmentDataUrl(new File([blob], blob.type.includes("png") ? "comic.png" : "comic.svg", { type: blob.type }));
+      if (!current()) return;
+      const { stageCreationShareDraft } = await import("@/domains/community/public/creation-share");
+      if (!current()) return;
+      const draft = stageCreationShareDraft({
+        source: "comic", title: project.title || bt("제목 없는 작품", "Untitled work"),
+        text: project.premise || project.title || bt("만화 작품", "Comic work"), images: [image],
+      }, scope.userId, current);
+      if (current()) navigate(draft.url);
+    } catch {
+      if (current()) setStatusMessage(bt("공유용 사본을 준비하지 못했어요. 원고는 유지했으니 다시 시도해 주세요.", "Could not prepare a sharing copy. Your manuscript was preserved; please try again."));
+    } finally { if (current()) setSharing(false); }
+  };
   return (
     <Container size="wide" className="overflow-x-clip py-5 sm:py-8">
+      <EasyComicLibraryToolbar controller={controller} state={library} externalBusy={sharing} />
+      <fieldset disabled={library.switching || sharing} className="m-0 min-w-0 border-0 p-0">
       <header className="atelier-surface-card rounded-2xl border border-line p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -339,11 +423,16 @@ export function EasyComicStudioPage() {
               쉬운 웹툰 제작실
             </h1>
             <p className="mt-1 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-              그림을 직접 그리지 않아도 한 줄 이야기와 클릭 프리셋만으로 3분 만에 웹툰을 완성할 수 있어요.
+              {bt("한 줄 이야기와 캐릭터·배경을 조합해 컷을 편집하고 저장하세요.", "Combine an idea, characters and backgrounds to edit and save your comic.")}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="저장 및 확장 연결">
+            <EasyComicPdfExportButton project={project} controller={controller} onStatus={setStatusMessage} />
+            <button type="button" disabled={sharing} onClick={() => void handleShareToBoard()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <Share2 size={15} aria-hidden />{sharing ? bt("공유 사본 준비 중…", "Preparing a sharing copy…") : bt("그룹 보드로 보내기", "Send to group board")}
+            </button>
             <button
               type="button"
               disabled={exportingPng}
@@ -401,7 +490,7 @@ export function EasyComicStudioPage() {
               type="text"
               value={premiseInput}
               maxLength={120}
-              onChange={(event) => setPremiseInput(event.target.value)}
+              onChange={(event) => setProject(previous => ({ ...previous, premise: event.target.value }))}
               placeholder="예: 비 오는 정류장에서 우산을 나눠 쓰다 첫사랑을 만난 이야기"
               className="min-h-11 w-full rounded-xl border border-line bg-panel px-3.5 text-sm text-fg placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
@@ -411,7 +500,7 @@ export function EasyComicStudioPage() {
             <select
               aria-label="스토리 장르"
               value={genre}
-              onChange={(event) => setGenre(event.target.value as EasyComicGenreId)}
+              onChange={(event) => setProject(previous => ({ ...previous, genre: event.target.value as EasyComicGenreId }))}
               className="min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm font-medium text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {EASY_COMIC_GENRES.map((item) => (
@@ -589,6 +678,7 @@ export function EasyComicStudioPage() {
           onLoadCastCanon={handleLoadCastCanon}
         />
       </div>
+      </fieldset>
     </Container>
   );
 }

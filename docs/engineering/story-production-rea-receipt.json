@@ -1,0 +1,654 @@
+{
+  "schema_version": 1,
+  "document_state": "current",
+  "scope": "2026-12-10에 재구성한 제한된 정적 관찰과 기준 commit 소스 감사의 기록. 제품 전체 완료 인증이 아님.",
+  "report_date": "2026-12-10",
+  "report_timezone": "Asia/Seoul",
+  "exact_execution_timestamp": null,
+  "repository": "blue45f/toonstudio",
+  "baseline_commit": "df86327b748b8797be312182002543384c7bda5f",
+  "canonical_story_source_directory": "apps/web/src/domains/creator/planning/plotr/",
+  "record_provenance": "실제 REA 실행 당시 기록한 수치·해시·식별자를 인수 기록에서 재구성했다. 원시 MCP 파일과 bundle은 이전 executor에 저장했으나 환경 reset 후 새 executor에서 /tmp/storyboard-rea-observation 경로 소실이 확인되었다. 원본은 원격 보존되지 않았으며 현재 복구·재열람·재해시할 수 없다. 이 기록은 보존된 요약과 해시 기록이다.",
+  "method": {
+    "package": "rea-agents",
+    "version": "7.0.0",
+    "installation_scope": "/tmp/storyboard-rea-observation/runtime",
+    "transport": "stdio JSON-RPC MCP",
+    "server_invocation": [
+      "node",
+      "/tmp/storyboard-rea-observation/runtime/node_modules/rea-agents/scripts/rea.mjs",
+      "mcp"
+    ],
+    "protocol_version": "2025-03-26",
+    "discovered_tool_count": 274,
+    "confirmed_protocol_methods": [
+      "initialize",
+      "tools/list",
+      "tools/call"
+    ],
+    "confirmed_analysis_tool": "analyze_javascript_application",
+    "evidence_operations": "분석 후 evidence 조회와 export를 수행했다. 해당 보조 tool의 정확한 이름과 전체 raw payload는 이전 executor reset 이후 원본 경로가 소실되어 현재 복구할 수 없으므로 이 receipt에서 재구성하지 않았다.",
+    "actual_mcp_used": true,
+    "browser_cdp_used": false,
+    "account_session_used": false,
+    "api_generation_submitted": false,
+    "native_analysis_used": false,
+    "global_mcp_configuration_changed": false,
+    "proprietary_implementation_or_prompts_copied_into_repository": false
+  },
+  "acquisition": {
+    "root_url": "https://plotr.studio/",
+    "application_url": "https://plotr.studio/app/",
+    "scope": "공개 HTML이 참조한 동일 origin JavaScript와 그 명시적 feature chunk를 GET으로 취득했다.",
+    "app_entry": {
+      "url": "https://plotr.studio/app/assets/index-C5UFsMaq.js",
+      "bytes": 7363530,
+      "sha256": "af654bcf10f853d60bd0316afb8dbbb9f114339182a349c2c5100bff70d20bd9",
+      "full_rea_analysis_completed": false
+    },
+    "feature_chunks": [
+      {
+        "url": "https://plotr.studio/app/assets/contiLayout-BFIveWlR.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/continueScene-lo-ZUc2L.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/restyleScene-DGcRT4xy.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/cutMotionRewrite-D5YtKViu.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/groupSplit-BohrN7nX.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/timelineRangeInsert-ONeUCWLM.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/cutFraming-saneOzMI.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/webtoonSliceAI-DiHypj1q.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/promoReelDirector-DNNwqdba.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/cardNewsRender-D2xJPpya.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/shortformDirector-BcBpUmhG.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/uploadStoryAnalysis-C23kD1Mf.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/voiceConvertClient-D38p--S3.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/reelCheckpoint-gbTAQavM.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/roomLayout-Bg_guYdy.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/reverseBake-W4vv0qVa.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/shortDramaRunner-B6b4BSDm.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      },
+      {
+        "url": "https://plotr.studio/app/assets/shortDramaMobileFraming-3NO_iSaj.js",
+        "sha256": null,
+        "sha256_status": "Individual source hashes were in prior local capture manifests. Their containing directory is absent after executor reset; hashes are not reconstructed here."
+      }
+    ],
+    "feature_chunk_count": 18,
+    "feature_chunk_total_bytes": 72264
+  },
+  "runs": [
+    {
+      "label": "initial landing bundle",
+      "input_file_count": 5,
+      "result": "partial_failure",
+      "failure": "SIGKILL while analyzing approximately 813 KB main JavaScript source",
+      "partial_evidence": "약 94 KB의 부분 결과가 로컬에 남았다고 기록했다. 정확한 크기/해시는 이 receipt에 새로 만들지 않았다.",
+      "full_analysis_completed": false
+    },
+    {
+      "label": "selected public feature chunks",
+      "tool": "analyze_javascript_application",
+      "input_file_count": 18,
+      "input_bytes": 72264,
+      "max_heap_mb": 256,
+      "per_source_timeout_seconds": 30,
+      "parsed_file_count": 18,
+      "skipped_file_count": 0,
+      "parse_error_count": 0,
+      "ast_node_count": 17819,
+      "finding_count": 254,
+      "selected_source_graph_coverage": "complete for selected 18-file graph only",
+      "semantic_coverage": "unknown",
+      "explicit_unknown_count": 10048,
+      "unresolved_imports_present": true,
+      "entire_application_coverage": false,
+      "server_coverage": false,
+      "runtime_functionality_verified": false,
+      "evidence_id": "ev_cb018a6623d71216db12ce7f1aad59b4710d909233092e6ab76789597e790b2e",
+      "recorded_source_directory_digest": "f7112b259fca4722aac9a7796d1083347332a9b0eec199fb9949c96e87b522ad"
+    }
+  ],
+  "raw_evidence": {
+    "local_path": "/tmp/storyboard-rea-observation/evidence/rea-feature-static-bundle.json",
+    "recorded_bytes": 30164271,
+    "recorded_sha256": "6f77dba802e6a051fbc6735674a7d833b18916659cdd3906c9029bde60e5b79f",
+    "availability": "unavailable-after-executor-reset",
+    "remotely_persisted": false,
+    "uploaded_to_repository": false,
+    "rehash_in_this_preservation_step": false,
+    "retention_limit": "이전 executor에 저장한 원본 bundle은 reset 후 경로 소실이 확인되었다. 원격 미보존이며 현재 복구할 수 없다. 기록된 해시는 원본 데이터의 복구나 보존을 대신하지 않는다.",
+    "current_recovery_status": "현재 executor에서 원본 복구 불가; 요약과 기록된 해시만 보존됨",
+    "directory_absence_confirmation": {
+      "path": "/tmp/storyboard-rea-observation",
+      "observation": "환경 reset 후 새 executor에서 경로가 존재하지 않음을 root가 Python으로 확인했다고 보고함",
+      "source": "coordinating root agent observation"
+    }
+  },
+  "local_record_paths": [
+    "/tmp/storyboard-rea-observation/feature-contracts.md",
+    "/tmp/storyboard-rea-observation/audit-receipt.json",
+    "/tmp/storyboard-rea-observation/evidence/rea-feature-static-bundle.json"
+  ],
+  "source_audit": {
+    "github_reverified_files": [
+      {
+        "path": "docs/AGENTS.md",
+        "git_blob_sha": "55f12aebe6311e9bc2f3a024df1e1e396d088a67",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/docs/AGENTS.md",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": null,
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/domains/creator/planning/plotr/story-image-generation.ts",
+        "git_blob_sha": "f61e0f60f70ffb2b717e63bcf4281b8124bf7f2b",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/planning/plotr/story-image-generation.ts",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": null,
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/domains/creator/panel-detect/ui/panel-import-env.ts",
+        "git_blob_sha": "f9206c6fb509033f745fd9784c032013ac6b0f51",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/panel-detect/ui/panel-import-env.ts",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          1,
+          170
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/domains/creator/studio-shell/StudioImportIntegratedPage.tsx",
+        "git_blob_sha": "ae9a8d97c4c8ace5ff0b4c40a1b19b1288433baf",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/studio-shell/StudioImportIntegratedPage.tsx",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          1,
+          80
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/domains/creator/lettering/StudioTranslationSpeakerAssignments.tsx",
+        "git_blob_sha": "34c25bbfce8620df89467ed3edbde24ed0269231",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/lettering/StudioTranslationSpeakerAssignments.tsx",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          1,
+          80
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/domains/creator/planning/plotr/story-durable-image-storage.ts",
+        "git_blob_sha": "ba42e290a37ae0ff6a6c5f264794f084c28ead4c",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/planning/plotr/story-durable-image-storage.ts",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          1,
+          100
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/app/routes/groups/creator.routes.tsx",
+        "git_blob_sha": "4bb7c001aec618c4c61d17e76d491b881b927cc4",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/app/routes/groups/creator.routes.tsx",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          45,
+          68
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/app/routes/groups/creator-route-pages.ts",
+        "git_blob_sha": "7c4949797c0fa48366f95add2c7a311e223b6959",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/app/routes/groups/creator-route-pages.ts",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          68,
+          88
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/domains/creator/planning/plotr/StoryDurableImageControls.tsx",
+        "git_blob_sha": "d296855cf3ec4de8d2a718abc84a936c2fec1c7f",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/planning/plotr/StoryDurableImageControls.tsx",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          1,
+          45
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.tsx",
+        "git_blob_sha": "22840d35fc6f4c4bab9b32ab2682ddb335d4d328",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.tsx",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          565,
+          590
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/domains/cuts/use-cuts-narration.ts",
+        "git_blob_sha": "fcb2de675e167c7022d76733ea10a0c35bf00e5e",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/cuts/use-cuts-narration.ts",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          1,
+          95
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/domains/creator/motion-webtoon/custom-voice-client.ts",
+        "git_blob_sha": "b925949ff1f462f56a1745f601adaa2e85a47289",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/motion-webtoon/custom-voice-client.ts",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          1,
+          100
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/domains/creator/planning/plotr/story-durable-image-manager.ts",
+        "git_blob_sha": "1b3760791327ac3c92332cc4307260c347d88b99",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/planning/plotr/story-durable-image-manager.ts",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          1,
+          165
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/domains/creator/planning/plotr/PlotrCutStripAndAssetsPane.tsx",
+        "git_blob_sha": "5710f4883c9647d1996653b0cdae30d68052286e",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/planning/plotr/PlotrCutStripAndAssetsPane.tsx",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          184,
+          216
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/domains/creator/panel-detect/ui/PanelReflowFlow.tsx",
+        "git_blob_sha": "6468085d19b1195d9cd3eb813885a671c269c56f",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/panel-detect/ui/PanelReflowFlow.tsx",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          45,
+          80
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      },
+      {
+        "path": "apps/web/src/domains/creator/panel-detect/ui/PanelReflowFlow.tsx",
+        "git_blob_sha": "6468085d19b1195d9cd3eb813885a671c269c56f",
+        "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/panel-detect/ui/PanelReflowFlow.tsx",
+        "ref": "df86327b748b8797be312182002543384c7bda5f",
+        "read_range_1_based": [
+          154,
+          240
+        ],
+        "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
+      }
+    ],
+    "local_search_scope": "읽을 수 있었던 apps/web/src 및 packages. tests·i18n·marketing/demo 결과만으로 기능 완료를 판정하지 않음.",
+    "backend_limit": "로컬 sparse checkout의 apps/api는 AGENTS.md만 있어 서버 구현 전수 감사가 불가능했다.",
+    "negative_result_limit": "미발견은 조사한 웹 소스 범위의 결과이며, 저장소·서버 전체 기능 부재를 증명하지 않는다.",
+    "dirty_worktree_limit": "병행 작업자의 미커밋 수정 및 기준 commit 이후 구현은 본 감사의 완료 근거에 포함하지 않는다.",
+    "contracts": [
+      {
+        "id": "C01",
+        "title": "자동 콘티 배치",
+        "public_sources": [
+          "https://plotr.studio/app/assets/contiLayout-BFIveWlR.js"
+        ],
+        "observed_contract": "컷 정보와 장르로 패널 가중치·비율·사유를 제안하고 인덱스·중복을 검증한다.",
+        "toonstudio_status": "미확인",
+        "toonstudio_assessment": "기존 배치·preset 소스 후보는 있으나 자동 제안→검증→문서 적용의 계약 대조를 완료하지 못했다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/planning/plotr/story-atelier-presets-and-blocking.ts"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C02",
+        "title": "이전 컷 이어 만들기",
+        "public_sources": [
+          "https://plotr.studio/app/assets/continueScene-lo-ZUc2L.js"
+        ],
+        "observed_contract": "이전 이미지와 다음 행동을 받아 장면의 카메라·배경·배치를 유지하는 이미지 편집을 요청한다.",
+        "toonstudio_status": "부분 대응",
+        "toonstudio_assessment": "generate/edit/restyle 및 참조 컷 합성은 존재한다. 대상 원본이 없는 새 컷을 이전 이미지에서 이어 만드는 별도 모드는 확인되지 않는다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/planning/plotr/story-image-generation.ts",
+          "apps/web/src/domains/creator/planning/plotr/PlotrCutStripAndAssetsPane.tsx"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C03",
+        "title": "화풍 변경",
+        "public_sources": [
+          "https://plotr.studio/app/assets/restyleScene-DGcRT4xy.js"
+        ],
+        "observed_contract": "원본과 화풍·캐릭터 참조로 내용과 구도를 유지한 스타일 변경을 요청한다.",
+        "toonstudio_status": "소스 연결 확인",
+        "toonstudio_assessment": "실제 cut UI의 restyle 호출과 요청 생성·원본/참조 검증이 있다. provider의 실제 생성 품질과 실패 복구를 이 감사에서 실행하지 않았다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/planning/plotr/story-image-generation.ts",
+          "apps/web/src/domains/creator/planning/plotr/PlotrCutStripAndAssetsPane.tsx",
+          "apps/web/src/domains/creator/planning/plotr/story-image-provider.ts"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C04",
+        "title": "동작 설명 재작성",
+        "public_sources": [
+          "https://plotr.studio/app/assets/cutMotionRewrite-D5YtKViu.js"
+        ],
+        "observed_contract": "행동·기존 동작·대사·언어로 동작 텍스트를 다시 쓰고 한 줄 결과로 정규화한다.",
+        "toonstudio_status": "미확인",
+        "toonstudio_assessment": "대본 보조 기능과의 세부 입출력 및 UI 적용 동등성 대조를 완료하지 못했다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/planning/plotr/story-script-assistance.ts"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C05",
+        "title": "단체 캐릭터 분리",
+        "public_sources": [
+          "https://plotr.studio/app/assets/groupSplit-BohrN7nX.js"
+        ],
+        "observed_contract": "그룹 설명·희망 인원·기존 인물에서 개별 이름과 설명을 만들고 빈 값·최대 인원을 검증한다.",
+        "toonstudio_status": "조사 범위에서 미발견",
+        "toonstudio_assessment": "일반 캐릭터 자산 기능은 별개다. 조사한 웹 소스에서 그룹→개별 인물 초안 service와 도달 가능한 적용 UI를 찾지 못했다.",
+        "toonstudio_source_paths": [],
+        "runtime_verified": false
+      },
+      {
+        "id": "C06",
+        "title": "타임라인 빈 구간 삽입",
+        "public_sources": [
+          "https://plotr.studio/app/assets/timelineRangeInsert-ONeUCWLM.js"
+        ],
+        "observed_contract": "범위 길이를 정규화하고 해당 시작점 이후 대상 clip의 시작 시각을 이동한다. 경계를 가로지르는 clip 의미는 미확인이다.",
+        "toonstudio_status": "미확인",
+        "toonstudio_assessment": "관련 motion 도메인이 있다는 사실만으로 범위 삽입 계약을 충족한다고 판정하지 않는다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/motion-webtoon/"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C07",
+        "title": "컷 crop·세로 조립",
+        "public_sources": [
+          "https://plotr.studio/app/assets/cutFraming-saneOzMI.js"
+        ],
+        "observed_contract": "초점 위치·비율에 따라 잘라내거나 세로로 합친다. 이미 맞는 비율과 긴 스크롤 이미지에는 예외가 있다.",
+        "toonstudio_status": "부분 대응",
+        "toonstudio_assessment": "/studio/import의 실제 crop/reflow/render/export와 Studio 문서 handoff가 있다. 모든 focus preset·예외의 동일성은 미검증이다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/panel-detect/ui/PanelReflowFlow.tsx",
+          "apps/web/src/domains/creator/panel-detect/ui/panel-import-env.ts"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C08",
+        "title": "긴 웹툰 컷 경계 추론·분할",
+        "public_sources": [
+          "https://plotr.studio/app/assets/webtoonSliceAI-DiHypj1q.js"
+        ],
+        "observed_contract": "긴 이미지에서 겹치는 비전 분석 구간으로 경계 후보를 만들고 거터로 보정한다. 수동 경계 분할과 픽셀 fallback도 있다.",
+        "toonstudio_status": "부분 대응",
+        "toonstudio_assessment": "/studio/import에 worker 픽셀 거터 탐지·수동 검토·fallback·출력이 연결되어 있다. production 환경은 네트워크 호출 없이 동작하며 AI vision 경계 추론은 확인되지 않았다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/panel-detect/panel-detect-core.ts",
+          "apps/web/src/domains/creator/panel-detect/ui/PanelReflowFlow.tsx",
+          "apps/web/src/domains/creator/panel-detect/ui/panel-import-env.ts"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C09",
+        "title": "홍보 릴 연출 계획",
+        "public_sources": [
+          "https://plotr.studio/app/assets/promoReelDirector-DNNwqdba.js"
+        ],
+        "observed_contract": "컷 선택·자막·길이·효과·말풍선 위치·CTA·음악 등의 계획을 정규화하고 유효하지 않은 선택을 제거한다.",
+        "toonstudio_status": "미확인",
+        "toonstudio_assessment": "/studio/motion-webtoon 경로는 확인했으나 이 계획 계약 전체와 실제 exporter 연결을 대조하지 못했다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/motion-webtoon/"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C10",
+        "title": "카드뉴스 계획·렌더",
+        "public_sources": [
+          "https://plotr.studio/app/assets/promoReelDirector-DNNwqdba.js",
+          "https://plotr.studio/app/assets/cardNewsRender-D2xJPpya.js"
+        ],
+        "observed_contract": "홍보 연출 모듈의 표지·선택 컷·CTA 계획과 별도 canvas 렌더가 연결된다.",
+        "toonstudio_status": "부분 대응",
+        "toonstudio_assessment": "panel import의 실제 카드 slice·render·PNG ZIP 생성은 존재한다. AI 카드뉴스 기획 단계의 동등성은 미확인이다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/panel-detect/ui/panel-import-env.ts",
+          "apps/web/src/domains/creator/panel-detect/panel-card-slice.ts",
+          "apps/web/src/domains/creator/panel-detect/panel-card-export.ts"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C11",
+        "title": "긴 이야기의 짧은 홍보 영상화",
+        "public_sources": [
+          "https://plotr.studio/app/assets/shortformDirector-BcBpUmhG.js"
+        ],
+        "observed_contract": "이야기나 주제에서 제목·시각 설정·컷 이미지 지시·자막·길이·CTA 계획을 만들고 필수 항목과 개수를 검증한다.",
+        "toonstudio_status": "미확인",
+        "toonstudio_assessment": "관련 시나리오/모션 기능만으로 전체 계약의 구현을 판정하지 않는다. 실제 경로 대조 미완료.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/motion-webtoon/"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C12",
+        "title": "업로드 원고 분석·화자 배정",
+        "public_sources": [
+          "https://plotr.studio/app/assets/uploadStoryAnalysis-C23kD1Mf.js"
+        ],
+        "observed_contract": "원고 이미지 표본에서 이야기·인물·화자를 제안하고 이미지 인덱스와 알려진 인물 참조를 검증한다.",
+        "toonstudio_status": "부분 대응",
+        "toonstudio_assessment": "실제 번역 UI에는 수동 화자·청자 지정이 있다. 이 소스는 추론하지 않는다고 명시한다. 이미지에서 자동 인물·화자 추론→검토→배정 경로는 조사 범위에서 찾지 못했다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/lettering/StudioTranslationSpeakerAssignments.tsx"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C13",
+        "title": "연기 음성의 목표 목소리 변환",
+        "public_sources": [
+          "https://plotr.studio/app/assets/voiceConvertClient-D38p--S3.js"
+        ],
+        "observed_contract": "로그인된 사용자의 WAV와 목표 voice를 변환 API에 보내 오디오 URL·길이·잔여량 응답을 다룬다.",
+        "toonstudio_status": "조사 범위에서 미발견",
+        "toonstudio_assessment": "Cuts는 Web Speech TTS이고 custom-voice client는 voice lifecycle 관리다. WAV 연기를 보존하는 audio→audio 변환 경로는 이 소스들에 없다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/cuts/use-cuts-narration.ts",
+          "apps/web/src/domains/creator/motion-webtoon/custom-voice-client.ts",
+          "apps/web/src/domains/creator/voice-coach/neural-voice-adapters.ts"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C14",
+        "title": "릴 checkpoint·작업 재개",
+        "public_sources": [
+          "https://plotr.studio/app/assets/reelCheckpoint-gbTAQavM.js"
+        ],
+        "observed_contract": "이미지 fingerprint와 시각을 포함한 IndexedDB checkpoint에 7일 신선도 조건을 적용한다. 저장 실패는 helper에서 무시될 수 있다.",
+        "toonstudio_status": "부분 대응",
+        "toonstudio_assessment": "atelier에는 영속 이미지 작업 영수증·idempotency·서버 조회·재시도·결과 적용이 실제 연결되어 있다. 릴 인코딩 전체 checkpoint나 동일한 7일 만료 정책의 증거는 아니다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/planning/plotr/story-durable-image-manager.ts",
+          "apps/web/src/domains/creator/planning/plotr/story-durable-image-storage.ts",
+          "apps/web/src/domains/creator/planning/plotr/StoryDurableImageControls.tsx",
+          "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.tsx"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C15",
+        "title": "방·가구 geometry 요약",
+        "public_sources": [
+          "https://plotr.studio/app/assets/roomLayout-Bg_guYdy.js"
+        ],
+        "observed_contract": "방·바닥 경계와 집기·좌석·침대 anchor 및 지지면 높이를 요약한다.",
+        "toonstudio_status": "미확인",
+        "toonstudio_assessment": "별도 geometry 작업의 변경 결과를 이 기준 commit 감사의 완료 근거로 포함하지 않았다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/planning/plotr/story-atelier-presets-and-blocking.ts"
+        ],
+        "runtime_verified": false
+      },
+      {
+        "id": "C16",
+        "title": "영상 역재생 bake",
+        "public_sources": [
+          "https://plotr.studio/app/assets/reverseBake-W4vv0qVa.js"
+        ],
+        "observed_contract": "브라우저 video/canvas 기반 처리 모듈을 정적으로 확인했다. 실제 codec·오디오 출력 의미는 검증하지 않았다.",
+        "toonstudio_status": "미확인",
+        "toonstudio_assessment": "ToonStudio에서 동일한 역재생 bake 경로를 찾고 실행하는 감사를 완료하지 못했다.",
+        "toonstudio_source_paths": [],
+        "runtime_verified": false
+      },
+      {
+        "id": "C17",
+        "title": "숏드라마·모바일 framing",
+        "public_sources": [
+          "https://plotr.studio/app/assets/shortDramaRunner-B6b4BSDm.js",
+          "https://plotr.studio/app/assets/shortDramaMobileFraming-3NO_iSaj.js"
+        ],
+        "observed_contract": "대사·인물·장소·lip sync·canvas 처리와 자세·시선·지지면·카메라 관련 데이터 계약을 정적으로 관찰했다.",
+        "toonstudio_status": "미확인",
+        "toonstudio_assessment": "관련 모션·3D 기능이 있으나 계약별 실제 연결과 런타임 동등성 대조는 미완료다.",
+        "toonstudio_source_paths": [
+          "apps/web/src/domains/creator/motion-webtoon/",
+          "apps/web/src/domains/creator/planning/plotr/StoryThreeDBlockingStrip.tsx"
+        ],
+        "runtime_verified": false
+      }
+    ]
+  },
+  "validation": {
+    "json_structure": "JSON.stringify/JSON.parse 및 배열 개수 검사를 이 보존 단계에서 수행",
+    "project_test_execution": false,
+    "required_repository_gates": [
+      {
+        "command": "pnpm harness:check",
+        "status": "not_run",
+        "reason": "executor offline"
+      },
+      {
+        "command": "changed-file Secretlint",
+        "status": "not_run",
+        "reason": "executor offline"
+      }
+    ],
+    "product_browser_or_provider_validation": false,
+    "validation_context": "not_run 항목은 최초 문서 blob 보존 단계 당시 executor offline 상태를 기록한다. 이후 root의 별도 복구·검증 결과를 포함하지 않는다."
+  },
+  "persistence": {
+    "requested_paths": [
+      "docs/engineering/story-production-rea-audit.md",
+      "docs/engineering/story-production-rea-receipt.json"
+    ],
+    "operation": "GitHub create_blob only; root agent separately owns tree/commit/ref integration",
+    "raw_bundle_included": false
+  },
+  "local_record_paths_status": "historical paths only; containing directory absent after executor reset"
+}

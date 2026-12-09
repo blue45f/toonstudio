@@ -10,7 +10,7 @@ vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ translateBilingualPair: (_s
 function reference(kind: CreativeReference["kind"], id: string = kind): CreativeReference {
   const mime = kind === "image" ? "image/png" : kind === "video" ? "video/mp4" : "audio/wav";
   const bytes = kind === "image" ? [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0] : kind === "video" ? [0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109] : [82, 73, 70, 70, 4, 0, 0, 0, 87, 65, 86, 69];
-  return { id, name: id, role: "reference", kind, dataUrl: "data:" + mime + ";base64," + btoa(String.fromCharCode(...bytes)), ...(kind === "image" ? { width: 1, height: 1 } : { durationSec: 3 }) };
+  return { id, name: id, role: "reference", kind, dataUrl: "data:" + mime + ";base64," + btoa(String.fromCharCode(...bytes)), ...(kind === "image" ? { width: 1, height: 1 } : kind === "video" ? { durationSec: 3, width: 1280, height: 720 } : { durationSec: 3 }) };
 }
 function input(id: string, references: readonly CreativeReference[]) {
   const tool = creativeTool(id);
@@ -24,6 +24,7 @@ describe("도구 화면과 실제 공급자 입력 연결", () => {
       if (tool.action.kind !== "provider") throw new Error("실행 도구가 필요해요.");
       const operation = tool.action.operation;
       const references = operation === "image-generate" ? [] : operation === "image-edit" ? [reference("image", "scene"), reference("image", "product")]
+        : operation === "video-inpaint" ? [reference("video", "source"), reference("video", "mask")]
         : operation === "avatar" ? [reference("image"), reference("audio")]
         : operation === "video-lipsync" ? [reference("video"), reference("audio")]
         : operation === "video-reference" ? [reference("image"), reference("video")]

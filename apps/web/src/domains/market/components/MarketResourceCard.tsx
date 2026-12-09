@@ -1,4 +1,4 @@
-import { Eye, Heart, ShieldCheck, Store } from "lucide-react";
+import { Eye, Heart, MessageSquare, ShieldCheck, Store } from "lucide-react";
 
 import { useCommerceConfig } from "../hooks/use-commerce-config";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
@@ -52,8 +52,19 @@ export function MarketResourceCard({
   const { config, isPaidMode } = useCommerceConfig();
   const price = resolveMarketCardPrice({
     isPaidMode,
+    catalogPriceKrw: record.catalog?.priceKrw,
     defaultPriceKrw: config?.defaultMarketPriceKrw,
   });
+  const reviewCount = record.catalog?.reviewCount;
+  const reviewCountBadge = reviewCount !== undefined ? (
+    <span
+      data-market-review-count={reviewCount}
+      className="inline-flex items-center gap-1 rounded-[6px] border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 tabular-nums"
+    >
+      <MessageSquare className="size-3" aria-hidden="true" />
+      {bi(`공개 리뷰 ${reviewCount.toLocaleString("ko-KR")}개`, `Public reviews: ${reviewCount.toLocaleString("en-US")}`)}
+    </span>
+  ) : null;
   const wishlisted = isWishlisted(record.id);
   const licenseDot = licenseStatusDotClass(record.license);
 
@@ -118,6 +129,7 @@ export function MarketResourceCard({
             <span>{usageCondition}</span>
           </p>
           <div data-market-card-badges="" className="mt-1 flex flex-wrap items-center gap-1.5">
+            {reviewCountBadge}
             <MarketProductionFitBadge record={record} />
             {!record.containsAi ? (
               <span
@@ -238,7 +250,9 @@ export function MarketResourceCard({
               <span className="numeral tnum text-sm font-semibold text-fg tabular-nums">
                 {price.label}
               </span>
-              <span className="mt-1 text-xs font-normal text-fg-3">{price.caption}</span>
+              {price.caption ? (
+                <span className="mt-1 text-xs font-normal text-fg-3">{price.caption}</span>
+              ) : null}
             </span>
           ) : (
             <span
@@ -267,6 +281,7 @@ export function MarketResourceCard({
         </div>
 
         <div data-market-card-badges="" className="flex flex-wrap items-center gap-1.5">
+          {reviewCountBadge}
           <MarketProductionFitBadge record={record} />
           {!record.containsAi ? (
             <span

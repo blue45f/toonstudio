@@ -182,6 +182,11 @@
       "import": "./src/creator-marketplace-resource-contract.ts",
       "default": "./src/creator-marketplace-resource-contract.ts"
     },
+    "./creator-marketplace-resource-sorting": {
+      "types": "./src/creator-marketplace-resource-sorting.ts",
+      "import": "./src/creator-marketplace-resource-sorting.ts",
+      "default": "./src/creator-marketplace-resource-sorting.ts"
+    },
     "./creator-marketplace-social-contract": {
       "types": "./src/creator-marketplace-social-contract.ts",
       "import": "./src/creator-marketplace-social-contract.ts",

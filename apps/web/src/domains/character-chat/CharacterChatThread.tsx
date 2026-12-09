@@ -16,8 +16,9 @@
  */
 
 import { Send, ShieldAlert } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { USER_AI_SETTINGS_HREF } from "@/shared/ai/user-ai-types";
 import { UsageQuotaBadge } from "@/shared/ai/UsageQuotaBadge";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -25,7 +26,11 @@ import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
 import { CharacterChatSpeechToolbar, CharacterMessageSpeakButton } from "./CharacterChatSpeechControls";
-import { guardCharacterChatTurn } from "./character-chat-filter";
+import { CharacterConversationParticipants } from "./CharacterConversationParticipants";
+import { CharacterConversationTools } from "./CharacterConversationTools";
+import { selectCharacterConversationParticipants } from "./character-chat-conversation";
+import { normalizeCharacterChatVoicePreference } from "./character-chat-voice";
+import { useCharacterConversationGeneration } from "./use-character-conversation-generation";
 import { buildCharacterChatQuotaView } from "./character-chat-quota";
 import {
   DEFAULT_PERSONA_TONE,
@@ -71,22 +76,33 @@ function MessageBubble({
   message,
   profile,
   speech,
+  selected,
+  onToggle,
+  position,
 }: {
+  readonly selected: boolean;
+  readonly onToggle: () => void;
+  readonly position: number;
   readonly message: CharacterChatMessage;
   readonly profile: CharacterChatProfile;
   readonly speech: CharacterChatSpeech;
 }) {
+  const t = useBilingual("characterChat");
   const isFan = message.role === "fan";
+  const speakerName = message.speakerName || profile.characterName;
   return (
     <li className={cn("flex gap-2.5", isFan ? "flex-row-reverse" : "flex-row")}>
+      <label className="flex min-h-11 min-w-11 shrink-0 items-start justify-center pt-3">
+        <input type="checkbox" checked={selected} onChange={onToggle} aria-label={t(`대화 메시지 ${position} 선택`, `Select conversation message ${position}`)} />
+      </label>
       {!isFan ? <CharacterAvatar profile={profile} size="sm" /> : null}
-      <div className={cn("max-w-[80%]", isFan ? "text-right" : "text-left")}>
+      <div className={cn("min-w-0 max-w-[75%]", isFan ? "text-right" : "text-left")}>
         {!isFan ? (
-          <p className="mb-1 text-xs font-semibold text-fg-3">{profile.characterName}</p>
+          <p className="mb-1 text-xs font-semibold text-fg-3">{speakerName}</p>
         ) : null}
         <p
           className={cn(
-            "inline-block whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-left text-sm leading-relaxed",
+            "inline-block break-words whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-left text-sm leading-relaxed",
             isFan
               ? "rounded-br-md bg-accent text-on-accent"
               : "rounded-bl-md bg-raised/70 text-fg",
@@ -97,10 +113,10 @@ function MessageBubble({
         {!isFan ? (
           <div>
             <CharacterMessageSpeakButton
-              speech={speech}
+              speech={{ ...speech, speak: (value) => speech.speak({ ...value, voice: normalizeCharacterChatVoicePreference(profile.voice) }) }}
               messageId={message.id}
               text={message.text}
-              characterName={profile.characterName}
+              characterName={speakerName}
             />
           </div>
         ) : null}
@@ -136,8 +152,8 @@ export function CharacterChatThread({
   const actorId = useAuthActorId();
   const hydrated = useCharacterChatHydrated();
   const ensureSession = useCharacterChatStore((state) => state.ensureSession);
-  const appendMessage = useCharacterChatStore((state) => state.appendMessage);
-  const recordBlockedTurn = useCharacterChatStore((state) => state.recordBlockedTurn);
+  const profiles = useCharacterChatStore((state) => state.profiles);
+  const setParticipants = useCharacterChatStore((state) => state.setConversationParticipants);
   // 대화 세션은 나눈 본인의 것만 본다 — 다른 계정의 대화가 이어 보이면 안 된다.
   const session = useCharacterChatStore((state) =>
     state.sessions.find(
@@ -154,28 +170,49 @@ export function CharacterChatThread({
   const quotaBlocked = ready && !quotaView.canProceed;
 
   const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<{ readonly text: string; readonly retryText: string } | null>(null);
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const handledSceneDraftIdRef = useRef<string | null>(null);
+  const sceneDraftOriginRef = useRef<{
+    readonly id: string;
+    readonly ownerId: string | null;
+    readonly revision: number;
+    readonly profileId: string;
+  } | null>(null);
   const speech = useCharacterChatSpeech(profile);
   // 답변은 비동기로 도착하므로, 그때의 최신 낭독 상태를 읽도록 ref에 둔다.
   const speechRef = useRef(speech);
   speechRef.current = speech;
 
+  const participants = useMemo(
+    () => selectCharacterConversationParticipants(profile, session, profiles),
+    [profile, profiles, session],
+  );
+  const generation = useCharacterConversationGeneration({
+    primary: profile, session, participants, ownerId: actorId, engine, ready: ready && hydrated,
+    readAloud: speech.supported && speech.settings.autoRead, spoilerFence, personaTone,
+    onAccepted: () => { setDraft(""); },
+    onComplete: (reply, speaker) => {
+      const latest = speechRef.current;
+      if (latest.settings.autoRead && latest.isActiveFor(profile.id)) {
+        latest.speak({ id: reply.id, text: reply.text, voice: normalizeCharacterChatVoicePreference(speaker.voice) });
+      }
+    },
+  });
+  const { pendingProfileId, sending, notice, error, send: sendConversation, stop: stopGeneration } = generation;
+  const pendingProfile = participants.find((item) => item.id === pendingProfileId) ?? profile;
+
   // 복원이 끝나기 전에 세션을 만들면 복원된 기존 대화에 덮여 사라진다.
   useEffect(() => {
     if (hydrated) ensureSession(profile.id);
-  }, [hydrated, ensureSession, profile.id]);
+  }, [actorId, hydrated, ensureSession, profile.id]);
 
   useEffect(() => {
     setDraft("");
-    setNotice(null);
-    setError(null);
-  }, [profile.id]);
+    setSelectedIds([]);
+  }, [actorId, profile.id]);
 
   useEffect(() => {
     const log = logRef.current;
@@ -194,83 +231,37 @@ export function CharacterChatThread({
     return () => root.removeEventListener("keydown", stopOnEscape);
   }, []);
 
-  const send = useCallback(
-    async (rawText: string) => {
-      const text = rawText.trim();
-      if (!text || sending) return;
-      if (!quotaView.canProceed) {
-        setError(null);
-        setNotice(quotaView.copy.ko.detail || quotaView.copy.ko.headline);
-        return;
-      }
-      const guard = guardCharacterChatTurn(profile, text);
-      if (!guard.allowed) {
-        recordBlockedTurn(profile.id);
-        setError(null);
-        setNotice(
-          t(
-            `작가가 정한 금지 주제(${guard.matchedTopics.join(", ")})는 이야기할 수 없어요. 다른 걸 물어봐 주세요.`,
-            `The author set this topic (${guard.matchedTopics.join(", ")}) as off-limits. Try asking something else.`,
-          ),
-        );
-        return;
-      }
-      setNotice(null);
-      setError(null);
-      const history = session?.messages ?? [];
-      appendMessage(profile.id, "fan", text);
-      setDraft("");
-      setSending(true);
-      // 자동 낭독이 켜져 있어 답변이 곧바로 읽힐 때만 엔진에 "읽기 좋은 대사" 규칙을 요청한다.
-      const readAloud = speechRef.current.supported && speechRef.current.settings.autoRead;
-      const result = await engine.generateReply({
-        profile,
-        history,
-        userText: text,
-        readAloud,
-        spoilerFence,
-        personaTone,
-      });
-      setSending(false);
-      if (result.ok) {
-        const reply = appendMessage(profile.id, "character", result.text);
-        // 자동 낭독은 듣는 사람이 켠 경우에만, 답변이 도착한 지금도 이 캐릭터의 화면이 살아 있을 때만 한다.
-        const latest = speechRef.current;
-        if (reply && latest.settings.autoRead && latest.isActiveFor(profile.id)) {
-          latest.speak({ id: reply.id, text: reply.text });
-        }
-      } else {
-        setError({ text: result.error, retryText: text });
-      }
-      inputRef.current?.focus();
-    },
-    [
-      appendMessage,
-      engine,
-      personaTone,
-      profile,
-      quotaView,
-      recordBlockedTurn,
-      sending,
-      session?.messages,
-      spoilerFence,
-      t,
-    ],
-  );
+  const send = useCallback(async (rawText: string) => {
+    await sendConversation(rawText);
+  }, [sendConversation]);
 
   // 장면 스타터 카드에서 전달된 프롬프트 초안/즉시 전송 트리거를 입력창·전송 흐름과 동기화한다.
   useEffect(() => {
-    if (!ready || !scenePromptDraft) return;
-    if (handledSceneDraftIdRef.current === scenePromptDraft.id) return;
-    handledSceneDraftIdRef.current = scenePromptDraft.id;
-    if (scenePromptDraft.autoSend) {
-      void send(scenePromptDraft.text);
-    } else {
-      setDraft(scenePromptDraft.text);
-      inputRef.current?.focus();
+    if (!scenePromptDraft) return;
+    if (sceneDraftOriginRef.current?.id !== scenePromptDraft.id) {
+      sceneDraftOriginRef.current = {
+        id: scenePromptDraft.id, ownerId: actorId,
+        revision: getAuthSessionRevision(), profileId: profile.id,
+      };
     }
-    onConsumeScenePromptDraft?.();
-  }, [onConsumeScenePromptDraft, ready, scenePromptDraft, send]);
+    const origin = sceneDraftOriginRef.current;
+    // 대기 중 계정이나 캐릭터가 바뀌어도 이전 초안을 새 대화에 보내지 않는다.
+    if (!ready || !hydrated || !session || !origin || origin.ownerId !== actorId || origin.profileId !== profile.id
+      || origin.revision !== getAuthSessionRevision() || (getAuthUserId() ?? null) !== actorId) return;
+    if (handledSceneDraftIdRef.current === scenePromptDraft.id) return;
+    const consumeAcceptedDraft = () => {
+      handledSceneDraftIdRef.current = scenePromptDraft.id;
+      onConsumeScenePromptDraft?.();
+    };
+    if (scenePromptDraft.autoSend) {
+      if (sending) return;
+      void sendConversation(scenePromptDraft.text, undefined, consumeAcceptedDraft);
+      return;
+    }
+    setDraft(scenePromptDraft.text);
+    inputRef.current?.focus();
+    consumeAcceptedDraft();
+  }, [actorId, hydrated, onConsumeScenePromptDraft, profile.id, ready, scenePromptDraft, sendConversation, sending, session]);
 
   const activeFenceOption = spoilerFence
     ? resolveSpoilerFenceOption(spoilerFence)
@@ -292,7 +283,8 @@ export function CharacterChatThread({
   };
 
   return (
-    <div ref={rootRef} className="flex min-h-[28rem] flex-1 flex-col">
+    <div ref={rootRef} className="flex min-h-[28rem] min-w-0 flex-1 flex-col">
+      <CharacterConversationParticipants primary={profile} available={profiles} selected={participants} disabled={!hydrated || sending} onChange={(ids) => setParticipants(profile.id, ids)} />
       <div
         ref={logRef}
         role="log"
@@ -301,14 +293,19 @@ export function CharacterChatThread({
         className="flex max-h-[26rem] flex-1 flex-col overflow-y-auto px-4 py-4"
       >
         <ul className="flex flex-col gap-4">
-          {(session?.messages ?? []).map((message) => (
-            <MessageBubble key={message.id} message={message} profile={profile} speech={speech} />
+          {(session?.messages ?? []).map((message, index) => (
+            <MessageBubble key={message.id} message={message}
+              profile={profiles.find((item) => item.id === message.speakerProfileId) ?? profile}
+              speech={speech} position={index + 1} selected={selectedIds.includes(message.id)}
+              onToggle={() => setSelectedIds((ids) => ids.includes(message.id)
+                ? ids.filter((id) => id !== message.id) : [...ids, message.id])}
+            />
           ))}
           {sending ? (
             <li className="flex gap-2.5" aria-label={t("캐릭터가 답을 쓰는 중", "Character is typing")}>
-              <CharacterAvatar profile={profile} size="sm" />
+              <CharacterAvatar profile={pendingProfile} size="sm" />
               <p className="rounded-2xl rounded-bl-md border border-line bg-card px-3.5 py-2.5 text-sm text-fg-3">
-                {profile.characterName}
+                {pendingProfile.characterName}
                 {t("님이 입력 중…", " is typing…")}
               </p>
             </li>
@@ -316,6 +313,7 @@ export function CharacterChatThread({
         </ul>
       </div>
 
+      <CharacterConversationTools primary={profile} profiles={participants} session={session} selectedIds={selectedIds} onSelectionChange={setSelectedIds} ready={ready} disabled={sending} />
       <div className="border-t border-line bg-card px-4 py-3">
         {ready ? (
           <div className="mb-2.5">
@@ -357,7 +355,8 @@ export function CharacterChatThread({
             <span className="flex-1 leading-relaxed">{error.text}</span>
             <button
               type="button"
-              onClick={() => void send(error.retryText)}
+              onClick={() => void sendConversation(error.retry.text, error.retry)}
+              disabled={sending}
               className="min-h-11 rounded-lg border border-line px-3 font-bold text-fg-2 hover:border-accent/50 hover:text-accent"
             >
               {t("다시 시도", "Retry")}
@@ -410,7 +409,7 @@ export function CharacterChatThread({
                   ? t(`${profile.characterName}에게 말을 걸어 보세요`, `Say something to ${profile.characterName}`)
                   : t("AI 키를 등록하면 대화할 수 있어요", "Register an AI key to chat")
             }
-            className="min-h-11 flex-1 resize-none rounded-xl border border-line bg-panel px-3 py-2.5 text-sm text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none disabled:opacity-60"
+            className="min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-line bg-panel px-3 py-2.5 text-sm text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none disabled:opacity-60"
           />
           <button
             type="submit"
@@ -420,6 +419,7 @@ export function CharacterChatThread({
             <Send size={15} aria-hidden />
             {t("보내기", "Send")}
           </button>
+          {sending ? <button type="button" onClick={stopGeneration} className="min-h-11 min-w-11 rounded-xl border border-line px-3 text-xs font-semibold text-fg">{t("중단", "Stop")}</button> : null}
         </form>
         <p className="mt-2 text-xs leading-relaxed text-fg-3">
           {t(

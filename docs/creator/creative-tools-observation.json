@@ -1,0 +1,658 @@
+{
+  "schema_version": 1,
+  "document_status": "migration",
+  "documented_on": "2026-12-10",
+  "document_timezone": "Asia/Seoul",
+  "observation_started_at": null,
+  "provenance": {
+    "receipt_kind": "reconstructed_from_actual_tool_execution_logs",
+    "actual_rea_execution": true,
+    "reanalysis_performed_for_this_document": false,
+    "raw_downloads_available": false,
+    "raw_evidence_export_available": false,
+    "loss_reason_ko": "실행기 재연결 뒤 원래 공개 HTML·JavaScript 파일과 내보낸 증거 묶음이 소실됐다.",
+    "scope_ko": "대화의 실제 도구 실행 로그에 남은 수치·식별자·해시를 재구성했다. 원래 증거 묶음의 사본이나 독립 재검증 결과가 아니다.",
+    "source_bundle_content_included": false,
+    "ast_content_included": false,
+    "private_api_access": false,
+    "authentication_bypass": false,
+    "model_weights_obtained": false
+  },
+  "public_html_inputs": [
+    {
+      "url": "https://dreamina.capcut.com/",
+      "bytes": 375087,
+      "sha256": "f0f2c7079c872ffc9292aa8fa5dd42598112ad14e7ac18f03bea144cca4937b5"
+    },
+    {
+      "url": "https://dreamina.capcut.com/ai-tool/tools?lang=en",
+      "bytes": 3093563,
+      "sha256": "62c84c41a855d626639453d1ff13c6df8721cfc946f445b79399411fb5c0b191"
+    }
+  ],
+  "public_javascript_inputs": [
+    {
+      "url": "https://sf16-web-login-neutral.capcutstatic.com/obj/capcut-web-login-static/growth/dreamina/landing_page/static/js/route-manifest-main.c1cfab0f.js",
+      "bytes": 326,
+      "sha256": "58b19bc086c199f3f2ab5e6dc2eba297285f48a8ccd4a911dd4adff848670e6d"
+    },
+    {
+      "url": "https://sf16-web-login-neutral.capcutstatic.com/obj/capcut-web-login-static/growth/dreamina/landing_page/static/js/main.e23859b718.js",
+      "bytes": 37634,
+      "sha256": "b0328ab28369ea3e7a7bfba06d159b7b65ff5d22225f1ae07c46a7c8775f021a"
+    },
+    {
+      "url": "https://sf16-web-login-neutral.capcutstatic.com/obj/capcut-web-login-static/ies/ccweb/dreamina/static/js/route-manifest-main.41c41895.js",
+      "bytes": 277,
+      "sha256": "497c46cc61b8e7ad2072b1e14158f056a40c9020f0e383ac2d1d95df8d77dbf5"
+    },
+    {
+      "url": "https://sf16-web-login-neutral.capcutstatic.com/obj/capcut-web-login-static/ies/ccweb/dreamina/static/js/async/ai-tool/tools/page.87af26df58.js",
+      "bytes": 104156,
+      "sha256": "fa5f3b10c5e24459e543e2a03c99e5285581773b0a3ec81cffeaac03a682c6a8"
+    },
+    {
+      "url": "https://sf16-web-login-neutral.capcutstatic.com/obj/capcut-web-login-static/ies/ccweb/dreamina/static/js/runtime.32da42ac3d.js",
+      "bytes": 38709,
+      "sha256": "abc64877035a33aaba8e3d01d03133250fe2ccad3ca14159dc3b2e3f37edd0a0"
+    },
+    {
+      "url": "https://sf16-web-login-neutral.capcutstatic.com/obj/capcut-web-login-static/ies/ccweb/dreamina/static/js/main.8686592c98.js",
+      "bytes": 65661,
+      "sha256": "26806f64965a762db54537dd4b377173a37c406cbbc4a7c886626657bf147494"
+    }
+  ],
+  "rea": {
+    "version": "7.0.0",
+    "protocol_version": "2025-03-26",
+    "tools_list_count": 274,
+    "provider_id": "rea-javascript-application",
+    "provider_version": "1",
+    "recorded_calls": [
+      "initialize",
+      "tools/list",
+      "analyze_javascript_application",
+      "get_evidence_bundle",
+      "export_evidence_bundle",
+      "close_binary"
+    ],
+    "target_artifact_sha256": "f7603f57368d1b23cf93423f60773038f42f24e46a01cfea0b4566f32b840f56",
+    "target_artifact_hash_scope_ko": "로그가 보고한 분석 대상 artifact의 해시. 대상 서비스 전체 또는 소실된 export 파일의 해시로 해석하지 않는다.",
+    "evidence_id": "ev_17646bd314651e9836fdfe912db6f1e709b9242647ead8df9baa7851d2109968",
+    "statistics": {
+      "javascript_files": 6,
+      "javascript_bytes": 246763,
+      "modules": 149,
+      "ast_nodes": 55213,
+      "findings": 1100,
+      "parse_failures": 0,
+      "invalid_utf8_files": 0,
+      "source_parse_status": "complete"
+    },
+    "semantic_graph": {
+      "status": "partial",
+      "truncated": true,
+      "nodes": 15098,
+      "relations": 10587,
+      "unknowns": 13097,
+      "per_file_budget": 5000,
+      "global_budget": 30000
+    },
+    "automatically_extracted_routes": 0,
+    "export": {
+      "recorded_success": true,
+      "reported_bytes": 34152255,
+      "evidence_records": 2,
+      "currently_available": false
+    },
+    "close_binary_recorded_success": true,
+    "limitations_ko": [
+      "finding 수는 취약점 수나 독립 기능 수가 아니다.",
+      "구문 분석 완료와 의미 그래프의 완전성은 별개다. 의미 그래프는 일부 잘렸다.",
+      "자동 추출 route가 0개였다는 결과는 서비스에 라우트가 없다는 뜻이 아니다.",
+      "공개 HTML이 직접 참조한 JavaScript만 분석했으며 비공개 서버 계약·모델 내부·로그인 후 기능의 전체 동작을 복원하지 않았다.",
+      "수집 시각 원본이 현재 제공되지 않으므로 이 문서의 작성일을 분석 실행 시각으로 대체하지 않는다."
+    ]
+  },
+  "observed_navigation_labels": [
+    "Marketing Studio",
+    "Drama Studio",
+    "AI Image",
+    "AI Video",
+    "Seed Audio 1.5",
+    "Seedream 5.5",
+    "Canvas",
+    "MCP & CLI",
+    "Assets & Elements",
+    "Generative sessions"
+  ],
+  "implementation": {
+    "entry": "/studio/generate?view=tools",
+    "status": "source_connected_production_validation_pending",
+    "catalog_source": "apps/web/src/domains/creator/generative/creative-tools/creative-tool-catalog.ts",
+    "operation_source": "apps/web/src/domains/creator/generative/creative-tools/creative-provider-schema.ts",
+    "model_source": "apps/web/src/domains/creator/generative/creative-tools/creative-provider-request.ts",
+    "counts": {
+      "public_tool_cards": 31,
+      "provider_cards": 23,
+      "provider_direct_cards": 13,
+      "provider_recipe_cards": 10,
+      "local_resize_cards": 1,
+      "existing_route_links": 5,
+      "unavailable_cards": 2,
+      "executable_operations": 14
+    },
+    "count_interpretation_ko": "도구 카드 수와 독립 실행 작업 수를 별도로 센다. video-frames는 video-create 카드의 추가 선택이며, 수치는 기능 동등성이나 완료율이 아니다.",
+    "catalog": [
+      {
+        "observed_public_name": "Smart edit",
+        "id": "smart-edit",
+        "title_ko": "부분 편집",
+        "category": "image",
+        "kind": "provider",
+        "operation": "image-inpaint",
+        "recipe": false,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Creative upscale",
+        "id": "creative-upscale",
+        "title_ko": "선명하게",
+        "category": "image",
+        "kind": "provider",
+        "operation": "image-upscale",
+        "recipe": false,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Video recreator",
+        "id": "video-recreate",
+        "title_ko": "영상 재창작",
+        "category": "video",
+        "kind": "provider",
+        "operation": "video-reference",
+        "recipe": true,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Edit segment",
+        "id": "segment-edit",
+        "title_ko": "영상 영역 수정",
+        "category": "video",
+        "kind": "provider",
+        "operation": "video-inpaint",
+        "recipe": false,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Visual to prompt",
+        "id": "visual-prompt",
+        "title_ko": "이미지 설명 추출",
+        "category": "image",
+        "kind": "provider",
+        "operation": "visual-prompt",
+        "recipe": false,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Plugins & CLI",
+        "id": "plugins-cli",
+        "title_ko": "MCP·CLI 연결",
+        "category": "workflow",
+        "kind": "link",
+        "href": "/studio/mcp",
+        "scope": "existing_route_partial_connection",
+        "live_route_verified_in_this_receipt": false
+      },
+      {
+        "observed_public_name": "Create video",
+        "id": "video-create",
+        "title_ko": "영상 만들기",
+        "category": "video",
+        "kind": "provider",
+        "operation": "video-reference",
+        "recipe": false,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Extend video",
+        "id": "video-extend",
+        "title_ko": "영상 연장",
+        "category": "video",
+        "kind": "provider",
+        "operation": "video-extend",
+        "recipe": false,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Reframe video",
+        "id": "video-reframe",
+        "title_ko": "영상 화면 맞추기",
+        "category": "video",
+        "kind": "link",
+        "href": "/studio/generate?view=media#creative-video-editor",
+        "scope": "existing_route_partial_connection",
+        "live_route_verified_in_this_receipt": false
+      },
+      {
+        "observed_public_name": "Video dubbing",
+        "id": "video-dubbing",
+        "title_ko": "영상 더빙",
+        "category": "video",
+        "kind": "provider",
+        "operation": "video-lipsync",
+        "recipe": false,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Create avatar",
+        "id": "avatar-create",
+        "title_ko": "말하는 캐릭터",
+        "category": "video",
+        "kind": "provider",
+        "operation": "avatar",
+        "recipe": false,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Create image",
+        "id": "image-create",
+        "title_ko": "이미지 만들기",
+        "category": "image",
+        "kind": "provider",
+        "operation": "image-generate",
+        "recipe": false,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Remove BG",
+        "id": "background-remove",
+        "title_ko": "배경 제거",
+        "category": "image",
+        "kind": "provider",
+        "operation": "image-remove-background",
+        "recipe": false,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Image resizer",
+        "id": "image-resize",
+        "title_ko": "크기 변경",
+        "category": "image",
+        "kind": "resize",
+        "implementation_status": "local_canvas_png",
+        "durable_job_history": false
+      },
+      {
+        "observed_public_name": "Expand image",
+        "id": "image-expand",
+        "title_ko": "이미지 확장",
+        "category": "image",
+        "kind": "provider",
+        "operation": "image-expand",
+        "recipe": false,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Separate layers",
+        "id": "layer-separate",
+        "title_ko": "레이어 분리",
+        "category": "image",
+        "kind": "provider",
+        "operation": "image-layers",
+        "recipe": false,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Recreate image",
+        "id": "image-recreate",
+        "title_ko": "이미지 재창작",
+        "category": "image",
+        "kind": "provider",
+        "operation": "image-edit",
+        "recipe": false,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Look swap",
+        "id": "look-swap",
+        "title_ko": "의상·스타일 변경",
+        "category": "image",
+        "kind": "provider",
+        "operation": "image-edit",
+        "recipe": true,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Localize image",
+        "id": "image-localize",
+        "title_ko": "이미지 문구 바꾸기",
+        "category": "image",
+        "kind": "provider",
+        "operation": "image-edit",
+        "recipe": true,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Listing images",
+        "id": "listing-images",
+        "title_ko": "상품 소개 이미지",
+        "category": "marketing",
+        "kind": "provider",
+        "operation": "image-edit",
+        "recipe": true,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Short drama ad",
+        "id": "short-drama",
+        "title_ko": "짧은 드라마",
+        "category": "marketing",
+        "kind": "link",
+        "href": "/studio/motion-webtoon#scenario-node-studio",
+        "scope": "existing_route_partial_connection",
+        "live_route_verified_in_this_receipt": false
+      },
+      {
+        "observed_public_name": "Product shoot",
+        "id": "product-shoot",
+        "title_ko": "상품 촬영",
+        "category": "marketing",
+        "kind": "provider",
+        "operation": "image-edit",
+        "recipe": true,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Product ads",
+        "id": "product-ad",
+        "title_ko": "상품 광고 영상",
+        "category": "marketing",
+        "kind": "provider",
+        "operation": "video-reference",
+        "recipe": true,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Recreate poster",
+        "id": "poster-recreate",
+        "title_ko": "포스터 재구성",
+        "category": "marketing",
+        "kind": "provider",
+        "operation": "image-edit",
+        "recipe": true,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Product swap",
+        "id": "product-swap",
+        "title_ko": "상품 교체",
+        "category": "marketing",
+        "kind": "provider",
+        "operation": "image-edit",
+        "recipe": true,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Angles",
+        "id": "camera-angles",
+        "title_ko": "시점 바꾸기",
+        "category": "camera",
+        "kind": "provider",
+        "operation": "image-edit",
+        "recipe": true,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Relight",
+        "id": "relight",
+        "title_ko": "조명 바꾸기",
+        "category": "camera",
+        "kind": "provider",
+        "operation": "image-edit",
+        "recipe": true,
+        "paid_live_verified": false
+      },
+      {
+        "observed_public_name": "Panorama",
+        "id": "panorama",
+        "title_ko": "파노라마",
+        "category": "camera",
+        "kind": "unavailable",
+        "implementation_status": "not_connected",
+        "reason_ko": "전방위 출력의 연속성과 이음새를 검증하는 생성 엔진이 아직 연결되지 않았어요."
+      },
+      {
+        "observed_public_name": "3D Director Console",
+        "id": "director-console",
+        "title_ko": "3D 연출",
+        "category": "camera",
+        "kind": "link",
+        "href": "/studio/generate?view=media&mode=render-to-2d",
+        "scope": "existing_route_partial_connection",
+        "live_route_verified_in_this_receipt": false
+      },
+      {
+        "observed_public_name": "Motion capture",
+        "id": "motion-capture",
+        "title_ko": "동작 캡처",
+        "category": "camera",
+        "kind": "link",
+        "href": "/studio/poser",
+        "scope": "existing_route_partial_connection",
+        "live_route_verified_in_this_receipt": false
+      },
+      {
+        "observed_public_name": "Clay renderer",
+        "id": "clay-renderer",
+        "title_ko": "클레이 렌더",
+        "category": "camera",
+        "kind": "unavailable",
+        "implementation_status": "not_connected",
+        "reason_ko": "클레이 영상 렌더와 외부 DCC 플러그인은 아직 연결되지 않았어요. 이미 만든 렌더 영상은 영상 만들기의 참조로 넣을 수 있어요."
+      }
+    ],
+    "provider_operations": [
+      {
+        "operation": "image-generate",
+        "model_id": "fal-ai/bytedance/seedream/v4.5/text-to-image",
+        "label": "Seedream 4.5",
+        "output_kind": "image",
+        "docs": "https://fal.ai/models/fal-ai/bytedance/seedream/v4.5/text-to-image/api"
+      },
+      {
+        "operation": "image-edit",
+        "model_id": "fal-ai/bytedance/seedream/v4.5/edit",
+        "label": "Seedream 4.5 Edit",
+        "output_kind": "image",
+        "docs": "https://fal.ai/models/fal-ai/bytedance/seedream/v4.5/edit/api"
+      },
+      {
+        "operation": "image-inpaint",
+        "model_id": "fal-ai/flux-pro/v1/fill",
+        "label": "FLUX.1 Fill Pro",
+        "output_kind": "image",
+        "docs": "https://fal.ai/models/fal-ai/flux-pro/v1/fill/api"
+      },
+      {
+        "operation": "image-expand",
+        "model_id": "fal-ai/image-apps-v2/outpaint",
+        "label": "Image Outpaint",
+        "output_kind": "image",
+        "docs": "https://fal.ai/models/fal-ai/image-apps-v2/outpaint/api"
+      },
+      {
+        "operation": "image-remove-background",
+        "model_id": "fal-ai/bria/background/remove",
+        "label": "Bria RMBG",
+        "output_kind": "image",
+        "docs": "https://fal.ai/models/fal-ai/bria/background/remove/api"
+      },
+      {
+        "operation": "image-upscale",
+        "model_id": "fal-ai/clarity-upscaler",
+        "label": "Clarity Upscaler",
+        "output_kind": "image",
+        "docs": "https://fal.ai/models/fal-ai/clarity-upscaler/api"
+      },
+      {
+        "operation": "image-layers",
+        "model_id": "fal-ai/qwen-image-layered",
+        "label": "Qwen Image Layered",
+        "output_kind": "image",
+        "docs": "https://fal.ai/models/fal-ai/qwen-image-layered/api"
+      },
+      {
+        "operation": "video-reference",
+        "model_id": "bytedance/seedance-2.0/fast/reference-to-video",
+        "label": "Seedance 2.0 Fast",
+        "output_kind": "video",
+        "docs": "https://fal.ai/models/bytedance/seedance-2.0/fast/reference-to-video/api"
+      },
+      {
+        "operation": "video-frames",
+        "model_id": "fal-ai/veo3.1/fast/first-last-frame-to-video",
+        "label": "Veo 3.1 Fast",
+        "output_kind": "video",
+        "docs": "https://fal.ai/models/fal-ai/veo3.1/fast/first-last-frame-to-video/api"
+      },
+      {
+        "operation": "video-extend",
+        "model_id": "fal-ai/ltx-2.3/extend-video",
+        "label": "LTX 2.3 Extend",
+        "output_kind": "video",
+        "docs": "https://fal.ai/models/fal-ai/ltx-2.3/extend-video/api"
+      },
+      {
+        "operation": "avatar",
+        "model_id": "fal-ai/kling-video/ai-avatar/v2/pro",
+        "label": "Kling Avatar Pro",
+        "output_kind": "video",
+        "docs": "https://fal.ai/models/fal-ai/kling-video/ai-avatar/v2/pro/api"
+      },
+      {
+        "operation": "video-lipsync",
+        "model_id": "fal-ai/sync-lipsync/v2/pro",
+        "label": "Sync LipSync Pro",
+        "output_kind": "video",
+        "docs": "https://fal.ai/models/fal-ai/sync-lipsync/v2/pro/api"
+      },
+      {
+        "operation": "visual-prompt",
+        "model_id": "fal-ai/florence-2-large/more-detailed-caption",
+        "label": "Florence-2 Detailed Caption",
+        "output_kind": "text",
+        "docs": "https://fal.ai/models/fal-ai/florence-2-large/more-detailed-caption/api"
+      },
+      {
+        "operation": "video-inpaint",
+        "model_id": "fal-ai/ltx-2.3-quality/inpaint",
+        "label": "LTX 2.3 Video Inpaint",
+        "output_kind": "video",
+        "docs": "https://fal.ai/models/fal-ai/ltx-2.3-quality/inpaint/api"
+      }
+    ],
+    "unavailable_tool_ids": [
+      "panorama",
+      "clay-renderer"
+    ],
+    "upper_level_differences": [
+      {
+        "area": "Canvas",
+        "status": "partial_connection",
+        "current_ko": "기존 캔버스·선화·채색 작업실과 이미지 전달 버튼",
+        "gap_ko": "대상 Canvas 전체 및 다층 문서 일괄 복원은 미구현"
+      },
+      {
+        "area": "AI Agent",
+        "status": "existing_surface_not_wired_to_new_operations",
+        "current_ko": "기존 AI 코믹 디렉터 표면과 사용자가 선택하는 결과 재사용",
+        "gap_ko": "14개 작업의 자율 에이전트 도구 등록·자동 계획 실행은 이번 변경에 없음",
+        "comparison_scope": "requested_comparison_not_part_of_recorded_public_navigation"
+      },
+      {
+        "area": "Audio / Seed Audio 1.5",
+        "status": "partial_connection",
+        "current_ko": "기존 오디오 소재 작업실과 제공 음성을 사용하는 아바타·립싱크",
+        "gap_ko": "Seed Audio 1.5·새 음성 생성·번역 더빙 어댑터 미연결"
+      },
+      {
+        "area": "Marketing Studio",
+        "status": "recipes_only",
+        "current_ko": "상품·포스터·광고 생성 레시피",
+        "gap_ko": "캠페인·매체 집행·성과 측정 전체 파이프라인 없음"
+      },
+      {
+        "area": "Drama Studio",
+        "status": "existing_route_partial_connection",
+        "current_ko": "모션 웹툰·시나리오 노드 작업실 링크",
+        "gap_ko": "새 작업 이력과 대본·장면·대사 전체 자동 동기화 없음"
+      },
+      {
+        "area": "Seedream 5.5",
+        "status": "different_model_version",
+        "current_ko": "이미지 생성·편집은 Seedream 4.5 공식 Fal 어댑터",
+        "gap_ko": "5.5 모델·가중치·동일 결과 품질을 확보한 상태가 아님"
+      },
+      {
+        "area": "Assets & Elements / Generative sessions",
+        "status": "local_scope_only",
+        "current_ko": "계정·프로젝트·키 지문별 기기 내 원본·작업 이력",
+        "gap_ko": "대상 클라우드 자산·협업 세션·기기 간 동기화 미구현"
+      },
+      {
+        "area": "MCP & CLI",
+        "status": "existing_guide_link",
+        "current_ko": "기존 /studio/mcp 안내 페이지로 이동",
+        "gap_ko": "이번 실행기를 외부 MCP 도구·CLI 명령으로 새 등록하지 않음"
+      }
+    ]
+  },
+  "verification": {
+    "paid_live_execution_performed": false,
+    "production_deployment_verified_by_this_receipt": false,
+    "areas_checked": [
+      "provider_request_and_response_mocks",
+      "artifact_download_constraints",
+      "job_store_fake_indexeddb_atomicity",
+      "job_manager_scope_recovery_cancellation_concurrency",
+      "input_mask_resize_scoped_tests",
+      "composer_workbench_component_tests",
+      "focused_strict_typescript"
+    ],
+    "remaining": [
+      "paid_provider_end_to_end_and_quality",
+      "full_repository_ci_and_harness",
+      "full_application_desktop_and_mobile_browser_checks",
+      "real_browser_quota_codec_and_permission_variations",
+      "production_post_deploy_smoke"
+    ],
+    "test_total_authority_ko": "2026-12-10 8파일130개 통과 후 수정 Workbench17개 통과. 중복을 제외한 현재 테스트 총수141개. 원격 CI와 운영 상태는 최종 PR SHA의 별도 기록을 따른다.",
+    "focused_test_result": {
+      "status": "passed",
+      "files": 8,
+      "tests": 141,
+      "runner": "Vitest 4.1.12",
+      "max_workers": 1,
+      "exit_code": 0,
+      "scope_ko": "creative-tools 폴더의 회귀 검사. 전체 앱 CI 또는 유료 실생성 검증이 아님.",
+      "execution_ko": "8개 파일 130개 전체 통과 뒤 수정한 Workbench 17개를 재실행했다. 기존 Workbench 6개를 중복 집계하지 않은 현재 총수는 141개다. 최종141개 단일 실행 기록은 아니다."
+    },
+    "focused_strict_typescript": {
+      "status": "passed",
+      "exit_code": 0,
+      "limitation_ko": "희소 checkout의 번역 런타임은 검사 전용 대역을 사용했다. 전체 저장소 타입 검사가 아니다."
+    },
+    "isolated_component_build": {
+      "status": "passed",
+      "modules": 2331,
+      "limitation_ko": "제작 작업대의 격리 Vite 번들. 전체 앱 빌드와 진입 번들 예산은 별도 확인 필요."
+    },
+    "required_ci_test_files_added": 8,
+    "final_changed_file_lint": {
+      "status": "incomplete",
+      "exit_code": 137,
+      "scope_ko": "저장소 설정으로 이전 변경 파일 lint는 통과했으나 최종 재검사 프로세스가 중단됐다. 마지막 UI 경계 수정 이후 원격 필수 lint 확인이 필요하다."
+    }
+  }
+}

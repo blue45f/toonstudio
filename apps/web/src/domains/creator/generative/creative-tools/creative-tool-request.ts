@@ -25,7 +25,7 @@ export function prepareCreativeToolRequest(input: {
   }
   return {
     operation,
-    prompt: operation === "image-remove-background" || operation === "video-lipsync" ? "" : creativeToolPrompt(tool, input.prompt.trim()),
+    prompt: operation === "image-remove-background" || operation === "video-lipsync" || operation === "visual-prompt" ? "" : creativeToolPrompt(tool, input.prompt.trim()),
     references: ordered,
     options: creativeOptionsForOperation(operation, input.options),
     costConfirmed: input.costConfirmed,

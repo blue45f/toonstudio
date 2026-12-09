@@ -14,13 +14,11 @@ import {
 
 import {
   CreatorMarketplaceOrphanReportDismissReceiptSchema,
-  CreatorMarketplaceOwnedHeadPageSchema,
   CreatorMarketplaceOwnedHistoryPageSchema,
   CreatorMarketplaceResourceHistoryPageSchema,
   CreatorMarketplaceResourceIdentitySchema,
   CreatorMarketplaceResourceModerationQueuePageSchema,
   CreatorMarketplaceResourceModerationReceiptSchema,
-  CreatorMarketplaceResourceListPageSchema,
   CreatorMarketplaceResourceManifestSchema,
   CreatorMarketplaceResourceRelistReceiptSchema,
   CreatorMarketplaceResourceReportReceiptSchema,
@@ -30,17 +28,14 @@ import {
 import { findStarterMarketplaceResourceById } from "@toonstudio/contracts/creator-marketplace-starter-catalog";
 
 import {
-  compareListCandidates,
   creatorMarketplaceFailureReasonCode,
   findEntryHashMismatch,
-  isAfterListCursor,
   projectModerationQueueItem,
   projectOwnedRelease,
   projectRecord,
   sha256,
-  starterListCandidates,
 } from "./creator-marketplace-list-helpers";
-import type { CreatorMarketplaceListCandidate } from "./creator-marketplace-list-helpers";
+import { listCreatorMarketplaceResources, listOwnedCreatorMarketplaceResources } from "./creator-marketplace-list";
 
 import {
   CREATOR_MARKETPLACE_PUBLISH_GATE,
@@ -72,7 +67,6 @@ import type {
   ReportCreatorMarketplaceResourceDto,
 } from "./creator-marketplace.dto";
 import type {
-  CreatorMarketplaceResourceCursor,
   CreatorMarketplaceResourceRepository,
   CreatorMarketplaceResourceStoredRow,
 } from "./creator-marketplace.repository-contract";
@@ -81,39 +75,14 @@ import type {
   CreatorMarketplaceOrphanReportDismissReceipt,
   CreatorMarketplaceOwnedHeadPage,
   CreatorMarketplaceOwnedHistoryPage,
-  CreatorMarketplaceResourceEngine,
   CreatorMarketplaceResourceHistoryPage,
   CreatorMarketplaceResourceIdentity,
   CreatorMarketplaceResourceModerationQueuePage,
   CreatorMarketplaceResourceModerationReceipt,
-  CreatorMarketplaceResourceProvenanceOrigin,
   CreatorMarketplaceResourceRecord,
   CreatorMarketplaceResourceRelistReceipt,
   CreatorMarketplaceResourceReportReceipt,
 } from "@toonstudio/contracts/creator-marketplace-resource-contract";
-
-interface CreatorMarketplaceCursorEnvelope {
-  version: 3;
-  sort: "newest" | "relevance";
-  queryHash: string;
-  createdAt: string;
-  id: string;
-  relevanceScore?: number;
-}
-
-interface CreatorMarketplaceCursorQuery {
-  scope: "owned-heads" | "public-heads";
-  sort: "newest" | "relevance";
-  publisherId?: string;
-  search?: string;
-  tag?: string;
-  kind?: string;
-  license?: string;
-  containsAi?: boolean;
-  engine?: CreatorMarketplaceResourceEngine;
-  commercial?: boolean;
-  origin?: CreatorMarketplaceResourceProvenanceOrigin;
-}
 
 type CreatorMarketplaceFailureOperation =
   | "delete"
@@ -131,127 +100,6 @@ type CreatorMarketplaceFailureOperation =
   | "publish-gate-release"
   | "relist"
   | "report";
-
-function cursorQueryHash(query: CreatorMarketplaceCursorQuery): string {
-  const extraFacets =
-    query.containsAi !== undefined
-    || query.engine !== undefined
-    || query.commercial !== undefined
-    || query.origin !== undefined
-      ? {
-          containsAi: query.containsAi ?? null,
-          engine: query.engine ?? null,
-          commercial: query.commercial ?? null,
-          origin: query.origin ?? null,
-        }
-      : {};
-  return sha256(JSON.stringify({
-    scope: query.scope,
-    sort: query.sort,
-    publisherId: query.publisherId ?? null,
-    search: query.search ?? null,
-    tag: query.tag ?? null,
-    kind: query.kind ?? null,
-    license: query.license ?? null,
-    ...extraFacets,
-  }));
-}
-
-function parseCursor(
-  value: string | undefined,
-  expectedSort: CreatorMarketplaceCursorEnvelope["sort"],
-  expectedQueryHash: string
-): CreatorMarketplaceResourceCursor | null {
-  if (!value) return null;
-  try {
-    const decoded = Buffer.from(value, "base64url");
-    if (decoded.byteLength < 1 || decoded.byteLength > 512) throw new Error("cursor_size");
-    const envelope = JSON.parse(decoded.toString("utf8")) as Partial<CreatorMarketplaceCursorEnvelope>;
-    if (
-      envelope.version !== 3 ||
-      envelope.sort !== expectedSort ||
-      envelope.queryHash !== expectedQueryHash ||
-      typeof envelope.queryHash !== "string" ||
-      !/^[0-9a-f]{64}$/u.test(envelope.queryHash) ||
-      typeof envelope.createdAt !== "string" ||
-      typeof envelope.id !== "string" ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-        envelope.id
-      )
-    ) {
-      throw new Error("cursor_shape");
-    }
-    const createdAt = new Date(envelope.createdAt);
-    if (!Number.isFinite(createdAt.getTime()) || createdAt.toISOString() !== envelope.createdAt) {
-      throw new Error("cursor_date");
-    }
-    if (expectedSort === "relevance") {
-      if (
-        !Number.isSafeInteger(envelope.relevanceScore)
-        || (envelope.relevanceScore ?? -1) < 0
-      ) {
-        throw new Error("cursor_relevance_score");
-      }
-      return {
-        sort: "relevance",
-        relevanceScore: envelope.relevanceScore!,
-        createdAt,
-        id: envelope.id,
-      };
-    }
-    if (envelope.relevanceScore !== undefined) throw new Error("cursor_newest_score");
-    return { sort: "newest", createdAt, id: envelope.id };
-  } catch {
-    throw new BadRequestException({
-      code: "creator_marketplace_cursor_invalid",
-      message: "마켓 목록 커서가 올바르지 않아요.",
-    });
-  }
-}
-
-function encodeCursor(
-  row: CreatorMarketplaceResourceStoredRow,
-  sort: CreatorMarketplaceCursorEnvelope["sort"],
-  queryHash: string
-): string {
-  if (
-    sort === "relevance"
-    && (!Number.isSafeInteger(row.relevanceScore) || (row.relevanceScore ?? -1) < 0)
-  ) {
-    throw new Error("creator_marketplace_relevance_score_missing");
-  }
-  const envelope: CreatorMarketplaceCursorEnvelope = {
-    version: 3,
-    sort,
-    queryHash,
-    createdAt: row.createdAt.toISOString(),
-    id: row.id,
-    ...(sort === "relevance" ? { relevanceScore: row.relevanceScore } : {}),
-  };
-  return Buffer.from(JSON.stringify(envelope), "utf8").toString("base64url");
-}
-
-function encodeListCursor(
-  candidate: CreatorMarketplaceListCandidate,
-  sort: "newest" | "relevance",
-  queryHash: string
-): string {
-  if (
-    sort === "relevance"
-    && (!Number.isSafeInteger(candidate.relevanceScore) || candidate.relevanceScore < 0)
-  ) {
-    throw new Error("creator_marketplace_relevance_score_missing");
-  }
-  const envelope: CreatorMarketplaceCursorEnvelope = {
-    version: 3,
-    sort,
-    queryHash,
-    createdAt: new Date(candidate.createdAtMs).toISOString(),
-    id: candidate.record.id,
-    ...(sort === "relevance" ? { relevanceScore: candidate.relevanceScore } : {}),
-  };
-  return Buffer.from(JSON.stringify(envelope), "utf8").toString("base64url");
-}
 
 @Injectable()
 export class CreatorMarketplaceService {
@@ -279,92 +127,8 @@ export class CreatorMarketplaceService {
     query: CreatorMarketplaceResourceListQueryDto,
     options: { publisherId?: string; viewerId?: string } = {}
   ): Promise<CreatorMarketplaceResourceListPage> {
-    const publisherId = options.publisherId ?? query.publisher;
-    const sort = query.sort ?? (query.search ? "relevance" : "newest");
-    if (sort === "relevance" && !query.search) {
-      throw new BadRequestException({
-        code: "creator_marketplace_relevance_requires_search",
-        message: "관련도순 정렬에는 검색어가 필요해요.",
-      });
-    }
-    const queryHash = cursorQueryHash({
-      scope: "public-heads",
-      publisherId,
-      sort,
-      search: query.search,
-      tag: query.tag,
-      kind: query.kind,
-      license: query.license,
-      containsAi: query.containsAi,
-      engine: query.engine,
-      commercial: query.commercial,
-      origin: query.origin,
-    });
-    const cursor = parseCursor(query.cursor, sort, queryHash);
-    // 공식 스타터 카탈로그는 DB가 아니라 contracts 정적 데이터가 정본이다.
-    // 상세(getById)와 결제 정책은 이미 스타터를 실물 리소스로 취급하므로,
-    // 공개 목록도 같은 필터·정렬·키셋 경계로 스타터를 병합한다.
-    // (브라우저 QA R1 실측: 목록만 스타터가 빠져 상세와 비대칭이었다.)
-    const starters = starterListCandidates({
-      publisherId,
-      search: query.search,
-      tag: query.tag,
-      kind: query.kind,
-      license: query.license,
-      containsAi: query.containsAi,
-      engine: query.engine,
-      commercial: query.commercial,
-      origin: query.origin,
-      sort,
-    });
     try {
-      const rows = await this.repository.list({
-        publisherId,
-        viewerId: options.viewerId,
-        // 병합 정렬의 첫 페이지를 정확히 구성하려면 커서 이후 DB 행을
-        // 스타터 후보 수만큼 더 읽어야 한다. 초과분은 hasMore 판정에 쓴다.
-        limit: query.limit + starters.length,
-        cursor,
-        sort,
-        search: query.search,
-        tag: query.tag,
-        kind: query.kind,
-        license: query.license,
-        containsAi: query.containsAi,
-        engine: query.engine,
-        commercial: query.commercial,
-        origin: query.origin,
-      });
-      // 같은 id가 공개 목록에 실릴 수 있는 DB 행으로 있으면 DB 행이 정본이다
-      // (getById와 같은 우선순위). 조회 창이 아니라 존재 기준으로 가려야
-      // 페이지가 넘어간 뒤 스타터가 되살아나 중복되지 않는다.
-      const listedDbIds = new Set(
-        (await this.repository.findListedIds(
-          starters.map((candidate) => candidate.record.id)
-        )).map((id) => id.toLowerCase())
-      );
-      const candidates = [
-        ...rows.map((row) => ({
-          record: projectRecord(row, options.viewerId),
-          createdAtMs: row.createdAt.getTime(),
-          idKey: row.id.toLowerCase(),
-          relevanceScore: row.relevanceScore ?? 0,
-        })),
-        ...starters.filter((candidate) => !listedDbIds.has(candidate.idKey)),
-      ]
-        .filter((candidate) => isAfterListCursor(candidate, cursor))
-        .sort((a, b) => compareListCandidates(a, b, sort));
-      const pageCandidates = candidates.slice(0, query.limit);
-      const hasMore = candidates.length > query.limit
-        || rows.length > query.limit + starters.length;
-      return CreatorMarketplaceResourceListPageSchema.parse({
-        items: pageCandidates.map((candidate) => candidate.record),
-        limit: query.limit,
-        hasMore,
-        nextCursor: hasMore && pageCandidates.length > 0
-          ? encodeListCursor(pageCandidates[pageCandidates.length - 1]!, sort, queryHash)
-          : null,
-      });
+      return await listCreatorMarketplaceResources(this.repository, query, options);
     } catch (error) {
       if (error instanceof HttpException) throw error;
       this.logFailure("list", error);
@@ -379,52 +143,8 @@ export class CreatorMarketplaceService {
     publisherId: string,
     query: CreatorMarketplaceResourceListQueryDto
   ): Promise<CreatorMarketplaceOwnedHeadPage> {
-    const sort = query.sort ?? (query.search ? "relevance" : "newest");
-    if (sort === "relevance" && !query.search) {
-      throw new BadRequestException({
-        code: "creator_marketplace_relevance_requires_search",
-        message: "관련도순 정렬에는 검색어가 필요해요.",
-      });
-    }
-    const queryHash = cursorQueryHash({
-      scope: "owned-heads",
-      publisherId,
-      sort,
-      search: query.search,
-      tag: query.tag,
-      kind: query.kind,
-      license: query.license,
-      containsAi: query.containsAi,
-      engine: query.engine,
-      commercial: query.commercial,
-      origin: query.origin,
-    });
-    const cursor = parseCursor(query.cursor, sort, queryHash);
     try {
-      const rows = await this.repository.listOwnedHeads({
-        publisherId,
-        limit: query.limit,
-        cursor,
-        sort,
-        search: query.search,
-        tag: query.tag,
-        kind: query.kind,
-        license: query.license,
-        containsAi: query.containsAi,
-        engine: query.engine,
-        commercial: query.commercial,
-        origin: query.origin,
-      });
-      const hasMore = rows.length > query.limit;
-      const pageRows = hasMore ? rows.slice(0, query.limit) : rows;
-      return CreatorMarketplaceOwnedHeadPageSchema.parse({
-        items: pageRows.map(projectOwnedRelease),
-        limit: query.limit,
-        hasMore,
-        nextCursor: hasMore && pageRows.length > 0
-          ? encodeCursor(pageRows[pageRows.length - 1]!, sort, queryHash)
-          : null,
-      });
+      return await listOwnedCreatorMarketplaceResources(this.repository, publisherId, query);
     } catch (error) {
       if (error instanceof HttpException) throw error;
       this.logFailure("list-owned-heads", error);

@@ -114,10 +114,11 @@ export function PlotrCutStripAndAssetsPane({
     () => document.assets.filter((asset) => asset.category === "character"),
     [document.assets],
   );
-  const previousCutSide = useMemo(() => {
+  const previousBlocking = useMemo(() => {
     if (!primaryCut) return null;
     const idx = document.cuts.findIndex((c) => c.id === primaryCut.id);
-    return idx > 0 ? document.cuts[idx - 1]?.cameraSide ?? null : null;
+    const previous = idx > 0 ? document.cuts[idx - 1] : undefined;
+    return previous?.locationName === primaryCut.locationName ? previous.blocking3d ?? null : null;
   }, [document.cuts, primaryCut]);
 
   const handleApplyThreeDBlocking = (
@@ -344,8 +345,9 @@ export function PlotrCutStripAndAssetsPane({
 
       {/* 제로 비용 인라인 3D 구도 선행 배치(3D 콘티) 무대 */}
       <StoryThreeDBlockingStrip
+        key={primaryCut?.id ?? "empty"}
         activeCut={primaryCut}
-        previousCutSide={previousCutSide}
+        previousBlocking={previousBlocking}
         actorALabel={characterAssets[0]?.name ?? "주인공 A"}
         actorBLabel={characterAssets[1]?.name ?? "상대역 B"}
         onApplyBlocking={handleApplyThreeDBlocking}

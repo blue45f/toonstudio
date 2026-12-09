@@ -19,11 +19,24 @@ export interface NormalLightingLight {
   readonly rimStrength?: number;
   readonly rimPower?: number;
 }
+export interface NormalLightingCelSettings {
+  readonly enabled: boolean;
+  readonly shadowThreshold: number;
+  readonly highlightThreshold: number;
+  readonly smoothness: number;
+  readonly cleanup: number;
+  readonly shadowColor: string;
+  readonly highlightColor: string;
+  readonly gamma: number;
+  readonly gain: number;
+  readonly mix: number;
+}
 export interface NormalLightingSettings {
   readonly lights: readonly NormalLightingLight[];
   readonly ambient: number;
   readonly ambientColor: string;
   readonly convention: NormalMapConvention;
+  readonly cel?: NormalLightingCelSettings;
 }
 export interface StudioNormalLightingDocument {
   readonly kind: "studio-normal-lighting";
@@ -67,8 +80,18 @@ function light(value: unknown): value is NormalLightingLight {
     && (!Object.hasOwn(value, "rimStrength") || number(value.rimStrength, 0, 2))
     && (!Object.hasOwn(value, "rimPower") || number(value.rimPower, 1, 16));
 }
+export function isNormalLightingCelSettings(value: unknown): value is NormalLightingCelSettings {
+  return record(value) && keys(value, ["enabled", "shadowThreshold", "highlightThreshold", "smoothness", "cleanup",
+    "shadowColor", "highlightColor", "gamma", "gain", "mix"])
+    && typeof value.enabled === "boolean" && number(value.shadowThreshold, 0, 1) && number(value.highlightThreshold, 0, 1)
+    && value.shadowThreshold < value.highlightThreshold && number(value.smoothness, 0, 0.5)
+    && number(value.cleanup, 0, 8) && Number.isInteger(value.cleanup)
+    && color(value.shadowColor) && color(value.highlightColor)
+    && number(value.gamma, 0.25, 4) && number(value.gain, 0, 4) && number(value.mix, 0, 1);
+}
 export function isNormalLightingSettings(value: unknown): value is NormalLightingSettings {
-  return record(value) && keys(value, ["lights", "ambient", "ambientColor", "convention"])
+  return record(value) && keys(value, ["lights", "ambient", "ambientColor", "convention"], ["cel"])
+    && (!Object.hasOwn(value, "cel") || isNormalLightingCelSettings(value.cel))
     && number(value.ambient, 0, 2) && color(value.ambientColor)
     && (value.convention === "opengl" || value.convention === "directx")
     && Array.isArray(value.lights) && value.lights.length <= 8 && value.lights.every(light)

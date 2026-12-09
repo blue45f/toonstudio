@@ -25,14 +25,16 @@ export function resolveRequiredCoreLane(name, block, readWorkflow = () => readFi
   assert.match(jobs, /^ {2}verify:$/mu);
   assert.match(jobs, /^ {4}runs-on: ubuntu-24\.04$/mu);
   assert.match(jobs, /^ {4}timeout-minutes: 110$/mu);
+  const jobSettings = jobs.split(/^ {4}steps:/mu)[0];
+  assert.doesNotMatch(jobSettings, /\$\{\{[^}]*\b(?:runner|env|steps|job)\b/u, "runner 등 실행 문맥은 job 환경이 아닌 step에서 사용해야 합니다.");
   assert.match(jobs, /^ {10}ref: \$\{\{ github\.sha \}\}$/mu, "caller와 같은 합성 SHA를 검사해야 합니다.");
   assert.doesNotMatch(jobs, /github\.event\.pull_request\.head\.sha\s*\|\|/u);
   assert.match(jobs, /pnpm install --frozen-lockfile --prefer-offline/u);
   assert.match(jobs, /pnpm exec playwright install --with-deps chromium/u);
   assert.match(jobs, /pnpm exec playwright test --config=playwright\.config\.ts --project=chromium/u);
   assert.match(jobs, /--workers=1 --retries=0/u);
-  assert.match(jobs, /assert\.equal\(report\.stats\?\.expected, 42\)/u);
-  assert.match(jobs, /assert\.equal\(ids\.size, 42\)/u);
+  assert.match(jobs, /assert\.equal\(report\.stats\?\.expected, 44\)/u);
+  assert.match(jobs, /assert\.equal\(ids\.size, 44\)/u);
   assert.match(jobs, /assert\.equal\(stable, true,/u);
   assert.doesNotMatch(jobs, /continue-on-error|\|\| true|harness:verify|pnpm (?:run )?typecheck|typecheck-shards|--pass-with-no-tests/u);
   assert.doesNotMatch(jobs, /^\s*(?:run:\s*)?(?:gh\s+(?:pr|api)|pnpm\s+(?:run\s+)?deploy\b|wrangler\s+(?:deploy|publish))/mu);

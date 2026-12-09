@@ -1,6 +1,6 @@
 import { ImagePlus, LoaderCircle, Play, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -26,6 +26,7 @@ interface Props {
 export function CreativeToolComposer(props: Props) {
   const { tool, connected, ready, busy, initialReference, onStart, onLocalResult } = props;
   const bt = useBilingual("studio.creative.composer");
+  const [searchParams] = useSearchParams();
   const id = useId();
   const [prompt, setPrompt] = useState("");
   const [references, setReferences] = useState<readonly CreativeReference[]>(initialReference ? [initialReference] : []);
@@ -48,8 +49,16 @@ export function CreativeToolComposer(props: Props) {
   const limit = operation ? creativeReferenceLimit(operation) : 0;
   const disabled = reading || busy;
   const source = references[0]?.kind === "image" ? references[0] : null;
-  const needsPrompt = operation !== "resize" && operation !== "image-remove-background" && operation !== "video-lipsync";
+  const needsPrompt = operation !== "resize" && operation !== "image-remove-background" && operation !== "video-lipsync" && operation !== "visual-prompt";
   const model = operation && operation !== "resize" ? creativeModel(operation) : null;
+  const workspaceHref = (() => {
+    if (tool.action.kind !== "link") return "";
+    const target = new URL(tool.action.href, "https://toonstudio.invalid");
+    if (target.pathname === "/studio/generate") {
+      for (const name of ["id", "projectId"] as const) { const value = searchParams.get(name); if (value) target.searchParams.set(name, value); }
+    }
+    return target.pathname + target.search + target.hash;
+  })();
 
   async function addFiles(files: readonly File[]) {
     if (!operation || disabled) return;
@@ -67,6 +76,7 @@ export function CreativeToolComposer(props: Props) {
       if (nextController.signal.aborted) return;
       const next = [...references, ...added]; setReferences(next); setMask(null);
       if (operation === "resize" && next[0]) { setWidth(next[0].width ?? 1024); setHeight(next[0].height ?? 1024); }
+      if (operation === "video-inpaint" && next[0]?.durationSec) setOptions((previous) => ({ ...previous, numFrames: Math.round((next[0]?.durationSec ?? 0) * previous.frameRate) }));
     } catch (cause) {
       if (!nextController.signal.aborted) setError(cause instanceof Error ? cause.message : String(cause));
     } finally { if (!nextController.signal.aborted) setReading(false); }
@@ -74,6 +84,7 @@ export function CreativeToolComposer(props: Props) {
 
   async function run() {
     if (!operation || disabled) return;
+    if (operation !== "resize" && (!connected || !ready || !costConfirmed)) return;
     setError("");
     try {
       if (operation === "resize") {
@@ -97,7 +108,7 @@ export function CreativeToolComposer(props: Props) {
     <h2 id={id + "-title"} className="text-lg font-bold text-fg">{bt(tool.title.ko, tool.title.en)}</h2>
     <p className="mt-1 text-sm leading-6 text-fg-2">{bt(tool.description.ko, tool.description.en)}</p>
     {tool.action.kind === "unavailable" ? <p role="status" className="mt-4 rounded-xl bg-panel p-4 text-sm leading-6 text-fg-2">{bt(tool.action.reason.ko, tool.action.reason.en)}</p>
-      : tool.action.kind === "link" ? <Link to={tool.action.href} className={CREATIVE_BUTTON + " mt-4"}>{bt("작업실 열기", "Open workspace")}</Link>
+      : tool.action.kind === "link" ? <Link to={workspaceHref} className={CREATIVE_BUTTON + " mt-4"}>{bt("작업실 열기", "Open workspace")}</Link>
       : <form className="mt-4 grid gap-4" onChangeCapture={(event) => {
         if (!(event.target instanceof HTMLInputElement && event.target.name === "creative-cost-confirmation")) setCostConfirmed(false);
       }} onSubmit={(event) => { event.preventDefault(); void run(); }}>
@@ -110,12 +121,13 @@ export function CreativeToolComposer(props: Props) {
           <label htmlFor={id + "-files"} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-fg"><ImagePlus size={17} aria-hidden="true" />{bt("참조 파일", "Reference files")} · {references.length}/{limit}</label>
           <input id={id + "-files"} type="file" multiple={limit > 1} accept={creativeReferenceAccept(operation)} disabled={disabled || references.length >= limit} onChange={(event) => { const files = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ""; void addFiles(files); }} className={CREATIVE_FIELD + " file:mr-2 file:rounded-lg file:border-0 file:bg-card file:px-2 file:py-1 file:text-fg"} />
           {operation === "video-frames" ? <p className="text-xs leading-5 text-fg-3">{bt("첫 장은 시작, 두 번째 장은 끝 장면이에요.", "The first image starts the clip; the second ends it.")}</p> : null}
+          {operation === "video-inpaint" ? <p className="text-xs leading-5 text-fg-3">{bt("20초 이하 원본 영상과 같은 크기·길이의 흑백 마스크 영상을 순서대로 넣어 주세요. 흰 부분은 수정, 검은 부분은 유지하도록 요청해요. 영상 마스크는 별도로 준비해야 해요.", "Add a source clip up to 20s, then a black-and-white video mask with matching dimensions and duration. White requests edits; black requests preservation. Prepare the video mask separately.")}</p> : null}
           {operation === "video-reference" ? <p className="text-xs leading-5 text-fg-3">{bt("이미지 9개 · 영상 3개 · 오디오 3개, 합계 12개까지. 영상은 합계 2~15초, 오디오는 합계 15초까지예요. 설명에 @Image1, @Video1, @Audio1을 쓸 수 있어요.", "Up to 9 images, 3 videos and 3 audio files, 12 total. Videos total 2–15s; audio totals up to 15s. Reference @Image1, @Video1 or @Audio1 in your prompt.")}</p> : null}
           {operation === "avatar" ? <p className="text-xs text-fg-3">{bt("인물 이미지 한 장과 말소리 파일 하나를 추가해 주세요.", "Add one portrait and one speech audio file.")}</p> : null}
           {operation === "video-lipsync" ? <p className="text-xs leading-5 text-fg-3">{bt("원본 영상과 완성된 대사 오디오를 추가해 주세요. 입 모양을 맞추며, 대사 번역·음성 생성은 포함하지 않아요.", "Add a video and finished dialogue audio. This aligns lip motion; it does not translate or generate speech.")}</p> : null}
           {references.length ? <ul className="grid gap-2 sm:grid-cols-2">{references.map((reference, index) => <li key={reference.id} className="flex min-w-0 items-center gap-2 rounded-xl border border-line p-2">
             {reference.kind === "image" ? <img src={reference.dataUrl} alt="" className="size-14 rounded-lg object-cover" /> : <span className="rounded-lg bg-panel p-2 text-xs text-fg-2">{reference.kind === "video" ? bt("영상", "Video") : bt("소리", "Audio")}</span>}
-            <span className="min-w-0 flex-1 truncate text-xs text-fg">{operation === "video-frames" ? index === 0 ? bt("첫 프레임", "First frame") : bt("끝 프레임", "Last frame") : `@${reference.kind === "image" ? "Image" : reference.kind === "video" ? "Video" : "Audio"}${references.slice(0, index + 1).filter((r) => r.kind === reference.kind).length}`}<br />{reference.name}</span>
+            <span className="min-w-0 flex-1 truncate text-xs text-fg">{operation === "video-inpaint" ? index === 0 ? bt("원본 영상", "Source video") : bt("영상 마스크", "Video mask") : operation === "video-frames" ? index === 0 ? bt("첫 프레임", "First frame") : bt("끝 프레임", "Last frame") : `@${reference.kind === "image" ? "Image" : reference.kind === "video" ? "Video" : "Audio"}${references.slice(0, index + 1).filter((r) => r.kind === reference.kind).length}`}<br />{reference.name}</span>
             <button type="button" disabled={disabled} aria-label={bt(reference.name + " 제거", "Remove " + reference.name)} className={CREATIVE_BUTTON + " min-w-11 px-2"} onClick={() => { setReferences((previous) => previous.filter((r) => r.id !== reference.id)); setMask(null); setCostConfirmed(false); }}><X size={16} aria-hidden="true" /></button>
           </li>)}</ul> : null}
           {reading ? <p role="status" className="text-xs text-fg-2">{bt("파일을 확인하는 중…", "Checking files…")}</p> : null}

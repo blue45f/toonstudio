@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { MotionProductionController, MOTION_PROVIDER_CLIENT } from "./motion-production.controller";
+import { MotionProviderClient } from "./motion-provider-client";
 import { CreatorInferenceController, CreatorInferenceGateway } from "./creator-inference.controller";
 
 import { dbPool } from "../../platform/database";
@@ -76,6 +78,7 @@ import { PostgresLayeredStageJobRepository, STUDIO_LAYERED_STAGE_JOBS, type Laye
 @Module({
   imports: [MembershipWalletModule],
   controllers: [
+    MotionProductionController,
     CreatorInferenceController,
     StudioAiController,
     StudioAiComicDirectorController,
@@ -88,6 +91,7 @@ import { PostgresLayeredStageJobRepository, STUDIO_LAYERED_STAGE_JOBS, type Laye
     StudioScenarioNodeController,
   ],
   providers: [
+    { provide: MOTION_PROVIDER_CLIENT, useFactory: () => new MotionProviderClient() },
     CreatorInferenceGateway,
     {
       provide: STUDIO_AI_CREDIT_WALLET,
@@ -173,3 +177,4 @@ import { PostgresLayeredStageJobRepository, STUDIO_LAYERED_STAGE_JOBS, type Laye
   ],
 })
 export class StudioAiModule {}
+
