@@ -19,6 +19,7 @@ import {
 import { creatorMarketplaceLibraryItems } from "../../platform/database/creator-marketplace-library.schema";
 import { creatorMarketplaceResources } from "../../platform/database/creator-marketplace-resource.schema";
 import { getCommerceConfig } from "./commerce-config";
+import { creatorMarketplaceCatalogProductId } from "../creator-marketplace/creator-marketplace-catalog-metrics";
 
 export interface MarketplaceCommerceProduct {
   resourceId: string;
@@ -26,10 +27,6 @@ export interface MarketplaceCommerceProduct {
   packageId: string;
   productId: string;
   productName: string;
-}
-
-function stableProductId(publisherId: string, packageId: string): string {
-  return publisherId + "/" + packageId;
 }
 
 export async function resolveMarketplaceCommerceProduct(
@@ -41,7 +38,7 @@ export async function resolveMarketplaceCommerceProduct(
       resourceId: starter.id,
       publisherId: starter.publisher.id,
       packageId: starter.packageId,
-      productId: stableProductId(starter.publisher.id, starter.packageId),
+      productId: creatorMarketplaceCatalogProductId(starter.publisher.id, starter.packageId),
       productName: starter.name,
     };
   }
@@ -87,7 +84,7 @@ export async function resolveMarketplaceCommerceProduct(
     resourceId: row.id,
     publisherId: row.publisherId,
     packageId: row.packageId,
-    productId: stableProductId(row.publisherId, row.packageId),
+    productId: creatorMarketplaceCatalogProductId(row.publisherId, row.packageId),
     productName: row.name,
   };
 }

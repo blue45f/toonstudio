@@ -46,4 +46,29 @@ describe("소재 SQL 이름 정렬", () => {
       sort: "nameAsc", cursor: { sort: "nameDesc", ...boundary },
     })).toThrow("creator_marketplace_cursor_sort_mismatch");
   });
+
+  it.each([
+    ["priceAsc", "asc", ">"],
+    ["priceDesc", "desc", "<"],
+    ["reviewCount", "desc", "<"],
+  ] as const)("%s의 실제 값과 동률 키셋을 LIMIT 앞에서 적용한다", (sort, direction, comparison) => {
+    const actualValue = sql<number>`public_catalog_value`;
+    const result = buildCreatorMarketplaceListOrder({
+      sort, cursor: { sort, sortValue: 4900, createdAt: boundary.createdAt, id: boundary.id },
+    }, actualValue);
+    const order = dialect.sqlToQuery(sql.join(result.orderBy, sql`, `));
+    expect(order.sql).toMatch(new RegExp(`^public_catalog_value ${direction}`));
+    expect(order.sql).toMatch(/"createdAt" desc.*"id" desc/);
+    if (!result.cursorBoundary) throw new Error("집계 정렬의 커서가 필요합니다.");
+    const where = dialect.sqlToQuery(result.cursorBoundary);
+    expect(where.sql).toContain(`public_catalog_value ${comparison}`);
+    expect(where.sql).toContain("public_catalog_value =");
+    expect(where.params).toContain(4900);
+    expect(where.params).toContain(boundary.id);
+  });
+
+  it("집계 정렬의 실제 SQL 표현식이 없으면 최신순으로 위장하지 않는다", () => {
+    expect(() => buildCreatorMarketplaceListOrder({ sort: "priceAsc", cursor: null }))
+      .toThrow("creator_marketplace_catalog_value_missing");
+  });
 });

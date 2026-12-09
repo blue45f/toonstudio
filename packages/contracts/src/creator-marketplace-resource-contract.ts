@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CreatorMarketplaceCatalogSummarySchema } from "./creator-marketplace-resource-sorting";
 
 import {
   inspectKindDefinition,
@@ -690,6 +691,7 @@ export const CreatorMarketplaceResourceRecordSchema =
       updatedAt: z.iso.datetime({ offset: true }),
       isOwner: z.boolean(),
       access: z.literal("free"),
+      catalog: CreatorMarketplaceCatalogSummarySchema.optional(),
     })
     .strict()
     .superRefine(refineCreatorMarketplaceManifest);

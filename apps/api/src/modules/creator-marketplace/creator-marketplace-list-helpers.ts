@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 
 import { compareCreatorMarketplaceNames, isCreatorMarketplaceNameSort } from "./creator-marketplace-name-order";
+import { isCreatorMarketplaceCatalogSort } from "@toonstudio/contracts/creator-marketplace-resource-sorting";
+import { requireCreatorMarketplaceCatalogValue } from "./creator-marketplace-catalog-order";
 
 import {
   CreatorMarketplaceOwnedReleaseSchema,
@@ -37,6 +39,7 @@ export interface CreatorMarketplaceListCandidate {
   readonly createdAtMs: number;
   readonly idKey: string;
   readonly relevanceScore: number;
+  readonly sortValue?: number;
 }
 
 export function creatorMarketplaceFailureReasonCode(error: unknown): string {
@@ -146,6 +149,11 @@ export function compareListCandidates(
   b: CreatorMarketplaceListCandidate,
   sort: CreatorMarketplaceResourceSort,
 ): number {
+  if (isCreatorMarketplaceCatalogSort(sort)) {
+    const difference = requireCreatorMarketplaceCatalogValue(a.sortValue)
+      - requireCreatorMarketplaceCatalogValue(b.sortValue);
+    if (difference !== 0) return sort === "priceAsc" ? difference : -difference;
+  }
   if (isCreatorMarketplaceNameSort(sort)) {
     const difference = compareCreatorMarketplaceNames(a.record.name, b.record.name);
     if (difference !== 0) return sort === "nameAsc" ? difference : -difference;
@@ -164,6 +172,10 @@ export function isAfterListCursor(
   cursor: CreatorMarketplaceResourceCursor | null,
 ): boolean {
   if (!cursor) return true;
+  if (cursor.sort === "priceAsc" || cursor.sort === "priceDesc" || cursor.sort === "reviewCount") {
+    const difference = requireCreatorMarketplaceCatalogValue(candidate.sortValue) - cursor.sortValue;
+    if (difference !== 0) return cursor.sort === "priceAsc" ? difference > 0 : difference < 0;
+  }
   if (cursor.sort === "nameAsc" || cursor.sort === "nameDesc") {
     const difference = compareCreatorMarketplaceNames(candidate.record.name, cursor.nameKey);
     if (difference !== 0) return cursor.sort === "nameAsc" ? difference > 0 : difference < 0;
