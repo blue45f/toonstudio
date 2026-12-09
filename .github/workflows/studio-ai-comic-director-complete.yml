@@ -13,7 +13,9 @@ on:
       - "apps/web/src/domains/creator/ai/studio-scenario-image-generation*.ts"
       - "apps/web/src/domains/creator/ai/StudioAiEpisodeProduction*.tsx"
       - "apps/web/src/domains/creator/ai/StudioAiToolPopoverBody*.ts*"
+      - "apps/web/src/domains/creator/ai/StudioAiSuperSuite*.tsx"
       - "apps/web/src/domains/creator/StudioScenarioCandidateDesk*.tsx"
+      - "apps/web/src/domains/creator/studio-cuttoon-editor/StudioScenarioCandidateDesk.test.tsx"
       - "apps/web/src/domains/creator/StudioScenarioAutoLayoutPanel*.tsx"
       - "apps/web/src/domains/creator/StudioThreeDPreviewPanelStack.tsx"
       - "apps/web/src/domains/creator/StudioLazyPanelStack.tsx"
@@ -38,7 +40,9 @@ on:
       - "apps/web/src/domains/creator/ai/studio-scenario-image-generation*.ts"
       - "apps/web/src/domains/creator/ai/StudioAiEpisodeProduction*.tsx"
       - "apps/web/src/domains/creator/ai/StudioAiToolPopoverBody*.ts*"
+      - "apps/web/src/domains/creator/ai/StudioAiSuperSuite*.tsx"
       - "apps/web/src/domains/creator/StudioScenarioCandidateDesk*.tsx"
+      - "apps/web/src/domains/creator/studio-cuttoon-editor/StudioScenarioCandidateDesk.test.tsx"
       - "apps/web/src/domains/creator/StudioScenarioAutoLayoutPanel*.tsx"
       - "apps/web/src/domains/creator/StudioThreeDPreviewPanelStack.tsx"
       - "apps/web/src/domains/creator/StudioLazyPanelStack.tsx"
@@ -99,11 +103,12 @@ jobs:
           apps/web/src/domains/creator/StudioScenarioAutoLayoutPanel.test.tsx
           apps/web/src/domains/creator/ai/StudioAiProductionLaunchpad.test.tsx
           apps/web/src/domains/creator/ai/studio-scenario-candidate-workflow.test.ts
-          apps/web/src/domains/creator/StudioScenarioCandidateDesk.test.tsx
+          apps/web/src/domains/creator/studio-cuttoon-editor/StudioScenarioCandidateDesk.test.tsx
           apps/web/src/domains/creator/ai/studio-scenario-image-generation.test.ts
           apps/web/src/domains/creator/ai/StudioAiEpisodeProductionModal.test.tsx
           apps/web/src/domains/creator/ai/StudioAiEpisodeProductionGateway.test.tsx
           apps/web/src/domains/creator/ai/StudioAiToolPopoverBody.production.test.ts
+          apps/web/src/domains/creator/ai/StudioAiSuperSuitePopover.integration.test.tsx
           apps/api/src/modules/studio-ai/studio-ai-comic-director.contract.test.ts
 
       - name: Lint comic director production surfaces
@@ -117,7 +122,9 @@ jobs:
             apps/web/src/domains/creator/ai/studio-scenario-image-generation*.ts \
             apps/web/src/domains/creator/ai/StudioAiEpisodeProduction*.tsx \
             apps/web/src/domains/creator/ai/StudioAiToolPopoverBody*.tsx \
+            apps/web/src/domains/creator/ai/StudioAiSuperSuite*.tsx \
             apps/web/src/domains/creator/StudioScenarioCandidateDesk*.tsx \
+            apps/web/src/domains/creator/studio-cuttoon-editor/StudioScenarioCandidateDesk.test.tsx \
             apps/web/src/domains/creator/StudioScenarioAutoLayoutPanel*.tsx \
             apps/web/src/domains/creator/studio-router/routes/StudioAiComicDirectorRoute*.tsx \
             apps/web/src/domains/creator/studio-router/studio-ai-comic-director-route*.ts \
