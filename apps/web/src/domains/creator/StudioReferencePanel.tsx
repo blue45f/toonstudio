@@ -1639,7 +1639,7 @@ export function StudioReferencePanel({
                   width: `${framePercent.width * view.zoom}%`,
                   height: `${framePercent.height * view.zoom}%`,
                   transform: `translate(-50%, -50%) rotate(${view.rotationDeg}deg)`,
-                  transformOrigin: "center",
+                  transformOrigin: "center", touchAction: "none",
                 }}
                 onPointerDown={(event) => beginItemDrag(item, view, event)}
                 onPointerMove={(event) => eyedropperActive && isSelected ? referenceLoupe.preview(item, view, event) : previewItemDrag(event)}
