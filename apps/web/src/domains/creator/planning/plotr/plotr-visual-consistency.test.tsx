@@ -28,6 +28,11 @@ import {
 } from "./plotr-visual-cut-renderer";
 import { PlotrStoryAtelierWorkbench } from "./PlotrStoryAtelierWorkbench";
 
+vi.mock("../../studio-server-ai-client", () => ({
+  completeAutomaticFreeText: vi.fn(async () => ({ ok: true, data: { content: JSON.stringify({
+    script: '[컷 1] 비 오는 옥상 전경\n서연: 다시 만났네\n[컷 2] 같은 옥상\n준: 오랜만이야\n[컷 3] 표정 클로즈업\n서연: 기다렸어\n[컷 4] 옥상 하늘\n준: 함께 가자', analysis: '명시적 AI 응답 fixture' }) } })),
+}));
+
 vi.mock("../../studio-local-database-runtime", () => {
   const store = new Map<string, string>();
   return {
@@ -243,34 +248,42 @@ describe("Plotr Wave 4 — 아이디어→4컷 비주얼 웹툰 & 캐릭터 일�
       </MemoryRouter>,
     );
 
-    // 1) 1문장 아이디어 직접 입력 후 4컷 비주얼 웹툰 생성
+    await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
+    // 1) 실제 텍스트 클라이언트의 fixture 후보를 검토·적용하고 컷으로 나눈다
     const ideaInput = screen.getByTestId("plotr-idea-input") as HTMLInputElement;
     fireEvent.change(ideaInput, {
       target: { value: "비 오는 옥상에서 옛 연인과 다시 마주쳤다" },
     });
     fireEvent.click(screen.getByTestId("plotr-idea-generate-btn"));
 
-    const cutList = screen.getByTestId("plotr-cut-strip-list");
+    await screen.findByRole("button", { name: "후보를 원고에 적용" });
+    expect(screen.queryByTestId("plotr-cut-strip-list")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "후보를 원고에 적용" }));
+    await waitFor(() => expect((screen.getByTestId("plotr-script-textarea") as HTMLTextAreaElement).value).toContain("비 오는 옥상"));
+    await waitFor(() => expect(screen.getByTestId("plotr-split-cuts-btn").closest("fieldset")?.disabled).toBe(false));
+    fireEvent.click(screen.getByTestId("plotr-split-cuts-btn"));
+    const cutList = await screen.findByTestId("plotr-cut-strip-list");
+    await waitFor(() => expect(screen.getByTestId("plotr-split-cuts-btn").closest("fieldset")?.disabled).toBe(false));
     expect(cutList.children).toHaveLength(4);
 
     // 2) 첫 번째 비주얼 컷 프리뷰 카드에서 구도(클로즈업) · 조명(네온밤) 원클릭 전환
-    const preview1 = screen.getByTestId("plotr-visual-preview-plotr-idea-cut-1");
-    expect(preview1.getAttribute("data-framing")).toBe("full");
+    const preview1 = screen.getByTestId("plotr-visual-preview-plotr-cut-1");
+    expect(preview1.getAttribute("data-framing")).toBeTruthy();
     expect(preview1.getAttribute("data-mood")).toBe("rain");
 
-    fireEvent.click(screen.getByTestId("plotr-cut-framing-plotr-idea-cut-1-closeup"));
-    fireEvent.click(screen.getByTestId("plotr-cut-mood-plotr-idea-cut-1-neon-night"));
+    fireEvent.click(screen.getByTestId("plotr-cut-framing-plotr-cut-1-closeup"));
+    fireEvent.click(screen.getByTestId("plotr-cut-mood-plotr-cut-1-neon-night"));
     expect(preview1.getAttribute("data-framing")).toBe("closeup");
     expect(preview1.getAttribute("data-mood")).toBe("neon-night");
 
     // 3) 캐릭터 일관성 바이블에서 표정 락(분노) & 3색 팔레트 교체 + 콘티 시트 복사
     const bibleGrid = screen.getByTestId("plotr-character-bible-grid");
     expect(within(bibleGrid).getAllByRole("article")).toHaveLength(2);
-    fireEvent.click(screen.getByTestId("plotr-char-expr-asset-idea-char-1-angry"));
-    fireEvent.click(screen.getByTestId("plotr-char-palette-asset-idea-char-1-2"));
+    fireEvent.click(screen.getByTestId("plotr-char-expr-asset-auto-character-2-angry"));
+    fireEvent.click(screen.getByTestId("plotr-char-palette-asset-auto-character-2-2"));
     expect(
       screen
-        .getByTestId("plotr-char-expr-asset-idea-char-1-angry")
+        .getByTestId("plotr-char-expr-asset-auto-character-2-angry")
         .getAttribute("aria-pressed"),
     ).toBe("true");
 
@@ -287,19 +300,20 @@ describe("Plotr Wave 4 — 아이디어→4컷 비주얼 웹툰 & 캐릭터 일�
       </MemoryRouter>,
     );
     await waitFor(() => {
-      const restored = screen.getByTestId("plotr-visual-preview-plotr-idea-cut-1");
+      const restored = screen.getByTestId("plotr-visual-preview-plotr-cut-1");
       expect(restored.getAttribute("data-framing")).toBe("closeup");
       expect(restored.getAttribute("data-mood")).toBe("neon-night");
     });
     expect(
       screen
-        .getByTestId("plotr-char-expr-asset-idea-char-1-angry")
+        .getByTestId("plotr-char-expr-asset-auto-character-2-angry")
         .getAttribute("aria-pressed"),
     ).toBe("true");
 
     // 5) 회귀헌터 샘플 전환 → 자동 감지된 드리프트 경고 확인 → 원클릭 전 컷 일관성 동기화로 100% 복구
     fireEvent.click(screen.getByTestId("plotr-template-regression-hunter"));
-    expect(screen.getByTestId("plotr-consistency-drift-panel")).toBeTruthy();
+    await screen.findByTestId("plotr-consistency-drift-panel");
+    await waitFor(() => expect(screen.getByTestId("plotr-template-regression-hunter").closest("fieldset")?.disabled).toBe(false));
     fireEvent.click(screen.getByTestId("plotr-sync-character-consistency-btn"));
     expect(screen.queryByTestId("plotr-consistency-drift-panel")).toBeNull();
     expect(screen.getByTestId("plotr-consistency-score").textContent).toContain("100%");

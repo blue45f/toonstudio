@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AudioWaveform, Mic, Play, Sliders } from "lucide-react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { PromoVoiceCadenceVisualizer } from "./PromoVisualDiagrams";
 
 import {
   isNaturalBrowserSpeechSupported,
   isNaturalSpeechRecordingSupported,
   naturalSpeechVoiceKey,
-  normalizeNaturalSpeechText,
   rankNaturalKoreanVoices,
   speakNaturalBrowserSpeech,
   speakNaturalBrowserSpeechSequence,
@@ -19,7 +19,8 @@ import {
   type CreatorIntelligenceStatus,
   type CreatorIntelligenceVoiceProvider,
 } from "../creator-intelligence/studio-creator-intelligence-client";
-import type { PromoCloudVoiceClipInput } from "./promo-cloud-voice";
+import { buildPromoCloudVoiceRequest, promoCloudVoiceLanguage, type PromoCloudVoiceGenerationRequest } from "./promo-cloud-voice-request";
+import { PromoCloudVoiceRecovery, type PromoCloudVoiceRecoveryControls } from "./PromoCloudVoiceRecovery";
 import { getPromoCloudVoiceAvailability } from "./promo-cloud-voice-availability";
 import { scopedPromoCoalesceKey } from "./promo-history";
 import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
@@ -48,11 +49,7 @@ export type PromoVoiceGenerationRequest = {
   durationMs: number;
 };
 
-export type PromoCloudVoiceGenerationRequest = {
-  provider: CreatorIntelligenceVoiceProvider;
-  clips: readonly PromoCloudVoiceClipInput[];
-  durationSec: number;
-};
+export type { PromoCloudVoiceGenerationRequest } from "./promo-cloud-voice-request";
 
 type PreviewSession = NaturalBrowserSpeechSession | NaturalBrowserSpeechSequenceSession;
 
@@ -80,23 +77,6 @@ const GEMINI_VOICE_OPTIONS = [
   { id: "Sulafat", label: "Sulafat · 따뜻함" },
 ] as const;
 
-function cloudLanguage(text: string): "ko" | "ja" | "en" {
-  if (/[가-힣ㄱ-ㅎㅏ-ㅣ]/u.test(text)) return "ko";
-  if (/[ぁ-んァ-ヶ一-龯]/u.test(text)) return "ja";
-  return "en";
-}
-
-function cloudStyle(speaker: PromoVoiceSpeaker): string {
-  const preset = PROMO_VOICE_PRESETS.find((candidate) => candidate.id === speaker.presetId)
-    ?? PROMO_VOICE_PRESETS[0];
-  const gender = speaker.gender === "female"
-    ? "여성적인 음색"
-    : speaker.gender === "male"
-      ? "남성적인 음색"
-      : "중성적인 음색";
-  return `${preset.description}. ${gender}. 자연스럽고 명확하게 말하며 대본에 없는 내용은 읽지 않는다.`;
-}
-
 function createId(prefix: string): string {
   const random = globalThis.crypto?.randomUUID?.()
     ?? Math.random().toString(36).slice(2);
@@ -113,6 +93,7 @@ export function PromoVoiceDirector({
   onChange,
   onGenerate,
   onGenerateCloud,
+  cloudRecovery,
 }: {
   project: PromoProject;
   disabled: boolean;
@@ -120,7 +101,9 @@ export function PromoVoiceDirector({
   onChange: (studio: PromoVoiceStudio, field?: string) => void;
   onGenerate: (request: PromoVoiceGenerationRequest) => void;
   onGenerateCloud: (request: PromoCloudVoiceGenerationRequest) => void;
+  cloudRecovery?: PromoCloudVoiceRecoveryControls;
 }) {
+  const bt = useBilingual("PromoVoiceDirector");
   const generatedStudio = useMemo(
     () => createPromoVoiceStudio({ ...project, voiceStudio: undefined }),
     [project],
@@ -416,7 +399,7 @@ export function PromoVoiceDirector({
   };
 
   const timelineSeconds = sequence.durationMs / 1_000;
-  const hasDeepgramUnsupportedClip = sequence.clips.some(({ clip }) => cloudLanguage(clip.text) !== "en");
+  const hasDeepgramUnsupportedClip = sequence.clips.some(({ clip }) => promoCloudVoiceLanguage(clip.text) !== "en");
   const cloudAvailability = getPromoCloudVoiceAvailability(cloudStatus, Boolean(cloudStatusError));
   const cloudTimelineReady = !disabled && sequence.clips.length > 0 && sequence.overrunCount === 0 && sequence.overlapCount === 0;
   const canGenerateCloud = {
@@ -438,18 +421,8 @@ export function PromoVoiceDirector({
     if (!canGenerateCloud[provider]) return;
     stopPreview();
     setNotice("");
-    const pronunciations = studio.pronunciations.map(({ source, spoken }) => ({ source, spoken }));
-    const clips = sequence.clips.map(({ clip, speaker }): PromoCloudVoiceClipInput => ({
-      id: clip.id,
-      text: normalizeNaturalSpeechText(clip.text, pronunciations),
-      startSec: clip.startSec,
-      durationSec: clip.durationSec,
-      style: cloudStyle(speaker),
-      language: cloudLanguage(clip.text),
-      ...(provider === "gemini" ? { voice: geminiVoice } : {}),
-    }));
     onChange(studio);
-    onGenerateCloud({ provider, clips, durationSec: project.seconds });
+    onGenerateCloud(buildPromoCloudVoiceRequest(voiceProject, provider, geminiVoice));
   };
 
   return (
@@ -757,9 +730,7 @@ export function PromoVoiceDirector({
           <span>가입 무료 할당량·크레딧 활용</span>
         </div>
         <p className="promo-muted">
-          Gemini는 한국어 자막·대사에 감정과 톤을 적용하고, Deepgram은 영문 홍보물에
-          빠른 Aura 음성을 사용해요. 각 대사는 순서대로 한 번만 생성하며 실패해도
-          다른 제공처로 자동 재호출하지 않아요.
+          {bt("Gemini는 한국어 대사에 감정과 톤을 적용하고 Deepgram은 영문 Aura 음성을 사용해요. 일치하는 보관 원본은 재사용하고 없는 대사만 새로 생성해요. 실패해도 다른 제공처로 자동 재호출하지 않아요.", "Gemini supports expressive Korean dialogue, and Deepgram provides English Aura voices. Matching retained originals are reused; only missing lines are generated. A failure never triggers an automatic request to another provider.")}
         </p>
         <div className="promo-inline-grid promo-cloud-voice-grid">
           <label htmlFor="promo-gemini-voice">
@@ -804,6 +775,10 @@ export function PromoVoiceDirector({
         <button type="button" className="min-h-11" disabled={disabled || cloudAvailability.state === "loading"} onClick={() => { setCloudStatus(null); setCloudStatusError(""); setCloudStatusCheck((value) => value + 1); }}>
           {frozenStatus4Text("studio.frozenStatus4.promo.cloudRetry", "상태 다시 확인")}
         </button>
+        {cloudRecovery ? <PromoCloudVoiceRecovery project={voiceProject} geminiVoice={geminiVoice} disabled={disabled} originals={cloudRecovery.originals} onClear={cloudRecovery.onClear} onApply={(request) => {
+          if (disabled) return;
+          stopPreview(); onChange(studio); cloudRecovery.onApply(request);
+        }} /> : null}
       </div>
 
       <div className="promo-button-row promo-voice-actions">

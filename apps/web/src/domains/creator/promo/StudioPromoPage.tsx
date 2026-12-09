@@ -7,7 +7,7 @@ import { Clapperboard, Download, Link2 } from "lucide-react";
 
 import { recordNaturalBrowserSpeechSequence } from "../../../shared/lib/natural-browser-speech";
 import { completeAutomaticFreeText } from "../studio-server-ai-client";
-import { renderPromoCloudVoiceTimeline } from "./promo-cloud-voice";
+import { usePromoCloudVoiceRecovery } from "./usePromoCloudVoiceRecovery";
 import { usePromoDraft } from "./promo-draft";
 import { importPromoAudio, importPromoPanels } from "./promo-import";
 import { createPromoPoster } from "./promo-poster";
@@ -35,7 +35,6 @@ import { PROMO_STEP_ANCHOR, promoStepStatuses } from "./promo-steps";
 import { PromoStepNav } from "./PromoStepNav";
 import {
   PromoVoiceDirector,
-  type PromoCloudVoiceGenerationRequest,
   type PromoVoiceGenerationRequest,
 } from "./PromoVoiceDirector";
 import {
@@ -53,7 +52,7 @@ import "./promo-studio.css";
 import { SHOWCASE_HOME_PATH } from "../publishing/showcase-links";
 
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 
@@ -70,12 +69,14 @@ export function StudioPromoPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const aiStatus = "자동 무료 AI 우선 · 한도·요청 제한 시 개인 무료 연결";
   const [project, setProject] = useState<PromoProject>(emptyPromoProject);
+  const projectRef = useRef(project);
+  projectRef.current = project;
   const [undo, setUndo] = useState<PromoProject[]>([]);
   const [redo, setRedo] = useState<PromoProject[]>([]);
   const [splitParts, setSplitParts] = useState<number | "auto">(1);
   const [seekRequest, setSeekRequest] = useState<{ frame: number; token: number }>();
   const draft = usePromoDraft(project, setProject);
-  const [phase, setPhase] = useState<"idle" | "import" | "ai" | "record" | "poster" | "voice">("idle");
+  const [phase, setPhase] = useState<"idle" | "import" | "ai" | "record" | "poster" | "voice" | "voice-cloud" | "voice-apply">("idle");
   const [message, setMessage] = useState("컷을 추가하고 원하는 분위기를 골라보세요.");
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(0);
@@ -85,7 +86,6 @@ export function StudioPromoPage() {
   const [hookArchetype, setHookArchetype] = useState<PromoHookArchetypeId>(() => parsePromoHookParam(searchParams.get("hook")));
   const operation = useRef<AbortController | null>(null);
   const mounted = useRef(true);
-  const busy = phase !== "idle" || !draft.ready;
   const maxPanels = promoMaxPanels(project.seconds);
   const mime = promoRecorderMime();
   useEffect(() => {
@@ -112,10 +112,12 @@ export function StudioPromoPage() {
   const historyTrackerRef = useRef<PromoHistoryTracker | null>(null);
   historyTrackerRef.current ??= createPromoHistoryTracker();
   const apply = (next: PromoProject, coalesceKey?: string) => {
+    const previous = projectRef.current;
     if (historyTrackerRef.current?.shouldPush(coalesceKey)) {
-      setUndo((history) => pushPromoSnapshot(history, project));
+      setUndo((history) => pushPromoSnapshot(history, previous));
       setRedo([]);
     }
+    projectRef.current = next;
     setProject(next);
   };
   const stepHistory = (direction: "undo" | "redo") => {
@@ -125,9 +127,10 @@ export function StudioPromoPage() {
     if (direction === "undo") { setUndo(history.slice(0, -1)); setRedo((items) => [...items.slice(-29), project]); }
     else { setRedo(history.slice(0, -1)); setUndo((items) => [...items.slice(-29), project]); }
     historyTrackerRef.current?.reset();
+    projectRef.current = previous;
     setProject(previous); setMessage(direction === "undo" ? "이전 구성을 복원했어요." : "편집을 다시 적용했어요.");
   };
-  const patch = (value: Partial<PromoProject>, coalesceKey?: string) => apply({ ...project, ...value }, coalesceKey);
+  const patch = (value: Partial<PromoProject>, coalesceKey?: string) => apply({ ...projectRef.current, ...value }, coalesceKey);
   const start = (next: typeof phase): AbortController | null => {
     if (operation.current) return null;
     const controller = new AbortController();
@@ -141,9 +144,20 @@ export function StudioPromoPage() {
     else setError(reason instanceof Error ? reason.message : subStatusText("studio.subStatus.promoPage.workFailed", "작업을 완료하지 못했어요."));
   };
   const finish = (controller: AbortController) => {
-    if (operation.current === controller) operation.current = null;
+    if (operation.current !== controller) return;
+    operation.current = null;
     if (mounted.current) setPhase("idle");
   };
+  const cloudVoice = usePromoCloudVoiceRecovery({
+    getProject: () => projectRef.current,
+    onApply: (voiceover) => patch({ voiceover }),
+    start: (cacheOnly) => start(cacheOnly ? "voice-apply" : "voice-cloud"),
+    finish,
+    onError: failed,
+    onMessage: setMessage,
+    onProgress: setProgress,
+  });
+  const busy = phase !== "idle" || !draft.ready || cloudVoice.running;
   const uploadPanels = async (files: FileList | null) => {
     if (!files?.length) return;
     const controller = start("import");
@@ -206,27 +220,6 @@ export function StudioPromoPage() {
       if (!controller.signal.aborted) {
         patch({ voiceover: { ...voice, volume: 0.9, startSec: 0 } });
         setMessage("무료 시스템 음성을 내레이션 트랙에 연결했어요. 영상 저장 전에 미리보기로 발음과 음량을 확인해 주세요.");
-      }
-    } catch (reason) { failed(reason, controller.signal); } finally { finish(controller); }
-  };
-  const generateCloudVoice = async (request: PromoCloudVoiceGenerationRequest) => {
-    const controller = start("voice");
-    if (!controller) return;
-    try {
-      const result = await renderPromoCloudVoiceTimeline(request, {
-        signal: controller.signal,
-        onProgress: (completed, total) => { if (mounted.current) setProgress(total > 0 ? completed / total : 0); },
-      });
-      if (controller.signal.aborted) throw new DOMException("취소했어요.", "AbortError");
-      const file = new File([result.blob], `toonstudio-${result.provider}-voice.wav`, { type: "audio/wav" });
-      const voice = await importPromoAudio(file, controller.signal);
-      if (!controller.signal.aborted) {
-        patch({ voiceover: { ...voice, volume: 0.9, startSec: 0 } });
-        const providerLabel = result.provider === "gemini" ? "Gemini" : "Deepgram";
-        const overrun = result.overrunClipIds.length > 0
-          ? ` 배정 구간을 넘은 대사 ${result.overrunClipIds.length}개는 자동으로 잘랐으니 문장을 줄여 다시 생성하는 편이 좋아요.`
-          : "";
-        setMessage(`${providerLabel} AI 음성 ${result.generatedClipCount}개를 자막 타임라인에 맞춰 내레이션 트랙으로 연결했어요.${overrun}`);
       }
     } catch (reason) { failed(reason, controller.signal); } finally { finish(controller); }
   };
@@ -452,7 +445,7 @@ export function StudioPromoPage() {
             <label htmlFor="promo-audio">BGM 파일 · 20MB / 3분 이하 · 사용 권한을 확보한 음원</label><input id="promo-audio" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/webm" onChange={(event) => { void uploadAudio(event.target.files?.[0]); event.target.value = ""; }} />
             {project.audio ? <div className="promo-button-row" role="group" aria-label={bt("BGM 음량 및 제거", "BGM volume and removal")}><label htmlFor="promo-volume">BGM 음량 {Math.round(project.audio.volume * 100)}%<input id="promo-volume" type="range" min={0} max={1} step={0.05} value={project.audio.volume} onChange={(event) => { if (project.audio) patch({ audio: { ...project.audio, volume: Number(event.target.value) } }, "audio:volume"); }} /></label><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => patch({ audio: null })}>BGM 제거</button></div> : <p className="promo-muted">무음 저장도 가능해요. 위의 합성 BGM은 브라우저에서 생성하며, 사람 목소리를 합성하거나 복제하지 않아요.</p>}
             <PromoAudioMixer project={project} disabled={busy} onChange={(mixer, field) => patch({ mixer }, scopedPromoCoalesceKey("mixer", field))} />
-            <PromoVoiceDirector project={project} disabled={busy} onChange={(voiceStudio, field) => patch({ voiceStudio }, scopedPromoCoalesceKey("voice-studio", field))} onGenerate={(request) => { void generateFreeVoice(request); }} onGenerateCloud={(request) => { void generateCloudVoice(request); }} />
+            <PromoVoiceDirector project={project} disabled={busy} onChange={(voiceStudio, field) => patch({ voiceStudio }, scopedPromoCoalesceKey("voice-studio", field))} onGenerate={(request) => { void generateFreeVoice(request); }} onGenerateCloud={(request) => { void cloudVoice.run(request); }} cloudRecovery={{ originals: cloudVoice.originals, onApply: (request) => { void cloudVoice.run(request, true); }, onClear: cloudVoice.clear }} />
             <PromoMicrophoneRecorder disabled={busy} onRecorded={importRecordedVoice} />
             <label htmlFor="promo-voice">직접 만든 내레이션 파일 · 20MB / 3분 이하<input id="promo-voice" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/webm" onChange={(event) => { void uploadVoice(event.target.files?.[0]); event.target.value = ""; }} /></label>
             {project.voiceover ? <>
@@ -519,12 +512,14 @@ export function StudioPromoPage() {
             {phase === "poster" ? <p>{subStatusText("studio.subStatus.promoPage.phasePoster", "썸네일과 콘티를 렌더링하고 있어요.")}</p> : null}
             {phase === "import" ? <p>{subStatusText("studio.subStatus.promoPage.phaseImport", "파일을 검사하고 불러오는 중이에요.")}</p> : null}
             {phase === "record" ? <><p>{subStatusText("studio.subStatus.promoPage.phaseRecord", { percent: Math.round(progress * 100) }, "영상 저장 중 · {percent}%")}</p><progress value={progress} max={1} aria-label="영상 저장 진행률" /></> : null}
-            {phase === "voice" ? (
-              progress > 0
-                ? <><p>{subStatusText("studio.subStatus.promoPage.phaseVoiceProgress", { percent: Math.round(progress * 100) }, "클라우드 AI 음성을 자막 타임라인에 맞춰 만드는 중 · {percent}%")}</p><progress value={progress} max={1} aria-label="AI 음성 생성 진행률" /></>
-                : <p>{subStatusText("studio.subStatus.promoPage.phaseVoiceLocal", "무료 시스템 음성을 로컬 오디오 파일로 만들고 있어요. 공유창에서는 현재 탭과 탭 오디오를 선택해 주세요.")}</p>
-            ) : null}
-            {!busy ? <p>{message}</p> : phase !== "idle" ? <button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => operation.current?.abort()}>작업 취소</button> : <p role="status">{subStatusText("studio.subStatus.promoPage.draftLoading", "초안을 불러오는 중이에요…")}</p>}
+            {phase === "voice" ? <p>{subStatusText("studio.subStatus.promoPage.phaseVoiceLocal", "무료 시스템 음성을 로컬 오디오 파일로 만들고 있어요. 공유창에서는 현재 탭과 탭 오디오를 선택해 주세요.")}</p> : null}
+            {phase === "voice-cloud" || phase === "voice-apply" ? <>
+              <p>{phase === "voice-cloud"
+                ? subStatusText("studio.subStatus.promoPage.phaseVoiceProgress", { percent: Math.round(progress * 100) }, "클라우드 AI 음성을 자막 타임라인에 맞춰 만드는 중 · {percent}%")
+                : formatI18nTemplate(bt("보관한 음성 적용 중 · 추가 생성 없음 · {percent}%", "Applying retained audio · no new generation · {percent}%"), { percent: Math.round(progress * 100) })}</p>
+              <progress value={progress} max={1} aria-label={bt("클라우드 음성 작업 진행률", "Cloud audio task progress")} />
+            </> : null}
+            {!busy ? <p>{message}</p> : phase !== "idle" ? <button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => operation.current?.abort()}>작업 취소</button> : <p role="status">{cloudVoice.running ? bt("이전 음성 작업을 마무리하는 중이에요…", "Finishing the previous audio task…") : subStatusText("studio.subStatus.promoPage.draftLoading", "초안을 불러오는 중이에요…")}</p>}
           </div>
           {error ? <p className="promo-error" role="alert">{error}</p> : null}
         </aside>

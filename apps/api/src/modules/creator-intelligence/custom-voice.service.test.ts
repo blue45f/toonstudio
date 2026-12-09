@@ -1,0 +1,140 @@
+import { CUSTOM_VOICE_CONSENT_POLICY } from "@toonstudio/contracts/custom-voice";
+import { describe, expect, it, vi } from "vitest";
+import { CustomVoiceController } from "./custom-voice.controller";
+import { CustomVoiceError, type CustomVoiceRecord, type CustomVoiceRepository } from "./custom-voice.repository";
+import { CustomVoiceService } from "./custom-voice.service";
+import type { CustomVoiceProvider } from "./custom-voice-provider";
+import type { CreatorIntelligencePaidAdmission } from "./creator-intelligence-paid-admission";
+
+function sample(): Buffer {
+  const bytes = Buffer.alloc(44 + 8000 * 5 * 2); bytes.write("RIFF", 0); bytes.writeUInt32LE(bytes.length - 8, 4); bytes.write("WAVEfmt ", 8);
+  bytes.writeUInt32LE(16, 16); bytes.writeUInt16LE(1, 20); bytes.writeUInt16LE(1, 22); bytes.writeUInt32LE(8000, 24); bytes.writeUInt32LE(16000, 28);
+  bytes.writeUInt16LE(2, 32); bytes.writeUInt16LE(16, 34); bytes.write("data", 36); bytes.writeUInt32LE(bytes.length - 44, 40); return bytes;
+}
+function input() { return { expectedOwnerId: "owner", requestId: crypto.randomUUID(), name: "내 목소리", sampleBase64: sample().toString("base64"), consent: { policy: CUSTOM_VOICE_CONSENT_POLICY, ownVoice: true, allowSynthesis: true, allowProviderProcessing: true } }; }
+function memoryRepository() {
+  const records = new Map<string, CustomVoiceRecord>(); const keys = new Map<string, string>();
+  const owned = (owner: string, id: string) => { const row = records.get(id); return row?.ownerId === owner ? row : null; };
+  const repository: CustomVoiceRepository = {
+    list: async (owner) => [...records.values()].filter((row) => row.ownerId === owner),
+    get: async (owner, id) => owned(owner, id),
+    byKey: async (owner, key) => owned(owner, keys.get(`${owner}:${key}`) ?? ""),
+    claim: async (data) => {
+      const existing = [...records.values()].find((row) => row.ownerId === data.ownerId && row.sampleHash === data.sampleHash && row.state !== "deleted");
+      if (existing) return { created: false, record: existing };
+      const now = new Date().toISOString();
+      const record: CustomVoiceRecord = { ...data, id: crypto.randomUUID(), provider: "elevenlabs", providerVoiceId: null, state: "creating", consentPolicy: CUSTOM_VOICE_CONSENT_POLICY, consentAtIso: now, revokedAtIso: null, createdAtIso: now, updatedAtIso: now };
+      records.set(record.id, record); keys.set(`${data.ownerId}:${data.keyHash}`, record.id); return { created: true, record };
+    },
+    attach: async (owner, id, providerVoiceId, verification) => {
+      const record = owned(owner, id); if (!record) throw new Error("missing");
+      const next = { ...record, providerVoiceId, state: record.revokedAtIso ? "delete-pending" : verification ? "verification-required" : "ready" } as const;
+      records.set(id, next); return next;
+    },
+    ambiguous: async (owner, id) => { const record = owned(owner, id); if (record?.state === "creating") records.set(id, { ...record, state: "ambiguous" }); },
+    revoke: async (owner, id) => {
+      const record = owned(owner, id); if (!record) return null;
+      const next = { ...record, revokedAtIso: record.revokedAtIso ?? new Date().toISOString(), state: record.state === "deleted" ? "deleted" : "delete-pending" } as const;
+      records.set(id, next); return next;
+    },
+    deleted: async (owner, id) => {
+      const record = owned(owner, id); if (!record) throw new Error("missing");
+      const next = { ...record, state: "deleted", revokedAtIso: record.revokedAtIso ?? new Date().toISOString() } as const;
+      records.set(id, next); return next;
+    },
+  };
+  return { records, repository };
+}
+function harness() {
+  const memory = memoryRepository();
+  const provider = { configured: vi.fn(() => true), create: vi.fn<CustomVoiceProvider["create"]>(async () => ({ id: "provider-owned-voice", requiresVerification: false })),
+    find: vi.fn<CustomVoiceProvider["find"]>(async () => null), remove: vi.fn<CustomVoiceProvider["remove"]>(async () => undefined), synthesize: vi.fn<CustomVoiceProvider["synthesize"]>(async () => sample()) };
+  const admission: Pick<CreatorIntelligencePaidAdmission, "execute"> = { execute: async (request) => request.run() };
+  const service = new CustomVoiceService(memory.repository, provider, admission);
+  return { ...memory, provider, service, admission };
+}
+function deferred<T>() { let resolve: (value: T) => void = () => undefined; const promise = new Promise<T>((done) => { resolve = done; }); return { promise, resolve }; }
+
+describe("복제 음성의 동의·계정·등록 결과 보존", () => {
+  it("동의 누락·손상 녹음·인증 누락은 공급자 호출 전에 거절한다", async () => {
+    const h = harness(); const value = input();
+    await expect(h.service.create("owner", "request-key", { ...value, consent: { ...value.consent, ownVoice: false } })).rejects.toThrow();
+    await expect(h.service.create("changed-account", "request-key", value)).rejects.toMatchObject({ status: 403 });
+    await expect(h.service.create("owner", "request-key", { ...value, sampleBase64: Buffer.alloc(60).toString("base64") })).rejects.toMatchObject({ status: 400 });
+    await expect(new CustomVoiceController(h.service).list(undefined)).rejects.toMatchObject({ status: 401 });
+    expect(h.provider.create).not.toHaveBeenCalled();
+  });
+  it("서버를 다시 열어도 같은 등록을 다시 과금하지 않고 내부 공급자 ID를 노출하지 않는다", async () => {
+    const h = harness(); const value = input();
+    const first = await h.service.create("owner", "request-key", value);
+    expect(first.state).toBe("ready"); expect(first).not.toHaveProperty("providerVoiceId"); expect(first).not.toHaveProperty("ownerId");
+    const restarted = new CustomVoiceService(h.repository, h.provider, h.admission);
+    expect(await restarted.create("owner", "request-key", value)).toEqual(first);
+    expect((await restarted.create("owner", "another-request-key", { ...value, requestId: crypto.randomUUID() })).id).toBe(first.id);
+    expect(h.provider.create).toHaveBeenCalledTimes(1);
+    await expect(restarted.create("owner", "request-key", { ...value, name: "다른 요청" })).rejects.toMatchObject({ status: 409 });
+  });
+  it("다른 계정은 조회·삭제·합성을 할 수 없고 공급자 검증을 건너뛰지 못한다", async () => {
+    const h = harness(); h.provider.create.mockResolvedValue({ id: "provider-owned-voice", requiresVerification: true });
+    const voice = await h.service.create("owner", "request-key", input());
+    expect((await h.service.list("other")).voices).toEqual([]);
+    await expect(h.service.remove("other", voice.id)).rejects.toMatchObject({ status: 404 });
+    await expect(h.service.synthesize("other", voice.id, "speech-key", { text: "대사" })).rejects.toMatchObject({ status: 404 });
+    await expect(h.service.synthesize("owner", voice.id, "speech-key", { text: "대사" })).rejects.toMatchObject({ status: 403 });
+    expect(h.provider.synthesize).not.toHaveBeenCalled(); expect(h.provider.remove).not.toHaveBeenCalled();
+  });
+  it("응답이 모호한 등록은 재전송하지 않고 서명된 공급자 조회 결과로 복구한다", async () => {
+    const h = harness(); h.provider.create.mockRejectedValue(new Error("response lost")); const value = input();
+    const voice = await h.service.create("owner", "request-key", value); expect(voice.state).toBe("ambiguous");
+    await h.service.create("owner", "retry-key", { ...value, requestId: crypto.randomUUID() }); expect(h.provider.create).toHaveBeenCalledTimes(1);
+    h.provider.find.mockResolvedValue({ id: "provider-owned-voice", requiresVerification: false });
+    expect((await h.service.refresh("owner", voice.id)).state).toBe("ready"); expect(h.provider.create).toHaveBeenCalledTimes(1);
+  });
+  it("공급자 삭제 실패는 철회 상태로 유지하고 명시적 재시도에서만 삭제 완료가 된다", async () => {
+    const h = harness(); const voice = await h.service.create("owner", "request-key", input());
+    h.provider.remove.mockRejectedValueOnce(new Error("unavailable"));
+    const pending = await h.service.remove("owner", voice.id); expect(pending.state).toBe("delete-pending"); expect(pending.revokedAtIso).toBeTruthy();
+    await expect(h.service.synthesize("owner", voice.id, "speech-key", { text: "대사" })).rejects.toBeInstanceOf(CustomVoiceError);
+    expect((await h.service.remove("owner", voice.id)).state).toBe("deleted"); expect(h.provider.remove).toHaveBeenCalledTimes(2);
+  });
+  it("공급자 설정을 꺼도 기존 목록과 동의 철회를 유지하고 삭제 완료를 꾸미지 않는다", async () => {
+    const h = harness(); const voice = await h.service.create("owner", "request-key", input());
+    h.provider.configured.mockReturnValue(false);
+    h.provider.remove.mockRejectedValue(new Error("provider disabled"));
+    expect(await h.service.list("owner")).toMatchObject({ configured: false, voices: [{ id: voice.id }] });
+    await expect(h.service.synthesize("owner", voice.id, "speech-key", { text: "대사" })).rejects.toMatchObject({ status: 503 });
+    expect((await h.service.remove("owner", voice.id)).state).toBe("delete-pending");
+    expect((await h.service.list("owner")).voices[0]?.revokedAtIso).toBeTruthy();
+    await expect(h.service.synthesize("owner", voice.id, "speech-key", { text: "대사" })).rejects.toMatchObject({ status: 403 });
+    expect(h.provider.synthesize).not.toHaveBeenCalled();
+  });
+  it("합성 도중 철회되면 늦게 도착한 결과를 반환하지 않는다", async () => {
+    const h = harness(); const voice = await h.service.create("owner", "request-key", input()); const gate = deferred<Uint8Array>();
+    h.provider.synthesize.mockReturnValue(gate.promise);
+    const generating = h.service.synthesize("owner", voice.id, "speech-key", { text: "대사" });
+    await vi.waitFor(() => expect(h.provider.synthesize).toHaveBeenCalledTimes(1));
+    await h.service.remove("owner", voice.id); gate.resolve(sample());
+    await expect(generating).rejects.toMatchObject({ status: 403 });
+  });
+  it("합성이 끝났어도 분산 영수증 완료 대기 중 철회되면 응답을 반환하지 않는다", async () => {
+    const h = harness(); const voice = await h.service.create("owner", "request-key", input());
+    const completed = deferred<void>(); const receipt = deferred<void>();
+    const admission: Pick<CreatorIntelligencePaidAdmission, "execute"> = { execute: async (request) => {
+      const result = await request.run(); completed.resolve(undefined); await receipt.promise; return result;
+    } };
+    const service = new CustomVoiceService(h.repository, h.provider, admission);
+    const response = service.synthesize("owner", voice.id, "speech-key", { text: "대사" });
+    await completed.promise; await h.service.remove("owner", voice.id); receipt.resolve(undefined);
+    await expect(response).rejects.toMatchObject({ status: 403 });
+    expect(h.provider.synthesize).toHaveBeenCalledTimes(1);
+  });
+  it("등록 도중 삭제해도 완료 결과가 음성을 다시 활성화하지 않는다", async () => {
+    const h = harness(); const gate = deferred<{ id: string; requiresVerification: boolean }>(); h.provider.create.mockReturnValue(gate.promise);
+    const creating = h.service.create("owner", "request-key", input());
+    await vi.waitFor(() => expect(h.records.size).toBe(1));
+    const id = [...h.records.keys()][0]; if (!id) throw new Error("fixture 누락");
+    expect((await h.service.remove("owner", id)).state).toBe("delete-pending");
+    gate.resolve({ id: "provider-owned-voice", requiresVerification: false });
+    expect((await creating).state).toBe("deleted"); expect(h.provider.remove).toHaveBeenCalledWith("provider-owned-voice");
+  });
+});

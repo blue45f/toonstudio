@@ -1,6 +1,6 @@
 /**
  * 스토리 콘티 → 모션 웹툰(애니매틱 무비) 1클릭 변환 인계 및
- * 분리 레이어 컷 번들(선화 · 밑색 · 말풍선 · 대사 + 글콘티 + 1:1/9:16 메타데이터) 내보내기 엔진.
+ * 제작 지시서 JSON(카메라·색·대사 메타데이터) 내보내기 엔진.
  */
 import type { VoiceCharacterPresetId } from "@/shared/voice/voice-character-presets";
 import {
@@ -17,10 +17,9 @@ import {
   type MotionSfxCue,
 } from "../../motion-webtoon/motion-webtoon-model";
 import { buildCutSfxCues } from "../../motion-webtoon/motion-webtoon-sfx-auto";
-import {
-  buildShareHashId,
-  saveMotionEpisode,
-} from "../../motion-webtoon/motion-webtoon-storage";
+import { motionEpisodeDeviceRepository } from "../../motion-webtoon/motion-webtoon-device-storage";
+import { isStoryRasterDataUrl } from "./story-image-model";
+import { rasterizeStoryMotionPreviews } from "./story-motion-preview-raster";
 import { exportPlotrTextConti } from "./plotr-consistency-and-batch";
 import {
   PLOTR_EFFECT_LINE_LABELS,
@@ -97,7 +96,7 @@ function buildCutMotionPreviewDataUrl(
 ): string {
   const mood = PLOTR_LIGHTING_MOOD_PRESETS[moodId];
   const framing = PLOTR_CAMERA_FRAMING_PRESETS[inferCutCameraFraming(cut)];
-  const safeTitle = escapeXml(`${cut.sceneTitle} · ${framing.labelKo}`);
+  const safeTitle = escapeXml(`구도 미리보기 · ${cut.sceneTitle} · ${framing.labelKo}`);
   const safeSummary = escapeXml(cut.actionSummary.slice(0, 42));
   const svg = [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">',
@@ -204,7 +203,7 @@ export function convertStoryDocumentToMotionEpisode(
 
     return {
       id: `motion-${cut.id}`,
-      imageUrl: buildCutMotionPreviewDataUrl(cut, moodId),
+      imageUrl: cut.generatedImage ? validatedMotionSource(cut.generatedImage.dataUrl) : buildCutMotionPreviewDataUrl(cut, moodId),
       altKo: `${cut.sceneTitle}: ${cut.actionSummary}`,
       altEn: `Cut ${cut.orderIndex + 1}: ${cut.cameraShot}`,
       direction: {
@@ -228,14 +227,18 @@ export function convertStoryDocumentToMotionEpisode(
     };
   });
 
-  const safeProject = doc.projectId.replace(/[^A-Za-z0-9_-]+/gu, "-") || "story";
   return {
-    id: `story-animatic-${safeProject}`,
+    id: `story-animatic-${crypto.randomUUID()}`,
     titleKo: doc.title.trim() || "스토리 애니매틱 초안",
     titleEn: `${doc.title.trim() || "Story"} Animatic`,
     characters,
     cuts,
   };
+}
+
+function validatedMotionSource(dataUrl: string): string {
+  if (!isStoryRasterDataUrl(dataUrl)) throw new Error("원본 이미지 형식을 확인하지 못해 모션 인계를 중단했어요.");
+  return dataUrl;
 }
 
 export interface MotionWebtoonHandoffResult {
@@ -248,20 +251,19 @@ export interface MotionWebtoonHandoffResult {
 /**
  * 현재 콘티를 모션 웹툰 로컬 저장소에 기록하고 이동 경로를 돌려준다.
  */
-export function handoffStoryToMotionWebtoon(
+export async function handoffStoryToMotionWebtoon(
   doc: PlotrDocumentState,
-  storage?: Storage | null,
-): MotionWebtoonHandoffResult {
-  const episode = convertStoryDocumentToMotionEpisode(doc);
+  repository: Pick<typeof motionEpisodeDeviceRepository, "save"> = motionEpisodeDeviceRepository,
+): Promise<MotionWebtoonHandoffResult> {
+  const converted = convertStoryDocumentToMotionEpisode(doc);
+  const episode = await rasterizeStoryMotionPreviews(doc, converted);
   const issues = validateMotionEpisode(episode);
-  const saved =
-    storage !== undefined
-      ? saveMotionEpisode(episode, storage)
-      : saveMotionEpisode(episode);
+  if (issues.length) throw new Error("모션 인계의 컷 이미지와 대사를 확인해 주세요.");
+  await repository.save(episode);
   return {
     episode,
-    saved,
-    href: `/studio/motion-webtoon${buildShareHashId(episode.id)}`,
+    saved: true,
+    href: `/studio/motion-webtoon?deviceEpisode=${encodeURIComponent(episode.id)}`,
     validationIssueCount: issues.length,
   };
 }

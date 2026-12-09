@@ -59,6 +59,7 @@ export const REQUIRED_DATABASE_RELATIONS = [
   "creator_collab_report",
   "creator_collaboration_preference",
   "creator_collection_item",
+  "creator_custom_voice",
   "creator_draft_collaboration_room",
   "creator_external_publication",
   "creator_follow",

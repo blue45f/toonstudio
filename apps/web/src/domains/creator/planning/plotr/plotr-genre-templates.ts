@@ -13,6 +13,7 @@ import type {
   PlotrOutputFormat,
   PlotrScriptHelperConfig,
 } from "./plotr-types";
+import { readStorySpeaker } from "./story-script-parser";
 import { PLOTR_TEMPLATES_PRIMARY } from "./plotr-genre-template-presets";
 import { PLOTR_TEMPLATES_SECONDARY } from "./plotr-genre-template-presets-extra";
 
@@ -161,7 +162,7 @@ export function extractConsistencyAssetsFromScript(
     "oklch(0.68 0.16 155)",
     "oklch(0.72 0.15 75)",
   ];
-  const byName = new Map(existing.map((item) => [item.name.trim(), item]));
+  const byName = new Map(existing.map((item) => [`${item.category}:${item.name.trim()}`, item]));
   const result: PlotrConsistencyAsset[] = [...existing];
   let idx = existing.length;
 
@@ -171,7 +172,7 @@ export function extractConsistencyAssetsFromScript(
     material: string,
   ) => {
     const clean = name.trim();
-    if (!clean || clean.length > 18 || byName.has(clean)) return;
+    if (!clean || clean.length > 18 || byName.has(`${category}:${clean}`)) return;
     const created: PlotrConsistencyAsset = {
       id: `asset-auto-${category}-${idx + 1}`,
       category,
@@ -181,19 +182,14 @@ export function extractConsistencyAssetsFromScript(
       costumeOrMaterial: material,
     };
     idx += 1;
-    byName.set(clean, created);
+    byName.set(`${category}:${clean}`, created);
     result.push(created);
   };
 
   for (const rawLine of script.split("\n")) {
     const line = rawLine.trim();
-    const speakerMatch = /^([가-힣A-Za-z0-9\s]{1,12})\s*:/u.exec(line);
-    if (speakerMatch) {
-      const speaker = speakerMatch[1]!.trim();
-      if (!/^컷\s*\d+$/u.test(speaker) && speaker !== "장면") {
-        addIfMissing("character", speaker, "대본에서 추출한 주요 등장인물");
-      }
-    }
+    const dialogue = readStorySpeaker(line);
+    if (dialogue?.speaker) addIfMissing("character", dialogue.speaker, "대본에서 추출한 주요 등장인물");
     const locMatch = /((?:[가-힣0-9]{1,8}\s+)?[가-힣0-9]{0,6}(?:연회장|교실|현관|미술실|도서관|성채|측정실|게이트|회송역|옥상|복도|통로))/u.exec(
       line,
     );

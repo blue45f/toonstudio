@@ -36,7 +36,8 @@ await check('Date validation is not weakened by bilingual search', () => { asser
 await check('URL and API queries keep the Korean original', () => { const search = { ...assets.defaultReferenceSearchState(), query: '손' }; assert.equal(assets.buildReferenceApiParams(search).get('q'), '손'); assert.equal(assets.parseReferenceUrlParams(assets.buildReferenceUrlParams(search, assets.defaultReferenceViewState())).search.query, '손'); });
 await check('Korean filtering also works on locally saved English metadata', () => { const items = [{ id: '1', title: 'A study of a hand', asset: { tags: [] } }, { id: '2', title: 'Castle', asset: { tags: [] } }]; const result = assets.filterAndSortReferenceItems(items, { ...assets.defaultReferenceViewState(), mode: 'saved', within: '손' }, new Set(['1','2'])); assert.equal(result.length, 1); assert.equal(result[0].id, '1'); assert.equal(assets.filterAndSortReferenceItems(items, { ...assets.defaultReferenceViewState(), within: '손 우주해적선' }, new Set()).length, 0); });
 const promoVoice = load('apps/web/src/domains/creator/promo/promo-voice-studio-model.ts');
-const promo = load('apps/web/src/domains/creator/promo/promo-model.ts', { './promo-voice-studio-model': promoVoice });
+const promoGeneration = load('apps/web/src/domains/creator/promo/promo-voice-generation.ts');
+const promo = load('apps/web/src/domains/creator/promo/promo-model.ts', { './promo-voice-studio-model': promoVoice, './promo-voice-generation': promoGeneration });
 const panel = (id, caption = '') => ({ id, src: 'data:image/png;base64,AAAA', description: '설명', caption, motion: 'push-in', fit: 'contain', weight: 1 });
 for (const motion of promo.PROMO_MOTIONS) {
   await check(`Motion trajectory stays finite and crop-safe: ${motion}`, () => {

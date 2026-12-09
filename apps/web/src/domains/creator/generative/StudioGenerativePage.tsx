@@ -1,5 +1,5 @@
 import { Box, Brush, Download, FileVideo, History, ImageIcon, Link2, LoaderCircle, Network, Play, Plus, Sparkles, Square, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
@@ -21,7 +21,7 @@ import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../im
 import { localSpatialImage } from "../spatial-reader/spatial-book";
 import { hasConfiguredUserApiKey } from "./cloud-credit-media-adapter";
 import { CloudCreditPriorityPanel } from "./CloudCreditPriorityPanel";
-import { exportGeneratedClips } from "./generated-video-export";
+import { GeneratedClipEditor, type IncomingGeneratedVideo } from "./GeneratedClipEditor";
 import {
   ASPECT_OPTIONS,
   GENERATIVE_MODES,
@@ -30,7 +30,6 @@ import {
   inferenceStateLabel,
   isAspectOption,
   isVideoFrameOption,
-  MAX_PROMO_CLIPS,
   VIDEO_FRAME_OPTIONS,
   VIDEO_FRAMES_PER_SECOND,
   type GenerativeMode,
@@ -40,8 +39,6 @@ import {
   GenerativeModePicker,
   InferenceStepper,
   MediaServerStatusCard,
-  PromoClipAssembler,
-  type PromoClip,
 } from "./GenerativeParts";
 import { GlbCapture } from "./GlbCapture";
 import { isInferenceTerminal, type InferenceKind, type InferenceRequest } from "./media-inference-client";
@@ -111,10 +108,12 @@ export function StudioGenerativePage() {
   const [localError, setLocalError] = useState("");
   const [layerActivity, setLayerActivity] = useState<LayeredStageWorkbenchActivity | null>(null);
   const [bridgeNotice, setBridgeNotice] = useState("");
-  const [clips, setClips] = useState<readonly PromoClip[]>([]);
-  const [exportProgress, setExportProgress] = useState<number | null>(null);
+  const mediaScope = `${actorId ?? "local"}:${searchParams.get("id") ?? searchParams.get("projectId") ?? "local"}`;
+  const [incomingClip, setIncomingClip] = useState<(IncomingGeneratedVideo & { readonly scope: string }) | undefined>();
+  const [videoProgress, setVideoProgress] = useState<{ readonly scope: string; readonly value: number | null } | null>(null);
+  const exportProgress = videoProgress?.scope === mediaScope ? videoProgress.value : null;
+  const updateVideoExportProgress = useCallback((value: number | null) => setVideoProgress({ scope: mediaScope, value }), [mediaScope]);
   const [copiedLink, setCopiedLink] = useState(false);
-  const exportAbort = useRef<AbortController | null>(null);
   const imageSequence = useRef(0);
 
   const sendGuideToControlNet = (
@@ -146,8 +145,6 @@ export function StudioGenerativePage() {
       );
     }
   };
-
-  useEffect(() => () => exportAbort.current?.abort(), []);
 
   const syncGenerativeUrl = (patch: { mode?: InferenceKind; aspect?: InferenceRequest["aspect"] }) => {
     const nextMode = patch.mode ?? kind;
@@ -206,23 +203,6 @@ export function StudioGenerativePage() {
     if (!canGenerate || !image || image.revision !== imageSequence.current) return;
     setLocalError("");
     void inference.submit({ kind, image: image.source, prompt, negative, seed, frames, aspect, strength });
-  };
-
-  const assemble = async () => {
-    if (exportProgress !== null || !clips.length) return;
-    const controller = new AbortController();
-    exportAbort.current = controller;
-    setExportProgress(0);
-    setLocalError("");
-    try {
-      const blob = await exportGeneratedClips(clips.map(({ blob: clipBlob, caption }) => ({ blob: clipBlob, caption })), controller.signal, setExportProgress);
-      download(blob, `toonstudio-generated-promo.${blob.type === "video/mp4" ? "mp4" : "webm"}`);
-    } catch (cause) {
-      if (!controller.signal.aborted) setLocalError(cause instanceof Error ? cause.message : bt("영상 연결에 실패했어요.", "Couldn't stitch the videos."));
-    } finally {
-      setExportProgress(null);
-      exportAbort.current = null;
-    }
   };
 
   const copyModeLink = async () => {
@@ -568,11 +548,10 @@ export function StudioGenerativePage() {
                     <button
                       type="button"
                       className={SECONDARY_BUTTON}
-                      disabled={clips.length >= MAX_PROMO_CLIPS}
-                      onClick={() => setClips((current) => [...current, { id: crypto.randomUUID(), blob: result.blob, caption: "" }])}
+                      onClick={() => setIncomingClip({ id: crypto.randomUUID(), blob: result.blob, name: result.job.artifacts[0]?.name ?? "generated-video.webm", scope: mediaScope })}
                     >
                       <Plus size={15} aria-hidden="true" />
-                      {bt("홍보 영상 목록에 추가", "Add to promo list")}
+                      {bt("영상 편집에 추가", "Add to video editor")}
                     </button>
                   ) : null}
                   {resultKind === "model" ? (
@@ -635,16 +614,7 @@ export function StudioGenerativePage() {
           </section>
         </div>
 
-        <PromoClipAssembler
-          clips={clips}
-          exportProgress={exportProgress}
-          onCaption={(index, caption) => setClips((current) => current.map((clip, position) => position === index ? { ...clip, caption } : clip))}
-          onMoveUp={(index) => setClips((current) => swap(current, index - 1, index))}
-          onMoveDown={(index) => setClips((current) => swap(current, index, index + 1))}
-          onRemove={(index) => setClips((current) => current.filter((_, position) => position !== index))}
-          onExport={() => void assemble()}
-          onCancelExport={() => exportAbort.current?.abort()}
-        />
+        <GeneratedClipEditor key={mediaScope} incoming={incomingClip?.scope === mediaScope ? incomingClip : undefined} onExportProgress={updateVideoExportProgress} />
         </div>
         <Link to="/studio/motion-webtoon#scenario-node-studio" data-testid="goto-scenario-node-studio-link" className={SECONDARY_BUTTON}>
           <Network size={16} aria-hidden="true" />{bt("대본으로 영상 만들기", "Create motion from a script")}
@@ -655,17 +625,6 @@ export function StudioGenerativePage() {
       </Container>
     </div>
   );
-}
-
-function swap<T>(items: readonly T[], left: number, right: number): readonly T[] {
-  if (left < 0 || right >= items.length) return items;
-  const next = [...items];
-  const first = next[left];
-  const second = next[right];
-  if (first === undefined || second === undefined) return items;
-  next[left] = second;
-  next[right] = first;
-  return next;
 }
 
 function mediaErrorText(error: MediaInferenceError, bt: (ko: string, en: string) => string): string {

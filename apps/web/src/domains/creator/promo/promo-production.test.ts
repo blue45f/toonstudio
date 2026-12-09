@@ -32,7 +32,7 @@ describe("keyframe camera", () => {
     const files = promoRemotionFiles(value, {
       model: "model",
       canvas: "canvas",
-      voiceStudioModel: "voice-studio-model",
+      voiceStudioModel: "voice-studio-model", voiceGenerationModel: "voice generation model source",
     });
     expect(JSON.parse(String(files["project.json"])).panels[0].camera).toEqual(camera);
     expect(promoShotList(value)).not.toContain("base64");

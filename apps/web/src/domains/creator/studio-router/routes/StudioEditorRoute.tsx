@@ -44,6 +44,11 @@ const StudioEpisodeDocumentHandoff = lazyRetry(
   "StudioEpisodeDocumentHandoff",
 );
 
+const StoryNativeEditorHandoff = lazyRetry(
+  () => import("../../planning/plotr/StoryNativeEditorHandoff").then((module) => ({ default: module.StoryNativeEditorHandoff })),
+  "StoryNativeEditorHandoff",
+);
+
 export function StudioEditorRoute({ resolution }: {
   readonly resolution: StudioEditorRouteResolution;
 }) {
@@ -98,6 +103,8 @@ export function StudioEditorRoute({ resolution }: {
 
   const { projectId, documentId } = route;
   const episodeId = new URLSearchParams(location.search).get("episode");
+  const handoffTokens = new URLSearchParams(location.search).getAll("storyHandoff");
+  const storyHandoff = handoffTokens.length === 1 ? handoffTokens[0] : undefined;
   return (
     <StudioDocumentRuntimeBoundary documentKey={editorKey}>
       <StudioDocumentLayout
@@ -134,11 +141,11 @@ export function StudioEditorRoute({ resolution }: {
           <LegacyStudioEditorAdapter
             remixId={route.remixSourceWorkId}
             studioRoute={route}
-            renderEpisodeHandoff={route.workId === null && projectId && documentId && episodeId !== null
+            renderEpisodeHandoff={route.workId === null && projectId && documentId && (episodeId !== null || storyHandoff !== undefined)
               ? (editor) => (
                 <Suspense fallback={null}>
-                  <StudioEpisodeDocumentHandoff key={episodeId} projectId={projectId} documentId={documentId}
-                    search={location.search} editor={editor} />
+                  {storyHandoff !== undefined ? <StoryNativeEditorHandoff key={storyHandoff} projectId={projectId} documentId={documentId} token={storyHandoff} editor={editor} />
+                    : <StudioEpisodeDocumentHandoff key={episodeId} projectId={projectId} documentId={documentId} search={location.search} editor={editor} />}
                 </Suspense>
               ) : undefined}
           />
