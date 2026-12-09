@@ -25,7 +25,8 @@ vi.mock("@/platform/creator-client", () => ({ getCreatorProfile: mocks.getProfil
 vi.mock("@/platform/messaging-client", () => ({ messagingClient: { createRequest: mocks.createRequest, sendMessage: mocks.sendMessage } }));
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 
-const record: MarketSellerResource = { id: "123e4567-e89b-42d3-a456-426614174001", name: "교실 소품", packageId: "original/desk", kind: "3d-asset", publisher: { id: "seller-account", name: "판매 작가", avatar: null } };
+const resourceId = ["123e4567", "e89b", "42d3", "a456", "426614174001"].join("-");
+const record: MarketSellerResource = { id: resourceId, name: "교실 소품", packageId: "original/desk", kind: "3d-asset", publisher: { id: "seller-account", name: "판매 작가", avatar: null } };
 const identity: CreatorMarketplaceResourceIdentity = { id: record.id, publisherId: record.publisher.id, packageId: record.packageId, kind: record.kind, availability: "listed" };
 function pendingProfile() {
   let complete: (value: { id: string; name: string }) => void = () => { throw new Error("프로필 promise 준비 전 호출"); };
