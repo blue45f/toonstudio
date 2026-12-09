@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { appendStoryToolHistory, readStoryToolHistory, storyToolHistoryKey, type StoryToolHistoryStorage, type StoryToolResult } from "./story-tool-history";
 
 function fixture() {
@@ -89,5 +89,56 @@ describe("계정별 집필 기기 기록", () => {
     await appendStoryToolHistory("A", result, () => true, storage);
     expect(data.get(storyToolHistoryKey("A"))).not.toContain("never-store-this-marker");
     expect(data.get(storyToolHistoryKey("A"))).not.toContain("authGeneration");
+  });
+});
+
+const database = vi.hoisted(() => ({
+  asAsyncKeyValueStore: vi.fn(),
+  resetFailedStudioLocalDatabaseOwnership: vi.fn(async () => {}),
+}));
+vi.mock("../studio-local-database-runtime", () => ({
+  acquireStudioLocalDatabase: async () => database,
+  resetFailedStudioLocalDatabaseOwnership: database.resetFailedStudioLocalDatabaseOwnership,
+}));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  database.asAsyncKeyValueStore.mockReset();
+});
+
+function device() {
+  const legacy = fixture();
+  const sqlite = new Map<string, string>();
+  database.asAsyncKeyValueStore.mockReturnValue({
+    get: async (key: string) => sqlite.get(key) ?? null,
+    set: async (key: string, value: string) => { sqlite.set(key, value); },
+  });
+  vi.stubGlobal("localStorage", legacy.storage);
+  return { legacy, sqlite };
+}
+
+describe("기존 기록을 유지하면서 SQLite에 새 집필 기록을 보관한다", () => {
+  it("읽기만 할 때는 이관하지 않고, 저장 후에도 이전 사본과 다른 계정의 기록을 그대로 둔다", async () => {
+    const { legacy, sqlite } = device();
+    for (const [actor, id] of [["A", "old-a"], ["B", "old-b"], [null, "guest"]] as const) {
+      await appendStoryToolHistory(actor, entry(id), () => true, legacy.storage);
+    }
+    const before = [...legacy.data];
+    expect(await readStoryToolHistory("A", () => true)).toEqual([entry("old-a")]);
+    expect(sqlite.size).toBe(0);
+    await appendStoryToolHistory("A", entry("new-a"), () => true);
+    expect(database.asAsyncKeyValueStore).toHaveBeenCalledWith("studio-story-tool-history");
+    expect(sqlite.size).toBe(1);
+    expect([...legacy.data]).toEqual(before);
+    expect(await readStoryToolHistory("A", () => true)).toEqual([entry("new-a"), entry("old-a")]);
+    expect(await readStoryToolHistory("B", () => true)).toEqual([entry("old-b")]);
+    expect(await readStoryToolHistory(null, () => true)).toEqual([entry("guest")]);
+  });
+  it("손상된 SQLite 원본이 있을 때 이전 사본으로 몰래 후퇴하거나 덮어쓰지 않는다", async () => {
+    const { legacy, sqlite } = device();
+    await appendStoryToolHistory("A", entry("old-a"), () => true, legacy.storage);
+    const key = storyToolHistoryKey("A");
+    sqlite.set(key, "damaged");
+    await expect(appendStoryToolHistory("A", entry("new"), () => true)).rejects.toMatchObject({ code: "invalid" });
+    expect(sqlite.get(key)).toBe("damaged");
   });
 });

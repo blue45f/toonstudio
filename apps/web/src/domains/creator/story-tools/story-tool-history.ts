@@ -1,3 +1,4 @@
+import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../studio-local-database-runtime";
 import { normalizeStoryToolInput, type NormalizedStoryToolInput } from "./story-tool-prompts";
 
 export interface StoryToolResult {
@@ -10,8 +11,8 @@ export interface StoryToolResult {
   readonly requestId?: string;
 }
 export interface StoryToolHistoryStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
+  getItem(key: string): string | null | Promise<string | null>;
+  setItem(key: string, value: string): void | Promise<void>;
 }
 export class StoryToolHistoryError extends Error {
   constructor(readonly code: "unavailable" | "invalid" | "too-large" | "auth-changed") {
@@ -35,7 +36,7 @@ function assertCurrent(canAccess: () => boolean): void {
 }
 
 /** 계정 재로그인도 같은 저장 큐를 쓴다. 대기 후에 세대 fence를 다시 검사한다. */
-async function transaction<T>(key: string, canAccess: () => boolean, action: () => T): Promise<T> {
+async function transaction<T>(key: string, canAccess: () => boolean, action: () => Promise<T>): Promise<T> {
   // callback의 동기 throw에도 잠금이 풀리도록 항상 Promise로 종료한다.
   const run = async () => {
     assertCurrent(canAccess);
@@ -49,12 +50,23 @@ async function transaction<T>(key: string, canAccess: () => boolean, action: () 
   void settled.then(() => { if (queue.get(key) === settled) queue.delete(key); });
   return next;
 }
-function storageOrThrow(storage?: StoryToolHistoryStorage): StoryToolHistoryStorage {
+async function resolveStorage(storage?: StoryToolHistoryStorage): Promise<StoryToolHistoryStorage> {
+  if (storage) return storage;
   try {
-    const resolved = storage ?? globalThis.localStorage;
-    if (resolved) return resolved;
-  } catch { /* 브라우저 저장소 거부는 화면에 명시한다. */ }
-  throw new StoryToolHistoryError("unavailable");
+    await resetFailedStudioLocalDatabaseOwnership();
+    const database = (await acquireStudioLocalDatabase()).asAsyncKeyValueStore("studio-story-tool-history");
+    return {
+      async getItem(key) {
+        const raw = await database.get(key);
+        // 구 기록은 같은 계정의 키에서만 읽고, 새 SQLite 기록을 만든 뒤에도 지우지 않는다.
+        return raw ?? globalThis.localStorage.getItem(key);
+      },
+      async setItem(key, value) {
+        await database.set(key, value);
+        if (await database.get(key) !== value) throw new StoryToolHistoryError("unavailable");
+      },
+    };
+  } catch { throw new StoryToolHistoryError("unavailable"); }
 }
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const shortText = (value: unknown, max: number): value is string => typeof value === "string" && value.length > 0 && value.length <= max;
@@ -76,9 +88,9 @@ function validatedResult(value: unknown): StoryToolResult {
     ...(value.requestId === undefined ? {} : { requestId: value.requestId }),
   };
 }
-function read(storage: StoryToolHistoryStorage, key: string): readonly StoryToolResult[] {
+async function read(storage: StoryToolHistoryStorage, key: string): Promise<readonly StoryToolResult[]> {
   let raw: string | null;
-  try { raw = storage.getItem(key); }
+  try { raw = await storage.getItem(key); }
   catch { throw new StoryToolHistoryError("unavailable"); }
   if (raw === null) return [];
   if (raw.length > HISTORY_DOCUMENT_LIMIT) throw new StoryToolHistoryError("too-large");
@@ -96,8 +108,10 @@ export function readStoryToolHistory(
   actorId: string | null, canRead: () => boolean, storage?: StoryToolHistoryStorage,
 ): Promise<readonly StoryToolResult[]> {
   const key = storyToolHistoryKey(actorId);
-  return transaction(key, canRead, () => {
-    const entries = read(storageOrThrow(storage), key);
+  return transaction(key, canRead, async () => {
+    const target = await resolveStorage(storage);
+    assertCurrent(canRead);
+    const entries = await read(target, key);
     assertCurrent(canRead);
     return entries;
   });
@@ -107,20 +121,22 @@ export function appendStoryToolHistory(
   actorId: string | null, entry: StoryToolResult, canWrite: () => boolean, storage?: StoryToolHistoryStorage,
 ): Promise<readonly StoryToolResult[]> {
   const key = storyToolHistoryKey(actorId);
-  return transaction(key, canWrite, () => {
+  return transaction(key, canWrite, async () => {
     if (entry.content.length > STORY_TOOL_HISTORY_RESULT_LIMIT) throw new StoryToolHistoryError("too-large");
     const validated = validatedResult(entry);
-    const target = storageOrThrow(storage);
+    const target = await resolveStorage(storage);
+    assertCurrent(canWrite);
     // 읽기 오류가 난 문서를 빈 목록으로 덮어쓰지 않는다.
-    const previous = read(target, key);
+    const previous = await read(target, key);
     const entries = [validated, ...previous.filter((candidate) => candidate.id !== validated.id)].slice(0, STORY_TOOL_HISTORY_LIMIT);
     const raw = JSON.stringify({ version: 1, entries });
     if (raw.length > HISTORY_DOCUMENT_LIMIT) throw new StoryToolHistoryError("too-large");
     assertCurrent(canWrite);
     try {
-      target.setItem(key, raw);
-      if (target.getItem(key) !== raw) throw new StoryToolHistoryError("unavailable");
+      await target.setItem(key, raw);
+      if (await target.getItem(key) !== raw) throw new StoryToolHistoryError("unavailable");
     } catch { throw new StoryToolHistoryError("unavailable"); }
+    assertCurrent(canWrite);
     return entries;
   });
 }
