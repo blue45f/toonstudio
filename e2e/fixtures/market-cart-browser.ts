@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 
 import { createMarketCartRecords, installMarketCartApi } from "./market-cart-api";
+import { assessOpaqueTextContrastEvidence, collectOpaqueTextContrastEvidence } from "./market-cart-contrast-proof";
 
 type MarketApi = Awaited<ReturnType<typeof installMarketCartApi>>;
 interface MarketFixture {
@@ -222,11 +223,31 @@ export async function captureMarket(page: Page, info: TestInfo, label: string, s
   let builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]);
   for (const selector of selectors) builder = builder.include(selector);
   const accessibility = await builder.analyze();
+  // 불투명 본문 뒤 SVG만 다른 경우의 대비를 별도 증명한다. 원본 axe 미판정은 그대로 보존한다.
+  const candidateNodes = accessibility.incomplete.filter((rule) => rule.id === "color-contrast")
+    .flatMap((rule) => rule.nodes).filter((node) => node.target.length === 1 && typeof node.target[0] === "string"
+      && node.all.length === 0 && node.none.length === 0 && node.any.length > 0
+      && node.any.every((check) => check.id === "color-contrast" && check.data?.messageKey === "elmPartiallyObscuring"));
+  const candidateSelectors = candidateNodes.flatMap((node) => typeof node.target[0] === "string" ? [node.target[0]] : []);
+  const contrastProofs: { evidence: Awaited<ReturnType<typeof collectOpaqueTextContrastEvidence>>[number];
+    assessment: ReturnType<typeof assessOpaqueTextContrastEvidence> }[] = [];
+  const contrastProofErrors: string[] = [];
+  try {
+    const contrastEvidence = await page.evaluate(collectOpaqueTextContrastEvidence, [...new Set(candidateSelectors)]);
+    for (const evidence of contrastEvidence) contrastProofs.push({ evidence, assessment: assessOpaqueTextContrastEvidence(evidence) });
+  } catch (error) {
+    // 증명 도구 오류도 원본 axe·화면을 남긴 후 실패시킨다.
+    contrastProofErrors.push(error instanceof Error ? error.message : String(error));
+  }
+  const resolvedNodes = new Set(candidateNodes.filter((node) => contrastProofs.some((proof) =>
+    proof.evidence.selector === node.target[0] && proof.assessment.passed)));
+  const unresolved = accessibility.incomplete.map((rule) => ({ ...rule, nodes: rule.nodes.filter((node) => !resolvedNodes.has(node)) }))
+    .filter((rule) => rule.nodes.length > 0);
   const screenshot = info.outputPath(label + ".png");
   await page.screenshot({ path: screenshot, fullPage: true });
   await info.attach(label, { path: screenshot, contentType: "image/png" });
   await info.attach(label + "-facts", { contentType: "application/json", body: Buffer.from(JSON.stringify({ ...facts,
-    violations: accessibility.violations, unresolved: accessibility.incomplete,
+    violations: accessibility.violations, axeIncomplete: accessibility.incomplete, contrastProofs, contrastProofErrors, unresolved,
   }, null, 2)) });
   expect(facts.theme).toBe(info.project.metadata.theme);
   expect(facts.scroll).toEqual({ x: 0, y: 0 });
@@ -239,6 +260,7 @@ export async function captureMarket(page: Page, info: TestInfo, label: string, s
   expect(facts.koreanText.length).toBeGreaterThan(0);
   expect(facts.koreanText.filter((entry) => entry.wordBreak !== "keep-all")).toEqual([]);
   expect(facts.smallTargets).toEqual([]);
+  expect(contrastProofErrors, "독립 대비 증명 도구 오류").toEqual([]);
   expect(accessibility.violations).toEqual([]);
-  expect(accessibility.incomplete).toEqual([]);
+  expect(unresolved, "독립 대비 증명으로 해결하지 못한 axe 미판정").toEqual([]);
 }

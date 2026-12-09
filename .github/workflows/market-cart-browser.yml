@@ -7,7 +7,7 @@ on:
     paths:
       - .github/workflows/market-cart-browser.yml
       - config/playwright/playwright.market-cart.config.ts
-      - scripts/market-cart-browser*
+      - scripts/market-cart-*.mjs
       - e2e/market-cart*.spec.ts
       - e2e/fixtures/market-cart*.ts
       - apps/web/src/domains/market/**
@@ -27,7 +27,7 @@ on:
     paths:
       - .github/workflows/market-cart-browser.yml
       - config/playwright/playwright.market-cart.config.ts
-      - scripts/market-cart-browser*
+      - scripts/market-cart-*.mjs
       - e2e/market-cart*.spec.ts
       - e2e/fixtures/market-cart*.ts
       - apps/web/src/domains/market/**
@@ -111,7 +111,7 @@ jobs:
       - name: 잠금파일 기준 웹 의존성 설치
         run: pnpm --filter . install --frozen-lockfile --prefer-offline
       - name: 브라우저 보고서 판정 회귀 검사
-        run: node --test scripts/market-cart-browser.test.mjs
+        run: node --test scripts/market-cart-browser.test.mjs scripts/market-cart-contrast-proof.test.mjs
       - name: 장바구니·상세·내비·목록 정렬 회귀 검사
         run: >-
           pnpm exec vitest run
