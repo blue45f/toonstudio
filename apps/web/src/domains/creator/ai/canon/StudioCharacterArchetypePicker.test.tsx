@@ -81,18 +81,18 @@ describe("유형 선택부터 캐논 등록까지", () => {
     expect(mocks.write).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "이 유형으로 새 캐릭터 작성" }));
     expect((screen.getByLabelText("외모 설명") as HTMLTextAreaElement).value).toBe("");
-    fireEvent.click(screen.getByRole("button", { name: "캐논 등록", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "캐논 등록" }));
     expect(screen.getByRole("alert")).toBeTruthy();
     expect(mocks.write).not.toHaveBeenCalled();
     fillIdentity();
-    fireEvent.click(screen.getByRole("button", { name: "캐논 등록", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "캐논 등록" }));
     await waitFor(() => expect(saved.get(null)?.document.sheets).toHaveLength(1));
     expect(saved.get(null)?.document.sheets[0]).toMatchObject({ writingGuide: guide(), referenceImage: null, referenceSource: null });
     rendered.unmount(); render(<Library />);
     fireEvent.click(await screen.findByRole("button", { name: "캐릭터 수정: 유진" }));
     expect(screen.getByText(archetype.visualCueKo)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("의상"), { target: { value: "새 파란 외투" } });
-    fireEvent.click(screen.getByRole("button", { name: "캐논 저장", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "캐논 저장" }));
     await waitFor(() => expect(saved.get(null)?.document.sheets[0]?.outfit).toBe("새 파란 외투"));
     expect(saved.get(null)?.document.sheets[0]?.writingGuide).toEqual(guide());
   });
@@ -100,7 +100,7 @@ describe("유형 선택부터 캐논 등록까지", () => {
   it("기기 저장 실패 뒤 현재 캐릭터와 가이드를 남기고 재시도 시 같은 ID를 저장한다", async () => {
     mocks.write.mockResolvedValueOnce(false);
     render(<Library />); await openDraft(); fillIdentity();
-    fireEvent.click(screen.getByRole("button", { name: "캐논 등록", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "캐논 등록" }));
     await screen.findByRole("alert");
     expect(screen.getByRole("button", { name: "캐릭터 수정: 유진" })).toBeTruthy();
     const firstId = mocks.write.mock.calls[0]?.[0].document.sheets[0]?.id;

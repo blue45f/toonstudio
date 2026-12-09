@@ -4,7 +4,7 @@ import { useApp } from "@/shared/lib/store";
 import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
 import { readDirectorDeviceDraft, saveReviewedDirectorSession } from "./studio-director-device-draft";
 import { createStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
-import type { StudioAiComicDirectorJob, StudioAiComicDirectorStage } from "./studio-ai-comic-director-session";
+import type { StudioAiComicDirectorJob, StudioAiComicDirectorStage, StudioAiComicDirectorSessionDocument } from "./studio-ai-comic-director-session";
 import type { StudioAiImageReferenceDocument } from "./studio-ai-image-reference-roles";
 import type { StudioComicEditorContext } from "./studio-comic-session-context";
 import type { ScenarioPreviewItem } from "../studio-scenario-layout";
@@ -29,7 +29,7 @@ export function useStudioDirectorReviewSession(input: Input) {
   const pointer = input.comicContext?.deviceSession;
   const pointerMatchesActor = !pointer || pointer.actorId === actorId;
   const identity = input.sessionId ?? (pointerMatchesActor ? pointer?.id : undefined);
-  const [session, setSession] = useState(() => {
+  const [session, setSession] = useState<StudioAiComicDirectorSessionDocument>(() => {
     const route = parseStudioWorkspaceRoute(new URL(window.location.href));
     return { ...createStudioAiComicDirectorSession({
       id: identity, baseDocumentRevision: input.baseDocumentRevision, storyText: input.storyText, scenes: input.items,

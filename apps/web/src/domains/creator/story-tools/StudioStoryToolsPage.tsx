@@ -7,13 +7,15 @@ import { useApp } from "@/shared/lib/store";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { getStoryToolDefinition, STORY_TOOL_CATEGORIES, STORY_TOOL_PRESETS } from "./story-tool-catalog";
-import { STORY_TOOL_LANGUAGES } from "./story-tool-prompts";
+import { normalizeStoryToolInput, STORY_TOOL_LANGUAGES } from "./story-tool-prompts";
 import { createStoryToolRuntime } from "./story-tool-runtime";
 import type { StoryToolRunner } from "./story-tool-runner";
 import { StudioStoryToolFields, STORY_TOOL_CONTROL_CLASS } from "./StudioStoryToolFields";
 import { StudioStoryToolResult } from "./StudioStoryToolResult";
 
 export function StudioStoryToolsPage() {
+  const bt = useBilingual("StudioStoryToolsPage");
+  useDocumentTitle(bt("집필 도구 · ToonStudio", "Writing tools · ToonStudio"));
   const userId = useApp((state) => state.userId);
   const authGeneration = useApp((state) => state.authGeneration);
   const sessionToken = useApp((state) => state.sessionToken);
@@ -21,13 +23,21 @@ export function StudioStoryToolsPage() {
   return <StudioStoryToolsWorkspace key={`${userId ?? "guest"}:${authGeneration}`} runner={runner} signedIn={userId !== null} />;
 }
 
+export interface StudioStoryToolsWorkspaceProps {
+  readonly runner: StoryToolRunner;
+  readonly signedIn: boolean;
+  readonly embedded?: boolean;
+  readonly disabled?: boolean;
+  readonly currentDraftAction?: { readonly disabled: boolean; readonly onPreview: () => void };
+}
+
 /** 실제 런타임은 위 계정 경계에서 주입한다. 검증도 같은 양식과 결과 UI를 사용한다. */
-export function StudioStoryToolsWorkspace({ runner, signedIn }: { readonly runner: StoryToolRunner; readonly signedIn: boolean }) {
+export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, disabled = false, currentDraftAction }: StudioStoryToolsWorkspaceProps) {
   const bt = useBilingual("StudioStoryToolsPage");
-  useDocumentTitle(bt("집필 도구 · ToonStudio", "Writing tools · ToonStudio"));
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestedId = searchParams.get("tool");
+  const [embeddedToolId, setEmbeddedToolId] = useState<string | null>(null);
+  const requestedId = embedded ? embeddedToolId : searchParams.get("tool");
   const definition = getStoryToolDefinition(requestedId) ?? STORY_TOOL_PRESETS[0]!;
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("all");
@@ -35,7 +45,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn }: { readonly runne
   const [drafts, setDrafts] = useState<Record<string, Record<string, string>>>({});
   const state = useSyncExternalStore(runner.subscribe, runner.getSnapshot, runner.getSnapshot);
   const values = drafts[definition.id] ?? {};
-  const busy = state.phase === "generating" || state.composeSaving;
+  const busy = disabled || state.phase === "generating" || state.composeSaving;
   useEffect(() => {
     runner.activate();
     void runner.loadHistory();
@@ -46,21 +56,43 @@ export function StudioStoryToolsWorkspace({ runner, signedIn }: { readonly runne
     && (!search || [preset.nameKo, preset.nameEn, preset.descriptionKo, preset.descriptionEn].join(" ").toLocaleLowerCase().includes(search)));
   const selectTool = (id: string) => {
     if (!getStoryToolDefinition(id)) return;
+    if (embedded) { setEmbeddedToolId(id); return; }
     const next = new URLSearchParams(searchParams);
     next.set("tool", id);
     setSearchParams(next, { replace: true });
   };
+  const restoreHistory = (id: string) => {
+    const before = runner.getSnapshot();
+    if (disabled || before.phase === "generating" || before.composeSaving) return;
+    const entry = before.history.find(item => item.id === id);
+    if (!entry) return;
+    const input = normalizeStoryToolInput(entry.input.presetId, { values: entry.input.values, language: entry.input.language });
+    if (!input.ok) return;
+    runner.selectHistory(id);
+    const restored = runner.getSnapshot();
+    // 인증 세대가 바뀌어 runner가 복원을 거절하면 양식도 이전 계정의 입력으로 바꾸지 않는다.
+    if (restored === before || restored.result !== entry || restored.draftText !== entry.content) return;
+    selectTool(input.value.presetId);
+    setDrafts(previous => ({ ...previous, [input.value.presetId]: { ...input.value.values } }));
+    setLanguage(input.value.language);
+    setQuery("");
+    setCategoryId("all");
+  };
   const retryClass = buttonClass({ variant: "outline", className: "h-auto min-h-11 whitespace-normal px-3 py-2" });
-  return <main className="min-w-0 break-keep [overflow-wrap:anywhere]" data-story-tools="">
-    <Container size="wide" className="space-y-6 py-6 sm:py-10">
+  const Surface = embedded ? "section" : "main";
+  const Heading = embedded ? "h3" : "h1";
+  return <Surface className="min-w-0 break-keep [overflow-wrap:anywhere]" data-story-tools="">
+    <Container size="wide" className={embedded ? "space-y-5 py-2" : "space-y-6 py-6 sm:py-10"}>
       <header className="space-y-3">
-        <nav aria-label={bt("집필 도구 이동", "Writing tool navigation")} className="flex flex-wrap gap-2">
+        {!embedded && <nav aria-label={bt("집필 도구 이동", "Writing tool navigation")} className="flex flex-wrap gap-2">
           <Link href="/studio/ai-lab" className={retryClass}>{bt("AI 창작 허브", "AI creative hub")}</Link>
           <Link href="/studio/compose/new" className={retryClass}>{bt("코믹 제작 열기", "Open comic creator")}</Link>
-        </nav>
+        </nav>}
         <p className="text-sm font-semibold text-fg-2">{bt("65가지 작업 · 17개 출력 언어", "65 writing tasks · 17 output languages")}</p>
-        <h1 className="text-3xl font-bold tracking-tight text-fg">{bt("집필 도구", "Writing tools")}</h1>
-        <p className="max-w-3xl text-sm leading-relaxed text-fg-2">{bt("아이디어, 캐릭터, 장소, 제목과 대사를 작성하고 새 코믹으로 이어가세요. 생성은 현재 통합 AI 설정의 연결·비용 조건을 사용해요.", "Develop ideas, characters, places, titles and dialogue, then continue in a new comic. Generation follows your current unified AI connection and cost settings.")}</p>
+        <Heading className={embedded ? "text-lg font-bold text-fg" : "text-3xl font-bold tracking-tight text-fg"}>{bt("집필 도구", "Writing tools")}</Heading>
+        <p className="max-w-3xl text-sm leading-relaxed text-fg-2">{embedded
+          ? bt("집필 결과를 검토한 뒤 현재 대본에 사용할 수 있어요. 생성은 현재 통합 AI 설정의 연결·비용 조건을 사용해요.", "Review a writing result before using it in the current manuscript. Generation follows your current unified AI connection and cost settings.")
+          : bt("아이디어, 캐릭터, 장소, 제목과 대사를 작성하고 새 코믹으로 이어가세요. 생성은 현재 통합 AI 설정의 연결·비용 조건을 사용해요.", "Develop ideas, characters, places, titles and dialogue, then continue in a new comic. Generation follows your current unified AI connection and cost settings.")}</p>
         <Link href="/studio/ai-settings" className="inline-flex min-h-11 items-center text-sm font-semibold text-fg underline underline-offset-4">{bt("AI 연결과 비용 설정 확인", "Review AI connection and cost settings")}</Link>
       </header>
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
@@ -93,6 +125,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn }: { readonly runne
           </section>
           <form noValidate className="space-y-4 rounded-2xl border border-line bg-card p-4 sm:p-5" onSubmit={(event) => {
             event.preventDefault();
+            if (busy) return;
             void runner.run(definition.id, { values, language });
           }}>
             <header className="space-y-1.5">
@@ -124,7 +157,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn }: { readonly runne
           </form>
         </div>
         <div className="min-w-0 space-y-5">
-          <StudioStoryToolResult key={state.result?.id ?? "empty"} state={state} runner={runner} onOpenComposer={() => {
+          <StudioStoryToolResult key={state.result?.id ?? "empty"} state={state} runner={runner} currentDraftAction={currentDraftAction} onOpenComposer={() => {
             void runner.prepareCompose().then((href) => { if (href) navigate(href); });
           }} />
           <section aria-labelledby="story-tool-history-heading" className="space-y-3 rounded-2xl border border-line bg-card p-4 sm:p-5">
@@ -144,7 +177,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn }: { readonly runne
             <ol className="space-y-2">
               {state.history.map((entry) => {
                 const tool = getStoryToolDefinition(entry.input.presetId);
-                return <li key={entry.id}><button type="button" disabled={busy} onClick={() => runner.selectHistory(entry.id)}
+                return <li key={entry.id}><button type="button" disabled={busy || !tool} onClick={() => restoreHistory(entry.id)}
                   className="min-h-11 w-full rounded-xl border border-line px-3 py-2 text-left text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent">
                   <span className="block font-semibold">{tool ? bt(tool.nameKo, tool.nameEn) : entry.input.presetId}</span>
                   <span className="block text-xs leading-relaxed text-fg-2"><time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time> · {entry.input.language} · {entry.model}</span>
@@ -155,5 +188,5 @@ export function StudioStoryToolsWorkspace({ runner, signedIn }: { readonly runne
         </div>
       </div>
     </Container>
-  </main>;
+  </Surface>;
 }

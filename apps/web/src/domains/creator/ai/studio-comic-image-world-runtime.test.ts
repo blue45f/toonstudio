@@ -28,7 +28,7 @@ const freeImages = vi.hoisted(() => ({
 }));
 vi.mock("./studio-ai-free-image", () => ({ generateFreeServerBackgroundImage: freeImages.background, generateFreeServerReferenceImage: freeImages.references }));
 
-type ImageResult = StudioAiResult<{ dataUrl: string }>;
+type ImageResult = StudioAiResult<{ dataUrl: string; width: number; height: number; model: string }>;
 type Flow = "batch" | "regenerate";
 const prepareWorld = vi.mocked(prepareStudioComicWorldImageRequest);
 const generateImage = vi.fn<(...args: unknown[]) => Promise<ImageResult>>();
@@ -100,7 +100,7 @@ function session(reviewed = true, canonPrompt?: string) {
 
 beforeEach(() => {
   useApp.setState({ userId: "owner-a", authGeneration: 1, sessionToken: "fixture-session-before" });
-  generateImage.mockReset().mockResolvedValue({ ok: true, data: { dataUrl: NEW_IMAGE } });
+  generateImage.mockReset().mockResolvedValue({ ok: true, data: { dataUrl: NEW_IMAGE, width: 1024, height: 1024, model: "fixture-image" } });
   vi.spyOn(studioAiClient, "generateBackgroundImage").mockImplementation(generateImage);
   vi.spyOn(studioAiClient, "generateConsistentCharacterImage").mockImplementation(generateImage);
   vi.spyOn(studioAiClient, "generateImageWithRoleReferences").mockImplementation(generateImage);
@@ -177,7 +177,7 @@ describe.each(["batch", "regenerate"] as const)("실제 %s 이미지 실행의 �
     useApp.setState(field === "authGeneration" ? { authGeneration: 2 } : { sessionToken: "fixture-session-after" });
     expect(useApp.getState().userId).toBe("owner-a");
     expect(controller.signal.aborted).toBe(true);
-    response.resolve({ ok: true, data: { dataUrl: NEW_IMAGE } });
+    response.resolve({ ok: true, data: { dataUrl: NEW_IMAGE, width: 1024, height: 1024, model: "fixture-image" } });
     await running;
 
     expect(generateImage).toHaveBeenCalledTimes(1);
