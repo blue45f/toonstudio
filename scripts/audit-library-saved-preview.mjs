@@ -88,6 +88,32 @@ try {
       await page.waitForURL(url => url.pathname === "/studio", { timeout: 30000 });
       await readyPreview("afterReturn");
       result.steps.push("정식 돌아가기 후 같은 예제의 실제 원고 SVG 재확인");
+      await page.evaluate(linkSelector => {
+        for (let element = document.querySelector(linkSelector); element; element = element.parentElement) {
+          if (element.scrollHeight > element.clientHeight) element.scrollTop = 0;
+        }
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }, selector);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      result.firstScreen = await page.evaluate(linkSelector => {
+        const anchor = document.querySelector(linkSelector), card = anchor?.closest("article");
+        const cover = card?.querySelector(".studio-library-resume-cover"), library = card?.closest('[data-studio-library-vivid="true"]');
+        const rect = element => element ? element.getBoundingClientRect().toJSON() : null;
+        const action = rect(anchor), otherWork = rect(document.getElementById("studio-library-work-list-title"));
+        const hit = action ? document.elementFromPoint(action.x + action.width / 2, action.y + action.height / 2) : null;
+        return {
+          viewport: { width: innerWidth, height: innerHeight },
+          cover: rect(cover), card: rect(card), action, otherWork,
+          actionCenterHit: Boolean(anchor && hit && anchor.contains(hit)),
+          horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 1 || Boolean(library && library.scrollWidth > library.clientWidth + 1),
+          svgPreserveAspectRatio: cover?.querySelector("svg[viewBox]")?.getAttribute("preserveAspectRatio") || null,
+          imageFit: cover?.querySelector("img") ? getComputedStyle(cover.querySelector("img")).objectFit : null,
+        };
+      }, selector);
+      if (result.firstScreen.horizontalOverflow) throw new Error("첫 화면에 가로 넘침이 있습니다.");
+      if (!result.firstScreen.actionCenterHit) throw new Error("첫 화면의 이어서 작업 버튼을 누를 수 없습니다.");
+      if (profile.name === "desktop" && !(result.firstScreen.cover?.height >= 338 && result.firstScreen.cover?.height <= 342 && result.firstScreen.otherWork?.top >= 0 && result.firstScreen.otherWork?.bottom <= profile.height)) throw new Error("PC 첫 화면의 표지 크기·다른 작업 노출 조건을 충족하지 못했습니다.");
+      result.steps.push("첫 화면으로 돌아와 표지 크기·이어서 작업 누름 영역·가로 넘침 확인");
       result.screenshot = "screenshots/library-" + profile.name + "-saved-preview.png";
       await page.screenshot({ path: path.join(output, result.screenshot), animations: "disabled" });
       result.status = result.pageErrors.length || result.staticHttpErrors.length ? "fail" : "pass";

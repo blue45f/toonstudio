@@ -162,12 +162,13 @@
   }
   [data-studio-library-vivid="true"] .studio-library-resume-cover {
     grid-row: 1 / 3;
-    height: 100%;
-    min-height: 340px;
+    height: 340px;
+    min-height: 0;
     border-bottom: 0;
     border-inline-end: 1px solid var(--color-line);
     border-radius: 17px 0 0 17px;
   }
+  [data-studio-library-vivid="true"] .studio-library-resume-cover > [data-studio-project-thumbnail="cover"] > img { object-fit: contain; }
   [data-studio-library-vivid="true"] .studio-library-resume-content { align-self: center; padding: 28px 28px 12px; }
   [data-studio-library-vivid="true"] .studio-library-resume-state { grid-column: 2; padding: 12px 28px 20px; }
   .studio-vivid-first-work.studio-library-first-canvas { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
