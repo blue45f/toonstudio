@@ -160,6 +160,17 @@ describe("자동 명암 바로 합성 계획", () => {
     expect(again.elements.find((el) => el.id === studioShadingBackupId("art"))).toMatchObject({ src: TARGET.src });
   });
 
+  it("명암 백업의 새 ID에는 채색 관계를 복사하지 않고 같은 ID 합성은 유지한다", () => {
+    const pair = { kind: "studio-auto-color-layer-pair" as const, version: 1 as const,
+      sourceLayerId: "source", baseLayerId: TARGET.id, lineartLayerId: "line", role: "color" as const };
+    const original = { ...TARGET, autoColorLayerPair: pair };
+    const plan = planStudioShadingCommit([original], bake(), { ...CONTEXT, newId: ids() });
+    if (!plan.ok) throw new Error(plan.reason);
+    expect(plan.elements.find(element => element.id === studioShadingBackupId(TARGET.id))).not.toHaveProperty("autoColorLayerPair");
+    expect(plan.elements.find(element => element.id === TARGET.id)).toHaveProperty("autoColorLayerPair", pair);
+    expect(original.autoColorLayerPair).toEqual(pair);
+  });
+
   it("아래로 클리핑된 그림·잠긴 그림·마스터 편집은 거절한다", () => {
     expect(planStudioShadingCommit([{ ...TARGET, clipBelow: true }], bake(), { ...CONTEXT, newId: ids() })).toEqual({ ok: false, reason: "clipped" });
     expect(planStudioShadingCommit([{ ...TARGET, locked: true }], bake(), { ...CONTEXT, newId: ids() })).toEqual({ ok: false, reason: "locked" });

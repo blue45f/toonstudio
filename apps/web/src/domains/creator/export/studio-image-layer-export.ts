@@ -58,6 +58,10 @@ export async function exportStudioImageLayerAssets(
     const { exportStudioLightingResultBundle } = await import("./studio-lighting-result-export");
     return exportStudioLightingResultBundle(input, dependencies);
   }
+  if (input.kind === "autocolor") {
+    const { exportStudioAutoColorResultBundle } = await import("./studio-auto-color-result-export");
+    return exportStudioAutoColorResultBundle(input, dependencies);
+  }
   const all = input.page.elements.filter((element): element is StudioExportImageLayer => element.type === "image");
   const layers = input.kind === "native" ? all.filter(layer => layer.id === input.selectedId) : all;
   if (!layers.length) throw new StudioImageLayerExportError(input.kind === "native" ? "원본을 저장할 이미지 레이어를 선택해 주세요." : "현재 페이지에 이미지 레이어가 없어요.");

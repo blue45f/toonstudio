@@ -51,6 +51,7 @@ export function StudioImageLayerExportSection({
   const imageCount = elements.filter(element => element.type === "image").length;
   const selectedImage = elements.find(element => element.id === selectedId && element.type === "image");
   const selectedLighting = selectedImage?.type === "image" && Boolean(selectedImage.normalLighting || selectedImage.normalLightingAttachment);
+  const selectedAutoColor = selectedImage?.type === "image" && Boolean(selectedImage.autoColorLayerPair);
   const locked = busy || context.busy || !context.canExport || !exportImages || masterEditMode;
 
   const run = async (kind: StudioImageLayerExportKind) => {
@@ -100,6 +101,10 @@ export function StudioImageLayerExportSection({
         <Download size={14} aria-hidden />{bt("선택한 조명 결과 묶음", "Selected lighting result bundle")}
       </button>
       <p className="text-xs leading-relaxed text-fg-3">{bt("조명 묶음은 저장된 원본·합성 또는 색상·노멀맵·그림자·빛 중 연결된 파일만 담아요. 원본 픽셀을 유지하고 불투명도와 배치는 설정 파일에 기록해요.", "Lighting bundles include only linked source, composite or color, normal, shadow and light files. Source pixels are retained; opacity and placement are recorded in the manifest.")}</p>
+      <button type="button" className={BUTTON} disabled={locked || !selectedAutoColor} onClick={() => { void run("autocolor"); }}>
+        <Download size={14} aria-hidden />{bt("선택한 채색 결과 묶음", "Selected color result bundle")}
+      </button>
+      <p className="text-xs leading-relaxed text-fg-3">{bt("밑색이나 투명 선화를 선택하면 함께 만든 원본·밑색·선화 PNG를 저장해요. 투명도와 원본 픽셀을 유지하며 배치는 설정 파일에 기록해요.", "Select a base-color or line-art result to save its linked source, base color and line art PNGs. Alpha and source pixels are retained; placement is recorded in the manifest.")}</p>
       <p className="text-xs leading-relaxed text-fg-3">{bt("원본 크기 PNG는 원본 픽셀과 레이어 불투명도를 사용해요. 문서 위치·변형·클립·효과는 적용하지 않아요.", "Native PNG uses source pixels and layer opacity, without document transforms, clips or effects.")}</p>
       {masterEditMode && <p className="text-xs text-fg-3">{bt("페이지 편집으로 돌아오면 출력할 수 있어요.", "Return to page editing to export.")}</p>}
       {status && <p role="status" aria-live="polite" className="text-xs leading-relaxed text-fg-2">{status}</p>}

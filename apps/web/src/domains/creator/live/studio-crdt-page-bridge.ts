@@ -1,4 +1,5 @@
 import { hasValidStudioLegacyPigmentArchiveStroke, parseStudioLegacyPigmentArchive, STUDIO_LEGACY_PIGMENT_ARCHIVE_STROKE_VERSION } from "@toonstudio/contracts/studio-legacy-pigment-archive";
+import { assertStudioAutoColorLayerPairElement } from "@toonstudio/contracts/studio-auto-color-layer-pair";
 import { STUDIO_CRDT_BG3D_IMAGE_KEYS, validateStudioCrdtBg3dImageReference } from "./studio-crdt-bg3d-image-reference";
 import type { StudioBg3dSixPassBundleState } from "@toonstudio/contracts/studio-bg3d-six-pass-bundle";
 import type { StudioBrushEngineProgramSet } from "../brush/studio-brush-engine-program-set";
@@ -330,6 +331,7 @@ export function studioElementToCrdtSceneElement(
   pageId: string,
   element: StudioCrdtCompatibleElement
 ): StudioCrdtSceneElementInput {
+  assertStudioAutoColorLayerPairElement(element);
   if (element.type === "draw") {
     throw new StudioCrdtPageBridgeError("draw-element-stroke-sync-required");
   }

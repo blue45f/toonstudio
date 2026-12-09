@@ -1,8 +1,9 @@
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import type { El } from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
 
 export type StudioExportImageLayer = Extract<El, { type: "image" }>;
-export type StudioImageLayerExportKind = "layers" | "native" | "lighting";
+export type StudioImageLayerExportKind = "layers" | "native" | "lighting" | "autocolor";
 
 export interface StudioImageLayerExportIssue {
   readonly layerId: string;
@@ -43,11 +44,11 @@ export interface StudioImageLayerExportInput extends StudioImageLayerExportOptio
 export class StudioImageLayerExportError extends Error {}
 
 export function throwIfStudioImageExportAborted(signal?: AbortSignal): void {
-  if (signal?.aborted) throw new DOMException("이미지 내보내기를 취소했어요.", "AbortError");
+  if (signal?.aborted) throw new DOMException(translateBilingualPair("studio.imageLayerExport", "이미지 내보내기를 취소했어요.", "Image export cancelled."), "AbortError");
 }
 
 export function studioImageLayerExportIssue(error: unknown): string {
   return error instanceof StudioImageLayerExportError
     ? error.message
-    : "원본 자산을 읽거나 PNG로 출력하지 못했어요. 해당 레이어를 확인해 주세요.";
+    : translateBilingualPair("studio.imageLayerExport", "원본 자산을 읽거나 PNG로 출력하지 못했어요. 해당 레이어를 확인해 주세요.", "The source asset could not be read or exported as PNG. Check that layer.");
 }

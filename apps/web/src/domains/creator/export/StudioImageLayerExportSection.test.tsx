@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createAutoColorPairFixture } from "../fill/studio-auto-color-layer-pair-test-fixture";
 import { StudioImageLayerExportSection } from "./StudioImageLayerExportSection";
 import { downloadBlob } from "./studio-export";
 import type { StudioImageLayerExportOptions, StudioImageLayerExportResult } from "./studio-image-layer-export-contract";
 
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko, translateBilingualPair: (_scope: string, ko: string) => ko }));
 vi.mock("./studio-export", () => ({ downloadBlob: vi.fn() }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
@@ -62,6 +63,23 @@ describe("실제 출력 메뉴의 이미지 레이어 실행", () => {
     render(<StudioImageLayerExportSection {...p} elements={[source, owner]} />);
     fireEvent.click(screen.getByRole("button", { name: "선택한 조명 결과 묶음", hidden: true }));
     await waitFor(() => expect(p.exportImages).toHaveBeenCalledWith(expect.objectContaining({ kind: "lighting", selectedId: "selected" })));
+  });
+  it("채색 출력 선택은 취소 신호와 함께 같은 정본 호스트에 묶음 의도를 전달한다", async () => {
+    const p = props(); const family = createAutoColorPairFixture();
+    render(<StudioImageLayerExportSection {...p} elements={family} selectedId={family[1]!.id} />);
+    fireEvent.click(screen.getByRole("button", { name: "선택한 채색 결과 묶음", hidden: true }));
+    await waitFor(() => expect(downloadBlob).toHaveBeenCalledExactlyOnceWith(result.blob, result.fileName));
+    expect(p.exportImages).toHaveBeenCalledWith(expect.objectContaining({ kind: "autocolor", selectedId: family[1]!.id, signal: expect.any(AbortSignal) }));
+  });
+  it("관계 없는 원본이나 이전 이미지로는 채색 묶음을 추정하지 않는다", () => {
+    const p = props(); const family = createAutoColorPairFixture();
+    const view = render(<StudioImageLayerExportSection {...p} elements={family} selectedId={family[0]!.id} />);
+    const button = () => screen.getByRole<HTMLButtonElement>("button", { name: "선택한 채색 결과 묶음", hidden: true });
+    expect(button().disabled).toBe(true);
+    view.rerender(<StudioImageLayerExportSection {...p} />);
+    expect(button().disabled).toBe(true);
+    view.rerender(<StudioImageLayerExportSection {...p} elements={family} selectedId={family[2]!.id} />);
+    expect(button().disabled).toBe(false);
   });
   it("다른 출력이 실행 중이거나 이미지 선택이 없으면 해당 버튼이 잠긴다", () => {
     const p = props(); const view = render(<StudioImageLayerExportSection {...p} selectedId={null} />);

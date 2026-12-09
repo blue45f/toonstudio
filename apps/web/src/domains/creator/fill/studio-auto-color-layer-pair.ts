@@ -1,4 +1,5 @@
 import { applyColorToAlpha } from "../studio-color-to-alpha";
+import { studioAutoColorPairCopy } from "./studio-auto-color-layer-pair-copy";
 import { STUDIO_AUTO_COLOR_HINT_MAX_PIXELS, type StudioAutoColorHintImageDataLike, type StudioAutoColorHintPlan } from "../studio-auto-color-hints";
 import { applyStudioAutoColorHintsToPaintTarget, createStudioAutoColorBlankPaintTarget } from "../studio-auto-color-hints-advanced-fill";
 
@@ -17,13 +18,13 @@ export function buildStudioAutoColorHintLayerPair(plan: StudioAutoColorHintPlan,
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1
     || count > STUDIO_AUTO_COLOR_HINT_MAX_PIXELS || source.data.length !== count * 4
     || plan.labels.length !== count || plan.diagnostics.width !== width || plan.diagnostics.height !== height) {
-    throw new Error("선화와 채색 계획의 크기가 달라요. 다시 계획해 주세요.");
+    throw new Error(studioAutoColorPairCopy("size"));
   }
   const paint = applyStudioAutoColorHintsToPaintTarget({
     plan, paintTarget: createStudioAutoColorBlankPaintTarget(width, height), referenceImage: source,
   });
   if (!paint.ok) throw new Error(paint.reason);
-  if (paint.status === "noop") throw new Error("칠할 영역이 없어 레이어를 만들지 않았어요.");
+  if (paint.status === "noop") throw new Error(studioAutoColorPairCopy("noRegions"));
 
   const line = { width, height, data: new Uint8ClampedArray(source.data) };
   applyColorToAlpha(line, { keyColor: "#ffffff", strength: 100 });

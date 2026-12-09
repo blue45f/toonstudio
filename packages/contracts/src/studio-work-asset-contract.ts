@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isStudioAutoColorLayerPairElement } from "./studio-auto-color-layer-pair";
+import { StudioAutoColorLayerPairSchema } from "./studio-auto-color-layer-pair-schema";
 import { StudioBundleSourceCreditSchema } from "./studio-bundle-source-credit";
 import { StudioLiveAdjustmentMetadataSchema } from "./studio-live-adjustment-contract";
 import { StudioNormalLightingDocumentSchema, StudioNormalLightingAttachmentSchema } from "./studio-normal-lighting-schema";
@@ -139,6 +141,7 @@ export const STUDIO_WORK_ASSET_STRUCTURED_EDIT_KEYS = [
   "smartFilters",
   "adjustmentLayer",
   "normalLighting", "normalLightingAttachment",
+  "autoColorLayerPair",
 ] as const;
 export type StudioWorkAssetStructuredEditKey =
   (typeof STUDIO_WORK_ASSET_STRUCTURED_EDIT_KEYS)[number];
@@ -395,6 +398,8 @@ export function parseStudioWorkAssetStructuredEditValue(
       return StudioWorkAssetLineCleanupSchema.parse(value);
     case "screentoneRemoval":
       return StudioWorkAssetScreentoneRemovalSchema.parse(value);
+    case "autoColorLayerPair":
+      return StudioAutoColorLayerPairSchema.parse(value);
     case "normalLighting":
       return StudioNormalLightingDocumentSchema.parse(value);
     case "normalLightingAttachment":
@@ -461,6 +466,7 @@ export const StudioWorkAssetElementSchema = z
     screentoneRemoval: StudioWorkAssetScreentoneRemovalSchema.optional(),
     smartFilters: StudioWorkAssetSmartFiltersSchema.optional(),
     adjustmentLayer: StudioLiveAdjustmentMetadataSchema.optional(),
+    autoColorLayerPair: StudioAutoColorLayerPairSchema.optional(),
     normalLighting: StudioNormalLightingDocumentSchema.optional(),
     normalLightingAttachment: StudioNormalLightingAttachmentSchema.optional(),
     bundleSourceCredit: StudioBundleSourceCreditSchema.optional(),
@@ -477,6 +483,9 @@ export const StudioWorkAssetElementSchema = z
           message: "구조화된 필터는 이미지 소재에만 사용할 수 있어요.",
         });
       }
+    }
+    if (value.autoColorLayerPair !== undefined && !isStudioAutoColorLayerPairElement(value)) {
+      context.addIssue({ code: "custom", path: ["autoColorLayerPair"], message: "자동채색 결과의 역할과 레이어 ID가 일치하지 않아요." });
     }
   });
 

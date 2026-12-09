@@ -1,3 +1,4 @@
+import type { StudioAutoColorLayerPair } from "@toonstudio/contracts/studio-auto-color-layer-pair";
 import type { StudioLegacyPigmentArchive } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import type { StudioNormalLightingDocument, StudioNormalLightingAttachment } from "./shading/studio-normal-lighting-document";
 import type { StudioSavedSelectionLibrary } from "./studio-saved-selections";
@@ -110,6 +111,7 @@ export interface ImageEl {
   filterPageComposite?: boolean;
   /** Live graph marker: src remains an immutable transparent placeholder. */
   adjustmentLayer?: StudioLiveAdjustmentMetadata;
+  autoColorLayerPair?: StudioAutoColorLayerPair;
   normalLighting?: StudioNormalLightingDocument;
   normalLightingAttachment?: StudioNormalLightingAttachment;
   opacity?: number; // 불투명도(흐린 배경 캐릭터·페이드 등). 미설정=1.

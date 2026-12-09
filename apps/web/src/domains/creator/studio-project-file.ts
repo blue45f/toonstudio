@@ -1,3 +1,4 @@
+import { assertStudioAutoColorLayerPairElement } from "@toonstudio/contracts/studio-auto-color-layer-pair";
 import { assertStudioNormalLightingElement } from "./shading/studio-normal-lighting-document";
 import { STUDIO_PROJECT_MAX_PAGES } from "./page/studio-page-constants";
 import { assertStudioLegacyPigmentArchiveElement } from "@toonstudio/contracts/studio-legacy-pigment-archive";
@@ -161,6 +162,7 @@ function canonicalizeVrmSceneElement(value: unknown): unknown {
 
 function canonicalizeStudio3dSceneElement(value: unknown): unknown {
   assertStudioNormalLightingElement(value);
+  assertStudioAutoColorLayerPairElement(value);
   assertStudioLegacyPigmentArchiveElement(value);
   if (isRecord(value) && value.legacyPigmentArchive !== undefined && value.linked3dCorrection !== undefined
     && !parseStudioLinked3dCorrectionProvenance(value.linked3dCorrection)) throw new Error("보관 원본의 3D 보정 출처가 올바르지 않아요.");

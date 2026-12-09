@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { uid } from "../studio-id";
+import { studioAutoColorPairCopy } from "./studio-auto-color-layer-pair-copy";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../studio-layers";
 import { studioWorkspaceDocumentIdentity } from "../studio-workspace-route";
 import { buildStudioAutoColorLayerPairCommit, studioAutoColorLayerPairUnsupportedReason } from "./studio-auto-color-layer-pair-commit";
@@ -12,13 +13,13 @@ export type StudioAutoColorLayerPairHostModel = Pick<StudioInspectorAsideModel,
 
 function unavailable(model: StudioAutoColorLayerPairHostModel): string | null {
   const selected = model.selected;
-  if (!selected || selected.type !== "image") return "분리할 이미지 레이어를 선택해 주세요.";
+  if (!selected || selected.type !== "image") return studioAutoColorPairCopy("selectSource");
   const policy = model.inspectorInteractionPolicy;
-  if (policy.page.disabled || policy.selection.disabled) return policy.page.reason || policy.selection.reason || "현재 작업면을 편집할 수 없어요.";
+  if (policy.page.disabled || policy.selection.disabled) return policy.page.reason || policy.selection.reason || studioAutoColorPairCopy("permission");
   const source = model.elements.find(element => element.id === selected.id);
-  if (!source || source.type !== "image" || source.src !== selected.src) return "선택한 원본이 바뀌었어요. 다시 계획해 주세요.";
-  if (isEffectivelyHidden(source, model.groups) || isEffectivelyLocked(source, model.groups)) return "숨김과 잠금을 해제한 원본에서 분리해 주세요.";
-  if (model.elements[model.elements.indexOf(source) + 1]?.clipBelow) return "원본에 클리핑된 위 레이어를 먼저 해제해 주세요.";
+  if (!source || source.type !== "image" || source.src !== selected.src) return studioAutoColorPairCopy("sourceChanged");
+  if (isEffectivelyHidden(source, model.groups) || isEffectivelyLocked(source, model.groups)) return studioAutoColorPairCopy("locked");
+  if (model.elements[model.elements.indexOf(source) + 1]?.clipBelow) return studioAutoColorPairCopy("clipped");
   return studioAutoColorLayerPairUnsupportedReason(source, model.selectedImageHasActiveFilters);
 }
 

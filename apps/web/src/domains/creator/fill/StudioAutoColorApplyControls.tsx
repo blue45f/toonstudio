@@ -1,5 +1,7 @@
 import { Loader2, Paintbrush } from "lucide-react";
 import { cx } from "@/shared/lib/cx";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { studioAutoColorApplyModeCopy, studioAutoColorPairCopy } from "./studio-auto-color-layer-pair-copy";
 import { STUDIO_AUTO_COLOR_APPLY_TARGET_MODES, type StudioAutoColorApplyTargetMode } from "../studio-auto-color-hints-advanced-fill";
 
 export function StudioAutoColorApplyControls(props: {
@@ -12,11 +14,13 @@ export function StudioAutoColorApplyControls(props: {
   applying: boolean;
   onApply: () => void;
 }) {
+  const bt = useBilingual("studio.autoColorLayerPair");
+  const modes = STUDIO_AUTO_COLOR_APPLY_TARGET_MODES.map(mode => ({ id: mode.id, ...studioAutoColorApplyModeCopy(mode.id, bt) }));
   return (
     <div data-studio-auto-color-apply-target="true" className="space-y-2 rounded-lg border border-line bg-panel/30 p-2">
-      <p className="text-xs font-semibold text-fg-2">적용 대상</p>
-      <div role="radiogroup" aria-label="자동 채색 적용 대상" className="grid grid-cols-1 gap-1.5">
-        {STUDIO_AUTO_COLOR_APPLY_TARGET_MODES.map(mode => (
+      <p className="text-xs font-semibold text-fg-2">{studioAutoColorPairCopy("target", bt)}</p>
+      <div role="radiogroup" aria-label={studioAutoColorPairCopy("targetGroup", bt)} className="grid grid-cols-1 gap-1.5">
+        {modes.map(mode => (
           <button key={mode.id} type="button" role="radio" aria-checked={props.mode === mode.id}
             disabled={!props.available[mode.id]}
             title={mode.id === "line-base-layers" && props.layerPairUnavailableReason ? props.layerPairUnavailableReason : mode.description}
@@ -33,7 +37,7 @@ export function StudioAutoColorApplyControls(props: {
         onClick={props.onApply}
         className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-good/50 bg-good/15 px-3 text-xs font-bold text-good transition-colors hover:bg-good/25 disabled:cursor-not-allowed disabled:border-line disabled:bg-raised disabled:text-fg-3 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         {props.applying ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Paintbrush size={16} aria-hidden="true" />}
-        {props.applying ? "적용 중…" : props.mode === "line-base-layers" ? "투명 선화·밑색 레이어로 적용" : props.mode === "new-paint-layer" ? "새 채색 레이어에 적용" : "선택 레이어에 적용"}
+        {props.applying ? studioAutoColorPairCopy("applying", bt) : studioAutoColorApplyModeCopy(props.mode, bt).apply}
       </button>
     </div>
   );

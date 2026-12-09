@@ -162,7 +162,7 @@ export function planStudioShadingCommit(
   };
   if (backupAdded) {
     // Living Ink 영수증은 정본 하나만 찾으므로 숨긴 사본에서 뺀다.
-    const { livingInkReceipt: _livingInkReceipt, normalLighting: _normalLighting, normalLightingAttachment: _normalLightingAttachment, ...rest } = target;
+    const { livingInkReceipt: _livingInkReceipt, normalLighting: _normalLighting, normalLightingAttachment: _normalLightingAttachment, autoColorLayerPair: _autoColorLayerPair, ...rest } = target;
     const backup: El = { ...rest, id: backupId, name: request.backupName, hidden: true, locked: true };
     next.splice(index, 1, backup, baked);
   } else {

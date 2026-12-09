@@ -460,7 +460,7 @@ function draftOrdinals(drafts: readonly OcrImportDraft[]): Map<string, number> {
  * 먼저 나오는 사본이 정본으로 잡힌다.
  */
 function backupCopy(original: ImageLayer, backupName: string): ImageLayer {
-  const { livingInkReceipt: _livingInkReceipt, ...rest } = original;
+  const { livingInkReceipt: _livingInkReceipt, autoColorLayerPair: _autoColorLayerPair, ...rest } = original;
   return { ...rest, id: studioDialogueOcrBackupId(original.id), name: backupName, hidden: true, locked: true };
 }
 

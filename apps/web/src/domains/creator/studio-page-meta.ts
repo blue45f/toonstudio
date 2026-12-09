@@ -1,3 +1,4 @@
+import { remapStudioAutoColorLayerPairCopies } from "./contracts/studio-auto-color-layer-pair-copy";
 import { unionLooseBounds } from "./clipboard/studio-clipboard-loose-bounds";
 import { PAGE_NOTE_MAX } from "./page/studio-page-constants";
 import { StudioLiveAdjustmentMetadataSchema } from "./contracts/studio-live-adjustment-contract";
@@ -907,7 +908,7 @@ export function planClipboardPaste(
     });
   }
   return {
-    els,
+    els: remapStudioAutoColorLayerPairCopies(els, idMap),
     ids,
     groups,
     animationTracks,

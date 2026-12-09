@@ -49,7 +49,7 @@ import {
 
 import { StudioAutoColorApplyControls } from "./fill/StudioAutoColorApplyControls";
 import type { StudioAutoColorLayerPairOutput } from "./fill/studio-auto-color-layer-pair";
-
+import { studioAutoColorPairCopy } from "./fill/studio-auto-color-layer-pair-copy";
 import { BetaBadge } from "@/shared/components/ui/beta-badge";
 import { StudioAiConnectionBadge } from "./ai/StudioAiConnectionBadge";
 import { cx } from "@/shared/lib/cx";
@@ -365,7 +365,7 @@ export function StudioAutoColorHintsPanel({
     }
     const usePair = applyTargetMode === "line-base-layers";
     if (usePair && (!onApplyLayerPair || layerPairUnavailableReason)) {
-      setError(layerPairUnavailableReason || "두 레이어 적용 경로가 연결되지 않았어요.");
+      setError(layerPairUnavailableReason || studioAutoColorPairCopy("disconnected"));
       return;
     }
     const useNewLayer = applyTargetMode === "new-paint-layer";
@@ -391,8 +391,8 @@ export function StudioAutoColorHintsPanel({
           width: pair.base.width, height: pair.base.height,
         };
         if (activeInputs.current !== inputs) return;
-        if (onApplyLayerPair!(output) === false) throw new Error("원본이나 문서 상태가 바뀌어 두 레이어를 적용하지 못했어요. 다시 계획해 주세요.");
-        setApplyStatus("투명 선화·밑색 레이어 생성 · 원본은 숨김 보존 · 실행 취소 한 번으로 복원");
+        if (onApplyLayerPair!(output) === false) throw new Error(studioAutoColorPairCopy("changed"));
+        setApplyStatus(studioAutoColorPairCopy("applied"));
         return;
       }
       const batch = useNewLayer
