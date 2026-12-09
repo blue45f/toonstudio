@@ -42,6 +42,7 @@ describe("전체 경로의 시각 분류 계약", () => {
     ["/studio/jobs", "production", "canvas-noir"],
     ["/studio/mcp", "production", "canvas-noir"],
     ["/studio/manual", "learn", "background-city"],
+    ["/studio/story-tools", "story", "canvas-noir"],
     ["/studio/assets/characters/new", "characters", "character-pink"],
     ["/studio/immersive", "backgrounds", "background-city"],
     ["/market/resource/brush-1", "assets", "character-blue"],

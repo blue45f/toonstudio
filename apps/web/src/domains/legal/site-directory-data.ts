@@ -472,6 +472,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
       en: "Share interests with others and help improve the service",
     },
     items: [
+      destination("/community/participate", "독자·작가 참여", "Reader & creator participation", "독서·창작 경험을 나누고 참여 소식 신청", "Share reading and creative experiences or sign up for participation updates"),
       destination("/community/cafes", "회원 카페", "Member cafés", "작품, 창작자, 장르, 스터디 소모임", "Member clubs around works, creators, genres and study"),
       destination("/community/participate", "독자·작가 참여", "Reader & creator participation", "독자·작가 경험을 나누거나 참여 소식 신청", "Share your experience as a reader or creator, or sign up for participation updates"),
       destination("/feedback", "제보·제안", "Feedback", "버그, 아이디어, 기능 요청", "Report bugs and suggest ideas or features"),

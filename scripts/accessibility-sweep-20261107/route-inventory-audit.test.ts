@@ -129,6 +129,14 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
     expect(report.counts.studioManifestRoutes).toBeGreaterThanOrEqual(45);
     expect(report.counts.adminRoutesAndAliases).toBeGreaterThanOrEqual(15);
     expect(report.counts.learningRoutes).toBe(77);
+    const lessons = (await collectAuditRouteInventory(REPO_ROOT)).entries.filter((entry) =>
+      entry.sources.some((source: { source: string; symbol: string }) =>
+        source.source === "apps/web/src/domains/learn/direction/direction-course.ts"
+        && source.symbol === "DIRECTION_LESSONS"));
+    expect(lessons).toHaveLength(14);
+    expect(lessons.map((entry) => entry.path)).toEqual(expect.arrayContaining([
+      "/learn/lessons/direction-reading", "/learn/lessons/direction-story",
+    ]));
 
     expect(report.sourceAuthorities).toEqual(expect.arrayContaining([
       "apps/web/src/app/routes/groups/app-routes.tsx",

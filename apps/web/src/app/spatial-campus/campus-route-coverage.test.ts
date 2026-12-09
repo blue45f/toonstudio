@@ -45,6 +45,12 @@ describe("campus route authority coverage", () => {
     expect(campusBinding("creator-studio-mcp", "/studio/mcp"))
       .toEqual({ routeId: "creator-studio-mcp", districtId: "academy", surface: "room", private: true });
   });
+  it("keeps story tools private and the community participation route public", () => {
+    expect(campusBinding("creator-story-tools", "/studio/story-tools"))
+      .toEqual({ routeId: "creator-story-tools", districtId: "atelier", surface: "room", private: true });
+    expect(campusBinding("community-participate", "/community/participate"))
+      .toEqual({ routeId: "community-participate", districtId: "gallery", surface: "room", private: false });
+  });
   it("covers all fourteen market routes without inventing checkout capability", () => {
     const market = routes.filter((route) => route.id.startsWith("market-"));
     expect(market).toHaveLength(14);
