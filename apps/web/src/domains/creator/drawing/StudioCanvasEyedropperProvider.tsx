@@ -30,7 +30,7 @@ export function StudioCanvasEyedropperProvider(props: {
     <StudioCanvasEyedropperContext value={props.value}>
       {props.children}
       <output aria-live="polite" aria-busy={state.phase === "sampling"}
-        data-studio-eyedropper-status={state.phase} data-studio-eyedropper-request={state.requestId}
+        data-studio-eyedropper-status={state.phase} data-studio-eyedropper-request={state.requestId} data-studio-eyedropper-active={props.value.active}
         className={visible
           ? "pointer-events-none fixed bottom-24 left-3 z-[110] max-w-[min(28rem,calc(100vw-1.5rem))] rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg shadow-lg"
           : "sr-only"}>

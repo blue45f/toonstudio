@@ -1,4 +1,5 @@
 import { createContext } from "react";
+import type { StudioCanvasEyedropperSurfaceRegistry } from "./studio-canvas-eyedropper-surface";
 import type { StudioEyedropperSettings, StudioEyedropperTarget } from "../studio-eyedropper";
 import type { StudioEyedropperPoint } from "../studio-eyedropper-capture";
 import type { StudioEyedropperPointerAnchor } from "../studio-eyedropper-loupe";
@@ -25,6 +26,7 @@ export type StudioCanvasEyedropperPick = (
 ) => Promise<void>;
 
 export interface StudioCanvasEyedropperContextValue {
+  readonly surfaceRegistry?: StudioCanvasEyedropperSurfaceRegistry;
   readonly active: boolean;
   readonly settings: StudioEyedropperSettings;
   readonly primaryColor: string;

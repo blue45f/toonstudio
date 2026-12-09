@@ -12,6 +12,7 @@ import {
   type StudioCanvasEyedropperScope,
 } from "./studio-canvas-eyedropper-scope";
 import type { sampleStudioCanvasEyedropper } from "./studio-canvas-eyedropper";
+import { isStudioCanvasEyedropperSurfaceCurrent, type StudioCanvasEyedropperSurface } from "./studio-canvas-eyedropper-surface";
 import { studioCanvasEyedropperCopy } from "./studio-canvas-eyedropper-copy";
 import type {
   StudioCanvasEyedropperContextValue,
@@ -30,6 +31,7 @@ interface Host {
 }
 
 interface Request {
+  readonly surface: StudioCanvasEyedropperSurface | null;
   readonly id: number;
   readonly scope: StudioCanvasEyedropperScope;
   readonly settings: StudioEyedropperSettings;
@@ -53,6 +55,7 @@ export function useStudioCanvasEyedropper(
   const latest = useRef(host);
   const sampler = useRef(sample);
   const pending = useRef<Request | null>(null);
+  const surfaceRef = useRef<{ owner: object; surface: StudioCanvasEyedropperSurface } | null>(null);
   const sequence = useRef(0);
   const mounted = useRef(true);
   latest.current = host;
@@ -67,6 +70,18 @@ export function useStudioCanvasEyedropper(
     request.abort.abort();
     if (mounted.current) setState({ phase: "cancelled", requestId: request.id });
   }, []);
+
+  const publishSurface = useCallback((owner: object, surface: StudioCanvasEyedropperSurface) => {
+    surfaceRef.current = { owner, surface };
+    const request = pending.current;
+    if (request && !isStudioCanvasEyedropperSurfaceCurrent(request.surface, surface)) cancel();
+  }, [cancel]);
+
+  const releaseSurface = useCallback((owner: object) => {
+    if (surfaceRef.current?.owner !== owner) return;
+    surfaceRef.current = null;
+    if (pending.current?.surface) cancel();
+  }, [cancel]);
 
   useLayoutEffect(() => {
     const request = pending.current;
@@ -117,6 +132,7 @@ export function useStudioCanvasEyedropper(
     pending.current?.abort.abort();
     const request: Request = {
       id: ++sequence.current, scope: latest.current.readScope(), settings: settingsRef.current,
+      surface: surfaceRef.current?.surface ?? null,
       temporary: options.temporary === true, abort: new AbortController(),
     };
     pending.current = request;
@@ -126,10 +142,12 @@ export function useStudioCanvasEyedropper(
     const stillCurrent = () => mounted.current && pending.current === request
       && !request.abort.signal.aborted && settingsRef.current === request.settings
       && (request.temporary || latest.current.active)
-      && isStudioCanvasEyedropperScopeCurrent(request.scope, latest.current.readScope());
+      && isStudioCanvasEyedropperScopeCurrent(request.scope, latest.current.readScope())
+      && isStudioCanvasEyedropperSurfaceCurrent(request.surface, surfaceRef.current?.surface ?? null);
     try {
       const result = await sampler.current({
         scope: request.scope, point, settings: request.settings, signal: request.abort.signal,
+        surface: request.surface, isCurrent: stillCurrent,
       });
       if (!stillCurrent()) {
         if (pending.current === request) cancel();
@@ -166,5 +184,6 @@ export function useStudioCanvasEyedropper(
     active: host.active, settings, primaryColor: scope.primaryColor, secondaryColor: scope.secondaryColor,
     activeLayerName: selected ? selected.name ?? studioCanvasEyedropperCopy("selectedLayer") : null,
     state, lastSample, preview, changeSettings, pickRecentColor, pick,
+    surfaceRegistry: { publishSurface, releaseSurface },
   };
 }

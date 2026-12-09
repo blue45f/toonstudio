@@ -121,13 +121,13 @@ describe("canonical canvas eyedropper wiring", () => {
     expect(capture).not.toHaveBeenCalled();
   });
 
-  it("fails closed for a display grade instead of returning an ungraded displayed color", async () => {
+  it("표시색 보정을 정본 캡처에 전달한다", async () => {
     const capture = vi.fn(captureBlue);
     const result = await sampleStudioCanvasEyedropper(request(eyedropperScope({
       page: eyedropperPage({ grade: { brightness: 0.5, contrast: 1, saturation: 1, hue: 0, sepia: 0, grayscale: 0, vignette: 0 } }),
     })), capture);
-    expect(result).toEqual({ status: "unsupported", reason: "graded-display-projection" });
-    expect(capture).not.toHaveBeenCalled();
+    expect(result.status).toBe("sampled");
+    expect(capture.mock.calls[0]?.[0].grade).toMatchObject({ brightness: 0.5, vignette: 0 });
   });
 
   it("rejects late samples after a same-id page replacement, selection, access or destination change", () => {

@@ -1,8 +1,10 @@
 import type { El } from "../studio-element-model";
 import type { StudioEyedropperCapture, StudioEyedropperCapturePlan, StudioEyedropperImageDataLike } from "../studio-eyedropper-capture";
 import type { PageState } from "../studio-page-state";
+import type { PageGrade } from "../studio-page-grade";
 import type { captureStudioSkiaDocumentForExport } from "../render/studio-skia-document-export";
 import type { acquireStudioImageLayerSource, StudioImageLayerSourceLease } from "../export/studio-image-layer-raster";
+import { readStudioCanvasEyedropperPixels } from "./studio-canvas-eyedropper-pixels";
 
 export type StudioCanvasEyedropperCaptureResult = StudioEyedropperCapture
   | { readonly status: "unsupported" | "unavailable"; readonly reason: string };
@@ -14,6 +16,7 @@ export interface StudioCanvasEyedropperCaptureInput {
   readonly plan: StudioEyedropperCapturePlan;
   readonly transparent: boolean;
   readonly frameTheme: "classic" | "soft" | "vivid";
+  readonly grade?: PageGrade;
   readonly sourceWorkId?: string | null;
   readonly signal: AbortSignal;
 }
@@ -22,10 +25,6 @@ interface Dependencies {
   readonly capture?: typeof captureStudioSkiaDocumentForExport;
   readonly acquire?: typeof acquireStudioImageLayerSource;
   readonly readPixels?: (canvas: HTMLCanvasElement) => StudioEyedropperImageDataLike | null;
-}
-
-function readPixels(canvas: HTMLCanvasElement): StudioEyedropperImageDataLike | null {
-  return canvas.getContext("2d", { willReadFrequently: true })?.getImageData(0, 0, canvas.width, canvas.height) ?? null;
 }
 
 /** Canonical asset leases are temporary projections; durable source URIs never change in the page. */
@@ -64,17 +63,7 @@ export async function captureStudioCanvasEyedropperRegion(
     if (result.status !== "captured") return result;
     canvas = result.canvas;
     if (signal.aborted) return { status: "unavailable", reason: "aborted" };
-    if (canvas.width !== plan.width || canvas.height !== plan.height) {
-      return { status: "unavailable", reason: "capture-size-mismatch" };
-    }
-    const imageData = (dependencies.readPixels ?? readPixels)(canvas);
-    if (!imageData || imageData.width !== plan.width || imageData.height !== plan.height
-      || imageData.data.length !== plan.pixelCount * 4) {
-      return { status: "unavailable", reason: "pixel-read-unavailable" };
-    }
-    return {
-      imageData, sampleX: plan.sampleX, sampleY: plan.sampleY, averageRadius: plan.averageRadius, plan,
-    };
+    return readStudioCanvasEyedropperPixels(canvas, plan, page.canvasH, input.grade, { readPixels: dependencies.readPixels });
   } catch {
     return { status: "unavailable", reason: signal.aborted ? "aborted" : "capture-failed" };
   } finally {
