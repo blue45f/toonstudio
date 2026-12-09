@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Download, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { unzipSync } from "fflate";
 
-import { openStudioExportPanel, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
+import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
@@ -36,6 +36,11 @@ async function closeVisibleTools(page: Page, mobile: boolean): Promise<void> {
     await expect(panel).toHaveCount(0, { timeout: 10_000 });
   }
   if (mobile) {
+    const sheet = page.getByRole("dialog", { name: "작업 패널", exact: true }).filter({ visible: true });
+    if (await sheet.count()) {
+      await activate(sheet.getByRole("button", { name: "설정 닫기", exact: true }), mobile);
+      await expect(sheet).toHaveCount(0, { timeout: 10_000 });
+    }
     const close = page.getByRole("button", { name: "레이어·속성 · 닫기", exact: true }).filter({ visible: true });
     if (await close.count()) await activate(close, mobile);
   }
@@ -43,9 +48,13 @@ async function closeVisibleTools(page: Page, mobile: boolean): Promise<void> {
 async function projectBackup(page: Page, info: TestInfo, name: string, mobile: boolean): Promise<Record<string, unknown>> {
   await closeVisibleTools(page, mobile);
   const menu = await openStudioMainMenu(page, "file");
-  const pending = page.waitForEvent("download", { timeout: 60_000 });
-  await activate(menu.locator('[data-studio-menu-item-id="export-json"]'), mobile);
-  const envelope = record(JSON.parse((await fileBytes(await pending, info, name)).toString("utf8")));
+  const action = menu.locator('[data-studio-menu-item-id="export-json"]');
+  await expect(action).toBeEnabled({ timeout: 30_000 });
+  const [download] = await Promise.all([
+    page.waitForEvent("download", { timeout: 60_000 }),
+    activate(action, mobile),
+  ]);
+  const envelope = record(JSON.parse((await fileBytes(download, info, name)).toString("utf8")));
   expect(record(envelope.format).id).toBe("toonstudio.studio-project");
   const payload = record(envelope.payload);
   expect(payload.type).toBe("project");
@@ -87,7 +96,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
 for (const [width, height] of [[1440, 900], [375, 812]]) {
   const mobile = width < 768;
   test.describe(width + "px 자동채색 결과 묶음", () => {
-    test.use({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, locale: "ko-KR", reducedMotion: "reduce" });
+    test.use({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, locale: "ko-KR", reducedMotion: "reduce", actionTimeout: 10_000 });
     test("원본·밑색·투명 선화 PNG와 관계를 저장하고 한 번에 되돌린다", async ({ page }, info) => {
       test.setTimeout(300_000);
       const errors: string[] = [], executionRequests: string[] = [];
@@ -99,7 +108,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       });
       page.on("request", request => {
         const path = new URL(request.url()).pathname;
-        if (/\.onnx$/iu.test(path) || request.method() === "POST" && /^\/api\/.*(?:generate|relight|depth|comfy)/iu.test(path)) executionRequests.push(request.url());
+        if (/\.onnx$/iu.test(path) || request.method() === "POST" && (/^\/api\/.*(?:generate|relight|depth|comfy)/iu.test(path) || /\/(?:ai|studio-ai)(?:\/|$)/u.test(path))) executionRequests.push(request.url());
       });
       await installGuestOfflineEnvironment(page, { dismissStartDock: true });
       await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
@@ -166,7 +175,11 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
 
       const exportPanel = await openStudioExportPanel(page);
       const section = exportPanel.locator('[data-studio-export-section="image-layers"]');
-      if (await section.getAttribute("open") === null) await activate(section.locator("summary"), mobile);
+      await expect(section).toBeAttached({ timeout: 10_000 });
+      for (const ancestor of await section.locator("xpath=ancestor::details").all()) {
+        if (await ancestor.getAttribute("open") === null) await activate(ancestor.locator(":scope > summary"), mobile);
+      }
+      if (await section.getAttribute("open") === null) await activate(section.locator(":scope > summary"), mobile);
       const bundleButton = section.getByRole("button", { name: "선택한 채색 결과 묶음", exact: true });
       await expect(bundleButton).toBeEnabled({ timeout: 10_000 });
       await bundleButton.scrollIntoViewIfNeeded({ timeout: 10_000 });
@@ -207,7 +220,21 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         activate(fileMenu.locator('[data-studio-menu-item-id="import-json"]'), mobile),
       ]);
       await projectPicker.setFiles({ name: "reopen-color.json", mimeType: "application/json", buffer: await readFile(info.outputPath("applied-color.json")) });
-      await expect(page.getByText("프로젝트 불러오기가 완료됐어요.", { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 });
+      await openStudioLayerNavigator(page, 30_000);
+      for (const restored of [source, color, line]) {
+        await expect(page.locator(`[id=${JSON.stringify("studio-layer-" + String(restored.id))}]`)).toBeVisible({ timeout: 30_000 });
+      }
+      await closeVisibleTools(page, mobile);
+      // 가져오기 완료 상태는 프로젝트 센터를 열 때 렌더된다.
+      const completedMenu = await openStudioMainMenu(page, "file");
+      await activate(completedMenu.locator('[data-studio-menu-item-id="project"]'), mobile);
+      const center = page.locator('[data-studio-project-actions-menu="true"]').filter({ visible: true });
+      await expect(center).toBeVisible({ timeout: 10_000 });
+      const completion = center.getByRole("status").filter({ hasText: "프로젝트 불러오기가 완료됐어요." });
+      await expect(completion).toHaveText("프로젝트 불러오기가 완료됐어요.", { timeout: 30_000 });
+      await completion.scrollIntoViewIfNeeded({ timeout: 10_000 });
+      await expect(completion).toBeVisible({ timeout: 10_000 });
+      await activate(page.getByRole("button", { name: "프로젝트 센터 닫기", exact: true }).filter({ visible: true }).first(), mobile);
       const reopened = await projectBackup(page, info, "reopened-color.json", mobile);
       expect(reopened.pagesList).toEqual(applied.pagesList);
       await info.attach("color-family-evidence", { body: JSON.stringify({ manifest, baseFacts, lineFacts }), contentType: "application/json" });
