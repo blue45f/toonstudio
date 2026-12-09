@@ -28,6 +28,12 @@ export type CreatorMarketplaceResourceCursor =
       relevanceScore: number;
       createdAt: Date;
       id: string;
+    }
+  | {
+      sort: "nameAsc" | "nameDesc";
+      nameKey: string;
+      createdAt: Date;
+      id: string;
     };
 
 export interface CreatorMarketplaceResourceListInput {
