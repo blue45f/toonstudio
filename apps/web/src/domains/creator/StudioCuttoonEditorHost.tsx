@@ -15026,7 +15026,7 @@ const puppetWarpArmed =
       setScenarioResult, comicContext: scenarioResult?.comicContext,
       requestScenarioScenes: (storyText, characterContext, signal, operationId, dialogueLanguage) =>
         generateScenarioScenes(aiSettings, storyText, {
-          sceneCountHint: scenarioSceneCountHint, characterContext, signal, dialogueLanguage,
+          sceneCountHint: scenarioSceneCountHint, characterContext, signal, dialogueLanguage, strictReview: Boolean(scenarioResult?.comicContext),
         }, studioTextAiTransportForOperation(textAiTransport, operationId)),
       messages: {
         generating: t("studio.hostStatus.scenarioGenerating", "장면 구성 생성 중…"),

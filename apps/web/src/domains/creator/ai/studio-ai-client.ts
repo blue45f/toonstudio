@@ -947,7 +947,7 @@ export async function suggestSceneComposition(
 export async function generateScenarioScenes(
   settings: StudioAiSettings,
   storyText: string,
-  opts: { sceneCountHint?: number; characterContext?: string; signal?: AbortSignal; dialogueLanguage?: string } = {},
+  opts: { sceneCountHint?: number; characterContext?: string; signal?: AbortSignal; dialogueLanguage?: string; strictReview?: boolean } = {},
   transport: StudioTextAiTransport = DEFAULT_TEXT_AI_TRANSPORT,
   importScenarioCodec: () => Promise<typeof import("../studio-scenario-scenes")> = () =>
     import("../studio-scenario-scenes")
@@ -965,7 +965,7 @@ export async function generateScenarioScenes(
     return { ok: false, code: "network_error", error: networkErrorMessage(error) };
   }
   const { buildScenarioScenesPrompt, parseScenarioScenesResponse } = scenarioCodec;
-  const { system, user } = buildScenarioScenesPrompt(trimmed, opts.sceneCountHint, opts.characterContext, opts.dialogueLanguage);
+  const { system, user } = buildScenarioScenesPrompt(trimmed, opts.sceneCountHint, opts.characterContext, opts.dialogueLanguage, { strictContextLength: opts.strictReview });
   const result = await postTextCompletion(settings, {
     task: "scenario",
     system,
@@ -977,7 +977,7 @@ export async function generateScenarioScenes(
   if (!result.ok) return result;
   const content = extractFirstChatContent(result.data);
   if (!content) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.scenarioTextMissing", "응답에서 장면 구성 텍스트를 찾을 수 없어요.") };
-  const parsed = parseScenarioScenesResponse(content);
+  const parsed = parseScenarioScenesResponse(content, { rejectOverflow: opts.strictReview });
   if (!parsed.ok) return { ok: false, code: "parse_error", error: parsed.error };
   return {
     ok: true,
