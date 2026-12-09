@@ -1,6 +1,19 @@
 name: Creative workspace
 
 on:
+  # 병합된 PR 검증이 정리되더라도 실제 main의 화면 검증은 별도로 완료한다.
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/creative-workspace.yml
+      - apps/web/src/domains/creator/generative/**
+      - apps/web/src/domains/creator/studio-local-database*
+      - apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts
+      - apps/web/src/shared/lib/site-background-music*.ts
+      - scripts/creative-workspace-browser.mjs
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
   pull_request:
     paths:
       - .github/workflows/creative-workspace.yml

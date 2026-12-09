@@ -81,9 +81,12 @@ describe("사용자 키를 사용하는 제한된 미디어 API", () => {
     await expect(readMotionCatalog("templates", "fixture", signal(), 1)).rejects.toThrow("페이지");
   });
   it("목록 썸네일에는 검증된 HTTPS 호스트만 사용한다", () => {
+    const authenticatedThumbnailFixture = new URL("https://media.pixverse.ai/image.png");
+    authenticatedThumbnailFixture.username = "fixture-user";
+    authenticatedThumbnailFixture.password = "fixture-not-a-password";
     const result = parseMotionCatalog("restyles", { kind: "restyles", data: { catalog: "restyles", page: 1, items: [
       { restyle_id: "123", name: "화풍", thumbnail: "https://other.example/image.png" },
-      { restyle_id: "456", name: "다른 화풍", thumbnail: "https://user:secret@media.pixverse.ai/image.png" },
+      { restyle_id: "456", name: "다른 화풍", thumbnail: authenticatedThumbnailFixture.href },
     ] } });
     expect(result.items).toHaveLength(2); expect(result.items.every((item) => item.thumbnail === undefined)).toBe(true);
   });

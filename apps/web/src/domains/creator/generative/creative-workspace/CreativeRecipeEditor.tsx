@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   CREATIVE_RECIPE_LIMITS, CreativeRecipeError, createCreativeRecipe, parseCreativeRecipe,
@@ -219,7 +220,7 @@ export function CreativeRecipeEditor({ assets, onSave }: CreativeRecipeEditorPro
       <ol className="grid gap-3">
         {recipe.nodes.map((node, index) => <li key={node.id} className="grid min-w-0 gap-3 rounded-2xl border border-line bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{index + 1}. {nodeTitle(node, bt)} <span className="text-xs font-normal text-fg-2">({node.id})</span></h3>
-            <div className="flex gap-1"><button type="button" className={BUTTON} disabled={index === 0} aria-label={bt("표시 순서 위로", "Move display order up") + " " + (index + 1)} onClick={() => moveNode(index, -1)}>↑</button><button type="button" className={BUTTON} disabled={index === recipe.nodes.length - 1} aria-label={bt("표시 순서 아래로", "Move display order down") + " " + (index + 1)} onClick={() => moveNode(index, 1)}>↓</button>
+            <div className="flex gap-1"><button type="button" className={BUTTON} disabled={index === 0} aria-label={bt("표시 순서 위로", "Move display order up") + " " + (index + 1)} onClick={() => moveNode(index, -1)}><ArrowUp size={18} aria-hidden="true" /></button><button type="button" className={BUTTON} disabled={index === recipe.nodes.length - 1} aria-label={bt("표시 순서 아래로", "Move display order down") + " " + (index + 1)} onClick={() => moveNode(index, 1)}><ArrowDown size={18} aria-hidden="true" /></button>
               {node.kind !== "input" ? <button type="button" className={BUTTON} aria-label={bt("단계 삭제", "Remove step") + " " + (index + 1)} onClick={() => removeNode(node)}>{bt("삭제", "Remove")}</button> : null}
             </div>
           </div>

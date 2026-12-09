@@ -71,13 +71,15 @@ export function CreativeBoard({ value, busy, onChange }: Props) {
       <button className={BUTTON} disabled={busy} onClick={() => add("frame")}><Frame size={16} aria-hidden="true" />{bt("아트보드", "Artboard")}</button>
       <label className="flex min-h-11 items-center gap-2 text-sm text-fg" htmlFor={formId + "-zoom"}>
         <span className="shrink-0 whitespace-nowrap">{bt("확대", "Zoom")}</span>
-        <select id={formId + "-zoom"} className={INPUT} value={zoom} onChange={(event) => setZoom(Number(event.target.value))}><option value={1}>{bt("화면 맞춤", "Fit")}</option><option value={1.5}>150%</option><option value={2}>200%</option></select>
+        <select id={formId + "-zoom"} aria-label={bt("확대", "Zoom")} className={INPUT} value={zoom} onChange={(event) => setZoom(Number(event.target.value))}><option value={1}>{bt("화면 맞춤", "Fit")}</option><option value={1.5}>150%</option><option value={2}>200%</option></select>
       </label>
     </div>
     {error ? <p role="alert" className="rounded-xl bg-bad/10 p-3 text-sm text-fg">{error}</p> : null}
-    <div ref={viewport} className="max-w-full overflow-auto rounded-2xl border border-line bg-panel">
-      <div style={{ width: 1200 * scale, height: 800 * scale, position: "relative" }}>
-        <div aria-hidden="true" style={{ width: 1200, height: 800, transform: "scale(" + scale + ")", transformOrigin: "top left", position: "relative",
+    {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 이름 있는 스크롤 영역의 키보드 접근을 보장한다(WCAG 2.1.1). 실제 Tab 진입과 확대 후 방향키 스크롤을 브라우저 회귀로 확인한다. */}
+    <div ref={viewport} role="region" aria-label={bt("보드 캔버스", "Board canvas")} aria-describedby={formId + "-canvas-description"} tabIndex={0}
+      className="max-w-full overflow-auto rounded-2xl border border-line bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+      <div style={{ width: 1200 * scale, height: 800 * scale, position: "relative", overflow: "hidden" }}>
+        <div data-creative-board-surface aria-hidden="true" style={{ width: 1200, height: 800, scale, transformOrigin: "top left", position: "relative",
           backgroundImage: "radial-gradient(#94a3b8 1px, transparent 1px)", backgroundSize: "24px 24px" }}>
           {value.items.map((item) => {
             const asset = value.assets.find((candidate) => candidate.id === item.assetId); const offset = drag?.id === item.id ? drag : null;
@@ -95,7 +97,7 @@ export function CreativeBoard({ value, busy, onChange }: Props) {
         </div>
       </div>
     </div>
-    <p className="text-xs leading-5 text-fg-2">{bt("이미지를 결과 보관함에서 추가하세요. 드래그 또는 항목 선택 후 방향키로 이동할 수 있어요. Shift를 누르면 여러 항목을 선택해요.", "Add images from the result library. Drag items, or select one below and use arrow keys. Hold Shift to select multiple items.")}</p>
+    <p id={formId + "-canvas-description"} className="text-xs leading-5 text-fg-2">{bt("이미지를 결과 보관함에서 추가하세요. 드래그 또는 항목 선택 후 방향키로 이동할 수 있어요. Shift를 누르면 여러 항목을 선택해요.", "Add images from the result library. Drag items, or select one below and use arrow keys. Hold Shift to select multiple items.")}</p>
     <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-2">
         <h3 className="font-semibold text-fg">{bt("항목", "Items")}</h3>

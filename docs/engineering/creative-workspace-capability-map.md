@@ -7,7 +7,7 @@
 - 통합 기준 main: 31f0ddef7e56f788410c7a163e1e9e886c75be66
 - 진입점: /studio/generate?view=creative
 - 소유 경로: apps/web/src/domains/creator/generative/creative-workspace/
-- 소스 상태: [PR #3437](https://github.com/blue45f/toonstudio/pull/3437)이 main의 107e1376b30f132e726cc238e060e6a0b07aafb7에 병합됐다. 실제 브라우저에서 발견된 문제는 후속 검증 브랜치에서 수정한다. 운영 배포와 공급자 실호출은 별도 확인 필요.
+- 소스 상태: [PR #3437](https://github.com/blue45f/toonstudio/pull/3437)과 [후속 수정 #3445](https://github.com/blue45f/toonstudio/pull/3445)이 main에 병합됐다. [PR #3449](https://github.com/blue45f/toonstudio/pull/3449)의 보드 배율·접근성 수정은 실제 브라우저 여섯 화면 조건과 구조 검사를 통과했다. 일반 CI의 별도 실패를 확인·수정 중이며 운영 배포와 공급자 실호출은 별도 확인 필요.
 
 ## 1. 구현 원칙과 조사 제한
 
@@ -101,7 +101,11 @@ REA MCP는 이 세션의 도구 목록에 없었고, 연결된 Mac의 Remote Des
 - 30d4eedd 기준 통합본의 관련 Vitest 14개 파일, 247개 검사가 모두 통과했다. 기존 이미지 제작 화면 16개, 창작 작업실 209개, 생성 페이지·내보내기·미디어 조회 수명 22개를 포함한다.
 - 31f0ddef 통합 후 관련 테스트는 18개 파일·299개다. 합동 실행에서 17개 파일 284개가 통과했지만 페이지 검사가 중단되어 프로세스는 실패했다. 해당 페이지를 별도 실행해 15개 모두 통과했다. 299개 전체가 한 명령에서 통과했다고 기록하지 않는다.
 - PR 원본 08c706956b5cbea1a75cb926467b10c5d6ecbc3b의 [전용 CI](https://github.com/blue45f/toonstudio/actions/runs/48401680013)에서도 247개 회귀 검사가 통과했다. Chromium 159.0.8154.6의 두 viewport에서 이미지 편집·PNG 출력·저장 및 생성/편집 화면의 넘침·터치·axe 검사는 통과했다. 보드 내용 label에 textarea 본문이 포함되는 문제와 배경음악 목록 요청 중단으로 전체 브라우저 검사는 실패했다. 후속 수정·재검증 결과는 해당 PR의 정확한 SHA로 기록한다.
-- 마지막 로컬 전체 타입 precheck는 실행기에서 SIGKILL로 종료됐다. 이전 진단 0건 기록을 최종 통합본의 타입 검사 통과로 사용하지 않는다. 전체 harness·필수 CI가 모두 통과했다는 뜻도 아니다.
+- #3445 후속 하네스는 구조·문서·경계·린트·시크릿과 변경 범위 타입 367개·회귀 72개를 통과했다. 이어 창작 작업실 전체·생성 페이지·미디어 수명·공유 자산 버튼을 지정한 타입 검사도 3,050/3,050개·진단 0개·종료 코드 0으로 완료했다. 지정한 파일과 그 의존 프로그램의 결과이며 저장소 전체 타입 검사로 확대하지 않는다.
+- [#3445의 원격 재실행](https://github.com/blue45f/toonstudio/actions/runs/48405955427/attempts/2)은 15개 파일·299개 회귀 테스트를 통과했다. desktop/mobile × light/dark/contrast 6개 프로필 모두 픽셀 편집·PNG 출력·OPFS 보드 저장/재로드 동일성·메모/댓글·일괄 변환을 완료했고 콘솔·HTTP·요청 오류가 0개다. 총 24개 화면의 넘침·작은 클릭 영역·깨진 이미지는 0개였다.
+- 해당 실행의 전체 접근성 판정은 실패했다. 모바일 보드의 스크롤 초점 부족 3건과 레시피 위/아래 문자 버튼의 대비 판정 불가 6개 그룹을 확인했다. 화면을 직접 확인하면서 reduced-motion의 전역 transform 해제가 보드의 정적인 축소까지 없애는 문제도 찾았다. 후속 변경은 키보드 초점·아이콘·독립 scale을 적용하고 실제 Fit 폭과 확대 후 키보드 스크롤까지 검사한다. 이 수정의 최종 결과는 후속 PR과 정확한 CI SHA로 기록한다.
+- [#3449의 전용 CI](https://github.com/blue45f/toonstudio/actions/runs/48411195499)는 15개 파일·299개 회귀 검사와 Chromium 159.0.8154.6의 여섯 프로필을 모두 통과했다. source `7b17f399510d64976bc75b083ebebc446fb645a4`, 실제 PR 통합 checkout `e44fae99ecc490b583ec3bafee2c19bdf5a2a01a`의 tree는 `3fe6e454c7a4246b2f697fa46110205288b9ec13`으로 같고 작업 트리는 깨끗했다. 총 24화면의 가로 넘침·깨진 이미지·44px 미만 조작 영역·axe 위반·판정 불가가 모두 0이며 콘솔·페이지·HTTP·요청 실패도 0이다. Fit 폭은 데스크톱 1080px, 모바일 약 317px로 viewport와 일치하고 확대 후 Tab·방향키 이동과 Fit 복귀를 확인했다. 실제 픽셀·PNG·보드 저장/재로드 동일성·로컬 댓글·일괄 변환도 통과했다. [24장 스크린샷과 보고서](https://github.com/blue45f/toonstudio/actions/runs/48411195499/artifacts/16336869449)를 직접 검토했으며, 공통 오프라인 알림이 일부 하단 링크를 덮는 상태는 화면 겹침 0으로 확대 보고하지 않는다.
+- 같은 source의 [Architecture 검사](https://github.com/blue45f/toonstudio/actions/runs/48411195474)는 통과했으나 [일반 CI](https://github.com/blue45f/toonstudio/actions/runs/48411195311)의 Secretlint는 기존 영상 제작 테스트의 인증 URL 더미 fixture를 검출했다. 앞선 main `35e6db4c05649f700d1160bf147c03bd5b96d6db`의 [foundation 검사](https://github.com/blue45f/toonstudio/actions/runs/48406153612/job/148669154617)도 라우트 목록·번역 사전 등록·브라우저 저장 경계·말풍선 도구·마켓 소셜 경계에서 6개 실패를 보고했다. 공유 버튼의 번역은 실제로 존재하며 지연 사전 모듈을 coverage 검사에서 평가하지 않은 기존 누락임을 확인했다. 전용 브라우저 성공을 일반 core/verify나 운영 반영 성공으로 확대하지 않는다. 후속 사전 모듈 분리와 테스트 더미 URL 구성 변경은 정확한 새 source의 결과로 구분한다.
 - 후속 정상 런타임 준비로 Chromium 158.0.8127.0 실행 파일을 확보했다. 지정된 CI Chromium 159와 버전 차이가 있어 별도 보조 실행으로 기록한다. 실제 앱 route 진입 뒤 실행기가 메모리 부족으로 종료(137)되어 이 실행도 화면 검증 통과로 계산하지 않는다.
 - 전체 번들 검사는 빌드된 `dist/.vite/manifest.json`이 필요하다. 진입 그래프 정적 검사를 전체 빌드·번들 검사 통과와 혼동하지 않는다.
 
