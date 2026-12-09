@@ -2348,6 +2348,37 @@
         "sha256": "6e87a7ae8e7733a8f0dc66eef77c9d9a1aa8394984d3d2945920756f583e1abc",
         "bytes": 256
       }
-    ]
+    ],
+    "latestIntegratedMain": "bcb151ffe778eeb3aaa8ff4a31957dea566fb4c4",
+    "followupMainIntegration": {
+      "incomingMain": "bcb151ffe778eeb3aaa8ff4a31957dea566fb4c4",
+      "unmerged": [],
+      "changes": "병행 main의 RUNNER_TEMP 초기 단계와 실제 셸 회귀, AI sourceScript 출처 타입, Testing Library 옵션 및 배포 안내 회귀를 보존했다. 기존 step env·44 UI·단위13파일 필수 실행도 보존한다.",
+      "unitFiles": 5,
+      "unitPassed": 62,
+      "unitFailed": 0,
+      "unitSeconds": 11.29,
+      "ciAndDeployContractsPassed": 20,
+      "ciAndDeployContractsSeconds": 2.05,
+      "eagerPassed": true,
+      "eagerSeconds": 2.59,
+      "sourceStable": true,
+      "unitResult": {
+        "path": "/tmp/toonstudio-cel-followup-main-unit-result.json",
+        "sha256": "6c24647a0cebad3351d0211d16ea8a1ed53f4601c8f509856d13108088c1b3a7",
+        "bytes": 2794
+      },
+      "contractResult": {
+        "path": "/tmp/toonstudio-cel-followup-main-contract-result.json",
+        "sha256": "d4b094a81916f1a84559d8799a38ba05a5632fc444c93d662ba550d3f6c5d4f7",
+        "bytes": 6338
+      },
+      "mainCiObserved": {
+        "runId": 48384829312,
+        "status": "pending",
+        "successClaimed": false
+      },
+      "currentBranchFullTypeOrActualUiSuccessClaimed": false
+    }
   }
 }

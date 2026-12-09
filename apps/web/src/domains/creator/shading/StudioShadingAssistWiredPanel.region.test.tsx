@@ -30,7 +30,7 @@ function raster(white = false): StudioImageDataLike {
   return { width: SIZE, height: SIZE, data };
 }
 function commitButton() {
-  const button = screen.getByRole("button", { name: "명암 레이어 만들기", exact: true });
+  const button = screen.getByRole("button", { name: "명암 레이어 만들기" });
   if (!(button instanceof HTMLButtonElement)) throw new Error("명암 적용 단추가 없어요.");
   return button;
 }
@@ -64,7 +64,7 @@ describe("실제 자동 명암 패널의 영역 출력 연결", () => {
         return "data:image/png;base64,OUTPUT" + encoded.length;
       }} />);
     await showRegion();
-    fireEvent.click(screen.getByRole("checkbox", { name: "가장자리와 이어진 단색 배경 제외", exact: true }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "가장자리와 이어진 단색 배경 제외" }));
     expect(commitButton().disabled).toBe(false);
     fireEvent.click(commitButton());
     await waitFor(() => expect(commit).toHaveBeenCalledTimes(1));
@@ -92,7 +92,7 @@ describe("실제 자동 명암 패널의 영역 출력 연결", () => {
     const onCommitShading = vi.fn(() => ({ ok: true, kind: "layers" }) as const);
     render(<StudioShadingAssistWiredPanel selected={TARGET} onCommitShading={onCommitShading} decodeSource={async () => raster(true)} />);
     await showRegion();
-    fireEvent.click(screen.getByRole("checkbox", { name: "가장자리와 이어진 단색 배경 제외", exact: true }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "가장자리와 이어진 단색 배경 제외" }));
     expect(commitButton().disabled).toBe(true);
     fireEvent.click(commitButton());
     expect(onCommitShading).not.toHaveBeenCalled();
@@ -108,7 +108,7 @@ describe("실제 자동 명암 패널의 영역 출력 연결", () => {
     const { rerender } = render(<StudioShadingAssistWiredPanel selected={TARGET} onCommitShading={onCommitShading}
       decodeSource={decodeSource} encodePng={() => "data:image/png;base64,OUTPUT"} />);
     await showRegion();
-    fireEvent.click(screen.getByRole("checkbox", { name: "가장자리와 이어진 단색 배경 제외", exact: true }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "가장자리와 이어진 단색 배경 제외" }));
     fireEvent.click(commitButton());
     await waitFor(() => expect(decodeSource).toHaveBeenCalledTimes(2));
     rerender(<StudioShadingAssistWiredPanel selected={{ ...TARGET, id: "other", src: "data:image/png;base64,OTHER" }}
@@ -128,7 +128,7 @@ describe("실제 자동 명암 패널의 영역 출력 연결", () => {
     render(<StudioShadingRegionControls sample={null} value={DEFAULT_STUDIO_SHADING_REGION} disabled={false}
       onChange={vi.fn()} onDrawingChange={vi.fn()} />);
     fireEvent.click(screen.getByText("Region and background exclusion", { exact: true }));
-    expect(screen.getByRole("button", { name: "Whole image", exact: true })).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: "Exclude a solid background connected to the image edge", exact: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Whole image" })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Exclude a solid background connected to the image edge" })).toBeTruthy();
   });
 });

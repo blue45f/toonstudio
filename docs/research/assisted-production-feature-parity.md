@@ -5,7 +5,7 @@
 - ToonStudio 감사 초기 기준: `386be59055a6ee236aaccf84e87a9e24efeb2ee6`
 - 목적: GlimNavi의 공개 제작 기능을 독립적인 동작 계약으로 정리하고 ToonStudio 실제 사용자 경로와 비교한다.
 
-> **현재 체크포인트:** 선택형 셀 명암·작은 점 정리·여덟 방향 통합 프리셋을 구현했고 단위 13파일·120/120을 통과했다. CI 시작 설정도 수정했다. 최신 main `e658045f…`를 통합한 뒤 저장·안내 회귀 6파일·119/119와 아키텍처를 통과했다. **실제 UI 44사례·전체 타입·필수 원격 CI·운영 배포는 미완료다.** 아래 ‘셀 명암 후속 체크포인트’가 현재 판정이며 이전 절의 공개·병합·실패 기록은 당시 SHA의 역사적 근거다.
+> **현재 체크포인트:** 선택형 셀 명암·작은 점 정리·여덟 방향 통합 프리셋을 구현했고 단위 13파일·120/120을 통과했다. CI 시작 설정도 수정했다. main 통합 뒤 저장·안내 회귀 6파일·119/119와 아키텍처를 통과했고, 후속 `bcb151ff…` 통합의 기획·명암 영역 회귀 5파일·62/62도 통과했다. **실제 UI 44사례·전체 타입·필수 원격 CI·운영 배포는 미완료다.** 아래 ‘셀 명암 후속 체크포인트’가 현재 판정이며 이전 절의 공개·병합·실패 기록은 당시 SHA의 역사적 근거다.
 
 ## 판정 기준
 
@@ -391,6 +391,12 @@ main `3eadefa2…`의 [CI run 48377836304](https://github.com/blue45f/toonstudio
 원격 객체는 정확한 tree와 parent를 GET으로 확인했다. **이 문서 작성 시점에는 새 branch ref와 PR이 아직 없으므로 객체 생성을 branch 공개로 세지 않는다.** 후속 `feat/studio-cel-tone-lighting` PR을 초안으로 만들고 실제 ref readback과 같은 CI SHA의 전체 타입·44사례 완료를 확인해야 한다. 운영 배포는 수행하지 않았다.
 
 실행 원문과 SHA256은 JSON 원장의 `currentCelLightingCheckpoint`에 기록했다. 핵심 원문은 `/tmp/toonstudio-cel-lighting-unit-final-result.json`, `/tmp/toonstudio-cel-lighting-unit-final.json`, `/tmp/toonstudio-cel-ci-manifest-final-result.json`, `/tmp/toonstudio-cel-main-integration-unit-result.json`, `/tmp/toonstudio-cel-main-architecture-result.json`이다. 전체 타입 inventory의 이전 SIGKILL 및 공식 Chromium 다운로드403 환경 제약도 그대로 남긴다. 비공개 모델과 모든 매개변수·출력 품질의 일대일 동등성을 주장하지 않는다.
+### 게시 전 병행 main 수정 추가 통합
+
+이 기록을 준비하던 중 main이 `bcb151ffe778eeb3aaa8ff4a31957dea566fb4c4`로 전진해 공개 변경 6파일을 추가 병합했다. 병행 수정의 `RUNNER_TEMP` 기반 초기 단계와 실제 셸 회귀를 보존하면서 이 브랜치의 step env·44사례·13개 필수 단위 파일도 유지했다. AI 장면의 `sourceScript` 출처 타입, 명암 영역 시험의 Testing Library 지원 옵션, 실제 배포 안내 계약도 원문대로 보존했다.
+
+후속 검사는 **기획·명암 영역·배치 5파일62/62 PASS(11.29초)**, **CI·배포 계약20/20 PASS(2.05초)**, **eager PASS(2.59초)**이고 sourceStable이다. 이 결과는 위 실행들과 합산하지 않는다. 관련 원문은 `/tmp/toonstudio-cel-followup-main-unit-result.json`과 `/tmp/toonstudio-cel-followup-main-contract-result.json`이다. 해당 main의 CI run `48384829312`는 대기로 관측했으며 새 작업 브랜치의 전체 타입·실제44 UI 완료 증거로 사용하지 않는다.
+
 <!-- CURRENT_CEL_LIGHTING_CHECKPOINT_END -->
 
 ## 공개 확인 페이지
