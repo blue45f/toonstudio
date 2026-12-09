@@ -9,17 +9,17 @@ describe("카메라·구도 연출 실습", () => {
   it("샷 선택과 방향키 탐색이 실제 크롭과 설명을 함께 바꾼다", () => {
     render(<DirectionCameraLab mode="shots" />);
     const startingBox = screen.getByRole("img").getAttribute("viewBox");
-    const face = screen.getByRole("button", { name: "얼굴", exact: true });
+    const face = screen.getByRole("button", { name: "얼굴" });
     fireEvent.click(face);
     expect(screen.getByRole("img").getAttribute("viewBox")).not.toBe(startingBox);
     expect(face.getAttribute("aria-pressed")).toBe("true");
     fireEvent.keyDown(face, { key: "ArrowRight" });
-    const eyes = screen.getByRole("button", { name: "눈", exact: true });
+    const eyes = screen.getByRole("button", { name: "눈" });
     expect(eyes.getAttribute("aria-pressed")).toBe("true");
     expect(document.activeElement).toBe(eyes);
     expect(screen.getByRole("img").getAttribute("viewBox")).toBe("287 167 66 41.25");
     fireEvent.keyDown(eyes, { key: "Home" });
-    expect(screen.getByRole("button", { name: "원경", exact: true }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "원경" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("앵글과 눈높이·비스듬한 투시를 서로 독립적으로 비교한다", () => {
@@ -78,8 +78,8 @@ describe("카메라·구도 연출 실습", () => {
     const zoomStart = current();
     fireEvent.change(screen.getByRole("slider", { name: /카메라 재생 위치/u }), { target: { value: "50" } });
     expect(current()).not.toBe(zoomStart);
-    fireEvent.click(screen.getByRole("button", { name: "정원", exact: true }));
-    expect(screen.getByRole("button", { name: "정원", exact: true }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "정원" }));
+    expect(screen.getByRole("button", { name: "정원" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByRole("button", { name: "일시정지" })).toBeNull();
   });
 
