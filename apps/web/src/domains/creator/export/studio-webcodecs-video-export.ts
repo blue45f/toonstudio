@@ -81,6 +81,8 @@ export interface WebCodecsVideoExportRequest {
   maxQueueSize?: number;
   audioTrack?: WebmAudioTrackSpec | null;
   audioFrames?: readonly WebmAudioFrameInput[];
+  /** 생략하면 기존 1ms 눈금을 유지한다. Opus 초기 지연의 반올림을 줄일 때 지정한다. */
+  timestampScaleNs?: number;
   onProgress?: (progress: WebCodecsVideoExportProgress) => void;
   deps: WebCodecsVideoExportDeps;
 }
@@ -206,6 +208,7 @@ async function runWebCodecsVideoExport(
       })),
       audioTrack: request.audioTrack,
       audioFrames: request.audioFrames,
+      timestampScaleNs: request.timestampScaleNs,
     });
     const codecString = request.codecString ?? request.config.codec;
     return {

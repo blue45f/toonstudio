@@ -40,13 +40,15 @@ function validResult(image: StoryCutImage, request: StoryImageRequest): boolean 
 }
 
 /** 동시 생성 결과도 항상 최신 문서에 병합한다. 탭 종료 뒤 실행 지속을 약속하지 않는 브라우저 작업이다. */
-export function useStoryImageGeneration({ document, onChange, readOnly = false, generator = defaultGenerator }: {
+export function useStoryImageGeneration({ document, onChange, readOnly = false, generator = defaultGenerator, readCurrent }: {
   readonly document: PlotrDocumentState;
-  readonly onChange: (next: PlotrDocumentState) => void;
+  readonly onChange: (next: PlotrDocumentState, guard?: () => boolean) => boolean | void | Promise<boolean | void>;
+  readonly readCurrent?: () => PlotrDocumentState;
   readonly readOnly?: boolean;
   readonly generator?: StoryImageGenerator;
 }) {
-  const latest = useRef({ document, onChange, readOnly, generator }); latest.current = { document, onChange, readOnly, generator };
+  const latest = useRef({ document, onChange, readOnly, generator, readCurrent }); latest.current = { document, onChange, readOnly, generator, readCurrent };
+  const readDocument = useCallback(() => latest.current.readCurrent?.() ?? latest.current.document, []);
   const active = useRef<{ controller: AbortController; projectId: string } | null>(null);
   const mounted = useRef(true);
   const [status, setStatus] = useState<StoryImageGenerationStatus>(initialStatus);
@@ -73,16 +75,16 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
 
   const run = useCallback(async (targets: readonly { id: string; kind: "asset" | "cut"; options?: StoryCutImageOptions }[], batch: boolean) => {
     if (active.current || latest.current.readOnly || !mounted.current) return;
-    const initial = latest.current.document; const engine = latest.current.generator;
+    const initial = readDocument(); const engine = latest.current.generator;
     const configurationKey = engine.configurationKey();
     const operation = { controller: new AbortController(), projectId: initial.projectId }; active.current = operation;
     const signal = operation.controller.signal;
     const scopeFingerprint = storyImageFingerprint({ projectId: initial.projectId, format: initial.format, style: initial.artStyle });
     const isCurrent = () => mounted.current && active.current === operation && !signal.aborted && !latest.current.readOnly
-      && latest.current.document.projectId === initial.projectId && latest.current.generator === engine && engine.configurationKey() === configurationKey;
+      && readDocument().projectId === initial.projectId && latest.current.generator === engine && engine.configurationKey() === configurationKey;
     const ensureCurrent = () => {
       if (!isCurrent()) throw new DOMException("Aborted", "AbortError");
-      const current = latest.current.document;
+      const current = readDocument();
       if (storyImageFingerprint({ projectId: current.projectId, format: current.format, style: current.artStyle }) !== scopeFingerprint) {
         throw new Error(t("화풍·출력 형식이 바뀌어 이전 입력의 결과를 적용하지 않았어요. 변경한 입력으로 다시 실행해 주세요.", "Style or output format changed. The old result was not applied. Run again with the updated inputs."));
       }
@@ -102,10 +104,11 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
       if (active.current !== operation || !mounted.current) return;
       publish((current) => ({ ...current, jobs: current.jobs.map((job) => keyOf(job) === keyOf(target) ? { ...job, ...patch } : job) }));
     };
+    let applying: Promise<void> = Promise.resolve();
     const work = async (target: { id: string; kind: "asset" | "cut"; options?: StoryCutImageOptions }) => {
       try {
         ensureCurrent();
-        const current = latest.current.document;
+        const current = readDocument();
         const existing = target.kind === "cut" ? current.cuts.find((cut) => cut.id === target.id) : current.assets.find((asset) => asset.id === target.id);
         if (storyImageFingerprint(existing) !== inputByKey.get(keyOf(target))) throw new Error(t("생성 대기 중 입력이 수정되었어요. 수정된 내용으로 다시 생성해 주세요.", "The input changed while queued. Generate again with the updated content."));
         const baseRequest = target.kind === "cut" ? buildStoryCutImageRequest(current, target.id, target.options) : buildStoryAssetImageRequest(current, target.id);
@@ -113,7 +116,9 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
         setJob(target, { state: "running" });
         const image = await engine.generate(request, signal); ensureCurrent();
         if (!validResult(image, request)) throw new Error(t("공급자가 유효한 원본 이미지를 반환하지 않았어요.", "The provider did not return a valid original image."));
-        const destination = latest.current.document;
+        const adoption = applying.then(async () => {
+        ensureCurrent();
+        const destination = readDocument();
         const currentRequest = target.kind === "cut" ? buildStoryCutImageRequest(destination, target.id, target.options) : buildStoryAssetImageRequest(destination, target.id);
         if (request.inputFingerprint !== storyImageFingerprint([currentRequest.inputFingerprint, configurationKey])) throw new Error(t("생성 중 컷·참조·소재가 바뀌어 이전 결과를 덮어쓰지 않았어요.", "The panel, references or asset changed during generation. The old result was not applied."));
         let next: PlotrDocumentState;
@@ -129,8 +134,13 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
             return { ...cut, generatedImage: image, renderReady: true, ...(originals ? { sourceImages: originals } : {}) };
           }), updatedAtIso: new Date().toISOString() };
         }
-        latest.current.onChange(next); latest.current = { ...latest.current, document: next };
+        const applied = await latest.current.onChange(next, isCurrent); ensureCurrent();
+        if (applied === false) throw new Error(t("기존 원본을 보관하지 못했거나 원고가 바뀌어 생성 결과를 적용하지 않았어요. 현재 원본은 유지했습니다.", "The existing original could not be archived or the draft changed, so the generated result was not applied. Current originals were retained."));
+        if (!latest.current.readCurrent) latest.current = { ...latest.current, document: next };
         setJob(target, { state: "completed" });
+        });
+        applying = adoption.then(() => undefined, () => undefined);
+        await adoption;
       } catch (error) {
         if (!isCurrent()) { setJob(target, { state: "cancelled" }); return; }
         setJob(target, { state: "failed", error: error instanceof Error ? error.message : t("이미지 생성에 실패했어요.", "Image generation failed.") });
@@ -145,8 +155,8 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
       if (!isCurrent()) publish((current) => ({ ...current, phase: "cancelled", message: t("계정·권한·프로젝트가 바뀌어 이전 요청을 중지했어요.", "The account, permission or project changed. Previous requests were stopped.") }));
       active.current = null; if (mounted.current) setBusy(false);
     } }
-  }, [publish]);
-  const generateAll = useCallback(() => run(latest.current.document.cuts.filter((cut) => !cut.generatedImage).slice(0, 24).map((cut) => ({ kind: "cut", id: cut.id })), true), [run]);
+  }, [publish, readDocument]);
+  const generateAll = useCallback(() => run(readDocument().cuts.filter((cut) => !cut.generatedImage).slice(0, 24).map((cut) => ({ kind: "cut", id: cut.id })), true), [run, readDocument]);
   const generateCut = useCallback((id: string, options: StoryCutImageOptions = {}) => run([{ kind: "cut", id, options }], false), [run]);
   const generateAsset = useCallback((id: string) => run([{ kind: "asset", id }], false), [run]);
   const retryFailed = useCallback(() => run(statusRef.current.jobs.filter((job) => job.state === "failed").map(({ id, kind, options }) => ({ id, kind, ...(options ? { options } : {}) })), false), [run]);

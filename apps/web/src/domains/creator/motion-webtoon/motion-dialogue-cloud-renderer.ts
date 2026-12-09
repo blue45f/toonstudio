@@ -1,7 +1,7 @@
 import { creatorIntelligenceClient, type VoiceSynthesizeResponse } from "../creator-intelligence/studio-creator-intelligence-client";
 import type { PromoCloudVoiceRenderRequest } from "../promo/promo-cloud-voice";
-import { MotionDialogueError } from "./motion-dialogue-cloud-model";
 import type { MotionDialogueScope, MotionStoredDialogue } from "./motion-dialogue-device-store";
+import { MotionDialogueError } from "./motion-dialogue-cloud-model";
 import { decodeMotionDialogueWave } from "./motion-dialogue-wave";
 
 const MAX_CACHE_BYTES = 24 * 1024 * 1024;
@@ -24,12 +24,12 @@ function remember(key: string, response: VoiceSynthesizeResponse) {
 export async function renderMotionCloudDialogue(scope: MotionDialogueScope, fingerprint: string, request: PromoCloudVoiceRenderRequest,
   options: { readonly signal: AbortSignal; readonly isCurrent: () => boolean; readonly onProgress: (completed: number, total: number) => void },
 ): Promise<MotionStoredDialogue> {
-  const { createPromoCloudVoiceCache, renderPromoCloudVoiceTimeline } = await import("../promo/promo-cloud-voice");
+  const { renderPromoCloudVoiceTimeline, createPromoCloudVoiceCache } = await import("../promo/promo-cloud-voice");
   const ensureCurrent = () => { if (options.signal.aborted || !options.isCurrent()) throw new DOMException("Cancelled", "AbortError"); };
   ensureCurrent();
-  // 자막의 컷:대사 식별자는 보존하고 공유 렌더러 안에서만 유효한 식별자를 사용한다.
-  const renderRequest = { ...request, clips: request.clips.map((clip, index) => ({ ...clip, id: `motion-${index}` })) };
-  const result = await renderPromoCloudVoiceTimeline(renderRequest, {
+  // 원본 cue 식별자와 저장 지문은 유지하고 공용 음성 렌더러의 식별자 계약만 변환한다.
+  const promoRequest = { ...request, clips: request.clips.map((clip, index) => ({ ...clip, id: `motion-dialogue-${index + 1}` })) };
+  const result = await renderPromoCloudVoiceTimeline(promoRequest, {
     cache: createPromoCloudVoiceCache(), signal: options.signal, onProgress: options.onProgress,
     synthesize: async (input, signal) => {
       ensureCurrent();
@@ -46,7 +46,7 @@ export async function renderMotionCloudDialogue(scope: MotionDialogueScope, fing
     },
   });
   ensureCurrent();
-  if (result.status === "needs_timing") throw new MotionDialogueError("timing");
+  if (result.status === "needs_timing") throw new MotionDialogueError("generated-timing");
   return { fingerprint, blob: result.blob, pcm: decodeMotionDialogueWave(new Uint8Array(await result.blob.arrayBuffer())),
     generatedClipCount: result.generatedClipCount, overrunClipIds: [] };
 }

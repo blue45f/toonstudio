@@ -2,7 +2,7 @@
  * Studio WebCodecs — H.264/MP4 내보내기 오케스트레이터.
  */
 
-import { mp4MimeType, muxMp4, type Mp4PcmAudioTrackInput } from "../studio-webcodecs-mp4";
+import { isMp4AacAudioTrack, mp4MimeType, muxMp4, validateMp4AacAudioTrack, type Mp4AudioTrackInput } from "../studio-webcodecs-mp4";
 import type { StudioVideoEncoderProbe } from "../studio-webcodecs-capability";
 import type { StudioVideoTimeline } from "../studio-webcodecs-timeline";
 
@@ -99,7 +99,7 @@ export interface WebCodecsMp4ExportRequest {
   readonly config: Avc1VideoEncoderConfig;
   readonly codecString?: string;
   readonly maxQueueSize?: number;
-  readonly audioTrack?: Mp4PcmAudioTrackInput | null;
+  readonly audioTrack?: Mp4AudioTrackInput | null;
   readonly onProgress?: (progress: WebCodecsVideoExportProgress) => void;
   readonly deps: WebCodecsVideoExportDeps;
 }
@@ -138,7 +138,9 @@ async function runWebCodecsMp4Export(
   const { timeline, deps } = request;
   const total = timeline.frames.length;
   if (total === 0) throw new Error("내보낼 프레임이 없어요.");
-  if (!timeline.frames[0]!.keyFrame) throw new Error("타임라인 첫 프레임이 키프레임이 아니에요.");
+  if (!timeline.frames[0]?.keyFrame) throw new Error("타임라인 첫 프레임이 키프레임이 아니에요.");
+  const aacAudio = request.audioTrack && isMp4AacAudioTrack(request.audioTrack) ? request.audioTrack : null;
+  if (aacAudio) validateMp4AacAudioTrack(aacAudio);
 
   const maxQueueSize = Math.max(1, Math.round(request.maxQueueSize ?? DEFAULT_MAX_QUEUE_SIZE));
   const chunks: { data: Uint8Array; timestampUs: number; durationUs: number; keyFrame: boolean }[] = [];
@@ -147,6 +149,7 @@ async function runWebCodecsMp4Export(
 
   const encoder = deps.createEncoder({
     output(chunk, metadata) {
+      if (state.cancelled || encoderError) return;
       const description = metadata?.decoderConfig?.description;
       if (description && !codecPrivate) codecPrivate = toBytes(description);
       const data = new Uint8Array(chunk.byteLength);
@@ -180,9 +183,11 @@ async function runWebCodecsMp4Export(
       }
       throwIfBroken();
 
-      const spec = timeline.frames[index]!;
+      const spec = timeline.frames[index];
+      if (!spec) throw new Error("내보낼 영상 프레임을 찾지 못했어요.");
       const frame = await deps.createFrame(spec);
       try {
+        throwIfBroken();
         encoder.encode(frame, { keyFrame: spec.keyFrame });
       } finally {
         frame.close();
@@ -213,7 +218,7 @@ async function runWebCodecsMp4Export(
     const codecString = request.codecString ?? request.config.codec;
     return {
       bytes: muxed.bytes,
-      mimeType: mp4MimeType(codecString),
+      mimeType: mp4MimeType(codecString, aacAudio ? "mp4a.40.2" : undefined),
       durationSec: timeline.durationUs / 1_000_000,
       frameCount: chunks.length,
       keyFrameCount: chunks.filter((chunk) => chunk.keyFrame).length,

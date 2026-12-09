@@ -2,6 +2,7 @@ import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import type { StudioAiResolvedImageReference } from "../../ai/studio-ai-reference-images";
 import type { PlotrConsistencyAsset, PlotrCutCard, PlotrDocumentState, StoryCutImage } from "./plotr-types";
 import { isStoryRasterDataUrl } from "./story-image-model";
+import { describeStoryStyle } from "./story-style-recipe";
 import { storyImageText as t } from "./story-image-copy";
 
 export type StoryImageMode = "generate" | "edit" | "restyle";
@@ -45,8 +46,7 @@ function styles(document: PlotrDocumentState): StudioAiResolvedImageReference[] 
   return sources.map((src, i) => reference(`style-${i}`, "style", src, `Style ${i + 1}`));
 }
 function stylePrompt(document: PlotrDocumentState): string {
-  const { referenceImages: _images, ...style } = document.artStyle;
-  return `Art style: ${JSON.stringify(style)}. Use style references only for line work, rendering and color treatment.`;
+  return `${describeStoryStyle(document.artStyle)}. Use style references only for line work, rendering and color treatment.`;
 }
 function assetDescription(asset: PlotrConsistencyAsset) {
   return { id: asset.id, category: asset.category, name: asset.name, visualNote: asset.visualNote, costumeOrMaterial: asset.costumeOrMaterial, characterBible: asset.characterBible, swatchOklch: asset.swatchOklch, image: storyAssetImage(asset), generatedImage: asset.generatedImage };

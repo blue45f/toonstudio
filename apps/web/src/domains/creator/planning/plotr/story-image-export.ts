@@ -1,3 +1,4 @@
+import type { StoryImageDisclosure } from "./story-image-disclosure";
 import type { Layer } from "ag-psd";
 import type { PlotrDocumentState } from "./plotr-types";
 import { renderStoryCut, type StoryCutRenderer } from "./story-image-export-renderer";
@@ -5,6 +6,7 @@ import { exportStorySourceArchive } from "./story-source-archive";
 import {
   STORY_EXPORT_LIMITS,
   assertStoryExportActive,
+  assertStoryWorkingBytes,
   assertStoryExportBytes,
   assertStoryRaster,
   assertStoryRasterSize,
@@ -44,6 +46,7 @@ export interface StoryImageExportResult {
   readonly renderedCutCount: number;
   readonly previewCutCount: number;
   readonly sourceImageCount?: number;
+  readonly disclosure?: StoryImageDisclosure;
 }
 
 interface CutPlacement {
@@ -56,6 +59,9 @@ function longStrip(cuts: readonly StoryRenderedCut[], gap: number): { raster: St
   const width = Math.max(...cuts.map((cut) => cut.width));
   const height = cuts.reduce((sum, cut) => sum + cut.height, 0) + Math.max(0, cuts.length - 1) * gap;
   assertStoryRasterSize(width, height);
+  const only = cuts.length === 1 ? cuts[0] : undefined;
+  if (only && only.width === width) return { raster: only, placements: [{ raster: only, left: 0, top: 0 }] };
+  assertStoryWorkingBytes(width * height * 4 + cuts.reduce((sum, cut) => sum + cut.data.byteLength + cut.layers.reduce((layerSum, layer) => layerSum + layer.data.byteLength, 0), 0));
   const raster = createStoryRaster(width, height);
   const placements: CutPlacement[] = [];
   let top = 0;
@@ -68,9 +74,10 @@ function longStrip(cuts: readonly StoryRenderedCut[], gap: number): { raster: St
   return { raster, placements };
 }
 
-function contactSheet(cuts: readonly StoryRenderedCut[], gap: number): StoryRaster {
+function contactSheet(cuts: readonly StoryRenderedCut[], gap: number, reservedBytes = 0): StoryRaster {
   const width = Math.max(...cuts.map((cut) => cut.width));
   const height = Math.max(...cuts.map((cut) => cut.height));
+  assertStoryWorkingBytes(reservedBytes + (width * 2 + gap) * (height * 2 + gap) * 4 + cuts.reduce((sum, cut) => sum + cut.data.byteLength, 0));
   const raster = createStoryRaster(width * 2 + gap, height * 2 + gap);
   for (const [index, cut] of cuts.entries()) {
     const left = index % 2 * (width + gap) + Math.floor((width - cut.width) / 2);
@@ -108,7 +115,7 @@ async function encodeLayeredPsd(cuts: readonly StoryRenderedCut[], gap: number, 
 }
 
 /** 모든 컷을 출력한다. 한도를 넘으면 생략·축소하지 않고 실패를 설명한다. */
-export async function exportStoryImages(
+async function renderStoryImages(
   document: PlotrDocumentState,
   options: StoryImageExportOptions,
   renderer: StoryCutRenderer = renderStoryCut,
@@ -129,11 +136,11 @@ export async function exportStoryImages(
   let previewCount = 0;
   let completed = 0;
   onProgress?.(0, document.cuts.length);
-  const render = async (index: number): Promise<StoryRenderedCut> => {
+  const render = async (index: number, reservedBytes = 0): Promise<StoryRenderedCut> => {
     assertStoryExportActive(signal);
     const cut = document.cuts[index];
     if (!cut) throw new Error("내보낼 컷을 찾지 못했어요.");
-    const raster = await renderer(document, cut, { widthPx: width, signal, includeLayers: isPsd });
+    const raster = await renderer(document, cut, { widthPx: width, signal, includeLayers: isPsd, reservedBytes });
     assertStoryExportActive(signal);
     assertStoryRaster(raster);
     if (raster.cutId !== cut.id || raster.width !== width) throw new Error("합성된 컷과 요청한 컷이 일치하지 않아요.");
@@ -160,8 +167,11 @@ export async function exportStoryImages(
     const cuts: StoryRenderedCut[] = [];
     let totalHeight = 0;
     let layerPixels = 0;
+    let retainedBytes = 0;
     for (let index = 0; index < document.cuts.length; index += 1) {
-      const cut = await render(index);
+      const cut = await render(index, retainedBytes);
+      retainedBytes += cut.data.byteLength + cut.layers.reduce((sum, layer) => sum + layer.data.byteLength, 0);
+      assertStoryWorkingBytes(retainedBytes);
       totalHeight += cut.height + (index > 0 ? gap : 0);
       assertStoryRasterSize(width, totalHeight);
       layerPixels += cut.layers.reduce((sum, layer) => sum + layer.width * layer.height, 0);
@@ -172,7 +182,8 @@ export async function exportStoryImages(
     }
     if (isPsd) return result(await encodeLayeredPsd(cuts, gap, signal), "image/vnd.adobe.photoshop", "layers.psd");
     const extension = format === "long-jpg" ? "jpg" : "png";
-    const bytes = await encodeStoryRaster(longStrip(cuts, gap).raster, extension, signal);
+    const raster = longStrip(cuts, gap).raster; cuts.length = 0;
+    const bytes = await encodeStoryRaster(raster, extension, signal);
     return result(bytes, extension === "jpg" ? "image/jpeg" : "image/png", `long.${extension}`);
   }
 
@@ -184,13 +195,14 @@ export async function exportStoryImages(
     let embeddedPixels = 0;
     pdf.setTitle(document.title);
     pdf.setCreator("ToonStudio");
+    pdf.setSubject(document.cuts.some((cut) => cut.generatedImage) ? "AI GENERATED content; unsigned app disclosure. C2PA and SynthID not verified." : "Composition previews; no generated images.");
     for (let index = 0; index < document.cuts.length; index += 1) {
-      const cut = await render(index);
+      const cut = await render(index, embeddedPixels * 4 + encodedBytes);
       embeddedPixels += cut.width * cut.height;
       if (embeddedPixels > STORY_EXPORT_LIMITS.maxLayerPixels) {
         throw new RangeError("PDF의 전체 이미지가 메모리 한도를 넘어요. 너비를 줄이거나 개별 컷 ZIP을 선택해 주세요.");
       }
-      const png = await encodeStoryRaster(cut, "png", signal);
+      const png = await encodeStoryRaster(cut, "png", signal, (embeddedPixels - cut.width * cut.height) * 4 + encodedBytes);
       encodedBytes += png.byteLength;
       assertStoryExportBytes(encodedBytes);
       const embedded = await pdf.embedPng(png);
@@ -208,8 +220,8 @@ export async function exportStoryImages(
   assertStoryExportActive(signal);
   const files: Record<string, Uint8Array> = {};
   let byteCount = 0;
-  const saveImage = async (name: string, raster: StoryRaster, kind: "png" | "jpg") => {
-    const bytes = await encodeStoryRaster(raster, kind, signal);
+  const saveImage = async (name: string, raster: StoryRaster, kind: "png" | "jpg", reservedBytes = 0) => {
+    const bytes = await encodeStoryRaster(raster, kind, signal, byteCount + reservedBytes);
     byteCount += bytes.byteLength;
     assertStoryExportBytes(byteCount);
     files[name] = bytes;
@@ -217,21 +229,24 @@ export async function exportStoryImages(
   if (format === "sheets-zip") {
     for (let offset = 0; offset < document.cuts.length; offset += 4) {
       const cuts: StoryRenderedCut[] = [];
-      for (let index = offset; index < Math.min(offset + 4, document.cuts.length); index += 1) cuts.push(await render(index));
-      await saveImage(`sheets/sheet-${String(offset / 4 + 1).padStart(3, "0")}.png`, contactSheet(cuts, gap), "png");
+      for (let index = offset; index < Math.min(offset + 4, document.cuts.length); index += 1) cuts.push(await render(index, byteCount + cuts.reduce((sum, cut) => sum + cut.data.byteLength, 0)));
+      const sheet = contactSheet(cuts, gap, byteCount); cuts.length = 0;
+      await saveImage(`sheets/sheet-${String(offset / 4 + 1).padStart(3, "0")}.png`, sheet, "png");
     }
   } else {
     const kind = format === "panels-jpg-zip" ? "jpg" : "png";
     for (let index = 0; index < document.cuts.length; index += 1) {
-      const cut = await render(index);
-      const raster = format === "square-zip" ? squareStoryRaster(cut) : cut;
-      await saveImage(`cuts/cut-${String(index + 1).padStart(3, "0")}.${kind}`, raster, kind);
+      const cut = await render(index, byteCount);
+      const raster = format === "square-zip" ? squareStoryRaster(cut, byteCount) : cut;
+      await saveImage(`cuts/cut-${String(index + 1).padStart(3, "0")}.${kind}`, raster, kind, raster === cut ? 0 : cut.data.byteLength);
     }
   }
   const metadata = strToU8(JSON.stringify({
     title: document.title, format, cutCount: document.cuts.length, previewCutCount: previewCount,
     outputWidth: width, cutOrder: document.cuts.map((cut) => cut.id),
-    note: "구도 미리보기는 생성 이미지가 아닙니다. 파생 출력의 C2PA·SynthID 보존 여부는 검증하지 않았습니다.",
+    aiGeneratedCutCount: document.cuts.filter((cut) => Boolean(cut.generatedImage)).length,
+    authenticatedSignature: false, c2paSignatureStatus: "not-verified", synthIdStatus: "not-verified",
+    note: "생성 이미지에는 AI GENERATED 표시를 넣습니다. 구도 미리보기는 생성 이미지가 아닙니다. 파생 출력의 C2PA·SynthID 보존 여부는 검증하지 않았습니다.",
   }, null, 2));
   byteCount += metadata.byteLength;
   assertStoryExportBytes(byteCount);
@@ -240,6 +255,14 @@ export async function exportStoryImages(
   const bytes = zipSync(files, { level: 0 });
   await yieldStoryExport(signal);
   return result(bytes, "application/zip", `${format}.zip`);
+}
+
+export async function exportStoryImages(document: PlotrDocumentState, options: StoryImageExportOptions, renderer: StoryCutRenderer = renderStoryCut): Promise<StoryImageExportResult> {
+  const result = await renderStoryImages(document, options, renderer);
+  if (options.format === "source-zip") return result;
+  const { createStoryImageDisclosure } = await import("./story-image-disclosure");
+  const disclosure = await createStoryImageDisclosure(document, options, result);
+  assertStoryExportActive(options.signal); return { ...result, disclosure };
 }
 
 export async function downloadStoryImages(

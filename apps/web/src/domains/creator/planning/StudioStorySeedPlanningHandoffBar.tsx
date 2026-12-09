@@ -1,12 +1,13 @@
 /**
  * Fresh Ideas 패킷·시드 ↔ 회차 기획(Undo 사본 반영) / Story Living Spec 제안 큐 / Plotr 대본 아틀리에 / 편집기 콘티 양방향 핸드오프 배너.
  */
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { FreshIdeasReviewFeedbackSignal } from "../fresh-ideas/fresh-ideas-lenses-engine";
 import type { SerializedArcBiblePack } from "../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import { isFreshIdeasAccountCurrent, useFreshIdeasAccountScope, useFreshIdeasActionAuthority, type FreshIdeasAuthoritySource } from "../fresh-ideas/use-fresh-ideas-action-authority";
 import {
   applyFreshIdeasSeedToProjectPlanning,
   applySerializedArcBibleToProjectPlanning,
@@ -19,7 +20,10 @@ import {
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import { readStudioProjectPlanning, type StudioProjectPlanningState } from "./studio-planning-store";
 import type { PlotrDocumentState } from "./plotr/plotr-types";
-import { loadPlotrDocumentSync, savePlotrDocument } from "./plotr/plotr-device-store";
+import { loadPlotrDocument, savePlotrDocumentIfUnchanged } from "./plotr/plotr-device-store";
+import { storyDocumentContentKey } from "./plotr/story-document-validation";
+import { storyImageChangesBeforeDiscard } from "./plotr/story-image-trash";
+import { storyImageTrashRepository } from "./plotr/story-image-trash-storage";
 import {
   buildLivingSpecProposalsFromStorySeed,
   buildLivingSpecProposalsFromStoryboardPacket,
@@ -29,6 +33,7 @@ import {
 
 export interface StudioStorySeedPlanningHandoffBarProps {
   readonly projectId: string;
+  readonly captureSourceAuthority?: FreshIdeasAuthoritySource;
   readonly targetPlan: EpisodePlanWithSynopsis | undefined;
   readonly bibleCharacters: readonly { readonly id: string; readonly name: string }[];
   readonly bibleLocations: readonly { readonly id: string; readonly name: string }[];
@@ -51,8 +56,19 @@ const ACTION_BTN_PRIMARY =
 const ACTION_BTN_SECONDARY =
   "inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
+function handoffErrorMessage(cause: unknown): string | null {
+  if (cause && typeof cause === "object") {
+    try {
+      const message: unknown = Reflect.get(cause, "message");
+      if (typeof message === "string" && message.trim()) return message;
+    } catch { /* 다른 realm의 오류도 가능한 원문을 남기며 성공으로 바꾸지 않는다. */ }
+  }
+  return null;
+}
+
 export function StudioStorySeedPlanningHandoffBar({
   projectId,
+  captureSourceAuthority,
   targetPlan,
   bibleCharacters,
   bibleLocations,
@@ -70,45 +86,67 @@ export function StudioStorySeedPlanningHandoffBar({
   onPlotrAtelierSynced,
 }: StudioStorySeedPlanningHandoffBarProps) {
   const t = useBilingual("StudioProjectStoryPlanning.handoff");
+  const captureAction = useFreshIdeasActionAuthority({ projectId, captureSourceAuthority });
+  const account = useFreshIdeasAccountScope();
+  const scope = useMemo(() => ({ projectId, ...account }), [projectId, account]);
   const [planningApplyUndo, setPlanningApplyUndo] = useState<FreshIdeasPlanningUndoToken | null>(null);
 
-  const [atelierSavingProjectId, setAtelierSavingProjectId] = useState<string | null>(null);
+  const [atelierSavingScope, setAtelierSavingScope] = useState<typeof scope | null>(null);
+  const [atelierError, setAtelierError] = useState<{ scope: typeof scope; message: string } | null>(null);
   const atelierSaveRef = useRef<symbol | null>(null);
-  const atelierSaving = atelierSavingProjectId === projectId;
+  const atelierSaving = atelierSavingScope === scope;
 
-  useLayoutEffect(() => () => { atelierSaveRef.current = null; }, [projectId]);
+  useLayoutEffect(() => () => { atelierSaveRef.current = null; }, [scope]);
 
   const openAtelier = async (
     source: { seedPayload: FreshIdeasStorySeedPayload } | { packet: FreshIdeasThreeCutStoryboardPacket },
   ) => {
-    if (atelierSaveRef.current) return;
+    const allowed = captureAction();
+    if (!allowed || atelierSaveRef.current) return;
     const attempt = Symbol();
     atelierSaveRef.current = attempt;
-    setAtelierSavingProjectId(projectId);
+    const current = () => allowed() && atelierSaveRef.current === attempt && isFreshIdeasAccountCurrent(scope);
+    setAtelierSavingScope(scope);
+    setAtelierError(null);
     try {
+      const baseDocument = await loadPlotrDocument(projectId);
+      if (!current()) return;
+      const originalFingerprint = storyDocumentContentKey(baseDocument);
       const nextDoc = buildPlotrDocumentFromFreshIdeas({
-        baseDocument: loadPlotrDocumentSync(projectId),
+        baseDocument,
         episodeId: targetPlan?.episodeId,
         ...source,
       });
       if (nextDoc.cuts.length === 0) {
-        onSetBannerMessage(t("넘길 컷이 없어요. 콘티를 먼저 확인해 주세요.", "There are no panels to send. Check the storyboard first."));
+        setAtelierError({ scope, message: t("넘길 컷이 없어요. 콘티를 먼저 확인해 주세요.", "There are no panels to send. Check the storyboard first.") });
         return;
       }
-      const result = await savePlotrDocument(nextDoc);
-      if (atelierSaveRef.current !== attempt) return;
+      // 교체할 실제 원본부터 30일 보관한다. 보관 실패 시 원고 저장을 시작하지 않는다.
+      if (storyImageChangesBeforeDiscard(baseDocument, nextDoc).length) {
+        await storyImageTrashRepository.archiveBeforeChange({ ownerId: scope.ownerId, projectId }, baseDocument, nextDoc);
+        if (!current()) return;
+      }
+      const latestDocument = await loadPlotrDocument(projectId);
+      if (!current()) return;
+      if (storyDocumentContentKey(latestDocument) !== originalFingerprint) {
+        setAtelierError({ scope, message: t("원고가 변경되어 인계를 중단했어요. 최신 원고와 보관한 이미지를 유지했어요. 확인한 뒤 다시 시도해 주세요.", "The document changed, so the handoff was stopped. The latest document and archived images were retained. Review them and retry.") });
+        return;
+      }
+      const result = await savePlotrDocumentIfUnchanged(nextDoc, originalFingerprint, current);
+      if (!current()) return;
       onPlotrAtelierSynced(result.document);
       onSetBannerMessage(result.savedToDevice
         ? t(`대본·컷 아틀리에에 ${result.document.cuts.length}컷을 연결했어요.`, `Sent ${result.document.cuts.length} panels to the atelier.`)
         : t("아틀리에를 열었지만 기기 저장은 확인하지 못했어요.", "Opened the atelier, but device storage was not confirmed."));
-    } catch {
-      if (atelierSaveRef.current === attempt) {
-        onSetBannerMessage(t("아틀리에에 저장하지 못했어요. 원본은 그대로예요.", "Could not save to the atelier. The original is unchanged."));
+    } catch (cause) {
+      if (current()) {
+        const message = handoffErrorMessage(cause) ?? t("원고 인계를 완료하지 못했어요. 오류를 확인한 뒤 다시 시도해 주세요.", "The document handoff could not be completed. Check the error and retry.");
+        setAtelierError({ scope, message });
       }
     } finally {
-        if (atelierSaveRef.current === attempt) {
+      if (atelierSaveRef.current === attempt) {
         atelierSaveRef.current = null;
-        setAtelierSavingProjectId(null);
+        setAtelierSavingScope(null);
       }
     }
   };
@@ -141,7 +179,7 @@ export function StudioStorySeedPlanningHandoffBar({
     : baseReverseLabelKo;
 
   const handleUndoApply = () => {
-    if (!planningApplyUndo) return;
+    if (!captureAction() || !planningApplyUndo) return;
     const restored = undoFreshIdeasPlanningApply(window.localStorage, planningApplyUndo, window);
     if (restored) onReplacePlanningState(restored);
     setPlanningApplyUndo(null);
@@ -150,6 +188,7 @@ export function StudioStorySeedPlanningHandoffBar({
 
   return (
     <div className="mt-4 space-y-3">
+      {atelierError?.scope === scope ? <p role="alert" className="rounded-lg border border-line bg-panel p-3 text-sm text-fg [overflow-wrap:anywhere]">{atelierError.message}</p> : null}
       {reverseLabelKo ? (
         <div
           role="status"
@@ -187,6 +226,7 @@ export function StudioStorySeedPlanningHandoffBar({
               type="button"
               data-testid="story-planning-apply-fresh-ideas-seed-btn"
               onClick={() => {
+                if (!captureAction()) return;
                 const applied = applyFreshIdeasSeedToProjectPlanning({
                   storage: window.localStorage,
                   projectId,
@@ -206,6 +246,7 @@ export function StudioStorySeedPlanningHandoffBar({
               type="button"
               data-testid="story-planning-enqueue-seed-living-spec-btn"
               onClick={() => {
+                if (!captureAction()) return;
                 const batch = buildLivingSpecProposalsFromStorySeed(storySeedNotice, bridgeOptions);
                 onEnqueueLivingSpecBatch(batch);
                 onSetBannerMessage(batch.summaryKo);
@@ -226,14 +267,15 @@ export function StudioStorySeedPlanningHandoffBar({
             <a
               data-testid="story-planning-open-editor-handoff-link"
               href={freshIdeasEditorHandoffHref(projectId)}
-              onClick={() =>
+              onClick={(event) => {
+                if (!captureAction()) { event.preventDefault(); return; }
                 handoffFreshIdeasScriptToEditor(
                   window.sessionStorage,
                   projectId,
                   storySeedNotice.cutSeed.scriptText,
                   { sourceLabelKo: `${storySeedNotice.sourceTitle} (${storySeedNotice.lensLabelKo})` },
-                )
-              }
+                );
+              }}
               className={ACTION_BTN_SECONDARY}
             >
               {t("편집기 콘티로 열기", "Open in comic storyboard editor")}
@@ -265,6 +307,7 @@ export function StudioStorySeedPlanningHandoffBar({
               type="button"
               data-testid="story-planning-apply-storyboard-packet-btn"
               onClick={() => {
+                if (!captureAction()) return;
                 const token = applyThreeCutPacketToProjectBeats({
                   storage: window.localStorage,
                   projectId,
@@ -299,6 +342,7 @@ export function StudioStorySeedPlanningHandoffBar({
               type="button"
               data-testid="story-planning-enqueue-packet-living-spec-btn"
               onClick={() => {
+                if (!captureAction()) return;
                 const batch = buildLivingSpecProposalsFromStoryboardPacket(storyboardPacketNotice, bridgeOptions);
                 onEnqueueLivingSpecBatch(batch);
                 onSetBannerMessage(batch.summaryKo);
@@ -319,7 +363,8 @@ export function StudioStorySeedPlanningHandoffBar({
             <a
               data-testid="story-planning-open-packet-editor-link"
               href={freshIdeasEditorHandoffHref(projectId)}
-              onClick={() =>
+              onClick={(event) => {
+                if (!captureAction()) { event.preventDefault(); return; }
                 handoffFreshIdeasScriptToEditor(
                   window.sessionStorage,
                   projectId,
@@ -329,8 +374,8 @@ export function StudioStorySeedPlanningHandoffBar({
                     sourceLabelKo: `${storyboardPacketNotice.sourceTitleKo} (${storyboardPacketNotice.lensIndexTag})`,
                     cutCountOption: storyboardPacketNotice.cutCountOption,
                   },
-                )
-              }
+                );
+              }}
               className={ACTION_BTN_SECONDARY}
             >
               {t("편집기 콘티로 열기", "Open in comic storyboard editor")}
@@ -365,6 +410,7 @@ export function StudioStorySeedPlanningHandoffBar({
               type="button"
               data-testid="story-planning-apply-series-arc-btn"
               onClick={() => {
+                if (!captureAction()) return;
                 const applied = applySerializedArcBibleToProjectPlanning({
                   storage: window.localStorage,
                   projectId,
@@ -382,7 +428,8 @@ export function StudioStorySeedPlanningHandoffBar({
             <a
               data-testid="story-planning-open-arc-editor-link"
               href={freshIdeasEditorHandoffHref(projectId)}
-              onClick={() =>
+              onClick={(event) => {
+                if (!captureAction()) { event.preventDefault(); return; }
                 handoffFreshIdeasScriptToEditor(
                   window.sessionStorage,
                   projectId,
@@ -392,8 +439,8 @@ export function StudioStorySeedPlanningHandoffBar({
                     sourceLabelKo: `${seriesArcNotice.partCount}부작 연재 아크 통합 콘티`,
                     cutCountOption: seriesArcNotice.cutCountPerEpisode,
                   },
-                )
-              }
+                );
+              }}
               className={ACTION_BTN_SECONDARY}
             >
               {t("통합 대본 편집기 콘티로 열기", "Open combined arc script in editor")}

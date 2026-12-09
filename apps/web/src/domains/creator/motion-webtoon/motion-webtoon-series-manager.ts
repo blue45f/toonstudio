@@ -8,14 +8,11 @@
  *   단일 `.json` 패키지로 무손실 직렬화·검증 복원(`serializeMotionSeasonArchive` / `parseMotionSeasonArchive`)
  */
 
-import type { ComfyWorkflowTemplateId } from "@toonstudio/contracts/scenario-node-pipeline";
+import { ZodError } from "zod";
 
 import { VOICE_CHARACTER_PRESET_IDS, type VoiceCharacterPresetId } from "@/shared/voice/voice-character-presets";
 
-import type {
-  BalloonSafeZoneMaskLayout,
-  BalloonSafeZoneNormBox,
-} from "../ai/studio-comfy-balloon-safezone-mask";
+import { motionBalloonSafeZoneSchema, motionProvenanceSchema } from "./motion-episode-validation";
 import {
   DEFAULT_MOTION_ASPECT_RATIO,
   isMotionAspectRatioId,
@@ -39,7 +36,6 @@ import {
   clampIntensity,
   createMotionId,
   type CameraMove,
-  type CutBalloonSafeZonePlacement,
   type CutDirection,
   type CutProvenanceSummary,
   type CutTransition,
@@ -90,21 +86,6 @@ const VALID_PACINGS = new Set<string>([
   "viewport-dwell-trigger",
   "reduced-motion-safe",
 ]);
-const VALID_COMFY_TEMPLATES = new Set<string>([
-  "sdxl-base",
-  "controlnet-lineart",
-  "ipadapter-faceid",
-  "controlnet-ipadapter-hybrid",
-  "wanvideo-i2v",
-]);
-const VALID_SAFEZONE_LAYOUTS = new Set<string>([
-  "none",
-  "top-right-lead",
-  "top-left-lead",
-  "dual-diagonal",
-  "top-band",
-]);
-
 function isAsciiDigitCode(code: number): boolean {
   return code >= 48 && code <= 57;
 }
@@ -337,90 +318,6 @@ function sanitizeFocusPoint(raw: unknown) {
   return clampCameraFocusPoint({ x: r.x, y: r.y });
 }
 
-function sanitizeProvenance(raw: unknown): CutProvenanceSummary | undefined {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
-  const r = raw as Record<string, unknown>;
-  if (
-    typeof r.templateId !== "string" ||
-    !VALID_COMFY_TEMPLATES.has(r.templateId) ||
-    typeof r.seed !== "number" ||
-    !Number.isFinite(r.seed) ||
-    typeof r.checkpointName !== "string"
-  ) {
-    return undefined;
-  }
-  const controlNetName =
-    typeof r.controlNetName === "string" && r.controlNetName.trim()
-      ? r.controlNetName.trim().slice(0, 160)
-      : undefined;
-  const imageContentHash =
-    typeof r.imageContentHash === "string" && /^[0-9a-f]{8,64}$/iu.test(r.imageContentHash)
-      ? r.imageContentHash.toLowerCase()
-      : undefined;
-  const commercialRightsVerified =
-    typeof r.commercialRightsVerified === "boolean"
-      ? r.commercialRightsVerified
-      : undefined;
-
-  return {
-    templateId: r.templateId as ComfyWorkflowTemplateId,
-    seed: Math.max(0, Math.min(0xffff_ffff, Math.trunc(r.seed))),
-    checkpointName: r.checkpointName.trim().slice(0, 160),
-    ...(controlNetName ? { controlNetName } : {}),
-    ...(imageContentHash ? { imageContentHash } : {}),
-    ...(commercialRightsVerified !== undefined ? { commercialRightsVerified } : {}),
-  };
-}
-
-function sanitizeBalloonSafeZone(
-  raw: unknown,
-): CutBalloonSafeZonePlacement | undefined {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
-  const r = raw as Record<string, unknown>;
-  if (
-    typeof r.layout !== "string" ||
-    !VALID_SAFEZONE_LAYOUTS.has(r.layout) ||
-    !Array.isArray(r.boxes)
-  ) {
-    return undefined;
-  }
-  const subjectFocus = sanitizeFocusPoint(r.subjectFocus) ?? { x: 0.5, y: 0.5 };
-  const boxes: BalloonSafeZoneNormBox[] = r.boxes
-    .map((b): BalloonSafeZoneNormBox | null => {
-      if (!b || typeof b !== "object") return null;
-      const br = b as Record<string, unknown>;
-      if (
-        typeof br.xNorm !== "number" ||
-        typeof br.yNorm !== "number" ||
-        typeof br.widthNorm !== "number" ||
-        typeof br.heightNorm !== "number" ||
-        !Number.isFinite(br.xNorm) ||
-        !Number.isFinite(br.yNorm) ||
-        !Number.isFinite(br.widthNorm) ||
-        !Number.isFinite(br.heightNorm)
-      ) {
-        return null;
-      }
-      return {
-        xNorm: Math.max(0, Math.min(1, br.xNorm)),
-        yNorm: Math.max(0, Math.min(1, br.yNorm)),
-        widthNorm: Math.max(0, Math.min(1, br.widthNorm)),
-        heightNorm: Math.max(0, Math.min(1, br.heightNorm)),
-        roleKo:
-          typeof br.roleKo === "string" && br.roleKo.trim()
-            ? br.roleKo.trim().slice(0, 120)
-            : "말풍선 안전영역",
-      };
-    })
-    .filter((b): b is BalloonSafeZoneNormBox => b !== null);
-
-  return {
-    layout: r.layout as BalloonSafeZoneMaskLayout,
-    boxes,
-    subjectFocus,
-  };
-}
-
 function sanitizeCut(raw: unknown, idx: number): MotionCut | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
@@ -513,8 +410,8 @@ function sanitizeCut(raw: unknown, idx: number): MotionCut | null {
         .filter((s): s is MotionSfxCue => s !== null)
     : undefined;
 
-  const provenance = sanitizeProvenance(r.provenance);
-  const balloonSafeZone = sanitizeBalloonSafeZone(r.balloonSafeZone);
+  const provenance = motionProvenanceSchema.optional().parse(r.provenance);
+  const balloonSafeZone = motionBalloonSafeZoneSchema.optional().parse(r.balloonSafeZone);
 
   return {
     id,
@@ -556,7 +453,7 @@ function sanitizeEpisode(raw: unknown, idx: number): MotionEpisode | null {
     typeof r.titleEn === "string" && r.titleEn.trim()
       ? r.titleEn.trim()
       : `Imported Episode ${idx + 1}`;
-  const baselineProvenance = sanitizeProvenance(r.baselineProvenance);
+  const baselineProvenance = motionProvenanceSchema.optional().parse(r.baselineProvenance);
 
   return {
     id: r.id.trim(),
@@ -604,9 +501,19 @@ export function parseMotionSeasonArchive(rawJson: string): ParseSeasonArchiveRes
     };
   }
 
-  const episodes = rawEpisodes
-    .map((ep, idx) => sanitizeEpisode(ep, idx))
-    .filter((ep): ep is MotionEpisode => ep !== null);
+  let episodes: MotionEpisode[];
+  try {
+    episodes = rawEpisodes
+      .map((ep, idx) => sanitizeEpisode(ep, idx))
+      .filter((ep): ep is MotionEpisode => ep !== null);
+  } catch (error) {
+    if (!(error instanceof ZodError)) throw error;
+    return {
+      ok: false,
+      messageKo: "회차의 생성 출처 또는 말풍선 안전영역이 손상됐어요. 원본 아카이브를 확인해 주세요.",
+      messageEn: "Invalid generation provenance or balloon safe zone. Check the original archive.",
+    };
+  }
 
   if (episodes.length === 0) {
     return {

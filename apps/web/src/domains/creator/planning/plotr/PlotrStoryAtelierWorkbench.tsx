@@ -19,7 +19,9 @@ import {
   Sparkles,
   Wand2,
 } from "lucide-react";
-import { Suspense, lazy, useCallback, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
+import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import type { EpisodePlanWithSynopsis } from "../studio-episode-synopsis";
 import {
   buildEpisodePlanPatchFromPlotr,
@@ -61,6 +63,10 @@ import {
 } from "./StoryVisualFormatCards";
 import { useStoryDocument } from "./use-story-document";
 import { useStoryDocumentReplacement } from "./use-story-document-replacement";
+import { useStoryImageTrash } from "./use-story-image-trash";
+import { StoryImageTrashControls } from "./StoryImageTrashControls";
+import { storyImageChangesBeforeDiscard } from "./story-image-trash";
+import { storyDocumentContentKey } from "./story-document-validation";
 import { useStoryScriptAssistance } from "./use-story-script-assistance";
 import { storyScriptInputFingerprint } from "./story-script-assistance";
 import { reconcileStoryCuts } from "./story-cut-reconciliation";
@@ -145,7 +151,32 @@ export function PlotrStoryAtelierWorkbench({
 }: PlotrStoryAtelierWorkbenchProps) {
   const story = useStoryDocument(projectId);
   const { document: doc, commit, read } = story;
-  const replacement = useStoryDocumentReplacement(read, commit);
+  const actorId = useAuthActorId();
+  const trashScope = useMemo(() => ({ ownerId: actorId ?? "local", projectId: doc.projectId }), [actorId, doc.projectId]);
+  const commitRecoveredImage = useCallback((update: (previous: PlotrDocumentState) => PlotrDocumentState) => {
+    if ((getAuthUserId() ?? "local") !== trashScope.ownerId || read().projectId !== trashScope.projectId) return false;
+    return commit(update);
+  }, [commit, read, trashScope]);
+  const trash = useStoryImageTrash({ scope: trashScope, readCurrent: read, commit: commitRecoveredImage, readOnly: story.readOnly });
+  const archiveBeforeChange = trash.archiveBeforeChange;
+  const changeLock = useRef(false); const mounted = useRef(true);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const protectedCommit = useCallback((updater: (previous: PlotrDocumentState) => PlotrDocumentState, guard?: () => boolean): boolean | Promise<boolean> => {
+    if (changeLock.current || story.readOnly || guard?.() === false) return false;
+    const before = read(); const next = updater(before);
+    const current = () => mounted.current && (getAuthUserId() ?? "local") === trashScope.ownerId && read().projectId === trashScope.projectId && guard?.() !== false;
+    if (!current()) return false;
+    if (!storyImageChangesBeforeDiscard(before, next).length) return commit(() => next);
+    const fingerprint = storyDocumentContentKey(before); changeLock.current = true;
+    return (async () => {
+      try {
+        const valid = () => current() && storyDocumentContentKey(read()) === fingerprint;
+        if (!await archiveBeforeChange(before, next, valid) || !valid()) return false;
+        return commit(() => next);
+      } finally { changeLock.current = false; }
+    })();
+  }, [story.readOnly, read, commit, trashScope, archiveBeforeChange]);
+  const replacement = useStoryDocumentReplacement(read, protectedCommit);
   const scriptAi = useStoryScriptAssistance(doc);
   const [expertMode, setExpertMode] = useState(false);
   const [activeTab, setActiveTab] = useState<ExpertSubTab>("cuts");
@@ -156,12 +187,14 @@ export function PlotrStoryAtelierWorkbench({
   const [layeredBundlePreview, setLayeredBundlePreview] = useState<string | null>(null);
   const motionHandoff = useStoryMotionHandoff(read, setNoticeKo);
 
-  const commitDocument = useCallback((updater: (previous: PlotrDocumentState) => PlotrDocumentState, feedback?: string) => {
+  const commitDocument = useCallback((updater: (previous: PlotrDocumentState) => PlotrDocumentState, feedback?: string, guard?: () => boolean): boolean | Promise<boolean> => {
+    const report = (applied: boolean) => { if (applied && feedback && mounted.current) setNoticeKo(feedback); return applied; };
+    const failed = (cause: unknown) => { if (mounted.current) setNoticeKo(cause instanceof Error ? cause.message : "수정 내용을 적용하지 못했어요."); return false; };
     try {
-      const applied = commit(updater);
-      if (applied && feedback) setNoticeKo(feedback);
-    } catch (cause) { setNoticeKo(cause instanceof Error ? cause.message : "수정 내용을 적용하지 못했어요."); }
-  }, [commit]);
+      const applied = protectedCommit(updater, guard);
+      return typeof applied === "boolean" ? report(applied) : applied.then(report, failed);
+    } catch (cause) { return failed(cause); }
+  }, [protectedCommit]);
 
   const guide = useMemo(() => resolveBeginnerGuideStep(doc), [doc]);
 
@@ -311,7 +344,8 @@ export function PlotrStoryAtelierWorkbench({
 
       <div className="space-y-4 p-4 sm:p-5">
         <StoryDocumentSaveStatus document={doc} state={story.saveState} error={story.error ?? replacement.error} retry={story.retrySave} reload={story.reload} restore={() => { void replacement.restore(); }} busy={replacement.busy} />
-        <fieldset disabled={story.readOnly || replacement.busy} className="min-w-0 space-y-4 border-0 p-0">
+        <StoryImageTrashControls trash={trash} disabled={story.readOnly || replacement.busy} />
+        <fieldset disabled={story.readOnly || replacement.busy || trash.busy} className="min-w-0 space-y-4 border-0 p-0">
         {/* 상단 헤더: 간편 모드(기본) ↔ 전문가 도구 원탭 전환 */}
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
@@ -541,7 +575,7 @@ export function PlotrStoryAtelierWorkbench({
             ) : null}
           </div>
 
-          <StoryDurableImageControls document={doc} onChange={(next) => commit(() => next)} readOnly={story.readOnly || replacement.busy} />
+          <StoryDurableImageControls document={doc} readCurrent={read} onChange={(next, guard) => protectedCommit(() => next, guard)} readOnly={story.readOnly || replacement.busy} />
               <StoryLipSyncControls document={doc} readOnly={story.readOnly || replacement.busy} />
               <StoryImageExportControls document={doc} />
 
@@ -646,6 +680,7 @@ export function PlotrStoryAtelierWorkbench({
             expertMode={expertMode}
             onUpdateDocument={commitDocument}
             readOnly={story.readOnly || replacement.busy}
+            readCurrent={read}
           />
         ) : (
           <Suspense

@@ -45,6 +45,8 @@ export const EBML_ID = {
   flagLacing: 0x9c,
   codecId: 0x86,
   codecPrivate: 0x63a2,
+  codecDelay: 0x56aa,
+  seekPreRoll: 0x56bb,
   defaultDuration: 0x23e383,
   video: 0xe0,
   pixelWidth: 0xb0,
@@ -57,6 +59,9 @@ export const EBML_ID = {
   cluster: 0x1f43b675,
   timestamp: 0xe7,
   simpleBlock: 0xa3,
+  blockGroup: 0xa0,
+  block: 0xa1,
+  discardPadding: 0x75a2,
 
   cues: 0x1c53bb6b,
   cuePoint: 0xbb,
@@ -183,6 +188,9 @@ export interface WebmAudioTrackSpec {
   readonly channels: number;
   readonly bitDepth?: number;
   readonly codecPrivate?: Uint8Array | null;
+  /** OpusHead의 pre-skip을 48kHz 기준 나노초로 바꾼 값이다. */
+  readonly codecDelayNs?: number;
+  readonly seekPreRollNs?: number;
 }
 
 export interface WebmFrameInput {
@@ -196,6 +204,8 @@ export interface WebmAudioFrameInput {
   readonly data: Uint8Array;
   readonly timestampUs: number;
   readonly durationUs?: number;
+  /** 마지막 Opus 패킷 뒤의 인코더 패딩만 제거한다. 원본 PCM을 자르는 용도가 아니다. */
+  readonly discardPaddingNs?: number;
 }
 
 export interface WebmMuxOptions {
@@ -217,7 +227,7 @@ export interface WebmMuxResult {
 
 // ── 내부 조립 ─────────────────────────────────────────────────────────────
 
-function ebmlHeaderBytes(): Uint8Array {
+function ebmlHeaderBytes(opusTiming = false): Uint8Array {
   return ebmlElement(
     EBML_ID.ebml,
     concatBytes([
@@ -226,7 +236,7 @@ function ebmlHeaderBytes(): Uint8Array {
       ebmlUint(EBML_ID.ebmlMaxIdLength, 4),
       ebmlUint(EBML_ID.ebmlMaxSizeLength, 8),
       ebmlString(EBML_ID.docType, "webm"),
-      ebmlUint(EBML_ID.docTypeVersion, 2),
+      ebmlUint(EBML_ID.docTypeVersion, opusTiming ? 4 : 2),
       ebmlUint(EBML_ID.docTypeReadVersion, 2),
     ])
   );
@@ -287,6 +297,11 @@ function tracksBytes(track: WebmVideoTrackSpec, audioTrack?: WebmAudioTrackSpec 
     if (audioTrack.codecPrivate && audioTrack.codecPrivate.length > 0) {
       audioParts.push(ebmlElement(EBML_ID.codecPrivate, audioTrack.codecPrivate));
     }
+    for (const [id, value] of [[EBML_ID.codecDelay, audioTrack.codecDelayNs], [EBML_ID.seekPreRoll, audioTrack.seekPreRollNs]]) {
+      if (value === undefined) continue;
+      if (!Number.isSafeInteger(value) || value < 0 || id === undefined) throw new Error("Opus 지연 시간은 0 이상 정수 나노초여야 해요.");
+      audioParts.push(ebmlUint(id, value));
+    }
     audioParts.push(ebmlElement(EBML_ID.audio, concatBytes(audioMetaParts)));
     trackEntries.push(ebmlElement(EBML_ID.trackEntry, concatBytes(audioParts)));
   }
@@ -317,6 +332,7 @@ interface ClusterBlockEntry {
   relativeTicks: number;
   keyFrame: boolean;
   data: Uint8Array;
+  discardPaddingNs?: number;
 }
 
 interface ClusterPlanEntry {
@@ -352,7 +368,8 @@ export function planWebmClusters(
 
 function interleaveAudioIntoClusters(
   clusters: ClusterPlanEntry[],
-  audioTicked: readonly { ticks: number; data: Uint8Array }[],
+  audioTicked: readonly { ticks: number; data: Uint8Array; discardPaddingNs?: number }[],
+  strictTiming = false,
 ): void {
   if (clusters.length === 0 || audioTicked.length === 0) return;
   for (const audio of audioTicked) {
@@ -365,12 +382,14 @@ function interleaveAudioIntoClusters(
     }
     const cluster = clusters[targetIdx]!;
     const rawRel = audio.ticks - cluster.startTicks;
+    if (strictTiming && (rawRel < -32_768 || rawRel > WEBM_MAX_BLOCK_RELATIVE_TICKS)) throw new Error("Opus 패킷 시간이 클러스터 범위를 벗어났어요.");
     const clampedRel = Math.max(-32_768, Math.min(WEBM_MAX_BLOCK_RELATIVE_TICKS, rawRel));
     cluster.frames.push({
       trackNumber: WEBM_AUDIO_TRACK_NUMBER,
       relativeTicks: clampedRel,
       keyFrame: true,
       data: audio.data,
+      discardPaddingNs: audio.discardPaddingNs,
     });
   }
   for (const cluster of clusters) {
@@ -385,6 +404,18 @@ function interleaveAudioIntoClusters(
 function clusterBytes(cluster: ClusterPlanEntry): Uint8Array {
   const parts: Uint8Array[] = [ebmlUint(EBML_ID.timestamp, cluster.startTicks)];
   for (const frame of cluster.frames) {
+    if (frame.discardPaddingNs !== undefined) {
+      // DiscardPadding은 signed EBML 정수다. 양수 끝 패딩도 부호 비트를 예약한다.
+      let length = 1;
+      while (frame.discardPaddingNs >= 2 ** (8 * length - 1)) length++;
+      const header = new Uint8Array(3);
+      new DataView(header.buffer).setInt16(0, frame.relativeTicks, false);
+      parts.push(ebmlElement(EBML_ID.blockGroup, concatBytes([
+        ebmlElement(EBML_ID.block, concatBytes([encodeVint(frame.trackNumber), header, frame.data])),
+        ebmlElement(EBML_ID.discardPadding, ebmlUintBytes(frame.discardPaddingNs, length)),
+      ])));
+      continue;
+    }
     parts.push(
       simpleBlockBytes(
         frame.trackNumber ?? WEBM_VIDEO_TRACK_NUMBER,
@@ -472,12 +503,14 @@ export function muxWebm(options: WebmMuxOptions): WebmMuxResult {
   const hasAudioTrack = Boolean(
     options.audioTrack && options.audioFrames && options.audioFrames.length > 0,
   );
+  const opusTiming = hasAudioTrack && (options.audioTrack?.codecDelayNs !== undefined || options.audioTrack?.seekPreRollNs !== undefined || options.audioFrames?.some((frame) => frame.discardPaddingNs !== undefined) === true);
   const audioTicked =
     hasAudioTrack && options.audioFrames
-      ? options.audioFrames.map((af) => ({
-          ticks: ticksFromMicroseconds(Math.max(0, af.timestampUs), timestampScaleNs),
-          data: af.data,
-        }))
+      ? options.audioFrames.map((af, index) => {
+          if (opusTiming && (!Number.isFinite(af.timestampUs) || af.timestampUs < 0 || af.timestampUs < (options.audioFrames?.[index - 1]?.timestampUs ?? 0))) throw new Error("Opus 패킷 시간은 먼저 공통 기준으로 정규화해야 해요.");
+          if (af.discardPaddingNs !== undefined && (!Number.isSafeInteger(af.discardPaddingNs) || af.discardPaddingNs < 0 || index !== (options.audioFrames?.length ?? 0) - 1 || (af.durationUs !== undefined && af.discardPaddingNs > af.durationUs * 1000))) throw new Error("Opus 끝 패딩은 마지막 패킷 길이 안의 정수 나노초여야 해요.");
+          return { ticks: ticksFromMicroseconds(Math.max(0, af.timestampUs), timestampScaleNs), data: af.data, discardPaddingNs: af.discardPaddingNs };
+        })
       : [];
 
   const lastFrame = frames[frames.length - 1]!;
@@ -488,7 +521,7 @@ export function muxWebm(options: WebmMuxOptions): WebmMuxResult {
 
   const clusters = planWebmClusters(ticked, maxClusterTicks);
   if (hasAudioTrack) {
-    interleaveAudioIntoClusters(clusters, audioTicked);
+    interleaveAudioIntoClusters(clusters, audioTicked, opusTiming);
   }
   const clusterChunks = clusters.map((cluster) => clusterBytes(cluster));
 
@@ -508,7 +541,7 @@ export function muxWebm(options: WebmMuxOptions): WebmMuxResult {
   const seekHead = seekHeadBytes(infoPos, tracksPos, cursor);
 
   const segmentPayload = concatBytes([seekHead, info, tracks, ...clusterChunks, cues]);
-  const bytes = concatBytes([ebmlHeaderBytes(), ebmlElement(EBML_ID.segment, segmentPayload)]);
+  const bytes = concatBytes([ebmlHeaderBytes(opusTiming), ebmlElement(EBML_ID.segment, segmentPayload)]);
   return { bytes, clusterCount: clusters.length, durationTicks, hasAudioTrack };
 }
 

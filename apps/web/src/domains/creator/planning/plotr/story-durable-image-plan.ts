@@ -1,3 +1,4 @@
+import { describeStoryStyle } from "./story-style-recipe";
 import type { StoryInferenceItem, StoryInferenceReference, StoryInferenceRequest } from "../../ai/personal-story-inference-contract";
 import { storyInferenceRequestSchema } from "../../ai/personal-story-inference-contract";
 import type { PlotrDocumentState } from "./plotr-types";
@@ -39,7 +40,7 @@ export function buildStoryDurablePlan(input: PlotrDocumentState, seed = Date.now
     return { source: "upload", id: upload.key, role };
   }
   const styles = (document.artStyle.referenceImages ?? []).map((data) => uploaded(data, "style"));
-  const { referenceImages: _referenceImages, ...style } = document.artStyle;
+  const style = describeStoryStyle(document.artStyle);
   const targets: StoryDurableTarget[] = []; const items: StoryInferenceItem[] = [];
   const assetRefs = new Map<string, StoryInferenceReference>();
   for (const id of new Set(cuts.flatMap((cut) => cut.referencedAssetIds))) {
@@ -53,7 +54,7 @@ export function buildStoryDurablePlan(input: PlotrDocumentState, seed = Date.now
       `Create one ${asset.category} reference illustration. Name: ${asset.name}.`,
       `Appearance: ${asset.visualNote}. Costume/material: ${asset.costumeOrMaterial}.`,
       asset.characterBible ? `Identity: ${JSON.stringify(asset.characterBible)}.` : "",
-      `Art style: ${JSON.stringify(style)}. No lettering, captions or speech bubbles.`,
+      `${style}. No lettering, captions or speech bubbles.`,
     ].filter(Boolean).join("\n") });
     assetRefs.set(id, { source: "generated", id: itemId, role: asset.category });
   }
@@ -74,7 +75,7 @@ export function buildStoryDurablePlan(input: PlotrDocumentState, seed = Date.now
       `Scene: ${cut.sceneTitle}. Action: ${cut.actionSummary}. Location: ${cut.locationName}. Emotion: ${cut.emotionBeat}.`,
       `Camera: ${cut.cameraShot}; side: ${cut.cameraSide}; framing: ${cut.framingPreset ?? "scene appropriate"}; lighting: ${cut.lightingMood ?? "scene appropriate"}.`,
       `Composition: ${cut.compositionBrief}.`, cut.blocking3d ? `Blocking: ${JSON.stringify(cut.blocking3d)}.` : "",
-      `Art style: ${JSON.stringify(style)}. No lettering, speech bubbles, panel borders or watermark.`,
+      `${style}. No lettering, speech bubbles, panel borders or watermark.`,
     ].filter(Boolean).join("\n") });
   }
   const parsed = storyInferenceRequestSchema.safeParse({ mode: "storyboard-images", assets: [...uploadMap.values()].map((entry) => entry.key), items, seed, steps: 30, negativePrompt: "lettering, speech bubbles, watermark, malformed hands, extra limbs" });

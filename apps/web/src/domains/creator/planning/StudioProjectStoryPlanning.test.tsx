@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as authSession from "@/domains/auth/public/session/auth-session-state";
 
 import { updateStudioProjectStory } from "../studio-project-feature-adapters";
 import { STUDIO_PROJECT_SECTION_VIEWS } from "../studio-project-views";
@@ -18,6 +19,9 @@ import {
 } from "./studio-character-profile";
 import { loadFactConcordanceSideData } from "./studio-fact-concordance";
 import { readStudioForeshadowLedger } from "./studio-foreshadow-ledger";
+import * as plotrDeviceStore from "./plotr/plotr-device-store";
+import type { PlotrDocumentState } from "./plotr/plotr-types";
+import { useStoryPlanningDocument } from "./use-story-planning-document";
 import {
   ensureStudioProjectPlanning,
   readStudioProjectPlanning,
@@ -486,7 +490,9 @@ describe("4대 신규 마운트 보드의 프로젝트 스토리 상태 양방�
   it("episodes 탭 하단 점진 노출을 열면 Fresh Ideas 워크벤치가 지연 마운트되고 스토리 컷 시드 결과를 상태 배너로 피드백한다", async () => {
     const projectId = "proj-fresh-ideas-lazy";
     seedRichProject(projectId);
+    vi.spyOn(plotrDeviceStore, "loadPlotrDocument").mockResolvedValue(plotrDeviceStore.createEmptyPlotrDocument(projectId));
     renderPlanning(projectId, "episodes");
+    await waitFor(() => expect(screen.getByLabelText<HTMLFieldSetElement>("컷 원고 연동 생성·인계").disabled).toBe(false));
 
     const disclosure = screen.getByTestId(
       "story-planning-fresh-ideas-disclosure",
@@ -498,8 +504,8 @@ describe("4대 신규 마운트 보드의 프로젝트 스토리 상태 양방�
     expect(summary).not.toBeNull();
     expect(summary?.className).toContain("min-h-11");
     fireEvent.click(summary!);
-
-    const workbench = await screen.findByTestId("studio-fresh-ideas-v2-workbench");
+    expect(disclosure.open).toBe(true);
+    const workbench = await screen.findByTestId("studio-fresh-ideas-v2-workbench", {}, { timeout: 8000 });
     expect(workbench).toBeTruthy();
 
     fireEvent.click(within(workbench).getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
@@ -508,5 +514,128 @@ describe("4대 신규 마운트 보드의 프로젝트 스토리 상태 양방�
     const banner = await screen.findByTestId("story-planning-fresh-ideas-seed-banner");
     expect(banner.textContent).toContain("스토리 컷 시드");
     expect(banner.textContent).toContain("회차 목표 초안");
+  });
+});
+
+function planningDocumentGate<Value>() {
+  let resolve: (value: Value) => void = () => { throw new Error("읽기 대기 fixture가 준비되지 않았어요."); };
+  let reject: (cause: unknown) => void = () => { throw new Error("읽기 거부 fixture가 준비되지 않았어요."); };
+  const promise = new Promise<Value>((accept, refuse) => { resolve = accept; reject = refuse; });
+  return { promise, resolve, reject };
+}
+
+describe("회차 기획의 컷 원고 로드·재시도·프로젝트 범위", () => {
+  it("렌더 전 계정 전환과 같은 계정 재로그인은 이전 원고 권위를 무효화하며 새 계정 읽기 완료 전까지 쓰지 않는다", async () => {
+    let ownerId = "owner-before"; let revision = 20;
+    vi.spyOn(authSession, "getAuthUserId").mockImplementation(() => ownerId);
+    vi.spyOn(authSession, "getAuthSessionRevision").mockImplementation(() => revision);
+    const original = plotrDeviceStore.createPlotrDocumentFromTemplate("planning-account", "rofan");
+    const next = { ...original, title: "새 계정에서 읽은 원고" }; const gate = planningDocumentGate<PlotrDocumentState>();
+    const load = vi.spyOn(plotrDeviceStore, "loadPlotrDocument").mockResolvedValueOnce(original).mockImplementation(() => gate.promise);
+    const save = vi.spyOn(plotrDeviceStore, "savePlotrDocument");
+    const hook = renderHook(() => useStoryPlanningDocument(original.projectId));
+    await waitFor(() => expect(hook.result.current.ready).toBe(true));
+    const previousAuthority = hook.result.current.captureAuthority(); expect(previousAuthority?.()).toBe(true);
+    ownerId = "owner-next"; revision += 1;
+    expect(previousAuthority?.()).toBe(false); expect(hook.result.current.isReady()).toBe(false);
+    expect(hook.result.current.captureAuthority()).toBeNull(); expect(hook.result.current.acceptDocument(next)).toBe(false);
+    expect(await hook.result.current.reload()).toBe(false); expect(load).toHaveBeenCalledOnce();
+    ownerId = "owner-before"; revision += 1;
+    expect(previousAuthority?.()).toBe(false); expect(hook.result.current.captureAuthority()).toBeNull();
+    ownerId = "owner-next"; revision += 1;
+    act(() => { for (const listener of authSession.listeners) listener(null); });
+    expect(hook.result.current.document).toBeNull(); expect(hook.result.current.isReady()).toBe(false);
+    await act(async () => { gate.resolve(next); await gate.promise; });
+    expect(hook.result.current.document).toEqual(next); expect(hook.result.current.isReady()).toBe(true);
+    expect(previousAuthority?.()).toBe(false); expect(hook.result.current.captureAuthority()?.()).toBe(true);
+    expect(load).toHaveBeenCalledTimes(2); expect(save).not.toHaveBeenCalled();
+  });
+
+  it("계정 publication 전에 오래된 원고 읽기가 완료돼도 그 응답을 준비 완료로 채택하지 않는다", async () => {
+    let ownerId = "owner-before";
+    vi.spyOn(authSession, "getAuthUserId").mockImplementation(() => ownerId);
+    const original = plotrDeviceStore.createPlotrDocumentFromTemplate("planning-account-late", "rofan");
+    const gate = planningDocumentGate<PlotrDocumentState>();
+    const load = vi.spyOn(plotrDeviceStore, "loadPlotrDocument").mockImplementation(() => gate.promise);
+    const save = vi.spyOn(plotrDeviceStore, "savePlotrDocument");
+    const hook = renderHook(() => useStoryPlanningDocument(original.projectId));
+    expect(load).toHaveBeenCalledOnce(); ownerId = "owner-next";
+    await act(async () => { gate.resolve(original); await gate.promise; });
+    expect(hook.result.current.document).toBeNull(); expect(hook.result.current.isReady()).toBe(false);
+    expect(hook.result.current.captureAuthority()).toBeNull(); expect(save).not.toHaveBeenCalled();
+  });
+
+  it("로드 실패 원문과 읽기 전용을 표시하고 명시 재시도 성공 전에는 생성·인계를 열거나 빈 원고를 저장하지 않는다", async () => {
+    const projectId = "planning-read-retry";
+    seedRichProject(projectId);
+    const original = plotrDeviceStore.createPlotrDocumentFromTemplate(projectId, "rofan");
+    const originalBytes = JSON.stringify(original);
+    const load = vi.spyOn(plotrDeviceStore, "loadPlotrDocument")
+      .mockRejectedValueOnce(new DOMException("원본 DB 읽기 실패 fixture", "NotReadableError"))
+      .mockResolvedValue(original);
+    const save = vi.spyOn(plotrDeviceStore, "savePlotrDocument");
+    renderPlanning(projectId, "episodes");
+    const actions = screen.getByLabelText<HTMLFieldSetElement>("컷 원고 연동 생성·인계");
+    const status = await screen.findByRole("status", { name: "대본·컷 원고 불러오기" });
+    await waitFor(() => expect(status.textContent).toContain("원본 DB 읽기 실패 fixture"));
+    expect(status.textContent).toContain("읽기 전용"); expect(actions.disabled).toBe(true); expect(actions.hasAttribute("inert")).toBe(true);
+    expect(screen.queryByTestId("story-planning-bidirectional-sync-status")).toBeNull(); expect(save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "컷 원고 다시 불러오기" }));
+    await waitFor(() => expect(actions.disabled).toBe(false));
+    expect(actions.hasAttribute("inert")).toBe(false); expect(screen.queryByRole("status", { name: "대본·컷 원고 불러오기" })).toBeNull();
+    expect(screen.getByTestId("story-planning-bidirectional-sync-status").textContent).toContain(`실측 ${original.cuts.length}컷`);
+    expect(load).toHaveBeenCalledTimes(2); expect(save).not.toHaveBeenCalled(); expect(JSON.stringify(original)).toBe(originalBytes);
+  });
+
+  it("이전 프로젝트 읽기가 늦게 끝나도 현재 프로젝트의 원고·오류·생성 권한을 바꾸지 않는다", async () => {
+    const old = plotrDeviceStore.createPlotrDocumentFromTemplate("planning-old", "rofan");
+    const next = plotrDeviceStore.createPlotrDocumentFromTemplate("planning-next", "regression-hunter");
+    const delayedOld = planningDocumentGate<PlotrDocumentState>();
+    const delayedNext = planningDocumentGate<PlotrDocumentState>();
+    let oldReads = 0;
+    vi.spyOn(plotrDeviceStore, "loadPlotrDocument").mockImplementation((projectId) => projectId === old.projectId
+      ? ++oldReads === 1 ? Promise.resolve(old) : delayedOld.promise : delayedNext.promise);
+    const save = vi.spyOn(plotrDeviceStore, "savePlotrDocument");
+    const hook = renderHook(({ projectId }) => useStoryPlanningDocument(projectId), { initialProps: { projectId: old.projectId } });
+    await waitFor(() => expect(hook.result.current.ready).toBe(true));
+    const previousAuthority = hook.result.current.captureAuthority();
+    expect(previousAuthority?.()).toBe(true);
+    let pending = Promise.resolve(false);
+    act(() => { pending = hook.result.current.reload(); });
+    expect(previousAuthority?.()).toBe(false);
+    expect(hook.result.current.ready).toBe(false); expect(hook.result.current.document).toEqual(old);
+    hook.rerender({ projectId: next.projectId });
+    expect(hook.result.current.document).toBeNull(); expect(hook.result.current.isReady()).toBe(false);
+    await act(async () => { delayedNext.resolve(next); await delayedNext.promise; });
+    expect(hook.result.current.document).toEqual(next); expect(hook.result.current.ready).toBe(true);
+    await act(async () => { delayedOld.resolve(old); expect(await pending).toBe(false); });
+    expect(hook.result.current.document).toEqual(next); expect(hook.result.current.error).toBeNull();
+    expect(hook.result.current.isReady()).toBe(true); expect(previousAuthority?.()).toBe(false); expect(save).not.toHaveBeenCalled();
+  });
+
+  it("재로드 실패에도 읽은 원본을 보존하고 검증된 같은 프로젝트 최신 편집을 늦은 실패로 덮지 않는다", async () => {
+    const original = plotrDeviceStore.createPlotrDocumentFromTemplate("planning-newest", "rofan");
+    const failed = planningDocumentGate<PlotrDocumentState>();
+    const late = planningDocumentGate<PlotrDocumentState>();
+    vi.spyOn(plotrDeviceStore, "loadPlotrDocument").mockResolvedValueOnce(original).mockImplementationOnce(() => failed.promise).mockImplementationOnce(() => late.promise);
+    const save = vi.spyOn(plotrDeviceStore, "savePlotrDocument");
+    const hook = renderHook(() => useStoryPlanningDocument(original.projectId));
+    await waitFor(() => expect(hook.result.current.ready).toBe(true));
+    const previousAuthority = hook.result.current.captureAuthority();
+    let pending = Promise.resolve(false);
+    act(() => { pending = hook.result.current.reload(); });
+    await act(async () => { failed.reject({ message: "다른 realm의 저장소 읽기 실패" }); expect(await pending).toBe(false); });
+    expect(hook.result.current.document).toEqual(original); expect(hook.result.current.error).toBe("다른 realm의 저장소 읽기 실패");
+    expect(hook.result.current.ready).toBe(false); expect(hook.result.current.isReady()).toBe(false);
+    expect(previousAuthority?.()).toBe(false); expect(hook.result.current.captureAuthority()).toBeNull();
+    act(() => { pending = hook.result.current.reload(); });
+    const latest = { ...original, title: "컷 수와 원문은 같지만 새 화풍·메타데이터", artStyle: { ...original.artStyle, textureGrain: 0.3 } };
+    act(() => window.dispatchEvent(new CustomEvent(plotrDeviceStore.STUDIO_PLOTR_UPDATED_EVENT, { detail: latest })));
+    expect(hook.result.current.document).toEqual(latest); expect(hook.result.current.isReady()).toBe(true);
+    const currentAuthority = hook.result.current.captureAuthority();
+    await act(async () => { late.reject(new Error("편집 이전에 시작된 오래된 읽기 실패")); expect(await pending).toBe(false); });
+    expect(hook.result.current.document).toEqual(latest); expect(hook.result.current.error).toBeNull();
+    expect(previousAuthority?.()).toBe(false); expect(currentAuthority?.()).toBe(true);
+    expect(save).not.toHaveBeenCalled();
   });
 });

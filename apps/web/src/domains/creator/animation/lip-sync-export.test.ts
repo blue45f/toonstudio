@@ -39,6 +39,7 @@ describe("립싱크의 실제 오디오 트랙과 인코더 수명", () => {
     const audio = { ...h.request.audio, channels: Array.from({ length: channels }, () => new Float32Array(24000)) };
     const playback = await prepareLipSyncPlayback(audio);
     expect(destination.channelCount).toBe(channels); expect(buffer.copyToChannel).toHaveBeenCalledTimes(channels);
+    expect(audioContext.createBuffer).toHaveBeenCalledWith(channels, 26880, 24000);
     playback.start(); expect(source.start).toHaveBeenCalledWith(4.025); audioContext.currentTime = 4.525; expect(playback.elapsedSeconds()).toBeCloseTo(0.5);
     await playback.dispose(); expect(source.stop).toHaveBeenCalledOnce(); expect(track.stop).toHaveBeenCalledOnce(); expect(audioContext.close).toHaveBeenCalledOnce();
   });
