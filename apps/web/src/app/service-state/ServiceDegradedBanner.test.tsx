@@ -33,9 +33,9 @@ vi.mock("@/platform/service-capability-state", () => ({
   requestServiceCapabilityRefresh: mocks.refresh,
   useServiceCapabilityState: () => mocks.state,
 }));
-function renderBanner(immersive: boolean) {
+function renderBanner(immersive: boolean, pathname = "/") {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[pathname]}>
       <ServiceDegradedBanner immersive={immersive} />
     </MemoryRouter>,
   );
@@ -140,6 +140,82 @@ it("일반 문서 흐름의 알림은 클릭 차단 방식을 바꾸지 않는�
   expect(status.className).not.toContain("pointer-events-none");
   expect(screen.getByRole("button", { name: "다시 확인" }).parentElement?.className)
     .not.toContain("pointer-events-auto");
+});
+
+describe("학습 경로의 비차단 상태 안내", () => {
+  it.each(["/learn", "/learn/", "/learn/direction", "/learn/lessons/direction-color"])(
+    "%s에서는 경고·상태 링크·재확인·닫기를 본문 흐름에서 제공한다",
+    (pathname) => {
+      renderBanner(false, pathname);
+      const status = screen.getByRole("status");
+      expect(status.getAttribute("data-service-status-placement")).toBe("page-inline");
+      expect(status.className).not.toContain("fixed");
+      expect(status.textContent).toContain("커뮤니티 조회, 클라우드 저장 기능이 제한돼요");
+      expect(status.textContent).toContain("로컬 편집은 계속할 수 있어요");
+      expect(screen.getByRole("link", { name: "상태 자세히" }).getAttribute("href")).toBe("/status");
+      fireEvent.click(screen.getByRole("button", { name: "다시 확인" }));
+      expect(mocks.refresh).toHaveBeenCalledOnce();
+      fireEvent.click(screen.getByRole("button", { name: "알림 닫기" }));
+      expect(screen.queryByRole("status")).toBeNull();
+    },
+  );
+
+  it.each(["/learning", "/learned", "/learn-other", "/community"])(
+    "%s의 기존 고정 배치를 바꾸지 않는다",
+    (pathname) => {
+      renderBanner(false, pathname);
+      const status = screen.getByRole("status");
+      expect(status.getAttribute("data-service-status-placement")).toBeNull();
+      expect(status.className).toContain("fixed");
+    },
+  );
+
+  it("학습 경로여도 몰입 화면의 배치가 우선한다", () => {
+    renderBanner(true, "/learn/lessons/direction-color");
+    const status = screen.getByRole("status");
+    expect(status.getAttribute("data-service-status-placement")).toBeNull();
+    expect(status.className).toContain("fixed");
+    expect(status.className).toContain("pointer-events-none");
+  });
+
+  it("학습 안내도 휴대폰 상세를 펼치고 접으며 재확인 중에는 중복 요청을 막는다", () => {
+    mocks.state = { ...mocks.state, checking: true };
+    renderBanner(false, "/learn/direction");
+    const description = screen.getByText(/로컬 편집은 계속할 수 있어요/u);
+    expect(description.className).toContain("max-sm:hidden");
+    fireEvent.click(screen.getByRole("button", { name: "서비스 상태 알림 펼치기" }));
+    expect(description.className).not.toContain("max-sm:hidden");
+    fireEvent.click(screen.getByRole("button", { name: "서비스 상태 알림 접기" }));
+    expect(description.className).toContain("max-sm:hidden");
+    const checking = screen.getByRole("button", { name: "확인 중" });
+    expect(checking.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(checking);
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it.each(["modal", "editor"] as const)("%s 상태 자리가 학습 본문 배치보다 우선한다", (kind) => {
+    const details = document.createElement("div");
+    const summary = document.createElement("span");
+    document.body.append(details, summary);
+    const unregister = kind === "modal"
+      ? registerModalStatusSlot(details)
+      : registerEditorStatusSlot(details, summary);
+    try {
+      renderBanner(false, "/learn/lessons/direction-color");
+      const status = screen.getByRole("status");
+      expect(status.getAttribute("data-service-status-placement"))
+        .toBe(kind === "modal" ? "modal-slot" : "editor-summary");
+      expect((kind === "modal" ? details : summary).contains(status)).toBe(true);
+      expect(details.textContent).toContain("로컬 편집은 계속할 수 있어요");
+      fireEvent.click(screen.getByRole("button", { name: "다시 확인" }));
+      expect(mocks.refresh).toHaveBeenCalledOnce();
+    } finally {
+      act(() => unregister());
+      details.remove();
+      summary.remove();
+    }
+    expect(screen.getByRole("status").getAttribute("data-service-status-placement")).toBe("page-inline");
+  });
 });
 
 it("고정 알림의 높이 변경에 맞춰 조작부 공간을 확보하고 해제한다", () => {
@@ -437,7 +513,7 @@ it("몰입 알림의 조작부를 펼친 모바일 작업 메뉴의 실측 높�
 
 it("연결 준비 안내도 실제 모바일 도크 높이 위에 머문다", () => {
   mocks.state = { ...mocks.state, report: null, warmingUp: true };
-  render(<ServiceDegradedBanner immersive />);
+  renderBanner(true);
   const chip = screen.getByRole("status");
   expect(chip.getAttribute("data-service-degraded-banner")).toBe("warming");
   expect(chip.className).toContain("calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem)");

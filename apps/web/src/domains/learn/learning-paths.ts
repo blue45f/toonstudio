@@ -1,4 +1,5 @@
 import { LESSONS } from "./learning-content";
+import { DIRECTION_LESSON_IDS } from "./direction/direction-course";
 import type { LearningProgress, Lesson } from "./learning-model";
 
 export const LEARNING_LEVELS = ["starter", "growing", "advanced"] as const;
@@ -89,6 +90,20 @@ export const LESSON_META: Readonly<Record<string, LessonMeta>> = {
   "studio-mannequin-pose": { level: "growing", skills: ["drawing", "direction", "workflow"], outcome: "마네킹 구조에 캐릭터 비율을 얹은 포즈 컷", format: "studio-practice" },
   "studio-ai-coloring": { level: "growing", skills: ["color", "workflow"], outcome: "후보 검수와 수정을 거쳐 확정된 채색 컷", format: "studio-practice" },
   "studio-compare-review": { level: "advanced", skills: ["workflow", "color"], outcome: "전후 비교 검수와 확정 결정이 기록된 수정본", format: "studio-practice" },
+  "direction-reading": { level: "starter", skills: ["direction", "story"], outcome: "첫 발견 대상과 읽는 순서가 표시된 세 컷", format: "concept-lab" },
+  "direction-shots": { level: "starter", skills: ["direction"], outcome: "화면 범위별 새 정보가 정리된 숏 비교안", format: "concept-lab" },
+  "direction-angles": { level: "growing", skills: ["direction", "drawing"], outcome: "관찰 높이와 인물 관계를 비교한 앵글 시트", format: "concept-lab" },
+  "direction-framing": { level: "growing", skills: ["direction", "drawing"], outcome: "인물 사이와 시선 앞 공간을 조절한 두 구도", format: "concept-lab" },
+  "direction-panels": { level: "starter", skills: ["direction"], outcome: "컷의 역할과 강조 크기가 구분된 장면 러프", format: "concept-lab" },
+  "direction-transitions": { level: "growing", skills: ["direction", "story"], outcome: "유지된 단서와 바뀐 정보가 표시된 컷 연결안", format: "concept-lab" },
+  "direction-time": { level: "growing", skills: ["direction", "story"], outcome: "생략과 반복의 이유가 적힌 시간 연출 비교안", format: "concept-lab" },
+  "direction-space": { level: "growing", skills: ["direction", "drawing"], outcome: "행동축과 시선이 이어지는 대화 장면 지도", format: "concept-lab" },
+  "direction-scroll": { level: "growing", skills: ["direction", "workflow"], outcome: "두 창 높이에서 공개 순서를 점검한 세로 원고", format: "concept-lab" },
+  "direction-emotion": { level: "growing", skills: ["direction", "story"], outcome: "사건과 반응의 순서로 감정을 비교한 장면", format: "concept-lab" },
+  "direction-lettering": { level: "starter", skills: ["lettering", "direction"], outcome: "화자와 읽는 순서가 명확한 말풍선 배치안", format: "concept-lab" },
+  "direction-expression": { level: "growing", skills: ["direction", "drawing", "lettering"], outcome: "행동과 효과의 역할이 나뉜 한 컷 비교안", format: "concept-lab" },
+  "direction-color": { level: "growing", skills: ["color", "direction"], outcome: "밝기와 채도와 강조색을 나눠 비교한 색 시안", format: "concept-lab" },
+  "direction-story": { level: "growing", skills: ["story", "direction", "workflow"], outcome: "목표와 선택의 변화가 읽히는 짧은 이야기", format: "concept-lab" },
 };
 
 const FALLBACK_META: LessonMeta = {
@@ -205,6 +220,15 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
     level: "advanced",
     lessonIds: ["season-arc-design", "color-script", "studio-bg3d-practice", "studio-mannequin-pose", "studio-ai-coloring", "studio-compare-review"],
     recommendedGoals: ["visual", "publish"],
+  },
+  {
+    id: "direction-practice",
+    title: "눈으로 익히는 컷 연출",
+    summary: "읽는 순서부터 숏·공간·스크롤·대사·색까지, 조작형 비교 실습으로 장면의 선택을 설명해요.",
+    outcome: "연출 요소별 비교와 검수 기록을 갖춘 짧은 이야기",
+    level: "growing",
+    lessonIds: DIRECTION_LESSON_IDS,
+    recommendedGoals: ["story", "visual"],
   },
 ];
 

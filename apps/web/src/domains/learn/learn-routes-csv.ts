@@ -12,6 +12,7 @@ export const LEARN_CURRICULUM_ROUTES: readonly LearnCurriculumRouteItem[] = [
   { href: "/learn/classroom", areaKo: "수업", areaEn: "Classroom", titleKo: "클래스룸", titleEn: "Classroom" },
   { href: "/learn/classes", areaKo: "수업", areaEn: "Classes", titleKo: "개설 반 목록", titleEn: "Class directory" },
   { href: "/learn/trace", areaKo: "실습", areaEn: "Practice", titleKo: "따라 그리기 실습", titleEn: "Trace practice" },
+  { href: "/learn/direction", areaKo: "실습", areaEn: "Practice", titleKo: "연출 실험실", titleEn: "Direction practice" },
   { href: "/learn/process", areaKo: "실무", areaEn: "Workflow", titleKo: "웹툰 제작 공정", titleEn: "Webtoon process" },
   { href: "/learn/careers", areaKo: "진로", areaEn: "Careers", titleKo: "웹툰 직군과 진로", titleEn: "Webtoon careers" },
   { href: "/learn/contract-checklist", areaKo: "권리", areaEn: "Contracts", titleKo: "계약서 검토 체크리스트", titleEn: "Contract checklist" },

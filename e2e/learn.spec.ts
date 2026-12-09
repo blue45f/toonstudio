@@ -1,8 +1,9 @@
+import { directionMode } from "../apps/web/src/domains/learn/direction/direction-lab-registry";
 import { LESSONS, TERMS } from "../apps/web/src/domains/learn/learning-content";
 import { learningProgressStorageKey } from "../apps/web/src/domains/learn/learning-storage";
 
 import { expect, test } from "./fixtures/non-studio-test";
-import { openLessonLab, openLessonNotes, selectLessonStep } from "./helpers/learning-lesson-steps";
+import { openLessonDisclosure, openLessonLab, openLessonNotes, selectLessonStep } from "./helpers/learning-lesson-steps";
 
 import type { Page } from "@playwright/test";
 
@@ -56,8 +57,17 @@ for (const lesson of LESSONS) {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`/learn/lessons/${lesson.id}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(lesson.title);
-    const lab = await openLessonLab(page);
-    await expect(lab.getByRole("slider")).toHaveCount(2);
+    if (directionMode(lesson.id)) {
+      const practice = await selectLessonStep(page, "한 과제");
+      await openLessonDisclosure(page, /^예제 움직여 보며 이해하기$/u);
+      const lab = practice.locator(".direction-lab");
+      await expect(lab).toBeVisible();
+      await expect(lab.getByRole("heading", { name: "연출 실험실", exact: true })).toBeVisible();
+      await expect(lab.locator(".direction-sequence-lab, .direction-camera-lab, .direction-expression-lab")).toHaveCount(1);
+    } else {
+      const lab = await openLessonLab(page);
+      await expect(lab.getByRole("slider")).toHaveCount(2);
+    }
     await selectLessonStep(page, "자가 확인");
     await expect(page.getByRole("button", { name: "이 강좌 학습 완료", exact: true })).toBeDisabled();
     expect(errors).toEqual([]);

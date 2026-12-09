@@ -602,6 +602,11 @@
       "import": "./src/scenario-node-pipeline.ts",
       "default": "./src/scenario-node-pipeline.ts"
     },
+    "./community-participation": {
+      "types": "./src/community-participation.ts",
+      "import": "./src/community-participation.ts",
+      "default": "./src/community-participation.ts"
+    },
     "./studio-ai-transmission-policy": {
       "types": "./src/studio-ai-transmission-policy.ts",
       "import": "./src/studio-ai-transmission-policy.ts",

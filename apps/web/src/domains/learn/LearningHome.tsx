@@ -7,6 +7,7 @@ import {
   GraduationCap,
   Library,
   PenTool,
+  Play,
   Telescope,
   type LucideIcon,
 } from "lucide-react";
@@ -97,6 +98,7 @@ const LEARN_HASH_TABS: Readonly<Record<string, LearnHubTab>> = {
 
 const LEARN_NEXT_STEPS: readonly { href: string; icon: LucideIcon; title: string; description: string }[] = [
   { href: "/research", icon: Telescope, title: "리서치 데스크에서 자료 찾기", description: "배운 장면에 필요한 레퍼런스·3D 재료·폰트를 출처와 함께 모아요." },
+  { href: "/learn/direction", icon: Play, title: "연출 실험실에서 장면 움직이기", description: "샷·앵글·컷 간격·색을 바꾸며 14개 연출 실습을 이어가요." },
   { href: "/learn/studio", icon: PenTool, title: "작업 화면에서 직접 해보기", description: "기존 작업을 바꾸지 않는 툰스튜디오 실습으로 이어져요." },
   { href: "/learn/resources", icon: Library, title: "외부 강좌·공식 자료 찾기", description: "에듀코카·WEBTOON Academy 등 공식 자료를 직군별로 봐요." },
   { href: "/learn/classroom", icon: GraduationCap, title: "교육기관용 Classroom", description: "주차별 커리큘럼에 강좌·자료·실습 과제를 묶어요." },
