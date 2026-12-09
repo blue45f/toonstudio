@@ -9,6 +9,7 @@ import {
   verifyInShardsAsync,
 } from "./typecheck-shards.mjs";
 import { createPersistentWorkerSession, loadFullProgram } from "./typecheck-shards-worker.mjs";
+import "./typecheck-shards-jsdoc.test.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
