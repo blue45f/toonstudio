@@ -131,6 +131,21 @@ describe("창작 작업의 원본과 원자 저장", () => {
     await h.store.close();
   });
 
+  it("취소 의도는 트랜잭션의 최신 준비·접수 상태에 따라 확정하며 미확정 취소를 위조하지 않는다", async () => {
+    const h = harness(); const prepared = job();
+    await h.store.prepare(scope, prepared);
+    expect((await h.store.cancelIntent(scope, prepared.id)).state).toBe("cancelled");
+    const next = job(); await h.store.prepare(scope, next);
+    await h.store.update(scope, next.id, { state: "submission-unknown", updatedAt: next.updatedAt });
+    await expect(h.store.update(scope, next.id, { state: "cancelled", updatedAt: next.updatedAt })).rejects.toThrow();
+    expect((await h.store.cancelIntent(scope, next.id)).state).toBe("cancel-requested");
+    await h.store.update(scope, next.id, { state: "queued", providerRequestId: "cancel-receipt", updatedAt: next.updatedAt });
+    expect((await h.store.get(scope, next.id)).state).toBe("cancel-requested");
+    await h.store.update(scope, next.id, { state: "cancelled", updatedAt: next.updatedAt });
+    expect((await h.store.cancelIntent(scope, next.id)).state).toBe("cancelled");
+    await h.store.close();
+  });
+
   it("범위가 바뀌거나 다른 계정이면 기존 원장을 수정하지 않는다", async () => {
     const h = harness(); const queued = await accepted(h);
     await expect(h.store.update(scope, queued.id, { state: "running", updatedAt: queued.updatedAt }, () => false)).rejects.toMatchObject({ name: "AbortError" });

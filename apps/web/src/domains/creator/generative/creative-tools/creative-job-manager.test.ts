@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCreativeJobManager, creativeJobScope } from "./creative-job-manager";
 import { createCreativeJobStore } from "./creative-job-store";
 import type { CreativeArtifact, CreativeRequest } from "./creative-provider-schema";
-import type { cancelCreativeTool, downloadCreativeTool, pollCreativeTool, submitCreativeTool } from "./creative-provider";
+import { cancelCreativeTool, type downloadCreativeTool, type pollCreativeTool, type submitCreativeTool } from "./creative-provider";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ translateBilingualPair: (_scope: string, ko: string) => ko }));
 
@@ -27,7 +27,8 @@ function harness() {
   let submissions = 0;
   const ownerId = "owner-" + number;
   const projectId = "project";
-  const store = createCreativeJobStore({ indexedDB: new IDBFactory(), databaseName: "creative-manager-test-" + number });
+  const storeOptions = { indexedDB: new IDBFactory(), databaseName: "creative-manager-test-" + number };
+  const store = createCreativeJobStore(storeOptions);
   const submit = vi.fn<typeof submitCreativeTool>(async () => "remote-request-" + number + "-" + ++submissions);
   const poll = vi.fn<typeof pollCreativeTool>(async () => "running");
   const cancelProvider = vi.fn<typeof cancelCreativeTool>(async () => "cancel-requested");
@@ -36,13 +37,18 @@ function harness() {
     ownerId, projectId, key: () => key, store, submit, poll, cancelProvider, download,
     newId: () => "00000000-0000-4000-8000-" + String(++sequence).padStart(12, "0"),
   });
-  return { manager, store, submit, poll, cancelProvider, download, ownerId, projectId,
+  return { manager, store, storeOptions, submit, poll, cancelProvider, download, ownerId, projectId,
     key: () => key, scope: () => creativeJobScope(ownerId, projectId, key), setKey(value: string) { key = value; } };
 }
 function firstId(h: ReturnType<typeof harness>) {
   const job = h.manager.getSnapshot().jobs[0];
   if (!job) throw new Error("fixture 작업 누락");
   return job.id;
+}
+function secondManager(h: ReturnType<typeof harness>) {
+  const store = createCreativeJobStore(h.storeOptions);
+  return { store, manager: createCreativeJobManager({ ownerId: h.ownerId, projectId: h.projectId, key: h.key,
+    store, submit: h.submit, poll: h.poll, cancelProvider: h.cancelProvider, download: h.download }) };
 }
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -157,6 +163,66 @@ describe("창작 작업 접수와 복구", () => {
     h.manager.dispose(); await h.store.close();
   });
 
+  it("두 관리자가 동시에 같은 입력을 시작해도 한 번만 유료 접수한다", async () => {
+    const h = harness(); const second = secondManager(h);
+    await Promise.all([h.manager.initialize(), second.manager.initialize()]);
+    const outcomes = await Promise.all([h.manager.start(input()), second.manager.start(input())]);
+    expect(outcomes.filter((id) => id !== null)).toHaveLength(1);
+    expect(h.submit).toHaveBeenCalledTimes(1);
+    expect(await h.store.list(h.scope())).toHaveLength(1);
+    h.manager.dispose(); second.manager.dispose(); await h.store.close(); await second.store.close();
+  });
+
+  it("다른 탭의 준비 취소가 미확정 원장보다 먼저 저장되면 접수하지 않는다", async () => {
+    const h = harness(); const second = secondManager(h);
+    await Promise.all([h.manager.initialize(), second.manager.initialize()]);
+    const waiting = deferred<void>(); const release = deferred<void>();
+    const original = h.store.update.bind(h.store);
+    vi.spyOn(h.store, "update").mockImplementation(async (scope, id, patch, guard) => {
+      if (patch.state === "submission-unknown") { waiting.resolve(undefined); await release.promise; }
+      return original(scope, id, patch, guard);
+    });
+    const starting = h.manager.start(input()); await waiting.promise;
+    const jobId = firstId(h); await second.manager.cancel(jobId);
+    expect((await second.store.get(h.scope(), jobId)).state).toBe("cancelled");
+    release.resolve(undefined); expect(await starting).toBeNull();
+    expect(h.submit).not.toHaveBeenCalled();
+    expect(h.cancelProvider).not.toHaveBeenCalled();
+    h.manager.dispose(); second.manager.dispose(); await h.store.close(); await second.store.close();
+  });
+
+  it("준비 화면에서 누른 취소가 접수 뒤 저장되면 공급자 확인 전까지 취소를 확정하지 않는다", async () => {
+    const h = harness(); const second = secondManager(h);
+    await Promise.all([h.manager.initialize(), second.manager.initialize()]);
+    const beforeSubmit = deferred<void>(); const submitRelease = deferred<void>();
+    const originalUpdate = h.store.update.bind(h.store);
+    vi.spyOn(h.store, "update").mockImplementation(async (scope, id, patch, guard) => {
+      if (patch.state === "submission-unknown") { beforeSubmit.resolve(undefined); await submitRelease.promise; }
+      return originalUpdate(scope, id, patch, guard);
+    });
+    const cancelEntered = deferred<void>(); const cancelRelease = deferred<void>();
+    const originalCancel = second.store.cancelIntent.bind(second.store);
+    vi.spyOn(second.store, "cancelIntent").mockImplementation(async (scope, id, guard) => {
+      cancelEntered.resolve(undefined); await cancelRelease.promise;
+      return originalCancel(scope, id, guard);
+    });
+    const receipt = deferred<string>(); h.submit.mockReturnValueOnce(receipt.promise);
+    h.cancelProvider.mockResolvedValue("cancelled");
+    const starting = h.manager.start(input()); await beforeSubmit.promise;
+    const jobId = firstId(h); const cancelling = second.manager.cancel(jobId); await cancelEntered.promise;
+    submitRelease.resolve(undefined); await vi.waitFor(() => expect(h.submit).toHaveBeenCalledTimes(1));
+    cancelRelease.resolve(undefined); await cancelling;
+    expect((await h.store.get(h.scope(), jobId)).state).toBe("cancel-requested");
+    expect(h.cancelProvider).not.toHaveBeenCalled();
+    expect(await second.manager.remove(jobId)).toBe(false);
+    receipt.resolve("interleaved-request"); await starting;
+    expect(h.cancelProvider).toHaveBeenCalledTimes(1);
+    expect(h.cancelProvider.mock.calls[0]?.[1]).toBe("interleaved-request");
+    expect((await h.store.get(h.scope(), jobId)).state).toBe("cancelled");
+    expect((await h.store.get(h.scope(), jobId)).providerRequestId).toBe("interleaved-request");
+    h.manager.dispose(); second.manager.dispose(); await h.store.close(); await second.store.close();
+  });
+
   it("공급자가 취소 요청만 수신했으면 취소 완료로 표시하지 않는다", async () => {
     const h = harness(); await h.manager.initialize(); await h.manager.start(input());
     const jobId = firstId(h); await h.manager.cancel(jobId);
@@ -166,6 +232,41 @@ describe("창작 작업 접수와 복구", () => {
     h.poll.mockResolvedValue("cancelled"); await h.manager.refresh(jobId);
     expect(h.manager.getSnapshot().jobs[0]?.state).toBe("cancelled");
     expect(h.download).not.toHaveBeenCalled();
+    h.manager.dispose(); await h.store.close();
+  });
+
+  it("취소가 ALREADY_COMPLETED로 거절돼도 다시 조회하면 실제 완료 원본을 회수한다", async () => {
+    const h = harness(); await h.manager.initialize(); await h.manager.start(input());
+    const jobId = firstId(h);
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ status: "ALREADY_COMPLETED" }), {
+      status: 400, headers: { "content-type": "application/json" },
+    }));
+    h.cancelProvider.mockImplementation((operation, id, key, deps) => cancelCreativeTool(operation, id, key, { ...deps, fetch: fetchMock }));
+    await h.manager.cancel(jobId);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe("PUT");
+    expect(h.manager.getSnapshot().jobs[0]?.state).toBe("cancel-requested");
+    expect(h.manager.getSnapshot().error).not.toBe("");
+    h.poll.mockResolvedValue("completed"); await h.manager.refresh(jobId);
+    expect(h.manager.getSnapshot().jobs[0]?.state).toBe("completed");
+    expect(await h.manager.getArtifacts(jobId)).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(h.submit).toHaveBeenCalledTimes(1);
+    h.manager.dispose(); await h.store.close();
+  });
+
+  it("취소 요청 뒤 공급자가 실패를 확정하면 취소 재시도 없이 실패 상태를 저장한다", async () => {
+    const h = harness(); await h.manager.initialize(); await h.manager.start(input());
+    const jobId = firstId(h); await h.manager.cancel(jobId);
+    expect(h.manager.getSnapshot().jobs[0]?.state).toBe("cancel-requested");
+    h.poll.mockResolvedValue("failed"); await h.manager.refresh(jobId);
+    expect(h.manager.getSnapshot().jobs[0]?.state).toBe("failed");
+    expect(h.manager.getSnapshot().jobs[0]?.error).not.toBe("");
+    expect(h.manager.getSnapshot().jobs[0]?.request.costConfirmed).toBe(false);
+    expect(h.cancelProvider).toHaveBeenCalledTimes(1);
+    expect(h.download).not.toHaveBeenCalled();
+    expect(await h.manager.start(input())).not.toBeNull();
+    expect(h.submit).toHaveBeenCalledTimes(2);
     h.manager.dispose(); await h.store.close();
   });
 
@@ -220,6 +321,24 @@ describe("창작 작업 접수와 복구", () => {
     expect(await h.manager.start(input())).toBe(firstId(h));
     expect(h.submit).toHaveBeenCalledTimes(1);
     h.manager.dispose(); await h.store.close();
+  });
+
+  it("초기화 완료 알림에서 시작한 작업의 처리 중 표시를 초기화 종료가 덮지 않는다", async () => {
+    const h = harness(); const receipt = deferred<string>(); h.submit.mockReturnValueOnce(receipt.promise);
+    let didStart = false; let starting: Promise<string | null> | undefined;
+    const unsubscribe = h.manager.subscribe(() => {
+      if (h.manager.getSnapshot().ready && !didStart) {
+        didStart = true; starting = h.manager.start(input());
+      }
+    });
+    await h.manager.initialize();
+    expect(h.manager.getSnapshot().busy).toBe(true);
+    await vi.waitFor(() => expect(h.submit).toHaveBeenCalledTimes(1));
+    receipt.resolve("ready-subscriber-request");
+    if (!starting) throw new Error("초기화 알림의 작업이 시작되지 않았어요.");
+    await starting;
+    expect(h.manager.getSnapshot().busy).toBe(false);
+    unsubscribe(); h.manager.dispose(); await h.store.close();
   });
 
   it("공급자 오류에 섞인 키를 화면과 원장에 남기지 않는다", async () => {

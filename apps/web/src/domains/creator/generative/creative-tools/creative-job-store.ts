@@ -221,6 +221,9 @@ export function createCreativeJobStore(options: { readonly indexedDB?: IDBFactor
         const previous = records.find((record) => record.job.id === id);
         if (!previous) throw new Error(t("저장한 작업을 찾지 못했어요.", "The saved job was not found."));
         const old = previous.job;
+        if (!terminal(old.state) && patch.state === "cancelled" && old.state !== "prepared" && !old.providerRequestId && !patch.providerRequestId) {
+          throw new Error(t("접수 미확정 작업은 공급자 취소 확인 없이 취소 완료로 바꿀 수 없어요.", "An uncertain submission requires provider confirmation before it can be marked cancelled."));
+        }
         if (old.providerRequestId && patch.providerRequestId && old.providerRequestId !== patch.providerRequestId) throw new Error(t("기존 공급자 요청 ID를 바꿀 수 없어요.", "The existing provider request ID cannot be changed."));
         if (patch.providerRequestId && records.some((record) => record.job.id !== id && record.job.providerRequestId === patch.providerRequestId)) throw new Error(t("이 요청 ID는 다른 작업에 연결돼 있어요.", "This request ID is already linked to another job."));
         if (terminal(old.state) || old.state === "running" && patch.state === "queued" || old.providerRequestId && ["prepared", "submission-unknown"].includes(patch.state)) {
@@ -229,6 +232,22 @@ export function createCreativeJobStore(options: { readonly indexedDB?: IDBFactor
         if (patch.state === "prepared" && old.state !== "prepared" || patch.state === "submission-unknown" && !["prepared", "submission-unknown"].includes(old.state)) throw new Error(t("유료 접수 이전 상태로 되돌릴 수 없어요.", "A paid submission cannot return to its pre-submission state."));
         const state = old.state === "cancel-requested" && ["queued", "running", "submission-unknown"].includes(patch.state) ? "cancel-requested" as const : patch.state;
         const job = creativeJobSchema.parse({ ...old, ...patch, state, providerRequestId: old.providerRequestId ?? patch.providerRequestId });
+        write(table, { ...previous, job }, job, guard, finish, fail);
+      });
+    },
+    async cancelIntent(scope: string, id: string, guard: Guard = () => true): Promise<CreativeJob> {
+      recordKey(scope, id);
+      return readAll(scope, "readwrite", guard, (records, table, finish, fail) => {
+        const previous = records.find((record) => record.job.id === id);
+        if (!previous) throw new Error(t("저장한 작업을 찾지 못했어요.", "The saved job was not found."));
+        const old = previous.job;
+        if (terminal(old.state)) { finish(old); return; }
+        // 준비 상태의 확인과 취소 확정을 같은 트랜잭션에서 처리한다. 접수와 경합하면 취소 의도만 남긴다.
+        const state = old.state === "prepared" ? "cancelled" : "cancel-requested";
+        const error = state === "cancel-requested" && !old.providerRequestId
+          ? t("접수 결과가 미확정이라 공급자 취소를 확인할 수 없어요. 요청 ID로 복구하면 취소를 이어갑니다.", "Provider cancellation cannot be confirmed while submission is uncertain. Recover the request ID to continue cancellation.")
+          : old.error;
+        const job = creativeJobSchema.parse({ ...old, state, error, updatedAt: new Date().toISOString() });
         write(table, { ...previous, job }, job, guard, finish, fail);
       });
     },
