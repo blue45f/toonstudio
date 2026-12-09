@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   verify:
-    name: 42 assisted-production browser cases
+    name: 44 assisted-production browser cases
     runs-on: ubuntu-24.04
     timeout-minutes: 110
     env:
@@ -72,6 +72,7 @@ jobs:
             'e2e/studio-openpose-reference.spec.ts',
             'e2e/studio-clean-pen-image.spec.ts',
             'e2e/studio-mapped-humanoid-import.spec.ts',
+            'e2e/studio-normal-cel-shading.spec.ts',
             'playwright.config.ts', '.github/workflows/studio-assisted-production.yml',
             'package.json', 'pnpm-lock.yaml',
           ];
@@ -94,7 +95,7 @@ jobs:
         run: |
           set -euo pipefail
           pnpm exec playwright install --with-deps chromium 2>&1 | tee "$ASSISTED_EVIDENCE_DIR/browser-install.log"
-      - name: 실제 데스크톱·터치 제작 UI 42사례
+      - name: 실제 데스크톱·터치 제작 UI 44사례
         id: browser
         timeout-minutes: 90
         shell: bash
@@ -119,10 +120,11 @@ jobs:
             e2e/studio-openpose-reference.spec.ts \
             e2e/studio-clean-pen-image.spec.ts \
             e2e/studio-mapped-humanoid-import.spec.ts \
+            e2e/studio-normal-cel-shading.spec.ts \
             --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure \
             --output="$ASSISTED_EVIDENCE_DIR/test-results" \
             2>&1 | tee "$ASSISTED_EVIDENCE_DIR/playwright.log"
-      - name: 정확한 42사례·재시도·누락·실패 검사
+      - name: 정확한 44사례·재시도·누락·실패 검사
         if: ${{ always() && steps.browser.outcome != 'skipped' }}
         shell: bash
         run: |
@@ -148,9 +150,10 @@ jobs:
             ['studio-openpose-reference.spec.ts', 2],
             ['studio-clean-pen-image.spec.ts', 2],
             ['studio-mapped-humanoid-import.spec.ts', 2],
+            ['studio-normal-cel-shading.spec.ts', 2],
           ]);
           assert.deepEqual(report.errors, []);
-          assert.equal(report.stats?.expected, 42);
+          assert.equal(report.stats?.expected, 44);
           for (const field of ['unexpected', 'skipped', 'flaky']) assert.equal(report.stats?.[field], 0, field);
           const actual = new Map(), viewports = new Map(), ids = new Set(), totalsByViewport = { '1440': 0, '375': 0 };
           function visit(suite, parents = []) {
@@ -185,8 +188,8 @@ jobs:
             for (const nested of suite.suites ?? []) visit(nested, titles);
           }
           for (const suite of report.suites ?? []) visit(suite);
-          assert.equal(ids.size, 42);
-          assert.deepEqual(totalsByViewport, { '1440': 21, '375': 21 });
+          assert.equal(ids.size, 44);
+          assert.deepEqual(totalsByViewport, { '1440': 22, '375': 22 });
           assert.equal(actual.size, expected.size);
           for (const [file, count] of expected) {
             assert.equal(actual.get(file), count, file);
@@ -194,7 +197,7 @@ jobs:
           }
           writeFileSync(join(process.env.ASSISTED_EVIDENCE_DIR, 'ui-verdict.json'), JSON.stringify({
             complete: true, scope: 'browser-only', fullTypeProof: false,
-            testedHead: process.env.ASSISTED_CHECKOUT_HEAD, expected: 42, passed: 42, unexpected: 0, skipped: 0, flaky: 0,
+            testedHead: process.env.ASSISTED_CHECKOUT_HEAD, expected: 44, passed: 44, unexpected: 0, skipped: 0, flaky: 0,
             retries: 0, files: Object.fromEntries(actual), viewports: Object.fromEntries(viewports), totalsByViewport,
           }, null, 2) + '\n');
           NODE

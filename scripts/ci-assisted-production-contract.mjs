@@ -33,8 +33,8 @@ export function resolveRequiredCoreLane(name, block, readWorkflow = () => readFi
   assert.match(jobs, /pnpm exec playwright install --with-deps chromium/u);
   assert.match(jobs, /pnpm exec playwright test --config=playwright\.config\.ts --project=chromium/u);
   assert.match(jobs, /--workers=1 --retries=0/u);
-  assert.match(jobs, /assert\.equal\(report\.stats\?\.expected, 42\)/u);
-  assert.match(jobs, /assert\.equal\(ids\.size, 42\)/u);
+  assert.match(jobs, /assert\.equal\(report\.stats\?\.expected, 44\)/u);
+  assert.match(jobs, /assert\.equal\(ids\.size, 44\)/u);
   assert.match(jobs, /assert\.equal\(stable, true,/u);
   assert.doesNotMatch(jobs, /continue-on-error|\|\| true|harness:verify|pnpm (?:run )?typecheck|typecheck-shards|--pass-with-no-tests/u);
   assert.doesNotMatch(jobs, /^\s*(?:run:\s*)?(?:gh\s+(?:pr|api)|pnpm\s+(?:run\s+)?deploy\b|wrangler\s+(?:deploy|publish))/mu);

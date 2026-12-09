@@ -6,12 +6,13 @@ import { join } from "node:path";
 
 import { resolveRequiredCoreLane } from "./ci-assisted-production-contract.mjs";
 import { assertCoreResults, REQUIRED_CORE_GATES } from "./ci-core-gate.mjs";
+import { executionTargetsByShard, REQUIRED_VITEST_TARGETS, SHARD_NAMES, targetIsCovered } from "./ci-core-regression-shards-impl.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const ci = read(".github/workflows/ci.yml");
 const called = read(".github/workflows/studio-assisted-production.yml");
-const expected = new Map([["studio-ai-drawing-layer.spec.ts",8],["studio-auto-color-workflow.spec.ts",2],["studio-shading-region.spec.ts",2],["studio-perspective-hand-reference.spec.ts",2],["studio-depth-normal-refinement.spec.ts",2],["studio-ai-relighting.spec.ts",4],["studio-production-workflow.spec.ts",6],["studio-reference-loupe.spec.ts",2],["studio-color-layer-pair-output.spec.ts",2],["studio-image-layer-output.spec.ts",2],["studio-eyedropper-sampling.spec.ts",2],["production-cover-planning.spec.ts",2],["studio-openpose-reference.spec.ts",2],["studio-clean-pen-image.spec.ts",2],["studio-mapped-humanoid-import.spec.ts",2]]);
+const expected = new Map([["studio-ai-drawing-layer.spec.ts",8],["studio-auto-color-workflow.spec.ts",2],["studio-shading-region.spec.ts",2],["studio-perspective-hand-reference.spec.ts",2],["studio-depth-normal-refinement.spec.ts",2],["studio-ai-relighting.spec.ts",4],["studio-production-workflow.spec.ts",6],["studio-reference-loupe.spec.ts",2],["studio-color-layer-pair-output.spec.ts",2],["studio-image-layer-output.spec.ts",2],["studio-eyedropper-sampling.spec.ts",2],["production-cover-planning.spec.ts",2],["studio-openpose-reference.spec.ts",2],["studio-clean-pen-image.spec.ts",2],["studio-mapped-humanoid-import.spec.ts",2],["studio-normal-cel-shading.spec.ts",2]]);
 const expectedHead = "a".repeat(40);
 const originalGates = ["lint", "typecheck", "static", "serial", "a11y", "build", "database", "vello"];
 
@@ -25,8 +26,8 @@ function step(source, name) {
   assert.ok(body, "실제 검사 단계가 없습니다: " + name);
   return body;
 }
-const browserStep = step(called, "실제 데스크톱·터치 제작 UI 42사례");
-const verdictStep = step(called, "정확한 42사례·재시도·누락·실패 검사");
+const browserStep = step(called, "실제 데스크톱·터치 제작 UI 44사례");
+const verdictStep = step(called, "정확한 44사례·재시도·누락·실패 검사");
 const verdictBody = verdictStep.match(/node --input-type=module <<'NODE'\n([\s\S]*?)\n {10}NODE/u)?.[1]?.replace(/^ {10}/gmu, "");
 assert.ok(verdictBody, "실제 workflow의 JSON 판정 본문을 읽어야 합니다.");
 
@@ -45,6 +46,35 @@ test("새 UI는 기존 타입 완료를 기다리고 필수 core·verify가 실�
   const preflight = job(ci, "typecheck");
   assert.ok(preflight.includes("scripts/ci-assisted-production-contract.test.mjs"));
   assert.ok(preflight.indexOf("scripts/ci-assisted-production-contract.test.mjs") < preflight.indexOf("pnpm install --frozen-lockfile"));
+});
+
+test("셀 명암과 기존 조명의 13개 단위 회귀는 필수 foundation에서 한 번 실행한다", () => {
+  const targets = [
+    "apps/web/src/domains/creator/shading/StudioNormalCelControls.test.tsx",
+    "apps/web/src/domains/creator/shading/studio-depth-normal-map.test.ts",
+    "apps/web/src/domains/creator/shading/studio-depth-normal-refinement.test.ts",
+    "apps/web/src/domains/creator/shading/studio-normal-cel-contract.test.ts",
+    "apps/web/src/domains/creator/shading/studio-normal-cel-runtime.test.ts",
+    "apps/web/src/domains/creator/shading/studio-normal-cel-tone.test.ts",
+    "apps/web/src/domains/creator/shading/studio-normal-lighting-artistic-contract.test.ts",
+    "apps/web/src/domains/creator/shading/studio-normal-lighting-artistic-worker.test.ts",
+    "apps/web/src/domains/creator/shading/studio-normal-lighting-artistic.test.ts",
+    "apps/web/src/domains/creator/shading/studio-normal-lighting-commit.test.ts",
+    "apps/web/src/domains/creator/shading/studio-normal-lighting-history.test.tsx",
+    "apps/web/src/domains/creator/shading/studio-normal-lighting-runtime.test.ts",
+    "apps/web/src/domains/creator/shading/studio-normal-lighting.test.ts",
+  ];
+  const requireCoverage = (manifest) => {
+    const execution = executionTargetsByShard(manifest);
+    for (const target of targets) {
+      assert.ok(read(target).length > 0, "실제 단위 회귀가 없습니다: " + target);
+      assert.deepEqual(SHARD_NAMES.filter(name => targetIsCovered(target, execution[name])), ["studio-foundation"], target);
+    }
+  };
+  requireCoverage(REQUIRED_VITEST_TARGETS);
+  for (const missing of targets) {
+    assert.throws(() => requireCoverage(REQUIRED_VITEST_TARGETS.filter(target => target !== missing)), { name: "AssertionError" });
+  }
 });
 
 test("기존 8개 lane의 독립 실행·이름과 접근성 35분 예산은 그대로 유지한다", () => {
@@ -70,15 +100,15 @@ test("새 reusable 경계의 타입 의존·callee·실제 설치·보고서 계
     called.replace("ref: ${{ github.sha }}", "ref: ${{ github.event.pull_request.head.sha }}"),
     called.replace("pnpm install --frozen-lockfile --prefer-offline", "echo no-install"),
     called.replace("pnpm exec playwright install --with-deps chromium", "echo no-browser"),
-    called.replace("assert.equal(ids.size, 42);", "assert.equal(ids.size, 16);"),
+    called.replace("assert.equal(ids.size, 44);", "assert.equal(ids.size, 16);"),
     called.replace("assert.equal(stable, true,", "assert.equal(stable, false,"),
     called.replace("      - name: 잠금 파일대로 의존성 준비", "      - run: pnpm harness:verify --pre-push\n      - name: 잠금 파일대로 의존성 준비"),
   ]) assert.throws(() => resolveRequiredCoreLane("assisted-ui", source, () => wrong));
 });
 
-test("15개 실제 spec을 root GPU 설정·단일 worker·무재시도로 명시 실행한다", () => {
-  assert.equal(expected.size, 15);
-  assert.equal([...expected.values()].reduce((sum, value) => sum + value, 0), 42);
+test("16개 실제 spec을 root GPU 설정·단일 worker·무재시도로 명시 실행한다", () => {
+  assert.equal(expected.size, 16);
+  assert.equal([...expected.values()].reduce((sum, value) => sum + value, 0), 44);
   const actual = [...browserStep.matchAll(/^ {12}e2e\/([^\s]+\.spec\.ts) \\$/gmu)].map(match => match[1]);
   assert.deepEqual(actual, [...expected.keys()]);
   for (const name of expected.keys()) assert.ok(read("e2e/" + name).length > 0, "실제 spec이 없습니다: " + name);
@@ -113,7 +143,7 @@ test("수동 실행은 browser-only 증거이며 sourceStable·실패 artifact�
 
 function passingReport() {
   return {
-    errors: [], stats: { expected: 42, unexpected: 0, skipped: 0, flaky: 0 },
+    errors: [], stats: { expected: 44, unexpected: 0, skipped: 0, flaky: 0 },
     suites: [...expected].map(([file, count]) => ({
       title: file, file, suites: ["1440", "375"].map(width => ({
         title: width + "px 실제 검증", file,
@@ -142,15 +172,15 @@ function runVerdict(report) {
 }
 const firstSpec = report => report.suites[0].suites[0].specs[0];
 
-test("실제 workflow 판정은 파일별 42개와 두 화면 21개씩을 확인한다", () => {
+test("실제 workflow 판정은 파일별 44개와 두 화면 22개씩을 확인한다", () => {
   const result = runVerdict(passingReport());
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.output.expected, 42);
-  assert.equal(result.output.passed, 42);
+  assert.equal(result.output.expected, 44);
+  assert.equal(result.output.passed, 44);
   assert.equal(result.output.testedHead, expectedHead);
   assert.equal(result.output.fullTypeProof, false);
   assert.deepEqual(result.output.files, Object.fromEntries(expected));
-  assert.deepEqual(result.output.totalsByViewport, { "1440": 21, "375": 21 });
+  assert.deepEqual(result.output.totalsByViewport, { "1440": 22, "375": 22 });
 });
 
 test("성공 통계만 맞춘 누락·중복·다른 화면·재시도·실패·다른 프로젝트는 거부한다", () => {

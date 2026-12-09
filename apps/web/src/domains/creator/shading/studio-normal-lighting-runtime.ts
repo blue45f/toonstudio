@@ -1,3 +1,4 @@
+import { applyNormalLightingCelTone } from "./studio-normal-cel-tone";
 import {
   NORMAL_LIGHTING_MAX_PIXELS, normalLightingNormalMap, normalLightingRecipe, normalLightingSource,
   splitNormalLightingResult, validateNormalLightingRaster,
@@ -98,6 +99,10 @@ export async function renderNormalLighting(
     assertNormalLightingActive(signal);
     if (result.status === "cancelled") throw new DOMException("취소했어요.", "AbortError");
     if (result.status !== "completed") throw new Error(result.status === "rejected" ? "render-budget" : "worker");
-    return splitNormalLightingResult(source, result.receipt.output);
+    const output = settings.cel?.enabled && settings.cel.mix > 0
+      ? await applyNormalLightingCelTone(source, result.receipt.output, settings.cel, signal)
+      : result.receipt.output;
+    assertNormalLightingActive(signal);
+    return splitNormalLightingResult(source, output);
   } finally { client.dispose(); }
 }
