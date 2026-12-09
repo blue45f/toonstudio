@@ -4,6 +4,7 @@ export const CREATIVE_OPERATIONS = [
   "image-generate", "image-edit", "image-inpaint", "image-expand",
   "image-remove-background", "image-upscale", "image-layers",
   "video-reference", "video-frames", "video-extend", "avatar", "video-lipsync",
+  "visual-prompt", "video-inpaint",
 ] as const;
 export type CreativeOperation = (typeof CREATIVE_OPERATIONS)[number];
 export interface CreativeReference {
@@ -27,6 +28,9 @@ export interface CreativeOptions {
   readonly upscaleFactor?: number | undefined;
   readonly expand?: { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number } | undefined;
   readonly layers?: number | undefined;
+  readonly frameRate?: number | undefined;
+  readonly numFrames?: number | undefined;
+  readonly videoStrength?: number | undefined;
 }
 export interface CreativeRequest {
   readonly operation: CreativeOperation;
@@ -38,7 +42,7 @@ export interface CreativeRequest {
 export interface CreativeArtifact {
   readonly blob: Blob;
   readonly name: string;
-  readonly kind: "image" | "video";
+  readonly kind: "image" | "video" | "text";
   readonly layerIndex?: number | undefined;
 }
 export interface CreativeProviderDependencies {
@@ -59,6 +63,7 @@ export const CREATIVE_LIMITS = {
   inputDurationSec: 120,
   imageOutputBytes: 32 * 1024 * 1024,
   videoOutputBytes: 64 * 1024 * 1024,
+  textOutputBytes: 64 * 1024,
   totalOutputBytes: 128 * 1024 * 1024,
   jsonBytes: 256 * 1024,
   maxOutputs: 10,
@@ -92,6 +97,9 @@ export const creativeOptionsSchema = z.object({
     bottom: z.number().int().min(0).max(700),
   }).strict().optional(),
   layers: z.number().int().min(1).max(10).optional(),
+  frameRate: z.number().int().min(1).max(60).optional(),
+  numFrames: z.number().int().min(9).max(481).optional(),
+  videoStrength: z.number().finite().min(0).max(1).optional(),
 }).strict();
 export const creativeRequestSchema = z.object({
   operation: creativeOperationSchema,

@@ -1,0 +1,168 @@
+# 제작 도구 기능 대응표와 관찰 근거
+
+- 상태: **migration** — 소스에 연결한 기능과 공개 서비스에서 관찰한 기능의 대응 기록. 운영 배포 또는 기능 동등성 완료 보고가 아니다.
+- 작성 기준일: **2026-12-10**, Asia/Seoul.
+- 진입점: `/studio/generate?view=tools`.
+- 공개 관찰 대상: [Dreamina 홈](https://dreamina.capcut.com/), [공개 도구 목록](https://dreamina.capcut.com/ai-tool/tools?lang=en).
+- 기계 판독용 근거: [creative-tools-observation.json](./creative-tools-observation.json).
+
+## 1. 현재 연결 범위
+
+공개 목록의 도구 31개를 카탈로그에 대응시켰다. 현재 분류는 **공급자 호출 카드 23개, 기기 내 크기 변경 1개, 기존 경로 링크 5개, 준비 중 2개**다. 공급자 카드 23개 중 10개는 다른 작업에 지시문을 덧붙이는 레시피다. 독립적인 공급자 실행 작업은 **14종**이며, 영상 만들기 카드 안에서 선택하는 첫·끝 프레임 실행을 포함한다. 카드 수와 실행기 수를 완료율이나 서로 다른 모델 수로 해석하지 않는다.
+
+이 구현은 공개 기능을 참고한 툰스튜디오 작업 흐름과 공식 Fal API 통합이다. 대상 서비스의 비공개 서버 구현, 모델 가중치, 학습 데이터, 계정 체계 또는 결과 품질을 확보하거나 복제한 것은 아니다. 모델 이름과 버전도 일부 다르다. 공개 JavaScript·AST 원문을 제품 코드로 가져오지 않았다.
+
+집계의 정본은 [도구 카탈로그](../../apps/web/src/domains/creator/generative/creative-tools/creative-tool-catalog.ts), [작업 스키마](../../apps/web/src/domains/creator/generative/creative-tools/creative-provider-schema.ts), [요청 구성](../../apps/web/src/domains/creator/generative/creative-tools/creative-tool-request.ts)이다. 화면 연결은 [제작 도구 작업대](../../apps/web/src/domains/creator/generative/creative-tools/CreativeMediaWorkbench.tsx)와 [생성형 제작 페이지](../../apps/web/src/domains/creator/generative/StudioGenerativePage.tsx)에서 확인한다.
+
+| 분류 | 개수 | 이 문서에서 의미하는 상태 |
+| --- | ---: | --- |
+| 공급자 직접 호출 카드 | 13 | 입력·접수·조회·파일 회수 코드를 UI에 연결. 실제 유료 생성 품질은 미검증 |
+| 공급자 레시피 카드 | 10 | 기존 실행 작업에 용도별 지시문과 일부 입력 조건을 추가. 전용 모델이나 독립 자동화 파이프라인이 아님 |
+| 기기 내 도구 | 1 | Canvas를 이용한 크기 변경과 PNG 출력. 외부 생성 API를 호출하지 않음 |
+| 기존 작업실 링크 | 5 | 기존 라우트 또는 하위 화면으로 이동. 대상 서비스의 같은 이름 기능 전체를 새로 구현한 상태가 아님 |
+| 준비 중 | 2 | 생성·렌더 실행기를 연결하지 않음. 화면에서 준비 중 사유 표시 |
+| 실행 operation | 14 | 위 카드와 별도로 센 공급자 작업 계약. 영상 만들기 카드의 두 실행 방식 포함 |
+
+## 2. 공개 도구 31개의 대응
+
+아래의 **연결**은 소스와 제한된 검증 환경에서 실행 경로가 구성됐다는 뜻이다. 모든 공급자 행은 개인 Fal 키, 매 실행의 비용 확인, 외부 파일 전송이 필요하며 실제 과금 실행은 아직 확인하지 않았다. **레시피**는 이미지·영상 생성 결과에 대한 요구를 전달하는 방식이므로 인물·제품·문구 보존을 확정적으로 보장하지 않는다. **기존 경로**는 부분 연결로 표기한다.
+
+| 공개 도구명 | 툰스튜디오 카드 ID / 표시명 | 연결 방식 | 차이와 남은 범위 |
+| --- | --- | --- | --- |
+| Smart edit | `smart-edit` / 부분 편집 | 연결 · `image-inpaint` | 이미지에 직접 그린 흑백 마스크로 인페인팅. 공개 서비스의 선택·편집 동작 전체와 같다고 판정하지 않음 |
+| Creative upscale | `creative-upscale` / 선명하게 | 연결 · `image-upscale` | Clarity Upscaler 호출. 원본 세부를 확정적으로 복원하는 기능은 아님 |
+| Video recreator | `video-recreate` / 영상 재창작 | 레시피 · `video-reference` | 원본 영상을 참조로 새 클립 생성. 원본 프레임을 유지하는 결정적 편집은 아님 |
+| Edit segment | `segment-edit` / 영상 영역 수정 | 연결 · `video-inpaint` | 원본과 같은 크기·길이의 영상 마스크를 별도로 준비해야 함. 시간 구간 선택 UI와 영상 마스크 저작기는 미연결 |
+| Visual to prompt | `visual-prompt` / 이미지 설명 추출 | 연결 · `visual-prompt` | Florence-2의 설명 추정 결과. 원래 생성에 사용한 프롬프트 복원은 아님 |
+| Plugins & CLI | `plugins-cli` / MCP·CLI 연결 | 기존 경로 · `/studio/mcp` | 기존 툰스튜디오 연결 안내. 이번 14개 작업의 MCP·CLI 도구 등록을 추가한 것은 아님 |
+| Create video | `video-create` / 영상 만들기 | 연결 · `video-reference` / `video-frames` | 참조 생성과 첫·끝 프레임 생성 선택. 공급자별 입력·해상도·길이 계약 적용 |
+| Extend video | `video-extend` / 영상 연장 | 연결 · `video-extend` | LTX의 후속 장면 생성. 원본 뒤의 실제 사건을 복구하는 기능은 아님 |
+| Reframe video | `video-reframe` / 영상 화면 맞추기 | 기존 경로 · `/studio/generate?view=media#creative-video-editor` | 기존 영상 편집기의 비율·여백·출력 크기 흐름. 새 생성형 영상 확장 엔진은 미연결 |
+| Video dubbing | `video-dubbing` / 영상 더빙 | 연결 · `video-lipsync` | 사용자가 제공한 음성에 입 모양 동기화. 번역·음성 합성·화자 보존을 포함한 자동 더빙 전체는 미구현 |
+| Create avatar | `avatar-create` / 말하는 캐릭터 | 연결 · `avatar` | 이미지와 제공 음성을 이용한 발화 영상. 실시간 아바타 세션은 미구현 |
+| Create image | `image-create` / 이미지 만들기 | 연결 · `image-generate` | Seedream 4.5 이미지 생성. 공개 페이지의 Seedream 5.5와 동일 버전이 아님 |
+| Remove BG | `background-remove` / 배경 제거 | 연결 · `image-remove-background` | Bria 배경 제거 결과 회수 |
+| Image resizer | `image-resize` / 크기 변경 | 기기 내 · `resize` | contain/cover 방식과 PNG 출력. 결과는 현재 화면 상태에 있으며 자동으로 유료 작업 원장에 보관되지 않음 |
+| Expand image | `image-expand` / 이미지 확장 | 연결 · `image-expand` | 상하좌우 확장값으로 새 장면 생성 |
+| Separate layers | `layer-separate` / 레이어 분리 | 연결 · `image-layers` | Qwen 이미지 배열의 순서와 layerIndex 보존. 배경층 의미·원래 레이어 구조·벡터 편집성을 보장하지 않음 |
+| Recreate image | `image-recreate` / 이미지 재창작 | 연결 · `image-edit` | 여러 참조를 사용하는 이미지 편집 |
+| Look swap | `look-swap` / 의상·스타일 변경 | 레시피 · `image-edit` | 인물 보존과 의상 변경을 지시. 전용 가상 착용 모델은 미연결 |
+| Localize image | `image-localize` / 이미지 문구 바꾸기 | 레시피 · `image-edit` | 사용자가 지정한 문구·언어로 편집 요청. OCR·번역 검수·정확한 글자 보존 자동화는 미연결 |
+| Listing images | `listing-images` / 상품 소개 이미지 | 레시피 · `image-edit` | 상품 참조 기반 이미지 후보 생성. 판매 채널 게시·규격 검수는 별도 |
+| Short drama ad | `short-drama` / 짧은 드라마 | 기존 경로 · `/studio/motion-webtoon#scenario-node-studio` | 기존 대본·장면 작업실 이동. 광고 드라마를 끝까지 자동 제작하는 새 파이프라인은 미연결 |
+| Product shoot | `product-shoot` / 상품 촬영 | 레시피 · `image-edit` | 상품과 장면·조명 지시를 사용한 생성 |
+| Product ads | `product-ad` / 상품 광고 영상 | 레시피 · `video-reference` | 제품 이미지가 필요한 짧은 영상 생성. 캠페인 관리·매체 집행 기능은 없음 |
+| Recreate poster | `poster-recreate` / 포스터 재구성 | 레시피 · `image-edit` | 레이아웃 참조와 새 소재·문구를 사용. 편집 가능한 타이포그래피 객체 복원은 없음 |
+| Product swap | `product-swap` / 상품 교체 | 레시피 · `image-edit` | 장면과 교체 상품 이미지 두 장 이상을 요구. 픽셀 단위 상품 정합 보장은 없음 |
+| Angles | `camera-angles` / 시점 바꾸기 | 레시피 · `image-edit` | 새 시점을 텍스트로 요청. 보정된 3D 카메라나 일관된 다중 시점 출력은 미연결 |
+| Relight | `relight` / 조명 바꾸기 | 레시피 · `image-edit` | 조명 변경 지시. 물리 조명 파라미터·법선 기반 재조명 엔진은 미연결 |
+| Panorama | `panorama` / 파노라마 | **준비 중** | 전방위 연속성·이음새를 검증하는 생성 엔진 미연결 |
+| 3D Director Console | `director-console` / 3D 연출 | 기존 경로 · `/studio/generate?view=media&mode=render-to-2d` | 기존 렌더 참조 흐름으로 이동. 대상 서비스의 전용 3D 연출 콘솔을 구현한 것은 아님 |
+| Motion capture | `motion-capture` / 동작 캡처 | 기존 경로 · `/studio/poser` | 기존 포즈 작업실로 이동. 이번 변경에 캡처 엔진·장치 연동 추가 없음 |
+| Clay renderer | `clay-renderer` / 클레이 렌더 | **준비 중** | 클레이 영상 렌더와 외부 DCC 플러그인 미연결. 이미 만든 영상은 다른 도구의 참조로 사용 가능 |
+
+## 3. 실제 공급자 실행 계약 14종
+
+아래 모델 ID는 현재 [공급자 요청 구성](../../apps/web/src/domains/creator/generative/creative-tools/creative-provider-request.ts)의 값이다. 문서 링크는 해당 Fal API의 계약을 확인하기 위한 것이다. 동일한 작업 이름이 대상 서비스와 동일한 모델·가중치·가격·품질을 의미하지 않는다. 구체적인 허용 옵션과 제한은 [공통 스키마](../../apps/web/src/domains/creator/generative/creative-tools/creative-provider-schema.ts) 및 작업별 입력 검증이 정본이다.
+
+| operation | 입력 개요 | Fal 모델 / API 문서 | 결과 종류 |
+| --- | --- | --- | --- |
+| `image-generate` | 설명과 생성 옵션 | [Seedream 4.5](https://fal.ai/models/fal-ai/bytedance/seedream/v4.5/text-to-image/api) | 이미지 |
+| `image-edit` | 이미지 참조와 설명 | [Seedream 4.5 Edit](https://fal.ai/models/fal-ai/bytedance/seedream/v4.5/edit/api) | 이미지 |
+| `image-inpaint` | 원본 이미지·동일 크기 마스크·설명 | [FLUX.1 Fill Pro](https://fal.ai/models/fal-ai/flux-pro/v1/fill/api) | 이미지 |
+| `image-expand` | 원본·확장 방향별 크기·설명 | [Image Outpaint](https://fal.ai/models/fal-ai/image-apps-v2/outpaint/api) | 이미지 |
+| `image-remove-background` | 원본 이미지 | [Bria RMBG](https://fal.ai/models/fal-ai/bria/background/remove/api) | 이미지 |
+| `image-upscale` | 원본 이미지·확대 옵션 | [Clarity Upscaler](https://fal.ai/models/fal-ai/clarity-upscaler/api) | 이미지 |
+| `image-layers` | 원본 이미지·레이어 수 | [Qwen Image Layered](https://fal.ai/models/fal-ai/qwen-image-layered/api) | 이미지 배열 |
+| `video-reference` | 설명·이미지/영상/음성 참조 | [Seedance 2.0 Fast](https://fal.ai/models/bytedance/seedance-2.0/fast/reference-to-video/api) | 영상 |
+| `video-frames` | 첫 이미지·끝 이미지·설명 | [Veo 3.1 Fast](https://fal.ai/models/fal-ai/veo3.1/fast/first-last-frame-to-video/api) | 영상 |
+| `video-extend` | 원본 영상·길이·선택 설명 | [LTX 2.3 Extend](https://fal.ai/models/fal-ai/ltx-2.3/extend-video/api) | 영상 |
+| `avatar` | 캐릭터 이미지·음성 | [Kling Avatar Pro](https://fal.ai/models/fal-ai/kling-video/ai-avatar/v2/pro/api) | 영상 |
+| `video-lipsync` | 원본 영상·음성 | [Sync LipSync Pro](https://fal.ai/models/fal-ai/sync-lipsync/v2/pro/api) | 영상 |
+| `visual-prompt` | 원본 이미지 | [Florence-2 Detailed Caption](https://fal.ai/models/fal-ai/florence-2-large/more-detailed-caption/api) | 일반 텍스트 |
+| `video-inpaint` | 원본 영상·동일 크기/길이 영상 마스크·설명 | [LTX 2.3 Video Inpaint](https://fal.ai/models/fal-ai/ltx-2.3-quality/inpaint/api) | 영상 |
+
+모든 큐 작업은 공식 접수·상태·취소·결과 API를 사용한다. 산출물은 허용된 HTTPS 호스트에서 API 키·쿠키 없이 내려받는다. 원본 참조와 산출물에 파일 형식·실제 바이트·용량 검사를 적용한다. 설명 결과는 `text/plain`, 64 KiB 이하, 유효한 UTF-8, 공백 이외의 내용이 있는 경우에만 보관하며 HTML로 실행하지 않는다. 구현 근거는 [공급자](../../apps/web/src/domains/creator/generative/creative-tools/creative-provider.ts)와 [전송 경계](../../apps/web/src/domains/creator/generative/creative-tools/creative-provider-transport.ts)다.
+
+## 4. 상위 작업실·모델·자산 기능과의 차이
+
+이 표의 상위 기능은 31개 도구 카드 집계에 더하지 않는다. 공개 탐색에서 확인한 메뉴·기능 범주와 추가 연결 검토 항목을 툰스튜디오 기존 표면에 대응시킨다. AI Agent는 추가 연결 검토 항목이며, 이 영수증의 관찰 메뉴 집계에는 포함하지 않는다. 기존 라우트가 있다는 사실만으로 새 제작 도구와의 완전한 통합 또는 공개 서비스와의 동등성을 판정하지 않는다.
+
+| 범주 | 현재 확인한 연결 | 부분 연결 또는 미구현 범위 |
+| --- | --- | --- |
+| Canvas | 기존 `/studio/canvas` 라우트와 생성형 제작의 선화·채색 작업실. 결과 이미지의 명시적 전달 버튼 연결 | 대상 서비스 Canvas 전체 동작의 재구현이 아님. 생성된 레이어 배열을 편집 가능한 다층 문서로 한 번에 복원하는 경로는 없음 |
+| AI Agent·다단계 생성 | 기존 `/studio/compose/:sessionId`의 AI 코믹 디렉터 표면과 사용자 주도의 결과 참조 재사용 | 14개 작업을 에이전트가 자동 계획·권한 확인·순차 실행하도록 등록한 연결은 이번 변경에 없음 |
+| Audio / Seed Audio 1.5 | 기존 `/studio/assets/audio` 오디오 소재 작업실. 새 아바타·립싱크 작업은 제공된 음성을 입력으로 사용 | 새 Seed Audio 1.5 어댑터, 텍스트 음성 합성, 자동 번역 더빙은 미연결. 음성 입력 지원을 음성 생성 엔진 확보로 표현하지 않음 |
+| Marketing Studio | 상품·포스터·광고용 생성 레시피 | 캠페인 프로젝트, 판매 채널 게시, 승인·검수, 성과 측정 전체 흐름은 새로 연결하지 않음 |
+| Drama Studio | 기존 모션 웹툰·시나리오 노드 작업실 링크 | 새 작업 이력을 대본·장면·대사 전체 파이프라인으로 자동 동기화하지 않음 |
+| AI Image / Seedream 5.5 | 이미지 생성·편집·마스크·확장·배경 제거·확대·레이어 작업 연결 | 모델별 대체 구현이며 이미지 생성·편집은 Seedream 4.5. Seedream 5.5를 내재화했다는 의미가 아님 |
+| AI Video | 참조·첫/끝 프레임·연장·영상 마스크·아바타·립싱크와 기존 영상 편집기 전달 | 공급자별 별도 계약. 공개 서비스의 모든 모델 선택, 시간 구간 편집, 자동 더빙과 같은 범위는 아님 |
+| Assets & Elements / Generative sessions | 계정·프로젝트·키 지문별 기기 내 원본·작업 이력, 결과 다운로드·참조 재사용·편집기 전달 | 대상 서비스의 클라우드 자산, 공유 라이브러리, 협업 세션, 기기 간 동기화는 새로 구현하지 않음 |
+| MCP & CLI | 기존 `/studio/mcp` 안내 페이지 링크 | 이번 실행기들의 외부 MCP 도구 또는 CLI 명령 등록은 별도 작업. 카탈로그 링크를 새 프로토콜 지원 완료로 세지 않음 |
+
+기존 경로의 소스 근거는 [creator 라우트](../../apps/web/src/app/routes/groups/creator.routes.tsx), [Studio 라우트 명세](../../apps/web/src/domains/creator/studio-router/studio-route-manifest.ts), [경로 레지스트리](../../apps/web/src/domains/creator/studio-route-registry.ts)다. 결과 전달은 [결과 갤러리](../../apps/web/src/domains/creator/generative/creative-tools/CreativeArtifactGallery.tsx)와 생성형 제작 페이지에서 확인한다.
+
+## 5. 원본 보관과 유료 작업의 실패 경계
+
+[작업 관리자](../../apps/web/src/domains/creator/generative/creative-tools/creative-job-manager.ts)와 [작업 저장소](../../apps/web/src/domains/creator/generative/creative-tools/creative-job-store.ts)는 다음 경계를 적용한다.
+
+- 원본 입력을 먼저 저장하고 `submission-unknown` 기록까지 성공한 뒤 유료 접수를 한 번 호출한다. 저장한 비용 동의는 항상 `false`이며 재사용하지 않는다.
+- 접수 응답을 잃으면 자동으로 다시 제출하지 않는다. 확인된 요청 ID로 복구하며, 접수 영수증 저장 실패도 새 유료 실행으로 해결하지 않는다.
+- 계정·프로젝트·키 지문별로 범위를 나누고 키 원문을 작업 원장에 저장하지 않는다. 키 변경·화면 해제 뒤의 늦은 응답은 쓰기를 중단한다.
+- 같은 범위의 활성·미확정 작업을 두 탭이 중복 제출하지 못하도록 IDB 트랜잭션에서 확인한다. 확정 종료 후에는 새 비용 동의로 다시 생성할 수 있다.
+- 준비 취소와 접수가 경합하면 저장소의 최신 상태로 판단한다. 접수가 시작됐다면 공급자 확인 전까지 `cancel-requested`로 남는다.
+- 취소 요청 이후 상태 조회를 먼저 수행한다. 이미 완료·실패한 작업을 취소 API 오류 때문에 계속 미확정 상태에 가두지 않는다.
+- 공급자의 완료 응답만으로 제품의 완료를 만들지 않는다. 결과 파일 검증과 원자 저장이 끝나야 `completed`가 된다. 확정 취소 뒤 도착한 결과는 저장하지 않는다.
+- 결과와 원본의 손상을 발견하면 오류를 드러내고 기존 기록을 보존한다. 확정 종료 작업만 사용자가 명시적으로 삭제할 수 있다.
+- 원본 재사용과 선화·채색 전달에는 취소 신호를 연결했다. 다른 탭·뒤로가기·앵커·도구 선택·프로젝트·키 변경 뒤의 이전 전달이 화면을 되돌리거나 다른 원고에 끼어들지 않도록 검사한다.
+- 현재 저장 상한은 범위당 64개 작업과 512 MiB다. 자동 삭제하지 않으며 새 작업에는 완료 원본을 보관할 여유도 확인한다. 브라우저 자체 저장 공간 부족은 별도로 발생할 수 있다.
+
+## 6. REA MCP 실행 영수증
+
+**REA를 실제 실행했다. 다만 실행기 재연결 뒤 원래 다운로드 파일과 내보낸 증거 묶음이 소실됐다.** 이 문서와 JSON은 대화에 남아 있는 실제 도구 실행 로그의 수치·식별자·해시를 재구성한 영수증이다. 원본 증거 묶음의 사본이나 새로 재실행한 분석 결과가 아니며, 소실된 파일을 열 수 있는 링크로 제시하지 않는다.
+
+분석은 공개 HTML 두 페이지가 직접 참조한 JavaScript 여섯 파일에 한정했다. 로그인 이후의 비공개 기능, 인증이 필요한 API, 서버 소스, 네이티브 바이너리는 분석 대상이 아니었다. 공개 스크립트에서 발견한 문자열과 그래프만으로 내부 서버 동작이나 미노출 기능을 확정하지 않았다.
+
+| 로그에 남은 항목 | 기록값 |
+| --- | --- |
+| REA 버전 | `7.0.0` |
+| MCP protocolVersion | `2025-03-26` |
+| tools/list 도구 수 | 274 |
+| 분석 provider | `rea-javascript-application`, version `1` |
+| 실행 요청 | initialize, tools/list, analyze_javascript_application, get_evidence_bundle, export_evidence_bundle, close_binary |
+| JavaScript 입력 | 6개, 총 246,763 bytes |
+| 보고된 module / AST node / finding | 149 / 55,213 / 1,100 |
+| parse failure / invalid UTF-8 | 0 / 0 |
+| 구문 분석 상태 | complete |
+| 의미 그래프 상태 | **partial / truncated** |
+| 의미 그래프 node / relation / unknown | 15,098 / 10,587 / 13,097 |
+| 의미 그래프 예산 | 파일당 5,000, 전체 30,000 |
+| 자동 추출 route 수 | 0 — 서비스에 라우트가 없다는 뜻이 아님 |
+| export 기록 | 34,152,255 bytes, evidence record 2개. 현재 원본 파일 없음 |
+
+finding 1,100개는 분석 도구의 관찰 항목 수이며 취약점 수 또는 독립 기능 수가 아니다. 구문 분석이 끝났다는 사실과 의미 그래프의 완전성은 구별한다. 그래프가 일부 잘렸으므로 전체 호출 관계·기능 목록·서버 계약을 완전하게 복원했다고 보고할 수 없다.
+
+로그의 분석 대상 artifact SHA-256은 `f7603f57368d1b23cf93423f60773038f42f24e46a01cfea0b4566f32b840f56`, evidence ID는 `ev_17646bd314651e9836fdfe912db6f1e709b9242647ead8df9baa7851d2109968`다. 이 값은 대상 서비스 전체나 소실된 export 파일의 해시로 확대 해석하지 않는다. 개별 공개 HTML·JavaScript의 URL·크기·SHA-256은 동반 JSON에 보존했다. 스크립트 본문이나 AST 원문은 이 변경에 포함하지 않았다.
+
+## 7. 검증 상태와 남은 확인
+
+2026-12-10 제작 도구 8개 테스트 파일의 **최신 테스트 141개가 검증됐다**. 8개 파일 130개 전체 실행을 통과한 뒤, 화면 이동·키 변경 경계 수정과 회귀 11개를 추가한 Workbench 파일 17개를 다시 실행해 모두 통과했다. 최종 141개를 한 번에 재실행했다고 기록하지 않는다. 공유 실행기의 병렬 재검사는 worker 종료와 종료 코드 137로 중단됐으며, 한 worker로 순차 실행한 최종 결과는 exit 0이다. 앞선 중단을 통과로 집계하지 않았다.
+
+- Vitest 4.1.12: 공급자 36개, 요청 구성 30개, 작업 관리자 20개, 저장소 14개, 입력 10개, 입력 화면 8개, 작업대 17개, 마스크 6개.
+- focused strict TypeScript: 변경 폴더와 실제 의존성을 검사해 exit 0. 희소 checkout의 번역 런타임은 검사 전용 대역을 사용했으므로 전체 앱 타입 검사 결과로 확대하지 않는다.
+- 격리된 제작 작업대 Vite 번들: 2,331개 모듈 변환과 빌드 성공. 전체 앱 빌드·Studio 진입 번들 예산 검사와는 별개다.
+- 저장소 ESLint 설정으로 변경 파일 검사를 통과한 후, 최종 재검사 프로세스가 종료 코드 137로 반복 중단됐다. 마지막 UI 경계 수정 이후 전체 lint 성공은 확정하지 않았으며 원격 필수 게이트 확인이 남는다.
+- 변경 파일 공백 검사 `git diff --check`: exit 0.
+- 8개 테스트 파일을 기존 필수 목록을 보존한 채 `scripts/ci-required-vitest-targets.txt`에 추가한다. 원격 CI 결과는 PR의 해당 최종 SHA 실행에서 확인한다.
+
+아래는 기능 분야별 검증 범위다.
+
+| 분야 | 수행한 확인 | 이 확인만으로 주장하지 않는 것 |
+| --- | --- | --- |
+| 공급자 계약 | 요청 구성, 옵션·참조 제약, 상태·취소 응답, 다운로드 주소·크기·서명, 텍스트 결과의 mock 회귀 | 실제 유료 모델 생성 성공·품질·가격 |
+| 보관·복구 | 실제 저장소 구현과 fake-indexeddb를 사용하는 실패·롤백·동시성 회귀 | 모든 실제 브라우저의 quota·퇴출·비공개 모드 동작 |
+| 입력·마스크·크기 변경 | 파일 읽기, 취소 경계, Canvas 출력, 마스크 상호작용의 제한된 환경 검사 | 모든 장치·코덱·브라우저에서의 디코딩·입력 경험 |
+| 폼·작업대 | 요청 경로, 비용 동의, 키·세션 변경, StrictMode, 결과 전달의 컴포넌트 검사 | 전체 앱의 모든 라우트·인증·런타임 연동 |
+| 타입 | 해당 소스와 의존성의 focused strict TypeScript 검사 | 저장소 전체 CI·번들·아키텍처 게이트 통과 |
+
+**남은 확인:** 실제 개인 계정의 유료 접수·완료·실패·취소와 결과 품질, 전체 CI와 하네스, 전체 앱의 데스크톱·모바일 실브라우저 검증, 실제 저장 용량·코덱·권한 차이, 운영 배포 후 스모크다. 카탈로그·mock 테스트·부분 렌더링만으로 이 확인들을 완료로 표시하지 않는다. Panorama와 Clay renderer의 준비 중 상태 및 상위 작업실의 부분 연결은 그대로 남는다.

@@ -246,7 +246,7 @@ export async function resizeCreativeImage(source: CreativeReference, width: numb
     context.clearRect(0, 0, width, height); context.imageSmoothingEnabled = true; context.imageSmoothingQuality = "high";
     context.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
     const blob = await creativeCanvasPng(canvas, signal); active(signal);
-    const stem = source.name.replace(/\.[^.]+$/, "").replace(/[\u0000-\u001f/\\]/g, "_").slice(0, 140) || "image";
+    const stem = Array.from(source.name.replace(/\.[^.]+$/, ""), (character) => character.charCodeAt(0) < 32 || character === "/" || character === "\\" ? "_" : character).join("").slice(0, 140) || "image";
     return { blob, name: `${stem}-resized.png`, kind: "image" };
   } finally { image.removeAttribute("src"); canvas.width = 0; canvas.height = 0; }
 }

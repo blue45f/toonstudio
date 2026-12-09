@@ -556,6 +556,14 @@ apps/web/src/domains/creator/generative/StudioLayeredStageWorkbench.test.tsx
 apps/web/src/domains/creator/generative/creative-image-engine.test.ts
 apps/web/src/domains/creator/generative/creative-image-history.test.ts
 apps/web/src/domains/creator/generative/creative-image-pending.test.ts
+apps/web/src/domains/creator/generative/creative-tools/CreativeMaskEditor.test.tsx
+apps/web/src/domains/creator/generative/creative-tools/CreativeMediaWorkbench.test.tsx
+apps/web/src/domains/creator/generative/creative-tools/CreativeToolComposer.test.tsx
+apps/web/src/domains/creator/generative/creative-tools/creative-input.test.ts
+apps/web/src/domains/creator/generative/creative-tools/creative-job-manager.test.ts
+apps/web/src/domains/creator/generative/creative-tools/creative-job-store.test.ts
+apps/web/src/domains/creator/generative/creative-tools/creative-provider.test.ts
+apps/web/src/domains/creator/generative/creative-tools/creative-tool-request.test.ts
 apps/web/src/domains/creator/generative/generated-video-edit.test.ts
 apps/web/src/domains/creator/generative/generated-video-frame.test.ts
 apps/web/src/domains/creator/generative/layered-stage-document.test.ts

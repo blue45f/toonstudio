@@ -56,7 +56,8 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
     let value = contexts.get(this);
     if (!value) { value = contextFixture(); contexts.set(this, value); }
-    return value.context as CanvasRenderingContext2D;
+    // jsdom의 제한된 캔버스 대역이며 실제 픽셀 검증은 브라우저 검사가 맡는다.
+    return value.context as unknown as CanvasRenderingContext2D;
   });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
