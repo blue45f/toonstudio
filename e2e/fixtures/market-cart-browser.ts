@@ -147,7 +147,6 @@ export async function openMarket(page: Page, route: string) {
 /** 원본 UI의 렌더링·폰트·실제 터치 영역과 axe 결과를 이미지와 함께 남긴다. */
 export async function captureMarket(page: Page, info: TestInfo, label: string, selectors: string[]) {
   await page.evaluate(async () => { await document.fonts.ready; });
-  const scroll = await page.evaluate(() => ({ x: scrollX, y: scrollY }));
   // 카탈로그의 화면 아래 lazy 이미지는 실제 스크롤로 요청한다. src나 loading 속성은 바꾸지 않는다.
   for (let pass = 0; pass < 4; pass += 1) {
     let pending = 0;
@@ -167,7 +166,12 @@ export async function captureMarket(page: Page, info: TestInfo, label: string, s
     await page.waitForLoadState("networkidle");
     if (pending === 0) break;
   }
-  await page.evaluate(({ x, y }) => { scrollTo(x, y); }, scroll);
+  // 키보드 focus가 남긴 중간 스크롤에서 sticky 헤더가 본문을 덮지 않도록 원점에서 측정한다.
+  await page.evaluate(async () => {
+    scrollTo({ left: 0, top: 0, behavior: "instant" });
+    await new Promise<void>((done) => { requestAnimationFrame(() => { requestAnimationFrame(() => { done(); }); }); });
+  });
+  await page.waitForFunction(() => scrollX === 0 && scrollY === 0);
   await page.waitForFunction(() => [...document.images].filter((image) => {
     const box = image.getBoundingClientRect();
     const style = getComputedStyle(image);
@@ -205,6 +209,7 @@ export async function captureMarket(page: Page, info: TestInfo, label: string, s
     return {
       theme: document.documentElement.dataset.designTheme,
       viewport: { width: innerWidth, height: innerHeight },
+      scroll: { x: scrollX, y: scrollY },
       overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
       brokenImages: [...document.images].filter(visible).filter((image) => image.naturalWidth === 0).map((image) => ({ src: image.currentSrc, alt: image.alt })),
       fontsReady: document.fonts.status === "loaded", fontFamily: getComputedStyle(document.body).fontFamily,
@@ -224,6 +229,7 @@ export async function captureMarket(page: Page, info: TestInfo, label: string, s
     violations: accessibility.violations, unresolved: accessibility.incomplete,
   }, null, 2)) });
   expect(facts.theme).toBe(info.project.metadata.theme);
+  expect(facts.scroll).toEqual({ x: 0, y: 0 });
   expect(facts.overflow).toBe(0);
   expect(facts.brokenImages).toEqual([]);
   expect(facts.fontsReady).toBe(true);

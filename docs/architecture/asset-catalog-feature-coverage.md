@@ -212,7 +212,7 @@ API 부분 타입 검사는 실제 `apps/api/tsconfig.json`의 규칙을 상속�
 | 부분 strict TypeScript | **5개 진입 파일과 전이 소스 542개, 진단 0개** | 원본 `tsconfig.json` 옵션에 Node·Vite 타입을 적용한 `noEmit` 검사. API/browser fixture, 기능/시각 spec, Playwright 설정을 포함하며 저장소 전체 타입 검사와 구분 |
 | ESLint·Secretlint | **검사한 변경 파일의 개별 실행 통과·종료 코드 0** | 공식 설정의 코드 품질·비밀정보 검사. `market-eslint.log`, `market-secretlint.log`의 무출력과 실행 종료 코드 0을 함께 확인했으며 브라우저 통과를 대신하지 않음 |
 | 전체 harness | **미완료** | 이번 환경의 전체 실행은 lint 단계에서 pnpm의 의존성 자동 설치가 저장 공간 부족(`ENOSPC`)을 만나 중단됨. 하네스 무결성 검사·하네스 자체 11개·lockfile 검사 성공을 전체 통과로 확대하지 않음 |
-| 실제 Chromium 기능·시각 검사 | **데스크톱 3화면 통과·전체 행렬 재실행 대기** | 실제 앱의 추가 읽기 API fixture와 검사 영역 보강 후 `desktop-light`의 장바구니·목록·상세가 통과. 지연 계정 견적·두 탭·정렬 기능 3개도 통과. 최종 21개 완주 결과로 전체 판정 예정 |
+| 실제 Chromium 기능·시각 검사 | **기능 15개·데스크톱 3프로필 통과, 모바일 재검증 중** | `4c84b6a0`의 clean 실행은 총 18통과·3실패. 모바일은 키보드 이동 후 남은 중간 스크롤에서 sticky 헤더가 안내 문구를 덮어 axe가 미판정했으며 실패로 보존. 캡처 원점을 고친 뒤 21개 전체 완주로 재판정 예정 |
 | #3456 원격 CI | **확인 시점 queued** | 대기열 상태는 성공이 아니다. 최종 대상 head의 실행 결과와 artifact를 다시 확인해야 함 |
 | 실제 API·PostgreSQL·결제·배포 | **이번 브라우저 검사의 범위 밖** | 인증·카탈로그·견적의 fixture 성공으로 실제 DB 정렬·세션 발급·주문·획득·결제 승인·배포 성공을 판정하지 않음 |
 
@@ -221,6 +221,8 @@ API 부분 타입 검사는 실제 `apps/api/tsconfig.json`의 규칙을 상속�
 실제 렌더링에서 `MarketCartResource` 소재 제목 링크 3개의 높이가 **16px**로 측정되어 44px gate가 실패했다. 제목 링크에 최소 높이·폭 44px를 주고 재실행해 데스크톱 장바구니의 터치 영역·axe 검사가 통과했다. 목록에는 원본 `MarketNavHeader`가 없으므로 준비 조건을 실제 정렬 combobox로 수정했다. 로그인 초기의 `/api/creator/role-workspaces/draft`·`global` 읽기도 원본 계약으로 명시했다. 미등록 API 요청을 무시하는 예외는 추가하지 않았다.
 
 이미지는 실제 스크롤로 lazy loading을 완료한 뒤 촬영하며 `src`·`loading` 속성을 바꾸지 않는다. 닫힌 `details` 내부 이미지는 bounding box가 남아 있어도 `Element.checkVisibility()`로 비표시 상태를 구분한다. 테마·저장소 초기화는 대상 origin에서만 실행해 새 탭과 axe의 `about:blank` 문서에서 발생하던 localStorage 접근 오류를 없앴다.
+
+모바일 실패 trace에서는 키보드 focus·Tab 뒤의 `scrollY=446`을 캡처 helper가 복구했고, 문서 약 450px 위치의 설명이 sticky 헤더 뒤에 놓였다. 측정 전 실제 `scrollTo(0, 0)`과 두 animation frame을 기다리고 `scrollX/Y=0`을 facts·assertion에 포함하도록 고쳤다. 동일 장바구니 scope와 axe 규칙을 유지하며, 설명 문구를 검사에서 제외하지 않는다.
 
 보강 PR의 최초 원격 커밋 `73273c7`과 로컬 `caad8d7246188430b52adb707bb9798da95b1445`는 동일한 tree `89e55fcbd7d1711bb7aa2f1277fa57a0d9c0e1a6`를 가지며 커밋 메타데이터가 다르다. 이후 미커밋 보강분을 포함한 실행은 보고서의 `workingTreeDirty`와 별도로 해석해야 한다.
 
@@ -292,6 +294,6 @@ pnpm exec vitest run \
 
 `workingTreeStatusSha256`는 `workingTreeStatusHashScope: "paths-and-status-only"`로 명시된 파일 경로·Git 상태의 해시다. 미커밋 파일 내용 전체의 해시로 설명하지 않는다. 최종 판정에는 실제 실행 소스와 해당 실행의 증거를 대조해야 한다.
 
-**최종 실행 결과 갱신란:** 현재 실제 브라우저 전체 검증은 미완료이며 #3456 CI는 확인 시점 대기 중이다. fixture·검사 영역 보강 후 새 실행의 21개 결과, 비예상 오류 0건, 캡처·facts·trace, 최종 head의 CI 상태를 확인한 뒤 이 문단을 갱신한다. `report.status`가 `passed`가 아니거나 필수 결과가 빠지면 실패 증거를 보존하고 원인을 수정한 새 실행으로 재검증한다. 결과를 통과로 덮어쓰거나 이전 artifact를 재사용하지 않는다.
+**최종 실행 결과 갱신란:** `4c84b6a06fc9e278d8dd6be6ec48c75717e103df`의 clean 전체 실행은 18통과·3실패이며 `run-uZr4Xv`에 실패 보고서·trace를 보존했다. 모바일 캡처 원점 보강 후 새 실행의 21개 결과와 18개 화면 증거, 비예상 오류 0건을 확인한 뒤 완료 판정한다. #3456 CI는 확인 시점 대기 중이다. `report.status`가 `passed`가 아니거나 필수 결과가 빠지면 실패 근거를 보존하고 수정 후 새 실행으로 재검증한다. 결과를 통과로 덮어쓰거나 이전 artifact를 재사용하지 않는다.
 
 운영 절차와 상시 승인 범위는 [AGENTS.md](../../AGENTS.md), [배포 빠른 시작](../operations/ai-deployment-quickstart.md)을 따른다. 이번 문서와 기능 대응표는 필수 CI나 운영 검증을 대신하지 않는다.
