@@ -6,11 +6,7 @@ import {
 } from "@toonstudio/contracts/scenario-node-pipeline";
 import { useLayoutEffect, useRef, useState, type JSX } from "react";
 
-import {
-  roundtripStageLabelKo,
-  stageContiForLayeredStage,
-  type ComfyProvenanceRecipeInput,
-} from "../ai/studio-conti-layered-roundtrip-bridge";
+import type { ComfyProvenanceRecipeInput } from "../ai/studio-conti-layered-roundtrip-bridge";
 import {
   executeLiveComfyContiRender,
   executeLiveLlmCompletion,
@@ -35,6 +31,7 @@ import {
 } from "./ScenarioRuntimeMediaShelf";
 import { recordScenarioRuntimeYieldEvent } from "./scenario-runtime-yield-telemetry";
 import { ScenarioRuntimeYieldTelemetryPanel } from "./ScenarioRuntimeYieldTelemetryPanel";
+import { useScenarioComfyBatchQueue } from "./use-scenario-comfy-batch-queue";
 import { useStudioComfyBridgeSync } from "./use-studio-comfy-bridge-sync";
 
 export interface ScenarioRenderedImage {
@@ -119,10 +116,8 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
   const [error, setError] = useState("");
   const [textResult, setTextResult] = useState("");
   const [videos, setVideos] = useState<readonly ScenarioRuntimeVideoItem[]>([]);
-  const [images, setImages] = useState<Readonly<Record<string, string>>>({});
-  const appliedImages = useRef<Readonly<Record<string, ScenarioRenderedImage>>>(
-    {}
-  );
+  const [images, setImages] = useState<Record<string, string>>({});
+  const appliedImages = useRef<Record<string, ScenarioRenderedImage>>({});
   const appliedVideos = useRef<Readonly<Record<string, ScenarioRenderedVideo>>>(
     {}
   );
@@ -613,6 +608,23 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
     setProbes,
     setMessage,
   });
+  const batchQueue = useScenarioComfyBatchQueue({
+    actorId: props.actorId,
+    graph: props.graph,
+    selectedSceneNumber: props.selectedSceneNumber,
+    config,
+    comfyToken: tokens.comfyToken,
+    activeSafeZoneLayout: bridge.activeGuideSafeZoneLayout,
+    images,
+    setImages,
+    appliedImages,
+    currentGraphRef: current,
+    buildWorkflowForCut: (cutId) => buildCurrentTemplateWorkflow(cutId),
+    run,
+    valid,
+    setMessage,
+    setError,
+  });
 
   const activeScene = props.graph.scenes.find(
     (item) => item.sceneNumber === props.selectedSceneNumber
@@ -643,6 +655,9 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
           }}
           onRunLiveLlmBeats={runLlm}
           onRunLiveComfyCut={runComfy}
+          onRunBatchComfyScenes={batchQueue.runBatchComfyScenes}
+          unrenderedSceneCount={batchQueue.unrenderedSceneCount}
+          batchProgressLabelKo={batchQueue.batchProgressLabelKo}
           onRunLiveT2vShot={runVideo}
           onExportActiveComfyTemplateJson={handleExportTemplateJson}
           onUploadComfyGuideFile={(file) =>
@@ -743,29 +758,7 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
           mediaUrls.current.delete(video.url);
           setVideos((items) => items.filter((item) => item.id !== video.id));
         }}
-        onSendImageToLayeredStage={(cutId, dataUrl, targetStage) => {
-          setError("");
-          try {
-            const matchedScene = props.graph.scenes.find((s) =>
-              s.cuts.some((c) => c.id === cutId)
-            );
-            const fallbackRecipe: ComfyProvenanceRecipeInput = { templateId: config.comfyTemplateId, workflowJson: buildCurrentTemplateWorkflow(cutId), checkpointName: config.comfyCheckpoint, controlNetName: config.comfyControlNetModel, guideImageName: config.comfyGuideImageName, faceReferenceImageName: config.comfyFaceRefImageName, wanUnetName: config.comfyWanUnetModel };
-            const staged = stageContiForLayeredStage({
-              actorId: props.actorId,
-              targetStage,
-              projectTitle: props.graph.title,
-              sceneNumber:
-                matchedScene?.sceneNumber ?? props.selectedSceneNumber,
-              cutId,
-              dataUrl,
-              recipe: appliedImages.current[cutId]?.recipe ?? fallbackRecipe,
-            });
-            recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: props.graph.projectId, kind: "layered-roundtrip", sceneNumber: matchedScene?.sceneNumber ?? props.selectedSceneNumber, targetId: cutId, adopted: true, templateId: staged.recipeSnapshot?.templateId ?? config.comfyTemplateId, roundtripTargetStage: targetStage });
-            setMessage(`"${staged.labelKo}" 이미지를 2D 레이어 작화대(${roundtripStageLabelKo(targetStage)})로 역전송했어요.`);
-          } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "2D 레이어 작화대로 역전송하지 못했어요.");
-          }
-        }}
+        onSendImageToLayeredStage={batchQueue.sendShelfImageToLayeredStage}
       />
       <ScenarioRuntimeYieldTelemetryPanel
         actorId={props.actorId}

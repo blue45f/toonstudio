@@ -47,8 +47,10 @@ import { layeredStageDragRegion, type LayeredStageCanvasGesture } from "./layere
 import { LayeredStageBrushInspector } from "./LayeredStageBrushInspector";
 import { LayeredStageCharacterSheetPanel, type CharacterSheetSubmission } from "./LayeredStageCharacterSheetPanel";
 import {
+  importDocumentComfyRecipeSidecarJson,
   loadDocumentLayerRecipes,
   saveLayerComfyRecipe,
+  serializeDocumentComfyRecipeSidecarJson,
   serializeLayerComfyRecipeManifestJson,
 } from "./layered-stage-comfy-recipe-store";
 import { LayeredStageComfyRecipeCard } from "./LayeredStageComfyRecipeCard";
@@ -126,6 +128,7 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
   const strokePreviewRef = useRef<HTMLCanvasElement | null>(null);
   const previewFrame = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const sidecarInputRef = useRef<HTMLInputElement | null>(null);
   const points = useRef<SimplePointerStrokePoint[]>([]);
   const dragStart = useRef<{ readonly x: number; readonly y: number } | null>(null);
   const gesture = useRef<LayeredStageCanvasGesture | null>(null);
@@ -396,6 +399,31 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
       setNotice(bt("원고 파일을 내보냈어요.", "The artwork file was exported."));
     } catch (cause) { setLocalError(cause instanceof Error ? cause.message : bt("파일을 내보내지 못했어요.", "Could not export the file.")); }
   };
+  const exportRecipeSidecar = () => {
+    setLocalError(null);
+    try {
+      const name = (doc.title.trim().replace(/[^\w가-힣-]+/gu, "-") || "toonstudio-cut").slice(0, 120);
+      const json = serializeDocumentComfyRecipeSidecarJson({
+        documentId: doc.documentId,
+        documentTitle: doc.title,
+        layers: doc.layers.map((l) => ({ id: l.id, name: l.name, ...(l.kind === "raster" ? { stage: l.stage } : {}) })),
+        recipes: layerRecipes,
+      });
+      download(new Blob([json], { type: "application/json;charset=utf-8" }), `${name}.recipe-manifest.json`);
+      setNotice(bt("사이드카 레시피 매니페스트(.recipe-manifest.json)를 내보냈어요.", "Exported sidecar provenance recipe manifest."));
+    } catch (cause) { setLocalError(cause instanceof Error ? cause.message : bt("레시피 매니페스트를 내보내지 못했어요.", "Could not export recipe manifest.")); }
+  };
+  const importRecipeSidecar = (file: File) => void withPreparation(async () => {
+    const rawJson = await file.text();
+    const imported = importDocumentComfyRecipeSidecarJson({
+      actorId,
+      targetDocumentId: doc.documentId,
+      targetLayers: doc.layers.map((l) => ({ id: l.id, name: l.name, ...(l.kind === "raster" ? { stage: l.stage } : {}) })),
+      rawJson,
+    });
+    setLayerRecipes(imported.nextRecipes);
+    setNotice(bt(`사이드카 레시피 ${imported.importedCount}건을 검증 후 복원했어요.`, `Restored ${imported.importedCount} sidecar recipe(s).`));
+  });
   const selectStage = (stage: LayeredDrawingStage) => edit((previous) => ({
     ...previous, activeStage: stage,
     activeLayerId: previous.layers.find((layer) => layer.kind === "raster" && layer.stage === stage)?.id ?? previous.activeLayerId,
@@ -474,6 +502,9 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
               <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("psd")}>{bt("레이어 PSD", "Layered PSD")}</button>
               <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("psb")}>{bt("PSB 저장", "Save PSB")}</button>
               <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("png")}>{bt("PNG 저장", "Save PNG")}</button>
+              <button type="button" data-testid="layered-export-recipe-sidecar-btn" className={BUTTON} disabled={documentState.hydrating} onClick={exportRecipeSidecar}>{bt("사이드카 레시피 내보내기", "Export recipe sidecar")}</button>
+              <input ref={sidecarInputRef} data-testid="layered-import-recipe-sidecar-input" type="file" accept=".json,application/json" hidden onChange={(event) => { const f = event.target.files?.[0]; if (f) importRecipeSidecar(f); event.currentTarget.value = ""; }} />
+              <button type="button" data-testid="layered-import-recipe-sidecar-btn" className={BUTTON} disabled={locked} onClick={() => sidecarInputRef.current?.click()}>{bt("사이드카 레시피 복원", "Restore recipe sidecar")}</button>
             </div>
           </StudioDetailSection>
           <select
