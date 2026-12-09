@@ -76,8 +76,8 @@ export async function loadSavedScenarioDraft(actorId: string | null, current?: S
   readonly warning: string | null;
 }> {
   if (!actorId) return { draft: defaultScenarioDraft(), warning: null };
+  const record = await draftRecord(actorId, current);
   try {
-    const record = await draftRecord(actorId, current);
     return { draft: parseDraft(parseLedger(record.raw).draftRaw) ?? defaultScenarioDraft(), warning: null };
   } catch {
     return { draft: defaultScenarioDraft(), warning: "이 계정의 기기 복구본을 읽지 못했어요. 기존 원문은 보존했고 새 편집본을 저장하기 전에 복구 사본을 확인해요." };

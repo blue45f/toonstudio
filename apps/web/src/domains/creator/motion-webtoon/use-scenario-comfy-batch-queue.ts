@@ -183,6 +183,7 @@ export function useScenarioComfyBatchQueue(
           forceAll,
           actorId: params.actorId,
           signal: controller.signal,
+          current: () => params.valid(controller),
           onProgress: (update) => {
             if (update.phase === "starting" && params.valid(controller)) {
               setBatchProgress({
@@ -268,6 +269,7 @@ export function useScenarioComfyBatchQueue(
           params.currentGraphRef.current.onApplied?.("conti");
         }
         const skippedCount = batchResult.skippedMutatedCutIds.length;
+        if (batchResult.telemetryWarnings.length) params.setError(batchResult.telemetryWarnings[0] ?? "제작 기록을 저장하지 못했어요.");
         params.setMessage(
           `다중 씬 배치 렌더링 완료: ${batchResult.completedCutIds.length}/${batchResult.plannedCount}컷 적용${
             skippedCount > 0
@@ -286,6 +288,7 @@ export function useScenarioComfyBatchQueue(
     dataUrl: string,
     targetStage: ContiRoundtripTargetStage,
   ): void => {
+    void params.run("2D 작화대 전달 기록", async (controller) => {
     params.setError("");
     try {
       const matchedScene = params.graph.scenes.find((s) =>
@@ -309,7 +312,7 @@ export function useScenarioComfyBatchQueue(
         dataUrl,
         recipe: params.appliedImages.current[cutId]?.recipe ?? fallbackRecipe,
       });
-      recordScenarioRuntimeYieldEvent({
+      await recordScenarioRuntimeYieldEvent({
         actorId: params.actorId,
         projectId: params.graph.projectId,
         kind: "layered-roundtrip",
@@ -319,17 +322,20 @@ export function useScenarioComfyBatchQueue(
         templateId:
           staged.recipeSnapshot?.templateId ?? params.config.comfyTemplateId,
         roundtripTargetStage: targetStage,
-      });
+      }, () => params.valid(controller));
+      if (!params.valid(controller)) return;
       params.setMessage(
         `"${staged.labelKo}" 이미지를 2D 레이어 작화대(${roundtripStageLabelKo(targetStage)})로 역전송했어요.`,
       );
     } catch (cause) {
+      if (!params.valid(controller)) return;
       params.setError(
         cause instanceof Error
           ? cause.message
           : "2D 레이어 작화대로 역전송하지 못했어요.",
       );
     }
+    });
   };
 
   return {

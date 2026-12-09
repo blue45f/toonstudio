@@ -95,7 +95,7 @@ describe("Scenario 계정별 SQLite 원고 복구본", () => {
     await expect(importLegacyScenarioDraft("a")).rejects.toThrow(/크기/u);
     expect(localStorage.getItem(key("a"))).toBe(oversized);
     deviceRead.mockRejectedValueOnce(new Error("read blocked"));
-    expect((await loadSavedScenarioDraft("a")).warning).toBeTruthy();
+    await expect(loadSavedScenarioDraft("a")).rejects.toThrow("read blocked");
     deviceRead.mockRejectedValueOnce(new Error("read blocked"));
     expect(await saveScenarioDraft("a", draft())).toBe(false);
     expect(await rawDraft("a")).toBeNull();
