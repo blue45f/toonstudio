@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
+import { resolveStudioMannequinImportedSkinPickedJoint } from "./imported-rig/studio-mannequin-imported-skin-picking";
 import {
   buildSplayedHandDigitPrimitives,
   buildStudioMannequinEcorchePrimitives,
@@ -102,6 +103,8 @@ export interface StudioMannequinSceneFigure {
 /** 연속 몸통은 삼각형 안에서 보간한 스키닝 가중치로 잡은 부위의 관절을 고른다. */
 export function resolveStudioMannequinPickedJoint(hit?: THREE.Intersection): StudioMannequinJointId | null {
   if (!hit) return null;
+  const importedJoint = resolveStudioMannequinImportedSkinPickedJoint(hit);
+  if (importedJoint !== undefined) return importedJoint;
   const { object, face, barycoord } = hit;
   const joint = object.userData.studioMannequinJointId;
   if (object.userData.studioMannequinTorsoSkinned === true && object instanceof THREE.SkinnedMesh && face && barycoord) {

@@ -6,27 +6,11 @@
  * at the runtime boundary; this document stores only bounded GLB metadata and scene intent.
  */
 import { normalizeStudioBg3dModelTexturePaint } from "../studio-bg3d-model-texture-paint";
-import {
-  normalizeAnimationPlayback,
-  normalizeAttachment,
-  normalizeConstraintLayer,
-  normalizeMaterialOverride,
-  normalizeMorphLayer,
-  normalizePoseLayer,
-} from "./studio-bg3d-scene-document-graph";
+import { normalizeAnimationPlayback, normalizeConstraintLayer, normalizeMaterialOverride, normalizeMorphLayer, normalizePoseLayer } from "./studio-bg3d-scene-document-graph";
 import { decodeBoundedJson, deepFreeze } from "./studio-bg3d-scene-document-primitives";
 import { normalizeStudioBg3dTexturePaint } from "./studio-bg3d-texture-paint-contract";
 
-import type {
-  StudioBg3dAnimationPlayback,
-  StudioBg3dConstraintLayer,
-  StudioBg3dMaterialOverride,
-  StudioBg3dModelAttachment,
-  StudioBg3dModelTexturePaint,
-  StudioBg3dMorphLayer,
-  StudioBg3dPoseLayer,
-  StudioBg3dTexturePaint,
-} from "../bg3d/studio-bg3d-scene-document-types";
+import type { StudioBg3dAnimationPlayback, StudioBg3dConstraintLayer, StudioBg3dMaterialOverride, StudioBg3dModelTexturePaint, StudioBg3dMorphLayer, StudioBg3dPoseLayer, StudioBg3dTexturePaint } from "../bg3d/studio-bg3d-scene-document-types";
 
 export {
   DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK,
@@ -95,12 +79,7 @@ export {
 } from "./studio-bg3d-scene-document-shots";
 
 /** Runtime/UI helper for pre-validating one metadata record without retaining hostile fields. */
-export function normalizeStudioBg3dGlbAttachment(
-  raw: unknown,
-): StudioBg3dModelAttachment | null {
-  const decoded = decodeBoundedJson(raw);
-  return deepFreeze(normalizeAttachment(decoded));
-}
+export { normalizeStudioBg3dGlbAttachment } from "./studio-bg3d-model-attachment";
 
 /** Runtime adapter helper for accepting only the bounded canonical material payload. */
 export function normalizeStudioBg3dMaterialOverride(

@@ -1,3 +1,7 @@
+import { captureStudioMannequinSceneImage } from "./imported-rig/studio-mannequin-scene-image-capture";
+
+import { createStudioMannequinImportedScene, type StudioMannequinImportedSceneApi } from "./imported-rig/studio-mannequin-imported-scene";
+import { canApplyStudioMannequinImportedPose } from "./imported-rig/studio-mannequin-imported-persistence";
 import type { StudioMannequinCaptureResult } from "./studio-mannequin-capture-result";
 import { createStudioMannequinOpenPoseCapture } from "./openpose/studio-mannequin-openpose-capture";
 /**
@@ -10,7 +14,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { CompositionCameraSnapshot } from "../ai/studio-composition-generation-brief";
 import { readStudioMannequinCaptureCamera, studioMannequinBoundsFitCamera } from "./studio-mannequin-capture-camera";
 import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "../bg3d/studio-bg3d-lt-render";
-import { captureStudioVrmRgba, encodeStudioVrmCapturePngDataUrl } from "../vrm/studio-vrm-raster-capture";
+import { encodeStudioVrmCapturePngDataUrl } from "../vrm/studio-vrm-raster-capture";
 
 import { fitStudioMannequinCameraToBounds } from "./studio-mannequin-camera-framing";
 import { resolveStudioMannequinSurfaceMode, type StudioMannequinHandState, type StudioMannequinSurfaceMode } from "./studio-mannequin-ecorche-anatomy";
@@ -68,19 +72,7 @@ export type StudioMannequinProjection = "perspective" | "orthographic";
 export type { StudioMannequinCaptureResult } from "./studio-mannequin-capture-result";
 
 /** 캡처 래스터와 논리 뷰 크기로 삽입 결과를 만든다(순수 함수). */
-export function resolveStudioMannequinCaptureResult(input: {
-  readonly pngDataUrl: string; readonly width: number; readonly height: number;
-  readonly displayWidth: number; readonly displayHeight: number;
-  readonly lighting?: StudioMannequinLightingSnapshot; readonly camera?: CompositionCameraSnapshot;
-}): StudioMannequinCaptureResult {
-  const { pngDataUrl, width, height, displayWidth, displayHeight, lighting } = input;
-  const displayValid = Number.isFinite(displayWidth) && displayWidth > 0 && Number.isFinite(displayHeight) && displayHeight > 0 && displayWidth <= width && displayHeight <= height;
-  const lightingPart = lighting ? { lighting } : {};
-  const cameraPart = input.camera ? { camera: input.camera } : {};
-  return displayValid
-    ? { pngDataUrl, width, height, displayWidth, displayHeight, ...lightingPart, ...cameraPart }
-    : { pngDataUrl, width, height, ...lightingPart, ...cameraPart };
-}
+export { resolveStudioMannequinCaptureResult } from "./studio-mannequin-capture-result";
 
 export interface StudioMannequinSceneOptions {
   readonly container: HTMLElement;
@@ -115,6 +107,7 @@ export interface StudioMannequinScenePartnerListener {
 }
 
 export interface StudioMannequinSceneHandle {
+  readonly importedModels?: StudioMannequinImportedSceneApi;
   setBodySpec(spec: StudioMannequinSpec, change?: "fingers"): void;
   setPose(pose: StudioMannequinPose): void;
   getPose(): StudioMannequinPose;
@@ -472,7 +465,7 @@ export function createStudioMannequinScene(
   scene.add(rangeArcGroup);
 
   let currentPose = normalizeStudioMannequinPose(options.initialPose ?? createStudioMannequinRestPose());
-  const lead = createStudioMannequinSceneFigure({
+  let lead = createStudioMannequinSceneFigure({
     id: "lead",
     spec,
     pose: currentPose,
@@ -507,6 +500,32 @@ export function createStudioMannequinScene(
   function allFigures(): StudioMannequinSceneFigure[] {
     return partner ? [lead, partner] : [lead];
   }
+
+  let importedRhythmBackup: boolean | null = null;
+  const importedModels = createStudioMannequinImportedScene({
+    getFigure: figureById, materials: figureMaterials, loadContext: () => ({ host: container, renderer }),
+    assertAvailable: () => { if (disposed || contextLost) throw new DOMException("The mannequin scene is unavailable.", "AbortError"); },
+    createFigure: (id, nextSpec, pose) => createStudioMannequinSceneFigure({ id, spec: nextSpec, pose, materials: figureMaterials,
+      initialEcorcheState: lead.getEcorcheState() }),
+    replaceFigure(id, next) {
+      figureById(id)?.root.removeFromParent();
+      if (id === "lead") { if (!next) throw new Error("The lead figure is required."); lead = next; }
+      else partner = next;
+      if (next) scene.add(next.root);
+    },
+    onChanged(notifyPose) {
+      spec = lead.spec(); currentPose = lead.readPose();
+      if (importedModels.getState()) {
+        importedRhythmBackup ??= scapulohumeralRhythmEnabled; scapulohumeralRhythmEnabled = false;
+      } else if (importedRhythmBackup !== null) {
+        scapulohumeralRhythmEnabled = importedRhythmBackup; importedRhythmBackup = null;
+      }
+      if (!partner && activeFigureId === "partner") setActiveFigureInternal("lead", true);
+      proOverlays.rebuildFigureGuides(spec, lead.joints());
+      applySelectionTint(); applyHandleVisibility(); frameFigures(); invalidate();
+      if (notifyPose) { options.onPoseEdited?.(currentPose); if (partner) partnerListener?.onPoseEdited?.(partner.readPose()); }
+    },
+  });
 
   function applySelectionTint(): void {
     lead.setSelection(activeFigureId === "lead" ? selectedJointId : null);
@@ -823,7 +842,7 @@ export function createStudioMannequinScene(
   function syncFigureRhythmAndBulge(figure: StudioMannequinSceneFigure): void {
     const activeLocks = figure.id === "lead" ? jointLocks : {};
     let read = figure.readPose();
-    if (scapulohumeralRhythmEnabled) {
+    if (scapulohumeralRhythmEnabled && !importedModels.getState()) {
       read = applyStudioMannequinScapulohumeralRhythm(read, activeLocks, 1);
     }
     figure.applyPose(read);
@@ -1145,45 +1164,11 @@ export function createStudioMannequinScene(
     scale: number,
     captureOptions: { signal?: AbortSignal } = {},
   ): Promise<StudioMannequinCaptureResult> {
-    if (disposed) throw new Error("이미 정리된 3D 데생 인형 씬이에요.");
-    const { width, height } = clampCaptureDimensions(scale);
-    const displayWidth = viewWidth;
-    const displayHeight = viewHeight;
-    const lighting = readStudioMannequinLightingSnapshot(lightingGroup);
-    const camera = readStudioMannequinCaptureCamera(activeCamera, fullBodyFramed);
-
-    const previousSelection = selectedJointId;
-    selectedJointId = null;
-    applySelectionTint();
-    helpers.visible = false;
-    rangeArcGroup.visible = false;
-    proOverlays.setCaptureHidden(true);
-    for (const figure of allFigures()) figure.setHandlesVisible(false);
-    let rgba: Uint8ClampedArray;
-    try {
-      rgba = captureStudioVrmRgba(renderer, scene, activeCamera, { width, height });
-    } finally {
-      helpers.visible = true;
-      proOverlays.setCaptureHidden(false);
-      applyHandleVisibility();
-      selectedJointId = previousSelection;
-      applySelectionTint();
-      invalidate();
-    }
-
-    const pngDataUrl = await encodeStudioVrmCapturePngDataUrl(
-      rgba,
-      { width, height },
-      { signal: captureOptions.signal, timeoutMs: CAPTURE_PNG_TIMEOUT_MS, shareStartupBudget: true },
-    );
-    return resolveStudioMannequinCaptureResult({
-      pngDataUrl,
-      width,
-      height,
-      displayWidth,
-      displayHeight,
-      lighting, camera,
-    });
+    return captureStudioMannequinSceneImage({ getDisposed: () => disposed, clampCaptureDimensions, viewWidth, viewHeight, fullBodyFramed,
+      lightingGroup, activeCamera, applySelectionTint, helpers, rangeArcGroup, proOverlays, allFigures, renderer, scene,
+      applyHandleVisibility, invalidate, timeoutMs: CAPTURE_PNG_TIMEOUT_MS,
+      get selectedJointId() { return selectedJointId; }, set selectedJointId(value) { selectedJointId = value; },
+    }, scale, captureOptions);
   }
 
   function applyLightingRig(rig: StudioMannequinLightingRig | null): void {
@@ -1242,6 +1227,7 @@ export function createStudioMannequinScene(
 
   return {
     setBodySpec(nextSpec, change) {
+      if (importedModels.getState()?.lead) return;
       if (disposed) return;
       spec = nextSpec;
       if (change === "fingers") lead.setFingerSpec(spec);
@@ -1256,6 +1242,7 @@ export function createStudioMannequinScene(
       invalidate();
     },
     setPose(posePatch) {
+      if (!canApplyStudioMannequinImportedPose(importedModels.getState()?.lead, posePatch)) return;
       if (disposed) return;
       currentPose = normalizeStudioMannequinPose(posePatch);
       applyPoseToGraph(currentPose);
@@ -1266,6 +1253,7 @@ export function createStudioMannequinScene(
       return disposed ? currentPose : lead.readPose();
     },
     setJointRotation(jointId, rotation) {
+      if (!importedModels.canEditJoint(activeFigureId, jointId)) return;
       if (disposed || jointLocks[jointId]) return;
       const group = lead.joints().get(jointId);
       if (!group) return;
@@ -1372,6 +1360,7 @@ export function createStudioMannequinScene(
       invalidate();
     },
     invalidate,
+    importedModels,
     captureDataUrl,
     captureOpenPoseDataUrl: createStudioMannequinOpenPoseCapture({
       getFigures: allFigures, getCamera: () => activeCamera, getDimensions: clampCaptureDimensions,
@@ -1429,6 +1418,7 @@ export function createStudioMannequinScene(
       return jointLocks;
     },
     setScapulohumeralRhythm(enabled) {
+      if (importedModels.getState()) return;
       scapulohumeralRhythmEnabled = enabled === true;
     },
     getBalanceReport() {

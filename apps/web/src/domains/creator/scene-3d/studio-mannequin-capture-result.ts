@@ -13,3 +13,17 @@ export interface StudioMannequinCaptureResult {
   readonly camera?: CompositionCameraSnapshot;
   readonly aiProvenance?: StudioPublishAiProvenance;
 }
+
+export function resolveStudioMannequinCaptureResult(input: {
+  readonly pngDataUrl: string; readonly width: number; readonly height: number;
+  readonly displayWidth: number; readonly displayHeight: number;
+  readonly lighting?: StudioMannequinLightingSnapshot; readonly camera?: CompositionCameraSnapshot;
+}): StudioMannequinCaptureResult {
+  const { pngDataUrl, width, height, displayWidth, displayHeight, lighting } = input;
+  const displayValid = Number.isFinite(displayWidth) && displayWidth > 0 && Number.isFinite(displayHeight) && displayHeight > 0 && displayWidth <= width && displayHeight <= height;
+  const lightingPart = lighting ? { lighting } : {};
+  const cameraPart = input.camera ? { camera: input.camera } : {};
+  return displayValid
+    ? { pngDataUrl, width, height, displayWidth, displayHeight, ...lightingPart, ...cameraPart }
+    : { pngDataUrl, width, height, ...lightingPart, ...cameraPart };
+}
