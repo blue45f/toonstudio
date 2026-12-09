@@ -1,4 +1,6 @@
-import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../studio-local-database-runtime";
+import {
+  acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership, retryFailedStudioLocalDatabaseOpen,
+} from "../studio-local-database-runtime";
 import type { EasyComicProject } from "./easy-comic-catalog";
 import { EasyComicLibraryError, easyComicRecord, easyComicText, validateEasyComicProject } from "./easy-comic-project-schema";
 
@@ -54,6 +56,18 @@ async function resolveStorage(storage?: EasyComicLibraryStorage): Promise<EasyCo
       },
     };
   } catch { throw new EasyComicLibraryError("unavailable"); }
+}
+
+/** 사용자가 다시 불러오기·저장을 눌렀을 때만 실패한 개방 세대를 해제한다. */
+export async function retryEasyComicLibraryStorage(
+  canAccess: () => boolean, storage?: EasyComicLibraryStorage,
+): Promise<void> {
+  assertCurrent(canAccess);
+  if (!storage) {
+    try { await retryFailedStudioLocalDatabaseOpen(); }
+    catch { throw new EasyComicLibraryError("unavailable"); }
+  }
+  assertCurrent(canAccess);
 }
 
 export function parseEasyComicLibrary(raw: string | null): EasyComicLibrary {

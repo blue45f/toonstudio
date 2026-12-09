@@ -89,6 +89,7 @@ type FanCafePanelProps = {
   onTopLevelReplyDelta?: (post: FanCafePost, delta: number) => void;
   onTopLevelPostCreated?: (post: FanCafePost) => void;
   incomingDraft?: IncomingFanCafeDraft | null;
+  onIncomingDraftChange?: (draft: IncomingFanCafeDraft) => void;
   onIncomingPostCreated?: (post: FanCafePost) => void;
 };
 
@@ -111,6 +112,7 @@ function FanCafePanelContent({
   onTopLevelReplyDelta,
   onTopLevelPostCreated,
   incomingDraft = null,
+  onIncomingDraftChange,
   onIncomingPostCreated,
 }: FanCafePanelProps) {
   useBilingualI18nRevision();
@@ -394,7 +396,7 @@ function FanCafePanelContent({
   const composer = canComposePost ? (
     <div className="space-y-3">
       {incomingDraft && userId && !composeLock && <FanCafeIncomingDraft key={incomingDraft.id}
-        incoming={incomingDraft} applied={draft.incomingDraftId === incomingDraft.id}
+        incoming={incomingDraft} onChange={onIncomingDraftChange} applied={draft.incomingDraftId === incomingDraft.id}
         blocked={isSubmittingPost || !canApplyIncomingFanCafeDraft(draft)}
         onApply={(incoming) => { if (getCommunityActorKey() === actorKey && !isSubmittingPost) draft.applyIncomingDraft(incoming); }} />}
     <FanCafeComposerColumn

@@ -2,13 +2,16 @@ import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 import type { EasyComicProject } from "./easy-comic-catalog";
 import { createStarterEasyComicProject } from "./easy-comic-director";
 import {
-  readEasyComicLibrary, saveEasyComicProject,
+  readEasyComicLibrary, retryEasyComicLibraryStorage, saveEasyComicProject,
   type EasyComicLibraryEntry, type EasyComicLibraryStorage,
 } from "./easy-comic-project-library";
 import {
   EasyComicLibraryError, parseEasyComicProjectJson, validateEasyComicProject,
   type EasyComicLibraryErrorCode,
 } from "./easy-comic-project-schema";
+import {
+  easyComicRecoveryRepository, type EasyComicRecoveryRecord, type EasyComicRecoveryRepository,
+} from "./easy-comic-project-recovery";
 
 export interface EasyComicLibrarySnapshot {
   readonly phase: "loading" | "ready" | "failed";
@@ -28,6 +31,7 @@ export interface EasyComicLibraryControllerOptions {
   readonly actorId: string | null;
   readonly isCurrent: () => boolean;
   readonly storage?: EasyComicLibraryStorage;
+  readonly recovery?: EasyComicRecoveryRepository;
   readonly createId?: () => string;
 }
 const errorCode = (error: unknown): EasyComicLibraryErrorCode =>
@@ -47,6 +51,8 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
   let future: HistoryEntry[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pendingSave: Promise<boolean> | null = null;
+  const recovery = options.recovery ?? easyComicRecoveryRepository(options.storage);
+  let recoveryRecord: EasyComicRecoveryRecord | null = null;
   const listeners = new Set<() => void>();
   const available = () => active && options.isCurrent();
   const emit = (patch: Partial<EasyComicLibrarySnapshot>) => {
@@ -54,6 +60,14 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
     listeners.forEach(listener => listener());
   };
   const clearTimer = () => { if (timer !== undefined) clearTimeout(timer); timer = undefined; };
+  const preserveRecovery = () => {
+    if (!available() || !state.dirty) return;
+    recoveryRecord = recovery.write({ ownerId: options.actorId, project: state.project, folder: state.folder, revision: state.revision });
+  };
+  const clearRecovery = () => {
+    if (recoveryRecord) recovery.clear(recoveryRecord);
+    recoveryRecord = null;
+  };
   const schedule = () => {
     clearTimer();
     if (available() && state.error !== "conflict") {
@@ -61,22 +75,50 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
     }
   };
 
-  async function load(): Promise<void> {
+  async function load(explicitRetry = false): Promise<void> {
     if (!available() || state.phase === "ready") return;
     const run = ++lifecycle;
     emit({ phase: "loading", error: null });
     try {
+      let recoveryError: EasyComicLibraryErrorCode | null = null;
+      try { recoveryRecord = recovery.read(options.actorId); }
+      catch (error) {
+        // 손상된 sidecar는 저장소가 보호한다. 정상 주 보관함 조회까지 막지는 않는다.
+        recoveryRecord = null;
+        recoveryError = errorCode(error);
+      }
+      if (explicitRetry) await retryEasyComicLibraryStorage(
+        () => available() && lifecycle === run, options.storage,
+      );
       const library = await readEasyComicLibrary(options.actorId,
         () => available() && lifecycle === run, options.storage);
       if (!available() || lifecycle !== run) return;
       const selected = library.entries.find(entry => entry.project.id === library.activeProjectId) ?? library.entries[0];
+      const recovered = recoveryRecord?.draft;
+      if (recovered) {
+        const saved = library.entries.find(entry => entry.project.id === recovered.project.id);
+        const alreadySaved = saved?.folder === recovered.folder && JSON.stringify(saved.project) === JSON.stringify(recovered.project);
+        if (!alreadySaved) {
+          const conflict = (saved?.revision ?? null) !== recovered.revision;
+          emit({ phase: "ready", entries: library.entries, project: recovered.project, folder: recovered.folder,
+            revision: recovered.revision, dirty: true, error: conflict ? "conflict" : null });
+          if (!conflict) schedule();
+          return;
+        }
+        clearRecovery();
+      }
       emit({
         phase: "ready", entries: library.entries, project: selected?.project ?? state.project,
         folder: selected?.folder ?? "", revision: selected?.revision ?? null,
-        dirty: false, error: null,
+        dirty: false, error: recoveryError,
       });
     } catch (error) {
-      if (available() && lifecycle === run) emit({ phase: "failed", error: errorCode(error) });
+      if (available() && lifecycle === run) {
+        const recovered = recoveryRecord?.draft;
+        emit(recovered ? { phase: "ready", project: recovered.project, folder: recovered.folder,
+          revision: recovered.revision, dirty: true, error: errorCode(error) }
+          : { phase: "failed", error: errorCode(error) });
+      }
     }
   }
 
@@ -96,6 +138,8 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
           entries: result.library.entries, revision: result.entry.revision,
           dirty: serial !== captured.serial, error: null,
         });
+        if (state.dirty) preserveRecovery();
+        else clearRecovery();
         return true;
       } catch (error) {
         if (stillEditing()) emit({ error: errorCode(error) });
@@ -108,9 +152,18 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
   }
 
   /** 저장 중 추가 입력도 다음 revision으로 기록한다. 종료 시 같은 계정의 미저장 편집을 끝까지 보존한다. */
-  function save(): Promise<boolean> {
+  function save(explicitRetry = false): Promise<boolean> {
     if (pendingSave) return pendingSave;
     const flush = async () => {
+      if (explicitRetry) {
+        if (!available() || state.phase !== "ready") return false;
+        clearTimer();
+        try { await retryEasyComicLibraryStorage(options.isCurrent, options.storage); }
+        catch (error) {
+          if (options.isCurrent()) emit({ error: errorCode(error) });
+          return false;
+        }
+      }
       let ok = await saveOnce();
       while (ok && state.dirty && options.isCurrent()) ok = await saveOnce();
       return ok;
@@ -129,6 +182,7 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
       future = [];
       serial += 1;
       emit({ project, dirty: true, error: state.error === "conflict" ? "conflict" : null });
+      preserveRecovery();
       schedule();
     } catch (error) { emit({ error: errorCode(error) }); }
   }
@@ -140,6 +194,7 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
     future = [];
     serial += 1;
     emit({ folder, dirty: true, error: state.error === "conflict" ? "conflict" : null });
+    preserveRecovery();
     schedule();
   }
 
@@ -151,6 +206,7 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
     future = [{ project: state.project, folder: state.folder }, ...future];
     serial += 1;
     emit({ ...previous, dirty: true });
+    preserveRecovery();
     schedule();
   }
   function redo(): void {
@@ -161,10 +217,12 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
     past = [...past, { project: state.project, folder: state.folder }].slice(-40);
     serial += 1;
     emit({ ...next, dirty: true });
+    preserveRecovery();
     schedule();
   }
   function install(entry: EasyComicLibraryEntry, entries: readonly EasyComicLibraryEntry[]): void {
     clearTimer();
+    clearRecovery();
     past = [];
     future = [];
     serial += 1;
@@ -221,7 +279,8 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
       active = false;
       lifecycle += 1;
     },
-    load, save, editProject, setFolder, undo, redo, openProject,
+    load, save, retryLoad: () => load(true), retrySave: () => save(true),
+    editProject, setFolder, undo, redo, openProject,
     newProject: () => addProject(createStarterEasyComicProject(state.project.formatId), "", true),
     duplicateProject: (suffix: string) => addProject({
       ...state.project, title: (state.project.title + " " + suffix).slice(0, 240),
