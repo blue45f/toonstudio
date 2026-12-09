@@ -160,6 +160,51 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const undone = await projectBackup(page, info, "undo-hide.json");
       expect(imageFrom(undone).image.hidden).not.toBe(true);
       expect(imageFrom(undone).src).toBe(original.src);
+
+      const workflow = page.locator('[data-studio-production-workflow="true"]').filter({ visible: true });
+      if (!(await workflow.isVisible())) {
+        const aiMenu = await openStudioMainMenu(page, "ai");
+        await aiMenu.locator('[data-studio-menu-item-id="ai-assist"]').click();
+      }
+      await workflow.getByRole("button", { name: "효과", exact: true }).click();
+      await workflow.getByRole("button", { name: "광원·노멀맵 편집", exact: true }).click();
+      const normalData = await page.evaluate(() => {
+        const canvas = document.createElement("canvas"); canvas.width = 16; canvas.height = 10;
+        const context = canvas.getContext("2d"); if (!context) throw new Error("노멀맵 표면 없음");
+        context.fillStyle = "#8080ff"; context.fillRect(0, 0, 16, 10); return canvas.toDataURL("image/png");
+      });
+      await page.getByLabel("RGB 노멀맵 불러오기", { exact: true }).setInputFiles({ name: "flat-normal.png", mimeType: "image/png", buffer: Buffer.from(normalData.split(",")[1], "base64") });
+      const preview = page.getByRole("img", { name: "노멀맵 조명 미리보기", exact: true });
+      await expect.poll(() => preview.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      await page.getByRole("button", { name: "원본 보존 합성", exact: true }).click();
+      await expect(page.getByText("저장한 조명 설정과 편집 원본을 불러왔어요. 재적용하면 이전 조명 출력을 교체해요.", { exact: true })).toBeVisible();
+      if (mobile) await page.keyboard.press("Escape");
+      const beforeFamily = await projectBackup(page, info, "before-lighting-family.json");
+      const familyPage = records(beforeFamily.pagesList).find(value => value.id === hiddenImage.page.id);
+      if (!familyPage) throw new Error("조명 결과 페이지 없음");
+      const familyImages = records(familyPage.elements).filter(element => element.type === "image");
+      const owner = familyImages.find(element => element.id === original.image.id);
+      if (!owner || !owner.normalLighting) throw new Error("조명 결과 메타데이터 없음");
+      const familyPanel = await openStudioExportPanel(page);
+      const familySection = familyPanel.locator('[data-studio-export-section="image-layers"]');
+      await familySection.locator("summary").click();
+      const familyDownload = page.waitForEvent("download", { timeout: 90_000 });
+      await familySection.getByRole("button", { name: "선택한 조명 결과 묶음", exact: true }).click();
+      const familyZip = unzipSync(await fileBytes(await familyDownload, info, "lighting-results.zip"));
+      const familyManifest = record(JSON.parse(new TextDecoder().decode(familyZip["manifest.json"])));
+      expect(familyManifest).toMatchObject({ schema: "toonstudio.normal-lighting-result/v1", ownerId: owner.id, output: "bake", pixelMode: "source-rgba", opacityAndGeometry: "manifest-only", complete: true, exportedCount: 3 });
+      const exportedEntries = records(familyManifest.entries).filter(entry => entry.status === "exported");
+      expect(exportedEntries.map(entry => entry.role)).toEqual(["source", "composite", "normal"]);
+      for (const entry of exportedEntries) {
+        const asset = familyImages.find(element => element.id === entry.layerId);
+        if (!asset || typeof asset.src !== "string" || typeof entry.path !== "string" || !familyZip[entry.path]) throw new Error("조명 묶음의 실제 원본 파일 없음");
+        const bytes = Buffer.from(familyZip[entry.path]!);
+        expect((await nativePixelDifference(page, bytes, asset.src, 1)).changed).toBe(0);
+        if (asset.src.startsWith("data:image/png;base64,")) expect(bytes).toEqual(Buffer.from(asset.src.split(",")[1], "base64"));
+      }
+      const afterFamily = await projectBackup(page, info, "after-lighting-family.json");
+      expect(afterFamily.pagesList).toEqual(beforeFamily.pagesList);
+      await info.attach("lighting-family-manifest", { body: JSON.stringify(familyManifest), contentType: "application/json" });
       expect(errors).toEqual([]);
     });
   });

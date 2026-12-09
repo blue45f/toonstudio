@@ -2,7 +2,7 @@ import type { El } from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
 
 export type StudioExportImageLayer = Extract<El, { type: "image" }>;
-export type StudioImageLayerExportKind = "layers" | "native";
+export type StudioImageLayerExportKind = "layers" | "native" | "lighting";
 
 export interface StudioImageLayerExportIssue {
   readonly layerId: string;

@@ -51,6 +51,18 @@ describe("실제 출력 메뉴의 이미지 레이어 실행", () => {
     expect(downloadBlob).not.toHaveBeenCalled();
     expect(p.onBusyChange).toHaveBeenLastCalledWith(false);
   });
+  it("조명 결과 묶음 버튼은 같은 정본 호스트에 명시적인 lighting 의도를 전달한다", async () => {
+    const p = props();
+    const source = { ...elements[0]!, normalLightingAttachment: { ownerId: "selected", role: "source" as const } };
+    const owner = { ...elements[1]!, normalLighting: {
+      kind: "studio-normal-lighting" as const, version: 1 as const,
+      settings: { lights: [], ambient: 0.35, ambientColor: "#ffffff", convention: "opengl" as const },
+      sourceLayerId: "hidden", normalLayerId: null, outputLayerIds: [], output: "bake" as const,
+    } };
+    render(<StudioImageLayerExportSection {...p} elements={[source, owner]} />);
+    fireEvent.click(screen.getByRole("button", { name: "선택한 조명 결과 묶음", hidden: true }));
+    await waitFor(() => expect(p.exportImages).toHaveBeenCalledWith(expect.objectContaining({ kind: "lighting", selectedId: "selected" })));
+  });
   it("다른 출력이 실행 중이거나 이미지 선택이 없으면 해당 버튼이 잠긴다", () => {
     const p = props(); const view = render(<StudioImageLayerExportSection {...p} selectedId={null} />);
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "선택 이미지 원본 크기 PNG", hidden: true }).disabled).toBe(true);

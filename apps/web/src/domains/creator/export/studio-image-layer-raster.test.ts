@@ -35,6 +35,14 @@ describe("이미지 자산 출력의 정본 렌더 투영", () => {
     expect(layer.src).toBe("data:image/png;base64,AAAA");
   });
 
+  it("완료된 조명 소속 메타데이터는 실제 원본 픽셀의 일반 출력을 막지 않는다", () => {
+    const source: StudioExportImageLayer = { ...layer, normalLightingAttachment: { ownerId: "owner", role: "source" } };
+    const projection = studioImageLayerExportPage(page, source, source.src);
+    const plan = createStudioSkiaDocumentProjector().project(projection.elements, "classic", new Map(), page.elements);
+    expect(plan.supported).toBe(true);
+    expect(plan.items[0]?.image?.src).toBe(source.src);
+    expect(source.hidden).toBe(true);
+  });
   it("아래 레이어 클리핑을 지우고 거짓 단독 PNG를 만들지 않는다", () => {
     expect(() => studioImageLayerExportPage(page, { ...layer, clipBelow: true }, layer.src)).toThrow("아래 레이어 클리핑");
   });

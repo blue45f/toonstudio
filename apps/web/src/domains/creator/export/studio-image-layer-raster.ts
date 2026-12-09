@@ -11,6 +11,7 @@ import {
 
 export interface StudioImageLayerSourceLease {
   readonly src: string;
+  readonly blob?: Blob;
   release(): void;
 }
 
@@ -31,7 +32,7 @@ export async function acquireStudioImageLayerSource(
       const blob = await (await fetch(layer.src, { signal })).blob();
       throwIfStudioImageExportAborted(signal);
       const src = URL.createObjectURL(blob);
-      return { src, release: () => URL.revokeObjectURL(src) };
+      return { src, blob, release: () => URL.revokeObjectURL(src) };
     }
     return { src: layer.src, release: () => undefined };
   }
@@ -42,7 +43,7 @@ export async function acquireStudioImageLayerSource(
   const { blob } = await downloadStudioWorkAsset(sourceWorkId, reference, signal);
   throwIfStudioImageExportAborted(signal);
   const src = URL.createObjectURL(blob);
-  return { src, release: () => URL.revokeObjectURL(src) };
+  return { src, blob, release: () => URL.revokeObjectURL(src) };
 }
 
 /** 원고와 분리한 출력 투영. 원본 자산과 변형은 유지하고 종이·다른 레이어는 포함하지 않는다. */
@@ -52,9 +53,9 @@ export function studioImageLayerExportPage(
   readableSrc: string,
 ): PageState {
   if (layer.clipBelow) throw new StudioImageLayerExportError("아래 레이어 클리핑은 단독 PNG로 분리할 수 없어요. 먼저 래스터로 확정해 주세요.");
-  if (layer.normalLighting || layer.normalLightingAttachment || layer.filterPageComposite || layer.adjustmentLayer
+  if (layer.filterPageComposite || layer.adjustmentLayer
     || layer.borderEffect || (layer.colorizeMask && layer.colorizeMaskEnabled !== false)) {
-    throw new StudioImageLayerExportError("실시간 조명·합성 효과는 먼저 래스터로 확정한 뒤 레이어 PNG를 출력해 주세요.");
+    throw new StudioImageLayerExportError("페이지 합성·조정·채색 효과는 먼저 래스터로 확정한 뒤 레이어 PNG를 출력해 주세요.");
   }
   if (layer.isAnimatedGif || layer.frames?.length || /^data:image\/gif[;,]/iu.test(layer.src)) {
     throw new StudioImageLayerExportError("움직이는 이미지는 정지 이미지로 확정한 뒤 출력해 주세요.");

@@ -54,6 +54,10 @@ export async function exportStudioImageLayerAssets(
 ): Promise<StudioImageLayerExportResult> {
   const check = () => { throwIfStudioImageExportAborted(input.signal); input.assertCurrent?.(); };
   check();
+  if (input.kind === "lighting") {
+    const { exportStudioLightingResultBundle } = await import("./studio-lighting-result-export");
+    return exportStudioLightingResultBundle(input, dependencies);
+  }
   const all = input.page.elements.filter((element): element is StudioExportImageLayer => element.type === "image");
   const layers = input.kind === "native" ? all.filter(layer => layer.id === input.selectedId) : all;
   if (!layers.length) throw new StudioImageLayerExportError(input.kind === "native" ? "원본을 저장할 이미지 레이어를 선택해 주세요." : "현재 페이지에 이미지 레이어가 없어요.");
