@@ -55,8 +55,7 @@ import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-stor
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import { StudioStorySeedPlanningHandoffBar } from "./StudioStorySeedPlanningHandoffBar";
 import { EpisodePacingVisualStrip } from "./StudioStoryPlanningVisuals";
-import { STUDIO_PLOTR_UPDATED_EVENT, loadPlotrDocument, loadPlotrDocumentSync } from "./plotr/plotr-device-store";
-import type { PlotrDocumentState } from "./plotr/plotr-types";
+import { useStoryPlanningDocument } from "./use-story-planning-document";
 import { LIVING_SPEC_UPDATED_EVENT, type PersistedStoryLivingSpecRecord } from "./StudioStoryLivingSpecWorkbench";
 import type { StoryLivingSpecState } from "./studio-story-living-spec-store";
 import { deriveEpisodeTelemetryFromPlanningSurfaces, type FreshIdeasLivingSpecProposalBatch } from "./studio-story-seed-living-spec-bridge";
@@ -294,7 +293,8 @@ function EpisodeSynopsisSurface({
   const [livingSpecOpen, setLivingSpecOpen] = useState(false);
   const [atelierOpenSignal, setAtelierOpenSignal] = useState(0);
   const [incomingProposalBatch, setIncomingProposalBatch] = useState<FreshIdeasLivingSpecProposalBatch | null>(null);
-  const [plotrDoc, setPlotrDoc] = useState<PlotrDocumentState>(() => loadPlotrDocumentSync(projectId));
+  const plotr = useStoryPlanningDocument(projectId);
+  const plotrDoc = plotr.ready ? plotr.document : null;
   const [livingSpecState, setLivingSpecState] = useState<StoryLivingSpecState | null>(null);
   const [storySeedNotice, setStorySeedNotice] = useState<FreshIdeasStorySeedPayload | null>(null);
   const [storyboardPacketNotice, setStoryboardPacketNotice] = useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
@@ -307,15 +307,6 @@ function EpisodeSynopsisSurface({
 
   useEffect(() => {
     let alive = true;
-    void loadPlotrDocument(projectId).then((loaded) => {
-      if (!alive) return;
-      setPlotrDoc((prev) => (prev.projectId === loaded.projectId && prev.cuts.length === loaded.cuts.length && prev.rawScript === loaded.rawScript ? prev : loaded));
-    });
-    const onPlotrUpdated = (event: Event) => {
-      if (!(event instanceof CustomEvent) || !event.detail) return;
-      const detail = event.detail as Partial<PlotrDocumentState>;
-      if (detail.projectId === projectId && detail.schemaVersion === 1) setPlotrDoc(detail as PlotrDocumentState);
-    };
     const onLivingSpecUpdated = (event: Event) => {
       if (!(event instanceof CustomEvent) || !event.detail) return;
       const detail = event.detail as Partial<PersistedStoryLivingSpecRecord>;
@@ -324,9 +315,8 @@ function EpisodeSynopsisSurface({
         queueMicrotask(() => { if (alive) setLivingSpecState(nextState); });
       }
     };
-    window.addEventListener(STUDIO_PLOTR_UPDATED_EVENT, onPlotrUpdated);
     window.addEventListener(LIVING_SPEC_UPDATED_EVENT, onLivingSpecUpdated);
-    return () => { alive = false; window.removeEventListener(STUDIO_PLOTR_UPDATED_EVENT, onPlotrUpdated); window.removeEventListener(LIVING_SPEC_UPDATED_EVENT, onLivingSpecUpdated); };
+    return () => { alive = false; window.removeEventListener(LIVING_SPEC_UPDATED_EVENT, onLivingSpecUpdated); };
   }, [projectId]);
 
   const bibleCharacters = useMemo(() => source?.story.bible.characters ?? [], [source]);
@@ -456,8 +446,15 @@ function EpisodeSynopsisSurface({
       <div className="mt-4">
         <StudioCharacterCoverageMap characters={bibleCharacters} episodes={planning.plans} appearances={appearances} episodeMetrics={episodeMetrics} onOpenEpisode={onPickEpisode} />
       </div>
+      {!plotr.ready ? <section role="status" aria-live="polite" aria-label={t("대본·컷 원고 불러오기", "Load the script and panel document")} className="mt-4 space-y-2 rounded-xl border border-line bg-panel p-3 text-sm text-fg [overflow-wrap:anywhere] [word-break:keep-all]">
+        <p>{plotr.error ?? t("현재 프로젝트의 컷 원고를 불러오는 중이에요.", "Loading the current project's panel document.")}</p>
+        <p>{t("원고 연동 생성·인계는 읽기 전용이며 기존 원본은 유지돼요.", "Generation and handoff that use this document are read-only. Existing originals are retained.")}</p>
+        {plotr.error ? <button type="button" className="min-h-11 min-w-11 rounded-lg border border-line bg-card px-3 py-2 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent" onClick={() => void plotr.reload()}>{t("컷 원고 다시 불러오기", "Reload the panel document")}</button> : null}
+      </section> : null}
+      <fieldset disabled={!plotr.ready} inert={!plotr.ready} aria-label={t("컷 원고 연동 생성·인계", "Generation and handoff from the panel document")} className="min-w-0 border-0 p-0">
       <StudioStorySeedPlanningHandoffBar
         projectId={projectId}
+        captureSourceAuthority={plotr.captureAuthority}
         targetPlan={targetPlan}
         bibleCharacters={bibleCharacters}
         bibleLocations={bibleLocations}
@@ -471,8 +468,8 @@ function EpisodeSynopsisSurface({
         onSavePlan={handleSavePlan}
         onReplacePlanningState={setPlanning}
         onSetBannerMessage={setSeedAppliedBannerKo}
-        onEnqueueLivingSpecBatch={(batch) => { setIncomingProposalBatch(batch); setLivingSpecMounted(true); setLivingSpecOpen(true); }}
-        onPlotrAtelierSynced={(doc) => { setPlotrDoc(doc); setAtelierOpenSignal((prev) => prev + 1); }}
+        onEnqueueLivingSpecBatch={(batch) => { if (!plotr.isReady()) return; setIncomingProposalBatch(batch); setLivingSpecMounted(true); setLivingSpecOpen(true); }}
+        onPlotrAtelierSynced={(doc) => { if (plotr.acceptDocument(doc)) setAtelierOpenSignal((prev) => prev + 1); }}
       />
       <details data-testid="story-planning-fresh-ideas-disclosure" onToggle={(event) => { if (event.currentTarget.open) setFreshIdeasMounted(true); }} className="mt-4 rounded-xl border border-line bg-panel p-3">
         <summary onClick={() => setFreshIdeasMounted(true)} className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-[background-color,color] duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
@@ -482,11 +479,12 @@ function EpisodeSynopsisSurface({
         {freshIdeasMounted ? (
           <div className="mt-3 border-t border-line pt-3">
             <Suspense fallback={<PlanningBoardSkeleton />}>
-              <LazyStudioFreshIdeasWorkbenchCard targetWorkId={projectId} sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} episodeTelemetrySource={liveTelemetry.telemetrySource} reviewFeedback={liveTelemetry.reviewFeedback} onExportStorySeed={(payload) => { setSeedAppliedBannerKo(null); setStorySeedNotice(payload); }} onCreateStoryboardSeedPacket={(packet) => { setSeedAppliedBannerKo(null); setStoryboardPacketNotice(packet); }} onExportSeriesArcBible={(arc) => { setSeedAppliedBannerKo(null); setSeriesArcNotice(arc); }} />
+              <LazyStudioFreshIdeasWorkbenchCard targetWorkId={projectId} disabled={!plotr.ready} captureSourceAuthority={plotr.captureAuthority} sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} episodeTelemetrySource={liveTelemetry.telemetrySource} reviewFeedback={liveTelemetry.reviewFeedback} onExportStorySeed={(payload) => { if (!plotr.isReady()) return; setSeedAppliedBannerKo(null); setStorySeedNotice(payload); }} onCreateStoryboardSeedPacket={(packet) => { if (!plotr.isReady()) return; setSeedAppliedBannerKo(null); setStoryboardPacketNotice(packet); }} onExportSeriesArcBible={(arc) => { if (!plotr.isReady()) return; setSeedAppliedBannerKo(null); setSeriesArcNotice(arc); }} />
             </Suspense>
           </div>
         ) : null}
       </details>
+      </fieldset>
       <details open={livingSpecOpen} data-testid="story-planning-living-spec-disclosure" onToggle={(event) => { const nextOpen = event.currentTarget.open; setLivingSpecOpen(nextOpen); if (nextOpen) setLivingSpecMounted(true); }} className="mt-4 rounded-xl border border-line bg-panel p-3">
         <summary onClick={() => setLivingSpecMounted(true)} className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-[background-color,color] duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span>{t("글·표·컷 동시 기획 보드 · 3-뷰 동기화 기획실", "Synced story, table & cut planning board")}</span>

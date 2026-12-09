@@ -129,7 +129,7 @@ describe("모션 대사와 실제 공유 음성 렌더러의 연결", () => {
     const short = buildMotionCloudDialogueRequest(episode(2), {});
 
     await expect(renderMotionCloudDialogue(scope, "short-timing", short, options()))
-      .rejects.toMatchObject({ name: "MotionDialogueError", issue: "timing" });
+      .rejects.toMatchObject({ name: "MotionDialogueError", issue: "generated-timing" });
     expect(creatorIntelligenceClient.voiceSynthesize).toHaveBeenCalledTimes(1);
     expect(offlineCreated).not.toHaveBeenCalled();
     expect(mix).not.toHaveBeenCalled();

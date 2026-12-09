@@ -36,7 +36,8 @@ fs.writeFileSync(config, `${JSON.stringify({
     skipLibCheck: true,
     tsBuildInfoFile: `.cache/ci/toonstudio/${cacheName}.tsbuildinfo`,
   },
-  include: [],
+  // 검사 진입점은 files로 한정하고 웹의 기존 전역·외부 모듈 선언은 함께 읽는다.
+  include: ["apps/web/src/**/*.d.ts"],
   exclude: [],
   files: ["apps/web/src/vite-env.d.ts", ...files],
 }, null, 2)}\n`);

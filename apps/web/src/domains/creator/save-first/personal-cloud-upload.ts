@@ -29,7 +29,7 @@ export interface PersonalCloudUploadResult {
 }
 export interface UploadPersonalCloudPackageInput {
   readonly projectId: string;
-  readonly result: StudioProjectPackageResult;
+  readonly result: Pick<StudioProjectPackageResult, "blob" | "fileName">;
   readonly binding: StudioStorageBinding | null;
   readonly credential: PersonalCloudAccessToken;
   readonly fetchImpl?: typeof fetch;
@@ -83,7 +83,7 @@ function cleanSegment(value: string, fallback: string): string {
   return clean || fallback;
 }
 
-function projectFolderName(projectId: string): string {
+export function projectFolderName(projectId: string): string {
   return cleanSegment(projectId, "project");
 }
 
@@ -93,8 +93,7 @@ function encodeGraphPathSegment(value: string): string {
 
 function asciiJsonHeader(value: unknown): string {
   return JSON.stringify(value).replace(/[^\x20-\x7e]/gu, (character) => {
-    const point = character.codePointAt(0) ?? 0;
-    return `\\u${point.toString(16).padStart(4, "0")}`;
+    return character.split("").map((unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`).join("");
   });
 }
 

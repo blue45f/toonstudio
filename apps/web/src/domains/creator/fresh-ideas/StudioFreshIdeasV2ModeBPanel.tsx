@@ -32,6 +32,7 @@ import type { ChainingTabId } from "./fresh-ideas-meeting-prep-engine";
 import { deidentifyInternalDraftText } from "./fresh-ideas-quality-ecosystem";
 import { isTechnicalSpecChannelId } from "./fresh-ideas-spec-expansion";
 import { FreshIdeasModeBRelayToolbar } from "./FreshIdeasModeBRelayToolbar";
+import { useFreshIdeasActionAuthority } from "./use-fresh-ideas-action-authority";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -108,11 +109,13 @@ export function FreshIdeasModeBChannelPanel({
   readonly onRunStream: (selectedHeadlineKey?: HeadlineVariantKey) => void;
   readonly onStopStream: () => void;
 }) {
+  const captureAction = useFreshIdeasActionAuthority({ disabled });
   const [bannedDraft, setBannedDraft] = useState("");
   const [localGlossarySpec, setLocalGlossarySpec] = useState("");
   const [localMotionNoticeKo, setLocalMotionNoticeKo] = useState("");
   const customGlossarySpec = persistedGlossarySpec !== undefined ? persistedGlossarySpec : localGlossarySpec;
   const handleChangeGlossarySpec = (nextSpec: string) => {
+    if (!captureAction()) return;
     setLocalGlossarySpec(nextSpec);
     onChangePersistedGlossarySpec?.(nextSpec);
   };
@@ -182,6 +185,7 @@ export function FreshIdeasModeBChannelPanel({
   );
 
   const handleSubmitBannedPhrase = () => {
+    if (!captureAction()) return;
     const trimmed = bannedDraft.trim();
     if (!trimmed) return;
     onAddBannedPhrase?.(trimmed);
@@ -202,11 +206,13 @@ export function FreshIdeasModeBChannelPanel({
     });
 
   const handleCopyDraft = () => {
+    if (!captureAction()) return;
     setLocalMotionNoticeKo("");
     onCopyChannelDraft?.(buildCurrentDraftMarkdown());
   };
 
   const handleDownloadDraftMd = () => {
+    if (!captureAction()) return;
     setLocalMotionNoticeKo("");
     const md = continuityPreflight.normalizedMarkdown;
     downloadTextFileSafe(
@@ -218,6 +224,7 @@ export function FreshIdeasModeBChannelPanel({
   };
 
   const handleExportShortsSrt = (downloadFile: boolean) => {
+    if (!captureAction()) return;
     setLocalMotionNoticeKo("");
     const srt = buildShortsSrtSubtitles(modeBDraft, { maskConfidential: privacyMaskEnabled });
     if (downloadFile) {
@@ -231,6 +238,7 @@ export function FreshIdeasModeBChannelPanel({
   };
 
   const handleStageMotionEpisode = () => {
+    if (!captureAction()) return;
     const staged = stagePendingMotionChannelSeed(modeBDraft, {
       selectedHeadlineKey,
       maskConfidential: privacyMaskEnabled,
@@ -242,6 +250,7 @@ export function FreshIdeasModeBChannelPanel({
   };
 
   const handleDownloadMotionEpisodeJson = () => {
+    if (!captureAction()) return;
     const built = buildMotionEpisodeFromChannelDraft(modeBDraft, {
       selectedHeadlineKey,
       maskConfidential: privacyMaskEnabled,
@@ -258,7 +267,7 @@ export function FreshIdeasModeBChannelPanel({
   };
 
   const handleRelayTab = (targetTab: ChainingTabId) => {
-    if (!onRelayToSkillChain) return;
+    if (!captureAction() || !onRelayToSkillChain) return;
     const relayedDraft = buildModeBToSkillChainRelayPayload({
       draft: modeBDraft,
       selectedHeadlineKey,
@@ -632,15 +641,17 @@ export function FreshIdeasModeBChannelPanel({
         podcastPack={podcastPack}
         onChangeCustomGlossarySpec={handleChangeGlossarySpec}
         onCopyNormalizedDraft={() => {
+          if (!captureAction()) return;
           setLocalMotionNoticeKo("");
           onCopyChannelDraft?.(continuityPreflight.normalizedMarkdown);
         }}
         onCopyPodcastCueSheet={() => {
+          if (!captureAction()) return;
           setLocalMotionNoticeKo("");
           if (podcastPack) onCopyChannelDraft?.(podcastPack.cueSheetMarkdownKo);
         }}
         onDownloadPodcastSrt={() => {
-          if (!podcastPack) return;
+          if (!captureAction() || !podcastPack) return;
           setLocalMotionNoticeKo("");
           downloadTextFileSafe(
             `fresh-ideas-podcast-${modeBDraft.indexTag}.srt`,

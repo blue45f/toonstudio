@@ -31,8 +31,8 @@ class MockOffline {
   startRendering() { return mix(this.duration); }
 }
 const request: PromoCloudVoiceRenderRequest = { provider: "gemini", durationSec: 2, clips: [
-  { id: "first", text: "첫 대사", voice: "Charon", startSec: 0, durationSec: 1 },
-  { id: "second", text: "둘째 대사", voice: "Puck", startSec: 1, durationSec: 1 },
+  { id: "cut:first", text: "첫 대사", voice: "Charon", startSec: 0, durationSec: 1 },
+  { id: "cut:second", text: "둘째 대사", voice: "Puck", startSec: 1, durationSec: 1 },
 ] };
 const ready = { status: "ready", provider: "gemini", audioBase64: "AA==", mimeType: "audio/wav" } as const;
 const options = () => ({ signal: new AbortController().signal, isCurrent: () => true, onProgress: vi.fn() });
@@ -51,7 +51,7 @@ describe("과금된 대사 클립의 제한된 재시도 캐시", () => {
     decode.mockResolvedValue(audioBuffer(1.25));
     vi.mocked(creatorIntelligenceClient.voiceSynthesize).mockResolvedValue(ready);
     const scope = { ownerId: "timing-owner", episodeId: "timing-episode" };
-    await expect(renderMotionCloudDialogue(scope, "short-timing", request, options())).rejects.toMatchObject({ name: "MotionDialogueError", issue: "timing" });
+    await expect(renderMotionCloudDialogue(scope, "short-timing", request, options())).rejects.toMatchObject({ name: "MotionDialogueError", issue: "generated-timing" });
     expect(mix).not.toHaveBeenCalled();
     expect(creatorIntelligenceClient.voiceSynthesize).toHaveBeenCalledTimes(2);
     const adjusted = { ...request, durationSec: 4, clips: request.clips.map((clip, index) => ({ ...clip, startSec: index * 2, durationSec: 2 })) };
@@ -112,7 +112,7 @@ describe("과금된 대사 클립의 제한된 재시도 캐시", () => {
     vi.mocked(creatorIntelligenceClient.voiceSynthesize).mockResolvedValue(ready);
     const scope = { ownerId: "timing-owner", episodeId: "renderer-timing" };
     const single = { ...request, durationSec: 1, clips: request.clips.slice(0, 1) };
-    await expect(renderMotionCloudDialogue(scope, "short-timing", single, options())).rejects.toMatchObject({ name: "MotionDialogueError", issue: "timing" });
+    await expect(renderMotionCloudDialogue(scope, "short-timing", single, options())).rejects.toMatchObject({ name: "MotionDialogueError", issue: "generated-timing" });
     expect(mix).not.toHaveBeenCalled();
     expect(creatorIntelligenceClient.voiceSynthesize).toHaveBeenCalledTimes(1);
 

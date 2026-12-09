@@ -13,6 +13,7 @@ import { createStudioProjectWithInitialDocument } from "../../studio-project-cre
 import { readStudioProjectLibrary } from "../../studio-project-library-store";
 import { createInitialStudioProjectPlanning, writeStudioProjectPlanning } from "../../planning/studio-planning-store";
 import { studioEpisodeDocumentHref } from "../../planning/studio-episode-document-handoff";
+import { createPlotrDocumentFromTemplate } from "../../planning/plotr/plotr-device-store";
 import { useStudioDocumentLayout } from "../studio-document-layout-context";
 import { resolveStudioRoute } from "../studio-route-manifest";
 
@@ -20,9 +21,14 @@ import { StudioEditorRoute } from "./StudioEditorRoute";
 
 import type { LegacyStudioEditorAdapterProps } from "../../studio-legacy-editor-adapter";
 
-const observed = vi.hoisted(() => ({ sources: [] as (string | null)[] }));
+const observed = vi.hoisted(() => ({ sources: [] as (string | null)[], nativeReads: vi.fn() }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: () => ({ data: { user: { id: "owner" } }, ready: true }),
+}));
+vi.mock("../../planning/plotr/story-native-editor-handoff", () => ({
+  readStoryNativeHandoff: observed.nativeReads,
+  verifyStoryHandoffImages: async () => undefined,
+  storyHandoffOwner: () => "owner",
 }));
 vi.mock("../../studio-legacy-editor-adapter", () => ({
   LegacyStudioEditorAdapter: ({ studioRoute, renderEpisodeHandoff }: LegacyStudioEditorAdapterProps) => {
@@ -73,6 +79,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   observed.sources.length = 0;
+  observed.nativeReads.mockReset();
 });
 afterEach(cleanup);
 
@@ -87,6 +94,33 @@ function open(href: string) {
 }
 
 describe("StudioEditorRoute local-source integration", () => {
+  it("등록된 로컬 원고는 실제 콘티 인계 소비자를 열고 읽기 전용 편집 권한을 유지한다", async () => {
+    const { project, document, href } = localFixture();
+    const token = crypto.randomUUID();
+    observed.nativeReads.mockResolvedValue({ token, owner: "owner", projectId: project.id, documentId: document.id, createdAtIso: "2026-12-09T00:00:00.000Z", document: createPlotrDocumentFromTemplate(project.id, "rofan") });
+    open(`${href}&storyHandoff=${token}`);
+    const editor = await screen.findByTestId("editor");
+    expect(editor.dataset.source).toBe("local");
+    expect(await screen.findByTestId("story-native-handoff")).toBeTruthy();
+    await waitFor(() => expect(observed.nativeReads).toHaveBeenCalledWith(token, project.id, document.id, "owner"));
+    expect(screen.getByRole("button", { name: "기존 원고 뒤에 새 페이지 추가" })).toHaveProperty("disabled", true);
+  });
+
+  it("중복 인계 토큰이나 원격 원고 쿼리는 로컬 원본 인계의 권한을 열지 않는다", async () => {
+    const { href } = localFixture();
+    const token = crypto.randomUUID();
+    open(`${href}&storyHandoff=${token}&storyHandoff=${token}`);
+    await screen.findByTestId("editor");
+    expect(screen.queryByTestId("story-native-handoff")).toBeNull();
+    expect(observed.nativeReads).not.toHaveBeenCalled();
+    cleanup();
+    open(`/studio/work/remote-work/canvas?storyHandoff=${token}`);
+    const editor = await screen.findByTestId("editor");
+    expect(editor.dataset.source).toBe("remote-work");
+    expect(screen.queryByTestId("story-native-handoff")).toBeNull();
+    expect(observed.nativeReads).not.toHaveBeenCalled();
+  });
+
   it("실제 인계 UI가 같은 원고의 여섯 샷을 읽고 작화 전환·재진입에도 회차와 복구본을 유지한다", async () => {
     const { project, document } = localFixture();
     const planning = createInitialStudioProjectPlanning(project.id);

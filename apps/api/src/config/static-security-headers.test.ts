@@ -97,6 +97,22 @@ describe("provider-neutral static security headers", () => {
     expect(html).toContain('<script src="/bootstrap-compat.js"></script>');
   });
 
+  it("실제 영상 생성과 개인 클라우드의 요청·원본 다운로드 호스트를 함께 허용한다", () => {
+    const tokens = directive(headerValue("Content-Security-Policy") ?? "", "connect-src").split(/\s+/u);
+    // 생성 POST만 열고 결과 다운로드를 막는 부분 연결을 방지한다.
+    for (const target of ["https://queue.fal.run", "https://fal.media", "https://*.fal.media", "https://storage.googleapis.com"]) {
+      expect(tokens).toContain(target);
+    }
+    // 계정 식별·파일 목록·원본 스트림/세션 업로드는 서로 다른 공급자 호스트를 사용한다.
+    for (const target of ["https://openidconnect.googleapis.com", "https://www.googleapis.com", "https://api.dropboxapi.com", "https://content.dropboxapi.com", "https://graph.microsoft.com"]) {
+      expect(tokens).toContain(target);
+    }
+    for (const host of ["1drv.com", "storage.live.com", "onedrive.live.com", "sharepoint.com", "sharepoint-df.com"]) {
+      expect(tokens).toContain(`https://${host}`); expect(tokens).toContain(`https://*.${host}`);
+    }
+    expect(tokens).not.toContain("https:"); expect(tokens).not.toContain("*");
+  });
+
   it("permits same-origin framing only", () => {
     expect(headerValue("X-Frame-Options")).toBe("SAMEORIGIN");
   });

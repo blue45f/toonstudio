@@ -136,6 +136,26 @@ export interface StudioProjectPackageImportOptions {
   readonly createProjectId?: () => string;
   readonly createDocumentId?: () => string;
   readonly signal?: AbortSignal;
+  readonly isCurrent?: () => boolean;
+  /** 별도 제작 원고를 검증·저장하는 prepareProject가 있을 때만 빈 구형 workspace 목록을 허용한다. */
+  readonly allowProductionOnlyProject?: boolean;
+  /** 새 ID에 부가 원고·미디어를 먼저 저장한다. 공개 실패 시 자신의 저장분만 되돌린다. */
+  readonly prepareProject?: (context: {
+    readonly projectId: string; readonly sourceProject: StudioProjectLibraryEntry;
+    readonly documentIdBySource: ReadonlyMap<string, string>;
+  }) => Promise<{ readonly rollback: () => Promise<void> }>;
+}
+
+function importStorageErrorMessage(cause: unknown): string {
+  try {
+    if (cause && typeof cause === "object") { const message: unknown = Reflect.get(cause, "message"); if (typeof message === "string" && message.trim()) return message; }
+  } catch { /* 다른 realm의 오류 객체를 읽을 수 없으면 기본 안내를 사용한다. */ }
+  return "기기 저장소에 원고를 복원하지 못했어요.";
+}
+
+function assertImportAuthority(options: StudioProjectPackageImportOptions): void {
+  throwIfImportAborted(options.signal);
+  if (options.isCurrent?.() === false) throw new DOMException("계정·프로젝트가 변경되어 복원을 중단했어요.", "AbortError");
 }
 
 function throwIfImportAborted(signal?: AbortSignal): void {
@@ -267,8 +287,8 @@ function importedProject(value: unknown): StudioProjectLibraryEntry {
   return project as unknown as StudioProjectLibraryEntry;
 }
 
-function importedDocuments(value: unknown): readonly StudioProjectDocumentEntry[] {
-  if (!Array.isArray(value) || value.length === 0) {
+function importedDocuments(value: unknown, allowEmpty = false): readonly StudioProjectDocumentEntry[] {
+  if (!Array.isArray(value) || (!allowEmpty && value.length === 0)) {
     throw new Error("ToonStudio 프로젝트 패키지에 작업 문서가 없어요.");
   }
   return Object.freeze(value.map((item) => {
@@ -281,6 +301,7 @@ function importedDocuments(value: unknown): readonly StudioProjectDocumentEntry[
 async function parseStudioProjectPackage(
   file: File,
   signal?: AbortSignal,
+  allowEmptyDocuments = false,
 ): Promise<ParsedProjectPackage> {
   throwIfImportAborted(signal);
   const archive = await readStudioZipArchive(file, {
@@ -324,7 +345,7 @@ async function parseStudioProjectPackage(
   const documents = importedDocuments(jsonValue(
     await archive.readEntry("project/documents.json", { signal }),
     "project/documents.json",
-  ));
+  ), allowEmptyDocuments);
   const profile = record(jsonValue(
     await archive.readEntry("storage/profile.json", { signal }),
     "storage/profile.json",
@@ -400,7 +421,7 @@ export async function importStudioProjectPackage(
   file: File,
   options: StudioProjectPackageImportOptions,
 ): Promise<StudioProjectPackageImportResult> {
-  throwIfImportAborted(options.signal);
+  assertImportAuthority(options);
   if (!(file instanceof File) || !file.name.trim() || file.size <= 0) {
     throw new Error("유효한 .toonstudio 프로젝트 파일을 선택해 주세요.");
   }
@@ -408,7 +429,8 @@ export async function importStudioProjectPackage(
   if (candidate?.format !== "toonstudio" || candidate.status !== "accepted") {
     throw new Error("유효한 .toonstudio 프로젝트 파일을 선택해 주세요.");
   }
-  const parsed = await parseStudioProjectPackage(file, options.signal);
+  const parsed = await parseStudioProjectPackage(file, options.signal,
+    options.allowProductionOnlyProject === true && typeof options.prepareProject === "function");
   return commitStudioProjectPackage(parsed, options, file);
 }
 
@@ -430,7 +452,7 @@ export function commitStudioLocalProjectCopy(
 async function commitStudioProjectPackage(
   parsed: ParsedProjectPackage, options: StudioProjectPackageImportOptions, file: File | null,
 ): Promise<StudioProjectPackageImportResult> {
-  throwIfImportAborted(options.signal);
+  assertImportAuthority(options);
   const now = options.now ?? new Date().toISOString();
   const prefix = file ? "import" : "copy";
   const createProjectId = options.createProjectId
@@ -462,15 +484,21 @@ async function commitStudioProjectPackage(
     const payload = parsed.snapshots.get(sourceId);
     return payload ? [{ key: studioAutosaveKey({ userId: options.authUserId, workId: documentId }), payload }] : [];
   });
+  let prepared: Awaited<ReturnType<NonNullable<StudioProjectPackageImportOptions["prepareProject"]>>> | undefined;
   try {
+    assertImportAuthority(options);
+    prepared = await options.prepareProject?.({ projectId, sourceProject: parsed.project, documentIdBySource });
+    assertImportAuthority(options);
     return await commitImportedDocumentAutosaves({
       snapshots, storage: options.storage, signal: options.signal, ports: options.autosavePorts,
       publish: () => publishImportedProjectMetadata(file, options, parsed, now, projectId, documentIdBySource),
     });
   } catch (cause) {
-    throwIfImportAborted(options.signal);
+    try { await prepared?.rollback(); }
+    catch (rollbackError) { throw new AggregateError([cause, rollbackError], "새 프로젝트 복원에 실패했고 일부 임시 저장을 정리하지 못했어요.", { cause: rollbackError }); }
+    assertImportAuthority(options);
     throw new StudioProjectPackageStorageError(
-      cause instanceof Error ? cause.message : "기기 저장소에 원고를 복원하지 못했어요.",
+      importStorageErrorMessage(cause),
       { cause },
     );
   }
@@ -480,7 +508,7 @@ function publishImportedProjectMetadata(
   file: File | null, options: StudioProjectPackageImportOptions, parsed: ParsedProjectPackage,
   now: string, projectId: string, documentIdBySource: ReadonlyMap<string, string>,
 ): StudioProjectPackageImportResult {
-  throwIfImportAborted(options.signal);
+  assertImportAuthority(options);
   // 내구 저장을 기다린 사이 다른 탭이 추가한 프로젝트·문서에도 덮어쓰지 않는다.
   const newIds = new Set(documentIdBySource.values());
   const collides = readStudioProjectLibrary(options.storage).projects.some(project =>
@@ -492,7 +520,7 @@ function publishImportedProjectMetadata(
   const profilesBefore = options.storage.getItem(STUDIO_SAVE_PROFILE_STORAGE_KEY);
   const submissionsBefore = options.storage.getItem(STUDIO_SUBMISSION_STORAGE_KEY);
   try {
-    throwIfImportAborted(options.signal);
+    assertImportAuthority(options);
     let project = createStudioProject(options.storage, {
       id: projectId,
       title: parsed.project.title,
