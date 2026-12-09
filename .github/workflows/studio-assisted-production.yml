@@ -21,7 +21,6 @@ jobs:
     env:
       CI: "1"
       NODE_OPTIONS: --max-old-space-size=12288
-      ASSISTED_EVIDENCE_DIR: ${{ runner.temp }}/studio-assisted-production
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -38,6 +37,7 @@ jobs:
         id: source
         shell: bash
         env:
+          ASSISTED_EVIDENCE_DIR: ${{ runner.temp }}/studio-assisted-production
           ASSISTED_EXPECTED_HEAD: ${{ github.sha }}
           ASSISTED_PR_HEAD: ${{ github.event.pull_request.head.sha }}
           ASSISTED_PR_BASE: ${{ github.event.pull_request.base.sha }}
@@ -81,7 +81,7 @@ jobs:
             runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT,
             scope: 'browser-only', fullTypeProof: false, node: process.version, sha256 };
           writeFileSync(join(process.env.ASSISTED_EVIDENCE_DIR, 'checkout.json'), JSON.stringify(evidence, null, 2) + '\n');
-          appendFileSync(process.env.GITHUB_ENV, `ASSISTED_CHECKOUT_HEAD=${head}\n`);
+          appendFileSync(process.env.GITHUB_ENV, `ASSISTED_CHECKOUT_HEAD=${head}\nASSISTED_EVIDENCE_DIR=${process.env.ASSISTED_EVIDENCE_DIR}\n`);
           console.log(JSON.stringify({ head, expectedHead: expected, scope: 'browser-only' }));
           NODE
       - name: 잠금 파일대로 의존성 준비
@@ -202,6 +202,7 @@ jobs:
         if: ${{ always() }}
         shell: bash
         env:
+          ASSISTED_EVIDENCE_DIR: ${{ runner.temp }}/studio-assisted-production
           ASSISTED_BROWSER_OUTCOME: ${{ steps.browser.outcome }}
         run: |
           set -euo pipefail

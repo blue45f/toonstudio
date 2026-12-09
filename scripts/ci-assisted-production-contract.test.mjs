@@ -66,6 +66,7 @@ test("새 reusable 경계의 타입 의존·callee·실제 설치·보고서 계
   for (const wrong of [
     called.replace("  workflow_call:\n", ""),
     called.replace("contents: read", "contents: write"),
+    called.replace("      NODE_OPTIONS: --max-old-space-size=12288", "      NODE_OPTIONS: --max-old-space-size=12288\n      ASSISTED_EVIDENCE_DIR: ${{ runner.temp }}/studio-assisted-production"),
     called.replace("ref: ${{ github.sha }}", "ref: ${{ github.event.pull_request.head.sha }}"),
     called.replace("pnpm install --frozen-lockfile --prefer-offline", "echo no-install"),
     called.replace("pnpm exec playwright install --with-deps chromium", "echo no-browser"),
@@ -95,9 +96,13 @@ test("수동 실행은 browser-only 증거이며 sourceStable·실패 artifact�
   assert.equal(events, "  workflow_call:\n  workflow_dispatch:\n");
   assert.match(called, /^ {10}ref: \$\{\{ github\.sha \}\}$/mu);
   assert.match(called, /^ {10}ASSISTED_EXPECTED_HEAD: \$\{\{ github\.sha \}\}$/mu);
+  const source = step(called, "호출한 CI의 정확한 HEAD와 UI 입력 고정");
+  assert.match(source, /^ {10}ASSISTED_EVIDENCE_DIR: \$\{\{ runner\.temp \}\}\/studio-assisted-production$/mu);
+  assert.ok(source.includes("ASSISTED_EVIDENCE_DIR=${process.env.ASSISTED_EVIDENCE_DIR}"));
   assert.doesNotMatch(called, /harness:verify|typecheck-shards|PRE_PUSH_BASE|typecheck-verdict|ASSISTED_HARNESS_OUTCOME/u);
   const final = step(called, "성공·실패 보고서와 최종 소스 상태 보존");
   assert.match(final, /if: \$\{\{ always\(\) \}\}/u);
+  assert.match(final, /^ {10}ASSISTED_EVIDENCE_DIR: \$\{\{ runner\.temp \}\}\/studio-assisted-production$/mu);
   assert.match(final, /head === process\.env\.ASSISTED_CHECKOUT_HEAD && status === ''/u);
   assert.match(final, /scope: 'browser-only', fullTypeProof: false/u);
   const artifact = step(called, "검사 증거 업로드");
