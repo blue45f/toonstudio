@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { compareCreatorMarketplaceNames, isCreatorMarketplaceNameSort } from "./creator-marketplace-name-order";
+
 import {
   CreatorMarketplaceOwnedReleaseSchema,
   CreatorMarketplacePublicManifestSchema,
@@ -27,6 +29,7 @@ import type {
   CreatorMarketplaceResourceModerationQueuePage,
   CreatorMarketplaceResourceProvenanceOrigin,
   CreatorMarketplaceResourceRecord,
+  CreatorMarketplaceResourceSort,
 } from "@toonstudio/contracts/creator-marketplace-resource-contract";
 
 export interface CreatorMarketplaceListCandidate {
@@ -85,7 +88,7 @@ export function starterListCandidates(input: {
   engine?: CreatorMarketplaceResourceEngine;
   commercial?: boolean;
   origin?: CreatorMarketplaceResourceProvenanceOrigin;
-  sort: "newest" | "relevance";
+  sort: CreatorMarketplaceResourceSort;
 }): CreatorMarketplaceListCandidate[] {
   let records = CREATOR_MARKETPLACE_STARTER_RECORDS;
   if (input.kind) {
@@ -141,8 +144,12 @@ export function starterListCandidates(input: {
 export function compareListCandidates(
   a: CreatorMarketplaceListCandidate,
   b: CreatorMarketplaceListCandidate,
-  sort: "newest" | "relevance",
+  sort: CreatorMarketplaceResourceSort,
 ): number {
+  if (isCreatorMarketplaceNameSort(sort)) {
+    const difference = compareCreatorMarketplaceNames(a.record.name, b.record.name);
+    if (difference !== 0) return sort === "nameAsc" ? difference : -difference;
+  }
   if (sort === "relevance" && a.relevanceScore !== b.relevanceScore) {
     return b.relevanceScore - a.relevanceScore;
   }
@@ -151,12 +158,16 @@ export function compareListCandidates(
   return a.idKey < b.idKey ? 1 : -1;
 }
 
-/** 키셋 커서 경계 — 레포지토리의 newest/relevance 경계와 같은 의미다. */
+/** 기본 소재에도 DB와 같은 이름·관련도·시각 키셋 경계를 적용한다. */
 export function isAfterListCursor(
   candidate: CreatorMarketplaceListCandidate,
   cursor: CreatorMarketplaceResourceCursor | null,
 ): boolean {
   if (!cursor) return true;
+  if (cursor.sort === "nameAsc" || cursor.sort === "nameDesc") {
+    const difference = compareCreatorMarketplaceNames(candidate.record.name, cursor.nameKey);
+    if (difference !== 0) return cursor.sort === "nameAsc" ? difference > 0 : difference < 0;
+  }
   const cursorMs = cursor.createdAt.getTime();
   const afterNewestBoundary =
     candidate.createdAtMs < cursorMs

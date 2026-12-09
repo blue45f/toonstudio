@@ -27,6 +27,7 @@ import { creatorMarketplaceResourceReports } from "../../platform/database/creat
 import { creatorMarketplaceResources } from "../../platform/database/creator-marketplace-resource.schema";
 
 import { admitCreatorMarketplaceRelease } from "./creator-marketplace-release";
+import { buildCreatorMarketplaceListOrder } from "./creator-marketplace-list-order";
 import {
   CREATOR_MARKETPLACE_REPORT_GATE_CLEANUP_BATCH_SIZE,
   CREATOR_MARKETPLACE_REPORT_GATE_RETENTION_MS,
@@ -46,10 +47,8 @@ import {
   appendMarketplaceFacetFilters,
   buildMarketplaceSearchSqlCondition,
   creatorMarketplaceReleaseLockKey,
-  escapeLikePattern,
   mapLifecycleStoredRow,
   mapStoredRow,
-  newestCursorBoundary,
 } from "./creator-marketplace.repository-filters";
 
 import type {
@@ -87,27 +86,6 @@ const creatorMarketplacePublishers = alias(users, "creator_marketplace_publisher
 const CREATOR_MARKETPLACE_ORPHAN_DISMISS_LOCK_NAMESPACE =
   "toonspectrum:creator-marketplace:orphan-dismiss:v1:";
 
-function relevanceScoreExpression(search: string): SQL<number> {
-  const escaped = escapeLikePattern(search);
-  const containsPattern = `%${escaped}%`;
-  const prefixPattern = `${escaped}%`;
-  return sql<number>`(
-    case when lower(${creatorMarketplaceResources.name}) = lower(${search}) then 1200 else 0 end
-    + case when lower(${creatorMarketplaceResources.packageId}) = lower(${search}) then 1000 else 0 end
-    + case when exists (
-        select 1
-        from jsonb_array_elements_text(${creatorMarketplaceResources.tags}) as market_tag(value)
-        where lower(market_tag.value) = lower(${search})
-      ) then 800 else 0 end
-    + case when lower(${creatorMarketplaceResources.name}) like lower(${prefixPattern}) escape '\\' then 600 else 0 end
-    + case when lower(${creatorMarketplaceResources.packageId}) like lower(${prefixPattern}) escape '\\' then 500 else 0 end
-    + case when lower(${creatorMarketplaceResources.name}) like lower(${containsPattern}) escape '\\' then 400 else 0 end
-    + case when lower(${creatorMarketplaceResources.packageId}) like lower(${containsPattern}) escape '\\' then 300 else 0 end
-    + case when lower(${creatorMarketplaceResources.description}) like lower(${containsPattern}) escape '\\' then 160 else 0 end
-    + case when lower(${creatorMarketplaceResources.tags}::text) like lower(${containsPattern}) escape '\\' then 80 else 0 end
-  )`;
-}
-
 function absolutePackageHeadIsListed(): SQL {
   return sql<boolean>`coalesce((
     select ${absoluteCreatorMarketplaceHead.delistedAt} is null
@@ -127,15 +105,7 @@ export class DrizzleCreatorMarketplaceResourceRepository
   async list(
     input: CreatorMarketplaceResourceListInput
   ): Promise<readonly CreatorMarketplaceResourceStoredRow[]> {
-    if (input.sort === "relevance" && !input.search) {
-      throw new Error("creator_marketplace_relevance_requires_search");
-    }
-    if (input.cursor && input.cursor.sort !== input.sort) {
-      throw new Error("creator_marketplace_cursor_sort_mismatch");
-    }
-    const relevanceScore = input.sort === "relevance"
-      ? relevanceScoreExpression(input.search!)
-      : sql<number>`0`;
+    const { relevanceScore, orderBy, cursorBoundary } = buildCreatorMarketplaceListOrder(input);
     const filters: SQL[] = [
       eq(creatorMarketplacePackageModeration.state, "active"),
       eq(users.status, "active"),
@@ -168,29 +138,7 @@ export class DrizzleCreatorMarketplaceResourceRepository
       const searchCond = buildMarketplaceSearchSqlCondition(input.search);
       if (searchCond) filters.push(searchCond);
     }
-    if (input.cursor) {
-      const newestBoundary = newestCursorBoundary(input.cursor.createdAt, input.cursor.id);
-      filters.push(input.cursor.sort === "relevance"
-        ? or(
-            lt(relevanceScore, input.cursor.relevanceScore),
-            and(
-              eq(relevanceScore, input.cursor.relevanceScore),
-              newestBoundary
-            )
-          )!
-        : newestBoundary);
-    }
-
-    const orderBy = input.sort === "relevance"
-      ? [
-          desc(relevanceScore),
-          desc(creatorMarketplaceResources.createdAt),
-          desc(creatorMarketplaceResources.id),
-        ]
-      : [
-          desc(creatorMarketplaceResources.createdAt),
-          desc(creatorMarketplaceResources.id),
-        ];
+    if (cursorBoundary) filters.push(cursorBoundary);
 
     const rows = await db
       .select({
@@ -230,15 +178,7 @@ export class DrizzleCreatorMarketplaceResourceRepository
   async listOwnedHeads(
     input: CreatorMarketplaceOwnedHeadListInput
   ): Promise<readonly CreatorMarketplaceLifecycleStoredRow[]> {
-    if (input.sort === "relevance" && !input.search) {
-      throw new Error("creator_marketplace_relevance_requires_search");
-    }
-    if (input.cursor && input.cursor.sort !== input.sort) {
-      throw new Error("creator_marketplace_cursor_sort_mismatch");
-    }
-    const relevanceScore = input.sort === "relevance"
-      ? relevanceScoreExpression(input.search!)
-      : sql<number>`0`;
+    const { relevanceScore, orderBy, cursorBoundary } = buildCreatorMarketplaceListOrder(input);
     const filters: SQL[] = [
       eq(creatorMarketplaceResources.publisherId, input.publisherId),
       // Lifecycle state never causes an older release to masquerade as the package head.
@@ -267,29 +207,7 @@ export class DrizzleCreatorMarketplaceResourceRepository
       const searchCond = buildMarketplaceSearchSqlCondition(input.search);
       if (searchCond) filters.push(searchCond);
     }
-    if (input.cursor) {
-      const newestBoundary = newestCursorBoundary(input.cursor.createdAt, input.cursor.id);
-      filters.push(input.cursor.sort === "relevance"
-        ? or(
-            lt(relevanceScore, input.cursor.relevanceScore),
-            and(
-              eq(relevanceScore, input.cursor.relevanceScore),
-              newestBoundary
-            )
-          )!
-        : newestBoundary);
-    }
-
-    const orderBy = input.sort === "relevance"
-      ? [
-          desc(relevanceScore),
-          desc(creatorMarketplaceResources.createdAt),
-          desc(creatorMarketplaceResources.id),
-        ]
-      : [
-          desc(creatorMarketplaceResources.createdAt),
-          desc(creatorMarketplaceResources.id),
-        ];
+    if (cursorBoundary) filters.push(cursorBoundary);
 
     const rows = await db
       .select({
