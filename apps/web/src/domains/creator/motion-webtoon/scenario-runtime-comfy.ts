@@ -1,4 +1,7 @@
-import { validatedScenarioImage } from "./scenario-runtime-media";
+import {
+  validatedScenarioImage,
+  validatedScenarioVideo,
+} from "./scenario-runtime-media";
 import {
   isolatedRuntimeHeaders,
   readRuntimeBytes,
@@ -20,6 +23,14 @@ export type ScenarioComfyResult =
       readonly promptId: string;
       readonly imageDataUrl: string;
     }
+  | {
+      readonly ok: true;
+      readonly status: "complete-video";
+      readonly promptId: string;
+      readonly videoObjectUrl: string;
+      readonly contentType: string;
+      readonly byteLength: number;
+    }
   | { readonly ok: true; readonly status: "pending"; readonly promptId: string }
   | {
       readonly ok: false;
@@ -34,6 +45,7 @@ export async function executeLiveComfyContiRender(
     readonly bearerToken: string;
     readonly workflowJson: string;
     readonly checkpointOverride?: string;
+    readonly wanUnetOverride?: string;
     readonly maxPollAttempts?: number;
     readonly pollIntervalMs?: number;
     readonly resumePromptId?: string;
@@ -92,10 +104,28 @@ export async function executeLiveComfyContiRender(
           inputs: { ...record(node.inputs) },
         };
       }
-      if (params.checkpointOverride?.trim() && workflow["1"])
-        workflow["1"].inputs.ckpt_name = params.checkpointOverride
-          .trim()
-          .slice(0, 200);
+      const safeModelName = (raw: string): string => {
+        const trimmed = raw.trim();
+        if (
+          !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,198}$/u.test(trimmed) ||
+          trimmed.includes("..")
+        )
+          throw new Error(
+            "모델 파일명에는 경로 구분자(/, \\, ..)나 특수문자를 넣을 수 없어요."
+          );
+        return trimmed;
+      };
+      if (workflow["1"]?.class_type === "UNETLoader") {
+        if (params.wanUnetOverride?.trim()) {
+          workflow["1"].inputs.unet_name = safeModelName(
+            params.wanUnetOverride
+          );
+        }
+      } else if (params.checkpointOverride?.trim() && workflow["1"]) {
+        workflow["1"].inputs.ckpt_name = safeModelName(
+          params.checkpointOverride
+        );
+      }
       submitted = true;
       promptId = await withRuntimeResponse(
         fetchImpl,
@@ -141,23 +171,27 @@ export async function executeLiveComfyContiRender(
               "ComfyUI 작업 실행이 실패했어요. 서버 작업 기록을 확인해 주세요."
             );
           for (const value of Object.values(record(entry.outputs))) {
-            const images = record(value).images;
-            if (!Array.isArray(images)) continue;
-            for (const image of images) {
-              const data = record(image);
-              if (
-                typeof data.filename === "string" &&
-                data.filename.length > 0 &&
-                data.filename.length <= 512
-              )
-                return {
-                  filename: data.filename,
-                  subfolder:
-                    typeof data.subfolder === "string"
-                      ? data.subfolder.slice(0, 1024)
-                      : "",
-                  type: data.type === "temp" ? "temp" : "output",
-                };
+            const outObj = record(value);
+            const candidates = [outObj.videos, outObj.gifs, outObj.images];
+            for (const group of candidates) {
+              if (!Array.isArray(group)) continue;
+              for (const item of group) {
+                const data = record(item);
+                if (
+                  typeof data.filename === "string" &&
+                  data.filename.length > 0 &&
+                  data.filename.length <= 512
+                ) {
+                  return {
+                    filename: data.filename,
+                    subfolder:
+                      typeof data.subfolder === "string"
+                        ? data.subfolder.slice(0, 1024)
+                        : "",
+                    type: data.type === "temp" ? "temp" : "output",
+                  };
+                }
+              }
             }
           }
           return null;
@@ -165,7 +199,7 @@ export async function executeLiveComfyContiRender(
         params.signal
       );
       if (output) {
-        const image = await withRuntimeResponse(
+        const asset = await withRuntimeResponse(
           fetchImpl,
           `${base}/view?${new URLSearchParams(output).toString()}`,
           {
@@ -175,11 +209,22 @@ export async function executeLiveComfyContiRender(
             requireRuntimeSuccess(response);
             const mime =
               response.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
+            if (["video/webm", "video/mp4"].includes(mime)) {
+              return {
+                kind: "video" as const,
+                bytes: await readRuntimeBytes(
+                  response,
+                  SCENARIO_RUNTIME_LIMITS.videoBytes
+                ),
+                mime,
+              };
+            }
             if (!["image/png", "image/jpeg", "image/webp"].includes(mime))
               throw new Error(
-                "ComfyUI 결과가 지원되는 PNG·JPEG·WebP 이미지가 아니에요."
+                "ComfyUI 결과가 지원되는 PNG·JPEG·WebP·WebM·MP4 형식이 아니에요."
               );
             return {
+              kind: "image" as const,
               bytes: await readRuntimeBytes(
                 response,
                 SCENARIO_RUNTIME_LIMITS.imageBytes
@@ -190,9 +235,24 @@ export async function executeLiveComfyContiRender(
           params.signal
         );
         params.signal?.throwIfAborted();
+        if (asset.kind === "video") {
+          const videoObjectUrl = await validatedScenarioVideo(
+            asset.bytes,
+            asset.mime,
+            params.signal
+          );
+          return {
+            ok: true,
+            status: "complete-video",
+            promptId,
+            videoObjectUrl,
+            contentType: asset.mime,
+            byteLength: asset.bytes.length,
+          };
+        }
         const imageDataUrl = await validatedScenarioImage(
-          image.bytes,
-          image.mime,
+          asset.bytes,
+          asset.mime,
           params.signal
         );
         return { ok: true, status: "complete", promptId, imageDataUrl };

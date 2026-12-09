@@ -1,4 +1,4 @@
-import { Camera } from "lucide-react";
+import { Camera, Network } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -14,7 +14,17 @@ const PREVIEW_BACKGROUND = 0xffffff;
  * 로컬 GLB를 브라우저 안에서만 열어 시점을 맞춘 뒤, 현재 구도를 PNG로 캡처한다.
  * 원본 GLB는 서버로 보내지 않고 수정하지도 않는다.
  */
-export function GlbCapture({ file, onCapture, onError }: { file: File; onCapture: (image: string) => void; onError: (message: string) => void }) {
+export function GlbCapture({
+  file,
+  onCapture,
+  onError,
+  onSendToControlNet,
+}: {
+  file: File;
+  onCapture: (image: string) => void;
+  onError: (message: string) => void;
+  onSendToControlNet?: (image: string) => void;
+}) {
   const bt = useBilingual("GlbCapture");
   const host = useRef<HTMLDivElement>(null);
   const capture = useRef<(() => string) | null>(null);
@@ -112,6 +122,21 @@ export function GlbCapture({ file, onCapture, onError }: { file: File; onCapture
         <Camera size={16} aria-hidden="true" />
         {bt("현재 3D 구도를 변환 입력으로 사용", "Use this 3D view as the input")}
       </button>
+      {onSendToControlNet ? (
+        <button
+          type="button"
+          data-testid="glb-send-view-to-controlnet-btn"
+          disabled={!ready}
+          onClick={() => {
+            if (capture.current) onSendToControlNet(capture.current());
+            else onError(bt("모델을 불러오는 중이에요.", "The model is still loading."));
+          }}
+          className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 text-xs font-bold text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Network size={15} aria-hidden="true" />
+          {bt("현재 3D 구도 → ControlNet 가이드 전송", "Send 3D view to ControlNet guide")}
+        </button>
+      ) : null}
     </section>
   );
 }

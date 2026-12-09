@@ -109,7 +109,15 @@ export class StudioScenarioNodeService {
     const input = parseScenarioRequest(scenarioNodeDispatchRequestSchema, body);
     const idempotencyKey = parseScenarioRequest(scenarioNodeIdempotencyKeySchema, key);
     const stored = await this.getProject(userId, input.projectId);
-    const exported = stored.revision === input.expectedRevision ? applyPlan(() => JSON.parse(exportComfyUiContiWorkflowJson(stored.graph, input.cutId)) as { workflow: Record<string, unknown> }) : null;
+    const exported = stored.revision === input.expectedRevision
+      ? applyPlan(() => JSON.parse(exportComfyUiContiWorkflowJson(stored.graph, input.cutId, {
+          templateId: input.templateId,
+          controlNetName: input.controlNetName,
+          guideImageName: input.guideImageName,
+          faceReferenceImageName: input.faceReferenceImageName,
+          wanUnetName: input.wanUnetName,
+        })) as { workflow: Record<string, unknown> })
+      : null;
     if (!env.STUDIO_COMFYUI_API_URL?.trim()) throw new ServiceUnavailableException({ code: "SCENARIO_RUNTIME_UNCONFIGURED", message: "서버 ComfyUI 주소가 설정되지 않았어요." });
     validateScenarioRuntimeBaseUrl(env.STUDIO_COMFYUI_API_URL, env); signal?.throwIfAborted();
     const claimed = await this.storage(() => this.projects.claimDispatch({ userId, projectId: input.projectId, revision: input.expectedRevision, keyHash: scenarioHash(idempotencyKey), requestHash: scenarioHash(JSON.stringify(input)) }));

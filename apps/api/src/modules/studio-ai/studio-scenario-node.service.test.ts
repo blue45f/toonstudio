@@ -165,4 +165,111 @@ describe("시나리오 런타임의 URL·응답 경계", () => {
     const { gateway, fetch } = fixture(); const results = await gateway.probeAllConfiguredRuntimes({ STUDIO_MEDIA_CLOUD_API_URL: "https://media.example.com" });
     expect(results.every((item) => !item.configured)).toBe(true); expect(fetch).not.toHaveBeenCalled();
   });
+  it("ComfyUI 커스텀 노드 템플릿 준비 상태를 점검하고 미설치 노드는 제출 전에 차단하며 설치 시 통과한다", async () => {
+    const { service, gateway, fetch } = fixture();
+    const saved = await service.parseScenario("owner", { rawScenarioText: SCRIPT });
+    const missingRes = await service.dispatchComfyContiWorkflow(
+      "owner",
+      { projectId: saved.graph.projectId, expectedRevision: 1, cutId: "scene-1-cut-1", templateId: "controlnet-lineart" },
+      "cn-missing-key",
+      undefined,
+      env,
+    );
+    expect(missingRes.state).toBe("unknown");
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith("/prompt"))).toHaveLength(0);
+
+    gateway.setFetchForTesting(
+      vi.fn(async (url: string) => {
+        if (url.endsWith("/object_info")) {
+          return Response.json({
+            CheckpointLoaderSimple: { input: { required: { ckpt_name: [["toonstudio_webtoon_xl_base.safetensors"]] } } },
+            CLIPTextEncode: {},
+            EmptyLatentImage: {},
+            KSampler: {},
+            VAEDecode: {},
+            SaveImage: {},
+            LoadImage: { input: { required: { image: [["guide.png"]] } } },
+            ControlNetLoader: { input: { required: { control_net_name: [["cn_lineart_xl.safetensors"]] } } },
+            LineArtPreprocessor: {},
+            ControlNetApplyAdvanced: {},
+            UNETLoader: { input: { required: { unet_name: [["wan2.2_ti2v_5B_fp16.safetensors"]] } } },
+            CLIPLoader: {},
+            VAELoader: {},
+            Wan22ImageToVideoLatent: {},
+            ModelSamplingSD3: {},
+            SaveWEBM: {},
+          });
+        }
+        if (url.endsWith("/prompt")) return Response.json({ prompt_id: "comfy-custom-9901" });
+        return Response.json({});
+      }),
+    );
+
+    const status = await service.runtimeStatus(env);
+    expect(status.endpoints[0]?.controlNetModels).toEqual(["cn_lineart_xl.safetensors"]);
+    expect(status.endpoints[0]?.wanUnetModels).toEqual(["wan2.2_ti2v_5B_fp16.safetensors"]);
+    expect(status.endpoints[0]?.comfyTemplates?.["controlnet-lineart"].ready).toBe(true);
+    expect(status.endpoints[0]?.comfyTemplates?.["wanvideo-i2v"].ready).toBe(true);
+    expect(status.endpoints[0]?.comfyTemplates?.["ipadapter-faceid"].ready).toBe(false);
+
+    const cnAccepted = await service.dispatchComfyContiWorkflow(
+      "owner",
+      { projectId: saved.graph.projectId, expectedRevision: 1, cutId: "scene-1-cut-1", templateId: "controlnet-lineart" },
+      "cn-ready-key",
+      undefined,
+      env,
+    );
+    expect(cnAccepted).toMatchObject({ state: "accepted", promptId: "comfy-custom-9901" });
+
+    const wanAccepted = await service.dispatchComfyContiWorkflow(
+      "owner",
+      { projectId: saved.graph.projectId, expectedRevision: 1, cutId: "scene-1-cut-1", templateId: "wanvideo-i2v" },
+      "wan-ready-key",
+      undefined,
+      env,
+    );
+    expect(wanAccepted).toMatchObject({ state: "accepted", promptId: "comfy-custom-9901" });
+  });
+  it("ComfyUI /upload/image 업로드 시 래스터 헤더와 응답 파일명을 검증한다", async () => {
+    const { gateway } = fixture();
+    const validPng = new Uint8Array(
+      Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP4z8DwH4QZYAwAR8oH+WdZbrcAAAAASUVORK5CYII=", "base64"),
+    );
+
+    await expect(
+      gateway.uploadComfyInputImage({ bytes: new TextEncoder().encode("not-a-png"), rawFileName: "fake.png" }, env),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    let uploadedForm: FormData | null = null;
+    gateway.setFetchForTesting(
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/upload/image")) {
+          uploadedForm = (init?.body as FormData) ?? null;
+          return Response.json({ name: "jueun_sheet_ab12cd34.png", subfolder: "", type: "input" });
+        }
+        return Response.json({});
+      }),
+    );
+
+    const ok = await gateway.uploadComfyInputImage(
+      { bytes: validPng, rawFileName: "jueun_sheet (정면).png", uniqueTag: "ab12cd34" },
+      env,
+    );
+    expect(ok).toEqual({
+      savedName: "jueun_sheet_ab12cd34.png",
+      mime: "image/png",
+      width: 2,
+      height: 2,
+      origin: "https://comfy.example.com",
+    });
+    expect(uploadedForm?.get("type")).toBe("input");
+    expect(uploadedForm?.get("overwrite")).toBe("false");
+
+    gateway.setFetchForTesting(
+      vi.fn(async () => Response.json({ name: "../escape.png", subfolder: "nested" })),
+    );
+    await expect(
+      gateway.uploadComfyInputImage({ bytes: validPng, rawFileName: "ok.png" }, env),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
 });
