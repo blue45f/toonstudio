@@ -46,8 +46,9 @@ describe("작품 시작 라우트 리다이렉트", () => {
       </MemoryRouter>,
     );
 
-    const draw = await screen.findByRole<HTMLButtonElement>("button", { name: "바로 그리기" }, { timeout: 15_000 });
+    const draw = await screen.findByRole<HTMLButtonElement>("button", { name: "그리기" }, { timeout: 15_000 });
     expect(draw.disabled).toBe(false);
+    expect(draw.getAttribute("data-create-start-selection")).toBe("draw");
     expect(screen.getByTestId("location").textContent).toBe("/create");
 
     fireEvent.click(screen.getByRole("button", { name: "테스트 이전 주소" }));

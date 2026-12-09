@@ -114,7 +114,7 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", () => {
     expect(motionSeed.episode.cuts[0]?.imageUrl).toContain("data:image/svg+xml");
   });
 
-  it("/studio/easy-comic 경로가 스튜디오 레지스트리에 정식으로 등록되고 /create 입구 카드와 연결된다", () => {
+  it("/studio/easy-comic 경로가 스튜디오 레지스트리에 정식으로 등록되고 /create의 도구를 펼치면 입구 카드와 연결된다", async () => {
     expect(auditStudioRouteRegistry()).toEqual([]);
     expect(studioRoutePath("easy-comic")).toBe("/studio/easy-comic");
     expect(resolveStudioRouteRegistration("/studio/easy-comic")?.id).toBe("easy-comic");
@@ -125,9 +125,16 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", () => {
         <CreateStartPage />
       </MemoryRouter>,
     );
-    const cta = screen.getByTestId("create-start-easy-comic-cta");
+    expect(screen.queryByTestId("create-start-easy-comic-cta")).toBeNull();
+    const toolbox = screen.getByTestId<HTMLDetailsElement>("create-start-toolbox");
+    const summary = toolbox.querySelector("summary");
+    if (!summary) throw new Error("시작 도구 펼치기가 없습니다.");
+    expect(toolbox.open).toBe(false);
+    fireEvent.click(summary);
+    const cta = await screen.findByRole("link", { name: "쉬운 웹툰" });
+    expect(cta.getAttribute("data-testid")).toBe("create-start-easy-comic-cta");
     expect(cta.getAttribute("href")).toBe("/studio/easy-comic");
-    expect(cta.textContent).toContain("그림 없이 3분 웹툰 · 쉬운 웹툰 제작실");
+    expect(toolbox.open).toBe(true);
   });
 
   it("컷 가독성 사전 점검 서랍에서 말풍선 얼굴 겹침을 감지하고 원클릭 자동 다듬기로 해소한다", () => {

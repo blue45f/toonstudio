@@ -73,14 +73,18 @@ describe("프로젝트 목록의 저장 정보 표현", () => {
     expect(screen.getByText("저장소 연결 필요", { exact: true })).toBeTruthy();
   });
 
-  it("카드는 마지막으로 연 시각만 보여 주며 프로필의 정식 저장 시각을 완료로 오인시키지 않는다", () => {
+  it("카드의 관리를 펼치면 마지막으로 연 시각만 보여 주며 프로필의 정식 저장 시각을 완료로 오인시키지 않는다", () => {
     const profile: StudioSaveProfile = {
       ...createDefaultStudioSaveProfile("metadata-only", { provider: "local-file", now: METADATA_AT }),
       lastManualSaveAt: MANUAL_AT,
     };
     const { container } = renderCard(profile);
-    const meta = container.querySelector(".studio-library-row-meta");
-    expect(meta?.textContent).toContain(studioProjectLibraryDateLabel(OPENED_AT, "ko"));
+    const manage = screen.getByLabelText("메타데이터 확인 작업 관리");
+    const menu = manage.closest("details");
+    expect(menu?.open).toBe(false);
+    fireEvent.click(manage);
+    expect(menu?.open).toBe(true);
+    expect(screen.getByText(`마지막 열기 ${studioProjectLibraryDateLabel(OPENED_AT, "ko")}`).closest("details")).toBe(menu);
     expect(container.textContent).not.toContain(studioProjectLibraryDateLabel(MANUAL_AT, "ko"));
     expect(container.textContent).not.toContain(studioProjectLibraryDateLabel(METADATA_AT, "ko"));
     expect(screen.queryByText("마지막 정식 저장", { exact: true })).toBeNull();
