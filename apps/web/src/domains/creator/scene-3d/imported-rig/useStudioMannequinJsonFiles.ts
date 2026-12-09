@@ -71,5 +71,3 @@ export function useStudioMannequinJsonFiles(input: JsonFilesContext) {
   }, []);
   return { handleImportJson, handleExportJson, generationContextKey, generationContextKeyRef, requestedGenerationContextKeyRef };
 }
-
-

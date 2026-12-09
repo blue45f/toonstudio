@@ -84,5 +84,5 @@ export function applyStudioMannequinLoadedState(context: StudioMannequinLoadedSt
       sceneRef.current?.setQuadView?.(nextQuadView);
       sceneRef.current?.setCameraFovDeg?.(nextFov);
       restoreDuoPartner(loaded.partner ?? null, { userEdit });
-    
+
 }

@@ -17,4 +17,3 @@ export function parseStudioMannequinImportedJointPaths(value: unknown): StudioMa
   if (STUDIO_MANNEQUIN_JOINT_IDS.some(id => id !== "leftShoulder" && id !== "rightShoulder" && !result[id])) return null;
   return Object.freeze(result);
 }
-
