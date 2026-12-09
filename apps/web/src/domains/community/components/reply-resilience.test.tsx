@@ -5,7 +5,10 @@ import { FanPostReplySection } from "./fan-cafe-reply-section";
 import { ReviewReplies } from "./review-replies";
 
 const mocks = vi.hoisted(() => ({
-  fetch: vi.fn(), state: { userId: "member-a" as string | null, sessionToken: null },
+  fetch: vi.fn(), revision: 0, listeners: new Set<() => void>(), state: { userId: "member-a" as string | null, sessionToken: null },
+}));
+vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
+  getAuthUserId: () => mocks.state.userId, getAuthSessionRevision: () => mocks.revision, listeners: mocks.listeners,
 }));
 vi.mock("@/platform/api", () => ({ apiFetch: mocks.fetch }));
 vi.mock("@/shared/lib/store", () => ({ useApp: (select: (value: typeof mocks.state) => unknown) => select(mocks.state) }));
@@ -21,6 +24,8 @@ function deferred<T>() {
 beforeEach(() => {
   mocks.fetch.mockReset();
   mocks.state.userId = "member-a";
+  mocks.revision += 1;
+  mocks.listeners.forEach((listener) => listener());
   mocks.fetch.mockImplementation(() => Promise.resolve(Response.json([])));
 });
 afterEach(cleanup);
@@ -40,7 +45,7 @@ for (const mode of ["fan", "review"] as const) {
     it("연속 클릭을 막고 전송 중 새로 작성한 초안을 보존한다", async () => {
       await open();
       const pending = deferred<Response>();
-      mocks.fetch.mockImplementation((_url: string, init?: RequestInit) => init?.method === "POST" ? pending.promise : Promise.resolve(Response.json([])));
+      mocks.fetch.mockImplementation((_url: string, init?: RequestInit) => init?.method === "POST" ? pending.promise : Promise.resolve(Response.json([reply])));
       const input = screen.getByRole("textbox", { name: inputLabel });
       fireEvent.change(input, { target: { value: "첫 번째 내용" } });
       const button = screen.getByRole("button", { name: "등록" });
@@ -60,7 +65,7 @@ for (const mode of ["fan", "review"] as const) {
       fireEvent.click(screen.getByRole("button", { name: "등록" }));
       expect((await screen.findByRole("alert")).textContent).toContain("입력 내용은 유지돼요");
       expect((screen.getByRole("textbox", { name: inputLabel }) as HTMLTextAreaElement).value).toBe("보존할 입력");
-      mocks.fetch.mockResolvedValueOnce(Response.json(reply));
+      mocks.fetch.mockImplementation((_url: string, init?: RequestInit) => Promise.resolve(Response.json(init?.method === "POST" ? reply : [reply])));
       fireEvent.click(screen.getByRole("button", { name: "등록" }));
       await screen.findByText(reply.text);
       expect((screen.getByRole("textbox", { name: inputLabel }) as HTMLTextAreaElement).value).toBe("");
@@ -68,7 +73,7 @@ for (const mode of ["fan", "review"] as const) {
     it("계정이 바뀌면 이전 계정 초안을 노출하지 않는다", async () => {
       const view = await open();
       fireEvent.change(screen.getByRole("textbox", { name: inputLabel }), { target: { value: "이전 계정 초안" } });
-      mocks.state.userId = "member-b";
+      act(() => { mocks.state.userId = "member-b"; mocks.revision += 1; mocks.listeners.forEach((listener) => listener()); });
       view.rerender(element());
       if (mode === "review") fireEvent.click(screen.getByRole("button", { name: "답글 보기" }));
       expect((screen.getByRole("textbox", { name: inputLabel }) as HTMLTextAreaElement).value).toBe("");

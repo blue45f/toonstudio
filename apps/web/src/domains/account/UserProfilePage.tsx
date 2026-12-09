@@ -21,7 +21,7 @@ import type { SeedReview, Title } from "@/shared/lib/types";
 
 import Link from "@/shared/navigation/router-link";
 
-import { ReviewCard } from "@/domains/community/public/reviews";
+import { ReviewCard, useCommunityResource } from "@/domains/community/public/reviews";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { CoverImage } from "@/shared/components/cover-image";
 import { Container } from "@/shared/components/section";
@@ -53,7 +53,6 @@ import {
   type SeriesSummary,
   type WorkSummary,
 } from "@/platform/creator-client";
-import { useApiResource } from "@/platform/use-api-resource";
 import { buildCreatorProfileShowcase } from "./creator-profile-showcase";
 import {
   getActiveI18nLocale,
@@ -251,7 +250,7 @@ export function UserProfilePage() {
   const viewerId = useApp((s) => s.userId);
   const isSelf = !!viewerId && viewerId === userId;
 
-  const { data, loading, error, reload } = useApiResource<ReviewsResponse>(
+  const { data, loading, error, reload } = useCommunityResource<ReviewsResponse>(
     `/api/reviews?userId=${encodeURIComponent(userId)}`,
     t("userProfile.fetchError"),
   );

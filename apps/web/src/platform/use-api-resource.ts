@@ -34,8 +34,11 @@ export type ResourceState<T> = {
   staleSavedAt: number | null;
 };
 
-function initialState<T>(url: string | null): ResourceState<T> {
+type ScopedResourceState<T> = ResourceState<T> & { identityKey: string };
+
+function initialState<T>(url: string | null, identityKey = ""): ScopedResourceState<T> {
   return {
+    identityKey,
     url,
     phase: url ? "loading" : "idle",
     data: null,
@@ -141,13 +144,13 @@ function emptyPayload(value: unknown): boolean {
  * - reload() 는 강제 refetch(기존: reloadKey 증가로 effect 재실행).
  * - 자동 refetch(창 포커스/재연결/주기)는 없다.
  */
-export function useApiResource<T>(url: string | null, errorMessage: string) {
+export function useApiResource<T>(url: string | null, errorMessage: string, identityKey = "", externalReloadKey = 0) {
   const [reloadToken, setReloadToken] = useState(0);
-  const [state, setState] = useState<ResourceState<T>>(() => initialState<T>(url));
+  const [state, setState] = useState<ScopedResourceState<T>>(() => initialState<T>(url, identityKey));
 
   useEffect(() => {
     if (!url) {
-      setState(initialState<T>(null));
+      setState(initialState<T>(null, identityKey));
       return;
     }
 
@@ -155,8 +158,9 @@ export function useApiResource<T>(url: string | null, errorMessage: string) {
     const controller = new AbortController();
 
     setState((previous) => {
-      const sameResource = previous.url === requestUrl;
+      const sameResource = previous.url === requestUrl && previous.identityKey === identityKey;
       return {
+        identityKey,
         url: requestUrl,
         phase: "loading",
         data: sameResource ? previous.data : null,
@@ -171,7 +175,9 @@ export function useApiResource<T>(url: string | null, errorMessage: string) {
 
     fetchApiResource<T>(requestUrl, errorMessage, controller.signal)
       .then((data) => {
+        if (controller.signal.aborted) return;
         setState({
+          identityKey,
           url: requestUrl,
           phase: emptyPayload(data) ? "empty" : "success",
           data,
@@ -184,9 +190,10 @@ export function useApiResource<T>(url: string | null, errorMessage: string) {
         });
       })
       .catch((error: unknown) => {
-        if (isAbortError(error)) return;
+        if (controller.signal.aborted || isAbortError(error)) return;
         if (error instanceof NotFoundError) {
           setState({
+            identityKey,
             url: requestUrl,
             phase: "not-found",
             data: null,
@@ -201,8 +208,9 @@ export function useApiResource<T>(url: string | null, errorMessage: string) {
         }
         const appError = toAppApiError(error, errorMessage);
         setState((previous) => {
-          const hasStaleData = previous.url === requestUrl && previous.data !== null;
+          const hasStaleData = previous.url === requestUrl && previous.identityKey === identityKey && previous.data !== null;
           return {
+            identityKey,
             url: requestUrl,
             phase: hasStaleData ? "stale" : "error",
             data: hasStaleData ? previous.data : null,
@@ -219,18 +227,19 @@ export function useApiResource<T>(url: string | null, errorMessage: string) {
     return () => {
       controller.abort();
     };
-  }, [errorMessage, reloadToken, url]);
+  }, [errorMessage, externalReloadKey, identityKey, reloadToken, url]);
 
+  const visible = state.url === url && state.identityKey === identityKey ? state : initialState<T>(url, identityKey);
   return {
-    data: state.data,
-    state: state.phase,
-    loading: state.loading,
-    error: state.error,
-    appError: state.appError,
-    notFound: state.notFound,
-    stale: state.phase === "stale",
-    staleSavedAt: state.staleSavedAt,
-    staleError: state.phase === "stale" ? state.appError?.message ?? null : null,
+    data: visible.data,
+    state: visible.phase,
+    loading: visible.loading,
+    error: visible.error,
+    appError: visible.appError,
+    notFound: visible.notFound,
+    stale: visible.phase === "stale",
+    staleSavedAt: visible.staleSavedAt,
+    staleError: visible.phase === "stale" ? visible.appError?.message ?? null : null,
     reload: () => {
       setReloadToken((value) => value + 1);
     },

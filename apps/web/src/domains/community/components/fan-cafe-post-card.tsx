@@ -6,6 +6,8 @@ import { FanPostCardArt } from "./fan-cafe-images";
 import { FanPostReplySection } from "./fan-cafe-reply-section";
 import { countReplies } from "./fan-cafe-tree-utils";
 import { KIND_LABEL } from "./fan-cafe-utils";
+import { MemberBlockButton } from "./member-block-button";
+import { useCommunityAuthorHidden } from "../use-community-visibility";
 
 import type { FanCafePost } from "@/shared/lib/types";
 
@@ -28,6 +30,7 @@ export default function FanPostCard({
 }) {
   const userId = useApp((s) => s.userId);
   const sessionToken = useApp((s) => s.sessionToken);
+  const authorHidden = useCommunityAuthorHidden(post.author.id);
   const isOwner = !!userId && post.author?.id === userId;
   const [deleting, setDeleting] = useState(false);
 
@@ -56,6 +59,7 @@ export default function FanPostCard({
   );
   const displayReplyCount = loadedCount ?? post.replyCount;
 
+  if (authorHidden) return null;
   return (
     <article className="ink-frame group rounded-xl border border-line bg-card/75 p-4 transition-colors duration-150 hover:bg-card motion-reduce:transition-none sm:p-5">
       <header className="mb-3 flex items-start gap-3">
@@ -134,6 +138,7 @@ export default function FanPostCard({
             <span className="text-xs tabular-nums text-fg-3">대화 {displayReplyCount}개</span>
           ) : null}
         </div>
+        <div className="mt-2"><MemberBlockButton userId={post.author.id} name={post.author.name} /></div>
         {open ? (
           <FanPostReplySection
             postId={post.id}

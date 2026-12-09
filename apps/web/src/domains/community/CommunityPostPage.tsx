@@ -12,6 +12,7 @@ import { FanPostImages, FanPostReplySection } from "./components/fan-cafe-panel"
 import { KIND_LABEL } from "./components/fan-cafe-utils";
 import { PostLikeButton } from "./components/post-like-button";
 import { PostReportForm } from "./components/post-report-form";
+import { MemberBlockButton } from "./components/member-block-button";
 import { Container } from "@/shared/components/section";
 import { COMMUNITY_SCOPE_LABEL, getCommunityScopeTargetLink } from "@/shared/lib/community-ui";
 import {
@@ -27,7 +28,7 @@ import {
   usePageSocialMeta,
 } from "@/shared/seo/use-document-title";
 import { api } from "@/platform/api";
-import { useApiResource } from "@/platform/use-api-resource";
+import { useCommunityResource } from "./use-community-resource";
 
 // 토론 스레드 상세 — 목록 카드에서 진입하는 분할 라우트(/community/post/:id).
 // 글 전문 + 첨부 + 답글 트리를 한 화면에 모으고, 보드(작품/작가/펜카페/카페)로 돌아가는 길을 연다.
@@ -47,7 +48,7 @@ export function CommunityPostPage() {
   const [replyCount, setReplyCount] = useState<number | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
 
-  const { data: post, loading, error, notFound, reload } = useApiResource<FanCafePost>(
+  const { data: post, loading, error, notFound, reload } = useCommunityResource<FanCafePost>(
     id ? `/api/community/posts/${encodeURIComponent(id)}` : null,
     communityStatusText("community.status.post.loadFailed", "토론 글을 불러오지 못했어요.")
   );
@@ -244,6 +245,8 @@ export function CommunityPostPage() {
             </div>
           )}
         </header>
+
+        <MemberBlockButton userId={post.author.id} name={post.author.name} />
 
         {/* 첨부 이미지가 본체인 글(팬아트·코스프레)은 아트가 본문보다 먼저 닿게 한다. */}
         <FanPostImages title={post.title} images={post.images} />

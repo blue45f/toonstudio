@@ -14,7 +14,9 @@ import { TopReviewedList, type TopReviewedStatus } from "./reviews-components/to
 import type { ReviewFeedItem, ReviewsResponse } from "@/shared/lib/types";
 
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
-import { fetchApiResource, useApiResource } from "@/platform/use-api-resource";
+import { fetchApiResource, useCommunityResource } from "./use-community-resource";
+import { getMemberBlockRefreshRevision, getMemberBlockVisibilityKey } from "@/domains/community/public/member-block-visibility";
+import { useCommunityRefreshRevision, useCommunityVisibilityKey } from "./use-community-visibility";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -53,6 +55,9 @@ function ReviewFeedSkeleton() {
 }
 
 export function ReviewsPage() {
+  const visibilityKey = useCommunityVisibilityKey();
+  const refreshRevision = useCommunityRefreshRevision();
+  const readKey = `${visibilityKey}:${refreshRevision}`;
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const t = useBilingual("domains.community.ReviewsPage");
@@ -66,7 +71,7 @@ export function ReviewsPage() {
   if (rating !== "all") baseParams.set("rating", rating);
   const baseQuery = baseParams.toString();
 
-  const { data: response, loading, error, reload } = useApiResource<ReviewsResponse>(
+  const { data: response, loading, error, reload } = useCommunityResource<ReviewsResponse>(
     `/api/reviews?${baseQuery}&limit=${REVIEWS_PAGE_SIZE}&offset=0`,
     REVIEWS_FETCH_ERROR,
   );
@@ -74,13 +79,21 @@ export function ReviewsPage() {
 
   const [following, setFollowing] = useState<FollowingPages | null>(null);
   const [moreFailedFor, setMoreFailedFor] = useState<ReviewsPageData | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadingMoreFor, setLoadingMoreFor] = useState<string | null>(null);
+  const loadingMore = loadingMoreFor === readKey;
   const [keyword, setKeyword] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
   const [copyLinkFailed, setCopyLinkFailed] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const loadingMoreRef = useRef(false);
+  const loadingMoreRef = useRef<{ key: string; controller: AbortController } | null>(null);
+
+  useEffect(() => () => {
+    if (loadingMoreRef.current?.key === readKey) {
+      loadingMoreRef.current.controller.abort();
+      loadingMoreRef.current = null;
+    }
+  }, [readKey]);
 
   useEffect(() => {
     return () => {
@@ -122,30 +135,33 @@ export function ReviewsPage() {
   };
 
   const loadMore = useCallback(async () => {
-    if (!data || nextOffset == null || loadingMoreRef.current) return;
+    if (!data || loading || nextOffset == null || loadingMoreRef.current?.key === readKey) return;
     const base = data;
-    loadingMoreRef.current = true;
-    setLoadingMore(true);
+    loadingMoreRef.current?.controller.abort();
+    const request = { key: readKey, controller: new AbortController() };
+    loadingMoreRef.current = request;
+    setLoadingMoreFor(readKey);
     setMoreFailedFor(null);
     try {
       const page = normalizeReviewsResponse(
         await fetchApiResource<ReviewsResponse>(
           `/api/reviews?${baseQuery}&limit=${REVIEWS_PAGE_SIZE}&offset=${nextOffset}`,
           REVIEWS_FETCH_ERROR,
+          request.controller.signal,
         ),
       );
+      if (request.controller.signal.aborted || visibilityKey !== getMemberBlockVisibilityKey() || refreshRevision !== getMemberBlockRefreshRevision()) return;
       setFollowing((previous) => ({
         base,
         items: [...(previous?.base === base ? previous.items : []), ...page.feed],
         nextOffset: page.nextOffset,
       }));
     } catch {
-      setMoreFailedFor(base);
+      if (!request.controller.signal.aborted && visibilityKey === getMemberBlockVisibilityKey() && refreshRevision === getMemberBlockRefreshRevision()) setMoreFailedFor(base);
     } finally {
-      loadingMoreRef.current = false;
-      setLoadingMore(false);
+      if (loadingMoreRef.current === request) { loadingMoreRef.current = null; setLoadingMoreFor(null); }
     }
-  }, [baseQuery, data, nextOffset]);
+  }, [baseQuery, data, loading, nextOffset, readKey, refreshRevision, visibilityKey]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
