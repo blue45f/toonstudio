@@ -1,0 +1,119 @@
+{
+  "purpose": "실제 안내 영상의 세 구간에서 추출한 정지 프레임. 작업 완료나 사용자 원고를 뜻하지 않음.",
+  "sourceCommit": "75fc80ce78f448ece0e5ce608482fc8b1cb76c12",
+  "encoder": "ffmpeg libwebp quality 82 compression_level 6; 3 original-resolution frames hstack; no resizing",
+  "storyboards": [
+    {
+      "video": "/brand/page-guides/integrations-mcp.mp4",
+      "videoSha256": "3876f522002e493014b77c53b571db6782725044317dec03c265ce6bc99fec5e",
+      "storyboard": "/brand/page-guides/integrations-mcp-steps.webp",
+      "storyboardSha256": "5c6f0ac3d0f5b7d2cacf66f84e7c0ebbe6b0d82eccfefeef9f38d12494c8412d",
+      "sampleTimesSeconds": [
+        0.45,
+        1.85,
+        3.25
+      ],
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "bytes": 177570
+    },
+    {
+      "video": "/brand/page-guides/multi-device-watch.mp4",
+      "videoSha256": "9bd24c9a687ecff6a4217867197e64a263a9c12a96d9043693dd012f15d9b188",
+      "storyboard": "/brand/page-guides/multi-device-watch-steps.webp",
+      "storyboardSha256": "3fce25ed17b5d5a9ea04fe5f14665c184f453d4f8182380b550b52a77826adf4",
+      "sampleTimesSeconds": [
+        0.45,
+        1.85,
+        3.25
+      ],
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "bytes": 116666
+    },
+    {
+      "video": "/brand/page-guides/studio-manual.mp4",
+      "videoSha256": "d0344c07c85eb029376f97d882d8fddbf5a1104359ef80792c15da5612aa2e3c",
+      "storyboard": "/brand/page-guides/studio-manual-steps.webp",
+      "storyboardSha256": "240b483455569e3c3b8136949d53f204a9876e14fa17ff5aeaca330ae0f47056",
+      "sampleTimesSeconds": [
+        0.45,
+        1.85,
+        3.25
+      ],
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "bytes": 123896
+    },
+    {
+      "video": "/brand/page-guides/benchmarks-verify.mp4",
+      "videoSha256": "e77e397f0ad8a121aa403fa951504e7f8474f8c5f5b47c8a5485867a09f1b8fb",
+      "storyboard": "/brand/page-guides/benchmarks-verify-steps.webp",
+      "storyboardSha256": "14b7eddb70fc755dd81ff4f711b8ba61b08798b9bc8f39e027b878723b55e722",
+      "sampleTimesSeconds": [
+        0.45,
+        1.85,
+        3.25
+      ],
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "bytes": 84834
+    },
+    {
+      "video": "/brand/page-guides/bg3d-staging.mp4",
+      "videoSha256": "6660168d52b6f4b46cab4724a98ba2a510ea9196dde292c0856b53593fd49a6f",
+      "storyboard": "/brand/page-guides/bg3d-staging-steps.webp",
+      "storyboardSha256": "942254b4d192f347c2a0ca7383a07280c266f7106980c701ddeda40c696d5ea3",
+      "sampleTimesSeconds": [
+        0.45,
+        1.85,
+        3.25
+      ],
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "bytes": 171496
+    },
+    {
+      "video": "/brand/page-guides/story-discover.mp4",
+      "videoSha256": "177c00ba2c4e1d2dc9e9b2b1495981848c63fdfb35fab6db3ee7498de1be71c5",
+      "storyboard": "/brand/page-guides/story-discover-steps.webp",
+      "storyboardSha256": "f472bbeffe42dbf6dabdfeeb6a0821d1f495477546cfc8f6ebbae2fe30fa3f89",
+      "sampleTimesSeconds": [
+        0.45,
+        1.85,
+        3.25
+      ],
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "bytes": 126286
+    },
+    {
+      "video": "/brand/page-guides/market-browse.mp4",
+      "videoSha256": "33e6b7629f159cedbc6386fa2843895205f6ed2dede79f541db6e6d908ee557f",
+      "storyboard": "/brand/page-guides/market-browse-steps.webp",
+      "storyboardSha256": "e5ad5eee1394c7e647309a4f73a2c47b33163da662b5738a5a806828e1cbf62c",
+      "sampleTimesSeconds": [
+        0.45,
+        1.85,
+        3.25
+      ],
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "bytes": 133332
+    },
+    {
+      "video": "/brand/page-guides/ranking-charts.mp4",
+      "videoSha256": "5b759c9e48119cbaa7d83b5c4860b58623287baaba6e07161a6718887d005205",
+      "storyboard": "/brand/page-guides/ranking-charts-steps.webp",
+      "storyboardSha256": "6cc0d12b200be4ddea366f6ed2c20740f4dbde04db7072620705d01235f6c0ed",
+      "sampleTimesSeconds": [
+        0.45,
+        1.85,
+        3.25
+      ],
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "bytes": 146510
+    }
+  ]
+}

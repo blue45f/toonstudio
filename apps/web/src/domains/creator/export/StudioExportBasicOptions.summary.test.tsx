@@ -32,6 +32,11 @@ function summary(container: HTMLElement): HTMLElement {
   if (!(element instanceof HTMLElement)) throw new Error("출력 요약 누락");
   return element;
 }
+function openScale(container: HTMLElement): void {
+  const toggle = container.querySelector('[data-studio-export-resolution="true"] > summary');
+  if (!(toggle instanceof HTMLElement)) throw new Error("이미지 크기 펼침 누락");
+  fireEvent.click(toggle);
+}
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -68,7 +73,8 @@ describe("모바일에서도 예측할 수 있는 이미지 다운로드", () =>
     expect(configuration.setExportTransparent).not.toHaveBeenCalled();
   });
   it("배율은 기존 setter와 프리셋 해제 경로를 한 번만 호출한다", () => {
-    const configuration = props(); render(<StudioExportBasicOptions {...configuration} />);
+    const configuration = props(); const { container } = render(<StudioExportBasicOptions {...configuration} />);
+    openScale(container);
     fireEvent.click(screen.getByRole("button", { name: "3×" }));
     expect(configuration.setExportScale).toHaveBeenCalledExactlyOnceWith(3);
     expect(configuration.setExportPresetId).toHaveBeenCalledExactlyOnceWith(null);
@@ -110,6 +116,7 @@ describe("모바일에서도 예측할 수 있는 이미지 다운로드", () =>
   it("파일 준비 중에는 설정 변경을 잠그되 패키지 취소는 잠그지 않는다", () => {
     const configuration = props({ busy: true }); const cancel = vi.fn();
     const { container } = render(<StudioExportBasicOptions {...configuration}><button type="button" onClick={cancel}>패키지 취소</button></StudioExportBasicOptions>);
+    openScale(container);
     fireEvent.click(screen.getByRole("button", { name: "WebP" }));
     fireEvent.click(screen.getByRole("button", { name: "3×" }));
     fireEvent.click(screen.getByRole("button", { name: "현재 페이지 PNG 다운로드" }));
@@ -132,6 +139,7 @@ describe("모바일에서도 예측할 수 있는 이미지 다운로드", () =>
   it("준비가 끝나면 선택값을 바꾸지 않고 조작을 다시 열어 준다", () => {
     const configuration = props({ busy: true }); const view = render(<StudioExportBasicOptions {...configuration} />);
     view.rerender(<StudioExportBasicOptions {...configuration} busy={false} />);
+    openScale(view.container);
     expect(screen.getByRole("button", { name: "2×" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "PNG" }).matches(":disabled")).toBe(false);
     expect(configuration.setExportScale).not.toHaveBeenCalled();

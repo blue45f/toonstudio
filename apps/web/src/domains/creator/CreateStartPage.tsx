@@ -26,13 +26,13 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 import Link from "@/shared/navigation/router-link";
-import { STORY_TO_WEBTOON_PIPELINE_MODES } from "@/shared/navigation/webtoon-platform-router-ux-model";
 import { GuidedGenreStarterCards } from "./studio-shell/guided-flow/GuidedGenreStarterCards";
 import { CreateStartToolbox } from "./studio-shell/CreateStartToolbox";
 import { CREATE_START_CHOICE_ICON_CLASS, CreateStartLanesSection } from "./studio-shell/CreateStartLanesSection";
 import { CreateStartContinueSection } from "./studio-shell/guided-flow/CreateStartContinueSection";
 import { StudioQuickStart } from "./studio-shell/StudioQuickStart";
 import { CreateStartLearningTools } from "./studio-shell/CreateStartLearningTools";
+import { CreateStartPipeline } from "./studio-shell/CreateStartPipeline";
 
 /** 질문형 인터뷰는 "내 이야기"를 고른 사람만 쓰므로 시작 시트 본문과 분리해 늦게 불러온다. */
 const MyStoryStartFlow = lazyRetry(
@@ -78,13 +78,6 @@ function RecentWorkThumbnail({ project }: { readonly project: StudioProjectLibra
     : <span className="create-start-recent-placeholder" aria-hidden="true">{project.title.trim().charAt(0) || "•"}</span>;
 }
 
-const PIPELINE_MODE_EN_COPY: Readonly<Record<string, { readonly step: string; readonly label: string; readonly description: string; readonly ctaLabel: string }>> = {
-  "worldbuilding-synopsis": { step: "1 · Plan", label: "Plan your story", description: "Write down the world, characters, and story direction in a planning worksheet and keep your draft.", ctaLabel: "Open planning worksheet" },
-  "novel-to-script": { step: "2 · New work", label: "Choose a format and title", description: "Set the format and title for a new work. In the editor, arrange your writing into dialogue and panels.", ctaLabel: "Open new work settings" },
-  "storyboard-3d-blocking": { step: "3 · Edit", label: "Arrange panels, balloons, and artwork", description: "Place panels, speech balloons, and artwork in the webtoon editor. Choose resources and 3D tools when you need them.", ctaLabel: "Open webtoon editor" },
-  "ink-render-publish": { step: "4 · Finish", label: "Prepare episode publication", description: "Review the episode and publication settings. Preparing files does not publish them externally; upload and schedule in the destination channel.", ctaLabel: "Open episode publishing settings" },
-};
-
 export function CreateStartPage() {
   const bt = useBilingual("CreateStartPage");
   const userId = useApp((state) => state.userId);
@@ -126,67 +119,6 @@ export function CreateStartPage() {
       </div>
     </div>
   ) : null;
-
-  const renderStoryPipelineSection = (spacingClass: string, nested = false) => (
-    <section
-      aria-label={bt("제작 순서", "Production steps")}
-      data-testid="create-rea-story-pipeline"
-      className={`${spacingClass}`}
-    >
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-line pb-3">
-        <div>
-          <h2 className="text-base font-semibold text-fg [word-break:keep-all]">
-            {bt("기획부터 회차 게시 준비까지 순서대로 열어요", "Open each step in order, from planning to episode publishing")}
-          </h2>
-        </div>
-        <Link
-          href="/studio/ai-lab"
-          style={{ minHeight: "48px" }}
-          className={
-            nested
-              ? "ink-arrow inline-flex min-h-11 scroll-my-24 items-center gap-1.5 rounded-lg bg-raised/75 px-3.5 py-2 text-xs font-medium text-fg transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              : "ink-arrow inline-flex min-h-11 scroll-my-24 items-center gap-1.5 rounded-lg border border-line bg-card px-3.5 py-2 text-xs font-medium text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          }
-        >
-          <span>{bt("AI 창작 도우미 열기", "Open AI Creative Helper")}</span>
-          <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
-        </Link>
-      </div>
-      <div className="ink-cascade grid gap-3 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4">
-        {STORY_TO_WEBTOON_PIPELINE_MODES.map((mode) => {
-          const enMode = PIPELINE_MODE_EN_COPY[mode.id];
-          const descriptionKo = mode.id === "ink-render-publish"
-            ? "회차와 게시 설정을 확인해요. 게시용 파일 준비는 외부 게시 완료와 달라요. 외부 채널에는 직접 업로드·예약해 주세요."
-            : mode.description;
-          return (
-            <Link
-              key={mode.id}
-              href={mode.targetHref}
-              className={
-                nested
-                  ? "ink-arrow flex min-h-11 flex-col justify-between overflow-hidden rounded-[14px] bg-raised/65 text-left transition-colors hover:bg-raised"
-                  : "ink-frame ink-arrow flex min-h-11 flex-col justify-between overflow-hidden rounded-[14px] border border-line bg-panel text-left transition-colors hover:border-line-strong hover:bg-raised"
-              }
-            >
-              <div>
-                <div className="p-4 pb-0">
-                  <span className="inline-block font-mono text-xs font-medium tabular-nums text-fg-3">
-                    {bt(mode.step, enMode?.step ?? mode.step)}
-                  </span>
-                  <p className="mt-1.5 text-sm font-semibold text-fg [word-break:keep-all]">{bt(mode.label, enMode?.label ?? mode.label)}</p>
-                  <p className="mt-1.5 text-xs leading-5 text-fg-2 [word-break:keep-all]">{bt(descriptionKo, enMode?.description ?? descriptionKo)}</p>
-                </div>
-              </div>
-              <span className="mt-3 inline-flex items-center gap-1 p-4 pt-0 text-xs font-medium text-accent">
-                <span>{bt(mode.ctaLabel, enMode?.ctaLabel ?? mode.ctaLabel)}</span>
-                <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-    </section>
-  );
 
   const sectionHref = (section: "all" | "lanes" | "pipeline" | "continue" | "topics" | "presets" | "tools") => {
     const next = new URLSearchParams(searchParams);
@@ -277,8 +209,11 @@ export function CreateStartPage() {
             composerAnchorRequested={hash === "#ai-composer"}
             locale={locale.startsWith("ko") ? "ko" : "en"}>{(toolsOpen) => <>
             <CreateStartLearningTools locale={locale.startsWith("ko") ? "ko" : "en"} active={toolsOpen}>
-              <GuidedGenreStarterCards className="mt-0" />
-              {renderStoryPipelineSection("mt-6", true)}
+              <CreateStartPipeline />
+              <nav className="create-start-workflow-options" aria-label={bt("다른 기획 방법", "Other planning options")}>
+                <Link href={sectionHref("presets")} className="ink-arrow min-h-11">{bt("장르로 시작", "Start with a genre")}<ArrowRight size={15} aria-hidden="true" /></Link>
+                <Link href={sectionHref("topics")} className="ink-arrow min-h-11">{bt("이야기 주제", "Story topics")}<ArrowRight size={15} aria-hidden="true" /></Link>
+              </nav>
             </CreateStartLearningTools>
             <nav aria-label={bt("다른 시작 화면", "More start pages")}
               data-testid="create-start-section-group" className="create-start-section-nav">
@@ -298,7 +233,7 @@ export function CreateStartPage() {
         </>
       ) : null}
 
-      {activeSection === "pipeline" || activeSection === "tools" ? renderStoryPipelineSection("mt-6") : null}
+      {activeSection === "pipeline" || activeSection === "tools" ? <CreateStartPipeline className="mt-6" /> : null}
 
       {activeSection === "presets" ? <GuidedGenreStarterCards /> : null}
 

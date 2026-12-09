@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { useId, type RefObject } from "react";
 
 import { cx } from "@/shared/lib/cx";
 import { WATERMARK_POSITIONS, type WatermarkSettings } from "../studio-watermark";
@@ -9,6 +9,12 @@ import { StudioExportSection } from "./StudioExportSection";
 const POSITION_LABELS = {
   br: "positionBottomRight", bl: "positionBottomLeft", tr: "positionTopRight", tl: "positionTopLeft", center: "positionCenter",
 } as const;
+const POSITION_GRID = {
+  tl: { gridArea: "1 / 1" }, tr: { gridArea: "1 / 3" }, center: { gridArea: "2 / 2" },
+  bl: { gridArea: "3 / 1" }, br: { gridArea: "3 / 3" },
+} as const;
+const POSITION_ORDER = { tl: 0, tr: 1, center: 2, bl: 3, br: 4 } as const;
+const VISUAL_POSITIONS = [...WATERMARK_POSITIONS].sort((a, b) => POSITION_ORDER[a.id] - POSITION_ORDER[b.id]);
 
 interface StudioExportAppearanceOptionsProps {
   exportFormat: ExportFormat;
@@ -34,8 +40,9 @@ export function StudioExportAppearanceOptions({
   signatureHelpId, appearanceRef, transparencyRef, signatureToggleRef, signatureInputRef,
   opacityRef, setExportTransparent, setWatermark, returnToDownload,
 }: StudioExportAppearanceOptionsProps) {
+  const positionGroupId = useId();
   return (
-      <StudioExportSection id="appearance" detailsRef={appearanceRef} title={exportMenuText("appearance")} description={exportMenuText("appearanceHelp")}>
+      <StudioExportSection id="appearance" detailsRef={appearanceRef} title={exportMenuText("appearance")}>
         <fieldset disabled={locked} className="min-w-0" aria-describedby={locked ? busyHelpId : undefined}>
           <legend className="sr-only">{exportMenuText("appearance")}</legend>
           <label className={cx("flex min-h-11 items-center gap-2 text-xs", exportFormat === "jpg" || locked ? "cursor-not-allowed text-fg-2" : "cursor-pointer text-fg-2")}>
@@ -56,16 +63,28 @@ export function StudioExportAppearanceOptions({
                 aria-label={exportMenuText("watermarkText")} aria-describedby={signatureHelpId}
                 className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-base text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:text-xs" />
               <p id={signatureHelpId} className="text-xs leading-5 text-fg-2">{exportMenuText("signatureTextHelp")}</p>
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <select value={watermark.position} disabled={locked}
-                  onChange={(event) => { if (!locked) setWatermark({ ...watermark, position: event.target.value as WatermarkSettings["position"] }); }}
-                  aria-label={exportMenuText("watermarkPosition")}
-                  className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-2 text-base text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:text-xs">
-                  {WATERMARK_POSITIONS.map((position) => <option key={position.id} value={position.id}>{exportMenuText(POSITION_LABELS[position.id])}</option>)}
-                </select>
+              <div className="studio-export-watermark-placement">
+                <fieldset className="min-w-0" disabled={locked}>
+                  <legend className="mb-2 text-xs font-semibold text-fg-2">{exportMenuText("watermarkPosition")}</legend>
+                  <div className="studio-export-position-paper" data-studio-export-position-map="true">
+                    {VISUAL_POSITIONS.map((position) => (
+                      <label key={position.id} className="studio-export-position-choice" style={POSITION_GRID[position.id]}>
+                        <input type="radio" name={positionGroupId} value={position.id} checked={watermark.position === position.id} disabled={locked}
+                          onChange={() => { if (!locked) setWatermark({ ...watermark, position: position.id }); }} />
+                        <span className="studio-export-position-stamp" aria-hidden="true">©</span>
+                        <span className="sr-only">{exportMenuText(POSITION_LABELS[position.id])}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-center text-xs text-fg-2">{exportMenuText(POSITION_LABELS[watermark.position])}</p>
+                </fieldset>
+                <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-2">
+                  <span className="font-semibold">{exportMenuText("watermarkOpacity")}</span>
                 <input ref={opacityRef} type="range" min={0.15} max={1} step={0.05} value={watermark.opacity} disabled={locked}
                   onChange={(event) => { if (!locked) setWatermark({ ...watermark, opacity: Number(event.target.value) }); }}
-                  aria-label={exportMenuText("watermarkOpacity")} className="h-11 w-20 shrink-0 accent-accent" />
+                  aria-label={exportMenuText("watermarkOpacity")} className="h-11 w-full min-w-11 accent-accent" />
+                  <span className="tabular-nums">{Number.isFinite(watermark.opacity) ? `${Math.round(watermark.opacity * 100)}%` : "—"}</span>
+                </label>
               </div>
             </div>
           ) : null}
