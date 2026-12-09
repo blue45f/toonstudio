@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
@@ -90,10 +92,18 @@ function collectCalls(): Array<{ key: string; fallback: string; file: string }> 
 }
 
 describe("studio.aiError 사전 (T1~T3 등록 모듈)", () => {
-  it("ko/en 키 집합이 일치하고 130키다", () => {
+  it("ko/en 키 집합이 일치하고 추가된 두 오류를 포함해 132키다", () => {
     expect(Object.keys(DICTS.en).sort()).toEqual(AI_ERROR_KEYS);
-    expect(AI_ERROR_KEYS).toHaveLength(130);
+    expect(AI_ERROR_KEYS).toHaveLength(132);
     expect(AI_ERROR_KEYS.every((key) => key.startsWith("studio.aiError."))).toBe(true);
+    expect(DICTS.ko).toMatchObject({
+      "studio.aiError.client.colorizeReferenceInvalid": "채색 지시의 색상 조건이 손상됐어요. 배색을 초기화하고 다시 적용해 주세요.",
+      "studio.aiError.personal.runtimeChanged": "계정 또는 추론 설정이 바뀌어 요청을 중단했어요.",
+    });
+    expect(DICTS.en).toMatchObject({
+      "studio.aiError.client.colorizeReferenceInvalid": "The prompt color conditions are damaged. Reset the reference colors and apply them again.",
+      "studio.aiError.personal.runtimeChanged": "The request was cancelled because your account or inference settings changed.",
+    });
   });
 
   it("en 값에 한글이 없고 ko/en 값이 비어 있지 않다", () => {
@@ -104,22 +114,35 @@ describe("studio.aiError 사전 (T1~T3 등록 모듈)", () => {
     }
   });
 
-  it("네임스페이스 구간이 트랜치 파일과 대응한다 (client 42·reference 13·wizard 2·server 15·fal 22·personal 17·threed 19)", () => {
+  it("네임스페이스 구간이 트랜치 파일과 대응한다 (client 43·reference 13·wizard 2·server 15·fal 22·personal 18·threed 19)", () => {
     const count = (prefix: string) => AI_ERROR_KEYS.filter((key) => key.startsWith(prefix)).length;
-    expect(count("studio.aiError.client.")).toBe(42);
+    expect(count("studio.aiError.client.")).toBe(43);
     expect(count("studio.aiError.reference.")).toBe(13);
     expect(count("studio.aiError.wizard.")).toBe(2);
     expect(count("studio.aiError.server.")).toBe(15);
     expect(count("studio.aiError.fal.")).toBe(22);
-    expect(count("studio.aiError.personal.")).toBe(17);
+    expect(count("studio.aiError.personal.")).toBe(18);
     expect(count("studio.aiError.threed.")).toBe(19);
   });
 });
 
 describe("studio.aiError 소비 계약 (T1~T3 생산자 8파일)", () => {
   it("등록된 전 키가 생산자에서 소비되고 미등록 참조가 없다 (영속 저장 코드 포함)", () => {
+    const calls = collectCalls();
+    expect(calls).toEqual(expect.arrayContaining([
+      {
+        key: "studio.aiError.client.colorizeReferenceInvalid",
+        fallback: "채색 지시의 색상 조건이 손상됐어요. 배색을 초기화하고 다시 적용해 주세요.",
+        file: "./studio-ai-free-image-colorize.ts",
+      },
+      {
+        key: "studio.aiError.personal.runtimeChanged",
+        fallback: "계정 또는 추론 설정이 바뀌어 요청을 중단했어요.",
+        file: "./personal-inference-client.ts",
+      },
+    ]));
     const used = new Set([
-      ...collectCalls().map((call) => call.key),
+      ...calls.map((call) => call.key),
       ...collectStoredKeys().map((stored) => stored.key),
     ]);
     expect([...used].sort()).toEqual(AI_ERROR_KEYS);
