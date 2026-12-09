@@ -17,6 +17,7 @@ import { layoutDialogueBubbles, parseDialogueScript, type DialogueBubbleSeed } f
 import { normalizeScenarioBeatType, type ScenarioBeatType } from "./studio-story-beats";
 
 import type { StudioComicScriptSource } from "./ai/studio-comic-script-source";
+import type { StudioComicPlaceSnapshot } from "./ai/world/studio-comic-world-scene";
 import type { StudioComicCoverText } from "./ai/studio-comic-session-context";
 import type { StudioStoryBeat } from "./studio-continuity";
 import type { StudioPublishAiProvenance } from "./studio-publish-preflight";
@@ -30,6 +31,7 @@ const BUBBLE_BOTTOM_PAD = 32;
 export type ScenarioFrameRect = { x: number; y: number; width: number; height: number };
 
 export interface ScenarioSceneInput {
+  worldPlaceSnapshot?: StudioComicPlaceSnapshot;
   sourceScript?: StudioComicScriptSource;
   comicArtStyleId?: string;
   coverText?: StudioComicCoverText;
@@ -137,6 +139,7 @@ export function scenarioPanelAspect(width: number, height: number): ScenarioPane
 }
 
 export interface ScenarioPanelSeed {
+  worldPlaceSnapshot?: StudioComicPlaceSnapshot;
   sourceScript?: StudioComicScriptSource;
   comicArtStyleId?: string;
   coverText?: StudioComicCoverText;
@@ -172,10 +175,11 @@ export interface ScenarioPreviewItem extends ScenarioPanelSeed {
 /** 컷을 재배치할 때 좌표·말풍선은 새로 계산하고 검토한 그림과 이력은 그대로 전달한다. */
 export type ScenarioReviewedArtwork = Pick<ScenarioPreviewItem,
   "imageDataUrl" | "imageError" | "imageProvenance" | "imageCandidates" | "selectedImageCandidateId"
-  | "approvedImageCandidateId" | "qualityReport" | "layerManifest" | "approvalRevision" | "coverText" | "sourceScript" | "comicArtStyleId">;
+  | "approvedImageCandidateId" | "qualityReport" | "layerManifest" | "approvalRevision" | "coverText" | "sourceScript" | "comicArtStyleId" | "worldPlaceSnapshot">;
 
 export function scenarioReviewedArtwork(source: ScenarioReviewedArtwork = {}): ScenarioReviewedArtwork {
   return {
+    ...(source.worldPlaceSnapshot ? { worldPlaceSnapshot: source.worldPlaceSnapshot } : {}),
     ...(source.coverText ? { coverText: source.coverText } : {}),
     ...(source.sourceScript ? { sourceScript: source.sourceScript } : {}),
     ...(source.comicArtStyleId ? { comicArtStyleId: source.comicArtStyleId } : {}),
@@ -283,6 +287,7 @@ export function layoutScenarioPanels(
         || scene.dialogue.trim().split("\n")[0]
         || "장면",
       imagePrompt: scene.imagePrompt,
+      ...(scene.worldPlaceSnapshot ? { worldPlaceSnapshot: scene.worldPlaceSnapshot } : {}),
       ...(scene.sourceScript ? { sourceScript: scene.sourceScript } : {}),
       ...(scene.comicArtStyleId ? { comicArtStyleId: scene.comicArtStyleId } : {}),
       dialogue: scene.dialogue,

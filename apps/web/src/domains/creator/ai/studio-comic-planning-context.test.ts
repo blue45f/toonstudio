@@ -8,6 +8,7 @@ import "../planning/__tests__/planning-device-database";
 import { createStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
 import { writeDirectorDeviceDraft } from "./studio-director-device-draft";
 import { compileStudioDerivedBibleContext } from "./studio-comic-derived-session";
+import { browserStudioComicWorldStore, emptyStudioComicWorldLocalSnapshot } from "./world/studio-comic-world-store";
 
 const source = createStudioAiComicDirectorSession({ id: "new-episode" });
 const bible = { ...source.visualBible, entries: [{ id: "hero", kind: "character" as const, name: "푸른 외투", version: "v1", referenceAssetIds: [], constraints: [], rightsStatus: "allowed" as const, canSendToExternalProvider: true }] };
@@ -37,7 +38,7 @@ function setup(comicContext = context) {
   return { input, requestScenarioScenes, setScenarioResult };
 }
 beforeEach(async () => {
-  history.replaceState({}, "", "/studio/canvas"); useApp.setState({ userId: null });
+  history.replaceState({}, "", "/studio/canvas"); useApp.setState({ userId: null, authGeneration: 0, sessionToken: null });
   await writeDirectorDeviceDraft(source.id, null, JSON.stringify({ ...source, visualBible: bible }), null);
 });
 afterEach(() => vi.restoreAllMocks());
@@ -80,4 +81,28 @@ it("네이티브의 잘못된 구조 원고는 일부 컷을 버리거나 AI로 
   await runStudioExecuteGenerateScenario({ ...input, scenarioStoryText: "Page 1\nPanel 1" });
   expect(requestScenarioScenes).not.toHaveBeenCalled(); expect(setScenarioResult).not.toHaveBeenCalled();
   expect(input.setScenarioError).toHaveBeenCalledWith(expect.stringContaining("내용이 없는 컷"));
+});
+
+it("장소 미지정 원고도 기기에 저장된 최신 공통 규칙으로 구성한다", async () => {
+  await browserStudioComicWorldStore.write({ ...emptyStudioComicWorldLocalSnapshot(null), document: {
+    version: 1, places: [], rules: [{ id: "two-moons", text: "이 세계에는 달이 둘이고 밤에는 문이 열린다.", active: true }],
+  } }, 0, () => true);
+  const { input, requestScenarioScenes } = setup();
+  await runStudioExecuteGenerateScenario(input);
+  expect(requestScenarioScenes.mock.calls[0]?.[1]).toContain("이 세계에는 달이 둘이고 밤에는 문이 열린다.");
+});
+
+it("같은 계정으로 다시 로그인하면 기다리던 텍스트 요청을 취소하고 늦은 결과를 적용하지 않는다", async () => {
+  useApp.setState({ userId: "writer", authGeneration: 1, sessionToken: "old-session" });
+  const { input, requestScenarioScenes, setScenarioResult } = setup();
+  let resolve: (value: Awaited<ReturnType<Input["requestScenarioScenes"]>>) => void = () => {};
+  requestScenarioScenes.mockImplementation(() => new Promise(yes => { resolve = yes; }));
+  const pending = runStudioExecuteGenerateScenario({ ...input, comicContext: undefined });
+  await vi.waitFor(() => expect(requestScenarioScenes).toHaveBeenCalledOnce());
+  useApp.setState({ userId: "writer", authGeneration: 2, sessionToken: "new-session" });
+  expect(requestScenarioScenes.mock.calls[0]?.[2].aborted).toBe(true);
+  resolve({ ok: true, data: { scenes: [{ imagePrompt: "늦은 장면", dialogue: "오래된 대사" }], characterDescription: "", textProvenance: provenance } });
+  await pending;
+  expect(setScenarioResult).not.toHaveBeenCalled();
+  expect(input.settleTrackedTextAiOperation).not.toHaveBeenCalled();
 });

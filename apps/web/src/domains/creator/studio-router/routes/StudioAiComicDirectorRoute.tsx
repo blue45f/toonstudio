@@ -1,4 +1,5 @@
 import "../../studio-shell/creator-workflow-surfaces.css";
+import { isStudioAiComicDirectorSessionTitle } from "@toonstudio/contracts/studio-ai-comic-director-limits";
 import {
   ChevronRight,
   Cloud,
@@ -14,6 +15,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import { StudioComicDraftWorkbench } from "../../ai/StudioComicDraftWorkbench";
+import { StudioComicWorldPanel } from "../../ai/world/StudioComicWorldPanel";
+import { StudioComicWorldSceneList } from "../../ai/world/StudioComicWorldSceneList";
+import { useStudioComicWorldLibrary } from "../../ai/world/useStudioComicWorldLibrary";
 import { persistStudioComicDerivedDraft } from "../../ai/studio-comic-derived-draft";
 import { StudioComicDerivedSessionPanel } from "../../ai/StudioComicDerivedSessionPanel";
 import { StudioComicCoverActions } from "../../ai/StudioComicCoverActions";
@@ -169,6 +173,7 @@ function DirectorDeviceSession({ resolution }: StudioAiComicDirectorRouteProps) 
 
 function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProps & { draft: StudioDirectorDraftSync }): ReactElement {
   const t = useT();
+  const worldLibrary = useStudioComicWorldLibrary();
   const actorId = useApp(state => state.userId);
   const deriving = useRef(false);
   const location = useLocation();
@@ -372,8 +377,8 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
   };
 
   const openScenesInEditor = async (request?: StudioScenarioImageGenerationRequest) => {
-    if (session.storyText.length > 12_000 || session.title.length > 240 || session.characterDescription.length > 4_000) {
-      setMessage("제목 240자, 원고 12,000자, 인물 설명 4,000자 이내로 줄인 뒤 다시 시도해 주세요. 입력한 내용은 그대로 보존했어요."); return;
+    if (session.storyText.length > 12_000 || !isStudioAiComicDirectorSessionTitle(session.title) || session.characterDescription.length > 4_000) {
+      setMessage("제목은 공백을 제외해 1~160자, 원고는 12,000자, 인물 설명은 4,000자 이내로 확인해 주세요. 입력한 내용은 그대로 보존했어요."); return;
     }
     const authScope = captureStudioComicAuthScope();
     const saved = await draft.persist();
@@ -608,13 +613,17 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
           <section className="min-w-0">
             {session.stage === "brief" ? (
               <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+                <div className="min-w-0 space-y-4">
                 <StudioComicDraftWorkbench session={session} disabled={scopeRejected || networkBusy} onChange={patchSession}
+                  prepareWorldContext={async signal => (await (await import("../../ai/world/studio-comic-world-generation")).prepareStudioComicWorldScene({}, actorId, signal)).promptContext}
                   onApply={(issued, plan) => {
                     if (draft.current !== issued || scopeRejected) return false;
                     patchSession({ scenes: [...plan.scenes], creationSettings: plan.creationSettings, characterDescription: plan.characterDescription,
                       planningProvenance: plan.provenance ?? undefined, status: "ready" });
                     return true;
                   }} />
+                <StudioComicWorldPanel library={worldLibrary} nativeProjectId={null} workId={session.workId} disabled={scopeRejected || networkBusy} />
+                </div>
 
                 <aside className="rounded-2xl border border-line bg-panel p-4">
                   <div className="flex items-center gap-2">
@@ -697,6 +706,15 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                 >
                   컷 연출 작업면 열기 <ChevronRight size={13} aria-hidden />
                 </button>
+                <StudioComicWorldSceneList scenes={session.scenes} library={worldLibrary.state} disabled={scopeRejected || networkBusy || !worldLibrary.state.ready}
+                  onChange={async (index, issued, patch) => {
+                    const scope = captureStudioComicAuthScope();
+                    if (scopeRejected || !mounted.current || draft.current.scenes[index] !== issued) throw new Error("컷이 바뀌었어요. 현재 원고에서 장소를 다시 선택해 주세요.");
+                    patchSession({ scenes: draft.current.scenes.map((scene, ordinal) => ordinal === index ? { ...scene, ...patch,
+                      imageDataUrl: undefined, imageError: undefined, imageProvenance: undefined, selectedImageCandidateId: undefined, qualityReport: undefined, layerManifest: undefined } : scene) });
+                    const saved = await draft.persist();
+                    if (mounted.current && studioComicAuthScopeIsCurrent(scope) && !saved) throw new Error("컷의 장소를 기기에 저장하지 못했어요. 입력은 보존했으니 원고 저장을 다시 시도해 주세요.");
+                  }} />
               </section>
             ) : null}
 

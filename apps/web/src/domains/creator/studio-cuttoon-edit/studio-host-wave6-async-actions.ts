@@ -1,4 +1,5 @@
 import { studioComicEditorContextIsCurrent } from "../ai/studio-comic-editor-scope";
+import { abortOnStudioComicAuthScopeChange, captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../ai/studio-comic-auth-scope";
 import { compileStudioComicArtDirection } from "../ai/studio-comic-creation-settings";
 import { compileStudioPreviousEpisodeContext, type StudioComicEditorContext } from "../ai/studio-comic-session-context";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
@@ -157,6 +158,8 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   if (collaborationAccessRef.current.locked) return;
   if (scenarioAbortControllerRef.current) return;
   const mutationTicket = captureStudioMutationTicket();
+  const authScope = captureStudioComicAuthScope();
+  const isCurrent = () => studioComicAuthScopeIsCurrent(authScope) && canApplyStudioMutation(mutationTicket) && studioComicEditorContextIsCurrent(comicContext);
   if (masterEditMode) return;
   const storyText = scenarioStoryText.trim();
   if (!storyText || scenarioBusy || comicContext?.cover) return;
@@ -164,10 +167,11 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   if (storyText.length > 12_000) { setScenarioError("이야기는 12,000자까지 구성할 수 있어요. 내용을 줄인 뒤 다시 시도해 주세요."); return; }
   if (comicContext) {
     const error = await (await import("../ai/studio-comic-request-authorization")).studioComicRequestAuthorizationError(comicContext);
+    if (!isCurrent()) return;
     if (error) { setScenarioError(error); return; }
     if (scenarioAbortControllerRef.current || !canApplyStudioMutation(mutationTicket)) return;
     const { parseStudioComicScript } = await import("../ai/studio-comic-script-import");
-    if (!canApplyStudioMutation(mutationTicket) || !studioComicEditorContextIsCurrent(comicContext)) return;
+    if (!isCurrent()) return;
     const script = parseStudioComicScript(scenarioStoryText);
     if (script.kind === "invalid") { setScenarioError(script.issues.map(issue => `${issue.line}행: ${issue.message}`).join("\n")); return; }
     if (script.kind === "structured") {
@@ -186,29 +190,41 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
 
   scenarioCancelRef.current = false;
   const controller = beginScenarioRequest();
+  const stopAuthWatch = abortOnStudioComicAuthScopeChange(authScope, controller);
   setScenarioBusy(true);
   setScenarioError(null);
   setScenarioProgress(null);
   setScenarioStageLabel(messages.generating);
-  const characterContext = [buildStudioCharacterBiblePromptContext(characterBible), comicContext?.bibleContext, compileStudioPreviousEpisodeContext(comicContext?.previousEpisodeContext), compileStudioComicArtDirection(comicContext?.creationSettings?.artStyleId)].filter(Boolean).join("\n\n");
-  const pendingProvider = pendingTextAiProviderContext();
-  const operationId = beginTrackedStudioAiOperation("scenario-text", {
-    kind: "text",
-    task: "scenario",
-    provider: pendingProvider.provider,
-    model: pendingProvider.model,
-    transport: pendingProvider.transport,
-    promptVersion: 1,
-    prompt: JSON.stringify({
-      storyText,
-      sceneCountHint: scenarioSceneCountHint,
-      characterContext,
-    }),
-    target: { pageId: activePageId },
-    references: [],
-  });
-
   try {
+    const worldContext = comicContext ? (await (await import("../ai/world/studio-comic-world-generation")).prepareStudioComicWorldScene({}, comicContext.deviceSession.actorId, controller.signal)).promptContext : "";
+    if (!isCurrent() || controller.signal.aborted) return;
+    const characterContext = [buildStudioCharacterBiblePromptContext(characterBible), comicContext?.bibleContext, compileStudioPreviousEpisodeContext(comicContext?.previousEpisodeContext), compileStudioComicArtDirection(comicContext?.creationSettings?.artStyleId), worldContext].filter(Boolean).join("\n\n");
+    if (comicContext) {
+      const error = await (await import("../ai/studio-comic-request-authorization")).studioComicRequestAuthorizationError(comicContext);
+      if (!isCurrent() || controller.signal.aborted) return;
+      if (error) throw new Error(error);
+      const { buildScenarioScenesPrompt } = await import("../studio-scenario-scenes");
+      const prompt = buildScenarioScenesPrompt(storyText, scenarioSceneCountHint, characterContext, comicContext.creationSettings?.dialogueLanguage, { strictContextLength: true });
+      if (prompt.system.length > 6_000 || prompt.user.length > 12_000) throw new Error("원고와 제작 기준을 합친 AI 입력이 너무 길어요. 원고나 참고 문맥을 줄여 주세요. 입력 내용은 보존했어요.");
+    }
+    if (!isCurrent() || controller.signal.aborted) return;
+    const pendingProvider = pendingTextAiProviderContext();
+    const operationId = beginTrackedStudioAiOperation("scenario-text", {
+      kind: "text",
+      task: "scenario",
+      provider: pendingProvider.provider,
+      model: pendingProvider.model,
+      transport: pendingProvider.transport,
+      promptVersion: 1,
+      prompt: JSON.stringify({
+        storyText,
+        sceneCountHint: scenarioSceneCountHint,
+        characterContext,
+      }),
+      target: { pageId: activePageId },
+      references: [],
+    });
+
     const scenesResult = await requestScenarioScenes(
       storyText,
       characterContext,
@@ -216,7 +232,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
       operationId,
       comicContext?.creationSettings?.dialogueLanguage,
     );
-    if (!canApplyStudioMutation(mutationTicket)) return;
+    if (!isCurrent()) return;
     if (!scenesResult.ok) {
       settleTrackedTextAiOperation(operationId, scenesResult, undefined, controller.signal.aborted);
       if (!controller.signal.aborted) setScenarioError(scenesResult.error);
@@ -241,16 +257,18 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
       return;
     }
 
-    setScenarioResult(previous => ({
+    setScenarioResult(previous => isCurrent() ? ({
       comicContext: previous?.comicContext ?? comicContext,
       items: panels.map((panel) => ({ ...panel })),
       nextCanvasH,
       characterDescription: scenesResult.data.characterDescription.trim(),
       textAiProvenance: scenesResult.data.textProvenance,
-    }));
+    }) : previous);
+  } catch (cause) {
+    if (isCurrent() && !controller.signal.aborted) setScenarioError(cause instanceof Error ? cause.message : "제작 기준을 확인하지 못했어요. 원고와 기존 컷은 보존했어요.");
   } finally {
-    setScenarioBusy(false);
-    setScenarioStageLabel(null);
+    stopAuthWatch();
+    if (!scenarioAbortControllerRef.current || scenarioAbortControllerRef.current === controller) { setScenarioBusy(false); setScenarioStageLabel(null); }
     finishScenarioRequest(controller);
   }
 }

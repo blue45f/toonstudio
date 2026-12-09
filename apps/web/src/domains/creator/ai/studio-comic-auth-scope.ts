@@ -10,3 +10,11 @@ export function studioComicAuthScopeIsCurrent(scope: ReturnType<typeof captureSt
   const current = useApp.getState();
   return current.userId === scope.userId && current.authGeneration === scope.authGeneration && current.sessionToken === scope.sessionToken;
 }
+
+/** 제공자 코드나 모듈을 기다리는 동안에도 인증이 바뀌면 기존 요청을 취소한다. */
+export function abortOnStudioComicAuthScopeChange(scope: ReturnType<typeof captureStudioComicAuthScope>, controller: AbortController): () => void {
+  const check = () => { if (!studioComicAuthScopeIsCurrent(scope)) controller.abort(); };
+  const unsubscribe = useApp.subscribe(check);
+  check();
+  return unsubscribe;
+}
