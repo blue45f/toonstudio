@@ -1,3 +1,4 @@
+import { Signature } from "lucide-react";
 import type { Ref } from "react";
 
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
@@ -49,6 +50,9 @@ export function StudioExportOutputSummary({
   const tileBandwidthGuidance = tilePlan.requiresChunkedExport
     ? `${tilePlan.tiles.length}개 로컬 타일 · 워커 ${tilePlan.workerConcurrency}개 · ${tilePlan.pngVsWebp.summaryKo}`
     : tilePlan.pngVsWebp.summaryKo;
+  const longestEdge = Math.max(1, width, height);
+  const diagramWidth = 34 * width / longestEdge;
+  const diagramHeight = 34 * height / longestEdge;
 
   return (
     <section
@@ -57,33 +61,39 @@ export function StudioExportOutputSummary({
       tabIndex={-1}
       data-studio-export-output-summary="true"
       aria-labelledby={`${summaryId}-title`}
-      className="relative mt-3 min-w-0 overflow-hidden rounded-2xl border border-line bg-panel/65 p-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+      className="studio-export-output-summary mt-2 min-w-0 rounded-xl bg-panel/65 px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={`${summaryId}-title`} className="text-xs font-extrabold text-fg">
-          {exportMenuText("outputSummary")}
-        </h3>
-      </div>
-      <dl id={`${summaryId}-values`} aria-live="polite" aria-atomic="true" className="mt-2.5 grid min-w-0 gap-2 text-xs text-fg-2">
-        <div className="flex min-w-0 flex-wrap justify-between gap-x-3 gap-y-1">
-          <dt>{exportMenuText("outputImage")}</dt>
-          <dd className="m-0 min-w-0 break-words font-semibold tabular-nums text-fg">{exportFormatLabel(format)} · {width} × {height} px</dd>
+      <h3 id={`${summaryId}-title`} className="sr-only">{exportMenuText("outputSummary")}</h3>
+      <dl id={`${summaryId}-values`} aria-live="polite" aria-atomic="true" className="grid min-w-0 gap-1.5 text-xs text-fg-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <dt className="sr-only">{exportMenuText("outputImage")}</dt>
+          <dd className="m-0 flex min-w-0 items-center gap-2 break-words font-semibold tabular-nums text-fg">
+            <svg data-studio-export-aspect="true" viewBox="0 0 40 40" width="32" height="32" className="shrink-0 text-accent" aria-hidden="true" focusable="false">
+              <rect x={(40 - diagramWidth) / 2} y={(40 - diagramHeight) / 2} width={diagramWidth} height={diagramHeight} rx="1" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+            <span>{exportFormatLabel(format)} · {width} × {height} px</span>
+          </dd>
         </div>
-        <div className="flex min-w-0 flex-wrap justify-between gap-x-3 gap-y-1">
-          <dt>{exportMenuText("outputBackground")}</dt><dd className="m-0 min-w-0 break-words text-fg">{background}</dd>
+        <div className="flex min-w-0 items-center gap-2">
+          <dt className="sr-only">{exportMenuText("outputBackground")}</dt>
+          <dd className="m-0 flex min-w-0 items-center gap-2 break-words text-fg">
+            <span aria-hidden="true" className="studio-export-background-swatch" data-transparent={appearance.background === "transparent"} />
+            {background}
+          </dd>
         </div>
-        <div className="flex min-w-0 flex-wrap justify-between gap-x-3 gap-y-1">
-          <dt>{exportMenuText("outputSignature")}</dt><dd className="m-0 min-w-0 break-words text-fg">{signature}</dd>
-        </div>
-        <div className="flex min-w-0 flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line/65 pt-2" data-studio-export-size-guidance="true">
-          <dt>{bi("이미지 크기 안내", "Image size guidance")}</dt>
-          <dd className="m-0 min-w-0 break-words text-fg-2">{sizeGuidance}</dd>
-        </div>
-        <div className="flex min-w-0 flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line/65 pt-2" data-studio-export-tile-plan="true">
-          <dt>{bi("로컬 타일·포맷 비교", "Local tile & format comparison")}</dt>
-          <dd className="m-0 min-w-0 break-words text-fg-2">{tileBandwidthGuidance}</dd>
+        <div className="flex min-w-0 items-center gap-2">
+          <dt className="sr-only">{exportMenuText("outputSignature")}</dt>
+          <dd className="m-0 flex min-w-0 items-center gap-2 break-words text-fg">
+            <Signature size={16} className="shrink-0" aria-hidden="true" />
+            <span><span aria-hidden="true">{bi("서명", "Signature")} · </span>{signature}</span>
+          </dd>
         </div>
       </dl>
+      {largeImage ? (
+        <p className="mt-2 text-xs leading-5 text-fg-2" data-studio-export-size-guidance="true">
+          <span className="sr-only">{bi("이미지 크기 안내", "Image size guidance")} · </span>{sizeGuidance}
+        </p>
+      ) : null}
       {appearance.background === "unsupported" && transparent ? (
         <p className="mt-2 text-xs leading-5 text-fg-2">{exportMenuText("jpgTransparentHint")}</p>
       ) : null}
@@ -95,6 +105,16 @@ export function StudioExportOutputSummary({
       >
         {exportMenuText(appearance.signature === "empty" ? "enterSignature" : "editAppearance")}
       </button>
+      <details className="mt-1 min-w-0" data-studio-export-output-details="true">
+        <summary className="min-h-11 cursor-pointer py-3 text-xs text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          {bi("출력 정보", "Output details")}
+        </summary>
+        {!largeImage ? <p className="text-xs leading-5 text-fg-2" data-studio-export-size-guidance="true"><span className="sr-only">{bi("이미지 크기 안내", "Image size guidance")} · </span>{sizeGuidance}</p> : null}
+        <p className="mt-1 text-xs leading-5 text-fg-2" data-studio-export-tile-plan="true">
+          <span className="font-semibold">{bi("로컬 타일·포맷 비교", "Local tile & format comparison")}</span><br />
+          {tileBandwidthGuidance}
+        </p>
+      </details>
     </section>
   );
 }

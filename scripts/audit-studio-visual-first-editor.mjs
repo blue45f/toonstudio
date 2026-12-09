@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { experienceAuditApiFixture } from "./lib/experience-audit-fixtures.mjs";
 import { measureExperienceClarity } from "./lib/experience-clarity-metrics.mjs";
 import { experienceAuditSource } from "./lib/experience-audit-source.mjs";
+import { auditExperienceContrast, experienceContrastPolicy, summarizeExperienceContrast } from "./lib/experience-contrast-audit.mjs";
 
 const root = path.resolve(process.env.AUDIT_REPOSITORY || path.join(path.dirname(fileURLToPath(import.meta.url)), ".."));
 const output = path.resolve(process.env.AUDIT_OUTPUT || path.join(root, ".qa/visual-first-editor"));
@@ -38,6 +39,7 @@ const conditions = {
   controls: "native clicks/keyboard only; appearance preferences only in init script; no store, handler, document or preset injection",
   scope: "menu reachability, actual target opening, visible brush values and disclosure retention; not brush pixels, cloud save, asset insertion or clone/restore execution",
   boundaries: { desktopBubble: "No bubble action in the desktop More source list", mobileSummary: "The existing mobilePrimaryPaletteId=tool-properties policy hides and collapses sub-tools; collapsed palette bodies are not mounted" },
+  contrast: experienceContrastPolicy,
 };
 await mkdir(path.join(output, "screenshots"), { recursive: true });
 await writeFile(path.join(output, "plan.json"), JSON.stringify({ sourceEvidence, driverSha256, conditions, profiles, themes, cases: requestedCases, status: "prepared-not-executed" }, null, 2));
@@ -72,11 +74,12 @@ async function waitState(read, predicate, description, timeout = 12000) {
   check(predicate(value), description, value);
   return value;
 }
-async function snapshot(name) {
+async function snapshot(name, scope = null) {
   const filename = `screenshots/${current.viewport}-${current.theme}-${String(++sequence).padStart(2, "0")}-${name}.png`;
   await page.screenshot({ path: path.join(output, filename), animations: "disabled" });
   const metrics = await page.evaluate(measureExperienceClarity);
-  activeCase.snapshots.push({ name, screenshot: filename, url: page.url(), metrics });
+  const contrast = await auditExperienceContrast({ page, root, scope, label: name });
+  activeCase.snapshots.push({ name, screenshot: filename, url: page.url(), metrics, contrast });
   return filename;
 }
 async function targetFacts(locator) {
@@ -91,6 +94,25 @@ async function checkTarget(locator, name) {
   const facts = await targetFacts(locator);
   check(facts.width >= 44 && facts.height >= 44 && facts.hittable && !facts.disabled, `${name}: 44px 실제 표시·조작 영역`, facts);
   return facts;
+}
+async function schematicFacts(locator) {
+  await locator.waitFor({ state: "visible" });
+  return locator.evaluate(svg => {
+    const rect = svg.getBoundingClientRect(), box = svg.getBBox(), viewBox = svg.viewBox.baseVal;
+    const shapes = [...svg.querySelectorAll("path,rect,circle,ellipse,line,polyline,polygon")].map(shape => {
+      const bounds = shape.getBBox(), style = getComputedStyle(shape);
+      return { kind: shape.localName, width: bounds.width, height: bounds.height, fill: style.fill, stroke: style.stroke, visible: style.display !== "none" && style.visibility === "visible" && Number(style.opacity) > 0 };
+    });
+    return { tool: svg.getAttribute("data-studio-tool-diagram"), strip: svg.getAttribute("data-studio-spacing-diagram"), previewKind: svg.getAttribute("data-preview-kind"),
+      ariaHidden: svg.getAttribute("aria-hidden"), focusable: svg.getAttribute("focusable"), tabIndex: svg.getAttribute("tabindex"),
+      visible: svg.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }), width: rect.width, height: rect.height,
+      box: { width: box.width, height: box.height }, viewBox: { width: viewBox.width, height: viewBox.height }, shapes };
+  });
+}
+function checkSchematic(fact, name) {
+  check(fact.visible && fact.previewKind === "schematic" && fact.width > 0 && fact.height > 0 && fact.box.width > 0 && fact.box.height > 0 && fact.viewBox.width > 0 && fact.viewBox.height > 0
+    && fact.shapes.some(shape => shape.visible && shape.width > 0 && shape.height > 0 && (shape.fill !== "none" || shape.stroke !== "none")), `${name}: 실제 도형과 0이 아닌 SVG 기하학`, fact);
+  check(fact.ariaHidden === "true" && fact.focusable === "false" && (fact.tabIndex === null || Number(fact.tabIndex) < 0), `${name}: 행동 이름과 중복되지 않는 장식 도식`, fact);
 }
 async function readyEditor() {
   await visible(page.locator('[data-studio-editor="true"]')).waitFor({ state: "visible", timeout: 30000 });
@@ -175,18 +197,23 @@ async function layerDestination() {
 }
 async function cardJourney(id) {
   await clickDirect(id);
-  if (id === "layers") await layerDestination();
-  else if (id === "bubble") await visible(page.locator('[data-studio-bubble-library="true"]')).waitFor({ state: "visible", timeout: 20000 });
+  let contrastScope = null;
+  if (id === "layers") { await layerDestination(); contrastScope = inspector(); }
+  else if (id === "bubble") {
+    contrastScope = visible(page.locator('[data-studio-bubble-library="true"]'));
+    await contrastScope.waitFor({ state: "visible", timeout: 20000 });
+  }
   else if (id === "assets") {
     const workspace = visible(page.locator('[data-studio-unified-asset-workspace="true"]'));
     await workspace.waitFor({ state: "visible", timeout: 20000 });
     await workspace.getByRole("searchbox", { name: "소재 통합 검색", exact: true }).waitFor({ state: "visible" });
+    contrastScope = workspace;
     activeCase.limit = "실제 통합 소재 작업 공간과 검색 접근만 검증. API 503 fixture에서 소재 생성·삽입·업로드 성공은 주장하지 않음.";
   } else if (current.viewport === "mobile") {
     const manager = visible(page.locator('[data-studio-sheet-id="brushes"][role="dialog"]'));
     await visible(manager.locator('[data-studio-brush-library-scope="saved"]')).waitFor({ state: "visible", timeout: 20000 });
     activeCase.limit = "별도 내 브러시 라이브러리와 실제 닫기·More 초점 복귀. 기본 설정 sheet 및 current-summary 관리와 구분.";
-    await snapshot("direct-brush-target");
+    await snapshot("direct-brush-target", manager);
     const close = manager.getByRole("button", { name: "브러시 관리 닫기", exact: true });
     await checkTarget(close, "내 브러시 관리 닫기");
     await step("click", "저장 브러시 라이브러리의 정식 닫기", () => close.click());
@@ -196,9 +223,10 @@ async function cardJourney(id) {
     const dock = visible(page.locator('#studio-drawing-clarity-panel-brush [data-studio-brush-workbench-dock="true"]'));
     await dock.waitFor({ state: "visible", timeout: 20000 });
     await dock.getByRole("heading", { name: "브러시 라이브러리", exact: true }).waitFor({ state: "visible" });
+    contrastScope = dock;
     activeCase.limit = "기존 clarity.open(brush)의 브러시 작업 패널 접근. 별도 속성 인스펙터와 구분.";
   }
-  await snapshot(id === "brush" && current.viewport === "mobile" ? "brush-library-closed" : `direct-${id}-target`);
+  await snapshot(id === "brush" && current.viewport === "mobile" ? "brush-library-closed" : `direct-${id}-target`, contrastScope);
 }
 async function browseMore() {
   const dialog = await openMore();
@@ -208,13 +236,13 @@ async function browseMore() {
   for (const card of activeCase.cards) {
     const button = dialog.locator(`[data-studio-drawing-shortcut="${card.id}"]`);
     await checkTarget(button, `${card.id} 카드`);
-    const art = button.locator("[data-visual-purpose]");
-    const image = art.locator("img");
-    await waitState(() => image.evaluate(img => ({ loaded: img.complete && img.naturalWidth > 0, src: img.currentSrc || img.src, alt: img.alt })), value => value.loaded, "개념 그림 실제 로드");
-    card.artwork = { kind: await art.getAttribute("data-visual-purpose"), fallback: await art.getAttribute("data-artwork-fallback"), src: await image.getAttribute("src") };
-    check(await image.getAttribute("alt") === "", "보이는 행동 이름과 장식 이미지의 접근성 중복 방지", card.artwork);
+    const diagram = button.locator(`svg[data-studio-tool-diagram="${card.id}"]`);
+    check(await diagram.count() === 1, `${card.id}: 해당 도구의 기능 도식 한 개`);
+    card.diagram = await schematicFacts(diagram);
+    check(card.diagram.tool === card.id && Boolean(card.text?.trim()), `${card.id}: 도식 종류와 실제 행동 이름 일치`, card.diagram);
+    checkSchematic(card.diagram, `${card.id} 도구`);
   }
-  await snapshot("direct-tools");
+  await snapshot("direct-tools", dialog);
   const all = dialog.locator("details.studio-drawing-all-tools"), summary = all.locator(":scope > summary");
   check(!await all.evaluate(element => element.open), "전체 분류는 기본 접힘");
   await checkTarget(summary, "모든 원고 도구");
@@ -229,6 +257,7 @@ async function browseMore() {
     const actions = await dialog.locator("[data-studio-clarity-action]").filter({ visible: true }).evaluateAll(nodes => nodes.map(node => ({ id: node.getAttribute("data-studio-clarity-action"), label: node.textContent?.trim() })));
     activeCase.categories.push({ id, actions, scope: "visible-menu-reachability-only" });
     check(actions.length > 0, "분류 안에 원래 행동이 존재", { id, actions });
+    await snapshot(`category-${id}`, dialog);
     await step("click", "분류 목록으로 돌아가기", () => dialog.getByRole("button", { name: "원고 도구 분류로 돌아가기", exact: true }).click());
     await waitState(() => category.evaluate(element => element === document.activeElement), Boolean, "접힌 영역을 다시 열어 원래 분류에 초점 복귀");
   }
@@ -250,7 +279,7 @@ async function browseMore() {
   await step("click", "검색 결과의 원래 레이어 행동", () => result.click());
   await reopened.waitFor({ state: "hidden" });
   await layerDestination();
-  await snapshot("searched-layer-target");
+  await snapshot("searched-layer-target", inspector());
 }
 async function openBrushProperties() {
   const pen = visible(page.locator('[data-studio-rail-tool-id="pen"]'));
@@ -284,6 +313,7 @@ async function brushControls() {
   await step("click", "더 많은 크기 펼치기", () => moreSizes.locator(":scope > summary").click());
   await step("click", "추가 크기 80px 선택", () => moreSizes.getByRole("button", { name: "브러시 크기 80px", exact: true }).click());
   await waitState(() => size.inputValue(), value => Number(value) === 80, "숨겨 두었던 추가 프리셋의 실제 반영");
+  await snapshot("brush-more-sizes", essentials());
   await step("click", "추가 크기 접기", () => moreSizes.locator(":scope > summary").click());
   await step("click", "키보드 조절의 시작 크기 15px", () => preset.click());
   await size.scrollIntoViewIfNeeded(); await size.focus();
@@ -295,7 +325,7 @@ async function brushControls() {
   await step("key", "불투명도 range ArrowLeft", () => opacity.press("ArrowLeft"));
   await waitState(() => opacity.inputValue(), value => Number(value) === 99, "실제 키보드로 불투명도 100→99%");
   check(await size.getAttribute("aria-valuetext") === "16px" && await opacity.getAttribute("aria-valuetext") === "99%", "접근성 값과 실제 px/%가 같음");
-  await snapshot("brush-basic-values");
+  await snapshot("brush-basic-values", essentials());
   const precision = visible(page.locator('[data-studio-brush-precision="true"]'));
   const precisionSummary = precision.locator(":scope > summary");
   await checkTarget(precisionSummary, "질감·촉 설정");
@@ -307,19 +337,56 @@ async function brushControls() {
   await waitState(() => tilt.inputValue(), value => Number(value) === 90, "정밀 설정 실제 최대값");
   await step("key", "기울기 폭 ArrowLeft", () => tilt.press("ArrowLeft"));
   await waitState(() => tilt.inputValue(), value => Number(value) === 89, "정밀 설정 실제 변경");
-  const tabs = precision.locator("[data-studio-texture-strip-tab]");
+  const comparison = precision.locator('[data-studio-brush-texture-comparison="true"]');
+  await comparison.waitFor({ state: "visible", timeout: 20000 });
+  const inspection = comparison.locator('details[data-studio-brush-spacing-inspection="true"]'), inspectionSummary = inspection.locator(":scope > summary");
+  const readSpacing = async () => ({
+    display: (await comparison.locator('output[aria-label="도식 간격"]').textContent())?.trim(),
+    selected: await comparison.locator('[data-studio-brush-spacing-preset][aria-pressed="true"]').evaluateAll(nodes => nodes.map(node => node.getAttribute("data-studio-brush-spacing-preset"))),
+    brush: await brushValues(), tilt: await tilt.inputValue(),
+  });
+  const settingsBeforeSpacing = { ...await brushValues(), tilt: await tilt.inputValue() };
+  activeCase.spacingPresets = [];
+  for (const [id, percent] of [["dense", 10], ["balanced", 18], ["textured", 26]]) {
+    const button = comparison.locator(`[data-studio-brush-spacing-preset="${id}"]`);
+    await checkTarget(button, `간격 ${percent}% 프리셋`);
+    const diagram = await schematicFacts(button.locator('svg[data-studio-spacing-diagram]'));
+    checkSchematic(diagram, `간격 ${percent}%`);
+    await step("click", `도식으로 간격 ${percent}% 선택`, () => button.click());
+    const value = await waitState(readSpacing, result => result.display === `${percent}%` && result.selected.length === 1 && result.selected[0] === id, "간격 프리셋과 실제 표시 값·선택 상태 일치");
+    check(JSON.stringify({ ...value.brush, tilt: value.tilt }) === JSON.stringify(settingsBeforeSpacing), "간격 선택으로 기존 크기·불투명도·기울기를 바꾸지 않음", value);
+    activeCase.spacingPresets.push({ id, percent, diagram, value });
+  }
+  activeCase.spacingBoundary = "이 인스펙터의 간격은 공유 설정의 output·preset pressed로 확인. 별도 간격 range 및 원고 획 렌더 성공은 검증하지 않음.";
+  const appliedSpacing = await readSpacing();
+  check(!await inspection.evaluate(element => element.open), "확대·계산은 기본 접힘");
+  await checkTarget(inspectionSummary, "확대·계산 보기");
+  await step("click", "확대·계산 실제 summary 펼치기", () => inspectionSummary.click());
+  await waitState(() => inspection.evaluate(element => element.open), Boolean, "확대·계산 펼침 상태 반영");
+  const tabs = inspection.locator("[data-studio-texture-strip-tab]");
   await tabs.first().waitFor({ state: "visible", timeout: 20000 });
+  const zoom = inspection.locator('[data-studio-texture-strip-tab="zoom-250"]');
+  await step("click", "250% 간격 도식 조회", () => zoom.click());
+  await waitState(() => zoom.getAttribute("aria-selected"), value => value === "true", "250% 조회 탭 선택");
+  check(JSON.stringify(await readSpacing()) === JSON.stringify(appliedSpacing), "확대 조회만으로 적용 간격·기존 브러시 값을 바꾸지 않음");
   const tab = tabs.last(), tabId = await tab.getAttribute("data-studio-texture-strip-tab");
   await step("click", "실제 질감 비교 샘플 배율 선택", () => tab.click());
   await waitState(() => tab.getAttribute("aria-selected"), value => value === "true", "실제 샘플 배율 상태 변경");
-  activeCase.changed = { ...await brushValues(), tilt: await tilt.inputValue(), textureStrip: tabId };
-  await snapshot("brush-precision-expanded");
+  check(JSON.stringify(await readSpacing()) === JSON.stringify(appliedSpacing), "긴 획 조회도 적용 설정을 보존");
+  await step("click", "확대·계산 접기", () => inspectionSummary.click());
+  check(!await inspection.evaluate(element => element.open), "확대·계산 실제 접힘");
+  await step("click", "확대·계산 다시 열기", () => inspectionSummary.click());
+  await tab.waitFor({ state: "visible" });
+  check(await tab.getAttribute("aria-selected") === "true" && JSON.stringify(await readSpacing()) === JSON.stringify(appliedSpacing), "조회 접기·재열기에서 선택과 적용 설정 보존");
+  activeCase.changed = { ...await brushValues(), tilt: await tilt.inputValue(), textureStrip: tabId, spacing: await readSpacing() };
+  await snapshot("brush-precision-expanded", precision);
   await step("click", "질감·촉 설정 접기", () => precisionSummary.click());
   check(!await precision.evaluate(element => element.open), "정밀 조절을 실제로 접음");
   await step("click", "질감·촉 설정 다시 열기", () => precisionSummary.click());
-  activeCase.reopened = { ...await brushValues(), tilt: await tilt.inputValue(), textureStrip: await precision.locator('[data-studio-texture-strip-tab][aria-selected="true"]').getAttribute("data-studio-texture-strip-tab") };
+  await tab.waitFor({ state: "visible" });
+  activeCase.reopened = { ...await brushValues(), tilt: await tilt.inputValue(), textureStrip: await precision.locator('[data-studio-texture-strip-tab][aria-selected="true"]').getAttribute("data-studio-texture-strip-tab"), spacing: await readSpacing() };
   check(JSON.stringify(activeCase.reopened) === JSON.stringify(activeCase.changed), "기본 값·정밀 값·샘플 선택을 접기 후 그대로 유지", { before: activeCase.changed, after: activeCase.reopened });
-  await snapshot("brush-precision-retained");
+  await snapshot("brush-precision-retained", precision);
 }
 async function brushManagement() {
   await openBrushProperties();
@@ -346,7 +413,7 @@ async function brushManagement() {
   for (const selector of ["[data-studio-preset-clone-action=true]", "[data-studio-preset-restore-action=true]"]) await checkTarget(summary.locator(selector), "기존 관리 행동");
   activeCase.scope = "Visible management access only: clone/restore were not executed.";
   activeCase.summary = await summary.evaluate(element => ({ text: element.textContent?.trim(), capturedSamples: [...element.querySelectorAll('img[data-studio-brush-preview-kind="captured-stroke"]')].map(img => ({ src: img.currentSrc || img.src, loaded: img.complete && img.naturalWidth > 0 })), metadataState: element.querySelector("[data-studio-brush-metadata-state]")?.getAttribute("data-studio-brush-metadata-state") }));
-  await snapshot("brush-management-access");
+  await snapshot("brush-management-access", summary);
   await step("click", "브러시 관리 접기", () => details.locator(":scope > summary").click());
   check(!await details.evaluate(element => element.open), "브러시 관리를 다시 접음");
 }
@@ -387,6 +454,9 @@ try {
         activeCase.error = String(error.message || error).slice(0, 1500);
         try { await snapshot(`${id.replaceAll(".", "-")}-${activeCase.status}`); } catch (captureError) { activeCase.captureError = String(captureError.message || captureError); }
       }
+      activeCase.functionalStatus = activeCase.status;
+      activeCase.contrast = summarizeExperienceContrast(activeCase.snapshots.map(entry => entry.contrast));
+      if (activeCase.contrast.failed) { activeCase.status = "fail"; activeCase.error ||= "실제 UI의 텍스트 대비 위반 또는 대비 검사 오류가 관측됨"; }
     }
     try {
       await runCase("setup", freshEditor, false);
@@ -403,7 +473,8 @@ finally {
   const statuses = ["pass", "fail", "blocked", "not-provided", "not-run"];
   const counts = Object.fromEntries(statuses.map(status => [status, cases.filter(item => item.id !== "setup" && item.status === status).length]));
   const setupCounts = Object.fromEntries(statuses.map(status => [status, cases.filter(item => item.id === "setup" && item.status === status).length]));
+  const contrast = summarizeExperienceContrast(cases.flatMap(item => (item.snapshots || []).map(entry => entry.contrast)));
   const failed = Boolean(driverFailure || counts.fail || setupCounts.fail || results.some(result => result.pageErrors.length));
-  await writeFile(path.join(output, "summary.json"), JSON.stringify({ sourceEvidence, driverSha256, conditions, plannedUiCases: profiles.length * themes.length * requestedCases.length, setupCases: profiles.length * themes.length, counts, setupCounts, results, driverFailure, catalogCommandsProven: 0, status: failed ? "fail" : counts.blocked || counts["not-provided"] || counts["not-run"] ? "completed-with-boundaries" : "pass" }, null, 2));
+  await writeFile(path.join(output, "summary.json"), JSON.stringify({ sourceEvidence, driverSha256, conditions, plannedUiCases: profiles.length * themes.length * requestedCases.length, setupCases: profiles.length * themes.length, counts, setupCounts, contrast, results, driverFailure, catalogCommandsProven: 0, status: failed ? "fail" : counts.blocked || counts["not-provided"] || counts["not-run"] || contrast.status !== "pass" ? "completed-with-boundaries" : "pass" }, null, 2));
   if (failed) process.exitCode = 1;
 }
