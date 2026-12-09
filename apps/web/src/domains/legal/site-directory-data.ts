@@ -392,6 +392,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
       destination("/market/seller", "포인트 판매·공동구매", "Point sales & group buys", "활동 포인트로 창작자 리스팅을 사고파고 공동구매로 함께 확정", "Buy and sell creator listings with activity points, or confirm together through group buys"),
       destination("/market/library", "내 소재", "My assets", "획득한 리소스 관리", "Manage acquired resources"),
       destination("/market/orders", "구매·주문 내역", "Orders", "소재 주문과 구매 내역 확인", "Review asset orders and purchase history"),
+      destination("/market/cart", "소재 장바구니", "Asset cart", "담아 둔 소재를 확인하고 구매 이어가기", "Review saved cart items and continue purchasing"),
       destination("/market/wishlist", "찜한 소재", "Saved assets", "나중에 사용할 리소스", "Keep resources for later"),
       destination("/market/compare", "소재 비교", "Compare assets", "후보 리소스의 차이 비교", "Compare shortlisted resources"),
     ],
@@ -474,7 +475,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
     items: [
       destination("/community/participate", "독자·작가 참여", "Reader & creator participation", "독서·창작 경험을 나누고 참여 소식 신청", "Share reading and creative experiences or sign up for participation updates"),
       destination("/community/cafes", "회원 카페", "Member cafés", "작품, 창작자, 장르, 스터디 소모임", "Member clubs around works, creators, genres and study"),
-      destination("/community/participate", "독자·작가 참여", "Reader & creator participation", "독자·작가 경험을 나누거나 참여 소식 신청", "Share your experience as a reader or creator, or sign up for participation updates"),
+      destination("/community/share", "창작물 공유", "Share creative work", "완성한 작품과 창작 과정을 커뮤니티에 공유", "Share finished works and creative processes with the community"),
       destination("/feedback", "제보·제안", "Feedback", "버그, 아이디어, 기능 요청", "Report bugs and suggest ideas or features"),
       destination("/fortune/today", "오늘의 운세", "Today's fortune", "오늘 하루의 종합 운세 기운", "Your overall fortune energy for today"),
       destination("/fortune/monthly", "월간 운세", "Monthly fortune", "이번 달의 흐름과 테마", "The flow and themes of this month"),
