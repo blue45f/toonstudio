@@ -1,4 +1,8 @@
 import {
+  buildComfyTemplateNodeGraph,
+  type ComfyTemplateBuildOptions,
+} from "./scenario-comfy-templates";
+import {
   evaluatePromptConsistencyWithFeedback,
   synthesizeBeatNovelProse,
 } from "./scenario-node-pipeline";
@@ -136,60 +140,17 @@ export function batchGenerateAllContiCuts(
 export function exportComfyUiContiWorkflowJson(
   graph: ScenarioNodeGraphDocument,
   cutId?: string,
+  options: ComfyTemplateBuildOptions = {},
 ): string {
-  const allCuts = graph.scenes.flatMap((sc) =>
-    sc.cuts.map((cut) => ({ scene: sc, cut })),
-  );
-  const selected = cutId !== undefined ? allCuts.filter((item) => item.cut.id === cutId) : allCuts;
-  if (cutId !== undefined && selected.length !== 1) throw new Error("내보낼 콘티 컷을 찾을 수 없어요.");
-  const targetList = selected;
-  if (targetList.length === 0) throw new Error("내보낼 콘티 컷이 없어요.");
-  if (targetList.some(({ cut }) => cut.comfyWorkflowTarget !== "comfyui-sdxl-controlnet")) throw new Error("관리형 T2I 계획은 ComfyUI 워크플로로 제출할 수 없어요.");
-  const nodes: Record<string, unknown> = {
-    "1": {
-      class_type: "CheckpointLoaderSimple",
-      inputs: { ckpt_name: "toonstudio_webtoon_xl_base.safetensors" },
+  const built = buildComfyTemplateNodeGraph(graph, cutId, options);
+  return JSON.stringify(
+    {
+      projectId: graph.projectId,
+      templateId: built.templateId,
+      stage: built.stage,
+      workflow: built.workflow,
     },
-  };
-  targetList.forEach(({ scene, cut }, idx) => {
-    const baseId = idx * 10 + 10;
-    const primaryChar = graph.characters.find((c) => scene.characterIds.includes(c.id)) ?? graph.characters[0];
-    const seed = primaryChar?.consistencySeed ?? 424242;
-    nodes[String(baseId)] = {
-      class_type: "CLIPTextEncode",
-      inputs: { text: cut.t2iPrompt, clip: ["1", 1] },
-    };
-    nodes[String(baseId + 1)] = {
-      class_type: "CLIPTextEncode",
-      inputs: { text: "흐릿한 선화, 캐릭터 얼굴 변형, 일관성 깨짐, 워터마크", clip: ["1", 1] },
-    };
-    nodes[String(baseId + 2)] = {
-      class_type: "EmptyLatentImage",
-      inputs: { width: 1024, height: 1024, batch_size: 1 },
-    };
-    nodes[String(baseId + 3)] = {
-      class_type: "KSampler",
-      inputs: {
-        seed,
-        steps: 28,
-        cfg: 7.0,
-        sampler_name: "euler_ancestral",
-        scheduler: "normal",
-        denoise: 1.0,
-        model: ["1", 0],
-        positive: [String(baseId), 0],
-        negative: [String(baseId + 1), 0],
-        latent_image: [String(baseId + 2), 0],
-      },
-    };
-    nodes[String(baseId + 4)] = {
-      class_type: "VAEDecode",
-      inputs: { samples: [String(baseId + 3), 0], vae: ["1", 2] },
-    };
-    nodes[String(baseId + 5)] = {
-      class_type: "SaveImage",
-      inputs: { filename_prefix: `${graph.projectId}_${cut.id}`, images: [String(baseId + 4), 0] },
-    };
-  });
-  return JSON.stringify({ projectId: graph.projectId, workflow: nodes }, null, 2);
+    null,
+    2,
+  );
 }

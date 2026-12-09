@@ -1,0 +1,335 @@
+import {
+  type ComfyWorkflowTemplateId,
+  type ScenarioNodeGraphDocument,
+} from "@toonstudio/contracts/scenario-node-pipeline";
+import { Activity, CheckCircle2, Download, RotateCcw, Thermometer } from "lucide-react";
+import type { JSX } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
+
+import { StudioDetailSection } from "../components/StudioDetailSection";
+
+import {
+  clearScenarioRuntimeYieldEvents,
+  computeScenarioRuntimeYieldSummary,
+  evaluateHybridPipelineReadiness,
+  inspectScenarioContinuityDiagnostics,
+  loadScenarioRuntimeYieldEvents,
+  serializeScenarioRuntimeYieldCsv,
+  subscribeScenarioRuntimeYield,
+} from "./scenario-runtime-yield-telemetry";
+
+export interface ScenarioRuntimeYieldTelemetryPanelProps {
+  readonly actorId: string | null;
+  readonly graph: ScenarioNodeGraphDocument;
+  readonly comfyTemplateId: ComfyWorkflowTemplateId;
+  readonly comfyGuideImageName: string;
+  readonly comfyFaceRefImageName: string;
+  readonly hasStagedGuide: boolean;
+  readonly hasStagedFace: boolean;
+  readonly renderedCutCount: number;
+}
+
+const ACTION_BTN =
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
+
+function formatDurationKo(durationMs: number): string {
+  if (durationMs <= 0) return "0ms";
+  if (durationMs < 1000) return `${durationMs}ms`;
+  return `${(durationMs / 1000).toFixed(1)}초`;
+}
+
+function downloadUtf8Csv(fileName: string, csvText: string): void {
+  const blob = new Blob([csvText], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+export function ScenarioRuntimeYieldTelemetryPanel({
+  actorId,
+  graph,
+  comfyTemplateId,
+  comfyGuideImageName,
+  comfyFaceRefImageName,
+  hasStagedGuide,
+  hasStagedFace,
+  renderedCutCount,
+}: ScenarioRuntimeYieldTelemetryPanelProps): JSX.Element {
+  const bt = useBilingual("ScenarioRuntimeYieldTelemetryPanel");
+  const [events, setEvents] = useState(() =>
+    loadScenarioRuntimeYieldEvents(actorId, graph.projectId),
+  );
+
+  useEffect(() => {
+    setEvents(loadScenarioRuntimeYieldEvents(actorId, graph.projectId));
+    return subscribeScenarioRuntimeYield(actorId, graph.projectId, () => {
+      setEvents(loadScenarioRuntimeYieldEvents(actorId, graph.projectId));
+    });
+  }, [actorId, graph.projectId]);
+
+  const summary = useMemo(
+    () => computeScenarioRuntimeYieldSummary(events),
+    [events],
+  );
+  const continuity = useMemo(
+    () => inspectScenarioContinuityDiagnostics(graph),
+    [graph],
+  );
+  const readiness = useMemo(
+    () =>
+      evaluateHybridPipelineReadiness({
+        graph,
+        comfyTemplateId,
+        comfyGuideImageName,
+        comfyFaceRefImageName,
+        hasStagedGuide,
+        hasStagedFace,
+        renderedCutCount,
+        layeredRoundtripCount: summary.layeredRoundtripCount,
+      }),
+    [
+      graph,
+      comfyTemplateId,
+      comfyGuideImageName,
+      comfyFaceRefImageName,
+      hasStagedGuide,
+      hasStagedFace,
+      renderedCutCount,
+      summary.layeredRoundtripCount,
+    ],
+  );
+
+  return (
+    <section
+      aria-label={bt(
+        "추론 수율 계측 및 연속성 점검",
+        "Inference yield telemetry and continuity diagnostics",
+      )}
+      data-testid="scenario-runtime-yield-panel"
+      className="space-y-3 rounded-2xl border border-line bg-panel p-3.5 text-xs [word-break:keep-all]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Activity size={15} className="shrink-0 text-accent" aria-hidden="true" />
+          <h3 className="font-bold text-fg">
+            {bt(
+              "추론 수율 · 색온도 연속성 · 3단계 복합 잠금 점검",
+              "Execution yield, color continuity and 3-step hybrid lock",
+            )}
+          </h3>
+        </div>
+        <span className="font-mono text-[11px] tabular-nums text-fg-2">
+          {bt("누적 기록", "Logged runs")} {summary.totalEvents}건 ·{" "}
+          {bt("복합 준비", "Hybrid ready")} {readiness.completedSteps}/{readiness.totalSteps}
+        </span>
+      </div>
+
+      <div
+        data-testid="scenario-hybrid-readiness-bar"
+        className="grid gap-2 sm:grid-cols-3"
+      >
+        {readiness.steps.map((step) => (
+          <div
+            key={step.stepCode}
+            data-testid={`hybrid-readiness-step-${step.stepCode}`}
+            data-ready={step.ready ? "true" : "false"}
+            className={cn(
+              "rounded-xl border px-3 py-2",
+              step.ready
+                ? "border-good/45 bg-card text-fg"
+                : "border-line bg-card/65 text-fg-2",
+            )}
+          >
+            <div className="flex items-center justify-between gap-1.5 font-semibold">
+              <span>
+                {step.stepCode} · {step.titleKo}
+              </span>
+              <CheckCircle2
+                size={14}
+                aria-hidden="true"
+                className={step.ready ? "text-good" : "text-fg-2/45"}
+              />
+            </div>
+            <p className="mt-0.5 text-[11px] leading-4 text-fg-2">
+              {step.detailKo}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <div className="rounded-xl border border-line bg-card px-3 py-2">
+          <dt className="text-[11px] text-fg-2">
+            {bt("ComfyUI 1-Pass 채택률", "ComfyUI 1-pass rate")}
+          </dt>
+          <dd
+            data-testid="yield-kpi-onepass-rate"
+            className="mt-0.5 font-mono text-sm font-bold tabular-nums text-fg"
+          >
+            {summary.comfyOnePassRatePercent}% ({summary.comfyAdoptions}/
+            {summary.comfyRuns})
+          </dd>
+        </div>
+        <div className="rounded-xl border border-line bg-card px-3 py-2">
+          <dt className="text-[11px] text-fg-2">
+            {bt("평균 렌더 지연", "Avg render latency")}
+          </dt>
+          <dd
+            data-testid="yield-kpi-avg-latency"
+            className="mt-0.5 font-mono text-sm font-bold tabular-nums text-fg"
+          >
+            {formatDurationKo(summary.averageComfyDurationMs)}
+          </dd>
+        </div>
+        <div className="rounded-xl border border-line bg-card px-3 py-2">
+          <dt className="text-[11px] text-fg-2">
+            {bt("말풍선 안전영역 적용", "Balloon safe-zone runs")}
+          </dt>
+          <dd
+            data-testid="yield-kpi-safezone-count"
+            className="mt-0.5 font-mono text-sm font-bold tabular-nums text-fg"
+          >
+            {summary.balloonSafeZoneRuns}회
+          </dd>
+        </div>
+        <div className="rounded-xl border border-line bg-card px-3 py-2">
+          <dt className="text-[11px] text-fg-2">
+            {bt("2D 역전송 리터치", "2D stage retouches")}
+          </dt>
+          <dd
+            data-testid="yield-kpi-roundtrip-count"
+            className="mt-0.5 font-mono text-sm font-bold tabular-nums text-fg"
+          >
+            {summary.layeredRoundtripCount}회 ({summary.layeredRoundtripRatioPercent}%)
+          </dd>
+        </div>
+        <div className="col-span-2 rounded-xl border border-line bg-card px-3 py-2 sm:col-span-1">
+          <dt className="text-[11px] text-fg-2">
+            {bt("씬 색온도·구도 연속성", "Scene continuity score")}
+          </dt>
+          <dd
+            data-testid="yield-kpi-continuity-score"
+            className="mt-0.5 font-mono text-sm font-bold tabular-nums text-fg"
+          >
+            {continuity.continuityScore}점
+          </dd>
+        </div>
+      </dl>
+
+      <div
+        data-testid="scenario-continuity-diagnostics"
+        className="space-y-1.5 rounded-xl border border-line bg-card p-2.5"
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Thermometer size={13} className="shrink-0 text-accent" aria-hidden="true" />
+          <span className="font-semibold text-fg">
+            {bt("씬별 목표 색온도 흐름", "Target Kelvin timeline")}
+          </span>
+          {continuity.kelvinTimeline.map((point) => (
+            <span
+              key={point.sceneNumber}
+              className="rounded-md border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-fg-2"
+            >
+              #{point.sceneNumber} {point.timeLabelKo} {point.kelvin}K
+            </span>
+          ))}
+        </div>
+        {continuity.diagnostics.map((diag) => (
+          <p
+            key={diag.id}
+            className={cn(
+              "text-[11px] leading-4",
+              diag.severity === "warn" ? "font-semibold text-bad" : "text-good",
+            )}
+          >
+            {diag.titleKo} · <span className="font-normal text-fg-2">{diag.detailKo}</span>
+          </p>
+        ))}
+      </div>
+
+      <StudioDetailSection
+        title={bt(
+          "템플릿별 상세 수율 표 및 UTF-8 CSV 내보내기",
+          "Per-template yield breakdown and UTF-8 CSV export",
+        )}
+        summary={`${summary.comfyRuns}건`}
+      >
+        <div className="overflow-x-auto">
+          <table
+            data-testid="scenario-template-yield-table"
+            className="w-full min-w-[34rem] border-collapse text-left text-[11px] tabular-nums"
+          >
+            <thead>
+              <tr className="border-b border-line text-fg-2">
+                <th className="py-1.5 pr-2 font-semibold">{bt("워크플로 템플릿", "Template")}</th>
+                <th className="px-2 py-1.5 font-semibold">{bt("실행", "Runs")}</th>
+                <th className="px-2 py-1.5 font-semibold">{bt("1-Pass 채택", "1-pass")}</th>
+                <th className="px-2 py-1.5 font-semibold">{bt("평균 시간", "Avg latency")}</th>
+                <th className="px-2 py-1.5 font-semibold">{bt("안전영역", "Safe-zone")}</th>
+                <th className="pl-2 py-1.5 font-semibold">{bt("2D 역전송", "2D retouch")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {summary.templateRows.map((row) => (
+                <tr key={row.templateId} data-testid={`yield-row-${row.templateId}`}>
+                  <td className="py-1.5 pr-2 font-semibold text-fg">{row.labelKo}</td>
+                  <td className="px-2 py-1.5 font-mono">{row.runs}</td>
+                  <td className="px-2 py-1.5 font-mono">
+                    {row.adoptions} ({row.onePassRatePercent}%)
+                  </td>
+                  <td className="px-2 py-1.5 font-mono">
+                    {formatDurationKo(row.averageDurationMs)}
+                  </td>
+                  <td className="px-2 py-1.5 font-mono">{row.safeZoneMaskRuns}</td>
+                  <td className="pl-2 py-1.5 font-mono">{row.roundtripRetouches}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <p className="text-[11px] text-fg-2">
+            {bt(
+              "원고 대사·프롬프트·인증 토큰은 CSV에 포함하지 않고 수율·지연 수치만 기록해요.",
+              "Manuscript prose, prompts and tokens are excluded from telemetry and CSV exports.",
+            )}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="runtime-yield-export-csv-btn"
+              onClick={() => {
+                const csv = serializeScenarioRuntimeYieldCsv({
+                  projectId: graph.projectId,
+                  events,
+                });
+                downloadUtf8Csv(`${graph.projectId}-runtime-yield.csv`, csv);
+              }}
+              className={ACTION_BTN}
+            >
+              <Download size={14} aria-hidden="true" />
+              {bt("UTF-8 CSV 내보내기", "Export UTF-8 CSV")}
+            </button>
+            <button
+              type="button"
+              disabled={events.length === 0}
+              data-testid="runtime-yield-clear-btn"
+              onClick={() => clearScenarioRuntimeYieldEvents(actorId, graph.projectId)}
+              className={ACTION_BTN}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              {bt("계측 초기화", "Reset telemetry")}
+            </button>
+          </div>
+        </div>
+      </StudioDetailSection>
+    </section>
+  );
+}

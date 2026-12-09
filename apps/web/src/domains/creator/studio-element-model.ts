@@ -309,6 +309,8 @@ export interface TextEl {
   flowEllipseHeight?: number;
   /** 가로쓰기 글자를 위쪽 꼭짓점 삼각형 안에 흘린다. */
   flowInsideTriangle?: boolean;
+  /** 닫힌 도형 안에 글자를 흘릴 때 그 도형의 id. */
+  flowShapeId?: string;
   /** 기준선 이동(px). 양수는 글자를 위로, 음수는 아래로. 0이면 생략한다. */
   baselineShift?: number;
   /** 글자 크기에 맞춘 기준. 없으면 알파벳 기준이다. */

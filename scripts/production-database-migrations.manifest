@@ -152,3 +152,5 @@ apps/api/src/platform/database/migrations/0151_education_canvas_rubric_mapping.s
 apps/api/src/platform/database/migrations/0152_organization_sso_saml_signing.sql
 apps/api/src/platform/database/migrations/0153_studio_ai_monthly_credits_ledger.sql
 apps/api/src/platform/database/migrations/0154_ip_governance_persistence.sql
+apps/api/src/platform/database/migrations/0155_studio_layered_stage_job.sql
+apps/api/src/platform/database/migrations/0156_studio_scenario_project.sql

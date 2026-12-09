@@ -29,6 +29,7 @@ import {
 } from "./lettering/studio-text-box-style";
 import { copyTextCharacterStyle, peekTextCharacterStyle } from "./lettering/studio-text-style-clipboard";
 import { StudioGlyphOffsetControls } from "./lettering/StudioGlyphOffsetControls";
+import { StudioTextShapeFlowSelect } from "./lettering/StudioTextShapeFlowSelect";
 import { StudioTextRangeFormatControls } from "./lettering/StudioTextRangeFormatControls";
 import { StudioTextStylePresetControls } from "./lettering/StudioTextStylePresetControls";
 import { BRAND_KIT_FONTS, DEFAULT_BRAND_KIT_FONT } from "./studio-brand-kit";
@@ -50,6 +51,7 @@ import { useT } from "@/shared/lib/i18n";
 interface StudioInspectorTypographySectionProps {
   selected: TextEl | BubbleEl;
   patchEl: (id: string, patch: Partial<El>) => void;
+  flowShapes?: readonly { id: string; label: string }[];
   recentColors?: readonly string[];
   documentColors?: readonly string[];
   onEnsureRecentColorsLoaded?: () => void;
@@ -73,6 +75,7 @@ function countActiveAppearance(selected: TextEl): number {
 export function StudioInspectorTypographySection({
   selected,
   patchEl,
+  flowShapes = [],
   recentColors = [],
   documentColors = [],
   onEnsureRecentColorsLoaded,
@@ -674,6 +677,7 @@ export function StudioInspectorTypographySection({
               onChange={(event) => patchEl(text.id, { flowInsideTriangle: event.target.checked } as Partial<El>)}
             />
           </label>
+          <StudioTextShapeFlowSelect text={text} flowShapes={flowShapes} patchEl={patchEl} />
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>상자 안에서 줄바꿈</span>
             <input

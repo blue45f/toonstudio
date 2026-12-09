@@ -15,6 +15,7 @@ import {
   GitMerge,
   Layers,
   LayoutGrid,
+  Network,
   Send,
   Smartphone,
 } from "lucide-react";
@@ -52,6 +53,11 @@ import {
   isSfxTextElement,
   recommendCutSfxCurvePreset,
 } from "../lettering/studio-sfx-shot-curve-seed";
+import {
+  renderStoryboardCutSafeZoneGuideDataUrl,
+  type BalloonSafeZoneMaskLayout,
+} from "../ai/studio-comfy-balloon-safezone-mask";
+import { stageStudioComfyLineartGuide } from "../ai/studio-comfy-lineart-guide-bridge";
 import type { TextPathShape } from "../lettering/studio-text-path";
 import { useStudioLiveCanvasBridge } from "../studio-cuttoon-editor/studio-live-canvas-bridge-context";
 import { deidentifyInternalDraftText } from "./fresh-ideas-quality-ecosystem";
@@ -59,6 +65,7 @@ import {
   MAX_MOBILE_BALLOON_CHARS,
   type FreshIdeasThreeCutStoryboardPacket,
 } from "./fresh-ideas-storyboard-seed-packet";
+import { stagePendingScenarioGraphFromStoryboard } from "./fresh-ideas-scenario-node-bridge";
 import { evaluateStoryboardScrollPreflight } from "./fresh-ideas-storyboard-scroll-preflight";
 import { stagePendingMotionTimelineSeed } from "./fresh-ideas-timeline-audio-bridge";
 import { countNonSpaceChars, downloadTextFileSafe } from "./storyboard-preview-helpers";
@@ -263,6 +270,44 @@ export function StudioStoryboardCanvasBalloonPreview({
     );
   };
 
+  const handleStageToScenarioNodeStudio = () => {
+    const effectivePacket: FreshIdeasThreeCutStoryboardPacket = privacyMaskEnabled
+      ? {
+          ...packet,
+          sourceTitleKo: applyMask(packet.sourceTitleKo),
+          scriptText: applyMask(packet.scriptText),
+          cuts: packet.cuts.map((cut) => ({
+            ...cut,
+            dialogueDraftKo: applyMask(cut.dialogueDraftKo),
+          })),
+        }
+      : packet;
+    const staged = stagePendingScenarioGraphFromStoryboard(effectivePacket);
+    setStageNoticeKo(
+      `5단계 시나리오 노드·ComfyUI 스튜디오 전송 예약 완료 (${staged.sceneCount}개 씬 · ${staged.totalCutCount}컷 · 견인력 ${staged.averagePullScore}점)`,
+    );
+  };
+
+  const handleSendSafeZoneControlNetGuide = () => {
+    const leadCut = packet.cuts[0];
+    const layout: BalloonSafeZoneMaskLayout =
+      packet.cutCountOption === 4 ? "dual-diagonal" : "top-right-lead";
+    const rendered = renderStoryboardCutSafeZoneGuideDataUrl({
+      layout,
+      cameraShotCode: leadCut?.cameraShotCode,
+    });
+    const staged = stageStudioComfyLineartGuide({
+      origin: "fresh-ideas-storyboard",
+      labelKo: applyMask(`${packet.sourceTitleKo} · 말풍선 여백 가이드`),
+      suggestedFileName: "storyboard_safezone_guide.png",
+      dataUrl: rendered.dataUrl,
+      balloonSafeZoneLayout: layout,
+    });
+    setStageNoticeKo(
+      `말풍선 안전영역 ControlNet 가이드 전송 완료 (${staged.width}×${staged.height}px · 대사 침범 방지 여백 비움)`,
+    );
+  };
+
   const firstPage = activePages[0];
   const firstPageCanvasH = liveCanvasSeed.pages[0]?.canvasH ?? 1280;
   const canvasEyeFlow = useMemo(
@@ -447,6 +492,26 @@ export function StudioStoryboardCanvasBalloonPreview({
           >
             <Film size={13} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
             <span>모션웹툰·사운드트랙 타임라인으로 보내기</span>
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="fresh-ideas-stage-scenario-node-btn"
+            onClick={handleStageToScenarioNodeStudio}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/60 bg-panel px-3 py-1.5 text-xs font-medium text-fg hover:bg-raised ${MOTION_BTN}`}
+          >
+            <Network size={13} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+            <span>5단계 시나리오·ComfyUI 노드로 보내기</span>
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="fresh-ideas-send-safezone-guide-btn"
+            onClick={handleSendSafeZoneControlNetGuide}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg ${MOTION_BTN}`}
+          >
+            <Layers size={13} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+            <span>말풍선 여백 ControlNet 가이드</span>
           </button>
         </div>
       </div>

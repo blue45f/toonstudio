@@ -1,12 +1,15 @@
 "use no memo";
-import { Eye, EyeOff, Film, MessageSquarePlus, PenTool, Compass, SunMedium, Wand2 } from "lucide-react";
+import { Compass, Eye, EyeOff, Film, MessageSquarePlus, Network, PenTool, SunMedium, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import { CHARACTER_CAMERA_FOCAL_PRESETS } from "../character-shaper/character-camera-optics-metrics";
-import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
+import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { getSharedShaderPipelinePrewarmer } from "@/shared/runtime/shader-pipeline-prewarmer";
+
+import { stageUnified3dCameraGuide } from "../ai/studio-comfy-lineart-guide-bridge";
+import { CHARACTER_CAMERA_FOCAL_PRESETS } from "../character-shaper/character-camera-optics-metrics";
+import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 
 import { StudioShotReverseCameraDropper } from "./StudioShotReverseCameraDropper";
 
@@ -539,8 +542,10 @@ export function StudioUnifiedStageInkSection({
   controlIdPrefix,
   onBakeToManuscriptCut,
 }: StageInkSectionProps) {
+  const actorId = useAuthActorId();
   const bt = useBilingual("StudioUnifiedStageInspector");
   const [emotionSymbolId, setEmotionSymbolId] = useState<ComicEmotionSymbolId>("none");
+  const [guideStatus, setGuideStatus] = useState("");
 
   const focalCoupling = useMemo(() => {
     const cam = h.sceneBaseDocument?.camera as
@@ -692,6 +697,40 @@ export function StudioUnifiedStageInkSection({
             <PenTool size={14} aria-hidden />
             {bt("배경+캐릭터 통합 컷 바로 굽기", "Bake Combined Stage to Cut")}
           </button>
+        ) : null}
+        <button
+          type="button"
+          disabled={busy}
+          data-testid="unified-stage-send-controlnet-guide-btn"
+          onClick={() => {
+            try {
+              const cam = h.sceneBaseDocument?.camera;
+              const staged = stageUnified3dCameraGuide({
+                actorId,
+                fovDegrees: cam?.fovDegrees,
+                cameraPosition: cam?.position,
+                cameraTarget: cam?.target,
+                twoPointActive: Boolean(h.twoPointPerspectiveActive),
+                actors: sceneCastModels.map((m) => ({
+                  position: m.position,
+                  heightMeters: (m.scale?.[1] ?? 1) * 1.7,
+                })),
+                cutLabel: h.cutDocumentKey,
+              });
+              setGuideStatus(bt(`ControlNet Lineart 가이드 전송됨 (${staged.width}×${staged.height})`, `Sent to ControlNet Lineart (${staged.width}×${staged.height})`));
+            } catch (err) {
+              setGuideStatus(err instanceof Error ? err.message : bt("가이드 전송 실패", "Guide handoff failed"));
+            }
+          }}
+          className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-bold text-accent transition-colors hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
+        >
+          <Network size={13} aria-hidden />
+          {bt("현재 3D 카메라 구도 → ControlNet 가이드 전송", "Send 3D Camera Guide to ControlNet")}
+        </button>
+        {guideStatus ? (
+          <p role="status" data-testid="unified-stage-controlnet-guide-status" className="mt-1.5 text-xs font-semibold text-fg-2">
+            {guideStatus}
+          </p>
         ) : null}
       </section>
 

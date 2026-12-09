@@ -96,6 +96,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "text-in-shape",
+        live: true,
+        title: {
+          ko: "도형 안에 글자 흘리기",
+          en: "Flow text inside a shape",
+        },
+        detail: {
+          ko: "조판에서 닫힌 도형을 고르면 가로쓰기 글자가 그 도형 안에서 줄마다 폭이 바뀐다. 선과 화살표는 면이 없어 고를 수 없고, 세로쓰기와 루비는 그대로다.",
+          en: "Choosing a closed shape in typesetting flows horizontal text inside it, with each line as wide as the shape at that height. Lines and arrows have no interior, so they stay out. Vertical text and ruby stay as they are.",
+        },
+      },
+      {
         id: "text-dominant-baseline",
         live: true,
         title: {

@@ -2,6 +2,7 @@ import { Box, Brush, Download, FileVideo, History, ImageIcon, Link2, LoaderCircl
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { useUserAi } from "@/shared/ai/user-ai-store";
 import { Container } from "@/shared/components/section";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
@@ -11,6 +12,10 @@ import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { AiStudioPageHeader } from "../ai/AiStudioSurfaceNav";
+import {
+  stageStudioComfyLineartGuide,
+  type StudioComfyLineartGuideOrigin,
+} from "../ai/studio-comfy-lineart-guide-bridge";
 import { StudioDetailSection } from "../components/StudioDetailSection";
 import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 import { localSpatialImage } from "../spatial-reader/spatial-book";
@@ -79,6 +84,7 @@ function download(blob: Blob, name: string): void {
  * 추론 서버가 준비되지 않으면 생성 버튼을 막고 실제로 쓸 수 있는 대안을 보여준다.
  */
 export function StudioGenerativePage() {
+  const actorId = useAuthActorId();
   const bt = useBilingual("StudioGenerativePage");
   useDocumentTitle(bt("생성 실험실 · ToonStudio", "Generative lab · ToonStudio"));
   const formId = useId();
@@ -104,11 +110,42 @@ export function StudioGenerativePage() {
   const [strength, setStrength] = useState(0.45);
   const [localError, setLocalError] = useState("");
   const [layerActivity, setLayerActivity] = useState<LayeredStageWorkbenchActivity | null>(null);
+  const [bridgeNotice, setBridgeNotice] = useState("");
   const [clips, setClips] = useState<readonly PromoClip[]>([]);
   const [exportProgress, setExportProgress] = useState<number | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const exportAbort = useRef<AbortController | null>(null);
   const imageSequence = useRef(0);
+
+  const sendGuideToControlNet = (
+    origin: StudioComfyLineartGuideOrigin,
+    labelKo: string,
+    dataUrl: string,
+    suggestedFileName: string,
+  ) => {
+    setLocalError("");
+    try {
+      const staged = stageStudioComfyLineartGuide({
+        actorId,
+        origin,
+        labelKo,
+        suggestedFileName,
+        dataUrl,
+      });
+      setBridgeNotice(
+        bt(
+          `"${staged.labelKo}"(${staged.width}×${staged.height}) 구도를 시나리오 워크벤치 ControlNet Lineart 가이드로 전송했어요.`,
+          `Sent "${staged.labelKo}" (${staged.width}×${staged.height}) to the Scenario Workbench ControlNet Lineart guide.`,
+        ),
+      );
+    } catch (cause) {
+      setLocalError(
+        cause instanceof Error
+          ? cause.message
+          : bt("ControlNet 가이드로 전송하지 못했어요.", "Could not send to ControlNet guide."),
+      );
+    }
+  };
 
   useEffect(() => () => exportAbort.current?.abort(), []);
 
@@ -307,6 +344,21 @@ export function StudioGenerativePage() {
 
         <MediaServerStatusCard probe={inference.probe} mode={mode} readiness={readiness} onRetry={inference.retryStatus} />
 
+        {bridgeNotice ? (
+          <div
+            role="status"
+            data-testid="generative-controlnet-bridge-notice"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/40 bg-panel px-4 py-3 text-xs font-semibold text-fg"
+          >
+            <span>{bridgeNotice}</span>
+            <Link
+              to="/studio/motion-webtoon#scenario-node-studio"
+              className={SECONDARY_BUTTON}
+            >
+              {bt("시나리오 노드 스튜디오에서 바로 열기", "Open in Scenario Node Studio")}
+            </Link>
+          </div>
+        ) : null}
         <div className="grid gap-5 lg:grid-cols-2">
           <form
             aria-labelledby={`${formId}-input`}
@@ -344,6 +396,14 @@ export function StudioGenerativePage() {
                     setImageReading(false);
                     setImage({ source, name: bt("3D 구도 캡처", "3D view capture"), revision });
                   }}
+                  onSendToControlNet={(source) =>
+                    sendGuideToControlNet(
+                      "3d-glb-viewport",
+                      glb.name ? `3D GLB 카메라 · ${glb.name}` : "3D GLB 카메라 구도",
+                      source,
+                      "glb_camera_guide.png",
+                    )
+                  }
                   onError={setLocalError}
                 />
               ) : null}
@@ -362,12 +422,30 @@ export function StudioGenerativePage() {
               {image ? (
                 <figure className="relative overflow-hidden rounded-2xl border border-line bg-panel">
                   <img src={image.source} alt={bt("변환 입력 미리보기", "Input preview")} className="mx-auto max-h-72 w-full bg-raised object-contain" />
-                  <figcaption className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-fg-2">
+                  <figcaption className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs text-fg-2">
                     <span className="truncate">{image.name}</span>
-                    <button type="button" onClick={clearImage} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-bold text-fg-2 hover:text-fg">
-                      <X size={14} aria-hidden="true" />
-                      {bt("입력 지우기", "Clear input")}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <button
+                        type="button"
+                        data-testid="generative-send-input-to-controlnet-btn"
+                        onClick={() =>
+                          sendGuideToControlNet(
+                            kind === "render-to-2d" ? "3d-glb-viewport" : "2d-layered-canvas",
+                            image.name,
+                            image.source,
+                            "generative_input_guide.png",
+                          )
+                        }
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-bold text-accent hover:opacity-90"
+                      >
+                        <Network size={14} aria-hidden="true" />
+                        {bt("ControlNet 가이드로 전송", "Send to ControlNet guide")}
+                      </button>
+                      <button type="button" onClick={clearImage} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-bold text-fg-2 hover:text-fg">
+                        <X size={14} aria-hidden="true" />
+                        {bt("입력 지우기", "Clear input")}
+                      </button>
+                    </div>
                   </figcaption>
                 </figure>
               ) : null}

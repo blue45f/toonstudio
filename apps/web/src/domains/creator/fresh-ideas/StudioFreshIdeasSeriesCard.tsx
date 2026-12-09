@@ -4,7 +4,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { BookOpen, CheckCircle2, Clapperboard, Copy, Download, FileSpreadsheet, FileText, Film, Layers } from "lucide-react";
+import { BookOpen, CheckCircle2, Clapperboard, Copy, Download, FileSpreadsheet, FileText, Film, Layers, Network } from "lucide-react";
 
 import type { KoreanSpeechRegister } from "./fresh-ideas-contracts";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
@@ -12,6 +12,7 @@ import {
   buildMotionSeasonFromArcBiblePack,
   stagePendingMotionSeasonArcSeed,
 } from "./fresh-ideas-motion-season-bridge";
+import { stagePendingScenarioGraphFromSeasonArc } from "./fresh-ideas-scenario-node-bridge";
 import type {
   ChainedSkillHandoffPacket,
   ModeCEcosystemBundle,
@@ -213,6 +214,21 @@ export function StudioFreshIdeasSeriesCard({
           >
             <Film size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
             <span>모션 시즌(전 회차) 예약</span>
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="fresh-ideas-stage-scenario-season-arc-btn"
+            onClick={() => {
+              const staged = stagePendingScenarioGraphFromSeasonArc(arcPack);
+              setStagedMotionNoticeKo(
+                `${arcPack.partCount}부작 시즌 아크(${staged.sceneCount}개 씬 · ${staged.totalCutCount}컷 · 평균 견인력 ${staged.averagePullScore}점)를 5단계 시나리오 노드·ComfyUI 스튜디오에 예약했어요.`,
+              );
+            }}
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/60 bg-card px-2.5 py-1 text-xs font-medium text-fg hover:bg-raised ${MOTION_BTN}`}
+          >
+            <Network size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+            <span>시나리오 노드(전 회차) 예약</span>
           </button>
           <button
             type="button"

@@ -32,12 +32,23 @@ import { StudioDetailSection } from "../components/StudioDetailSection";
 import { ScenarioProjectActions } from "./ScenarioProjectActions";
 
 import {
+  roundtripStageLabelKo,
+  stageContiForLayeredStage,
+} from "../ai/studio-conti-layered-roundtrip-bridge";
+import {
+  stageScenarioGraphToFreshIdeas,
+  type PendingScenarioGraphSeedPayload,
+} from "../fresh-ideas/fresh-ideas-scenario-node-bridge";
+import { loadSavedScenarioRuntimeConfig } from "./scenario-runtime-endpoint-client";
+import { recordScenarioRuntimeYieldEvent } from "./scenario-runtime-yield-telemetry";
+import {
   scenarioCutInputFingerprint,
   scenarioShotInputFingerprint,
 } from "./scenario-runtime-identity";
 import { useScenarioProject } from "./use-scenario-project";
 import {
   ScenarioRuntimeWorkbench,
+  type ScenarioRenderedImage,
   type ScenarioRenderedVideo,
 } from "./ScenarioRuntimeWorkbench";
 
@@ -112,9 +123,7 @@ function ScenarioWorkspace({
   );
   const [rendered, setRendered] = useState<{
     projectId: string;
-    images: Readonly<
-      Record<string, { dataUrl: string; sceneFingerprint: string }>
-    >;
+    images: Readonly<Record<string, ScenarioRenderedImage>>;
   }>({ projectId: graph.projectId, images: {} });
   const [renderedVideos, setRenderedVideos] = useState<{
     projectId: string;
@@ -420,9 +429,19 @@ function ScenarioWorkspace({
   };
 
   const handleExportComfyJson = (): void => {
-    const json = exportComfyUiContiWorkflowJson(graph);
-    downloadTextBlob(`${graph.projectId}-comfyui-conti.json`, json);
-    setStatusMessage("ComfyUI 호환 콘티 워크플로 JSON 파일을 내보냈어요.");
+    const saved = loadSavedScenarioRuntimeConfig(actorId);
+    const json = exportComfyUiContiWorkflowJson(graph, undefined, {
+      templateId: saved.comfyTemplateId,
+      checkpointName: saved.comfyCheckpoint || undefined,
+      controlNetName: saved.comfyControlNetModel || undefined,
+      guideImageName: saved.comfyGuideImageName || undefined,
+      faceReferenceImageName: saved.comfyFaceRefImageName || undefined,
+      wanUnetName: saved.comfyWanUnetModel || undefined,
+    });
+    downloadTextBlob(`${graph.projectId}-${saved.comfyTemplateId}.json`, json);
+    setStatusMessage(
+      `${saved.comfyTemplateId} 템플릿 ComfyUI 호환 워크플로 JSON 파일을 내보냈어요.`
+    );
   };
 
   const currentImages: Record<string, string> = {};
@@ -454,6 +473,36 @@ function ScenarioWorkspace({
     onOpenDraft(episode);
     setStatusMessage(
       bt(`"${episode.titleKo}"(${episode.cuts.length}컷)을 모션 웹툰 타임라인으로 보냈어요.`, `Sent "${episode.titleKo}" (${episode.cuts.length} cuts) to the motion comic timeline.`)
+    );
+  };
+
+  const handleImportFreshIdeasSeed = (
+    seed: PendingScenarioGraphSeedPayload
+  ): void => {
+    const importedGraph: ScenarioNodeGraphDocument = {
+      ...seed.graph,
+      projectId: `proj-fi-${crypto.randomUUID().slice(0, 12)}`,
+    };
+    commitGraph(importedGraph);
+    setProjectTitle(importedGraph.title);
+    setGenre(importedGraph.genre);
+    setSynopsisInput(importedGraph.synopsis);
+    if (toneProfiles.some((tone) => tone.id === seed.recommendedToneId)) {
+      setSelectedToneId(seed.recommendedToneId);
+    }
+    setSelectedSceneNumber(importedGraph.scenes[0]?.sceneNumber ?? 1);
+    setActiveTab("conti");
+    setExpanded(true);
+    setLastMutation(null);
+    setStatusMessage(
+      `Fresh Ideas 시드("${seed.sourceTitleKo}" · ${seed.sceneCount}개 씬 · ${seed.totalCutCount}컷)를 5단계 시나리오 노드 그래프로 불러왔어요.`
+    );
+  };
+
+  const handleSendToFreshIdeas = (): void => {
+    const handoff = stageScenarioGraphToFreshIdeas(graph, currentImages);
+    setStatusMessage(
+      `현재 시나리오 그래프(${graph.scenes.length}개 씬 · ${handoff.cutCount}컷)를 Fresh Ideas 5-Lens 리믹스 작업대로 전송했어요.`
     );
   };
 
@@ -510,12 +559,18 @@ function ScenarioWorkspace({
         </div>
       </div>
 
-      <ScenarioProjectActions actorId={actorId} project={project} fileBusy={fileBusy}
+      <ScenarioProjectActions
+        actorId={actorId}
+        project={project}
+        fileBusy={fileBusy}
         onSave={() => { void saveProject(); }}
         onDownload={() => safely(() => downloadTextBlob(`${graph.projectId}.json`, JSON.stringify(graph, null, 2)))}
         onImport={(file) => { void importGraphFile(file); }}
         onCopy={() => safely(() => { const copy = project.copy(); setProjectTitle(copy.title); setGenre(copy.genre); })}
-        onOpenProject={(id) => { void openSavedProject(id); }} />
+        onOpenProject={(id) => { void openSavedProject(id); }}
+        onImportFreshIdeasSeed={(seed) => safely(() => handleImportFreshIdeasSeed(seed))}
+        onSendToFreshIdeas={() => safely(handleSendToFreshIdeas)}
+      />
       {errorMessage ? (
         <p
           role="alert"
@@ -600,6 +655,49 @@ function ScenarioWorkspace({
             }
             yieldMetrics={yieldMetrics}
             onOpenInMotionTimeline={() => safely(handleOpenInMotionTimeline)}
+            onSendContiCutToLayeredStage={(sceneNo, cutId, dataUrl, stage) =>
+              safely(() => {
+                const savedCfg = loadSavedScenarioRuntimeConfig(actorId);
+                const fallbackWorkflow = exportComfyUiContiWorkflowJson(graph, cutId, {
+                  templateId: savedCfg.comfyTemplateId,
+                  checkpointName: savedCfg.comfyCheckpoint || undefined,
+                  controlNetName: savedCfg.comfyControlNetModel || undefined,
+                  guideImageName: savedCfg.comfyGuideImageName || undefined,
+                  faceReferenceImageName: savedCfg.comfyFaceRefImageName || undefined,
+                  wanUnetName: savedCfg.comfyWanUnetModel || undefined,
+                });
+                const staged = stageContiForLayeredStage({
+                  actorId,
+                  targetStage: stage,
+                  projectTitle: graph.title,
+                  sceneNumber: sceneNo,
+                  cutId,
+                  dataUrl,
+                  recipe: rendered.images[cutId]?.recipe ?? {
+                    templateId: savedCfg.comfyTemplateId,
+                    workflowJson: fallbackWorkflow,
+                    checkpointName: savedCfg.comfyCheckpoint,
+                    controlNetName: savedCfg.comfyControlNetModel,
+                    guideImageName: savedCfg.comfyGuideImageName,
+                    faceReferenceImageName: savedCfg.comfyFaceRefImageName,
+                    wanUnetName: savedCfg.comfyWanUnetModel,
+                  },
+                });
+                recordScenarioRuntimeYieldEvent({
+                  actorId,
+                  projectId: graph.projectId,
+                  kind: "layered-roundtrip",
+                  sceneNumber: sceneNo,
+                  targetId: cutId,
+                  adopted: true,
+                  templateId: staged.recipeSnapshot?.templateId ?? savedCfg.comfyTemplateId,
+                  roundtripTargetStage: stage,
+                });
+                setStatusMessage(
+                  `"${staged.labelKo}" 콘티와 ComfyUI 레시피(시드 #${staged.recipeSnapshot?.seed ?? 0})를 2D 레이어 작화대 ${roundtripStageLabelKo(stage)} 레이어로 역전송했어요.`
+                );
+              })
+            }
           />
           <StudioDetailSection title={bt("장면 한눈에", "Scene overview")} summary={graph.scenes.length} icon={<Network size={16} />}>
           <ScenarioNodeCanvasView
