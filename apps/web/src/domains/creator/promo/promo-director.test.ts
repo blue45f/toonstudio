@@ -58,6 +58,7 @@ describe("local comic director", () => {
       model: "shared-model",
       canvas: "shared-canvas",
       voiceStudioModel: "shared-voice-studio-model",
+      voiceGenerationModel: "shared-voice-generation-model",
     });
     expect(files["public/foreground-1.png"]).toBeInstanceOf(Uint8Array);
     expect(files["public/narration.wav"]).toBeInstanceOf(Uint8Array);

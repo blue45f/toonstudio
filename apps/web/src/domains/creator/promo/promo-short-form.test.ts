@@ -316,7 +316,7 @@ describe("미리보기·내보내기 일관성", () => {
 
   it("Remotion 킷은 같은 프로젝트·300프레임·같은 상한을 담는다", () => {
     const value = project(3, 10);
-    const files = promoRemotionFiles(value, { model: "shared-model", canvas: "shared-canvas", voiceStudioModel: "shared-voice-model" });
+    const files = promoRemotionFiles(value, { model: "shared-model", canvas: "shared-canvas", voiceStudioModel: "shared-voice-model", voiceGenerationModel: "voice generation model source" });
     const saved = JSON.parse(String(files["project.json"])) as PromoProject;
     expect(saved.seconds).toBe(10);
     expect(String(files["README.md"])).toContain("10 seconds (300 frames at 30 fps)");
@@ -324,7 +324,7 @@ describe("미리보기·내보내기 일관성", () => {
     expect(String(files["captions.srt"])).toContain("00:00:08,000 --> 00:00:10,000");
     expect(String(files["src/Root.tsx"])).toContain("durationInFrames={promoFrameCount(project)}");
     // 15초 킷의 안내는 12컷 상한과 450프레임이다.
-    const fifteen = promoRemotionFiles(project(3, 15), { model: "m", canvas: "c", voiceStudioModel: "v" });
+    const fifteen = promoRemotionFiles(project(3, 15), { model: "m", canvas: "c", voiceStudioModel: "v", voiceGenerationModel: "voice generation model source" });
     expect(String(fifteen["README.md"])).toContain("15 seconds (450 frames at 30 fps)");
     expect(String(fifteen["README.md"])).toContain("at most 12 cuts");
   });

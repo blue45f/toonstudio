@@ -2,6 +2,7 @@ import canvasSource from "./promo-canvas.ts?raw";
 import { downloadPromoBlob } from "./promo-media";
 import modelSource from "./promo-model.ts?raw";
 import { promoRemotionFiles } from "./promo-remotion";
+import voiceGenerationModelSource from "./promo-voice-generation.ts?raw";
 import voiceStudioModelSource from "./promo-voice-studio-model.ts?raw";
 import { promoZip } from "./promo-zip";
 
@@ -12,6 +13,7 @@ export function downloadPromoRemotion(project: PromoProject): void {
     model: modelSource,
     canvas: canvasSource,
     voiceStudioModel: voiceStudioModelSource,
+    voiceGenerationModel: voiceGenerationModelSource,
   });
   const bytes = promoZip(files);
   const buffer = new ArrayBuffer(bytes.byteLength);
