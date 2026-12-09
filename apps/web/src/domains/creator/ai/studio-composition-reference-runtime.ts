@@ -16,9 +16,9 @@ export interface StudioCompositionReferenceProvider {
   readonly freeImage: StudioServerFreeImageStatus | null;
 }
 
-export function studioCompositionReferenceProviderReady(provider: StudioCompositionReferenceProvider): boolean {
+export function studioCompositionReferenceProviderReady(provider: StudioCompositionReferenceProvider, referenceCount: 1 | 2 = 1): boolean {
   return isStudioAiConfigured(provider.settings) ||
-    Boolean(provider.freeImage?.configured && provider.freeImage.references?.configured && provider.freeImage.references.maxReferences >= 1);
+    Boolean(provider.freeImage?.configured && provider.freeImage.references?.configured && provider.freeImage.references.maxReferences >= referenceCount);
 }
 
 /** 사용자 요청마다 선택된 경로를 한 번만 호출한다. 실패 시 유료·무료 전환은 하지 않는다. */
@@ -27,29 +27,36 @@ export async function generateStudioCompositionReferenceImage(
   reference: StudioAiResolvedImageReference,
   prompt: string,
   signal: AbortSignal,
+  additionalReferences: readonly StudioAiResolvedImageReference[] = [],
 ): Promise<StudioAiResult<StudioCompositionGeneratedImage>> {
+  if (additionalReferences.length > 1) return { ok: false, code: "invalid_input", error: "A composition accepts one combined hand reference" };
+  const references = [reference, ...additionalReferences];
   if (signal.aborted) return { ok: false, code: "network_error", error: "Request cancelled" };
   if (isStudioAiConfigured(provider.settings)) {
     const aiProvenance = captureStudioAiGeneratedAssetProvenance(studioImageAiProviderContext(provider.settings), "generated");
     const { generateImageWithRoleReferences } = await import("./studio-ai-client");
     if (signal.aborted) return { ok: false, code: "network_error", error: "Request cancelled" };
-    const result = await generateImageWithRoleReferences(provider.settings, [reference], prompt, { signal });
+    const result = await generateImageWithRoleReferences(provider.settings, references, prompt, { signal });
     return result.ok ? { ok: true, data: { dataUrl: result.data.dataUrl, aiProvenance } } : result;
   }
   const capability = provider.freeImage?.configured ? provider.freeImage.references : undefined;
-  if (!capability?.configured || capability.maxReferences < 1 || !Number.isFinite(capability.maxEdge) || capability.maxEdge < 16) {
+  if (!capability?.configured || capability.maxReferences < references.length || !Number.isFinite(capability.maxEdge) || capability.maxEdge < 16) {
     return { ok: false, code: "not_configured", error: "Reference image generation is not configured" };
   }
   const captured = captureStudioAiGeneratedAssetProvenance(studioFreeImageAiProviderContext(capability.model), "generated");
   const { prepareStudioFreeImageReference } = await import("./studio-ai-free-image-reference");
-  const payload = await prepareStudioFreeImageReference(reference.dataUrl, capability.maxEdge);
-  if (signal.aborted) return { ok: false, code: "network_error", error: "Request cancelled" };
-  if (!payload) return { ok: false, code: "invalid_input", error: "The composition reference could not be read" };
+  const payloads: NonNullable<Awaited<ReturnType<typeof prepareStudioFreeImageReference>>>[] = [];
+  for (const item of references) {
+    const payload = await prepareStudioFreeImageReference(item.dataUrl, capability.maxEdge);
+    if (signal.aborted) return { ok: false, code: "network_error", error: "Request cancelled" };
+    if (!payload) return { ok: false, code: "invalid_input", error: "A requested composition reference could not be read" };
+    payloads.push(payload);
+  }
   const { generateStudioServerFreeImage } = await import("../studio-server-ai-client");
   if (signal.aborted) return { ok: false, code: "network_error", error: "Request cancelled" };
   const result = await generateStudioServerFreeImage({
-    prompt: `Reference image 0: ${reference.label ?? "composition reference"}. ${reference.guidance ?? "Preserve the camera, framing and pose staging. Replace the mannequin with the requested subject."}\n\n${prompt}`,
-    references: [payload],
+    prompt: references.map((item, index) => `Reference image ${index}: ${item.label ?? "composition reference"}. ${item.guidance ?? "Preserve the camera, framing and pose staging. Replace the mannequin with the requested subject."}`).join("\n") + `\n\n${prompt}`,
+    references: payloads,
   }, signal);
   return result.ok ? {
     ok: true,

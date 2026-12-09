@@ -1,6 +1,7 @@
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { Suspense } from "react";
 import { useStudioAutoColorLayerPairHost } from "./fill/useStudioAutoColorLayerPairHost";
+import { runStudioAutoColorWorkflowWorker } from "./fill/studio-auto-color-workflow-runner";
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { StudioRadianceExportButton } from "./canvas/StudioRadianceExportButton";
 import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./studio-advanced-fill-settings";
@@ -259,9 +260,10 @@ export function StudioInspectorSelectedImageTools({
                         <>
                           {selectedReadableImageSource ? (
                           <>
-                          <StudioAutoColorHintsPanel key={JSON.stringify([model.studioRoute && studioWorkspaceDocumentIdentity(model.studioRoute), model.masterEditMode, model.currentPageId, selected.id])}
+                          <StudioAutoColorHintsPanel key={JSON.stringify([model.studioRoute && studioWorkspaceDocumentIdentity(model.studioRoute), model.masterEditMode, model.currentPageId])}
                             imageSrc={selectedReadableImageSource}
                             {...autoColorLayerPair}
+                            onWorkflowActiveChange={model.onAutoColorWorkflowActiveChange}
                             scribbleCanvasArmed={autoColorScribbleCanvasArmed}
                             onScribbleCanvasArmedChange={
                               setAutoColorScribbleCanvasArmed
@@ -279,10 +281,7 @@ export function StudioInspectorSelectedImageTools({
                               setAutoColorCanvasSeedHits?.(null);
                             }}
                             onPlanImageSize={onAutoColorPlanImageSize}
-                            onRun={async (request) => {
-                              const { runStudioAutoColorHintsWorker } = await import("./studio-auto-color-hints-worker-client");
-                              return runStudioAutoColorHintsWorker(request);
-                            }}
+                            onRun={runStudioAutoColorWorkflowWorker}
                             onApplyResult={
                               selectedWorkAssetDestructiveEditReason
                                 ? undefined

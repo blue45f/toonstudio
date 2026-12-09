@@ -1,5 +1,6 @@
 import {
   isStudioAutoColorLayerPair, isStudioAutoColorLayerPairElement, sameStudioAutoColorLayerPairTuple,
+  studioAutoColorLayerPairOutputSlots,
 } from "@toonstudio/contracts/studio-auto-color-layer-pair";
 
 interface CopyElement {
@@ -13,7 +14,7 @@ function withoutPair<T extends CopyElement>(element: T): T {
   Reflect.deleteProperty(next, "autoColorLayerPair");
   return next;
 }
-/** 세 장을 모두 복제할 때만 관계를 새 ID로 옮긴다. 부분 복사는 원본 묶음과 분리한다. */
+/** 원본과 모든 결과를 함께 복제할 때만 새 ID 관계를 만든다. 부분 복사는 원래 묶음과 분리한다. */
 export function remapStudioAutoColorLayerPairCopies<T extends CopyElement>(
   elements: readonly T[], idMap: ReadonlyMap<string, string>,
 ): T[] {
@@ -24,15 +25,23 @@ export function remapStudioAutoColorLayerPairCopies<T extends CopyElement>(
     const pair = element.autoColorLayerPair;
     if (element.type !== "image" || !isStudioAutoColorLayerPair(pair)) return withoutPair(element);
     const sourceId = idMap.get(pair.sourceLayerId), baseId = idMap.get(pair.baseLayerId), lineId = idMap.get(pair.lineartLayerId);
-    if (!sourceId || !baseId || !lineId || new Set([sourceId, baseId, lineId]).size !== 3
-      || element.id !== (pair.role === "color" ? baseId : lineId)) return withoutPair(element);
-    const source = byId.get(sourceId), base = byId.get(baseId), line = byId.get(lineId);
-    if (source?.type !== "image" || base?.type !== "image" || line?.type !== "image"
-      || !isStudioAutoColorLayerPair(base.autoColorLayerPair) || base.autoColorLayerPair.role !== "color"
-      || !isStudioAutoColorLayerPair(line.autoColorLayerPair) || line.autoColorLayerPair.role !== "lineart"
-      || !sameStudioAutoColorLayerPairTuple(pair, base.autoColorLayerPair)
-      || !sameStudioAutoColorLayerPairTuple(pair, line.autoColorLayerPair)) return withoutPair(element);
-    const next = { ...element, autoColorLayerPair: { ...pair, sourceLayerId: sourceId, baseLayerId: baseId, lineartLayerId: lineId } };
+    const backgroundId = pair.version === 2 ? idMap.get(pair.backgroundLayerId) : undefined;
+    const slots = studioAutoColorLayerPairOutputSlots(pair).map(slot => ({ ...slot, mappedId: idMap.get(slot.layerId) }));
+    const ids = [sourceId, ...slots.map(slot => slot.mappedId)];
+    if (!sourceId || !baseId || !lineId || (pair.version === 2 && !backgroundId)
+      || ids.some(id => !id) || new Set(ids).size !== ids.length || byId.get(sourceId)?.type !== "image"
+      || element.id !== slots.find(slot => slot.role === pair.role)?.mappedId) return withoutPair(element);
+    for (const slot of slots) {
+      const peer = slot.mappedId ? byId.get(slot.mappedId) : undefined;
+      if (peer?.type !== "image" || !isStudioAutoColorLayerPair(peer.autoColorLayerPair)
+        || peer.autoColorLayerPair.role !== slot.role || !sameStudioAutoColorLayerPairTuple(pair, peer.autoColorLayerPair)) {
+        return withoutPair(element);
+      }
+    }
+    const remapped = pair.version === 2
+      ? { ...pair, sourceLayerId: sourceId, baseLayerId: baseId, lineartLayerId: lineId, backgroundLayerId: backgroundId }
+      : { ...pair, sourceLayerId: sourceId, baseLayerId: baseId, lineartLayerId: lineId };
+    const next = { ...element, autoColorLayerPair: remapped };
     return isStudioAutoColorLayerPairElement(next) ? next : withoutPair(element);
   });
 }

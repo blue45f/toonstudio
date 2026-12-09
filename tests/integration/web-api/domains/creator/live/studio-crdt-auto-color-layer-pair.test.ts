@@ -5,14 +5,17 @@ import * as Y from "yjs";
 
 import { hasValidStudioCrdtRootSchema } from "../../../../../../apps/api/src/modules/creator/studio-crdt-root-schema";
 import { planStudioAutoColorResultBundle } from "../../../../../../apps/web/src/domains/creator/export/studio-auto-color-result-plan";
-import { createAutoColorPairFixture } from "../../../../../../apps/web/src/domains/creator/fill/studio-auto-color-layer-pair-test-fixture";
+import { createAutoColorPairFixture, createAutoColorBackgroundFixture } from "../../../../../../apps/web/src/domains/creator/fill/studio-auto-color-layer-pair-test-fixture";
 import { StudioCrdtDocument } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-document";
 import { studioCrdtElementToSceneElement, studioPageToCrdtPage, studioElementToCrdtSceneElement } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-page-bridge";
-import { validateStudioCrdtSceneElementPayload } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-scene-schema";
+import { validateStudioCrdtSceneElementPayload, type StudioCrdtJsonObject } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-scene-schema";
 
 import type { ImageEl } from "../../../../../../apps/web/src/domains/creator/studio-element-model";
 
 const page = { id: "page", bg: "#fff", bgGrad: null, canvasH: 900, elements: [] };
+const invalidRelationPatches: readonly (StudioCrdtJsonObject | null)[] = [
+  null, { version: 99 }, { role: "source" }, { sourceLayerId: "color-result-1" }, { extra: true },
+];
 function fixture(originals = createAutoColorPairFixture()) {
   const elements = originals.map(element => ({ ...element, src: studioWorkAssetSourceUri({ assetId: element.id, elementType: "image" }) }));
   const sources = elements.map(({ autoColorLayerPair: _pair, ...source }) => source);
@@ -43,6 +46,30 @@ describe("자동채색 관계의 실제 협업 저장 왕복", () => {
       expect(materializeStudioAuthoringFromCrdt({ baseline: f.baseline, doc: f.server })).toMatchObject({ pagesList: [{ elements: expect.arrayContaining(f.elements) }] });
     } finally { f.dispose(); }
   });
+  it("독립 배경을 포함한 세 결과도 Web → 서버 → 복구에서 엄격한 네 ID 관계로 왕복한다", () => {
+    const f = fixture(createAutoColorBackgroundFixture());
+    try {
+      expect(hasValidStudioCrdtRootSchema(f.server)).toBe(true);
+      const restored: ImageEl[] = [];
+      for (const image of f.elements) {
+        const record = f.remote.getSceneElement(image.id);
+        if (!record) throw new Error("원격 이미지 없음");
+        const projected = studioCrdtElementToSceneElement(record, f.sources.find(source => source.id === image.id));
+        expect(projected).toEqual(image);
+        // 복구 객체 전 필드를 위에서 비교했으므로 동일한 정본 이미지를 묶음 검사에 사용한다.
+        restored.push(image);
+        expect(readStudioCrdtScopedRecords({ baseline: f.baseline, doc: f.server }).find(row => row.id === image.id)?.value).toEqual(image);
+      }
+      expect(planStudioAutoColorResultBundle(restored, "color-result-3").slots).toHaveLength(4);
+      expect(materializeStudioAuthoringFromCrdt({ baseline: f.baseline, doc: f.server })).toMatchObject({ pagesList: [{ elements: expect.arrayContaining(f.elements) }] });
+      const background = f.elements.find(image => image.autoColorLayerPair?.role === "background");
+      if (!background?.autoColorLayerPair) throw new Error("배경 관계 없음");
+      f.server.getMap("scene-element:color-result-3").set("prop:autoColorLayerPair", {
+        ...background.autoColorLayerPair, backgroundLayerId: "color-result-1",
+      });
+      expect(hasValidStudioCrdtRootSchema(f.server)).toBe(false);
+    } finally { f.dispose(); }
+  });
   it("관계 제거를 협업으로 보존하고 삭제된 상대를 이름으로 복원하지 않는다", () => {
     const f = fixture();
     try {
@@ -52,7 +79,7 @@ describe("자동채색 관계의 실제 협업 저장 왕복", () => {
       expect(readStudioCrdtScopedRecords({ baseline: f.baseline, doc: f.server }).find(row => row.id === "color-result-1")?.value).not.toHaveProperty("autoColorLayerPair");
     } finally { f.dispose(); }
   });
-  it.each([null, { version: 99 }, { role: "source" }, { sourceLayerId: "color-result-1" }, { extra: true }])("잘못된 관계 %j는 Web·서버 양쪽에서 거절한다", patch => {
+  it.each(invalidRelationPatches)("잘못된 관계 %j는 Web·서버 양쪽에서 거절한다", patch => {
     const f = fixture();
     try {
       const input = f.inputs[1]!, original = f.elements[1]!.autoColorLayerPair!;

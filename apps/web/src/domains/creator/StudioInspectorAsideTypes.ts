@@ -43,6 +43,7 @@ import type {
   DodgeBurnRange,
   DodgeBurnSpongeMode,
 } from "./studio-dodge-burn";
+import type { StudioEditorMutationTicket } from "./studio-editor-scope";
 import type { DrawMode, DrawShapeKind, StudioMenu, Tool } from "./studio-editor-tool-model";
 import type { StudioEffectFavoriteState, StudioEffectId } from "./studio-effect-favorites";
 import type { El, ImageEl } from "./studio-element-model";
@@ -81,6 +82,8 @@ import type { StudioInspectorPixelSelectionToolId } from "./StudioRasterToolReco
 import type { Resizable } from "@/shared/hooks/use-resizable";
 
 export interface StudioInspectorAsideHandlers {
+  captureStudioMutationTicket: () => StudioEditorMutationTicket;
+  canApplyStudioMutation: (ticket: StudioEditorMutationTicket) => boolean;
   onApplyLayerComp: (comp: import("./layer/studio-layer-comps").StudioLayerComp) => Promise<boolean>;
   onCaptureLayerComp: (name: string, compId?: string) => Promise<boolean>;
   onChangeLayerComps: (
@@ -235,6 +238,7 @@ export interface StudioInspectorAsideHandlers {
 }
 
 export interface StudioInspectorAsideProps {
+  onAutoColorWorkflowActiveChange?: (active: boolean) => void;
   commandSearchRequest?: import("./studio-help-center-channel").StudioCommandSearchRequest | null;
   layerComps?: readonly import("./layer/studio-layer-comps").StudioLayerComp[];
   onCommandSearchRequestHandled?: () => void;
@@ -425,13 +429,13 @@ export interface StudioInspectorAsideProps {
   studioRoute?: import("./studio-workspace-route").StudioWorkspaceRoute;
   autoColorScribbleCanvasArmed?: boolean;
   setAutoColorScribbleCanvasArmed?: import("react").Dispatch<import("react").SetStateAction<boolean>>;
-  autoColorCanvasSeedHit?: { x: number; y: number; nonce: number } | null;
+  autoColorCanvasSeedHit?: import("./studio-auto-color-hints-canvas-seed").StudioAutoColorCanvasSeedHit | null;
   setAutoColorCanvasSeedHit?: import("react").Dispatch<
-    import("react").SetStateAction<{ x: number; y: number; nonce: number } | null>
+    import("react").SetStateAction<import("./studio-auto-color-hints-canvas-seed").StudioAutoColorCanvasSeedHit | null>
   >;
-  autoColorCanvasSeedHits?: readonly { x: number; y: number; nonce: number }[] | null;
+  autoColorCanvasSeedHits?: readonly import("./studio-auto-color-hints-canvas-seed").StudioAutoColorCanvasSeedHit[] | null;
   setAutoColorCanvasSeedHits?: import("react").Dispatch<
-    import("react").SetStateAction<readonly { x: number; y: number; nonce: number }[] | null>
+    import("react").SetStateAction<readonly import("./studio-auto-color-hints-canvas-seed").StudioAutoColorCanvasSeedHit[] | null>
   >;
   onAutoColorPlanImageSize?: (size: { width: number; height: number } | null) => void;
   setAdvancedFillPreview: import("react").Dispatch<import("react").SetStateAction<StudioAdvancedFillPreview | null>>;

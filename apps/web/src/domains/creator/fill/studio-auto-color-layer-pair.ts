@@ -1,18 +1,32 @@
+import { buildStudioAutoColorBackgroundPixels } from "./studio-auto-color-background-pixels";
+import { planStudioAutoColorBackgroundRegions } from "./studio-auto-color-hint-image-seeds";
 import { applyColorToAlpha } from "../studio-color-to-alpha";
 import { studioAutoColorPairCopy } from "./studio-auto-color-layer-pair-copy";
-import { STUDIO_AUTO_COLOR_HINT_MAX_PIXELS, type StudioAutoColorHintImageDataLike, type StudioAutoColorHintPlan } from "../studio-auto-color-hints";
+import { STUDIO_AUTO_COLOR_HINT_MAX_PIXELS, type StudioAutoColorHintImageDataLike, type StudioAutoColorHintPlan, type StudioAutoColorHintSeed } from "../studio-auto-color-hints";
 import { applyStudioAutoColorHintsToPaintTarget, createStudioAutoColorBlankPaintTarget } from "../studio-auto-color-hints-advanced-fill";
 
 /** 두 PNG를 모두 준비한 뒤에만 전달하는 원자적 출력 계약. */
 export interface StudioAutoColorLayerPairOutput {
   readonly baseDataUrl: string;
   readonly lineDataUrl: string;
+  readonly backgroundDataUrl?: string;
   readonly width: number;
   readonly height: number;
 }
 
+export interface StudioAutoColorLayerPairPixels {
+  readonly base: StudioAutoColorHintImageDataLike;
+  readonly line: StudioAutoColorHintImageDataLike;
+  readonly background?: StudioAutoColorHintImageDataLike;
+  readonly jobCount: number;
+  readonly paintedPixelCount: number;
+}
+
 /** 승인된 동일 계획에서 밑색과 투명 선화를 만든다. 원본 버퍼는 수정하지 않는다. */
-export function buildStudioAutoColorHintLayerPair(plan: StudioAutoColorHintPlan, source: StudioAutoColorHintImageDataLike) {
+export function buildStudioAutoColorHintLayerPair(
+  plan: StudioAutoColorHintPlan, source: StudioAutoColorHintImageDataLike,
+  backgroundSeeds: readonly StudioAutoColorHintSeed[] = [],
+): StudioAutoColorLayerPairPixels {
   const { width, height } = source;
   const count = width * height;
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1
@@ -20,6 +34,9 @@ export function buildStudioAutoColorHintLayerPair(plan: StudioAutoColorHintPlan,
     || plan.labels.length !== count || plan.diagnostics.width !== width || plan.diagnostics.height !== height) {
     throw new Error(studioAutoColorPairCopy("size"));
   }
+  const backgroundColors = planStudioAutoColorBackgroundRegions(plan, backgroundSeeds);
+  if (backgroundColors.size) return buildStudioAutoColorBackgroundPixels(plan, source, backgroundColors);
+  // 배경 표시가 없으면 기존 두 출력 알고리즘과 바이트 결과를 그대로 사용한다.
   const paint = applyStudioAutoColorHintsToPaintTarget({
     plan, paintTarget: createStudioAutoColorBlankPaintTarget(width, height), referenceImage: source,
   });

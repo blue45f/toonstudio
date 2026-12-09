@@ -1,5 +1,8 @@
 import { Group, Mesh, SkinnedMesh, type Object3D } from "three";
 
+import { createStudioMannequinJointScaleProjection } from "../perspective/studio-mannequin-joint-scale-projection";
+import { readStudioMannequinHandBounds } from "../perspective/studio-mannequin-hand-bounds";
+
 import { STUDIO_MANNEQUIN_CHAIN_IDS, type StudioMannequinJointId, type StudioMannequinSpec } from "../studio-mannequin-model";
 import { createStudioMannequinRestPose, haveSameStudioMannequinBodyParams, type StudioMannequinPose } from "../studio-mannequin-poses";
 import { resolveStudioMannequinEffectorHandleRadius, type StudioMannequinFigureEcorcheState, type StudioMannequinFigureId, type StudioMannequinFigureMaterials, type StudioMannequinSceneFigure } from "../studio-mannequin-scene-figure";
@@ -35,6 +38,8 @@ export function createStudioMannequinImportedSceneFigure(input: {
   try {
     const spec = buildStudioMannequinImportedControlSpec(input.spec, retarget.controlPositions);
     const controls = createStudioMannequinImportedControls(spec), syncSkin = retarget.bindControls(controls);
+    const controlScaleProjection = createStudioMannequinJointScaleProjection(controls.joints);
+    const boneScaleProjection = createStudioMannequinJointScaleProjection(rig.bones);
     const bodyMeshes = rig.nodes.filter((node): node is Mesh => node instanceof Mesh);
     const handles: Mesh[] = [];
     wrapper.matrix.copy(retarget.normalization).multiply(rig.root.matrix.clone().invert());
@@ -86,14 +91,20 @@ export function createStudioMannequinImportedSceneFigure(input: {
       applyPartnerPose(next, pose) { assertBody(next); applyPose(pose); },
       setEcorcheState() { return false; },
       getEcorcheState: () => ecorche,
+      getHandCaptureBounds: side => readStudioMannequinHandBounds(bodyMeshes, rig.bones.get(side === "left" ? "leftHand" : "rightHand")),
       applyPose, readPose: () => controls.readPose(),
+      setPerspectiveScales(gains) {
+        assertActive();
+        const mappedGains = new Map([...gains].filter(([jointId]) => rig.bones.has(jointId)));
+        controlScaleProjection.apply(mappedGains); boneScaleProjection.apply(mappedGains); syncSkin();
+      },
       // 기본 인형의 선택·재질·윤곽선으로 검증한 모델의 원래 재질을 덮어쓰지 않는다.
       setSelection() {}, refreshMaterials() {}, refreshOutlines() {},
       setHandlesVisible(visible) { for (const handle of handles) handle.visible = visible; },
       setPlacement(offset, yawRad) {
         assertActive();
         if (!offset.every(Number.isFinite)) throw new StudioImportedRigError("unsupported-transform");
-        root.position.fromArray(offset); root.rotation.set(0, Number.isFinite(yawRad) ? yawRad : 0, 0); syncSkin();
+        root.position.fromArray(offset); root.rotation.set(0, Number.isFinite(yawRad) ? yawRad : 0, 0); root.updateMatrixWorld(true); syncSkin();
       },
       dispose() {
         if (disposed) return;

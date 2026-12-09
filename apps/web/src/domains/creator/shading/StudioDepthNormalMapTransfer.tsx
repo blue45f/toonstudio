@@ -5,6 +5,7 @@ import { requestStudioShadingAssistOpen } from "./studio-shading-assist-open-req
 import "./studio-depth-normal-map-i18n";
 
 import type { StudioShadingNormalField } from "../studio-shading-assist";
+import type { StudioDepthNormalRefinementOptions } from "./studio-depth-normal-refinement";
 
 import { useT } from "@/shared/lib/i18n";
 
@@ -21,12 +22,13 @@ export function StudioDepthNormalMapTransfer({ geometry, natural, disabled }: Pr
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [refinement, setRefinement] = useState<StudioDepthNormalRefinementOptions>({ calibration: false, detail: false });
   const job = useRef<AbortController | null>(null);
   const generation = channel?.generation;
   useEffect(() => {
     job.current?.abort(); setBusy(false); setError(null); setSent(false);
     return () => { job.current?.abort(); };
-  }, [generation, geometry, natural]);
+  }, [generation, geometry, natural, refinement]);
   if (!channel) return null;
 
   async function transfer() {
@@ -37,7 +39,9 @@ export function StudioDepthNormalMapTransfer({ geometry, natural, disabled }: Pr
     try {
       const { createStudioDepthNormalMap } = await import("./studio-depth-normal-map");
       controller.signal.throwIfAborted();
-      const map = await createStudioDepthNormalMap(geometry, natural.width, natural.height, controller.signal);
+      const map = refinement.calibration || refinement.detail
+        ? await createStudioDepthNormalMap(geometry, natural.width, natural.height, controller.signal, refinement)
+        : await createStudioDepthNormalMap(geometry, natural.width, natural.height, controller.signal);
       controller.signal.throwIfAborted();
       if (job.current !== controller || !channel.publish(channel.generation, map)) return;
       requestStudioShadingAssistOpen("normal-map");
@@ -52,6 +56,22 @@ export function StudioDepthNormalMapTransfer({ geometry, natural, disabled }: Pr
     }
   }
   return <div className="space-y-2 [word-break:keep-all]">
+    <fieldset disabled={disabled || busy || !geometry || !natural} className="space-y-1 rounded-lg border border-line p-2 disabled:opacity-60">
+      <legend className="px-1 text-xs font-semibold text-fg">{t("studio.depthNormal.options", "노멀 생성 옵션")}</legend>
+      <label className="flex min-h-11 items-center gap-2 text-xs text-fg">
+        <input type="checkbox" className="size-4 shrink-0 accent-accent" checked={refinement.calibration}
+          onChange={(event) => { const calibration = event.currentTarget.checked; setRefinement((value) => ({ ...value, calibration })); }} />
+        <span>{t("studio.depthNormal.calibration", "노멀 정면 보정")}</span>
+      </label>
+      <p className="text-xs leading-relaxed text-fg-2">{t("studio.depthNormal.calibrationHint", "평균 기울기를 정면으로 맞춰요. 의도한 전체 기울기도 바뀔 수 있어요.")}</p>
+      <label className="flex min-h-11 items-center gap-2 text-xs text-fg">
+        <input type="checkbox" className="size-4 shrink-0 accent-accent" checked={refinement.detail}
+          onChange={(event) => { const detail = event.currentTarget.checked; setRefinement((value) => ({ ...value, detail })); }} />
+        <span>{t("studio.depthNormal.detail", "노멀 디테일 강조")}</span>
+      </label>
+      <p className="text-xs leading-relaxed text-fg-2">{t("studio.depthNormal.detailHint", "작은 굴곡의 방향 차이를 강조해요. 추정 오차도 함께 강해질 수 있어요.")}</p>
+      <p className="text-xs leading-relaxed text-fg-2">{t("studio.depthNormal.optionsHint", "읽은 형태를 기기 안에서 보정해요. AI를 다시 실행하지 않으며 두 옵션을 끄면 기존 노멀맵을 사용해요.")}</p>
+    </fieldset>
     <button type="button" className={button} disabled={disabled || busy || !geometry || !natural} onClick={() => void transfer()}>
       {busy ? t("studio.depthNormal.creating", "RGB 노멀맵을 만드는 중…") : t("studio.depthNormal.use", "읽은 형태를 노멀맵으로 사용")}
     </button>

@@ -3529,7 +3529,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const projectBackupSnapshot = { documentKey: autosaveKey, workHydrated, autosaveChecked, autosaveCheckedDocumentKey, autosaveCheckFailed, hasAutosave };
   const projectBackupUnavailableReason = studioProjectBackupUnavailableReason(projectBackupSnapshot);
   // 최초 로컬 초안과 프로젝트 원고를 보호하며 공동/원격 문서의 기존 권한은 유지한다.
-  const initialRecoveryLocalDraft = Boolean(studioRoute.draftId || (studioRoute.projectId && studioRoute.documentId)) && !workId && !remixId
+  const initialRecoveryLocalDraft = (Boolean(studioRoute.draftId || (studioRoute.projectId && studioRoute.documentId)) || !(studioRoute.draftId || studioRoute.projectId || studioRoute.documentId)) && !workId && !remixId
     && !expectsSharedDocument && !joinedStudioLiveJam;
   const sharedRecoveryVisit = useStudioSharedRecoveryVisit(
     autosaveKey, studioAuthUserId, workId, sharedDocument?.revision, sharedDocument?.access === "edit",
@@ -20759,7 +20759,7 @@ function clearSelectionForEdit() {
         applyMagicResizePreset, applyPageGrade, applyPixelSelectionAdjust,
         applyPixelSelectionContentTransform, applySelectionFrameScale, applyPuppetWarpToSelectedImage, applySavedBrush,
         assignElementToGroup, changeInspectorLayout, clearHealCloneSource, clearPolyLassoDraft,
-        commit, commitCoalesced, createEditableRasterCopyForInspector, deleteFilterMask,
+        captureStudioMutationTicket, canApplyStudioMutation, commit, commitCoalesced, createEditableRasterCopyForInspector, deleteFilterMask,
         deleteLayerMask, detachBubbleAnchor, disarmAllPixelTools, duplicateSelected,
         ensureRecentColorsLoaded, ensureWebtoonGuidesLoaded, fitBubbleToText, fitSelectedToFrame,
         handleLayerNavigatorAction, invertFilterMask, invertLayerMask, insertIsometricPrimitive,

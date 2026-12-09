@@ -6,12 +6,12 @@ import type { CompositionGenerationRequest, CompositionGenerationSnapshot } from
 import { StudioCompositionImageAssistPanel } from "./StudioCompositionImageAssistPanel";
 import { STUDIO_COMPOSITION_GENERATION_TIMEOUT_MS } from "./studio-composition-reference-generation";
 
-const calls = vi.hoisted(() => ({ generate: vi.fn(), ready: true }));
+const calls = vi.hoisted(() => ({ generate: vi.fn(), ready: true, maxReferences: 2 }));
 vi.mock("../studio-server-ai-client", () => ({ useStudioServerFreeImageStatus: () => null }));
 vi.mock("./studio-composition-reference-runtime", () => ({
   generateStudioCompositionReferenceImage: calls.generate,
   measureStudioCompositionImage: async () => ({ width: 1, height: 1 }),
-  studioCompositionReferenceProviderReady: () => calls.ready,
+  studioCompositionReferenceProviderReady: (_provider: unknown, count = 1) => calls.ready && count <= calls.maxReferences,
 }));
 const request: CompositionGenerationRequest = { version: 1, prompt: "composition", briefKo: "구도", consistencyKeys: [], requiresCompositionReference: true, negativePrompt: "", aspectHint: "square", fallback: "insert-capture-as-is" };
 vi.mock("./StudioCompositionGenerationBriefPanel", () => ({
@@ -34,7 +34,7 @@ function setup() {
 }
 
 describe("포저 생성 명시 실행과 수명", () => {
-  beforeEach(() => { calls.ready = true; calls.generate.mockReset(); calls.generate.mockResolvedValue({ ok: true, data: { dataUrl: PNG, aiProvenance: PROVENANCE } }); });
+  beforeEach(() => { calls.ready = true; calls.maxReferences = 2; calls.generate.mockReset(); calls.generate.mockResolvedValue({ ok: true, data: { dataUrl: PNG, aiProvenance: PROVENANCE } }); });
   afterEach(() => { cleanup(); vi.useRealTimers(); });
 
   it("열기만으로 요청하지 않고 중복 클릭을 하나로 제한한다", async () => {
@@ -118,4 +118,42 @@ describe("포저 생성 명시 실행과 수명", () => {
     expect(s.onInsert).not.toHaveBeenCalled();
   });
 
+});
+
+describe("손 확대 참조의 실제 사용자 선택", () => {
+  beforeEach(() => { calls.ready = true; calls.maxReferences = 2; calls.generate.mockReset(); calls.generate.mockResolvedValue({ ok: true, data: { dataUrl: PNG, aiProvenance: PROVENANCE } }); });
+  afterEach(cleanup);
+
+  function handsSetup() {
+    const capture = { pngDataUrl: PNG, width: 1, height: 1 };
+    const captureHandReferences = vi.fn(async () => ({ primary: capture, hands: capture }));
+    const captureReference = vi.fn(async () => capture), onInsert = vi.fn(() => true);
+    const props = { snapshot, contextKey: "document-a:page-a", captureReference, captureHandReferences, onInsert,
+      onBusyChange: vi.fn(), onInsertCaptureFallback: vi.fn() };
+    const view = render(<MemoryRouter><StudioCompositionImageAssistPanel {...props} /></MemoryRouter>);
+    return { ...view, captureHandReferences, captureReference, onInsert };
+  }
+
+  it("체크만으로 캡처하지 않고 명시 생성에서만 두 참조를 공급자로 보낸다", async () => {
+    const s = handsSetup();
+    fireEvent.click(screen.getByRole("checkbox", { name: "좌우 손 확대 참조 추가" }));
+    expect(s.captureHandReferences).not.toHaveBeenCalled(); expect(calls.generate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "구도로 생성" }));
+    await waitFor(() => expect(s.onInsert).toHaveBeenCalledOnce());
+    expect(s.captureReference).not.toHaveBeenCalled();
+    expect(s.captureHandReferences).toHaveBeenCalledWith("composition", expect.any(AbortSignal));
+    expect(calls.generate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ referenceId: "composition-capture" }),
+      expect.any(String), expect.any(AbortSignal), [expect.objectContaining({ referenceId: "composition-hands", dataUrl: PNG })]);
+  });
+
+  it("한 장만 지원하는 연결에서는 손 옵션을 선택할 수 없고 기존 한 장 생성은 유지한다", async () => {
+    calls.maxReferences = 1;
+    const s = handsSetup();
+    const checkbox = screen.getByRole("checkbox", { name: "좌우 손 확대 참조 추가" });
+    expect(checkbox instanceof HTMLInputElement && checkbox.disabled).toBe(true);
+    expect(screen.getByText(/참조 이미지 두 장을 지원하는 연결/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "구도로 생성" }));
+    await waitFor(() => expect(s.onInsert).toHaveBeenCalledOnce());
+    expect(s.captureHandReferences).not.toHaveBeenCalled(); expect(s.captureReference).toHaveBeenCalledOnce();
+  });
 });

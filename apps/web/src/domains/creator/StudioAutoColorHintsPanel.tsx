@@ -1,14 +1,8 @@
 import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
-/**
- * Thin auto-color hints product panel.
- *
- * Plans connected regions from line art + scribble seeds, then can apply a ready plan through
- * the Advanced Fill batch bridge (label-authoritative paint). Never silently overwrites —
- * apply requires an explicit user action and an `onApplyResult` parent handler.
- */
+/** 선화와 색 힌트의 영역 계획을 표시하고, 명시한 적용 방식으로 원고에 전달한다. */
 
 import { Copy, Crosshair, Info, Loader2, Paintbrush, Compass, TriangleAlert } from "lucide-react";
-import { Suspense, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import {
@@ -34,9 +28,7 @@ import {
   type StudioAutoColorApplyTargetMode,
 } from "./studio-auto-color-hints-advanced-fill";
 import { useStudioImageFillToolFocus } from "./ai/useStudioImageFillToolFocus";
-import {
-  studioAutoColorCanvasSeedId,
-} from "./studio-auto-color-hints-canvas-seed";
+import type { StudioAutoColorCanvasSeedHit } from "./studio-auto-color-hints-canvas-seed";
 import {
   encodeStudioAutoColorHintImageToPngDataUrl,
   loadStudioAutoColorHintImageFromSrc,
@@ -48,18 +40,19 @@ import {
 } from "./studio-auto-color-hints-summary";
 
 import { StudioAutoColorApplyControls } from "./fill/StudioAutoColorApplyControls";
+import { StudioAutoColorWorkflowControls } from "./fill/StudioAutoColorWorkflowControls";
+import { useStudioAutoColorCanvasHints } from "./fill/useStudioAutoColorCanvasHints";
+import { useStudioAutoColorWorkflow } from "./fill/useStudioAutoColorWorkflow";
+import { createStudioAutoColorWorkflowSelection } from "./fill/studio-auto-color-workflow-selection";
+import { studioAutoColorWorkflowCopy as workflowCopy } from "./fill/studio-auto-color-workflow-ui-copy";
+import type { StudioAutoColorWorkflowPort } from "./fill/studio-auto-color-workflow-contract";
 import type { StudioAutoColorLayerPairOutput } from "./fill/studio-auto-color-layer-pair";
 import { studioAutoColorPairCopy } from "./fill/studio-auto-color-layer-pair-copy";
 import { BetaBadge } from "@/shared/components/ui/beta-badge";
 import { StudioAiConnectionBadge } from "./ai/StudioAiConnectionBadge";
 import { cx } from "@/shared/lib/cx";
 
-export interface StudioAutoColorCanvasSeedHit {
-  readonly x: number;
-  readonly y: number;
-  /** Monotonic nonce so the same pixel can be re-seeded after a clear. */
-  readonly nonce: number;
-}
+export type { StudioAutoColorCanvasSeedHit } from "./studio-auto-color-hints-canvas-seed";
 
 const controlFocusClass =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -80,6 +73,8 @@ export interface StudioAutoColorHintsPanelProps {
    */
   readonly imageSrc?: string | null;
   readonly targetKey?: string;
+  readonly workflow?: StudioAutoColorWorkflowPort;
+  readonly onWorkflowActiveChange?: (active: boolean) => void;
   readonly onApplyLayerPair?: (output: StudioAutoColorLayerPairOutput) => boolean | void;
   readonly layerPairUnavailableReason?: string | null;
   /** Optional color seeds; when omitted, the panel uses its scribble seed list. */
@@ -89,7 +84,7 @@ export interface StudioAutoColorHintsPanelProps {
   /** Notified after a successful plan (never mutates document). */
   readonly onPlan?: (plan: StudioAutoColorHintPlan) => void;
   /** Optional external runner; defaults to sync pure planner. */
-  readonly onRun?: (request: StudioAutoColorHintRequest) => StudioAutoColorHintPlan | Promise<StudioAutoColorHintPlan>;
+  readonly onRun?: (request: StudioAutoColorHintRequest, signal?: AbortSignal) => StudioAutoColorHintPlan | Promise<StudioAutoColorHintPlan>;
   /**
    * Explicit apply path: parent patches the selected image `src` with the painted PNG.
    * Without this handler the apply button stays hidden (plan-only safety).
@@ -199,6 +194,8 @@ export function StudioAutoColorHintsPanel({
   onApplyLayerPair,
   layerPairUnavailableReason,
   targetKey,
+  workflow,
+  onWorkflowActiveChange,
   scribbleCanvasArmed,
   onScribbleCanvasArmedChange,
   canvasSeedHit = null,
@@ -211,28 +208,32 @@ export function StudioAutoColorHintsPanel({
   const summaryId = useId();
   const rootRef = useStudioImageFillToolFocus<HTMLElement>("auto-color"); // AI 작업 바로가기의 열기 요청을 받으면 스크롤·초점
 
-  const [busy, setBusy] = useState(false);
+  const [legacyBusy, setBusy] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<StudioAutoColorHintPlanSummary | null>(null);
   const planRef = useRef<StudioAutoColorHintPlan | null>(null);
   const plannedImageRef = useRef<StudioAutoColorHintImageDataLike | null>(null);
-  const canvasSeedSequenceRef = useRef(0);
-  const lastCanvasSeedNonceRef = useRef<number | null>(null);
   const [usingDemo, setUsingDemo] = useState(false);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
   const [applyStatus, setApplyStatus] = useState<string | null>(null);
   const [showThreeLayerBridge, setShowThreeLayerBridge] = useState(false);
-  const [scribbleSeeds, setScribbleSeeds] = useState<StudioAutoColorHintSeed[]>([]);
+  const [workflowSelection, setWorkflowSelection] = useState(() => createStudioAutoColorWorkflowSelection(workflow));
   const [activePaletteId, setActivePaletteId] = useState(
     STUDIO_AUTO_COLOR_SCRIBBLE_PALETTE[0]!.id,
   );
-  const [applyTargetMode, setApplyTargetMode] = useState<StudioAutoColorApplyTargetMode>(onApplyNewLayer ? "new-paint-layer" : "selected");
+  const [applyTargetMode, setApplyTargetMode] = useState<StudioAutoColorApplyTargetMode>(workflow ? "line-base-layers" : onApplyNewLayer ? "new-paint-layer" : "selected");
   const [localCanvasArmed, setLocalCanvasArmed] = useState(false);
 
   const activePalette =
     STUDIO_AUTO_COLOR_SCRIBBLE_PALETTE.find((entry) => entry.id === activePaletteId)
     ?? STUDIO_AUTO_COLOR_SCRIBBLE_PALETTE[0]!;
+  const canvasHints = useStudioAutoColorCanvasHints({
+    scopeKey: workflow ? JSON.stringify([workflow.scopeKey, workflowSelection.sourceLayerId]) : targetKey,
+    enabled: !seedsProp && (!workflow || (workflowSelection.characterKind === "strokes" && workflow.selectedLayerId === workflowSelection.sourceLayerId)),
+    color: activePalette.color, hit: canvasSeedHit, hits: canvasSeedHits, onConsumed: onCanvasSeedHitConsumed,
+  });
+  const { seeds: scribbleSeeds, setSeeds: setScribbleSeeds } = canvasHints;
   const effectiveSeeds = seedsProp ?? scribbleSeeds;
   const inputs = useMemo(() => ({ image, imageSrc, seeds: effectiveSeeds, request, targetKey }), [image, imageSrc, effectiveSeeds, request, targetKey]);
   const activeInputs = useRef<typeof inputs | null>(null);
@@ -242,9 +243,10 @@ export function StudioAutoColorHintsPanel({
     return () => { activeInputs.current = null; };
   }, [inputs]);
   const clearSourceSize = useEffectEvent(() => onPlanImageSize?.(null));
-  useLayoutEffect(() => () => clearSourceSize(), [image, imageSrc, request]);
-  const planIsCurrent = inputs === plannedInputs;
-  const sameLineArt = plannedInputs !== null && plannedInputs.image === image && plannedInputs.imageSrc === imageSrc && plannedInputs.request === request && plannedInputs.targetKey === targetKey;
+  const sourceSizeScope = workflow ? JSON.stringify([workflow.scopeKey, workflowSelection.sourceLayerId]) : imageSrc;
+  useLayoutEffect(() => () => clearSourceSize(), [image, sourceSizeScope, request]);
+  const legacyPlanIsCurrent = inputs === plannedInputs;
+  const legacySameLineArt = plannedInputs !== null && plannedInputs.image === image && plannedInputs.imageSrc === imageSrc && plannedInputs.request === request && plannedInputs.targetKey === targetKey;
   const canvasArmed = scribbleCanvasArmed ?? localCanvasArmed;
 
   function setCanvasArmed(next: boolean) {
@@ -252,69 +254,38 @@ export function StudioAutoColorHintsPanel({
     onScribbleCanvasArmedChange?.(next);
   }
 
-  // Ingest one-shot / freehand-stroke canvas seed hits without re-processing the same nonce.
-  useEffect(() => {
-    const batch: StudioAutoColorCanvasSeedHit[] = [];
-    if (canvasSeedHits && canvasSeedHits.length > 0) {
-      for (const hit of canvasSeedHits) batch.push(hit);
-    } else if (canvasSeedHit) {
-      batch.push(canvasSeedHit);
-    }
-    if (batch.length === 0) return;
-
-    const fresh = batch.filter((hit) => {
-      if (lastCanvasSeedNonceRef.current !== null && hit.nonce <= lastCanvasSeedNonceRef.current) {
-        return false;
-      }
-      return true;
-    });
-    if (fresh.length === 0) {
-      onCanvasSeedHitConsumed?.();
-      return;
-    }
-    lastCanvasSeedNonceRef.current = fresh[fresh.length - 1]!.nonce;
-
-    if (seedsProp) {
-      onCanvasSeedHitConsumed?.();
-      return;
-    }
-
-    setScribbleSeeds((prev) => {
-      let next = prev;
-      for (const hit of fresh) {
-        const id = studioAutoColorCanvasSeedId(canvasSeedSequenceRef.current);
-        canvasSeedSequenceRef.current += 1;
-        next = appendStudioAutoColorScribbleSeed(next, {
-          id,
-          x: hit.x,
-          y: hit.y,
-          color: [
-            activePalette.color[0],
-            activePalette.color[1],
-            activePalette.color[2],
-            activePalette.color[3],
-          ],
-        });
-      }
-      return next;
-    });
-    const last = fresh[fresh.length - 1]!;
-    setApplyStatus(
-      fresh.length === 1
-        ? `캔버스 시드 · ${activePalette.label} @ (${Math.round(last.x)}, ${Math.round(last.y)})`
-        : `스트로크 시드 ${fresh.length.toLocaleString("ko-KR")}개 · ${activePalette.label}`,
-    );
-    onCanvasSeedHitConsumed?.();
-  }, [canvasSeedHit, canvasSeedHits, seedsProp, activePalette, onCanvasSeedHitConsumed]);
-  // Enable from summary metrics only (refs are set synchronously before summary state).
+  const flow = useStudioAutoColorWorkflow({
+    port: workflow, selection: workflowSelection, onSelection: setWorkflowSelection,
+    getHints: canvasHints.getCurrent, externalSeeds: seedsProp, onRun,
+    onDisarm: () => { canvasHints.cancelPending(); setCanvasArmed(false); },
+    onPrepared: prepared => {
+      plannedImageRef.current = prepared.sourceImage; planRef.current = prepared.plan;
+      setPlannedInputs(inputs); setUsingDemo(false); setError(null);
+      setSummary(summarizeStudioAutoColorHintPlan(prepared.plan)); onPlan?.(prepared.plan);
+      onPlanImageSize?.({ width: prepared.sourceImage.width, height: prepared.sourceImage.height });
+    },
+  });
+  const retainWorkflow = Boolean(workflow && (flow.automatic || flow.running || flow.hasOwned || canvasArmed));
+  useLayoutEffect(() => {
+    onWorkflowActiveChange?.(retainWorkflow);
+    return () => onWorkflowActiveChange?.(false);
+  }, [onWorkflowActiveChange, retainWorkflow]);
+  const busy = legacyBusy || flow.running;
+  const planIsCurrent = workflow ? flow.planIsCurrent : legacyPlanIsCurrent;
+  const sameLineArt = workflow ? flow.sameLineArt : legacySameLineArt;
+  const legacyTargets = !workflow || (!flow.automatic && !flow.hasOwned && workflowSelection.characterKind === "strokes"
+    && !workflowSelection.splitBackground && workflow.selectedLayerId === workflowSelection.sourceLayerId);
+  const pairReason = workflow ? flow.unavailableReason : layerPairUnavailableReason;
   const available = {
-    selected: Boolean(onApplyResult), "new-paint-layer": Boolean(onApplyNewLayer),
-    "line-base-layers": Boolean(onApplyLayerPair) && !layerPairUnavailableReason,
+    selected: legacyTargets && Boolean(onApplyResult), "new-paint-layer": legacyTargets && Boolean(onApplyNewLayer),
+    "line-base-layers": (Boolean(workflow) || Boolean(onApplyLayerPair)) && !pairReason,
   };
-  const canApply = planIsCurrent && available[applyTargetMode] && summary?.status === "ready" && summary.operationCount > 0;
+  const canApply = available[applyTargetMode] && !canvasHints.pending && (workflow && applyTargetMode === "line-base-layers"
+    ? flow.hasCurrentPlan : planIsCurrent && summary?.status === "ready" && summary.operationCount > 0);
 
   async function runPlanner() {
     if (busy || applying) return;
+    if (workflow) { flow.plan(); return; }
     setBusy(true);
     setError(null);
     setCopyStatus(null);
@@ -353,6 +324,7 @@ export function StudioAutoColorHintsPanel({
   }
 
   async function applyPlan() {
+    if (workflow && applyTargetMode === "line-base-layers") { flow.apply(); return; }
     const activePlan = planRef.current;
     const plannedImage = plannedImageRef.current;
     if (!planIsCurrent || !activePlan || !plannedImage) {
@@ -508,36 +480,42 @@ export function StudioAutoColorHintsPanel({
                 <StudioAiConnectionBadge kind="local" />
               </div>
               <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-                스크리블 시드로 영역을 정한 뒤 계획하고, 확인한 다음에만 고급 채우기로 한꺼번에 적용해요.
+                {workflow ? workflowCopy(flow.automatic ? "automaticHeader" : "manualHeader") : "스크리블 시드로 영역을 정한 뒤 계획하고, 확인한 다음에만 고급 채우기로 한꺼번에 적용해요."}
               </p>
             </div>
           </div>
           <span
             role="status"
             className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-accent/30 bg-accent-soft/60 px-2 text-xs font-semibold text-accent"
-            title="자동 덮어쓰기 없음 · 적용은 명시 버튼"
-            aria-label="계획만 세우고 픽셀에는 자동으로 적용하지 않아요"
+            title={workflow ? workflowCopy(flow.automatic ? "automaticOn" : "automaticOff") : "자동 덮어쓰기 없음 · 적용은 명시 버튼"}
+            aria-label={workflow ? workflowCopy(flow.automatic ? "automaticOn" : "automaticOff") : "계획만 세우고 픽셀에는 자동으로 적용하지 않아요"}
           >
-            계획 전용
+            {workflow ? workflowCopy(flow.automatic ? "automaticOn" : "automaticOff") : "계획 전용"}
           </span>
         </div>
       </header>
 
       <div className="space-y-3 p-3">
+        {workflow ? <StudioAutoColorWorkflowControls selection={workflowSelection} sources={workflow.sourceOptions}
+          selectedLayerId={workflow.selectedLayerId} onSelectSource={flow.selectSource}
+          onChange={next => { flow.configure(next); setApplyTargetMode("line-base-layers"); }}
+          automatic={flow.automatic} running={flow.running} queued={flow.queued}
+          onAutomaticChange={enabled => { setApplyTargetMode("line-base-layers"); flow.setAutomatic(enabled); }}
+          unavailableReason={flow.unavailableReason} automaticUnavailableReason={flow.automaticUnavailableReason}
+          backgroundStatus={flow.backgroundStatus} status={flow.status} /> : null}
         <p
           id={helpId}
           className="flex min-h-11 min-w-0 items-start gap-2 rounded-lg border border-line bg-card/40 px-3 py-2 text-xs leading-relaxed text-fg-3"
         >
           <Info size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
           <span className="min-w-0 break-words">
-            색을 고른 뒤 권장 영역에 스크리블 시드를 붙이고 계획을 실행하세요. 적용은 아래
-            「고급 채우기로 적용」을 눌러야 일어나고, 충돌이 있으면 막혀요.
+            {workflow ? workflowCopy(flow.automatic ? "automaticHeader" : "manualHelp") : "색을 고른 뒤 권장 영역에 스크리블 시드를 붙이고 계획을 실행하세요. 적용은 아래 「고급 채우기로 적용」을 눌러야 일어나고, 충돌이 있으면 막혀요."}
           </span>
         </p>
 
-        {/* Scribble seed brush palette + optional canvas arm */}
+        {/* 직접 그린 힌트와 이미지 힌트는 선택한 입력만 사용한다. */}
         <div
-          data-studio-auto-color-scribble="true"
+          data-studio-auto-color-scribble="true" hidden={Boolean(workflow) && workflowSelection.characterKind !== "strokes"}
           className="space-y-2 rounded-lg border border-line bg-card/40 p-2.5"
         >
           <div className="flex items-center gap-2 text-xs font-semibold text-fg-2">
@@ -549,7 +527,7 @@ export function StudioAutoColorHintsPanel({
             data-studio-auto-color-canvas-scribble="true"
             aria-pressed={canvasArmed}
             disabled={
-              Boolean(seedsProp) ||
+              Boolean(seedsProp) || Boolean(workflow && workflow.selectedLayerId !== workflowSelection.sourceLayerId) ||
               ((busy || applying) && !canvasArmed)
             }
             onClick={() => setCanvasArmed(!canvasArmed)}
@@ -589,7 +567,7 @@ export function StudioAutoColorHintsPanel({
                   title={entry.label}
                   onClick={() => setActivePaletteId(entry.id)}
                   className={cx(
-                    "grid size-9 place-items-center rounded-lg border transition-colors",
+                    "grid size-11 place-items-center rounded-lg border transition-colors",
                     active
                       ? "border-accent ring-2 ring-accent/35"
                       : "border-line hover:border-line-strong",
@@ -609,7 +587,7 @@ export function StudioAutoColorHintsPanel({
                 {" · "}
                 <button
                   type="button"
-                  className={cx("font-semibold text-accent underline-offset-2 hover:underline", controlFocusClass)}
+                  className={cx("inline-flex min-h-11 min-w-11 items-center font-semibold text-accent underline-offset-2 hover:underline", controlFocusClass)}
                   onClick={() => setScribbleSeeds([])}
                 >
                   시드 비우기
@@ -730,7 +708,7 @@ export function StudioAutoColorHintsPanel({
               ))}
             </ul>
 
-            {sameLineArt && planRef.current && planRef.current.recommendations.length > 0 && !seedsProp ? (
+            {sameLineArt && planRef.current && planRef.current.recommendations.length > 0 && !seedsProp && (!workflow || workflowSelection.characterKind === "strokes") ? (
               <div className="space-y-1.5 rounded-md border border-line bg-panel/30 p-2">
                 <p className="text-xs font-semibold text-fg-2">권장 영역에 스크리블 시드</p>
                 <div className="flex flex-wrap gap-1.5">
@@ -740,7 +718,7 @@ export function StudioAutoColorHintsPanel({
                       type="button"
                       data-studio-auto-color-scribble-add="true"
                       onClick={() => addRecommendationSeed(rec.componentLabel, rec.seed.x, rec.seed.y)}
-                      className={cx("inline-flex min-h-9 items-center rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-accent", controlFocusClass)}
+                      className={cx("inline-flex min-h-11 items-center rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-accent", controlFocusClass)}
                     >
                       영역 #{rec.componentLabel} · {activePalette.label}
                     </button>
@@ -759,9 +737,9 @@ export function StudioAutoColorHintsPanel({
                 계획 복사
               </button>
 
-              {onApplyResult || onApplyNewLayer || onApplyLayerPair ? (
+              {onApplyResult || onApplyNewLayer || onApplyLayerPair || workflow ? (
                 <StudioAutoColorApplyControls mode={applyTargetMode} onChange={setApplyTargetMode}
-                  available={available} layerPairUnavailableReason={layerPairUnavailableReason}
+                  available={available} layerPairUnavailableReason={pairReason}
                   canApply={canApply} busy={busy} applying={applying} onApply={() => void applyPlan()} />
               ) : null}
             </div>

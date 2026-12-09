@@ -4,6 +4,8 @@ import { useState } from "react";
 import { requestStudioShadingAssistOpen, studioShadingAssistRouteNoticeKey } from "../shading/studio-shading-assist-open-request";
 
 import { requestStudioFreeLayerEdit, studioFreeLayerEditRouteNoticeKey } from "./studio-free-image-layer-edit-request";
+import { requestStudioAiDrawingLayerOpen } from "./drawing-layer/studio-ai-drawing-layer-open";
+import type { StudioAiDrawingLayerMode } from "./drawing-layer/studio-ai-drawing-layer-types";
 import { requestStudioImageFillToolOpen, studioImageFillToolRouteNoticeKey, type StudioImageFillTool } from "./studio-image-fill-tools-open-request";
 
 import { useT } from "@/shared/lib/i18n";
@@ -11,6 +13,7 @@ import { cn } from "@/shared/lib/utils";
 
 import "./studio-ai-queue-route-i18n";
 import "./studio-production-workflow-i18n";
+import "./drawing-layer/studio-ai-drawing-layer-launcher-i18n";
 import "./studio-free-image-relight-i18n";
 import "./studio-free-image-layer-edit-i18n";
 import "../shading/studio-shading-depth-i18n";
@@ -58,6 +61,13 @@ export function StudioProductionWorkflowPanel({
     if (routed.outcome === "opened" || routed.outcome === "opening" || routed.outcome === "no-image") onLeavePopover();
     onAnnounce(t(key, { reason: routed.reason ?? "" }, fallback));
   };
+  const openDrawingLayer = (mode: StudioAiDrawingLayerMode) => {
+    const opening = requestStudioAiDrawingLayerOpen(mode);
+    onLeavePopover();
+    onAnnounce(opening
+      ? t("studio.aiDrawingLayer.opening", "입력 범위를 선택할 AI 선화·그림자 도구를 열고 있어요.")
+      : t("studio.aiDrawingLayer.routeUnavailable", "속성 패널에서 AI 선화·그림자를 열어 주세요."));
+  };
   const openNormalLighting = () => {
     const routed = requestStudioShadingAssistOpen("normal-map");
     const [key, fallback] = studioShadingAssistRouteNoticeKey(routed.outcome);
@@ -93,7 +103,10 @@ export function StudioProductionWorkflowPanel({
           <button type="button" className={ACTION} disabled={planningDisabled} onClick={onOpenComposition}>{t("studio.productionWorkflow.composition", "컷 구성 열기")}</button>
           <button type="button" className={ACTION} disabled={planningDisabled} onClick={onOpenPose}>{t("studio.productionWorkflow.pose", "3D 포즈·카메라 열기")}</button>
         </> : null}
-        {step === "lineart" ? <button type="button" className={ACTION} onClick={() => openFill("line-cleanup")}>{t("studio.productionWorkflow.cleanup", "선화 정리 열기")}</button> : null}
+        {step === "lineart" ? <>
+          <button type="button" className={ACTION} onClick={() => openFill("line-cleanup")}>{t("studio.productionWorkflow.cleanup", "선화 정리 열기")}</button>
+          <button type="button" className={ACTION} onClick={() => openDrawingLayer("lineart")}>{t("studio.aiDrawingLayer.openLineart", "AI 선따기 열기")}</button>
+        </> : null}
         {step === "color" ? <>
           <button type="button" className={ACTION} onClick={() => openFill("auto-color")}>{t("studio.productionWorkflow.hints", "색상 힌트로 채우기")}</button>
           <button type="button" className={ACTION} onClick={() => openFill("reference-palette")}>{t("studio.productionWorkflow.palette", "참조 팔레트로 채색")}</button>
@@ -102,6 +115,7 @@ export function StudioProductionWorkflowPanel({
           <button type="button" className={ACTION} onClick={onOpenShadingDepth} data-studio-ai-shading-depth-launcher="true">{t("studio.productionWorkflow.depth", "입체 명암 만들기")}</button>
           <button type="button" className={ACTION} onClick={openNormalLighting}>{t("studio.productionWorkflow.lighting", "광원·노멀맵 편집")}</button>
           <button type="button" className={ACTION} onClick={openRelighting}>{t("studio.aiRelighting.open", "AI로 조명 보정")}</button>
+          <button type="button" className={ACTION} onClick={() => openDrawingLayer("shadow")}>{t("studio.aiDrawingLayer.openShadow", "AI 그림자 열기")}</button>
           <button type="button" className={ACTION} onClick={onOpenLayerEdit} data-studio-ai-layer-edit-launcher="true">{t("studio.productionWorkflow.retouch", "영역 지우기·보완")}</button>
         </> : null}
       </div>

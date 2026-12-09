@@ -1,4 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+
+import { installStudioAiCanvasCapture, type StudioAiCanvasCaptureProvider } from "./ai/assist/assist-canvas-ai-capture";
 
 import { installStudioCanvasCapture } from "./ai/assist/assist-canvas-capture-registry";
 import {
@@ -53,6 +55,31 @@ function drawStudioWatermarkOnCanvas(
   context.restore();
 }
 
+/** 내보내기와 AI 입력 준비는 같은 캡처 소유권을 공유한다. */
+export async function runStudioRasterExportExclusive<Result>(
+  lock: StudioRasterExportIntentLock,
+  operation: () => Promise<Result>,
+): Promise<Result> {
+  if (lock.current) throw new Error("다른 내보내기 작업이 끝난 뒤 다시 시도해 주세요.");
+  lock.current = true;
+  try { return await operation(); } finally { lock.current = false; }
+}
+
+export function createStudioAiCanvasCaptureIntent(
+  getInput: () => import("./render/studio-ai-input-capture").StudioAiInputCaptureHost,
+  lock: StudioRasterExportIntentLock,
+  loadCapture: () => Promise<Pick<typeof import("./render/studio-ai-input-capture"), "captureStudioAiInput">> =
+    () => import("./render/studio-ai-input-capture"),
+): StudioAiCanvasCaptureProvider {
+  return (request) => runStudioRasterExportExclusive(lock, async () => {
+    const input = getInput();
+    const current = () => getInput().activePage === input.activePage
+      && getInput().currentPageId === input.currentPageId && !getInput().masterEditMode;
+    const runtime = await loadCapture();
+    return runtime.captureStudioAiInput(input, request, current);
+  });
+}
+
 export function createStudioRasterExportIntentController(
   input: StudioRasterExportIntentInput,
   operationInFlightRef: StudioRasterExportIntentLock,
@@ -69,15 +96,7 @@ export function createStudioRasterExportIntentController(
   const runExclusive = async <Result>(
     operation: () => Promise<Result>,
   ): Promise<Result> => {
-    if (operationInFlightRef.current) {
-      throw new Error("다른 내보내기 작업이 끝난 뒤 다시 시도해 주세요.");
-    }
-    operationInFlightRef.current = true;
-    try {
-      return await operation();
-    } finally {
-      operationInFlightRef.current = false;
-    }
+    return runStudioRasterExportExclusive(operationInFlightRef, operation);
   };
 
   return {
@@ -136,6 +155,11 @@ export function useStudioRasterExportOrchestration(
 ): StudioRasterExportOrchestration {
   const operationInFlightRef = useRef(false);
   const orchestration = createStudioRasterExportIntentController(input, operationInFlightRef);
+  const latestInput = useRef(input);
+  useLayoutEffect(() => { latestInput.current = input; });
+  useEffect(() => installStudioAiCanvasCapture(
+    createStudioAiCanvasCaptureIntent(() => latestInput.current, operationInFlightRef),
+  ), []);
   // AI 보조(아트 디렉터·대체 텍스트)가 "캔버스에서 가져오기"로 현재 페이지를 쓸 수 있게, 에디터가 켜져 있는 동안 같은 캡처 경로를 건넨다.
   // 매 렌더 새로 만들어지는 컨트롤러의 최신 값을 ref로 읽어, 등록은 한 번만 하고 늘 지금 페이지를 찍는다.
   const latest = useRef(orchestration);

@@ -27,12 +27,12 @@ import {
   normalizeShadingAssistOptions,
   SHADING_ASSIST_COVERAGE_RANGE,
   SHADING_ASSIST_SOFTNESS_RANGE,
-  SHADING_ASSIST_MAX_PIXELS,
   SHADING_ASSIST_STRENGTH_RANGE,
   type ShadingAssistModel,
   type ShadingAssistOptions,
 } from "../studio-shading-assist";
 
+import { studioShadingCommitMessage, studioShadingRefusalMessage } from "./studio-shading-assist-messages";
 import {
   getStudioShadingAssistRequestSnapshot,
   subscribeStudioShadingAssistRequest,
@@ -54,6 +54,8 @@ import {
   type StudioShadingCommitRequest,
 } from "./studio-shading-layer-commit-plan";
 import { fitStudioShadingRaster } from "./studio-shading-raster";
+import { buildStudioShadingRegionMask } from "./studio-shading-region-mask";
+import { StudioDepthNormalMapTransfer } from "./StudioDepthNormalMapTransfer";
 import { StudioShadingDepthControls, type StudioShadingGeometryMode } from "./StudioShadingDepthControls";
 import { StudioShadingLineArtControls } from "./StudioShadingLineArtControls";
 import {
@@ -64,9 +66,10 @@ import {
   type ShadingLightBallState,
 } from "./StudioShadingLightBallOverlay";
 import { StudioShadingPreview } from "./StudioShadingPreview";
+import { StudioShadingRegionControls } from "./StudioShadingRegionControls";
 import { useStudioShadingDepth } from "./useStudioShadingDepth";
-import { StudioDepthNormalMapTransfer } from "./StudioDepthNormalMapTransfer";
 import { useStudioShadingLineArt } from "./useStudioShadingLineArt";
+import { useStudioShadingRegion } from "./useStudioShadingRegion";
 
 import type { StudioShadingLayerContext } from "./studio-shading-lineart-reference";
 import type { El } from "../studio-element-model";
@@ -132,6 +135,10 @@ export function StudioShadingAssistWiredPanel({
 }: StudioShadingAssistWiredPanelProps): ReactElement {
   const t = useT();
   const effectiveSrc = readableImageSrc ?? selected.src;
+  const region = useStudioShadingRegion(JSON.stringify([shadingLayers?.pageId, shadingLayers?.masterEditMode,
+    selected.id, selected.src, effectiveSrc, selected.x, selected.y, selected.width, selected.height,
+    selected.rotation, selected.flipped, selected.flippedY, selected.skewX, selected.skewY, selected.groupId,
+    selected.frameClipId, selected.maskSrc, selected.maskEnabled]));
 
   const [options, setOptions] = useState<ShadingAssistOptions>(() =>
     normalizeShadingAssistOptions({
@@ -234,8 +241,8 @@ export function StudioShadingAssistWiredPanel({
   const livePreviewDraft = useMemo(() => {
     if (!decoded) return null;
     if (mode === "ai" && !depth.geometry) return null;
-    return buildStudioShadingAssistDraft(decoded.sample, draftOptions, mode === "ai" ? depth.geometry : null, engineWalls);
-  }, [decoded, mode, depth.geometry, draftOptions, engineWalls]);
+    return buildStudioShadingAssistDraft(decoded.sample, draftOptions, mode === "ai" ? depth.geometry : null, engineWalls, buildStudioShadingRegionMask(decoded.sample, region.settings));
+  }, [decoded, mode, depth.geometry, draftOptions, engineWalls, region.settings]);
 
   const selectMode = (next: StudioShadingGeometryMode) => {
     if (next === "ai") {
@@ -304,33 +311,6 @@ export function StudioShadingAssistWiredPanel({
     setOptions((prev) => normalizeShadingAssistOptions({ ...prev, ...patch }));
   };
 
-  const commitMessage = (outcome: StudioShadingCommitOutcome, hasLight: boolean): string => {
-    if (outcome.ok) {
-      if (outcome.kind === "bake") return t("studio.shadingDepth.status.baked", "합성했어요. 원본은 숨긴 레이어로 남겼어요.");
-      return hasLight
-        ? t("studio.shadingDepth.status.created", "그림자·빛 레이어를 만들었어요. 되돌리기 한 번으로 지워져요.")
-        : t("studio.shadingDepth.status.createdShadowOnly", "그림자 레이어를 만들었어요. 되돌리기 한 번으로 지워져요.");
-    }
-    switch (outcome.reason) {
-      case "changed": return t("studio.shadingDepth.status.changed", "형태를 읽은 뒤 그림이 바뀌었어요. 다시 읽어 주세요.");
-      case "refused": return t("studio.shadingDepth.status.refused", "지금은 문서를 고칠 수 없어요(저장 중이거나 잠겨 있어요). 잠시 뒤 다시 눌러 주세요.");
-      case "masterEdit": return t("studio.shadingDepth.error.masterEdit", "마스터 편집 중에는 명암을 넣을 수 없어요. 마스터 편집을 끝낸 뒤 다시 눌러 주세요.");
-      case "clipped": return t("studio.shadingDepth.error.clipped", "아래로 클리핑된 그림은 원본을 함께 남길 수 없어요. 클리핑을 푼 뒤 다시 눌러 주세요.");
-      case "clippedTarget": return t("studio.shadingDepth.error.clippedTarget", "아래로 클리핑된 그림에는 명암 레이어를 얹을 수 없어요. 클리핑을 풀거나 기준이 되는 그림에서 만들어 주세요.");
-      case "locked": return t("studio.shadingDepth.error.locked", "잠긴 레이어에는 바로 합성할 수 없어요. 잠금을 풀거나 '명암 레이어 만들기'를 눌러 주세요.");
-      default: return t("studio.shadingDepth.error.missing", "그림 레이어를 찾지 못했어요. 그림 레이어를 다시 선택해 주세요.");
-    }
-  };
-
-  const refusalMessage = (reason: Extract<ReturnType<typeof buildStudioShadingAssistDraft>, { status: "refused" }>["reason"]): string => {
-    switch (reason) {
-      case "no-opaque-pixels": return t("studio.shadingDepth.error.noOpaque", "칠한 곳이 없어 명암을 넣을 수 없어요. 그림이 있는 레이어를 선택해 주세요.");
-      case "geometry-required": return t("studio.shadingDepth.error.geometryRequired", "AI 입체 형태를 아직 읽지 않았어요. 형태 읽기를 먼저 눌러 주세요.");
-      case "source-too-large": return t("studio.shadingDepth.error.sourceTooLarge", { max: SHADING_ASSIST_MAX_PIXELS.toLocaleString() }, "그림이 너무 커서 명암을 넣을 수 없어요(최대 {max}픽셀). 그림을 줄이거나 나눈 뒤 써 주세요.");
-      default: return t("studio.shadingDepth.error.unreadable", "그림 픽셀을 읽지 못했어요. 그림 파일을 다시 올려 주세요.");
-    }
-  };
-
   const runShadingCommit = async (
     kind: "layers" | "bake",
     screenOptions: ShadingAssistOptions = options,
@@ -345,6 +325,8 @@ export function StudioShadingAssistWiredPanel({
     if (lineArt.phase === "loading") return setStatusMessage(t("studio.shadingLineArt.error.stillLoading", "선화를 아직 읽는 중이에요. 다 읽은 뒤 다시 눌러 주세요."));
     const [usedWalls, usedLineArt] = [lineArt.walls, lineArt.selectedName];
     const expectedSrc = selected.src;
+    const regionSnapshot = region.capture();
+    if (!region.isCurrent(regionSnapshot)) return;
     const geometry = mode === "ai" ? depth.geometry : null;
     const provenance: StudioPublishAiProvenance | undefined = mode === "ai" && depth.depthReady
       ? { action: "edited", provider: "toonstudio-on-device", model: STUDIO_DEPTH_ANYTHING_MODEL_ID, createdAt: new Date().toISOString() }
@@ -353,10 +335,11 @@ export function StudioShadingAssistWiredPanel({
     setStatusMessage(null);
     try {
       const source = await decodeSource(effectiveSrc);
+      if (!mountedRef.current || !region.isCurrent(regionSnapshot)) return;
       if (!lineArt.isCurrent(usedWalls)) return setStatusMessage(changedLineArt);
-      const draft = buildStudioShadingAssistDraft(source, engineOptions(screenOptions, orientation, elevationDeg), geometry, mode === "silhouette" ? usedWalls : null);
+      const draft = buildStudioShadingAssistDraft(source, engineOptions(screenOptions, orientation, elevationDeg), geometry, mode === "silhouette" ? usedWalls : null, buildStudioShadingRegionMask(source, regionSnapshot.settings));
       if (draft.status === "refused") {
-        setStatusMessage(refusalMessage(draft.reason));
+        setStatusMessage(studioShadingRefusalMessage(draft.reason, t));
         return;
       }
       let request: StudioShadingCommitRequest;
@@ -388,11 +371,12 @@ export function StudioShadingAssistWiredPanel({
         };
       }
       // 패널이 닫혔으면(다른 페이지·레이어로 옮김) 넣지 않는다.
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || !region.isCurrent(regionSnapshot)) return;
       const outcome = commitRef.current(request);
       const used = outcome.ok && usedWalls && usedLineArt ? ` ${t("studio.shadingLineArt.used", { name: usedLineArt }, "선화 '{name}'도 참고했어요.")}` : "";
-      setStatusMessage(commitMessage(outcome, hasLight) + used);
+      setStatusMessage(studioShadingCommitMessage(outcome, hasLight, t) + used);
     } catch (error) {
+      if (!mountedRef.current || !region.isCurrent(regionSnapshot)) return;
       setStatusMessage(
         error instanceof Error ? error.message : "음영 초안을 계산하는 중 문제가 생겼어요.",
       );
@@ -410,7 +394,9 @@ export function StudioShadingAssistWiredPanel({
   const rimWidthPx = options.rimLightWidthPx ?? 3;
   const rimStrength = Math.round(options.rimLightStrength ?? 0);
   const lightStrength = Math.round(options.lightStrength ?? 60);
-  const commitBlocked = busy || !effectiveSrc || (mode === "ai" && !depth.geometry) || lineArt.phase === "loading";
+  const commitBlocked = busy || region.drawing || !effectiveSrc || (mode === "ai" && !depth.geometry)
+    || lineArt.phase === "loading" || livePreviewDraft?.status === "refused"
+      && (livePreviewDraft.reason === "empty-region" || livePreviewDraft.reason === "invalid-region");
   const shadowPercent = Math.round((livePreviewDraft?.status === "created" ? livePreviewDraft.coverageRatio : 0) * 100);
   const previewSummary = t("studio.shadingDepth.preview.summary", { azimuth: Math.round(options.azimuthDeg), elevation: elevationDeg, percent: shadowPercent }, "빛 방위 {azimuth}°·고도 {elevation}°, 그림자 비율 {percent}%");
 
@@ -435,6 +421,9 @@ export function StudioShadingAssistWiredPanel({
       />
       {mode === "ai" ? <StudioDepthNormalMapTransfer geometry={depth.geometry} natural={decoded?.src === effectiveSrc ? decoded.natural : null} disabled={busy || ["download", "session", "infer"].includes(depth.phase)} /> : null}
       <StudioShadingLineArtControls state={lineArt} mode={mode} disabled={busy} groupRef={lineArtGroupRef} />
+      <StudioShadingRegionControls key={region.key} sample={decoded?.src === effectiveSrc ? decoded.sample : null}
+        value={region.settings} disabled={busy} onChange={region.onChange} onDrawingChange={region.onDrawingChange}
+        reason={livePreviewDraft?.status === "refused" ? livePreviewDraft.reason : null} />
 
       {/* 상단: 간편 9방향 광원 프리셋 + 캔버스 광원 볼 토글 */}
       <div className="flex flex-wrap items-center justify-end gap-2">

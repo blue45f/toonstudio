@@ -1,3 +1,4 @@
+import { normalizeStudioMannequinPerspective, type StudioMannequinPerspectiveSettings } from "./perspective/studio-mannequin-perspective-settings";
 import type { StudioMannequinImportedState } from "./imported-rig/studio-mannequin-imported-state";
 import { readStudioMannequinImportedEnvelope, serializeStudioMannequinImportedDocument } from "./imported-rig/studio-mannequin-imported-persistence";
 /**
@@ -377,6 +378,7 @@ export interface StudioMannequinPersistentRigState {
   readonly contrapposto?: StudioMannequinContrappostoSide;
   readonly quadView?: true;
   readonly cameraFovDeg?: number;
+  readonly perspectiveExaggeration?: StudioMannequinPerspectiveSettings;
   readonly projection?: "orthographic";
 }
 
@@ -436,6 +438,7 @@ export function canonicalizeStudioMannequinRigState(
     readonly contrapposto?: unknown;
     readonly quadView?: unknown;
     readonly cameraFovDeg?: unknown;
+    readonly perspectiveExaggeration?: unknown;
     readonly projection?: unknown;
   };
 
@@ -474,7 +477,10 @@ export function canonicalizeStudioMannequinRigState(
   const projection: "orthographic" | undefined =
     source.projection === "orthographic" ? "orthographic" : undefined;
 
-  if (!handContacts && !contrapposto && !quadView && cameraFovDeg === undefined && !projection) {
+  const perspective = normalizeStudioMannequinPerspective(source.perspectiveExaggeration);
+  const perspectiveExaggeration = perspective.strength > 0 || perspective.profile === "comic" ? perspective : undefined;
+
+  if (!handContacts && !contrapposto && !quadView && cameraFovDeg === undefined && !projection && !perspectiveExaggeration) {
     return undefined;
   }
 
@@ -484,6 +490,7 @@ export function canonicalizeStudioMannequinRigState(
     ...(quadView ? { quadView } : {}),
     ...(cameraFovDeg !== undefined ? { cameraFovDeg } : {}),
     ...(projection ? { projection } : {}),
+    ...(perspectiveExaggeration ? { perspectiveExaggeration } : {}),
   };
 }
 

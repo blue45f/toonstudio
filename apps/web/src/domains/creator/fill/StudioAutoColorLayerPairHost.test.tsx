@@ -6,11 +6,12 @@ import { createStudioAutoColorHintsDemoRequest } from "../studio-auto-color-hint
 import { planStudioAutoColorHints } from "../studio-auto-color-hints";
 import { useStudioAutoColorLayerPairHost, type StudioAutoColorLayerPairHostModel } from "./useStudioAutoColorLayerPairHost";
 import type { El } from "../studio-element-model";
+import { createStudioMutationAuthorityTestHarness } from "../studio-cuttoon-editor/runtime/studio-mutation-authority.test-helper";
 
 const png = { baseDataUrl: "data:image/png;base64,YmFzZQ==", lineDataUrl: "data:image/png;base64,bGluZQ==", width: 8, height: 8 };
 function model(): StudioAutoColorLayerPairHostModel {
   const selected: El = { id: "image", type: "image", src: "original.png", x: 0, y: 0, width: 80, height: 80, rotation: 0 };
-  return { selected, elements: [selected], groups: [], currentPageId: "page-1", masterEditMode: false,
+  return { ...createStudioMutationAuthorityTestHarness().handlers, selected, elements: [selected], groups: [], currentPageId: "page-1", masterEditMode: false,
     studioRoute: undefined, selectedImageHasActiveFilters: false,
     inspectorInteractionPolicy: { global: { disabled: false }, page: { disabled: false }, selection: { disabled: false }, reasons: [] },
     commit: vi.fn(() => true), setSelectedId: vi.fn() };

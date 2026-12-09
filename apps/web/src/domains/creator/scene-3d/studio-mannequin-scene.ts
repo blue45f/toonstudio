@@ -1,4 +1,8 @@
-import { captureStudioMannequinSceneImage } from "./imported-rig/studio-mannequin-scene-image-capture";
+import { CAMERA_REFERENCE_HEIGHT_M, resolveStudioMannequinCameraFrame, type StudioMannequinCameraPreset } from "./perspective/studio-mannequin-camera-presets";
+import { createStudioMannequinPerspectiveController } from "./perspective/studio-mannequin-perspective-controller";
+import type { StudioMannequinPerspectiveSettings } from "./perspective/studio-mannequin-perspective-settings";
+import { captureStudioMannequinSceneImage, captureStudioMannequinScenePixels, type StudioMannequinSceneImageContext } from "./imported-rig/studio-mannequin-scene-image-capture";
+import { createStudioMannequinReferenceBundleCapture, studioMannequinReferenceSignature, type StudioMannequinReferenceBundle, type StudioMannequinReferenceKind } from "./perspective/studio-mannequin-reference-bundle";
 
 import { createStudioMannequinImportedScene, type StudioMannequinImportedSceneApi } from "./imported-rig/studio-mannequin-imported-scene";
 import { canApplyStudioMannequinImportedPose } from "./imported-rig/studio-mannequin-imported-persistence";
@@ -60,6 +64,7 @@ import {
   createStudioMannequinMaterialPalette, createStudioMannequinToonGradientTexture, disposeStudioMannequinMaterialPalette,
 } from "./studio-mannequin-scene-materials";
 
+export { STUDIO_MANNEQUIN_CAMERA_PRESET_UI, resolveStudioMannequinCameraFrame, type StudioMannequinCameraPreset, type StudioMannequinCameraFrame, type StudioMannequinCameraPresetUi } from "./perspective/studio-mannequin-camera-presets";
 export type { StudioMannequinFigureId, StudioMannequinFigureEcorcheState } from "./studio-mannequin-scene-figure";
 export {
   createStudioMannequinLightingObject, mountStudioMannequinLightingGroup, readStudioMannequinLightingSnapshot,
@@ -78,6 +83,7 @@ export interface StudioMannequinSceneOptions {
   readonly container: HTMLElement;
   readonly initialSpec?: StudioMannequinSpec;
   readonly initialPose?: StudioMannequinPose;
+  readonly initialPerspectiveExaggeration?: StudioMannequinPerspectiveSettings;
   readonly initialOutlineMode?: StudioMannequinOutlineMode;
   readonly initialShowJointRangeArc?: boolean;
   readonly initialLightingRig?: StudioMannequinLightingRig | null;
@@ -154,132 +160,10 @@ export interface StudioMannequinSceneHandle {
   setCameraFovDeg?(fovDeg: number): void;
   getCameraFovDeg?(): number;
   getCameraWorldPosition?(): StudioMannequinVec3;
+  setPerspectiveExaggeration?(settings: StudioMannequinPerspectiveSettings): void;
+  getPerspectiveExaggeration?(): StudioMannequinPerspectiveSettings;
+  captureReferenceBundle?(scale: number, kind: StudioMannequinReferenceKind, options?: { signal?: AbortSignal }): Promise<StudioMannequinReferenceBundle>;
   dispose(): void;
-}
-
-export type StudioMannequinCameraPreset =
-  | "home"
-  | "front"
-  | "side"
-  | "back"
-  | "top"
-  | "high"
-  | "low";
-
-export interface StudioMannequinCameraFrame {
-  readonly target: StudioMannequinVec3;
-  readonly position: StudioMannequinVec3;
-}
-
-const CAMERA_REFERENCE_HEIGHT_M = 1.65;
-const CAMERA_REFERENCE_OFFSETS: Readonly<Record<StudioMannequinCameraPreset, StudioMannequinVec3>> = {
-  home: [1.55, 0.53, 3.1],
-  front: [0, 0.18, 3.4],
-  side: [3.4, 0.18, 0],
-  back: [0, 0.18, -3.4],
-  top: [0, 2.88, 0.01],
-  high: [1.8, 2.28, 2.6],
-  low: [1.4, -0.72, 2.8],
-};
-
-export interface StudioMannequinCameraPresetUi {
-  readonly labelKo: string;
-  readonly labelEn: string;
-  readonly descriptionKo: string;
-  readonly descriptionEn: string;
-  readonly tooltipKo: string;
-  readonly tooltipEn: string;
-  readonly icon: "home" | "user" | "users" | "video" | "arrow-down-to-line" | "arrow-up-from-line" | "arrow-down-from-line";
-}
-
-/** 카메라 앵글 프리셋 UI 메타데이터(ko/en, 아이콘+한줄설명+툴팁). */
-export const STUDIO_MANNEQUIN_CAMERA_PRESET_UI: Readonly<
-  Record<StudioMannequinCameraPreset, StudioMannequinCameraPresetUi>
-> = Object.freeze({
-  home: Object.freeze({
-    labelKo: "기본",
-    labelEn: "Home",
-    descriptionKo: "전신이 다 들어오는 처음 시점.",
-    descriptionEn: "Default view framing the whole figure.",
-    tooltipKo: "전신이 들어오는 처음 카메라로 되돌려요.",
-    tooltipEn: "Home — return to the default full-figure camera.",
-    icon: "home",
-  }),
-  front: Object.freeze({
-    labelKo: "정면",
-    labelEn: "Front",
-    descriptionKo: "얼굴, 표정, 의상 앞면을 확인하는 정면 샷.",
-    descriptionEn: "Straight-on shot for face, expression and outfit.",
-    tooltipKo: "캐릭터를 정면에서 봐요. 표정과 의상을 확인할 때 좋아요.",
-    tooltipEn: "Front — camera straight ahead. Best for faces and outfits.",
-    icon: "user",
-  }),
-  side: Object.freeze({
-    labelKo: "측면",
-    labelEn: "Side",
-    descriptionKo: "옆모습 실루엣과 자세 균형을 보는 측면 샷.",
-    descriptionEn: "Profile shot for silhouette and pose balance.",
-    tooltipKo: "옆에서 본 실루엣이에요. 자세 균형과 옆선을 확인할 때 좋아요.",
-    tooltipEn: "Side — profile view for silhouette and pose balance.",
-    icon: "users",
-  }),
-  back: Object.freeze({
-    labelKo: "후면",
-    labelEn: "Back",
-    descriptionKo: "등·뒷모습 디테일을 확인하는 후면 샷.",
-    descriptionEn: "Rear shot for back and costume-back details.",
-    tooltipKo: "뒤에서 봐요. 등과 뒷모습을 확인할 때 좋아요.",
-    tooltipEn: "Back — view from behind. Check back details.",
-    icon: "video",
-  }),
-  top: Object.freeze({
-    labelKo: "탑뷰",
-    labelEn: "Top",
-    descriptionKo: "위에서 수직으로 내려다보는 배치 확인용.",
-    descriptionEn: "Straight-down view for layout checks.",
-    tooltipKo: "위에서 수직으로 내려다봐요. 배치와 동선을 확인할 때 좋아요.",
-    tooltipEn: "Top — straight down. For layout and staging checks.",
-    icon: "arrow-down-to-line",
-  }),
-  high: Object.freeze({
-    labelKo: "하이앵글",
-    labelEn: "High angle",
-    descriptionKo: "위에서 내려다봐 작고 위축된 인상을 주는 앵글.",
-    descriptionEn: "Looking down — makes the subject feel small.",
-    tooltipKo: "위에서 내려다봐요. 위축되거나 고립된 느낌을 낼 때 써요.",
-    tooltipEn: "High angle — looking down. Lonely or vulnerable mood.",
-    icon: "arrow-down-from-line",
-  }),
-  low: Object.freeze({
-    labelKo: "로우앵글",
-    labelEn: "Low angle",
-    descriptionKo: "아래에서 올려다봐 웅장하고 강한 인상을 주는 앵글.",
-    descriptionEn: "Looking up — makes the subject feel heroic.",
-    tooltipKo: "아래에서 올려다봐요. 위압감이나 영웅다운 느낌을 낼 때 써요.",
-    tooltipEn: "Low angle — looking up. Heroic, imposing mood.",
-    icon: "arrow-up-from-line",
-  }),
-});
-
-/** 120–200cm 체형을 같은 화면 여유로 담는 결정적 카메라 프레임. */
-export function resolveStudioMannequinCameraFrame(
-  heightM: number,
-  preset: StudioMannequinCameraPreset = "home",
-): StudioMannequinCameraFrame {
-  const safeHeight = Number.isFinite(heightM)
-    ? Math.min(3, Math.max(0.5, heightM))
-    : CAMERA_REFERENCE_HEIGHT_M;
-  const scale = safeHeight / CAMERA_REFERENCE_HEIGHT_M;
-  const target: StudioMannequinVec3 = [0, safeHeight / 2, 0];
-  const offset = CAMERA_REFERENCE_OFFSETS[preset];
-  return {
-    target,
-    position: [
-      target[0] + offset[0] * scale,
-      target[1] + offset[1] * scale,
-      target[2] + offset[2] * scale,
-    ],
-  };
 }
 
 const CAPTURE_PNG_TIMEOUT_MS = 20_000;
@@ -584,6 +468,9 @@ export function createStudioMannequinScene(
   const orthographicCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.05, 60);
   orthographicCamera.position.copy(toVec3(initialCameraFrame.position));
   let activeCamera: THREE.PerspectiveCamera | THREE.OrthographicCamera = perspectiveCamera;
+  const perspectiveExaggeration = createStudioMannequinPerspectiveController({
+    getFigures: allFigures, getCamera: () => activeCamera, initial: options.initialPerspectiveExaggeration,
+  });
   let fullBodyFramed = false;
   let controls: OrbitControls | null = null;
 
@@ -619,6 +506,7 @@ export function createStudioMannequinScene(
   }
 
   function frameFigures(direction?: StudioMannequinVec3, onlyIfClipped = false): void {
+    perspectiveExaggeration.sync();
     scene.updateMatrixWorld(true);
     const box = new THREE.Box3();
     for (const figure of allFigures()) {
@@ -651,6 +539,7 @@ export function createStudioMannequinScene(
   let previousCameraKey = "";
   function renderNow(): void {
     if (disposed || contextLost) return;
+    perspectiveExaggeration.sync();
     if (options.onCaptureCameraChange) {
       const snapshot = readStudioMannequinCaptureCamera(activeCamera, fullBodyFramed);
       const key = JSON.stringify(snapshot);
@@ -876,7 +765,13 @@ export function createStudioMannequinScene(
     const bendLever = axis.lengthSq() > 1e-12
       ? midOffset.clone().sub(axis.clone().multiplyScalar(midOffset.dot(axis) / axis.lengthSq()))
       : midOffset;
-    const chainScale = chain.upperLength + chain.lowerLength;
+    const effector = figureJoints.get(chain.effectorJointId);
+    const measuredUpper = midLocal.distanceTo(rootLocal);
+    const measuredLower = effector?.getWorldPosition(new THREE.Vector3()).applyMatrix4(parentInverse).distanceTo(midLocal);
+    const projected = perspectiveExaggeration.get().strength > 0;
+    const upperLength = projected && measuredUpper > 1e-7 ? measuredUpper : chain.upperLength;
+    const lowerLength = projected && measuredLower !== undefined && measuredLower > 1e-7 ? measuredLower : chain.lowerLength;
+    const chainScale = upperLength + lowerLength;
     const pole = bendLever.lengthSq() > (chainScale * 0.02) ** 2
       ? midLocal
       : rootLocal.clone().add(toVec3(chain.poleHint).multiplyScalar(chainScale));
@@ -888,8 +783,8 @@ export function createStudioMannequinScene(
         root: [rootLocal.x, rootLocal.y, rootLocal.z],
         target: [targetLocal.x, targetLocal.y, targetLocal.z],
         pole: [pole.x, pole.y, pole.z],
-        upperLength: chain.upperLength,
-        lowerLength: chain.lowerLength,
+        upperLength,
+        lowerLength,
         hingeSign: chain.hingeSign,
       },
       {
@@ -914,6 +809,7 @@ export function createStudioMannequinScene(
 
   function handlePointerDown(event: PointerEvent): void {
     if (disposed) return;
+    perspectiveExaggeration.sync();
     if (event.pointerType === "touch") {
       activeTouchPointers.add(event.pointerId);
       // 모바일 2손가락 핀치 줌 전환: 아직 미세 드래그 전인 단일 관절 회전을 취소하고 OrbitControls에 제어권을 넘긴다.
@@ -1160,16 +1056,29 @@ export function createStudioMannequinScene(
     return { width, height };
   }
 
-  async function captureDataUrl(
-    scale: number,
-    captureOptions: { signal?: AbortSignal } = {},
-  ): Promise<StudioMannequinCaptureResult> {
-    return captureStudioMannequinSceneImage({ getDisposed: () => disposed, clampCaptureDimensions, viewWidth, viewHeight, fullBodyFramed,
+  function captureContext(): StudioMannequinSceneImageContext {
+    return { getDisposed: () => disposed || contextLost, clampCaptureDimensions, viewWidth, viewHeight, fullBodyFramed,
       lightingGroup, activeCamera, applySelectionTint, helpers, rangeArcGroup, proOverlays, allFigures, renderer, scene,
       applyHandleVisibility, invalidate, timeoutMs: CAPTURE_PNG_TIMEOUT_MS,
       get selectedJointId() { return selectedJointId; }, set selectedJointId(value) { selectedJointId = value; },
-    }, scale, captureOptions);
+    };
   }
+  async function captureDataUrl(scale: number, captureOptions: { signal?: AbortSignal } = {}): Promise<StudioMannequinCaptureResult> {
+    perspectiveExaggeration.sync();
+    return captureStudioMannequinSceneImage(captureContext(), scale, captureOptions);
+  }
+  const captureOpenPoseDataUrl = createStudioMannequinOpenPoseCapture({
+    getFigures: () => { perspectiveExaggeration.sync(); return allFigures(); }, getCamera: () => activeCamera, getDimensions: clampCaptureDimensions,
+    unavailable: () => disposed || contextLost, timeoutMs: CAPTURE_PNG_TIMEOUT_MS, maxPixels: STUDIO_BG3D_LT_RENDER_MAX_PIXELS,
+  }, encodeStudioVrmCapturePngDataUrl);
+  const captureReferenceBundle = createStudioMannequinReferenceBundleCapture({
+    prepare: perspectiveExaggeration.sync, getFigure: activeFigure, getCamera: () => activeCamera,
+    signature: () => studioMannequinReferenceSignature(allFigures(), activeCamera, activeFigureId),
+    unavailable: () => disposed || contextLost,
+    capturePrimary: (scale, kind, options) => kind === "openpose" ? captureOpenPoseDataUrl(scale, options) : captureDataUrl(scale, options),
+    capturePixels: (camera, dimensions) => captureStudioMannequinScenePixels(captureContext(), dimensions, camera),
+    encode: encodeStudioVrmCapturePngDataUrl, timeoutMs: CAPTURE_PNG_TIMEOUT_MS,
+  });
 
   function applyLightingRig(rig: StudioMannequinLightingRig | null): void {
     currentLightingRig = rig;
@@ -1362,10 +1271,7 @@ export function createStudioMannequinScene(
     invalidate,
     importedModels,
     captureDataUrl,
-    captureOpenPoseDataUrl: createStudioMannequinOpenPoseCapture({
-      getFigures: allFigures, getCamera: () => activeCamera, getDimensions: clampCaptureDimensions,
-      unavailable: () => disposed || contextLost, timeoutMs: CAPTURE_PNG_TIMEOUT_MS, maxPixels: STUDIO_BG3D_LT_RENDER_MAX_PIXELS,
-    }, encodeStudioVrmCapturePngDataUrl),
+    captureOpenPoseDataUrl, captureReferenceBundle,
     setPartner(next) {
       if (disposed) return;
       applyPartner(next);
@@ -1447,8 +1353,11 @@ export function createStudioMannequinScene(
     getCameraWorldPosition() {
       return [activeCamera.position.x, activeCamera.position.y, activeCamera.position.z];
     },
+    setPerspectiveExaggeration(next) { if (!disposed) { perspectiveExaggeration.set(next); invalidate(); } },
+    getPerspectiveExaggeration: perspectiveExaggeration.get,
     dispose() {
       if (disposed) return;
+      perspectiveExaggeration.dispose();
       disposed = true;
       if (pendingFrame !== 0) {
         cancelAnimationFrame(pendingFrame);

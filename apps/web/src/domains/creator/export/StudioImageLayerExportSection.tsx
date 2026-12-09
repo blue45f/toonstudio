@@ -104,7 +104,7 @@ export function StudioImageLayerExportSection({
       <button type="button" className={BUTTON} disabled={locked || !selectedAutoColor} onClick={() => { void run("autocolor"); }}>
         <Download size={14} aria-hidden />{bt("선택한 채색 결과 묶음", "Selected color result bundle")}
       </button>
-      <p className="text-xs leading-relaxed text-fg-3">{bt("밑색이나 투명 선화를 선택하면 함께 만든 원본·밑색·선화 PNG를 저장해요. 투명도와 원본 픽셀을 유지하며 배치는 설정 파일에 기록해요.", "Select a base-color or line-art result to save its linked source, base color and line art PNGs. Alpha and source pixels are retained; placement is recorded in the manifest.")}</p>
+      <p className="text-xs leading-relaxed text-fg-3">{bt("밑색·투명 선화·배경 중 결과 레이어를 선택하면 연결된 원본과 채색 PNG를 저장해요. 분리한 배경이 있으면 함께 담고, 투명도·원본 픽셀과 배치 정보를 보존해요.", "Select a base-color, line-art or background result to save its linked source and color PNGs. A separated background is included when present. Alpha, source pixels and placement metadata are retained.")}</p>
       <p className="text-xs leading-relaxed text-fg-3">{bt("원본 크기 PNG는 원본 픽셀과 레이어 불투명도를 사용해요. 문서 위치·변형·클립·효과는 적용하지 않아요.", "Native PNG uses source pixels and layer opacity, without document transforms, clips or effects.")}</p>
       {masterEditMode && <p className="text-xs text-fg-3">{bt("페이지 편집으로 돌아오면 출력할 수 있어요.", "Return to page editing to export.")}</p>}
       {status && <p role="status" aria-live="polite" className="text-xs leading-relaxed text-fg-2">{status}</p>}

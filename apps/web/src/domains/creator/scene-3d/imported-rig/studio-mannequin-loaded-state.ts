@@ -1,3 +1,4 @@
+import { normalizeStudioMannequinPerspective, type StudioMannequinPerspectiveSettings } from "../perspective/studio-mannequin-perspective-settings";
 import { applyStudioMannequinBreathingParams } from ".././studio-mannequin-gesture-dynamics";
 import { buildStudioMannequinSpec } from ".././studio-mannequin-model";
 import { STUDIO_MANNEQUIN_FOV_DEFAULT_DEG } from ".././studio-mannequin-quad-view";
@@ -18,6 +19,8 @@ export interface StudioMannequinLoadedStateContext {
   readonly projectionRef: Ref<StudioMannequinProjection>;
   readonly quadViewRef: Ref<boolean>;
   readonly cameraFovDegRef: Ref<number>;
+  readonly perspectiveExaggerationRef?: Ref<StudioMannequinPerspectiveSettings>;
+  readonly setPerspectiveExaggeration?: (value: StudioMannequinPerspectiveSettings) => void;
   readonly activeHandContactsRef: Ref<Contacts>;
   readonly activeContrappostoRef: Ref<Contrapposto>;
   readonly morphBaseParamsRef: Ref<StudioMannequinBodyParams | null>;
@@ -66,6 +69,9 @@ export function applyStudioMannequinLoadedState(context: StudioMannequinLoadedSt
       projectionRef.current = nextProjection;
       quadViewRef.current = nextQuadView;
       cameraFovDegRef.current = nextFov;
+      const perspective = normalizeStudioMannequinPerspective(rig?.perspectiveExaggeration);
+      if (context.perspectiveExaggerationRef) context.perspectiveExaggerationRef.current = perspective;
+      context.setPerspectiveExaggeration?.(perspective);
       activeHandContactsRef.current = nextHandContacts;
       activeContrappostoRef.current = nextContrapposto;
       morphBaseParamsRef.current = loaded.params;
@@ -83,6 +89,7 @@ export function applyStudioMannequinLoadedState(context: StudioMannequinLoadedSt
       sceneRef.current?.setProjection(nextProjection);
       sceneRef.current?.setQuadView?.(nextQuadView);
       sceneRef.current?.setCameraFovDeg?.(nextFov);
+      sceneRef.current?.setPerspectiveExaggeration?.(perspective);
       restoreDuoPartner(loaded.partner ?? null, { userEdit });
 
 }

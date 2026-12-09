@@ -23,8 +23,8 @@ import { useGeneratedVideoProject } from "./use-generated-video-project";
 import { useGeneratedVideoWorkAuthority } from "./use-generated-video-work-authority";
 import { useGeneratedVideoPreviewAudio } from "./use-generated-video-preview-audio";
 import type { GeneratedVideoProject, GeneratedVideoProjectScope } from "./generated-video-project";
-import type { GeneratedVideoLibraryRequest } from "./generated-video-audio-library";
-import { generatedVideoAudioPcmBudget, generatedVideoAudioSourcePcmBytes, validateGeneratedVideoAudioTracks, type GeneratedVideoAudioTrack } from "./generated-video-audio";
+import { loadGeneratedVideoLibraryAudio, type GeneratedVideoLibraryRequest } from "./generated-video-audio-library";
+import { generatedVideoAudioPcmBudget, generatedVideoAudioSourcePcmBytes, generatedVideoAudioWave, mixGeneratedVideoAudio, readGeneratedVideoAudio, validateGeneratedVideoAudioTracks, type GeneratedVideoAudioTrack } from "./generated-video-audio";
 import { validateGeneratedVideoCaptions, type GeneratedVideoCaption } from "./generated-video-captions";
 
 const StudioPersonalCloudBackupPanel = lazy(() => import("../save-first/StudioPersonalCloudBackupPanel").then((module) => ({ default: module.StudioPersonalCloudBackupPanel })));
@@ -181,7 +181,6 @@ function GeneratedClipEditorSession({ incoming, onExportProgress, scope }: Gener
     const controller = new AbortController(); work.current = controller;
     setLoading("audio-import"); setError(""); setNotice("");
     try {
-      const { readGeneratedVideoAudio } = await import("./generated-video-audio");
       const next = [...audioTracks];
       for (const file of files) {
         next.push(await readGeneratedVideoAudio(file, controller.signal));
@@ -213,7 +212,6 @@ function GeneratedClipEditorSession({ incoming, onExportProgress, scope }: Gener
     const isCurrent = captureAuthority(controller);
     try {
       if (!isCurrent()) return;
-      const { loadGeneratedVideoLibraryAudio } = await import("./generated-video-audio-library");
       if (!isCurrent()) return;
       const track = await loadGeneratedVideoLibraryAudio(request, scope ?? { ownerId: currentOwner(), projectId: "local" }, controller.signal, { isCurrent });
       if (!isCurrent()) return;
@@ -228,7 +226,6 @@ function GeneratedClipEditorSession({ incoming, onExportProgress, scope }: Gener
     const controller = new AbortController(); work.current = controller;
     setLoading("audio-mix"); setError(""); setNotice(""); setAudioPreview(null);
     try {
-      const { mixGeneratedVideoAudio, generatedVideoAudioWave } = await import("./generated-video-audio");
       const mix = await mixGeneratedVideoAudio(audioTracks, outputSec, controller.signal);
       if (work.current !== controller || controller.signal.aborted) return;
       setAudioPreview(generatedVideoAudioWave(mix));

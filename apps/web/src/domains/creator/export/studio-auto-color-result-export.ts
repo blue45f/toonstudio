@@ -15,9 +15,9 @@ interface AutoColorExportDependencies {
   readonly renderSource?: typeof renderStudioLightingSourcePng;
   readonly archive?: typeof buildStudioPackageArchiveBlob;
 }
-const LABELS = { source: "sourceName", color: "baseName", lineart: "lineName" } as const;
+const LABELS = { source: "sourceName", color: "baseName", lineart: "lineName", background: "backgroundName" } as const;
 
-/** 검증된 세 장의 원본 PNG를 순차 출력한다. 불투명도·배치는 manifest에만 기록한다. */
+/** 검증된 원본과 두 장 또는 세 장의 결과 PNG를 순차 출력한다. 불투명도·배치는 manifest에만 기록한다. */
 export async function exportStudioAutoColorResultBundle(
   input: StudioImageLayerExportInput, dependencies: AutoColorExportDependencies = {},
 ): Promise<StudioImageLayerExportResult> {
@@ -62,8 +62,9 @@ export async function exportStudioAutoColorResultBundle(
   if (!entries.length) throw new StudioImageLayerExportError(issues[0]?.reason ?? studioAutoColorPairCopy("exportEmpty"));
   const exportedCount = entries.length;
   const manifest = {
-    schema: "toonstudio.auto-color-layer-pair/v1", pageId: input.page.id, selectedLayerId: input.selectedId,
+    schema: plan.pair.version === 2 ? "toonstudio.auto-color-layer-pair/v2" : "toonstudio.auto-color-layer-pair/v1", pageId: input.page.id, selectedLayerId: input.selectedId,
     sourceLayerId: plan.pair.sourceLayerId, baseLayerId: plan.pair.baseLayerId, lineartLayerId: plan.pair.lineartLayerId,
+    ...(plan.pair.version === 2 ? { backgroundLayerId: plan.pair.backgroundLayerId } : {}),
     pixelMode: "source-rgba", opacityAndGeometry: "manifest-only", totalCount: plan.slots.length,
     exportedCount, complete: issues.length === 0, entries: results,
   };

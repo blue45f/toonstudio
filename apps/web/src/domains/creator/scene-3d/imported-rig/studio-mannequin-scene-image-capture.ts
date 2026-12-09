@@ -8,7 +8,7 @@ import type { StudioMannequinCaptureResult } from "../studio-mannequin-capture-r
 import type { StudioMannequinJointId } from "../studio-mannequin-model";
 import type { StudioMannequinSceneFigure } from "../studio-mannequin-scene-figure";
 
-interface StudioMannequinSceneImageContext {
+export interface StudioMannequinSceneImageContext {
   readonly getDisposed: () => boolean;
   readonly clampCaptureDimensions: (scale: number) => { width: number; height: number };
   readonly viewWidth: number;
@@ -34,7 +34,7 @@ export async function captureStudioMannequinSceneImage(input: StudioMannequinSce
     scale: number,
     captureOptions: { signal?: AbortSignal } = {},
   ): Promise<StudioMannequinCaptureResult> {
-  const { clampCaptureDimensions, viewWidth, viewHeight, fullBodyFramed, lightingGroup, activeCamera, applySelectionTint, helpers, rangeArcGroup, proOverlays, allFigures, renderer, scene, applyHandleVisibility, invalidate } = input;
+  const { clampCaptureDimensions, viewWidth, viewHeight, fullBodyFramed, lightingGroup, activeCamera } = input;
     if (input.getDisposed()) throw new Error("이미 정리된 3D 데생 인형 씬이에요.");
     const { width, height } = clampCaptureDimensions(scale);
     const displayWidth = viewWidth;
@@ -42,24 +42,7 @@ export async function captureStudioMannequinSceneImage(input: StudioMannequinSce
     const lighting = readStudioMannequinLightingSnapshot(lightingGroup);
     const camera = readStudioMannequinCaptureCamera(activeCamera, fullBodyFramed);
 
-    const previousSelection = input.selectedJointId;
-    input.selectedJointId = null;
-    applySelectionTint();
-    helpers.visible = false;
-    rangeArcGroup.visible = false;
-    proOverlays.setCaptureHidden(true);
-    for (const figure of allFigures()) figure.setHandlesVisible(false);
-    let rgba: Uint8ClampedArray;
-    try {
-      rgba = captureStudioVrmRgba(renderer, scene, activeCamera, { width, height });
-    } finally {
-      helpers.visible = true;
-      proOverlays.setCaptureHidden(false);
-      applyHandleVisibility();
-      input.selectedJointId = previousSelection;
-      applySelectionTint();
-      invalidate();
-    }
+    const rgba = captureStudioMannequinScenePixels(input, { width, height });
 
     const pngDataUrl = await encodeStudioVrmCapturePngDataUrl(
       rgba,
@@ -75,3 +58,30 @@ export async function captureStudioMannequinSceneImage(input: StudioMannequinSce
       lighting, camera,
     });
   }
+
+/** 원래 선택·보조선·핸들을 finally에서 복원하는 동기 픽셀 캡처 경계다. */
+export function captureStudioMannequinScenePixels(
+  input: StudioMannequinSceneImageContext, dimensions: { width: number; height: number }, camera: THREE.Camera = input.activeCamera,
+): Uint8ClampedArray {
+  if (input.getDisposed()) throw new DOMException("The mannequin scene is unavailable", "AbortError");
+  return withStudioMannequinCaptureAppearance(input, () => captureStudioVrmRgba(input.renderer, input.scene, camera, dimensions));
+}
+
+type CaptureAppearance = Pick<StudioMannequinSceneImageContext,
+  "selectedJointId" | "helpers" | "rangeArcGroup" | "applySelectionTint" | "proOverlays" | "allFigures" | "applyHandleVisibility" | "invalidate">;
+
+/** GPU 예외가 나더라도 원래 선택·가이드 가시성으로 복원한다. */
+export function withStudioMannequinCaptureAppearance<T>(input: CaptureAppearance, capture: () => T): T {
+  const selection = input.selectedJointId, helpersVisible = input.helpers.visible, rangeVisible = input.rangeArcGroup.visible;
+  try {
+    input.selectedJointId = null;
+    input.applySelectionTint(); input.helpers.visible = false; input.rangeArcGroup.visible = false;
+    input.proOverlays.setCaptureHidden(true);
+    for (const figure of input.allFigures()) figure.setHandlesVisible(false);
+    return capture();
+  } finally {
+    input.helpers.visible = helpersVisible; input.rangeArcGroup.visible = rangeVisible;
+    input.proOverlays.setCaptureHidden(false); input.applyHandleVisibility();
+    input.selectedJointId = selection; input.applySelectionTint(); input.invalidate();
+  }
+}

@@ -12,9 +12,9 @@ import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-m
 import { nameNewStudioBg3dCustomModel } from "./studio-bg3d-instance-naming";
 import type { Bg3dModelUploadSource } from "./bg3d-model-library";
 import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-device-quality";
-import type {
-  Bg3dModelImportItem,
-  Bg3dVerifiedStoredRecord,
+import {
+  createStudioBg3dModelAttachment, type Bg3dModelImportItem,
+  type Bg3dVerifiedStoredRecord,
 } from "./studio-bg3d-model-library-loader";
 import {
   placeStudioBg3dCatalogFurniture,
@@ -100,10 +100,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
     return false;
   }
 
-  const [{ createStudioBg3dModelAttachment }, libraryModule] = await Promise.all([
-    import("./studio-bg3d-model-library-loader"),
-    import("./bg3d-model-library"),
-  ]);
+  const libraryModule = await import("./bg3d-model-library");
   if (typeof libraryModule.prepareVerifiedBg3dModelRecord !== "function") {
     return false;
   }

@@ -17,6 +17,15 @@ export interface StudioAutoColorCanvasImageFrame {
   readonly flippedY?: boolean;
 }
 
+export interface StudioAutoColorCanvasSeedHit {
+  readonly x: number;
+  readonly y: number;
+  readonly nonce: number;
+  /** 같은 획의 미리보기와 종료 표본을 연결하는 실제 입력 순번. */
+  readonly strokeNonce?: number;
+  readonly phase?: "preview" | "completed" | "cancelled";
+}
+
 export interface StudioAutoColorCanvasSeedSample {
   /** Planner pixel x (0..pixelWidth-1 domain, float allowed; planner truncates). */
   readonly x: number;

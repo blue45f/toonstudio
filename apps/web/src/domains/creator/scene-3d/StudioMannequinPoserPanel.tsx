@@ -1,3 +1,5 @@
+import { StudioMannequinPerspectiveSection } from "./perspective/StudioMannequinPerspectiveSection";
+import { DEFAULT_STUDIO_MANNEQUIN_PERSPECTIVE, normalizeStudioMannequinPerspective } from "./perspective/studio-mannequin-perspective-settings";
 import { useStudioMannequinJsonFiles } from "./imported-rig/useStudioMannequinJsonFiles";
 import StudioMannequinImportedRigPanel from "./imported-rig/StudioMannequinImportedRigPanel";
 import { useStudioMannequinStateSnapshots } from "./imported-rig/useStudioMannequinStateSnapshots";
@@ -8,7 +10,7 @@ import { canApplyStudioMannequinImportedPose } from "./imported-rig/studio-manne
 /** 데생 인형의 체형·포즈·카메라를 편집하고 SQLite/OPFS에 저장한다. */
 import { StudioMannequinRotationControls, type StudioMannequinRotationCommand } from "./StudioMannequinRotationControls";
 import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
-import { Camera, Move3d, PersonStanding, Redo2, Sliders, Undo2, UserRound, Wand2 } from "lucide-react";
+import { Redo2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
@@ -98,53 +100,18 @@ import { resolveStudioMannequinWorkbenchPose } from "./studio-mannequin-workbenc
 import { StudioMannequinPoseSection } from "./StudioMannequinPoserPoseSection";
 import { StudioShaperPanel } from "./StudioShaperPanel";
 import { StudioCompositionImageAssistPanel } from "../ai/StudioCompositionImageAssistPanel";
-import { captureStudioCompositionReference } from "../ai/studio-composition-reference-generation";
+import { captureStudioCompositionReference, captureStudioCompositionReferenceBundle } from "../ai/studio-composition-reference-generation";
 import { StudioMannequinOpenPoseExport } from "./openpose/StudioMannequinOpenPoseExport";
-import type { StudioMannequinPoserPanelContract } from "./studio-mannequin-poser-panel-contract";
+import { TABS, STUDIO_MANNEQUIN_PHOTO_MIN_APPLIED_JOINTS, STUDIO_MANNEQUIN_HAND_MAX_FRAME_FAILURES, type MannequinTabId, type StudioMannequinPersistenceStatus, type StudioMannequinPhotoPoseApplyStatus, type StudioMannequinPoserPanelProps } from "./poser/studio-mannequin-poser-contracts";
 import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
 import "../studio-3d-ui/studio-3d-reference-workspace.css";
 
 import { ModalStatusSlot } from "@/shared/components/modal-status-slot";
 import { cn } from "@/shared/lib/utils";
 
+export type { StudioMannequinApplyBody, Studio3dQuickPoseHandle, StudioMannequinPoserPanelProps } from "./poser/studio-mannequin-poser-contracts";
 export { StudioMannequinBodySection, StudioMannequinCameraSection, StudioMannequinJointSection, StudioMannequinPoseSection };
 export type { StudioMannequinCaptureResult } from "./studio-mannequin-scene";
-
-export type StudioMannequinApplyBody = (patch: Partial<StudioMannequinBodyParams>, presetId?: StudioAsset3dMannequinPosePresetId | (string & {})) => Promise<boolean>;
-
-export interface Studio3dQuickPoseHandle {
-  readonly setGizmoMode: (mode: GizmoManipulationMode) => void;
-  readonly setPins: (pins: AnatomicalPinState) => void;
-  readonly selectBodyRegion: (region: QuickBodyRegionId) => void;
-  readonly mirrorPose: () => void;
-  readonly copySideMirrored: (direction: "left-to-right" | "right-to-left") => void;
-  readonly applyHandGrip: (gripId: HandGripQuickPresetId, syncPartner: boolean) => void;
-  readonly applyCameraLens: (lensId: QuickCameraLensPresetId) => void;
-  readonly applyLightingTimeOfDay: (timeOfDay: StudioMannequinTimeOfDay) => void;
-}
-
-export type StudioMannequinPoserPanelProps = StudioMannequinPoserPanelContract<StudioMannequinApplyBody, Studio3dQuickPoseHandle>;
-
-type MannequinTabId = "shaper" | "body" | "pose" | "magic" | "joint" | "camera";
-type StudioMannequinPersistenceStatus = "idle" | "loading" | "ready" | "saving" | "memory-only";
-
-interface StudioMannequinPhotoPoseApplyStatus {
-  readonly sourceName: string;
-  readonly confidencePercent: number;
-  readonly appliedJointCount: number;
-}
-
-const STUDIO_MANNEQUIN_PHOTO_MIN_APPLIED_JOINTS = 6;
-const STUDIO_MANNEQUIN_HAND_MAX_FRAME_FAILURES = 20;
-
-const TABS: readonly { id: MannequinTabId; label: string; icon: ReactElement }[] = Object.freeze([
-  { id: "shaper", label: "인형 외형", icon: <Wand2 size={13} aria-hidden /> },
-  { id: "body", label: "체형", icon: <UserRound size={13} aria-hidden /> },
-  { id: "pose", label: "포즈", icon: <PersonStanding size={13} aria-hidden /> },
-  { id: "magic", label: "매직 포저", icon: <Move3d size={13} aria-hidden /> },
-  { id: "joint", label: "관절", icon: <Sliders size={13} aria-hidden /> },
-  { id: "camera", label: "카메라·캡처", icon: <Camera size={13} aria-hidden /> },
-]);
 
 export function StudioMannequinPoserPanel({
   open, onClose, onInsert, initialPosePresetId, applyBodyRef, quickActionRef, showQuickGizmoBar = true, isKo = true,
@@ -196,6 +163,7 @@ export function StudioMannequinPoserPanel({
   const [projection, setProjection] = useState<StudioMannequinProjection>("perspective");
   const [quadView, setQuadView] = useState(false);
   const [cameraFovDeg, setCameraFovDeg] = useState(STUDIO_MANNEQUIN_FOV_DEFAULT_DEG);
+  const [perspectiveExaggeration, setPerspectiveExaggeration] = useState(DEFAULT_STUDIO_MANNEQUIN_PERSPECTIVE);
   const [captureCamera, setCaptureCamera] = useState<CompositionCameraSnapshot | null>(null);
   const [selectedCameraAngle, setSelectedCameraAngle] = useState<StudioMannequinCameraPreset | null>(null);
   const [captureNotice, setCaptureNotice] = useState<string | null>(null);
@@ -254,6 +222,7 @@ export function StudioMannequinPoserPanel({
   const projectionRef = useRef<StudioMannequinProjection>(projection);
   const quadViewRef = useRef(quadView);
   const cameraFovDegRef = useRef(cameraFovDeg);
+  const perspectiveExaggerationRef = useRef(perspectiveExaggeration);
   const breathPhaseRef = useRef(breathPhase);
   const duoPartnerRef = useRef<StudioMannequinPersistentPartner | null>(null);
   jointLocksRef.current = jointLocks;
@@ -263,6 +232,7 @@ export function StudioMannequinPoserPanel({
   projectionRef.current = projection;
   quadViewRef.current = quadView;
   cameraFovDegRef.current = cameraFovDeg;
+  perspectiveExaggerationRef.current = perspectiveExaggeration;
   breathPhaseRef.current = breathPhase;
 
   const readCurrentSemanticMeta = useCallback((): StudioMannequinPoseSemanticMeta => ({
@@ -276,7 +246,7 @@ export function StudioMannequinPoserPanel({
         handContacts: activeHandContactsRef.current,
         contrapposto: activeContrappostoRef.current ?? undefined,
         quadView: quadViewRef.current ? true : undefined,
-        cameraFovDeg: cameraFovDegRef.current,
+        cameraFovDeg: cameraFovDegRef.current, perspectiveExaggeration: perspectiveExaggerationRef.current,
         projection: projectionRef.current === "orthographic" ? "orthographic" : undefined,
       }),
     [],
@@ -742,7 +712,7 @@ export function StudioMannequinPoserPanel({
   const poseFromSceneRef = useRef(false);
 
   const hydrateLoadedMannequinBase = useCallback((loaded: StudioMannequinPersistentState, userEdit = false) => {
-    applyStudioMannequinLoadedState({ handsRef, breathPhaseRef, projectionRef, quadViewRef, cameraFovDegRef,
+    applyStudioMannequinLoadedState({ handsRef, breathPhaseRef, projectionRef, quadViewRef, cameraFovDegRef, perspectiveExaggerationRef, setPerspectiveExaggeration,
       activeHandContactsRef, activeContrappostoRef, morphBaseParamsRef, poseRef, duoPartnerRef, stateRevisionRef,
       stateRef, sceneRef, composePersistentState, setProjection, setQuadView, setCameraFovDeg, setActiveHandContacts,
       setActiveContrapposto, setParams, setPose, restoreDuoPartner }, loaded, userEdit);
@@ -902,7 +872,7 @@ export function StudioMannequinPoserPanel({
       handle = createStudioMannequinScene({
         container,
         initialSpec: buildStudioMannequinSpec(stateRef.current.params, handsRef.current.fingerPose),
-        initialPose: stateRef.current.pose,
+        initialPose: stateRef.current.pose, initialPerspectiveExaggeration: perspectiveExaggerationRef.current,
         initialLightingRig: lightingRigRef.current,
         onCaptureCameraChange: setCaptureCamera,
         onSelectJoint: (jointId) => setSelectedJointId(jointId),
@@ -1750,6 +1720,11 @@ export function StudioMannequinPoserPanel({
                     handTracking={handTracking} onToggleHandTracking={handleToggleHandTracking}
                     handTrackingLoading={handTrackingLoading} handTrackingError={handTrackingError}
                   />
+                  <StudioMannequinPerspectiveSection value={perspectiveExaggeration}
+                    disabled={capturing || modelImporting || modelRestoring || !sceneReady || webglContextLost || persistenceStatus !== "ready"}
+                    onChange={(value) => { const next = normalizeStudioMannequinPerspective(value); perspectiveExaggerationRef.current = next;
+                      stateRevisionRef.current += 1; syncStateSnapshot(stateRef.current.params, poseRef.current);
+                      setPerspectiveExaggeration(next); sceneRef.current?.setPerspectiveExaggeration?.(next); }} />
                   <StudioMannequinImportedRigPanel getScene={() => sceneRef.current} contextKey={generationContextKey}
                     getRevision={() => stateRevisionRef.current} onBusyChange={setModelImporting}
                     onModelsChange={(models, userEdit) => { applySemanticMeta({}); setImportedModels(models, userEdit); }}
@@ -1759,9 +1734,10 @@ export function StudioMannequinPoserPanel({
                     disabled={modelImporting || modelRestoring || Boolean(stateRef.current.imported) || (capturing || persistenceStatus !== "ready" || Boolean(sceneError) || !sceneReady || webglContextLost)} />
                   <div className="mt-3 border-t border-line/60 pt-3">
                     <StudioCompositionImageAssistPanel
-                      snapshot={compositionSnapshot} contextKey={generationContextKey}
+                      snapshot={compositionSnapshot} contextKey={generationContextKey + ":perspective:" + perspectiveExaggeration.profile + ":" + perspectiveExaggeration.strength}
                       captureReference={(signal) => captureStudioCompositionReference(sceneRef.current, captureScale, hydrationSafeForFinalFlushRef.current, signal)}
                       captureOpenPoseReference={stateRef.current.imported ? undefined : ((signal) => captureStudioCompositionReference(sceneRef.current, captureScale, hydrationSafeForFinalFlushRef.current, signal, "openpose"))}
+                      captureHandReferences={(kind, signal) => captureStudioCompositionReferenceBundle(sceneRef.current, captureScale, hydrationSafeForFinalFlushRef.current, signal, kind)}
                       onInsert={onInsert} onBusyChange={setCapturing} onInserted={persistState}
                       onInsertCaptureFallback={handleCapture} captureFallbackMode={captureTarget}
                       disabled={modelImporting || modelRestoring || (capturing || persistenceStatus !== "ready" || Boolean(sceneError) || !sceneReady || webglContextLost)}

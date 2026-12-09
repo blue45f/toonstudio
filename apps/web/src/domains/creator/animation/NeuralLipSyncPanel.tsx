@@ -5,7 +5,7 @@ import type { IncomingGeneratedVideo } from "../generative/GeneratedClipEditor";
 import { loadStudioFalApiKey } from "../ai/studio-lora-fal";
 import { studioLoraAccountScope, subscribeStudioLoraConnection } from "../ai/studio-lora-job-scope";
 import type { LipSyncAudio, LipSyncRaster } from "./lip-sync-model";
-import { NEURAL_LIP_SYNC_DOCS } from "./neural-lip-sync-input";
+import { NEURAL_LIP_SYNC_DOCS, prepareNeuralLipSyncInput } from "./neural-lip-sync-input";
 import { createNeuralLipSyncManager, type NeuralLipSyncSnapshot } from "./neural-lip-sync-manager";
 import type { NeuralLipSyncJob } from "./neural-lip-sync-repository";
 import { useLipSyncBlobUrl } from "./use-lip-sync-editor";
@@ -32,7 +32,6 @@ export function NeuralLipSyncPanel({ projectId, image, audio, readOnly = false, 
   const manager = useMemo(() => scope ? createNeuralLipSyncManager({ scope, apiKey,
     isCurrent: () => !readOnly && latest.current.scope === scope && latest.current.identity === identity && !latest.current.readOnly && getIdentity() === identity && getKey() === apiKey,
     prepare: async (input, signal) => {
-      const { prepareNeuralLipSyncInput } = await import("./neural-lip-sync-input");
       const sameInput = () => latest.current.image === input.image && latest.current.audio === input.audio;
       if (!sameInput()) throw new DOMException("Input changed", "AbortError");
       const prepared = await prepareNeuralLipSyncInput(input, signal);

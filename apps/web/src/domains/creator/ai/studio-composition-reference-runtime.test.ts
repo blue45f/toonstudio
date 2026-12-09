@@ -84,3 +84,51 @@ describe("기존 참조 이미지 공급자 연결", () => {
   });
 
 });
+
+describe("두 장의 구도·손 참조 공급자 요청", () => {
+  const hands = { referenceId: "composition-hands", role: "method" as const, dataUrl: PNG, label: "Hands", guidance: "Left and right hand poses" };
+  const freeTwo = { ...freeImage, references: { ...freeImage.references, maxReferences: 2 } };
+  beforeEach(() => vi.resetAllMocks());
+
+  it("두 장을 지원하는 연결에서만 손 옵션을 활성화한다", () => {
+    expect(studioCompositionReferenceProviderReady({ settings: defaults, freeImage }, 2)).toBe(false);
+    expect(studioCompositionReferenceProviderReady({ settings: defaults, freeImage: freeTwo }, 2)).toBe(true);
+  });
+
+  it("개인 연결도 두 method 참조를 같은 명시 요청에 전달한다", async () => {
+    const settings = { ...defaults, apiKey: "fixture-key", baseUrl: "https://images.example/v1" }, signal = new AbortController().signal;
+    calls.byok.mockResolvedValue({ ok: true, data: { dataUrl: PNG } });
+    expect((await generateStudioCompositionReferenceImage({ settings, freeImage }, reference, "scene", signal, [hands])).ok).toBe(true);
+    expect(calls.byok).toHaveBeenCalledWith(settings, [reference, hands], "scene", { signal });
+    expect(calls.server).not.toHaveBeenCalled();
+  });
+
+  it("무료 경로에서 두 payload와 순서별 안내를 실제 요청으로 보낸다", async () => {
+    const first = { contentType: "image/png", base64: "first-pixels" }, second = { contentType: "image/png", base64: "hand-pixels" };
+    calls.prepare.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+    calls.server.mockResolvedValue({ ok: true, data: { dataUrl: PNG, provider: "fixture", model: "fixture", width: 1, height: 1 } });
+    const signal = new AbortController().signal;
+    expect((await generateStudioCompositionReferenceImage({ settings: defaults, freeImage: freeTwo }, reference, "scene", signal, [hands])).ok).toBe(true);
+    expect(calls.prepare).toHaveBeenCalledTimes(2);
+    expect(calls.server).toHaveBeenCalledWith({ references: [first, second], prompt: expect.stringContaining("Reference image 1: Hands. Left and right hand poses") }, signal);
+    expect(calls.byok).not.toHaveBeenCalled();
+  });
+
+  it("연결 한도가 한 장이거나 두 번째 변환이 실패하면 요청을 줄여 우회하지 않는다", async () => {
+    const signal = new AbortController().signal;
+    expect((await generateStudioCompositionReferenceImage({ settings: defaults, freeImage }, reference, "scene", signal, [hands])).ok).toBe(false);
+    expect(calls.prepare).not.toHaveBeenCalled();
+    calls.prepare.mockResolvedValueOnce({ contentType: "image/png", base64: "first" }).mockResolvedValueOnce(null);
+    expect((await generateStudioCompositionReferenceImage({ settings: defaults, freeImage: freeTwo }, reference, "scene", signal, [hands])).ok).toBe(false);
+    expect(calls.server).not.toHaveBeenCalled(); expect(calls.byok).not.toHaveBeenCalled();
+  });
+
+  it("두 번째 참조 변환 뒤 취소된 요청을 제공자로 보내지 않는다", async () => {
+    const controller = new AbortController();
+    calls.prepare.mockResolvedValueOnce({ contentType: "image/png", base64: "first" }).mockImplementationOnce(async () => {
+      controller.abort(); return { contentType: "image/png", base64: "hands" };
+    });
+    expect((await generateStudioCompositionReferenceImage({ settings: defaults, freeImage: freeTwo }, reference, "scene", controller.signal, [hands])).ok).toBe(false);
+    expect(calls.server).not.toHaveBeenCalled(); expect(calls.byok).not.toHaveBeenCalled();
+  });
+});

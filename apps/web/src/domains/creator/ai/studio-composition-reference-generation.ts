@@ -1,4 +1,5 @@
 import type { StudioCompositionGeneratedImage } from "./studio-composition-reference-runtime";
+import type { StudioMannequinReferenceBundle } from "../scene-3d/perspective/studio-mannequin-reference-bundle";
 import type { StudioMannequinCaptureResult, StudioMannequinSceneHandle } from "../scene-3d/studio-mannequin-scene";
 import type { StudioAiResult } from "./studio-ai-client";
 import { dataUrlToBlob, inspectStudioAiReferenceImageDataUrl, matchesStudioAiReferenceImageSignature, prepareStudioAiRoleReferences, type StudioAiResolvedImageReference } from "./studio-ai-reference-images";
@@ -18,7 +19,8 @@ export interface StudioCompositionReferenceGenerationInput {
   readonly signal: AbortSignal;
   readonly capture: (signal: AbortSignal) => Promise<StudioMannequinCaptureResult>;
   readonly referenceKind?: StudioCompositionReferenceKind;
-  readonly generate: (reference: StudioAiResolvedImageReference, prompt: string, signal: AbortSignal) => Promise<StudioAiResult<StudioCompositionGeneratedImage>>;
+  readonly captureBundle?: (signal: AbortSignal) => Promise<StudioMannequinReferenceBundle>;
+  readonly generate: (reference: StudioAiResolvedImageReference, prompt: string, signal: AbortSignal, additionalReferences?: readonly StudioAiResolvedImageReference[]) => Promise<StudioAiResult<StudioCompositionGeneratedImage>>;
   readonly measure: (dataUrl: string, signal: AbortSignal) => Promise<{ width: number; height: number }>;
   readonly isCurrent: () => boolean;
   readonly onInsert: (result: StudioMannequinCaptureResult) => Promise<boolean | void> | boolean | void;
@@ -57,6 +59,18 @@ export function captureStudioCompositionReference(
   return signal ? scene.captureDataUrl(scale, { signal }) : scene.captureDataUrl(scale);
 }
 
+export function captureStudioCompositionReferenceBundle(
+  scene: Pick<StudioMannequinSceneHandle, "captureReferenceBundle"> | null,
+  scale: number,
+  hydrated: boolean,
+  signal?: AbortSignal,
+  kind: StudioCompositionReferenceKind = "composition",
+): Promise<StudioMannequinReferenceBundle> {
+  if (!scene?.captureReferenceBundle || !hydrated) return Promise.reject(new Error("Hand reference capture is not ready"));
+  if (signal?.aborted) return Promise.reject(new DOMException("Aborted", "AbortError"));
+  return scene.captureReferenceBundle(scale, kind, { signal });
+}
+
 async function admittedImage(dataUrl: string): Promise<boolean> {
   const metadata = inspectStudioAiReferenceImageDataUrl(dataUrl);
   return metadata.ok && matchesStudioAiReferenceImageSignature(dataUrlToBlob(dataUrl), metadata.data.mimeType);
@@ -73,7 +87,8 @@ export async function runStudioCompositionReferenceGeneration(
   try {
     const initial = guard();
     if (initial) return initial;
-    const capture = await abortable(input.capture(input.signal), input.signal);
+    const bundle = input.captureBundle ? await abortable(input.captureBundle(input.signal), input.signal) : null;
+    const capture = bundle?.primary ?? await abortable(input.capture(input.signal), input.signal);
     const afterCapture = guard();
     if (afterCapture) return afterCapture;
     if (!Number.isFinite(capture.width) || capture.width <= 0 || !Number.isFinite(capture.height) || capture.height <= 0) {
@@ -87,13 +102,29 @@ export async function runStudioCompositionReferenceGeneration(
         ? "Use the colored skeleton as a pose and framing reference for the requested subjects. Do not reproduce the colored bones, dots or black background."
         : "Follow the camera, framing and pose staging. Replace the mannequin with the requested subject.",
     };
-    const prepared = prepareStudioAiRoleReferences([reference]);
-    if (!prepared.ok || !(await abortable(admittedImage(capture.pngDataUrl), input.signal))) return { ok: false, reason: "capture" };
+    const additionalReferences: StudioAiResolvedImageReference[] = [];
+    if (bundle) {
+      const hands = bundle.hands;
+      if (!Number.isFinite(hands.width) || hands.width <= 0 || !Number.isFinite(hands.height) || hands.height <= 0) return { ok: false, reason: "capture" };
+      additionalReferences.push({
+        referenceId: "composition-hands", role: "method", dataUrl: hands.pngDataUrl,
+        label: "Left and right hand close-ups",
+        guidance: "The left half shows the subject's left hand and the right half shows its right hand. Preserve their current finger poses in the primary composition; do not reproduce the two-panel layout.",
+      });
+    }
+    const references = [reference, ...additionalReferences];
+    const prepared = prepareStudioAiRoleReferences(references);
+    if (!prepared.ok) return { ok: false, reason: "capture" };
+    for (const item of references) {
+      if (!(await abortable(admittedImage(item.dataUrl), input.signal))) return { ok: false, reason: "capture" };
+    }
     const beforeGeneration = guard();
     if (beforeGeneration) return beforeGeneration;
     stage = "provider";
     const prompt = [input.request.prompt, input.request.negativePrompt ? `Avoid: ${input.request.negativePrompt}` : ""].filter(Boolean).join("\n");
-    const generated = await abortable(input.generate(reference, prompt, input.signal), input.signal);
+    const generated = await abortable(additionalReferences.length
+      ? input.generate(reference, prompt, input.signal, additionalReferences)
+      : input.generate(reference, prompt, input.signal), input.signal);
     const afterGeneration = guard();
     if (afterGeneration) return afterGeneration;
     if (!generated.ok) return { ok: false, reason: "provider", detail: generated.error };

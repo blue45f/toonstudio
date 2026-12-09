@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { StudioAiResult } from "./studio-ai-client";
 import type { StudioCompositionGeneratedImage } from "./studio-composition-reference-runtime";
 import type { CompositionGenerationRequest } from "./studio-composition-generation-brief";
-import { captureStudioCompositionReference, runStudioCompositionReferenceGeneration, type StudioCompositionReferenceGenerationInput } from "./studio-composition-reference-generation";
+import { captureStudioCompositionReference, captureStudioCompositionReferenceBundle, runStudioCompositionReferenceGeneration, type StudioCompositionReferenceGenerationInput } from "./studio-composition-reference-generation";
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==";
 const PROVENANCE = { action: "generated" as const, provider: "images.example", model: "image-fixture", transport: "byok" as const, promptVersion: 1 as const, createdAt: "2026-12-08T18:00:00.000Z" };
@@ -120,4 +120,48 @@ describe("포저 구도 참조 생성", () => {
     expect(s.generate).toHaveBeenCalledWith(expect.objectContaining({ role: "method", referenceId: "composition-openpose", label: "OpenPose COCO 18 pose reference", dataUrl: PNG, guidance: expect.stringContaining("colored skeleton") }), expect.any(String), s.controller.signal);
   });
 
+});
+
+describe("선택한 손 확대 참조를 포함하는 생성", () => {
+  const capture = { pngDataUrl: PNG, width: 1, height: 1 };
+  it("원래 캡처를 따로 반복하지 않고 원고·손 두 실제 PNG를 함께 전달한다", async () => {
+    const captureBundle = vi.fn(async () => ({ primary: capture, hands: capture }));
+    const s = setup({ captureBundle, referenceKind: "openpose" });
+    expect(await runStudioCompositionReferenceGeneration(s.input)).toEqual({ ok: true });
+    expect(captureBundle).toHaveBeenCalledWith(s.controller.signal); expect(s.capture).not.toHaveBeenCalled();
+    expect(s.generate).toHaveBeenCalledWith(expect.objectContaining({ referenceId: "composition-openpose", dataUrl: PNG }),
+      expect.any(String), s.controller.signal, [expect.objectContaining({ referenceId: "composition-hands", role: "method", dataUrl: PNG })]);
+    expect(s.onInsert).toHaveBeenCalledOnce();
+  });
+
+  it("손 PNG가 손상되면 첫 참조만 보내는 생성으로 바꾸지 않는다", async () => {
+    const s = setup({ captureBundle: async () => ({ primary: capture, hands: { ...capture, pngDataUrl: "data:image/png;base64,broken" } }) });
+    expect(await runStudioCompositionReferenceGeneration(s.input)).toEqual({ ok: false, reason: "capture" });
+    expect(s.capture).not.toHaveBeenCalled(); expect(s.generate).not.toHaveBeenCalled(); expect(s.onInsert).not.toHaveBeenCalled();
+  });
+
+  it("손 인코딩 중 취소·문서 변경 뒤 늦은 묶음으로 요청하지 않는다", async () => {
+    for (const reason of ["cancelled", "document"] as const) {
+      const pending = deferred<{ primary: typeof capture; hands: typeof capture }>();
+      let current = true;
+      const s = setup({ captureBundle: () => pending.promise, isCurrent: () => current });
+      const result = runStudioCompositionReferenceGeneration(s.input);
+      if (reason === "cancelled") s.controller.abort(); else current = false;
+      pending.resolve({ primary: capture, hands: capture });
+      expect(await result).toEqual({ ok: false, reason }); expect(s.generate).not.toHaveBeenCalled(); expect(s.onInsert).not.toHaveBeenCalled();
+    }
+  });
+
+  it("저장 준비·장면 지원·취소를 확인하고 정본 bundle 캡처에 kind와 signal을 전달한다", async () => {
+    const captureReferenceBundle = vi.fn(async () => ({ primary: capture, hands: capture }));
+    const scene = { captureReferenceBundle }, controller = new AbortController();
+    await expect(captureStudioCompositionReferenceBundle(scene, 2, false)).rejects.toThrow();
+    await expect(captureStudioCompositionReferenceBundle({}, 2, true)).rejects.toThrow();
+    expect(captureReferenceBundle).not.toHaveBeenCalled();
+    await captureStudioCompositionReferenceBundle(scene, 2, true, controller.signal, "openpose");
+    expect(captureReferenceBundle).toHaveBeenCalledWith(2, "openpose", { signal: controller.signal });
+    controller.abort();
+    await expect(captureStudioCompositionReferenceBundle(scene, 2, true, controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+    expect(captureReferenceBundle).toHaveBeenCalledOnce();
+  });
 });

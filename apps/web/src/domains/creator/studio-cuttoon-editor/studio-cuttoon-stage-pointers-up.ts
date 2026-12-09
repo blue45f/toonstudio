@@ -18,7 +18,7 @@ import {
 } from "../studio-advanced-fill-tap";
 import { colorDropGestureView, endColorDropSession } from "../studio-colordrop-gesture";
 import { endStudioLassoFillDrag } from "../studio-lasso-fill-gesture";
-import { sampleStudioAutoColorStrokeSeeds } from "../studio-auto-color-hints-canvas-seed";
+import { finishStudioAutoColorCanvasStroke } from "../fill/studio-auto-color-canvas-stroke";
 import { elBounds } from "../studio-element-geometry";
 import {
   expandSelectionIdsToGroupUnits,
@@ -60,9 +60,6 @@ export function bindStudioCuttoonStagePointersUp(
     advancedFillTapPayloadRef,
     advancedFillTouchPanRef,
     applyGroupSelectionState,
-    autoColorCanvasSeedNonceRef,
-    autoColorPlanImageSizeRef,
-    autoColorScribbleStrokeRef,
     bubbleShapeDragRef,
     bubbleShapeRafRef,
     colorWheelTimerRef,
@@ -92,8 +89,6 @@ export function bindStudioCuttoonStagePointersUp(
     pixelSelectionHandledNativeEndEventsRef,
     releaseBubbleShapePointerCapture,
     runAdvancedFillAt,
-    setAutoColorCanvasSeedHit,
-    setAutoColorCanvasSeedHits,
     setBubbleShapeDraft,
     setBubbleShapeSelectedPointIndex,
     setPanelSplitHint,
@@ -108,7 +103,6 @@ export function bindStudioCuttoonStagePointersUp(
     flushCropRect,
     flushPanelSplitPreview,
     groups,
-    selected,
   } = h;
   const finishDrawingPointer: StudioCuttoonStagePointersApi["finishDrawingPointer"] = (
     ...args
@@ -125,42 +119,7 @@ export function bindStudioCuttoonStagePointersUp(
       return;
     }
 
-    const scribbleStroke = autoColorScribbleStrokeRef.current;
-    if (scribbleStroke) {
-      autoColorScribbleStrokeRef.current = null;
-      const planSize = autoColorPlanImageSizeRef.current;
-      const image = selected?.type === "image" ? selected : null;
-      if (planSize && image && scribbleStroke.points.length >= 4) {
-        const samples = sampleStudioAutoColorStrokeSeeds({
-          documentPoints: scribbleStroke.points,
-          image: {
-            x: image.x,
-            y: image.y,
-            width: image.width,
-            height: image.height,
-            rotation: image.rotation,
-            flipped: image.flipped,
-            flippedY: image.flippedY,
-          },
-          pixelWidth: planSize.width,
-          pixelHeight: planSize.height,
-        });
-        const rest = samples.slice(1);
-        if (rest.length > 0) {
-          const hits = rest.map((sample) => {
-            autoColorCanvasSeedNonceRef.current += 1;
-            return {
-              x: sample.x,
-              y: sample.y,
-              nonce: autoColorCanvasSeedNonceRef.current,
-            };
-          });
-          setAutoColorCanvasSeedHit(null);
-          setAutoColorCanvasSeedHits(hits);
-        }
-      }
-      return;
-    }
+    if (finishStudioAutoColorCanvasStroke(h, pointerEvent.type)) return;
     if (liquifyHandledNativeEndEventsRef.current.delete(pointerEvent)) return;
     if (pixelSelectionHandledNativeEndEventsRef.current.delete(pointerEvent)) return;
     if (requireStudioDrawingPointerTransport(drawingPointerTransportRef).consumeHandledNativeEnd(pointerEvent)) return;

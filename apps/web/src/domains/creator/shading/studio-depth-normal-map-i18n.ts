@@ -1,6 +1,12 @@
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
+  "studio.depthNormal.options": "노멀 생성 옵션",
+  "studio.depthNormal.calibration": "노멀 정면 보정",
+  "studio.depthNormal.calibrationHint": "평균 기울기를 정면으로 맞춰요. 의도한 전체 기울기도 바뀔 수 있어요.",
+  "studio.depthNormal.detail": "노멀 디테일 강조",
+  "studio.depthNormal.detailHint": "작은 굴곡의 방향 차이를 강조해요. 추정 오차도 함께 강해질 수 있어요.",
+  "studio.depthNormal.optionsHint": "읽은 형태를 기기 안에서 보정해요. AI를 다시 실행하지 않으며 두 옵션을 끄면 기존 노멀맵을 사용해요.",
   "studio.depthNormal.use": "읽은 형태를 노멀맵으로 사용",
   "studio.depthNormal.creating": "RGB 노멀맵을 만드는 중…",
   "studio.depthNormal.hint": "읽은 형태를 원본 픽셀 크기의 RGB 노멀맵(OpenGL · Y 위)으로 옮겨요. 최대 4,194,304픽셀이며 조명을 적용할 때 문서에 저장돼요.",
@@ -12,6 +18,12 @@ registerI18nLocaleEntries("ko", {
   "studio.depthNormal.received": "읽은 형태의 RGB 노멀맵을 받았어요. OpenGL · Y 위로 조명을 미리 보고 있어요.",
 });
 registerI18nLocaleEntries("en", {
+  "studio.depthNormal.options": "Normal map options",
+  "studio.depthNormal.calibration": "Calibrate normal orientation",
+  "studio.depthNormal.calibrationHint": "Align the average tilt toward the viewer. This can also change intentional overall tilt.",
+  "studio.depthNormal.detail": "Enhance normal detail",
+  "studio.depthNormal.detailHint": "Emphasize small changes in surface direction. Estimation errors may also become stronger.",
+  "studio.depthNormal.optionsHint": "Refine the estimated shape on this device without running AI again. Turn both options off to keep the existing normal-map result.",
   "studio.depthNormal.use": "Use the estimated shape as a normal map",
   "studio.depthNormal.creating": "Creating the RGB normal map…",
   "studio.depthNormal.hint": "Convert the estimated shape to an RGB normal map at the original pixel size (OpenGL · Y up). Up to 4,194,304 pixels. It is saved to the document when you apply lighting.",

@@ -18,7 +18,7 @@ import { studioPathBooleanUnavailableReason } from "../studio-path-boolean";
 import { resolveExtendedBlendUnavailableReason } from "../studio-blend-preview";
 import { canRedoPixelSelectionHistory, canUndoPixelSelectionHistory } from "../studio-pixel-selection-session-history";
 import { StudioPanelResizeHandle } from "../StudioPanelResizeHandle";
-import { useStudioDeferredCommandSearch } from "../useStudioDeferredCommandSearch";
+import { useStudioAutoColorInspectorLifetime } from "../fill/useStudioAutoColorInspectorLifetime";
 import { useStudioInspectorDockResize } from "./use-studio-inspector-dock-resize";
 import type { El } from "../studio-element-model";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
@@ -422,9 +422,8 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     proDrawPrefs,
     visibleRightPanelOpen,
   } = s;
-  const commandSearch = useStudioDeferredCommandSearch(
-    isMobile, mobileSheet === "props", () => setMobileSheet("props"),
-  );
+  const autoColorLifetime = useStudioAutoColorInspectorLifetime(isMobile, mobileSheet === "props", () => setMobileSheet("props"));
+  const { commandSearch } = autoColorLifetime;
   const openReferenceCanvas = setReferencePanelOpen
     ? () => {
         setReferencePanelOpen(true);
@@ -457,7 +456,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
             title="작업 패널 펼치기"
           />
         )}
-        {!isMobile || mobileSheet === "props" ? (
+        {autoColorLifetime.shouldMount ? (
           <Suspense
             fallback={(
               <StudioInspectorAsideFallback
@@ -471,6 +470,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
             )}
           >
           <LazyStudioInspectorAside
+          onAutoColorWorkflowActiveChange={autoColorLifetime.onActiveChange}
           commandSearchRequest={commandSearch.request}
           onCommandSearchRequestHandled={commandSearch.handled}
           onCommandSearchHostReadyChange={commandSearch.onHostReadyChange}

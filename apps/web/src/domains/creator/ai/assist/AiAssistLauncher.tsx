@@ -5,10 +5,13 @@
  * 지연 로드한다. 키가 없어도 ToonStudio AI(관리형 경로)로 바로 쓸 수 있으므로 모든 사용자에게 보인다.
  * 어느 경로로 실행하는지(내 키·ToonStudio AI)는 각 대화상자의 실행 전 확인이 알린다.
  */
-import { Suspense, lazy } from "react";
+import { Suspense } from "react";
 
-const AiAssistMenu = lazy(() =>
-  import("./AiAssistMenu").then((module) => ({ default: module.AiAssistMenu })),
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
+const AiAssistMenu = lazyRetry(
+  () => import("./AiAssistMenu").then((module) => ({ default: module.AiAssistMenu })),
+  "AiAssistMenu",
 );
 
 export function AiAssistLauncher() {

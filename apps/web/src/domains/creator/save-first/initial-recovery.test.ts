@@ -163,11 +163,15 @@ describe("협업 권한과 최초 로컬 초안·프로젝트 원고 범위 분�
   const expression = host.match(/const initialRecoveryLocalDraft = ([\s\S]*?);/)?.[1];
   if (!expression) throw new Error("Host eligibility expression missing");
   const eligible = new Function("studioRoute", "workId", "remixId", "expectsSharedDocument", "joinedStudioLiveJam", `return ${expression}`) as (...values: unknown[]) => boolean;
-  it("로컬 초안·프로젝트 원고를 보호하고 reader/scoped writer/live/work는 기존 경계를 유지한다", () => {
+  it("로컬 캔버스·초안·프로젝트 원고를 보호하고 reader/scoped writer/live/work는 기존 경계를 유지한다", () => {
+    expect(eligible({ draftId: null }, null, null, false, false)).toBe(true);
     expect(eligible({ draftId: key }, null, null, false, false)).toBe(true);
     expect(eligible({ draftId: null, projectId: "project", documentId: "document" }, null, null, false, false)).toBe(true);
     for (const args of [
-      [{ draftId: null }, null, null, false, false],
+      [{ draftId: null }, "work", null, false, false],
+      [{ draftId: null }, null, "remix", false, false],
+      [{ draftId: null }, null, null, true, false],
+      [{ draftId: null }, null, null, false, true],
       [{ draftId: null, projectId: "project", documentId: null }, null, null, false, false],
       [{ draftId: null, projectId: null, documentId: "document" }, null, null, false, false],
       [{ draftId: key }, "work", null, false, false],

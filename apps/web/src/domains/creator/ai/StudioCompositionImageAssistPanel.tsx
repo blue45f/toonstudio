@@ -3,6 +3,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { StudioCompositionGenerationBriefPanel } from "./StudioCompositionGenerationBriefPanel";
 import type { CompositionGenerationRequest, CompositionGenerationSnapshot } from "./studio-composition-generation-brief";
 import type { StudioMannequinCaptureResult } from "../scene-3d/studio-mannequin-scene";
+import type { StudioMannequinReferenceBundle } from "../scene-3d/perspective/studio-mannequin-reference-bundle";
 import { isStudioAiConfigured, loadEffectiveStudioAiSettings } from "./studio-ai-settings";
 import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
 import { runStudioCompositionReferenceGeneration, STUDIO_COMPOSITION_GENERATION_TIMEOUT_MS, type StudioCompositionReferenceKind } from "./studio-composition-reference-generation";
@@ -15,6 +16,7 @@ export interface StudioCompositionImageAssistPanelProps {
   readonly contextKey: string;
   readonly captureReference: (signal: AbortSignal) => Promise<StudioMannequinCaptureResult>;
   readonly captureOpenPoseReference?: (signal: AbortSignal) => Promise<StudioMannequinCaptureResult>;
+  readonly captureHandReferences?: (kind: StudioCompositionReferenceKind, signal: AbortSignal) => Promise<StudioMannequinReferenceBundle>;
   readonly onInsert: (result: StudioMannequinCaptureResult) => Promise<boolean | void> | boolean | void;
   readonly onInsertCaptureFallback: () => void;
   readonly onBusyChange: (busy: boolean) => void;
@@ -37,6 +39,9 @@ export function StudioCompositionImageAssistPanel(props: StudioCompositionImageA
   const ready = studioCompositionReferenceProviderReady(provider);
   const [busy, setBusy] = useState(false);
   const [referenceKind, setReferenceKind] = useState<StudioCompositionReferenceKind>("composition");
+  const [includeHands, setIncludeHands] = useState(false);
+  const handsReady = Boolean(props.captureHandReferences) && studioCompositionReferenceProviderReady(provider, 2);
+  const generationReady = ready && (!includeHands || handsReady);
   const referenceChoiceId = useId();
   const selectedKind = props.captureOpenPoseReference ? referenceKind : "composition";
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
@@ -54,7 +59,7 @@ export function StudioCompositionImageAssistPanel(props: StudioCompositionImageA
   useEffect(() => () => { activeRef.current?.abort(); }, [props.contextKey]);
 
   async function generate(request: CompositionGenerationRequest) {
-    if (activeRef.current || props.disabled || !ready || !props.snapshot) return;
+    if (activeRef.current || props.disabled || !generationReady || !props.snapshot) return;
     const controller = new AbortController();
     const context = props.contextKey;
     activeRef.current = controller;
@@ -67,7 +72,10 @@ export function StudioCompositionImageAssistPanel(props: StudioCompositionImageA
       const outcome = await runStudioCompositionReferenceGeneration({
         request, signal: controller.signal, referenceKind: selectedKind,
         capture: selectedKind === "openpose" && props.captureOpenPoseReference ? props.captureOpenPoseReference : props.captureReference,
-        generate: (reference, prompt, signal) => generateStudioCompositionReferenceImage(provider, reference, prompt, signal),
+        captureBundle: includeHands && props.captureHandReferences ? (signal) => props.captureHandReferences?.(selectedKind, signal) ?? Promise.reject(new Error("Hand reference capture is not available")) : undefined,
+        generate: (reference, prompt, signal, additional) => additional
+          ? generateStudioCompositionReferenceImage(provider, reference, prompt, signal, additional)
+          : generateStudioCompositionReferenceImage(provider, reference, prompt, signal),
         measure: measureStudioCompositionImage,
         isCurrent: () => mountedRef.current && contextRef.current === context,
         onInsert: props.onInsert,
@@ -109,10 +117,19 @@ export function StudioCompositionImageAssistPanel(props: StudioCompositionImageA
             {selectedKind === "openpose" ? <p className="text-xs leading-5 text-fg-2">{copy.openPoseHint}</p> : null}
           </div>
         ) : null}
+        {props.captureHandReferences ? (
+          <div className="mb-3 space-y-1" data-studio-mannequin-hand-reference="true">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line px-3 text-xs text-fg">
+              <input type="checkbox" checked={includeHands} disabled={!handsReady && !includeHands} onChange={(event) => setIncludeHands(event.currentTarget.checked)} />
+              {copy.handReference}
+            </label>
+            <p className="text-xs leading-5 text-fg-2">{handsReady ? copy.handReferenceHint : copy.handReferenceUnavailable}</p>
+          </div>
+        ) : null}
         <StudioCompositionGenerationBriefPanel
           snapshot={props.snapshot} onInsertCaptureFallback={props.onInsertCaptureFallback}
           captureFallbackMode={props.captureFallbackMode} locale={locale}
-          onRequestGeneration={ready ? (request) => { void generate(request); } : undefined}
+          onRequestGeneration={generationReady ? (request) => { void generate(request); } : undefined}
         />
       </fieldset>
       {busy ? (

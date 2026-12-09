@@ -41,7 +41,7 @@ describe("실제 모델을 소유하며 기존 SceneFigure와 연결하는 포�
     expect(importedRigSkinVertex(f.skin.mesh, 1).distanceTo(before)).toBeGreaterThan(0.05);
     expect(f.skin.mesh.material).toBe(originalMaterial);
     const localBefore = importedRigSkinVertex(f.skin.mesh, 1);
-    figure.setPlacement([1, 0.25, -2], 0.4); figure.root.updateMatrixWorld(true);
+    figure.setPlacement([1, 0.25, -2], 0.4);
     const expected = localBefore.applyMatrix4(figure.root.matrixWorld);
     expect(importedRigSkinVertex(f.skin.mesh, 1).distanceTo(expected)).toBeLessThan(1e-6);
   });

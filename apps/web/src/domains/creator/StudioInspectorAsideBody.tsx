@@ -18,6 +18,7 @@ import { StudioInspectorAsideShell } from "./StudioInspectorAsideShell";
 import { StudioInspectorContextRouteSync } from "./StudioInspectorContextRouteSync";
 import { StudioInspectorDrawingSection } from "./StudioInspectorDrawingSection";
 import { StudioInspectorEmptyCoachSection } from "./StudioInspectorEmptyCoachSection";
+import { StudioAiDrawingLayerLauncher } from "./ai/drawing-layer/StudioAiDrawingLayerLauncher";
 import { StudioInspectorMultiSelectionSection } from "./StudioInspectorMultiSelectionSection";
 import { StudioInspectorSelectionSection } from "./StudioInspectorSelectionSection";
 import { StudioInspectorUnselectedImageTools } from "./StudioInspectorUnselectedImageTools";
@@ -186,6 +187,7 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
               </Suspense>
             </div>
           )}
+          <StudioAiDrawingLayerLauncher model={model} />
           <StudioInspectorEmptyCoachSection model={model} />
           <StudioInspectorDrawingSection model={model} />
           <StudioInspectorUnselectedImageTools model={model} tabA11y={tabA11y} />
