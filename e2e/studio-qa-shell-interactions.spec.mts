@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { pinStudioRailToolInCatalog } from "../scripts/lib/studio-rail-tool-catalog-pin";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu, runStudioClarityAction, visibleStudioControl } from "../scripts/lib/studio-shell-interactions";
 import { auditPage, auditSkipLinks } from "../scripts/qa/verify-studio-cross-browser-matrix.mjs";
 
@@ -140,3 +141,49 @@ test("분할 레이어에는 제거된 탭을 요구하지 않고 실제 탭 선
   await expect(openStudioLayerNavigator(page, 1_000)).rejects.toThrow();
   await expect(page.locator("output")).toHaveText("1");
 });
+
+for (const { name, wrapped, acknowledge } of [
+  { name: "도구 고정은 직접 버튼 행에서 대상 핀만 누르고 중복 해제하지 않는다", wrapped: false, acknowledge: true },
+  { name: "도구 고정은 힌트 래퍼 행에서 대상 핀만 누르고 중복 해제하지 않는다", wrapped: true, acknowledge: true },
+  { name: "도구 고정은 클릭 뒤 확인이 없으면 다른 행의 고정 상태로 성공하지 않는다", wrapped: true, acknowledge: false },
+]) {
+  test(name, async ({ page }) => {
+    const toolButton = '<button data-studio-catalog-tool-id="liquify" aria-label="왜곡 사용" data-used="false" onclick="this.dataset.used=\'true\'">왜곡</button>';
+    const applyPin = acknowledge
+      ? "this.setAttribute('aria-pressed',String(this.getAttribute('aria-pressed')!=='true'));"
+      : "";
+    await page.setContent(`<section role="dialog" aria-label="전체 도구">
+      <input type="search" aria-label="전체 도구 검색">
+      <div>
+        <button data-studio-catalog-tool-id="other" aria-label="다른 도구 사용">다른 도구</button>
+        <button id="other-pin" aria-pressed="true" data-clicks="0"
+          onclick="this.dataset.clicks=String(Number(this.dataset.clicks)+1);this.setAttribute('aria-pressed','false')">다른 도구 고정 해제</button>
+      </div>
+      <div style="display:flex">
+        ${wrapped ? `<span data-studio-tool-hint-target="true">${toolButton}</span>` : toolButton}
+        <button id="target-pin" aria-pressed="false" data-clicks="0"
+          onclick="this.dataset.clicks=String(Number(this.dataset.clicks)+1);${applyPin}">왜곡 고정</button>
+      </div>
+    </section>`);
+    const catalog = page.getByRole("dialog", { name: "전체 도구", exact: true });
+    const targetPin = catalog.locator("#target-pin");
+    const otherPin = catalog.locator("#other-pin");
+
+    if (acknowledge) {
+      await pinStudioRailToolInCatalog(catalog, "liquify");
+      await expect(targetPin).toHaveAttribute("aria-pressed", "true");
+      await pinStudioRailToolInCatalog(catalog, "liquify");
+      await expect(targetPin).toHaveAttribute("aria-pressed", "true");
+    } else {
+      await expect(pinStudioRailToolInCatalog(catalog, "liquify"))
+        .rejects.toThrow('"pinPressed":"false"');
+      await expect(targetPin).toHaveAttribute("aria-pressed", "false");
+    }
+
+    await expect(catalog.getByRole("searchbox", { name: "전체 도구 검색", exact: true })).toHaveValue("liquify");
+    await expect(targetPin).toHaveAttribute("data-clicks", "1");
+    await expect(otherPin).toHaveAttribute("aria-pressed", "true");
+    await expect(otherPin).toHaveAttribute("data-clicks", "0");
+    await expect(catalog.locator('button[data-studio-catalog-tool-id="liquify"]')).toHaveAttribute("data-used", "false");
+  });
+}
