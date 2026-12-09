@@ -36,20 +36,37 @@ function ArtifactPreview({ artifact }: { readonly artifact: CreativeArtifact }) 
 
 function ArtifactText({ artifact }: { readonly artifact: CreativeArtifact }) {
   const bt = useBilingual("studio.creative.caption");
-  const [text, setText] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [error, setError] = useState("");
+  const [readResult, setReadResult] = useState<{ readonly blob: Blob; readonly text: string; readonly error?: string } | null>(null);
+  const [copyResult, setCopyResult] = useState<{ readonly blob: Blob; readonly copied: boolean; readonly error?: string } | null>(null);
+  const copySequence = useRef(0);
   useEffect(() => {
     let active = true;
-    void artifact.blob.text().then((value) => { if (active) setText(value); }).catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : String(cause)); });
-    return () => { active = false; };
-  }, [artifact]);
+    void artifact.blob.text().then((text) => { if (active) setReadResult({ blob: artifact.blob, text }); }).catch((cause: unknown) => {
+      if (active) setReadResult({ blob: artifact.blob, text: "", error: cause instanceof Error ? cause.message : String(cause) });
+    });
+    return () => { active = false; copySequence.current += 1; };
+  }, [artifact.blob]);
+  const currentRead = readResult?.blob === artifact.blob ? readResult : null;
+  const currentCopy = copyResult?.blob === artifact.blob ? copyResult : null;
+  const text = currentRead?.text ?? "";
+  const error = currentRead?.error || currentCopy?.error;
+  async function copyDescription() {
+    const sequence = ++copySequence.current;
+    setCopyResult({ blob: artifact.blob, copied: false });
+    try {
+      const { copyText } = await import("@/shared/lib/copy-text");
+      if (sequence !== copySequence.current) return;
+      const copied = await copyText(text);
+      if (sequence !== copySequence.current) return;
+      setCopyResult({ blob: artifact.blob, copied, ...(copied ? {} : { error: bt("복사하지 못했어요. 텍스트 파일을 다운로드해 주세요.", "Could not copy. Download the text file instead.") }) });
+    } catch (cause) {
+      if (sequence === copySequence.current) setCopyResult({ blob: artifact.blob, copied: false, error: cause instanceof Error ? cause.message : String(cause) });
+    }
+  }
   return <div className="grid gap-3 rounded-xl bg-panel p-3">
     <p className="text-xs text-fg-3">{bt("이미지에서 추정한 설명이에요. 원래 사용한 프롬프트와 같지는 않을 수 있어요.", "This description is inferred from the image and may differ from the original prompt.")}</p>
     <p className="whitespace-pre-wrap text-sm leading-6 text-fg [overflow-wrap:anywhere]">{text || bt("설명을 읽는 중…", "Reading the description…")}</p>
-    <button type="button" className={CREATIVE_BUTTON} disabled={!text} onClick={() => {
-      void import("@/shared/lib/copy-text").then(async ({ copyText }) => { const ok = await copyText(text); setCopied(ok); if (!ok) setError(bt("복사하지 못했어요. 텍스트 파일을 다운로드해 주세요.", "Could not copy. Download the text file instead.")); }).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)));
-    }}><Copy size={15} aria-hidden="true" />{copied ? bt("복사됨", "Copied") : bt("설명 복사", "Copy description")}</button>
+    <button type="button" className={CREATIVE_BUTTON} disabled={!text} onClick={() => void copyDescription()}><Copy size={15} aria-hidden="true" />{currentCopy?.copied ? bt("복사됨", "Copied") : bt("설명 복사", "Copy description")}</button>
     {error ? <p role="alert" className="text-xs text-fg">{error}</p> : null}
   </div>;
 }
