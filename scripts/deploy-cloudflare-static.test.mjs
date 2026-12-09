@@ -3,6 +3,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -20,7 +21,7 @@ const temporaryDirectories = [];
 const approvedSha = "abcdef0123456789abcdef0123456789abcdef01";
 
 function createFakeProcesses() {
-  const directory = mkdtempSync(join(tmpdir(), "toonstudio-cloudflare-deploy-"));
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), "toonstudio-cloudflare-deploy-")));
   temporaryDirectories.push(directory);
   const commandLog = join(directory, "commands.ndjson");
   const preload = join(directory, "mock-processes.cjs");

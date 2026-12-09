@@ -52,7 +52,7 @@ function withRepository(run) {
   git("init", "--quiet");
   const base = commit();
   try { return run({ repository, runner, env, git, commit, write, base }); }
-  finally { rmSync(directory, { recursive: true, force: true }); }
+  finally { rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); }
 }
 
 function detect(fixture, { event = "pull_request", base = fixture.base } = {}) {
@@ -74,7 +74,7 @@ function detect(fixture, { event = "pull_request", base = fixture.base } = {}) {
 test("Vello 실패는 기존 core를 차단하고 읽기 권한과 40분 예산을 유지한다", () => {
   assert.ok(REQUIRED_CORE_GATES.includes("vello"));
   assert.ok(job("core").includes(`needs: [${REQUIRED_CORE_GATES.join(", ")}]`));
-  assert.match(job("core"), /const required = \[[^\n]+"vello"\]/u);
+  assert.ok(job("core").includes(`const required = [${REQUIRED_CORE_GATES.map((gate) => JSON.stringify(gate)).join(", ")}];`));
   const lane = job("vello");
   assert.match(lane, /^ {4}timeout-minutes: 40$/mu);
   assert.match(lane, /^ {4}runs-on: ubuntu-24\.04$/mu);

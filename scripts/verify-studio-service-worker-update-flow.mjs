@@ -151,10 +151,10 @@ async function runScenario(name, browser, bundles, client, timeoutMs) {
       if (name === "later") {
         evidence.phase = "later";
         await prompt.getByRole("button", { name: "나중에", exact: true }).click();
-        evidence.lazyImport = await page.evaluate(async () => {
-          try { const loaded = await import("/assets/lazy-a.js"); return { ok: true, build: loaded.build }; }
+        evidence.lazyImport = await page.evaluate(async (lazyChunkPath) => {
+          try { const loaded = await import(lazyChunkPath); return { ok: true, build: loaded.build }; }
           catch (error) { return { ok: false, error: String(error) }; }
-        });
+        }, "/assets/lazy-a.js");
         evidence.lazyResponse = evidence.responses.findLast((item) => item.path === "/assets/lazy-a.js") ?? null;
         await page.waitForTimeout(1_700);
         evidence.after = await snapshot(page, evidence.navigations);
