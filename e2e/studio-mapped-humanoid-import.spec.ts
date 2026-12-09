@@ -212,7 +212,7 @@ async function turnArm(page: Page, poser: Locator): Promise<number> {
   await section(poser, "관절");
   const joint = poser.getByRole("combobox", { name: "편집할 관절 선택", exact: true });
   await joint.selectOption("leftUpperArm");
-  const angle = poser.getByRole("slider", { name: "Z 회전", exact: true });
+  const angle = poser.getByRole("slider", { name: /^Z 회전 -?\d+°$/u });
   await angle.scrollIntoViewIfNeeded({ timeout: 10_000 }); await expect(angle).toBeEnabled();
   const read = () => angle.evaluate(element => Number(element instanceof HTMLInputElement ? element.value : element.getAttribute("aria-valuenow")));
   const initial = await read(); expect(Math.abs(initial)).toBeLessThan(0.1);
