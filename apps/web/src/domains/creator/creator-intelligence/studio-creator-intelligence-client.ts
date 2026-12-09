@@ -143,7 +143,7 @@ export interface TranslateResponse {
 
 export interface VoiceSynthesizeResponse {
   readonly status: CreatorIntelligenceProviderState;
-  readonly provider: CreatorIntelligenceVoiceProvider;
+  readonly provider: CreatorIntelligenceVoiceProvider | "elevenlabs";
   readonly model?: string;
   readonly voice?: string;
   readonly mimeType?: "audio/wav" | "audio/mpeg";
@@ -328,6 +328,13 @@ export const creatorIntelligenceClient = {
       "/creator-intelligence/voice/synthesize",
       input,
       "voice",
+      signal,
+    ),
+  customVoiceSynthesize: (voiceId: string, text: string, signal?: AbortSignal) =>
+    paidPost<VoiceSynthesizeResponse>(
+      `/creator-intelligence/custom-voices/${encodeURIComponent(voiceId)}/synthesize`,
+      { text },
+      "custom-voice-speech",
       signal,
     ),
   soundGenerate: (prompt: string, durationSeconds: number, loop: boolean) =>

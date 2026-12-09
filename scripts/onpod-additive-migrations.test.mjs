@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 
 import {
   ONPOD_MIGRATION_RESULT_PREFIX,
+  buildOnpodAdditiveApplyPayload,
   inspectAndApplyOnpodAdditiveMigrations,
   loadReviewedMigrationManifest,
   runOnpodAdditiveApplyWithClient,
@@ -20,6 +21,17 @@ function sha256(text) {
 }
 
 describe("onpod 추가형 마이그레이션 정적 검증 및 원장/락 안전성", () => {
+  test("복제 음성 migration을 정식 목록에서 발견하고 원문·체크섬을 적용 payload에 포함한다", () => {
+    const migration = loadReviewedMigrationManifest().find((entry) => entry.id === "0157_custom_voice");
+    assert.ok(migration);
+    assert.equal(migration.sequence, 157);
+    assert.equal(verifyAdditiveOnpodMigrationSql(migration.id, migration.contents).additive, true);
+    const payload = buildOnpodAdditiveApplyPayload({ pendingMigrations: [migration], releaseSha: SAMPLE_SHA });
+    assert.ok(payload.includes(JSON.stringify(migration.id)));
+    assert.ok(payload.includes(JSON.stringify(migration.checksum)));
+    assert.ok(payload.includes(JSON.stringify(migration.contents)));
+  });
+
   test("실제 저장소 매니페스트의 0133~0153 마이그레이션은 모두 추가형 검증을 통과한다", () => {
     const manifest = loadReviewedMigrationManifest();
     assert.ok(manifest.length >= 153);

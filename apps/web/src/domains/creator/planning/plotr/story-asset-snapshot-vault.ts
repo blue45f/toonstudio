@@ -44,11 +44,12 @@ export function hasProtectedAssetAppearance(asset: {
   readonly visualNote?: string;
   readonly referenceImageDataUrl?: string;
   readonly imageRef?: string;
+  readonly generatedImage?: { readonly dataUrl: string };
 }): boolean {
   return (
     Boolean(asset.visualNote && asset.visualNote.trim().length > 0) ||
     Boolean(asset.referenceImageDataUrl && asset.referenceImageDataUrl.trim().length > 0) ||
-    Boolean(asset.imageRef && asset.imageRef.trim().length > 0)
+    Boolean(asset.imageRef && asset.imageRef.trim().length > 0) || Boolean(asset.generatedImage?.dataUrl)
   );
 }
 

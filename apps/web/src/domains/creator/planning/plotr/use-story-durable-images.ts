@@ -1,0 +1,47 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { listeners as sessionListeners } from "@/domains/auth/public/session/auth-session-store";
+import { subscribeUnifiedAiAux } from "@/shared/ai/unified-ai-settings";
+import { personalInferenceScope } from "../../ai/personal-inference-client";
+import type { PlotrDocumentState } from "./plotr-types";
+import { createStoryDurableStorage, storyImageReceiptActive } from "./story-durable-image-storage";
+import { createStoryDurableImageManager } from "./story-durable-image-manager";
+
+function subscribe(listener: () => void) {
+  const stop = subscribeUnifiedAiAux(listener); sessionListeners.add(listener); window.addEventListener("storage", listener);
+  return () => { stop(); sessionListeners.delete(listener); window.removeEventListener("storage", listener); };
+}
+export function useStoryDurableImages(document: PlotrDocumentState, onChange: (document: PlotrDocumentState) => boolean | void, readOnly = false) {
+  const scope = useSyncExternalStore(subscribe, personalInferenceScope, personalInferenceScope);
+  const latest = useRef({ document, onChange, readOnly }); latest.current = { document, onChange, readOnly };
+  const mounted = useRef(true);
+  const projectId = document.projectId;
+  const manager = useMemo(() => createStoryDurableImageManager({ scope, projectId, storage: createStoryDurableStorage(scope, projectId),
+    current: () => personalInferenceScope() === scope && latest.current.document.projectId === projectId,
+    read: () => latest.current.document,
+    apply: (next) => { if (latest.current.readOnly) return false; return latest.current.onChange(next) !== false; },
+  }), [scope, projectId]);
+  const snapshot = useSyncExternalStore(manager.subscribe, manager.getSnapshot, manager.getSnapshot);
+  useLayoutEffect(() => {
+    mounted.current = true; manager.activate();
+    return () => { mounted.current = false; manager.dispose(); };
+  }, [manager]);
+  useEffect(() => {
+    const refresh = async () => {
+      if (window.document.hidden || manager.getSnapshot().busy) return;
+      await manager.load();
+      if (!mounted.current) return;
+      const active = manager.getSnapshot().receipts.find(storyImageReceiptActive);
+      if (active) await manager.refresh(active.id); // 재접속은 GET 조회만 하며 자동 제출하지 않는다.
+    };
+    void refresh(); const timer = setInterval(() => { void refresh(); }, 10_000);
+    window.addEventListener("focus", refresh);
+    return () => { clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [manager]);
+  async function download(id: string) {
+    const blob = await manager.download(id);
+    if (!blob || !mounted.current || personalInferenceScope() !== scope || latest.current.document.projectId !== projectId) return;
+    const url = URL.createObjectURL(blob); const anchor = window.document.createElement("a");
+    anchor.href = url; anchor.download = `story-images-${id}.zip`; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return { ...snapshot, manager, download };
+}

@@ -30,6 +30,8 @@
  */
 
 import { aiErrorText } from "./studio-ai-error-i18n";
+import { loraText } from "./studio-lora-copy";
+import { isStudioLoraPublicUrl, isStudioLoraRequestId, isStudioLoraWeightsFile, studioFalQueueUrl } from "./studio-lora-protocol";
 
 export interface StudioFalKeyStorage {
   getItem(key: string): string | null;
@@ -38,6 +40,7 @@ export interface StudioFalKeyStorage {
 }
 
 export const STUDIO_FAL_API_KEY_STORAGE_KEY = "toonstudio_fal_api_key";
+export const STUDIO_FAL_KEY_CHANGED_EVENT = "toonstudio:fal-key-changed";
 
 /** fal.ai 키 발급 페이지 — 2026-10-06 실재 확인(미로그인 시 로그인으로 리다이렉트). */
 export const STUDIO_FAL_API_KEYS_URL = "https://fal.ai/dashboard/keys";
@@ -78,6 +81,7 @@ export function saveStudioFalApiKey(
     const trimmed = apiKey.trim();
     if (trimmed) storage.setItem(STUDIO_FAL_API_KEY_STORAGE_KEY, trimmed);
     else storage.removeItem(STUDIO_FAL_API_KEY_STORAGE_KEY);
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(STUDIO_FAL_KEY_CHANGED_EVENT));
     return true;
   } catch {
     return false;
@@ -94,11 +98,12 @@ export type StudioLoraErrorCode =
   | "invalid_input"
   | "network_error"
   | "provider_error"
-  | "parse_error";
+  | "parse_error"
+  | "aborted";
 
 export type StudioLoraResult<T> =
   | { readonly ok: true; readonly data: T }
-  | { readonly ok: false; readonly code: StudioLoraErrorCode; readonly error: string };
+  | { readonly ok: false; readonly code: StudioLoraErrorCode; readonly error: string; readonly httpStatus?: number };
 
 export type StudioLoraFetch = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -107,6 +112,7 @@ export interface StudioLoraClientDeps {
   readonly fetchImpl?: StudioLoraFetch;
   readonly sleep?: (ms: number) => Promise<void>;
   readonly now?: () => number;
+  readonly signal?: AbortSignal;
 }
 
 function resolveFetch(deps: StudioLoraClientDeps): StudioLoraFetch {
@@ -166,38 +172,51 @@ async function callFal(
   url: string,
   init: RequestInit,
 ): Promise<StudioLoraResult<FalCallOutcome>> {
-  let response: Response;
+  const cancelledText = () => loraText("요청을 중지했어요. 이미 접수된 작업의 중지는 별도로 확인해야 해요.", "Stopped waiting. Cancellation of an accepted job must be confirmed separately.");
+  if (deps.signal?.aborted) return failure("aborted", cancelledText());
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  deps.signal?.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, 45_000);
   try {
-    response = await resolveFetch(deps)(url, {
+    const response = await resolveFetch(deps)(url, {
       ...init,
+      signal: controller.signal,
+      credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store",
       headers: {
         Authorization: `Key ${apiKey.trim()}`,
         ...(init.body ? { "Content-Type": "application/json" } : {}),
         ...(init.headers ?? {}),
       },
     });
+    const payload: unknown = await response.json().catch(() => null);
+    return { ok: true, data: { status: response.status, payload } };
   } catch {
+    if (deps.signal?.aborted) return failure("aborted", cancelledText());
     return failure("network_error", aiErrorText("studio.aiError.fal.networkUnreachable", "fal 서버에 연결하지 못했어요. 네트워크 상태를 확인해 주세요."));
+  } finally {
+    clearTimeout(timer);
+    deps.signal?.removeEventListener("abort", abort);
   }
-  const payload: unknown = await response.json().catch(() => null);
-  return { ok: true, data: { status: response.status, payload } };
 }
 
 export interface FalQueueSubmission {
   readonly requestId: string;
   readonly statusUrl: string | null;
   readonly responseUrl: string | null;
+  readonly cancelUrl: string | null;
 }
 
 /** 큐 제출 응답 파싱(순수) — request_id가 없으면 계약 위반으로 본다. */
 export function parseFalQueueSubmission(payload: unknown): FalQueueSubmission | null {
   if (!isRecord(payload)) return null;
   const requestId = readString(payload, "request_id");
-  if (!requestId) return null;
+  if (!isStudioLoraRequestId(requestId)) return null;
   return {
     requestId,
     statusUrl: readString(payload, "status_url"),
     responseUrl: readString(payload, "response_url"),
+    cancelUrl: readString(payload, "cancel_url"),
   };
 }
 
@@ -221,10 +240,12 @@ async function submitFalQueueRequest(
   if (!outcome.ok) return outcome;
   const { status, payload } = outcome.data;
   if (status < 200 || status >= 300) {
-    return failure("provider_error", describeFalError(status, payload));
+    return { ok: false, code: "provider_error", error: describeFalError(status, payload), httpStatus: status };
   }
   const submission = parseFalQueueSubmission(payload);
-  if (!submission) {
+  if (!submission || !studioFalQueueUrl(modelId, submission.requestId, "status", submission.statusUrl)
+    || !studioFalQueueUrl(modelId, submission.requestId, "result", submission.responseUrl)
+    || !studioFalQueueUrl(modelId, submission.requestId, "cancel", submission.cancelUrl)) {
     return failure("parse_error", aiErrorText("studio.aiError.fal.queueSubmissionIdMissing", "fal 큐 제출 응답에서 요청 ID를 찾지 못했어요."));
   }
   return { ok: true, data: submission };
@@ -260,7 +281,7 @@ export async function submitStudioLoraTraining(
     readonly steps?: number;
   },
 ): Promise<StudioLoraResult<FalQueueSubmission>> {
-  if (!options.imagesDataUrl.trim()) {
+  if (!isStudioLoraPublicUrl(options.imagesDataUrl)) {
     return failure("invalid_input", aiErrorText("studio.aiError.fal.trainingImagesUrlEmpty", "학습 이미지 묶음 주소가 비어 있어요."));
   }
   if (!options.triggerWord.trim()) {
@@ -293,13 +314,15 @@ export async function uploadStudioLoraFile(
   const payload = initiated.data.payload;
   const fileUrl = isRecord(payload) ? readString(payload, "file_url") : null;
   const uploadUrl = isRecord(payload) ? readString(payload, "upload_url") : null;
-  if (!fileUrl || !uploadUrl) {
+  if (!isStudioLoraPublicUrl(fileUrl) || !isStudioLoraPublicUrl(uploadUrl)) {
     return failure("parse_error", aiErrorText("studio.aiError.fal.storageUploadAddressesMissing", "fal 스토리지 업로드 응답에서 주소를 찾지 못했어요."));
   }
   let putResponse: Response;
   try {
     putResponse = await resolveFetch(deps)(uploadUrl, {
       method: "PUT",
+      signal: deps.signal,
+      credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
       headers: { "Content-Type": file.contentType },
       body: file.body,
     });
@@ -338,8 +361,8 @@ export async function fetchFalQueueStatus(
   if (!isStudioFalConfigured(apiKey)) {
     return failure("not_configured", aiErrorText("studio.aiError.fal.notConfigured", "fal.ai 키가 등록되어 있지 않아요."));
   }
-  const url = target.statusUrl
-    ?? `${FAL_QUEUE_BASE_URL}/${target.modelId}/requests/${target.requestId}/status`;
+  const url = studioFalQueueUrl(target.modelId, target.requestId, "status", target.statusUrl);
+  if (!url) return failure("invalid_input", loraText("저장된 학습 작업 주소가 올바르지 않아요. fal에서 받은 요청 ID를 확인해 주세요.", "The stored training URL is invalid. Check the request ID from fal."));
   const outcome = await callFal(deps, apiKey, url, { method: "GET" });
   if (!outcome.ok) return outcome;
   return {
@@ -362,8 +385,8 @@ export async function fetchFalQueueResult(
   if (!isStudioFalConfigured(apiKey)) {
     return failure("not_configured", aiErrorText("studio.aiError.fal.notConfigured", "fal.ai 키가 등록되어 있지 않아요."));
   }
-  const url = target.responseUrl
-    ?? `${FAL_QUEUE_BASE_URL}/${target.modelId}/requests/${target.requestId}`;
+  const url = studioFalQueueUrl(target.modelId, target.requestId, "result", target.responseUrl);
+  if (!url) return failure("invalid_input", loraText("저장된 학습 작업 주소가 올바르지 않아요. fal에서 받은 요청 ID를 확인해 주세요.", "The stored training URL is invalid. Check the request ID from fal."));
   const outcome = await callFal(deps, apiKey, url, { method: "GET" });
   if (!outcome.ok) return outcome;
   return { ok: true, data: { httpStatus: outcome.data.status, payload: outcome.data.payload } };
@@ -378,13 +401,12 @@ export interface FalLoraTrainingResult {
 export function parseFalLoraTrainingResult(payload: unknown): FalLoraTrainingResult | null {
   if (!isRecord(payload)) return null;
   const loraFile = payload["diffusers_lora_file"];
-  if (!isRecord(loraFile)) return null;
-  const loraFileUrl = readString(loraFile, "url");
-  if (!loraFileUrl) return null;
+  if (!isStudioLoraWeightsFile(loraFile)) return null;
+  const loraFileUrl = loraFile.url;
   const configFile = payload["config_file"];
   return {
     loraFileUrl,
-    configFileUrl: isRecord(configFile) ? readString(configFile, "url") : null,
+    configFileUrl: isRecord(configFile) && isStudioLoraPublicUrl(configFile["url"]) ? configFile["url"] : null,
   };
 }
 
@@ -417,9 +439,11 @@ export function parseFalLoraGenerationResult(payload: unknown): FalGeneratedImag
   const first = images[0];
   if (!isRecord(first)) return null;
   const imageUrl = readString(first, "url");
-  if (!imageUrl) return null;
+  if (!isStudioLoraPublicUrl(imageUrl)) return null;
   const width = first["width"];
   const height = first["height"];
+  if ((width !== undefined && (typeof width !== "number" || !Number.isSafeInteger(width) || width <= 0 || width > 16_384))
+    || (height !== undefined && (typeof height !== "number" || !Number.isSafeInteger(height) || height <= 0 || height > 16_384))) return null;
   const seed = payload["seed"];
   return {
     imageUrl,
@@ -434,6 +458,7 @@ export interface StudioLoraGenerationPollOptions {
   readonly pollIntervalMs?: number;
   /** 최대 상태 조회 횟수. 기본 40회(약 2분). */
   readonly maxPollAttempts?: number;
+  readonly onSubmitted?: (submission: FalQueueSubmission) => void;
 }
 
 /**
@@ -452,7 +477,7 @@ export async function generateStudioLoraImage(
   poll: StudioLoraGenerationPollOptions = {},
 ): Promise<StudioLoraResult<FalGeneratedImage>> {
   if (!options.prompt.trim()) return failure("invalid_input", aiErrorText("studio.aiError.fal.generationPromptRequired", "생성할 장면을 입력하세요."));
-  if (!options.loraFileUrl.trim()) return failure("invalid_input", aiErrorText("studio.aiError.fal.generationModelUrlMissing", "학습된 모델 파일 주소가 없어요."));
+  if (!isStudioLoraWeightsFile({ url: options.loraFileUrl })) return failure("invalid_input", aiErrorText("studio.aiError.fal.generationModelUrlMissing", "학습된 모델 파일 주소가 없어요."));
   const submission = await submitFalQueueRequest(
     deps,
     apiKey,
@@ -460,10 +485,12 @@ export async function generateStudioLoraImage(
     buildFalLoraGenerationInput(options),
   );
   if (!submission.ok) return submission;
+  poll.onSubmitted?.(submission.data);
   const sleep = deps.sleep ?? defaultSleep;
   const intervalMs = poll.pollIntervalMs ?? 3_000;
   const maxAttempts = poll.maxPollAttempts ?? 40;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    if (deps.signal?.aborted) return failure("aborted", loraText("생성 결과를 기다리던 요청을 중지했어요.", "Stopped waiting for the generated image."));
     if (attempt > 0) await sleep(intervalMs);
     const statusOutcome = await fetchFalQueueStatus(deps, apiKey, {
       modelId: FAL_LORA_GENERATION_MODEL_ID,
@@ -500,4 +527,24 @@ export async function generateStudioLoraImage(
     "network_error",
     aiErrorText("studio.aiError.fal.generationStillProcessing", "fal 생성이 제한 시간 안에 끝나지 않았어요. 요청 자체는 fal에서 계속 처리될 수 있어요."),
   );
+}
+
+/** 202는 취소 요청일 뿐이다. 실행 중인 모델이 실제로 멈췄다고 단정하지 않는다. */
+export async function cancelStudioFalJob(
+  deps: StudioLoraClientDeps,
+  apiKey: string,
+  target: { readonly modelId: string; readonly requestId: string; readonly cancelUrl?: string | null },
+): Promise<StudioLoraResult<"cancelled" | "requested" | "completed" | "not-found">> {
+  if (!isStudioFalConfigured(apiKey)) return failure("not_configured", aiErrorText("studio.aiError.fal.notConfigured", "fal.ai 키가 등록되어 있지 않아요."));
+  const url = studioFalQueueUrl(target.modelId, target.requestId, "cancel", target.cancelUrl);
+  if (!url) return failure("invalid_input", loraText("취소할 작업 주소를 확인해 주세요.", "Check the job URL before cancelling."));
+  const response = await callFal(deps, apiKey, url, { method: "PUT" });
+  if (!response.ok) return response;
+  const { status, payload } = response.data;
+  const value = isRecord(payload) ? readString(payload, "status") : null;
+  if (status === 200 && value === "OK") return { ok: true, data: "cancelled" };
+  if (status === 202 && value === "CANCELLATION_REQUESTED") return { ok: true, data: "requested" };
+  if (status === 400 && value === "ALREADY_COMPLETED") return { ok: true, data: "completed" };
+  if (status === 404 && value === "NOT_FOUND") return { ok: true, data: "not-found" };
+  return failure("provider_error", describeFalError(status, payload));
 }

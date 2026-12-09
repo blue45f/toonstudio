@@ -26,6 +26,7 @@ import {
   type PersonalInferenceCapabilities,
   type PersonalInferenceJob,
   type PersonalInferenceMode,
+  type PersonalMediaInferenceMode,
 } from "./personal-inference-client";
 
 const INPUT = "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/40";
@@ -36,7 +37,7 @@ const PROMPT_LIMIT = 2_000;
 const TERMINAL_STATES: ReadonlySet<PersonalInferenceJob["state"]> = new Set(["succeeded", "failed", "cancelled", "interrupted"]);
 
 const MODES: readonly {
-  readonly id: PersonalInferenceMode;
+  readonly id: PersonalMediaInferenceMode;
   readonly icon: LucideIcon;
   readonly title: { readonly ko: string; readonly en: string };
   readonly description: { readonly ko: string; readonly en: string };
@@ -77,7 +78,7 @@ export function PersonalRuntimeWorkspace() {
   const aux = useUnifiedAiAuxSettings();
   const configured = Boolean(aux.settings.creatorRuntimeBaseUrl && aux.settings.creatorRuntimeToken);
 
-  const [mode, setMode] = useState<PersonalInferenceMode>("image-to-video");
+  const [mode, setMode] = useState<PersonalMediaInferenceMode>("image-to-video");
   const [file, setFile] = useState<File | null>(null);
   const [prompt, setPrompt] = useState(() => bt("캐릭터의 외형과 색상을 유지하고 자연스럽게 눈을 깜빡이며 옷자락이 움직여요.", "Keep the character's look and colors; blink naturally while the clothes sway."));
   const [negative, setNegative] = useState("");
@@ -210,6 +211,7 @@ export function PersonalRuntimeWorkspace() {
   };
 
   const modeTitle = (id: PersonalInferenceMode) => {
+    if (id === "storyboard-images") return bt("콘티 이미지 생성", "Storyboard images");
     const entry = MODES.find((item) => item.id === id);
     return entry ? bt(entry.title.ko, entry.title.en) : id;
   };

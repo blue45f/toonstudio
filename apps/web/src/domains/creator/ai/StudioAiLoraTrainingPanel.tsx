@@ -15,62 +15,30 @@
  * 그대로 담당한다.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ImagePlus, Layers, Loader2, Play, RefreshCw, Compass, Trash2, TriangleAlert, X } from "lucide-react";
+import { ImagePlus, Layers, Loader2, Play, Compass, TriangleAlert, X } from "lucide-react";
 
-import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
-import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
-
-import {
-  generateStudioLoraImage,
-  isStudioFalConfigured,
-  loadStudioFalApiKey,
-  submitStudioLoraTraining,
-  uploadStudioLoraFile,
-  type StudioLoraClientDeps,
-} from "./studio-lora-fal";
-import {
-  browserStudioLoraJobStorage,
-  buildStudioLoraGenerationPrompt,
-  createStudioLoraArchive,
-  createStudioLoraJobRecord,
-  DEFAULT_STUDIO_ARTIST_STYLE_TRAIT,
-  isCompletedStudioLoraJob,
-  isLegacyLocalStudioLoraJob,
-  loadStudioLoraJobs,
-  refreshStudioLoraJob,
-  removeStudioLoraJob,
-  saveStudioLoraJobs,
-  STUDIO_ARTIST_LINE_WEIGHT_LABELS,
-  STUDIO_ARTIST_PALETTE_MOOD_LABELS,
-  STUDIO_ARTIST_SHADING_MODE_LABELS,
-  studioLoraArchiveEntryFromDataUrl,
-  studioLoraJobErrorText,
-  suggestStudioLoraTriggerWord,
-  upsertStudioLoraJob,
-  validateStudioStyleTrainingDataset,
-  STUDIO_LORA_MAX_TRAINING_IMAGES,
-  STUDIO_LORA_MIN_TRAINING_IMAGES,
-  type StudioArtistLineWeight,
-  type StudioArtistPaletteMood,
-  type StudioArtistShadingMode,
-  type StudioLoraJobKind,
-  type StudioLoraTrainingJob,
-} from "./studio-lora-training";
+import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 import { STUDIO_LORA_TRAINING_COPY } from "./studio-lora-training-i18n";
+import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
+import { StudioLoraJobList } from "./StudioLoraJobList";
+import { useStudioLoraJobs } from "./use-studio-lora-jobs";
+import { currentStudioLoraAccountScope } from "./studio-lora-job-scope";
+import { cancelStudioFalJob, FAL_LORA_GENERATION_MODEL_ID, generateStudioLoraImage, loadStudioFalApiKey,
+  type FalQueueSubmission, type StudioLoraClientDeps } from "./studio-lora-fal";
+import {
+  buildStudioLoraGenerationPrompt, DEFAULT_STUDIO_ARTIST_STYLE_TRAIT, isUsableStudioLoraModel,
+  STUDIO_ARTIST_LINE_WEIGHT_LABELS, STUDIO_ARTIST_PALETTE_MOOD_LABELS, STUDIO_ARTIST_SHADING_MODE_LABELS,
+  studioLoraArchiveEntryFromDataUrl, suggestStudioLoraTriggerWord, validateStudioStyleTrainingDataset,
+  STUDIO_LORA_MAX_TRAINING_IMAGES, STUDIO_LORA_MIN_TRAINING_IMAGES,
+  type StudioArtistLineWeight, type StudioArtistPaletteMood, type StudioArtistShadingMode, type StudioLoraJobKind,
+} from "./studio-lora-training";
 
 function text(source: string): string {
   return translateCurrentStaticSourceText("domains.creator.ai.StudioAiLoraTrainingPanel", "ko", source);
 }
-
-const JOB_STATUS_LABEL: Readonly<Record<StudioLoraTrainingJob["status"], string>> = {
-  queued: "대기 중",
-  training: "학습 중",
-  completed: "완료",
-  failed: "실패",
-};
 
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -96,91 +64,61 @@ export function StudioAiLoraTrainingPanel({
   clientDeps,
 }: StudioAiLoraTrainingPanelProps) {
   const deps = useMemo<StudioLoraClientDeps>(() => clientDeps ?? {}, [clientDeps]);
-  const [apiKey, setApiKey] = useState<string>(() => loadStudioFalApiKey());
+  const bt = useBilingual("StudioAiLoraTrainingPanel");
   const copy = STUDIO_LORA_TRAINING_COPY[useI18n((state) => state.lang.startsWith("ko") ? "ko" : "en")];
-  const [jobs, setJobs] = useState<readonly StudioLoraTrainingJob[]>(() =>
-    loadStudioLoraJobs(browserStudioLoraJobStorage()),
-  );
+  const training = useStudioLoraJobs(deps);
+  const { jobs, configured, scope, manager } = training;
   const [characterLabel, setCharacterLabel] = useState("");
   const [triggerWord, setTriggerWord] = useState("");
   const [triggerEdited, setTriggerEdited] = useState(false);
   const [kind, setKind] = useState<StudioLoraJobKind>("character");
-  const [lineWeight, setLineWeight] = useState<StudioArtistLineWeight>(
-    DEFAULT_STUDIO_ARTIST_STYLE_TRAIT.lineWeight,
-  );
-  const [shadingMode, setShadingMode] = useState<StudioArtistShadingMode>(
-    DEFAULT_STUDIO_ARTIST_STYLE_TRAIT.shadingMode,
-  );
-  const [paletteMood, setPaletteMood] = useState<StudioArtistPaletteMood>(
-    DEFAULT_STUDIO_ARTIST_STYLE_TRAIT.paletteMood,
-  );
-  const [artistOwnershipConfirmed, setArtistOwnershipConfirmed] = useState(true);
+  const [lineWeight, setLineWeight] = useState<StudioArtistLineWeight>(DEFAULT_STUDIO_ARTIST_STYLE_TRAIT.lineWeight);
+  const [shadingMode, setShadingMode] = useState<StudioArtistShadingMode>(DEFAULT_STUDIO_ARTIST_STYLE_TRAIT.shadingMode);
+  const [paletteMood, setPaletteMood] = useState<StudioArtistPaletteMood>(DEFAULT_STUDIO_ARTIST_STYLE_TRAIT.paletteMood);
+  const [artistOwnershipConfirmed, setArtistOwnershipConfirmed] = useState(false);
   const [trainingImages, setTrainingImages] = useState<readonly string[]>([]);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [generationBusy, setGenerationBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [generationJobId, setGenerationJobId] = useState<string>("");
+  const [restoreId, setRestoreId] = useState("");
+  const [generationJobId, setGenerationJobId] = useState("");
   const [generationPrompt, setGenerationPrompt] = useState("");
-  const [generated, setGenerated] = useState<{ url: string; width: number; height: number } | null>(null);
+  const [generated, setGenerated] = useState<{ url: string; width: number; height: number; fingerprint: string } | null>(null);
+  const busy = training.busy ? "training" : generationBusy ? "generation" : null;
+  const operation = useRef<AbortController | null>(null);
+  const acceptedGeneration = useRef<{ submission: FalQueueSubmission; apiKey: string } | null>(null);
+  const completedJobs = useMemo(() => jobs.filter(isUsableStudioLoraModel), [jobs]);
+  const generationJob = completedJobs.find((job) => job.id === generationJobId) ?? completedJobs[0] ?? null;
+  const fingerprint = JSON.stringify([scope, generationJob?.id, generationJob?.loraFileUrl, generationPrompt]);
+  const currentFingerprint = useRef(fingerprint); currentFingerprint.current = fingerprint;
+  const visibleGenerated = generated?.fingerprint === fingerprint ? generated : null;
+  const datasetValidation = useMemo(() => validateStudioStyleTrainingDataset({ images: trainingImages, kind, artistOwnershipConfirmed }), [trainingImages, kind, artistOwnershipConfirmed]);
 
-  const jobsRef = useRef(jobs);
-  jobsRef.current = jobs;
-  const apiKeyRef = useRef(apiKey);
-  apiKeyRef.current = apiKey;
-
-  // 마운트 때 키를 다시 읽는다(키 허브에서 막 등록하고 돌아온 경우 반영).
   useEffect(() => {
-    setApiKey(loadStudioFalApiKey());
-  }, []);
+    setGenerated(null); setGenerationBusy(false);
+    return () => { operation.current?.abort(); operation.current = null; };
+  }, [scope]);
 
-  const persistJobs = useCallback((next: readonly StudioLoraTrainingJob[]) => {
-    jobsRef.current = next;
-    setJobs(next);
-    saveStudioLoraJobs(browserStudioLoraJobStorage(), next);
-  }, []);
-
-  const refreshOne = useCallback(
-    async (job: StudioLoraTrainingJob) => {
-      const key = apiKeyRef.current;
-      if (!isStudioFalConfigured(key) || isLegacyLocalStudioLoraJob(job)) return;
-      const outcome = await refreshStudioLoraJob(deps, key, job);
-      if (outcome.ok) {
-        persistJobs(upsertStudioLoraJob(jobsRef.current, outcome.data.job));
-      }
-    },
-    [deps, persistJobs],
-  );
-
-  // 진행 중 잡은 15초 간격으로 실제 상태를 다시 묻는다. 흉내 진행률은 없다.
+  const stopGeneration = async () => {
+    operation.current?.abort(); operation.current = null; setGenerationBusy(false);
+    const accepted = acceptedGeneration.current; acceptedGeneration.current = null;
+    if (!accepted) return;
+    const stopped = await cancelStudioFalJob(deps, accepted.apiKey, {
+      modelId: FAL_LORA_GENERATION_MODEL_ID, requestId: accepted.submission.requestId, cancelUrl: accepted.submission.cancelUrl,
+    });
+    setNotice(stopped.ok && stopped.data === "cancelled"
+      ? bt("fal 대기열에서 생성 요청을 취소했어요.", "Cancelled the generation request in the fal queue.")
+      : bt("결과 대기를 중지했어요. 실행 중인 생성은 완료되거나 요금이 발생할 수 있어요.", "Stopped waiting. A running generation may still finish or incur charges."));
+  };
   useEffect(() => {
-    const timer = setInterval(() => {
-      const active = jobsRef.current.filter(
-        (job) => job.status === "queued" || job.status === "training",
-      );
-      for (const job of active) void refreshOne(job);
-    }, 15_000);
-    return () => clearInterval(timer);
-  }, [refreshOne]);
-
-  const completedJobs = useMemo(
-    () => jobs.filter(isCompletedStudioLoraJob),
-    [jobs],
-  );
-  const generationJob = useMemo(
-    () => completedJobs.find((job) => job.id === generationJobId) ?? completedJobs[0] ?? null,
-    [completedJobs, generationJobId],
-  );
-  const datasetValidation = useMemo(
-    () =>
-      validateStudioStyleTrainingDataset({
-        images: trainingImages,
-        kind,
-        artistOwnershipConfirmed,
-      }),
-    [trainingImages, kind, artistOwnershipConfirmed],
-  );
-
-  const configured = isStudioFalConfigured(apiKey);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (training.busy) manager.stopWaiting();
+      if (operation.current) void stopGeneration();
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  });
 
   const handleLabelChange = (value: string) => {
     setCharacterLabel(value);
@@ -209,144 +147,55 @@ export function StudioAiLoraTrainingPanel({
   };
 
   const startTraining = async () => {
-    setError(null);
-    setNotice(null);
-    if (!configured || busy !== null) { setError(copy.configure); return; }
-    const label = characterLabel.trim();
-    const trigger = triggerWord.trim();
-    if (!label) {
-      setError(text("캐릭터(또는 화풍) 이름을 입력해 주세요."));
-      return;
-    }
-    if (!trigger) {
-      setError(text("트리거 워드를 입력해 주세요. 학습된 모습을 부를 때 쓰는 고유 단어예요."));
-      return;
-    }
-    if (!datasetValidation.ready && datasetValidation.blockingReason) {
-      setError(text(datasetValidation.blockingReason));
-      return;
-    }
-    const entries = trainingImages.map((src, index) => studioLoraArchiveEntryFromDataUrl(src, index));
-    if (entries.some((entry) => entry === null)) {
-      setError(text("학습 세트에 지원하지 않는 형식의 이미지가 섞여 있어요."));
-      return;
-    }
-    const validEntries = entries.filter(
-      (entry): entry is NonNullable<typeof entry> => entry !== null,
-    );
-    setBusy("training");
-    try {
-      const archive = createStudioLoraArchive(validEntries);
-      const blob = new Blob([archive], { type: "application/zip" });
-      const upload = await uploadStudioLoraFile(deps, apiKey, {
-        name: `${label}-lora-training.zip`,
-        contentType: "application/zip",
-        body: blob,
-      });
-      if (!upload.ok) {
-        setError(upload.error);
-        return;
-      }
-      // ⚠️ 과금 경계: 아래 제출이 성공하는 순간부터 사용자 본인 fal 계정에
-      // 학습 요금이 청구된다. 업로드까지는 학습 과금이 발생하지 않는다.
-      const submission = await submitStudioLoraTraining(deps, apiKey, {
-        imagesDataUrl: upload.data.fileUrl,
-        triggerWord: trigger,
-        isStyle: kind === "style",
-        steps: datasetValidation.recommendedSteps,
-      });
-      if (!submission.ok) {
-        setError(submission.error);
-        return;
-      }
-      const nowIso = new Date().toISOString();
-      const job = createStudioLoraJobRecord({
-        id: `lora-${submission.data.requestId}`,
-        characterLabel: label,
-        triggerWord: trigger,
-        kind,
-        providerRequestId: submission.data.requestId,
-        statusUrl: submission.data.statusUrl,
-        responseUrl: submission.data.responseUrl,
-        trainingImageCount: validEntries.length,
-        nowIso,
-        artistOwnershipConfirmed: kind === "style" ? artistOwnershipConfirmed : undefined,
-        styleTraits:
-          kind === "style"
-            ? { lineWeight, shadingMode, paletteMood, artistAttribution: label }
-            : null,
-      });
-      persistJobs(upsertStudioLoraJob(jobsRef.current, job));
+    setError(null); setNotice(null);
+    const accepted = await manager.start({ characterLabel, triggerWord, kind, images: trainingImages,
+      artistOwnershipConfirmed, styleTraits: kind === "style" ? { lineWeight, shadingMode, paletteMood, artistAttribution: characterLabel } : null });
+    if (accepted && currentStudioLoraAccountScope() === scope) {
       setTrainingImages([]);
-      setNotice(
-        text("학습을 접수했어요. 상태는 fal의 실제 응답으로만 갱신되며, 끝나면 아래 생성에서 쓸 수 있어요."),
-      );
-    } finally {
-      setBusy(null);
+      setNotice(bt("학습을 접수했어요. 저장된 요청 ID로 상태를 확인하며, 화면을 다시 열어도 새 학습을 자동 접수하지 않아요.", "Training was submitted. Its saved request ID is used for status checks; reopening this panel does not submit training again."));
     }
   };
 
   const runGeneration = async () => {
-    setError(null);
-    setNotice(null);
-    if (!configured || busy !== null) { setError(copy.configure); return; }
-    if (!generationJob || !isCompletedStudioLoraJob(generationJob)) {
-      setError(text("먼저 학습이 완료된 모델을 골라 주세요."));
-      return;
-    }
+    if (!generationJob?.loraFileUrl || !isUsableStudioLoraModel(generationJob) || !scope || operation.current) return;
     const prompt = buildStudioLoraGenerationPrompt(generationJob, generationPrompt);
-    if (!prompt) {
-      setError(text("만들 장면을 프롬프트로 입력해 주세요."));
-      return;
-    }
-    setBusy("generation");
+    if (!prompt) { setError(text("만들 장면을 프롬프트로 입력해 주세요.")); return; }
+    setError(null); setNotice(null); setGenerated(null); setGenerationBusy(true);
+    const controller = new AbortController(); operation.current = controller; acceptedGeneration.current = null;
+    const requestFingerprint = fingerprint;
+    const apiKey = loadStudioFalApiKey();
     try {
-      // ⚠️ 과금 경계: 생성 제출이 성공하면 사용자 본인 fal 계정에 생성 요금이 청구된다.
-      const result = await generateStudioLoraImage(deps, apiKey, {
-        prompt,
-        loraFileUrl: generationJob.loraFileUrl,
-      });
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setGenerated({
-        url: result.data.imageUrl,
-        width: result.data.width ?? 1024,
-        height: result.data.height ?? 1024,
-      });
-    } finally {
-      setBusy(null);
-    }
+      const result = await generateStudioLoraImage({ ...deps, signal: controller.signal }, apiKey, {
+        prompt, loraFileUrl: generationJob.loraFileUrl,
+      }, { onSubmitted: (submission) => { if (operation.current === controller) acceptedGeneration.current = { submission, apiKey }; } });
+      if (controller.signal.aborted || operation.current !== controller || currentFingerprint.current !== requestFingerprint || currentStudioLoraAccountScope() !== scope) return;
+      if (!result.ok) { setError(result.error); return; }
+      setGenerated({ url: result.data.imageUrl, width: result.data.width ?? 1024, height: result.data.height ?? 1024, fingerprint: requestFingerprint });
+    } finally { if (operation.current === controller) { operation.current = null; setGenerationBusy(false); } }
   };
 
   const insertGenerated = async () => {
-    if (!generated) return;
-    setError(null);
-    if (generated.url.startsWith("data:")) {
-      onInsertImage(generated.url, generated.width, generated.height);
-      setNotice(text("생성 이미지를 캔버스에 추가했어요."));
-      return;
-    }
+    if (!visibleGenerated || operation.current) return;
+    const result = visibleGenerated;
+    const controller = new AbortController(); operation.current = controller; setGenerationBusy(true); setError(null);
     try {
-      const response = await (deps.fetchImpl ?? fetch)(generated.url);
+      const response = await (deps.fetchImpl ?? fetch)(result.url, { signal: controller.signal, credentials: "omit", redirect: "error", referrerPolicy: "no-referrer" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
+      if (!blob.size || blob.size > 12 * 1024 * 1024 || !["image/png", "image/jpeg", "image/webp"].includes(blob.type)) throw new Error(bt("생성 이미지의 형식이나 크기를 확인하지 못했어요.", "The generated image format or size could not be verified."));
       const dataUrl = await blobToDataUrl(blob);
-      if (!dataUrl) throw new Error("empty");
-      onInsertImage(dataUrl, generated.width, generated.height);
+      if (controller.signal.aborted || operation.current !== controller || currentFingerprint.current !== result.fingerprint || currentStudioLoraAccountScope() !== scope) return;
+      onInsertImage(dataUrl, result.width, result.height);
       setNotice(text("생성 이미지를 캔버스에 추가했어요."));
-    } catch {
-      // 변환이 막히면 원본 주소를 새 탭으로 여는 것으로 폴백한다.
-      window.open(generated.url, "_blank", "noopener,noreferrer");
-      setNotice(text("캔버스 변환이 막혀 생성 이미지의 원본 주소를 새 탭으로 열었어요."));
-    }
+    } catch (cause) {
+      if (!controller.signal.aborted && operation.current === controller) setError(cause instanceof Error ? cause.message : bt("이미지를 불러오지 못했어요.", "Could not load the generated image."));
+    } finally { if (operation.current === controller) { operation.current = null; setGenerationBusy(false); } }
   };
 
   return (
     <section
       aria-label={text("캐릭터·화풍 학습 (LoRA)")}
-      className="mt-3 rounded-2xl border border-line bg-panel/50 p-3"
+      className="mt-3 min-w-0 [word-break:keep-all] rounded-2xl border border-line bg-panel/50 p-3"
       data-testid="studio-lora-training-panel"
     >
       <div className="flex items-start justify-between gap-2">
@@ -372,19 +221,20 @@ export function StudioAiLoraTrainingPanel({
               "fal.ai 키가 없어 학습 기능이 꺼져 있어요. 키가 없을 때는 위쪽 참조 이미지 방식(캐릭터 일관성)이 그대로 동작해요.",
             )}
           </p>
+          <p className="mt-2 text-xs leading-5 text-fg-2">{copy.presets}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Link
               to="/settings/api-keys"
-              className="inline-flex min-h-11 items-center rounded-lg bg-accent px-3 text-[12px] font-bold text-on-scrim transition hover:bg-accent-2"
+              className="inline-flex min-h-11 items-center rounded-lg bg-accent px-3 text-[12px] font-bold text-on-accent transition hover:bg-accent-2"
             >
               {text("통합 API 키 설정에서 fal.ai 키 등록하기")}
             </Link>
-            <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">{copy.presets}</p>
+
           </div>
         </div>
       ) : (
         <>
-          <div className="mt-3 grid gap-2">
+          <fieldset disabled={busy !== null} className="mt-3 grid min-w-0 gap-2">
             <label className="grid gap-1 text-xs font-semibold text-fg-2">
               {text("캐릭터(또는 화풍) 이름")}
               <input
@@ -439,7 +289,7 @@ export function StudioAiLoraTrainingPanel({
                       aria-label={text("선화 굵기·터치")}
                       value={lineWeight}
                       onChange={(e) => setLineWeight(e.target.value as StudioArtistLineWeight)}
-                      className="min-h-9 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
+                      className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
                     >
                       {(Object.keys(STUDIO_ARTIST_LINE_WEIGHT_LABELS) as StudioArtistLineWeight[]).map(
                         (key) => (
@@ -456,7 +306,7 @@ export function StudioAiLoraTrainingPanel({
                       aria-label={text("채색·명암 방식")}
                       value={shadingMode}
                       onChange={(e) => setShadingMode(e.target.value as StudioArtistShadingMode)}
-                      className="min-h-9 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
+                      className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
                     >
                       {(Object.keys(STUDIO_ARTIST_SHADING_MODE_LABELS) as StudioArtistShadingMode[]).map(
                         (key) => (
@@ -473,7 +323,7 @@ export function StudioAiLoraTrainingPanel({
                       aria-label={text("색감 무드")}
                       value={paletteMood}
                       onChange={(e) => setPaletteMood(e.target.value as StudioArtistPaletteMood)}
-                      className="min-h-9 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
+                      className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
                     >
                       {(Object.keys(STUDIO_ARTIST_PALETTE_MOOD_LABELS) as StudioArtistPaletteMood[]).map(
                         (key) => (
@@ -485,12 +335,12 @@ export function StudioAiLoraTrainingPanel({
                     </select>
                   </label>
                 </div>
-                <label className="flex items-center gap-1.5 text-xs text-fg-2">
+                <label className="flex min-h-11 items-center gap-1.5 text-xs text-fg-2">
                   <input
                     type="checkbox"
                     checked={artistOwnershipConfirmed}
                     onChange={(e) => setArtistOwnershipConfirmed(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-accent"
+                    className="h-11 w-11 shrink-0 accent-accent"
                   />
                   {text("본인 창작 그림체 데이터(또는 학습 허락을 받은 원고)임을 확인해요")}
                 </label>
@@ -516,11 +366,11 @@ export function StudioAiLoraTrainingPanel({
               {trainingImages.length > 0 ? (
                 <ul className="mt-2 flex flex-wrap gap-1.5">
                   {trainingImages.map((src, index) => (
-                    <li key={`${index}-${src.slice(0, 32)}`} className="relative">
+                    <li key={`${index}-${src.slice(0, 32)}`} className="grid w-16 gap-1">
                       <img
                         src={src}
                         alt={text(`학습 이미지 ${index + 1}`)}
-                        className="h-12 w-12 rounded-lg border border-line object-cover"
+                        className="h-16 w-16 rounded-lg border border-line object-cover"
                       />
                       <button
                         type="button"
@@ -528,7 +378,7 @@ export function StudioAiLoraTrainingPanel({
                         onClick={() =>
                           setTrainingImages((prev) => prev.filter((_, i) => i !== index))
                         }
-                        className="absolute -right-1.5 -top-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-scrim/60 text-on-scrim"
+                        className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line text-fg"
                       >
                         <X className="h-3 w-3" aria-hidden />
                       </button>
@@ -547,7 +397,7 @@ export function StudioAiLoraTrainingPanel({
               type="button"
               onClick={() => void startTraining()}
               disabled={busy !== null}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12px] font-bold text-on-scrim transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12px] font-bold text-on-accent transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy === "training" ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -556,88 +406,17 @@ export function StudioAiLoraTrainingPanel({
               )}
               {text("학습 시작 (fal에 접수)")}
             </button>
-          </div>
+            <label className="grid gap-1 text-xs font-semibold text-fg-2">
+              {bt("기존 fal 학습 요청 ID", "Existing fal training request ID")}
+              <input value={restoreId} onChange={(event) => setRestoreId(event.target.value)} className="min-h-11 min-w-0 rounded-lg border border-line bg-panel px-3 text-sm text-fg" />
+            </label>
+            <button type="button" disabled={!restoreId.trim()} className="min-h-11 rounded-lg border border-line px-3 text-xs font-bold text-fg" onClick={() => void manager.restoreRequest(restoreId.trim(), { characterLabel, triggerWord, kind, styleTraits: kind === "style" ? { lineWeight, shadingMode, paletteMood } : null })}>
+              {bt("기존 학습 불러오기 (새 과금 요청 없음)", "Restore training (no new paid submission)")}
+            </button>
+          </fieldset>
 
-          {jobs.length > 0 ? (
-            <ul className="mt-3 grid gap-2">
-              {jobs.map((job) => (
-                <li key={job.id} className="rounded-xl border border-line bg-panel px-3 py-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[12px] font-bold text-fg">{job.characterLabel}</span>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${
-                        isCompletedStudioLoraJob(job)
-                          ? "bg-success-soft text-success"
-                          : job.status === "failed"
-                            ? "bg-danger-soft text-danger"
-                            : "bg-accent-soft text-accent"
-                      }`}
-                      role="status"
-                    >
-                      {isLegacyLocalStudioLoraJob(job) ? copy.legacyStatus : text(JOB_STATUS_LABEL[job.status])}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs leading-5 text-fg-3">
-                    {isLegacyLocalStudioLoraJob(job) ? copy.legacyDescription : job.kind === "style" ? text("화풍 학습") : text("캐릭터 학습")}
-                    {" · "}
-                    {text(`트리거 워드 ${job.triggerWord}`)}
-                    {" · "}
-                    {isLegacyLocalStudioLoraJob(job) ? `${copy.legacyImages} ${job.trainingImageCount}` : text(`학습 이미지 ${job.trainingImageCount}장`)}
-                  </p>
-                  {job.kind === "style" && job.styleTraits ? (
-                    <p className="mt-0.5 text-xs font-semibold text-accent">
-                      {STUDIO_ARTIST_LINE_WEIGHT_LABELS[job.styleTraits.lineWeight]} ·{" "}
-                      {STUDIO_ARTIST_SHADING_MODE_LABELS[job.styleTraits.shadingMode]} ·{" "}
-                      {STUDIO_ARTIST_PALETTE_MOOD_LABELS[job.styleTraits.paletteMood]}
-                    </p>
-                  ) : null}
-                  {job.lastError ? (
-                    <p className="mt-1 text-xs leading-5 text-danger">{studioLoraJobErrorText(job)}</p>
-                  ) : null}
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    {!isLegacyLocalStudioLoraJob(job) && (job.status === "queued" || job.status === "training") ? (
-                      <button
-                        type="button"
-                        onClick={() => void refreshOne(job)}
-                        className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-2.5 text-xs font-bold text-fg transition hover:border-accent"
-                      >
-                        <RefreshCw className="h-3.5 w-3.5" aria-hidden />
-                        {text("상태 새로고침")}
-                      </button>
-                    ) : null}
-                    {isCompletedStudioLoraJob(job) ? (
-                      <>
-                        <a
-                          href={job.loraFileUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex min-h-11 items-center rounded-lg border border-line px-2.5 text-xs font-bold text-fg transition hover:border-accent"
-                        >
-                          {text("LoRA 파일 열기")}
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => setGenerationJobId(job.id)}
-                          className="inline-flex min-h-11 items-center rounded-lg bg-accent px-2.5 text-xs font-bold text-on-scrim transition hover:bg-accent-2"
-                        >
-                          {text("이 모델로 생성")}
-                        </button>
-                      </>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => persistJobs(removeStudioLoraJob(jobsRef.current, job.id))}
-                      aria-label={text(`${job.characterLabel} 학습 기록 지우기`)}
-                      className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-fg-3 transition hover:text-danger"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                      {text("기록 지우기")}
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <p className="mt-2 text-xs leading-5 text-fg-2">{bt("작업은 현재 ToonStudio 계정과 fal 키에 연결해 기기에 저장해요. 키를 다시 연결하면 접수된 작업을 조회해요. 개인 Creator Runtime 학습은 아직 연결하지 않았어요.", "Job records are stored on this device for the current ToonStudio account and fal key. Reconnect that key to check accepted jobs. Personal Creator Runtime training is not connected yet.")}</p>
+          <StudioLoraJobList jobs={jobs} onRefresh={manager.refresh} onCancel={manager.cancel} onRecover={manager.recover} onRemove={manager.remove} onSelect={setGenerationJobId} />
 
           <div className="mt-3 border-t border-line pt-3">
             <h5 className="flex items-center gap-1.5 text-[12px] font-bold text-fg">
@@ -655,6 +434,7 @@ export function StudioAiLoraTrainingPanel({
                 <label className="grid gap-1 text-xs font-semibold text-fg-2">
                   {text("사용할 학습 모델")}
                   <select
+                    disabled={busy !== null}
                     value={generationJob?.id ?? ""}
                     onChange={(event) => setGenerationJobId(event.target.value)}
                     className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-[12px] text-fg outline-none focus:border-accent"
@@ -669,6 +449,7 @@ export function StudioAiLoraTrainingPanel({
                 <label className="grid gap-1 text-xs font-semibold text-fg-2">
                   {text("만들 장면")}
                   <input
+                    disabled={busy !== null}
                     value={generationPrompt}
                     onChange={(event) => setGenerationPrompt(event.target.value)}
                     placeholder={text("예: 비 오는 골목에서 우산을 쓰고 서 있는 모습")}
@@ -679,7 +460,7 @@ export function StudioAiLoraTrainingPanel({
                   type="button"
                   onClick={() => void runGeneration()}
                   disabled={busy !== null}
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12px] font-bold text-on-scrim transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12px] font-bold text-on-accent transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy === "generation" ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -688,10 +469,12 @@ export function StudioAiLoraTrainingPanel({
                   )}
                   {text("학습 모델로 생성 (fal 과금)")}
                 </button>
-                {generated ? (
+                {generationBusy ? <button type="button" className="min-h-11 rounded-lg border border-line px-3 text-xs font-bold text-fg" onClick={() => void stopGeneration()}>{bt("생성 취소 요청", "Request generation cancellation")}</button> : null}
+                {visibleGenerated ? (
                   <div className="grid gap-2">
                     <img
-                      src={generated.url}
+                      src={visibleGenerated.url}
+                      onError={() => { setGenerated(null); setError(bt("생성 이미지를 해독하지 못했어요.", "The generated image could not be decoded.")); }}
                       alt={text("학습 모델 생성 결과")}
                       className="w-full rounded-xl border border-line object-cover"
                     />
@@ -710,9 +493,9 @@ export function StudioAiLoraTrainingPanel({
         </>
       )}
 
-      {error ? (
+      {error || training.error ? (
         <p className="mt-2 text-xs font-semibold leading-5 text-danger" role="alert">
-          {error}
+          {error ?? training.error}
         </p>
       ) : null}
       {notice ? (

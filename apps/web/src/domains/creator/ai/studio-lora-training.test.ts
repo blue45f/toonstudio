@@ -140,17 +140,18 @@ describe("학습 아카이브(zip)", () => {
 });
 
 describe("잡 저장소", () => {
-  it("저장→로드 왕복, 손상 항목은 버려진다", () => {
+  it("저장→로드 왕복, 손상 원장은 덮어쓰지 않고 보존한다", () => {
     const storage = memoryStorage();
     const job = baseJob();
     expect(saveStudioLoraJobs(storage, [job])).toBe(true);
-    expect(loadStudioLoraJobs(storage)).toEqual([job]);
+    expect(loadStudioLoraJobs(storage)).toMatchObject([job]);
 
     storage.map.set(
       "toonstudio-studio-lora-jobs-v1",
       JSON.stringify([job, { id: 42 }, null, "junk"]),
     );
-    expect(loadStudioLoraJobs(storage)).toEqual([job]);
+    expect(loadStudioLoraJobs(storage)).toEqual([]);
+    expect(storage.map.get("toonstudio-studio-lora-jobs-v1")).toContain("junk");
 
     storage.map.set("toonstudio-studio-lora-jobs-v1", "{broken");
     expect(loadStudioLoraJobs(storage)).toEqual([]);
@@ -183,7 +184,7 @@ describe("잡 저장소", () => {
     const completed = baseJob({
       id: "job-2",
       status: "completed",
-      loraFileUrl: "https://cdn/lora.safetensors",
+      loraFileUrl: "https://cdn.example/lora.safetensors",
       updatedAt: "2026-10-06T01:00:00.000Z",
     });
     let jobs = upsertStudioLoraJob([], queued);
@@ -200,7 +201,7 @@ describe("잡 저장소", () => {
 describe("잡 상태 새로고침 전이", () => {
   it("종료 상태 잡은 조회하지 않는다", async () => {
     const { fetchImpl, urls } = routingFetch({ status: () => jsonResponse(200, { status: "IN_QUEUE" }) });
-    const completed = baseJob({ status: "completed", loraFileUrl: "https://cdn/lora" });
+    const completed = baseJob({ status: "completed", loraFileUrl: "https://cdn.example/lora.safetensors" });
     const outcome = await refreshStudioLoraJob({ fetchImpl, now: FIXED_NOW }, "key", completed);
     expect(outcome.ok).toBe(true);
     if (outcome.ok) {
@@ -234,16 +235,16 @@ describe("잡 상태 새로고침 전이", () => {
       status: () => jsonResponse(200, { status: "COMPLETED" }),
       result: () =>
         jsonResponse(200, {
-          diffusers_lora_file: { url: "https://cdn/lora.safetensors" },
-          config_file: { url: "https://cdn/config.json" },
+          diffusers_lora_file: { url: "https://cdn.example/lora.safetensors" },
+          config_file: { url: "https://cdn.example/config.json" },
         }),
     });
     const outcome = await refreshStudioLoraJob({ fetchImpl, now: FIXED_NOW }, "key", baseJob());
     expect(outcome.ok).toBe(true);
     if (outcome.ok) {
       expect(outcome.data.job.status).toBe("completed");
-      expect(outcome.data.job.loraFileUrl).toBe("https://cdn/lora.safetensors");
-      expect(outcome.data.job.configFileUrl).toBe("https://cdn/config.json");
+      expect(outcome.data.job.loraFileUrl).toBe("https://cdn.example/lora.safetensors");
+      expect(outcome.data.job.configFileUrl).toBe("https://cdn.example/config.json");
     }
     expect(urls.some((url) => url.endsWith("/status"))).toBe(true);
     expect(urls.some((url) => url.endsWith("/req-1"))).toBe(true);
@@ -319,17 +320,48 @@ describe("잡 상태 새로고침 전이", () => {
 describe("이전 프리셋과 실제 학습 모델 구분", () => {
   it("가상 파일과 로컬 요청 기록을 보존하되 모든 완료 모델 선택에서 제외한다", () => {
     const storage = memoryStorage();
-    const trained = baseJob({ id: "trained", kind: "style", status: "completed", loraFileUrl: "https://cdn.example/model.safetensors" });
+    const accountScope = "fal:" + "a".repeat(64);
+    const trained = baseJob({ id: "trained", kind: "style", status: "completed", loraFileUrl: "https://cdn.example/model.safetensors", resultVerifiedAt: FIXED_ISO });
     const local = baseJob({ id: "legacy", kind: "style", status: "completed", providerRequestId: "local-toonchar-4", loraFileUrl: "lora://builtin-style/toonchar.safetensors", updatedAt: "2026-12-09T00:00:00.000Z" });
     const virtual = { ...local, id: "virtual", providerRequestId: "request-old" };
-    saveStudioLoraJobs(storage, [local, virtual, trained]);
-    const jobs = loadStudioLoraJobs(storage);
+    saveStudioLoraJobs(storage, [local, virtual, trained], accountScope);
+    const before = Array.from(storage.map.entries());
+    const jobs = loadStudioLoraJobs(storage, accountScope);
     expect(jobs).toHaveLength(3);
     expect(isLegacyLocalStudioLoraJob(local)).toBe(true);
     expect(isCompletedStudioLoraJob(virtual)).toBe(false);
+    const storedVirtual = jobs.find((job) => job.id === virtual.id);
+    expect(storedVirtual).toMatchObject({ loraFileUrl: null, legacyLocalPreset: true, lifecycle: "unverified", resultVerifiedAt: null });
+    expect(storedVirtual && isLegacyLocalStudioLoraJob(storedVirtual)).toBe(true);
+    expect(Array.from(storage.map.entries())).toEqual(before);
     expect(findCompletedStudioLoraJob(jobs, trained.characterId)?.id).toBe(trained.id);
     expect(listCompletedStudioStyleModels(jobs).map((job) => job.id)).toEqual([trained.id]);
     expect(findCompletedStudioStyleModel(jobs, local.id)).toBeNull();
     expect(isCompletedStudioLoraJob(baseJob({ status: "completed", loraFileUrl: " " }))).toBe(false);
   });
+  it("완료 판정은 실제 가중치·검증 상태와 로컬 출처를 모두 확인한다", () => {
+    const trained = baseJob({ status: "completed", loraFileUrl: "https://cdn.example/model.safetensors" });
+    expect(isCompletedStudioLoraJob(trained)).toBe(true);
+    expect(isCompletedStudioLoraJob({ ...trained, providerRequestId: "local-old" })).toBe(false);
+    expect(isCompletedStudioLoraJob({ ...trained, legacyLocalPreset: true })).toBe(false);
+    expect(isCompletedStudioLoraJob({ ...trained, lifecycle: "unverified" })).toBe(false);
+    expect(isCompletedStudioLoraJob({ ...trained, loraFileUrl: "https://cdn.example/preview.png" })).toBe(false);
+    expect(isCompletedStudioLoraJob({ ...trained, loraFileUrl: "http://cdn.example/model.safetensors" })).toBe(false);
+  });
+
+  it("로컬 프리셋은 진행 상태나 미검증 여부와 무관하게 공급자를 조회하지 않는다", async () => {
+    const { fetchImpl, urls } = routingFetch({ status: () => jsonResponse(200, { status: "COMPLETED" }) });
+    const legacyJobs = [
+      baseJob({ providerRequestId: "local-old", status: "queued" }),
+      baseJob({ status: "training", loraFileUrl: "lora://builtin-style/old.safetensors" }),
+      baseJob({ status: "completed", lifecycle: "unverified", legacyLocalPreset: true }),
+    ];
+    for (const job of legacyJobs) {
+      const outcome = await refreshStudioLoraJob({ fetchImpl, now: FIXED_NOW }, "key", job);
+      expect(outcome.ok && outcome.data.queried).toBe(false);
+      expect(outcome.ok && outcome.data.job).toBe(job);
+    }
+    expect(urls).toEqual([]);
+  });
+
 });

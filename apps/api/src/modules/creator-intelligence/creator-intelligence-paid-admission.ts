@@ -10,6 +10,7 @@ import {
 
 export const CREATOR_INTELLIGENCE_PAID_OPERATIONS = [
   "voice",
+  "voice-clone",
   "sound-effect",
   "translation",
   "mesh-create",
@@ -31,6 +32,11 @@ const POLICIES: Readonly<Record<CreatorIntelligencePaidOperation, PaidPolicy>> =
       userDailyRequests: 120,
       globalDailyRequests: 20_000,
       costUnits: 1,
+    }),
+    "voice-clone": Object.freeze({
+      userDailyRequests: 3,
+      globalDailyRequests: 500,
+      costUnits: 10,
     }),
     "sound-effect": Object.freeze({
       userDailyRequests: 24,
