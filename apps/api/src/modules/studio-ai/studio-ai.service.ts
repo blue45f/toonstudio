@@ -1,7 +1,13 @@
 import { rejectUnavailableServerAi, sharedFreeAiPoolEnabled } from "../../config/user-funded-ai-policy";
 import { studioAiCapabilityStatuses } from "./studio-ai-capabilities";
-import { studioAiOpenRouterConsentAllowed, studioAiTransmissionBlocked } from "./studio-ai-privacy-guard";
-import { beginStudioAiOpenRouterAudit } from "./studio-ai-transmission-audit";
+import {
+  assertStudioAiChatTransmissionConsent,
+  beginStudioAiExchangeAudit,
+  buildStudioAiGatewayPayload,
+  resolveStudioAiChatTransmissionProviders,
+  studioAiProviderUnavailableException,
+  type StudioAiChatGenerationSpec,
+} from "./studio-ai-gateway-transmission";
 
 import {
   BadRequestException,
@@ -51,7 +57,6 @@ import { StudioAiStatelessPremiumBudget } from "./studio-ai-stateless-budget";
 import { studioAiPremiumBudgetFailure } from "./studio-ai-premium-failure";
 import {
   classifyStudioAiProviderFailure,
-  resolveStudioAiProviderCandidates,
   resolveStudioAiProviders,
   resolveStudioAiProviderOrder,
   resolveStudioAiTimeoutMs,
@@ -527,29 +532,12 @@ export class StudioAiService {
       requestHash: studioAiCanonicalRequestHash(input),
     };
     const providerPreference = input.provider ?? "auto";
-    if (providerPreference === "openrouter" && !studioAiOpenRouterConsentAllowed(input)) {
-      throw studioAiTransmissionBlocked();
-    }
+    assertStudioAiChatTransmissionConsent(input);
     const premiumDecision = await this.premiumDecision(userId, providerPreference);
-    const providers = resolveStudioAiProviderCandidates(
-      providerPreference,
-      process.env,
-      input.providerOrder ?? [],
-      {
-        premiumAllowed: premiumDecision.allowed, allowTrainingProviders: input.allowTrainingProviders,
-        dataClass: input.dataClass, openRouterPolicyVersion: input.openRouterPolicyVersion,
-      },
-    );
+    const providers = resolveStudioAiChatTransmissionProviders(input, premiumDecision.allowed);
     if (providers.length === 0) {
-      if (providerPreference === "openrouter") throw studioAiTransmissionBlocked();
       if (premiumDecision.budgetExhausted) throw dailyQuotaExceededException();
-      throw new ServiceUnavailableException({
-        code: "FREE_AI_POOL_UNAVAILABLE",
-        message: providerPreference === "auto"
-          ? "자동 무료 AI가 아직 연결되지 않았어요. 개인 무료 API 키를 입력하면 계속 사용할 수 있어요."
-          : "선택한 무료 AI 제공자가 준비되지 않았어요. 자동 선택이나 개인 무료 API 키를 이용하세요.",
-        settingsHref: "/settings/ai",
-      });
+      throw studioAiProviderUnavailableException(providerPreference);
     }
     const exchange = buildStudioAiChatExchange(userId, input, providers, (provider, call) => this.completeViaCapabilityBoundary(
       input, provider, call.reservedTokens, call.spec, call.anonymousUserId, idempotencyKey, call.tenantId, call.timeoutMs, call.clientSignal
@@ -660,11 +648,7 @@ export class StudioAiService {
     input: StudioAiChatDto,
     provider: StudioAiProviderConfig,
     reservedTokens: number,
-    spec: {
-      temperature: number;
-      maxTokens: number;
-      responseFormat: "json" | "text";
-    },
+    spec: StudioAiChatGenerationSpec,
     anonymousUserId: string | undefined,
     idempotencyKey: string,
     tenantId: string,
@@ -674,24 +658,9 @@ export class StudioAiService {
     // 분산 웹훅의 입력 계약은 OpenRouter를 받지 않는다. 무료 요청은 아래 직접 경로에서 가격·플러그인 제한을 전송한다.
     if (!this.capabilityDispatcher || (provider.id === "openrouter" && provider.freePool)) return null;
 
-    const payload = {
-      operation: "studio-ai-chat",
-      capability: "studio-ai-chat",
-      tenant: tenantId,
-      provider: provider.id,
-      modelHint: provider.model,
-      temperature: spec.temperature,
-      maxTokens: spec.maxTokens,
-      responseFormat: spec.responseFormat,
-      task: input.task,
-      system: input.system,
-      user: input.user,
-      anonymousUserId: anonymousUserId ?? null,
-      ...(input.allowTrainingProviders === undefined ? {} : { allowTrainingProviders: input.allowTrainingProviders }),
-      ...(input.dataClass === undefined ? {} : { dataClass: input.dataClass }),
-      ...(input.openRouterPolicyVersion === undefined ? {} : { openRouterPolicyVersion: input.openRouterPolicyVersion }),
-      requestKey: idempotencyKey,
-    };
+    const payload = buildStudioAiGatewayPayload({
+      request: input, provider, spec, anonymousUserId, idempotencyKey, tenantId,
+    });
     const dispatchResult = await this.capabilityDispatcher.dispatch(
       {
         tenantId,
@@ -935,10 +904,7 @@ export class StudioAiService {
           throw new BadGatewayException("AI 요청 형식을 만들지 못했어요.");
         }
 
-        const transmissionAudit = provider.id === "openrouter" ? beginStudioAiOpenRouterAudit({
-          privacy: provider.openRouterPrivacy, consent: exchange.openRouterAudit?.consent,
-          model: provider.model, channel: exchange.openRouterAudit?.channel ?? "chat",
-        }) : undefined;
+        const transmissionAudit = beginStudioAiExchangeAudit(provider, exchange);
         let response: Response;
         try {
           response = await fetch(provider.endpoint, {

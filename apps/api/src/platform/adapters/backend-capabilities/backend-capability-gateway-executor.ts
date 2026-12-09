@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { OPENROUTER_PRIVACY_REQUEST_HEADERS, resolveOpenRouterPrivacySettings } from "@toonstudio/contracts/studio-ai-transmission-policy";
-import { prepareStudioAiOpenRouterTransmission } from "../../../modules/studio-ai/studio-ai-privacy-guard";
-import { beginStudioAiOpenRouterAudit } from "../../../modules/studio-ai/studio-ai-transmission-audit";
+import {
+  prepareStudioAiGatewayTransmission,
+  type StudioAiGatewayTransmissionAudit,
+} from "../../../modules/studio-ai/studio-ai-gateway-transmission";
 
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { z } from "zod";
@@ -11,7 +12,6 @@ import {
   classifyStudioAiProviderFailure,
   resolveStudioAiProviderCandidates,
   resolveStudioAiTimeoutMs,
-  studioAiFreeProviderRequestOptions,
   type StudioAiProviderConfig,
 } from "../../../modules/studio-ai/studio-ai-provider";
 import { STUDIO_AI_BILLING_FAILOVER_REASON, studioAiProviderRequestId } from "../../../modules/studio-ai/studio-ai-provider";
@@ -1130,50 +1130,17 @@ export class BackendCapabilityGatewayExecutor {
       timeoutMs
     );
     timer.unref?.();
-    let transmissionAudit: ReturnType<typeof beginStudioAiOpenRouterAudit>;
+    let transmissionAudit: StudioAiGatewayTransmissionAudit;
 
     try {
-      let outgoingBody: Record<string, unknown> = {
-        model: provider.model,
-        ...studioAiFreeProviderRequestOptions(provider),
-        messages: [
-          { role: "system", content: webhookPayload.system },
-          { role: "user", content: webhookPayload.user },
-        ],
-        ...(provider.id !== "openrouter" ? { thinking: { type: "disabled" } } : {}),
-        temperature: webhookPayload.temperature,
-        max_tokens: webhookPayload.maxTokens,
-        stream: false,
-        ...(webhookPayload.responseFormat === "json"
-          ? { response_format: { type: "json_object" } }
-          : {}),
-        ...(provider.id === "deepseek" && webhookPayload.anonymousUserId
-          ? { user_id: webhookPayload.anonymousUserId }
-          : {}),
-      };
-      if (provider.id === "openrouter") {
-        try {
-          outgoingBody = prepareStudioAiOpenRouterTransmission(
-            outgoingBody, provider.openRouterPrivacy ?? resolveOpenRouterPrivacySettings({}), webhookPayload, provider.endpoint,
-          );
-        } catch {
-          clearTimeout(timer);
-          return { kind: "rejected", retryable: false, errorCode: "OPENROUTER_TRANSMISSION_BLOCKED", terminal: true, allowFailover: false };
-        }
-      }
-      transmissionAudit = provider.id === "openrouter" ? beginStudioAiOpenRouterAudit({
-        privacy: provider.openRouterPrivacy, consent: webhookPayload, model: provider.model, channel: "gateway",
-      }) : undefined;
+      const prepared = prepareStudioAiGatewayTransmission(provider, webhookPayload);
+      if (!prepared.ok) return prepared.failure;
+      transmissionAudit = prepared.audit;
       const response = await fetch(provider.endpoint, {
         method: "POST",
         redirect: "error",
-        headers: {
-          Authorization: `Bearer ${provider.apiKey}`,
-          "Content-Type": "application/json",
-          ...(provider.id === "zai" ? { "Accept-Language": "en-US,en" } : {}),
-          ...(provider.id === "openrouter" ? OPENROUTER_PRIVACY_REQUEST_HEADERS : {}),
-        },
-        body: JSON.stringify(outgoingBody),
+        headers: prepared.headers,
+        body: JSON.stringify(prepared.body),
         signal: controller.signal,
       });
 
