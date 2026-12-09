@@ -221,7 +221,7 @@ export function StudioAiLoraTrainingPanel({
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Link
               to="/settings/api-keys"
-              className="inline-flex min-h-11 items-center rounded-lg bg-accent px-3 text-[12px] font-bold text-on-scrim transition hover:bg-accent-2"
+              className="inline-flex min-h-11 items-center rounded-lg bg-accent px-3 text-[12px] font-bold text-on-accent transition hover:bg-accent-2"
             >
               {text("통합 API 키 설정에서 fal.ai 키 등록하기")}
             </Link>
@@ -393,7 +393,7 @@ export function StudioAiLoraTrainingPanel({
               type="button"
               onClick={() => void startTraining()}
               disabled={busy !== null}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12px] font-bold text-on-scrim transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12px] font-bold text-on-accent transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy === "training" ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -456,7 +456,7 @@ export function StudioAiLoraTrainingPanel({
                   type="button"
                   onClick={() => void runGeneration()}
                   disabled={busy !== null}
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12px] font-bold text-on-scrim transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12px] font-bold text-on-accent transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy === "generation" ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

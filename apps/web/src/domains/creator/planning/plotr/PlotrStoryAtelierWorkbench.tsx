@@ -19,8 +19,7 @@ import {
   Sparkles,
   Wand2,
 } from "lucide-react";
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
-import Link from "@/shared/navigation/router-link";
+import { Suspense, lazy, useCallback, useMemo, useState } from "react";
 import type { EpisodePlanWithSynopsis } from "../studio-episode-synopsis";
 import {
   buildEpisodePlanPatchFromPlotr,
@@ -28,21 +27,14 @@ import {
   exportPlotrTextConti,
 } from "./plotr-consistency-and-batch";
 import {
-  STUDIO_PLOTR_UPDATED_EVENT,
   createPlotrDocumentFromTemplate,
-  loadPlotrDocument,
-  loadPlotrDocumentSync,
-  savePlotrDocument,
 } from "./plotr-device-store";
 import {
   PLOTR_GENRE_TEMPLATES,
   PLOTR_REWRITE_DIRECTIVES,
   extractConsistencyAssetsFromScript,
-  generatePlotrScriptDraft,
-  revisePlotrScriptByDirective,
 } from "./plotr-genre-templates";
 import { parseScriptToPlotrCuts } from "./plotr-script-cut-engine";
-import { generateFourCutWebtoonFromIdea } from "./plotr-visual-cut-renderer";
 import {
   PLOTR_FORMAT_META,
   type PlotrDocumentState,
@@ -55,7 +47,6 @@ import { PlotrScriptHelperDrawer } from "./PlotrScriptHelperDrawer";
 import type { AttachedReferenceImagePayload } from "./StoryMultimodalComposerBar";
 import {
   buildSpeechPreviewText,
-  handoffStoryToMotionWebtoon,
   serializeSeparatedLayerCutBundle,
   triggerStoryTextDownload,
 } from "./story-motion-and-layered-export";
@@ -68,6 +59,16 @@ import {
   StoryMotionHandoffControl,
   StoryVisualFormatCards,
 } from "./StoryVisualFormatCards";
+import { useStoryDocument } from "./use-story-document";
+import { useStoryDocumentReplacement } from "./use-story-document-replacement";
+import { useStoryScriptAssistance } from "./use-story-script-assistance";
+import { storyScriptInputFingerprint } from "./story-script-assistance";
+import { reconcileStoryCuts } from "./story-cut-reconciliation";
+import { StoryDocumentSaveStatus } from "./StoryDocumentSaveStatus";
+import { StoryScriptCandidatePanel } from "./StoryScriptCandidatePanel";
+import { StoryImageExportControls } from "./StoryImageExportControls";
+import { StoryNativeEditorHandoffControl } from "./StoryNativeEditorHandoffControl";
+import { useStoryMotionHandoff } from "./use-story-motion-handoff";
 import "./plotr-story-atelier.css";
 
 const LazyScriveningsCodexView = lazy(() =>
@@ -121,7 +122,7 @@ function resolveBeginnerGuideStep(doc: PlotrDocumentState): {
       messageKo: `비어 있는 소재(+) ${emptyAssets}개를 채우거나 ‘빈 컷 한꺼번에 조립’을 눌러 일관성을 맞추세요.`,
     };
   }
-  const unreadyCuts = doc.cuts.filter((c) => !c.renderReady).length;
+  const unreadyCuts = doc.cuts.filter((c) => !c.generatedImage).length;
   if (unreadyCuts > 0) {
     return {
       stepLabel: "4단계 · 콘티 조립",
@@ -140,9 +141,10 @@ export function PlotrStoryAtelierWorkbench({
   onApplyToEpisodePlan,
   storyboardHref = null,
 }: PlotrStoryAtelierWorkbenchProps) {
-  const [doc, setDoc] = useState<PlotrDocumentState>(() =>
-    loadPlotrDocumentSync(projectId),
-  );
+  const story = useStoryDocument(projectId);
+  const { document: doc, commit, read } = story;
+  const replacement = useStoryDocumentReplacement(read, commit);
+  const scriptAi = useStoryScriptAssistance(doc);
   const [expertMode, setExpertMode] = useState(false);
   const [activeTab, setActiveTab] = useState<ExpertSubTab>("cuts");
   const [showScriptHelper, setShowScriptHelper] = useState(false);
@@ -150,89 +152,37 @@ export function PlotrStoryAtelierWorkbench({
   const [noticeKo, setNoticeKo] = useState<string | null>(null);
   const [exportedContiPreview, setExportedContiPreview] = useState<string | null>(null);
   const [layeredBundlePreview, setLayeredBundlePreview] = useState<string | null>(null);
-  const [motionHandoffHref, setMotionHandoffHref] = useState<string | null>(null);
+  const motionHandoff = useStoryMotionHandoff(read, setNoticeKo);
 
-  useEffect(() => {
-    let alive = true;
-    void loadPlotrDocument(projectId).then((loaded) => {
-      if (alive) setDoc(loaded);
-    });
-    const onExternalUpdate = (event: Event) => {
-      if (!(event instanceof CustomEvent) || !event.detail) return;
-      const incoming = event.detail as Partial<PlotrDocumentState>;
-      if (incoming.projectId === projectId && incoming.schemaVersion === 1) {
-        setDoc(incoming as PlotrDocumentState);
-      }
-    };
-    window.addEventListener(STUDIO_PLOTR_UPDATED_EVENT, onExternalUpdate);
-    return () => {
-      alive = false;
-      window.removeEventListener(STUDIO_PLOTR_UPDATED_EVENT, onExternalUpdate);
-    };
-  }, [projectId]);
-
-  const commitDocument = useCallback(
-    (
-      updater: (prev: PlotrDocumentState) => PlotrDocumentState,
-      feedback?: string,
-    ) => {
-      setDoc((prev) => {
-        const next = updater(prev);
-        void savePlotrDocument(next);
-        return next;
-      });
-      if (feedback) setNoticeKo(feedback);
-    },
-    [],
-  );
+  const commitDocument = useCallback((updater: (previous: PlotrDocumentState) => PlotrDocumentState, feedback?: string) => {
+    try {
+      const applied = commit(updater);
+      if (applied && feedback) setNoticeKo(feedback);
+    } catch (cause) { setNoticeKo(cause instanceof Error ? cause.message : "수정 내용을 적용하지 못했어요."); }
+  }, [commit]);
 
   const guide = useMemo(() => resolveBeginnerGuideStep(doc), [doc]);
 
   const handleApplyGenreTemplate = (templateId: PlotrGenreTemplateId) => {
-    const seeded = createPlotrDocumentFromTemplate(projectId, templateId);
-    commitDocument(
-      () => seeded,
-      `‘${seeded.title}’ 샘플로 대본·${seeded.cuts.length}컷, 소재, 타임라인, 공간 보드를 한 번에 채웠어요.`,
-    );
-    setExportedContiPreview(null);
+    void replacement.replace(() => createPlotrDocumentFromTemplate(projectId, templateId)).then((applied) => {
+      if (applied) { setExportedContiPreview(null); setNoticeKo("이전 콘티를 보관하고 장르 샘플을 적용했어요."); }
+    });
   };
-
   const handleGenerateFourCutFromIdea = (idea: string) => {
-    commitDocument(
-      (prev) =>
-        generateFourCutWebtoonFromIdea({
-          idea,
-          projectId,
-          format: prev.format,
-          baseDocument: prev,
-        }),
-      "한 문장 아이디어로 4컷 비주얼 웹툰, 인물 설정집, 구도, 말풍선을 즉시 조립했어요.",
-    );
-    setExportedContiPreview(null);
+    void scriptAi.run("draft", idea, { ...doc.helper, logline: idea, length: "short" });
   };
-
-  const handleGenerateDraftFromHelper = () => {
-    const draft = generatePlotrScriptDraft(doc.helper);
-    commitDocument(
-      (prev) => ({
-        ...prev,
-        rawScript: draft,
-        title: prev.title === "새 이야기 콘티" ? `${prev.helper.genre} 1화 콘티` : prev.title,
-      }),
-      "고른 태그와 소재로 대본 초안을 작성했어요. 아래에서 자유롭게 고쳐 보세요.",
-    );
-  };
-
+  const handleGenerateDraftFromHelper = () => { void scriptAi.run("draft"); };
   const handleApplyRewrite = (directive: string) => {
-    if (!directive.trim() || !doc.rawScript.trim()) return;
-    commitDocument(
-      (prev) => ({
-        ...prev,
-        rawScript: revisePlotrScriptByDirective(prev.rawScript, directive),
-      }),
-      `‘${directive.trim()}’ 방향으로 대본을 다듬었어요.`,
-    );
-    setRewriteDirective("");
+    if (directive.trim() && doc.rawScript.trim()) void scriptAi.run("rewrite", directive);
+  };
+  const handleApplyScriptCandidate = () => {
+    const candidate = scriptAi.candidate;
+    if (!candidate?.script || !scriptAi.canApply) return;
+    const script = candidate.script;
+    void replacement.replace((previous) => {
+      if (storyScriptInputFingerprint(previous) !== candidate.inputFingerprint) throw new Error("원고가 바뀌어 후보를 적용하지 않았어요.");
+      return { ...previous, rawScript: script, inputMode: "script" };
+    }).then((applied) => { if (applied) { scriptAi.discard(); setNoticeKo("검토한 AI 후보를 원고에 적용했어요. 컷 나누기로 이어서 편집하세요."); } });
   };
 
   const handleExtractCharacters = () => {
@@ -273,20 +223,15 @@ export function PlotrStoryAtelierWorkbench({
             cutNotes: cut.cameraShot,
             orderIndex: idx,
           }));
-    commitDocument(
-      (prev) => ({
-        ...prev,
-        assets: enrichedAssets,
-        cuts: nextCuts,
-        scenes: derivedScenes,
-      }),
-      `${PLOTR_FORMAT_META[doc.format].labelKo} 형식으로 ${nextCuts.length}컷을 나누고 소재를 연결했어요.`,
-    );
+    void replacement.replace((prev) => ({
+      ...prev, assets: enrichedAssets, cuts: reconcileStoryCuts(prev.cuts, nextCuts), scenes: derivedScenes,
+    })).then((applied) => { if (applied) setNoticeKo(`${nextCuts.length}컷으로 나누고 기존 원본과 편집을 보존했어요.`); });
   };
 
   const handleExportTextConti = () => {
     const txt = exportPlotrTextConti(doc);
     setExportedContiPreview(txt);
+    triggerStoryTextDownload("storyboard.txt", txt);
     setNoticeKo("글콘티(.txt)를 만들었어요. 그림이 없어도 바로 복사·저장할 수 있어요.");
   };
 
@@ -296,35 +241,21 @@ export function PlotrStoryAtelierWorkbench({
     const safeName = (doc.title.trim() || "story-conti").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
     triggerStoryTextDownload(`${safeName}-layered-cuts.json`, jsonText);
     setNoticeKo(
-      "선화·밑색·말풍선·대사 분리 레이어 번들(.json)과 1:1·9:16 컷 메타데이터를 생성했어요.",
+      "컷별 제작 지시와 대사 정보를 JSON으로 내보냈어요. 이미지 파일은 제작 파일 내보내기에서 선택하세요.",
     );
-  };
-
-  const handleHandoffToMotionWebtoon = (): string | null => {
-    if (doc.cuts.length === 0) return null;
-    const result = handoffStoryToMotionWebtoon(doc);
-    setMotionHandoffHref(result.href);
-    setNoticeKo(
-      `모션 웹툰 초안(${result.episode.cuts.length}컷 · 검증 오류 ${result.validationIssueCount}건)을 저장했어요. 모션 웹툰 스튜디오로 이동해요.`,
-    );
-    return result.href;
   };
 
   const handleApplyAudiencePreset = (preset: StoryAudienceQuickPreset) => {
-    commitDocument(
-      (prev) => applyAudiencePresetToDocument(prev, preset),
-      `‘${preset.labelKo}’ 프리셋(${PLOTR_FORMAT_META[preset.format].aspectRatioCode})으로 대본과 컷을 세팅했어요.`,
-    );
-    setExportedContiPreview(null);
-    setLayeredBundlePreview(null);
+    void replacement.replace((prev) => applyAudiencePresetToDocument(prev, preset)).then((applied) => {
+      if (applied) { setNoticeKo(`‘${preset.labelKo}’ 프리셋을 적용하고 이전 콘티를 보관했어요.`); setExportedContiPreview(null); setLayeredBundlePreview(null); }
+    });
   };
 
   const handleAttachManuscript = (text: string, fileName: string) => {
     const nextInputMode: PlotrInputMode = /\[컷\s*\d+\]/u.test(text) ? "script" : "webnovel-story";
-    commitDocument(
-      (prev) => ({ ...prev, rawScript: text, inputMode: nextInputMode }),
-      `원고 파일 '${fileName}'을 대본 편집기에 불러왔어요.`,
-    );
+    void replacement.replace((prev) => ({ ...prev, rawScript: text, inputMode: nextInputMode })).then((applied) => {
+      if (applied) setNoticeKo(`이전 원고를 보관하고 '${fileName}'을 대본 편집기에 불러왔어요.`);
+    });
   };
 
   const handleAttachReferenceImage = (payload: AttachedReferenceImagePayload) => {
@@ -377,6 +308,8 @@ export function PlotrStoryAtelierWorkbench({
       <div className="plotr-spectrum-ribbon" aria-hidden="true" />
 
       <div className="space-y-4 p-4 sm:p-5">
+        <StoryDocumentSaveStatus document={doc} state={story.saveState} error={story.error ?? replacement.error} retry={story.retrySave} reload={story.reload} restore={() => { void replacement.restore(); }} busy={replacement.busy} />
+        <fieldset disabled={story.readOnly || replacement.busy} className="min-w-0 space-y-4 border-0 p-0">
         {/* 상단 헤더: 간편 모드(기본) ↔ 전문가 도구 원탭 전환 */}
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
@@ -436,6 +369,8 @@ export function PlotrStoryAtelierWorkbench({
           onVoiceTranscript={handleVoiceTranscript}
           speechPreviewText={speechPreviewText}
         />
+
+        <StoryScriptCandidatePanel candidate={scriptAi.candidate} busy={scriptAi.busy} error={scriptAi.error} canApply={scriptAi.canApply} onApply={handleApplyScriptCandidate} onDiscard={scriptAi.discard} onCancel={scriptAi.cancel} />
 
         {/* 1클릭 장르 샘플 시작 카드 4종 */}
         <section aria-label="장르 샘플로 바로 시작하기" className="space-y-2">
@@ -575,14 +510,14 @@ export function PlotrStoryAtelierWorkbench({
               className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
             >
               <Layers className="size-3.5 text-accent" aria-hidden="true" />
-              <span>분리 레이어 번들(.json)</span>
+              <span>제작 지시서(.json)</span>
             </button>
 
             <StoryMotionHandoffControl
-              disabled={doc.cuts.length === 0}
-              handoffHref={motionHandoffHref}
+              disabled={doc.cuts.length === 0 || motionHandoff.busy}
+              handoffHref={motionHandoff.href}
               btnClass={BTN}
-              onTrigger={handleHandoffToMotionWebtoon}
+              onTrigger={motionHandoff.prepare}
             />
 
             {activeEpisodePlan && onApplyToEpisodePlan ? (
@@ -600,14 +535,13 @@ export function PlotrStoryAtelierWorkbench({
             ) : null}
 
             {storyboardHref ? (
-              <Link
-                href={storyboardHref}
-                className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
-              >
-                2D 원고 컷으로 넘기기
-              </Link>
+              <StoryNativeEditorHandoffControl document={doc} href={storyboardHref} disabled={story.readOnly || replacement.busy} />
             ) : null}
           </div>
+
+          <StoryImageExportControls document={doc} />
+
+          <button type="button" className={BTN} disabled={!doc.rawScript.trim() || scriptAi.busy} onClick={() => { void scriptAi.run("analyze"); }}>원고 AI 분석</button>
 
           {expertMode && doc.rawScript.trim() ? (
             <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
@@ -707,6 +641,7 @@ export function PlotrStoryAtelierWorkbench({
             document={doc}
             expertMode={expertMode}
             onUpdateDocument={commitDocument}
+            readOnly={story.readOnly || replacement.busy}
           />
         ) : (
           <Suspense
@@ -744,7 +679,7 @@ export function PlotrStoryAtelierWorkbench({
                 }
                 onCompileBranchToConti={(compiled) => {
                   if (!compiled.compiledScript.trim()) return;
-                  commitDocument((prev) => {
+                  void replacement.replace((prev) => {
                     const enrichedAssets = extractConsistencyAssetsFromScript(compiled.compiledScript, prev.assets);
                     const nextCuts = parseScriptToPlotrCuts({
                       script: compiled.compiledScript,
@@ -755,13 +690,14 @@ export function PlotrStoryAtelierWorkbench({
                       panelBorderEnabled: prev.panelBorderEnabled,
                       panelBorderWidthPx: prev.panelBorderWidthPx,
                     });
-                    return { ...prev, rawScript: compiled.compiledScript, assets: enrichedAssets, cuts: nextCuts };
-                  }, compiled.summaryKo);
+                    return { ...prev, rawScript: compiled.compiledScript, assets: enrichedAssets, cuts: reconcileStoryCuts(prev.cuts, nextCuts) };
+                  }).then((applied) => { if (applied) setNoticeKo(compiled.summaryKo); });
                 }}
               />
             )}
           </Suspense>
         )}
+        </fieldset>
       </div>
     </section>
   );

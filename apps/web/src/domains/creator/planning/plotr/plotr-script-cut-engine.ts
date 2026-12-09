@@ -13,6 +13,9 @@ import type {
   PlotrReverseShotWarning,
 } from "./plotr-types";
 
+import { parseStoryScriptBuckets } from "./story-script-parser";
+import { crossesStoryCameraAxis, reflectStoryCameraAxis } from "./story-camera-axis";
+
 export interface ParseScriptToCutsInput {
   readonly script: string;
   readonly format: PlotrOutputFormat;
@@ -22,9 +25,6 @@ export interface ParseScriptToCutsInput {
   readonly panelBorderEnabled?: boolean;
   readonly panelBorderWidthPx?: number;
 }
-
-const MARKER_LINE_RE = /^(?:\[\s*컷\s*(\d+)\s*\]|컷\s*(\d+)\s*[:.]|(\d+)\.\s+)(.*)$/u;
-const DIALOGUE_LINE_RE = /^([가-힣A-Za-z0-9\s]{1,14})\s*:\s*(.+)$/u;
 
 function inferCameraAndEmotion(
   action: string,
@@ -207,78 +207,8 @@ export function parseScriptToPlotrCuts(
   if (!trimmed) return Object.freeze([]);
 
   const assets = input.assets ?? [];
-  const rawLines = trimmed.split("\n").map((l) => l.trim()).filter(Boolean);
-  const hasMarkers = rawLines.some((line) => MARKER_LINE_RE.test(line));
-
-  interface RawCutBucket {
-    actionParts: string[];
-    dialogues: PlotrCutDialogue[];
-  }
-  const buckets: RawCutBucket[] = [];
-
-  if (input.inputMode === "script" && hasMarkers) {
-    let current: RawCutBucket | null = null;
-    rawLines.forEach((line, lineIdx) => {
-      const marker = MARKER_LINE_RE.exec(line);
-      if (marker) {
-        current = { actionParts: [], dialogues: [] };
-        buckets.push(current);
-        const rest = (marker[4] ?? "").trim();
-        if (rest) current.actionParts.push(rest);
-        return;
-      }
-      if (!current) {
-        current = { actionParts: [], dialogues: [] };
-        buckets.push(current);
-      }
-      const dlg = DIALOGUE_LINE_RE.exec(line);
-      if (dlg) {
-        const speaker = dlg[1]!.trim();
-        const rawText = dlg[2]!.trim();
-        const isNarration = /^\((?:나레이션|독백|혼잣말)\)/u.test(rawText);
-        const cleanText = rawText
-          .replace(/^\((?:나레이션|독백|혼잣말)\)\s*/u, "")
-          .replace(/^["“]|["”]$/gu, "")
-          .trim();
-        current.dialogues.push({
-          id: `dlg-${buckets.length}-${lineIdx}`,
-          speaker: isNarration ? "" : speaker,
-          text: cleanText,
-          kind: isNarration ? "narration" : "speech",
-        });
-      } else {
-        current.actionParts.push(line);
-      }
-    });
-  } else {
-    const chunks = splitProseIntoChunks(trimmed, input.format);
-    chunks.forEach((chunk, chunkIdx) => {
-      const bucket: RawCutBucket = { actionParts: [], dialogues: [] };
-      chunk.split("\n").forEach((line, lineIdx) => {
-        const dlg = DIALOGUE_LINE_RE.exec(line);
-        const quoteMatch = /^[“"]([^”"]+)[”"]$/u.exec(line);
-        if (dlg) {
-          bucket.dialogues.push({
-            id: `dlg-p-${chunkIdx}-${lineIdx}`,
-            speaker: dlg[1]!.trim(),
-            text: dlg[2]!.replace(/^["“]|["”]$/gu, "").trim(),
-            kind: "speech",
-          });
-        } else if (quoteMatch) {
-          bucket.dialogues.push({
-            id: `dlg-q-${chunkIdx}-${lineIdx}`,
-            speaker: "등장인물",
-            text: quoteMatch[1]!.trim(),
-            kind: "speech",
-          });
-        } else {
-          bucket.actionParts.push(line);
-        }
-      });
-      buckets.push(bucket);
-    });
-  }
-
+  const buckets = parseStoryScriptBuckets(trimmed, () => splitProseIntoChunks(trimmed, input.format));
+  const usedIds = new Set<string>();
   let lastLocation =
     assets.find((a) => a.category === "location")?.name ??
     (input.worldSettingNote?.trim().slice(0, 18) || "주요 무대");
@@ -303,10 +233,14 @@ export function parseScriptToPlotrCuts(
       ? `[세계관 반영] ${input.worldSettingNote.trim().slice(0, 36)} · `
       : "";
 
+    const baseId = `plotr-cut-${bucket.number ?? idx + 1}`;
+    const cutId = usedIds.has(baseId) ? `${baseId}-${idx + 1}` : baseId;
+    usedIds.add(cutId);
     return Object.freeze({
-      id: `plotr-cut-${idx + 1}`,
+      id: cutId,
+      scriptSource: bucket.source,
       orderIndex: idx,
-      sceneTitle: `${idx + 1}컷`,
+      sceneTitle: `${bucket.number ?? idx + 1}컷`,
       actionSummary,
       dialogues: Object.freeze(bucket.dialogues),
       cameraShot: meta.cameraShot,
@@ -329,7 +263,7 @@ export function parseScriptToPlotrCuts(
     });
   });
 
-  return Object.freeze(cuts);
+  return retimeStoryCuts(cuts, false);
 }
 
 /**
@@ -345,21 +279,13 @@ export function auditReverseShotAxis(
     const curr = cuts[i]!;
     const prevSpeaker = prev.dialogues[0]?.speaker.trim() ?? "";
     const currSpeaker = curr.dialogues[0]?.speaker.trim() ?? "";
-    if (
-      prevSpeaker &&
-      currSpeaker &&
-      prevSpeaker !== currSpeaker &&
-      prev.locationName === curr.locationName &&
-      prev.cameraSide !== "center" &&
-      prev.cameraSide === curr.cameraSide
-    ) {
-      warnings.push({
-        cutId: curr.id,
-        previousCutId: prev.id,
-        locationName: curr.locationName,
-        messageKo: `${prev.sceneTitle}(${prevSpeaker}) → ${curr.sceneTitle}(${currSpeaker})가 같은 장소('${curr.locationName}')에서 같은 카메라 축(${curr.cameraSide === "left" ? "좌측" : "우측"})에 겹쳐 180° 시선 축이 흔들려요.`,
-      });
-    }
+    const sameScene = prev.locationName === curr.locationName;
+    const crossing = sameScene && prev.blocking3d && curr.blocking3d && crossesStoryCameraAxis(prev.blocking3d, curr.blocking3d);
+    const gaze = sameScene && !prev.blocking3d && !curr.blocking3d && prevSpeaker && currSpeaker && prevSpeaker !== currSpeaker && prev.cameraSide !== "center" && prev.cameraSide === curr.cameraSide;
+    if (crossing || gaze) warnings.push({
+      cutId: curr.id, previousCutId: prev.id, locationName: curr.locationName,
+      messageKo: crossing ? `${prev.sceneTitle} → ${curr.sceneTitle}: 카메라가 같은 배우 축의 반대편으로 넘어갔어요.` : `${prev.sceneTitle} → ${curr.sceneTitle}: 서로 다른 화자의 시선 방향이 같아요. 3D 정보가 없어 시선만 점검했어요.`,
+    });
   }
   return Object.freeze(warnings);
 }
@@ -370,28 +296,11 @@ export function fixReverseShotAxisOnCut(
 ): readonly PlotrCutCard[] {
   const startIdx = cuts.findIndex((c) => c.id === cutId);
   if (startIdx < 0) return cuts;
-  const copy = cuts.map((cut) => ({ ...cut }));
-  const target = copy[startIdx]!;
-  target.cameraSide = target.cameraSide === "left" ? "right" : "left";
-
-  // 같은 장소의 연속 리버스 샷이 다시 겹치지 않도록 이어지는 컷들의 좌/우 축도 교차 정렬한다.
-  for (let i = startIdx + 1; i < copy.length; i += 1) {
-    const prev = copy[i - 1]!;
-    const curr = copy[i]!;
-    const prevSpeaker = prev.dialogues[0]?.speaker.trim() ?? "";
-    const currSpeaker = curr.dialogues[0]?.speaker.trim() ?? "";
-    if (
-      prevSpeaker &&
-      currSpeaker &&
-      prevSpeaker !== currSpeaker &&
-      prev.locationName === curr.locationName &&
-      prev.cameraSide !== "center" &&
-      prev.cameraSide === curr.cameraSide
-    ) {
-      curr.cameraSide = curr.cameraSide === "left" ? "right" : "left";
-    }
-  }
-  return Object.freeze(copy.map((cut) => Object.freeze(cut)));
+  return cuts.map((cut, index) => index === startIdx ? {
+    ...cut,
+    ...(cut.blocking3d ? { blocking3d: reflectStoryCameraAxis(cut.blocking3d) } : {}),
+    cameraSide: cut.cameraSide === "left" ? "right" as const : "left" as const,
+  } : cut);
 }
 
 /**
@@ -474,6 +383,16 @@ export function toggleCutAssetReference(
   );
 }
 
+export function retimeStoryCuts(cuts: readonly PlotrCutCard[], renumber = true): readonly PlotrCutCard[] {
+  let cursor = 0;
+  return cuts.map((cut, orderIndex) => {
+    const duration = cut.durationSec;
+    const subtitleTimingLabel = duration === undefined ? undefined : `${cursor.toFixed(1)}s–${(cursor + duration).toFixed(1)}s`;
+    cursor += duration ?? 0;
+    return { ...cut, orderIndex, sceneTitle: renumber ? `${orderIndex + 1}컷` : cut.sceneTitle, subtitleTimingLabel };
+  });
+}
+
 export function movePlotrCut(
   cuts: readonly PlotrCutCard[],
   cutId: string,
@@ -483,17 +402,11 @@ export function movePlotrCut(
   const targetIdx = idx + direction;
   if (idx < 0 || targetIdx < 0 || targetIdx >= cuts.length) return cuts;
   const copy = [...cuts];
-  const [moved] = copy.splice(idx, 1);
-  copy.splice(targetIdx, 0, moved!);
-  return Object.freeze(
-    copy.map((cut, orderIndex) =>
-      Object.freeze({
-        ...cut,
-        orderIndex,
-        sceneTitle: `${orderIndex + 1}컷`,
-      }),
-    ),
-  );
+  const moved = copy[idx];
+  if (!moved) return cuts;
+  copy.splice(idx, 1);
+  copy.splice(targetIdx, 0, moved);
+  return retimeStoryCuts(copy);
 }
 
 export function splitPlotrCut(
@@ -507,25 +420,19 @@ export function splitPlotrCut(
   const firstCut: PlotrCutCard = Object.freeze({
     ...target,
     dialogues: Object.freeze(target.dialogues.slice(0, halfDlg)),
+    ...(target.durationSec ? { durationSec: target.durationSec / 2 } : {}),
   });
   const secondCut: PlotrCutCard = Object.freeze({
     ...target,
     id: `${target.id}-split-${cuts.length + 1}`,
     actionSummary: `${target.actionSummary} (이어지는 리액션)`,
     dialogues: Object.freeze(target.dialogues.slice(halfDlg)),
+    ...(target.durationSec ? { durationSec: target.durationSec / 2 } : {}),
     cameraSide: target.cameraSide === "left" ? "right" : "left",
     renderReady: false,
   });
   const combined = [...cuts.slice(0, idx), firstCut, secondCut, ...cuts.slice(idx + 1)];
-  return Object.freeze(
-    combined.map((cut, orderIndex) =>
-      Object.freeze({
-        ...cut,
-        orderIndex,
-        sceneTitle: `${orderIndex + 1}컷`,
-      }),
-    ),
-  );
+  return retimeStoryCuts(combined);
 }
 
 export function mergePlotrCutWithNext(
@@ -543,15 +450,9 @@ export function mergePlotrCutWithNext(
     dialogues: Object.freeze([...a.dialogues, ...b.dialogues]),
     referencedAssetIds: Object.freeze(mergedRefs),
     tensionScore: Math.max(a.tensionScore, b.tensionScore),
+    ...(a.durationSec || b.durationSec ? { durationSec: (a.durationSec ?? 0) + (b.durationSec ?? 0) } : {}),
+    sourceImages: [...(a.sourceImages ?? []), ...(b.sourceImages ?? []), ...(b.generatedImage ? [b.generatedImage] : [])],
   });
   const combined = [...cuts.slice(0, idx), merged, ...cuts.slice(idx + 2)];
-  return Object.freeze(
-    combined.map((cut, orderIndex) =>
-      Object.freeze({
-        ...cut,
-        orderIndex,
-        sceneTitle: `${orderIndex + 1}컷`,
-      }),
-    ),
-  );
+  return retimeStoryCuts(combined);
 }
