@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";
-import { bindStudioMediaOriginal, type StudioMediaProvenance } from "../studio-media-provenance";
+import { bindStudioMediaOriginal, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 import type { GeneratedVideoDisclosure } from "./generated-video-disclosure";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

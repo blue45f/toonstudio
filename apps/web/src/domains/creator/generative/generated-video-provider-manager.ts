@@ -1,4 +1,4 @@
-import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../studio-media-provenance";
+import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { probeGeneratedVideo } from "./generated-video-media";
 import { cancelGeneratedVideoProvider, downloadGeneratedVideoProvider, generatedVideoRequestFingerprint, GeneratedVideoProviderHttpError,

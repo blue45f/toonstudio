@@ -1,5 +1,5 @@
 import { createSha256Portable, sha256HexPortable } from "@/shared/lib/sha256-portable";
-import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../../studio-media-provenance";
+import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../../media-provenance/studio-media-provenance";
 import type { PlotrDocumentState, StoryCutImage } from "./plotr-types";
 import { assertStoryExportActive, downloadStoryExportBytes, storyExportFilename, yieldStoryExport } from "./story-export-raster";
 import { decodeStoryOriginalRaster } from "./story-source-archive";

@@ -1,4 +1,4 @@
-import { hasStudioAiMedia, paintStudioAiDisclosure, studioMediaProvenanceSchema, type StudioMediaProvenance } from "../studio-media-provenance";
+import { hasStudioAiMedia, paintStudioAiDisclosure, studioMediaProvenanceSchema, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 import {
   GENERATED_VIDEO_LIMITS, generatedVideoDuration, generatedVideoOpacity, generatedVideoSourceTime,
   generatedVideoTransitionDuration, validateGeneratedVideoSequence, type EditableGeneratedClip,
