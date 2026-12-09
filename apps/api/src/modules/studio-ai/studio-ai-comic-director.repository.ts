@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { dbPool } from "../../platform/database";
+import { publishStudioAiVisualBible } from "./studio-ai-visual-bible-publication.repository";
 
 import type {
   CreateStudioAiComicArtifactInput,
@@ -14,6 +15,7 @@ import type {
   StudioAiComicJobEventRecord,
   StudioAiComicJobRecord,
   StudioAiVisualBibleRevisionRecord,
+  StudioAiVisualBiblePublicationRecord,
   UpdateStudioAiComicDirectorSessionInput,
   UpdateStudioAiComicJobInput,
 } from "./studio-ai-comic-director.contract";
@@ -62,7 +64,7 @@ export interface StudioAiComicDirectorRepository {
     sessionId: string,
     sourceDigest: string,
     input: CreateStudioAiVisualBibleRevisionInput,
-  ): Promise<StudioAiVisualBibleRevisionRecord | null>;
+  ): Promise<StudioAiVisualBiblePublicationRecord | null>;
   listVisualBibleRevisions(
     userId: string,
     sessionId: string,
@@ -369,46 +371,11 @@ WHERE "sessionId" = $1 AND "userId" = $2 AND "status" = 'active'
     sessionId: string,
     sourceDigest: string,
     input: CreateStudioAiVisualBibleRevisionInput,
-  ): Promise<StudioAiVisualBibleRevisionRecord | null> {
-    const client = await this.pool.connect();
-    let transactionOpen = false;
-    try {
-      await client.query("BEGIN");
-      transactionOpen = true;
-      await client.query(
-        "SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended($1::text, 845011213))",
-        [sessionId],
-      );
-      const result = await client.query(
-        `
-INSERT INTO "studio_ai_visual_bible_revision" (
-  "id", "sessionId", "userId", "revision", "status", "sourceDigest", "payload", "createdAt"
-)
-SELECT $1, session."id", $2,
-       COALESCE((SELECT MAX("revision") + 1 FROM "studio_ai_visual_bible_revision" WHERE "sessionId" = session."id"), 1),
-       $4, $5, $6::jsonb, clock_timestamp()
-FROM "studio_ai_comic_director_session" AS session
-WHERE session."id" = $3 AND session."userId" = $2
-RETURNING "id", "sessionId", "revision", "status", "sourceDigest", "payload", "createdAt"
-`,
-        [
-          this.idFactory(),
-          userId,
-          sessionId,
-          input.status ?? "draft",
-          sourceDigest,
-          JSON.stringify(input.payload),
-        ],
-      );
-      await client.query("COMMIT");
-      transactionOpen = false;
-      return result.rows[0] ? bibleRow(result.rows[0]) : null;
-    } catch (error) {
-      if (transactionOpen) await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
-    }
+  ): Promise<StudioAiVisualBiblePublicationRecord | null> {
+    const result = await publishStudioAiVisualBible(
+      this.pool, userId, sessionId, sourceDigest, input, this.idFactory,
+    );
+    return result ? { ...bibleRow(result.revision), session: sessionRow(result.session) } : null;
   }
 
   async listVisualBibleRevisions(
@@ -650,6 +617,16 @@ ORDER BY artifact."createdAt" ASC
     try {
       await client.query("BEGIN");
       transactionOpen = true;
+      const session = await client.query(`
+SELECT "id" FROM "studio_ai_comic_director_session"
+WHERE "id" = $1 AND "userId" = $2 AND "revision" = $3
+FOR UPDATE
+`, [sessionId, userId, input.expectedRevision]);
+      if (!session.rows[0]) {
+        await client.query("ROLLBACK");
+        transactionOpen = false;
+        return null;
+      }
       await client.query(
         `
 UPDATE "studio_ai_comic_director_approval"

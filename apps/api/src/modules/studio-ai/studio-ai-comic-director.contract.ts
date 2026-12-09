@@ -1,3 +1,9 @@
+import {
+  StudioAiVisualBiblePublicationSchema,
+  type StudioAiVisualBiblePublicationRequest,
+  type StudioAiVisualBiblePublicationResponse,
+} from "@toonstudio/contracts/studio-ai-comic-director-publication";
+
 export const STUDIO_AI_COMIC_DIRECTOR_STAGES = [
   "brief",
   "direction",
@@ -145,10 +151,10 @@ export interface UpdateStudioAiComicDirectorSessionInput {
   readonly payload?: Record<string, unknown>;
 }
 
-export interface CreateStudioAiVisualBibleRevisionInput {
-  readonly status?: "draft" | "recommended" | "approved" | "deprecated";
-  readonly payload: Record<string, unknown>;
-}
+export type CreateStudioAiVisualBibleRevisionInput = StudioAiVisualBiblePublicationRequest;
+export type StudioAiVisualBiblePublicationRecord = StudioAiVisualBiblePublicationResponse<
+  Record<string, unknown>, StudioAiComicDirectorSessionRecord
+>;
 
 export interface CreateStudioAiComicJobInput {
   readonly operationId: string;
@@ -368,15 +374,7 @@ export function parseUpdateStudioAiComicDirectorSessionInput(
 export function parseCreateStudioAiVisualBibleRevisionInput(
   value: unknown,
 ): CreateStudioAiVisualBibleRevisionInput {
-  const input = record(value, "Visual Bible revision");
-  const allowed = ["draft", "recommended", "approved", "deprecated"] as const;
-  return {
-    status:
-      input.status === undefined
-        ? "draft"
-        : comicDirectorEnum(input.status, allowed, "status"),
-    payload: comicDirectorRecord(input.payload, "Visual Bible payload"),
-  };
+  return StudioAiVisualBiblePublicationSchema.parse(value);
 }
 
 export function parseCreateStudioAiComicJobInput(

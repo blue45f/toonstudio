@@ -4,12 +4,19 @@ import {
   parseCreateStudioAiComicApprovalInput,
   parseCreateStudioAiComicDirectorSessionInput,
   parseCreateStudioAiComicJobInput,
+  parseCreateStudioAiVisualBibleRevisionInput,
   parseUpdateStudioAiComicDirectorSessionInput,
   parseUpdateStudioAiComicJobInput,
 } from "./studio-ai-comic-director.contract";
 import { studioAiComicDirectorDigest } from "./studio-ai-comic-director.service";
 
 describe("Studio AI Comic Director contracts", () => {
+  it("바이블 게시도 세션 CAS를 필수로 받고 공용 입력 계약으로 검증한다", () => {
+    expect(parseCreateStudioAiVisualBibleRevisionInput({ expectedSessionRevision: 6, payload: { entries: [] } }))
+      .toEqual({ expectedSessionRevision: 6, status: "draft", payload: { entries: [] } });
+    expect(() => parseCreateStudioAiVisualBibleRevisionInput({ status: "approved", payload: {} })).toThrow();
+    expect(() => parseCreateStudioAiVisualBibleRevisionInput({ expectedSessionRevision: 6, status: "active", payload: {} })).toThrow();
+  });
   it("accepts one explicit document scope and stable payload", () => {
     expect(parseCreateStudioAiComicDirectorSessionInput({
       id: "session-1",
