@@ -17,13 +17,13 @@
 
 | 기능 | GlimNavi 공개 동작 | ToonStudio current: UI와 실제 연결 | target·남은 확인 |
 | --- | --- | --- | --- |
-| 작품 기획 | 작품 제목·장르·독자·소개·시놉시스·주제·인물·세계관, 대표 이미지 5MB | `studio-shell/StudioProjectLibraryPage` → 관리 페이지 → `useStudioProjectLibraryManagementController`로 작품 목록·복제·보관·휴지통·복원이 연결된다. `StudioProjectFeatureSuitePanel` → `StudioStoryDevelopmentPanel` → `studio-story-adaptation`은 로컬 기획 변환을 프로젝트에 반영한다. | 모든 기획 필드와 대표 이미지 제한의 일대일 동일성은 확인하지 않았다. 로컬 기획 변환을 LLM 각색으로 표시하지 않는다. |
+| 작품 기획 | 작품 제목·장르·독자·소개·시놉시스·주제·인물·세계관, 대표 이미지 5MB | `studio-shell/StudioProjectLibraryPage` → 관리 페이지 → `useStudioProjectLibraryManagementController`로 작품 목록·복제·보관·휴지통·복원이 연결된다. `StudioProjectFeatureSuitePanel` → `StudioStoryDevelopmentPanel` → `studio-story-adaptation`은 로컬 기획 변환을 프로젝트에 반영한다. 추가 연결: `production-hub/ProductionProjectCoverSettings`의 PNG 준비·명시 표지 저장과 `ProductionBriefAudienceSettings`의 장르·독자 새 초안 저장. | 표지 준비·수동 저장·장르/독자 취소·정규화·승인 원본 보존은 desktop/mobile 2 PASS. 다른 모든 기획 필드와 공개 서비스의 대표이미지 세부 제한까지 일대일 동일하다고 확인한 것은 아니다. 실서버 표지 변환·DB 인가는 HTTP fixture UI 근거와 구분한다. |
 | 회차·컷 관리 | 작품·회차·컷 목록·검색, 대사·효과음·콘티 상세·작업 파일 | production 라우트의 `ProductionEpisodeRoomPage` → `use-production-project-session` → `project-graph/studio-project-graph-client`와 API `studio-project-graph` 모듈로 연결된다. | 데모 어댑터의 예시와 서버 저장 성공을 구분한다. 실제 계정의 서버 왕복은 이번 감사 미실행이다. |
 | AI 기획·각색 | 컷 설명·감정·배경·대사·연출 메모 | `StudioThreeDPreviewPanelStack` → `StudioScenarioAutoLayoutPanel`·`StudioAiComicDirectorPanel`의 생성 콜백 → `StudioCuttoonEditorHost` → `ai/studio-ai-client.generateScenarioScenes`. 디렉터 작업 API·승인 경로도 존재한다. | 실제 공급자 품질·과금·한도는 미검증이다. 스토리 기획의 로컬 변환과 이 LLM 경로를 분리한다. |
-| 3D 콘티·포즈 | 마네킹·캐릭터 참조, GLB/FBX 리그, 원근·카메라·관절·프레임 조절, OpenPose, 캡처 생성·선화 전달 | `StudioThreeDPreviewPanelStack` 및 `scene-3d/StudioPoserPage` → `StudioMannequinPoserPanel` → scene handle의 `captureDataUrl` → 호스트 `onInsert`. 실제 캡처 삽입 경로가 있다. | 구성 브리프의 명시적 생성 클릭을 실제 포저 캡처 → 기존 참조 이미지 API → 디코딩 확인 → 안전 삽입으로 연결했다. 캡처 실패 시 참조 없는 생성으로 바꾸지 않으며 취소·120초 제한·문서 변경을 검사한다. GLB/FBX·OpenPose 등 모든 세부 옵션의 동등성은 별도 검증이 필요하다. |
+| 3D 콘티·포즈 | 마네킹·캐릭터 참조, GLB/FBX 리그, 원근·카메라·관절·프레임 조절, OpenPose, 캡처 생성·선화 전달 | `StudioThreeDPreviewPanelStack` 및 `scene-3d/StudioPoserPage` → `StudioMannequinPoserPanel` → scene handle의 `captureDataUrl` → 호스트 `onInsert`. 실제 캡처 삽입 경로가 있다. 추가 연결: 현재/측면/직교 카메라의 OpenPose PNG 내보내기와 명시 생성 시 pose 참조 전달. `scene-3d/imported-rig`의 매핑 리그·정본 제어/skin 보조 모듈은 단계별 통합 중. | 캡처 실패 시 참조 없는 생성으로 바꾸지 않는 가드와 취소·120초 제한·문서 변경 검사는 유지한다. OpenPose는 desktop/mobile 2 PASS 및 실제 PNG 6개 다운로드로 확인했다. GLB/FBX 매핑 리그는 Phase2B 7 suites·32 tests PASS이나 실제 파일/UI·장면 교체·저장 복원은 미완료이며 임의 리그 전체 지원으로 확대하지 않는다. |
 | 캐릭터 참조 | 참조 이미지와 포즈를 사용한 일관성 생성 | `StudioAiToolPopoverBody` → `StudioAiCharacterConsistencyPanel` → 호스트 → `generateConsistentCharacterImage`. 이미지 역할 참조 API `generateImageWithRoleReferences`도 존재한다. | 참조 전달과 모델 결과의 실제 일관성 품질은 다른 판정 항목이다. 유료 실행은 미실행이다. |
 | 그림체 학습·관리 | 5–20장의 PNG/JPG/GIF, 파일당 5MB, 그림체 생성·재학습·다운로드·휴지통 | 기존 실제 공급자 경로와 최신 메인의 계정별 학습 원장·weights 검증을 유지한다. `StudioAiLoraTrainingPanel` → 작업 manager → 업로드·접수·상태 조회 → 검증된 모델 생성으로 연결된다. | 가상 로컬 completed·LoRA URL·SVG 생성은 제거했다. 이전 로컬 프리셋은 실제 모델 및 조회·취소·복구 대상에서 제외한다. 소유 계정이 확인되지 않은 전역 기록은 원본을 보존하되 다른 계정에 상세 표시하거나 자동 이관하지 않는다. 실제 유료 학습은 미실행이다. |
-| 드로잉·레이어 | 이동·리사이즈·브러시·채우기·지우개·스포이드, 순서·숨김·투명도·병합·추가·가져오기·삭제 | Studio 캔버스·레이어 편집과 `StudioInspectorImageToolsSection`의 브러시·채우기·선택·색 도구가 실제 선택 요소와 문서 변경에 연결된다. | 클린펜의 정확한 동작 및 Raw/합성 스포이드의 일대일 동일성은 이번 감사에서 확정하지 않았다. |
+| 드로잉·레이어 | 이동·리사이즈·브러시·채우기·지우개·스포이드, 순서·숨김·투명도·병합·추가·가져오기·삭제 | Studio 캔버스·레이어 편집과 `StudioInspectorImageToolsSection`의 브러시·채우기·선택·색 도구가 실제 선택 요소와 문서 변경에 연결된다. 추가 연결: 원고 스포이드의 표시색/현재 레이어/최상위 레이어·평균·제외 옵션을 정본 채집에 연결하고, 클린펜의 로컬 Skia 처리→원본 보존·숨김+새 PNG 단일 commit을 연결. | 원고 스포이드 desktop/mobile 2 PASS(실제34요청·브러시 RGB·문서 불변), 클린펜 동일 실행 desktop/mobile 2 PASS(native721×480·영역 밖 RGBA 변경0·alpha·단일 Undo/Redo)를 확인했다. 모든 특수효과와 공개 Raw/클린펜 세부 동작의 일대일 동일성까지 확대하는 주장은 아니다. |
 | 선화 | 모델 버전 선택, 업로드, 새 선화 레이어, 수정·재실행 | 인스펙터 → `StudioLineCleanupPanel` → `cleanupLineArt` → 선택 요소 `patchEl`. `StudioOnnxLineExtractPanel`도 별도 경로로 마운트된다. | 로컬 선화 정리와 타 서비스의 특정 AI 모델 버전을 동일한 것으로 간주하지 않는다. 공개 UI에서 v2.1·v2.2·v2.3 비활성 옵션이 관찰되었다. |
 | 색 힌트 채색 | 낙서 힌트로 투명 선화와 밑색 레이어, 자동 실행·참조 색 팝업 | `StudioAutoColorHintsPanel` → `fill/studio-auto-color-hints-output` → 기존 단일 문서 commit으로 원본 숨김·밑색·투명 선화 PNG를 적용한다. 밑색과 선화의 `autoColorLayerPair`가 원본과 두 출력의 ID를 명시한다. | 두 번째 PNG 실패 시 부분 적용하지 않고 한 번의 undo로 복원한다. 관계는 공유 계약·JSON·ZIP·자동 저장·Web/서버 CRDT에 보존한다. 전체 복제·클립은 ID를 재매핑하고 부분 복사와 독립 AI·명암·OCR 백업은 오래된 관계를 제거한다. 외부 모델 품질 동등성은 미검증이다. |
 | 참조 부위 팔레트 | 참조 이미지에서 팔레트 추출·부위 태그 수정, 최대 16개, 선화 자동 채색 | 기준에는 색 팔레트 추출과 AI 채색 UI가 각각 존재한다. 이번 변경은 `ai/reference-palette/StudioReferencePalettePanel`을 기존 채색 패널에 연결하고 부위별 색을 프롬프트에 보존한다. | 로컬 색 추출·기본 8부위(최대 16부위)의 수동 배정과 명시적으로 선택한 기존 AI 연결의 부위색 읽기를 구현했다. AI 결과는 초안이며 별도 적용을 눌러야 채색 지시에 반영한다. 일반 지시 편집과 무료·개인 키 경로에서 부위색 제약을 보존한다. 실제 유료 AI 호출은 미실행이다. |
@@ -125,6 +125,11 @@ TypeScript 6.0.3으로 공개 JavaScript를 실행하지 않고 `ImportDeclarati
 | 이미지·조명 결과 출력 | 정본 Skia 출력 경로의 레이어 PNG ZIP·원본 크기 PNG, 실제 조명 관계와 원본 PNG 바이트 보존 | 기본 출력 관련 74개, 조명 묶음 후속 34개 단위 테스트 및 실제 desktop/mobile 두 시나리오 통과. 중복 수치를 합산하지 않는다. |
 | 채색 결과 관계·묶음 | 원본·밑색·선화 세 PNG의 명시적 관계, 저장·재열기·협업 왕복, 복제·클립·독립 백업의 ID 호환, 선택 결과 ZIP | 최종 관련 14개 파일 156개 단위 테스트 및 실제 desktop/mobile 두 시나리오 통과. 원본 PNG 바이트·색·알파·JSON 재열기·단일 undo를 검사했다. |
 | 참고 원본 확대경 | 기존 픽셀 sampler·rAF preview store 사용, 마우스 hover/click 및 모바일 연속 터치, 원고·참고 배치 보존 | 실제 desktop/mobile 2개 시나리오 통과. 모바일 터치 취소를 재현한 뒤 `touchAction` 수정과 computed style·이벤트·최종 픽셀을 재검증했다. |
+| 표지·기획의 명시 저장 | `ProductionProjectCoverSettings`의 파일 준비→미리보기→명시 저장, `ProductionBriefAudienceSettings`의 취소·정규화·새 draft 저장으로 승인된 기존 개요를 보존. | desktop/mobile 2 PASS; 준비 PNG2회·수동 저장4회·reload 확인. 서버 준비/저장은 HTTP fixture 경계. |
+| 원고 스포이드의 샘플링 설정 | 표시색/현재/최상위 source, 정확한 픽셀·3×3·11×11, 잠금 제외·숨김·투명 처리와 실제 브러시색·자동 복귀를 정본 host에 연결. | desktop/mobile 2 PASS;34요청 중28 sampled·6 empty; 원고 불변 확인. |
+| OpenPose 조건 PNG 출력 | 실제 포저의 현재/측면/직교 카메라 PNG 다운로드와 명시 생성 요청의 pose 참조 전달·응답 이미지 삽입. | desktop/mobile 2 PASS; 실제 다운로드 PNG6개·픽셀/치수/alpha·카메라 변화·단일 Undo/Redo. 유료 생성은 fixture 외부. |
+| 가져온 휴머노이드의 수학·소유권 | 실제 bound Bone 매핑·rest 축 보정·정본 IK 길이·skin 선택 및 소유권/rollback 보조 모듈. | Phase2B 7 suites·32 tests PASS. 실제 GLB/FBX 파일/UI·장면 교체·저장 복원은 통합 중이며 브라우저 완료0개. |
+| 클린펜의 실제 이미지 작업 | 실제 파일·mouse/touch·로컬 Skia 처리 후 원본 보존·숨김+새 PNG를 한 commit으로 적용. 신규 지우개 획의 정본 압력 메타데이터도 보완. | 동일 실행 desktop/mobile 2 PASS; native721×480·영역 밖 RGBA 변경0·alpha·로컬 Undo/취소·단일 문서 Undo/Redo. 통합 후8개 파일70개 단위 PASS; AI 호출 없음. |
 
 위 숫자는 각 작업 시점의 실제 실행 기록이며 서로 겹치는 테스트가 있어 단순 합산한 총계로 사용하지 않는다. 최종 통합 결과는 별도로 기록한다.
 
@@ -135,6 +140,10 @@ TypeScript 6.0.3으로 공개 JavaScript를 실행하지 않고 `ImportDeclarati
 관련 테스트는 단순 UI 표시 외에 이미지 입출력, 원본 불변성, 한 번의 문서 적용·실행 취소, 문서·선택 변경 뒤 오래된 결과 차단, 공급자 오류·취소, 저장·재열기를 검사한다. 공급자 응답을 mock으로 검사한 결과는 실제 이미지 품질이나 학습 성공의 근거가 아니다.
 
 <!-- FINAL_VALIDATION_START -->
+
+<!-- FINAL_VALIDATION_BASELINE_NOTE -->
+> 다음 기존 기록은 당시 완료한 12개 UI 사례와 각 실행의 기준선이다. 기존 단위·구조·타입 검사 및 한계 기록을 보존한다. 최신 추가 결과와 합산 기준은 이 블록 끝의 ‘2026-12-09 추가 검증’에 적는다.
+
 2026-12-09에 수행한 검증 기록이다. 화면 검증은 고정한 제품 SHA별 독립 실행을 종합했으며, 하나의 전체 실행 결과로 표시하지 않는다. 이전 출력 시나리오의 재검증을 중복 계산하지 않은 고유 사례는 **12개**다.
 
 | 실제 브라우저 범위 | 결과·제품 기준 | 확인한 계약 |
@@ -155,6 +164,41 @@ TypeScript 6.0.3으로 공개 JavaScript를 실행하지 않고 `ImportDeclarati
 - AI provider 응답은 HTTP fixture다. 실제 요청·픽셀 처리·문서 적용을 검사했으나 유료 생성·학습·모델 품질 비교는 미실행이다.
 - axe 대비는 AI 대화상자·노멀 패널·표시된 참고 확대경 범위다. 채색·출력은 실제 화면 검토이며 해당 영역 전체에 대한 자동 대비 검사 통과로 확대하지 않는다.
 - 원격 반영·운영 배포: 아직 완료하지 않았다. 코드 통합·로컬 검증·GitHub 필수 CI·운영 반영을 별도로 판정한다.
+
+<!-- FINAL_VALIDATION_ADDITIONS_START -->
+### 2026-12-09 추가 검증과 현재 완료 범위
+
+**완료된 고유 브라우저 사례는 20개다.** 기존 12개 기준선에 OpenPose 2개, 원고 스포이드 2개, 표지·기획 2개, 클린펜 2개를 추가한 수치다. 데스크톱과 실제 touch mobile은 별도 사례로 센다. 같은 spec·test title·viewport의 재실행은 추가하지 않으며, 이 20개가 하나의 최종 통합 SHA에서 한 번에 실행됐다는 뜻은 아니다.
+
+| 추가 기능군 | 실제 결과와 검증 범위 | 실행한 제품·증거 |
+| --- | --- | --- |
+| 원고 스포이드 | 데스크톱·모바일 **2 PASS**. 화면별17개, 총 **34개 요청:28 sampled·6 empty**. 표시색/현재 레이어/최상위 레이어, 정확한 픽셀·3×3·11×11 평균, 잠금 제외·숨김·투명 처리, 실제 브러시 RGB와 자동 복귀·문서 불변을 확인했다. | 제품 `f97c1a19785f264c640dbb939a875bd9a3033a25`, spec SHA `db4524b48b2b1aec1e2625714b1c8648e34f1e889f04872aa2e2f01b10b33848`; `/private/tmp/toonstudio-eyedropper-popup-browser-report.json` 및 `-run.json`. |
+| 프로젝트 표지·기획 | 데스크톱·모바일 **2 PASS**. 최종 import 정렬본 실행18.896초. PNG 준비2회, 명시 저장4회. 실제 파일 chooser·multipart PNG bytes·투명/반투명 RGBA 미리보기, 자동 저장 없음, 명시 표지 저장·reload, 장르/독자 취소·정규화·새 draft 저장·승인된 원본 개요 보존을 확인했다. | 같은 제품 `f97c1a19785f264c640dbb939a875bd9a3033a25`, spec SHA `bafdb21220a1546794a7363f734655fd9d8077d4721e3628e57a26869aa10e56`; `/private/tmp/toonstudio-production-cover-planning-visual-native-details-imports-browser-report.json`. |
+| OpenPose | 데스크톱·모바일 **2 PASS**, 약64초. 화면별 현재/측면/직교 PNG3개, 총 **실제 PNG 다운로드6개**. signature·header/decoded 치수·viewport 비율 오차<0.01·전체 alpha255·검은 픽셀>50%·색 픽셀>20·카메라 변경 후 pixel SHA 변화를 확인했다. 명시 생성 전에는 생성 요청0이며, 생성 요청의 pose 참조 픽셀·prompt와 fixture 결과의 단일 Undo/Redo 삽입을 확인했다. | 제품 `5a971914d1e17188eb5812c29586ccda0f8df06d`, base `342a232425fe7034c59fe973f8fa09b20a8a21f2`, spec SHA `bf5e6365774695d3b9a490bfc67480cd90cd93ee9f0b65e02de106a0c0ebfe06`; `/private/tmp/toonstudio-openpose-5a971914d1e1-followup-ui-20261209T091650775084Z-result.json`. |
+| 클린펜 | **동일 실행 desktop/mobile 2 PASS**,132.996초, 재시도·skip0, source/server stable. 실제 파일 입력·mouse/touch·Skia와 native PNG 다운로드 **721×480**을 확인했다. 수정 영역 밖 RGBA 변경0, alpha, 원본 자산 보존·원본 숨김+새 PNG 단일 commit/Undo/Redo, 로컬 획 Undo·취소 시 문서 불변을 검사했다. | 제품 `0e0bd38ac3f36b3a05ad3b40e5b3bc5fee9b1791`, base `99963404e7af91d8357a7007d2125e3a337051bd`, spec SHA `41d000a96982b5632727a74214a6749b622b68172a4db912bd9b1bc5561bde56`; `/private/tmp/toonstudio-clean-pen-image-ui-20261209T092846059855Z-result.json` 및 `-playwright.json`. |
+
+표지·기획의 새 UI에는 **대비 검사4범위, 실제 버튼44px 검사8개, 가로 넘침0 확인4지점, 스크린샷4개**의 증거가 있다. Axe violations는0이며, gradient 때문에 남은 **raw incomplete12개는 실제 computed 색·텍스트 Range·불투명 배경과 합성 범위의 보수적 대비 하한으로12개 모두 해소했고 unresolved는0**이다. 각 하한은4.5 이상이다. 닫힌 native details의 내용은 첫 summary 바깥·실제 content-visibility:hidden·checkVisibility false가 모두 확인된 경우만 페인트 후보에서 제외한다. 이를 Axe incomplete 자체가0이었다고 표현하지 않는다. 범위는 실제 기본 테마와 화면별 사용한 버튼4개이며, 모든 테마·모든 입력의 접근성을 검증한 것은 아니다. OpenPose assist의 Axe 근거는 violations0이며 incomplete0까지 확인한 것은 아니다.
+
+스포이드·표지/기획 QA4파일은 `e7c0ceff367b80254ba1595ea097fc2aa1d680f0`에 정상 커밋됐다. helper17개 PASS, ESLint `--max-warnings=0`, diff 검사와 정상 hook을 통과했고 작업본은 clean이었다. 루트에는 `ee881c846a016dae22668691e10ee2ab318c32f6`로 통합됐다. 이 커밋 식별자와 실제 브라우저 제품 기준 `f97c1a…`는 구분한다. 증거 요약은 `/private/tmp/toonstudio-assisted-qa-finalize-native-details-imports-result.json`이다. import 정렬 전 동일 두 사례19.25초 PASS와 이후 린트 경고3개로 중단한 기록은 보존했으며, 이를 추가 사례로 합산하지 않는다.
+
+기존 AI4개도 최신 main 호환 제품 `b232dc8e72ad5b2ba4fa8cc3ea24de2b4d459541`에서 데스크톱2개와 실제 모바일 메뉴 경로 보완 후 모바일2개로 다시 통과했다. 서로 다른 두 실행의 결과이며, 같은4개 사례의 재검증이다. `/private/tmp/toonstudio-ai-policy-regression-result.json`을 별도 근거로 보존한다.
+
+클린펜의 초기 픽셀 실패는 실제 제품 결함이었다. 새 지우개 획에 정본 `pressureModel: "linear-full-v1"`이 빠져 입력48px가 pressure1에서 레거시 공식의81.6px로 넓어졌다. 새 획의 메타데이터만 보완했으며 전역 레거시 공식, 기대 bounding box, 영역 밖 RGBA·alpha assertion은 완화하지 않았다. 해당 실패와 모바일 닫기 selector 실패 기록을 보존한다. 최종 코드 통합 후 루트 `7dc8bbb3dae914f07aa56bd581e848e5631aea4f`에서8개 파일·70개 단위 검사도 통과했고 작업본은 clean이었다. `/private/tmp/toonstudio-root-clean-pen-integration-result.json` 및 `-unit-report.json`을 근거로 둔다. 표지 준비 API14개와 OpenPose179개의 별도 단위 근거도 있으며, 다른 실행과 중복될 수 있으므로 누적 합산하지 않는다.
+
+#### 계속 진행 중인 범위
+
+| 범위 | 현재 실제 근거 | 완료 집계와 남은 검증 |
+| --- | --- | --- |
+| 매핑한 휴머노이드 리그 | Phase2B **7 suites·32 tests PASS**,4.31초, 소유 파일 ESLint/diff PASS. 기준 `118ede6c4897339934b00c7dff0ed02b1501e0cf`+검증한 미커밋 manifest. 실제 skin/control 초기 일치, 루트 변환·관절·손목 skin, 측정 IK 길이, 소유권·실패 복구를 검증했다. | 실제 GLB/FBX 파일 가져오기·장면 교체·저장 복원·브라우저 raycast/포징 UI는 연결·검증 중이며 브라우저 완료 사례0개. `/private/tmp/toonstudio-mapped-humanoid-phase2b-20261209T092025988265Z-result.json`. 이전 Phase2A30 PASS/배치1 FAIL과 초기2.3배 좌표 진단은 보존했다. |
+
+#### 증거 경계
+
+- **실제 PNG와 생성 서버를 구분한다.** 기존 이미지·조명 내보내기와 이번 OpenPose·클린펜은 실제 다운로드 파일을 확인하는 경로다. 표지 사례는 업로드 원본 bytes와 브라우저 미리보기 픽셀을 확인하며, 해당 스펙이 native PNG 다운로드를 추가 검증한 것은 아니다.
+- **HTTP fixture는 UI와 요청 계약의 근거다.** 표지 준비·프로젝트 읽기/저장 및 AI 이미지 응답을 fixture로 제공했다. 실제 서버 이미지 변환·DB 쓰기·인가, 유료 AI provider의 품질·비용·완료는 이 실행에서 검증하지 않았다. OpenPose는 직접 만든 파란256px 응답 PNG를 사용했고 외부 provider POST/ONNX 요청은0이었다. 클린펜은 guest/offline HTTP fixture와 로컬 Skia만 사용했으며 AI·유료 추론을 호출하지 않았다. 실제 앱 store를 주입하거나 완료 상태를 가장하지 않았다.
+- OpenPose의 관절별 좌표 일치는 pure/model/scene 단위 근거이며, 브라우저 E2E가 관절별 오차를 측정한 것은 아니다. 이 결과를 OpenPose JSON 가져오기나 임의 GLB/FBX 리그 전체 지원으로 확대하지 않는다.
+- 초기 `autosaveCheckFailed`로 JSON 백업이 비활성화됐던 관측은 해결됐다고 판정하지 않는다. 이후 준비 경로에서 반복되지 않았다는 사실과 근본 원인 해결은 구분한다.
+- 기존 LoRA39/color156 등의 단위 기록, 당시 architecture 결과와 typecheck OOM·미push/미deploy 기록은 원래 실행 기준으로 보존한다. 반복·부분 중첩된 단위 수를 누적 합산하지 않는다. 최종 통합 전체 타입·번들·CI·배포 결과는 이 UI·보조 모듈 검증과 별도로 확인해야 한다.
+<!-- FINAL_VALIDATION_ADDITIONS_END -->
 <!-- FINAL_VALIDATION_END -->
 
 크레딧 가격·모델 품질·처리 시간·비공개 서버 동작은 공개 UI와 정적 분석으로 확정하지 않는다. 이 문서는 확인된 연결과 남은 차이를 추적하는 기준이다.
