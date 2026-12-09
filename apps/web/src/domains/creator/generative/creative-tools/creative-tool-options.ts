@@ -1,6 +1,7 @@
 import type { CreativeOperation, CreativeReference, CreativeRequest } from "./creative-provider-schema";
 
 export interface CreativeFormOptions {
+  readonly seed: string;
   readonly count: number;
   readonly size: "square_hd" | "portrait_16_9" | "landscape_16_9" | "auto_2K";
   readonly durationSec: number;
@@ -12,20 +13,22 @@ export interface CreativeFormOptions {
   readonly expand: { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
 }
 export const DEFAULT_CREATIVE_OPTIONS: CreativeFormOptions = {
+  seed: "",
   count: 1, size: "square_hd", durationSec: 6, aspect: "16:9", resolution: "720p", generateAudio: false,
   upscaleFactor: 2, layers: 4, expand: { left: 128, right: 128, top: 0, bottom: 0 },
 };
 
 /** 공급자가 받지 않는 옵션을 다른 도구의 폼 상태에서 유출하지 않는다. */
 export function creativeOptionsForOperation(operation: CreativeOperation, form: CreativeFormOptions): NonNullable<CreativeRequest["options"]> {
+  const seed = form.seed.trim() ? { seed: Number(form.seed) } : {};
   switch (operation) {
-    case "image-generate": case "image-edit": return { count: form.count, size: form.size };
-    case "image-inpaint": return { count: Math.min(4, form.count) };
-    case "image-expand": return { count: Math.min(4, form.count), expand: { ...form.expand } };
-    case "image-upscale": return { upscaleFactor: form.upscaleFactor };
-    case "image-layers": return { layers: form.layers };
+    case "image-generate": case "image-edit": return { count: form.count, size: form.size, ...seed };
+    case "image-inpaint": return { count: Math.min(4, form.count), ...seed };
+    case "image-expand": return { count: Math.min(4, form.count), expand: { ...form.expand }, ...seed };
+    case "image-upscale": return { upscaleFactor: form.upscaleFactor, ...seed };
+    case "image-layers": return { layers: form.layers, ...seed };
     case "video-reference": return { durationSec: form.durationSec, aspect: form.aspect, resolution: form.resolution === "1080p" ? "720p" : form.resolution, generateAudio: form.generateAudio };
-    case "video-frames": return { durationSec: [4, 6, 8].includes(form.durationSec) ? form.durationSec : 6, aspect: form.aspect === "1:1" ? "16:9" : form.aspect, resolution: form.resolution === "480p" ? "720p" : form.resolution, generateAudio: form.generateAudio };
+    case "video-frames": return { durationSec: [4, 6, 8].includes(form.durationSec) ? form.durationSec : 6, aspect: form.aspect === "1:1" ? "16:9" : form.aspect, resolution: form.resolution === "480p" ? "720p" : form.resolution, generateAudio: form.generateAudio, ...seed };
     case "video-extend": return { durationSec: form.durationSec };
     case "image-remove-background": case "avatar": case "video-lipsync": return {};
   }
