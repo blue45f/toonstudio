@@ -15,6 +15,7 @@ import {
 } from "../../packages/contracts/src/creator-marketplace-resource-contract";
 import { CreatorMarketplaceSocialPageSchema } from "../../packages/contracts/src/creator-marketplace-social-contract";
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "../../packages/contracts/src/creator-marketplace-starter-catalog";
+import { EMPTY_CREATOR_ROLE_WORKSPACE_PREFERENCE, type CreatorRoleWorkspaceSnapshot } from "../../packages/contracts/src/creator-role-workspace-contract";
 
 import type { ProductionPersonalInboxResponse } from "../../apps/web/src/domains/creator/production-hub/production-api";
 import type { MeProfile } from "../../apps/web/src/platform/me-client";
@@ -180,6 +181,8 @@ export async function installMarketCartApi(
   const quoteHolds = new Map<string, QuoteHold>();
   let userId: string | null = null;
   let disposed = false;
+  let contextClosed = false;
+  context.once("close", () => { contextClosed = true; });
 
   function requireRecord(id: string): CreatorMarketplaceResourceRecord {
     const record = byId.get(id);
@@ -394,6 +397,18 @@ export async function installMarketCartApi(
           : EMPTY_PRODUCTION_INBOX);
         return;
       }
+      if (url.pathname === "/api/creator/role-workspaces/draft" || url.pathname === "/api/creator/role-workspaces/global") {
+        if (entry.userId === null) {
+          await rejectUnexpected(route, entry, "비로그인 상태의 직무 작업 설정 요청입니다.", 503);
+          return;
+        }
+        const snapshot: Omit<CreatorRoleWorkspaceSnapshot, "source"> = {
+          projectKey: url.pathname.endsWith("/global") ? "global" : "draft",
+          revision: 0, document: EMPTY_CREATOR_ROLE_WORKSPACE_PREFERENCE, updatedAt: null,
+        };
+        await respond(route, entry, snapshot);
+        return;
+      }
       if (url.pathname === "/api/health/live" || url.pathname === "/api/health/ready") {
         await respond(route, entry, { status: url.pathname.endsWith("/ready") ? "ready" : "ok" });
         return;
@@ -539,7 +554,7 @@ export async function installMarketCartApi(
       for (const hold of quoteHolds.values()) hold.gate.resolve();
       await Promise.all([...quoteHolds.values()].filter((hold) => hold.request !== null).map((hold) => hold.done.promise));
       quoteHolds.clear();
-      await context.unroute("**/*", handler);
+      if (!contextClosed) await context.unroute("**/*", handler);
     },
   };
 }

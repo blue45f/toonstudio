@@ -7,13 +7,24 @@ import test from "node:test";
 
 import {
   assessMarketBrowserReport, MARKET_BROWSER_FUNCTIONAL_SCENARIOS,
-  MARKET_BROWSER_PROJECTS, MARKET_BROWSER_VISUAL_SCENARIO, runMarketBrowser,
+  MARKET_BROWSER_PROJECTS, MARKET_BROWSER_VISUAL_SCENARIO, MARKET_BROWSER_VISUAL_STATES, runMarketBrowser,
 } from "./market-cart-browser.mjs";
 
+function visualAttachments(projectName) {
+  const [device, theme] = projectName.split("-");
+  const viewport = device === "desktop" ? { width: 1440, height: 900 } : { width: 375, height: 812 };
+  return MARKET_BROWSER_VISUAL_STATES.flatMap((label) => [
+    { name: label, contentType: "image/png", path: `/evidence/${projectName}/${label}.png` },
+    { name: label + "-facts", contentType: "application/json", body: Buffer.from(JSON.stringify({ theme, viewport })).toString("base64") },
+  ]);
+}
+
 function completedReport() {
-  const result = (projectName) => ({ projectName, expectedStatus: "passed", status: "expected", results: [{ status: "passed", retry: 0, errors: [] }] });
+  const result = (projectName, visual = false) => ({ projectName, expectedStatus: "passed", status: "expected",
+    results: [{ status: "passed", retry: 0, errors: [], attachments: visual ? visualAttachments(projectName) : [] }] });
   return { errors: [], stats: { expected: 21, skipped: 0, unexpected: 0, flaky: 0 }, suites: [
-    { file: "market-cart.visual.spec.ts", specs: [{ ok: true, title: MARKET_BROWSER_VISUAL_SCENARIO, tests: MARKET_BROWSER_PROJECTS.map(result) }] },
+    { file: "market-cart.visual.spec.ts", specs: [{ ok: true, title: MARKET_BROWSER_VISUAL_SCENARIO,
+      tests: MARKET_BROWSER_PROJECTS.map((name) => result(name, true)) }] },
     { file: "market-cart.spec.ts", suites: [{ specs: MARKET_BROWSER_FUNCTIONAL_SCENARIOS.map((title) => ({
       ok: true, title, tests: [result("desktop-light")],
     })) }] },
@@ -28,6 +39,7 @@ test("6개 화면 프로필과 기능 검사 전부 통과한 보고서만 승�
   assert.equal(result.passed, true);
   assert.equal(result.testCount, 21);
   assert.equal(result.functionalCount, 15);
+  assert.equal(result.visualStateCount, 18);
   assert.deepEqual(result.projects.map((project) => project.tests), [16, 1, 1, 1, 1, 1]);
 });
 
@@ -94,6 +106,91 @@ test("시각 프로필 누락과 중복은 총 테스트 수와 관계없이 실
   const result = assessMarketBrowserReport(report);
   assert.equal(result.passed, false);
   assert.ok(result.failures.some((message) => message.startsWith("mobile-contrast:")));
+});
+
+test("21개 검사가 passed여도 시각 캡처 전에 조기 종료한 결과는 거절한다", () => {
+  const report = completedReport();
+  for (const entry of visualSpec(report).tests) entry.results[0].attachments = [];
+  const result = assessMarketBrowserReport(report);
+  assert.equal(result.testCount, 21);
+  assert.equal(result.visualStateCount, 0);
+  assert.equal(result.passed, false);
+});
+
+test("각 프로필·상태의 PNG 또는 facts 중 한쪽이라도 빠지면 실패한다", () => {
+  for (let profile = 0; profile < MARKET_BROWSER_PROJECTS.length; profile += 1) {
+    for (const label of MARKET_BROWSER_VISUAL_STATES) {
+      for (const name of [label, label + "-facts"]) {
+        const report = completedReport();
+        const entry = visualSpec(report).tests[profile].results[0];
+        entry.attachments = entry.attachments.filter((attachment) => attachment.name !== name);
+        const result = assessMarketBrowserReport(report);
+        assert.equal(result.passed, false, MARKET_BROWSER_PROJECTS[profile] + ": " + name);
+        assert.equal(result.visualStateCount, 17);
+      }
+    }
+  }
+});
+
+test("마지막 상세 화면을 남기지 않은 조기 종료를 거절한다", () => {
+  const report = completedReport();
+  const entry = visualSpec(report).tests[0].results[0];
+  entry.attachments = entry.attachments.filter((attachment) => !attachment.name.startsWith("resource-detail"));
+  assert.equal(assessMarketBrowserReport(report).passed, false);
+});
+
+test("같은 이름의 PNG나 facts 첨부가 중복되면 실패한다", () => {
+  for (const name of ["cart", "cart-facts"]) {
+    const report = completedReport();
+    const attachments = visualSpec(report).tests[0].results[0].attachments;
+    attachments.push(structuredClone(attachments.find((entry) => entry.name === name)));
+    const result = assessMarketBrowserReport(report);
+    assert.equal(result.passed, false);
+    assert.ok(result.failures.some((message) => message.includes("cart") && message.includes("중복")));
+  }
+});
+
+test("이름이 맞더라도 PNG·facts의 contentType이 다르면 실패한다", () => {
+  for (const [name, contentType] of [["cart", "image/jpeg"], ["cart-facts", "text/plain"]]) {
+    const report = completedReport();
+    visualSpec(report).tests[0].results[0].attachments.find((entry) => entry.name === name).contentType = contentType;
+    assert.equal(assessMarketBrowserReport(report).passed, false);
+  }
+});
+
+test("PNG 파일 경로가 없거나 다른 형식의 경로면 실패한다", () => {
+  for (const path of [undefined, "", " ", "/evidence/cart.txt"]) {
+    const report = completedReport();
+    visualSpec(report).tests[0].results[0].attachments[0].path = path;
+    assert.equal(assessMarketBrowserReport(report).passed, false);
+  }
+});
+
+test("facts가 없거나 손상된 base64·JSON·빈 측정값이면 실패한다", () => {
+  const invalidBodies = [undefined, "", "not-base64!", ...["{", "[]", "null", "{}"].map((text) => Buffer.from(text).toString("base64"))];
+  for (const body of invalidBodies) {
+    const report = completedReport();
+    visualSpec(report).tests[0].results[0].attachments[1].body = body;
+    assert.equal(assessMarketBrowserReport(report).passed, false);
+  }
+});
+
+test("다른 테마나 뷰포트의 facts를 가져와도 해당 프로필의 증거로 승인하지 않는다", () => {
+  for (const data of [{ theme: "dark", viewport: { width: 1440, height: 900 } },
+    { theme: "light", viewport: { width: 375, height: 812 } }]) {
+    const report = completedReport();
+    visualSpec(report).tests[0].results[0].attachments[1].body = Buffer.from(JSON.stringify(data)).toString("base64");
+    assert.equal(assessMarketBrowserReport(report).passed, false);
+  }
+});
+
+test("필수 증거 외의 진단·trace 첨부는 허용한다", () => {
+  const report = completedReport();
+  visualSpec(report).tests[0].results[0].attachments.push(
+    { name: "market-browser-diagnostics", contentType: "application/json", body: "e30=" },
+    { name: "trace", contentType: "application/zip", path: "/evidence/trace.zip" },
+  );
+  assert.equal(assessMarketBrowserReport(report).passed, true);
 });
 
 test("기능 파일을 실행하지 않은 화면 검사만으로 완료 처리하지 않는다", () => {

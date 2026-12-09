@@ -10,18 +10,24 @@ test("원본 마켓의 장바구니·정렬·상세 화면과 키보드 동작�
   await row.getByRole("button", { name: /장바구니에서 제거$/u }).focus();
   await page.keyboard.press("Tab");
   await expect(row.getByRole("button", { name: "로그인하고 진행", exact: true })).toBeFocused();
-  await captureMarket(page, info, "cart", ["main"]);
+  await captureMarket(page, info, "cart", ['[data-page-container]:has(> nav[aria-label="마켓 주요 내비게이션"])']);
 
   await page.getByRole("navigation", { name: "마켓 주요 내비게이션" }).getByRole("link", { name: "찾아보기", exact: true }).click();
   await page.getByRole("combobox", { name: "정렬 기준", exact: true }).selectOption("helpfulCount");
   const cards = page.locator(".market-browse-results > li");
   await expect(cards.first()).toContainText("인기 색감 팔레트");
   await page.waitForLoadState("networkidle");
-  await captureMarket(page, info, "helpful-catalog", ["main"]);
+  await captureMarket(page, info, "helpful-catalog", [
+    'select[aria-label="정렬 기준"]',
+    "[data-market-helpful-count]",
+  ]);
 
   await cards.first().getByRole("link", { name: "인기 색감 팔레트 상세 보기", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "인기 색감 팔레트", exact: true }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "인기 색감 팔레트 담김 · 장바구니 보기", exact: true })).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await captureMarket(page, info, "resource-detail", ["main"]);
+  await captureMarket(page, info, "resource-detail", [
+    'nav[aria-label="마켓 주요 내비게이션"]',
+    'a[aria-label$="담김 · 장바구니 보기"],button[aria-label$="장바구니 담기"]',
+  ]);
 });

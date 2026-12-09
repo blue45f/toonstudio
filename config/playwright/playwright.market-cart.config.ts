@@ -1,4 +1,5 @@
 import { join, resolve } from "node:path";
+
 import { defineConfig } from "@playwright/test";
 
 const root = resolve(__dirname, "../..");

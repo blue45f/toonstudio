@@ -153,6 +153,7 @@ test("장바구니는 12개씩 조회하고 계정 복귀 시 조회 범위를 �
   await market.switchUser(page, ALICE);
   await expect(cartRows(page)).toHaveCount(12);
   await expect(page.getByRole("button", { name: "더 보기 (12/25)", exact: true })).toBeVisible();
+  await expect(cartRows(page).getByRole("status").filter({ hasText: "현재 공개 버전과 가격을 확인하는 중" })).toHaveCount(0);
   expect(await storedCart(page, `account:${ALICE}`)).toEqual(ids);
 });
 

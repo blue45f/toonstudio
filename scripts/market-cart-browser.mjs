@@ -30,10 +30,53 @@ export const MARKET_BROWSER_FUNCTIONAL_SCENARIOS = Object.freeze([
   "도움 반응 정렬은 URL·API·카드 순서에 반영되고 이전 커서를 버린다",
 ]);
 export const MARKET_BROWSER_VISUAL_SCENARIO = "원본 마켓의 장바구니·정렬·상세 화면과 키보드 동작을 확인한다";
+export const MARKET_BROWSER_VISUAL_STATES = Object.freeze(["cart", "helpful-catalog", "resource-detail"]);
 
 const FUNCTIONAL_FILE = "market-cart.spec.ts";
 const VISUAL_FILE = "market-cart.visual.spec.ts";
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+function assessVisualAttachments(projectName, result, failures) {
+  if (!isRecord(result) || !Array.isArray(result.attachments)) {
+    failures.push(`${projectName}: 화면 증거 attachment 배열이 없습니다.`);
+    return 0;
+  }
+  const [device, theme] = projectName.split("-");
+  const viewport = device === "desktop" ? { width: 1440, height: 900 } : { width: 375, height: 812 };
+  let stateCount = 0;
+  for (const label of MARKET_BROWSER_VISUAL_STATES) {
+    const images = result.attachments.filter((entry) => isRecord(entry) && entry.name === label);
+    const facts = result.attachments.filter((entry) => isRecord(entry) && entry.name === label + "-facts");
+    if (images.length !== 1 || facts.length !== 1) {
+      failures.push(`${projectName}: ${label} 화면의 PNG·facts 한 쌍이 누락되거나 중복됐습니다.`);
+      continue;
+    }
+    const image = images[0];
+    if (image.contentType !== "image/png" || typeof image.path !== "string"
+      || !image.path.trim() || !image.path.endsWith(".png")) {
+      failures.push(`${projectName}: ${label} 화면의 PNG 첨부 형식이나 파일 경로가 잘못됐습니다.`);
+      continue;
+    }
+    try {
+      const attachment = facts[0];
+      if (attachment.contentType !== "application/json" || typeof attachment.body !== "string" || !attachment.body) {
+        throw new Error("본문 JSON이 없습니다.");
+      }
+      // JSONReporter가 inline Buffer를 base64로 직렬화한다. 잘못된 base64를 조용히 복구하지 않는다.
+      const bytes = Buffer.from(attachment.body, "base64");
+      if (bytes.toString("base64") !== attachment.body) throw new Error("base64 형식이 잘못됐습니다.");
+      const data = JSON.parse(bytes.toString("utf8"));
+      if (!isRecord(data) || data.theme !== theme || !isRecord(data.viewport)
+        || data.viewport.width !== viewport.width || data.viewport.height !== viewport.height) {
+        throw new Error("검사 프로필의 테마·뷰포트와 다릅니다.");
+      }
+      stateCount += 1;
+    } catch (error) {
+      failures.push(`${projectName}: ${label} facts 증거가 손상됐습니다(${error instanceof Error ? error.message : String(error)}).`);
+    }
+  }
+  return stateCount;
+}
 
 /** 필수 시나리오가 각각 한 번씩 첫 실행에 성공한 완전한 보고서만 승인한다. */
 export function assessMarketBrowserReport(report) {
@@ -71,6 +114,7 @@ export function assessMarketBrowserReport(report) {
     ...MARKET_BROWSER_PROJECTS.map((name) => [name, VISUAL_FILE, MARKET_BROWSER_VISUAL_SCENARIO]),
   ];
   const counts = new Map(required.map((identity) => [JSON.stringify(identity), 0]));
+  let visualStateCount = 0;
   for (const test of tests) {
     const identity = JSON.stringify([test.projectName, test.file, test.title]);
     if (counts.has(identity)) counts.set(identity, counts.get(identity) + 1);
@@ -80,6 +124,10 @@ export function assessMarketBrowserReport(report) {
       || !isRecord(result) || result.status !== "passed" || result.retry !== 0
       || !Array.isArray(result.errors) || result.errors.length > 0 || result.error != null) {
       failures.push(`${test.projectName}: ${test.title} 검사 미통과 또는 재시도·건너뛰기`);
+    }
+    if (test.file === VISUAL_FILE && test.title === MARKET_BROWSER_VISUAL_SCENARIO
+      && MARKET_BROWSER_PROJECTS.includes(test.projectName)) {
+      visualStateCount += assessVisualAttachments(test.projectName, result, failures);
     }
   }
   for (const identity of required) {
@@ -91,7 +139,7 @@ export function assessMarketBrowserReport(report) {
     failures.push("보고서의 완료 집계가 실제 통과 결과와 일치하지 않습니다.");
   }
   const functional = tests.filter((test) => test.projectName === "desktop-light" && test.file === FUNCTIONAL_FILE);
-  return { passed: failures.length === 0, testCount: tests.length, functionalCount: functional.length,
+  return { passed: failures.length === 0, testCount: tests.length, functionalCount: functional.length, visualStateCount,
     projects: MARKET_BROWSER_PROJECTS.map((name) => ({ name, tests: tests.filter((test) => test.projectName === name).length })), failures };
 }
 

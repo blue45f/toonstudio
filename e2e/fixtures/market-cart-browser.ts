@@ -17,6 +17,7 @@ export const BOB = "6ca47000-0000-4000-9000-000000000002";
 
 export async function seedCarts(context: BrowserContext, carts: Record<string, readonly string[]>) {
   await context.addInitScript(({ prefix, carts }) => {
+    if (location.protocol !== "http:" || location.hostname !== "127.0.0.1") return;
     for (const [owner, ids] of Object.entries(carts)) {
       // reload는 초기 fixture로 덮어쓰지 않고 실제 브라우저에 남은 값을 읽어야 한다.
       if (localStorage.getItem(prefix + owner) === null) localStorage.setItem(prefix + owner, JSON.stringify(ids));
@@ -38,12 +39,13 @@ export const test = base.extend<{ market: MarketFixture }>({
     const records = createMarketCartRecords();
     const api = await installMarketCartApi(context, baseURL, records);
     const theme = String(info.project.metadata.theme);
-    await context.addInitScript((preference) => {
+    await context.addInitScript(({ preference, origin }) => {
+      if (location.origin !== origin) return;
       localStorage.setItem("toonstudio-theme", JSON.stringify({ state: { preference, studioPreference: preference }, version: 0 }));
       localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
       localStorage.setItem("toonstudio:site-experience:v1", "vivid");
       sessionStorage.setItem("toonstudio-compat-dismissed", "true");
-    }, theme);
+    }, { preference: theme, origin: new URL(baseURL).origin });
     const consoleErrors: { message: string; url: string }[] = [];
     const pageErrors: string[] = [];
     const failedResponses: { url: string; status: number; method: string }[] = [];
@@ -70,13 +72,14 @@ export const test = base.extend<{ market: MarketFixture }>({
     try {
       await use({ records, api, async signIn(id) {
         api.setUser(id);
-        await context.addInitScript((ownerId) => {
+        await context.addInitScript(({ ownerId, origin }) => {
+          if (location.origin !== origin) return;
           // 독서 라이브러리의 기존 서버 소유 상태만 준비한다. 장바구니는 원본 저장소가 읽는다.
           if (localStorage.getItem("toonstudio-store") === null) localStorage.setItem("toonstudio-store", JSON.stringify({
             state: { ratings: {}, reads: {}, subscriptions: {}, reviews: {}, likedReviews: {}, collections: [],
               collectionOutbox: [], libraryOwnerId: ownerId, libraryMergeOwnerId: null }, version: 1,
           }));
-        }, id);
+        }, { ownerId: id, origin: new URL(baseURL).origin });
       }, async switchUser(target, id) {
         api.setUser(id);
         // 검증 전용 응답과 실제 세션 store를 함께 전환한다. 운영 화면에 테스트 컨트롤을 추가하지 않는다.
@@ -105,7 +108,7 @@ export const test = base.extend<{ market: MarketFixture }>({
         }
       }
       // 외부 요청 차단은 모든 탭이 종료될 때까지 유지한다.
-      await Promise.all(context.pages().map((target) => target.close()));
+      await context.close();
       await api.dispose();
       const unexpectedConsole = consoleErrors.filter(({ message, url }) => !api.isExpectedConsole(message, url));
       await info.attach("market-browser-diagnostics", { contentType: "application/json", body: Buffer.from(JSON.stringify({
@@ -134,34 +137,71 @@ export function cartRow(page: Page, name: string): Locator {
 
 export async function openMarket(page: Page, route: string) {
   await page.goto(route, { waitUntil: "domcontentloaded" });
-  await page.getByRole("navigation", { name: "마켓 주요 내비게이션" }).waitFor({ timeout: 120_000 });
+  const ready = new URL(page.url()).pathname === "/market/browse"
+    ? page.getByRole("combobox", { name: "정렬 기준", exact: true })
+    : page.getByRole("navigation", { name: "마켓 주요 내비게이션" });
+  await ready.waitFor({ timeout: 120_000 });
   await page.waitForLoadState("networkidle");
 }
 
 /** 원본 UI의 렌더링·폰트·실제 터치 영역과 axe 결과를 이미지와 함께 남긴다. */
 export async function captureMarket(page: Page, info: TestInfo, label: string, selectors: string[]) {
   await page.evaluate(async () => { await document.fonts.ready; });
+  const scroll = await page.evaluate(() => ({ x: scrollX, y: scrollY }));
+  // 카탈로그의 화면 아래 lazy 이미지는 실제 스크롤로 요청한다. src나 loading 속성은 바꾸지 않는다.
+  for (let pass = 0; pass < 4; pass += 1) {
+    let pending = 0;
+    for (const image of await page.locator("img").all()) {
+      const needsScroll = await image.evaluate((node: HTMLImageElement) => {
+        const box = node.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none"
+          && node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+          && !node.closest("[hidden]") && !node.complete;
+      });
+      if (!needsScroll) continue;
+      pending += 1;
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.complete)).toBe(true);
+    }
+    await page.waitForLoadState("networkidle");
+    if (pending === 0) break;
+  }
+  await page.evaluate(({ x, y }) => { scrollTo(x, y); }, scroll);
   await page.waitForFunction(() => [...document.images].filter((image) => {
     const box = image.getBoundingClientRect();
-    return box.width > 0 && box.height > 0 && !image.closest("[hidden]");
+    const style = getComputedStyle(image);
+    return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none"
+      && image.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !image.closest("[hidden]");
   }).every((image) => image.complete));
   const facts = await page.evaluate((scopes) => {
     const visible = (element: Element) => {
       const box = element.getBoundingClientRect();
       const style = getComputedStyle(element);
-      return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none" && !element.closest("[hidden]");
+      return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none"
+        && element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !element.closest("[hidden]");
     };
     const elements = [...new Set(scopes.flatMap((selector) => [...document.querySelectorAll(selector)]))];
+    const controlSelector = "button,input,select,textarea,summary,a[href]";
     const controls = [...new Set(elements.flatMap((element) => [
-      ...element.querySelectorAll("button,input,select,textarea,summary,a[href]"),
+      ...(element.matches(controlSelector) ? [element] : []), ...element.querySelectorAll(controlSelector),
     ]))];
-    const targets = controls.map((node) => {
+    const measure = (node: Element) => {
       const label = node instanceof HTMLInputElement && node.matches("[type=checkbox],[type=radio],[type=file]")
         ? [...node.labels ?? []].find(visible) : null;
       const target = label ?? node;
       const box = target.getBoundingClientRect();
       return { name: node.getAttribute("aria-label") || target.textContent?.trim().slice(0, 80), width: box.width, height: box.height, visible: visible(target) };
-    }).filter((target) => target.visible);
+    };
+    const targets = controls.map(measure).filter((target) => target.visible);
+    const koreanText = [...new Set(elements.flatMap((element) => [element,
+      ...element.querySelectorAll("h1,h2,h3,p,button,select,summary,a[href],label,[data-market-helpful-count]"),
+    ]))].filter((element) => visible(element) && /[가-힣]/u.test(element.textContent ?? "")).map((element) => ({
+      text: element.textContent?.trim().slice(0, 90), wordBreak: getComputedStyle(element).wordBreak,
+    }));
+    const outsideScopeSmallTargets = [...document.querySelectorAll("main " + controlSelector.split(",").join(",main "))]
+      .filter((node) => !controls.includes(node)).map(measure)
+      .filter((target) => target.visible && (target.width < 43.5 || target.height < 43.5));
     return {
       theme: document.documentElement.dataset.designTheme,
       viewport: { width: innerWidth, height: innerHeight },
@@ -170,6 +210,7 @@ export async function captureMarket(page: Page, info: TestInfo, label: string, s
       fontsReady: document.fonts.status === "loaded", fontFamily: getComputedStyle(document.body).fontFamily,
       scopes: scopes.map((selector) => ({ selector, count: document.querySelectorAll(selector).length })),
       wordBreak: elements.map((element) => getComputedStyle(element).wordBreak),
+      koreanText, outsideScopeSmallTargets,
       targets, smallTargets: targets.filter((target) => target.width < 43.5 || target.height < 43.5),
     };
   }, selectors);
@@ -189,6 +230,8 @@ export async function captureMarket(page: Page, info: TestInfo, label: string, s
   expect(facts.scopes.every((scope) => scope.count > 0)).toBe(true);
   expect(facts.targets.length).toBeGreaterThan(0);
   expect(facts.wordBreak.every((value) => value === "keep-all")).toBe(true);
+  expect(facts.koreanText.length).toBeGreaterThan(0);
+  expect(facts.koreanText.filter((entry) => entry.wordBreak !== "keep-all")).toEqual([]);
   expect(facts.smallTargets).toEqual([]);
   expect(accessibility.violations).toEqual([]);
   expect(accessibility.incomplete).toEqual([]);

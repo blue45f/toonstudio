@@ -116,7 +116,7 @@ export function MarketCartResource({ resourceId, ownerKey, onRemove }: MarketCar
         {record ? <div className="relative aspect-square w-20 min-w-0 shrink-0 overflow-hidden rounded-lg border border-line"><MarketResourceCover record={record} /></div> : null}
         <div className="min-w-0 flex-1 basis-48">
           <h2 className="text-sm font-bold text-fg">
-            {record ? <Link href={`/market/resource/${encodeURIComponent(record.id)}`} className="break-words hover:text-accent">{name}</Link> : name}
+            {record ? <Link href={`/market/resource/${encodeURIComponent(record.id)}`} className="inline-flex min-h-11 min-w-11 max-w-full items-center break-words hover:text-accent">{name}</Link> : name}
           </h2>
           {record ? <p className="mt-1 text-xs leading-5 text-fg-2">{record.publisher.name} · {marketKindMeta(record.kind).label} · v{record.resourceVersion}</p> : null}
           {record ? <p className="mt-1 text-xs leading-5 text-fg-3">{marketLicenseMeta(record.license).label}</p> : null}
