@@ -24,6 +24,7 @@ import {
 } from "./tools-ecosystem-v2.mjs";
 import { createProMediaMcpTools } from "./tools-pro-media.mjs";
 import { createLocalTextHost, createLocalTextMcpTools } from "./local-text-host.mjs";
+import { createStoryWritingMcpTools } from "./tools-story-writing.mjs";
 
 function escapeXml(value) {
   return String(value ?? "")
@@ -580,6 +581,7 @@ export function createToonStudioMcpEngine(options = {}) {
     }),
     ...createEcosystemV2McpTools({ state, persistState }),
     ...createLocalTextMcpTools(options.localTextHost, { dryRun: options.dryRun }),
+    ...createStoryWritingMcpTools({ localTextHost: options.localTextHost, dryRun: options.dryRun }),
   ];
 
   const toolMap = new Map(tools.map((t) => [t.name, t]));
@@ -613,10 +615,11 @@ export function createToonStudioMcpEngine(options = {}) {
         jsonrpc: "2.0",
         id,
         result: {
-          tools: tools.map(({ name, description, inputSchema }) => ({
+          tools: tools.map(({ name, description, inputSchema, annotations }) => ({
             name,
             description,
             inputSchema,
+            ...(annotations ? { annotations } : {}),
           })),
         },
       };

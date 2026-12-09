@@ -621,6 +621,11 @@
       "types": "./src/scenario-node-pipeline.ts",
       "import": "./src/scenario-node-pipeline.ts",
       "default": "./src/scenario-node-pipeline.ts"
+    },
+    "./studio-comic-art-styles": {
+      "types": "./src/studio-comic-art-styles.d.mts",
+      "import": "./src/studio-comic-art-styles.mjs",
+      "default": "./src/studio-comic-art-styles.mjs"
     }
   },
   "dependencies": {
