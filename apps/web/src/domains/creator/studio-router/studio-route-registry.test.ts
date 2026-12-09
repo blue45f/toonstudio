@@ -32,6 +32,7 @@ describe("Studio route registry", () => {
     expect(STUDIO_DISCOVERY_ROUTE_IDS).toEqual([
       "generate",
       "ai-lab",
+      "story-tools",
       "ai-runtime",
       "character-convert",
       "ecosystem",

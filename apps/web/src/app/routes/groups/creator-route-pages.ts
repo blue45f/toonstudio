@@ -258,6 +258,12 @@ export const PersonalInferencePage = lazyRetry(
   })),
   "PersonalInferencePage",
 );
+export const StudioStoryToolsPage = lazyRetry(
+  () => import("@/domains/creator/story-tools/StudioStoryToolsPage").then((module) => ({
+    default: module.StudioStoryToolsPage,
+  })),
+  "StudioStoryToolsPage",
+);
 export const StudioAiSettingsPage = lazyRetry(
   () => import("@/domains/creator/ai/StudioAiSettingsPage").then((module) => ({
     default: module.StudioAiSettingsPage,
