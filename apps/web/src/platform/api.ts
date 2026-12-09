@@ -3,7 +3,10 @@
 // x-user-id로 자동 전송하지 않는다.
 import ky, { HTTPError, type ResponsePromise, type Options } from "ky";
 
-import { handleUnauthorizedSession } from "@/domains/auth/public/session/auth-session-state";
+import {
+  getAuthSessionRevision,
+  handleUnauthorizedSession,
+} from "@/domains/auth/public/session/auth-session-state";
 import {
   AppApiError,
   apiErrorMessage,
@@ -49,6 +52,10 @@ function isCredentialAttemptPath(pathname: string): boolean {
   );
 }
 
+// Ky는 응답 처리 전에 Request를 복제한다. 요청마다 분리된 context를 키로 쓰면
+// 요청 교체·재시도에도 시작 당시 인증 세대를 유지하고 완료된 요청은 GC에 맡길 수 있다.
+const requestAuthRevisions = new WeakMap<object, number>();
+
 // 공유 ky 클라이언트. URL 은 호출부에서 apiPath() 로 만들고, 인증 헤더만 beforeRequest 훅에서 일괄 주입한다.
 const client = ky.create({
   baseUrl: resolveBaseUrl(),
@@ -64,7 +71,8 @@ const client = ky.create({
   retry: 0,
   hooks: {
     beforeRequest: [
-      ({ request }) => {
+      ({ request, options }) => {
+        requestAuthRevisions.set(options.context, getAuthSessionRevision());
         if (isCsrfProtectedMethod(request.method)) {
           request.headers.set(
             TOONSPECTRUM_CSRF_HEADER,
@@ -74,11 +82,12 @@ const client = ky.create({
       },
     ],
     afterResponse: [
-      ({ request, response }) => {
+      ({ request, response, options }) => {
         const pathname = new URL(request.url).pathname;
         if (
           response.status === 401
           && !isCredentialAttemptPath(pathname)
+          && requestAuthRevisions.get(options.context) === getAuthSessionRevision()
         ) {
           handleUnauthorizedSession();
         } else if (response.ok) {
@@ -214,6 +223,7 @@ export async function apiFetch(
   path: string,
   init: RequestInit = {},
 ): Promise<Response> {
+  const requestAuthRevision = getAuthSessionRevision();
   const method = (init.method ?? "GET").toUpperCase();
   const headers = new Headers(init.headers);
   if (isCsrfProtectedMethod(method)) {
@@ -241,6 +251,7 @@ export async function apiFetch(
     if (
       response.status === 401
       && !isCredentialAttemptPath(pathname)
+      && requestAuthRevision === getAuthSessionRevision()
     ) {
       handleUnauthorizedSession();
     } else if (response.ok) {
