@@ -17,6 +17,7 @@ import type { CreatorMarketplaceResourceRecord } from "@toonstudio/contracts/cre
 import {
   MARKETPLACE_REVIEW_IMAGE_STORAGE,
   type MarketplaceReviewImageStoragePort,
+  type MarketplaceReviewImageObject,
 } from "../../platform/adapters/private-object-storage/marketplace-review-image-storage.port";
 import { db, reviewLikes } from "../../platform/database";
 
@@ -110,6 +111,7 @@ export class CreatorMarketplaceReviewAttachmentService implements OnModuleInit, 
     const storage = await this.requireAvailable();
     const claimed = await this.repository.claimUpload(scope, userId, attachmentId);
     const token = claimed.leaseToken;
+    let attemptedObject: MarketplaceReviewImageObject | null = null;
     try {
       const image = prepareMarketplaceReviewImage(file);
       if (claimed.state === "ready") {
@@ -118,15 +120,20 @@ export class CreatorMarketplaceReviewAttachmentService implements OnModuleInit, 
         }
         return publicReviewAttachment(claimed, resourceId);
       }
-      if (!token) throw new ConflictException({ code: "review_attachment_upload_expired" });
+      if (!token || !claimed.leaseExpiresAt) throw new ConflictException({ code: "review_attachment_upload_expired" });
       const object = storage.reference(attachmentId, image.digest, image.byteLength);
       await this.repository.prepareUpload(attachmentId, token, object, image);
-      await storage.upload(object, image.bytes);
+      attemptedObject = object;
+      await storage.upload(object, image.bytes, claimed.leaseExpiresAt.getTime());
+      await this.repository.observeRetiredUpload(object);
       const completed = await this.repository.finishUpload(attachmentId, token);
       return publicReviewAttachment(completed, resourceId);
     } catch (error) {
       if (token) {
-        try { await this.repository.failUpload(attachmentId, token); }
+        try {
+          await this.repository.failUpload(attachmentId, token);
+          if (attemptedObject) await this.repository.observeRetiredUpload(attemptedObject);
+        }
         catch { this.logger.warn("review_attachment_cleanup_lease_retained"); }
       }
       if (error instanceof HttpException) throw error;

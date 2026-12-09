@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE } from "@toonstudio/contracts/creator-marketplace-review-attachment-contract";
 import {
   CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE,
 } from "@toonstudio/contracts/creator-marketplace-social-contract";
@@ -44,5 +45,34 @@ describe("마켓 소셜 구매 인증 표현 협상", () => {
     const headers = response(previous);
     marketplaceSocialRepresentation(mediaType, headers);
     expect(headers.setHeader).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("사진 표현은 별도 opt-in으로만 확장한다", () => {
+  const photoMediaType = CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE;
+
+  it.each([undefined, "application/json", "*/*", `${photoMediaType};q=0`, `${photoMediaType};q=bad`, `${photoMediaType};q=1;q=0`])(
+    "%s는 사진 필드를 추가하지 않는다", (accept) => {
+      expect(marketplaceSocialRepresentation(accept, response())).toEqual({ includePurchaseVerification: false });
+    },
+  );
+
+  it("사진 opt-in만 요청하면 구매 인증은 추가하지 않는다", () => {
+    expect(marketplaceSocialRepresentation(`${photoMediaType}, application/json`, response())).toEqual({
+      includePurchaseVerification: false, includeReviewPhotos: true,
+    });
+  });
+
+  it("두 표현은 함께 요청할 수 있고 각각의 q=0을 존중한다", () => {
+    expect(marketplaceSocialRepresentation(`${mediaType}, ${photoMediaType};q=0.5`, response())).toEqual({
+      includePurchaseVerification: true, includeReviewPhotos: true,
+    });
+    expect(marketplaceSocialRepresentation(`${mediaType}, ${photoMediaType};q=0`, response())).toEqual({
+      includePurchaseVerification: true,
+    });
+    expect(marketplaceSocialRepresentation(`${mediaType};q=0, ${photoMediaType}`, response())).toEqual({
+      includePurchaseVerification: false, includeReviewPhotos: true,
+    });
   });
 });

@@ -55,20 +55,27 @@ export class R2MarketplaceReviewImageStorage implements MarketplaceReviewImageSt
     headers: Readonly<Record<string, string>>,
     bytes: Uint8Array | undefined,
     consume: (response: Response) => Promise<T>,
+    leaseExpiresAtEpochMs?: number,
   ): Promise<T> {
+    const startedAt = this.runtime.now();
+    if (leaseExpiresAtEpochMs !== undefined
+      && (!Number.isSafeInteger(leaseExpiresAtEpochMs) || leaseExpiresAtEpochMs <= startedAt)) {
+      throw new MarketplaceReviewImageStorageError("timeout");
+    }
     const locator = this.validate(object);
     const url = new URL(this.config.endpoint);
     url.pathname = [locator.bucket, ...locator.objectPath.split("/")].map(awsEncode).join("/");
     const body = bytes ? new Uint8Array(bytes) : undefined;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(),
-      Math.min(this.config.timeoutMs, MARKETPLACE_REVIEW_IMAGE_REQUEST_TIMEOUT_MS));
+      Math.min(this.config.timeoutMs, MARKETPLACE_REVIEW_IMAGE_REQUEST_TIMEOUT_MS,
+        leaseExpiresAtEpochMs === undefined ? Infinity : leaseExpiresAtEpochMs - startedAt));
     let response: Response | undefined;
     try {
       response = await this.runtime.fetch(url, {
         method,
         headers: signedRequestHeaders(this.config, method, url, headers,
-          sha256Hex(body ?? new Uint8Array()), this.runtime.now()),
+          sha256Hex(body ?? new Uint8Array()), startedAt),
         body,
         signal: controller.signal,
         redirect: "error",
@@ -87,8 +94,11 @@ export class R2MarketplaceReviewImageStorage implements MarketplaceReviewImageSt
     }
   }
 
-  async upload(objectValue: MarketplaceReviewImageObject, bytes: Uint8Array): Promise<void> {
+  async upload(objectValue: MarketplaceReviewImageObject, bytes: Uint8Array, leaseExpiresAtEpochMs: number): Promise<void> {
     const object = this.validate(objectValue);
+    if (!Number.isSafeInteger(leaseExpiresAtEpochMs) || leaseExpiresAtEpochMs <= this.runtime.now()) {
+      throw new MarketplaceReviewImageStorageError("timeout");
+    }
     const snapshot = new Uint8Array(bytes);
     if (snapshot.byteLength !== object.byteLength || sha256Hex(snapshot) !== object.digest) {
       throw new MarketplaceReviewImageStorageError("invalid_object");
@@ -113,7 +123,7 @@ export class R2MarketplaceReviewImageStorage implements MarketplaceReviewImageSt
         throw new MarketplaceReviewImageStorageError("unavailable");
       }
       return true;
-    });
+    }, leaseExpiresAtEpochMs);
     // 같은 intent의 재시도만 허용한다. 기존 객체를 덮어쓰지 않고 실제 바이트까지 다시 확인한다.
     if (!stored) await this.read(object);
   }

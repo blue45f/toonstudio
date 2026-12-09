@@ -18,6 +18,7 @@ import { signSession } from "../../server/session";
 import { AUTH_SESSION_COOKIE_NAME } from "../../session-cookie";
 import { sessionAuth } from "../../session-middleware";
 import { CreatorMarketplaceReviewAttachmentController } from "./creator-marketplace-review-attachment.controller";
+import { MarketplaceReviewUploadAdmissionInterceptor } from "./creator-marketplace-review-upload-admission.interceptor";
 import { MarketplaceReviewAttachmentUploadGuard } from "./creator-marketplace-review-attachment.guard";
 import { CreatorMarketplaceReviewAttachmentService } from "./creator-marketplace-review-attachment.service";
 
@@ -58,6 +59,7 @@ const handlers = {
   controllers: [CreatorMarketplaceReviewAttachmentController],
   providers: [
     MarketplaceReviewAttachmentUploadGuard,
+    MarketplaceReviewUploadAdmissionInterceptor,
     { provide: CreatorMarketplaceReviewAttachmentService, useValue: handlers },
   ],
 })
@@ -155,6 +157,27 @@ describe("review photo HTTP authentication and CSRF boundary", () => {
     expect(handlers.upload).toHaveBeenCalledWith(resourceId, "photo-owner", attachmentId,
       expect.objectContaining({ mimetype: "image/png", size: 4, buffer: pngBytes }));
     expect(response.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it("동시 네 개 업로드 뒤에는 parser 진입을 막고 완료 후 슬롯을 돌려준다", async () => {
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    handlers.upload.mockImplementation(async () => { await gate; return dto; });
+    const send = () => {
+      const body = new FormData();
+      body.set("file", new Blob([pngBytes], { type: "image/png" }), "photo.png");
+      return fetch(path(`review-attachments/${attachmentId}/content`), { method: "PUT", headers: headers(), body });
+    };
+    const pending = Array.from({ length: 4 }, send);
+    try {
+      await vi.waitFor(() => expect(handlers.upload).toHaveBeenCalledTimes(4));
+      expect((await send()).status).toBe(429);
+    } finally {
+      release?.();
+      await Promise.all(pending);
+      handlers.upload.mockImplementation(async () => dto);
+    }
+    expect((await send()).status).toBe(200);
   });
 
   it("multipart의 추가 필드·5MiB 초과와 intent의 임의 locator를 거부한다", async () => {

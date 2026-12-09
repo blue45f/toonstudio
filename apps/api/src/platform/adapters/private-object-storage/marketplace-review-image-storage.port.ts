@@ -27,7 +27,7 @@ export type MarketplaceReviewImageObject = z.infer<typeof MarketplaceReviewImage
 
 export interface MarketplaceReviewImageStoragePort {
   reference(id: string, digest: string, byteLength: number): MarketplaceReviewImageObject;
-  upload(object: MarketplaceReviewImageObject, bytes: Uint8Array): Promise<void>;
+  upload(object: MarketplaceReviewImageObject, bytes: Uint8Array, leaseExpiresAtEpochMs: number): Promise<void>;
   read(object: MarketplaceReviewImageObject): Promise<Buffer>;
   delete(object: MarketplaceReviewImageObject): Promise<void>;
 }

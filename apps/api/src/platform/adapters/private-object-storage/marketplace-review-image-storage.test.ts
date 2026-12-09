@@ -38,7 +38,7 @@ describe("review-only R2 object adapter", () => {
     const admission = { assertUploadAllowed: vi.fn(async () => undefined) };
     const storage = new R2MarketplaceReviewImageStorage(config, { fetch: fetcher, now }, admission);
     const object = storage.reference(randomUUID(), digest, bytes.byteLength);
-    await storage.upload(object, bytes);
+    await storage.upload(object, bytes, now() + 120_000);
     expect(admission.assertUploadAllowed).toHaveBeenCalledWith("cloudflare-r2",
       expect.objectContaining({ purpose: "export", bytes }));
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -77,26 +77,24 @@ describe("review-only R2 object adapter", () => {
       assertUploadAllowed: vi.fn(async () => { throw new Error("quota"); }),
     });
     const object = storage.reference(randomUUID(), digest, 4);
-    await expect(storage.upload(object, bytes)).rejects.toThrow("quota");
-    await expect(storage.upload(object, new Uint8Array([4, 3, 2, 1]))).rejects.toThrow("invalid_object");
+    await expect(storage.upload(object, bytes, now() + 120_000)).rejects.toThrow("quota");
+    await expect(storage.upload(object, new Uint8Array([4, 3, 2, 1]), now() + 120_000)).rejects.toThrow("invalid_object");
     expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("충돌 재시도는 덮어쓰지 않고 같은 metadata와 실제 digest를 읽어 확인한다", async () => {
-    let object: MarketplaceReviewImageObject;
     const fetcher = vi.fn(async (_url: string | URL | Request, init?: RequestInit) =>
       init?.method === "PUT" ? new Response(null, { status: 412 }) : responseFor(object));
     const storage = new R2MarketplaceReviewImageStorage(config, { fetch: fetcher, now });
-    object = storage.reference(randomUUID(), digest, 4);
-    await storage.upload(object, bytes);
+    const object: MarketplaceReviewImageObject = storage.reference(randomUUID(), digest, 4);
+    await storage.upload(object, bytes, now() + 120_000);
     expect(fetcher.mock.calls.map((call) => call[1]?.method)).toEqual(["PUT", "GET"]);
   });
 
   it("응답 metadata·body 크기·실제 digest가 일치해야 읽는다", async () => {
-    let object: MarketplaceReviewImageObject;
     const fetcher = vi.fn(async () => responseFor(object));
     const storage = new R2MarketplaceReviewImageStorage(config, { fetch: fetcher, now });
-    object = storage.reference(randomUUID(), digest, 4);
+    const object: MarketplaceReviewImageObject = storage.reference(randomUUID(), digest, 4);
     await expect(storage.read(object)).resolves.toEqual(Buffer.from(bytes));
     fetcher.mockImplementationOnce(async () => responseFor(object, new Uint8Array([4, 3, 2, 1])));
     await expect(storage.read(object)).rejects.toThrow("invalid_response");
@@ -128,6 +126,18 @@ describe("review-only R2 object adapter", () => {
     const promise = expect(storage.read(storage.reference(randomUUID(), digest, 4))).rejects.toThrow("timeout");
     await vi.advanceTimersByTimeAsync(MARKETPLACE_REVIEW_IMAGE_REQUEST_TIMEOUT_MS);
     await promise;
+  });
+
+  it("lease가 지난 PUT과 admission 중 만료된 PUT은 네트워크에 보내지 않는다", async () => {
+    let clock = now();
+    const fetcher = vi.fn();
+    const storage = new R2MarketplaceReviewImageStorage(config, { fetch: fetcher, now: () => clock }, {
+      assertUploadAllowed: async () => { clock += 120_001; },
+    });
+    const object = storage.reference(randomUUID(), digest, 4);
+    await expect(storage.upload(object, bytes, clock)).rejects.toThrow("timeout");
+    await expect(storage.upload(object, bytes, clock + 120_000)).rejects.toThrow("timeout");
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("feature off/route 미준비는 기존 API 부팅을 막지 않고 사진 adapter만 비활성화한다", () => {

@@ -12,6 +12,7 @@ import {
   MarketplaceReviewAttachmentParamsDto,
 } from "./creator-marketplace-review-attachment.dto";
 import { runMarketplaceReviewPhotoOperation } from "./creator-marketplace-review-attachment-error";
+import { MarketplaceReviewUploadAdmissionInterceptor } from "./creator-marketplace-review-upload-admission.interceptor";
 import { MarketplaceReviewAttachmentUploadGuard } from "./creator-marketplace-review-attachment.guard";
 import { CreatorMarketplaceReviewAttachmentService } from "./creator-marketplace-review-attachment.service";
 import type { MarketplaceReviewUploadFile } from "./creator-marketplace-review-image";
@@ -52,7 +53,7 @@ export class CreatorMarketplaceReviewAttachmentController {
   @Put("/:id/review-attachments/:attachmentId/content")
   @Header("Cache-Control", "private, no-store, max-age=0")
   @UseGuards(MarketplaceReviewAttachmentUploadGuard)
-  @UseInterceptors(FileInterceptor("file", { limits: MARKETPLACE_REVIEW_ATTACHMENT_UPLOAD_LIMITS }))
+  @UseInterceptors(MarketplaceReviewUploadAdmissionInterceptor, FileInterceptor("file", { limits: MARKETPLACE_REVIEW_ATTACHMENT_UPLOAD_LIMITS }))
   async upload(
     @Param(new ZodValidationPipe(MarketplaceReviewAttachmentParamsDto)) params: MarketplaceReviewAttachmentParamsDto,
     @UploadedFile() file: MarketplaceReviewUploadFile | undefined,

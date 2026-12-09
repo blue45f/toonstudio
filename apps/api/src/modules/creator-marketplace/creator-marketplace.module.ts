@@ -3,6 +3,7 @@ import { APP_GUARD } from "@nestjs/core";
 
 import { marketplaceReviewImageStorageProvider } from "../../platform/adapters/private-object-storage/marketplace-review-image-storage.factory";
 import { CreatorMarketplaceReviewAttachmentController } from "./creator-marketplace-review-attachment.controller";
+import { MarketplaceReviewUploadAdmissionInterceptor } from "./creator-marketplace-review-upload-admission.interceptor";
 import { MarketplaceReviewAttachmentUploadGuard } from "./creator-marketplace-review-attachment.guard";
 import { creatorMarketplaceReviewAttachmentRepositoryProvider } from "./creator-marketplace-review-attachment.repository";
 import { CreatorMarketplaceReviewAttachmentService } from "./creator-marketplace-review-attachment.service";
@@ -36,6 +37,7 @@ import { CreatorMarketplaceService } from "./creator-marketplace.service";
     creatorMarketplaceReviewAttachmentRepositoryProvider,
     CreatorMarketplaceReviewAttachmentService,
     MarketplaceReviewAttachmentUploadGuard,
+    MarketplaceReviewUploadAdmissionInterceptor,
     {
       provide: APP_GUARD,
       useClass: CreatorMarketplaceSocialBoundaryGuard,

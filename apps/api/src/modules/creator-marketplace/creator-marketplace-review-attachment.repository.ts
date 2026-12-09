@@ -134,6 +134,19 @@ export class CreatorMarketplaceReviewAttachmentRepository {
       eq(attachments.leaseToken, token), isNull(attachments.reviewId)));
   }
 
+  /** 완료를 늦게 관찰한 PUT만 동일 불변 주소의 삭제 주기를 다시 연다. 결합/정상 ready 사진은 건드리지 않는다. */
+  async observeRetiredUpload(object: MarketplaceReviewImageObject): Promise<void> {
+    const now = this.now();
+    await this.database.update(attachments).set({
+      state: "deleting", leaseToken: null, deletedAt: null,
+      cleanupAt: sql`greatest(coalesce(${attachments.leaseExpiresAt}, ${now}::timestamptz), ${now}::timestamptz) + interval '60 seconds'`,
+      updatedAt: now,
+    }).where(and(eq(attachments.id, object.id), inArray(attachments.state, ["deleting", "deleted"]),
+      isNull(attachments.reviewId), eq(attachments.digest, object.digest),
+      eq(attachments.bucket, object.bucket), eq(attachments.providerId, object.providerId),
+      eq(attachments.objectPath, object.objectPath)));
+  }
+
   async cancel(scope: MarketplaceReviewAttachmentScope, userId: string, id: string): Promise<void> {
     const now = this.now();
     await this.database.transaction(async (transaction) => {
@@ -159,6 +172,11 @@ export class CreatorMarketplaceReviewAttachmentRepository {
   ): Promise<void> {
     const ids = CreatorMarketplaceReviewAttachmentIdsSchema.parse(idsValue);
     const now = this.now();
+    // 호출자가 upsert한 경우에도 같은 잠금을 재확인해 모든 결합 경로의 사진 수/소유권을 직렬화한다.
+    const [review] = await transaction.select({ id: reviews.id }).from(reviews)
+      .where(and(eq(reviews.id, reviewId), eq(reviews.userId, userId), eq(reviews.titleId, scope.titleId)))
+      .for("update");
+    if (!review) throw new NotFoundException({ code: "review_attachment_review_not_found" });
     const current = await transaction.select().from(attachments).where(eq(attachments.reviewId, reviewId));
     const allIds = [...new Set([...current.map((row) => row.id), ...ids])].sort();
     const locked = allIds.length ? await transaction.select().from(attachments)
@@ -240,8 +258,9 @@ export class CreatorMarketplaceReviewAttachmentRepository {
   async finishCleanup(row: MarketplaceReviewAttachmentRow, success: boolean): Promise<void> {
     if (!row.leaseToken) return;
     const now = this.now();
-    // 타임아웃 PUT이 뒤늦게 저장돼도 같은 원장 주소를 다음 sweep에서 다시 제거한다.
-    const cleanupAt = row.objectPath
+    // PUT은 lease deadline 안에서만 시작한다. 첫 삭제 뒤 한 번 더 정리하고 tombstone만 보존한다.
+    const needsReconciliation = row.objectPath && (!success || row.deletedAt === null);
+    const cleanupAt = needsReconciliation
       ? new Date(now.getTime() + (success ? REVIEW_ATTACHMENT_TTL_MS : 60 * 60 * 1000))
       : new Date("9999-12-31T00:00:00.000Z");
     await this.database.update(attachments).set({
