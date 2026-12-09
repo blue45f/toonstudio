@@ -1,4 +1,5 @@
 import "./shading/studio-normal-lighting-i18n";
+import { StudioNormalMapTransferProvider } from "./shading/StudioNormalMapTransferProvider";
 import { studioLiveAdjustmentDescriptorError } from "./contracts/studio-work-asset-contract";
 import { StudioLiveAdjustmentControls } from "./StudioLiveAdjustmentControls";
 import { StudioLegacyFilterCompatibilityDrawer } from "./filter/StudioLegacyFilterCompatibilityDrawer";
@@ -360,6 +361,7 @@ export function StudioImageAdjustmentsPanel({
         <StudioColorMatchSection selected={selected} onPatch={onPatch} />
       </AdjustmentSection>
 
+      <StudioNormalMapTransferProvider selected={selected} shadingLayers={shadingLayers} disabledReason={destructiveEditDisabledReason}>
       {onCommitShading ? (
         <AdjustmentSection title={sectionTitle.shadingAssist} loadingLabel={sectionLoading} forceOpen={shadingRequested !== null && shadingRequested.geometry !== "normal-map"}>
           <StudioShadingAssistWiredPanel selected={selected} readableImageSrc={readableImageSrc} onCommitShading={onCommitShading} destructiveEditDisabledReason={destructiveEditDisabledReason} shadingLayers={shadingLayers} />
@@ -373,6 +375,8 @@ export function StudioImageAdjustmentsPanel({
             onCommitShading={onCommitShading} destructiveEditDisabledReason={destructiveEditDisabledReason} shadingLayers={shadingLayers} />
         </AdjustmentSection>
       ) : null}
+
+      </StudioNormalMapTransferProvider>
 
       <AdjustmentSection title="선화 정리 · 먼지 제거 · 분위기 색감" loadingLabel={sectionLoading}>
         <StudioLineCleanupAndDustSection

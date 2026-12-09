@@ -366,7 +366,7 @@ export function StudioInspectorSelectedImageTools({
                           onSetFilterClipboard={setFilterClipboard}
                           onPatch={(patch) => patchEl(selected.id, patch)}
                           onCommitShading={(request) => applyStudioShadingCommit(model, request, uid)}
-                          shadingLayers={{ elements: model.elements, groups: model.groups, masterEditMode: model.masterEditMode }}
+                          shadingLayers={{ elements: model.elements, groups: model.groups, masterEditMode: model.masterEditMode, pageId: model.currentPageId }}
                           effectFavoriteState={effectFavoriteState}
                           onToggleEffectFavorite={toggleEffectFavorite}
                           onRememberEffectRecent={rememberEffectRecent}

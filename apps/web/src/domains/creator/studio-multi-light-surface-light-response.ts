@@ -110,13 +110,15 @@ export function lightResponse(
   specularStrength: number,
 ): Vec3 {
   const sampled = sampleLight(light, x, y, z);
-  const normalDotLight = Math.max(
-    0,
-    normal[0] * sampled.direction[0]
-      + normal[1] * sampled.direction[1]
-      + normal[2] * sampled.direction[2],
-  );
-  if (normalDotLight <= 0) return [0, 0, 0];
+  const signedNormalDotLight = normal[0] * sampled.direction[0]
+    + normal[1] * sampled.direction[1] + normal[2] * sampled.direction[2];
+  const normalDotLight = Math.max(0, signedNormalDotLight);
+  const artistic = light.artistic;
+  // 후면광은 뒷면의 확산 반응, 림광은 시선에 기운 법선의 윤곽빛이다. 둘 다 사용자가 켠 경우에만 더한다.
+  const backlight = artistic ? artistic.backlightStrength * Math.max(0, -signedNormalDotLight) : 0;
+  const rim = artistic ? artistic.rimStrength * Math.pow(1 - clamp(Math.abs(normal[2]), 0, 1), artistic.rimPower)
+    * Math.max(normalDotLight, Math.max(0, -sampled.direction[2])) : 0;
+  if (normalDotLight <= 0 && backlight === 0 && rim === 0) return [0, 0, 0];
   const half = normalize3(
     sampled.direction[0],
     sampled.direction[1],
@@ -153,7 +155,8 @@ export function lightResponse(
       * (1 - fresnel)
       * normalDotLight;
     const specular = fresnel * boundedLobe * specularStrength;
-    result[channel] = sampled.radiance[channel]! * (diffuse + specular);
+    const transmission = boundedAlbedo * diffuseStrength * (1 - metalness) * backlight;
+    result[channel] = sampled.radiance[channel]! * (diffuse + specular + transmission + rim);
   }
   return result;
 }

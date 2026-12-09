@@ -84,12 +84,16 @@ const analysis = moduleAnalysis();
 const responseSource = readFileSync(new URL("./studio-multi-light-surface-light-response.ts", import.meta.url), "utf8");
 const responseFile = ts.createSourceFile("studio-multi-light-surface-light-response.ts", responseSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 const responseAnalysis = moduleAnalysis(responseFile);
+const artisticSource = readFileSync(new URL("./studio-multi-light-surface-artistic.ts", import.meta.url), "utf8");
+const artisticAnalysis = moduleAnalysis(ts.createSourceFile("studio-multi-light-surface-artistic.ts", artisticSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS));
 
 describe("Studio multi-light surface clean-room AST boundary", () => {
   it("depends only on portable hashing and the extracted light response", () => {
-    expect(analysis.staticImports).toEqual(["./studio-multi-light-surface-light-response", "./studio-sha256"]);
+    expect(analysis.staticImports).toEqual(["./studio-multi-light-surface-artistic", "./studio-multi-light-surface-light-response", "./studio-sha256"]);
     expect(analysis.dynamicImports).toEqual([]);
     expect(responseAnalysis.dynamicImports).toEqual([]);
+    expect(artisticAnalysis.staticImports).toEqual([]);
+    expect(artisticAnalysis.dynamicImports).toEqual([]);
     for (const statement of responseFile.statements) {
       if (ts.isImportDeclaration(statement)) expect(statement.importClause?.isTypeOnly).toBe(true);
     }
@@ -121,6 +125,7 @@ describe("Studio multi-light surface clean-room AST boundary", () => {
     for (const identifier of forbiddenIdentifiers) {
       expect(analysis.identifiers.has(identifier), identifier).toBe(false);
       expect(responseAnalysis.identifiers.has(identifier), identifier).toBe(false);
+      expect(artisticAnalysis.identifiers.has(identifier), identifier).toBe(false);
     }
     expect(analysis.identifiers.has("Float32Array")).toBe(true);
     expect(source).toContain(
@@ -162,6 +167,7 @@ describe("Studio multi-light surface clean-room AST boundary", () => {
   it("contains no time, random, commercial-product or vendor-specific inputs", () => {
     expect(analysis.nondeterministicCalls).toEqual([]);
     expect(responseAnalysis.nondeterministicCalls).toEqual([]);
+    expect(artisticAnalysis.nondeterministicCalls).toEqual([]);
     expect(source).not.toMatch(/\bvendor(?:Mode|Id|Code)\b/u);
     expect(source).not.toMatch(/\bphotoshop\b/iu);
     expect(source).not.toMatch(/\baffinity\b/iu);

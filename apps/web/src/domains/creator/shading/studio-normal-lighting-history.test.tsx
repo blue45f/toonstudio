@@ -80,4 +80,31 @@ describe("원본별 조명 설정 기록", () => {
     expect(view.result.current.settings.ambient).toBe(0.4);
     expect(view.result.current.canUndo).toBe(false);
   });
+  it("후면광·림광만 바뀌어도 기록하고 복제·실행 취소·다시 실행한다", () => {
+    let history = createNormalLightingHistory(["doc", "image"], DEFAULT_NORMAL_LIGHTING);
+    const next = { ...DEFAULT_NORMAL_LIGHTING, lights: DEFAULT_NORMAL_LIGHTING.lights.map((light) => ({ ...light, backlightStrength: 0.7, rimStrength: 0.9, rimPower: 6, elevation: -35, height: -40 })) };
+    history = updateNormalLightingHistory(history, { generation: history.generation, kind: "change", settings: next });
+    const first = next.lights[0];
+    if (!first) throw new Error("missing light");
+    first.rimStrength = 2;
+    expect(history.edits.present.lights[0]?.rimStrength).toBe(0.9);
+    history = updateNormalLightingHistory(history, { generation: history.generation, kind: "undo" });
+    expect(history.edits.present).toEqual(DEFAULT_NORMAL_LIGHTING);
+    history = updateNormalLightingHistory(history, { generation: history.generation, kind: "redo" });
+    expect(history.edits.present.lights[0]).toMatchObject({ backlightStrength: 0.7, rimStrength: 0.9, rimPower: 6, elevation: -35, height: -40 });
+    const changedPower = { ...history.edits.present, lights: history.edits.present.lights.map((light) => ({ ...light, rimPower: 9 })) };
+    history = updateNormalLightingHistory(history, { generation: history.generation, kind: "change", settings: changedPower });
+    expect(history.edits.present.lights[0]?.rimPower).toBe(9);
+    expect(history.edits.past).toHaveLength(2);
+  });
+  it("옛 문서의 누락 효과와 명시 기본값은 같은 설정이라 기록·다시 실행을 보존한다", () => {
+    const legacy = { ...DEFAULT_NORMAL_LIGHTING, lights: DEFAULT_NORMAL_LIGHTING.lights.map(({ backlightStrength: _back, rimStrength: _rim, rimPower: _power, ...light }) => light) };
+    let history = createNormalLightingHistory(["doc", "image"], legacy);
+    history = updateNormalLightingHistory(history, { generation: history.generation, kind: "change", settings: { ...legacy, ambient: 0.8 } });
+    history = updateNormalLightingHistory(history, { generation: history.generation, kind: "undo" });
+    expect(history.edits.present.lights[0]).not.toHaveProperty("rimStrength");
+    expect(updateNormalLightingHistory(history, { generation: history.generation, kind: "change", settings: DEFAULT_NORMAL_LIGHTING })).toBe(history);
+    expect(history.edits.future).toHaveLength(1);
+  });
+
 });

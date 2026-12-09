@@ -8,6 +8,7 @@ const files = {
   host: "studio-multi-light-surface-worker-host.ts",
   protocol: "studio-multi-light-surface-worker-protocol.ts",
   light: "studio-multi-light-surface-worker-light.ts",
+  artistic: "studio-multi-light-surface-artistic.ts",
   values: "studio-multi-light-surface-worker-values.ts",
   worker: "studio-multi-light-surface-provider.worker.ts",
 } as const;

@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
@@ -195,6 +196,81 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await expect(restored).toBeVisible();
       expect(generationRequests).toEqual([]);
       expect(errors).toEqual([]);
+    });
+
+    test("읽은 형태를 RGB 노멀로 옮겨 후면광과 림광을 저장한다", async ({ page }, testInfo) => {
+      test.setTimeout(240_000);
+      const errors: string[] = [], modelRequests: string[] = [];
+      page.on("pageerror", error => errors.push(error.message));
+      page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+      page.on("request", request => { if (/depth.*\.onnx|depth-anything/iu.test(request.url())) modelRequests.push(request.url()); });
+      const generationRequests = observeExecutionRequests(page);
+      await openEditor(page, mobile);
+      const source = await solidImage(page, "#845529");
+      const layers = await openStudioMainMenu(page, "layer");
+      const [picker] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        layers.getByRole("menuitem", { name: /^이미지…/u }).click(),
+      ]);
+      await picker.setFiles({ name: "shape-source.png", mimeType: "image/png", buffer: source });
+      const workflow = await openProductionWorkflow(page);
+      await workflow.getByRole("button", { name: "효과", exact: true }).click();
+      await workflow.getByRole("button", { name: "입체 명암 만들기", exact: true }).click();
+      await page.getByRole("button", { name: "AI 없이 실루엣 입체로 보기", exact: true }).click();
+      const useNormal = page.getByRole("button", { name: "읽은 형태를 노멀맵으로 사용", exact: true });
+      await expect(useNormal).toBeEnabled();
+      await useNormal.scrollIntoViewIfNeeded();
+      const transferBox = await useNormal.boundingBox();
+      expect(transferBox?.width).toBeGreaterThanOrEqual(44);
+      expect(transferBox?.height).toBeGreaterThanOrEqual(44);
+      await useNormal.click();
+      const panel = page.locator('[data-studio-normal-lighting="true"]').filter({ visible: true });
+      await expect(panel.getByText("읽은 형태의 RGB 노멀맵을 받았어요. OpenGL · Y 위로 조명을 미리 보고 있어요.", { exact: true })).toBeVisible();
+      await expect(panel.getByLabel("노멀맵 Y 방향", { exact: true })).toHaveValue("opengl");
+      const preview = panel.getByRole("img", { name: "노멀맵 조명 미리보기", exact: true });
+      await expect(preview).toBeVisible();
+      await expect.poll(() => preview.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(16);
+      const before = await preview.getAttribute("src");
+      await panel.getByLabel("고도 (°)", { exact: true }).fill("-35");
+      await panel.getByText("후면광 · 림광", { exact: true }).click();
+      await panel.getByRole("checkbox", { name: "후면광 켜기", exact: true }).check();
+      await panel.getByRole("checkbox", { name: "림광 켜기", exact: true }).check();
+      const rim = panel.getByLabel("림광 세기", { exact: true });
+      await rim.fill("0.65");
+      await panel.getByRole("button", { name: "조명 설정 실행 취소", exact: true }).click();
+      await expect(rim).toHaveValue("0.5");
+      await panel.getByRole("button", { name: "조명 설정 다시 실행", exact: true }).click();
+      await expect(rim).toHaveValue("0.65");
+      await expect.poll(() => preview.getAttribute("src")).not.toBe(before);
+      for (const label of ["후면광 켜기", "림광 켜기"]) {
+        const box = await panel.getByRole("checkbox", { name: label, exact: true }).locator("..").boundingBox();
+        expect(box?.width).toBeGreaterThanOrEqual(44); expect(box?.height).toBeGreaterThanOrEqual(44);
+      }
+      const contrast = await new AxeBuilder({ page }).include('[data-studio-normal-lighting="true"]').withRules(["color-contrast"]).analyze();
+      expect(contrast.violations).toEqual([]);
+      await rim.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: testInfo.outputPath("normal-shape-controls-" + width + ".png") });
+      const visual = await page.evaluate(() => ({
+        overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+        broken: [...document.querySelectorAll<HTMLImageElement>('[data-studio-normal-lighting="true"] img')].filter(image => image.checkVisibility() && image.naturalWidth === 0).length,
+      }));
+      expect(visual).toEqual({ overflow: 0, broken: 0 });
+      await panel.getByRole("button", { name: "원본 보존 합성", exact: true }).click();
+      const restored = page.getByText("저장한 조명 설정과 편집 원본을 불러왔어요. 재적용하면 이전 조명 출력을 교체해요.", { exact: true });
+      await expect(restored).toBeVisible();
+      if (mobile) await page.keyboard.press("Escape");
+      await historyControl(page, "undo").click();
+      if (mobile) await openNormalLighting(page);
+      await expect(restored).toBeHidden();
+      if (mobile) await page.keyboard.press("Escape");
+      await historyControl(page, "redo").click();
+      if (mobile) await openNormalLighting(page);
+      await expect(restored).toBeVisible();
+      const options = page.locator('[data-studio-normal-lighting="true"] details').filter({ hasText: "후면광 · 림광" });
+      if (await options.getAttribute("open") === null) await options.locator("summary").click();
+      await expect(page.getByLabel("후면광 세기", { exact: true })).toHaveValue("0.5");
+      await expect(page.getByLabel("림광 세기", { exact: true })).toHaveValue("0.65");
+      expect(modelRequests).toEqual([]); expect(generationRequests).toEqual([]); expect(errors).toEqual([]);
     });
   });
 }

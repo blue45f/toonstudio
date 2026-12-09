@@ -65,6 +65,7 @@ import {
 } from "./StudioShadingLightBallOverlay";
 import { StudioShadingPreview } from "./StudioShadingPreview";
 import { useStudioShadingDepth } from "./useStudioShadingDepth";
+import { StudioDepthNormalMapTransfer } from "./StudioDepthNormalMapTransfer";
 import { useStudioShadingLineArt } from "./useStudioShadingLineArt";
 
 import type { StudioShadingLayerContext } from "./studio-shading-lineart-reference";
@@ -432,6 +433,7 @@ export function StudioShadingAssistWiredPanel({
         disabled={busy}
         groupRef={geometryGroupRef}
       />
+      {mode === "ai" ? <StudioDepthNormalMapTransfer geometry={depth.geometry} natural={decoded?.src === effectiveSrc ? decoded.natural : null} disabled={busy || ["download", "session", "infer"].includes(depth.phase)} /> : null}
       <StudioShadingLineArtControls state={lineArt} mode={mode} disabled={busy} groupRef={lineArtGroupRef} />
 
       {/* 상단: 간편 9방향 광원 프리셋 + 캔버스 광원 볼 토글 */}

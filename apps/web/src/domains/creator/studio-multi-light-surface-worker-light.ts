@@ -1,3 +1,4 @@
+import { copyStudioMultiLightSurfaceArtisticResponse } from "./studio-multi-light-surface-artistic";
 import { hasOnlyKeys, isFiniteNumber, isPlainRecord } from "./studio-multi-light-surface-worker-values";
 
 /** 직렬화된 광원을 복제한다. 실제 연산은 워커 호스트의 오라클이 담당한다. */
@@ -37,13 +38,16 @@ export function copyLight(value: unknown) {
     || value.id.length === 0
     || !isFiniteNumber(value.intensity)
   ) return null;
+  const artistic = Object.hasOwn(value, "artistic") ? copyStudioMultiLightSurfaceArtisticResponse(value.artistic) : undefined;
+  if (artistic === null) return null;
+  const extra = artistic && (artistic.backlightStrength > 0 || artistic.rimStrength > 0) ? { artistic } : {};
   const color = copyTuple3(value.color);
   if (!color) return null;
   if (
     value.kind === "directional"
     && hasOnlyKeys(
       value,
-      ["id", "kind", "direction", "color", "intensity"],
+      ["id", "kind", "direction", "color", "intensity"], ["artistic"],
     )
   ) {
     const direction = copyTuple3(value.direction);
@@ -54,6 +58,7 @@ export function copyLight(value: unknown) {
           direction,
           color,
           intensity: value.intensity,
+          ...extra,
         })
       : null;
   }
@@ -61,7 +66,7 @@ export function copyLight(value: unknown) {
     value.kind === "point"
     && hasOnlyKeys(
       value,
-      ["id", "kind", "position", "color", "intensity", "attenuation"],
+      ["id", "kind", "position", "color", "intensity", "attenuation"], ["artistic"],
     )
   ) {
     const position = copyTuple3(value.position);
@@ -74,6 +79,7 @@ export function copyLight(value: unknown) {
           color,
           intensity: value.intensity,
           attenuation,
+          ...extra,
         })
       : null;
   }
@@ -89,7 +95,7 @@ export function copyLight(value: unknown) {
       "attenuation",
       "innerConeDegrees",
       "outerConeDegrees",
-    ])
+    ], ["artistic"])
     && isFiniteNumber(value.innerConeDegrees)
     && isFiniteNumber(value.outerConeDegrees)
   ) {
@@ -107,6 +113,7 @@ export function copyLight(value: unknown) {
           attenuation,
           innerConeDegrees: value.innerConeDegrees,
           outerConeDegrees: value.outerConeDegrees,
+          ...extra,
         })
       : null;
   }

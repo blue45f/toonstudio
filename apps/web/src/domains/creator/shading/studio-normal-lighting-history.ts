@@ -19,7 +19,7 @@ export type NormalLightingHistoryAction =
   | { readonly generation: symbol; readonly kind: "undo" | "redo" };
 
 const lightFields = ["id", "kind", "enabled", "color", "intensity", "azimuth", "elevation",
-  "x", "y", "height", "targetX", "targetY", "range", "cone"] as const satisfies readonly (keyof NormalLightingLight)[];
+  "x", "y", "height", "targetX", "targetY", "range", "cone", "backlightStrength", "rimStrength", "rimPower"] as const satisfies readonly (keyof NormalLightingLight)[];
 
 function snapshot(settings: NormalLightingSettings): NormalLightingSettings {
   return { ...settings, lights: settings.lights.map((light) => ({ ...light })) };
@@ -29,7 +29,11 @@ function sameSettings(before: NormalLightingSettings, after: NormalLightingSetti
     && before.convention === after.convention && before.lights.length === after.lights.length
     && before.lights.every((light, index) => {
       const other = after.lights[index];
-      return other !== undefined && lightFields.every((field) => light[field] === other[field]);
+      return other !== undefined && lightFields.every((field) => {
+        if (field === "backlightStrength" || field === "rimStrength") return (light[field] ?? 0) === (other[field] ?? 0);
+        if (field === "rimPower") return (light[field] ?? 4) === (other[field] ?? 4);
+        return light[field] === other[field];
+      });
     });
 }
 export function sameNormalLightingHistoryScope(before: NormalLightingHistoryScope, after: NormalLightingHistoryScope): boolean {

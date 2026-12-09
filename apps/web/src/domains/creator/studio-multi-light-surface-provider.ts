@@ -1,3 +1,4 @@
+import { copyStudioMultiLightSurfaceArtisticResponse, type StudioMultiLightSurfaceArtisticResponse } from "./studio-multi-light-surface-artistic";
 import { lightResponse, normalize3 } from "./studio-multi-light-surface-light-response";
 import { sha256HexPortable } from "./studio-sha256";
 
@@ -16,6 +17,7 @@ import { sha256HexPortable } from "./studio-sha256";
  * Fresnel divides the response into diffuse and specular shares, and the lobe is
  * capped by N·L. This makes the reference implementation deliberately conservative
  * and suitable as a deterministic CPU oracle for later accelerated providers.
+ * 후면광·림광은 사용자가 따로 켜는 미술 표현이며 기본 광학 응답에 빛을 더한다.
  */
 
 export const STUDIO_MULTI_LIGHT_SURFACE_RECIPE_VERSION = 1 as const;
@@ -107,6 +109,7 @@ export interface StudioMultiLightSurfaceAmbientInput {
 }
 
 export interface StudioMultiLightSurfaceDirectionalLightInput {
+  readonly artistic?: StudioMultiLightSurfaceArtisticResponse;
   readonly id: string;
   readonly kind: "directional";
   /** Points from the surface toward the light and is normalized at creation. */
@@ -126,6 +129,7 @@ export interface StudioMultiLightSurfaceAttenuationInput {
 }
 
 export interface StudioMultiLightSurfacePointLightInput {
+  readonly artistic?: StudioMultiLightSurfaceArtisticResponse;
   readonly id: string;
   readonly kind: "point";
   readonly position: readonly [x: number, y: number, z: number];
@@ -135,6 +139,7 @@ export interface StudioMultiLightSurfacePointLightInput {
 }
 
 export interface StudioMultiLightSurfaceSpotLightInput {
+  readonly artistic?: StudioMultiLightSurfaceArtisticResponse;
   readonly id: string;
   readonly kind: "spot";
   readonly position: readonly [x: number, y: number, z: number];
@@ -675,6 +680,9 @@ function copyLight(value: unknown): StudioMultiLightSurfaceLight | null {
     || value.intensity
       > STUDIO_MULTI_LIGHT_SURFACE_HARD_LIMITS.maximumLightIntensity
   ) return null;
+  const artistic = Object.hasOwn(value, "artistic") ? copyStudioMultiLightSurfaceArtisticResponse(value.artistic) : undefined;
+  if (artistic === null) return null;
+  const extra = artistic && (artistic.backlightStrength > 0 || artistic.rimStrength > 0) ? { artistic } : {};
   const color = tuple3(
     value.color,
     0,
@@ -683,7 +691,7 @@ function copyLight(value: unknown): StudioMultiLightSurfaceLight | null {
   if (!color) return null;
   if (
     value.kind === "directional"
-    && exactKeys(value, DIRECTIONAL_LIGHT_KEYS)
+    && exactKeys(value, [...DIRECTIONAL_LIGHT_KEYS, "artistic"], DIRECTIONAL_LIGHT_KEYS)
   ) {
     const direction = unitVector(value.direction);
     return direction
@@ -693,6 +701,7 @@ function copyLight(value: unknown): StudioMultiLightSurfaceLight | null {
           direction,
           color,
           intensity: normalizedF32(value.intensity),
+          ...extra,
         })
       : null;
   }
@@ -703,7 +712,7 @@ function copyLight(value: unknown): StudioMultiLightSurfaceLight | null {
   );
   const attenuation = copyAttenuation(value.attenuation);
   if (!position || !attenuation) return null;
-  if (value.kind === "point" && exactKeys(value, POINT_LIGHT_KEYS)) {
+  if (value.kind === "point" && exactKeys(value, [...POINT_LIGHT_KEYS, "artistic"], POINT_LIGHT_KEYS)) {
     return Object.freeze({
       id: value.id,
       kind: "point",
@@ -711,11 +720,12 @@ function copyLight(value: unknown): StudioMultiLightSurfaceLight | null {
       color,
       intensity: normalizedF32(value.intensity),
       attenuation,
+      ...extra,
     });
   }
   if (
     value.kind === "spot"
-    && exactKeys(value, SPOT_LIGHT_KEYS)
+    && exactKeys(value, [...SPOT_LIGHT_KEYS, "artistic"], SPOT_LIGHT_KEYS)
     && finite(value.innerConeDegrees)
     && finite(value.outerConeDegrees)
     && value.innerConeDegrees >= 0
@@ -734,6 +744,7 @@ function copyLight(value: unknown): StudioMultiLightSurfaceLight | null {
           attenuation,
           innerConeDegrees: normalizedF32(value.innerConeDegrees),
           outerConeDegrees: normalizedF32(value.outerConeDegrees),
+          ...extra,
         })
       : null;
   }

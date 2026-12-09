@@ -14,6 +14,10 @@ export interface NormalLightingLight {
   readonly targetY: number;
   readonly range: number;
   readonly cone: number;
+  /** 누락은 0으로 읽어 기존 조명 문서를 그대로 복원한다. */
+  readonly backlightStrength?: number;
+  readonly rimStrength?: number;
+  readonly rimPower?: number;
 }
 export interface NormalLightingSettings {
   readonly lights: readonly NormalLightingLight[];
@@ -37,8 +41,9 @@ export interface StudioNormalLightingAttachment {
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-function keys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
-  return Object.keys(value).length === allowed.length && allowed.every((key) => Object.hasOwn(value, key));
+function keys(value: Record<string, unknown>, required: readonly string[], optional: readonly string[] = []): boolean {
+  return required.every((key) => Object.hasOwn(value, key))
+    && Object.keys(value).every((key) => required.includes(key) || optional.includes(key));
 }
 function number(value: unknown, min: number, max: number): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
@@ -51,13 +56,16 @@ function color(value: unknown): value is string {
 }
 function light(value: unknown): value is NormalLightingLight {
   return record(value) && keys(value, ["id", "kind", "enabled", "color", "intensity", "azimuth", "elevation",
-    "x", "y", "height", "targetX", "targetY", "range", "cone"])
+    "x", "y", "height", "targetX", "targetY", "range", "cone"], ["backlightStrength", "rimStrength", "rimPower"])
     && id(value.id) && ["directional", "point", "spot"].includes(String(value.kind))
     && typeof value.enabled === "boolean" && color(value.color) && number(value.intensity, 0, 4)
-    && number(value.azimuth, 0, 360) && number(value.elevation, 0, 90)
-    && number(value.x, -100, 200) && number(value.y, -100, 200) && number(value.height, 1, 200)
+    && number(value.azimuth, 0, 360) && number(value.elevation, -90, 90)
+    && number(value.x, -100, 200) && number(value.y, -100, 200) && number(value.height, -200, 200)
     && number(value.targetX, -100, 200) && number(value.targetY, -100, 200)
-    && number(value.range, 1, 400) && number(value.cone, 5, 85);
+    && number(value.range, 1, 400) && number(value.cone, 5, 85)
+    && (!Object.hasOwn(value, "backlightStrength") || number(value.backlightStrength, 0, 2))
+    && (!Object.hasOwn(value, "rimStrength") || number(value.rimStrength, 0, 2))
+    && (!Object.hasOwn(value, "rimPower") || number(value.rimPower, 1, 16));
 }
 export function isNormalLightingSettings(value: unknown): value is NormalLightingSettings {
   return record(value) && keys(value, ["lights", "ambient", "ambientColor", "convention"])

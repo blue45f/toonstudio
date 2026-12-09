@@ -28,9 +28,9 @@ function fixture(originals: readonly ImageEl[]) {
   return { local, remote, server, inputs, elements, sources, baseline: { version: 1, title: "조명 협업", pagesList: [{ ...page, elements: sources }] },
     dispose() { local.destroy(); remote.destroy(); server.destroy(); } };
 }
-function lit(kind: "bake" | "layers"): ImageEl[] {
+function lit(kind: "bake" | "layers", settings = DEFAULT_NORMAL_LIGHTING): ImageEl[] {
   const base = { targetId: target.id, expectedSrc: PNG,
-    normalLighting: { settings: DEFAULT_NORMAL_LIGHTING, normalSrc: PNG, sourceSrc: PNG, expectedSource: null, expectedNormal: null } };
+    normalLighting: { settings, normalSrc: PNG, sourceSrc: PNG, expectedSource: null, expectedNormal: null } };
   let nextId = 0;
   const request = kind === "bake" ? { ...base, kind, bakedSrc: PNG, backupName: "원본" }
     : { ...base, kind, shadow: { dataUrl: PNG, blendMode: "multiply" as const, name: "그림자" }, light: { dataUrl: PNG, name: "빛" } };
@@ -94,4 +94,28 @@ describe("노멀맵 조명의 실제 협업 저장 왕복", () => {
       expect(hasValidStudioCrdtRootSchema(f.server)).toBe(false);
     } finally { f.dispose(); }
   });
+  it.each(["bake", "layers"] as const)("%s 후면광·림광·뒤쪽 위치가 실제 서버 협업과 원고 복구에 보존된다", (kind) => {
+    const settings = { ...DEFAULT_NORMAL_LIGHTING, lights: DEFAULT_NORMAL_LIGHTING.lights.map((light) => ({ ...light, elevation: -35, height: -100, backlightStrength: 0.8, rimStrength: 0.6, rimPower: 5 })) };
+    const f = fixture(lit(kind, settings));
+    try {
+      expect(hasValidStudioCrdtRootSchema(f.server)).toBe(true);
+      const restored = f.remote.getSceneElement(target.id);
+      if (!restored) throw new Error("missing lighting image");
+      expect(studioCrdtElementToSceneElement(restored, f.sources.find((source) => source.id === target.id))).toMatchObject({ normalLighting: { settings } });
+      expect(readStudioCrdtScopedRecords({ baseline: f.baseline, doc: f.server }).find((row) => row.id === target.id)?.value).toMatchObject({ normalLighting: { settings } });
+      expect(materializeStudioAuthoringFromCrdt({ baseline: f.baseline, doc: f.server })).toMatchObject({ pagesList: [{ elements: expect.arrayContaining([expect.objectContaining({ id: target.id, normalLighting: expect.objectContaining({ settings }) })]) }] });
+    } finally { f.dispose(); }
+  });
+  it("범위를 벗어난 림광은 Web·서버 협업 경계가 함께 거절한다", () => {
+    const f = fixture(lit("bake"));
+    try {
+      const input = f.inputs.find((entry) => entry.id === target.id), owner = f.elements.find((entry) => entry.id === target.id);
+      if (!input || !owner?.normalLighting) throw new Error("missing lighting");
+      const invalid = { ...owner.normalLighting, settings: { ...DEFAULT_NORMAL_LIGHTING, lights: DEFAULT_NORMAL_LIGHTING.lights.map((light) => ({ ...light, rimStrength: 3 })) } };
+      expect(() => validateStudioCrdtSceneElementPayload({ ...input.payload, props: { ...input.payload.props, normalLighting: invalid } })).toThrow();
+      f.server.getMap(`scene-element:${target.id}`).set("prop:normalLighting", invalid);
+      expect(hasValidStudioCrdtRootSchema(f.server)).toBe(false);
+    } finally { f.dispose(); }
+  });
+
 });

@@ -3,12 +3,14 @@ import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore 
 import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
 import { StudioDocumentRuntimeContext } from "../studio-router/studio-document-runtime-context";
 import { StudioNormalLightingControls } from "./StudioNormalLightingControls";
-import { DEFAULT_NORMAL_LIGHTING, sampleNormalLightingRaster } from "./studio-normal-lighting";
+import { DEFAULT_NORMAL_LIGHTING, sampleNormalLightingRaster, validateNormalLightingRaster } from "./studio-normal-lighting";
 import { isStudioNormalLightingDocument } from "./studio-normal-lighting-document";
 import { encodeNormalLightingImage, loadNormalLightingFile, loadNormalLightingImage, renderNormalLighting } from "./studio-normal-lighting-runtime";
 import { getStudioShadingAssistRequestSnapshot, subscribeStudioShadingAssistRequest, takeStudioShadingAssistRequest } from "./studio-shading-assist-open-request";
 import { useStudioNormalLightingHistory } from "./useStudioNormalLightingHistory";
 import "./studio-normal-lighting-i18n";
+import "./studio-depth-normal-map-i18n";
+import { StudioNormalMapTransferContext } from "./studio-normal-map-transfer-context";
 
 import type { El } from "../studio-element-model";
 import type { StudioImageDataLike } from "../studio-filters";
@@ -39,10 +41,13 @@ export function StudioNormalLightingPanel({ selected, readableImageSrc, destruct
   const sourceSrc = sourceReference?.type === "image" ? sourceReference.src : selected.src;
   const normalSrc = normalReference?.type === "image" ? normalReference.src : null;
   const documentRuntime = useContext(StudioDocumentRuntimeContext);
+  const transfer = useContext(StudioNormalMapTransferContext);
+  const commit = useRef(onCommitShading);
+  commit.current = onCommitShading;
   const documentKey = documentRuntime?.documentKey ?? null;
   const instanceId = documentRuntime?.instanceId ?? null;
   const lightingHistory = useStudioNormalLightingHistory([
-    documentKey, instanceId, selected.id, selected.src, sourceSrc, normalSrc,
+    documentKey, instanceId, shadingLayers?.pageId ?? null, String(shadingLayers?.masterEditMode ?? false), selected.id, selected.src, sourceSrc, normalSrc,
     saved?.sourceLayerId ?? null, saved?.normalLayerId ?? null, JSON.stringify(saved?.settings ?? DEFAULT_NORMAL_LIGHTING),
   ], saved?.settings ?? DEFAULT_NORMAL_LIGHTING);
   const { settings, generation } = lightingHistory;
@@ -104,6 +109,22 @@ export function StudioNormalLightingPanel({ selected, readableImageSrc, destruct
     return () => { controller.abort(); uploadJob.current?.abort(); applyJob.current?.abort(); };
   }, [selected.id, selected.src, selected.normalLighting, selected.normalLightingAttachment, sourceSrc, normalSrc, readableImageSrc, retry, saved, sourceReference, normalReference, generation, documentKey, instanceId]);
   useEffect(() => {
+    const pendingMap = transfer?.pending;
+    if (!transfer || !pendingMap || !source || loading || busy || uploading) return;
+    transfer.consume(pendingMap.id);
+    if (pendingMap.generation !== transfer.generation) return;
+    setStatus(null);
+    try {
+      validateNormalLightingRaster(pendingMap.map.image);
+      if (pendingMap.map.image.width !== source.width || pendingMap.map.image.height !== source.height) throw new Error("normal-size");
+      uploadJob.current?.abort();
+      setNormal(pendingMap.map);
+      lightingHistory.change({ ...settings, convention: pendingMap.map.convention });
+      setError(null); setStatus("received");
+      heading.current?.focus();
+    } catch (cause) { setError(errorCode(cause)); }
+  }, [transfer, source, loading, busy, uploading, lightingHistory, settings]);
+  useEffect(() => {
     if (!source) return;
     const controller = new AbortController();
     setPreviewBusy(true);
@@ -121,6 +142,7 @@ export function StudioNormalLightingPanel({ selected, readableImageSrc, destruct
   }, [source, normal, settings, retry, generation]);
   async function upload(file: File) {
     if (!source) return;
+    transfer?.invalidate();
     uploadJob.current?.abort();
     const controller = new AbortController();
     uploadJob.current = controller;
@@ -135,7 +157,7 @@ export function StudioNormalLightingPanel({ selected, readableImageSrc, destruct
   const canSplit = opaque && !hasActiveImageFilters(selected) && (selected.opacity ?? 1) === 1 && !(selected.maskSrc && selected.maskEnabled !== false)
     && (!selected.blendMode || selected.blendMode === "source-over");
   async function apply(kind: "bake" | "layers") {
-    if (!source || busy || uploading || (kind === "layers" && !canSplit)) return;
+    if (!source || busy || uploading || (kind === "bake" && destructiveEditDisabledReason) || (kind === "layers" && !canSplit)) return;
     const snapshot = current.current;
     const controller = new AbortController(); applyJob.current = controller;
     setBusy(true); setError(null); setStatus(null);
@@ -156,13 +178,13 @@ export function StudioNormalLightingPanel({ selected, readableImageSrc, destruct
         ? { ...base, kind, bakedSrc: encodeNormalLightingImage(result.baked), backupName: t("studio.normalLighting.backup", "조명 적용 전 원본") }
         : { ...base, kind, shadow: { dataUrl: encodeNormalLightingImage(result.shadow), blendMode: "multiply", name: t("studio.normalLighting.shadowName", "노멀맵 조명 · 그림자") },
           light: { dataUrl: encodeNormalLightingImage(result.light), name: t("studio.normalLighting.lightName", "노멀맵 조명 · 빛") } };
-      const outcome = onCommitShading(request);
+      const outcome = commit.current(request);
       if (!outcome.ok) { setError(outcome.reason === "changed" ? "changed" : "refused"); return; }
       setStatus("saved");
     } catch (cause) { if (!controller.signal.aborted && alive.current && current.current.generation === generation) setError(errorCode(cause)); }
     finally { if (!controller.signal.aborted && alive.current && current.current.generation === generation) setBusy(false); }
   }
-  return <div className="min-w-0 space-y-3 [word-break:keep-all]">
+  return <div data-studio-normal-lighting="true" className="min-w-0 space-y-3 [word-break:keep-all]">
     <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold text-fg outline-none">{t("studio.normalLighting.title", "노멀맵 · 다중 광원")}</h3>
     <p className="text-xs leading-relaxed text-fg-3">{t("studio.normalLighting.intro", "그림과 같은 픽셀 크기의 RGB 노멀맵으로 표면 방향을 읽어요. 회색 깊이맵과는 달라요. 노멀맵이 없으면 평면에 조명을 비춰요.")}</p>
     {saved ? <p className="text-xs text-fg-3">{t("studio.normalLighting.restored", "저장한 조명 설정과 편집 원본을 불러왔어요. 재적용하면 이전 조명 출력을 교체해요.")}</p> : null}
@@ -183,7 +205,7 @@ export function StudioNormalLightingPanel({ selected, readableImageSrc, destruct
           onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void upload(file); }} />
       </label>
       <p className="text-xs text-fg-3">{t("studio.normalLighting.limit", "PNG 권장 · 20MB · 최대 4,194,304픽셀. 크기를 자동으로 바꾸지 않아요.")}</p>
-      {normal ? <button type="button" className={button} onClick={() => setNormal(null)}>{t("studio.normalLighting.clearMap", "노멀맵 해제 · 평면 사용")}</button> : null}
+      {normal ? <button type="button" className={button} onClick={() => { transfer?.invalidate(); setNormal(null); setStatus(null); setError(null); }}>{t("studio.normalLighting.clearMap", "노멀맵 해제 · 평면 사용")}</button> : null}
       <label className="grid gap-1 text-xs">{t("studio.normalLighting.convention", "노멀맵 Y 방향")}
         <select className={select} value={settings.convention} onChange={(event) => {
           const convention = event.currentTarget.value; if (convention === "opengl" || convention === "directx") setSettings({ ...settings, convention });
@@ -205,7 +227,7 @@ export function StudioNormalLightingPanel({ selected, readableImageSrc, destruct
     {error ? <div role="alert" className="space-y-2 text-xs text-bad"><p>{t("studio.normalLighting.error." + error, "조명을 적용하지 못했어요. 원본과 설정을 확인해 주세요.")}</p>
       <button type="button" className={button} onClick={() => setRetry((value) => value + 1)}>{t("studio.normalLighting.retry", "다시 읽기")}</button>
     </div> : null}
-    {status ? <p role="status" className="text-xs text-fg">{t("studio.normalLighting.saved", "조명과 설정을 문서에 저장했어요. 되돌리기 한 번으로 복원할 수 있어요.")}</p> : null}
+    {status ? <p role="status" className="text-xs text-fg">{status === "received" ? t("studio.depthNormal.received", "읽은 형태의 RGB 노멀맵을 받았어요. OpenGL · Y 위로 조명을 미리 보고 있어요.") : t("studio.normalLighting.saved", "조명과 설정을 문서에 저장했어요. 되돌리기 한 번으로 복원할 수 있어요.")}</p> : null}
     {!canSplit && source ? <p className="text-xs text-fg-3">{t("studio.normalLighting.splitUnavailable", "반투명·마스크·혼합 효과가 있는 그림은 원본 보존 합성을 사용해요. 분리 레이어는 알파가 달라질 수 있어요.")}</p> : null}
     {destructiveEditDisabledReason ? <p className="text-xs text-fg-3">{destructiveEditDisabledReason}</p> : null}
     <div className="grid gap-2">

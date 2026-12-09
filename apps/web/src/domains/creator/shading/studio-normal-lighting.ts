@@ -1,3 +1,4 @@
+import { isNormalLightingSettings } from "@toonstudio/contracts/studio-normal-lighting";
 import type { NormalMapConvention, NormalLightingLight, NormalLightingSettings } from "@toonstudio/contracts/studio-normal-lighting";
 import { createStudioMultiLightSurfaceRecipe } from "../studio-multi-light-surface-provider";
 import { composeStudioShadingBake } from "./studio-shading-layer-commit-plan";
@@ -17,7 +18,8 @@ export interface NormalLightingResult {
 }
 export function createNormalLightingLight(id: string): NormalLightingLight {
   return { id, kind: "directional", enabled: true, color: "#fff1d6", intensity: 1,
-    azimuth: 315, elevation: 45, x: 50, y: 20, height: 65, targetX: 50, targetY: 50, range: 200, cone: 45 };
+    azimuth: 315, elevation: 45, x: 50, y: 20, height: 65, targetX: 50, targetY: 50, range: 200, cone: 45,
+    backlightStrength: 0, rimStrength: 0, rimPower: 4 };
 }
 export const DEFAULT_NORMAL_LIGHTING: NormalLightingSettings = {
   lights: [createNormalLightingLight("key")], ambient: 0.35, ambientColor: "#ffffff", convention: "opengl",
@@ -82,6 +84,7 @@ export function normalLightingNormalMap(source: StudioImageDataLike, normal: Stu
 /** 미리보기와 본출력은 같은 정규화 위치를 사용한다. 광원 위치의 단위는 원본 폭·높이의 백분율이다. */
 export function normalLightingRecipe(settings: NormalLightingSettings, width: number, height: number, hasNormalMap: boolean): StudioMultiLightSurfaceRecipe {
   if (settings.lights.length > NORMAL_LIGHTING_MAX_LIGHTS) throw new Error("too-many-lights");
+  if (!isNormalLightingSettings(settings)) throw new Error("invalid-settings");
   bounded(width, 1, 16_384); bounded(height, 1, 16_384);
   const edge = Math.max(width, height);
   const lights: StudioMultiLightSurfaceLightInput[] = [];
@@ -92,22 +95,24 @@ export function normalLightingRecipe(settings: NormalLightingSettings, width: nu
     const intensity = bounded(light.intensity, 0, 4);
     const rgb = color(light.color);
     if (!light.enabled) continue;
+    const artistic = { backlightStrength: light.backlightStrength ?? 0, rimStrength: light.rimStrength ?? 0, rimPower: light.rimPower ?? 4 };
+    const extra = artistic.backlightStrength > 0 || artistic.rimStrength > 0 ? { artistic } : {};
     if (light.kind === "directional") {
       const angle = bounded(light.azimuth, 0, 360) * Math.PI / 180;
-      const elevation = bounded(light.elevation, 0, 90) * Math.PI / 180;
+      const elevation = bounded(light.elevation, -90, 90) * Math.PI / 180;
       lights.push({ id: light.id, kind: "directional", intensity, color: rgb,
-        direction: [Math.sin(angle) * Math.cos(elevation), -Math.cos(angle) * Math.cos(elevation), Math.sin(elevation)] });
+        direction: [Math.sin(angle) * Math.cos(elevation), -Math.cos(angle) * Math.cos(elevation), Math.sin(elevation)], ...extra });
     } else if (light.kind === "point" || light.kind === "spot") {
       const position = [bounded(light.x, -100, 200) * width / 100, bounded(light.y, -100, 200) * height / 100,
-        bounded(light.height, 1, 200) * edge / 100] as const;
+        bounded(light.height, -200, 200) * edge / 100] as const;
       const attenuation = { kind: "smooth-range" as const, range: bounded(light.range, 1, 400) * edge / 100, minimumDistance: 1 };
-      if (light.kind === "point") lights.push({ id: light.id, kind: "point", intensity, color: rgb, position, attenuation });
+      if (light.kind === "point") lights.push({ id: light.id, kind: "point", intensity, color: rgb, position, attenuation, ...extra });
       else {
         const cone = bounded(light.cone, 5, 85);
         lights.push({ id: light.id, kind: "spot", intensity, color: rgb, position, attenuation,
           direction: [bounded(light.targetX, -100, 200) * width / 100 - position[0],
             bounded(light.targetY, -100, 200) * height / 100 - position[1], -position[2]],
-          innerConeDegrees: cone * 0.65, outerConeDegrees: cone });
+          innerConeDegrees: cone * 0.65, outerConeDegrees: cone, ...extra });
       }
     } else throw new Error("invalid-settings");
   }
