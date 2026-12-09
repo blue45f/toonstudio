@@ -13,6 +13,7 @@ import type { ReactElement } from "react";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
+import { stage2dPerspectiveComfyGuide } from "../ai/studio-comfy-perspective-guide-bridge";
 import { RulerPreview, SliderRow } from "./StudioRulersPanelPrimitives";
 import {
   STUDIO_RULERS_MAX_PER_CANVAS,
@@ -154,6 +155,8 @@ export function StudioRulersPanel({
     useState<PerspectiveGuideDisplayMode>(initialPerspectiveDisplayMode);
   const [perspectiveAuxiliaryKind, setPerspectiveAuxiliaryKind] =
     useState<PerspectiveAuxiliaryGuideKind>(initialPerspectiveAuxiliaryKind);
+  const [stagedComfyGuideNotice, setStagedComfyGuideNotice] =
+    useState<string>("");
 
   interface PerspectiveExtras {
     readonly presetId: PerspectiveScenePresetId | null;
@@ -772,18 +775,37 @@ export function StudioRulersPanel({
                 />
               ))}
           </svg>
-          {onStagePerspectiveGuideToAi && (
-            <button
-              type="button"
-              onClick={() => onStagePerspectiveGuideToAi(perspectiveState)}
-              className="w-full rounded-lg border border-[#4f9cf9] bg-[#4f9cf9]/10 px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-[#4f9cf9]/20"
+          <button
+            type="button"
+            data-testid="studio-rulers-stage-comfy-guide-btn"
+            onClick={() => {
+              const staged = stage2dPerspectiveComfyGuide({
+                state: perspectiveState,
+              });
+              onStagePerspectiveGuideToAi?.(perspectiveState);
+              setStagedComfyGuideNotice(
+                tx(
+                  `${staged.labelKo} (${staged.width}×${staged.height}px) 구도 가이드를 ComfyUI 선화 슬롯에 올렸어요.`,
+                  `Staged ${staged.labelKo} (${staged.width}×${staged.height}px) to ComfyUI lineart slot.`,
+                ),
+              );
+            }}
+            className="min-h-11 w-full rounded-lg border border-[#4f9cf9] bg-[#4f9cf9]/10 px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-[#4f9cf9]/20"
+          >
+            {tx(
+              "ComfyUI 구도 가이드로 올리기",
+              "Stage as ComfyUI structure guide",
+            )}
+          </button>
+          {stagedComfyGuideNotice ? (
+            <p
+              role="status"
+              data-testid="studio-rulers-staged-comfy-status"
+              className="text-xs font-semibold text-[#4f9cf9]"
             >
-              {tx(
-                "ComfyUI 구도 가이드로 올리기",
-                "Stage as ComfyUI structure guide",
-              )}
-            </button>
-          )}
+              {stagedComfyGuideNotice}
+            </p>
+          ) : null}
           <p className="text-xs leading-4 text-fg-3">
             {tx(
               "격자는 캔버스에 그대로 표시되고, 그리기 스냅을 켜면 펜 선이 소실점 방향으로 정렬돼요",

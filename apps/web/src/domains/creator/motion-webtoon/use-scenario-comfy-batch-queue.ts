@@ -1,8 +1,19 @@
-import type { ScenarioNodeGraphDocument } from "@toonstudio/contracts/scenario-node-pipeline";
-import { useMemo, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import type {
+  ComfyWorkflowTemplateId,
+  ScenarioNodeGraphDocument,
+} from "@toonstudio/contracts/scenario-node-pipeline";
+import {
+  useMemo,
+  useState,
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+} from "react";
 
 import type { BalloonSafeZoneMaskLayout } from "../ai/studio-comfy-balloon-safezone-mask";
 import {
+  buildComfyProvenanceRecipeSnapshot,
+  decodeContiRoundtripDataUrl,
   roundtripStageLabelKo,
   stageContiForLayeredStage,
   type ComfyProvenanceRecipeInput,
@@ -10,10 +21,14 @@ import {
 } from "../ai/studio-conti-layered-roundtrip-bridge";
 
 import {
+  planScenarioComfyBatchTargets,
+  runScenarioComfyBatchQueue,
+  type AppliedScenarioCutImageMap,
+} from "./scenario-comfy-batch-queue";
+import {
   executeLiveComfyContiRender,
   type ScenarioRuntimeConfig,
 } from "./scenario-runtime-endpoint-client";
-import { scenarioCutInputFingerprint } from "./scenario-runtime-identity";
 import { recordScenarioRuntimeYieldEvent } from "./scenario-runtime-yield-telemetry";
 import type { ScenarioRenderedImage } from "./ScenarioRuntimeWorkbench";
 
@@ -39,7 +54,10 @@ export interface UseScenarioComfyBatchQueueParams {
       readonly onApplied?: (tab: "writer" | "conti" | "director") => void;
     };
   };
-  readonly buildWorkflowForCut: (cutId: string) => string;
+  readonly buildWorkflowForCut: (
+    cutId: string,
+    templateOverride?: ComfyWorkflowTemplateId,
+  ) => string;
   readonly run: (
     label: string,
     work: (controller: AbortController) => Promise<void>,
@@ -60,6 +78,46 @@ export interface ScenarioComfyBatchQueueController {
   ) => void;
 }
 
+function buildPureAppliedView(
+  images: Readonly<Record<string, string>>,
+  fingerprints: Readonly<Record<string, string>>,
+): AppliedScenarioCutImageMap {
+  const out: Record<
+    string,
+    { readonly dataUrl: string; readonly sceneFingerprint: string }
+  > = {};
+  for (const [cutId, dataUrl] of Object.entries(images)) {
+    const fp = fingerprints[cutId];
+    if (dataUrl && fp) {
+      out[cutId] = {
+        dataUrl,
+        sceneFingerprint: fp,
+      };
+    }
+  }
+  return out;
+}
+
+function buildImperativeAppliedView(
+  images: Readonly<Record<string, string>>,
+  applied: Readonly<Record<string, ScenarioRenderedImage>>,
+): AppliedScenarioCutImageMap {
+  const out: Record<
+    string,
+    { readonly dataUrl: string; readonly sceneFingerprint: string }
+  > = {};
+  for (const [cutId, dataUrl] of Object.entries(images)) {
+    const entry = applied[cutId];
+    if (entry && dataUrl) {
+      out[cutId] = {
+        dataUrl,
+        sceneFingerprint: entry.sceneFingerprint,
+      };
+    }
+  }
+  return out;
+}
+
 export function useScenarioComfyBatchQueue(
   params: UseScenarioComfyBatchQueueParams,
 ): ScenarioComfyBatchQueueController {
@@ -67,21 +125,34 @@ export function useScenarioComfyBatchQueue(
     readonly current: number;
     readonly total: number;
     readonly sceneNumber: number;
+    readonly templateId: ComfyWorkflowTemplateId;
   } | null>(null);
+  const [renderedFingerprints, setRenderedFingerprints] = useState<
+    Readonly<Record<string, string>>
+  >({});
 
-  const unrenderedSceneCount = useMemo(() => {
-    let count = 0;
-    for (const scene of params.graph.scenes) {
-      const cut = scene.cuts[0];
-      if (!cut) continue;
-      const expectedFp = scenarioCutInputFingerprint(params.graph, scene, cut);
-      const rendered = params.appliedImages.current[cut.id];
-      if (!params.images[cut.id] || rendered?.sceneFingerprint !== expectedFp) {
-        count += 1;
-      }
-    }
-    return count;
-  }, [params.graph, params.images, params.appliedImages]);
+  const plannedPendingTargets = useMemo(
+    () =>
+      planScenarioComfyBatchTargets({
+        graph: params.graph,
+        appliedImages: buildPureAppliedView(
+          params.images,
+          renderedFingerprints,
+        ),
+        defaultTemplateId: params.config.comfyTemplateId,
+      }),
+    [
+      params.graph,
+      params.images,
+      renderedFingerprints,
+      params.config.comfyTemplateId,
+    ],
+  );
+
+  const unrenderedSceneCount = useMemo(
+    () => new Set(plannedPendingTargets.map((item) => item.sceneNumber)).size,
+    [plannedPendingTargets],
+  );
 
   const runBatchComfyScenes = (): void => {
     void params.run("ComfyUI 다중 씬 배치 렌더링", async (controller) => {
@@ -92,109 +163,45 @@ export function useScenarioComfyBatchQueue(
         throw new Error("배치 렌더링할 콘티 컷이 없어요.");
       }
 
-      const pendingOnly = scenesWithCuts.filter((scene) => {
-        const cut = scene.cuts[0]!;
-        const fp = scenarioCutInputFingerprint(params.graph, scene, cut);
-        return (
-          !params.images[cut.id] ||
-          params.appliedImages.current[cut.id]?.sceneFingerprint !== fp
-        );
+      const appliedSnapshot = buildImperativeAppliedView(
+        params.images,
+        params.appliedImages.current,
+      );
+      const pendingTargets = planScenarioComfyBatchTargets({
+        graph: params.graph,
+        appliedImages: appliedSnapshot,
+        defaultTemplateId: params.config.comfyTemplateId,
       });
-      const targetScenes =
-        pendingOnly.length > 0 ? pendingOnly : scenesWithCuts;
-
-      let completedCount = 0;
-      let skippedStaleCount = 0;
+      const forceAll = pendingTargets.length === 0;
 
       try {
-        for (let index = 0; index < targetScenes.length; index += 1) {
-          if (!params.valid(controller)) break;
-          const scene = targetScenes[index]!;
-          const cut = scene.cuts[0]!;
-          setBatchProgress({
-            current: index + 1,
-            total: targetScenes.length,
-            sceneNumber: scene.sceneNumber,
-          });
-
-          const startedAtMs = Date.now();
-          const initialFingerprint = scenarioCutInputFingerprint(
-            params.graph,
-            scene,
-            cut,
-          );
-          const workflowJson = params.buildWorkflowForCut(cut.id);
-          const recipe: ComfyProvenanceRecipeInput = {
-            templateId: params.config.comfyTemplateId,
-            workflowJson,
-            checkpointName: params.config.comfyCheckpoint,
-            controlNetName: params.config.comfyControlNetModel,
-            guideImageName: params.config.comfyGuideImageName,
-            faceReferenceImageName: params.config.comfyFaceRefImageName,
-            wanUnetName: params.config.comfyWanUnetModel,
-            promptFingerprint: initialFingerprint,
-          };
-
-          const result = await executeLiveComfyContiRender({
-            comfyUiUrl: params.config.comfyUiUrl,
-            bearerToken: params.comfyToken,
-            workflowJson,
-            checkpointOverride: params.config.comfyCheckpoint,
-            wanUnetOverride: params.config.comfyWanUnetModel,
-            signal: controller.signal,
-          });
-
-          if (!params.valid(controller)) break;
-          if (!result.ok) {
-            recordScenarioRuntimeYieldEvent({
-              actorId: params.actorId,
-              projectId: params.graph.projectId,
-              kind: "comfy-conti",
-              sceneNumber: scene.sceneNumber,
-              targetId: cut.id,
-              durationMs: Date.now() - startedAtMs,
-              adopted: false,
-              failed: true,
-              templateId: params.config.comfyTemplateId,
-              balloonSafeZoneLayout: params.activeSafeZoneLayout,
-            });
-            throw new Error(`씬 #${scene.sceneNumber}: ${result.reasonKo}`);
-          }
-
-          if (result.status !== "complete") {
-            continue;
-          }
-
-          const latestGraph = params.currentGraphRef.current.graph;
-          const freshScene = latestGraph.scenes.find((s) => s.id === scene.id);
-          const freshCut = freshScene?.cuts.find((c) => c.id === cut.id);
-          const isStale =
-            latestGraph.projectId !== params.graph.projectId ||
-            !freshScene ||
-            !freshCut ||
-            scenarioCutInputFingerprint(latestGraph, freshScene, freshCut) !==
-              initialFingerprint;
-
-          if (isStale) {
-            skippedStaleCount += 1;
-            recordScenarioRuntimeYieldEvent({
-              actorId: params.actorId,
-              projectId: params.graph.projectId,
-              kind: "comfy-conti",
-              sceneNumber: scene.sceneNumber,
-              targetId: cut.id,
-              durationMs: Date.now() - startedAtMs,
-              adopted: false,
-              templateId: params.config.comfyTemplateId,
-              balloonSafeZoneLayout: params.activeSafeZoneLayout,
-            });
-          } else {
+        const batchResult = await runScenarioComfyBatchQueue({
+          graph: params.graph,
+          getLatestGraph: () => params.currentGraphRef.current.graph,
+          appliedImages: appliedSnapshot,
+          defaultTemplateId: params.config.comfyTemplateId,
+          forceAll,
+          actorId: params.actorId,
+          signal: controller.signal,
+          onProgress: (update) => {
+            if (update.phase === "starting" && params.valid(controller)) {
+              setBatchProgress({
+                current: update.currentIndex + 1,
+                total: update.totalTargets,
+                sceneNumber: update.target.sceneNumber,
+                templateId: update.target.templateId,
+              });
+            }
+          },
+          onCutAdopted: (cutId, entry) => {
+            if (!params.valid(controller)) return;
+            const latestGraph = params.currentGraphRef.current.graph;
             const nextApplied = {
               ...params.appliedImages.current,
-              [cut.id]: {
-                dataUrl: result.imageDataUrl,
-                sceneFingerprint: initialFingerprint,
-                recipe,
+              [cutId]: {
+                dataUrl: entry.dataUrl,
+                sceneFingerprint: entry.sceneFingerprint,
+                ...(entry.recipe ? { recipe: entry.recipe } : {}),
               },
             };
             params.appliedImages.current = nextApplied;
@@ -204,35 +211,70 @@ export function useScenarioComfyBatchQueue(
             );
             params.setImages((prev) => ({
               ...prev,
-              [cut.id]: result.imageDataUrl,
+              [cutId]: entry.dataUrl,
             }));
-            completedCount += 1;
-            recordScenarioRuntimeYieldEvent({
-              actorId: params.actorId,
-              projectId: latestGraph.projectId,
-              kind: "comfy-conti",
-              sceneNumber: scene.sceneNumber,
-              targetId: cut.id,
-              durationMs: Date.now() - startedAtMs,
-              adopted: true,
-              templateId: params.config.comfyTemplateId,
-              balloonSafeZoneLayout: params.activeSafeZoneLayout,
+            setRenderedFingerprints((prev) => ({
+              ...prev,
+              [cutId]: entry.sceneFingerprint,
+            }));
+          },
+          renderCut: async ({ target, signal }) => {
+            const workflowJson = params.buildWorkflowForCut(
+              target.cutId,
+              target.templateId,
+            );
+            const recipeInput: ComfyProvenanceRecipeInput = {
+              templateId: target.templateId,
+              workflowJson,
+              checkpointName: params.config.comfyCheckpoint,
+              controlNetName: params.config.comfyControlNetModel,
+              guideImageName: params.config.comfyGuideImageName,
+              faceReferenceImageName: params.config.comfyFaceRefImageName,
+              wanUnetName: params.config.comfyWanUnetModel,
+              promptFingerprint: target.fingerprintAtStart,
+            };
+            const result = await executeLiveComfyContiRender({
+              comfyUiUrl: params.config.comfyUiUrl,
+              bearerToken: params.comfyToken,
+              workflowJson,
+              checkpointOverride: params.config.comfyCheckpoint,
+              wanUnetOverride: params.config.comfyWanUnetModel,
+              signal,
             });
-          }
-        }
+            if (!result.ok) {
+              throw new Error(result.reasonKo);
+            }
+            if (result.status !== "complete") {
+              throw new Error(
+                "배치 큐에서는 즉시 완료되는 정지 콘티 템플릿을 사용해 주세요.",
+              );
+            }
+            const pngBytes = decodeContiRoundtripDataUrl(result.imageDataUrl);
+            return {
+              imageDataUrl: result.imageDataUrl,
+              recipe: buildComfyProvenanceRecipeSnapshot(recipeInput, pngBytes),
+            };
+          },
+        });
 
-        if (params.valid(controller)) {
-          if (completedCount > 0) {
-            params.currentGraphRef.current.onApplied?.("conti");
-          }
-          params.setMessage(
-            `다중 씬 배치 렌더링 완료: ${completedCount}/${targetScenes.length}컷 적용${
-              skippedStaleCount > 0
-                ? ` (원고 변경 ${skippedStaleCount}컷 덮어쓰기 보호)`
-                : ""
-            }.`,
+        if (!params.valid(controller)) return;
+        const firstFailure = batchResult.failedCuts[0];
+        if (firstFailure && batchResult.completedCutIds.length === 0) {
+          throw new Error(
+            `씬 #${firstFailure.sceneNumber}: ${firstFailure.errorMessageKo}`,
           );
         }
+        if (batchResult.completedCutIds.length > 0) {
+          params.currentGraphRef.current.onApplied?.("conti");
+        }
+        const skippedCount = batchResult.skippedMutatedCutIds.length;
+        params.setMessage(
+          `다중 씬 배치 렌더링 완료: ${batchResult.completedCutIds.length}/${batchResult.plannedCount}컷 적용${
+            skippedCount > 0
+              ? ` (원고 변경 ${skippedCount}컷 덮어쓰기 보호)`
+              : ""
+          }.`,
+        );
       } finally {
         setBatchProgress(null);
       }
@@ -293,7 +335,7 @@ export function useScenarioComfyBatchQueue(
   return {
     unrenderedSceneCount,
     batchProgressLabelKo: batchProgress
-      ? `배치 진행 중: ${batchProgress.current}/${batchProgress.total}씬 (씬 #${batchProgress.sceneNumber})`
+      ? `배치 진행 중: ${batchProgress.current}/${batchProgress.total}씬 (씬 #${batchProgress.sceneNumber} · ${batchProgress.templateId})`
       : null,
     runBatchComfyScenes,
     sendShelfImageToLayeredStage,
