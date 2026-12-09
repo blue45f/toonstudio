@@ -255,11 +255,11 @@ const BUILD_AND_SHIP: ArchitectureGuideSection = {
       "After the automatic checks, one human-approved SHA climbs by hand through the database, the API and the static site in that order.",
     ),
     alt: t(
-      "PR이 CI core의 필수 7개 잡을 통과하고 main에 병합되지만 이것은 배포가 아닙니다. 그다음 사람이 40자리 SHA 하나를 승인하면 DB 마이그레이션, Core API, 정적 웹 순서로 단위마다 손으로 올립니다. 정적 웹 뒤에는 로그인과 업로드 같은 배포 후 점검을 하고, 문제가 있으면 서버와 화면은 직전에 검증한 배포나 버전으로 되돌리고, DB는 자동으로 되돌리지 않습니다.",
-      "A PR passes the seven required jobs of CI core and merges into main, but that is not a release. A person then approves one 40-character SHA, and it is shipped by hand unit by unit in the order database migration, Core API, static site. After the static site come post-release checks such as sign-in and upload, and if something is wrong the server and the screen return to their previously verified deploy or version, and the database is not rolled back automatically.",
+      "PR이 CI core의 필수 9개 잡을 통과하고 main에 병합되지만 이것은 배포가 아닙니다. 그다음 사람이 40자리 SHA 하나를 승인하면 DB 마이그레이션, Core API, 정적 웹 순서로 단위마다 손으로 올립니다. 정적 웹 뒤에는 로그인과 업로드 같은 배포 후 점검을 하고, 문제가 있으면 서버와 화면은 직전에 검증한 배포나 버전으로 되돌리고, DB는 자동으로 되돌리지 않습니다.",
+      "A PR passes the nine required jobs of CI core and merges into main, but that is not a release. A person then approves one 40-character SHA, and it is shipped by hand unit by unit in the order database migration, Core API, static site. After the static site come post-release checks such as sign-in and upload, and if something is wrong the server and the screen return to their previously verified deploy or version, and the database is not rolled back automatically.",
     ),
     nodes: [
-      { id: "ci", label: t("PR · CI core", "PR and CI core"), sub: t("필수 7개 잡 통과", "7 required jobs pass"), tone: "external", at: [0, 0] },
+      { id: "ci", label: t("PR · CI core", "PR and CI core"), sub: t("필수 9개 잡 통과", "9 required jobs pass"), tone: "external", at: [0, 0] },
       { id: "main", label: t("main 병합", "Merge to main"), sub: t("배포가 아님", "not a release"), tone: "neutral", at: [1, 0] },
       { id: "approve", label: t("사람의 승인", "Human approval"), sub: t("40자리 SHA 1개", "one 40-char SHA"), tone: "warn", at: [2, 0] },
       { id: "db", label: t("① DB 변경", "1 Database"), sub: t("수동 실행 · 확인 문구", "manual run, confirm phrases"), tone: "server", at: [3, 0] },
@@ -284,8 +284,8 @@ const BUILD_AND_SHIP: ArchitectureGuideSection = {
   },
   steps: [
     t(
-      "PR에서는 ci.yml의 core가 7개 잡의 실제 성공을 요구하고, 문서는 core 성공을 main 병합 조건으로 적습니다.",
-      "On a PR, core in ci.yml requires all 7 jobs to truly succeed, and the docs state core success as the condition for merging into main.",
+      "PR에서는 ci.yml의 core가 9개 잡의 실제 성공을 요구하고, 문서는 core 성공을 main 병합 조건으로 적습니다.",
+      "On a PR, core in ci.yml requires all 9 jobs to truly succeed, and the docs state core success as the condition for merging into main.",
     ),
     t(
       "main에 합쳐도 배포되지 않습니다. render.yaml은 자동 배포를 끄고, 어떤 워크플로도 push로 배포하지 않습니다.",
@@ -324,10 +324,10 @@ const BUILD_AND_SHIP: ArchitectureGuideSection = {
   ],
   inService: [
     {
-      what: t("CI core: 병합 조건 7개 잡", "CI core: the 7 jobs behind a merge"),
+      what: t("CI core: 병합 조건 9개 잡", "CI core: the 9 jobs behind a merge"),
       role: t(
-        "lint, 타입, 회귀 5샤드, 성능, 접근성, 빌드, DB(스튜디오 검수 불변식)를 모아, 모두 실제 성공이어야 core가 통과합니다.",
-        "It gathers lint, types, 5 regression shards, performance, accessibility, build and DB (studio review invariants), and core passes only if all truly succeed.",
+        "lint, 타입, 회귀 5샤드, 성능, 접근성, 빌드, DB, Vello, 제작 보조 UI를 모아, 모두 실제 성공이어야 core가 통과합니다.",
+        "It gathers lint, types, 5 regression shards, performance, accessibility, build, DB, Vello and assisted UI, and core passes only if all truly succeed.",
       ),
       paths: [".github/workflows/ci.yml", "scripts/ci-core-regression-shards-impl.mjs", "docs/operations/ci-merge-reliability.md"],
     },
@@ -406,7 +406,7 @@ const BUILD_AND_SHIP: ArchitectureGuideSection = {
     "Saying one button ships the database, API and web with the same SHA is wrong. The three steps are separate manual procedures, and the static site is built in the operator's environment or reuses verified dist matching the approved SHA. The dashboards' live settings and current SHA were not inspected.",
   ),
   facts: [
-    { value: "7", label: t("CI core가 요구하는 필수 잡 수", "Required jobs behind CI core"), source: ".github/workflows/ci.yml" },
+    { value: "9", label: t("CI core가 요구하는 필수 잡 수", "Required jobs behind CI core"), source: ".github/workflows/ci.yml" },
     {
       value: "40",
       label: t("승인 SHA의 자릿수(소문자 16진)", "Length of the approved SHA (lowercase hex)"),

@@ -87,9 +87,9 @@ describe("아키텍처 해설 · 만들고 지키는 구조 구간", () => {
     }
   });
 
-  it(`build-and-ship: CI core 필수 잡 7개·회귀 샤드 5개·SHA 40자리·실행 명령 6개·자동 배포 꺼진 Render 서비스 2개 — ${hint}`, () => {
+  it(`build-and-ship: CI core 필수 잡 9개·회귀 샤드 5개·SHA 40자리·실행 명령 6개·자동 배포 꺼진 Render 서비스 2개 — ${hint}`, () => {
     const ci = read(".github/workflows/ci.yml");
-    expect(quotedItems(ci, /const required = \[([^\]]*)\]/u)).toEqual(["lint", "typecheck", "static", "serial", "a11y", "build", "database"]);
+    expect(quotedItems(ci, /const required = \[([^\]]*)\]/u)).toEqual(["lint", "typecheck", "static", "serial", "a11y", "build", "database", "vello", "assisted-ui"]);
     expect(quotedItems(read("scripts/ci-core-regression-shards-impl.mjs"), /SHARD_NAMES = Object\.freeze\(\[([^\]]*)\]/u)).toHaveLength(5);
 
     const deploy = read("scripts/deploy-cloudflare-static.mjs");
@@ -116,9 +116,9 @@ describe("아키텍처 해설 · 만들고 지키는 구조 구간", () => {
 
     expect(read("render.yaml").match(/autoDeployTrigger:\s*"off"/gu)).toHaveLength(2);
 
-    expect(factValues("build-and-ship")).toEqual(["7", "40", "6", "2"]);
+    expect(factValues("build-and-ship")).toEqual(["9", "40", "6", "2"]);
     const text = `${diagramText("build-and-ship")}${JSON.stringify(sectionOf("build-and-ship").steps)}`;
-    expect(text).toContain("7개 잡");
+    expect(text).toContain("9개 잡");
     expect(text).toContain("40자리");
   });
 
@@ -148,7 +148,7 @@ describe("아키텍처 해설 · 만들고 지키는 구조 구간", () => {
     expect(JSON.stringify(rest)).not.toMatch(/bound by the same SHA/iu);
   });
 
-  it(`quality-gates: 잡 7개·규칙 17개·새 파일 줄 수 상한·접근성 시나리오가 설정과 같다 — ${hint}`, () => {
+  it(`quality-gates: 잡 9개·규칙 17개·새 파일 줄 수 상한·접근성 시나리오가 설정과 같다 — ${hint}`, () => {
     // 새 파일 줄 수 상한은 기준선 한 곳(scripts/source-file-size-baseline.json 의 limit)에만 있다. 구간이 말한 값(한·영)이 그 값과 같아야 한다.
     const sizeLimit = (JSON.parse(read("scripts/source-file-size-baseline.json")) as { limit: number }).limit;
     expect(Number.isInteger(sizeLimit) && sizeLimit > 0).toBe(true);
@@ -172,14 +172,14 @@ describe("아키텍처 해설 · 만들고 지키는 구조 구간", () => {
     const source = JSON.parse(read("config/architecture-source-ratchet.json")) as { lintStrictMaxWarnings: number };
     expect(source.lintStrictMaxWarnings).toBeGreaterThan(0);
     expect(read("package.json")).toContain(`--max-warnings=${source.lintStrictMaxWarnings}`);
-    expect(factValues("quality-gates")).toEqual(expect.arrayContaining(["7", "17", "5"]));
+    expect(factValues("quality-gates")).toEqual(expect.arrayContaining(["9", "17", "5"]));
     // 번들 바이트·청크 수는 기록만 하고(상한 없음, 42a1c01c) 구조 계약만 막는다. CI build 잡이 이 검사를 돌린다.
     const bundleCheck = read("scripts/check-studio-bundle.mjs");
     expect(bundleCheck).toContain("bundle size ratchet: disabled");
     expect(bundleCheck).toContain("bundle-baseline.json");
     expect(read(".github/workflows/ci.yml")).toContain("pnpm run check:studio-bundle");
     // 병합을 막는 잡 목록이 구간 설명과 같다.
-    expect(read(".github/workflows/ci.yml")).toContain("needs: [lint, typecheck, static, serial, a11y, build, database]");
+    expect(read(".github/workflows/ci.yml")).toContain("needs: [lint, typecheck, static, serial, a11y, build, database, vello, assisted-ui]");
   });
 
   it(`ai-assisted-dev: 하네스 필수 파일 24개·AGENTS.md 9개(루트 1 + 하위 8)·어댑터 5개가 코드와 같다 — ${hint}`, () => {
@@ -189,7 +189,7 @@ describe("아키텍처 해설 · 만들고 지키는 구조 구간", () => {
     expect(required).toHaveLength(24);
     expect(required.filter((path) => path.endsWith("AGENTS.md"))).toHaveLength(9);
     expect(adapters).toHaveLength(5);
-    expect(factValues("ai-assisted-dev")).toEqual(["24", "1 + 8", "5", "7"]);
+    expect(factValues("ai-assisted-dev")).toEqual(["24", "1 + 8", "5", "9"]);
     // 한글 커밋 제목 규칙이 commitlint 에 연결되어 있다.
     expect(read("commitlint.config.cjs")).toContain('"subject-korean": [2, "always"]');
   });
