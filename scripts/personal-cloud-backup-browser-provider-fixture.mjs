@@ -7,6 +7,41 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 const json = (body, status = 200, headers = {}) => ({ status, headers, contentType: 'application/json', body: JSON.stringify(body) });
 function check(value, message) { if (!value) throw new Error(message); }
 
+function readDriveQueryLiteral(query, openQuoteIndex) {
+  let value = '';
+  for (let i = openQuoteIndex + 1; i < query.length; i += 1) {
+    const ch = query[i];
+    if (ch === '\\') {
+      if (i + 1 >= query.length) return null;
+      const next = query[i + 1];
+      value += next === "'" || next === '\\' ? next : '\\' + next;
+      i += 1;
+      continue;
+    }
+    if (ch === "'") return { value, closeIndex: i };
+    value += ch;
+  }
+  return null;
+}
+
+export function extractDriveQueryName(query) {
+  const prefix = "name='";
+  const start = query.indexOf(prefix);
+  if (start < 0) return undefined;
+  return readDriveQueryLiteral(query, start + prefix.length - 1)?.value;
+}
+
+export function extractDriveQueryParent(query) {
+  for (let i = 0; i < query.length; i += 1) {
+    if (query[i] !== "'") continue;
+    const literal = readDriveQueryLiteral(query, i);
+    if (!literal) return undefined;
+    if (query.startsWith(' in parents', literal.closeIndex + 1)) return literal.value;
+    i = literal.closeIndex;
+  }
+  return undefined;
+}
+
 export function createCloudProviderFixture(provider, report) {
   const files = new Map(); const folders = new Map(); const sessions = new Map();
   folders.set('root', { id: 'root', name: 'app', parent: null });
@@ -88,9 +123,9 @@ export function createCloudProviderFixture(provider, report) {
           check(data.mimeType === 'application/vnd.google-apps.folder', 'Drive 폴더 이외의 POST입니다.');
           const item = { id: 'folder-' + ++sequence, name: data.name, parent: data.parents[0] }; folders.set(item.id, item); return json({ id: item.id });
         }
-        const q = url.searchParams.get('q') ?? ''; const name = /name='((?:\\.|[^'])*)'/u.exec(q)?.[1]?.replace(/\\(['\\])/gu, '$1');
+        const q = url.searchParams.get('q') ?? ''; const name = extractDriveQueryName(q);
         if (q.includes("mimeType='application/vnd.google-apps.folder'")) {
-          const parent = /'([^']+)' in parents/u.exec(q)?.[1];
+          const parent = extractDriveQueryParent(q);
           return json({ files: [...folders.values()].filter(item => item.name === name && item.parent === parent).map(folder) });
         }
         return json({ files: [...files.values()].filter(file => name ? file.name === name : file.name.endsWith('.toonstudio-backup')).map(google), incompleteSearch: false });

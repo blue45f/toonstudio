@@ -181,10 +181,25 @@ describe("카탈로그 썸네일 프록시·정렬·타이포 폴백 무결성",
     );
 
     const imgs = Array.from(view.container.querySelectorAll("img"));
-    const srcs = imgs.map((img) => img.getAttribute("src") ?? "");
-    expect(srcs.some((src) => src.includes("image-comic.pstatic.net"))).toBe(true);
-    expect(srcs.some((src) => src.includes("ccdn.lezhin.com"))).toBe(true);
-    expect(srcs.some((src) => src.includes("dn-img-page.kakao.com"))).toBe(true);
+    const upstreamHosts = imgs
+      .map((img) => {
+        const rawSrc = img.getAttribute("src") ?? "";
+        if (!rawSrc) return null;
+        try {
+          const parsed = new URL(rawSrc, "https://www.toonstudio.cloud");
+          if (parsed.pathname === "/api/cover") {
+            const target = parsed.searchParams.get("u");
+            return target ? new URL(target).hostname : null;
+          }
+          return parsed.hostname;
+        } catch {
+          return null;
+        }
+      })
+      .filter((host): host is string => host !== null);
+    expect(upstreamHosts).toContain("image-comic.pstatic.net");
+    expect(upstreamHosts).toContain("ccdn.lezhin.com");
+    expect(upstreamHosts).toContain("dn-img-page.kakao.com");
   });
 
   it("ExplorePage의 모든 정렬 탭(popular·rating·trending·newest)이 각 정렬별 표지와 안전한 폴백을 렌더링한다", async () => {

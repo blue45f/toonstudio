@@ -619,18 +619,51 @@ export function inspectComfyInputRasterBytes(bytes: Uint8Array): {
   return { mime, width: size.width, height: size.height };
 }
 
+function stripShortAsciiExtension(leaf: string): string {
+  const dotIndex = leaf.lastIndexOf(".");
+  if (dotIndex < 0) return leaf;
+  const ext = leaf.slice(dotIndex + 1);
+  return /^[A-Za-z0-9]{1,8}$/u.test(ext) ? leaf.slice(0, dotIndex) : leaf;
+}
+
+function sanitizeAsciiFileStem(withoutExt: string): string {
+  let collapsed = "";
+  let prevUnderscore = false;
+  for (let i = 0; i < withoutExt.length; i += 1) {
+    const code = withoutExt.charCodeAt(i);
+    const isAlphaNumOrHyphen =
+      (code >= 0x30 && code <= 0x39) ||
+      (code >= 0x41 && code <= 0x5a) ||
+      (code >= 0x61 && code <= 0x7a) ||
+      code === 0x2d;
+    if (isAlphaNumOrHyphen) {
+      collapsed += withoutExt[i]!;
+      prevUnderscore = false;
+    } else if (!prevUnderscore) {
+      collapsed += "_";
+      prevUnderscore = true;
+    }
+  }
+  let start = 0;
+  let end = collapsed.length;
+  while (start < end && (collapsed[start] === "_" || collapsed[start] === "-")) {
+    start += 1;
+  }
+  while (end > start && (collapsed[end - 1] === "_" || collapsed[end - 1] === "-")) {
+    end -= 1;
+  }
+  return collapsed.slice(start, end).slice(0, 72);
+}
+
 export function normalizeComfyUploadFileName(
   rawName: string,
   mime: ComfyInputRasterMime,
   uniqueTag?: string,
 ): string {
-  const leaf = rawName.split(/[/\\]/u).pop() ?? "";
-  const withoutExt = leaf.replace(/\.[A-Za-z0-9]{1,8}$/u, "");
-  const asciiStem = withoutExt
-    .replace(/[^A-Za-z0-9_-]+/gu, "_")
-    .replace(/_+/gu, "_")
-    .replace(/^[_.-]+|[_.-]+$/gu, "")
-    .slice(0, 72);
+  const lastSlash = Math.max(rawName.lastIndexOf("/"), rawName.lastIndexOf("\\"));
+  const leaf = lastSlash >= 0 ? rawName.slice(lastSlash + 1) : rawName;
+  const withoutExt = stripShortAsciiExtension(leaf);
+  const asciiStem = sanitizeAsciiFileStem(withoutExt);
   const stem = asciiStem && /^[A-Za-z0-9]/u.test(asciiStem) ? asciiStem : "studio_input";
   const rawTag = (uniqueTag ?? "").replace(/[^A-Za-z0-9]/gu, "").slice(0, 16);
   const ext = mime === "image/png" ? "png" : mime === "image/jpeg" ? "jpg" : "webp";
