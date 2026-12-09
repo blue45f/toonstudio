@@ -28,6 +28,7 @@ export const API_CORS_METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"
 export const API_CORS_HEADERS = [
   "Content-Type",
   "x-user-id",
+  "x-motion-api-key",
   "Idempotency-Key",
   "x-studio-reader-capabilities",
   TOONSPECTRUM_CSRF_HEADER,
@@ -69,7 +70,7 @@ export function createCorsOptions(env: NodeJS.ProcessEnv = process.env): CorsOpt
     },
     methods: [...API_CORS_METHODS],
     allowedHeaders: [...API_CORS_HEADERS],
-    exposedHeaders: ["x-studio-required-reader-capabilities"],
+    exposedHeaders: ["x-studio-required-reader-capabilities", "x-content-sha256"],
     // Cookie-authenticated API calls are allowed only from the exact Origin
     // allowlist above. Never combine this with a wildcard Origin.
     credentials: true,

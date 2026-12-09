@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { MotionValidationError, motionResourceId, validateMotionRequest } from "./motion-provider-contract";
+import { test } from "vitest";
+import {
+  MOTION_DISABLED_OPERATIONS, MOTION_OPERATION_CONTRACTS, MotionValidationError,
+  motionResourceId, validateMotionRequest,
+} from "./motion-provider-contract";
 
 const text = { model: "v6", prompt: "A paper bird takes flight.", duration: 5, quality: "720p", aspect_ratio: "16:9" };
 function invalid(operation: unknown, payload: unknown, field?: string): void {
@@ -52,6 +55,17 @@ test("image and video templates use their own ordered ID contracts", () => {
   invalid("image-to-video", { model: "v6", prompt: "x".repeat(2049), duration: 5, quality: "720p", img_id: 1 }, "prompt");
 });
 
+test("비디오 템플릿은 빈 프롬프트와 템플릿별 길이·해상도 조합을 보존한다", () => {
+  const payload = { model: "v5", prompt: "", duration: 13, quality: "1080p", img_id: 1, template_id: 9 };
+  assert.deepEqual(validateMotionRequest("video-template", payload).payload, payload);
+  assert.equal(validateMotionRequest("video-template", { ...payload, model: "v5.6", duration: 10 }).payload.duration, 10);
+  invalid("video-template", { ...payload, prompt: undefined }, "prompt");
+  invalid("video-template", { ...payload, model: "v6-max" }, "model");
+  invalid("video-template", { ...payload, duration: 16 }, "duration");
+  invalid("text-to-video", { ...text, prompt: "" }, "prompt");
+  invalid("image-to-video", { model: "v6", prompt: "", duration: 5, quality: "720p", img_id: 1 }, "prompt");
+});
+
 test("video references require Omni zero-duration and unique reference names", () => {
   const payload = { ...text, duration: 0, reference_mode: "omni", video_references: [{ video_media_id: 123, ref_name: "motion" }] };
   const request = validateMotionRequest("reference-to-video", payload);
@@ -84,6 +98,51 @@ test("mask and audio verification are immediate utility responses, not fake vide
   assert.equal(validateMotionRequest("select-mask", { video_media_id: 1, keyframe_id: 0 }).resultKind, "mask");
   assert.equal(validateMotionRequest("verify-audio", { audio_media_id: 2 }).resultKind, "verification");
   invalid("swap", { video_media_id: 1, keyframe_id: 0, mask_id: "mask_1", img_id: 2, quality: "1080p" }, "quality");
+});
+
+test("활성 작업 모두가 공식 경로·요청 필드·결과 종류를 보존한다", () => {
+  const generated = { model: "v6", prompt: "Move.", duration: 5, quality: "720p" };
+  const cases = [
+    ["text-to-video", text, "/video/text/generate", "video"],
+    ["image-to-video", { ...generated, img_id: 1 }, "/video/img/generate", "video"],
+    ["video-template", { ...generated, template_id: 2, img_id: 1 }, "/video/img/generate", "video"],
+    ["transition", { ...generated, first_frame_img: 1, last_frame_img: 2 }, "/video/transition/generate", "video"],
+    ["reference-to-video", { ...text, image_references: [{ img_id: 1, type: "subject" }] }, "/video/fusion/generate", "video"],
+    ["multi-transition", { model: "v5", quality: "720p", multi_transition: [{ img_id: 1, duration: 3 }, { img_id: 2, duration: 0 }] }, "/video/multi_transition/generate", "video"],
+    ["extend", { ...generated, source_video_id: 1 }, "/video/extend/generate", "video"],
+    ["expand", { video_media_id: 1, aspect_ratio: "21:9", quality: "1080p" }, "/video/expand/generate", "video"],
+    ["image-template", { template_id: 2, img_ids: ["1", "2"] }, "/image/template/generate", "image"],
+    ["upscale", { source_video_id: 1 }, "/video/upscale/generate", "video"],
+    ["restyle", { source_video_id: 1, restyle_id: 2 }, "/video/restyle/generate", "video"],
+    ["lip-sync", { source_video_id: 1, audio_media_id: 2 }, "/video/lip_sync/generate", "video"],
+    ["avatar", { img_id: 1, quality: "720p", audio_media_id: 2 }, "/video/avatar/generate", "video"],
+    ["sound-effect", { source_video_id: 1, original_sound_switch: true }, "/video/sound_effect/generate", "video"],
+    ["swap", { video_media_id: 1, img_id: 2, keyframe_id: 0, mask_id: "mask_1", quality: "720p" }, "/video/swap/generate", "video"],
+    ["motion-control", { video_media_id: 1, img_id: 2, quality: "540p" }, "/video/mimic/generate", "video"],
+    ["select-mask", { video_media_id: 1, keyframe_id: 0 }, "/video/mask/selection", "mask"],
+    ["verify-audio", { audio_media_id: 1 }, "/audio/verification", "verification"],
+  ] as const;
+  assert.deepEqual(cases.map(([operation]) => operation).sort(), Object.keys(MOTION_OPERATION_CONTRACTS).sort());
+  for (const [operation, payload, path, kind] of cases) {
+    const request = validateMotionRequest(operation, payload);
+    assert.equal(request.path, "/openapi/v2" + path);
+    assert.equal(request.resultKind, kind);
+    assert.deepEqual(request.payload, payload);
+  }
+  for (const operation of Object.keys(MOTION_DISABLED_OPERATIONS)) invalid(operation, {}, "operation");
+});
+
+test("배타적 스타일과 참조·해상도·오디오 제한을 전송 전에 검증한다", () => {
+  invalid("restyle", { source_video_id: 1, restyle_id: 2, restyle_prompt: "Watercolor." }, "restyle_id");
+  invalid("restyle", { source_video_id: 1 }, "restyle_id");
+  invalid("motion-control", { source_video_id: 1, img_id: 2, quality: "1080p" }, "quality");
+  invalid("expand", { video_media_id: 1, aspect_ratio: "2:3", quality: "720p" }, "aspect_ratio");
+  invalid("expand", { video_media_id: 1, aspect_ratio: "16:9", quality: "540p" }, "quality");
+  invalid("reference-to-video", { ...text, duration: 0, image_references: [{ img_id: 1 }] }, "duration");
+  invalid("reference-to-video", { ...text, image_references: Array.from({ length: 11 }, (_, i) => ({ img_id: i + 1 })) }, "image_references");
+  invalid("text-to-video", { ...text, model: "v5", generate_audio_switch: true }, "generate_audio_switch");
+  assert.deepEqual(validateMotionRequest("sound-effect", { source_video_id: 1, sound_effect_content: "" }).payload,
+    { source_video_id: 1, sound_effect_content: "" });
 });
 
 test("oversized and cyclic requests fail before transmission", () => {

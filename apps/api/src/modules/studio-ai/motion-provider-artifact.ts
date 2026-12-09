@@ -41,7 +41,9 @@ export function motionMediaMime(bytes: Uint8Array, kind: "image" | "video" | "au
   }
   if (kind === "audio") {
     if (riff && ascii(bytes, 8, 12) === "WAVE") return "audio/wav";
-    if (ascii(bytes, 0, 3) === "ID3" || (bytes[0] === 255 && (bytes[1] & 224) === 224)) return "audio/mpeg";
+    const mpegAudioFrame = bytes[0] === 255 && (bytes[1] & 224) === 224
+      && (bytes[1] & 24) !== 8 && (bytes[1] & 6) !== 0;
+    if (ascii(bytes, 0, 3) === "ID3" || mpegAudioFrame) return "audio/mpeg";
     if (mp4 && ["M4A ", "M4B ", "isom", "mp42"].includes(ascii(bytes, 8, 12))) return "audio/mp4";
   }
   throw new BadRequestException({ code: "MOTION_MEDIA_INVALID", message: "지원하는 이미지·영상·음성 원본을 선택해 주세요." });
@@ -64,6 +66,7 @@ export function decodeMotionUpload(value: unknown, kind: "image" | "video" | "au
   const mimeType = motionMediaMime(decoded, kind);
   const aliases: Record<string, readonly string[]> = {
     "audio/mpeg": ["audio/mp3", "audio/mpeg"], "audio/mp4": ["audio/mp4", "audio/x-m4a"],
+    "audio/wav": ["audio/wav", "audio/x-wav"],
     "video/mp4": ["video/mp4", "video/quicktime"],
   };
   if (!(aliases[mimeType] ?? [mimeType]).includes(match[1])) {
@@ -75,17 +78,22 @@ export function decodeMotionUpload(value: unknown, kind: "image" | "video" | "au
 
 export async function downloadMotionArtifact(
   url: string, kind: "video" | "image", fetchImpl: typeof fetch = fetch,
+  clientSignal?: AbortSignal,
 ): Promise<MotionArtifact> {
   if (!isMotionArtifactUrl(url)) throw new BadGatewayException({ code: "MOTION_OUTPUT_HOST_UNVERIFIED", retryable: false });
-  const signal = AbortSignal.timeout(60_000);
+  const timeout = AbortSignal.timeout(60_000);
+  const signal = clientSignal ? AbortSignal.any([timeout, clientSignal]) : timeout;
+  signal.throwIfAborted();
   const response = await fetchImpl(url, { signal, method: "GET", credentials: "omit", redirect: "error" });
   const declared = response.headers.get("content-length");
-  if (!response.ok || !response.body || (declared !== null && (!/^[0-9]+$/u.test(declared) || Number(declared) > MOTION_ARTIFACT_LIMIT))) {
+  if (!response.ok || !response.body || (declared !== null && (!/^[0-9]+$/u.test(declared) || Number(declared) < 1 || Number(declared) > MOTION_ARTIFACT_LIMIT))) {
     await response.body?.cancel();
     throw new BadGatewayException({ code: "MOTION_OUTPUT_UNAVAILABLE", retryable: false });
   }
   const reader = response.body.getReader();
-  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  // 스트림 조각과 완성본을 동시에 보관하지 않도록 한 번만 버퍼를 할당한다.
+  const bytes = new Uint8Array(new ArrayBuffer(declared === null ? MOTION_ARTIFACT_LIMIT : Number(declared)));
+  const digest = createHash("sha256");
   let size = 0;
   try {
     for (;;) {
@@ -93,17 +101,17 @@ export async function downloadMotionArtifact(
       const part = await reader.read();
       signal.throwIfAborted();
       if (part.done) break;
+      if (size + part.value.byteLength > bytes.byteLength) throw new BadGatewayException({ code: "MOTION_OUTPUT_TOO_LARGE", retryable: false });
+      bytes.set(part.value, size);
+      digest.update(part.value);
       size += part.value.byteLength;
-      if (size > MOTION_ARTIFACT_LIMIT) throw new BadGatewayException({ code: "MOTION_OUTPUT_TOO_LARGE", retryable: false });
-      chunks.push(new Uint8Array(part.value));
     }
   } catch (error) {
     try { await reader.cancel(); } catch { /* 이미 종료된 스트림의 정리 실패는 원래 오류를 보존한다. */ }
     throw error;
   } finally { reader.releaseLock(); }
   if (!size || (declared !== null && Number(declared) !== size)) throw new BadGatewayException({ code: "MOTION_OUTPUT_INCOMPLETE", retryable: false });
-  const bytes = new Uint8Array(new ArrayBuffer(size));
-  let offset = 0;
-  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-  return { bytes, mime: motionMediaMime(bytes, kind), sha256: createHash("sha256").update(bytes).digest("hex") };
+  const output = bytes.subarray(0, size);
+  return { bytes: output, mime: motionMediaMime(output, kind), sha256: digest.digest("hex") };
 }
+

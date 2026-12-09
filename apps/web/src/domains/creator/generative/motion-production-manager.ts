@@ -2,7 +2,7 @@ import { AppApiError } from "@/platform/api-error";
 import type { IncomingGeneratedVideo } from "./GeneratedClipEditor";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { bindStudioMediaOriginal } from "../media-provenance/studio-media-provenance";
-import { buildMotionPayload, motionInputFingerprint, motionOperation, type MotionJob, type MotionOperation } from "./motion-production-contract";
+import { motionInputFingerprint, motionOperation, motionScope, motionScopeParts, motionResourceIdSchema, validatedMotionPayload, type MotionJob, type MotionOperation } from "./motion-production-contract";
 import { downloadMotionArtifact, readMotionTask, submitMotionRequest } from "./motion-production-client";
 import { motionProductionRepository, type MotionProductionRepository } from "./motion-production-store";
 import { probeGeneratedVideo } from "./generated-video-media";
@@ -23,6 +23,8 @@ export function createMotionProductionManager(options: {
   readonly probe?: typeof probeGeneratedVideo; readonly lock?: typeof withMotionSubmissionLock;
   readonly currentOwner?: () => string | null;
 }) {
+  const [, projectId] = motionScopeParts(options.scope);
+  if (motionScope(options.ownerId, projectId, options.apiKey) !== options.scope) throw new Error("현재 계정과 API 키의 제작 기록만 열 수 있어요.");
   const repository = options.repository ?? motionProductionRepository;
   let snapshot: MotionProductionSnapshot = { ready: false, busy: false, jobs: [], error: "" };
   let disposed = false; let query: AbortController | null = null;
@@ -63,9 +65,8 @@ export function createMotionProductionManager(options: {
         if (!input.costConfirmed) throw new Error("생성 비용 확인이 필요해요.");
         const definition = motionOperation(input.operation);
         if (definition.result === "data") throw new Error("입력 확인 작업은 생성 접수와 구분해 주세요.");
-        const values = Object.fromEntries(Object.entries(input.payload).map(([name, value]) => [name, typeof value === "string" ? value : (JSON.stringify(value) ?? "")]));
-        const payload = buildMotionPayload(input.operation, values);
-        if (Object.keys(input.payload).some((name) => !definition.fields.some((field) => field.name === name))) throw new Error("알 수 없는 제작 설정이 있어요.");
+        const kind = definition.result;
+        const payload = validatedMotionPayload(input.operation, input.payload);
         await (options.lock ?? withMotionSubmissionLock)(options.scope, async () => {
           assertCurrent(); const existing = await repository.list(options.scope); assertCurrent();
           if (existing.some((job) => job.state === "submission-unknown")) throw new Error("접수 결과를 확인하지 못한 이전 작업을 먼저 복구해 주세요.");
@@ -73,15 +74,16 @@ export function createMotionProductionManager(options: {
           if (existing.some((job) => job.fingerprint === fingerprint && ["queued", "running", "ready"].includes(job.state))) throw new Error("동일한 입력의 작업이 이미 진행 중이에요.");
           const createdAt = now();
           const job: MotionJob = { id: crypto.randomUUID(), scope: options.scope, operation: input.operation,
-            kind: definition.result, payload, fingerprint, state: "submission-unknown", createdAt, updatedAt: createdAt };
+            kind, payload, fingerprint, state: "submission-unknown", createdAt, updatedAt: createdAt };
           // 이 기록을 다시 읽어 확인하기 전에는 비용이 발생하는 요청을 보내지 않는다.
           await repository.upsert(options.scope, job);
           submission.prepared = job;
           const saved = (await repository.list(options.scope)).find((entry) => entry.id === job.id);
           if (saved?.state !== "submission-unknown" || saved.fingerprint !== fingerprint) throw new Error("접수 전 기록 저장을 확인하지 못했어요.");
+          await readJobs();
           assertCurrent();
           submission.sent = true;
-          const response = await (options.submit ?? submitMotionRequest)(job.operation, payload, options.apiKey, AbortSignal.timeout(60_000));
+          const response = await (options.submit ?? submitMotionRequest)(job.operation, payload, options.apiKey, AbortSignal.timeout(60_000), true);
           if (response.kind === "data" || response.kind !== job.kind) throw new Error("생성 작업 접수 형식이 달라요.");
           const received: MotionJob = { ...job, providerId: response.id, state: "queued", updatedAt: now() };
           submission.received = received;
@@ -92,7 +94,7 @@ export function createMotionProductionManager(options: {
           await readJobs();
         });
       } catch (cause) {
-        const definitivelyRejected = !submission.sent || (cause instanceof AppApiError && cause.status !== null && [400, 401, 403, 404, 413, 422, 429].includes(cause.status));
+        const definitivelyRejected = !submission.sent || (cause instanceof AppApiError && cause.code !== "MOTION_SUBMISSION_UNKNOWN" && cause.status !== null && [400, 401, 403, 404, 413, 422, 429].includes(cause.status));
         let persistenceFailed = false;
         if (submission.prepared && !submission.received && definitivelyRejected) {
           try { await repository.upsert(options.scope, { ...submission.prepared, state: "rejected", updatedAt: now() }); }
@@ -110,7 +112,7 @@ export function createMotionProductionManager(options: {
       query = new AbortController();
       try {
         const job = await find(id); assertCurrent();
-        if (!job.providerId || job.state === "completed") return;
+        if (!job.providerId || ["completed", "failed", "blocked", "rejected"].includes(job.state)) return;
         const status = await (options.read ?? readMotionTask)(job.providerId, job.kind, options.apiKey, query.signal);
         assertCurrent();
         const state = status.state === "succeeded" ? "ready" : status.state;
@@ -122,10 +124,15 @@ export function createMotionProductionManager(options: {
       if (!begin()) return;
       query = new AbortController();
       try {
-        const job = await find(id); assertCurrent();
-        if (job.providerId || job.state !== "submission-unknown") throw new Error("접수 확인이 필요한 기록만 복구할 수 있어요.");
-        const status = await (options.read ?? readMotionTask)(providerId, job.kind, options.apiKey, query.signal); assertCurrent();
-        await repository.upsert(options.scope, { ...job, providerId: status.id, recovered: true, state: status.state === "succeeded" ? "ready" : status.state, updatedAt: now() }); await readJobs();
+        const controller = query;
+        motionResourceIdSchema.parse(providerId);
+        await (options.lock ?? withMotionSubmissionLock)(options.scope, async () => {
+          const job = await find(id); assertCurrent();
+          if (job.providerId || job.state !== "submission-unknown") throw new Error("접수 확인이 필요한 기록만 복구할 수 있어요.");
+          const status = await (options.read ?? readMotionTask)(providerId, job.kind, options.apiKey, controller.signal); assertCurrent();
+          if (status.id !== providerId || status.kind !== job.kind) throw new Error("다른 제작 작업의 응답을 받았어요.");
+          await repository.upsert(options.scope, { ...job, providerId: status.id, recovered: true, state: status.state === "succeeded" ? "ready" : status.state, updatedAt: now() }); await readJobs();
+        });
       } catch (cause) { emit({ error: message(cause) }); }
       finally { query = null; emit({ busy: false }); }
     },
@@ -134,7 +141,7 @@ export function createMotionProductionManager(options: {
       query = new AbortController();
       try {
         const job = await find(id); assertCurrent();
-        if (!job.providerId || job.state === "completed") return;
+        if (!job.providerId || job.state !== "ready") return;
         const blob = await (options.download ?? downloadMotionArtifact)(job.providerId, job.kind, options.apiKey, query.signal); assertCurrent();
         if (job.kind === "video") await (options.probe ?? probeGeneratedVideo)(blob, query.signal);
         assertCurrent(); const artifact = await repository.saveArtifact(job, blob);
@@ -162,3 +169,4 @@ export function createMotionProductionManager(options: {
   };
 }
 export type MotionProductionManager = ReturnType<typeof createMotionProductionManager>;
+
