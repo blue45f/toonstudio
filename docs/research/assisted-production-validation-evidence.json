@@ -1237,7 +1237,7 @@
       "문서·workflow 후속 변경 및 최신 main 통합 후에는 정확한 원문·SHA로 gate 결과를 다시 판정한다."
     ]
   },
-  "latestCheckpoint": "currentIntegrationCheckpoint",
+  "latestCheckpoint": "currentCelLightingCheckpoint",
   "currentIntegrationCheckpoint": {
     "recordDate": "2026-12-10",
     "recordTimezone": "Asia/Seoul",
@@ -1665,5 +1665,689 @@
       "actualBrowserCompletedCases": 0,
       "githubCiExecuted": false
     }
+  },
+  "currentPublishedCheckpoint": {
+    "recordDate": "2026-12-10",
+    "recordTimezone": "Asia/Seoul",
+    "evidenceUtcDate": "2026-12-09",
+    "state": "migration",
+    "scope": "클라우드 통합 commit의 원격 공개와 PR 병합 관측; 전체 타입·실제 UI·필수 CI·운영 배포 미완료",
+    "previousLatestCheckpoint": "currentIntegrationCheckpoint",
+    "provenance": {
+      "localReportReader": "문서 작성자가 지정한 결과 JSON·로그를 읽음",
+      "remotePublicationAndPrObserver": "통합 담당자의 실제 원격 쓰기 응답·readback 및 PR 상태 관측",
+      "remoteOperationsPerformedByDocumentationAuthor": 0,
+      "repositoryWritesByDocumentationAuthor": 0,
+      "testProcessesStartedByDocumentationAuthor": 0,
+      "historicalCheckpointRecordsPreserved": true
+    },
+    "publication": {
+      "repository": "blue45f/toonstudio",
+      "branch": "feat/assisted-production-workflow",
+      "initialExpectedRemoteHead": "7e334351309b8800ea401c97e3195298975c82bf",
+      "strictLease": true,
+      "force": false,
+      "remoteReadbackVerifiedByCoordinator": true,
+      "preparedPayload": {
+        "path": "/tmp/toonstudio-merged-publish-payload.json",
+        "sha256": "b85c7cc0ed54dc05a1a02fc3adf561944fd89028da4040dca335503ba83e7b53",
+        "bytes": 1887181,
+        "verification": "기존 로컬 원문 읽기; 문서 작성자가 검사나 원격 동작을 실행하지 않음"
+      },
+      "payloadIsNotPublicationReceipt": true,
+      "checkpoints": [
+        {
+          "localCommit": "1bc3c4b74a430d87dee99db5b457a002078a1065",
+          "publishedCommit": "9dacf9fa76e6f5b3ededcdcba5f1fa77526b12d4",
+          "tree": "9dbe57ed147042008551949f1bb42d1707a02bb7",
+          "incomingMain": "0427b3d812d1ec500595abd78281722996b01f06",
+          "remoteReadback": "verified-by-coordinator"
+        },
+        {
+          "localCommit": "6f182edf73f52ab4a76f6ac763861f32b6c19c8d",
+          "publishedCommit": "195b7476410f3bac23460fd0ce2f8bf4f3aff45d",
+          "tree": "062fae53176517a7a509c38527c4c42a41475276",
+          "incomingMain": "969463ca76d8bc84e711eff9c8774f8c746283b9",
+          "previousPublishedCheckpoint": "9dacf9fa76e6f5b3ededcdcba5f1fa77526b12d4",
+          "remoteReadback": "verified-by-coordinator"
+        }
+      ],
+      "latestPublishedCommit": "195b7476410f3bac23460fd0ce2f8bf4f3aff45d",
+      "completePrePushPassClaimed": false,
+      "note": "로컬 commit SHA와 원격 공개 commit SHA는 구분하며 같은 원문 tree 대응을 기록한다. strict lease·force:false·readback 사실을 전체 gate 통과로 해석하지 않는다."
+    },
+    "normalLocalCommits": [
+      {
+        "head": "1bc3c4b74a430d87dee99db5b457a002078a1065",
+        "treeBefore": "9dbe57ed147042008551949f1bb42d1707a02bb7",
+        "treeAfter": "9dbe57ed147042008551949f1bb42d1707a02bb7",
+        "status": "passed-normal-local-commit-hooks",
+        "exitCode": 0,
+        "seconds": 22.13,
+        "sourceStable": true,
+        "result": {
+          "path": "/tmp/toonstudio-integration-normal-commit-result.json",
+          "sha256": "6fe94e1f5ff37092d8385134c036ff9ab63e7c06b8cb3dc0829b3603fb135d69",
+          "bytes": 1447,
+          "verification": "기존 로컬 원문 읽기; 문서 작성자가 검사나 원격 동작을 실행하지 않음"
+        },
+        "log": {
+          "path": "/tmp/toonstudio-integration-normal-commit.log",
+          "sha256": "e37985c43980cee9d79cfa2375cc126e43aeb9929cde9694f3ff8fd68a07477c",
+          "bytes": 1122,
+          "verification": "기존 로컬 원문 읽기; 문서 작성자가 검사나 원격 동작을 실행하지 않음"
+        },
+        "fullPrePushPass": false
+      },
+      {
+        "head": "6f182edf73f52ab4a76f6ac763861f32b6c19c8d",
+        "treeBefore": "062fae53176517a7a509c38527c4c42a41475276",
+        "treeAfter": "062fae53176517a7a509c38527c4c42a41475276",
+        "status": "passed-normal-local-commit-hooks",
+        "exitCode": 0,
+        "seconds": 3.49,
+        "sourceStable": true,
+        "result": {
+          "path": "/tmp/toonstudio-latest-main-normal-commit-result.json",
+          "sha256": "9111694a5ef67d27f3ea37707cd5b95886384d4ab62448cde29475e0a5b8b648",
+          "bytes": 1115,
+          "verification": "기존 로컬 원문 읽기; 문서 작성자가 검사나 원격 동작을 실행하지 않음"
+        },
+        "log": {
+          "path": "/tmp/toonstudio-latest-main-normal-commit.log",
+          "sha256": "be8703755dbb4cdec79598000158fc5630d67ffc518d0f463a5c0cb393204dcc",
+          "bytes": 794,
+          "verification": "기존 로컬 원문 읽기; 문서 작성자가 검사나 원격 동작을 실행하지 않음"
+        },
+        "fullPrePushPass": false
+      }
+    ],
+    "latestMainSourceIntegration": {
+      "incomingMain": "969463ca76d8bc84e711eff9c8774f8c746283b9",
+      "localParent": "1bc3c4b74a430d87dee99db5b457a002078a1065",
+      "exitCode": 0,
+      "unmerged": [],
+      "tree": "062fae53176517a7a509c38527c4c42a41475276",
+      "result": {
+        "path": "/tmp/toonstudio-latest-main-integration.json",
+        "sha256": "ff82cffa3604200213667b439dff251a94e6f703ca759e3bc37ecd4d88c355a5",
+        "bytes": 374,
+        "verification": "기존 로컬 원문 읽기; 문서 작성자가 검사나 원격 동작을 실행하지 않음"
+      },
+      "newMainTypeWorkerIncluded": true,
+      "memoryBudgetOrSemanticCoverageRelaxed": false
+    },
+    "latestCanonicalPrePush": {
+      "status": "failed-incomplete",
+      "command": [
+        "pnpm",
+        "run",
+        "harness:verify",
+        "--pre-push"
+      ],
+      "localHead": "6f182edf73f52ab4a76f6ac763861f32b6c19c8d",
+      "tree": "062fae53176517a7a509c38527c4c42a41475276",
+      "base": "969463ca76d8bc84e711eff9c8774f8c746283b9",
+      "exitCode": 2,
+      "seconds": 71.14,
+      "startedAt": "2026-12-09T18:41:15.405066+00:00",
+      "finishedAt": "2026-12-09T18:42:26.540472+00:00",
+      "sourceStable": true,
+      "trackedChanges": "",
+      "result": {
+        "path": "/tmp/toonstudio-latest-main-prepush-result.json",
+        "sha256": "1bc13bdd0dbc74ac3975ddb2ba18acadcf8fcd1c334121c843230c804386253b",
+        "bytes": 13566,
+        "verification": "기존 로컬 원문 읽기; 문서 작성자가 검사나 원격 동작을 실행하지 않음"
+      },
+      "log": {
+        "path": "/tmp/toonstudio-latest-main-prepush.log",
+        "sha256": "c2381fb2dd32bb25e833c56897dae80ad885fb4b5c2ff4e538d5d9b95ba99782",
+        "bytes": 12468,
+        "verification": "기존 로컬 원문 읽기; 문서 작성자가 검사나 원격 동작을 실행하지 않음"
+      },
+      "passedBeforeFailure": [
+        {
+          "gate": "harness integrity and naming",
+          "status": "passed"
+        },
+        {
+          "gate": "quick lint",
+          "status": "passed",
+          "observedChangedFiles": 460
+        },
+        {
+          "gate": "secret scan",
+          "status": "passed",
+          "observedTextFiles": 467
+        },
+        {
+          "gate": "full architecture",
+          "status": "passed"
+        },
+        {
+          "gate": "workspace links",
+          "status": "passed",
+          "observedDependencies": 29,
+          "observedPackages": 20
+        }
+      ],
+      "typecheck": {
+        "status": "incomplete",
+        "phase": "full program inventory / preflight",
+        "signal": "SIGKILL",
+        "workerExit": null,
+        "workerStderrPresent": false,
+        "complete": false,
+        "report": {
+          "schemaVersion": 1,
+          "project": "/workspace/scratch/4a08dcc9648d/toonstudio-integration/tsconfig.json",
+          "complete": false,
+          "failure": "전체 프로그램·사전 검사 실패: exit=null, signal=SIGKILL; worker stderr가 없습니다.\n종료 원인을 해결한 뒤 pnpm typecheck를 다시 실행하세요."
+        },
+        "diagnosticsFieldPresent": false,
+        "recordedDiagnostics": null,
+        "zeroErrorsClaimed": false,
+        "semanticCoverageCompleted": false,
+        "apiTypecheckReached": false
+      },
+      "observedAdaptiveBudget": {
+        "availableMemoryGiB": 5.9,
+        "totalMemoryGiB": 9.7,
+        "requestedWorkerHeapMb": 8192,
+        "effectiveWorkerHeapMb": 4800,
+        "effectiveShardMaxMiB": 4.0,
+        "source": "정본 typecheck-shards 로그의 자동 조정; 수동 예산 확대나 범위 축소 없음"
+      },
+      "architectureEager": {
+        "staticReachableModules": 1732,
+        "staticSourceKiBReported": 17944.4,
+        "staticSourceMiBReported": 17.52,
+        "forbiddenDomainStaticReachability": 0
+      },
+      "successInferredFromNoDiagnostics": false,
+      "proofAppliesToMergedMainWithoutFurtherVerification": false
+    },
+    "pullRequest": {
+      "number": 3418,
+      "url": "https://github.com/blue45f/toonstudio/pull/3418",
+      "stateObserved": "merged",
+      "mergedAt": "2026-12-09T18:46:05Z",
+      "mergedAtKst": "2026-12-10T03:46:05+09:00",
+      "observedMainCommit": "3eadefa294bb3d6cd5c84cc33638ca8fa8402bf0",
+      "coordinatorInvokedMerge": false,
+      "mergeSource": "외부 동작 또는 이미 설정된 자동 병합으로 관측; 이 기록에서 구체적 실행 주체를 확정하지 않음",
+      "draftConversionAttempt": {
+        "result": "generic-error",
+        "stateAtObservation": "already-merged",
+        "errorDetailAvailable": false
+      },
+      "requiredCiHadCompletedBeforeMerge": false,
+      "newBrowserUiHadRunBeforeMerge": false,
+      "provenance": "통합 담당자가 병합 timestamp·main SHA·이미 merged 상태와 draft 전환의 일반 오류를 실제 확인함. 문서 작성자는 원격 동작을 실행하지 않음",
+      "mergeIsDeployment": false
+    },
+    "validationAndRelease": {
+      "requiredCi": "completed-startup-failure",
+      "requiredCiSuccessConfirmed": false,
+      "ciRunIdsProvided": [
+        48377836304,
+        48377833213
+      ],
+      "fullWebApiType": "pending-after-incomplete-local-prepush",
+      "fullPrePush": "incomplete",
+      "actualBrowser": "pending",
+      "currentCompletedBrowserCases": 0,
+      "enumeratedBrowserCases": 42,
+      "enumeratedBrowserSpecFiles": 15,
+      "enumerationEvidence": "currentIntegrationCheckpoint.browserCoveragePlan.enumeration",
+      "enumerationIsExecution": false,
+      "requiredBrowserLane": "published-source-with-confirmed-invalid-job-env; startup failure; fix in progress",
+      "buildAndBundleForLatestMain": "pending",
+      "mainMerge": "observed-complete",
+      "deployment": "not-performed",
+      "deployedCommit": null,
+      "historicalUnitCountsNotReassigned": [
+        733,
+        926,
+        53
+      ],
+      "historicalCompletedBrowserCasesNotAdded": 22,
+      "note": "main CI와 assisted workflow는 시작 단계에서 failure로 끝났다. 다른 workflow의 대기 상태와 구분한다. 공식 context 표로 확인한 설정 결함과 읽지 못한 run annotations도 구분하며 수정·재실행 성공을 주장하지 않는다.",
+      "previousRequiredCiObservation": "queued-at-earlier-coordinator-observation",
+      "otherWorkflows": "queued-at-coordinator-observation"
+    },
+    "remainingImplementation": [
+      {
+        "feature": "명암 결과의 셀 톤 처리",
+        "status": "independent-candidate-in-progress",
+        "integratedIntoPublishedCheckpoint": false,
+        "uiValidated": false,
+        "provenance": "통합 담당자가 확인한 잔여 범위를 독립 작업자가 구현 중"
+      },
+      {
+        "feature": "전체 방향 명암 프리셋",
+        "status": "independent-candidate-in-progress",
+        "integratedIntoPublishedCheckpoint": false,
+        "uiValidated": false,
+        "provenance": "통합 담당자가 확인한 잔여 범위를 독립 작업자가 구현 중"
+      }
+    ],
+    "limits": [
+      "이 기록은 전체 기능 내재화 완료 또는 공개 서비스의 모든 매개변수와 일대일 동일성을 주장하지 않는다.",
+      "정상 로컬 commit hook 통과, 원격 공개, PR 병합을 전체 타입·UI·필수 CI 성공으로 합치지 않는다.",
+      "latest pre-push는 71.14초 exit2·SIGKILL·complete:false다. diagnostics 필드 부재를 오류0으로 바꾸지 않는다.",
+      "기존733·926·53의 선택 단위 결과와42 UI 목록·과거22 UI 성공은 원래 검사 원문·시점에 귀속하며 누적 합산하지 않는다.",
+      "셀 톤·전체 방향 프리셋은 후보 진행 중이며 UI 연결·픽셀 결과·실제브라우저 완료를 선반영하지 않는다.",
+      "운영 배포는 수행하지 않았으며 PR 병합으로 운영 반영을 주장하지 않는다.",
+      "두 CI run의 startup failure는 실제 관측이다. runner.temp의 job env 사용 오류는 소스와 공식 문서로 확인했지만 서비스 annotations를 읽어 정확한 오류 문구나 유일한 실패 원인을 확정한 것은 아니다."
+    ],
+    "ciStartupFailure": {
+      "status": "completed-failure-before-job-check-execution",
+      "observedMainCommit": "3eadefa294bb3d6cd5c84cc33638ca8fa8402bf0",
+      "runs": [
+        {
+          "runId": 48377836304,
+          "workflow": "CI",
+          "url": "https://github.com/blue45f/toonstudio/actions/runs/48377836304",
+          "status": "completed",
+          "conclusion": "failure",
+          "createdEqualsUpdated": true,
+          "jobChecksObserved": 0
+        },
+        {
+          "runId": 48377833213,
+          "workflow": "Studio assisted production",
+          "url": "https://github.com/blue45f/toonstudio/actions/runs/48377833213",
+          "status": "completed",
+          "conclusion": "failure",
+          "createdEqualsUpdated": true,
+          "jobChecksObserved": 0
+        }
+      ],
+      "runMetadataProvenance": "통합 담당자가 실제 run 데이터를 확인했으며 원문은 담당자 세션 store에 있음. 문서 작성자에게 별도 로컬 JSON 경로는 제공되지 않음.",
+      "runMetadataArtifact": null,
+      "otherWorkflows": "queued-at-coordinator-observation",
+      "actualBrowserCasesRun": 0,
+      "confirmedConfigurationDefect": {
+        "path": ".github/workflows/studio-assisted-production.yml",
+        "key": "jobs.verify.env.ASSISTED_EVIDENCE_DIR",
+        "expression": "${{ runner.temp }}/studio-assisted-production",
+        "rule": "jobs.<job_id>.env에는 runner context가 허용되지 않고 jobs.<job_id>.steps.env에는 허용됨",
+        "officialReference": "https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability",
+        "officialReferenceReadByDocumentationAuthor": true,
+        "confirmedFromSourceAndOfficialTable": true,
+        "runAnnotationReadToConfirmCause": false
+      },
+      "annotationAccess": {
+        "read": false,
+        "connectorLimitation": "check-suites URL 경로가 지원되지 않음",
+        "publicRunWebAccess": "접근 불가",
+        "exactServiceErrorText": null,
+        "singleOrOnlyFailureCauseClaimed": false
+      },
+      "fix": {
+        "status": "in-progress-by-coordinator",
+        "approach": "실행 단계에서 GITHUB_ENV로 증거 경로를 설정하고 필요한 runner context는 step env에서 사용",
+        "existingGatePreservation": "유지하도록 수정 중; 수정 적용·검증·재실행 성공은 이 기록에서 선반영하지 않음",
+        "publishedFixCommit": null,
+        "successfulRerun": false
+      }
+    }
+  },
+  "currentCelLightingCheckpoint": {
+    "recordDate": "2026-12-09",
+    "recordTimezone": "UTC",
+    "state": "migration",
+    "previousLatestCheckpoint": "currentPublishedCheckpoint",
+    "scope": "선택형 셀 명암·전체 방향 프리셋 구현과 CI 시작 설정 수정; 전체 타입·실제 UI·운영 배포 미완료",
+    "localHeadAtValidation": "53ce191957fe0eaa91f0282b5c4ff1e2d544d39c",
+    "localTreeAtValidation": "a13b9a30bff017229f2aa045caa57c165d1ed881",
+    "integratedMain": "e658045f26601a816a331ae068fcf99e9233cc33",
+    "remoteCommitObjects": [
+      {
+        "localCommit": "2b13ef3c77a62c1c8cf6df7c08add3255106e62d",
+        "remoteCommit": "02adba304aee3f120320f5b775b6638faee20bcd",
+        "tree": "a782c44d1540c3edc33c4df54dcd2fa18a8268cd",
+        "parents": [
+          "3eadefa294bb3d6cd5c84cc33638ca8fa8402bf0"
+        ],
+        "treeMatches": true
+      },
+      {
+        "localCommit": "9364cd1e4a23acb79b21b41b73a490d675bebda7",
+        "remoteCommit": "1ec018552244521cc827ca37f6860303b0f79137",
+        "tree": "9bf46135b71365a29021f07ee736e9a92c79bf3f",
+        "parents": [
+          "02adba304aee3f120320f5b775b6638faee20bcd"
+        ],
+        "treeMatches": true
+      },
+      {
+        "localCommit": "53ce191957fe0eaa91f0282b5c4ff1e2d544d39c",
+        "remoteCommit": "6cd1a20c26a21a75cb6cd506090381bad5de61e0",
+        "tree": "a13b9a30bff017229f2aa045caa57c165d1ed881",
+        "parents": [
+          "1ec018552244521cc827ca37f6860303b0f79137",
+          "e658045f26601a816a331ae068fcf99e9233cc33"
+        ],
+        "treeMatches": true
+      }
+    ],
+    "remoteCommitObjectsAreBranchPublication": false,
+    "remoteBranchAtRecord": "not-created-yet",
+    "plannedBranch": "feat/studio-cel-tone-lighting",
+    "plannedPrState": "draft; auto merge disabled; required CI pending",
+    "features": [
+      {
+        "feature": "명암 분류와 셀 색",
+        "status": "implemented-and-unit-tested",
+        "behavior": "선형 조명 신호의 그림자·중립·빛 분류, 경계 부드러움, gamma·gain·혼합 및 두 색을 적용한다."
+      },
+      {
+        "feature": "국소 작은 점 정리",
+        "status": "implemented-and-unit-tested",
+        "behavior": "원래 분류의 8이웃만 읽는 단일 정리이며 투명 이웃 제외·알파·원본 버퍼를 보존한다."
+      },
+      {
+        "feature": "여덟 방향 통합 프리셋",
+        "status": "implemented-and-unit-tested",
+        "behavior": "하나의 광원·주변광·톤을 onChange 한 번으로 적용하며 기존 방향 버튼의 의미는 유지한다."
+      },
+      {
+        "feature": "기존 문서 호환과 기록",
+        "status": "implemented-and-unit-tested",
+        "behavior": "cel 부재는 추가하지 않고 꺼짐·혼합0은 기존 워커 결과를 반환한다. 설정 history·작품 JSON·자동 저장·CRDT 복원을 검사했다."
+      },
+      {
+        "feature": "긴 이미지 취소와 화면 응답",
+        "status": "implemented-and-unit-tested",
+        "behavior": "두 처리 pass에서 16384픽셀마다 양보·취소를 확인하며 4MP·변16384 기존 입력 한도를 유지한다."
+      }
+    ],
+    "firstUnitRun": {
+      "testFiles": 13,
+      "total": 120,
+      "passed": 119,
+      "failed": 1,
+      "unhandledErrors": 1,
+      "seconds": 16.75,
+      "sourceStable": true,
+      "failure": "넓은 이미지 취소 테스트가 fake timer 진행 중 다음 묶음의 손상 픽셀을 먼저 읽음",
+      "fix": "처리 시작 직후 abort timer를 예약하고 pending의 양쪽 결과를 즉시 수집한다. AbortError와 뒤쪽 손상 픽셀·입력 불변 검사를 유지한다.",
+      "result": {
+        "path": "/tmp/toonstudio-cel-lighting-unit-result.json",
+        "sha256": "cc149f39bcfa200adf38b4881e8a1247b2bef577bfab544bcdd92c07fd155ee7",
+        "bytes": 10478
+      }
+    },
+    "unitRun": {
+      "testFiles": 13,
+      "passed": 120,
+      "failed": 0,
+      "skipped": 0,
+      "unhandledErrors": 0,
+      "seconds": 15.42,
+      "sourceStable": true,
+      "headAtRun": "2b13ef3c77a62c1c8cf6df7c08add3255106e62d",
+      "sourceManifest": {
+        ".github/workflows/studio-assisted-production.yml": "08622c721749e30eb0961933082dc641efa0cfb4cae52485fccf113447ae7351",
+        "apps/web/src/domains/creator/shading/StudioNormalCelControls.test.tsx": "56654f80814f8d143d2633d2ca92a17d583f9b1ccc40fa6357f8a3f23635c02c",
+        "apps/web/src/domains/creator/shading/StudioNormalCelControls.tsx": "579a647005024eb08d451cc0f9990c8a963f3e8d797f3574e7f7d7e3b453fc99",
+        "apps/web/src/domains/creator/shading/StudioNormalLightingControls.tsx": "b07f1c424115837773d01471d761d530f7e6e70994288e867bb367047260d81e",
+        "apps/web/src/domains/creator/shading/studio-normal-cel-contract.test.ts": "4d9023c53f5b60856fdd9bcf6f3c872eaf3ee2b583cfa0a7283eb4f67f1e0c6c",
+        "apps/web/src/domains/creator/shading/studio-normal-cel-i18n.ts": "556b530d7cf9350a194fd677f78b21e2907c5e5c9c0463fbeb43769c4ac9a683",
+        "apps/web/src/domains/creator/shading/studio-normal-cel-runtime.test.ts": "a653c5e6134db5b30b867fdf5d8985afe44186b7f1b306e8c4f83c1bccea6a1b",
+        "apps/web/src/domains/creator/shading/studio-normal-cel-settings.ts": "1bd058a9a939bd3299d069fb19975f248ad0f1926fe1295f3e1d58a645a45f1f",
+        "apps/web/src/domains/creator/shading/studio-normal-cel-tone.test.ts": "9cefcbc0893ca3a84019549c2142e93010e6ba04ec57f19c1daf65b0b5bda87a",
+        "apps/web/src/domains/creator/shading/studio-normal-cel-tone.ts": "c8346dbca356dd5109447c628ec9461f53cd4f0342da16c30c26a97bb70c0048",
+        "apps/web/src/domains/creator/shading/studio-normal-lighting-history.ts": "f65ad5884b763bbf52e601b38ce49e3bca01ccae1dd7fba91f27e3fc8696b061",
+        "apps/web/src/domains/creator/shading/studio-normal-lighting-runtime.ts": "ba9347d4f9d44f68597a30a11bf9cca2afc9b5932db334214c2e75f88c41318a",
+        "e2e/helpers/studio-normal-cel-shading.ts": "422962e547019dc4c4bdb9a040f901cd76502dd366b30fedb9b7ed2b9324ab99",
+        "e2e/studio-normal-cel-shading.spec.ts": "bc64b1f90e8567e8df600a4e38bb0d743ab589788fbbb13ff14c5e38eeca247e",
+        "packages/contracts/src/studio-normal-lighting.ts": "ecc787584ce1066667a68a29fa180c6ff8bdd9b29d8c5a4236b29173c93e438c",
+        "scripts/ci-assisted-production-contract.mjs": "e020d4e9fdb20b912dbd4ebdc64102f3e4c62dd1143996a4056e21fa5de508f6",
+        "scripts/ci-assisted-production-contract.test.mjs": "01efe72426ae84f4d2926881fbe58ad3485244b4d99877a452dcd239fabf3063"
+      },
+      "summary": {
+        "path": "/tmp/toonstudio-cel-lighting-unit-final-result.json",
+        "sha256": "55f45fb61ea203bb47e7e251c00af4b96d549d4a4e81d9943937dfc2ef8a353d",
+        "bytes": 6445
+      },
+      "report": {
+        "path": "/tmp/toonstudio-cel-lighting-unit-final.json",
+        "sha256": "5fe93e0b87893777b1fb378ccd6b644f8e18c10d707d60530999f6570b655805",
+        "bytes": 51719
+      },
+      "scope": "당시 제품·테스트 원문. 이후 CI 목록과 main 통합 검사는 아래 별도 기록이며 결과를 합산하지 않음"
+    },
+    "ciContracts": {
+      "passed": 70,
+      "failed": 0,
+      "seconds": 4.59,
+      "requiredUnitManifestPassed": 34,
+      "requiredUnitManifestSeconds": 6.05,
+      "sourceStable": true,
+      "result": {
+        "path": "/tmp/toonstudio-cel-ci-manifest-final-result.json",
+        "sha256": "4c97cc4a8e3e35c081d76f20f4da1c464b565cdbeda94d27a8f4420e6bace5f7",
+        "bytes": 11190
+      },
+      "requiredUnitFiles": 13,
+      "requiredUnitLane": "studio-foundation",
+      "missingTargetNegativeCases": 13
+    },
+    "ciStartupFix": {
+      "localCommit": "2b13ef3c77a62c1c8cf6df7c08add3255106e62d",
+      "preparedRemoteCommit": "02adba304aee3f120320f5b775b6638faee20bcd",
+      "tree": "a782c44d1540c3edc33c4df54dcd2fa18a8268cd",
+      "normalCommitSeconds": 4.4,
+      "harnessSeconds": 8.31,
+      "harnessPassed": true,
+      "change": "runner.temp는 step env에서 사용하고 GITHUB_ENV에 증거 경로를 전달한다. 최종 always 단계에는 독립 step env를 둔다.",
+      "negativeOriginalJobEnvRejected": true,
+      "remoteRerunSuccessConfirmed": false,
+      "result": {
+        "path": "/tmp/toonstudio-ci-context-harness-result.json",
+        "sha256": "2ebc4ea391075c4e28a977a80501dd7f442fdc5a99b7816bae0c01c0dee3d9d7",
+        "bytes": 3060
+      }
+    },
+    "browser": {
+      "specFiles": 16,
+      "enumeratedCases": 44,
+      "casesPerViewport": {
+        "1440": 22,
+        "375": 22
+      },
+      "enumerationPassed": true,
+      "enumerationSeconds": 3.63,
+      "actualExecutionCompletedCases": 0,
+      "actualBrowserExecution": false,
+      "enumerationIsExecution": false,
+      "newSpec": "e2e/studio-normal-cel-shading.spec.ts",
+      "newCases": 2,
+      "newAssertions": [
+        "기본 PNG와 셀 꺼짐 PNG 다운로드 바이트 동일",
+        "셀 결과 픽셀 차이와 알파 보존",
+        "통합 프리셋 설정 Undo/Redo 한 번",
+        "원고 적용 Undo/Redo 한 번",
+        "실제 JSON 재가져오기와 설정·PNG 복원",
+        "두 화면 overflow0·터치44px·keep-all·Axe·콘솔·네트워크"
+      ],
+      "requiredGate": "typecheck → assisted-ui → core → verify",
+      "result": {
+        "path": "/tmp/toonstudio-cel-ci-and-architecture-result.json",
+        "sha256": "1c5397f46f6b16cfd36fd0bf6259d0aa1911de3c5447f105a7507113f5b47571",
+        "bytes": 27490
+      }
+    },
+    "otherChecks": {
+      "harnessIntegrity": "passed",
+      "changedLintFiles": 16,
+      "changedSecretlintFiles": 17,
+      "lintAndSecretsResult": {
+        "path": "/tmp/toonstudio-cel-lint-result.json",
+        "sha256": "6413e65b669a75f1f454d2d1d206d0f759ac42a5c35ed7c664d4f84c94ed7884",
+        "bytes": 1020
+      },
+      "architectureBeforeMainSeconds": 17.48,
+      "architectureAfterMainSeconds": 18.05,
+      "eagerBaselineChanged": false,
+      "eagerReachableModules": 1732,
+      "sourceStable": true
+    },
+    "mainIntegration": {
+      "incomingMain": "e658045f26601a816a331ae068fcf99e9233cc33",
+      "unmerged": [],
+      "testFiles": 6,
+      "passed": 119,
+      "failed": 0,
+      "seconds": 15.22,
+      "sourceStable": true,
+      "ciContractPassed": 8,
+      "ciContractSeconds": 1.56,
+      "unitResult": {
+        "path": "/tmp/toonstudio-cel-main-integration-unit-result.json",
+        "sha256": "666e887159181545ee28ee79a2285a41bc78e6a8c1cbe8db1cdf4bb677bfb391",
+        "bytes": 6781
+      },
+      "architectureResult": {
+        "path": "/tmp/toonstudio-cel-main-architecture-result.json",
+        "sha256": "40416ed552aaaa662e6e9eae0b3505a070d47c8b5ade7022d8a3bc416ed449da",
+        "bytes": 11296
+      },
+      "factualCounts": {
+        "requiredVitestTargets": 1154,
+        "e2eSpecFiles": 134,
+        "note": "실행 사례 수와 스펙 파일 수를 구분하며 테스트 예산은 수정하지 않음"
+      }
+    },
+    "normalCommits": [
+      {
+        "localCommit": "9364cd1e4a23acb79b21b41b73a490d675bebda7",
+        "tree": "9bf46135b71365a29021f07ee736e9a92c79bf3f",
+        "seconds": 6.01,
+        "sourceStable": true,
+        "result": {
+          "path": "/tmp/toonstudio-cel-feature-normal-commit-result.json",
+          "sha256": "ee29c616fb388965263bc0778ede68003f3eff1d4c05ef6a5b733ddd289ee7df",
+          "bytes": 5920
+        }
+      },
+      {
+        "localCommit": "53ce191957fe0eaa91f0282b5c4ff1e2d544d39c",
+        "tree": "a13b9a30bff017229f2aa045caa57c165d1ed881",
+        "seconds": 5.15,
+        "sourceStable": true,
+        "result": {
+          "path": "/tmp/toonstudio-cel-main-normal-commit-result.json",
+          "sha256": "a655d3cb3be2ca07117890852f77b15fe64f8eb2de70cec2638c4fa2957f446f",
+          "bytes": 2602
+        }
+      }
+    ],
+    "diskRecovery": {
+      "initialMergeCommitAttempt": "git add failed with ENOSPC before commit",
+      "recovered": true,
+      "removedTrackedSource": false,
+      "removedOnlyPreviousOwnedIgnoredDependencies": true,
+      "result": {
+        "path": "/tmp/toonstudio-cel-disk-recovery.json",
+        "sha256": "6e87a7ae8e7733a8f0dc66eef77c9d9a1aa8394984d3d2945920756f583e1abc",
+        "bytes": 256
+      }
+    },
+    "uncompleted": {
+      "fullWebApiTypes": true,
+      "currentActualUi44": true,
+      "requiredRemoteCi": true,
+      "currentBuildAndBundle": true,
+      "deployment": true
+    },
+    "limits": [
+      "이 구현은 독립적인 기능 계약이며 GlimNavi의 비공개 모델·모든 매개변수·픽셀 품질 동등성을 주장하지 않는다.",
+      "같은 환경의 전체 타입 inventory는 앞선 실행에서 SIGKILL로 중단됐다. 현재 전체 타입 성공을 주장하지 않는다.",
+      "브라우저 설치의 공식 다운로드403을 우회하지 않았으며 실제44사례 완료 수는0이다.",
+      "이 기록의 원격 commit 객체 준비는 branch ref 공개나 PR 병합과 다르다. 실제 공개·CI 진행은 후속 PR readback으로 확인한다.",
+      "최종 CI·실제 화면 성공 전까지 초안 PR을 유지하며 운영 배포하지 않는다."
+    ],
+    "evidenceFiles": [
+      {
+        "path": "/tmp/toonstudio-ci-context-harness-result.json",
+        "sha256": "2ebc4ea391075c4e28a977a80501dd7f442fdc5a99b7816bae0c01c0dee3d9d7",
+        "bytes": 3060
+      },
+      {
+        "path": "/tmp/toonstudio-ci-context-normal-commit-result.json",
+        "sha256": "96362bd8403f11357108fdc95a43e9cba8a81e5a4afae9f8723e17754e0addc9",
+        "bytes": 1463
+      },
+      {
+        "path": "/tmp/toonstudio-cel-lighting-unit-result.json",
+        "sha256": "cc149f39bcfa200adf38b4881e8a1247b2bef577bfab544bcdd92c07fd155ee7",
+        "bytes": 10478
+      },
+      {
+        "path": "/tmp/toonstudio-cel-cancel-fix-result.json",
+        "sha256": "e288eaf0db448129a6d33900651072b83622e1f03139be07c46880fcbd662b99",
+        "bytes": 3241
+      },
+      {
+        "path": "/tmp/toonstudio-cel-lighting-unit-final-result.json",
+        "sha256": "55f45fb61ea203bb47e7e251c00af4b96d549d4a4e81d9943937dfc2ef8a353d",
+        "bytes": 6445
+      },
+      {
+        "path": "/tmp/toonstudio-cel-lighting-unit-final.json",
+        "sha256": "5fe93e0b87893777b1fb378ccd6b644f8e18c10d707d60530999f6570b655805",
+        "bytes": 51719
+      },
+      {
+        "path": "/tmp/toonstudio-cel-ci-and-architecture-result.json",
+        "sha256": "1c5397f46f6b16cfd36fd0bf6259d0aa1911de3c5447f105a7507113f5b47571",
+        "bytes": 27490
+      },
+      {
+        "path": "/tmp/toonstudio-cel-ci-manifest-final-result.json",
+        "sha256": "4c97cc4a8e3e35c081d76f20f4da1c464b565cdbeda94d27a8f4420e6bace5f7",
+        "bytes": 11190
+      },
+      {
+        "path": "/tmp/toonstudio-cel-lint-result.json",
+        "sha256": "6413e65b669a75f1f454d2d1d206d0f759ac42a5c35ed7c664d4f84c94ed7884",
+        "bytes": 1020
+      },
+      {
+        "path": "/tmp/toonstudio-cel-feature-normal-commit-result.json",
+        "sha256": "ee29c616fb388965263bc0778ede68003f3eff1d4c05ef6a5b733ddd289ee7df",
+        "bytes": 5920
+      },
+      {
+        "path": "/tmp/toonstudio-cel-main-integration-unit-result.json",
+        "sha256": "666e887159181545ee28ee79a2285a41bc78e6a8c1cbe8db1cdf4bb677bfb391",
+        "bytes": 6781
+      },
+      {
+        "path": "/tmp/toonstudio-cel-main-integration-unit.json",
+        "sha256": "eb1c5cc92ac526397fd94a3a02e05ad7f620c02e6496f117e9783c1929d28624",
+        "bytes": 53992
+      },
+      {
+        "path": "/tmp/toonstudio-cel-main-architecture-result.json",
+        "sha256": "40416ed552aaaa662e6e9eae0b3505a070d47c8b5ade7022d8a3bc416ed449da",
+        "bytes": 11296
+      },
+      {
+        "path": "/tmp/toonstudio-cel-main-normal-commit-result.json",
+        "sha256": "a655d3cb3be2ca07117890852f77b15fe64f8eb2de70cec2638c4fa2957f446f",
+        "bytes": 2602
+      },
+      {
+        "path": "/tmp/toonstudio-cel-disk-recovery.json",
+        "sha256": "6e87a7ae8e7733a8f0dc66eef77c9d9a1aa8394984d3d2945920756f583e1abc",
+        "bytes": 256
+      }
+    ]
   }
 }
