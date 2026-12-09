@@ -4,10 +4,11 @@ import { PAGE_NOTE_MAX, STUDIO_PROJECT_MAX_PAGES } from "../../page/studio-page-
 import { CANVAS_W } from "../../studio-assets";
 import type { StoryNativeHandoff } from "./story-native-editor-handoff";
 import type { StoryCutImage } from "./plotr-types";
+import { storyNativeCutEffects, storyNativeCutSoundEffect } from "./story-native-editor-effects";
 
 function imageElement(source: StoryCutImage, id: string, hidden: boolean, width: number): El {
   const scale = Math.min(width / source.width, 90_000 / source.height);
-  return { id, type: "image", src: source.dataUrl, x: 0, y: 0, width: source.width * scale, height: source.height * scale, rotation: 0, hidden,
+  return { id, type: "image", src: source.dataUrl, x: 0, y: 0, width: source.width * scale, height: source.height * scale, rotation: 0, hidden, noClip: true,
     name: hidden ? "병합 전 원본" : "생성 원본", aiProvenance: { action: "generated", provider: source.provider, model: source.model, createdAt: source.createdAtIso } };
 }
 
@@ -22,6 +23,7 @@ export function appendStoryNativePages(current: readonly PageState[], handoff: S
     if (cut.generatedImage) elements.push(imageElement(cut.generatedImage, `${id}-image`, false, width));
     for (const [sourceIndex, source] of (cut.sourceImages ?? []).entries()) elements.push(imageElement(source, `${id}-original-${sourceIndex}`, true, width));
     const imageHeight = cut.generatedImage ? Math.min(90_000, width * cut.generatedImage.height / cut.generatedImage.width) : 540;
+    elements.push(...storyNativeCutEffects(cut, id, width, imageHeight));
     let cursor = 28;
     for (const [dialogueIndex, line] of cut.dialogues.entries()) {
       const size = 24;
@@ -29,9 +31,11 @@ export function appendStoryNativePages(current: readonly PageState[], handoff: S
       const height = Math.max(64, estimatedLines * size * 1.4 + 32);
       elements.push({ id: `${id}-dialogue-${dialogueIndex}`, type: "bubble", variant: line.kind === "narration" ? "box" : "speech", text: line.text,
         x: 24, y: cursor, width: width - 48, height, fill: "#ffffff", textFill: "#111111", rotation: 0, fontSize: size,
-        name: line.speaker || "내레이션", tail: line.kind === "narration" ? "none" : cut.cameraSide === "right" ? "right" : "left", hidden: !cut.bubblesApplied });
+        name: line.speaker || "내레이션", tail: line.kind === "narration" ? "none" : cut.cameraSide === "right" ? "right" : "left", hidden: !cut.bubblesApplied, noClip: true });
       cursor += height + 20;
     }
+    const soundEffect = storyNativeCutSoundEffect(cut, id, width, Math.max(imageHeight, cursor) + 24);
+    if (soundEffect) { elements.push(soundEffect.element); cursor = soundEffect.bottom; }
     const metadata = JSON.stringify({ title: handoff.document.title, cut: { ...cut, generatedImage: cut.generatedImage ? { ...cut.generatedImage, dataUrl: undefined } : undefined,
       sourceImages: cut.sourceImages?.map(({ dataUrl: _dataUrl, ...source }) => source) } }, null, 2);
     if (metadata.length > 100_000 || cursor > 98_000) throw new Error("컷 메모 또는 대사가 원고 페이지 한도를 넘어요. 컷을 나눈 뒤 인계해 주세요.");

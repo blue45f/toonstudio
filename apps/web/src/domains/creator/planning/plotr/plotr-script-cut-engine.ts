@@ -234,11 +234,14 @@ export function parseScriptToPlotrCuts(
       : "";
 
     const baseId = `plotr-cut-${bucket.number ?? idx + 1}`;
-    const cutId = usedIds.has(baseId) ? `${baseId}-${idx + 1}` : baseId;
+    let cutId = baseId;
+    let suffix = idx + 1;
+    while (usedIds.has(cutId)) cutId = `${baseId}-${suffix++}`;
     usedIds.add(cutId);
     return Object.freeze({
       id: cutId,
       scriptSource: bucket.source,
+      ...(bucket.number !== undefined ? { scriptNumber: bucket.number } : {}),
       orderIndex: idx,
       sceneTitle: `${bucket.number ?? idx + 1}컷`,
       actionSummary,
@@ -419,11 +422,15 @@ export function splitPlotrCut(
   const halfDlg = Math.ceil(target.dialogues.length / 2);
   const firstCut: PlotrCutCard = Object.freeze({
     ...target,
+    scriptSource: undefined,
+    scriptNumber: undefined,
     dialogues: Object.freeze(target.dialogues.slice(0, halfDlg)),
     ...(target.durationSec ? { durationSec: target.durationSec / 2 } : {}),
   });
   const secondCut: PlotrCutCard = Object.freeze({
     ...target,
+    scriptSource: undefined,
+    scriptNumber: undefined,
     id: `${target.id}-split-${cuts.length + 1}`,
     actionSummary: `${target.actionSummary} (이어지는 리액션)`,
     dialogues: Object.freeze(target.dialogues.slice(halfDlg)),
@@ -446,6 +453,8 @@ export function mergePlotrCutWithNext(
   const mergedRefs = Array.from(new Set([...a.referencedAssetIds, ...b.referencedAssetIds]));
   const merged: PlotrCutCard = Object.freeze({
     ...a,
+    scriptSource: undefined,
+    scriptNumber: undefined,
     actionSummary: `${a.actionSummary} ${b.actionSummary}`.trim(),
     dialogues: Object.freeze([...a.dialogues, ...b.dialogues]),
     referencedAssetIds: Object.freeze(mergedRefs),

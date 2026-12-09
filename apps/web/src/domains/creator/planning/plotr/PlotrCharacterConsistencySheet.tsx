@@ -1,16 +1,16 @@
 /**
  * Plotr 캐릭터 일관성 바이블 시트 · 드리프트 자동 감지 · 원클릭 동기화 ·
- * 콘티 시트 클립보드 복사 & HTML5 Canvas 4컷 비주얼 콘티 PNG 다운로드 패널.
+ * 콘티 시트 클립보드 복사 & 전체 컷 실제 이미지 PNG 다운로드 패널.
  */
 import {
   AlertTriangle,
   CheckCircle2,
   ClipboardCopy,
-  ImageDown,
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
 import { useState } from "react";
+import { StorySheetImageExport } from "./StorySheetImageExport";
 import {
   PLOTR_CHARACTER_PALETTE_PRESETS,
   PLOTR_EXPRESSION_LOCK_META,
@@ -22,7 +22,6 @@ import {
 } from "./plotr-character-sheet-model";
 import {
   buildVisualContiSummaryText,
-  downloadVisualStoryboardPng,
 } from "./plotr-visual-canvas-export";
 import type {
   PlotrCharacterPalette,
@@ -144,11 +143,6 @@ export function PlotrCharacterConsistencySheet({
     );
   };
 
-  const handleDownloadVisualPng = () => {
-    const result = downloadVisualStoryboardPng(document, audit);
-    setSheetNoticeKo(result.messageKo);
-  };
-
   const handleSelectPalette = (assetId: string, palette: PlotrCharacterPalette) => {
     onUpdateDocument(
       (prev) => ({
@@ -241,17 +235,7 @@ export function PlotrCharacterConsistencySheet({
             <span>콘티 시트 복사</span>
           </button>
 
-          <button
-            type="button"
-            data-testid="plotr-download-visual-png-btn"
-            disabled={document.cuts.length === 0}
-            title={document.cuts.length === 0 ? "먼저 컷을 만들어 주세요" : undefined}
-            onClick={handleDownloadVisualPng}
-            className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}
-          >
-            <ImageDown className="size-3.5" aria-hidden="true" />
-            <span>4컷 콘티 PNG 저장</span>
-          </button>
+          <StorySheetImageExport document={document} />
         </div>
       </div>
 
