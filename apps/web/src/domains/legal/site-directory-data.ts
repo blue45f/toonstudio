@@ -473,6 +473,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
     },
     items: [
       destination("/community/cafes", "회원 카페", "Member cafés", "작품, 창작자, 장르, 스터디 소모임", "Member clubs around works, creators, genres and study"),
+      destination("/community/participate", "독자·작가 참여", "Reader & creator participation", "독자·작가 경험을 나누거나 참여 소식 신청", "Share your experience as a reader or creator, or sign up for participation updates"),
       destination("/feedback", "제보·제안", "Feedback", "버그, 아이디어, 기능 요청", "Report bugs and suggest ideas or features"),
       destination("/fortune/today", "오늘의 운세", "Today's fortune", "오늘 하루의 종합 운세 기운", "Your overall fortune energy for today"),
       destination("/fortune/monthly", "월간 운세", "Monthly fortune", "이번 달의 흐름과 테마", "The flow and themes of this month"),
