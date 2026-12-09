@@ -69,7 +69,8 @@ export function CreativeBoard({ value, busy, onChange }: Props) {
       <button className={BUTTON} disabled={busy} onClick={() => add("rectangle")}><Square size={16} aria-hidden="true" />{bt("사각형", "Rectangle")}</button>
       <button className={BUTTON} disabled={busy} onClick={() => add("ellipse")}><Circle size={16} aria-hidden="true" />{bt("원", "Ellipse")}</button>
       <button className={BUTTON} disabled={busy} onClick={() => add("frame")}><Frame size={16} aria-hidden="true" />{bt("아트보드", "Artboard")}</button>
-      <label className="flex min-h-11 items-center gap-2 text-sm text-fg" htmlFor={formId + "-zoom"}>{bt("확대", "Zoom")}
+      <label className="flex min-h-11 items-center gap-2 text-sm text-fg" htmlFor={formId + "-zoom"}>
+        <span className="shrink-0 whitespace-nowrap">{bt("확대", "Zoom")}</span>
         <select id={formId + "-zoom"} className={INPUT} value={zoom} onChange={(event) => setZoom(Number(event.target.value))}><option value={1}>{bt("화면 맞춤", "Fit")}</option><option value={1.5}>150%</option><option value={2}>200%</option></select>
       </label>
     </div>
@@ -118,11 +119,12 @@ export function CreativeBoard({ value, busy, onChange }: Props) {
         {!value.items.length ? <p className="rounded-xl border border-dashed border-line p-5 text-sm text-fg-2">{bt("메모와 이미지를 모아 첫 보드를 만들어 보세요.", "Collect notes and images to start your board.")}</p> : null}
       </div>
       {selected ? <div className="min-w-0 space-y-3 rounded-2xl border border-line bg-card p-4">
-        <label className="grid gap-1 text-sm text-fg" htmlFor={formId + "-text"}>{bt("내용", "Content")}
+        <div className="grid gap-1 text-sm text-fg">
+          <label htmlFor={formId + "-text"}>{bt("내용", "Content")}</label>
           <textarea id={formId + "-text"} className={INPUT} rows={3} value={textDrafts.get(selected.id) ?? selected.text} maxLength={2000} disabled={busy}
             onChange={(event) => { const next = event.target.value; setTextDrafts((current) => new Map(current).set(selected.id, next)); }}
             onBlur={(event) => { void saveText(selected, event.target.value); }} />
-        </label>
+        </div>
         <div className="grid grid-cols-2 gap-2">
           {(["x", "y", "width", "height"] as const).map((field) => <label className="grid gap-1 text-xs text-fg-2" key={field} htmlFor={formId + "-" + field}>{field === "width" ? bt("너비", "Width") : field === "height" ? bt("높이", "Height") : field.toUpperCase()}
             <input id={formId + "-" + field} key={selected.id + field + selected[field]} className={INPUT} type="number" min={field === "x" || field === "y" ? 0 : 44} max={field === "x" || field === "width" ? 1200 : 800}

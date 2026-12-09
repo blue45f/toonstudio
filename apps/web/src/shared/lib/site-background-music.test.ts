@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  loadSiteOstManifest,
   parseSiteBgmManifest,
   readSiteBgmPreferences,
   resolveSiteBgmExperience,
@@ -167,5 +168,86 @@ describe("site background music policy", () => {
       ],
     });
     expect(tracks).toEqual([good, aceStep]);
+  });
+});
+
+describe("사이트 OST 목록 요청 수명", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it("호출 직후 폐기된 작업은 목록 요청을 보내지 않는다", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+    const controller = new AbortController();
+    const reason = new DOMException("음악 화면이 닫혔어요.", "AbortError");
+    const pending = loadSiteOstManifest(controller.signal);
+    controller.abort(reason);
+
+    await expect(pending).rejects.toBe(reason);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("유효한 작업은 목록을 한 번 요청하고 검수된 곡을 반환한다", async () => {
+    const track = originalTrack();
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ tracks: [track] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const controller = new AbortController();
+    const pending = loadSiteOstManifest(controller.signal);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    await expect(pending).resolves.toEqual([track]);
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/audio/playlist.json?catalog=prism-awakening-20260921", {
+      signal: controller.signal, headers: { Accept: "application/json" }, cache: "no-cache",
+    });
+  });
+
+  it("실제로 시작한 요청에도 같은 취소 신호를 전달한다", async () => {
+    const fetchMock = vi.fn<typeof fetch>((_input, init) => new Promise<Response>((_resolve, reject) => {
+      const signal = init?.signal;
+      if (!signal) { reject(new Error("취소 신호가 전달되지 않았어요.")); return; }
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const controller = new AbortController();
+    const reason = new DOMException("진행 중인 목록 요청을 취소했어요.", "AbortError");
+    const pending = loadSiteOstManifest(controller.signal);
+    const rejected = expect(pending).rejects.toBe(reason);
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(fetchMock.mock.calls[0]?.[1]?.signal).toBe(controller.signal);
+    controller.abort(reason);
+    await rejected;
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("오프라인에서는 보내지 않고 재연결 후 같은 작업을 실행한다", async () => {
+    const online = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const track = originalTrack();
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ tracks: [track] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const pending = loadSiteOstManifest(new AbortController().signal);
+
+    await Promise.resolve();
+    expect(fetchMock).not.toHaveBeenCalled();
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    await expect(pending).resolves.toEqual([track]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("HTTP 오류를 성공이나 자동 재시도로 바꾸지 않는다", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(loadSiteOstManifest()).rejects.toThrow("사이트 OST 목록을 불러오지 못했어요.");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("온라인 상태의 전송 오류는 원래 오류로 반환한다", async () => {
+    const cause = new TypeError("Failed to fetch");
+    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(cause);
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(loadSiteOstManifest()).rejects.toBe(cause);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

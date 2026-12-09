@@ -7,6 +7,7 @@ on:
       - apps/web/src/domains/creator/generative/**
       - apps/web/src/domains/creator/studio-local-database*
       - apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts
+      - apps/web/src/shared/lib/site-background-music*.ts
       - scripts/creative-workspace-browser.mjs
       - package.json
       - pnpm-lock.yaml
@@ -55,10 +56,10 @@ jobs:
       - name: 잠금파일 기준 웹 의존성 설치
         run: pnpm --filter . install --frozen-lockfile --prefer-offline
       - name: 생성·픽셀 편집·저장·보드·레시피 회귀 검사
-        run: pnpm exec vitest run apps/web/src/domains/creator/generative/creative-workspace apps/web/src/domains/creator/generative/StudioGenerativePage.test.tsx apps/web/src/domains/creator/generative/StudioGenerativePage.export.test.tsx apps/web/src/domains/creator/generative/use-media-inference.test.tsx apps/web/src/domains/creator/generative/StudioCreativeImageWorkspace.test.tsx --maxWorkers=2
+        run: pnpm exec vitest run apps/web/src/domains/creator/generative/creative-workspace apps/web/src/domains/creator/generative/StudioGenerativePage.test.tsx apps/web/src/domains/creator/generative/StudioGenerativePage.export.test.tsx apps/web/src/domains/creator/generative/use-media-inference.test.tsx apps/web/src/domains/creator/generative/StudioCreativeImageWorkspace.test.tsx apps/web/src/shared/lib/site-background-music.test.ts --maxWorkers=2
       - name: 고정된 Chromium 실행 환경 준비
         run: pnpm exec playwright install --with-deps chromium --only-shell
-      - name: 실제 생성 경로의 데스크톱·모바일 검증
+      - name: 실제 생성 경로의 데스크톱·모바일·세 가지 테마 검증
         run: node scripts/creative-workspace-browser.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
