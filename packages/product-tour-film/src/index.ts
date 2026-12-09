@@ -55,3 +55,53 @@ export {
   type TechDeckPresentationClipProps,
   type TechDeckPresentationFrameViewProps,
 } from "./TechDeckPresentationClip";
+
+export {
+  TECH_DEEP_DIVE_CLIP_FPS,
+  TECH_DEEP_DIVE_CLIP_HEIGHT,
+  TECH_DEEP_DIVE_SLIDES,
+  TECH_DEEP_DIVE_CLIP_WIDTH,
+  TECH_DEEP_DIVE_SLIDE_DURATION_FRAMES,
+  TECH_DEEP_DIVE_TOTAL_FRAMES,
+  TechCodeDeepDiveClip,
+  TechCodeDeepDiveFrameView,
+  frameForDeepDiveSlideIndex,
+  slideIndexForDeepDiveFrame,
+  type TechCodeDeepDiveClipProps,
+  type TechCodeDeepDiveFrameViewProps,
+  type TechDeepDiveMetric,
+  type TechDeepDiveSlide,
+  type TechDeepDiveTableRow,
+  type TechDeepDiveVisual,
+  type TechDeepDiveVisualKind,
+} from "./TechCodeDeepDiveClip";
+
+export {
+  TECH_SYSTEMS_DEEP_DIVE_CLIP_FPS,
+  TECH_SYSTEMS_DEEP_DIVE_CLIP_HEIGHT,
+  TECH_SYSTEMS_DEEP_DIVE_SLIDES,
+  TECH_SYSTEMS_DEEP_DIVE_CLIP_WIDTH,
+  TECH_SYSTEMS_DEEP_DIVE_SLIDE_DURATION_FRAMES,
+  TECH_SYSTEMS_DEEP_DIVE_TOTAL_FRAMES,
+  TechSystemsDeepDiveClip,
+  TechSystemsDeepDiveFrameView,
+  frameForSystemsDeepDiveSlideIndex,
+  slideIndexForSystemsDeepDiveFrame,
+  type TechSystemsDeepDiveClipProps,
+  type TechSystemsDeepDiveFrameViewProps,
+} from "./TechSystemsDeepDiveClip";
+
+export {
+  TECH_STUDIO_DEEP_DIVE_CLIP_FPS,
+  TECH_STUDIO_DEEP_DIVE_CLIP_HEIGHT,
+  TECH_STUDIO_DEEP_DIVE_SLIDES,
+  TECH_STUDIO_DEEP_DIVE_CLIP_WIDTH,
+  TECH_STUDIO_DEEP_DIVE_SLIDE_DURATION_FRAMES,
+  TECH_STUDIO_DEEP_DIVE_TOTAL_FRAMES,
+  TechStudioDeepDiveClip,
+  TechStudioDeepDiveFrameView,
+  frameForStudioDeepDiveSlideIndex,
+  slideIndexForStudioDeepDiveFrame,
+  type TechStudioDeepDiveClipProps,
+  type TechStudioDeepDiveFrameViewProps,
+} from "./TechStudioDeepDiveClip";
