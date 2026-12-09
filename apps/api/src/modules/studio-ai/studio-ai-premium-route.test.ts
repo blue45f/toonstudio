@@ -25,7 +25,12 @@ import {
   studioAiProviderStatuses,
 } from "./studio-ai-provider";
 
+const transmissionConsent = { dataClass: "private" as const, openRouterPolicyVersion: "2027-01-10" };
+
 const FREE_POOL_ENV = {
+  STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED: "true",
+  STUDIO_AI_OPENROUTER_POLICY_VERSION: "2027-01-10",
+  STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS: "testprovider",
   NODE_ENV: "production",
   STUDIO_AI_FREE_POOL_ENABLED: "true",
   STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
@@ -58,7 +63,7 @@ const PREMIUM_ENV = {
 
 describe("운영 고성능 경로(키 없는 사용자의 1순위)", () => {
   it("키가 있으면 자동 경로 맨 앞에 두고, 시도 횟수 계약(최대 9곳) 안에서 원고 보호 우선 무료 풀을 잇는다", () => {
-    const ids = resolveStudioAiProviders("auto", PREMIUM_ENV).map(({ id }) => id);
+    const ids = resolveStudioAiProviders("auto", PREMIUM_ENV, [], transmissionConsent).map(({ id }) => id);
     expect(ids).toEqual([
       "anthropic", "cloudflare", "groq", "gemini", "qwen", "sambanova", "zai", "mistral", "openrouter",
     ]);
@@ -73,7 +78,7 @@ describe("운영 고성능 경로(키 없는 사용자의 1순위)", () => {
   });
 
   it("예산·원장 확인을 통과하지 못하면 고성능 경로를 빼고 무료 풀 아홉 곳을 그대로 쓴다", () => {
-    expect(resolveStudioAiProviderCandidates("auto", PREMIUM_ENV, [], { premiumAllowed: false })
+    expect(resolveStudioAiProviderCandidates("auto", PREMIUM_ENV, [], { premiumAllowed: false, ...transmissionConsent })
       .map(({ id }) => id)).toEqual([
       "cloudflare", "groq", "gemini", "qwen", "sambanova", "zai", "mistral", "openrouter", "siliconflow",
     ]);

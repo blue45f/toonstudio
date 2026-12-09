@@ -4,6 +4,9 @@ import { Link, Route, Routes, useLocation, useParams, useSearchParams } from "re
 
 import { LESSONS, TERMS } from "./learning-content";
 import { matchesSearch, type Lesson } from "./learning-model";
+import { glossaryInitial, GLOSSARY_INITIALS } from "./learning-glossary-index";
+import { DIRECTION_MODES } from "./direction/direction-lab-registry";
+import { LAB_CONFIGS } from "./learning-lab-state";
 import { CourseProgressRing, ThreeCutStoryboardDiagram } from "./LearnVisualDiagrams";
 import { LessonSession } from "./LessonSession";
 import { useLearningProgress, type LearningStore } from "./use-learning-progress";
@@ -88,7 +91,7 @@ function Curriculum({ store }: { store: LearningStore }) {
       <section className="learn-summary" aria-label="학습 현황">
         <div><strong>{LESSONS.length}</strong><span>수업</span></div>
         <div><strong>{TERMS.length}</strong><span>핵심 용어</span></div>
-        <div><strong>6</strong><span>조작형 예제</span></div>
+        <div><strong>{Object.keys(LAB_CONFIGS).length + DIRECTION_MODES.length}</strong><span>조작형 예제</span></div>
         <div className="learn-progress-summary">
           <CourseProgressRing value={count} max={LESSONS.length} label="전체 커리큘럼 진행률" caption={`내 진행률 ${count} / ${LESSONS.length}`} size={48} />
           <label htmlFor="learn-overall-progress">내 진행률 <strong>{count} / {LESSONS.length}</strong></label>
@@ -170,19 +173,20 @@ function Glossary({ store }: { store: LearningStore }) {
   const category = categories.includes(params.get("category") ?? "") ? params.get("category") : "all";
   const selected = params.get("term");
   const bookmarksOnly = params.get("saved") === "1";
+  const initial = GLOSSARY_INITIALS.find((value) => value === params.get("initial")) ?? "";
   const visible = TERMS.filter((term) => (
     !selected || term.id === selected
   ) && (
     category === "all" || term.category === category
   ) && (
     !bookmarksOnly || store.progress.bookmarks.includes(term.id)
-  ) && matchesSearch(query, [term.name, term.english, term.definition, ...term.aliases]));
+  ) && (!initial || glossaryInitial(term.name) === initial) && matchesSearch(query, [term.name, term.english, term.definition, ...term.aliases]));
   const autoExpand =
     Boolean(query.trim()) ||
     category !== "all" ||
     Boolean(selected) ||
     bookmarksOnly ||
-    Boolean(location.hash);
+    Boolean(location.hash) || Boolean(initial);
   const windowedVisible = autoExpand ? visible : visible.slice(0, visibleLimit);
   const remainingTerms = Math.max(0, visible.length - windowedVisible.length);
 
@@ -213,6 +217,13 @@ function Glossary({ store }: { store: LearningStore }) {
         </label>
         <button type="button" className="min-h-11 min-w-11" aria-pressed={bookmarksOnly} onClick={() => setFilter("saved", bookmarksOnly ? "" : "1")}>저장한 용어 {store.progress.bookmarks.length}</button>
       </div>
+      <details className="learn-glossary-index" open={Boolean(initial)}>
+        <summary>가나다순으로 찾기{initial ? ` · ${initial}` : ""}</summary>
+        <div className="learn-actions" role="group" aria-label="용어 첫 글자">
+          <button type="button" aria-pressed={!initial} onClick={() => setFilter("initial", "")}>전체</button>
+          {GLOSSARY_INITIALS.filter((value) => TERMS.some((term) => glossaryInitial(term.name) === value)).map((value) => <button key={value} type="button" aria-pressed={initial === value} onClick={() => setFilter("initial", value)}>{value}</button>)}
+        </div>
+      </details>
       <p className="learn-small" role="status">{visible.length}개 용어 · 한국어·영문·다른 이름으로 검색할 수 있어요.</p>
       {selected && <p><Link className="learn-back" to="/learn/glossary">← 전체 용어 보기</Link></p>}
       {visible.length ? (

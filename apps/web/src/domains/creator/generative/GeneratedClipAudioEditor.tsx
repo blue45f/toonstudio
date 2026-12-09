@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { GENERATED_VIDEO_AUDIO_LIMITS, type GeneratedVideoAudioTrack } from "./generated-video-audio";
 import { generatedVideoCaptionsVtt, type GeneratedVideoCaption } from "./generated-video-captions";
 
@@ -13,11 +14,11 @@ export function GeneratedClipAudioEditor({ tracks, captions, busy, includeAudio,
   readonly onImport: (files: readonly File[]) => void; readonly onChange: (tracks: readonly GeneratedVideoAudioTrack[]) => void;
   readonly onToggleAudio: () => void; readonly onPreview: () => void;
 }) {
-  const t = useT(); const input = useRef<HTMLInputElement>(null);
+  const t = useT(); const bt = useBilingual("GeneratedClipAudioEditor"); const input = useRef<HTMLInputElement>(null);
   return <section data-testid="generated-video-audio" aria-label={t("studio.videoEdit.audioTitle", "대사·효과음 배치")} className="min-w-0 space-y-3 rounded-2xl border border-line p-3">
     <h3 className="font-bold">{t("studio.videoEdit.audioTitle", "대사·효과음 배치")}</h3>
-    <p className="text-sm leading-6 text-fg-2">{t("studio.videoEdit.audioNotice", "별도 WAV·MP3 파일을 최대 4개 배치합니다. 원본 영상의 소리는 자동으로 가져오지 않아요. 파일당 3분·24MiB, 해독한 원본 128MiB·전체 PCM 176MiB 안에서 지원합니다. 출력 범위를 벗어난 구간은 직접 줄여 주세요.")}</p>
-    <p className="text-sm leading-6 text-fg-2">{t("studio.videoEdit.audioOutputNotice", "기본은 무음입니다. ‘첨부 오디오 포함’을 켜면 배치한 대사·효과음을 48kHz 스테레오로 혼합합니다. WebM은 실제 Opus, MP4는 PCM(sowt)이며 AAC가 아닙니다. 오디오가 지원되지 않으면 출력이 중단되고 원본은 유지됩니다.")}</p>
+    <p className="text-sm leading-6 text-fg-2">{bt("WAV·MP3, 라이브러리 효과음, 생성한 대사를 합해 최대 4개 배치합니다. 파일당 3분·24MiB이며, 출력 범위를 벗어난 구간은 직접 줄여 주세요. 원본 영상의 소리는 위의 원본 소리 설정에서 켤 수 있어요.", "Place up to four WAV/MP3 files, library effects, and generated dialogue tracks in total. Each file may be up to three minutes and 24 MiB. Trim tracks that extend beyond the output. Enable the video's original audio in the source-audio settings above.")}</p>
+    <p className="text-sm leading-6 text-fg-2">{bt("‘첨부 오디오 포함’을 켜면 배치한 대사·효과음을 영상에 넣습니다. WebM은 Opus, MP4는 AAC 오디오로 출력합니다. 브라우저가 AAC 인코딩을 지원하지 않으면 MP4 변환기에서 연결한 ToonBridge를 선택할 수 있어요.", "Enable attached audio to include your dialogue and sound effects. WebM uses Opus; MP4 uses AAC. If your browser cannot encode AAC, choose your connected ToonBridge in the MP4 converter selector.")}</p>
     <input ref={input} type="file" hidden accept="audio/wav,audio/x-wav,audio/mpeg,.wav,.mp3" multiple aria-label={t("studio.videoEdit.audioFiles", "대사·효과음 파일")} onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ""; onImport(files); }} />
     <div className="flex flex-wrap gap-2">
       <button type="button" className={BUTTON} disabled={busy || tracks.length >= GENERATED_VIDEO_AUDIO_LIMITS.maxTracks} onClick={() => input.current?.click()}>{t("studio.videoEdit.importAudio", "WAV·MP3 가져오기")}</button>

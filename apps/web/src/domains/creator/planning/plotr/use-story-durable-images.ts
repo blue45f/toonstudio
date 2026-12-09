@@ -10,7 +10,7 @@ function subscribe(listener: () => void) {
   const stop = subscribeUnifiedAiAux(listener); sessionListeners.add(listener); window.addEventListener("storage", listener);
   return () => { stop(); sessionListeners.delete(listener); window.removeEventListener("storage", listener); };
 }
-export function useStoryDurableImages(document: PlotrDocumentState, onChange: (document: PlotrDocumentState) => boolean | void, readOnly = false, readCurrent?: () => PlotrDocumentState) {
+export function useStoryDurableImages(document: PlotrDocumentState, onChange: (document: PlotrDocumentState, guard?: () => boolean) => boolean | void | Promise<boolean | void>, readOnly = false, readCurrent?: () => PlotrDocumentState) {
   const scope = useSyncExternalStore(subscribe, personalInferenceScope, personalInferenceScope);
   const latest = useRef({ document, onChange, readOnly, readCurrent }); latest.current = { document, onChange, readOnly, readCurrent };
   const mounted = useRef(true);
@@ -19,7 +19,7 @@ export function useStoryDurableImages(document: PlotrDocumentState, onChange: (d
     current: () => personalInferenceScope() === scope && (latest.current.readCurrent?.() ?? latest.current.document).projectId === projectId,
     // 제품 원고의 권위 ref는 React props보다 먼저 갱신되므로 결과 검증·병합 때 직접 읽는다.
     read: () => latest.current.readCurrent?.() ?? latest.current.document,
-    apply: (next) => { if (latest.current.readOnly) return false; return latest.current.onChange(next) !== false; },
+    apply: async (next, guard) => { if (latest.current.readOnly || guard?.() === false) return false; return await latest.current.onChange(next, guard) !== false; },
   }), [scope, projectId]);
   const snapshot = useSyncExternalStore(manager.subscribe, manager.getSnapshot, manager.getSnapshot);
   useLayoutEffect(() => {

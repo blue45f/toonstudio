@@ -70,6 +70,7 @@ const COPY = {
   quickPromoVideo: defineBilingualText("communityPage", "quickPromoVideo", "홍보 영상·트레일러 만들기", "Create promo trailer"),
   quickCuts: defineBilingualText("communityPage", "quickCuts", "숏폼 컷츠 피드", "Short-form Cuts feed"),
   quickNewsletter: defineBilingualText("communityPage", "quickNewsletter", "뉴스레터 구독·발송", "Newsletter hub"),
+  quickParticipate: defineBilingualText("communityPage", "quickParticipate", "독자·작가 참여와 소식 신청", "Reader and creator participation"),
   leagueRegion: defineBilingualText(
     "communityPage",
     "leagueRegion",
@@ -549,6 +550,7 @@ export function CommunityPage() {
                       { href: "/showcase/promo", label: COPY.quickPromoVideo, accent: false },
                       { href: "/cuts", label: COPY.quickCuts, accent: false },
                       { href: "/newsletter", label: COPY.quickNewsletter, accent: false },
+                      { href: "/community/participate", label: COPY.quickParticipate, accent: false },
                     ] as const).map((item) => (
                       <Link
                         key={item.href}

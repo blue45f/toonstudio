@@ -25,6 +25,7 @@ export const CORE_DATABASE_VITEST_TARGETS = Object.freeze([
   "apps/api/src/modules/admin-workspace/admin-workspace.integration.test.ts",
   "apps/api/src/modules/admin/admin-cloud-workboard.integration.test.ts",
   "apps/api/src/modules/business-plan/business-plan.integration.test.ts",
+  "apps/api/src/modules/community-participation/community-participation.repository.integration.test.ts",
   "apps/api/src/modules/admin/ai-operations/ai-operations.repository.integration.test.ts",
   "apps/api/src/modules/creator/studio-bg3d-bundle.repository.integration.test.ts",
   "apps/api/src/modules/creator/studio-scoped-producer-http.integration.test.ts",

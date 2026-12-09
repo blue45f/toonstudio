@@ -26,6 +26,25 @@ afterEach(() => {
 });
 
 describe("Studio ToonBridge client", () => {
+  it("bounds streamed downloads even without Content-Length and cancels an oversized response", async () => {
+    const cancel = vi.fn();
+    const stream = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(new Uint8Array(4)); controller.enqueue(new Uint8Array(4)); }, cancel });
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(stream)); vi.stubGlobal("fetch", fetchMock);
+    const client = new StudioToonBridgeClient({ baseUrl: "http://127.0.0.1:49631", token: TOKEN });
+    await expect(client.downloadOutput("job_local", "output_mp4", undefined, 7)).rejects.toThrow("용량");
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledWith("http://127.0.0.1:49631/v2/jobs/job_local/outputs/output_mp4", expect.objectContaining({ credentials: "omit", redirect: "error" }));
+  });
+
+  it("keeps the exact downloaded bytes and rejects invalid limits before fetching", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(Uint8Array.from([1, 2, 3]), { headers: { "content-type": "video/mp4" } })); vi.stubGlobal("fetch", fetchMock);
+    const client = new StudioToonBridgeClient({ baseUrl: "http://127.0.0.1:49631", token: TOKEN });
+    const result = await client.downloadOutput("job_local", "output_mp4", undefined, 3);
+    expect(result.type).toBe("video/mp4"); expect(new Uint8Array(await result.arrayBuffer())).toEqual(Uint8Array.from([1, 2, 3]));
+    await expect(client.downloadOutput("job_local", "output_mp4", undefined, 0)).rejects.toThrow("용량");
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("accepts local HTTP and HTTPS but rejects credentials, paths and remote plaintext", () => {
     expect(validateStudioToonBridgeSettings({
       baseUrl: "http://127.0.0.1:49631/",

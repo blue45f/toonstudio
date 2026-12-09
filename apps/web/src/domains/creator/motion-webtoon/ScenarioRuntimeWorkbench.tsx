@@ -186,9 +186,12 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
     setConfig(next);
     saveScenarioRuntimeConfig(next, props.actorId);
   };
-  const buildCurrentTemplateWorkflow = (cutId?: string): string =>
+  const buildCurrentTemplateWorkflow = (
+    cutId?: string,
+    templateOverride?: ComfyWorkflowTemplateId,
+  ): string =>
     exportComfyUiContiWorkflowJson(props.graph, cutId, {
-      templateId: config.comfyTemplateId,
+      templateId: templateOverride ?? config.comfyTemplateId,
       checkpointName: config.comfyCheckpoint || undefined,
       controlNetName: config.comfyControlNetModel || undefined,
       guideImageName: config.comfyGuideImageName || undefined,
@@ -619,7 +622,8 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
     setImages,
     appliedImages,
     currentGraphRef: current,
-    buildWorkflowForCut: (cutId) => buildCurrentTemplateWorkflow(cutId),
+    buildWorkflowForCut: (cutId, templateOverride) =>
+      buildCurrentTemplateWorkflow(cutId, templateOverride),
     run,
     valid,
     setMessage,

@@ -185,6 +185,31 @@ export function createMusicLibrary(acquireDatabase: () => Promise<Database>, loc
     });
   }
   return {
+    /** 다른 편집기의 선택 목록은 모든 음원 Blob을 메모리에 만들지 않는다. */
+    async listMetadata(ownerId: string): Promise<MusicTrackMetadata[]> {
+      const scope = ownerKey(ownerId);
+      return lock(`${MUSIC_LIBRARY_NAMESPACE}:${scope}`, async () => {
+        const database = await acquireDatabase(); const result: MusicTrackMetadata[] = [];
+        for (let slot = 0; slot < MAX_TRACKS; slot++) {
+          const row = parseRow(await database.kvGet(MUSIC_LIBRARY_NAMESPACE, `${scope}:slot:${slot}`), ownerId);
+          if (row) result.push(row.metadata);
+        }
+        return result.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      });
+    },
+    /** 선택한 현재 SQLite 행을 다시 읽으며 이전 목록의 파일을 재사용하지 않는다. */
+    async readTrack(ownerId: string, id: string): Promise<LocalMusicTrack | null> {
+      const scope = ownerKey(ownerId);
+      if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/iu.test(id)) throw new Error("보관함 음원 ID를 확인해 주세요.");
+      return lock(`${MUSIC_LIBRARY_NAMESPACE}:${scope}`, async () => {
+        const database = await acquireDatabase();
+        for (let slot = 0; slot < MAX_TRACKS; slot++) {
+          const row = parseRow(await database.kvGet(MUSIC_LIBRARY_NAMESPACE, `${scope}:slot:${slot}`), ownerId);
+          if (row?.metadata.id === id.toLowerCase()) return { ownerId, metadata: row.metadata, audio: decodeAudio(row.audioBase64, row.metadata) };
+        }
+        return null;
+      });
+    },
     load(ownerId: string): Promise<LocalMusicTrack[]> {
       return access(ownerId, async (_database, rows) => rows
         .filter((row): row is MusicRow => row !== null)
@@ -216,5 +241,7 @@ const library = createMusicLibrary(async () => {
   return acquireStudioLocalDatabase();
 });
 export const loadMusicTracks = library.load;
+export const listMusicTrackMetadata = library.listMetadata;
+export const readMusicTrack = library.readTrack;
 export const saveMusicTrack = library.save;
 export const deleteMusicTrack = library.remove;

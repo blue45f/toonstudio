@@ -6,7 +6,7 @@ import { storyImageReceiptActive, type StoryDurableReceipt, type StoryDurableSto
 
 export const storyDurableClient = { capabilities: personalInferenceCapabilities, upload: uploadPersonalInferenceAsset, submit: submitPersonalInferenceJob, lookup: lookupPersonalInferenceJob, cancel: cancelPersonalInferenceJob, results: readStoryDurableResults };
 export interface StoryDurableSnapshot { receipts: readonly StoryDurableReceipt[]; busy: boolean; ready: boolean; message: string; error: string | null }
-export function createStoryDurableImageManager(options: { scope: string; projectId: string; storage: StoryDurableStorage; current: () => boolean; read: () => PlotrDocumentState; apply: (document: PlotrDocumentState) => boolean | void; client?: typeof storyDurableClient }) {
+export function createStoryDurableImageManager(options: { scope: string; projectId: string; storage: StoryDurableStorage; current: () => boolean; read: () => PlotrDocumentState; apply: (document: PlotrDocumentState, guard?: () => boolean) => boolean | void | Promise<boolean | void>; client?: typeof storyDurableClient }) {
   const client = options.client ?? storyDurableClient;
   let active = true; let controller: AbortController | null = null;
   let snapshot: StoryDurableSnapshot = { receipts: [], busy: false, ready: false, message: "", error: null };
@@ -86,7 +86,8 @@ export function createStoryDurableImageManager(options: { scope: string; project
       const receipt = find(id); if (storyDurableResultsPresent(options.read(), receipt)) throw new Error("현재 원고에 이미 반영한 작업이에요.");
       const results = await client.results(receipt, signal); signal.throwIfAborted(); assert();
       const next = applyStoryDurableResults(options.read(), receipt, results);
-      if (options.apply(next) === false) throw new Error("원고 편집이 잠겨 결과를 적용하지 못했어요.");
+      if (await options.apply(next, () => valid() && !signal.aborted) === false) throw new Error("원고 편집이 잠겼거나 원본을 보관하지 못해 결과를 적용하지 못했어요.");
+      signal.throwIfAborted(); assert();
       await save({ ...receipt, applied: true }, signal); publish({ message: "검증한 원본 이미지를 원고에 반영했어요. 원고 저장 상태를 확인해 주세요." });
     }),
     download: (id: string) => run(async (signal) => { const results = await client.results(find(id), signal); signal.throwIfAborted(); assert(); return archiveStoryDurableResults(results); }),

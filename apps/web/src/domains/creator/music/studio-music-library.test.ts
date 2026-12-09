@@ -54,6 +54,22 @@ describe("music library shared SQLite authority", () => {
     await library.remove(track(99).metadata.id, "owner-a");
     expect(await library.load("owner-a")).toHaveLength(1);
   });
+  it("lists metadata without decoding audio and rereads only the selected current owner row", async () => {
+    const { library, values } = harness(); await library.save(track(1)); await library.save(track(2)); await library.save(track(1, "owner-b"));
+    const decode = vi.spyOn(globalThis, "atob");
+    const list = await library.listMetadata("owner-a");
+    expect(list.map((item) => item.id)).toEqual([track(2).metadata.id, track(1).metadata.id]); expect(decode).not.toHaveBeenCalled();
+    const selected = await library.readTrack("owner-a", track(1).metadata.id); expect(decode).toHaveBeenCalledTimes(1);
+    expect(selected?.ownerId).toBe("owner-a"); expect(await selected?.audio.arrayBuffer()).toEqual(await track(1).audio.arrayBuffer());
+    await library.remove(track(1).metadata.id, "owner-a"); expect(await library.readTrack("owner-a", track(1).metadata.id)).toBeNull();
+    expect((await library.readTrack("owner-b", track(1).metadata.id))?.ownerId).toBe("owner-b");
+    expect(values.size).toBe(3); decode.mockRestore();
+  });
+  it("rejects corrupt metadata during listing and invalid selection IDs before reading", async () => {
+    const { library, values, acquire } = harness(); await expect(library.readTrack("owner-a", "../other-file")).rejects.toThrow("ID"); expect(acquire).not.toHaveBeenCalled();
+    values.set(`${MUSIC_LIBRARY_NAMESPACE}/owner:owner-a:slot:0`, "{broken-json"); await expect(library.listMetadata("owner-a")).rejects.toThrow();
+    expect(values.get(`${MUSIC_LIBRARY_NAMESPACE}/owner:owner-a:slot:0`)).toBe("{broken-json");
+  });
   it("enforces twenty slots under concurrent clients without losing accepted saves", async () => {
     const { library, second } = harness();
     const results = await Promise.allSettled(Array.from({ length: 22 }, (_, index) => (index % 2 ? library : second).save(track(index))));

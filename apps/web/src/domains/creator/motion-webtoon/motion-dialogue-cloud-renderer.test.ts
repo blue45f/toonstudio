@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { PromoCloudVoiceRenderRequest } from "../promo/promo-cloud-voice";
+import type { PromoCloudVoiceRenderRequest, PromoCloudVoiceRenderResult } from "../promo/promo-cloud-voice";
 import { creatorIntelligenceClient } from "../creator-intelligence/studio-creator-intelligence-client";
 import { renderMotionCloudDialogue } from "./motion-dialogue-cloud-renderer";
 
+const renderFixture = vi.hoisted(() => ({ needsTiming: false }));
 vi.mock("../creator-intelligence/studio-creator-intelligence-client", () => ({ creatorIntelligenceClient: { voiceSynthesize: vi.fn(), customVoiceSynthesize: vi.fn() } }));
 vi.mock("../promo/promo-cloud-voice", async (original) => {
   const actual = await original<typeof import("../promo/promo-cloud-voice")>();
-  return { ...actual, renderPromoCloudVoiceTimeline: async (request: PromoCloudVoiceRenderRequest, options: Parameters<typeof actual.renderPromoCloudVoiceTimeline>[1]) => {
+  return { ...actual, renderPromoCloudVoiceTimeline: async (request: PromoCloudVoiceRenderRequest, options: Parameters<typeof actual.renderPromoCloudVoiceTimeline>[1]): Promise<PromoCloudVoiceRenderResult> => {
     if (!options.synthesize) throw new Error("Missing synthesis fixture");
     expect(options.cache).toBeInstanceOf(Map);
     for (const clip of request.clips) {
@@ -14,7 +15,12 @@ vi.mock("../promo/promo-cloud-voice", async (original) => {
       const response = await options.synthesize({ provider: request.provider, text: clip.text, voice: clip.voice, language: clip.language, style: clip.style }, options.signal);
       if (response.status !== "ready") throw new Error("Fixture provider failed");
     }
-    return { status: "ready", blob: actual.encodeMonoPcm16Wave(Float32Array.of(0, 0.5, 0), 24000), provider: request.provider, generatedClipCount: request.clips.length, generation: { version: 1, clips: [] } };
+    if (renderFixture.needsTiming) return {
+      status: "needs_timing", provider: request.provider, generatedClipCount: request.clips.length,
+      overruns: request.clips.map((clip) => ({ clipId: clip.id, durationSec: clip.durationSec + 1, availableSec: clip.durationSec, overrunSec: 1 })),
+    };
+    return { status: "ready", blob: actual.encodeMonoPcm16Wave(Float32Array.of(0, 0.5, 0), 24000), provider: request.provider, generatedClipCount: request.clips.length,
+      generation: { version: 1, clips: request.clips.map((clip) => ({ clipId: clip.id, provider: request.provider, durationSec: clip.durationSec, startSec: clip.startSec })) } };
   } };
 });
 const request: PromoCloudVoiceRenderRequest = { provider: "gemini", durationSec: 2, clips: [
@@ -23,9 +29,21 @@ const request: PromoCloudVoiceRenderRequest = { provider: "gemini", durationSec:
 ] };
 const ready = { status: "ready", provider: "gemini", audioBase64: "AA==", mimeType: "audio/wav" } as const;
 const options = () => ({ signal: new AbortController().signal, isCurrent: () => true, onProgress: vi.fn() });
-beforeEach(() => { vi.resetAllMocks(); });
+beforeEach(() => { vi.resetAllMocks(); renderFixture.needsTiming = false; });
 
 describe("과금된 대사 클립의 제한된 재시도 캐시", () => {
+  it("길이가 넘친 음성을 완료 처리하지 않고 명시적 시간 조정에서 유료 응답을 재사용한다", async () => {
+    vi.mocked(creatorIntelligenceClient.voiceSynthesize).mockResolvedValue(ready);
+    renderFixture.needsTiming = true;
+    const scope = { ownerId: "timing-owner", episodeId: "timing-episode" };
+    await expect(renderMotionCloudDialogue(scope, "short-timing", request, options())).rejects.toMatchObject({ name: "MotionDialogueError", issue: "generated-timing" });
+    expect(creatorIntelligenceClient.voiceSynthesize).toHaveBeenCalledTimes(2);
+    renderFixture.needsTiming = false;
+    const adjusted = { ...request, durationSec: 4, clips: request.clips.map((clip, index) => ({ ...clip, startSec: index * 2, durationSec: 2 })) };
+    const result = await renderMotionCloudDialogue(scope, "adjusted-timing", adjusted, options());
+    expect(result.overrunClipIds).toEqual([]);
+    expect(creatorIntelligenceClient.voiceSynthesize).toHaveBeenCalledTimes(2);
+  });
   it("등록 음성은 소유권 검증 API로 보내고 기본 음색은 Gemini 요청을 유지한다", async () => {
     vi.mocked(creatorIntelligenceClient.voiceSynthesize).mockResolvedValue(ready);
     vi.mocked(creatorIntelligenceClient.customVoiceSynthesize).mockResolvedValue({ ...ready, provider: "elevenlabs" });

@@ -1,5 +1,6 @@
 import { json, urlencoded } from "express";
 import { MAX_AI_OPERATIONS_BYTES } from "@toonstudio/contracts/ai-operations";
+import { COMMUNITY_PARTICIPATION_MAX_BYTES } from "@toonstudio/contracts/community-participation";
 
 import {
   BACKEND_CAPABILITY_GATEWAY_CONTENT_TYPE,
@@ -40,6 +41,12 @@ export function configureApiBodyParserBoundary(
       "/api/admin/ai-operations",
       json({ limit: MAX_AI_OPERATIONS_BYTES, type: ["application/json", gatewayContentType] }),
       urlencoded({ extended: true, limit: MAX_AI_OPERATIONS_BYTES }),
+    );
+    // 공개 설문과 철회는 JSON 변환 전 UTF-8 byte 수를 제한한다.
+    app.use(
+      "/api/community/participation",
+      json({ limit: COMMUNITY_PARTICIPATION_MAX_BYTES, type: ["application/json", gatewayContentType] }),
+      urlencoded({ extended: true, limit: COMMUNITY_PARTICIPATION_MAX_BYTES }),
     );
   }
 

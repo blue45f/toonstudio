@@ -268,3 +268,34 @@ export function exportScenarioMotionDubbingSrt(
   }
   return buildScenarioMotionDubbingPack(packOrGraph).srtText;
 }
+
+/** 브라우저에서 UTF-8 텍스트 파일을 다운로드한다. */
+export function downloadScenarioTextBlob(
+  filename: string,
+  content: string,
+  mime = "application/json",
+): void {
+  const blob = new Blob([content], { type: `${mime};charset=utf-8` });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** 시나리오 노드 그래프를 `.srt` 더빙 자막 파일로 즉시 내려받고 한국어 요약 상태 문구를 반환한다. */
+export function downloadScenarioMotionDubbingSrt(params: {
+  readonly graph: ScenarioNodeGraphDocument;
+  readonly renderedImages?: Readonly<Record<string, string>>;
+}): string {
+  const pack = buildScenarioMotionDubbingPack(params);
+  downloadScenarioTextBlob(
+    `${params.graph.projectId}-motion-dubbing.srt`,
+    exportScenarioMotionDubbingSrt(pack),
+    "application/x-subrip",
+  );
+  return `모션 더빙 SubRip(.srt) 자막(${pack.cues.length}큐 · 총 ${pack.totalDurationSeconds.toFixed(1)}초 · 4.5초 단호흡 초과 ${pack.overBreathCueIds.length}건)을 내보냈어요.`;
+}

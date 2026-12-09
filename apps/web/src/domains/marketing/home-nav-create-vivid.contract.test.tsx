@@ -128,24 +128,22 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(marketingCss).toContain("mask-image: linear-gradient(to right");
   });
 
-  it("/create는 3초 작업 집중 순서·요약 배지·평탄화·create-start-emphasis 계약을 지킨다", () => {
+  it("/create의 핵심 선택 뒤에 도구·학습을 배치하고 그림 카드의 강조·초점 계약을 지킨다", () => {
     const createPage = readRepo("apps/web/src/domains/creator/CreateStartPage.tsx");
     const grandAtelier = readRepo("apps/web/src/domains/creator/studio-shell/CreateStartGrandAtelierSection.tsx");
-    const createCss = stripComments(readRepo("apps/web/src/domains/creator/studio-shell/create-start-mobile-first.css"));
+    const createCss = stripComments(readRepo("apps/web/src/domains/creator/studio-shell/create-start-visual.css"));
 
     expect(createPage.split("\n").length).toBeLessThanOrEqual(780);
-    // 선택 학습 도구는 새 원고·자료 가져오기·콘티 초안 등 제작 행동 뒤에 놓인다.
-    const learningToolsPosition = createPage.indexOf("<CreateStartLearningTools");
-    expect(learningToolsPosition).toBeGreaterThan(-1);
-    for (const testId of ["create-start-persona-guide", "create-atelier-disclosure", "create-ai-blueprint-disclosure"]) {
-      const primaryPosition = createPage.indexOf(`data-testid="${testId}"`);
-      expect(primaryPosition).toBeGreaterThan(-1);
-      expect(primaryPosition).toBeLessThan(learningToolsPosition);
-    }
-    expect(createPage).toContain("4 규격 · 5 도구");
-    expect(createPage).toContain("1줄 → 콘티");
+    // 도구 개수·중복 CTA를 강제하던 이전 복사 계약 대신 초기 선택의 우선순위를 유지한다.
+    // 실제 열기·입력 보존·딥링크는 CreateStartPage / CreateStartToolbox 상호작용 테스트가 검증한다.
+    const primaryPosition = createPage.indexOf('data-testid="create-start-persona-guide"');
+    const toolboxPosition = createPage.indexOf("<CreateStartToolbox");
+    expect(primaryPosition).toBeGreaterThan(-1);
+    expect(toolboxPosition).toBeGreaterThan(primaryPosition);
+    expect(createPage.indexOf("<CreateStartLearningTools")).toBeGreaterThan(toolboxPosition);
     expect(grandAtelier).not.toMatch(/data-testid="create-pro-tools-disclosure"\s+className="[^"]*rounded-xl border border-line bg-panel/u);
-    expect(createCss).toMatch(/\.create-start-choice-story\s+\.create-start-choice-action\s*\{[^}]*border-color:\s*var\(--color-line-strong\)/u);
+    expect(createCss).toMatch(/\.create-start-choice-drawing\s+\.create-start-choice-label\s*\{[^}]*background:\s*var\(--color-accent\)/u);
+    expect(createCss).toMatch(/\.create-start-choice-select:focus-visible\s*\{[^}]*outline:/u);
   });
 
   it("ProductTourTechLinks는 기본 접힘 <details>로 요약 개수를 보여 주고 concept 카드 슬레이트와 쇼케이스 입체감을 유지한다", () => {

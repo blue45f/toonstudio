@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioEpisodeStoryPage } from "../StudioEpisodeStoryPage";
@@ -10,7 +10,10 @@ import { StudioPlotlineTimeline } from "../StudioPlotlineTimeline";
 import { StudioProjectMoodboard } from "../StudioProjectMoodboard";
 import { createInitialStudioProjectPlanning } from "../studio-planning-store";
 import { defaultPlotlineTracks } from "../studio-plotline-timeline";
-import { clearPlotrMemoryStoreForTest } from "./plotr-device-store";
+import { clearPlotrMemoryStoreForTest, createPlotrDocumentFromTemplate, loadPlotrDocumentSync, savePlotrDocument } from "./plotr-device-store";
+import * as authSession from "@/domains/auth/public/session/auth-session-state";
+import { storyImageTrashRepository } from "./story-image-trash-storage";
+import type { StoryImageTrashListing } from "./story-image-trash";
 import { PlotrStoryAtelierWorkbench } from "./PlotrStoryAtelierWorkbench";
 
 vi.mock("../../studio-local-database-runtime", () => {
@@ -37,6 +40,61 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+const archivedListing: StoryImageTrashListing = { entries: [], expiredCount: 0, cleanupPending: false };
+async function mountGeneratedOriginal(projectId: string) {
+  const seed = createPlotrDocumentFromTemplate(projectId, "rofan");
+  const first = seed.cuts[0]; if (!first) throw new Error("시험 원고에 컷이 없습니다");
+  const original = { ...seed, cuts: [{ ...first, generatedImage: {
+    dataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY9kAAAAASUVORK5CYII=",
+    width: 1, height: 1, model: "original-model", prompt: "교체 전 원본", inputFingerprint: "original-input", createdAtIso: "2026-12-09T00:00:00.000Z",
+  } }] };
+  await savePlotrDocument(original);
+  render(<MemoryRouter><PlotrStoryAtelierWorkbench projectId={projectId} /></MemoryRouter>);
+  await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
+  return original;
+}
+
+describe("실제 워크벤치의 원본 보관 후 교체", () => {
+  it("30일 원본 보관 응답을 기다린 뒤에만 장르 샘플을 교체한다", async () => {
+    let release: (value: StoryImageTrashListing) => void = () => { throw new Error("대기 응답 누락"); };
+    const archive = vi.spyOn(storyImageTrashRepository, "archiveBeforeChange").mockImplementation(() => new Promise((resolve) => { release = resolve; }));
+    const original = await mountGeneratedOriginal("archive-before-template");
+    fireEvent.click(screen.getByTestId("plotr-template-thriller"));
+    await waitFor(() => expect(archive).toHaveBeenCalledTimes(1));
+    expect(loadPlotrDocumentSync(original.projectId).cuts[0]?.generatedImage).toEqual(original.cuts[0]?.generatedImage);
+    expect(screen.getByTestId("plotr-template-thriller").closest("fieldset")?.disabled).toBe(true);
+    await act(async () => { release(archivedListing); });
+    await waitFor(() => expect(loadPlotrDocumentSync(original.projectId).templateId).toBe("thriller"));
+    expect(archive.mock.calls[0]?.[0]).toEqual({ ownerId: authSession.getAuthUserId() ?? "local", projectId: original.projectId });
+    expect(archive.mock.calls[0]?.[1].cuts[0]?.generatedImage).toEqual(original.cuts[0]?.generatedImage);
+  });
+
+  it("원본 보관 quota 실패는 실제 원고와 생성 바이트를 유지하고 교체 성공을 표시하지 않는다", async () => {
+    vi.spyOn(storyImageTrashRepository, "archiveBeforeChange").mockRejectedValue(new DOMException("원본 보관 quota 실패", "QuotaExceededError"));
+    const original = await mountGeneratedOriginal("archive-quota-preserves-original");
+    fireEvent.click(screen.getByTestId("plotr-template-thriller"));
+    await waitFor(() => expect(screen.getByText("원본 보관 quota 실패")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("plotr-template-thriller").closest("fieldset")?.disabled).toBe(false));
+    expect(loadPlotrDocumentSync(original.projectId).cuts[0]?.generatedImage).toEqual(original.cuts[0]?.generatedImage);
+    expect(loadPlotrDocumentSync(original.projectId).templateId).toBe("rofan");
+    expect(screen.queryByText("이전 콘티를 보관하고 장르 샘플을 적용했어요.")).toBeNull();
+  });
+
+  it("보관 중 계정 권한이 바뀌면 React 재렌더 전에도 이전 계정의 결과를 적용하지 않는다", async () => {
+    const actor = vi.spyOn(authSession, "getAuthUserId").mockReturnValue(null);
+    let release: (value: StoryImageTrashListing) => void = () => { throw new Error("대기 응답 누락"); };
+    const archive = vi.spyOn(storyImageTrashRepository, "archiveBeforeChange").mockImplementation(() => new Promise((resolve) => { release = resolve; }));
+    const original = await mountGeneratedOriginal("archive-account-change");
+    fireEvent.click(screen.getByTestId("plotr-template-thriller"));
+    await waitFor(() => expect(archive).toHaveBeenCalledTimes(1));
+    actor.mockReturnValue("new-account");
+    await act(async () => { release(archivedListing); });
+    await waitFor(() => expect(screen.getByTestId("plotr-template-thriller").closest("fieldset")?.disabled).toBe(false));
+    expect(loadPlotrDocumentSync(original.projectId).cuts[0]?.generatedImage).toEqual(original.cuts[0]?.generatedImage);
+    expect(loadPlotrDocumentSync(original.projectId).templateId).toBe("rofan");
+  });
 });
 
 describe("PlotrStoryAtelierWorkbench — 실마운트 · 초보자 플로우 · #227 3대 엔진 통합", () => {

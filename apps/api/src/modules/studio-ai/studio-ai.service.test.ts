@@ -2,15 +2,19 @@ import { HttpException, ServiceUnavailableException } from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type BackendCapabilityGatewayDispatchResult } from "../../platform/adapters/backend-capabilities/backend-capability-gateway-dispatcher";
+import { CanonicalJsonValueSchema } from "../../platform/adapters/backend-capabilities/backend-capability-gateway-contract";
 
 import { StudioAiService } from "./studio-ai.service";
 
 import type { StudioAiAdmissionGate } from "./studio-ai-admission";
 import type { StudioAiUsageStore } from "./studio-ai-usage";
+import type { StudioAiChatDto } from "./studio-ai.dto";
 
 const originalEnv = { ...process.env };
 
-const compositionInput = {
+const compositionInput: StudioAiChatDto = {
+  dataClass: "private",
+  openRouterPolicyVersion: "2027-01-10",
   task: "composition" as const,
   promptVersion: 1 as const,
   system: "구도를 제안하세요.",
@@ -28,7 +32,7 @@ type CapabilityDispatchMock = {
 function complete(
   service: StudioAiService,
   userId: string,
-  input = compositionInput,
+  input: StudioAiChatDto = compositionInput,
   signal?: AbortSignal
 ) {
   return service.complete(userId, input, IDEMPOTENCY_KEY, signal);
@@ -46,6 +50,9 @@ function configureSharedFreePool(): void {
   process.env.STUDIO_AI_FREE_GROQ_MODEL = "openai/gpt-oss-120b";
   process.env.STUDIO_AI_FREE_OPENROUTER_API_KEY = "openrouter-free-test-key";
   process.env.STUDIO_AI_FREE_OPENROUTER_CONFIRMED = "true";
+  process.env.STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED = "true";
+  process.env.STUDIO_AI_OPENROUTER_POLICY_VERSION = "2027-01-10";
+  process.env.STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS = "testprovider";
   process.env.STUDIO_AI_FREE_OPENROUTER_MODEL = "openrouter/free";
 }
 
@@ -209,6 +216,10 @@ describe("StudioAiService", () => {
     delete process.env.STUDIO_AI_FREE_OPENROUTER_API_KEY;
     delete process.env.STUDIO_AI_FREE_OPENROUTER_MODEL;
     delete process.env.STUDIO_AI_FREE_OPENROUTER_CONFIRMED;
+    delete process.env.STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED;
+    delete process.env.STUDIO_AI_OPENROUTER_POLICY_VERSION;
+    delete process.env.STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS;
+    delete process.env.STUDIO_AI_OPENROUTER_REGION;
     delete process.env.STUDIO_AI_FREE_SILICONFLOW_API_KEY;
     delete process.env.STUDIO_AI_FREE_SILICONFLOW_MODEL;
     delete process.env.STUDIO_AI_FREE_SILICONFLOW_CONFIRMED;
@@ -306,6 +317,7 @@ describe("StudioAiService", () => {
         task: "composition",
       }),
     });
+    expect(CanonicalJsonValueSchema.safeParse(command.payload).success).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(markSent).toHaveBeenCalledOnce();
     expect(markSucceeded).toHaveBeenCalledOnce();
@@ -1005,6 +1017,9 @@ describe("StudioAiService", () => {
     process.env.STUDIO_AI_FREE_CLOUDFLARE_CONFIRMED = "true";
     process.env.STUDIO_AI_FREE_OPENROUTER_API_KEY = "openrouter-free-test-key";
     process.env.STUDIO_AI_FREE_OPENROUTER_CONFIRMED = "true";
+    process.env.STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED = "true";
+    process.env.STUDIO_AI_OPENROUTER_POLICY_VERSION = "2027-01-10";
+    process.env.STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS = "testprovider";
     process.env.STUDIO_AI_FREE_SILICONFLOW_API_KEY = "siliconflow-free-test-key";
     process.env.STUDIO_AI_FREE_SILICONFLOW_CONFIRMED = "true";
     const fetchMock = vi
@@ -1152,12 +1167,53 @@ describe("StudioAiService", () => {
     }));
     vi.stubGlobal("fetch", fetchMock);
     await expect(complete(service, "free-router-user")).resolves.toMatchObject({ provider: "openrouter" });
+    expect(new Headers(fetchMock.mock.calls[0][1].headers).get("X-OpenRouter-Cache")).toBe("false");
+    expect(fetchMock.mock.calls[0][1].redirect).toBe("error");
     expect(dispatch).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
-      provider: { max_price: { prompt: 0, completion: 0, request: 0 }, allow_fallbacks: false },
+      provider: { max_price: { prompt: 0, completion: 0, request: 0 }, allow_fallbacks: false, data_collection: "deny", zdr: true, only: ["testprovider"] },
+      store: false,
       plugins: [{ id: "web", enabled: false }],
     });
+  });
+
+  it("OpenRouter 계정 확인·데이터 분류·현재 동의가 없으면 네트워크를 열지 않는다", async () => {
+    configureSharedFreePool();
+    const { service, markSent } = createService();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    for (const input of [
+      { ...compositionInput, provider: "openrouter" as const, openRouterPolicyVersion: undefined },
+      { ...compositionInput, provider: "openrouter" as const, dataClass: "unknown" as const },
+      { ...compositionInput, provider: "openrouter" as const, dataClass: "sensitive" as const },
+      { ...compositionInput, provider: "openrouter" as const, openRouterPolicyVersion: "expired" },
+    ]) {
+      const error = await captureHttpException(complete(service, "blocked-router-user", input));
+      expect(error.getStatus()).toBe(400);
+      expect(error.getResponse()).toMatchObject({ code: "OPENROUTER_TRANSMISSION_BLOCKED" });
+    }
+    delete process.env.STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED;
+    const error = await captureHttpException(complete(service, "unverified-router-user", { ...compositionInput, provider: "openrouter" }));
+    expect(error.getResponse()).toMatchObject({ code: "OPENROUTER_TRANSMISSION_BLOCKED" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(markSent).not.toHaveBeenCalled();
+  });
+
+  it("OpenRouter 본문의 개인정보 탐지는 sent 기록이나 다른 제공자 재전송 전에 중단한다", async () => {
+    configureSharedFreePool();
+    const { service, markSent, finalize } = createService();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const privateText = "담당자 author@example.com 에게 연락";
+    const error = await captureHttpException(complete(service, "pii-router-user", {
+      ...compositionInput, provider: "openrouter", user: privateText,
+    }));
+    expect(error.getStatus()).toBe(400);
+    expect(JSON.stringify(error.getResponse())).not.toContain(privateText);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(markSent).not.toHaveBeenCalled();
+    expect(finalize).toHaveBeenCalledWith(expect.objectContaining({ status: "content_filtered", usage: { totalTokens: 0 } }));
   });
 
   it("공용 무료 제공자 세 곳이 모두 한도 거절하면 개인 키 안내용 오류로 끝낸다", async () => {
@@ -1203,6 +1259,9 @@ describe("StudioAiService", () => {
     process.env.STUDIO_AI_FREE_GROQ_CONFIRMED = "true";
     process.env.STUDIO_AI_FREE_OPENROUTER_API_KEY = "openrouter-free-test-key";
     process.env.STUDIO_AI_FREE_OPENROUTER_CONFIRMED = "true";
+    process.env.STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED = "true";
+    process.env.STUDIO_AI_OPENROUTER_POLICY_VERSION = "2027-01-10";
+    process.env.STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS = "testprovider";
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(

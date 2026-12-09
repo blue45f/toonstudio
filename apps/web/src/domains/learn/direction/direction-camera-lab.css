@@ -1,0 +1,67 @@
+.direction-camera-lab {
+  min-width: 0;
+  color: var(--color-fg);
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.direction-camera-lab h2 { margin: 0 0 1rem; font-size: clamp(1.2rem, 2.3vw, 1.65rem); }
+.direction-camera-lab h3 { margin: 1.5rem 0 1rem; font-size: 1.1rem; }
+.direction-camera-lab figure { min-width: 0; margin: 0; }
+.direction-camera-lab figcaption { padding-top: .5rem; font-size: .85rem; color: var(--color-fg-2); }
+.direction-camera-lab :is(button, summary) { min-height: 44px; min-width: 44px; }
+.direction-camera-lab button {
+  border: 1px solid var(--color-line-strong);
+  border-radius: .65rem;
+  padding: .55rem .85rem;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  font: inherit;
+  font-size: .9rem;
+  cursor: pointer;
+}
+.direction-camera-lab button[aria-pressed="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); font-weight: 700; }
+.direction-camera-lab button:disabled { opacity: .65; cursor: not-allowed; }
+.direction-camera-lab :is(button, input, summary, [role="slider"]):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.direction-camera-choices, .direction-camera-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0 1rem; }
+.direction-camera-choices button { flex: 1 1 6.5rem; }
+.direction-camera-frame { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; border: 1px solid var(--color-line-strong); border-radius: 1rem; overflow: hidden; }
+.direction-camera-caption { margin: 1rem 0; padding: .9rem 1rem; border-inline-start: 3px solid var(--color-accent); background: var(--color-accent-soft); border-radius: 0 .6rem .6rem 0; font-size: .95rem; }
+.direction-camera-note { margin: .65rem 0 1rem; color: var(--color-fg-2); font-size: .85rem; }
+.direction-camera-reference { margin-top: 1rem; border-block-start: 1px solid var(--color-line); }
+.direction-camera-reference summary { display: list-item; padding: .7rem .15rem; font-weight: 650; cursor: pointer; }
+.direction-camera-reference dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .5rem 0 1rem; }
+.direction-camera-reference dl div { padding: .65rem; background: var(--color-raised); border-radius: .6rem; }
+.direction-camera-reference dt { font-weight: 700; }
+.direction-camera-reference dd { margin: .2rem 0 0; font-size: .85rem; }
+.direction-camera-range { margin: .8rem 0; }
+.direction-camera-range label { display: flex; justify-content: space-between; gap: .7rem; font-size: .9rem; font-weight: 600; }
+.direction-camera-range output { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.direction-camera-range input { display: block; width: 100%; min-width: 0; min-height: 44px; accent-color: var(--color-accent); cursor: pointer; }
+.direction-camera-angle-layout, .direction-camera-axis-layout, .direction-camera-movement-views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.direction-camera-angle-figure { display: block; width: 100%; max-height: 360px; border: 1px solid var(--color-line-strong); border-radius: 1rem; }
+.direction-camera-angle-copy { align-self: center; }
+.direction-camera-angle-copy strong { display: block; margin-bottom: .7rem; }
+.direction-camera-angle-copy p { font-size: .95rem; color: var(--color-fg-2); }
+.direction-camera-perspective { display: block; width: 100%; max-height: 340px; border: 1px solid var(--color-line-strong); border-radius: 1rem; }
+.direction-camera-orbit { min-width: 0; aspect-ratio: 22 / 15; overflow: hidden; border: 1px solid var(--color-line-strong); border-radius: 1rem; touch-action: none; cursor: grab; }
+.direction-camera-orbit:active { cursor: grabbing; }
+.direction-camera-orbit svg { display: block; width: 100%; height: 100%; }
+.direction-camera-axis-layout .direction-camera-frame { aspect-ratio: 22 / 15; }
+.direction-camera-movement { margin-top: 1.75rem; padding-top: .2rem; border-top: 1px solid var(--color-line); }
+@media (max-width: 600px) {
+  .direction-camera-angle-layout, .direction-camera-axis-layout, .direction-camera-movement-views { grid-template-columns: minmax(0, 1fr); }
+  .direction-camera-angle-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .7rem; }
+  .direction-camera-angle-copy { font-size: .85rem; }
+  .direction-camera-angle-copy p { font-size: .8rem; }
+  .direction-camera-choices { gap: .4rem; }
+  .direction-camera-lab button { padding-inline: .65rem; }
+  .direction-camera-reference dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .direction-camera-lab *, .direction-camera-lab *::before, .direction-camera-lab *::after { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .direction-camera-lab button[aria-pressed="true"] { outline: 2px solid Highlight; }
+  .direction-camera-caption { border-color: Highlight; }
+}

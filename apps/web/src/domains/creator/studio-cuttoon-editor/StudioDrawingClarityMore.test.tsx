@@ -153,7 +153,9 @@ describe("목적 화면으로 여는 드로잉 더보기", () => {
     expect(source.getAttribute("aria-controls")).toBe(dialog.id);
     expect(nativeEvents).toEqual(["show"]);
     expect(getActiveServiceStatusSlot()?.element.closest("dialog")).toBe(dialog);
-    expect(dialog.querySelectorAll('[data-studio-clarity-action]')).toHaveLength(0);
+    expect(dialog.querySelectorAll('[data-studio-clarity-action]')).toHaveLength(2);
+    expect(screen.getByText("모든 원고 도구").closest("details")?.open).toBe(false);
+    fireEvent.click(screen.getByText("모든 원고 도구"));
     expect(screen.getByRole("navigation", { name: "원고 도구 목적 고르기" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /원고와 레이어/ }));
     expect(dialog.querySelectorAll('[data-studio-clarity-action]')).toHaveLength(3);
@@ -170,7 +172,6 @@ describe("목적 화면으로 여는 드로잉 더보기", () => {
     });
     try {
       render(tasks(run)); source = trigger(); source.focus(); fireEvent.click(source);
-      fireEvent.click(screen.getByRole("button", { name: /원고와 레이어/ }));
       const action = screen.getByRole("button", { name: "소재 찾기" });
       fireEvent.pointerDown(action);
       expect(source.getAttribute("aria-expanded")).toBe("true");
@@ -187,6 +188,7 @@ describe("목적 화면으로 여는 드로잉 더보기", () => {
   });
   it("첫 Escape는 행동을 실행하지 않고 같은 더보기로 돌아가며 modal 자리를 정리한다", () => {
     const run = vi.fn(); render(tasks(run)); const source = trigger(); source.focus(); fireEvent.click(source);
+    fireEvent.click(screen.getByText("모든 원고 도구"));
     fireEvent.click(screen.getByRole("button", { name: /화면과 도움말/ }));
     const action = screen.getByRole("button", { name: "이 기기에서 할 수 있는 작업" }); action.focus();
     fireEvent.keyDown(action, { key: "Escape" });

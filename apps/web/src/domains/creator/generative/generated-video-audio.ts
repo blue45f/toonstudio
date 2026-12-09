@@ -1,3 +1,4 @@
+import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../studio-media-provenance";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { assertLipSyncActive, readLipSyncAudio } from "../animation/lip-sync-audio";
 import { LIP_SYNC_MAX_AUDIO_BYTES, LIP_SYNC_MAX_DURATION_SEC, validateLipSyncAudio, type LipSyncAudio } from "../animation/lip-sync-model";
@@ -17,6 +18,7 @@ export interface GeneratedVideoAudioTrack extends LipSyncAudio {
   readonly sourceStartSec: number;
   readonly sourceEndSec: number;
   readonly volume: number;
+  readonly provenance?: StudioMediaProvenance;
 }
 /** 컨테이너에 넣기 전의 PCM이다. WebM에는 별도의 실제 Opus 인코딩이 필요하다. */
 export interface GeneratedVideoAudioMix {
@@ -65,6 +67,7 @@ export function validateGeneratedVideoAudioTracks(tracks: readonly GeneratedVide
   const ids = new Set<string>();
   for (const track of tracks) {
     validateSource(track);
+    if (track.provenance) studioMediaProvenanceSchema.parse(track.provenance);
     if (!track.id.trim() || ids.has(track.id)) throw new TypeError(t("오디오 트랙 ID가 비어 있거나 중복됐어요.", "An audio track ID is empty or duplicated."));
     ids.add(track.id);
     if (![track.timelineStartSec, track.sourceStartSec, track.sourceEndSec, track.volume].every(Number.isFinite)) throw new TypeError(t("오디오 시작·구간·음량은 정상 숫자여야 해요.", "Audio placement, trim and volume must be finite numbers."));

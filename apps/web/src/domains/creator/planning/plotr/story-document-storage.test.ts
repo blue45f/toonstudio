@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { createEmptyPlotrDocument, createPlotrDocumentFromTemplate, clearPlotrMemoryStoreForTest, loadPlotrDocument, parsePlotrDocumentState, plotrStorageKey, savePlotrDocument, storyDocumentDamagedRaw, storyDocumentIsUnsaved } from "./plotr-device-store";
+import { createEmptyPlotrDocument, createPlotrDocumentFromTemplate, clearPlotrMemoryStoreForTest, loadPlotrDocument, parsePlotrDocumentState, plotrStorageKey, savePlotrDocument, savePlotrDocumentIfUnchanged, storyDocumentDamagedRaw, storyDocumentIsUnsaved } from "./plotr-device-store";
 import { readStoryDocumentBackup, saveStoryDocumentBackup } from "./story-document-history";
 import { storyDocumentContentKey, validateStoryDocument } from "./story-document-validation";
 import { useStoryDocument } from "./use-story-document";
@@ -100,5 +100,94 @@ describe("콘티 원본 보존과 순차 저장", () => {
     expect(commit).not.toHaveBeenCalled();
     expect(current.rawScript).toBe("newer edit");
     hook.unmount();
+  });
+});
+
+function delayedReplacementCommit() {
+  let resolve: (value: boolean) => void = () => { throw new Error("교체 commit Promise가 준비되지 않았어요."); };
+  const promise = new Promise<boolean>((accept) => { resolve = accept; }); return { promise, resolve };
+}
+
+describe("원고 교체의 비동기 commit 연결", () => {
+  it("백업 뒤 commit Promise가 false이면 성공으로 끝내지 않고 대기 중 중복 교체도 막는다", async () => {
+    const original = { ...createEmptyPlotrDocument("p"), title: "기존 원고" }; let current = original;
+    const gate = delayedReplacementCommit();
+    const commit = vi.fn<Parameters<typeof useStoryDocumentReplacement>[1]>(async (update, guard) => {
+      const accepted = await gate.promise; if (!accepted || guard?.() === false) return false; current = update(current); return true;
+    });
+    const hook = renderHook(() => useStoryDocumentReplacement(() => current, commit));
+    let pending = Promise.resolve(false); act(() => { pending = hook.result.current.replace((doc) => ({ ...doc, title: "교체 원고" })); });
+    await waitFor(() => expect(commit).toHaveBeenCalledOnce()); expect(hook.result.current.busy).toBe(true); expect(current).toBe(original);
+    await act(async () => { expect(await hook.result.current.replace((doc) => ({ ...doc, title: "중복 요청" }))).toBe(false); });
+    expect(commit).toHaveBeenCalledOnce();
+    await act(async () => { gate.resolve(false); expect(await pending).toBe(false); });
+    expect(current).toBe(original); expect(hook.result.current.busy).toBe(false);
+    const backup = await readStoryDocumentBackup("p"); expect(backup && storyDocumentContentKey(backup)).toBe(storyDocumentContentKey(original));
+    hook.unmount();
+  });
+
+  it.each(["edit", "project", "unmount"])("백업 후 async commit 대기 중 %s가 발생하면 전달한 guard가 교체를 막는다", async (change) => {
+    const original = createEmptyPlotrDocument("p"); let current = original; const gate = delayedReplacementCommit(); const decisions: boolean[] = [];
+    const commit = vi.fn<Parameters<typeof useStoryDocumentReplacement>[1]>(async (update, guard) => {
+      await gate.promise; const allowed = guard?.() !== false; decisions.push(allowed); if (!allowed) return false; current = update(current); return true;
+    });
+    const hook = renderHook(() => useStoryDocumentReplacement(() => current, commit));
+    let pending = Promise.resolve(false); act(() => { pending = hook.result.current.replace((doc) => ({ ...doc, title: "이전 요청의 교체" })); });
+    await waitFor(() => expect(commit).toHaveBeenCalledOnce());
+    const guard = commit.mock.calls[0]?.[1]; expect(guard).toBeTypeOf("function"); expect(guard?.()).toBe(true);
+    if (change === "edit") current = { ...current, rawScript: "백업 이후의 최신 대본" };
+    else if (change === "project") current = { ...current, projectId: "another-project" };
+    else hook.unmount();
+    const afterChange = current; expect(guard?.()).toBe(false);
+    await act(async () => { gate.resolve(true); expect(await pending).toBe(false); });
+    expect(decisions).toEqual([false]); expect(current).toBe(afterChange);
+    if (change !== "unmount") { expect(hook.result.current.busy).toBe(false); hook.unmount(); }
+  });
+});
+
+
+describe("원고 인계의 저장 시점 원본·권한 검사", () => {
+  it("재읽기 뒤 다른 탭이 저장한 원고를 저장 잠금 안에서 확인해 덮지 않는다", async () => {
+    const original = createEmptyPlotrDocument("conditional");
+    await savePlotrDocument(original);
+    const latest = { ...original, title: "다른 탭의 최신 원고" };
+    storage.data.set(plotrStorageKey(original.projectId), JSON.stringify(latest));
+    const writes = storage.writes.length;
+    await expect(savePlotrDocumentIfUnchanged({ ...original, title: "오래된 인계" }, storyDocumentContentKey(original), () => true)).rejects.toThrow("변경");
+    expect(storage.writes).toHaveLength(writes);
+    expect((await loadPlotrDocument(original.projectId)).title).toBe(latest.title);
+  });
+  it("이전 쓰기를 기다리는 동안 권한이 바뀌면 인계 쓰기·캐시 갱신을 시작하지 않는다", async () => {
+    const original = createEmptyPlotrDocument("conditional");
+    let release: () => void = () => { throw new Error("대기 저장이 준비되지 않았어요."); };
+    storage.hold = new Promise<void>((resolve) => { release = resolve; });
+    const earlier = savePlotrDocument(original);
+    let allowed = true;
+    const pending = savePlotrDocumentIfUnchanged({ ...original, title: "취소된 인계" }, storyDocumentContentKey(original), () => allowed);
+    const rejected = expect(pending).rejects.toThrow("변경");
+    allowed = false; release(); await earlier; await rejected;
+    expect(storage.writes).toHaveLength(1);
+    expect((await loadPlotrDocument(original.projectId)).title).toBe(original.title);
+  });
+  it("저장 도중 새 로컬 편집이 들어오면 이전 인계 완료로 메모리·최신 저장을 바꾸지 않는다", async () => {
+    const original = createEmptyPlotrDocument("conditional"); await savePlotrDocument(original);
+    let release: () => void = () => { throw new Error("대기 저장이 준비되지 않았어요."); };
+    storage.hold = new Promise<void>((resolve) => { release = resolve; });
+    let entered = false;
+    const pending = savePlotrDocumentIfUnchanged({ ...original, title: "이전 인계" }, storyDocumentContentKey(original), () => { entered = true; return true; });
+    const rejected = expect(pending).rejects.toThrow("변경");
+    await waitFor(() => expect(entered).toBe(true));
+    const latest = savePlotrDocument({ ...original, title: "더 최신 편집" });
+    release(); await rejected; await latest;
+    expect((await loadPlotrDocument(original.projectId)).title).toBe("더 최신 편집");
+    expect(storyDocumentIsUnsaved(original.projectId)).toBe(false);
+  });
+  it("저장 확인 뒤에만 실제 인계 원고와 갱신 이벤트를 공개한다", async () => {
+    const original = createEmptyPlotrDocument("conditional"); await savePlotrDocument(original);
+    const next = { ...original, title: "인계한 새 원고" };
+    const result = await savePlotrDocumentIfUnchanged(next, storyDocumentContentKey(original), () => true);
+    expect(result.savedToDevice).toBe(true);
+    expect((await loadPlotrDocument(original.projectId)).title).toBe(next.title);
+    expect(storyDocumentIsUnsaved(original.projectId)).toBe(false);
   });
 });

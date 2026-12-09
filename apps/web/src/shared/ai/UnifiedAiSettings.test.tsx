@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as freeAiPoolStatus from "./free-ai-pool-status";
+import { TEST_OPENROUTER_PRIVACY, setReviewedFixtureConfiguration as setUserAiConfiguration } from "./ai-data-transfer.test-fixtures";
 import { guardFreeAiRuntimeRequest, resetFreeAiRuntimeBudget } from "./free-ai-runtime-budget";
-import { getUserAiSnapshot, lockUserAi, setUserAiConfiguration, userAiConnectionsForCapability } from "./user-ai-store";
+import { getUserAiSnapshot, lockUserAi, userAiConnectionsForCapability } from "./user-ai-store";
 import { EMPTY_AI_CONNECTION, userAiRoutingSettings, type UserAiConnection } from "./user-ai-types";
 import { UnifiedAiSettings, UnifiedAiSettingsEntryCard } from "./UnifiedAiSettings";
 
@@ -24,7 +25,7 @@ function textConnection(id: string, label: string, priority: number): UserAiConn
     imageModel: "",
     costPolicy: "openrouter-free",
     openRouterFreeBillingConfirmed: true,
-    apiKeys: [{ id: `key-${id}`, label: "기본 키", apiKey: `key-${id}`, enabled: true, openRouterFreeBillingConfirmed: true, priority: 10 }],
+    apiKeys: [{ id: `key-${id}`, label: "기본 키", apiKey: `key-${id}`, enabled: true, openRouterFreeBillingConfirmed: true, openRouterPrivacy: TEST_OPENROUTER_PRIVACY, priority: 10 }],
     models: [{ id: `model-${id}`, label: "무료 자동", model: "openrouter/free", capability: "text", enabled: true, priority: 10 }],
   };
 }
@@ -160,7 +161,7 @@ describe("UnifiedAiSettings guided setup", () => {
         ...connection,
         apiKeys: [
           ...(connection.apiKeys ?? []),
-          { id: "key-free-a-copy", label: "같은 키", apiKey: "key-free-a", enabled: true, openRouterFreeBillingConfirmed: true, priority: 20 },
+          { id: "key-free-a-copy", label: "같은 키", apiKey: "key-free-a", enabled: true, openRouterFreeBillingConfirmed: true, openRouterPrivacy: TEST_OPENROUTER_PRIVACY, priority: 20 },
         ],
       }],
       assignments: { text: "free-a", image: null, inference: null, "three-d": null },
@@ -210,8 +211,8 @@ describe("UnifiedAiSettings guided setup", () => {
     act(() => useI18n.setState({ lang: "ko" }));
     fireEvent.click(screen.getByRole("button", { name: "연결하기" }));
 
-    expect(await screen.findByText("OpenRouter 연결 완료")).toBeTruthy();
-    expect(screen.getByText("API 키 확인까지 완료했어요.")).toBeTruthy();
+    expect(await screen.findByText("OpenRouter 키 저장 완료")).toBeTruthy();
+    expect(screen.getAllByText("고급 설정에서 이 OpenRouter 키의 데이터 처리 조건과 허용 제공자를 확인해 주세요. 확인 전에는 전송하지 않아요.").length).toBeGreaterThan(0);
 
     const snapshot = getUserAiSnapshot();
     expect(snapshot.configuration.connections).toHaveLength(1);
@@ -223,6 +224,7 @@ describe("UnifiedAiSettings guided setup", () => {
     expect(providerCalls).toHaveLength(1);
     expect(String(providerCalls[0]?.[0])).toBe("https://openrouter.ai/api/v1/key");
     expect(snapshot.configuration.connections[0]?.apiKeys?.[0]?.openRouterFreeBillingConfirmed).toBe(true);
+    expect(userAiConnectionsForCapability("text")).toHaveLength(0);
   });
 
   it("빠른 등록과 고급 설정의 기존 키 안내는 열린 화면에서 언어를 바꾸면 갱신된다", async () => {
@@ -259,6 +261,9 @@ describe("UnifiedAiSettings guided setup", () => {
     expect((screen.getByLabelText("키 2 값") as HTMLInputElement).value).toBe("");
     const confirmation = screen.getByRole("checkbox", { name: /둘째 키 ·/u });
     fireEvent.click(confirmation);
+    const privacy = within(screen.getByRole("group", { name: "둘째 키 · OpenRouter 데이터 처리 확인" }));
+    fireEvent.change(privacy.getByRole("textbox"), { target: { value: "synthetic-provider" } });
+    fireEvent.click(privacy.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("checkbox", { name: /이 주소가 신뢰/u }));
     fireEvent.click(screen.getByRole("checkbox", { name: /무료 플랜, 모델/u }));
     fireEvent.click(screen.getByRole("button", { name: "클라우드 연결 적용" }));
@@ -266,6 +271,7 @@ describe("UnifiedAiSettings guided setup", () => {
     fireEvent.click(await screen.findByRole("button", { name: "수정·키 교체" }));
     fireEvent.change(screen.getByLabelText("키 2 값"), { target: { value: "replacement" } });
     expect((screen.getByRole("checkbox", { name: /둘째 키 ·/u }) as HTMLInputElement).checked).toBe(false);
+    expect((within(screen.getByRole("group", { name: "둘째 키 · OpenRouter 데이터 처리 확인" })).getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
     fireEvent.click(screen.getByRole("checkbox", { name: /이 주소가 신뢰/u }));
     fireEvent.click(screen.getByRole("checkbox", { name: /무료 플랜, 모델/u }));
     expect((screen.getByRole("button", { name: "클라우드 연결 적용" }) as HTMLButtonElement).disabled).toBe(true);
@@ -306,8 +312,8 @@ describe("UnifiedAiSettings guided setup", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "연결하기" }));
 
-    expect(await screen.findByText("OpenRouter 연결 완료")).toBeTruthy();
-    expect(screen.getByText("키는 저장했지만 현재 무료 사용량이 소진되어 있어요.")).toBeTruthy();
+    expect(await screen.findByText("OpenRouter 키 저장 완료")).toBeTruthy();
+    expect(screen.getByText(/키는 저장했지만 현재 무료 사용량이 소진되어 있어요.*데이터 처리 조건/u)).toBeTruthy();
     expect(getUserAiSnapshot().configuration.connections).toHaveLength(1);
   });
 

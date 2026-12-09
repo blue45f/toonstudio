@@ -18,7 +18,7 @@ function harness(document: PlotrDocumentState, engine?: StoryImageGenerator) {
   const generator = engine ?? { configurationKey: () => "test-config", generate };
   const hook = renderHook(() => {
     const [doc, setDoc] = useState(document); const [readOnly, setReadOnly] = useState(false);
-    return { doc, setDoc, setReadOnly, ...useStoryImageGeneration({ document: doc, onChange: setDoc, generator, readOnly }) };
+    return { doc, setDoc, setReadOnly, ...useStoryImageGeneration({ document: doc, onChange: (next) => setDoc(next), generator, readOnly }) };
   });
   return { ...hook, generate };
 }
@@ -69,7 +69,8 @@ describe("컷 생성의 완료·취소·편집 보존", () => {
     let running = Promise.resolve(); act(() => { running = hook.result.current.generateCut("c0"); });
     await waitFor(() => expect(request).toBeDefined());
     act(() => hook.result.current.setDoc((doc) => ({ ...doc, title: "사용자 제목", cuts: doc.cuts.map((cut) => cut.id === "c0" ? { ...cut, actionSummary: "새 행동" } : cut) })));
-    if (!request) throw new Error("missing request"); await act(async () => { result.resolve(output(request)); await running; });
+    const receivedRequest = request;
+    if (!receivedRequest) throw new Error("missing request"); await act(async () => { result.resolve(output(receivedRequest)); await running; });
     expect(hook.result.current.doc.title).toBe("사용자 제목"); expect(hook.result.current.doc.cuts[0]?.actionSummary).toBe("새 행동");
     expect(hook.result.current.doc.cuts[0]?.generatedImage).toBeUndefined(); expect(hook.result.current.status.jobs[0]?.state).toBe("failed");
   });
@@ -82,7 +83,8 @@ describe("컷 생성의 완료·취소·편집 보존", () => {
     await waitFor(() => expect(oldRequest).toBeDefined());
     act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
     await act(() => hook.result.current.generateCut("c1"));
-    if (!oldRequest) throw new Error("missing request"); await act(async () => { old.resolve(output(oldRequest)); await first; });
+    const receivedRequest = oldRequest;
+    if (!receivedRequest) throw new Error("missing request"); await act(async () => { old.resolve(output(receivedRequest)); await first; });
     expect(hook.result.current.doc.cuts[0]?.generatedImage).toBeUndefined(); expect(hook.result.current.doc.cuts[1]?.generatedImage).toBeDefined();
     expect(hook.result.current.status.jobs[0]?.id).toBe("c1"); expect(hook.result.current.busy).toBe(false);
   });
@@ -92,7 +94,8 @@ describe("컷 생성의 완료·취소·편집 보존", () => {
     let running = Promise.resolve(); act(() => { running = hook.result.current.generateAll(); });
     await waitFor(() => expect(request).toBeDefined());
     act(() => { hook.result.current.setDoc({ ...fixture(1), projectId: "other" }); hook.result.current.setReadOnly(true); });
-    if (!request) throw new Error("missing request"); await act(async () => { done.resolve(output(request)); await running; });
+    const receivedRequest = request;
+    if (!receivedRequest) throw new Error("missing request"); await act(async () => { done.resolve(output(receivedRequest)); await running; });
     expect(hook.result.current.doc.projectId).toBe("other"); expect(hook.result.current.doc.cuts[0]?.generatedImage).toBeUndefined();
   });
   it("소재를 먼저 생성하며 실제 참조 이미지가 갖춰져야 컷을 보낸다", async () => {
@@ -109,5 +112,121 @@ describe("컷 생성의 완료·취소·편집 보존", () => {
     await act(() => hook.result.current.generateAsset(first.id)); expect(hook.result.current.doc.assets[0]?.originalVisualSnapshot?.referenceImageDataUrl).toBe(png);
     await act(() => hook.result.current.generateCut(cut.id, { mode: "edit", instruction: "Change the sky" }));
     expect(hook.result.current.doc.cuts[0]?.sourceImages).toEqual([saved]); expect(hook.result.current.doc.cuts[0]?.generatedImage?.prompt).toContain("Change the sky");
+  });
+});
+
+type StoryImageCommit = Parameters<typeof useStoryImageGeneration>[0]["onChange"];
+
+describe("이미지 생성 결과의 비동기 원본 보관·반영", () => {
+  it("보관 Promise가 false이면 기존 원본을 유지하고 실패로 남기며 void 성공 재시도는 기다린다", async () => {
+    const base = fixture(1); const cut = base.cuts[0]; if (!cut) throw new Error("원본 컷 fixture가 필요해요.");
+    const originalImage = output({ kind: "cut", targetId: cut.id, projectId: base.projectId, prompt: "보관할 기존 원본", references: [], inputFingerprint: "original-image" });
+    const original = { ...base, cuts: [{ ...cut, generatedImage: originalImage, renderReady: false }] };
+    let current: PlotrDocumentState = original;
+    const archive = deferred<boolean>();
+    const onChange = vi.fn<StoryImageCommit>(async (next, guard) => {
+      const accepted = await archive.promise;
+      if (!accepted || guard?.() === false) return false;
+      current = next; return true;
+    });
+    const generate = vi.fn<StoryImageGenerator["generate"]>(async (request) => output(request));
+    const generator: StoryImageGenerator = { configurationKey: () => "async-archive-fixture", generate };
+    const hook = renderHook(() => useStoryImageGeneration({ document: original, readCurrent: () => current, onChange, generator }));
+    let running = Promise.resolve(); act(() => { running = hook.result.current.generateCut(cut.id, { mode: "edit", instruction: "배경을 수정해 주세요" }); });
+    await waitFor(() => expect(onChange).toHaveBeenCalledOnce());
+    expect(hook.result.current.busy).toBe(true); expect(hook.result.current.status.jobs[0]?.state).toBe("running");
+    expect(current).toBe(original); expect(onChange.mock.calls[0]?.[0].cuts[0]?.sourceImages).toEqual([originalImage]);
+    await act(async () => { archive.resolve(false); await running; });
+    expect(current).toBe(original); expect(current.cuts[0]?.generatedImage).toBe(originalImage); expect(current.cuts[0]?.renderReady).toBe(false);
+    expect(hook.result.current.status.jobs[0]).toMatchObject({ state: "failed" });
+    expect(hook.result.current.status.jobs[0]?.error).toContain("보관"); expect(hook.result.current.busy).toBe(false);
+    const retry = deferred<void>();
+    onChange.mockImplementation(async (next, guard) => { await retry.promise; if (guard?.() === false) return false; current = next; });
+    act(() => { running = hook.result.current.retryFailed(); });
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
+    expect(current).toBe(original); expect(hook.result.current.status.jobs[0]?.state).toBe("running");
+    await act(async () => { retry.resolve(undefined); await running; });
+    expect(generate).toHaveBeenCalledTimes(2); expect(current.cuts[0]?.generatedImage).not.toBe(originalImage);
+    expect(current.cuts[0]?.sourceImages).toEqual([originalImage]); expect(current.cuts[0]?.renderReady).toBe(true);
+    expect(hook.result.current.status.jobs[0]?.state).toBe("completed");
+  });
+
+  it("세 공급자 결과가 동시에 도착해도 보관 commit을 직렬화하고 최신 권위 ref에 모두 합친다", async () => {
+    const original = fixture(3); let current = original; let completedProviders = 0;
+    const providers = new Map<string, { request: StoryImageRequest; gate: ReturnType<typeof deferred<StoryCutImage>> }>();
+    const generate = vi.fn<StoryImageGenerator["generate"]>(async (request) => {
+      const gate = deferred<StoryCutImage>(); providers.set(request.targetId, { request, gate });
+      const image = await gate.promise; completedProviders++; return image;
+    });
+    const generator: StoryImageGenerator = { configurationKey: () => "parallel-provider-fixture", generate };
+    const archives: { next: PlotrDocumentState; gate: ReturnType<typeof deferred<void>> }[] = [];
+    let activeArchives = 0; let maximumArchives = 0;
+    const onChange = vi.fn<StoryImageCommit>(async (next, guard) => {
+      activeArchives++; maximumArchives = Math.max(maximumArchives, activeArchives);
+      const gate = deferred<void>(); archives.push({ next, gate });
+      try { await gate.promise; if (guard?.() === false) return false; current = next; return true; }
+      finally { activeArchives--; }
+    });
+    // props는 이전 문서 그대로 둔다. 저장소 권위 ref만 업데이트되는 실제 commit 경계를 재현한다.
+    const hook = renderHook(() => useStoryImageGeneration({ document: original, readCurrent: () => current, generator, onChange }));
+    let running = Promise.resolve(); act(() => { running = hook.result.current.generateAll(); });
+    await waitFor(() => expect(providers.size).toBe(3));
+    current = { ...current, title: "React props보다 최신인 제목" };
+    await act(async () => {
+      for (const id of ["c2", "c0", "c1"]) { const pending = providers.get(id); if (!pending) throw new Error("공급자 요청 fixture가 필요해요."); pending.gate.resolve(output(pending.request)); }
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(completedProviders).toBe(3));
+    expect(onChange).toHaveBeenCalledOnce(); expect(archives).toHaveLength(1); expect(current.cuts.every((entry) => !entry.generatedImage)).toBe(true);
+    for (let index = 0; index < 3; index++) {
+      const archive = archives[index]; if (!archive) throw new Error("순차 보관 fixture가 필요해요.");
+      expect(archive.next.title).toBe("React props보다 최신인 제목");
+      expect(archive.next.cuts.filter((entry) => entry.generatedImage)).toHaveLength(index + 1);
+      await act(async () => { archive.gate.resolve(undefined); if (index === 2) await running; else await Promise.resolve(); });
+      if (index < 2) await waitFor(() => expect(archives).toHaveLength(index + 2));
+    }
+    expect(maximumArchives).toBe(1); expect(generate).toHaveBeenCalledTimes(3); expect(onChange).toHaveBeenCalledTimes(3);
+    expect(current.cuts.filter((entry) => entry.generatedImage)).toHaveLength(3); expect(current.title).toBe("React props보다 최신인 제목");
+    expect(original.cuts.every((entry) => !entry.generatedImage)).toBe(true); expect(current.rawScript).toBe(original.rawScript);
+    expect(hook.result.current.status.jobs.every((entry) => entry.state === "completed")).toBe(true); expect(hook.result.current.busy).toBe(false);
+  });
+
+  it("첫 보관 실패가 같은 배치의 다른 컷 반영을 막거나 성공으로 표시하지 않는다", async () => {
+    const original = fixture(3); let current = original; let attempts = 0;
+    const onChange = vi.fn<StoryImageCommit>(async (next, guard) => {
+      const attempt = ++attempts; await Promise.resolve();
+      if (attempt === 1 || guard?.() === false) return false; current = next; return true;
+    });
+    const generator: StoryImageGenerator = { configurationKey: () => "partial-archive-fixture", generate: async (request) => output(request) };
+    const hook = renderHook(() => useStoryImageGeneration({ document: original, readCurrent: () => current, onChange, generator }));
+    await act(() => hook.result.current.generateAll());
+    expect(onChange).toHaveBeenCalledTimes(3); expect(current.cuts[0]?.generatedImage).toBeUndefined();
+    expect(current.cuts.slice(1).every((entry) => entry.generatedImage)).toBe(true);
+    expect(hook.result.current.status.jobs.map((entry) => entry.state)).toEqual(["failed", "completed", "completed"]);
+  });
+
+  it.each(["cancel", "project", "configuration", "read-only", "unmount"])("보관 await 중 %s로 범위가 끝나면 guard가 늦은 반영을 거부한다", async (change) => {
+    const original = fixture(1); let current = original; let configuration = "original-owner";
+    const gate = deferred<void>(); const decisions: boolean[] = [];
+    const onChange = vi.fn<StoryImageCommit>(async (next, guard) => {
+      await gate.promise; const accepted = guard?.() !== false; decisions.push(accepted);
+      if (!accepted) return false; current = next; return true;
+    });
+    const generator: StoryImageGenerator = { configurationKey: () => configuration, generate: async (request) => output(request) };
+    const hook = renderHook(({ document, readOnly }: { document: PlotrDocumentState; readOnly: boolean }) => useStoryImageGeneration({ document, readOnly, readCurrent: () => current, onChange, generator }), { initialProps: { document: original, readOnly: false } });
+    let running = Promise.resolve(); act(() => { running = hook.result.current.generateCut("c0"); });
+    await waitFor(() => expect(onChange).toHaveBeenCalledOnce());
+    const guard = onChange.mock.calls[0]?.[1]; expect(guard).toBeTypeOf("function"); expect(guard?.()).toBe(true);
+    act(() => {
+      if (change === "cancel") hook.result.current.cancel();
+      else if (change === "project") { current = { ...current, projectId: "another-project" }; hook.rerender({ document: current, readOnly: false }); }
+      else if (change === "configuration") { configuration = "another-owner"; hook.rerender({ document: original, readOnly: false }); }
+      else if (change === "read-only") hook.rerender({ document: original, readOnly: true });
+      else hook.unmount();
+    });
+    const afterChange = current; expect(guard?.()).toBe(false);
+    await act(async () => { gate.resolve(undefined); await running; });
+    expect(decisions).toEqual([false]); expect(current).toBe(afterChange); expect(current.cuts[0]?.generatedImage).toBeUndefined();
+    if (change !== "unmount") { expect(hook.result.current.busy).toBe(false); expect(hook.result.current.status.jobs[0]?.state).toBe("cancelled"); }
   });
 });

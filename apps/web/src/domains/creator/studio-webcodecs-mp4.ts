@@ -1,7 +1,7 @@
 /**
  * Studio WebCodecs — 순수 TypeScript MP4(ISO BMFF) muxer.
  *
- * WebCodecs VideoEncoder가 뱉은 H.264(avc) 청크와 선택적 16-bit PCM 오디오(`sowt`)를
+ * WebCodecs VideoEncoder가 뱉은 H.264(avc) 청크와 선택적 PCM(`sowt`) 또는 AAC 오디오를
  * 재생 가능한 단일 파일 MP4로 조립한다. studio-webcodecs-webm과 같은 원칙을 따른다:
  *  · 외부 의존성 없음 — 박스 구조를 직접 쓴다.
  *  · 결정적 — 생성/수정 시각을 0으로 고정해 같은 입력이면 같은 바이트가 나온다.
@@ -25,6 +25,47 @@ export interface Mp4PcmAudioTrackInput {
   readonly channels: 1 | 2;
 }
 
+/** ADTS 헤더가 없는 AAC-LC access unit이다. 실제 AudioSpecificConfig가 별도로 필요하다. */
+export interface Mp4AacSampleInput { readonly data: Uint8Array }
+export interface Mp4AacAudioTrackInput {
+  readonly codec: "aac";
+  readonly sampleRate: number;
+  readonly channels: 1 | 2;
+  readonly codecPrivate: Uint8Array;
+  readonly samples: readonly Mp4AacSampleInput[];
+  /** 인코더가 실제로 보고한 priming 표본 수다. 플랫폼별 추정값을 넣지 않는다. */
+  readonly encoderDelayFrames: number;
+  readonly sampleFrames: number;
+}
+export type Mp4AudioTrackInput = Mp4PcmAudioTrackInput | Mp4AacAudioTrackInput;
+
+export function isMp4AacAudioTrack(audio: Mp4AudioTrackInput): audio is Mp4AacAudioTrackInput {
+  return "codec" in audio && audio.codec === "aac";
+}
+
+/** MPEG-4 AAC-LC, 1024 표본/패킷, 모노·스테레오의 실제 ASC만 받는다. */
+export function readMp4AacAudioSpecificConfig(bytes: Uint8Array): { sampleRate: number; channels: 1 | 2 } {
+  if (bytes.length < 2 || bytes.length > 64) throw new Error("AAC AudioSpecificConfig 길이가 올바르지 않아요.");
+  let offset = 0;
+  const read = (count: number): number => {
+    if (offset + count > bytes.length * 8) throw new Error("AAC 초기화 정보가 잘렸어요.");
+    let value = 0;
+    for (let i = 0; i < count; i++, offset++) value = value * 2 + (((bytes[Math.floor(offset / 8)] ?? 0) >> (7 - offset % 8)) & 1);
+    return value;
+  };
+  if (read(5) !== 2) throw new Error("이 MP4 경로는 AAC-LC 오디오만 지원해요.");
+  const rateIndex = read(4); const rates = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+  const sampleRate = rateIndex === 15 ? read(24) : rates[rateIndex]; const channels = read(4);
+  if (!sampleRate || sampleRate < 8000 || sampleRate > 48000 || (channels !== 1 && channels !== 2) || read(3) !== 0) throw new Error("AAC 표본율·채널·프레임 길이를 지원하지 않아요.");
+  // 일부 인코더는 AAC-LC ASC 뒤에 SBR 미사용을 나타내는 sync extension을 붙인다.
+  if (bytes.length * 8 - offset >= 16) {
+    const extension = read(11);
+    if (extension !== 0 && (extension !== 0x2b7 || read(5) !== 5 || read(1) !== 0)) throw new Error("AAC 확장 코덱 설정을 지원하지 않아요.");
+  }
+  while (offset < bytes.length * 8) if (read(1) !== 0) throw new Error("알 수 없는 AAC 확장 설정이 있어요.");
+  return { sampleRate, channels };
+}
+
 export interface MuxMp4Request {
   readonly width: number;
   readonly height: number;
@@ -34,7 +75,7 @@ export interface MuxMp4Request {
   /** 미디어 타임스케일(초당 틱). 기본 1_000_000 — µs 타임스탬프를 정확히 담는다. */
   readonly timescale?: number;
   /** 선택적 멀티플렉싱 오디오 트랙. 미지정이면 기존과 동일한 비디오 단일 트랙을 생성한다. */
-  readonly audioTrack?: Mp4PcmAudioTrackInput | null;
+  readonly audioTrack?: Mp4AudioTrackInput | null;
 }
 
 export interface MuxMp4Result {
@@ -171,11 +212,11 @@ function writeMatrix(body: ByteBuilder): void {
   for (const value of IDENTITY_MATRIX) body.u32(value);
 }
 
-function buildMvhd(durationMs: number, nextTrackId = 2): ByteBuilder {
+function buildMvhd(durationMs: number, nextTrackId = 2, timescale = MOVIE_TIMESCALE): ByteBuilder {
   const body = new ByteBuilder();
   body.u32(0); // creation_time — 결정성 위해 0
   body.u32(0); // modification_time
-  body.u32(MOVIE_TIMESCALE);
+  body.u32(timescale);
   body.u32(durationMs);
   body.u32(0x00010000); // rate 1.0
   body.u16(0x0100); // volume 1.0
@@ -414,6 +455,53 @@ function buildAudioTrak(
   return box("trak", trakBody);
 }
 
+function descriptor(tag: number, payload: ByteBuilder): ByteBuilder {
+  const lengthBytes: number[] = []; let length = payload.byteLength;
+  do { lengthBytes.unshift(length & 127); length = Math.floor(length / 128); } while (length > 0);
+  const out = new ByteBuilder().u8(tag);
+  for (let i = 0; i < lengthBytes.length; i++) out.u8((lengthBytes[i] ?? 0) | (i < lengthBytes.length - 1 ? 128 : 0));
+  return out.push(payload.build());
+}
+
+export function validateMp4AacAudioTrack(audio: Mp4AacAudioTrackInput): void {
+  const config = readMp4AacAudioSpecificConfig(audio.codecPrivate);
+  if (config.sampleRate !== audio.sampleRate || config.channels !== audio.channels || !Number.isSafeInteger(audio.encoderDelayFrames) || audio.encoderDelayFrames < 0 || audio.encoderDelayFrames > 4096 || !Number.isSafeInteger(audio.sampleFrames) || audio.sampleFrames < 1 || audio.sampleFrames > audio.sampleRate * 240) throw new Error("AAC 트랙의 초기화 정보·길이·지연이 맞지 않아요.");
+  const required = audio.encoderDelayFrames + audio.sampleFrames;
+  if (audio.samples.length !== Math.ceil(required / 1024)) throw new Error("AAC 패킷 수가 priming과 실제 오디오 길이에 맞지 않아요.");
+  let bytes = 0;
+  for (const sample of audio.samples) {
+    if (!sample.data.byteLength || (sample.data[0] === 255 && ((sample.data[1] ?? 0) & 246) === 240)) throw new Error("MP4 AAC에는 비어 있지 않은 raw AAC 패킷이 필요해요. ADTS는 지원하지 않아요.");
+    bytes += sample.data.byteLength;
+  }
+  if (bytes > 16 * 1024 * 1024) throw new Error("압축 AAC 오디오는 16MiB 이하여야 해요.");
+}
+
+function buildAacAudioEntry(audio: Mp4AacAudioTrackInput): ByteBuilder {
+  const bytes = audio.samples.reduce((sum, sample) => sum + sample.data.byteLength, 0);
+  const bitrate = Math.min(0xffffffff, Math.ceil(bytes * 8 * audio.sampleRate / audio.sampleFrames));
+  const decoder = new ByteBuilder().u8(0x40).u8(0x15).u8(0).u8(0).u8(0).u32(bitrate).u32(bitrate);
+  decoder.push(descriptor(5, new ByteBuilder().push(audio.codecPrivate)).build());
+  const es = new ByteBuilder().u16(2).u8(0).push(descriptor(4, decoder).build()).push(descriptor(6, new ByteBuilder().u8(2)).build());
+  const body = new ByteBuilder().zeros(6).u16(1).zeros(8).u16(audio.channels).u16(16).u16(0).u16(0).fixed16(audio.sampleRate);
+  body.push(fullBox("esds", 0, 0, descriptor(3, es)).build());
+  return box("mp4a", body);
+}
+
+/** elst는 priming을 제거하고, 마지막 stts delta는 패킷 뒤 padding을 표본 단위로 잘라낸다. */
+function buildAacAudioTrak(audio: Mp4AacAudioTrackInput, audioChunkOffset: number): ByteBuilder {
+  const required = audio.encoderDelayFrames + audio.sampleFrames;
+  const timings = audio.samples.map((_sample, index): SampleTiming => ({ deltaTicks: Math.min(1024, required - index * 1024), durationUs: 0 }));
+  const stsd = fullBox("stsd", 0, 0, new ByteBuilder().u32(1).push(buildAacAudioEntry(audio).build()));
+  const stsc = fullBox("stsc", 0, 0, new ByteBuilder().u32(1).u32(1).u32(audio.samples.length).u32(1));
+  const sizes = new ByteBuilder().u32(0).u32(audio.samples.length); for (const sample of audio.samples) sizes.u32(sample.data.byteLength);
+  const stco = fullBox("stco", 0, 0, new ByteBuilder().u32(1).u32(audioChunkOffset));
+  const stbl = box("stbl", new ByteBuilder().push(stsd.build()).push(fullBox("stts", 0, 0, buildSttsBody(timings)).build()).push(stsc.build()).push(fullBox("stsz", 0, 0, sizes).build()).push(stco.build()));
+  const minf = box("minf", new ByteBuilder().push(buildSmhd().build()).push(buildDinf().build()).push(stbl.build()));
+  const mdia = box("mdia", new ByteBuilder().push(buildMdhd(audio.sampleRate, required).build()).push(buildHdlr("soun", "SoundHandler").build()).push(minf.build()));
+  const edit = fullBox("elst", 0, 0, new ByteBuilder().u32(1).u32(audio.sampleFrames).u32(audio.encoderDelayFrames).u16(1).u16(0));
+  return box("trak", new ByteBuilder().push(buildTkhd(2, 0, 0, audio.sampleFrames, 0x0100).build()).push(box("edts", new ByteBuilder().push(edit.build())).build()).push(mdia.build()));
+}
+
 // ── 본체 ──────────────────────────────────────────────────────────────
 
 function buildFtyp(): ByteBuilder {
@@ -425,7 +513,7 @@ function buildFtyp(): ByteBuilder {
 }
 
 /**
- * H.264 샘플들과 선택적 PCM 오디오 트랙을 MP4 파일 바이트로 조립한다.
+ * H.264 샘플들과 선택적 PCM/AAC 오디오 트랙을 MP4 파일 바이트로 조립한다.
  */
 export function muxMp4(request: MuxMp4Request): MuxMp4Result {
   const timescale =
@@ -445,16 +533,23 @@ export function muxMp4(request: MuxMp4Request): MuxMp4Result {
   const totalVideoBytes = samples.reduce((sum, s) => sum + s.data.byteLength, 0);
 
   const rawAudio = request.audioTrack;
-  const audioBytesPerFrame = rawAudio ? rawAudio.channels * 2 : 0;
+  const aacAudio = rawAudio && isMp4AacAudioTrack(rawAudio) ? rawAudio : null;
+  if (aacAudio) validateMp4AacAudioTrack(aacAudio);
+  const pcmAudio = rawAudio && !isMp4AacAudioTrack(rawAudio) ? rawAudio : null;
+  const audioBytesPerFrame = pcmAudio ? pcmAudio.channels * 2 : 0;
   const audioSampleFrames =
-    rawAudio && audioBytesPerFrame > 0
-      ? Math.floor(rawAudio.pcmS16Le.byteLength / audioBytesPerFrame)
+    pcmAudio && audioBytesPerFrame > 0
+      ? Math.floor(pcmAudio.pcmS16Le.byteLength / audioBytesPerFrame)
       : 0;
-  const hasAudioTrack = Boolean(rawAudio && audioSampleFrames > 0);
+  const hasAudioTrack = Boolean(aacAudio || (pcmAudio && audioSampleFrames > 0));
   const trimmedAudioBytes =
-    hasAudioTrack && rawAudio
-      ? rawAudio.pcmS16Le.subarray(0, audioSampleFrames * audioBytesPerFrame)
+    hasAudioTrack && pcmAudio
+      ? pcmAudio.pcmS16Le.subarray(0, audioSampleFrames * audioBytesPerFrame)
       : null;
+  // AAC 편집 목록이 정수 표본을 표현하도록 movie clock도 오디오 표본율로 맞춘다.
+  const movieTimescale = aacAudio?.sampleRate ?? MOVIE_TIMESCALE;
+  const videoMovieTicks = aacAudio ? Math.round(durationUs * movieTimescale / 1_000_000) : durationMs;
+  const movieTicks = aacAudio ? Math.max(videoMovieTicks, aacAudio.sampleFrames) : durationMs;
 
   const stbl = buildStbl(
     request.width,
@@ -477,21 +572,24 @@ export function muxMp4(request: MuxMp4Request): MuxMp4Result {
   const mdia = box("mdia", mdiaBody);
 
   const trakBody = new ByteBuilder();
-  trakBody.push(buildTkhd(1, request.width, request.height, durationMs, 0).build());
+  trakBody.push(buildTkhd(1, request.width, request.height, videoMovieTicks, 0).build());
   trakBody.push(mdia.build());
   const videoTrak = box("trak", trakBody);
 
   const moovBody = new ByteBuilder();
-  moovBody.push(buildMvhd(durationMs, hasAudioTrack ? 3 : 2).build());
+  moovBody.push(buildMvhd(movieTicks, hasAudioTrack ? 3 : 2, movieTimescale).build());
   moovBody.push(videoTrak.build());
-  if (hasAudioTrack && rawAudio) {
+  if (aacAudio) {
+    moovBody.push(buildAacAudioTrak(aacAudio, videoChunkOffset + totalVideoBytes).build());
+  } else if (hasAudioTrack && pcmAudio) {
     const audioChunkOffset = videoChunkOffset + totalVideoBytes;
-    moovBody.push(buildAudioTrak(rawAudio, audioSampleFrames, audioChunkOffset).build());
+    moovBody.push(buildAudioTrak(pcmAudio, audioSampleFrames, audioChunkOffset).build());
   }
   const moov = box("moov", moovBody);
 
   const mdatBody = new ByteBuilder();
   for (const sample of samples) mdatBody.push(sample.data);
+  if (aacAudio) for (const sample of aacAudio.samples) mdatBody.push(sample.data);
   if (trimmedAudioBytes) mdatBody.push(trimmedAudioBytes);
   const mdat = box("mdat", mdatBody);
 
@@ -504,6 +602,7 @@ export function muxMp4(request: MuxMp4Request): MuxMp4Result {
 }
 
 /** 결과 MIME — 코덱 문자열이 있으면 함께 표기한다. */
-export function mp4MimeType(codecString?: string): string {
-  return codecString ? `video/mp4; codecs="${codecString}"` : "video/mp4";
+export function mp4MimeType(codecString?: string, audioCodec?: "mp4a.40.2"): string {
+  const codecs = [codecString, audioCodec].filter(Boolean).join(",");
+  return codecs ? `video/mp4; codecs="${codecs}"` : "video/mp4";
 }

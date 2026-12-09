@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { drawingStyleRecipeSchema } from "../../ai/studio-drawing-style-model";
 import type { PlotrDocumentState } from "./plotr-types";
 
 const text = z.string().max(200_000);
@@ -16,6 +17,7 @@ const style = z.object({
   labelKo: text, lineWeight: number, proportionStyle: z.enum(["sd", "webtoon", "realistic"]),
   coloringTone: z.enum(["cel", "watercolor", "monochrome", "cinematic"]), textureGrain: number,
   backgroundAtmosphere: text, referenceImages: z.array(image).max(3).optional(),
+  traitRecipe: drawingStyleRecipeSchema.optional(),
 });
 const actor = z.object({ id: z.enum(["actor-a", "actor-b"]), labelKo: text, x: number, z: number });
 const cut = z.object({

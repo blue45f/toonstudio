@@ -101,6 +101,8 @@ export const StudioAiMessagesSchema = z
       .optional(),
     messages: z.array(MessageSchema).min(1).max(STUDIO_AI_MESSAGES_LIMITS.maxMessages),
     output_config: OutputConfigSchema.optional(),
+    dataClass: z.enum(["public", "private", "personal", "sensitive", "unknown"]).optional(),
+    openRouterPolicyVersion: z.string().max(32).optional(),
   })
   .strict()
   .superRefine((value, context) => {

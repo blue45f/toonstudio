@@ -466,6 +466,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* 전역 모션 축소가 transform을 지워도 현재 위치의 밑줄은 제자리에 남긴다. */
+  .site-header__ink { left: var(--ink-x, 0px); width: calc(var(--ink-w, 0) * 1px); transform: none; }
   .site-header,
   .site-header__primary-link,
   .site-header__create,

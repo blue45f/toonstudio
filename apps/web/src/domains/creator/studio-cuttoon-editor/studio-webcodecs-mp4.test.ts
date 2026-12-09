@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mp4MimeType, muxMp4, type Mp4SampleInput } from "../studio-webcodecs-mp4";
+import { mp4MimeType, muxMp4, readMp4AacAudioSpecificConfig, type Mp4AacAudioTrackInput, type Mp4SampleInput } from "../studio-webcodecs-mp4";
 
 // ── 최소 박스 리더 (검증 전용) ────────────────────────────────────────
 
@@ -163,5 +163,63 @@ describe("mp4MimeType", () => {
   it("코덱 문자열 유무로 표기가 갈린다", () => {
     expect(mp4MimeType()).toBe("video/mp4");
     expect(mp4MimeType("avc1.640028")).toBe('video/mp4; codecs="avc1.640028"');
+  });
+  it("AAC가 실제 트랙으로 들어갈 때에만 오디오 코덱을 함께 표기한다", () => {
+    expect(mp4MimeType("avc1.640028", "mp4a.40.2")).toBe('video/mp4; codecs="avc1.640028,mp4a.40.2"');
+  });
+});
+
+function aacTrack(): Mp4AacAudioTrackInput {
+  return { codec: "aac", sampleRate: 48000, channels: 2, codecPrivate: new Uint8Array([0x11, 0x90]), encoderDelayFrames: 1024, sampleFrames: 47999, samples: Array.from({ length: 48 }, (_, index) => ({ data: new Uint8Array([0x21, index]) })) };
+}
+function audioBoxes(bytes: Uint8Array) {
+  const moov = readBoxes(bytes, 0, bytes.length).find((entry) => entry.type === "moov"); if (!moov) throw new Error("moov missing");
+  const track = readBoxes(bytes, moov.bodyStart, moov.start + moov.size).filter((entry) => entry.type === "trak")[1]; if (!track) throw new Error("audio track missing");
+  const media = findChild(bytes, track, "mdia"); const table = findChild(bytes, findChild(bytes, media, "minf"), "stbl"); return { moov, track, media, table };
+}
+function readDescriptor(bytes: Uint8Array, at: number): { tag: number; body: number; end: number } {
+  const tag = bytes[at]; if (tag === undefined) throw new Error("descriptor missing"); let size = 0; let index = at + 1;
+  for (let count = 0; count < 4; count++) { const value = bytes[index++]; if (value === undefined) throw new Error("descriptor truncated"); size = size * 128 + (value & 127); if (!(value & 128)) return { tag, body: index, end: index + size }; }
+  throw new Error("descriptor length overflow");
+}
+
+describe("AAC-LC MP4 초기화와 gapless 시간", () => {
+  it("mp4a/esds에 실제 ASC·object type·SL descriptor를 기록한다", () => {
+    const audio = aacTrack(); const { bytes, hasAudioTrack } = muxMp4({ width: 64, height: 64, codecPrivate: AVC_C, samples: [sample(1, 0, 1_000_000, true)], audioTrack: audio });
+    expect(hasAudioTrack).toBe(true); const { table } = audioBoxes(bytes); const stsd = findChild(bytes, table, "stsd");
+    const entry = readBoxes(bytes, stsd.bodyStart + 8, stsd.start + stsd.size)[0]; if (!entry) throw new Error("sample entry missing"); expect(entry.type).toBe("mp4a");
+    const esds = readBoxes(bytes, entry.bodyStart + 28, entry.start + entry.size).find((part) => part.type === "esds"); if (!esds) throw new Error("esds missing");
+    const es = readDescriptor(bytes, esds.bodyStart + 4); expect(es.tag).toBe(3);
+    const decoder = readDescriptor(bytes, es.body + 3); expect(decoder.tag).toBe(4); expect(bytes[decoder.body]).toBe(0x40); expect(bytes[decoder.body + 1]).toBe(0x15);
+    const asc = readDescriptor(bytes, decoder.body + 13); expect(asc.tag).toBe(5); expect(bytes.subarray(asc.body, asc.end)).toEqual(audio.codecPrivate);
+    const sl = readDescriptor(bytes, decoder.end); expect(sl.tag).toBe(6); expect(bytes[sl.body]).toBe(2);
+    const offset = u32At(bytes, findChild(bytes, table, "stco").bodyStart + 8); expect(bytes.subarray(offset, offset + 4)).toEqual(new Uint8Array([0x21, 0, 0x21, 1]));
+  });
+  it("movie clock·edit list·마지막 packet 길이로 앞 지연과 뒤 padding을 표본 단위로 제거한다", () => {
+    const { bytes } = muxMp4({ width: 64, height: 64, codecPrivate: AVC_C, samples: [sample(1, 0, 1_000_000, true)], audioTrack: aacTrack() });
+    const { moov, track, media, table } = audioBoxes(bytes); const mvhd = findChild(bytes, moov, "mvhd");
+    expect(u32At(bytes, mvhd.bodyStart + 12)).toBe(48000); expect(u32At(bytes, mvhd.bodyStart + 16)).toBe(48000);
+    const mdhd = findChild(bytes, media, "mdhd"); expect(u32At(bytes, mdhd.bodyStart + 12)).toBe(48000); expect(u32At(bytes, mdhd.bodyStart + 16)).toBe(49023);
+    const edit = findChild(bytes, findChild(bytes, track, "edts"), "elst"); expect(u32At(bytes, edit.bodyStart + 4)).toBe(1); expect(u32At(bytes, edit.bodyStart + 8)).toBe(47999); expect(u32At(bytes, edit.bodyStart + 12)).toBe(1024);
+    const stts = findChild(bytes, table, "stts"); expect(u32At(bytes, stts.bodyStart + 4)).toBe(2); expect(u32At(bytes, stts.bodyStart + 8)).toBe(47); expect(u32At(bytes, stts.bodyStart + 12)).toBe(1024); expect(u32At(bytes, stts.bodyStart + 16)).toBe(1); expect(u32At(bytes, stts.bodyStart + 20)).toBe(895);
+  });
+  it("ASC와 패킷 계약을 위반하면 AAC인 척 결과물을 만들지 않는다", () => {
+    const request = { width: 64, height: 64, codecPrivate: AVC_C, samples: threeSamples() };
+    expect(() => muxMp4({ ...request, audioTrack: { ...aacTrack(), sampleRate: 44100 } })).toThrow();
+    expect(() => muxMp4({ ...request, audioTrack: { ...aacTrack(), encoderDelayFrames: -1 } })).toThrow();
+    expect(() => muxMp4({ ...request, audioTrack: { ...aacTrack(), samples: aacTrack().samples.slice(1) } })).toThrow();
+    expect(() => muxMp4({ ...request, audioTrack: { ...aacTrack(), samples: aacTrack().samples.map(() => ({ data: new Uint8Array([0xff, 0xf1]) })) } })).toThrow(/ADTS/);
+  });
+  it("기존 sowt 트랙과 기본 millisecond movie clock은 그대로 유지한다", () => {
+    const pcm = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]); const { bytes, hasAudioTrack } = muxMp4({ width: 64, height: 64, codecPrivate: AVC_C, samples: threeSamples(), audioTrack: { pcmS16Le: pcm, sampleRate: 48000, channels: 2 } });
+    expect(hasAudioTrack).toBe(true); const { moov, table } = audioBoxes(bytes); const stsd = findChild(bytes, table, "stsd"); const entry = readBoxes(bytes, stsd.bodyStart + 8, stsd.start + stsd.size)[0];
+    expect(entry?.type).toBe("sowt"); expect(u32At(bytes, findChild(bytes, moov, "mvhd").bodyStart + 12)).toBe(1000);
+    const offset = u32At(bytes, findChild(bytes, table, "stco").bodyStart + 8); expect(bytes.subarray(offset, offset + pcm.length)).toEqual(pcm);
+  });
+  it("일반 ASC와 SBR 미사용 확장을 읽고 HE-AAC·960프레임 설정은 거부한다", () => {
+    expect(readMp4AacAudioSpecificConfig(new Uint8Array([0x11, 0x90]))).toEqual({ sampleRate: 48000, channels: 2 });
+    expect(readMp4AacAudioSpecificConfig(new Uint8Array([0x11, 0x90, 0x56, 0xe5, 0]))).toEqual({ sampleRate: 48000, channels: 2 });
+    expect(() => readMp4AacAudioSpecificConfig(new Uint8Array([0x11, 0x94]))).toThrow();
+    expect(() => readMp4AacAudioSpecificConfig(new Uint8Array([0x2b, 0x90]))).toThrow();
   });
 });

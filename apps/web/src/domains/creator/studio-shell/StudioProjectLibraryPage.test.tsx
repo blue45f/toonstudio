@@ -73,16 +73,15 @@ afterEach(() => {
   window.localStorage.clear();
   vi.restoreAllMocks();
 });
-
 describe("StudioProjectLibraryPage", () => {
   it("첫 방문의 시작은 본문 블록이 맡고, 작품이 모이면 부가 관리 도구를 목록 뒤에 접어 둔다", () => {
     const first = render(<MemoryRouter initialEntries={["/studio"]}><StudioProjectLibraryPage /></MemoryRouter>);
-    // 첫 방문: 머리의 새 작업·파일 가져오기 대신 본문의 '바로 그리기'와 '다른 방법으로 시작'(/create — 가져오기 포함).
-    const firstWork = screen.getByRole("region", { name: /첫 원고를 펼쳐요|Open a vertical webtoon canvas/u });
+    const firstWork = screen.getByRole("region", { name: /첫 원고를 펼쳐요|Your first manuscript/u });
     expect(within(firstWork).getByRole("link", { name: /^바로 그리기|^Start drawing/u })).toBeTruthy();
+    fireEvent.click(within(firstWork).getByText(/^다른 시작$|^More ways to start$/u));
     expect(within(firstWork).getByRole("link", { name: /^다른 방법으로 시작$|^Other ways to start$/u }).getAttribute("href")).toBe("/create");
     expect(screen.queryByRole("link", { name: /^새 작업$|^New work$/u })).toBeNull();
-    expect(screen.queryByText(/^보관함·저장·제작 관리$|^Archive, storage & production$/u)).toBeNull();
+    expect(screen.queryByText(/^저장·관리$|^Storage & management$/u)).toBeNull();
     first.unmount();
 
     for (let index = 0; index < 6; index += 1) {
@@ -94,7 +93,7 @@ describe("StudioProjectLibraryPage", () => {
     if (!toolbar) throw new Error("내 작업 도구 영역이 없습니다.");
     const tools = within(toolbar);
     expect(tools.getByRole("link", { name: /^새 작업$|^New work$/u }).closest("details")).toBeNull();
-    const label = screen.getByText(/^보관함·저장·제작 관리$|^Archive, storage & production$/u);
+    const label = screen.getByText(/^저장·관리$|^Storage & management$/u);
     const summary = label.closest("summary");
     if (!summary) throw new Error("부가 관리 도구의 공개 접기 제목이 없습니다.");
     expect(summary.closest('[data-studio-library-toolbar="true"]')).toBeNull();
@@ -107,9 +106,10 @@ describe("StudioProjectLibraryPage", () => {
     fireEvent.click(summary);
     expect(details.open).toBe(true);
     expect(within(details).getByRole("link", { name: /저장·백업|Save & backup/u }).getAttribute("href")).toBe("/studio?view=storage");
+    fireEvent.click(screen.getByText(/^보기$|^View$/u));
     const workViews = screen.getByRole("navigation", { name: /내 작업 보기|My work views/u });
     expect(within(workViews).getByRole("link", { name: /보관함|Archive/u }).getAttribute("href")).toBe("/studio?view=archived");
-    expect(workViews.closest("details")).toBeNull();
+    expect(workViews.closest("details")?.open).toBe(true);
     expect(within(details).getByRole("link", { name: /^내보내기$|^Export$/u }).getAttribute("href")).toBe("/studio?view=exports");
     expect(within(details).getByRole("link", { name: /^게시$|^Publishing$/u }).getAttribute("href")).toBe("/studio?view=publications");
     expect(within(details).getByRole("link", { name: /^제작 관리$|^Production management$/u }).getAttribute("href")).toBe("/production");
@@ -123,7 +123,6 @@ describe("StudioProjectLibraryPage", () => {
     const recent = screen.getByRole("region", { name: /최근 작업 빠른 이어하기|Quick resume recent work/u });
     expect(recent.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
-
   it("예제 시딩은 유지하면서 두 연습 안내보다 실제 작업을 먼저 보여 준다", async () => {
     createStudioProject(window.localStorage, {
       id: "work-before-guides",
@@ -152,7 +151,6 @@ describe("StudioProjectLibraryPage", () => {
     expect(screen.getByRole("heading", { name: /예제 프로젝트로 한 컷을 완주해 보세요|Finish one panel with the example project/u })).toBe(example);
     expect(screen.getByRole("heading", { name: /완성 원고를 뜯어보고, 따라 그려 보세요|Take a finished manuscript apart, then trace it/u })).toBe(sample);
   });
-
   it("시작 안내는 접이 패널 대신 첫 작품 블록의 실습 과정 링크 하나로 둔다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/studio"]}>
@@ -164,8 +162,9 @@ describe("StudioProjectLibraryPage", () => {
     expect(screen.queryByText(/시작 가이드와 추천 도구|Getting started and recommended tools/u)).toBeNull();
     expect(screen.queryByText(/작업 방식과 시작 가이드 설정|Work preferences and getting started/u)).toBeNull();
     expect(container.querySelector("[data-studio-creator-lobby]")).toBeNull();
-    const firstWork = screen.getByRole("region", { name: /첫 원고를 펼쳐요|Open a vertical webtoon canvas/u });
+    const firstWork = screen.getByRole("region", { name: /첫 원고를 펼쳐요|Your first manuscript/u });
     expect(title.compareDocumentPosition(firstWork) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(within(firstWork).getByText(/^다른 시작$|^More ways to start$/u));
     const practice = within(firstWork).getByRole("link", { name: /실습 과정으로 배우기|Learn with practice lessons/u });
     expect(practice.getAttribute("href")).toBe("/learn/studio");
     // 강조 채움은 '바로 그리기' 하나다.
@@ -397,6 +396,7 @@ describe("StudioProjectLibraryPage", () => {
       </MemoryRouter>,
     );
 
+    fireEvent.click(screen.getByText(/^보기$|^View$/u));
     fireEvent.click(await screen.findByRole("button", { name: /전체 선택 \(2\)|Select all \(2\)/u }));
     fireEvent.click(screen.getByRole("button", { name: /선택 완전 삭제|Delete selected/u }));
     const dialog = await screen.findByRole("alertdialog");
@@ -452,7 +452,7 @@ describe("StudioProjectLibraryPage", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/보관한 프로젝트가 없어요|There are no archived projects/u)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /보관함이 비어 있어요|Archive is empty/u })).toBeTruthy();
     expect(screen.getByRole("link", { name: /내 작업으로 돌아가기|Back to My work/u }).getAttribute("href")).toBe("/studio");
     expect(screen.getByRole("link", { name: /새 작업 시작|Start new work/u }).getAttribute("href")).toBe("/create");
     unmount();
@@ -463,7 +463,7 @@ describe("StudioProjectLibraryPage", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/휴지통이 비어 있어요|Trash is empty/u)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /휴지통이 비어 있어요|Trash is empty/u })).toBeTruthy();
     expect(screen.getByRole("link", { name: /내 작업으로 돌아가기|Back to My work/u }).getAttribute("href")).toBe("/studio");
     expect(screen.getByRole("link", { name: /백업 파일 열기|Open backup file/u }).getAttribute("href")).toBe("/studio/import");
   });

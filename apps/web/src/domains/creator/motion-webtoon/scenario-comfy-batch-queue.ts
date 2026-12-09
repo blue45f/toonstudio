@@ -187,6 +187,11 @@ export async function runScenarioComfyBatchQueue(params: {
   readonly signal?: AbortSignal;
   readonly nowMs?: () => number;
   readonly onProgress?: (update: ScenarioComfyBatchProgressUpdate) => void;
+  readonly onCutAdopted?: (
+    cutId: string,
+    entry: AppliedScenarioCutImageEntry,
+    nextAppliedImages: AppliedScenarioCutImageMap,
+  ) => void;
   readonly renderCut: (context: {
     readonly target: PlannedScenarioComfyBatchTarget;
     readonly scene: ScenarioSceneNode;
@@ -276,12 +281,18 @@ export async function runScenarioComfyBatchQueue(params: {
         continue;
       }
 
-      nextApplied[target.cutId] = Object.freeze({
+      const adoptedEntry = Object.freeze({
         dataUrl: rendered.imageDataUrl,
         sceneFingerprint: target.fingerprintAtStart,
         ...(rendered.recipe ? { recipe: rendered.recipe } : {}),
       });
+      nextApplied[target.cutId] = adoptedEntry;
       completedCutIds.push(target.cutId);
+      params.onCutAdopted?.(
+        target.cutId,
+        adoptedEntry,
+        Object.freeze({ ...nextApplied }),
+      );
 
       const ev = recordScenarioRuntimeYieldEvent({
         actorId: params.actorId ?? null,

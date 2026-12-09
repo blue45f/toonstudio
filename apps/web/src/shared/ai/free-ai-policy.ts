@@ -1,5 +1,7 @@
 import { isOpenRouterFreeModel } from "@toonstudio/contracts/studio-openrouter-free";
+import { openRouterRegionForBaseUrl, type OpenRouterPrivacySettings } from "@toonstudio/contracts/studio-ai-transmission-policy";
 
+import { openRouterConnectionPrivacyIssue } from "./ai-data-transfer-policy";
 import { isPrivateOrLocalAiHostname } from "./ai-host-policy";
 import { anthropicConnectionIssue, isAnthropicBaseUrl } from "./assist/assist-protocol";
 
@@ -22,6 +24,7 @@ export interface FreeAiConnectionLike {
   imageModel: string;
   costPolicy: UserAiCostPolicy;
   openRouterFreeBillingConfirmed?: boolean;
+  openRouterPrivacy?: OpenRouterPrivacySettings;
 }
 
 export interface FreeAiPreset {
@@ -238,8 +241,7 @@ export function inferLegacyUserAiCostPolicy(
   if (
     url
     && !unsafeCloudUrl(url)
-    && url.origin === "https://openrouter.ai"
-    && normalizedApiPath(url) === "/api/v1"
+    && openRouterRegionForBaseUrl(connection.baseUrl) !== null
     && isOpenRouterFreeModel(connection.textModel)
     && !connection.imageModel.trim()
   ) {
@@ -309,8 +311,8 @@ export function freeAiConnectionSetupIssue(
     return capabilityModelIssue(connection, capability);
   }
   if (connection.costPolicy === "openrouter-free") {
-    if (url.origin !== "https://openrouter.ai" || normalizedApiPath(url) !== "/api/v1") {
-      return "OpenRouter 무료 정책은 공식 https://openrouter.ai/api/v1 주소에서만 사용할 수 있어요.";
+    if (openRouterRegionForBaseUrl(connection.baseUrl) === null) {
+      return "OpenRouter 무료 정책은 공식 지역 API 주소에서만 사용할 수 있어요.";
     }
     if (capability && capability !== "text") {
       return "OpenRouter 무료 라우터는 현재 텍스트 기능에만 배정할 수 있어요.";
@@ -350,7 +352,7 @@ export function freeAiConnectionPolicyIssue(
   if (connection.costPolicy === "openrouter-free" && connection.openRouterFreeBillingConfirmed !== true) {
     return "설정에서 이 OpenRouter 키의 추가 청구 차단과 계정 강제 유료 플러그인 해제를 확인하세요.";
   }
-  return null;
+  return openRouterConnectionPrivacyIssue(connection);
 }
 
 export function assertFreeAiConnection(

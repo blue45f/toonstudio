@@ -14,7 +14,6 @@ import type { StudioRowPopoverAnchor } from "./use-studio-row-popover";
 import { useStudioDrawingSaveDot } from "./use-studio-drawing-save-dot";
 import { StudioDrawingDocumentIdentity, StudioDrawingSaveDot } from "./StudioDrawingDocumentIdentity";
 
-export { StudioDrawingSaveDot } from "./StudioDrawingDocumentIdentity";
 export type { StudioDrawingSaveDotState } from "./use-studio-drawing-save-dot";
 
 export type StudioDrawingDocumentPopoverSession = Pick<StudioCuttoonEditorViewSession,

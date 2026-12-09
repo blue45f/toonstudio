@@ -27,6 +27,8 @@ const LazyLtiDeepLinkingPage = lazy(() =>
   })),
 );
 
+const LazyDirectionLearningPage = lazy(() => import("./direction/DirectionLearningPage"));
+
 /**
  * 학습 본문 전환 — 섹션 셸(내비·배너·진행 스트립)은 LearnSectionShell이 소유하고,
  * 이 컴포넌트는 /learn/* 경로별로 어떤 화면을 본문에 넣을지만 정한다.
@@ -68,7 +70,11 @@ export function LearnPage() {
 
   return (
     <LearnSectionShell>
-      {isLtiDeepLinking ? (
+      {normalizedPath === "/learn/direction" ? (
+        <Suspense fallback={<p role="status">{bt("연출 실습을 준비하고 있어요.", "Loading direction practice.")}</p>}>
+          <LazyDirectionLearningPage />
+        </Suspense>
+      ) : isLtiDeepLinking ? (
         <Suspense fallback={null}>
           <LazyLtiDeepLinkingPage />
         </Suspense>
