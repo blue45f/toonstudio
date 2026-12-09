@@ -96,6 +96,11 @@ test("수동 실행은 browser-only 증거이며 sourceStable·실패 artifact�
   assert.match(called, /^ {10}ref: \$\{\{ github\.sha \}\}$/mu);
   assert.match(called, /^ {10}ASSISTED_EXPECTED_HEAD: \$\{\{ github\.sha \}\}$/mu);
   assert.doesNotMatch(called, /harness:verify|typecheck-shards|PRE_PUSH_BASE|typecheck-verdict|ASSISTED_HARNESS_OUTCOME/u);
+  const prepare = step(called, "실행기 증거 경로 준비");
+  assert.doesNotMatch(called.split("\n    steps:\n")[0], /runner\.temp/u);
+  assert.match(prepare, /evidence_dir="\$RUNNER_TEMP\/studio-assisted-production"/u);
+  assert.match(prepare, /printf 'ASSISTED_EVIDENCE_DIR=%s\\n' "\$evidence_dir" >> "\$GITHUB_ENV"/u);
+  assert.ok(called.indexOf(prepare) < called.indexOf("      - name: 호출한 CI의 정확한 HEAD와 UI 입력 고정"));
   const final = step(called, "성공·실패 보고서와 최종 소스 상태 보존");
   assert.match(final, /if: \$\{\{ always\(\) \}\}/u);
   assert.match(final, /head === process\.env\.ASSISTED_CHECKOUT_HEAD && status === ''/u);

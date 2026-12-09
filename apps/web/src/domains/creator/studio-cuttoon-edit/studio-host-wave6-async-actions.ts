@@ -250,7 +250,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
       existingFrames,
       CANVAS_W,
       baseCanvasH,
-      scenesResult.data.scenes.map(scene => ({ ...scene, comicArtStyleId: comicContext?.creationSettings?.artStyleId })),
+      scenesResult.data.scenes.map(scene => ({ ...scene, sourceScript: undefined, comicArtStyleId: comicContext?.creationSettings?.artStyleId })),
     );
     if (panels.length === 0) {
       setScenarioError(messages.empty);

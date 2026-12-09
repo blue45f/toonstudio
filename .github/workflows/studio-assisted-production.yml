@@ -21,8 +21,14 @@ jobs:
     env:
       CI: "1"
       NODE_OPTIONS: --max-old-space-size=12288
-      ASSISTED_EVIDENCE_DIR: ${{ runner.temp }}/studio-assisted-production
     steps:
+      - name: 실행기 증거 경로 준비
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence_dir="$RUNNER_TEMP/studio-assisted-production"
+          mkdir -p "$evidence_dir"
+          printf 'ASSISTED_EVIDENCE_DIR=%s\n' "$evidence_dir" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}

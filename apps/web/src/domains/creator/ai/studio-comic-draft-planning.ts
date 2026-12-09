@@ -64,7 +64,7 @@ export async function planStudioComicDraft(
     throw new Error(`AI가 요청한 ${sceneCountHint}컷 대신 ${parsed.data.scenes.length}컷을 반환했어요. 원고와 기존 컷은 보존했어요. 컷 수를 다시 선택해 구성해 주세요.`);
   if (parsed.data.characterDescription.length > 4_000) throw new Error("생성된 인물 설명이 저장 한도를 넘었어요. 원고와 기존 컷은 보존했어요.");
   return { kind: "ai", creationSettings: settings, characterDescription: session.characterDescription || parsed.data.characterDescription,
-    scenes: layoutScenarioPanels([], 800, 1_280, parsed.data.scenes.map(scene => ({ ...scene, comicArtStyleId: settings.artStyleId }))).panels,
+    scenes: layoutScenarioPanels([], 800, 1_280, parsed.data.scenes.map(scene => ({ ...scene, sourceScript: undefined, comicArtStyleId: settings.artStyleId }))).panels,
     provenance: { provider: result.data.provider, model: result.data.model, transport: "server", promptVersion: 1,
       createdAt: new Date().toISOString(), requestId: result.data.requestId, usage: result.data.usage },
   };
