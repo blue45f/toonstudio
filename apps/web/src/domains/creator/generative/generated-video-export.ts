@@ -1,4 +1,4 @@
-import { studioMediaProvenanceSchema } from "../studio-media-provenance";
+import { studioMediaProvenanceSchema } from "../media-provenance/studio-media-provenance";
 import {
   GENERATED_VIDEO_LIMITS, defaultGeneratedVideoEdit,
   type EditableGeneratedClip, type GeneratedClip,

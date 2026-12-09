@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { StudioMediaProvenance } from "../studio-media-provenance";
+import type { StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { GENERATED_VIDEO_LIMITS, type EditableGeneratedClip } from "./generated-video-edit";
 import { type GeneratedVideoCaption } from "./generated-video-captions";

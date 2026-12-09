@@ -1,4 +1,4 @@
-import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../studio-media-provenance";
+import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { assertLipSyncActive, readLipSyncAudio } from "../animation/lip-sync-audio";
 import { LIP_SYNC_MAX_AUDIO_BYTES, LIP_SYNC_MAX_DURATION_SEC, validateLipSyncAudio, type LipSyncAudio } from "../animation/lip-sync-model";

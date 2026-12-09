@@ -1,4 +1,4 @@
-import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../studio-media-provenance";
+import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 
 export const GENERATED_VIDEO_LIMITS = Object.freeze({
   maxSourceBytes: 64 * 1024 * 1024,

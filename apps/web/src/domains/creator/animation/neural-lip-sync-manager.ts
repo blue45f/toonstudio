@@ -1,6 +1,6 @@
 import { probeGeneratedVideo } from "../generative/generated-video-media";
 import { readGeneratedVideoSourceAudio } from "../generative/generated-video-source-audio";
-import { withStudioMediaSourceHash, type StudioMediaProvenance } from "../studio-media-provenance";
+import { withStudioMediaSourceHash, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 import { NEURAL_LIP_SYNC_MODEL, neuralLipSyncText as t, prepareNeuralLipSyncInput, type NeuralLipSyncInput } from "./neural-lip-sync-input";
 import { cancelNeuralLipSync, downloadNeuralLipSync, NeuralLipSyncHttpError, pollNeuralLipSync, submitNeuralLipSync } from "./neural-lip-sync-provider";
 import { neuralLipSyncRepository, type NeuralLipSyncJob, type NeuralLipSyncRepository } from "./neural-lip-sync-repository";

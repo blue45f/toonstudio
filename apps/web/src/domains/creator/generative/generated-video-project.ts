@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { studioMediaProvenanceSchema } from "../studio-media-provenance";
+import { studioMediaProvenanceSchema } from "../media-provenance/studio-media-provenance";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { validateLipSyncAudio } from "../animation/lip-sync-model";
 import { GENERATED_VIDEO_AUDIO_LIMITS, generatedVideoAudioSourcePcmBytes, type GeneratedVideoAudioTrack } from "./generated-video-audio";
