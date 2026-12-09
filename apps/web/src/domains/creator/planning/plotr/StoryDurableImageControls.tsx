@@ -6,9 +6,9 @@ import { storyDurableInputKey } from "./story-durable-image-plan";
 import { storyImageReceiptActive } from "./story-durable-image-storage";
 
 const BUTTON = "min-h-11 min-w-11 rounded-lg border border-line bg-panel px-3 py-2 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
-export function StoryDurableImageControls({ document, onChange, readOnly = false }: { readonly document: PlotrDocumentState; readonly onChange: (document: PlotrDocumentState) => boolean | void; readonly readOnly?: boolean }) {
+export function StoryDurableImageControls({ document, onChange, readOnly = false, readCurrent }: { readonly document: PlotrDocumentState; readonly onChange: (document: PlotrDocumentState) => boolean | void; readonly readOnly?: boolean; readonly readCurrent?: () => PlotrDocumentState }) {
   const bt = useBilingual("studio.story.durableImages");
-  const queue = useStoryDurableImages(document, onChange, readOnly);
+  const queue = useStoryDurableImages(document, onChange, readOnly, readCurrent);
   const fingerprint = storyDurableInputKey(document);
   const emptyCuts = document.cuts.filter((cut) => !cut.generatedImage).length;
   const active = queue.receipts.some(storyImageReceiptActive);

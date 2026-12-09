@@ -1,9 +1,10 @@
 # 콘티 제작 기능 복구와 검증
 
-- 상태: `current` — `feat/storyboard-production-workflow` 구현 브랜치. 운영 반영 전.
+- 상태: `current` — 초기 복구 PR 병합 확인, 최종 매체·저장 보정은 후속 브랜치에서 검증 중. 운영 배포 확인 전.
 - 기준일: 2026-12-09
-- 초안 PR: [#3403](https://github.com/blue45f/toonstudio/pull/3403)
+- 초기 복구 PR: [#3403](https://github.com/blue45f/toonstudio/pull/3403), 2026-12-09 병합 확인.
 - 복구 기준: main `04fb210aa5bf0c2bd908f7251a651cc1592802f1`
+- 후속 통합 기준: main `dcb5377c8f88b5543f7eb0a05023eed7c4a831d0`
 
 ## 복구의 의미
 
@@ -32,7 +33,7 @@
 | 대사 오디오 | PCM을 실제 WAV로 만들고 음악·효과음과 영상 오디오에 혼합한다. 동일 입력 저장본 재사용·저장 실패 복구·계정 전환 차단을 지원한다. | 음성 공급자 실행과 로컬 파일 혼합은 서로 다른 검증 경로다. |
 | 자기 목소리 등록 | 실제 ElevenLabs 등록·조회·TTS·동의 철회·삭제 API와 DB 원장, 화자별 음색 선택기를 연결한다. | 실제 유료 호출은 하지 않았다. 사용자 동의 확인은 생체 본인 인증을 의미하지 않는다. 지갑 크레딧 차감은 연결하지 않았다. |
 | 2D 립싱크 | 기준 그림·WAV/MP3·입 모양 PNG를 넣고 파형 기반 입 모양을 편집한 뒤 실제 오디오 포함 WebM을 만든다. | 2D 합성이며 얼굴 재연 모델의 추론이 아니다. 출력 상한은 1,280px·24fps다. |
-| 영상 클립 편집 | 로컬 MP4/WebM 가져오기, trim·split·reverse·0.25~4배속·재배치·fade·연속 구간 합치기·클립 자막, 실제 프레임 시간에 맞춘 WebM을 제공한다. | 현재 편집 결과는 무음 WebM이다. 음성·효과음을 섞는 기존 모션 출력과 구분한다. 다중 공급자 영상 생성·완성 MP4 전체 동등 구현은 아니다. |
+| 영상 클립 편집 | 로컬 MP4/WebM 가져오기, trim·split·reverse·0.25~4배속·재배치·fade·연속 구간 합치기·클립 및 전체 시간 자막, 별도 WAV/MP3 배치·음량·혼합 미리듣기, Opus 오디오 WebM과 지원 브라우저의 H.264 MP4를 연결했다. | 원본 영상 소리는 자동 추출하지 않는다. 현재 검증 브라우저는 AAC 인코딩과 MP4 PCM 재생을 지원하지 않아 MP4는 무음만 출력하며, 오디오 요청을 임의로 버리지 않고 오류로 알린다. 최종 6조건 UI는 검증 중이다. |
 
 자동채색·그림체 변경에 대응하는 기존 참조 이미지 수정/재생성 경로는 재사용한다. 특정 서비스의 자동채색 알고리즘·부분 수정 정확도·요금제·팀 권한·클라우드 정책을 동일하게 구현했다고 주장하지 않는다. 기존 공유·리뷰·프로젝트 권한은 기존 제품 경로를 계속 사용한다.
 
@@ -48,6 +49,8 @@
 
 서버 이미지 생성은 SQLite에 요청 기록을 먼저 저장한다. 브라우저 재접속은 GET 조회만 하며, 응답 유실은 같은 키로 복구한다. 프록시 503을 확정 접수 거절로 취급하지 않는다. 서버가 `INFERENCE_NOT_ADMITTED`와 같은 요청 키를 반환한 경우에만 거절로 기록한다. 취소 응답이 늦어도 이전 계정이나 원고에 결과를 적용하지 않는다.
 
+결과 반영은 React props가 재렌더되기 전이어도 `useStoryDocument.read`의 최신 원고를 읽어 검증한다. 이전 props가 남은 동안 다른 편집이 먼저 커밋되는 회귀를 수정 전 재현했으며, 변경된 입력 거절·같은 입력의 최신 메타데이터 보존·프로젝트 전환 차단을 확인했다.
+
 자기 목소리 등록·합성은 기존 paid admission의 인증·중복·일일 한도를 사용한다. 등록 공급자의 응답을 잃으면 자동 재등록하지 않는다. 동의 철회는 원장에 먼저 기록하고 공급자 삭제 결과를 확인한다. 합성 중 또는 분산 영수증 완료 중 동의를 철회하면 늦은 결과도 사용자에게 반환하지 않는다. 이미 만들어 저장한 WAV는 새 합성 동의와 분리해 보존한다.
 
 운영 상세는 [콘티 이미지 런타임](../operations/story-image-runtime.md)과 [복제 음성 등록·모션 대사](../operations/custom-voice.md)를 따른다.
@@ -56,17 +59,22 @@
 
 실행 환경은 Node 24.22.3·pnpm 11.25.0·TypeScript 6.0.3·Vitest 4.1.12다. 정본 `pnpm-lock.yaml`로 새로 설치했다. lock SHA-256은 `8a2eee45a4aa224bc460b7c38e42229e9f5abf89b62512a53b9e2eb3e0590308`이며 의존성 범위를 낮추거나 lock을 바꾸지 않았다.
 
+시험 파일 목록, 실제 매체 수치, 조건별 화면 결과와 원본 보고서 SHA-256은 [검증 기록](./storyboard-production-validation.json)에 보존한다. 실패한 전체 실행과 수정 후 부분 재검증을 별도 항목으로 기록한다.
+
 ### 자동 시험·타입·DB
 
 | 범위 | 실행 결과 |
 | --- | --- |
-| 복구한 콘티 핵심 | 14개 파일·88개 시험 통과. 저장·대본·컷·인계·내보내기 포함. |
+| 최종 고정 웹 회귀 | 32개 시험 파일·261개 시험 통과. 콘티 저장·대본·컷·인계·내보내기, 개인 런타임 계약, LoRA, 모션 대사·복제 음성, 립싱크, 실제 `StudioEditorRoute`의 로컬 문서 인계 연결을 포함한다. 새 영상 오디오·컨테이너 시험은 별도 범위다. |
 | 백그라운드 이미지의 프런트 계약 | manager·기존 client·신규 client 3개 파일·32개 시험 통과. |
+| 재렌더 전 이미지 반영 경합 | 실제 Controls·hook의 신규 3개 회귀를 포함해 manager·Workbench 3개 파일·21개 시험 통과. 수정 전 최신 대본 덮어쓰기를 재현했다. |
 | 신규 Python 콘티 계약 | 26개 시험 통과. 순서·참조·SQLite·동일 요청·소유자·취소·507 공간 제한·GPU 승인 요청 형식 포함. |
 | 기존 Python runtime까지 포함한 검사 | 새 GPU 승인 요청 시험 추가 전 실행: 71개 통과·2개 실패·1개 skip. 실패는 변경하지 않은 의존성 하한 기대값과 현재 requirements의 불일치다. skip은 설치되지 않은 모델 의존성이 필요한 기존 시험이다. |
 | 복제 음성의 PostgreSQL | 실제 격리 PostgreSQL 17.12에서 11개 경계 통과. migration 반복·동시 등록·소유자·중복·철회 경합·한도 rollback 포함. |
+| 빈 DB bootstrap의 마이그레이션 계약 | 이번 `0157_custom_voice` 추가를 고정 기대 목록에 반영한 뒤 `scripts/bootstrap-empty-production-database.test.mjs` 35개 시험 통과. 기존 마이그레이션 기대값은 유지했다. |
 | 복제 음성·모션 focused 타입 | 정본 tsconfig를 상속한 API 4개 진입점·웹 20개 진입점 TypeScript 6 검사 통과. |
-| 콘티 focused 타입 | 제품 진입점 51개를 정본 tsconfig·strict·실제 의존성으로 검사해 통과. 최종 통합 변경 후 재검사를 수행한다. |
+| 영상·오디오 focused 타입 | 실제 `StudioGenerativePage`·편집기·오디오/자막·공유 WebM mux와 새 시험을 포함한 18개 진입점 TypeScript 6 검사 통과. 이후 실제 브라우저에서 확인한 raw Opus와 0.1ms 시간 눈금 보정까지 포함한 최종 재검사는 최신 main 통합 뒤 수행한다. |
+| 콘티 focused 타입 | 실제 `PlotrStoryAtelierWorkbench`·`PersonalRuntimeWorkspace`·`StudioAiStoryboardDirectorSection`을 포함한 제품 진입점 54개를 정본 tsconfig·strict·실제 의존성으로 검사해 통과. sparse checkout에서 빠진 Vello 선언은 HEAD의 원본 그대로 복원했다. 이후 원고 authority 보정과 최신 main 통합을 포함해 재검사한다. 전체 `StudioEditorRoute`·2D Host 타입 검사 통과를 뜻하지 않는다. |
 | 전체 웹·API 타입 | 환경 메모리 제한에서 SIGKILL/137로 중단. 오류 0 또는 통과로 기록하지 않는다. 별도 TS 7 보조 시도도 중단됐으며 정본 게이트의 대체 증거로 사용하지 않는다. |
 
 중복되는 부분 집합 시험 수를 더해 전체 통과 수로 표시하지 않는다. 최종 통합 시험과 화면 검증의 확정 수치는 아래 실행 기록과 PR에 기록한다.
@@ -81,9 +89,9 @@
 | `scripts/story-image-export-browser.mjs` | 실제 이미지 출력·원본 ZIP·PSD/PDF와 6조건. 생성 모델 호출 없음. |
 | `scripts/story-durable-images-browser.mjs` | 6조건 통과. 브라우저 새로고침 전후 POST 1회, 실제 SQLite gateway, 소재 1개·컷 2개 원고 저장, 원본 ZIP 3개 PNG+manifest, 서버 취소 확인. 모델은 CPU 이미지 fixture. |
 | `scripts/generated-video-browser.mjs` | 6조건과 실제 5개 영상 출력 통과. 2배속 1초/24프레임, 역재생·재배치 3초/72프레임, fade·MP4 입력, 원본 해시 보존·취소·미지원 처리 포함. |
-| `scripts/audio-lip-sync-browser.mjs` | 6조건 통과. VP9+Opus 실제 디코딩으로 입 모양·오디오 확인. 끝부분 오디오 보존 보정의 최종 매체 검증을 별도로 기록한다. |
-| `scripts/motion-dialogue-browser.mjs` | 실제 격리 `MotionWebtoonPage`의 기능 13개 통과. SQLite/CAS 복원·저장 실패 복구·실제 WAV/영상 오디오·복제 음성 선택/철회 포함. 전체 라우트 실행은 메모리로 중단. 최종 6조건 재확인 결과를 별도 기록한다. |
-| `scripts/story-workbench-browser.mjs` | 실제 Workbench 저장→재로딩→2D 인계 소비자의 통합 검증. 전체 2D Host는 read/apply 어댑터로 구분한다. 최종 실행 결과를 별도 기록한다. |
+| `scripts/audio-lip-sync-browser.mjs` | 6조건 통과. VP9+Opus 파일을 실제 디코딩해 입 모양 4개 프레임과 음성을 확인했다. 2초 입력의 마지막 50ms 신호 RMS는 원본 0.424256·출력 0.423974다. 꼬리 무음을 실제 버퍼에 추가한 후 영상 2.145초·디코딩 오디오 2.1초로 끝 신호 보존을 확인했다. |
+| `scripts/motion-dialogue-browser.mjs` | 최종 음성 패널·hook·제품 CSS의 6조건 모두 통과. 조건당 기능/복구 8개, 최저 대비 16.02(light)·16.11(dark)·19.23(contrast), 넘침·겹침·접근성·콘솔 오류 0. 별도 격리 `MotionWebtoonPage` 실행은 기능 13개와 실제 오디오 포함 영상 확인까지 통과했지만 당시 누락 이미지 때문에 전체 보고서는 실패했다. 전체 Page/route가 최종 6조건을 통과했다고 해석하지 않는다. |
+| `scripts/story-workbench-browser.mjs` | 실제 Workbench 간편 모드의 SQLite 저장→재로딩과 인계 기능 10개, 6조건의 2D 인계 소비자 검증을 통과했다. 기존 전체 보고서는 SVG 글자 대비 때문에 실패로 남겼다. 실제 컴포넌트의 색과 이름 배경을 수정하고 6조건·24개 SVG 글자를 별도로 재검증해 모두 4.5:1 이상임을 확인했다. 전체 2D Host의 read/apply는 어댑터이며 렌더러·undo·권한·저장 검증을 대신하지 않는다. |
 
 다음 명령은 저장소 루트에서 실행한다. 브라우저에는 해당 환경에서 설치한 Chromium 실행 경로를 `STORYBOARD_CHROMIUM_PATH`로 지정한다. 자기 목소리 DB 시험은 격리된 로컬 PostgreSQL만 허용한다.
 
@@ -97,14 +105,21 @@ node scripts/story-workbench-browser.mjs
 node scripts/audio-lip-sync-browser.mjs
 node scripts/generated-video-browser.mjs
 MOTION_DIALOGUE_ISOLATED_PAGE=1 node scripts/motion-dialogue-browser.mjs
+MOTION_DIALOGUE_PANEL_ONLY=1 node scripts/motion-dialogue-browser.mjs
 ```
 
 Python 환경은 `requirements-test.txt` 설치가 필요하다. 브라우저 큐 하네스에는 그 Python 경로를 `CREATOR_TEST_PYTHON`으로 전달한다. `STORY_DURABLE_DATA_DIR`은 시험용 큐를 둘, 실제 여유 공간 2 GiB 이상인 파일시스템을 선택할 때 사용한다. 제품의 디스크 제한은 비활성화하지 않는다.
 
 ## 원격 상태와 남은 게이트
 
-main에 병합하거나 운영에 배포하지 않았다. 초안 PR의 첫 원격 체크포인트는 `beaa89c22e3e6f2678e7f5eff7bb8066b34c70b3`, 두 번째는 `7929ce974184fe8710e5db56259dfd9e040f1942`다. 로컬과 원격의 커밋 메타데이터는 다르지만 동일한 tree SHA를 대조했다.
+초기 복구 PR의 첫 원격 체크포인트는 `beaa89c22e3e6f2678e7f5eff7bb8066b34c70b3`, 두 번째는 `7929ce974184fe8710e5db56259dfd9e040f1942`, 세 번째는 `b51e35f85749723de32006fa9dd22d2ddb1f021a`다. 로컬과 원격의 커밋 메타데이터는 다르지만 각 체크포인트의 동일한 tree SHA를 대조했다.
+
+후속 검증 중 GitHub에서 PR #3403이 2026-12-09 13:21:27(KST)에 병합됐음을 확인했다. 병합 SHA는 `dcb5377c8f88b5543f7eb0a05023eed7c4a831d0`이며 이 작업에서는 병합 명령을 호출하지 않았다. 아직 미게시였던 음성 끝부분·원고 경합·오디오/자막 내보내기 보정은 최신 main 기반의 별도 후속 PR로 보존한다. 초기 복구 PR의 병합을 최종 검증 성공이나 운영 배포로 해석하지 않는다.
 
 두 번째 체크포인트의 원격 session goals에서는 3,223개 통과·3개 실패가 보고됐다. 이 작업에 관련된 LoRA 모달 시험은 실제 완료 아티팩트 계약에 맞춰 보정했다. 나머지 두 실패는 변경하지 않은 `studio-surface-meeting-brief.test.tsx`와 `GrandAtelierWave1.test.tsx`의 기대 문구 불일치이며 해당 파일을 임의로 고치지 않았다. 최종 head의 원격 CI는 별도로 확인해야 한다.
+
+세 번째 체크포인트에서는 architecture boundaries·collaboration document sync·competitor replacement certification이 통과했다. Creator hiring 시험은 667개 통과·1개 실패로, 이번에 추가한 `0157_custom_voice`가 빈 DB bootstrap의 고정 기대 목록에 빠진 문제였다. 해당 목록의 누락 한 줄을 추가한 뒤 로컬 35개 시험이 모두 통과했다. 나머지 원격 실행의 대기·진행 상태는 성공으로 간주하지 않는다.
+
+같은 head의 marketplace 실행은 1,929개 통과·3개 실패였다. 위 bootstrap 누락 외 두 건은 변경하지 않은 `home-nav-create-vivid.contract.test.tsx`와 `market-vivid-clarity.test.tsx`의 UI 계약 불일치다. 최신 main에는 별도 병렬 작업의 음성 생성 API와 모션 메타데이터 변경도 포함돼 있어 후속 통합 시 호환성을 다시 검사한다.
 
 운영 반영에는 전체 타입·빌드·필수 CI, 전체 Studio/2D Host의 통합 시험, 실제 GPU 생성과 공급자 계정의 명시적 실호출, `0157_custom_voice.sql`의 운영 적용·환경 설정이 남아 있다. 미실행 항목을 완료로 표시하거나 게이트를 우회하지 않는다. GPU 호스팅·유료 공급자·모델 라이선스의 운영 승인과 배포는 기존 저장소 절차를 따른다.

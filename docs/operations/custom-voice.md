@@ -63,3 +63,7 @@
 실제 PostgreSQL 저장 검증은 `TEST_DATABASE_URL`을 격리된 로컬 DB로 지정한 뒤 `node --import tsx scripts/verify-custom-voice-storage.mts`로 실행한다. 무작위 시험 스키마에 migration을 두 번 적용하고, 동시 등록·재시작 복원·소유권·샘플 중복·동의 철회 경합·한도 rollback을 확인한 뒤 자신이 만든 시험 스키마만 정리한다. 로컬 주소 이외에는 실행을 거부한다.
 
 전체 앱 라우트 진입이 환경 자원 제한으로 불가능하면 `MOTION_DIALOGUE_ISOLATED_PAGE=1`로 같은 제품 `MotionWebtoonPage`와 CSS를 격리 마운트할 수 있다. 이 모드는 보고서의 `isolatedPage`와 `scope`에 명시하며, 전체 앱 라우트 검증 통과로 보고하지 않는다.
+
+신규 음성 UI만 확인할 때는 `MOTION_DIALOGUE_PANEL_ONLY=1`을 사용한다. 실제 `MotionCloudDialogueControls`, 내부 `MotionCustomVoiceLibrary`, 음성 hook과 제품 CSS를 마운트하고 기존 편집기 열 너비를 재현한다. 복구 안내와 등록 폼을 펼친 상태에서 375·1440px × light·dark·contrast의 터치 영역·넘침·잘림·대비를 확인한다. 이 모드는 `panelOnly`와 `scope`에 명시하며 영상 출력이나 전체 페이지 통과의 근거로 사용하지 않는다.
+
+반복 계측 중 렌더러가 종료되는 환경에서는 `MOTION_DIALOGUE_LAYOUT_CASE=375-light`처럼 한 조건씩 독립 프로세스로 실행할 수 있다. 보고서의 `expectedLayoutCases`가 해당 한 조건만 표시하므로, 6조건 통과를 보고하려면 `375-light`, `375-dark`, `375-contrast`, `1440-light`, `1440-dark`, `1440-contrast` 각각의 성공 보고서를 확인해야 한다.

@@ -5,6 +5,11 @@ import {
   generatedVideoDuration, joinGeneratedVideoClips, splitGeneratedVideoClip,
   validateGeneratedVideoSequence, type EditableGeneratedClip, type GeneratedVideoEdit,
 } from "./generated-video-edit";
+import { GeneratedClipAudioEditor } from "./GeneratedClipAudioEditor";
+import { GeneratedClipCaptionEditor } from "./GeneratedClipCaptionEditor";
+import { GeneratedVideoOutputPreview } from "./GeneratedVideoOutputPreview";
+import { generatedVideoAudioPcmBudget, generatedVideoAudioSourcePcmBytes, validateGeneratedVideoAudioTracks, type GeneratedVideoAudioTrack } from "./generated-video-audio";
+import { validateGeneratedVideoCaptions, type GeneratedVideoCaption } from "./generated-video-captions";
 
 export interface IncomingGeneratedVideo {
   readonly id: string;
@@ -28,12 +33,23 @@ export function GeneratedClipEditor({ incoming, onExportProgress }: { readonly i
   const work = useRef<AbortController | null>(null);
   const seenIncoming = useRef<string | null>(null);
   const [clips, setClips] = useState<readonly EditableGeneratedClip[]>([]);
-  const [loading, setLoading] = useState<"import" | "export" | null>(null);
+  const [loading, setLoading] = useState<"import" | "export" | "audio-import" | "audio-mix" | null>(null);
+  const [audioTracks, setAudioTracks] = useState<readonly GeneratedVideoAudioTrack[]>([]);
+  const [includeAudio, setIncludeAudio] = useState(false);
+  const [audioPreview, setAudioPreview] = useState<Blob | null>(null);
+  const [captions, setCaptions] = useState<readonly GeneratedVideoCaption[]>([]);
+  const [output, setOutput] = useState<{ blob: Blob; format: "webm" | "mp4"; hasAudio: boolean; captions: readonly GeneratedVideoCaption[] } | null>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const busy = loading !== null;
   const totalSec = clips.reduce((sum, clip) => sum + generatedVideoDuration(clip.edit), 0);
+  const outputSec = Math.round(Math.ceil(totalSec * 24 - 0.000001) * 1_000_000 / 24) / 1_000_000;
+  let audioValidation = "";
+  if (audioTracks.length) {
+    try { validateGeneratedVideoAudioTracks(audioTracks, outputSec); }
+    catch (cause) { audioValidation = cause instanceof Error ? cause.message : t("studio.videoEdit.audioInvalid", "오디오 배치를 확인해 주세요."); }
+  }
   useLayoutEffect(() => () => { work.current?.abort(); work.current = null; }, []);
 
   const importSources = useCallback(async (sources: readonly { blob: Blob; name: string }[]) => {
@@ -53,6 +69,7 @@ export function GeneratedClipEditor({ incoming, onExportProgress }: { readonly i
       const next = [...clips, ...added]; validateGeneratedVideoSequence(next);
       if (work.current !== controller || controller.signal.aborted) return;
       setClips(next);
+      setAudioPreview(null); setOutput(null);
       setNotice(t("studio.videoEdit.imported", "원본 영상을 가져왔어요. 편집해도 원본 파일은 바뀌지 않아요."));
     } catch (cause) {
       if (work.current === controller && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : t("studio.videoEdit.importFailed", "영상 원본을 읽지 못했어요."));
@@ -69,7 +86,7 @@ export function GeneratedClipEditor({ incoming, onExportProgress }: { readonly i
 
   const replaceClips = (next: readonly EditableGeneratedClip[]) => {
     if (busy) return;
-    try { if (next.length) validateGeneratedVideoSequence(next); setClips(next); setError(""); setNotice(""); }
+    try { if (next.length) validateGeneratedVideoSequence(next); setClips(next); setAudioPreview(null); setOutput(null); setError(""); setNotice(""); }
     catch (cause) { setError(cause instanceof Error ? cause.message : t("studio.videoEdit.editFailed", "편집 값을 확인해 주세요.")); }
   };
 
@@ -93,19 +110,78 @@ export function GeneratedClipEditor({ incoming, onExportProgress }: { readonly i
     } catch (cause) { setError(cause instanceof Error ? cause.message : t("studio.videoEdit.joinFailed", "구간을 합치지 못했어요.")); }
   };
 
-  const exportVideo = async () => {
+  const importAudio = async (files: readonly File[]) => {
+    if (busy || !files.length) return;
+    if (audioTracks.length + files.length > 4) { setError(t("studio.videoEdit.maxAudio", "대사·효과음은 최대 4개까지 배치할 수 있어요.")); return; }
+    if (!outputSec) { setError(t("studio.videoEdit.videoFirst", "영상 파일을 먼저 가져와 주세요.")); return; }
+    const controller = new AbortController(); work.current = controller;
+    setLoading("audio-import"); setError(""); setNotice("");
+    try {
+      const { readGeneratedVideoAudio } = await import("./generated-video-audio");
+      const next = [...audioTracks];
+      for (const file of files) {
+        next.push(await readGeneratedVideoAudio(file, controller.signal));
+        if (work.current !== controller || controller.signal.aborted) return;
+        generatedVideoAudioPcmBudget(generatedVideoAudioSourcePcmBytes(next), outputSec);
+      }
+      if (work.current !== controller || controller.signal.aborted) return;
+      setAudioTracks(next); setAudioPreview(null); setOutput(null);
+      setNotice(t("studio.videoEdit.audioImported", "오디오 원본을 가져왔어요. 시간 범위와 음량을 조절한 뒤 ‘첨부 오디오 포함’을 켜 주세요."));
+    } catch (cause) {
+      if (work.current === controller && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : t("studio.videoEdit.audioImportFailed", "오디오 파일을 읽지 못했어요. 이전 원본은 그대로 있어요."));
+    } finally { if (work.current === controller) { work.current = null; setLoading(null); } }
+  };
+  const changeAudio = (next: readonly GeneratedVideoAudioTrack[]) => {
+    if (busy) return;
+    try {
+      // 제거는 다른 미완성 배치가 있어도 가능해야 원본 메모리를 해제할 수 있다.
+      if (next.length >= audioTracks.length) {
+        for (const track of next) if (!audioTracks.includes(track)) validateGeneratedVideoAudioTracks([track], outputSec);
+        generatedVideoAudioPcmBudget(generatedVideoAudioSourcePcmBytes(next), outputSec);
+      }
+      setAudioTracks(next); setAudioPreview(null); setOutput(null); setError(""); setNotice("");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : t("studio.videoEdit.audioInvalid", "오디오 배치를 확인해 주세요.")); }
+  };
+  const previewAudio = async () => {
+    if (busy || !audioTracks.length) return;
+    const controller = new AbortController(); work.current = controller;
+    setLoading("audio-mix"); setError(""); setNotice(""); setAudioPreview(null);
+    try {
+      const { mixGeneratedVideoAudio, generatedVideoAudioWave } = await import("./generated-video-audio");
+      const mix = await mixGeneratedVideoAudio(audioTracks, outputSec, controller.signal);
+      if (work.current !== controller || controller.signal.aborted) return;
+      setAudioPreview(generatedVideoAudioWave(mix));
+      setNotice(mix.clippedSampleCount > 0 ? t("studio.videoEdit.clippedAudio", "겹친 오디오가 최대 음량을 넘어 일부 표본이 포화됐어요. 음량을 낮춰 다시 혼합할 수 있어요.") : t("studio.videoEdit.mixReady", "현재 배치와 음량의 혼합 오디오를 준비했어요."));
+    } catch (cause) {
+      if (work.current === controller && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : t("studio.videoEdit.mixFailed", "혼합 오디오를 만들지 못했어요."));
+    } finally { if (work.current === controller) { work.current = null; setLoading(null); } }
+  };
+  const changeCaptions = (next: readonly GeneratedVideoCaption[]) => {
+    if (busy) return;
+    try {
+      if (next.length >= captions.length && next.length) {
+        for (const cue of next) if (!captions.includes(cue)) validateGeneratedVideoCaptions([cue], outputSec);
+        validateGeneratedVideoCaptions(next, Math.max(outputSec, ...next.map((cue) => cue.endSec)));
+      }
+      setCaptions(next); setOutput(null); setError(""); setNotice("");
+    }
+    catch (cause) { setError(cause instanceof Error ? cause.message : t("studio.videoEdit.captionInvalid", "전체 자막의 시간을 확인해 주세요.")); }
+  };
+  const exportVideo = async (format: "webm" | "mp4") => {
     if (busy || !clips.length) return;
     const controller = new AbortController(); work.current = controller;
     setLoading("export"); setProgress(0); onExportProgress?.(0); setError(""); setNotice("");
     try {
       const { exportGeneratedClips } = await import("./generated-video-export");
       if (work.current !== controller || controller.signal.aborted) return;
+      let clipped = 0;
       const blob = await exportGeneratedClips(clips, controller.signal, (value) => {
         if (work.current === controller && !controller.signal.aborted) { setProgress(value); onExportProgress?.(value); }
-      });
+      }, { format, includeAudio, audioTracks, captions, onAudioMixed: (count) => { clipped = count; } });
       if (work.current !== controller || controller.signal.aborted) return;
-      downloadVideo(blob, "toonstudio-edited-video.webm");
-      setNotice(t("studio.videoEdit.downloadStarted", "편집한 무음 WebM 다운로드를 시작했어요."));
+      downloadVideo(blob, `toonstudio-edited-video.${format}`);
+      setOutput({ blob, format, hasAudio: includeAudio, captions });
+      setNotice(`${t("studio.videoEdit.downloadStarted", "편집 영상 다운로드를 시작했어요.")} ${format.toUpperCase()} · ${includeAudio ? t("studio.videoEdit.withAudio", "첨부 오디오 포함") : t("studio.videoEdit.silent", "무음")}${clipped ? ` · ${t("studio.videoEdit.clippedAudio", "겹친 오디오가 최대 음량을 넘어 일부 표본이 포화됐어요. 음량을 낮춰 다시 혼합할 수 있어요.")}` : ""}`);
     } catch (cause) {
       if (work.current === controller && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : t("studio.videoEdit.exportFailed", "영상 파일을 출력하지 못했어요. 원본은 그대로 있어요."));
     } finally {
@@ -118,20 +194,24 @@ export function GeneratedClipEditor({ incoming, onExportProgress }: { readonly i
     <section data-testid="generated-clip-editor" aria-label={t("studio.videoEdit.title", "영상 편집")} className="min-w-0 space-y-4 rounded-3xl border border-line bg-panel p-4 text-fg [word-break:keep-all] sm:p-6">
       <h2 className="text-xl font-bold">{t("studio.videoEdit.title", "영상 편집")}</h2>
       <p className="text-sm leading-6 text-fg-2">{t("studio.videoEdit.intro", "MP4·WebM 원본을 가져와 자르고 나누고 순서를 바꿉니다. 파일당 최대 30초·64 MiB, 최대 8개 구간, 편집 후 전체 길이 4분까지 지원해요.")}</p>
-      <p className="text-sm leading-6 text-fg-2">{t("studio.videoEdit.outputNotice", "출력은 832×480·24fps 무음 WebM입니다. 길이는 1/24초 단위로 올림하며 원본 비율은 여백으로 보존합니다. 역재생·속도·처음과 끝 페이드를 실제 프레임에 적용합니다. 출력 중에는 탭을 열어 두세요. 편집 내용은 현재 탭에만 있어요.")}</p>
+      <p className="text-sm leading-6 text-fg-2">{t("studio.videoEdit.outputNotice", "출력은 832×480·24fps WebM 또는 지원 브라우저의 H.264 MP4입니다. 길이는 1/24초 단위로 올림하며 원본 비율은 여백으로 보존합니다. 기본은 무음이며 별도 오디오를 붙일 수 있어요. 역재생·속도·페이드는 영상에만 적용됩니다. 출력 중에는 탭을 열어 두세요. 편집 내용은 현재 탭에만 있어요.")}</p>
       <input ref={input} type="file" accept="video/mp4,video/webm,.mp4,.webm" multiple hidden aria-label={t("studio.videoEdit.fileInput", "편집할 영상 파일")} onChange={(event) => {
         const files = Array.from(event.target.files ?? []); event.target.value = "";
         void importSources(files.map((file) => ({ blob: file, name: file.name })));
       }} />
       <div className="flex flex-wrap gap-2">
         <button type="button" className={BUTTON} disabled={busy || clips.length >= 8} onClick={() => input.current?.click()}>{t("studio.videoEdit.import", "영상 파일 가져오기")}</button>
-        <button type="button" className={BUTTON} disabled={busy || !clips.length} onClick={() => void exportVideo()}>{t("studio.videoEdit.export", "편집 영상 WebM 내보내기")}</button>
+        <button type="button" className={BUTTON} disabled={busy || !clips.length} onClick={() => void exportVideo("webm")}>{t("studio.videoEdit.export", "편집 영상 WebM 내보내기")}</button>
+        <button type="button" className={BUTTON} disabled={busy || !clips.length} onClick={() => void exportVideo("mp4")}>{t("studio.videoEdit.exportMp4", "편집 영상 MP4 내보내기")}</button>
         {busy && <button type="button" className={BUTTON} onClick={cancel}>{t("studio.videoEdit.cancel", "영상 작업 취소")}</button>}
       </div>
-      <p className="text-sm text-fg-2">{clips.length}{t("studio.videoEdit.segmentCount", "개 구간")} · {totalSec.toFixed(2)}{t("studio.videoEdit.seconds", "초")}</p>
-      <div role="status" aria-live="polite" className="min-h-6 text-sm text-fg-2">{loading === "import" ? t("studio.videoEdit.reading", "원본의 실제 길이와 프레임을 읽고 있어요.") : loading === "export" ? `${t("studio.videoEdit.exporting", "실제 프레임 출력 중")} ${Math.round(progress * 100)}%` : notice}</div>
+      <p className="text-sm text-fg-2">{clips.length}{t("studio.videoEdit.segmentCount", "개 구간")} · {outputSec.toFixed(3)}{t("studio.videoEdit.seconds", "초")}</p>
+      <div role="status" aria-live="polite" className="min-h-6 text-sm text-fg-2">{loading === "import" ? t("studio.videoEdit.reading", "원본의 실제 길이와 프레임을 읽고 있어요.") : loading === "export" ? `${t("studio.videoEdit.exporting", "실제 프레임·오디오 출력 중")} ${Math.round(progress * 100)}%` : loading === "audio-import" ? t("studio.videoEdit.readingAudio", "실제 오디오를 해독하고 있어요.") : loading === "audio-mix" ? t("studio.videoEdit.mixingAudio", "배치한 오디오를 혼합하고 있어요.") : notice}</div>
       {error && <p role="alert" className="rounded-xl border border-line bg-card p-3 text-sm text-fg">{error}</p>}
       {!clips.length && <p className="rounded-xl border border-dashed border-line p-4 text-sm text-fg-2">{t("studio.videoEdit.empty", "생성 서버에 연결하지 않아도 기기의 영상 파일을 가져와 편집할 수 있어요.")}</p>}
+      <GeneratedClipAudioEditor tracks={audioTracks} captions={captions} busy={busy} includeAudio={includeAudio} canPreview={!!clips.length && !!audioTracks.length && !audioValidation} preview={audioPreview} validationMessage={audioValidation} onImport={(files) => void importAudio(files)} onChange={changeAudio} onToggleAudio={() => { setIncludeAudio(!includeAudio); setOutput(null); }} onPreview={() => void previewAudio()} />
+      <GeneratedClipCaptionEditor cues={captions} durationSec={outputSec} busy={busy} onChange={changeCaptions} />
+      {output && <GeneratedVideoOutputPreview output={output} />}
       <ol className="min-w-0 space-y-4">
         {clips.map((clip, index) => {
           const next = clips[index + 1];

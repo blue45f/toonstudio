@@ -14,6 +14,7 @@ const artifacts = process.env.STORY_WORKBENCH_ARTIFACTS ?? path.resolve(root, ".
 const port = Number(process.env.STORY_WORKBENCH_PORT ?? 4188);
 const origin = `http://127.0.0.1:${port}`;
 const virtualId = "\0story-workbench-browser-fixture";
+const svgOnly = process.env.STORY_WORKBENCH_SVG_ONLY === "1";
 const fixtures = [[36, 85, 142, 255], [181, 99, 35, 255]].map((color) => {
   const image = new Image(160, 96, { colorModel: "RGBA" });
   for (let y = 0; y < 96; y += 1) for (let x = 0; x < 160; x += 1) image.setPixel(x, y, color);
@@ -90,11 +91,23 @@ useTheme.getState().setPreference('dark');
 createRoot(document.getElementById('root')).render(React.createElement(MemoryRouter,{initialEntries:['/studio/p/'+creation.project.id+'/story?view=episodes']},React.createElement(FixtureRoute)));
 `;
 
+const svgModuleCode = `
+import React from 'react';import {createRoot} from 'react-dom/client';import {MemoryRouter} from 'react-router-dom';
+import {StoryThreeDBlockingStrip} from '/src/domains/creator/planning/plotr/StoryThreeDBlockingStrip.tsx';
+import {createPlotrDocumentFromTemplate} from '/src/domains/creator/planning/plotr/plotr-device-store.ts';
+import {useTheme} from '/src/shared/lib/theme.ts';
+import '/src/app/styles/globals.css';import '/src/app/styles/design-themes.css';import '/src/app/styles/unified-theme-contract.css';import '/src/domains/creator/planning/plotr/plotr-story-atelier.css';
+const source=createPlotrDocumentFromTemplate('story-blocking-contrast-fixture','rofan');const actors=source.assets.filter(asset=>asset.category==='character');
+window.storyWorkbenchFixture={useTheme};useTheme.getState().setPreference('dark');
+createRoot(document.getElementById('root')).render(React.createElement(MemoryRouter,null,React.createElement('main',{className:'mx-auto max-w-[1440px] p-4'},React.createElement('section',{className:'plotr-atelier-root p-4'},React.createElement(StoryThreeDBlockingStrip,{activeCut:source.cuts[0],previousCutSide:null,actorALabel:actors[0]?.name??'주인공 A',actorBLabel:actors[1]?.name??'상대역 B',onApplyBlocking:()=>undefined})))));
+`;
+
 const report = {
-  scope: "실제 PlotrStoryAtelierWorkbench 간편 모드 + 제품 CSS + 실제 SQLite/OPFS 원본 저장 + StoryNativeEditorHandoff. 전체 Studio/2D Host 라우트·전문가 탭·열지 않은 서랍 실행은 아님.",
-  adapter: "실제 생성된 대상 href를 MemoryRouter에서 처리하고 현재 페이지 read/apply 어댑터를 연결한다. 2D Host 권한·렌더러·undo·저장 엔진은 이 fixture의 검증 범위 밖이다.",
-  fixture: "160×96 합성 PNG 2개를 3컷에 저장. 이미지/음성 생성 및 유료 API 호출 없음. 기존 페이지 1개와 새 이미지·대사·숨김 메모 분리를 확인한다.",
+  scope: svgOnly ? "실제 StoryThreeDBlockingStrip + 제품 CSS/테마의 SVG 글자 4개 집중 검증. 전체 Workbench/SQLite/인계 검증은 이전 보고서와 구분한다." : "실제 PlotrStoryAtelierWorkbench 간편 모드 + 제품 CSS + 실제 SQLite/OPFS 원본 저장 + StoryNativeEditorHandoff. 전체 Studio/2D Host 라우트·전문가 탭·열지 않은 서랍 실행은 아님.",
+  adapter: svgOnly ? "3D 배치 컴포넌트의 기존 장르 샘플과 테마를 사용한다. 이 실행에는 저장/2D 인계 어댑터를 사용하지 않는다." : "실제 생성된 대상 href를 MemoryRouter에서 처리하고 현재 페이지 read/apply 어댑터를 연결한다. 2D Host 권한·렌더러·undo·저장 엔진은 이 fixture의 검증 범위 밖이다.",
+  fixture: svgOnly ? "원래 로판 장르 샘플의 첫 컷과 인물 이름. 외부 API 호출 없음." : "160×96 합성 PNG 2개를 3컷에 저장. 이미지/음성 생성 및 유료 API 호출 없음. 기존 페이지 1개와 새 이미지·대사·숨김 메모 분리를 확인한다.",
   screenshots: "메모리 한도로 화면 캡처는 viewport 단위. 레이아웃·컨트롤 및 axe 검사는 컴포넌트 전체 DOM에 적용한다.",
+  followupScope: svgOnly ? "이 실행은 최신 SVG fill 텍스트 4개만 대비를 재측정한다. 이전 전체 axe·기능·인계 결과와 구분한다." : null,
   paidProviderCalls: 0, checks: [], layouts: [], errors: [], consoleErrors: [], httpFailures: [], failedRequests: [], externalRequests: [], apiRequests: [],
 };
 const check = (name, passed, detail = {}) => { report.checks.push({ name, passed, ...detail }); console.log(`${name}: ${passed ? "PASS" : "FAIL"}`); if (!passed) throw new Error(`기능 검증 실패: ${name}`); };
@@ -108,7 +121,17 @@ async function measureLayout(page, selector, surface, width, theme) {
   await page.evaluate((theme) => window.storyWorkbenchFixture.useTheme.getState().setPreference(theme), theme);
   await page.evaluate(async () => { await document.fonts.ready; document.activeElement?.blur(); window.scrollTo(0, 0); });
   const layout = await panel.evaluate((node) => {
-    const visible = (element) => { const box = element.getBoundingClientRect(); const style = getComputedStyle(element); return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none" && !element.closest('[hidden],[aria-hidden="true"]'); };
+    const visible = (element) => {
+      const box = element.getBoundingClientRect(); const style = getComputedStyle(element);
+      if (box.width <= 0 || box.height <= 0 || style.visibility === "hidden" || style.display === "none" || element.closest('[hidden],[aria-hidden="true"]')) return false;
+      for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        if (ancestor.matches("details:not([open])")) {
+          const summary = ancestor.querySelector(":scope > summary");
+          if (!summary || !summary.contains(element)) return false;
+        }
+      }
+      return element.checkVisibility({ contentVisibilityAuto: true });
+    };
     const describe = (element) => ({ tag: element.tagName, testId: element.getAttribute("data-testid"), name: (element.getAttribute("aria-label") || element.textContent || element.getAttribute("placeholder") || "").trim().slice(0, 150) });
     const hiddenInputMappings = [];
     const controls = [...node.querySelectorAll("button,input,select,textarea,a[href],summary")].filter(visible).flatMap((element) => {
@@ -140,10 +163,11 @@ async function measureLayout(page, selector, surface, width, theme) {
     const brokenImages = [...document.images].filter((image) => !image.complete || image.naturalWidth === 0).map((image) => ({ src: image.currentSrc.startsWith("data:") ? image.currentSrc.slice(0, 30) : image.currentSrc || image.src, alt: image.alt }));
     return { overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth), touchFailures, clipped, overlaps, brokenImages, imageCount: document.images.length, controls: unique.length, hiddenInputMappings };
   });
-  const axe = await new AxeBuilder({ page }).include(selector).withRules(["color-contrast", "label", "button-name", "link-name"]).analyze();
+  const axe = svgOnly ? { violations: [], incomplete: [] } : await new AxeBuilder({ page }).include(selector).withRules(["color-contrast", "label", "button-name", "link-name"]).analyze();
   const unresolved = axe.incomplete.flatMap((entry) => entry.nodes.map((node) => ({ rule: entry.id, target: node.target, summary: node.failureSummary })));
-  const pixelChecks = await measureStoryPixelContrast(page, unresolved.filter((entry) => entry.rule === "color-contrast").flatMap((entry) => entry.target).filter((selector) => typeof selector === "string"));
-  const row = { surface, width, theme, ...layout, axeViolations: axe.violations, unresolved, pixelChecks, passed: !layout.overflow && !layout.touchFailures.length && !layout.clipped.length && !layout.overlaps.length && !layout.brokenImages.length && !axe.violations.length && unresolved.every((entry) => entry.rule === "color-contrast") && pixelChecks.every((entry) => entry.passed) };
+  const selectors = svgOnly ? ['[data-testid="story-3d-actor-a"] > text[y="4"]', '[data-testid="story-3d-actor-a"] > text[data-role="actor-name"]', '[data-testid="story-3d-actor-b"] > text[y="4"]', '[data-testid="story-3d-actor-b"] > text[data-role="actor-name"]'] : unresolved.filter((entry) => entry.rule === "color-contrast").flatMap((entry) => entry.target).filter((selector) => typeof selector === "string");
+  const pixelChecks = await measureStoryPixelContrast(page, selectors);
+  const row = { surface, width, theme, ...layout, axeRan: !svgOnly, axeViolations: axe.violations, unresolved, pixelChecks, passed: !layout.overflow && !layout.touchFailures.length && !layout.clipped.length && !layout.overlaps.length && !layout.brokenImages.length && !axe.violations.length && unresolved.every((entry) => entry.rule === "color-contrast") && pixelChecks.every((entry) => entry.passed) };
   await page.evaluate(() => window.scrollTo(0, 0));
   row.screenshot = path.join(artifacts, `story-${surface}-${width}-${theme}.png`);
   await page.screenshot({ path: row.screenshot, animations: "disabled" });
@@ -157,12 +181,12 @@ try {
   const dependencies = await fs.realpath(path.join(root, "node_modules/.pnpm"));
   server = await createServer({
     root: path.join(root, "apps/web"), configFile: path.join(root, "apps/web/vite.config.ts"), logLevel: "warn",
-    cacheDir: path.join(root, "node_modules/.vite-story-workbench-browser"),
+    cacheDir: path.join(root, svgOnly ? "node_modules/.cache/story-blocking-contrast-browser-vite" : "node_modules/.vite-story-workbench-browser"),
     server: { host: "127.0.0.1", port, strictPort: true, watch: null, fs: { allow: [root, dependencies] } },
     plugins: [{ name: "story-workbench-browser-fixture",
       // Inline config의 배열은 기본 3D 선번들 목록과 병합되므로 여기서 실제 열리는 화면의 목록으로 대체한다.
       config(config) { config.optimizeDeps = { ...config.optimizeDeps, noDiscovery: true, include: ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime", "react-router-dom", "lucide-react", "@toonstudio/react-compiler-runtime-cjs"] }; },
-      resolveId(id) { if (id === virtualId) return virtualId; }, load(id) { if (id === virtualId) return moduleCode; },
+      resolveId(id) { if (id === virtualId) return virtualId; }, load(id) { if (id === virtualId) return svgOnly ? svgModuleCode : moduleCode; },
       configureServer(vite) {
         vite.middlewares.use("/__story-workbench-fixture", async (_req, res, next) => {
           try {
@@ -176,7 +200,7 @@ try {
   await server.listen();
   browser = await chromium.launch({ executablePath: process.env.STORYBOARD_CHROMIUM_PATH ?? "/tmp/chromium", headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"] });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: "ko-KR", timezoneId: "Asia/Seoul", reducedMotion: "reduce" });
-  await context.addInitScript(() => { localStorage.setItem("toonstudio-lang", "ko"); });
+  await context.addInitScript((expectedOrigin) => { if (location.origin === expectedOrigin) localStorage.setItem("toonstudio-lang", "ko"); }, origin);
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) { report.externalRequests.push(url.origin + url.pathname); await route.abort("blockedbyclient"); return; }
@@ -189,6 +213,10 @@ try {
   page.on("response", (response) => { if (response.status() >= 400) report.httpFailures.push({ url: response.url(), status: response.status() }); });
   page.on("requestfailed", (request) => report.failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
   await page.goto(`${origin}/__story-workbench-fixture`, { waitUntil: "networkidle", timeout: 120_000 });
+  if (svgOnly) {
+    await page.getByTestId("story-3d-blocking-strip").waitFor({ timeout: 30_000 });
+    for (const width of [1440, 375]) for (const theme of ["light", "dark", "contrast"]) await measureLayout(page, '[data-testid="story-3d-blocking-strip"]', "blocking-svg", width, theme);
+  } else {
   await page.locator('[data-testid="story-save-state"][data-state="saved"]').waitFor({ timeout: 90_000 });
   const initial = await page.evaluate(async () => {
     const fixture = window.storyWorkbenchFixture;
@@ -231,6 +259,7 @@ try {
   for (const width of [1440, 375]) for (const theme of ["light", "dark", "contrast"]) await measureLayout(page, '[data-testid="plotr-story-atelier-workbench"]', "workbench", width, theme);
   await page.getByTestId("story-cut-image-preview").first().scrollIntoViewIfNeeded();
   await page.screenshot({ path: path.join(artifacts, "story-original-preview-375-contrast.png"), animations: "disabled" });
+  if (!svgOnly) {
   await page.getByRole("button", { name: "2D 원고에 원본 넘기기", exact: true }).click();
   const target = page.getByRole("link", { name: "원본을 받을 2D 편집기 열기", exact: true });
   await target.waitFor({ timeout: 30_000 });
@@ -264,7 +293,9 @@ try {
   const duplicateRejected = await page.evaluate(async () => { const fixture = window.storyWorkbenchFixture; const before = JSON.stringify(fixture.native.read().pages); const accepted = await fixture.native.tryDuplicate(); return !accepted && JSON.stringify(fixture.native.read().pages) === before; });
   check("동일 인계의 UI 비활성 및 실제 append 중복 방지", await importedButton.isDisabled() && duplicateRejected);
   await page.screenshot({ path: path.join(artifacts, "story-handoff-applied-375-contrast.png"), animations: "disabled" });
-  report.passed = report.checks.every((entry) => entry.passed) && report.layouts.length === 12 && report.layouts.every((entry) => entry.passed) && !report.errors.length && !report.consoleErrors.length && !report.httpFailures.length && !report.failedRequests.length && !report.externalRequests.length && !report.apiRequests.length;
+  }
+  }
+  report.passed = report.checks.every((entry) => entry.passed) && report.layouts.length === (svgOnly ? 6 : 12) && report.layouts.every((entry) => entry.passed) && !report.errors.length && !report.consoleErrors.length && !report.httpFailures.length && !report.failedRequests.length && !report.externalRequests.length && !report.apiRequests.length;
 } catch (error) {
   report.failure = error instanceof Error ? error.stack : String(error);
   report.passed = false;

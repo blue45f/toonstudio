@@ -31,7 +31,9 @@ export async function prepareLipSyncPlayback(audio: LipSyncAudio, signal?: Abort
       signal?.addEventListener("abort", abort, { once: true }); context.resume().then(() => { cleanup(); resolve(); }, (error) => { cleanup(); reject(error); });
     });
     assertLipSyncActive(signal);
-    const buffer = context.createBuffer(audio.channels.length, audio.channels[0]?.length ?? 0, audio.sampleRate);
+    // 소스 노드가 종료되면 일부 브라우저가 지연된 오디오 패킷을 더 보내지 않으므로 실제 무음 샘플로 끝을 채운다.
+    const paddedLength = (audio.channels[0]?.length ?? 0) + Math.ceil(ENCODER_TAIL_SEC * audio.sampleRate);
+    const buffer = context.createBuffer(audio.channels.length, paddedLength, audio.sampleRate);
     audio.channels.forEach((samples, index) => buffer.copyToChannel(Float32Array.from(samples), index));
     const destination = context.createMediaStreamDestination(); destination.channelCount = audio.channels.length;
     source = context.createBufferSource(); source.buffer = buffer; source.connect(destination);

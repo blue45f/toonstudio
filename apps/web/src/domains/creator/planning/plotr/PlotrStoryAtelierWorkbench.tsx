@@ -541,7 +541,7 @@ export function PlotrStoryAtelierWorkbench({
             ) : null}
           </div>
 
-          <StoryDurableImageControls document={doc} onChange={(next) => commit(() => next)} readOnly={story.readOnly || replacement.busy} />
+          <StoryDurableImageControls document={doc} readCurrent={read} onChange={(next) => commit(() => next)} readOnly={story.readOnly || replacement.busy} />
               <StoryLipSyncControls document={doc} readOnly={story.readOnly || replacement.busy} />
               <StoryImageExportControls document={doc} />
 
