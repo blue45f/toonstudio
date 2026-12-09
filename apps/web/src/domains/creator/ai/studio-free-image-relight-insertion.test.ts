@@ -4,10 +4,12 @@ import { DEFAULT_NORMAL_LIGHTING } from "../shading/studio-normal-lighting";
 
 import { planStudioFreeImageRelightInsertion } from "./studio-free-image-relight-insertion";
 
-import type { El, ImageEl } from "../studio-element-model";
+import type { El } from "../studio-element-model";
 import type { StudioAiGeneratedAssetProvenance } from "./studio-ai-generated-asset-model";
 
-const original: ImageEl = { id: "art", type: "image", src: "data:image/png;base64,b3JpZ2luYWw=", x: 13, y: 17, width: 400, height: 300, rotation: 20, opacity: 0.7, flipped: true };
+type ImageLayer = Extract<El, { type: "image" }>;
+
+const original: ImageLayer = { id: "art", type: "image", src: "data:image/png;base64,b3JpZ2luYWw=", x: 13, y: 17, width: 400, height: 300, rotation: 20, opacity: 0.7, flipped: true };
 const provenance: StudioAiGeneratedAssetProvenance = { action: "edited", provider: "cloudflare", model: "model", transport: "server", createdAt: "2026-12-09T00:00:00.000Z", promptVersion: 1 };
 const request = { groups: [], snapshot: original, id: "relit", src: "data:image/png;base64,cmVsaXQ=", name: "AI 조명 보정", provenance };
 
@@ -24,12 +26,12 @@ describe("AI 조명 결과의 단일 삽입 계획", () => {
   });
 
   it("같은 원본의 노멀 조명 출력만 숨기고 새 이미지에는 소유 관계를 복제하지 않는다", () => {
-    const owner: ImageEl = { ...original, normalLighting: { kind: "studio-normal-lighting", version: 1, settings: DEFAULT_NORMAL_LIGHTING, sourceLayerId: "source", normalLayerId: "normal", outputLayerIds: ["shadow", "light"], output: "layers" } };
-    const source: ImageEl = { ...original, id: "source", hidden: true, locked: true, normalLightingAttachment: { ownerId: "art", role: "source" } };
-    const normal: ImageEl = { ...source, id: "normal", normalLightingAttachment: { ownerId: "art", role: "normal" } };
-    const shadow: ImageEl = { ...original, id: "shadow", normalLightingAttachment: { ownerId: "art", role: "shadow" } };
-    const light: ImageEl = { ...original, id: "light", normalLightingAttachment: { ownerId: "art", role: "light" } };
-    const other: ImageEl = { ...original, id: "other" };
+    const owner: ImageLayer = { ...original, normalLighting: { kind: "studio-normal-lighting", version: 1, settings: DEFAULT_NORMAL_LIGHTING, sourceLayerId: "source", normalLayerId: "normal", outputLayerIds: ["shadow", "light"], output: "layers" } };
+    const source: ImageLayer = { ...original, id: "source", hidden: true, locked: true, normalLightingAttachment: { ownerId: "art", role: "source" } };
+    const normal: ImageLayer = { ...source, id: "normal", normalLightingAttachment: { ownerId: "art", role: "normal" } };
+    const shadow: ImageLayer = { ...original, id: "shadow", normalLightingAttachment: { ownerId: "art", role: "shadow" } };
+    const light: ImageLayer = { ...original, id: "light", normalLightingAttachment: { ownerId: "art", role: "light" } };
+    const other: ImageLayer = { ...original, id: "other" };
     const elements: El[] = [source, normal, owner, shadow, light, other];
     const planned = planStudioFreeImageRelightInsertion({ ...request, snapshot: owner, elements });
     if (!planned.ok) throw new Error(planned.reason);
@@ -49,7 +51,7 @@ describe("AI 조명 결과의 단일 삽입 계획", () => {
   });
 
   it("다른 소유자의 조명 출력이나 잠긴 출력은 숨기지 않는다", () => {
-    const owner: ImageEl = { ...original, normalLighting: { kind: "studio-normal-lighting", version: 1, settings: DEFAULT_NORMAL_LIGHTING, sourceLayerId: "source", normalLayerId: null, outputLayerIds: ["shadow", "light"], output: "layers" } };
+    const owner: ImageLayer = { ...original, normalLighting: { kind: "studio-normal-lighting", version: 1, settings: DEFAULT_NORMAL_LIGHTING, sourceLayerId: "source", normalLayerId: null, outputLayerIds: ["shadow", "light"], output: "layers" } };
     for (const output of [
       { ...original, id: "shadow", normalLightingAttachment: { ownerId: "other", role: "shadow" as const } },
       { ...original, id: "shadow", locked: true, normalLightingAttachment: { ownerId: "art", role: "shadow" as const } },

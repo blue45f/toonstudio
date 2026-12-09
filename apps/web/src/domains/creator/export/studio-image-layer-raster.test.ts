@@ -14,7 +14,7 @@ const layer: StudioExportImageLayer = {
 const page: PageState = {
   id: "page", canvasH: 640, bg: "#fff", bgGrad: null,
   groups: [{ id: "hidden", name: "숨김", hidden: true }],
-  elements: [{ id: "frame", type: "frame", x: 20, y: 20, width: 400, height: 400, rotation: 0 }, layer],
+  elements: [{ id: "frame", type: "frame", x: 20, y: 20, width: 400, height: 400 }, layer],
 };
 
 describe("이미지 자산 출력의 정본 렌더 투영", () => {
@@ -71,8 +71,13 @@ describe("이미지 자산 출력의 정본 렌더 투영", () => {
     Object.defineProperties(image, { naturalWidth: { value: 13 }, naturalHeight: { value: 9 } });
     const canvas = document.createElement("canvas");
     const drawImage = vi.fn(); let alpha = 1;
-    const context = { drawImage, set globalAlpha(value: number) { alpha = value; } };
-    const getContext = vi.spyOn(canvas, "getContext").mockReturnValue(context as CanvasRenderingContext2D);
+    const context: Pick<CanvasRenderingContext2D, "drawImage" | "globalAlpha"> = {
+      drawImage, set globalAlpha(value: number) { alpha = value; },
+    };
+    const contextTarget: {
+      getContext(kind: "2d"): Pick<CanvasRenderingContext2D, "drawImage" | "globalAlpha"> | null;
+    } = canvas;
+    const getContext = vi.spyOn(contextTarget, "getContext").mockReturnValue(context);
     const encode = vi.fn(async (output: HTMLCanvasElement) => {
       expect(output.width).toBe(13); expect(output.height).toBe(9);
       return new Blob(["png"], { type: "image/png" });

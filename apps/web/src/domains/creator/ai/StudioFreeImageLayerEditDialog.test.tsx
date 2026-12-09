@@ -258,7 +258,7 @@ describe("AI 조명 보정 화면", () => {
     const provenance = { action: "edited", provider: "cloudflare", model: "actual-model", transport: "server", promptVersion: 1, createdAt: "2026-12-09T00:00:00.000Z" };
     runtime.relight.mockResolvedValue({ ok: true, data: { src: "data:image/png;base64,cmVzdWx0", provenance } });
     await openDialog("remove", { commit, undoDocument });
-    fireEvent.click(screen.getByRole("button", { name: "조명 보정", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "조명 보정" }));
     expect(screen.queryByTestId("fake-mask-editor")).toBeNull();
     expect(runtime.relight).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("빛의 분위기"), { target: { value: "sunset" } });
@@ -281,7 +281,7 @@ describe("AI 조명 보정 화면", () => {
   it("영어 조명 화면은 설정과 전송·원본 보존 설명까지 영어로 보인다", async () => {
     useI18n.setState({ lang: "en" });
     await openDialog();
-    fireEvent.click(screen.getByRole("button", { name: "Relight", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Relight" }));
     expect(screen.getByLabelText("Light mood")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Generate relighting preview" })).toBeTruthy();
     expect(screen.getByRole("dialog").textContent).not.toMatch(/[가-힣]/u);
