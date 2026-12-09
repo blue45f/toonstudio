@@ -63,4 +63,12 @@ describe("CreatorMarketplaceSocialService policy boundary", () => {
     );
     expect(conflictUpdate).not.toContain("createdAt: new Date()");
   });
+
+  it("구매 인증은 opt-in GET에서만 계산하고 구형 쓰기 응답에는 새 필드를 넣지 않는다", () => {
+    expect(serviceSource).toContain("representation: MarketplaceSocialRepresentation = {}");
+    expect(serviceSource).toContain("representation.includePurchaseVerification\n        ? loadVerifiedMarketplaceReviewAuthors");
+    expect(serviceSource).toContain("}, reviewRows.map((row) => row.userId))");
+    expect(serviceSource).toContain("? { verifiedPurchase: verifiedPurchasers.has(row.userId) }\n            : {}");
+    expect(serviceSource).toContain("return this.page(resourceId, userId);");
+  });
 });

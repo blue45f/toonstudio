@@ -1,4 +1,5 @@
 import { Flag } from "lucide-react";
+import { Fragment } from "react";
 
 import type { MessagingMessage, MessagingThreadSummary } from "@/platform/messaging-client";
 import Link from "@/shared/navigation/router-link";
@@ -6,6 +7,7 @@ import { cn } from "@/shared/lib/utils";
 
 import { formatMessageTime } from "./message-time";
 import { UserAvatar } from "./MessagingUserAvatar";
+import { marketResourceMessageHref } from "./public/message-request-draft";
 
 type OtherUser = MessagingThreadSummary["otherUser"];
 
@@ -93,7 +95,12 @@ export function MessageBubble({
             ? "rounded-br-md bg-accent text-on-accent"
             : "rounded-bl-md border border-line bg-card text-fg"
         )}>
-          {message.body}
+          {message.body.split("\n").map((line, index) => {
+            const marketHref = marketResourceMessageHref(line);
+            return <Fragment key={`${index}:${line}`}>{index > 0 ? "\n" : null}{marketHref
+              ? <Link href={marketHref} className="inline-flex min-h-11 max-w-full items-center break-all whitespace-normal rounded-sm underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">{line}</Link>
+              : line}</Fragment>;
+          })}
         </div>
         <div className={cn("mt-1 flex items-center gap-1.5 text-xs text-fg-3", message.mine ? "justify-end" : "justify-start")}>
           <time dateTime={message.createdAt}>{formatMessageTime(message.createdAt)}</time>

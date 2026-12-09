@@ -120,6 +120,12 @@ function renderDetail(record: CreatorMarketplaceResourceRecord) {
 }
 
 describe("MarketResourceDetailArticle actions and metadata", () => {
+  it.each([["ko", "판매자 비공개 문의 초안"], ["en", "Draft a private seller inquiry"]] as const)("%s 상세에서 판매자 문의 초안 진입을 제공한다", (locale, label) => {
+    useI18n.getState().setLang(locale);
+    render(<MemoryRouter><SessionContext.Provider value={{ data: null, ready: true, status: "unauthenticated", update: async () => null }}><MarketResourceDetailArticle record={marketRecord("asset")} relatedItems={[]} staleSavedAt={null} onRetry={() => undefined} /></SessionContext.Provider></MemoryRouter>);
+    expect(screen.getByRole("button", { name: label })).toBeTruthy();
+  });
+
   it.each([
     ["ko", "비공개 고객지원"],
     ["en", "Private customer support"],

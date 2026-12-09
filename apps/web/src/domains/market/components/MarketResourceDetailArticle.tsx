@@ -63,6 +63,7 @@ import { MarketResourceCover } from "./MarketResourceCover";
 import { MarketResourceReleaseHistory } from "./MarketResourceReleaseHistory";
 import { MarketReviewsSection } from "./MarketReviewsSection";
 import { MarketScene3dPreview } from "./MarketScene3dPreview";
+import { MarketSellerMessageButton } from "./MarketSellerMessageButton";
 import { MarketSocialProofBar } from "./MarketSocialProofBar";
 import { MarketTemplatePreview } from "./MarketTemplatePreview";
 import { MarketWebtoon3dViewerModal } from "./MarketWebtoon3dViewerModal";
@@ -416,6 +417,7 @@ export function MarketResourceDetailArticle({
           <div className="flex flex-col gap-2 rounded-xl border border-line bg-card p-4">
             <CreatorMarketplaceCloudLibraryAction record={record} />
             <MarketCartButton resourceId={currentRecord.id} resourceName={currentRecord.name} />
+            <MarketSellerMessageButton record={currentRecord.id === record.id ? currentRecord : record} />
             <Link
               href="/support#support-chat"
               className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 w-full whitespace-normal [word-break:keep-all]" })}

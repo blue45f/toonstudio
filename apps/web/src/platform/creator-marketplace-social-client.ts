@@ -5,6 +5,7 @@ import type {
 } from "@/shared/lib/creator-marketplace-social-contract";
 
 import {
+  CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE,
   CreateCreatorMarketplaceSocialCommentSchema,
   CreatorMarketplaceSocialPageSchema,
   UpsertCreatorMarketplaceSocialReviewSchema,
@@ -28,7 +29,12 @@ export async function getCreatorMarketplaceSocialPage(
   try {
     return parsePage(await api.get<unknown>(
       `${resourceBase(resourceId)}/social`,
-      { signal },
+      {
+        signal,
+        headers: {
+          Accept: `${CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE}, application/json`,
+        },
+      },
     ));
   } catch (error) {
     throw await toApiError(error, "마켓 댓글과 리뷰를 불러오지 못했어요.");
