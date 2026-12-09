@@ -3,12 +3,12 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CreatorMarketplaceSocialReview, UpsertCreatorMarketplaceSocialReview } from "@/shared/lib/creator-marketplace-social-contract";
-import type { CreatorMarketplaceReviewAttachment } from "@/shared/lib/creator-marketplace-review-photo-contract";
+import type { CreatorMarketplacePhotoReviewPage, CreatorMarketplaceReviewAttachment } from "@/shared/lib/creator-marketplace-review-photo-contract";
 import { MarketReviewsSection } from "./MarketReviewsSection";
 import { deferredReviewPhoto, photoAttachmentId, photoResourceId, photoReviewFixture, photoReviewPageFixture, reviewPhotoFixture, reviewPhotoTestId } from "../test-fixtures/review-photos";
 
 const mocks = vi.hoisted(() => ({
-  owner: "buyer", capable: true, mine: false, review: null as CreatorMarketplaceSocialReview | null,
+  owner: "buyer", capable: true as boolean | undefined, mine: false, review: null as CreatorMarketplaceSocialReview | null,
   save: vi.fn<(input: UpsertCreatorMarketplaceSocialReview) => Promise<void>>(),
   removeReview: vi.fn(), refresh: vi.fn(), helpful: vi.fn(), intent: vi.fn(), upload: vi.fn(), removePhoto: vi.fn(), getPage: vi.fn(), revoke: vi.fn(),
 }));
@@ -27,7 +27,7 @@ vi.mock("../hooks/use-market-social", () => ({ useMarketSocial: () => ({
   saveReview: mocks.save, deleteReview: mocks.removeReview, refresh: mocks.refresh, toggleReviewHelpful: mocks.helpful,
   data: {
     reviews: mocks.review ? [mocks.review] : [],
-    ...(mocks.capable ? { reviewPhotos: { enabled: true } } : {}),
+    ...(mocks.capable === undefined ? {} : { reviewPhotos: { enabled: mocks.capable } }),
     stats: { average: 5, totalCount: 1, recommendPercentage: 100, distribution: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 1 } },
     viewer: { canReview: true, reviewQualification: "library", reviewRequirement: "none", myReviewId: mocks.mine ? mocks.review?.id : null },
   },
@@ -122,7 +122,7 @@ describe("소재 상세의 포토 후기 연결", () => {
   });
 
   it("구형 서버에서는 사진 ID를 보내지 않고 기존 텍스트 리뷰 작성을 유지한다", async () => {
-    mocks.capable = false;
+    mocks.capable = undefined;
     render(<MarketReviewsSection resourceId={photoResourceId} />);
     expect(screen.queryByRole("button", { name: "포토 후기" })).toBeNull();
     openNewReview();
@@ -130,6 +130,46 @@ describe("소재 상세의 포토 후기 연결", () => {
     fireEvent.click(screen.getByRole("button", { name: "리뷰 등록" }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
     expect(mocks.save.mock.calls.at(0)?.[0]).not.toHaveProperty("attachmentIds");
+  });
+
+  it("첫 포토 조회 중 기능이 중단되면 빈 성공 대신 이용 불가와 복귀 동선을 표시한다", async () => {
+    const page = deferredReviewPhoto<CreatorMarketplacePhotoReviewPage>();
+    mocks.getPage.mockReturnValueOnce(page.promise);
+    const view = render(<MarketReviewsSection resourceId={photoResourceId} />);
+    fireEvent.click(screen.getByRole("button", { name: "포토 후기" }));
+    expect(mocks.getPage).toHaveBeenCalledTimes(1);
+    mocks.capable = false;
+    view.rerender(<MarketReviewsSection resourceId={photoResourceId} />);
+    expect(screen.getByRole("alert").textContent).toContain("지금 포토 후기를 불러올 수 없어요.");
+    expect(screen.queryByText("아직 공개된 포토 후기가 없어요.")).toBeNull();
+    expect(screen.queryByText("리뷰를 불러오는 중…")).toBeNull();
+    await act(async () => page.resolve(photoReviewPageFixture({ items: [], totalCount: 0 })));
+    expect(screen.queryByText("아직 공개된 포토 후기가 없어요.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "포토 후기 다시 확인" }));
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(mocks.getPage).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "일반 후기로 돌아가기" }));
+    expect(screen.getByText("사진 없는 현재 표본 후기")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "포토 후기" })).toBeNull();
+  });
+
+  it("이미 읽은 공개 사진은 기능 중단 안내와 함께 보존하고 복구 뒤 다시 조회한다", async () => {
+    mocks.getPage.mockResolvedValueOnce(photoReviewPageFixture({ nextCursor: "later", totalCount: 20 }));
+    const view = render(<MarketReviewsSection resourceId={photoResourceId} />);
+    fireEvent.click(screen.getByRole("button", { name: "포토 후기" }));
+    await screen.findByText("배경에 적용한 사진 후기");
+    mocks.capable = false;
+    view.rerender(<MarketReviewsSection resourceId={photoResourceId} />);
+    expect(screen.getByRole("alert").textContent).toContain("최신 상태를 확인하지 못했어요.");
+    expect(screen.getByRole("img", { name: "리뷰 사진 1" })).toBeTruthy();
+    expect(screen.queryByText(/전체 20개/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "포토 후기 더 보기" })).toBeNull();
+    mocks.getPage.mockResolvedValueOnce(photoReviewPageFixture({ items: [], totalCount: 0 }));
+    mocks.capable = true;
+    view.rerender(<MarketReviewsSection resourceId={photoResourceId} />);
+    expect(await screen.findByText("아직 공개된 포토 후기가 없어요.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(mocks.getPage).toHaveBeenCalledTimes(2);
   });
 
   it("사진 선택 뒤 서버 지원을 확인하지 못하면 사진을 빠뜨린 채 저장하지 않는다", async () => {

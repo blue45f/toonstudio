@@ -503,14 +503,23 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
       </div>
 
       {photoOnly ? <div className="mt-3 space-y-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">
-        <p>{bt("전체 공개 후기에서 사진이 포함된 후기를 최신순으로 불러와요.", "Photo reviews are loaded newest first from all public reviews.")}{photoReviews.loaded ? ` ${bt(`전체 ${photoReviews.totalCount}개 · ${photoReviews.items.length}개 표시`, `${photoReviews.items.length} of ${photoReviews.totalCount} shown`)}` : ""}</p>
-        {photoReviews.error ? <div role="alert">{photoReviews.error}<button type="button" onClick={() => void (photoReviews.nextCursor ? photoReviews.loadMore() : photoReviews.refresh())} className="ml-2 inline-flex min-h-11 items-center font-semibold text-accent underline">{bt("다시 시도", "Try again")}</button></div> : null}
+        {!photoSupported ? <div role="alert" className="rounded-lg border border-warn/40 bg-warn/10 p-3">
+          <p>{bt("지금 포토 후기를 불러올 수 없어요. 다시 확인하거나 일반 후기를 확인해 주세요.", "Photo reviews are unavailable. Check again or return to all reviews.")}</p>
+          {photoReviews.items.length > 0 ? <p className="mt-1">{bt("아래에는 앞서 불러온 포토 후기를 표시해요. 최신 상태를 확인하지 못했어요.", "Previously loaded photo reviews are shown below. Their latest status could not be confirmed.")}</p> : null}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" disabled={social.status === "loading"} onClick={() => void social.refresh()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })}>{bt("포토 후기 다시 확인", "Check photo availability")}</button>
+            <button type="button" onClick={() => setPhotoOnly(false)} className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 [word-break:keep-all]" })}>{bt("일반 후기로 돌아가기", "Return to all reviews")}</button>
+          </div>
+        </div> : <>
+          <p>{bt("전체 공개 후기에서 사진이 포함된 후기를 최신순으로 불러와요.", "Photo reviews are loaded newest first from all public reviews.")}{photoReviews.loaded ? ` ${bt(`전체 ${photoReviews.totalCount}개 · ${photoReviews.items.length}개 표시`, `${photoReviews.items.length} of ${photoReviews.totalCount} shown`)}` : ""}</p>
+          {photoReviews.error ? <div role="alert">{photoReviews.error}<button type="button" onClick={() => void (photoReviews.nextCursor ? photoReviews.loadMore() : photoReviews.refresh())} className="ml-2 inline-flex min-h-11 items-center font-semibold text-accent underline">{bt("다시 시도", "Try again")}</button></div> : null}
+        </>}
       </div> : null}
 
       <div className="mt-3 space-y-3.5">
-        {(photoOnly ? photoReviews.loading && displayed.length === 0 : social.status === "loading" && !social.data) ? (
+        {(photoOnly ? photoSupported && !photoReviews.error && (photoReviews.loading || !photoReviews.loaded) && displayed.length === 0 : social.status === "loading" && !social.data) ? (
           <div role="status" className="rounded-xl border border-line bg-panel/40 p-6 text-center text-xs text-fg-3">{t("market.reviews.loading", "리뷰를 불러오는 중…")}</div>
-        ) : (photoOnly ? photoReviews.error && displayed.length === 0 : social.status === "error" && !social.data) ? null : displayed.length === 0 ? (
+        ) : (photoOnly ? (!photoSupported || !photoReviews.loaded || photoReviews.error) && displayed.length === 0 : social.status === "error" && !social.data) ? null : displayed.length === 0 ? (
           <div className="rounded-xl border border-dashed border-line bg-panel/50 py-8 text-center text-xs text-fg-2">{photoOnly ? bt("아직 공개된 포토 후기가 없어요.", "There are no public photo reviews yet.") : t("market.reviews.emptyVerified", "아직 검증된 활용 리뷰가 없어요.")}</div>
         ) : displayed.map((review) => (
           <article key={review.id} className="rounded-xl border border-line/60 bg-panel/30 p-4">
@@ -550,7 +559,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
           </article>
         ))}
       </div>
-      {photoOnly && photoReviews.nextCursor ? <button type="button" onClick={() => void photoReviews.loadMore()} disabled={photoReviews.loading} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11 w-full gap-2 [word-break:keep-all]" })}>{photoReviews.loading ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}{bt("포토 후기 더 보기", "Load more photo reviews")}</button> : null}
+      {photoOnly && photoSupported && photoReviews.nextCursor ? <button type="button" onClick={() => void photoReviews.loadMore()} disabled={photoReviews.loading} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11 w-full gap-2 [word-break:keep-all]" })}>{photoReviews.loading ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}{bt("포토 후기 더 보기", "Load more photo reviews")}</button> : null}
     </section>
   );
 }

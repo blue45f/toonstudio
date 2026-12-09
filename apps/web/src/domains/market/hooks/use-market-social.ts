@@ -304,9 +304,9 @@ async function mutateStore(
   } finally {
     if (store.mutationController === controller) {
       store.mutationController = null;
-    }
-    if (store.snapshot.pendingAction === action) {
-      publish(store, { pendingAction: null });
+      if (store.snapshot.pendingAction === action) {
+        publish(store, { pendingAction: null });
+      }
     }
     pruneInactiveStores();
   }
