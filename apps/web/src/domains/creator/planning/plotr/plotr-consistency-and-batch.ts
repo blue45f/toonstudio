@@ -126,7 +126,7 @@ export function removeOrClearConsistencyAsset(
       target.originalVisualSnapshot ??
       createAssetVisualSnapshot({
         visualNote: target.visualNote,
-        referenceImageDataUrl: target.referenceImageDataUrl,
+        referenceImageDataUrl: target.referenceImageDataUrl ?? target.generatedImage?.dataUrl,
         costumeOrMaterial: target.costumeOrMaterial,
       });
     saveAssetSnapshotToVault(projectId, target.id, target.name, priorSnapshot);
@@ -138,6 +138,7 @@ export function removeOrClearConsistencyAsset(
                 ...item,
                 visualNote: "",
                 referenceImageDataUrl: undefined,
+                generatedImage: undefined,
                 originalVisualSnapshot: priorSnapshot,
               })
             : item,
@@ -177,7 +178,7 @@ export function updateConsistencyAssetAppearance(
         ? item.originalVisualSnapshot ??
           createAssetVisualSnapshot({
             visualNote: item.visualNote,
-            referenceImageDataUrl: item.referenceImageDataUrl,
+            referenceImageDataUrl: item.referenceImageDataUrl ?? item.generatedImage?.dataUrl,
             costumeOrMaterial: item.costumeOrMaterial,
           })
         : item.originalVisualSnapshot;
@@ -188,7 +189,7 @@ export function updateConsistencyAssetAppearance(
         ...item,
         ...(patch.visualNote !== undefined ? { visualNote: patch.visualNote } : {}),
         ...(patch.referenceImageDataUrl !== undefined
-          ? { referenceImageDataUrl: patch.referenceImageDataUrl }
+          ? { referenceImageDataUrl: patch.referenceImageDataUrl, generatedImage: undefined }
           : {}),
         ...(patch.costumeOrMaterial !== undefined
           ? { costumeOrMaterial: patch.costumeOrMaterial }
@@ -227,6 +228,7 @@ export function restoreOriginalAssetAppearance(
               ...item,
               visualNote: snapshot.visualNote,
               referenceImageDataUrl: snapshot.referenceImageDataUrl,
+              generatedImage: undefined,
               costumeOrMaterial: snapshot.costumeOrMaterial || item.costumeOrMaterial,
               originalVisualSnapshot: snapshot,
             })

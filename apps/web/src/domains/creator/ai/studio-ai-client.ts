@@ -715,18 +715,11 @@ export async function generateImageWithRoleReferences(
   };
   const contexts = compileStudioAiImageReferencePromptContexts(document);
   const orderedBindings = [
-    ...contexts.character.bindings.map((binding) => ({
-      ...binding,
-      role: "character" as const,
-    })),
-    ...contexts.method.bindings.map((binding) => ({
-      ...binding,
-      role: "method" as const,
-    })),
-    ...contexts.style.bindings.map((binding) => ({
-      ...binding,
-      role: "style" as const,
-    })),
+    ...contexts.character.bindings.map((binding) => ({ ...binding, role: "character" as const })),
+    ...contexts.method.bindings.map((binding) => ({ ...binding, role: "method" as const })),
+    ...contexts.style.bindings.map((binding) => ({ ...binding, role: "style" as const })),
+    ...contexts.prop.bindings.map((binding) => ({ ...binding, role: "prop" as const })),
+    ...contexts.location.bindings.map((binding) => ({ ...binding, role: "location" as const })),
   ];
   const hasCharacterReference = contexts.character.bindings.length > 0;
   const basePrompt = hasCharacterReference

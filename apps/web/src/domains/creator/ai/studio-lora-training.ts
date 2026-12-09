@@ -25,9 +25,11 @@ import {
   type StudioLoraResult,
 } from "./studio-lora-fal";
 import { resolveAiErrorText } from "./studio-ai-error-i18n";
+import { isStudioLoraWeightsFile } from "./studio-lora-protocol";
 
 export type StudioLoraJobKind = "character" | "style";
 export type StudioLoraJobStatus = "queued" | "training" | "completed" | "failed";
+export type StudioLoraJobLifecycle = "preparing" | "submitting" | "submission-unknown" | "cancel-requested" | "cancelled" | "unverified";
 
 /** 작가 그림체 모델의 선화 두께·터치 특성. */
 export type StudioArtistLineWeight = "fine" | "balanced" | "bold" | "brush";
@@ -121,6 +123,14 @@ export interface StudioLoraTrainingJob {
   readonly artistOwnershipConfirmed?: boolean;
   /** 화풍 학습(`kind === "style"`) 시 기록된 작가 그림체 특성 프로필. */
   readonly styleTraits?: StudioArtistStyleTrait | null;
+  readonly provider?: "fal";
+  /** ToonStudio 계정과 fal 키의 SHA-256 범위. 키 원문은 저장하지 않는다. */
+  readonly accountScope?: string;
+  readonly providerModelId?: string;
+  readonly inputFingerprint?: string;
+  readonly cancelUrl?: string | null;
+  readonly resultVerifiedAt?: string | null;
+  readonly lifecycle?: StudioLoraJobLifecycle | null;
 }
 
 /**
@@ -359,161 +369,11 @@ export function studioLoraArchiveEntryFromDataUrl(
 
 // ── 잡 저장소 ──────────────────────────────────────────────────────────────
 
-export interface StudioLoraJobStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem?(key: string): void;
-}
-
-export const STUDIO_LORA_JOBS_STORAGE_KEY = "toonstudio-studio-lora-jobs-v1";
-
-export function browserStudioLoraJobStorage(): StudioLoraJobStorage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function readJobString(record: Record<string, unknown>, key: string): string | null {
-  const value = record[key];
-  return typeof value === "string" ? value : null;
-}
-
-function readJobErrorParams(record: Record<string, unknown>): Readonly<Record<string, string | number>> | null {
-  const value = record["lastErrorParams"];
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
-  const params: Record<string, string | number> = {};
-  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-    if (typeof entry === "string") params[key] = entry;
-    else if (typeof entry === "number" && Number.isFinite(entry)) params[key] = entry;
-    else return null;
-  }
-  return params;
-}
-
-function normalizeStudioStyleTrait(value: unknown): StudioArtistStyleTrait | null {
-  if (typeof value !== "object" || value === null) return null;
-  const record = value as Record<string, unknown>;
-  const lineWeight = readJobString(record, "lineWeight");
-  const shadingMode = readJobString(record, "shadingMode");
-  const paletteMood = readJobString(record, "paletteMood");
-  if (lineWeight !== "fine" && lineWeight !== "balanced" && lineWeight !== "bold" && lineWeight !== "brush") {
-    return null;
-  }
-  if (shadingMode !== "cel" && shadingMode !== "soft-gradient" && shadingMode !== "hatching" && shadingMode !== "painterly") {
-    return null;
-  }
-  if (paletteMood !== "vibrant" && paletteMood !== "pastel" && paletteMood !== "monochrome" && paletteMood !== "noir") {
-    return null;
-  }
-  const artistAttribution = readJobString(record, "artistAttribution")?.trim();
-  return Object.freeze({
-    lineWeight,
-    shadingMode,
-    paletteMood,
-    ...(artistAttribution ? { artistAttribution } : {}),
-  });
-}
-
-function normalizeStudioLoraJob(value: unknown): StudioLoraTrainingJob | null {
-  if (typeof value !== "object" || value === null) return null;
-  const record = value as Record<string, unknown>;
-  const id = readJobString(record, "id");
-  const characterId = readJobString(record, "characterId");
-  const characterLabel = readJobString(record, "characterLabel");
-  const triggerWord = readJobString(record, "triggerWord");
-  const providerRequestId = readJobString(record, "providerRequestId");
-  const status = readJobString(record, "status");
-  const kind = readJobString(record, "kind");
-  const createdAt = readJobString(record, "createdAt");
-  const updatedAt = readJobString(record, "updatedAt");
-  if (!id || !characterId || !characterLabel || !triggerWord || !providerRequestId || !createdAt || !updatedAt) {
-    return null;
-  }
-  if (status !== "queued" && status !== "training" && status !== "completed" && status !== "failed") return null;
-  if (kind !== "character" && kind !== "style") return null;
-  const trainingImageCount = record["trainingImageCount"];
-  const artistOwnershipConfirmed =
-    typeof record["artistOwnershipConfirmed"] === "boolean" ? record["artistOwnershipConfirmed"] : undefined;
-  const styleTraits =
-    record["styleTraits"] !== undefined ? normalizeStudioStyleTrait(record["styleTraits"]) : undefined;
-  return Object.freeze({
-    id,
-    characterId,
-    characterLabel,
-    triggerWord,
-    kind,
-    providerRequestId,
-    statusUrl: readJobString(record, "statusUrl"),
-    responseUrl: readJobString(record, "responseUrl"),
-    status,
-    loraFileUrl: readJobString(record, "loraFileUrl"),
-    configFileUrl: readJobString(record, "configFileUrl"),
-    trainingImageCount: typeof trainingImageCount === "number" && Number.isFinite(trainingImageCount)
-      ? trainingImageCount
-      : 0,
-    createdAt,
-    updatedAt,
-    lastError: readJobString(record, "lastError"),
-    lastErrorParams: readJobErrorParams(record),
-    ...(artistOwnershipConfirmed !== undefined ? { artistOwnershipConfirmed } : {}),
-    ...(styleTraits !== undefined ? { styleTraits } : {}),
-  });
-}
-
-/** 저장된 잡 목록 로드 — 손상된 항목은 버리고 읽을 수 있는 것만 돌려준다. */
-export function loadStudioLoraJobs(
-  storage: StudioLoraJobStorage | null | undefined,
-): readonly StudioLoraTrainingJob[] {
-  if (!storage) return [];
-  try {
-    const raw = storage.getItem(STUDIO_LORA_JOBS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    const jobs: StudioLoraTrainingJob[] = [];
-    for (const item of parsed) {
-      const job = normalizeStudioLoraJob(item);
-      if (job) jobs.push(job);
-    }
-    return Object.freeze(jobs);
-  } catch {
-    return [];
-  }
-}
-
-/** 잡 목록 저장. 성공 여부를 돌려준다(실패를 숨기지 않는다). */
-export function saveStudioLoraJobs(
-  storage: StudioLoraJobStorage | null | undefined,
-  jobs: readonly StudioLoraTrainingJob[],
-): boolean {
-  if (!storage) return false;
-  try {
-    storage.setItem(STUDIO_LORA_JOBS_STORAGE_KEY, JSON.stringify(jobs));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function upsertStudioLoraJob(
-  jobs: readonly StudioLoraTrainingJob[],
-  next: StudioLoraTrainingJob,
-): readonly StudioLoraTrainingJob[] {
-  const index = jobs.findIndex((job) => job.id === next.id);
-  if (index < 0) return Object.freeze([next, ...jobs]);
-  const copy = [...jobs];
-  copy[index] = next;
-  return Object.freeze(copy);
-}
-
-export function removeStudioLoraJob(
-  jobs: readonly StudioLoraTrainingJob[],
-  jobId: string,
-): readonly StudioLoraTrainingJob[] {
-  return Object.freeze(jobs.filter((job) => job.id !== jobId));
-}
+export {
+  browserStudioLoraJobStorage, loadStudioLoraJobs, saveStudioLoraJobs,
+  upsertStudioLoraJob, removeStudioLoraJob, STUDIO_LORA_JOBS_STORAGE_KEY,
+  type StudioLoraJobStorage,
+} from "./studio-lora-job-storage";
 
 /** 캐릭터에 연결된 완료 모델 — 가장 최근 완료 잡을 돌려준다. */
 export function findCompletedStudioLoraJob(
@@ -522,7 +382,7 @@ export function findCompletedStudioLoraJob(
 ): StudioLoraTrainingJob | null {
   let best: StudioLoraTrainingJob | null = null;
   for (const job of jobs) {
-    if (job.characterId !== characterId || job.status !== "completed" || !job.loraFileUrl) continue;
+    if (job.characterId !== characterId || !isUsableStudioLoraModel(job)) continue;
     if (!best || job.updatedAt > best.updatedAt) best = job;
   }
   return best;
@@ -534,9 +394,13 @@ export function listCompletedStudioStyleModels(
 ): readonly StudioLoraTrainingJob[] {
   return Object.freeze(
     jobs
-      .filter((job) => job.kind === "style" && job.status === "completed" && Boolean(job.loraFileUrl))
+      .filter((job) => job.kind === "style" && isUsableStudioLoraModel(job))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
   );
+}
+
+export function isUsableStudioLoraModel(job: StudioLoraTrainingJob): boolean {
+  return job.status === "completed" && !job.lifecycle && isStudioLoraWeightsFile({ url: job.loraFileUrl });
 }
 
 /** 식별자·이름·트리거 워드로 완료된 작가 그림체 모델을 찾는다. */
@@ -681,7 +545,7 @@ export async function refreshStudioLoraJob(
   apiKey: string,
   job: StudioLoraTrainingJob,
 ): Promise<StudioLoraResult<StudioLoraRefreshOutcome>> {
-  if (job.status === "completed" || job.status === "failed") {
+  if ((job.status === "completed" || job.status === "failed") && job.lifecycle !== "unverified") {
     return { ok: true, data: { job, queried: false } };
   }
   const nowIso = new Date((deps.now ?? Date.now)()).toISOString();
@@ -700,16 +564,16 @@ export async function refreshStudioLoraJob(
     data: { queried: true, job: withJobPatch(job, patch, nowIso) },
   });
   if (httpStatus === 404) {
-    return queriedResult({ status: "failed", lastError: "studio.aiError.fal.jobRequestNotFound", lastErrorParams: null });
+    return queriedResult({ status: "failed", lifecycle: null, lastError: "studio.aiError.fal.jobRequestNotFound", lastErrorParams: null });
   }
   if (httpStatus < 200 || httpStatus >= 300) {
     return queriedResult({ lastError: "studio.aiError.fal.jobStatusRejected", lastErrorParams: { status: httpStatus } });
   }
   if (status === "IN_QUEUE") {
-    return queriedResult({ status: "queued", lastError: null, lastErrorParams: null });
+    return queriedResult({ status: "queued", lifecycle: job.lifecycle === "cancel-requested" ? job.lifecycle : null, lastError: null, lastErrorParams: null });
   }
   if (status === "IN_PROGRESS") {
-    return queriedResult({ status: "training", lastError: null, lastErrorParams: null });
+    return queriedResult({ status: "training", lifecycle: job.lifecycle === "cancel-requested" ? job.lifecycle : null, lastError: null, lastErrorParams: null });
   }
   if (status === "COMPLETED") {
     const result = await fetchFalQueueResult(deps, apiKey, {
@@ -723,6 +587,7 @@ export async function refreshStudioLoraJob(
     if (result.data.httpStatus < 200 || result.data.httpStatus >= 300) {
       return queriedResult({
         status: "failed",
+        lifecycle: null,
         lastError: "studio.aiError.fal.jobEndedWithoutResult",
         lastErrorParams: { status: result.data.httpStatus },
       });
@@ -731,12 +596,15 @@ export async function refreshStudioLoraJob(
     if (!parsed) {
       return queriedResult({
         status: "failed",
+        lifecycle: null,
         lastError: "studio.aiError.fal.jobResultLoraMissing",
         lastErrorParams: null,
       });
     }
     return queriedResult({
       status: "completed",
+      lifecycle: null,
+      resultVerifiedAt: nowIso,
       loraFileUrl: parsed.loraFileUrl,
       configFileUrl: parsed.configFileUrl,
       lastError: null,

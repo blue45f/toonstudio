@@ -12,7 +12,9 @@ import {
   browserStudioLoraJobStorage,
   createStudioLoraJobRecord,
   saveStudioLoraJobs,
+  refreshStudioLoraJob,
 } from "./studio-lora-training";
+import { saveStudioFalApiKey, browserStudioFalSessionStorage } from "./studio-lora-fal";
 import { StudioAiSuperSuiteModal } from "./StudioAiSuperSuiteModal";
 
 // jsdom 환경에서는 import.meta.url 이 http 스킴이라 new URL(...) 로는 파일을 못 연다.
@@ -62,6 +64,7 @@ function readPrefs(): {
 }
 
 beforeEach(() => {
+  sessionStorage.clear();
   localStorage.clear();
 });
 
@@ -377,10 +380,9 @@ describe("StudioAiSuperSuiteModal — 색·토큰", () => {
 });
 
 describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스케치·스토리라인·대사)", () => {
-  it("스토리라인 + 대사 추천 카드를 대본·스케치에 적용하고 컷별 대사 후보로 교체할 수 있다", () => {
-    saveStudioLoraJobs(browserStudioLoraJobStorage(), [
-      {
-        ...createStudioLoraJobRecord({
+  it("스토리라인 + 대사 추천 카드를 대본·스케치에 적용하고 컷별 대사 후보로 교체할 수 있다", async () => {
+    saveStudioFalApiKey(browserStudioFalSessionStorage(), "fixture-lora-key");
+    const verified = await refreshStudioLoraJob({ fetchImpl: async (url) => new Response(JSON.stringify(url.endsWith("/status") ? { status: "COMPLETED" } : { diffusers_lora_file: { url: "https://cdn.example/ktoonink.safetensors" } }), { status: 200, headers: { "Content-Type": "application/json" } }) }, "fixture-lora-key", createStudioLoraJobRecord({
           id: "lora-style-ktoon",
           characterLabel: "K-액션 먹선 작가체",
           triggerWord: "ktoonink",
@@ -395,11 +397,9 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
             shadingMode: "cel",
             paletteMood: "vibrant",
           },
-        }),
-        status: "completed",
-        loraFileUrl: "https://cdn.example/ktoonink.safetensors",
-      },
-    ]);
+        }));
+    if (!verified.ok) throw new Error(verified.error);
+    saveStudioLoraJobs(browserStudioLoraJobStorage(), [verified.data.job]);
 
     render(<StudioAiSuperSuiteModal open onClose={() => {}} />);
     const dialog = within(screen.getByRole("dialog", { name: "AI + 스마트 웹툰 제작 스위트" }));
@@ -427,6 +427,10 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     // 대본이 비어 있어도 스케치 구도가 선택되어 있으면 스케치 단독 모드로 1컷 콘티를 유지한다.
     fireEvent.change(scriptTextarea, { target: { value: "   " } });
     expect(director.getByText(/자동 생성된 컷별 콘티 \(1개 컷\)/u)).toBeTruthy();
+    act(() => { saveStudioFalApiKey(browserStudioFalSessionStorage(), "other-fixture-account"); });
+    expect(Array.from(styleSelect.options).some((option) => option.value === "lora-style-ktoon")).toBe(false);
+    act(() => { saveStudioFalApiKey(browserStudioFalSessionStorage(), "fixture-lora-key"); });
+    expect(Array.from(styleSelect.options).some((option) => option.value === "lora-style-ktoon")).toBe(true);
   });
 
   it("BYOK 없이도 화풍 DNA·보조 화풍 블렌딩·1화 기승전결 4막 자동 설계·자유 스케치 스트로크 분석·다국어 프리뷰가 동작한다", () => {

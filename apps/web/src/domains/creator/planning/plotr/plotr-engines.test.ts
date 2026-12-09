@@ -103,7 +103,10 @@ describe("Plotr 클린룸 스토리·컷·소재·배치 엔진", () => {
     const warnings = auditReverseShotAxis(forcedViolation);
     expect(warnings.length).toBeGreaterThanOrEqual(1);
     const fixed = fixReverseShotAxisOnCut(forcedViolation, warnings[0]!.cutId);
-    expect(auditReverseShotAxis(fixed)).toHaveLength(0);
+    expect(auditReverseShotAxis(fixed).some((warning) => warning.cutId === warnings[0]!.cutId)).toBe(false);
+    for (const cut of forcedViolation) {
+      if (cut.id !== warnings[0]!.cutId) expect(fixed.find((value) => value.id === cut.id)).toBe(cut);
+    }
 
     const cut1 = doc.cuts[0]!;
     const dlg1 = cut1.dialogues[0]!;

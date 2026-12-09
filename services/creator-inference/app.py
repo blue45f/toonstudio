@@ -94,27 +94,43 @@ class Runtime:
             self.db.execute("UPDATE uploads SET state='ready' WHERE id=?",(resource,));self.db.commit()
         return {'id':resource,'state':'ready'}
     def submit(self, owner, idem, body):
-        request=validate_job(body);digest=fingerprint(request)
         if not isinstance(idem,str) or not re.fullmatch(r'[A-Za-z0-9_-]{16,128}',idem): raise ValueError('A stable idempotency key is required')
+        def not_admitted(status,reason):
+            return HTTPException(status,{'code':'INFERENCE_NOT_ADMITTED','idempotencyKey':idem,'reason':reason})
         with self.lock:
             old=self.db.execute('SELECT * FROM jobs WHERE owner=? AND idem=?',(owner,idem)).fetchone()
+            try:request=validate_job(body);digest=fingerprint(request)
+            except ValueError as error:
+                if old:raise HTTPException(409,'This request key already exists; the invalid payload was not replayed') from error
+                raise not_admitted(400,str(error)) from error
             if old:
                 if old['fingerprint']!=digest: raise HTTPException(409,'Idempotency key reused with another request')
                 if old['state']=='deleted': raise HTTPException(410,'This request was deleted; it will not be generated again')
                 return self.public(dict(old))
+            if shutil.disk_usage(self.root).free < 2*1024**3:raise not_admitted(507,'Insufficient worker storage')
             caps=self.capabilities();engine=caps['engines'].get(request['mode'],{})
-            if not engine.get('configured') or not caps.get('enabled'): raise HTTPException(503,'Inference engine is not configured and enabled')
-            for resource in request['assets']:
-                row=self.row('uploads',resource,owner);spec=json.loads(row['spec'])
-                expected=request['mode']=='model-to-2d'
-                if row['state']!='ready' or expected!=(spec['mime']=='model/gltf-binary'): raise ValueError('Input does not match inference mode')
+            if not engine.get('configured') or not caps.get('enabled'): raise not_admitted(503,'Inference engine is not configured and enabled')
+            try:
+                for resource in request['assets']:
+                    row=self.row('uploads',resource,owner);spec=json.loads(row['spec'])
+                    expected=request['mode']=='model-to-2d'
+                    if row['state']!='ready' or expected!=(spec['mime']=='model/gltf-binary'): raise ValueError('Input does not match inference mode')
+            except HTTPException as error:
+                if error.status_code==404:raise not_admitted(404,'Owned input is unavailable') from error
+                raise
+            except ValueError as error:raise not_admitted(400,str(error)) from error
             active=self.db.execute("SELECT COUNT(*) FROM jobs WHERE owner=? AND state IN ('queued','running')",(owner,)).fetchone()[0]
             queued=self.db.execute("SELECT COUNT(*) FROM jobs WHERE state IN ('queued','running')").fetchone()[0]
             daily=self.db.execute('SELECT COUNT(*) FROM jobs WHERE owner=? AND created>?',(owner,time.time()-86400)).fetchone()[0]
-            if active>=2 or queued>=12 or daily>=int(os.environ.get('CREATOR_DAILY_JOB_LIMIT','12')): raise HTTPException(429,'Inference queue or daily limit reached')
+            if active>=2 or queued>=12 or daily>=int(os.environ.get('CREATOR_DAILY_JOB_LIMIT','12')): raise not_admitted(429,'Inference queue or daily limit reached')
             job=uuid.uuid4().hex;now=time.time();(self.root/job).mkdir()
             self.db.execute('INSERT INTO jobs(id,owner,idem,fingerprint,request,state,created,updated) VALUES(?,?,?,?,?,?,?,?)',(job,owner,idem,digest,json.dumps(request),'queued',now,now));self.db.commit();self.wake.set()
             return self.public(self.row('jobs',job,owner))
+    def lookup_request(self, owner, idem):
+        if not isinstance(idem,str) or not re.fullmatch(r'[A-Za-z0-9_-]{16,128}',idem): raise ValueError('Invalid idempotency key')
+        with self.lock: row=self.db.execute('SELECT * FROM jobs WHERE owner=? AND idem=?',(owner,idem)).fetchone()
+        if row and row['state']=='deleted':raise HTTPException(410,'The result for this request was deleted')
+        return {'job': self.public(dict(row)) if row else None}
     def cancel(self, owner, job):
         with self.lock:
             row=self.row('jobs',job,owner)
@@ -265,6 +281,8 @@ def create_app(runtime: Runtime):
         owner=runtime.authenticate(request)
         with runtime.lock:rows=runtime.db.execute("SELECT * FROM jobs WHERE owner=? AND state!='deleted' ORDER BY created DESC LIMIT 40",(owner,)).fetchall()
         return {'jobs':[runtime.public(dict(row)) for row in rows]}
+    @app.get('/jobs/by-key/{idem}')
+    def lookup_job(request:Request,idem:str):return runtime.lookup_request(runtime.authenticate(request),idem)
     @app.get('/jobs/{job}')
     def get_job(request:Request,job:str):return runtime.public(runtime.row('jobs',job,runtime.authenticate(request)))
     @app.post('/jobs/{job}/cancel')
