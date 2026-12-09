@@ -470,8 +470,8 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
       {
         name: { ko: "제품 투어", en: "Product tour" },
         description: {
-          ko: "제품 화면 캡처와 개념 도해로 따라가는 4분 52초 전체 투어",
-          en: "A 4-minute 52-second tour through product captures and concept illustrations",
+          ko: "제품 화면 캡처와 개념 도해로 따라가는 9분 18초 전체 투어",
+          en: "A 9-minute 18-second tour through product captures and concept illustrations",
         },
         href: "/product-tour",
       },

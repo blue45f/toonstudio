@@ -374,7 +374,7 @@ describe("product tour: technology links and the 'how it was made' note", () => 
     // 노트는 다음 단계 버튼 뒤, 기술·발표 자료 이어 보기 앞에 둔다. 읽기 순서: 다음 → 만든 방법 → 더 깊은 자료.
     expect(page.indexOf("<ServiceFlowNext")).toBeLessThan(page.indexOf("<ProductTourMadeNote />"));
     expect(page.indexOf("<ProductTourMadeNote />")).toBeLessThan(page.indexOf("<ServiceStoryJourney"));
-    // 영어 대문자 장식 머리표("PRODUCT TOUR · 4:52")는 그리지 않는다. 재생 시간은 제목이 말로 읽히는 형태로 말한다.
+    // 영어 대문자 장식 머리표("PRODUCT TOUR · 9:18")는 그리지 않는다. 재생 시간은 제목이 말로 읽히는 형태로 말한다.
     expect(page).not.toContain("copy.eyebrow");
     expect(page).not.toContain("ProductTourIntroBackdrop");
   });

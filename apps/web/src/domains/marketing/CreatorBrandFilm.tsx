@@ -44,14 +44,14 @@ function CreatorBrandFilmLinkCard({ copy, hideHeading }: { readonly copy: Creato
           <h2 id="creator-film-title" className="mk-h2" tabIndex={-1}>{copy.filmTitle}</h2>
           <p className="mk-body">
             {bi(
-              "전체 작업 흐름을 챕터별로 살펴보려면 4분 52초 제품 투어를, 핵심 분위기만 빠르게 보려면 24초 브랜드 필름을 열어 보세요.",
-              "Open the 4-minute 52-second product tour for a chapter-by-chapter walkthrough, or the 24-second brand film for a quick overview.",
+              "전체 작업 흐름을 챕터별로 살펴보려면 9분 18초 제품 투어를, 핵심 분위기만 빠르게 보려면 24초 브랜드 필름을 열어 보세요.",
+              "Open the 9-minute 18-second product tour for a chapter-by-chapter walkthrough, or the 24-second brand film for a quick overview.",
             )}
           </p>
           <div className="mk-film__teaser-actions">
             <Link href="/product-tour" className="mk-button mk-button--primary">
               <Play size={16} aria-hidden="true" />
-              {bi("4분 52초 제품 투어 보기", "Watch the 4m 52s product tour")}
+              {bi("9분 18초 제품 투어 보기", "Watch the 9m 18s product tour")}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
             <Link href="/brand-film" className="mk-button">

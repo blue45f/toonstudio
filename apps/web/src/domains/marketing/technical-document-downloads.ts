@@ -472,8 +472,8 @@ export function buildNextGenTechDocument(locale: TechnicalDocumentLocale): Downl
           : "Engineering atlas: web-platform video & media delivery",
       lead:
         locale === "ko"
-          ? "4분 52초 제품 투어(/product-tour)와 24초 브랜드 필름(/brand-film)을 만든 기술이다. 각 항목은 배경·핵심 요점·도식·쓰임·샘플 코드·참고 링크까지 갖춘 도감 카드다."
-          : "The technology behind the 4-minute 52-second product tour (/product-tour) and the 24-second brand film (/brand-film). Each entry is an atlas card with background, key points, diagram, usage, samples and references.",
+          ? "9분 18초 제품 투어(/product-tour)와 24초 브랜드 필름(/brand-film)을 만든 기술이다. 각 항목은 배경·핵심 요점·도식·쓰임·샘플 코드·참고 링크까지 갖춘 도감 카드다."
+          : "The technology behind the 9-minute 18-second product tour (/product-tour) and the 24-second brand film (/brand-film). Each entry is an atlas card with background, key points, diagram, usage, samples and references.",
       paragraphs: [],
       bullets: ENGINEERING_ATLAS_WEB_PLATFORM_MEDIA.map(
         (entry) =>

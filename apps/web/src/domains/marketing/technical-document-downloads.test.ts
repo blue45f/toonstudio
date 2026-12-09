@@ -136,7 +136,7 @@ describe("기술 쇼케이스 내려받기 문서", () => {
     for (const entry of ENGINEERING_ATLAS_WEB_PLATFORM_MEDIA) {
       expect(markdown).toContain(entry.name);
     }
-    expect(markdown).toContain("4분 52초 제품 투어");
+    expect(markdown).toContain("9분 18초 제품 투어");
     expect(markdown).toContain("24초 브랜드 필름");
   });
 });
