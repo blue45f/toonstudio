@@ -849,5 +849,392 @@
     "sameFinalHeadForAllBrowserCases": false,
     "completedUniqueBrowserCases": 22
   },
-  "releaseInputSha256": "d6c542559bdb561569da9f1518179f8ace3678ccd5f4c5c7cced2427ad16de36"
+  "releaseInputSha256": "d6c542559bdb561569da9f1518179f8ace3678ccd5f4c5c7cced2427ad16de36",
+  "currentCheckpoint": {
+    "recordDate": "2026-12-09",
+    "state": "migration",
+    "scope": "\uacf5\uac1c b6\uc5d0\uc11c \ud6c4\ubcf4 \uc6d0\ubb38\uc73c\ub85c \uc7ac\uad6c\uc131\ud55c \ud074\ub77c\uc6b0\ub4dc \ud6c4\uc18d \ubcc0\uacbd\uc758 \ucd5c\uc2e0 main \ud1b5\ud569 \uc804 \uccb4\ud06c\ud3ec\uc778\ud2b8",
+    "provenance": {
+      "source": "\ud1b5\ud569 \ub2f4\ub2f9\uc790 \uc2e4\uc81c \uad00\uce21\uacfc \uc774 \ubb38\uc11c \uc791\uc131\uc790\uc758 \uc9c0\uc815 \ud074\ub77c\uc6b0\ub4dc \ubcf4\uace0\uc11c \uc77d\uae30",
+      "productWritesByDocumentationAuthor": 0,
+      "testProcessesStartedByDocumentationAuthor": 0,
+      "historicalEvidencePreserved": true,
+      "oldTopLevelBrowserCountsAreHistorical": true,
+      "reportPathsNotProvidedRemainNull": true
+    },
+    "sourceOrigin": {
+      "publishedBase": "b6c4d87c74ce8275f7341ed6654666847e1e4502",
+      "reconstruction": "published-base-plus-authored-candidates",
+      "macPrivateWorktreeChanged": false,
+      "macUnpublishedCommitUsedAsCloudAncestor": false,
+      "frozenProductAndTestFiles": 149,
+      "frozenSourceManifestOwner": "/tmp/toonstudio-final-targeted-unit-result.json#sourceManifest",
+      "addedWorkflowAndDocsMayIncreaseTotalChangedFiles": true,
+      "upstreamMainPendingIntegration": "0427b3d812d1ec500595abd78281722996b01f06",
+      "upstreamChangedFilesReported": 613,
+      "overlappingFilenamesReported": [
+        "StudioCuttoonEditorHost.tsx",
+        "GeneratedClipEditor.tsx"
+      ],
+      "mergedHeadTested": false,
+      "note": "149\ub294 \uc120\ud0dd \ub2e8\uc704 \uac80\uc99d\uc758 \uace0\uc815 \uc81c\ud488\u00b7\ud14c\uc2a4\ud2b8 manifest \ud06c\uae30\ub2e4. \uc804\uccb4 Git \ubcc0\uacbd \uc218\ub098 \ucd5c\uc2e0 main \ubcd1\ud569 \uacb0\uacfc\uc758 \ud30c\uc77c \uc218\uac00 \uc544\ub2c8\ub2e4."
+    },
+    "historicalPublishedBase": {
+      "testedHead": "b6c4d87c74ce8275f7341ed6654666847e1e4502",
+      "status": "passed-on-b6-only",
+      "provenance": "\ud1b5\ud569 \ub2f4\ub2f9\uc790\uac00 cloud \uc774\uc804 Mac \uc6d0\ubcf8 \ubcf4\uace0\uc11c\u00b7\uc815\uc0c1 hook\u00b7\uc6d0\uaca9 \ubc18\uc601\uc744 \ud655\uc778\ud588\ub2e4. \uc774\ubc88 \ubb38\uc11c \uc791\uc131\uc790\ub294 Mac \uacbd\ub85c\ub97c \uc7ac\uc5f4\ub78c\ud558\uc9c0 \uc54a\uc558\ub2e4.",
+      "fullWebType": {
+        "observedFiles": 35253,
+        "completedFiles": 35253,
+        "diagnostics": 0,
+        "status": "passed"
+      },
+      "apiType": {
+        "reportedCompletedChecks": 3,
+        "status": "passed"
+      },
+      "build": "passed",
+      "bundle": "passed",
+      "normalPush": "passed",
+      "result": {
+        "path": "/private/tmp/toonstudio-assisted-final-gates-20261209T141331975846Z-result.json",
+        "sha256": "bdbd22a0f2d2537f7ab68d5f66ca8430427c2c2f7f58d6f44a272fbd113242b8",
+        "availableToDocumentationAuthor": false
+      },
+      "snapshot": {
+        "path": "/private/tmp/toonstudio-final-evidence-20261209T144534880367Z-1qx9mpij",
+        "sha256": "cdb1e5e98bcaa7bde32a2f47ce3f70a91e56b6b79f6a08b128f7605523b05c09",
+        "availableToDocumentationAuthor": false
+      },
+      "applicableToCurrentCloudChanges": false,
+      "applicableToLaterMainMerge": false
+    },
+    "implementedScope": [
+      {
+        "feature": "\uba85\uc554 \ub77c\uc18c\u00b7\ubc30\uacbd \uc81c\uc678",
+        "status": "integrated-source",
+        "boundary": "\uc815\ubcf8 \ub77c\uc18c \ub798\uc2a4\ud130\ub85c \ucd9c\ub825 \uc54c\ud30c\ub97c \uc81c\ud55c\ud558\uace0 \ubb38\uc11c\u00b7\uc778\uc2a4\ud134\uc2a4\u00b7A\u2192B\u2192A \ubcc0\uacbd\uc758 \uc624\ub798\ub41c \uc601\uc5ed\uc744 \uac70\ubd80\ud55c\ub2e4.",
+        "source": "apps/web/src/domains/creator/shading/StudioShadingAssistWiredPanel.tsx"
+      },
+      {
+        "feature": "\ub178\uba40 \uc815\uba74 \ubcf4\uc815\u00b7\ub514\ud14c\uc77c",
+        "status": "integrated-source",
+        "boundary": "\uc77d\uc740 \ud615\ud0dc\uc758 RGB \ub178\uba40\uc5d0 \ub85c\uceec \ucc98\ub9ac; \ub450 \uc635\uc158 \uae30\ubcf8 off, mask \ubc16 \ubcf4\uc874, abort \uc720\uc9c0. \uc0ac\uc124 AI \ub178\uba40 \ubaa8\ub378 \ub3d9\uc77c\uc131\uc744 \uc8fc\uc7a5\ud558\uc9c0 \uc54a\ub294\ub2e4.",
+        "source": "apps/web/src/domains/creator/shading/StudioDepthNormalMapTransfer.tsx"
+      },
+      {
+        "feature": "\uc6d0\uadfc 0\u2013200%\u00b7\ub2e8\uc21c/\ub9cc\ud654\u00b7\uc190 \ucc38\uc870",
+        "status": "integrated-source",
+        "boundary": "\uc2e4\uc81c \ud3ec\uc800 \uad00\uc808\u00b7skin\uacfc \uc8fc\ucc38\uc870+\uc88c\uc6b0 \uc190 \ud655\ub300 \ubb36\uc74c PNG 2\uc7a5\uc758 \uba85\uc2dc \uc804\ub2ec.",
+        "source": "apps/web/src/domains/creator/scene-3d/perspective/"
+      },
+      {
+        "feature": "\uc218\ub3d9 \uae30\ubcf8 \ucc44\uc0c9\u00b7\uc644\ub8cc \ud68d\u00b73\ub808\uc774\uc5b4",
+        "status": "integrated-source",
+        "boundary": "\uc778\ubb3c/\ubc30\uacbd \ubc11\uc0c9\uacfc \ud22c\uba85 \uc120\ud654\uc758 \uad00\uacc4, \uc120\ud0dd\uc801 \uc790\ub3d9 \uc801\uc6a9, \uc644\ub8cc\ub41c \ud68d\ub9cc \ucc98\ub9ac, \ub2e8\uc77c commit/Undo.",
+        "source": "apps/web/src/domains/creator/fill/"
+      },
+      {
+        "feature": "\uc2e4\uc81c AI PNG \uc785\ub825\u00b7\uc6d0\ubcf8 \ubcf4\uc874 \uc120\ud654",
+        "status": "integrated-source",
+        "boundary": "\uc120\ud0dd \uc774\ubbf8\uc9c0/\ubcf4\uc774\ub294 \uc6d0\uace0 \uc785\ub825, \uae30\ubcf8/\uc6d0\ubcf8 \ubcf4\uc874\uc758 \uc2e4\uc81c \uc694\uccad\uacfc \ud53d\uc140 \ucc28\uc774, \uad8c\ud55c\u00b7\uc138\ub300\u00b7\ucde8\uc18c\u00b7\uc218\ub3d9 \uc801\uc6a9 \ubcf4\ud638.",
+        "source": "apps/web/src/domains/creator/ai/drawing-layer/"
+      },
+      {
+        "feature": "bare \uce94\ubc84\uc2a4 \uc9c0\uc5f0 \ubcf5\uad6c",
+        "status": "integrated-source",
+        "boundary": "OPFS/SQLite/journal\uc758 \ub2a6\uc740 \uc800\uc7a5\ubcf8 \ubcf4\ud638; work/remix/shared/live/\ubd88\uc644\uc804 project-document \uc870\ud569 \uc81c\uc678 \uc720\uc9c0.",
+        "source": "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"
+      }
+    ],
+    "targetedUnit": {
+      "status": "passed",
+      "scope": "explicit-selected-files-on-pre-main-integration-snapshot",
+      "repositoryWideSuite": false,
+      "base": "b6c4d87c74ce8275f7341ed6654666847e1e4502",
+      "files": 88,
+      "total": 733,
+      "passed": 733,
+      "failed": 0,
+      "pending": 0,
+      "todo": 0,
+      "seconds": 99.03,
+      "exitCode": 0,
+      "sourceStable": true,
+      "frozenProductAndTestFiles": 149,
+      "startedAt": "2026-12-09T17:46:03.455817+00:00",
+      "finishedAt": "2026-12-09T17:47:42.492036+00:00",
+      "result": {
+        "path": "/tmp/toonstudio-final-targeted-unit-result.json",
+        "sha256": "2b97bdb5ea9af90817d403bba7bc2c58bceb0e0c7eaeefde4c540fce03236be1",
+        "bytes": 30279,
+        "verification": "read-only local JSON inspection; no test process started by documentation author"
+      },
+      "report": {
+        "path": "/tmp/toonstudio-final-targeted-unit.json",
+        "sha256": "940d0d6cfd554324af3d0e9170e9d8dedcfc67ca495a58f0d992bcc90c3dfb92",
+        "bytes": 316264,
+        "verification": "read-only local JSON inspection; no test process started by documentation author"
+      },
+      "countIsSumOfEarlierRuns": false,
+      "appliesToLaterMergedHead": false
+    },
+    "earlierCloudUnitRuns": [
+      {
+        "scope": "initial selected followup",
+        "status": "failed",
+        "files": 63,
+        "total": 496,
+        "passed": 494,
+        "failed": 2,
+        "pending": 0,
+        "report": {
+          "path": "/workspace/scratch/4a08dcc9648d/followup-unit.json",
+          "sha256": "952f9f2a782ae791e5a86985f7c2f7c74a65866e2eea5c5334dc8d876e6a1a53",
+          "bytes": 213805,
+          "verification": "read-only local JSON inspection; no test process started by documentation author"
+        },
+        "failureKind": "actual-product-assertions",
+        "failureBoundary": "studio-mannequin-perspective-controller: shoulders=true/false\uc758 \uac00\uc838\uc628 skin\u00b7\uc81c\uc5b4 \uad00\uc808 \ube44\ub840 \ubcf5\uc6d0 assertion, \uc2e4\uc81c \uc624\ucc28 \uc57d0.3475 >1e-6",
+        "preservedAsFailed": true,
+        "countAddedToOtherRuns": false
+      },
+      {
+        "scope": "perspective correction followup",
+        "status": "passed",
+        "files": 22,
+        "total": 168,
+        "passed": 168,
+        "failed": 0,
+        "pending": 0,
+        "report": {
+          "path": "/workspace/scratch/4a08dcc9648d/perspective-followup-unit.json",
+          "sha256": "578359ad2b594c196ac6baf7818fd9effb732fa14f4241ada36df7193c348491",
+          "bytes": 76240,
+          "verification": "read-only local JSON inspection; no test process started by documentation author"
+        },
+        "countAddedToOtherRuns": false
+      },
+      {
+        "scope": "bare delayed recovery green",
+        "status": "passed",
+        "files": 5,
+        "total": 74,
+        "passed": 74,
+        "failed": 0,
+        "pending": 0,
+        "report": {
+          "path": "/workspace/scratch/4a08dcc9648d/bare-recovery-green.json",
+          "sha256": "3849497e4d4dc633c8659eb213263c106f3101eaf727079f6f2557c03dd395f3",
+          "bytes": 33567,
+          "verification": "read-only local JSON inspection; no test process started by documentation author"
+        },
+        "countAddedToOtherRuns": false
+      },
+      {
+        "scope": "bare delayed recovery negative control",
+        "status": "expected-assertion-failures",
+        "files": 1,
+        "selectedFailedAssertions": 3,
+        "rawReportTotal": 10,
+        "rawReportPassed": 0,
+        "rawReportFailed": 3,
+        "rawReportPending": 7,
+        "report": {
+          "path": "/workspace/scratch/4a08dcc9648d/bare-recovery-negative.json",
+          "sha256": "81377c40bbfb03c674a0c2ac1c9b5719ebfb67ba8c815afd73c3bf672b65bba0",
+          "bytes": 6143,
+          "verification": "read-only local JSON inspection; no test process started by documentation author"
+        },
+        "conditions": [
+          "opfs-authority",
+          "sqlite-authority",
+          "journal-read"
+        ],
+        "failureBoundary": "\uc218\uc815 \uc804 Host \uc790\uaca9 \uc870\uac74\uc5d0\uc11c \uc2e4\uc81c \uc800\uc7a5 pages payload\uac00 undefined\uc5ec\uc11c \uae4a\uc740 \ub3d9\ub4f1\uc131 assertion\uc774 \uc2e4\ud328\ud588\ub2e4.",
+        "moduleLoadOrUrlErrorCountedAsProof": false,
+        "negativeControlNotCountedAsPassingUnits": true
+      },
+      {
+        "scope": "shading and normal followup",
+        "status": "passed",
+        "files": 10,
+        "total": 64,
+        "passed": 64,
+        "failed": 0,
+        "pending": 0,
+        "report": {
+          "path": "/tmp/toonstudio-shading-normal-followup-unit.json",
+          "sha256": "2d2577dac64842800d824964f8856f5b536670b5de7ceaa1eee8de123acf3b1d",
+          "bytes": 28685,
+          "verification": "read-only local JSON inspection; no test process started by documentation author"
+        },
+        "countAddedToOtherRuns": false
+      }
+    ],
+    "architecture": {
+      "status": "passed",
+      "scope": "full-architecture",
+      "reportPath": null,
+      "provenance": "\ud1b5\ud569 \ub2f4\ub2f9\uc790\uc758 \uc2e4\uc81c \uc2e4\ud589 \ud655\uc778. \ubcc4\ub3c4 \ubcf4\uace0\uc11c \uacbd\ub85c\ub294 \uc804\ub2ec\ub418\uc9c0 \uc54a\uc558\uc73c\uba70 cloud-static-report\ub97c \uc804\uccb4 architecture \ubcf4\uace0\uc11c\ub85c \uc624\uc778\ud558\uc9c0 \uc54a\ub294\ub2e4."
+    },
+    "staticChecks": {
+      "report": {
+        "path": "/workspace/scratch/4a08dcc9648d/cloud-static-report.json",
+        "sha256": "eb41a1e86c39ece846e1f1149567e25240c9a825658992ae548b7285674cfa4b",
+        "bytes": 881,
+        "verification": "read-only local JSON inspection; no test process started by documentation author"
+      },
+      "observed": [
+        {
+          "name": "owned-eslint",
+          "exitCode": 0
+        },
+        {
+          "name": "source-size",
+          "exitCode": 0
+        },
+        {
+          "name": "source-layout",
+          "exitCode": 0
+        },
+        {
+          "name": "eager-graph",
+          "exitCode": 0
+        },
+        {
+          "name": "dynamic-imports",
+          "exitCode": 0
+        },
+        {
+          "name": "diff",
+          "exitCode": 0
+        }
+      ],
+      "proofDoesNotCompleteWholeHarness": true
+    },
+    "harness": {
+      "status": "incomplete",
+      "exitCode": 2,
+      "signal": "SIGKILL",
+      "phase": "initial changed-type inventory / full-program preflight",
+      "sourceStable": true,
+      "result": {
+        "path": "/tmp/toonstudio-harness-verified-candidate-result.json",
+        "sha256": "85a8a4b0d72cda1138838bda5112ff12ac1d80da760642896c1e05bc37efd092",
+        "bytes": 301,
+        "verification": "read-only local JSON inspection; no test process started by documentation author"
+      },
+      "log": {
+        "path": "/tmp/toonstudio-harness-verified-candidate.log",
+        "sha256": "18897c0d71556723ec5b90ee06a25e8c798b17639c46c80e419a8cbf760030c7"
+      },
+      "typeReport": {
+        "complete": false,
+        "recordedDiagnostics": [],
+        "diagnosticAnalysisCompleted": false,
+        "reportPath": null,
+        "provenance": "complete:false/\uc9c4\ub2e8 \uc5c6\uc74c\uc740 \ud1b5\ud569 \ub2f4\ub2f9\uc790 \uad00\uce21; \ubb38\uc11c \uc791\uc131\uc790\ub294 exit2 \uacb0\uacfc \ubc0f SIGKILL \ub85c\uadf8\ub97c \uc9c1\uc811 \ud655\uc778\ud588\ub2e4."
+      },
+      "noDiagnosticsDoesNotMeanTypePass": true,
+      "currentFullWebApiTypePassClaimed": false
+    },
+    "browser": {
+      "status": "blocked-before-product-ui-execution",
+      "specFiles": 5,
+      "authoredAndListedCases": 16,
+      "newCompletedUniqueCases": 0,
+      "firstAttempt": {
+        "passed": 0,
+        "environmentFailures": 1,
+        "notStarted": 15,
+        "rawPlaywrightStats": {
+          "expected": 0,
+          "skipped": 15,
+          "unexpected": 1,
+          "flaky": 0
+        },
+        "report": {
+          "path": "/tmp/toonstudio-browser-first.json",
+          "sha256": "343b5b830c5efebef9658ddab898b7e3d1fd35a9ee776a4699a1dfd706f25858",
+          "bytes": 21720,
+          "verification": "read-only local JSON inspection; no test process started by documentation author"
+        },
+        "logPath": "/tmp/toonstudio-browser-first.log",
+        "reason": "Chromium headless shell executable is absent; browserType.launch failed."
+      },
+      "officialDownloadAttempt": {
+        "status": "blocked",
+        "httpStatus": 403,
+        "reportPath": null,
+        "provenance": "\ud1b5\ud569 \ub2f4\ub2f9\uc790 \uc2e4\uc81c \ub2e4\uc6b4\ub85c\ub4dc \uad00\uce21; \ubb38\uc11c \uc791\uc131\uc790\ub294 \uc7ac\uc2dc\ub3c4\ud558\uc9c0 \uc54a\uc558\ub2e4."
+      },
+      "specs": [
+        {
+          "path": "e2e/studio-ai-drawing-layer.spec.ts",
+          "authoredAndListedCases": 8,
+          "passed": 0
+        },
+        {
+          "path": "e2e/studio-auto-color-workflow.spec.ts",
+          "authoredAndListedCases": 2,
+          "passed": 0
+        },
+        {
+          "path": "e2e/studio-depth-normal-refinement.spec.ts",
+          "authoredAndListedCases": 2,
+          "passed": 0
+        },
+        {
+          "path": "e2e/studio-perspective-hand-reference.spec.ts",
+          "authoredAndListedCases": 2,
+          "passed": 0
+        },
+        {
+          "path": "e2e/studio-shading-region.spec.ts",
+          "authoredAndListedCases": 2,
+          "passed": 0
+        }
+      ],
+      "viewports": [
+        {
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "width": 375,
+          "height": 812,
+          "isMobile": true,
+          "hasTouch": true
+        }
+      ],
+      "priorHistoricalUniqueBrowserCases": 22,
+      "newCasesAddedToHistoricalCompletedCount": 0,
+      "gpuOrFixtureRulesRelaxed": false,
+      "paidProviderRun": false
+    },
+    "releaseState": {
+      "currentFullType": "pending-after-incomplete-harness",
+      "currentBuild": "pending",
+      "currentBundle": "pending",
+      "currentNormalPush": "pending",
+      "upstreamMainIntegration": "pending",
+      "workflowPublication": "pending-confirmation",
+      "requiredCi": "pending",
+      "pullRequest": "draft-validation-pending",
+      "merge": "pending",
+      "deployment": "pending",
+      "provenance": "\ud1b5\ud569 \ub2f4\ub2f9\uc790\uac00 PR\uc744 draft\ub85c \ub3cc\ub9b0 \uac83\uc744 \ud655\uc778\ud588\ub2e4. \uc774\ud6c4 workflow \uacf5\uac1c\u00b7push\u00b7merge \uc131\uacf5\uc744 \uc120\ubc18\uc601\ud558\uc9c0 \uc54a\ub294\ub2e4.",
+      "laterMergedShaMayNotReuseThisSnapshotAsFinalValidation": true
+    },
+    "limits": [
+      "\ud6c4\ubcf4 \uad6c\ud604\u00b7\uc120\ud0dd \ub2e8\uc704 \ud1b5\uacfc\u00b7\uc2e4\uc81c UI \uc644\ub8cc\u00b7\uc6d0\uaca9 \uacf5\uac1c\u00b7CI\u00b7\ubcd1\ud569\u00b7\uc6b4\uc601 \ubc30\ud3ec\ub97c \ubd84\ub9ac\ud55c\ub2e4.",
+      "733\uc740 \uc9c0\uc81588\ud30c\uc77c\uc758 \ud55c \ubc88\uc758 \uc2e4\uc81c \uc2e4\ud589\uc774\ub2e4. \uc774\uc804 \uc2e4\ud328\u00b7\uc218\uc815\u00b7\uc911\ubcf5 \uc2e4\ud589\uc758 \uc218\ub97c \ud569\uc0b0\ud558\uc9c0 \uc54a\ub294\ub2e4.",
+      "\uae30\uc87422\uac1c \uc644\ub8cc UI\ub294 \uac01 \uacfc\uac70 SHA\uc758 \uae30\ub85d\uc774\ub2e4. \ud604\uc7ac16\uac1c \uc0c8 UI\ub294 \uc791\uc131\u00b7\ubaa9\ub85d \ud655\uc778\uacfc \uc2e4\ud589\uae30 \ucc28\ub2e8\ub9cc \uc99d\uba85\ud55c\ub2e4.",
+      "\uc0c8 private workflow/weights/model \ud488\uc9c8\u00b7\uc720\ub8cc AI \uc2e4\ud589\uc744 \uac80\uc99d\ud55c \uac83\uc73c\ub85c \uc8fc\uc7a5\ud558\uc9c0 \uc54a\ub294\ub2e4.",
+      "bare \ubcf5\uad6c \uc74c\uc131 \ub300\uc870\ub97c \uacfc\uac70 \ubaa8\ub4e0 autosaveCheckFailed \uc6d0\uc778 \ud574\uacb0\ub85c \ud655\ub300\ud558\uc9c0 \uc54a\ub294\ub2e4.",
+      "Mac \ube44\uacf5\uac1c \uc791\uc5c5\ubcf8\uc758 \uc6d0\ubb38 \uc804\uccb4 \ub610\ub294 \ubbf8\uacf5\uac1c Git \uc774\ub825\uc744 \ubcf5\uc6d0\ud588\ub2e4\uace0 \uc8fc\uc7a5\ud558\uc9c0 \uc54a\ub294\ub2e4.",
+      "\ubb38\uc11c\u00b7workflow \ud6c4\uc18d \ubcc0\uacbd \ubc0f \ucd5c\uc2e0 main \ud1b5\ud569 \ud6c4\uc5d0\ub294 \uc815\ud655\ud55c \uc6d0\ubb38\u00b7SHA\ub85c gate \uacb0\uacfc\ub97c \ub2e4\uc2dc \ud310\uc815\ud55c\ub2e4."
+    ]
+  }
 }

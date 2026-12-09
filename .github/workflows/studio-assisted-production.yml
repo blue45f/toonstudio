@@ -1,0 +1,270 @@
+name: Studio assisted production
+
+# 전체 타입·정본 푸시 검사와 지정한 실제 UI를 같은 체크아웃에서 순서대로 검증한다.
+# 배포나 PR 상태를 변경하지 않으며, 기존 CI/core·verify 결과를 대신하지 않는다.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - .github/workflows/studio-assisted-production.yml
+      - apps/web/src/domains/creator/**
+      - apps/web/src/shared/**
+      - apps/web/vite.config.ts
+      - packages/contracts/**
+      - packages/studio-project-model/**
+      - packages/studio-engine-skia/**
+      - packages/core/**
+      - scripts/agent-harness*
+      - scripts/verify-pre-push.sh
+      - scripts/typecheck-*
+      - scripts/lib/typecheck-*
+      - scripts/run-changed-unit-tests*
+      - scripts/verify-workspace-package-links*
+      - scripts/lib/studio-*
+      - e2e/studio-ai-drawing-layer.spec.ts
+      - e2e/studio-auto-color-workflow.spec.ts
+      - e2e/studio-shading-region.spec.ts
+      - e2e/studio-perspective-hand-reference.spec.ts
+      - e2e/studio-depth-normal-refinement.spec.ts
+      - e2e/helpers/studio-*
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - tsconfig*.json
+      - playwright.config.ts
+      - vitest.config.*
+      - eslint.config.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-assisted-production-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Full pre-push gate and 16 assisted-production UI cases
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      CI: "1"
+      NODE_OPTIONS: --max-old-space-size=12288
+      ASSISTED_EVIDENCE_DIR: ${{ runner.temp }}/studio-assisted-production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: 검사할 HEAD와 기준 커밋 고정
+        id: source
+        shell: bash
+        env:
+          ASSISTED_EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          ASSISTED_PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$ASSISTED_EVIDENCE_DIR"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { execFileSync } from 'node:child_process';
+          import { createHash } from 'node:crypto';
+          import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+          const expected = process.env.ASSISTED_EXPECTED_HEAD;
+          assert.match(expected ?? '', /^[0-9a-f]{40}$/u);
+          const head = git('rev-parse', 'HEAD');
+          assert.equal(head, expected, '요청한 HEAD와 체크아웃이 다릅니다.');
+          assert.equal(git('status', '--porcelain', '--untracked-files=no'), '', '추적 소스가 변경됐습니다.');
+          const base = process.env.GITHUB_EVENT_NAME === 'pull_request'
+            ? process.env.ASSISTED_PR_BASE
+            : git('rev-parse', 'refs/remotes/origin/main^{commit}');
+          assert.match(base ?? '', /^[0-9a-f]{40}$/u);
+          git('cat-file', '-e', `${base}^{commit}`);
+          const mergeBase = git('merge-base', base, head);
+          const files = [
+            'e2e/studio-ai-drawing-layer.spec.ts',
+            'e2e/studio-auto-color-workflow.spec.ts',
+            'e2e/studio-shading-region.spec.ts',
+            'e2e/studio-perspective-hand-reference.spec.ts',
+            'e2e/studio-depth-normal-refinement.spec.ts',
+            'playwright.config.ts', 'scripts/agent-harness.mjs', 'scripts/verify-pre-push.sh',
+          ];
+          const sha256 = Object.fromEntries(files.map(file => [file, createHash('sha256').update(readFileSync(file)).digest('hex')]));
+          const evidence = { head, base, mergeBase, event: process.env.GITHUB_EVENT_NAME,
+            runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+            node: process.version, sha256 };
+          writeFileSync(join(process.env.ASSISTED_EVIDENCE_DIR, 'checkout.json'), JSON.stringify(evidence, null, 2) + '\n');
+          appendFileSync(process.env.GITHUB_ENV, `PRE_PUSH_BASE=${base}\nASSISTED_CHECKOUT_HEAD=${head}\n`);
+          console.log(JSON.stringify({ head, base, mergeBase }));
+          NODE
+      - name: 잠금 파일대로 의존성 준비
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile --prefer-offline 2>&1 | tee "$ASSISTED_EVIDENCE_DIR/install.log"
+      - name: 정본 전체 Web·API 타입 및 푸시 검사
+        id: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm harness:verify --pre-push 2>&1 | tee "$ASSISTED_EVIDENCE_DIR/harness.log"
+      - name: 전체 타입 검사 완료·입력·coverage 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          const source = 'node_modules/.cache/typecheck-shards/report.json';
+          const target = join(process.env.ASSISTED_EVIDENCE_DIR, 'typecheck.json');
+          copyFileSync(source, target);
+          const report = JSON.parse(readFileSync(target, 'utf8'));
+          assert.equal(report.schemaVersion, 1);
+          assert.equal(report.scope, 'full');
+          assert.equal(report.complete, true);
+          assert.deepEqual(report.diagnostics, []);
+          assert.equal(report.phases?.preflight?.semanticAllowed, true);
+          assert.equal(typeof report.fingerprint, 'string');
+          assert.equal(report.fingerprint.length, 64);
+          assert.equal(report.phases?.finalSnapshot?.fingerprint, report.fingerprint);
+          const count = report.identity?.files?.length;
+          assert.ok(Number.isSafeInteger(count) && count > 0);
+          assert.equal(report.phases?.semantic?.expectedFiles, count);
+          assert.equal(report.phases?.semantic?.checkedFiles, count);
+          writeFileSync(join(process.env.ASSISTED_EVIDENCE_DIR, 'typecheck-verdict.json'), JSON.stringify({
+            complete: true, scope: 'full', checkedFiles: count, expectedFiles: count,
+            diagnostics: 0, fingerprint: report.fingerprint,
+          }, null, 2) + '\n');
+          NODE
+      - name: 공식 Chromium 및 시스템 의존성 설치
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec playwright install --with-deps chromium 2>&1 | tee "$ASSISTED_EVIDENCE_DIR/browser-install.log"
+      - name: 실제 데스크톱·터치 제작 UI 16사례
+        id: browser
+        timeout-minutes: 90
+        shell: bash
+        env:
+          PLAYWRIGHT_CHANNEL: ""
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/studio-assisted-production/playwright.json
+        run: |
+          set -euo pipefail
+          pnpm exec playwright test --config=playwright.config.ts --project=chromium \
+            e2e/studio-ai-drawing-layer.spec.ts \
+            e2e/studio-auto-color-workflow.spec.ts \
+            e2e/studio-shading-region.spec.ts \
+            e2e/studio-perspective-hand-reference.spec.ts \
+            e2e/studio-depth-normal-refinement.spec.ts \
+            --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure \
+            --output="$ASSISTED_EVIDENCE_DIR/test-results" \
+            2>&1 | tee "$ASSISTED_EVIDENCE_DIR/playwright.log"
+      - name: 정확한 16사례·재시도·누락·실패 검사
+        if: ${{ always() && steps.browser.outcome != 'skipped' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { basename, join } from 'node:path';
+          const report = JSON.parse(readFileSync(join(process.env.ASSISTED_EVIDENCE_DIR, 'playwright.json'), 'utf8'));
+          const expected = new Map([
+            ['studio-ai-drawing-layer.spec.ts', 8],
+            ['studio-auto-color-workflow.spec.ts', 2],
+            ['studio-shading-region.spec.ts', 2],
+            ['studio-perspective-hand-reference.spec.ts', 2],
+            ['studio-depth-normal-refinement.spec.ts', 2],
+          ]);
+          assert.deepEqual(report.errors, []);
+          assert.equal(report.stats?.expected, 16);
+          for (const field of ['unexpected', 'skipped', 'flaky']) assert.equal(report.stats?.[field], 0, field);
+          const actual = new Map(), viewports = new Map(), ids = new Set();
+          function visit(suite, parents = []) {
+            const titles = [...parents, suite.title ?? ''];
+            for (const spec of suite.specs ?? []) {
+              const file = basename((spec.file ?? suite.file ?? '').replaceAll('\\', '/'));
+              assert.ok(expected.has(file), `예상하지 않은 테스트 파일: ${file}`);
+              assert.equal(spec.ok, true);
+              const viewport = [...titles, spec.title].join(' ').match(/(?:^|\s)(1440|375)px(?:\s|$)/u)?.[1];
+              assert.ok(viewport, '데스크톱·터치 사례를 확인할 수 없습니다.');
+              assert.equal(spec.tests?.length, 1, 'Chromium 한 프로젝트만 실행해야 합니다.');
+              for (const test of spec.tests) {
+                assert.equal(test.projectName, 'chromium');
+                assert.equal(test.expectedStatus, 'passed');
+                assert.equal(test.status, 'expected');
+                assert.equal(test.results?.length, 1);
+                const result = test.results[0];
+                assert.equal(result.status, 'passed');
+                assert.equal(result.retry, 0);
+                assert.deepEqual(result.errors, []);
+                const id = `${spec.id}:${test.projectName}`;
+                assert.equal(ids.has(id), false, '같은 사례가 중복 집계됐습니다.');
+                ids.add(id);
+                actual.set(file, (actual.get(file) ?? 0) + 1);
+                const key = `${file}:${viewport}`;
+                viewports.set(key, (viewports.get(key) ?? 0) + 1);
+              }
+            }
+            for (const nested of suite.suites ?? []) visit(nested, titles);
+          }
+          for (const suite of report.suites ?? []) visit(suite);
+          assert.equal(ids.size, 16);
+          assert.equal(actual.size, expected.size);
+          for (const [file, count] of expected) {
+            assert.equal(actual.get(file), count, file);
+            for (const width of ['1440', '375']) assert.equal(viewports.get(`${file}:${width}`), count / 2);
+          }
+          writeFileSync(join(process.env.ASSISTED_EVIDENCE_DIR, 'ui-verdict.json'), JSON.stringify({
+            complete: true, expected: 16, passed: 16, unexpected: 0, skipped: 0, flaky: 0,
+            retries: 0, files: Object.fromEntries(actual), viewports: Object.fromEntries(viewports),
+          }, null, 2) + '\n');
+          NODE
+      - name: 성공·실패 보고서와 최종 소스 상태 보존
+        if: ${{ always() }}
+        shell: bash
+        env:
+          ASSISTED_HARNESS_OUTCOME: ${{ steps.harness.outcome }}
+          ASSISTED_BROWSER_OUTCOME: ${{ steps.browser.outcome }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$ASSISTED_EVIDENCE_DIR"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { execFileSync } from 'node:child_process';
+          import { copyFileSync, existsSync, writeFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          const dir = process.env.ASSISTED_EVIDENCE_DIR;
+          const source = 'node_modules/.cache/typecheck-shards/report.json';
+          if (existsSync(source)) copyFileSync(source, join(dir, 'typecheck.json'));
+          const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+          const head = git('rev-parse', 'HEAD');
+          const status = git('status', '--porcelain', '--untracked-files=no');
+          const stable = head === process.env.ASSISTED_CHECKOUT_HEAD && status === '';
+          writeFileSync(join(dir, 'final-state.json'), JSON.stringify({
+            head, expectedHead: process.env.ASSISTED_CHECKOUT_HEAD ?? null,
+            base: process.env.PRE_PUSH_BASE ?? null, sourceStable: stable, trackedChanges: status,
+            harness: process.env.ASSISTED_HARNESS_OUTCOME, browser: process.env.ASSISTED_BROWSER_OUTCOME,
+          }, null, 2) + '\n');
+          assert.equal(stable, true, '검사 중 체크아웃 또는 추적 소스가 바뀌었습니다.');
+          NODE
+      - name: 검사 증거 업로드
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-assisted-production-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/studio-assisted-production/
+          if-no-files-found: warn
+          retention-days: 14

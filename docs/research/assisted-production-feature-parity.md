@@ -5,6 +5,8 @@
 - ToonStudio 감사 초기 기준: `386be59055a6ee236aaccf84e87a9e24efeb2ee6`
 - 목적: GlimNavi의 공개 제작 기능을 독립적인 동작 계약으로 정리하고 ToonStudio 실제 사용자 경로와 비교한다.
 
+> **현재 체크포인트(2026-12-09):** 새 클라우드 통합 범위는 선택 단위 88파일·733/733 PASS이며, 새 UI 16사례의 실제 완료는 0개다. 전체 타입·브라우저·최신 main 통합·CI·배포는 완료되지 않았다. 아래 ‘클라우드 재구성 체크포인트’가 현재 판정이며, 그 앞의 완료 수와 대기 상태는 각 당시 SHA의 역사적 증거로 보존한다.
+
 ## 판정 기준
 
 공개 화면에서 보이는 입력과 버튼, 클라이언트 정적 코드에서 확인한 연결, ToonStudio에 마운트된 UI와 호출 경로를 구분한다. 코드나 테스트 파일이 존재한다는 사실만으로 실제 공급자 생성·학습·저장 성공을 주장하지 않는다. 예제, 매개변수 제안, 엔진 내부 함수만 있는 경우에는 사용자 기능 완료로 세지 않는다.
@@ -232,6 +234,44 @@ OpenPose의 현재·측면·직교 PNG는 실제 포저의 카메라·관절로 
 기존 HTTP fixture 경계, 초기 autosaveCheckFailed 관측 미해결, 기본 테마의 제한된 대비·44px 근거는 유지한다. 최종 타입·번들·push·CI·배포는 각 행의 실제 완료 상태로 구분한다.
 <!-- FINAL_RELEASE_EVIDENCE_END -->
 <!-- FINAL_VALIDATION_END -->
+
+<!-- CURRENT_CLOUD_CHECKPOINT_START -->
+## 클라우드 재구성 체크포인트 (2026-12-09, migration)
+
+현재 작업본은 공개된 `b6c4d87c74ce8275f7341ed6654666847e1e4502`에 작성한 후보 원문을 적용해 클라우드에서 재구성했다. Mac의 비공개 작업본은 변경하지 않았으며 그 미공개 커밋을 클라우드 Git 이력의 조상으로 사용하지 않았다. 최종 선택 단위 실행은 **제품·테스트 149파일의 고정 manifest**를 대상으로 했고 실행 전후 원문이 같았다. 이후 문서·workflow 추가로 전체 변경 파일 수는 늘어날 수 있다.
+
+**b6의 과거 전체 gate와 현재 검증을 구분한다.** 정상 hook으로 완료한 Web **35,253/35,253·진단 0**, API 타입 검사 **3개**, build·bundle·정상 push PASS는 **b6에만 귀속**된다. 과거 결과 `/private/tmp/toonstudio-assisted-final-gates-20261209T141331975846Z-result.json`과 snapshot의 SHA는 [검증 원장](assisted-production-validation-evidence.json)의 `currentCheckpoint.historicalPublishedBase`에 보존했다. 이 Mac 증거는 이전에 통합 담당자가 확인했으며 이번 문서 작업에서 다시 읽지 않았다. 현재 클라우드 후속 변경의 전체 타입·빌드·push 성공으로 전용하지 않는다.
+
+### 새로 통합한 구현 범위
+
+다음은 실제 제품·테스트 원문을 통합한 상태다. 새 UI의 브라우저 검증 완료를 뜻하지 않는다.
+
+| 범위 | 현재 구현과 경계 |
+| --- | --- |
+| 명암 적용 영역 | 기존 라소 래스터와 배경 제외를 명암 출력 알파에 연결했다. 문서·인스턴스 변경 및 A→B→A 이동의 오래된 영역을 거부한다. |
+| 노멀 정면 보정·디테일 | 읽은 형태의 RGB 노멀 생성에 로컬 보정 옵션을 연결했다. 두 옵션 기본 off, 원본 마스크 밖 보존, 취소·늦은 결과 보호를 유지한다. 별도의 사설 AI 노멀 모델 구현으로 표현하지 않는다. |
+| 원근·손 참조 | 원근 강도 0–200%, 단순/만화 프로필과 실제 포저·skin 처리를 연결했다. 명시 생성 시 주참조와 좌우 손 확대 묶음의 PNG 2장을 전달한다. 실제 유료 추론 품질은 미검증이다. |
+| 채색 입력·결과 | 인물 밑색·배경 밑색·투명 선화의 3레이어 관계, 기본 수동 적용, 선택적 자동 적용과 완료한 획만 처리하는 경로를 통합했다. 문서 관계와 단일 commit/Undo를 보존한다. |
+| 실제 AI 원고 입력·선화 | 선택 이미지/보이는 원고의 실제 PNG를 선화·그림자 참조 요청에 연결하고 기본/원본 보존 선화를 구분했다. 원본 보존은 실제 요청 지시와 원본에 맞춘 픽셀 처리에 반영되며, 권한·취소·문서 세대 및 수동 결과 적용 경계를 유지한다. |
+| 로컬 초기 복구 | bare `/studio/canvas`도 지연된 OPFS·SQLite·journal 저장본을 끝까지 보호하도록 보완했다. work/remix/shared/live 및 불완전 project/document 조합의 제외 조건은 유지한다. |
+
+### 현재 실행 근거
+
+| 항목 | 실제 결과와 한계 | 근거 |
+| --- | --- | --- |
+| 최종 선택 단위 통합 | **88파일·733/733 PASS**, failed/pending/todo 0, 99.03초, sourceStable=true·149파일. 저장소 전체 단위 실행은 아니다. | `/tmp/toonstudio-final-targeted-unit-result.json`, `/tmp/toonstudio-final-targeted-unit.json` |
+| 이전 단위 실패와 수정 | 최초 63파일·496개 중 494 PASS·실제 포저 skin 비례 assertion 2 FAIL. 수정 뒤 관련 22파일·168/168 PASS. 최초 실패를 삭제하거나 환경 실패로 바꾸지 않는다. | `followup-unit.json`, `perspective-followup-unit.json` |
+| bare 복구 회귀 | 5파일·74/74 PASS. 수정 전 조건을 복원한 음성 대조에서 OPFS/SQLite/journal의 **실제 저장 payload assertion 3개가 실패**했다. 로딩·URL 오류를 음성 증거로 세지 않는다. | `bare-recovery-green.json`, `bare-recovery-negative.json` |
+| 명암·노멀 후속 | 10파일·64/64 PASS. 다른 단위 실행과 중복되므로 별도 누적 합산하지 않는다. | `/tmp/toonstudio-shading-normal-followup-unit.json` |
+| 구조·정적 검사 | 전체 architecture PASS는 통합 담당자 관측값이다. 별도 정적 보고서의 소유 파일 lint·파일 크기·소스 배치·eager graph·dynamic imports·diff 6단계는 모두 exit 0으로 확인했다. | `cloud-static-report.json`; 전체 architecture의 별도 보고서 경로는 미전달 |
+| harness·변경 타입 | 초기 changed-type inventory에서 **SIGKILL**, harness exit 2. 타입 보고서는 `complete:false`이고 진단이 기록되지 않았다. 이는 분석 완료나 타입 오류 0의 증거가 아니다. | `/tmp/toonstudio-harness-verified-candidate-result.json`, 동명 `.log` |
+| 새 UI 실행 | **5개 spec·16사례 작성·목록 확인**, 실제 PASS **0**. 첫 실행은 브라우저 실행 파일 부재로 환경 실패 1, 나머지 15는 시작하지 못했다. 공식 다운로드도 HTTP 403으로 차단됐다. | `/tmp/toonstudio-browser-first.json`, 동명 `.log`; 다운로드 403은 통합 담당자 관측 |
+| 최신 main·CI·배포 | `0427b3d812d1ec500595abd78281722996b01f06` main 통합 전 체크포인트다. 새 workflow 공개·필수 CI·병합·배포는 대기이며 PR은 검증 대기 draft 상태다. | 현 실행의 base는 b6와 고정 manifest이며 이후 병합 SHA의 검증으로 재사용하지 않는다. |
+
+원본 보고서의 전체 경로·SHA·크기와 관측 주체는 검증 원장의 `currentCheckpoint`에 기록했다. **733은 위 선택 단위 통합 실행 한 번의 수치**이며 이전 496·168·74·64나 과거 테스트 수를 더한 값이 아니다. 이전 완료 UI 22개는 당시 tested SHA의 역사적 근거로 유지하고, 새 16사례를 완료 수에 더하지 않는다. 새 spec은 `studio-ai-drawing-layer`(8), `studio-auto-color-workflow`(2), `studio-depth-normal-refinement`(2), `studio-perspective-hand-reference`(2), `studio-shading-region`(2)이다.
+
+최신 main은 613파일 변경과 Host·GeneratedClipEditor 겹침을 포함하는 것으로 통합 담당자가 확인했다. 병합 뒤에는 달라진 원문과 정확한 SHA로 검증을 다시 판정해야 한다. 이번 bare 복구의 음성 대조는 해당 지연 복구 조건을 증명하며, 과거 모든 `autosaveCheckFailed` 관측의 원인이 해결됐다고 확정하지 않는다. 전체 타입·실제 데스크톱/모바일 화면·빌드/번들·정상 push·필수 CI·운영 반영은 각 단계의 실제 근거가 생길 때 갱신한다.
+<!-- CURRENT_CLOUD_CHECKPOINT_END -->
 
 크레딧 가격·모델 품질·처리 시간·비공개 서버 동작은 공개 UI와 정적 분석으로 확정하지 않는다. 이 문서는 확인된 연결과 남은 차이를 추적하는 기준이다.
 
