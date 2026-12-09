@@ -545,3 +545,51 @@ describe("새로고침과 표시 설정 변경 후 저장 복구", () => {
     expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(true);
   });
 });
+
+function projectDetailsCommand(kind: "cover" | "brief"): ProductionClientCommand {
+  if (kind === "cover") return { type: "set-project-cover", coverImageUrl: "https://example.test/cover.png" };
+  const brief = createProductionDemoProject().projectBriefs[0];
+  if (!brief) throw new Error("sample brief missing");
+  return { type: "upsert-planning-record", record: { kind: "project-brief", value: { ...brief, projectId: "project-a", id: "new-brief", status: "draft", revision: 4, approvedByAssignmentIds: [] } } };
+}
+
+it.each(["cover", "brief"] as const)("%s 편집 당시 revision이 바뀌면 최신 revision으로 바꿔 전송하지 않는다", async (kind) => {
+  const details = projectDetailsCommand(kind);
+  const { result } = renderHook(() => useProductionProjectSession("project-a", "owner", demo));
+  await waitFor(() => expect(result.current.aggregate?.revision).toBe(1));
+  mocks.load.mockResolvedValue(record("project-a", 2));
+  await act(async () => result.current.refresh());
+  await act(async () => {
+    await expect(result.current.executeStrict(details, "저장", { expectedRevision: 1 })).rejects.toThrow("표지나 기획서를 편집한 뒤");
+  });
+  expect(mocks.save).not.toHaveBeenCalled();
+  expect(loadProductionCommandRecovery("owner", "project-a")).toBeNull();
+  mocks.save.mockResolvedValue({ aggregate: record("project-a", 3).aggregate });
+  await act(async () => result.current.executeStrict(details, "확인 후 저장", { expectedRevision: 2 }));
+  expect(mocks.save).toHaveBeenCalledExactlyOnceWith("project-a", 2, details, expect.any(String));
+});
+
+it("같은 revision으로 대기한 두 표지 저장은 앞선 저장 후 두 번째 요청을 자동 적용하지 않는다", async () => {
+  const { result } = renderHook(() => useProductionProjectSession("project-a", "owner", demo));
+  await waitFor(() => expect(result.current.aggregate?.revision).toBe(1));
+  let outcomes: PromiseSettledResult<void>[] = [];
+  await act(async () => {
+    outcomes = await Promise.allSettled([
+      result.current.executeStrict(projectDetailsCommand("cover"), "첫 표지", { expectedRevision: 1 }),
+      result.current.executeStrict(projectDetailsCommand("cover"), "두 번째 표지", { expectedRevision: 1 }),
+    ]);
+  });
+  expect(outcomes.map((outcome) => outcome.status)).toEqual(["fulfilled", "rejected"]);
+  expect(mocks.save).toHaveBeenCalledTimes(1);
+  expect(loadProductionCommandRecovery("owner", "project-a")).toBeNull();
+});
+
+it("표지 버전 충돌 안내도 영어로 제공한다", async () => {
+  useI18n.setState({ lang: "en" });
+  const { result } = renderHook(() => useProductionProjectSession("project-a", "owner", demo));
+  await waitFor(() => expect(result.current.aggregate?.revision).toBe(1));
+  await act(async () => {
+    await expect(result.current.executeStrict(projectDetailsCommand("cover"), "Save", { expectedRevision: 0 })).rejects.toThrow("The project changed after the cover or brief was edited");
+  });
+  expect(mocks.save).not.toHaveBeenCalled();
+});

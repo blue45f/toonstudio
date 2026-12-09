@@ -1,5 +1,8 @@
 import { useId, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useI18n } from "@/shared/lib/i18n";
+import { isLegacyLocalStudioLoraJob } from "./studio-lora-legacy-presets";
+import { STUDIO_LORA_TRAINING_COPY } from "./studio-lora-training-i18n";
 
 import { isStudioLoraPollingJob } from "./studio-lora-job-manager";
 import { isUsableStudioLoraModel, studioLoraJobErrorText, type StudioLoraTrainingJob } from "./studio-lora-training";
@@ -20,6 +23,17 @@ function JobCard({ job, ...actions }: Omit<Props, "jobs"> & { readonly job: Stud
   const inputId = useId();
   const [requestId, setRequestId] = useState("");
   const [working, setWorking] = useState(false);
+  const copy = STUDIO_LORA_TRAINING_COPY[useI18n((state) => state.lang.startsWith("ko") ? "ko" : "en")];
+  if (isLegacyLocalStudioLoraJob(job)) {
+    return <li className="grid min-w-0 gap-2 rounded-xl border border-line bg-panel p-3 [word-break:keep-all]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 break-words text-sm font-bold text-fg">{job.characterLabel}</span>
+        <span role="status" className="rounded-full bg-accent-soft px-2 py-1 text-xs font-semibold text-accent">{copy.legacyStatus}</span>
+      </div>
+      <p className="text-xs leading-5 text-fg-2">{copy.legacyDescription}</p>
+      <p className="text-xs leading-5 text-fg-2">{copy.legacyImages} {job.trainingImageCount}</p>
+    </li>;
+  }
   const status = job.lifecycle === "preparing" ? bt("이미지 올리는 중", "Uploading images")
     : job.lifecycle === "submitting" || job.lifecycle === "submission-unknown" ? bt("접수 확인 필요", "Submission unconfirmed")
       : job.lifecycle === "cancel-requested" ? bt("취소 요청 중", "Cancellation requested")

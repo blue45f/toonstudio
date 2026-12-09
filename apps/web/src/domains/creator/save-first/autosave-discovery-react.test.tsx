@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { URL as NodeURL } from "node:url";
+
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -6,12 +9,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createStudioAutosaveDiscoveryFence,
   discoverStudioAutosaveRecovery,
+  discoverStudioAutosaveRecoveryBounded,
   useStudioInitialRecoverySessionRevision,
 } from "./autosave-discovery";
 import { createStudioInitialRecoveryAdmission, guardStudioInitialRecoveryPointer } from "./initial-recovery";
 import { studioCanvasInputStatus } from "../canvas/studio-canvas-input-status";
 import { FakeAutosaveJournal, payload, session } from "../live/studio-autosave-opfs-test-fixtures";
 import { reconcileStudioAutosaveWithOpfsPrimary } from "../studio-autosave-opfs-session";
+import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
 
 import type { StudioAutosaveOpfsSession, StudioAutosaveReconciliation } from "../studio-autosave-opfs-session";
 import type { StudioAutosaveSqlitePort } from "../studio-autosave-sqlite-store";
@@ -38,8 +43,11 @@ type Props = {
   leadership: "leader" | "follower" | null;
 };
 
-function recoveryHarness(initialProps: Props, strict = false) {
-  const sqlitePromise = Promise.resolve<StudioAutosaveSqlitePort | null>(null);
+function recoveryHarness(initialProps: Props, strict = false, options: {
+  readonly protectInitial?: boolean;
+  readonly sqlite?: Promise<StudioAutosaveSqlitePort | null>;
+} = {}) {
+  const sqlitePromise = options.sqlite ?? Promise.resolve<StudioAutosaveSqlitePort | null>(null);
   const reconcile = vi.fn(reconcileStudioAutosaveWithOpfsPrimary);
   const published = vi.fn<(value: StudioAutosaveReconciliation) => void>();
   const rejected = vi.fn<(cause: unknown) => void>();
@@ -49,7 +57,7 @@ function recoveryHarness(initialProps: Props, strict = false) {
   const controllers: AbortController[] = [];
   const storage = { getItem: () => null, setItem: vi.fn(), removeItem: vi.fn() };
   const hook = renderHook(({ documentKey, sessionPromise, leadership }: Props) => {
-    const [admission] = useState(() => createStudioInitialRecoveryAdmission(documentKey));
+    const [admission] = useState(() => createStudioInitialRecoveryAdmission(options.protectInitial === false ? null : documentKey));
     const [checked, setChecked] = useState(false);
     const [checkFailed, setCheckFailed] = useState(false);
     const [candidate, setCandidate] = useState<StudioAutosaveReconciliation["candidate"]>(null);
@@ -87,12 +95,16 @@ function recoveryHarness(initialProps: Props, strict = false) {
       setChecked(false);
       setCheckFailed(false);
       setCandidate(null);
-      void discoverStudioAutosaveRecovery({
+      const protectedInitialRead = admission.blocked(documentKey);
+      const discovered = protectedInitialRead ? discoverStudioAutosaveRecovery({
         key: documentKey, storage, session: capturedSession ?? Promise.resolve(null), sqlite: sqlitePromise,
         signal: controller.signal, isCurrent: fence.isCurrent,
         onDelayed: (phase) => { delayed(phase); setCheckFailed(true); },
         loadReconcile: () => Promise.resolve(reconcile),
-      }).then((result) => {
+      }) : discoverStudioAutosaveRecoveryBounded({
+        key: documentKey, storage, session: capturedSession ?? Promise.resolve(null), sqlite: sqlitePromise,
+      });
+      void discovered.then((result) => {
         if (controller.signal.aborted || !fence.isCurrent()) return;
         published(result);
         setCandidate(result.candidate);
@@ -103,7 +115,7 @@ function recoveryHarness(initialProps: Props, strict = false) {
       });
       return () => controller.abort();
       // 세션 ref·leadership만 바뀌면 제품 hook이 올린 revision을 통해서만 다시 조회한다.
-    }, [documentKey, revision]);
+    }, [admission, documentKey, revision]);
     const draw = guardStudioInitialRecoveryPointer(
       () => admission.blocked(documentKey), blockedStroke,
       () => { accessRef.current.documentGeneration += 1; strokes(); },
@@ -291,4 +303,79 @@ describe("최초 복구의 세션 교체와 React 생명주기", () => {
     h.unmount();
     expect(h.controllers.every((controller) => controller.signal.aborted)).toBe(true);
   });
+});
+
+describe("bare /studio/canvas의 지연된 실제 복구", () => {
+  const host = readFileSync(new NodeURL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
+  const expression = host.match(/const initialRecoveryLocalDraft = ([\s\S]*?);/)?.[1];
+  if (!expression) throw new Error("Host eligibility expression missing");
+  // 별도 정책을 복제하지 않고 실제 Host의 대상 조건을 실행한다.
+  const eligible = new Function("studioRoute", "workId", "remixId", "expectsSharedDocument", "joinedStudioLiveJam", `return ${expression}`) as (...values: unknown[]) => boolean;
+
+  it.each(["opfs-authority", "sqlite-authority", "journal-read"] as const)(
+    "%s가 기존 기한을 넘어도 bare 캔버스의 실제 저장본을 끝까지 받아 보호한다",
+    async (phase) => {
+      const route = parseStudioWorkspaceRoute(new URL("https://studio.test/studio/canvas"));
+      expect(route.valid).toBe(true);
+      if (!route.valid) throw new Error(route.errorCode);
+      expect([route.draftId, route.projectId, route.documentId, route.workId, route.remixSourceWorkId]).toEqual([null, null, null, null, null]);
+      const protectedLocal = eligible(route, route.workId, route.remixSourceWorkId, false, false);
+      const saved = payload("2026-12-09T04:00:00.000Z", `bare-late-${phase}`);
+      const target = session(new FakeAutosaveJournal(), KEY);
+      await target.write(saved);
+      const snapshot = await target.readLatest();
+      const opening = deferred<StudioAutosaveOpfsSession | null>();
+      const sqliteOpening = deferred<StudioAutosaveSqlitePort | null>();
+      const reading = deferred<Awaited<ReturnType<StudioAutosaveOpfsSession["readLatest"]>>>();
+      const emptySqlite: StudioAutosaveSqlitePort = {
+        read: vi.fn(async () => null), write: vi.fn(async () => {}), clear: vi.fn(async () => {}),
+      };
+      const savedSqlite: StudioAutosaveSqlitePort = {
+        ...emptySqlite,
+        read: vi.fn(async () => ({ state: "snapshot" as const, savedAt: saved.savedAt, payload: saved })),
+      };
+      if (phase === "journal-read") vi.spyOn(target, "readLatest").mockReturnValueOnce(reading.promise);
+      const sessionPromise = phase === "opfs-authority" ? opening.promise
+        : Promise.resolve(phase === "sqlite-authority" ? null : target);
+      const sqlitePromise = phase === "sqlite-authority" ? sqliteOpening.promise : Promise.resolve(emptySqlite);
+      vi.useFakeTimers();
+      const h = recoveryHarness({ documentKey: KEY, sessionPromise, leadership: "leader" }, false, {
+        protectInitial: protectedLocal, sqlite: sqlitePromise,
+      });
+      const preReadWrite = h.result.current.captureWrite();
+      await act(async () => { await vi.advanceTimersByTimeAsync(3500); });
+      const atDeadline = {
+        checked: h.result.current.checked, published: h.published.mock.calls.length,
+        blocked: h.result.current.admission.blocked(KEY), status: h.result.current.status,
+      };
+      await act(async () => {
+        if (phase === "opfs-authority") opening.resolve(target);
+        if (phase === "sqlite-authority") sqliteOpening.resolve(savedSqlite);
+        if (phase === "journal-read") reading.resolve(snapshot);
+      });
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+
+      // 옛 Host 조건으로 되돌리면 이 실제 후보 assertion이 세 경로 모두 실패한다.
+      expect(h.result.current.candidate?.payload.pagesList).toEqual(saved.pagesList);
+      expect(h.result.current.candidate?.authority).toBe(phase === "sqlite-authority" ? "sqlite-fallback" : "opfs-journal");
+      expect(atDeadline).toEqual({ checked: false, published: 0, blocked: true, status: "recovery-error" });
+      expect(h.delayed).toHaveBeenCalledExactlyOnceWith(phase === "journal-read" ? "reconciliation" : "authority");
+      expect(h.reconcile).toHaveBeenCalledOnce();
+      expect(h.reconcile.mock.calls[0]?.[0]).toMatchObject({ readOnly: true, allowLegacy: false });
+      expect(h.published).toHaveBeenCalledOnce();
+      expect(h.rejected).not.toHaveBeenCalled();
+      expect(h.result.current.status).toBe("recovery-choice");
+      expect(h.storage.setItem).not.toHaveBeenCalled();
+      expect(h.storage.removeItem).not.toHaveBeenCalled();
+      expect(savedSqlite.write).not.toHaveBeenCalled();
+      expect(savedSqlite.clear).not.toHaveBeenCalled();
+      act(() => { h.result.current.draw(undefined); });
+      expect(h.strokes).not.toHaveBeenCalled();
+      expect(h.result.current.captureWrite()()).toBe(false);
+      act(() => { h.result.current.completeRecovery(); });
+      expect(h.result.current.status).toBe("ready");
+      expect(h.result.current.captureWrite()()).toBe(true);
+      expect(preReadWrite()).toBe(false);
+    },
+  );
 });

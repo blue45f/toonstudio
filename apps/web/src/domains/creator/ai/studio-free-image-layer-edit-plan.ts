@@ -294,7 +294,7 @@ export function studioFreeLayerEditBackupId(elementId: string): string {
 
 /** 숨김·잠금 원본 백업(같은 groupId·권리 기록·AI 출처). Living Ink 영수증은 정본 하나만 찾으므로 뺀다. */
 function backupCopy(original: ImageLayer, name: string): El {
-  const { livingInkReceipt: _livingInkReceipt, ...rest } = original;
+  const { livingInkReceipt: _livingInkReceipt, autoColorLayerPair: _autoColorLayerPair, ...rest } = original;
   return { ...rest, id: studioFreeLayerEditBackupId(original.id), name, hidden: true, locked: true };
 }
 
@@ -374,6 +374,7 @@ export function planStudioFreeLayerEditNewLayer(input: StudioFreeLayerEditNewLay
   const {
     livingInkReceipt: _livingInkReceipt,
     hokusaiLiveReceipt: _hokusaiLiveReceipt,
+    autoColorLayerPair: _autoColorLayerPair,
     clipBelow: _clipBelow,
     groupId: _snapshotGroupId,
     ...rest

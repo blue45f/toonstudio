@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const CALLEE_PATH = ".github/workflows/studio-assisted-production.yml";
+const normalEvents = "github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'";
+
+/** 기존 lane의 독립 실행 검사는 유지하고 새 browser lane만 정본 타입 완료 뒤의 재사용 job으로 해석한다. */
+export function resolveRequiredCoreLane(name, block, readWorkflow = () => readFileSync(new URL("../" + CALLEE_PATH, import.meta.url), "utf8")) {
+  if (name !== "assisted-ui") {
+    assert.doesNotMatch(block, /^ {4}needs:/m, `${name} must start independently`);
+    return block;
+  }
+  assert.match(block, /^ {4}needs: typecheck$/mu, "새 UI lane은 기존 전체 타입 소유자의 성공을 기다려야 합니다.");
+  assert.match(block, /^ {4}uses: \.\/\.github\/workflows\/studio-assisted-production\.yml$/mu);
+  assert.ok(block.includes("    if: " + normalEvents + "\n"), "일반 PR·main·merge_group의 필수 UI를 생략할 수 없습니다.");
+  assert.doesNotMatch(block, /continue-on-error|secrets:|^ {4}(?:steps|strategy):/mu);
+  const source = readWorkflow(CALLEE_PATH);
+  const events = source.split("\non:\n")[1]?.split("\npermissions:\n")[0];
+  assert.equal(events, "  workflow_call:\n  workflow_dispatch:\n", "필수 caller와 수동 UI 실행만 허용합니다.");
+  const permissions = source.split("\npermissions:\n")[1]?.split("\nconcurrency:\n")[0];
+  assert.equal(permissions, "  contents: read\n", "브라우저 검증에 쓰기 권한을 추가할 수 없습니다.");
+  const jobs = source.split("\njobs:\n")[1];
+  assert.ok(jobs, "재사용 workflow의 실제 job이 없습니다.");
+  assert.equal([...jobs.matchAll(/^ {2}[a-z][a-z0-9-]*:/gmu)].length, 1, "고정 browser job 한 개만 실행합니다.");
+  assert.match(jobs, /^ {2}verify:$/mu);
+  assert.match(jobs, /^ {4}runs-on: ubuntu-24\.04$/mu);
+  assert.match(jobs, /^ {4}timeout-minutes: 110$/mu);
+  assert.match(jobs, /^ {10}ref: \$\{\{ github\.sha \}\}$/mu, "caller와 같은 합성 SHA를 검사해야 합니다.");
+  assert.doesNotMatch(jobs, /github\.event\.pull_request\.head\.sha\s*\|\|/u);
+  assert.match(jobs, /pnpm install --frozen-lockfile --prefer-offline/u);
+  assert.match(jobs, /pnpm exec playwright install --with-deps chromium/u);
+  assert.match(jobs, /pnpm exec playwright test --config=playwright\.config\.ts --project=chromium/u);
+  assert.match(jobs, /--workers=1 --retries=0/u);
+  assert.match(jobs, /assert\.equal\(report\.stats\?\.expected, 42\)/u);
+  assert.match(jobs, /assert\.equal\(ids\.size, 42\)/u);
+  assert.match(jobs, /assert\.equal\(stable, true,/u);
+  assert.doesNotMatch(jobs, /continue-on-error|\|\| true|harness:verify|pnpm (?:run )?typecheck|typecheck-shards|--pass-with-no-tests/u);
+  assert.doesNotMatch(jobs, /^\s*(?:run:\s*)?(?:gh\s+(?:pr|api)|pnpm\s+(?:run\s+)?deploy\b|wrangler\s+(?:deploy|publish))/mu);
+  return jobs;
+}

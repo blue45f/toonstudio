@@ -264,6 +264,30 @@ describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
     expect(state.selectedImage).toBe(true);
   });
 
+  it.each([false, true])("모든 원고 도구의 펼침 상태(%s)에 맞춰 한 번만 분류를 준비한다", async open => {
+    const { page, state } = fixture();
+    const category = document.querySelector<HTMLElement>('[data-drawing-task-category="workspace"]');
+    if (!category) throw new Error("원고 도구 분류가 없습니다.");
+    const details = document.createElement("details");
+    details.className = "studio-drawing-all-tools";
+    details.open = open;
+    const summary = document.createElement("summary");
+    summary.textContent = "모든 원고 도구";
+    details.append(summary);
+    category.replaceWith(details);
+    details.append(category);
+    let summaryClicks = 0;
+    summary.addEventListener("click", () => { summaryClicks += 1; });
+
+    await runStudioClarityAction(page, "windows", 1_000);
+
+    expect(summaryClicks).toBe(open ? 0 : 1);
+    expect(details.open).toBe(true);
+    expect(state.projectOpens).toBe(1);
+    expect(state.escapes).toBe(0);
+    expect(state.selectedImage).toBe(true);
+  });
+
   it("실제 열린 메뉴만 Escape로 닫아 필터 대상 이미지 선택을 보존한다", async () => {
     const { page, state } = fixture();
     await openStudioMainMenu(page, "layer");

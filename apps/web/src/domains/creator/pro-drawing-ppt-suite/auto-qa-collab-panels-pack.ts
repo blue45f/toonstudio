@@ -16,7 +16,7 @@ import "../webtoon-audio-cue-director";
 import "../webtoon-cinematography-director";
 import "../webtoon-panel-rhythm-studio";
 
-import { StudioAiQaCompliancePanel } from "../ai-qa-compliance/StudioAiQaCompliancePanel";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { AutoQaContinuityPanel } from "../auto-qa-continuity/AutoQaContinuityPanel";
 import { AutoQaLayoutSpecPanel } from "../auto-qa-layout-spec/AutoQaLayoutSpecPanel";
 import { StudioBalloonSfxProposerPanel } from "../balloon-sfx-placement-proposer/StudioBalloonSfxProposerPanel";
@@ -41,6 +41,8 @@ import { StudioWebRtcMirrorAndVoicePanel } from "../webrtc-live-mirror-and-voice
 import { StudioWebtoonAudioCuePanel } from "../webtoon-audio-cue-director/StudioWebtoonAudioCuePanel";
 import { StudioCinematographyDirectorPanel } from "../webtoon-cinematography-director/StudioCinematographyDirectorPanel";
 import { StudioWebtoonPanelRhythmPanel } from "../webtoon-panel-rhythm-studio/StudioWebtoonPanelRhythmPanel";
+
+const StudioAiQaCompliancePanel = lazyRetry(() => import("../ai-qa-compliance/StudioAiQaCompliancePanel").then(module => ({ default: module.StudioAiQaCompliancePanel })), "StudioAiQaCompliancePanel");
 
 export const AUTO_QA_COLLAB_PANELS = {
   StudioAiQaCompliancePanel,

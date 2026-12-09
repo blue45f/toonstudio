@@ -632,6 +632,16 @@
       "import": "./src/scenario-node-pipeline.ts",
       "default": "./src/scenario-node-pipeline.ts"
     },
+    "./studio-auto-color-layer-pair": {
+      "types": "./src/studio-auto-color-layer-pair.ts",
+      "import": "./src/studio-auto-color-layer-pair.ts",
+      "default": "./src/studio-auto-color-layer-pair.ts"
+    },
+    "./studio-normal-lighting": {
+      "types": "./src/studio-normal-lighting.ts",
+      "import": "./src/studio-normal-lighting.ts",
+      "default": "./src/studio-normal-lighting.ts"
+    },
     "./studio-comic-art-styles": {
       "types": "./src/studio-comic-art-styles.d.mts",
       "import": "./src/studio-comic-art-styles.mjs",

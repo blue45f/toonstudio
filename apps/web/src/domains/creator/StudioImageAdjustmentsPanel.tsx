@@ -1,9 +1,12 @@
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+import "./shading/studio-normal-lighting-i18n";
+import { StudioNormalMapTransferProvider } from "./shading/StudioNormalMapTransferProvider";
 import { studioLiveAdjustmentDescriptorError } from "./contracts/studio-work-asset-contract";
 import { StudioLiveAdjustmentControls } from "./StudioLiveAdjustmentControls";
 import { StudioLegacyFilterCompatibilityDrawer } from "./filter/StudioLegacyFilterCompatibilityDrawer";
 import { studioLookPatchAtStrength } from "./filter/studio-look-strength";
 import { ChevronDown } from "lucide-react";
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 
 import { isIdentityCurveChannels, normalizeCurve } from "./studio-curves";
 import { createStudioEffectId } from "./studio-effect-favorites";
@@ -30,16 +33,16 @@ function createLookEffectId(lookId: string): StudioEffectId {
   return createStudioEffectId("look", lookId);
 }
 
-const StudioCurvePanel = lazy(() => import("./StudioCurvePanel").then((mod) => ({ default: mod.StudioCurvePanel })));
-const StudioSmartFiltersPanel = lazy(() => import("./StudioSmartFiltersPanel").then((mod) => ({ default: mod.StudioSmartFiltersPanel })));
-const StudioLayerStylePanel = lazy(() => import("./layer/StudioLayerStylePanel").then((mod) => ({ default: mod.StudioLayerStylePanel })));
-const StudioLevelsPanel = lazy(() => import("./StudioLevelsPanel").then((mod) => ({ default: mod.StudioLevelsPanel })));
-const StudioLooksPanel = lazy(() => import("./StudioLooksPanel").then((mod) => ({ default: mod.StudioLooksPanel })));
-const StudioPhotoWebtoonPresetPanel = lazy(() => import("./StudioPhotoWebtoonPresetPanel").then((mod) => ({ default: mod.StudioPhotoWebtoonPresetPanel })));
-const StudioLineCleanupAndDustSection = lazy(() =>
+const StudioCurvePanel = lazyRetry(() => import("./StudioCurvePanel").then((mod) => ({ default: mod.StudioCurvePanel })), "StudioCurvePanel");
+const StudioSmartFiltersPanel = lazyRetry(() => import("./StudioSmartFiltersPanel").then((mod) => ({ default: mod.StudioSmartFiltersPanel })), "StudioSmartFiltersPanel");
+const StudioLayerStylePanel = lazyRetry(() => import("./layer/StudioLayerStylePanel").then((mod) => ({ default: mod.StudioLayerStylePanel })), "StudioLayerStylePanel");
+const StudioLevelsPanel = lazyRetry(() => import("./StudioLevelsPanel").then((mod) => ({ default: mod.StudioLevelsPanel })), "StudioLevelsPanel");
+const StudioLooksPanel = lazyRetry(() => import("./StudioLooksPanel").then((mod) => ({ default: mod.StudioLooksPanel })), "StudioLooksPanel");
+const StudioPhotoWebtoonPresetPanel = lazyRetry(() => import("./StudioPhotoWebtoonPresetPanel").then((mod) => ({ default: mod.StudioPhotoWebtoonPresetPanel })), "StudioPhotoWebtoonPresetPanel");
+const StudioLineCleanupAndDustSection = lazyRetry(() =>
   import("./filter/StudioLineCleanupAndDustSection").then((mod) => ({ default: mod.StudioLineCleanupAndDustSection })),
-);
-const PhotoshopProStudioWorkbench = lazy(() => import("./photoshop-pro/PhotoshopProStudioWorkbench"));
+ "StudioLineCleanupAndDustSection");
+const PhotoshopProStudioWorkbench = lazyRetry(() => import("./photoshop-pro/PhotoshopProStudioWorkbench"), "PhotoshopProStudioWorkbench");
 
 interface StudioImageAdjustmentsPanelProps {
   selected: ImageEl;
@@ -60,7 +63,7 @@ interface StudioImageAdjustmentsPanelProps {
 
 type DeferredAdjustmentSectionProps = Pick<StudioImageAdjustmentsPanelProps, "selected" | "onPatch">;
 
-const StudioAutoAdjustSection = lazy(async () => {
+const StudioAutoAdjustSection = lazyRetry(async () => {
   const [panelMod, autoAdjust] = await Promise.all([
     import("./StudioAutoAdjustPanel"),
     import("./studio-auto-adjust"),
@@ -82,9 +85,9 @@ const StudioAutoAdjustSection = lazy(async () => {
     );
   }
   return { default: StudioAutoAdjustSection };
-});
+}, "StudioAutoAdjustSection");
 
-const StudioColorMatchSection = lazy(async () => {
+const StudioColorMatchSection = lazyRetry(async () => {
   const panelMod = await import("./StudioColorMatchPanel");
   const Panel = panelMod.StudioColorMatchPanel;
   function StudioColorMatchSection({ onPatch }: DeferredAdjustmentSectionProps) {
@@ -95,11 +98,15 @@ const StudioColorMatchSection = lazy(async () => {
     );
   }
   return { default: StudioColorMatchSection };
-});
+}, "StudioColorMatchSection");
 
-const StudioShadingAssistWiredPanel = lazy(() =>
+const StudioShadingAssistWiredPanel = lazyRetry(() =>
   import("./shading/StudioShadingAssistWiredPanel").then((mod) => ({ default: mod.StudioShadingAssistWiredPanel })),
-);
+ "StudioShadingAssistWiredPanel");
+
+const StudioNormalLightingPanel = lazyRetry(() =>
+  import("./shading/StudioNormalLightingPanel").then((mod) => ({ default: mod.StudioNormalLightingPanel })),
+ "StudioNormalLightingPanel");
 
 function hasAdjustmentValue(value: unknown) {
   if (value == null) return false;
@@ -169,7 +176,7 @@ export function StudioImageAdjustmentsPanel({
   // 레벨·톤커브 두 패널이 같은 디코드 1회를 공유한다.
   const histogramSource = useStudioHistogramSource(selected.src);
   // 모드 패널·생성 큐 등의 "자동 명암 열기" 대기 요청이 있으면 섹션을 펼친다(요청은 섹션 패널이 꺼낸다).
-  const shadingRequested = useSyncExternalStore(subscribeStudioShadingAssistRequest, getStudioShadingAssistRequestSnapshot, () => null) !== null;
+  const shadingRequested = useSyncExternalStore(subscribeStudioShadingAssistRequest, getStudioShadingAssistRequestSnapshot, () => null);
   const t = useT();
   const sectionLoading = t("studio.imageAdjustments.sectionLoading");
   const sectionTitle = {
@@ -355,11 +362,22 @@ export function StudioImageAdjustmentsPanel({
         <StudioColorMatchSection selected={selected} onPatch={onPatch} />
       </AdjustmentSection>
 
+      <StudioNormalMapTransferProvider selected={selected} shadingLayers={shadingLayers} disabledReason={destructiveEditDisabledReason}>
       {onCommitShading ? (
-        <AdjustmentSection title={sectionTitle.shadingAssist} loadingLabel={sectionLoading} forceOpen={shadingRequested}>
+        <AdjustmentSection title={sectionTitle.shadingAssist} loadingLabel={sectionLoading} forceOpen={shadingRequested !== null && shadingRequested.geometry !== "normal-map"}>
           <StudioShadingAssistWiredPanel selected={selected} readableImageSrc={readableImageSrc} onCommitShading={onCommitShading} destructiveEditDisabledReason={destructiveEditDisabledReason} shadingLayers={shadingLayers} />
         </AdjustmentSection>
       ) : null}
+
+      {onCommitShading ? (
+        <AdjustmentSection title={t("studio.normalLighting.title", "노멀맵 · 다중 광원")} loadingLabel={sectionLoading}
+          forceOpen={shadingRequested?.geometry === "normal-map"}>
+          <StudioNormalLightingPanel key={selected.id} selected={selected} readableImageSrc={readableImageSrc}
+            onCommitShading={onCommitShading} destructiveEditDisabledReason={destructiveEditDisabledReason} shadingLayers={shadingLayers} />
+        </AdjustmentSection>
+      ) : null}
+
+      </StudioNormalMapTransferProvider>
 
       <AdjustmentSection title="선화 정리 · 먼지 제거 · 분위기 색감" loadingLabel={sectionLoading}>
         <StudioLineCleanupAndDustSection

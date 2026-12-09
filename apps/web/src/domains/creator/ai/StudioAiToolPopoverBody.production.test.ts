@@ -8,6 +8,7 @@ function read(relative: string): string {
 }
 
 const popover = read("./StudioAiToolPopoverBody.tsx");
+const workflow = read("./StudioProductionWorkflowPanel.tsx");
 const episodeGateway = read("./StudioAiEpisodeProductionGateway.tsx");
 const episodeLoader = read("./studio-ai-episode-production-loader.ts");
 const suiteGateway = read("./StudioAiSuperSuiteGateway.tsx");
@@ -66,20 +67,20 @@ describe("StudioAiToolPopoverBody webtoon AI production wiring", () => {
 
   it("그림 레이어 AI 지우기·채우기·넓히기 진입 버튼은 인스펙터에 열기를 요청하고 결과를 알린다", () => {
     expect(popover).toContain('import "./studio-free-image-layer-edit-i18n";');
-    expect(popover).toContain('data-studio-ai-layer-edit-launcher="true"');
+    expect(workflow).toContain('data-studio-ai-layer-edit-launcher="true"');
     expect(popover).toContain('requestStudioFreeLayerEdit("remove")');
     expect(popover).toContain("studioFreeLayerEditRouteNoticeKey(routed.outcome)");
-    expect(popover).toContain('t("studio.aiToolPopover.layerEdit", "그림 레이어 AI 지우기·채우기·넓히기")');
-    expect(popover).toContain('t("studio.aiToolPopover.layerEditHint", "선택한 그림에서 열어요 · 지우기는 기기에서 무제한")');
+    expect(popover).toContain("onOpenLayerEdit={openLayerEdit}");
+    expect(workflow).toContain("onClick={onOpenLayerEdit}");
   });
 
   it("그림 레이어 AI 입체 명암 진입 버튼은 자동 명암(AI 입체)에 열기를 요청하고 결과를 알린다", () => {
     expect(popover).toContain('import "../shading/studio-shading-depth-i18n";');
-    expect(popover).toContain('data-studio-ai-shading-depth-launcher="true"');
+    expect(workflow).toContain('data-studio-ai-shading-depth-launcher="true"');
     expect(popover).toContain('requestStudioShadingAssistOpen("depth")');
     expect(popover).toContain("studioShadingAssistRouteNoticeKey(routed.outcome)");
-    expect(popover).toContain('t("studio.aiToolPopover.shadingDepth", "그림 레이어 AI 입체 명암")');
-    expect(popover).toContain('t("studio.aiToolPopover.shadingDepthHint", "선택한 그림에서 열어요 · 기기 안·무제한")');
+    expect(popover).toContain("onOpenShadingDepth={openShadingDepth}");
+    expect(workflow).toContain("onClick={onOpenShadingDepth}");
     // 모델·워커는 버튼을 눌러도 이 묶음에 들어오지 않는다(형태 읽기를 눌러야 동적 import).
     expect(popover).not.toContain("onnx-depth");
   });
@@ -89,5 +90,16 @@ describe("StudioAiToolPopoverBody webtoon AI production wiring", () => {
     expect(popover).toContain("requestStudioAiComicComposerOpen(handoff)");
     expect(popover).toContain("handoff.totalCuts");
     expect(popover).not.toContain("applyEpisodeBatchPrompt");
+  });
+});
+
+
+describe("닫힌 작업 패널의 제작 도구 진입", () => {
+  it("상시 데스크톱·모바일 헤더가 정본 열기 경로를 소유하고 인스펙터가 대기 요청을 재검사한다", () => {
+    const header = read("../studio-cuttoon-editor/StudioDrawingClarityBar.tsx");
+    const inspector = read("../useStudioInspectorAsideModel.ts");
+    expect(header).toContain("useStudioImageToolInspectorWake(s.studioMobileEditingDockHandlers.openInspectorRoute)");
+    expect(header.indexOf("useStudioImageToolInspectorWake(s.")).toBeLessThan(header.indexOf("if (!clarity) return null"));
+    expect(inspector).toContain("useStudioInspectorImageToolRequests({");
   });
 });

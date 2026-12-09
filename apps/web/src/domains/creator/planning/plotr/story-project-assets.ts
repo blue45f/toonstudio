@@ -22,4 +22,3 @@ export function mergeStoryProjectAssets(current: readonly PlotrConsistencyAsset[
   if (result.length > 200) throw new Error(t("프로젝트 소재는 200개까지 보관할 수 있어요.", "A project can contain at most 200 assets."));
   return result;
 }
-

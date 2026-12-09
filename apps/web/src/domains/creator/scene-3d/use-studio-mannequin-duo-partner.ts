@@ -69,11 +69,13 @@ import type {
 
 /** 패널 영속 스냅샷에 상대를 얹는다. 상대·리그 설정이 없으면 키 자체를 빼 v1 문서 그대로 저장되게 한다. */
 export function composeStudioMannequinDuoState(
-  state: Pick<StudioMannequinPersistentState, "params" | "pose" | "rig">,
+  state: Pick<StudioMannequinPersistentState, "params" | "pose" | "rig" | "imported">,
   partner: StudioMannequinPersistentPartner | null,
 ): StudioMannequinPersistentState {
+  const imported = partner ? state.imported : state.imported?.lead ? { lead: state.imported.lead } : undefined;
   return {
     params: state.params,
+    ...(imported ? { imported } : {}),
     pose: state.pose,
     ...(partner ? { partner } : {}),
     ...(state.rig ? { rig: state.rig } : {}),
@@ -254,7 +256,7 @@ export function useStudioMannequinDuoPartner(
     (pose: StudioMannequinPose, handPresetId?: string) => {
       const current = partnerRef.current;
       if (!current) return;
-      const nextPose = normalizeStudioMannequinPose(groundPose ? groundPose(pose, current.params).pose : pose);
+      const nextPose = normalizeStudioMannequinPose(groundPose && !sceneRef.current?.importedModels?.getState()?.partner ? groundPose(pose, current.params).pose : pose);
       const nextHandPresetId = handPresetId ?? current.handPresetId;
       if (studioMannequinPosesNearlyEqual(nextPose, current.pose) && nextHandPresetId === current.handPresetId) {
         // 드래그가 남긴 미세한 차이는 버리고 씬을 정본 포즈로 되돌린다.

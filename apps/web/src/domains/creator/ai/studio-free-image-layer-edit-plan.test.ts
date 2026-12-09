@@ -234,6 +234,24 @@ describe("한 번의 커밋 계획", () => {
     expect(again.ok && again.backupAdded).toBe(false);
   });
 
+  it("새 ID의 백업·독립 결과는 채색 관계를 떼고 같은 ID 편집은 관계를 보존한다", () => {
+    const pair = { kind: "studio-auto-color-layer-pair" as const, version: 1 as const,
+      sourceLayerId: "source", baseLayerId: "art", lineartLayerId: "line", role: "color" as const };
+    const target = image({ autoColorLayerPair: pair });
+    const before = structuredClone(target);
+    const committed = planStudioFreeLayerEditCommit(commitInput([target]));
+    expect(committed.ok).toBe(true);
+    if (!committed.ok) throw new Error("편집 계획 없음");
+    const backup = committed.elements.find(element => element.id === "art" + STUDIO_FREE_LAYER_EDIT_BACKUP_SUFFIX);
+    expect(backup).toBeDefined();
+    expect(backup).not.toHaveProperty("autoColorLayerPair");
+    expect(committed.elements.find(element => element.id === "art")).toHaveProperty("autoColorLayerPair", pair);
+    const independent = planStudioFreeLayerEditNewLayer({ elements: [target], groups: [], targetId: "art",
+      snapshot: target, src: "data:image/png;base64,cmVzdWx0", id: "independent", name: "별도 편집" });
+    expect(independent.find(element => element.id === "independent")).not.toHaveProperty("autoColorLayerPair");
+    expect(target).toEqual(before);
+  });
+
   it("기기 지우기(출처 없음)는 aiProvenance를 바꾸지 않고, 백업을 끄면 넣지 않는다", () => {
     const target = image({ aiProvenance: { action: "edited", provider: "x" } });
     const plan = planStudioFreeLayerEditCommit(commitInput([target], { keepBackup: false }));

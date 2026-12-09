@@ -1,5 +1,7 @@
-import { lazy, Suspense } from "react";
-
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { Suspense } from "react";
+import { useStudioAutoColorLayerPairHost } from "./fill/useStudioAutoColorLayerPairHost";
+import { runStudioAutoColorWorkflowWorker } from "./fill/studio-auto-color-workflow-runner";
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { StudioRadianceExportButton } from "./canvas/StudioRadianceExportButton";
 import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./studio-advanced-fill-settings";
@@ -40,12 +42,12 @@ import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import type { StudioInspectorTabA11y } from "./studio-inspector-tab-a11y";
 
-const StudioAdvancedRasterTransformSection = lazy(() =>
+const StudioAdvancedRasterTransformSection = lazyRetry(() =>
   import("./transform/StudioAdvancedRasterTransformSection").then((m) => ({ default: m.StudioAdvancedRasterTransformSection })),
-);
-const StudioColorizeMaskHostSection = lazy(() =>
+ "StudioAdvancedRasterTransformSection");
+const StudioColorizeMaskHostSection = lazyRetry(() =>
   import("./fill/studio-colorize-mask-host").then((m) => ({ default: m.StudioColorizeMaskHostSection })),
-);
+ "StudioColorizeMaskHostSection");
 
 export function StudioInspectorSelectedImageTools({
   model,
@@ -103,6 +105,7 @@ export function StudioInspectorSelectedImageTools({
     toggleSmudgeTool, toggleWetMixTool, undoPixelSelectionState, updateAdvancedFillSettings,
     wandTolerance, wetMixActive, wetMixBusy, wetMixHardness, wetMixPickup, wetMixRadius, wetMixStrength, wetMixWetness,
   } = model;
+  const autoColorLayerPair = useStudioAutoColorLayerPairHost(model);
   const personalImageRoute = useStudioPersonalImageRoute();
   const liquifyStrokeDynamics = useStudioLiquifyStrokeDynamics();
   const drawSelectionBorder = useStudioSelectionBorderDraw(model);
@@ -151,7 +154,7 @@ export function StudioInspectorSelectedImageTools({
                                 busy={aiColorizeBusy}
                                 error={aiColorizeError}
                                 onColorize={onColorizeSelected}
-                                onCancel={onCancelColorize}
+                                onCancel={onCancelColorize} onPickColor={setColor} referenceTargetKey={autoColorLayerPair.targetKey}
                               />
                               <StudioAiColorizeExtras
                                 wiring={aiColorizeExtras}
@@ -257,8 +260,10 @@ export function StudioInspectorSelectedImageTools({
                         <>
                           {selectedReadableImageSource ? (
                           <>
-                          <StudioAutoColorHintsPanel key={JSON.stringify([model.studioRoute && studioWorkspaceDocumentIdentity(model.studioRoute), model.masterEditMode, model.currentPageId, selected.id])}
+                          <StudioAutoColorHintsPanel key={JSON.stringify([model.studioRoute && studioWorkspaceDocumentIdentity(model.studioRoute), model.masterEditMode, model.currentPageId])}
                             imageSrc={selectedReadableImageSource}
+                            {...autoColorLayerPair}
+                            onWorkflowActiveChange={model.onAutoColorWorkflowActiveChange}
                             scribbleCanvasArmed={autoColorScribbleCanvasArmed}
                             onScribbleCanvasArmedChange={
                               setAutoColorScribbleCanvasArmed
@@ -276,11 +281,7 @@ export function StudioInspectorSelectedImageTools({
                               setAutoColorCanvasSeedHits?.(null);
                             }}
                             onPlanImageSize={onAutoColorPlanImageSize}
-                            onRun={async (request) => {
-                              const { runStudioAutoColorHintsWorker } = await import("./studio-auto-color-hints-worker-client"
-                              );
-                              return runStudioAutoColorHintsWorker(request);
-                            }}
+                            onRun={runStudioAutoColorWorkflowWorker}
                             onApplyResult={
                               selectedWorkAssetDestructiveEditReason
                                 ? undefined
@@ -293,10 +294,8 @@ export function StudioInspectorSelectedImageTools({
                                   id: uid(),
                                   type: "image" as const,
                                   src: dataUrl,
-                                  x: selected.x,
-                                  y: selected.y,
-                                  width: selected.width,
-                                  height: selected.height,
+                                  x: selected.x, y: selected.y,
+                                  width: selected.width, height: selected.height,
                                   rotation: selected.rotation ?? 0,
                                   opacity: 1,
                                   name: name || "채색",
@@ -339,7 +338,7 @@ export function StudioInspectorSelectedImageTools({
                             </p>
                           )}
                           {!selectedWorkAssetDestructiveEditReason ? (
-                            <StudioLineCleanupPanel src={selected.src} onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })} />
+                            <StudioLineCleanupPanel model={model} src={selected.src} onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })} />
                           ) : null}
                           <StudioOnnxLineExtractPanel model={model} />
                         </>
@@ -366,7 +365,7 @@ export function StudioInspectorSelectedImageTools({
                           onSetFilterClipboard={setFilterClipboard}
                           onPatch={(patch) => patchEl(selected.id, patch)}
                           onCommitShading={(request) => applyStudioShadingCommit(model, request, uid)}
-                          shadingLayers={{ elements: model.elements, groups: model.groups, masterEditMode: model.masterEditMode }}
+                          shadingLayers={{ elements: model.elements, groups: model.groups, masterEditMode: model.masterEditMode, pageId: model.currentPageId }}
                           effectFavoriteState={effectFavoriteState}
                           onToggleEffectFavorite={toggleEffectFavorite}
                           onRememberEffectRecent={rememberEffectRecent}

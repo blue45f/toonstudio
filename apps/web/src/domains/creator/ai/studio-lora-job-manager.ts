@@ -11,6 +11,7 @@ import {
   type StudioLoraJobStorage,
 } from "./studio-lora-job-storage";
 import { isStudioLoraRequestId } from "./studio-lora-protocol";
+import { isLegacyLocalStudioLoraJob } from "./studio-lora-legacy-presets";
 import {
   createStudioLoraArchive, createStudioLoraJobRecord, refreshStudioLoraJob,
   studioLoraArchiveEntryFromDataUrl, validateStudioStyleTrainingDataset,
@@ -41,7 +42,7 @@ function unknownSubmission(): string {
 }
 
 export function isStudioLoraPollingJob(job: StudioLoraTrainingJob): boolean {
-  return Boolean(job.providerRequestId) && (job.status === "queued" || job.status === "training")
+  return !isLegacyLocalStudioLoraJob(job) && Boolean(job.providerRequestId) && (job.status === "queued" || job.status === "training")
     && (!job.lifecycle || job.lifecycle === "cancel-requested");
 }
 
@@ -103,7 +104,7 @@ export function createStudioLoraJobManager(options: {
     let job: StudioLoraTrainingJob | undefined;
     try { job = read().find((item) => item.id === id); }
     catch (error) { fail(error); return; }
-    if (!job || (!verify && !isStudioLoraPollingJob(job))) return;
+    if (!job || isLegacyLocalStudioLoraJob(job) || (!verify && !isStudioLoraPollingJob(job))) return;
     const controller = new AbortController(); polling.set(id, controller);
     try {
       const result = await refreshStudioLoraJob({ ...deps, signal: controller.signal }, apiKey, job);
@@ -200,7 +201,7 @@ export function createStudioLoraJobManager(options: {
     if (!current()) return;
     try {
       const job = read().find((item) => item.id === id);
-      if (!job) return;
+      if (!job || isLegacyLocalStudioLoraJob(job)) return;
       if (job.lifecycle === "preparing") {
         if (active?.jobId === id) active.controller.abort();
         update(id, (latest) => latest.lifecycle === "preparing" ? { ...latest, status: "failed", lifecycle: "cancelled", updatedAt: now() } : latest);
@@ -222,8 +223,10 @@ export function createStudioLoraJobManager(options: {
   };
 
   const recover = async (id: string, requestId: string) => {
-    if (!current() || !isStudioLoraRequestId(requestId)) return;
+    if (!current() || !isStudioLoraRequestId(requestId) || isLegacyLocalStudioLoraJob({ providerRequestId: requestId })) return;
     try {
+      const existing = read().find((job) => job.id === id);
+      if (!existing || isLegacyLocalStudioLoraJob(existing)) return;
       const job = update(id, (latest) => !latest.providerRequestId || latest.lifecycle === "unverified" ? { ...latest, providerRequestId: requestId,
         statusUrl: null, responseUrl: null, cancelUrl: null, resultVerifiedAt: null, loraFileUrl: null,
         status: "queued", lifecycle: "unverified", updatedAt: now() } : latest);
@@ -232,7 +235,7 @@ export function createStudioLoraJobManager(options: {
   };
 
   const restoreRequest = async (requestId: string, input: Pick<StudioLoraTrainingInput, "characterLabel" | "triggerWord" | "kind" | "styleTraits">) => {
-    if (!current() || !isStudioLoraRequestId(requestId) || !input.characterLabel.trim() || !input.triggerWord.trim()) {
+    if (!current() || !isStudioLoraRequestId(requestId) || isLegacyLocalStudioLoraJob({ providerRequestId: requestId }) || !input.characterLabel.trim() || !input.triggerWord.trim()) {
       emit({ error: loraText("이름, 트리거 워드와 fal 요청 ID를 입력해 주세요.", "Enter the name, trigger word and fal request ID.") }); return;
     }
     try {

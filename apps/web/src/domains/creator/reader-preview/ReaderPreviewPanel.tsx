@@ -39,7 +39,7 @@ import { createPortal } from "react-dom";
 
 import { CANVAS_W } from "../studio-assets";
 import { pageDisplayName } from "../studio-page-meta";
-import { planStudioAutoScrollStep } from "../studio-scroll-rhythm";
+import { analyzeStudioScrollRhythm, planStudioAutoScrollStep } from "../studio-scroll-rhythm";
 import { StudioPageThumbnail } from "../StudioPageThumbnails";
 import type { ThumbPageLike } from "../studio-page-thumbs";
 
@@ -91,10 +91,9 @@ const AUTO_SCROLL_SPEED_PRESETS = [
 const SAFE_INSET_PX = READER_PREVIEW_SAFE_AREA_INSET_PX;
 
 const LazyReaderScrollRhythmBundle = lazy(async () => {
-  const [panelMod, sfxMod, coreMod] = await Promise.all([
+  const [panelMod, sfxMod] = await Promise.all([
     import("../StudioScrollRhythmPanel"),
     import("../StudioScrollRhythmSfxStrip"),
-    import("../studio-scroll-rhythm"),
   ]);
   return {
     default: function ReaderScrollRhythmBundle(props: {
@@ -103,7 +102,7 @@ const LazyReaderScrollRhythmBundle = lazy(async () => {
       readonly onJumpToPage: (pageId: string) => void;
     }) {
       const rhythmAnalysis = useMemo(
-        () => coreMod.analyzeStudioScrollRhythm(props.pages, { viewportHeightPx: props.viewportHeightPx, pageGapPx: READER_PREVIEW_PAGE_GAP_PX }),
+        () => analyzeStudioScrollRhythm(props.pages, { viewportHeightPx: props.viewportHeightPx, pageGapPx: READER_PREVIEW_PAGE_GAP_PX }),
         [props.pages, props.viewportHeightPx],
       );
       const episodes = useMemo(() => [{

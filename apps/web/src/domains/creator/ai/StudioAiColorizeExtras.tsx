@@ -33,6 +33,7 @@ import {
   startRetryRegionSelection,
 } from "./studio-ai-retry-region";
 import { useStudioAiPromptLibrary } from "./useStudioAiPromptLibrary";
+import { useReferencePaletteText } from "./reference-palette/studio-reference-palette-i18n";
 
 const SECTION =
   "space-y-2 rounded-xl border border-line bg-panel/50 p-3";
@@ -64,6 +65,7 @@ export function StudioAiColorizeExtras({
   selectedId: string | null;
   selectedSrc: string;
 }) {
+  const referenceText = useReferencePaletteText();
   const session = wiring.candidateSession;
   const candidates = session.candidates;
   // 개인 키가 없어도 서버 무료 참조 편집이 준비돼 있으면 후보를 모을 수 있다(채색 패널과 같은 판단).
@@ -265,8 +267,7 @@ export function StudioAiColorizeExtras({
           맥락을 채색 지시에 적용
         </button>
         <p className="text-xs leading-relaxed text-fg-3">
-          합성 프롬프트는 300자 상한으로 뒤쪽부터 잘릴 수 있어요. 단일 채색·후보
-          모으기 실행 시에도 같은 합성이 적용돼요.
+          {referenceText("contextLimit")}
         </p>
       </section>
 

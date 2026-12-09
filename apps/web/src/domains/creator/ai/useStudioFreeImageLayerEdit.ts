@@ -33,6 +33,8 @@ import {
   type StudioFreeLayerExpandRequest,
 } from "./studio-free-image-layer-edit-plan";
 import type { StudioFreeLayerEditMode } from "./studio-free-image-layer-edit-request";
+import { DEFAULT_FREE_IMAGE_RELIGHT } from "./studio-free-image-relight-settings";
+import { planStudioFreeImageRelightInsertion } from "./studio-free-image-relight-insertion";
 import {
   cancelStudioFreeLayerEditEntry,
   claimStudioFreeLayerEditAutoApply,
@@ -122,6 +124,7 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
   });
   const [mode, setMode] = useState(initialMode);
   const [prompt, setPrompt] = useState("");
+  const [relightSettings, setRelightSettings] = useState(DEFAULT_FREE_IMAGE_RELIGHT);
   const [expandRequest, setExpandRequest] = useState<StudioFreeLayerExpandRequest>({
     kind: "sides",
     sides: { top: false, bottom: false, left: false, right: false },
@@ -134,6 +137,8 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
   const [pixelLimit] = useState(() => studioFreeLayerEditPixelLimit(studioCanvasDecodedPixelLimit()));
   const deviceRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
+  const snapshotScopeRef = useRef<{ key: string | null; src: string } | null>(null);
+  const relightBasisRef = useRef<{ entryId: number; elements: readonly El[]; targetKey: string } | null>(null);
   const statusRequestedRef = useRef(false);
   const session = useSyncExternalStore(subscribeStudioFreeLayerEditSession, getStudioFreeLayerEditSessionSnapshot, getStudioFreeLayerEditSessionSnapshot);
   const serverStatus = useStudioServerFreeImageStatus();
@@ -145,7 +150,7 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
   const readable = model.selectedReadableImageSource;
   const entry = targetKey ? findStudioFreeLayerEditEntry(targetKey, session) : undefined;
   const backupForced = selected ? studioFreeLayerEditBackupRequired(selected) : false;
-  const keepBackup = session.keepBackup || backupForced;
+  const keepBackup = mode === "relight" || session.keepBackup || backupForced;
   const references = serverStatus?.configured && serverStatus.references?.configured ? serverStatus.references : null;
   // 서버는 로그인하지 않은 요청을 그림을 받은 뒤에 거절하므로, 보내기 전에 여기서 막는다.
   const aiLock: StudioFreeLayerEditAiLock | null = !references
@@ -180,6 +185,12 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
     return () => {
       mountedRef.current = false;
       deviceRef.current?.abort();
+      const relight = relightBasisRef.current;
+      if (relight) {
+        cancelStudioFreeLayerEditEntry(relight.entryId);
+        removeStudioFreeLayerEditEntry(relight.entryId);
+        relightBasisRef.current = null;
+      }
     };
   }, []);
 
@@ -192,10 +203,22 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
     void getStudioServerAiStatus().catch(() => undefined);
   }, [serverStatus]);
 
+  // 원고 교체·다른 페이지·되돌리기 뒤에는 이전 조명 결과를 새 원고에 넣지 않는다.
+  useLayoutEffect(() => {
+    const basis = relightBasisRef.current;
+    if (!basis || (model.elements === basis.elements && targetKey === basis.targetKey)) return;
+    cancelStudioFreeLayerEditEntry(basis.entryId);
+    removeStudioFreeLayerEditEntry(basis.entryId);
+    relightBasisRef.current = null;
+    setNotice({ kind: "stale" });
+  }, [model.elements, targetKey]);
+
   const selectedId = selected?.id ?? null;
   useEffect(() => {
     if (!readable || !selectedId) return;
     const controller = new AbortController();
+    const snapshotScope = { key: targetKey, src: readable };
+    snapshotScopeRef.current = null;
     setSnapshot({ status: "loading" });
     void (async () => {
       try {
@@ -216,13 +239,14 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
         const prefilledMask = element && isSelectionUsable(current.pixelSel) && current.pixelSel
           ? runtime.rasterizeStudioFreeLayerSelectionMask(current.pixelSel, element, result)
           : null;
+        snapshotScopeRef.current = snapshotScope;
         setSnapshot({ status: "ready", dataUrl: result.dataUrl, width: result.width, height: result.height, prefilledMask });
       } catch {
         if (!controller.signal.aborted) setSnapshot({ status: "failed", code: "unreadable" });
       }
     })();
     return () => controller.abort();
-  }, [readable, selectedId, pixelLimit]);
+  }, [readable, selectedId, pixelLimit, targetKey]);
 
   /** 결과를 같은 레이어에 반영한다(다음 프레임 뒤 최신 모델로 다시 확인). signal은 기기 지우기의 취소 신호다. */
   async function applyResult(
@@ -280,6 +304,7 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
     if (settled.status === "failed") {
       // 실패는 이 대화 상자에서 한 번 알리고 지운다(다음 요청은 새로 시작한다).
       removeStudioFreeLayerEditEntry(settled.id);
+      if (relightBasisRef.current?.entryId === settled.id) relightBasisRef.current = null;
       setNotice({ kind: "server", text: settled.error ?? "" });
       return;
     }
@@ -300,6 +325,8 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
     const element = current.selected?.type === "image" ? current.selected : null;
     const key = studioFreeLayerEditTargetKey(current);
     if (!element || !key || snapshot.status !== "ready") return null;
+    if (runMode === "relight" && (snapshotScopeRef.current?.key !== key
+      || snapshotScopeRef.current.src !== current.selectedReadableImageSource)) return null;
     const reason = inspectStudioFreeLayerEditTarget(element, {
       ...targetContext(current, runMode, keepBackup),
       natural: { width: snapshot.width, height: snapshot.height },
@@ -309,7 +336,7 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
       setNotice({ kind: "target", code: reason });
       return null;
     }
-    if (runMode !== "expand" && !mask) {
+    if ((runMode === "remove" || runMode === "fill") && !mask) {
       setNotice({ kind: "emptyMask" });
       return null;
     }
@@ -366,6 +393,7 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
     if (!started) return;
     setNotice(null);
     const { entry: running, signal } = started;
+    if (runMode === "relight") relightBasisRef.current = { entryId: running.id, elements: modelRef.current.elements, targetKey: ready.key };
     try {
       const runtime = await import("./studio-free-image-layer-edit");
       const common = {
@@ -375,9 +403,11 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
         referenceModel: references.model,
         signal,
       };
-      const result = record.expand
-        ? await runtime.expandStudioFreeLayerWithFreeImage({ ...common, padding: record.expand.padding, pixelLimit })
-        : await runtime.editStudioFreeLayerWithFreeImage({ ...common, mode: runMode === "fill" ? "fill" : "remove", maskDataUrl: mask, prompt });
+      const result = runMode === "relight"
+        ? await (await import("./studio-free-image-relight")).relightStudioFreeLayerWithFreeImage({ ...common, settings: relightSettings })
+        : record.expand
+          ? await runtime.expandStudioFreeLayerWithFreeImage({ ...common, padding: record.expand.padding, pixelLimit })
+          : await runtime.editStudioFreeLayerWithFreeImage({ ...common, mode: runMode === "fill" ? "fill" : "remove", maskDataUrl: mask, prompt });
       if (signal.aborted) {
         removeStudioFreeLayerEditEntry(running.id);
         if (mountedRef.current) setNotice({ kind: "cancelled" });
@@ -416,6 +446,31 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
       return;
     }
     const id = uid();
+    if (pending.request.mode === "relight") {
+      const basis = relightBasisRef.current;
+      if (!basis || basis.entryId !== pending.id || current.elements !== basis.elements) {
+        setNotice({ kind: "stale" });
+        return;
+      }
+      const reason = inspectStudioFreeLayerEditTarget(current.selected, targetContext(current, "relight", true));
+      if (reason) { setNotice({ kind: "target", code: reason }); return; }
+      const plan = planStudioFreeImageRelightInsertion({
+        elements: current.elements, groups: current.groups, snapshot: pending.request.element, id,
+        src: pending.result.src, provenance: pending.result.provenance,
+        name: translateNow("studio.aiRelighting.layerName", "AI 조명 보정"),
+      });
+      if (!plan.ok) {
+        setNotice(plan.reason === "changed" ? { kind: "stale" } : { kind: "target", code: plan.reason });
+        return;
+      }
+      if (!current.commit(plan.elements)) { setNotice({ kind: "refused" }); return; }
+      relightBasisRef.current = null;
+      removeStudioFreeLayerEditEntry(pending.id);
+      current.setSelectedId(id);
+      current.resetPixelSelectionState(null);
+      setNotice({ kind: "applied" });
+      return;
+    }
     const elements = planStudioFreeLayerEditNewLayer({
       elements: current.elements,
       groups: current.groups,
@@ -450,6 +505,8 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
     changeMode,
     prompt,
     setPrompt,
+    relightSettings,
+    setRelightSettings,
     expandRequest,
     setExpandRequest,
     expandPlan,
@@ -475,11 +532,13 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
     eraseOnDevice,
     runAi,
     applyEntry: (pending: StudioFreeLayerEditEntry) => {
-      if (pending.result) void applyResult(pending.request, pending.result, pending.id);
+      if (pending.request.mode === "relight") applyAsNewLayer(pending);
+      else if (pending.result) void applyResult(pending.request, pending.result, pending.id);
     },
     applyAsNewLayer,
     discard: (pending: StudioFreeLayerEditEntry) => {
       removeStudioFreeLayerEditEntry(pending.id);
+      if (relightBasisRef.current?.entryId === pending.id) relightBasisRef.current = null;
       setNotice(null);
     },
     cancel,

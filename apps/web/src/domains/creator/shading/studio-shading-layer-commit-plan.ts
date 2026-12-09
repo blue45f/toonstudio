@@ -17,6 +17,8 @@
  * - 출처는 AI 입체(기기 안 깊이 추정)일 때만 action "edited"로 남긴다(페이지 aiGenerated를 켜지 않는다). 원래 AI 생성
  *   그림에 합성하면 "generated"를 낮추지 않는다. 평면·실루엣은 결정적 계산이라 출처를 남기지 않는다.
  */
+import { planStudioNormalLightingCommit } from "./studio-normal-lighting-commit";
+import type { StudioNormalLightingCommitAttachment } from "./studio-normal-lighting-document";
 import { isEffectivelyLocked, type LayerGroup } from "../studio-layers";
 
 import type { El } from "../studio-element-model";
@@ -37,6 +39,7 @@ export type StudioShadingCommitRequest =
       readonly shadow: { readonly dataUrl: string; readonly blendMode: "multiply" | "source-over"; readonly name: string };
       readonly light: { readonly dataUrl: string; readonly name: string } | null;
       readonly provenance?: StudioPublishAiProvenance;
+      readonly normalLighting?: StudioNormalLightingCommitAttachment;
     }
   | {
       readonly kind: "bake";
@@ -45,6 +48,7 @@ export type StudioShadingCommitRequest =
       readonly bakedSrc: string;
       readonly backupName: string;
       readonly provenance?: StudioPublishAiProvenance;
+      readonly normalLighting?: StudioNormalLightingCommitAttachment;
     };
 
 export type StudioShadingCommitRefusal = "missing" | "notImage" | "changed" | "masterEdit" | "clipped" | "clippedTarget" | "locked";
@@ -102,6 +106,7 @@ export function planStudioShadingCommit(
   request: StudioShadingCommitRequest,
   context: StudioShadingCommitContext,
 ): StudioShadingCommitPlan {
+  if (request.normalLighting) return planStudioNormalLightingCommit(elements, request, request.normalLighting, context, planStudioShadingCommit);
   const index = elements.findIndex((el) => el.id === request.targetId);
   const target = elements[index];
   if (index < 0 || !target) return { ok: false, reason: "missing" };
@@ -157,7 +162,7 @@ export function planStudioShadingCommit(
   };
   if (backupAdded) {
     // Living Ink 영수증은 정본 하나만 찾으므로 숨긴 사본에서 뺀다.
-    const { livingInkReceipt: _livingInkReceipt, ...rest } = target;
+    const { livingInkReceipt: _livingInkReceipt, normalLighting: _normalLighting, normalLightingAttachment: _normalLightingAttachment, autoColorLayerPair: _autoColorLayerPair, ...rest } = target;
     const backup: El = { ...rest, id: backupId, name: request.backupName, hidden: true, locked: true };
     next.splice(index, 1, backup, baked);
   } else {

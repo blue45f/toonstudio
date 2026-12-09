@@ -8,7 +8,7 @@ import { isStandardBase64 } from "@/shared/lib/standard-base64";
 import { resolveStudioProjectArchiveLimits as resolveLimits } from "./project/archive/studio-project-archive-limits";
 import { StudioProjectArchiveError } from "./project/archive/studio-project-archive-primitives";
 import { hasStudioSixPassBundleProjectContent } from "./studio-project-version";
-
+import { collectStudioBg3dSixPassProjectBundles } from "./scene3d/bg3d-six-pass/studio-bg3d-six-pass-project-contract";
 import { deriveStudioBg3dGlbBudgetProfiles } from "./bg3d/studio-bg3d-device-quality";
 import { validateStudioBg3dGlbOffMainThread } from "./bg3d/studio-bg3d-glb-validation-worker-client";
 import { STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS } from "./bg3d/studio-bg3d-meshopt";
@@ -1932,7 +1932,7 @@ export async function buildStudioProjectArchive(
     );
   }
   limits = resolveLimits(options.limits, hasStudioSixPassBundleProjectContent(parsedProject.pagesList, parsedProject.master));
-  await (await import("./scene3d/bg3d-six-pass/studio-bg3d-six-pass-project-contract")).collectStudioBg3dSixPassProjectBundles(parsedProject);
+  await collectStudioBg3dSixPassProjectBundles(parsedProject);
   const canonicalProjectValue = canonicalizeProjectValue(parsedProject, "", 0, {
     seen: new WeakSet(),
     diagnostics,
@@ -2382,7 +2382,7 @@ export async function importStudioProjectArchive(
   limits = resolveLimits(options.limits, hasStudioSixPassBundleProjectContent(canonicalProject.pagesList, canonicalProject.master));
   if (reader.size > limits.maxArchiveBytes || zipEntries.reduce((sum, entry) => sum + entry.uncompressedBytes, 0) > limits.maxArchiveBytes) fail("ARCHIVE_SIZE_LIMIT", "archiveTooLarge");
   validateCanonicalManifest(manifest, limits);
-  await (await import("./scene3d/bg3d-six-pass/studio-bg3d-six-pass-project-contract")).collectStudioBg3dSixPassProjectBundles(canonicalProject);
+  await collectStudioBg3dSixPassProjectBundles(canonicalProject);
   const rehydratedValue = JSON.parse(canonicalJson(parsedProject.value)) as Record<string, unknown>;
   const importedAttachments = new Map<string, StudioProjectArchiveImportedAttachment>();
   const manifestAssetPointerOwners = new Map<string, string>();

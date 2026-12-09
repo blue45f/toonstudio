@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { StudioAsyncKeyValueStore } from "../studio-local-database";
 import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
-import type { GeneratedVideoAudioTrack } from "./generated-video-audio";
+import { readGeneratedVideoAudio, type GeneratedVideoAudioTrack } from "./generated-video-audio";
 import type { GeneratedVideoSource } from "./generated-video-edit";
 import { normalizeGeneratedVideoOutput } from "./generated-video-output";
 import {
@@ -90,7 +90,7 @@ export function createGeneratedVideoProjectRepository(options: RepositoryOptions
     return acquireProductStudioAssetCasStore();
   });
   const probe = options.probeVideo ?? (async (blob: Blob, signal?: AbortSignal) => (await import("./generated-video-media")).probeGeneratedVideo(blob, signal));
-  const decode = options.decodeAudio ?? (async (file: File, signal?: AbortSignal) => (await import("./generated-video-audio")).readGeneratedVideoAudio(file, signal));
+  const decode = options.decodeAudio ?? readGeneratedVideoAudio;
   const sourceCache = new WeakMap<Blob, GeneratedVideoSource>();
   const refCache = new WeakMap<Blob, GeneratedVideoProjectAsset>();
 

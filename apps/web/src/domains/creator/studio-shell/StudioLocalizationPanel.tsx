@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { createStudioLocalizationUnit, evaluateStudioLocalizationQa, summarizeStudioLocalization, transitionStudioLocalizationUnit, type StudioLocalizationStatus, type StudioLocalizationUnit, type StudioLocalizationUnitKind } from "../studio-localization-workflow";
 import { projectLocalizationDiagnostics, readStudioLocalizationProject, STUDIO_LOCALIZATION_PROJECT_UPDATED_EVENT, writeStudioLocalizationProject, type StudioLocalizationProjectDocument } from "../studio-localization-project-store";
 import { StudioMultilingualBalloonFitCard } from "../lettering/StudioMultilingualBalloonFitCard";
+import { previewDialogueLengthBudget } from "../lettering/studio-dialogue-length-budget";
 import { StudioSfxTypoStampPanel } from "../sfx-typo-pro/StudioSfxTypoStampPanel";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -18,11 +19,10 @@ const StudioLocalizationAiSyncPanel = React.lazy(
 );
 
 const StudioLocalizationDialogueSuite = React.lazy(async () => {
-  const [fitMod, fitCore, budgetMod, budgetCore, voiceMod, dictationMod] = await Promise.all([
+  const [fitMod, fitCore, budgetMod, voiceMod, dictationMod] = await Promise.all([
     import("../lettering/StudioDialogueBubbleFitSection"),
     import("../lettering/studio-dialogue-bubble-fit"),
     import("../lettering/StudioDialogueLengthBudgetSection"),
-    import("../lettering/studio-dialogue-length-budget"),
     import("../lettering/StudioDialogueVoiceSection"),
     import("../lettering/StudioDictationMicButton"),
   ]);
@@ -45,7 +45,7 @@ const StudioLocalizationDialogueSuite = React.lazy(async () => {
         dialogueI18n: Object.fromEntries(props.units.filter((u) => u.translatedText.trim()).map((u) => [u.id, { [u.targetLocale]: u.translatedText }])),
       }], [props.units]);
       const fit = useMemo(() => fitCore.previewDialogueBubbleFit(pages), [pages]);
-      const budget = useMemo(() => budgetCore.previewDialogueLengthBudget(pages), [pages]);
+      const budget = useMemo(() => previewDialogueLengthBudget(pages), [pages]);
       const items = useMemo(() => props.units.map((u) => ({
         id: u.id, pageId: "loc-page-1", pageIndex: 0, elType: "bubble" as const,
         variant: "speech", text: u.sourceText, hidden: false, locked: false,

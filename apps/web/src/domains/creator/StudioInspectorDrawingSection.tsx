@@ -60,28 +60,10 @@ const StudioVectorLinePanel = lazyRetry(
   () => import("./drawing/StudioVectorLinePanel").then((m) => ({ default: m.StudioVectorLinePanel })),
   "StudioVectorLinePanel",
 );
-const StudioEyedropperControlsDeck = lazyRetry(async () => {
-  const [panelMod, loupeMod, modelMod] = await Promise.all([
-    import("./StudioEyedropperPanel"),
-    import("./StudioEyedropperLoupe"),
-    import("./studio-eyedropper"),
-  ]);
-  return {
-    default: function EyedropperControlsDeck(p: { active: boolean; color: string; recentColors: readonly string[]; onToggle: () => void; onPick: (hex: string) => void }) {
-      const [settings, setSettings] = useState(() => ({ ...modelMod.DEFAULT_STUDIO_EYEDROPPER_SETTINGS }));
-      const [loupePreview, setLoupePreview] = useState(false);
-      return (
-        <div className="space-y-2">
-          <panelMod.StudioEyedropperPanel active={p.active} settings={settings} primaryColor={p.color} secondaryColor={p.color} recentColors={p.recentColors} onToggleActive={p.onToggle} onSettingsChange={setSettings} onSelectRecentColor={(hex) => p.onPick(hex)} />
-          <button type="button" onClick={() => setLoupePreview((v) => !v)} className="min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-fg-2 hover:bg-raised">
-            {loupePreview ? "스포이드 돋보기 미리보기 닫기" : "스포이드 돋보기 미리보기"}
-          </button>
-          <loupeMod.StudioEyedropperLoupe open={loupePreview} pointer={{ clientX: 240, clientY: 180 }} capture={null} sample={null} target={settings.target} currentTargetColor={p.color} referenceLabel={settings.reference === "merged" ? "표시색" : "레이어"} />
-        </div>
-      );
-    },
-  };
-}, "StudioEyedropperControlsDeck");
+const StudioEyedropperControlsDeck = lazyRetry(
+  () => import("./drawing/StudioCanvasEyedropperControls").then(module => ({ default: module.StudioCanvasEyedropperControls })),
+  "StudioCanvasEyedropperControls",
+);
 
 export function StudioInspectorDrawingSection({
   model,
@@ -432,7 +414,7 @@ export function StudioInspectorDrawingSection({
                     {eyedropperPanelOpen ? (
                       <div className="border-t border-line/60 p-2">
                         <Suspense fallback={null}>
-                          <StudioEyedropperControlsDeck active={eyedropperActive} color={color} recentColors={recentColors} onToggle={() => { const next = !eyedropperActive; if (next) disarmAllPixelTools(); setEyedropperActive(next); }} onPick={(hex) => { setColor(hex); rememberColor(hex); }} />
+                          <StudioEyedropperControlsDeck recentColors={recentColors} onToggle={() => { const next = !eyedropperActive; if (next) disarmAllPixelTools(); setEyedropperActive(next); }} />
                         </Suspense>
                       </div>
                     ) : null}

@@ -3,12 +3,15 @@
  * 대화상자 목록)는 허브가 그려질 때 지연 로드한다. 구역의 실제 높이는 연결 여부와 화면 폭에 따라 달라(약 165~620px) 높이를 정확히 맞출 수는
  * 없으므로, 불러오는 동안은 자리를 알리는 최소한의 빈 틀만 둔다.
  */
-import { Suspense, lazy } from "react";
+import { Suspense } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import type { AiAssistHubSectionProps } from "./AiAssistHubSection";
 
-const AiAssistHubSection = lazy(() =>
-  import("./AiAssistHubSection").then((module) => ({ default: module.AiAssistHubSection })),
+const AiAssistHubSection = lazyRetry(
+  () => import("./AiAssistHubSection").then((module) => ({ default: module.AiAssistHubSection })),
+  "AiAssistHubSection",
 );
 
 export function AiAssistHubEntry(props: AiAssistHubSectionProps) {

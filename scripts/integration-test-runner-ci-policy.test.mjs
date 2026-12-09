@@ -320,7 +320,7 @@ describe("database integration runner CI policy", () => {
     }
   });
 
-  const required = ["lint", "typecheck", "static", "serial", "a11y", "build", "database", "vello"];
+  const required = ["lint", "typecheck", "static", "serial", "a11y", "build", "database", "vello", "assisted-ui"];
   const coreGate = () => readYaml(".github/workflows/ci.yml").jobs.core.steps.find(
     (step) => step.name === "Require actual success from every mandatory check",
   );

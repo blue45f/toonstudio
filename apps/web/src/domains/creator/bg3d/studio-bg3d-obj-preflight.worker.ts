@@ -8,10 +8,6 @@ import {
   type StudioBg3dObjPreflightWorkerRequest,
   type StudioBg3dObjPreflightWorkerResponse,
 } from "./studio-bg3d-obj-preflight-worker-protocol";
-import {
-  StudioBg3dObjPreflightWorkerRuntimeError,
-  preflightStudioBg3dObjWorkerRequest,
-} from "./studio-bg3d-obj-preflight-worker-runtime";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 let activeIdentity: string | null = null;
@@ -20,8 +16,8 @@ function identityOf(request: StudioBg3dObjPreflightWorkerRequest): string {
   return `${request.generationId}:${request.requestId}`;
 }
 
-function failureCode(error: unknown): StudioBg3dObjPreflightWorkerFailureCode {
-  return error instanceof StudioBg3dObjPreflightWorkerRuntimeError
+function failureCode(error: unknown, runtime: typeof import("./studio-bg3d-obj-preflight-worker-runtime") | null): StudioBg3dObjPreflightWorkerFailureCode {
+  return runtime && error instanceof runtime.StudioBg3dObjPreflightWorkerRuntimeError
     ? error.code
     : "parse-failed";
 }
@@ -42,11 +38,13 @@ function postProgress(
   scope.postMessage(response);
 }
 
-function execute(request: StudioBg3dObjPreflightWorkerRequest): void {
+async function execute(request: StudioBg3dObjPreflightWorkerRequest): Promise<void> {
+  let runtime: typeof import("./studio-bg3d-obj-preflight-worker-runtime") | null = null;
   try {
+    runtime = await import("./studio-bg3d-obj-preflight-worker-runtime");
     postProgress(request, "decoding", 0.08);
     postProgress(request, "scanning", 0.32);
-    const result = preflightStudioBg3dObjWorkerRequest(request);
+    const result = runtime.preflightStudioBg3dObjWorkerRequest(request);
     const response: StudioBg3dObjPreflightWorkerResponse = {
       version: STUDIO_BG3D_OBJ_PREFLIGHT_WORKER_PROTOCOL_VERSION,
       kind: "result",
@@ -61,7 +59,7 @@ function execute(request: StudioBg3dObjPreflightWorkerRequest): void {
       kind: "error",
       requestId: request.requestId,
       generationId: request.generationId,
-      code: failureCode(error),
+      code: failureCode(error, runtime),
     };
     scope.postMessage(response);
   } finally {
@@ -73,5 +71,5 @@ scope.addEventListener("message", (event: MessageEvent<unknown>) => {
   const request = event.data;
   if (!isStudioBg3dObjPreflightWorkerRequest(request) || activeIdentity !== null) return;
   activeIdentity = identityOf(request);
-  execute(request);
+  void execute(request);
 });

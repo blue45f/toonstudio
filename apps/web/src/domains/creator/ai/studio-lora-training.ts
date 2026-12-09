@@ -26,6 +26,9 @@ import {
 } from "./studio-lora-fal";
 import { resolveAiErrorText } from "./studio-ai-error-i18n";
 import { isStudioLoraWeightsFile } from "./studio-lora-protocol";
+import { isLegacyLocalStudioLoraJob } from "./studio-lora-legacy-presets";
+
+export { isLegacyLocalStudioLoraJob } from "./studio-lora-legacy-presets";
 
 export type StudioLoraJobKind = "character" | "style";
 export type StudioLoraJobStatus = "queued" | "training" | "completed" | "failed";
@@ -131,6 +134,8 @@ export interface StudioLoraTrainingJob {
   readonly cancelUrl?: string | null;
   readonly resultVerifiedAt?: string | null;
   readonly lifecycle?: StudioLoraJobLifecycle | null;
+  /** 가상 파일 URL을 제거한 뒤에도 이전 로컬 프리셋의 출처를 보존한다. */
+  readonly legacyLocalPreset?: boolean;
 }
 
 /**
@@ -400,7 +405,15 @@ export function listCompletedStudioStyleModels(
 }
 
 export function isUsableStudioLoraModel(job: StudioLoraTrainingJob): boolean {
-  return job.status === "completed" && !job.lifecycle && isStudioLoraWeightsFile({ url: job.loraFileUrl });
+  return job.status === "completed" && !job.lifecycle && !isLegacyLocalStudioLoraJob(job)
+    && isStudioLoraWeightsFile({ url: job.loraFileUrl });
+}
+
+/** 기존 호출부도 검증된 공급자 모델과 같은 완료 판정을 사용한다. */
+export function isCompletedStudioLoraJob(
+  job: StudioLoraTrainingJob,
+): job is StudioLoraTrainingJob & { readonly loraFileUrl: string } {
+  return isUsableStudioLoraModel(job) && typeof job.loraFileUrl === "string";
 }
 
 /** 식별자·이름·트리거 워드로 완료된 작가 그림체 모델을 찾는다. */
@@ -545,7 +558,7 @@ export async function refreshStudioLoraJob(
   apiKey: string,
   job: StudioLoraTrainingJob,
 ): Promise<StudioLoraResult<StudioLoraRefreshOutcome>> {
-  if ((job.status === "completed" || job.status === "failed") && job.lifecycle !== "unverified") {
+  if (isLegacyLocalStudioLoraJob(job) || ((job.status === "completed" || job.status === "failed") && job.lifecycle !== "unverified")) {
     return { ok: true, data: { job, queried: false } };
   }
   const nowIso = new Date((deps.now ?? Date.now)()).toISOString();

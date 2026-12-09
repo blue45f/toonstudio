@@ -1,10 +1,16 @@
 import { z } from "zod";
 
+import { isStudioAutoColorLayerPairElement } from "./studio-auto-color-layer-pair";
+import { StudioAutoColorLayerPairSchema } from "./studio-auto-color-layer-pair-schema";
 import { StudioBundleSourceCreditSchema } from "./studio-bundle-source-credit";
 import { StudioLiveAdjustmentMetadataSchema } from "./studio-live-adjustment-contract";
+import { StudioNormalLightingDocumentSchema, StudioNormalLightingAttachmentSchema } from "./studio-normal-lighting-schema";
 import { StudioWorkAssetSmartFiltersSchema } from "./studio-smart-filter-stack-contract";
+import { StudioWorkAssetLineCleanupSchema, StudioWorkAssetScreentoneRemovalSchema, StudioWorkAssetJpegArtifactReductionSchema, StudioWorkAssetEdgeAwareDenoiseSchema } from "./studio-work-asset-restoration-schemas";
 
 import type { StudioWorkAssetStructuredEditValue } from "./studio-work-asset-structured-edit-value";
+
+export { StudioWorkAssetLineCleanupSchema, StudioWorkAssetScreentoneRemovalSchema, StudioWorkAssetJpegArtifactReductionSchema, StudioWorkAssetEdgeAwareDenoiseSchema } from "./studio-work-asset-restoration-schemas";
 
 export type { StudioWorkAssetStructuredEditValue } from "./studio-work-asset-structured-edit-value";
 export { hasValidStudioBundleSceneCredit } from "./studio-bundle-source-credit";
@@ -134,6 +140,8 @@ export const STUDIO_WORK_ASSET_STRUCTURED_EDIT_KEYS = [
   "screentoneRemoval",
   "smartFilters",
   "adjustmentLayer",
+  "normalLighting", "normalLightingAttachment",
+  "autoColorLayerPair",
 ] as const;
 export type StudioWorkAssetStructuredEditKey =
   (typeof STUDIO_WORK_ASSET_STRUCTURED_EDIT_KEYS)[number];
@@ -350,40 +358,6 @@ export const StudioWorkAssetCurveChannelsSchema = z
   .strict();
 
 /** Bounded direct-image representation used by the line-cleanup dialog and Worker pipeline. */
-export const StudioWorkAssetLineCleanupSchema = z
-  .object({
-    threshold: z.number().finite().min(0).max(1),
-    strength: z.number().finite().min(0).max(1),
-  })
-  .strict();
-
-export const StudioWorkAssetScreentoneRemovalSchema = z
-  .object({
-    radius: z.number().finite().int().min(1).max(3),
-    strength: z.number().finite().min(0).max(1),
-    inkLumaThreshold: z.number().finite().min(0).max(160),
-  })
-  .strict();
-
-export const StudioWorkAssetJpegArtifactReductionSchema = z
-  .object({
-    deblockStrength: z.number().finite().min(0).max(1),
-    deringStrength: z.number().finite().min(0).max(1),
-    boundaryThreshold: z.number().finite().min(1).max(64),
-    protectedEdgeThreshold: z.number().finite().min(32).max(224),
-    ringingThreshold: z.number().finite().min(1).max(96),
-    inkLumaThreshold: z.number().finite().min(0).max(160),
-  })
-  .strict();
-
-export const StudioWorkAssetEdgeAwareDenoiseSchema = z
-  .object({
-    radius: z.number().finite().int().min(1).max(3),
-    strength: z.number().finite().min(0).max(1),
-    rangeThreshold: z.number().finite().min(4).max(192),
-  })
-  .strict();
-
 /** Parses and clones one structured reference edit through its exact bounded wire schema. */
 export function parseStudioWorkAssetStructuredEditValue(
   key: StudioWorkAssetStructuredEditKey,
@@ -424,6 +398,12 @@ export function parseStudioWorkAssetStructuredEditValue(
       return StudioWorkAssetLineCleanupSchema.parse(value);
     case "screentoneRemoval":
       return StudioWorkAssetScreentoneRemovalSchema.parse(value);
+    case "autoColorLayerPair":
+      return StudioAutoColorLayerPairSchema.parse(value);
+    case "normalLighting":
+      return StudioNormalLightingDocumentSchema.parse(value);
+    case "normalLightingAttachment":
+      return StudioNormalLightingAttachmentSchema.parse(value);
     case "adjustmentLayer":
       return StudioLiveAdjustmentMetadataSchema.parse(value);
     case "smartFilters":
@@ -486,6 +466,9 @@ export const StudioWorkAssetElementSchema = z
     screentoneRemoval: StudioWorkAssetScreentoneRemovalSchema.optional(),
     smartFilters: StudioWorkAssetSmartFiltersSchema.optional(),
     adjustmentLayer: StudioLiveAdjustmentMetadataSchema.optional(),
+    autoColorLayerPair: StudioAutoColorLayerPairSchema.optional(),
+    normalLighting: StudioNormalLightingDocumentSchema.optional(),
+    normalLightingAttachment: StudioNormalLightingAttachmentSchema.optional(),
     bundleSourceCredit: StudioBundleSourceCreditSchema.optional(),
     ...StudioWorkAssetScalarFiltersSchema.shape,
   })
@@ -500,6 +483,9 @@ export const StudioWorkAssetElementSchema = z
           message: "구조화된 필터는 이미지 소재에만 사용할 수 있어요.",
         });
       }
+    }
+    if (value.autoColorLayerPair !== undefined && !isStudioAutoColorLayerPairElement(value)) {
+      context.addIssue({ code: "custom", path: ["autoColorLayerPair"], message: "자동채색 결과의 역할과 레이어 ID가 일치하지 않아요." });
     }
   });
 

@@ -8,10 +8,6 @@ import {
   type StudioBg3dObjWorkerParseRequest,
   type StudioBg3dObjWorkerResponse,
 } from "./studio-bg3d-obj-worker-protocol";
-import {
-  StudioBg3dObjWorkerRuntimeError,
-  parseStudioBg3dObjWorkerRequest,
-} from "./studio-bg3d-obj-worker-runtime";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 let activeIdentity: string | null = null;
@@ -20,8 +16,8 @@ function identityOf(request: StudioBg3dObjWorkerParseRequest): string {
   return `${request.generationId}:${request.requestId}`;
 }
 
-function failureCode(error: unknown): StudioBg3dObjWorkerFailureCode {
-  return error instanceof StudioBg3dObjWorkerRuntimeError ? error.code : "parse-failed";
+function failureCode(error: unknown, runtime: typeof import("./studio-bg3d-obj-worker-runtime") | null): StudioBg3dObjWorkerFailureCode {
+  return runtime && error instanceof runtime.StudioBg3dObjWorkerRuntimeError ? error.code : "parse-failed";
 }
 
 function postProgress(
@@ -41,9 +37,11 @@ function postProgress(
 }
 
 async function execute(request: StudioBg3dObjWorkerParseRequest): Promise<void> {
+  let runtime: typeof import("./studio-bg3d-obj-worker-runtime") | null = null;
   try {
+    runtime = await import("./studio-bg3d-obj-worker-runtime");
     postProgress(request, "parsing", 0.08);
-    const result = await parseStudioBg3dObjWorkerRequest(request);
+    const result = await runtime.parseStudioBg3dObjWorkerRequest(request);
     postProgress(request, "canonicalizing", 0.82);
     const response: StudioBg3dObjWorkerResponse = {
       version: STUDIO_BG3D_OBJ_WORKER_PROTOCOL_VERSION,
@@ -59,7 +57,7 @@ async function execute(request: StudioBg3dObjWorkerParseRequest): Promise<void> 
       kind: "error",
       requestId: request.requestId,
       generationId: request.generationId,
-      code: failureCode(error),
+      code: failureCode(error, runtime),
     };
     scope.postMessage(response);
   } finally {

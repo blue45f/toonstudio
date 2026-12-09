@@ -39,6 +39,7 @@ const input = (overrides: Partial<StudioImageFillToolOpenInput> = {}): StudioIma
 afterEach(() => {
   takeStudioImageFillToolRequest("line-cleanup");
   takeStudioImageFillToolRequest("auto-color");
+  takeStudioImageFillToolRequest("reference-palette");
 });
 
 describe("채우기·선화 탭 도구 열기 요청", () => {
@@ -124,5 +125,39 @@ describe("채우기·선화 탭 도구 열기 요청", () => {
     expect(studioImageFillToolRouteNoticeKey("auto-color", "no-image")[0]).toBe("studio.aiQueue.fillTool.noImage");
     expect(studioImageFillToolRouteNoticeKey("line-cleanup", "unsupported")[1]).toContain("{reason}");
     expect(studioImageFillToolRouteNoticeKey("line-cleanup", "unhandled")[0]).toBe("studio.aiQueue.fillTool.unhandled");
+  });
+});
+
+describe("참조 팔레트 채색 진입", () => {
+  it("선택 이미지의 빠른 수정 탭을 열고 그리기 도구를 해제한다", () => {
+    expect(resolveStudioImageFillToolOpenRequest(input({ tool: "reference-palette", drawing: true, panelOpen: false }))).toEqual({
+      outcome: "opened",
+      effects: { layout: { ...LAYOUT, primary: "properties", image: "quick" }, selectTool: true, openRightPanel: true },
+    });
+    expect(studioImageFillToolRouteNoticeKey("reference-palette", "opened")[0]).toBe("studio.aiQueue.fillTool.opened.referencePalette");
+  });
+
+  it("원본을 읽지 못하거나 팀 원본이면 없는 패널을 열었다고 보고하지 않는다", () => {
+    expect(resolveStudioImageFillToolOpenRequest(input({ tool: "reference-palette", readable: false }))).toEqual({
+      outcome: "unsupported", code: "unreadable", effects: {},
+    });
+    expect(resolveStudioImageFillToolOpenRequest(input({ tool: "reference-palette", workAssetReason: "팀 원본" }))).toEqual({
+      outcome: "unsupported", code: "teamAsset", effects: {},
+    });
+  });
+
+  it("늦게 마운트된 참조 팔레트만 자기 요청을 소비한다", () => {
+    expect(isStudioImageFillToolOpenDetail({ tool: "reference-palette" })).toBe(true);
+    requestStudioImageFillToolOpen("reference-palette");
+    expect(takeStudioImageFillToolRequest("auto-color")).toBe(false);
+    expect(takeStudioImageFillToolRequest("line-cleanup")).toBe(false);
+    expect(takeStudioImageFillToolRequest("reference-palette")).toBe(true);
+    expect(takeStudioImageFillToolRequest("reference-palette")).toBe(false);
+  });
+
+  it("이미지를 고르기 전에도 참조 팔레트가 있는 탭을 미리 준비한다", () => {
+    expect(resolveStudioImageFillToolOpenRequest(input({ tool: "reference-palette", selected: null }))).toEqual({
+      outcome: "no-image", effects: { layout: { ...LAYOUT, primary: "properties", image: "quick" } },
+    });
   });
 });

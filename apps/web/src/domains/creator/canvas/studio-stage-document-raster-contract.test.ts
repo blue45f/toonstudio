@@ -648,9 +648,15 @@ describe("every stage raster read goes through a choke point", () => {
       new URL("../studio-page-save-pipeline.ts", import.meta.url),
       "utf8"
     );
+    // 호스트의 스포이드 읽기는 소유권을 확인하는 호환 캡처로 옮겼다.
+    // 총 8개(호스트 6 + 저장 1 + 스포이드 1)에 같은 좌표 복원 규칙을 계속 적용한다.
+    const eyedropperSource = readFileSync(
+      new URL("../drawing/studio-canvas-eyedropper-compatibility.ts", import.meta.url), "utf8",
+    );
     const scannedSources = [
-      { source: editorSource, expectedReads: 7 },
+      { source: editorSource, expectedReads: 6 },
       { source: savePipelineSource, expectedReads: 1 },
+      { source: eyedropperSource, expectedReads: 1 },
     ];
     for (const { source: scannedSource, expectedReads } of scannedSources) {
     const lines = scannedSource.split("\n");

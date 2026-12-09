@@ -12,18 +12,20 @@ import {
 
 export interface StudioAutoColorHintImageSourceOptions {
   readonly maxPixels?: number;
+  readonly signal?: AbortSignal;
 }
 
-function loadHtmlImage(src: string): Promise<HTMLImageElement> {
+function loadHtmlImage(src: string, signal?: AbortSignal): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    if (typeof src !== "string" || !src) {
-      reject(new Error("이미지 주소가 비어 있어요."));
-      return;
-    }
+    if (typeof src !== "string" || !src) { reject(new Error("이미지 주소가 비어 있어요.")); return; }
+    if (signal?.aborted) { reject(new DOMException("이미지 읽기를 취소했어요.", "AbortError")); return; }
     const img = new Image();
+    const cleanup = () => { img.onload = null; img.onerror = null; signal?.removeEventListener("abort", abort); };
+    const abort = () => { cleanup(); img.src = ""; reject(new DOMException("이미지 읽기를 취소했어요.", "AbortError")); };
     img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("선택 이미지를 불러오지 못했어요."));
+    img.onload = () => { cleanup(); resolve(img); };
+    img.onerror = () => { cleanup(); reject(new Error("선택 이미지를 불러오지 못했어요.")); };
+    signal?.addEventListener("abort", abort, { once: true });
     img.src = src;
   });
 }
@@ -102,7 +104,8 @@ export async function loadStudioAutoColorHintImageFromSrc(
   if (typeof document === "undefined") {
     throw new Error("선택 이미지 픽셀은 브라우저에서만 읽을 수 있어요.");
   }
-  const img = await loadHtmlImage(src);
+  const img = await loadHtmlImage(src, options.signal);
+  if (options.signal?.aborted) throw new DOMException("이미지 읽기를 취소했어요.", "AbortError");
   const naturalW = img.naturalWidth || img.width;
   const naturalH = img.naturalHeight || img.height;
   if (!naturalW || !naturalH) {

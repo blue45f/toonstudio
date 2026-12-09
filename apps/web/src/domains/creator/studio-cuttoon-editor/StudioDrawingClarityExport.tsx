@@ -1,12 +1,14 @@
-import { lazy, Suspense, useEffect, useState, type RefObject } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { Suspense, useEffect, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { CANVAS_W } from "../studio-assets";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
-const ExportPanel = lazy(() => import("../export/StudioExportMenuPanel").then((module) => ({ default: module.StudioExportMenuPanel })));
-const PromoHandoffSection = lazy(() => import("../export/StudioPromoHandoffSection").then((module) => ({ default: module.StudioPromoHandoffSection })));
+const ExportPanel = lazyRetry(() => import("../export/StudioExportMenuPanel").then((module) => ({ default: module.StudioExportMenuPanel })), "ExportPanel");
+const ImageLayerExportSection = lazyRetry(() => import("../export/StudioImageLayerExportSection").then(module => ({ default: module.StudioImageLayerExportSection })), "ImageLayerExportSection");
+const PromoHandoffSection = lazyRetry(() => import("../export/StudioPromoHandoffSection").then((module) => ({ default: module.StudioPromoHandoffSection })), "PromoHandoffSection");
 
 function restoreExportFocus(trigger: HTMLElement | null) {
   const target = trigger?.isConnected ? trigger : document.querySelector<HTMLElement>("[data-studio-clarity-export-trigger]");
@@ -21,6 +23,7 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
   const bt = useBilingual("studio.drawingClarity"), handlers = s.studioMenubarContentHandlers;
   const { setExportMenuOpen } = s;
   const [promoBusy, setPromoBusy] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
   useEffect(() => {
 
     const close = () => { setExportMenuOpen(false); restoreExportFocus(triggerRef.current); };
@@ -45,7 +48,7 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
   return createPortal(<div role="dialog" aria-modal="false" aria-label={bt("출력 설정", "Export settings")}><Suspense fallback={<div role="status" className="fixed right-3 top-20 z-[100] rounded-xl border border-line bg-panel p-4 text-sm text-fg">{bt("출력 설정을 여는 중…", "Opening export settings…")}</div>}>
     <ExportPanel canvasWidth={CANVAS_W} canvasHeight={s.canvasH} exportScale={s.exportScale}
       exportFormat={s.exportFormat} exportTransparent={s.exportTransparent} exportPresetId={s.exportPresetId}
-      watermark={s.watermark} isExporting={s.isExporting || promoBusy} exportTitle={s.title}
+      watermark={s.watermark} isExporting={s.isExporting || promoBusy || imageBusy} exportTitle={s.title}
       pageCount={s.studioMenubarPageLabels.length} activePageIndex={s.activePageIndex} pageLabels={s.studioMenubarPageLabels} dialoguePages={s.pages} sourceWorkId={s.workId}
       capturePagesForPreset={handlers.handleCapturePagesForPreset} capturePagesForIndices={handlers.handleCapturePagesForIndices}
       exportPresetSlicesFromDocument={handlers.handleExportPresetSlices} exportCurrentPageToInkMl={handlers.exportCurrentPageToInkMl}
@@ -55,7 +58,7 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
       setExportScale={s.setExportScale} setExportFormat={s.setExportFormat} setExportTransparent={s.setExportTransparent}
       setExportPresetId={s.setExportPresetId} setWatermark={handlers.setWatermark}
       onCopyToClipboard={handlers.handleCopyToClipboard} onDownloadCurrentPage={handlers.handleDownload}
-      externalCancellableBusy={promoBusy} onWorkspaceAbortNotice={s.setStudioStatusNotice}
+      externalCancellableBusy={promoBusy || imageBusy} onWorkspaceAbortNotice={s.setStudioStatusNotice}
       onRequestCloseAndReturn={() => {
         setExportMenuOpen(false); restoreExportFocus(triggerRef.current);
       }}
@@ -64,6 +67,8 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
       }}>{bt("출력 설정 닫기", "Close export settings")}</button>}
       renderAdditionalExports={(context) => (
         <Suspense fallback={null}>
+          <ImageLayerExportSection context={context} pageId={s.activePage.id} elements={s.activePage.elements}
+            selectedId={s.selectedId} masterEditMode={s.masterEditMode} exportImages={handlers.exportCurrentPageImageAssets} onBusyChange={setImageBusy} />
           <PromoHandoffSection
             context={context}
             pages={s.pages}

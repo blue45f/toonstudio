@@ -19,7 +19,7 @@ function fixture(storage: StoryDurableStorage = createStoryDurableStorage(SCOPE,
   const client: typeof storyDurableClient = { ...storyDurableClient,
     capabilities: vi.fn(async () => ({ enabled: true, engines: { "storyboard-images": { configured: true, model: "test adapter", validation: "fixture only" } } })),
     upload: vi.fn(async () => "c".repeat(32)), submit: vi.fn(async () => job()), lookup: vi.fn(async () => job()), cancel: vi.fn(async () => job("cancelled")),
-    results: vi.fn(async (receipt: StoryDurableReceipt) => ({ images: new Map<string, StoryCutImage>(receipt.targets.map((target) => [target.id, { ...image, provider: "personal-runtime", inputFingerprint: receipt.inputKey }])), files: {} })),
+    results: vi.fn<typeof storyDurableClient.results>(async (receipt) => ({ images: new Map<string, StoryCutImage>(receipt.targets.map((target) => [target.id, { ...image, provider: "personal-runtime", inputFingerprint: receipt.inputKey }])), files: {} })),
   };
   const apply = vi.fn<(next: PlotrDocumentState, guard?: () => boolean) => boolean | void | Promise<boolean | void>>((next) => { current = next; });
   const create = () => createStoryDurableImageManager({ scope: SCOPE, projectId: "p", storage, current: () => ownerMatches, read: () => current, apply, client });

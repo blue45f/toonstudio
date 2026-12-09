@@ -18,6 +18,7 @@ import { StudioDirectorMaskEditor } from "./StudioDirectorMaskEditor";
 import type { StudioFreeLayerEditMode } from "./studio-free-image-layer-edit-request";
 import { STUDIO_FREE_LAYER_EDIT_TARGET_COPY } from "./studio-free-image-layer-edit-target";
 import { StudioFreeImageLayerExpandControls } from "./StudioFreeImageLayerExpandControls";
+import { StudioFreeImageRelightControls } from "./StudioFreeImageRelightControls";
 import {
   useStudioFreeImageLayerEdit,
   type StudioFreeLayerEditAiLock,
@@ -105,13 +106,18 @@ export function StudioFreeImageLayerEditDialog({ model, initialMode, onClose }: 
     { id: "remove", label: t("studio.freeImageLayerEdit.mode.remove", "지우기") },
     { id: "fill", label: t("studio.freeImageLayerEdit.mode.fill", "채우기") },
     { id: "expand", label: t("studio.freeImageLayerEdit.mode.expand", "넓히기") },
+    { id: "relight", label: t("studio.aiRelighting.mode", "조명 보정") },
   ] as const;
-  const modeHint = mode === "remove"
+  const modeHint = mode === "relight"
+    ? t("studio.aiRelighting.hint", "AI가 그림 전체의 빛과 명암을 다시 그려요. 선과 세부 묘사가 달라질 수 있어요. 결과를 비교한 뒤 새 레이어로 넣고 원본은 숨겨 보관해요.")
+    : mode === "remove"
     ? t("studio.freeImageLayerEdit.mode.removeHint", "칠한 물체를 지우고 주변으로 메워요.")
     : mode === "fill"
       ? t("studio.freeImageLayerEdit.mode.fillHint", "칠한 곳에 적은 내용을 그려 넣어요.")
       : t("studio.freeImageLayerEdit.mode.expandHint", "그림 바깥을 이어 그려 레이어를 키워요.");
-  const aiNotice = mode === "fill"
+  const aiNotice = mode === "relight"
+    ? t("studio.aiRelighting.notice", "그림 전체가 ToonStudio 서버를 거쳐 Cloudflare Workers AI로 전송돼요. 로그인이 필요해요. 결과는 확인 후에만 원고에 넣어요.")
+    : mode === "fill"
     ? t("studio.freeImageLayerEdit.notice.fill", "개인 편집 키 없이 무료 이미지 AI로 칠한 영역만 다시 그려요. 로그인이 필요하고, 칠한 영역 주변 그림이 ToonStudio 서버를 거쳐 Cloudflare Workers AI로 전송돼요. 한국어 지시는 먼저 AI 설정의 텍스트 경로(ToonStudio AI 또는 내 텍스트 키)로 영어로 옮기며, 그 번역에는 해당 텍스트 AI의 데이터 약관이 적용돼요. 칠하지 않은 부분은 그대로 둬요.")
     : mode === "expand"
       ? t("studio.freeImageLayerEdit.notice.expand", "그림 전체가 ToonStudio 서버를 거쳐 Cloudflare Workers AI로 전송돼요. 로그인이 필요하고, 원래 그림은 그대로 둔 채 바깥만 이어 그려요.")
@@ -129,7 +135,9 @@ export function StudioFreeImageLayerEditDialog({ model, initialMode, onClose }: 
     : edit.quota?.userRemaining !== undefined
       ? t("studio.freeImageLayerEdit.quota.remaining", { count: edit.quota.userRemaining }, "오늘 남은 무료 장수 {count}장")
       : null;
-  const aiLabel = mode === "fill"
+  const aiLabel = mode === "relight"
+    ? t("studio.aiRelighting.run", "AI 조명 결과 만들기")
+    : mode === "fill"
     ? t("studio.freeImageLayerEdit.fill.run", "AI로 채우기")
     : mode === "expand"
       ? t("studio.freeImageLayerEdit.expand.run", "AI로 넓히기")
@@ -145,10 +153,10 @@ export function StudioFreeImageLayerEditDialog({ model, initialMode, onClose }: 
         tabIndex={-1}
         data-studio-shortcut-boundary="true"
         data-studio-free-layer-edit-dialog="true"
-        className="max-h-[92dvh] w-full max-w-xl space-y-3 overflow-y-auto rounded-2xl border border-line bg-panel p-4 text-fg"
+        className="max-h-[92dvh] w-full max-w-xl space-y-3 overflow-y-auto rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all]"
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 id={titleId} className="text-base font-bold">{t("studio.freeImageLayerEdit.title", "AI로 지우기·채우기·넓히기")}</h2>
+          <h2 id={titleId} className="text-base font-bold">{t("studio.freeImageLayerEdit.title", "AI 그림 편집")}</h2>
           <button type="button" onClick={onClose} className={SECONDARY}>{t("studio.freeImageLayerEdit.close", "닫기")}</button>
         </div>
 
@@ -168,7 +176,7 @@ export function StudioFreeImageLayerEditDialog({ model, initialMode, onClose }: 
         </div>
         <p className={NOTE}>{modeHint}</p>
 
-        {snapshot.status === "ready" ? (
+        {snapshot.status === "ready" && mode !== "relight" ? (
           <MaskRegionGuideCard
             mode={mode}
             hasPrefilledMask={Boolean(snapshot.prefilledMask)}
@@ -186,7 +194,7 @@ export function StudioFreeImageLayerEditDialog({ model, initialMode, onClose }: 
           </p>
         ) : null}
 
-        {snapshot.status === "ready" ? (
+        {snapshot.status === "ready" && mode !== "relight" ? (
           <div className="space-y-1.5" hidden={mode === "expand"}>
             <StudioDirectorMaskEditor
               key={edit.selected?.id ?? "none"}
@@ -201,6 +209,8 @@ export function StudioFreeImageLayerEditDialog({ model, initialMode, onClose }: 
             <p className={NOTE}>{t("studio.freeImageLayerEdit.mask.resolutionNote", "칠한 영역이 넓을수록 AI 결과가 흐려질 수 있어요(1024×1024로 그린 뒤 늘려요).")}</p>
           </div>
         ) : null}
+
+        {mode === "relight" ? <StudioFreeImageRelightControls settings={edit.relightSettings} onChange={edit.setRelightSettings} disabled={busy} /> : null}
 
         {mode === "fill" ? (
           <div className="space-y-1">
@@ -233,7 +243,7 @@ export function StudioFreeImageLayerEditDialog({ model, initialMode, onClose }: 
           <p className={NOTE} data-testid="free-layer-ai-notice">{aiNotice}{countSentence}{freeImageDataTermsSuffix(edit.serverStatus)}</p>
           {personalImageRoute ? <p className={NOTE}>{t("studio.freeImageLayerEdit.notice.personalKey", "개인 이미지 키가 있어도 이 도구는 ToonStudio 무료 이미지 AI를 써요.")}</p> : null}
           {quotaLine ? <p className={cn(NOTE, edit.aiLock ? "text-warn" : "")} data-testid="free-layer-quota">{quotaLine}</p> : null}
-          <label className="flex items-start gap-2 text-xs text-fg-2">
+          <label className="flex min-h-11 items-start gap-2 text-xs text-fg-2">
             <input type="checkbox" checked={edit.rightsConfirmed} onChange={(event) => edit.setRightsConfirmed(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-accent" />
             <span>{t("studio.freeImageLayerEdit.rights.label", "이 그림을 AI로 고칠 권리가 있어요(내 작품이거나 권리자에게 허락받았어요).")}</span>
           </label>
@@ -243,10 +253,10 @@ export function StudioFreeImageLayerEditDialog({ model, initialMode, onClose }: 
           </button>
         </div>
 
-        {edit.backupForced ? (
+        {mode === "relight" ? <p className={NOTE}>{t("studio.aiRelighting.keepOriginal", "적용하면 원본과 기존 조명 출력은 숨겨 보관하고, 새 레이어를 넣어요. 되돌리기 한 번으로 모두 돌아가요.")}</p> : edit.backupForced ? (
           <p className={NOTE}>{t("studio.freeImageLayerEdit.backup.required", "출처 표시가 필요한 소재라 원본을 함께 남겨요.")}</p>
         ) : (
-          <label className="flex items-center gap-2 text-xs text-fg-2">
+          <label className="flex min-h-11 items-center gap-2 text-xs text-fg-2">
             <input type="checkbox" checked={edit.keepBackup} onChange={(event) => edit.setKeepBackup(event.target.checked)} className="size-4 accent-accent" />
             <span>{t("studio.freeImageLayerEdit.backup.label", "원본을 숨긴 레이어로 남기기")}</span>
           </label>
@@ -264,9 +274,15 @@ export function StudioFreeImageLayerEditDialog({ model, initialMode, onClose }: 
           <div role="status" className="space-y-1.5 rounded-lg border border-good/30 bg-good/10 px-3 py-2 text-xs" data-testid="free-layer-pending">
             <p>{t("studio.freeImageLayerEdit.pending.ready", "AI 결과가 준비됐어요.")}</p>
             {stale ? <p>{t("studio.freeImageLayerEdit.pending.stale", "결과를 만든 뒤 그림이 바뀌어 덮어쓰지 않았어요.")}</p> : null}
+            {entry.request.mode === "relight" && entry.result ? <div className="grid grid-cols-2 gap-2">
+              {snapshot.status === "ready" ? <img src={snapshot.dataUrl} alt={t("studio.aiRelighting.original", "조명 보정 전 원본")} className="max-h-48 w-full rounded-lg border border-line bg-card object-contain" /> : null}
+              <img src={entry.result.src} alt={t("studio.aiRelighting.preview", "AI 조명 보정 결과")} className="max-h-48 w-full rounded-lg border border-line bg-card object-contain" />
+            </div> : null}
             <div className="flex flex-wrap gap-1.5">
-              {!stale ? <button type="button" onClick={() => edit.applyEntry(entry)} className={PRIMARY}>{t("studio.freeImageLayerEdit.pending.apply", "이 레이어에 적용")}</button> : null}
-              {entry.request.mode !== "expand" ? <button type="button" onClick={() => edit.applyAsNewLayer(entry)} className={SECONDARY}>{t("studio.freeImageLayerEdit.pending.newLayer", "새 레이어로 넣기")}</button> : null}
+              {!stale && entry.request.mode !== "relight" ? <button type="button" onClick={() => edit.applyEntry(entry)} className={PRIMARY}>{t("studio.freeImageLayerEdit.pending.apply", "이 레이어에 적용")}</button> : null}
+              {entry.request.mode === "relight"
+                ? <button type="button" disabled={Boolean(stale)} onClick={() => edit.applyAsNewLayer(entry)} className={PRIMARY}>{t("studio.aiRelighting.apply", "조명 결과를 새 레이어로 넣기")}</button>
+                : entry.request.mode !== "expand" ? <button type="button" onClick={() => edit.applyAsNewLayer(entry)} className={SECONDARY}>{t("studio.freeImageLayerEdit.pending.newLayer", "새 레이어로 넣기")}</button> : null}
               <button type="button" onClick={() => edit.discard(entry)} className={SECONDARY}>{t("studio.freeImageLayerEdit.pending.discard", "버리기")}</button>
             </div>
           </div>

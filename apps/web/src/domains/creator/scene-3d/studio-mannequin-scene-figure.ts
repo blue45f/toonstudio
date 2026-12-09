@@ -6,8 +6,12 @@
  */
 
 import * as THREE from "three";
+
+import { createStudioMannequinJointScaleProjection } from "./perspective/studio-mannequin-joint-scale-projection";
+import { readStudioMannequinHandBounds } from "./perspective/studio-mannequin-hand-bounds";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
+import { resolveStudioMannequinImportedSkinPickedJoint } from "./imported-rig/studio-mannequin-imported-skin-picking";
 import {
   buildSplayedHandDigitPrimitives,
   buildStudioMannequinEcorchePrimitives,
@@ -89,6 +93,8 @@ export interface StudioMannequinSceneFigure {
   /** 관절 그래프까지 다시 만들었을 때 true를 돌려준다. */
   setEcorcheState(next: Partial<StudioMannequinFigureEcorcheState>, pose: StudioMannequinPose): boolean;
   getEcorcheState(): StudioMannequinFigureEcorcheState;
+  setPerspectiveScales?(gains: ReadonlyMap<StudioMannequinJointId, number>): void;
+  getHandCaptureBounds?(side: "left" | "right"): THREE.Box3 | null;
   applyPose(pose: StudioMannequinPose): void;
   readPose(): StudioMannequinPose;
   setSelection(jointId: StudioMannequinJointId | null): void;
@@ -102,6 +108,8 @@ export interface StudioMannequinSceneFigure {
 /** 연속 몸통은 삼각형 안에서 보간한 스키닝 가중치로 잡은 부위의 관절을 고른다. */
 export function resolveStudioMannequinPickedJoint(hit?: THREE.Intersection): StudioMannequinJointId | null {
   if (!hit) return null;
+  const importedJoint = resolveStudioMannequinImportedSkinPickedJoint(hit);
+  if (importedJoint !== undefined) return importedJoint;
   const { object, face, barycoord } = hit;
   const joint = object.userData.studioMannequinJointId;
   if (object.userData.studioMannequinTorsoSkinned === true && object instanceof THREE.SkinnedMesh && face && barycoord) {
@@ -162,6 +170,7 @@ export function createStudioMannequinSceneFigure(input: {
     rightSplayDeg: input.initialEcorcheState?.rightSplayDeg,
   };
   let joints = new Map<StudioMannequinJointId, THREE.Group>();
+  let jointScaleProjection = createStudioMannequinJointScaleProjection(joints);
   let bodyMeshes: THREE.Mesh[] = [];
   const digits = new Map<"left" | "right", { key: string; meshes: Set<THREE.Mesh> }>();
   let outlineMeshes: THREE.Mesh[] = [];
@@ -207,9 +216,10 @@ export function createStudioMannequinSceneFigure(input: {
     if (pelvisGroup) {
       torsoBones[0].position.copy(pelvisGroup.position);
       torsoBones[0].rotation.copy(pelvisGroup.rotation);
+      torsoBones[0].scale.copy(pelvisGroup.scale);
     }
-    if (spineGroup) torsoBones[1].rotation.copy(spineGroup.rotation);
-    if (chestGroup) torsoBones[2].rotation.copy(chestGroup.rotation);
+    if (spineGroup) { torsoBones[1].rotation.copy(spineGroup.rotation); torsoBones[1].scale.copy(spineGroup.scale); }
+    if (chestGroup) { torsoBones[2].rotation.copy(chestGroup.rotation); torsoBones[2].scale.copy(chestGroup.scale); }
     torsoBones[0].updateWorldMatrix(true, true);
     if (torsoMesh && (torsoMesh.boundingSphere || torsoMesh.boundingBox)) {
       // 피킹이나 프레이밍에서 이미 읽은 경계만 갱신한다. 경계 상자로부터 경계구를 구하면 정점을 다시 순회할 필요가 없다.
@@ -559,6 +569,7 @@ export function createStudioMannequinSceneFigure(input: {
       joints.set(jointSpec.id, group);
       if (jointSpec.id === "pelvis") pelvisRestOffset = toVec3(jointSpec.offset);
     }
+    jointScaleProjection = createStudioMannequinJointScaleProjection(joints);
 
     for (const primitive of spec.primitives) {
       if (primitive.handPart === "digit" || primitive.handPart === "fingertip"
@@ -676,6 +687,11 @@ export function createStudioMannequinSceneFigure(input: {
       return true;
     },
     getEcorcheState: () => ecorcheState,
+    getHandCaptureBounds: side => readStudioMannequinHandBounds(bodyMeshes, joints.get(side === "left" ? "leftHand" : "rightHand")),
+    setPerspectiveScales(gains) {
+      jointScaleProjection.apply(gains);
+      syncTorsoBones(); root.updateMatrixWorld(true); torsoSkeleton?.update();
+    },
     applyPose,
     readPose,
     setSelection(jointId) {

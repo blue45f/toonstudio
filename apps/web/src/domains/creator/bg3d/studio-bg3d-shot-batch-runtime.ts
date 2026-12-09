@@ -25,7 +25,12 @@ export {
 } from "./studio-bg3d-shot-batch-queue";
 export { buildStudioBg3dShotBatchArchiveInWorker } from "./studio-bg3d-shot-batch-worker-client";
 export { buildStudioBg3dShotArtifacts } from "./studio-bg3d-shot-artifact-pipeline";
-export { buildStudioBg3dShotContactSheetsInWorker } from "./studio-bg3d-shot-contact-sheet-worker-client";
+export async function buildStudioBg3dShotContactSheetsInWorker(
+  ...args: Parameters<typeof import("./studio-bg3d-shot-contact-sheet-worker-client").buildStudioBg3dShotContactSheetsInWorker>
+): ReturnType<typeof import("./studio-bg3d-shot-contact-sheet-worker-client").buildStudioBg3dShotContactSheetsInWorker> {
+  const runtime = await import("./studio-bg3d-shot-contact-sheet-worker-client");
+  return runtime.buildStudioBg3dShotContactSheetsInWorker(...args);
+}
 
 /** Heavy tiled protocol validation is required only when a shot actually exceeds the raster budget. */
 export async function buildStudioBg3dTiledShotArtifacts(

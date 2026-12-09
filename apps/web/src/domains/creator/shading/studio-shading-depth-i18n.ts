@@ -91,8 +91,6 @@ registerI18nLocaleEntries("ko", {
   "studio.shadingDepth.queue.open": "자동 명암 열기",
   "studio.shadingDepth.expanded.body": "자동 음영 보조는 선택한 그림 레이어에서 실제로 동작해요.",
   "studio.shadingDepth.expanded.open": "선택한 그림에서 열기",
-  "studio.aiToolPopover.shadingDepth": "그림 레이어 AI 입체 명암",
-  "studio.aiToolPopover.shadingDepthHint": "선택한 그림에서 열어요 · 기기 안·무제한",
 });
 
 registerI18nLocaleEntries("en", {
@@ -176,6 +174,4 @@ registerI18nLocaleEntries("en", {
   "studio.shadingDepth.queue.open": "Open auto shading",
   "studio.shadingDepth.expanded.body": "Auto shading works on the selected image layer.",
   "studio.shadingDepth.expanded.open": "Open on the selected image",
-  "studio.aiToolPopover.shadingDepth": "AI depth shading on image layers",
-  "studio.aiToolPopover.shadingDepthHint": "Opens on the selected image · on device, unlimited",
 });

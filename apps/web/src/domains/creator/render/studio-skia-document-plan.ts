@@ -332,12 +332,13 @@ export function createStudioSkiaDocumentProjector() {
       elements: readonly El[],
       frameTheme: StudioSkiaFrameTheme = "classic",
       preparedImages: ReadonlyMap<string, StudioSkiaPreparedImageProjection> = new Map(),
+      frameClipElements: readonly El[] = elements,
     ): StudioSkiaDocumentPlan {
-      const unsupportedFrame = elements.find((element) => element.type === "frame" && !element.hidden && !isStudioSkiaDocumentFrame(element));
+      const unsupportedFrame = frameClipElements.find((element) => element.type === "frame" && !element.hidden && !isStudioSkiaDocumentFrame(element));
       if (unsupportedFrame) {
         return { supported: false, items: [], ownedDocumentIds: [], reason: `unsupported-frame:${unsupportedFrame.id}` };
       }
-      const resolvePanel = createStudioPanelResolver(elements);
+      const resolvePanel = createStudioPanelResolver(frameClipElements);
       const items: SkiaDocumentItem[] = [];
       const next = new Map<string, CachedProjection>();
       let inkBytes = 0;

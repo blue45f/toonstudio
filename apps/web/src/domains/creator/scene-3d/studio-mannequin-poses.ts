@@ -1,3 +1,6 @@
+import { normalizeStudioMannequinPerspective, type StudioMannequinPerspectiveSettings } from "./perspective/studio-mannequin-perspective-settings";
+import type { StudioMannequinImportedState } from "./imported-rig/studio-mannequin-imported-state";
+import { readStudioMannequinImportedEnvelope, serializeStudioMannequinImportedDocument } from "./imported-rig/studio-mannequin-imported-persistence";
 /**
  * Studio 3D 데생 인형 — 포즈 프리셋 라이브러리 + 미러 유틸 + 직렬화(순수 데이터 계층).
  *
@@ -375,6 +378,7 @@ export interface StudioMannequinPersistentRigState {
   readonly contrapposto?: StudioMannequinContrappostoSide;
   readonly quadView?: true;
   readonly cameraFovDeg?: number;
+  readonly perspectiveExaggeration?: StudioMannequinPerspectiveSettings;
   readonly projection?: "orthographic";
 }
 
@@ -403,6 +407,7 @@ export interface StudioMannequinPersistentState {
   readonly partner?: StudioMannequinPersistentPartner;
   /** 비기본 손 접촉·콘트라포스토·사면도·화각 설정. 기본값만 있으면 생략된다. */
   readonly rig?: StudioMannequinPersistentRigState;
+  readonly imported?: StudioMannequinImportedState;
 }
 
 export function isStudioMannequinPersistedHandContactTargetId(
@@ -433,6 +438,7 @@ export function canonicalizeStudioMannequinRigState(
     readonly contrapposto?: unknown;
     readonly quadView?: unknown;
     readonly cameraFovDeg?: unknown;
+    readonly perspectiveExaggeration?: unknown;
     readonly projection?: unknown;
   };
 
@@ -471,7 +477,10 @@ export function canonicalizeStudioMannequinRigState(
   const projection: "orthographic" | undefined =
     source.projection === "orthographic" ? "orthographic" : undefined;
 
-  if (!handContacts && !contrapposto && !quadView && cameraFovDeg === undefined && !projection) {
+  const perspective = normalizeStudioMannequinPerspective(source.perspectiveExaggeration);
+  const perspectiveExaggeration = perspective.strength > 0 || perspective.profile === "comic" ? perspective : undefined;
+
+  if (!handContacts && !contrapposto && !quadView && cameraFovDeg === undefined && !projection && !perspectiveExaggeration) {
     return undefined;
   }
 
@@ -481,6 +490,7 @@ export function canonicalizeStudioMannequinRigState(
     ...(quadView ? { quadView } : {}),
     ...(cameraFovDeg !== undefined ? { cameraFovDeg } : {}),
     ...(projection ? { projection } : {}),
+    ...(perspectiveExaggeration ? { perspectiveExaggeration } : {}),
   };
 }
 
@@ -575,7 +585,7 @@ export function canonicalizeStudioMannequinPartner(
   return canonicalPartner(partner);
 }
 
-export function serializeStudioMannequinState(input: StudioMannequinPersistentState): string {
+function serializeStudioMannequinBaseState(input: StudioMannequinPersistentState): string {
   const partner = input.partner ? normalizeStudioMannequinPartner(input.partner) : null;
   const rig = input.rig ? canonicalizeStudioMannequinRigState(input.rig) : undefined;
   const params = clampStudioMannequinBodyParams(input.params);
@@ -608,7 +618,7 @@ export function serializeStudioMannequinState(input: StudioMannequinPersistentSt
   });
 }
 
-export function parseStudioMannequinState(raw: unknown): StudioMannequinPersistentState | null {
+function parseStudioMannequinBaseState(raw: unknown): StudioMannequinPersistentState | null {
   let value: unknown = raw;
   if (typeof raw === "string") {
     if (raw.length > STUDIO_MANNEQUIN_STATE_DOC_MAX_BYTES) return null;
@@ -685,4 +695,17 @@ export function parseStudioMannequinShareHash(hash: string): StudioMannequinPers
   } catch {
     return null;
   }
+}
+
+/** 저장 모델이 없는 기존 문서는 원래 정본 형식을 그대로 사용한다. */
+export function serializeStudioMannequinState(state: StudioMannequinPersistentState): string {
+  return state.imported === undefined ? serializeStudioMannequinBaseState(state)
+    : serializeStudioMannequinImportedDocument(state, serializeStudioMannequinBaseState, STUDIO_MANNEQUIN_STATE_DOC_MAX_BYTES);
+}
+
+export function parseStudioMannequinState(raw: unknown): StudioMannequinPersistentState | null {
+  const imported = readStudioMannequinImportedEnvelope(raw, parseStudioMannequinBaseState, STUDIO_MANNEQUIN_STATE_DOC_MAX_BYTES, {
+    single: STUDIO_MANNEQUIN_STATE_DOC_VERSION, duo: STUDIO_MANNEQUIN_STATE_DOC_DUO_VERSION, rig: STUDIO_MANNEQUIN_STATE_DOC_RIG_VERSION,
+  });
+  return imported.handled ? imported.state : parseStudioMannequinBaseState(raw);
 }
