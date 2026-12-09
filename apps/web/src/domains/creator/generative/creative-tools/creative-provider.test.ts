@@ -1,0 +1,277 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  cancelCreativeTool, creativeModel, creativeQueueUrl, creativeRequestFingerprint,
+  downloadCreativeTool, pollCreativeTool, submitCreativeTool,
+} from "./creative-provider";
+import { creativeProviderRequest } from "./creative-provider-request";
+import { CREATIVE_LIMITS, parseCreativeRequest, type CreativeOperation, type CreativeReference, type CreativeRequest } from "./creative-provider-schema";
+import { creativeBoundedBytes } from "./creative-provider-transport";
+
+const KEY = "synthetic-creative-test-key";
+const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
+const MP4 = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109]);
+const WAV = new Uint8Array([82, 73, 70, 70, 4, 0, 0, 0, 87, 65, 86, 69]);
+const ID = "creative_test_123";
+const URL = "https://fal.media/files/example/result.png";
+function dataUrl(mime: string, bytes: Uint8Array): string {
+  return "data:" + mime + ";base64," + btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+}
+function reference(kind: CreativeReference["kind"], role: CreativeReference["role"], id = kind + "-" + role): CreativeReference {
+  return {
+    id, name: id, kind, role,
+    dataUrl: kind === "image" ? dataUrl("image/png", PNG) : kind === "video" ? dataUrl("video/mp4", MP4) : dataUrl("audio/wav", WAV),
+    ...(kind === "image" ? { width: 1, height: 1 } : { durationSec: 3 }),
+  };
+}
+function request(operation: CreativeOperation = "image-generate", changes: Partial<CreativeRequest> = {}): CreativeRequest {
+  return { operation, prompt: "테스트 장면", references: [], costConfirmed: true, ...changes };
+}
+function fixture(operation: CreativeOperation): CreativeRequest {
+  if (operation === "image-generate") return request(operation);
+  if (operation === "image-edit") return request(operation, { references: [reference("image", "source"), reference("image", "reference")] });
+  if (operation === "image-inpaint") return request(operation, { references: [reference("image", "source"), reference("image", "mask")] });
+  if (operation.startsWith("image-")) return request(operation, { references: [reference("image", "source")] });
+  if (operation === "video-reference") return request(operation, { references: [reference("image", "reference"), reference("video", "reference"), reference("audio", "reference")] });
+  if (operation === "video-frames") return request(operation, { references: [reference("image", "first-frame"), reference("image", "last-frame")] });
+  if (operation === "video-extend") return request(operation, { references: [reference("video", "source")] });
+  if (operation === "avatar") return request(operation, { references: [reference("image", "source"), reference("audio", "source")] });
+  return request(operation, { prompt: "", references: [reference("video", "source"), reference("audio", "source")] });
+}
+function json(value: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json", ...headers } });
+}
+function deps(mock: typeof fetch, signal = new AbortController().signal) { return { fetch: mock, signal }; }
+function imageResult(count = 1): Response {
+  return json({ images: Array.from({ length: count }, (_, index) => ({ url: "https://fal.media/files/example/" + index + ".png", content_type: "image/png", file_size: PNG.byteLength })) });
+}
+
+describe("창작 공급자 입력 계약", () => {
+  it("저장된 동의 없는 요청을 검증하고 같은 유료 요청의 지문을 유지한다", () => {
+    const input = fixture("image-edit");
+    const fingerprint = creativeRequestFingerprint(input);
+    expect(fingerprint).toMatch(/^[a-f0-9]{64}$/u);
+    expect(parseCreativeRequest({ ...input, costConfirmed: false }).costConfirmed).toBe(false);
+    expect(creativeRequestFingerprint({ ...input, costConfirmed: false })).toBe(fingerprint);
+    expect(creativeRequestFingerprint({ ...input, prompt: "다른 장면" })).not.toBe(fingerprint);
+    expect(creativeRequestFingerprint({ ...input, references: input.references.map((item) => ({ ...item, name: "이름만 변경" })) })).toBe(fingerprint);
+  });
+  it("다중 참조는 원본부터 순서대로 보존하고 초과 이미지를 잘라내지 않는다", () => {
+    const source = reference("image", "source");
+    const refs = Array.from({ length: 9 }, (_, index) => reference("image", "reference", "ref-" + index));
+    const body = creativeProviderRequest(request("image-edit", { references: [...refs, source], options: { count: 5 } }));
+    expect(body.image_urls).toEqual([source.dataUrl, ...refs.map((item) => item.dataUrl)]);
+    expect(body).toMatchObject({ num_images: 5, max_images: 1, image_size: "auto_2K" });
+    expect(() => creativeProviderRequest(request("image-edit", { references: [...refs, source], options: { count: 6 } }))).toThrow();
+    expect(() => creativeProviderRequest(request("image-edit", { references: [...refs, source, reference("image", "reference", "overflow")] }))).toThrow();
+  });
+  it("마스크의 실제 크기와 원본 역할을 확인한다", () => {
+    const input = fixture("image-inpaint");
+    expect(creativeProviderRequest(input)).toMatchObject({ image_url: input.references[0]?.dataUrl, mask_url: input.references[1]?.dataUrl, output_format: "png" });
+    expect(() => creativeProviderRequest({ ...input, references: [reference("image", "source"), { ...reference("image", "mask"), width: 2 }] })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, options: { count: 5 } })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, references: [reference("image", "source"), reference("image", "reference")] })).toThrow();
+  });
+  it("이미지 확장과 레이어 수를 검증하고 숨은 줌 확대를 요청하지 않는다", () => {
+    expect(creativeProviderRequest({ ...fixture("image-expand"), options: { expand: { left: 20, right: 30, top: 0, bottom: 0 } } })).toMatchObject({ expand_left: 20, expand_right: 30, zoom_out_percentage: 0 });
+    expect(() => creativeProviderRequest({ ...fixture("image-expand"), options: { expand: { left: 0, right: 0, top: 0, bottom: 0 } } })).toThrow();
+    expect(() => creativeProviderRequest({ ...fixture("image-expand"), prompt: "x".repeat(501) })).toThrow();
+    expect(creativeProviderRequest({ ...fixture("image-layers"), options: { layers: 10 } })).toMatchObject({ num_layers: 10, output_format: "png" });
+    expect(() => creativeProviderRequest({ ...fixture("image-layers"), options: { layers: 11 } })).toThrow();
+    expect(creativeModel("image-layers").id).toBe("fal-ai/qwen-image-layered");
+  });
+  it("배경 제거·업스케일과 영상의 서로 다른 계약을 유지한다", () => {
+    expect(creativeProviderRequest({ ...fixture("image-remove-background"), prompt: "" })).toEqual({ image_url: reference("image", "source").dataUrl });
+    expect(creativeProviderRequest({ ...fixture("image-upscale"), options: { upscaleFactor: 4, seed: 42 } })).toMatchObject({ upscale_factor: 4, seed: 42 });
+    expect(creativeProviderRequest(fixture("video-frames"))).toMatchObject({ duration: "6s", resolution: "720p", first_frame_url: reference("image", "first-frame").dataUrl, last_frame_url: reference("image", "last-frame").dataUrl });
+    expect(creativeProviderRequest(fixture("video-extend"))).toMatchObject({ duration: 5, mode: "end" });
+    expect(creativeProviderRequest(fixture("avatar"))).toMatchObject({ image_url: reference("image", "source").dataUrl, audio_url: reference("audio", "source").dataUrl });
+    expect(creativeProviderRequest(fixture("video-lipsync"))).toMatchObject({ sync_mode: "cut_off" });
+  });
+  it("참조 영상 모델이 지원하지 않는 seed와 길이·해상도·역할을 제출 전에 거부한다", () => {
+    const input = fixture("video-reference");
+    expect(creativeProviderRequest(input)).toMatchObject({ duration: "6", image_urls: [reference("image", "reference").dataUrl], video_urls: [reference("video", "reference").dataUrl], audio_urls: [reference("audio", "reference").dataUrl] });
+    expect(creativeProviderRequest(input)).not.toHaveProperty("seed");
+    expect(() => creativeProviderRequest({ ...input, options: { seed: 42 } })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, options: { resolution: "1080p" } })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, options: { durationSec: 6.5 } })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, references: [reference("audio", "reference")] })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, references: [{ ...reference("video", "reference"), durationSec: 16 }] })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, references: [{ ...reference("video", "reference"), durationSec: 1 }] })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, references: [reference("image", "mask")] })).toThrow();
+  });
+  it("잘못된 원본 서명·외부 URL·중복 ID·길이 없는 음성을 거부한다", () => {
+    const input = fixture("avatar");
+    expect(() => creativeProviderRequest({ ...input, references: [{ ...reference("image", "source"), dataUrl: "https://example.org/image.png" }, reference("audio", "source")] })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, references: [reference("image", "source"), { ...reference("audio", "source"), dataUrl: dataUrl("audio/wav", MP4) }] })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, references: [reference("image", "source"), { ...reference("audio", "source"), durationSec: undefined }] })).toThrow();
+    expect(() => creativeRequestFingerprint({ ...input, references: input.references.map((item) => ({ ...item, id: "duplicate" })) })).toThrow();
+    expect(() => creativeProviderRequest({ ...fixture("video-lipsync"), prompt: "ignored prompt" })).toThrow();
+  });
+  it("초과 원본은 디코딩과 접수 전에 거부한다", () => {
+    const input = fixture("video-extend");
+    const oversized = "data:video/mp4;base64," + "A".repeat(66_666_668);
+    expect(() => creativeProviderRequest({ ...input, references: [{ ...reference("video", "source"), dataUrl: oversized }] })).toThrow();
+  });
+});
+
+describe("창작 공급자 큐와 취소", () => {
+  it("동의 없는 요청과 중단된 요청은 네트워크를 사용하지 않는다", async () => {
+    const mock = vi.fn<typeof fetch>();
+    await expect(submitCreativeTool({ ...fixture("image-generate"), costConfirmed: false }, KEY, deps(mock))).rejects.toThrow();
+    const controller = new AbortController(); controller.abort();
+    await expect(submitCreativeTool(fixture("image-generate"), KEY, deps(mock, controller.signal))).rejects.toMatchObject({ name: "AbortError" });
+    expect(mock).not.toHaveBeenCalled();
+  });
+  it("전체 모델로 한 번 접수하고 소유자/앱 경로로 조회한다", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(json({
+      request_id: ID,
+      status_url: "https://queue.fal.run/fal-ai/bytedance/requests/" + ID + "/status",
+      response_url: "https://queue.fal.run/fal-ai/bytedance/requests/" + ID,
+      cancel_url: "https://queue.fal.run/fal-ai/bytedance/requests/" + ID + "/cancel",
+    }));
+    await expect(submitCreativeTool(fixture("image-edit"), KEY, deps(mock))).resolves.toBe(ID);
+    expect(mock).toHaveBeenCalledOnce();
+    expect(mock.mock.calls[0]?.[0]).toBe("https://queue.fal.run/fal-ai/bytedance/seedream/v4.5/edit");
+    expect(mock.mock.calls[0]?.[1]).toMatchObject({ method: "POST", credentials: "omit", redirect: "error", headers: { Authorization: "Key " + KEY } });
+    expect(creativeQueueUrl("video-reference", ID, "result")).toBe("https://queue.fal.run/bytedance/seedance-2.0/requests/" + ID);
+    expect(() => creativeQueueUrl("image-edit", "../other", "status")).toThrow();
+  });
+  it("다른 호스트·다른 모델·접수 주소가 섞인 큐 URL을 신뢰하지 않는다", async () => {
+    for (const statusUrl of [
+      "https://example.org/requests/" + ID + "/status",
+      "https://queue.fal.run/fal-ai/other/requests/" + ID + "/status",
+      "https://queue.fal.run/fal-ai/bytedance/seedream/v4.5/edit/requests/" + ID + "/status",
+    ]) {
+      const mock = vi.fn<typeof fetch>().mockResolvedValue(json({ request_id: ID, status_url: statusUrl }));
+      await expect(submitCreativeTool(fixture("image-edit"), KEY, deps(mock))).rejects.toThrow();
+      expect(mock).toHaveBeenCalledOnce();
+    }
+  });
+  it("형식 오류·네트워크 실패 뒤 유료 POST를 다시 시도하지 않는다", async () => {
+    const malformed = vi.fn<typeof fetch>().mockResolvedValue(new Response("<html>failure</html>"));
+    await expect(submitCreativeTool(fixture("image-generate"), KEY, deps(malformed))).rejects.toThrow();
+    expect(malformed).toHaveBeenCalledOnce();
+    const disconnected = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("connection lost"));
+    await expect(submitCreativeTool(fixture("image-generate"), KEY, deps(disconnected))).rejects.toThrow();
+    expect(disconnected).toHaveBeenCalledOnce();
+  });
+  it("공급자 오류 본문에 있는 키나 입력을 오류 메시지에 포함하지 않는다", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(json({ error: "private prompt " + KEY }, 401));
+    await expect(submitCreativeTool(fixture("image-generate"), KEY, deps(mock))).rejects.toMatchObject({ status: 401 });
+    const again = vi.fn<typeof fetch>().mockResolvedValue(json({ error: "private prompt " + KEY }, 401));
+    try { await submitCreativeTool(fixture("image-generate"), KEY, deps(again)); }
+    catch (error) { expect(String(error)).not.toContain(KEY); expect(String(error)).not.toContain("private prompt"); }
+  });
+  it("완료·실패·취소를 구별하고 다른 요청의 상태를 거부한다", async () => {
+    const cases = [
+      [{ status: "IN_QUEUE" }, "queued"], [{ status: "IN_PROGRESS" }, "running"],
+      [{ status: "COMPLETED" }, "completed"], [{ status: "COMPLETED", error: "failed" }, "failed"],
+      [{ status: "COMPLETED", error_type: "client_cancelled" }, "cancelled"],
+    ] as const;
+    for (const [status, expected] of cases) {
+      const mock = vi.fn<typeof fetch>().mockResolvedValue(json({ request_id: ID, ...status }));
+      await expect(pollCreativeTool("image-edit", ID, KEY, deps(mock))).resolves.toBe(expected);
+    }
+    const mismatch = vi.fn<typeof fetch>().mockResolvedValue(json({ request_id: "another-id", status: "COMPLETED" }));
+    await expect(pollCreativeTool("image-edit", ID, KEY, deps(mismatch))).rejects.toThrow();
+  });
+  it("취소 접수와 실제 취소를 구분하며 이미 완료·없는 요청을 취소로 저장하지 않는다", async () => {
+    const accepted = vi.fn<typeof fetch>().mockResolvedValue(json({ status: "CANCELLATION_REQUESTED" }, 202));
+    await expect(cancelCreativeTool("image-edit", ID, KEY, deps(accepted))).resolves.toBe("cancel-requested");
+    expect(accepted.mock.calls[0]?.[1]?.method).toBe("PUT");
+    const cancelled = vi.fn<typeof fetch>().mockResolvedValue(json({ status: "OK" }));
+    await expect(cancelCreativeTool("image-edit", ID, KEY, deps(cancelled))).resolves.toBe("cancelled");
+    for (const [status, code] of [["ALREADY_COMPLETED", 400], ["NOT_FOUND", 404], ["OK", 400], ["CANCELLATION_REQUESTED", 200]] as const) {
+      const mock = vi.fn<typeof fetch>().mockResolvedValue(json({ status }, code));
+      await expect(cancelCreativeTool("image-edit", ID, KEY, deps(mock))).rejects.toThrow();
+    }
+  });
+  it("큐 JSON의 선언된 용량을 제한한다", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(json({ request_id: ID, status: "COMPLETED" }, 200, { "content-length": String(CREATIVE_LIMITS.jsonBytes + 1) }));
+    await expect(pollCreativeTool("image-edit", ID, KEY, deps(mock))).rejects.toThrow();
+  });
+});
+
+describe("창작 산출물 다운로드", () => {
+  it("산출물 호스트에는 키·쿠키를 보내지 않고 레이어 순서를 보존한다", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValueOnce(imageResult(2))
+      .mockResolvedValueOnce(new Response(PNG, { headers: { "content-type": "image/png" } }))
+      .mockResolvedValueOnce(new Response(PNG, { headers: { "content-type": "image/png" } }));
+    const artifacts = await downloadCreativeTool("image-layers", ID, KEY, deps(mock));
+    expect(artifacts.map((item) => item.layerIndex)).toEqual([0, 1]);
+    expect(artifacts.every((item) => item.blob.size === PNG.byteLength && item.blob.type === "image/png")).toBe(true);
+    for (const call of mock.mock.calls.slice(1)) {
+      expect(call[1]).toMatchObject({ credentials: "omit", redirect: "error" });
+      expect(call[1]?.headers).toBeUndefined();
+      expect(JSON.stringify(call[1])).not.toContain(KEY);
+    }
+  });
+  it("단일 image와 video 출력 계약을 구분하고 실제 형식을 검사한다", async () => {
+    const image = vi.fn<typeof fetch>().mockResolvedValueOnce(json({ image: { url: URL } }))
+      .mockResolvedValueOnce(new Response(PNG));
+    await expect(downloadCreativeTool("image-remove-background", ID, KEY, deps(image))).resolves.toMatchObject([{ kind: "image", name: "creative-image-remove-background-1.png" }]);
+    const video = vi.fn<typeof fetch>().mockResolvedValueOnce(json({ video: { url: "https://storage.googleapis.com/falserverless/example/result.mp4", content_type: "video/mp4", file_size: MP4.byteLength } }))
+      .mockResolvedValueOnce(new Response(MP4, { headers: { "content-type": "application/octet-stream" } }));
+    const result = await downloadCreativeTool("video-frames", ID, KEY, deps(video));
+    expect(result[0]?.blob.type).toBe("video/mp4");
+    expect(result[0]?.kind).toBe("video");
+    expect(result[0]?.layerIndex).toBeUndefined();
+  });
+  it("하나라도 허용하지 않은 URL이면 파일 다운로드를 시작하지 않는다", async () => {
+    for (const url of [
+      "https://fal.media.example.org/file.png", "http://fal.media/file.png",
+      "https://user:password@fal.media/file.png", "https://fal.media:8443/file.png",
+      "https://storage.googleapis.com/other-bucket/file.png", "https://127.0.0.1/file.png",
+    ]) {
+      const mock = vi.fn<typeof fetch>().mockResolvedValue(json({ images: [{ url: URL }, { url }] }));
+      await expect(downloadCreativeTool("image-edit", ID, KEY, deps(mock))).rejects.toThrow();
+      expect(mock).toHaveBeenCalledOnce();
+    }
+  });
+  it("비어 있거나 초과된 결과 목록을 받으면 파일 다운로드하지 않는다", async () => {
+    for (const count of [0, 7]) {
+      const mock = vi.fn<typeof fetch>().mockResolvedValue(imageResult(count));
+      await expect(downloadCreativeTool("image-edit", ID, KEY, deps(mock))).rejects.toThrow();
+      expect(mock).toHaveBeenCalledOnce();
+    }
+    const manyLayers = vi.fn<typeof fetch>().mockResolvedValue(imageResult(11));
+    await expect(downloadCreativeTool("image-layers", ID, KEY, deps(manyLayers))).rejects.toThrow();
+    expect(manyLayers).toHaveBeenCalledOnce();
+  });
+  it("단일·합계 예고 용량 초과를 다운로드 전에 거부한다", async () => {
+    const single = vi.fn<typeof fetch>().mockResolvedValue(json({ images: [{ url: URL, file_size: CREATIVE_LIMITS.imageOutputBytes + 1 }] }));
+    await expect(downloadCreativeTool("image-edit", ID, KEY, deps(single))).rejects.toThrow();
+    expect(single).toHaveBeenCalledOnce();
+    const total = vi.fn<typeof fetch>().mockResolvedValue(json({ images: Array.from({ length: 5 }, () => ({ url: URL, file_size: CREATIVE_LIMITS.imageOutputBytes })) }));
+    await expect(downloadCreativeTool("image-layers", ID, KEY, deps(total))).rejects.toThrow();
+    expect(total).toHaveBeenCalledOnce();
+  });
+  it("크기 불일치·거짓 MIME·HTML·빈 파일을 결과로 저장하지 않는다", async () => {
+    const cases = [
+      { metadata: { file_size: PNG.byteLength + 1 }, response: () => new Response(PNG) },
+      { metadata: { content_type: "image/jpeg" }, response: () => new Response(PNG) },
+      { metadata: {}, response: () => new Response(PNG, { headers: { "content-type": "text/html" } }) },
+      { metadata: {}, response: () => new Response("<html>bad response</html>") },
+      { metadata: {}, response: () => new Response(new Uint8Array()) },
+    ];
+    for (const item of cases) {
+      const mock = vi.fn<typeof fetch>().mockResolvedValueOnce(json({ images: [{ url: URL, ...item.metadata }] }))
+        .mockResolvedValueOnce(item.response());
+      await expect(downloadCreativeTool("image-edit", ID, KEY, deps(mock))).rejects.toThrow();
+    }
+  });
+  it("전송 도중 합계 한도를 넘으면 스트림을 취소한다", async () => {
+    const cancelled = vi.fn();
+    let index = 0;
+    const response = new Response(new ReadableStream<Uint8Array>({
+      pull(controller) { if (index++ < 3) controller.enqueue(new Uint8Array(8)); else controller.close(); },
+      cancel: cancelled,
+    }));
+    await expect(creativeBoundedBytes(response, 10, new AbortController().signal)).rejects.toThrow();
+    expect(cancelled).toHaveBeenCalledOnce();
+  });
+  it("압축된 Content-Length와 해제된 본문 길이를 동일하다고 가정하지 않는다", async () => {
+    const response = new Response(PNG, { headers: { "content-length": "5", "content-encoding": "gzip" } });
+    await expect(creativeBoundedBytes(response, 100, new AbortController().signal)).resolves.toEqual(PNG);
+  });
+});
