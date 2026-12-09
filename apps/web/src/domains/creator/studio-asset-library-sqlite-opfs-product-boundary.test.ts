@@ -14,13 +14,17 @@ describe("/studio asset-library V12 authority boundary", () => {
   it("routes every no-argument product API to shared SQLite plus OPFS CAS", () => {
     const model = source("./studio-asset-library.ts");
     const repository = source("./studio-asset-library-sqlite-opfs-repository.ts");
+    const casRuntime = source("./storage/studio-asset-cas-runtime.ts");
 
     expect(model).toContain('import("./studio-asset-library-sqlite-opfs-repository")');
     expect(model).toContain("getProductStudioAssetLibraryRepository");
     expect(model).toContain("createLegacyIndexedDbStudioAssetLibrary");
     expect(model).toContain("Product boot and the exported no-argument functions below never");
     expect(repository).toContain("acquireStudioLocalDatabase");
-    expect(repository).toContain("createStudioOpfsAssetStore");
+    expect(repository).toContain("createStudioProductAssetCasStore");
+    expect(casRuntime).toContain("createStudioOpfsAssetStore");
+    expect(casRuntime).toContain("freshReads: true");
+    expect(casRuntime).toContain("mutationRunExclusive");
     expect(repository).toContain('"studio-asset-library-v12"');
     expect(repository).toContain('"toonstudio-studio-assets"');
     expect(repository).not.toContain("localStorage");

@@ -67,7 +67,8 @@ V12 로컬 제품 데이터의 구조화 metadata/manifest 권위는 다음 SQLi
 `studio-asset-library-v12`, `studio-vrm-model-assets-v12`,
 `studio-vrm-texture-paint-assets-v12`, `studio-bg3d-libraries-v12`,
 `studio-custom-font-library-v12`의 `manifest-v1`,
-autosave/workspace/history lease가 포함된다.
+`studio-layered-artwork`, `studio-scenario-documents`, `studio-scenario-recent`,
+`studio-scenario-tones`와 autosave/workspace/history lease가 포함된다.
 
 대형 payload는 SQLite TEXT/base64로 저장하지 않는다. 일반 Studio asset은
 `toonstudio-studio-assets`를 사용하며 사용자 글꼴도 owner-scoped manifest와 함께 이 CAS를
@@ -81,6 +82,30 @@ autosave payload의 durable primary는 SQLite KV가 아니라
 writer를 직렬화한다. current-version lifecycle sidecar는 독립 권위나 legacy 자동 migration이
 아니며, OPFS snapshot보다 최신이고 schema 검증을 통과할 때만 OPFS로 승격한다. durable clear
 tombstone은 stale primary와 sidecar보다 우선하고 둘을 제거한다.
+
+### 레이어 작화와 시나리오 원고
+
+레이어 작화의 SQLite `studio-layered-artwork`는 계정·문서 범위의 작은 manifest만 소유한다.
+픽셀, 캐릭터 이미지와 레이어 생성 레시피는 하나의 검증된 바이너리 snapshot으로 묶어
+공유 `toonstudio-studio-assets` CAS에 둔다. 새 blob을 저장·재검증하고 이전·새 owner 참조를
+보존한 다음 manifest를 commit한다. 저장 응답이 실패하면 같은 manifest의 readback으로만
+성공을 확인하며, 불확실한 commit에서는 복구에 필요한 참조를 제거하지 않는다.
+
+공유 CAS는 기능별 문서 잠금과 별개인 index mutation Web Lock을 사용하고 매번 최신 index를
+읽는다. 잠금이 없으면 변경을 거절한다. SQLite 원고 저장과 같은 순서로 호출되어도 서로 다른
+잠금 이름을 사용해 중첩 획득 교착을 피한다.
+
+시나리오 원고는 계정·작품별 `studio-scenario-documents`, 최근 작품은 계정별
+`studio-scenario-recent`, 사용자 문체는 `studio-scenario-tones`에 저장한다. 원고 schema는
+텍스트·노드·카메라·시드·상태로 제한하며 이미지·영상·오디오 payload와 provider 객체를
+허용하지 않는다. 서버 revision과 기기 저장 generation은 분리하고, 최신 snapshot 확인과
+명시적 writer claim 뒤에만 기존 작품을 편집한다. 기기에 더 최신이거나 미전송인 원고가
+있으면 서버의 이전 내용으로 덮지 않는다. 저장 실패 시 현재 편집과 원본 row를 보존한다.
+
+두 제품은 boot에서 이전 IndexedDB/localStorage를 찾지 않는다. 사용자가 이전 기기 자료
+가져오기를 누른 경우에만 해당 계정의 정확한 key를 읽고 검증해 primary에 저장한다.
+이때 이전 원본은 변경·삭제하지 않는다. 공유 SQLite 소유권이 다른 탭에 있으면 미저장 상태와
+내보내기 안내를 보여 주며, 소유 탭 종료 뒤 사용자의 재시도로 다시 열 수 있다.
 
 ### 제품 UI
 
@@ -170,6 +195,15 @@ tombstone은 stale primary와 sidecar보다 우선하고 둘을 제거한다.
 - BG3D library의 actual production Worker SQLite/OPFS CAS, Web Lock contention와 terminate recovery:
   `tests/benchmarks/results/bg3d-libraries-sqlite-opfs-browser.json`,
   `tests/visual/bg3d-libraries-sqlite-opfs-browser-contract.test.ts`
+- 레이어 작화의 manifest-last 저장·CAS 손상·불확실 commit·레거시 수동 가져오기:
+  `apps/web/src/domains/creator/generative/layered-stage-document.test.ts`,
+  `apps/web/src/domains/creator/generative/use-layered-stage-document.test.tsx`,
+  `e2e/studio-layered-stage-workbench.spec.ts`
+- 공유 CAS의 독립 instance 동시 변경·owner 참조·잠금 실패 경계:
+  `apps/web/src/domains/creator/storage/studio-asset-cas-runtime.test.ts`
+- 시나리오 원고·문체 저장, 계정·작품 전환, 기기 원고 우선 복구:
+  `apps/web/src/domains/creator/motion-webtoon/scenario-node-storage.test.ts`,
+  `apps/web/src/domains/creator/motion-webtoon/use-scenario-project.test.tsx`
 - 후보 비교와 raw 수치 해석:
   `docs/candidates/storage-recovery/`
 
