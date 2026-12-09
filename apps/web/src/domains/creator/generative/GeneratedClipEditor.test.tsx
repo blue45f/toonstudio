@@ -6,6 +6,7 @@ import type { GeneratedClip, GeneratedVideoSource } from "./generated-video-edit
 import type { GeneratedVideoExportOptions } from "./generated-video-export";
 import type { GeneratedVideoAudioTrack } from "./generated-video-audio";
 import type { GeneratedVideoTimelinePreviewProps } from "./GeneratedVideoTimelinePreview";
+import type { exportGeneratedVideoFrame, GeneratedVideoFrameOutput } from "./generated-video-frame";
 import type { VoiceSynthesizeResponse } from "../creator-intelligence/studio-creator-intelligence-client";
 
 const auth = vi.hoisted(() => ({ owner: "creator-a", revision: 1, listeners: new Set<() => void>() }));
@@ -14,6 +15,7 @@ vi.mock("@/domains/auth/public/session/auth-session-state", () => ({ getAuthUser
 const mocks = vi.hoisted(() => ({
   probe: vi.fn<(blob: Blob, signal?: AbortSignal) => Promise<GeneratedVideoSource>>(),
   export: vi.fn<(clips: readonly GeneratedClip[], signal: AbortSignal, progress: (value: number) => void, options?: GeneratedVideoExportOptions) => Promise<Blob>>(),
+  frame: vi.fn<typeof exportGeneratedVideoFrame>(),
   readAudio: vi.fn<(file: File, signal?: AbortSignal) => Promise<GeneratedVideoAudioTrack>>(),
   preview: vi.fn<(props: GeneratedVideoTimelinePreviewProps) => void>(),
   synthesize: vi.fn<(_request: unknown, signal?: AbortSignal) => Promise<VoiceSynthesizeResponse>>(),
@@ -23,6 +25,7 @@ vi.mock("./generated-video-media", async (importOriginal) => ({ ...await importO
 // 실제 프레임 합성·재생은 별도의 브라우저 하네스가 검증한다. 여기서는 편집 입력과 취소 경합을 확인한다.
 vi.mock("./GeneratedVideoTimelinePreview", () => ({ GeneratedVideoTimelinePreview: (props: GeneratedVideoTimelinePreviewProps) => { mocks.preview(props); return null; } }));
 vi.mock("./generated-video-export", () => ({ exportGeneratedClips: mocks.export }));
+vi.mock("./generated-video-frame", () => ({ exportGeneratedVideoFrame: mocks.frame }));
 vi.mock("./generated-video-audio", async (importOriginal) => ({ ...await importOriginal<typeof import("./generated-video-audio")>(), readGeneratedVideoAudio: mocks.readAudio }));
 
 const source: GeneratedVideoSource = { durationSec: 3, width: 320, height: 180, mimeType: "video/webm" };
@@ -33,7 +36,7 @@ let anchorClick = vi.fn();
 
 beforeEach(() => {
   auth.owner = "creator-a"; auth.revision = 1;
-  mocks.probe.mockReset().mockResolvedValue(source); mocks.export.mockReset();
+  mocks.probe.mockReset().mockResolvedValue(source); mocks.export.mockReset(); mocks.frame.mockReset();
   mocks.readAudio.mockReset(); mocks.preview.mockReset(); mocks.synthesize.mockReset();
   let urlIndex = 0;
   createUrl = vi.fn(() => `blob:video-${++urlIndex}`); revokeUrl = vi.fn(); anchorClick = vi.fn();
@@ -48,7 +51,95 @@ async function ready() {
   return result;
 }
 
+function frameOutput(timeSec = 1.25): GeneratedVideoFrameOutput {
+  const blob = new Blob(["composed frame"], { type: "image/png" });
+  return { blob, disclosure: {
+    schemaVersion: 1, recordType: "toonstudio-unsigned-video-frame-disclosure", exportedAtIso: "2026-12-09T00:00:00.000Z",
+    output: { sha256: "a".repeat(64), mimeType: "image/png", bytes: blob.size, width: 1080, height: 1920 },
+    composition: { timeSec, clipCaption: "구간 대사", timedCaption: "전체 자막", audioIncluded: false },
+    aiGeneratedImageSourceIncluded: false, aiAudioInPreviewContext: false, visibleLabel: null,
+    verification: { authenticatedSignature: false, c2paSignatureStatus: "not-verified", synthIdStatus: "not-verified", derivedWatermarkPreservation: "not-guaranteed" },
+    sources: [], previewAudioContext: [], note: "프레임 출처 기록",
+  } };
+}
+
 describe("실제 영상 편집 UI 수명주기", () => {
+  it("현재 전체 시각·선택한 출력 크기·편집·자막으로 프레임 PNG와 해당 출처 JSON을 저장한다", async () => {
+    await ready();
+    fireEvent.change(screen.getByLabelText("출력 화면 비율"), { target: { value: "9:16" } });
+    fireEvent.change(screen.getByLabelText("출력 해상도"), { target: { value: "1080p" } });
+    const row = within(screen.getByTestId("generated-video-segment"));
+    fireEvent.click(row.getByRole("button", { name: "역재생" }));
+    fireEvent.change(row.getByLabelText("자막 (최대 100자)"), { target: { value: "구간 대사" } });
+    // 아직 적용하지 않은 입력도 프레임 저장 때문에 초기화되면 안 된다.
+    fireEvent.change(row.getByLabelText("시작 (초)"), { target: { value: "0.7" } });
+    fireEvent.click(screen.getByRole("button", { name: "전체 자막 추가" }));
+    fireEvent.change(screen.getByLabelText("전체 자막 내용"), { target: { value: "전체 자막" } });
+    fireEvent.click(screen.getByRole("button", { name: "전체 자막 적용" }));
+    act(() => mocks.preview.mock.calls.at(-1)?.[0].onTimeChange?.(1.25));
+    const result = frameOutput(); mocks.frame.mockResolvedValueOnce(result);
+    fireEvent.click(screen.getByRole("button", { name: "현재 프레임 PNG 저장" }));
+    await waitFor(() => expect(anchorClick).toHaveBeenCalledOnce());
+    expect(mocks.frame.mock.calls[0]?.[0]).toMatchObject({
+      clips: [{ blob: input.blob, caption: "구간 대사", edit: { reverse: true, startSec: 0 } }],
+      outputSettings: { mode: "preset", aspectRatio: "9:16", resolution: "1080p" }, captions: [{ text: "전체 자막" }],
+    });
+    expect(mocks.frame.mock.calls[0]?.[1]).toBe(1.25);
+    expect(createUrl).toHaveBeenCalledWith(result.blob);
+    expect(row.getByLabelText("시작 (초)")).toHaveProperty("value", "0.7");
+    expect(screen.getByRole("link", { name: "원본 다운로드" }).getAttribute("download")).toBe("원본.webm");
+    expect(screen.getByText(/저장한 합성 프레임/u).textContent).toContain("1.250초 · 1080×1920");
+    fireEvent.click(screen.getByRole("button", { name: "프레임 출처 JSON 저장" }));
+    expect(anchorClick).toHaveBeenCalledTimes(2);
+    const disclosureBlob = createUrl.mock.calls.map((call) => call[0]).find((blob) => blob.type === "application/json");
+    if (!disclosureBlob) throw new Error("출처 JSON이 없어요.");
+    expect(JSON.parse(await disclosureBlob.text())).toEqual(result.disclosure);
+  });
+  it("취소된 프레임의 늦은 결과는 재시도나 현재 편집을 덮어쓰지 않는다", async () => {
+    await ready();
+    const first = Promise.withResolvers<GeneratedVideoFrameOutput>(); const second = Promise.withResolvers<GeneratedVideoFrameOutput>();
+    mocks.frame.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    fireEvent.click(screen.getByRole("button", { name: "현재 프레임 PNG 저장" }));
+    await waitFor(() => expect(mocks.frame).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("button", { name: "영상 작업 취소" }));
+    expect(mocks.frame.mock.calls[0]?.[2]?.aborted).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "현재 프레임 PNG 저장" }));
+    await waitFor(() => expect(mocks.frame).toHaveBeenCalledTimes(2));
+    await act(async () => first.resolve(frameOutput(0.5)));
+    expect(anchorClick).not.toHaveBeenCalled(); expect(screen.queryByRole("button", { name: "프레임 출처 JSON 저장" })).toBeNull();
+    await act(async () => second.resolve(frameOutput(1.25)));
+    await waitFor(() => expect(anchorClick).toHaveBeenCalledOnce());
+    expect(screen.getByText(/저장한 합성 프레임/u).textContent).toContain("1.250초");
+    expect(screen.getAllByTestId("generated-video-segment")).toHaveLength(1);
+  });
+  it("계정이 왕복하면 이전 프레임 PNG와 출처 결과를 내려받지 않는다", async () => {
+    await ready();
+    const pending = Promise.withResolvers<GeneratedVideoFrameOutput>(); mocks.frame.mockReturnValueOnce(pending.promise);
+    fireEvent.click(screen.getByRole("button", { name: "현재 프레임 PNG 저장" }));
+    await waitFor(() => expect(mocks.frame).toHaveBeenCalledOnce());
+    act(() => {
+      auth.owner = "creator-b"; auth.revision++; for (const listener of auth.listeners) listener();
+      auth.owner = "creator-a"; auth.revision++; for (const listener of auth.listeners) listener();
+    });
+    expect(mocks.frame.mock.calls[0]?.[2]?.aborted).toBe(true);
+    await act(async () => pending.resolve(frameOutput()));
+    expect(anchorClick).not.toHaveBeenCalled(); expect(screen.queryByRole("button", { name: "프레임 출처 JSON 저장" })).toBeNull();
+    expect(screen.getAllByTestId("generated-video-segment")).toHaveLength(1);
+  });
+  it("원고 범위 교체와 프레임 실패는 이전 원본이나 편집을 자동 대체하지 않는다", async () => {
+    const view = await ready();
+    mocks.frame.mockRejectedValueOnce(new Error("PNG 캔버스 메모리 부족"));
+    fireEvent.click(screen.getByRole("button", { name: "현재 프레임 PNG 저장" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("PNG 캔버스"));
+    expect(screen.getAllByTestId("generated-video-segment")).toHaveLength(1); expect(anchorClick).not.toHaveBeenCalled();
+    const pending = Promise.withResolvers<GeneratedVideoFrameOutput>(); mocks.frame.mockReturnValueOnce(pending.promise);
+    fireEvent.click(screen.getByRole("button", { name: "현재 프레임 PNG 저장" }));
+    await waitFor(() => expect(mocks.frame).toHaveBeenCalledTimes(2));
+    view.rerender(<GeneratedClipEditor key="another-project" />);
+    expect(mocks.frame.mock.calls[1]?.[2]?.aborted).toBe(true);
+    await act(async () => pending.resolve(frameOutput()));
+    expect(anchorClick).not.toHaveBeenCalled(); expect(screen.queryByTestId("generated-video-segment")).toBeNull();
+  });
   it("계정이 바뀌면 이전 편집을 닫고 늦게 완료된 내보내기를 다운로드하지 않는다", async () => {
     const view = await ready();
     const pending = Promise.withResolvers<Blob>(); mocks.export.mockReturnValueOnce(pending.promise);

@@ -4,7 +4,7 @@
 - 기준일: 2026-12-10 (한국 시각)
 - 조사 대상: Adobe Firefly 웹앱과 Adobe 공식 공개 도움말·API 문서
 - 최초 구현 기반: 870b574896c296ad09012ff099d083c00e500c72
-- 통합 기준 main: 30d4eeddc48eb75545a5e9a9269b4368bdef004c
+- 통합 기준 main: 31f0ddef7e56f788410c7a163e1e9e886c75be66
 - 진입점: /studio/generate?view=creative
 - 소유 경로: apps/web/src/domains/creator/generative/creative-workspace/
 - 운영 상태: 작업 브랜치 구현. 병합·운영 배포 및 공급자 실호출 증거는 별도 확인 필요.
@@ -53,6 +53,8 @@ REA MCP는 이 세션의 도구 목록에 없었고, 연결된 Mac의 Remote Des
 | 음성·전사·모션 | motion-webtoon 계열, /studio/motion-webtoon | 기존 기능. 브라우저 음성 재생을 TTS 파일 생성으로 계산하지 않음 |
 | 사용자 모델 학습 | ai/StudioAiLoraTrainingPanel.tsx, studio-lora-job-manager.ts | 기존 fal 학습 ZIP 업로드·제출·조회·취소·모델 원장 |
 | 참조 보드 | StudioReferencePanel.tsx, studio-reference-board.ts | 기존 원고 내부 reference panel |
+| 제작 도구 | generative/creative-tools/CreativeMediaWorkbench.tsx, /studio/generate?view=tools | 최신 main의 생성·마스크·결과 전달 흐름을 보존. 세부 범위는 [제작 도구 대조](../creator/creative-tools-capability-matrix.md) 참조 |
+| 미디어 제작 | generative/MotionProductionWorkspace.tsx, /studio/generate?view=media | 최신 main의 원본 복구·미디어 제작·출력 인계를 함께 유지 |
 | AI 설정 | /settings/ai | 연결·모델·전송·비용 정책의 기존 권위 |
 
 기존 dynamic-workflow-ecosystem 일부 adapter는 C2PA 검증·게시 결과를 합성한다. 이를 실제 서명·배포·생성 그래프 완료의 근거로 사용하지 않는다. 실제 소비자를 찾지 못한 studio-linked-reference-board.ts도 완료 범위에서 제외한다.
@@ -84,7 +86,7 @@ REA MCP는 이 세션의 도구 목록에 없었고, 연결된 Mac의 Remote Des
 
 필수 확인:
 - 새 도구 전용 Vitest: 입력 검증·픽셀 결과·알파·원본 불변·DAG·취소·부분 결과·저장 실패·원본 pin·동시 탭·계정 전환.
-- 기존 StudioGenerativePage 테스트: 레이어·이미지 제작·영상·창작 작업실 네 영역의 키보드 탐색·선택·지연 로드·레이어/영상 상태 유지.
+- 기존 StudioGenerativePage 테스트: 레이어·이미지 제작·제작 도구·영상·창작 작업실 다섯 영역의 키보드 탐색·선택·지연 로드·레이어/영상 상태 유지.
 - pnpm harness:verify 및 변경 파일 lint·Secretlint·타입 검사.
 - 데스크톱 1440×900, 모바일 375×812: 가로 넘침, 깨진 이미지, 겹침, 키보드, 조작 영역, 대비, 콘솔·네트워크 오류.
 - 실제 사용 가능한 모델을 통한 별도 수동 생성 검증. 공급자 키가 없거나 비용이 허용되지 않으면 기능이 준비된 것으로 표시하지 않음.
@@ -96,7 +98,7 @@ REA MCP는 이 세션의 도구 목록에 없었고, 연결된 Mac의 Remote Des
 - `.github/workflows/creative-workspace.yml`은 같은 테스트와 실제 생성 경로 브라우저 검사를 별도로 실행하고 결과 JSON·스크린샷을 artifact로 올린다. 검사 실패를 성공으로 처리하지 않는다.
 - `scripts/creative-workspace-browser.mjs`는 기존 Vite 앱과 명시적인 guest 오프라인 fixture를 사용한다. 실제 Canvas 픽셀, OPFS 저장·재로드, 보드·레시피를 검사하고 외부 AI 실행 요청은 차단한다. backend 미가용 오류도 숨기지 않는다.
 - 로컬에서 Vite 서버는 기동했으나 Chromium wrapper의 대상 실행 파일이 없었다. Playwright 1.65.2가 요구한 headless shell의 공식 다운로드도 HTTP 403으로 차단됐다. 실제 화면·상호작용·스크린샷 검증은 이 실행에서 완료되지 않았다.
-- 통합본의 관련 Vitest 14개 파일, 247개 검사가 모두 통과했다. 기존 이미지 제작 화면 16개, 창작 작업실 209개, 생성 페이지·내보내기·미디어 조회 수명 22개를 포함한다.
+- 30d4eedd 기준 통합본의 관련 Vitest 14개 파일, 247개 검사가 모두 통과했다. 기존 이미지 제작 화면 16개, 창작 작업실 209개, 생성 페이지·내보내기·미디어 조회 수명 22개를 포함한다.
 - 후속 정상 런타임 준비로 Chromium 158.0.8127.0 실행 파일을 확보했다. 지정된 CI Chromium 159와 버전 차이가 있어 별도 보조 실행으로 기록한다. 실제 앱 route 진입 뒤 실행기가 메모리 부족으로 종료(137)되어 이 실행도 화면 검증 통과로 계산하지 않는다.
 - 전체 번들 검사는 빌드된 `dist/.vite/manifest.json`이 필요하다. 진입 그래프 정적 검사를 전체 빌드·번들 검사 통과와 혼동하지 않는다.
 

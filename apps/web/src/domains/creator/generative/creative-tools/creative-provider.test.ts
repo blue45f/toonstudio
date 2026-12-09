@@ -1,9 +1,11 @@
+import { Buffer } from "node:buffer";
+import { deflateSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
 import {
   cancelCreativeTool, creativeModel, creativeQueueUrl, creativeRequestFingerprint,
   downloadCreativeTool, pollCreativeTool, submitCreativeTool,
 } from "./creative-provider";
-import { creativeProviderRequest } from "./creative-provider-request";
+import { creativeProviderRequest, creativeReferenceBytes } from "./creative-provider-request";
 import { CREATIVE_LIMITS, parseCreativeRequest, type CreativeOperation, type CreativeReference, type CreativeRequest } from "./creative-provider-schema";
 import { creativeBoundedBytes } from "./creative-provider-transport";
 
@@ -20,11 +22,36 @@ const URL = "https://fal.media/files/example/result.png";
 function dataUrl(mime: string, bytes: Uint8Array): string {
   return "data:" + mime + ";base64," + btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
 }
+/** 정상 PNG에 CRC를 갖춘 tEXt 청크를 넣어 경계 용량을 정확히 만든다. */
+function paddedPng(size: number): Buffer {
+  const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
+    let value = index;
+    for (let bit = 0; bit < 8; bit += 1) value = (value >>> 1) ^ ((value & 1) ? 0xedb88320 : 0);
+    return value >>> 0;
+  });
+  const chunk = (type: string, payload: Uint8Array): Buffer => {
+    const contents = Buffer.concat([Buffer.from(type, "ascii"), payload]);
+    const output = Buffer.alloc(contents.byteLength + 8);
+    output.writeUInt32BE(payload.byteLength, 0); contents.copy(output, 4);
+    let crc = 0xffffffff;
+    for (const byte of contents) crc = (crc >>> 8) ^ (crcTable[(crc ^ byte) & 255] ?? 0);
+    output.writeUInt32BE((crc ^ 0xffffffff) >>> 0, output.byteLength - 4);
+    return output;
+  };
+  const signature = Buffer.from(PNG.subarray(0, 8));
+  const dimensions = Buffer.alloc(13); dimensions.writeUInt32BE(1, 0); dimensions.writeUInt32BE(1, 4); dimensions[8] = 8; dimensions[9] = 6;
+  const header = chunk("IHDR", dimensions);
+  const pixels = chunk("IDAT", deflateSync(new Uint8Array([0, 0, 0, 0, 0])));
+  const end = chunk("IEND", new Uint8Array());
+  const padding = Buffer.alloc(size - signature.byteLength - header.byteLength - pixels.byteLength - end.byteLength - 12, 65);
+  padding.write("padding\0", 0, "ascii");
+  return Buffer.concat([signature, header, chunk("tEXt", padding), pixels, end]);
+}
 function reference(kind: CreativeReference["kind"], role: CreativeReference["role"], id = kind + "-" + role): CreativeReference {
   return {
     id, name: id, kind, role,
     dataUrl: kind === "image" ? dataUrl("image/png", PNG) : kind === "video" ? dataUrl("video/mp4", MP4) : dataUrl("audio/wav", WAV),
-    ...(kind === "image" ? { width: 1, height: 1 } : { durationSec: 3 }),
+    ...(kind === "image" ? { width: 1, height: 1 } : { durationSec: 3, ...(kind === "video" ? { width: 320, height: 180 } : {}) }),
   };
 }
 function request(operation: CreativeOperation = "image-generate", changes: Partial<CreativeRequest> = {}): CreativeRequest {
@@ -32,12 +59,14 @@ function request(operation: CreativeOperation = "image-generate", changes: Parti
 }
 function fixture(operation: CreativeOperation): CreativeRequest {
   if (operation === "image-generate") return request(operation);
+  if (operation === "visual-prompt") return request(operation, { prompt: "", references: [reference("image", "source")] });
   if (operation === "image-edit") return request(operation, { references: [reference("image", "source"), reference("image", "reference")] });
   if (operation === "image-inpaint") return request(operation, { references: [reference("image", "source"), reference("image", "mask")] });
   if (operation.startsWith("image-")) return request(operation, { references: [reference("image", "source")] });
   if (operation === "video-reference") return request(operation, { references: [reference("image", "reference"), reference("video", "reference"), reference("audio", "reference")] });
   if (operation === "video-frames") return request(operation, { references: [reference("image", "first-frame"), reference("image", "last-frame")] });
   if (operation === "video-extend") return request(operation, { references: [reference("video", "source")] });
+  if (operation === "video-inpaint") return request(operation, { references: [reference("video", "source"), { ...reference("video", "mask"), dataUrl: dataUrl("video/mp4", new Uint8Array([...MP4, 1])) }] });
   if (operation === "avatar") return request(operation, { references: [reference("image", "source"), reference("audio", "source")] });
   return request(operation, { prompt: "", references: [reference("video", "source"), reference("audio", "source")] });
 }
@@ -91,6 +120,36 @@ describe("창작 공급자 입력 계약", () => {
     expect(creativeProviderRequest(fixture("avatar"))).toMatchObject({ image_url: reference("image", "source").dataUrl, audio_url: reference("audio", "source").dataUrl });
     expect(creativeProviderRequest(fixture("video-lipsync"))).toMatchObject({ sync_mode: "cut_off" });
   });
+  it("업스케일의 예상 픽셀·변 길이 초과와 치수 누락을 POST 전에 거부한다", async () => {
+    const source = reference("image", "source");
+    const mock = vi.fn<typeof fetch>();
+    for (const input of [
+      request("image-upscale", { references: [{ ...source, width: 4096, height: 4096 }], options: { upscaleFactor: 4 } }),
+      request("image-upscale", { references: [{ ...source, width: 2048, height: 2048 }], options: { upscaleFactor: 3 } }),
+      request("image-upscale", { references: [{ ...source, width: 8192, height: 1 }], options: { upscaleFactor: 2 } }),
+      request("image-upscale", { references: [{ ...source, width: undefined }] }),
+    ]) await expect(submitCreativeTool(input, KEY, deps(mock))).rejects.toThrow();
+    expect(mock).not.toHaveBeenCalled();
+    expect(creativeProviderRequest(request("image-upscale", { references: [{ ...source, width: 2048, height: 512 }], options: { upscaleFactor: 4 } }))).toMatchObject({ upscale_factor: 4 });
+    expect(creativeProviderRequest(request("image-upscale", { references: [{ ...source, width: 2048, height: 2048 }] }))).toMatchObject({ upscale_factor: 2 });
+  });
+  it("소수 확대 배율의 예상 크기를 올림해 변 길이 한계를 검사한다", () => {
+    const source = { ...reference("image", "source"), height: 1 };
+    expect(() => creativeProviderRequest(request("image-upscale", { references: [{ ...source, width: 7447 }], options: { upscaleFactor: 1.1 } }))).not.toThrow();
+    expect(() => creativeProviderRequest(request("image-upscale", { references: [{ ...source, width: 7448 }], options: { upscaleFactor: 1.1 } }))).toThrow();
+  });
+  it("확장한 예상 크기를 같은 이미지 한계로 제한하고 경계 크기는 허용한다", async () => {
+    const source = reference("image", "source");
+    const mock = vi.fn<typeof fetch>();
+    const expand = { left: 1, right: 1, top: 0, bottom: 0 };
+    for (const item of [
+      { ...source, width: 8192, height: 1 },
+      { ...source, width: 4096, height: 4096 },
+      { ...source, height: undefined },
+    ]) await expect(submitCreativeTool(request("image-expand", { references: [item], options: { expand } }), KEY, deps(mock))).rejects.toThrow();
+    expect(mock).not.toHaveBeenCalled();
+    expect(creativeProviderRequest(request("image-expand", { references: [{ ...source, width: 8190, height: 2048 }], options: { expand } }))).toMatchObject({ expand_left: 1, expand_right: 1, expand_top: 0, expand_bottom: 0, zoom_out_percentage: 0 });
+  });
   it("참조 영상 모델이 지원하지 않는 seed와 길이·해상도·역할을 제출 전에 거부한다", () => {
     const input = fixture("video-reference");
     expect(creativeProviderRequest(input)).toMatchObject({ duration: "6", image_urls: [reference("image", "reference").dataUrl], video_urls: [reference("video", "reference").dataUrl], audio_urls: [reference("audio", "reference").dataUrl] });
@@ -116,6 +175,62 @@ describe("창작 공급자 입력 계약", () => {
     const oversized = "data:video/mp4;base64," + "A".repeat(66_666_668);
     expect(() => creativeProviderRequest({ ...input, references: [{ ...reference("video", "source"), dataUrl: oversized }] })).toThrow();
   });
+  it("정확히 8MiB의 정상 PNG 인코딩을 스택 초과나 잘림 없이 검증한다", () => {
+    const bytes = paddedPng(CREATIVE_LIMITS.imageInputBytes);
+    expect(bytes.byteLength).toBe(CREATIVE_LIMITS.imageInputBytes);
+    const source = { ...reference("image", "source"), dataUrl: "data:image/png;base64," + bytes.toString("base64") };
+    expect(creativeReferenceBytes(source)).toBe(CREATIVE_LIMITS.imageInputBytes);
+    expect(creativeProviderRequest(request("image-remove-background", { prompt: "", references: [source] })).image_url).toBe(source.dataUrl);
+  });
+  it("8MiB를 1바이트 넘는 정상 PNG는 유료 접수 전에 거부한다", async () => {
+    const bytes = paddedPng(CREATIVE_LIMITS.imageInputBytes + 1);
+    expect(bytes.byteLength).toBe(CREATIVE_LIMITS.imageInputBytes + 1);
+    const source = { ...reference("image", "source"), dataUrl: "data:image/png;base64," + bytes.toString("base64") };
+    const mock = vi.fn<typeof fetch>();
+    await expect(submitCreativeTool(request("image-remove-background", { prompt: "", references: [source] }), KEY, deps(mock))).rejects.toThrow();
+    expect(mock).not.toHaveBeenCalled();
+  });
+  it("이미지 설명은 원본 하나만 보내고 지시나 미지원 옵션을 추가하지 않는다", () => {
+    const input = fixture("visual-prompt");
+    expect(creativeModel("visual-prompt").id).toBe("fal-ai/florence-2-large/more-detailed-caption");
+    expect(creativeProviderRequest(input)).toEqual({ image_url: reference("image", "source").dataUrl });
+    expect(() => creativeProviderRequest({ ...input, prompt: "원래 프롬프트를 복원" })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, options: { seed: 1 } })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, references: [reference("image", "source"), reference("image", "reference")] })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, references: [reference("video", "source")] })).toThrow();
+  });
+  it("영상 영역 편집은 실제 원본과 영상 마스크를 지정한 프레임 설정으로 보낸다", () => {
+    const input = fixture("video-inpaint");
+    const body = creativeProviderRequest({ ...input, options: { frameRate: 30, numFrames: 90, videoStrength: 0.25, generateAudio: true, seed: 42 } });
+    expect(creativeModel("video-inpaint").id).toBe("fal-ai/ltx-2.3-quality/inpaint");
+    expect(body).toEqual({
+      prompt: input.prompt, video_url: input.references[0]?.dataUrl, mask_video_url: input.references[1]?.dataUrl,
+      num_frames: 90, frames_per_second: 30, video_strength: 0.25, generate_audio: true,
+      enable_prompt_expansion: false, enable_safety_checker: true, seed: 42,
+    });
+    expect(body).not.toHaveProperty("auto_trim");
+    expect(creativeProviderRequest(input)).toMatchObject({ num_frames: 72, frames_per_second: 24, video_strength: 1 });
+  });
+  it("영상 마스크의 치수·길이와 모델 옵션을 유료 제출 전에 검증한다", () => {
+    const input = fixture("video-inpaint");
+    const source = reference("video", "source");
+    const mask = reference("video", "mask");
+    for (const invalidMask of [{ ...mask, width: 321 }, { ...mask, durationSec: 3.051 }, { ...mask, durationSec: 20.1 }, { ...mask, height: undefined }]) {
+      expect(() => creativeProviderRequest({ ...input, references: [source, invalidMask] })).toThrow();
+    }
+    expect(() => creativeProviderRequest({ ...input, references: [{ ...source, durationSec: 1.05 }, { ...mask, durationSec: 1 }] })).not.toThrow();
+    expect(() => creativeProviderRequest({ ...input, prompt: "" })).toThrow();
+    expect(() => creativeProviderRequest({ ...input, references: [source, reference("image", "mask")] })).toThrow();
+    for (const options of [{ frameRate: 0 }, { frameRate: 60.5 }, { numFrames: 482 }, { numFrames: 8 }, { videoStrength: 1.1 }, { durationSec: 5 }]) {
+      expect(() => creativeProviderRequest({ ...input, options })).toThrow();
+    }
+  });
+  it("원본 길이에서 계산한 프레임 수가 한도를 넘으면 자르지 않고 거부한다", () => {
+    const input = { ...fixture("video-inpaint"), references: [reference("video", "source"), reference("video", "mask")].map((item) => ({ ...item, durationSec: 20 })) };
+    expect(creativeProviderRequest(input)).toMatchObject({ num_frames: 480, frames_per_second: 24 });
+    expect(() => creativeProviderRequest({ ...input, options: { frameRate: 60 } })).toThrow();
+    expect(creativeProviderRequest({ ...input, options: { frameRate: 24, numFrames: 481 } })).toMatchObject({ num_frames: 481 });
+  });
 });
 
 describe("창작 공급자 큐와 취소", () => {
@@ -136,7 +251,7 @@ describe("창작 공급자 큐와 취소", () => {
     await expect(submitCreativeTool(fixture("image-edit"), KEY, deps(mock))).resolves.toBe(ID);
     expect(mock).toHaveBeenCalledOnce();
     expect(mock.mock.calls[0]?.[0]).toBe("https://queue.fal.run/fal-ai/bytedance/seedream/v4.5/edit");
-    expect(mock.mock.calls[0]?.[1]).toMatchObject({ method: "POST", credentials: "omit", redirect: "error", headers: { Authorization: "Key " + KEY } });
+    expect(mock.mock.calls[0]?.[1]).toMatchObject({ method: "POST", credentials: "omit", redirect: "error", headers: { Authorization: "Key " + KEY, "x-app-fal-disable-fallback": "true" } });
     expect(creativeQueueUrl("video-reference", ID, "result")).toBe("https://queue.fal.run/bytedance/seedance-2.0/requests/" + ID);
     expect(() => creativeQueueUrl("image-edit", "../other", "status")).toThrow();
   });
@@ -205,6 +320,25 @@ describe("창작 공급자 큐와 취소", () => {
 });
 
 describe("창작 산출물 다운로드", () => {
+  it("캡션 텍스트를 UTF-8 원본으로 반환하고 외부 파일을 다운로드하지 않는다", async () => {
+    const caption = "파란 하늘과 고양이\n<script>이 내용도 일반 텍스트</script>";
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(json({ results: caption }));
+    const artifacts = await downloadCreativeTool("visual-prompt", ID, KEY, deps(mock));
+    expect(artifacts).toHaveLength(1);
+    expect(artifacts[0]).toMatchObject({ kind: "text", name: "caption.txt" });
+    expect(artifacts[0]?.blob.type).toBe("text/plain");
+    expect(artifacts[0]?.blob.size).toBe(new TextEncoder().encode(caption).byteLength);
+    await expect(artifacts[0]?.blob.text()).resolves.toBe(caption);
+    expect(mock).toHaveBeenCalledOnce();
+    expect(mock.mock.calls[0]?.[0]).toBe("https://queue.fal.run/fal-ai/florence-2-large/requests/" + ID);
+  });
+  it("빈 캡션·다른 응답 형식·UTF-8 64KiB 초과를 결과로 저장하지 않는다", async () => {
+    for (const results of ["", "   ", { text: "caption" }, "A".repeat(65537), "가".repeat(22000)]) {
+      const mock = vi.fn<typeof fetch>().mockResolvedValue(json({ results }));
+      await expect(downloadCreativeTool("visual-prompt", ID, KEY, deps(mock))).rejects.toThrow();
+      expect(mock).toHaveBeenCalledOnce();
+    }
+  });
   it("산출물 호스트에는 키·쿠키를 보내지 않고 레이어 순서를 보존한다", async () => {
     const mock = vi.fn<typeof fetch>().mockResolvedValueOnce(imageResult(2))
       .mockResolvedValueOnce(new Response(PNG, { headers: { "content-type": "image/png" } }))

@@ -44,7 +44,7 @@ export type CreativeJobUpdate = Pick<CreativeJob, "state" | "updatedAt"> &
 const artifactSchema = z.object({
   blob: z.custom<Blob>((value) => typeof Blob !== "undefined" && value instanceof Blob),
   name: z.string().min(1).max(240),
-  kind: z.enum(["image", "video"]),
+  kind: z.enum(["image", "video", "text"]),
   layerIndex: z.number().int().min(0).max(31).optional(),
   sha256: z.string().regex(/^[a-f0-9]{64}$/u),
 }).strict();
@@ -96,6 +96,13 @@ async function verifyArtifact(artifact: CreativeArtifact) {
   const metadata = artifactSchema.omit({ sha256: true }).parse(artifact);
   const { blob, kind } = metadata;
   if (!blob.size || blob.size > MAX_RESULT_BYTES) throw new Error(t("결과 파일의 크기가 보관 한도를 벗어났어요.", "The result file is empty or exceeds the archive limit."));
+  if (kind === "text") {
+    if (blob.type !== "text/plain" || blob.size > 64 * 1024) throw new Error(t("설명 원본은 64KiB 이하의 일반 텍스트여야 해요.", "Caption originals must be plain text no larger than 64 KiB."));
+    const buffer = await blob.arrayBuffer();
+    const content = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+    if (!content.trim()) throw new Error(t("설명 원본이 비어 있어요.", "The caption original is blank."));
+    return { ...metadata, sha256: await digest(buffer) };
+  }
   const bytes = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
   const starts = (values: readonly number[]) => values.every((value, index) => bytes[index] === value);
   const ascii = (offset: number, value: string) => [...value].every((char, index) => bytes[offset + index] === char.charCodeAt(0));
@@ -214,6 +221,9 @@ export function createCreativeJobStore(options: { readonly indexedDB?: IDBFactor
         const previous = records.find((record) => record.job.id === id);
         if (!previous) throw new Error(t("저장한 작업을 찾지 못했어요.", "The saved job was not found."));
         const old = previous.job;
+        if (!terminal(old.state) && patch.state === "cancelled" && old.state !== "prepared" && !old.providerRequestId && !patch.providerRequestId) {
+          throw new Error(t("접수 미확정 작업은 공급자 취소 확인 없이 취소 완료로 바꿀 수 없어요.", "An uncertain submission requires provider confirmation before it can be marked cancelled."));
+        }
         if (old.providerRequestId && patch.providerRequestId && old.providerRequestId !== patch.providerRequestId) throw new Error(t("기존 공급자 요청 ID를 바꿀 수 없어요.", "The existing provider request ID cannot be changed."));
         if (patch.providerRequestId && records.some((record) => record.job.id !== id && record.job.providerRequestId === patch.providerRequestId)) throw new Error(t("이 요청 ID는 다른 작업에 연결돼 있어요.", "This request ID is already linked to another job."));
         if (terminal(old.state) || old.state === "running" && patch.state === "queued" || old.providerRequestId && ["prepared", "submission-unknown"].includes(patch.state)) {
@@ -225,18 +235,35 @@ export function createCreativeJobStore(options: { readonly indexedDB?: IDBFactor
         write(table, { ...previous, job }, job, guard, finish, fail);
       });
     },
+    async cancelIntent(scope: string, id: string, guard: Guard = () => true): Promise<CreativeJob> {
+      recordKey(scope, id);
+      return readAll(scope, "readwrite", guard, (records, table, finish, fail) => {
+        const previous = records.find((record) => record.job.id === id);
+        if (!previous) throw new Error(t("저장한 작업을 찾지 못했어요.", "The saved job was not found."));
+        const old = previous.job;
+        if (terminal(old.state)) { finish(old); return; }
+        // 준비 상태의 확인과 취소 확정을 같은 트랜잭션에서 처리한다. 접수와 경합하면 취소 의도만 남긴다.
+        const state = old.state === "prepared" ? "cancelled" : "cancel-requested";
+        const error = state === "cancel-requested" && !old.providerRequestId
+          ? t("접수 결과가 미확정이라 공급자 취소를 확인할 수 없어요. 요청 ID로 복구하면 취소를 이어갑니다.", "Provider cancellation cannot be confirmed while submission is uncertain. Recover the request ID to continue cancellation.")
+          : old.error;
+        const job = creativeJobSchema.parse({ ...old, state, error, updatedAt: new Date().toISOString() });
+        write(table, { ...previous, job }, job, guard, finish, fail);
+      });
+    },
     async complete(scope: string, id: string, outputs: readonly CreativeArtifact[], guard: Guard = () => true): Promise<CreativeJob> {
       recordKey(scope, id); assertCurrent(guard);
       if (!outputs.length || outputs.length > 32 || outputs.reduce((size, artifact) => size + artifact.blob.size, 0) > MAX_RESULT_BYTES) {
         throw new Error(t("결과 파일 수 또는 전체 크기가 보관 한도를 벗어났어요.", "The result count or combined size exceeds the archive limit."));
       }
-      const artifacts = [];
+      const artifacts: Awaited<ReturnType<typeof verifyArtifact>>[] = [];
       for (const output of outputs) { artifacts.push(await verifyArtifact(output)); assertCurrent(guard); }
       return readAll(scope, "readwrite", guard, (records, table, finish, fail) => {
         const previous = records.find((record) => record.job.id === id);
         if (!previous?.job.providerRequestId) throw new Error(t("접수가 확인된 작업만 완료 원본을 보관할 수 있어요.", "Only a confirmed submission can receive completed originals."));
         if (terminal(previous.job.state)) { finish(previous.job); return; }
-        const expectedKind = previous.job.operation.startsWith("video-") || previous.job.operation === "avatar" ? "video" : "image";
+        const expectedKind = previous.job.operation === "visual-prompt" ? "text" :
+          previous.job.operation.startsWith("video-") || previous.job.operation === "avatar" ? "video" : "image";
         if (artifacts.some((artifact) => artifact.kind !== expectedKind)) throw new Error(t("작업 종류와 결과 파일이 일치하지 않아요.", "The result files do not match the operation."));
         const job = creativeJobSchema.parse({ ...previous.job, state: "completed", artifactCount: artifacts.length, error: undefined, updatedAt: new Date().toISOString() });
         const next = { ...previous, job, artifacts };

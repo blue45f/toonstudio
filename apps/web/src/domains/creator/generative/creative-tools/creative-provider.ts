@@ -138,6 +138,14 @@ async function downloadArtifact(
 }
 export async function downloadCreativeTool(operation: CreativeOperation, id: string, key: string, deps: CreativeProviderDependencies): Promise<CreativeArtifact[]> {
   const response = await creativeQueueJson(creativeQueueUrl(operation, id, "result"), key, deps);
+  if (operation === "visual-prompt") {
+    const result = parseResponse(z.object({ results: z.string().min(1).max(CREATIVE_LIMITS.textOutputBytes) }), response.value);
+    if (!result.results.trim()) return invalidResponse();
+    const bytes = new TextEncoder().encode(result.results);
+    if (bytes.byteLength > CREATIVE_LIMITS.textOutputBytes) return invalidResponse();
+    assertCreativeActive(deps.signal);
+    return [{ blob: new Blob([bytes], { type: "text/plain" }), kind: "text", name: "caption.txt" }];
+  }
   const { kind, files } = descriptors(operation, response.value);
   const maximum = kind === "image" ? CREATIVE_LIMITS.imageOutputBytes : CREATIVE_LIMITS.videoOutputBytes;
   // 모든 주소·타입·예고 용량을 먼저 검사하여 잘못된 결과 집합의 부분 다운로드를 피한다.

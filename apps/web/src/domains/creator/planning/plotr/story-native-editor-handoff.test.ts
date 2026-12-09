@@ -8,6 +8,7 @@ import { appendStoryNativePages } from "./story-native-editor-pages";
 import { prepareStoryNativeHandoff, readStoryNativeHandoff, storyNativeTarget, type StoryNativeHandoff } from "./story-native-editor-handoff";
 import { removeOrClearConsistencyAsset, restoreOriginalAssetAppearance } from "./plotr-consistency-and-batch";
 import type { PageState } from "../../studio-page-state";
+import type { PlotrCutCard } from "./plotr-types";
 
 const state = vi.hoisted(() => ({ owner: "author-one", data: new Map<string, string>(), fail: false, corruptRead: false, changeOwnerOnWrite: false }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ getAuthUserId: () => state.owner }));
@@ -85,5 +86,44 @@ describe("원본을 보관한 기존 2D 원고 인계", () => {
     expect(cleared.nextAssets[0].generatedImage).toBeUndefined();
     const restored = restoreOriginalAssetAppearance(cleared.nextAssets, asset.id, document.projectId);
     expect(restored.nextAssets[0].referenceImageDataUrl).toBe(PNG);
+  });
+  it.each<{ effect: PlotrCutCard["effectLine"]; lines: number }>([
+    { effect: "focus", lines: 36 }, { effect: "speed", lines: 48 }, { effect: "fall", lines: 24 }, { effect: "flash", lines: 36 },
+  ])("$effect 효과를 원본에 굽지 않고 컷 내부의 편집 가능한 선과 투명 프레임으로 인계한다", ({ effect, lines }) => {
+    const { project, target, document } = fixture();
+    const cut = { ...document.cuts[0], generatedImage: source, effectLine: effect, panelBorderEnabled: true, panelBorderWidthPx: 8, sfxText: "쾅!\n두근두근", bubblesApplied: false };
+    const handoff: StoryNativeHandoff = { token: "effects", owner: state.owner, projectId: project.id, documentId: target.id, createdAtIso: new Date().toISOString(), document: { ...document, cuts: [cut] } };
+    const original = JSON.stringify(handoff);
+    const result = appendStoryNativePages([], handoff, 800); const page = result?.[0];
+    if (!result || !page) throw new Error("인계 페이지가 없어요.");
+    expect(page.elements.find((element) => element.type === "image")).toMatchObject({ src: PNG, hidden: false, noClip: true, width: 800, height: 800 });
+    expect(page.elements.find((element) => element.type === "frame")).toMatchObject({ x: 4, y: 4, width: 792, height: 792, bgColor: "transparent", strokeWidth: 8 });
+    const effects = page.elements.filter((element) => element.type === "draw" && element.kind === "line");
+    expect(effects).toHaveLength(lines);
+    for (const element of effects) {
+      if (element.type !== "draw") throw new Error("편집 가능한 효과선이 아니에요.");
+      expect(element.groupId).toBe("story-effects-1-effects");
+      expect(element.points).toHaveLength(4);
+      expect(element.points.every((coordinate) => Number.isFinite(coordinate) && coordinate >= 0 && coordinate <= 800)).toBe(true);
+      expect(element.strokeWidth).toBe(2.5); expect(element.opacity).toBe(0.45);
+    }
+    expect(page.elements.filter((element) => element.type === "draw" && element.kind === "rect")).toHaveLength(effect === "flash" ? 1 : 0);
+    const sfx = page.elements.find((element) => element.name === "효과음");
+    expect(sfx).toMatchObject({ type: "text", text: "쾅!\n두근두근", fontStyle: "bold", wrapInBox: true, noClip: true });
+    if (sfx?.type !== "text") throw new Error("효과음 텍스트가 없어요.");
+    expect(sfx.hidden).not.toBe(true); expect(page.canvasH).toBeGreaterThan(sfx.y + sfx.fontSize * 1.4 * 2);
+    expect(page.elements.filter((element) => element.type === "bubble").every((element) => element.hidden)).toBe(true);
+    expect(new Set(page.elements.map((element) => element.id)).size).toBe(page.elements.length);
+    expect(JSON.stringify(handoff)).toBe(original);
+    expect(appendStoryNativePages(result, handoff)).toBeNull();
+    expect(appendStoryNativePages([], handoff, 800)).toEqual(result);
+  });
+  it("끄거나 비워 둔 테두리·효과선·효과음은 새 원고에 만들지 않는다", () => {
+    const { project, target, document } = fixture();
+    const cut: PlotrCutCard = { ...document.cuts[0], effectLine: "none", panelBorderEnabled: false, sfxText: "  " };
+    const handoff: StoryNativeHandoff = { token: "plain", owner: state.owner, projectId: project.id, documentId: target.id, createdAtIso: new Date().toISOString(), document: { ...document, cuts: [cut] } };
+    const page = appendStoryNativePages([], handoff, 800)?.[0];
+    if (!page) throw new Error("인계 페이지가 없어요.");
+    expect(page.elements.some((element) => element.type === "frame" || element.type === "draw" || element.name === "효과음")).toBe(false);
   });
 });

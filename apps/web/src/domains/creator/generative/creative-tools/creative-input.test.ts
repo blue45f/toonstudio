@@ -96,7 +96,8 @@ describe("원본을 보존하는 정확한 크기 변경", () => {
   function canvasFixture() {
     const calls: { width: number; height: number; mime: string | undefined }[] = [];
     const context = { clearRect: vi.fn(), drawImage: vi.fn(), imageSmoothingEnabled: false, imageSmoothingQuality: "low" };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as CanvasRenderingContext2D);
+    // jsdom에는 픽셀 렌더러가 없어 이 테스트가 사용하는 메서드만 제공한다.
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (this: HTMLCanvasElement, callback, mime) {
       calls.push({ width: this.width, height: this.height, mime }); callback(new Blob([bytes()], { type: "image/png" }));
     });

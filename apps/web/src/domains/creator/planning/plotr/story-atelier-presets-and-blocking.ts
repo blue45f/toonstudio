@@ -3,6 +3,7 @@
  */
 import { extractConsistencyAssetsFromScript } from "./plotr-genre-templates";
 import { parseScriptToPlotrCuts } from "./plotr-script-cut-engine";
+import { crossesStoryCameraAxis, storyCameraSide } from "./story-camera-axis";
 import type {
   PlotrCameraFramingId,
   PlotrCameraSide,
@@ -170,32 +171,10 @@ export interface DerivedThreeDBlockingSpec {
 
 export function deriveBlockingToCutSpec(
   state: StoryThreeDBlockingState,
-  previousCutSide?: PlotrCameraSide | null,
+  previousBlocking?: StoryThreeDBlockingState | null,
 ): DerivedThreeDBlockingSpec {
-  const [a, b] = state.actors;
-  const midX = (a.x + b.x) / 2;
-  const midZ = (a.z + b.z) / 2;
-  const rad = (state.cameraAzimuthDeg * Math.PI) / 180;
-  const camX = midX + Math.sin(rad) * 64;
-  const camZ = midZ + Math.cos(rad) * 64;
-  const cross = (b.x - a.x) * (camZ - a.z) - (b.z - a.z) * (camX - a.x);
-  const cameraSide: PlotrCameraSide =
-    Math.abs(state.cameraAzimuthDeg) < 12
-      ? "center"
-      : cross >= 0
-        ? state.cameraAzimuthDeg < 0
-          ? "left"
-          : "right"
-        : state.cameraAzimuthDeg < 0
-          ? "right"
-          : "left";
-  const axisCrossedWarning =
-    cross < -120 ||
-    (Boolean(previousCutSide) &&
-      previousCutSide !== "center" &&
-      cameraSide !== "center" &&
-      previousCutSide === cameraSide &&
-      Math.abs(state.cameraAzimuthDeg) > 105);
+  const cameraSide = storyCameraSide(state);
+  const axisCrossedWarning = previousBlocking ? crossesStoryCameraAxis(previousBlocking, state) : false;
   const framingPreset: PlotrCameraFramingId =
     state.cameraElevationDeg >= 22
       ? "high-angle"

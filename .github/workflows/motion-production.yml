@@ -1,0 +1,72 @@
+name: 모션 제작 집중 검증
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - 'apps/api/src/modules/studio-ai/motion-*.ts'
+      - 'apps/api/src/modules/studio-ai/studio-ai.module.ts'
+      - 'apps/api/src/config/cors.ts'
+      - 'apps/web/src/domains/creator/generative/motion-*.ts'
+      - 'apps/web/src/domains/creator/generative/Motion*.tsx'
+      - 'apps/web/src/domains/creator/generative/StudioGenerativePage.tsx'
+      - 'apps/web/tools/motion-production/**'
+      - 'config/vite/vite.motion-production.config.mts'
+      - 'scripts/verify-motion-production-browser.mjs'
+      - 'tests/integration/motion-production-contract.test.ts'
+      - '.github/workflows/motion-production.yml'
+
+permissions:
+  contents: read
+
+# 기존 core·verify 필수 게이트를 유지하고 모션 변경의 회귀 증거를 추가한다.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  motion-tests:
+    name: API·제작 흐름·컴포넌트 화면
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: 소스 확인
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: pnpm 준비
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - name: Node.js 준비
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: 잠금 파일 기준 의존성 설치
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: 모션 API와 제작 흐름 회귀 검사
+        run: |
+          pnpm exec vitest run \
+            apps/api/src/modules/studio-ai/motion-provider-contract.test.ts \
+            apps/api/src/modules/studio-ai/motion-provider-client.test.ts \
+            apps/api/src/modules/studio-ai/motion-provider-artifact.test.ts \
+            apps/api/src/modules/studio-ai/motion-production.controller.test.ts \
+            apps/web/src/domains/creator/generative/motion-production-client.test.ts \
+            apps/web/src/domains/creator/generative/motion-production-manager.test.ts \
+            apps/web/src/domains/creator/generative/motion-workflow.test.ts \
+            apps/web/src/domains/creator/generative/motion-workflow-editor.test.ts \
+            apps/web/src/domains/creator/generative/MotionProductionPanel.test.tsx \
+            apps/web/src/domains/creator/generative/MotionWorkflowPanel.test.tsx \
+            apps/web/src/domains/creator/generative/MotionProductionWorkspace.test.tsx \
+            tests/integration/motion-production-contract.test.ts
+      - name: Chromium 준비
+        run: pnpm exec playwright install chromium --with-deps
+      - name: 데스크톱·모바일 컴포넌트 화면 검증
+        run: node scripts/verify-motion-production-browser.mjs
+      - name: 컴포넌트 렌더링 증거 보관
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: motion-production-browser
+          path: artifacts/motion-production-browser/
+          retention-days: 7
+          if-no-files-found: warn

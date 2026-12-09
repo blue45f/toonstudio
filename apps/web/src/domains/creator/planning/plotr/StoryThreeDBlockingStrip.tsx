@@ -10,7 +10,6 @@ import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type
 import { useInRouterContext } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import type {
-  PlotrCameraSide,
   PlotrCutCard,
   StoryThreeDBlockingActor,
   StoryThreeDBlockingState,
@@ -22,7 +21,7 @@ import {
 
 export interface StoryThreeDBlockingStripProps {
   readonly activeCut: PlotrCutCard | null;
-  readonly previousCutSide?: PlotrCameraSide | null;
+  readonly previousBlocking?: StoryThreeDBlockingState | null;
   readonly actorALabel: string;
   readonly actorBLabel: string;
   readonly onApplyBlocking: (cutId: string, derived: DerivedThreeDBlockingSpec) => void;
@@ -83,7 +82,7 @@ function StageHandoffLink({
 
 export function StoryThreeDBlockingStrip({
   activeCut,
-  previousCutSide = null,
+  previousBlocking = null,
   actorALabel,
   actorBLabel,
   onApplyBlocking,
@@ -107,8 +106,8 @@ export function StoryThreeDBlockingStrip({
     [state, actorALabel, actorBLabel],
   );
   const derived = useMemo(
-    () => deriveBlockingToCutSpec(effectiveState, previousCutSide),
-    [effectiveState, previousCutSide],
+    () => deriveBlockingToCutSpec(effectiveState, previousBlocking),
+    [effectiveState, previousBlocking],
   );
 
   const [actorA, actorB] = effectiveState.actors;

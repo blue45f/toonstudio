@@ -10,6 +10,17 @@ import {
 const API_ORIGIN = "https://app-api.pixverse.ai";
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const RESULT_HOST = "media.pixverse.ai";
+const RATE_LIMIT_CODES = new Set([500044, 500069, 712008]);
+// 공식 Error Codes에서 입력·권한·미디어·잔액 거절로 확인한 코드만 확정 실패로 분류한다.
+// 내부 오류, 상위 네트워크 오류, 미확인 코드는 유료 작업의 접수 여부를 보장하지 않는다.
+const DEFINITE_REJECTION_CODES = new Set([
+  400, 10001, 10002, 10003, 10004, 10005, 10011,
+  400009, 400011, 400012, 400013, 400017, 400018, 400019, 400032,
+  500008, 500012, 500020, 500030, 500031, 500032, 500033, 500042, 500044, 500047,
+  500052, 500054, 500058, 500060, 500061, 500063, 500064, 500069, 500070, 500071,
+  500081, 500085, 500090, 500111, 500112, 500113, 500170,
+  701001, 701002, 701003, 701009, 701020, 701024, 701025, 702003, 712008, 4000012,
+]);
 export type MotionTaskStatus = "accepted" | "processing" | "completed" | "moderated" | "failed" | "unknown" | "output-unavailable";
 export type MotionCatalogKind = "templates" | "speakers" | "restyles" | "balance";
 export interface MotionProviderResult {
@@ -20,7 +31,7 @@ export interface MotionProviderResult {
   status: MotionTaskStatus;
   providerStatus?: number;
   outputUrl?: string;
-  /** Only the artifact download verifies accessibility, bytes, and integrity. */
+  /** 접근 가능 여부와 실제 바이트의 무결성은 산출물 다운로드에서만 검증한다. */
   outputVerified: false;
   credits?: number;
   data?: Record<string, unknown>;
@@ -48,7 +59,7 @@ function object(value: unknown): value is Record<string, unknown> {
 }
 function validKey(input: string): string {
   if (typeof input !== "string") throw new MotionValidationError("A user-supplied PixVerse API key is required.", "apiKey");
-  // Do not silently accept line breaks or other control characters.
+  // 줄바꿈 등 제어 문자를 묵인하지 않는다.
   if (/[\u0000-\u0020\u007f]/.test(input) || !/^[\u0021-\u007e]{8,512}$/.test(input)) {
     throw new MotionValidationError("The API key has an invalid length or format.", "apiKey");
   }
@@ -63,6 +74,11 @@ function nonnegative(value: unknown): number | undefined {
     typeof value === "string" && /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(value) ? Number(value) : NaN;
   return Number.isFinite(number) && number >= 0 && number <= Number.MAX_SAFE_INTEGER ? number : undefined;
 }
+function nonnegativeInteger(value: unknown): number | undefined {
+  const number = typeof value === "number" ? value :
+    typeof value === "string" && /^(?:0|[1-9][0-9]*)$/.test(value) ? Number(value) : NaN;
+  return Number.isSafeInteger(number) && number >= 0 ? number : undefined;
+}
 function token(value: unknown): string | undefined {
   return typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : undefined;
 }
@@ -74,7 +90,7 @@ function requiredId(value: unknown, traceId: string, deliveryUnknown: boolean): 
   if (!id) throw new MotionProviderError("INVALID_RESPONSE", "PixVerse did not return a safe resource identifier.", 502, traceId, deliveryUnknown);
   return id;
 }
-/** Returned links are never fetched by the key-bearing provider client. */
+/** API 키를 가진 공급자 클라이언트는 응답에 포함된 링크를 직접 요청하지 않는다. */
 export function safeMotionOutputUrl(value: unknown): string | undefined {
   if (typeof value !== "string" || value.length > 4096 || /[\u0000-\u0020\u007f]/.test(value)) return undefined;
   try {
@@ -120,7 +136,7 @@ function base(kind: MotionProviderResult["kind"], traceId: string, status: Motio
 }
 
 export class MotionProviderClient {
-  // Authentication is passed per request and is never retained on the instance.
+  // 인증 정보는 요청마다 받고 인스턴스에 저장하지 않는다.
   constructor(private readonly fetchImpl: typeof fetch = fetch) {}
 
   private async request(apiKey: string, method: "GET" | "POST", path: string, body?: string | FormData, upload = false): Promise<ProviderReply> {
@@ -135,12 +151,14 @@ export class MotionProviderClient {
     const timeout = setTimeout(() => controller.abort(), upload ? 60000 : 30000);
     const mutation = method === "POST";
     try {
-      // Fixed origin, no redirects, no retries. A timeout may follow an accepted paid request.
+      // 고정 출처만 호출하고 리다이렉트·재시도를 금지한다. 타임아웃 전에 유료 작업이 접수될 수 있다.
       const response = await this.fetchImpl(API_ORIGIN + path, { method, headers, body, signal: controller.signal, redirect: "manual" });
       if (!response.ok) {
         await response.body?.cancel().catch(() => undefined);
-        throw new MotionProviderError("HTTP_ERROR", "PixVerse returned HTTP " + response.status + ".", response.status === 429 ? 429 : 502,
-          traceId, mutation && (response.status >= 500 || response.status === 408));
+        // 408을 제외한 4xx는 확정 거절이다. 상태를 보존해야 컨트롤러가 접수 불명과 구분한다.
+        const definitive = response.status >= 400 && response.status < 500 && response.status !== 408;
+        throw new MotionProviderError("HTTP_ERROR", "PixVerse returned HTTP " + response.status + ".", definitive ? response.status : 502,
+          traceId, mutation && !definitive);
       }
       const envelope = await boundedJson(response, traceId, mutation);
       if (typeof envelope.ErrCode !== "number" || !Number.isSafeInteger(envelope.ErrCode)) {
@@ -148,9 +166,11 @@ export class MotionProviderClient {
       }
       if (envelope.ErrCode !== 0) {
         const type = object(envelope.Error) ? token(envelope.Error.Type) : undefined;
-        // Do not surface ErrMsg, which may echo submitted text, identifiers, or credentials.
-        throw new MotionProviderError("PROVIDER_REJECTED", "PixVerse rejected the request (code " + envelope.ErrCode + ").",
-          envelope.ErrCode === 500044 ? 429 : 422, traceId, false, envelope.ErrCode, type);
+        const definitive = DEFINITE_REJECTION_CODES.has(envelope.ErrCode);
+        const status = RATE_LIMIT_CODES.has(envelope.ErrCode) ? 429 : definitive ? 422 : 502;
+        // ErrMsg에는 입력 문장·식별자·자격증명이 되돌아올 수 있으므로 노출하지 않는다.
+        throw new MotionProviderError("PROVIDER_REJECTED", "PixVerse reported a request error (code " + envelope.ErrCode + ").",
+          status, traceId, mutation && !definitive, envelope.ErrCode, type);
       }
       if (!object(envelope.Resp)) throw new MotionProviderError("INVALID_RESPONSE", "The provider response has no result object.", 502, traceId, mutation);
       return { resp: envelope.Resp, traceId };
@@ -168,8 +188,8 @@ export class MotionProviderClient {
         data: { verified: true, audio_media_id: String(request.payload.audio_media_id) } };
     }
     if (request.resultKind === "mask") {
-      const keyframe = nonnegative(resp.keyframe_id);
-      if (keyframe === undefined || !Number.isSafeInteger(keyframe) || !Array.isArray(resp.mask_info)) {
+      const keyframe = nonnegativeInteger(resp.keyframe_id);
+      if (keyframe === undefined || !Array.isArray(resp.mask_info)) {
         throw new MotionProviderError("INVALID_RESPONSE", "The mask selection response is incomplete.", 502, traceId, true);
       }
       const masks = resp.mask_info.slice(0, 128).filter(object).flatMap((mask) => {
@@ -188,7 +208,7 @@ export class MotionProviderClient {
     const taskId = motionResourceId(inputId);
     const { resp, traceId } = await this.request(apiKey, "GET", "/openapi/v2/" + kind + "/result/" + taskId);
     const replyId = resp[kind === "image" ? "image_id" : "id"];
-    if (replyId !== undefined && requiredId(replyId, traceId, false) !== taskId) {
+    if (requiredId(replyId, traceId, false) !== taskId) {
       throw new MotionProviderError("INVALID_RESPONSE", "The provider returned a different task identifier.", 502, traceId);
     }
     if (typeof resp.status !== "number" || !Number.isSafeInteger(resp.status) || resp.status < 0 || resp.status > 999) {
@@ -197,7 +217,7 @@ export class MotionProviderClient {
     const outputUrl = resp.status === 1 ? safeMotionOutputUrl(resp.url) : undefined;
     const states: Record<number, MotionTaskStatus> = { 1: outputUrl ? "completed" : "output-unavailable", 5: "processing", 7: "moderated", 8: "failed" };
     return { ...base(kind, traceId, states[resp.status] ?? "unknown"), taskId, providerStatus: resp.status, outputUrl,
-      credits: nonnegative(resp.credits), data: { width: nonnegative(resp.outputWidth), height: nonnegative(resp.outputHeight),
+      credits: nonnegative(resp.credits), data: { width: nonnegativeInteger(resp.outputWidth), height: nonnegativeInteger(resp.outputHeight),
         duration: nonnegative(resp.duration), hasAudio: typeof resp.has_audio === "boolean" ? resp.has_audio : undefined } };
   }
 
@@ -226,12 +246,12 @@ export class MotionProviderClient {
       if (kind === "restyles") return { restyle_id: optionalId(item.restyle_id), name: safeText(item.name), thumbnail: safeMotionOutputUrl(item.thumbnail) };
       return {
         template_id: optionalId(item.template_id), display_name: safeText(item.display_name), display_prompt: safeText(item.display_prompt, 2048),
-        thumbnail_video_url: safeMotionOutputUrl(item.thumbnail_video_url), type: nonnegative(item.type),
+        thumbnail_video_url: safeMotionOutputUrl(item.thumbnail_video_url), type: nonnegativeInteger(item.type),
         qualities: Array.isArray(item.qualities) ? item.qualities.slice(0, 10).map((v) => safeText(v, 20)).filter(Boolean) : [],
-        effect_length: Array.isArray(item.effect_length) ? item.effect_length.slice(0, 20).map(nonnegative).filter((v) => v !== undefined) : [],
-        template_mode: safeText(item.template_mode, 32), canvas_image_count: nonnegative(item.canvas_image_count),
+        effect_length: Array.isArray(item.effect_length) ? item.effect_length.slice(0, 20).map(nonnegativeInteger).filter((v) => v !== undefined) : [],
+        template_mode: safeText(item.template_mode, 32), canvas_image_count: nonnegativeInteger(item.canvas_image_count),
         input_limit: Array.isArray(item.input_limit) ? item.input_limit.slice(0, 32).filter(object).map((v) => ({
-          input_key: safeText(v.input_key, 128), content_type: safeText(v.content_type, 20), name: safeText(v.name, 300), max_size: nonnegative(v.max_size),
+          input_key: safeText(v.input_key, 128), content_type: safeText(v.content_type, 20), name: safeText(v.name, 300), max_size: nonnegativeInteger(v.max_size),
         })) : [],
         outputs: Array.isArray(item.outputs) ? item.outputs.slice(0, 16).filter(object).map((v) => ({ content_type: safeText(v.content_type, 20) })) : [],
         credit_consume: Array.isArray(item.credit_consume) ? item.credit_consume.slice(0, 16).filter(object).map((v) => ({
@@ -239,8 +259,10 @@ export class MotionProviderClient {
         })) : [],
       };
     });
-    return { ...base("catalog", traceId, "completed"), data: { catalog: kind, items, page, pageSize, total: nonnegative(resp.total),
-      nextPage: raw.length >= pageSize ? page + 1 : undefined } };
+    const total = nonnegativeInteger(resp.total);
+    const hasNext = total === undefined ? raw.length >= pageSize : page * pageSize < total;
+    return { ...base("catalog", traceId, "completed"), data: { catalog: kind, items, page, pageSize, total,
+      nextPage: hasNext ? page + 1 : undefined } };
   }
 
   async upload(apiKey: string, kind: "image" | "media", file: MotionUploadFile): Promise<MotionProviderResult> {
@@ -265,6 +287,6 @@ export class MotionProviderClient {
     const taskId = requiredId(resp[field], traceId, true);
     return { ...base("upload", traceId, "completed"), taskId, data: { [field]: taskId,
       mediaKind: kind === "image" ? "image" : videoTypes.includes(file.mimeType) ? "video" : "audio",
-      mimeType: file.mimeType, width: nonnegative(resp.width), height: nonnegative(resp.height) } };
+      mimeType: file.mimeType, width: nonnegativeInteger(resp.width), height: nonnegativeInteger(resp.height) } };
   }
 }

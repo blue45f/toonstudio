@@ -147,7 +147,7 @@ describe("StudioGenerativePage", () => {
     mocks.status.mockResolvedValue({ configured: false, capabilities: [] });
     renderPage("layers");
     const tabs = within(screen.getByRole("tablist", { name: "만들기 방식" })).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["레이어 작화", "이미지 제작", "이미지로 만들기", "창작 작업실"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["레이어 작화", "이미지 제작", "제작 도구", "이미지로 만들기", "창작 작업실"]);
     expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByTestId("creative-boundary")).toBeNull();
     expect(mocks.creativeMount).not.toHaveBeenCalled();

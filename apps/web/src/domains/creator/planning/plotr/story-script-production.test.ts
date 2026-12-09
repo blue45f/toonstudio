@@ -5,6 +5,7 @@ import { parseStoryScriptCandidate } from "./story-script-assistance";
 import { extractConsistencyAssetsFromScript } from "./plotr-genre-templates";
 import { reconcileStoryCuts } from "./story-cut-reconciliation";
 import type { StoryThreeDBlockingState } from "./plotr-types";
+import { parseStoryScriptBuckets, scanStoryScript, storyScriptCutNumbers } from "./story-script-parser";
 
 const parse = (script: string) => parseScriptToPlotrCuts({ script, format: "ai-drama", inputMode: "script" });
 describe("제작 원고·카메라·영상 시간 보존", () => {
@@ -53,5 +54,52 @@ describe("제작 원고·카메라·영상 시간 보존", () => {
     expect(() => parseStoryScriptCandidate(JSON.stringify({ script: "[컷 1] 첫\n[컷 3] 끝" }), "rewrite", 2, "input")).toThrow(/컷 번호/u);
     expect(() => parseStoryScriptCandidate("not-json", "draft", 4, "input")).toThrow(/형식/u);
     expect(parseStoryScriptCandidate(JSON.stringify({ analysis: "컷 3의 동기가 불명확하다" }), "analyze", 2, "input").script).toBeNull();
+  });
+
+  it("여러 줄 대사 속 컷 번호를 실제 컷 경계로 오인하지 않는다", () => {
+    const script = '[컷 1] 도입\n민지: “표지에는 이렇게 써 있어.\n[컷 2] 안내문이야.\n여기까지야.”\n[컷 3] 다음 장면';
+    const cuts = parse(script);
+    expect(cuts.map((cut) => cut.sceneTitle)).toEqual(["1컷", "3컷"]);
+    expect(storyScriptCutNumbers(script)).toEqual([1, 3]);
+    expect(cuts[0]?.dialogues[0]?.text).toBe("표지에는 이렇게 써 있어.\n[컷 2] 안내문이야.\n여기까지야.");
+    expect(cuts[0]?.scriptSource).toContain("[컷 2] 안내문이야.");
+    expect(cuts[0]?.actionSummary).toBe("도입");
+    expect(cuts.map((cut) => cut.scriptNumber)).toEqual([1, 3]);
+  });
+  it("나레이션과 화자 없는 여러 줄 따옴표에도 같은 경계 규칙을 쓴다", () => {
+    const script = '[컷 4] 시작\n[내레이션] 『이야기\n[컷 90] 속의 이야기\n끝』\n[컷 7] 장면\n「편지\n8. 거짓 경계\n끝」\n[컷 11] 마침';
+    const buckets = scanStoryScript(script);
+    expect(storyScriptCutNumbers(script)).toEqual([4, 7, 11]);
+    expect(buckets?.[0]?.dialogues[0]).toMatchObject({ kind: "narration", text: "이야기\n[컷 90] 속의 이야기\n끝" });
+    expect(buckets?.[1]?.dialogues[0]).toMatchObject({ speaker: "등장인물", text: "편지\n8. 거짓 경계\n끝" });
+  });
+  it("짝이 다른 닫는 따옴표와 이스케이프된 따옴표로 대사를 일찍 끊지 않는다", () => {
+    const script = [
+      "[컷 1] 시작", '민지: "첫 줄', '[컷 90] 표지에 적힌 \\"', '계속"', "[컷 2] 중간",
+      "준: 「첫 줄", "[컷 91] 닫히지 않은 ”", "진짜 끝」", "[컷 3] 끝",
+    ].join("\n");
+    expect(storyScriptCutNumbers(script)).toEqual([1, 2, 3]);
+    expect(parse(script)[0]?.dialogues[0]?.text).toContain('[컷 90] 표지에 적힌 \\"');
+    expect(parse(script)[1]?.dialogues[0]?.text).toContain("[컷 91] 닫히지 않은 ”");
+  });
+  it("머리말은 첫 실제 컷에 남기고 일반 산문에는 명시 번호를 만들지 않는다", () => {
+    const explicit = scanStoryScript("작품 머리말\r\n[Cut 03] 도입\r\n민지: 안녕\r\n[컷 8] 끝");
+    expect(explicit?.[0]?.source).toBe("작품 머리말\n도입\n민지: 안녕");
+    expect(explicit?.map((bucket) => bucket.number)).toEqual([3, 8]);
+    expect(scanStoryScript("단락 하나\n단락 둘")).toBeNull();
+    expect(storyScriptCutNumbers("단락 하나\n단락 둘")).toEqual([]);
+    const prose = parseStoryScriptBuckets("단락 하나\n\n단락 둘", () => ["단락 하나", "단락 둘"]);
+    expect(prose.map((bucket) => bucket.number)).toEqual([undefined, undefined]);
+    expect(prose.map((bucket) => bucket.source)).toEqual(["단락 하나", "단락 둘"]);
+  });
+  it("정확히 보존할 수 없는 컷 번호와 과도한 산문 컷을 거절한다", () => {
+    expect(() => scanStoryScript("[컷 9007199254740993] 손실되는 번호")).toThrow(/컷 번호/u);
+    expect(() => parseStoryScriptBuckets("원문", () => Array.from({ length: 2_001 }, () => "문단"))).toThrow(/2,000컷/u);
+  });
+  it("AI 후보의 컷 수 검증도 인용된 가짜 컷 표기를 제외한다", () => {
+    const script = '[컷 1] 시작\n민지: “인용문\n[컷 88] 그대로 읽어.\n끝”\n[컷 2] 마무리';
+    const candidate = parseStoryScriptCandidate(JSON.stringify({ script }), "rewrite", 2, "원래 대본");
+    expect(candidate.script).toBe(script);
+    expect(() => parseStoryScriptCandidate(JSON.stringify({ script: script.replace("[컷 2] 마무리", "[컷 3] 마무리") }), "rewrite", 2, "원래 대본")).toThrow(/컷 번호/u);
   });
 });

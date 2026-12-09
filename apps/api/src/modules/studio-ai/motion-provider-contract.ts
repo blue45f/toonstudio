@@ -1,7 +1,7 @@
 /**
- * PixVerse public OpenAPI contracts, checked 2026-12-10.
- * Sources: https://docs.platform.pixverse.ai/llms.txt and endpoint pages.
- * Web/CLI OAuth model names and request contracts must not be mixed with these.
+ * PixVerse 공개 OpenAPI에서 확인한 요청 계약.
+ * 근거: https://docs.platform.pixverse.ai/llms.txt 와 각 엔드포인트 문서.
+ * 웹·CLI OAuth 모델명과 요청 형식을 이 계약에 섞지 않는다.
  */
 export const MOTION_OPERATION_CONTRACTS = {
   "text-to-video": { path: "/openapi/v2/video/text/generate", resultKind: "video" },
@@ -25,10 +25,10 @@ export const MOTION_OPERATION_CONTRACTS = {
 } as const;
 
 export const MOTION_DISABLED_OPERATIONS = {
-  modify: "The current public index does not provide a complete Modify request contract.",
-  "vibe-mv": "The published audio size, lyric timestamp, and required image schemas conflict.",
-  "clone-voice": "The published request schema contains response fields instead of voice inputs.",
-  "real-estate-agent": "This specialized workflow requires a separately verified account contract.",
+  modify: "공개 문서에 Modify의 완전한 요청 스키마가 없어 계약 확인이 필요해요.",
+  "vibe-mv": "공개 문서의 오디오 크기, 가사 타임스탬프, 필수 이미지 조건이 서로 달라 확인이 필요해요.",
+  "clone-voice": "공개 요청 스키마에 음성 입력 대신 응답 필드가 있어 계약 확인이 필요해요.",
+  "real-estate-agent": "계정별 계약 확인이 필요한 전용 워크플로예요.",
 } as const;
 
 export type MotionOperation = keyof typeof MOTION_OPERATION_CONTRACTS;
@@ -90,7 +90,7 @@ function integer(value: unknown, field: string, min: number, max: number): numbe
   }
   return value as number;
 }
-/** Resource identifiers remain strings outside JSON numeric request fields. */
+/** JSON 숫자 요청 필드 이외에서는 리소스 식별자를 문자열로 유지한다. */
 export function motionResourceId(value: unknown, field = "id"): string {
   const candidate = typeof value === "number" && Number.isSafeInteger(value) ? String(value) : value;
   if (typeof candidate !== "string" || !/^[1-9][0-9]{0,19}$/.test(candidate) ||
@@ -126,16 +126,16 @@ function source(p: Record<string, unknown>): Record<string, number> {
 function generation(
   p: Record<string, unknown>,
   models: readonly string[],
-  promptMax = 5000,
-  allowZeroDuration = false,
+  options: { promptMax?: number; allowZeroDuration?: boolean; template?: boolean } = {},
 ): Record<string, unknown> {
   const model = enumeration(p.model, "model", models);
-  const duration = integer(p.duration, "duration", allowZeroDuration ? 0 : 1, 15);
+  const duration = integer(p.duration, "duration", options.allowZeroDuration ? 0 : 1, 15);
   const quality = enumeration(p.quality, "quality", QUALITIES);
-  if (model === "v5.6" && ![5, 8, 10].includes(duration)) invalid("duration", "This model supports 5, 8, or 10 seconds.");
-  if (model === "v5" && ![5, 8].includes(duration)) invalid("duration", "This model supports 5 or 8 seconds.");
-  if (model === "v5.6" && duration === 10 && quality === "1080p") invalid("quality", "This model does not support 10 seconds at 1080p.");
-  const out: Record<string, unknown> = { model, prompt: text(p.prompt, "prompt", promptMax), duration, quality };
+  // 템플릿 조합은 해당 템플릿의 실시간 메타데이터와 공급자가 판정한다.
+  if (!options.template && model === "v5.6" && ![5, 8, 10].includes(duration)) invalid("duration", "This model supports 5, 8, or 10 seconds.");
+  if (!options.template && model === "v5" && ![5, 8].includes(duration)) invalid("duration", "This model supports 5 or 8 seconds.");
+  if (!options.template && model === "v5.6" && duration === 10 && quality === "1080p") invalid("quality", "This model does not support 10 seconds at 1080p.");
+  const out: Record<string, unknown> = { model, prompt: text(p.prompt, "prompt", options.promptMax ?? 5000, options.template), duration, quality };
   optionalSeedAndWebhook(p, out);
   return out;
 }
@@ -186,7 +186,7 @@ export function validateMotionRequest(operation: unknown, value: unknown): Valid
       const template = op === "video-template";
       const p = fields(value, [...GENERATION_FIELDS, ...(op === "text-to-video" ? ["aspect_ratio"] : ["img_id"]),
         ...(template ? ["template_id", "img_ids"] : []), "generate_audio_switch", "generate_multi_clip_switch"]);
-      out = generation(p, template ? REFERENCE_MODELS : CORE_MODELS, op === "text-to-video" ? 5000 : 2048);
+      out = generation(p, template ? REFERENCE_MODELS : CORE_MODELS, { promptMax: op === "text-to-video" ? 5000 : 2048, template });
       if (op === "text-to-video") out.aspect_ratio = ratio(p, out.model);
       else if (template) {
         out.template_id = numericId(p.template_id, "template_id");
@@ -214,7 +214,7 @@ export function validateMotionRequest(operation: unknown, value: unknown): Valid
       const videos = own(p, "video_references") ? array(p.video_references, "video_references", 2) : [];
       const images = own(p, "image_references") ? array(p.image_references, "image_references", 10) : [];
       if (!videos.length && !images.length) invalid("image_references", "At least one reference is required.");
-      out = generation(p, REFERENCE_MODELS, 5000, videos.length > 0);
+      out = generation(p, REFERENCE_MODELS, { allowZeroDuration: videos.length > 0 });
       if (videos.length && (out.model !== "v6" || out.duration !== 0 || p.reference_mode !== "omni")) {
         invalid("video_references", "Video references require v6, reference_mode=omni, and duration=0.");
       }
@@ -250,7 +250,7 @@ export function validateMotionRequest(operation: unknown, value: unknown): Valid
         if (own(item, "prompt")) result.prompt = text(item.prompt, "prompt", 2048, last);
         return result;
       });
-      // Local admission bounds, not a statement of the provider's maximum.
+      // 작업 공간의 허용 한도이며 공급자의 최대값을 뜻하지 않는다.
       if (total > 120) invalid("multi_transition", "This workspace admits at most 120 seconds in one multi-transition request.");
       out = { model: enumeration(p.model, "model", ["v5"]), quality: enumeration(p.quality, "quality", QUALITIES), multi_transition: transitions };
       if (own(p, "motion_mode")) out.motion_mode = enumeration(p.motion_mode, "motion_mode", ["normal", "fast"]);

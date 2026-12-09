@@ -164,7 +164,7 @@ export function createCreativeJobManager(options: CreativeJobManagerOptions) {
           const latest = await repository.get(context.scope, job.id, guard(context, signal));
           active(context, signal);
           await update(context, job.id, { state: latest.state, updatedAt: now(), error: text }, signal);
-        } catch (storeError) { throw new Error(text + " " + message(storeError, context), { cause }); }
+        } catch (storeError) { throw new Error(text + " " + message(storeError, context), { cause: storeError }); }
       }
       throw new Error(text, { cause });
     }
@@ -199,7 +199,7 @@ export function createCreativeJobManager(options: CreativeJobManagerOptions) {
         if (!disposed && (!context || current(context))) emit({ ready: false, error: message(cause, context) });
       } finally {
         if (context) invalidate(context);
-        if (!disposed && (!context || current(context))) emit({ busy: false });
+        if (!disposed && (!context || current(context))) emit({ busy: operations.size > 0 });
       }
     },
     async start(value: CreativeRequest): Promise<string | null> {
@@ -239,16 +239,15 @@ export function createCreativeJobManager(options: CreativeJobManagerOptions) {
           pendingReceipts.delete(receiptKey(context.scope, id));
         }
         if (!job.providerRequestId) throw new Error(unknownMessage());
-        if (job.state === "cancel-requested") {
-          job = await cancelAccepted(context, job, controller.signal);
-          if (terminal(job.state)) return;
-        }
-        if (!job.providerRequestId) throw new Error(unknownMessage());
+        // 취소 요청 뒤에도 공급자가 먼저 완료·실패했을 수 있다. 취소 재요청보다 확정 상태를 먼저 조회한다.
         const state = await poll(job.operation, job.providerRequestId, context.key, { signal: controller.signal, fetch: options.fetch });
         active(context, controller.signal);
         if (state === "completed") { await complete(context, job, controller.signal); return; }
-        await update(context, id, { state, updatedAt: now(), error: state === "failed"
+        const refreshed = await update(context, id, { state, updatedAt: now(), error: state === "failed"
           ? t("공급자가 생성 실패를 확인했어요. 원본 입력은 보관했습니다.", "The provider reported failure. Original inputs were retained.") : job.error }, controller.signal);
+        if ((state === "queued" || state === "running") && refreshed.state === "cancel-requested") {
+          await cancelAccepted(context, refreshed, controller.signal);
+        }
       });
     },
     async recover(id: string, providerRequestId: string): Promise<void> {
@@ -267,15 +266,10 @@ export function createCreativeJobManager(options: CreativeJobManagerOptions) {
     },
     async cancel(id: string): Promise<void> {
       await run(async (context, controller) => {
-        const job = await repository.get(context.scope, id, guard(context, controller.signal));
+        const job = await repository.cancelIntent(context.scope, id, guard(context, controller.signal));
         active(context, controller.signal);
-        if (terminal(job.state)) { await reload(context, controller.signal); return; }
-        if (job.state === "prepared") { await update(context, id, { state: "cancelled", updatedAt: now() }, controller.signal); return; }
-        if (!job.providerRequestId) {
-          await update(context, id, { state: "cancel-requested", updatedAt: now(),
-            error: t("접수 결과가 미확정이라 공급자 취소를 확인할 수 없어요. 요청 ID로 복구하면 취소를 이어갑니다.", "Provider cancellation cannot be confirmed while submission is uncertain. Recover the request ID to continue cancellation.") }, controller.signal);
-          return;
-        }
+        await reload(context, controller.signal);
+        if (terminal(job.state) || !job.providerRequestId) return;
         await cancelAccepted(context, job, controller.signal);
       }, { parallel: true });
     },
