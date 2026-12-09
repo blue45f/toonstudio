@@ -120,6 +120,36 @@ describe("창작 공급자 입력 계약", () => {
     expect(creativeProviderRequest(fixture("avatar"))).toMatchObject({ image_url: reference("image", "source").dataUrl, audio_url: reference("audio", "source").dataUrl });
     expect(creativeProviderRequest(fixture("video-lipsync"))).toMatchObject({ sync_mode: "cut_off" });
   });
+  it("업스케일의 예상 픽셀·변 길이 초과와 치수 누락을 POST 전에 거부한다", async () => {
+    const source = reference("image", "source");
+    const mock = vi.fn<typeof fetch>();
+    for (const input of [
+      request("image-upscale", { references: [{ ...source, width: 4096, height: 4096 }], options: { upscaleFactor: 4 } }),
+      request("image-upscale", { references: [{ ...source, width: 2048, height: 2048 }], options: { upscaleFactor: 3 } }),
+      request("image-upscale", { references: [{ ...source, width: 8192, height: 1 }], options: { upscaleFactor: 2 } }),
+      request("image-upscale", { references: [{ ...source, width: undefined }] }),
+    ]) await expect(submitCreativeTool(input, KEY, deps(mock))).rejects.toThrow();
+    expect(mock).not.toHaveBeenCalled();
+    expect(creativeProviderRequest(request("image-upscale", { references: [{ ...source, width: 2048, height: 512 }], options: { upscaleFactor: 4 } }))).toMatchObject({ upscale_factor: 4 });
+    expect(creativeProviderRequest(request("image-upscale", { references: [{ ...source, width: 2048, height: 2048 }] }))).toMatchObject({ upscale_factor: 2 });
+  });
+  it("소수 확대 배율의 예상 크기를 올림해 변 길이 한계를 검사한다", () => {
+    const source = { ...reference("image", "source"), height: 1 };
+    expect(() => creativeProviderRequest(request("image-upscale", { references: [{ ...source, width: 7447 }], options: { upscaleFactor: 1.1 } }))).not.toThrow();
+    expect(() => creativeProviderRequest(request("image-upscale", { references: [{ ...source, width: 7448 }], options: { upscaleFactor: 1.1 } }))).toThrow();
+  });
+  it("확장한 예상 크기를 같은 이미지 한계로 제한하고 경계 크기는 허용한다", async () => {
+    const source = reference("image", "source");
+    const mock = vi.fn<typeof fetch>();
+    const expand = { left: 1, right: 1, top: 0, bottom: 0 };
+    for (const item of [
+      { ...source, width: 8192, height: 1 },
+      { ...source, width: 4096, height: 4096 },
+      { ...source, height: undefined },
+    ]) await expect(submitCreativeTool(request("image-expand", { references: [item], options: { expand } }), KEY, deps(mock))).rejects.toThrow();
+    expect(mock).not.toHaveBeenCalled();
+    expect(creativeProviderRequest(request("image-expand", { references: [{ ...source, width: 8190, height: 2048 }], options: { expand } }))).toMatchObject({ expand_left: 1, expand_right: 1, expand_top: 0, expand_bottom: 0, zoom_out_percentage: 0 });
+  });
   it("참조 영상 모델이 지원하지 않는 seed와 길이·해상도·역할을 제출 전에 거부한다", () => {
     const input = fixture("video-reference");
     expect(creativeProviderRequest(input)).toMatchObject({ duration: "6", image_urls: [reference("image", "reference").dataUrl], video_urls: [reference("video", "reference").dataUrl], audio_urls: [reference("audio", "reference").dataUrl] });

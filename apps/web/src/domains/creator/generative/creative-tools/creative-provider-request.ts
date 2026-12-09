@@ -1,5 +1,6 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
+import { CREATIVE_INPUT_LIMITS } from "./creative-input";
 import {
   CREATIVE_LIMITS, creativeOperationSchema, parseCreativeRequest,
   type CreativeModel, type CreativeOperation, type CreativeOptions,
@@ -103,6 +104,20 @@ function singleImage(references: readonly CreativeReference[]): CreativeReferenc
   if (references.length !== 1) invalid("이미지 원본 한 장을 선택해 주세요.", "Select one source image.");
   return oneReference(references, "image", "source");
 }
+function sourceImageDimensions(source: CreativeReference): { width: number; height: number } {
+  const { width, height } = source;
+  if (width === undefined || height === undefined) {
+    invalid("실제 가로·세로 크기를 확인한 이미지 원본이 필요해요.", "A source image with verified dimensions is required.");
+  }
+  return { width, height };
+}
+/** 생성 후 미리보기와 다음 입력이 감당할 수 있는 한계를 예상 출력에도 적용한다. */
+function assertExpectedImageSize(width: number, height: number): void {
+  if (![width, height].every((value) => Number.isSafeInteger(value) && value > 0 && value <= CREATIVE_INPUT_LIMITS.maxEdge)
+    || width * height > CREATIVE_INPUT_LIMITS.maxPixels) {
+    invalid("예상 결과는 한 변 8192픽셀, 전체 16,777,216픽셀 이하여야 해요. 배율이나 확장 여백을 줄여 주세요.", "The predicted result must stay within 8192 pixels per edge and 16,777,216 pixels in total. Reduce the scale or margins.");
+  }
+}
 function exactPair(references: readonly CreativeReference[], firstKind: CreativeReference["kind"], firstRole: CreativeReference["role"], secondKind: CreativeReference["kind"], secondRole: CreativeReference["role"]): readonly [CreativeReference, CreativeReference] {
   if (references.length !== 2) invalid("이 작업에 필요한 참조 두 개를 선택해 주세요.", "Select the two references required for this operation.");
   return [oneReference(references, firstKind, firstRole), oneReference(references, secondKind, secondRole)];
@@ -179,12 +194,19 @@ export function creativeProviderRequest(input: CreativeRequest): Payload {
       if (prompt.length > 500 || count > 4 || expand.left + expand.right + expand.top + expand.bottom === 0) {
         invalid("확장할 여백, 500자 이하 지시와 4장 이하 출력 수를 확인해 주세요.", "Set nonzero margins, a prompt of up to 500 characters and at most 4 outputs.");
       }
+      const { width, height } = sourceImageDimensions(source);
+      assertExpectedImageSize(width + expand.left + expand.right, height + expand.top + expand.bottom);
       return { image_url: source.dataUrl, prompt, expand_left: expand.left, expand_right: expand.right, expand_top: expand.top, expand_bottom: expand.bottom, zoom_out_percentage: 0, num_images: count, output_format: "png", enable_safety_checker: true, ...seedOption(options) };
     }
     case "image-remove-background":
       return { image_url: singleImage(request.references).dataUrl, ...(prompt ? { prompt } : {}) };
-    case "image-upscale":
-      return { image_url: singleImage(request.references).dataUrl, upscale_factor: options.upscaleFactor ?? 2, enable_safety_checker: true, ...(prompt ? { prompt } : {}), ...seedOption(options) };
+    case "image-upscale": {
+      const source = singleImage(request.references);
+      const { width, height } = sourceImageDimensions(source);
+      const factor = options.upscaleFactor ?? 2;
+      assertExpectedImageSize(Math.ceil(width * factor), Math.ceil(height * factor));
+      return { image_url: source.dataUrl, upscale_factor: factor, enable_safety_checker: true, ...(prompt ? { prompt } : {}), ...seedOption(options) };
+    }
     case "image-layers":
       return { image_url: singleImage(request.references).dataUrl, num_layers: options.layers ?? 4, output_format: "png", enable_safety_checker: true, ...(prompt ? { prompt } : {}), ...seedOption(options) };
     case "visual-prompt":
