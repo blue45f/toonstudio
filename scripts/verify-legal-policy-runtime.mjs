@@ -17,23 +17,24 @@ const {
   LegalController,
 } = require("../apps/api/dist/apps/api/src/modules/legal/legal.controller.js");
 
-// Privacy & Terms revision 2026-12-02: PIPA Art. 22-2/26/28-8/29/30, AI Basic Act Art. 31, E-Commerce Art. 17.
-// Pin those reviewed versions; a runtime/build repair must never rewrite the policy body.
+// 기존 시행일 2026-12-02와 AI 전송 안내 보완일 2026-12-09를 구분한다.
+// OpenRouter의 2027-01-10 시행 예정 조건을 고지해도 ToonStudio 약관 시행일을 바꾸지 않는다.
+// 검토한 본문·식별자를 고정하며, 런타임/빌드 수리로 안내를 암묵적으로 바꾸지 않는다.
 for (const [policy, digest] of [
-  ["terms-of-service", "995482dc26c4d00e687904bc22a2247ddb7503d472f14138b285f8aa174b0589"],
-  ["privacy-policy", "5d91dc248320d6a023896a82364ed8f7c5202d140017dfc91dcdaa660d38873f"],
+  ["terms-of-service", "ba4a13950f065df943e57faa2f34fd664ab958a2f240181c863ae1bfbdfd22e8"],
+  ["privacy-policy", "025a8da0e44804cd8f60565c27b744233ac6318517f72ba3616808e9736fc6b2"],
 ]) {
   test(`${policy}: reviewed legal body is unchanged and its identity is stable`, () => {
     const document = getStaticPolicyDocument(policy);
     assert.equal(createHash("sha256").update(document.body).digest("hex"), digest);
     assert.equal(document.source, "static");
+    assert.equal(document.effectiveAt, "2026-12-02T00:00:00.000+09:00");
+    assert.equal(document.versionLabel, "내장본 v2026.12.09 · AI 전송 안내 보완");
     if (policy === "privacy-policy") {
-      assert.equal(document.versionLabel, "내장본 v2026.12.02");
-      assert.equal(document.contentHash, "static-privacy-20261202-toonstudio-pipa-compliance");
+      assert.equal(document.contentHash, "static-privacy-20261209-ai-transmission-notice");
     }
     if (policy === "terms-of-service") {
-      assert.equal(document.versionLabel, "내장본 v2026.12.02");
-      assert.equal(document.contentHash, "static-terms-20261202-toonstudio-ai-ecommerce");
+      assert.equal(document.contentHash, "static-terms-20261209-ai-transmission-notice");
     }
     assert.equal(document, getStaticPolicyDocument(policy));
     assert.equal(Object.isFrozen(document), true);

@@ -1,4 +1,11 @@
 import { isOpenRouterFreeModel } from "@toonstudio/contracts/studio-openrouter-free";
+import {
+  openRouterBaseUrlForRegion,
+  openRouterPrivacyIssue,
+  resolveOpenRouterPrivacySettings,
+  type OpenRouterPrivacySettings,
+} from "@toonstudio/contracts/studio-ai-transmission-policy";
+import type { StudioAiTransmissionConsent } from "../studio-ai-privacy-guard";
 
 import {
   DEFAULT_FREE_SAFETY_CUTOFF_RATIO,
@@ -67,7 +74,8 @@ export type ZeroBillBlockReason =
   | "retired_model_blocked"
   | "auth_failed"
   | "free_billing_unconfirmed"
-  | "training_consent_required";
+  | "training_consent_required"
+  | "openrouter_transmission_consent_required";
 
 export type ZeroBillPrivacyTier =
   | "no-training"
@@ -94,6 +102,7 @@ export interface ZeroBillProviderResolution {
   readonly dailyTokenCap: number;
   readonly timeoutMs: number;
   readonly extraHeaders?: Readonly<Record<string, string>>;
+  readonly openRouterPrivacy?: OpenRouterPrivacySettings;
 }
 
 export interface ZeroBillProviderQuotaStatus {
@@ -150,7 +159,7 @@ export interface ZeroBillCascadeAttempt {
   readonly httpStatus: number | null;
 }
 
-export interface ZeroBillCascadeRequest {
+export interface ZeroBillCascadeRequest extends StudioAiTransmissionConsent {
   readonly systemInstruction: string;
   readonly userPrompt: string;
   readonly jsonSchema?: {
@@ -431,6 +440,7 @@ export function resolveZeroBillFreeProviders(
       "ONPOD_API_ENV_STUDIO_AI_FREE_OPENROUTER_MODEL",
     ]) || "openrouter/free";
   const openrouterCheck = isFreeModelWhitelisted("openrouter-free", openrouterModel);
+  const openRouterPrivacy = resolveOpenRouterPrivacySettings(env);
 
   return [
     {
@@ -582,8 +592,9 @@ export function resolveZeroBillFreeProviders(
       manuscriptSafe: false,
       privacyTier: "unconfirmed-policy",
       freeBillingConfirmed: freeBillingConfirmed(env, "OPENROUTER"),
-      configured: openrouterKey.length > 0,
-      endpoint: "https://openrouter.ai/api/v1/chat/completions",
+      configured: openrouterKey.length > 0 && openRouterPrivacyIssue(openRouterPrivacy) === null,
+      endpoint: `${openRouterBaseUrlForRegion(openRouterPrivacy.region)}/chat/completions`,
+      openRouterPrivacy,
       apiKey: openrouterKey,
       model: openrouterModel,
       modelAllowed: openrouterCheck.allowed,

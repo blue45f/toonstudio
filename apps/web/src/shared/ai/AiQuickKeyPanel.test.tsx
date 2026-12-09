@@ -218,12 +218,15 @@ describe("AiQuickKeyPanel", () => {
   });
 
   it("유료 키를 '먼저 쓴다'에 동의하고 등록하면 유료 키 먼저가 켜지고, 함께 먼저 쓰게 될 기존 유료 키를 미리 알린다", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => json({ data: [{ id: "claude-opus-5-5" }] })));
+    const fetchMock = vi.fn(async () => json({ data: [{ id: "claude-opus-5-5" }] }));
+    vi.stubGlobal("fetch", fetchMock);
     const { input } = renderPanel();
     pasteInto(input, CLAUDE);
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "등록" }));
-    await screen.findByText(/키를 확인하고 등록했어요/u);
+    // 첫 Claude 확인은 SDK를 지연 로드한다. 모델 목록은 합성 fetch로만 확인한다.
+    await screen.findByText(/키를 확인하고 등록했어요/u, {}, { timeout: 10_000 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     const routing = userAiRoutingSettings(getUserAiSnapshot().configuration);
     expect(routing.allowPaidFallback).toBe(true);
     expect(routing.preferPaidKeys).toBe(true);

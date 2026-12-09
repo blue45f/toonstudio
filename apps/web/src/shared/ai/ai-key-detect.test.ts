@@ -6,6 +6,7 @@ import { detectAiKeyProvider, maskAiKey, normalizePastedAiKey, splitPastedAiKeys
 import { addQuickKey, chooseQuickKeyModel, findQuickKeyConnection, isQuickKeyRegistered, quickKeyProviderOf, removeQuickKey } from "./ai-quick-key";
 import { userAiConnectionsForCapability, userAiPersonalFirstConnectionsForCapability } from "./user-ai-store";
 import { EMPTY_AI_CONFIGURATION, normalizeUserAiConfiguration, userAiRoutingSettings } from "./user-ai-types";
+import { TEST_OPENROUTER_PRIVACY } from "./ai-data-transfer.test-fixtures";
 
 // 실제 키가 아니라 형식만 맞춘 가짜 값이다.
 const GEMINI = `AIza${"A".repeat(35)}`;
@@ -185,7 +186,11 @@ describe("addQuickKey / removeQuickKey", () => {
     const added = addQuickKey(legacy, "openrouter", replacement, confirmedOpenRouterKey);
     const saved = normalizeUserAiConfiguration(added.configuration);
     expect(saved.connections[0]?.apiKeys?.map((key) => key.openRouterFreeBillingConfirmed === true)).toEqual([false, true]);
-    expect(userAiConnectionsForCapability("text", saved).map((route) => route.apiKey)).toEqual([replacement]);
+    expect(userAiConnectionsForCapability("text", saved)).toHaveLength(0);
+    const reviewed = normalizeUserAiConfiguration({ ...saved, connections: saved.connections.map((entry) => ({
+      ...entry, apiKeys: entry.apiKeys?.map((key) => key.apiKey === replacement ? { ...key, openRouterPrivacy: TEST_OPENROUTER_PRIVACY } : key),
+    })) });
+    expect(userAiConnectionsForCapability("text", reviewed).map((route) => route.apiKey)).toEqual([replacement]);
   });
 
   it("무료 OpenRouter 빠른 등록으로 꺼 둔 유료 BYOK 연결을 다시 켜지 않는다", () => {

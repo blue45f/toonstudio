@@ -10,7 +10,15 @@ import {
 } from "./studio-free-ai-zero-bill-router";
 import { validateAssistModeStructuredOutput } from "./studio-openai-creative-assist.dto";
 
+const privacyEnv = {
+  STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED: "true",
+  STUDIO_AI_OPENROUTER_POLICY_VERSION: "2027-01-10",
+  STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS: "testprovider",
+};
+const transmissionConsent = { dataClass: "private" as const, openRouterPolicyVersion: "2027-01-10" };
+
 const confirmedAccounts = {
+  ...privacyEnv,
   STUDIO_AI_FREE_OPENAI_CONFIRMED: "true",
   STUDIO_AI_FREE_GEMINI_CONFIRMED: "true",
   STUDIO_AI_FREE_GITHUB_MODELS_CONFIRMED: "true",
@@ -37,7 +45,7 @@ describe("StudioFreeAiZeroBillRouter (₩0 Fail-Closed 다중 무료 AI 캐스�
     };
 
     const router = new StudioFreeAiZeroBillRouter();
-    const status = router.getFreeQuotaStatus({ ...fakeSecrets, ...confirmedAccounts }, Date.parse("2026-11-21T10:00:00.000Z"));
+    const status = router.getFreeQuotaStatus({ ...fakeSecrets, ...confirmedAccounts }, Date.parse("2026-11-21T10:00:00.000Z"), transmissionConsent);
 
     expect(status.guaranteedZeroCostUsd).toBe(0);
     expect(status.guaranteedZeroCostLabel).toBe("$0.00");
@@ -60,7 +68,7 @@ describe("StudioFreeAiZeroBillRouter (₩0 Fail-Closed 다중 무료 AI 캐스�
     const router = new StudioFreeAiZeroBillRouter();
     const fetchMock = vi.fn<typeof fetch>();
     const report = router.getFreeQuotaStatus(env);
-    expect(report.summary).toMatchObject({ configuredCloudCount: 3, activeCloudCount: 0 });
+    expect(report.summary).toMatchObject({ configuredCloudCount: 2, activeCloudCount: 0 });
     expect(report.providers.find((p) => p.id === "openai-free-share")).toMatchObject({ blocked: true, blockReason: "free_billing_unconfirmed", blockedUntilUtc: null });
     const result = await router.executeCascade(
       { systemInstruction: "웹툰", userPrompt: "주인공", localDeterministicOutput: () => "{}" },
@@ -141,6 +149,7 @@ describe("StudioFreeAiZeroBillRouter (₩0 Fail-Closed 다중 무료 AI 캐스�
           systemInstruction: buildModeSystemInstruction(mode),
           userPrompt: input.inputText,
           preferredProviders: [providerId],
+          ...transmissionConsent,
           jsonSchema,
         }, {
           env, fetchImpl: fetchMock,
@@ -155,12 +164,37 @@ describe("StudioFreeAiZeroBillRouter (₩0 Fail-Closed 다중 무료 AI 캐스�
           expect(body.messages[0].content).toContain(JSON.stringify(jsonSchema.schema));
         }
         if (providerId === "openrouter-free") {
-          expect(body.provider).toEqual({ max_price: { prompt: 0, completion: 0, request: 0 }, allow_fallbacks: false });
+          expect(body.provider).toMatchObject({ max_price: { prompt: 0, completion: 0, request: 0 }, allow_fallbacks: false, data_collection: "deny", zdr: true, only: ["testprovider"] });
+          expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get("X-OpenRouter-Cache")).toBe("false");
+          expect(fetchMock.mock.calls[0]?.[1]?.redirect).toBe("error");
           expect(body.plugins).toEqual([{ id: "web", enabled: false }]);
         }
       }
     },
   );
+
+  it("OpenRouter 개인정보 거절은 다른 제공자 fallback이나 전송을 만들지 않는다", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    const router = new StudioFreeAiZeroBillRouter();
+    const env = { ...confirmedAccounts, STUDIO_AI_FREE_OPENROUTER_API_KEY: "fixture-router", STUDIO_AI_FREE_GROQ_API_KEY: "fixture-groq" };
+    const result = await router.executeCascade({
+      ...transmissionConsent, preferredProviders: ["openrouter-free"], systemInstruction: "대사 점검", userPrompt: "담당자 author@example.com",
+    }, { env, fetchImpl: fetchMock });
+    expect(result).toMatchObject({ ok: false, errorCode: "OPENROUTER_TRANSMISSION_BLOCKED" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(router.getFreeQuotaStatus(env).providers.find((p) => p.id === "openrouter-free")?.usedRequests).toBe(0);
+  });
+
+  it("계정 확인과 전역 학습 허용이 있어도 요청별 동의 없는 OpenRouter는 보내지 않는다", async () => {
+    const router = new StudioFreeAiZeroBillRouter();
+    const fetchMock = vi.fn<typeof fetch>();
+    const result = await router.executeCascade({ systemInstruction: "대사 점검", userPrompt: "빗속에서 재회한다.", localDeterministicOutput: () => "{}" }, {
+      env: { ...confirmedAccounts, STUDIO_AI_FREE_OPENROUTER_API_KEY: "fixture-router" }, fetchImpl: fetchMock,
+    });
+    expect(result.providerId).toBe("local-zero-cost-fallback");
+    expect(result.attempts).toContainEqual(expect.objectContaining({ providerId: "openrouter-free", reason: "openrouter_transmission_consent_required" }));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it("동시 요청은 같은 토큰 잔액을 한 번만 예약하고 응답 후 남은 용량을 다시 사용한다", async () => {
     const router = new StudioFreeAiZeroBillRouter();
@@ -235,6 +269,7 @@ describe("StudioFreeAiZeroBillRouter (₩0 Fail-Closed 다중 무료 AI 캐스�
       },
       {
         env: {
+          ...privacyEnv,
           OPENAI_API_KEY: "test-openai",
           OPENAI_MODEL: "gpt-5-paid",
           GEMINI_API_KEY: "test-gemini",
@@ -407,6 +442,7 @@ describe("StudioFreeAiZeroBillRouter (₩0 Fail-Closed 다중 무료 AI 캐스�
 
   it("클라우드 공급자 엔드포인트 호스트가 공식 도메인과 정확히 일치하고 위조된 로컬 Ollama URL은 차단한다", () => {
     const resolved = resolveZeroBillFreeProviders({
+      ...privacyEnv,
       OPENAI_API_KEY: "test-openai",
       GEMINI_API_KEY: "test-gemini",
       STUDIO_AI_FREE_GITHUB_MODELS_API_KEY: "test-github",

@@ -101,6 +101,33 @@ describe("StudioOpenAiCreativeAssistService & Controller", () => {
     vi.restoreAllMocks();
   });
 
+  it("같은 비공개 창작 입력도 사용자 사이에 응답 캐시로 재사용하지 않는다", async () => {
+    const service = new StudioOpenAiCreativeAssistService();
+    const fetchImpl = vi.fn<typeof fetch>(async () => createDialogueResponse());
+    const env = { STUDIO_AI_FREE_GROQ_API_KEY: "fixture-groq", STUDIO_AI_FREE_GROQ_CONFIRMED: "true" };
+    const input = { mode: "dialogue-polish" as const, inputText: "아직 공개하지 않은 결말에서 다시 만난다." };
+    const first = await service.assistWithZeroBillCascade("user:first", input, { env, fetchImpl });
+    const second = await service.assistWithZeroBillCascade("user:second", input, { env, fetchImpl });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(service.responseCacheStats().entries).toBe(0);
+    expect(first.privacy).toMatchObject({ storeData: false, applicationResponseCache: "disabled", providerRetention: "provider-policy" });
+    expect(second.attempts).not.toContainEqual(expect.objectContaining({ reason: "response_cache_hit" }));
+  });
+
+  it("민감정보로 선언한 OpenRouter 요청은 첫 외부 호출 전 막고 로컬 처리는 유지한다", async () => {
+    const service = new StudioOpenAiCreativeAssistService();
+    const fetchImpl = vi.fn<typeof fetch>();
+    const input = {
+      mode: "dialogue-polish" as const, inputText: "허구의 인물이 다시 만난다.",
+      dataClass: "sensitive" as const, openRouterPolicyVersion: "2027-01-10",
+    };
+    await expect(service.assistWithZeroBillCascade("user:private", input, { env: {}, fetchImpl }))
+      .rejects.toMatchObject({ response: { code: "OPENROUTER_TRANSMISSION_BLOCKED" } });
+    await expect(service.assistWithZeroBillCascade("user:private", input, { env: {}, fetchImpl, localOnly: true }))
+      .resolves.toMatchObject({ providerTier: "local-fallback" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("reports unconfigured status safely without leaking keys when OPENAI_API_KEY is absent", () => {
     const service = new StudioOpenAiCreativeAssistService();
     const status = service.status({});

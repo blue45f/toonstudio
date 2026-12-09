@@ -359,14 +359,14 @@ export function buildFreeAiCacheKey(mode: string, locale: string, prompt: string
 
 function detectCacheBypassReason(input: FreeAiCacheKeyInput): FreeAiCacheBypassReason | null {
   if ((input.piiRedactedCount ?? 0) > 0) return "pii_redacted_bypass";
-  if (input.isPrivateUserContext === true) return "private_user_context_bypass";
+  if (input.isPrivateUserContext !== false) return "private_user_context_bypass";
   if (redactCreatorSensitiveText(input.prompt).redactedCount > 0) return "pii_detected_in_prompt_bypass";
   return null;
 }
 
 /**
  * PII 안전 정규화 프롬프트 응답 캐시 (SHA-256 + Bounded LRU + TTL).
- * `piiRedactedCount > 0`, `isPrivateUserContext === true`, 원문 PII 감지 요청은 절대 저장·조회하지 않는다.
+ * 개인정보 탐지 또는 공개 입력으로 명시하지 않은 요청은 저장·조회하지 않는다.
  */
 export class StudioFreeAiResponseCache {
   private readonly entries = new Map<string, FreeAiCachedResponse>();
@@ -469,13 +469,14 @@ export function lookupCachedZeroBillAssist<TResult>(params: {
   readonly mode: string;
   readonly userPrompt: string;
   readonly piiRedactedCount: number;
+  readonly isPrivateUserContext?: boolean;
   readonly remainingDaily: number;
   readonly dailyLimit: number;
   readonly nowMs?: number;
   readonly parse: (content: string) => TResult;
 }) {
   const cached = params.cache.get(
-    { mode: params.mode, locale: "ko", prompt: params.userPrompt, piiRedactedCount: params.piiRedactedCount },
+    { mode: params.mode, locale: "ko", prompt: params.userPrompt, piiRedactedCount: params.piiRedactedCount, isPrivateUserContext: params.isPrivateUserContext },
     params.nowMs,
   );
   if (!cached.hit || !cached.entry) return null;
@@ -488,7 +489,7 @@ export function lookupCachedZeroBillAssist<TResult>(params: {
       result: params.parse(cached.entry.content),
       costGuaranteedZeroUsd: 0 as const,
       paidBillingBlocked: true as const,
-      privacy: { storeData: false as const, piiRedactedCount: params.piiRedactedCount },
+      privacy: { storeData: true as const, applicationResponseCache: "public-only" as const, piiRedactedCount: params.piiRedactedCount },
       quota: { remainingDaily: params.remainingDaily, dailyLimit: params.dailyLimit },
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
       attempts: [{ providerId: cached.entry.providerId, model: cached.entry.model, outcome: "succeeded" as const, reason: "response_cache_hit", httpStatus: 200 }],
