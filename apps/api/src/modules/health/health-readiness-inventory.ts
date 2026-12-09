@@ -23,6 +23,7 @@ export const REQUIRED_DATABASE_RELATIONS = [
   "app_setting",
   "business_inquiry",
   "character_canon_library",
+  "comic_world_library",
   "collection",
   "collection_item",
   "commerce_entitlement",

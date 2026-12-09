@@ -55,7 +55,7 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(157);
+  expect(manifest).toHaveLength(158);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
@@ -66,6 +66,7 @@ test("manifest lists every numbered SQL migration exactly once in order", () => 
     "0155_studio_layered_stage_job",
     "0156_studio_scenario_project",
     "0157_character_canon_library",
+    "0158_comic_world_library",
   ]);
   expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(manifest.length);
 });
@@ -1458,6 +1459,7 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "admin_workspace_access_audit",
     "business_inquiry",
     "character_canon_library",
+    "comic_world_library",
     "commerce_entitlement",
     "commerce_order",
     "commerce_payment_event",

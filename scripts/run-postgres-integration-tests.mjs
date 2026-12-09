@@ -24,6 +24,7 @@ const CREATOR_MARKETPLACE_DB_VERIFIER =
 
 export const POSTGRES_INTEGRATION_SUITES = Object.freeze([
   "apps/api/src/modules/me/me-character-canon.integration.test.ts",
+  "apps/api/src/modules/me/me-comic-world.integration.test.ts",
   "apps/api/src/modules/admin-production-changes/admin-production-changes.integration.test.ts",
   "apps/api/src/modules/admin-nestjs-quality/admin-nestjs-quality.integration.test.ts",
   "scripts/production-operations-runtime-acl.integration.test.mjs",
