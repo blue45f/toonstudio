@@ -25,13 +25,25 @@ export async function installNormalRefinementEnvironment(page: Page) {
   });
   const pageErrors: string[] = [], routeErrors: string[] = [], aiRequests: string[] = [], modelRequests: string[] = [];
   const consoleErrors: { text: string; url: string }[] = [], failedRequests: { url: string; error: string | null }[] = [];
+  const expectedOstCancellations: typeof failedRequests = [];
   const offlineResponses = new Set<string>(), heldUrls: string[] = [];
   let release: () => void = () => undefined;
   let holding = true, settled = false;
   const gate = new Promise<void>(resolve => { release = resolve; });
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("console", message => { if (message.type() === "error") consoleErrors.push({ text: message.text(), url: message.location().url }); });
-  page.on("requestfailed", request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText ?? null }));
+  page.on("requestfailed", request => {
+    const failure = { url: request.url(), error: request.failure()?.errorText ?? null };
+    const resource = new URL(failure.url);
+    // The app intentionally aborts this unrelated fetch when its music player effect
+    // cleans up (including React StrictMode in Vite). Retain it in the audit evidence.
+    if (failure.error === "net::ERR_ABORTED" && request.method() === "GET" && request.resourceType() === "fetch"
+      && resource.pathname === "/audio/playlist.json" && resource.origin === new URL(page.url()).origin) {
+      expectedOstCancellations.push(failure);
+    } else {
+      failedRequests.push(failure);
+    }
+  });
   page.on("response", response => {
     if (response.status() === 503 && new URL(response.url()).pathname.startsWith("/api/")) offlineResponses.add(response.url());
   });
@@ -73,7 +85,7 @@ export async function installNormalRefinementEnvironment(page: Page) {
         && error.text === "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"));
       await info.attach("normal-refinement-network", { body: JSON.stringify({
         pageErrors, routeErrors, aiRequests, modelRequests, failedRequests, consoleErrors, unexpectedConsole,
-        offlineResponses: [...offlineResponses], heldUrls, settled,
+        offlineResponses: [...offlineResponses], expectedOstCancellations, heldUrls, settled,
       }), contentType: "application/json" });
       expect(pageErrors).toEqual([]); expect(routeErrors).toEqual([]);
       expect(aiRequests).toEqual([]); expect(modelRequests).toEqual([]);
