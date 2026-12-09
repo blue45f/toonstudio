@@ -25,8 +25,8 @@ async function flush() { await act(async () => { await Promise.resolve(); await 
 async function advance(ms = 800) { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); }
 const unloadGuards: EventListenerOrEventListenerObject[] = [];
 beforeEach(() => {
-  vi.useFakeTimers(); const add = window.addEventListener.bind(window);
-  vi.spyOn(window, "addEventListener").mockImplementation((type, listener, options) => { if (type === "beforeunload") unloadGuards.push(listener); add(type, listener, options); });
+  vi.useFakeTimers(); const browserWindow: Window = window; const add = browserWindow.addEventListener.bind(browserWindow);
+  vi.spyOn(browserWindow, "addEventListener").mockImplementation((type, listener, options) => { if (type === "beforeunload") unloadGuards.push(listener); add(type, listener, options); });
 });
 afterEach(async () => {
   cleanup(); await Promise.resolve(); await Promise.resolve();
