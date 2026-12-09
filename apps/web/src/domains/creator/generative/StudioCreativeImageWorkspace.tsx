@@ -8,6 +8,7 @@ import { cn } from "@/shared/lib/utils";
 
 import { studioPersonalImageRoutes } from "../ai/studio-ai-personal-image-route";
 import type { StudioAiImageSize } from "../ai/studio-ai-client";
+import { inspectStudioAiReferenceImageDataUrl, STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS } from "../ai/studio-ai-reference-images";
 import type { BrandKit } from "../studio-brand-kit";
 import { getProductStudioBrandKitSqliteRepository } from "../studio-brand-kit-sqlite-repository";
 import type { StudioNamedPalette } from "../studio-palette-library";
@@ -18,6 +19,7 @@ import {
 } from "./creative-image-engine";
 import { downloadCreativeImage, readCreativeImageFile, type CreativeImageInput } from "./creative-image-files";
 import { CREATIVE_IMAGE_HISTORY_LIMITS, creativeImageHistoryStore } from "./creative-image-history";
+import { creativeImagePendingStore, type CreativeImagePendingLease } from "./creative-image-pending";
 
 const FIELD = "min-h-11 w-full min-w-0 rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
@@ -37,6 +39,13 @@ const SIZES: readonly { id: StudioAiImageSize; ko: string; en: string }[] = [
   { id: "1792x1024", ko: "가로", en: "Landscape" },
 ];
 interface Candidate { readonly result: CreativeImageResult; readonly saved: boolean }
+function referenceBytes(references: readonly CreativeImageReference[]): number {
+  return references.reduce((total, reference) => {
+    const inspected = inspectStudioAiReferenceImageDataUrl(reference.dataUrl);
+    if (!inspected.ok) throw new Error(inspected.error);
+    return total + inspected.data.decodedBytes;
+  }, 0);
+}
 export interface StudioCreativeImageWorkspaceProps {
   readonly ownerId: string;
   readonly projectId: string;
@@ -81,6 +90,7 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCre
   const sourceInput = useRef<HTMLInputElement>(null);
   const referenceInput = useRef<HTMLInputElement>(null);
   const storageInFlight = useRef(false);
+  const pendingLease = useRef<CreativeImagePendingLease | null>(null);
   const selected = candidates.find((candidate) => candidate.result.id === selectedId) ?? candidates[0];
   const unsaved = candidates.some((candidate) => !candidate.saved);
   const locked = busy || reading || saving;
@@ -88,21 +98,38 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCre
   const libraryFull = savedCount >= CREATIVE_IMAGE_HISTORY_LIMITS.maxResults;
   const batchExceedsCapacity = savedCount + batchCount > CREATIVE_IMAGE_HISTORY_LIMITS.maxResults;
   const kit = kits.find((item) => item.id === kitId);
+  const logo = kit?.logo;
   const colors = palettes.find((item) => item.id === kit?.paletteId)?.colors.slice(0, 12) ?? [];
   const needsSource = operation !== "generate";
 
   useEffect(() => {
     alive.current = true;
-    return () => { alive.current = false; inputRevision.current += 1; controller.current?.abort(); };
+    return () => { alive.current = false; inputRevision.current += 1; controller.current?.abort(); pendingLease.current?.release(); };
   }, []);
   useEffect(() => () => { controller.current?.abort(); }, [revision]);
   useEffect(() => {
     let current = true;
     setHistoryBusy(true); setHistoryError(null);
+    const scope = { ownerId, projectId };
+    try {
+      const pending = creativeImagePendingStore.get(scope);
+      if (pending) { setCandidates([{ result: pending, saved: false }]); setSelectedId(pending.id); }
+    } catch (cause) {
+      setHistoryError(cause instanceof Error ? cause.message : "복구할 이미지를 읽지 못했어요.");
+      setHistoryBusy(false);
+      return () => { current = false; };
+    }
     void creativeImageHistoryStore.list({ ownerId, projectId }).then((results) => {
       if (!current) return;
-      setCandidates(results.map((result) => ({ result, saved: true })));
-      setSelectedId(results[0]?.id ?? null);
+      for (const result of results) creativeImagePendingStore.acknowledgeSaved(scope, result);
+      const pending = creativeImagePendingStore.get(scope);
+      const restored: Candidate[] = results.filter((result) => result.id !== pending?.id).map((result) => ({ result, saved: true }));
+      if (pending) {
+        restored.unshift({ result: pending, saved: false });
+        if (results.some((result) => result.id === pending.id)) setHistoryError("같은 식별자의 저장 결과가 복구할 이미지와 달라요. 복구한 이미지를 먼저 내려받아 주세요.");
+      }
+      setCandidates(restored);
+      setSelectedId(restored[0]?.result.id ?? null);
     }).catch((cause: unknown) => {
       if (current) setHistoryError(cause instanceof Error ? cause.message : "이미지 보관함을 열지 못했어요.");
     }).finally(() => { if (current) setHistoryBusy(false); });
@@ -138,6 +165,9 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCre
     const ticket = ++inputRevision.current;
     setReading(true); setError(null);
     try {
+      if (target === "references" && referenceBytes(references) + files.reduce((total, file) => total + file.size, 0) > STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxTotalDecodedBytes) {
+        throw new Error(bt("참고 이미지의 전체 파일 크기는 50MiB 이하로 선택해 주세요.", "Keep the combined reference image files within 50 MiB."));
+      }
       const inputs: CreativeImageInput[] = [];
       for (const file of files) {
         inputs.push(await readCreativeImageFile(file));
@@ -155,16 +185,20 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCre
       if (alive.current && ticket === inputRevision.current) setError(cause instanceof Error ? cause.message : bt("이미지를 읽지 못했어요.", "Could not read the image."));
     } finally { if (alive.current && ticket === inputRevision.current) setReading(false); }
   };
-  const saveCandidate = async (result: CreativeImageResult) => {
+  const saveCandidate = async (result: CreativeImageResult, acknowledge?: () => void) => {
     await creativeImageHistoryStore.save({ ownerId, projectId }, result);
+    if (acknowledge) acknowledge();
+    else creativeImagePendingStore.acknowledgeSaved({ ownerId, projectId }, result);
     if (alive.current) setCandidates((previous) => previous.map((candidate) => candidate.result.id === result.id ? { result, saved: true } : candidate));
   };
   const run = async () => {
     if (!route || controller.current || locked || unsaved || batchExceedsCapacity || historyBusy || historyError) return;
     setError(null); setNotice(null);
     const request = makeRequest();
-    try { validateCreativeImageRequest(request); }
+    let lease: CreativeImagePendingLease;
+    try { validateCreativeImageRequest(request); lease = creativeImagePendingStore.reserve({ ownerId, projectId }); }
     catch (cause) { setError(cause instanceof Error ? cause.message : bt("입력을 확인해 주세요.", "Check the inputs.")); return; }
+    pendingLease.current = lease;
     const active = new AbortController(); controller.current = active; setBusy(true);
     try {
       const summary = await runCreativeImageBatch(route, request, {
@@ -172,9 +206,10 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCre
         onResult: async (result) => {
           if (!alive.current || active.signal.aborted) throw new DOMException("Cancelled", "AbortError");
           const candidate = needsSource && source?.resultId ? { ...result, sourceId: source.resultId } : result;
+          lease.remember(candidate);
           setCandidates((previous) => [{ result: candidate, saved: false }, ...previous]);
           setSelectedId(candidate.id);
-          await saveCandidate(candidate);
+          await saveCandidate(candidate, () => lease.clear(candidate.id));
         },
       });
       if (alive.current) setNotice(summary.cancelled
@@ -183,6 +218,8 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCre
     } catch (cause) {
       if (alive.current) setError(cause instanceof Error ? cause.message : bt("이미지 작업을 완료하지 못했어요.", "Could not finish the image request."));
     } finally {
+      lease.release();
+      if (pendingLease.current === lease) pendingLease.current = null;
       if (controller.current === active) controller.current = null;
       if (alive.current) setBusy(false);
     }
@@ -201,6 +238,7 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCre
     storageInFlight.current = true; setSaving(true); setError(null);
     try {
       if (candidate.saved) await creativeImageHistoryStore.remove({ ownerId, projectId }, candidate.result.id);
+      creativeImagePendingStore.discard({ ownerId, projectId }, candidate.result.id);
       if (alive.current) {
         setCandidates((previous) => previous.filter((item) => item.result.id !== candidate.result.id));
         setSelectedId(null);
@@ -272,9 +310,12 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCre
               <label className="block text-sm text-fg" htmlFor={uid + "-rules"}>{bt("함께 지킬 규칙", "Additional style rules")}</label>
               <textarea id={uid + "-rules"} rows={2} className={FIELD} maxLength={2000} value={rules} disabled={locked} onChange={(event) => setRules(event.target.value)} />
               <p className="text-xs leading-5 text-fg-2">{bt("팔레트와 글꼴을 생성 지시에 포함해요. 결과의 정확한 색과 글자는 확인 후 편집해 주세요.", "Palette and font choices are included in the instructions. Check exact colors and lettering in the result.")}</p>
-              {!needsSource && kit.logo ? <button type="button" className={cn(BUTTON, "w-full")} disabled={locked || references.length >= 16} onClick={() => {
-                if (!kit.logo) return;
-                setReferences((previous) => [...previous, { id: crypto.randomUUID(), role: "prop", dataUrl: kit.logo.dataUrl, label: kit.name.slice(0, 80) + " logo", guidance: "Preserve the logo design." }]);
+              {!needsSource && logo ? <button type="button" className={cn(BUTTON, "w-full")} disabled={locked || references.length >= 16} onClick={() => {
+                try {
+                  const next: CreativeImageReference[] = [...references, { id: crypto.randomUUID(), role: "prop", dataUrl: logo.dataUrl, label: kit.name.slice(0, 80) + " logo", guidance: "Preserve the logo design." }];
+                  if (referenceBytes(next) > STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxTotalDecodedBytes) throw new Error(bt("로고를 포함한 참고 이미지 크기는 50MiB 이하여야 해요.", "References, including the logo, must total 50 MiB or less."));
+                  setReferences(next);
+                } catch (cause) { setError(cause instanceof Error ? cause.message : bt("로고 이미지를 확인해 주세요.", "Check the logo image.")); }
               }}>{bt("로고를 참고 이미지로", "Use logo as a reference")}</button> : null}
             </> : null}
           </div>
@@ -290,7 +331,7 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCre
         {!requestUsesSize ? <p className="text-xs leading-5 text-fg-2">{bt("참고 생성과 수정은 공급자가 반환한 실제 크기로 보관해요.", "Reference generations and edits are stored at the actual returned size.")}</p> : null}
         {batchExceedsCapacity && !libraryFull ? <p role="status" className="text-xs leading-5 text-fg-2">{bt("남은 보관 공간에 맞춰 후보 수를 줄여 주세요.", "Reduce the candidate count to fit the remaining library slots.")}</p> : null}
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={cn(BUTTON, "flex-1 bg-accent text-accent-fg hover:bg-accent/90")} disabled={!route || locked || unsaved || batchExceedsCapacity || historyBusy || Boolean(historyError) || !prompt.trim() || (needsSource && !source)} onClick={() => void run()}>
+          <button type="button" className={cn(BUTTON, "flex-1 bg-accent text-on-accent hover:bg-accent/90")} disabled={!route || locked || unsaved || batchExceedsCapacity || historyBusy || Boolean(historyError) || !prompt.trim() || (needsSource && !source)} onClick={() => void run()}>
             {busy ? <LoaderCircle className="animate-spin motion-reduce:animate-none" size={17} aria-hidden="true" /> : <Wand2 size={17} aria-hidden="true" />}{bt(busy ? "만드는 중" : "이미지 만들기", busy ? "Creating" : "Create image")}</button>
           {busy ? <button type="button" className={BUTTON} onClick={() => controller.current?.abort()}><Square size={16} aria-hidden="true" />{bt("중단", "Stop")}</button> : null}
         </div>
