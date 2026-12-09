@@ -47,6 +47,39 @@ export interface SafeZoneCompositionPlan {
   };
 }
 
+export interface BalloonSafeZoneNormBox {
+  readonly xNorm: number;
+  readonly yNorm: number;
+  readonly widthNorm: number;
+  readonly heightNorm: number;
+  readonly roleKo: string;
+}
+
+export function resolveNormalizedBalloonSafeZonePlacement(
+  layout: BalloonSafeZoneMaskLayout,
+): {
+  readonly layout: BalloonSafeZoneMaskLayout;
+  readonly boxes: readonly BalloonSafeZoneNormBox[];
+  readonly subjectFocus: { readonly x: number; readonly y: number };
+} {
+  const refSize = 1000;
+  const plan = resolveBalloonSafeZonePlan(refSize, refSize, layout);
+  return {
+    layout,
+    boxes: plan.exclusionRects.map((rect) => ({
+      xNorm: Number((rect.x / refSize).toFixed(4)),
+      yNorm: Number((rect.y / refSize).toFixed(4)),
+      widthNorm: Number((rect.width / refSize).toFixed(4)),
+      heightNorm: Number((rect.height / refSize).toFixed(4)),
+      roleKo: rect.roleKo,
+    })),
+    subjectFocus: {
+      x: Number((plan.subjectAnchor.cx / refSize).toFixed(4)),
+      y: Number((plan.subjectAnchor.headCy / refSize).toFixed(4)),
+    },
+  };
+}
+
 const PNG_SIGNATURE = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
 const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, index) => {
   let c = index;

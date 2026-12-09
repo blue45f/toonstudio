@@ -2,7 +2,7 @@ import {
   type ComfyWorkflowTemplateId,
   type ScenarioNodeGraphDocument,
 } from "@toonstudio/contracts/scenario-node-pipeline";
-import { Activity, CheckCircle2, Download, RotateCcw, Thermometer } from "lucide-react";
+import { Activity, CheckCircle2, Download, Lightbulb, RotateCcw, Thermometer } from "lucide-react";
 import type { JSX } from "react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -20,6 +20,10 @@ import {
   serializeScenarioRuntimeYieldCsv,
   subscribeScenarioRuntimeYield,
 } from "./scenario-runtime-yield-telemetry";
+import {
+  splitLayeredRoundtripIntent,
+  stageRuntimeTelemetryFeedbackToFreshIdeas,
+} from "./scenario-yield-fresh-ideas-feedback";
 
 export interface ScenarioRuntimeYieldTelemetryPanelProps {
   readonly actorId: string | null;
@@ -65,6 +69,7 @@ export function ScenarioRuntimeYieldTelemetryPanel({
   const [events, setEvents] = useState(() =>
     loadScenarioRuntimeYieldEvents(actorId, graph.projectId),
   );
+  const [feedbackNotice, setFeedbackNotice] = useState<string>("");
 
   useEffect(() => {
     setEvents(loadScenarioRuntimeYieldEvents(actorId, graph.projectId));
@@ -76,6 +81,10 @@ export function ScenarioRuntimeYieldTelemetryPanel({
   const summary = useMemo(
     () => computeScenarioRuntimeYieldSummary(events),
     [events],
+  );
+  const retouchBreakdown = useMemo(
+    () => splitLayeredRoundtripIntent(events, summary.comfyAdoptions),
+    [events, summary.comfyAdoptions],
   );
   const continuity = useMemo(
     () => inspectScenarioContinuityDiagnostics(graph),
@@ -208,6 +217,15 @@ export function ScenarioRuntimeYieldTelemetryPanel({
           >
             {summary.layeredRoundtripCount}회 ({summary.layeredRoundtripRatioPercent}%)
           </dd>
+          <p
+            data-testid="yield-kpi-roundtrip-breakdown"
+            className="mt-0.5 font-mono text-[10px] tabular-nums text-fg-2"
+          >
+            {bt(
+              `선화 ${retouchBreakdown.structuralLineartReworkCount} · 채색 ${retouchBreakdown.coloringPolishCount}`,
+              `Line ${retouchBreakdown.structuralLineartReworkCount} · Color ${retouchBreakdown.coloringPolishCount}`,
+            )}
+          </p>
         </div>
         <div className="col-span-2 rounded-xl border border-line bg-card px-3 py-2 sm:col-span-1">
           <dt className="text-[11px] text-fg-2">
@@ -226,19 +244,39 @@ export function ScenarioRuntimeYieldTelemetryPanel({
         data-testid="scenario-continuity-diagnostics"
         className="space-y-1.5 rounded-xl border border-line bg-card p-2.5"
       >
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Thermometer size={13} className="shrink-0 text-accent" aria-hidden="true" />
-          <span className="font-semibold text-fg">
-            {bt("씬별 목표 색온도 흐름", "Target Kelvin timeline")}
-          </span>
-          {continuity.kelvinTimeline.map((point) => (
-            <span
-              key={point.sceneNumber}
-              className="rounded-md border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-fg-2"
-            >
-              #{point.sceneNumber} {point.timeLabelKo} {point.kelvin}K
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Thermometer size={13} className="shrink-0 text-accent" aria-hidden="true" />
+            <span className="font-semibold text-fg">
+              {bt("씬별 목표 색온도 흐름", "Target Kelvin timeline")}
             </span>
-          ))}
+            {continuity.kelvinTimeline.map((point) => (
+              <span
+                key={point.sceneNumber}
+                className="rounded-md border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-fg-2"
+              >
+                #{point.sceneNumber} {point.timeLabelKo} {point.kelvin}K
+              </span>
+            ))}
+          </div>
+          <button
+            type="button"
+            data-testid="runtime-yield-send-fresh-ideas-btn"
+            onClick={() => {
+              const { analysis } = stageRuntimeTelemetryFeedbackToFreshIdeas({
+                graph,
+                events,
+              });
+              setFeedbackNotice(analysis.prescriptionHeadlineKo);
+            }}
+            className={cn(ACTION_BTN, "border-accent/50 text-accent")}
+          >
+            <Lightbulb size={13} aria-hidden="true" />
+            {bt(
+              "수율·연속성 교정 시드를 Fresh Ideas로 전송",
+              "Send yield & continuity fix to Fresh Ideas",
+            )}
+          </button>
         </div>
         {continuity.diagnostics.map((diag) => (
           <p
@@ -251,6 +289,15 @@ export function ScenarioRuntimeYieldTelemetryPanel({
             {diag.titleKo} · <span className="font-normal text-fg-2">{diag.detailKo}</span>
           </p>
         ))}
+        {feedbackNotice ? (
+          <p
+            role="status"
+            data-testid="runtime-yield-feedback-status"
+            className="text-[11px] font-semibold text-accent"
+          >
+            {feedbackNotice}
+          </p>
+        ) : null}
       </div>
 
       <StudioDetailSection

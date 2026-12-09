@@ -6,11 +6,17 @@
  * 렌더링·오디오 엔진에 의존하지 않는다.
  */
 
+import type { ComfyWorkflowTemplateId } from "@toonstudio/contracts/scenario-node-pipeline";
+
 import type { BgmMood } from "@/shared/bgm/bgm-engine";
 import type { VoiceCharacterPresetId } from "@/shared/voice/voice-character-presets";
 
-import type { MotionEasingPresetId } from "./motion-webtoon-easing";
+import type {
+  BalloonSafeZoneMaskLayout,
+  BalloonSafeZoneNormBox,
+} from "../ai/studio-comfy-balloon-safezone-mask";
 import type { LivingPanelPresetId } from "./director-timeline/studio-motion-trajectory-director";
+import type { MotionEasingPresetId } from "./motion-webtoon-easing";
 
 /** 씬 분위기 — BGM/연출 자동 추천의 기준. */
 export type MotionSceneMood =
@@ -130,6 +136,23 @@ export interface CutBgmCue {
   readonly duckingDb?: number;
 }
 
+/** 컷 생성 출처·레시피 무결성 메타데이터 (회차 단위 Rights BOM 및 시드 이탈 감사용). */
+export interface CutProvenanceSummary {
+  readonly templateId: ComfyWorkflowTemplateId;
+  readonly seed: number;
+  readonly checkpointName: string;
+  readonly controlNetName?: string;
+  readonly imageContentHash?: string;
+  readonly commercialRightsVerified?: boolean;
+}
+
+/** 말풍선 안전영역 배제 박스 및 피사체 포커스 배치 정보. */
+export interface CutBalloonSafeZonePlacement {
+  readonly layout: BalloonSafeZoneMaskLayout;
+  readonly boxes: readonly BalloonSafeZoneNormBox[];
+  readonly subjectFocus: CutCameraFocusPoint;
+}
+
 /** 모션 웹툰 컷. */
 export interface MotionCut {
   readonly id: string;
@@ -146,6 +169,10 @@ export interface MotionCut {
    * (motion-webtoon-sfx-auto.ts)이나 LLM 배치 계획이 채운다.
    */
   readonly sfxCues?: readonly MotionSfxCue[];
+  /** ComfyUI·2D 작화대 레시피·권리 무결성 요약(선택 사항). */
+  readonly provenance?: CutProvenanceSummary;
+  /** 말풍선 안전영역 배제 박스 및 피사체 포커스(선택 사항). */
+  readonly balloonSafeZone?: CutBalloonSafeZonePlacement;
 }
 
 /** 모션 웹툰 컷 효과음 큐. 종류는 호출부가 기존 스팅어 프리셋으로 연결한다. */
