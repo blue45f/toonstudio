@@ -1,0 +1,339 @@
+import { ArrowRight, Download, ImageIcon, LoaderCircle, Palette, Plus, RotateCcw, Square, Wand2, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+
+import { useUserAi } from "@/shared/ai/user-ai-store";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
+
+import { studioPersonalImageRoutes } from "../ai/studio-ai-personal-image-route";
+import type { StudioAiImageSize } from "../ai/studio-ai-client";
+import type { BrandKit } from "../studio-brand-kit";
+import { getProductStudioBrandKitSqliteRepository } from "../studio-brand-kit-sqlite-repository";
+import type { StudioNamedPalette } from "../studio-palette-library";
+import { getProductStudioPaletteSqliteRepository } from "../studio-palette-sqlite-repository";
+import {
+  creativeImageUsesRequestedSize, runCreativeImageBatch, validateCreativeImageRequest,
+  type CreativeImageOperation, type CreativeImageReference, type CreativeImageRequest, type CreativeImageResult,
+} from "./creative-image-engine";
+import { downloadCreativeImage, readCreativeImageFile, type CreativeImageInput } from "./creative-image-files";
+import { CREATIVE_IMAGE_HISTORY_LIMITS, creativeImageHistoryStore } from "./creative-image-history";
+
+const FIELD = "min-h-11 w-full min-w-0 rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+const OPERATIONS: readonly { id: CreativeImageOperation; ko: string; en: string }[] = [
+  { id: "generate", ko: "새 이미지", en: "New image" }, { id: "edit", ko: "자유 수정", en: "Edit" },
+  { id: "restyle", ko: "화풍 변경", en: "Restyle" }, { id: "background", ko: "배경 변경", en: "Change background" },
+  { id: "lighting", ko: "조명 변경", en: "Change lighting" }, { id: "camera", ko: "시점 변경", en: "Change viewpoint" },
+  { id: "remove-object", ko: "대상 지우기", en: "Remove an object" },
+];
+const ROLES: readonly { id: CreativeImageReference["role"]; ko: string; en: string }[] = [
+  { id: "character", ko: "캐릭터", en: "Character" }, { id: "method", ko: "구도", en: "Composition" },
+  { id: "style", ko: "화풍", en: "Style" }, { id: "location", ko: "장소", en: "Location" },
+  { id: "prop", ko: "소품·제품", en: "Prop or product" },
+];
+const SIZES: readonly { id: StudioAiImageSize; ko: string; en: string }[] = [
+  { id: "1024x1024", ko: "정사각형", en: "Square" }, { id: "1024x1792", ko: "세로", en: "Portrait" },
+  { id: "1792x1024", ko: "가로", en: "Landscape" },
+];
+interface Candidate { readonly result: CreativeImageResult; readonly saved: boolean }
+export interface StudioCreativeImageWorkspaceProps {
+  readonly ownerId: string;
+  readonly projectId: string;
+  readonly onUseForVideo: (result: CreativeImageResult) => void;
+}
+
+/** 계정·작품 변경 시 요청과 미리보기의 소유자를 같은 렌더에서 분리한다. */
+export function StudioCreativeImageWorkspace(props: StudioCreativeImageWorkspaceProps) {
+  return <CreativeImageWorkspace key={JSON.stringify([props.ownerId, props.projectId])} {...props} />;
+}
+
+function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCreativeImageWorkspaceProps) {
+  const bt = useBilingual("StudioCreativeImageWorkspace");
+  const uid = useId();
+  const { configuration, revision } = useUserAi();
+  const route = studioPersonalImageRoutes(configuration)[0];
+  const [operation, setOperation] = useState<CreativeImageOperation>("generate");
+  const [prompt, setPrompt] = useState("");
+  const [source, setSource] = useState<CreativeImageInput | null>(null);
+  const [references, setReferences] = useState<CreativeImageReference[]>([]);
+  const [size, setSize] = useState<StudioAiImageSize>("1024x1024");
+  const [batchCount, setBatchCount] = useState(1);
+  const [kits, setKits] = useState<BrandKit[]>([]);
+  const [palettes, setPalettes] = useState<StudioNamedPalette[]>([]);
+  const [kitId, setKitId] = useState("");
+  const [rules, setRules] = useState("");
+  const [brandError, setBrandError] = useState<string | null>(null);
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [historyBusy, setHistoryBusy] = useState(true);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const alive = useRef(true);
+  const controller = useRef<AbortController | null>(null);
+  const inputRevision = useRef(0);
+  const sourceInput = useRef<HTMLInputElement>(null);
+  const referenceInput = useRef<HTMLInputElement>(null);
+  const storageInFlight = useRef(false);
+  const selected = candidates.find((candidate) => candidate.result.id === selectedId) ?? candidates[0];
+  const unsaved = candidates.some((candidate) => !candidate.saved);
+  const locked = busy || reading || saving;
+  const savedCount = candidates.filter((candidate) => candidate.saved).length;
+  const libraryFull = savedCount >= CREATIVE_IMAGE_HISTORY_LIMITS.maxResults;
+  const batchExceedsCapacity = savedCount + batchCount > CREATIVE_IMAGE_HISTORY_LIMITS.maxResults;
+  const kit = kits.find((item) => item.id === kitId);
+  const colors = palettes.find((item) => item.id === kit?.paletteId)?.colors.slice(0, 12) ?? [];
+  const needsSource = operation !== "generate";
+
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; inputRevision.current += 1; controller.current?.abort(); };
+  }, []);
+  useEffect(() => () => { controller.current?.abort(); }, [revision]);
+  useEffect(() => {
+    let current = true;
+    setHistoryBusy(true); setHistoryError(null);
+    void creativeImageHistoryStore.list({ ownerId, projectId }).then((results) => {
+      if (!current) return;
+      setCandidates(results.map((result) => ({ result, saved: true })));
+      setSelectedId(results[0]?.id ?? null);
+    }).catch((cause: unknown) => {
+      if (current) setHistoryError(cause instanceof Error ? cause.message : "이미지 보관함을 열지 못했어요.");
+    }).finally(() => { if (current) setHistoryBusy(false); });
+    return () => { current = false; };
+  }, [ownerId, projectId, loadAttempt]);
+  useEffect(() => {
+    let current = true;
+    void Promise.all([getProductStudioBrandKitSqliteRepository().list(), getProductStudioPaletteSqliteRepository().list()])
+      .then(([nextKits, nextPalettes]) => { if (current) { setKits(nextKits); setPalettes(nextPalettes); } })
+      .catch((cause: unknown) => { if (current) setBrandError(cause instanceof Error ? cause.message : "브랜드 킷을 읽지 못했어요."); });
+    return () => { current = false; };
+  }, []);
+  useEffect(() => {
+    if (!busy && !unsaved) return;
+    const protect = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", protect);
+    return () => window.removeEventListener("beforeunload", protect);
+  }, [busy, unsaved]);
+
+  const makeRequest = (): CreativeImageRequest => ({
+    operation, prompt, size, batchCount,
+    ...(needsSource && source ? { sourceDataUrl: source.dataUrl } : {}),
+    references: needsSource ? [] : references,
+    ...(kit ? { brand: { name: kit.name, colors, headingFont: kit.headingFont.slice(0, 160), bodyFont: kit.bodyFont.slice(0, 160), rules } } : {}),
+  });
+  const requestUsesSize = creativeImageUsesRequestedSize(makeRequest());
+
+  const upload = async (files: readonly File[], target: "source" | "references") => {
+    if (locked || files.length === 0) return;
+    if (target === "references" && references.length + files.length > 16) {
+      setError(bt("참고 이미지는 16장까지 넣을 수 있어요.", "You can add up to 16 reference images.")); return;
+    }
+    const ticket = ++inputRevision.current;
+    setReading(true); setError(null);
+    try {
+      const inputs: CreativeImageInput[] = [];
+      for (const file of files) {
+        inputs.push(await readCreativeImageFile(file));
+        if (!alive.current || ticket !== inputRevision.current) return;
+      }
+      if (target === "source") {
+        const first = inputs[0];
+        if (first) { setSource(first); if (operation === "generate") setOperation("edit"); }
+      } else {
+        setReferences((previous) => [...previous, ...inputs.map((input) => ({
+          id: crypto.randomUUID(), dataUrl: input.dataUrl, role: "character" as const, label: input.name.slice(0, 100), guidance: "",
+        }))]);
+      }
+    } catch (cause) {
+      if (alive.current && ticket === inputRevision.current) setError(cause instanceof Error ? cause.message : bt("이미지를 읽지 못했어요.", "Could not read the image."));
+    } finally { if (alive.current && ticket === inputRevision.current) setReading(false); }
+  };
+  const saveCandidate = async (result: CreativeImageResult) => {
+    await creativeImageHistoryStore.save({ ownerId, projectId }, result);
+    if (alive.current) setCandidates((previous) => previous.map((candidate) => candidate.result.id === result.id ? { result, saved: true } : candidate));
+  };
+  const run = async () => {
+    if (!route || controller.current || locked || unsaved || batchExceedsCapacity || historyBusy || historyError) return;
+    setError(null); setNotice(null);
+    const request = makeRequest();
+    try { validateCreativeImageRequest(request); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : bt("입력을 확인해 주세요.", "Check the inputs.")); return; }
+    const active = new AbortController(); controller.current = active; setBusy(true);
+    try {
+      const summary = await runCreativeImageBatch(route, request, {
+        signal: active.signal,
+        onResult: async (result) => {
+          if (!alive.current || active.signal.aborted) throw new DOMException("Cancelled", "AbortError");
+          const candidate = needsSource && source?.resultId ? { ...result, sourceId: source.resultId } : result;
+          setCandidates((previous) => [{ result: candidate, saved: false }, ...previous]);
+          setSelectedId(candidate.id);
+          await saveCandidate(candidate);
+        },
+      });
+      if (alive.current) setNotice(summary.cancelled
+        ? bt("중단했어요. 저장된 결과는 보관함에 남아 있어요.", "Stopped. Saved results remain in your library.")
+        : bt("이미지를 만들고 저장했어요.", "Images created and saved."));
+    } catch (cause) {
+      if (alive.current) setError(cause instanceof Error ? cause.message : bt("이미지 작업을 완료하지 못했어요.", "Could not finish the image request."));
+    } finally {
+      if (controller.current === active) controller.current = null;
+      if (alive.current) setBusy(false);
+    }
+  };
+  const retrySave = async (result: CreativeImageResult) => {
+    if (locked || storageInFlight.current) return;
+    storageInFlight.current = true;
+    setSaving(true); setError(null);
+    try { await saveCandidate(result); if (alive.current) setNotice(bt("이미지를 저장했어요.", "Image saved.")); }
+    catch (cause) { if (alive.current) setError(cause instanceof Error ? cause.message : bt("저장하지 못했어요.", "Could not save.")); }
+    finally { storageInFlight.current = false; if (alive.current) setSaving(false); }
+  };
+  const removeCandidate = async (candidate: Candidate) => {
+    if (locked || storageInFlight.current) return;
+    if (!window.confirm(bt("선택한 이미지를 보관함에서 지울까요? 필요한 이미지는 먼저 내려받아 주세요.", "Remove the selected image from this library? Download a copy first if you need it."))) return;
+    storageInFlight.current = true; setSaving(true); setError(null);
+    try {
+      if (candidate.saved) await creativeImageHistoryStore.remove({ ownerId, projectId }, candidate.result.id);
+      if (alive.current) {
+        setCandidates((previous) => previous.filter((item) => item.result.id !== candidate.result.id));
+        setSelectedId(null);
+      }
+    } catch (cause) { if (alive.current) setError(cause instanceof Error ? cause.message : bt("이미지를 지우지 못했어요.", "Could not remove the image.")); }
+    finally { storageInFlight.current = false; if (alive.current) setSaving(false); }
+  };
+  const download = (result: CreativeImageResult) => {
+    try { downloadCreativeImage(result.dataUrl, "toonstudio-image-" + result.id); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : bt("파일을 내려받지 못했어요.", "Could not download the image.")); }
+  };
+
+  return <section aria-label={bt("이미지 제작 작업공간", "Image creation workspace")} className="min-w-0 space-y-5 break-keep">
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div><h2 className="text-xl font-bold text-fg">{bt("이미지 만들기", "Create images")}</h2>
+        <p className="mt-1 text-sm leading-6 text-fg-2">{bt("참고 이미지와 작품의 스타일로 만들고, 결과를 골라 이어서 수정해요.", "Create with references and your visual style, then choose a result to refine.")}</p></div>
+      {busy || unsaved ? <span className={cn(BUTTON, "opacity-60")} aria-disabled="true">{bt("이미지 AI 연결", "Connect image AI")}</span>
+        : <Link to="/settings/ai" className={BUTTON}>{bt("이미지 AI 연결", "Connect image AI")}<ArrowRight size={16} aria-hidden="true" /></Link>}
+    </header>
+    {!route ? <p role="status" className="rounded-xl border border-line bg-panel p-4 text-sm text-fg-2">{bt("AI 설정에서 이미지 생성에 사용할 연결을 선택해 주세요. 저장한 이미지와 파일 작업은 계속 사용할 수 있어요.", "Choose an image connection in AI settings. Your saved images and file tools remain available.")}</p> : null}
+    {historyError ? <div role="alert" className="rounded-xl border border-bad/40 p-4 text-sm text-fg"><p>{historyError}</p>
+      <button type="button" className={cn(BUTTON, "mt-2")} onClick={() => setLoadAttempt((value) => value + 1)}>{bt("보관함 다시 열기", "Retry library")}</button></div> : null}
+    {error ? <p role="alert" className="rounded-xl border border-bad/40 bg-bad/10 p-4 text-sm text-fg [overflow-wrap:anywhere]">{error}</p> : null}
+    {notice ? <p role="status" className="rounded-xl bg-accent-soft p-3 text-sm text-fg">{notice}</p> : null}
+    {libraryFull ? <p role="status" className="rounded-xl border border-line bg-panel p-3 text-sm text-fg">{bt("보관함이 가득 찼어요. 필요한 이미지를 내려받고 이전 결과를 지우면 계속 만들 수 있어요.", "The library is full. Download the images you need and remove an earlier result to continue.")}</p> : null}
+    {unsaved ? <p role="alert" className="rounded-xl border border-bad/40 p-3 text-sm leading-6 text-fg">{bt("아직 보관함에 저장하지 못한 이미지가 있어요. 이미지를 내려받거나 저장을 다시 시도해 주세요. 다음 생성은 저장 후에 시작할 수 있어요.", "An image has not been saved to your library. Download it or retry saving before starting another request.")}</p> : null}
+    <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.2fr)]">
+      <div className="min-w-0 space-y-4 rounded-2xl border border-line bg-card p-4 sm:p-5">
+        <label className="block text-sm font-semibold text-fg" htmlFor={uid + "-operation"}>{bt("작업", "Task")}</label>
+        <select id={uid + "-operation"} className={FIELD} value={operation} disabled={locked} onChange={(event) => {
+          const choice = OPERATIONS.find((item) => item.id === event.target.value); if (choice) setOperation(choice.id);
+        }}>{OPERATIONS.map((item) => <option key={item.id} value={item.id}>{bt(item.ko, item.en)}</option>)}</select>
+        <input ref={sourceInput} type="file" accept="image/png,image/jpeg,image/webp" hidden data-testid="creative-source-file" onChange={(event) => {
+          const files = Array.from(event.target.files ?? []); event.currentTarget.value = ""; void upload(files.slice(0, 1), "source");
+        }} />
+        {needsSource ? <div className="space-y-2">
+          <button type="button" className={cn(BUTTON, "w-full")} disabled={locked} onClick={() => sourceInput.current?.click()}><ImageIcon size={16} aria-hidden="true" />{bt(source ? "원본 바꾸기" : "수정할 이미지 선택", source ? "Replace source" : "Choose an image to edit")}</button>
+          {source ? <figure className="rounded-xl border border-line bg-panel p-2"><img src={source.dataUrl} alt={bt("수정 전 원본", "Original before editing")} className="max-h-48 w-full rounded-lg object-contain" /><figcaption className="mt-2 truncate text-xs text-fg-2">{source.name} · {source.width}×{source.height}</figcaption></figure> : null}
+          <p className="text-xs leading-5 text-fg-2">{bt("전체 이미지에 자연어 수정을 요청해요. 변경 범위는 결과를 보고 확인해 주세요.", "Describe a whole-image edit. Review the result to check which areas changed.")}</p>
+        </div> : null}
+        <label className="block text-sm font-semibold text-fg" htmlFor={uid + "-prompt"}>{needsSource ? bt("어떻게 바꿀까요?", "What should change?") : bt("무엇을 만들까요?", "What would you like to create?")}</label>
+        <textarea id={uid + "-prompt"} value={prompt} onChange={(event) => setPrompt(event.target.value)} disabled={locked} maxLength={4000} rows={4}
+          placeholder={bt("비 오는 밤, 작은 서점 앞에서 우산을 든 캐릭터", "A character with an umbrella outside a small bookshop on a rainy night")} className={cn(FIELD, "resize-y")} />
+        {!needsSource ? <fieldset disabled={locked} className="min-w-0 space-y-3">
+          <legend className="mb-2 text-sm font-semibold text-fg">{bt("참고 이미지", "Visual references")} · {references.length}/16</legend>
+          <input ref={referenceInput} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden data-testid="creative-reference-files" onChange={(event) => {
+            const files = Array.from(event.target.files ?? []); event.currentTarget.value = ""; void upload(files, "references");
+          }} />
+          {references.map((reference, index) => <div key={reference.id} className="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)_2.75rem] items-center gap-2">
+            <img src={reference.dataUrl} alt={reference.label} className="size-12 rounded-lg border border-line object-contain" />
+            <select aria-label={bt("참고 이미지 " + (index + 1) + " 역할", "Reference " + (index + 1) + " role")} className={FIELD} value={reference.role} onChange={(event) => {
+              const role = ROLES.find((item) => item.id === event.target.value)?.id;
+              if (role) setReferences((previous) => previous.map((item) => item.id === reference.id ? { ...item, role } : item));
+            }}>{ROLES.map((item) => <option key={item.id} value={item.id}>{bt(item.ko, item.en)}</option>)}</select>
+            <button type="button" className={BUTTON} aria-label={bt("참고 이미지 " + (index + 1) + " 빼기", "Remove reference " + (index + 1))} onClick={() => setReferences((previous) => previous.filter((item) => item.id !== reference.id))}><X size={16} aria-hidden="true" /></button>
+          </div>)}
+          <button type="button" className={cn(BUTTON, "w-full")} disabled={locked || references.length >= 16} onClick={() => referenceInput.current?.click()}><Plus size={16} aria-hidden="true" />{bt("참고 이미지 넣기", "Add references")}</button>
+          <p className="text-xs leading-5 text-fg-2">{bt("역할마다 최대 6장 · PNG·JPEG·WebP · 장당 12MiB 이하. 공급자에 따라 더 적은 수만 지원할 수 있어요.", "Up to 6 per role · PNG, JPEG or WebP · 12 MiB per image. Your provider may support fewer references.")}</p>
+        </fieldset> : null}
+        <details className="rounded-xl border border-line p-3">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-fg"><Palette size={16} aria-hidden="true" />{bt("브랜드·작품 스타일", "Brand and visual style")}</summary>
+          <div className="mt-2 space-y-3">
+            {brandError ? <p className="text-xs text-fg-2">{brandError}</p> : null}
+            <label htmlFor={uid + "-brand"} className="block text-sm text-fg">{bt("저장한 브랜드 킷", "Saved brand kit")}</label>
+            <select id={uid + "-brand"} className={FIELD} value={kitId} disabled={locked} onChange={(event) => setKitId(event.target.value)}>
+              <option value="">{bt("적용하지 않음", "None")}</option>{kits.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            {kit ? <><div className="flex flex-wrap gap-1.5" aria-label={bt("브랜드 팔레트", "Brand palette")}>{colors.map((color, index) => <span key={color + "-" + index} title={color} aria-label={color} className="size-7 rounded-full border border-line" style={{ backgroundColor: color }} />)}</div>
+              <label className="block text-sm text-fg" htmlFor={uid + "-rules"}>{bt("함께 지킬 규칙", "Additional style rules")}</label>
+              <textarea id={uid + "-rules"} rows={2} className={FIELD} maxLength={2000} value={rules} disabled={locked} onChange={(event) => setRules(event.target.value)} />
+              <p className="text-xs leading-5 text-fg-2">{bt("팔레트와 글꼴을 생성 지시에 포함해요. 결과의 정확한 색과 글자는 확인 후 편집해 주세요.", "Palette and font choices are included in the instructions. Check exact colors and lettering in the result.")}</p>
+              {!needsSource && kit.logo ? <button type="button" className={cn(BUTTON, "w-full")} disabled={locked || references.length >= 16} onClick={() => {
+                if (!kit.logo) return;
+                setReferences((previous) => [...previous, { id: crypto.randomUUID(), role: "prop", dataUrl: kit.logo.dataUrl, label: kit.name.slice(0, 80) + " logo", guidance: "Preserve the logo design." }]);
+              }}>{bt("로고를 참고 이미지로", "Use logo as a reference")}</button> : null}
+            </> : null}
+          </div>
+        </details>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="min-w-0 space-y-2 text-sm text-fg" htmlFor={uid + "-size"}><span>{bt("요청 비율", "Requested aspect")}</span>
+            <select id={uid + "-size"} className={FIELD} value={size} disabled={locked || !requestUsesSize} onChange={(event) => {
+              const choice = SIZES.find((item) => item.id === event.target.value); if (choice) setSize(choice.id);
+            }}>{SIZES.map((item) => <option key={item.id} value={item.id}>{bt(item.ko, item.en)}</option>)}</select></label>
+          <label className="min-w-0 space-y-2 text-sm text-fg" htmlFor={uid + "-count"}><span>{bt("후보 수", "Candidates")}</span>
+            <select id={uid + "-count"} className={FIELD} value={batchCount} disabled={locked} onChange={(event) => setBatchCount(Number(event.target.value))}>{[1, 2, 3, 4].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+        </div>
+        {!requestUsesSize ? <p className="text-xs leading-5 text-fg-2">{bt("참고 생성과 수정은 공급자가 반환한 실제 크기로 보관해요.", "Reference generations and edits are stored at the actual returned size.")}</p> : null}
+        {batchExceedsCapacity && !libraryFull ? <p role="status" className="text-xs leading-5 text-fg-2">{bt("남은 보관 공간에 맞춰 후보 수를 줄여 주세요.", "Reduce the candidate count to fit the remaining library slots.")}</p> : null}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={cn(BUTTON, "flex-1 bg-accent text-accent-fg hover:bg-accent/90")} disabled={!route || locked || unsaved || batchExceedsCapacity || historyBusy || Boolean(historyError) || !prompt.trim() || (needsSource && !source)} onClick={() => void run()}>
+            {busy ? <LoaderCircle className="animate-spin motion-reduce:animate-none" size={17} aria-hidden="true" /> : <Wand2 size={17} aria-hidden="true" />}{bt(busy ? "만드는 중" : "이미지 만들기", busy ? "Creating" : "Create image")}</button>
+          {busy ? <button type="button" className={BUTTON} onClick={() => controller.current?.abort()}><Square size={16} aria-hidden="true" />{bt("중단", "Stop")}</button> : null}
+        </div>
+        <p className="text-xs leading-5 text-fg-2">{bt("선택한 연결의 비용·전송 정책을 따라 요청해요. 후보는 한 장씩 만들고 저장하며, 중단 전에 시작한 요청에는 공급자 비용이 발생할 수 있어요.", "Requests follow the selected connection's cost and data policy. Candidates are generated and saved one at a time; an already started request may incur provider charges.")}</p>
+      </div>
+      <div className="min-w-0 space-y-4">
+        {selected ? <article className="min-w-0 rounded-2xl border border-line bg-card p-4">
+          <div className={cn("grid gap-3", source ? "sm:grid-cols-2" : "grid-cols-1")}>
+            {source ? <figure><figcaption className="mb-2 text-sm font-semibold text-fg">{bt("원본", "Original")}</figcaption><img src={source.dataUrl} alt={bt("원본 비교", "Original for comparison")} className="aspect-square w-full rounded-xl bg-panel object-contain" /></figure> : null}
+            <figure><figcaption className="mb-2 flex flex-wrap justify-between gap-2 text-sm font-semibold text-fg"><span>{bt("선택한 결과", "Selected result")}</span><span>{selected.result.width}×{selected.result.height}</span></figcaption><img src={selected.result.dataUrl} alt={bt("생성된 이미지", "Generated image")} className="aspect-square w-full rounded-xl bg-panel object-contain" /></figure>
+          </div>
+          <p className="mt-3 text-xs text-fg-2 [overflow-wrap:anywhere]">{bt("요청 모델", "Requested model")}: {selected.result.model} · {selected.saved ? bt("보관함에 저장됨", "Saved to library") : bt("저장 필요", "Not saved yet")}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className={BUTTON} onClick={() => download(selected.result)}><Download size={16} aria-hidden="true" />{bt("이미지 저장", "Download image")}</button>
+            {!selected.saved ? <button type="button" className={BUTTON} disabled={locked} onClick={() => void retrySave(selected.result)}><RotateCcw size={16} aria-hidden="true" />{bt("보관함 저장 재시도", "Retry saving")}</button> : null}
+            <button type="button" className={BUTTON} disabled={locked} onClick={() => {
+              setSource({ dataUrl: selected.result.dataUrl, name: "image-" + selected.result.id, width: selected.result.width, height: selected.result.height, resultId: selected.result.id });
+              setOperation("edit"); setPrompt(""); setNotice(bt("선택한 이미지를 수정 원본으로 가져왔어요.", "The selected image is now your editing source."));
+              document.getElementById(uid + "-prompt")?.focus();
+            }}>{bt("이 이미지 수정", "Edit this image")}</button>
+            <button type="button" className={BUTTON} disabled={locked || !selected.saved} onClick={() => {
+              try { onUseForVideo(selected.result); setNotice(bt("영상 만들기 입력으로 보냈어요.", "Sent to video creation.")); }
+              catch (cause) { setError(cause instanceof Error ? cause.message : bt("영상 입력으로 보내지 못했어요.", "Could not send to video creation.")); }
+            }}>{bt("영상으로 만들기", "Create video")}<ArrowRight size={16} aria-hidden="true" /></button>
+            <button type="button" className={BUTTON} disabled={locked} onClick={() => void removeCandidate(selected)}><X size={16} aria-hidden="true" />{bt("보관함에서 지우기", "Remove from library")}</button>
+          </div>
+          <details className="mt-3"><summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-fg-2">{bt("생성 지시 보기", "View generation instructions")}</summary><p className="whitespace-pre-wrap break-words text-xs leading-5 text-fg-2 [overflow-wrap:anywhere]">{selected.result.prompt}</p></details>
+        </article> : <div role="status" className="grid min-h-64 place-items-center rounded-2xl border border-dashed border-line bg-panel p-8 text-center text-sm leading-6 text-fg-2">
+          <div><ImageIcon size={40} className="mx-auto mb-3 text-accent" aria-hidden="true" />{historyBusy ? bt("이미지 보관함을 여는 중이에요.", "Opening your image library.") : bt("만든 이미지를 여기서 비교하고 이어서 수정할 수 있어요.", "Your images will appear here for comparison and further editing.")}</div>
+        </div>}
+        <section aria-label={bt("이미지 보관함", "Image library")} className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3"><h3 className="flex-1 text-sm font-bold text-fg">{bt("이미지 보관함", "Image library")} · {candidates.length}</h3>
+            <input aria-label={bt("생성 지시 검색", "Search generation instructions")} className={cn(FIELD, "sm:max-w-56")} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={bt("생성 지시 검색", "Search instructions")} /></div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            {candidates.filter((candidate) => candidate.result.prompt.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())).map((candidate, index) => <button type="button" key={candidate.result.id} aria-pressed={candidate.result.id === selected?.result.id}
+              aria-label={bt("후보 " + (index + 1) + " 선택", "Select candidate " + (index + 1))} onClick={() => setSelectedId(candidate.result.id)}
+              className={cn("min-h-11 min-w-0 rounded-xl border bg-card p-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", candidate.result.id === selected?.result.id ? "border-accent" : "border-line")}>
+              <img src={candidate.result.dataUrl} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-contain" />
+              <span className="mt-2 block text-xs text-fg-2">{candidate.result.width}×{candidate.result.height} · {candidate.saved ? bt("저장됨", "Saved") : bt("저장 필요", "Unsaved")}</span>
+            </button>)}
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>;
+}
