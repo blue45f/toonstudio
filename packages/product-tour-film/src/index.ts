@@ -1,4 +1,24 @@
 export {
+  BENCHMARK_DECK_CLIP_FPS,
+  BENCHMARK_DECK_CLIP_HEIGHT,
+  BENCHMARK_DECK_CLIP_SLIDES,
+  BENCHMARK_DECK_CLIP_WIDTH,
+  BENCHMARK_DECK_SLIDE_DURATION_FRAMES,
+  BENCHMARK_DECK_TOTAL_FRAMES,
+  BenchmarkDeckPresentationClip,
+  BenchmarkDeckPresentationFrameView,
+  frameForBenchmarkDeckSlideIndex,
+  slideIndexForBenchmarkDeckFrame,
+  type BenchmarkDeckBar,
+  type BenchmarkDeckMetric,
+  type BenchmarkDeckPresentationClipProps,
+  type BenchmarkDeckPresentationFrameViewProps,
+  type BenchmarkDeckSlide,
+  type BenchmarkDeckTableRow,
+  type BenchmarkDeckVisualKind,
+} from "./BenchmarkDeckPresentationClip";
+
+export {
   ATELIER_FLOW_FPS,
   ATELIER_FLOW_HEIGHT,
   ATELIER_FLOW_STAGES,
