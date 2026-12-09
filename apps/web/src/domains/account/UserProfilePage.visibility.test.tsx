@@ -36,10 +36,6 @@ vi.mock("@/platform/creator-client", () => ({
   }),
   listWorks: vi.fn().mockResolvedValue([]), listSeries: vi.fn().mockResolvedValue([]), toggleFollow: vi.fn(),
 }));
-vi.mock("@/domains/community/public/reviews", async () => ({
-  ReviewCard: (await import("@/domains/community/components/review-card")).ReviewCard,
-  useCommunityResource: (await import("@/domains/community/use-community-resource")).useCommunityResource,
-}));
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn(), useMetaDescription: vi.fn(), usePageSocialMeta: vi.fn() }));
 vi.mock("@/shared/components/share-page-button", () => ({ SharePageButton: () => null }));
 vi.mock("@/shared/components/section", () => ({ Container: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
