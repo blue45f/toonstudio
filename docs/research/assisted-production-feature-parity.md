@@ -22,18 +22,19 @@
 | AI 기획·각색 | 컷 설명·감정·배경·대사·연출 메모 | `StudioThreeDPreviewPanelStack` → `StudioScenarioAutoLayoutPanel`·`StudioAiComicDirectorPanel`의 생성 콜백 → `StudioCuttoonEditorHost` → `ai/studio-ai-client.generateScenarioScenes`. 디렉터 작업 API·승인 경로도 존재한다. | 실제 공급자 품질·과금·한도는 미검증이다. 스토리 기획의 로컬 변환과 이 LLM 경로를 분리한다. |
 | 3D 콘티·포즈 | 마네킹·캐릭터 참조, GLB/FBX 리그, 원근·카메라·관절·프레임 조절, OpenPose, 캡처 생성·선화 전달 | `StudioThreeDPreviewPanelStack` 및 `scene-3d/StudioPoserPage` → `StudioMannequinPoserPanel` → scene handle의 `captureDataUrl` → 호스트 `onInsert`. 실제 캡처 삽입 경로가 있다. | 구성 브리프의 명시적 생성 클릭을 실제 포저 캡처 → 기존 참조 이미지 API → 디코딩 확인 → 안전 삽입으로 연결했다. 캡처 실패 시 참조 없는 생성으로 바꾸지 않으며 취소·120초 제한·문서 변경을 검사한다. GLB/FBX·OpenPose 등 모든 세부 옵션의 동등성은 별도 검증이 필요하다. |
 | 캐릭터 참조 | 참조 이미지와 포즈를 사용한 일관성 생성 | `StudioAiToolPopoverBody` → `StudioAiCharacterConsistencyPanel` → 호스트 → `generateConsistentCharacterImage`. 이미지 역할 참조 API `generateImageWithRoleReferences`도 존재한다. | 참조 전달과 모델 결과의 실제 일관성 품질은 다른 판정 항목이다. 유료 실행은 미실행이다. |
-| 그림체 학습·관리 | 5–20장의 PNG/JPG/GIF, 파일당 5MB, 그림체 생성·재학습·다운로드·휴지통 | `StudioAiLoraTrainingPanel` → `createStudioLoraArchive` → `uploadStudioLoraFile` → `submitStudioLoraTraining`, 상태 조회, 모델 파일을 사용한 `generateStudioLoraImage` 경로가 있다. | 실제 학습 없이 completed·가상 LoRA URL·SVG 결과를 만들던 로컬 경로를 제거했다. 레거시 기록은 보존하되 실제 모델 선택과 다운로드에서 제외한다. 기존 fal 공급자 학습·조회·생성 경로는 유지한다. |
+| 그림체 학습·관리 | 5–20장의 PNG/JPG/GIF, 파일당 5MB, 그림체 생성·재학습·다운로드·휴지통 | 기존 실제 공급자 경로와 최신 메인의 계정별 학습 원장·weights 검증을 유지한다. `StudioAiLoraTrainingPanel` → 작업 manager → 업로드·접수·상태 조회 → 검증된 모델 생성으로 연결된다. | 가상 로컬 completed·LoRA URL·SVG 생성은 제거했다. 이전 로컬 프리셋은 실제 모델 및 조회·취소·복구 대상에서 제외한다. 소유 계정이 확인되지 않은 전역 기록은 원본을 보존하되 다른 계정에 상세 표시하거나 자동 이관하지 않는다. 실제 유료 학습은 미실행이다. |
 | 드로잉·레이어 | 이동·리사이즈·브러시·채우기·지우개·스포이드, 순서·숨김·투명도·병합·추가·가져오기·삭제 | Studio 캔버스·레이어 편집과 `StudioInspectorImageToolsSection`의 브러시·채우기·선택·색 도구가 실제 선택 요소와 문서 변경에 연결된다. | 클린펜의 정확한 동작 및 Raw/합성 스포이드의 일대일 동일성은 이번 감사에서 확정하지 않았다. |
 | 선화 | 모델 버전 선택, 업로드, 새 선화 레이어, 수정·재실행 | 인스펙터 → `StudioLineCleanupPanel` → `cleanupLineArt` → 선택 요소 `patchEl`. `StudioOnnxLineExtractPanel`도 별도 경로로 마운트된다. | 로컬 선화 정리와 타 서비스의 특정 AI 모델 버전을 동일한 것으로 간주하지 않는다. 공개 UI에서 v2.1·v2.2·v2.3 비활성 옵션이 관찰되었다. |
-| 색 힌트 채색 | 낙서 힌트로 투명 선화와 밑색 레이어, 자동 실행·참조 색 팝업 | `StudioAutoColorHintsPanel` → `planStudioAutoColorHints` → 결과 적용·새 페인트 레이어. `fill/studio-colorize-mask-host`는 실제 로컬 색 전파를 연결한다. `StudioAiColorizePanel` → 호스트 → `colorizeLineArt`, ONNX 레이어 반환 경로도 존재한다. | 승인한 로컬 힌트 계획으로 투명 선화와 밑색 PNG를 각각 만들고 원본 숨김과 함께 한 번의 문서 commit으로 적용한다. 한 번의 undo로 복원되며 두 번째 PNG 실패 시 부분 적용하지 않는다. 외부 자동 채색 모델의 품질 동등성은 미검증이다. |
+| 색 힌트 채색 | 낙서 힌트로 투명 선화와 밑색 레이어, 자동 실행·참조 색 팝업 | `StudioAutoColorHintsPanel` → `fill/studio-auto-color-hints-output` → 기존 단일 문서 commit으로 원본 숨김·밑색·투명 선화 PNG를 적용한다. 밑색과 선화의 `autoColorLayerPair`가 원본과 두 출력의 ID를 명시한다. | 두 번째 PNG 실패 시 부분 적용하지 않고 한 번의 undo로 복원한다. 관계는 공유 계약·JSON·ZIP·자동 저장·Web/서버 CRDT에 보존한다. 전체 복제·클립은 ID를 재매핑하고 부분 복사와 독립 AI·명암·OCR 백업은 오래된 관계를 제거한다. 외부 모델 품질 동등성은 미검증이다. |
 | 참조 부위 팔레트 | 참조 이미지에서 팔레트 추출·부위 태그 수정, 최대 16개, 선화 자동 채색 | 기준에는 색 팔레트 추출과 AI 채색 UI가 각각 존재한다. 이번 변경은 `ai/reference-palette/StudioReferencePalettePanel`을 기존 채색 패널에 연결하고 부위별 색을 프롬프트에 보존한다. | 로컬 색 추출·기본 8부위(최대 16부위)의 수동 배정과 명시적으로 선택한 기존 AI 연결의 부위색 읽기를 구현했다. AI 결과는 초안이며 별도 적용을 눌러야 채색 지시에 반영한다. 일반 지시 편집과 무료·개인 키 경로에서 부위색 제약을 보존한다. 실제 유료 AI 호출은 미실행이다. |
+| 참고 이미지 확대경 | 떠 있는 참고 창의 원본 픽셀 색 선택 | 기존 참고 보드의 정확한 원본 sampler에 `reference/useStudioReferenceLoupe`와 공용 확대경을 연결한다. 최대 11×11 원본 픽셀·좌표·HEX와 투명 픽셀을 보여 준다. | 마우스 hover는 색을 바꾸지 않고 클릭으로 선택한다. 터치는 기존 시작 시 선택을 유지하면서 이동한 마지막 픽셀을 놓을 때 반영한다. 모바일 공통 버튼 CSS의 터치 취소 문제를 이미지 버튼 경계에서 수정했고 실제 touchStart→Move→End, 종료·Escape·정본 불변을 검증했다. |
 | 그림자·깊이 | 현재 합성 이미지를 입력하여 별도 AI 그림자 레이어 | `StudioImageAdjustmentsPanel` → `shading/StudioShadingAssistWiredPanel` → draft → `applyStudioShadingCommit`으로 연결된다. `useStudioShadingDepth`의 기존 Depth Anything 결과를 `StudioShadingDepthNormalProvider`가 원본 치수 RGB 노멀 PNG로 전달한다. | 사용자가 명시적으로 누를 때만 읽은 형태를 노멀 조명으로 옮긴다. 새 모델을 자동 실행하지 않으며 문서·페이지·선택·원본·권한 변경과 수동 업로드 이후의 오래된 결과를 거부한다. 외부 서비스 AI 그림자와 품질 동등성은 미확인이다. |
 | 노멀맵·다중 광원 | Diffuse/Normal 입력·입체 보정, 광원 위치·타깃·밝기·각도·배경광, bake·undo/redo | `StudioNormalLightingPanel`·controls → 기존 worker 어댑터 → `applyStudioShadingCommit`을 실제 인스펙터에 연결했다. | 최대 8개 방향·점·스폿 광원, 8방향 프리셋, OpenGL/DirectX, 50단계 설정 undo/redo, 원본 보존 합성과 안전한 조건의 Multiply/Screen 출력이 동작한다. 문서 레시피·원본·노멀·출력 관계를 공유 계약·CRDT·JSON·자동 저장·자체 완결 ZIP에서 보존한다. 별도의 AI 노멀 생성 모델을 새로 제공한 것은 아니다. |
 | 톤·라이브 명암 | 노멀 기반 8방향, Multiply/Screen 분리, 주·보조 타깃, 후면광·림광 | 기존 다중 광원 worker에 광원별 후면광·림광을 선택적으로 연결했다. 방향광 고도와 점·스폿 앞뒤 거리의 음수 값을 실제 입력할 수 있다. | 후면광·림광을 끄면 기존 출력과 fingerprint를 유지한다. 실제 미리보기·설정 및 문서 undo/redo를 데스크톱·모바일에서 확인했다. 별도 렌더러의 모든 톤 매개변수와 픽셀 동등성을 주장하지 않는다. |
 | AI 조명 보정 | 선택 이미지에 방향·분위기를 지정해 생성 후 적용 | `StudioProductionWorkflowPanel` → `StudioFreeImageLayerEditDialog`의 조명 보정 → 기존 참조 이미지 API → 결과 미리보기 → 명시적 새 레이어 적용으로 연결했다. | 정사각 참조 패딩을 원래 치수로 복원하고 원본 알파·완전 투명 픽셀 RGB를 보존한다. 원본과 기존 소유 조명 출력은 숨겨 보존하며 한 번의 undo로 복구한다. 취소·닫기·잠금·문서 변경 뒤의 오래된 결과와 자동 적용을 차단한다. 실제 공급자 생성 품질·과금 검증은 미실행이다. |
 | 단계 이동 | 기획 → 콘티 → 선화 → 채색 → 효과 | 이번 변경의 `ai/StudioProductionWorkflowPanel`을 `StudioAiToolPopoverBody`에 연결한다. 기존 기획·컷 구성·포저·선화 정리·색 힌트·참조 팔레트·깊이·노멀·레이어 편집으로 이동한다. | 다섯 단계에서 기존 도구를 열며 단계 선택 자체로 생성·문서 변경을 실행하지 않는다. 이미지가 필요한 도구는 기존 편집 권한과 선택 상태를 검사한다. 닫힌 인스펙터도 기존 데스크톱·모바일 열기 경로로 연결한다. 최종 실화면 결과는 아래 검증 기록에 남긴다. |
-| 출력 | PNG, 원래 치수의 선택 이미지, 레이어 ZIP, PSD, 생성 결과 묶음 | 기존 PNG·PSD·CBZ·ORA·분할 출력에 `StudioImageLayerExportSection`를 실제 메뉴로 연결했다. 선택 원본 크기 PNG, 숨김 이미지를 포함한 문서 크기 레이어 ZIP, 명시적인 관계로 묶은 조명 결과 ZIP을 제공한다. | 조명 묶음의 PNG는 원본 바이트를 보존하고 위치·크기·opacity·blend·클립은 manifest에 남긴다. 누락 참조와 지원하지 않는 개별 합성 상태는 사유를 기록하며 가짜 파일을 만들지 않는다. 실제 내보내기 화면 검증은 진행 중이다. |
-| 저장·복구 | 생성 결과 저장 재시도, 작업 파일, 휴지통 복원 | 호스트 → `live/studio-collaboration-wiring.useStudioCollaborationWiring` → `useStudioAutosaveDocumentRuntime`. `StudioCuttoonEditorChrome` → `StudioProjectOpenRecoveryActions`, 로컬 프로젝트 패키지와 복구 경로가 있다. | 새 조명 레시피의 JSON·자동 저장·자체 완결 ZIP과 재적용 계약을 테스트했다. 문서 변경·선택 변경·언마운트 뒤 오래된 비동기 결과를 거부한다. 실제 계정의 원격 저장 왕복은 이번 감사 미실행이다. |
+| 출력 | PNG, 원래 치수의 선택 이미지, 레이어 ZIP, PSD, 생성 결과 묶음 | 기존 PNG·PSD·CBZ·ORA·분할 출력에 `StudioImageLayerExportSection`을 연결했다. 선택 원본 크기 PNG, 숨김 이미지를 포함한 문서 크기 레이어 ZIP, 명시적 관계의 조명·채색 결과 ZIP을 제공한다. | 묶음 PNG는 원본 바이트를 보존하고 위치·크기·opacity·blend·클립은 manifest에 기록한다. 채색 묶음은 원본·밑색·선화의 동일 관계와 존재를 검사하며 이름으로 추정하지 않는다. 누락·자산 읽기 실패는 사유를 기록한다. 실제 데스크톱·모바일 파일 다운로드·픽셀·문서 불변 검증을 통과했다. |
+| 저장·복구 | 생성 결과 저장 재시도, 작업 파일, 휴지통 복원 | 기존 collaboration wiring·autosave runtime·프로젝트 패키지 경로를 사용한다. 조명 레시피와 채색 관계를 JSON·자체 완결 ZIP·자동 저장·CRDT 계약에 보존한다. | 채색 결과의 실제 JSON 재가져오기·정본 동등성 및 한 번의 undo를 데스크톱·모바일에서 확인했다. 초기 백업 준비가 차단된 별도 시도는 아래 한계에 보존한다. 실제 계정의 원격 저장 왕복은 미실행이다. |
 | 계정·지원·알림 | 로그인 세션, AI 데이터 동의, 알림 설정, 공지·FAQ·Q&A·게시판 | 계정 라우트의 설정·AI 설정·알림 설정, `NotificationCenterPage`·`NotificationSettingsPage`, `HelpCenterPage`·피드백, API customer-support 모듈이 있다. | 메뉴 존재와 제출 성공을 구분한다. 세션 철회·AI 데이터 동의·게시판 운영 흐름의 일대일 일치는 미확정이다. |
 | 협업·리뷰 | 공개 작업실의 관리·공유 관련 UI | 호스트에서 실제 collaboration wiring·session runtime을 사용하고 project graph에 리뷰·승인·인계 계약이 있다. | 동시 접속·충돌·권한 통합 테스트는 이번 감사 미실행이다. 공개 경쟁 서비스의 서버 협업 방식은 확인 불가다. |
 
@@ -118,10 +119,12 @@ TypeScript 6.0.3으로 공개 JavaScript를 실행하지 않고 `ImportDeclarati
 | 조명 설정 undo/redo | 적용 전 50단계 설정 기록, 배경광·프리셋·광원 추가/삭제 포함, 문서 이동 시 이전 결과 거부 | 설정·문서 수명주기 테스트 통과 |
 | 제작 단계 이동 | 기존 AI 도구 창의 기획·콘티·선화·채색·효과, 기존 도구 호출, 닫힌 인스펙터 열기, 스크롤 가능한 모바일 도구 창 | 최종 통합·실화면 기록은 아래에 남긴다 |
 | 포저 캡처 참조 생성 | 명시적 생성 시 실제 캡처 바이트를 기존 참조 API에 전달, 실제 이미지 디코딩 뒤 안전 삽입 | 신규 19개 및 기존 포저 62개 테스트 통과 |
-| 학습 완료 표시 정정 | 가상 로컬 LoRA 완료·생성을 제거, 레거시 기록 보존·실제 모델 선택 제외 | 관련 22개 테스트 통과 |
+| 학습 완료 표시 정정 | 가상 로컬 완료·생성을 제거하고 실제 weights·계정 범위·lifecycle 검증과 결합한다. 전역 이전 기록은 다른 계정에 노출하지 않는다. | 초기 관련 22개 테스트 통과; 최신 메인 호환 후 3개 파일 39개 통과. 중복 합산하지 않는다. |
 | 읽은 형태의 노멀 전달·후면광·림광 | 기존 깊이 결과 → RGB 노멀, 선택적 후면광·림광, 음수 숫자 입력, 공용 계약·워커·설정 기록 | 관련 단위 테스트와 실제 desktop 1440×900·touch mobile 375×812 두 시나리오 통과 |
-| AI 조명 보정 | 기존 참조 생성 API, 원래 치수·알파 보존, 수동 미리보기 적용, 원본 보존·단일 undo, 취소·문서 수명주기 보호 | 관련 12개 파일 121개 단위 테스트 통과; 실제 화면 검사 진행 중 |
-| 이미지·조명 결과 출력 | 정본 Skia 출력 경로의 레이어 PNG ZIP·원본 크기 PNG, 실제 조명 관계와 원본 PNG 바이트 보존 | 기본 출력 관련 74개, 조명 묶음 후속 34개 단위 테스트 통과; 중복 수치를 합산하지 않음 |
+| AI 조명 보정 | 기존 참조 생성 API, 원래 치수·알파 보존, 수동 미리보기 적용, 원본 보존·단일 undo, 취소·문서 수명주기 보호 | 관련 12개 파일 121개 단위 테스트 및 실제 desktop/mobile 4개 시나리오 통과. 공급자 응답은 fixture다. |
+| 이미지·조명 결과 출력 | 정본 Skia 출력 경로의 레이어 PNG ZIP·원본 크기 PNG, 실제 조명 관계와 원본 PNG 바이트 보존 | 기본 출력 관련 74개, 조명 묶음 후속 34개 단위 테스트 및 실제 desktop/mobile 두 시나리오 통과. 중복 수치를 합산하지 않는다. |
+| 채색 결과 관계·묶음 | 원본·밑색·선화 세 PNG의 명시적 관계, 저장·재열기·협업 왕복, 복제·클립·독립 백업의 ID 호환, 선택 결과 ZIP | 최종 관련 14개 파일 156개 단위 테스트 및 실제 desktop/mobile 두 시나리오 통과. 원본 PNG 바이트·색·알파·JSON 재열기·단일 undo를 검사했다. |
+| 참고 원본 확대경 | 기존 픽셀 sampler·rAF preview store 사용, 마우스 hover/click 및 모바일 연속 터치, 원고·참고 배치 보존 | 실제 desktop/mobile 2개 시나리오 통과. 모바일 터치 취소를 재현한 뒤 `touchAction` 수정과 computed style·이벤트·최종 픽셀을 재검증했다. |
 
 위 숫자는 각 작업 시점의 실제 실행 기록이며 서로 겹치는 테스트가 있어 단순 합산한 총계로 사용하지 않는다. 최종 통합 결과는 별도로 기록한다.
 
@@ -132,10 +135,26 @@ TypeScript 6.0.3으로 공개 JavaScript를 실행하지 않고 `ImportDeclarati
 관련 테스트는 단순 UI 표시 외에 이미지 입출력, 원본 불변성, 한 번의 문서 적용·실행 취소, 문서·선택 변경 뒤 오래된 결과 차단, 공급자 오류·취소, 저장·재열기를 검사한다. 공급자 응답을 mock으로 검사한 결과는 실제 이미지 품질이나 학습 성공의 근거가 아니다.
 
 <!-- FINAL_VALIDATION_START -->
-최종 통합 검증 진행 중. 작업별 통과 결과는 위 표에 기록했다. 하네스·전체 타입·번들 및 데스크톱·모바일 실화면 결과는 실행이 끝난 뒤 이 구간에 기록한다.
+2026-12-09에 수행한 검증 기록이다. 화면 검증은 고정한 제품 SHA별 독립 실행을 종합했으며, 하나의 전체 실행 결과로 표시하지 않는다. 이전 출력 시나리오의 재검증을 중복 계산하지 않은 고유 사례는 **12개**다.
 
-- 실제 유료 이미지 생성·학습: 미실행.
-- 운영 반영: 미확인. 소스 병합과 운영 배포를 구분한다.
+| 실제 브라우저 범위 | 결과·제품 기준 | 확인한 계약 |
+| --- | --- | --- |
+| AI 조명 보정 | desktop/mobile 4개 통과 · `57d93a63a4d14b1ccc73ebb89045c7ca46f90928` | 실제 참조 요청의 치수·모델, 원본 알파와 투명 RGB, 수동 적용, 단일 undo/redo, 취소·늦은 응답·잠금, 44px·대비 |
+| 깊이 노멀·후면광·림광 | desktop/mobile 2개 통과 · 같은 `57d93a63…` | 실제 깊이→RGB 노멀 전달, 음수 입력, 설정·문서 undo/redo, 터치·대비 |
+| 참고 원본 확대경 | desktop/mobile 2개 통과 · `01d12d8fdb849ceec011e5f816f9b5f996aaa3d6` | 원본 픽셀·좌표·색상, hover 불변, 실제 touchStart→Move→End, 터치 취소 없음, 종료·Escape, 정본·배치 불변·대비 |
+| 채색 결과 묶음 | desktop/mobile 각 사례 통과 · `02f9662f85e230382007ad415a18d2060870edca` | 원본·밑색·선화 PNG의 실제 바이트·알파·색과 관계, 출력 불변, 단일 undo, 실제 JSON 재열기·정본 동등성 |
+| 이미지·조명 묶음 출력 | desktop/mobile 각 사례 통과 · 같은 `02f9662f…` | 원본 치수 PNG·숨김 레이어 ZIP 픽셀, 실제 노멀 업로드 뒤 source/composite/normal 세 PNG, 출력 전후 정본 불변 |
+
+후속 6개 사례의 종합 기록은 `/private/tmp/toonstudio-final-followup-qa-result.json`이며, 선택한 사례의 전체 이름과 원래 report 통계·실패 이력을 함께 보관했다. 초기 AI·노멀 및 이전 출력 기록은 `/private/tmp/toonstudio-ai-relighting-qa-result.json`이다. QA 커밋은 `bccab83d0f21139ca7f9c6b0b2bc18c8f3969d1e`이며 임시 설정과 전용 Vite 서버를 정리했다.
+
+- 최신 메인 LoRA 호환: 3개 파일 39개 테스트, 관련 ESLint 및 정상 commit hook 통과. 계정별 원장·실제 가중치 검증·늦은 응답 차단과 두 신규 공유 계약 export를 보존했다.
+- 채색 관계·출력·복제·백업 호환: 14개 파일 156개 테스트 통과. 기존 테스트와 겹치므로 작업별 숫자를 단순 합산하지 않는다.
+- 구조 검사: `57d93a63…`에서 전체 `validate:architecture`를 통과했다. 새 creator 루트 파일을 추가하지 않고 기존 폴더로 정리했으며 예산을 늘리지 않았다. 최종 메인 통합본의 전체 pre-push·타입·빌드는 이어서 기록한다.
+- 전체 타입 검사: 이전 수동 실행은 inventory-preflight에서 SIGABRT로 끝나 Web/API 완료를 확인하지 못했다. 통과로 간주하지 않으며 정상 push hook의 전체 검증을 완료해야 한다.
+- 이전 실패 관측: 한 초기 세션에서 저장된 그림 확인 실패로 JSON 백업이 차단됐다. 이후 모바일의 첫 백업 disabled 관측은 원인 설명·timing이 부족해 같은 원인으로 확정하지 않는다. 정상 초기화된 독립 실행에서 출력 계약은 통과했지만 초기 준비 문제의 수정 증거는 아니다. 저장 게이트·deadline을 완화하거나 강제 클릭하지 않았다.
+- AI provider 응답은 HTTP fixture다. 실제 요청·픽셀 처리·문서 적용을 검사했으나 유료 생성·학습·모델 품질 비교는 미실행이다.
+- axe 대비는 AI 대화상자·노멀 패널·표시된 참고 확대경 범위다. 채색·출력은 실제 화면 검토이며 해당 영역 전체에 대한 자동 대비 검사 통과로 확대하지 않는다.
+- 원격 반영·운영 배포: 아직 완료하지 않았다. 코드 통합·로컬 검증·GitHub 필수 CI·운영 반영을 별도로 판정한다.
 <!-- FINAL_VALIDATION_END -->
 
 크레딧 가격·모델 품질·처리 시간·비공개 서버 동작은 공개 UI와 정적 분석으로 확정하지 않는다. 이 문서는 확인된 연결과 남은 차이를 추적하는 기준이다.
