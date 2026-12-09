@@ -16,6 +16,7 @@
 import { layoutDialogueBubbles, parseDialogueScript, type DialogueBubbleSeed } from "./studio-dialogue";
 import { normalizeScenarioBeatType, type ScenarioBeatType } from "./studio-story-beats";
 
+import type { StudioComicCoverText } from "./ai/studio-comic-session-context";
 import type { StudioStoryBeat } from "./studio-continuity";
 import type { StudioPublishAiProvenance } from "./studio-publish-preflight";
 
@@ -28,6 +29,7 @@ const BUBBLE_BOTTOM_PAD = 32;
 export type ScenarioFrameRect = { x: number; y: number; width: number; height: number };
 
 export interface ScenarioSceneInput {
+  coverText?: StudioComicCoverText;
   beatType?: ScenarioBeatType;
   summary?: string;
   imagePrompt: string;
@@ -132,6 +134,7 @@ export function scenarioPanelAspect(width: number, height: number): ScenarioPane
 }
 
 export interface ScenarioPanelSeed {
+  coverText?: StudioComicCoverText;
   frame: ScenarioFrameRect;
   bubbles: DialogueBubbleSeed[];
   beatType: ScenarioBeatType;
@@ -145,6 +148,8 @@ export interface ScenarioPanelSeed {
 }
 
 export interface ScenarioPreviewItem extends ScenarioPanelSeed {
+  /** 표지 글자는 제공자에게 보내지 않고 네이티브 텍스트로 적용한다. */
+  coverText?: StudioComicCoverText;
   imageDataUrl?: string;
   imageError?: string;
   imageProvenance?: StudioPublishAiProvenance;
@@ -162,10 +167,11 @@ export interface ScenarioPreviewItem extends ScenarioPanelSeed {
 /** 컷을 재배치할 때 좌표·말풍선은 새로 계산하고 검토한 그림과 이력은 그대로 전달한다. */
 export type ScenarioReviewedArtwork = Pick<ScenarioPreviewItem,
   "imageDataUrl" | "imageError" | "imageProvenance" | "imageCandidates" | "selectedImageCandidateId"
-  | "approvedImageCandidateId" | "qualityReport" | "layerManifest" | "approvalRevision">;
+  | "approvedImageCandidateId" | "qualityReport" | "layerManifest" | "approvalRevision" | "coverText">;
 
 export function scenarioReviewedArtwork(source: ScenarioReviewedArtwork = {}): ScenarioReviewedArtwork {
   return {
+    ...(source.coverText ? { coverText: source.coverText } : {}),
     ...(source.imageDataUrl ? { imageDataUrl: source.imageDataUrl } : {}),
     ...(source.imageError ? { imageError: source.imageError } : {}),
     ...(source.imageProvenance ? { imageProvenance: source.imageProvenance } : {}),
@@ -240,7 +246,7 @@ export function layoutScenarioPanels(
       (maximum, seed) => Math.max(maximum, seed.y + seed.height),
       0,
     );
-    const height = Math.min(
+    const height = scene.coverText ? Math.round(frameW * 1.5) : Math.min(
       MAX_FRAME_HEIGHT,
       Math.max(
         MIN_FRAME_HEIGHT,
@@ -272,6 +278,7 @@ export function layoutScenarioPanels(
       imagePrompt: scene.imagePrompt,
       dialogue: scene.dialogue,
       ...(scene.continuity ? { continuity: scene.continuity } : {}),
+      ...(scene.coverText ? { coverText: scene.coverText } : {}),
       aspect: scenarioPanelAspect(frame.width, frame.height),
     });
     cursorY = frame.y + frame.height + MARGIN;

@@ -316,7 +316,7 @@ export function computeStudioScenarioDraftRelayout(input: {
       summary: item.summary,
       imagePrompt: item.imagePrompt,
       dialogue: item.dialogue,
-      continuity: item.continuity,
+      continuity: item.continuity, coverText: item.coverText,
     })),
   );
   return {

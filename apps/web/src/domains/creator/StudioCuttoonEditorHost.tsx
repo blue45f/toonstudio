@@ -1331,7 +1331,7 @@ import {
   type StudioGroupResizeSession,
 } from "./studio-cuttoon-edit/studio-host-view-and-resize-helpers";
 import {
-  buildStudioTextAiSettlementOptions, planStudioScenarioProductionImport, resolveStudioAddReferenceAttachment,
+  buildStudioTextAiSettlementOptions, planStudioScenarioProductionImport, resolveStudioAddReferenceAttachment, buildStudioComicCoverTextElements,
   cancelStudioAiRequest, runStudioApplyAiAssistPresetPrompt, runStudioApplyDialogueSuggestion,
   runStudioExecuteSuggestColorPalette, runStudioExecuteSuggestDialogueLines, runStudioWriterRoomAiDraft,
   type StudioAiDialogueLockedTarget,
@@ -12102,7 +12102,7 @@ const puppetWarpArmed =
   const [scenarioError, setScenarioError] = useState<string | null>(null);
   // 장면 분할이 끝나면 채워진다. 이미지 생성은 검토 뒤 별도 단계라 items는 텍스트 초안만 가진 채로도
   // 유효하다. characterDescription은 이후 일괄/단일 이미지 생성 시 첫 기준 이미지를 만들 때 재사용한다.
-  const [scenarioResult, setScenarioResult] = useState<{
+  const [scenarioResult, setScenarioResult] = useState<{ comicContext?: StudioAiComicComposerHandoff["comicContext"];
     items: ScenarioPreviewItem[];
     nextCanvasH: number;
     characterDescription: string;
@@ -15023,7 +15023,7 @@ const puppetWarpArmed =
       setScenarioStageLabel, characterBible, pendingTextAiProviderContext,
       beginTrackedStudioAiOperation, settleTrackedTextAiOperation, scenarioSceneCountHint,
       activePageId: activePage.id, canApplyStudioMutation, scenarioApplyTarget, elements, canvasH,
-      setScenarioResult,
+      setScenarioResult, comicContext: scenarioResult?.comicContext,
       requestScenarioScenes: (storyText, characterContext, signal, operationId) =>
         generateScenarioScenes(aiSettings, storyText, {
           sceneCountHint: scenarioSceneCountHint, characterContext, signal,
@@ -15037,12 +15037,12 @@ const puppetWarpArmed =
 
   function onImportScenarioProductionPlan(handoff: StudioAiComicComposerHandoff) {
     if (collaborationAccessRef.current.locked || scenarioBusy || scenarioRegeneratingIndex !== null) return;
-    const plan = planStudioScenarioProductionImport({ handoff, target: scenarioApplyTarget, elements, canvasH });
-    setScenarioStoryText(plan.storyText); setScenarioSceneCountHint(plan.sceneCountHint);
+    const plan = planStudioScenarioProductionImport({ handoff, target: handoff.comicContext?.cover ? "new-page" : scenarioApplyTarget, elements, canvasH }); if (handoff.comicContext?.cover) setScenarioApplyTarget("new-page");
+    setScenarioStoryText(plan.storyText); setScenarioSceneCountHint(plan.sceneCountHint); if (plan.comicContext?.imageReferences) setScenarioImageReferenceDocument(plan.comicContext.imageReferences);
     setScenarioError(null); setScenarioProgress(null); setScenarioStageLabel(null);
     setScenarioResult({
       items: plan.items, nextCanvasH: plan.nextCanvasH,
-      characterDescription: plan.characterDescription, textAiProvenance: null,
+      characterDescription: plan.characterDescription, textAiProvenance: null, comicContext: plan.comicContext,
     });
   }
 
@@ -15168,7 +15168,7 @@ const puppetWarpArmed =
       });
       for (const b of item.bubbles) {
         newEls.push({ id: uid(), ...b });
-      }
+      } newEls.push(...buildStudioComicCoverTextElements(item, uid));
     }
     if (newEls.length === 0) return false;
     if (scenarioApplyTarget === "new-page") {

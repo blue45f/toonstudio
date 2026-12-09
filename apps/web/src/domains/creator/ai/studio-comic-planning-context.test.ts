@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useApp } from "@/shared/lib/store";
+import { createEmptyStudioCharacterBible } from "../studio-character-bible";
+import { runStudioExecuteGenerateScenario } from "../studio-cuttoon-edit/studio-host-wave6-async-actions";
+import type { StudioComicEditorContext } from "./studio-comic-session-context";
+import "../planning/__tests__/planning-device-database";
+import { createStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
+import { writeDirectorDeviceDraft } from "./studio-director-device-draft";
+import { compileStudioDerivedBibleContext } from "./studio-comic-derived-session";
+
+const source = createStudioAiComicDirectorSession({ id: "new-episode" });
+const bible = { ...source.visualBible, entries: [{ id: "hero", kind: "character" as const, name: "푸른 외투", version: "v1", referenceAssetIds: [], constraints: [], rightsStatus: "allowed" as const, canSendToExternalProvider: true }] };
+
+const context: StudioComicEditorContext = {
+  deviceSession: { id: "new-episode", actorId: null, workId: null, remixSourceWorkId: null },
+  previousEpisodeContext: { sourceSessionId: "previous", sourceRevision: 3, sourceTitle: "지난 이야기", recap: "문을 열었다", endingState: "밤", opening: "낯선 이름" },
+  bibleContext: compileStudioDerivedBibleContext(bible),
+};
+type Input = Parameters<typeof runStudioExecuteGenerateScenario>[0];
+const provenance = { provider: "test", model: "fixture", transport: "server" as const, promptVersion: 1 as const, createdAt: "2026-12-09T00:00:00.000Z" };
+function setup(comicContext = context) {
+  const requestScenarioScenes = vi.fn<Input["requestScenarioScenes"]>().mockResolvedValue({ ok: true, data: {
+    scenes: [{ imagePrompt: "새 인물을 만난다", dialogue: "안녕" }], characterDescription: "푸른 외투", textProvenance: provenance,
+  } });
+  const setScenarioResult = vi.fn<Input["setScenarioResult"]>();
+  const input: Input = {
+    collaborationAccessRef: { current: { locked: false } }, scenarioAbortControllerRef: { current: null },
+    captureStudioMutationTicket: () => 1, masterEditMode: false, scenarioStoryText: "새 회차에서 목소리를 따라간다", comicContext,
+    scenarioBusy: false, scenarioCancelRef: { current: false }, beginScenarioRequest: () => new AbortController(),
+    finishScenarioRequest: vi.fn(), setScenarioBusy: vi.fn(), setScenarioError: vi.fn(), setScenarioProgress: vi.fn(), setScenarioStageLabel: vi.fn(),
+    characterBible: createEmptyStudioCharacterBible(), pendingTextAiProviderContext: () => ({ provider: "test", model: "fixture", transport: "server" }),
+    beginTrackedStudioAiOperation: () => "operation", settleTrackedTextAiOperation: vi.fn(), scenarioSceneCountHint: undefined, activePageId: "page",
+    requestScenarioScenes, canApplyStudioMutation: () => true, scenarioApplyTarget: "new-page", elements: [], canvasH: 1_200,
+    setScenarioResult, messages: { generating: "생성 중", empty: "장면 없음" },
+  };
+  return { input, requestScenarioScenes, setScenarioResult };
+}
+beforeEach(async () => {
+  history.replaceState({}, "", "/studio/canvas"); useApp.setState({ userId: null });
+  await writeDirectorDeviceDraft(source.id, null, JSON.stringify({ ...source, visualBible: bible }), null);
+});
+afterEach(() => vi.restoreAllMocks());
+
+it("이전 회차는 참고 인자로 보내고 새 원고만 장면으로 구성하며 세션 포인터를 유지한다", async () => {
+  const { input, requestScenarioScenes, setScenarioResult } = setup();
+  await runStudioExecuteGenerateScenario(input);
+  const call = requestScenarioScenes.mock.calls[0];
+  expect(call?.[0]).toBe(input.scenarioStoryText);
+  expect(call?.[1]).toContain("새 회차의 컷으로 다시 그리지 않는다");
+  expect(call?.[1]).toContain("문을 열었다"); expect(call?.[1]).toContain("푸른 외투");
+  const update = setScenarioResult.mock.calls[0]?.[0];
+  expect(typeof update).toBe("function");
+  if (typeof update !== "function") throw new Error("구성 결과 업데이트 누락");
+  const result = update(null);
+  expect(result?.comicContext).toEqual(context);
+  expect(result?.items[0]?.dialogue).toBe("안녕");
+});
+
+it("표지를 본편 장면으로 다시 구성하거나 다른 작품에서 이전 문맥을 전송하지 않는다", async () => {
+  const cover = setup({ ...context, cover: { sourceSessionId: "body", sourceRevision: 2 } });
+  await runStudioExecuteGenerateScenario(cover.input);
+  expect(cover.requestScenarioScenes).not.toHaveBeenCalled();
+  const other = setup(); history.replaceState({}, "", "/studio/work/other/canvas");
+  await runStudioExecuteGenerateScenario(other.input);
+  expect(other.requestScenarioScenes).not.toHaveBeenCalled();
+  expect(other.input.setScenarioError).toHaveBeenCalledWith(expect.stringContaining("작품"));
+});

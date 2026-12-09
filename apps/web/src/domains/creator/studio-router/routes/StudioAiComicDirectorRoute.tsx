@@ -14,6 +14,10 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
+import { persistStudioComicDerivedDraft } from "../../ai/studio-comic-derived-draft";
+import { StudioComicDerivedSessionPanel } from "../../ai/StudioComicDerivedSessionPanel";
+import { StudioComicCoverActions } from "../../ai/StudioComicCoverActions";
+import { scenarioImageReferenceSignature } from "../../ai/studio-scenario-candidate-workflow";
 import { StudioToonAutomationWorkspace } from "../../ai/StudioToonAutomationWorkspace";
 import { retryFailedStudioLocalDatabaseOpen } from "../../studio-local-database-runtime";
 import { DirectorDeviceOpenFailure, readDirectorDeviceDraft, writeDirectorDeviceDraft } from "../../ai/studio-director-device-draft";
@@ -35,6 +39,7 @@ import type { StudioCompositionRouteResolution } from "../studio-route-manifest"
 
 import { useT } from "@/shared/lib/i18n";
 import { useApp } from "@/shared/lib/store";
+import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../../ai/studio-comic-auth-scope";
 import { creatorSub2StatusText } from "../../status-i18n/studio-creator-sub2-status-i18n-r3c13b";
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 import { cn } from "@/shared/lib/utils";
@@ -112,10 +117,14 @@ const STAGES = [
 export function StudioAiComicDirectorRoute({
   resolution,
 }: StudioAiComicDirectorRouteProps): ReactElement {
-  return resolution.sessionId === "new" ? <DirectorNewSession resolution={resolution}/> : <DirectorDeviceSession resolution={resolution}/>;
+  const actorId = useApp(state => state.userId);
+  const authGeneration = useApp(state => state.authGeneration);
+  const key = JSON.stringify([actorId, authGeneration, resolution.sessionId, resolution.workId, resolution.remixSourceWorkId]);
+  return resolution.sessionId === "new" ? <DirectorNewSession key={key} resolution={resolution}/> : <DirectorDeviceSession key={key} resolution={resolution}/>;
 }
 
 function DirectorDeviceSession({ resolution }: StudioAiComicDirectorRouteProps) {
+  const actorId = useApp(state => state.userId);
   const [draft, setDraft] = useState<StudioDirectorDraftSync | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -124,9 +133,10 @@ function DirectorDeviceSession({ resolution }: StudioAiComicDirectorRouteProps) 
   useEffect(() => {
     let active = true;
     if (issuedPersonalDraft === id) issuedPersonalDraft = null;
-    const write = (expected: string | null, value: string) => writeDirectorDeviceDraft(id, expected, value);
-    readDirectorDeviceDraft(id).then(({ session, raw }) => {
-      if (!active) return;
+    const scope = captureStudioComicAuthScope();
+    const write = (expected: string | null, value: string) => writeDirectorDeviceDraft(id, expected, value, actorId, () => studioComicAuthScopeIsCurrent(scope));
+    readDirectorDeviceDraft(id, actorId).then(({ session, raw }) => {
+      if (!active || !studioComicAuthScopeIsCurrent(scope)) return;
       if (session && (session.workId !== workId || session.remixSourceWorkId !== remixSourceWorkId)) throw Error("다른 작품의 대본이에요.");
       const seed = session ? { ...session, jobs: reconcileStudioAiComicDirectorJobs(session.jobs) }
         : createStudioAiComicDirectorSession({ id, workId, remixSourceWorkId, title: "새 AI 코믹 디렉터 세션" });
@@ -139,7 +149,7 @@ function DirectorDeviceSession({ resolution }: StudioAiComicDirectorRouteProps) 
       } else setFailed(true);
     });
     return () => { active = false; };
-  }, [id, workId, remixSourceWorkId, attempt, issuedHere]);
+  }, [id, workId, remixSourceWorkId, attempt, issuedHere, actorId]);
   if (draft) return <DirectorWorkspace resolution={resolution} draft={draft}/>;
   return <div className="mx-auto max-w-xl space-y-3 p-6">
     <p role={failed ? "alert" : "status"}>{failed
@@ -158,6 +168,8 @@ function DirectorDeviceSession({ resolution }: StudioAiComicDirectorRouteProps) 
 
 function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProps & { draft: StudioDirectorDraftSync }): ReactElement {
   const t = useT();
+  const actorId = useApp(state => state.userId);
+  const deriving = useRef(false);
   const location = useLocation();
   const navigate = useNavigate();
   const api = useMemo(() => createStudioAiComicDirectorApiClient(), []);
@@ -213,15 +225,17 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
     let active = true;
     const seedSession = initialSessionRef.current;
     const initialResolution = initialResolutionRef.current;
+    const authScope = captureStudioComicAuthScope();
     const createInitialSession = () => initialCreate.current ??= api.createSession(seedSession);
     const synchronize = async () => {
+      if (actorId === null) { void draft.persist(); setSyncState("local"); return; }
       pending.current = true;
       setNetworkBusy(true);
       draft.persist();
       setDraftView(draft.snapshot());
       setSyncState("loading");
       const remote = await api.getSession(initialResolution.sessionId);
-      if (!active) return;
+      if (!active || !studioComicAuthScopeIsCurrent(authScope)) return;
       if (remote.ok) {
         reflectRemote("read", seedSession, {
           ...remote.data, jobs: reconcileStudioAiComicDirectorJobs(remote.data.jobs),
@@ -230,7 +244,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
       }
       if (remote.code === "not_found") {
         const created = await createInitialSession();
-        if (!active) return;
+        if (!active || !studioComicAuthScopeIsCurrent(authScope)) return;
         if (created.ok) {
           reflectRemote("save", seedSession, created.data);
         } else {
@@ -250,7 +264,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
     return () => {
       active = false;
     };
-  }, [api, draft, reflectRemote, rejectMismatchedScope]);
+  }, [actorId, api, draft, reflectRemote, rejectMismatchedScope]);
 
   const patchSession = (patch: DirectorDraftPatch) => {
     draft.edit(patch);
@@ -279,14 +293,16 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
   };
 
   const synchronizeDraft = async (kind: "save" | "reload") => {
+    if (actorId === null) { setMessage(creatorSub2StatusText("studio.aiError.comicApi.loginRequired", "로그인하면 AI 코믹 디렉터 세션을 클라우드에 저장할 수 있어요.")); return; }
     if (scopeRejected || pending.current || (kind === "save" && draft.conflicted)) return;
     pending.current = true;
     setNetworkBusy(true);
     setSyncState("loading");
     const issued = draft.current;
+    const authScope = captureStudioComicAuthScope();
     try {
       const result = kind === "save" ? await api.updateSession(issued, issued.revision) : await api.getSession(issued.id);
-      if (!mounted.current) return;
+      if (!mounted.current || !studioComicAuthScopeIsCurrent(authScope)) return;
       if (result.ok) {
         if (reflectRemote(kind, issued, result.data) === "saved") {
           setMessage(kind === "save" ? "클라우드에 대본과 제작 기준을 저장했어요." : "클라우드에 저장된 콘티를 불러왔어요.");
@@ -328,31 +344,39 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
   };
 
   const saveBibleRevision = async () => {
-    if (scopeRejected || networkBusy) return;
+    if (actorId === null || scopeRejected || pending.current || networkBusy) return;
+    if (draft.remoteRevision === null) { setMessage("클라우드의 원고 버전을 먼저 확인해 주세요."); return; }
+    const authScope = captureStudioComicAuthScope();
+    const issued = draft.current;
+    pending.current = true; setNetworkBusy(true);
     setSyncState("loading");
-    const result = await api.appendVisualBibleRevision(
-      session.id,
-      session.visualBible,
-    );
-    if (!mounted.current) return;
-    if (result.ok) {
-      if (draft.current.visualBible !== session.visualBible) {
-        setSyncState("local");
-        setMessage("먼저 보낸 작품 기준을 저장했어요. 이후 수정한 기준은 이 기기에 남아 있어요.");
-        return;
-      }
-      patchSession({ visualBible: result.data });
-      setMessage(`작품 바이블 버전 #${result.data.revision}을 저장했어요.`);
-    } else {
-      setSyncState(result.code === "not_authenticated" ? "local" : "error");
-      setMessage(result.message);
-    }
+    try {
+      const result = await api.publishVisualBibleRevision(issued.id, issued.visualBible, draft.remoteRevision);
+      if (!mounted.current || !studioComicAuthScopeIsCurrent(authScope)) return;
+      if (result.ok) {
+        setSyncState(draft.receiveBible(issued, result.data.session)); setDraftView(draft.snapshot());
+        setMessage(`작품 바이블 버전 #${result.data.bible.revision}을 저장했어요. 원고 변경은 기기에 보존했어요.`);
+      } else { setSyncState(result.code === "conflict" ? "conflict" : "error"); setMessage(result.message); }
+    } finally { if (mounted.current) { pending.current = false; setNetworkBusy(false); } }
+  };
+
+  const createDerivedSession = async (derive: (source: StudioAiComicDirectorSessionDocument, id: string) => StudioAiComicDirectorSessionDocument) => {
+    if (scopeRejected || deriving.current) throw new Error("다른 작업을 마친 뒤 다시 시도해 주세요.");
+    const scope = captureStudioComicAuthScope();
+    deriving.current = true;
+    try {
+      const next = await persistStudioComicDerivedDraft({ draft, actorId, derive, isMounted: () => mounted.current });
+      if (mounted.current && studioComicAuthScopeIsCurrent(scope)) navigate(routePath(resolution, next.id));
+    } finally { deriving.current = false; }
   };
 
   const openScenesInEditor = async (request?: StudioScenarioImageGenerationRequest) => {
-    const actor = useApp.getState().userId;
+    if (session.storyText.length > 12_000 || session.title.length > 240 || session.characterDescription.length > 4_000) {
+      setMessage("제목 240자, 원고 12,000자, 인물 설명 4,000자 이내로 줄인 뒤 다시 시도해 주세요. 입력한 내용은 그대로 보존했어요."); return;
+    }
+    const authScope = captureStudioComicAuthScope();
     const saved = await draft.persist();
-    if (!mounted.current || actor !== useApp.getState().userId) return;
+    if (!mounted.current || !studioComicAuthScopeIsCurrent(authScope)) return;
     const href = saved && draft.current === session && prepareDirectorEditorReturn(session, resolution.editorHref, request);
     if (!href) {
       setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.handoffFailed", "콘티를 원고로 넘기지 못했어요. 이 기기의 저장 공간과 작품 로그인을 확인해 주세요."));
@@ -507,6 +531,11 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
           </div>
         </header>
 
+        <StudioComicDerivedSessionPanel key={session.id} session={session} initialMode={location.hash === "#cover" ? "cover" : undefined} disabled={scopeRejected || networkBusy} onCreate={createDerivedSession} />
+        {session.cover && session.scenes[0] && <StudioComicCoverActions key={session.id} session={session} scene={session.scenes[0]}
+          referenceSignature={scenarioImageReferenceSignature(session.imageReferences?.references ?? [])} disabled={scopeRejected || saving}
+          onChange={patch => changeAutomationScene(0, patch)} />}
+
         {storageFailed && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warn/45 bg-warn/10 p-3">
             <p role="alert" className="min-w-0 flex-1 basis-60 text-sm text-fg">
@@ -593,7 +622,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                     <input
                       type="text"
                       value={session.title}
-                      onChange={(event) => patchSession({ title: event.target.value.slice(0, 160) })}
+                      onChange={(event) => patchSession({ title: event.target.value })}
                       className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3 outline-none focus:border-accent"
                     />
                   </label>
@@ -601,7 +630,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                     이야기 또는 회차 대본
                     <textarea
                       value={session.storyText}
-                      onChange={(event) => patchSession({ storyText: event.target.value.slice(0, 12_000) })}
+                      onChange={(event) => patchSession({ storyText: event.target.value })}
                       rows={12}
                       className="mt-1 w-full resize-y rounded-xl border border-line bg-card px-3 py-2 leading-relaxed outline-none focus:border-accent"
                     />
@@ -610,7 +639,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                     캐릭터·스타일 고정 설명
                     <textarea
                       value={session.characterDescription}
-                      onChange={(event) => patchSession({ characterDescription: event.target.value.slice(0, 4_000) })}
+                      onChange={(event) => patchSession({ characterDescription: event.target.value })}
                       rows={5}
                       className="mt-1 w-full resize-y rounded-xl border border-line bg-card px-3 py-2 outline-none focus:border-accent"
                     />
@@ -675,7 +704,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                   </button>
                   <button
                     type="button"
-                    disabled={networkBusy || scopeRejected}
+                    disabled={actorId === null || networkBusy || scopeRejected}
                     onClick={() => void saveBibleRevision()}
                     className="mt-2 min-h-11 w-full rounded-lg bg-accent text-xs font-bold text-on-accent"
                   >

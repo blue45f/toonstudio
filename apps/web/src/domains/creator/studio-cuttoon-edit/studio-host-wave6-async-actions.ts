@@ -1,3 +1,5 @@
+import { studioComicEditorContextIsCurrent } from "../ai/studio-comic-editor-scope";
+import { compileStudioPreviousEpisodeContext, type StudioComicEditorContext } from "../ai/studio-comic-session-context";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { StudioReadonlyRef, StudioStageLike } from "../canvas/studio-stage-handle-types";
 
@@ -97,13 +99,14 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   setScenarioStageLabel, characterBible, pendingTextAiProviderContext,
   beginTrackedStudioAiOperation, settleTrackedTextAiOperation, scenarioSceneCountHint,
   activePageId, requestScenarioScenes, canApplyStudioMutation, scenarioApplyTarget,
-  elements, canvasH, setScenarioResult, messages,
+  elements, canvasH, setScenarioResult, messages, comicContext,
 }: {
   readonly collaborationAccessRef: MutableRefObject<{ locked: boolean }>;
   readonly scenarioAbortControllerRef: MutableRefObject<AbortController | null>;
   readonly captureStudioMutationTicket: () => Ticket;
   readonly masterEditMode: boolean;
   readonly scenarioStoryText: string;
+  readonly comicContext?: StudioComicEditorContext;
   readonly scenarioBusy: boolean;
   readonly scenarioCancelRef: MutableRefObject<boolean>;
   readonly beginScenarioRequest: () => AbortController;
@@ -138,6 +141,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   readonly elements: readonly El[];
   readonly canvasH: number;
   readonly setScenarioResult: Dispatch<SetStateAction<{
+    comicContext?: StudioComicEditorContext;
     items: ScenarioPreviewItem[];
     nextCanvasH: number;
     characterDescription: string;
@@ -153,7 +157,14 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   const mutationTicket = captureStudioMutationTicket();
   if (masterEditMode) return;
   const storyText = scenarioStoryText.trim();
-  if (!storyText || scenarioBusy) return;
+  if (!storyText || scenarioBusy || comicContext?.cover) return;
+  if (!studioComicEditorContextIsCurrent(comicContext)) { setScenarioError("편집 계정이나 작품이 바뀌었어요. 현재 원고에서 다시 시도해 주세요."); return; }
+  if (storyText.length > 12_000) { setScenarioError("이야기는 12,000자까지 구성할 수 있어요. 내용을 줄인 뒤 다시 시도해 주세요."); return; }
+  if (comicContext) {
+    const error = await (await import("../ai/studio-comic-request-authorization")).studioComicRequestAuthorizationError(comicContext);
+    if (error) { setScenarioError(error); return; }
+    if (scenarioAbortControllerRef.current || !canApplyStudioMutation(mutationTicket)) return;
+  }
 
   scenarioCancelRef.current = false;
   const controller = beginScenarioRequest();
@@ -161,7 +172,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   setScenarioError(null);
   setScenarioProgress(null);
   setScenarioStageLabel(messages.generating);
-  const characterContext = buildStudioCharacterBiblePromptContext(characterBible);
+  const characterContext = [buildStudioCharacterBiblePromptContext(characterBible), comicContext?.bibleContext, compileStudioPreviousEpisodeContext(comicContext?.previousEpisodeContext)].filter(Boolean).join("\n\n");
   const pendingProvider = pendingTextAiProviderContext();
   const operationId = beginTrackedStudioAiOperation("scenario-text", {
     kind: "text",
@@ -211,12 +222,13 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
       return;
     }
 
-    setScenarioResult({
+    setScenarioResult(previous => ({
+      comicContext: previous?.comicContext ?? comicContext,
       items: panels.map((panel) => ({ ...panel })),
       nextCanvasH,
       characterDescription: scenesResult.data.characterDescription.trim(),
       textAiProvenance: scenesResult.data.textProvenance,
-    });
+    }));
   } finally {
     setScenarioBusy(false);
     setScenarioStageLabel(null);

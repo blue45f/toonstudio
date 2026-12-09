@@ -6,6 +6,9 @@ import {
   type StudioToonAutomationDocument,
 } from "./studio-toon-automation";
 
+import { hydrateStudioComicCoverContext, hydrateStudioComicCoverText, hydrateStudioPreviousEpisodeContext, type StudioComicCoverContext, type StudioPreviousEpisodeContext } from "./studio-comic-session-context";
+import { hydrateStudioAiImageReferenceDocument, type StudioAiImageReferenceDocument } from "./studio-ai-image-reference-roles";
+
 import { encodeAiErrorCode } from "./studio-ai-error-i18n-t4t5";
 
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
@@ -109,6 +112,9 @@ export interface StudioAiComicDirectorSessionDocument {
   readonly baseDocumentRevision: string | null;
   readonly storyText: string;
   readonly characterDescription: string;
+  readonly previousEpisodeContext?: StudioPreviousEpisodeContext;
+  readonly cover?: StudioComicCoverContext;
+  readonly imageReferences?: StudioAiImageReferenceDocument;
   readonly scenes: readonly ScenarioPreviewItem[];
   readonly visualBible: StudioAiVisualBibleDocument;
   readonly automation: StudioToonAutomationDocument;
@@ -220,6 +226,9 @@ export function createStudioAiComicDirectorSession(input: {
   readonly baseDocumentRevision?: string | null;
   readonly storyText?: string;
   readonly characterDescription?: string;
+  readonly previousEpisodeContext?: StudioPreviousEpisodeContext;
+  readonly cover?: StudioComicCoverContext;
+  readonly imageReferences?: StudioAiImageReferenceDocument;
   readonly scenes?: readonly ScenarioPreviewItem[];
   readonly visualBible?: StudioAiVisualBibleDocument;
   readonly automation?: StudioToonAutomationDocument;
@@ -238,6 +247,7 @@ export function createStudioAiComicDirectorSession(input: {
     baseDocumentRevision: input.baseDocumentRevision ?? null,
     storyText: input.storyText ?? "",
     characterDescription: input.characterDescription ?? "",
+    previousEpisodeContext: input.previousEpisodeContext, cover: input.cover, imageReferences: input.imageReferences,
     scenes: input.scenes ? [...input.scenes] : [],
     visualBible: input.visualBible ?? defaultBible(),
     automation: input.automation ?? createStudioToonAutomationDocument(),
@@ -346,6 +356,14 @@ export function hydrateStudioAiComicDirectorSession(
 ): StudioAiComicDirectorSessionDocument | null {
   const raw = object(value);
   if (raw.version !== 1 || typeof raw.id !== "string") return null;
+  const previousEpisodeContext = hydrateStudioPreviousEpisodeContext(raw.previousEpisodeContext);
+  const cover = hydrateStudioComicCoverContext(raw.cover);
+  if ((raw.previousEpisodeContext !== undefined && !previousEpisodeContext) || (raw.cover !== undefined && !cover)) return null;
+  if (Array.isArray(raw.scenes) && raw.scenes.some(scene => object(scene).coverText !== undefined && !hydrateStudioComicCoverText(object(scene).coverText))) return null;
+  if (cover && (!Array.isArray(raw.scenes) || raw.scenes.length !== 1 || !hydrateStudioComicCoverText(object(raw.scenes[0]).coverText))) return null;
+  const imageReferences = raw.imageReferences === undefined ? undefined : hydrateStudioAiImageReferenceDocument(raw.imageReferences);
+  if (imageReferences && (!Array.isArray(object(raw.imageReferences).references) ||
+    imageReferences.references.length !== (object(raw.imageReferences).references as unknown[]).length)) return null;
   const jobs = Array.isArray(raw.jobs)
     ? raw.jobs.map(hydrateJob).filter((job): job is StudioAiComicDirectorJob => job !== null)
     : [];
@@ -380,6 +398,7 @@ export function hydrateStudioAiComicDirectorSession(
       raw.baseDocumentRevision == null ? null : text(raw.baseDocumentRevision),
     storyText: text(raw.storyText),
     characterDescription: text(raw.characterDescription),
+    previousEpisodeContext, cover, imageReferences,
     scenes: Array.isArray(raw.scenes) ? (raw.scenes as ScenarioPreviewItem[]) : [],
     visualBible: hydrateVisualBible(raw.visualBible),
     automation: hydrateStudioToonAutomationDocument(raw.automation),
@@ -460,7 +479,7 @@ export function studioAiComicDirectorCandidateDigest(
     imageFingerprint: scene.imageCandidates?.find(
       (candidate) => candidate.id === scene.selectedImageCandidateId,
     )?.inputFingerprint ?? null,
-    dialogue: scene.dialogue,
+    dialogue: scene.dialogue, coverText: scene.coverText,
     layerManifest: scene.layerManifest ?? null,
   }))));
 }

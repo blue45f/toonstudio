@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { compileStudioDerivedBibleContext, refreshStudioComicSessionReferences } from "./studio-comic-derived-session";
+import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 
 import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
 
@@ -93,19 +95,24 @@ export function restoreDirectorEditorReturn(listener: (handoff: StudioAiComicCom
     if (actor !== receipt.actorId) { consume(url); return; }
     if (pending) return;
     pending = true;
+    const authScope = captureStudioComicAuthScope();
     try {
-      const { session: saved } = await readDirectorDeviceDraft(receipt.sessionId);
+      const { session: saved } = await readDirectorDeviceDraft(receipt.sessionId, actor);
       const current = activeUrl();
       if (!current) return;
       const currentActor = useApp.getState().userId;
       if (currentActor === null && receipt.actorId !== null) { pending = false; return; }
       consume(current);
-      if (currentActor !== actor) return;
+      if (currentActor !== actor || !studioComicAuthScopeIsCurrent(authScope)) return;
       if (saved?.id === receipt.sessionId && saved.workId === receipt.workId && saved.remixSourceWorkId === receipt.remixSourceWorkId
         && saved.revision === receipt.revision && saved.updatedAt === receipt.updatedAt) {
+        const prepared = refreshStudioComicSessionReferences(saved);
         listener(createStudioToonProductionHandoff({
-          title: saved.title, storyText: saved.storyText, characterDescription: saved.characterDescription, scenes: saved.scenes,
+          title: saved.title, storyText: saved.storyText, characterDescription: prepared.characterDescription, scenes: prepared.scenes,
           request: receipt.request,
+          comicContext: { deviceSession: { id: saved.id, actorId: actor, workId: saved.workId, remixSourceWorkId: saved.remixSourceWorkId },
+            previousEpisodeContext: saved.previousEpisodeContext, cover: saved.cover, imageReferences: prepared.imageReferences,
+            bibleContext: compileStudioDerivedBibleContext(saved.visualBible) },
         }));
         return;
       }

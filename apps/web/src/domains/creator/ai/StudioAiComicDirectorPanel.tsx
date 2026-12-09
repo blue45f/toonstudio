@@ -1,6 +1,9 @@
-import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
 import { creatorSub2StatusText } from "../status-i18n/studio-creator-sub2-status-i18n-r3c13b";
-import { saveReviewedDirectorSession } from "./studio-director-device-draft";
+import { useStudioDirectorReviewSession } from "./useStudioDirectorReviewSession";
+import { StudioComicCoverActions } from "./StudioComicCoverActions";
+import type { StudioComicEditorContext } from "./studio-comic-session-context";
+import { useApp } from "@/shared/lib/store";
+import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 import { StudioDirectorMaskEditor } from "./StudioDirectorMaskEditor";
 import { formatI18nTemplate, translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy"; import { r5CreatorStatusText } from "../r5-cat1-status-i18n";
 import {
@@ -68,7 +71,6 @@ import {
 } from "./studio-ai-director-plan-gate";
 import {
   createStudioAiComicApplyDiff,
-  createStudioAiComicDirectorSession,
   updateStudioAiComicDirectorSession,
   type StudioAiComicDirectorJob,
   type StudioAiComicDirectorSessionDocument,
@@ -137,6 +139,7 @@ export interface StudioAiComicDirectorPanelProps {
   readonly imageConfigured: boolean;
   readonly aiSettings?: StudioAiSettings;
   readonly sessionId?: string;
+  readonly comicContext?: StudioComicEditorContext;
   readonly baseDocumentRevision?: string | null;
   readonly currentDocumentRevision?: string | null;
   readonly sessionApiClient?: StudioAiComicDirectorApiClient;
@@ -198,7 +201,9 @@ function StageThumbnail({ item }: { readonly item: ScenarioPreviewItem }): React
 }
 
 export function StudioAiComicDirectorPanel(props: StudioAiComicDirectorPanelProps): ReactElement | null {
-  return <DirectorReviewSession key={props.sessionId ?? ""} {...props} />;
+  const actorId = useApp(state => state.userId);
+  const authGeneration = useApp(state => state.authGeneration);
+  return <DirectorReviewSession key={JSON.stringify([props.sessionId, props.comicContext?.deviceSession, actorId, authGeneration, window.location.pathname + window.location.search])} {...props} />;
 }
 
 function DirectorReviewSession({
@@ -207,7 +212,7 @@ function DirectorReviewSession({
   textConfigured,
   imageConfigured,
   aiSettings,
-  sessionId,
+  sessionId, comicContext,
   baseDocumentRevision = null,
   currentDocumentRevision = null,
   sessionApiClient,
@@ -222,7 +227,7 @@ function DirectorReviewSession({
   onSceneCountHintChange,
   applyTarget,
   onApplyTargetChange,
-  busy,
+  busy: generationBusy,
   stageLabel,
   progress,
   error,
@@ -242,14 +247,14 @@ function DirectorReviewSession({
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [stage, setStage] = useState<StudioAiComicDirectorStage>(() => {
     if (
-      busy ||
+      generationBusy ||
       items.some(item => item.imageDataUrl || scenarioImageCandidates(item).length || item.imageError)
     ) {
       return "production";
     }
     return items.length ? "direction" : "brief";
   });
-  const [manualIndexes, setSelectedIndexes] = useState<number[] | null>(null);
+  const [manualIndexes, setSelectedIndexes] = useState<number[] | null>(() => comicContext?.generationIndexes ? [...comicContext.generationIndexes] : null);
   // 개인 이미지 키가 없어도 서버 무료 이미지 AI가 준비돼 있으면 장면 이미지는 그 경로로 그린다(호스트가 경로를 고른다).
   const serverFreeImage = useStudioServerFreeImageStatus();
   const imageReady = imageConfigured || serverFreeImage?.configured === true;
@@ -263,7 +268,7 @@ function DirectorReviewSession({
   const [maskDataUrl, setMaskDataUrl] = useState("");
   const [repairTarget, setRepairTarget] = useState<StudioAiComicRepairTarget>("hands");
   const [repairPrompt, setRepairPrompt] = useState("선택 영역만 자연스럽게 고치고, 나머지 그림과 구도·화풍은 그대로 둬요.");
-  const [mediaBusy, setMediaBusy] = useState<"quality" | "repair" | "extend" | "layers" | null>(null);
+  const [mediaBusy, setMediaBusy] = useState<"quality" | "repair" | "extend" | "layers" | "bible" | null>(null);
   const [mediaMessage, setMediaMessage] = useState<string | null>(null);
   const repairAbortRef = useRef<AbortController | null>(null);
   const mediaInputs = { items, referenceSignature: scenarioImageReferenceSignature(imageReferenceDocument.references) };
@@ -271,17 +276,10 @@ function DirectorReviewSession({
   mediaInputsRef.current = mediaInputs;
   useEffect(() => () => { repairAbortRef.current?.abort(); repairAbortRef.current = null; }, [open]);
   const [localJobs, setLocalJobs] = useState<StudioAiComicDirectorJob[]>([]);
-  const [session, setSession] = useState<StudioAiComicDirectorSessionDocument>(() => {
-    const route = parseStudioWorkspaceRoute(new URL(window.location.href));
-    return { ...createStudioAiComicDirectorSession({
-      id: sessionId, baseDocumentRevision, storyText, scenes: items,
-      workId: route.valid ? route.workId : null, remixSourceWorkId: route.valid ? route.remixSourceWorkId : null,
-    }), stage, status: busy ? "generating" : items.length ? "review" : "draft", jobs: localJobs };
+  const { session, setSession, reviewFailed, reviewBlocked, retryReview } = useStudioDirectorReviewSession({
+    open, sessionId, comicContext, baseDocumentRevision, storyText, items, stage, busy: generationBusy, jobs: localJobs, imageReferences: imageReferenceDocument,
   });
-  const lastReview = useRef(session);
-  const reviewQueue = useRef(Promise.resolve());
-  const [reviewFailed, setReviewFailed] = useState(false);
-  const [reviewAttempt, setReviewAttempt] = useState(0);
+  const busy = generationBusy || reviewBlocked;
   const operationIdRef = useRef(uid("apply"));
   const applyPendingRef = useRef(false);
   const [applyRejected, setApplyRejected] = useState(false);
@@ -294,19 +292,6 @@ function DirectorReviewSession({
   useEffect(() => {
     setActiveIndex((current) => Math.min(Math.max(0, current), Math.max(0, items.length - 1)));
   }, [items]);
-
-  useEffect(() => {
-    setSession((current) => ({
-      ...current,
-      storyText,
-      scenes: items,
-      stage,
-      status: busy ? "generating" : items.length ? "review" : "draft",
-      jobs: localJobs,
-      baseDocumentRevision,
-      updatedAt: new Date().toISOString(),
-    }));
-  }, [baseDocumentRevision, busy, items, localJobs, stage, storyText]);
 
   useEffect(() => {
     if (!open) return;
@@ -336,21 +321,6 @@ function DirectorReviewSession({
     });
   }, [open]);
 
-  useEffect(() => {
-    if (!open || !sessionId || session.id !== sessionId) return;
-    let active = true;
-    reviewQueue.current = reviewQueue.current.then(async () => {
-      try {
-        await saveReviewedDirectorSession(lastReview.current, session);
-        lastReview.current = session;
-        if (active) setReviewFailed(false);
-      } catch {
-        if (active) setReviewFailed(true);
-      }
-    });
-    return () => { active = false; };
-  }, [open, session, sessionId, reviewAttempt]);
-
   if (!open || typeof document === "undefined") return null;
 
   const referenceBlocked =
@@ -376,6 +346,19 @@ function DirectorReviewSession({
 
   const mutateLocalSession = (patch: Partial<Omit<StudioAiComicDirectorSessionDocument, "version" | "id" | "revision">>) => {
     setSession((current) => updateStudioAiComicDirectorSession(current, patch));
+  };
+
+  const publishBible = async () => {
+    if (!api || !sessionId || busy || mediaBusy) return;
+    const scope = captureStudioComicAuthScope();
+    const issued = session;
+    setMediaBusy("bible");
+    try {
+      const result = await api.publishVisualBibleRevision(sessionId, issued.visualBible, api.knownSessionRevision(sessionId) ?? issued.revision);
+      if (!studioComicAuthScopeIsCurrent(scope)) return;
+      if (result.ok) setSession(current => current.visualBible === issued.visualBible ? { ...current, revision: result.data.session.revision, visualBible: result.data.bible, approval: null } : current);
+      setMediaMessage(result.ok ? `작품 바이블 revision ${result.data.bible.revision} 저장 완료` : result.message);
+    } finally { setMediaBusy(null); }
   };
 
   const persistJob = async (input: {
@@ -603,7 +586,7 @@ function DirectorReviewSession({
   };
 
   const approveAndApply = async () => {
-    if (revisionConflict || applyPendingRef.current) return;
+    if (busy || reviewFailed || revisionConflict || applyPendingRef.current) return;
     const storageKey = `toonspectrum:studio-ai-comic-director:apply:${applyDiff.operationId}`;
     if (sessionStorage.getItem(storageKey)) {
       setMediaMessage("같은 적용 작업은 이미 실행했어요. 중복 추가를 막았어요.");
@@ -649,13 +632,13 @@ function DirectorReviewSession({
             <h2 className="text-sm font-bold">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "AI 코믹 디렉터")}</h2>
             <p className="text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "이야기, 기준 → 컷 연출 → 제작, 수리 → 마감, 추가")}</p>
           </div>
-          {sessionId ? <span className="rounded-full border border-good/35 bg-good/10 px-2 py-1 text-xs font-semibold text-good">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "세션 자동 저장")}</span> : null}
+          {sessionId || comicContext ? <span className="rounded-full border border-good/35 bg-good/10 px-2 py-1 text-xs font-semibold text-good">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "세션 자동 저장")}</span> : null}
           <button type="button" onClick={onClose} aria-label={translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "닫기")} title={translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "닫기 (Esc)")} className={cn("ml-auto grid size-11 place-items-center rounded-lg border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg", STUDIO_FOCUS_RING)}><X size={16} aria-hidden /></button>
         </header>
         {reviewFailed && <div className="flex flex-wrap items-center gap-2 border-b border-line px-4">
           <p role="alert" className="text-sm">{creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.reviewSaveFailed", "검수 변경을 저장하지 못했어요. 대본 탭에서 최신 저장본을 확인해 주세요.")}</p>
           <button type="button" className={cn("min-h-11 rounded-lg border border-line px-3 text-sm", STUDIO_FOCUS_RING)}
-            onClick={() => setReviewAttempt(value => value + 1)}>{creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.retryDeviceSave", "이 기기에 다시 저장")}</button>
+            onClick={retryReview}>{creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.retryDeviceSave", "이 기기에 다시 저장")}</button>
         </div>}
 
         <div className="grid min-h-0 md:grid-cols-[12.5rem_minmax(0,1fr)]">
@@ -686,20 +669,23 @@ function DirectorReviewSession({
           </nav>
 
           <div className="min-h-0 overflow-y-auto px-3 py-3 [scroll-padding-block:5rem] sm:px-5 sm:py-4">
+            {reviewBlocked && !reviewFailed && <p role="status">{creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.deviceLoading", "대본을 여는 중…")}</p>}
+            {session.cover && items[0] && <StudioComicCoverActions key={session.id} session={session} scene={items[0]} referenceSignature={mediaInputs.referenceSignature} disabled={busy || reviewFailed || mediaBusy !== null} onChange={patch => onChangeScene(0, patch)} />}
+            {storyText.length > STORY_TEXT_MAX && <p role="alert">{creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.storyTooLong", "이야기는 12,000자까지 구성할 수 있어요. 원문을 줄인 뒤 다시 시도해 주세요.")}</p>}
             {stage === "brief" ? (
               <div className="mx-auto max-w-5xl space-y-4">
                 <section className="border-b border-line pb-4">
                   <div className="mb-2 flex items-start justify-between gap-2"><div><h3 className="text-sm font-bold">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "이야기와 제작 기준")}</h3><p className="text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "이미지 비용이 발생하기 전에 대본과 반복 기준을 정해요.")}</p></div><span className="rounded-full border border-line bg-card px-2 py-1 text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "이미지 생성 없음")}</span></div>
                   <label className="block text-xs font-semibold text-fg-2" htmlFor="comic-director-story">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "이야기 또는 회차 대본")}</label>
-                  <textarea id="comic-director-story" value={storyText} onChange={(event) => onStoryTextChange(event.target.value.slice(0, STORY_TEXT_MAX))} disabled={busy} rows={8} className="mt-1 w-full resize-y rounded-xl border border-line bg-card px-3 py-2 text-sm leading-relaxed outline-none focus:border-accent disabled:opacity-60" />
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-3"><span>{storyText.length.toLocaleString("ko-KR")} / {STORY_TEXT_MAX.toLocaleString("ko-KR")}{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "자")}</span><label className="ml-auto flex items-center gap-1.5">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "컷 수")}<select value={sceneCountHint ?? ""} onChange={(event) => onSceneCountHintChange(event.target.value ? Number(event.target.value) : undefined)} disabled={busy} className="min-h-11 rounded-lg border border-line bg-card px-2"><option value="">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "자동")}</option>{Array.from({ length: 9 }, (_, index) => index + 2).map((count) => <option key={count} value={count}>{count}{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "컷")}</option>)}</select></label><button type="button" onClick={onGenerate} disabled={!textConfigured || busy || mediaBusy !== null || !storyText.trim()} className="min-h-11 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent disabled:opacity-45"><Compass size={13} className="mr-1 inline" aria-hidden />{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "컷 구성 만들기")}</button></div>
+                  <textarea id="comic-director-story" value={storyText} onChange={(event) => onStoryTextChange(event.target.value)} disabled={busy} rows={8} className="mt-1 w-full resize-y rounded-xl border border-line bg-card px-3 py-2 text-sm leading-relaxed outline-none focus:border-accent disabled:opacity-60" />
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-3"><span>{storyText.length.toLocaleString("ko-KR")} / {STORY_TEXT_MAX.toLocaleString("ko-KR")}{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "자")}</span><label className="ml-auto flex items-center gap-1.5">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "컷 수")}<select value={sceneCountHint ?? ""} onChange={(event) => onSceneCountHintChange(event.target.value ? Number(event.target.value) : undefined)} disabled={busy} className="min-h-11 rounded-lg border border-line bg-card px-2"><option value="">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "자동")}</option>{Array.from({ length: 9 }, (_, index) => index + 2).map((count) => <option key={count} value={count}>{count}{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "컷")}</option>)}</select></label><button type="button" onClick={onGenerate} disabled={!textConfigured || busy || mediaBusy !== null || !storyText.trim() || storyText.length > STORY_TEXT_MAX || Boolean(session.cover)} className="min-h-11 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent disabled:opacity-45"><Compass size={13} className="mr-1 inline" aria-hidden />{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "컷 구성 만들기")}</button></div>
                 </section>
                 <section>
                   <h3 className="text-xs font-bold">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "작품 바이블 · AI 이미지 참조 팩")}</h3>
                   <p className="mb-2 text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "캐릭터 정체성, 구도·연출, 화풍 참조를 역할별로 버전 관리해요.")}</p>
                   <StudioAiImageReferencePackEditor document={imageReferenceDocument} assetOptions={imageReferenceAssetOptions} loading={imageReferencesLoading} disabled={busy} onChange={(next) => { onImageReferenceDocumentChange(next); mutateLocalSession({ approval: null }); }} />
                   {imageReferenceMissingCount > 0 ? <p role="alert" className="mt-2 rounded-lg border border-bad/30 bg-bad/10 p-2 text-xs text-bad">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "참조 소재 ")}{imageReferenceMissingCount}{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "개를 찾을 수 없어요.")}</p> : null}
-                  {sessionId && api ? <button type="button" onClick={() => void api.appendVisualBibleRevision(sessionId, session.visualBible).then((result) => setMediaMessage(result.ok ? `작품 바이블 revision ${result.data.revision} 저장 완료` : result.message))} className="mt-2 min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold hover:bg-raised">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "현재 작품 바이블 revision 저장")}</button> : null}
+                  {sessionId && api ? <button type="button" disabled={busy || mediaBusy !== null} onClick={() => void publishBible()} className="mt-2 min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold hover:bg-raised">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "현재 작품 바이블 revision 저장")}</button> : null}
                 </section>
               </div>
             ) : null}
@@ -766,7 +752,7 @@ function DirectorReviewSession({
           <div className="border-t border-line bg-panel px-3 py-2">
             <AiRecoveryNotice
               message={error}
-              onRetry={!busy && mediaBusy === null && storyText.trim() ? onGenerate : undefined}
+              onRetry={!busy && mediaBusy === null && storyText.trim() ? (session.cover ? generateSelected : onGenerate) : undefined}
               compact
             />
           </div>

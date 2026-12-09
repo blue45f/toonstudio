@@ -49,6 +49,8 @@ import type {
   StudioWriterRoomStage,
 } from "../studio-writer-room";
 
+export { buildStudioComicCoverTextElements } from "../ai/studio-comic-cover-text";
+
 type StudioTrackedAiOperationPayload = Omit<StudioAiPendingOperationInput, "id">;
 type StudioWriterRoomDraftData = Extract<
   Awaited<ReturnType<typeof generateStudioWriterRoomDraft>>,
@@ -273,6 +275,7 @@ export function planStudioScenarioProductionImport(input: {
   readonly elements: readonly El[];
   readonly canvasH: number;
 }): {
+  readonly comicContext?: StudioAiComicComposerHandoff["comicContext"];
   readonly storyText: string;
   readonly sceneCountHint: number | undefined;
   readonly items: ScenarioPreviewItem[];
@@ -290,6 +293,7 @@ export function planStudioScenarioProductionImport(input: {
     input.handoff.scenes,
   );
   return {
+    comicContext: input.handoff.comicContext,
     storyText: input.handoff.storyText,
     sceneCountHint:
       input.handoff.totalCuts >= 2 && input.handoff.totalCuts <= 10
