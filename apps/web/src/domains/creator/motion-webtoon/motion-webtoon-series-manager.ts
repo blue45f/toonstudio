@@ -1,12 +1,21 @@
 /**
  * 모션 웹툰 다회차(시즌) 시리즈 매니저 및 JSON 아카이브 백업·복원 모델.
  *
- * - 현재 회차의 등장인물·보이스 프리셋을 그대로 이어받고 회차 번호를 자동 증가시킨 다음 화 생성(`createNextEpisodeFromTemplate`)
+ * - 현재 회차의 등장인물·보이스 프리셋·기준 체크포인트 레시피(`baselineProvenance`)를 이어받고
+ *   회차 번호를 자동 증가시킨 다음 화 생성(`createNextEpisodeFromTemplate`)
  * - A/B 연출 비교용 회차 전체 깊은 복제(`cloneEpisodeForVariant`)
- * - 브라우저 `localStorage`의 전체 회차 목록과 세션 화면비·스크롤 리그·페이싱을 단일 `.json` 패키지로
- *   무손실 직렬화·검증 복원(`serializeMotionSeasonArchive` / `parseMotionSeasonArchive`)
+ * - 브라우저 `localStorage`의 전체 회차 목록과 세션 화면비·스크롤 리그·페이싱·컷별 레시피·말풍선 안전영역을
+ *   단일 `.json` 패키지로 무손실 직렬화·검증 복원(`serializeMotionSeasonArchive` / `parseMotionSeasonArchive`)
  */
 
+import type { ComfyWorkflowTemplateId } from "@toonstudio/contracts/scenario-node-pipeline";
+
+import { VOICE_CHARACTER_PRESET_IDS, type VoiceCharacterPresetId } from "@/shared/voice/voice-character-presets";
+
+import type {
+  BalloonSafeZoneMaskLayout,
+  BalloonSafeZoneNormBox,
+} from "../ai/studio-comfy-balloon-safezone-mask";
 import {
   DEFAULT_MOTION_ASPECT_RATIO,
   isMotionAspectRatioId,
@@ -30,7 +39,9 @@ import {
   clampIntensity,
   createMotionId,
   type CameraMove,
+  type CutBalloonSafeZonePlacement,
   type CutDirection,
+  type CutProvenanceSummary,
   type CutTransition,
   type DialogueLine,
   type MotionCharacter,
@@ -39,7 +50,6 @@ import {
   type MotionSceneMood,
   type MotionSfxCue,
 } from "./motion-webtoon-model";
-import { VOICE_CHARACTER_PRESET_IDS, type VoiceCharacterPresetId } from "@/shared/voice/voice-character-presets";
 
 export const MOTION_SEASON_ARCHIVE_SCHEMA_VERSION = 1 as const;
 
@@ -79,6 +89,20 @@ const VALID_PACINGS = new Set<string>([
   "scroll-velocity-1to1",
   "viewport-dwell-trigger",
   "reduced-motion-safe",
+]);
+const VALID_COMFY_TEMPLATES = new Set<string>([
+  "sdxl-base",
+  "controlnet-lineart",
+  "ipadapter-faceid",
+  "controlnet-ipadapter-hybrid",
+  "wanvideo-i2v",
+]);
+const VALID_SAFEZONE_LAYOUTS = new Set<string>([
+  "none",
+  "top-right-lead",
+  "top-left-lead",
+  "dual-diagonal",
+  "top-band",
 ]);
 
 function isAsciiDigitCode(code: number): boolean {
@@ -169,7 +193,29 @@ export function incrementEpisodeTitle(
   return lang === "ko" ? `${trimmed} 2화` : `${trimmed} Ep.2`;
 }
 
-/** 현재 회차의 등장 캐릭터·보이스 설정을 그대로 이어받은 다음 화 빈 회차를 만든다. */
+/** 회차 내 박제된 레시피 중 시즌 후속 회차에 계승할 대표 기준 레시피를 추출한다. */
+export function resolveDominantEpisodeProvenance(
+  source: MotionEpisode,
+): CutProvenanceSummary | undefined {
+  if (source.baselineProvenance) {
+    return { ...source.baselineProvenance };
+  }
+  const locked = source.cuts
+    .map((cut) => cut.provenance)
+    .filter((p): p is CutProvenanceSummary => Boolean(p));
+  if (locked.length === 0) return undefined;
+  const preferred =
+    locked.find(
+      (p) =>
+        p.templateId === "controlnet-ipadapter-hybrid" &&
+        Boolean(p.checkpointName.trim()),
+    ) ??
+    locked.find((p) => Boolean(p.checkpointName.trim())) ??
+    locked[0]!;
+  return { ...preferred };
+}
+
+/** 현재 회차의 등장 캐릭터·보이스 설정 및 기준 체크포인트 레시피를 이어받은 다음 화 빈 회차를 만든다. */
 export function createNextEpisodeFromTemplate(
   source: MotionEpisode,
   createId: (prefix: string) => string = (prefix) => createMotionId(prefix),
@@ -178,6 +224,7 @@ export function createNextEpisodeFromTemplate(
     source.characters.length > 0
       ? source.characters.map((c) => ({ ...c }))
       : [{ id: createId("char"), nameKo: "주인공", nameEn: "Hero", presetId: "narrator" }];
+  const baselineProvenance = resolveDominantEpisodeProvenance(source);
 
   return {
     id: createId("episode"),
@@ -185,10 +232,11 @@ export function createNextEpisodeFromTemplate(
     titleEn: incrementEpisodeTitle(source.titleEn || source.titleKo, "en"),
     characters: copiedCharacters,
     cuts: [],
+    ...(baselineProvenance ? { baselineProvenance } : {}),
   };
 }
 
-/** 현재 회차 전체(캐릭터·컷·포커스·덕킹·효과음·대사)를 새 회차 ID로 깊은 복제한다. */
+/** 현재 회차 전체(캐릭터·컷·포커스·덕킹·효과음·대사·레시피·말풍선 안전영역)를 새 회차 ID로 깊은 복제한다. */
 export function cloneEpisodeForVariant(
   source: MotionEpisode,
   createId: (prefix: string) => string = (prefix) => createMotionId(prefix),
@@ -219,6 +267,16 @@ export function cloneEpisodeForVariant(
       characterId: charIdMap.get(d.characterId) ?? d.characterId,
     })),
     ...(cut.sfxCues ? { sfxCues: cut.sfxCues.map((s) => ({ ...s })) } : {}),
+    ...(cut.provenance ? { provenance: { ...cut.provenance } } : {}),
+    ...(cut.balloonSafeZone
+      ? {
+          balloonSafeZone: {
+            layout: cut.balloonSafeZone.layout,
+            boxes: cut.balloonSafeZone.boxes.map((b) => ({ ...b })),
+            subjectFocus: { ...cut.balloonSafeZone.subjectFocus },
+          },
+        }
+      : {}),
   }));
 
   const baseKo = source.titleKo.trim() || "새 회차";
@@ -230,6 +288,9 @@ export function cloneEpisodeForVariant(
     titleEn: `${baseEn} (Director's Cut)`,
     characters: clonedCharacters,
     cuts: clonedCuts,
+    ...(source.baselineProvenance
+      ? { baselineProvenance: { ...source.baselineProvenance } }
+      : {}),
   };
 }
 
@@ -274,6 +335,90 @@ function sanitizeFocusPoint(raw: unknown) {
   if (typeof r.x !== "number" || typeof r.y !== "number") return undefined;
   if (!Number.isFinite(r.x) || !Number.isFinite(r.y)) return undefined;
   return clampCameraFocusPoint({ x: r.x, y: r.y });
+}
+
+function sanitizeProvenance(raw: unknown): CutProvenanceSummary | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const r = raw as Record<string, unknown>;
+  if (
+    typeof r.templateId !== "string" ||
+    !VALID_COMFY_TEMPLATES.has(r.templateId) ||
+    typeof r.seed !== "number" ||
+    !Number.isFinite(r.seed) ||
+    typeof r.checkpointName !== "string"
+  ) {
+    return undefined;
+  }
+  const controlNetName =
+    typeof r.controlNetName === "string" && r.controlNetName.trim()
+      ? r.controlNetName.trim().slice(0, 160)
+      : undefined;
+  const imageContentHash =
+    typeof r.imageContentHash === "string" && /^[0-9a-f]{8,64}$/iu.test(r.imageContentHash)
+      ? r.imageContentHash.toLowerCase()
+      : undefined;
+  const commercialRightsVerified =
+    typeof r.commercialRightsVerified === "boolean"
+      ? r.commercialRightsVerified
+      : undefined;
+
+  return {
+    templateId: r.templateId as ComfyWorkflowTemplateId,
+    seed: Math.max(0, Math.min(0xffff_ffff, Math.trunc(r.seed))),
+    checkpointName: r.checkpointName.trim().slice(0, 160),
+    ...(controlNetName ? { controlNetName } : {}),
+    ...(imageContentHash ? { imageContentHash } : {}),
+    ...(commercialRightsVerified !== undefined ? { commercialRightsVerified } : {}),
+  };
+}
+
+function sanitizeBalloonSafeZone(
+  raw: unknown,
+): CutBalloonSafeZonePlacement | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const r = raw as Record<string, unknown>;
+  if (
+    typeof r.layout !== "string" ||
+    !VALID_SAFEZONE_LAYOUTS.has(r.layout) ||
+    !Array.isArray(r.boxes)
+  ) {
+    return undefined;
+  }
+  const subjectFocus = sanitizeFocusPoint(r.subjectFocus) ?? { x: 0.5, y: 0.5 };
+  const boxes: BalloonSafeZoneNormBox[] = r.boxes
+    .map((b): BalloonSafeZoneNormBox | null => {
+      if (!b || typeof b !== "object") return null;
+      const br = b as Record<string, unknown>;
+      if (
+        typeof br.xNorm !== "number" ||
+        typeof br.yNorm !== "number" ||
+        typeof br.widthNorm !== "number" ||
+        typeof br.heightNorm !== "number" ||
+        !Number.isFinite(br.xNorm) ||
+        !Number.isFinite(br.yNorm) ||
+        !Number.isFinite(br.widthNorm) ||
+        !Number.isFinite(br.heightNorm)
+      ) {
+        return null;
+      }
+      return {
+        xNorm: Math.max(0, Math.min(1, br.xNorm)),
+        yNorm: Math.max(0, Math.min(1, br.yNorm)),
+        widthNorm: Math.max(0, Math.min(1, br.widthNorm)),
+        heightNorm: Math.max(0, Math.min(1, br.heightNorm)),
+        roleKo:
+          typeof br.roleKo === "string" && br.roleKo.trim()
+            ? br.roleKo.trim().slice(0, 120)
+            : "말풍선 안전영역",
+      };
+    })
+    .filter((b): b is BalloonSafeZoneNormBox => b !== null);
+
+  return {
+    layout: r.layout as BalloonSafeZoneMaskLayout,
+    boxes,
+    subjectFocus,
+  };
 }
 
 function sanitizeCut(raw: unknown, idx: number): MotionCut | null {
@@ -368,6 +513,9 @@ function sanitizeCut(raw: unknown, idx: number): MotionCut | null {
         .filter((s): s is MotionSfxCue => s !== null)
     : undefined;
 
+  const provenance = sanitizeProvenance(r.provenance);
+  const balloonSafeZone = sanitizeBalloonSafeZone(r.balloonSafeZone);
+
   return {
     id,
     imageUrl,
@@ -382,6 +530,8 @@ function sanitizeCut(raw: unknown, idx: number): MotionCut | null {
     },
     dialogues,
     ...(sfxCues ? { sfxCues } : {}),
+    ...(provenance ? { provenance } : {}),
+    ...(balloonSafeZone ? { balloonSafeZone } : {}),
   };
 }
 
@@ -406,6 +556,7 @@ function sanitizeEpisode(raw: unknown, idx: number): MotionEpisode | null {
     typeof r.titleEn === "string" && r.titleEn.trim()
       ? r.titleEn.trim()
       : `Imported Episode ${idx + 1}`;
+  const baselineProvenance = sanitizeProvenance(r.baselineProvenance);
 
   return {
     id: r.id.trim(),
@@ -413,6 +564,7 @@ function sanitizeEpisode(raw: unknown, idx: number): MotionEpisode | null {
     titleEn,
     characters,
     cuts,
+    ...(baselineProvenance ? { baselineProvenance } : {}),
   };
 }
 
