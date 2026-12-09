@@ -18,7 +18,6 @@ export function bindStudioCuttoonStagePointersDown(
 ) {
   const {
     advancedFillActive,
-    applyStudioDrawingColor,
     applyVectorEraseToIntersectionAt,
     bubbleAnchorPickActive,
     bubbleShapeDragRef,
@@ -49,7 +48,6 @@ export function bindStudioCuttoonStagePointersDown(
     pixelTool,
     quickShapeActive,
     recentColors,
-    setEyedropperActive,
     smudgeActive,
     studioRasterRetouchPreparationRef,
     tool,
@@ -157,15 +155,17 @@ export function bindStudioCuttoonStagePointersDown(
         }, COLOR_WHEEL_LONG_PRESS_MS);
       }
     }
-    // 스포이드: 토글 버튼으로 무장했거나(한 번 뽑으면 자동 해제), 펜 도구 중 Alt 를 누른 momentary
+    // 스포이드: 설정에 따라 완료 후 복귀하거나, 펜 도구 중 Alt 를 누른 momentary
     // 방식(CSP/Photoshop 관례) — 다른 어떤 캔버스 제스처보다 항상 최우선으로 가로챈다.
     if (eyedropperActive || (tool === "draw" && e.evt.altKey && !healCloneArmed)) {
       const pos = e.target.getStage()?.getRelativePointerPosition();
       if (pos) {
-        const hex = pickCanvasColorAt(pos);
-        if (hex) applyStudioDrawingColor(hex);
+        const client = getClientPointFromKonvaEvent(e.evt);
+        void pickCanvasColorAt(pos, {
+          temporary: !eyedropperActive,
+          pointer: client ? { clientX: client.x, clientY: client.y } : undefined,
+        });
       }
-      if (eyedropperActive) setEyedropperActive(false);
       return;
     }
     // CSP 교점까지 지우기 — 지우개 + 토글 시 자유선 클릭 한 번으로 교차 구간을 정리한다.

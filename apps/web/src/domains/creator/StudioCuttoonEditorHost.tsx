@@ -438,7 +438,8 @@ import {
   buildStudioPublishPreflightInput,
   collectStudioPublishPreflightProvenance,
 } from "./runtime-leaves/studio-publish-preflight-input";
-import { pickColorFromImageData } from "./studio-eyedropper";
+import { useStudioCanvasEyedropper } from "./drawing/useStudioCanvasEyedropper";
+import { StudioCanvasEyedropperProvider } from "./drawing/StudioCanvasEyedropperProvider";
 import { collectOverlappingStudioFillReferenceLayers, type StudioFillReferenceLayer } from "./studio-fill-reference";
 import { canFilterMask, type FilterMaskPaintMode } from "./filter/studio-filter-mask";
 import { useStudioRetouchMaskTools } from "./filter/studio-retouch-mask-tools-controller";
@@ -17135,19 +17136,14 @@ const puppetWarpArmed =
     });
   }
 
-  // 스테이지의 실제 합성 픽셀에서 색을 읽는다.
-  function pickCanvasColorAt(pos: { x: number; y: number }): string | null {
-    const stage = stageRef.current;
-    if (!stage) return null;
-    revokeStudioRasterHandoffRef.current();
-    return readStageInDocumentView(stage, () => {
-      const canvas = stage.toCanvas({ pixelRatio: 1 / effScale });
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return null;
-      const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      return pickColorFromImageData(data, width, height, pos.x, pos.y);
-    });
-  }
+  const canvasEyedropper = useStudioCanvasEyedropper({
+    readScope: () => ({ page: (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find(page => page.id === currentPageIdRef.current),
+      master, selectedId: selectedIdRef.current, hiddenIds: localHiddenElementIdsRef.current,
+      generation: studioRevisionProjectGenerationRef.current, scopeKey: mutationScopeKey, sourceWorkId: workId, masterEditMode, frameTheme: webtoonTheme,
+      blocked: canvasInteractionBlocked || isExporting || timelapseCapturing, tool: tool + "." + drawMode, primaryColor: color, secondaryColor, inspectorTarget: inspectorColorSampleApplyRef.current }),
+    active: eyedropperActive, setActive: setEyedropperActive, applyPrimary: applyStudioDrawingColor, applySecondary: setSecondaryColor,
+    rememberColor, revokeRasterHandoff: () => revokeStudioRasterHandoffRef.current(),
+  });
   // QuickShape — 손그림 스트로크가 잠시 멈추면(1단계) 완벽한 도형으로 자동 인식하고, 계속 멈춰
   // 있으면(2단계) 정비율(정사각형/정원 등)로 고정한다. setInterval 콜백은 스트로크 시작 시점의
   // tool/drawMode 클로저를 그대로 쓴다(짧은 제스처 도중 도구 전환은 드물어 v1에서는 감내).
@@ -18006,7 +18002,7 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
       persistPendingStrokeEmergencyAutosaveRef.current("pointerup"),
     perspectiveRayRef,
     perspectiveGuideSnapRef,
-    pickCanvasColorAt, gapRepairPenTargetId: gapPen.targetId,
+    pickCanvasColorAt: canvasEyedropper.pick, gapRepairPenTargetId: gapPen.targetId,
     pixelBrushRadius,
     pixelCombine,
     pixelDragRef,
@@ -22732,6 +22728,7 @@ function clearSelectionForEdit() {
   );
 
   return (
+    <StudioCanvasEyedropperProvider value={canvasEyedropper}>
     <StudioFilterDialogIntentContext value={preloadStudioFilterDialog}>
       <StudioColorProofProvider page={activePage} color={color} disabled={activePageMutationLocked || masterEditMode}
         getCurrentPage={() => (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find(page => page.id === currentPageIdRef.current)}
@@ -22799,5 +22796,6 @@ function clearSelectionForEdit() {
       </StudioDccWorkbenchRoute>
       </StudioColorProofProvider>
     </StudioFilterDialogIntentContext>
+    </StudioCanvasEyedropperProvider>
   );
 }

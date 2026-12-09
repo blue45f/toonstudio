@@ -251,3 +251,51 @@ describe("detached Skia document export", () => {
     expect(deps.harness.presented?.items.map((item) => item.id)).toEqual(["visible-frame"]);
   });
 });
+
+describe("bounded document-space Skia captures", () => {
+  it("captures a small region of a long page with the original document and camera coordinates", async () => {
+    const deps = dependencies();
+    const result = await captureStudioSkiaDocumentForExport({
+      page: page({ canvasH: 30_000 }), transparent: false, exportScale: 1,
+      captureRect: { x: 20, y: 20_000, width: 11, height: 11 },
+    }, deps.value);
+    expect(result.status).toBe("captured");
+    expect(deps.harness.presented).toMatchObject({
+      width: 11, height: 11, documentWidth: 720, documentHeight: 30_000,
+      camera: { offsetX: -20, offsetY: -20_000, scaleX: 1, scaleY: 1, rotation: 0 },
+    });
+    expect(deps.output).toMatchObject({ width: 11, height: 11 });
+    expect(deps.projection.release).toHaveBeenCalledOnce();
+    expect(deps.harness.renderer.dispose).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { x: -1, y: 0, width: 5, height: 5 },
+    { x: 719, y: 0, width: 2, height: 5 },
+    { x: 0.5, y: 0, width: 5, height: 5 },
+    { x: 0, y: 299, width: 5, height: 2 },
+  ])("rejects an invalid crop before allocating a renderer: %j", async captureRect => {
+    const deps = dependencies();
+    expect(await captureStudioSkiaDocumentForExport({
+      page: page(), transparent: true, exportScale: 1, captureRect,
+    }, deps.value)).toEqual({ status: "unsupported", reason: "invalid-capture-rect" });
+    expect(deps.value.createRenderer).not.toHaveBeenCalled();
+  });
+
+  it("translates the retained paper pass with the crop after erasing", async () => {
+    const deps = dependencies();
+    const context = { save: vi.fn(), restore: vi.fn(), translate: vi.fn(),
+      globalCompositeOperation: "source-over", fillStyle: "", fillRect: vi.fn() };
+    Object.defineProperty(deps.output, "getContext", { value: () => context });
+    const result = await captureStudioSkiaDocumentForExport({
+      page: page({ elements: [{ id: "erase", type: "draw", kind: "freehand",
+        brush: "standard-eraser", mode: "eraser", strokeWidth: 20, opacity: 1, stroke: "#000",
+        points: [8, 8, 20, 20], pressures: [1, 1], sampleSpacing: 1 }] }),
+      transparent: false, exportScale: 2, captureRect: { x: 10, y: 10, width: 11, height: 11 },
+    }, deps.value);
+    expect(result.status).toBe("captured");
+    expect(context.translate).toHaveBeenCalledExactlyOnceWith(-20, -20);
+    expect(context.fillRect).toHaveBeenCalledWith(0, 0, 1440, 600);
+    expect(context.globalCompositeOperation).toBe("destination-over");
+  });
+});

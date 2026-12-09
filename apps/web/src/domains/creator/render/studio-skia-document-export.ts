@@ -34,6 +34,8 @@ export interface StudioSkiaDocumentExportInput {
   readonly masterElements?: readonly El[];
   /** 단독 레이어 출력은 실제 프레임 기하를 그리지 않고 클립 문맥으로 제공한다. */
   readonly frameClipElements?: readonly El[];
+  /** Document-space pixels; preserves the full document and frame clipping outside the viewport. */
+  readonly captureRect?: Readonly<{ x: number; y: number; width: number; height: number }>;
   readonly exportScale: number;
   readonly transparent: boolean;
   readonly frameTheme?: "classic" | "soft" | "vivid";
@@ -175,8 +177,14 @@ export async function captureStudioSkiaDocumentForExport(
     return { status: "unsupported", reason: "color-proof-projection-required" };
   }
 
-  const width = Math.ceil(CANVAS_W * input.exportScale);
-  const height = Math.ceil(page.canvasH * input.exportScale);
+  const rect = input.captureRect ?? { x: 0, y: 0, width: CANVAS_W, height: page.canvasH };
+  if (input.captureRect && (!Object.values(rect).every(Number.isSafeInteger)
+    || rect.x < 0 || rect.y < 0 || rect.width <= 0 || rect.height <= 0
+    || rect.x + rect.width > CANVAS_W || rect.y + rect.height > page.canvasH)) {
+    return { status: "unsupported", reason: "invalid-capture-rect" };
+  }
+  const width = Math.ceil(rect.width * input.exportScale);
+  const height = Math.ceil(rect.height * input.exportScale);
   if (width > 8192 || height > 8192 || width * height > 16 * 1024 * 1024) {
     return { status: "unsupported", reason: "document-export-backing-budget" };
   }
@@ -211,6 +219,7 @@ export async function captureStudioSkiaDocumentForExport(
       pageId: page.id,
       page,
       scale: input.exportScale,
+      captureRect: rect,
       transparent,
     });
     const surface = (dependencies.createCanvas ?? createCanvas)();
@@ -218,12 +227,12 @@ export async function captureStudioSkiaDocumentForExport(
     const receipt = await renderer.present({
       revision,
       items,
-      width: CANVAS_W,
-      height: page.canvasH,
+      width: rect.width,
+      height: rect.height,
       documentWidth: CANVAS_W,
       documentHeight: page.canvasH,
       dpr: input.exportScale,
-      camera: { scaleX: 1, scaleY: 1, rotation: 0, offsetX: 0, offsetY: 0 },
+      camera: { scaleX: 1, scaleY: 1, rotation: 0, offsetX: -rect.x, offsetY: -rect.y },
     });
     if (receipt.status !== "presented") {
       return {
@@ -246,6 +255,7 @@ export async function captureStudioSkiaDocumentForExport(
       try {
         context.globalCompositeOperation = "destination-over";
         const scale = input.exportScale;
+        if (rect.x || rect.y) context.translate(-rect.x * scale, -rect.y * scale);
         const groups = page.groups ?? [];
         for (let index = elements.length - 1; index >= 0; index -= 1) {
           const el = elements[index];
@@ -264,7 +274,7 @@ export async function captureStudioSkiaDocumentForExport(
           }
         }
         context.fillStyle = page.bg;
-        context.fillRect(0, 0, width, height);
+        context.fillRect(0, 0, CANVAS_W * scale, page.canvasH * scale);
       } finally {
         context.restore();
       }
