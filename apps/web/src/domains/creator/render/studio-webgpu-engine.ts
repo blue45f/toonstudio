@@ -60,6 +60,8 @@ import {
   resolveStudioGpuTileTasks,
   STUDIO_GPU_DAB_INSTANCE_FLOATS,
   STUDIO_GPU_DAB_VERTEX_ATTRIBUTES,
+  STUDIO_GPU_PRESENTATION_VERTEX_ATTRIBUTES,
+  STUDIO_GPU_PRESENTATION_VERTEX_FLOATS,
 } from "./studio-webgpu-tile-compositor";
 import {
   createStudioGpuTileTextureFactory,
@@ -222,8 +224,7 @@ const DEFAULT_MAX_TEXTURE_DIMENSION = 8_192;
 export { STUDIO_WEBGPU_SPECTRAL_38BAND_BLEND_WGSL };
 
 const STUDIO_GPU_TILE_TEXTURE_FORMAT = "rgba16float" as const;
-const PRESENTATION_VERTEX_FLOATS = 4;
-const PRESENTATION_VERTEX_BYTES = PRESENTATION_VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT;
+const PRESENTATION_VERTEX_BYTES = STUDIO_GPU_PRESENTATION_VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT;
 let studioGpuEngineInstanceSequence = 0;
 
 const STUDIO_GPU_BRUSH_SHADER = STUDIO_GPU_DUAL_ENVELOPE_AA_BRUSH_SHADER;
@@ -1735,10 +1736,7 @@ export class StudioWebGpuEngine {
           buffers: [{
             arrayStride: PRESENTATION_VERTEX_BYTES,
             stepMode: "vertex",
-            attributes: [
-              { shaderLocation: 0, offset: 0, format: "float32x2" },
-              { shaderLocation: 1, offset: 8, format: "float32x2" },
-            ],
+            attributes: [...STUDIO_GPU_PRESENTATION_VERTEX_ATTRIBUTES],
           }],
         },
         fragment: {
@@ -2302,8 +2300,8 @@ export class StudioWebGpuEngine {
         if (this.activeTileFrame?.token === token) this.activeTileFrame = null;
         return;
       }
-      const presentation = planStudioGpuTilePresentation(compositeFrame, this.viewport);
-      const presentationBuffer = this.ensurePresentationBuffer(presentation.vertices.length / 4);
+      const presentation = planStudioGpuTilePresentation(compositeFrame, this.viewport, this.canvas);
+      const presentationBuffer = this.ensurePresentationBuffer(presentation.vertices.length / STUDIO_GPU_PRESENTATION_VERTEX_FLOATS);
       if (presentationBuffer && presentation.vertices.byteLength > 0) {
         device.queue.writeBuffer(
           presentationBuffer,

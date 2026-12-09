@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { StudioAsyncKeyValueStore } from "../studio-local-database";
 
 import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
 import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
@@ -33,18 +34,21 @@ import {
 } from "./studio-story-living-spec-store";
 
 const { database } = vi.hoisted(() => {
-  let value: string | null = null;
-  return {
-    database: {
-      kvGet: vi.fn(async () => value),
-      kvSet: vi.fn(async (_namespace: string, _key: string, raw: string) => {
-        value = raw;
-      }),
-      reset: () => {
-        value = null;
-      },
+  const values = new Map<string, string>();
+  const database = {
+    kvGet: vi.fn(async (namespace: string, key: string) => values.get(`${namespace}/${key}`) ?? null),
+    kvSet: vi.fn(async (namespace: string, key: string, raw: string) => { values.set(`${namespace}/${key}`, raw); }),
+    kvDelete: vi.fn(async (namespace: string, key: string) => { values.delete(`${namespace}/${key}`); }),
+    asAsyncKeyValueStore(namespace: string): StudioAsyncKeyValueStore {
+      return {
+        get: (key) => database.kvGet(namespace, key),
+        set: (key, value) => database.kvSet(namespace, key, value),
+        delete: (key) => database.kvDelete(namespace, key),
+      };
     },
+    reset: () => values.clear(),
   };
+  return { database };
 });
 
 vi.mock("@/platform/use-api-resource", () => ({
@@ -53,6 +57,7 @@ vi.mock("@/platform/use-api-resource", () => ({
 
 vi.mock("../studio-local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => database,
+  resetFailedStudioLocalDatabaseOwnership: async () => false,
 }));
 
 const SAMPLE_REF_LINK = ["https", "://", "example.test/living-spec-sync"].join("");
@@ -233,24 +238,37 @@ describe("StudioProjectStoryPlanning 폐루프 통합 검증 (Fresh Ideas ↔ Li
   it("아틀리에 기기 저장이 대기하거나 실패했을 때 저장 성공을 표시하지 않는다", async () => {
     const projectId = "proj-delayed-atelier-storage";
     seedProject(projectId);
+    const original = (await savePlotrDocument({ ...loadPlotrDocumentSync(projectId), rawScript: "보존할 기존 대본" })).document;
     render(<MemoryRouter initialEntries={[`/studio/p/${projectId}/story?view=episodes`]}>
       <StudioProjectStoryPlanning projectId={projectId} view="episodes" />
     </MemoryRouter>);
+    await waitFor(() => expect(screen.getByRole<HTMLFieldSetElement>("group", { name: "컷 원고 연동 생성·인계" }).disabled).toBe(false));
     fireEvent.click(screen.getByTestId("story-planning-fresh-ideas-disclosure").querySelector("summary")!);
+    await act(async () => { await vi.dynamicImportSettled(); });
     const workbench = await screen.findByTestId("studio-fresh-ideas-v2-workbench");
     fireEvent.click(within(workbench).getByTestId("fresh-ideas-v3-generate-storyboard-btn"));
     const button = await screen.findByTestId<HTMLButtonElement>("story-planning-send-packet-atelier-btn");
 
-    let rejectWrite: (error: Error) => void = () => {};
+    database.kvSet.mockClear();
+    let rejectWrite: ((error: Error) => void) | undefined;
     database.kvSet.mockImplementationOnce(() => new Promise<void>((_, reject) => { rejectWrite = reject; }));
     fireEvent.click(button);
-    await waitFor(() => expect(button.disabled).toBe(true));
+    await waitFor(() => expect(database.kvSet).toHaveBeenCalledTimes(1));
+    expect(button.disabled).toBe(true);
     expect(screen.queryByText(/컷을 연결했어요/u)).toBeNull();
-    await act(async () => rejectWrite(new Error("Device write unavailable")));
+    expect(loadPlotrDocumentSync(projectId)).toEqual(original);
+    const reject = rejectWrite;
+    if (!reject) throw new Error("기기 저장 요청이 시작되지 않았습니다.");
+    await act(async () => reject(new Error("Device write unavailable")));
 
-    expect(await screen.findByText("아틀리에를 열었지만 기기 저장은 확인하지 못했어요.")).toBeTruthy();
-    expect(loadPlotrDocumentSync(projectId).cuts).toHaveLength(3);
+    expect((await screen.findByRole("alert")).textContent).toBe("Device write unavailable");
+    expect(loadPlotrDocumentSync(projectId)).toEqual(original);
+    expect(screen.queryByText(/컷을 연결했어요/u)).toBeNull();
+    expect(screen.getByTestId("story-planning-storyboard-packet-banner").textContent).toContain("3컷");
     expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    expect(await screen.findByText("대본·컷 아틀리에에 3컷을 연결했어요.")).toBeTruthy();
+    expect(loadPlotrDocumentSync(projectId).cuts).toHaveLength(3);
   });
 
   it("패킷 생성 → 리빙 스펙 승인 → 6관점 증분 검수 사각지대 역피드백 & 보완 렌즈 전환 → 아틀리에 컷 분할까지 동작한다", async () => {
@@ -263,8 +281,10 @@ describe("StudioProjectStoryPlanning 폐루프 통합 검증 (Fresh Ideas ↔ Li
       </MemoryRouter>,
     );
 
+    await waitFor(() => expect(screen.getByRole<HTMLFieldSetElement>("group", { name: "컷 원고 연동 생성·인계" }).disabled).toBe(false));
     const freshDisclosure = screen.getByTestId("story-planning-fresh-ideas-disclosure");
     fireEvent.click(freshDisclosure.querySelector("summary")!);
+    await act(async () => { await vi.dynamicImportSettled(); });
     const freshWorkbench = await screen.findByTestId("studio-fresh-ideas-v2-workbench");
     expect(within(freshWorkbench).getByTestId("fresh-ideas-v3-metric-cuts").textContent).toContain(
       "0컷 (빈 원고)",

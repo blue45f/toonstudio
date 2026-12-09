@@ -34,6 +34,24 @@ describe("buildScenarioScenesPrompt", () => {
     expect(a).toEqual(b);
   });
 
+  it("원문 언어 모드는 여러 언어의 대사와 말투를 보존하고 고정 JSON 계약을 유지한다", () => {
+    const story = "Mina: Don't give up!\nユナ: まだ終わってないよ。\n민수: 우리, 끝까지 가보자.";
+    const { system, user } = buildScenarioScenesPrompt(story, 4, "", "auto");
+    expect(user).toBe(story);
+    expect(system).toContain("원문 언어와 말투를 유지");
+    expect(system).toContain("각 대사의 언어를 유지");
+    expect(system).toContain("JSON 필드 이름과 beatType 코드는 번역하지");
+    expect(system).toContain("정확히 4개의 장면");
+    expect(system).not.toContain("Korean (한국어, ko)로 작성");
+  });
+
+  it("기본 한국어와 명시된 번역 언어를 유지하고 알 수 없는 언어는 거절한다", () => {
+    expect(buildScenarioScenesPrompt("이야기").system).toContain("Korean (한국어, ko)로 작성");
+    expect(buildScenarioScenesPrompt("이야기", undefined, "", "ja").system).toContain("Japanese (日本語, ja)로 작성");
+    expect(() => buildScenarioScenesPrompt("이야기", undefined, "", "unknown")).toThrow("지원하는 대사 언어");
+    expect(() => buildScenarioScenesPrompt("이야기", undefined, "", "AUTO")).toThrow("지원하는 대사 언어");
+  });
+
   it("adds a bounded character bible section and protects locked fields", () => {
     const { system, user } = buildScenarioScenesPrompt(
       "학교에서 재회한다",

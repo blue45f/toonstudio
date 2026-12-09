@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
+import { IDBFactory } from "fake-indexeddb";
+import { deviceRead, layeredTestDatabase, resetLayeredStageTestStorageMocks } from "./__tests__/layered-stage-storage-fixture";
+import { LAYERED_WORKBENCH_NAMESPACE } from "./layered-stage-storage-authority";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LayeredStageGenerationResponse, RegionGenerationRequest } from "@toonstudio/contracts/layered-stage-pipeline";
@@ -36,6 +38,7 @@ const originalGetContext = HTMLCanvasElement.prototype.getContext;
 beforeEach(() => {
   harness.actorId = "actor-a";
   vi.resetAllMocks();
+  resetLayeredStageTestStorageMocks();
   harness.status.mockResolvedValue(LAYERED_TEST_STATUS);
   harness.region.mockImplementation(async (body: RegionGenerationRequest) => layeredTestResult(body.requestId,
     body.targetStages.map((stage) => layeredTestAsset({ id: "generated-" + stage, stage }))));
@@ -276,7 +279,14 @@ it("첫 저장소 읽기를 복구해 다른 원고로 돌아가면 임시 원�
   const onActivityChange = vi.fn<(activity: LayeredStageWorkbenchActivity) => void>();
   const stored = createInitialWorkbenchState(512, 512);
   await saveWorkbenchToLocalDb({ ...stored, layers: stored.layers.slice(0, 1), activeLayerId: "layer-lineart", activeStage: "lineart" }, "actor-a");
-  vi.spyOn(IDBObjectStore.prototype, "get").mockImplementationOnce(() => { throw new Error("첫 읽기 실패"); });
+  let failDocumentRead = true;
+  deviceRead.mockImplementation(async (namespace, key) => {
+    if (namespace === LAYERED_WORKBENCH_NAMESPACE && failDocumentRead) {
+      failDocumentRead = false;
+      throw new Error("첫 읽기 실패");
+    }
+    return layeredTestDatabase().kvGet(namespace, key);
+  });
   const pending = deferred<LayeredStageGenerationResponse>();
   harness.region.mockReturnValueOnce(pending.promise);
   render(<StudioLayeredStageWorkbench onActivityChange={onActivityChange} />);

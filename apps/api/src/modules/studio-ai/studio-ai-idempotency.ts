@@ -70,6 +70,7 @@ export function studioAiCanonicalRequestHash(input: StudioAiChatDto): Uint8Array
     input.user,
     ...(input.dataClass !== undefined || input.openRouterPolicyVersion !== undefined
       ? [[input.dataClass ?? "unknown", input.openRouterPolicyVersion ?? null]] : []),
+    ...(input.maxCredits === undefined ? [] : ["credit-limit-v1", input.maxCredits, input.providerOrder ?? [], input.allowTrainingProviders ?? null]),
   ]);
 }
 

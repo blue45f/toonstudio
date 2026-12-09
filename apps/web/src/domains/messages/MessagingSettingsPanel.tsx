@@ -1,5 +1,7 @@
 import { X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
+import { getMemberBlockVisibility, subscribeMemberBlockVisibility, setCommunityMemberBlocked } from "@/domains/community/public/member-block-visibility";
 
 import { getApiErrorMessage } from "@/platform/api";
 import {
@@ -16,14 +18,30 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { UserAvatar } from "./MessagingUserAvatar";
 
 export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
+  const { authRevision, revision } = useSyncExternalStore(subscribeMemberBlockVisibility, getMemberBlockVisibility, getMemberBlockVisibility);
+  return <MessagingSettingsContent key={authRevision} visibilityRevision={revision} onClose={onClose} />;
+}
+
+function MessagingSettingsContent({ onClose, visibilityRevision }: { onClose: () => void; visibilityRevision: number }) {
   const t = useT();
   const [preferences, setPreferences] = useState<MessagingPreferences | null>(null);
-  const [blocks, setBlocks] = useState<MessagingBlockedUser[]>([]);
+  const [blocks, setBlocks] = useState<MessagingBlockedUser[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const active = useRef(false);
+  const loadTicket = useRef(0);
+  const blockReadTicket = useRef(0);
+  const lastVisibilityRevision = useRef(visibilityRevision);
+  const [blocksRefreshing, setBlocksRefreshing] = useState(false);
+  const pendingUnblocks = useRef(new Set<string>());
+  const [unblocking, setUnblocking] = useState<ReadonlySet<string>>(new Set());
 
   const load = useCallback(async () => {
+    const ticket = ++loadTicket.current;
+    const blockTicket = ++blockReadTicket.current;
+    const revision = getAuthSessionRevision();
+    const current = () => active.current && ticket === loadTicket.current && revision === getAuthSessionRevision();
     setLoading(true);
     setError(null);
     try {
@@ -31,41 +49,81 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
         messagingClient.getPreferences(),
         messagingClient.listBlocks(),
       ]);
+      if (!current()) return;
+      if (!Array.isArray(blockResult.items)) throw new Error("차단 목록 응답이 유효하지 않아요.");
       setPreferences(preferenceResult);
-      setBlocks(blockResult.items);
+      if (blockTicket === blockReadTicket.current) setBlocks(blockResult.items);
     } catch (loadError) {
-      setError(await getApiErrorMessage(loadError, t("messages.status.settings.loadFailed", "메시지 설정을 불러오지 못했어요.")));
+      const message = await getApiErrorMessage(loadError, t("messages.status.settings.loadFailed", "메시지 설정을 불러오지 못했어요."));
+      if (current()) setError(message);
     } finally {
-      setLoading(false);
+      if (current()) {
+        setLoading(false);
+        if (blockTicket === blockReadTicket.current) setBlocksRefreshing(false);
+      }
     }
   }, [t]);
 
   useEffect(() => {
+    active.current = true;
     void load();
+    return () => { active.current = false; loadTicket.current += 1; blockReadTicket.current += 1; };
   }, [load]);
+
+  useEffect(() => {
+    if (lastVisibilityRevision.current === visibilityRevision) return;
+    lastVisibilityRevision.current = visibilityRevision;
+    const ticket = ++blockReadTicket.current;
+    const revision = getAuthSessionRevision();
+    const current = () => active.current && ticket === blockReadTicket.current && revision === getAuthSessionRevision();
+    setBlocks(null);
+    setBlocksRefreshing(true);
+    void messagingClient.listBlocks().then((result) => {
+      if (!current()) return;
+      if (!Array.isArray(result.items)) throw new Error("차단 목록 응답이 유효하지 않아요.");
+      setBlocks(result.items);
+    }).catch(async (cause: unknown) => {
+      const message = await getApiErrorMessage(cause, t("messages.status.settings.loadFailed", "메시지 설정을 불러오지 못했어요."));
+      if (current()) setError(message);
+    }).finally(() => { if (current()) setBlocksRefreshing(false); });
+  }, [t, visibilityRevision]);
 
   async function updatePreference(input: Partial<Omit<MessagingPreferences, "updatedAt">>) {
     if (!preferences || saving) return;
+    const revision = getAuthSessionRevision();
+    const current = () => active.current && revision === getAuthSessionRevision();
     const previous = preferences;
     setPreferences({ ...preferences, ...input });
     setSaving(true);
     setError(null);
     try {
-      setPreferences(await messagingClient.updatePreferences(input));
+      const saved = await messagingClient.updatePreferences(input);
+      if (current()) setPreferences(saved);
     } catch (updateError) {
-      setPreferences(previous);
-      setError(await getApiErrorMessage(updateError, t("messages.status.settings.saveFailed", "메시지 설정을 저장하지 못했어요.")));
+      const message = await getApiErrorMessage(updateError, t("messages.status.settings.saveFailed", "메시지 설정을 저장하지 못했어요."));
+      if (current()) { setPreferences(previous); setError(message); }
     } finally {
-      setSaving(false);
+      if (current()) setSaving(false);
     }
   }
 
   async function unblock(userId: string) {
+    if (pendingUnblocks.current.has(userId)) return;
+    const revision = getAuthSessionRevision();
+    const current = () => active.current && revision === getAuthSessionRevision();
+    blockReadTicket.current += 1;
+    pendingUnblocks.current.add(userId);
+    setUnblocking(new Set(pendingUnblocks.current));
+    setError(null);
     try {
-      await messagingClient.unblockUser(userId);
-      setBlocks((current) => current.filter((item) => item.user.id !== userId));
+      await setCommunityMemberBlocked(userId, false);
+      if (current()) setBlocks((items) => items?.filter((item) => item.user.id !== userId) ?? null);
     } catch (unblockError) {
-      setError(await getApiErrorMessage(unblockError, t("messages.status.settings.unblockFailed", "차단을 해제하지 못했어요.")));
+      const message = await getApiErrorMessage(unblockError, t("messages.status.settings.unblockFailed", "차단을 해제하지 못했어요."));
+      if (current()) setError(message);
+    } finally {
+      pendingUnblocks.current.delete(userId);
+      if (current()) setUnblocking(new Set(pendingUnblocks.current));
     }
   }
 
@@ -77,7 +135,7 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
             <p className="eyebrow text-accent">메시지 설정</p>
             <h2 className="mt-1 text-xl font-bold">메시지 설정</h2>
           </div>
-          <button type="button" onClick={onClose} className="grid size-10 place-items-center rounded-xl hover:bg-raised" aria-label="설정 닫기">
+          <button type="button" onClick={onClose} className="grid size-11 place-items-center rounded-xl hover:bg-raised" aria-label="설정 닫기">
             <X size={18} />
           </button>
         </div>
@@ -88,7 +146,9 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <div className="mt-6 space-y-5">
-            {error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
+            {error && <div role="alert" className="rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg [word-break:keep-all]">
+              <p>{error}</p><button type="button" onClick={() => void load()} disabled={saving || unblocking.size > 0} className="mt-2 min-h-11 min-w-11 rounded-lg border border-line px-3 py-2 text-xs">{t("messages.status.page.retry", "다시 시도")}</button>
+            </div>}
             {preferences && (
               <section className="rounded-2xl border border-line bg-card p-5">
                 <h3 className="font-semibold">새 메시지 요청</h3>
@@ -135,7 +195,7 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
                 <label
                   htmlFor="message-read-receipt"
                   aria-label="읽음 표시 공유"
-                  className="mt-4 flex items-center justify-between gap-4 border-t border-line pt-4"
+                  className="mt-4 flex min-h-11 items-center justify-between gap-4 border-t border-line pt-4"
                 >
                   <span>
                     <span className="block text-sm font-medium">읽음 표시 공유</span>
@@ -153,7 +213,7 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
                 <label
                   htmlFor="message-email-notification"
                   aria-label="이메일 알림"
-                  className="mt-4 flex items-center justify-between gap-4 border-t border-line pt-4"
+                  className="mt-4 flex min-h-11 items-center justify-between gap-4 border-t border-line pt-4"
                 >
                   <span>
                     <span className="block text-sm font-medium">이메일 알림</span>
@@ -171,9 +231,10 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
               </section>
             )}
 
-            <section className="rounded-2xl border border-line bg-card p-5">
+            {blocksRefreshing && <LoadingState variant="skeleton" label={t("messages.status.settings.loading", "메시지 설정을 불러오는 중")} />}
+            {blocks !== null && <section className="rounded-2xl border border-line bg-card p-5">
               <h3 className="font-semibold">차단한 회원</h3>
-              <p className="mt-1 text-xs text-fg-2">차단한 회원과는 새 요청이나 메시지를 주고받을 수 없어요.</p>
+              <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{t("messages.status.settings.blockHelp", "차단 관계가 있는 회원의 글과 댓글은 내 커뮤니티에서 숨겨져요. 새 요청이나 메시지도 주고받을 수 없어요.")}</p>
               {blocks.length === 0 ? (
                 <p className="mt-4 rounded-xl bg-panel px-4 py-5 text-center text-sm text-fg-2">{t("messages.status.settings.blockedEmpty", "차단한 회원이 없어요.")}</p>
               ) : (
@@ -181,11 +242,12 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
                   {blocks.map((item) => (
                     <li key={item.user.id} className="flex items-center gap-3 py-3">
                       <UserAvatar user={item.user} size="sm" />
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium">{item.user.name}</span>
+                      <span className="min-w-0 flex-1 break-words text-sm font-medium [word-break:keep-all]">{item.user.name}</span>
                       <button
                         type="button"
+                        disabled={unblocking.has(item.user.id)}
                         onClick={() => void unblock(item.user.id)}
-                        className={buttonClass({ size: "sm", variant: "outline" })}
+                        className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 min-w-11 shrink-0" })}
                       >
                         차단 해제
                       </button>
@@ -193,7 +255,7 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
                   ))}
                 </ul>
               )}
-            </section>
+            </section>}
           </div>
         )}
       </div>

@@ -1,61 +1,30 @@
+import {
+  CANON_NAME_MAX, CANON_APPEARANCE_MAX, CANON_OUTFIT_MAX,
+  CANON_TAGS_MAX, CANON_TAG_MAX, CANON_USAGE_MAX,
+  CHARACTER_CANON_DOCUMENT_VERSION, emptyCharacterCanonDocument,
+  CanonWritingGuideSchema, type CanonWritingGuide, type CanonReferenceSource, type CharacterCanonSheet,
+  type CanonPanelUsage, type CharacterCanonDocument,
+} from "@toonstudio/contracts/studio-character-canon";
+
 // 캐릭터 "캐논" 시트 — AI 만화 생성에서 매 패널마다 얼굴·의상이 바뀌는 문제를
 // 막기 위해 캐릭터의 외모·의상·특징을 한 장의 시트로 고정해 두는 모델.
-// 게스트는 이 브라우저의 로컬 저장소(IndexedDB, 구 localStorage 값은 1회 이관)에만
-// 저장하고, 로그인 상태에서는 apiPost로 서버에 write-through 한다(기존 useApp
-// 스토어의 평점/읽기 상태와 같은 패턴). 이 모듈은 저장 매체를 모르는 순수 모델이다.
+// 영속화·계정 동기화는 별도 저장 세션이 맡고 이 파일은 시트 편집·복구를 담당한다.
 import { aiErrorText } from "../studio-ai-error-i18n-t4t5";
 
-import { apiPost } from "@/shared/lib/store-api-post";
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 
 import { isRemovedBlockedAvatarThumbnail } from "./bundled-canon-avatars";
 
+export {
+  CANON_NAME_MAX, CANON_APPEARANCE_MAX, CANON_OUTFIT_MAX,
+  CANON_TAGS_MAX, CANON_TAG_MAX, CANON_USAGE_MAX,
+  CHARACTER_CANON_DOCUMENT_VERSION, CHARACTER_CANON_SERVER_PATH, emptyCharacterCanonDocument,
+  type CanonWritingGuide, type CanonReferenceSource, type CharacterCanonSheet,
+  type CanonPanelUsage, type CharacterCanonDocument,
+} from "@toonstudio/contracts/studio-character-canon";
+
 export const CHARACTER_CANON_STORAGE_KEY =
   "toonspectrum:studio-character-canon:v1";
-export const CHARACTER_CANON_DOCUMENT_VERSION = 1;
-
-/** 서버 write-through에 쓰는 사용자 데이터 경로(게스트는 호출하지 않는다). */
-export const CHARACTER_CANON_SERVER_PATH = "/api/me/canon-characters";
-
-/** 레퍼런스 이미지를 어디서 가져왔는지. */
-export type CanonReferenceSource = "upload" | "avatar" | "shaper" | "url";
-
-/** 캐릭터 한 명을 고정하는 시트. */
-export interface CharacterCanonSheet {
-  readonly id: string;
-  readonly name: string;
-  /** 외모 설명 — 얼굴, 머리, 체형 등. */
-  readonly appearance: string;
-  /** 의상 설명. */
-  readonly outfit: string;
-  /** 특징 태그 — "안경", "왼쪽 눈 밑 점" 같은 짧은 식별자. */
-  readonly tags: readonly string[];
-  /** 레퍼런스 이미지 — data URL 또는 에셋/원격 URL. */
-  readonly referenceImage: string | null;
-  readonly referenceSource: CanonReferenceSource | null;
-  /** 레퍼런스 출처 표시용 짧은 이름 — 예: "기본 아바타 · 하린". */
-  readonly referenceLabel: string | null;
-  readonly createdAt: string;
-  readonly updatedAt: string;
-}
-
-/** 이 캐릭터 시트로 프롬프트를 만든 패널 기록 — 갤러리용. */
-export interface CanonPanelUsage {
-  readonly id: string;
-  readonly characterId: string;
-  readonly sessionId: string;
-  readonly sessionLabel: string;
-  readonly panelIndex: number;
-  readonly panelSummary: string;
-  readonly injectedAt: string;
-}
-
-export interface CharacterCanonDocument {
-  readonly version: number;
-  readonly sheets: readonly CharacterCanonSheet[];
-  readonly usage: readonly CanonPanelUsage[];
-}
-
 export interface CanonSheetDraft {
   readonly name: string;
   readonly appearance: string;
@@ -64,6 +33,20 @@ export interface CanonSheetDraft {
   readonly referenceImage: string | null;
   readonly referenceSource: CanonReferenceSource | null;
   readonly referenceLabel: string | null;
+  readonly writingGuide?: CanonWritingGuide | null;
+}
+
+export class InvalidCanonWritingGuideError extends Error {
+  constructor() {
+    super("캐릭터 집필 가이드의 형식이나 길이를 확인해 주세요. 원문은 자르지 않았어요.");
+    this.name = "InvalidCanonWritingGuideError";
+  }
+}
+
+function readWritingGuide(value: unknown): CanonWritingGuide {
+  const result = CanonWritingGuideSchema.safeParse(value);
+  if (!result.success) throw new InvalidCanonWritingGuideError();
+  return result.data;
 }
 
 export interface CanonStorage {
@@ -71,14 +54,6 @@ export interface CanonStorage {
   setItem(key: string, value: string): void;
   removeItem?(key: string): void;
 }
-
-export const CANON_NAME_MAX = 40;
-export const CANON_APPEARANCE_MAX = 800;
-export const CANON_OUTFIT_MAX = 400;
-export const CANON_TAGS_MAX = 12;
-export const CANON_TAG_MAX = 24;
-/** localStorage 폭주를 막기 위한 사용 기록 상한. */
-export const CANON_USAGE_MAX = 200;
 
 function normalizeText(value: string, max: number): string {
   // 코드 포인트 기준으로 잘라 이모지 같은 서로게이트 쌍을 반으로 쪼개지 않는다(쪼개지면 AI 요청 본문이 거절될 수 있다).
@@ -145,6 +120,9 @@ export function validateCanonSheetDraft(
   if (!normalizeText(draft.appearance, CANON_APPEARANCE_MAX)) {
     errors.push(aiErrorText("studio.aiError.canon.appearanceRequired", "외모 설명을 입력해 주세요. 얼굴·머리·체형이 드러나면 좋아요."));
   }
+  if (draft.writingGuide != null && !CanonWritingGuideSchema.safeParse(draft.writingGuide).success) {
+    errors.push(aiErrorText("studio.aiError.canon.writingGuideInvalid", "집필 가이드의 형식이나 길이를 확인해 주세요. 원문을 줄이거나 삭제하지 않고 초안을 유지했어요."));
+  }
   return errors;
 }
 
@@ -166,6 +144,7 @@ export function buildCharacterCanonSheet(
     referenceLabel: draft.referenceLabel
       ? normalizeText(draft.referenceLabel, 60)
       : null,
+    ...(draft.writingGuide == null ? {} : { writingGuide: readWritingGuide(draft.writingGuide) }),
     createdAt: now,
     updatedAt: now,
   });
@@ -177,7 +156,7 @@ export function touchCharacterCanonSheet(
   now: string = new Date().toISOString(),
 ): CharacterCanonSheet {
   return {
-    ...buildCharacterCanonSheet(draft, { id: sheet.id, now }),
+    ...buildCharacterCanonSheet({ ...draft, writingGuide: draft.writingGuide === undefined ? sheet.writingGuide : draft.writingGuide }, { id: sheet.id, now }),
     createdAt: sheet.createdAt,
     updatedAt: now,
   };
@@ -208,6 +187,7 @@ function normalizeSheet(value: unknown): CharacterCanonSheet | null {
       typeof record.referenceLabel === "string" && record.referenceLabel
         ? normalizeText(record.referenceLabel, 60)
         : null,
+    ...(record.writingGuide == null ? {} : { writingGuide: readWritingGuide(record.writingGuide) }),
     createdAt:
       typeof record.createdAt === "string"
         ? record.createdAt
@@ -243,14 +223,6 @@ function normalizeUsage(value: unknown): CanonPanelUsage | null {
   };
 }
 
-export function emptyCharacterCanonDocument(): CharacterCanonDocument {
-  return {
-    version: CHARACTER_CANON_DOCUMENT_VERSION,
-    sheets: [],
-    usage: [],
-  };
-}
-
 /** 깨진 localStorage 값에서도 최대한 복구하는 관대한 파서. */
 export function parseCharacterCanonDocument(
   raw: string | null,
@@ -273,7 +245,8 @@ export function parseCharacterCanonDocument(
           .slice(-CANON_USAGE_MAX)
       : [];
     return { version: CHARACTER_CANON_DOCUMENT_VERSION, sheets, usage };
-  } catch {
+  } catch (error) {
+    if (error instanceof InvalidCanonWritingGuideError) throw error;
     return emptyCharacterCanonDocument();
   }
 }
@@ -285,7 +258,8 @@ export function loadCharacterCanonDocument(
     return parseCharacterCanonDocument(
       storage.getItem(CHARACTER_CANON_STORAGE_KEY),
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof InvalidCanonWritingGuideError) throw error;
     return emptyCharacterCanonDocument();
   }
 }
@@ -388,20 +362,4 @@ export function canonPanelUsageForCharacter(
   return document.usage
     .filter((entry) => entry.characterId === characterId)
     .sort((left, right) => right.injectedAt.localeCompare(left.injectedAt));
-}
-
-/**
- * 로그인 상태의 서버 write-through — 게스트는 호출하지 않는다.
- * store-api-post의 apiPost와 같은 best-effort 패턴이라 실패해도 로컬 상태는 유지된다.
- */
-export function syncCharacterCanonToServer(
-  document: CharacterCanonDocument,
-  userId: string | null,
-): void {
-  if (!userId) return;
-  apiPost(CHARACTER_CANON_SERVER_PATH, {
-    version: document.version,
-    sheets: document.sheets,
-    usage: document.usage,
-  });
 }

@@ -27,7 +27,7 @@ const model = "fal-ai/kling-video/ai-avatar/v2/standard"; const queueBase = "htt
 const sourcePaths = [
   ...["NeuralLipSyncPanel.tsx", "StudioAudioLipSyncPanel.tsx", "neural-lip-sync-input.ts", "neural-lip-sync-manager.ts", "neural-lip-sync-provider.ts", "neural-lip-sync-repository.ts", "neural-lip-sync-receipts.ts", "lip-sync-audio.ts", "use-lip-sync-editor.ts"].map((name) => "apps/web/src/domains/creator/animation/" + name),
   ...["GeneratedClipEditor.tsx", "generated-video-project.ts", "generated-video-project-storage.ts", "generated-video-media.ts", "generated-video-source-audio.ts", "generated-video-audio.ts", "use-generated-video-work-authority.ts"].map((name) => "apps/web/src/domains/creator/generative/" + name),
-  "apps/web/src/domains/creator/studio-media-provenance.ts", "apps/web/src/domains/creator/planning/plotr/StoryLipSyncControls.tsx", "apps/web/src/domains/creator/studio-opfs-asset-store.ts", "apps/web/src/domains/creator/studio-local-database-runtime.ts",
+  "apps/web/src/domains/creator/media-provenance/studio-media-provenance.ts", "apps/web/src/domains/creator/planning/plotr/StoryLipSyncControls.tsx", "apps/web/src/domains/creator/studio-opfs-asset-store.ts", "apps/web/src/domains/creator/studio-local-database-runtime.ts",
   "apps/web/src/app/styles/globals.css", "apps/web/src/app/styles/design-themes.css", "apps/web/src/app/styles/unified-theme-contract.css",
   "scripts/neural-lip-sync-browser.mjs", "scripts/neural-lip-sync-browser-fixture.mjs", "scripts/generated-video-production-browser-fixtures.mjs", "scripts/story-image-export-contrast.mjs",
   "config/http-response-headers.json",

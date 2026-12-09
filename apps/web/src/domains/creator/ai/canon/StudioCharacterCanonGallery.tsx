@@ -1,13 +1,13 @@
 // 캐릭터별 생성 갤러리 — 이 캐릭터 시트로 프롬프트를 만든 패널(컷)들을 모아본다.
-// 썸네일은 AI 코믹 디렉터 세션이 이 브라우저 localStorage에 남아 있을 때만
-// 보여주고, 세션이 없으면 패널 요약·주입 시각 같은 기록 정보만 보여준다.
-import { useEffect, useState } from "react";
+// 썸네일은 현재 계정의 기기 초안에서 읽는다. 다른 기기에서는 기록 정보만 보여준다.
+import { useEffect, useMemo, useState } from "react";
 import { ImageOff, UserRound } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { useApp } from "@/shared/lib/store";
 
-import { loadCanonPanelThumbnail } from "./useStudioCharacterCanon";
+import { readDirectorDeviceDraft } from "../studio-director-device-draft";
 import type {
   CanonPanelUsage,
   CharacterCanonSheet,
@@ -36,12 +36,34 @@ function UsageCard({
   readonly locale: string;
 }) {
   const bt = useBilingual("canon.gallery");
-  const [thumbnail, setThumbnail] = useState<string | null>(null);
+  const userId = useApp((state) => state.userId);
+  const authGeneration = useApp((state) => state.authGeneration);
+  const sessionToken = useApp((state) => state.sessionToken);
+  const scope = useMemo(() => ({ userId, authGeneration, sessionToken }), [userId, authGeneration, sessionToken]);
+  const [loaded, setLoaded] = useState<{
+    scope: typeof scope;
+    sessionId: string;
+    panelIndex: number;
+    thumbnail: string | null;
+  } | null>(null);
+  const isCurrent = loaded?.scope === scope && loaded.sessionId === usage.sessionId && loaded.panelIndex === usage.panelIndex;
+  const thumbnail = isCurrent ? loaded.thumbnail : null;
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    setThumbnail(loadCanonPanelThumbnail(window.localStorage, usage.sessionId, usage.panelIndex));
-  }, [usage.sessionId, usage.panelIndex]);
+    let active = true;
+    const accept = (thumbnail: string | null) => {
+      const current = useApp.getState();
+      if (active && current.userId === scope.userId && current.authGeneration === scope.authGeneration && current.sessionToken === scope.sessionToken) {
+        setLoaded({ scope, sessionId: usage.sessionId, panelIndex: usage.panelIndex, thumbnail });
+      }
+    };
+    if (!usage.sessionId || !Number.isSafeInteger(usage.panelIndex) || usage.panelIndex < 0) accept(null);
+    else void readDirectorDeviceDraft(usage.sessionId, scope.userId).then(
+      ({ session }) => accept(session?.scenes[usage.panelIndex]?.imageDataUrl || null),
+      () => accept(null),
+    );
+    return () => { active = false; };
+  }, [scope, usage.sessionId, usage.panelIndex]);
 
   return (
     <li className="overflow-hidden rounded-xl border border-line bg-card">
@@ -49,8 +71,13 @@ function UsageCard({
         {thumbnail ? (
           <img src={thumbnail} alt={bt("생성된 패널 이미지", "Generated panel image")} className="size-full object-cover" loading="lazy" />
         ) : (
-          <span className="grid size-full place-items-center text-fg-3">
+          <span className="flex size-full flex-col items-center justify-center gap-2 p-2 text-center text-fg-3">
             <ImageOff size={20} aria-hidden />
+            <span className="text-xs [word-break:keep-all]">
+              {isCurrent
+                ? bt("이 기기에 저장된 이미지가 없어요.", "This image is not saved on this device.")
+                : bt("이미지를 불러오는 중이에요.", "Loading the image.")}
+            </span>
           </span>
         )}
       </span>
@@ -59,9 +86,9 @@ function UsageCard({
           {bt("컷", "Panel")} {usage.panelIndex + 1}
         </strong>
         {usage.panelSummary ? (
-          <span className="mt-0.5 block truncate text-xs text-fg-2">{usage.panelSummary}</span>
+          <span className="mt-0.5 block text-xs text-fg-2 [overflow-wrap:anywhere] [word-break:keep-all]">{usage.panelSummary}</span>
         ) : null}
-        <span className="mt-0.5 block truncate text-xs text-fg-3">
+        <span className="mt-0.5 block text-xs text-fg-3 [overflow-wrap:anywhere] [word-break:keep-all]">
           {usage.sessionLabel || usage.sessionId} · {formatInjectedAt(usage.injectedAt, locale)}
         </span>
       </span>

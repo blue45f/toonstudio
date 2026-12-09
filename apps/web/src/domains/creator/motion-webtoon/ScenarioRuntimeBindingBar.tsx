@@ -143,8 +143,8 @@ export function ScenarioRuntimeBindingBar(
           </div>
         </div>
 
-        <div className="grid gap-3 lg:grid-cols-3">
-          <div className="space-y-2 rounded-xl bg-raised/75 p-3">
+        <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-3">
+          <div className="min-w-0 space-y-2 rounded-xl bg-raised/75 p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
                 <Server size={13} className="text-accent" aria-hidden="true" />
@@ -162,7 +162,7 @@ export function ScenarioRuntimeBindingBar(
               </button>
             </div>
 
-            <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
               ComfyUI 서버 주소
               <input
                 data-testid="runtime-comfyui-url-input"
@@ -172,11 +172,11 @@ export function ScenarioRuntimeBindingBar(
                 onChange={(e) =>
                   props.onChangeConfig({ comfyUiUrl: e.target.value })
                 }
-                className="min-h-11 rounded-xl bg-card px-3 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                className="min-h-11 min-w-0 w-full rounded-xl bg-card px-3 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
               />
             </label>
 
-            <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
               커스텀 노드 워크플로 템플릿
               <select
                 data-testid="runtime-comfyui-template-select"
@@ -186,7 +186,7 @@ export function ScenarioRuntimeBindingBar(
                     comfyTemplateId: e.target.value as ComfyWorkflowTemplateId,
                   })
                 }
-                className="min-h-11 rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                className="min-h-11 min-w-0 w-full rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
               >
                 {COMFY_WORKFLOW_TEMPLATE_IDS.map((id) => (
                   <option key={id} value={id}>
@@ -223,7 +223,7 @@ export function ScenarioRuntimeBindingBar(
             />
 
             {isWanVideo ? (
-              <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+              <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
                 WanVideo UNET 모델
                 {wanUnetModels.length > 0 ? (
                   <select
@@ -232,7 +232,7 @@ export function ScenarioRuntimeBindingBar(
                     onChange={(e) =>
                       props.onChangeConfig({ comfyWanUnetModel: e.target.value })
                     }
-                    className="min-h-11 rounded-xl bg-card px-2 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                    className="min-h-11 min-w-0 w-full rounded-xl bg-card px-2 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
                   >
                     {wanUnetModels.map((m) => (
                       <option key={m} value={m}>
@@ -249,12 +249,12 @@ export function ScenarioRuntimeBindingBar(
                       props.onChangeConfig({ comfyWanUnetModel: e.target.value })
                     }
                     placeholder="wan2.2_ti2v_5B_fp16.safetensors"
-                    className="min-h-11 rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                    className="min-h-11 min-w-0 w-full rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
                   />
                 )}
               </label>
             ) : (
-              <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+              <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
                 체크포인트 모델
                 {comfyModels.length > 0 ? (
                   <select
@@ -263,7 +263,7 @@ export function ScenarioRuntimeBindingBar(
                     onChange={(e) =>
                       props.onChangeConfig({ comfyCheckpoint: e.target.value })
                     }
-                    className="min-h-11 rounded-xl bg-card px-2 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                    className="min-h-11 min-w-0 w-full rounded-xl bg-card px-2 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
                   >
                     {comfyModels.map((m) => (
                       <option key={m} value={m}>
@@ -279,14 +279,14 @@ export function ScenarioRuntimeBindingBar(
                       props.onChangeConfig({ comfyCheckpoint: e.target.value })
                     }
                     placeholder="기본 SDXL 체크포인트"
-                    className="min-h-11 rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                    className="min-h-11 min-w-0 w-full rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
                   />
                 )}
               </label>
             )}
 
             {needsControlNet ? (
-              <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+              <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
                 ControlNet Lineart 모델
                 {controlNetModels.length > 0 ? (
                   <select
@@ -297,7 +297,7 @@ export function ScenarioRuntimeBindingBar(
                         comfyControlNetModel: e.target.value,
                       })
                     }
-                    className="min-h-11 rounded-xl bg-card px-2 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                    className="min-h-11 min-w-0 w-full rounded-xl bg-card px-2 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
                   >
                     {controlNetModels.map((m) => (
                       <option key={m} value={m}>
@@ -316,7 +316,7 @@ export function ScenarioRuntimeBindingBar(
                       })
                     }
                     placeholder="control_lora_rank128_v11p_sd15_lineart_fp16.safetensors"
-                    className="min-h-11 rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                    className="min-h-11 min-w-0 w-full rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
                   />
                 )}
               </label>
@@ -332,7 +332,7 @@ export function ScenarioRuntimeBindingBar(
 
             {needsControlNet || isWanVideo ? (
               <div className="space-y-1.5">
-                <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+                <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
                   {isWanVideo
                     ? "시작 콘티 이미지 파일명 (input)"
                     : "스케치 가이드 파일명 (input)"}
@@ -351,7 +351,7 @@ export function ScenarioRuntimeBindingBar(
                       })
                     }
                     placeholder="conti_sketch_guide.png"
-                    className="min-h-11 rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                    className="min-h-11 min-w-0 w-full rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
                   />
                 </label>
                 {props.onUploadComfyGuideFile ? (
@@ -401,7 +401,7 @@ export function ScenarioRuntimeBindingBar(
 
             {needsFaceRef ? (
               <div className="space-y-1.5">
-                <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+                <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
                   캐릭터 얼굴 기준 시트 파일명 (input)
                   <input
                     data-testid="runtime-comfyui-face-input"
@@ -418,7 +418,7 @@ export function ScenarioRuntimeBindingBar(
                       })
                     }
                     placeholder="character_turnaround_front.png"
-                    className="min-h-11 rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                    className="min-h-11 min-w-0 w-full rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
                   />
                 </label>
                 {props.onUploadComfyFaceFile ? (
@@ -510,7 +510,7 @@ export function ScenarioRuntimeBindingBar(
             ) : null}
           </div>
 
-          <div className="space-y-2 rounded-xl bg-raised/75 p-3">
+          <div className="min-w-0 space-y-2 rounded-xl bg-raised/75 p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
                 <Server size={13} className="text-accent" aria-hidden="true" />
@@ -527,7 +527,7 @@ export function ScenarioRuntimeBindingBar(
                 연결 점검
               </button>
             </div>
-            <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
               OpenAI 호환 서버 주소
               <input
                 data-testid="runtime-llm-url-input"
@@ -537,10 +537,10 @@ export function ScenarioRuntimeBindingBar(
                 onChange={(e) =>
                   props.onChangeConfig({ llmBaseUrl: e.target.value })
                 }
-                className="min-h-11 rounded-xl bg-card px-3 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                className="min-h-11 min-w-0 w-full rounded-xl bg-card px-3 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
               />
             </label>
-            <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
               모델 식별자
               {llmModels.length > 0 ? (
                 <select
@@ -549,7 +549,7 @@ export function ScenarioRuntimeBindingBar(
                   onChange={(e) =>
                     props.onChangeConfig({ llmModel: e.target.value })
                   }
-                  className="min-h-11 rounded-xl bg-card px-2 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                  className="min-h-11 min-w-0 w-full rounded-xl bg-card px-2 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
                 >
                   {llmModels.map((m) => (
                     <option key={m} value={m}>
@@ -564,7 +564,7 @@ export function ScenarioRuntimeBindingBar(
                   onChange={(e) =>
                     props.onChangeConfig({ llmModel: e.target.value })
                   }
-                  className="min-h-11 rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                  className="min-h-11 min-w-0 w-full rounded-xl bg-card px-2.5 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
                 />
               )}
             </label>
@@ -588,7 +588,7 @@ export function ScenarioRuntimeBindingBar(
             </button>
           </div>
 
-          <div className="space-y-2 rounded-xl bg-raised/75 p-3">
+          <div className="min-w-0 space-y-2 rounded-xl bg-raised/75 p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
                 <Video size={13} className="text-accent" aria-hidden="true" />
@@ -605,7 +605,7 @@ export function ScenarioRuntimeBindingBar(
                 연결 점검
               </button>
             </div>
-            <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
               외부 T2V 서버 주소
               <input
                 data-testid="runtime-t2v-url-input"
@@ -615,7 +615,7 @@ export function ScenarioRuntimeBindingBar(
                 onChange={(e) =>
                   props.onChangeConfig({ t2vBaseUrl: e.target.value })
                 }
-                className="min-h-11 rounded-xl bg-card px-3 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
+                className="min-h-11 min-w-0 w-full rounded-xl bg-card px-3 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
               />
             </label>
             <p className="rounded-xl bg-card px-3 py-2.5 text-[11px] text-fg-2">

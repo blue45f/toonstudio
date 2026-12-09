@@ -31,6 +31,13 @@ function fixture(html: string) {
       return nodes[0]!;
     };
     const query = (roots: HTMLElement[], selector: string) => {
+      if (selector.startsWith("xpath=")) {
+        return roots.flatMap(root => {
+          const result = document.evaluate(selector.slice(6), root, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+          return Array.from({ length: result.snapshotLength }, (_, index) => result.snapshotItem(index))
+            .filter((node): node is HTMLElement => node instanceof HTMLElement);
+        });
+      }
       const nodes = roots.flatMap(root => [...root.querySelectorAll<HTMLElement>(selector.replaceAll(":visible", ""))]);
       return selector.includes(":visible") ? nodes.filter(visible) : nodes;
     };
@@ -91,7 +98,7 @@ describe("이동한 실제 Studio 진입점의 회귀", () => {
   });
 
   it("현재 전체 도구 문으로 검색·고정하고 같은 ID의 portal 도구를 반환한다", async () => {
-    const f = fixture('<button id="catalog-open" data-studio-rail-all-tools="true">전체 도구</button><section role="dialog" aria-label="전체 도구" hidden><input type="search" aria-label="전체 도구 검색"><div><button data-studio-catalog-tool-id="liquify">왜곡</button><button id="pin" aria-pressed="false">고정</button></div><button id="catalog-close">전체 도구 닫기</button></section><div id="pinned"></div>');
+    const f = fixture('<button id="catalog-open" data-studio-rail-all-tools="true">전체 도구</button><section role="dialog" aria-label="전체 도구" hidden><input type="search" aria-label="전체 도구 검색"><div><span data-studio-tool-hint-target="true"><button data-studio-catalog-tool-id="liquify">왜곡</button></span><button id="pin" aria-pressed="false">고정</button></div><button id="catalog-close">전체 도구 닫기</button></section><div id="pinned"></div>');
     const catalog = document.querySelector<HTMLElement>('[role="dialog"]')!;
     document.getElementById("catalog-open")!.onclick = () => { catalog.hidden = false; };
     document.getElementById("catalog-close")!.onclick = () => { catalog.hidden = true; };

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -22,7 +23,16 @@ import {
   STUDIO_AI_COMIC_DIRECTOR_REPOSITORY,
   type StudioAiComicDirectorRepository,
 } from "./studio-ai-comic-director.repository";
+import { StudioAiVisualBiblePayloadSizeError } from "./studio-ai-visual-bible-publication.repository";
 
+/** 입력 계약의 거절만 400으로 전달한다. 저장소 실행 오류는 이 경계에서 변환하지 않는다. */
+function parseSessionRequest<T>(parse: (value: unknown) => T, value: unknown): T {
+  try { return parse(value); }
+  catch (cause) {
+    if (cause instanceof TypeError || cause instanceof RangeError) throw new BadRequestException(cause.message);
+    throw cause;
+  }
+}
 function stableSerialize(value: unknown): string {
   if (value === undefined) return "undefined";
   if (value === null || typeof value !== "object") {
@@ -56,7 +66,7 @@ export class StudioAiComicDirectorService {
   createSession(userId: string, body: unknown) {
     return this.repository.createSession(
       userId,
-      parseCreateStudioAiComicDirectorSessionInput(body),
+      parseSessionRequest(parseCreateStudioAiComicDirectorSessionInput, body),
     );
   }
 
@@ -81,7 +91,7 @@ export class StudioAiComicDirectorService {
 
   async updateSession(userId: string, rawSessionId: unknown, body: unknown) {
     const sessionId = comicDirectorId(rawSessionId, "sessionId");
-    const input = parseUpdateStudioAiComicDirectorSessionInput(body);
+    const input = parseSessionRequest(parseUpdateStudioAiComicDirectorSessionInput, body);
     const updated = await this.repository.updateSession(userId, sessionId, input);
     if (updated) return updated;
     const current = await this.repository.getSession(userId, sessionId);
@@ -100,14 +110,28 @@ export class StudioAiComicDirectorService {
   ) {
     const sessionId = comicDirectorId(rawSessionId, "sessionId");
     const input = parseCreateStudioAiVisualBibleRevisionInput(body);
-    const revision = await this.repository.appendVisualBibleRevision(
-      userId,
-      sessionId,
-      studioAiComicDirectorDigest(input.payload),
-      input,
-    );
-    if (!revision) throw new NotFoundException("AI 코믹 디렉터 세션을 찾을 수 없어요.");
-    return revision;
+    let revision;
+    try {
+      revision = await this.repository.appendVisualBibleRevision(
+        userId,
+        sessionId,
+        studioAiComicDirectorDigest(input.payload),
+        input,
+      );
+    } catch (error) {
+      if (error instanceof StudioAiVisualBiblePayloadSizeError) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
+    if (revision) return revision;
+    const current = await this.repository.getSession(userId, sessionId);
+    if (!current) throw new NotFoundException("AI 코믹 디렉터 세션을 찾을 수 없어요.");
+    throw new ConflictException({
+      message: "세션이 변경되어 작품 기준을 게시하지 못했어요. 최신 버전을 확인해 주세요.",
+      currentRevision: current.revision,
+      currentSession: current,
+    });
   }
 
   async listVisualBibleRevisions(userId: string, rawSessionId: unknown) {

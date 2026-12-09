@@ -1,4 +1,4 @@
-import { STUDIO_AI_DISCLOSURE_LABEL, hasStudioAiMedia, studioMediaBlobSha256, withStudioMediaSourceHash } from "../studio-media-provenance";
+import { STUDIO_AI_DISCLOSURE_LABEL, hasStudioAiMedia, studioMediaBlobSha256, withStudioMediaSourceHash } from "../media-provenance/studio-media-provenance";
 import { assertGeneratedVideoActive } from "./generated-video-media";
 import { createGeneratedVideoComposition } from "./generated-video-composition";
 import { generatedVideoOutputFrame } from "./generated-video-output";

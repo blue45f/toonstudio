@@ -144,6 +144,7 @@ suite("real Postgres: community post reactions", () => {
     targetUrl.pathname = `/${dbName}`;
     target = new Pool({ connectionString: targetUrl.toString(), max: 4 });
     await target.query(BASE_DDL);
+    await target.query(migration("0059_member_messaging.sql"));
     // 빈 DB에 실제 마이그레이션을 적용하고, 기존 상태 재적용(멱등)까지 확인한다.
     await target.query(migration("0104_community_post_likes.sql"));
     await target.query(migration("0104_community_post_likes.sql"));

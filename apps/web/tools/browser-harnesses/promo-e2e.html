@@ -14,11 +14,11 @@
     import { createRoot } from "react-dom/client";
     import { MemoryRouter } from "react-router-dom";
     import { StudioPromoPage } from "/src/domains/creator/promo/StudioPromoPage.tsx";
-    import { setUserAiConfiguration } from "/src/shared/ai/user-ai-store.ts";
+    import { TEST_OPENROUTER_PRIVACY, setReviewedFixtureConfiguration } from "/src/shared/ai/ai-data-transfer.test-fixtures.ts";
 
     // This page is an isolated browser-test harness. Production pages never synthesize a user key.
     if (new URLSearchParams(window.location.search).get("user-ai") === "fixture") {
-      setUserAiConfiguration({
+      setReviewedFixtureConfiguration({
         version: 1,
         connections: [{
           id: "promo-e2e",
@@ -33,6 +33,8 @@
           costPolicy: "openrouter-free",
           // Fixture keys must state the same free-only billing confirmation the settings screen asks for.
           openRouterFreeBillingConfirmed: true,
+          // 합성 키의 설정 확인만 준비한다. 작품별 전송은 실제 확인 대화상자를 거친다.
+          openRouterPrivacy: TEST_OPENROUTER_PRIVACY,
         }],
         assignments: { text: "promo-e2e", image: null, inference: null, "three-d": null },
         routing: {

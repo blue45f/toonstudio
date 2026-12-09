@@ -11,6 +11,7 @@ import {
 import { isDatabaseAvailabilityError } from "../platform/http/database-availability";
 import { db, reviewLikes, reviews, users } from "../platform/database";
 import { loadTitleEpisodeEntries, withTitleEpisodes } from "../modules/catalog/title-episodes";
+import { communityMemberVisibilityCondition } from "../modules/community/community-member-visibility";
 
 import type { SeedReview, Title } from "@toonstudio/contracts/types";
 
@@ -18,7 +19,7 @@ type TitleReviewLoad =
   | { readonly status: "available"; readonly items: SeedReview[] }
   | { readonly status: "unavailable"; readonly items: [] };
 
-async function getTitleDbReviews(titleId: string): Promise<TitleReviewLoad> {
+async function getTitleDbReviews(titleId: string, viewerId?: string | null): Promise<TitleReviewLoad> {
   try {
     const rows = await db
       .select({
@@ -35,7 +36,7 @@ async function getTitleDbReviews(titleId: string): Promise<TitleReviewLoad> {
       })
       .from(reviews)
       .innerJoin(users, eq(reviews.userId, users.id))
-      .where(and(eq(reviews.titleId, titleId)))
+      .where(and(eq(reviews.titleId, titleId), eq(reviews.hidden, false), communityMemberVisibilityCondition(reviews.userId, viewerId)))
       .orderBy(desc(reviews.createdAt));
 
     const ids = rows.map((row) => row.id);
@@ -46,7 +47,7 @@ async function getTitleDbReviews(titleId: string): Promise<TitleReviewLoad> {
             count: sql<number>`count(*)`.as("count"),
           })
           .from(reviewLikes)
-          .where(inArray(reviewLikes.reviewId, ids))
+          .where(and(inArray(reviewLikes.reviewId, ids), communityMemberVisibilityCondition(reviewLikes.userId, viewerId)))
           .groupBy(reviewLikes.reviewId)
       : [];
     const likeCounts = new Map(
@@ -93,11 +94,11 @@ export function getTitleSitemapEntries(baseUrl: string) {
   }));
 }
 
-export async function getTitleDetail(identifier: string) {
+export async function getTitleDetail(identifier: string, viewerId?: string | null) {
   const title = findTitle(identifier);
   if (!title) return null;
 
-  const reviewLoad = await getTitleDbReviews(title.id);
+  const reviewLoad = await getTitleDbReviews(title.id, viewerId);
   const allReviews = [...reviewLoad.items].sort(
     (left, right) => +new Date(right.createdAt) - +new Date(left.createdAt),
   );

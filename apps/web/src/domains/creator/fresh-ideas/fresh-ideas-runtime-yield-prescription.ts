@@ -47,6 +47,7 @@ import {
   type PendingScenarioGraphSeedPayload,
 } from "./fresh-ideas-scenario-node-bridge";
 import { sanitizeScenarioSafeIdToken } from "./fresh-ideas-scenario-node-queue";
+import { captureScenarioDeviceGuard, ScenarioDeviceScopeChangedError, type ScenarioDeviceGuard } from "../motion-webtoon/scenario-device-store";
 import {
   publishMotionHandoffToFreshIdeas,
   type MotionToFreshIdeasHandoffPacket,
@@ -92,6 +93,7 @@ export interface AnalyzeScenarioYieldForFreshIdeasInput {
   readonly events?: readonly ScenarioRuntimeYieldEvent[];
   readonly actorId?: string | null;
   readonly register?: KoreanSpeechRegister;
+  readonly current?: ScenarioDeviceGuard;
 }
 
 const CORE_LENS_INDEX_BY_ID: Readonly<Record<CoreLensId, number>> = Object.freeze({
@@ -265,12 +267,14 @@ function resolveFeedbackRouting(params: {
  * 시나리오 그래프와 런타임 수율 텔레메트리를 정밀 분석해
  * 의도적 2D 리터치와 실패 재시도를 분리하고, `Fresh Ideas` 역처방 신호 및 3·4컷 교정 콘티 시드를 생성한다.
  */
-export function analyzeScenarioYieldForFreshIdeas(
+export async function analyzeScenarioYieldForFreshIdeas(
   input: AnalyzeScenarioYieldForFreshIdeasInput,
-): ScenarioYieldPrescriptionResult {
+): Promise<ScenarioYieldPrescriptionResult> {
+  const current = captureScenarioDeviceGuard(input.current);
   const events =
     input.events ??
-    loadScenarioRuntimeYieldEvents(input.actorId ?? null, input.graph.projectId);
+    await loadScenarioRuntimeYieldEvents(input.actorId ?? null, input.graph.projectId, current);
+  if (!current()) throw new ScenarioDeviceScopeChangedError();
   const yieldSummary = computeScenarioRuntimeYieldSummary(events);
   const continuityReport = inspectScenarioContinuityDiagnostics(input.graph);
   const retouchSeparation = analyzeRetouchVsFailureSeparation(events);
@@ -374,17 +378,19 @@ export function analyzeScenarioYieldForFreshIdeas(
 /**
  * 분석된 런타임 수율·연속성 역처방 결과를 `Fresh Ideas` 워크벤치 인입 큐에 즉시 스테이징한다.
  */
-export function stageScenarioYieldPrescriptionToFreshIdeas(
+export async function stageScenarioYieldPrescriptionToFreshIdeas(
   input: AnalyzeScenarioYieldForFreshIdeasInput & {
     readonly nowIso?: string;
     readonly stageToScenarioNodeQueue?: boolean;
   },
-): {
+): Promise<{
   readonly prescription: ScenarioYieldPrescriptionResult;
   readonly handoffPacket: MotionToFreshIdeasHandoffPacket;
   readonly stagedScenarioSeed: PendingScenarioGraphSeedPayload | null;
-} {
-  const prescription = analyzeScenarioYieldForFreshIdeas(input);
+}> {
+  const current = captureScenarioDeviceGuard(input.current);
+  const prescription = await analyzeScenarioYieldForFreshIdeas({ ...input, current });
+  if (!current()) throw new ScenarioDeviceScopeChangedError();
   const nowIso = input.nowIso ?? new Date().toISOString();
   const safeProj = sanitizeScenarioSafeIdToken(input.graph.projectId, "proj");
   const findingCount = prescription.reviewFeedbackSignal.openFindingCount;

@@ -8,11 +8,11 @@ import type { ReviewFeedItem, ReviewsResponse, Title } from "@/shared/lib/types"
 import { ReviewsPage } from "./ReviewsPage";
 
 const mocks = vi.hoisted(() => ({
-  useApiResource: vi.fn(),
+  useCommunityResource: vi.fn(),
   fetchApiResource: vi.fn(),
 }));
 
-vi.mock("@/platform/use-api-resource", () => mocks);
+vi.mock("./use-community-resource", () => mocks);
 vi.mock("./components/review-card", () => ({
   ReviewCard: ({ review }: { readonly review: ReviewFeedItem }) => (
     <article data-testid="review-card" data-review-id={review.id} />
@@ -150,7 +150,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   FakeIntersectionObserver.instances = [];
   vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver as unknown as typeof IntersectionObserver);
-  mocks.useApiResource.mockReturnValue({
+  mocks.useCommunityResource.mockReturnValue({
     data: null,
     loading: false,
     error: null,
@@ -164,7 +164,7 @@ afterEach(() => {
 
 describe("ReviewsPage 무한 스크롤 페이지네이션", () => {
   it("첫 페이지는 limit=30&offset=0 으로 요청하고 30개만 누적 렌더한다", async () => {
-    mocks.useApiResource.mockReturnValue({
+    mocks.useCommunityResource.mockReturnValue({
       data: makePage(makeReviews(30), 30),
       loading: false,
       error: null,
@@ -173,7 +173,7 @@ describe("ReviewsPage 무한 스크롤 페이지네이션", () => {
 
     renderPage();
 
-    expect(mocks.useApiResource).toHaveBeenCalledWith(
+    expect(mocks.useCommunityResource).toHaveBeenCalledWith(
       expect.stringContaining("limit=30&offset=0"),
       expect.any(String),
     );
@@ -184,7 +184,7 @@ describe("ReviewsPage 무한 스크롤 페이지네이션", () => {
   });
 
   it("nextOffset이 null이면 센티넬을 렌더하지 않는다", async () => {
-    mocks.useApiResource.mockReturnValue({
+    mocks.useCommunityResource.mockReturnValue({
       data: makePage(makeReviews(10), null),
       loading: false,
       error: null,
@@ -199,7 +199,7 @@ describe("ReviewsPage 무한 스크롤 페이지네이션", () => {
   });
 
   it("센티넬이 교차하면 limit/offset으로 다음 페이지를 로드해 누적한다", async () => {
-    mocks.useApiResource.mockReturnValue({
+    mocks.useCommunityResource.mockReturnValue({
       data: makePage(makeReviews(30), 30),
       loading: false,
       error: null,
@@ -220,13 +220,14 @@ describe("ReviewsPage 무한 스크롤 페이지네이션", () => {
     expect(mocks.fetchApiResource).toHaveBeenCalledWith(
       expect.stringContaining("limit=30&offset=30"),
       expect.any(String),
+      expect.any(AbortSignal),
     );
     const cards = await screen.findAllByTestId("review-card");
     expect(cards).toHaveLength(60);
   });
 
   it("로드 중 센티넬이 연속으로 교차해도 fetch는 한 번만 나간다", async () => {
-    mocks.useApiResource.mockReturnValue({
+    mocks.useCommunityResource.mockReturnValue({
       data: makePage(makeReviews(30), 30),
       loading: false,
       error: null,
@@ -262,7 +263,7 @@ describe("ReviewsPage 무한 스크롤 페이지네이션", () => {
 
 describe("ReviewsPage 로딩·실패 상태", () => {
   it("첫 페이지를 불러오는 동안 개수와 집계를 0이나 '없음'으로 단정하지 않는다", () => {
-    mocks.useApiResource.mockReturnValue({ data: null, loading: true, error: null, reload: vi.fn() });
+    mocks.useCommunityResource.mockReturnValue({ data: null, loading: true, error: null, reload: vi.fn() });
     const { container } = renderPage();
 
     expect(container.textContent).not.toMatch(/(^|\D)0\s*개의 리뷰/u);
@@ -277,7 +278,7 @@ describe("ReviewsPage 로딩·실패 상태", () => {
 
   it("실패하면 재시도 블록만 두고 0개·빈 집계를 보여 주지 않는다", () => {
     const reload = vi.fn();
-    mocks.useApiResource.mockReturnValue({ data: null, loading: false, error: "리뷰 데이터를 불러오지 못했어요.", reload });
+    mocks.useCommunityResource.mockReturnValue({ data: null, loading: false, error: "리뷰 데이터를 불러오지 못했어요.", reload });
     renderPage();
 
     expect(screen.queryByText("개의 리뷰")).toBeNull();
@@ -289,7 +290,7 @@ describe("ReviewsPage 로딩·실패 상태", () => {
 
   it("응답을 받으면 전체 개수와 현재 표시 개수를 함께 알린다", async () => {
     const page = makePage(makeReviews(30), 30);
-    mocks.useApiResource.mockReturnValue({
+    mocks.useCommunityResource.mockReturnValue({
       data: { ...page, stats: { ...page.stats, total: 120 } },
       loading: false,
       error: null,
@@ -304,7 +305,7 @@ describe("ReviewsPage 로딩·실패 상태", () => {
   it("stats·feed가 빠진 목록 응답이 와도 화면이 오류로 떨어지지 않고 빈 상태를 보여 준다", () => {
     // 일부 환경의 /api/reviews 는 공용 목록 모양만 돌려준다.
     const partial = { items: [], nextCursor: null, hasMore: false, total: 0 } as unknown as ReviewsResponse;
-    mocks.useApiResource.mockReturnValue({ data: partial, loading: false, error: null, reload: vi.fn() });
+    mocks.useCommunityResource.mockReturnValue({ data: partial, loading: false, error: null, reload: vi.fn() });
     const { container } = renderPage();
 
     expect(screen.getByText("아직 등록된 리뷰가 없어요")).toBeTruthy();
@@ -318,7 +319,7 @@ describe("ReviewsPage 로딩·실패 상태", () => {
 
   it("조건이 바뀌어 첫 페이지가 새로 오면 이전 조건의 추가 페이지를 버린다", async () => {
     const first = makePage(makeReviews(30), 30);
-    mocks.useApiResource.mockReturnValue({ data: first, loading: false, error: null, reload: vi.fn() });
+    mocks.useCommunityResource.mockReturnValue({ data: first, loading: false, error: null, reload: vi.fn() });
     mocks.fetchApiResource.mockResolvedValue(makePage(makeReviews(30, 30), null));
     const view = renderPage();
     await screen.findAllByTestId("review-card");
@@ -328,7 +329,7 @@ describe("ReviewsPage 로딩·실패 상태", () => {
     await waitFor(() => expect(screen.getAllByTestId("review-card")).toHaveLength(60));
 
     const next = makePage(makeReviews(5, 500), null);
-    mocks.useApiResource.mockReturnValue({ data: next, loading: false, error: null, reload: vi.fn() });
+    mocks.useCommunityResource.mockReturnValue({ data: next, loading: false, error: null, reload: vi.fn() });
     view.rerender(
       <MemoryRouter initialEntries={["/community/reviews"]}>
         <ReviewsPage />

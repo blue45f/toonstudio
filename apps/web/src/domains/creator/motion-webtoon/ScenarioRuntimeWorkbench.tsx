@@ -6,14 +6,13 @@ import {
 } from "@toonstudio/contracts/scenario-node-pipeline";
 import { useLayoutEffect, useRef, useState, type JSX } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { ComfyProvenanceRecipeInput } from "../ai/studio-conti-layered-roundtrip-bridge";
 import {
   executeLiveComfyContiRender,
   executeLiveLlmCompletion,
   executeLiveT2vShotRender,
-  loadSavedScenarioRuntimeConfig,
   probeScenarioEndpoint,
-  saveScenarioRuntimeConfig,
   type ScenarioEndpointProbeState,
   type ScenarioRuntimeConfig,
   type ScenarioRuntimeRole,
@@ -29,7 +28,8 @@ import {
   ScenarioRuntimeMediaShelf,
   type ScenarioRuntimeVideoItem,
 } from "./ScenarioRuntimeMediaShelf";
-import { recordScenarioRuntimeYieldEvent } from "./scenario-runtime-yield-telemetry";
+import { recordScenarioRuntimeYieldEvent, type RecordScenarioRuntimeYieldInput } from "./scenario-runtime-yield-telemetry";
+import { useScenarioRuntimeConfig } from "./use-scenario-runtime-config";
 import { ScenarioRuntimeYieldTelemetryPanel } from "./ScenarioRuntimeYieldTelemetryPanel";
 import { useScenarioComfyBatchQueue } from "./use-scenario-comfy-batch-queue";
 import { useStudioComfyBridgeSync } from "./use-studio-comfy-bridge-sync";
@@ -98,9 +98,9 @@ function downloadWorkflowJson(filename: string, content: string): void {
 }
 
 export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
-  const [config, setConfig] = useState(() =>
-    loadSavedScenarioRuntimeConfig(props.actorId)
-  );
+  const bt = useBilingual("ScenarioRuntimeWorkbench");
+  const configPersistence = useScenarioRuntimeConfig(props.actorId);
+  const { config, updateConfig } = configPersistence;
   const [tokens, setTokens] = useState<ScenarioRuntimeTokens>({
     comfyToken: "",
     llmToken: "",
@@ -126,10 +126,12 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
   const current = useRef(props);
   current.current = props;
   const pending = useRef<AbortController | null>(null);
+  const pendingScope = useRef<() => boolean>(() => false);
   const alive = useRef(true);
   const mediaUrls = useRef(new Set<string>());
   useLayoutEffect(() => {
     alive.current = true;
+    setBusy(null); setTokens({ comfyToken: "", llmToken: "", t2vToken: "" });
     const urls = mediaUrls.current;
     return () => {
       alive.current = false;
@@ -138,9 +140,10 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
       for (const url of urls) URL.revokeObjectURL(url);
       urls.clear();
     };
-  }, []);
+  }, [props.actorId, configPersistence.capture]);
   const valid = (controller: AbortController): boolean =>
     alive.current &&
+    pendingScope.current() &&
     pending.current === controller &&
     !controller.signal.aborted;
   const remember = (next: ComfyReceipt | null): void => {
@@ -151,7 +154,9 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
     label: string,
     work: (controller: AbortController) => Promise<void>
   ): Promise<void> => {
-    if (pending.current) return;
+    if (pending.current || !configPersistence.ready) return;
+    pendingScope.current = configPersistence.capture();
+    if (!pendingScope.current()) return;
     const controller = new AbortController();
     pending.current = controller;
     setBusy(label);
@@ -181,10 +186,11 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
       "브라우저 요청을 중단했어요. 이미 접수된 서버 작업은 계속될 수 있으며 ComfyUI는 같은 작업 번호로 다시 확인할 수 있어요."
     );
   };
-  const changeConfig = (patch: Partial<ScenarioRuntimeConfig>): void => {
-    const next = { ...config, ...patch };
-    setConfig(next);
-    saveScenarioRuntimeConfig(next, props.actorId);
+  const changeConfig = (patch: Partial<ScenarioRuntimeConfig>): void => { void updateConfig(patch); };
+  const noteYield = async (input: RecordScenarioRuntimeYieldInput, controller: AbortController): Promise<boolean> => {
+    try { await recordScenarioRuntimeYieldEvent(input, () => valid(controller)); }
+    catch { if (valid(controller)) setError("제작 기록을 기기에 저장하지 못했어요. 생성 결과와 현재 원고는 유지했어요."); }
+    return valid(controller);
   };
   const buildCurrentTemplateWorkflow = (
     cutId?: string,
@@ -266,7 +272,7 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
       const firstModel = result.models[0];
       const firstCn = result.controlNetModels?.[0];
       const firstWan = result.wanUnetModels?.[0];
-      setConfig((value) => {
+      await updateConfig((value) => {
         let next = value;
         if (role === "comfyui") {
           if (firstModel && !next.comfyCheckpoint) {
@@ -281,9 +287,8 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
         } else if (role === "llm" && firstModel && !next.llmModel) {
           next = { ...next, llmModel: firstModel };
         }
-        if (next !== value) saveScenarioRuntimeConfig(next, props.actorId);
         return next;
-      });
+      }, () => valid(controller));
     }
   };
   const runLlm = (): void => {
@@ -310,7 +315,7 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
       });
       if (!valid(controller)) return;
       if (!result.ok) {
-        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: props.graph.projectId, kind: "llm-beat", sceneNumber: scene.sceneNumber, targetId: scene.id, durationMs: Date.now() - llmStartedAt, adopted: false, failed: true });
+        if (!await noteYield({ actorId: props.actorId, projectId: props.graph.projectId, kind: "llm-beat", sceneNumber: scene.sceneNumber, targetId: scene.id, durationMs: Date.now() - llmStartedAt, adopted: false, failed: true }, controller)) return;
         throw new Error(result.reasonKo);
       }
       setTextResult(result.text);
@@ -327,7 +332,7 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
           );
         })()
       ) {
-        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: props.graph.projectId, kind: "llm-beat", sceneNumber: scene.sceneNumber, targetId: scene.id, durationMs: Date.now() - llmStartedAt, adopted: false });
+        if (!await noteYield({ actorId: props.actorId, projectId: props.graph.projectId, kind: "llm-beat", sceneNumber: scene.sceneNumber, targetId: scene.id, durationMs: Date.now() - llmStartedAt, adopted: false }, controller)) return;
         setMessage("요청 후 씬이 바뀌어 생성 본문을 별도로 보관했어요. 아래 결과에서 복사할 수 있어요.");
         return;
       }
@@ -350,7 +355,7 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
               }
         ),
       });
-      recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: graph.projectId, kind: "llm-beat", sceneNumber: scene.sceneNumber, targetId: scene.id, durationMs: Date.now() - llmStartedAt, adopted: applied });
+      if (!await noteYield({ actorId: props.actorId, projectId: graph.projectId, kind: "llm-beat", sceneNumber: scene.sceneNumber, targetId: scene.id, durationMs: Date.now() - llmStartedAt, adopted: applied }, controller)) return;
       if (applied) {
         setMessage(`씬 #${scene.sceneNumber}에 실제 LLM 본문을 적용했어요.`);
         current.current.onApplied?.("writer");
@@ -416,7 +421,7 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
       });
       if (!valid(controller)) return;
       if (!result.ok) {
-        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: false, failed: true, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout });
+        if (!await noteYield({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: false, failed: true, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout }, controller)) return;
         if (result.promptId) remember({ ...operation, promptId: result.promptId });
         else if (!result.submitted) remember(null);
         throw new Error(result.reasonKo);
@@ -466,10 +471,10 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
           appliedVideos.current = next;
           current.current.onVideos?.(graph.projectId, next);
           current.current.onApplied?.("director");
-          recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: true, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout });
+          if (!await noteYield({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: true, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout }, controller)) return;
           setMessage("ComfyUI WanVideo I2V 영상을 해당 디렉터 샷에 연결했어요.");
         } else {
-          recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: false, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout });
+          if (!await noteYield({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: false, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout }, controller)) return;
           setMessage("요청 후 씬이 바뀌어 현재 디렉터 샷에는 적용하지 않았어요. 아래에서 생성 영상을 다운로드할 수 있어요.");
         }
         remember(null);
@@ -500,14 +505,14 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
           );
         })()
       ) {
-        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: false, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout });
+        if (!await noteYield({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: false, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout }, controller)) return;
         setMessage("요청 후 씬이 바뀌어 현재 콘티를 덮어쓰지 않았어요. 결과 이미지는 아래에서 다운로드할 수 있어요.");
       } else {
         const next = { ...appliedImages.current, [operation.cutId]: { dataUrl: result.imageDataUrl, sceneFingerprint: operation.sceneFingerprint, recipe: operation.recipe } };
         appliedImages.current = next;
         current.current.onImages(graph.projectId, next);
         current.current.onApplied?.("conti");
-        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: true, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout });
+        if (!await noteYield({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: true, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout }, controller)) return;
         setMessage("검증한 ComfyUI 이미지를 콘티와 모션 타임라인 연결에 적용했어요.");
       }
       setImages((value) => ({
@@ -593,10 +598,10 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
         appliedVideos.current = next;
         current.current.onVideos?.(graph.projectId, next);
         current.current.onApplied?.("director");
-        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: graph.projectId, kind: "director-video", sceneNumber: scene.sceneNumber, targetId: shot.id, durationMs: Date.now() - videoStartedAt, adopted: true });
+        if (!await noteYield({ actorId: props.actorId, projectId: graph.projectId, kind: "director-video", sceneNumber: scene.sceneNumber, targetId: shot.id, durationMs: Date.now() - videoStartedAt, adopted: true }, controller)) return;
         setMessage("첫 화면까지 재생 확인한 영상을 해당 디렉터 샷에 연결했어요. 영상은 이 탭에서 미리보고 다운로드할 수 있어요.");
       } else {
-        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: props.graph.projectId, kind: "director-video", sceneNumber: scene.sceneNumber, targetId: shot.id, durationMs: Date.now() - videoStartedAt, adopted: false });
+        if (!await noteYield({ actorId: props.actorId, projectId: props.graph.projectId, kind: "director-video", sceneNumber: scene.sceneNumber, targetId: shot.id, durationMs: Date.now() - videoStartedAt, adopted: false }, controller)) return;
         setMessage("요청 후 씬이 바뀌어 현재 디렉터 샷에는 적용하지 않았어요. 아래에서 생성 영상을 다운로드할 수 있어요.");
       }
     });
@@ -607,7 +612,7 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
     comfyToken: tokens.comfyToken,
     run,
     valid,
-    setConfig,
+    updateConfig,
     setProbes,
     setMessage,
   });
@@ -638,7 +643,10 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
 
   return (
     <section className="space-y-3" aria-label="개인 추론 서버 실행">
-      <fieldset disabled={busy !== null} className="min-w-0 space-y-3">
+      {configPersistence.error && <p role={props.actorId === null ? "status" : "alert"} className="text-sm text-bad">{configPersistence.error}</p>}
+      {!configPersistence.ready && <button type="button" className="min-h-11 rounded-lg border border-line px-3" onClick={configPersistence.retry}>{bt("연결 설정 다시 읽기", "Read connection settings again")}</button>}
+      <button type="button" className="min-h-11 rounded-lg border border-line px-3" disabled={!configPersistence.ready || busy !== null || !props.actorId} onClick={() => { void configPersistence.importLegacy(); }}>{bt("이전 기기 연결 설정 가져오기", "Import earlier device connection settings")}</button>
+      <fieldset disabled={busy !== null || !configPersistence.ready} className="min-w-0 space-y-3">
         <ScenarioRuntimeBindingBar
           config={config}
           probes={probes}

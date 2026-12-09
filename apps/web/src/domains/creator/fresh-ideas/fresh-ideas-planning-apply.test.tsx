@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { StudioAsyncKeyValueStore } from "../studio-local-database";
 
 import { consumeStudioAiProjectHandoff } from "../ai/studio-ai-project-handoff";
 import {
@@ -37,22 +38,26 @@ import { buildFreshIdeasStorySeedPayload } from "./fresh-ideas-story-seed-bridge
 import { buildThreeCutStoryboardSeedPacket } from "./fresh-ideas-storyboard-seed-packet";
 
 const { database } = vi.hoisted(() => {
-  let value: string | null = null;
-  return {
-    database: {
-      kvGet: vi.fn(async () => value),
-      kvSet: vi.fn(async (_namespace: string, _key: string, raw: string) => {
-        value = raw;
-      }),
-      reset: () => {
-        value = null;
-      },
+  const values = new Map<string, string>();
+  const database = {
+    kvGet: vi.fn(async (namespace: string, key: string) => values.get(`${namespace}/${key}`) ?? null),
+    kvSet: vi.fn(async (namespace: string, key: string, raw: string) => { values.set(`${namespace}/${key}`, raw); }),
+    kvDelete: vi.fn(async (namespace: string, key: string) => { values.delete(`${namespace}/${key}`); }),
+    asAsyncKeyValueStore(namespace: string): StudioAsyncKeyValueStore {
+      return {
+        get: (key) => database.kvGet(namespace, key),
+        set: (key, value) => database.kvSet(namespace, key, value),
+        delete: (key) => database.kvDelete(namespace, key),
+      };
     },
+    reset: () => values.clear(),
   };
+  return { database };
 });
 
 vi.mock("../studio-local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => database,
+  resetFailedStudioLocalDatabaseOwnership: async () => false,
 }));
 
 vi.mock("@/platform/use-api-resource", () => ({
@@ -221,6 +226,7 @@ describe("Fresh Ideas quality inspector, hybrid seed export, and non-destructive
     const projectId = "proj-fi-ui";
     const initialUiBeats = ensureStudioProjectFeatureSuite(window.localStorage, projectId).storyBeats.length;
     render(<StudioProjectStoryPlanning projectId={projectId} view="episodes" />);
+    await waitFor(() => expect(screen.getByRole<HTMLFieldSetElement>("group", { name: "컷 원고 연동 생성·인계" }).disabled).toBe(false));
 
     const disclosure = screen.getByTestId("story-planning-fresh-ideas-disclosure");
     fireEvent.click(disclosure.querySelector("summary")!);

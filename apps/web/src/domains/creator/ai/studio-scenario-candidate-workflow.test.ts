@@ -30,6 +30,17 @@ function item(overrides: Partial<ScenarioPreviewItem> = {}): ScenarioPreviewItem
 }
 
 describe("scenario candidate workflow", () => {
+  it("제작 묶음 metadata를 보존하고 128바이트 상한과 잘못된 식별자를 거절한다", () => {
+    const source = item();
+    const input = { id: "candidate", imageDataUrl: "data:image/png;base64,cGFnZQ==", inputFingerprint: scenarioImageInputFingerprint(source) };
+    const generationBatchId = "a".repeat(128);
+    expect(appendScenarioImageCandidate(source, { ...input, generationBatchId }).imageCandidates?.[0]?.generationBatchId).toBe(generationBatchId);
+    for (const invalid of ["a".repeat(129), "제작", "batch\u0000id", ""]) {
+      expect(() => appendScenarioImageCandidate(source, { ...input, generationBatchId: invalid })).toThrow("식별자");
+    }
+    expect(source.imageCandidates).toBeUndefined();
+  });
+
   it("plans only explicit cuts with 1/2/4 variants and keeps default missing-only behavior", () => {
     const items = [
       item({ imageDataUrl: "data:image/png;base64,reviewed" }),

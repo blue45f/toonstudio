@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createGeneratedVideoComposition, createGeneratedVideoCompositionRenderer } from "./generated-video-composition";
 import { defaultGeneratedVideoEdit, type EditableGeneratedClip } from "./generated-video-edit";
-import type { StudioMediaProvenance } from "../studio-media-provenance";
+import type { StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 
 vi.mock("./generated-video-media", () => ({
   assertGeneratedVideoActive: (signal?: AbortSignal) => { if (signal?.aborted) throw new DOMException("Aborted", "AbortError"); },

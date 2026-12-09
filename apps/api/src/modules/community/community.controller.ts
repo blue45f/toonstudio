@@ -121,7 +121,8 @@ export class CommunityController {
   }
 
   @Get("/community/boards")
-  @Header("Cache-Control", "no-store, max-age=0")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  @Header("Vary", "Cookie, X-User-Id")
   async listBoards(
     @Query() query: BoardQuery,
     @Headers("x-user-id") userId?: string,
@@ -343,7 +344,8 @@ export class CommunityController {
   }
 
   @Get("/community/posts")
-  @Header("Cache-Control", "no-store, max-age=0")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  @Header("Vary", "Cookie, X-User-Id")
   async listPosts(@Query() query: PostQuery, @Headers("x-user-id") userId?: string) {
     return this.communityService.listPosts({
       mineOnly: parseBoolean(query.mine),
@@ -371,7 +373,8 @@ export class CommunityController {
   }
 
   @Get("/community/posts/:id")
-  @Header("Cache-Control", "no-store, max-age=0")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  @Header("Vary", "Cookie, X-User-Id")
   async getPost(@Param("id") id: string, @Headers("x-user-id") userId?: string) {
     return this.communityService.getPost(id, userId ?? null);
   }
@@ -405,7 +408,8 @@ export class CommunityController {
   }
 
   @Get("/community/posts/:id/replies")
-  @Header("Cache-Control", "no-store, max-age=0")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  @Header("Vary", "Cookie, X-User-Id")
   async listPostReplies(@Param("id") postId: string, @Headers("x-user-id") userId?: string) {
     return this.communityService.listPostReplies(postId, userId ?? null);
   }
@@ -436,15 +440,17 @@ export class CommunityController {
   }
 
   @Get("/reviews")
-  @Header("Cache-Control", "no-store, max-age=0")
-  async getReviews(@Query() query: ReviewQuery) {
-    return this.communityService.getReviewsData(query);
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  @Header("Vary", "Cookie, X-User-Id")
+  async getReviews(@Query() query: ReviewQuery, @Headers("x-user-id") userId?: string) {
+    return this.communityService.getReviewsData(query, userId ?? null);
   }
 
   @Get("/reviews/:id/replies")
-  @Header("Cache-Control", "no-store, max-age=0")
-  async listReviewReplies(@Param("id") reviewId: string) {
-    return this.communityService.listReviewReplies(reviewId);
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  @Header("Vary", "Cookie, X-User-Id")
+  async listReviewReplies(@Param("id") reviewId: string, @Headers("x-user-id") userId?: string) {
+    return this.communityService.listReviewReplies(reviewId, userId ?? null);
   }
 
   @Post("/reviews/:id/replies")

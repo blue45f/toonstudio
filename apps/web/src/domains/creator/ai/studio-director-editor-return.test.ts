@@ -67,6 +67,7 @@ describe("콘티에서 격리된 원고 문서로 복귀", () => {
     const path = "/studio/work/work-a/canvas";
     expect(prepareDirectorEditorReturn(session, path)).toBeNull();
     useApp.setState({ userId: "actor-a" });
+    await deviceDraft.writeDirectorDeviceDraft(session.id, null, JSON.stringify(session), "actor-a");
     visit(prepareDirectorEditorReturn(session, path)!);
     useApp.setState({ userId: null });
     const listener = vi.fn();
@@ -120,6 +121,7 @@ it("비동기 복구 중 첫 StrictMode 구독을 정리해도 다음 구독 한
 it("기기 원본을 기다리던 사이 다른 계정이 들어오면 원래 계정으로 돌아와도 전달하지 않는다", async () => {
   const session = setup("work-a");
   useApp.setState({ userId: "actor-a" });
+  await deviceDraft.writeDirectorDeviceDraft(session.id, null, JSON.stringify(session), "actor-a");
   visit(prepareDirectorEditorReturn(session, "/studio/work/work-a/canvas")!);
   let finish: (value: Awaited<ReturnType<typeof deviceDraft.readDirectorDeviceDraft>>) => void = () => { throw new Error("read not started"); };
   vi.spyOn(deviceDraft, "readDirectorDeviceDraft").mockImplementationOnce(() =>

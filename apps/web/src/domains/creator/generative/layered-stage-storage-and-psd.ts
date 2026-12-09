@@ -24,6 +24,9 @@ import {
 } from "./layered-stage-canvas-engine";
 import { validateCharacterImages } from "./layered-stage-document-memory";
 import { workbenchLayersToPsdNodes } from "./layered-stage-layer-tree";
+import { captureLayeredStageStorageGuard, type LayeredStageStorageGuard } from "./layered-stage-storage-authority";
+
+export { WorkbenchStorageConflictError } from "./layered-stage-storage-authority";
 
 export function exportWorkbenchToLayeredPsd(
   state: WorkbenchDocumentState,
@@ -190,95 +193,30 @@ export function deserializeWorkbench(raw: unknown): WorkbenchDocumentState {
   return { ...data, layers };
 }
 
-const DATABASE_NAME = "toonstudio-layered-stage-db";
-const DOCUMENT_STORE = "documents";
-
 export function workbenchStorageKey(actorId: string | null, documentId = "local-layered-document"): string {
   return JSON.stringify(["scoped-document", actorId, documentId]);
-}
-
-function openWorkbenchDb(): Promise<IDBDatabase> {
-  if (typeof indexedDB === "undefined") {
-    return Promise.reject(new Error("이 브라우저에서는 자동 저장을 사용할 수 없어요. PSD 또는 PNG로 원고를 저장해 주세요."));
-  }
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE_NAME, 1);
-    request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(DOCUMENT_STORE)) {
-        request.result.createObjectStore(DOCUMENT_STORE);
-      }
-    };
-    let blocked = false;
-    request.onsuccess = () => {
-      if (blocked) request.result.close();
-      else resolve(request.result);
-    };
-    request.onerror = () => reject(new Error("원고 저장소를 열지 못했어요."));
-    request.onblocked = () => {
-      blocked = true;
-      reject(new Error("다른 탭이 원고 저장소를 사용 중이에요. 탭을 닫은 뒤 다시 시도해 주세요."));
-    };
-  });
-}
-
-export class WorkbenchStorageConflictError extends Error {
-  constructor() {
-    super("다른 탭에서 원고가 바뀌어 자동 저장을 멈췄어요. 이 원고를 PSD로 보관한 뒤 새로고침해 주세요.");
-    this.name = "WorkbenchStorageConflictError";
-  }
 }
 
 export async function saveWorkbenchToLocalDb(
   state: WorkbenchDocumentState,
   actorId: string | null,
   expectedRevision: string | null = state.storageRevision ?? null,
+  guard: LayeredStageStorageGuard = {},
 ): Promise<{ readonly savedAtIso: string; readonly storageRevision: string }> {
-  const savedAt = new Date().toISOString();
-  const storageRevision = crypto.randomUUID();
-  const payload = serializeWorkbench({ ...state, storageRevision }, savedAt);
-  const db = await openWorkbenchDb();
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const transaction = db.transaction(DOCUMENT_STORE, "readwrite");
-      const store = transaction.objectStore(DOCUMENT_STORE);
-      const key = workbenchStorageKey(actorId, state.documentId);
-      let conflict = false;
-      // 같은 readwrite transaction 안에서 비교·저장해 두 탭이 서로의 원고를 덮지 않는다.
-      const check = store.get(key);
-      check.onsuccess = () => {
-        const previous: unknown = check.result;
-        const previousRevision = previous && typeof previous === "object" && "storageRevision" in previous
-          && typeof previous.storageRevision === "string" ? previous.storageRevision : null;
-        if (previousRevision !== expectedRevision) { conflict = true; transaction.abort(); return; }
-        try { store.put(payload, key); }
-        catch (error) { reject(error); transaction.abort(); }
-      };
-      check.onerror = () => reject(new Error("원고 저장 상태를 확인하지 못했어요."));
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(new Error("원고 자동 저장에 실패했어요. 저장 공간을 확인하고 PSD로 보관해 주세요."));
-      transaction.onabort = () => reject(conflict ? new WorkbenchStorageConflictError() : new Error("원고 자동 저장이 취소되었어요."));
-    });
-    return { savedAtIso: savedAt, storageRevision };
-  } finally {
-    db.close();
-  }
+  const scopedGuard = captureLayeredStageStorageGuard(guard.assertCurrent);
+  // lazy 저장소를 여는 동안에도 호출 시점 픽셀과 메타데이터를 보존한다.
+  const snapshot = deserializeWorkbench(serializeWorkbench(state, new Date().toISOString()));
+  const { layeredStageSqliteStorage } = await import("./layered-stage-sqlite-storage");
+  return layeredStageSqliteStorage.save(snapshot, actorId, expectedRevision, scopedGuard);
 }
 
 export async function loadWorkbenchFromLocalDb(
   actorId: string | null,
   documentId = "local-layered-document",
 ): Promise<WorkbenchDocumentState | null> {
-  const db = await openWorkbenchDb();
-  try {
-    const raw = await new Promise<unknown>((resolve, reject) => {
-      const transaction = db.transaction(DOCUMENT_STORE, "readonly");
-      const request = transaction.objectStore(DOCUMENT_STORE).get(workbenchStorageKey(actorId, documentId));
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(new Error("저장된 원고를 읽지 못했어요."));
-      transaction.onabort = () => reject(new Error("원고 불러오기가 취소되었어요."));
-    });
-    return raw === undefined ? null : deserializeWorkbench(raw);
-  } finally {
-    db.close();
-  }
+  const guard = captureLayeredStageStorageGuard();
+  const { layeredStageSqliteStorage } = await import("./layered-stage-sqlite-storage");
+  const document = await layeredStageSqliteStorage.load(actorId, documentId);
+  guard.assertCurrent();
+  return document;
 }

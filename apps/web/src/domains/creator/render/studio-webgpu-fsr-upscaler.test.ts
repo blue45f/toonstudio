@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { link } from "wesl";
 
 import {
   buildStudioHardwareTelemetryDataAttributes,
@@ -63,7 +64,7 @@ function mockGpuDevice() {
 }
 
 describe("WebGPU FSR EASU+RCAS upscaler, expanded WGSL brush coverage & honest hardware telemetry", () => {
-  it("builds valid EASU+RCAS WGSL compute and tile presentation shaders keeping group(0) bindings 0..1", () => {
+  it("links the flat native presentation input while preserving explicit EASU+RCAS compute bindings", async () => {
     expect(STUDIO_WEBGPU_FSR_EASU_COMPUTE_WGSL).toContain("fn easu_main");
     expect(STUDIO_WEBGPU_FSR_RCAS_COMPUTE_WGSL).toContain("fn rcas_main");
     const pres = buildStudioGpuTilePresentationShader({ rcasSharpness: 0.72 });
@@ -72,6 +73,11 @@ describe("WebGPU FSR EASU+RCAS upscaler, expanded WGSL brush coverage & honest h
     expect(pres).toContain("fsr_easu_tap");
     expect(pres).toContain("fsr_rcas_5tap_linear");
     expect(pres).toContain("textureDimensions(tile_texture, 0)");
+    expect(pres).toContain("@location(2) @interpolate(flat) native_texel_grid: f32");
+    const linked = await link({ weslSrc: { "presentation.wgsl": pres }, rootModuleName: "presentation" });
+    expect(linked.dest).toContain("@vertex");
+    expect(linked.dest).toContain("@fragment");
+    expect(STUDIO_WEBGPU_FSR_RCAS_COMPUTE_WGSL).not.toContain("native_texel_grid");
   });
 
   it("dispatches 2-pass EASU + RCAS compute pipeline and preserves CPU anti-ringing sharpen quality", () => {
@@ -93,6 +99,16 @@ describe("WebGPU FSR EASU+RCAS upscaler, expanded WGSL brush coverage & honest h
     const outFlat = new Uint8ClampedArray(flat.length);
     rcasSharpenRgbaTileCpu(flat, outFlat, 6, 6, 0.85);
     expect(outFlat).toEqual(flat);
+
+    // 명시적 CPU 선예화는 기존처럼 알파도 처리하며 자동 1:1 표시 경계만 별도로 바꾼다.
+    const alphaEdge = new Uint8ClampedArray(3 * 3 * 4).fill(80);
+    for (let index = 3; index < alphaEdge.length; index += 4) alphaEdge[index] = 64;
+    alphaEdge[4 * 4 + 3] = 100;
+    alphaEdge[5 * 4 + 3] = 128;
+    alphaEdge[7 * 4 + 3] = 128;
+    const sharpenedAlpha = rcasSharpenRgbaTileCpu(alphaEdge, new Uint8ClampedArray(alphaEdge.length), 3, 3, 0.72);
+    expect(sharpenedAlpha[4 * 4 + 3]).toBeGreaterThan(100);
+    expect(sharpenedAlpha[4 * 4 + 3]).toBeLessThanOrEqual(128);
 
     const srcSmall = new Uint8ClampedArray(8 * 8 * 4);
     for (let y = 0; y < 8; y += 1) {

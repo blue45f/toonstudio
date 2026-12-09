@@ -1,7 +1,7 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { assertLipSyncActive } from "../animation/lip-sync-audio";
 import { creatorIntelligenceClient, type VoiceSynthesizeResponse } from "../creator-intelligence/studio-creator-intelligence-client";
-import { bindStudioMediaOriginal, withStudioMediaSourceHash } from "../studio-media-provenance";
+import { bindStudioMediaOriginal, withStudioMediaSourceHash } from "../media-provenance/studio-media-provenance";
 import { readGeneratedVideoAudio, type GeneratedVideoAudioTrack } from "./generated-video-audio";
 
 const t = (ko: string, en: string) => translateBilingualPair("studio.generative.audioLibrary", ko, en);

@@ -49,7 +49,7 @@ const DOMAIN_DESIGN: Readonly<Record<SiteDesignDomain, Pick<RouteStageDesign, "a
 const STUDIO_DOMAINS = {
   home: "projects", "personal-space": "community", support: "learn",
   new: "projects", import: "projects", templates: "projects", assets: "assets",
-  generate: "ai", "ai-settings": "ai", "ai-lab": "ai", "ai-runtime": "ai",
+  generate: "ai", "ai-settings": "ai", "ai-lab": "ai", "ai-runtime": "ai", "story-tools": "story",
   "character-convert": "characters", ecosystem: "learn", "growth-ip": "publish",
   "environment-guide": "learn", "ecosystem-viewer": "learn", toolchain: "production",
   engines: "production", jobs: "production", immersive: "backgrounds",

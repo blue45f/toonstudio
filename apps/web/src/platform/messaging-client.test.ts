@@ -70,7 +70,7 @@ describe("messagingClient", () => {
   });
 
   it("uses DELETE only for explicit unblock operations", async () => {
-    apiDelete.mockResolvedValue({});
+    apiDelete.mockResolvedValue({ blocked: false, userId: "member/1" });
     await messagingClient.unblockUser("member/1");
 
     expect(apiDelete).toHaveBeenCalledWith(

@@ -48,7 +48,8 @@ import { AvailabilityHistoryPanel } from "@/domains/engagement/public/availabili
 import { useEngagement } from "@/domains/engagement/public/engagement-store";
 import { PersonalContentPreferenceNotice } from "@/domains/engagement/public/personal-content-preference-notice";
 import { ReadStateSelector } from "@/shared/components/read-state";
-import { ReviewCard, ReviewForm } from "@/domains/community/public/reviews";
+import { ReviewCard, ReviewForm, useCommunityResource } from "@/domains/community/public/reviews";
+import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { buildThreeCutRemixBlueprint } from "@/shared/lib/title-to-three-cut-remix-bridge";
 import { ScoreBreakdown } from "@/shared/components/score-breakdown";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
@@ -77,7 +78,6 @@ import {
   useMetaRobots,
   usePageSocialMeta,
 } from "@/shared/seo/use-document-title";
-import { useApiResource } from "@/platform/use-api-resource";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
 
 
@@ -110,11 +110,12 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 export function TitleDetailPage() {
   useBilingualI18nRevision();
+  const viewerId = getAuthUserId();
   const { slug } = useParams();
   const { hash, state } = useLocation();
   const navigation = useNavigationType();
   const titleApiUrl = slug ? `/api/titles/${encodeURIComponent(slug)}` : null;
-  const rawResource = useApiResource<TitleDetailResponse>(
+  const rawResource = useCommunityResource<TitleDetailResponse>(
     titleApiUrl,
     catalogStatusText("catalog.status.titleDetail.loadFailed", "작품 상세 데이터를 불러오지 못했어요.")
   );
@@ -270,8 +271,9 @@ export function TitleDetailPage() {
     );
   }
 
-  const { title, reviews, similar, original, adaptations, hasFamily } = data;
-  const reviewsAvailable = data.reviewsStatus !== "unavailable";
+  const { title, reviews: fallbackReviews, similar, original, adaptations, hasFamily } = data;
+  const reviews = rawResource.data?.reviews ?? (viewerId ? [] : fallbackReviews);
+  const reviewsAvailable = data.reviewsStatus !== "unavailable" && (!viewerId || rawResource.data !== null);
   const byAuthor = data.byAuthor ?? [];
   // 영상화(드라마·영화·애니·OTT)는 통합 유니버스 데이터에서 조회(원작+현재작 합산).
   // 웹툰화 패밀리가 없어도(독립 작품) 영상화가 있으면 그래프를 노출한다.

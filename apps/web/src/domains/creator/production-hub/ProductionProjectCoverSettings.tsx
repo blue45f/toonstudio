@@ -63,6 +63,10 @@ export function ProductionProjectCoverSettings({
   };
 
   const onSave = () => {
+    if (trimmed.length > 2_000_000) {
+      setError(bt("표지 이미지가 저장 크기를 넘었어요. 입력한 원본은 그대로 두었어요.", "The cover exceeds the storage limit. Your original input is unchanged."));
+      return;
+    }
     if (trimmed && !isCoverImageUrl(trimmed)) {
       setError(bt("표지는 https:// 로 시작하는 주소나 data:image/ 데이터여야 해요.", "The cover must be an https:// URL or a data:image/ value."));
       return;
@@ -113,6 +117,9 @@ export function ProductionProjectCoverSettings({
                 <p className="text-xs font-semibold text-bad" role="alert">{error}</p>
               ) : null}
               <div className="flex flex-wrap gap-2">
+                <a href={`/studio/work/${encodeURIComponent(aggregate.workId)}/compose/new#cover`} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
+                  {bt("AI 표지 만들기", "Create AI cover")}
+                </a>
                 <button
                   type="button"
                   className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}

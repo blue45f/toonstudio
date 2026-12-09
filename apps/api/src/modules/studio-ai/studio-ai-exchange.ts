@@ -4,6 +4,7 @@
  * `StudioAiService`가 두 작업에 같이 적용하고, 이 모듈은 요청 본문·응답 해석·후보 선정만 맡는다.
  */
 import { createHmac, randomUUID } from "node:crypto";
+import type { StudioAiCreditBillingReceipt } from "@toonstudio/contracts/studio-ai-credit-limit";
 import {
   OPENROUTER_PRIVACY_REQUEST_HEADERS,
   resolveOpenRouterPrivacySettings,
@@ -77,6 +78,7 @@ export interface StudioAiCompletionResult {
   model: string;
   requestId?: string;
   usage: StudioAiTokenUsage;
+  billing?: StudioAiCreditBillingReceipt;
   /** 보조 기능 경로만 채운다. 경로와 무관하게 브라우저가 같은 방식으로 검증하는 Messages 형태 결과. */
   message?: StudioAiNormalizedMessage;
   failover?: {
@@ -112,6 +114,7 @@ export type StudioAiExchangeParsed =
  */
 export interface StudioAiExchange {
   readonly task: StudioAiChatDto["task"];
+  readonly maxCredits?: number;
   readonly reservedTokens: number;
   readonly openRouterAudit?: { readonly channel: "chat" | "messages"; readonly consent: StudioAiTransmissionConsent };
   readonly viaGateway?: (
@@ -432,6 +435,7 @@ export function buildStudioAiChatExchange(
   const system = `${CREATOR_SCOPE}\n\n작업별 지시:\n${input.system}`;
   return {
     task: input.task,
+    ...(input.maxCredits === undefined ? {} : { maxCredits: input.maxCredits }),
     reservedTokens,
     openRouterAudit: { channel: "chat", consent: { dataClass: input.dataClass, openRouterPolicyVersion: input.openRouterPolicyVersion } },
     viaGateway: (provider, context) => gateway(provider, {

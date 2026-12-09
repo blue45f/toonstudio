@@ -1,10 +1,16 @@
 import { communityStatusText } from "../community-status-i18n";
 import { apiFetch } from "@/platform/api";
 import { CornerDownRight, MessageCircle, RefreshCw, Send, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { FAN_CAFE_REPLY_MAX_LENGTH, MAX_REPLY_DEPTH } from "./fan-cafe-constants";
 import { countReplies, insertReplyNode, maskReplyNode, removeReplyNode } from "./fan-cafe-tree-utils";
+import { MemberBlockButton } from "./member-block-button";
+import { getCommunityActorKey, useCommunityActorKey } from "./community-draft-scope";
+import { useCommunityReplyDrafts } from "./use-community-reply-drafts";
+import { useCommunityItems, useCommunityRefreshRevision, useCommunityVisibilityKey } from "../use-community-visibility";
+import { getMemberBlockVisibilityKey } from "@/domains/community/public/member-block-visibility";
+import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 
 import type { FanCafeReply } from "@/shared/lib/types";
 
@@ -23,8 +29,8 @@ type ReplySectionProps = {
 };
 
 export function FanPostReplySection(props: ReplySectionProps) {
-  const userId = useApp((state) => state.userId);
-  return <FanPostReplySectionContent key={`${props.postId}:${userId ?? "guest"}`} {...props} />;
+  const actorKey = useCommunityActorKey();
+  return <FanPostReplySectionContent key={JSON.stringify([props.postId, actorKey])} {...props} />;
 }
 
 function FanPostReplySectionContent({
@@ -42,21 +48,22 @@ function FanPostReplySectionContent({
   onReplyDelta?: (delta: number) => void;
   className?: string;
 }) {
-  const userId = useApp((s) => s.userId);
-  const sessionToken = useApp((s) => s.sessionToken);
+  const userId = getAuthUserId();
+  const sessionToken = useApp((s) => s.userId === userId ? s.sessionToken : null);
+  const visibilityKey = useCommunityVisibilityKey();
+  const refreshRevision = useCommunityRefreshRevision();
   const [loaded, setLoaded] = useState(Boolean(initialReplies));
-  const [replies, setReplies] = useState<FanCafeReply[]>(initialReplies ?? []);
+  const [replies, setReplies] = useCommunityItems<FanCafeReply>(initialReplies ?? []);
   const [error, setError] = useState<string | null>(null);
-  const [submittingReplies, setSubmittingReplies] = useState<Record<string, boolean>>({});
-  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({ "__root__": "" });
-  const [openComposerFor, setOpenComposerFor] = useState<string | null>(null);
+  const draftState = useCommunityReplyDrafts("post", postId);
+  const { drafts: replyDrafts, setDrafts: setReplyDrafts, openComposerFor, setOpenComposerFor,
+    pending: submittingReplies, writeRevision, actorKey } = draftState;
   const [replySyncAt, setReplySyncAt] = useState<string | null>(null);
   const [isLoadingReplies, setIsLoadingReplies] = useState(false);
   const [replyAutoRefreshEnabled, setReplyAutoRefreshEnabled] = useState(false);
   const [replyRefreshTick, setReplyRefreshTick] = useState(0);
   const replyRefreshControllerRef = useRef<AbortController | null>(null);
   const celebrate = useCelebrate();
-  const pendingWritesRef = useRef(new Set<string>());
   const activeRef = useRef(true);
   const [notice, setNotice] = useState("");
   useEffect(() => {
@@ -64,10 +71,10 @@ function FanPostReplySectionContent({
     return () => { activeRef.current = false; };
   }, []);
 
-  function refreshReplies() {
-    if (pendingWritesRef.current.size) return;
+  const refreshReplies = useCallback(() => {
+    if (Object.values(submittingReplies).some(Boolean)) return;
     setReplyRefreshTick((current) => current + 1);
-  }
+  }, [submittingReplies]);
 
   // 트리가 바뀔 때마다(로드/작성/삭제) 부모에 전체 답글 수를 알린다 — 비동기 핸들러의 stale 트리 의존 제거.
   useEffect(() => {
@@ -88,7 +95,7 @@ function FanPostReplySectionContent({
       clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [replyAutoRefreshEnabled]);
+  }, [replyAutoRefreshEnabled, refreshReplies]);
 
   useEffect(() => {
     const timer = globalThis.setTimeout(() => {
@@ -113,13 +120,13 @@ function FanPostReplySectionContent({
           return ensureArray<FanCafeReply>(data);
         })
         .then((nextReplies) => {
-          if (controller.signal.aborted) return;
+          if (controller.signal.aborted || visibilityKey !== getMemberBlockVisibilityKey()) return;
           setReplies(nextReplies);
           setLoaded(true);
           setReplySyncAt(new Date().toISOString());
         })
         .catch((err) => {
-          if ((err as Error).name === "AbortError") return;
+          if (controller.signal.aborted || visibilityKey !== getMemberBlockVisibilityKey() || (err as Error).name === "AbortError") return;
           setError(err instanceof Error ? err.message : communityStatusText("community.status.fanCafeReply.loadFailed", "댓글을 불러오지 못했어요."));
         })
         .finally(() => {
@@ -133,7 +140,7 @@ function FanPostReplySectionContent({
       replyRefreshControllerRef.current?.abort();
     };
     // onCountChange는 부모 setState라 참조 변동이 잦다 — postId/tick 기준으로만 재요청한다.
-  }, [postId, replyRefreshTick]);
+  }, [postId, replyRefreshTick, refreshRevision, writeRevision, setReplies, visibilityKey]);
 
   function setDraft(id: string, value: string) {
     const next = value.slice(0, FAN_CAFE_REPLY_MAX_LENGTH);
@@ -153,17 +160,17 @@ function FanPostReplySectionContent({
   }
 
   async function submitReply(parentId: string | null, sourceEl?: HTMLElement | null) {
-    if (!userId) return;
+    const authRevision = getAuthSessionRevision();
+    if (!userId || actorKey !== getCommunityActorKey()) return;
     const draft = getDraft(parentId ?? "__root__").trim();
     if (!draft) return;
 
     const draftKey = parentId ?? "__root__";
-    if (pendingWritesRef.current.has(draftKey)) return;
+    if (!draftState.beginWrite(draftKey)) return;
     const submittedValue = getDraft(draftKey);
-    pendingWritesRef.current.add(draftKey);
+    let saved = false;
     replyRefreshControllerRef.current?.abort();
     setIsLoadingReplies(false);
-    setSubmittingReplies((current) => ({ ...current, [draftKey]: true }));
     setError(null);
     setNotice("");
 
@@ -179,38 +186,42 @@ function FanPostReplySectionContent({
       }));
 
       const data = await safeParseJson<unknown>(res);
-      if (!activeRef.current) return;
+      if (authRevision !== getAuthSessionRevision()) return;
       if (!res.ok) {
+        if (!activeRef.current) return;
         setError(resolveApiError(data, communityStatusText("community.status.fanCafeReply.saveFailed", "댓글을 저장하지 못했어요. 입력 내용은 유지돼요.")));
         return;
       }
       if (!data || typeof data !== "object" || !("id" in data) || typeof data.id !== "string" || !("author" in data) || !data.author) {
-        setError(communityStatusText("community.status.fanCafeReply.invalidResponse", "댓글 응답이 유효하지 않아요."));
+        if (activeRef.current) setError(communityStatusText("community.status.fanCafeReply.invalidResponse", "댓글 응답이 유효하지 않아요."));
         return;
       }
+      saved = true;
+      draftState.clearSubmitted(draftKey, submittedValue);
+      if (!activeRef.current) return;
+      replyRefreshControllerRef.current?.abort();
       const created = data as FanCafeReply;
       // 댓글 등록 축하 — 등록 버튼에서 작게 팡(글 등록보다 한 단계 절제).
       celebrate(sourceEl, { chars: ["🎉", "✨", "💬"], count: 14, spread: 0.9 });
       setReplies((current) => insertReplyNode(current, parentId, created));
       onReplyDelta?.(1);
       setReplySyncAt(new Date().toISOString());
-      setReplyDrafts((current) => current[draftKey] === submittedValue
-        ? { ...current, [draftKey]: "" } : current);
       setLoaded(true);
       setNotice("댓글을 등록했어요.");
     } catch {
-      if (activeRef.current) setError(communityStatusText("community.status.fanCafeReply.saveFailed", "댓글을 저장하지 못했어요. 입력 내용은 유지돼요."));
+      if (activeRef.current && authRevision === getAuthSessionRevision()) setError(communityStatusText("community.status.fanCafeReply.saveFailed", "댓글을 저장하지 못했어요. 입력 내용은 유지돼요."));
     } finally {
-      pendingWritesRef.current.delete(draftKey);
-      if (activeRef.current) setSubmittingReplies((current) => ({ ...current, [draftKey]: false }));
+      draftState.finishWrite(draftKey, saved);
     }
   }
 
   // 본인 답글 삭제 — 하위 답글이 있으면 서버가 소프트 삭제(자리 표시)로 남긴다.
   async function deleteReply(replyId: string) {
-    if (!userId || pendingWritesRef.current.has(`delete:${replyId}`)) return;
+    const authRevision = getAuthSessionRevision();
+    if (!userId || actorKey !== getCommunityActorKey()) return;
     if (!globalThis.confirm("이 댓글을 삭제할까요?")) return;
-    pendingWritesRef.current.add(`delete:${replyId}`);
+    if (!draftState.beginWrite(`delete:${replyId}`)) return;
+    let saved = false;
     replyRefreshControllerRef.current?.abort();
     setIsLoadingReplies(false);
     setError(null);
@@ -225,8 +236,9 @@ function FanPostReplySectionContent({
         })
       );
       const data = await safeParseJson<unknown>(res);
-      if (!activeRef.current) return;
+      if (authRevision !== getAuthSessionRevision()) return;
       if (!res.ok) {
+        if (!activeRef.current) return;
         setError(resolveApiError(data, communityStatusText("community.status.fanCafeReply.deleteFailed", "댓글을 삭제하지 못했어요.")));
         return;
       }
@@ -235,14 +247,17 @@ function FanPostReplySectionContent({
         setError(communityStatusText("community.status.fanCafeReply.deleteFailed", "댓글을 삭제하지 못했어요."));
         return;
       }
+      saved = true;
+      if (!activeRef.current) return;
+      replyRefreshControllerRef.current?.abort();
       setReplies((current) => (result.soft ? maskReplyNode(current, replyId) : removeReplyNode(current, replyId)));
       if (!result.soft) onReplyDelta?.(-1);
       setReplySyncAt(new Date().toISOString());
       setNotice("댓글을 삭제했어요.");
     } catch {
-      if (activeRef.current) setError(communityStatusText("community.status.fanCafeReply.deleteFailed", "댓글을 삭제하지 못했어요."));
+      if (activeRef.current && authRevision === getAuthSessionRevision()) setError(communityStatusText("community.status.fanCafeReply.deleteFailed", "댓글을 삭제하지 못했어요."));
     } finally {
-      pendingWritesRef.current.delete(`delete:${replyId}`);
+      draftState.finishWrite(`delete:${replyId}`, saved);
     }
   }
 
@@ -454,6 +469,7 @@ export function FanPostReplyItem({
           </button>
         ) : null}
       </div>
+      {!isDeleted && <MemberBlockButton userId={reply.author.id} name={reply.author.name} />}
       {isDeleted ? (
         <p className="text-sm italic leading-relaxed text-fg-3">삭제된 댓글이에요.</p>
       ) : (

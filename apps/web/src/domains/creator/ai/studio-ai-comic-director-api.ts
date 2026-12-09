@@ -1,5 +1,4 @@
 import {
-  createStudioAiComicDirectorSession,
   hydrateStudioAiComicDirectorSession,
   type StudioAiComicDirectorApproval,
   type StudioAiComicDirectorJob,
@@ -10,6 +9,7 @@ import { aiErrorText } from "./studio-ai-error-i18n-t4t5";
 
 import { withCsrfProtection } from "@/shared/lib/csrf";
 import { useApp } from "@/shared/lib/store";
+import type { StudioAiVisualBiblePublicationRequest, StudioAiVisualBiblePublicationResponse } from "@toonstudio/contracts/studio-ai-comic-director-publication";
 
 export type StudioAiComicDirectorApiResult<T> =
   | { readonly ok: true; readonly data: T }
@@ -27,6 +27,7 @@ export type StudioAiComicDirectorApiResult<T> =
     };
 
 export interface StudioAiComicDirectorApiClient {
+  knownSessionRevision(sessionId: string): number | undefined;
   createSession(
     session: StudioAiComicDirectorSessionDocument,
   ): Promise<StudioAiComicDirectorApiResult<StudioAiComicDirectorSessionDocument>>;
@@ -37,10 +38,11 @@ export interface StudioAiComicDirectorApiClient {
     session: StudioAiComicDirectorSessionDocument,
     previousRevision: number,
   ): Promise<StudioAiComicDirectorApiResult<StudioAiComicDirectorSessionDocument>>;
-  appendVisualBibleRevision(
+  publishVisualBibleRevision(
     sessionId: string,
     bible: StudioAiVisualBibleDocument,
-  ): Promise<StudioAiComicDirectorApiResult<StudioAiVisualBibleDocument>>;
+    expectedSessionRevision: number,
+  ): Promise<StudioAiComicDirectorApiResult<{ readonly bible: StudioAiVisualBibleDocument; readonly session: StudioAiComicDirectorSessionDocument }>>;
   createJob(
     sessionId: string,
     input: {
@@ -119,7 +121,7 @@ function serverMessage(value: unknown, fallback: string): string {
 
 function sessionFromServer(
   bundle: ServerSessionBundle,
-): StudioAiComicDirectorSessionDocument {
+): StudioAiComicDirectorApiResult<StudioAiComicDirectorSessionDocument> {
   const sourcePayload = record(bundle.session.payload) ?? {};
   const local = hydrateStudioAiComicDirectorSession({
     version: 1,
@@ -133,24 +135,26 @@ function sessionFromServer(
     revision: bundle.session.revision,
     baseDocumentRevision: bundle.session.baseDocumentRevision,
     storyText: sourcePayload.storyText,
-    characterDescription: sourcePayload.characterDescription,
+    characterDescription: sourcePayload.characterDescription, creationSettings: sourcePayload.creationSettings, planningProvenance: sourcePayload.planningProvenance,
+    previousEpisodeContext: sourcePayload.previousEpisodeContext, cover: sourcePayload.cover, imageReferences: sourcePayload.imageReferences, worldSelection: sourcePayload.worldSelection,
     scenes: sourcePayload.scenes,
     visualBible:
-      bundle.visualBibleRevisions?.[0]?.payload
-      ?? sourcePayload.visualBible,
+      sourcePayload.visualBible
+      ?? bundle.visualBibleRevisions?.[0]?.payload,
     automation: sourcePayload.automation,
     jobs: bundle.jobs ?? sourcePayload.jobs,
     approval: bundle.approval ?? sourcePayload.approval,
     updatedAt: bundle.session.updatedAt,
   });
-  return local ?? createStudioAiComicDirectorSession({ id: bundle.session.id });
+  return local ? { ok: true, data: local } : { ok: false, code: "parse_error", message: aiErrorText("studio.aiError.comicApi.savedContextUnparseable", "저장된 콘티 문맥을 읽지 못했어요. 현재 기기의 초안을 보존했어요.") };
 }
 
 function sessionPayload(session: StudioAiComicDirectorSessionDocument) {
   return {
     entrySource: session.entrySource,
     storyText: session.storyText,
-    characterDescription: session.characterDescription,
+    characterDescription: session.characterDescription, creationSettings: session.creationSettings, planningProvenance: session.planningProvenance,
+    previousEpisodeContext: session.previousEpisodeContext, cover: session.cover, imageReferences: session.imageReferences, worldSelection: session.worldSelection,
     scenes: session.scenes,
     visualBible: session.visualBible,
     automation: session.automation,
@@ -239,6 +243,7 @@ export function createStudioAiComicDirectorApiClient(input: {
   }
 
   return {
+    knownSessionRevision: sessionId => remoteRevisions.get(sessionId),
     async createSession(session) {
       const result = await request<ServerSessionRecord>("/sessions", {
         method: "POST",
@@ -255,10 +260,7 @@ export function createStudioAiComicDirectorApiClient(input: {
       });
       if (!result.ok) return result;
       remoteRevisions.set(result.data.id, result.data.revision);
-      return {
-        ok: true,
-        data: sessionFromServer({ session: result.data }),
-      };
+      return sessionFromServer({ session: result.data });
     },
 
     async getSession(sessionId) {
@@ -267,7 +269,7 @@ export function createStudioAiComicDirectorApiClient(input: {
       );
       if (!result.ok) return result;
       remoteRevisions.set(sessionId, result.data.session.revision);
-      return { ok: true, data: sessionFromServer(result.data) };
+      return sessionFromServer(result.data);
     },
 
     async updateSession(session, previousRevision) {
@@ -288,31 +290,25 @@ export function createStudioAiComicDirectorApiClient(input: {
       );
       if (!result.ok) return result;
       remoteRevisions.set(session.id, result.data.revision);
-      return {
-        ok: true,
-        data: sessionFromServer({ session: result.data }),
-      };
+      return sessionFromServer({ session: result.data });
     },
 
-    async appendVisualBibleRevision(sessionId, bible) {
-      const result = await request<ServerVisualBibleRevision>(
+    async publishVisualBibleRevision(sessionId, bible, previousRevision) {
+      const expectedSessionRevision = previousRevision;
+      const body: StudioAiVisualBiblePublicationRequest<StudioAiVisualBibleDocument> = { expectedSessionRevision, status: bible.status, payload: bible };
+      const result = await request<StudioAiVisualBiblePublicationResponse<Record<string, unknown>, ServerSessionRecord>>(
         `/sessions/${encodeURIComponent(sessionId)}/visual-bible`,
         {
           method: "POST",
-          body: JSON.stringify({ status: bible.status, payload: bible }),
+          body: JSON.stringify(body),
         },
       );
-      return result.ok
-        ? {
-            ok: true,
-            data: {
-              ...bible,
-              revision: result.data.revision,
-              status: result.data.status,
-              updatedAt: result.data.createdAt,
-            },
-          }
-        : result;
+      if (!result.ok) return result;
+      if (!record(result.data.session) || result.data.session.id !== sessionId) return { ok: false, code: "parse_error", message: aiErrorText("studio.aiError.comicApi.savedBibleVersionUnverified", "작품 기준의 저장 버전을 확인하지 못했어요.") };
+      const restored = sessionFromServer({ session: result.data.session });
+      if (!restored.ok) return restored;
+      remoteRevisions.set(sessionId, restored.data.revision);
+      return { ok: true, data: { bible: restored.data.visualBible, session: restored.data } };
     },
 
     createJob(sessionId, job) {

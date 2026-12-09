@@ -8,7 +8,7 @@
  * - 보내는 이미지는 이 브라우저에서 줄여 만든 바이트 그대로 미리보기에 쓴다. 결과의 한 줄 대체 텍스트는 곧바로 미리보기 이미지의
  *   `alt`가 되어, 화면 읽기 도구 사용자가 듣게 될 말을 만드는 사람이 같은 화면에서 확인한다.
  * - 자동 재시도·모델 대체가 없다. 중단은 즉시 요청을 취소하고, 닫으면 진행 중인 요청도 취소한다.
- * - 결과는 메모리에만 두고 저장하지 않는다. 사용자가 복사해 붙여 넣어야 작품에 닿는다.
+ * - 결과는 자동 저장하지 않는다. 사용자가 복사하거나 장소 초안을 검토해 저장한다.
  */
 import "@/shared/ai/assist/ai-assist-i18n";
 
@@ -25,6 +25,10 @@ import { AssistCostChip } from "@/shared/ai/assist/AssistCostChip";
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useI18n, useT } from "@/shared/lib/i18n";
+import { useApp } from "@/shared/lib/store";
+import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
+import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../studio-comic-auth-scope";
+import { StudioComicWorldDraftButton } from "../world/StudioComicWorldDraftButton";
 
 import { estimateAltTextCostCapUsd, type AltTextContext } from "./assist-alt-text";
 import { initialAltTextForm, type AltTextForm } from "./assist-alt-text-form";
@@ -42,6 +46,9 @@ import { useRunFocus } from "./use-run-focus";
 
 /** 구간마다 따로 만든 결과와, 사용자가 그 위에 고쳐 쓴 글. */
 interface AltTextDraft {
+  readonly id: string;
+  readonly auth: ReturnType<typeof captureStudioComicAuthScope>;
+  readonly referenceImage: string;
   readonly run: AltTextRunResult;
   readonly short: string;
   readonly long: string;
@@ -58,6 +65,14 @@ export interface AssistAltTextDialogProps {
 }
 
 export function AssistAltTextDialog({ onClose }: AssistAltTextDialogProps) {
+  const ownerId = useApp(state => state.userId);
+  const authGeneration = useApp(state => state.authGeneration);
+  const sessionToken = useApp(state => state.sessionToken);
+  const identity = useMemo(() => ({ ownerId, authGeneration, sessionToken, key: createSecureRandomUuid() }), [ownerId, authGeneration, sessionToken]);
+  return <AltTextDialogContent key={identity.key} onClose={onClose} />;
+}
+
+function AltTextDialogContent({ onClose }: AssistAltTextDialogProps) {
   const t = useT();
   const lang = useI18n((state) => state.lang);
   const route = useAssistRoute();
@@ -130,6 +145,7 @@ export function AssistAltTextDialog({ onClose }: AssistAltTextDialogProps) {
 
   const run = async () => {
     if (!canRun || !rendered) return;
+    const auth = captureStudioComicAuthScope();
     const assistRoute = resolveAssistRoute();
     setLastRunManaged(assistRoute.managed === true);
     const index = rendered.segment.index;
@@ -141,8 +157,9 @@ export function AssistAltTextDialog({ onClose }: AssistAltTextDialogProps) {
     const outcome = await task.start(async (signal) => {
       return runAltText(assistRoute, input, context, { model: resolved.model, signal, budgetOverride });
     });
-    if (!outcome) return;
-    setDrafts((previous) => new Map(previous).set(index, { run: outcome, short: outcome.view.short, long: outcome.view.long }));
+    if (!outcome || !studioComicAuthScopeIsCurrent(auth)) return;
+    setDrafts((previous) => new Map(previous).set(index, { id: createSecureRandomUuid(), auth, referenceImage: `data:${input.mediaType};base64,${input.data}`,
+      run: outcome, short: outcome.view.short, long: outcome.view.long }));
     setFinishedRuns((count) => count + 1);
   };
 
@@ -279,6 +296,8 @@ export function AssistAltTextDialog({ onClose }: AssistAltTextDialogProps) {
                 onShort={(short) => editDraft({ short })}
                 onLong={(long) => editDraft({ long })}
               />
+              <StudioComicWorldDraftButton disabled={running} authScope={draft.auth}
+                source={{ id: draft.id, description: draft.long || draft.short, originalText: [draft.short, draft.long].filter(Boolean).join("\n\n"), referenceImage: draft.referenceImage }} />
             </div>
           ) : rendered && task.state.status === "idle" ? (
             <p className="text-sm text-fg-3">

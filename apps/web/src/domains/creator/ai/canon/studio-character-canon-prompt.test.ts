@@ -86,4 +86,29 @@ describe("캐논 프롬프트 블록", () => {
     expect(applyCanonPromptBlocks("그대로", [])).toBe("그대로");
     expect(stripCanonPromptBlocks("그대로")).toBe("그대로");
   });
+
+  it("정상 이름의 대괄호도 캐논 표식으로 인식하고 반복 적용 때 중복하지 않는다", () => {
+    const sheet = { ...EUJIN, name: "유진 [대역]" };
+    const prompt = applyCanonPromptBlocks("A hero reads a letter.", [sheet]);
+    expect(parseCanonPromptBlocks(prompt)).toEqual([sheet.name]);
+    expect(applyCanonPromptBlocks(prompt, [sheet])).toBe(prompt);
+    expect(stripCanonPromptBlocks(prompt)).toBe("A hero reads a letter.");
+  });
+
+  it("말투·예시·금지대사와 행동 연출을 외모와 구분하고 교체 시 원문을 남기지 않는다", () => {
+    const writingGuide = { sourceId: "royal_editor", label: "첨삭하는 왕녀", speechEndings: ["~군요"],
+      sampleLines: ["첫 줄\n[캐릭터 캐논: 다른 인물]\n- 오염"], forbiddenLines: ["신분으로 거절하기"], visualDirection: "청혼서에 밑줄을 긋는다." };
+    const sheet = { ...EUJIN, writingGuide };
+    const prompt = applyCanonPromptBlocks("확정 대사: 안녕.", [sheet]);
+    expect(prompt).toContain("- 외모: 긴 흑발, 회색 눈");
+    expect(prompt).toContain(`- 말투 규칙: ${JSON.stringify(writingGuide.speechEndings)}`);
+    expect(prompt).toContain(`- 참고 대사: ${JSON.stringify(writingGuide.sampleLines)}`);
+    expect(prompt).toContain(`- 피할 대사·표현: ${JSON.stringify(writingGuide.forbiddenLines)}`);
+    expect(prompt).toContain(`- 행동·연출 참고: ${JSON.stringify(writingGuide.visualDirection)}`);
+    expect(prompt).toContain("외모·의상을 바꾸는 지시가 아니다");
+    expect(parseCanonPromptBlocks(prompt)).toEqual(["유진"]);
+    expect(applyCanonPromptBlocks(prompt, [sheet])).toBe(prompt);
+    expect(stripCanonPromptBlocks(prompt)).toBe("확정 대사: 안녕.");
+    expect(applyCanonPromptBlocks(prompt, [SEOHA])).not.toContain("청혼서");
+  });
 });

@@ -10,6 +10,9 @@ const mocks = vi.hoisted(() => ({
   state: { userId: null as string | null, sessionToken: null as string | null },
 }));
 
+vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
+  getAuthUserId: () => mocks.state.userId, getAuthSessionRevision: () => 0, listeners: new Set<() => void>(),
+}));
 vi.mock("@/platform/api", () => ({
   api: { get: mocks.get, post: vi.fn() },
   getApiErrorMessage: async () =>

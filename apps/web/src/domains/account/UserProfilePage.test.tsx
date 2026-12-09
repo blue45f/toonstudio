@@ -40,7 +40,10 @@ vi.mock("@/shared/seo/use-document-title", () => ({
   usePageSocialMeta: vi.fn(),
 }));
 
-vi.mock("@/domains/community/public/reviews", () => ({ ReviewCard: () => null }));
+vi.mock("@/domains/community/public/reviews", async () => ({
+  ReviewCard: () => null,
+  useCommunityResource: (await import("@/platform/use-api-resource")).useApiResource,
+}));
 vi.mock("@/shared/components/share-page-button", () => ({ SharePageButton: () => null }));
 vi.mock("@/shared/components/section", () => ({
   Container: ({ children }: { children: ReactNode }) => <div>{children}</div>,

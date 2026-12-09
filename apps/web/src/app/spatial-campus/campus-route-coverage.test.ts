@@ -56,6 +56,16 @@ describe("campus route authority coverage", () => {
     expect(campusBinding("future-unregistered", "/unknown")).toBeNull();
   });
   it.each([
+    ["creator-story-tools", "/studio/story-tools", "atelier", true],
+    ["community-participate", "/community/participate", "gallery", false],
+  ] as const)("%s의 실제 경로를 명시 분류하고 기존 표시 보호를 유지한다", (id, pathname, districtId, privateRoute) => {
+    expect(routes.find((route) => route.id === id)).toEqual({ id, path: pathname });
+    expect(campusBinding(id, pathname))
+      .toEqual({ routeId: id, districtId, surface: "room", private: privateRoute });
+    expect(campusBinding(id, pathname, "?shareToken=private-token"))
+      .toEqual({ routeId: id, districtId, surface: "protected", private: privateRoute });
+  });
+  it.each([
     ["creator-character-shaper-alias", "/character-shaper", "creator-studio-assets-character-new", "/studio/assets/characters/new"],
     ["creator-character-lab", "/character-lab", "creator-studio", "/studio/character"],
     ["creator-studio-character-lab", "/studio/character-lab", "creator-studio", "/studio/character"],

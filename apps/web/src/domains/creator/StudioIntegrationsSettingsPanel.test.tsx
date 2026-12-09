@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { STUDIO_AI_DEFAULT_SETTINGS, type StudioAiSettings } from "./ai/studio-ai-client";
 import { STUDIO_STOCK_IMAGE_ACCESS_KEY_STORAGE_KEY } from "./studio-stock-image-client";
-import { lockUserAi, setUserAiConfiguration } from "@/shared/ai/user-ai-store";
+import { TEST_OPENROUTER_PRIVACY, setReviewedFixtureConfiguration } from "@/shared/ai/ai-data-transfer.test-fixtures";
+import { lockUserAi } from "@/shared/ai/user-ai-store";
 import { useI18n } from "@/shared/lib/i18n";
 import { StudioIntegrationsSettingsPanel } from "./StudioIntegrationsSettingsPanel";
 
@@ -68,7 +69,7 @@ describe("StudioIntegrationsSettingsPanel mount-time render contract", () => {
     expect(html).not.toContain("Access Key 등록됨");
   });
 
-  it("reflects a saved AI API key and a saved Unsplash Access Key", () => {
+  it("reflects an explicitly reviewed AI API key and a saved Unsplash Access Key", () => {
     globalThis.localStorage = fakeStorage({
       [STUDIO_STOCK_IMAGE_ACCESS_KEY_STORAGE_KEY]: "legacy-key-must-not-import",
     }) as unknown as Storage;
@@ -76,7 +77,7 @@ describe("StudioIntegrationsSettingsPanel mount-time render contract", () => {
       [STUDIO_STOCK_IMAGE_ACCESS_KEY_STORAGE_KEY]: "unsplash-existing-key",
     }) as unknown as Storage;
     const aiSettings: StudioAiSettings = { ...STUDIO_AI_DEFAULT_SETTINGS, apiKey: "sk-test-123" };
-    setUserAiConfiguration({
+    setReviewedFixtureConfiguration({
       version: 1,
       connections: [{
         ...aiSettings,
@@ -86,7 +87,7 @@ describe("StudioIntegrationsSettingsPanel mount-time render contract", () => {
         textModel: "openrouter/free",
         imageModel: "",
         costPolicy: "openrouter-free",
-        apiKeys: [{ id: "key-1", label: "기본 키", apiKey: "sk-test-123", enabled: true, openRouterFreeBillingConfirmed: true, priority: 10 }],
+        apiKeys: [{ id: "key-1", label: "기본 키", apiKey: "sk-test-123", enabled: true, openRouterFreeBillingConfirmed: true, openRouterPrivacy: TEST_OPENROUTER_PRIVACY, priority: 10 }],
         models: [{ id: "model-1", label: "무료 자동", model: "openrouter/free", capability: "text", enabled: true, priority: 10 }],
       }],
       assignments: { text: "integration", image: null, inference: null, "three-d": null },

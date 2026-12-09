@@ -23,6 +23,7 @@ import {
   type StudioSimpleAiKeyRegistrationPayload,
 } from "../ai-simple-setup";
 import { getStudioServerAiStatus, type StudioServerAiStatus } from "../studio-server-ai-client";
+import { StudioStoryToolsHubLinks } from "../story-tools/StudioStoryToolsHubLinks";
 
 import { AiCreativeDirectorPanel } from "./AiCreativeDirectorPanel";
 import { AiStudioPageHeader, AiStudioSurfaceCards } from "./AiStudioSurfaceNav";
@@ -401,6 +402,8 @@ export function PersonalInferencePage() {
           lede={bt("루나에게 제안을 받고, 필요하면 영상·3D 변환까지 이어가세요. 무엇을 할 수 있는지와 비용·키·데이터 조건을 먼저 보여 드려요.", "Get ideas from Luna, then continue into video or 3D conversion. Every tool shows what it does and its cost, key and data conditions up front.")}
           introMotif="spark"
         />
+
+        <StudioStoryToolsHubLinks />
 
         <div className="hidden md:block">
           <SiteArtSurfaceSpotlight pathname="/studio/ai-lab" defaultLensId="recipe" compact />

@@ -15,6 +15,14 @@ export const DEFAULT_STUDIO_SCENARIO_IMAGE_QUALITY_PROFILE: StudioScenarioImageQ
 export const DEFAULT_STUDIO_SCENARIO_IMAGE_VARIATION_STRATEGY: StudioScenarioImageVariationStrategy =
   "directorial";
 export const STUDIO_SCENARIO_IMAGE_MAX_REQUESTS_PER_BATCH = 24;
+export const STUDIO_SCENARIO_IMAGE_MAX_RETAINED_CANDIDATES = 12;
+export const STUDIO_SCENARIO_GENERATION_BATCH_ID_MAX_BYTES = 128;
+
+/** ASCII 식별자만 허용해 저장 metadata의 문자 수와 바이트 상한을 같게 유지한다. */
+export function isStudioScenarioGenerationBatchId(value: unknown): value is string {
+  return typeof value === "string" && value.length <= STUDIO_SCENARIO_GENERATION_BATCH_ID_MAX_BYTES
+    && /^[A-Za-z0-9][A-Za-z0-9._:-]*$/u.test(value);
+}
 
 export const STUDIO_SCENARIO_IMAGE_QUALITY_PROFILES = [
   {
@@ -94,6 +102,7 @@ export interface StudioScenarioImageGenerationPreflight {
 
 export interface StudioScenarioImageCandidateInput {
   readonly id: string;
+  readonly generationBatchId?: string;
   readonly imageDataUrl: string;
   readonly imageProvenance?: StudioPublishAiProvenance;
   readonly inputFingerprint: string;
@@ -250,12 +259,14 @@ export function scenarioImageReferenceSignature(
 }
 
 export function scenarioImageInputFingerprint(
-  item: Pick<ScenarioPreviewItem, "imagePrompt" | "continuity" | "aspect">,
+  item: Pick<ScenarioPreviewItem, "imagePrompt" | "continuity" | "aspect" | "comicArtStyleId" | "worldPlaceSnapshot">,
   referenceSignature = "",
 ): string {
   return hashText(
     stableSerialize({
       imagePrompt: normalizeText(item.imagePrompt),
+      ...(item.comicArtStyleId ? { comicArtStyleId: item.comicArtStyleId } : {}),
+      ...(item.worldPlaceSnapshot ? { worldPlaceSnapshot: item.worldPlaceSnapshot } : {}),
       continuity: item.continuity ?? null,
       aspect: item.aspect,
       references: referenceSignature,
@@ -296,8 +307,11 @@ export function appendScenarioImageCandidate(
   item: ScenarioPreviewItem,
   input: StudioScenarioImageCandidateInput,
 ): ScenarioPreviewItem {
+  if (input.generationBatchId !== undefined && !isStudioScenarioGenerationBatchId(input.generationBatchId))
+    throw new Error("제작 버전 식별자를 확인할 수 없어요. 기존 후보는 보존했어요.");
   const candidate: ScenarioImageCandidate = {
     id: input.id,
+    ...(input.generationBatchId !== undefined ? { generationBatchId: input.generationBatchId } : {}),
     imageDataUrl: input.imageDataUrl,
     ...(input.imageProvenance ? { imageProvenance: input.imageProvenance } : {}),
     inputFingerprint: input.inputFingerprint,
@@ -309,7 +323,7 @@ export function appendScenarioImageCandidate(
   const allCandidates = scenarioImageCandidates(item)
     .filter((existing) => existing.id !== candidate.id)
     .concat(candidate);
-  const candidates = allCandidates.slice(-12);
+  const candidates = allCandidates.slice(-STUDIO_SCENARIO_IMAGE_MAX_RETAINED_CANDIDATES);
   if (
     item.approvedImageCandidateId &&
     !candidates.some((entry) => entry.id === item.approvedImageCandidateId)

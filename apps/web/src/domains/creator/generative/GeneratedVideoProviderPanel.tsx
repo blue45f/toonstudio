@@ -1,4 +1,4 @@
-import type { StudioMediaProvenance } from "../studio-media-provenance";
+import type { StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { loadStudioFalApiKey } from "../ai/studio-lora-fal";

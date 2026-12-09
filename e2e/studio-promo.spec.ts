@@ -7,7 +7,23 @@ test("promo editor uploads, edits, plans, exports and cancels", async ({ page },
   page.on("pageerror", (error) => errors.push(error.message));
   let malformed = false;
   let posted = "";
+  let requestCount = 0;
+  let reviewedSystem = "";
+  let reviewedUser = "";
+  const unexpectedExternalRequests: string[] = [];
+  await page.route("https://**/*", (route) => {
+    unexpectedExternalRequests.push(route.request().url());
+    return route.abort();
+  });
   await page.route("https://openrouter.ai/api/v1/chat/completions", (route) => {
+    const headers = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "authorization, content-type, x-openrouter-cache",
+    };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    expect(route.request().method()).toBe("POST");
+    requestCount += 1;
     const body = route.request().postDataJSON() as {
       model: string;
       messages: Array<{ role: string; content: string }>;
@@ -18,6 +34,13 @@ test("promo editor uploads, edits, plans, exports and cancels", async ({ page },
     expect(body.model).toBe("openrouter/free");
     expect(route.request().headers().authorization).toBe("Bearer promo-e2e-key");
     expect(route.request().headers().cookie).toBeUndefined();
+    expect(route.request().headers()["x-openrouter-cache"]).toBe("false");
+    expect(body).toMatchObject({
+      store: false,
+      provider: { data_collection: "deny", zdr: true, only: ["synthetic-provider"], allow_fallbacks: false, max_price: { prompt: 0, completion: 0, request: 0 } },
+      plugins: [{ id: "web", enabled: false }],
+      messages: [{ role: "system", content: reviewedSystem }, { role: "user", content: reviewedUser }],
+    });
     const content = malformed
       ? '{"scenes":[]}'
       : JSON.stringify({
@@ -28,8 +51,30 @@ test("promo editor uploads, edits, plans, exports and cancels", async ({ page },
             weight: 1,
           })),
         });
-    return route.fulfill({ json: { choices: [{ message: { content } }] } });
+    return route.fulfill({ headers, json: { choices: [{ message: { content } }] } });
   });
+  const review = page.getByRole("dialog", { name: "이번 AI 전송 내용 확인", exact: true });
+  const send = review.getByRole("button", { name: "확인한 내용 보내기", exact: true });
+  const confirmTransmission = async (previousRequests: number) => {
+    await expect(review).toBeVisible();
+    await expect(review.getByRole("combobox")).toHaveValue("");
+    await expect(review.getByRole("checkbox")).not.toBeChecked();
+    await expect(send).toBeDisabled();
+    const system = review.getByRole("textbox", { name: "작업 지시 전체", exact: true });
+    const user = review.getByRole("textbox", { name: "보낼 텍스트 전체", exact: true });
+    await expect(system).toHaveAttribute("readonly", "");
+    await expect(user).toHaveAttribute("readonly", "");
+    reviewedSystem = await system.inputValue();
+    reviewedUser = await user.inputValue();
+    expect(reviewedSystem.trim()).not.toBe("");
+    expect(reviewedUser).toContain("별빛 아래, 우리의 이야기");
+    await review.getByRole("combobox").selectOption("private");
+    await expect(send).toBeDisabled();
+    await review.getByRole("checkbox").check();
+    expect(requestCount).toBe(previousRequests);
+    await send.click();
+    await expect(review).toBeHidden();
+  };
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto("/tools/browser-harnesses/promo-e2e.html?user-ai=fixture");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -54,14 +99,28 @@ test("promo editor uploads, edits, plans, exports and cancels", async ({ page },
   await page.locator(".promo-shot textarea").first().fill("밤의 도시를 바라보는 주인공");
   await page.getByRole("button", { name: "로컬 연출 템플릿", exact: true }).click();
   await expect(page.locator(".promo-feedback")).toContainText("AI 생성 결과가 아니며");
+  const localCaption = await page.locator('input[id^="caption-"]').first().inputValue();
   await page.getByRole("button", { name: "자동 무료 AI로 홍보 콘티 구성", exact: true }).click();
+  await expect(review).toBeVisible();
+  await expect(send).toBeDisabled();
+  expect(requestCount).toBe(0);
+  await review.getByRole("button", { name: "전송 취소", exact: true }).click();
+  await expect(review).toBeHidden();
+  await expect(page.getByRole("button", { name: "자동 무료 AI로 홍보 콘티 구성", exact: true })).toBeEnabled();
+  expect(requestCount).toBe(0);
+  await expect(page.locator('input[id^="caption-"]').first()).toHaveValue(localCaption);
+  await page.getByRole("button", { name: "자동 무료 AI로 홍보 콘티 구성", exact: true }).click();
+  await confirmTransmission(0);
   await expect(page.locator(".promo-feedback")).toContainText("무료 텍스트 AI 구성 적용");
+  expect(requestCount).toBe(1);
   expect(posted).not.toContain("base64");
   expect(posted).not.toContain('"src"');
   await expect(page.locator('input[id^="caption-"]').first()).toHaveValue("예고편 자막 1");
   malformed = true;
   await page.getByRole("button", { name: "자동 무료 AI로 홍보 콘티 구성", exact: true }).click();
+  await confirmTransmission(1);
   await expect(page.locator(".promo-error")).toContainText("컷 수");
+  expect(requestCount).toBe(2);
   await expect(page.locator('input[id^="caption-"]').first()).toHaveValue("예고편 자막 1");
   await page.getByRole("button", { name: "로컬 연출 템플릿", exact: true }).click();
   const wav = Buffer.alloc(44 + 16000 * 2);
@@ -99,6 +158,7 @@ test("promo editor uploads, edits, plans, exports and cancels", async ({ page },
   const [video] = await Promise.all([page.waitForEvent("download", { timeout: 45_000 }), save.click()]);
   await video.saveAs(testInfo.outputPath(video.suggestedFilename()));
   await expect(page.locator(".promo-feedback")).toContainText("영상 파일을 저장");
+  expect(unexpectedExternalRequests).toEqual([]);
   expect(errors).toEqual([]);
 });
 

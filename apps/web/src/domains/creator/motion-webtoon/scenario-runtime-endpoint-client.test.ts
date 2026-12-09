@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { deviceCompareAndSet, scenarioTestDatabase } from "./__tests__/scenario-device-database";
+import { scenarioDeviceKey } from "./scenario-device-store";
 
 import {
   executeLiveComfyContiRender,
   executeLiveLlmCompletion,
   executeLiveT2vShotRender,
   loadSavedScenarioRuntimeConfig,
+  importLegacyScenarioRuntimeConfig,
   probeScenarioEndpoint,
   saveScenarioRuntimeConfig,
   sanitizeEndpointUrl,
@@ -153,8 +156,8 @@ describe("개인 추론 서버의 인증·저장 경계", () => {
       expect(fetcher).not.toHaveBeenCalled();
     }
   );
-  it("URL 설정은 계정별로 분리하며 자격증명·쿼리·임의 항목을 저장하지 않는다", () => {
-    saveScenarioRuntimeConfig(
+  it("URL 설정은 계정별로 분리하며 자격증명·쿼리·임의 항목을 저장하지 않는다", async () => {
+    await saveScenarioRuntimeConfig(
       {
         ...DEFAULT_SCENARIO_RUNTIME_CONFIG,
         llmBaseUrl: credentialUrlFixture(),
@@ -162,17 +165,29 @@ describe("개인 추론 서버의 인증·저장 경계", () => {
       },
       "actor-a"
     );
-    const stored =
-      localStorage.getItem("ts_scenario_runtime_urls:actor-a") ?? "";
+    const stored = await scenarioTestDatabase().kvGet("studio-scenario-runtime-config", scenarioDeviceKey("actor-a")) ?? "";
     expect(stored).not.toContain("pass");
     expect(stored).not.toContain("secret");
-    expect(loadSavedScenarioRuntimeConfig("actor-a").llmBaseUrl).toBe("");
-    expect(loadSavedScenarioRuntimeConfig("actor-b")).toEqual(
+    expect((await loadSavedScenarioRuntimeConfig("actor-a")).llmBaseUrl).toBe("");
+    expect(await loadSavedScenarioRuntimeConfig("actor-b")).toEqual(
       DEFAULT_SCENARIO_RUNTIME_CONFIG
     );
     expect(
-      saveScenarioRuntimeConfig(DEFAULT_SCENARIO_RUNTIME_CONFIG, null)
+      await saveScenarioRuntimeConfig(DEFAULT_SCENARIO_RUNTIME_CONFIG, null)
     ).toBe(false);
+  });
+  it("이전 연결 설정은 명시 가져오기만 읽고 저장 실패는 이전 정본을 보존한다", async () => {
+    const previous = { ...DEFAULT_SCENARIO_RUNTIME_CONFIG, llmModel: "original-model" };
+    localStorage.setItem("ts_scenario_runtime_urls:actor-a", JSON.stringify(previous));
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    expect(await loadSavedScenarioRuntimeConfig("actor-a")).toEqual(DEFAULT_SCENARIO_RUNTIME_CONFIG);
+    expect(await importLegacyScenarioRuntimeConfig("actor-a")).toBe(true);
+    expect(await loadSavedScenarioRuntimeConfig("actor-a")).toEqual(previous);
+    deviceCompareAndSet.mockRejectedValueOnce(new Error("write failed"));
+    expect(await saveScenarioRuntimeConfig({ ...previous, llmModel: "new-model" }, "actor-a")).toBe(false);
+    expect(await loadSavedScenarioRuntimeConfig("actor-a")).toEqual(previous);
+    expect(write).not.toHaveBeenCalled();
+    expect(await importLegacyScenarioRuntimeConfig("actor-a")).toBe(false);
   });
   it("잘못된 LLM 응답을 본문으로 적용하지 않는다", async () => {
     const fetcher = vi

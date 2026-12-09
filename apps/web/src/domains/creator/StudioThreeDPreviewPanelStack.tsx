@@ -741,7 +741,7 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
             imageReferenceMissingCount={scenarioImageReferenceMissingCount}
             imageReferencesLoading={scenarioImageReferencesLoading}
             onImageReferenceDocumentChange={setScenarioImageReferenceDocument}
-            preview={scenarioResult?.items ?? null}
+            preview={scenarioResult?.items ?? null} comicContext={scenarioResult?.comicContext}
             textProvenance={scenarioResult?.textAiProvenance ?? null}
             onGenerate={onGenerateScenario}
             onGenerateImages={onGenerateScenarioImages}

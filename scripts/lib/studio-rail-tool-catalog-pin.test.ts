@@ -88,10 +88,10 @@ function idFixture(id: string, { pinned = false, searchError, pinError, applyPin
   const entry = {
     waitFor,
     locator: (selector: string) => {
-      expect(selector).toBe(".."); expect(state.query).toBe(id);
+      expect(selector).toBe("xpath=ancestor::div[button[@aria-pressed]][1]"); expect(state.query).toBe(id);
       return { locator: (pinSelector: string) => {
-        if (pinSelector === 'button[aria-pressed="true"]') return { waitFor: confirm };
-        expect(pinSelector).toBe("button[aria-pressed]"); return pin;
+        if (pinSelector === ':scope > button[aria-pressed="true"]') return { waitFor: confirm };
+        expect(pinSelector).toBe(":scope > button[aria-pressed]"); return pin;
       } };
     },
   };

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createGeneratedVideoVoiceCache, GENERATED_VIDEO_CC0_SOUNDS, loadGeneratedVideoLibraryAudio } from "./generated-video-audio-library";
 import type { GeneratedVideoAudioTrack } from "./generated-video-audio";
 import type { VoiceSynthesizeResponse } from "../creator-intelligence/studio-creator-intelligence-client";
-import { studioMediaBlobSha256 } from "../studio-media-provenance";
+import { studioMediaBlobSha256 } from "../media-provenance/studio-media-provenance";
 
 const scope = { ownerId: "creator-a", projectId: "episode-a" };
 const request = { kind: "voice" as const, voice: "Charon" as const, text: "안녕하세요", startSec: 2 };

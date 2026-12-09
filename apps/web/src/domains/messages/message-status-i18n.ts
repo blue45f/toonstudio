@@ -10,6 +10,7 @@
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
+  "messages.status.settings.blockHelp": "차단 관계가 있는 회원의 글과 댓글은 내 커뮤니티에서 숨겨져요. 새 요청이나 메시지도 주고받을 수 없어요.",
   "messages.status.request.sendFailed": "메시지 요청을 보내지 못했어요.",
   "messages.status.request.sessionChecking": "로그인 상태 확인 중",
   "messages.status.request.sessionCheckFailed": "로그인 상태를 확인하지 못했어요. 받는 회원과 작성 중인 주소는 유지돼요.",
@@ -42,6 +43,7 @@ registerI18nLocaleEntries("ko", {
 });
 
 registerI18nLocaleEntries("en", {
+  "messages.status.settings.blockHelp": "Members with a block relationship are hidden from your community posts and comments. New requests and messages are also unavailable.",
   "messages.status.request.sendFailed": "Could not send the message request.",
   "messages.status.request.sessionChecking": "Checking sign-in status",
   "messages.status.request.sessionCheckFailed": "Could not check the sign-in status. The recipient and the address you are writing are kept.",

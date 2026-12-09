@@ -77,7 +77,10 @@ describe("Living Spec & Review/Proofing 30-Second Meeting Brief Integration", ()
 
     // Convert confirmed meeting decision straight into AI Proposal Diff Gate
     fireEvent.click(within(panel).getByTestId("living-spec-brief-send-proposal-btn"));
-    expect(screen.getByTestId("living-spec-status-notice").textContent).toContain("AI 제안 Diff 게이트에 등록했어요");
+    expect(screen.getByTestId("living-spec-status-notice").textContent).toBe("30초 회의 브리프 확정 안건을 AI 변경점 승인함에 등록했어요.");
+    const proposals = screen.getByTestId("studio-ai-proposal-diff-gate");
+    expect(proposals.textContent).toContain("협찬 소품 컷 확정");
+    expect(within(proposals).getAllByRole("button", { name: "승인" }).length).toBeGreaterThan(0);
   });
 
   it("wires 30s Review Sync Brief in StudioReviewPanel with Latest-Reply-Wins resolution and zero Hangul in English locale", () => {

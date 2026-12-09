@@ -308,17 +308,19 @@ export class CatalogController {
   }
 
   @Get("/titles/:id")
-  @Header("Cache-Control", "no-store")
-  async getTitleDetail(@Param("id") id: string) {
-    const data = await this.catalogService.getTitleDetail(id);
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  @Header("Vary", "Cookie, X-User-Id")
+  async getTitleDetail(@Param("id") id: string, @Headers("x-user-id") userId?: string) {
+    const data = await this.catalogService.getTitleDetail(id, userId ?? null);
     if (!data) throw new NotFoundException("not_found");
     return data;
   }
 
   @Get("/titles/:id/reviews")
-  @Header("Cache-Control", "no-store, max-age=0")
-  async getTitleReviews(@Param("id") id: string) {
-    return this.catalogService.getTitleReviews(id);
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  @Header("Vary", "Cookie, X-User-Id")
+  async getTitleReviews(@Param("id") id: string, @Headers("x-user-id") userId?: string) {
+    return this.catalogService.getTitleReviews(id, userId ?? null);
   }
 
   @Get("/authors/:name")

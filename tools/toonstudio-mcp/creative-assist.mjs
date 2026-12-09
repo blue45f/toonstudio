@@ -80,7 +80,19 @@ export async function requestCreativeAssist(apiUrl, payload, fetchImpl) {
       || reply.paidBillingBlocked !== true || reply.costGuaranteedZeroUsd !== 0) {
       return { status: "invalid-response" };
     }
-    return { status: "completed", provider: reply.provider, result };
+    const model = typeof reply.model === "string" && reply.model.trim() ? reply.model.trim() : null;
+    const localCoach = reply.providerTier === "local-fallback"
+      || reply.provider === "local-zero-cost-fallback"
+      || model?.startsWith("toonstudio-deterministic-coach");
+    const cloudModel = !localCoach && reply.providerTier === "cloud-free" && model !== null;
+    return {
+      status: localCoach ? "local-coach" : cloudModel ? "completed" : "execution-unverified",
+      provider: reply.provider,
+      providerTier: typeof reply.providerTier === "string" ? reply.providerTier : null,
+      model,
+      execution: { kind: localCoach ? "local_coach" : cloudModel ? "cloud_model" : "unverified", aiExecuted: localCoach ? false : cloudModel ? true : null },
+      result,
+    };
   } catch {
     return { status: "unavailable" };
   }

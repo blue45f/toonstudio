@@ -13,7 +13,6 @@ import {
   type StudioComfyLineartGuidePacket,
 } from "../ai/studio-comfy-lineart-guide-bridge";
 import {
-  saveScenarioRuntimeConfig,
   uploadLiveComfyInputImage,
   type ScenarioComfyUploadSource,
   type ScenarioEndpointProbeState,
@@ -30,9 +29,7 @@ interface UseStudioComfyBridgeSyncParams {
     work: (controller: AbortController) => Promise<void>
   ) => Promise<void>;
   readonly valid: (controller: AbortController) => boolean;
-  readonly setConfig: React.Dispatch<
-    React.SetStateAction<ScenarioRuntimeConfig>
-  >;
+  readonly updateConfig: (update: (previous: ScenarioRuntimeConfig) => ScenarioRuntimeConfig, current?: () => boolean) => Promise<boolean>;
   readonly setProbes: React.Dispatch<
     React.SetStateAction<{
       comfyui: ScenarioEndpointProbeState;
@@ -72,7 +69,7 @@ export function useStudioComfyBridgeSync(
     comfyToken,
     run,
     valid,
-    setConfig,
+    updateConfig,
     setProbes,
     setMessage,
   } = params;
@@ -97,7 +94,8 @@ export function useStudioComfyBridgeSync(
   useEffect(
     () =>
       subscribeComfyRecipeRestoreRequest(actorId, (recipe) => {
-        setConfig((prev) => {
+        void run("이전 ComfyUI 설정 복원", async (controller) => {
+        const saved = await updateConfig((prev) => {
           const next: ScenarioRuntimeConfig = {
             ...prev,
             comfyTemplateId: recipe.templateId,
@@ -107,14 +105,16 @@ export function useStudioComfyBridgeSync(
             comfyFaceRefImageName: recipe.faceReferenceImageName,
             comfyWanUnetModel: recipe.wanUnetName,
           };
-          saveScenarioRuntimeConfig(next, actorId);
           return next;
-        });
+        }, () => valid(controller));
+        if (!valid(controller)) return;
+        if (!saved && actorId !== null) throw new Error("레시피 설정을 기기에 저장하지 못했어요. 현재 입력은 보존했어요.");
         setMessage(
           `2D 레이어 박제 레시피(${recipe.templateId} · 시드 #${recipe.seed} · 해시 ${recipe.imageContentHash.slice(0, 8)})로 ComfyUI 설정을 복원했어요.`
         );
+        });
       }),
-    [actorId, setConfig, setMessage]
+    [actorId, updateConfig, run, valid, setMessage]
   );
 
   const registerUploadedNames = (names: readonly string[]): void => {
@@ -151,7 +151,7 @@ export function useStudioComfyBridgeSync(
       if (!valid(controller)) return;
       if (!result.ok) throw new Error(result.reasonKo);
 
-      setConfig((prev) => {
+      const saved = await updateConfig((prev) => {
         let nextTemplate = prev.comfyTemplateId;
         if (opts?.activateTemplate === "controlnet") {
           nextTemplate =
@@ -180,9 +180,10 @@ export function useStudioComfyBridgeSync(
                 comfyTemplateId: nextTemplate,
                 comfyFaceRefImageName: result.savedName,
               };
-        saveScenarioRuntimeConfig(next, actorId);
         return next;
-      });
+      }, () => valid(controller));
+      if (!valid(controller)) return;
+      if (!saved && actorId !== null) throw new Error("입력 이미지는 업로드했지만 연결 설정을 기기에 저장하지 못했어요. 현재 입력은 보존했어요.");
       registerUploadedNames([result.savedName]);
       if (slot === "guide") {
         setAppliedSafeZoneLayout(opts?.balloonSafeZoneLayout ?? "none");
@@ -234,16 +235,17 @@ export function useStudioComfyBridgeSync(
       if (!valid(controller)) return;
       if (!faceRes.ok) throw new Error(faceRes.reasonKo);
 
-      setConfig((prev) => {
+      const saved = await updateConfig((prev) => {
         const next: ScenarioRuntimeConfig = {
           ...prev,
           comfyTemplateId: "controlnet-ipadapter-hybrid",
           comfyGuideImageName: guideRes.savedName,
           comfyFaceRefImageName: faceRes.savedName,
         };
-        saveScenarioRuntimeConfig(next, actorId);
         return next;
-      });
+      }, () => valid(controller));
+      if (!valid(controller)) return;
+      if (!saved && actorId !== null) throw new Error("이미지는 업로드했지만 복합 설정을 기기에 저장하지 못했어요. 현재 입력은 보존했어요.");
       registerUploadedNames([guideRes.savedName, faceRes.savedName]);
       setAppliedSafeZoneLayout(guidePacket.balloonSafeZoneLayout ?? "none");
       clearStagedStudioComfyLineartGuide(actorId);

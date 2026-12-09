@@ -1,20 +1,34 @@
 // @vitest-environment jsdom
 import { deflateRawSync } from "node:zlib";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react";
+import { Profiler } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   validateMotionEpisode,
   type MotionEpisode,
 } from "./motion-webtoon-model";
+import { emitSession, getAuthSession, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
+import { useApp } from "@/shared/lib/store";
+import { deviceCompareAndSet, scenarioTestDatabase } from "./__tests__/scenario-device-database";
 import { StudioScenarioNodeWorkbench } from "./StudioScenarioNodeWorkbench";
 
+const initialSession = getAuthSession();
+const initialAuth = (() => {
+  const { userId, authGeneration, sessionToken } = useApp.getState();
+  return { userId, authGeneration, sessionToken };
+})();
+function authenticate(actor: string, generation: number): void {
+  emitSession({ user: { id: actor }, token: null });
+  useApp.setState({ userId: actor, authGeneration: initialAuth.authGeneration + generation, sessionToken: null });
+}
 function crc32(bytes: Uint8Array): number {
   let crc = 0xffff_ffff;
   for (const byte of bytes) {
@@ -79,12 +93,46 @@ function makeDocxBytes(ooxml: string): Uint8Array {
 describe("StudioScenarioNodeWorkbench (5-module Scenario Node Graph & Motion Webtoon Bridge)", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    emitSession(null);
   });
 
   afterEach(() => {
     cleanup();
+    emitSession(initialSession);
+    useApp.setState(initialAuth);
     window.localStorage.clear();
     vi.restoreAllMocks();
+  });
+
+  it.each(["account-switch", "same-actor-auth"] as const)("실제 작업대 %s에서 미확정 본문을 유지하고 이전 계정 본문을 전환 프레임에 표시하지 않는다", async (transition) => {
+    authenticate("actor-a", 1);
+    let finishPosted: ((value: boolean) => void) | undefined;
+    const posted = new Promise<boolean>((resolve) => { finishPosted = resolve; });
+    deviceCompareAndSet.mockResolvedValue(false).mockImplementationOnce(() => posted);
+    const otherAccountCommits: string[] = [];
+    render(<Profiler id="scenario" onRender={() => {
+      if (getAuthUserId() !== "actor-b") return;
+      const controls = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input,textarea")].map((node) => node.value).join(" ");
+      otherAccountCommits.push(`${document.body.textContent} ${controls}`);
+    }}><StudioScenarioNodeWorkbench onOpenDraft={vi.fn()} /></Profiler>);
+    await waitFor(() => expect(screen.getByLabelText("작품 제목").matches(":disabled")).toBe(false));
+    fireEvent.change(screen.getByLabelText("작품 제목"), { target: { value: "A의 첫 저장 대기 본문" } });
+    await waitFor(() => expect(deviceCompareAndSet).toHaveBeenCalledOnce());
+    fireEvent.change(screen.getByLabelText("작품 제목"), { target: { value: "A에서만 복구할 비공개 최신 원고" } });
+    act(() => { authenticate(transition === "account-switch" ? "actor-b" : "actor-a", 2); });
+    await waitFor(() => expect(screen.getByLabelText("작품 제목").matches(":disabled")).toBe(false));
+    if (transition === "account-switch") {
+      expect(otherAccountCommits.length).toBeGreaterThan(0);
+      expect(otherAccountCommits.every((text) => !text.includes("A에서만 복구할") && !text.includes("A의 첫 저장"))).toBe(true);
+      expect((screen.getByLabelText("작품 제목") as HTMLInputElement).value).not.toContain("A에서만 복구할");
+      expect(screen.getByText(/다른 계정에 저장을 확인하지 못한 편집본/u)).toBeTruthy();
+    }
+    await act(async () => { if (!finishPosted) throw new Error("저장 요청이 시작되지 않았어요."); finishPosted(false); });
+    if (transition === "account-switch") act(() => { authenticate("actor-a", 3); });
+    await waitFor(() => expect((screen.getByLabelText("작품 제목") as HTMLInputElement).value).toBe("A에서만 복구할 비공개 최신 원고"));
+    await waitFor(() => expect(screen.getByText(/기기 저장을 완료하지 못했어요/u)).toBeTruthy());
+    expect(await scenarioTestDatabase().kvGet("studio-scenario-node-drafts", JSON.stringify(["actor-b"]))).toBeNull();
+    expect(await scenarioTestDatabase().kvGet("studio-scenario-node-drafts", JSON.stringify(["actor-a"]))).toBeNull();
   });
 
   it("renders 3 initial scene nodes, applies scoped AI chat to Scene 3 without altering Scene 1/2 or dialogue, and bridges into a valid MotionEpisode", () => {
@@ -143,6 +191,10 @@ describe("StudioScenarioNodeWorkbench (5-module Scenario Node Graph & Motion Web
   it("uploads a real Word .docx screenplay file, switches .ton style in Writer, exports ComfyUI JSON in Conti, and cycles Retake (◀/▶) in Director", async () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test-export");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const downloads: { readonly href: string; readonly filename: string }[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push({ href: this.href, filename: this.download });
+    });
 
     const onOpenDraft = vi.fn();
     render(<StudioScenarioNodeWorkbench onOpenDraft={onOpenDraft} />);
@@ -204,7 +256,9 @@ describe("StudioScenarioNodeWorkbench (5-module Scenario Node Graph & Motion Web
     });
     fireEvent.click(screen.getByTestId("conti-batch-generate-btn"));
     fireEvent.click(screen.getByTestId("conti-export-comfy-btn"));
-    expect(URL.createObjectURL).toHaveBeenCalled();
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    expect(URL.createObjectURL).toHaveBeenCalledOnce();
+    expect(downloads[0]).toMatchObject({ href: "blob:test-export", filename: expect.stringMatching(/-sdxl-base\.json$/u) });
 
     // 05 Director: generate Retake, toggle ◀ / ▶, check yield %, open in timeline
     fireEvent.click(screen.getByTestId("scenario-tab-director"));

@@ -312,11 +312,14 @@ export function computeStudioScenarioDraftRelayout(input: {
     CANVAS_W,
     input.target === "current-page" ? input.canvasHeight : 1080,
     input.items.map((item) => ({
+      sourceScript: item.sourceScript,
+      worldPlaceSnapshot: item.worldPlaceSnapshot,
+      comicArtStyleId: item.comicArtStyleId,
       beatType: item.beatType,
       summary: item.summary,
       imagePrompt: item.imagePrompt,
       dialogue: item.dialogue,
-      continuity: item.continuity,
+      continuity: item.continuity, coverText: item.coverText,
     })),
   );
   return {

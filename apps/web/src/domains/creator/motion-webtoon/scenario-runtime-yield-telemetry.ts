@@ -11,9 +11,12 @@ import {
 
 import type { BalloonSafeZoneMaskLayout } from "../ai/studio-comfy-balloon-safezone-mask";
 import type { ContiRoundtripTargetStage } from "../ai/studio-conti-layered-roundtrip-bridge";
+import { captureScenarioDeviceGuard, commitScenarioDeviceRecord, readScenarioDeviceRecord, readScenarioLegacyValue, scenarioDeviceKey, type ScenarioDeviceGuard } from "./scenario-device-store";
 
 const STORAGE_PREFIX = "toonstudio:scenario-runtime-yield:v1";
 const YIELD_EVENT_NAME = "toonstudio:scenario-runtime-yield-changed";
+const YIELD_NOTIFICATION_SOURCE = crypto.randomUUID();
+const MAX_YIELD_BYTES = 1024 * 1024;
 export const MAX_SCENARIO_YIELD_EVENTS = 240;
 
 export type ScenarioRuntimeYieldKind =
@@ -137,6 +140,10 @@ function sanitizeScopeToken(value: string | null | undefined, fallback: string):
 }
 
 function storageKeyFor(actorId: string | null, projectId: string): string {
+  return scenarioDeviceKey(actorId, projectId);
+}
+
+function legacyStorageKeyFor(actorId: string | null, projectId: string): string {
   const actorScope = sanitizeScopeToken(actorId, "guest");
   const projScope = sanitizeScopeToken(projectId, "default");
   return `${STORAGE_PREFIX}:${actorScope}:${projScope}`;
@@ -149,6 +156,11 @@ function notifyYieldListeners(actorId: string | null, projectId: string): void {
       detail: { key: storageKeyFor(actorId, projectId) },
     }),
   );
+  if (typeof BroadcastChannel !== "undefined") {
+    const channel = new BroadcastChannel(YIELD_EVENT_NAME);
+    channel.postMessage({ key: storageKeyFor(actorId, projectId), source: YIELD_NOTIFICATION_SOURCE });
+    channel.close();
+  }
 }
 
 function isComfyTemplateId(value: unknown): value is ComfyWorkflowTemplateId {
@@ -187,25 +199,46 @@ function isValidEvent(raw: unknown): raw is ScenarioRuntimeYieldEvent {
   return true;
 }
 
-export function loadScenarioRuntimeYieldEvents(
-  actorId: string | null,
-  projectId: string,
-): readonly ScenarioRuntimeYieldEvent[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(storageKeyFor(actorId, projectId));
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isValidEvent).slice(-MAX_SCENARIO_YIELD_EVENTS);
-  } catch {
-    return [];
-  }
+function yieldRecord(actorId: string | null, projectId: string, current?: ScenarioDeviceGuard, importLegacy = false) {
+  return readScenarioDeviceRecord({
+    namespace: "studio-scenario-runtime-yield", key: storageKeyFor(actorId, projectId), maxBytes: MAX_YIELD_BYTES, current,
+    legacy: importLegacy ? () => {
+      // 이전 치환·절단 키가 다른 계정/작품을 가리킬 수 있으면 자동으로 귀속하지 않는다.
+      const unambiguous = /^[A-Za-z0-9-]{1,79}$/u;
+      if (actorId === null || !unambiguous.test(actorId) || !unambiguous.test(projectId)) {
+        throw new Error("이전 기록의 계정·작품 범위를 확인할 수 없어 가져오지 않았어요. 원본은 보존했어요.");
+      }
+      return readScenarioLegacyValue(legacyStorageKeyFor(actorId, projectId), MAX_YIELD_BYTES);
+    } : undefined,
+  });
 }
 
-export function recordScenarioRuntimeYieldEvent(
+function parseYieldEvents(raw: string | null): readonly ScenarioRuntimeYieldEvent[] {
+  if (raw === null) return [];
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed) || !parsed.every(isValidEvent)) throw new Error("저장한 제작 기록을 읽지 못했어요. 원문은 보존했어요.");
+  return parsed.slice(-MAX_SCENARIO_YIELD_EVENTS);
+}
+
+export async function importLegacyScenarioRuntimeYieldEvents(actorId: string | null, projectId: string, current?: ScenarioDeviceGuard): Promise<boolean> {
+  const record = await yieldRecord(actorId, projectId, current, true);
+  if (record.imported) notifyYieldListeners(actorId, projectId);
+  return record.imported;
+}
+
+export async function loadScenarioRuntimeYieldEvents(
+  actorId: string | null,
+  projectId: string,
+  current?: ScenarioDeviceGuard,
+): Promise<readonly ScenarioRuntimeYieldEvent[]> {
+  return parseYieldEvents((await yieldRecord(actorId, projectId, current)).raw);
+}
+
+export async function recordScenarioRuntimeYieldEvent(
   input: RecordScenarioRuntimeYieldInput,
-): ScenarioRuntimeYieldEvent {
+  current?: ScenarioDeviceGuard,
+): Promise<ScenarioRuntimeYieldEvent> {
+  const guard = captureScenarioDeviceGuard(current);
   const safeDuration = Math.max(0, Math.round(input.durationMs ?? 0));
   const safeScene = Math.max(1, Math.trunc(input.sceneNumber || 1));
   const safeTargetId = sanitizeScopeToken(input.targetId, "node");
@@ -230,33 +263,32 @@ export function recordScenarioRuntimeYieldEvent(
       : {}),
   };
 
-  if (typeof window !== "undefined") {
-    try {
-      const prev = loadScenarioRuntimeYieldEvents(input.actorId, input.projectId);
-      const next = [...prev, entry].slice(-MAX_SCENARIO_YIELD_EVENTS);
-      window.localStorage.setItem(
-        storageKeyFor(input.actorId, input.projectId),
-        JSON.stringify(next),
-      );
-    } catch {
-      // 로컬 저장소 할당량 초과 시 메모리 반환만 유지
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const record = await yieldRecord(input.actorId, input.projectId, guard);
+    const next = [...parseYieldEvents(record.raw), entry].slice(-MAX_SCENARIO_YIELD_EVENTS);
+    if (await commitScenarioDeviceRecord(record, JSON.stringify(next))) {
+      notifyYieldListeners(input.actorId, input.projectId);
+      return entry;
     }
-    notifyYieldListeners(input.actorId, input.projectId);
   }
-  return entry;
+  throw new Error("다른 탭에서 기록이 바뀌어 이번 제작 기록을 저장하지 못했어요. 생성 결과는 그대로 유지해요.");
 }
 
-export function clearScenarioRuntimeYieldEvents(
+export async function clearScenarioRuntimeYieldEvents(
   actorId: string | null,
   projectId: string,
-): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(storageKeyFor(actorId, projectId));
-  } catch {
-    // 무시
+  current?: ScenarioDeviceGuard,
+): Promise<void> {
+  const guard = captureScenarioDeviceGuard(current);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const record = await yieldRecord(actorId, projectId, guard);
+    // 빈 정본 행은 사용자가 지웠다는 표시다. 이전 저장소를 다시 가져오지 않는다.
+    if (await commitScenarioDeviceRecord(record, "[]")) {
+      notifyYieldListeners(actorId, projectId);
+      return;
+    }
   }
-  notifyYieldListeners(actorId, projectId);
+  throw new Error("다른 탭에서 기록이 바뀌어 지우지 못했어요. 기존 기록은 보존했어요.");
 }
 
 export function subscribeScenarioRuntimeYield(
@@ -271,13 +303,19 @@ export function subscribeScenarioRuntimeYield(
     if (!detail?.key || detail.key === expectedKey) onChange();
   };
   const handleStorage = (event: StorageEvent): void => {
-    if (!event.key || event.key === expectedKey) onChange();
+    if (!event.key || event.key === legacyStorageKeyFor(actorId, projectId)) onChange();
+  };
+  const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(YIELD_EVENT_NAME) : null;
+  if (channel) channel.onmessage = (event: MessageEvent<unknown>) => {
+    if (event.data && typeof event.data === "object" && "key" in event.data && event.data.key === expectedKey
+      && "source" in event.data && event.data.source !== YIELD_NOTIFICATION_SOURCE) onChange();
   };
   window.addEventListener(YIELD_EVENT_NAME, handleCustom);
   window.addEventListener("storage", handleStorage);
   return () => {
     window.removeEventListener(YIELD_EVENT_NAME, handleCustom);
     window.removeEventListener("storage", handleStorage);
+    channel?.close();
   };
 }
 

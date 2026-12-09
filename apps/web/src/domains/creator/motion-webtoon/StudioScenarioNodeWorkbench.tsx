@@ -5,7 +5,6 @@ import {
   batchGenerateAllContiCuts,
   batchGenerateAllWriterBeats,
   computeDirectorShotYieldMetrics,
-  exportComfyUiContiWorkflowJson,
   parseScenarioToNodeGraph,
   selectDirectorShotRetakeIndex,
   type CameraFramingRule,
@@ -36,14 +35,12 @@ import {
 import {
   extractSeedFromComfyWorkflowJson,
   roundtripStageLabelKo,
-  stageContiForLayeredStage,
 } from "../ai/studio-conti-layered-roundtrip-bridge";
 import {
   stageScenarioGraphToFreshIdeas,
   type PendingScenarioGraphSeedPayload,
 } from "../fresh-ideas/fresh-ideas-scenario-node-bridge";
-import { loadSavedScenarioRuntimeConfig } from "./scenario-runtime-endpoint-client";
-import { recordScenarioRuntimeYieldEvent } from "./scenario-runtime-yield-telemetry";
+import { prepareScenarioComfyExport, stageScenarioContiWithSavedRecipe, useScenarioWorkbenchDevice } from "./use-scenario-workbench-device";
 import {
   scenarioCutInputFingerprint,
   scenarioShotInputFingerprint,
@@ -58,7 +55,6 @@ import {
 import type { CutProvenanceSummary, MotionEpisode } from "./motion-webtoon-model";
 import {
   convertScenarioGraphToMotionEpisode,
-  loadSavedToneProfiles,
   parseScenarioGraphOrProvenanceBundle,
   saveCustomToneProfile,
   serializeScenarioGraphWithProvenanceBundle,
@@ -85,8 +81,11 @@ export function StudioScenarioNodeWorkbench(
   props: StudioScenarioNodeWorkbenchProps
 ): JSX.Element {
   const actorId = useAuthActorId();
+  const project = useScenarioProject(actorId);
+  const bt = useBilingual("StudioScenarioNodeWorkbench");
+  if (!project.scopeCurrent) return <section role="status" className="rounded-2xl border border-line bg-card p-4 text-fg">{bt("현재 계정의 원고를 확인하고 있어요.", "Checking the current account's manuscript.")}</section>;
   return (
-    <ScenarioWorkspace key={actorId ?? "guest"} {...props} actorId={actorId} />
+    <ScenarioWorkspace key={actorId ?? "guest"} {...props} actorId={actorId} project={project} />
   );
 }
 
@@ -94,8 +93,10 @@ function ScenarioWorkspace({
   onOpenDraft,
   defaultExpanded = true,
   actorId,
+  project,
 }: StudioScenarioNodeWorkbenchProps & {
   readonly actorId: string | null;
+  readonly project: ReturnType<typeof useScenarioProject>;
 }): JSX.Element {
   const bt = useBilingual("StudioScenarioNodeWorkbench");
   useLayoutEffect(() => {
@@ -107,13 +108,11 @@ function ScenarioWorkspace({
     );
     return () => cancelAnimationFrame(frame);
   }, []);
-  const project = useScenarioProject(actorId);
   const graph = project.graph;
   const rawScenarioText = graph.sourceText;
   const [expanded, setExpanded] = useState(defaultExpanded);
-  const [toneProfiles, setToneProfiles] = useState<readonly ToneStyleProfile[]>(
-    () => loadSavedToneProfiles(actorId)
-  );
+  const device = useScenarioWorkbenchDevice(actorId, graph);
+  const { toneProfiles, setToneProfiles } = device;
   const [rendered, setRendered] = useState<{
     projectId: string;
     images: Readonly<Record<string, ScenarioRenderedImage>>;
@@ -143,6 +142,11 @@ function ScenarioWorkspace({
   const [selectedSceneNumber, setSelectedSceneNumber] = useState<number>(1);
   const [projectTitle, setProjectTitle] = useState<string>(graph.title);
   const [genre, setGenre] = useState<ScenarioGenrePreset>(graph.genre);
+  const wasHydrating = useRef(project.hydrating);
+  useLayoutEffect(() => {
+    if (wasHydrating.current && !project.hydrating) { setProjectTitle(graph.title); setGenre(graph.genre); }
+    wasHydrating.current = project.hydrating;
+  }, [project.hydrating, graph.title, graph.genre]);
   const [synopsisInput, setSynopsisInput] = useState<string>(
     "주은은 중앙역 승강장과 기록보관실을 오가며 도윤과 함께 마지막 회차의 콘티와 디렉터 샷을 완성한다."
   );
@@ -176,6 +180,13 @@ function ScenarioWorkspace({
           : "원고 편집을 적용하지 못했어요."
       );
     }
+  };
+  const safelyAsync = async (action: (current: () => boolean) => Promise<void>): Promise<void> => {
+    const current = device.capture();
+    if (!current()) return;
+    setErrorMessage("");
+    try { await action(current); }
+    catch (cause) { if (current()) setErrorMessage(cause instanceof Error ? cause.message : "기기 저장을 완료하지 못했어요. 현재 내용은 보존했어요."); }
   };
   const openSavedProject = async (projectId: string): Promise<void> => {
     const loaded = await project.load(projectId);
@@ -327,6 +338,7 @@ function ScenarioWorkspace({
 
   const handleUploadToneFile = async (file: File): Promise<void> => {
     const sequence = ++fileSequence.current;
+    const current = device.capture();
     setFileBusy(true);
     setErrorMessage("");
     try {
@@ -344,11 +356,13 @@ function ScenarioWorkspace({
         sensoryDensity: parsed.sensoryDensity,
         signatureDirectivesKo: parsed.signatureDirectivesKo,
       };
-      const nextList = saveCustomToneProfile(
+      const nextList = await saveCustomToneProfile(
         customProfile,
         actorId,
-        toneProfiles
+        toneProfiles,
+        current,
       );
+      if (!current() || sequence !== fileSequence.current) return;
       setToneProfiles(nextList);
       setSelectedToneId(customProfile.id);
       commitGraph(batchGenerateAllWriterBeats(graph, customProfile));
@@ -425,19 +439,12 @@ function ScenarioWorkspace({
     );
   };
 
-  const handleExportComfyJson = (): void => {
-    const saved = loadSavedScenarioRuntimeConfig(actorId);
-    const json = exportComfyUiContiWorkflowJson(graph, undefined, {
-      templateId: saved.comfyTemplateId,
-      checkpointName: saved.comfyCheckpoint || undefined,
-      controlNetName: saved.comfyControlNetModel || undefined,
-      guideImageName: saved.comfyGuideImageName || undefined,
-      faceReferenceImageName: saved.comfyFaceRefImageName || undefined,
-      wanUnetName: saved.comfyWanUnetModel || undefined,
-    });
-    downloadScenarioTextBlob(`${graph.projectId}-${saved.comfyTemplateId}.json`, json);
+  const handleExportComfyJson = async (current: () => boolean): Promise<void> => {
+    const { json, templateId } = await prepareScenarioComfyExport(actorId, graph, current);
+    if (!current()) return;
+    downloadScenarioTextBlob(`${graph.projectId}-${templateId}.json`, json);
     setStatusMessage(
-      `${saved.comfyTemplateId} 템플릿 ComfyUI 호환 워크플로 JSON 파일을 내보냈어요.`
+      `${templateId} 템플릿 ComfyUI 호환 워크플로 JSON 파일을 내보냈어요.`
     );
   };
 
@@ -614,12 +621,17 @@ function ScenarioWorkspace({
         onApplySeasonBundleEpisode={(payload) => safely(() => handleApplySeasonBundleEpisode(payload))}
         onExportMotionDubbingSrt={() => safely(handleExportMotionDubbingSrt)}
       />
-      {errorMessage ? (
+      <div className="flex flex-wrap gap-2">
+        {project.localWarning && <button type="button" className="min-h-11 rounded-lg border border-line px-3" disabled={project.busy} onClick={project.retryLocal}>{bt("기기 저장 다시 확인", "Recheck device storage")}</button>}
+        <button type="button" className="min-h-11 rounded-lg border border-line px-3" disabled={!actorId || project.busy || !project.ready || fileBusy} onClick={() => { void project.importLegacy(); }}>{bt("이전 기기 원고 가져오기", "Import an earlier device manuscript")}</button>
+        <button type="button" className="min-h-11 rounded-lg border border-line px-3" disabled={!actorId || !device.ready || fileBusy} onClick={() => { void safelyAsync(device.importLegacyProfiles); }}>{bt("이전 기기 문체 가져오기", "Import earlier device writing styles")}</button>
+      </div>
+      {errorMessage || device.error ? (
         <p
           role="alert"
           className="mt-3 rounded-xl bg-bad/15 px-3.5 py-2 text-xs font-semibold text-bad"
         >
-          {errorMessage}
+          {errorMessage || device.error}
         </p>
       ) : null}
       {statusMessage ? (
@@ -634,7 +646,7 @@ function ScenarioWorkspace({
 
       <div hidden={!expanded} className="mt-4 space-y-5">
         <fieldset
-          disabled={project.busy || fileBusy}
+          disabled={project.busy || !project.ready || fileBusy || !device.ready}
           className="min-w-0 space-y-5"
         >
           <ScenarioModuleTabsView
@@ -687,7 +699,7 @@ function ScenarioWorkspace({
             comfyTarget={comfyTarget}
             onChangeComfyTarget={setComfyTarget}
             onBatchGenerateConti={() => safely(handleBatchGenerateConti)}
-            onExportComfyJson={() => safely(handleExportComfyJson)}
+            onExportComfyJson={() => { void safelyAsync(handleExportComfyJson); }}
             onAddShotRetake={(shotId) =>
               safely(() => commitGraph(appendDirectorShotRetake(graph, shotId)))
             }
@@ -698,49 +710,17 @@ function ScenarioWorkspace({
             }
             yieldMetrics={yieldMetrics}
             onOpenInMotionTimeline={() => safely(handleOpenInMotionTimeline)}
-            onSendContiCutToLayeredStage={(sceneNo, cutId, dataUrl, stage) =>
-              safely(() => {
-                const savedCfg = loadSavedScenarioRuntimeConfig(actorId);
-                const fallbackWorkflow = exportComfyUiContiWorkflowJson(graph, cutId, {
-                  templateId: savedCfg.comfyTemplateId,
-                  checkpointName: savedCfg.comfyCheckpoint || undefined,
-                  controlNetName: savedCfg.comfyControlNetModel || undefined,
-                  guideImageName: savedCfg.comfyGuideImageName || undefined,
-                  faceReferenceImageName: savedCfg.comfyFaceRefImageName || undefined,
-                  wanUnetName: savedCfg.comfyWanUnetModel || undefined,
+            onSendContiCutToLayeredStage={(sceneNo, cutId, dataUrl, stage) => {
+              void safelyAsync(async (current) => {
+                const { staged, recorded } = await stageScenarioContiWithSavedRecipe({
+                  actorId, graph, sceneNumber: sceneNo, cutId, dataUrl, stage,
+                  recipe: rendered.images[cutId]?.recipe, current,
                 });
-                const staged = stageContiForLayeredStage({
-                  actorId,
-                  targetStage: stage,
-                  projectTitle: graph.title,
-                  sceneNumber: sceneNo,
-                  cutId,
-                  dataUrl,
-                  recipe: rendered.images[cutId]?.recipe ?? {
-                    templateId: savedCfg.comfyTemplateId,
-                    workflowJson: fallbackWorkflow,
-                    checkpointName: savedCfg.comfyCheckpoint,
-                    controlNetName: savedCfg.comfyControlNetModel,
-                    guideImageName: savedCfg.comfyGuideImageName,
-                    faceReferenceImageName: savedCfg.comfyFaceRefImageName,
-                    wanUnetName: savedCfg.comfyWanUnetModel,
-                  },
-                });
-                recordScenarioRuntimeYieldEvent({
-                  actorId,
-                  projectId: graph.projectId,
-                  kind: "layered-roundtrip",
-                  sceneNumber: sceneNo,
-                  targetId: cutId,
-                  adopted: true,
-                  templateId: staged.recipeSnapshot?.templateId ?? savedCfg.comfyTemplateId,
-                  roundtripTargetStage: stage,
-                });
-                setStatusMessage(
-                  `"${staged.labelKo}" 콘티와 ComfyUI 레시피(시드 #${staged.recipeSnapshot?.seed ?? 0})를 2D 레이어 작화대 ${roundtripStageLabelKo(stage)} 레이어로 역전송했어요.`
-                );
-              })
-            }
+                if (!current()) return;
+                setStatusMessage(`"${staged.labelKo}" 콘티와 ComfyUI 레시피(시드 #${staged.recipeSnapshot?.seed ?? 0})를 2D 레이어 작화대 ${roundtripStageLabelKo(stage)} 레이어로 역전송했어요.`);
+                if (!recorded) setErrorMessage("2D 작화대에는 전달했지만 제작 기록을 기기에 저장하지 못했어요.");
+              });
+            }}
           />
           <StudioDetailSection title={bt("장면 한눈에", "Scene overview")} summary={graph.scenes.length} icon={<Network size={16} />}>
           <ScenarioNodeCanvasView
