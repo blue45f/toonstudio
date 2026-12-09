@@ -6,6 +6,8 @@ import type { CompositionGenerationRequest } from "./studio-composition-generati
 
 export const STUDIO_COMPOSITION_GENERATION_TIMEOUT_MS = 120_000;
 
+export type StudioCompositionReferenceKind = "composition" | "openpose";
+
 export type StudioCompositionReferenceFailure = "cancelled" | "capture" | "provider" | "output" | "document";
 export type StudioCompositionReferenceOutcome =
   | { readonly ok: true }
@@ -14,7 +16,8 @@ export type StudioCompositionReferenceOutcome =
 export interface StudioCompositionReferenceGenerationInput {
   readonly request: CompositionGenerationRequest;
   readonly signal: AbortSignal;
-  readonly capture: () => Promise<StudioMannequinCaptureResult>;
+  readonly capture: (signal: AbortSignal) => Promise<StudioMannequinCaptureResult>;
+  readonly referenceKind?: StudioCompositionReferenceKind;
   readonly generate: (reference: StudioAiResolvedImageReference, prompt: string, signal: AbortSignal) => Promise<StudioAiResult<StudioCompositionGeneratedImage>>;
   readonly measure: (dataUrl: string, signal: AbortSignal) => Promise<{ width: number; height: number }>;
   readonly isCurrent: () => boolean;
@@ -39,12 +42,19 @@ function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
 }
 
 export function captureStudioCompositionReference(
-  scene: Pick<StudioMannequinSceneHandle, "captureDataUrl"> | null,
+  scene: (Pick<StudioMannequinSceneHandle, "captureDataUrl"> & Partial<Pick<StudioMannequinSceneHandle, "captureOpenPoseDataUrl">>) | null,
   scale: number,
   hydrated: boolean,
+  signal?: AbortSignal,
+  kind: StudioCompositionReferenceKind = "composition",
 ): Promise<StudioMannequinCaptureResult> {
   if (!scene || !hydrated) return Promise.reject(new Error("Composition capture is not ready"));
-  return scene.captureDataUrl(scale);
+  if (signal?.aborted) return Promise.reject(new DOMException("Aborted", "AbortError"));
+  if (kind === "openpose") {
+    if (!scene.captureOpenPoseDataUrl) return Promise.reject(new Error("OpenPose capture is not available"));
+    return scene.captureOpenPoseDataUrl(scale, { signal });
+  }
+  return signal ? scene.captureDataUrl(scale, { signal }) : scene.captureDataUrl(scale);
 }
 
 async function admittedImage(dataUrl: string): Promise<boolean> {
@@ -63,16 +73,19 @@ export async function runStudioCompositionReferenceGeneration(
   try {
     const initial = guard();
     if (initial) return initial;
-    const capture = await abortable(input.capture(), input.signal);
+    const capture = await abortable(input.capture(input.signal), input.signal);
     const afterCapture = guard();
     if (afterCapture) return afterCapture;
     if (!Number.isFinite(capture.width) || capture.width <= 0 || !Number.isFinite(capture.height) || capture.height <= 0) {
       return { ok: false, reason: "capture" };
     }
+    const openPose = input.referenceKind === "openpose";
     const reference: StudioAiResolvedImageReference = {
-      referenceId: "composition-capture", role: "method", dataUrl: capture.pngDataUrl,
-      label: "Current 3D composition",
-      guidance: "Follow the camera, framing and pose staging. Replace the mannequin with the requested subject.",
+      referenceId: openPose ? "composition-openpose" : "composition-capture", role: "method", dataUrl: capture.pngDataUrl,
+      label: openPose ? "OpenPose COCO 18 pose reference" : "Current 3D composition",
+      guidance: openPose
+        ? "Use the colored skeleton as a pose and framing reference for the requested subjects. Do not reproduce the colored bones, dots or black background."
+        : "Follow the camera, framing and pose staging. Replace the mannequin with the requested subject.",
     };
     const prepared = prepareStudioAiRoleReferences([reference]);
     if (!prepared.ok || !(await abortable(admittedImage(capture.pngDataUrl), input.signal))) return { ok: false, reason: "capture" };

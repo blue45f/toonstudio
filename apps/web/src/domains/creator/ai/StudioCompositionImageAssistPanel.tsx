@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useI18n } from "@/shared/lib/i18n";
 import { StudioCompositionGenerationBriefPanel } from "./StudioCompositionGenerationBriefPanel";
 import type { CompositionGenerationRequest, CompositionGenerationSnapshot } from "./studio-composition-generation-brief";
 import type { StudioMannequinCaptureResult } from "../scene-3d/studio-mannequin-scene";
 import { isStudioAiConfigured, loadEffectiveStudioAiSettings } from "./studio-ai-settings";
 import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
-import { runStudioCompositionReferenceGeneration, STUDIO_COMPOSITION_GENERATION_TIMEOUT_MS } from "./studio-composition-reference-generation";
+import { runStudioCompositionReferenceGeneration, STUDIO_COMPOSITION_GENERATION_TIMEOUT_MS, type StudioCompositionReferenceKind } from "./studio-composition-reference-generation";
 import { generateStudioCompositionReferenceImage, measureStudioCompositionImage, studioCompositionReferenceProviderReady } from "./studio-composition-reference-runtime";
 import { STUDIO_COMPOSITION_REFERENCE_COPY } from "./studio-composition-reference-i18n";
 
@@ -13,7 +13,8 @@ import { STUDIO_COMPOSITION_REFERENCE_COPY } from "./studio-composition-referenc
 export interface StudioCompositionImageAssistPanelProps {
   readonly snapshot: CompositionGenerationSnapshot | null;
   readonly contextKey: string;
-  readonly captureReference: () => Promise<StudioMannequinCaptureResult>;
+  readonly captureReference: (signal: AbortSignal) => Promise<StudioMannequinCaptureResult>;
+  readonly captureOpenPoseReference?: (signal: AbortSignal) => Promise<StudioMannequinCaptureResult>;
   readonly onInsert: (result: StudioMannequinCaptureResult) => Promise<boolean | void> | boolean | void;
   readonly onInsertCaptureFallback: () => void;
   readonly onBusyChange: (busy: boolean) => void;
@@ -35,6 +36,9 @@ export function StudioCompositionImageAssistPanel(props: StudioCompositionImageA
   const provider = { settings, freeImage };
   const ready = studioCompositionReferenceProviderReady(provider);
   const [busy, setBusy] = useState(false);
+  const [referenceKind, setReferenceKind] = useState<StudioCompositionReferenceKind>("composition");
+  const referenceChoiceId = useId();
+  const selectedKind = props.captureOpenPoseReference ? referenceKind : "composition";
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const activeRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
@@ -61,7 +65,8 @@ export function StudioCompositionImageAssistPanel(props: StudioCompositionImageA
     setNotice(null);
     try {
       const outcome = await runStudioCompositionReferenceGeneration({
-        request, signal: controller.signal, capture: props.captureReference,
+        request, signal: controller.signal, referenceKind: selectedKind,
+        capture: selectedKind === "openpose" && props.captureOpenPoseReference ? props.captureOpenPoseReference : props.captureReference,
         generate: (reference, prompt, signal) => generateStudioCompositionReferenceImage(provider, reference, prompt, signal),
         measure: measureStudioCompositionImage,
         isCurrent: () => mountedRef.current && contextRef.current === context,
@@ -92,6 +97,18 @@ export function StudioCompositionImageAssistPanel(props: StudioCompositionImageA
       <p className="text-xs leading-5 text-fg-2">{ready ? isStudioAiConfigured(settings) ? copy.byok : copy.free : copy.configure}</p>
       {!ready ? <a href="/settings/ai" className="inline-flex min-h-11 items-center text-xs font-semibold text-accent underline">{copy.settings}</a> : null}
       <fieldset disabled={busy || props.disabled} className="m-0 min-w-0 border-0 p-0 disabled:opacity-70" aria-busy={busy}>
+        {props.captureOpenPoseReference ? (
+          <div role="radiogroup" aria-label={copy.referenceKind} className="mb-3 space-y-1">
+            <p className="text-xs font-semibold text-fg">{copy.referenceKind}</p>
+            {(["composition", "openpose"] as const).map((kind) => (
+              <label key={kind} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line px-3 text-xs text-fg">
+                <input type="radio" name={referenceChoiceId} value={kind} checked={selectedKind === kind} onChange={() => setReferenceKind(kind)} />
+                {kind === "openpose" ? copy.openPoseKind : copy.compositionKind}
+              </label>
+            ))}
+            {selectedKind === "openpose" ? <p className="text-xs leading-5 text-fg-2">{copy.openPoseHint}</p> : null}
+          </div>
+        ) : null}
         <StudioCompositionGenerationBriefPanel
           snapshot={props.snapshot} onInsertCaptureFallback={props.onInsertCaptureFallback}
           captureFallbackMode={props.captureFallbackMode} locale={locale}

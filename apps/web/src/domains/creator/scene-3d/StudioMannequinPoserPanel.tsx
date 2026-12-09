@@ -97,6 +97,7 @@ import { StudioMannequinPoseSection } from "./StudioMannequinPoserPoseSection";
 import { StudioShaperPanel } from "./StudioShaperPanel";
 import { StudioCompositionImageAssistPanel } from "../ai/StudioCompositionImageAssistPanel";
 import { captureStudioCompositionReference } from "../ai/studio-composition-reference-generation";
+import { StudioMannequinOpenPoseExport } from "./openpose/StudioMannequinOpenPoseExport";
 import type { StudioMannequinPoserPanelContract } from "./studio-mannequin-poser-panel-contract";
 import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
 import "../studio-3d-ui/studio-3d-reference-workspace.css";
@@ -1762,10 +1763,14 @@ export function StudioMannequinPoserPanel({
                     handTracking={handTracking} onToggleHandTracking={handleToggleHandTracking}
                     handTrackingLoading={handTrackingLoading} handTrackingError={handTrackingError}
                   />
+                  <StudioMannequinOpenPoseExport getScene={() => sceneRef.current} scale={captureScale}
+                    contextKey={generationContextKey} onBusyChange={setCapturing}
+                    disabled={capturing || persistenceStatus !== "ready" || Boolean(sceneError) || !sceneReady || webglContextLost} />
                   <div className="mt-3 border-t border-line/60 pt-3">
                     <StudioCompositionImageAssistPanel
                       snapshot={compositionSnapshot} contextKey={generationContextKey}
-                      captureReference={() => captureStudioCompositionReference(sceneRef.current, captureScale, hydrationSafeForFinalFlushRef.current)}
+                      captureReference={(signal) => captureStudioCompositionReference(sceneRef.current, captureScale, hydrationSafeForFinalFlushRef.current, signal)}
+                      captureOpenPoseReference={(signal) => captureStudioCompositionReference(sceneRef.current, captureScale, hydrationSafeForFinalFlushRef.current, signal, "openpose")}
                       onInsert={onInsert} onBusyChange={setCapturing} onInserted={persistState}
                       onInsertCaptureFallback={handleCapture} captureFallbackMode={captureTarget}
                       disabled={capturing || persistenceStatus !== "ready" || Boolean(sceneError) || !sceneReady || webglContextLost}

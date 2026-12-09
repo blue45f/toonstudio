@@ -44,6 +44,7 @@ const sceneHandle: StudioMannequinSceneHandle = {
   resetCamera: vi.fn(),
   resize: vi.fn(),
   invalidate: vi.fn(),
+  captureOpenPoseDataUrl: vi.fn(async () => ({ pngDataUrl: "data:image/png;base64,AAAA", width: 640, height: 480 })),
   captureDataUrl: vi.fn(async () => ({
     pngDataUrl: "data:image/png;base64,AAAA",
     width: 640,

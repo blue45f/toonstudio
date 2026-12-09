@@ -48,7 +48,7 @@ export async function generateStudioCompositionReferenceImage(
   const { generateStudioServerFreeImage } = await import("../studio-server-ai-client");
   if (signal.aborted) return { ok: false, code: "network_error", error: "Request cancelled" };
   const result = await generateStudioServerFreeImage({
-    prompt: `Reference image 0: composition reference. Preserve the camera, framing and pose staging. Replace the mannequin with the requested subject.\n\n${prompt}`,
+    prompt: `Reference image 0: ${reference.label ?? "composition reference"}. ${reference.guidance ?? "Preserve the camera, framing and pose staging. Replace the mannequin with the requested subject."}\n\n${prompt}`,
     references: [payload],
   }, signal);
   return result.ok ? {

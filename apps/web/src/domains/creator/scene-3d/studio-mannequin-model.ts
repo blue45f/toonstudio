@@ -11,6 +11,7 @@
  */
 
 import { buildSplayedHandDigitPrimitives } from "./studio-mannequin-hand-geometry";
+import { buildStudioMannequinHeadPrimitives, type StudioMannequinHeadLandmarkId } from "./studio-mannequin-head-primitives";
 
 export { STUDIO_MANNEQUIN_FINGER_SEGMENT_MAX_DEG } from "./studio-mannequin-hand-geometry";
 
@@ -844,6 +845,7 @@ export type StudioMannequinPrimitiveSpec = {
   | {
       readonly kind: "sphere";
       readonly jointId: StudioMannequinJointId;
+      readonly landmarkId?: StudioMannequinHeadLandmarkId;
       readonly center: StudioMannequinVec3;
       readonly radius: number;
       /** 비균등 스케일(타원체). 생략 시 [1,1,1]. */
@@ -1199,54 +1201,7 @@ export function buildStudioMannequinSpec(
       scale: vec3(1.12, 0.58, 0.92),
       materialRole: "joint",
     },
-    {
-      kind: "sphere",
-      jointId: "head",
-      center: vec3(0, headLen * 0.5, -0.015 * hu),
-      radius: headLen * 0.5,
-      scale: vec3(0.76 * faceWidth, 1, 0.83),
-      materialRole: "body",
-    },
-    {
-      kind: "sphere",
-      jointId: "head",
-      center: vec3(0, headLen * (0.235 - 0.035 * (chinLength - 1)), headLen * 0.14),
-      radius: 0.2 * hu,
-      scale: vec3(1.38 * faceWidth, 0.74 * chinLength, 0.7),
-      materialRole: "body",
-    },
-    ...([-1, 1] as const).map((side): StudioMannequinPrimitiveSpec => ({
-      kind: "sphere",
-      jointId: "head",
-      center: vec3(side * 0.205 * hu * faceWidth, headLen * 0.44, headLen * 0.22),
-      radius: 0.105 * hu,
-      scale: vec3(0.82, 0.72, 0.48),
-      materialRole: "body",
-    })),
-    {
-      kind: "sphere",
-      jointId: "head",
-      center: vec3(0, headLen * 0.52, headLen * (0.42 + 0.025 * (noseHeight - 1))),
-      radius: 0.055 * hu,
-      scale: vec3(0.52, 0.72, 1.18 * noseHeight),
-      materialRole: "landmark",
-    },
-    ...([-1, 1] as const).map((side): StudioMannequinPrimitiveSpec => ({
-      kind: "sphere",
-      jointId: "head",
-      center: vec3(side * 0.395 * hu * faceWidth, headLen * 0.52, -0.005 * hu),
-      radius: 0.062 * hu,
-      scale: vec3(0.42, 0.82, 0.56),
-      materialRole: "landmark",
-    })),
-    ...([-1, 1] as const).map((side): StudioMannequinPrimitiveSpec => ({
-      kind: "sphere",
-      jointId: "head",
-      center: vec3(side * 0.17 * hu * faceWidth, headLen * 0.59, headLen * 0.385),
-      radius: 0.05 * hu * eyeScale,
-      scale: vec3(1, 0.66, 0.32),
-      materialRole: "eye",
-    })),
+    ...buildStudioMannequinHeadPrimitives(hu, { faceWidth, chinLength, eyeScale, noseHeight }),
 
     // ── 팔 ──────────────────────────────────────────────────────────────────
     { kind: "sphere", jointId: "leftUpperArm", center: vec3(0, 0, 0), radius: 0.132 * hu * upperArmR, materialRole: "joint" },

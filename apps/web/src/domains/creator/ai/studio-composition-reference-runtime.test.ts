@@ -66,4 +66,21 @@ describe("기존 참조 이미지 공급자 연결", () => {
     expect(result).toMatchObject({ ok: true, data: { aiProvenance: { model: "requested-model", provider: "images.example" } } });
   });
 
+  it("OpenPose PNG를 무료·개인키의 실제 이미지 참조 인자로 전달한다", async () => {
+    const pose = { ...reference, referenceId: "composition-openpose", label: "OpenPose COCO 18 pose reference", guidance: "Use the colored skeleton for pose; do not reproduce its black background." };
+    const payload = { contentType: "image/png", base64: PNG.split(",")[1] };
+    const signal = new AbortController().signal;
+    calls.prepare.mockResolvedValue(payload);
+    calls.server.mockResolvedValue({ ok: true, data: { dataUrl: PNG, provider: "response-provider", model: "response-model" } });
+    await generateStudioCompositionReferenceImage({ settings: defaults, freeImage }, pose, "scene", signal);
+    expect(calls.server).toHaveBeenCalledWith({ references: [payload], prompt: expect.stringContaining("OpenPose COCO 18 pose reference. Use the colored skeleton") }, signal);
+    expect(calls.server.mock.calls[0]?.[0].prompt).not.toContain("Replace the mannequin");
+    const settings = { ...defaults, apiKey: "fixture-key", baseUrl: "https://images.example/v1" };
+    calls.byok.mockResolvedValue({ ok: true, data: { dataUrl: PNG } });
+    await generateStudioCompositionReferenceImage({ settings, freeImage }, pose, "scene", signal);
+    expect(calls.byok).toHaveBeenCalledWith(settings, [pose], "scene", { signal });
+    expect(calls.byok).toHaveBeenCalledOnce();
+    expect(calls.server).toHaveBeenCalledOnce();
+  });
+
 });

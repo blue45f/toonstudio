@@ -107,4 +107,17 @@ describe("포저 구도 참조 생성", () => {
     expect(await runStudioCompositionReferenceGeneration(s.input)).toEqual({ ok: false, reason: "output" });
     expect(s.onInsert).not.toHaveBeenCalled();
   });
+  it("OpenPose를 명시하면 실제 pose 캡처만 호출하고 원래 장면으로 대체하지 않는다", async () => {
+    const scene = { captureDataUrl: vi.fn(), captureOpenPoseDataUrl: vi.fn(async () => ({ pngDataUrl: PNG, width: 1, height: 1 })) };
+    const signal = new AbortController().signal;
+    await captureStudioCompositionReference(scene, 2, true, signal, "openpose");
+    expect(scene.captureOpenPoseDataUrl).toHaveBeenCalledWith(2, { signal });
+    expect(scene.captureDataUrl).not.toHaveBeenCalled();
+    await expect(captureStudioCompositionReference({ captureDataUrl: scene.captureDataUrl }, 2, true, signal, "openpose")).rejects.toThrow();
+    const s = setup({ referenceKind: "openpose" });
+    expect(await runStudioCompositionReferenceGeneration(s.input)).toEqual({ ok: true });
+    expect(s.capture).toHaveBeenCalledWith(s.controller.signal);
+    expect(s.generate).toHaveBeenCalledWith(expect.objectContaining({ role: "method", referenceId: "composition-openpose", label: "OpenPose COCO 18 pose reference", dataUrl: PNG, guidance: expect.stringContaining("colored skeleton") }), expect.any(String), s.controller.signal);
+  });
+
 });

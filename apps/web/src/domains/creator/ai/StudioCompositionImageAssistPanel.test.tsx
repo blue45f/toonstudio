@@ -27,7 +27,8 @@ function setup() {
   const captureReference = vi.fn(async () => ({ pngDataUrl: PNG, width: 1, height: 1 }));
   const onInsert = vi.fn(() => true);
   const onBusyChange = vi.fn();
-  const props = { snapshot, captureReference, onInsert, onBusyChange, onInsertCaptureFallback: vi.fn() };
+  const captureOpenPoseReference = vi.fn(async () => ({ pngDataUrl: PNG, width: 1, height: 1 }));
+  const props = { snapshot, captureReference, captureOpenPoseReference, onInsert, onBusyChange, onInsertCaptureFallback: vi.fn() };
   const view = render(<MemoryRouter><StudioCompositionImageAssistPanel {...props} contextKey="document-a:page-a" /></MemoryRouter>);
   return { ...view, ...props, rerenderContext: (contextKey: string) => view.rerender(<MemoryRouter><StudioCompositionImageAssistPanel {...props} contextKey={contextKey} /></MemoryRouter>) };
 }
@@ -90,4 +91,31 @@ describe("포저 생성 명시 실행과 수명", () => {
     expect(screen.queryByRole("button", { name: "구도로 생성" })).toBeNull();
     expect(screen.getByRole("link", { name: "이미지 AI 설정" })).toBeTruthy();
   });
+  it("OpenPose 선택만으로 생성하지 않고 명시 생성 때 선택한 PNG와 signal을 전달한다", async () => {
+    const s = setup();
+    fireEvent.click(screen.getByRole("radio", { name: "OpenPose 18관절" }));
+    expect(s.captureOpenPoseReference).not.toHaveBeenCalled();
+    expect(calls.generate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "구도로 생성" }));
+    await waitFor(() => expect(s.onInsert).toHaveBeenCalledOnce());
+    expect(s.captureReference).not.toHaveBeenCalled();
+    expect(s.captureOpenPoseReference).toHaveBeenCalledWith(expect.any(AbortSignal));
+    expect(calls.generate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ referenceId: "composition-openpose", role: "method", dataUrl: PNG }), expect.any(String), expect.any(AbortSignal));
+  });
+
+  it("OpenPose 인코딩 중 취소하면 늦은 PNG로 공급자를 호출하지 않는다", async () => {
+    let complete: ((value: { pngDataUrl: string; width: number; height: number }) => void) | undefined;
+    const s = setup();
+    s.captureOpenPoseReference.mockImplementation(() => new Promise((resolve) => { complete = resolve; }));
+    fireEvent.click(screen.getByRole("radio", { name: "OpenPose 18관절" }));
+    fireEvent.click(screen.getByRole("button", { name: "구도로 생성" }));
+    fireEvent.click(screen.getByRole("button", { name: "생성 취소" }));
+    expect(await screen.findByText(/생성을 취소했어요/)).toBeTruthy();
+    const resolve = complete;
+    if (!resolve) throw new Error("OpenPose capture was not started");
+    await act(async () => { resolve({ pngDataUrl: PNG, width: 1, height: 1 }); });
+    expect(calls.generate).not.toHaveBeenCalled();
+    expect(s.onInsert).not.toHaveBeenCalled();
+  });
+
 });
