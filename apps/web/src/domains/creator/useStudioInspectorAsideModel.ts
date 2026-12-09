@@ -1,12 +1,6 @@
+import { useStudioInspectorImageToolRequests } from "./useStudioInspectorImageToolRequests";
 import { useEffect, useMemo, useState } from "react";
 
-import {
-  isStudioFreeLayerEditOpenDetail,
-  resolveStudioFreeLayerEditOpenRequest,
-  STUDIO_FREE_LAYER_EDIT_OPEN_EVENT,
-} from "./ai/studio-free-image-layer-edit-request";
-import { STUDIO_FREE_LAYER_EDIT_TARGET_COPY } from "./ai/studio-free-image-layer-edit-target";
-import { isStudioImageFillToolOpenDetail, resolveStudioImageFillToolOpenRequest, STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, STUDIO_IMAGE_FILL_TOOL_TARGET_COPY } from "./ai/studio-image-fill-tools-open-request";
 import { adjustStudioBrushSize } from "./brush/studio-draw-ux";
 import {
   STUDIO_SUB_TOOL_PALETTE_DEFAULT_CATEGORY_ID,
@@ -19,12 +13,6 @@ import {
   type StudioRasterToolAvailabilityContext,
 } from "./render/studio-raster-tool-availability";
 import { localizeStudioInspectorRasterPolicy } from "./render/studio-raster-tool-reason-localization";
-import {
-  isStudioShadingAssistOpenDetail,
-  resolveStudioShadingAssistOpenRequest,
-  STUDIO_SHADING_ASSIST_OPEN_EVENT,
-  STUDIO_SHADING_ASSIST_TARGET_COPY,
-} from "./shading/studio-shading-assist-open-request";
 import { CANVAS_W } from "./studio-assets";
 import { BRUSH_PRESETS } from "./studio-brush";
 import { isCropRectNoop } from "./studio-crop";
@@ -536,66 +524,13 @@ export function useStudioInspectorAsideModel(
     };
   }, [inspectorLayout, changeInspectorLayout]);
 
-  // 모드 패널·AI 도구 팝오버·생성 큐의 그림 레이어 AI 지우기·채우기·넓히기 열기 요청(REA 8회차). 판단은 순수 함수가
-  // 하고 여기서는 효과(그리기 도구 해제·패널 펼치기·빠른 수정 탭)만 적용한 뒤 결과를 detail로 돌려준다.
-  useEffect(() => {
-    const openFreeLayerEdit = (event: Event) => {
-      const detail = event instanceof CustomEvent ? event.detail : null;
-      if (!isStudioFreeLayerEditOpenDetail(detail)) return;
-      const decision = resolveStudioFreeLayerEditOpenRequest({
-        selected, masterEditMode, groups, reviewLocked: activeSurfaceReviewLocked, collaborationLocked: collaborationDocumentLocked,
-        workAssetReason: selectedWorkAssetDestructiveEditReason, drawing: inspectorDrawing, panelOpen: visibleRightPanelOpen, layout: inspectorLayout,
-      });
-      detail.outcome = decision.outcome;
-      if (decision.code) detail.reason = t(...STUDIO_FREE_LAYER_EDIT_TARGET_COPY[decision.code]);
-      if (decision.effects.selectTool) setTool("select");
-      if (decision.effects.openRightPanel) setRightPanelOpen(true);
-      if (decision.effects.layout) changeInspectorLayout(decision.effects.layout);
-    };
-    window.addEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, openFreeLayerEdit);
-    return () => window.removeEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, openFreeLayerEdit);
-  }, [selected, masterEditMode, groups, activeSurfaceReviewLocked, collaborationDocumentLocked, selectedWorkAssetDestructiveEditReason, inspectorDrawing, visibleRightPanelOpen, inspectorLayout, changeInspectorLayout, setRightPanelOpen, setTool, t]);
-
-  // 같은 열기 요청 패턴으로 "자동 명암"을 AI 입체로 연다(REA 9회차). 보정 패널이 그려질 때만(filter 사용 가능) 열었다고 답한다.
-  const shadingFilterAvailable = rasterAvailability("filter").entry.enabled;
-  useEffect(() => {
-    const openShadingAssist = (event: Event) => {
-      const detail = event instanceof CustomEvent ? event.detail : null;
-      if (!isStudioShadingAssistOpenDetail(detail)) return;
-      const decision = resolveStudioShadingAssistOpenRequest({
-        selected, masterEditMode, groups, reviewLocked: activeSurfaceReviewLocked, collaborationLocked: collaborationDocumentLocked,
-        filterAvailable: shadingFilterAvailable, drawing: inspectorDrawing, panelOpen: visibleRightPanelOpen, layout: inspectorLayout,
-      });
-      detail.outcome = decision.outcome;
-      if (decision.code) detail.reason = t(...STUDIO_SHADING_ASSIST_TARGET_COPY[decision.code]);
-      if (decision.effects.selectTool) setTool("select");
-      if (decision.effects.openRightPanel) setRightPanelOpen(true);
-      if (decision.effects.layout) changeInspectorLayout(decision.effects.layout);
-    };
-    window.addEventListener(STUDIO_SHADING_ASSIST_OPEN_EVENT, openShadingAssist);
-    return () => window.removeEventListener(STUDIO_SHADING_ASSIST_OPEN_EVENT, openShadingAssist);
-  }, [selected, masterEditMode, groups, activeSurfaceReviewLocked, collaborationDocumentLocked, shadingFilterAvailable, inspectorDrawing, visibleRightPanelOpen, inspectorLayout, changeInspectorLayout, setRightPanelOpen, setTool, t]);
-
-  // 같은 열기 요청 패턴으로 "채우기·선화" 탭의 선화 정리·자동 채색 힌트를 연다(AI 작업 바로가기). 패널이 실제로 그려질 때만
-  // 열었다고 답하고, 그림이 없으면 탭만 돌려 두어 1분 안에 그림을 고르면 패널이 대기 요청을 꺼낸다.
-  useEffect(() => {
-    const openImageFillTool = (event: Event) => {
-      const detail = event instanceof CustomEvent ? event.detail : null;
-      if (!isStudioImageFillToolOpenDetail(detail)) return;
-      const decision = resolveStudioImageFillToolOpenRequest({
-        tool: detail.tool, selected, masterEditMode, groups, reviewLocked: activeSurfaceReviewLocked,
-        collaborationLocked: collaborationDocumentLocked, readable: Boolean(selectedReadableImageSource),
-        workAssetReason: selectedWorkAssetDestructiveEditReason, drawing: inspectorDrawing, panelOpen: visibleRightPanelOpen, layout: inspectorLayout,
-      });
-      detail.outcome = decision.outcome;
-      if (decision.code) detail.reason = t(...STUDIO_IMAGE_FILL_TOOL_TARGET_COPY[decision.code]);
-      if (decision.effects.selectTool) setTool("select");
-      if (decision.effects.openRightPanel) setRightPanelOpen(true);
-      if (decision.effects.layout) changeInspectorLayout(decision.effects.layout);
-    };
-    window.addEventListener(STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, openImageFillTool);
-    return () => window.removeEventListener(STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, openImageFillTool);
-  }, [selected, masterEditMode, groups, activeSurfaceReviewLocked, collaborationDocumentLocked, selectedReadableImageSource, selectedWorkAssetDestructiveEditReason, inspectorDrawing, visibleRightPanelOpen, inspectorLayout, changeInspectorLayout, setRightPanelOpen, setTool, t]);
+  useStudioInspectorImageToolRequests({
+    selected, masterEditMode, groups, reviewLocked: activeSurfaceReviewLocked,
+    collaborationLocked: collaborationDocumentLocked, readable: Boolean(selectedReadableImageSource),
+    workAssetReason: selectedWorkAssetDestructiveEditReason, drawing: inspectorDrawing,
+    panelOpen: visibleRightPanelOpen, layout: inspectorLayout, filterAvailable: rasterAvailability("filter").entry.enabled,
+    setTool, setRightPanelOpen, changeInspectorLayout, announce: announceDrawingShortcut,
+  });
 
   const shouldMountImageInspectorTab = (tab: StudioImageInspectorSection) =>
     activeImageInspectorTab === tab || activatedImageInspectorTabs.has(tab);

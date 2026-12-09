@@ -1,3 +1,5 @@
+import { STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../studio-inspector-image-tool-channel";
+
 /**
  * 그림 레이어 "자동 명암" 섹션을 AI 입체가 골라진 채 여는 요청(REA 9회차, REA 8 studio-free-image-layer-edit-request.ts와
  * 같은 모양).
@@ -5,7 +7,7 @@
  * 모드 패널(3D "조명 프리셋"·일러스트 "광원 제안")·AI 생성 큐 안내·확장 도구 서랍·AI 도구 팝오버는 인스펙터 밖에 있어
  * 섹션을 직접 열 수 없다. 그래서 대기 요청을 이 모듈에 적고(60초 유효) 창 이벤트를 동기로 보내, 인스펙터
  * (useStudioInspectorAsideModel)가 판단해 detail에 적은 결과를 그 자리에서 돌려받는다. 듣는 곳이 없으면(휴대 기기에서
- * 속성 시트가 닫혀 있는 등) "unhandled"다. 빠른 수정 탭의 보정 패널이 대기 요청을 보고 "자동 명암" 섹션을 펼치고, 섹션의
+ * 속성 시트가 닫혀 있는 등) "unhandled"다. 상시 헤더가 있으면 정본 패널·모바일 시트를 깨워 "opening"을 반환하고, 마운트 뒤 현재 대상 검사를 다시 한다. 빠른 수정 탭의 보정 패널이 대기 요청을 보고 "자동 명암" 섹션을 펼치고, 섹션의
  * 패널이 요청을 꺼내 AI 입체를 고른다(자동 실행은 하지 않는다). 섹션이 그려지지 않는 그림(숨김·마스터 편집·잠금·조정·
  * 움직이는 그림·보정 도구를 쓸 수 없는 상태)이면 "unsupported"로 답하고 대기 요청을 지운다. 팀 소재 원본·잠긴 레이어·
  * 3D 캡처는 막지 않는다(새 레이어를 위에 얹을 뿐이고 바로 합성 버튼만 지금처럼 숨긴다).
@@ -17,7 +19,7 @@ import type { El } from "../studio-element-model";
 import type { StudioInspectorLayout } from "../studio-inspector-layout";
 
 export type StudioShadingAssistGeometryRequest = "depth" | "normal-map" | null;
-export type StudioShadingAssistOpenOutcome = "opened" | "no-image" | "unsupported" | "unhandled";
+export type StudioShadingAssistOpenOutcome = "opened" | "opening" | "no-image" | "unsupported" | "unhandled";
 
 export const STUDIO_SHADING_ASSIST_OPEN_EVENT = "studio-shading-assist-open";
 export const STUDIO_SHADING_ASSIST_REQUEST_TTL_MS = 60_000;
@@ -80,7 +82,9 @@ export function requestStudioShadingAssistOpen(
   if (typeof window === "undefined") return { outcome: "unhandled" };
   const detail: StudioShadingAssistOpenDetail = { geometry };
   window.dispatchEvent(new CustomEvent<StudioShadingAssistOpenDetail>(STUDIO_SHADING_ASSIST_OPEN_EVENT, { detail }));
-  const outcome = detail.outcome ?? "unhandled";
+  let outcome = detail.outcome ?? "unhandled";
+  if (outcome === "opened") wakeStudioImageToolInspector({ primary: "properties", image: "quick" });
+  else if (outcome !== "unsupported" && wakeStudioImageToolInspector() && outcome === "unhandled") outcome = "opening";
   if (outcome === "unsupported") setPending(null);
   return detail.reason ? { outcome, reason: detail.reason } : { outcome };
 }
@@ -111,7 +115,7 @@ export interface StudioShadingAssistOpenInput {
 }
 
 export interface StudioShadingAssistOpenDecision {
-  readonly outcome: Exclude<StudioShadingAssistOpenOutcome, "unhandled">;
+  readonly outcome: Exclude<StudioShadingAssistOpenOutcome, "unhandled" | "opening">;
   readonly code?: StudioShadingAssistTargetCode;
   readonly effects: {
     readonly layout?: StudioInspectorLayout;
@@ -163,6 +167,7 @@ export const STUDIO_SHADING_ASSIST_TARGET_COPY: Readonly<Record<StudioShadingAss
 
 /** 열기 결과 알림(키, 한국어 기본 문구). unsupported는 {reason}을 채운다. */
 export const STUDIO_SHADING_ASSIST_ROUTE_COPY: Readonly<Record<StudioShadingAssistOpenOutcome, readonly [key: string, ko: string]>> = {
+  opening: STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY,
   opened: ["studio.shadingDepth.route.opened", "자동 명암을 AI 입체로 열었어요."],
   "no-image": ["studio.shadingDepth.route.noImage", "캔버스에서 그림 레이어를 먼저 골라 주세요. 1분 안에 고르면 바로 열려요."],
   unsupported: ["studio.shadingDepth.route.unsupported", "이 그림에는 쓸 수 없어요: {reason}"],

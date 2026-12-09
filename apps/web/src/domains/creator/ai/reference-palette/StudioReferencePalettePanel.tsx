@@ -1,5 +1,5 @@
 import { ChevronDown, Loader2, Palette, Upload, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
@@ -12,6 +12,7 @@ import {
 } from "./studio-reference-palette";
 import { useReferencePaletteText } from "./studio-reference-palette-i18n";
 import { useReferencePaletteImage } from "./useReferencePaletteImage";
+import { useReferencePaletteAi } from "./useReferencePaletteAi";
 
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:border-accent disabled:opacity-50";
 const INPUT = "min-h-11 min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none focus:border-accent";
@@ -29,12 +30,13 @@ function initialRegions(prompt: string): ReferencePaletteRegion[] {
 }
 
 export function StudioReferencePalettePanel({
-  prompt, onPromptChange, busy, onPickColor,
+  prompt, onPromptChange, busy, onPickColor, referenceTargetKey,
 }: {
   readonly prompt: string;
   readonly onPromptChange: (value: string) => void;
   readonly busy: boolean;
   readonly onPickColor?: (color: string) => void;
+  readonly referenceTargetKey?: string;
 }) {
   const text = useReferencePaletteText();
   const [open, setOpen] = useState(false);
@@ -46,6 +48,15 @@ export function StudioReferencePalettePanel({
   const [selectedRegion, setSelectedRegion] = useState("hair");
   const [newRegion, setNewRegion] = useState("");
   const [editError, setEditError] = useState<ReferencePaletteError | null>(null);
+  const ai = useReferencePaletteAi({
+    file: image.image?.file ?? null, regions, targetKey: referenceTargetKey, disabled: busy,
+    onResult: (colors) => {
+      const detected = new Map(colors.map((entry) => [entry.region.toLowerCase(), entry.color]));
+      setRegions((current) => current.map((entry) => detected.has(entry.region.toLowerCase())
+        ? { ...entry, color: detected.get(entry.region.toLowerCase()) ?? null } : entry));
+      setEditError(null);
+    },
+  });
   const selected = regions.find((entry) => entry.region === selectedRegion) ?? regions[0] ?? null;
   const parsed = parseReferencePalettePrompt(prompt);
   const serialized = serializeReferencePalette(regions);
@@ -53,6 +64,24 @@ export function StudioReferencePalettePanel({
   const applied = parsed.ok && serialized.ok && parsed.value.block === serialized.value;
   const hasAppliedColors = parsed.ok && parsed.value.regions.length > 0;
   const invalid = editError ?? (parsed.ok ? null : parsed.error) ?? image.error;
+  const appliedBlock = parsed.ok ? parsed.value.block : null;
+  const previousAppliedBlock = useRef(appliedBlock);
+  const draftBlock = serialized.ok ? serialized.value : null;
+  const cancelAi = ai.cancel;
+
+  useEffect(() => {
+    if (previousAppliedBlock.current === appliedBlock) return;
+    previousAppliedBlock.current = appliedBlock;
+    if (appliedBlock === null) return;
+    if (draftBlock !== appliedBlock) cancelAi();
+    // 라이브러리 등 외부에서 불러온 배색을 화면에도 반영한다. 자유 지시 편집은 초안을 바꾸지 않는다.
+    setRegions((current) => {
+      const currentBlock = serializeReferencePalette(current);
+      // 이 패널에서 직접 적용한 경우에는 미지정 사용자 부위와 삭제한 기본 부위도 유지한다.
+      return currentBlock.ok && currentBlock.value === appliedBlock ? current : initialRegions(appliedBlock);
+    });
+    setEditError(null);
+  }, [appliedBlock, draftBlock, cancelAi]);
 
   function regionLabel(region: string) {
     const standard = REFERENCE_PALETTE_DEFAULT_REGIONS.find((value) => value === region);
@@ -61,11 +90,13 @@ export function StudioReferencePalettePanel({
 
   function assignColor(color: string | null) {
     if (!selected) return;
+    ai.cancel();
     setRegions((current) => current.map((entry) => entry.region === selected.region ? { ...entry, color } : entry));
     setEditError(null);
   }
 
   function addRegions() {
+    ai.cancel();
     const result = addReferencePaletteRegions(regions, newRegion);
     if (!result.ok) { setEditError(result.error); return; }
     setRegions(result.value);
@@ -81,6 +112,7 @@ export function StudioReferencePalettePanel({
   }
 
   function resetColors() {
+    ai.cancel();
     image.reset();
     setRegions(createReferencePaletteRegions());
     setSelectedRegion("hair");
@@ -109,7 +141,7 @@ export function StudioReferencePalettePanel({
             onDragOver={(event) => { event.preventDefault(); }}
             onDrop={(event) => {
               event.preventDefault();
-              if (!busy) image.selectFile(event.dataTransfer.files[0]);
+              if (!busy) { ai.cancel(); image.selectFile(event.dataTransfer.files[0]); }
             }}
             className="space-y-2 rounded-lg border border-dashed border-line p-2"
           >
@@ -121,6 +153,7 @@ export function StudioReferencePalettePanel({
               tabIndex={-1}
               aria-label={text("chooseImage")}
               onChange={(event) => {
+                ai.cancel();
                 image.selectFile(event.currentTarget.files?.[0]);
                 event.currentTarget.value = "";
               }}
@@ -206,7 +239,7 @@ export function StudioReferencePalettePanel({
                 <button
                   type="button"
                   aria-label={text("removeRegion", { region: regionLabel(entry.region) })}
-                  onClick={() => { setRegions((current) => current.filter((value) => value.region !== entry.region)); setEditError(null); }}
+                  onClick={() => { ai.cancel(); setRegions((current) => current.filter((value) => value.region !== entry.region)); setEditError(null); }}
                   className={cn(BUTTON, STUDIO_FOCUS_RING, "shrink-0 px-0")}
                 ><X size={14} aria-hidden /></button>
               </div>
@@ -224,7 +257,7 @@ export function StudioReferencePalettePanel({
                 onKeyDown={(event) => {
                   if (event.nativeEvent.isComposing) return;
                   if (event.key === "Enter" || event.key === ",") { event.preventDefault(); addRegions(); }
-                  if (event.key === "Backspace" && !newRegion) setRegions((current) => current.slice(0, -1));
+                  if (event.key === "Backspace" && !newRegion) { ai.cancel(); setRegions((current) => current.slice(0, -1)); }
                 }}
                 className={cn(INPUT, "w-full flex-1")}
               />
@@ -232,12 +265,37 @@ export function StudioReferencePalettePanel({
             </div>
             <p className="text-xs leading-relaxed text-fg-2">{text("regionHint")} · {text("count", { count: regions.length })}</p>
           </div>
+          <section aria-label={text("aiTitle")} className="space-y-2 rounded-lg border border-line bg-card/60 p-2">
+            <p className="text-xs font-semibold text-fg">{text("aiTitle")}</p>
+            <label className="flex flex-col gap-1 text-xs text-fg-2">
+              {text("aiConnection")}
+              <select value={ai.selectedRouteId} onChange={(event) => ai.chooseRoute(event.target.value)} className={cn(INPUT, "w-full")}>
+                <option value="">{text("aiChooseConnection")}</option>
+                {ai.routes.map((route) => <option key={route.routeId} value={route.routeId}>
+                  {route.managed ? text("aiManagedConnection") : route.label + " · " + route.model}
+                </option>)}
+              </select>
+            </label>
+            {!ai.configured ? <p className="text-xs leading-relaxed text-fg-2">{text("aiConnectionRequired")}</p> : null}
+            <p className="text-xs leading-relaxed text-fg-2">{text("aiDisclosure")}</p>
+            <button type="button" disabled={!image.image || ai.busy || !regions.length} onClick={() => void ai.read()} className={cn(BUTTON, STUDIO_FOCUS_RING, "w-full")}>
+              {ai.busy ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden /> : null}
+              {text(ai.busy ? "aiReading" : "aiRead")}
+            </button>
+            {ai.busy ? <button type="button" onClick={ai.cancel} className={cn(BUTTON, STUDIO_FOCUS_RING, "w-full")}>{text("aiCancel")}</button> : null}
+            {ai.state.phase === "done" ? <p role="status" className="break-words text-xs leading-relaxed text-fg-2">
+              {text("aiDone", { count: ai.state.count, model: ai.state.model })}
+            </p> : null}
+            {ai.state.phase === "error" ? <p role="alert" className="text-xs leading-relaxed text-bad">
+              {text(ai.state.code)}{ai.state.detail ? " " + ai.state.detail : ""}
+            </p> : null}
+          </section>
           {invalid ? <p role="alert" className="text-xs leading-relaxed text-bad">{text(invalid)}</p> : null}
           {!applied && (assignedCount > 0 || hasAppliedColors) ? <p role="status" className="text-xs text-fg-2">{text("pending")}</p> : null}
           {applied && assignedCount > 0 ? <p role="status" className="text-xs text-fg-2">{text("applied", { count: assignedCount })}</p> : null}
           <button
             type="button"
-            disabled={applied || (!assignedCount && !hasAppliedColors)}
+            disabled={ai.busy || applied || (!assignedCount && !hasAppliedColors)}
             onClick={applyColors}
             className={cn(BUTTON, STUDIO_FOCUS_RING, "w-full border-accent/40 bg-accent/10")}
           >{text("apply")}</button>

@@ -3,7 +3,7 @@
  * Connection status · production director · tool tabs · prompt presets · recent chips · tool slot.
  *
  * Layout contract: parent must give a bounded height (flex + min-h-0). This hub is
- * column-flex with a scrollable tool body so generate actions stay reachable.
+ * column-flex with one scrollable surface so headers cannot collapse the tool body.
  */
 import {
   CheckCircle2,
@@ -172,7 +172,7 @@ export function StudioAiAssistHub({
   return (
     <div
       className={cn(
-        "pointer-events-auto relative z-[1] isolate flex min-h-0 flex-1 flex-col gap-2",
+        "pointer-events-auto relative z-[1] isolate flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain pr-0.5",
         className,
       )}
       data-studio-ai-assist-hub="true"
@@ -296,7 +296,7 @@ export function StudioAiAssistHub({
 
       {providerSlot ? <div className="shrink-0">{providerSlot}</div> : null}
 
-      {/* Tool tabs — sticky within hub scroll is not needed; kept fixed above body */}
+      {/* 도구 탭과 실행 폼을 같은 스크롤 영역에 둔다. */}
       <div
         className="flex shrink-0 gap-1 overflow-x-auto pb-0.5 [scrollbar-width:thin]"
         role="tablist"
@@ -443,8 +443,8 @@ export function StudioAiAssistHub({
         </dl>
       </details>
 
-      {/* Scrollable body: presets + recent + active tool form */}
-      <div className="pointer-events-auto relative z-[1] flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain pr-0.5">
+      {/* 헤더가 길어져도 실제 도구 높이를 유지하고 Hub에서 함께 스크롤한다. */}
+      <div className="pointer-events-auto relative z-[1] flex shrink-0 flex-col gap-2">
         {presets.length > 0 ? (
           <div className="shrink-0">
             <p className="mb-1 text-xs font-semibold text-fg-2">빠른 예시</p>

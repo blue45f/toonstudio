@@ -70,13 +70,15 @@ describe("studio auto-color hints panel export boundary", () => {
     const mountAt = inspector.indexOf("<StudioAutoColorHintsPanel");
     expect(mountAt).toBeGreaterThanOrEqual(0);
     // Span the JSX open + onRun body + multi-layer onApplyNewLayer handler.
-    const mountSnippet = inspector.slice(mountAt, mountAt + 3_200);
+    const mountSnippet = inspector.slice(mountAt, inspector.indexOf("<StudioColorizeMaskHostSection", mountAt));
     expect(mountSnippet).toMatch(/onRun=\{async\s*\(request\)\s*=>/u);
     // Dynamic import may be multi-line (`import(\n  "./…")`); match the call shape.
     expect(mountSnippet).toMatch(
       /import\s*\(\s*["']\.\/studio-auto-color-hints-worker-client["']\s*\)/u,
     );
     expect(mountSnippet).toContain("runStudioAutoColorHintsWorker");
+    expect(mountSnippet).toContain("{...autoColorLayerPair}");
+    expect(inspector).toContain("useStudioAutoColorLayerPairHost(model)");
     // Reserved linked-pass locators are resolved through the shared verified raster presentation
     // before on-demand pixel decode (never passed to the panel as a raw private scheme).
     expect(mountSnippet).toMatch(/\bimageSrc=\{selectedReadableImageSource\}/u);

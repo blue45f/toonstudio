@@ -11,6 +11,7 @@ import {
 interface ReferenceImage {
   readonly src: string;
   readonly name: string;
+  readonly file: File;
 }
 
 /** 파일 교체·재시도·언마운트 뒤 오래된 결과를 버리고 객체 URL을 반환한다. */
@@ -54,7 +55,7 @@ export function useReferencePaletteImage() {
     requestRef.current += 1;
     if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     objectUrlRef.current = src;
-    setImage({ src, name: file.name });
+    setImage({ src, name: file.name, file });
     void extract(src);
   }
 

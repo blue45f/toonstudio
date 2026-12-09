@@ -29,7 +29,6 @@ import {
   applyStudioAutoColorHintsAdvancedFillBatch,
   applyStudioAutoColorHintsToPaintTarget,
   createStudioAutoColorBlankPaintTarget,
-  STUDIO_AUTO_COLOR_APPLY_TARGET_MODES,
   STUDIO_AUTO_COLOR_SCRIBBLE_PALETTE,
   studioAutoColorScribbleSeedFromRecommendation,
   type StudioAutoColorApplyTargetMode,
@@ -47,6 +46,9 @@ import {
   summarizeStudioAutoColorHintPlan,
   type StudioAutoColorHintPlanSummary,
 } from "./studio-auto-color-hints-summary";
+
+import { StudioAutoColorApplyControls } from "./StudioAutoColorApplyControls";
+import type { StudioAutoColorLayerPairOutput } from "./studio-auto-color-layer-pair";
 
 import { BetaBadge } from "@/shared/components/ui/beta-badge";
 import { StudioAiConnectionBadge } from "./ai/StudioAiConnectionBadge";
@@ -77,6 +79,9 @@ export interface StudioAutoColorHintsPanelProps {
    * pixels are decoded on Run (with auto-color max-pixel downscale). Browser only.
    */
   readonly imageSrc?: string | null;
+  readonly targetKey?: string;
+  readonly onApplyLayerPair?: (output: StudioAutoColorLayerPairOutput) => boolean | void;
+  readonly layerPairUnavailableReason?: string | null;
   /** Optional color seeds; when omitted, the panel uses its scribble seed list. */
   readonly seeds?: readonly StudioAutoColorHintSeed[];
   /** Optional full request override (image/seeds/options). Wins over image/seeds props. */
@@ -191,6 +196,9 @@ export function StudioAutoColorHintsPanel({
   onRun,
   onApplyResult,
   onApplyNewLayer,
+  onApplyLayerPair,
+  layerPairUnavailableReason,
+  targetKey,
   scribbleCanvasArmed,
   onScribbleCanvasArmedChange,
   canvasSeedHit = null,
@@ -226,7 +234,7 @@ export function StudioAutoColorHintsPanel({
     STUDIO_AUTO_COLOR_SCRIBBLE_PALETTE.find((entry) => entry.id === activePaletteId)
     ?? STUDIO_AUTO_COLOR_SCRIBBLE_PALETTE[0]!;
   const effectiveSeeds = seedsProp ?? scribbleSeeds;
-  const inputs = useMemo(() => ({ image, imageSrc, seeds: effectiveSeeds, request }), [image, imageSrc, effectiveSeeds, request]);
+  const inputs = useMemo(() => ({ image, imageSrc, seeds: effectiveSeeds, request, targetKey }), [image, imageSrc, effectiveSeeds, request, targetKey]);
   const activeInputs = useRef<typeof inputs | null>(null);
   const [plannedInputs, setPlannedInputs] = useState<typeof inputs | null>(null);
   useLayoutEffect(() => {
@@ -236,7 +244,7 @@ export function StudioAutoColorHintsPanel({
   const clearSourceSize = useEffectEvent(() => onPlanImageSize?.(null));
   useLayoutEffect(() => () => clearSourceSize(), [image, imageSrc, request]);
   const planIsCurrent = inputs === plannedInputs;
-  const sameLineArt = plannedInputs !== null && plannedInputs.image === image && plannedInputs.imageSrc === imageSrc && plannedInputs.request === request;
+  const sameLineArt = plannedInputs !== null && plannedInputs.image === image && plannedInputs.imageSrc === imageSrc && plannedInputs.request === request && plannedInputs.targetKey === targetKey;
   const canvasArmed = scribbleCanvasArmed ?? localCanvasArmed;
 
   function setCanvasArmed(next: boolean) {
@@ -299,16 +307,11 @@ export function StudioAutoColorHintsPanel({
     onCanvasSeedHitConsumed?.();
   }, [canvasSeedHit, canvasSeedHits, seedsProp, activePalette, onCanvasSeedHitConsumed]);
   // Enable from summary metrics only (refs are set synchronously before summary state).
-  const canApplySelected =
-    planIsCurrent && Boolean(onApplyResult)
-    && summary?.status === "ready"
-    && (summary.operationCount ?? 0) > 0;
-  const canApplyNewLayer =
-    planIsCurrent && Boolean(onApplyNewLayer)
-    && summary?.status === "ready"
-    && (summary.operationCount ?? 0) > 0;
-  const canApply =
-    applyTargetMode === "new-paint-layer" ? canApplyNewLayer : canApplySelected;
+  const available = {
+    selected: Boolean(onApplyResult), "new-paint-layer": Boolean(onApplyNewLayer),
+    "line-base-layers": Boolean(onApplyLayerPair) && !layerPairUnavailableReason,
+  };
+  const canApply = planIsCurrent && available[applyTargetMode] && summary?.status === "ready" && summary.operationCount > 0;
 
   async function runPlanner() {
     if (busy || applying) return;
@@ -360,12 +363,17 @@ export function StudioAutoColorHintsPanel({
       setError(panelStatusText("studio.panelStatus.autoColorHints.noOperations", "준비된 연산이 없어 적용할 수 없어요. 시드를 조정한 뒤 다시 계획하세요."));
       return;
     }
+    const usePair = applyTargetMode === "line-base-layers";
+    if (usePair && (!onApplyLayerPair || layerPairUnavailableReason)) {
+      setError(layerPairUnavailableReason || "두 레이어 적용 경로가 연결되지 않았어요.");
+      return;
+    }
     const useNewLayer = applyTargetMode === "new-paint-layer";
     if (useNewLayer && !onApplyNewLayer) {
       setError(panelStatusText("studio.panelStatus.autoColorHints.newLayerPathMissing", "새 채색 레이어 적용 경로가 연결되지 않았어요."));
       return;
     }
-    if (!useNewLayer && !onApplyResult) {
+    if (!usePair && !useNewLayer && !onApplyResult) {
       setError("선택 레이어 적용 경로가 연결되지 않았어요.");
       return;
     }
@@ -373,6 +381,20 @@ export function StudioAutoColorHintsPanel({
     setError(null);
     setApplyStatus(null);
     try {
+      if (usePair) {
+        const { buildStudioAutoColorHintLayerPair } = await import("./studio-auto-color-layer-pair");
+        if (activeInputs.current !== inputs) return;
+        const pair = buildStudioAutoColorHintLayerPair(activePlan, plannedImage);
+        const output = {
+          baseDataUrl: encodeStudioAutoColorHintImageToPngDataUrl(pair.base),
+          lineDataUrl: encodeStudioAutoColorHintImageToPngDataUrl(pair.line),
+          width: pair.base.width, height: pair.base.height,
+        };
+        if (activeInputs.current !== inputs) return;
+        if (onApplyLayerPair!(output) === false) throw new Error("원본이나 문서 상태가 바뀌어 두 레이어를 적용하지 못했어요. 다시 계획해 주세요.");
+        setApplyStatus("투명 선화·밑색 레이어 생성 · 원본은 숨김 보존 · 실행 취소 한 번으로 복원");
+        return;
+      }
       const batch = useNewLayer
         ? applyStudioAutoColorHintsToPaintTarget({
             plan: activePlan,
@@ -737,54 +759,10 @@ export function StudioAutoColorHintsPanel({
                 계획 복사
               </button>
 
-              {onApplyResult || onApplyNewLayer ? (
-                <div data-studio-auto-color-apply-target="true" className="space-y-2 rounded-lg border border-line bg-panel/30 p-2">
-                  <p className="text-xs font-semibold text-fg-2">적용 대상</p>
-                  <div role="radiogroup" aria-label="자동 채색 적용 대상" className="grid grid-cols-2 gap-1.5">
-                    {STUDIO_AUTO_COLOR_APPLY_TARGET_MODES.map((mode) => {
-                      const available = mode.id === "new-paint-layer" ? Boolean(onApplyNewLayer) : Boolean(onApplyResult);
-                      const active = applyTargetMode === mode.id;
-                      return (
-                        <button
-                          key={mode.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          disabled={!available}
-                          title={mode.description}
-                          onClick={() => setApplyTargetMode(mode.id)}
-                          className={cx(
-                            "min-h-11 rounded-md border px-2 py-1.5 text-left text-xs font-semibold transition-colors",
-                            active ? "border-accent/50 bg-accent-soft/40 text-accent" : "border-line bg-card text-fg-2 hover:bg-raised",
-                            "disabled:cursor-not-allowed disabled:opacity-40",
-                            controlFocusClass,
-                          )}
-                        >
-                          <span className="block">{mode.label}</span>
-                          <span className="mt-0.5 block font-normal leading-snug text-fg-3">
-                            {mode.description}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <button
-                    type="button"
-                    data-studio-auto-color-apply="true"
-                    disabled={!canApply || applying || busy}
-                    onClick={() => {
-                      void applyPlan();
-                    }}
-                    className={cx(
-                      "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-good/50 bg-good/15 px-3 text-xs font-bold text-good transition-colors hover:bg-good/25",
-                      "disabled:cursor-not-allowed disabled:border-line disabled:bg-raised disabled:text-fg-3 disabled:opacity-60",
-                      controlFocusClass,
-                    )}
-                  >
-                    {applying ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Paintbrush size={16} aria-hidden="true" />}
-                    {applying ? panelStatusText("studio.panelStatus.autoColorHints.applying", "적용 중…") : applyTargetMode === "new-paint-layer" ? "새 채색 레이어에 적용" : "선택 레이어에 적용"}
-                  </button>
-                </div>
+              {onApplyResult || onApplyNewLayer || onApplyLayerPair ? (
+                <StudioAutoColorApplyControls mode={applyTargetMode} onChange={setApplyTargetMode}
+                  available={available} layerPairUnavailableReason={layerPairUnavailableReason}
+                  canApply={canApply} busy={busy} applying={applying} onApply={() => void applyPlan()} />
               ) : null}
             </div>
 

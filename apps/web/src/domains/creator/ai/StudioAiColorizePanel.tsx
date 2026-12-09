@@ -35,6 +35,7 @@ export function StudioAiColorizePanel({
   onColorize,
   onCancel,
   onPickColor,
+  referenceTargetKey,
 }: {
   configured: boolean;
   prompt: string;
@@ -44,6 +45,7 @@ export function StudioAiColorizePanel({
   onColorize: () => void;
   onCancel?: () => void;
   onPickColor?: (color: string) => void;
+  referenceTargetKey?: string;
 }) {
   // 개인 키가 없으면 서버 무료 참조 편집(FLUX.2 klein)으로 채색한다.
   const serverFreeImage = useStudioServerFreeImageStatus();
@@ -153,7 +155,7 @@ export function StudioAiColorizePanel({
         </div>
       </div>
 
-      <StudioReferencePalettePanel prompt={prompt} onPromptChange={onPromptChange} busy={busy} onPickColor={onPickColor} />
+      <StudioReferencePalettePanel prompt={prompt} onPromptChange={onPromptChange} busy={busy} onPickColor={onPickColor} referenceTargetKey={referenceTargetKey} />
       {!parsedPrompt.ok ? <p role="alert" className="text-xs text-bad">{referenceText(parsedPrompt.error)}</p> : null}
       <input
         type="text"

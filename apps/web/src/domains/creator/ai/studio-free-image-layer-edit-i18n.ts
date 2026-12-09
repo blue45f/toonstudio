@@ -112,8 +112,6 @@ registerI18nLocaleEntries("ko", {
   "studio.freeImageLayerEdit.queue.moved": "영역 채우기·캔버스 확장은 그림 레이어에서 실제 결과로 해요.",
   "studio.freeImageLayerEdit.queue.open": "AI 지우기·채우기·넓히기 열기",
   "studio.freeImageLayerEdit.queue.relocated": "영역 채우기·캔버스 확장은 그림 레이어의 ‘AI로 지우기·채우기·넓히기’로 옮겼어요. 이 작업은 초안을 만들지 않아요.",
-  "studio.aiToolPopover.layerEdit": "그림 레이어 AI 지우기·채우기·넓히기",
-  "studio.aiToolPopover.layerEditHint": "선택한 그림에서 열어요 · 지우기는 기기에서 무제한",
 });
 
 registerI18nLocaleEntries("en", {
@@ -216,6 +214,4 @@ registerI18nLocaleEntries("en", {
   "studio.freeImageLayerEdit.queue.moved": "Area fill and canvas expansion now produce real results on image layers.",
   "studio.freeImageLayerEdit.queue.open": "Open AI erase, fill and expand",
   "studio.freeImageLayerEdit.queue.relocated": "Area fill and canvas expansion moved to “Erase, fill and expand with AI” on image layers; this job no longer makes drafts.",
-  "studio.aiToolPopover.layerEdit": "AI erase, fill & expand on image layers",
-  "studio.aiToolPopover.layerEditHint": "Opens on the selected image · erasing is unlimited on device",
 });

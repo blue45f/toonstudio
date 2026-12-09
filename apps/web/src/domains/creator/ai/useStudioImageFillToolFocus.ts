@@ -27,7 +27,7 @@ export function useStudioImageFillToolFocus<T extends HTMLElement>(tool: StudioI
       const root = rootRef.current;
       if (!root) return;
       root.scrollIntoView({ block: "nearest" });
-      const target = root.querySelector<HTMLElement>("button:not([disabled])") ?? root.querySelector<HTMLElement>("input:not([disabled]), select:not([disabled])");
+      const target = root.querySelector<HTMLElement>("[data-studio-fill-tool-focus]:not(:disabled)") ?? root.querySelector<HTMLElement>("button:not(:disabled)") ?? root.querySelector<HTMLElement>("input:not(:disabled), select:not(:disabled)");
       target?.focus({ preventScroll: true });
     });
   }, [request, tool, onOpen]);

@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 import { extractPalette } from "../../studio-color-palette";
 import { StudioAiColorizePanel } from "../StudioAiColorizePanel";
+import { runReferencePaletteAi } from "./studio-reference-palette-ai-client";
 
 vi.mock("../../studio-color-palette", () => ({ extractPalette: vi.fn() }));
+vi.mock("./studio-reference-palette-ai-client", () => ({ runReferencePaletteAi: vi.fn() }));
 vi.mock("../../studio-server-ai-client", async (importOriginal) => ({
   ...await importOriginal<typeof import("../../studio-server-ai-client")>(),
   useStudioServerFreeImageStatus: () => null,
@@ -67,7 +69,7 @@ describe("선택 이미지 채색의 참조 팔레트", () => {
     expect(onRun).toHaveBeenCalledWith("셀 채색\n\n[Region colors]\nhair=#112233\n[/Region colors]");
     expect(screen.getByText("1개 부위의 색이 채색 지시에 반영됐어요.")).toBeTruthy();
     // 프리셋으로 자유 지시를 바꾸어도 적용한 부위 색은 사라지지 않는다.
-    fireEvent.click(screen.getByRole("button", { name: "파스텔", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "파스텔" }));
     fireEvent.click(screen.getByRole("button", { name: "선택 이미지 채색" }));
     expect(onRun.mock.calls.at(-1)?.[0]).toContain("hair=#112233");
   });
@@ -125,6 +127,78 @@ describe("선택 이미지 채색의 참조 팔레트", () => {
     fireEvent.click(screen.getByRole("button", { name: "배색 초기화" }));
     fireEvent.click(screen.getByRole("button", { name: "선택 이미지 채색" }));
     expect(onRun).toHaveBeenCalledWith("셀 채색");
+  });
+
+  it("외부에서 불러온 배색과 배색 제거를 화면에 동기화하고 참조 이미지는 유지한다", async () => {
+    const onPromptChange = vi.fn();
+    const panel = (prompt: string) => <StudioAiColorizePanel
+      configured prompt={prompt} onPromptChange={onPromptChange} busy={false} error={null} onColorize={vi.fn()}
+    />;
+    const view = render(panel("셀 채색\n\n[Region colors]\nhair=#112233\n[/Region colors]"));
+    openPanel();
+    chooseFile();
+    await screen.findByRole("button", { name: "#112233을(를) 선택한 부위에 배정" });
+    view.rerender(panel("다른 채색\n\n[Region colors]\nhair=#aabbcc; 망토=#334455\n[/Region colors]"));
+    expect(screen.getByLabelText("선택한 부위의 색")).toHaveProperty("value", "#aabbcc");
+    expect(screen.getByRole("button", { name: "망토 색상 편집" }).textContent).toContain("#334455");
+    expect(screen.getByText("2개 부위의 색이 채색 지시에 반영됐어요.")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "색상 추출용 참조 이미지" }).getAttribute("src")).toBe("blob:reference/reference.png");
+    view.rerender(panel("배색 없는 지시"));
+    expect(screen.getByLabelText("선택한 부위의 색")).toHaveProperty("value", "#808080");
+    expect(screen.queryByRole("button", { name: "망토 색상 편집" })).toBeNull();
+    expect(screen.getByRole("button", { name: "채색 지시에 적용" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("img", { name: "색상 추출용 참조 이미지" }).getAttribute("src")).toBe("blob:reference/reference.png");
+    expect(revoked).not.toHaveBeenCalled();
+  });
+
+  it("일반 지시 편집과 직접 적용은 미적용 색·미지정 사용자 부위·삭제한 기본 부위를 유지한다", () => {
+    const onPromptChange = vi.fn();
+    const block = "\n\n[Region colors]\nhair=#112233\n[/Region colors]";
+    const panel = (prompt: string) => <StudioAiColorizePanel
+      configured prompt={prompt} onPromptChange={onPromptChange} busy={false} error={null} onColorize={vi.fn()}
+    />;
+    const view = render(panel("셀 채색" + block));
+    openPanel();
+    fireEvent.change(screen.getByLabelText("선택한 부위의 색"), { target: { value: "#ff0000" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "새 부위 이름" }), { target: { value: "리본" } });
+    fireEvent.click(screen.getByRole("button", { name: "부위 추가" }));
+    fireEvent.click(screen.getByRole("button", { name: "배경 부위 삭제" }));
+    view.rerender(panel("새 일반 지시" + block));
+    expect(screen.getByLabelText("선택한 부위의 색")).toHaveProperty("value", "#ff0000");
+    expect(screen.getByRole("button", { name: "리본 색상 편집" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "배경 색상 편집" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "채색 지시에 적용" }));
+    const applied = onPromptChange.mock.calls.at(-1)?.[0];
+    expect(applied).toBe("새 일반 지시\n\n[Region colors]\nhair=#ff0000\n[/Region colors]");
+    view.rerender(panel(applied ?? ""));
+    expect(screen.getByRole("button", { name: "리본 색상 편집" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "배경 색상 편집" })).toBeNull();
+    expect(screen.getByText("1개 부위의 색이 채색 지시에 반영됐어요.")).toBeTruthy();
+  });
+
+  it("명시 AI 읽기는 실제 연결과 현재 부위를 보내고 결과를 초안에만 반영한다", async () => {
+    const onRun = vi.fn();
+    vi.mocked(runReferencePaletteAi).mockResolvedValueOnce({
+      regions: [{ region: "hair", color: "#ff0000" }], model: "실제 테스트 모델",
+    });
+    render(<Harness onRun={onRun} />);
+    openPanel();
+    chooseFile();
+    await screen.findByRole("button", { name: "#112233을(를) 선택한 부위에 배정" });
+    fireEvent.change(screen.getByLabelText("이미지를 읽을 AI 연결"), { target: { value: "toonstudio:managed" } });
+    fireEvent.click(screen.getByRole("button", { name: "AI로 부위색 읽기" }));
+    await screen.findByText("실제 테스트 모델에서 1개 부위색을 읽었어요. 색을 확인한 뒤 채색 지시에 적용하세요.");
+    expect(screen.getByLabelText("선택한 부위의 색")).toHaveProperty("value", "#ff0000");
+    const request = vi.mocked(runReferencePaletteAi).mock.calls[0]?.[0];
+    expect(request?.file.name).toBe("reference.png");
+    expect(request?.route.managed).toBe(true);
+    expect(request?.regions).toHaveLength(8);
+    expect(onRun).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "선택 이미지 채색" }));
+    expect(onRun).toHaveBeenLastCalledWith("셀 채색");
+    fireEvent.click(screen.getByRole("button", { name: "채색 지시에 적용" }));
+    fireEvent.click(screen.getByRole("button", { name: "선택 이미지 채색" }));
+    expect(onRun.mock.calls.at(-1)?.[0]).toContain("hair=#ff0000");
   });
 
   it("영어 번역과 처리중 입력 잠금이 실제 패널에 적용된다", () => {

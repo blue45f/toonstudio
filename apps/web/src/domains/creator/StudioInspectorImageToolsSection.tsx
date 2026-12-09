@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { useStudioAutoColorLayerPairHost } from "./useStudioAutoColorLayerPairHost";
 
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { StudioRadianceExportButton } from "./canvas/StudioRadianceExportButton";
@@ -103,6 +104,7 @@ export function StudioInspectorSelectedImageTools({
     toggleSmudgeTool, toggleWetMixTool, undoPixelSelectionState, updateAdvancedFillSettings,
     wandTolerance, wetMixActive, wetMixBusy, wetMixHardness, wetMixPickup, wetMixRadius, wetMixStrength, wetMixWetness,
   } = model;
+  const autoColorLayerPair = useStudioAutoColorLayerPairHost(model);
   const personalImageRoute = useStudioPersonalImageRoute();
   const liquifyStrokeDynamics = useStudioLiquifyStrokeDynamics();
   const drawSelectionBorder = useStudioSelectionBorderDraw(model);
@@ -151,7 +153,7 @@ export function StudioInspectorSelectedImageTools({
                                 busy={aiColorizeBusy}
                                 error={aiColorizeError}
                                 onColorize={onColorizeSelected}
-                                onCancel={onCancelColorize}
+                                onCancel={onCancelColorize} onPickColor={setColor} referenceTargetKey={autoColorLayerPair.targetKey}
                               />
                               <StudioAiColorizeExtras
                                 wiring={aiColorizeExtras}
@@ -259,6 +261,7 @@ export function StudioInspectorSelectedImageTools({
                           <>
                           <StudioAutoColorHintsPanel key={JSON.stringify([model.studioRoute && studioWorkspaceDocumentIdentity(model.studioRoute), model.masterEditMode, model.currentPageId, selected.id])}
                             imageSrc={selectedReadableImageSource}
+                            {...autoColorLayerPair}
                             scribbleCanvasArmed={autoColorScribbleCanvasArmed}
                             onScribbleCanvasArmedChange={
                               setAutoColorScribbleCanvasArmed
@@ -277,8 +280,7 @@ export function StudioInspectorSelectedImageTools({
                             }}
                             onPlanImageSize={onAutoColorPlanImageSize}
                             onRun={async (request) => {
-                              const { runStudioAutoColorHintsWorker } = await import("./studio-auto-color-hints-worker-client"
-                              );
+                              const { runStudioAutoColorHintsWorker } = await import("./studio-auto-color-hints-worker-client");
                               return runStudioAutoColorHintsWorker(request);
                             }}
                             onApplyResult={
@@ -293,10 +295,8 @@ export function StudioInspectorSelectedImageTools({
                                   id: uid(),
                                   type: "image" as const,
                                   src: dataUrl,
-                                  x: selected.x,
-                                  y: selected.y,
-                                  width: selected.width,
-                                  height: selected.height,
+                                  x: selected.x, y: selected.y,
+                                  width: selected.width, height: selected.height,
                                   rotation: selected.rotation ?? 0,
                                   opacity: 1,
                                   name: name || "채색",

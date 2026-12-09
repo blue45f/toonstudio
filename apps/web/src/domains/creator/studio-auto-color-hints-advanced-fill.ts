@@ -25,7 +25,7 @@ import type {
 export const STUDIO_AUTO_COLOR_SCRIBBLE_SEED_MAX = 64;
 
 /** Apply destination for auto-color paint. */
-export type StudioAutoColorApplyTargetMode = "selected" | "new-paint-layer";
+export type StudioAutoColorApplyTargetMode = "selected" | "new-paint-layer" | "line-base-layers";
 
 export const STUDIO_AUTO_COLOR_APPLY_TARGET_MODES: readonly {
   readonly id: StudioAutoColorApplyTargetMode;
@@ -41,6 +41,11 @@ export const STUDIO_AUTO_COLOR_APPLY_TARGET_MODES: readonly {
     id: "new-paint-layer",
     label: "새 채색 레이어",
     description: "투명 채색 레이어를 만들어 그 위에만 칠해요. 선화는 그대로 남아요.",
+  },
+  {
+    id: "line-base-layers",
+    label: "투명 선화·밑색 레이어",
+    description: "흰 바탕을 지운 선화와 밑색을 따로 만들어요. 원본은 숨겨 보관해요.",
   },
 ];
 

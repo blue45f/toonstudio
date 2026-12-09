@@ -33,7 +33,7 @@ function prompt() {
 
 beforeEach(() => {
   vi.mocked(generateStudioServerFreeImage).mockResolvedValue({
-    ok: true, data: { dataUrl: RESULT, width: 1024, height: 1024, model: "test-image-model" },
+    ok: true, data: { dataUrl: RESULT, width: 1024, height: 1024, model: "test-image-model", provider: "test-provider" },
   });
   vi.mocked(freeImageEnglishPrompt).mockResolvedValue("Translated direction. ".repeat(200));
 });

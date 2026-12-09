@@ -1,0 +1,135 @@
+# 제작 기능 대응 감사
+
+- 작성일: 2026-12-09
+- 상태: `current` 공개 UI·정적 분석·소스 호출 경로 감사 및 독립 구현. 실제 실행한 검증과 미확인 항목을 구분한다.
+- ToonStudio 감사 초기 기준: `386be59055a6ee236aaccf84e87a9e24efeb2ee6`
+- 목적: GlimNavi의 공개 제작 기능을 독립적인 동작 계약으로 정리하고 ToonStudio 실제 사용자 경로와 비교한다.
+
+## 판정 기준
+
+공개 화면에서 보이는 입력과 버튼, 클라이언트 정적 코드에서 확인한 연결, ToonStudio에 마운트된 UI와 호출 경로를 구분한다. 코드나 테스트 파일이 존재한다는 사실만으로 실제 공급자 생성·학습·저장 성공을 주장하지 않는다. 예제, 매개변수 제안, 엔진 내부 함수만 있는 경우에는 사용자 기능 완료로 세지 않는다.
+
+이번 감사에서는 GlimNavi 공개 HTML·가이드와 공개 JavaScript 20개를 읽었다. 초기 3개에서 관측된 동일 출처 import 그래프를 확장했으며 미수집 경로는 별도 manifest에 남겼다. 계정 로그인, 유료 생성, 학습, 비공개 서버 호출, 모델 품질 비교를 수행하지 않았다. ToonStudio 유료 공급자 호출도 실행하지 않았다. 아래의 기존 테스트는 근거 파일이며, 최종 실행 결과는 검증 기록에 별도로 남긴다.
+
+## 공개 기능 목록과 ToonStudio 대응
+
+표의 소스 경로는 별도 표시가 없으면 `apps/web/src/domains/creator/` 기준이다.
+
+| 기능 | GlimNavi 공개 동작 | ToonStudio current: UI와 실제 연결 | target·남은 확인 |
+| --- | --- | --- | --- |
+| 작품 기획 | 작품 제목·장르·독자·소개·시놉시스·주제·인물·세계관, 대표 이미지 5MB | `studio-shell/StudioProjectLibraryPage` → 관리 페이지 → `useStudioProjectLibraryManagementController`로 작품 목록·복제·보관·휴지통·복원이 연결된다. `StudioProjectFeatureSuitePanel` → `StudioStoryDevelopmentPanel` → `studio-story-adaptation`은 로컬 기획 변환을 프로젝트에 반영한다. | 모든 기획 필드와 대표 이미지 제한의 일대일 동일성은 확인하지 않았다. 로컬 기획 변환을 LLM 각색으로 표시하지 않는다. |
+| 회차·컷 관리 | 작품·회차·컷 목록·검색, 대사·효과음·콘티 상세·작업 파일 | production 라우트의 `ProductionEpisodeRoomPage` → `use-production-project-session` → `project-graph/studio-project-graph-client`와 API `studio-project-graph` 모듈로 연결된다. | 데모 어댑터의 예시와 서버 저장 성공을 구분한다. 실제 계정의 서버 왕복은 이번 감사 미실행이다. |
+| AI 기획·각색 | 컷 설명·감정·배경·대사·연출 메모 | `StudioThreeDPreviewPanelStack` → `StudioScenarioAutoLayoutPanel`·`StudioAiComicDirectorPanel`의 생성 콜백 → `StudioCuttoonEditorHost` → `ai/studio-ai-client.generateScenarioScenes`. 디렉터 작업 API·승인 경로도 존재한다. | 실제 공급자 품질·과금·한도는 미검증이다. 스토리 기획의 로컬 변환과 이 LLM 경로를 분리한다. |
+| 3D 콘티·포즈 | 마네킹·캐릭터 참조, GLB/FBX 리그, 원근·카메라·관절·프레임 조절, OpenPose, 캡처 생성·선화 전달 | `StudioThreeDPreviewPanelStack` 및 `scene-3d/StudioPoserPage` → `StudioMannequinPoserPanel` → scene handle의 `captureDataUrl` → 호스트 `onInsert`. 실제 캡처 삽입 경로가 있다. | 구성 브리프의 명시적 생성 클릭을 실제 포저 캡처 → 기존 참조 이미지 API → 디코딩 확인 → 안전 삽입으로 연결했다. 캡처 실패 시 참조 없는 생성으로 바꾸지 않으며 취소·120초 제한·문서 변경을 검사한다. GLB/FBX·OpenPose 등 모든 세부 옵션의 동등성은 별도 검증이 필요하다. |
+| 캐릭터 참조 | 참조 이미지와 포즈를 사용한 일관성 생성 | `StudioAiToolPopoverBody` → `StudioAiCharacterConsistencyPanel` → 호스트 → `generateConsistentCharacterImage`. 이미지 역할 참조 API `generateImageWithRoleReferences`도 존재한다. | 참조 전달과 모델 결과의 실제 일관성 품질은 다른 판정 항목이다. 유료 실행은 미실행이다. |
+| 그림체 학습·관리 | 5–20장의 PNG/JPG/GIF, 파일당 5MB, 그림체 생성·재학습·다운로드·휴지통 | `StudioAiLoraTrainingPanel` → `createStudioLoraArchive` → `uploadStudioLoraFile` → `submitStudioLoraTraining`, 상태 조회, 모델 파일을 사용한 `generateStudioLoraImage` 경로가 있다. | 실제 학습 없이 completed·가상 LoRA URL·SVG 결과를 만들던 로컬 경로를 제거했다. 레거시 기록은 보존하되 실제 모델 선택과 다운로드에서 제외한다. 기존 fal 공급자 학습·조회·생성 경로는 유지한다. |
+| 드로잉·레이어 | 이동·리사이즈·브러시·채우기·지우개·스포이드, 순서·숨김·투명도·병합·추가·가져오기·삭제 | Studio 캔버스·레이어 편집과 `StudioInspectorImageToolsSection`의 브러시·채우기·선택·색 도구가 실제 선택 요소와 문서 변경에 연결된다. | 클린펜의 정확한 동작 및 Raw/합성 스포이드의 일대일 동일성은 이번 감사에서 확정하지 않았다. |
+| 선화 | 모델 버전 선택, 업로드, 새 선화 레이어, 수정·재실행 | 인스펙터 → `StudioLineCleanupPanel` → `cleanupLineArt` → 선택 요소 `patchEl`. `StudioOnnxLineExtractPanel`도 별도 경로로 마운트된다. | 로컬 선화 정리와 타 서비스의 특정 AI 모델 버전을 동일한 것으로 간주하지 않는다. 공개 UI에서 v2.1·v2.2·v2.3 비활성 옵션이 관찰되었다. |
+| 색 힌트 채색 | 낙서 힌트로 투명 선화와 밑색 레이어, 자동 실행·참조 색 팝업 | `StudioAutoColorHintsPanel` → `planStudioAutoColorHints` → 결과 적용·새 페인트 레이어. `fill/studio-colorize-mask-host`는 실제 로컬 색 전파를 연결한다. `StudioAiColorizePanel` → 호스트 → `colorizeLineArt`, ONNX 레이어 반환 경로도 존재한다. | 승인한 로컬 힌트 계획으로 투명 선화와 밑색 PNG를 각각 만들고 원본 숨김과 함께 한 번의 문서 commit으로 적용한다. 한 번의 undo로 복원되며 두 번째 PNG 실패 시 부분 적용하지 않는다. 외부 자동 채색 모델의 품질 동등성은 미검증이다. |
+| 참조 부위 팔레트 | 참조 이미지에서 팔레트 추출·부위 태그 수정, 최대 16개, 선화 자동 채색 | 기준에는 색 팔레트 추출과 AI 채색 UI가 각각 존재한다. 이번 변경은 `ai/reference-palette/StudioReferencePalettePanel`을 기존 채색 패널에 연결하고 부위별 색을 프롬프트에 보존한다. | 로컬 색 추출·기본 8부위(최대 16부위)의 수동 배정과 명시적으로 선택한 기존 AI 연결의 부위색 읽기를 구현했다. AI 결과는 초안이며 별도 적용을 눌러야 채색 지시에 반영한다. 일반 지시 편집과 무료·개인 키 경로에서 부위색 제약을 보존한다. 실제 유료 AI 호출은 미실행이다. |
+| 그림자·깊이 | 현재 합성 이미지를 입력하여 별도 AI 그림자 레이어 | `StudioImageAdjustmentsPanel` → `shading/StudioShadingAssistWiredPanel` → draft 생성 → `applyStudioShadingCommit`. 원본 보존 합성 또는 Multiply 그림자·Screen 광원 레이어로 반영한다. `useStudioShadingDepth`는 Depth Anything 경로다. | 깊이 추정과 RGB 노멀맵은 다른 입력이다. 외부 서비스 AI 그림자와 품질 동등성은 확인하지 않았다. |
+| 노멀맵·다중 광원 | Diffuse/Normal 입력·입체 보정, 광원 위치·타깃·밝기·각도·배경광, bake·undo/redo | 기준에는 다중 광원 엔진이 있지만 엔진 존재만으로 UI 완료로 세지 않는다. 이번 변경은 `StudioNormalLightingPanel`·controls → 기존 worker 어댑터 → `applyStudioShadingCommit`을 기존 인스펙터에 연결한다. | 최대 8개 방향·점·스폿 광원, 8방향 프리셋, OpenGL/DirectX 노멀, 50단계 적용 전 설정 undo/redo를 구현했다. 원본 보존 합성과 안전한 조건의 Multiply/Screen 출력, 문서 레시피·참조 저장을 연결했다. JSON·자동 저장·자체 완결 ZIP 복원 계약을 테스트했다. AI 노멀 추정 모델의 신규 제공을 의미하지 않는다. |
+| 톤·라이브 명암 | 노멀 기반 8방향, Multiply/Screen 분리, 주·보조 타깃 | 기존 명암 레이어 커밋과 신규 노멀 다중 광원 UI를 조합한다. | 기존 worker와 실제 이미지 미리보기·출력을 사용한다. 공개 렌더러의 후면 diffuse·rim 계산과 모든 톤 매개변수의 픽셀 동등성은 확인하지 않았다. |
+| 단계 이동 | 기획 → 콘티 → 선화 → 채색 → 효과 | 이번 변경의 `ai/StudioProductionWorkflowPanel`을 `StudioAiToolPopoverBody`에 연결한다. 기존 기획·컷 구성·포저·선화 정리·색 힌트·참조 팔레트·깊이·노멀·레이어 편집으로 이동한다. | 다섯 단계에서 기존 도구를 열며 단계 선택 자체로 생성·문서 변경을 실행하지 않는다. 이미지가 필요한 도구는 기존 편집 권한과 선택 상태를 검사한다. 닫힌 인스펙터도 기존 데스크톱·모바일 열기 경로로 연결한다. 최종 실화면 결과는 아래 검증 기록에 남긴다. |
+| 출력 | PNG, 레이어 ZIP, PSD | `export/StudioExportMenuPanel` → 호스트 `exportPagePsd` → `studio-document-export-loaders`의 PSD 경로가 있다. PNG·CBZ·ORA·분할 원고 출력도 연결된다. | CBZ·ORA를 모든 개별 레이어 PNG ZIP과 같다고 표시하지 않는다. 개별 레이어 ZIP의 동일 경로는 이번 감사 미확정이다. |
+| 저장·복구 | 생성 결과 저장 재시도, 작업 파일, 휴지통 복원 | 호스트 → `live/studio-collaboration-wiring.useStudioCollaborationWiring` → `useStudioAutosaveDocumentRuntime`. `StudioCuttoonEditorChrome` → `StudioProjectOpenRecoveryActions`, 로컬 프로젝트 패키지와 복구 경로가 있다. | 새 조명 레시피의 JSON·자동 저장·자체 완결 ZIP과 재적용 계약을 테스트했다. 문서 변경·선택 변경·언마운트 뒤 오래된 비동기 결과를 거부한다. 실제 계정의 원격 저장 왕복은 이번 감사 미실행이다. |
+| 계정·지원·알림 | 로그인 세션, AI 데이터 동의, 알림 설정, 공지·FAQ·Q&A·게시판 | 계정 라우트의 설정·AI 설정·알림 설정, `NotificationCenterPage`·`NotificationSettingsPage`, `HelpCenterPage`·피드백, API customer-support 모듈이 있다. | 메뉴 존재와 제출 성공을 구분한다. 세션 철회·AI 데이터 동의·게시판 운영 흐름의 일대일 일치는 미확정이다. |
+| 협업·리뷰 | 공개 작업실의 관리·공유 관련 UI | 호스트에서 실제 collaboration wiring·session runtime을 사용하고 project graph에 리뷰·승인·인계 계약이 있다. | 동시 접속·충돌·권한 통합 테스트는 이번 감사 미실행이다. 공개 경쟁 서비스의 서버 협업 방식은 확인 불가다. |
+
+## REA 공개 JavaScript 분석 기록
+
+분석 입력은 공개 HTML의 script src에서 선택한 같은 서비스의 파일 3개다. 원문은 임시 분석 디렉터리에만 보관하며 제품 코드에 복사하지 않는다.
+
+| URL | 크기 | SHA-256 |
+| --- | ---: | --- |
+| https://glimnavi.com/assets/canvas-editor/main.js?v=lineart-v20-only-20261007 | 48,919 bytes | `b9f6abb3c8ffb7a61f146b8c854ee5840a9a2d6f7b013ee8c4d87c55eea9e6ca` |
+| https://glimnavi.com/assets/autocolor/autocolor.page.js?v=debug | 59,611 bytes | `08d06b439ff1c19910c7397dc05b12eacdddb6358a2f6a65362b7dd09a55d696` |
+| https://glimnavi.com/assets/lighting/lighting_tone_bridge.js?v=live | 71,647 bytes | `58844c2c2ef251b731a7b6d5cd4426c3a486222dbc0b7ae3008db94fedea5dd8` |
+
+REA 6.9.0을 설치된 환경에서 실행했다. 실행 위치는 별도 임시 디렉터리이며 명령은 정적 분석 결과만 기록한다. 신규 설치·외부 스크립트 실행·생성 API 호출은 하지 않는다.
+
+```sh
+REA_ANALYSIS_PROVIDER=ghidra /Users/hjunkim/.local/bin/rea \
+  analyze-javascript-application /private/tmp/toonstudio-public-feature-analysis/sources \
+  --source-path canvas-editor/main.js \
+  --source-path autocolor/autocolor.page.js \
+  --source-path lighting/lighting_tone_bridge.js \
+  --detail summary \
+  --evidence_output /private/tmp/toonstudio-public-feature-analysis/evidence.json \
+  --max-heap-mb 1024 --analysis-timeout-ms 30000 --format json
+```
+
+종료 코드 0, 약 20.7초, 3개 파일 180,177 bytes, 파싱 3·건너뜀 0·실패 0, AST 방문 26,579개, findings 113개를 기록했다. findings 수는 제품 기능 개수가 아니다. syntax 분석은 3개 모두 complete이나 application coverage는 **partial**, semantic coverage는 **unknown**이며 semantic unknown 11,464개가 남았다. 분석 잘림은 없었다. 선택하지 않은 import 파일·서버·모델 동작을 이 결과로 확정할 수 없다.
+
+임시 기록: `source-manifest.json`, `analysis-command.json`, `summary.json`, `evidence.json`, `analysis.stderr.txt`. evidence는 38,254,717 bytes이며 분석 루트 artifact SHA-256은 `da97e2809e24700469f5547b22fdfdc651fa8dafa1a2ae2c3191b233ec004ecf`다. 재현 가능한 임시 원문·대형 evidence는 저장소 산출물에 넣지 않는다.
+
+### 공개 import 그래프 확장 분석
+
+관측된 동일 출처 정적 import/export 및 문자열 리터럴 import를 따라 기존 3개 사본과 추가 17개, 총 **20개 JavaScript · 409,426 bytes**를 분석했다. 입력 URL·크기·개별 SHA와 미수집 목록은 [공개 소스 인벤토리](assisted-production-public-source-manifest.json)에 기록했다. 기존 3개 원본은 SHA가 동일하며 덮어쓰지 않았다.
+
+REA 6.9.0의 engine-free JavaScript 분석을 30초·1,024MB 한도로 실행해 exit 0, 20개 파싱 성공·실패 0, AST 57,981개·findings 215개를 확인했다. application·semantic coverage는 **partial**이며 의미 분석 결과는 예산으로 일부 잘렸다. 관측 내부 import 7개와 외부 CDN·계산 경로는 수집하지 않았다. findings는 기능 개수나 구현 동등성 점수가 아니다.
+
+확장 입력 manifest의 SHA-256은 `ecad47c8b19d017f6ca856e78e788489620bcf02879237a887e69cb9ac96fa95`, REA subject digest는 `b2e00f1d4d2f6b3ceb4d6b89f7f8c8d1b1facb00d3e93e5c390baed46c0c2d24`다. 공개 스크립트는 실행하지 않았고 계정·생성·학습 API나 모델을 호출하지 않았다.
+
+추가 계약은 다음과 같다.
+
+- `assets/baseColor/flatcolor_client.js`의 local flatcolor는 밑색과 투명 선화 두 캔버스를 반환하며 호출부가 별도 레이어로 적용한다. 기존 원본과 채색 PNG 하나만 보관하는 경로와 구분한다.
+- `assets/lighting/lighting_manager.js`는 최대 8개 광원과 적용 전 광원 설정 undo/redo를 관리한다. 문서에 조명을 적용한 뒤 되돌리는 것과 다른 기능이다.
+- `assets/lighting/threejs_renderer.js`에는 후면 diffuse와 방향성 rim 항이 있다. ToonStudio 기존 worker와 수학이 다르므로 픽셀 동일성 또는 모든 후면광·림 제어의 동등성을 주장하지 않는다.
+- `assets/canvas-editor/ai/ai-features.js`는 Normal 생성과 AI 조명 보정을 별도 SSE 작업으로 요청한다. 공개 클라이언트의 workflow 이름은 비공개 workflow JSON·가중치·학습 데이터나 생성 품질을 보여 주지 않는다.
+- `assets/canvas-editor/utils/export-utils.js`의 합성 출력과 원래 치수의 활성 이미지 출력은 서로 다른 계약이다. 출력 기능의 이름만으로 모든 합성 경로를 동일하게 판정하지 않는다.
+
+### 정적 분석으로 확인한 입출력 계약
+
+- 캔버스 진입 모듈은 뷰어·레이어·업로드·그리기·단축키·AI·출력 모듈과 연결되고 제작 단계 사이에 캔버스·레이어 상태를 전달한다.
+- 팔레트 선택의 `apiPalettesSelect({ refFile })` 입력은 참조 파일, `parts_csv`, `workflow_select` 등이다. 자동 채색의 `apiAutoColorSeed({ target, paletteJsonString })` 입력은 선화, `palette_json`, 워크플로 선택이다. 이는 호출 인자 계약이며 서버 성공을 뜻하지 않는다.
+- `localColorize(lineartBlob, scribbleBlob)`와 확장 수집한 flatcolor 클라이언트는 밑색·투명 선화 출력 연결을 보여 준다. 실행하지 않은 하위 계산 모듈·서버 모델의 정확한 알고리즘과 품질은 확인하지 않았다.
+- 자동 채색 모듈에는 흰색 투명화, 편집기로 레이어 전달, ZIP·PSD 및 일괄 출력 연결이 있다.
+- 명암 브리지에는 광원 위치·방향·타깃·세기·반경·종류·색, ambient, 레이어 소유자·투명도·가시성·틴트, 감마·gain·threshold·mix·smooth·minArea 상태가 있다. Multiply/Screen 분리와 설정 저장·복원 연결을 확인했다. 별도 렌더러의 계산 결과는 검증하지 않았다.
+
+## 공개 화면과 코드의 불일치
+
+1. 홈페이지에는 기획·콘티가 Coming Soon으로 표시되지만 구체적인 제작 입력 화면이 공개되어 있다. 따라서 해당 기능을 모두 운영 완료로 판정하지 않는다.
+2. 참조 자동 채색 UI는 선화 최대 1장을 안내하지만 선택한 JavaScript에는 `MAX_TARGETS_PER_BATCH = 5`가 있다. UI 제한·배포 코드·서버 제한이 일치하는지는 확인할 수 없다. 5장 서버 지원을 확정하지 않는다.
+3. 그림체·작업실·계정 화면에 2025년 예시 데이터가 관찰되었다. 예시 화면이 계정 저장·학습·복구 성공의 근거는 아니다.
+4. 화면의 모델 버전 명칭, 비활성 선택지, ToonStudio에 존재하는 같은 이름의 REA 제안 항목을 픽셀 처리 구현으로 간주하지 않는다. `ai/StudioRea15PlatformsWorkbenchPanel`과 `ai/assist/assist-rea15-webtoon-ecosystem-suite.ts`는 방향·파라미터 제안 경로이므로 실제 선화·채색 모델 완료 근거에서 제외했다.
+
+## 독립 구현과 연결 상태
+
+| 이번 변경 | 실제 연결과 동작 | 검증 상태 |
+| --- | --- | --- |
+| 부위별 참조 팔레트 | 로컬 참조 이미지 추출, 기본 8부위·최대 16부위, 현재 브러시 색 적용, 무료·개인 키 프롬프트의 부위색 보존 | 팔레트·AI 계약 8개 파일 78개 테스트 통과 |
+| AI 부위색 읽기 | 사용자가 선택한 기존 AI 연결, 최대 1,024px 참조, 구조화된 부위·HEX 검증, 별도 초안 적용, 취소·오래된 결과 차단 | mock 계약과 실패·취소 테스트 통과; 실제 공급자 호출 미실행 |
+| 투명 선화·밑색 분리 | 승인한 로컬 힌트로 두 PNG 생성, 원본 보존, 한 번의 문서 commit·undo, 중간 실패 시 부분 반영 금지 | 5개 파일 44개 테스트 통과 |
+| 노멀맵 다중 광원 | 기존 worker·명암 commit, 최대 8광원, 8방향, OpenGL/DirectX, 원본 보존·분리 출력, 문서 레시피와 원본·노멀 참조 보관 | 최초 구현 47개 테스트 통과; 설정 history 추가 후 관련 6개 파일 34개 통과 |
+| 조명 설정 undo/redo | 적용 전 50단계 설정 기록, 배경광·프리셋·광원 추가/삭제 포함, 문서 이동 시 이전 결과 거부 | 설정·문서 수명주기 테스트 통과 |
+| 제작 단계 이동 | 기존 AI 도구 창의 기획·콘티·선화·채색·효과, 기존 도구 호출, 닫힌 인스펙터 열기, 스크롤 가능한 모바일 도구 창 | 최종 통합·실화면 기록은 아래에 남긴다 |
+| 포저 캡처 참조 생성 | 명시적 생성 시 실제 캡처 바이트를 기존 참조 API에 전달, 실제 이미지 디코딩 뒤 안전 삽입 | 신규 19개 및 기존 포저 62개 테스트 통과 |
+| 학습 완료 표시 정정 | 가상 로컬 LoRA 완료·생성을 제거, 레거시 기록 보존·실제 모델 선택 제외 | 관련 22개 테스트 통과 |
+
+위 숫자는 각 작업 시점의 실제 실행 기록이며 서로 겹치는 테스트가 있어 단순 합산한 총계로 사용하지 않는다. 최종 통합 결과는 별도로 기록한다.
+
+참조 팔레트의 부위 이름·색 배정, 광원 계산·문서 저장, 단계 이동은 ToonStudio의 기존 기능 계약을 사용해 독립적으로 구현했다. 타 서비스의 서버 워크플로 ID·가중치·학습 데이터·브랜드·화면 자산은 제품에 옮기지 않았다.
+
+## 검증 기록
+
+관련 테스트는 단순 UI 표시 외에 이미지 입출력, 원본 불변성, 한 번의 문서 적용·실행 취소, 문서·선택 변경 뒤 오래된 결과 차단, 공급자 오류·취소, 저장·재열기를 검사한다. 공급자 응답을 mock으로 검사한 결과는 실제 이미지 품질이나 학습 성공의 근거가 아니다.
+
+<!-- FINAL_VALIDATION_START -->
+최종 통합 검증 진행 중. 작업별 통과 결과는 위 표에 기록했다. 하네스·전체 타입·번들 및 데스크톱·모바일 실화면 결과는 실행이 끝난 뒤 이 구간에 기록한다.
+
+- 실제 유료 이미지 생성·학습: 미실행.
+- 운영 반영: 미확인. 소스 병합과 운영 배포를 구분한다.
+<!-- FINAL_VALIDATION_END -->
+
+크레딧 가격·모델 품질·처리 시간·비공개 서버 동작은 공개 UI와 정적 분석으로 확정하지 않는다. 이 문서는 확인된 연결과 남은 차이를 추적하는 기준이다.
+
+## 공개 확인 페이지
+
+- [홈페이지](https://glimnavi.com/)
+- [작품 기획](https://glimnavi.com/function-start.html), [컷 구성](https://glimnavi.com/function-step1.html), [3D 콘티](https://glimnavi.com/function-step2.html)
+- [선화](https://glimnavi.com/function-step3.html), [색 힌트](https://glimnavi.com/function-step4.html), [참조 자동 채색](https://glimnavi.com/function-step4-autocolor.html)
+- [그림자](https://glimnavi.com/function-step5-shadow-stage.html), [입체·조명](https://glimnavi.com/function-step5-complete.html), [톤 조정](https://glimnavi.com/function-step5-tone.html)
+- [그림체 관리](https://glimnavi.com/picture-management.html), [작업실](https://glimnavi.com/my-studio.html), [보안](https://glimnavi.com/security.html)
+
+공개 페이지 조회와 가이드 조사는 HTTP 200 응답을 기준으로 했다. 일부 페이지는 일반 웹 열기에서 실패했으나 Firecrawl의 캐시를 사용하지 않는 조회에서 200 응답을 확인했다.

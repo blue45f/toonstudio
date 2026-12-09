@@ -40,6 +40,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   takeStudioImageFillToolRequest("line-cleanup");
   takeStudioImageFillToolRequest("auto-color");
+  takeStudioImageFillToolRequest("reference-palette");
 });
 
 describe("useStudioImageFillToolFocus", () => {
@@ -65,6 +66,19 @@ describe("useStudioImageFillToolFocus", () => {
     expect(getStudioImageFillToolRequestSnapshot()).toBeNull();
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "auto-color 실행" }));
+  });
+
+  it("참조 팔레트의 열기 콜백을 호출하고 지정한 업로드 단추를 우선한다", () => {
+    const onOpen = vi.fn();
+    function PaletteCard() {
+      const ref = useStudioImageFillToolFocus<HTMLDivElement>("reference-palette", onOpen);
+      return <div ref={ref}><fieldset disabled><button type="button" data-studio-fill-tool-focus>사용 중</button></fieldset><button type="button">접기</button><button type="button" data-studio-fill-tool-focus>참조 이미지 선택</button></div>;
+    }
+    requestStudioImageFillToolOpen("reference-palette");
+    render(<PaletteCard />);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "참조 이미지 선택" }));
+    expect(getStudioImageFillToolRequestSnapshot()).toBeNull();
   });
 
   it("선화 정리 패널은 요청을 받으면 실행 단추에 초점을 준다", () => {

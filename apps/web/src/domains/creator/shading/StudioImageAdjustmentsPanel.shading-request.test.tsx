@@ -46,11 +46,13 @@ describe("보정 패널의 자동 명암 열기 요청", () => {
       requestStudioShadingAssistOpen("depth");
     });
     expect(section.getAttribute("aria-expanded")).toBe("true");
-    await waitFor(() => expect(screen.getByRole("button", { name: "AI 입체" }).getAttribute("aria-pressed")).toBe("true"), { timeout: 10_000 });
+    // 실제 지연 청크가 준비될 때까지 기다린 뒤 선택 상태와 요청 소비를 별도로 확인한다.
+    const depthMode = await screen.findByRole("button", { name: "AI 입체" }, { timeout: 20_000 });
+    await waitFor(() => expect(depthMode.getAttribute("aria-pressed")).toBe("true"));
     expect(getStudioShadingAssistRequestSnapshot()).toBeNull();
     // 자동 실행은 하지 않는다: 형태 읽기 단추가 기다린다.
     expect(screen.getByRole("button", { name: "형태 읽기" })).toBeTruthy();
-  }, 20_000);
+  }, 30_000);
 
   it("기존 AI 입체 패널이 열려 있어도 노멀맵 요청은 새 조명 섹션에서만 소비한다", async () => {
     renderPanel();

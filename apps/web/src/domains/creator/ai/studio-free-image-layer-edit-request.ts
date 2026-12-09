@@ -1,9 +1,11 @@
+import { STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../studio-inspector-image-tool-channel";
+
 /**
  * 그림 레이어 AI 지우기·채우기·넓히기 대화 상자를 여는 요청(REA 8회차).
  *
  * 모드 패널·AI 도구 팝오버·AI 생성 큐는 인스펙터 밖에 있어 대화 상자를 직접 열 수 없다. 그래서 대기 요청을 이 모듈에
  * 적고(60초 유효) 창 이벤트를 동기로 보내, 인스펙터(useStudioInspectorAsideModel)가 판단해 detail에 적은 결과를 그
- * 자리에서 돌려받는다. 듣는 곳이 없으면(휴대 기기에서 속성 시트가 닫혀 있는 등) "unhandled"다. 빠른 수정 탭의 실행
+ * 자리에서 돌려받는다. 듣는 곳이 없으면(휴대 기기에서 속성 시트가 닫혀 있는 등) "unhandled"다. 상시 헤더가 있으면 정본 패널·모바일 시트를 깨워 "opening"을 반환하고, 마운트 뒤 현재 대상 검사를 다시 한다. 빠른 수정 탭의 실행
  * 버튼이 마운트되거나 대기 요청이 바뀌면 그 요청을 꺼내 그 모드로 대화 상자를 연다(그림 레이어를 1분 안에 고르면
  * 열린다). 판단은 순수 함수(resolveStudioFreeLayerEditOpenRequest)가 하고 인스펙터 훅은 효과만 적용한다. 실행 버튼이
  * 막히는 그림이면 "unsupported"로 답하고 대기 요청을 지운다(나중에 잠금을 풀었을 때 묻지도 않고 열리지 않게).
@@ -18,7 +20,7 @@ import type { StudioInspectorLayout } from "../studio-inspector-layout";
 import type { LayerGroup } from "../studio-layers";
 
 export type StudioFreeLayerEditMode = "remove" | "fill" | "expand";
-export type StudioFreeLayerEditOpenOutcome = "opened" | "no-image" | "unsupported" | "unhandled";
+export type StudioFreeLayerEditOpenOutcome = "opened" | "opening" | "no-image" | "unsupported" | "unhandled";
 
 export const STUDIO_FREE_LAYER_EDIT_OPEN_EVENT = "studio-free-layer-edit-open";
 export const STUDIO_FREE_LAYER_EDIT_REQUEST_TTL_MS = 60_000;
@@ -78,7 +80,9 @@ export function requestStudioFreeLayerEdit(
   if (typeof window === "undefined") return { outcome: "unhandled" };
   const detail: StudioFreeLayerEditOpenDetail = { mode };
   window.dispatchEvent(new CustomEvent<StudioFreeLayerEditOpenDetail>(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, { detail }));
-  const outcome = detail.outcome ?? "unhandled";
+  let outcome = detail.outcome ?? "unhandled";
+  if (outcome === "opened") wakeStudioImageToolInspector({ primary: "properties", image: "quick" });
+  else if (outcome !== "unsupported" && wakeStudioImageToolInspector() && outcome === "unhandled") outcome = "opening";
   if (outcome === "unsupported") setPending(null);
   return detail.reason ? { outcome, reason: detail.reason } : { outcome };
 }
@@ -99,7 +103,7 @@ export interface StudioFreeLayerEditOpenInput {
 }
 
 export interface StudioFreeLayerEditOpenDecision {
-  readonly outcome: Exclude<StudioFreeLayerEditOpenOutcome, "unhandled">;
+  readonly outcome: Exclude<StudioFreeLayerEditOpenOutcome, "unhandled" | "opening">;
   readonly code?: StudioFreeLayerEditTargetCode;
   readonly effects: {
     readonly layout?: StudioInspectorLayout;
@@ -130,6 +134,7 @@ export function resolveStudioFreeLayerEditOpenRequest(input: StudioFreeLayerEdit
 
 /** 열기 결과 알림(키, 한국어 기본 문구). unsupported는 {reason}을 채운다. */
 export const STUDIO_FREE_LAYER_EDIT_ROUTE_COPY: Readonly<Record<StudioFreeLayerEditOpenOutcome, readonly [key: string, ko: string]>> = {
+  opening: STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY,
   opened: ["studio.freeImageLayerEdit.route.opened", "선택한 그림 레이어의 AI 지우기·채우기·넓히기를 열었어요."],
   "no-image": ["studio.freeImageLayerEdit.route.noImage", "캔버스에서 그림 레이어를 먼저 골라 주세요. 1분 안에 고르면 바로 열려요."],
   unsupported: ["studio.freeImageLayerEdit.route.unsupported", "이 그림은 AI로 고칠 수 없어요: {reason}"],
