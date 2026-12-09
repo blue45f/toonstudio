@@ -58,6 +58,8 @@ const MobileHeaderNavigation = lazyRetry(
 const CANONICAL_CREATE_HREF = "/create";
 /** 머리줄 링크는 넷이다. 가상 스튜디오는 진입이 어렵다는 지적으로 1차 축에 올린 항목이라 남긴다. 소재 찾기·커뮤니티는 전체 메뉴 시트와 ⌘K에서 닿는다. */
 const HEADER_LINK_IDS: readonly (typeof HEADER_PRIMARY_NAVIGATION)[number]["id"][] = ["studio", "virtual-studio", "explore", "learn"];
+/** 시작·작업 목록에서는 작업에 바로 필요한 두 목적지만 펼친다. 전체 지도와 검색은 같은 메뉴를 쓴다. */
+const CREATOR_HUB_LINK_IDS: typeof HEADER_LINK_IDS = ["studio", "virtual-studio"];
 
 /** Exact destination state for drawer/utility items. A child page must not make
  * both its purpose hub and the child destination announce aria-current="page". 프로젝트 가상 스튜디오(/studio/p/:id/space)도 가상 스튜디오 목적지다. */
@@ -130,6 +132,8 @@ export function SiteHeader({
   const navigationContext = siteNavigationContextForPath(pathname);
   const isPublicPage = isPublicCreativeRoute(pathname);
   const isHomePage = canonicalSitePath(pathname) === "/";
+  const isCreatorHub = ["/create", "/studio"].includes(canonicalSitePath(pathname));
+  const visibleHeaderLinks = isCreatorHub ? CREATOR_HUB_LINK_IDS : HEADER_LINK_IDS;
   const hideBottomTabs = isImmersiveMobileRoute(pathname);
   const headerRef = useRef<HTMLElement>(null);
   useSiteHeaderHeight(headerRef);
@@ -190,6 +194,7 @@ export function SiteHeader({
         data-site-product={navigationContext}
         data-public-site={isPublicPage || undefined}
         data-site-home={isHomePage || undefined}
+        data-site-creator-hub={isCreatorHub || undefined}
         data-scrolled={scrolled || undefined}
         className="site-header"
       >
@@ -217,7 +222,7 @@ export function SiteHeader({
           </Link>
 
           <nav ref={primaryNavRef} aria-label={bi("주요 메뉴", "Primary navigation")} className="site-header__primary">
-            {HEADER_PRIMARY_NAVIGATION.filter((item) => HEADER_LINK_IDS.includes(item.id)).map((item) => (
+            {HEADER_PRIMARY_NAVIGATION.filter((item) => visibleHeaderLinks.includes(item.id)).map((item) => (
               <HeaderPrimaryNavigationEntry key={item.id} item={item} locale={locale} currentSection={currentSection} isActive={isActive} />
             ))}
             {/* 현재 구역을 가리키는 잉크 밑줄 하나. 구역이 바뀌면 그 자리로 그어지듯 옮겨 간다. */}

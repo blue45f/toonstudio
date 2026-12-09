@@ -563,6 +563,8 @@ describe("bootstrap SQL and repository contract", () => {
     ]);
     expect(contract.fingerprint).toMatch(/^[0-9a-f]{64}$/u);
     expect(contract.fingerprintPaths).toEqual(expect.arrayContaining([
+      "scripts/database-runtime-role.mjs",
+      "scripts/studio-ai-persistence-runtime-acl.mjs",
       "scripts/bootstrap-forward-migration-boundary.mjs",
       "scripts/admin-workspace-database-contract.mjs",
       "apps/api/src/platform/database/schema/admin-workspace.schema.ts",

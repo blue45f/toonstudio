@@ -25,7 +25,7 @@ import {
 } from "./openai-assist/studio-creative-assist-status";
 import {
   StudioFreeAiResponseCache, StudioFreeAiWeightedScheduler,
-  lookupCachedZeroBillAssist, recordZeroBillCascadeFeedback,
+  recordZeroBillCascadeFeedback,
 } from "./openai-assist/studio-free-ai-weighted-scheduler";
 import { checkScrollEndingEvidence, withoutUnverifiedEndingScore } from "./openai-assist/studio-scroll-ending-evidence";
 import {
@@ -41,6 +41,7 @@ import {
   MODE_JSON_SCHEMAS,
   STUDIO_OPENAI_MODE_DESCRIPTORS,
 } from "./openai-assist/studio-openai-prompt-catalog";
+import { studioAiTransmissionBlocked } from "./studio-ai-privacy-guard";
 import {
   StudioFreeAiZeroBillRouter,
   type ZeroBillFreeQuotaStatusReport,
@@ -184,6 +185,9 @@ export class StudioOpenAiCreativeAssistService {
     }
 
     const effectiveLocalOnly = options.localOnly === true || !actorIdentifier;
+    if (!effectiveLocalOnly && input.openRouterPolicyVersion !== undefined && (input.dataClass === "personal" || input.dataClass === "sensitive")) {
+      throw studioAiTransmissionBlocked();
+    }
     const quota =
       options.preConsumedQuota
       ?? (actorIdentifier
@@ -204,19 +208,15 @@ export class StudioOpenAiCreativeAssistService {
       if (claudeResponse) return claudeResponse;
     }
 
-    if (!effectiveLocalOnly) {
-      const cached = lookupCachedZeroBillAssist({
-        cache: this.responseCache, mode: input.mode, userPrompt, piiRedactedCount,
-        remainingDaily: quota.remainingDaily, dailyLimit: config.limits.dailyRequests, nowMs: options.nowMs, parse: parseOutput,
-      });
-      if (cached) return cached;
-    }
+    // 창작 입력은 공개 여부를 추정할 수 없어 응답 캐시를 조회·저장하지 않는다.
+    // 같은 프롬프트라도 다른 사용자·작품의 결과를 재사용하지 않는다.
 
     const cascadeStartedAtMs = Date.now();
     const cascade = await this.zeroBillRouter.executeCascade(
       {
         systemInstruction, userPrompt, jsonSchema: schemaSpec, maxOutputTokens: MAX_OUTPUT_TOKENS,
         localOnly: effectiveLocalOnly, allowLocalDeterministicFallback: true,
+        dataClass: input.dataClass, openRouterPolicyVersion: input.openRouterPolicyVersion,
         localDeterministicOutput: () => JSON.stringify(buildDeterministicAssistResult(input.mode, maskedInput).data),
       },
       {
@@ -231,20 +231,12 @@ export class StudioOpenAiCreativeAssistService {
       if (cascade.errorCode === "CLIENT_ABORTED") throw new HttpException({ code: "CLIENT_ABORTED", message: "요청이 취소되었어요." }, 499);
       throw new HttpException(
         { code: cascade.errorCode ?? "FREE_AI_CASCADE_BLOCKED", message: cascade.errorMessageKo ?? "무료 AI 할당량 보호 한도에 도달해 유료 전환 없이 중단했어요." },
-        HttpStatus.TOO_MANY_REQUESTS,
+        cascade.errorCode === "OPENROUTER_TRANSMISSION_BLOCKED" ? HttpStatus.BAD_REQUEST : HttpStatus.TOO_MANY_REQUESTS,
       );
     }
 
     let structured: OpenAiAssistStructuredResult;
     try { structured = parseOutput(cascade.content); } catch (error) { quota.release(); throw error; }
-
-    if (!effectiveLocalOnly && cascade.providerTier === "cloud-free") {
-      this.responseCache.set(
-        { mode: input.mode, locale: "ko", prompt: userPrompt, piiRedactedCount },
-        { providerId: cascade.providerId, model: cascade.model, content: cascade.content, tokensSavedEstimate: cascade.usage.totalTokens },
-        options.nowMs,
-      );
-    }
 
     return {
       provider: cascade.providerId,
@@ -256,6 +248,8 @@ export class StudioOpenAiCreativeAssistService {
       paidBillingBlocked: true as const,
       privacy: {
         storeData: false as const,
+        applicationResponseCache: "disabled" as const,
+        providerRetention: "provider-policy" as const,
         piiRedactedCount,
       },
       quota: {

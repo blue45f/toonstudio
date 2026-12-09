@@ -1,5 +1,6 @@
 import { adjustStudioBrushSize } from "./brush/studio-draw-ux";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 /** CSP식 크기 프리셋 후보 — 렌더 시 STUDIO_BRUSH_SIZE_RANGE로 클램프한 뒤 중복은 하나로 합친다. */
@@ -7,6 +8,7 @@ const STUDIO_BRUSH_SIZE_PRESETS = [1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 80, 100] a
 
 /** 그리드에 노출하는 "최근 크기" 최대 개수. */
 const STUDIO_BRUSH_SIZE_RECENT_LIMIT = 4;
+const PRIMARY_BRUSH_SIZES = [1, 5, 15, 50] as const;
 
 /**
  * CSP식 클릭 크기 프리셋 그리드 — 크기 슬라이더 옆의 보조 진입점.
@@ -22,9 +24,12 @@ export function StudioBrushSizePresetGrid({
   recentSizes: readonly number[];
   onCommit: (size: number) => void;
 }) {
+  const bt = useBilingual("studio.brushSizePresets");
   const presetSizes = [
     ...new Set(STUDIO_BRUSH_SIZE_PRESETS.map((size) => adjustStudioBrushSize(size, 0))),
   ];
+  const primarySizes = [...new Set(PRIMARY_BRUSH_SIZES.map((size) => adjustStudioBrushSize(size, 0)))];
+  const extraSizes = presetSizes.filter((size) => !primarySizes.includes(size));
   const recentOnly = [
     ...new Set(recentSizes.map((size) => adjustStudioBrushSize(size, 0))),
   ]
@@ -32,48 +37,41 @@ export function StudioBrushSizePresetGrid({
     .slice(0, STUDIO_BRUSH_SIZE_RECENT_LIMIT);
   const sizeButtonClass = (active: boolean) =>
     cn(
-      "h-7 min-w-7 rounded-md border px-1 text-xs tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+      "flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-1.5 text-xs tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
       active
         ? "border-accent/60 bg-accent-soft/50 font-semibold text-accent"
         : "border-line bg-card text-fg-2 hover:bg-raised"
     );
+  const sizeButton = (size: number, recent = false) => (
+    <button key={size} type="button" aria-pressed={activeSize === size}
+      aria-label={recent ? bt(`최근 브러시 크기 ${size}px`, `Recent brush size ${size}px`) : bt(`브러시 크기 ${size}px`, `Brush size ${size}px`)}
+      title={`${size}px`} onClick={() => onCommit(size)} className={sizeButtonClass(activeSize === size)}>
+      {/* 굵기의 차이를 보여 주는 기호이며 실제 브러시 획 견본을 대신하지 않는다. */}
+      <span className="grid size-6 shrink-0 place-items-center" aria-hidden="true">
+        <span className="block rounded-full bg-current" style={{ width: Math.min(22, Math.max(2, Math.sqrt(size) * 2)), height: Math.min(22, Math.max(2, Math.sqrt(size) * 2)) }} />
+      </span>
+      <span>{size}</span>
+    </button>
+  );
   return (
-    <div className="space-y-1" role="group" aria-label="브러시 크기 프리셋">
-      <div className="grid grid-cols-6 gap-1">
-        {presetSizes.map((size) => (
-          <button
-            key={size}
-            type="button"
-            aria-pressed={activeSize === size}
-            aria-label={`브러시 크기 ${size}px`}
-            title={`${size}px`}
-            onClick={() => onCommit(size)}
-            className={sizeButtonClass(activeSize === size)}
-          >
-            {size}
-          </button>
-        ))}
+    <div className="space-y-1.5 [word-break:keep-all]" role="group" aria-label={bt("브러시 크기 프리셋", "Brush size presets")}>
+      <div className="grid grid-cols-4 gap-1.5" data-studio-brush-primary-sizes="true">
+        {primarySizes.map((size) => sizeButton(size))}
       </div>
       {recentOnly.length > 0 && (
-        <div className="flex items-center gap-1">
-          <span className="text-xs text-fg-3">최근</span>
-          <span className="flex flex-wrap gap-1">
-            {recentOnly.map((size) => (
-              <button
-                key={size}
-                type="button"
-                aria-pressed={activeSize === size}
-                aria-label={`최근 브러시 크기 ${size}px`}
-                title={`${size}px`}
-                onClick={() => onCommit(size)}
-                className={sizeButtonClass(activeSize === size)}
-              >
-                {size}
-              </button>
-            ))}
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-fg-3">{bt("최근", "Recent")}</span>
+          <span className="flex min-w-0 flex-wrap gap-1.5">
+            {recentOnly.map((size) => sizeButton(size, true))}
           </span>
         </div>
       )}
+      {extraSizes.length > 0 ? <details data-studio-brush-more-sizes="true">
+        <summary className="list-item min-h-11 cursor-pointer py-3 text-xs font-medium text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          {bt("더 많은 크기", "More sizes")}
+        </summary>
+        <div className="grid grid-cols-4 gap-1.5 pb-1.5">{extraSizes.map((size) => sizeButton(size))}</div>
+      </details> : null}
     </div>
   );
 }

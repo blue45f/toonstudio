@@ -81,6 +81,10 @@ export interface StudioActiveBrushSummaryProps {
   trailing?: ReactNode;
   className?: string;
   label?: string;
+  /** 기본 조작 옆에서는 정확한 렌더 특징을 접어 둔다. */
+  compact?: boolean;
+  detailActions?: ReactNode;
+  detailsLabel?: string;
 }
 
 /**
@@ -104,6 +108,9 @@ export function StudioActiveBrushSummary({
   trailing,
   className,
   label = "현재 브러시",
+  compact = false,
+  detailActions,
+  detailsLabel,
 }: StudioActiveBrushSummaryProps): ReactElement {
   const bt = useBilingual("StudioActiveBrushSummary");
   const [deferredMetadata, setDeferredMetadata] = useState<{
@@ -153,6 +160,25 @@ export function StudioActiveBrushSummary({
     ? `${behavior.hintKo} ${bt("프리셋의 렌더 방식", "Preset rendering behavior")} · ${runtimeSemantics.summaryKo}.`
     : behavior.hintKo;
 
+  const featureReadout = <>
+    <span className="rounded-md bg-raised px-1.5 py-1 font-semibold text-fg-2">
+      {mediaLabel} · {tipLabel}
+    </span>
+    {runtimeSemantics ? (
+      <span className="rounded-md bg-raised px-1.5 py-1 font-semibold text-fg-2" data-studio-brush-runtime-chip="true">
+        {runtimeSemantics.textureLabelKo} · {runtimeSemantics.dynamicsLabelKo}
+      </span>
+    ) : null}
+    <span className="rounded-md bg-raised px-1.5 py-1">
+      {studioStabilizerSummary(stabilizerMode, stabilizer)}
+    </span>
+    {calligraphy ? (
+      <span className="rounded-md bg-raised px-1.5 py-1 tabular-nums">
+        촉 {Math.round(tipAngle)}° · 원형도 {Math.round(tipRoundness * 100)}%
+      </span>
+    ) : null}
+  </>;
+
   useEffect(() => {
     if (!needsProMetadata) return;
     let live = true;
@@ -201,7 +227,7 @@ export function StudioActiveBrushSummary({
         </span>
       )}
 
-      <span className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1">
         <span className="flex min-w-0 items-baseline gap-1.5">
           <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-fg-3">
             {label}
@@ -229,27 +255,20 @@ export function StudioActiveBrushSummary({
           >
             {behavior.labelKo}
           </span>
-          <span className="rounded-md bg-raised px-1.5 py-1 font-semibold text-fg-2">
-            {mediaLabel} · {tipLabel}
-          </span>
-          {runtimeSemantics ? (
-            <span
-              className="rounded-md bg-raised px-1.5 py-1 font-semibold text-fg-2"
-              data-studio-brush-runtime-chip="true"
-            >
-              {runtimeSemantics.textureLabelKo} · {runtimeSemantics.dynamicsLabelKo}
-            </span>
-          ) : null}
-          <span className="rounded-md bg-raised px-1.5 py-1">
-            {studioStabilizerSummary(stabilizerMode, stabilizer)}
-          </span>
-          {calligraphy ? (
-            <span className="rounded-md bg-raised px-1.5 py-1 tabular-nums">
-              촉 {Math.round(tipAngle)}° · 원형도 {Math.round(tipRoundness * 100)}%
-            </span>
-          ) : null}
+          {compact ? null : featureReadout}
         </span>
-      </span>
+        {compact ? <details data-studio-brush-features="true" className="mt-1 [word-break:keep-all]">
+          <summary className="list-item min-h-11 cursor-pointer py-3 text-xs font-medium text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            {detailsLabel ?? bt("브러시 특징", "Brush details")}
+          </summary>
+          <div className="flex flex-wrap gap-1 pb-1 text-xs text-fg-3">{featureReadout}</div>
+          {detailActions}
+        </details> : null}
+        {compact && needsProMetadata && !catalogItem ? <p role="status" className="mt-1 text-xs text-fg-3">
+          {metadataFailed ? bt("브러시 세부 정보를 불러오지 못했어요", "Brush details could not be loaded")
+            : r3c07StatusText("studio.panelStatus.r3c07.activeBrushSummary.infoLoading", "정보 불러오는 중")}
+        </p> : null}
+      </div>
 
       {trailing ? <span className="shrink-0">{trailing}</span> : null}
     </div>

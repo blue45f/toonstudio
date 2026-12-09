@@ -1,5 +1,5 @@
 // 작품 시작 시트(/create) — 작품을 시작하는 유일한 정문(S2-6).
-import { ArrowLeft, ArrowRight, BookHeart, FileUp, LayoutTemplate } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookHeart } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 
@@ -29,7 +29,6 @@ import Link from "@/shared/navigation/router-link";
 import { STORY_TO_WEBTOON_PIPELINE_MODES } from "@/shared/navigation/webtoon-platform-router-ux-model";
 import { GuidedGenreStarterCards } from "./studio-shell/guided-flow/GuidedGenreStarterCards";
 import { CreateStartToolbox } from "./studio-shell/CreateStartToolbox";
-import { CreateStartDestinations } from "./studio-shell/CreateStartDestinations";
 import { CREATE_START_CHOICE_ICON_CLASS, CreateStartLanesSection } from "./studio-shell/CreateStartLanesSection";
 import { CreateStartContinueSection } from "./studio-shell/guided-flow/CreateStartContinueSection";
 import { StudioQuickStart } from "./studio-shell/StudioQuickStart";
@@ -244,86 +243,60 @@ export function CreateStartPage() {
 
       {activeSection === "all" ? (
         <>
-            {recentWorkError || (recentProject && recentTarget) ? (
-            <section className="create-start-recent create-start-recent-priority ink-frame" aria-label={bt("최근 작업", "Recent work")}>
-              {recentWorkError ?? (recentProject && recentTarget ? (
-                <Link href={recentTarget.href} className="create-start-recent-link ink-arrow"
-                  aria-label={bt(`${recentProject.title} 이어서 작업`, `Continue ${recentProject.title}`)}>
-                  <RecentWorkThumbnail key={`${recentProject.id}:${recentProject.thumbnailUrl ?? ""}`} project={recentProject} />
-                  <span className="create-start-recent-copy"><small>{bt("작업하던 작품", "Recent manuscript")}</small><strong>{recentProject.title}</strong></span>
-                  <span className="create-start-recent-action">{bt("이어서 작업", "Continue")}<ArrowRight size={15} strokeWidth={1.6} aria-hidden /></span>
-                </Link>
-              ) : null)}
-            </section>
-            ) : null}
-
           <section className="create-start-choice-grid" data-testid="create-start-persona-guide"
             aria-label={bt("작품을 시작하는 두 가지 방법", "Two ways to start a work")}>
             <StudioQuickStart locale={locale} presentation="drawing-card" />
-            <article className="create-start-choice create-start-choice-story ink-frame" data-spectrum-domain="character">
-              <div className="create-start-choice-copy">
-                <div className="create-start-choice-text">
-                  <h2>{bt("이야기", "Story")}</h2>
-                  <p className="create-start-choice-description">{bt("인물·콘티부터", "Characters & panels")}</p>
-                </div>
-                <Link href={storyHref} className="create-start-choice-action ink-arrow">
-                  {bt("이야기 시작", "Start a story")}<ArrowRight size={16} strokeWidth={1.7} aria-hidden />
-                </Link>
-              </div>
-              <div className="create-start-choice-media" aria-hidden="true">
-                <WorkflowIllustration kind="plan" decorative priority className="create-start-choice-art" />
-              </div>
+            <article className="create-start-choice create-start-choice-story" data-spectrum-domain="character">
+              <Link href={storyHref} data-create-start-selection="story"
+                className="create-start-choice-select ink-arrow min-h-11 min-w-11 [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                <span className="create-start-choice-media" aria-hidden="true">
+                  <WorkflowIllustration kind="story-preview" decorative priority className="create-start-choice-art" />
+                </span>
+                <span className="create-start-choice-label">
+                  {bt("이야기", "Story")}<ArrowRight size={18} strokeWidth={1.7} aria-hidden="true" />
+                </span>
+              </Link>
             </article>
           </section>
 
-          <div className="create-start-quick-grid" data-has-recent="false">
-            <nav className="create-start-secondary" aria-label={bt("다른 자료로 시작하기", "Start with existing materials")}>
-              <Link href="/studio/templates" className="ink-frame ink-arrow">
-                <span className="create-start-secondary-label">
-                  <LayoutTemplate size={18} strokeWidth={1.6} aria-hidden="true" className="create-start-line-icon" />
-                  <span>{bt("템플릿 고르기", "Choose a template")}</span>
-                </span>
-                <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
+          {recentWorkError || (recentProject && recentTarget) ? (
+          <section className="create-start-recent create-start-recent-priority ink-frame" aria-label={bt("최근 작업", "Recent work")}>
+            {recentWorkError ?? (recentProject && recentTarget ? (
+              <Link href={recentTarget.href} className="create-start-recent-link ink-arrow"
+                aria-label={bt(`${recentProject.title} 이어서 작업`, `Continue ${recentProject.title}`)}>
+                <RecentWorkThumbnail key={`${recentProject.id}:${recentProject.thumbnailUrl ?? ""}`} project={recentProject} />
+                <span className="create-start-recent-copy"><strong>{recentProject.title}</strong></span>
+                <span className="create-start-recent-action">{bt("이어서", "Continue")}<ArrowRight size={15} strokeWidth={1.6} aria-hidden /></span>
               </Link>
-              <Link href="/studio/import" className="ink-frame ink-arrow">
-                <span className="create-start-secondary-label">
-                  <FileUp size={18} strokeWidth={1.6} aria-hidden="true" className="create-start-line-icon" />
-                  <span>{bt("파일 가져오기", "Import a file")}</span>
-                </span>
-                <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
-              </Link>
-            </nav>
-          </div>
+            ) : null)}
+          </section>
+          ) : null}
 
-          <CreateStartDestinations />
           <CreateStartToolbox storyHref={storyHref} initialIdea={initialIdea}
             requestComposer={initialIdea.trim().length > 0 || hash === "#ai-composer"}
             composerAnchorRequested={hash === "#ai-composer"}
-            locale={locale.startsWith("ko") ? "ko" : "en"} />
+            locale={locale.startsWith("ko") ? "ko" : "en"}>{(toolsOpen) => <>
+            <CreateStartLearningTools locale={locale.startsWith("ko") ? "ko" : "en"} active={toolsOpen}>
+              <GuidedGenreStarterCards className="mt-0" />
+              {renderStoryPipelineSection("mt-6", true)}
+            </CreateStartLearningTools>
+            <nav aria-label={bt("다른 시작 화면", "More start pages")}
+              data-testid="create-start-section-group" className="create-start-section-nav">
+              {([
+                ["lanes", "다른 시작 방법", "More ways to start"],
+                ["pipeline", "제작 도구", "Creation tools"],
+                ["continue", "최근 작업 전체 보기", "View all recent work"],
+              ] as const).map(([id, ko, en]) => (
+                <Link key={id} href={sectionHref(id)} data-testid={`create-start-section-${id}`}
+                  style={{ minHeight: "48px", minWidth: "48px" }}
+                  className="ink-arrow min-h-11 min-w-11 scroll-my-24 break-words [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                  <span>{bt(ko, en)}</span><ArrowRight size={15} strokeWidth={1.6} aria-hidden />
+                </Link>
+              ))}
+            </nav>
+          </>}</CreateStartToolbox>
         </>
       ) : null}
-
-      {activeSection === "all" ? (
-        <CreateStartLearningTools locale={locale.startsWith("ko") ? "ko" : "en"}>
-          <GuidedGenreStarterCards className="mt-0" />
-          {renderStoryPipelineSection("mt-6", true)}
-        </CreateStartLearningTools>
-      ) : null}
-
-      {activeSection === "all" ? <nav aria-label={bt("다른 시작 화면", "More start pages")}
-        data-testid="create-start-section-group" className="create-start-section-nav">
-        {([
-          ["lanes", "다른 시작 방법", "More ways to start"],
-          ["pipeline", "제작 도구", "Creation tools"],
-          ["continue", "최근 작업 전체 보기", "View all recent work"],
-        ] as const).map(([id, ko, en]) => (
-          <Link key={id} href={sectionHref(id)} data-testid={`create-start-section-${id}`}
-            style={{ minHeight: "48px", minWidth: "48px" }}
-            className="ink-arrow min-h-11 min-w-11 scroll-my-24 break-words [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-            <span>{bt(ko, en)}</span><ArrowRight size={15} strokeWidth={1.6} aria-hidden />
-          </Link>
-        ))}
-      </nav> : null}
 
       {activeSection === "pipeline" || activeSection === "tools" ? renderStoryPipelineSection("mt-6") : null}
 

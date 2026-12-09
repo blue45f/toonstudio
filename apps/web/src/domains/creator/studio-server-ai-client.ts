@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import { HTTPError, api, getApiErrorMessage, isAppApiError } from "@/platform/api";
 import { fetchStudioAiStatusRaw } from "@/shared/ai/studio-ai-status-circuit";
+import { isOpenRouterConnection } from "@/shared/ai/ai-data-transfer-policy";
 import { completeWithUserTextKey } from "@/shared/ai/unified-ai-settings";
 import {
   getUserAiSnapshot,
@@ -494,6 +495,7 @@ function exhaustedMessage(): string {
 }
 
 interface PersonalTextAttempt {
+  readonly allowProviderHandoff?: boolean;
   readonly result: StudioServerAiResult<StudioServerAiCompletion>;
   /** 모든 내 키가 인증에서 거절됐다. 추론 전 확정 거절이라 다음 경로로 넘겨도 중복 생성이 없다. */
   readonly authenticationRejected: boolean;
@@ -530,6 +532,7 @@ async function attemptPersonalText(
       },
     },
     authenticationRejected: false,
+    allowProviderHandoff: !isOpenRouterConnection(`https://${result.provider}`),
     truncated: result.truncated,
   };
 }
@@ -571,7 +574,7 @@ export async function completeStudioServerText(
     for (const route of personalFirstRoutes) attemptedRouteIds.add(route.routeId);
     const attempt = await attemptPersonalText(input, operationId, signal, personalFirstRoutes);
     if (attempt.result.ok) {
-      if (!attempt.truncated || routing.mode === "manual" || signal?.aborted) return attempt.result;
+      if (attempt.allowProviderHandoff === false || !attempt.truncated || routing.mode === "manual" || signal?.aborted) return attempt.result;
       truncatedPersonal = attempt.result;
     } else {
       // 자동·"내가 정한 순서" 모두, 한도 소진·모든 키의 인증 거절(추론 전 확정 거절)·출력 상한에 걸린 빈 답이면 다음 경로로 넘긴다.

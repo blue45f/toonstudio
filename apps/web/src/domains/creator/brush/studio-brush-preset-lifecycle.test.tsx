@@ -87,10 +87,11 @@ describe("P1-10 브러시 프리셋 즐겨찾기·최근·사용자 복제·원�
     expect(onRestoreDefaults.mock.calls[0]?.[1]).toBe("redo");
   });
 
-  it("인스펙터 프리셋 요약 카드에서 즐겨찾기·사용자 복제·원본 복원 버튼과 활성 사용자 프리셋 이름을 노출한다", () => {
+  it("현재 브러시와 즐겨찾기를 먼저 두고 접힌 관리에서 기존 복제·원본 복원을 실행한다", () => {
     const onToggleFavorite = vi.fn();
     const onClone = vi.fn();
     const onRestore = vi.fn();
+    const onOpenCatalog = vi.fn();
     render(
       <StudioInspectorCurrentBrushSummary
         brushId="gpen"
@@ -107,19 +108,36 @@ describe("P1-10 브러시 프리셋 즐겨찾기·최근·사용자 복제·원�
         onToggleFavorite={onToggleFavorite}
         onCloneCurrentPreset={onClone}
         onRestorePresetDefaults={onRestore}
+        onOpenBrushCatalog={onOpenCatalog}
       />,
     );
 
-    expect(screen.getByText("현재 사용자 프리셋")).toBeTruthy();
+    expect(screen.getByText("내 브러시")).toBeTruthy();
+    expect(screen.getByText("G펜 3")).toBeTruthy();
+    const catalog = screen.getByRole("button", { name: "브러시 바꾸기" });
+    fireEvent.click(catalog);
+    expect(onOpenCatalog).toHaveBeenCalledExactlyOnceWith(catalog);
     const favBtn = screen.getByRole("button", { name: "G펜 3 즐겨찾기 해제" });
     expect(favBtn.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(favBtn);
     expect(onToggleFavorite).toHaveBeenCalledOnce();
 
-    fireEvent.click(screen.getByRole("button", { name: "사용자 복제" }));
+    const details = screen.getByText("브러시 정보·관리").closest("details");
+    expect(details?.open).toBe(false);
+    fireEvent.click(screen.getByText("브러시 정보·관리"));
+    expect(details?.open).toBe(true);
+    expect(onClone).not.toHaveBeenCalled();
+    expect(onRestore).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "복제해서 쓰기" }));
     expect(onClone).toHaveBeenCalledOnce();
 
     fireEvent.click(screen.getByRole("button", { name: "원본 복원" }));
+    expect(onRestore).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByText("브러시 정보·관리"));
+    expect(details?.open).toBe(false);
+    expect(screen.getByText("G펜 3")).toBeTruthy();
+    expect(screen.getByText("9px")).toBeTruthy();
+    expect(onClone).toHaveBeenCalledOnce();
     expect(onRestore).toHaveBeenCalledOnce();
   });
 });

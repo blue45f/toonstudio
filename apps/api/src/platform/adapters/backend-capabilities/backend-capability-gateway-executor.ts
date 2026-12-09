@@ -1,4 +1,8 @@
 import { createHash } from "node:crypto";
+import {
+  prepareStudioAiGatewayTransmission,
+  type StudioAiGatewayTransmissionAudit,
+} from "../../../modules/studio-ai/studio-ai-gateway-transmission";
 
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { z } from "zod";
@@ -8,7 +12,6 @@ import {
   classifyStudioAiProviderFailure,
   resolveStudioAiProviderCandidates,
   resolveStudioAiTimeoutMs,
-  studioAiFreeProviderRequestOptions,
   type StudioAiProviderConfig,
 } from "../../../modules/studio-ai/studio-ai-provider";
 import { STUDIO_AI_BILLING_FAILOVER_REASON, studioAiProviderRequestId } from "../../../modules/studio-ai/studio-ai-provider";
@@ -150,6 +153,9 @@ const StudioAiWebhookPayloadSchema = z
     system: z.string().trim().min(1).max(6_000),
     user: z.string().trim().min(1).max(12_000),
     anonymousUserId: z.string().nullable(),
+    allowTrainingProviders: z.boolean().optional(),
+    dataClass: z.enum(["public", "private", "personal", "sensitive", "unknown"]).optional(),
+    openRouterPolicyVersion: z.string().max(32).optional(),
     requestKey: z
       .string()
       .transform((value) => parseStudioAiIdempotencyKey(value))
@@ -1037,7 +1043,8 @@ export class BackendCapabilityGatewayExecutor {
     }
     const payload = payloadParse.data;
     const providers = resolveStudioAiProviderCandidates(
-      (payload.provider ?? "zai") as StudioAiProviderPreference
+      (payload.provider ?? "zai") as StudioAiProviderPreference, process.env, [],
+      { allowTrainingProviders: payload.allowTrainingProviders, dataClass: payload.dataClass, openRouterPolicyVersion: payload.openRouterPolicyVersion },
     );
     if (providers.length === 0) {
       return this.parseGatewayResponse({
@@ -1123,40 +1130,25 @@ export class BackendCapabilityGatewayExecutor {
       timeoutMs
     );
     timer.unref?.();
+    let transmissionAudit: StudioAiGatewayTransmissionAudit;
 
     try {
+      const prepared = prepareStudioAiGatewayTransmission(provider, webhookPayload);
+      if (!prepared.ok) return prepared.failure;
+      transmissionAudit = prepared.audit;
       const response = await fetch(provider.endpoint, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${provider.apiKey}`,
-          "Content-Type": "application/json",
-          ...(provider.id === "zai" ? { "Accept-Language": "en-US,en" } : {}),
-        },
-        body: JSON.stringify({
-          model: provider.model,
-          ...studioAiFreeProviderRequestOptions(provider),
-          messages: [
-            { role: "system", content: webhookPayload.system },
-            { role: "user", content: webhookPayload.user },
-          ],
-          thinking: { type: "disabled" },
-          temperature: webhookPayload.temperature,
-          max_tokens: webhookPayload.maxTokens,
-          stream: false,
-          ...(webhookPayload.responseFormat === "json"
-            ? { response_format: { type: "json_object" } }
-            : {}),
-          ...(provider.id === "deepseek" && webhookPayload.anonymousUserId
-            ? { user_id: webhookPayload.anonymousUserId }
-            : {}),
-        }),
+        redirect: "error",
+        headers: prepared.headers,
+        body: JSON.stringify(prepared.body),
         signal: controller.signal,
       });
 
       clearTimeout(timer);
       if (!response.ok) {
         const body = await this.safeJson(response);
-        const failure = classifyStudioAiProviderFailure(provider.id, response.status, body);
+        transmissionAudit?.response(body, response.status);
+        const failure = classifyStudioAiProviderFailure(provider.id, response.status, body, provider.freePool);
         if (failure.kind === "request_rejected") {
           return {
             kind: "rejected",
@@ -1203,6 +1195,7 @@ export class BackendCapabilityGatewayExecutor {
       }
 
       const body = await this.safeJson(response);
+      transmissionAudit?.response(body, response.status);
       if (!body || typeof body !== "object") {
         return {
           kind: "rejected",
@@ -1243,17 +1236,19 @@ export class BackendCapabilityGatewayExecutor {
         providerPayload.model.trim()
         ? providerPayload.model.trim().slice(0, 200)
         : provider.model;
+      const requestId = studioAiProviderRequestId(providerPayload);
       return {
         kind: "completed",
         completion: {
           content,
           provider: provider.id,
           model,
-          requestId: studioAiProviderRequestId(providerPayload),
+          ...(requestId ? { requestId } : {}),
           usage: providerUsage(providerPayload),
         },
       };
     } catch (error) {
+      transmissionAudit?.transportError();
       clearTimeout(timer);
       const aborted =
         error instanceof DOMException && error.name === "AbortError";
@@ -1264,6 +1259,9 @@ export class BackendCapabilityGatewayExecutor {
         terminal: true,
         allowFailover: false,
       };
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onCallerAbort);
     }
   }
 

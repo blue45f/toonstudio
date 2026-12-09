@@ -36,6 +36,8 @@ export const StudioOpenAiCreativeAssistRequestSchema = z
     genreOrTone: z.string().trim().max(80).optional(),
     targetPlatform: StudioOpenAiTargetPlatformSchema.optional(),
     allowZeroBillCascade: z.boolean().optional(),
+    dataClass: z.enum(["public", "private", "personal", "sensitive", "unknown"]).optional(),
+    openRouterPolicyVersion: z.string().max(32).optional(),
   })
   .strict();
 

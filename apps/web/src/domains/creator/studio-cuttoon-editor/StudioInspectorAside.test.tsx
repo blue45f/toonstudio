@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +10,7 @@ import { readStudioInspectorAsideSurface } from "../read-studio-inspector-aside-
 import { StudioBrushSizePresetGrid } from "../StudioInspectorAside";
 
 const asideSource = readStudioInspectorAsideSurface();
+const essentialsSource = readFileSync(path.join(process.cwd(), "apps/web/src/domains/creator/brush/StudioInspectorBrushEssentials.tsx"), "utf8");
 
 describe("StudioBrushSizePresetGrid", () => {
   afterEach(() => {
@@ -19,6 +23,7 @@ describe("StudioBrushSizePresetGrid", () => {
     );
 
     expect(screen.getByRole("group", { name: "브러시 크기 프리셋" })).toBeTruthy();
+    fireEvent.click(screen.getByText("더 많은 크기"));
     const buttons = screen.getAllByRole("button");
     // 1/2/3/5/8/10/15/20/30/50/80 — 100은 max(80)로 클램프된 뒤 80과 합쳐져 버튼이 겹치지 않는다.
     expect(buttons.length).toBe(11);
@@ -35,6 +40,7 @@ describe("StudioBrushSizePresetGrid", () => {
       <StudioBrushSizePresetGrid activeSize={8} recentSizes={[]} onCommit={onCommit} />
     );
 
+    fireEvent.click(screen.getByText("더 많은 크기"));
     fireEvent.click(screen.getByRole("button", { name: "브러시 크기 30px" }));
     expect(onCommit).toHaveBeenCalledTimes(1);
     expect(onCommit).toHaveBeenCalledWith(30);
@@ -45,6 +51,7 @@ describe("StudioBrushSizePresetGrid", () => {
       <StudioBrushSizePresetGrid activeSize={15} recentSizes={[]} onCommit={() => {}} />
     );
 
+    fireEvent.click(screen.getByText("더 많은 크기"));
     const pressed = screen
       .getAllByRole("button")
       .filter((button) => button.getAttribute("aria-pressed") === "true");
@@ -57,6 +64,7 @@ describe("StudioBrushSizePresetGrid", () => {
       <StudioBrushSizePresetGrid activeSize={8} recentSizes={[]} onCommit={() => {}} />
     );
 
+    fireEvent.click(screen.getByText("더 많은 크기"));
     for (const button of screen.getAllByRole("button")) {
       expect(button.tagName).toBe("BUTTON");
       expect(button.getAttribute("type")).toBe("button");
@@ -101,17 +109,20 @@ describe("StudioBrushSizePresetGrid", () => {
 
 describe("StudioInspectorAside — 크기 프리셋 그리드 배선", () => {
   it("mounts the grid beside the size slider and clamps commits to the brush range", () => {
-    expect(asideSource).toContain("<StudioBrushSizePresetGrid");
-    expect(asideSource).toContain("onCommit={commitBrushSizePreset}");
-    expect(asideSource).toContain("activeSize={strokeWidth}");
+    expect(asideSource).toContain("<StudioInspectorBrushEssentials");
+    expect(asideSource).toContain("onPresetCommit={commitBrushSizePreset}");
+    expect(essentialsSource).toContain("<StudioBrushSizePresetGrid");
+    expect(essentialsSource).toContain("onCommit={onPresetCommit}");
+    expect(essentialsSource).toContain("activeSize={strokeWidth}");
     // 커밋은 adjustStudioBrushSize(클램프+반올림)를 지나 strokeWidth 하나만 갱신한다.
     expect(asideSource).toContain("const next = adjustStudioBrushSize(size, 0);");
     expect(asideSource).toContain("setStrokeWidth(next);");
   });
 
   it("records slider and grid commits as component-state recents without persistence", () => {
-    expect(asideSource).toContain(
-      "onPointerUp={(e) => rememberRecentBrushSize(Number(e.currentTarget.value))}"
+    expect(asideSource).toContain("onSizeInteractionEnd={rememberRecentBrushSize}");
+    expect(essentialsSource).toContain(
+      "onPointerUp={(event) => onSizeInteractionEnd(Number(event.currentTarget.value))}"
     );
     expect(asideSource).toContain(
       "const [recentBrushSizes, setRecentBrushSizes] = useState<readonly number[]>([]);"

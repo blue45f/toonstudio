@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import { decryptUserAiVault, encryptUserAiVault } from "./user-ai-crypto";
 import { freeAiConnectionPolicyIssue } from "./free-ai-policy";
 import { forgetFreeAiRuntimeRoutes } from "./free-ai-runtime-budget";
+import { revokeChangedOpenRouterPrivacy, type UserAiConfigurationUpdateOptions } from "./user-ai-privacy-settings";
 import {
   EMPTY_AI_CONFIGURATION,
   EMPTY_AI_CONNECTION,
@@ -112,8 +113,8 @@ function forgetRemovedRoutes(previous: UserAiConfiguration, next: UserAiConfigur
   forgetFreeAiRuntimeRoutes(removed, live);
 }
 
-export function setUserAiConfiguration(configuration: UserAiConfiguration) {
-  const next = normalizeUserAiConfiguration(configuration);
+export function setUserAiConfiguration(configuration: UserAiConfiguration, options: UserAiConfigurationUpdateOptions = {}) {
+  const next = revokeChangedOpenRouterPrivacy(snapshot.configuration, normalizeUserAiConfiguration(configuration), options);
   // 지운 키·바꾼 키의 경로 기록을 지운다(결제 잠금은 "삭제 후 다시 등록"으로 풀린다).
   forgetRemovedRoutes(snapshot.configuration, next);
   publish(
@@ -255,8 +256,8 @@ export function userAiTextKeyOrderOf(
   routing: UserAiRoutingSettings,
   personalFirstRoutes: readonly UserAiResolvedConnection[],
 ): UserAiTextKeyOrder {
-  if (personalFirstRoutes.length === 0) return "none";
   if (routing.mode === "manual") return "fixed";
+  if (personalFirstRoutes.length === 0) return "none";
   if (routing.mode === "priority" && (personalFirstRoutes[0]?.priority ?? 100) >= routing.managedPoolPriority) return "after";
   return "first";
 }

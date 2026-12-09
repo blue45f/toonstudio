@@ -1,5 +1,12 @@
 import { Injectable } from "@nestjs/common";
+import { beginStudioAiOpenRouterAudit } from "./studio-ai-transmission-audit";
 import { OPENROUTER_FREE_REQUEST_OPTIONS } from "@toonstudio/contracts/studio-openrouter-free";
+import { OPENROUTER_PRIVACY_REQUEST_HEADERS, resolveOpenRouterPrivacySettings } from "@toonstudio/contracts/studio-ai-transmission-policy";
+import {
+  prepareStudioAiOpenRouterTransmission,
+  studioAiOpenRouterConsentAllowed,
+  type StudioAiTransmissionConsent,
+} from "./studio-ai-privacy-guard";
 
 import {
   classifyUpstreamFailure,
@@ -127,6 +134,7 @@ export class StudioFreeAiZeroBillRouter {
   getFreeQuotaStatus(
     env: EnvLike = process.env,
     nowMs = Date.now(),
+    consent: StudioAiTransmissionConsent = {},
   ): ZeroBillFreeQuotaStatusReport {
     const cutoff = parseSafetyCutoffRatio(env);
     const today = utcDayString(nowMs);
@@ -150,23 +158,27 @@ export class StudioFreeAiZeroBillRouter {
         spec.tier !== "local-fallback" &&
         (entry.usedRequests >= safeRequestCutoff || entry.usedTokens >= safeTokenCutoff);
       const accountUnconfirmed = spec.configured && !spec.freeBillingConfirmed;
-      const trainingConsentRequired = spec.configured && !spec.manuscriptSafe && !allowTraining;
+      const transmissionConsentRequired = spec.configured && spec.id === "openrouter-free"
+        && !studioAiOpenRouterConsentAllowed(consent);
+      const trainingConsentRequired = spec.configured && spec.id !== "openrouter-free" && !spec.manuscriptSafe && !allowTraining;
       const ledgerBlocked =
         entry.blockedUntilMs !== null && entry.blockedUntilMs > nowMs && entry.blockReason !== null;
 
-      const blocked = modelBlocked || accountUnconfirmed || trainingConsentRequired || ledgerBlocked || quotaCutoffReached;
+      const blocked = modelBlocked || accountUnconfirmed || transmissionConsentRequired || trainingConsentRequired || ledgerBlocked || quotaCutoffReached;
       const blockReason: ZeroBillBlockReason | null = modelBlocked
         ? spec.modelBlockReason
         : accountUnconfirmed
           ? "free_billing_unconfirmed"
-          : trainingConsentRequired
-            ? "training_consent_required"
-            : ledgerBlocked
-              ? entry.blockReason
-              : quotaCutoffReached
-                ? "safety_cutoff_90pct"
-                : null;
-      const blockedUntilUtc = modelBlocked || accountUnconfirmed || trainingConsentRequired
+          : transmissionConsentRequired
+            ? "openrouter_transmission_consent_required"
+            : trainingConsentRequired
+              ? "training_consent_required"
+              : ledgerBlocked
+                ? entry.blockReason
+                : quotaCutoffReached
+                  ? "safety_cutoff_90pct"
+                  : null;
+      const blockedUntilUtc = modelBlocked || accountUnconfirmed || transmissionConsentRequired || trainingConsentRequired
         ? null
         : ledgerBlocked && entry.blockedUntilMs !== null
           ? new Date(entry.blockedUntilMs).toISOString()
@@ -259,6 +271,16 @@ export class StudioFreeAiZeroBillRouter {
       request.systemInstruction, request.userPrompt, request.jsonSchema,
     ]), "utf8") + 256;
     const estimatedTotalTokens = estimatedInputTokens + maxOutputTokens;
+
+    if (!request.localOnly && request.openRouterPolicyVersion !== undefined && (request.dataClass === "personal" || request.dataClass === "sensitive")) {
+      return {
+        ok: false, providerId: "openrouter-free", providerTier: "cloud-free", model: "none", content: "",
+        costGuaranteedZeroUsd: 0, paidBillingBlocked: true,
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, attempts: [],
+        errorCode: "OPENROUTER_TRANSMISSION_BLOCKED",
+        errorMessageKo: "개인정보·민감정보는 이 OpenRouter 전송 경로에서 처리할 수 없어요.",
+      };
+    }
 
     const allResolved = resolveZeroBillFreeProviders(env);
     const ordered = request.preferredProviders?.length
@@ -362,7 +384,14 @@ export class StudioFreeAiZeroBillRouter {
         continue;
       }
 
-      if (!provider.manuscriptSafe && !zeroBillTrainingProvidersAllowed(env, request.allowTrainingProviders)) {
+      if (provider.id === "openrouter-free" && !studioAiOpenRouterConsentAllowed(request)) {
+        attempts.push({
+          providerId: provider.id, model: provider.model, outcome: "skipped",
+          reason: "openrouter_transmission_consent_required", httpStatus: null,
+        });
+        continue;
+      }
+      if (provider.id !== "openrouter-free" && !provider.manuscriptSafe && !zeroBillTrainingProvidersAllowed(env, request.allowTrainingProviders)) {
         attempts.push({
           providerId: provider.id, model: provider.model, outcome: "skipped",
           reason: "training_consent_required", httpStatus: null,
@@ -410,6 +439,18 @@ export class StudioFreeAiZeroBillRouter {
 
       entry.pendingTokens -= estimatedTotalTokens;
       if (!callResult.ok) {
+        if (callResult.reason === "openrouter_transmission_blocked") {
+          // 실제 송신 전 정책 거절: 할당량을 돌려주고 다른 공급자로 같은 원고를 넘기지 않는다.
+          entry.usedRequests -= 1;
+          attempts.push({ providerId: provider.id, model: provider.model, outcome: "skipped", reason: callResult.reason, httpStatus: null });
+          return {
+            ok: false, providerId: provider.id, providerTier: "cloud-free", model: provider.model, content: "",
+            costGuaranteedZeroUsd: 0, paidBillingBlocked: true,
+            usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, attempts,
+            errorCode: "OPENROUTER_TRANSMISSION_BLOCKED",
+            errorMessageKo: "OpenRouter 전송 정책을 충족하지 못해 원고 전송을 중단했어요.",
+          };
+        }
         // 수신 중 단절·불완전한 200 응답의 실제 사용량을 알 수 없으면 예약 상한으로 정산한다.
         if (callResult.httpStatus === null || callResult.httpStatus === 200 || callResult.httpStatus >= 500) {
           entry.usedTokens += estimatedTotalTokens;
@@ -512,12 +553,14 @@ export class StudioFreeAiZeroBillRouter {
     const timer = setTimeout(() => {
       if (!controller.signal.aborted) controller.abort();
     }, provider.timeoutMs);
+    let transmissionAudit: ReturnType<typeof beginStudioAiOpenRouterAudit>;
 
     try {
       const headers: Record<string, string> = {
         Authorization: `Bearer ${provider.apiKey}`,
         "Content-Type": "application/json",
         ...(provider.extraHeaders ?? {}),
+        ...(provider.id === "openrouter-free" ? OPENROUTER_PRIVACY_REQUEST_HEADERS : {}),
       };
 
       const systemText =
@@ -556,15 +599,30 @@ export class StudioFreeAiZeroBillRouter {
         };
       }
 
+      let outgoingBody = body;
+      if (provider.id === "openrouter-free") {
+        try {
+          outgoingBody = prepareStudioAiOpenRouterTransmission(
+            body, provider.openRouterPrivacy ?? resolveOpenRouterPrivacySettings({}), request, provider.endpoint,
+          );
+        } catch {
+          return { ok: false, reason: "openrouter_transmission_blocked", blockReason: null, httpStatus: null };
+        }
+      }
+      transmissionAudit = provider.id === "openrouter-free" ? beginStudioAiOpenRouterAudit({
+        privacy: provider.openRouterPrivacy, consent: request, model: provider.model, channel: "zero-bill",
+      }) : undefined;
       const response = await options.fetchFn(provider.endpoint, {
         method: "POST",
+        redirect: "error",
         headers,
-        body: JSON.stringify(body),
+        body: JSON.stringify(outgoingBody),
         signal: controller.signal,
       });
       const responseText = await response.text();
 
       if (!response.ok) {
+        transmissionAudit?.response(null, response.status);
         const blockReason = classifyUpstreamFailure(response.status, responseText);
         return {
           ok: false,
@@ -583,6 +641,7 @@ export class StudioFreeAiZeroBillRouter {
           total_tokens?: unknown;
         };
       };
+      transmissionAudit?.response(parsed, response.status);
       const rawContent = parsed.choices?.[0]?.message?.content;
       if (typeof rawContent !== "string" || !rawContent.trim()) {
         return {
@@ -614,6 +673,7 @@ export class StudioFreeAiZeroBillRouter {
         usage: { promptTokens: promptTokens ?? 0, completionTokens: completionTokens ?? 0, totalTokens },
       };
     } catch {
+      transmissionAudit?.transportError();
       return {
         ok: false,
         reason: options.signal?.aborted ? "client_aborted" : "network_or_timeout",

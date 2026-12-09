@@ -128,6 +128,8 @@ export function CreateStartGrandAtelierSection({
   const [teamCollab, setTeamCollab] = useState(true);
   const [proToolsOpen, setProToolsOpen] = useState(false);
   const [allInOneSuiteOpen, setAllInOneSuiteOpen] = useState(false);
+  const [allInOneSuiteActivated, setAllInOneSuiteActivated] = useState(false);
+  const allInOneSuiteId = useId();
 
   const safeWidth = Math.min(8000, Math.max(320, Number.isFinite(customWidth) ? customWidth : 800));
   const safeHeight = Math.min(40000, Math.max(320, Number.isFinite(customHeight) ? customHeight : 12800));
@@ -398,7 +400,8 @@ export function CreateStartGrandAtelierSection({
         <button
           type="button"
           aria-expanded={allInOneSuiteOpen}
-          onClick={() => setAllInOneSuiteOpen((prev) => !prev)}
+          aria-controls={allInOneSuiteId}
+          onClick={() => { setAllInOneSuiteActivated(true); setAllInOneSuiteOpen((prev) => !prev); }}
           className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-1 py-2 text-left transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <span className="text-sm font-semibold text-fg [word-break:keep-all]">
@@ -410,8 +413,8 @@ export function CreateStartGrandAtelierSection({
             className={`shrink-0 text-fg-3 transition-transform duration-150 motion-reduce:transition-none ${allInOneSuiteOpen ? "rotate-180" : ""}`}
           />
         </button>
-        {allInOneSuiteOpen ? (
-          <div className="mt-3">
+        <div id={allInOneSuiteId} hidden={!allInOneSuiteOpen} className="mt-3">
+          {allInOneSuiteActivated ? (
             <Suspense
               fallback={
                 <p className="py-4 text-center text-xs text-fg-3">
@@ -421,8 +424,8 @@ export function CreateStartGrandAtelierSection({
             >
               <LazyAllInOneCreatorSuite initialTab="design" />
             </Suspense>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </section>
     </div>
   );

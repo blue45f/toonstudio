@@ -74,19 +74,23 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     header.unmount();
     const { container } = showHeader("/studio", true);
     const firstWork = screen.getByRole("region", { name: "첫 원고를 펼쳐요" });
+    fireEvent.click(within(firstWork).getByText("다른 시작", { exact: true }));
     expect(within(firstWork).getByRole("link", { name: "다른 방법으로 시작" }).getAttribute("href")).toBe("/create");
     expect(screen.queryByRole("link", { name: "작업 복구" })).toBeNull();
     expect(container.textContent).not.toMatch(/OPFS|SQLite|1초|오른쪽 규격/u);
   });
 
-  it("빈 작업실의 첫 화면은 '바로 그리기' 단추 하나와 글자 링크(다른 방법으로 시작)만 둔다", () => {
+  it("빈 작업실은 예시 결과와 그리기·가져오기를 보여 주고 다른 시작은 접어 둔다", () => {
     const { container } = showHeader("/studio", true);
     expect(container.querySelector('[data-studio-bento-resume="true"]')).toBeNull();
-    // 이어 갈 작품이 없으면 맨 위는 '바로 그리기' 한 단추(원탭, JS가 없으면 /create)다.
+    // 새 기기에서는 예시를 보여 주고, 그리기 링크는 JS 없이도 /create로 이동한다.
     // 형식 카드 넷·샘플 접이는 그리지 않는다. 같은 시작 방법이 /create에 모두 있고 '다른 방법으로 시작'이 그리로 간다.
     const firstWork = screen.getByRole("region", { name: "첫 원고를 펼쳐요" });
     expect(within(firstWork).getByRole("link", { name: "바로 그리기" }).getAttribute("href")).toBe("/create");
+    fireEvent.click(within(firstWork).getByText("다른 시작", { exact: true }));
     expect(within(firstWork).getByRole("link", { name: "다른 방법으로 시작" }).getAttribute("href")).toBe("/create");
+    expect(within(firstWork).getByText("예시 결과")).toBeTruthy();
+    expect(within(firstWork).getByRole("link", { name: "파일 가져오기" }).getAttribute("href")).toBe("/studio/import");
     expect(firstWork.querySelector(".studio-vivid-eyebrow")).toBeNull();
     expect(within(firstWork).getAllByRole("heading")).toHaveLength(1);
     expect(screen.queryByRole("region", { name: "빠른 작업 시작" })).toBeNull();
@@ -94,26 +98,33 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     expect(container.querySelector('[data-studio-dialogue-sample-disclosure="true"]')).toBeNull();
   });
 
-  it("이어 갈 작품이 있으면 형식 카드 한 줄과 선택형 샘플 연습을 이어서 카드 아래에 둔다", () => {
+  it("이어 갈 작품이 있으면 새 작업 4종과 샘플 연습을 원고 뒤의 작업 도구에 접어 둔다", () => {
     createStudioProject(window.localStorage, { id: "returning", title: "이어 갈 작품", kind: "webtoon", createdAt: "2026-11-11T00:00:00.000Z" });
     const { container } = showHeader("/studio", true);
     expect(container.querySelector('[data-studio-first-work="true"]')).toBeNull();
+    const toolbox = container.querySelector<HTMLDetailsElement>('[data-studio-specialty-tools="true"]');
+    expect(toolbox?.open).toBe(false);
+    const recent = screen.getByRole("region", { name: "최근 작업 빠른 이어하기" });
+    expect(recent.compareDocumentPosition(toolbox!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByText("작업 도구", { exact: true }));
     const quickStart = screen.getByRole("region", { name: "빠른 작업 시작" });
-    expect(within(quickStart).getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["새로운 장면을 시작해요"]);
+    expect(within(quickStart).getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["새 작업"]);
     expect(quickStart.querySelector(".studio-vivid-eyebrow")).toBeNull();
     const startRoutes = within(quickStart).getByRole("navigation", { name: "작업 시작 방식" });
     expect(within(startRoutes).getAllByRole("link")).toHaveLength(4);
     expect(within(startRoutes).getByRole("link", { name: /원고 파일 불러오기/u }).getAttribute("href"))
       .toBe("/studio/import");
-    expect(startRoutes.closest("details")).toBeNull();
+    expect(startRoutes.closest("details")).toBe(toolbox);
     const sampleDetails = quickStart.querySelector<HTMLDetailsElement>('[data-studio-dialogue-sample-disclosure="true"]');
     expect(sampleDetails?.open).toBe(false);
+    fireEvent.click(within(quickStart).getByText("샘플로 가볍게 연습하기", { exact: true }));
+    expect(sampleDetails?.open).toBe(true);
     const sampleAction = within(quickStart).getByRole("button", { name: "샘플 3컷 대사 고치기" });
     expect(sampleAction.closest("details")).toBe(sampleDetails);
     fireEvent.click(within(quickStart).getByText("샘플로 가볍게 연습하기", { exact: true }));
-    expect(sampleDetails?.open).toBe(true);
-    fireEvent.click(within(quickStart).getByText("샘플로 가볍게 연습하기", { exact: true }));
     expect(sampleDetails?.open).toBe(false);
+    expect(sampleAction.isConnected).toBe(true);
+    fireEvent.click(within(quickStart).getByText("샘플로 가볍게 연습하기", { exact: true }));
     expect(within(quickStart).getByRole("button", { name: "샘플 3컷 대사 고치기" })).toBe(sampleAction);
   });
 
@@ -154,10 +165,12 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     expect(newWork.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(recent).queryByRole("list", { name: "5단계 제작 공정 흐름" })).toBeNull();
     expect(within(recent).getByRole("link", { name: "이어서 작업: 이어서 작업할 작품" }).getAttribute("href")).toContain(`/studio/p/${project.id}/`);
+    fireEvent.click(within(recent).getByText("관리", { exact: true }));
     expect(within(recent).getByRole("link", { name: "작품 단계" }).getAttribute("href")).toBe(`/studio/p/${project.id}/overview`);
     expect(container.querySelector('[data-studio-home-bento="true"]')).toBeTruthy();
-    expect(screen.getByRole("navigation", { name: "작업 시작 방식" }).closest("details")).toBeNull();
-    // 작품이 적고 보관함·휴지통이 비어 있으면 보관함·저장·제작 관리 접이는 아직 두지 않는다.
+    fireEvent.click(screen.getByText("작업 도구", { exact: true }));
+    expect(screen.getByRole("navigation", { name: "작업 시작 방식" }).closest("details")?.open).toBe(true);
+    // 작품이 적고 보관함·휴지통이 비어 있으면 저장·관리 접이는 아직 두지 않는다.
     expect(container.querySelectorAll("details[data-studio-library-secondary-drawer='true']")).toHaveLength(0);
     expect(within(recent).getByRole("link", { name: "이어서 작업: 이어서 작업할 작품" }).getAttribute("data-studio-library-primary-action")).toBe("resume");
     const quickStart = screen.getByRole("region", { name: "빠른 작업 시작" });
@@ -181,36 +194,95 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     showHeader("/studio", true);
     const search = screen.getByRole("textbox", { name: "프로젝트 검색" });
     expect(search.closest("details")).toBeNull();
-    const selectAll = screen.getByRole("button", { name: "전체 선택 (6)" });
-    const selectionTools = selectAll.closest("details");
+    const summary = screen.getByText("보기", { exact: true }).closest("summary")!;
+    const selectionTools = summary.closest("details");
     expect(selectionTools?.open).toBe(false);
-    expect(selectionTools?.querySelector("summary")?.textContent).toBe("정렬·선택");
-    fireEvent.click(screen.getByText("정렬·선택", { exact: true }));
+    fireEvent.click(summary);
     expect(selectionTools?.open).toBe(true);
-    fireEvent.click(selectAll);
+    expect(within(selectionTools!).getByRole("navigation", { name: "내 작업 보기" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "전체 선택 (6)" }));
     expect(screen.getByRole("region", { name: "선택 작업" }).textContent).toContain("6개 선택");
-    fireEvent.click(screen.getByText("정렬·선택", { exact: true }));
+    fireEvent.click(screen.getByText("보기", { exact: true }));
     expect(selectionTools?.open).toBe(false);
     expect(screen.getByRole("region", { name: "선택 작업" }).textContent).toContain("6개 선택");
     fireEvent.change(search, { target: { value: "기본 예제" } });
-    fireEvent.click(screen.getByText("정렬·선택", { exact: true }));
+    fireEvent.click(screen.getByText("보기", { exact: true }));
     expect((search as HTMLInputElement).value).toBe("기본 예제");
     expect(screen.getByRole("button", { name: "전체 선택 (1)" })).toBeTruthy();
     fireEvent.keyDown(search, { key: "Escape" });
     expect((search as HTMLInputElement).value).toBe("");
   });
 
-  it.each(["archived", "trash"])("%s에서는 복원에 필요한 선택을 접지 않는다", (view) => {
+  it.each(["archived", "trash"])("%s에서도 보기 접이를 통해 전체 선택과 복원을 사용할 수 있다", (view) => {
     const project = createStudioProject(window.localStorage, { id: "recover-work", title: "복원할 작품", kind: "webtoon" });
     if (view === "archived") archiveStudioProject(window.localStorage, project.id);
     else trashStudioProject(window.localStorage, project.id);
     // 찾기·정렬·선택 줄은 본문(목록 바로 위)에 있으므로 본문을 함께 그린다.
     showHeader(`/studio?view=${view}`, true);
+    const summary = screen.getByText("보기", { exact: true }).closest("summary")!;
+    expect(summary.textContent).toContain(view === "archived" ? "보관함" : "휴지통");
+    fireEvent.click(summary);
     const selectAll = screen.getByRole("button", { name: "전체 선택 (1)" });
-    expect(selectAll.closest("details")).toBeNull();
+    expect(selectAll.closest("details")?.open).toBe(true);
     fireEvent.click(selectAll);
     expect(screen.getByRole("region", { name: "선택 작업" }).textContent).toContain("1개 선택");
     expect(screen.getByRole("button", { name: "선택 복원" })).toBeTruthy();
+  });
+
+  it("보기 접이를 Escape로 닫아도 정렬·선택을 유지하고 검색을 지우면 입력으로 초점을 돌린다", () => {
+    for (let index = 0; index < 6; index += 1) {
+      createStudioProject(window.localStorage, { id: `focus-${index}`, title: `초점 원고 ${index}`, kind: "webtoon" });
+    }
+    showHeader("/studio", true);
+    const search = screen.getByRole("textbox", { name: "프로젝트 검색" });
+    const summary = screen.getByText("보기", { exact: true }).closest("summary")!;
+    fireEvent.click(summary);
+    const sort = screen.getByRole("combobox", { name: "정렬" });
+    fireEvent.change(sort, { target: { value: "name" } });
+    expect(summary.textContent).toContain("이름순");
+    sort.focus();
+    fireEvent.keyDown(sort, { key: "Escape", isComposing: true });
+    expect(summary.closest("details")?.open).toBe(true);
+    expect(document.activeElement).toBe(sort);
+    const selectAll = within(summary.closest("details")!).getByRole("button", { name: /전체 선택/u });
+    fireEvent.click(selectAll);
+    const selected = screen.getByRole("region", { name: "선택 작업" });
+    const selectedCount = selected.textContent;
+    sort.focus();
+    fireEvent.keyDown(sort, { key: "Escape" });
+    expect(summary.closest("details")?.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
+    expect(selected.textContent).toBe(selectedCount);
+    fireEvent.change(search, { target: { value: "초점 원고 1" } });
+    expect(screen.getByRole("textbox", { name: "프로젝트 검색" })).toBe(search);
+    const clear = screen.getByRole("button", { name: "검색어 지우기" });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(document.activeElement).toBe(search);
+    expect((search as HTMLInputElement).value).toBe("");
+    fireEvent.click(summary);
+    expect(screen.getByRole("combobox", { name: "정렬" })).toBe(sort);
+    expect((sort as HTMLSelectElement).value).toBe("name");
+  });
+
+  it("보관한 작업이 생겨 나중에 나타난 보기 접이도 Escape와 초점 복귀를 지원한다", () => {
+    createStudioProject(window.localStorage, { id: "later-view", title: "나중에 보관할 원고", kind: "webtoon" });
+    const { container } = showHeader("/studio", true);
+    expect(container.querySelector(".studio-library-list-options")).toBeNull();
+    for (let iteration = 0; iteration < 2; iteration += 1) {
+      const recent = screen.getByRole("region", { name: "최근 작업 빠른 이어하기" });
+      fireEvent.click(within(recent).getByText("관리", { exact: true }));
+      fireEvent.click(within(recent).getByRole("button", { name: "보관" }));
+      const summary = screen.getByText("보기", { exact: true }).closest("summary")!;
+      fireEvent.click(summary);
+      const archive = within(summary.closest("details")!).getByRole("link", { name: /보관함/u });
+      archive.focus();
+      fireEvent.keyDown(archive, { key: "Escape" });
+      expect(summary.closest("details")?.open).toBe(false);
+      expect(document.activeElement).toBe(summary);
+      fireEvent.click(screen.getByRole("button", { name: "실행 취소" }));
+      expect(container.querySelector(".studio-library-list-options")).toBeNull();
+    }
   });
 
   it("빠른 시작 4종과 전문 작업실 바로 열기를 보존한 채 개인화 화풍 · LoRA 접이를 펼칠 때만 지연 로드한다", async () => {

@@ -68,14 +68,18 @@ it("시작 화면의 \"바로 그리기\"는 마법사 없이 새 웹툰 원고�
   render(<StrictMode><MemoryRouter initialEntries={["/create"]}>
     <StudioQuickStart locale="ko" presentation="drawing-card" /><LocationProbe />
   </MemoryRouter></StrictMode>);
-  // 카드 안에서 "바로 그리기"라는 이름의 조작은 하나뿐이다(같은 이름은 같은 일).
+  // 그림과 짧은 이름 전체가 같은 실제 시작 버튼이다.
   expect(screen.getAllByRole("button")).toHaveLength(1);
-  const button = screen.getByRole("button", { name: "바로 그리기" });
+  const button = screen.getByRole("button", { name: "그리기" });
   fireEvent.pointerEnter(button);
   fireEvent.mouseOver(button);
   button.focus();
   expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(1);
-  fireEvent.click(button);
+  expect(button.textContent).toBe("그리기");
+  expect(button.querySelector("button, a")).toBeNull();
+  const artwork = button.querySelector(".create-start-choice-media");
+  if (!artwork) throw new Error("그리기 선택의 이미지가 없습니다.");
+  fireEvent.click(artwork);
   fireEvent.click(button);
   const projects = readStudioProjectLibrary(window.localStorage).projects;
   expect(projects).toHaveLength(2);
@@ -105,7 +109,7 @@ it("그리기 이미지 카드의 저장 실패는 기존 작업과 시작 위�
   render(<StrictMode><MemoryRouter initialEntries={["/create"]}>
     <StudioQuickStart locale="ko" presentation="drawing-card" /><LocationProbe />
   </MemoryRouter></StrictMode>);
-  const button = screen.getByRole("button", { name: "바로 그리기" });
+  const button = screen.getByRole("button", { name: "그리기" });
   const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new DOMException("Blocked test storage", "QuotaExceededError");
   });
@@ -143,7 +147,7 @@ it("빠른 시작 후 뒤로 가기로 돌아와 다시 눌러도 더미 작품�
       </MemoryRouter>
     </StrictMode>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "바로 그리기" }));
+  fireEvent.click(screen.getByRole("button", { name: "그리기" }));
   const firstProjects = readStudioProjectLibrary(window.localStorage).projects;
   expect(firstProjects).toHaveLength(1);
   const firstId = firstProjects[0]!.id;
@@ -151,7 +155,7 @@ it("빠른 시작 후 뒤로 가기로 돌아와 다시 눌러도 더미 작품�
   fireEvent.click(screen.getByRole("button", { name: "뒤로" }));
   expect(screen.getByLabelText("location").textContent).toBe("/create");
 
-  fireEvent.click(screen.getByRole("button", { name: "바로 그리기" }));
+  fireEvent.click(screen.getByRole("button", { name: "그리기" }));
   const afterRetryProjects = readStudioProjectLibrary(window.localStorage).projects;
   expect(afterRetryProjects).toHaveLength(1);
   expect(afterRetryProjects[0]!.id).toBe(firstId);

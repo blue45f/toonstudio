@@ -606,6 +606,11 @@
       "types": "./src/community-participation.ts",
       "import": "./src/community-participation.ts",
       "default": "./src/community-participation.ts"
+    },
+    "./studio-ai-transmission-policy": {
+      "types": "./src/studio-ai-transmission-policy.ts",
+      "import": "./src/studio-ai-transmission-policy.ts",
+      "default": "./src/studio-ai-transmission-policy.ts"
     }
   },
   "dependencies": {

@@ -33,14 +33,16 @@ const ContiPreview = lazyRetry(
 );
 
 /** 설명과 시연은 요청했을 때만 불러와 첫 원고 생성과 대역폭을 다투지 않는다. */
-export function CreateStartLearningTools({ locale, children }: {
+export function CreateStartLearningTools({ locale, children, active = true }: {
   readonly locale: "ko" | "en";
   readonly children: ReactNode;
+  readonly active?: boolean;
 }) {
   const bt = useBilingual("CreateStartLearningTools");
   const headingId = useId();
   const [workflowActivated, setWorkflowActivated] = useState(false);
   const [motionOpen, setMotionOpen] = useState(false);
+  const [motionActivated, setMotionActivated] = useState(false);
   const [contiActivated, setContiActivated] = useState(false);
 
   return <section className="create-start-learning" aria-labelledby={headingId}>
@@ -61,16 +63,18 @@ export function CreateStartLearningTools({ locale, children }: {
       </div> : null}
     </details>
     <details data-testid="create-motion-disclosure" className="create-start-learning-row" open={motionOpen} onToggle={(event) => {
-      if (event.target === event.currentTarget) setMotionOpen(event.currentTarget.open);
+      if (event.target !== event.currentTarget) return;
+      setMotionOpen(event.currentTarget.open);
+      if (event.currentTarget.open) setMotionActivated(true);
     }}>
       <summary>
         <WorkflowIllustration kind="publish" decorative />
         <span><strong>{bt("움직이는 예시", "Workflow in motion")}</strong></span>
         <ChevronDown size={18} aria-hidden="true" />
       </summary>
-      {motionOpen ? <div className="create-start-learning-body">
+      {motionActivated ? <div className="create-start-learning-body">
         <Suspense fallback={<LoadingState label={bt("작업 예시를 불러오는 중이에요", "Loading the workflow preview")} />}>
-          <MotionPreview locale={locale} />
+          <MotionPreview locale={locale} active={active && motionOpen} />
         </Suspense>
       </div> : null}
     </details>

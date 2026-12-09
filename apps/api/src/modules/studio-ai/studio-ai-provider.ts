@@ -1,4 +1,10 @@
 import { isOpenRouterFreeModel, OPENROUTER_FREE_REQUEST_OPTIONS } from "@toonstudio/contracts/studio-openrouter-free";
+import {
+  openRouterBaseUrlForRegion,
+  openRouterPrivacyIssue,
+  resolveOpenRouterPrivacySettings,
+  type OpenRouterPrivacySettings,
+} from "@toonstudio/contracts/studio-ai-transmission-policy";
 
 import type { StudioAiProviderPreference } from "./studio-ai.dto";
 import { STUDIO_AI_PREMIUM_MESSAGES_URL } from "./studio-ai-messages-translate";
@@ -16,6 +22,8 @@ import {
   STUDIO_AI_PREMIUM_DATA_TERMS,
   STUDIO_AI_PROVIDER_DATA_TERMS,
   studioAiTrainingFreeProvidersAllowed,
+  studioAiOpenRouterConsentAllowed,
+  type StudioAiTransmissionConsent,
   type StudioAiDataUsage,
   type StudioAiProviderDataTerms,
 } from "./studio-ai-privacy-guard";
@@ -73,6 +81,8 @@ export interface StudioAiProviderConfig {
   sponsored?: boolean;
   /** 운영 프리미엄 키가 워크스페이스에 묶이지 않았을 때 요청마다 보낼 워크스페이스 ID. */
   workspaceId?: string;
+  /** 운영자가 실제 계정 설정을 확인한 전송 정책. 사용자 동의와 별도로 검증한다. */
+  openRouterPrivacy?: OpenRouterPrivacySettings;
 }
 
 export const STUDIO_AI_FREE_QUOTA_FAILOVER_REASON = "free_quota_exhausted" as const;
@@ -340,14 +350,17 @@ function freeProviderConfig(
     || env.OPENROUTER_API_KEY?.trim()
     || "";
   const model = boundedText(env.STUDIO_AI_FREE_OPENROUTER_MODEL, "openrouter/free", 200);
+  const openRouterPrivacy = resolveOpenRouterPrivacySettings(env);
   return {
     id,
     label: "OpenRouter 무료",
     configured: poolEnabled
       && enabled(env.STUDIO_AI_FREE_OPENROUTER_CONFIRMED)
       && apiKey.length > 0
-      && isOpenRouterFreeModel(model),
-    endpoint: "https://openrouter.ai/api/v1/chat/completions",
+      && isOpenRouterFreeModel(model)
+      && openRouterPrivacyIssue(openRouterPrivacy) === null,
+    endpoint: `${openRouterBaseUrlForRegion(openRouterPrivacy.region)}/chat/completions`,
+    openRouterPrivacy,
     apiKey,
     model,
     freePool: true,
@@ -383,11 +396,13 @@ function legacyTestProviderConfig(
     };
   }
   const apiKey = env.OPENROUTER_API_KEY?.trim() ?? "";
+  const openRouterPrivacy = resolveOpenRouterPrivacySettings(env);
   return {
     id,
     label: "OpenRouter",
-    configured: legacyTestMode(env) && apiKey.length > 0,
-    endpoint: "https://openrouter.ai/api/v1/chat/completions",
+    configured: legacyTestMode(env) && apiKey.length > 0 && openRouterPrivacyIssue(openRouterPrivacy) === null,
+    endpoint: `${openRouterBaseUrlForRegion(openRouterPrivacy.region)}/chat/completions`,
+    openRouterPrivacy,
     apiKey,
     model: boundedText(env.OPENROUTER_MODEL, "stealth/ox-alpha", 200),
     freePool: false,
@@ -446,7 +461,7 @@ function providerUniverse(env: EnvLike): readonly StudioAiProviderId[] {
 export function resolveStudioAiProviderOrder(
   env: EnvLike = process.env,
   userOrder: readonly StudioAiFreeProviderId[] = [],
-  options: Pick<StudioAiCandidateOptions, "allowTrainingProviders"> = {},
+  options: Pick<StudioAiCandidateOptions, "allowTrainingProviders" | "dataClass" | "openRouterPolicyVersion"> = {},
 ): StudioAiProviderId[] {
   const freeMode = studioAiFreePoolEnabled(env);
   const universe = providerUniverse(env);
@@ -464,10 +479,12 @@ export function resolveStudioAiProviderOrder(
   const defaults = freeMode ? DEFAULT_FREE_PROVIDER_ORDER : DEFAULT_LEGACY_PROVIDER_ORDER;
   return [...new Set([...requested, ...configuredOrder, ...defaults])]
     .filter((id) => universe.includes(id))
-    .filter((id) => !freeMode || allowTraining || isStudioAiManuscriptSafeFreeProvider(id));
+    .filter((id) => id === "openrouter"
+      ? studioAiOpenRouterConsentAllowed(options)
+      : !freeMode || allowTraining || isStudioAiManuscriptSafeFreeProvider(id));
 }
 
-export interface StudioAiCandidateOptions {
+export interface StudioAiCandidateOptions extends StudioAiTransmissionConsent {
   /**
    * 운영 프리미엄 경로를 후보에 넣어도 되는지(일일 예산·원장 준비가 확인됐는지). 기본 true.
    * 서비스는 예산 판정 결과를 넘기고, 상태 응답은 구성 여부만 보여 준다.
@@ -494,9 +511,11 @@ export function resolveStudioAiProviders(
   const allowTraining = studioAiTrainingFreeProvidersAllowed(env, options.allowTrainingProviders);
   const ids = preference === "auto"
     ? resolveStudioAiProviderOrder(env, userOrder, options)
-    : freeMode && !allowTraining && !isStudioAiManuscriptSafeFreeProvider(preference)
-      ? []
-      : [preference];
+    : preference === "openrouter"
+      ? studioAiOpenRouterConsentAllowed(options) ? [preference] : []
+      : freeMode && !allowTraining && !isStudioAiManuscriptSafeFreeProvider(preference)
+        ? []
+        : [preference];
   const providers = ids.map((id) => providerConfig(id, env)).filter((provider) => provider.configured);
   if (preference !== "auto" || !resolveStudioAiPremiumConfig(env).automatic) return providers;
   // 키가 없는 사용자의 자동 경로: 운영 프리미엄 → 원고 보호 무료 풀. 시도 횟수 계약(최대 9)을 지킨다.
@@ -513,8 +532,10 @@ export function resolveStudioAiProviderCandidates(
   if (preference === "auto") return resolveStudioAiProviders("auto", env, userOrder, options);
   const freeMode = studioAiFreePoolEnabled(env);
   const allowTraining = studioAiTrainingFreeProvidersAllowed(env, options.allowTrainingProviders);
+  if (preference === "openrouter" && !studioAiOpenRouterConsentAllowed(options)) return [];
   if (
     preference !== STUDIO_AI_PREMIUM_PROVIDER_ID
+    && preference !== "openrouter"
     && freeMode
     && !allowTraining
     && !isStudioAiManuscriptSafeFreeProvider(preference)

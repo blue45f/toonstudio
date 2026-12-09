@@ -76,6 +76,7 @@ function openDocument() {
 function more(task: "document" | "drawing" | "output" | "workspace" = "document") {
   const trigger = screen.getByLabelText("더보기 · 도구와 도움말"); fireEvent.click(trigger);
   const labels = { document: "원고와 레이어", drawing: "그리기 도구", output: "내보내기와 협업", workspace: "화면과 도움말" };
+  fireEvent.click(screen.getByText("모든 원고 도구"));
   const purposes = screen.getByRole("navigation", { name: "원고 도구 목적 고르기" });
   fireEvent.click(within(purposes).getByRole("button", { name: new RegExp(labels[task]) }));
   return trigger;
