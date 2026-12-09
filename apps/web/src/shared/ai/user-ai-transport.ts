@@ -1,5 +1,9 @@
+import { OPENROUTER_PRIVACY_REQUEST_HEADERS } from "@toonstudio/contracts/studio-ai-transmission-policy";
+
+import { isOpenRouterConnection, isOpenRouterMetadataRequest, openRouterConnectionPrivacyIssue, protectUserAiTransmission, type AiDataTransferConsent } from "./ai-data-transfer-policy";
+import { aiSharedStatusText } from "./ai-status-i18n";
 import { userAiWireProtocol } from "./assist/assist-protocol";
-import { assertFreeAiConnection } from "./free-ai-policy";
+import { assertFreeAiConnection, freeAiConnectionSetupIssue } from "./free-ai-policy";
 import {
   buildUserAiTextCompletionBody,
   normalizeOpenAiLegacyChatBody,
@@ -31,7 +35,7 @@ import {
   type UserAiResolvedConnection,
 } from "./user-ai-types";
 
-export interface UserAiRequestOptions {
+export interface UserAiRequestOptions extends AiDataTransferConsent {
   signal?: AbortSignal;
   connectionId?: string;
   revision?: number;
@@ -67,8 +71,17 @@ export async function userAiFetch(
   body?: unknown,
   options: UserAiRequestOptions = {},
 ): Promise<Response> {
-  const connection = options.connection ?? requireUserAiConnection(capability);
-  assertFreeAiConnection(connection, capability);
+  const connection = structuredClone(options.connection ?? requireUserAiConnection(capability));
+  const validatedPath = validateUserAiPath(path);
+  const method = options.method ?? (body === undefined ? "GET" : "POST");
+  if (isOpenRouterMetadataRequest(connection, validatedPath, method, body)) {
+    const setupIssue = freeAiConnectionSetupIssue(connection, capability);
+    if (setupIssue) throw new Error(setupIssue);
+  } else {
+    const privacyIssue = openRouterConnectionPrivacyIssue(connection);
+    if (privacyIssue) throw new UserAiTransportError("privacy-blocked", privacyIssue);
+    assertFreeAiConnection(connection, capability);
+  }
   const currentRevision = getUserAiSnapshot().revision;
   if (
     (options.connectionId && connection.id !== options.connectionId)
@@ -81,8 +94,6 @@ export async function userAiFetch(
   }
 
   const revision = currentRevision;
-  const validatedPath = validateUserAiPath(path);
-  const method = options.method ?? (body === undefined ? "GET" : "POST");
   // Claude 연결은 Messages API로 번역해 보내고 OpenAI 형식 응답으로 돌려준다(호출자 변경 없음).
   // 번역·SDK 계층은 Claude 연결을 실제로 쓰는 순간에만 내려받는다(앱 첫 로드·스튜디오 진입 번들에 싣지 않는다).
   if (userAiWireProtocol(connection) === "anthropic-messages") {
@@ -97,17 +108,27 @@ export async function userAiFetch(
       { signal: options.signal },
     );
   }
+  // 개인정보 차단은 무료량을 예약하기 전, 최종 본문 검증은 비용 보정 뒤에 각각 수행한다.
+  let selectedBody = body;
+  if (connection.costPolicy === "openrouter-free" && body && typeof body === "object" && Object.getPrototypeOf(body) === Object.prototype) {
+    if (Object.values(Object.getOwnPropertyDescriptors(body)).some((descriptor) => !Object.hasOwn(descriptor, "value"))) {
+      throw new UserAiTransportError("privacy-blocked", aiSharedStatusText("shared.aiStatus.privacy.blocked", "데이터 처리 조건이나 본문 검증을 통과하지 못했어요. 개인정보·인증정보·검색·도구를 제거하고 이번 요청의 분류와 동의를 확인해 주세요."));
+    }
+    selectedBody = { ...body, model: connection.textModel };
+  }
+  const protectedBody = protectUserAiTransmission(connection, validatedPath, method, selectedBody, options);
   const guardedRequest = await guardFreeAiRuntimeRequest(
     connection,
     capability,
     validatedPath,
     method,
-    body,
+    protectedBody,
   );
   if (revision !== getUserAiSnapshot().revision) {
     throw new Error("AI 연결이 변경되어 이전 작업을 전송하지 않았어요.");
   }
 
+  const requestBody = protectUserAiTransmission(connection, validatedPath, method, guardedRequest.body, options);
   const url = `${validateUserAiBaseUrl(connection.baseUrl)}${validatedPath}`;
   const controller = new AbortController();
   const unregister = registerUserAiRequest(controller);
@@ -116,15 +137,18 @@ export async function userAiFetch(
     AbortSignal.timeout(180_000),
     ...(options.signal ? [options.signal] : []),
   ]);
-  const headers = new Headers(options.headers);
+  // 계정 프리셋·플러그인·캐시를 바꾸는 추가 헤더가 전송 정책을 우회하지 못하게 한다.
+  const headers = new Headers(isOpenRouterConnection(connection.baseUrl) ? undefined : options.headers);
   headers.delete("Cookie");
   headers.delete("X-User-Id");
+  if (isOpenRouterConnection(connection.baseUrl)) {
+    for (const [name, value] of Object.entries(OPENROUTER_PRIVACY_REQUEST_HEADERS)) headers.set(name, value);
+  }
   if (connection.apiKey) {
     headers.set("Authorization", `Bearer ${connection.apiKey}`);
   } else {
     headers.delete("Authorization");
   }
-  const requestBody = guardedRequest.body;
   const form = typeof FormData !== "undefined" && requestBody instanceof FormData;
   if (requestBody !== undefined && !form) headers.set("Content-Type", "application/json");
   if (form) headers.delete("Content-Type");
@@ -228,9 +252,26 @@ export interface CompletedUserAiText {
   truncated: boolean;
 }
 
-export interface UserAiTextOptions {
+export interface UserAiTextOptions extends AiDataTransferConsent {
   /** 이번에 시도할 연결. 없으면 자동 경로의 모든 연결(유료 키는 허용했을 때만)을 쓴다. */
   readonly connections?: readonly UserAiResolvedConnection[];
+}
+
+async function textTransferConsent(connection: UserAiResolvedConnection, system: string, user: string, signal: AbortSignal | undefined, options: UserAiTextOptions): Promise<AiDataTransferConsent> {
+  const suppliedConsent = { dataClass: options.dataClass, openRouterPolicyVersion: options.openRouterPolicyVersion };
+  if (!isOpenRouterConnection(connection.baseUrl)) return suppliedConsent;
+  const issue = openRouterConnectionPrivacyIssue(connection);
+  if (issue || !connection.openRouterPrivacy) throw new UserAiTransportError("privacy-blocked", issue ?? aiSharedStatusText("shared.aiStatus.privacy.blocked", "데이터 처리 조건을 확인할 수 없어 요청을 중단했어요."));
+  // 호출자가 일부만 지정하거나 오래된 동의를 넘기면 새 동의로 자동 승격하지 않는다.
+  if (options.dataClass !== undefined || options.openRouterPolicyVersion !== undefined) return suppliedConsent;
+  const controller = new AbortController();
+  const unregister = registerUserAiRequest(controller);
+  try {
+    const { requestOpenRouterTransferReview } = await import("./ai-data-transfer-review");
+    return await requestOpenRouterTransferReview({
+      model: connection.textModel, baseUrl: connection.baseUrl, privacy: connection.openRouterPrivacy, system, user,
+    }, AbortSignal.any([controller.signal, ...(signal ? [signal] : [])]));
+  } finally { unregister(); }
 }
 
 export async function completeUserAiTextDetailed(
@@ -242,7 +283,7 @@ export async function completeUserAiTextDetailed(
   if (!user.trim() || user.length + system.length > 64_000) {
     throw new Error("프롬프트는 비어 있지 않은 64,000자 이하여야 해요.");
   }
-  const candidates = options.connections ?? userAiAutomaticExternalConnectionsForCapability("text");
+  const candidates = (options.connections ?? userAiAutomaticExternalConnectionsForCapability("text")).map((connection) => structuredClone(connection));
   if (candidates.length === 0) {
     throw new UserAiTransportError(
       "not-configured",
@@ -252,6 +293,7 @@ export async function completeUserAiTextDetailed(
 
   const attemptedConnectionIds: string[] = [];
   const attemptedRouteIds: string[] = [];
+  const revision = getUserAiSnapshot().revision;
   let lastSafeFailoverError: unknown;
   let sawQuotaExhaustion = false;
   // 출력 상한에 걸린 빈 답. 다음 키를 마저 써 보고, 모두 안 되면 이 이유로 알린다(호출 쪽은 ToonStudio AI로 넘긴다).
@@ -263,6 +305,7 @@ export async function completeUserAiTextDetailed(
     attemptedConnectionIds.push(connection.id);
     attemptedRouteIds.push(connection.routeId);
     try {
+      const consent = await textTransferConsent(connection, system, user, signal, options);
       const result = await userAiJson<{
         choices?: Array<{ message?: { content?: unknown }; finish_reason?: unknown }>;
       }>(
@@ -274,6 +317,8 @@ export async function completeUserAiTextDetailed(
           maxBytes: 2 * 1024 * 1024,
           connection,
           connectionId: connection.id,
+          revision,
+          ...consent,
         },
       );
       const content = result.choices?.[0]?.message?.content;
@@ -293,6 +338,11 @@ export async function completeUserAiTextDetailed(
         truncated: result.choices?.[0]?.finish_reason === "length",
       };
     } catch (error) {
+      // 표시한 OpenRouter 경로의 동의를 다음 키·다른 공급자·운영 서버로 넘기지 않는다.
+      if (isOpenRouterConnection(connection.baseUrl)) {
+        if (error instanceof UserAiTransportError && error.code === "privacy-blocked") throw error;
+        throw new UserAiTransportError("privacy-blocked", aiSharedStatusText("shared.aiStatus.privacy.noFallback", "선택한 OpenRouter 경로의 요청을 완료하지 못했어요. 다른 AI로 자동 재전송하지 않았어요. 설정과 사용량을 확인한 뒤 다시 요청해 주세요."), error instanceof UserAiTransportError ? error.status : undefined);
+      }
       if (error instanceof UserAiEmptyTruncatedError) {
         emptyTruncated = error;
         paidAnswerBilled ||= connection.costPolicy === "user-funded-byok";

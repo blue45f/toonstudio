@@ -15,6 +15,7 @@ import { Link, useInRouterContext } from "react-router-dom";
 import { useT } from "@/shared/lib/i18n";
 
 import "./ai-status-i18n";
+import { openRouterConnectionPrivacyIssue } from "./ai-data-transfer-policy";
 import {
   AI_KEY_PROVIDER_PICK_ORDER,
   AI_KEY_PROVIDERS,
@@ -605,6 +606,9 @@ export function AiQuickKeyPanel({ poolStatus, poolCheckFailed = false, onOpenAdv
                         {key.enabled === false && <span className="font-semibold text-warn">꺼짐</span>}
                         {connection.costPolicy === "openrouter-free" && !key.openRouterFreeBillingConfirmed && (
                           <span className="text-warn">{t("shared.aiStatus.settings.openRouterFreeSetupRequired", "고급 설정에서 이 키의 무료 계정 조건을 확인해 주세요.")}</span>
+                        )}
+                        {openRouterConnectionPrivacyIssue({ ...connection, openRouterPrivacy: key.openRouterPrivacy }) && (
+                          <span className="text-warn">{t("shared.aiStatus.privacy.setupRequired", "고급 설정에서 이 OpenRouter 키의 데이터 처리 조건과 허용 제공자를 확인해 주세요. 확인 전에는 전송하지 않아요.")}</span>
                         )}
                         <button
                           type="button"

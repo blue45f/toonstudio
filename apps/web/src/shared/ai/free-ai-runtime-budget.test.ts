@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TEST_OPENROUTER_PRIVACY } from "./ai-data-transfer.test-fixtures";
 
 import {
   FREE_AI_RUNTIME_BUDGET_STORAGE_KEY,
@@ -55,6 +56,7 @@ const managedConnection: UserAiConnection = {
   chatCompletionsPath: "/chat/completions",
   costPolicy: "openrouter-free",
   openRouterFreeBillingConfirmed: true,
+  openRouterPrivacy: TEST_OPENROUTER_PRIVACY,
 };
 
 const paidCloudConnection: UserAiConnection = {

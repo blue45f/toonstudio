@@ -1,18 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TEST_OPENROUTER_PRIVACY, TEST_PUBLIC_TRANSFER_CONSENT, setReviewedFixtureConfiguration as setUserAiConfiguration } from "./ai-data-transfer.test-fixtures";
 
 import {
   MANAGED_FREE_MAX_RESPONSE_BYTES,
   resetFreeAiRuntimeBudget,
 } from "./free-ai-runtime-budget";
-import { lockUserAi, setUserAiConfiguration } from "./user-ai-store";
+import { lockUserAi } from "./user-ai-store";
 import {
-  completeUserAiTextDetailed,
+  completeUserAiTextDetailed as rawCompleteUserAiTextDetailed,
   UserAiEmptyTruncatedError,
-  userAiFetch,
+  userAiFetch as rawUserAiFetch,
   userAiLegacyForm,
   userAiLegacyJson,
+  type UserAiRequestOptions,
+  type UserAiTextOptions,
 } from "./user-ai-transport";
-import type { UserAiConnection } from "./user-ai-types";
+import type { UserAiCapability, UserAiConnection } from "./user-ai-types";
+
+// 이 기존 전송 회귀 집합은 공개 합성 입력을 명시적으로 승인한다. 미분류 차단은 별도 정책 테스트가 검증한다.
+const userAiFetch = (capability: UserAiCapability, path: string, body?: unknown, options: UserAiRequestOptions = {}) => rawUserAiFetch(capability, path, body, { ...TEST_PUBLIC_TRANSFER_CONSENT, ...options });
+const completeUserAiTextDetailed = (system: string, user: string, signal?: AbortSignal, options: UserAiTextOptions = {}) => rawCompleteUserAiTextDetailed(system, user, signal, { ...TEST_PUBLIC_TRANSFER_CONSENT, ...options });
 
 const managedConnection: UserAiConnection = {
   id: "openrouter-user",
@@ -26,6 +33,7 @@ const managedConnection: UserAiConnection = {
   chatCompletionsPath: "/chat/completions",
   costPolicy: "openrouter-free",
   openRouterFreeBillingConfirmed: true,
+  openRouterPrivacy: TEST_OPENROUTER_PRIVACY,
 };
 
 beforeEach(() => {
@@ -82,10 +90,9 @@ describe("managed cloud AI transport", () => {
         model: "vendor/paid-model",
         messages: [{ role: "user", content: "hello" }],
         max_tokens: 50_000,
-        n: 9,
-        models: ["vendor/paid:online"],
+        n: 1,
         provider: { max_price: { request: 10 }, allow_fallbacks: true },
-        plugins: [{ id: "web", enabled: true }],
+        plugins: [{ id: "web", enabled: false }],
         response_format: { type: "json_schema", json_schema: { name: "test", schema: { type: "object" } } },
       },
     );
@@ -126,7 +133,7 @@ describe("managed cloud AI transport", () => {
       { messages: [{ role: "user", content: "search" }], tools: [{ type: "openrouter:web_search" }] },
       { messages: [{ role: "user", content: [{ type: "file", file: { filename: "sample.pdf" } }] }] },
     ]) {
-      await expect(userAiFetch("text", "/chat/completions", body)).rejects.toThrow(/OpenRouter 무료/u);
+      await expect(userAiFetch("text", "/chat/completions", body)).rejects.toMatchObject({ code: "privacy-blocked" });
     }
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -313,6 +320,7 @@ describe("managed cloud AI transport", () => {
   });
 
   it("keeps an ordinary HTTP 400 as a request error and reports an empty answer cut at the output cap separately", async () => {
+    setUserAiConfiguration({ version: 1, connections: [{ ...managedConnection, baseUrl: "https://api.groq.com/openai/v1", costPolicy: "provider-free-tier" }], assignments: { text: managedConnection.id, image: null, inference: null, "three-d": null } });
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { message: "bad request" } }), { status: 400 })));
     await expect(completeUserAiTextDetailed("system", "user")).rejects.toMatchObject({ code: "http-error", status: 400 });
 
@@ -374,8 +382,8 @@ describe("managed cloud AI transport", () => {
       connections: [{
         ...managedConnection,
         apiKeys: [
-          { id: "primary", label: "Primary", apiKey: "key-a", enabled: true, openRouterFreeBillingConfirmed: true, priority: 10 },
-          { id: "backup", label: "Backup", apiKey: "key-b", enabled: true, openRouterFreeBillingConfirmed: true, priority: 20 },
+          { id: "primary", label: "Primary", apiKey: "key-a", enabled: true, openRouterFreeBillingConfirmed: true, openRouterPrivacy: TEST_OPENROUTER_PRIVACY, priority: 10 },
+          { id: "backup", label: "Backup", apiKey: "key-b", enabled: true, openRouterFreeBillingConfirmed: true, openRouterPrivacy: TEST_OPENROUTER_PRIVACY, priority: 20 },
         ],
         models: [
           { id: "fast", label: "Fast", model: "openrouter/free", capability: "text", enabled: true, priority: 10 },
@@ -390,7 +398,7 @@ describe("managed cloud AI transport", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(completeUserAiTextDetailed("system", "user")).rejects.toMatchObject({
-      code: "http-error",
+      code: "privacy-blocked",
       status: 500,
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);

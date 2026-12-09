@@ -1,5 +1,7 @@
 import { rejectUnavailableServerAi, sharedFreeAiPoolEnabled } from "../../config/user-funded-ai-policy";
 import { studioAiCapabilityStatuses } from "./studio-ai-capabilities";
+import { studioAiOpenRouterConsentAllowed, studioAiTransmissionBlocked } from "./studio-ai-privacy-guard";
+import { beginStudioAiOpenRouterAudit } from "./studio-ai-transmission-audit";
 
 import {
   BadRequestException,
@@ -525,14 +527,21 @@ export class StudioAiService {
       requestHash: studioAiCanonicalRequestHash(input),
     };
     const providerPreference = input.provider ?? "auto";
+    if (providerPreference === "openrouter" && !studioAiOpenRouterConsentAllowed(input)) {
+      throw studioAiTransmissionBlocked();
+    }
     const premiumDecision = await this.premiumDecision(userId, providerPreference);
     const providers = resolveStudioAiProviderCandidates(
       providerPreference,
       process.env,
       input.providerOrder ?? [],
-      { premiumAllowed: premiumDecision.allowed, allowTrainingProviders: input.allowTrainingProviders },
+      {
+        premiumAllowed: premiumDecision.allowed, allowTrainingProviders: input.allowTrainingProviders,
+        dataClass: input.dataClass, openRouterPolicyVersion: input.openRouterPolicyVersion,
+      },
     );
     if (providers.length === 0) {
+      if (providerPreference === "openrouter") throw studioAiTransmissionBlocked();
       if (premiumDecision.budgetExhausted) throw dailyQuotaExceededException();
       throw new ServiceUnavailableException({
         code: "FREE_AI_POOL_UNAVAILABLE",
@@ -678,6 +687,9 @@ export class StudioAiService {
       system: input.system,
       user: input.user,
       anonymousUserId: anonymousUserId ?? null,
+      ...(input.allowTrainingProviders === undefined ? {} : { allowTrainingProviders: input.allowTrainingProviders }),
+      ...(input.dataClass === undefined ? {} : { dataClass: input.dataClass }),
+      ...(input.openRouterPolicyVersion === undefined ? {} : { openRouterPolicyVersion: input.openRouterPolicyVersion }),
       requestKey: idempotencyKey,
     };
     const dispatchResult = await this.capabilityDispatcher.dispatch(
@@ -862,6 +874,16 @@ export class StudioAiService {
         attemptCount = index + 1;
         usage = {};
         const hasFallback = index < providers.length - 1;
+        // 원고·정책 검증은 sent 영수증을 쓰기 전 완료한다. 개인정보 거절은 다른 공급자로 넘기지 않는다.
+        let guardedRequest: ReturnType<StudioAiExchange["request"]> | undefined;
+        try {
+          guardedRequest = provider.id === "openrouter" ? exchange.request(provider) : undefined;
+        } catch (error) {
+          // 실제 송신이 없으므로 미확정 사용량의 보수적 상한을 청구하지 않는다.
+          outcomeStatus = "content_filtered";
+          usage = { totalTokens: 0 };
+          throw error;
+        }
 
         let sent = false;
         try {
@@ -907,21 +929,27 @@ export class StudioAiService {
         }
 
         // 제공자 형식(Messages API·OpenAI 호환)에 맞춘 본문은 교환 방식이 만든다. 키는 헤더에만 싣는다.
-        const prepared = exchange.request(provider);
+        const prepared = guardedRequest ?? exchange.request(provider);
         if (!prepared) {
           outcomeStatus = "provider_error";
           throw new BadGatewayException("AI 요청 형식을 만들지 못했어요.");
         }
 
+        const transmissionAudit = provider.id === "openrouter" ? beginStudioAiOpenRouterAudit({
+          privacy: provider.openRouterPrivacy, consent: exchange.openRouterAudit?.consent,
+          model: provider.model, channel: exchange.openRouterAudit?.channel ?? "chat",
+        }) : undefined;
         let response: Response;
         try {
           response = await fetch(provider.endpoint, {
             method: "POST",
+            redirect: "error",
             headers: prepared.headers,
             body: JSON.stringify(prepared.body),
             signal: upstreamController.signal,
           });
         } catch {
+          transmissionAudit?.transportError();
           const cancellationResult = cancellation();
           if (cancellationResult) {
             outcomeStatus = cancellationResult.status;
@@ -937,6 +965,7 @@ export class StudioAiService {
 
         if (!response.ok) {
           const errorPayload = await safeProviderErrorPayload(response);
+          transmissionAudit?.response(errorPayload, response.status);
           throwIfCancelled();
           const providerError = providerFailure(provider, response.status, errorPayload);
           if (providerError.failoverReason === STUDIO_AI_PREMIUM_FAILOVER_REASON) {
@@ -971,7 +1000,9 @@ export class StudioAiService {
         let payload: ProviderPayload;
         try {
           payload = (await response.json()) as ProviderPayload;
+          transmissionAudit?.response(payload, response.status);
         } catch {
+          transmissionAudit?.response(null, response.status);
           const cancellationResult = cancellation();
           if (cancellationResult) {
             outcomeStatus = cancellationResult.status;

@@ -133,6 +133,24 @@ describe("provider-neutral CSP build contract", () => {
     });
   });
 
+  it("requires each exact OpenRouter region origin without wildcards or extra endpoints", () => {
+    const current = fixture();
+    for (const mutate of [
+      (value) => value.replace("https://openrouter.ai ", ""),
+      (value) => value.replace("https://eu.openrouter.ai ", ""),
+      (value) => value.replace("https://us.openrouter.ai ", ""),
+      (value) => value.replace("https://eu.openrouter.ai", "https://*.openrouter.ai"),
+      (value) => value.replace("https://eu.openrouter.ai", "https://eu.openrouter.ai https://other.openrouter.ai"),
+    ]) {
+      const changed = JSON.parse(JSON.stringify(current.responsePolicy));
+      const cspHeader = rootCspHeader(changed);
+      cspHeader.value = mutate(cspHeader.value);
+      expect(cspHeader.value).not.toBe(rootCspHeader(current.responsePolicy).value);
+      expect(() => verifyStaticCspContract({ ...current, responsePolicy: changed }))
+        .toThrow("OpenRouter origin은 global/europe/us 3개");
+    }
+  });
+
   it("preconfigures Zod jitless before the module graph without discarding config", () => {
     const current = fixture();
     const dom = createCompatDom();

@@ -363,16 +363,23 @@ describe("보조 기능 서버 경로(/studio-ai/messages)", () => {
     process.env.STUDIO_AI_FREE_PROVIDER_ORDER = "openrouter";
     process.env.STUDIO_AI_FREE_OPENROUTER_API_KEY = "free-messages-key";
     process.env.STUDIO_AI_FREE_OPENROUTER_CONFIRMED = "true";
+    process.env.STUDIO_AI_OPENROUTER_PRIVACY_CONFIRMED = "true";
+    process.env.STUDIO_AI_OPENROUTER_POLICY_VERSION = "2027-01-10";
+    process.env.STUDIO_AI_OPENROUTER_ALLOWED_PROVIDERS = "testprovider";
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(freeCompletion("원고 점검", "openrouter/free")));
     vi.stubGlobal("fetch", fetchMock);
     const request = StudioAiMessagesSchema.parse({
+      dataClass: "private", openRouterPolicyVersion: "2027-01-10",
       max_tokens: 150, messages: [{ role: "user", content: "다음 장면을 점검해 주세요." }],
     });
     const result = await createService().service.completeMessages("user-1", request, IDEMPOTENCY_KEY);
     expect(result.provider).toBe("openrouter");
+    expect(fetchCalls(fetchMock)[0]?.headers["X-OpenRouter-Cache"]).toBe("false");
+    expect(fetchMock.mock.calls[0][1].redirect).toBe("error");
     expect(fetchCalls(fetchMock)[0]?.body).toMatchObject({
       model: "openrouter/free",
-      provider: { max_price: { prompt: 0, completion: 0, request: 0 }, allow_fallbacks: false },
+      provider: { max_price: { prompt: 0, completion: 0, request: 0 }, allow_fallbacks: false, data_collection: "deny", zdr: true, only: ["testprovider"] },
+      store: false,
       plugins: [{ id: "web", enabled: false }],
     });
   });

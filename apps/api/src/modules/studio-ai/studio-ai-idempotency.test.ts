@@ -61,6 +61,17 @@ describe("Studio AI durable idempotency identity", () => {
     expect(base).toHaveLength(32);
   });
 
+  it("같은 작업 키의 데이터 분류·정책 동의 변경을 다른 요청으로 판정한다", () => {
+    const consent = { dataClass: "private" as const, openRouterPolicyVersion: "2027-01-10" };
+    const base = studioAiCanonicalRequestHash({ ...input, ...consent });
+    expect(base).not.toEqual(studioAiCanonicalRequestHash(input));
+    expect(base).not.toEqual(studioAiCanonicalRequestHash({ ...input, ...consent, dataClass: "public" }));
+    expect(base).not.toEqual(studioAiCanonicalRequestHash({ ...input, ...consent, openRouterPolicyVersion: "expired" }));
+    const messages: StudioAiMessagesRequest = { ...consent, max_tokens: 100, messages: [{ role: "user", content: "허구의 장면" }] };
+    expect(studioAiCanonicalMessagesRequestHash(messages, "same-operation"))
+      .not.toEqual(studioAiCanonicalMessagesRequestHash({ ...messages, dataClass: "sensitive" }, "same-operation"));
+  });
+
   it("treats a re-run of the same assist request with a new key as a new request, but keeps same-key replays identical", () => {
     const messages = {
       max_tokens: 800,

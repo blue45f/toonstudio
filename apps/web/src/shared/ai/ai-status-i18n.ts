@@ -16,6 +16,15 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
+  "shared.aiStatus.privacy.connectionSaved": "연결 정보를 저장했어요. 데이터 처리 확인이 필요해요.",
+  "shared.aiStatus.privacy.keySaved": "키 저장 완료",
+  "shared.aiStatus.privacy.invalidEndpoint": "OpenRouter 공식 지역 API 주소를 확인해 주세요.",
+  "shared.aiStatus.privacy.setupRequired": "고급 설정에서 이 OpenRouter 키의 데이터 처리 조건과 허용 제공자를 확인해 주세요. 확인 전에는 전송하지 않아요.",
+  "shared.aiStatus.privacy.regionChanged": "OpenRouter 처리 지역이 바뀌었어요. 이 주소에 적용할 데이터 처리 조건을 다시 확인해 주세요.",
+  "shared.aiStatus.privacy.textOnly": "이 OpenRouter 연결은 검토한 텍스트 대화만 전송해요. 파일·이미지·도구 요청은 차단했어요.",
+  "shared.aiStatus.privacy.blocked": "데이터 처리 조건이나 본문 검증을 통과하지 못했어요. 개인정보·인증정보·검색·도구를 제거하고 이번 요청의 분류와 동의를 확인해 주세요.",
+  "shared.aiStatus.privacy.reviewCancelled": "이번 OpenRouter 전송을 승인하지 않아 요청을 중단했어요. 다른 AI로 자동 전송하지 않았어요.",
+  "shared.aiStatus.privacy.noFallback": "선택한 OpenRouter 경로의 요청을 완료하지 못했어요. 다른 AI로 자동 재전송하지 않았어요. 설정과 사용량을 확인한 뒤 다시 요청해 주세요.",
   "shared.aiStatus.capability.ready": "사용 가능",
   "shared.aiStatus.capability.setupRequired": "연결 필요",
   "shared.aiStatus.capability.unavailable": "현재 비활성",
@@ -40,6 +49,15 @@ registerI18nLocaleEntries("ko", {
 });
 
 registerI18nLocaleEntries("en", {
+  "shared.aiStatus.privacy.connectionSaved": "Connection saved. Data handling settings still need review.",
+  "shared.aiStatus.privacy.keySaved": "key saved",
+  "shared.aiStatus.privacy.invalidEndpoint": "Check the official OpenRouter regional API URL.",
+  "shared.aiStatus.privacy.setupRequired": "Review this OpenRouter key's data handling settings and allowed providers in advanced settings. No content is sent before you confirm.",
+  "shared.aiStatus.privacy.regionChanged": "The OpenRouter processing region changed. Review the data handling settings for this URL again.",
+  "shared.aiStatus.privacy.textOnly": "This OpenRouter connection only sends reviewed text conversations. File, image and tool requests are blocked.",
+  "shared.aiStatus.privacy.blocked": "The request did not pass data handling or content checks. Remove personal data, credentials, search and tools, then review the content classification and consent for this request.",
+  "shared.aiStatus.privacy.reviewCancelled": "This OpenRouter transfer was not approved, so the request stopped. It was not sent automatically to another AI.",
+  "shared.aiStatus.privacy.noFallback": "The selected OpenRouter request could not be completed. It was not automatically resent to another AI. Check your settings and usage before requesting again.",
   "shared.aiStatus.capability.ready": "Available",
   "shared.aiStatus.capability.setupRequired": "Setup required",
   "shared.aiStatus.capability.unavailable": "Currently inactive",

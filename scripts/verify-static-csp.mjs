@@ -8,6 +8,11 @@ import { Script, runInNewContext } from "node:vm";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 const productionSupabaseOrigin = "https://ybsgfhofuvkhywbpytnl.supabase.co";
+const openRouterConnectionOrigins = [
+  "https://openrouter.ai",
+  "https://eu.openrouter.ai",
+  "https://us.openrouter.ai",
+];
 const cloudflareAnalyticsScriptOrigin = "https://static.cloudflareinsights.com";
 const cloudflareAnalyticsConnectionOrigin = "https://cloudflareinsights.com";
 
@@ -349,6 +354,13 @@ export function verifyStaticCspContract({ html, responsePolicy, bootstrapCompatS
     origin.includes("supabase.co"));
   if (supabaseOrigins.length !== 1 || supabaseOrigins[0] !== productionSupabaseOrigin) {
     throw new Error("connect-src must contain only the exact production Supabase origin.");
+  }
+  const openRouterOrigins = connections.filter((origin) => origin.includes("openrouter.ai"));
+  if (openRouterOrigins.length !== openRouterConnectionOrigins.length
+    || openRouterConnectionOrigins.some((origin) => !openRouterOrigins.includes(origin))) {
+    throw new Error(
+      "connect-src의 OpenRouter origin은 global/europe/us 3개로 한정해야 합니다. config/http-response-headers.json을 수정한 뒤 node scripts/cloudflare-static-rules.mjs를 실행하세요.",
+    );
   }
 
   const workers = directive(csp, "worker-src").split(/\s+/u).filter(Boolean);
