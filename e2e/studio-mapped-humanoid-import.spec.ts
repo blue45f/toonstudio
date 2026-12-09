@@ -87,7 +87,7 @@ async function rigPanel(poser: Locator): Promise<Locator> {
 async function fileCommand(page: Page, poser: Locator, kind: "export" | "import"): Promise<Locator> {
   if (!mobile(page)) return poser.getByRole("button", { name: kind === "export" ? "내보내기" : "가져오기", exact: true }).filter({ visible: true });
   await activate(poser.getByRole("button", { name: FILE_MENU_LABEL, exact: true }));
-  const menu = page.getByRole("menu", { name: "데생 인형 파일·공유", exact: true });
+  const menu = page.getByRole("menu", { name: FILE_MENU_LABEL, exact: true });
   await expect(menu).toBeVisible({ timeout: 10_000 });
   return menu.getByRole("menuitem", { name: kind === "export" ? "내보내기 — 포즈 및 체형 JSON 다운로드" : "가져오기 — JSON 포즈 파일 불러오기", exact: true });
 }
