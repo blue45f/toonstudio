@@ -4,11 +4,13 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "noEmit": true,
+    "allowJs": true,
     "verbatimModuleSyntax": true
   },
   "include": [
     "inspect-postgres-runtime.mts",
-    "verify-postgres-stability.mts"
+    "verify-postgres-stability.mts",
+    "verify-marketplace-review-curation-db.mts"
   ],
   "exclude": []
 }

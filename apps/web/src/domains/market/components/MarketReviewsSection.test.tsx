@@ -22,6 +22,11 @@ const mocks = vi.hoisted(() => ({
   verifiedPurchase: vi.fn<() => boolean | undefined>(() => undefined),
 }));
 
+vi.mock("@/domains/auth/public/session/auth-session-store", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/domains/auth/public/session/auth-session-store")>();
+  return { ...original, getAuthUserId: () => "viewer-1" };
+});
+
 vi.mock("../hooks/use-market-social", () => ({
   useMarketSocial: () => ({
     status: "ready",

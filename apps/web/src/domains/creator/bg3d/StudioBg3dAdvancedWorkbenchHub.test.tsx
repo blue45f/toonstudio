@@ -387,7 +387,7 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
       <StudioBg3dAdvancedWorkbenchHub
         defaultTab="spatial-modeler"
         onInsertScenePrimitives={(prims) => { insertedBatches.push(prims.length); return true; }}
-        onApplySceneCamera={(cam) => appliedFovs.push(cam.fovDegrees)}
+        onApplySceneCamera={(cam) => { appliedFovs.push(cam.fovDegrees); }}
         onSyncSceneLineArt={(enabled) => lineArtStates.push(enabled)}
       />,
     );

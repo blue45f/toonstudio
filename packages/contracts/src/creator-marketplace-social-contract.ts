@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+import {
+  CREATOR_MARKETPLACE_REVIEW_ATTACHMENT_MAX_COUNT,
+  CreatorMarketplaceReviewAttachmentIdsSchema,
+  CreatorMarketplaceReviewAttachmentSchema,
+  CreatorMarketplaceReviewPhotoCapabilitySchema,
+} from "./creator-marketplace-review-attachment-contract";
+import { CreatorMarketplaceReviewCurationPublicSchema } from "./creator-marketplace-review-curation-contract";
+
 export const CREATOR_MARKETPLACE_SOCIAL_COMMENT_MAX_CHARACTERS = 700;
 export const CREATOR_MARKETPLACE_SOCIAL_REVIEW_TITLE_MAX_CHARACTERS = 80;
 export const CREATOR_MARKETPLACE_SOCIAL_REVIEW_MAX_CHARACTERS = 1_000;
@@ -92,6 +100,9 @@ export const CreatorMarketplaceSocialReviewSchema = z
     sourceResourceVersion: CreatorMarketplaceSocialVersionSchema,
     installedResourceVersion: CreatorMarketplaceSocialVersionSchema.nullable(),
     verifiedPurchase: z.boolean().optional(),
+    curation: CreatorMarketplaceReviewCurationPublicSchema.optional(),
+    attachments: z.array(CreatorMarketplaceReviewAttachmentSchema)
+      .max(CREATOR_MARKETPLACE_REVIEW_ATTACHMENT_MAX_COUNT).optional(),
     helpfulCount: z.number().int().min(0),
     helpfulByViewer: z.boolean(),
     isMine: z.boolean(),
@@ -147,6 +158,7 @@ export const CreatorMarketplaceSocialViewerSchema = z
     studioInstallVerified: z.boolean(),
     canComment: z.boolean(),
     canReview: z.boolean(),
+    canCurateReviews: z.boolean().optional(),
     reviewQualification: z.enum(["none", "library", "studio"]),
     reviewRequirement: z.enum([
       "none",
@@ -203,6 +215,7 @@ export const CreatorMarketplaceSocialPageSchema = z
     resourceVersion: CreatorMarketplaceSocialVersionSchema,
     comments: z.array(CreatorMarketplaceSocialCommentSchema),
     reviews: z.array(CreatorMarketplaceSocialReviewSchema),
+    reviewPhotos: CreatorMarketplaceReviewPhotoCapabilitySchema.optional(),
     stats: CreatorMarketplaceSocialReviewStatsSchema,
     viewer: CreatorMarketplaceSocialViewerSchema,
     totalCommentCount: z.number().int().min(0),
@@ -229,6 +242,7 @@ export const CreateCreatorMarketplaceSocialCommentSchema = z
 
 export const UpsertCreatorMarketplaceSocialReviewSchema = z
   .object({
+    attachmentIds: CreatorMarketplaceReviewAttachmentIdsSchema.optional(),
     rating: z.number().int().min(1).max(5),
     title: z
       .string()
