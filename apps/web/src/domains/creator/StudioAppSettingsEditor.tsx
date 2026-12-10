@@ -474,7 +474,7 @@ export function StudioAppSettingsPanel({
                     options={[
                       { id: "redo", label: bt("다시 하기", "Redo") },
                       { id: "undo", label: bt("되돌리기", "Undo") },
-                      { id: "toggle-ui", label: bt("화면 넓게", "Full-screen canvas") },
+                      { id: "toggle-ui", label: bt("캔버스만 보기", "Canvas only") },
                       { id: "none", label: t("studio.settings.state.none") },
                     ]}
                     onChange={(threeFinger) => patch({ touch: { ...settings.touch, threeFinger } })}

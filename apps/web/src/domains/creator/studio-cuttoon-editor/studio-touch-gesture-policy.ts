@@ -111,7 +111,7 @@ function twoFingerTapOf(preferences: StudioTouchTapPreferences): "undo" | "none"
   return preferences.twoFingerTap ?? (preferences.twoFinger === "undo-redo" ? "undo" : "none");
 }
 
-/** 실행기와 도크 안내가 같은 사용자 설정을 해석한다. 네 손가락 톡은 늘 화면 넓게(도구 숨기기)다. */
+/** 실행기와 도크 안내가 같은 사용자 설정을 해석한다. 네 손가락 톡은 늘 캔버스만 보기(도구 숨기기)다. */
 export function resolveStudioTouchTapAction(
   count: number,
   preferences: StudioTouchTapPreferences,
@@ -139,7 +139,7 @@ export function studioTouchGestureHint(
   const three = resolveStudioTouchTapAction(3, preferences);
   if (three === "redo") hints.push(localize("세 손가락으로 톡 치면 다시 해요.", "Tap with three fingers to redo."));
   else if (three === "undo") hints.push(localize("세 손가락으로 톡 치면 되돌려요.", "Tap with three fingers to undo."));
-  else if (three === "toggle-ui") hints.push(localize("세 손가락으로 톡 치면 화면 넓게를 켜거나 꺼요.", "Tap with three fingers to turn the full-screen canvas on or off."));
-  hints.push(localize("네 손가락으로 톡 치면 화면 넓게를 켜거나 꺼요.", "Tap with four fingers to turn the full-screen canvas on or off."));
+  else if (three === "toggle-ui") hints.push(localize("세 손가락으로 톡 치면 캔버스만 보기를 켜거나 꺼요.", "Tap with three fingers to turn Canvas only on or off."));
+  hints.push(localize("네 손가락으로 톡 치면 캔버스만 보기를 켜거나 꺼요.", "Tap with four fingers to turn Canvas only on or off."));
   return hints.join(" ");
 }

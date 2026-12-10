@@ -234,6 +234,11 @@ export function createStudioProjectDocument(
   return created;
 }
 
+function initialDocumentTitleIsKorean(): boolean {
+  const lang = typeof document === "undefined" ? "" : document.documentElement.lang;
+  return !lang || /^ko\b/iu.test(lang);
+}
+
 export function ensureInitialStudioProjectDocument(
   storage: StudioProjectDocumentStorage,
   input: {
@@ -250,11 +255,13 @@ export function ensureInitialStudioProjectDocument(
   if (existing) return existing;
   const kind = studioDefaultDocumentKindForProject(input.projectKind);
   const preset = studioCreationPreset(input.projectKind, input.templateId);
+  // 새로 만드는 첫 문서 이름만 화면 언어(html lang)를 따른다. 이미 저장된 문서 이름은 그대로 둔다.
+  const korean = initialDocumentTitleIsKorean();
   const title = input.projectKind === "webtoon"
-    ? "EP01 원고"
+    ? (korean ? "EP01 원고" : "EP01 draft")
     : input.projectKind === "slides"
-      ? "발표 자료"
-      : `${input.projectTitle} 작업 문서`;
+      ? (korean ? "발표 자료" : "Slides")
+      : korean ? `${input.projectTitle} 작업 문서` : `${input.projectTitle} draft`;
   return createStudioProjectDocument(storage, input.projectId, {
     title,
     kind,

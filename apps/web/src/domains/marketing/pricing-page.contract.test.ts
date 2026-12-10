@@ -35,8 +35,9 @@ describe("pricing page contracts", () => {
 
   it("states clearly that billing is off during the beta and nothing here can be purchased", () => {
     const pageSource = readSource(PAGE_SOURCE);
-    expect(pageSource).toContain("지금은 베타 기간이라 결제가 꺼져 있어요");
-    expect(pageSource).toContain("정식 요금은 추후 안내");
+    expect(pageSource).toContain("베타 기간에는 무료로 써요");
+    expect(pageSource).toContain("그 위 등급은 아직 결제로 열 수 없고");
+    expect(pageSource).toContain("요금 미정");
     expect(pageSource).not.toContain("결제하기");
     expect(pageSource).not.toContain("checkout");
   });
@@ -46,10 +47,10 @@ describe("pricing page contracts", () => {
     expect(pageSource).toContain('const PLAN_ORDER = ["free", "creator", "pro", "team"]');
     expect(pageSource).toContain("고해상도 내보내기");
     for (const question of [
-      "정말 무료인가요?",
+      "Free 등급으로 무엇을 할 수 있나요?",
       "후원하면 등급이 올라가나요?",
       "등급별 정확한 한도가 궁금해요.",
-      "유료 과금은 언제 시작되나요?",
+      "요금은 언제부터 받나요?",
     ]) {
       expect(pageSource).toContain(question);
     }
@@ -60,5 +61,11 @@ describe("pricing page contracts", () => {
     expect(pageSource).toContain('href="/membership"');
     expect(pageSource).toContain('href="/studio/new"');
     expect(pageSource).toContain('href="/support-us"');
+  });
+
+  it("keeps the tier finder free of the rainbow top line and other color headlines", () => {
+    const css = readSource("apps/web/src/domains/marketing/pricing-workstyle-matcher.css");
+    expect(css).not.toContain("linear-gradient");
+    expect(css).not.toContain("::before");
   });
 });

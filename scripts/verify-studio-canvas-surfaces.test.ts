@@ -309,7 +309,7 @@ describe("Studio canvas surface production-preview gate", () => {
     );
 
     expect(helperIndex).toBeGreaterThanOrEqual(0);
-    expect(verifierSource).toContain('data-studio-beta-notice-acknowledge="true"');
+    expect(verifierSource).toContain('data-site-beta-notice-acknowledge="true"');
     expect(verifierSource).not.toContain("force: true");
     expect(acknowledgeIndex).toBeGreaterThan(helperIndex);
     expect(quickStartIndex).toBeGreaterThan(acknowledgeIndex);

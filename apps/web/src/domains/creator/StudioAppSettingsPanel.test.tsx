@@ -115,7 +115,7 @@ describe("StudioAppSettingsPanel", () => {
 
   it("터치 탭은 끌기와 톡을 나눠 보여 주고, 지금 켜진 손가락 동작을 사람 말로 요약한다", () => {
     const { html } = renderSettings("touch");
-    for (const text of ["두 손가락으로 끌기", "두 손가락으로 톡", "세 손가락으로 톡", "다시 하기", "되돌리기", "화면 넓게"]) {
+    for (const text of ["두 손가락으로 끌기", "두 손가락으로 톡", "세 손가락으로 톡", "다시 하기", "되돌리기", "캔버스만 보기"]) {
       expect(html).toContain(text);
     }
     expect(html).toContain("두 손가락으로 톡 치면 되돌려요.");
@@ -136,10 +136,10 @@ describe("StudioAppSettingsPanel", () => {
     expect(html).not.toContain("휠로 브러시 크기를 5px씩 바꿔요");
   });
 
-  it("세 손가락 톡을 '화면 넓게'로 고르면 요약도 같은 이름으로 부른다", () => {
+  it("세 손가락 톡을 '캔버스만 보기'로 고르면 요약도 같은 이름으로 부른다", () => {
     const defaults = defaultStudioAppSettings();
     const { html } = renderSettings("touch", "saved", { ...defaults, touch: { ...defaults.touch, threeFinger: "toggle-ui" } });
-    expect(html).toContain("세 손가락으로 톡 치면 화면 넓게를 켜거나 꺼요.");
+    expect(html).toContain("세 손가락으로 톡 치면 캔버스만 보기를 켜거나 꺼요.");
     expect(html).not.toContain("도구를 숨기거나 보여요");
   });
 

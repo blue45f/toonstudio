@@ -1,6 +1,6 @@
 // "어떻게 시작할까요" 카드 그림 3장 × 2비율(16:10, 4:5). 2차: 무대와 같은 종이·먹, 기운 원고 더미가 카드 밖으로 잘려 나간다.
 import { ribbon, balloon, intersect, fmt as f, P } from "./geometry.mjs";
-import { sceneDraw, contiParts, STORY_LINES, toneDefs, guides } from "./scenes.mjs";
+import { sceneDraw, sceneFinish, contiParts, STORY_LINES, toneDefs, guides } from "./scenes.mjs";
 import { grainDataUri } from "./grain.mjs";
 
 const C = {
@@ -8,7 +8,7 @@ const C = {
   guide: "oklch(0.8 0.022 70)", accent: "oklch(0.72 0.185 42)", onAccent: "oklch(0.2 0.02 60)",
 };
 
-function style(cls) {
+function style(cls, finale = false) {
   const c = `.${cls}`;
   return `<style>
 ${c}{--ink:${C.ink};--paper:${C.paper};--accent:var(--color-accent,${C.accent});--on-accent:var(--color-on-accent,${C.onAccent})}
@@ -36,18 +36,25 @@ ${c} .chip-you{fill:var(--ink)} ${c} .chip-you-t{fill:var(--paper)}
 ${c} .cursor-me{fill:var(--accent);stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
 ${c} .cursor-you{fill:var(--paper);stroke:var(--ink);stroke-width:4;stroke-linejoin:round}
 ${c} .select{fill:none;stroke:var(--ink);stroke-width:3;stroke-dasharray:12 9}
-${c} .memo{fill:var(--paper);stroke:var(--ink);stroke-width:4}
+${c} .memo{fill:var(--paper);stroke:var(--ink);stroke-width:4}${finale ? `
+${c} .panel-rule{fill:none;stroke:var(--ink);stroke-width:5}
+${c} .comp-ink{fill:none;stroke:var(--ink);stroke-width:3.4;stroke-linecap:round}
+${c} .comp-ink-soft{fill:none;stroke:color-mix(in oklch,var(--ink) 50%,var(--paper));stroke-width:2.6;stroke-linecap:round}
+${c} .wipe{fill:white}` : ""}
 </style>`;
 }
 
-/** 카드 한 장: 책상 위에 −5° 기운 원고 더미. place는 종이 좌표(1000단위) → 카드 좌표 변환. */
-function wrap(cls, W, H, place, content, extraDefs = "") {
+/**
+ * 카드 한 장: 책상 위에 −5° 기운 원고 더미. place는 종이 좌표(1000단위) → 카드 좌표 변환.
+ * over는 원고 더미 위에 카드 좌표로 얹는 그림(마무리 밴드의 휴대폰), finale은 그 그림이 쓰는 클래스.
+ */
+function wrap(cls, W, H, place, content, { extraDefs = "", over = "", finale = false } = {}) {
   const grain = grainDataUri();
   const defs = `<pattern id="${cls}-gp" width="64" height="64" patternUnits="userSpaceOnUse"><image href="${grain}" width="64" height="64"/></pattern>`
     + `<mask id="${cls}-gm" maskUnits="userSpaceOnUse" x="-100" y="-100" width="2600" height="2600"><rect x="-100" y="-100" width="2600" height="2600" fill="url(#${cls}-gp)"/></mask>${toneDefs()}${extraDefs}`;
   const stack = `<rect class="paper-under2" x="-30" y="40" width="2400" height="2400" transform="rotate(-5)"/><rect class="paper-under" x="-6" y="-30" width="2400" height="2400" transform="rotate(3.2)"/><rect class="paper-cast" x="16" y="22" width="2400" height="2400"/>`
     + `<rect class="paper" width="2400" height="2400"/><rect class="grain" width="2400" height="2400" mask="url(#${cls}-gm)"/>${guides()}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="${cls}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-hidden="true">${style(cls)}<defs>${defs}</defs><rect class="desk" width="${W}" height="${H}"/><g transform="translate(${place.x} ${place.y}) rotate(-5) scale(${place.s})">${stack}${content}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="${cls}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-hidden="true">${style(cls, finale)}<defs>${defs}</defs><rect class="desk" width="${W}" height="${H}"/><g transform="translate(${place.x} ${place.y}) rotate(-5) scale(${place.s})">${stack}${content}</g>${over}</svg>`;
 }
 
 /* 1. 바로 그리기: 1장면 끝 그림(콘티 한 장)의 축약 + 획 끝에 남은 주황 펜촉. */
@@ -123,6 +130,30 @@ function cardTogether(W, H) {
   return { name: `together-${tall ? "4x5" : "16x10"}`, svg: wrap(cls, W, H, place, c) };
 }
 
+/**
+ * 4. 마무리 밴드: 완성본 — 빈 원고 위에 놓인 휴대폰, 화면 속 세로 원고의 마지막 두 칸(비 오는 거리 · 먹칠 위 "…").
+ * 시작 카드 셋의 "여기야!"·"좋아, 간다!"와 다른 컷이고 글자가 없어 영어 화면에서도 그대로 쓴다.
+ * 무대 장면의 움직임 값(--d·--t 등)은 지우고 끝 상태(transform 값)만 남겨 정적 그림으로 만든다.
+ * 휴대폰은 카드 가운데에 둔다(밴드가 가운데 기준으로 잘라 쓴다). 원고 더미가 나머지 면을 채운다.
+ */
+function cardFinale(W, H) {
+  const tall = H > W;
+  const cls = `card-finale-${tall ? "4x5" : "16x10"}`;
+  const inner = sceneFinish({ scrollY: -850, from: 2 }).svg
+    .replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")
+    .replace(/<path class="burst[^>]*\/>/g, "")
+    .replace(/style="[^"]*?--to:([^;"]+)[^"]*?transform:var\(--to\)"/g, 'style="transform:$1"')
+    .replace(/ style="(?:--[a-z]+:[^;"]*;?)+"/g, "")
+    .replace(/ class="a-[a-z]+"/g, "")
+    .replace(/ class="([a-z-]+) a-[a-z]+"/g, ' class="$1"')
+    .replace(/s4-/g, `${cls}-`);
+  // 휴대폰 중심(장면 좌표 650)을 카드 가운데에, 4칸 아래 끝(장면 좌표 978)을 카드가 보여 주는 범위 안에 둔다.
+  const phone = tall ? { s: 0.5, cx: W / 2, bottom: 470 } : { s: 0.48, cx: W / 2, bottom: 482 };
+  const over = `<g transform="translate(${f(phone.cx - 650 * phone.s)} ${f(phone.bottom - 978 * phone.s)}) scale(${phone.s})">${inner}</g>`;
+  const paper = tall ? { x: 40, y: 92, s: 0.62 } : { x: 20, y: 28, s: 0.72 };
+  return { name: `finale-${tall ? "4x5" : "16x10"}`, svg: wrap(cls, W, H, paper, "", { over, finale: true }) };
+}
+
 export function cards() {
-  return [cardStart(800, 500), cardStart(640, 800), cardStory(800, 500), cardStory(640, 800), cardTogether(800, 500), cardTogether(640, 800)];
+  return [cardStart(800, 500), cardStart(640, 800), cardStory(800, 500), cardStory(640, 800), cardTogether(800, 500), cardTogether(640, 800), cardFinale(800, 500), cardFinale(640, 800)];
 }

@@ -210,40 +210,41 @@ export const UI_UX_SIX_AXIS_ROWS: readonly UiUxAxisRow[] = [
     pigmentDomain: "collab",
     status: "partial",
     axisLabel: {
-      ko: "CRDT 실시간 협업 · 컷 핀 · 소싱 광장",
-      en: "Yjs CRDT Collab · Cut Pins · Sourcing Plaza",
+      ko: "CRDT 실시간 협업 · 컷 핀 · 구인 광장",
+      en: "Yjs CRDT Collab · Cut Pins · Recruiting Plaza",
     },
     peerTools: {
       ko: "Figma · Miro · FigJam",
       en: "Figma · Miro · FigJam",
     },
     toonstudioHeadline: {
-      ko: "Yjs/CRDT 실시간 협업 · 컷 좌표 핀 리뷰 · 6구역 MMORPG 소싱 광장",
-      en: "Yjs/CRDT Live Collab · Cut Pin Review · 6-Zone MMORPG Sourcing Plaza",
+      ko: "Yjs/CRDT 실시간 협업 · 컷 좌표 핀 리뷰 · 6분야 구인 광장",
+      en: "Yjs/CRDT Live Collab · Cut Pin Review · 6-Field Recruiting Plaza",
     },
     toonstudioDetail: {
-      ko: "오프라인과 실시간 편집을 Yjs CRDT로 충돌 없이 합치고, 원고 컷 좌표에 리뷰 핀을 꽂으며 6개 역할별 소싱 광장에서 어시스턴트와 바로 매칭합니다.",
-      en: "Merges offline and live edits via Yjs CRDT, attaches review pins to exact cut coordinates, and connects teams to a 6-zone sourcing plaza for webtoon roles.",
+      ko: "오프라인과 실시간 편집을 Yjs CRDT로 충돌 없이 합치고, 원고 컷 좌표에 리뷰 핀을 꽂습니다. 구인 광장은 6개 분야 칸으로 나뉘어 모집을 올리고 내 상태를 알리며, 지원자를 모집 자리에 넣습니다.",
+      en: "Merges offline and live edits via Yjs CRDT and pins reviews to exact cut coordinates. The recruiting plaza is split into 6 field areas where you post openings, share your availability, and place people into open spots.",
     },
     peerPatternHeadline: {
       ko: "범용 벡터 캔버스 · 브레인스토밍 화이트보드",
       en: "General Vector Design & Diagram Whiteboards",
     },
     peerPatternDetail: {
-      ko: "UI 설계와 아이디어 회의용 무한 보드로는 최강이지만, 웹툰 래스터 작화·컷 단위 어시 배분·6구역 전문 소싱·3컷 트라이얼 계약과는 연결되지 않습니다.",
-      en: "Great for UI vector design and workshop whiteboarding, without native webtoon raster ink, cut-slice task handoffs, or 6-zone role sourcing.",
+      ko: "UI 설계와 아이디어 회의용 무한 보드로는 최강이지만, 웹툰 래스터 작화·컷 단위 어시 배분·분야별 구인·3컷 트라이얼 계약과는 연결되지 않습니다.",
+      en: "Great for UI vector design and workshop whiteboarding, without native webtoon raster ink, cut-slice task handoffs, or field-based recruiting.",
     },
     candidPeerStrength: {
       ko: "Figma의 대규모 멀티플레이어 벡터 동시 편집 안정성과 Miro·FigJam의 범용 팀 회의 템플릿·플러그인 수는 업계 표준입니다.",
       en: "Figma's large-team multiplayer smoothness and Miro/FigJam's general workshop templates and plugins remain the cross-industry benchmark.",
     },
     boundaryNote: {
-      ko: "현재 구현: Yjs CRDT 원장·6구역 광장 모델·지시서 번역 동작 · 향후 목표: 다중 유저 LiveKit 근접 음성·실시간 광장 동시 접속 확장",
-      en: "Current: Yjs CRDT store, 6-zone plaza catalog and work-order translation live · Target: multi-user WebRTC proximity voice scaling",
+      ko: "현재 구현: Yjs CRDT 원장·구인 광장(서버의 모집·내 상태·대화, 6분야 칸)·지시서 번역 동작. 다른 사람의 걷는 위치는 서버 계약에 없어 분야 칸의 자리로만 보이고 근접 음성·화면 공유는 없음 · 향후 목표: 걷는 위치 공유·LiveKit 근접 음성",
+      en: "Current: Yjs CRDT store, recruiting plaza (server openings, availability and chat across 6 field areas) and work-order translation. Other people's walking position isn't in the server contract, so they appear only at their field spot; there is no proximity voice or screen share · Target: shared walking position and LiveKit proximity voice",
     },
     verifiedEvidencePaths: [
+      "apps/web/src/domains/collaboration/hiring/plaza/use-plaza-data.ts",
+      "apps/web/src/domains/collaboration/hiring/plaza/plaza-liveness.ts",
       "apps/web/src/domains/collaboration/hiring/plaza-global-sourcing-bridge.ts",
-      "apps/web/src/domains/collaboration/hiring/plaza-global-sourcing-catalog.ts",
     ],
   },
   {
@@ -306,8 +307,8 @@ export const UI_UX_SIX_AXIS_ROWS: readonly UiUxAxisRow[] = [
       en: "60-Cut 6-Station Radar × Plaza Warp · 14-Day Buffer · SHA-256 3-Cut Receipts",
     },
     toonstudioDetail: {
-      ko: "기획·3D·선화·광장·식자·납품 6역 노선도에서 병목 구간을 누르면 소싱 광장 해당 구역으로 이어지고, 14일 마감 버퍼 계산과 SHA-256 3컷 트라이얼 검수 영수증을 함께 다룹니다.",
-      en: "Maps 6 production stations directly to matching sourcing plaza zones, tracks 14-day deadline buffers, and seals 3-cut assistant trials with SHA-256 receipts.",
+      ko: "기획·3D·선화·광장·식자·납품 6역 노선도에서 병목 구간을 누르면 구인 광장의 해당 분야 칸으로 이어지고, 14일 마감 버퍼 계산과 SHA-256 3컷 트라이얼 검수 영수증을 함께 다룹니다.",
+      en: "Maps 6 production stations directly to the matching recruiting plaza field areas, tracks 14-day deadline buffers, and seals 3-cut assistant trials with SHA-256 receipts.",
     },
     peerPatternHeadline: {
       ko: "PM(ShotGrid) · 가상공간(ZEP) · 외주마켓(크몽) 3개 서비스 분리",
@@ -322,8 +323,8 @@ export const UI_UX_SIX_AXIS_ROWS: readonly UiUxAxisRow[] = [
       en: "ShotGrid's enterprise VFX tracking, ZEP's large event concurrency, and Kmong's live domestic payment/tax escrow remain established leaders.",
     },
     boundaryNote: {
-      ko: "현재 구현: 이중 지하철 타임라인·분업 버퍼 모델·SHA-256 영수증 생성 · 향후 목표: 실시간 에스크로 PG 정산 및 1클릭 광장 워프 자동화",
-      en: "Current: dual subway timeline, crew buffer model and SHA-256 receipts live · Target: live PG escrow payouts and instant multiplayer warp",
+      ko: "현재 구현: 이중 지하철 타임라인·분업 버퍼 모델·SHA-256 영수증 생성 · 향후 목표: 실시간 에스크로 PG 정산",
+      en: "Current: dual subway timeline, crew buffer model and SHA-256 receipts live · Target: live PG escrow payouts",
     },
     verifiedEvidencePaths: [
       "apps/web/src/domains/creator/planning/studio-dual-subway-timeline.ts",
@@ -561,26 +562,26 @@ export const UI_UX_SEVEN_CAPABILITIES: readonly UiUxCapabilityCard[] = [
       en: "60-Cut Radar x Plaza Warp",
     },
     title: {
-      ko: "60컷 6역 지하철 레이더 × 6구역 글로벌 소싱 광장 즉시 워프",
-      en: "60-Cut 6-Station Subway Radar x Plaza Warp",
+      ko: "60컷 6역 지하철 레이더 × 구인 광장 분야 칸 바로 이동",
+      en: "60-Cut 6-Station Subway Radar x Recruiting Plaza Fields",
     },
     summary: {
-      ko: "연대기×서사 이중 지하철 노선도와 6공정 병목 시뮬레이터를 선화·채색·3D·식자·동남아 온보딩·PD 라운지 6개 광장 구역으로 잇습니다.",
-      en: "Connects dual-axis episode subway timelines and 6-track bottleneck modeling directly into the 6 specialized zones of the global sourcing plaza.",
+      ko: "연대기×서사 이중 지하철 노선도와 6공정 병목 시뮬레이터를 구인 광장의 6개 분야 칸(글·콘티, 선화·인물, 채색·효과, 배경·3D, 식자·번역, 제작·IP)으로 잇습니다.",
+      en: "Connects dual-axis episode subway timelines and 6-track bottleneck modeling to the 6 field areas of the recruiting plaza (story, line art, color, backgrounds & 3D, lettering, production).",
     },
     currentScope: {
-      ko: "현재: 이중 지하철 타임라인 엔진, 6공정 버퍼 플래너, 6구역 광장 매칭·다국어 지시서 변환 가동",
-      en: "Current: Dual subway engine, 6-track buffer planner and 6-zone plaza catalog live",
+      ko: "현재: 이중 지하철 타임라인 엔진, 6공정 버퍼 플래너, 구인 광장 분야 칸 링크·다국어 지시서 변환 가동",
+      en: "Current: Dual subway engine, 6-track buffer planner, recruiting plaza field links and work-order translation live",
     },
     targetScope: {
-      ko: "목표: 병목 역 클릭 한 번으로 라이브 WebRTC 멀티유저 광장 부스 즉시 이동",
-      en: "Target: 1-click warp from episode radar nodes into live multiplayer WebRTC booths",
+      ko: "목표: 광장에서 다른 사람의 걷는 위치 공유·근접 음성",
+      en: "Target: shared walking positions and proximity voice in the plaza",
     },
     moduleRef: "studio-dual-subway-timeline.ts · plaza-global-sourcing-catalog.ts",
     routeHref: "/collaborate?view=plaza",
     ctaLabel: {
-      ko: "소싱 광장으로 바로 이동",
-      en: "Enter Sourcing Plaza",
+      ko: "구인 광장 열기",
+      en: "Open recruiting plaza",
     },
     verifiedEvidencePaths: [
       "apps/web/src/domains/creator/planning/studio-dual-subway-timeline.ts",

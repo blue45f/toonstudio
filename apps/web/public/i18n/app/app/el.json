@@ -2,5 +2,7 @@
   "app.name": "Το Στούτιο",
   "app.brandBeta": "Υπηρεσία Beta  δεδομένα και χαρακτηριστικά μπορεί να αλλάξουν",
   "app.loading": "Εφοδιασμός",
-  "app.skipToContent": "Μετάβαση στο κύριο περιεχόμενο"
+  "app.skipToContent": "Μετάβαση στο κύριο περιεχόμενο",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

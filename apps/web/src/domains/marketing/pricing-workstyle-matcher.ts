@@ -280,8 +280,8 @@ export function matchMembershipPlanByWorkstyle(
     reasonEn,
     metrics,
     ctaHref: isFree ? "/studio/new" : "/membership",
-    ctaLabelKo: isFree ? "무료로 바로 시작하기" : `${policy.label} 정책·열림 조건 보기`,
-    ctaLabelEn: isFree ? "Start free now" : `See ${policy.label} policy & eligibility`,
+    ctaLabelKo: isFree ? "Free로 시작하기" : `${policy.label} 받는 방법 보기`,
+    ctaLabelEn: isFree ? "Start with Free" : `How to get ${policy.label}`,
     paymentsEnabled: MEMBERSHIP_ECONOMY_POLICY.paymentsEnabled,
   };
 }

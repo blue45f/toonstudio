@@ -2,5 +2,7 @@
   "app.name": "ਟੌਨਸਟੂਡੀਓ",
   "app.brandBeta": "ਬੀਟਾ ਸੇਵਾ  ਡਾਟਾ ਅਤੇ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਬਦਲ ਸਕਦੀਆਂ ਹਨ",
   "app.loading": "ਲੋਡਿੰਗ",
-  "app.skipToContent": "ਮੁੱਖ ਸਮੱਗਰੀ ਵੱਲ ਜਾਓ"
+  "app.skipToContent": "ਮੁੱਖ ਸਮੱਗਰੀ ਵੱਲ ਜਾਓ",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

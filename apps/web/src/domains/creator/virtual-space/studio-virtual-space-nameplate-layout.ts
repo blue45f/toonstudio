@@ -203,7 +203,7 @@ export function studioVirtualNameplateRoleBadge(
     case "owner":
       return { role, labelKo: "소유자", labelEn: "Owner", color: "#f59e0b" };
     case "admin":
-      return { role, labelKo: "관리자", labelEn: "Admin", color: "#8b5cf6" };
+      return { role, labelKo: "관리자", labelEn: "Admin", color: "#14b8a6" };
     case "moderator":
       return { role, labelKo: "모더레이터", labelEn: "Mod", color: "#0ea5e9" };
     default:

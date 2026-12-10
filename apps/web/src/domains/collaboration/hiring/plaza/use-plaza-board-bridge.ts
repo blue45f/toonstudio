@@ -1,10 +1,10 @@
 /**
  * 구인 광장 ↔ 정식 구인·의뢰 게시판(`/collaborations/posts`) 양방향 실무 채용 브리지.
  * - 광장 직군 코드를 정식 구인 게시판의 `CollaborationRole`과 검증 규격(`validateCollaborationInput`)에 맞춰 변환한다.
- * - 공개 중인 정식 구인 공고를 광장에서도 바로 확인·지원할 수 있도록 비동기 조회한다(실패 시 조용히 빈 목록 유지).
+ * - 공개 중인 정식 구인 공고를 광장에서도 바로 확인·지원할 수 있도록 비동기 조회한다. 상태(불러오는 중·불러옴·실패)를 함께 돌려준다.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   validateCollaborationInput,
@@ -95,15 +95,28 @@ export async function publishPlazaOpeningToBoard(input: PublishPlazaBoardInput):
   }
 }
 
+/** idle: 조회하지 않음(광장 서버가 응답하지 않거나 스트림이 없을 때) · loading · ready · error(실제로 거절·실패). */
+export type PlazaBoardBridgeStatus = "idle" | "loading" | "ready" | "error";
+
 export interface PlazaBoardBridgeState {
   readonly posts: readonly CollaborationPost[];
+  readonly status: PlazaBoardBridgeStatus;
+  /** 불러왔을 때만 true(예전 이름 유지). */
   readonly loaded: boolean;
+  readonly reload: () => void;
 }
 
 const EMPTY_BOARD_POSTS: readonly CollaborationPost[] = [];
 
+interface BridgeResult {
+  readonly key: number;
+  readonly status: "ready" | "error";
+  readonly posts: readonly CollaborationPost[];
+}
+
 export function usePlazaBoardBridge(enabled: boolean): PlazaBoardBridgeState {
-  const [state, setState] = useState<PlazaBoardBridgeState>({ posts: EMPTY_BOARD_POSTS, loaded: false });
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<BridgeResult | null>(null);
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -113,15 +126,19 @@ export function usePlazaBoardBridge(enabled: boolean): PlazaBoardBridgeState {
       .then((res) => {
         if (controller.signal.aborted) return;
         const items = Array.isArray(res?.items) ? res.items.slice(0, 6) : EMPTY_BOARD_POSTS;
-        if (items.length > 0) {
-          setState({ posts: items, loaded: true });
-        }
+        setResult({ key: attempt, status: "ready", posts: items });
       })
-      .catch(() => {
-        // 오프라인·단위 시험 환경에서는 불필요한 비동기 상태 변경 없이 기본 빠른 링크 줄만 유지한다.
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        // 실패는 띠에 "불러오지 못했어요 · 다시 시도"로 드러낸다(빈 목록을 '아직 없어요'로 꾸미지 않는다).
+        console.warn("[plaza] 게시판 공고 불러오기 실패", error);
+        setResult({ key: attempt, status: "error", posts: EMPTY_BOARD_POSTS });
       });
     return () => controller.abort();
-  }, [enabled]);
+  }, [enabled, attempt]);
 
-  return state;
+  const reload = useCallback(() => setAttempt((value) => value + 1), []);
+  const current = enabled && result?.key === attempt ? result : null;
+  const status: PlazaBoardBridgeStatus = !enabled ? "idle" : current ? current.status : "loading";
+  return { posts: current?.posts ?? EMPTY_BOARD_POSTS, status, loaded: status === "ready", reload };
 }

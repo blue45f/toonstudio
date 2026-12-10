@@ -1,7 +1,7 @@
 /**
- * MMORPG 대규모 군중형 글로벌 외주 · 프리랜서 모집 광장 엔진.
+ * 예시 군중형 해외 외주 · 프리랜서 모집 광장 엔진(시드 데이터만 다룬다).
  *
- * - 60fps 공간 해시 & 3단계 LOD 컬링, 하이브리드 실시간/비동기 대기 풀 필터
+ * - 60fps 공간 해시 & 3단계 LOD 컬링, 바로 답함/나중에 답함 예시 풀 필터
  * - 동남아(베트남·태국·인도네시아·필리핀)·일본·미국 시차 겹침(KST 기준) 계산기
  * - 6종 통화(KRW·USD·VND·THB·IDR·JPY) 투명 단가 & 3단계 마일스톤 에스크로 환산기
  * - 1:1 단가 협상 -> 1클릭 퀘스트 발행 -> 분업 OS Cut-Slice 계약 인계 페이로드 생성
@@ -13,6 +13,7 @@ import {
   PLAZA_CURRENCY_CODES,
   PLAZA_FX_RATES_PER_KRW,
   PLAZA_GUILD_ZONES,
+  QUEST_GUARDRAIL_SUMMARY,
   formatPlazaCurrency,
   type CrowdLodLevel,
   type FreelancerRoleKey,
@@ -75,17 +76,21 @@ export interface PlazaFreelancerFilterCriteria {
 export interface KstOverlapResult {
   readonly partnerTimezoneId: GlobalRegionTimezoneId;
   readonly countryNameKo: string;
+  readonly countryNameEn: string;
   readonly offsetFromKstHours: number;
   readonly offsetLabelKo: string;
+  readonly offsetLabelEn: string;
   readonly overlapHours: number;
   readonly overlapSlotsKst: readonly number[];
   readonly overlapSummaryKo: string;
+  readonly overlapSummaryEn: string;
   readonly syncQuality: "prime" | "good" | "async-handoff";
 }
 
 export interface EscrowMilestoneStage {
   readonly stageKey: "kickoff-deposit" | "ad-mid-review" | "final-delivery";
   readonly labelKo: string;
+  readonly labelEn: string;
   readonly ratioPct: number;
   readonly amountKrw: number;
   readonly amountLocal: number;
@@ -118,6 +123,7 @@ export interface CutRateEscrowBreakdown {
   >;
   readonly milestones: readonly EscrowMilestoneStage[];
   readonly rateNoticeKo: string;
+  readonly rateNoticeEn: string;
 }
 
 export interface RateNegotiationResult {
@@ -127,6 +133,7 @@ export interface RateNegotiationResult {
   readonly counterRatePerCutKrw: number;
   readonly totalBudgetKrw: number;
   readonly replyKo: string;
+  readonly replyEn: string;
   readonly replyPartnerLang: PlazaLanguageCode;
 }
 
@@ -142,6 +149,7 @@ export interface DivisionOsCutSliceHandoffPayload {
   readonly divisionRoleFolder: "10_BG_3D" | "20_LINE" | "40_SHADE" | "60_LETTER";
   readonly contractorId: string;
   readonly contractorName: string;
+  readonly contractorNameEn: string;
   readonly contractorRegion: GlobalRegionTimezoneId;
   readonly contractorLang: PlazaLanguageCode;
   readonly portfolioTier: PortfolioVerificationTier;
@@ -200,22 +208,39 @@ export function computeKstWorkOverlap(
       ? "KST 동일 (0시간)"
       : `KST 대비 ${region.offsetFromKstHours > 0 ? "+" : ""}${region.offsetFromKstHours}시간`;
 
+  const offsetLabelEn =
+    region.offsetFromKstHours === 0
+      ? "Same as KST"
+      : `KST ${region.offsetFromKstHours > 0 ? "+" : ""}${region.offsetFromKstHours}h`;
+
   const syncQuality: KstOverlapResult["syncQuality"] =
     overlapHours >= 6 ? "prime" : overlapHours >= 3 ? "good" : "async-handoff";
 
   const overlapSummaryKo =
     overlapHours === 0
-      ? "실시간 겹침 0시간 · 비동기 야간 바통터치 권장"
+      ? "겹치는 근무 시간 0시간 · 야간에 이어받기 권장"
       : `${overlapHours}시간 동시 협업 가능 (${String(overlapSlotsKst[0]).padStart(2, "0")}:00~${String((overlapSlotsKst[overlapSlotsKst.length - 1] ?? 0) + 1).padStart(2, "0")}:00 KST)`;
+
+  const overlapWindow =
+    overlapHours === 0
+      ? ""
+      : `${String(overlapSlotsKst[0]).padStart(2, "0")}:00~${String((overlapSlotsKst[overlapSlotsKst.length - 1] ?? 0) + 1).padStart(2, "0")}:00 KST`;
+  const overlapSummaryEn =
+    overlapHours === 0
+      ? "No shared work hours · hand off overnight"
+      : `${overlapHours}h of shared work hours (${overlapWindow})`;
 
   return {
     partnerTimezoneId,
     countryNameKo: region.countryNameKo,
+    countryNameEn: region.countryNameEn,
     offsetFromKstHours: region.offsetFromKstHours,
     offsetLabelKo,
+    offsetLabelEn,
     overlapHours,
     overlapSlotsKst,
     overlapSummaryKo,
+    overlapSummaryEn,
     syncQuality,
   };
 }
@@ -267,11 +292,12 @@ export function convertCutRateAndEscrow(input: {
   const stageSpecs: ReadonlyArray<{
     readonly stageKey: EscrowMilestoneStage["stageKey"];
     readonly labelKo: string;
+    readonly labelEn: string;
     readonly ratioPct: number;
   }> = [
-    { stageKey: "kickoff-deposit", labelKo: "1단계 착수 예치 (시안 확인)", ratioPct: 30 },
-    { stageKey: "ad-mid-review", labelKo: "2단계 AD 중간 검수 통과", ratioPct: 40 },
-    { stageKey: "final-delivery", labelKo: "3단계 최종 납품 정산", ratioPct: 30 },
+    { stageKey: "kickoff-deposit", labelKo: "1단계 착수 예치 (시안 확인)", labelEn: "1 · Kickoff deposit (draft check)", ratioPct: 30 },
+    { stageKey: "ad-mid-review", labelKo: "2단계 AD 중간 검수 통과", labelEn: "2 · Passes AD mid review", ratioPct: 40 },
+    { stageKey: "final-delivery", labelKo: "3단계 최종 납품 정산", labelEn: "3 · Final delivery", ratioPct: 30 },
   ];
 
   const milestones: readonly EscrowMilestoneStage[] = stageSpecs.map((spec) => {
@@ -280,6 +306,7 @@ export function convertCutRateAndEscrow(input: {
     return {
       stageKey: spec.stageKey,
       labelKo: spec.labelKo,
+      labelEn: spec.labelEn,
       ratioPct: spec.ratioPct,
       amountKrw,
       amountLocal:
@@ -308,6 +335,7 @@ export function convertCutRateAndEscrow(input: {
     milestones,
     rateNoticeKo:
       "기준 환율 참고표 기준 추정치이며 실제 에스크로 출금은 정산 시점 고시환율을 적용해요.",
+    rateNoticeEn: "Estimates from a fixed reference rate table. Real payouts use the rate on the payment day.",
   };
 }
 
@@ -392,40 +420,11 @@ export function filterPlazaFreelancers(
     if (criteria.onlyImmediate && item.availabilityStatus !== "immediate") return false;
     if (typeof criteria.maxRateKrw === "number" && item.ratePerCutKrw > criteria.maxRateKrw) return false;
     if (query) {
-      const hay = `${item.displayName} ${item.handle} ${item.roleKo} ${item.countryNameKo} ${item.trust.portfolioBadgeKo}`.toLowerCase();
+      const hay = `${item.displayName} ${item.displayNameEn} ${item.handle} ${item.roleKo} ${item.roleEn} ${item.countryNameKo} ${item.countryNameEn} ${item.trust.portfolioBadgeKo}`.toLowerCase();
       if (!hay.includes(query)) return false;
     }
     return true;
   });
-}
-
-export function summarizeHybridCrowdPresence(avatars: readonly PlazaFreelancerAvatar[]): {
-  readonly total: number;
-  readonly liveOnlineCount: number;
-  readonly asyncStandbyCount: number;
-  readonly immediateCount: number;
-  readonly seaPartnerCount: number;
-} {
-  let liveOnlineCount = 0;
-  let asyncStandbyCount = 0;
-  let immediateCount = 0;
-  let seaPartnerCount = 0;
-
-  for (const item of avatars) {
-    if (item.presenceKind === "live-online") liveOnlineCount += 1;
-    else asyncStandbyCount += 1;
-    if (item.availabilityStatus === "immediate") immediateCount += 1;
-    if (
-      item.countryCode === "VN" ||
-      item.countryCode === "TH" ||
-      item.countryCode === "ID" ||
-      item.countryCode === "PH"
-    ) {
-      seaPartnerCount += 1;
-    }
-  }
-
-  return { total: avatars.length, liveOnlineCount, asyncStandbyCount, immediateCount, seaPartnerCount };
 }
 
 export function negotiateFreelancerRate(
@@ -445,6 +444,7 @@ export function negotiateFreelancerRate(
       counterRatePerCutKrw: safeProposal,
       totalBudgetKrw: safeProposal * safeCuts,
       replyKo: `${freelancer.displayName}님이 컷당 ${formatPlazaCurrency(safeProposal, "KRW")} × ${safeCuts}컷 조건(3단계 에스크로)을 수락했습니다.`,
+      replyEn: `${freelancer.displayNameEn} accepted ${formatPlazaCurrency(safeProposal, "KRW")} per cut × ${safeCuts} cuts (3-step escrow).`,
       replyPartnerLang: freelancer.primaryLang,
     };
   }
@@ -457,12 +457,15 @@ export function negotiateFreelancerRate(
     counterRatePerCutKrw,
     totalBudgetKrw: counterRatePerCutKrw * safeCuts,
     replyKo: `${freelancer.displayName}님이 컷당 ${formatPlazaCurrency(counterRatePerCutKrw, "KRW")} 절충안을 제안했습니다 (납기 준수율 ${freelancer.trust.onTimeDeliveryRatePct}%).`,
+    replyEn: `${freelancer.displayNameEn} countered with ${formatPlazaCurrency(counterRatePerCutKrw, "KRW")} per cut (on-time rate ${freelancer.trust.onTimeDeliveryRatePct}%).`,
     replyPartnerLang: freelancer.primaryLang,
   };
 }
 
 export function publishOutsourcingQuest(input: {
   readonly titleKo: string;
+  /** 영어 화면 제목. 없으면 titleKo(사용자가 쓴 제목)를 그대로 쓴다. */
+  readonly titleEn?: string;
   readonly guildZoneId: PlazaGuildZoneId;
   readonly roleKey: FreelancerRoleKey;
   readonly episodeId: string;
@@ -479,6 +482,7 @@ export function publishOutsourcingQuest(input: {
   return {
     questId: `quest-${input.episodeId}-${String(input.existingCount + 1).padStart(2, "0")}`,
     titleKo: input.titleKo.trim() || `${input.episodeId} ${start}~${end}컷 글로벌 외주 모집`,
+    titleEn: input.titleEn?.trim() || input.titleKo.trim() || `${input.episodeId} cuts ${start}–${end} · outsourcing`,
     guildZoneId: input.guildZoneId,
     roleKey: input.roleKey,
     episodeId: input.episodeId,
@@ -492,7 +496,8 @@ export function publishOutsourcingQuest(input: {
     dispatchMode: "live-plaza-and-async-board",
     matchedFreelancerId: null,
     applicantIds: [],
-    trustGuardrailSummaryKo: "포트폴리오 검증 필수 · 30/40/30 에스크로 · 부분 컷 워터마크 열람",
+    trustGuardrailSummaryKo: QUEST_GUARDRAIL_SUMMARY.ko,
+    trustGuardrailSummaryEn: QUEST_GUARDRAIL_SUMMARY.en,
     createdAtIso: input.nowIso,
   };
 }
@@ -532,6 +537,7 @@ export function createDivisionOsCutSliceHandoff(input: {
     divisionRoleFolder: zone.divisionRoleFolder,
     contractorId: input.freelancer.id,
     contractorName: input.freelancer.displayName,
+    contractorNameEn: input.freelancer.displayNameEn,
     contractorRegion: input.freelancer.timezoneId,
     contractorLang: input.freelancer.primaryLang,
     portfolioTier: input.freelancer.trust.portfolioTier,

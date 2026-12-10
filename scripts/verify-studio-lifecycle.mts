@@ -450,7 +450,7 @@ async function captureDownload(
   const scaleLabel = (await scaleButton.textContent())?.trim() ?? "";
   const scale = Number(scaleLabel.replace(/×$/u, ""));
   invariant(Number.isFinite(scale) && scale > 0, `could not read export scale from: ${scaleLabel}`);
-  const button = await visibleStudioControl(basic.getByRole("button", { name: "현재 페이지 PNG 다운로드", exact: true }), "현재 페이지 PNG 다운로드");
+  const button = await visibleStudioControl(panel.locator("[data-studio-export-primary-action=\"true\"]").getByRole("button", { name: "PNG로 내려받기", exact: true }), "PNG로 내려받기");
   invariant(await button.isEnabled(), "current-page download button is disabled");
 
   const downloadPromise = page.waitForEvent("download", { timeout: 20_000 });

@@ -23,7 +23,7 @@ import {
   journeyStageForNumber,
   resolvePageRoleJourney,
 } from "./page-role-journey-map";
-import { resolveShellJourneySummary } from "./page-role-journey-shell-lite";
+import { accentToneChipClasses, resolveShellJourneySummary } from "./page-role-journey-shell-lite";
 import { workspaceTaskRoute } from "./workspace-task-route";
 
 vi.mock("@/shared/components/open-search-button", () => ({
@@ -500,6 +500,111 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     );
     expect(navSource).not.toContain("text-fg-3");
     expect(navSource).not.toContain("text-[11px]");
+  });
+
+  it("접힌 위치 줄은 번호 칩 없이 머리 경로와 같은 이름 하나를 쓰고, 펼친 안내는 떠 있는 면으로 열려 Esc·바깥 누르기로 닫힌다", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/my"]}>
+        <PageRoleAndJourneyNavigator pathname="/my" defaultCollapsed />
+      </MemoryRouter>,
+    );
+    const details = container.querySelector<HTMLDetailsElement>('details[data-role-journey-bar="true"]')!;
+    const summary = details.querySelector("summary")!;
+    // 위치 이름은 작업 경로표의 이름("내 공간") 하나. 예전의 "05" 번호 칩·"내 공간·지원 · 내 정보" 겹 이름은 없다.
+    expect(summary.querySelector("[data-journey-location]")?.textContent).toBe("내 공간");
+    expect(summary.textContent).not.toMatch(/0[1-5]|내 정보|·/u);
+    // 단축키 글자는 정밀 포인터(마우스)에서만 보인다.
+    expect(summary.querySelector("kbd")?.className).toContain("pointer-fine:");
+    expect(details.querySelector("[data-role-journey-body]")).not.toBeNull();
+    // 단계 표식은 숫자가 아니라 상태 글리프(체크·채운 칸·빈 칸)다.
+    const glyphs = Array.from(details.querySelectorAll("[data-stage-glyph]")).map((node) => node.getAttribute("data-stage-glyph"));
+    expect(glyphs).toEqual(["completed", "completed", "completed", "completed", "current"]);
+    expect(details.querySelector("[data-stage-step-code]")).toBeNull();
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    fireEvent.keyDown(summary, { key: "Escape" });
+    expect(details.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
+    fireEvent.click(summary);
+    fireEvent.pointerDown(document.body);
+    expect(details.open).toBe(false);
+  });
+
+  it("펼친 공간 안내는 작업 영역 안에서만 넓어지고, 넓은 화면은 5칸 격자에 다 들어오며, 좁은 화면은 지금 단계를 보이게 스크롤한다", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/my"]}>
+        <PageRoleAndJourneyNavigator pathname="/my" defaultCollapsed />
+      </MemoryRouter>,
+    );
+    const details = container.querySelector<HTMLDetailsElement>('details[data-role-journey-bar="true"]')!;
+    const list = details.querySelector<HTMLElement>("[data-journey-stage-list]")!;
+    const current = list.querySelector<HTMLElement>('[aria-current="step"]')!;
+    expect(current.getAttribute("data-journey-stage")).toBe("5");
+    // 375 폭: 면 왼쪽 12px, 목록 325px 안에 556px가 들어 있고 지금 단계(5번째)는 오른쪽 밖에 있다.
+    const box = (left: number, width: number) => ({ left, width, right: left + width, top: 0, bottom: 44, height: 44, x: left, y: 0, toJSON: () => ({}) }) as DOMRect;
+    details.getBoundingClientRect = () => box(12, 351);
+    list.getBoundingClientRect = () => box(25, 325);
+    current.getBoundingClientRect = () => box(468, 113);
+    Object.defineProperty(list, "scrollWidth", { configurable: true, value: 556 });
+    Object.defineProperty(list, "clientWidth", { configurable: true, value: 325 });
+    Object.defineProperty(list, "scrollLeft", { configurable: true, writable: true, value: 0 });
+    Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 375 });
+    try {
+      details.open = true;
+      details.dispatchEvent(new Event("toggle"));
+      expect(details.style.getPropertyValue("--journey-panel-room")).toBe("351px");
+      expect(list.scrollLeft).toBe(337);
+    } finally {
+      Reflect.deleteProperty(document.documentElement, "clientWidth");
+    }
+
+    // 넓은 화면의 5칸 격자는 공통 여정 규칙(display:flex, 유틸리티 층보다 셈)을 이기는 프레임 CSS가 맡는다.
+    const navSource = readFileSync(
+      path.resolve(process.cwd(), "apps/web/src/shared/components/workspace/PageRoleAndJourneyNavigator.tsx"),
+      "utf8",
+    );
+    const frameCss = readFileSync(
+      path.resolve(process.cwd(), "apps/web/src/shared/components/workspace/workspace-task-frame.css"),
+      "utf8",
+    );
+    expect(navSource).not.toContain("lg:overflow-visible");
+    expect(frameCss).toMatch(/@media\(min-width:64rem\)\{\s*\.workspace-task-shell \[data-role-journey-bar\] ol\[data-journey-stage-list\]\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/u);
+    expect(frameCss).toContain("ol[data-journey-stage-list] a{width:100%;min-width:0");
+    expect(frameCss).toContain("width:min(60rem,var(--journey-panel-room,calc(100vw - 24px)))");
+    // 작업 틀 안에서는 레일 아래 5단계 줄을 그리지 않는다(위치 줄의 공간 안내와 같은 지도의 두 번째 표시).
+    expect(frameCss).toContain('[data-workspace-surface="task"] [data-workspace-journey-hub]{display:none}');
+    // 작업 틀 빵부스러기도 위치 줄과 겹치므로 틀 안에서만 숨긴다.
+    expect(frameCss).toContain(':is([data-workspace-surface="task"],[data-workspace-surface="focused"]) [data-route-breadcrumb]{display:none}');
+  });
+
+  it("단계·다음 동선 칩의 안료 클래스는 Tailwind가 만들 수 있게 소스에 완성된 글자로 있다", () => {
+    const liteSource = readFileSync(
+      path.resolve(process.cwd(), "apps/web/src/shared/components/workspace/page-role-journey-shell-lite.ts"),
+      "utf8",
+    );
+    // 템플릿 문자열로 이어 붙인 임의 클래스(`${pigment}`)는 빌드가 만들지 못한다.
+    expect(liteSource).not.toMatch(/\[[^\]]*\$\{/u);
+    const tones = [["creation", "draw"], ["three-d", "3d"], ["collab", "collab"], ["market", "market"], ["support", "character"]] as const;
+    const actives = new Set<string>();
+    for (const [tone, pigment] of tones) {
+      const active = accentToneChipClasses(tone, true).split(" ");
+      const idle = accentToneChipClasses(tone, false).split(" ");
+      // 톤은 완성된 클래스 하나로 안료 변수만 정한다.
+      const toneClass = `[--journey-pigment:var(--spectrum-pigment-${pigment})]`;
+      expect(liteSource).toContain(`"${toneClass}"`);
+      expect(active).toContain(toneClass);
+      expect(idle).toContain(toneClass);
+      for (const name of ["border-b-[var(--journey-pigment)]", "bg-[color-mix(in_oklch,var(--journey-pigment)_10%,var(--color-raised))]"]) {
+        expect(active).toContain(name);
+        expect(liteSource).toContain(name);
+      }
+      const hover = "hover:bg-[color-mix(in_oklch,var(--journey-pigment)_8%,var(--color-raised))]";
+      expect(idle).toContain(hover);
+      expect(liteSource).toContain(hover);
+      actives.add(active.join(" "));
+    }
+    // 톤마다 다른 색이다.
+    expect(actives.size).toBe(tones.length);
   });
 
   it("1280px 미만 태블릿·모바일 뷰포트에서는 기본적으로 1줄 접힘 요약 바로 표시하고 ⌘⇧K를 유지한다", async () => {

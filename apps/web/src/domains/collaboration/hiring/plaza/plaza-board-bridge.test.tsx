@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { validateCollaborationInput } from "../../../../../../../packages/core/src/collaboration";
 import { useI18n } from "@/shared/lib/i18n";
@@ -9,7 +9,10 @@ import { useI18n } from "@/shared/lib/i18n";
 import { PlazaBoardBridgeStrip } from "./PlazaBoardBridgeStrip";
 import { PlazaPostDetail } from "./PlazaPostDetail";
 import { fakePost } from "./plaza-shell.test-fixtures";
-import { buildFormalCollaborationPayload, mapPlazaRoleToCollaborationRole } from "./use-plaza-board-bridge";
+import { buildFormalCollaborationPayload, mapPlazaRoleToCollaborationRole, usePlazaBoardBridge } from "./use-plaza-board-bridge";
+
+const listMock = vi.hoisted(() => vi.fn());
+vi.mock("@/platform/collaboration-client", () => ({ collaborationClient: { list: listMock, create: vi.fn() } }));
 
 afterEach(() => {
   cleanup();
@@ -63,11 +66,68 @@ describe("구인 광장 ↔ 정식 구인 게시판 채용 브리지", () => {
     useI18n.setState({ lang: "en" });
     render(
       <MemoryRouter>
-        <PlazaBoardBridgeStrip posts={[]} loaded />
+        <PlazaBoardBridgeStrip posts={[]} status="ready" onRetry={() => undefined} />
       </MemoryRouter>,
     );
     const strip = screen.getByTestId("plaza-board-bridge-strip");
     expect(strip.querySelector("h1, h2, h3")).toBeNull();
     expect(strip.textContent ?? "").not.toMatch(/[가-힣]|Invite|초대/u);
+  });
+
+  it("불러오지 않았으면(조회 안 함·불러오는 중) 띠를 그리지 않고, '아직 없어요'는 실제로 불러온 빈 목록에서만 말한다", () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <PlazaBoardBridgeStrip posts={[]} status="idle" onRetry={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByTestId("plaza-board-bridge-strip")).toBeNull();
+    rerender(
+      <MemoryRouter>
+        <PlazaBoardBridgeStrip posts={[]} status="loading" onRetry={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByTestId("plaza-board-bridge-strip")).toBeNull();
+    rerender(
+      <MemoryRouter>
+        <PlazaBoardBridgeStrip posts={[]} status="ready" onRetry={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("게시판에 열린 공고가 아직 없어요")).toBeTruthy();
+    // 새 공고 쓰기는 머리 카드의 [공고 올리기] 하나로 간다(같은 뜻의 두 번째 진입 없음).
+    expect(document.querySelector('a[href="/collaborate/new"]')).toBeNull();
+  });
+
+  it("실패는 '불러오지 못했어요 · 다시 시도'로 보이고, 다시 시도를 누르면 부른 쪽에 알린다", () => {
+    const onRetry = vi.fn();
+    render(
+      <MemoryRouter>
+        <PlazaBoardBridgeStrip posts={[]} status="error" onRetry={onRetry} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("게시판 공고를 불러오지 못했어요");
+    expect(screen.queryByText("게시판에 열린 공고가 아직 없어요")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("훅: 꺼져 있으면 idle(조회 0), 거절되면 error, 다시 시도 뒤 성공하면 ready + 빈 목록", async () => {
+    listMock.mockReset();
+    const { result, rerender } = renderHook(({ on }) => usePlazaBoardBridge(on), { initialProps: { on: false } });
+    expect(result.current.status).toBe("idle");
+    expect(listMock).not.toHaveBeenCalled();
+
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    listMock.mockRejectedValueOnce(new Error("503"));
+    rerender({ on: true });
+    expect(result.current.status).toBe("loading");
+    await waitFor(() => expect(result.current.status).toBe("error"), { timeout: 5000 });
+    expect(result.current.loaded).toBe(false);
+
+    listMock.mockResolvedValueOnce({ items: [] });
+    act(() => result.current.reload());
+    expect(result.current.status).toBe("loading");
+    await waitFor(() => expect(result.current.status).toBe("ready"), { timeout: 5000 });
+    expect(result.current.posts).toHaveLength(0);
+    expect(listMock).toHaveBeenCalledTimes(2);
   });
 });

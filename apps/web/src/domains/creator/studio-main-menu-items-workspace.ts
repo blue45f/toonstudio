@@ -15,16 +15,25 @@ import {
   Layers,
   Maximize2,
   Minimize2,
+  MonitorSmartphone,
   PanelTop,
   PictureInPicture2,
   SlidersHorizontal,
   Square,
 } from "lucide-react";
 
+import { getLang } from "@/shared/lib/i18n-core";
+
 import { requestStudioAllToolsFromCommand } from "./studio-toolbar-channel";
+import { isStudioMobileDeviceGuideViewport, openStudioMobileDeviceGuideFromCommand } from "./studio-shell/mobile-device-guide-channel";
 
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
 import type { StudioMainMenuItem } from "./studio-main-menu-model";
+
+/** 사전 키가 없는 이유 문구라 지금 화면 언어를 따른다. 한국어가 아니면 영어 짝(영어 메뉴에 한글이 남지 않게). */
+function studioDeviceGuideUnavailableReason(): string {
+  return /^ko\b/iu.test(getLang()) ? "휴대폰·태블릿에서 열려요." : "Opens on phones and tablets.";
+}
 
 export function buildStudioWindowMenuItems({
   state,
@@ -48,6 +57,7 @@ export function buildStudioWindowMenuItems({
       commandId: "window.density-simple",
       legacyPath: "view/density-simple",
       label: "간단히 레이아웃",
+      labelEn: "Simple layout",
       icon: LayoutTemplate,
       onSelect: () => {
         editor.setStudioUiDensity("simple");
@@ -84,6 +94,7 @@ export function buildStudioWindowMenuItems({
       id: "all-tools",
       commandId: "window.all-tools",
       label: "모든 도구 보기",
+      labelEn: "All tools",
       icon: LayoutGrid,
       onSelect: () => {
         requestStudioAllToolsFromCommand();
@@ -138,7 +149,7 @@ export function buildStudioWindowMenuItems({
       id: "canvas-only",
       commandId: "window.canvas-only",
       legacyPath: "view/canvas-only",
-      label: "캔버스만",
+      label: "캔버스만 보기",
       icon: Square,
       shortcut: "`",
       separatorAfter: true,
@@ -216,6 +227,18 @@ export function buildStudioWindowMenuItems({
       onSelect: () => {
         ui.openToolsCompanion();
       },
+    },
+    {
+      // 폰·태블릿의 '기기 안내'(되는 일·안 되는 일)를 메뉴·F1에서도 연다. 쉬는 화면의 안내 알약 대신 닿는 길.
+      id: "device-guide",
+      commandId: "window.device-guide",
+      label: "이 기기에서 할 수 있는 작업",
+      labelEn: "Tasks available on this device",
+      icon: MonitorSmartphone,
+      ...(isStudioMobileDeviceGuideViewport()
+        ? {}
+        : { disabled: true, unavailableReason: studioDeviceGuideUnavailableReason() }),
+      onSelect: openStudioMobileDeviceGuideFromCommand,
     },
     // 애플리케이션 설정의 두 번째 진입점(Edit ▸ Preferences 와 같은 대화상자)은
     // 제거했다 — 메뉴당 한 문 원칙. 단일 행은 편집 메뉴가 소유한다.

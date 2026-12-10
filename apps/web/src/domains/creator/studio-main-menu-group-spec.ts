@@ -511,7 +511,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     inV5Spec: true,
     hintKo: {
       description: "패널을 열고 닫거나 작업공간 밀도와 보조 창을 골라요.",
-      tip: "‘캔버스만’은 ` 키로도 바로 들어가요.",
+      tip: "‘캔버스만 보기’는 ` 키로도 바로 들어가요.",
     },
     rows: [
       part(
@@ -544,6 +544,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     ],
     extras: [
       // 애플리케이션 설정 두 번째 진입점은 제거 — 단일 행은 편집 메뉴가 소유한다.
+      ours("window/device-guide", "폰·태블릿 기기 안내(이 기기에서 되는 일·안 되는 일) 열기."),
     ],
   },
   {

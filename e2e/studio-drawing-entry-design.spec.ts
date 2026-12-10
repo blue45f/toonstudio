@@ -304,8 +304,8 @@ test("원고 파일·편집 메뉴에서 실행한 작업과 레이어·출고 �
   await expect(fileMenu.locator('[data-studio-menu-item-id="save-draft"]')).toBeVisible();
   await fileMenu.locator('[data-studio-menu-item-id="export"]').click();
   const output = page.locator("[data-studio-export-menu-panel]");
-  await expect(output.getByRole("button", { name: "현재 페이지 PNG 다운로드" })).toBeVisible();
-  await output.getByRole("button", { name: "출력 설정 닫기" }).click();
+  await expect(output.getByRole("button", { name: "PNG로 내려받기" })).toBeVisible();
+  await output.getByRole("button", { name: "닫기", exact: true }).click();
   await expect(file).toBeFocused();
 
   const directExport = quick.locator("..").getByRole("button", { name: "내보내기", exact: true });

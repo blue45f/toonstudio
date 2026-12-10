@@ -25,6 +25,15 @@ describe("PolicyPage CSV & routerless URL filter", () => {
     expect(csv).toContain("제1조 (=목적)");
   });
 
+  it("문서 제목은 본문 글꼴·문서 머리 크기 단계로 그린다(표시 글꼴 0)", () => {
+    render(<TermsPage />);
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title.className).toContain("font-sans");
+    expect(title.className).toContain("text-[clamp(2rem,6vw,3.25rem)]");
+    expect(title.className).toContain("break-keep");
+    expect(title.className).not.toContain("font-display");
+  });
+
   it("filters TermsPage clauses via ?q= and renders 44px controls on PrivacyPage", () => {
     window.history.replaceState(null, "", "/terms?q=제1조");
     const termsView = render(<TermsPage />);

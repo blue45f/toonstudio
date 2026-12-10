@@ -150,26 +150,12 @@
   margin-bottom: var(--site-heading-space);
 }
 
-[data-site-experience] .route-stage[data-theme-contract="unified"] [data-page-container] > header h1 {
-  max-width: 24ch;
-  font-family: var(--font-display);
-  font-size: var(--site-heading-size);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
-/* 작업형 공통 헤더는 전역 히어로 제목 크기보다 자신의 간결한 크기를 우선한다. */
-[data-site-experience] .route-stage[data-theme-contract="unified"] [data-page-container] > header[data-site-page-header-size="default"] h1 {
-  font-size: var(--site-task-heading-size);
-  letter-spacing: -0.025em;
-}
+/* 페이지 제목(h1)의 크기·글꼴은 DOM 모양(컨테이너 > header)으로 정하지 않는다.
+   허브 머리의 유일한 출처는 SitePageHeader의 크기 표(기본 --site-task-heading-size, 소개 화면만 hero)다. */
 
 /* 에디토리얼 변형 (BLUEPRINT §6.2 (5)) — 세리프 이탤릭을 명시적으로 고른 표면만 켠다(opt-in 속성).
-   크기는 layout-tokens.ts의 LAYOUT_TYPE_SCALE.editorial.heading과 같고, 페이지 헤더 h1 규칙보다 이긴다. */
-h1[data-type-variant="editorial"],
-[data-site-experience] .route-stage[data-theme-contract="unified"] [data-page-container] > header h1[data-type-variant="editorial"] {
+   크기는 layout-tokens.ts의 LAYOUT_TYPE_SCALE.editorial.heading과 같다. */
+h1[data-type-variant="editorial"] {
   font-family: var(--font-serif), serif;
   font-size: clamp(2.25rem, 3.4vw, 3.375rem);
   font-style: italic;

@@ -103,6 +103,7 @@ export interface StudioInteractiveObject {
   readonly roomId: AcousticRoomId;
   readonly active: boolean;
   readonly stateLabelKo: string;
+  readonly stateLabelEn: string;
 }
 
 export interface ThrowableProjectile {
@@ -134,6 +135,7 @@ export interface StudioPhysicsWorldState {
   readonly projectiles: readonly ThrowableProjectile[];
   readonly activeRoomId: AcousticRoomId;
   readonly lastInteractionLog: string;
+  readonly lastInteractionLogEn: string;
   readonly tickCount: number;
 }
 
@@ -183,6 +185,14 @@ export const SHOWCASE_3D_ASSETS: readonly string[] = [
   "동남아 열대 카페 테라스 팩",
 ];
 
+/** SHOWCASE_3D_ASSETS와 같은 순서의 영어 이름. */
+export const SHOWCASE_3D_ASSETS_EN: readonly string[] = [
+  "Post office at night · 3D background (BLENDER-5.3)",
+  "Rooftop chase module set (LOW-POLY)",
+  "Seoul subway Line 2 car interior",
+  "Southeast Asian café terrace pack",
+];
+
 export function createDefaultStudioColliders(): readonly AabbCollider[] {
   return [
     { id: "wall-a-left", labelKo: "회의실 A 좌측 벽", minX: 24, minY: 206, maxX: 132, maxY: 220, restitution: 0.35, solid: true },
@@ -217,6 +227,7 @@ export function createDefaultStudioInteractiveObjects(): readonly StudioInteract
       roomId: "storyboard-room-a",
       active: false,
       stateLabelKo: "착석 대기",
+      stateLabelEn: "Free to sit",
     },
     {
       id: "obj-whiteboard-01",
@@ -229,6 +240,7 @@ export function createDefaultStudioInteractiveObjects(): readonly StudioInteract
       roomId: "ad-review-room-b",
       active: false,
       stateLabelKo: "검수 메모 2건",
+      stateLabelEn: "2 review notes",
     },
     {
       id: "obj-deadline-board-01",
@@ -241,6 +253,7 @@ export function createDefaultStudioInteractiveObjects(): readonly StudioInteract
       roomId: "open-lounge",
       active: false,
       stateLabelKo: "D-18시간 · 정상",
+      stateLabelEn: "D-18h · on track",
     },
     {
       id: "obj-coffee-machine-01",
@@ -253,6 +266,7 @@ export function createDefaultStudioInteractiveObjects(): readonly StudioInteract
       roomId: "open-lounge",
       active: false,
       stateLabelKo: "추출 가능 (+25 스태미나)",
+      stateLabelEn: "Ready (+25 stamina)",
     },
     {
       id: "obj-door-room-a",
@@ -265,6 +279,7 @@ export function createDefaultStudioInteractiveObjects(): readonly StudioInteract
       roomId: "storyboard-room-a",
       active: false,
       stateLabelKo: "방음 닫힘 (42dB 차폐)",
+      stateLabelEn: "Closed (blocks 42 dB)",
     },
     {
       id: "obj-door-room-b",
@@ -277,6 +292,7 @@ export function createDefaultStudioInteractiveObjects(): readonly StudioInteract
       roomId: "ad-review-room-b",
       active: false,
       stateLabelKo: "방음 닫힘 (46dB 차폐)",
+      stateLabelEn: "Closed (blocks 46 dB)",
     },
     {
       id: "obj-door-room-c",
@@ -289,6 +305,7 @@ export function createDefaultStudioInteractiveObjects(): readonly StudioInteract
       roomId: "global-meeting-room-c",
       active: true,
       stateLabelKo: "문 열림 (입장 가능)",
+      stateLabelEn: "Open (you can enter)",
     },
     {
       id: "obj-light-switch-01",
@@ -301,6 +318,7 @@ export function createDefaultStudioInteractiveObjects(): readonly StudioInteract
       roomId: "open-lounge",
       active: true,
       stateLabelKo: "주광색 (Daylight)",
+      stateLabelEn: "Daylight",
     },
     {
       id: "obj-asset-pedestal-01",
@@ -313,6 +331,7 @@ export function createDefaultStudioInteractiveObjects(): readonly StudioInteract
       roomId: "open-lounge",
       active: false,
       stateLabelKo: SHOWCASE_3D_ASSETS[0] ?? "3D 소재",
+      stateLabelEn: SHOWCASE_3D_ASSETS_EN[0] ?? "3D asset",
     },
     {
       id: "obj-rest-sofa-01",
@@ -326,6 +345,7 @@ export function createDefaultStudioInteractiveObjects(): readonly StudioInteract
       roomId: "open-lounge",
       active: false,
       stateLabelKo: "휴식 가능 (+30 스태미나)",
+      stateLabelEn: "Rest here (+30 stamina)",
     },
     {
       id: "obj-paper-plane-01",
@@ -338,6 +358,7 @@ export function createDefaultStudioInteractiveObjects(): readonly StudioInteract
       roomId: "open-lounge",
       active: false,
       stateLabelKo: "종이비행기 투척 준비",
+      stateLabelEn: "Ready to throw",
     },
     {
       id: "obj-quest-kiosk-01",
@@ -350,6 +371,7 @@ export function createDefaultStudioInteractiveObjects(): readonly StudioInteract
       roomId: "open-lounge",
       active: false,
       stateLabelKo: "외주 파티 모집 열기",
+      stateLabelEn: "Open the request board",
     },
   ];
 }

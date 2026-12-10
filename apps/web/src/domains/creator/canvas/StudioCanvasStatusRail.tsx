@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowUpToLine, AlignCenter, AlignLeft, AlignRight, Combine, FlipHorizontal2, FlipVertical2, FolderMinus, FolderPlus, Lock, LockOpen, PaintBucket, ScanSearch, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, ArrowUpToLine, AlignCenter, AlignCenterHorizontal, AlignEndHorizontal, AlignHorizontalDistributeCenter, AlignLeft, AlignRight, AlignStartHorizontal, AlignVerticalDistributeCenter, Combine, FlipHorizontal2, FlipVertical2, FolderMinus, FolderPlus, Lock, LockOpen, PaintBucket, ScanSearch, type LucideIcon } from "lucide-react";
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -11,137 +11,138 @@ import { StudioReliabilityStatusRail, StudioStrokeRecoveryReadNotice } from "../
 import { StudioToolHintTarget } from "../StudioToolHint";
 import { cn } from "@/shared/lib/utils";
 import { useIsMobile } from "@/shared/hooks/use-media-query";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const SELECTION_LAYOUT_HINTS = {
   group: {
     id: "selection-layout-group",
-    title: "선택 요소 그룹화",
-    description: "선택한 요소 2개 이상을 한 조작 단위로 묶고, 만든 그룹을 계속 선택한 상태로 둬요.",
+    title: "선택 요소 그룹화", titleEn: "Group selection",
+    description: "선택한 요소 2개 이상을 한 조작 단위로 묶고, 만든 그룹을 계속 선택한 상태로 둬요.", descriptionEn: "Groups two or more selected elements into one unit and keeps the new group selected.",
     preview: "selection-layout",
     previewVariant: "group",
-    tip: "그룹은 함께 이동·변형되며 레이어 패널에서 한 번에 잠그거나 다시 해제할 수 있어요.",
+    tip: "그룹은 함께 이동·변형되며 레이어 패널에서 한 번에 잠그거나 다시 해제할 수 있어요.", tipEn: "A group moves and transforms together, and you can lock or unlock it at once in the Layers panel.",
   },
   ungroup: {
     id: "selection-layout-ungroup",
-    title: "그룹 해제",
-    description: "선택한 그룹의 요소는 그대로 두고, 함께 묶인 관계만 해제해요.",
-    tip: "요소의 위치와 앞뒤 순서는 바뀌지 않으며 한 번에 실행 취소할 수 있어요.",
+    title: "그룹 해제", titleEn: "Ungroup",
+    description: "선택한 그룹의 요소는 그대로 두고, 함께 묶인 관계만 해제해요.", descriptionEn: "Keeps the elements and removes only the grouping.",
+    tip: "요소의 위치와 앞뒤 순서는 바뀌지 않으며 한 번에 실행 취소할 수 있어요.", tipEn: "Positions and stacking order stay the same, and one undo reverts it.",
   },
   lock: {
     id: "selection-layout-lock",
-    title: "선택 잠금",
-    description: "선택 요소를 실수로 이동하거나 변형하지 않도록 한 번에 잠가요.",
-    tip: "그룹 전체를 선택했다면 그룹 잠금으로 저장되어 새 멤버에도 일관되게 적용돼요.",
+    title: "선택 잠금", titleEn: "Lock selection",
+    description: "선택 요소를 실수로 이동하거나 변형하지 않도록 한 번에 잠가요.", descriptionEn: "Locks the selection so it can't be moved or transformed by accident.",
+    tip: "그룹 전체를 선택했다면 그룹 잠금으로 저장되어 새 멤버에도 일관되게 적용돼요.", tipEn: "If a whole group is selected, it is saved as a group lock and covers new members too.",
   },
   unlock: {
     id: "selection-layout-unlock",
-    title: "선택 잠금 해제",
-    description: "선택 요소 또는 그룹의 잠금을 한 번에 풀어 다시 편집할 수 있게 해요.",
+    title: "선택 잠금 해제", titleEn: "Unlock selection",
+    description: "선택 요소 또는 그룹의 잠금을 한 번에 풀어 다시 편집할 수 있게 해요.", descriptionEn: "Unlocks the selected elements or group so you can edit them again.",
   },
   front: {
     id: "selection-layout-front",
-    title: "맨 앞으로",
-    description: "선택한 요소와 완전한 그룹을 상대 순서 그대로 문서 맨 앞으로 옮겨요.",
+    title: "맨 앞으로", titleEn: "Bring to front",
+    description: "선택한 요소와 완전한 그룹을 상대 순서 그대로 문서 맨 앞으로 옮겨요.", descriptionEn: "Moves the selected elements and whole groups to the front, keeping their order.",
   },
   back: {
     id: "selection-layout-back",
-    title: "맨 뒤로",
-    description: "선택한 요소와 완전한 그룹을 상대 순서 그대로 문서 맨 뒤로 옮겨요.",
+    title: "맨 뒤로", titleEn: "Send to back",
+    description: "선택한 요소와 완전한 그룹을 상대 순서 그대로 문서 맨 뒤로 옮겨요.", descriptionEn: "Moves the selected elements and whole groups to the back, keeping their order.",
   },
   left: {
     id: "selection-layout-align-left",
-    title: "왼쪽 정렬",
+    title: "왼쪽 정렬", titleEn: "Align left",
     description:
-      "하나만 선택하면 포함 패널(없으면 캔버스)의 왼쪽에, 여러 개면 선택 범위의 왼쪽 끝에 맞춰요.",
+      "하나만 선택하면 포함 패널(없으면 캔버스)의 왼쪽에, 여러 개면 선택 범위의 왼쪽 끝에 맞춰요.", descriptionEn: "One item aligns to the left of its panel (or the canvas); several align to the left edge of the selection.",
     preview: "selection-layout",
     previewVariant: "align-left",
   },
   hcenter: {
     id: "selection-layout-align-hcenter",
-    title: "가로 가운데 정렬",
+    title: "가로 가운데 정렬", titleEn: "Center horizontally",
     description:
-      "하나만 선택하면 포함 패널(없으면 캔버스)의 가로 중앙에, 여러 개면 선택 범위의 가로 중앙에 맞춰요.",
+      "하나만 선택하면 포함 패널(없으면 캔버스)의 가로 중앙에, 여러 개면 선택 범위의 가로 중앙에 맞춰요.", descriptionEn: "One item centers horizontally in its panel (or the canvas); several center on the selection.",
     preview: "selection-layout",
     previewVariant: "align-hcenter",
   },
   right: {
     id: "selection-layout-align-right",
-    title: "오른쪽 정렬",
+    title: "오른쪽 정렬", titleEn: "Align right",
     description:
-      "하나만 선택하면 포함 패널(없으면 캔버스)의 오른쪽에, 여러 개면 선택 범위의 오른쪽 끝에 맞춰요.",
+      "하나만 선택하면 포함 패널(없으면 캔버스)의 오른쪽에, 여러 개면 선택 범위의 오른쪽 끝에 맞춰요.", descriptionEn: "One item aligns to the right of its panel (or the canvas); several align to the right edge of the selection.",
     preview: "selection-layout",
     previewVariant: "align-right",
   },
   top: {
     id: "selection-layout-align-top",
-    title: "위쪽 정렬",
+    title: "위쪽 정렬", titleEn: "Align top",
     description:
-      "하나만 선택하면 포함 패널(없으면 캔버스)의 위쪽에, 여러 개면 선택 범위의 위쪽 끝에 맞춰요.",
+      "하나만 선택하면 포함 패널(없으면 캔버스)의 위쪽에, 여러 개면 선택 범위의 위쪽 끝에 맞춰요.", descriptionEn: "One item aligns to the top of its panel (or the canvas); several align to the top edge of the selection.",
     preview: "selection-layout",
     previewVariant: "align-top",
   },
   vcenter: {
     id: "selection-layout-align-vcenter",
-    title: "세로 가운데 정렬",
+    title: "세로 가운데 정렬", titleEn: "Center vertically",
     description:
-      "하나만 선택하면 포함 패널(없으면 캔버스)의 세로 중앙에, 여러 개면 선택 범위의 세로 중앙에 맞춰요.",
+      "하나만 선택하면 포함 패널(없으면 캔버스)의 세로 중앙에, 여러 개면 선택 범위의 세로 중앙에 맞춰요.", descriptionEn: "One item centers vertically in its panel (or the canvas); several center on the selection.",
     preview: "selection-layout",
     previewVariant: "align-vcenter",
   },
   bottom: {
     id: "selection-layout-align-bottom",
-    title: "아래쪽 정렬",
+    title: "아래쪽 정렬", titleEn: "Align bottom",
     description:
-      "하나만 선택하면 포함 패널(없으면 캔버스)의 아래쪽에, 여러 개면 선택 범위의 아래쪽 끝에 맞춰요.",
+      "하나만 선택하면 포함 패널(없으면 캔버스)의 아래쪽에, 여러 개면 선택 범위의 아래쪽 끝에 맞춰요.", descriptionEn: "One item aligns to the bottom of its panel (or the canvas); several align to the bottom edge of the selection.",
     preview: "selection-layout",
     previewVariant: "align-bottom",
   },
   distributeH: {
     id: "selection-layout-distribute-horizontal",
-    title: "가로 균등 분배",
+    title: "가로 균등 분배", titleEn: "Distribute horizontally",
     description:
-      "3개 이상 선택했을 때 양 끝 요소의 중심은 고정하고, 사이 요소의 중심을 같은 가로 간격으로 배치해요.",
+      "3개 이상 선택했을 때 양 끝 요소의 중심은 고정하고, 사이 요소의 중심을 같은 가로 간격으로 배치해요.", descriptionEn: "With three or more selected, the outer centers stay put and the ones between are spaced evenly across.",
     preview: "selection-layout",
     previewVariant: "distribute-horizontal",
   },
   distributeV: {
     id: "selection-layout-distribute-vertical",
-    title: "세로 균등 분배",
+    title: "세로 균등 분배", titleEn: "Distribute vertically",
     description:
-      "3개 이상 선택했을 때 위·아래 끝 요소의 중심은 고정하고, 사이 요소의 중심을 같은 세로 간격으로 배치해요.",
+      "3개 이상 선택했을 때 위·아래 끝 요소의 중심은 고정하고, 사이 요소의 중심을 같은 세로 간격으로 배치해요.", descriptionEn: "With three or more selected, the top and bottom centers stay put and the ones between are spaced evenly.",
     preview: "selection-layout",
     previewVariant: "distribute-vertical",
   },
   duplicate: {
     id: "selection-layout-duplicate",
-    title: "선택 복제",
-    description: "선택 항목을 복제해요. Alt/Option을 누른 채 드래그하면 복제와 배치를 한 번에 끝낼 수 있어요.",
-    tip: "⌘/Ctrl+D · Alt/⌥+드래그",
+    title: "선택 복제", titleEn: "Duplicate selection",
+    description: "선택 항목을 복제해요. Alt/Option을 누른 채 드래그하면 복제와 배치를 한 번에 끝낼 수 있어요.", descriptionEn: "Duplicates the selection. Hold Alt/Option and drag to duplicate and place in one move.",
+    tip: "⌘/Ctrl+D · Alt/⌥+드래그", tipEn: "⌘/Ctrl+D · Alt/⌥+drag",
   },
   zoomToSelection: {
     id: "selection-layout-zoom-to-selection",
-    title: "선택 영역으로 확대",
+    title: "선택 영역으로 확대", titleEn: "Zoom to selection",
     description:
-      "선택 범위가 화면 대부분을 채우도록 확대해요. Figma의 Zoom to selection과 같은 빠른 포커스예요.",
-    tip: "단축키 ⇧F",
+      "선택 범위가 화면 대부분을 채우도록 확대해요. Figma의 Zoom to selection과 같은 빠른 포커스예요.", descriptionEn: "Zooms so the selection fills most of the screen, like Zoom to selection in Figma.",
+    tip: "단축키 ⇧F", tipEn: "Shortcut ⇧F",
     preview: "zoom-view",
     previewVariant: "zoom-in",
   },
   flipH: {
     id: "selection-layout-flip-horizontal",
-    title: "좌우 반전",
+    title: "좌우 반전", titleEn: "Flip horizontal",
     description:
-      "선택 범위 중심을 기준으로 좌우로 뒤집어요. 이미지는 그림까지 미러링되고, 여러 개를 골랐다면 배치가 뒤집혀요.",
-    tip: "단축키 ⇧H",
+      "선택 범위 중심을 기준으로 좌우로 뒤집어요. 이미지는 그림까지 미러링되고, 여러 개를 골랐다면 배치가 뒤집혀요.", descriptionEn: "Flips left to right around the selection's center. Images are mirrored; with several items, the layout flips.",
+    tip: "단축키 ⇧H", tipEn: "Shortcut ⇧H",
     preview: "selection-layout",
     previewVariant: "flip-horizontal",
   },
   flipV: {
     id: "selection-layout-flip-vertical",
-    title: "상하 반전",
+    title: "상하 반전", titleEn: "Flip vertical",
     description:
-      "선택 범위 중심을 기준으로 상하로 뒤집어요. 이미지는 그림까지 미러링되고, 여러 개를 골랐다면 배치가 뒤집혀요.",
-    tip: "단축키 ⇧V",
+      "선택 범위 중심을 기준으로 상하로 뒤집어요. 이미지는 그림까지 미러링되고, 여러 개를 골랐다면 배치가 뒤집혀요.", descriptionEn: "Flips top to bottom around the selection's center. Images are mirrored; with several items, the layout flips.",
+    tip: "단축키 ⇧V", tipEn: "Shortcut ⇧V",
     preview: "selection-layout",
     previewVariant: "flip-vertical",
   },
@@ -162,36 +163,36 @@ export type StudioCanvasSelectionLockState = "locked" | "unlocked" | "mixed";
 
 // Shared descriptors keep each command pair on one compiled render path.
 const REORDER_SELECTION_ACTIONS = [
-  ["front", "선택 요소 맨 앞으로", SELECTION_LAYOUT_HINTS.front, ArrowUpToLine],
-  ["back", "선택 요소 맨 뒤로", SELECTION_LAYOUT_HINTS.back, ArrowDownToLine],
+  ["front", "선택 요소 맨 앞으로", "Bring selection to front", SELECTION_LAYOUT_HINTS.front, ArrowUpToLine],
+  ["back", "선택 요소 맨 뒤로", "Send selection to back", SELECTION_LAYOUT_HINTS.back, ArrowDownToLine],
 ] as const;
 
 const FLIP_SELECTION_ACTIONS = [
-  ["horizontal", "선택 좌우 반전", SELECTION_LAYOUT_HINTS.flipH, FlipHorizontal2, "Shift+H"],
-  ["vertical", "선택 상하 반전", SELECTION_LAYOUT_HINTS.flipV, FlipVertical2, "Shift+V"],
+  ["horizontal", "선택 좌우 반전", "Flip selection horizontally", SELECTION_LAYOUT_HINTS.flipH, FlipHorizontal2, "Shift+H"],
+  ["vertical", "선택 상하 반전", "Flip selection vertically", SELECTION_LAYOUT_HINTS.flipV, FlipVertical2, "Shift+V"],
 ] as const;
 
 const HORIZONTAL_ALIGNMENT_ACTIONS = [
-  ["left", "선택 요소 왼쪽 정렬", SELECTION_LAYOUT_HINTS.left, AlignLeft],
-  ["hcenter", "선택 요소 가로 가운데 정렬", SELECTION_LAYOUT_HINTS.hcenter, AlignCenter],
-  ["right", "선택 요소 오른쪽 정렬", SELECTION_LAYOUT_HINTS.right, AlignRight],
+  ["left", "선택 요소 왼쪽 정렬", "Align selection left", SELECTION_LAYOUT_HINTS.left, AlignLeft],
+  ["hcenter", "선택 요소 가로 가운데 정렬", "Center selection horizontally", SELECTION_LAYOUT_HINTS.hcenter, AlignCenter],
+  ["right", "선택 요소 오른쪽 정렬", "Align selection right", SELECTION_LAYOUT_HINTS.right, AlignRight],
 ] as const;
 
 const VERTICAL_ALIGNMENT_ACTIONS = [
-  ["top", "선택 요소 위쪽 정렬", SELECTION_LAYOUT_HINTS.top, "상"],
-  ["vcenter", "선택 요소 세로 가운데 정렬", SELECTION_LAYOUT_HINTS.vcenter, "중"],
-  ["bottom", "선택 요소 아래쪽 정렬", SELECTION_LAYOUT_HINTS.bottom, "하"],
+  ["top", "선택 요소 위쪽 정렬", "Align selection top", SELECTION_LAYOUT_HINTS.top, AlignStartHorizontal],
+  ["vcenter", "선택 요소 세로 가운데 정렬", "Center selection vertically", SELECTION_LAYOUT_HINTS.vcenter, AlignCenterHorizontal],
+  ["bottom", "선택 요소 아래쪽 정렬", "Align selection bottom", SELECTION_LAYOUT_HINTS.bottom, AlignEndHorizontal],
 ] as const;
 
 const DISTRIBUTION_ACTIONS = [
-  ["distributeH", "선택 요소 가로 균등 분배", SELECTION_LAYOUT_HINTS.distributeH, "가로 분배"],
-  ["distributeV", "선택 요소 세로 균등 분배", SELECTION_LAYOUT_HINTS.distributeV, "세로 분배"],
+  ["distributeH", "선택 요소 가로 균등 분배", "Distribute selection horizontally", SELECTION_LAYOUT_HINTS.distributeH, AlignHorizontalDistributeCenter],
+  ["distributeV", "선택 요소 세로 균등 분배", "Distribute selection vertically", SELECTION_LAYOUT_HINTS.distributeV, AlignVerticalDistributeCenter],
 ] as const;
 
 const ALIGNMENT_ACTION_GROUPS = [
-  { label: "가로 정렬", actions: HORIZONTAL_ALIGNMENT_ACTIONS, distribution: false },
-  { label: "세로 정렬", actions: VERTICAL_ALIGNMENT_ACTIONS, distribution: false },
-  { label: "균등 분배", actions: DISTRIBUTION_ACTIONS, distribution: true },
+  { label: "가로 정렬", labelEn: "Horizontal alignment", actions: HORIZONTAL_ALIGNMENT_ACTIONS, distribution: false },
+  { label: "세로 정렬", labelEn: "Vertical alignment", actions: VERTICAL_ALIGNMENT_ACTIONS, distribution: false },
+  { label: "균등 분배", labelEn: "Distribute", actions: DISTRIBUTION_ACTIONS, distribution: true },
 ] as const;
 
 function SelectionLayoutAction({
@@ -215,9 +216,12 @@ function SelectionLayoutAction({
   icon?: LucideIcon;
   children?: ReactNode;
 }) {
+  const bt = useBilingual("studio.canvasStatusRail");
+  // 표에는 한국어 원문과 영어 짝이 함께 있다. 힌트 말풍선에 넘기기 전에 화면 언어로 고른다.
+  const shownHint = { ...hint, title: bt(hint.title, hint.titleEn), description: bt(hint.description, hint.descriptionEn), ...("tip" in hint ? { tip: bt(hint.tip, hint.tipEn) } : {}) };
   return (
     <StudioToolHintTarget
-      hint={hint}
+      hint={shownHint}
       disabled={disabled}
       unavailableReason={unavailableReason}
       preferredSide="top" className="shrink-0"
@@ -343,6 +347,7 @@ export function StudioCanvasStatusRail({
   onApplyAdvancedFillPreview,
   onCancelAdvancedFillCalculation,
 }: StudioCanvasStatusRailProps) {
+  const bt = useBilingual("studio.canvasStatusRail");
   const hasAdvancedFillPreview = advancedFillPreviewMessage !== null;
   const normalizedActiveGroupName = activeGroupName?.trim() || null;
   // 모바일의 선택 명령은 플로팅 도구가 맡는다. 데스크톱은 고정된 도구줄을 사용해
@@ -470,7 +475,7 @@ export function StudioCanvasStatusRail({
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          aria-label={`${normalizedActiveGroupName} 내부 편집 중. Esc로 그룹 전체 선택`}
+          aria-label={bt(`${normalizedActiveGroupName} 내부 편집 중. Esc로 그룹 전체 선택`, `Editing inside ${normalizedActiveGroupName}. Press Esc to select the whole group`)}
           className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-cool/35 bg-cool/10 px-2.5 py-1.5 text-xs text-cool"
         >
           <span className="flex min-w-0 max-w-full items-center gap-1.5 font-semibold">
@@ -481,13 +486,13 @@ export function StudioCanvasStatusRail({
             <span className="shrink-0 text-cool/60" aria-hidden>
               ·
             </span>
-            <span className="shrink-0">내부 편집</span>
+            <span className="shrink-0">{bt("내부 편집", "Editing inside")}</span>
           </span>
           <span className="ml-auto shrink-0 text-xs font-medium text-fg-3">
             <kbd className="mr-1 rounded border border-line bg-panel px-1.5 py-0.5 font-sans text-xs font-bold text-fg-2">
               Esc
             </kbd>
-            로 그룹 전체 선택
+            {bt("로 그룹 전체 선택", "selects the whole group")}
           </span>
         </div>
       ) : null}
@@ -502,7 +507,7 @@ export function StudioCanvasStatusRail({
       {selectionCount > 0 ? (
         <div className="flex h-full min-w-0 items-center gap-2 rounded-xl border border-accent/40 bg-accent-soft/30 px-2.5 py-1.5 text-xs shadow-sm">
           <span className="flex shrink-0 items-center gap-1.5 font-semibold text-accent">
-            <span>{selectionCount}개 선택</span>
+            <span>{bt(`${selectionCount}개 선택`, `${selectionCount} selected`)}</span>
             {selectionGroupName ? (
               <span className="max-w-28 truncate rounded-full bg-accent/12 px-2 py-0.5 text-xs text-accent">
                 {selectionGroupName}
@@ -511,14 +516,14 @@ export function StudioCanvasStatusRail({
           </span>
           <span className="hidden min-w-0 flex-1 truncate text-fg-3 xl:inline">
             {selectionGroupName
-              ? "드래그나 방향키로 이동, Alt/⌥ 드래그로 복제, 더블클릭으로 안쪽 편집"
-              : "드래그로 이동, Shift로 비율과 15° 고정, Alt/⌥로 중심 기준이나 드래그 복제"}
+              ? bt("드래그나 방향키로 이동, Alt/⌥ 드래그로 복제, 더블클릭으로 안쪽 편집", "Drag or use arrow keys to move, Alt/⌥-drag to duplicate, double-click to edit inside")
+              : bt("드래그로 이동, Shift로 비율과 15° 고정, Alt/⌥로 중심 기준이나 드래그 복제", "Drag to move, Shift to keep ratio and snap to 15°, Alt/⌥ to scale from center or drag-duplicate")}
           </span>
           <div className="ml-auto flex min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain pb-0.5 [scrollbar-width:thin]">
             {selectionGroupName && onUngroupSelection ? (
               <SelectionLayoutAction
                 hint={SELECTION_LAYOUT_HINTS.ungroup}
-                label="선택 그룹 해제"
+                label={bt("선택 그룹 해제", "Ungroup selection")}
                 onClick={onUngroupSelection}
                 ariaKeyShortcuts="Shift+Control+G Shift+Meta+G"
                 disabled={layoutSelectionDisabledReason !== null}
@@ -526,12 +531,12 @@ export function StudioCanvasStatusRail({
                 className="flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-line bg-card px-2 py-1 font-semibold text-fg-2 transition-colors hover:bg-raised"
               >
                 <FolderMinus size={13} aria-hidden />
-                <span>그룹 해제</span>
+                <span>{bt("그룹 해제", "Ungroup")}</span>
               </SelectionLayoutAction>
             ) : selectionCount >= 2 ? (
               <SelectionLayoutAction
                 hint={SELECTION_LAYOUT_HINTS.group}
-                label="선택 요소 그룹화"
+                label={bt("선택 요소 그룹화", "Group selection")}
                 onClick={onGroupSelection}
                 ariaKeyShortcuts="Control+G Meta+G"
                 disabled={groupSelectionDisabledReason !== null}
@@ -539,7 +544,7 @@ export function StudioCanvasStatusRail({
                 className="flex cursor-pointer items-center gap-1 rounded-md border border-line bg-card px-2 py-1 font-semibold text-fg-2 transition-colors hover:bg-raised"
               >
                 <FolderPlus size={13} aria-hidden />
-                <span>그룹화</span>
+                <span>{bt("그룹화", "Group")}</span>
               </SelectionLayoutAction>
             ) : null}
             {onToggleSelectionLock ? (
@@ -551,10 +556,10 @@ export function StudioCanvasStatusRail({
                 }
                 label={
                   selectionLockState === "locked"
-                    ? "선택 잠금 해제"
+                    ? bt("선택 잠금 해제", "Unlock selection")
                     : selectionLockState === "mixed"
-                      ? "선택 잠금 통일"
-                      : "선택 잠금"
+                      ? bt("선택 잠금 통일", "Lock all selected")
+                      : bt("선택 잠금", "Lock selection")
                 }
                 onClick={onToggleSelectionLock}
                 disabled={lockSelectionDisabledReason !== null}
@@ -566,10 +571,10 @@ export function StudioCanvasStatusRail({
                 ) : (
                   <Lock size={13} aria-hidden />
                 )}
-                <span>{selectionLockState === "locked" ? "잠금 해제" : "잠금"}</span>
+                <span>{selectionLockState === "locked" ? bt("잠금 해제", "Unlock") : bt("잠금", "Lock")}</span>
                 {selectionLockState === "mixed" ? (
                   <span className="rounded bg-warning-soft px-1 text-xs text-warning">
-                    혼합
+                    {bt("혼합", "Mixed")}
                   </span>
                 ) : null}
               </SelectionLayoutAction>
@@ -579,28 +584,28 @@ export function StudioCanvasStatusRail({
                 type="button"
                 onClick={onMergeBubbles}
                 disabled={bubbleMergeDisabledReason !== null}
-                aria-label="선택한 말풍선 병합"
+                aria-label={bt("선택한 말풍선 병합", "Merge selected balloons")}
                 title={
                   bubbleMergeDisabledReason ??
-                  "겹친 말풍선을 하나의 외곽선으로 병합해요(실행취소 1회)."
+                  bt("겹친 말풍선을 하나의 외곽선으로 병합해요(실행취소 1회).", "Merges overlapping balloons into one outline (one undo step).")
                 }
                 className="flex items-center gap-1 rounded-md border border-line bg-card px-2 py-1 font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-card"
               >
                 <Combine size={13} aria-hidden />
-                <span>말풍선 병합</span>
+                <span>{bt("말풍선 병합", "Merge balloons")}</span>
               </button>
             )}
             {onReorderSelection ? (
               <div
                 className="inline-flex shrink-0 gap-0.5 rounded-md border border-line bg-card/50 p-0.5"
                 role="group"
-                aria-label="앞뒤 순서"
+                aria-label={bt("앞뒤 순서", "Stacking order")}
               >
-                {REORDER_SELECTION_ACTIONS.map(([mode, label, hint, Icon]) => (
+                {REORDER_SELECTION_ACTIONS.map(([mode, label, labelEn, hint, Icon]) => (
                   <SelectionLayoutAction
                     key={mode}
                     hint={hint}
-                    label={label}
+                    label={bt(label, labelEn)}
                     icon={Icon}
                     onClick={() => onReorderSelection(mode)}
                     disabled={layoutSelectionDisabledReason !== null}
@@ -615,12 +620,12 @@ export function StudioCanvasStatusRail({
               <div
                 className="inline-flex shrink-0 gap-0.5 rounded-md border border-line bg-card/50 p-0.5"
                 role="group"
-                aria-label="선택 보기 · 반전"
+                aria-label={bt("선택 보기 · 반전", "View and flip selection")}
               >
                 {onZoomToSelection ? (
                   <SelectionLayoutAction
                     hint={SELECTION_LAYOUT_HINTS.zoomToSelection}
-                    label="선택 영역으로 확대"
+                    label={bt("선택 영역으로 확대", "Zoom to selection")}
                     icon={ScanSearch}
                     onClick={onZoomToSelection}
                     ariaKeyShortcuts="Shift+F"
@@ -628,11 +633,11 @@ export function StudioCanvasStatusRail({
                   >
                   </SelectionLayoutAction>
                 ) : null}
-                {onFlipSelection ? FLIP_SELECTION_ACTIONS.map(([mode, label, hint, Icon, shortcut]) => (
+                {onFlipSelection ? FLIP_SELECTION_ACTIONS.map(([mode, label, labelEn, hint, Icon, shortcut]) => (
                   <SelectionLayoutAction
                     key={mode}
                     hint={hint}
-                    label={label}
+                    label={bt(label, labelEn)}
                     icon={Icon}
                     onClick={() => onFlipSelection(mode)}
                     ariaKeyShortcuts={shortcut}
@@ -652,49 +657,46 @@ export function StudioCanvasStatusRail({
                 key={group.label}
                 className="inline-flex shrink-0 gap-0.5 rounded-md border border-line bg-card/50 p-0.5"
                 role="group"
-                aria-label={group.label}
+                aria-label={bt(group.label, group.labelEn)}
               >
-                {group.actions.map(([mode, label, hint, content]) => (
+                {/* 위·가운데·아래와 분배도 왼쪽·가운데·오른쪽처럼 선 글리프로 그린다(글자 '상·중·하'·'가로 분배' 대신). */}
+                {group.actions.map(([mode, label, labelEn, hint, Icon]) => (
                   <SelectionLayoutAction
                     key={mode}
                     hint={hint}
-                    label={selectionGroupName ? label.replace("선택 요소", "선택 그룹") : label}
+                    label={selectionGroupName ? bt(label.replace("선택 요소", "선택 그룹"), labelEn.replace("selection", "group")) : bt(label, labelEn)}
                     onClick={() => onAlignSelection(mode)}
                     disabled={alignmentSelectionDisabledReason !== null}
                     unavailableReason={alignmentSelectionDisabledReason ?? undefined}
-                    icon={typeof content === "string" ? undefined : content}
-                    className={typeof content === "string"
-                      ? "cursor-pointer rounded px-1.5 py-0.5 text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg"
-                      : "cursor-pointer rounded p-1 text-fg-3 hover:bg-raised hover:text-fg"}
-                  >
-                    {typeof content === "string" ? content : null}
-                  </SelectionLayoutAction>
+                    icon={Icon}
+                    className="cursor-pointer rounded p-1 text-fg-3 hover:bg-raised hover:text-fg"
+                  />
                 ))}
               </div>
             ) : null)}
             <div className="mx-1 h-4 w-px shrink-0 bg-line/60" />
             <SelectionLayoutAction
               hint={SELECTION_LAYOUT_HINTS.duplicate}
-              label="선택 복제"
+              label={bt("선택 복제", "Duplicate selection")}
               onClick={onDuplicateSelection}
               ariaKeyShortcuts="Control+D Meta+D"
               className="shrink-0 cursor-pointer rounded-md border border-line bg-card px-2 py-1 font-semibold text-fg-2 transition-colors hover:bg-raised"
             >
-              복제
+              {bt("복제", "Duplicate")}
             </SelectionLayoutAction>
             <button
               type="button"
               onClick={onRemoveSelection}
               className="shrink-0 cursor-pointer rounded-md border border-line bg-card px-2 py-1 font-semibold text-bad transition-colors hover:bg-raised"
             >
-              삭제
+              {bt("삭제", "Delete")}
             </button>
             <button
               type="button"
               onClick={onClearSelection}
               className="shrink-0 cursor-pointer rounded-md border border-line bg-card px-2 py-1 font-semibold text-fg-2 transition-colors hover:bg-raised"
             >
-              해제
+              {bt("해제", "Deselect")}
             </button>
           </div>
         </div>
@@ -706,7 +708,7 @@ export function StudioCanvasStatusRail({
         >
           <span className="size-1.5 shrink-0 rounded-full bg-line" />
           <span className="truncate">
-            요소를 선택하면 정렬, 복제, 삭제 명령이 여기에 나와요
+            {bt("요소를 선택하면 정렬, 복제, 삭제 명령이 여기에 나와요", "Select an element to see align, duplicate, and delete commands here")}
           </span>
         </div>
       )}
@@ -738,12 +740,12 @@ export function StudioCanvasStatusRail({
           </span>
           <span className="min-w-0 flex-1 leading-relaxed">
             <strong className="block font-bold">
-              {advancedFillBusy ? "고급 채우기 분석 중" : "채우기 미리보기"}
+              {advancedFillBusy ? bt("고급 채우기 분석 중", "Analyzing advanced fill") : bt("채우기 미리보기", "Fill preview")}
             </strong>
             <span className="text-fg-3">
               {advancedFillBusy
-                ? "참조 경계와 누수 가능성을 확인하고 있어요."
-                : `${advancedFillPreviewMessage ?? ""}${advancedFillActive ? " · 다른 영역을 탭해 한 번의 적용으로 누적할 수 있어요." : ""}`}
+                ? bt("참조 경계와 누수 가능성을 확인하고 있어요.", "Checking reference edges and possible leaks.")
+                : `${advancedFillPreviewMessage ?? ""}${advancedFillActive ? bt(" · 다른 영역을 탭해 한 번의 적용으로 누적할 수 있어요.", " · Tap other areas to add them to the same apply.") : ""}`}
             </span>
           </span>
           {hasAdvancedFillPreview && !advancedFillBusy && (
@@ -753,14 +755,14 @@ export function StudioCanvasStatusRail({
                 onClick={onCancelAdvancedFillPreview}
                 className="min-h-11 flex-1 rounded-lg border border-line bg-card px-3 font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:flex-none"
               >
-                취소
+                {bt("취소", "Cancel")}
               </button>
               <button
                 type="button"
                 onClick={onApplyAdvancedFillPreview}
                 className="min-h-11 flex-1 rounded-lg bg-accent px-4 font-bold text-on-accent transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:flex-none"
               >
-                적용 · 실행취소 1회
+                {bt("적용 · 실행취소 1회", "Apply · one undo step")}
               </button>
             </span>
           )}
@@ -770,7 +772,7 @@ export function StudioCanvasStatusRail({
               onClick={onCancelAdvancedFillCalculation}
               className="ml-auto min-h-11 min-w-24 rounded-lg border border-accent/35 bg-card px-3 font-bold text-accent transition-colors hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              계산 취소
+              {bt("계산 취소", "Stop analysis")}
             </button>
           )}
         </div>

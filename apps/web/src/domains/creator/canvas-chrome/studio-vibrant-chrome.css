@@ -1,6 +1,6 @@
 /*
- * 드로잉 스튜디오 컬러 스프라이트 크롬 · CSS Anchor Positioning · OKLCH 액센트 링 ·
- * 잉크 블룸 · 150ms 탄성 눌림 · 한글 가독성(keep-all/tabular-nums) · 고대비 규칙.
+ * 드로잉 스튜디오 도구 크롬 · CSS Anchor Positioning · 선택 고리(강조색 하나) ·
+ * 한글 가독성(keep-all/tabular-nums) · 고대비 규칙.
  *
  * 원시 hex/rgb 없이 OKLCH 및 DESIGN.md 시맨틱 토큰만 사용한다.
  */
@@ -20,21 +20,18 @@
   --studio-z-modal-dialog: 100;
   --studio-z-toast-alert: 110;
 
-  --studio-vibrant-ring-ink: oklch(0.64 0.21 268);
-  --studio-vibrant-ring-brush: oklch(0.66 0.19 218);
-  --studio-vibrant-ring-color: oklch(0.67 0.2 38);
-  --studio-vibrant-ring-select: oklch(0.65 0.17 156);
-  --studio-vibrant-ring-lettering: oklch(0.66 0.21 344);
-  --studio-vibrant-ring-bg3d: oklch(0.64 0.18 192);
-  --studio-vibrant-ring-vrm: oklch(0.66 0.16 24);
-  --studio-vibrant-ring-ai: oklch(0.68 0.14 184);
-  --studio-vibrant-ring-layers: oklch(0.66 0.16 246);
-  --studio-vibrant-ring-neutral: var(--color-accent, oklch(0.62 0.17 265));
+  /* 도구 분류마다 다르던 고리 색은 선택 표시 색 하나(강조색)로 모은다. 분류는 글리프와 이름으로 가른다. */
+  --studio-vibrant-ring-ink: var(--color-accent);
+  --studio-vibrant-ring-brush: var(--color-accent);
+  --studio-vibrant-ring-color: var(--color-accent);
+  --studio-vibrant-ring-select: var(--color-accent);
+  --studio-vibrant-ring-lettering: var(--color-accent);
+  --studio-vibrant-ring-bg3d: var(--color-accent);
+  --studio-vibrant-ring-vrm: var(--color-accent);
+  --studio-vibrant-ring-ai: var(--color-accent);
+  --studio-vibrant-ring-layers: var(--color-accent);
+  --studio-vibrant-ring-neutral: var(--color-accent);
   --studio-vibrant-ring: var(--studio-vibrant-ring-neutral);
-  --studio-vibrant-bloom-shadow: oklch(0.14 0.02 268 / 0.28);
-  --studio-vibrant-sheen-highlight: oklch(0.99 0.01 90 / 0.42);
-  --studio-vibrant-rail-shadow: oklch(0.18 0.02 250 / 0.18);
-  --studio-vibrant-rail-rim: oklch(0.99 0.01 90 / 0.55);
   --studio-vibrant-stage-shadow: oklch(0.18 0.02 250 / 0.24);
   --studio-vibrant-stage-ring: oklch(0.45 0.02 250 / 0.14);
 
@@ -137,18 +134,13 @@
   min-height: 44px;
 }
 
-/* 150ms 탄성 눌림(Elastic Tactile Press) + 잉크 블룸 활성 효과 */
+/* 누름은 면·선 색으로만 알린다(에디터 크롬은 누름 축소 없음). 선택은 강조색 선 하나. */
 .studio-vibrant-press {
   transition:
-    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 150ms ease,
     background-color 150ms ease,
     box-shadow 150ms ease,
     color 150ms ease;
-}
-
-.studio-vibrant-press:active:not(:disabled) {
-  transform: scale(0.95);
 }
 
 .studio-vibrant-ink-bloom {
@@ -160,26 +152,7 @@
 .studio-vibrant-ink-bloom[aria-pressed="true"],
 .studio-vibrant-ink-bloom[aria-selected="true"] {
   border-color: var(--studio-vibrant-ring);
-  box-shadow:
-    0 0 0 2px color-mix(in oklch, var(--studio-vibrant-ring) 32%, transparent),
-    0 6px 16px -6px color-mix(in oklch, var(--studio-vibrant-ring) 46%, transparent),
-    inset 0 1px 0 color-mix(in oklch, var(--studio-vibrant-ring) 26%, transparent);
-}
-
-.studio-vibrant-ink-bloom[data-vibrant-active="true"]::before,
-.studio-vibrant-ink-bloom[aria-pressed="true"]::before,
-.studio-vibrant-ink-bloom[aria-selected="true"]::before {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(
-    circle at 50% 45%,
-    color-mix(in oklch, var(--studio-vibrant-ring) 24%, transparent) 0%,
-    transparent 72%
-  );
+  box-shadow: inset 0 0 0 1px var(--studio-vibrant-ring);
 }
 
 /* 도구 아이콘 컴포넌트: 선 글리프 하나, 글자색을 따른다(빛 번짐·채도 필터 없음) */
@@ -204,23 +177,15 @@
   min-width: 44px;
   min-height: 44px;
   transition:
-    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 150ms ease,
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 150ms ease,
     box-shadow 150ms ease;
-}
-
-.studio-vibrant-rail-btn:active:not(:disabled) {
-  transform: scale(0.95);
 }
 
 .studio-vibrant-rail-btn[data-vibrant-tool-sprite] .studio-premium-tool-glyph {
   position: relative;
 }
 
-.studio-vibrant-rail-btn[aria-pressed="true"] .studio-premium-tool-glyph {
-  filter: drop-shadow(0 0 6px color-mix(in oklch, var(--studio-vibrant-ring) 46%, transparent));
-}
 
 /* CSS Anchor Positioning + Popover 안전 배치:
    포털 다이얼로그는 JS resolveSafePopoverAnchor가 left/top을 직접 계산하므로,
@@ -318,55 +283,15 @@
     animation: none !important;
   }
 
-  .studio-vibrant-press:active:not(:disabled),
-  .studio-vibrant-rail-btn:active:not(:disabled) {
-    transform: none !important;
-  }
 }
 
-/* 드로잉 스튜디오 심미성 폴리싱: 갤러리 매트 프레임 · 동심원 캡슐 · 유리 광택 스윕 */
-@keyframes studio-vibrant-sheen-sweep {
-  0% {
-    transform: translateX(-135%) skewX(-18deg);
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.45;
-  }
-  100% {
-    transform: translateX(185%) skewX(-18deg);
-    opacity: 0;
-  }
-}
-
-.studio-vibrant-ink-bloom {
-  overflow: hidden;
-}
-
-.studio-vibrant-ink-bloom[data-vibrant-active="true"]::after,
-.studio-vibrant-ink-bloom[aria-pressed="true"]::after,
-.studio-vibrant-ink-bloom[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    115deg,
-    transparent 24%,
-    var(--studio-vibrant-sheen-highlight) 50%,
-    transparent 76%
-  );
-  animation: studio-vibrant-sheen-sweep 720ms cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
-}
-
+/* 떠 있는 도구 레일: 불투명 면 + 그림자 하나(유리·광택 스윕 없음) */
 .studio-vibrant-rail-shell,
 [data-studio-left-tool-rail="true"] {
   border-radius: 1rem;
-  box-shadow:
-    0 12px 32px -12px var(--studio-vibrant-rail-shadow),
-    0 1px 0 var(--studio-vibrant-rail-rim) inset;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  box-shadow: var(--elevation-2);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 [data-studio-canvas-stage="true"] {

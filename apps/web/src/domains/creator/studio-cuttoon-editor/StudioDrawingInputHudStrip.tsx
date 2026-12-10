@@ -33,7 +33,7 @@ export interface StudioDrawingWorkflowStagePillsProps {
   readonly onOpenExportMenu: () => void;
 }
 
-/** 웹툰 제작 5단계(① 콘티·컷 ~ ⑤ 마감·출고) 바로가기 필 그룹. */
+/** 웹툰 제작 5단계(콘티·컷 → 마감·출고) 바로가기 묶음. 순서는 배치가 보여 준다. */
 export function StudioDrawingWorkflowStagePills({
   activePanel,
   onOpenPanel,
@@ -63,7 +63,7 @@ export function StudioDrawingWorkflowStagePills({
         onClick={(event) => onOpenPanel?.("pages", event.currentTarget)}
       >
         <LayoutPanelLeft size={18} strokeWidth={1.75} aria-hidden="true" />
-        <span>{bt("① 콘티·컷", "1. Storyboard")}</span>
+        <span>{bt("콘티·컷", "Storyboard")}</span>
       </button>
       <button
         type="button"
@@ -75,7 +75,7 @@ export function StudioDrawingWorkflowStagePills({
         onClick={onActivatePen}
       >
         <PenTool size={18} strokeWidth={1.75} aria-hidden="true" />
-        <span>{bt("② 선화·펜터치", "2. Line & Ink")}</span>
+        <span>{bt("선화·펜터치", "Line & Ink")}</span>
       </button>
       <button
         type="button"
@@ -84,7 +84,7 @@ export function StudioDrawingWorkflowStagePills({
         onClick={(event) => onOpenPanel?.("brush", event.currentTarget)}
       >
         <Palette size={18} strokeWidth={1.75} aria-hidden="true" />
-        <span>{bt("③ 채색·톤", "3. Color & Tone")}</span>
+        <span>{bt("채색·톤", "Color & Tone")}</span>
       </button>
       <button
         type="button"
@@ -93,7 +93,7 @@ export function StudioDrawingWorkflowStagePills({
         onClick={onToggleBg3d}
       >
         <Box size={18} strokeWidth={1.75} aria-hidden="true" />
-        <span>{bt("④ 3D 배경", "4. 3D Stage")}</span>
+        <span>{bt("3D 배경", "3D Stage")}</span>
       </button>
       <button
         type="button"
@@ -102,7 +102,7 @@ export function StudioDrawingWorkflowStagePills({
         onClick={onOpenExportMenu}
       >
         <Upload size={18} strokeWidth={1.75} aria-hidden="true" />
-        <span>{bt("⑤ 마감·출고", "5. Publish")}</span>
+        <span>{bt("마감·출고", "Publish")}</span>
       </button>
     </div>
   );
@@ -128,7 +128,7 @@ export interface StudioDrawingInputHudStripProps {
 }
 
 /**
- * 데스크톱 멀티 입력(마우스·펜·왼손잡이) · 보조 도구 접이식 카운터 · Zen 캔버스 집중 토글 · 미리보기·조명 허브.
+ * 데스크톱 멀티 입력(마우스·펜·왼손잡이) · 보조 도구 접이식 카운터 · 캔버스만 보기 토글 · 미리보기·조명 허브.
  * 그리기 중(#studio-canvas-workspace pointerdown)에는 passive 리스너로
  * `#studio-app-shell[data-studio-stroke-active="true"]`를 자동 동기화해 플로팅 바를 부드럽게 후퇴시킨다.
  */
@@ -201,7 +201,7 @@ export function StudioDrawingInputHudStrip({
     };
   }, [blocked, tool]);
 
-  // Zen 집중 모드 활성 시 Escape로 즉시 일반 드로잉 크롬 복귀
+  // 캔버스만 보기에서 Escape로 즉시 일반 드로잉 크롬 복귀
   useEffect(() => {
     if (!zenFocus || typeof window === "undefined") return;
     const handleEscape = (event: KeyboardEvent) => {
@@ -268,15 +268,15 @@ export function StudioDrawingInputHudStrip({
         onClick={onToggleZenFocus}
         aria-label={
           zenFocus
-            ? bt("화면 넓게 · Zen 캔버스 집중 모드 해제", "Canvas only · Exit Zen canvas focus mode")
-            : bt("화면 넓게 · Zen 캔버스 집중 모드 켜기", "Canvas only · Enter Zen canvas focus mode")
+            ? bt("캔버스만 보기 끄기", "Canvas only · Turn off")
+            : bt("캔버스만 보기 켜기", "Canvas only · Turn on")
         }
-        data-tooltip={bt("화면 넓게", "Canvas only")}
+        data-tooltip={bt("캔버스만 보기", "Canvas only")}
         data-tooltip-shortcut="`"
         data-tooltip-description={zenFocus ? bt("도구를 다시 보여요.", "Shows the tools again.") : bt("도구를 숨기고 원고만 크게 봐요.", "Hides the tools to show only the draft.")}
       >
         {zenFocus ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
-        <span>{bt("화면 넓게", "Canvas only")}</span>
+        <span>{bt("캔버스만 보기", "Canvas only")}</span>
       </button>
 
       {!hidePreviewToggle ? <button
@@ -423,7 +423,7 @@ export function StudioDrawingAuxGuideChips({
       s.changeStudioSymmetryType?.(resolveNextSymmetryMode(s.symmetryType));
     }}
     data-tooltip={bt("대칭", "Symmetry")}
-    data-tooltip-description={bt("누를 때마다 꺼짐·좌우·상하·방사·만화경·실크로 바뀌어요.", "Each press steps Off, Left–right, Top–bottom, Radial, Kaleido, Silk.")}
+    data-tooltip-description={bt("누를 때마다 끔·좌우·상하·방사·만화경·실크로 바뀌어요.", "Each press steps Off, Left–right, Top–bottom, Radial, Kaleidoscope, Silk.")}
   >
     <Columns2 size={17} aria-hidden />
     <span>{bt("대칭", "Symmetry")}</span>

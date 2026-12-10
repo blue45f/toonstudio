@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "බීටා සේවාව  දත්ත සහ විශේෂාංග වෙනස් විය හැකිය",
   "app.loading": "පූරණය වෙමින්",
-  "app.skipToContent": "ප්‍රධාන අන්තර්ගතයට යන්න"
+  "app.skipToContent": "ප්‍රධාන අන්තර්ගතයට යන්න",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

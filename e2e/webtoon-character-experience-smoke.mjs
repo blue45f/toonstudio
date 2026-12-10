@@ -84,11 +84,11 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator(".motion-panel-lab").screenshot({ path: join(output, "motion-mobile.png") });
   await page.goto(`${base}/play?cast=leona`);
-  await page.getByRole("heading", { name: /운세를 읽던 캐릭터와/ }).waitFor();
+  await page.getByRole("heading", { name: /캐릭터가 오늘의 놀이를 안내해요/ }).waitFor();
   assert.equal(await page.getByRole("button", { name: "레오나 상상력 한 스푼", exact: true }).getAttribute("aria-pressed"), "true");
   await overflow("play hub");
   await page.screenshot({ path: join(output, "play-hub.png"), fullPage: true });
-  await page.getByRole("link", { name: /02 · 모션 컷 실험실/ }).click();
+  await page.getByRole("link", { name: /모션 컷 실험실/ }).click();
   await page.getByRole("heading", { name: "한 컷에, 이야기의 리듬을.", exact: true }).waitFor();
   assert.equal(await page.locator(".motion-panel-frame image").count(), 0);
   assert.equal((await page.getByRole("textbox", { name: "나만의 말풍선", exact: true }).inputValue()).includes("PRIVATECAPTION"), false);

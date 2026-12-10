@@ -1,0 +1,29 @@
+/*
+ * 별색 인쇄 원고의 원시 재료 — 종이 · 뒷장 · 먹 · 밑그림 · 별색 판 다섯 · 곡선 셋.
+ *
+ * - 테마와 무관한 고정값이다(종이는 어느 테마에서나 종이색). 원시 oklch 는 이 파일에만 둔다.
+ *   부품은 var(--print-*) 만 쓴다.
+ * - 값은 원고 그림 생성기(scripts/lib/manuscript-cards/print.mjs 의 SPOTS)와 홈 무대의 종이·먹과 같다.
+ * - 판 색(--print-plate*)과 밑그림(--print-sketch)은 면(망점·채움)에만 쓴다. 종이 위 글자 대비가 4.5:1 에
+ *   모자라서다(파랑 3.45 · 주홍 3.15 · 청록 2.78 · 초록 2.47 · 밑그림 2.31 · 호박 1.74). 선·글자는 먹.
+ * - 화면별 판은 속성 선택자가 아니라 부품의 plate 값(인라인 --print-plate)이 정한다. 여기에는 기본 판 하나만.
+ * - 이 파일은 지연 청크에서만 불린다(manuscript/core/ms-core.css). 앱 셸 진입 파일은 import 하지 않는다.
+ */
+:root {
+  --print-paper: oklch(0.955 0.012 85);
+  --print-paper-back: oklch(0.885 0.016 80);
+  --print-ink: oklch(0.17 0.01 60);
+  --print-sketch: oklch(0.7 0.1 238);
+
+  --print-plate-vermilion: oklch(0.645 0.195 36);
+  --print-plate-teal: oklch(0.64 0.115 192);
+  --print-plate-amber: oklch(0.79 0.155 74);
+  --print-plate-blue: oklch(0.6 0.135 250);
+  --print-plate-green: oklch(0.67 0.15 150);
+  --print-plate: var(--print-plate-vermilion);
+
+  /* 펜이 닿아 미끄러지다 먹이 고이듯 멈춤 · 말풍선 전용 작은 넘침 · 나가는 것 */
+  --print-ease-pen: cubic-bezier(0.45, 0, 0.2, 1);
+  --print-ease-pop: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --print-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}

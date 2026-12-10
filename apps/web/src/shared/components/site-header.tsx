@@ -29,6 +29,7 @@ import { ToonStudioMark } from "./toonstudio-mark";
 import { ToonStudioWordmark } from "./toonstudio-brand";
 import { isPublicCreativeRoute } from "./site-public-routes";
 import { useSiteHeaderHeight } from "./use-site-header-height";
+import { closeSiteBetaNotice, requestSiteBetaNotice, useSiteBetaNoticeRequest } from "./site-header-beta-notice-store";
 
 import { isImmersiveMobileRoute } from "@/app/routes/immersive-mobile-route";
 import { usePathname } from "@/shared/navigation/navigation";
@@ -48,6 +49,13 @@ const MobileHeaderNavigation = lazyRetry(
     default: mod.MobileHeaderNavigation,
   })),
   "MobileHeaderNavigation",
+);
+
+const SiteBetaNoticeHost = lazyRetry(
+  () => import("./site-header-beta-notice").then((mod) => ({
+    default: mod.SiteBetaNoticeHost,
+  })),
+  "SiteBetaNoticeHost",
 );
 
 /**
@@ -99,7 +107,7 @@ function MobileNavigationFallback() {
   return (
     <nav
       aria-hidden="true"
-      className="fixed inset-x-0 bottom-0 z-50 h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-line bg-panel [-webkit-backdrop-filter:blur(24px)] backdrop-blur-xl min-[1180px]:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-line bg-panel min-[1180px]:hidden"
     />
   );
 }
@@ -119,6 +127,7 @@ export function SiteHeader({
   const locale = siteNavigationLocale(language);
   const t = useT();
   const openSearch = useUi((state) => state.openCommandPalette);
+  const betaNotice = useSiteBetaNoticeRequest();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuRequested, setMenuRequested] = useState(false);
@@ -199,27 +208,40 @@ export function SiteHeader({
         className="site-header"
       >
         <div className="site-header__inner">
-          <Link
-            href="/"
-            aria-labelledby={`${menuId}-brand`}
-            aria-describedby={`${menuId}-brand-description`}
-            className="site-header__brand group"
-          >
-            <span className="site-header__brand-mark"><ToonStudioMark className="size-7 rounded-md" /></span>
-            <span id={`${menuId}-brand`} className="site-header__brand-copy">
-              <span className="flex items-center gap-1.5">
+          <div className="site-header__identity">
+            <Link
+              href="/"
+              aria-labelledby={`${menuId}-brand`}
+              aria-describedby={`${menuId}-brand-description`}
+              className="site-header__brand group"
+            >
+              <span className="site-header__brand-mark"><ToonStudioMark className="size-7 rounded-md" /></span>
+              <span id={`${menuId}-brand`} className="site-header__brand-copy">
                 <span className="site-header__brand-wordmark truncate font-display text-[1.05rem] font-semibold tracking-[-0.02em] text-fg transition-colors duration-150 group-hover:text-accent sm:text-lg"><ToonStudioWordmark /></span>{" "}
-                <span
-                  data-site-brand-beta="true"
-                  className="site-header__beta inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 font-display text-xs font-bold leading-none tracking-[0.08em] uppercase"
-                >
-                  BETA
-                </span>
-              </span>{" "}
-              <span className="site-header__tagline">{brandTagline}</span>
-            </span>
-            <span id={`${menuId}-brand-description`} className="sr-only">{siteNavigationText(brandDescription, locale)}</span>
-          </Link>
+                <span className="site-header__tagline">{brandTagline}</span>
+              </span>
+              <span id={`${menuId}-brand-description`} className="sr-only">{siteNavigationText(brandDescription, locale)}</span>
+            </Link>
+            {/* 베타 표시는 상태 칩이자 안내를 여는 단추다. 첫 방문에는 이 칩 아래에 말풍선이 한 번 뜨고, 누르면 언제든 다시 열린다. */}
+            <button
+              type="button"
+              data-site-beta-trigger="true"
+              aria-label={bi("BETA 안내", "Beta notice")}
+              aria-expanded={betaNotice !== null}
+              onClick={(event) => {
+                if (betaNotice) closeSiteBetaNotice();
+                else requestSiteBetaNotice(event.currentTarget, { instant: event.detail === 0 });
+              }}
+              className="site-header__beta-trigger"
+            >
+              <span
+                data-site-brand-beta="true"
+                className="site-header__beta inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 font-display text-xs font-bold leading-none tracking-[0.08em] uppercase"
+              >
+                BETA
+              </span>
+            </button>
+          </div>
 
           <nav ref={primaryNavRef} aria-label={bi("주요 메뉴", "Primary navigation")} className="site-header__primary">
             {HEADER_PRIMARY_NAVIGATION.filter((item) => visibleHeaderLinks.includes(item.id)).map((item) => (
@@ -281,6 +303,12 @@ export function SiteHeader({
           </div>
         </div>
       </header>
+
+      {betaNotice ? (
+        <Suspense fallback={null}>
+          <SiteBetaNoticeHost />
+        </Suspense>
+      ) : null}
 
       {shouldRenderMobileNavigation && (
         <Suspense fallback={isMobileNavigationViewport && !hideBottomTabs ? <MobileNavigationFallback /> : null}>

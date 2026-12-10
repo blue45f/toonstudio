@@ -7,12 +7,13 @@ import { FORTUNE_EXPERIENCES, fortuneKstDate } from "@toonstudio/core/fortune";
 import { FortuneSceneArt } from "./FortuneSceneArt";
 import { fortuneStatusText } from "./fortune-status-i18n";
 import { FORTUNE_INTENTS } from "./fortune-cinematic-model";
+import { useI18n } from "@/shared/lib/i18n";
 
 export function FortuneStoryPortal({ onNavigate, compact = false, cast = "ara", onCastChange }: { onNavigate: (id: string) => void; compact?: boolean; cast?: ComicCastId; onCastChange?: (id: ComicCastId) => void }) {
   const [intent, setIntent] = useState<(typeof FORTUNE_INTENTS)[number]>(FORTUNE_INTENTS[0]);
+  const english = useI18n((state) => !state.lang.startsWith("ko"));
   return <header className="fo-cinema-hero" data-theme={intent.theme} data-compact={compact}>
     <div className="fo-cinema-heading">
-      <p className="fo-eyebrow"><span /> TOONSTUDIO ORIGINAL · FORTUNE</p>
       <p className="fo-issue-label">오늘의 나를 위한 짧은 에피소드 <span>{fortuneKstDate().slice(5).replace("-", ".")}</span></p>
       <h1>나의 다음 장면,<br /><em>운세 관측소</em></h1>
       <p className="fo-cinema-lead">운명을 정하는 대신, 이야기를 펼쳐요.<br />사주부터 타로까지, 나를 발견하는 웹툰 같은 시간.</p>
@@ -25,7 +26,7 @@ export function FortuneStoryPortal({ onNavigate, compact = false, cast = "ara", 
       <p className="fo-privacy"><ShieldCheck size={15} />로그인 없이 무료 · 관측소 입력은 내 브라우저에서만 계산</p>
     </div>
     <div className="fo-comic-cover" aria-label="달빛 작업실의 오리지널 웹툰 일러스트">
-      <div className="fo-comic-caption"><span>EP. 01</span><span>달빛 아래, 나의 첫 장</span><BookOpen size={15} /></div>
+      <div className="fo-comic-caption"><span>{english ? "Episode 1" : "1화"}</span><span>달빛 아래, 나의 첫 장</span><BookOpen size={15} /></div>
       <div className="fo-cover-art"><FortuneSceneArt theme={intent.theme} /><span className="fo-comic-sfx" aria-hidden="true">반짝!</span><div className="fo-cover-dialogue" aria-live="polite"><strong>{intent.title}</strong><p>{intent.line}</p></div></div>
       <div className="fo-comic-ending"><span>다음 이야기는</span><span>결말은, 당신의 손끝에서. ↗</span></div>
     </div>

@@ -38,7 +38,7 @@
   "studio.shortcuts.row.view.zoomFit": "Fit to 100%",
   "studio.shortcuts.row.view.zoomAtPointer": "Zoom at pointer",
   "studio.shortcuts.row.view.pan": "Pan viewport (Space + drag)",
-  "studio.shortcuts.row.view.toggleCanvas": "Toggle canvas-only / tools",
+  "studio.shortcuts.row.view.toggleCanvas": "Turn Canvas only on or off",
   "studio.shortcuts.row.view.flipCanvas": "Flip canvas horizontally (view)",
   "studio.shortcuts.row.view.help": "Shortcut help",
   "studio.shortcuts.keys.shiftDrag": "⇧ + Drag",

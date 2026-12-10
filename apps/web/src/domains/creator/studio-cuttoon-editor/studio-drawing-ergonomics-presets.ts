@@ -201,7 +201,7 @@ export function formatStabilizerLabel(
   bt: (ko: string, en: string) => string,
 ): string {
   const safe = Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
-  if (safe <= 0) return bt("보정 꺼짐", "Stabilizer off");
+  if (safe <= 0) return bt("보정 끔", "Stabilizer off");
   if (safe === 1) return bt("보정 약함", "Stabilizer low");
   if (safe === 2) return bt("보정 표준", "Stabilizer std");
   return bt("보정 강함", "Stabilizer high");

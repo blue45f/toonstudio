@@ -74,6 +74,7 @@ export function buildStudioViewSurfaceMenuItems({
       id: "navigator",
       commandId: "view.navigator",
       label: "미니맵 · 탐색",
+      labelEn: "Minimap · Navigate",
       icon: Compass,
       onSelect: () => {
         openStudioViewInspectionPanel();
@@ -84,6 +85,7 @@ export function buildStudioViewSurfaceMenuItems({
       id: "underlay",
       commandId: "view.underlay",
       label: "밑그림 오버레이 (이메레스)",
+      labelEn: "Sketch underlay overlay",
       icon: Stamp,
       onSelect: () => {
         ui.openStudioMenu("emeres");

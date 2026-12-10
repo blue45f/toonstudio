@@ -303,8 +303,8 @@ export function buildStudioTourDocument(locale: TechnicalDocumentLocale): Downlo
       title: locale === "ko" ? "작업실 화면 구성 둘러보기" : "Studio screen tour",
       lead:
         locale === "ko"
-          ? "기획부터 연재까지, 웹툰 제작의 모든 것을 한곳에서. 예시 편집기의 다섯 영역을 번호 순서대로 설명하고, 각 영역에서 바로 열 수 있는 실제 작업공간을 건다."
-          : "From planning to publishing, make the whole webtoon in one place. Five areas of the example editor, in order, each linked to the real workspace it opens.",
+          ? "기획부터 연재까지, 한 프로젝트에서. 예시 편집기의 다섯 영역을 번호 순서대로 설명하고, 각 영역에서 바로 열 수 있는 실제 작업공간을 건다."
+          : "From planning to publishing, in one project. Five areas of the example editor, in order, each linked to the real workspace it opens.",
       paragraphs: [],
       bullets: [],
       tables: [],

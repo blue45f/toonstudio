@@ -1,7 +1,7 @@
 .support-center { --support-soft: color-mix(in oklch, var(--color-accent) 9%, var(--color-panel)); }
 .support-center__hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(24px, 5vw, 64px); align-items: end; overflow: hidden; border: 1px solid var(--color-line); border-radius: 28px; background: linear-gradient(135deg, var(--support-soft), var(--color-panel)); padding: clamp(24px, 5vw, 64px); }
 .support-center__eyebrow { display: flex; align-items: center; gap: 7px; color: var(--color-accent); font-family: var(--font-display); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-.support-center__hero h1 { max-width: 780px; margin-top: 14px; color: var(--color-fg); font-family: var(--font-display); font-size: clamp(2.35rem, 6vw, 5rem); font-weight: 800; line-height: 0.99; letter-spacing: -0.065em; text-wrap: balance; }
+.support-center__hero h1 { max-width: 780px; margin-top: 14px; color: var(--color-fg); font-family: var(--font-sans); font-size: clamp(2rem, 6vw, 3.25rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.045em; text-wrap: balance; word-break: keep-all; }
 .support-center__hero p:not(.support-center__eyebrow) { max-width: 700px; margin-top: 20px; color: var(--color-fg-2); font-size: 0.96rem; line-height: 1.85; word-break: keep-all; }
 .support-center__hero-actions { display: grid; min-width: 210px; gap: 9px; }
 .support-center__hero-actions a { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--color-fg); border-radius: 12px; background: var(--color-fg); padding: 0 17px; color: var(--color-canvas); font-size: 0.82rem; font-weight: 800; }
@@ -53,7 +53,8 @@
 }
 @media (width < 700px) {
   .support-center__hero { gap: 18px; padding: 22px 20px; border-radius: 22px; }
-  .support-center__hero h1 { margin-top: 10px; font-size: clamp(1.7rem, 8vw, 2.3rem); line-height: 1.14; letter-spacing: -0.04em; }
+  /* 폰에서는 카드 안쪽 여백만큼 줄이 좁아 32px이면 세 줄이 된다. 같은 본문 서체로 30px까지만 줄여 두 줄에 둔다. */
+  .support-center__hero h1 { margin-top: 10px; font-size: clamp(1.75rem, 8vw, 2rem); line-height: 1.14; letter-spacing: -0.04em; }
   .support-center__hero p:not(.support-center__eyebrow) { margin-top: 12px; font-size: 0.9375rem; line-height: 1.7; }
   .support-center__hero-actions,
   .support-center__path-grid,

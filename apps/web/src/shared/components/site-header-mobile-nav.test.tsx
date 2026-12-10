@@ -300,15 +300,48 @@ describe("모바일의 공통 네 행동 현재 위치", () => {
     expect(directory.getAttribute("aria-current")).toBe(pathname === "/sitemap/all" ? "page" : null);
   });
 
-  it.each(["/studio", "/discover", "/market", "/my"] as const)("정본 목적 %s를 현재 탭 하나로 표시한다", (href) => {
-    render(<MemoryRouter initialEntries={["/production/projects"]}><MobileHeaderNavigation
+  // 작업공간 셸과 같은 규칙: /studio·/production 아래는 내 작업, 작품 찾기·소재·계정은 더보기(site-header-mobile-tabs.ts).
+  it.each([
+    ["/production/projects", "/studio"], ["/studio/assets", "/studio"],
+    ["/discover", "/sitemap"], ["/market", "/sitemap"], ["/my", "/sitemap"],
+  ] as const)("%s의 현재 탭은 %s 하나다", (pathname, href) => {
+    render(<MemoryRouter initialEntries={[pathname]}><MobileHeaderNavigation
       menuOpen={false} menuId="purpose-menu" panelRef={createRef<HTMLDivElement>()}
-      closeMenu={() => {}} isActive={() => false} isPurposeActive={() => false}
-      currentPurposeHref={href} /></MemoryRouter>);
+      closeMenu={() => {}} isActive={() => false} isPurposeActive={() => false} /></MemoryRouter>);
     const nav = screen.getByRole("navigation", { name: "nav.quickAccess" });
     const current = nav.querySelectorAll('a[aria-current="page"]');
     expect(current).toHaveLength(1);
-    expect(current[0]?.getAttribute("href")).toBe(href === "/studio" ? "/studio" : "/sitemap");
+    expect(current[0]?.getAttribute("href")).toBe(href);
+  });
+
+  it("하단 탭은 네 칸이고 현재 칸 위 잉크 선이 그 칸 자리에 선다", () => {
+    render(menu(false, vi.fn(), "/studio"));
+    const nav = screen.getByRole("navigation", { name: "nav.quickAccess" });
+    expect([...nav.querySelectorAll("[data-mobile-tab]")].map((tab) => tab.getAttribute("data-mobile-tab")))
+      .toEqual(["home", "make", "studio", "all-menu"]);
+    const grid = nav.querySelector<HTMLElement>(".site-bottom-tabs__grid");
+    expect(grid?.style.getPropertyValue("--tab-index")).toBe("2");
+    expect(nav.querySelector(".site-bottom-tabs__ink")?.getAttribute("data-visible")).toBe("true");
+  });
+
+  it("더보기 판은 연 곳에서 온다: 하단 탭에서 열면 아래, 머리에서 열면 위", () => {
+    const { rerender } = render(menu(false, vi.fn(), "/market", vi.fn()));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "더보기" }));
+    rerender(menu(true, vi.fn(), "/market", vi.fn()));
+    expect(document.querySelector("[data-site-menu-overlay]")?.getAttribute("data-menu-origin")).toBe("bottom");
+
+    rerender(menu(false, vi.fn(), "/market", vi.fn()));
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.pointerDown(screen.getByTestId("page-action"));
+    rerender(menu(true, vi.fn(), "/market", vi.fn()));
+    expect(document.querySelector("[data-site-menu-overlay]")?.getAttribute("data-menu-origin")).toBe("top");
+  });
+
+  it("전체 메뉴에 베타 안내를 다시 여는 줄이 있다(BETA 칩이 없는 작업공간 머리에서도 닿는다)", () => {
+    render(menu(true, vi.fn(), "/studio"));
+    const dialog = screen.getByRole("dialog");
+    const line = within(dialog).getByRole("button", { name: "베타 안내" });
+    expect(line.getAttribute("data-site-menu-beta-notice")).toBe("true");
   });
   it.each(["/opportunities", "/now"])("%s처럼 더보기 시트로만 닿는 화면에서는 '더보기'만 켜지고 '내 작업'은 켜지지 않는다", (pathname) => {
     render(menu(false, vi.fn(), pathname, vi.fn()));

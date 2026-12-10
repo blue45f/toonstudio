@@ -66,15 +66,77 @@ describe("맥락 메뉴의 수평 1클릭 리본과 현재 위치 표시", () =>
     expect(current[0]?.getAttribute("href")).toBe(href);
   });
 
-  it("모바일 폭에서 가로 스크롤 링크 트랙과 더보기 트리거를 분리된 행으로 배치해 겹침을 원천 차단하고 허브 위치 라벨을 유지한다", () => {
-    const css = readFileSync(resolve(__dirname, "./site-contextual-subnav.css"), "utf8");
-    expect(css).toContain("min-width: 0;");
-    expect(css).toContain("flex-shrink: 0;");
-    expect(css).toContain("white-space: nowrap;");
-    expect(css).toContain('.site-contextual-subnav__link[aria-current="page"]::before');
-    expect(css).not.toMatch(/@media \(max-width: 639px\)[\s\S]*\.site-contextual-subnav__hub-chip\s*\{\s*display:\s*none/u);
-    expect(css).toMatch(/@media \(max-width: 767px\)[\s\S]*\.site-contextual-subnav__ribbon\s*\{[\s\S]*flex-direction:\s*column/u);
-    expect(css).toMatch(/@media \(max-width: 767px\)[\s\S]*\.site-contextual-subnav__more\s*\{[\s\S]*width:\s*100%/u);
+  it("상자 없는 한 줄 밑줄 탭: 현재 표시는 스크롤되는 목록 안 링크의 밑줄이고, 장식 점·폰 세로 쌓기가 없다", () => {
+    const css = readFileSync(resolve(__dirname, "./site-contextual-subnav.css"), "utf8").replace(/\/\*[\s\S]*?\*\//gu, "");
+    // 테두리·배경 상자를 걷었다: 줄은 아래 구분선(안쪽 그림자 1px) 하나만 가진다.
+    expect(css).toMatch(/\.site-contextual-subnav\s*\{[^}]*box-shadow:\s*inset 0 -1px 0 var\(--color-line\)/u);
+    expect(css).not.toMatch(/\.site-contextual-subnav\s*\{[^}]*\bborder:/u);
+    expect(css).not.toMatch(/\.site-contextual-subnav\s*\{[^}]*\bbackground:/u);
+    // 현재 항목 앞 장식 점과 바깥 잉크 막대를 쓰지 않는다. 밑줄은 링크 자신의 ::after라 목록과 함께 스크롤된다.
+    expect(css).not.toContain('[aria-current="page"]::before');
+    expect(css).not.toContain("site-contextual-subnav__ink");
+    expect(css).toMatch(/\.site-contextual-subnav__link\[aria-current="page"\]::after\s*\{[^}]*background:\s*var\(--subnav-accent\)/u);
+    // 폰에서도 한 줄: 세로 쌓기·더보기 전체 폭 줄을 두지 않고, 허브 이름은 아이콘만 남긴다(칩을 지우지 않는다).
+    expect(css).not.toMatch(/flex-direction:\s*column/u);
+    expect(css).toMatch(/\.site-contextual-subnav__ribbon\s*\{[^}]*flex-wrap:\s*nowrap/u);
+    expect(css).not.toMatch(/\.site-contextual-subnav__more\s*\{[^}]*width:\s*100%/u);
+    expect(css).not.toMatch(/\.site-contextual-subnav__hub-chip\s*\{[^}]*display:\s*none/u);
+    // 더보기는 줄을 늘리지 않는 떠 있는 면(불투명 면 + 그림자 하나)으로 열린다.
+    expect(css).toMatch(/\.site-contextual-subnav__additional\s*\{[^}]*position:\s*absolute[^}]*background:\s*var\(--color-panel\)[^}]*box-shadow:\s*var\(--elevation-2\)/u);
+    // 누름 축소 없음.
+    expect(css).not.toMatch(/scale\(0\.9/u);
+  });
+
+  it("허브 이름은 한 낱말만 보이고, 더보기는 같은 줄 끝에서 Esc·바깥 누르기로 닫힌다", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/collaborate"]}><SiteContextualSubNav /></MemoryRouter>,
+    );
+    const nav = screen.getByRole("navigation", { name: "커뮤니티 · 갤러리 · 홍보" });
+    expect(nav.querySelector(".site-contextual-subnav__hub-title")?.textContent).toBe("커뮤니티");
+    const ribbon = nav.querySelector(".site-contextual-subnav__ribbon");
+    const more = container.querySelector("details");
+    expect(more?.parentElement).toBe(ribbon);
+    const summary = more?.querySelector("summary");
+    expect(summary?.textContent).toContain("더보기");
+    expect(summary?.textContent).toContain("+1");
+    if (summary) fireEvent.click(summary);
+    expect(more?.open).toBe(true);
+    if (summary) fireEvent.keyDown(summary, { key: "Escape" });
+    expect(more?.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
+    if (summary) fireEvent.click(summary);
+    expect(more?.open).toBe(true);
+    fireEvent.pointerDown(document.body);
+    expect(more?.open).toBe(false);
+  });
+
+  it("넘치는 줄에서 가려진 현재 항목을 줄 안으로 데려오고 잘린 쪽 끝에만 흐림 표시를 단다", () => {
+    const widths = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("site-contextual-subnav__list--primary") ? 600 : 0;
+    });
+    const clients = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("site-contextual-subnav__list--primary") ? 300 : 0;
+    });
+    const rects = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const box = this.classList.contains("site-contextual-subnav__list--primary")
+        ? { left: 0, right: 300, width: 300 }
+        : this.getAttribute("aria-current") === "page" ? { left: 420, right: 500, width: 80 } : { left: 0, right: 0, width: 0 };
+      return { ...box, top: 0, bottom: 44, height: 44, x: box.left, y: 0, toJSON: () => box } as DOMRect;
+    });
+    try {
+      const { container } = render(
+        <MemoryRouter initialEntries={["/collaborate"]}><SiteContextualSubNav /></MemoryRouter>,
+      );
+      const list = container.querySelector<HTMLUListElement>(".site-contextual-subnav__list--primary");
+      // 현재 항목(420~500)을 300폭 줄 가운데로: 420 - (300 - 80) / 2 = 310
+      expect(list?.scrollLeft).toBe(310);
+      expect(list?.dataset.fadeStart).toBe("true");
+      expect(list?.dataset.fadeEnd).toBe("false");
+    } finally {
+      widths.mockRestore();
+      clients.mockRestore();
+      rects.mockRestore();
+    }
   });
 
   it("서브내비·스튜디오 라우트·홍보 스튜디오 CSS는 웹킷 블러 페어링·한국어 타이포·단일행 셀렉트·오버스크롤·저모션 계약을 지킨다", () => {

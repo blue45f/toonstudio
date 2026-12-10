@@ -236,7 +236,7 @@ export const STUDIO_COMMAND_SOURCES: Readonly<
     declarationRef:
       "studio-main-menu-item-routing.ts (STUDIO_MENU_ITEM_BUILDERS) + studio-main-menu-items-*.ts",
     // 08-25 메뉴 재배치 +5 · 08-27 View 중복 −5 · 09-03 보조·AI·현지화 +3 · 09-17 규격 +5 · 10-15 비교 검수 +1 · 3D 캐릭터 통합 −1 · 간단히/모든도구 +2.
-    measuredCount: 201,
+    measuredCount: 202,
   },
   "edit-menu": {
     label: "편집 메뉴 명령 테이블",
@@ -267,7 +267,7 @@ export const STUDIO_COMMAND_SOURCES: Readonly<
     label: "그리기 옵션 줄(행2)",
     file: "apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-option-commands.ts",
     declarationRef: "studio-drawing-option-commands.ts (STUDIO_DRAWING_OPTION_CATALOG_ROWS)",
-    measuredCount: 12,
+    measuredCount: 11,
   },
   help: {
     label: "단축키 도움말",
@@ -502,7 +502,7 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
   "window/command-bar",
   "window/template",
   "window/reference-window",
-  "window/tools-companion",
+  "window/tools-companion", "window/device-guide",
   // ai (3)
   "ai/ai-assist",
   "ai/stock",
@@ -1179,7 +1179,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "window.canvas-only",
       labels: [ko("캔버스만 보기"), en("Canvas only")],
-      aliases: [csp("전체 화면 표시"), ps("Screen Mode"), krita("Canvas Only Mode"), procreate("Full Screen")],
+      aliases: [csp("전체 화면 표시"), ps("Screen Mode"), krita("Canvas Only Mode"), procreate("Full Screen"), ours("화면 넓게"), ours("캔버스만"), ours("Zen 집중"), ours("집중 모드"), vendorAlias("toonstudio", "en")("Widen canvas view"), vendorAlias("toonstudio", "en")("Full-screen canvas")],
       shortcut: "`",
       origins: [
         menu("window/canvas-only", { shortcut: "`" }),
@@ -1277,6 +1277,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       aliases: [ps("New Window for"), krita("New Window")],
       origins: [menu("window/tools-companion")],
     }),
+    defineCommand({ id: "window.device-guide", labels: [ko("이 기기에서 할 수 있는 작업"), en("Tasks available on this device")], aliases: [ours("기기 안내")], origins: [menu("window/device-guide")] }),
     defineCommand({
       id: "window.app-settings",
       labels: [ko("애플리케이션 설정"), en("Application settings")],
@@ -2467,7 +2468,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       origins: [menu("collaboration/ephemeral-board")],
     }),
     /* ---------------------------------------------- drawing options (행2 옵션 팝오버) */
-    defineCommand({ id: "brush.stabilizer-strength", labels: [ko("손떨림 보정 강도", "누를 때마다 꺼짐, 약함, 표준, 강함 순서로 바뀌어요."), en("Stroke stabilizer strength")],
+    defineCommand({ id: "brush.stabilizer-strength", labels: [ko("손떨림 보정 강도", "누를 때마다 끔, 약함, 표준, 강함 순서로 바뀌어요."), en("Stroke stabilizer strength")],
       aliases: [ours("보정"), csp("손떨림 보정"), ps("Smoothing"), krita("Stabilizer"), procreate("StreamLine")], origins: [drawingOption("stabilizer")] }),
     defineCommand({ id: "brush.quickshape-snap", labels: [ko("도형 스냅", "그린 뒤 잠깐 멈추면 직선, 사각형, 타원으로 정리해요."), en("QuickShape snap")],
       aliases: [ours("스냅"), ours("그린 뒤 멈추면 도형"), csp("도형 보정")], origins: [drawingOption("quickshape")] }),
@@ -2477,13 +2478,11 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       aliases: [ours("소리"), ours("ASMR")], origins: [drawingOption("foley")] }),
     defineCommand({ id: "brush.nib-effect", labels: [ko("펜촉 효과", "그릴 때 펜촉 반응 효과를 바꿔요."), en("Nib feel effect")], origins: [drawingOption("nib-vfx")] }),
     defineCommand({ id: "brush.tactile-relief", labels: [ko("실물 질감", "획에 종이·물감 같은 입체 질감을 더해요."), en("Tactile relief")], origins: [drawingOption("tactile")] }),
-    defineCommand({ id: "view.symmetry-guide", labels: [ko("대칭 그리기", "누를 때마다 꺼짐, 수직, 수평, 방사, 만화경, 실크 순서로 바뀌어요."), en("Symmetry guide")],
+    defineCommand({ id: "view.symmetry-guide", labels: [ko("대칭 그리기", "누를 때마다 끔, 좌우, 상하, 방사, 만화경, 실크 순서로 바뀌어요."), en("Symmetry guide")],
       aliases: [csp("대칭자"), ps("Symmetry"), krita("Mirror Tools"), procreate("Drawing Guide Symmetry")], origins: [drawingOption("symmetry")] }),
     defineCommand({ id: "view.quick-wheel", labels: [ko("퀵 휠 열기", "캔버스 위에 자주 쓰는 동작 바퀴를 열어요. 그리는 중에는 Q로도 열려요."), en("Open quick wheel")],
       aliases: [procreate("QuickMenu"), ours("방사형 메뉴")], origins: [drawingOption("quick-wheel")] }),
-    defineCommand({ id: "view.mini-dock", labels: [ko("빠른 조절 바", "화면 아래에 두께·불투명도 조절 바를 열거나 닫아요."), en("Quick adjustment dock")], origins: [drawingOption("mini-dock")] }), defineCommand({ id: "color.primary-picker", labels: [ko("색", "선과 채우기에 쓸 주 색을 골라요."), en("Color")], aliases: [ours("색상"), ours("컬러"), ours("주 색")], origins: [drawingOption("color")] }),
-    defineCommand({ id: "view.canvas-focus", labels: [ko("화면 넓게", "옵션 줄과 보조 버튼을 숨기고 원고를 넓게 봐요. Esc로 돌아와요."), en("Widen canvas view")],
-      aliases: [ours("Zen 집중"), ours("집중 모드"), procreate("Full screen")], origins: [drawingOption("zen")] }),
+    defineCommand({ id: "view.mini-dock", labels: [ko("빠른 조절 바", "화면 아래에 두께·불투명도 조절 바를 열거나 닫아요."), en("Quick adjustment dock")], origins: [drawingOption("mini-dock")] }), defineCommand({ id: "color.primary-picker", labels: [ko("색", "선과 채우기에 쓸 주 색을 골라요."), en("Color")], aliases: [ours("색상"), ours("컬러"), ours("주 색"), csp("중간색"), csp("근사색"), csp("컬러 히스토리"), cspEn("Intermediate Color"), cspEn("Approximate Color"), cspEn("Color History")], origins: [drawingOption("color")] }),
     defineCommand({ id: "view.rail-handedness", labels: [ko("도구 레일 좌우 바꾸기", "왼손잡이라면 도구 레일을 오른쪽으로 옮겨요."), en("Swap tool rail side")],
       aliases: [ours("왼손잡이"), ours("손잡이 전환")], origins: [drawingOption("handedness")] }),
   ]);

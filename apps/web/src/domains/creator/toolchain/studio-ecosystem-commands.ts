@@ -1,5 +1,5 @@
 /**
- * ToonStudio 9대 확장 기능(장면 연출 VFX, 웹툰 모델러, IP 확장, MMORPG 구인 광장,
+ * ToonStudio 9대 확장 기능(장면 연출 VFX, 웹툰 모델러, IP 확장, 구인 광장,
  * 작품·팀·스튜디오·프로젝트 카페, 보안 RBAC, MCP/CLI, AI 고객센터)을
  * `@toonstudio/studio-command-registry`의 단일 CommandRegistry에 등록하는 어댑터.
  */
@@ -67,9 +67,9 @@ export function buildStudioEcosystemCommands(
     },
     {
       id: "ecosystem.plaza.open",
-      ko: "MMORPG 구인 광장 · 실시간 어시 매칭 열기",
-      en: "Open MMORPG Recruitment Plaza",
-      keywords: ["plaza", "어시", "보조작가", "구인", "매칭", "파티"],
+      ko: "구인 광장 열기",
+      en: "Open recruiting plaza",
+      keywords: ["plaza", "recruiting", "어시", "보조작가", "구인", "매칭", "모집", "파티"],
       aliases: ["구인광장", "어시매칭"],
       run: handlers.onOpenMmorpgPlaza,
     },

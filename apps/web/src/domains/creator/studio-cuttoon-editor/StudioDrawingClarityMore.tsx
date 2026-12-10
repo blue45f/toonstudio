@@ -1,4 +1,4 @@
-import { MoreHorizontal } from "lucide-react";
+import { ArrowUpRight, MoreHorizontal, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
@@ -24,7 +24,7 @@ export interface StudioDrawingClarityQuickAction extends StudioDrawingClarityAct
 }
 
 /** 화면 크기가 달라져도 같은 이름과 실제 명령을 가진 더보기 하나를 유지한다. */
-export function StudioDrawingClarityMore({ id, hostId, purpose, actions, filterItems, triggerRef, panel, presentation = "menu", quick, quickNode, quickModeSlot }: {
+export function StudioDrawingClarityMore({ id, hostId, purpose, actions, filterItems, triggerRef, panel, presentation = "menu", quick, quickNode, quickModeSlot, onSearchAll }: {
   readonly id: string;
   readonly hostId: string;
   readonly purpose: string;
@@ -37,6 +37,8 @@ export function StudioDrawingClarityMore({ id, hostId, purpose, actions, filterI
   readonly quick?: readonly StudioDrawingClarityQuickAction[];
   readonly quickNode?: ReactNode;
   readonly quickModeSlot?: boolean;
+  /** tasks 시트 맨 끝 한 줄: 시트에 없는 명령까지 모든 명령 검색(⌘K·F1과 같은 창)으로 찾는다. */
+  readonly onSearchAll?: () => void;
 }) {
   const bt = useBilingual("studio.drawingClarity"), host = useStudioChromePortalTarget(hostId);
   const ownTrigger = useRef<HTMLElement>(null), trigger = triggerRef ?? ownTrigger;
@@ -134,11 +136,13 @@ export function StudioDrawingClarityMore({ id, hostId, purpose, actions, filterI
   return <>{host ? createPortal(menu, host) : menu}
     {open && presentation === "tasks" && typeof document !== "undefined" ? createPortal(<StudioDrawingClarityTaskDialog id={id}
       title={bt("원고 도구", "Draft tools")} kind="tools" returnFocus={() => trigger.current} onClose={() => setOpen(false)}>
-      {(finish) => <StudioDrawingClarityTaskActions actions={actions} filterItems={filterItems} quick={quick} quickNode={quickNode} quickModeSlot={quickModeSlot}
+      {(finish) => <><StudioDrawingClarityTaskActions actions={actions} filterItems={filterItems} quick={quick} quickNode={quickNode} quickModeSlot={quickModeSlot}
         onQuickNode={() => finish()} run={(action) => {
           const source = trigger.current;
           if (source) finish(() => action.run(source), action.id === "character3d" || action.id === "expanded");
-        }} />}
+        }} />
+        {onSearchAll ? <button type="button" className="studio-drawing-task-action" data-studio-more-search-all="true" onClick={() => finish(onSearchAll)}>
+          <Search size={18} aria-hidden /><span className="flex-1">{bt("모든 명령에서 찾기", "Search all commands")}</span><ArrowUpRight size={18} aria-hidden /></button> : null}</>}
     </StudioDrawingClarityTaskDialog>, document.body) : null}
   </>;
 }

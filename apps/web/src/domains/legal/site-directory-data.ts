@@ -190,7 +190,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
       destination("/hub", "둘러보기", "Explore hub", "작품, 소재, 창작자, 학습 찾기", "Find works, materials, creators and learning"),
       destination("/about/studio", "스튜디오 소개", "Studio introduction", "기존 제작 가이드와 서비스 기능 살펴보기", "Explore the preserved production guides and features"),
       destination("/collaborate/positions", "조건별 인력 모집", "Find hiring positions", "역할, 도구, 보수 조건으로 모집 자리 찾기", "Find positions by role, tools and compensation"),
-      destination("/team/recruiting", "인재·지원 관리", "Recruiting workspace", "이력서, 지원, 제안, 면접, 합류를 관리", "Manage resumes, applications, offers, interviews and onboarding"),
+      destination("/team/recruiting", "받은 지원 관리", "Applications", "이력서, 지원, 제안, 면접, 합류를 관리", "Manage resumes, applications, offers, interviews and onboarding"),
       destination("/collaborate/gallery", "창작자 경력·포트폴리오", "Creator career gallery", "공개에 동의한 경력과 포트폴리오 링크 살펴보기", "Explore opted-in career records and portfolio links"),
       destination("/ecosystem", "창작 생태계", "Creator ecosystem", "창작 생태계 서비스 찾기", "Explore creator ecosystem services"),
       destination("/ecosystem/collaboration", "협업 연결", "Collaboration", "협업 서비스를 살펴보기", "Explore collaboration services"),

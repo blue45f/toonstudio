@@ -23,7 +23,7 @@ it("모바일 브러시 helper 단독 변경도 PR과 main 화면 검사를 실�
 const selectors: Record<Surface, string> = {
   comic: '[data-studio-quick-comic-overlay="true"]',
   notice: '[data-testid="mobile-full-edit-notice"][data-studio-mobile-notice-compact="false"]',
-  beta: '[data-studio-beta-notice="true"]',
+  beta: '[data-site-beta-notice="true"]',
   welcome: '[data-studio-cinematic-canvas-welcome="true"]',
   quickstart: '[data-studio-creative-starter="true"]',
   viewport: '[data-studio-canvas-viewport="true"]',
@@ -32,7 +32,7 @@ const selectors: Record<Surface, string> = {
 const closeControls: Partial<Record<Surface, string>> = {
   comic: "빠른 웹툰 조립 취소",
   notice: "모바일 편집 안내 닫기",
-  beta: '[data-studio-beta-notice-acknowledge="true"]',
+  beta: '[data-site-beta-notice-acknowledge="true"]',
   welcome: "시작 안내 닫기",
   quickstart: '[data-studio-quickstart-dismiss="true"]',
 };

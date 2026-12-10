@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "பெட்டா சேவை  தரவு மற்றும் அம்சங்கள் மாற்றப்படலாம்",
   "app.loading": "சுமை",
-  "app.skipToContent": "முக்கிய உள்ளடக்கத்திற்குச் செல்லவும்"
+  "app.skipToContent": "முக்கிய உள்ளடக்கத்திற்குச் செல்லவும்",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

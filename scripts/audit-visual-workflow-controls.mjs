@@ -309,8 +309,8 @@ async function exportJourney() {
     current.watermarkPositions.push({ id, name, before, after });
   }
   await snapshot("watermark-position", panel);
-  await step("설정에서 다운로드로 초점 복귀", () => appearance.getByRole("button", { name: "다운로드로 돌아가기", exact: true }).click());
-  check(await panel.getByRole("button", { name: "현재 페이지 PNG 다운로드", exact: true }).evaluate(element => document.activeElement === element), "복귀는 다운로드 실행 없이 해당 단추에 초점을 둠");
+  await step("설정에서 다운로드로 초점 복귀", () => appearance.getByRole("button", { name: "내려받기로 돌아가기", exact: true }).click());
+  check(await panel.getByRole("button", { name: "PNG로 내려받기", exact: true }).evaluate(element => document.activeElement === element), "복귀는 다운로드 실행 없이 해당 단추에 초점을 둠");
   const facts = await panel.evaluate(scopedFacts);
   if (phase === "after") check(facts.overflowPixels === 0 && facts.scopeOverflowPixels <= 1, "출력 패널 가로 넘침 없음", facts);
   await step("Escape로 실제 출력 패널 닫기", () => page.keyboard.press("Escape"));

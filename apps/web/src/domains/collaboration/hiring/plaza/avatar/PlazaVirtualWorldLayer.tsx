@@ -1,28 +1,27 @@
 /**
- * 가상 스튜디오 광장 월드 배경 · 4대 상호작용 명소(앰비언트 오라 VFX 포함) · 다중 탭 동시 보행 피어 레이어.
- * `visualMode === "blueprint"`일 때는 원고 도면 무늬만 그리고,
- * `"studio"`일 때는 검증된 가상 스튜디오 일러스트 배경과 중앙 광장 명소·동시 보행 아바타를 함께 그린다.
+ * 광장 세계 바닥 아래층: 캐릭터 보기의 바탕 무늬(손으로 그린 원고 재료 SVG) · 명소 넷 · 내 다른 탭 표지.
+ * 원고 도면 보기에서는 바탕 무늬 없이 칸 무늬와 명소만 그린다.
+ * 명소는 칸 사이 세로 길 위(자리 격자·간판·출발점과 겹치지 않는 곳)에 테두리 단추 + 선 아이콘으로 놓는다.
+ * 키보드는 상태 줄 [⋯] 메뉴의 같은 항목으로 닿는다(바닥 단추는 탭 정지점이 아니다).
  */
 
-import { Coffee, DoorOpen, Dices, Sparkles } from "lucide-react";
-import { memo, useMemo } from "react";
+import { memo, useId, useMemo } from "react";
 
 import { usePlazaCopy } from "../plaza-copy";
 import { PlazaFloorPatterns } from "../floor/PlazaFloorPatterns";
 import type { FloorWorld } from "../floor/plaza-floor-world";
-import type {
-  PlazaLandmarkId,
-  PlazaStageThemeId,
-  PlazaVisualMode,
-  PlazaZoneId,
-} from "../plaza-types";
+import type { PlazaLandmarkId, PlazaStageThemeId, PlazaVisualMode, PlazaZoneId } from "../plaza-types";
 
-import { PlazaAvatarFigure } from "./PlazaAvatarFigure";
+import { PlazaStageLink } from "./PlazaLandmarkMenuItems";
 import {
+  LANDMARK_BOX_PX,
+  PLAZA_LANDMARK_ICONS,
   computeLandmarkWorldPositions,
   getStageThemeSpec,
-  type LiveWalkingPeer,
+  type PlazaOtherTab,
+  type PlazaStagePattern,
 } from "./plaza-avatar-catalog";
+import { PLAZA_INTERVIEW_ROOM_HREF } from "./plaza-stage-store";
 
 export interface PlazaVirtualWorldLayerProps {
   readonly world: FloorWorld;
@@ -30,53 +29,94 @@ export interface PlazaVirtualWorldLayerProps {
   readonly activeZone: PlazaZoneId | null;
   readonly visualMode: PlazaVisualMode;
   readonly themeId: PlazaStageThemeId;
-  readonly peers: readonly LiveWalkingPeer[];
-  readonly speechBySpeaker: ReadonlyMap<string, { readonly text: string; readonly expiresAtMs: number }>;
-  readonly onInteractLandmark: (id: PlazaLandmarkId) => void;
+  /** 같은 브라우저의 내 다른 탭(사람이 아니다). */
+  readonly peers: readonly PlazaOtherTab[];
+  /** 받기만 한다. 다른 탭은 말을 주고받지 않는다. */
+  readonly speechBySpeaker?: ReadonlyMap<string, { readonly text: string; readonly expiresAtMs: number }>;
+  readonly onInteractLandmark: (id: PlazaLandmarkId, origin?: Element | null) => void;
 }
 
-const LANDMARK_ICONS = {
-  "inspiration-fountain": Sparkles,
-  "campfire-coffee": Coffee,
-  "fortune-capsule": Dices,
-  "interview-conservatory": DoorOpen,
-} as const;
+const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]";
+const ICON_BOX = "inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--site-control-radius,0.625rem)] border border-line-strong bg-canvas text-fg-2 transition-colors duration-150 group-hover:border-fg-3 group-hover:text-fg motion-reduce:transition-none";
+const CAPTION = "max-w-20 truncate text-xs leading-4 text-fg-2 [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-canvas)] group-hover:text-fg";
 
-function LandmarkAmbientSvg({ id }: { readonly id: PlazaLandmarkId }) {
-  switch (id) {
-    case "inspiration-fountain":
-      return (
-        <svg aria-hidden="true" focusable="false" width={116} height={76} viewBox="0 0 116 76" className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2">
-          <ellipse cx={58} cy={42} rx={48} ry={22} strokeWidth={1.2} strokeDasharray="4 4" style={{ fill: "color-mix(in oklch, var(--color-cool) 14%, transparent)", stroke: "var(--color-cool)" }} />
-          <ellipse cx={58} cy={42} rx={30} ry={13} strokeWidth={1} style={{ fill: "color-mix(in oklch, var(--color-accent) 16%, transparent)", stroke: "var(--color-accent)" }} />
-          <circle cx={24} cy={22} r={2.2} style={{ fill: "var(--color-accent)", opacity: 0.85 }} />
-          <circle cx={92} cy={26} r={2} style={{ fill: "var(--color-good)", opacity: 0.85 }} />
-          <circle cx={58} cy={12} r={2.4} style={{ fill: "var(--color-warn)", opacity: 0.85 }} />
-        </svg>
-      );
-    case "campfire-coffee":
-      return (
-        <svg aria-hidden="true" focusable="false" width={96} height={68} viewBox="0 0 96 68" className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2">
-          <ellipse cx={48} cy={40} rx={36} ry={16} strokeWidth={1.1} style={{ fill: "color-mix(in oklch, var(--color-warn) 16%, transparent)", stroke: "var(--color-warn)" }} />
-          <path d="M 38 22 Q 35 12 40 6 M 56 22 Q 53 12 58 6" strokeWidth={1.3} strokeLinecap="round" style={{ fill: "none", stroke: "var(--color-warn)", opacity: 0.8 }} />
-        </svg>
-      );
-    case "fortune-capsule":
-      return (
-        <svg aria-hidden="true" focusable="false" width={96} height={68} viewBox="0 0 96 68" className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2">
-          <ellipse cx={48} cy={38} rx={34} ry={15} strokeWidth={1.1} strokeDasharray="3 3" style={{ fill: "color-mix(in oklch, var(--color-accent) 14%, transparent)", stroke: "var(--color-accent)" }} />
-          <polygon points="48,6 50,12 56,12 51,15.5 53,21 48,17.5 43,21 45,15.5 40,12 46,12" style={{ fill: "var(--color-warn)", opacity: 0.85 }} />
-        </svg>
-      );
-    case "interview-conservatory":
-      return (
-        <svg aria-hidden="true" focusable="false" width={104} height={68} viewBox="0 0 104 68" className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2">
-          <rect x={14} y={20} width={76} height={36} rx={18} strokeWidth={1.1} style={{ fill: "color-mix(in oklch, var(--color-good) 14%, transparent)", stroke: "var(--color-good)" }} />
-        </svg>
-      );
-    default:
-      return null;
+/** 바탕 무늬 한 장. 선·점 색은 글자 색을 아주 옅게(테마를 따라간다). */
+function StageBackdrop({ pattern, width, height }: { readonly pattern: PlazaStagePattern; readonly width: number; readonly height: number }) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const tile = (() => {
+    switch (pattern) {
+      case "halftone":
+        return (
+          <pattern id={id} width={12} height={12} patternUnits="userSpaceOnUse">
+            <circle cx={6} cy={6} r={1.3} fill="currentColor" />
+          </pattern>
+        );
+      case "grid":
+        return (
+          <pattern id={id} width={16} height={16} patternUnits="userSpaceOnUse">
+            <path d="M 16 0 L 0 0 0 16" fill="none" stroke="currentColor" strokeWidth={0.6} />
+          </pattern>
+        );
+      case "hatch":
+        return (
+          <pattern id={id} width={9} height={9} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1={0} y1={0} x2={0} y2={9} stroke="currentColor" strokeWidth={0.7} />
+          </pattern>
+        );
+      case "cross":
+        return (
+          <pattern id={id} width={10} height={10} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <path d="M 0 0 L 0 10 M 0 0 L 10 0" fill="none" stroke="currentColor" strokeWidth={0.6} />
+          </pattern>
+        );
+      default:
+        return null;
+    }
+  })();
+
+  if (pattern === "speed") {
+    // 집중선: 가운데를 비우고 바깥으로 뻗는 선. 무대 크기에 맞춰 각도만 고르게 나눈다.
+    const cx = width / 2;
+    const cy = height / 2;
+    const reach = Math.hypot(cx, cy);
+    const inner = Math.min(width, height) * 0.32;
+    const lines = Array.from({ length: 96 }, (_, i) => {
+      const a = (i / 96) * Math.PI * 2;
+      const start = inner + (i % 3) * 14;
+      return `M ${(cx + Math.cos(a) * start).toFixed(1)} ${(cy + Math.sin(a) * start).toFixed(1)} L ${(cx + Math.cos(a) * reach).toFixed(1)} ${(cy + Math.sin(a) * reach).toFixed(1)}`;
+    }).join(" ");
+    return (
+      <svg aria-hidden="true" focusable="false" width={width} height={height} className="absolute inset-0 text-fg opacity-[0.09]">
+        <path d={lines} fill="none" stroke="currentColor" strokeWidth={0.8} />
+      </svg>
+    );
   }
+
+  if (pattern === "gradient") {
+    // 그러데이션 톤: 위에서 아래로 망점이 커지는 세 띠.
+    const bands = [0.7, 1.2, 1.8];
+    return (
+      <svg aria-hidden="true" focusable="false" width={width} height={height} className="absolute inset-0 text-fg opacity-[0.1]">
+        <defs>
+          {bands.map((r, i) => (
+            <pattern key={r} id={`${id}-${i}`} width={10} height={10} patternUnits="userSpaceOnUse">
+              <circle cx={5} cy={5} r={r} fill="currentColor" />
+            </pattern>
+          ))}
+        </defs>
+        {bands.map((r, i) => (
+          <rect key={r} x={0} y={(height / bands.length) * i} width={width} height={height / bands.length + 1} fill={`url(#${id}-${i})`} />
+        ))}
+      </svg>
+    );
+  }
+
+  return (
+    <svg aria-hidden="true" focusable="false" width={width} height={height} className="absolute inset-0 text-fg opacity-[0.1]">
+      <defs>{tile}</defs>
+      <rect width={width} height={height} fill={`url(#${id})`} />
+    </svg>
+  );
 }
 
 export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
@@ -86,48 +126,55 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
   visualMode,
   themeId,
   peers,
-  speechBySpeaker,
   onInteractLandmark,
 }: PlazaVirtualWorldLayerProps) {
   const { pc } = usePlazaCopy();
   const theme = useMemo(() => getStageThemeSpec(themeId), [themeId]);
-  const landmarks = useMemo(() => computeLandmarkWorldPositions(world), [world]);
-
-  if (visualMode === "blueprint") {
-    return <PlazaFloorPatterns world={world} scale={scale} activeZone={activeZone} />;
-  }
+  const landmarks = useMemo(() => computeLandmarkWorldPositions(world, scale), [world, scale]);
+  const box = LANDMARK_BOX_PX[world.layout];
+  const portrait = world.layout === "portrait";
+  const width = world.width * scale;
+  const height = world.height * scale;
 
   return (
     <>
-      {/* 가상 스튜디오 일러스트 배경 + 가독성 대비 보호 스크림 */}
-      <div
-        aria-hidden="true"
-        data-plaza-studio-backdrop={theme.id}
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
-        <img
-          src={theme.assetUrl}
-          alt=""
-          loading="eager"
-          decoding="async"
-          className="h-full w-full object-cover opacity-58"
-        />
-        <div
-          className="absolute inset-0 bg-canvas"
-          style={{ opacity: theme.scrimOpacity }}
-        />
-      </div>
+      {visualMode === "studio" ? (
+        <div aria-hidden="true" data-plaza-studio-backdrop={theme.id} data-plaza-pattern={theme.pattern} className="pointer-events-none absolute inset-0 overflow-hidden">
+          <StageBackdrop pattern={theme.pattern} width={width} height={height} />
+        </div>
+      ) : null}
 
-      {/* 구역 경계·원고 가이드 무늬 합성 */}
       <PlazaFloorPatterns world={world} scale={scale} activeZone={activeZone} />
 
-      {/* 광장 중앙 교차로 4대 상호작용 명소 + 앰비언트 오라 */}
       {landmarks.map((landmark) => {
-        const Icon = LANDMARK_ICONS[landmark.id];
-        const px = landmark.x * scale;
-        const py = landmark.y * scale;
+        const Icon = PLAZA_LANDMARK_ICONS[landmark.id];
         const label = pc(landmark.labelKey);
         const hint = pc(landmark.hintKey);
+        const className = `group absolute left-0 top-0 flex flex-col items-center gap-0.5 ${FOCUS}`;
+        const style = {
+          width: box.w,
+          height: box.h,
+          transform: `translate(${Math.round(landmark.x * scale - box.w / 2)}px, ${Math.round(landmark.y * scale - box.h / 2)}px)`,
+        };
+        const body = (
+          <>
+            <span aria-hidden="true" className={ICON_BOX}>
+              <Icon size={18} strokeWidth={1.5} />
+            </span>
+            {portrait ? null : (
+              <span aria-hidden="true" className={CAPTION}>
+                {label}
+              </span>
+            )}
+          </>
+        );
+        if (landmark.id === "interview-conservatory") {
+          return (
+            <PlazaStageLink key={landmark.id} href={PLAZA_INTERVIEW_ROOM_HREF} tabIndex={-1} dataLandmark={landmark.id} ariaLabel={`${label} · ${hint}`} title={hint} className={className} style={style}>
+              {body}
+            </PlazaStageLink>
+          );
+        }
         return (
           <button
             key={landmark.id}
@@ -135,67 +182,32 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
             tabIndex={-1}
             data-plaza-landmark={landmark.id}
             aria-label={`${label} · ${hint}`}
-            title={`${label} · ${hint}`}
+            title={hint}
             onClick={(event) => {
               event.stopPropagation();
-              onInteractLandmark(landmark.id);
+              onInteractLandmark(landmark.id, event.currentTarget);
             }}
-            className="group absolute left-0 top-0 inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-accent/65 bg-raised/95 px-3 py-1 text-xs font-semibold text-fg shadow-[var(--elevation-1)] transition-transform duration-150 hover:scale-[1.04] hover:border-accent motion-reduce:transition-none motion-reduce:transform-none motion-reduce:hover:scale-100"
-            style={{ transform: `translate(${Math.round(px - 58)}px, ${Math.round(py - 22)}px)` }}
+            className={className}
+            style={style}
           >
-            <LandmarkAmbientSvg id={landmark.id} />
-            <Icon aria-hidden="true" size={14} strokeWidth={1.75} className="relative shrink-0 text-accent" />
-            <span className="relative max-w-28 truncate">{label}</span>
+            {body}
           </button>
         );
       })}
 
-      {/* 다중 탭 실시간 동시 보행 피어 아바타 */}
-      {peers.map((peer) => {
-        const px = peer.x * scale;
-        const py = peer.y * scale;
-        const bubble = speechBySpeaker.get(peer.peerId) ?? speechBySpeaker.get(peer.name.trim().toLowerCase());
-        return (
-          <div
-            key={peer.peerId}
-            aria-hidden="true"
-            data-plaza-live-peer={peer.peerId}
-            className="pointer-events-none absolute left-0 top-0 z-[4] flex flex-col items-center"
-            style={{ transform: `translate(${Math.round(px - 24)}px, ${Math.round(py - 28)}px)` }}
-          >
-            {bubble ? (
-              <span
-                data-plaza-speech-bubble="peer"
-                data-user-content="true"
-                className="mb-1 max-w-44 truncate rounded-xl border border-accent bg-raised px-2.5 py-1 text-xs font-medium text-fg shadow-[var(--elevation-1)]"
-              >
-                {bubble.text}
-              </span>
-            ) : peer.headline ? (
-              <span
-                data-user-content="true"
-                className="mb-0.5 max-w-36 truncate rounded-md border border-line-strong bg-canvas/95 px-1.5 py-0.5 text-xs font-medium text-fg-2"
-              >
-                {peer.headline}
-              </span>
-            ) : null}
-            <PlazaAvatarFigure
-              archetypeId={peer.archetypeId}
-              facing={peer.facing}
-              moving
-              emoteId={peer.emoteId ?? null}
-              kind="peer"
-              size={46}
-            />
-            <span
-              data-user-content="true"
-              className="mt-0.5 max-w-24 truncate rounded bg-canvas/90 px-1.5 text-xs font-medium text-fg"
-            >
-              {peer.name}
-            </span>
-          </div>
-        );
-      })}
+      {/* 같은 브라우저의 내 다른 탭: 흐린 점선 표지 + "내 다른 탭". 사람으로 그리지 않고 세지 않는다. */}
+      {peers.map((tab) => (
+        <div
+          key={tab.tabId}
+          aria-hidden="true"
+          data-plaza-other-tab={tab.tabId}
+          className="pointer-events-none absolute left-0 top-0 flex flex-col items-center opacity-60"
+          style={{ transform: `translate(${Math.round(tab.x * scale - 40)}px, ${Math.round(tab.y * scale - 16)}px)`, width: 80 }}
+        >
+          <span className="size-8 rounded-full border border-dashed border-fg-3" />
+          <span className="mt-0.5 whitespace-nowrap text-xs leading-4 text-fg-3 [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-canvas)]">{pc("hud.otherTab")}</span>
+        </div>
+      ))}
     </>
   );
 });

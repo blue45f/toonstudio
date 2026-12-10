@@ -1,0 +1,19 @@
+/* `옵션` 팝오버의 값 줄: 이름 | 값 두 칸 격자 하나. 재질·광원은 접힘 하나로 모은다. */
+.studio-drawing-option-segments-head{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.studio-drawing-option-segments-addon{display:inline-flex;line-height:0}
+.studio-drawing-option-segments-addon svg{width:28px;height:28px}
+/* 값 이름이 긴 언어(영어 'Kaleidoscope')는 같은 칸 안에서 둘째 줄로 내려간다. */
+.studio-drawing-option-segments-row{flex-wrap:wrap}
+/* 대칭 여섯 값은 이름이 긴 언어에서 셋씩 두 줄로 고르게 놓는다(한 칸만 따로 늘어나지 않게). */
+html:not([lang|=ko]) [data-studio-option-segments="symmetry"] .studio-drawing-option-segment{flex:1 1 30%}
+.studio-drawing-option-foil-swatch{display:inline-block;width:12px;height:12px;border-width:1px;border-style:solid;border-radius:3px}
+.studio-drawing-option-material{border-top:1px solid var(--color-line);padding-top:4px}
+.studio-drawing-option-material>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;border-radius:8px;color:var(--color-fg-2);font-size:12px;font-weight:600;list-style:none;cursor:pointer;transition:background-color var(--motion-fast,120ms) ease-out}
+.studio-drawing-option-material>summary::-webkit-details-marker{display:none}
+@media (hover:hover) and (pointer:fine){.studio-drawing-option-material>summary:hover{background:var(--color-control-fill);color:var(--color-fg)}}
+.studio-drawing-option-material>summary:focus-visible{outline:2px solid var(--color-accent);outline-offset:-2px}
+.studio-drawing-option-material-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border:1px solid var(--color-line-strong);border-radius:6px;color:var(--color-fg);font-variant-numeric:tabular-nums}
+.studio-drawing-option-material-chevron{margin-inline-start:auto;color:var(--color-fg-3);transition:transform var(--motion-fast,120ms) ease-out}
+.studio-drawing-option-material[open]>summary .studio-drawing-option-material-chevron{transform:rotate(180deg)}
+.studio-drawing-option-material-body{display:flex;flex-direction:column;gap:4px;padding-top:4px}
+@media (prefers-reduced-motion:reduce){.studio-drawing-option-material>summary,.studio-drawing-option-material-chevron{transition:none}}

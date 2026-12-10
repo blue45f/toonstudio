@@ -38,7 +38,7 @@
   "studio.shortcuts.row.view.zoomFit": "100%로 맞춤",
   "studio.shortcuts.row.view.zoomAtPointer": "포인터 기준 확대/축소",
   "studio.shortcuts.row.view.pan": "화면 이동(팬)",
-  "studio.shortcuts.row.view.toggleCanvas": "캔버스만 / 도구 토글",
+  "studio.shortcuts.row.view.toggleCanvas": "캔버스만 보기 켜기·끄기",
   "studio.shortcuts.row.view.flipCanvas": "캔버스 좌우 반전 (보기)",
   "studio.shortcuts.row.view.help": "단축키 도움말",
   "studio.shortcuts.keys.shiftDrag": "⇧ + 드래그",

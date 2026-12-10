@@ -25,10 +25,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import {
-  createStudioToolHintCoordinator,
-  type StudioToolHintCoordinator,
-} from "./studio-tool-hint-coordinator";
+import { createStudioToolHintCoordinator, type StudioToolHintCoordinator } from "./studio-tool-hint-coordinator";
 import {
   createStudioToolHintExposureManager,
   type StudioToolHintExposureManager,
@@ -50,6 +47,7 @@ import {
 } from "./studio-tool-hint-position";
 import type { StudioToolHintSpec } from "./studio-tool-hints";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const SHOW_DELAY_MS = 280;
@@ -546,7 +544,7 @@ function StudioToolHintCompactFallback({
           data-studio-tool-hint-unavailable="true"
           className="mt-2 flex items-start gap-1.5 rounded-md border border-warn/35 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed"
         >
-          <span className="shrink-0 font-bold text-warn">사용 조건</span>
+          <span className="shrink-0 font-bold text-warn">{translateBilingualPair("studio.toolHint", "사용 조건", "Requires")}</span>
           <span className="min-w-0 text-fg-2">{unavailableReason}</span>
         </div>
       ) : null}

@@ -7,6 +7,7 @@ import {
   parseDesignTokenQuery,
   type DesignTokenCsvRow,
 } from "./design-system-csv";
+import { PrintSpecimen } from "./design-print/PrintSpecimen";
 import { DocumentToneSurface } from "./document-tone-surface";
 
 import { CountUp } from "@/shared/components/count-up";
@@ -589,6 +590,8 @@ export function DesignSystemPage() {
             </div>
           </div>
         </section>
+
+        <PrintSpecimen />
 
         <p className="mt-16 border-t border-line pt-6 text-xs text-fg-3">
           이 페이지는 <code className="font-display text-fg-2">src/styles/globals.css</code>와{" "}

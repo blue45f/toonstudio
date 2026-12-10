@@ -44,18 +44,21 @@ export function StudioNewIntegratedPage() {
   return (
     <>
       {/* 복귀 맥락 (A5): 양식으로 직행해 들어와도 시작 방법을 다시 고를 수 있게,
-          관문(/create)으로 돌아가는 길을 항상 위에 둔다. */}
-      <div className="border-b border-line/60">
-        <Container size="wide" className="py-0">
+          관문(/create)으로 돌아가는 길을 위에 둔다. 강조색은 화면의 채움 단추 하나에만 쓰므로 글자 링크는 차분하게 둔다.
+          머리줄의 ←가 이 길을 맡게 되면(작업 화면 머리줄 설정) 이 줄은 지운다.
+          세로 정렬선은 아래 양식 칸(max-w-6xl)과 같게 맞춘다. */}
+      <Container size="wide" className="py-0">
+        <div className="mx-auto max-w-6xl">
           <Link
             href={STUDIO_START_FORM_BACK_HREF}
-            className="inline-flex min-h-12 items-center gap-1.5 text-sm font-semibold text-accent"
+            data-studio-new-back-to-start=""
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-fg-2 underline-offset-4 hover:text-fg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <ArrowLeft size={15} aria-hidden />
             {bt("시작 방법 다시 고르기", "Choose another way to start")}
           </Link>
-        </Container>
-      </div>
+        </div>
+      </Container>
       {template && workspaceLabel ? (
         <div className="min-w-0 border-b border-accent/25 bg-accent-soft/35">
           <Container size="wide" className="min-w-0 py-3">

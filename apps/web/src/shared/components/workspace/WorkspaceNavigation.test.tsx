@@ -156,18 +156,23 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     expect(within(nav).getByRole("link", { name: "커뮤니티" }).getAttribute("aria-current")).toBeNull();
   });
 
-  it("폰에서는 5열 하단 탭(홈·탐색·만들기·내 작업·더보기)을 같은 순서로 그린다", () => {
+  it("폰에서는 공개 셸과 같은 네 칸(홈·만들기·내 작업·더보기)을 같은 순서로 그린다", () => {
     stubPhoneViewport();
     renderAt("/studio");
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => [link.textContent?.trim(), link.getAttribute("href")])).toEqual([
       ["홈", "/"],
-      ["탐색", "/discover"],
       ["만들기", "/create"],
       ["내 작업", "/studio"],
       ["더보기", "/sitemap"],
     ]);
+    // 작품 찾기는 더보기 판과 ⌘K에서 닿는다. 폰 탭에는 다섯 번째 칸이 없다.
+    expect(within(nav).queryByRole("link", { name: "탐색" })).toBeNull();
+    // 현재 칸 위 잉크 선은 내 작업(세 번째 칸)에 선다.
+    const ink = nav.querySelector(".workspace-nav-tab-ink");
+    expect(ink?.getAttribute("data-visible")).toBe("true");
+    expect(nav.style.getPropertyValue("--tab-index")).toBe("2");
     expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBe("page");
     expect(nav.getAttribute("data-workspace-mobile-tabs")).toBe("true");
   });
@@ -187,17 +192,25 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBe("page");
   });
 
-  it.each(["/", "/discover", "/explore", "/ranking", "/calendar", "/search", "/now", "/opportunities"])("폰의 %s에서는 홈 또는 탐색 탭이 정확히 켜지고 더보기가 켜지지 않는다", (pathname) => {
+  it("폰의 / 에서는 홈 칸 하나만 켜진다", () => {
     stubPhoneViewport();
-    renderAt(pathname);
+    renderAt("/");
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    const expectedLabel = pathname === "/" ? "홈" : "탐색";
-    expect(within(nav).getByRole("link", { name: expectedLabel }).getAttribute("aria-current")).toBe("page");
-    expect(within(nav).getByRole("link", { name: "더보기" }).getAttribute("aria-current")).toBeNull();
+    expect(within(nav).getByRole("link", { name: "홈" }).getAttribute("aria-current")).toBe("page");
     expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });
 
-  // 홈·탐색·만들기·내 작업 어디에도 속하지 않아 더보기로만 닿는 화면은 '더보기'를 켠다. 작업 홈(/home)도 여기에 든다.
+  // 공개 셸과 같은 규칙: 작품 찾기 화면도 네 칸 밖이라 더보기가 현재 칸이다.
+  it.each(["/discover", "/explore", "/ranking", "/calendar", "/search", "/now", "/opportunities"])("폰의 %s(작품 찾기·더보기 안쪽)에서는 더보기 칸 하나만 켜진다", (pathname) => {
+    stubPhoneViewport();
+    renderAt(pathname);
+    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
+    expect(within(nav).getByRole("link", { name: "더보기" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "홈" }).getAttribute("aria-current")).toBeNull();
+    expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  });
+
+  // 홈·만들기·내 작업 어디에도 속하지 않아 더보기로만 닿는 화면은 '더보기'를 켠다. 작업 홈(/home)도 여기에 든다.
   it.each(["/home", "/creator-support", "/automation", "/my", "/membership", "/account/points"])("폰의 %s처럼 더보기로만 닿는 화면에서는 더보기 탭이 현재 위치다", (pathname) => {
     stubPhoneViewport();
     renderAt(pathname);

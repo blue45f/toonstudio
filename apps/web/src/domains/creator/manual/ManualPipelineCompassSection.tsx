@@ -10,9 +10,11 @@ import {
   Stethoscope,
   X,
 } from "lucide-react";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { ProcessStrip } from "@/shared/components/manuscript/sequence/ProcessStrip";
+import type { ProcessStep, StageGlyphId } from "@/shared/components/manuscript/sequence/sequence-types";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
@@ -39,6 +41,17 @@ const PIPELINE_STAGE_DOMAIN: Readonly<Record<ManualPipelineStageId, "character" 
   "lettering-audio": "market",
   "preflight-publish": "collab",
 };
+
+/** 5단계 공정 → 단계 글리프. `/help` 공정 띠(legal/help-center/HelpPipelineStrip)와 같은 짝이다. */
+const PIPELINE_STAGE_GLYPH: Readonly<Record<ManualPipelineStageId, StageGlyphId>> = {
+  plan: "storyboard",
+  "stage-3d": "stage-3d",
+  "draw-color": "color",
+  "lettering-audio": "lettering",
+  "preflight-publish": "preflight",
+};
+
+const withoutNumber = (value: string) => value.replace(/^\d+\s*/u, "");
 
 /**
  * 매뉴얼 홈 상단의 "한눈에 보는 5단계 표준 창작 공정 나침반".
@@ -71,6 +84,16 @@ export function ManualPipelineCompassSection({
   const selectedSymptom = activeSymptomId
     ? MANUAL_SYMPTOM_ROUTES.find((entry) => entry.id === activeSymptomId) ?? null
     : null;
+
+  const stripSteps: readonly ProcessStep[] = MANUAL_PIPELINE_STAGES.map((stage) => {
+    const doneCount = stage.checks.filter((item) => checkedMap[item.id]).length;
+    return {
+      id: stage.id,
+      label: { ko: withoutNumber(stage.shortLabel.ko), en: withoutNumber(stage.shortLabel.en) },
+      glyph: PIPELINE_STAGE_GLYPH[stage.id],
+      note: { ko: `점검 ${doneCount}/${stage.checks.length}`, en: `${doneCount}/${stage.checks.length} checks` },
+    };
+  });
 
   const completedInStage = activeStage.checks.filter((item) => checkedMap[item.id]).length;
   const totalChecks = MANUAL_PIPELINE_STAGES.reduce((sum, stage) => sum + stage.checks.length, 0);
@@ -108,26 +131,6 @@ export function ManualPipelineCompassSection({
     if (!found) return;
     setActiveSymptomId(found.id);
     setActiveStageId(found.stageId);
-  }
-
-  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    let targetIndex: number | null = null;
-    if (event.key === "ArrowRight") {
-      targetIndex = (index + 1) % MANUAL_PIPELINE_STAGES.length;
-    } else if (event.key === "ArrowLeft") {
-      targetIndex = (index - 1 + MANUAL_PIPELINE_STAGES.length) % MANUAL_PIPELINE_STAGES.length;
-    } else if (event.key === "Home") {
-      targetIndex = 0;
-    } else if (event.key === "End") {
-      targetIndex = MANUAL_PIPELINE_STAGES.length - 1;
-    }
-    if (targetIndex === null) return;
-    event.preventDefault();
-    const next = MANUAL_PIPELINE_STAGES[targetIndex]!;
-    setActiveStageId(next.id);
-    requestAnimationFrame(() => {
-      document.getElementById(`manual-pipeline-tab-${next.id}`)?.focus();
-    });
   }
 
   return (
@@ -221,41 +224,24 @@ export function ManualPipelineCompassSection({
         </div>
       ) : null}
 
-      <div
-        className="manual-pipeline-tabs"
-        role="tablist"
-        aria-label={bt("5단계 제작 공정 선택", "Choose production stage")}
-      >
-        {MANUAL_PIPELINE_STAGES.map((stage, index) => {
-          const selected = stage.id === activeStage.id;
-          const stageDoneCount = stage.checks.filter((item) => checkedMap[item.id]).length;
-          return (
-            <button
-              key={stage.id}
-              id={`manual-pipeline-tab-${stage.id}`}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              aria-controls={`manual-pipeline-panel-${stage.id}`}
-              tabIndex={selected ? 0 : -1}
-              data-manual-domain={PIPELINE_STAGE_DOMAIN[stage.id]}
-              className="manual-pipeline-tab"
-              onClick={() => setActiveStageId(stage.id)}
-              onKeyDown={(event) => handleTabKeyDown(event, index)}
-            >
-              <span className="manual-pipeline-tab-step" aria-hidden="true">
-                {stage.stepNumber}
-              </span>
-              <span className="manual-pipeline-tab-label">
-                {bt(stage.shortLabel.ko, stage.shortLabel.en)}
-              </span>
-              <span className="manual-pipeline-tab-count" aria-hidden="true">
-                {stageDoneCount}/{stage.checks.length}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <ProcessStrip
+        steps={stripSteps}
+        done={MANUAL_PIPELINE_STAGES.filter((stage) => stage.checks.every((item) => checkedMap[item.id])).map((stage) => stage.id)}
+        plate="green"
+        outputs="none"
+        label={{ ko: "5단계 제작 공정 선택", en: "Choose production stage" }}
+        sessionKey="manual-pipeline"
+        className="manual-pipeline-strip"
+        selection={{
+          value: activeStage.id,
+          onChange: (id) => {
+            const stage = MANUAL_PIPELINE_STAGES.find((item) => item.id === id);
+            if (stage) setActiveStageId(stage.id);
+          },
+          tabId: (id) => `manual-pipeline-tab-${id}`,
+          panelId: (id) => `manual-pipeline-panel-${id}`,
+        }}
+      />
 
       <div
         id={`manual-pipeline-panel-${activeStage.id}`}

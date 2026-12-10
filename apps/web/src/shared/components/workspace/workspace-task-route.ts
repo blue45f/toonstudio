@@ -8,6 +8,8 @@ export interface WorkspaceTaskRoute {
   readonly titleEn: string;
   readonly hintKo: string;
   readonly hintEn: string;
+  /** 집중 머리의 ← 목적지. 없으면 프로젝트 목록(/studio)으로 돌아간다. */
+  readonly back?: { readonly href: string; readonly labelKo: string; readonly labelEn: string };
 }
 const task = (titleKo: string, titleEn: string, hintKo: string, hintEn: string): WorkspaceTaskRoute =>
   ({ titleKo, titleEn, hintKo, hintEn });
@@ -16,20 +18,27 @@ const focusedTask = (
   titleEn: string,
   hintKo: string,
   hintEn: string,
+  back?: WorkspaceTaskRoute["back"],
 ): WorkspaceTaskRoute => ({
   ...task(titleKo, titleEn, hintKo, hintEn),
   chrome: "focused",
+  ...(back ? { back } : {}),
 });
 const ROUTES: Readonly<Record<string, WorkspaceTaskRoute>> = {
   "/help": { ...task("도움말", "Help", "하려는 작업이나 문제를 검색하세요.", "Search for a task or a problem."), section: "support" },
   "/settings": { ...task("환경 설정", "Settings", "작업 환경과 내 데이터 설정을 확인하세요.", "Review your workspace and data settings."), section: "support" },
-  "/my": { ...task("내 계정", "My account", "계정과 내 활동을 관리해요.", "Manage your account and activity."), section: "support" },
+  "/my": { ...task("내 공간", "My space", "계정과 내 활동을 관리해요.", "Manage your account and activity."), section: "support" },
+  // 캠퍼스 방(/library·/play)도 머리 경로·위치 줄·본문 제목이 같은 이름을 쓰도록 여기서 이름을 정한다. 방과 조작은 그대로다.
+  "/library": { ...task("내 서재", "My library", "담아 둔 작품과 읽은 기록을 모아 봐요.", "Your saved works and reading history."), section: "support" },
+  "/play": { ...task("창작 놀이터", "Creative playground", "가볍게 그리고 놀며 다음 컷의 실마리를 찾아요.", "Sketch for fun and find ideas for your next panel."), section: "explore" },
   "/sitemap": { ...task("전체 기능", "All features", "메뉴 이름보다 하고 싶은 일부터 찾아보세요.", "Find the task you want to accomplish."), section: "support" },
   "/discover": { ...task("작품 찾기", "Discover works", "공개 작품을 찾아보고 다음 작업의 영감을 얻으세요.", "Explore public works for inspiration."), section: "explore" },
   "/ranking": { ...task("작품 랭킹", "Rankings", "출처와 기준을 함께 확인하세요.", "Check the sources and ranking criteria."), section: "explore" },
   "/showcase": { ...task("창작 작품", "Showcase", "공개된 창작 작품과 제작 과정을 살펴보세요.", "Explore published work and creative processes."), section: "explore" },
   "/market": { ...task("소재 찾기", "Find materials", "사용 조건과 호환성을 확인하고 소재를 선택하세요.", "Review usage terms and compatibility."), section: "explore" },
-  "/studio/new": focusedTask("새 프로젝트", "New project", "종류와 시작 형식을 고르고 바로 제작하세요.", "Choose a format and start creating."),
+  // 새 프로젝트는 시작 방법(/create)에서 들어온다 — 머리 ←와 본문의 '시작 방법' 링크가 같은 곳을 가리킨다.
+  "/studio/new": focusedTask("새 프로젝트", "New project", "종류와 시작 형식을 고르고 바로 제작하세요.", "Choose a format and start creating.",
+    { href: "/create", labelKo: "시작 방법", labelEn: "Start options" }),
   "/studio/import": focusedTask("파일 가져오기", "Import files", "원본을 보존하고 지원 범위를 확인한 뒤 가져와요.", "Keep the source and review compatibility before importing."),
   "/studio/templates": focusedTask("시작 템플릿", "Templates", "만들려는 작업에 맞는 시작 형식을 선택하세요.", "Choose a starting format for your work."),
   "/studio/assets": task("소재와 사용 조건", "Materials and usage terms", "필요한 소재를 찾고 현재 작업에 연결하세요.", "Find materials and connect them to your work."),

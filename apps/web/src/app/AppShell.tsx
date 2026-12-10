@@ -310,11 +310,11 @@ export function AppShell({
         {normalizedPath !== "/watch" && !protectedCampus && !isStudioWorkspaceRoutePathname(pathname) ? (
           <aside
             data-watch-global-jump="true"
-            aria-label="스마트워치 컴패니언 바로가기"
+            aria-label={t("app.watchShortcut.label")}
             className="watch-global-jump"
           >
             <Link href="/watch" className="watch-global-jump__link">
-              워치 컴패니언 열기
+              {t("app.watchShortcut.open")}
             </Link>
           </aside>
         ) : null}

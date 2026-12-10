@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 /**
- * Reduced-motion coverage for the workspace page lives in its own file on purpose:
- * motion v12 caches the reduced-motion preference per module registry on the first
- * mount, so a matchMedia stub flipped mid-file would be ignored by later mounts.
- * Vitest isolates files, which makes this file's `true` stub deterministic.
+ * Motion coverage for the workspace context panel. The panel is a top-layer <dialog>, so a
+ * wrapper transform never reaches it: the shared dialog rule in atelier-motion.css owns the
+ * entrance (200ms, no overshoot, instant for keyboard and reduced motion) and the page only
+ * hands over the trigger-side origin. Closing must not be held open by a wrapper exit animation.
  */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -80,19 +80,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("studio workspace page under reduced motion", () => {
-  it("mounts the context panel without an entrance animation", () => {
+describe("studio workspace context panel motion", () => {
+  it("hands the header-right origin to the dialog instead of animating a wrapper", () => {
     render(<App entries={["/home?project=older&panel=tools"]} />);
-    const motion = document.querySelector<HTMLElement>(".workspace-panel-motion");
-    expect(motion).toBeTruthy();
-    // initial={false}: no entrance offset — motion keeps the transform at identity.
-    expect(motion?.style.transform).toBe("none");
+    const wrapper = document.querySelector<HTMLElement>(".workspace-panel-motion");
+    expect(wrapper).toBeTruthy();
+    expect(wrapper?.style.getPropertyValue("--dialog-origin")).toBe("top right");
+    expect(wrapper?.style.transform).toBe("");
+    expect(wrapper?.style.opacity).toBe("");
   });
 
-  it("removes the context panel without an exit animation", async () => {
+  it("removes the context panel in the same commit as the close", () => {
     render(<App entries={["/home?project=older&panel=tools"]} />);
     expect(document.querySelector(".workspace-panel-motion aside")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "패널 닫기" }));
-    await waitFor(() => expect(document.querySelector(".workspace-panel-motion")).toBeNull());
+    expect(document.querySelector(".workspace-panel-motion")).toBeNull();
   });
 });

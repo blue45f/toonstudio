@@ -250,9 +250,9 @@ export function CharacterInterviewPanel(props: CharacterInterviewPanelProps) {
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-raised" aria-hidden="true">
             <div
-              className="h-full rounded-full bg-accent transition-all motion-reduce:transition-none"
+              className="h-full w-full origin-left rounded-full bg-accent transition-transform duration-200 ease-out motion-reduce:transition-none"
               style={{
-                width: `${Math.round((canon.grounding.sourcedFields.length / Math.max(1, canon.grounding.sourcedFields.length + canon.grounding.missingFields.length)) * 100)}%`,
+                transform: `scaleX(${canon.grounding.sourcedFields.length / Math.max(1, canon.grounding.sourcedFields.length + canon.grounding.missingFields.length)})`,
               }}
             />
           </div>

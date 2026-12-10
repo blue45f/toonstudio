@@ -161,4 +161,31 @@ describe("구인 광장 셸", () => {
     expect(work).toBe("선화 작가 자리에 관심 있어요.");
     expect(work).not.toMatch(/undefined|0원|\(\)/);
   });
+
+  it("한 화면 작업대: 무대 조작·걷기 안내·내 상태 알리기는 무대 틀 안 아래 띠에 있고, 무대 다음은 바로 탭 줄이다", () => {
+    render(<MmorpgRecruitmentPlazaPanel />);
+    const slot = document.querySelector<HTMLElement>("[data-plaza-stage-slot]");
+    const footer = slot?.querySelector<HTMLElement>("[data-plaza-stage-footer]");
+    expect(footer).not.toBeNull();
+    expect(footer?.querySelector('[data-testid="plaza-stage-settings-trigger"]')).not.toBeNull();
+    expect(footer?.querySelector('[data-testid="plaza-stage-react-trigger"]')).not.toBeNull();
+    expect(footer?.querySelector("[data-plaza-stage-hint]")?.textContent).toBe("누른 곳으로 걸어가요 · 방향키도 돼요");
+    expect(footer?.textContent).toContain("내 상태 알리기");
+    // 무대가 든 칸에는 무대 하나뿐이고, 그다음 칸(맥락 칸)의 첫 줄이 탭 줄이다.
+    const column = slot?.parentElement;
+    expect(column?.children).toHaveLength(1);
+    expect(column?.nextElementSibling?.firstElementChild?.hasAttribute("data-plaza-tabs")).toBe(true);
+    // 높이 식은 보기 전환 줄 자리(--plaza-top-offset)와, 두 칸 배치에서도 하단 탭이 보이는 폭(1024~1179px)의 하단 탭 높이를 뺀다.
+    const style = screen.getByRole("region", { name: "구인 광장" }).getAttribute("style") ?? "";
+    expect(style).toContain("--plaza-top-offset");
+    expect(style).toMatch(/--plaza-wb-h:[^;]*- var\(--site-bottom-tabs-height, 0px\)/);
+  });
+
+  it("예시를 켜면 '예시' 표지는 무대 아래 띠에 있고(바닥 그림 위 아님), 이름표 꼬리 '예시 설정값'은 바닥에 없다", () => {
+    render(<MmorpgRecruitmentPlazaPanel />);
+    act(() => usePlazaStore.getState().setExampleMode(true));
+    const marker = document.querySelector("[data-plaza-example-marker]");
+    expect(marker?.closest("[data-plaza-stage-footer]")).not.toBeNull();
+    expect(screen.getByTestId("plaza-spatial-floor-canvas").textContent ?? "").not.toContain("예시 설정값");
+  });
 });

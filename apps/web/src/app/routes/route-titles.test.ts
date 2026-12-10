@@ -12,7 +12,7 @@ describe("route title resolution", () => {
     expect(resolveRouteTitle("/about/studio/", translate, "en")).toBe(PRODUCT_IDENTITY.en.seoTitle);
   });
 
-  it("uses the product identity registry for the all-in-one homepage title", () => {
+  it("uses the product identity registry for the homepage title", () => {
     expect(resolveRouteTitle("/", translate, "ko")).toBe(PRODUCT_IDENTITY.ko.seoTitle);
     expect(resolveRouteTitle("/", translate, "en")).toBe(PRODUCT_IDENTITY.en.seoTitle);
   });
@@ -37,13 +37,35 @@ describe("route title resolution", () => {
     expect(resolveRouteTitle("/studio/assets", translate)).toBe("route.studioAssets");
   });
 
+  it("names the work library and the character picker by their own keys, not the shared studio fallback", () => {
+    // `route.studio`는 여러 스튜디오 도구가 함께 쓰는 일반 제목이다. 서재(/studio)의 이름 "내 작업"을
+    // 그 키에 넣으면 /music·/brush-lab·캐릭터 선택 화면의 탭 제목까지 "내 작업"이 된다(실제로 그랬다).
+    expect(resolveRouteTitle("/studio", translate)).toBe("route.myWork");
+    expect(resolveRouteTitle("/onboarding/character", translate)).toBe("route.characterOnboarding");
+    expect(resolveRouteTitle("/music", translate)).not.toBe(resolveRouteTitle("/studio", translate));
+  });
+
   it("uses specific titles for the unified team surfaces", () => {
     expect(resolveRouteTitle("/team", translate)).toBe("협업 홈");
     expect(resolveRouteTitle("/team/people", translate)).toBe("사람·권한 관리");
     expect(resolveRouteTitle("/team/people/workspace-a", translate)).toBe("사람·권한 관리");
     // 합류 시트만은 초대받은 사람의 화면이라 전용 제목을 쓴다.
     expect(resolveRouteTitle("/team/people/join", translate)).toBe("팀 합류");
-    expect(resolveRouteTitle("/team/recruiting", translate)).toBe("인재·지원 관리");
+    expect(resolveRouteTitle("/team/recruiting", translate)).toBe("받은 지원 관리");
+  });
+
+  it("고른 언어로 문서 제목을 돌려주고, 영어 모드 제목에는 한글이 남지 않는다", () => {
+    expect(resolveRouteTitle("/home", translate, "ko")).toBe("내 홈");
+    expect(resolveRouteTitle("/home", translate, "en")).toBe("My home");
+    // /team/recruiting 은 받은 지원을 관리하는 화면이다(하위 경로도 같은 이름).
+    expect(resolveRouteTitle("/team/recruiting", translate, "ko")).toBe("받은 지원 관리");
+    expect(resolveRouteTitle("/team/recruiting", translate, "en")).toBe("Applications");
+    expect(resolveRouteTitle("/team/recruiting/role-1", translate, "en")).toBe("Applications");
+    expect(resolveRouteTitle("/collaborate/post-1", translate, "en")).toBe("Jobs and commissions");
+    for (const path of ["/home", "/team", "/team/people/a", "/team/people/join", "/team/recruiting", "/collaborate", "/collaborate/x",
+      "/messages/thread", "/auth/callback", "/discover/works", "/watch", "/research/open-data/nasa"]) {
+      expect(resolveRouteTitle(path, translate, "en"), path).not.toMatch(/[가-힣]/u);
+    }
   });
 
   it("provides specific accessible labels for canvas-first studio workspaces", () => {

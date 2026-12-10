@@ -19,10 +19,34 @@
 .workspace-task-purpose p{margin:0;color:var(--color-fg-2);font-size:13px;line-height:1.7;max-width:65ch}
 .workspace-task-purpose a{display:inline-flex;align-items:center;gap:6px;min-height:44px;flex:none;font-size:13px;color:var(--color-accent)}
 .workspace-task-route-content{min-width:0;min-height:0}
-/* 5단계 창작 여정 스텝퍼: 현재 단계 안료(creation·3d·collab·market·support)와 상단 진행선을 선명하게 표시한다. */
-.workspace-task-shell [data-role-journey-bar]{border-color:color-mix(in oklch,var(--ts-journey-tone,var(--color-line)) 32%,var(--color-line));background:var(--color-panel);box-shadow:none}
-.workspace-task-shell [data-role-journey-bar]::before{display:block}
-.workspace-task-shell [data-role-journey-bar] :is(a,button):is(:hover,:focus-visible){border-color:color-mix(in oklch,var(--ts-journey-tone,var(--color-accent)) 52%,var(--color-line-strong))}
+/* 위치 줄 한 줄: 왼쪽 위치(여정 접힘), 오른쪽 공간 도구 아이콘. 색 테두리·색 머리선 없이 아래 구분선 하나만 둔다. */
+.workspace-task-shell .workspace-task-content:has(>.campus-toolbar){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;column-gap:0;row-gap:12px}
+.workspace-task-shell .workspace-task-content:has(>.campus-toolbar)>.campus-toolbar{grid-column:2;grid-row:1;align-self:stretch;display:flex;align-items:center;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:inset 0 -1px 0 var(--color-line)}
+.workspace-task-shell .workspace-task-content:has(>.campus-toolbar)>[data-role-journey-bar]{grid-column:1;grid-row:1;align-self:stretch;margin:0}
+/* 본문 묶음(passthrough·route-content)은 display:contents라 그 자식까지 두 칸을 다 쓰게 한다. */
+.workspace-task-shell .workspace-task-content:has(>.campus-toolbar)>:not(.campus-toolbar,[data-role-journey-bar]),
+.workspace-task-shell .workspace-task-content:has(>.campus-toolbar) :is(.workspace-task-passthrough,.workspace-task-route-content)>*{grid-column:1/-1}
+.workspace-task-shell .workspace-task-content>.campus-toolbar .campus-controls{flex-wrap:nowrap;gap:2px}
+.workspace-task-shell .workspace-task-content>.campus-toolbar :is(.campus-control,.campus-view-options>summary){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px;border-color:transparent;border-radius:var(--site-control-radius,.625rem);background:none;color:var(--color-fg-2);font-size:13px;white-space:nowrap}
+.workspace-task-shell .workspace-task-content>.campus-toolbar :is(.campus-control,.campus-view-options>summary):hover{background:var(--color-raised);color:var(--color-fg)}
+.workspace-task-shell .workspace-task-content>.campus-toolbar .campus-privacy-toggle[aria-pressed=true]{color:var(--color-fg);background:var(--color-raised)}
+.workspace-task-shell .workspace-task-content>.campus-toolbar .campus-view-options{position:relative}
+.workspace-task-shell .workspace-task-content>.campus-toolbar .campus-view-options[open]{flex-basis:auto;order:0}
+.workspace-task-shell .workspace-task-content>.campus-toolbar .campus-view-options-body{position:absolute;top:calc(100% + 4px);right:0;z-index:40;min-width:15rem;padding:8px;border:1px solid var(--color-line);border-radius:12px;background:var(--color-panel);box-shadow:var(--elevation-2)}
+.workspace-task-shell .workspace-task-content>[data-role-journey-bar]{position:relative;margin:0 0 12px;padding:0;border:0;border-radius:0;background:none;box-shadow:inset 0 -1px 0 var(--color-line);overflow:visible}
+.workspace-task-shell .workspace-task-content>[data-role-journey-bar]::before{content:none;display:none}
+.workspace-task-shell details[data-role-journey-bar]>summary{padding-inline:0 8px;border-radius:var(--site-control-radius,.625rem)}
+.workspace-task-shell details[data-role-journey-bar]>summary:hover{color:var(--color-fg)}
+/* 펼친 공간 안내는 떠 있는 면 하나(불투명 면·선·그림자 하나)로 열려 아래 본문을 밀지 않는다. */
+.workspace-task-shell details[data-role-journey-bar]>[data-role-journey-body]{position:absolute;top:calc(100% + 4px);left:0;z-index:40;width:min(60rem,var(--journey-panel-room,calc(100vw - 24px)));max-height:min(70vh,36rem);overflow:auto;overscroll-behavior:contain;border:1px solid var(--color-line);border-radius:12px;background:var(--color-panel);box-shadow:var(--elevation-2)}
+/* 넓은 화면에서는 5단계가 면 안의 5칸에 다 들어온다(긴 이름은 말줄임, 전체 이름은 title). 공통 여정 규칙의 flex를 이 선택자가 덮는다. */
+@media(min-width:64rem){
+ .workspace-task-shell [data-role-journey-bar] ol[data-journey-stage-list]{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;padding-bottom:0}
+ .workspace-task-shell [data-role-journey-bar] ol[data-journey-stage-list]>li{min-width:0}
+ .workspace-task-shell [data-role-journey-bar] ol[data-journey-stage-list] a{width:100%;min-width:0;padding-inline:10px}
+}
+.workspace-task-shell [data-role-journey-bar] :is(a,button):is(:hover,:focus-visible){border-color:var(--color-line-strong)}
+.workspace-task-shell [data-role-journey-bar] :is(a,button):not(:disabled):active{transform:none}
 .workspace-task-shell :is(input,textarea):focus-visible{outline:2px solid var(--color-accent);outline-offset:3px}
 .workspace-task-shell .workspace-main :is(a,button,input,select,textarea){scroll-margin-block:20px 100px}
 @media(max-width:767px){
@@ -32,12 +56,7 @@
  .workspace-task-breadcrumb{order:3;flex-basis:100%;font-size:12px;border-top:1px solid var(--color-line);margin-top:2px;padding-top:2px}
  .workspace-task-breadcrumb a{min-height:44px}
  .workspace-task-content{padding:8px 12px 24px;overflow:visible}
- .workspace-task-shell .campus-toolbar{margin-bottom:6px;padding:2px 0 6px;border:0;border-bottom:1px solid var(--color-line);border-radius:0;background:transparent;box-shadow:none}
- .workspace-task-shell .campus-controls[data-campus-compact-bar="true"]{flex-wrap:wrap;align-items:center;gap:4px 6px}
- .workspace-task-shell .campus-controls[data-campus-compact-bar="true"] .campus-control{min-height:44px;padding:0 10px;border-radius:8px;font-size:12px;white-space:nowrap}
- .workspace-task-shell .campus-controls[data-campus-compact-bar="true"] .campus-view-options-body{padding-block:6px;gap:6px}
  .workspace-task-shell .workspace-sidebar .workspace-nav [data-navigation-entry]{--ts-nav-tone:var(--color-accent)}
- .workspace-task-shell [data-role-journey-bar]{margin-block:0 8px;border-radius:12px}
  .workspace-task-shell [data-ai-hub] header nav>ul{padding-inline:6px 28px;scroll-padding-inline:12px 28px;-webkit-mask-image:linear-gradient(90deg,var(--color-fg) 0,var(--color-fg) calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,var(--color-fg) 0,var(--color-fg) calc(100% - 24px),transparent 100%)}
  .workspace-task-purpose{align-items:flex-start;flex-wrap:wrap;gap:4px;margin-bottom:12px}
  .workspace-task-purpose p{font-size:12px;flex:1 1 190px}
@@ -68,3 +87,8 @@
  .workspace-focused-location>a{width:44px;justify-content:center;padding:0}
 }
 @media(prefers-reduced-motion:reduce){.workspace-focused-shell *{scroll-behavior:auto!important}}
+/* 작업공간 틀은 머리의 위치 줄이 현재 경로를 이미 보인다. 라우트 빵부스러기는 지우지 않고 이 틀 안에서만 숨겨 위치를 한 번만 그린다. */
+:is([data-workspace-surface="task"],[data-workspace-surface="focused"]) [data-route-breadcrumb]{display:none}
+/* 작업 틀에서는 위치 줄의 공간 안내가 같은 5단계 지도를 이미 보인다. 레일 아래 단계 줄(두 번째 표시)은 이 틀 안에서만 그리지 않는다.
+ * 레일만 있는 화면(내 홈 등)은 그대로 보인다. 창작자 지원(/creator-support)은 5단계 '지원'(/studio/support) 화면에서 이어진다. */
+[data-workspace-surface="task"] [data-workspace-journey-hub]{display:none}

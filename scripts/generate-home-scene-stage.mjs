@@ -11,6 +11,7 @@
  * - 무대 늦은 청크: …/stage/home-scene-stage-late.generated.ts (2~4장면. 히어로가 뜬 뒤 동적 import)
  * - 시작 카드: apps/web/public/brand/manuscript-cards/{start,story,together}-{wide,tall}.svg
  *   (색 값을 박은 정적 판. `<img>`로 쓴다. 홈 밖 화면도 같은 파일을 쓴다)
+ * - 마무리 밴드 그림: apps/web/public/brand/home/finale-{wide,tall}.svg(완성본 휴대폰 화면, 같은 규칙)
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -23,9 +24,14 @@ import { deskSvg, sceneCut, sceneDraw, sceneFinish, sceneStory } from "./lib/hom
 const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STAGE_DIRECTORY = "apps/web/src/domains/marketing/home-scene-reel/stage";
 const CARD_DIRECTORY = "apps/web/public/brand/manuscript-cards";
+/** 홈에만 쓰는 그림(마무리 밴드의 완성본). 시작 카드와 같은 생성기·같은 색 규칙을 쓴다. */
+const HOME_ART_DIRECTORY = "apps/web/public/brand/home";
 
-/** 장면 하나 25,000B, 장면 넷 gzip 20,480B, 카드 한 장 30,000B. */
-export const HOME_SCENE_STAGE_BUDGET = Object.freeze({ scene: 25_000, scenesGzip: 20_480, card: 30_000 });
+/**
+ * 장면 하나 25,000B, 장면 넷 gzip 21,000B, 카드 한 장 30,000B.
+ * 장면 넷 gzip은 1장면 끝 그림에 말풍선·대사 한 줄(끝 그림이 웹툰 원고로 읽히게)을 더하며 20,480B에서 올렸다.
+ */
+export const HOME_SCENE_STAGE_BUDGET = Object.freeze({ scene: 25_000, scenesGzip: 21_000, card: 30_000 });
 
 const RENAME = { "ink-scene": "home-reel-scene", "ink-desk": "home-reel-desk" };
 /** 시안의 지역 변수를 저장소 무대 토큰으로 바꾼다. 토큰 이름을 바꾸면 이 표도 같이 바꾼다. */
@@ -82,7 +88,8 @@ export function buildHomeSceneStage() {
   const ratio = { "16x10": "wide", "4x5": "tall" };
   for (const card of cards()) {
     const [kind, size] = card.name.split(/-(?=\d)/);
-    files.set(`${CARD_DIRECTORY}/${kind}-${ratio[size]}.svg`, `${cardStatic(card.svg)}\n`);
+    const directory = kind === "finale" ? HOME_ART_DIRECTORY : CARD_DIRECTORY;
+    files.set(`${directory}/${kind}-${ratio[size]}.svg`, `${cardStatic(card.svg)}\n`);
   }
 
   const sizes = scenes.map((s) => Buffer.byteLength(s));

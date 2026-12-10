@@ -135,15 +135,15 @@ export type FortuneTab = "today" | "monthly" | "yearly" | "saju" | "compatibilit
 
 // 탭 메타데이터 단일 소스 — 라벨·히어로 영문·태그라인을 한 곳에서 관리.
 // (기존 TAB_LABEL_KO + 탭 배열 + 헤더 삼항 체인을 대체)
-export const FORTUNE_TAB_META: Record<FortuneTab, { labelKo: string; heroEn: string; taglineKo: string }> = {
-  today: { labelKo: "오늘의 운세", heroEn: "TODAY'S ORACLE", taglineKo: "오늘 하루의 종합 운세 기운" },
-  monthly: { labelKo: "월간 운세", heroEn: "MONTHLY ORACLE", taglineKo: "이번 달의 흐름과 테마" },
-  yearly: { labelKo: "연간 운세", heroEn: "YEARLY ORACLE", taglineKo: "올해의 큰 흐름과 월별 운세" },
-  zodiac: { labelKo: "별자리", heroEn: "ZODIAC HOROSCOPE", taglineKo: "생일로 보는 별자리 오늘의 운세" },
-  saju: { labelKo: "사주팔자", heroEn: "SAJU MANSE", taglineKo: "생년월일 오행 밸런스 결과" },
-  compatibility: { labelKo: "인연 궁합", heroEn: "RELATION COMPATIBILITY", taglineKo: "두 사람의 기운 융합 및 매칭 스코어" },
-  prescription: { labelKo: "독서 처방", heroEn: "READING PRESCRIPTION", taglineKo: "당신의 고민을 위로해 줄 맞춤 추천 책장" },
-  tarot: { labelKo: "타로 리딩", heroEn: "TAROT READING", taglineKo: "선택한 카드의 오늘 기운" },
+export const FORTUNE_TAB_META: Record<FortuneTab, { labelKo: string; taglineKo: string }> = {
+  today: { labelKo: "오늘의 운세", taglineKo: "오늘 하루의 종합 운세 기운" },
+  monthly: { labelKo: "월간 운세", taglineKo: "이번 달의 흐름과 테마" },
+  yearly: { labelKo: "연간 운세", taglineKo: "올해의 큰 흐름과 월별 운세" },
+  zodiac: { labelKo: "별자리", taglineKo: "생일로 보는 별자리 오늘의 운세" },
+  saju: { labelKo: "사주팔자", taglineKo: "생년월일 오행 밸런스 결과" },
+  compatibility: { labelKo: "인연 궁합", taglineKo: "두 사람의 기운 융합 및 매칭 스코어" },
+  prescription: { labelKo: "독서 처방", taglineKo: "당신의 고민을 위로해 줄 맞춤 추천 책장" },
+  tarot: { labelKo: "타로 리딩", taglineKo: "선택한 카드의 오늘 기운" },
 };
 export const FORTUNE_TAB_ORDER: FortuneTab[] = ["today", "monthly", "yearly", "zodiac", "saju", "compatibility", "prescription", "tarot"];
 

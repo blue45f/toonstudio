@@ -224,3 +224,11 @@ apps/web/public/assets/3d/environments/mcp-free-v1/.work/
 # Local AgentDB / RuVector runtime state files (never commit)
 agentdb.rvf
 agentdb.rvf.*
+
+# 원고 그림과 제품 녹화 생성물
+/apps/web/public/brand/manuscript-cards/*.svg
+/apps/web/public/brand/home/finale-*.svg
+/apps/web/public/brand/footage/
+/apps/web/src/shared/components/manuscript/art/**/*.generated.ts
+/apps/web/src/shared/components/manuscript/art/**/*.generated.tsx
+/apps/web/src/shared/components/manuscript/footage/clips/*.generated.ts

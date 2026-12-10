@@ -1,0 +1,136 @@
+/*
+ * ProcessStrip — 화살표로 이은 콘티 칸. 판은 면(배경)에만, 선·글자는 먹.
+ * 지금 칸 강조는 안쪽 그림자·망점 배경만 바꾼다(칸 크기·자리 변화 0).
+ */
+.ps { --ps-gap: 1.75rem; container-type: inline-size; color: var(--print-ink); }
+.ps-frame {
+  min-width: 0;
+  padding: 1rem 1.25rem 1.125rem;
+  border: 1.5px solid var(--print-ink);
+  background-color: var(--print-paper);
+}
+.ps-frame:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
+.ps-list {
+  display: grid;
+  grid-template-columns: repeat(var(--ps-count), minmax(0, 1fr));
+  gap: 1.25rem var(--ps-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ps-frame[data-layout="two-rows"] .ps-list { grid-template-columns: repeat(var(--ps-cols), minmax(0, 1fr)); }
+.ps-frame[data-layout="column"] .ps-list { grid-template-columns: minmax(0, 1fr); row-gap: 1.75rem; }
+.ps-frame[data-layout="steps"] .ps-cell { margin-top: calc(var(--ps-i) * 0.875rem); }
+.ps-cell { position: relative; min-width: 0; }
+
+/* 칸 본체: 단추·링크·글 모두 같은 틀. */
+.ps .ps-body {
+  display: grid;
+  gap: 0.375rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: default;
+}
+.ps :is(a, button).ps-body { cursor: pointer; }
+.ps :is(a, button).ps-body:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; border-radius: 2px; }
+
+.ps-panel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  padding: 0.375rem;
+  border: 1.5px solid var(--print-ink);
+  background-color: var(--print-paper);
+  transition: box-shadow 150ms var(--ease-out, ease-out);
+}
+.ps-glyph { display: block; width: min(100%, 10.5rem); height: auto; overflow: visible; }
+:is(a, button).ps-body:hover .ps-panel { box-shadow: 4px 4px 0 var(--print-ink); }
+
+/* 지금 칸: 굵은 먹(안쪽 1.5px 더) + 칸 아래 가장자리의 정지한 판 망점 띠 — 그림의 망점과 겹치지 않게 띠로만. */
+.ps-cell[data-state="current"] > .ps-body .ps-panel { box-shadow: inset 0 0 0 1.5px var(--print-ink); }
+.ps-cell[data-state="current"] > .ps-body .ps-panel::before {
+  content: "";
+  position: absolute;
+  inset: auto 3px 3px;
+  height: 0.625rem;
+  background-image: radial-gradient(circle, var(--print-plate) 0 1.15px, transparent 1.4px);
+  background-size: 5px 5px;
+}
+:is(a, button).ps-body:hover .ps-panel:is(.ps-cell[data-state="current"] *) { box-shadow: inset 0 0 0 1.5px var(--print-ink), 4px 4px 0 var(--print-ink); }
+.ps-done { position: absolute; top: 0.25rem; right: 0.25rem; line-height: 0; }
+
+.ps-caption { display: block; min-width: 0; font-size: 0.875rem; font-weight: 700; line-height: 1.3; word-break: keep-all; }
+.ps-num { font-size: 0.75rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.ps-cell[data-state="current"] > .ps-body .ps-label {
+  background-image: linear-gradient(transparent 56%, var(--print-plate) 56%, var(--print-plate) 94%, transparent 94%);
+}
+.ps-note { font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ps-outputs { display: grid; gap: 0.125rem; font-size: 0.75rem; line-height: 1.35; }
+.ps-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 화살표: 칸 사이 틈 가운데(그림 칸 높이의 가운데). */
+.ps-arrow {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: calc(var(--ps-gap) - 0.5rem);
+  height: auto;
+  margin-left: 0.25rem;
+  translate: 0 -50%;
+  overflow: visible;
+  pointer-events: none;
+}
+.ps-frame[data-layout="column"] .ps-arrow {
+  top: 100%;
+  left: 50%;
+  margin: 0.375rem 0 0;
+  width: 1.25rem;
+  rotate: 90deg;
+  translate: -50% 0;
+}
+.ps-frame[data-layout="two-rows"] .ps-cell[data-row-end="true"] .ps-arrow { display: none; }
+
+/* 관문: 앞 칸과의 경계에 먹 점선. */
+.ps-cell[data-gate="true"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--ps-gap) / -2);
+  border-left: 1.5px dashed var(--print-ink);
+}
+
+/* 가지: 부모 칸 아래로 점선 연결 + 작은 칸. */
+.ps-branch { display: grid; gap: 0.75rem; margin: 0.875rem 0 0; padding: 0 0 0 0.875rem; list-style: none; border-left: 1.5px dotted var(--print-ink); }
+.ps-cell--branch .ps-glyph { width: min(100%, 4rem); }
+
+/* 폰(좁은 칸): 5칸 이상은 두 줄, 4칸 이하는 가로 넘김. 그림 64px + 이름표, 결과물은 지금 칸만. */
+@container (max-width: 559px) {
+  .ps { --ps-gap: 1.125rem; }
+  .ps-frame { padding: 0.75rem 0.75rem 0.875rem; }
+  .ps-frame[data-many="true"]:is([data-layout="row"], [data-layout="steps"]) .ps-list { grid-template-columns: repeat(var(--ps-cols), minmax(0, 1fr)); }
+  .ps-frame[data-many="true"] .ps-cell { margin-top: 0; }
+  .ps-frame[data-many="true"] .ps-cell[data-row-end="true"] .ps-arrow { display: none; }
+  .ps-frame[data-many="false"]:not([data-layout="column"]) { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 0.25rem; }
+  .ps-frame[data-many="false"]:not([data-layout="column"]) .ps-list { grid-template-columns: repeat(var(--ps-count), minmax(5.5rem, 1fr)); }
+  .ps-glyph { width: min(100%, 4rem); }
+  .ps-panel { padding: 0.25rem; }
+  .ps-caption { font-size: 0.8125rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .ps-num { display: none; }
+  .ps-cell:not([data-state="current"]) .ps-outputs { display: none; }
+}
+
+@media (forced-colors: active) {
+  .ps-frame, .ps-panel { border-color: CanvasText; background: Canvas; }
+  .ps-cell[data-state="current"] > .ps-body .ps-panel { box-shadow: inset 0 0 0 2px CanvasText; }
+  .ps-cell[data-state="current"] > .ps-body .ps-panel::before { display: none; }
+  .ps-cell[data-state="current"] > .ps-body .ps-label { background-image: none; text-decoration: underline; }
+}

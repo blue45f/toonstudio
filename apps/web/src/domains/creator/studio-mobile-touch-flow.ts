@@ -235,15 +235,8 @@ export function resolveStudioMobileTouchPlan(surface: string): StudioMobileTouch
     ?? UNKNOWN_SURFACE_PLAN;
 }
 
-/** 좁은 폭 경계: 스튜디오 모바일 레이아웃 분기(useIsMobile)와 같은 1023px. */
-export const STUDIO_TOUCH_NARROW_QUERY = "(max-width: 1023px)";
-/**
- * 태블릿 가로 경계: 데스크톱 레이아웃 폭(1024px 이상)이지만 주 포인터가 터치인 경우.
- * 이 구간은 모바일 레이아웃도 안내도 없이 데스크톱 크기 대상을 터치로 눌러야 했던 공백이라,
- * 진입 안내만은 띄워 경계를 먼저 알린다. 1366px를 넘는 거친 포인터(대형 터치 모니터 등)는
- * 데스크톱으로 본다 — 그 폭에서는 데스크톱 레이아웃 자체가 동작 범위다.
- */
-export const STUDIO_TOUCH_TABLET_QUERY = "(pointer: coarse) and (min-width: 1024px) and (max-width: 1366px)";
+// 경계 질의의 정본은 studio-shell/studio-touch-viewport-queries.ts 다(진입 그래프가 이 계획표를 끌지 않게 떼어 둠).
+export { STUDIO_TOUCH_NARROW_QUERY, STUDIO_TOUCH_TABLET_QUERY } from "./studio-shell/studio-touch-viewport-queries";
 
 export type StudioTouchViewportKind = "touch-narrow" | "touch-tablet" | "desktop";
 

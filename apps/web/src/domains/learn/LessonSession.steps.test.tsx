@@ -33,7 +33,12 @@ describe("한 과제 중심 강좌 단계", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByRole("textbox", { name: "나의 실습 메모" })).toBeNull();
-    expect(within(screen.getByRole("navigation", { name: "수업 단계" })).getAllByRole("button")).toHaveLength(3);
+    // 진행 고리 + 단계 목록 → 칸 네 개(목표·한 과제·자가 확인·참고 자료) 하나. 끝낸 수를 먼저 읽힌다.
+    const steps = screen.getByRole("navigation", { name: "수업 단계" });
+    expect(within(steps).getAllByRole("button").map((button) => button.textContent)).toEqual(["1목표", "2한 과제", "3자가 확인", "4참고 자료"]);
+    expect(within(steps).getByRole("list").tagName).toBe("OL");
+    expect(steps.textContent).toContain("0개 끝냄 · 자가 점검 0%");
+    expect(screen.queryByRole("img", { name: /수업 진행률/u })).toBeNull();
     expect(screen.getByRole("button", { name: "개념·용어·출처 선택 자료" })).toBeTruthy();
     expect(stepButton("목표").getAttribute("aria-current")).toBe("step");
   });

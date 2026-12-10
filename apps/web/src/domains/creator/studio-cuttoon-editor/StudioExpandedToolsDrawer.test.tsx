@@ -72,6 +72,20 @@ describe("StudioExpandedToolsDrawer", () => {
     expect(formatShortcutKeycaps("Shift+Alt+P")).toEqual(["Shift", "Alt", "P"]);
   });
 
+  it("분류 탭은 그림 파일 대신 분류마다 다른 선 글리프를 쓰고, 분류 이름에는 다른 제품 이름이 없다", () => {
+    render(<StudioExpandedToolsDrawer open initialCategory="all" onClose={vi.fn()} />);
+    const tablist = screen.getByTestId("expanded-tools-category-tabs");
+    expect(tablist.querySelectorAll("img")).toHaveLength(0);
+    const glyphs = [...tablist.querySelectorAll("svg[data-studio-expanded-category-glyph]")];
+    expect(glyphs).toHaveLength(STUDIO_EXPANDED_TOOL_CATEGORIES.length);
+    // 같은 모양을 되풀이하지 않는다: 분류마다 lucide 글리프가 다르다.
+    expect(new Set(glyphs.map((glyph) => glyph.getAttribute("class")))).toHaveProperty("size", STUDIO_EXPANDED_TOOL_CATEGORIES.length);
+    for (const cat of STUDIO_EXPANDED_TOOL_CATEGORIES) {
+      expect(cat.aliasChipKo).not.toMatch(/포토샵|크리타|피그마|일러스트|ABLER|블렌더|Plotr|Manyfast|프로덕션/iu);
+      expect(cat.labelEn.length).toBeGreaterThan(0);
+    }
+  });
+
   it("6대 카테고리 탭은 순수 한국어 작가명만 노출하며 경쟁 툴 별칭 검색은 100% 매칭한다", () => {
     const onClose = vi.fn();
     render(<StudioExpandedToolsDrawer open initialCategory="bg3d-dcc" onClose={onClose} />);

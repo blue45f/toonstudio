@@ -33,6 +33,11 @@ import { studioUiDensityAllows } from "../studio-ui-density";
 import { StudioDrawingClarityMenuPopover } from "./StudioDrawingClarityMenuPopover";
 import { StudioWorkflowStageCompassPopover, type StudioHeaderWorkflowStageKey } from "./StudioWorkflowStageCompassPopover";
 import { useStudioCanvasOnlyKey } from "./use-studio-canvas-only-key";
+import { useStudioClarityTabletShell } from "./use-studio-clarity-tablet-shell";
+import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
+import { runStudioStageTransition as runStageViewTransition } from "./StudioDrawingClarityBarStageTransition";
+import { useStudioManualSaveConfirm } from "./StudioDrawingClarityBarSaveConfirm";
+import { StudioDrawingClarityPaneMenu } from "./StudioDrawingClarityBarPaneMenu";
 import { useStudioLiveCollaboration } from "../live/studio-live-collaboration-context";
 import {
   StudioDrawingPreviewContext,
@@ -43,6 +48,7 @@ import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSe
 
 import "./StudioDrawingClarity.css";
 import "./StudioDrawingJewelChrome.css";
+import "./StudioDrawingClarityBarLook.css";
 
 const LazyStudioDrawingClarityExport = lazyRetry(
   () => import("./StudioDrawingClarityExport").then((module) => ({ default: module.StudioDrawingClarityExport })),
@@ -70,30 +76,6 @@ const LazyStudioDrawingProjectTools = lazyRetry(
   "StudioDrawingProjectTools",
 );
 
-/** reduced-motion을 존중하며 5단계 제작 공정 전환에 View Transitions API를 적용한다. */
-function runStageViewTransition(action: () => void): void {
-  if (typeof document === "undefined" || typeof window === "undefined") {
-    action();
-    return;
-  }
-  const prefersReduced =
-    typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const docWithTransition = document as Document & {
-    startViewTransition?: (callback: () => void) => unknown;
-  };
-  if (prefersReduced || typeof docWithTransition.startViewTransition !== "function") {
-    action();
-    return;
-  }
-  try {
-    docWithTransition.startViewTransition(() => {
-      action();
-    });
-  } catch {
-    action();
-  }
-}
-
 const EDITOR_SELECTOR = '[data-studio-editor="true"]';
 interface ExpandedToolsLaunch {
   readonly scope: string;
@@ -104,6 +86,7 @@ interface ExpandedToolsLaunch {
 /** 메뉴와 같은 명령 바인딩과 저장 책임을 쓰는 기본 드로잉 화면이다. */
 export function StudioDrawingClarityBar({ session: s, projectUtilities }: { readonly session: StudioCuttoonEditorViewSession; readonly projectUtilities?: ReactNode }) {
   useStudioImageToolInspectorWake(s.studioMobileEditingDockHandlers.openInspectorRoute);
+  useStudioManualSaveConfirm();
   const clarity = useStudioDrawingClarity();
   const documentLayout = useContext(StudioDocumentLayoutContext);
   const expandedScope = JSON.stringify(documentLayout
@@ -236,6 +219,9 @@ function StudioDrawingClarityDesktopBar({
   readonly onOpenShare: (trigger: HTMLElement) => void;
   readonly onExportTrigger: (trigger: HTMLElement | null) => void;
 }) {
+  // 태블릿 셸: 기기 안내는 메뉴에서 연다. 진입 표시가 있으면 떠 있는 '기기 안내' 알약을 숨긴다(StudioDrawingClarity.css).
+  const tabletShell = useStudioClarityTabletShell();
+  const tabletRoute = parseStudioWorkspaceRoute(s.location), tabletGuideSurface = tabletShell && tabletRoute.valid ? tabletRoute.surface : undefined;
   const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity");
   const peerCount = useStudioLiveCollaboration().peers.length;
   // `캔버스만 보기`(기본 `) — 메뉴의 같은 항목을 불러 페이지 단축키·메뉴와 같은 길로 들어간다.
@@ -314,7 +300,7 @@ function StudioDrawingClarityDesktopBar({
   const densityFocus = densityMenuItem("density-focus"), densityFull = densityMenuItem("density-full");
   return <>
     <div id="studio-menubar" role="region" tabIndex={-1} aria-label={bt("드로잉 도구와 저장", "Drawing tools and save")}
-      data-studio-app-menubar="true" data-studio-drawing-clarity-header="true" data-studio-single-bar-height="44" className="studio-drawing-clarity-header">
+      data-studio-app-menubar="true" data-studio-drawing-clarity-header="true" data-studio-single-bar-height="44" data-studio-device-guide-entry={tabletGuideSurface} className="studio-drawing-clarity-header">
       <div className="studio-drawing-header-zone studio-drawing-header-zone--brand" data-studio-header-zone="identity">
         <StudioEditorReturnButton variant="lane" onReturn={returnFromStudioEditorInBrowser} />
         <div className="studio-drawing-clarity-title">
@@ -334,29 +320,29 @@ function StudioDrawingClarityDesktopBar({
         <StudioMainMenu groups={standardSevenGroups} presentation="quick" surface="action" ariaLabel={bt("표준 7대 메뉴", "Standard 7 menus")} />
       </nav> : null}
       {stagesInHeader ? <div className="studio-drawing-workflow-switcher" role="group" data-studio-workflow-switcher="true" aria-label={bt("5단계 제작 공정", "5-stage production workflow")}>
-        <button type="button" data-studio-workflow-stage="story" data-spectrum-domain="character" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={clarity.panel === "pages"} onClick={(event) => {
+        <button type="button" data-studio-workflow-stage="story" data-spectrum-domain="character" className="studio-drawing-workflow-step" aria-pressed={clarity.panel === "pages"} onClick={(event) => {
           const trigger = event.currentTarget;
-          runStageViewTransition(() => clarity.open("pages", trigger));
+          runStageViewTransition(() => clarity.open("pages", trigger), event);
         }} data-tooltip={bt("1 콘티 · 페이지 구성", "1 Story & pages")} data-tooltip-description={bt("컷 순서와 페이지 구성을 정리해요.", "Organize cuts and episode page flow.")}>
           <span>{bt("1 콘티", "1 Story")}</span>
         </button>
-        <button type="button" data-studio-workflow-stage="bg3d" data-spectrum-domain="3d" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={Boolean(s.bg3dOpen)} onClick={() => runStageViewTransition(() => s.studioLeftToolRailHandlers?.toggleBg3dEditor?.())}
+        <button type="button" data-studio-workflow-stage="bg3d" data-spectrum-domain="3d" className="studio-drawing-workflow-step" aria-pressed={Boolean(s.bg3dOpen)} onClick={(event) => runStageViewTransition(() => s.studioLeftToolRailHandlers?.toggleBg3dEditor?.(), event)}
           data-tooltip={bt("2 3D/배경 스테이지", "2 3D & backgrounds")} data-tooltip-description={bt("3D 배경과 구도를 잡아 컷에 넣어요.", "Compose 3D scenes and insert into the cut.")}>
           <span>{bt("2 3D/배경", "2 3D")}</span>
         </button>
-        <button type="button" data-studio-workflow-stage="draw" data-spectrum-domain="draw" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" disabled={drawingBlocked} aria-pressed={s.tool === "draw"} onClick={() => runStageViewTransition(() => s.activatePrimaryCanvasTool?.("draw", "pen"))}
+        <button type="button" data-studio-workflow-stage="draw" data-spectrum-domain="draw" className="studio-drawing-workflow-step" disabled={drawingBlocked} aria-pressed={s.tool === "draw"} onClick={(event) => runStageViewTransition(() => s.activatePrimaryCanvasTool?.("draw", "pen"), event)}
           data-unavailable-reason={drawingBlocked ? bt("현재 편집 권한이 잠겨 있어 작화 모드로 전환할 수 없어요", "Drawing mode is locked") : undefined}
           data-studio-disabled-reason={drawingBlocked ? bt("현재 편집 권한이 잠겨 있어 작화 모드로 전환할 수 없어요", "Drawing mode is locked") : undefined}
           data-tooltip={bt("작화·채색", "Draw")} data-tooltip-description={drawingBlocked ? undefined : bt("작화·채색 도구로 바꿔요.", "Switches to drawing and coloring tools.")}>
           <span>{bt("3 작화/채색", "3 Draw")}</span>
         </button>
-        <button type="button" data-studio-workflow-stage="lettering" data-spectrum-domain="market" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={s.menu === "bubble"} onClick={() => runStageViewTransition(() => { preloadStudioBubbleToolPopoverBody(); s.setMenu("bubble"); })}
+        <button type="button" data-studio-workflow-stage="lettering" data-spectrum-domain="market" className="studio-drawing-workflow-step" aria-pressed={s.menu === "bubble"} onClick={(event) => runStageViewTransition(() => { preloadStudioBubbleToolPopoverBody(); s.setMenu("bubble"); }, event)}
           data-tooltip={bt("4 식자 · 말풍선", "4 Bubbles & lettering")} data-tooltip-description={bt("말풍선과 대사·효과음을 넣어요.", "Add speech bubbles, dialogue, and SFX.")}>
           <span>{bt("4 식자", "4 Text")}</span>
         </button>
-        <button type="button" data-studio-workflow-stage="export" data-spectrum-domain="collab" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={Boolean(s.exportMenuOpen)} onClick={(event) => {
+        <button type="button" data-studio-workflow-stage="export" data-spectrum-domain="collab" className="studio-drawing-workflow-step" aria-pressed={Boolean(s.exportMenuOpen)} onClick={(event) => {
           const trigger = event.currentTarget;
-          runStageViewTransition(() => { onExportTrigger(trigger); s.setExportMenuOpen(true); });
+          runStageViewTransition(() => { onExportTrigger(trigger); s.setExportMenuOpen(true); }, event);
         }} data-tooltip={bt("5 검수/출고", "5 Review & export")} data-tooltip-description={bt("규격 검수, 이미지 저장, 회차 게시를 열어요.", "Run preflight checks, export files, or publish.")}>
           <span>{bt("5 검수/출고", "5 Export")}</span>
         </button>
@@ -472,7 +458,11 @@ function StudioDrawingClarityDesktopBar({
 export function StudioDrawingClarityPaneHeading({ panel }: { readonly panel: StudioDrawingClarityPanel }) {
   const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity");
   const title = panel === "layers" ? bt("레이어·속성", "Layers and properties") : panel === "brush" ? bt("펜·브러시", "Pens and brushes") : bt("페이지", "Pages");
-  return <header className="studio-drawing-clarity-pane-heading"><h2 tabIndex={-1} data-clarity-pane-heading>{title}</h2><button type="button" className="studio-drawing-clarity-button" onClick={() => clarity?.close()} aria-label={`${title} · ${bt("닫기", "Close")}`}><X size={18} aria-hidden /></button></header>;
+  return <header className="studio-drawing-clarity-pane-heading"><h2 tabIndex={-1} data-clarity-pane-heading>{title}</h2>
+    <span className="studio-drawing-clarity-pane-heading-actions">
+      {panel === "layers" ? <StudioDrawingClarityPaneMenu paneLabel={title} /> : null}
+      <button type="button" className="studio-drawing-clarity-button" onClick={() => clarity?.close()} aria-label={`${title} · ${bt("닫기", "Close")}`}><X size={18} aria-hidden /></button>
+    </span></header>;
 }
 
 export function StudioDrawingClarityRail({ session: s, pinnedHostRef }: { readonly session: StudioCuttoonEditorViewSession; readonly pinnedHostRef?: (host: HTMLDivElement | null) => void }) {

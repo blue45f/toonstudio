@@ -43,6 +43,21 @@ describe("원근 목업 합성기 다이얼로그", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("열리면 첫 조작(현재 목업 종류)에 초점이 가고, Esc는 이 창만 닫고 밑의 시트로 전파되지 않는다", () => {
+    const onClose = vi.fn();
+    const sheetKeydown = vi.fn();
+    document.addEventListener("keydown", sheetKeydown);
+    try {
+      render(<StudioMockupComposerDialog open onClose={onClose} />);
+      expect(document.activeElement).toBe(screen.getByTestId("mockup-preset-smartphone"));
+      fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(sheetKeydown).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener("keydown", sheetKeydown);
+    }
+  });
+
   it("StudioExportMenuPanel에서 C2PA 옵션 토글, JSON 영수증, 지연 원근 목업 합성기 실행까지 연결된다", async () => {
     const createUrl = vi.fn(() => "blob:c2pa-receipt");
     const revokeUrl = vi.fn();

@@ -1,11 +1,23 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+/**
+ * 무대 조작 시험: 조작 줄의 조작은 [무대 설정]·[반응] 팝오버 두 개로 모이고(기능은 전부 남는다),
+ * 명소는 실제 일(모집 목록·광장 대화·요청 팁·면접실)을 하며, 캐릭터 발밑 고리는 색이 아니라 표지 모양으로 상태를 가른다.
+ */
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
+import { floorWorld } from "../floor/plaza-floor-world";
+import { resetPlazaStore, usePlazaStore } from "../plaza-store";
+import type { PlazaActor } from "../plaza-types";
+
+import { PlazaAvatarFigure } from "./PlazaAvatarFigure";
 import { PlazaFortuneModalCard } from "./PlazaFortuneModalCard";
+import { PlazaLandmarkMenuItems } from "./PlazaLandmarkMenuItems";
 import { PlazaStageHud } from "./PlazaStageHud";
+import { PlazaVirtualWorldLayer } from "./PlazaVirtualWorldLayer";
+import { resetPlazaStageStore, usePlazaStageStore } from "./plaza-stage-store";
 import { SELF_SPEAKER_KEY, usePlazaLiveStage } from "./use-plaza-live-stage";
 
 vi.mock("@/platform/studio-ecosystem-client", () => ({
@@ -15,17 +27,17 @@ vi.mock("@/platform/studio-ecosystem-client", () => ({
     upsertPlazaPresence: vi.fn(() => Promise.resolve({})),
   },
 }));
+vi.mock("@/shared/lib/auth-modal-intent", () => ({ requestAuthModalOpen: vi.fn() }));
 
-function LiveStageProbe() {
+function LiveStageProbe({ actor = { userId: "u-test", displayName: "하린" }, onDraft = vi.fn() }: { readonly actor?: PlazaActor; readonly onDraft?: (text: string) => void }) {
   const stage = usePlazaLiveStage({
-    actor: { userId: "u-test", displayName: "하린" },
+    actor,
     self: { visible: true, roleCode: "001.003", availability: "now", tools: ["clip-studio-ex"], cutRateKrw: 18000 },
     liveness: "live",
     activeZone: "character-art",
     streamEvents: [],
+    onShareFortuneToChat: onDraft,
   });
-  const myBubble = stage.speechBySpeaker.get(SELF_SPEAKER_KEY)?.text ?? "";
-  const myEmote = stage.emotesBySpeaker.get(SELF_SPEAKER_KEY)?.emoteId ?? "";
   return (
     <div>
       <PlazaStageHud
@@ -45,21 +57,13 @@ function LiveStageProbe() {
         onTriggerEmote={stage.triggerEmote}
         onSendQuickBubble={stage.sendQuickBubble}
       />
-      <PlazaFortuneModalCard
-        open={stage.fortuneOpen}
-        fortuneIndex={stage.fortuneIndex}
-        onRedraw={stage.redrawFortune}
-        onShareToChat={stage.shareFortuneToChat}
-        onClose={stage.closeFortune}
-      />
-      <button type="button" onClick={() => stage.interactLandmark("inspiration-fountain")}>
-        fountain
-      </button>
+      <PlazaFortuneModalCard open={stage.fortuneOpen} fortuneIndex={stage.fortuneIndex} onRedraw={stage.redrawFortune} onShareToChat={stage.shareFortuneToChat} onClose={stage.closeFortune} />
       <button type="button" onClick={() => stage.interactLandmark("fortune-capsule")}>
         capsule
       </button>
-      <output data-testid="probe-bubble">{myBubble}</output>
-      <output data-testid="probe-emote">{myEmote}</output>
+      <output data-testid="probe-mode">{stage.visualMode}</output>
+      <output data-testid="probe-emote">{stage.emotesBySpeaker.get(SELF_SPEAKER_KEY)?.emoteId ?? ""}</output>
+      <output data-testid="probe-bubble">{stage.speechBySpeaker.get(SELF_SPEAKER_KEY)?.text ?? ""}</output>
     </div>
   );
 }
@@ -67,6 +71,8 @@ function LiveStageProbe() {
 beforeEach(() => {
   window.localStorage.clear();
   useI18n.setState({ lang: "ko" });
+  resetPlazaStore();
+  resetPlazaStageStore();
 });
 
 afterEach(() => {
@@ -74,35 +80,196 @@ afterEach(() => {
   useI18n.setState({ lang: "ko" });
 });
 
-describe("구인 광장 가상 스튜디오 라이브 무대 & HUD", () => {
-  it("즉석 말풍선 전송·1클릭 프리셋 외침·감정 표현·분수대 오라 버프·작화 캡슐이 즉시 반영된다", () => {
+describe("무대 조작은 팝오버 두 개로 모인다", () => {
+  it("닫힌 상태에서 보이는 조작은 [무대 설정]·[반응] 둘뿐이다", () => {
     render(<LiveStageProbe />);
-
-    fireEvent.change(screen.getByTestId("plaza-quick-bubble-input"), {
-      target: { value: "선화 15컷 바로 투입 가능해요!" },
-    });
-    fireEvent.click(screen.getByTestId("plaza-quick-bubble-send"));
-    expect(screen.getByTestId("probe-bubble").textContent).toBe("선화 15컷 바로 투입 가능해요!");
-
-    fireEvent.click(screen.getByTestId("plaza-shout-preset-ink"));
-    expect(screen.getByTestId("probe-bubble").textContent).toContain("선화 작가님 급구해요");
-
-    fireEvent.click(screen.getByTestId("plaza-emote-btn-ink-slash"));
-    expect(screen.getByTestId("probe-emote").textContent).toBe("ink-slash");
-
-    fireEvent.click(screen.getByText("fountain"));
-    expect(screen.getByTestId("plaza-fountain-buff-pill").textContent).toContain("영감 오라");
-
-    fireEvent.click(screen.getByText("capsule"));
-    expect(screen.getByTestId("plaza-fortune-card")).toBeTruthy();
+    const hud = screen.getByTestId("plaza-stage-hud");
+    expect(within(hud).getAllByRole("button")).toHaveLength(2);
+    expect(within(hud).queryByRole("combobox")).toBeNull();
+    expect(within(hud).queryByRole("textbox")).toBeNull();
+    expect(screen.getByRole("button", { name: "무대 설정" }).getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("영어 모드에서 HUD 크롬에 한글이나 금지어가 남지 않고 제목 태그(h1~h3)를 쓰지 않는다", () => {
+  it("[무대 설정]: 보기 전환·바탕 무늬·효과음은 그 자리에서, 캐릭터·간판은 내 상태 시트로 간다", () => {
+    render(<LiveStageProbe />);
+    fireEvent.click(screen.getByRole("button", { name: "무대 설정" }));
+    const panel = screen.getByRole("dialog", { name: "무대 설정" });
+    expect(within(panel).getByRole("combobox", { name: "바탕 무늬" })).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("button", { name: "원고 도면" }));
+    expect(screen.getByTestId("probe-mode").textContent).toBe("blueprint");
+    expect(within(panel).queryByRole("combobox", { name: "바탕 무늬" })).toBeNull();
+    expect(within(panel).getByTestId("plaza-stage-look").textContent).toContain("간판 없음");
+    fireEvent.click(within(panel).getByRole("button", { name: "꺼짐" }));
+    expect(within(panel).getByRole("button", { name: "켜짐" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(panel).getByRole("button", { name: "내 상태에서 바꾸기" }));
+    expect(usePlazaStore.getState().sheet).toBe("presence");
+    expect(screen.queryByRole("dialog", { name: "무대 설정" })).toBeNull();
+  });
+
+  it("Escape는 팝오버를 닫고 여는 단추로 초점을 돌린다", () => {
+    render(<LiveStageProbe />);
+    const trigger = screen.getByRole("button", { name: "반응" });
+    fireEvent.click(trigger);
+    const panel = screen.getByRole("dialog", { name: "반응" });
+    expect(panel.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(document.activeElement ?? panel, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "반응" })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("아래 자리가 모자라고 위가 넓으면 팝오버를 위로 열고, 높이는 위쪽 자리까지만 쓴다", () => {
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const isTrigger = this.getAttribute("data-testid") === "plaza-stage-react-trigger";
+      return { x: 0, y: isTrigger ? 600 : 0, top: isTrigger ? 600 : 0, bottom: isTrigger ? 644 : 0, left: 0, right: 0, width: 44, height: isTrigger ? 44 : 0, toJSON: () => ({}) } as DOMRect;
+    });
+    const scroll = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute("role") === "dialog" ? 480 : 0;
+    });
+    try {
+      render(<LiveStageProbe />);
+      fireEvent.click(screen.getByRole("button", { name: "반응" }));
+      const panel = screen.getByRole("dialog", { name: "반응" });
+      expect(panel.getAttribute("data-plaza-popover-place")).toBe("up");
+      expect(panel.className).toContain("bottom-full");
+      // 화면 높이 768(jsdom) · 사이트 머리 60 → 위쪽 자리 600 − 60 − 12 = 528
+      expect(panel.style.maxHeight).toBe("528px");
+    } finally {
+      rect.mockRestore();
+      scroll.mockRestore();
+    }
+  });
+
+  it("[반응]: 반응 여섯은 내 캐릭터에 바로, 외침 문장은 대화 입력창 초안으로만 간다", () => {
+    const onDraft = vi.fn();
+    render(<LiveStageProbe onDraft={onDraft} />);
+    fireEvent.click(screen.getByRole("button", { name: "반응" }));
+    const panel = screen.getByRole("dialog", { name: "반응" });
+    expect(within(panel).getAllByRole("button").filter((b) => b.getAttribute("data-testid")?.startsWith("plaza-emote-btn-"))).toHaveLength(6);
+    expect(within(panel).getByTestId("plaza-react-scope").textContent).toContain("광장에 있는 사람 모두");
+    fireEvent.click(within(panel).getByTestId("plaza-emote-btn-ink-slash"));
+    expect(screen.getByTestId("probe-emote").textContent).toBe("ink-slash");
+    fireEvent.click(within(panel).getByTestId("plaza-shout-preset-ink"));
+    expect(onDraft).toHaveBeenCalledWith(expect.stringContaining("선화 작가님을 구해요"));
+    expect(screen.getByTestId("probe-bubble").textContent).toBe("");
+  });
+
+  it("손님에게는 반응이 이 화면에만 보인다고 말한다", () => {
+    render(<LiveStageProbe actor={{ userId: null, displayName: null }} />);
+    fireEvent.click(screen.getByRole("button", { name: "반응" }));
+    expect(screen.getByTestId("plaza-react-scope").textContent).toContain("이 화면에만");
+  });
+
+  it("영어 모드에서 두 팝오버 모두 한글·금지어가 없고 제목 태그·주 단추 표지를 쓰지 않는다", () => {
     useI18n.setState({ lang: "en" });
     render(<LiveStageProbe />);
     const hud = screen.getByTestId("plaza-stage-hud");
-    expect(hud.querySelector("h1, h2, h3")).toBeNull();
-    expect(hud.querySelector('[data-plaza-primary="true"]')).toBeNull();
-    expect(hud.textContent ?? "").not.toMatch(/[가-힣]|Invite|초대/u);
+    for (const name of ["Stage settings", "React"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(hud.textContent ?? "").not.toMatch(/[가-힣]|Invite|초대|\blive\b/u);
+      expect(hud.querySelector("h1, h2, h3, [data-plaza-primary='true']")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name }));
+    }
+  });
+});
+
+describe("명소는 실제 일을 한다", () => {
+  it("요청 팁: 결과를 약속하지 않는 팁, [다른 팁], [대화 입력창에 넣기]", () => {
+    const onDraft = vi.fn();
+    render(<LiveStageProbe onDraft={onDraft} />);
+    fireEvent.click(screen.getByText("capsule"));
+    const card = screen.getByTestId("plaza-fortune-card");
+    const first = card.textContent ?? "";
+    expect(first).not.toMatch(/두 배|행운|궁합|한 번에 통과/);
+    fireEvent.click(within(card).getByRole("button", { name: "다른 팁" }));
+    expect(screen.getByTestId("plaza-fortune-card").textContent).not.toBe(first);
+    fireEvent.click(within(screen.getByTestId("plaza-fortune-card")).getByRole("button", { name: "대화 입력창에 넣기" }));
+    expect(onDraft).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("plaza-fortune-card")).toBeNull();
+  });
+
+  it("[⋯] 메뉴 항목: 모집 보기 → 모집 목록, 광장 대화 → 대화 탭, 요청 팁 → 팁 카드, 면접실 → 링크", () => {
+    const onDone = vi.fn();
+    usePlazaStore.setState({ paneTab: "people", postView: "detail" });
+    render(<PlazaLandmarkMenuItems onDone={onDone} />);
+    const items = screen.getAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual(["모집 보기", "광장 대화", "요청 팁", "면접실"]);
+    fireEvent.click(items[0]);
+    expect(usePlazaStore.getState()).toMatchObject({ paneTab: "posts", postView: "list" });
+    fireEvent.click(items[1]);
+    expect(usePlazaStore.getState().paneTab).toBe("talk");
+    fireEvent.click(items[2]);
+    expect(usePlazaStageStore.getState().tipOpen).toBe(true);
+    expect(items[3].tagName).toBe("A");
+    expect(items[3].getAttribute("href")).toBe("/team/recruiting?panel=rooms");
+    expect(onDone).toHaveBeenCalledTimes(3);
+  });
+
+  it("바닥 명소: 테두리 단추 + 선 아이콘(알약·그림자·후광·생성 그림 0), 면접실은 링크, 내 다른 탭은 사람이 아닌 흐린 표지", () => {
+    const onInteract = vi.fn();
+    const { container } = render(
+      <div>
+        <PlazaVirtualWorldLayer
+          world={floorWorld("landscape")}
+          scale={0.73}
+          activeZone={null}
+          visualMode="studio"
+          themeId="cyber-neon"
+          peers={[{ tabId: "tab-a", x: 300, y: 300, facing: "down", updatedAtMs: Date.now() }]}
+          onInteractLandmark={onInteract}
+        />
+      </div>,
+    );
+    const landmarks = [...container.querySelectorAll<HTMLElement>("[data-plaza-landmark]")];
+    expect(landmarks).toHaveLength(4);
+    for (const el of landmarks) {
+      expect(el.className).not.toMatch(/rounded-full|shadow|scale-/);
+      expect(el.getAttribute("tabindex")).toBe("-1");
+    }
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("[data-plaza-pattern='speed']")).not.toBeNull();
+    expect(container.querySelector("[data-plaza-landmark='interview-conservatory']")?.tagName).toBe("A");
+    fireEvent.click(landmarks[0]);
+    expect(onInteract).toHaveBeenCalledWith("inspiration-fountain", landmarks[0]);
+    const tab = container.querySelector("[data-plaza-other-tab='tab-a']");
+    expect(tab?.textContent).toBe("내 다른 탭");
+    expect(tab?.querySelector("[data-plaza-avatar-figure]")).toBeNull();
+  });
+});
+
+describe("캐릭터 발밑 고리는 표지 모양으로 상태를 가른다(L9)", () => {
+  const draw = (availability: "now" | "with-notice" | "on-deadline") => {
+    const { container, unmount } = render(<PlazaAvatarFigure archetypeId="line-artist" availability={availability} />);
+    const figure = container.querySelector("[data-plaza-avatar-figure]") as HTMLElement;
+    const rings = [...figure.querySelectorAll("[data-plaza-figure-ring]")];
+    const result = {
+      state: figure.getAttribute("data-plaza-figure-state"),
+      rings: rings.length,
+      widths: rings.map((r) => r.getAttribute("stroke-width")),
+      strokes: rings.map((r) => (r as SVGElement).style.stroke),
+      marker: figure.querySelector("[data-plaza-figure-marker='now']") !== null,
+    };
+    unmount();
+    return result;
+  };
+
+  it("지금 가능 = 고리 + 사각 표지 · 일정 맞춰 = 고리만 · 마감 중 = 이중 고리, 고리 굵기·색은 셋 다 같다", () => {
+    const now = draw("now");
+    const notice = draw("with-notice");
+    const deadline = draw("on-deadline");
+    expect(now).toMatchObject({ state: "now", rings: 1, marker: true });
+    expect(notice).toMatchObject({ state: "with-notice", rings: 1, marker: false });
+    expect(deadline).toMatchObject({ state: "on-deadline", rings: 2, marker: false });
+    for (const r of [now, notice, deadline]) {
+      expect(new Set(r.widths)).toEqual(new Set(["1.5"]));
+      expect(new Set(r.strokes)).toEqual(new Set(["var(--color-line-strong)"]));
+    }
+  });
+
+  it("무대 알림(반응·간판 실패)은 그 자리에 보이고 [알림 닫기]로 지운다", () => {
+    render(<LiveStageProbe />);
+    act(() => usePlazaStageStore.getState().showNotice({ kind: "reaction", text: "반응을 광장에 보내지 못했어요" }));
+    expect(screen.getByRole("alert").textContent).toContain("반응을 광장에 보내지 못했어요");
+    fireEvent.click(screen.getByRole("button", { name: "알림 닫기" }));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

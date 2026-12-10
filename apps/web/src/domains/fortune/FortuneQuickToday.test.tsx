@@ -38,6 +38,9 @@ describe("FortuneQuickToday", () => {
     const onContinue = vi.fn();
     render(<FortuneQuickToday date="2026-10-14" onContinue={onContinue} />);
     const button = await screen.findByRole("button", { name: /캐릭터를 골라 내 운세 더 자세히 보기/ });
+    // 도구 화면의 채움 강조는 히어로 시작 단추 하나라, 이어 보기 단추는 테두리형이다.
+    expect(button.className.split(/\s+/u)).not.toContain("bg-accent");
+    expect(button.className).toContain("border-line-strong");
     fireEvent.click(button);
     expect(onContinue).toHaveBeenCalledTimes(1);
   });

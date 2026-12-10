@@ -1,0 +1,48 @@
+/* 밑줄 탭 항목은 화면이 단추 요소에 거는 상자 모양(테두리·바탕·안쪽 여백)을 받지 않는다. 모양의 정본은 segmented-underline-style.ts다. */
+[data-underline-track][data-slot="tabs-list"] > [data-slot="tabs-trigger"] {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--site-control-radius, 0.625rem) var(--site-control-radius, 0.625rem) 0 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-fg-2);
+  font-weight: 500;
+}
+
+[data-underline-track][data-slot="tabs-list"] > [data-slot="tabs-trigger"]:hover {
+  color: var(--color-fg);
+}
+
+[data-underline-track][data-slot="tabs-list"] > [data-slot="tabs-trigger"]:is([aria-selected="true"], [aria-pressed="true"]) {
+  color: var(--color-fg);
+  font-weight: 600;
+}
+
+/* 밑줄 탭 줄: 가로로 넘칠 때만 잘린 쪽 끝을 흐려 더 있다는 것을 알린다(useUnderlineTrack이 data-fade-*를 단다). */
+[data-underline-track][data-fade-end="true"] {
+  -webkit-mask-image: linear-gradient(to right, var(--color-fg) calc(100% - 1.75rem), transparent);
+  mask-image: linear-gradient(to right, var(--color-fg) calc(100% - 1.75rem), transparent);
+}
+
+[data-underline-track][data-fade-start="true"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--color-fg) 1.75rem);
+  mask-image: linear-gradient(to right, transparent, var(--color-fg) 1.75rem);
+}
+
+[data-underline-track][data-fade-start="true"][data-fade-end="true"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--color-fg) 1.75rem, var(--color-fg) calc(100% - 1.75rem), transparent);
+  mask-image: linear-gradient(to right, transparent, var(--color-fg) 1.75rem, var(--color-fg) calc(100% - 1.75rem), transparent);
+}
+
+:root[data-design-theme="contrast"] [data-underline-track] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+@media (forced-colors: active) {
+  [data-underline-track] {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}

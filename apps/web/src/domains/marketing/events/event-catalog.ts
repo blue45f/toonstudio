@@ -53,13 +53,15 @@ export const BETA_OPEN_EVENT: MarketingEvent = {
   endsAt: null,
   firstVisitExposure: true,
   eyebrow: { ko: "BETA OPEN · 창작자 첫 혜택", en: "BETA OPEN · FOUNDING CREATOR BENEFIT" },
+  // 제목과 단추가 같은 숫자를 말한다: 가입 6개월, 공개 작품이 있으면 가입일부터 최대 1년(합산 아님).
   title: {
-    ko: "지금 가입하면, 최대 1년 동안 전부 무료.",
-    en: "Join during beta and use everything free for up to a year.",
+    ko: "지금 가입하면 6개월 무료, 작품을 공개하면 1년까지.",
+    en: "Join now for 6 months free — up to a year when you publish a work.",
   },
+  // 요약은 제목 바로 밑에 함께 나온다. 제목이 말한 숫자(6개월·1년)는 되풀이하지 않고 제목에 없는 조건만 적는다.
   summary: {
-    ko: "베타 오픈 기간에는 주요 서비스를 이용료 없이 사용할 수 있어요. 저장공간·업로드·동시 처리에는 서비스 안정성을 지키는 공정 사용 한도가 적용되며, 가입 혜택은 베타 종료 이후에도 이어져요.",
-    en: "Major services are free of charge during beta. Fair-use limits still apply to storage, uploads, and concurrent processing, while signup benefits can continue after beta ends.",
+    ko: "작품 1편 이상을 30일 넘게 공개해 두면 돼요. 두 혜택은 합산하지 않고, 저장공간·업로드·동시 처리에는 공정 사용 한도가 있어요.",
+    en: "Keep at least one work public for 30 days to qualify. The two benefits don't stack, and fair-use limits apply to storage, uploads, and concurrent processing.",
   },
   signupFreeMonths: 6,
   publicCreatorFreeMonths: 12,

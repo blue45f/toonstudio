@@ -1,5 +1,5 @@
-import { Check, Copy, Download, Loader2 } from "lucide-react";
-import { useId, useRef, type ReactNode } from "react";
+import { Check, Copy } from "lucide-react";
+import { useId, useRef, type ReactNode, type RefObject } from "react";
 
 import { cx } from "@/shared/lib/cx";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
@@ -15,41 +15,24 @@ import "./studio-export-visual-controls.css";
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioExportBasicOptions", ko, en);
 
-type StudioExportBasicOptionsProps = Pick<StudioExportMenuPanelProps,
-  "canvasWidth" | "canvasHeight" | "exportScale" | "exportFormat" | "exportTransparent" |
-  "watermark" | "isExporting" | "setExportScale" | "setExportFormat" | "setExportTransparent" |
-  "setExportPresetId" | "setWatermark" | "onCopyToClipboard" | "onDownloadCurrentPage"
-> & { busy: boolean; activePage?: StudioExportPreviewPageLike | null; children?: ReactNode };
+// headingId: 시트 머리 제목(없으면 같은 이름을 접근성 이름으로만). downloadRef: 바닥 행동 줄의 내려받기 단추.
+type StudioExportBasicOptionsProps = Pick<StudioExportMenuPanelProps, "canvasWidth" | "canvasHeight" | "exportScale" | "exportFormat" | "exportTransparent" | "watermark" | "isExporting" | "setExportScale" | "setExportFormat" | "setExportTransparent" | "setExportPresetId" | "setWatermark" | "onCopyToClipboard">
+  & { busy: boolean; activePage?: StudioExportPreviewPageLike | null; headingId?: string; downloadRef?: RefObject<HTMLButtonElement | null>; quality?: number; children?: ReactNode };
 
+/** 첫 화면: 내보낼 모습(접힘) · 형식 · 크기 · 요약 · 배경·서명 한 진입. 내려받기 단추는 시트 바닥 행동 줄에 있다. */
 export function StudioExportBasicOptions({
-  canvasWidth, canvasHeight, exportScale, exportFormat, exportTransparent, watermark,
-  isExporting, busy, activePage, setExportScale, setExportFormat, setExportTransparent,
-  setExportPresetId, setWatermark, onCopyToClipboard, onDownloadCurrentPage, children,
+  canvasWidth, canvasHeight, exportScale, exportFormat, exportTransparent, watermark, isExporting, busy, activePage, headingId, downloadRef, quality,
+  setExportScale, setExportFormat, setExportTransparent, setExportPresetId, setWatermark, onCopyToClipboard, children,
 }: StudioExportBasicOptionsProps) {
-  const instanceId = useId(), summaryId = `${instanceId}-output`, formatHelpId = `${instanceId}-format-help`;
+  const instanceId = useId(), summaryId = `${instanceId}-output`, formatHelpId = `${instanceId}-format-help`, summaryRef = useRef<HTMLElement>(null);
   const busyHelpId = `${instanceId}-busy-help`, transparencyHelpId = `${instanceId}-transparency-help`, signatureHelpId = `${instanceId}-signature-help`;
-  const appearanceRef = useRef<HTMLDetailsElement>(null), transparencyRef = useRef<HTMLInputElement>(null), signatureToggleRef = useRef<HTMLInputElement>(null);
-  const signatureInputRef = useRef<HTMLInputElement>(null), opacityRef = useRef<HTMLInputElement>(null), summaryRef = useRef<HTMLElement>(null), downloadRef = useRef<HTMLButtonElement>(null);
   const locked = busy || isExporting;
   const formatHelp = exportMenuText(exportFormat === "png" ? "pngHelp" : exportFormat === "jpg" ? "jpgHelp" : "webpHelp");
 
-  const editAppearance = () => {
-    if (locked) return;
-    if (appearanceRef.current) appearanceRef.current.open = true;
-    if (watermark.enabled && watermark.text.trim().length === 0) signatureInputRef.current?.focus();
-    else if (watermark.enabled && (!Number.isFinite(watermark.opacity) || watermark.opacity <= 0)) opacityRef.current?.focus();
-    else if (exportFormat === "jpg") signatureToggleRef.current?.focus();
-    else transparencyRef.current?.focus();
-  };
-  const returnToDownload = () => {
-    const button = downloadRef.current;
-    if (button && !button.disabled) button.focus();
-    else summaryRef.current?.focus();
-  };
+  const returnToDownload = () => { const button = downloadRef?.current; if (button && !button.disabled) button.focus(); else summaryRef.current?.focus(); };
 
   return (
-    <section data-studio-export-basic="true" aria-labelledby={`${instanceId}-title`} className="min-w-0">
-      <h2 id={`${instanceId}-title`} className="mb-2 text-sm font-bold text-fg">{exportMenuText("title")}</h2>
+    <section data-studio-export-basic="true" aria-labelledby={headingId} aria-label={headingId ? undefined : exportMenuText("title")} className="min-w-0">
       {activePage ? (
         <div className="studio-export-live-preview">
           <StudioExportCompositePreview previewId={`${instanceId}-preview`} page={activePage} canvasWidth={canvasWidth} canvasHeight={canvasHeight} exportFormat={exportFormat} exportTransparent={exportTransparent} watermark={watermark} />
@@ -107,20 +90,9 @@ export function StudioExportBasicOptions({
         </fieldset>
       </details>
       <StudioExportOutputSummary format={exportFormat} width={Math.round(canvasWidth * exportScale)} height={Math.round(canvasHeight * exportScale)}
-        transparent={exportTransparent} watermark={watermark} busy={locked} summaryId={summaryId} summaryRef={summaryRef} onEditAppearance={editAppearance} />
-      {onDownloadCurrentPage ? (
-        <button ref={downloadRef} type="button" onClick={() => { if (!locked) onDownloadCurrentPage(); }}
-          disabled={locked} aria-busy={isExporting || undefined} aria-describedby={locked ? busyHelpId : `${summaryId}-values`}
-          className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent shadow-sm transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45">
-          {isExporting ? <Loader2 size={15} aria-hidden className="animate-spin motion-reduce:animate-none" /> : <Download size={15} aria-hidden />}
-          {isExporting ? exportMenuText("currentBusy") : exportMenuText("currentDownload", { format: exportFormatLabel(exportFormat) })}
-        </button>
-      ) : null}
-      {/* 취소·진행 동작을 잠그지 않도록 여러 페이지 내보내기는 disabled fieldset 밖에 둔다. */}
-      {children}
+        transparent={exportTransparent} watermark={watermark} summaryId={summaryId} summaryRef={summaryRef} quality={quality} />
       <StudioExportAppearanceOptions {...{ exportFormat, exportTransparent, watermark, locked, busyHelpId,
-        transparencyHelpId, signatureHelpId, appearanceRef, transparencyRef, signatureToggleRef,
-        signatureInputRef, opacityRef, setExportTransparent, setWatermark, returnToDownload }} />
+        transparencyHelpId, signatureHelpId, setExportTransparent, setWatermark, returnToDownload }} />
       {canCopyImageToClipboard() ? (
         <>
           <button type="button" onClick={() => { if (!locked) onCopyToClipboard(); }} disabled={locked}
@@ -128,9 +100,11 @@ export function StudioExportBasicOptions({
             className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
             <Copy size={14} aria-hidden />{exportMenuText("clipboard")}
           </button>
-          <p id={`${instanceId}-clipboard-help`} className="mt-1 text-xs leading-5 text-fg-2">{exportMenuText("clipboardPngHelp")}</p>
+          <p id={`${instanceId}-clipboard-help`} className="sr-only">{exportMenuText("clipboardPngHelp")}</p>
         </>
       ) : null}
+      {/* 취소·진행 동작을 잠그지 않도록 여러 페이지 내보내기는 disabled fieldset 밖에 둔다. */}
+      {children}
     </section>
   );
 }

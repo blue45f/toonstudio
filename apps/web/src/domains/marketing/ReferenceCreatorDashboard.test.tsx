@@ -142,6 +142,10 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
   it("증거 밴드는 실제 화면과 코드로 확인한 사실 세 줄을 구분한다", async () => {
     const root = await dashboard();
     const proof = screen.getByRole("region", { name: "웹툰은 이렇게 완성돼요" });
+    const examples = screen.getByRole("list", { name: "웹툰은 이렇게 완성돼요" });
+    expect(examples.tabIndex).toBe(0);
+    examples.focus();
+    expect(document.activeElement).toBe(examples);
     expect([...proof.querySelectorAll("[data-proof] strong")].map((item) => item.textContent)).toEqual([
       "설치 없이 브라우저에서",
       "이 브라우저에 먼저 저장",
@@ -154,18 +158,22 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     const root = await dashboard();
     const images = [...(root?.querySelectorAll("img") ?? [])];
     const tourImages = images.filter((image) => image.closest("[data-home-product-steps]"));
+    // 증거 밴드는 편집기 실제 화면을 크게 잘라 낸 조각(폰 폭에서도 글자가 읽힌다)이다.
     expect(tourImages.map((image) => image.getAttribute("src"))).toEqual([
-      "/brand/product-tour/03-draw.png",
-      "/brand/product-tour/07-production.png",
-      "/brand/product-tour/09-publish.png",
+      "/brand/home/proof-draw.webp",
+      "/brand/home/proof-review.webp",
+      "/brand/home/proof-export.webp",
     ]);
-    for (const image of images.filter((item) => !tourImages.includes(item))) {
+    const finaleImages = images.filter((image) => image.closest(".hb-finale-art"));
+    // 마무리 밴드는 시작 카드와 다른 컷(완성본 휴대폰 화면)을 쓴다.
+    expect(finaleImages.map((image) => image.getAttribute("src"))).toEqual(["/brand/home/finale-wide.svg"]);
+    for (const image of images.filter((item) => !tourImages.includes(item) && !finaleImages.includes(item))) {
       expect(image.getAttribute("src")).toMatch(/^\/brand\/manuscript-cards\/(?:start|story|together)-wide\.svg$/u);
     }
     expect(images).toHaveLength(7);
     for (const image of images) expect(image.getAttribute("alt")).toBe("");
     for (const source of root?.querySelectorAll("source") ?? []) {
-      expect(source.getAttribute("srcset")).toMatch(/^\/brand\/manuscript-cards\/(?:start|story|together)-tall\.svg$/u);
+      expect(source.getAttribute("srcset")).toMatch(/^\/brand\/(?:manuscript-cards\/(?:start|story|together)|home\/finale)-tall\.svg$/u);
     }
     // 생성형 AI 영상·포스터·표기는 홈 어디에도 없다.
     expect(root?.querySelectorAll("video")).toHaveLength(0);

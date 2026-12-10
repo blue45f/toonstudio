@@ -42,16 +42,20 @@ export interface CollaborationQuickMatchStripProps {
   readonly params: URLSearchParams;
   readonly onSelectScenario: (scenario: CollaborationQuickMatchScenario) => void;
   readonly onResetFilters: () => void;
+  /** "필터된 공고 보기"가 데려갈 공고 목록의 id */
+  readonly listAnchorId?: string;
 }
 
 /**
  * "상황으로 찾기" 줄. 상황 하나를 누르면 `type`과 `role` 파라미터를 함께 적용하고,
- * 거래 전에 정할 세 가지와 예시 공고 작성 링크를 보여 준다.
+ * 거래 전에 정할 세 가지를 이어진 단계 도식으로 보여 준다.
+ * 바깥 카드 없이 구분선으로 묶고, 상황 카드는 폰에서 가로로 넘기는 한 줄이다.
  */
 export function CollaborationQuickMatchStrip({
   params,
   onSelectScenario,
   onResetFilters,
+  listAnchorId = "collaboration-list",
 }: CollaborationQuickMatchStripProps) {
   const bt = useBilingual(SCOPE);
   const activeScenario = resolveActiveQuickMatchScenario(params);
@@ -61,23 +65,15 @@ export function CollaborationQuickMatchStrip({
     <section
       aria-labelledby="collaboration-quick-match-title"
       data-testid="collaboration-quick-match-strip"
-      className="collab-qm-shell mt-6 p-4 sm:p-5"
+      className="collab-qm-shell mt-6 pt-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <h2
-            id="collaboration-quick-match-title"
-            className="text-base font-semibold text-fg [word-break:keep-all]"
-          >
-            {bt("상황으로 찾기", "Find by situation")}
-          </h2>
-          <p className="mt-1 text-xs leading-6 text-fg-3 [word-break:keep-all]">
-            {bt(
-              "상황을 고르면 공고 종류와 작업 분야가 함께 걸러지고, 거래 전에 정할 세 가지를 보여 줘요.",
-              "Pick a situation to filter by post type and role, and see three things to agree on first.",
-            )}
-          </p>
-        </div>
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <h2
+          id="collaboration-quick-match-title"
+          className="text-base font-semibold text-fg [word-break:keep-all]"
+        >
+          {bt("상황으로 찾기", "Find by situation")}
+        </h2>
 
         {hasFilters ? (
           <button
@@ -95,7 +91,7 @@ export function CollaborationQuickMatchStrip({
       <div
         role="group"
         aria-label={bt("상황 고르기", "Pick a situation")}
-        className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="collab-qm-rail mt-3"
       >
         {COLLABORATION_QUICK_MATCH_SCENARIOS.map((scenario) => {
           const isActive = activeScenario?.id === scenario.id;
@@ -109,23 +105,23 @@ export function CollaborationQuickMatchStrip({
               onClick={() => onSelectScenario(scenario)}
               className="collab-qm-card min-h-11 p-4 [word-break:keep-all]"
             >
-              <div className="flex w-full items-center justify-between gap-2">
+              <span className="flex w-full items-start justify-between gap-2">
                 <span className="collab-qm-badge">
                   <ScenarioIcon id={scenario.id} />
                   <span>{bt(scenario.badgeKo, scenario.badgeEn)}</span>
                 </span>
                 {isActive ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-accent">
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-accent">
                     <CheckCircle2 size={14} aria-hidden="true" />
                     <span>{bt("적용됨", "Active")}</span>
                   </span>
                 ) : null}
-              </div>
+              </span>
 
               <span className="text-sm font-semibold leading-snug text-fg">
                 {bt(scenario.titleKo, scenario.titleEn)}
               </span>
-              <span className="text-xs leading-relaxed text-fg-2">
+              <span className="line-clamp-2 text-xs leading-relaxed text-fg-2">
                 {bt(scenario.subtitleKo, scenario.subtitleEn)}
               </span>
             </button>
@@ -137,17 +133,12 @@ export function CollaborationQuickMatchStrip({
         <div
           data-testid="collaboration-quick-match-active-guide"
           data-tone={activeScenario.tone}
-          className="collab-qm-guide mt-4 p-4 sm:p-5"
+          className="collab-qm-guide mt-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-fg-2 [word-break:keep-all]">
-                {bt(
-                  `거래 전에 정할 것 · ${activeScenario.titleKo}`,
-                  `Agree on these first · ${activeScenario.titleEn}`,
-                )}
-              </p>
-            </div>
+            <p className="min-w-0 basis-full text-xs font-semibold text-fg-2 [word-break:keep-all] sm:flex-1 sm:basis-auto">
+              {bt("거래 전에 정할 것", "Agree on these first")}
+            </p>
 
             <div className="flex flex-wrap items-center gap-2">
               <Link
@@ -159,7 +150,7 @@ export function CollaborationQuickMatchStrip({
                 <span>{bt("예시로 공고 쓰기", "Write a post from this example")}</span>
               </Link>
               <a
-                href="#collaboration-results"
+                href={`#${listAnchorId}`}
                 className={`${collabButton} text-xs [word-break:keep-all]`}
               >
                 <ArrowDown size={15} aria-hidden="true" />
@@ -168,19 +159,19 @@ export function CollaborationQuickMatchStrip({
             </div>
           </div>
 
-          <ol className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-3">
-            {activeScenario.checkpoints.map((point) => (
-              <li
-                key={point.step}
-                className="rounded-xl bg-card/85 p-3"
-              >
+          <ol className="collab-qm-steps mt-3">
+            {activeScenario.checkpoints.map((point, index) => (
+              <li key={point.step} className="collab-qm-step">
                 <div className="flex items-center gap-2">
-                  <span className="collab-qm-step-chip tabular-nums">
-                    {point.step}
+                  <span className="collab-qm-step-chip tabular-nums" aria-hidden="true">
+                    {index + 1}
                   </span>
                   <span className="text-xs font-semibold text-fg [word-break:keep-all]">
                     {bt(point.labelKo, point.labelEn)}
                   </span>
+                  {index < activeScenario.checkpoints.length - 1 ? (
+                    <span aria-hidden="true" className="collab-qm-step-link" />
+                  ) : null}
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                   {bt(point.detailKo, point.detailEn)}

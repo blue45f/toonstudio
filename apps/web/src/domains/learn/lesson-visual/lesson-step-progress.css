@@ -1,0 +1,4 @@
+/* 수업 진행 칸 띠 — 머리 아래, 단계 내용 위. */
+.learn-step-progress { max-width: 50rem; margin: 0 auto 1.5rem; }
+@media (max-width: 640px) { .learn-step-progress { margin-bottom: 1.25rem; } }
+@media print { .learn-step-progress { display: none; } }

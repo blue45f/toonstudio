@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef } from "react";
+import { ChevronDown } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import { cx } from "@/shared/lib/cx";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 import { isEffectivelyHidden } from "../studio-layers";
@@ -25,6 +27,26 @@ export interface StudioExportCompositePreviewProps {
   readonly watermark: WatermarkSettings;
 }
 
+type BackgroundSwatch = { kind: "transparent" } | { kind: "gradient" } | { kind: "color"; color: string };
+
+/** 색 코드 대신 사람이 읽는 배경 이름과 견본을 고른다. 렌더 규칙은 합성 미리보기와 같다. */
+function describeBackground(page: StudioExportPreviewPageLike, effectiveTransparent: boolean): { label: string; swatch: BackgroundSwatch } {
+  if (effectiveTransparent) return { label: bi("투명 배경", "Transparent background"), swatch: { kind: "transparent" } };
+  if (page.bgGrad && page.bgGrad.length >= 2) return { label: bi("그라데이션 배경", "Gradient background"), swatch: { kind: "gradient" } };
+  const color = (page.bg || "#ffffff").trim();
+  const normalized = color.toLowerCase();
+  const label = normalized === "#fff" || normalized === "#ffffff" || normalized === "white"
+    ? bi("흰 배경", "White background")
+    : normalized === "#000" || normalized === "#000000" || normalized === "black"
+      ? bi("검은 배경", "Black background")
+      : bi("단색 배경", "Solid background");
+  return { label, swatch: { kind: "color", color } };
+}
+
+/**
+ * 내보낼 모습: 처음에는 썸네일 한 줄로 접어 두고, 누르면 크게 본다.
+ * 큰 그림과 작은 그림은 같은 합성 규칙을 쓴다(숨김 레이어·안내선 제외).
+ */
 export function StudioExportCompositePreview({
   previewId,
   page,
@@ -34,6 +56,7 @@ export function StudioExportCompositePreview({
   exportTransparent,
   watermark,
 }: StudioExportCompositePreviewProps) {
+  const [expanded, setExpanded] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const visibility = useMemo(
@@ -67,72 +90,85 @@ export function StudioExportCompositePreview({
       }
     }
     draw();
-  }, [page, canvasWidth, canvasHeight, exportFormat, exportTransparent, watermark]);
+    // 펼침에 따라 캔버스가 다른 자리에 새로 붙으므로 다시 그린다.
+  }, [page, canvasWidth, canvasHeight, exportFormat, exportTransparent, watermark, expanded]);
 
-  const bgStatusLabel = visibility.effectiveTransparent
-    ? bi("투명 배경 (알파 0)", "Transparent (alpha 0)")
-    : exportFormat === "jpg" && exportTransparent
-      ? bi("JPG 불투명 배경 유지", "JPG opaque background")
-      : page.bgGrad && page.bgGrad.length >= 2
-        ? bi("지정 그라디언트 배경", "Custom gradient background")
-        : `${bi("지정 배경", "Background")} ${page.bg || "#ffffff"}`;
+  const background = describeBackground(page, visibility.effectiveTransparent);
+  const empty = visibility.visibleElementCount === 0;
+  const canvas = (
+    <canvas
+      ref={canvasRef}
+      data-testid="studio-export-preview-canvas"
+      aria-label={expanded ? bi("숨김 레이어와 안내선을 뺀 실제 내보낼 모습", "What will be exported, without hidden layers or guides") : undefined}
+      className={cx("max-w-full rounded-sm object-contain", expanded ? "max-h-64" : "max-h-full")}
+    />
+  );
+  const detailId = `${previewId}-detail`;
 
   return (
     <figure
       id={previewId}
       data-testid="studio-export-composite-preview"
       data-effective-transparent={visibility.effectiveTransparent ? "true" : "false"}
+      data-expanded={expanded ? "true" : "false"}
       aria-labelledby={`${previewId}-caption`}
-      className="mt-3 min-w-0 rounded-xl border border-line bg-card/70 p-2.5"
+      className="m-0 min-w-0 rounded-xl border border-line bg-card/60"
     >
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <figcaption id={`${previewId}-caption`} className="text-xs font-bold text-fg">
-          {bi("출력 합성 미리보기", "Output composite preview")}
-        </figcaption>
-        <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2">
-          {bgStatusLabel}
-        </span>
-      </div>
-      <div
-        data-transparent-backdrop={visibility.effectiveTransparent ? "checkerboard" : "solid"}
-        style={
-          visibility.effectiveTransparent
-            ? {
-                backgroundImage:
-                  "linear-gradient(45deg, rgba(148,163,184,0.28) 25%, transparent 25%), linear-gradient(-45deg, rgba(148,163,184,0.28) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(148,163,184,0.28) 75%), linear-gradient(-45deg, transparent 75%, rgba(148,163,184,0.28) 75%)",
-                backgroundSize: "14px 14px",
-                backgroundPosition: "0 0, 0 7px, 7px -7px, -7px 0",
-              }
-            : undefined
-        }
-        className="mt-2 flex max-h-44 min-h-24 items-center justify-center overflow-hidden rounded-lg border border-line/80 bg-panel/60 p-1.5"
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={detailId}
+        onClick={() => setExpanded((current) => !current)}
+        className="flex min-h-14 w-full min-w-0 items-center gap-3 rounded-xl px-2 py-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <canvas
-          ref={canvasRef}
-          data-testid="studio-export-preview-canvas"
-          aria-label={bi("숨김 레이어와 편집 가이드를 제외한 실제 출력 미리보기", "Actual output preview excluding hidden layers and editing guides")}
-          className="max-h-40 max-w-full rounded-sm object-contain shadow-xs"
-        />
-      </div>
-      <div
-        data-testid="studio-export-visibility-badges"
-        className="mt-2 flex flex-wrap items-center gap-1 text-xs text-fg-2"
-      >
-        <span className="rounded-md bg-raised px-1.5 py-0.5 font-medium">
-          {visibility.excludedHiddenTotal > 0
-            ? bi(
-                `숨김 레이어 ${visibility.excludedHiddenTotal}개 제외`,
-                `${visibility.excludedHiddenTotal} hidden layers excluded`,
-              )
-            : bi("숨김 레이어 없음", "No hidden layers")}
+        {!expanded ? (
+          <span
+            aria-hidden="true"
+            data-transparent-backdrop={visibility.effectiveTransparent ? "checkerboard" : "solid"}
+            className="studio-export-preview-thumb grid h-12 w-10 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-panel p-0.5"
+          >
+            {canvas}
+          </span>
+        ) : null}
+        <span className="min-w-0 flex-1">
+          <span id={`${previewId}-caption`} className="block text-xs font-semibold text-fg">{bi("내보낼 모습", "What will be exported")}</span>
+          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-fg-2">
+            <span
+              aria-hidden="true"
+              className="studio-export-background-swatch"
+              data-transparent={background.swatch.kind === "transparent"}
+              data-gradient={background.swatch.kind === "gradient" || undefined}
+              style={background.swatch.kind === "color" ? { backgroundColor: background.swatch.color } : undefined}
+            />
+            <span className="truncate">{background.label}</span>
+          </span>
         </span>
-        <span className="rounded-md bg-raised px-1.5 py-0.5 font-medium">
-          {bi("편집 오버레이 제외", "Editing overlays excluded")}
-        </span>
-        <span className="rounded-md bg-raised px-1.5 py-0.5 font-medium">
-          {bi(`출력 요소 ${visibility.visibleElementCount}개`, `${visibility.visibleElementCount} visible items`)}
-        </span>
-      </div>
+        <ChevronDown size={16} aria-hidden className={cx("shrink-0 text-fg-2", expanded && "rotate-180")} />
+      </button>
+      {expanded ? (
+        <div id={detailId} className="border-t border-line/60 px-2.5 pb-2.5">
+          <div
+            data-transparent-backdrop={visibility.effectiveTransparent ? "checkerboard" : "solid"}
+            className={cx(
+              "mt-2 flex min-h-24 items-center justify-center overflow-hidden rounded-lg p-1.5",
+              visibility.effectiveTransparent ? "studio-export-checkerboard" : "bg-panel/60",
+            )}
+          >
+            {canvas}
+          </div>
+          <p data-testid="studio-export-visibility-badges" className="mt-2 text-xs leading-5 text-fg-2">
+            {visibility.excludedHiddenTotal > 0
+              ? bi(`숨김 레이어 ${visibility.excludedHiddenTotal}개는 빼요`, `${visibility.excludedHiddenTotal} hidden layers left out`)
+              : bi("숨김 레이어 없음", "No hidden layers")}
+            {" · "}
+            {bi("안내선은 빼고 내보내요", "Guides are left out")}
+            {/* 빈 페이지 안내는 바닥 행동 줄에서 한 번만 한다. */}
+            {empty ? null : ` · ${bi(`요소 ${visibility.visibleElementCount}개`, `${visibility.visibleElementCount} items`)}`}
+          </p>
+        </div>
+      ) : (
+        <span id={detailId} hidden />
+      )}
     </figure>
   );
 }

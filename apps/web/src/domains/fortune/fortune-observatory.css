@@ -42,12 +42,12 @@
 .fo-discover-stage .fo-discover-head h2{color:var(--color-on-scrim)}
 .fo-discover-stage .fo-discover-head p:not(.fo-eyebrow){color:oklch(0.93 0.012 85)}
 .fo-discover-stage .fo-search-row{margin-top:22px}
-.fo-discover-stage .fo-search,.fo-discover-stage .fo-button{background:color-mix(in oklch,var(--color-scrim) 72%,transparent);border-color:oklch(0.97 0.008 85/0.22);color:var(--color-on-scrim);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.fo-discover-stage .fo-search,.fo-discover-stage .fo-button{background:var(--color-scrim);border-color:var(--color-scrim-line);color:var(--color-on-scrim)}
 :root .fo-discover-stage .fo-search input{background:transparent !important;border:0 !important;box-shadow:none !important;margin:0;color:var(--color-on-scrim) !important}
 :root .fo-discover-stage .fo-search input::placeholder{color:oklch(0.97 0.008 85/0.68) !important}
-.fo-discover-stage .fo-filters button:not([aria-pressed="true"]){background:color-mix(in oklch,var(--color-scrim) 76%,transparent);border-color:oklch(0.97 0.008 85/0.24);color:var(--color-on-scrim);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.fo-discover-stage .fo-filters button:not([aria-pressed="true"]):hover{background:oklch(0.24 0.028 225/0.92);border-color:oklch(0.86 0.10 74/0.55)}
-.fo-discover-stage .fo-filters button[aria-pressed="true"]{background:var(--fo-gold);color:var(--color-on-accent);border-color:var(--fo-gold);font-weight:700}
+.fo-discover-stage .fo-filters button:not([aria-pressed="true"]){background:var(--color-scrim);border-color:var(--color-scrim-line);color:var(--color-on-scrim)}
+.fo-discover-stage .fo-filters button:not([aria-pressed="true"]):hover{background:color-mix(in oklch,var(--color-on-scrim) 10%,var(--color-scrim));border-color:var(--fo-gold)}
+.fo-discover-stage .fo-filters button[aria-pressed="true"]{background:color-mix(in oklch,var(--color-on-scrim) 14%,var(--color-scrim));color:var(--color-on-scrim);border-color:var(--fo-gold);box-shadow:inset 0 0 0 1px var(--fo-gold);font-weight:700}
 .fo-experience-featured{margin-bottom:16px}
 .fo-experience-featured .fo-experience-open{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:26px;align-items:center;padding:12px 24px 24px}
 .fo-featured-art{display:block;min-width:0}

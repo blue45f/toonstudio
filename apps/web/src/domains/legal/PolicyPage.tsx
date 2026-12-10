@@ -252,7 +252,7 @@ function PolicyPageShell({ slug, eyebrow, fallbackName }: { slug: PolicySlug; ey
         <DocumentReadingProgress />
         <header className="max-w-4xl">
           <p className="eyebrow text-accent">{eyebrow}</p>
-          <h1 className="mt-3 text-pretty font-display text-[clamp(2rem,7vw,4.5rem)] font-bold leading-[1] tracking-[-0.055em] text-fg">{title}</h1>
+          <h1 className="mt-3 text-balance break-keep font-sans text-[clamp(2rem,6vw,3.25rem)] font-bold leading-[1.1] tracking-[-0.045em] text-fg">{title}</h1>
           <div className="mt-5 flex flex-wrap gap-2 text-xs text-fg-2">
             {effective ? <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-3"><CalendarDays size={14} aria-hidden="true" />{bi("시행일", "Effective")} {effective}</span> : null}
             <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-3"><FileText size={14} aria-hidden="true" />{doc.versionLabel}</span>

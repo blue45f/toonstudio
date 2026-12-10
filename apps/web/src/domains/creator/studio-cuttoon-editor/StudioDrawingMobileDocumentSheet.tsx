@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioBottomSheetGesture } from "../useStudioBottomSheetGesture";
 import type { StudioMainMenuGroup } from "../studio-main-menu-model";
 import { StudioDrawingDocumentPanelBody } from "./StudioDrawingDocumentPopover";
 import { StudioDrawingDocumentIdentity } from "./StudioDrawingDocumentIdentity";
@@ -12,6 +13,28 @@ import { StudioDrawingClarityTaskDialog } from "./StudioDrawingClarityTaskDialog
 export type StudioDrawingMobileDocumentSheetSession = StudioDrawingDocumentPopoverSession & {
   readonly studioMainMenuGroups: readonly StudioMainMenuGroup[];
 };
+
+/**
+ * 반높이 '원고 정보' 시트의 손잡이. 다른 폰 시트와 같은 끌기(아래로 밀어 닫기·눌러 닫기·키보드)를 쓴다.
+ * 닫기는 TaskDialog의 마무리(finish)를 타서 초점이 제목 단추로 돌아간다.
+ */
+function DocumentSheetHandle({ onDismiss }: { readonly onDismiss: () => void }) {
+  const bt = useBilingual("studio.drawingClarity");
+  const sheetRef = useRef<HTMLElement | null>(null);
+  const { handleProps } = useStudioBottomSheetGesture({
+    activeKey: "document",
+    ariaLabel: bt("원고 정보 닫기 — 아래로 밀거나 눌러 닫기", "Close draft info — swipe down or tap"),
+    onDismiss,
+    sheetRef,
+  });
+  return (
+    <button {...handleProps} ref={(node) => { sheetRef.current = node?.closest("dialog") ?? null; }}
+      title={bt("원고 정보 닫기", "Close draft info")}
+      className="group flex min-h-11 w-full shrink-0 cursor-grab select-none items-start justify-center rounded-xl pt-2 active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent">
+      <span aria-hidden className="h-1 w-10 rounded-full bg-line-strong transition-colors duration-150 group-hover:bg-fg-3 group-focus-visible:bg-accent motion-reduce:transition-none" />
+    </button>
+  );
+}
 
 /**
  * 폰 상단의 제목과 짧은 저장 상태. 누르면 데스크톱 제목 팝오버와 같은 내용을 반높이 '원고 정보' 시트로 연다.
@@ -84,6 +107,7 @@ export function StudioDrawingMobileDocumentSheet({ session: s, pageLabel, onOpen
           returnFocus={() => triggerRef.current} onClose={() => setOpen(false)}>
           {(finish) => (
             <div className="studio-drawing-mobile-document-body" data-studio-document-sheet="true">
+              <DocumentSheetHandle onDismiss={() => finish()} />
               <StudioDrawingDocumentPanelBody session={s} stages={stages} stagesLabel={bt("페이지", "Page")} onTroubleshoot={onTroubleshoot}
                 triggerRef={triggerRef} onDone={() => finish()} extraItems={extraItems} showDensity={false} />
             </div>

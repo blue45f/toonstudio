@@ -236,7 +236,10 @@ describe("Wave 7 트랙 2 · 고대비 · keep-all · 44px 터치 타깃 · 컴�
     expect(css).toContain('[data-studio-high-contrast="true"]');
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("150ms cubic-bezier(0.22, 1, 0.36, 1)");
-    expect(css).toContain("scale(0.95)");
+    // 에디터 크롬은 누름 축소·유리·광택 스윕이 없다. 선택 고리는 강조색 하나.
+    expect(css).not.toContain("scale(0.95)");
+    expect(css).not.toMatch(/blur\(|sheen-sweep/u);
+    expect(css).toContain("--studio-vibrant-ring-ink: var(--color-accent);");
     expect(css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/gu)).toBeNull();
 
     const readabilityPass = auditHudReadabilityAndContrastContract({

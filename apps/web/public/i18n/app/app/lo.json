@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "ການບໍລິການເບຕ້າ  ຂໍ້ມູນແລະຄຸນລັກສະນະອາດຈະປ່ຽນແປງ",
   "app.loading": "ການໂຫຼດ",
-  "app.skipToContent": "ຂ້າມໄປເນື້ອຫາຫຼັກ"
+  "app.skipToContent": "ຂ້າມໄປເນື້ອຫາຫຼັກ",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

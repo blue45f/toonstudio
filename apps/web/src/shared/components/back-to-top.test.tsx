@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -24,6 +27,17 @@ describe("BackToTop floating stack contract", () => {
     expect(btn.className).toContain("bottom-[4.5rem]");
     expect(btn.className).toContain("ts-float");
     expect(btn.className).toContain("z-[70]");
+  });
+
+  it("광장 작업대 화면에서는 떠 있는 열 공용 층(z-40)으로 내려 HUD 팝오버를 덮지 않는다", () => {
+    render(<BackToTop />);
+    const btn = screen.getByRole("button", { hidden: true });
+    const floating = readFileSync(path.resolve(process.cwd(), "apps/web/src/shared/components/FloatingControls.tsx"), "utf8");
+    const css = readFileSync(path.resolve(process.cwd(), "apps/web/src/app/styles/sitewide-visual-ux.css"), "utf8");
+    // 새 z 값을 만들지 않는다: ⚙ 묶음(FloatingControls)과 같은 층이다.
+    expect(floating).toContain("fixed right-4 bottom-4 z-40");
+    expect(css).toMatch(/html:has\(\[data-plaza-workbench\]\) \[data-back-to-top="true"\] \{\s*z-index: 40;\s*\}/u);
+    expect(btn.matches('[data-back-to-top="true"]')).toBe(true);
   });
 
   it("모바일에서 하단 탭 위 플로팅 열의 맨 위 칸에 위치한다", () => {

@@ -72,6 +72,11 @@ export interface StudioMainMenuItem {
   keepOpenOnSelect?: boolean;
   /** Disclosure state for `keepOpenOnSelect` rows; rendered as `aria-expanded`. */
   expanded?: boolean;
+  /**
+   * 메뉴 목록에는 그리지 않는 행. 명령 검색(⌘K·F1)과 폰 더보기는 같은 행을 그대로 받아 계속 실행한다.
+   * 투영이 이 필드를 버리면 보이는 쪽으로 남는다(숨김이 기능을 잃게 만들지 않는다).
+   */
+  hidden?: true;
   onSelect: () => void;
 }
 

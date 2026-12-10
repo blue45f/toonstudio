@@ -1,5 +1,9 @@
 import { CalendarDays, Compass, Search, SlidersHorizontal, TrendingUp } from "lucide-react";
+import { useRef } from "react";
 
+import { UnderlineTabIndicator } from "@/shared/components/ui/segmented";
+import { UNDERLINE_TAB_LIST_CLASS, underlineTabTriggerClass } from "@/shared/components/ui/segmented-underline-style";
+import { useUnderlineTrack } from "@/shared/components/ui/segmented-underline-track";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -47,8 +51,8 @@ const CATALOG_HUB_TABS: readonly CatalogHubTabSpec[] = [
 ];
 
 /**
- * 작품 찾기 5대 허브(/discover · /explore · /ranking · /calendar · /search) 공통 전환 레일.
- * role="tab" 대신 <nav> + <Link> + aria-current="page"를 써서 페이지 내부 tablist 계약을 건드리지 않는다.
+ * 작품 찾기 5대 허브(/discover · /explore · /ranking · /calendar · /search) 공통 전환 줄.
+ * 모양은 공용 밑줄 탭 정본을 따르고, role="tab" 대신 <nav> + <Link> + aria-current="page"로 페이지 이동을 알린다.
  */
 export function DiscoverHubNavTabs({
   current,
@@ -58,41 +62,38 @@ export function DiscoverHubNavTabs({
   readonly className?: string;
 }) {
   const bt = useBilingual("DiscoverHubNavTabs");
+  const trackRef = useRef<HTMLDivElement>(null);
+  useUnderlineTrack(trackRef, '[aria-current="page"]', current);
 
   return (
     <nav
       aria-label={bt("작품 탐색 목적", "Story discovery destinations")}
       data-testid="catalog-hub-nav"
-      className={cn(
-        "grid min-w-0 grid-cols-5 gap-1 border-b border-line pb-2",
-        className,
-      )}
+      className={cn("min-w-0", className)}
     >
-      {CATALOG_HUB_TABS.map((hub) => {
-        const Icon = hub.icon;
-        const active = hub.id === current;
-        return (
-          <Link
-            key={hub.id}
-            href={hub.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex min-h-11 min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border px-1 py-2.5 text-center text-xs font-medium [word-break:keep-all] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none sm:flex-row sm:gap-2 sm:px-3 sm:text-sm",
-              active
-                ? "border-accent/35 bg-accent-soft font-semibold text-fg"
-                : "border-transparent text-fg-2 hover:bg-raised hover:text-fg",
-            )}
-          >
-            <Icon
-              size={19}
-              strokeWidth={active ? 2 : 1.7}
-              aria-hidden="true"
-              className={cn("shrink-0", active && "text-accent")}
-            />
-            <span>{bt(...hub.label)}</span>
-          </Link>
-        );
-      })}
+      <div ref={trackRef} data-underline-track="" className={UNDERLINE_TAB_LIST_CLASS}>
+        {CATALOG_HUB_TABS.map((hub) => {
+          const Icon = hub.icon;
+          const active = hub.id === current;
+          return (
+            <Link
+              key={hub.id}
+              href={hub.href}
+              aria-current={active ? "page" : undefined}
+              className={underlineTabTriggerClass(active)}
+            >
+              <Icon
+                size={16}
+                strokeWidth={active ? 2 : 1.75}
+                aria-hidden="true"
+                className={cn("shrink-0", active ? "text-accent" : "text-fg-2")}
+              />
+              <span>{bt(...hub.label)}</span>
+              {active ? <UnderlineTabIndicator /> : null}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

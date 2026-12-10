@@ -143,8 +143,8 @@ const TOOL_GROUPS: readonly McpToolReferenceGroup[] = [
     domainKo: "협업 광장 · 카페 · 보안 RBAC · 고객센터",
     count: 6,
     tools: [
-      { name: "studio.plaza.list_roles", summaryKo: "MMORPG 구인 광장 세분화 어시스턴트 직군 조회" },
-      { name: "studio.plaza.create_party", summaryKo: "실시간 어시·보조작가 모집 파티 개설 및 API 동기화" },
+      { name: "studio.plaza.list_roles", summaryKo: "구인 광장의 세분화 어시스턴트 직군 조회" },
+      { name: "studio.plaza.create_party", summaryKo: "어시·보조작가 모집 올리기 및 API 동기화" },
       { name: "studio.cafe.create_post", summaryKo: "작품·팀·스튜디오·프로젝트별 카페 게시글 등록" },
       { name: "studio.rbac.check_permission", summaryKo: "역할별 최소 권한 및 원고 반출 허용 여부 검증" },
       { name: "studio.rbac.assign_role", summaryKo: "보안 역할 변경 및 감사 로그 자동 기록" },
@@ -316,8 +316,8 @@ export function StudioMcpCliGuidePage() {
             <h3 className="text-sm font-medium text-fg">{bt("실시간 백엔드 · SSE 동기화", "Live API & SSE sync")}</h3>
             <p className="text-xs leading-[1.6] text-fg-2">
               {bt(
-                "--api-url을 지정하면 구인 광장 파티, 카페 게시글, RBAC 권한 변경이 NestJS API와 SSE 스트림으로 실시간 전파돼요.",
-                "Set --api-url to propagate plaza parties, cafe posts, and RBAC changes over NestJS API and SSE.",
+                "--api-url을 지정하면 구인 광장 모집, 카페 게시글, RBAC 권한 변경이 NestJS API와 SSE 스트림으로 바로 전해져요.",
+                "Set --api-url to propagate recruiting plaza posts, cafe posts, and RBAC changes over the NestJS API and SSE.",
               )}
             </p>
           </li>

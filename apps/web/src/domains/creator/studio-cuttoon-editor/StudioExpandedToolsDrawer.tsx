@@ -1,6 +1,13 @@
 import {
+  BookOpen,
+  Box,
+  Clapperboard,
+  PenTool,
+  PersonStanding,
   Search,
+  Spline,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import {
   Suspense,
@@ -62,28 +69,19 @@ const LazyStudioExpandedToolRunnerHost = lazy(() =>
   })),
 );
 
-const CATEGORY_SPRITES: Readonly<Record<StudioExpandedToolCategoryId, string>> = {
-  "2d-painting": "/assets/studio/vibrant-sprites/tool-gpen.webp",
-  "vector-layout": "/assets/studio/vibrant-sprites/tool-vector.webp",
-  "bg3d-dcc": "/assets/studio/vibrant-sprites/tool-bg3d.webp",
-  "character-3d": "/assets/studio/vibrant-sprites/tool-vrm.webp",
-  "story-planning": "/assets/studio/vibrant-sprites/beginner-1-story.webp",
-  "motion-production": "/assets/studio/vibrant-sprites/tech-remotion.webp",
+/** 분류마다 다른 선 글리프 하나(그림 파일 없음). 색은 글자색을 따른다. */
+const CATEGORY_GLYPHS: Readonly<Record<StudioExpandedToolCategoryId, LucideIcon>> = {
+  "2d-painting": PenTool,
+  "vector-layout": Spline,
+  "bg3d-dcc": Box,
+  "character-3d": PersonStanding,
+  "story-planning": BookOpen,
+  "motion-production": Clapperboard,
 };
 
 function CategoryIcon({ categoryId }: { readonly categoryId: StudioExpandedToolCategoryId }) {
-  return (
-    <img
-      src={CATEGORY_SPRITES[categoryId]}
-      alt=""
-      width={18}
-      height={18}
-      loading="lazy"
-      decoding="async"
-      aria-hidden="true"
-      className="h-4.5 w-4.5 shrink-0 rounded object-cover"
-    />
-  );
+  const Glyph = CATEGORY_GLYPHS[categoryId];
+  return <Glyph size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0" data-studio-expanded-category-glyph={categoryId} />;
 }
 
 function revealCategoryTab(rail: HTMLDivElement, tab: HTMLButtonElement): void {
@@ -98,7 +96,7 @@ function revealCategoryTab(rail: HTMLDivElement, tab: HTMLButtonElement): void {
  *
  * - 기본 캔버스 시야를 가리지 않고 필요 시에만 열리는 서랍 표면으로 동작한다.
  * - 모든 도구 실행은 `loadEcosystemModule` 동적 `import()`만 호출해 초기 번들에 0바이트 영향을 준다.
- * - OKLCH 시맨틱 토큰, 44px 터치 타깃, 2px 인셋 라벤더 기준선, 키보드 탐색을 보장한다.
+ * - 의미 토큰, 44px 터치 타깃, 고른 분류 아래 2px 강조선, 키보드 탐색을 보장한다.
  */
 export function StudioExpandedToolsDrawer({
   open,
@@ -123,8 +121,8 @@ export function StudioExpandedToolsDrawer({
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [activeLaunched, setActiveLaunched] = useState<ActiveLaunchedTool | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string>(
-    "카테고리를 고르거나 도구 이름, 단축키, 다른 툴에서 쓰던 이름으로 찾아보세요.",
+  const [statusMessage, setStatusMessage] = useState<string>(() =>
+    bt("분류를 고르거나 이름·단축키로 찾아요.", "Pick a category or search by name or shortcut."),
   );
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -297,7 +295,7 @@ export function StudioExpandedToolsDrawer({
       data-studio-expanded-tools-tier="tier-3-lazy"
       data-active-tool-id={activeLaunched?.card.command.id ?? ""}
       className={cn(
-        "flex h-full w-full max-w-2xl flex-col overflow-x-hidden border-l border-line bg-canvas text-fg shadow-xl [word-break:keep-all]",
+        "flex h-full w-full max-w-2xl flex-col overflow-x-hidden border-l border-line bg-canvas text-fg shadow-[var(--elevation-2)] [word-break:keep-all]",
         className,
       )}
     >
@@ -333,16 +331,16 @@ export function StudioExpandedToolsDrawer({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 id={titleId} className="text-sm font-semibold tracking-tight text-fg">
-                  확장 전문 도구
+                  {bt("확장 전문 도구", "Expanded tools")}
                 </h2>
-                {!embeddedInModal && <span className="inline-flex items-center gap-1 rounded border border-line bg-card px-1.5 py-0.5 text-xs font-medium text-fg-2">
+                {!embeddedInModal && <span className="inline-flex items-center gap-1 text-xs font-medium text-fg-3">
                   <kbd className="font-mono text-xs">F1</kbd>
                   <span aria-hidden>·</span>
                   <kbd className="font-mono text-xs">⌘K</kbd>
                 </span>}
               </div>
               {!embeddedInModal && <p className="mt-0.5 text-xs text-fg-2">
-                필요할 때만 동적으로 불러오는 6대 전문 작업 도구 서랍 ({commands.length}종 · 패널은 실제 작업 화면, 엔진 카드는 예시 실행)
+                {bt(`${commands.length}종 · 엔진 카드는 예시 실행`, `${commands.length} tools · engine cards run as samples`)}
               </p>}
             </div>
 
@@ -363,7 +361,7 @@ export function StudioExpandedToolsDrawer({
               type="button"
               data-testid="expanded-tools-close"
               onClick={onClose}
-              aria-label="확장 전문 도구 서랍 닫기"
+              aria-label={bt("확장 전문 도구 서랍 닫기", "Close expanded tools")}
               className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X className="h-4 w-4" aria-hidden />
@@ -371,7 +369,7 @@ export function StudioExpandedToolsDrawer({
           </header>
 
           {/* 검색 입력 (한국어 · 단축키 · 경쟁 툴 별칭 통합 필터) */}
-          <div id={`${searchInputId}-region`} hidden={embeddedInModal && !mobileSearchOpen} className="border-b border-line bg-panel/60 px-4 py-2.5">
+          <div id={`${searchInputId}-region`} hidden={embeddedInModal && !mobileSearchOpen} className="border-b border-line bg-panel px-4 py-2.5">
             <label htmlFor={searchInputId} className="sr-only">
               도구명, 단축키, 기존 툴 별칭 검색
             </label>
@@ -387,19 +385,19 @@ export function StudioExpandedToolsDrawer({
                 value={query}
                 onChange={(event) => handleFilterChange(selectedCategory, event.currentTarget.value)}
                 data-testid="expanded-tools-search-input"
-                placeholder="도구 이름, 단축키, 익숙한 툴 이름으로 찾기"
+                placeholder={bt("도구 이름이나 단축키로 찾기", "Search by tool name or shortcut")}
                 className="min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               />
             </div>
           </div>
 
-          {/* 6대 카테고리 탭 + 전체 보기 (2px 인셋 라벤더 기준선) */}
+          {/* 분류 탭 + 전체 보기 (고른 탭 아래 2px 강조선) */}
           <div
             ref={tabListRef}
             role="tablist"
-            aria-label="확장 전문 도구 6대 분류"
+            aria-label={bt("확장 도구 분류", "Expanded tool categories")}
             data-testid="expanded-tools-category-tabs"
-            className="flex items-center gap-1 overflow-x-auto border-b border-line bg-panel/40 px-3"
+            className="flex items-center gap-1 overflow-x-auto border-b border-line bg-panel px-3"
           >
             <button
               type="button"
@@ -417,8 +415,8 @@ export function StudioExpandedToolsDrawer({
                   : "text-fg-2 hover:bg-raised/60 hover:text-fg",
               )}
             >
-              <span>전체</span>
-              <span className="tabular-nums text-fg-2">{commands.length}</span>
+              <span>{bt("전체", "All")}</span>
+              <span className="tabular-nums text-fg-3">{commands.length}</span>
             </button>
 
             {STUDIO_EXPANDED_TOOL_CATEGORIES.map((category, idx) => {
@@ -432,7 +430,7 @@ export function StudioExpandedToolsDrawer({
                   tabIndex={isSelected ? 0 : -1}
                   data-testid={`expanded-tools-tab-${category.id}`}
                   data-active-baseline={isSelected ? "inset-lavender-2px" : "none"}
-                  title={`${category.labelKo} — ${category.descriptionKo}`}
+                  title={bt(`${category.labelKo} — ${category.descriptionKo}`, `${category.labelEn} — ${category.descriptionEn}`)}
                   onClick={() => handleFilterChange(category.id, "")}
                   onKeyDown={(event) => handleTabKeyDown(event, idx + 1)}
                   className={cn(
@@ -443,8 +441,8 @@ export function StudioExpandedToolsDrawer({
                   )}
                 >
                   <CategoryIcon categoryId={category.id} />
-                  <span>{category.labelKo}</span>
-                  <span className="tabular-nums text-fg-2">{categoryCounts[category.id]}</span>
+                  <span>{bt(category.labelKo, category.labelEn)}</span>
+                  <span className="tabular-nums text-fg-3">{categoryCounts[category.id]}</span>
                 </button>
               );
             })}
@@ -454,7 +452,7 @@ export function StudioExpandedToolsDrawer({
           <div
             ref={gridRef}
             role="region"
-            aria-label="확장 도구 검색 결과"
+            aria-label={bt("확장 도구 검색 결과", "Expanded tool results")}
             data-testid="expanded-tools-grid"
             className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4"
           >
@@ -504,7 +502,7 @@ export function StudioExpandedToolsDrawer({
                           className={cn(
                             "shrink-0 rounded-md border px-1.5 py-0.5 text-xs font-medium",
                             card.status === "ui-ready"
-                              ? "border-accent/50 bg-accent/10 text-accent"
+                              ? "border-line-strong bg-panel text-fg"
                               : card.status === "engine-ready"
                                 ? "border-line bg-panel text-fg"
                                 : "border-line bg-panel text-fg-2",
@@ -551,7 +549,7 @@ export function StudioExpandedToolsDrawer({
           {statusMessage}
         </p>
         <span className="shrink-0 tabular-nums">
-          {activeLaunched ? "도구 실행 중" : `표시 ${filteredTools.length}종`}
+          {activeLaunched ? bt("도구 실행 중", "Tool running") : bt(`표시 ${filteredTools.length}종`, `${filteredTools.length} shown`)}
         </span>
       </footer>
     </Container>

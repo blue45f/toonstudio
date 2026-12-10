@@ -2,14 +2,12 @@ import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowRight, LayoutGrid, X } from "lucide-react";
-import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
+import { ArrowRight, Info, LayoutGrid, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useLocation } from "react-router-dom";
 
 import {
   SITE_UTILITY_NAVIGATION,
-  SITE_NAVIGATION_ITEMS,
-  mobileSiteTabsForPath,
   siteNavigationContextForPath,
   siteNavigationGroupForPath,
   siteNavigationLocale,
@@ -20,13 +18,19 @@ import { ToonStudioMark } from "./toonstudio-mark";
 import { SiteMenuUtilities } from "./SiteMenuUtilities";
 import { useSiteMenuAudioHandoff } from "./use-site-menu-audio-handoff";
 import { siteMobilePurposeHref, type SiteMobilePurposeHref } from "./site-mobile-purpose";
+import {
+  SITE_MOBILE_BOTTOM_TABS,
+  siteMobileBottomTabIdForPath,
+  siteTabInputIsKeyboard,
+  useSiteTabInputModality,
+} from "./site-header-mobile-tabs";
+import { requestSiteBetaNotice } from "./site-header-beta-notice-store";
 import { ToonStudioWordmark } from "./toonstudio-brand";
 import { resolvePageRoleJourney } from "./workspace/page-role-journey-map";
 
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
 import { useI18n, useT } from "@/shared/lib/i18n";
-import { canonicalSitePath } from "@/shared/lib/site-route-authority";
 
 import "./site-menu.css";
 import "./site-menu-progressive.css";
@@ -35,6 +39,15 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("site-header-mobile-nav", ko, en);
 
 /** 모바일 탭은 짧은 행동 이름을 쓰고, 실제 목적지와 접근 정책은 정본 지도를 유지한다. */
+
+/** 하단 탭 줄(공개 셸·작업공간 셸). 여기서 연 더보기 판은 아래에서 올라온다. */
+const BOTTOM_BAR_SELECTOR = ".site-bottom-tabs, [data-workspace-mobile-tabs]";
+/** 닫힘 움직임 길이. 이 동안 판은 눌리지 않고 접근성 트리에서도 빠진다. */
+const MENU_EXIT_MS = 220;
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 interface MobileHeaderNavigationProps {
   menuOpen: boolean;
@@ -137,21 +150,21 @@ export function MobileHeaderNavigation({
   const locale = siteNavigationLocale(language);
   const t = useT();
   const overlayRef = useRef<HTMLDivElement>(null);
+  /** 마지막으로 누른 곳. 판을 연 단추와 방향(아래 탭 / 머리)을 정한다. */
+  const lastPressRef = useRef<{ readonly fromBottom: boolean; readonly opener: HTMLElement | null }>({ fromBottom: false, opener: null });
+  const openerRef = useRef<HTMLElement | null>(null);
+  // 처음부터 열린 채로 그려지는 경우(지연 불러오기 직후)도 '열림'으로 보고 방향·움직임을 정한다.
+  const wasOpenRef = useRef(false);
+  const [closing, setClosing] = useState(false);
+  useSiteTabInputModality();
   const navigationContext = siteNavigationContextForPath(pathname);
   /** 지도는 하나다. 현재 경로가 속한 여정 구간만 강조 표시한다. */
   const currentGroupId = siteNavigationGroupForPath(pathname)?.id ?? null;
   const currentRole = resolvePageRoleJourney(pathname);
-  const mobileTabs = [...mobileSiteTabsForPath(pathname), SITE_NAVIGATION_ITEMS.allMenu];
+  // 두 셸(공개·작업공간)이 같은 네 칸과 같은 현재 칸 판정을 쓴다(site-header-mobile-tabs.ts).
+  const mobileTabs = SITE_MOBILE_BOTTOM_TABS;
   const resolvedPurposeHref = currentPurposeHref === undefined ? siteMobilePurposeHref(pathname) : currentPurposeHref;
-  const canonicalPath = canonicalSitePath(pathname);
-  // 자료·성장(창작 기회 등)과 쉬어가기(오늘의 영감 등) 묶음의 화면은 더보기 시트로만 닿는다.
-  // 경로 분류가 만들기 목적으로 잡혀 있어도 '내 작업'을 켜지 않고, 다른 더보기 안쪽 화면과 같이 '더보기'를 켠다.
-  const browseGroup = currentGroupId === "grow" || currentGroupId === "rest";
-  const activeTabId = canonicalPath === "/" ? "home"
-    : canonicalPath === "/create" ? "make"
-      : !browseGroup && resolvedPurposeHref === "/studio" ? "studio"
-        : canonicalPath === "/sitemap" || canonicalPath.startsWith("/sitemap/") || resolvedPurposeHref !== null || currentGroupId !== null ? "all-menu"
-          : null;
+  const activeTabId = siteMobileBottomTabIdForPath(pathname, resolvedPurposeHref);
   const activeTabIndex = mobileTabs.findIndex((item) => item.id === activeTabId);
   /** The bottom tab bar is a mobile-only surface: never render it on desktop,
    * even if the CSS media query hiding it were lost. Tabs keep the canonical
@@ -166,6 +179,39 @@ export function MobileHeaderNavigation({
     // 동일 경로 이동도 새 key를 만들지만, 취소·수정키·새 탭은 현재 메뉴를 유지한다.
     if (committed && menuOpen) closeMenu();
   }, [locationKey, menuOpen, closeMenu]);
+
+  useEffect(() => {
+    const remember = (event: Event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      lastPressRef.current = {
+        fromBottom: target?.closest(BOTTOM_BAR_SELECTOR) != null,
+        opener: target?.closest<HTMLElement>("button, a") ?? null,
+      };
+    };
+    document.addEventListener("pointerdown", remember, true);
+    document.addEventListener("keydown", remember, true);
+    return () => {
+      document.removeEventListener("pointerdown", remember, true);
+      document.removeEventListener("keydown", remember, true);
+    };
+  }, []);
+
+  // 판의 방향과 움직임은 그리기 전에 정한다. 닫힐 때는 포인터로 닫은 경우만 220ms 동안 판을 남겨 내려보낸다.
+  useLayoutEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = menuOpen;
+    const overlay = overlayRef.current;
+    if (menuOpen && !wasOpen && overlay) {
+      openerRef.current = lastPressRef.current.opener;
+      overlay.dataset.menuOrigin = lastPressRef.current.fromBottom ? "bottom" : "top";
+      overlay.dataset.menuMotion = siteTabInputIsKeyboard() || prefersReducedMotion() ? "instant" : "animated";
+      return undefined;
+    }
+    if (menuOpen || !wasOpen || siteTabInputIsKeyboard() || prefersReducedMotion()) return undefined;
+    setClosing(true);
+    const timer = window.setTimeout(() => setClosing(false), MENU_EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -237,16 +283,20 @@ export function MobileHeaderNavigation({
   return (
     <>
       <span hidden data-site-mobile-utilities="available" />
-      {menuOpen && (
+      {(menuOpen || closing) && (
         <div
           ref={overlayRef}
+          data-site-menu-overlay="true"
+          data-menu-state={menuOpen ? "open" : "closing"}
+          aria-hidden={menuOpen ? undefined : true}
+          inert={!menuOpen}
           className="fixed inset-0 z-[110]"
         >
           <div
             aria-hidden="true"
             data-mobile-menu-backdrop="true"
-            onPointerDown={closeMenu}
-            className="absolute inset-0 bg-canvas/75 motion-safe:animate-fade-up"
+            onPointerDown={menuOpen ? closeMenu : undefined}
+            className="absolute inset-0 bg-canvas/75"
           />
           <div
             ref={panelRef}
@@ -259,7 +309,7 @@ export function MobileHeaderNavigation({
             data-site-menu-panel="true"
             data-journey-stage={currentRole.stageNumber}
             data-accent-tone={currentRole.accentTone}
-            className="absolute inset-x-0 top-0 z-[110] max-h-[100dvh] overflow-y-auto overscroll-contain border-b border-line-strong bg-canvas shadow-2xl motion-safe:animate-fade-up"
+            className="absolute inset-x-0 top-0 z-[110] max-h-[100dvh] overflow-y-auto overscroll-contain border-b border-line-strong bg-canvas shadow-[var(--elevation-2)]"
           >
             <div className="sticky top-0 z-10 border-b border-line bg-canvas">
               <div className="mx-auto flex min-h-[4.5rem] max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
@@ -297,6 +347,20 @@ export function MobileHeaderNavigation({
 
               <SiteMenuUtilities onOpenMusic={openMusic} settingsActive={isActive("/settings")} />
               <div className="site-menu-utility-links mt-4 grid gap-2 border-t border-line pt-4">
+                {/* 베타 안내는 사라지면 안 되는 정보다. BETA 칩이 없는 작업공간 머리에서도 여기서 다시 연다. */}
+                <button
+                  type="button"
+                  data-site-menu-beta-notice="true"
+                  onClick={() => {
+                    const opener = openerRef.current;
+                    (closeForUtility ?? closeMenu)();
+                    requestSiteBetaNotice(opener, { instant: siteTabInputIsKeyboard() });
+                  }}
+                  className="group flex min-h-12 items-center gap-3 rounded-xl border border-line bg-card/70 px-3 py-2.5 text-left text-sm font-semibold text-fg-2 outline-none transition-colors [word-break:keep-all] hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                >
+                  <Info size={17} aria-hidden="true" className="text-fg-3 group-hover:text-fg-2" />
+                  <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{bi("베타 안내", "Beta notice")}</span>
+                </button>
                 {SITE_UTILITY_NAVIGATION.filter((item) => item.id !== "settings").map((item) => {
                   const active = isActive(item.href, item.exact);
                   const Icon = item.icon;
@@ -345,12 +409,7 @@ export function MobileHeaderNavigation({
           className="site-bottom-tabs fixed inset-x-0 bottom-0 z-50 border-t border-line bg-panel min-[1180px]:hidden"
         >
           <div
-            className={cx(
-              "site-bottom-tabs__grid relative mx-auto grid max-w-md px-1 md:max-w-2xl md:px-4",
-              mobileTabs.length === 5
-                ? "grid-cols-[repeat(5,minmax(0,1fr))]"
-                : "grid-cols-[repeat(4,minmax(0,1fr))]"
-            )}
+            className="site-bottom-tabs__grid relative mx-auto grid max-w-md grid-cols-[repeat(4,minmax(0,1fr))] px-1 md:max-w-2xl md:px-4"
             style={{ "--tab-count": mobileTabs.length, "--tab-index": Math.max(0, activeTabIndex) } as CSSProperties}
           >
             {/* 현재 탭을 가리키는 잉크 선 하나. 탭이 바뀌면 transform으로만 그 자리로 미끄러진다. */}

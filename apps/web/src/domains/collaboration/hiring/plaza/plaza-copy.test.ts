@@ -105,7 +105,8 @@ describe("plaza-copy 문구표", () => {
     expect(PLAZA_COPY["assign.confirm"].ko).toBe("되돌릴 수 없어요");
     expect(PLAZA_COPY["talk.sendPost"].en).toBe("Post to this opening");
     expect(PLAZA_COPY["talk.sendAll"].en).toBe("Post to the whole plaza");
-    expect(PLAZA_COPY["compose.only"].ko).toBe("광장에만 올라가요. 공고 게시판과는 따로예요.");
+    expect(PLAZA_COPY["compose.only"].ko).toBe("광장에 올라가요");
+    expect(PLAZA_COPY["compose.onlyBoard"].ko).toBe("광장과 공고 게시판에 함께 올라가요");
     expect(PLAZA_COPY["band.example"].ko).toBe("예시 설정값");
     expect(PLAZA_COPY["sync.slow"].ko).toBe("응답을 기다리는 중이에요");
     expect(PLAZA_COPY["live.slowLoad"].ko).toBe("오래 걸리고 있어요");

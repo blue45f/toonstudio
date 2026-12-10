@@ -2,5 +2,7 @@
   "app.name": "ટુનસ્ટુડિયો",
   "app.brandBeta": "બેટા સેવા  ડેટા અને સુવિધાઓ બદલાઈ શકે છે",
   "app.loading": "લોડ",
-  "app.skipToContent": "મુખ્ય સામગ્રી પર જાઓ"
+  "app.skipToContent": "મુખ્ય સામગ્રી પર જાઓ",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

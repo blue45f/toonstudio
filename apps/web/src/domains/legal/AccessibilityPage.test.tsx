@@ -12,7 +12,11 @@ afterEach(cleanup);
 describe("accessibility page", () => {
   it("offers a local-only display preview and transparent support boundaries", () => {
     render(<MemoryRouter><AccessibilityPage /></MemoryRouter>);
-    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+    const title = screen.getByRole("heading", { level: 1 });
+    // 제목은 다른 문서 머리(site-page-header)와 같은 본문 글꼴·크기 단계다. 장식용 표시 글꼴로 키우지 않는다.
+    expect(title.className).toContain("font-sans");
+    expect(title.className).toContain("text-[clamp(2rem,6vw,3.25rem)]");
+    expect(title.className).not.toContain("font-display");
     expect(screen.getByRole("heading", { name: /표시 방식 직접 확인하기|Test display choices/u })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /현재 알려진 지원 범위|Known support boundaries/u })).toBeTruthy();
     expect(screen.getByRole("link", { name: /접근성 문제 제보|Report an accessibility issue/u }).getAttribute("href"))

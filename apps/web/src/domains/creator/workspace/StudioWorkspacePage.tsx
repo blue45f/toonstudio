@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
   BookOpen,
@@ -111,7 +110,6 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
 
   const links = workspaceProjectLinks(project, resume);
   const panel = workspacePanel(params.get("panel"));
-  const reducedMotion = useReducedMotion();
   const projectSearchRef = useRef<HTMLInputElement>(null);
   const panelReturnFocusRef = useRef<HTMLElement | null>(null);
   const characterPreference = useMemo(() => readStudioVirtualSpaceEntryPreference(), []);
@@ -216,15 +214,13 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
   );
 
   const workspaceDialog = (
-    <AnimatePresence>
-      {panel !== null ? (
-        <motion.div
-          key="workspace-context-panel"
+    panel !== null ? (
+        // 패널은 top layer의 <dialog>라 감싼 상자의 변형이 닿지 않는다. 진입은 공통 dialog 규칙
+        // (atelier-motion.css: 200ms·넘침 없음·키보드면 0ms)이 맡고, 여기서는 머리 오른쪽 단추 쪽을
+        // 기준점으로만 넘긴다. 닫으면 바로 사라진다(감싼 상자 퇴장 애니메이션이 창을 붙잡지 않게).
+        <div
           className="workspace-panel-motion"
-          initial={reducedMotion ? false : { opacity: 0, y: 28, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={reducedMotion ? undefined : { opacity: 0, y: 18, scale: 0.97 }}
-          transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 30 }}
+          style={{ "--dialog-origin": "top right" } as CSSProperties}
         >
           <WorkspaceContextPanel
             open
@@ -275,9 +271,8 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
               </>}
             </div>}
           </WorkspaceContextPanel>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+        </div>
+      ) : null
   );
 
   return (

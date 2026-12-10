@@ -7,7 +7,7 @@ import Link from "@/shared/navigation/router-link";
 
 import { HomeQuickDrawBlockedNotice } from "../home-quick-draw/HomeQuickDrawBlockedNotice";
 import { serviceFlowNext } from "../public/intro-journey";
-import { MANUSCRIPT_CARD_TALL_QUERY, manuscriptCardArt } from "./home-bands-content";
+import { HOME_FINALE_ART, MANUSCRIPT_CARD_TALL_QUERY } from "./home-bands-content";
 import { useHomeBandReveal } from "./use-home-band-reveal";
 
 /** D 밴드 — 마지막 한 번 더. 큰 문장 하나와 "바로 그리기" 하나, 처음 온 사람을 위한 소개 링크 하나. */
@@ -16,7 +16,7 @@ export function HomeFinaleBand({ motionAllowed }: { readonly motionAllowed: bool
   const quickDraw = useStudioQuickStartLink("webtoon");
   const noticeId = useId();
   const { ref, state } = useHomeBandReveal<HTMLElement>(motionAllowed);
-  const art = manuscriptCardArt("together");
+  const art = HOME_FINALE_ART;
   // 처음 둘러보는 순서(홈 → 서비스 소개 → 제품 투어 → 첫 작품)의 다음 칸.
   const next = serviceFlowNext("home");
 

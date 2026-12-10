@@ -8,6 +8,7 @@ import { setStudioWorkspaceArranging } from "../studio-workspace-arrangement";
 import { StudioShellFloatingLayoutManager } from "./StudioShellFloatingLayoutManager";
 import { StudioShellFloatingLayoutContext, useStudioShellFloatingLayout } from "./studio-shell-floating-layout-context";
 import { requestStudioShellFloatingLayoutManagerOpen } from "./studio-shell-floating-layout-events";
+import { subscribeStudioMobileDeviceGuide } from "./mobile-device-guide-channel";
 
 vi.mock("@/shared/hooks/use-media-query", () => ({ useMediaQuery: () => false }));
 vi.mock("./StudioShellFloatingTarget", () => ({ StudioShellFloatingTarget: ({ children }: { children: ReactNode }) => children }));
@@ -49,6 +50,28 @@ describe("화면과 작업 환경의 목적별 진입", () => {
     act(() => requestStudioShellFloatingLayoutManagerOpen()); expect(screen.getByRole("dialog")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "보기 설정 닫기" }));
     expect(screen.getByRole("button", { name: /보기 설정/ })).toBe(document.activeElement);
+  });
+  it("기기 안내 표면이 있으면 화면과 작업 환경에서 '이 기기에서 할 수 있는 작업'을 연다(태블릿 쉬는 화면의 알약 대신)", () => {
+    const guide = document.createElement("aside");
+    guide.setAttribute("data-studio-device-guide-surface", "studio-editor-canvas");
+    document.body.append(guide);
+    const opened = vi.fn();
+    const unsubscribe = subscribeStudioMobileDeviceGuide("studio-editor-canvas", opened);
+    try {
+      render(<Surface />);
+      fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+      const entry = screen.getByRole("button", { name: "이 기기에서 할 수 있는 작업" });
+      fireEvent.click(entry);
+      expect(opened).toHaveBeenCalledWith(entry);
+    } finally {
+      unsubscribe();
+      guide.remove();
+    }
+  });
+  it("기기 안내 표면이 없으면(데스크톱) 그 항목을 두지 않는다", () => {
+    render(<Surface />);
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+    expect(screen.queryByRole("button", { name: "이 기기에서 할 수 있는 작업" })).toBeNull();
   });
   it("배치 편집 중이거나 설정 저장 실패이면 원래 즉시 접근을 유지한다", () => {
     const view = render(<Surface failure />);

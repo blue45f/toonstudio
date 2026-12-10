@@ -11,7 +11,8 @@
   max-width: 14ch;
   margin-top: 22px;
   color: var(--color-fg);
-  font-size: clamp(2.1rem, 4.8vw, 4.2rem);
+  /* SitePageHeader `size="hero"`(TITLE_SIZE.hero)와 같은 소개 화면 제목 단계. */
+  font-size: clamp(2rem, 6vw, 3.25rem);
   font-weight: 750;
   line-height: 1.18;
   letter-spacing: -0.055em;
@@ -41,7 +42,7 @@
 @media (width < 768px) {
   .public-story-hero { grid-template-columns: 1fr; }
   .public-story-hero__copy { padding: 32px 0; }
-  .public-story-hero__copy h1 { max-width: 16ch; font-size: clamp(2.1rem, 8vw, 3rem); }
+  .public-story-hero__copy h1 { max-width: 16ch; }
   .public-story-hero__description { font-size: 0.875rem; }
   .public-story-hero__figure { min-height: 245px; }
   .public-story-hero__figure::after { background: linear-gradient(0deg, oklch(0.155 0.008 70 / 0.86), transparent 60%); }

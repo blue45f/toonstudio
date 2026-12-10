@@ -25,7 +25,7 @@ class WorkflowBoundary extends Component<{ readonly children: ReactNode; readonl
   }
 }
 
-/** 원고를 먼저 보여 주고, 제작 도구는 처음 펼칠 때만 불러온다. 닫아도 선택한 단계와 검색어를 보존한다. */
+/** "도구 모음" 안의 단계별 도구 찾기. 처음 펼칠 때만 불러오고, 닫아도 선택한 단계와 검색어를 보존한다. */
 export function StudioProjectLibraryWorkflowDrawer() {
   const bt = useBilingual("StudioProjectLibraryWorkflowDrawer");
   const [hasOpened, setHasOpened] = useState(false);
@@ -43,7 +43,7 @@ export function StudioProjectLibraryWorkflowDrawer() {
       <summary>
         <span className="studio-library-workflow-icon" aria-hidden="true"><PanelsTopLeft size={20} strokeWidth={1.6} /></span>
         <span className="studio-library-workflow-copy">
-          <span>{bt("제작 도구 둘러보기", "Explore creation tools")}</span>
+          <span>{bt("단계별로 도구 찾기", "Find tools by step")}</span>
           <span>{bt("기획부터 3D·작화·발행까지, 필요한 도구를 찾아요.", "Find tools for planning, 3D, drawing and publishing.")}</span>
         </span>
         <ChevronDown size={18} strokeWidth={1.6} className="studio-library-workflow-chevron" aria-hidden="true" />

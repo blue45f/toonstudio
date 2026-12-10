@@ -12,6 +12,8 @@ import { StudioDocumentLayout } from "../StudioDocumentLayout";
 import { StudioDocumentRuntimeBoundary } from "../StudioDocumentRuntimeBoundary";
 import { useStudioDraftScope } from "../useStudioDraftScope";
 
+import { StudioEditorOpeningCover } from "./StudioEditorOpeningCover";
+
 import type { StudioEditorRouteResolution } from "../studio-route-manifest";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -87,6 +89,11 @@ export function StudioEditorRoute({ resolution }: {
       || typeof window.matchMedia !== "function"
       || window.matchMedia("(max-width: 1023px)").matches
     ) {
+      // 폰·좁은 태블릿의 그리기 독(펜·되돌리기)은 편집기가 그려진 뒤에야 따로 받기 시작해서 몇 초 늦게 붙었다.
+      // 편집기 코드와 나란히 미리 받아 둔다(데스크톱은 독을 쓰지 않으니 받지 않는다).
+      if (route.surface === "canvas" && typeof window !== "undefined") {
+        void import("../../StudioMobileEditingDock").catch(() => undefined);
+      }
       return;
     }
 
@@ -137,7 +144,8 @@ export function StudioEditorRoute({ resolution }: {
         <StudioOfflinePanelBoundary>
           <Suspense fallback={null}><StudioOfflinePanel /></Suspense>
         </StudioOfflinePanelBoundary>
-        <Suspense fallback={<StudioRouteLoading shape={route.surface === "canvas" ? "drawing" : undefined} label={t("studio.canvas.shell.loadingEditor", "Studio 편집기를 여는 중...")} />}>
+        {route.surface === "canvas" ? <StudioEditorOpeningCover /> : null}
+        <Suspense fallback={route.surface === "canvas" ? null : <StudioRouteLoading label={t("studio.canvas.shell.loadingEditor", "Studio 편집기를 여는 중...")} />}>
           <LegacyStudioEditorAdapter
             remixId={route.remixSourceWorkId}
             studioRoute={route}
