@@ -21,6 +21,7 @@ const service = {
   saveProject: vi.fn(async (userId: string, projectId: string, body: unknown) => ({ owner: userId, projectId, body })),
   parseScenario: vi.fn(async (userId: string, body: unknown) => ({ owner: userId, body })),
   manageDirectorShotRetake: vi.fn(async (userId: string, body: unknown) => ({ owner: userId, body })),
+  uploadComfyInputImage: vi.fn(async (userId: string, body: unknown, _signal: AbortSignal) => ({ owner: userId, body, savedName: "guide_nonce.png" })),
   dispatchComfyContiWorkflow: vi.fn(async (userId: string, body: unknown, key: string, _signal: AbortSignal) => ({ owner: userId, body, key })),
 };
 @Module({ controllers: [StudioScenarioNodeController], providers: [{ provide: StudioScenarioNodeService, useValue: service }] })
@@ -75,6 +76,31 @@ describe("시나리오 실제 HTTP 서명 세션·입력 검증·취소 경계",
     expect(denied.status).toBe(403); await denied.body?.cancel(); expect(service.saveProject).not.toHaveBeenCalled();
     const allowed = await fetch(`${base}/api/studio-ai/scenario-node/projects/${input.projectId}`, { method: "PUT", headers: { ...headers, origin: base, [TOONSPECTRUM_CSRF_HEADER]: TOONSPECTRUM_CSRF_HEADER_VALUE }, body });
     expect(allowed.status).toBe(200); await allowed.body?.cancel();
+  });
+  it("이미지 업로드 실제 route에서 서명 세션·입력·쿠키 CSRF를 검증한다", async () => {
+    const url = `${base}/api/studio-ai/scenario-node/upload-comfy-input`;
+    const input = { projectId: "project", expectedRevision: 1, fileName: "guide.png", imageBase64: "AQID" };
+    const jsonHeaders = { "content-type": "application/json" };
+    const unauthenticated = await fetch(url, { method: "POST", headers: jsonHeaders, body: JSON.stringify(input) });
+    expect(unauthenticated.status).toBe(401); await unauthenticated.body?.cancel();
+    const cookieHeaders = { ...jsonHeaders, cookie: `${AUTH_SESSION_COOKIE_NAME}=${signSession("owner")}` };
+    const denied = await fetch(url, { method: "POST", headers: cookieHeaders, body: JSON.stringify(input) });
+    expect(denied.status).toBe(403); await denied.body?.cancel();
+    for (const invalid of [
+      { ...input, userId: "other" }, { ...input, fileName: "../guide.png" },
+      { ...input, fileName: "folder" + String.fromCharCode(92) + "guide.png" },
+      { ...input, fileName: "guide" + String.fromCharCode(0) + ".png" },
+      { ...input, fileName: "guide" + String.fromCharCode(0x85) + ".png" },
+      { ...input, imageBase64: "not image" }, { ...input, expectedRevision: "1" },
+    ]) {
+      const response = await fetch(url, { method: "POST", headers: { ...jsonHeaders, "x-user-id": signSession("owner") }, body: JSON.stringify(invalid) });
+      expect(response.status).toBe(400); await response.body?.cancel();
+    }
+    expect(service.uploadComfyInputImage).not.toHaveBeenCalled();
+    const allowed = await fetch(url, { method: "POST", headers: { ...cookieHeaders, origin: base, [TOONSPECTRUM_CSRF_HEADER]: TOONSPECTRUM_CSRF_HEADER_VALUE }, body: JSON.stringify(input) });
+    expect(allowed.status).toBe(200); expect(allowed.headers.get("cache-control")).toContain("no-store");
+    expect(await allowed.json()).toMatchObject({ owner: "owner", savedName: "guide_nonce.png" });
+    expect(service.uploadComfyInputImage).toHaveBeenCalledWith("owner", input, expect.any(AbortSignal));
   });
   it("생성 중 연결을 끊으면 정확한 actor·멱등키와 함께 전달한 signal을 중단한다", async () => {
     let signal: AbortSignal | undefined;
