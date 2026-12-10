@@ -5,10 +5,10 @@
  * 레이어가 켜져 있는 동안만 뷰포트 바탕색과 투명 격자를 걷어 알파를 비운 캔버스 뒤로 비친다
  * (`character-backplate.css`). 위치는 출력 프레임(연결 컷이면 컷 프레임)에 맞춘다.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import "./character-backplate.css";
-import { containBackplateInFrame, extractBackplateOutline, resolveBackplateOutputFrame } from "./backplate-frame";
+import { extractBackplateOutline, resolveBackplateDisplayRect } from "./backplate-frame";
 import { useBackplateSurface } from "./backplate-surface";
 
 import type { CharacterFrameRect, CharacterOutputFraming } from "./character-shaper-framing";
@@ -17,11 +17,6 @@ import type { CSSProperties } from "react";
 
 const OUTLINE_VIDEO_EDGE = 960;
 const OUTLINE_VIDEO_INTERVAL_MS = 120;
-
-function sourceSize(source: CharacterBackplateSource, video: HTMLVideoElement | null): { width: number; height: number } | null {
-  if (source.kind !== "window") return { width: source.width, height: source.height };
-  return video && video.videoWidth > 0 ? { width: video.videoWidth, height: video.videoHeight } : null;
-}
 
 type StillView = { readonly url: string } | { readonly canvas: HTMLCanvasElement } | null;
 
@@ -95,20 +90,21 @@ export function CharacterBackplateLayer({ backplate, framing }: {
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const surface = useBackplateSurface(rootRef);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const outlineRef = useRef<HTMLCanvasElement>(null);
-  const [videoSize, setVideoSize] = useState<{ width: number; height: number } | null>(null);
-  const { source, visible, opacity, outline, cutAspect } = backplate;
+  const { source, visible, opacity, outline, cutAspect, sourceSize, setWindowSize } = backplate;
   const shown = Boolean(source && visible);
   const still = useStillView(shown ? source : null, outline);
   const stream = source?.kind === "window" ? source.stream : null;
-  // 영상 요소는 스트림이 있을 때만 그려지므로, 스트림이 바뀐 커밋 뒤에 ref 가 이미 붙어 있다.
-  useEffect(() => {
-    const video = videoRef.current;
+  // 영상 요소는 「배경 보이기」를 끄고 켜거나 프레임이 다시 잡힐 때마다 새로 만들어진다. 스트림이 그대로여도
+  // 새 요소에 붙여야 하므로 콜백 ref 로 붙인다(떼어 낸 요소는 스트림을 놓는다). 윤곽 보기도 이 요소에서 프레임을 읽는다.
+  const attachVideo = useCallback((video: HTMLVideoElement | null) => {
+    const previous = videoRef.current;
+    if (previous && previous !== video) previous.srcObject = null;
+    videoRef.current = video;
     if (!video || !stream) return;
     video.srcObject = stream;
     void video.play().catch(() => undefined);
-    return () => { video.srcObject = null; };
   }, [stream]);
   // 실시간 창의 윤곽 보기: 영상 프레임을 긴 변 960 px 로 줄여 초당 약 8장 선만 남긴다.
   const outlineActive = Boolean(outline && shown);
@@ -133,15 +129,10 @@ export function CharacterBackplateLayer({ backplate, framing }: {
     return () => window.clearTimeout(timer);
   }, [outlineActive, stream]);
 
-  const rect = useMemo(() => {
-    if (!surface || !source) return null;
-    const frame = resolveBackplateOutputFrame({
-      surfaceWidth: surface.width, surfaceHeight: surface.height, cutAspect, aspect: framing.aspect,
-    });
-    if (source.kind === "cut") return frame;
-    const size = source.kind === "window" ? videoSize : sourceSize(source, null);
-    return size ? containBackplateInFrame(frame, surface.width, surface.height, size.width, size.height) : frame;
-  }, [surface, source, cutAspect, framing.aspect, videoSize]);
+  // 투시선도 같은 함수로 이 사각형에 기댄다(CharacterBackplateControls).
+  const rect = surface && source ? resolveBackplateDisplayRect({
+    surfaceWidth: surface.width, surfaceHeight: surface.height, cutAspect, aspect: framing.aspect, sourceSize,
+  }) : null;
 
   return (
     <div
@@ -163,11 +154,11 @@ export function CharacterBackplateLayer({ backplate, framing }: {
           {stream ? (
             <>
               <video
-                ref={videoRef}
+                ref={attachVideo}
                 muted
                 playsInline
                 autoPlay
-                onLoadedMetadata={(event) => setVideoSize({ width: event.currentTarget.videoWidth, height: event.currentTarget.videoHeight })}
+                onLoadedMetadata={(event) => setWindowSize({ width: event.currentTarget.videoWidth, height: event.currentTarget.videoHeight })}
                 className={outline ? "sr-only" : "block size-full object-fill"}
               />
               {outline ? <canvas ref={outlineRef} data-character-backplate-canvas="true" className="block size-full" /> : null}

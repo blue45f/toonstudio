@@ -27,7 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EXPRESSION_PRESETS } from "../studio-pose-presets";
 import { applyAvatarForgeBodyPreset, createAvatarForgeState, sanitizeAvatarForgeState, setAvatarForgeSemanticFaceMorph } from "../vrm/studio-vrm-avatar-forge";
 import { STUDIO_VRM_PROPORTION_PRESETS } from "../vrm/studio-vrm-proportion-core";
-import { createPropInstance } from "../vrm/studio-vrm-props";
+import { createPropInstance, paintedVrmPropOriginalId, paintedVrmPropRevisionId } from "../vrm/studio-vrm-props";
 import { applyWardrobeItemSelection, applyWardrobeSet, createWardrobeEquip, selectableWardrobeSetById } from "../vrm/studio-vrm-wardrobe";
 
 import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove } from "./character-shaper-apply-plan";
@@ -200,7 +200,7 @@ function deriveSnapshot(input: SnapshotInput): CharacterHostSnapshot {
     proportionPresetId: forge.proportions.presetId ?? null,
     bodyPresetId: forge.bodyPresetId ?? "balanced",
     wardrobe,
-    propIds: input.props.map((prop) => prop.propId),
+    propIds: input.props.map((prop) => paintedVrmPropOriginalId(prop.propId)),
     activePoseId: input.activePoseId,
     activeExpressionId: input.activeExpressionId,
     expressionWeights: input.expressionWeights,
@@ -581,12 +581,12 @@ export function useCharacterShaperBinding(
             }
             break;
           }
-          host.addVrmProp?.(step.propId);
+          host.addVrmProp?.(paintedVrmPropRevisionId(step.propId));
           break;
         }
         case "prop-remove":
           for (const item of readProps(host.vrmPropItems)) {
-            if (item.propId === step.propId) host.removeVrmProp?.(item.uid);
+            if (paintedVrmPropOriginalId(item.propId) === step.propId) host.removeVrmProp?.(item.uid);
           }
           break;
         case "expression-preset": {

@@ -15,6 +15,7 @@ import {
   PRIMITIVE_DEFS,
   type BgPrimitiveKind,
 } from "./studio-background-3d-metadata";
+import { isAiGeneratedVrmPropId } from "./vrm/studio-vrm-prop-assets";
 import {
   PROP_CATEGORY_LABELS,
   VRM_PROPS,
@@ -62,6 +63,8 @@ export interface StudioObjectInsertItem {
   /** Optional first-party GLB asset URL backing this 3D item. */
   readonly assetUrl?: string;
   readonly assetLicense?: "CC0-1.0";
+  /** 생성 AI로 만든 에셋이면 true. 권리·출처를 요약하는 화면(참 선택기 등)이 "AI 생성"으로 알리는 근거다. */
+  readonly aiGenerated?: true;
   readonly bundledEnvironmentId?: string;
   readonly blockout?: boolean;
   /** 천장에 거는 소재의 기본 설치 높이(m). */
@@ -261,6 +264,7 @@ function buildCatalog(): readonly StudioObjectInsertItem[] {
       defaultHeight: 280,
       ...(assetUrl ? { assetUrl } : {}),
       ...(thumbnailUrl ? { thumbnailUrl } : {}),
+      ...(isAiGeneratedVrmPropId(prop.id) ? { aiGenerated: true as const } : {}),
     });
   });
 

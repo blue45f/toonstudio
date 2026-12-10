@@ -170,7 +170,9 @@ function createFakeHost(overrides: Partial<FakeHostState> = {}): FakeHost {
     removeVrmProp: (uid: string) => {
       state.vrmPropItems = state.vrmPropItems.filter((item) => item.uid !== uid);
     },
-    setVrmPropItems: (next: PropInstance[]) => { state.vrmPropItems = next; },
+    setVrmPropItems: (next: PropInstance[] | ((prev: PropInstance[]) => PropInstance[])) => {
+      state.vrmPropItems = typeof next === "function" ? next(state.vrmPropItems) : next;
+    },
     setSelectedVrmPropUid: (uid: string | null) => { state.selectedVrmPropUid = uid; },
     setCustomColors: (next: Record<string, string>) => { state.customColors = next; },
     setExpressionWeights: (next: Record<string, number>) => { state.expressionWeights = next; },
@@ -540,6 +542,89 @@ describe("useCharacterShaperBinding", () => {
       result.current.commit(accessory);
     });
     expect(fake.state.vrmPropItems).toHaveLength(0);
+  });
+
+  it("equips the painted revision from an accessory card and still reads it as that card", () => {
+    const fake = createFakeHost();
+    const crown = entryOf("accessory:crown");
+    const { result } = renderBinding(fake);
+
+    act(() => {
+      result.current.commit(crown);
+    });
+    // 카드와 레시피는 원본 ID로 남고, 새로 붙는 소품만 채색 개정 ID를 기록한다.
+    expect(fake.state.vrmPropItems.map((item) => item.propId)).toEqual(["crown_painted_v1"]);
+    expect(result.current.snapshot.propIds).toEqual(["crown"]);
+    expect(result.current.recipe.slots.accessory).toEqual(["accessory:crown"]);
+
+    act(() => {
+      result.current.commit(crown);
+    });
+    expect(fake.state.vrmPropItems).toHaveLength(0);
+    expect(result.current.recipe.slots.accessory).toEqual([]);
+  });
+
+  it("treats a saved procedural original and its painted revision as the same accessory", () => {
+    const fake = createFakeHost({
+      vrmPropItems: [
+        { uid: "saved-crown", propId: "crown" } as PropInstance,
+        { uid: "new-crown", propId: "crown_painted_v1" } as PropInstance,
+        { uid: "cap", propId: "cap" } as PropInstance,
+      ],
+    });
+    const { result } = renderBinding(fake);
+
+    expect(result.current.snapshot.propIds).toEqual(["crown", "crown", "cap"]);
+    expect(result.current.recipe.slots.accessory).toEqual(
+      expect.arrayContaining(["accessory:crown", "accessory:cap"]),
+    );
+
+    act(() => {
+      result.current.commit(entryOf("accessory:crown"));
+    });
+    expect(fake.state.vrmPropItems.map((item) => item.propId)).toEqual(["cap"]);
+  });
+
+  it("swaps ear props across revisions: a saved original gives way to the painted revision", () => {
+    const fake = createFakeHost({ vrmPropItems: [{ uid: "saved-cat", propId: "catEars" } as PropInstance] });
+    const { result } = renderBinding(fake);
+    expect(result.current.recipe.slots.ears).toBe("ears:animal");
+
+    act(() => {
+      result.current.commit(entryOf("ears:elf"));
+    });
+    expect(fake.state.vrmPropItems.map((item) => item.propId)).toEqual(["elfEars_painted_v1"]);
+    expect(result.current.recipe.slots.ears).toBe("ears:elf");
+
+    act(() => {
+      result.current.commit(entryOf("ears:standard"));
+    });
+    expect(fake.state.vrmPropItems).toEqual([]);
+    expect(result.current.recipe.slots.ears).toBe("ears:standard");
+  });
+
+  it("keeps the tintable original for a coloured accessory and the own ID of props without a painted revision", () => {
+    const fake = createFakeHost();
+    const { result } = renderBinding(fake);
+    // 채색 개정은 고정 재질이라 색을 지정한 항목은 색을 입힐 수 있는 원본을 그대로 쓴다.
+    const silverCrown: CharacterSlotEntry = {
+      ...entryOf("accessory:crown"),
+      apply: { kind: "prop", propId: "crown", color: "#c0c0c0" },
+    };
+
+    act(() => {
+      result.current.commit(silverCrown);
+    });
+    act(() => {
+      result.current.commit(entryOf("accessory:cap"));
+    });
+    expect(fake.state.vrmPropItems.map(({ propId, color }) => ({ propId, color: color ?? null }))).toEqual([
+      { propId: "crown", color: "#c0c0c0" },
+      { propId: "cap", color: null },
+    ]);
+    expect(result.current.recipe.slots.accessory).toEqual(
+      expect.arrayContaining(["accessory:crown", "accessory:cap"]),
+    );
   });
 
   it("applies a hand pose to the chosen side only and remembers it for the recipe", () => {

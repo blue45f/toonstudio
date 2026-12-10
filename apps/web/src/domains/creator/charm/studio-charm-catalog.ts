@@ -102,6 +102,15 @@ const BUILTIN_3D_RIGHTS: StudioCharmRights = Object.freeze({
   attributionRequired: false,
 });
 
+/** 생성 AI로 만든 내장 3D 소품. 3D 삽입 항목이 `aiGenerated` 로 밝힌 것만 이 요약을 쓴다. */
+const BUILTIN_AI_3D_RIGHTS: StudioCharmRights = Object.freeze({
+  origin: "toonstudio-3d",
+  summary: "AI로 생성한 ToonStudio 내장 3D 소품이에요. 3D 도구에서 열어 편집해요.",
+  licenseId: null,
+  aiGenerated: true,
+  attributionRequired: false,
+});
+
 const ELEMENT_SECTION: Readonly<Record<string, StudioCharmSection>> = Object.freeze({
   effect: "effect",
   sfx: "sfx",
@@ -268,7 +277,7 @@ function objectDescriptor(item: StudioObjectInsertItem): StudioCharmDescriptor |
       width: item.defaultWidth,
       height: item.defaultHeight,
     },
-    rights: BUILTIN_3D_RIGHTS,
+    rights: item.aiGenerated ? BUILTIN_AI_3D_RIGHTS : BUILTIN_3D_RIGHTS,
   };
 }
 
