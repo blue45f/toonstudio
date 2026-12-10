@@ -15,7 +15,7 @@ const id = "43a6a920-0af3-4d84-bdc0-38b00d0060f3";
 const attachment = { id, fileName: "수업.webm", contentType: "video/webm" as const, byteLength: 5,
   contentUrl: `/api/community/posts/${postId}/attachments/${id}/content` };
 const post: FanCafePost = { id: postId, scope: "cafe", targetId: "class", targetLabel: "교실", kind: "talk", title: "수업", text: "수업 영상",
-  tags: [], images: [], author: { id: "author", name: "작성자" }, createdAt: "2026-12-10T00:00:00.000Z", replyCount: 0,
+  tags: [], images: [], author: { id: "author", name: "작성자", avatar: "" }, createdAt: "2026-12-10T00:00:00.000Z", replyCount: 0,
   attachments: [attachment], attachmentsAvailable: true };
 function deferred<T>() { let resolve: (value: T) => void = () => undefined; const promise = new Promise<T>((done) => { resolve = done; }); return { promise, resolve }; }
 beforeEach(() => {
