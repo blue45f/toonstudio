@@ -27,7 +27,6 @@ import {
   studioMainMenuPresentedTitleFor,
 } from "../apps/web/src/domains/creator/studio-main-menu-presentation";
 
-import { studioOwnedPreviewSessionEndpoint } from "./lib/studio-collaboration-preview-session";
 import {
   assertClaritySaveAndReliabilityPopover,
   ensureClarityHuddleOpenForFloatingTest,
@@ -35,11 +34,14 @@ import {
 import { assertRailTools } from "./lib/studio-menu-verifier-rail";
 import { closeStudioMenuVerifierDropdown, closeStudioMenuVerifierProject, prepareStudioMenuVerifierSurface, studioMenuVerifierRail } from "./lib/studio-menu-verifier-surface";
 import { openStudioExportPanel, runStudioClarityAction, showStudioProjectWindowTools, visibleStudioControl, waitForStudioShellHydration } from "./lib/studio-shell-interactions";
+import { canvasHeightSnapshotMatches, classifyStudioCanvasResizeResult, KAKAO_CANVAS_SIZE, NAVER_CANVAS_SIZE, sameCanvasSize, type CanvasSize } from "./lib/studio-verify-canvas-dimensions";
 import { findFreePort, spawnVitePreview, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
 import { STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS, clickAndWaitForRenderer, selectCanvasResizeRow, waitForRendererQuiet } from "./lib/studio-verify-render-settle";
 
 import type { StudioMainMenuCompositeGroupId } from "../apps/web/src/domains/creator/studio-main-menu-presentation";
 import type { ChildProcess } from "node:child_process";
+
+export { classifyStudioCanvasResizeResult } from "./lib/studio-verify-canvas-dimensions";
 
 const QUICKSTART_KEY = "toonstudio-studio-quick-start-dismissed";
 
@@ -58,13 +60,6 @@ export function resolveMenuVerifierCandidateUrl(value: string): string {
     throw new Error("--url은 인증정보·쿼리가 없는 로컬 http://127.0.0.1:<port>/studio/canvas 주소여야 합니다.");
   }
   return url.href;
-}
-
-/** 표시 숫자와 스크린리더 이름이 동일한 문서 높이를 말해야 한다. */
-export function canvasHeightSnapshotMatches(
-  snapshot: { text: string; label: string | null }, height: number,
-): boolean {
-  return snapshot.text.trim() === String(height) && snapshot.label === `높이 ${height}px`;
 }
 
 async function captureMenuEvidence(page: Page, evidenceDir: string | undefined, name: string) {
@@ -1016,31 +1011,6 @@ async function assertMenuDrivenPopovers(page: Page): Promise<string[]> {
 }
 
 export const CANVAS_RESIZE_AUTHORITY_MESSAGE = "페이지 배경·크기 변경은 온라인 정본 연결이 필요해요.";
-
-type CanvasSize = { readonly width: number; readonly height: number };
-const NAVER_CANVAS_SIZE: CanvasSize = { width: 690, height: 8_000 };
-const KAKAO_CANVAS_SIZE: CanvasSize = { width: 720, height: 8_000 };
-
-function sameCanvasSize(first: CanvasSize | null, second: CanvasSize): boolean {
-  return first !== null && first.width === second.width && first.height === second.height;
-}
-
-export function classifyStudioCanvasResizeResult(input: {
-  readonly expected: CanvasSize;
-  readonly previous: CanvasSize;
-  readonly actual: CanvasSize | null;
-  readonly authorityAlertVisible: boolean;
-  readonly currentOrigin: string;
-  readonly ownedPreviewOrigin?: string;
-}): "applied" | "denied" | "failed" {
-  if (sameCanvasSize(input.actual, input.expected) && !input.authorityAlertVisible) return "applied";
-  if (
-    input.ownedPreviewOrigin && input.currentOrigin === input.ownedPreviewOrigin
-    && studioOwnedPreviewSessionEndpoint(input.ownedPreviewOrigin)
-    && input.authorityAlertVisible && sameCanvasSize(input.actual, input.previous)
-  ) return "denied";
-  return "failed";
-}
 
 export async function assertCurrentCanvasPlatformResize(
   page: Page,
