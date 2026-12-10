@@ -21,7 +21,7 @@ import {
   PlaySquare,
   ScanEye,
   ScrollText,
-  Sparkles,
+  Bot,
   Wallpaper,
 } from "lucide-react";
 
@@ -104,7 +104,7 @@ export function buildStudioProductionMenuItems({
       id: "webtoon-assistant",
       commandId: "comic.webtoon-assistant",
       label: "웹툰 창작 보조 센터…",
-      icon: Sparkles,
+      icon: Bot,
       onSelect: () => {
         ui.openWebtoonAssistant?.();
       },
@@ -113,7 +113,7 @@ export function buildStudioProductionMenuItems({
       id: "ai-super-suite",
       commandId: "comic.ai-super-suite",
       label: "AI 웹툰 생성 슈퍼 스위트…",
-      icon: Sparkles,
+      icon: Bot,
       onSelect: () => {
         if (ui.openAiSuperSuite) {
           ui.openAiSuperSuite();

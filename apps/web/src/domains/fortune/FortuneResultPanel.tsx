@@ -5,7 +5,7 @@ import {
   Share2,
   SkipBack,
   SkipForward,
-  Sparkle,
+  PanelsTopLeft,
   Compass,
   Square,
   Volume2,
@@ -455,7 +455,7 @@ export function FortuneResultPanel({
         <div className="border-t border-line/80 pt-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-fg-3">
-              <Sparkle className="h-3.5 w-3.5 text-accent" />
+              <PanelsTopLeft className="h-3.5 w-3.5 text-accent" />
               <span>{tx("운세 웹툰")} · {selectedChar.name}</span>
             </h4>
 

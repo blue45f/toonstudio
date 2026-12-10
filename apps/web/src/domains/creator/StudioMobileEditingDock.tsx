@@ -4,7 +4,8 @@ import { useIsTablet } from "@/shared/hooks/use-media-query";
 import { useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import {
   ArrowDownToLine,
-  ArrowUpToLine, ChevronUp,
+  ArrowUpToLine,
+  ChevronUp,
   Download,
   Copy,
   Files,
@@ -29,7 +30,6 @@ import {
   Square,
   Trash2,
   Undo2,
-  WandSparkles,
   X,
 } from "lucide-react";
 import {
@@ -1797,7 +1797,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   placement="workspace"
                 />
                 <StudioDockNavButton
-                  icon={WandSparkles}
+                  icon={Plus}
                   label="새 작업"
                   aria-label="빠른 시작 · 새 작업 열기"
                   aria-haspopup="dialog"

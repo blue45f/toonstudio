@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useI18n } from "@/shared/lib/i18n";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { Check, Download, Eye, Keyboard, Link2, MousePointer2, Move, Search, Smartphone, Sparkles } from "lucide-react";
+import { Check, Download, Eye, Keyboard, Link2, MousePointer2, Move, Search, Smartphone, PanelTop } from "lucide-react";
 
 import {
   buildAccessibilityPrinciplesCsv,
@@ -58,7 +58,7 @@ const COPY = {
   },
 } as const;
 
-const ICONS = [Keyboard, MousePointer2, Eye, Move, Smartphone, Sparkles] as const;
+const ICONS = [Keyboard, MousePointer2, Eye, Move, Smartphone, PanelTop] as const;
 
 export function AccessibilityPage() {
   useBilingualI18nRevision();

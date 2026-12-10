@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   Trash2,
   Upload,
-  WandSparkles,
+  PersonStanding,
   X,
 } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -79,7 +79,7 @@ const TABS: readonly { readonly id: WorkbenchTab; readonly label: string; readon
   { id: "quality", label: "품질", icon: ShieldCheck },
   { id: "presets", label: "프리셋", icon: Save },
   { id: "groom", label: "헤어 저작", icon: Layers },
-  { id: "pose", label: "포즈", icon: WandSparkles },
+  { id: "pose", label: "포즈", icon: PersonStanding },
   { id: "ink", label: "3D 펜선", icon: PenLine },
   { id: "render", label: "렌더", icon: Layers },
   { id: "runtime", label: "웹 코어", icon: Cpu },

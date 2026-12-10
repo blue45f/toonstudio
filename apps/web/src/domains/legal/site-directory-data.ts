@@ -6,7 +6,7 @@ import {
   MessageCircle,
   Search,
   ShieldCheck,
-  Sparkles,
+  Paintbrush,
   UserRound,
   UsersRound,
   Wrench,
@@ -252,7 +252,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
   },
   {
     id: "drawing-character-media",
-    icon: Sparkles,
+    icon: Paintbrush,
     label: { ko: "드로잉, 캐릭터, 미디어", en: "Drawing, character & media" },
     description: {
       ko: "웹툰 컷, 브러시, 캐릭터, 애니메이션, 사운드 제작 도구",
@@ -520,7 +520,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
         "기술 자료의 시작점: 읽는 길, 웹, 2D, 3D, 저장, 협업 기술과 신뢰 원칙",
         "The engineering starting point: reading routes, plus the web, 2D, 3D, storage, collaboration and trust foundations",
       ),
-      destination("/tech", "차세대 기술 쇼케이스", "Next-Gen Tech Showcase", "WebGPU·로컬 저장, 협업, Remotion, AI 기술 살펴보기", "Explore WebGPU, local storage, collaboration, Remotion and AI technology"),
+      destination("/tech", "기술 쇼케이스", "Next-Gen Tech Showcase", "WebGPU·로컬 저장, 협업, Remotion, AI 기술 살펴보기", "Explore WebGPU, local storage, collaboration, Remotion and AI technology"),
       destination("/tech/infrastructure", "기술 쇼케이스 · 인프라 구성도", "Tech showcase: infrastructure", "엣지·서울 원점·AI 워터폴과 무과금 안전핀을 단독 화면으로 보는 분산 인프라 구성도", "Standalone view of the distributed edge, origin, AI waterfall and zero-overage infrastructure blueprint"),
       destination("/docs/infrastructure", "인프라 기술 문서", "Infrastructure documentation", "분산 인프라 구조와 공급자별 과금 안전 등급을 문서 경로로 바로 열람", "Direct documentation route for the distributed infrastructure architecture and provider safety tiers"),
       destination(

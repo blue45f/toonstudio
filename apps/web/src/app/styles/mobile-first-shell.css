@@ -439,7 +439,7 @@ body,
   }
 }
 
-/* 차세대 CSS 모던 전환: @starting-style 부드러운 열림 & animation-timeline: view() 미세 등장 */
+/* CSS 전환: @starting-style 부드러운 열림 & animation-timeline: view() 미세 등장 */
 @media (prefers-reduced-motion: no-preference) {
   /* 대화상자 진입의 정본은 atelier-motion.css(:root dialog[open], 키보드로 열면 0ms) 하나다. 여기서는 머리 메뉴 패널만 다룬다. */
   .site-header__panel[data-open] {

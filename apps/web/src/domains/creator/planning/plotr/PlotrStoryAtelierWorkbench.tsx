@@ -16,7 +16,6 @@ import {
   LayoutGrid,
   Send,
   SlidersHorizontal,
-  Sparkles,
   Wand2,
 } from "lucide-react";
 import { Suspense, lazy, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -650,7 +649,7 @@ export function PlotrStoryAtelierWorkbench({
           >
             {(
               [
-                { id: "cuts", label: "컷 · 소재 · 그림체", icon: Sparkles },
+                { id: "cuts", label: "컷 · 소재 · 그림체", icon: LayoutGrid },
                 { id: "scrivenings", label: "연속 대본 · 버전 보관 · 설정 탐지", icon: FileText },
                 { id: "subway", label: "이중 지하철 타임라인", icon: GitMerge },
                 { id: "spatial", label: "자유 공간 스토리보드", icon: LayoutGrid },

@@ -66,7 +66,7 @@ const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
   "/team/recruiting": trail(TEAM, "받은 지원 관리", "Applications"),
   "/about/compare": trail(ABOUT, "경쟁사 비교", "Competitor comparison"),
   "/compare/studio": [HOME, { ko: "작품 비교", en: "Compare", href: "/compare" }, { ko: "스튜디오 도구 벤치마크", en: "Studio tool benchmark" }],
-  "/tech": [HOME, { ko: "차세대 기술 쇼케이스", en: "Next-Gen Tech Showcase" }],
+  "/tech": [HOME, { ko: "기술 쇼케이스", en: "Next-Gen Tech Showcase" }],
   "/devices": [HOME, { ko: "보조 기기 허브", en: "Multi-device hub" }],
   "/watch": [HOME, { ko: "보조 기기 허브", en: "Multi-device hub", href: "/devices" }, { ko: "스마트워치 컴패니언", en: "Smartwatch companion" }],
   "/tech/infrastructure": [HOME, { ko: "기술 쇼케이스", en: "Tech Showcase", href: "/tech" }, { ko: "분산 인프라 구성도", en: "Infrastructure" }],

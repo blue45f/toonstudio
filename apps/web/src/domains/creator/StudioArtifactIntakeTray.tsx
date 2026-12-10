@@ -16,7 +16,7 @@
  */
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { r4CreatorStatusText } from "./r4-cat1-status-i18n";
-import { Box, FileText, Image as ImageIcon, Inbox, Sparkles, Trash2 } from "lucide-react";
+import { Box, FileText, Image as ImageIcon, Inbox, Trash2 } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import {
@@ -59,7 +59,7 @@ const SOURCE_ICONS: Readonly<
 > = Object.freeze({
   "plan-draft": FileText,
   "capture-3d": Box,
-  "generated-image": Sparkles,
+  "generated-image": ImageIcon,
 });
 
 const SOURCE_FILTERS: readonly (ArtifactIntakeSource | "all")[] = [

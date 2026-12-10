@@ -10,7 +10,6 @@ import {
   Search,
   Settings2,
   SlidersHorizontal,
-  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -146,9 +145,9 @@ function useInspectorCopy(): (key: CopyKey) => string {
 }
 
 const IMAGE_TAB_META: Readonly<
-  Record<StudioImageInspectorSection, { label: string; labelEn: string; icon: typeof Sparkles }>
+  Record<StudioImageInspectorSection, { label: string; labelEn: string; icon: typeof SlidersHorizontal }>
 > = {
-  quick: { label: "빠른 수정", labelEn: "Quick fixes", icon: Sparkles },
+  quick: { label: "빠른 수정", labelEn: "Quick fixes", icon: SlidersHorizontal },
   fill: { label: "채우기·선화", labelEn: "Fill · line art", icon: PaintBucket },
   transform: { label: "크기·회전", labelEn: "Size · rotate", icon: Map },
   retouch: { label: "선택·보정", labelEn: "Select · adjust", icon: SlidersHorizontal },
