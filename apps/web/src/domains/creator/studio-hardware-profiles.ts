@@ -165,7 +165,7 @@ export const STUDIO_STREAM_DECK_PRODUCTION_PROFILE: StudioStreamDeckProfile = Ob
     deckKey(2, 3, "채우기", "채우기", "Fill", "tool.fill"),
     deckKey(2, 4, "스포이트", "스포이트", "Eyedropper", "tool.eyedropper"),
     deckKey(2, 5, "변형", "변형", "Transform", "tool.transform"),
-    deckKey(3, 1, "레이어+", "새 레이어", "New layer", "layer.new-raster"),
+    deckKey(3, 1, "작업", "작업 패널 전환", "Toggle work panel", "window.right-panel"),
     deckKey(3, 2, "병합", "아래와 병합", "Merge down", "layer.merge-down"),
     deckKey(3, 3, "말풍선", "말풍선 넣기", "Add balloon", "insert.balloon"),
     deckKey(3, 4, "댓글", "협업 댓글", "Comments", "collaboration.comments"),
