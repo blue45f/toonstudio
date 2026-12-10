@@ -7,7 +7,7 @@ const FIELD = "min-h-11 min-w-0 w-full rounded-lg border border-line bg-panel px
 const BUTTON = "min-h-11 min-w-11 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
 function NumberField({ label, value, min, max, disabled, commit }: { readonly label: string; readonly value: number; readonly min: number; readonly max: number; readonly disabled: boolean; readonly commit: (value: number) => string | null }) {
   const [draft, setDraft] = useState(String(Number(value.toFixed(4))));
-  return <label className="grid min-w-0 gap-1 text-xs text-fg-2">{label}<input type="number" step="any" min={min} max={max} aria-label={label} className={FIELD} value={draft} disabled={disabled}
+  return <label className="grid min-w-0 gap-1 text-xs text-fg-2"><span>{label}</span><input type="number" step="any" min={min} max={max} aria-label={label} className={FIELD} value={draft} disabled={disabled}
     onChange={(event) => setDraft(event.currentTarget.value)} onBlur={() => {
       const next = Number(draft);
       if (!disabled && draft.trim() && Number.isFinite(next) && next >= min && next <= max && next !== value) commit(next);
@@ -16,7 +16,7 @@ function NumberField({ label, value, min, max, disabled, commit }: { readonly la
 }
 function TextField({ label, value, type = "text", disabled, commit }: { readonly label: string; readonly value: string; readonly type?: "text" | "color"; readonly disabled: boolean; readonly commit: (value: string) => string | null }) {
   const [draft, setDraft] = useState(value);
-  return <label className="grid min-w-0 gap-1 text-xs text-fg-2">{label}<input aria-label={label} type={type} className={FIELD} value={draft} maxLength={80} disabled={disabled}
+  return <label className="grid min-w-0 gap-1 text-xs text-fg-2"><span>{label}</span><input aria-label={label} type={type} className={FIELD} value={draft} maxLength={80} disabled={disabled}
     onChange={(event) => setDraft(event.currentTarget.value)} onBlur={() => { if (draft !== value && commit(draft)) setDraft(value); }}
     onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); if (event.key === "Escape") setDraft(value); }} /></label>;
 }

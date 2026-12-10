@@ -255,7 +255,7 @@ export function StudioBg3dSkpImportPanel({
   return (
     <div ref={rootRef} tabIndex={-1} className={cx("mt-2 space-y-2", FOCUS_RING)}>
       <details className="rounded-xl border border-line bg-card/60 px-3 py-2 text-xs leading-relaxed text-fg-3">
-        <summary className={cx("min-h-11 cursor-pointer py-2 font-bold text-fg-2 sm:min-h-9", FOCUS_RING)}>
+        <summary className={cx("min-h-11 cursor-pointer py-2 font-bold text-fg-2", FOCUS_RING)}>
           {t("studio.bg3dPanelStatus.skpImport.guideTitle", "SKP 파일 가져오기 안내")}
         </summary>
         <p className="pb-1">{STUDIO_BG3D_SKP_SUPPORT_SUMMARY}</p>

@@ -725,6 +725,7 @@ export function StudioBg3dViewPanel({
                     </div>
                     <label className="mt-2 flex min-h-11 items-center justify-between gap-2 border-t border-line/70 pt-2 text-xs font-semibold text-fg-3">
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "배치 출력 최대 높이")}<select
+                        data-select-native
                         value={String(shotBatchExportHeight)}
                         disabled={isCapturing}
                         onChange={(event) => setShotBatchExportHeight(

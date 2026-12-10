@@ -50,7 +50,7 @@ export function StudioBg3dShotList({ document, excludedIds, onSetExcludedIds, on
     {onEditAspect ? <fieldset disabled={disabled} className="min-w-0 space-y-2 rounded-lg border border-line p-2.5">
       <legend className="px-1 text-xs font-bold text-fg">{t("title")}</legend>
       <label htmlFor={id} className="block text-xs text-fg-2">{t("ratio")}</label>
-      <select id={id} className={`${button} w-full`} value={ratio === null ? "auto" : String(ratio)} onChange={event => {
+      <select data-select-native id={id} className={`${button} w-full`} value={ratio === null ? "auto" : String(ratio)} onChange={event => {
         const value = event.target.value === "auto" ? null : Number(event.target.value);
         setDraft({ source: sourceRatio, value }); setSizeDraft({ ...size, width: "" }); setNotice("");
       }}>

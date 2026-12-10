@@ -703,7 +703,7 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
   background-color: var(--color-control-fill);
   color: var(--color-fg);
 }
-:root[data-design-theme] :where(select:not([multiple]):not([size])) {
+:root[data-design-theme] :where(select:not([multiple]):not([size]):not([data-select-native])) {
   -webkit-appearance: none;
   appearance: none;
   line-height: 1.35;
@@ -714,11 +714,11 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
   background-position: right 0.65rem center;
   background-size: 0.95rem 0.95rem;
 }
-:root[data-design-theme][dir="rtl"] :where(select:not([multiple]):not([size])) {
+:root[data-design-theme][dir="rtl"] :where(select:not([multiple]):not([size]):not([data-select-native])) {
   background-position: left 0.65rem center;
 }
 @media (forced-colors: active) {
-  :root[data-design-theme] :where(select:not([multiple]):not([size])) {
+  :root[data-design-theme] :where(select:not([multiple]):not([size]):not([data-select-native])) {
     -webkit-appearance: auto;
     appearance: auto;
     background-image: none;

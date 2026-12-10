@@ -8,7 +8,7 @@ function NumberField({ label, value, minimum, maximum, disabled, onCommit }: {
   readonly label: string; readonly value: number; readonly minimum: number; readonly maximum: number; readonly disabled: boolean; readonly onCommit: (number: number) => string | null;
 }) {
   const [draft, setDraft] = useState(String(value));
-  return <label className="grid min-w-0 gap-1 text-xs text-fg-2">{label}
+  return <label className="grid min-w-0 gap-1 text-xs text-fg-2"><span>{label}</span>
     <input type="number" aria-label={label} className={FIELD} value={draft} min={minimum} max={maximum} step="any" disabled={disabled}
       onChange={(event) => setDraft(event.currentTarget.value)} onBlur={() => {
         const number = Number(draft);
@@ -18,7 +18,7 @@ function NumberField({ label, value, minimum, maximum, disabled, onCommit }: {
   </label>;
 }
 function Toggle({ label, checked, disabled, onChange }: { readonly label: string; readonly checked: boolean; readonly disabled: boolean; readonly onChange: (value: boolean) => void }) {
-  return <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-fg"><input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.currentTarget.checked)} />{label}</label>;
+  return <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-fg"><input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.currentTarget.checked)} /><span>{label}</span></label>;
 }
 
 export function StudioBg3dRenderEffectsPanel({ ports, disabled: locked = false }: { readonly ports?: StudioBg3dRenderEffectsPorts; readonly disabled?: boolean }) {
@@ -30,7 +30,7 @@ export function StudioBg3dRenderEffectsPanel({ ports, disabled: locked = false }
     if (disabled || !ports) return bt("현재는 화면 효과를 편집할 수 없어요.", "Effects cannot be edited right now.");
     const message = ports.onChange(next); setError(message); return message;
   };
-  return <details className="mb-3 min-w-0 rounded-xl border border-line bg-raised/60 p-3 [word-break:keep-all]" data-testid="bg3d-render-effects-panel">
+  return <details className="mb-3 min-w-0 rounded-xl border border-line bg-raised p-3 [word-break:keep-all]" data-testid="bg3d-render-effects-panel">
     <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-fg" id={id}>{bt("심도·블룸·색 보정", "Depth, bloom and color")}</summary>
     <div aria-labelledby={id} className="space-y-3">
       <p className="text-xs leading-relaxed text-fg-2">{bt("WebGL2 일반 화면과 beauty 출력에 적용해요. 선·톤 원본과 알파는 보존합니다. 최대 4,194,304픽셀까지 지원하며 타일 출력·WebGPU·XR에서는 효과를 꺼 주세요.", "Applies to the standard WebGL2 view and beauty output. Preserves raw line/tone input and alpha. Up to 4,194,304 pixels; turn effects off for tiled output, WebGPU or XR.")}</p>

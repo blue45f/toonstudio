@@ -69,7 +69,7 @@ export function StudioBg3dImageCharacterPanel({ scopeKey, rightsKey, disabled = 
     }
   };
 
-  return <section aria-labelledby={`${id}-title`} className="mt-3 min-w-0 rounded-xl border border-line bg-card/60 p-3 [word-break:keep-all]">
+  return <section aria-labelledby={`${id}-title`} className="mt-3 min-w-0 rounded-xl border border-line bg-card p-3 [word-break:keep-all]">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h4 id={`${id}-title`} className="text-sm font-bold text-fg">{bt("이미지 캐릭터", "Image character")}</h4>
       <button type="button" className={BUTTON} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? bt("접기", "Collapse") : bt("이미지 열기", "Open image")}</button>
@@ -77,15 +77,15 @@ export function StudioBg3dImageCharacterPanel({ scopeKey, rightsKey, disabled = 
     {expanded ? <div aria-busy={busy} className="mt-3 space-y-3">
       <p className="text-xs leading-5 text-fg-3">{bt("PNG·JPEG·정지 WebP를 3D 장면의 이미지 판으로 배치해요. 각 변 4096px·16MiB까지, 위에서 입력한 이용 권리를 적용해요.", "Place a PNG, JPEG or static WebP as an image plane. Up to 4096px per edge and 16MiB. The usage rights entered above apply.")}</p>
       <fieldset disabled={locked} className="m-0 min-w-0 space-y-3 border-0 p-0">
-        <label className="block text-xs text-fg-2">{bt("캐릭터 이미지", "Character image")}
+        <label className="block text-xs text-fg-2"><span>{bt("캐릭터 이미지", "Character image")}</span>
           <input type="file" accept="image/png,image/jpeg,image/webp" className={`${INPUT} mt-1 py-2`} onChange={(event) => { setFile(event.target.files?.[0] ?? null); setNotice(null); }} />
         </label>
-        <label className="block text-xs text-fg-2">{bt("키 (m)", "Height (m)")}
+        <label className="block text-xs text-fg-2"><span>{bt("키 (m)", "Height (m)")}</span>
           <input type="number" min="0.01" max="100" step="0.1" inputMode="decimal" value={height} aria-invalid={!validHeight} className={`${INPUT} mt-1`} onChange={(event) => setHeight(event.target.value)} />
         </label>
-        <label className="flex min-h-11 items-center gap-2 text-xs text-fg-2"><input type="checkbox" checked={trim} onChange={(event) => setTrim(event.target.checked)} />{bt("투명 여백을 자르고 발을 바닥에 맞추기", "Trim transparent borders and place the feet on the ground")}</label>
-        <label className="block text-xs text-fg-2">{bt("표시 방향", "Facing")}
-          <select className={`${INPUT} mt-1`} value={facing} onChange={(event) => { const mode = event.target.value; if (mode === "fixed" || mode === "upright" || mode === "camera") setFacing(mode); }}>
+        <label className="flex min-h-11 items-center gap-2 text-xs text-fg-2"><input type="checkbox" checked={trim} onChange={(event) => setTrim(event.target.checked)} /><span>{bt("투명 여백을 자르고 발을 바닥에 맞추기", "Trim transparent borders and place the feet on the ground")}</span></label>
+        <label className="block text-xs text-fg-2"><span>{bt("표시 방향", "Facing")}</span>
+          <select data-select-native className={`${INPUT} mt-1`} value={facing} onChange={(event) => { const mode = event.target.value; if (mode === "fixed" || mode === "upright" || mode === "camera") setFacing(mode); }}>
             <option value="upright">{bt("세운 채 카메라 바라보기", "Face camera while upright")}</option><option value="camera">{bt("화면 방향 따라가기", "Align with camera plane")}</option><option value="fixed">{bt("고정 방향", "Fixed orientation")}</option>
           </select>
         </label>

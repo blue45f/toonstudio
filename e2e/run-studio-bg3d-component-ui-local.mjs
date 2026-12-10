@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
+import { getNativeBundleReleaseCompletionBinding, loadNativeBundleRelease, prepareNativeBundleReleaseCompletion } from "../scripts/lib/creator-bundle-native-release.mjs";
 import { BG3D_COMPONENT_UI_ROUTE, readBg3dComponentUiProfile } from "./helpers/studio-bg3d-component-ui-contract.mjs";
 import { runStudioBg3dComponentUi } from "./run-studio-bg3d-component-ui.mjs";
 
@@ -26,6 +27,9 @@ process.env.VITE_STUDIO_LIVE_DEV_PROXY_ENABLED = "false";
 const entryUrl = "/src/__studio-bg3d-component-ui.tsx";
 const entryId = path.join(sourceRoot, "apps/web/src/__studio-bg3d-component-ui.tsx");
 const fixture = path.join(ownRoot, "e2e/fixtures/studio-bg3d-component-ui.tsx");
+const release = loadNativeBundleRelease({ repoRoot: sourceRoot, webPublic: path.join(sourceRoot, "apps/web/public") });
+const completion = getNativeBundleReleaseCompletionBinding(release.descriptor);
+const usedNonces = new Set();
 const html = `<!doctype html><html lang="ko"><head><meta charset="UTF-8"><meta name="color-scheme" content="dark light">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="text-scale" content="scale">
 <title>배경 편집기 컴포넌트 보조 검증</title><script src="/bootstrap-compat.js"></script><script src="/bootstrap-theme.js"></script>
@@ -37,6 +41,19 @@ const fixturePlugin = {
   configureServer(server) {
     server.middlewares.use((request, response, next) => {
       const url = new URL(request.url ?? "/", baseUrl);
+      if (url.pathname === completion.url) {
+        // 같은 출시 인덱스의 검증된 원문을 루프백 테스트 서버에서만 공급한다.
+        try {
+          const { body } = prepareNativeBundleReleaseCompletion(release, {
+            requestTarget: request.url, method: request.method, usedNonces,
+          });
+          response.writeHead(200, { "Content-Type": "application/json", "Content-Length": body.length, "Cache-Control": "no-store" });
+          response.end(body);
+        } catch (error) {
+          next(error);
+        }
+        return;
+      }
       if (url.pathname !== BG3D_COMPONENT_UI_ROUTE) return next();
       if (request.method !== "GET" && request.method !== "HEAD") { response.statusCode = 405; response.end(); return; }
       void server.transformIndexHtml(request.url ?? BG3D_COMPONENT_UI_ROUTE, html).then(transformed => {
@@ -61,6 +78,7 @@ try {
     projectReactCompiler: server.config.plugins.some(plugin => plugin.name === "@rolldown/plugin-babel"),
     publicDir: server.config.publicDir,
     entryUrl,
+    localReleaseIndex: completion,
     qualityProfile,
   };
   console.log("로컬 컴포넌트 보조 검증 서버 준비:", JSON.stringify(configuration));

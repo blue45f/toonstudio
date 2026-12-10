@@ -36,8 +36,8 @@ export function StudioBg3dPersonalMaterialsPanel({ library }: { readonly library
       {copy("개인 재질 보관함", "Personal material library")}
     </button>
     {expanded ? <div id={id} className="mt-3 space-y-3">
-      <p className="text-xs leading-5 text-fg-3">{copy("이 브라우저의 같은 계정에서 다른 프로젝트에도 사용할 수 있어요. 재질이 참조하는 원본 모델과 이용 권리를 함께 보존하므로, 원본을 삭제하려면 먼저 이 재질함에서 제거해 주세요.", "Use these materials across projects with the same account in this browser. Source models and their usage rights stay in the model library. Remove their saved materials before deleting a source model.")}</p>
-      <label className="block text-xs text-fg-2">{copy("새 개인 재질 이름", "New personal material name")}
+      <p className="text-xs leading-5 text-fg-2">{copy("이 브라우저의 같은 계정에서 다른 프로젝트에도 사용할 수 있어요. 재질이 참조하는 원본 모델과 이용 권리를 함께 보존하므로, 원본을 삭제하려면 먼저 이 재질함에서 제거해 주세요.", "Use these materials across projects with the same account in this browser. Source models and their usage rights stay in the model library. Remove their saved materials before deleting a source model.")}</p>
+      <label className="block text-xs text-fg-2"><span>{copy("새 개인 재질 이름", "New personal material name")}</span>
         <input className={`${INPUT} mt-1`} value={name} maxLength={80} disabled={library.busy} onChange={event => setName(event.target.value)} />
       </label>
       <button type="button" className={`${BUTTON} w-full`} disabled={!library.canSave || !validName}
