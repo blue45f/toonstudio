@@ -1,4 +1,22 @@
-import { isReservedPublicSharePath, parsePublicSharePath } from "../../../packages/core/src/public-share-path";
+import {
+  RESERVED_COLLABORATION_SEGMENTS,
+  RESERVED_CREATE_SEGMENTS,
+  RESERVED_PROMOTION_SEGMENTS,
+  parsePublicSharePath,
+} from "../../../packages/core/src/public-share-path";
+
+/** Worker만 필요한 경로 분기를 앱의 초기 로딩 코드에 추가하지 않는다. 예약어는 공용 parser와 공유한다. */
+function isReservedPublicSharePath(pathname: string): boolean {
+  const slash = pathname.lastIndexOf("/");
+  const value = decodePathSegment(pathname.slice(slash + 1));
+  if (value === null) return false;
+  switch (pathname.slice(0, slash)) {
+    case "/create": return RESERVED_CREATE_SEGMENTS.has(value);
+    case "/collaborate": return RESERVED_COLLABORATION_SEGMENTS.has(value);
+    case "/community/promote": return RESERVED_PROMOTION_SEGMENTS.has(value);
+    default: return false;
+  }
+}
 
 function hasExactlyOneEncodedSegment(
   pathname: string,
