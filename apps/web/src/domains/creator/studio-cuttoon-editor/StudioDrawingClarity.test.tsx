@@ -4,9 +4,11 @@ import { readFileSync } from "node:fs";
 import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { StudioDrawingDocumentPopover } from "./StudioDrawingDocumentPopover";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { defaultStudioAppSettings } from "../studio-app-settings";
 import { createStudioWorkspaceDefaultState, switchStudioWorkspace, updateStudioWorkspaceLiveLayout } from "../studio-workspaces";
+import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
 import { studioDocumentHref } from "../studio-document-workspace";
 import { applyStudioTaskWorkspace } from "../studio-task-workspace";
 import { projectStudioTaskAppSettings } from "../studio-task-tools";
@@ -249,6 +251,37 @@ describe("기본 그리기 화면의 세션 선택과 도구함", () => {
     expect(screen.getByRole("heading", { name: "레이어·속성" })).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it("원고 정보와 레이어가 함께 열렸을 때 Escape마다 앞쪽 하나를 닫고 해당 버튼에 초점을 돌린다", () => {
+    const value = session();
+    render(<StudioDrawingClarityProvider session={value}>
+      <Probe />
+      <StudioDrawingDocumentPopover session={{
+        title: "연재 원고", saving: false, activePageIndex: 0, studioMenubarActivePageLabel: "1페이지",
+        uiDensityMode: value.uiDensityMode, saveSyncStore: createStudioSaveSyncSignalStore(), setHistoryPanelOpen: vi.fn(),
+        studioInspectorAsideHandlers: { setTitle: vi.fn() },
+        studioMenubarContentHandlers: { ...value.studioMenubarContentHandlers, handleSave: vi.fn() },
+      }} stages={[]} onTroubleshoot={vi.fn()} />
+    </StudioDrawingClarityProvider>);
+    const layers = screen.getByRole("button", { name: "레이어" });
+    const title = screen.getByRole("button", { name: /연재 원고/ });
+    fireEvent.click(layers);
+    fireEvent.click(title);
+    const input = screen.getByRole("textbox", { name: "작품 이름" });
+    input.focus();
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    expect(title.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "문서" })).toBeNull();
+    expect(document.activeElement).toBe(title);
+    expect(screen.getByRole("heading", { name: "레이어·속성" })).toBeTruthy();
+
+    fireEvent.keyDown(title, { key: "Escape" });
+    expect(screen.queryByRole("heading", { name: "레이어·속성" })).toBeNull();
+    expect(document.activeElement).toBe(layers);
   });
 
   it("검색 뒤 열린 비모달 출력창의 Escape를 하위 작업 패널이 먼저 소비하지 않는다", () => {

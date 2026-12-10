@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -9,6 +9,8 @@ import {
   textPathAdvanceWidth,
   textPathLength,
 } from "./lettering/studio-text-path";
+import { StudioTextShapeFlowSelect } from "./lettering/StudioTextShapeFlowSelect";
+import { textWithShapeFlow } from "./lettering/studio-text-shape-flow";
 import {
   StudioKonvaStickerNode,
   StudioKonvaTextNode,
@@ -287,6 +289,62 @@ describe("StudioKonvaTextNode", () => {
     });
     expect(sfx.skewX).toBeCloseTo(Math.tan((15 * Math.PI) / 180));
     expect(sfx.skewY).toBeCloseTo(Math.tan((-10 * Math.PI) / 180));
+  });
+
+  it("도형 안 두 줄에 같은 그라데이션 좌표와 그림자를 적용한다", () => {
+    const body = textElement({
+      text: "첫 줄\n둘째 줄",
+      flowShapeId: "rect",
+      fillType: "gradient",
+      gradientColorStart: "#fff3c2",
+      gradientColorEnd: "#ff8a2e",
+      gradientDirection: "vertical",
+      shadowColor: "#1a0a04",
+      shadowOpacity: 0.4,
+      shadowBlur: 10,
+    });
+    const painted = textWithShapeFlow(body, [{
+      type: "draw", id: "rect", kind: "rect", points: [10, 20, 310, 220], stroke: "#000", strokeWidth: 2,
+    }]);
+    render(<StudioKonvaTextNode {...commonProps()} el={painted} />);
+
+    expect(konvaCapture.texts.map((line) => line.text)).toEqual(["첫 줄", "둘째 줄"]);
+    for (const line of konvaCapture.texts) {
+      expect(line).toMatchObject({
+        fillPriority: "linear-gradient",
+        fillLinearGradientColorStops: [0, "#fff3c2", 1, "#ff8a2e"],
+        shadowColor: "#1a0a04",
+        shadowEnabled: true,
+        shadowOpacity: 0.4,
+        shadowBlur: 10,
+      });
+    }
+    const absoluteEnds = konvaCapture.texts.map((line) => {
+      const end = line.fillLinearGradientEndPoint as { x: number; y: number };
+      return { x: end.x + Number(line.x), y: end.y + Number(line.y) };
+    });
+    expect(absoluteEnds[1]).toEqual(absoluteEnds[0]);
+  });
+
+  it.each<Partial<TextElement>>([
+    { vertical: true },
+    { textPath: { shape: "arcUp", curve: 70 } },
+    { rubySpans: [{ start: 0, end: 1, ruby: "대" }] },
+  ])("현재 조판과 충돌하면 도형 선택을 잠그고 기존 연결을 기억한다 (%j)", (overrides) => {
+    const patchEl = vi.fn();
+    const flowShapes = [{ id: "rect", label: "사각형" }];
+    const body = textElement({ flowShapeId: "rect" });
+    const view = render(<StudioTextShapeFlowSelect text={{ ...body, ...overrides }} flowShapes={flowShapes} patchEl={patchEl} />);
+    const select = screen.getByTestId<HTMLSelectElement>("text-flow-in-shape");
+    expect(select.disabled).toBe(true);
+    expect(select.value).toBe("rect");
+    expect(patchEl).not.toHaveBeenCalled();
+
+    view.rerender(<StudioTextShapeFlowSelect text={body} flowShapes={flowShapes} patchEl={patchEl} />);
+    expect(select.disabled).toBe(false);
+    expect(select.value).toBe("rect");
+    fireEvent.change(select, { target: { value: "" } });
+    expect(patchEl).toHaveBeenCalledWith(body.id, { flowShapeId: undefined });
   });
 
   it("wires ref, selection, editing, snapping, drag patches, and soft-lock lifecycle", () => {

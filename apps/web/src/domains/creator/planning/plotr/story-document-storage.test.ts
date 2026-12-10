@@ -4,6 +4,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { createEmptyPlotrDocument, createPlotrDocumentFromTemplate, clearPlotrMemoryStoreForTest, loadPlotrDocument, parsePlotrDocumentState, plotrStorageKey, savePlotrDocument, savePlotrDocumentIfUnchanged, storyDocumentDamagedRaw, storyDocumentIsUnsaved } from "./plotr-device-store";
 import { readStoryDocumentBackup, saveStoryDocumentBackup } from "./story-document-history";
 import { storyDocumentContentKey, validateStoryDocument } from "./story-document-validation";
+import { parseScriptToPlotrCuts } from "./plotr-script-cut-engine";
+import { reconcileStoryCuts } from "./story-cut-reconciliation";
 import { useStoryDocument } from "./use-story-document";
 import { useStoryDocumentReplacement } from "./use-story-document-replacement";
 
@@ -46,10 +48,44 @@ describe("콘티 원본 보존과 순차 저장", () => {
     for (const template of ["rofan", "regression-hunter", "campus-romance", "thriller"] as const) expect(validateStoryDocument(createPlotrDocumentFromTemplate("p", template)).templateId).toBe(template);
     const good = createPlotrDocumentFromTemplate("p", "rofan");
     expect(parsePlotrDocumentState(JSON.stringify({ ...good, cuts: [{ ...good.cuts[0], dialogues: "wrong" }] }), "p")).toBeNull();
+    const badSource = { markerNumber: 1, actionSummary: "지문", dialogues: "wrong" };
+    expect(parsePlotrDocumentState(JSON.stringify({ ...good, cuts: [{ ...good.cuts[0], scriptSource: badSource }] }), "p")).toBeNull();
     expect(parsePlotrDocumentState(JSON.stringify(good), "someone-else")).toBeNull();
     expect(() => validateStoryDocument({ ...good, cuts: [good.cuts[0], good.cuts[0]] })).toThrow();
     expect(() => validateStoryDocument({ ...good, spatialBoard: { ...good.spatialBoard, rootBoardId: "missing" } })).toThrow();
   });
+  it.each([true, false])("객체형 원문을 기기에서 읽고 재분해해 다시 저장한다 (raw=%s)", async (hasRaw) => {
+    const projectId = "legacy-script";
+    const originalScript = "[컷 27] 오래된 지문\n민지: 파싱한 대사";
+    const updatedScript = "[컷 27] 새 지문\n민지: 새 원문 대사";
+    const parse = (script: string) => parseScriptToPlotrCuts({ script, format: "webtoon", inputMode: "script" });
+    const [original] = parse(originalScript);
+    const [next] = parse(updatedScript);
+    if (!original || !next || typeof original.scriptSource !== "string") throw new Error("컷 fixture가 필요해요.");
+    const source = { markerNumber: 27, actionSummary: original.actionSummary, dialogues: original.dialogues,
+      ...(hasRaw ? { raw: original.scriptSource } : {}) };
+    const manualDialogues = original.dialogues.map((line) => ({ ...line, text: "직접 고친 대사" }));
+    const legacy = { ...createEmptyPlotrDocument(projectId), rawScript: originalScript,
+      cuts: [{ ...original, id: "legacy-cut", scriptNumber: undefined, scriptSource: source, parsedCamera: undefined,
+        dialogues: manualDialogues, cameraShot: "직접 정한 카메라" }] };
+    const stored = JSON.stringify(legacy);
+    storage.data.set(plotrStorageKey(projectId), stored);
+    const opened = await loadPlotrDocument(projectId);
+    expect(opened.cuts[0]?.scriptSource).toEqual(source);
+    expect(storage.data.get(plotrStorageKey(projectId))).toBe(stored);
+    expect(storage.writes).toHaveLength(0);
+
+    const edited = { ...opened, rawScript: updatedScript, cuts: reconcileStoryCuts(opened.cuts, [next]) };
+    expect((await savePlotrDocument(edited)).savedToDevice).toBe(true);
+    clearPlotrMemoryStoreForTest();
+    sessionStorage.clear();
+    const reopened = await loadPlotrDocument(projectId);
+    expect(reopened.rawScript).toBe(updatedScript);
+    expect(reopened.cuts[0]).toMatchObject({ id: "legacy-cut", scriptNumber: 27,
+      scriptSource: next.scriptSource, parsedCamera: next.parsedCamera, actionSummary: "새 지문",
+      dialogues: manualDialogues, cameraShot: "직접 정한 카메라" });
+  });
+
   it("손상된 저장 원문은 유지하고 빈 문서로 저장할 수 없다", async () => {
     const broken = '{"schemaVersion":1,"projectId":"p","cuts":null}';
     storage.data.set(plotrStorageKey("p"), broken);

@@ -15,6 +15,7 @@ import { build as viteBuild, createLogger, defineConfig, type Logger, type Plugi
 import { compactBootstrapAssets } from "./config/compact-bootstrap-assets";
 import { createWebCodeSplittingGroups } from "./config/vite-code-splitting";
 import { pigmentLicenseBoundaryPlugin } from "./config/vite-pigment-license-boundary";
+import { engineeringTalkCiTargetCount } from "./config/vite-engineering-talk-ci-target-count";
 import { adminQualityEntryPlugin } from "./config/vite-admin-quality-entry";
 import { studioFoleyImportHashPlugin, studioFoleyPreloads } from "./config/vite-studio-foley-preload";
 import { studioHeaderWarmup } from "./config/vite-studio-header-warmup";
@@ -37,10 +38,7 @@ const webRoot = fileURLToPath(new URL("./", import.meta.url));
 const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
 const nodeRequire = createRequire(import.meta.url);
 
-const reactCompilerRuntimeInteropModule = path.resolve(
-  webRoot,
-  "config/react-compiler-runtime-interop.mjs",
-);
+const reactCompilerRuntimeInteropModule = path.resolve(webRoot, "config/react-compiler-runtime-interop.mjs");
 import { createLocalApiProxyConfig } from "./config/vite-local-api-proxy";
 const reactCompilerRuntimeCommonJsModule = nodeRequire.resolve("react/compiler-runtime");
 
@@ -670,6 +668,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
     studioCrossOriginIsolationPlugin(),
     studioServiceWorkerPlugin(),
     adminQualityEntryPlugin({ repositoryRoot }),
+    engineeringTalkCiTargetCount(repositoryRoot),
     react(),
     createWebReactCompilerPlugin(),
     // Last on purpose: the visualizer must observe the final bundle.

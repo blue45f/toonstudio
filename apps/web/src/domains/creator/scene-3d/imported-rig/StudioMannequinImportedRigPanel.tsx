@@ -38,7 +38,9 @@ export default function StudioMannequinImportedRigPanel(props: StudioMannequinIm
   const latest = useRef(props); latest.current = props;
   const candidateRef = useRef<StudioMannequinImportedCandidate | null>(null), apiRef = useRef<StudioMannequinImportedSceneApi | null>(null);
   const controller = useRef<AbortController | null>(null), epoch = useRef(0), busyRef = useRef(false);
-  const [busy, setBusy] = useState(false), [actor, setActor] = useState<StudioMannequinFigureId>("lead"), [rights, setRights] = useState(false);
+  const [busy, setBusy] = useState(false), [actor, setActor] = useState<StudioMannequinFigureId>("lead");
+  const [rightsContext, setRightsContext] = useState<string | null>(null);
+  const rights = rightsContext === props.contextKey;
   const [candidate, setCandidate] = useState<StudioMannequinImportedCandidate | null>(null);
   const [mapping, setMapping] = useState<StudioMannequinImportedJointPaths>({});
   const [stage, setStage] = useState<Parameters<NonNullable<StudioMannequinImportedLoadOptions["onStage"]>>[0] | null>(null);
@@ -50,7 +52,11 @@ export default function StudioMannequinImportedRigPanel(props: StudioMannequinIm
     busyRef.current = false; latest.current.onBusyChange?.(false);
     if (update) { setBusy(false); setCandidate(null); setStage(null); }
   }, []);
-  useEffect(() => { cancel(); return () => cancel(false); }, [cancel, props.contextKey]);
+  useEffect(() => {
+    cancel();
+    setRightsContext(null);
+    return () => cancel(false);
+  }, [cancel, props.contextKey]);
   useEffect(() => { if (props.disabled) cancel(); }, [cancel, props.disabled]);
   async function choose(files: readonly File[]) {
     if (!files.length || !rights || props.disabled || busyRef.current || !api?.hasFigure(actor)) return;
@@ -74,7 +80,7 @@ export default function StudioMannequinImportedRigPanel(props: StudioMannequinIm
     }
   }
   function apply() {
-    if (busyRef.current || props.disabled || !candidate || candidateRef.current !== candidate || !candidate.available
+    if (busyRef.current || props.disabled || !rights || !candidate || candidateRef.current !== candidate || !candidate.available
       || apiRef.current !== api || !api?.hasFigure(actor)) return;
     busyRef.current = true; setError(null);
     try {
@@ -98,7 +104,14 @@ export default function StudioMannequinImportedRigPanel(props: StudioMannequinIm
     <select id={id + "-actor"} className={BUTTON + " w-full"} value={actor} disabled={busy || props.disabled} onChange={event => { cancel(); setActor(event.target.value === "partner" ? "partner" : "lead"); setError(null); setStatus(null); }}>
       <option value="lead">{text("주인공", "Lead")}</option><option value="partner" disabled={!api?.hasFigure("partner")}>{text("상대 인물", "Partner")}</option>
     </select>
-    <label className="flex min-h-11 items-center gap-2 text-sm text-fg"><input type="checkbox" checked={rights} disabled={busy || props.disabled} onChange={event => setRights(event.target.checked)} />{text("이 모델을 사용할 권한을 확인했어요", "I have permission to use this model")}</label>
+    <label className="flex min-h-11 items-center gap-2 text-sm text-fg">
+      <input type="checkbox" checked={rights} disabled={props.disabled} onChange={event => {
+        const checked = event.target.checked;
+        if (!checked) cancel();
+        setRightsContext(checked ? props.contextKey : null);
+      }} />
+      {text("이 모델을 사용할 권한을 확인했어요", "I have permission to use this model")}
+    </label>
     <label className="block text-sm text-fg" htmlFor={id + "-file"}>{text("모델과 연결 파일 선택", "Choose model and local files")}</label>
     <input id={id + "-file"} type="file" multiple accept=".glb,.fbx,.bin,.png,.jpg,.jpeg,.webp" aria-describedby={id + "-help"} className="min-h-11 w-full min-w-0 text-sm text-fg" disabled={busy || props.disabled || !rights || !api} onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; void choose(files); }} />
     {stage ? <p role="status" className="text-xs text-fg-2">{text("모델을 변환·저장·검증하고 있어요…", "Converting, storing, and verifying the model…")}</p> : null}
@@ -110,7 +123,7 @@ export default function StudioMannequinImportedRigPanel(props: StudioMannequinIm
           <option value="">{text("연결 안 함", "Unmapped")}</option>{candidate.choices.map(choice => <option key={choice.path} value={choice.path}>{choice.name} · {choice.path}</option>)}
         </select>
       </label>)}
-      <button type="button" className={BUTTON} disabled={!parseStudioMannequinImportedJointPaths(mapping)} onClick={apply}>{text("중립 자세로 모델 적용", "Apply model in neutral pose")}</button>
+      <button type="button" className={BUTTON} disabled={!rights || !parseStudioMannequinImportedJointPaths(mapping)} onClick={apply}>{text("중립 자세로 모델 적용", "Apply model in neutral pose")}</button>
     </fieldset> : null}
     {busy || candidate ? <button type="button" className={BUTTON} onClick={() => { cancel(); setStatus(text("모델 가져오기를 취소했어요. 현재 인물은 그대로예요.", "Cancelled model import. The current figure is unchanged.")); }}>{text("모델 가져오기 취소", "Cancel model import")}</button> : null}
     {existing ? <><p className="break-words text-xs text-fg-2">{text("현재 모델", "Current model")}: {existing.model.name}</p><button type="button" className={BUTTON} disabled={busy || props.disabled} onClick={remove}>{text("기본 인형으로 돌아가기", "Restore default mannequin")}</button></> : null}
