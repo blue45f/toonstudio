@@ -21,7 +21,8 @@ import {
 import { parseStudioLayerComps } from "./layer/studio-layer-comps-document";
 import { normalizeStudioPublishPackageSettings } from "./publish-package/settings";
 import { normalizeStudioPublishPackSettings } from "./studio-publish-preflight";
-import { hasStudioSixPassBundleProjectContent, minimumStudioProjectFileVersion, resolveStudioProjectFileVersion, type StudioProjectFileVersion } from "./studio-project-version";
+import { hasStudioSixPassBundleProjectContent, type StudioProjectFileVersion } from "./studio-project-version";
+import { minimumStudioProjectFileVersion, resolveStudioProjectFileVersion } from "./save-first/studio-project-reader-version";
 import { hasStudioBg3dSixPassBundleStateEnvelope } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
 import {
   normalizeStudioReferenceBoardDocument,

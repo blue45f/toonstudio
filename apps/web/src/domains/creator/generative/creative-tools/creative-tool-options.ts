@@ -1,5 +1,7 @@
 import type { CreativeOperation, CreativeReference, CreativeRequest } from "./creative-provider-schema";
 
+export const CREATIVE_PROMPT_LIMIT = 2000;
+
 export interface CreativeFormOptions {
   readonly seed: string;
   readonly frameRate: number;

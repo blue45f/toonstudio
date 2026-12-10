@@ -129,9 +129,8 @@ export function StudioDrawingClarityProvider({
       if (event.key !== "Escape" || event.defaultPrevented || isImeKeyboardEvent(event) || hasVisibleDialog() || document.querySelector('[data-studio-main-menu-panel="true"]')) return;
       event.preventDefault(); event.stopPropagation(); close();
     };
-    // 문서 팝오버가 먼저 Escape를 처리하고, 남은 입력만 배경 패널을 닫는다.
-    window.addEventListener("keydown", escape);
-    return () => { observer?.disconnect(); if (observer) document.removeEventListener("focusin", cancelDeferred, true); window.removeEventListener("keydown", escape); };
+    document.addEventListener("keydown", escape);
+    return () => { observer?.disconnect(); if (observer) document.removeEventListener("focusin", cancelDeferred, true); document.removeEventListener("keydown", escape); };
   }, [panel, close]);
 
   return <DrawingClarityContext.Provider value={{ active, available, presentation: editorPresentation, selectionHost, setSelectionHost, panel, open, reveal, close, chooseSimple, showSavedLayout }}>{children}</DrawingClarityContext.Provider>;

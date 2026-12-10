@@ -10,7 +10,13 @@ import { createStudioCrdtServerAckError } from "./studio-crdt-operation-error";
 import { encodeStudioCrdtBinaryEnvelope } from "@/shared/lib/studio-crdt-binary-envelope";
 
 const updateId = "00000000-0000-4000-8000-000000000001";
-const READERS = [CAP, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY, "legacy-pigment-preservation.v1"];
+const READERS = [
+  CAP,
+  STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY,
+  "legacy-pigment-preservation.v1",
+  "procedural-svg.v1",
+  "authoring-geometry.v1",
+];
 describe("원격 공동편집의 6패스 reader 광고", () => {
   it("이 기기의 origin 권위를 원격 서버 요청으로 보내지 않는다", () => {
     const request = { protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION, workId: "work-1", requestId: "request-1", stateVector: "AA==",

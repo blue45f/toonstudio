@@ -39,7 +39,7 @@ html[data-studio-stage-transition="true"]::view-transition-new(studio-drawing-st
 @keyframes studio-shortcut-notice-leave{from{opacity:1}to{opacity:0}}
 .studio-shortcut-notice-leaving{animation:studio-shortcut-notice-leave 150ms ease-out forwards}
 @media (prefers-reduced-motion:reduce){.studio-shortcut-notice-leaving{animation:none;display:none}}
-/* 행 팝오버(메뉴·옵션·배율·문서): 포인터로 열면 터치 영역을 유지하며 140ms 동안 서서히 나타난다. 키보드로 열면 즉시 표시한다.
+/* 행 팝오버(메뉴·옵션·배율·문서): 포인터로 열면 140ms 동안 나타난다. 버튼의 터치 영역은 시작부터 유지한다. 키보드로 열면 즉시.
    입력 방식으로는 길이만 0으로 줄이고 이름은 둔다 — 이름을 떼었다 붙이면 연 뒤에 입력 방식이 바뀔 때 진입이 다시 재생된다. */
 @keyframes studio-row-popover-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:no-preference){

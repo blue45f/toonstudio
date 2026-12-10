@@ -183,6 +183,126 @@ test("가져온 폴더·가시성·순서는 화면과 다시 저장한 PSD에�
   expect(result.canvasHeight).toBe(2);
 });
 
+test("기기 작화의 분리·명암 결과를 명시 적용한 뒤 개별 PNG·원고 PSD·실행 취소를 확인한다", async ({ page, baseURL }, testInfo) => {
+  test.setTimeout(180_000);
+  await page.route(url => /^https?:$/u.test(url.protocol) && url.origin !== baseURL, route => route.abort());
+  const requests = await fixtureApi(page, { configured: false });
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("/studio/generate", { waitUntil: "domcontentloaded" });
+  const workbench = page.locator("[data-layered-stage-workbench]");
+  const saved = workbench.getByRole("status", { name: "원고 저장 상태" });
+  const panel = workbench.getByRole("group", { name: "기기에서 작화", exact: true });
+  const preview = panel.getByRole("button", { name: "결과 미리보기", exact: true });
+  const apply = panel.getByRole("button", { name: "원고에 새 레이어로 적용", exact: true });
+  const source = panel.getByRole("combobox", { name: "입력", exact: true });
+  const exportArtwork = async (format: "PSD" | "PNG") => {
+    const menu = workbench.locator("summary").filter({ hasText: /^내보내기$/u });
+    if (await menu.locator("..").getAttribute("open") === null) await menu.click();
+    const button = workbench.getByRole("button", { name: format === "PSD" ? /^레이어 PSD/u : "PNG 저장" });
+    const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
+    return bytesFromDownload(download);
+  };
+  const width = 128, height = 96;
+  const rgba = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const subject = (x - 64) ** 2 + (y - 48) ** 2 < 29 ** 2;
+      rgba.set(x < 8 ? [0, 0, 0, 0] : subject ? [144, 64, 36, 255] : [221, 218, 176, 255], (y * width + x) * 4);
+    }
+  }
+  const input = encodeLayeredPsdOrPsb({ format: "psd", canvasWidth: width, canvasHeight: height, layers: [
+    { kind: "raster", id: "source", name: "작화 원본", visible: true, opacity: 1, x: 0, y: 0, width, height, rgba },
+  ] });
+  const [fileChooser] = await Promise.all([
+    page.waitForEvent("filechooser"), workbench.getByRole("button", { name: /^(원고·PSD 가져오기|가져오기)$/u }).click(),
+  ]);
+  await fileChooser.setFiles({ name: "작화-원본.psd", mimeType: "application/octet-stream", buffer: Buffer.from(input) });
+  await expect(workbench.getByRole("heading", { name: "레이어 (1)", exact: true })).toBeVisible();
+  await expect(saved).toContainText("자동 저장됨");
+  const originalPng = await exportArtwork("PNG");
+  await workbench.getByRole("button", { name: "기기에서 작화", exact: true }).click();
+  const split = panel.getByRole("checkbox", { name: "인물·배경 함께 분리" });
+  await expect(split).not.toBeChecked();
+  await preview.click();
+  await expect(panel.getByText(/4개 레이어/u)).toBeVisible();
+  await expect(panel.getByText("적용 위치 (64, 36) · 64 × 60 px")).toBeVisible();
+  await split.check();
+  await expect(apply).toBeHidden();
+  await source.selectOption("canvas");
+  await preview.click();
+  await expect(panel.getByText(/8개 레이어/u)).toBeVisible();
+  await expect(panel.getByText("적용 위치 (0, 0) · 128 × 96 px")).toBeVisible();
+  await expect(workbench.getByRole("heading", { name: "레이어 (1)", exact: true })).toBeVisible();
+  await panel.getByText("레이어별 PNG 저장", { exact: true }).click();
+  await expect(panel.getByRole("link", { name: / PNG$/u })).toHaveCount(8);
+  const [layerDownload] = await Promise.all([
+    page.waitForEvent("download"), panel.getByRole("link", { name: "전경 · 밑색 PNG", exact: true }).click(),
+  ]);
+  const individual = Buffer.from(await bytesFromDownload(layerDownload));
+  expect(individual.toString("ascii", 12, 16)).toBe("IHDR");
+  expect([individual.readUInt32BE(16), individual.readUInt32BE(20)]).toEqual([width, height]);
+  await overflow(page);
+  await panel.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("illustration-layer-options-desktop.png") });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await overflow(page);
+  await expect(split).toBeVisible();
+  await panel.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("illustration-layer-options-mobile.png") });
+
+  await apply.click();
+  await expect(workbench.getByRole("heading", { name: "레이어 (9)", exact: true })).toBeVisible();
+  await expect(saved).toContainText("자동 저장됨");
+  const separated = decodeLayeredPsdOrPsb(await exportArtwork("PSD"));
+  const group = separated.layers.find(layer => layer.kind === "folder" && layer.name === "레이어 분리");
+  expect(group).toBeDefined();
+  const splitLayers = separated.layers.filter(layer => layer.parentId === group?.id);
+  expect(splitLayers.map(layer => layer.name)).toEqual(["전경", "배경"].flatMap(part =>
+    ["선화", "하이라이트", "음영", "밑색"].map(tone => part + " · " + tone)));
+  expect(separated.layers.find(layer => layer.name === "작화 원본")).toMatchObject({ kind: "raster", rgba });
+  const appliedPng = await exportArtwork("PNG");
+  const samples = await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width; canvas.height = bitmap.height;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("PNG를 검사할 캔버스가 없어요.");
+      context.drawImage(bitmap, 0, 0);
+      return [[0, 0], [12, 12], [64, 48]].map(([x, y]) => [...context.getImageData(x, y, 1, 1).data]);
+    } finally { bitmap.close(); }
+  }, Buffer.from(appliedPng).toString("base64"));
+  expect(samples).toEqual([[0, 0, 0, 0], [221, 218, 176, 255], [144, 64, 36, 255]]);
+  const undo = workbench.getByRole("button", { name: "실행 취소", exact: true });
+  await undo.click();
+  await expect(workbench.getByRole("heading", { name: "레이어 (1)", exact: true })).toBeVisible();
+  await expect(saved).toContainText("자동 저장됨");
+  expect(await exportArtwork("PNG")).toEqual(originalPng);
+
+  await panel.getByRole("combobox", { name: "도구", exact: true }).selectOption("shading");
+  await source.selectOption("canvas");
+  await preview.click();
+  await expect(panel.getByRole("img", { name: "명암 넣기" })).toBeVisible();
+  const softPreview = await panel.getByRole("img", { name: "명암 넣기" }).getAttribute("src");
+  await panel.getByRole("slider", { name: "광원 방향" }).fill("180");
+  await panel.getByRole("combobox", { name: "그림자 표현", exact: true }).selectOption("cel");
+  await expect(apply).toBeHidden();
+  await preview.click();
+  await expect(panel.getByRole("img", { name: "명암 넣기" })).not.toHaveAttribute("src", softPreview ?? "");
+  await apply.click();
+  await expect(workbench.getByRole("heading", { name: "레이어 (4)", exact: true })).toBeVisible();
+  await expect(saved).toContainText("자동 저장됨");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(workbench.getByRole("heading", { name: "레이어 (4)", exact: true })).toBeVisible();
+  const shaded = decodeLayeredPsdOrPsb(await exportArtwork("PSD"));
+  expect(shaded.layers.filter(layer => layer.name === "빛" || layer.name === "그림자")
+    .map(layer => [layer.name, layer.blendMode])).toEqual([["빛", "screen"], ["그림자", "multiply"]]);
+  expect(requests).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test("같은 계정의 두 탭은 서로의 편집을 덮지 않고 충돌 원고도 PSD로 보관한다", async ({ page }) => {
   await fixtureApi(page);
   await page.goto("/studio/generate");

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createStudioBg3dLocalLight } from "../contracts/studio-bg3d-local-lights";
 import { createStudioBg3dBackplateSettings, parseStudioBg3dBackplateSettings } from "../contracts/studio-bg3d-scenery-settings";
 import { applyStudio3dLightingSettings } from "./studio-bg3d-grade-plates";
 import { applyStudioBg3dGeographicSun, DEFAULT_STUDIO_BG3D_SOLAR_SETTINGS } from "./studio-bg3d-geographic-sun";
@@ -46,11 +47,26 @@ describe("배경 이미지·태양의 장면/컷 계약", () => {
     expect(restored?.background.backplate).toBeNull(); expect(restored?.lighting.solar).toBeNull();
   });
   it("켜진 컷에 이미지 변환·지리 입력·실제 라이트를 보존한다", () => {
-    const document = captureStudioBg3dShot(SCENE, { id: "on", name: "낮 배경" });
+    const localLights = [createStudioBg3dLocalLight("point", "lamp", "전등")];
+    const litScene = applyStudio3dLightingSettings(SCENE, { localLights });
+    const document = captureStudioBg3dShot(litScene, { id: "on", name: "낮 배경" });
     if (!document) throw Error("컷 저장 실패");
-    const changed = normalizeStudioBg3dSceneDocument({ ...document, background: { ...document.background, backplate: null }, lighting: { ...BASE.lighting, solar: null } });
+    const changed = normalizeStudioBg3dSceneDocument({
+      ...document,
+      background: { ...document.background, backplate: null },
+      lighting: { ...BASE.lighting, solar: null },
+    });
     const restored = applyStudioBg3dShot(changed, "on");
-    expect(restored?.background.backplate).toEqual(BACKPLATE); expect(restored?.lighting).toEqual({ ...SCENE.lighting, localLights: [] });
+    expect(restored?.background.backplate).toEqual(BACKPLATE);
+    expect(restored?.lighting).toStrictEqual(litScene.lighting);
+    expect(restored?.lighting.localLights).toEqual(localLights);
+  });
+  it("조명이 생략된 이전 문서의 컷은 정규 문서에 빈 키를 추가하지 않는다", () => {
+    const document = captureStudioBg3dShot(SCENE, { id: "sun", name: "태양만 있는 컷" });
+    expect(document?.shots?.[0]?.lighting?.localLights).toEqual([]);
+    const restored = applyStudioBg3dShot(document, "sun");
+    expect(restored?.lighting).toStrictEqual(SCENE.lighting);
+    expect(restored?.lighting).not.toHaveProperty("localLights");
   });
   it("이전 부분 컷의 필드 누락은 기존 상속 의미를 유지한다", () => {
     const document = captureStudioBg3dShot(SCENE, { id: "old", name: "이전 컷" });
