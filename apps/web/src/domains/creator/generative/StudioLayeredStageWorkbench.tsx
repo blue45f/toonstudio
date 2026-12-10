@@ -113,7 +113,7 @@ export function StudioLayeredStageWorkbench(props: WorkbenchProps = {}) {
   </LayeredStageProjectSession>;
 }
 
-function LayeredStageWorkspace({ actorId, documentId, onActivityChange, incomingPsd, onDismissPsd }: WorkbenchProps & { readonly actorId: string | null; readonly documentId: string }) {
+function LayeredStageWorkspace({ actorId, documentId, projectId, onActivityChange, incomingPsd, onDismissPsd }: WorkbenchProps & { readonly actorId: string | null; readonly documentId: string }) {
   const bt = useBilingual("StudioLayeredStageWorkbench");
   const uid = useId();
   const documentState = useLayeredStageDocument(actorId, documentId);
@@ -130,7 +130,8 @@ function LayeredStageWorkspace({ actorId, documentId, onActivityChange, incoming
   const [pressureCurveId, setPressureCurveId] = useState<InkPressureCurveId>("curve-1");
   const [selectedColorHex, setSelectedColorHex] = useState("#232128");
   const [selection, setSelection] = useState<RegionRectBounds>({ kind: "rect", x: 64, y: 36, width: 384, height: 440 });
-  const [sceneInstruction, setSceneInstruction] = useState("선택 영역의 구도와 캐릭터를 유지하며 선과 색을 정리");
+  const [sceneDraft, setSceneDraft] = useState<{ identity: string; text: string }>();
+  const sceneInstruction = sceneDraft?.identity === documentIdentity ? sceneDraft.text : "선택 영역의 구도와 캐릭터를 유지하며 선과 색을 정리";
   const [moodId, setMoodId] = useState<MoodLightingId>("sunlit-station");
   const [compare, setCompare] = useState(false);
   const [compareSplit, setCompareSplit] = useState(50);
@@ -702,8 +703,10 @@ function LayeredStageWorkspace({ actorId, documentId, onActivityChange, incoming
           </label> : <p className="text-xs text-fg-2">{bt("현재 레이어", "Current layer")}: {activeLayer?.name} · {region.width}×{region.height}px</p>}
         </div>
         <LayeredStageLayerDock layers={doc.layers} activeLayerId={doc.activeLayerId} sceneInstruction={sceneInstruction}
+          descriptionSource={actorId && documentId === layeredProjectDocumentId(projectId) ? { ownerId: actorId, projectId: projectId ?? "local", documentIdentity,
+            isCurrent: () => getAuthUserId() === actorId && getAuthSessionRevision() === sessionRevision && documentState.isCurrentDocument(documentIdentity) } : undefined}
           moodId={moodId} locked={locked} generationDisabledReason={generationDisabledReason}
-          onSceneInstructionChange={setSceneInstruction} onMoodChange={setMoodId} onGenerateRegion={generateRegion}
+          onSceneInstructionChange={(text) => setSceneDraft({ identity: documentIdentity, text })} onMoodChange={setMoodId} onGenerateRegion={generateRegion}
           onSelectLayer={(layerId, stage) => edit((previous) => ({ ...previous, activeLayerId: layerId, activeStage: stage }))}
           onToggleVisibility={(layerId) => edit((previous) => ({ ...previous, layers: previous.layers.map((layer) => layer.id === layerId ? { ...layer, visible: !layer.visible } : layer) }))}
           onMoveLayer={(index, delta) => edit((previous) => ({ ...previous, layers: moveWorkbenchLayer(previous.layers, index, delta) }))}
