@@ -115,7 +115,9 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 11
   const typecheck = ci.slice(start, end);
   const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.match(typecheck, /^ {4}runs-on: ubuntu-24\.04$/mu);
-  assert.match(typecheck, /run: \|\n {10}set -euo pipefail\n {10}pnpm run typecheck\n {10}pnpm run typecheck:cloudflare-realtime\n/u);
+  assert.match(typecheck, /if \[\[ "\$GITHUB_EVENT_NAME" == push && "\$GITHUB_REF" == refs\/heads\/main \]\]; then/u);
+  assert.match(typecheck, /timeout --kill-after=15s 80m pnpm run typecheck \|\| \{/u);
+  assert.match(typecheck, /exit "\$result"\n {12}\}\n {10}else\n {12}pnpm run typecheck\n {10}fi\n {10}pnpm run typecheck:cloudflare-realtime\n/u);
   assert.match(typecheck, /- name: Enforce type-coverage ratchet \(typed identifier floor\)\n {8}run: pnpm run check:type-coverage\n/u);
   assert(typecheck.indexOf("pnpm run check:type-coverage") > typecheck.indexOf("pnpm run typecheck:cloudflare-realtime"));
   assert.equal(packageJson.scripts["check:type-coverage"], "type-coverage --at-least 95");

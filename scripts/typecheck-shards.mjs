@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir, totalmem } from "node:os";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -646,6 +646,17 @@ export async function verifyInShardsAsync(options, runWorker, onProgress = () =>
   return finalizeVerificationReport(state, finalResult, fastPhases);
 }
 
+// 시간 제한에 걸려도 마지막으로 완료한 샤드의 JSON을 잘라 쓰지 않는다.
+function writeCheckpointFile(path, payload) {
+  const next = `${path}.${process.pid}.tmp`;
+  try {
+    writeFileSync(next, payload);
+    renameSync(next, path);
+  } finally {
+    rmSync(next, { force: true });
+  }
+}
+
 export async function main(args = process.argv.slice(2)) {
   const parsedOptions = parseArguments(args);
   if (parsedOptions.printCacheKey) {
@@ -726,16 +737,16 @@ export async function main(args = process.argv.slice(2)) {
     pool = createPersistentWorkerPool(runOptions, scratch, { onProgress, recycleThresholds });
     const existingCheckpoint = runOptions.noCache ? null : readExistingCheckpoint(runOptions.report);
     mkdirSync(dirname(runOptions.report), { recursive: true });
-    writeFileSync(runOptions.report, `${JSON.stringify({ schemaVersion: 1, scope, project: runOptions.project, complete: false, status: "running" })}\n`);
+    if (!existingCheckpoint) writeCheckpointFile(runOptions.report, `${JSON.stringify({ schemaVersion: 1, scope, project: runOptions.project, complete: false, status: "running" })}\n`);
     const report = await verifyInShardsAsync(
       { ...runOptions, fastPhases: true, resumeCheckpoint: existingCheckpoint },
       (job) => pool.run(job),
       onProgress,
-      (checkpoint) => writeFileSync(runOptions.report, `${JSON.stringify({ ...checkpoint, scope })}\n`),
+      (checkpoint) => writeCheckpointFile(runOptions.report, `${JSON.stringify({ ...checkpoint, scope })}\n`),
     );
     const finalizedReport = { ...report, scope };
     mkdirSync(dirname(runOptions.report), { recursive: true });
-    writeFileSync(runOptions.report, `${JSON.stringify(finalizedReport, null, 2)}\n`);
+    writeCheckpointFile(runOptions.report, `${JSON.stringify(finalizedReport, null, 2)}\n`);
     for (const diagnostic of finalizedReport.diagnostics) {
       const location = diagnostic.file ? `${relative(REPOSITORY_ROOT, diagnostic.file)}(${diagnostic.line ?? 1},${diagnostic.column ?? 1})` : "전역";
       process.stderr.write(`${location} TS${diagnostic.code}: ${diagnostic.message}\n`);
