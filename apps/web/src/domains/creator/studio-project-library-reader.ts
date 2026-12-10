@@ -47,6 +47,7 @@ export interface StudioProjectLibraryState {
   readonly schemaVersion: 1;
   readonly projects: readonly StudioProjectLibraryEntry[];
   readonly updatedAt: string;
+  readonly removedProjectIds?: readonly string[];
 }
 
 export interface StudioProjectLibraryStorage {
@@ -172,10 +173,14 @@ export function readStudioProjectLibrary(
       .slice(0, MAX_PROJECTS)
       .map(parseEntry)
       .filter((project): project is StudioProjectLibraryEntry => project !== null);
+    const removedProjectIds = Array.isArray(parsed.removedProjectIds)
+      ? parsed.removedProjectIds.filter(validProjectId)
+      : [];
     return Object.freeze({
       schemaVersion: 1,
       projects: canonicalProjects(projects),
       updatedAt: validTimestamp(parsed.updatedAt) ? parsed.updatedAt : new Date().toISOString(),
+      ...(removedProjectIds.length ? { removedProjectIds: Object.freeze(removedProjectIds) } : {}),
     });
   } catch {
     return emptyState();
