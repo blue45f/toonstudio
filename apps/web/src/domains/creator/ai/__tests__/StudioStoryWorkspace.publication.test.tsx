@@ -80,6 +80,21 @@ describe("스토리 저장·게시 실제 연결", () => {
     expect(screen.getByText("저장한 스토리 릴리스를 공개했습니다.")).toBeTruthy();
   });
 
+  it("미게시 초안을 저장해도 공개본 보기는 익명 독자 경로를 사용하고 공유 링크와 관리 경로는 유지한다", async () => {
+    publicationApi.publishWorkRelease.mockResolvedValue(storyPublicationFixture({ canonicalSlug: "published-story" }));
+    render(<StudioStoryWorkspace actorId="user-a" scriptInput="승인된 본문" />);
+    setTitle(); fireEvent.click(publishButton());
+    await screen.findByLabelText("게시된 링크");
+    fireEvent.change(screen.getByLabelText("스토리 본문"), { target: { value: "미게시 초안" } });
+    fireEvent.click(screen.getByRole("button", { name: "서버에 초안 저장" }));
+    await screen.findByText(/스토리를 서버에 저장했습니다/u);
+    expect(api.updateWork).toHaveBeenCalledOnce();
+    expect(publicationApi.publishWorkRelease).toHaveBeenCalledOnce();
+    expect(screen.getByLabelText("게시된 링크")).toHaveProperty("value", `${window.location.origin}/showcase/work/published-story`);
+    expect(screen.getByRole("link", { name: "현재 공개본 보기" }).getAttribute("href")).toBe("/showcase/work/work-a?view=reader&publicPreview=1");
+    expect(screen.getByRole("link", { name: "서버 작품과 릴리스 관리" }).getAttribute("href")).toBe("/showcase/work/work-a");
+  });
+
   it("네트워크 실패를 공개 성공으로 표시하지 않고 본문을 보존한다", async () => {
     publicationApi.publishWorkRelease.mockRejectedValue(new Error("게시 서버에 연결할 수 없습니다."));
     render(<StudioStoryWorkspace actorId="user-a" scriptInput="지켜야 할 원문" />);

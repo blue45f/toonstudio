@@ -28,6 +28,7 @@ export interface StoryWorkspaceState {
 interface ControllerOptions {
   readonly workspaceId?: string;
   readonly initialText: string;
+  readonly awaitServerDocument?: boolean;
   readonly isCurrent: () => boolean;
   readonly restored?: StoryWorkspaceState;
   readonly onState?: (state: StoryWorkspaceState) => void;
@@ -53,13 +54,16 @@ function preservePending(key: string, owner: symbol, state: StoryWorkspaceState)
 /** 한 계정·문서 수명이 상태와 비동기 queue를 함께 소유한다. 저장 정본은 영수증 기반 SQLite 하나다. */
 export function createStoryWorkspaceController(options: ControllerOptions) {
   const key = storyWorkspaceStorageKey(options.workspaceId);
+  // 서버 응답을 기다리는 빈 문서를 먼저 저장하면 다음 진입에서 실제 로컬 원고로 오인한다.
+  const emptyServerPlaceholder = options.awaitServerDocument === true && options.initialText === "" && !options.restored;
   let state: StoryWorkspaceState = options.restored ? { ...options.restored, loading: Boolean(key), saving: false } : {
-    document: createStoryWorkspaceDocument(options.initialText), documentGeneration: 0, dirty: true, hasLocalEdits: false,
+    document: createStoryWorkspaceDocument(options.initialText), documentGeneration: 0, dirty: !emptyServerPlaceholder, hasLocalEdits: false,
     blocked: false, needsChoice: false, loading: Boolean(key), saving: false, error: "", code: null,
     recoveryRaw: null, receipt: null, attempted: null, recoveryEntries: [],
   };
   // 서버 본문으로 자동 교체할 수 있는 것은 최초의 손대지 않은 임시 문서뿐이다.
-  const initialDocument = state.hasLocalEdits || state.receipt?.raw || state.needsChoice || state.documentGeneration
+  const initialDocument = (options.awaitServerDocument && !emptyServerPlaceholder)
+    || state.hasLocalEdits || state.receipt?.raw || state.needsChoice || state.documentGeneration
     ? null : state.document;
   let active = false;
   let epoch = 0;
@@ -118,7 +122,8 @@ export function createStoryWorkspaceController(options: ControllerOptions) {
       const needsChoice = Boolean(snapshot.warning) || state.needsChoice
         || !untouched && snapshot.receipt.raw !== (state.receipt?.raw ?? null);
       emit({ document: untouched && snapshot.document ? snapshot.document : state.document,
-        dirty: untouched ? snapshot.document === null : state.dirty, hasLocalEdits: untouched ? false : state.hasLocalEdits,
+        dirty: untouched ? snapshot.document === null && !emptyServerPlaceholder : state.dirty,
+        hasLocalEdits: untouched ? false : state.hasLocalEdits,
         receipt: snapshot.receipt, loading: false, blocked: needsChoice, needsChoice,
         error: snapshot.warning || (needsChoice ? choiceMessage : ""),
         code: snapshot.warning ? "corrupt" : needsChoice ? "conflict" : null,
@@ -279,7 +284,8 @@ function matchesWorkspaceOwner(workspaceId: string | undefined, userId: string |
   catch { return true; }
 }
 
-export function useStoryWorkspace(workspaceId: string | undefined, initialText: string) {
+export function useStoryWorkspace(workspaceId: string | undefined, initialText: string,
+  { awaitServerDocument = false }: Pick<ControllerOptions, "awaitServerDocument"> = {}) {
   const userId = useApp((state) => state.userId);
   const authGeneration = useApp((state) => state.authGeneration);
   const sessionToken = useApp((state) => state.sessionToken);
@@ -287,12 +293,12 @@ export function useStoryWorkspace(workspaceId: string | undefined, initialText: 
   const controller = useMemo(() => {
     const auth = { userId, authGeneration, sessionToken }; const owner = Symbol("story-draft");
     const key = storyWorkspaceStorageKey(workspaceId); const draftKey = key ? JSON.stringify([userId, key]) : null;
-    return createStoryWorkspaceController({ workspaceId, initialText: seed.current,
+    return createStoryWorkspaceController({ workspaceId, initialText: seed.current, awaitServerDocument,
       restored: draftKey ? pendingDrafts.get(draftKey)?.state : undefined,
       isCurrent: () => matchesWorkspaceOwner(workspaceId, userId) && studioComicAuthScopeIsCurrent(auth),
       onState: (state) => { if (draftKey && matchesWorkspaceOwner(workspaceId, userId)) preservePending(draftKey, owner, state); },
     });
-  }, [workspaceId, userId, authGeneration, sessionToken]);
+  }, [workspaceId, userId, authGeneration, sessionToken, awaitServerDocument]);
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useEffect(() => { controller.activate(); void controller.load(); return () => controller.close(); }, [controller]);
   useEffect(() => {

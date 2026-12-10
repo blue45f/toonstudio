@@ -18,6 +18,7 @@ export function StudioStoryStorageStatus({ workspace, download, onReplaced }: {
         : workspace.saving ? t("studio.story.savingStorage", "스토리를 저장하고 있습니다…")
         : workspace.blocked ? t("studio.story.saveBlocked", "자동 저장이 중지되었습니다. 기존 저장 내용을 보존하고 있습니다.")
         : workspace.dirty ? t("studio.story.savePending", "이 브라우저에 자동 저장 대기 중…")
+        : workspace.receipt?.raw === null ? t("studio.story.noLocalDraft", "이 브라우저에 저장된 원고가 없습니다.")
         : t("studio.story.saved", "이 브라우저에 저장됨")}
     </p>
     {workspace.blocked && <div className="rounded border border-line p-2" role="alert">

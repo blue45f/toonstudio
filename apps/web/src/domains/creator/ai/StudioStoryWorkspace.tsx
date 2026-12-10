@@ -17,6 +17,7 @@ import { STORY_FIELD_CLASS as fieldClass, STORY_BUTTON_CLASS as buttonClass, STO
 import { useStoryPublication, type StorySavedWork } from "./useStoryPublication";
 import { useStoryWorkspace } from "./useStoryWorkspace";
 import { StudioStoryStorageStatus } from "./StudioStoryStorageStatus";
+import { storySceneHref } from "../story-scene-cues";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -86,7 +87,7 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
   actorId = null, authReady = false, workId, remixWorkId, onWorkSaved }: StudioStoryWorkspaceProps): ReactElement {
   const t = useT();
   const id = useId();
-  const workspace = useStoryWorkspace(workspaceId, scriptInput);
+  const workspace = useStoryWorkspace(workspaceId, scriptInput, { awaitServerDocument: Boolean(workId || remixWorkId) });
   const { document: story, update } = workspace;
   const publication = useStoryPublication({ workspace, actorId, authReady, workId, remixWorkId, onWorkSaved });
   const [fileType, setFileType] = useState<TgFileType>("Html");
@@ -101,6 +102,7 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
   const scenePackage = useMemo(() => buildTgToTdExportPackage(story.id, story.title, story.cuts), [story.id, story.title, story.cuts]);
   const localIdea = useMemo(() => generateTgPlotSuggestionAndQuestions(story.agentCategory, story.canvasText, story.concepts), [story.agentCategory, story.canvasText, story.concepts]);
   const canTransfer = story.cuts.length > 0 && !staleCuts;
+  const stageHref = canTransfer ? storySceneHref(scenePackage.cuts) : null;
 
   useEffect(() => { onTextChange?.(story.canvasText); }, [onTextChange, story.canvasText]);
   useEffect(() => {
@@ -326,7 +328,12 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
         <div className="flex flex-wrap gap-1">
           {onApplyScript && <button type="button" data-testid="tg-apply-split-cuts-to-storyboard-btn" disabled={!canTransfer || transferring} className={primaryClass} onClick={() => { void transfer("script"); }}>{t("studio.story.applyToScript", "편집한 컷을 콘티 대본에 적용")}</button>}
           {onOpenScenes && <button type="button" className={primaryClass} disabled={!canTransfer || transferring} onClick={() => { void transfer("scenes"); }}>{t("studio.story.openScenes", "스토리보드 컷 만들기")}</button>}
+          {stageHref && <a className={primaryClass} data-testid="story-open-3d-cuts" href={stageHref} target="_blank" rel="noopener noreferrer">
+            {t("studio.story.open3dCuts", "3D에서 컷 연출 열기 ↗")}
+          </a>}
         </div>
+        {stageHref && <p className="text-xs text-fg-2">{t("studio.story.sceneCues", "새 탭의 보기에서 컷별 카메라·인물(최대 4명)·배경·조명을 적용하세요. 원문과 이름은 전달하지 않습니다.")}</p>}
+        {canTransfer && !stageHref && <p role="status">{t("studio.story.sceneLimit", "3D 연출은 빈 지문 없이 1~60컷까지 열 수 있습니다.")}</p>}
       </section>
 
       <div className="flex flex-wrap items-end gap-2 rounded-lg border border-line p-2">

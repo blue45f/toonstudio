@@ -113,6 +113,74 @@ describe("스토리 서버 작업과 SQLite 보존의 연결", () => {
     });
   });
 
+  it.each(["work", "remix"] as const)("%s 첫 요청이 실패하거나 지연된 채 닫혀도 재진입하면 빈 초안 대신 서버 본문을 연다", async (kind) => {
+    const scope = `publication-reopen-${kind}`;
+    const key = storyTestKey(scope);
+    const entry = kind === "work" ? { workId: "work-a" } : { remixWorkId: "original" };
+    const work = kind === "work" ? storyWorkFixture() : storyWorkFixture({
+      id: "original", status: "published", isOwner: false, author: { id: "source-author", name: "원작자", avatar: "" },
+    });
+    const pending = deferredStoryResult<WorkDetail>();
+    api.getWork.mockReturnValueOnce(pending.promise).mockResolvedValue(work);
+    const firstRead = deferredStoryResult<string | null>();
+    storage.database.kvGet.mockImplementationOnce(() => firstRead.promise);
+    const first = render(<StudioStoryWorkspace workspaceId={scope} actorId="user-a" {...entry} />);
+    await waitFor(() => expect(storage.database.kvGet).toHaveBeenCalledOnce());
+    vi.useFakeTimers();
+    try {
+      await act(async () => { firstRead.resolve(null); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+      expect(storage.database.kvCompareAndSet).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+    await waitFor(() => expect(api.getWork).toHaveBeenCalledOnce());
+    if (kind === "work") {
+      await act(async () => { pending.reject(new Error("원고 요청 실패")); });
+      await screen.findByText("원고 요청 실패");
+      await act(async () => { window.dispatchEvent(new Event("pagehide")); });
+    }
+    expect(screen.getByText("이 브라우저에 저장된 원고가 없습니다.")).toBeTruthy();
+    expect(screen.queryByText("이 브라우저에 저장됨")).toBeNull();
+    first.unmount();
+    await awaitClosingStoryWrite(key, () => true);
+    expect(storage.read(STORY_WORKSPACE_NAMESPACE, key)).toBeNull();
+    expect(storage.database.kvCompareAndSet).not.toHaveBeenCalled();
+
+    render(<StudioStoryWorkspace workspaceId={scope} actorId="user-a" {...entry} />);
+    await waitFor(() => expectBody("서버 본문"));
+    if (kind === "remix") {
+      await act(async () => { pending.resolve({ ...work, title: "닫힌 창의 원작" }); });
+      expect(screen.getByText("참조한 원작: 서버 스토리 · 원작자")).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole("button", { name: "지금 저장" }));
+    await screen.findByText("이 브라우저에 저장됨");
+    const { document } = await storage.store.read(key);
+    expect(document?.canvasText).toBe("서버 본문");
+    expect(document?.cloudBinding).toEqual(kind === "work" ? { actorId: "user-a", workId: "work-a", revision: 1 } : null);
+    expect(document?.remixSource?.workId).toBe(kind === "remix" ? "original" : undefined);
+  });
+
+  it("서버 진입 시 이미 전달된 대본은 빈 초기 문서로 간주하지 않고 브라우저에 보존한다", async () => {
+    const scope = "publication-provided-script";
+    render(<StudioStoryWorkspace workspaceId={scope} actorId="user-a" workId="work-a" scriptInput="전달된 로컬 대본" />);
+    await waitFor(() => expectBody("전달된 로컬 대본"));
+    fireEvent.click(screen.getByRole("button", { name: "지금 저장" }));
+    await screen.findByText("이 브라우저에 저장됨");
+    expect((await storage.store.read(storyTestKey(scope))).document).toMatchObject({ canvasText: "전달된 로컬 대본", cloudBinding: null });
+  });
+
+  it("본문이 비었어도 이미 저장된 개인 기록과 버전을 서버 원고로 덮어쓰지 않는다", async () => {
+    const scope = "publication-blank-with-private-records";
+    const local = privateStory("");
+    storage.seed(scope, local);
+    render(<StudioStoryWorkspace workspaceId={scope} actorId="user-a" workId="work-a" />);
+    await waitFor(() => expectBody(""));
+    openConversation();
+    expect(screen.getByText("개인 기록에만 남길 답변")).toBeTruthy();
+    expect(screen.getByText(/^1번 본문 ·/u)).toBeTruthy();
+    expect((await storage.store.read(storyTestKey(scope))).document).toEqual(local);
+    expect(storage.database.kvCompareAndSet).not.toHaveBeenCalled();
+  });
+
   it("SQLite 최초 읽기 실패 중에도 보존·재시도 UI를 열고 재확인 뒤 서버에 진입한다", async () => {
     const scope = "publication-read-retry";
     const local: StoryWorkspaceDocument = { ...privateStory("다시 확인한 로컬 본문"),

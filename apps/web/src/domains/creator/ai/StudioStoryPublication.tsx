@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 
+import { buildCreatorPublicReaderPreviewHref } from "../creator-public-reader-preview";
 import { creatorWorkHref } from "../publishing/showcase-links";
 import { CREATOR_COMMUNITY_PROVENANCE_LABEL } from "../creator-community-labels";
 import { storyEditorHref } from "./story-workspace-publication";
@@ -71,13 +72,13 @@ export function StudioStoryPublication({ publication, actorId, authReady, proven
       <a className={STORY_BUTTON_CLASS} href={creatorWorkHref(publication.savedWorkId)}>{t("studio.story.manageWork", "서버 작품과 릴리스 관리")}</a>
       <a className={STORY_BUTTON_CLASS} href={storyEditorHref(publication.savedWorkId)}>{t("studio.story.reopenServerWork", "저장한 스토리 다시 열기")}</a>
     </div>}
-    {publicUrl && <div className="flex min-w-0 flex-col gap-2 rounded border border-accent/40 p-2">
+    {publicUrl && publication.savedWorkId && <div className="flex min-w-0 flex-col gap-2 rounded border border-accent/40 p-2">
       <label htmlFor={`${id}-published-url`}>{t("studio.story.publishedLink", "게시된 링크")}
         <input id={`${id}-published-url`} className={STORY_FIELD_CLASS} readOnly value={publicUrl} onFocus={(event) => event.currentTarget.select()} />
       </label>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={STORY_BUTTON_CLASS} onClick={() => { void copyLink(); }}>{t("studio.story.copyPublishedLink", "게시된 링크 복사")}</button>
-        <a className={STORY_BUTTON_CLASS} href={publication.publicHref ?? undefined}>{t("studio.story.openPublicWork", "현재 공개본 보기")}</a>
+        <a className={STORY_BUTTON_CLASS} href={buildCreatorPublicReaderPreviewHref(publication.savedWorkId)}>{t("studio.story.openPublicWork", "현재 공개본 보기")}</a>
         <button type="button" className={STORY_BUTTON_CLASS} disabled={!canWrite} onClick={() => { void publication.unpublish(); }}>{t("studio.story.unpublish", "게시 취소")}</button>
       </div>
       {copyNotice && <p role={copyNotice.error ? "alert" : "status"}>{copyNotice.text}</p>}
