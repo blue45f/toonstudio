@@ -38,6 +38,74 @@ class PreviewPackageTests(unittest.TestCase):
             actual = {path.relative_to(root).as_posix() for path in preview.select_preview_files(root)}
             self.assertEqual(actual, set(dictionaries) - {"i18n/admin/zh-hant.json"})
 
+    def test_app_locale_archive_omits_only_exact_duplicates_and_preserves_all_namespace_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "dist"
+            dictionaries = {
+                "i18n/app/zh-hant.json": {"label": "標籤", "shared": "共用"},
+                "i18n/app/nav/zh-hant.json": {"label": "標籤", "shared": "共用"},
+                "i18n/app/footer/zh-hant.json": {"shared": "共用"},
+                "i18n/app/fr.json": {"shared": "Tableau"},
+                "i18n/app/nav/fr.json": {"shared": "Tableau"},
+                "i18n/app/footer/fr.json": {"shared": "Audit"},
+                "i18n/app/de.json": {"dashboard": "Start", "extra": "Nur hier"},
+                "i18n/app/nav/de.json": {"dashboard": "Start"},
+                "i18n/app/es.json": {"flag": True},
+                "i18n/app/nav/es.json": {"flag": 1},
+                "i18n/app/it.json": {"label": "Etichetta"},
+                "i18n/app/nav/it.json": ["Etichetta"],
+                "i18n/app/ja.json": {"label": "ラベル"},
+                "i18n/app/pt.json": {"label": "Rótulo"},
+                "i18n/app/manifest.json": {"label": "Index"},
+                "i18n/app/nav/manifest.json": {"label": "Index"},
+                "i18n/app/en-gb.json": {"label": "Label"},
+                "i18n/app/nav/en-gb.json": {"label": "Label"},
+                "data/public.json": {"label": "Label"},
+            }
+            before = {}
+            for name, dictionary in dictionaries.items():
+                before[name] = json.dumps(dictionary, ensure_ascii=False).encode()
+            # 파싱할 수 없는 합본·namespace는 자동 제외하지 않는다.
+            before["i18n/app/nl.json"] = b"{"
+            before["i18n/app/nav/nl.json"] = b'{"label":"Label"}'
+            before["i18n/app/nav/pt.json"] = b"{"
+            before["index.html"] = b"<html>public preview</html>"
+            for name, content in before.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            expected = set(before) - {"i18n/app/zh-hant.json", "i18n/app/en-gb.json"}
+            output = Path(temp) / "preview.tar.gz"
+            result = preview.package_preview(root, output)
+            with tarfile.open(output) as archive:
+                self.assertEqual(set(archive.getnames()), {"dist/" + name for name in expected})
+                self.assertEqual(sum(member.size for member in archive.getmembers()), result["uncompressedBytes"])
+                for name in expected:
+                    self.assertEqual(archive.extractfile("dist/" + name).read(), before[name])
+            for name, content in before.items():
+                self.assertEqual((root / name).read_bytes(), content)
+
+    def test_unselected_app_namespace_does_not_make_a_flat_copy_redundant(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            flat = root / "i18n/app/ko.json"
+            part = root / "i18n/app/nav/ko.json"
+            part.parent.mkdir(parents=True)
+            content = b'{"label":"Label"}'
+            flat.write_bytes(content)
+            part.write_bytes(content)
+            self.assertFalse(preview.is_redundant_flat_locale(flat, {flat}))
+            self.assertTrue(preview.is_redundant_flat_locale(flat, {flat, part}))
+
+    def test_app_locale_omission_retains_the_runtime_namespace_request_boundary(self):
+        root = Path(__file__).resolve().parents[1]
+        loader = (root / "apps/web/src/shared/lib/i18n-asset-loader.ts").read_text()
+        self.assertIn("i18n/app/${namespace}/${assetLocale}.json", loader)
+        self.assertIn("APP_I18N_NAMESPACES.map(async (namespace)", loader)
+        self.assertIn("appI18nAssetUrl(assetLocale, options.baseUrl, namespace)", loader)
+        self.assertNotIn("i18n/app/${assetLocale}.json", loader)
+        self.assertEqual(preview.MAX_PREVIEW_BYTES, 250_000_000)
+
     def test_archive_keeps_public_dependencies_and_does_not_change_production_dist(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "dist"
