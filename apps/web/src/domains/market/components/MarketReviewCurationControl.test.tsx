@@ -93,7 +93,7 @@ describe("관리자 후기 배치 경계", () => {
     render(control()); await open(); choose();
     fireEvent.click(screen.getByRole("button", { name: "배치 저장" }));
     await screen.findByRole("alert");
-    mocks.read.mockRejectedValueOnce(new AppApiError("offline", { kind: "network" }));
+    mocks.read.mockRejectedValueOnce(new AppApiError("offline", { kind: "offline" }));
     fireEvent.click(screen.getByRole("button", { name: "최신 배치 다시 불러오기" }));
     await screen.findByRole("alert");
     expect(mocks.changed).not.toHaveBeenCalled();
