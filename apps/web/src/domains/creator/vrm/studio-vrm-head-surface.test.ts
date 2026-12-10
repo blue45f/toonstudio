@@ -270,3 +270,59 @@ describe("베레모·비니의 원본 헤어 맞춤과 안경의 콧대 접촉",
     expect(attached.scale).toBeLessThan(1.08);
   });
 });
+
+describe("Tripo 머리 소품의 눈높이 비율 자리와 비녀의 뒤통수 접촉", () => {
+  // 머리 본 높이가 모델마다 달라 눈높이에서 정수리까지 거리의 비율로 앉힌다(비녀는 실측한 뒤통수 표면).
+  const TRIPO_HEADWEAR = { gat: 0.71, tiara: 0.57, strawHat: 0.51, gradCap: 0.45, bunnyEars: 0.955 } as const;
+  for (const { filename } of FIXTURES) {
+    it(`${filename}: 실측한 뒤통수에 비녀 핀 중심을 4mm 묻고 모자류는 눈~정수리 비율 높이에 앉힌다`, async () => {
+      const metrics = measureVrmPropRigMetrics(await fixture(filename));
+      const face = metrics.faceSocket;
+      const crown = face.surfaceCrownHeight!;
+      const toFacing = new Quaternion(...face.rotationQuaternion).invert();
+      const local = (position: readonly number[]) => new Vector3(position[0], position[1], position[2]).applyQuaternion(toFacing);
+      const eye = local(face.position).y;
+      const rear = face.rearSurfaceDepth!;
+      // 뒤통수 표면(헤어 포함)은 얼굴 반대편에 있고 머리 크기를 넘지 않는다.
+      expect(rear).toBeLessThan(-0.05);
+      expect(rear).toBeGreaterThan(-crown);
+
+      const binyeo = studioVrmHeadwearSurfaceSocket("binyeo", "head", face)!;
+      expect(binyeo.rotationQuaternion).toEqual(face.rotationQuaternion);
+      expect(local(binyeo.position).y).toBeCloseTo(eye + (crown - eye) * 0.05, 5);
+      expect(local(binyeo.position).z).toBeCloseTo(rear + 0.004, 5);
+      const fallback = studioVrmHeadwearSurfaceSocket("binyeo", "head", { ...face, rearSurfaceDepth: undefined })!;
+      expect(local(fallback.position).z).toBeCloseTo(-(crown - eye) * 0.72 + 0.004, 5);
+
+      for (const [id, ratio] of Object.entries(TRIPO_HEADWEAR)) {
+        const seat = studioVrmHeadwearSurfaceSocket(id, "head", face)!;
+        expect(local(seat.position).y, id).toBeCloseTo(eye + (crown - eye) * ratio, 5);
+        expect(local(seat.position).z, id).toBeCloseTo(face.beanieRimDepth ?? 0, 5);
+        expect(seat.rotationQuaternion, id).toEqual(face.rotationQuaternion);
+      }
+      for (const id of ["binyeo", ...Object.keys(TRIPO_HEADWEAR)]) {
+        const attached = resolvePropAttachment(propDefById(id)!, createPropInstance(id, `tripo-${id}`)!, metrics);
+        expect(attached.socketPosition, id).toEqual(studioVrmHeadwearSurfaceSocket(id, "head", face)!.position);
+      }
+    });
+  }
+
+  it("뒤통수 깊이는 다른 소품 자리를 바꾸지 않고, 범위를 벗어난 값은 정리 단계에서 버린다", async () => {
+    const metrics = measureVrmPropRigMetrics(await fixture("sample.vrm"));
+    const face = metrics.faceSocket;
+    const crown = face.surfaceCrownHeight!;
+    const without = { ...face, rearSurfaceDepth: undefined };
+    for (const id of ["cap", "beret", "glasses", "beanie", "hairpin", "ribbon", "crown", "catEars", "halo", ...Object.keys(TRIPO_HEADWEAR)]) {
+      const seated = studioVrmHeadwearSurfaceSocket(id, "head", face)!;
+      const unmeasured = studioVrmHeadwearSurfaceSocket(id, "head", without)!;
+      expect(seated.position, id).toEqual(unmeasured.position);
+      expect(seated.rotationQuaternion, id).toEqual(unmeasured.rotationQuaternion);
+    }
+    expect(sanitizeVrmPropRigMetrics(metrics).faceSocket.rearSurfaceDepth).toBe(face.rearSurfaceDepth);
+    for (const rearSurfaceDepth of [0.05, 0, -crown * 1.3, Number.NaN]) {
+      const invalid = { ...metrics, faceSocket: { ...face, rearSurfaceDepth } };
+      expect(sanitizeVrmPropRigMetrics(invalid).faceSocket.rearSurfaceDepth, String(rearSurfaceDepth)).toBeUndefined();
+      expect(sanitizeVrmPropRigMetrics(invalid).faceSocket).toMatchObject({ surfaceCrownHeight: crown });
+    }
+  });
+});

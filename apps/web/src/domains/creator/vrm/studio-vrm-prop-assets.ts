@@ -4,7 +4,8 @@
  * public 번들에 포함한 first-party 소품의 안정적인 직렬화 ID → GLB 경로 매핑을
  * 들고, 소품 ID가 GLB 에셋을 가지면 gltf 소스를, 아니면 절차형 소스를 돌려준다.
  * Blender 절차형 팩과 함께, 채색 텍스처 소품 팩(painted_*, 출처·권리는
- * painted-prop-manifest.json)이 같은 ID의 절차형 지오메트리를 대체한다.
+ * painted-prop-manifest.json)이 같은 ID의 절차형 지오메트리를 대체하고,
+ * Tripo 채색 소품 팩(tripo_*, 출처·권리는 tripo-prop-manifest.json)이 새 ID 12종을 더한다.
  * (2026-10-03 파일 크기 래칫 해소로 studio-vrm-props에서 추출 — 동작 변경 없음.)
  */
 
@@ -60,6 +61,19 @@ export const BLENDER_PROP_GLTF_URLS = Object.freeze({
   backwing: "/assets/3d/painted_membrane_wings.glb",
   guitar: "/assets/3d/painted_acoustic_guitar.glb",
   quiver: "/assets/3d/painted_arrow_quiver.glb",
+  // Tripo 채색 소품 팩: 새 안정 ID. 같은 채색 텍스처 규칙(틴트 없음)과 손·머리 앵커 규약을 따른다.
+  gat: "/assets/3d/tripo_gat.glb",
+  binyeo: "/assets/3d/tripo_binyeo.glb",
+  tiara: "/assets/3d/tripo_tiara.glb",
+  strawHat: "/assets/3d/tripo_straw_hat.glb",
+  gradCap: "/assets/3d/tripo_grad_cap.glb",
+  bunnyEars: "/assets/3d/tripo_bunny_ear_headband.glb",
+  rose: "/assets/3d/tripo_long_stem_rose.glb",
+  giftBox: "/assets/3d/tripo_gift_box.glb",
+  briefcase: "/assets/3d/tripo_briefcase.glb",
+  shoppingBag: "/assets/3d/tripo_shopping_bag.glb",
+  archeryBow: "/assets/3d/tripo_recurve_bow.glb",
+  teddyBear: "/assets/3d/tripo_teddy_bear.glb",
   blender_cyber_katana: "/assets/3d/cyber_katana.glb",
   blender_magic_staff: "/assets/3d/magic_staff_crystal.glb",
   blender_scifi_drone: "/assets/3d/scifi_drone_bot.glb",

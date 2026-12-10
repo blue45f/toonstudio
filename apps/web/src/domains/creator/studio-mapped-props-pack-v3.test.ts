@@ -98,10 +98,13 @@ const V6_DIVERSE_PACK_IDS = [
   "blender_hanging_sign",
 ] as const;
 
-// 채색 텍스처 소품 팩(painted_*)은 자체 매니페스트와 studio-vrm-painted-props.test.ts가 출처·예산을 검증한다.
-const PAINTED_PACK_IDS = (JSON.parse(
-  readFileSync(join(process.cwd(), "apps/web/public/assets/3d/painted-prop-manifest.json"), "utf8"),
+// 채색 텍스처 소품 팩(painted_*·tripo_*)은 자체 매니페스트와 studio-vrm-painted-props.test.ts·
+// studio-vrm-tripo-props.test.ts가 출처·예산을 검증한다.
+const packIds = (manifest: string) => (JSON.parse(
+  readFileSync(join(process.cwd(), "apps/web/public/assets/3d", manifest), "utf8"),
 ) as { assets: { id: string }[] }).assets.map(({ id }) => id);
+const PAINTED_PACK_IDS = packIds("painted-prop-manifest.json");
+const TRIPO_PACK_IDS = packIds("tripo-prop-manifest.json");
 
 const GLB_MAGIC = 0x4654_6c67;
 const GLB_JSON_CHUNK = 0x4e4f_534a;
@@ -145,7 +148,8 @@ function triangleCount(json: JsonRecord): number {
 describe("ToonStudio mapped Blender prop pack v3", () => {
   it("covers exactly the 21 mappings not already replaced by the v2 pack", () => {
     expect(PAINTED_PACK_IDS).toHaveLength(27);
-    expect(Object.keys(BLENDER_PROP_GLTF_URLS)).toHaveLength(91);
+    expect(TRIPO_PACK_IDS).toHaveLength(12);
+    expect(Object.keys(BLENDER_PROP_GLTF_URLS)).toHaveLength(103);
     expect(WAVE3_PROPS).toHaveLength(21);
     const expectedIds = new Set([
       ...WAVE3_PROPS.map((gate) => gate.mappedId),
@@ -154,6 +158,7 @@ describe("ToonStudio mapped Blender prop pack v3", () => {
       ...V6_DIVERSE_PACK_IDS,
       ...ATELIER_V5_PACK_IDS,
       ...PAINTED_PACK_IDS,
+      ...TRIPO_PACK_IDS,
     ]);
     expect(new Set(Object.keys(BLENDER_PROP_GLTF_URLS))).toEqual(expectedIds);
     for (const gate of WAVE3_PROPS) {

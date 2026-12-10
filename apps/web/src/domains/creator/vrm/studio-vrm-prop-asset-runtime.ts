@@ -4,6 +4,7 @@ import { applyStudioBg3dRuntimeAssetQuality } from "../bg3d/studio-bg3d-runtime-
 
 import { STUDIO_VRM_PAINTED_PROP_ASSET_REVISIONS } from "./studio-vrm-painted-prop-revisions";
 import { STUDIO_VRM_PROP_ASSET_REVISIONS } from "./studio-vrm-prop-asset-revisions";
+import { STUDIO_VRM_TRIPO_PROP_ASSET_REVISIONS } from "./studio-vrm-tripo-prop-revisions";
 
 import type { PropGltfGeometrySource } from "./studio-vrm-props";
 
@@ -44,7 +45,8 @@ function assertFirstPartyPropUrl(url: string): void {
 
 /** Canonical catalogue/cache keys stay stable; the browser request is content-addressed. */
 export function studioVrmPropAssetRequestUrl(url: string): string {
-  const revision = STUDIO_VRM_PROP_ASSET_REVISIONS[url] ?? STUDIO_VRM_PAINTED_PROP_ASSET_REVISIONS[url];
+  const revision = STUDIO_VRM_PROP_ASSET_REVISIONS[url] ?? STUDIO_VRM_PAINTED_PROP_ASSET_REVISIONS[url]
+    ?? STUDIO_VRM_TRIPO_PROP_ASSET_REVISIONS[url];
   return revision ? `${url}?v=${revision}` : url;
 }
 

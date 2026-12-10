@@ -24,6 +24,9 @@ import {
 
 (globalThis as unknown as { self: typeof globalThis }).self = globalThis;
 
+/** 채색 텍스처 팩(Meshy painted_*·Tripo tripo_*)은 전용 테스트가 매니페스트·예산·출처를 검증한다. */
+const isPaintedPackUrl = (url: string) => url.startsWith("/assets/3d/painted_") || url.startsWith("/assets/3d/tripo_");
+
 describe("VRM prop UID entropy", () => {
   it.each(["missing", "throws"] as const)("uses Web Crypto bytes when randomUUID %s", async (mode) => {
     vi.resetModules();
@@ -123,7 +126,7 @@ describe("VRM 소품 카탈로그", () => {
     expect(propsByCategory("body").length).toBeGreaterThan(0);
   });
 
-  it("91개 안정 ID 중 Blender·의상 팩 64개를 번들된 first-party GLB 경로에 정확히 연결한다", () => {
+  it("103개 안정 ID 중 Blender·의상 팩 64개를 번들된 first-party GLB 경로에 정확히 연결한다", () => {
     const expected = {
       mic: "/assets/3d/atelier_microphone.glb",
       beret: "/assets/3d/atelier_beret.glb",
@@ -191,10 +194,10 @@ describe("VRM 소품 카탈로그", () => {
       blender_hanging_sign: "/assets/3d/hanging_sign.glb",
     } as const;
 
-    expect(Object.fromEntries(Object.entries(BLENDER_PROP_GLTF_URLS).filter(([, url]) => !url.startsWith("/assets/3d/painted_")))).toEqual(expected);
+    expect(Object.fromEntries(Object.entries(BLENDER_PROP_GLTF_URLS).filter(([, url]) => !isPaintedPackUrl(url)))).toEqual(expected);
     const blenderDefs = VRM_PROPS.filter((definition) => definition.id.startsWith("blender_"));
     expect(blenderDefs).toHaveLength(48);
-    expect(Object.keys(BLENDER_PROP_GLTF_URLS)).toHaveLength(91);
+    expect(Object.keys(BLENDER_PROP_GLTF_URLS)).toHaveLength(103);
 
     for (const [id, url] of Object.entries(expected)) {
       expect(propDefById(id)?.geometrySource, id).toEqual({ kind: "gltf", url });
@@ -215,7 +218,7 @@ describe("VRM 소품 카탈로그", () => {
 
   it("텍스처 없는 first-party GLB 64개가 실제 mesh scene으로 파싱된다(채색 팩은 전용 테스트)", async () => {
     const loader = new GLTFLoader();
-    for (const url of Object.values(BLENDER_PROP_GLTF_URLS).filter((value) => !value.startsWith("/assets/3d/painted_"))) {
+    for (const url of Object.values(BLENDER_PROP_GLTF_URLS).filter((value) => !isPaintedPackUrl(value))) {
       const bytes = readFileSync(new URL(`../../../../public${url}`, import.meta.url));
       const arrayBuffer = bytes.buffer.slice(
         bytes.byteOffset,

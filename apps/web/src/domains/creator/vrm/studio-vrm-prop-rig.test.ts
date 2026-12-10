@@ -238,6 +238,13 @@ describe("머리 소품의 face/bone socket 의미 계약", () => {
     "hairpin",
     "blender_tactical_helmet",
     "blender_wizard_hat",
+    // Tripo 채색 소품 팩: 머리 뼈 기준이며 실제 자리는 머리 표면 실측 소켓이 정한다.
+    "gat",
+    "binyeo",
+    "tiara",
+    "strawHat",
+    "gradCap",
+    "bunnyEars",
   ] as const;
 
   it("classifies every current head-category definition exhaustively", () => {

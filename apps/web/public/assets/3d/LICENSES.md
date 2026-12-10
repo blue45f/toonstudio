@@ -189,3 +189,37 @@ ToonStudio은 위 8개 원본 배경 오브젝트 모델과 썸네일 렌더(`ki
 | `painted_membrane_wings.glb` | `backwing` (작은 날개) | 0.38 × 0.13 × 0.04 | 9,510 | 288 KB | 가능 |
 | `painted_acoustic_guitar.glb` | `guitar` (기타) | 0.17 × 0.49 × 0.05 | 8,664 | 247 KB | 가능 |
 | `painted_arrow_quiver.glb` | `quiver` (화살통) | 0.13 × 0.38 × 0.07 | 6,129 | 257 KB | 가능 |
+
+## ToonStudio Tripo 채색 소품 팩 (`tripo_*.glb`)
+
+- 상태: current (2026-12-03 통합)
+- 생성: Tripo Studio Text to Model(유료 구독). 저장소 권리자 계정의 Tripo Studio MCP 커넥터로 Smart Mesh `Nexus-v2.0-20260801` 모델, 텍스처 standard(PBR 끔), 파일별 면 수 상한 3,000~6,000으로 만들었습니다.
+- 권리: Tripo 이용약관(2025-07-11 개정) §5.2.2에 따라 유료 플랜 사용자가 생성한 결과물의 권리(상업적 이용 포함)는 생성한 사용자에게 있습니다. 무료 플랜 결과물에 관한 §5.2.1은 적용되지 않습니다. 아래 12개 GLB는 저장소 권리자의 소유물이며 저장소 [LICENSE](../../../../../LICENSE)의 조건을 따릅니다. **CC0 1.0이 아니며**, 제3자에게 재배포 권한을 주지 않습니다. 무료 프로모션 지갑으로 만들어 §5.2.1 때문에 2026-10-14 철회한 Tripo `mcp-free-v1` 팩(`environments/authored-v1/LICENSES.md`)과 달리, 이 팩은 유료 구독 계정에서 만들었습니다.
+- 정책: [3D 웹툰 다양성 프로그램 문서](../../../../../docs/studio/3d-webtoon-diversity-program-20261023.md) 5절 1원칙(2026-12-03 저장소 권리자 결정)의 생성 AI 산출물 반입 조건을 따라 통합했습니다.
+- 출처 기록: 파일별 Tripo 작업(Task) ID와 모델 ID, 원본 GLB의 SHA-256과 바이트 수, 생성 설정, 생성일, 프롬프트, 적용한 회전·배율·이동, 수정 내역, 시각 QA 판정은 [tripo-prop-manifest.json](tripo-prop-manifest.json)에 남깁니다. 같은 생성·권리 요약은 각 GLB의 `asset.extras.provenance`에도 들어 있습니다. AI 생성 식별 정보와 메타데이터는 지우지 않습니다.
+
+기존 소품을 대체하지 않고 새 안정 ID 12개(머리 6, 손 6)를 더합니다. 모델은 로컬 좌표(+Y 위, +Z 앞, 미터)에 맞추고, 소품이 몸에 닿는 점을 GLB 원점에 두었습니다. 모자류는 챙 밑면이나 띠 안쪽, 비녀는 핀 중심, 손 소품은 쥐는 손잡이 단면의 중심(장미는 꽃받침 8cm 아래 줄기, 활은 손잡이), 선물 상자와 곰 인형은 손바닥에 얹는 바닥면 중심입니다. 머리 소품은 모델마다 머리 본 높이가 달라 눈높이에서 정수리까지 거리의 비율로 앉히고, 비녀는 VRM에서 실측한 눈높이 바로 위 뒤통수 표면(헤어 포함)에 핀 중심을 4mm 묻습니다. 텍스처에 색이 이미 칠해져 있으므로 재질에 `toonspectrum_tintable: false`를 기록해 카탈로그 색상 틴트를 곱하지 않으며, 12종의 기본 색상(`defaultColor`)은 `null`입니다.
+
+후처리는 저장소 밖의 결정적 스크립트로 2026-12-03에 실행했습니다.
+
+- 원본의 `EXT_meshopt_compression`을 풀고, 베이스 컬러 텍스처를 2048² JPEG에서 1024² WebP(`EXT_texture_webp`, 품질 85)로 줄인 뒤 `KHR_mesh_quantization`으로 저장했습니다. 12개 모두 Khronos glTF Validator 오류·경고 0건입니다.
+- 갓은 갓 특유의 넓은 챙이 되도록 챙을 바깥쪽으로 넓혔습니다(원본 반지름 0.27~0.5 → 0.27~0.6).
+- 학사모는 모자 아래에 함께 생성된 머리 모형(1,300 삼각형)을 잘라 내고 테두리를 평평하게 맞췄습니다.
+- 토끼 귀 머리띠는 귀 아래 턱까지 내려오던 띠 끝을 세로로 줄여 눈높이 근처에서 멈추게 했습니다.
+- 장미는 짧게 생성된 줄기를 손에 쥘 수 있게 아래로 늘리고 잎을 새 줄기 위치로 옮겼습니다.
+- 활은 활 몸체에서 떨어져 떠 있던 조각 4개(318 삼각형)를 지웠습니다.
+
+| 파일 | 소품 ID | 기준 크기(m, X × Y × Z) | 삼각형 | 용량 | 신규 선택 |
+| --- | --- | --- | --- | --- | --- |
+| `tripo_gat.glb` | `gat` (갓) | 0.40 × 0.17 × 0.40 | 3,749 | 142 KB | 가능 |
+| `tripo_binyeo.glb` | `binyeo` (비녀) | 0.25 × 0.06 × 0.03 | 3,220 | 141 KB | 가능 |
+| `tripo_tiara.glb` | `tiara` (티아라) | 0.21 × 0.14 × 0.16 | 6,216 | 280 KB | 가능 |
+| `tripo_straw_hat.glb` | `strawHat` (밀짚모자) | 0.41 × 0.11 × 0.40 | 4,349 | 174 KB | 가능 |
+| `tripo_grad_cap.glb` | `gradCap` (학사모) | 0.32 × 0.16 × 0.32 | 1,718 | 65 KB | 가능 |
+| `tripo_bunny_ear_headband.glb` | `bunnyEars` (토끼 귀 머리띠) | 0.25 × 0.29 × 0.08 | 5,277 | 174 KB | 가능 |
+| `tripo_long_stem_rose.glb` | `rose` (장미 한 송이) | 0.08 × 0.28 × 0.08 | 4,223 | 153 KB | 가능 |
+| `tripo_gift_box.glb` | `giftBox` (선물 상자) | 0.16 × 0.20 × 0.16 | 3,682 | 169 KB | 가능 |
+| `tripo_briefcase.glb` | `briefcase` (서류 가방) | 0.40 × 0.33 × 0.11 | 3,017 | 126 KB | 가능 |
+| `tripo_shopping_bag.glb` | `shoppingBag` (쇼핑백) | 0.30 × 0.42 × 0.19 | 2,986 | 122 KB | 가능 |
+| `tripo_recurve_bow.glb` | `archeryBow` (활) | 0.08 × 1.10 × 0.31 | 4,169 | 263 KB | 가능 |
+| `tripo_teddy_bear.glb` | `teddyBear` (곰 인형) | 0.19 × 0.26 × 0.19 | 5,223 | 198 KB | 가능 |
