@@ -1,0 +1,64 @@
+.sentence-practice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 48rem;
+  min-width: 0;
+  padding: 12px 0 28px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--color-fg);
+}
+.sentence-practice .sentence-practice-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.sentence-practice .sentence-practice-row > * {
+  min-width: 0;
+}
+.sentence-practice .sentence-practice-row button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.sentence-practice label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.sentence-practice label :is(input, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 12px;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 8px;
+  word-break: normal;
+}
+.sentence-practice label textarea::placeholder {
+  color: var(--color-fg-2);
+  opacity: 1;
+}
+.sentence-practice > p {
+  margin: 0;
+  color: var(--color-fg);
+}
+.sentence-practice .sentence-practice-prompt {
+  font-size: 1.25rem;
+  border-inline-start: 3px solid var(--color-accent);
+  padding: 8px 16px;
+  line-height: 1.8;
+}
+.sentence-practice .sentence-practice-prompt[data-large="true"] {
+  font-size: 1.75rem;
+}

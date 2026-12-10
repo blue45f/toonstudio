@@ -342,6 +342,58 @@ describe.skipIf(!target)("교실 대화 실제 PostgreSQL·Drizzle·런타임 �
     expect((await conversations.list(TEACHER, CLASS, null)).map((value) => value.id)).toEqual([next.id]);
   });
 
+  it("마지막 일회용 초대를 동시에 사용해도 한 명만 가입하고 코드와 회원 기록이 함께 남는다", async () => {
+    const { items } = await institutions.createStudentInvites(TEACHER, CLASS, { count: 2 });
+    const [one, two] = items;
+    if (!one || !two) throw new Error("일회용 초대 발급에 실패했습니다.");
+    await expect(institutions.joinClassWithInvite("missing-user", one)).rejects.toThrow();
+    const outcomes = await Promise.allSettled(["outside", OTHER_TEACHER].map((actor) =>
+      institutions.joinClassWithInvite(actor, { code: one.code })));
+    expect(outcomes.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(outcomes.find((r) => r.status === "rejected")).toMatchObject({ reason: { status: 409 } });
+    const participants = (await education.listClassMembers(CLASS)).filter((r) => r.userId === "outside" || r.userId === OTHER_TEACHER);
+    expect(participants).toHaveLength(1);
+    expect(participants[0]?.role).toBe("student");
+    await institutions.revokeInvite(OWNER, CLASS, two.invite.id);
+    await expect(institutions.joinClassWithInvite("outside", two)).rejects.toMatchObject({ status: 409 });
+    const list = await education.listInvitesByClass(CLASS);
+    expect(list.find((r) => r.id === one.invite.id)?.usedCount).toBe(1);
+    expect(list.find((r) => r.id === two.invite.id)?.usedCount).toBe(0);
+  });
+
+  it("발급·취소 대기 중 강사가 학생으로 바뀌면 기존 초대를 변경하지 않는다", async () => {
+    const [issued] = (await institutions.createStudentInvites(OWNER, CLASS, { count: 1 })).items;
+    if (!issued) throw new Error("교실 초대가 없습니다.");
+    const blocker = await owner.connect();
+    let attempts: Promise<PromiseSettledResult<unknown>[]> | undefined;
+    try {
+      await blocker.query("BEGIN");
+      await blocker.query("UPDATE education_class_member SET role='student' WHERE id=$1", [`member-${TEACHER}`]);
+      attempts = Promise.allSettled([
+        institutions.createStudentInvites(TEACHER, CLASS, { count: 2 }),
+        institutions.revokeInvite(TEACHER, CLASS, issued.invite.id),
+      ]);
+      await waitForRowLocks(2);
+      await blocker.query("COMMIT");
+    } finally {
+      try { await blocker.query("ROLLBACK"); } finally { blocker.release(); await attempts; }
+    }
+    expect((await attempts)?.map((item) => item.status)).toEqual(["rejected", "rejected"]);
+    const rows = await education.listInvitesByClass(CLASS);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.revokedAt).toBeNull();
+  }, 15_000);
+
+  it("한 사람이 서로 다른 두 초대를 동시에 쓰면 좌석 하나만 사용한다", async () => {
+    const { items } = await institutions.createStudentInvites(OWNER, CLASS, { count: 2 });
+    await owner.query(`INSERT INTO education_assignment (id,"classId",title,week,"createdBy")
+      VALUES ('concurrent','class-a','첫 과제',1,'owner-a')`);
+    const joined = await Promise.all(items.map(({ code }) => institutions.joinClassWithInvite("outside", { code })));
+    expect(await education.listSubmissionsByAssignment("concurrent")).toHaveLength(1);
+    expect(new Set(joined.map((r) => r.member.id)).size).toBe(1);
+    expect((await education.listInvitesByClass(CLASS)).map((r) => r.usedCount).sort()).toEqual([0, 1]);
+  });
+
   it("대기 중이던 이전 재가입 UPDATE가 DB의 더 새로운 참여 세대를 과거로 되돌리지 않는다", async () => {
     const invitation = await institutions.createInvite(OWNER, CLASS, { role: "student" });
     await education.updateClassMember(`member-${STUDENT}`, { status: "removed" });

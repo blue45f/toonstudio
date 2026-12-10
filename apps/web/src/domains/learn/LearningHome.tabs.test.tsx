@@ -21,6 +21,18 @@ afterEach(() => {
 });
 
 describe("학습 홈 탭 구성", () => {
+  it("문장 연습은 펼칠 때 열리고 다시 접어도 작성한 원고를 유지한다", async () => {
+    renderHome();
+    const entry = screen.getByText(/문장 연습 · 글쓰기/u, { selector: "summary" });
+    expect(entry.closest("details")?.open).toBe(false);
+    fireEvent.click(entry);
+    const draft = await screen.findByRole("textbox", { name: "연습할 글" }, { timeout: 5_000 });
+    fireEvent.change(draft, { target: { value: "학교에 도착했다." } });
+    fireEvent.click(entry);
+    fireEvent.click(entry);
+    expect(screen.getByRole("textbox", { name: "연습할 글" })).toHaveProperty("value", "학교에 도착했다.");
+  });
+
   it("첫 화면은 오늘의 학습 탭과 다음 단계(리서치→실습)를 보여 주고, 설정은 접어 둔다", () => {
     renderHome();
     const today = screen.getByRole("tab", { name: "오늘의 학습" });
