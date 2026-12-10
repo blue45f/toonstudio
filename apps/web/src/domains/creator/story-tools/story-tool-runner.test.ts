@@ -13,7 +13,7 @@ function fixture(overrides: Partial<StoryToolRunnerDependencies> = {}) {
   let id = 0;
   const deps: StoryToolRunnerDependencies = {
     isCurrent: () => true, complete, appendHistory, createComposeHandoff,
-    readHistory: async () => [], createId: () => `result-${++id}`, now: () => "2026-12-09T10:00:00.000Z", ...overrides,
+    readHistory: async () => [], readLegacyHistory: async () => [], createId: () => `result-${++id}`, now: () => "2026-12-09T10:00:00.000Z", ...overrides,
   };
   return { runner: createStoryToolRunner(deps), complete, appendHistory, createComposeHandoff };
 }
