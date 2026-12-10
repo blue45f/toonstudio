@@ -5,6 +5,7 @@ import { AbsoluteFill, Html5Audio, useBufferState, useCurrentFrame, useVideoConf
 import { useSeekableMediaAsset } from "./use-seekable-media-asset";
 import { TOUR_AUDIO_MAX_BYTES } from "./seekable-media-asset";
 import { PRODUCT_TOUR_RUNTIME_AUDIO } from "./product-tour-audio.generated";
+import { ProductTourNarrationAudio } from "./ProductTourNarrationAudio";
 import type { ProductTourLocale } from "./product-tour-content";
 import {
   productTourBgmGainAtFrame,
@@ -110,15 +111,10 @@ export function ProductTourRemotionComposition({
         useWebAudioApi={false}
         onError={(error) => reportAudioIssue("bgm", error)}
       /> : null}
-      {narration.url ? <Html5Audio
-        name="Korean narration"
+      {narration.url ? <ProductTourNarrationAudio
         src={narration.url}
-        muted={!narrationEnabled}
+        enabled={narrationEnabled}
         volume={narrationVolume}
-        pauseWhenBuffering
-        acceptableTimeShiftInSeconds={0.3}
-        crossOrigin="anonymous"
-        useWebAudioApi={false}
         onError={(error) => reportAudioIssue("narration", error)}
       /> : null}
       {captionsEnabled ? <ProductTourCaption locale={locale} /> : null}
