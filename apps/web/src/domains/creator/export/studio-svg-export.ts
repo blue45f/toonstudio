@@ -254,14 +254,16 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   const letterSpacing = el.letterSpacing ?? 0;
   const shapeOutline = rubySpans ? undefined : readShapeFlowOutline(el as unknown as TextEl);
   const shapeLayout = shapeOutline
-    ? layoutTextInShape(el.text, shapeOutline, el.fontSize, letterSpacing, lineHeight)
+    ? layoutTextInShape(el.text, shapeOutline, el.fontSize, letterSpacing, lineHeight, {
+        fontFamily, fontStyle: el.fontStyle,
+      })
     : null;
   if (shapeLayout) {
     const shapeTransform = nodeTransform(shapeLayout.originX, shapeLayout.originY - raisedPx, el.rotation, el);
     const maxLineW = Math.max(1, ...shapeLayout.lines.map((line) => line.width));
-    const estShapeH = Math.max(el.fontSize, shapeLayout.lines.length * el.fontSize * lineHeight);
+    const shapeHeight = shapeLayout.height;
     const fill = gradientSpec
-      ? gradientDef(ctx, gradientSpec, { x: 0, y: 0, width: maxLineW, height: estShapeH }, { x: 0, y: 0 })
+      ? gradientDef(ctx, gradientSpec, { x: 0, y: 0, width: maxLineW, height: shapeHeight }, { x: 0, y: 0 })
       : el.fill;
     const shapeBlock = shapeFlowTextBlockMarkup({
       layout: shapeLayout,
@@ -274,7 +276,7 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
       strokeWidth: el.strokeWidth,
       filter,
     });
-    return `<g${shapeTransform ? att("transform", shapeTransform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(shapeBlock, maxLineW, estShapeH)}</g>`;
+    return `<g${shapeTransform ? att("transform", shapeTransform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(shapeBlock, maxLineW, shapeHeight)}</g>`;
   }
 
   const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);
