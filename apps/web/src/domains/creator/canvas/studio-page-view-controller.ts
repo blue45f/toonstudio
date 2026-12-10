@@ -1,5 +1,5 @@
 
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "./studio-page-canvas-size";
 import {
   planStudioZoomToSelection,
   selectStudioFigmaDesignTargets,
@@ -163,6 +163,7 @@ export function useStudioPageViewControls({
   zoomHostRef,
   zoomSettleAnchorRef,
 }: UseStudioPageViewControlsOptions) {
+  const canvasW = studioPageCanvasWidth(activePage);
   trackInputModality();
   function fitCanvasToWidth() {
     if (viewTransformSuppressed || zoomLockedRef.current) return;
@@ -182,7 +183,7 @@ export function useStudioPageViewControls({
       setScale(fitStudioViewToViewport(
         wrap.clientWidth,
         wrap.clientHeight,
-        CANVAS_W,
+        canvasW,
         canvasH,
         maximumScale,
         canvasRotation,
@@ -205,7 +206,7 @@ export function useStudioPageViewControls({
       scrollTop: wrap.scrollTop,
       viewportWidth: wrap.clientWidth,
       viewportHeight: wrap.clientHeight,
-      canvasWidth: CANVAS_W,
+      canvasWidth: canvasW,
       canvasHeight: canvasH,
       canvasFlipH,
       canvasRotation,
@@ -218,7 +219,7 @@ export function useStudioPageViewControls({
     const wrap = wrapRef.current;
     if (wrap) {
       const maximumScale = isFullscreen || maximized || mobileImmersive || canvasOnlyMode ? 4 : 2.5;
-      setScale(fitStudioViewToWidth(wrap.clientWidth, CANVAS_W, maximumScale));
+      setScale(fitStudioViewToWidth(wrap.clientWidth, canvasW, maximumScale));
       wrap.scrollLeft = 0;
       wrap.scrollTop = 0;
     }
@@ -253,7 +254,7 @@ export function useStudioPageViewControls({
     const wrap = wrapRef.current;
     pendingCanvasRotationScrollRef.current = wrap
       ? planStudioViewRotationTransition({
-          documentWidth: CANVAS_W,
+          documentWidth: canvasW,
           documentHeight: canvasH,
           canvasFlipH,
           canvasRotation,
@@ -306,7 +307,7 @@ export function useStudioPageViewControls({
       scrollTop: wrap.scrollTop,
       viewportWidth: wrap.clientWidth,
       viewportHeight: wrap.clientHeight,
-      canvasWidth: CANVAS_W,
+      canvasWidth: canvasW,
       canvasHeight: canvasH,
       canvasFlipH,
       canvasRotation,
@@ -326,7 +327,7 @@ export function useStudioPageViewControls({
       pageId: activePage.id,
       viewportWidth: wrap.clientWidth,
       viewportHeight: wrap.clientHeight,
-      canvasWidth: CANVAS_W,
+      canvasWidth: canvasW,
       canvasHeight: canvasH,
     });
     if (!initialPlan) {
@@ -346,7 +347,7 @@ export function useStudioPageViewControls({
         pageId: activePage.id,
         viewportWidth: currentWrap.clientWidth,
         viewportHeight: currentWrap.clientHeight,
-        canvasWidth: CANVAS_W,
+        canvasWidth: canvasW,
         canvasHeight: canvasH,
       });
       if (!plan) return;
@@ -368,7 +369,7 @@ export function useStudioPageViewControls({
     const committed = commitStudioDrawingAssistDocument((document) => {
       let points = document.perspective.points;
       if (active && points.length === 0) {
-        const position = defaultVanishingPointPosition(points, CANVAS_W, current.page.canvasH);
+        const position = defaultVanishingPointPosition(points, studioPageCanvasWidth(current.page), current.page.canvasH);
         points = addVanishingPoint(points, { id: uid(), x: position.x, y: position.y });
       }
       return {
@@ -397,7 +398,7 @@ export function useStudioPageViewControls({
       bounds,
       viewportWidth: wrap.clientWidth,
       viewportHeight: wrap.clientHeight,
-      documentWidth: CANVAS_W,
+      documentWidth: canvasW,
       documentHeight: canvasH,
       canvasFlipH,
       canvasRotation,

@@ -166,6 +166,7 @@ export interface StudioCanvasViewportToolLayersProps {
   setPerspectiveEyeLevelY: StudioCanvasViewportHandlers["setPerspectiveEyeLevelY"];
   brushCursorStyle: StudioCanvasViewportProps["appSettings"]["general"]["brushCursorStyle"];
   stabilizer: StudioCanvasViewportProps["stabilizer"];
+  canvasW?: number;
   canvasH: StudioCanvasViewportProps["canvasH"];
 }
 
@@ -179,7 +180,7 @@ export function StudioCanvasViewportToolLayers({
   brushCursorRef,
   brushCursorStyle,
   stabilizer,
-  canvasH,
+  canvasH, canvasW = CANVAS_W,
   bubbleShapeActiveHandleIndex,
   bubbleShapeArmed,
   bubbleShapeHandles,
@@ -566,7 +567,7 @@ export function StudioCanvasViewportToolLayers({
             <StudioCanvasGuideOverlayLayers
               isExporting={isExporting}
               drawingMode={tool === "draw"}
-              canvasWidth={CANVAS_W}
+              canvasWidth={canvasW}
               canvasHeight={canvasH}
               effScale={effScale}
               guides={guides}

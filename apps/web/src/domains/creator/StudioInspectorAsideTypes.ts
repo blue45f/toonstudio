@@ -82,6 +82,7 @@ import type { StudioInspectorPixelSelectionToolId } from "./StudioRasterToolReco
 import type { Resizable } from "@/shared/hooks/use-resizable";
 
 export interface StudioInspectorAsideHandlers {
+  applyStudioAuthoringSource?: import("./inspector/StudioAuthoringSourceInspector").StudioAuthoringSourceApply;
   captureStudioMutationTicket: () => StudioEditorMutationTicket;
   canApplyStudioMutation: (ticket: StudioEditorMutationTicket) => boolean;
   onApplyLayerComp: (comp: import("./layer/studio-layer-comps").StudioLayerComp) => Promise<boolean>;
@@ -274,7 +275,7 @@ export interface StudioInspectorAsideProps {
   bubbleShapeHandles: NodeEditHandle[];
   bubbleShapeSelectedPointIndex: number | null;
   canvasFlipH: boolean;
-  canvasH: number;
+  canvasH: number; canvasW?: number;
   canvasRotation: StudioViewRotation;
   collaborationDocumentLocked: boolean;
   paperGrainKind: PaperGrainKind;

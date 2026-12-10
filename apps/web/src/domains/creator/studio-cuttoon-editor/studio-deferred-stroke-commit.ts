@@ -1,4 +1,4 @@
-
+import { normalizeStudioProceduralSourceTransition, normalizeStudioProceduralDocumentTransition, studioAuthoringDocumentError } from "./studio-procedural-source-transition";
 import { registerStudioPendingStrokeCommitFlusher } from "./studio-pending-stroke-commit-flusher";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { admitStudioScopedPagesCommit } from "../studio-collab/studio-scoped-write-mutation";
@@ -41,7 +41,6 @@ import {
   studioWorkAssetDocumentSourceTransitionReason,
   studioWorkAssetSourceTransitionReason,
 } from "../studio-work-asset-edit-guard";
-
 import type { StudioCollaborationWiringContext } from "../live/studio-collaboration-wiring";
 import type { StudioCrdtDocument } from "../live/studio-crdt-document";
 import type { StudioLiveDynamicBrushOverlayRenderer } from "../live/studio-live-dynamic-brush-overlay";
@@ -65,7 +64,6 @@ import type { StudioShared3dStageDccSource } from "../studio-shared-3d-stage-doc
 import type { StudioWebGpuCanvasHandle } from "../StudioWebGpuCanvas";
 import type { MutableRefObject, SetStateAction } from "react";
 import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
-
 /**
  * 대기(지연) 획 커밋 배치 — StudioPage 의 pendingStrokeCommitsRef 가 들고 있는 배치에서
  * timer 를 제외한 운반 형태다(takePendingStrokeCommits 가 만드는 모양 그대로).
@@ -75,7 +73,6 @@ export type PendingStrokeCommitBatch = {
   strokes: DrawEl[];
   retryCount: number;
 };
-
 /**
  * StudioPage 에서 추출한 지연 획 커밋 엔진(HOT PATH)의 배선 컨텍스트.
  *
@@ -178,7 +175,6 @@ export interface StudioDeferredStrokeCommitEngineContext extends Pick<
   readonly studioRevisionProjectGenerationRef: MutableRefObject<number>;
   readonly webGpuCanvasHandleRef: MutableRefObject<StudioWebGpuCanvasHandle | null>;
 }
-
 export interface StudioDeferredStrokeBatchCommitInput {
   readonly baseElements: El[];
   readonly batch: PendingStrokeCommitBatch;
@@ -371,9 +367,10 @@ export function createStudioDeferredStrokeCommitEngine(
     );
     const commitBasePages = currentHistory[currentHistoryIndex] ?? pages;
     const commitTargetPage = commitBasePages.find((page) => page.id === commitPageId);
-    const commitBaseElements = commitTargetPage?.elements ?? elements;
+    const commitBaseElements = masterEditMode ? elements : commitTargetPage?.elements ?? elements;
     if (masterEditMode && collaborationAccessRef.current.locked) { setError(collaborationLockMessage()); return false; }
-    const workAssetReason = studioWorkAssetSourceTransitionReason(commitBaseElements, nextElements);
+    nextElements = normalizeStudioProceduralSourceTransition(commitBaseElements, nextElements);
+    const workAssetReason = studioAuthoringDocumentError({ ...extraPatch, elements: nextElements }) ?? studioWorkAssetSourceTransitionReason(commitBaseElements, nextElements);
     if (workAssetReason) {
       setError(workAssetReason);
       return false;
@@ -574,9 +571,10 @@ export function createStudioDeferredStrokeCommitEngine(
       setError(frozenStatus6Text("studio.frozenStatus6.deferred.pageNotFound", "현재 페이지를 찾지 못해 연속 편집을 적용하지 않았어요."));
       return;
     }
-    const commitBaseElements = commitTargetPage.elements;
+    const commitBaseElements = masterEditMode ? elements : commitTargetPage.elements;
     if (masterEditMode && collaborationAccessRef.current.locked) { setError(collaborationLockMessage()); return; }
-    const workAssetReason = studioWorkAssetSourceTransitionReason(
+    nextElements = normalizeStudioProceduralSourceTransition(commitBaseElements, nextElements);
+    const workAssetReason = studioAuthoringDocumentError({ elements: nextElements }) ?? studioWorkAssetSourceTransitionReason(
       commitBaseElements,
       nextElements
     );
@@ -964,7 +962,8 @@ export function createStudioDeferredStrokeCommitEngine(
     } = {}
   ): boolean {
     if (!editorMountedRef.current) return false;
-    const pageSetError = studioPageSetCommitAdmissionError(pagesHistoryRef.current[pagesHiRef.current] ?? pages, nextPages);
+    nextPages = normalizeStudioProceduralDocumentTransition(pagesHistoryRef.current[pagesHiRef.current] ?? pages, nextPages);
+    const pageSetError = studioAuthoringDocumentError({ pagesList: nextPages }) ?? studioPageSetCommitAdmissionError(pagesHistoryRef.current[pagesHiRef.current] ?? pages, nextPages);
     if (pageSetError) {
       setError(pageSetError);
       return false;
@@ -1014,7 +1013,8 @@ export function createStudioDeferredStrokeCommitEngine(
         strokes: pendingBatch.strokes,
       }).pagesList as PageState[];
     }
-    const workAssetReason = studioWorkAssetDocumentSourceTransitionReason(
+    rebasedNextPages = normalizeStudioProceduralDocumentTransition(currentPages, rebasedNextPages);
+    const workAssetReason = studioAuthoringDocumentError({ pagesList: rebasedNextPages }) ?? studioWorkAssetDocumentSourceTransitionReason(
       currentPages,
       rebasedNextPages
     );

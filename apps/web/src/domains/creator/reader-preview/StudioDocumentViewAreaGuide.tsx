@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useState } from "react";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { resolveStudioVisibleDocumentPlacement } from "../studio-view-controls";
 import { commitExpandedLiveWorkspace, readExpandedLiveWorkspace } from "../studio-cuttoon-editor/studio-expanded-tool-live-adapters";
 import type { StudioSceneDocumentTransform } from "../studio-scene-provider";
@@ -16,6 +16,7 @@ export default function StudioDocumentViewAreaGuide({ viewport, host, transform,
   onClose: () => void;
 }) {
   const { activePage, canvasH, localHiddenElementIds, wrapRef, scrollViewportStore } = viewport;
+  const canvasW = studioPageCanvasWidth(activePage);
   const [settings, setSettings] = useState(() => readExpandedLiveWorkspace(projectId).webtoonViewArea);
   const [scrollTop, setScrollTop] = useState(0);
   useLayoutEffect(() => {
@@ -23,7 +24,7 @@ export default function StudioDocumentViewAreaGuide({ viewport, host, transform,
     if (!wrap) return;
     const measure = () => {
       const placement = resolveStudioVisibleDocumentPlacement({
-        documentWidth: CANVAS_W, documentHeight: canvasH,
+        documentWidth: canvasW, documentHeight: canvasH,
         canvasFlipH: transform.scaleX * transform.scaleY < 0, canvasRotation: transform.rotation,
         hostRect: host.getBoundingClientRect(), viewportRect: wrap.getBoundingClientRect(),
       });
@@ -35,7 +36,7 @@ export default function StudioDocumentViewAreaGuide({ viewport, host, transform,
     observer?.observe(wrap);
     observer?.observe(host);
     return () => { observer?.disconnect(); unsubscribe(); };
-  }, [canvasH, host, scrollViewportStore, transform, wrapRef]);
+  }, [canvasH, canvasW, host, scrollViewportStore, transform, wrapRef]);
 
   const panels = useMemo(() => activePage.elements.flatMap((element) =>
     element.type === "frame" && !element.hidden && !localHiddenElementIds.has(element.id)
@@ -52,7 +53,7 @@ export default function StudioDocumentViewAreaGuide({ viewport, host, transform,
   return (
     <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 max-h-[40%] overflow-y-auto">
       <StudioWebtoonViewAreaOverlay
-        canvasWidth={CANVAS_W} canvasHeight={canvasH} scrollTop={scrollTop} panels={panels}
+        canvasWidth={canvasW} canvasHeight={canvasH} scrollTop={scrollTop} panels={panels}
         maskHost={host} maskTransform={cssTransform} visible aspectRatio={settings.aspectRatio} maskOpacity={settings.maskOpacity}
         onToggleVisible={() => { updateSettings({ visible: false }, "원고 시야 가이드를 닫았어요."); onClose(); }}
         onChangeAspectRatio={(aspectRatio: WebtoonViewAreaAspectRatio) => updateSettings({ aspectRatio }, "원고 시야 가이드의 화면비를 변경했어요.")}

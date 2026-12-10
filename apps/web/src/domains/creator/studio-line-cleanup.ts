@@ -54,7 +54,11 @@ export function normalizeLineArtCleanup(
   };
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
+async function loadImage(src: string): Promise<HTMLImageElement> {
+  if (src.startsWith("procedural-svg:")) {
+    const { loadPixelEditImage } = await import("./canvas/studio-canvas-image-io");
+    return loadPixelEditImage(src);
+  }
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = "anonymous";

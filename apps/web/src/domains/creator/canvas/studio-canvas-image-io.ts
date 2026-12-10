@@ -329,7 +329,17 @@ export function createPixelEditCanvas(
 
 // 픽셀 편집용 원본 이미지 로드 — data: URL 이 아니면 CORS 를 요청해 캔버스 오염(taint)으로
 // toDataURL 이 막히는 것을 피한다(업로드/에셋은 대부분 data: 라 영향 없음).
-export function loadPixelEditImage(src: string, abort?: AbortSignal): Promise<HTMLImageElement> {
+export async function loadPixelEditImage(src: string, abort?: AbortSignal): Promise<HTMLImageElement> {
+  if (!src.startsWith("procedural-svg:")) return loadPixelEditImageResolved(src, abort);
+  const { acquireStudioRasterSourceLease } = await import("../render/studio-raster-source-lease");
+  const lease = await acquireStudioRasterSourceLease(src, {
+    consumer: "studio-pixel-edit", signal: abort, maxPixels: studioCanvasDecodedPixelLimit(),
+  });
+  try { return await loadPixelEditImageResolved(lease.src, abort); }
+  finally { lease.release(); }
+}
+
+function loadPixelEditImageResolved(src: string, abort?: AbortSignal): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new globalThis.Image();
     let settled = false;

@@ -4,8 +4,10 @@ import {
   createDefaultCreatorPublicationDirective,
   markCreatorPublicationPublished,
   readCreatorPublicationDirective,
+  toPublicCreatorPublicationDirective,
   writeCreatorPublicationDirective,
 } from "@toonstudio/contracts/creator-publication-contract";
+import { parseCreatorStoryDocument } from "@toonstudio/contracts/creator-story-document";
 import type {
   CreatorCommunityExternalPlatform,
   CreatorCommunityExternalStatus,
@@ -199,10 +201,19 @@ export function projectCreatorWorkWithRelease<
     remixFromId: manifest.remixFromId,
   };
   if (!("pages" in work)) return base as Work;
+  const currentDirective = readCreatorPublicationDirective("doc" in work ? work.doc : undefined);
+  // 첫 스토리 릴리스는 게시 범위 선택보다 먼저 저장된다. 본문과 나머지 정책은 릴리스에 고정하고,
+  // 실제 게시 범위만 반영해 링크 공개가 검색 허용 기본값으로 바뀌지 않게 한다.
+  const storyDirective = parseCreatorStoryDocument(manifest.doc.story) && currentDirective
+    ? toPublicCreatorPublicationDirective({
+        ...(readCreatorPublicationDirective(manifest.doc) ?? createDefaultCreatorPublicationDirective("UTC")),
+        visibility: currentDirective.visibility,
+      })
+    : undefined;
   return {
     ...base,
     pages: manifest.pages,
-    doc: manifest.doc,
+    doc: storyDirective ? { ...manifest.doc, publication: storyDirective } : manifest.doc,
   } as Work;
 }
 

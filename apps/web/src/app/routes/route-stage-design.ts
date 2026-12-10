@@ -109,6 +109,7 @@ function runtimeDesign(resolution: StudioRouteResolution | null): RouteStageDesi
       return design(domain, "studio-runtime", "none");
     }
     case "composition": return design("editor", "studio-runtime", "none");
+    case "stories":
     case "storyworld": return design("story", "studio-runtime", "none");
     case "lift3d": return design("backgrounds", "studio-runtime", "none");
     case "publish": return design("publish", "studio-runtime", "none");

@@ -27,6 +27,10 @@ const toolBeltSource = readFileSync(
   new URL("./StudioToolBeltContent.tsx", import.meta.url),
   "utf8",
 );
+const toolBeltContractSource = readFileSync(
+  new URL("./studio-cuttoon-editor/studio-tool-belt-content-types.ts", import.meta.url),
+  "utf8",
+);
 const inspectorSource = readStudioInspectorAsideSurface();
 const canvasViewportSource = readStudioCanvasViewportStack(import.meta.url, "./canvas/");
 const companionToolExecutorSource = readFileSync(
@@ -560,7 +564,7 @@ describe("StudioPage tool transition boundary", () => {
     // 완전한 CommandRegistry 통합은 다음 웨이브 몫이고, 여기서는 "부수효과 집합이 하나"만 고정한다.
     // 부수효과 집합이 하나라는 것을 두 갈래로 고정한다: 전이의 서명이 한 곳에만 선언되고,
     // 두 진입점 중 누구도 setTool/setDrawMode 를 직접 부르지 않는다.
-    expect(toolBeltSource, "tool belt").toContain(
+    expect(toolBeltContractSource, "tool belt contract").toContain(
       'activatePrimaryCanvasTool: (tool: "select" | "draw", drawMode?: DrawMode) => void;',
     );
     expect(leftToolRailClientSource, "rail client contract").toContain(

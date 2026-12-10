@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState, type ReactElement } from "react";
+import { StudioCanvasDimensionsForm } from "./StudioCanvasDimensionsForm";
 
 import {
   MAGIC_RESIZE_PRESETS,
@@ -30,7 +31,8 @@ import {
   nearestStudioCanvasHeightPresetId,
   STUDIO_CANVAS_H_RANGE,
   STUDIO_CANVAS_H_STEP,
-  STUDIO_CANVAS_HEIGHT_PRESETS,
+  studioCanvasHeightPresets,
+  resolveStudioCanvasPresetSize,
   studioCanvasAspectLabel,
   studioCanvasAspectPreviewRect,
   studioCanvasSizeSummary,
@@ -43,12 +45,14 @@ export type StudioCanvasResizeMode = "height-only" | "reflow";
 export interface StudioCanvasResizerProps {
   canvasW: number;
   canvasH: number;
+  pageId?: string;
   strategy: MagicResizeStrategy;
   onStrategyChange: (next: MagicResizeStrategy) => void;
   /** Change height only (no element reflow). */
   onSetHeight: (height: number) => void;
   /** Magic-resize reflow to preset aspect. */
   onMagicResizePreset: (preset: MagicResizePreset) => void;
+  onApplySize?: (size: { width: number; height: number }) => boolean;
   disabled?: boolean;
   className?: string;
 }
@@ -118,27 +122,29 @@ const MODE_META: {
 export function StudioCanvasResizer({
   canvasW,
   canvasH,
+  pageId,
   strategy,
   onStrategyChange,
   onSetHeight,
   onMagicResizePreset,
+  onApplySize,
   disabled = false,
   className,
 }: StudioCanvasResizerProps): ReactElement {
   const [mode, setMode] = useState<StudioCanvasResizeMode>("reflow");
   const summary = studioCanvasSizeSummary(canvasW, canvasH);
   const aspect = studioCanvasAspectLabel(canvasW, canvasH);
-  const nearId = nearestStudioCanvasHeightPresetId(canvasH);
+  const nearId = nearestStudioCanvasHeightPresetId(canvasH, canvasW);
 
   function applyHeight(next: number) {
     if (disabled) return;
-    onSetHeight(clampStudioCanvasHeight(next));
+    onSetHeight(next);
   }
 
   function applyPresetHeight(height: number) {
     if (disabled) return;
     if (mode === "height-only") {
-      onSetHeight(clampStudioCanvasHeight(height));
+      onSetHeight(height);
       return;
     }
     // Find magic preset with same height (within 2px) or synthesize via height-only reflow by matching aspect
@@ -151,7 +157,7 @@ export function StudioCanvasResizer({
       return;
     }
     // Custom height: set height only (magic resize needs a full preset). Still helpful.
-    onSetHeight(clampStudioCanvasHeight(height));
+    onSetHeight(height);
   }
 
   return (
@@ -168,10 +174,12 @@ export function StudioCanvasResizer({
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold text-fg">지금 캔버스</p>
           <p className="truncate text-xs tabular-nums font-semibold text-fg-2">{summary}</p>
-          <p className="text-xs text-fg-3">폭은 웹툰 기준 {canvasW}px 고정 · 높이로 비율을 바꿔요</p>
+          <p className="text-xs text-fg-3">페이지마다 실제 폭과 높이를 저장합니다.</p>
         </div>
         <Maximize2 size={14} className="shrink-0 text-fg-3" aria-hidden />
       </div>
+
+      <StudioCanvasDimensionsForm key={`${pageId ?? "page"}:${canvasW}:${canvasH}`} size={{ width: canvasW, height: canvasH }} disabled={disabled} {...(onApplySize ? { onApply: onApplySize } : {})} />
 
       {/* Mode: height-only vs reflow */}
       <div className="grid grid-cols-2 gap-1" role="group" aria-label="리사이즈 방식">
@@ -238,7 +246,8 @@ export function StudioCanvasResizer({
         disabled={disabled}
         onApplyPreset={(preset) => {
           if (mode === "height-only") {
-            onSetHeight(clampStudioCanvasHeight(presetCanvasSize(preset, canvasW).height));
+            if (onApplySize) onApplySize(resolveStudioCanvasPresetSize(preset, canvasW));
+            else onSetHeight(presetCanvasSize(preset, canvasW).height);
             return;
           }
           onMagicResizePreset(preset);
@@ -248,7 +257,7 @@ export function StudioCanvasResizer({
       <div>
         <p className="mb-1 text-xs font-semibold text-fg-2">빠른 규격</p>
         <div className="grid grid-cols-3 gap-1.5">
-          {STUDIO_CANVAS_HEIGHT_PRESETS.map((preset) => {
+          {studioCanvasHeightPresets(canvasW).map((preset) => {
             const active = nearId === preset.id || Math.abs(preset.height - canvasH) <= 2;
             return (
               <button
@@ -299,7 +308,7 @@ export function StudioCanvasResizer({
       {/* Fine height control */}
       <div className="rounded-xl border border-line bg-card/80 p-2">
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold text-fg-2">높이 미세 조절</p>
+          <p className="text-xs font-semibold text-fg-2">높이 빠른 조절 · 360~6000px</p>
           <span className="text-xs tabular-nums text-fg-3">{aspect}</span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -343,20 +352,6 @@ export function StudioCanvasResizer({
           >
             <Plus size={14} aria-hidden />
           </button>
-          <label className="sr-only" htmlFor="studio-canvas-h-input">
-            캔버스 높이 숫자
-          </label>
-          <input
-            id="studio-canvas-h-input"
-            type="number"
-            min={STUDIO_CANVAS_H_RANGE.min}
-            max={STUDIO_CANVAS_H_RANGE.max}
-            inputMode="numeric"
-            disabled={disabled}
-            value={clampStudioCanvasHeight(canvasH)}
-            onChange={(e) => applyHeight(Number(e.target.value) || canvasH)}
-            className="h-9 w-16 rounded-lg border border-line bg-canvas px-1.5 text-center text-xs font-bold tabular-nums text-fg outline-none focus:border-accent"
-          />
         </div>
         <p className="mt-1.5 flex items-start gap-1 text-xs leading-snug text-fg-3">
           <Info size={11} className="mt-0.5 shrink-0" aria-hidden />

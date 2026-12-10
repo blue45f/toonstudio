@@ -45,6 +45,7 @@ export type StudioRouteKind =
   | "placeholder"
   | "production"
   | "publish"
+  | "stories"
   | "storyworld";
 
 export interface StudioRouteManifestEntry {
@@ -98,6 +99,8 @@ export const STUDIO_ROUTE_MANIFEST = Object.freeze([
     ownsDocumentTitle: true,
     pattern: "/studio/lift3d",
   },
+  { id: "studio-stories", kind: "stories", ownsDocumentTitle: true,
+    pattern: "/studio/(work/:workId|remix/:sourceWorkId)?/stories" },
   {
     id: "studio-storyworld",
     kind: "storyworld",
@@ -189,6 +192,9 @@ export interface StudioLift3dRouteResolution extends StudioResolvedRouteBase {
   readonly subject: string | null;
 }
 
+export type StudioStoriesRouteResolution =
+  Omit<StudioStoryworldRouteResolution, "kind"> & { readonly kind: "stories" };
+
 export interface StudioStoryworldRouteResolution extends StudioResolvedRouteBase {
   readonly kind: "storyworld";
   readonly remixSourceWorkId: string | null;
@@ -244,6 +250,7 @@ export type StudioRouteResolution =
   | StudioProductionRouteResolution
   | StudioPublishRouteResolution
   | StudioStoryworldRouteResolution
+  | StudioStoriesRouteResolution
   | StudioWorkAssetsRouteResolution;
 
 const PRODUCTION_ROUTE_IDS = new Set<StudioProductionRouteId>(
@@ -529,39 +536,27 @@ function resolveProduction(
   });
 }
 
-function storyworldPathname(workId: string | null, remixSourceWorkId: string | null): string {
-  if (workId !== null) return `/studio/work/${encodeURIComponent(workId)}/storyworld`;
-  if (remixSourceWorkId !== null) return `/studio/remix/${encodeURIComponent(remixSourceWorkId)}/storyworld`;
-  return "/studio/storyworld";
-}
-
-function resolveStoryworld(
+function resolveStorySurface(
   pathname: string,
   search: string | URLSearchParams | undefined,
-): StudioStoryworldRouteResolution | StudioInvalidRouteResolution | null {
+): StudioStoryworldRouteResolution | StudioStoriesRouteResolution | StudioInvalidRouteResolution | null {
   const segments = normalizedSegments(pathname);
   if (segments === null) return invalidResolution(pathname, search, "invalid-path");
-  let probePathname: string;
-  if (segments.length === 2 && segments[1] === "storyworld") {
-    probePathname = STUDIO_DRAFT_CANVAS_PATHNAME;
-  } else if (
-    segments.length === 4
-    && (segments[1] === "work" || segments[1] === "remix")
-    && segments[3] === "storyworld"
-  ) {
-    probePathname = `/studio/${segments[1]}/${segments[2]}/canvas`;
-  } else {
-    return null;
-  }
+  const surface = segments.at(-1);
+  if (surface !== "stories" && surface !== "storyworld") return null;
+  const draft = segments.length === 2;
+  const scoped = segments.length === 4 && (segments[1] === "work" || segments[1] === "remix");
+  if (!draft && !scoped) return null;
+  const probePathname = `/${segments.slice(0, -1).join("/")}/canvas`;
   const workspace = parseStudioWorkspaceRoute({ pathname: probePathname, search });
   if (!workspace.valid) return invalidResolution(pathname, search, workspace);
   if (workspace.presentation !== "editor") return invalidResolution(pathname, search, "invalid-mode");
-  const canonicalPathname = storyworldPathname(workspace.workId, workspace.remixSourceWorkId);
+  const canonicalPathname = workspace.canonicalPathname.replace(/\/canvas$/u, `/${surface}`);
   return Object.freeze({
     canonicalHref: href(canonicalPathname, cleanIdentityQuery(search)),
     canonicalPathname,
-    kind: "storyworld",
-    lifecycleKey: `/studio/${studioWorkspaceDocumentIdentity(workspace)}/storyworld`,
+    kind: surface,
+    lifecycleKey: `/studio/${studioWorkspaceDocumentIdentity(workspace)}/${surface}`,
     ownsDocumentTitle: true,
     remixSourceWorkId: workspace.remixSourceWorkId,
     workId: workspace.workId,
@@ -684,8 +679,8 @@ export function resolveStudioRoute({
   if (companion !== null) return companion;
   const lift3d = resolveLift3d(pathname, search);
   if (lift3d !== null) return lift3d;
-  const storyworld = resolveStoryworld(pathname, search);
-  if (storyworld !== null) return storyworld;
+  const story = resolveStorySurface(pathname, search);
+  if (story !== null) return story;
   const production = resolveProduction(pathname, search);
   if (production !== null) return production;
   const workScopedProduction = resolveWorkScopedProduction(pathname, search);

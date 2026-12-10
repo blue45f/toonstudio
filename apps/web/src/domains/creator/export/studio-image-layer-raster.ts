@@ -1,3 +1,4 @@
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { loadPixelEditImage, assertStudioCanvasDecodedImageSize, studioCanvasDecodedPixelLimit } from "../canvas/studio-canvas-image-io";
 import type { captureStudioSkiaDocumentForExport } from "../render/studio-skia-document-export";
 import { isEffectivelyHidden } from "../studio-layers";
@@ -27,6 +28,7 @@ export function studioImageLayerExportPage(
   return {
     id: page.id,
     canvasH: page.canvasH,
+    ...(page.canvasW === undefined ? {} : { canvasW: page.canvasW }),
     bg: "#000000",
     bgGrad: null,
     hideMaster: true,
@@ -52,7 +54,7 @@ export async function renderStudioImageLayerDocumentPng(
   const projection = studioImageLayerExportPage(page, layer, readableSrc);
   const capture = dependencies.capture ?? (await import("../render/studio-skia-document-export")).captureStudioSkiaDocumentForExport;
   const result = await capture({
-    page: projection, exportScale: 1, transparent: true, signal,
+    page: projection, documentWidth: studioPageCanvasWidth(page), exportScale: 1, transparent: true, signal,
     frameClipElements: page.elements.filter(element => element.type === "frame" && !isEffectivelyHidden(element, page.groups ?? [])),
   });
   if (result.status !== "captured") {

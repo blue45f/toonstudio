@@ -1,3 +1,4 @@
+import { assertStudioAuthoringReader } from "./studio-authoring-reader";
 import { isDeepStrictEqual } from "node:util";
 import { ConflictException } from "@nestjs/common";
 import { isStudioLegacyPigmentArchiveSource, parseStudioLegacyPigmentArchive,
@@ -39,6 +40,7 @@ export function hasStudioLegacyPigmentArchives(document: unknown): boolean {
   });
 }
 export function assertStudioLegacyPigmentArchiveReader(document: unknown, readerCapabilities: readonly string[]): void {
+  assertStudioAuthoringReader(document, readerCapabilities);
   if (hasStudioPreservedDrawReaderDocument(document) && !readerCapabilities.includes(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY)) {
     throw new ConflictException({ code: "studio_legacy_pigment_archive_reader_upgrade_required",
       message: "획의 원본·편집 정보를 유지하려면 최신 버전에서 원고를 동기화한 뒤 저장해 주세요." });

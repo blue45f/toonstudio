@@ -1,3 +1,4 @@
+import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import {
   createEmptyStudioAiImageReferenceDocument,
   hydrateStudioAiImageReferenceDocument,
@@ -194,15 +195,15 @@ export function buildStudioProjectFileSnapshot(
  */
 export function studioProjectSnapshotHasMeaningfulContent(
   snapshot: StudioProjectSnapshot,
-  options: { canvasWidth: number }
+  _options: { canvasWidth: number }
 ): boolean {
   const settings = snapshot.publishPack.packageSettings;
   return (
-    snapshot.pagesList.some((page) => page.elements.length > 0 || page.colorProof !== undefined) ||
+    snapshot.pagesList.some((page) => page.elements.length > 0 || page.colorProof !== undefined || page.canvasW !== undefined) ||
     snapshot.pagesList.some((page) => (parseStudioLayerComps(page.layerComps)?.length ?? 0) > 0) ||
     snapshot.pagesList.some((page) =>
       studioDrawingAssistHasContent(page.drawingAssist, {
-        canvasWidth: options.canvasWidth,
+        canvasWidth: studioPageCanvasWidth(page),
         canvasHeight: page.canvasH,
       })
     ) ||

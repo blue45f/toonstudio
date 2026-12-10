@@ -1,3 +1,5 @@
+import { assertStudioAuthoringReader } from "../../modules/creator/studio-authoring-reader";
+import { validateCreatorStoryDoc } from "../creator-story-document-policy";
 import { readStudioLinkedPassAssetRows } from "../../modules/creator/studio-linked-pass-asset-admission";
 import { extractStudioBg3dLinkedPassRequirementsInTransaction } from "../../modules/creator/studio-bg3d-linked-pass-admission";
 import { assertStudioBg3dRestDocumentInTransaction } from "../../modules/creator/studio-bg3d-bundle-rest-gate";
@@ -9,7 +11,6 @@ import { creatorWorkSnapshotSelection } from "../../modules/creator/creator-work
 import { readCreatorPublicationSource } from "@toonstudio/contracts/creator-publication-integrity";
 import { studioCrdtWorkAdvisoryLockQuery } from "../../modules/creator/studio-crdt.repository";
 import { admitStudioRolePipelineFullDocument } from "../../modules/creator/studio-role-pipeline-full-write";
-
 import {
   assertStudioLinked3dPassAssetRows,
   extractStudioLinked3dPassAssetRequirements,
@@ -50,7 +51,6 @@ import {
   creatorWorkRevisionRetentionCutoff,
   parseCreatorWorkRevision,
 } from "../creator-work-revisions";
-
 import { assertJoinableChallenge } from "../../modules/creator/challenges-admission";
 import { parseSeriesStatus } from "./community-contract";
 import {
@@ -88,7 +88,6 @@ import {
   type CreatorWorkSort,
   type CreatorWorkSummary,
 } from "../../modules/creator/works-contract";
-
 import type { SQL } from "drizzle-orm";
 
 export { creatorWorkSnapshotSelection } from "../../modules/creator/creator-work-snapshot-selection";
@@ -594,7 +593,8 @@ export async function createWork(userId: string, input: CreatorWorkInput): Promi
   const titleId = parseTitleId(input.titleId);
   const cover = String(input.cover ?? "");
   const pages = cleanPages(input.pages);
-  const doc = input.doc ?? {};
+  const doc = validateCreatorStoryDoc(input.doc ?? {});
+  assertStudioAuthoringReader(doc, input.readerCapabilities ?? []);
   const status = parseStatus(input.status);
 
   // A brand-new random work ID cannot already own immutable cloud rows. Linked-pass creation must
@@ -764,7 +764,7 @@ export async function updateWork(
   if (patch.tags !== undefined) fields.tags = cleanTags(patch.tags);
   if (patch.cover !== undefined) fields.cover = String(patch.cover ?? "");
   if (patch.pages !== undefined) fields.pages = cleanPages(patch.pages);
-  if (patch.doc !== undefined) fields.doc = patch.doc ?? {};
+  if (patch.doc !== undefined) fields.doc = validateCreatorStoryDoc(patch.doc ?? {});
   const requestedStatus = patch.status === undefined ? undefined : parseStatus(patch.status);
   if (requestedStatus !== undefined) fields.status = requestedStatus;
   if (patch.titleId !== undefined) fields.titleId = parseTitleId(patch.titleId);

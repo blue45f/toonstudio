@@ -8,6 +8,46 @@ vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: st
 afterEach(cleanup);
 
 describe("맞춤 요소와 텍스트 말풍선의 삽입", () => {
+  it("대지의 실제1920×1080과 유효한 사용자 크기만 명령으로 전달한다", () => {
+    const apply = vi.fn<(size: { width: number; height: number }) => boolean>(() => true);
+    const { rerender } = render(<StudioSmartBubbleCharacterPanel onApplyArtboard={apply} />);
+    fireEvent.click(screen.getByRole("tab", { name: /가변 컷·9종 대지/u }));
+    fireEvent.change(screen.getByRole("combobox", { name: "대지 규격 참고" }), { target: { value: "Presentation" } });
+    fireEvent.click(screen.getByRole("button", { name: "현재 페이지 대지에 적용" }));
+    expect(apply).toHaveBeenLastCalledWith({ width: 1920, height: 1080 });
+    expect(screen.getByRole("status").textContent).toContain("1920×1080px로 적용했어요");
+    fireEvent.change(screen.getByRole("combobox", { name: "대지 규격 참고" }), { target: { value: "Custom" } });
+    for (const value of ["5000", "512.5", "99"]) {
+      fireEvent.change(screen.getByLabelText("대지 폭"), { target: { value } });
+      expect(screen.getByRole("button", { name: "현재 페이지 대지에 적용" }).hasAttribute("disabled")).toBe(true);
+      expect(screen.getByLabelText("대지 폭").getAttribute("aria-invalid")).toBe("true");
+    }
+    fireEvent.change(screen.getByLabelText("대지 폭"), { target: { value: "1024" } });
+    fireEvent.change(screen.getByLabelText("대지 높이"), { target: { value: "3000" } });
+    apply.mockReturnValue(false);
+    fireEvent.click(screen.getByRole("button", { name: "현재 페이지 대지에 적용" }));
+    expect(apply).toHaveBeenLastCalledWith({ width: 1024, height: 3000 });
+    expect(screen.getByRole("status").textContent).toContain("적용하지 못했어요");
+    rerender(<StudioSmartBubbleCharacterPanel onApplyArtboard={apply} insertionDisabled />);
+    expect(screen.getByRole("button", { name: "현재 페이지 대지에 적용" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("실제 프레임 삽입에 원래 꼭짓점·반경을 전달하고 거절과 잠금을 보존한다", () => {
+    const insert = vi.fn(() => false);
+    const { rerender } = render(<StudioSmartBubbleCharacterPanel onInsertFrame={insert} />);
+    fireEvent.click(screen.getByRole("tab", { name: /가변 컷·9종 대지/u }));
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "35" } });
+    fireEvent.click(screen.getByRole("button", { name: "편집 가능한 컷 프레임 넣기" }));
+    expect(insert).toHaveBeenCalledWith({ version: 1, vertices: [
+      { x: 20, y: 15, cornerRadius: 35 }, { x: 670, y: 40, cornerRadius: 35 },
+      { x: 660, y: 420, cornerRadius: 35 }, { x: 15, y: 390, cornerRadius: 35 },
+    ] }, expect.any(Function));
+    expect(screen.getByRole("status").textContent).toContain("추가하지 못했어요");
+    rerender(<StudioSmartBubbleCharacterPanel onInsertFrame={insert} insertionDisabled />);
+    expect(screen.getByRole("button", { name: "편집 가능한 컷 프레임 넣기" }).hasAttribute("disabled")).toBe(true);
+    expect(insert).toHaveBeenCalledTimes(1);
+  });
+
   it("모양 조절 결과를 SVG 삽입으로 보내고 기본 텍스트 말풍선 경로를 보존한다", () => {
     const insert = vi.fn<(asset: StudioSmartEditorAsset) => boolean>(() => true);
     const textBubble = vi.fn();

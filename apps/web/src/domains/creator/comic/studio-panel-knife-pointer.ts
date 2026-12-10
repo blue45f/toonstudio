@@ -270,7 +270,7 @@ export function polygonToFrameEl(id: string, rawPoints: readonly PanelPoint[], t
   const rectOnly =
     localPoints.length === 8 &&
     [0, 1, 2, 3].every((i) => corners.some(([cx, cy]) => Math.abs(localPoints[i * 2]! - cx) <= 0.05 && Math.abs(localPoints[i * 2 + 1]! - cy) <= 0.05));
-  const { points: _dropPoints, id: _dropId, ...rest } = template;
+  const { points: _dropPoints, id: _dropId, editableFrame: _editableFrame, ...rest } = template;
   return { ...rest, id, type: "frame", x, y, width, height, ...(label ? { name: label } : {}), ...(rectOnly ? {} : { points: localPoints }) };
 }
 

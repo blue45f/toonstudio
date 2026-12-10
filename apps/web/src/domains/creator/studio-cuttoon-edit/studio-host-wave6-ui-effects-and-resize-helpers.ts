@@ -73,12 +73,13 @@ export function runStudioCloseViewToolWithFocus({
 }
 
 export function runStudioViewRestoreEffect({
-  viewTransformSuppressed, captureSuppressedViewRef, wrapRef, activePageId, canvasH, updateScrollPosRef,
+  viewTransformSuppressed, captureSuppressedViewRef, wrapRef, activePageId, canvasH, canvasW = CANVAS_W, updateScrollPosRef,
 }: {
   readonly viewTransformSuppressed: boolean;
   readonly captureSuppressedViewRef: MutableRefObject<StudioViewSnapshot | null>;
   readonly wrapRef: RefObject<HTMLDivElement | null>;
   readonly activePageId: string;
+  readonly canvasW?: number;
   readonly canvasH: number;
   readonly updateScrollPosRef: MutableRefObject<() => void>;
 }): void {
@@ -91,7 +92,7 @@ export function runStudioViewRestoreEffect({
     pageId: activePageId,
     viewportWidth: wrap.clientWidth,
     viewportHeight: wrap.clientHeight,
-    canvasWidth: CANVAS_W,
+    canvasWidth: canvasW,
     canvasHeight: canvasH,
   });
   if (!restored) return;
@@ -138,7 +139,7 @@ export function runStudioMutationScopeResetEffect({
 
 export function buildStudioWrapPanAndMinimapHandlers({
   isSpacePressed, tool, isPanning, setIsPanning, wrapRef, panStartRef,
-  flushScrollViewportCommitRef, canvasH, canvasFlipH, canvasRotation, effScale, updateScrollPos,
+  flushScrollViewportCommitRef, canvasH, canvasW = CANVAS_W, canvasFlipH, canvasRotation, effScale, updateScrollPos,
 }: {
   readonly isSpacePressed: boolean;
   readonly tool: string;
@@ -147,6 +148,7 @@ export function buildStudioWrapPanAndMinimapHandlers({
   readonly wrapRef: RefObject<HTMLDivElement | null>;
   readonly panStartRef: MutableRefObject<{ scrollLeft: number; scrollTop: number; clientX: number; clientY: number }>;
   readonly flushScrollViewportCommitRef: MutableRefObject<() => void>;
+  readonly canvasW?: number;
   readonly canvasH: number;
   readonly canvasFlipH: boolean;
   readonly canvasRotation: StudioViewRotation;
@@ -185,7 +187,7 @@ export function buildStudioWrapPanAndMinimapHandlers({
       if (!wrap) return;
       const target = computeStudioMinimapClickScrollTarget({
         clientX: e.clientX, clientY: e.clientY, rect: e.currentTarget.getBoundingClientRect(),
-        canvasHeight: canvasH, canvasFlipH, canvasRotation, scale: effScale,
+        canvasWidth: canvasW, canvasHeight: canvasH, canvasFlipH, canvasRotation, scale: effScale,
         viewportWidth: wrap.clientWidth, viewportHeight: wrap.clientHeight,
       });
       wrap.scrollLeft = target.scrollLeft;

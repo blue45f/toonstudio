@@ -2,7 +2,7 @@ import { runStudioImageLayerExport } from "../export/studio-image-layer-export-r
 import type { StudioImageLayerExportOptions, StudioImageLayerExportResult } from "../export/studio-image-layer-export-contract";
 import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
 import { BrushStudioV6LegacyPigmentMigrationRequiredError, hasVisibleLegacyMixboxStrokes } from "../brush-lab/brush-studio-v6-legacy-pigment";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { beginStudioCaptureDiagnostics, type StudioCaptureDiagnostics } from "./studio-capture-diagnostics";
 import { confirmStudioDestructiveAction } from "../studio-destructive-action-preview";
 import {
@@ -614,7 +614,7 @@ export function createStudioRasterExportOrchestration({
         if (options.signal?.aborted) {
           throw new DOMException("규격 분할 내보내기를 취소했어요.", "AbortError");
         }
-        const width = Math.round(CANVAS_W * exportScale);
+        const width = Math.round(studioPageCanvasWidth(page) * exportScale);
         const height = Math.round(page.canvasH * exportScale);
         if (width <= 16_384 && height <= 16_384
           && planVipsExportRoute(width, height, options.vipsLimits).route !== "out-of-core") {
@@ -636,11 +636,11 @@ export function createStudioRasterExportOrchestration({
             }
             currentCapture.assertCurrent();
             const { stage, page: capturedPage } = currentCapture;
-            if (Math.round(capturedPage.canvasH * exportScale) !== height) {
+            if (Math.round(capturedPage.canvasH * exportScale) !== height || Math.round(studioPageCanvasWidth(capturedPage) * exportScale) !== width) {
               throw new Error("캡처 준비 중 페이지 크기가 바뀌어 내보내기를 중단했어요.");
             }
             const raw = readStudioStageInDocumentView(stage, {
-              documentWidth: CANVAS_W, documentHeight: capturedPage.canvasH,
+              documentWidth: studioPageCanvasWidth(capturedPage), documentHeight: capturedPage.canvasH,
               effectiveScale: exportScale, captureRegion: region,
             }, () => stage.toCanvas({ pixelRatio: 1 }));
             let baked: HTMLCanvasElement | undefined;

@@ -1,0 +1,3 @@
+export const STORY_FIELD_CLASS = "min-h-11 min-w-0 w-full rounded border border-line bg-field px-2 py-1.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
+export const STORY_BUTTON_CLASS = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded border border-line bg-raised px-2 py-1 text-xs font-semibold text-fg-2 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
+export const STORY_PRIMARY_CLASS = `${STORY_BUTTON_CLASS} border-accent bg-accent-soft text-accent`;

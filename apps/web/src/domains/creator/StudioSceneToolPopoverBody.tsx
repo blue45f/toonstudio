@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Suspense } from "react";
 
-import { CANVAS_W } from "./studio-assets";
+import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./studio-chrome-ui";
 import {
   Studio2dSceneBrowser,
@@ -70,7 +70,6 @@ export function StudioSceneToolPopoverBody({
   const {
     addBgScene,
     addTone,
-    announceDrawingShortcut,
     applyMagicResizePreset,
     applyStudioBackgroundFill,
     setCanvasH,
@@ -147,7 +146,7 @@ export function StudioSceneToolPopoverBody({
       {menu === "bgFill" && (
         <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.backgroundEditor", "배경 편집기를 여는 중...")} />}>
           <StudioBackgroundPanel
-            canvasW={CANVAS_W}
+            canvasW={studioPageCanvasWidth(toolBelt.activePage)}
             canvasH={canvasH}
             currentBg={bg}
             currentBgGrad={bgGrad}
@@ -156,19 +155,19 @@ export function StudioSceneToolPopoverBody({
             }}
             sizeSlot={
               <StudioCanvasResizer
-                canvasW={CANVAS_W}
+                pageId={toolBelt.activePage.id}
+                canvasW={studioPageCanvasWidth(toolBelt.activePage)}
                 canvasH={canvasH}
                 strategy={magicResizeStrategy}
                 onStrategyChange={setMagicResizeStrategy}
-                disabled={masterEditMode}
+                disabled={masterEditMode || toolBelt.activeSurfaceReviewLocked}
+                {...(toolBelt.stableHandlers.applyStudioArtboardSize ? { onApplySize: toolBelt.stableHandlers.applyStudioArtboardSize } : {})}
                 onSetHeight={(height) => {
                   if (masterEditMode) return;
                   setCanvasH(height);
-                  announceDrawingShortcut(`캔버스 높이 ${height}px`);
                 }}
                 onMagicResizePreset={(preset) => {
                   applyMagicResizePreset(preset);
-                  announceDrawingShortcut(`${preset.label} 규격 적용`);
                 }}
               />
             }

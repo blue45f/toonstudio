@@ -8,10 +8,9 @@ import { abortOnStudioComicAuthScopeChange, captureStudioComicAuthScope, studioC
 
 import { useT } from "@/shared/lib/i18n";
 
-export function StudioStoryConversation({ story, onUpdate, onGenerate, fieldClass, buttonClass, primaryClass }: {
-  readonly fieldClass: string;
-  readonly buttonClass: string;
-  readonly primaryClass: string;
+import { STORY_FIELD_CLASS as fieldClass, STORY_BUTTON_CLASS as buttonClass, STORY_PRIMARY_CLASS as primaryClass } from "./story-workspace-ui";
+
+export function StudioStoryConversation({ story, onUpdate, onGenerate }: {
   readonly story: StoryWorkspaceDocument;
   readonly onUpdate: (patch: Partial<StoryWorkspaceDocument>) => void;
   readonly onGenerate: (request: StoryGenerationRequest) => Promise<string>;
@@ -52,6 +51,7 @@ export function StudioStoryConversation({ story, onUpdate, onGenerate, fieldClas
       const response = continuing ? storyContinuationText(story.canvasText, output) : output;
       onUpdate(appendStoryConversation(latest.current, { intent, prompt, response, basisRevision: story.bodyRevision }));
       setNotice({ error: false, text: continuing ? t("studio.story.continuationReady", "새 문단을 검토하고 필요하면 수정한 뒤 본문 끝에 추가하세요.")
+          : intent === "question" ? t("studio.story.questionAnswered", "추가 질문의 답변을 대화에 보관했습니다. 본문은 그대로입니다.")
           : t("studio.story.generated", "생성 결과를 확인한 뒤 본문에 적용해 주세요.") });
     } catch (caught) { if (active.current && !controller.signal.aborted && studioComicAuthScopeIsCurrent(auth)) failure(caught); }
     finally {
@@ -66,6 +66,8 @@ export function StudioStoryConversation({ story, onUpdate, onGenerate, fieldClas
     <div className="flex flex-wrap gap-1">
       <button type="button" className={primaryClass} disabled={busy || !story.prompt.trim()} onClick={() => { void generate("generate"); }}>{busy ? t("studio.story.generating", "생성 중…") : t("studio.story.generate", "AI 스토리 생성")}</button>
       <button type="button" className={buttonClass} disabled={busy || !story.canvasText.trim()} onClick={() => { void generate("continue"); }}>{t("studio.story.continue", "계속 작성")}</button>
+      <button type="button" className={buttonClass} disabled={busy || !story.prompt.trim()} onClick={() => { void generate("question"); }}>{t("studio.story.followup", "추가 질문")}</button>
+      <button type="button" className={buttonClass} disabled={busy || !story.prompt.trim() || !story.canvasText.trim()} onClick={() => { void generate("revise"); }}>{t("studio.story.requestRevision", "수정 요청")}</button>
       {busy && <button type="button" className={buttonClass} onClick={() => {
         request.current?.abort(); request.current = null; setBusy(false);
       }}>{t("studio.story.cancelGeneration", "생성 취소")}</button>}
@@ -89,16 +91,16 @@ export function StudioStoryConversation({ story, onUpdate, onGenerate, fieldClas
         {story.conversation.map((turn) => <li key={turn.id} className="rounded border border-line p-2">
           <p className="whitespace-pre-wrap break-words font-semibold">{turn.prompt}</p>
           <p className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words">{turn.response}</p>
-          <button type="button" className={`${buttonClass} mt-2`} onClick={() => {
+          {turn.intent !== "question" && <button type="button" className={`${buttonClass} mt-2`} onClick={() => {
             onUpdate(storyProposalForTurn(turn)); setNotice(null);
-          }}>{turn.intent === "continue" ? t("studio.story.reopenContinuation", "이어 쓸 문단 다시 열기") : t("studio.story.reopenProposal", "수정안으로 다시 열기")}</button>
+          }}>{turn.intent === "continue" ? t("studio.story.reopenContinuation", "이어 쓸 문단 다시 열기") : t("studio.story.reopenProposal", "수정안으로 다시 열기")}</button>}
         </li>)}
       </ol>
       {story.conversation.length > 0 && <button type="button" className={`${buttonClass} mt-2`} onClick={() => onUpdate({ conversation: [] })}>{t("studio.story.clearConversation", "대화 기록 지우기")}</button>}
     </details>
     <details className="rounded border border-line p-2">
       <summary className="min-h-11 cursor-pointer font-semibold">{t("studio.story.revisions", "본문 버전과 복원")}</summary>
-      <p className="text-xs text-fg-3">{t("studio.story.revisionHelp", "수정안 적용·버전 복원 전 본문과 직접 보관한 본문을 최근 10개까지 남깁니다. 대화와 설정은 복원 시 유지합니다.")}</p>
+      <p className="text-xs text-fg-3">{t("studio.story.revisionHelp", "수정안 적용·버전 복원 전 본문과 직접 보관한 본문을 최근 10개까지 남깁니다. 표지·대화·설정은 복원 시 유지합니다.")}</p>
       <button type="button" className={buttonClass} disabled={!story.canvasText.trim()} onClick={() => {
         try { onUpdate({ revisions: recordStoryRevision(latest.current, "manual") }); } catch (caught) { failure(caught); }
       }}>{t("studio.story.saveRevision", "현재 본문 버전 보관")}</button>

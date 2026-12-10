@@ -142,13 +142,14 @@ describe("studio draw pointer-start planning ownership boundary", () => {
     expect(liveSurface).toContain("resolveStudioStrokeSurfaceRoute({");
     expect(liveSurface).toContain("flushDirectLiveDraftNow(next)");
 
+    expect(page).toMatch(/\bconst\s+canvasW\s*=\s*studioPageCanvasWidth\(activePage\)\s*;/u);
     expectTokenOrder(pointCommentHandler, [
       "if (pointCommentComposer) return true",
       "if (!commentPinArmed) return false",
       "if (canvasInteractionBlocked)",
       "stagePointerEvent.isPrimary === false",
       'type: "point" as const',
-      "x: Math.min(1, Math.max(0, pos.x / CANVAS_W))",
+      "x: Math.min(1, Math.max(0, pos.x / canvasW))",
       "y: Math.min(1, Math.max(0, pos.y / canvasH))",
       "getClientPointFromKonvaEvent(e.evt)",
       'setStudioCommentPlacementPhase("composing")',

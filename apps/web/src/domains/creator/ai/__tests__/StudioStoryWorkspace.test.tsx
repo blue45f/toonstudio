@@ -54,6 +54,37 @@ describe("스토리 작성 작업", () => {
     expect(screen.queryByRole("link", { name: /3D에서 컷 연출/ })).toBeNull();
   });
 
+  it("복원본 기록 뒤 확인 읽기만 실패해도 재시도가 이전 화면 원고로 덮어쓰지 않는다", async () => {
+    const scope = "user-a:unverified-replacement"; const key = storageKey(scope);
+    const previous = createStoryWorkspaceDocument("처음 열었던 원고");
+    const restored = { ...previous, canvasText: "선택해 복원한 원고" };
+    storage.seed(scope, previous); localStorage.setItem(key, JSON.stringify(restored));
+    render(<StudioStoryWorkspace workspaceId={scope} />);
+    await waitFor(() => expect(body().value).toBe(previous.canvasText));
+    const commit = storage.database.kvCompareAndSet.getMockImplementation();
+    if (!commit) throw new Error("저장 fixture를 사용할 수 없습니다.");
+    storage.database.kvCompareAndSet.mockImplementation(async (...args) => {
+      const saved = await commit(...args);
+      if (args[0] === STORY_WORKSPACE_NAMESPACE && saved) {
+        storage.database.kvGet.mockRejectedValueOnce(new Error("복원본 확인 읽기 실패"));
+      }
+      return saved;
+    });
+    fireEvent.click(screen.getByRole("button", { name: "이전 브라우저 초안 가져오기" }));
+    await screen.findByText("복원본 확인 읽기 실패");
+    const recorded = storage.read(STORY_WORKSPACE_NAMESPACE, key);
+    expect(JSON.parse(recorded ?? "{}").document.canvasText).toBe(restored.canvasText);
+    expect(body().value).toBe(previous.canvasText);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "저장소 다시 확인" })); });
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("두 원본"));
+    expect(body().value).toBe(previous.canvasText);
+    expect(storage.read(STORY_WORKSPACE_NAMESPACE, key)).toBe(recorded);
+    expect(storage.database.kvCompareAndSet.mock.calls.filter(([namespace]) => namespace === STORY_WORKSPACE_NAMESPACE)).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "현재 편집 백업 후 저장본 열기" }));
+    await waitFor(() => expect(body().value).toBe(restored.canvasText));
+    expect(storage.read(STORY_WORKSPACE_NAMESPACE, key)).toBe(recorded);
+  });
+
   it("충돌한 현재 편집을 실제 백업하고 복구 목록에도 보존한 뒤 저장본을 연다", async () => {
     const scope = "user-a:backup-before-reload"; const key = storageKey(scope);
     const original = createStoryWorkspaceDocument("기존 저장 원고"); storage.seed(scope, original);
@@ -139,6 +170,20 @@ describe("스토리 작성 작업", () => {
     expect(body().value).toBe("다른 사용자");
     view.rerender(<StudioStoryWorkspace workspaceId="user-a:doc-a" scriptInput="외부 새 대본" />);
     await waitFor(() => expect(body().value).toBe("사용자 A의 수정"));
+  });
+
+  it("SQLite에서 연 본문 revision이 상한이면 원문과 저장본을 바꾸지 않는다", async () => {
+    const scope = "user-a:body-revision-limit";
+    const original = { ...createStoryWorkspaceDocument("상한에 도달한 원문"), bodyRevision: Number.MAX_SAFE_INTEGER };
+    storage.seed(scope, original);
+    const stored = storage.read(STORY_WORKSPACE_NAMESPACE, storageKey(scope));
+    render(<StudioStoryWorkspace workspaceId={scope} />);
+    await waitFor(() => expect(body().value).toBe(original.canvasText));
+    fireEvent.change(body(), { target: { value: "허용하지 않을 새 본문" } });
+    expect(body().value).toBe(original.canvasText);
+    expect(screen.getByRole("alert").textContent).toContain("본문 버전 한도");
+    expect(storage.database.kvCompareAndSet).not.toHaveBeenCalled();
+    expect(storage.read(STORY_WORKSPACE_NAMESPACE, storageKey(scope))).toBe(stored);
   });
 
   it("범위 없는 임시 작업은 브라우저 저장소에 쓰지 않는다", () => {

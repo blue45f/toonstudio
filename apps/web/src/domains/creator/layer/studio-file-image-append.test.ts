@@ -59,6 +59,21 @@ describe("파일 이미지 디코드 후 협업 페이지에 레이어 추가", 
     ]) expect(resolveStudioFileImageAppend({ ...state, currentPage })).toBeNull();
   });
 
+  it("디코드 중 협업 대지 폭이 바뀌면 이전 배치 좌표를 새 문서 세대에 적용하지 않는다", () => {
+    const state = fixture();
+    expect(resolveStudioFileImageAppend({
+      ...state, originalFrame: null, originalPage: { ...page, canvasW: 1920 }, currentPage: { ...state.currentPage, canvasW: 100 },
+    })).toBeNull();
+    expect(state.canApply).toHaveBeenCalledWith(start);
+  });
+
+  it("이전 원고의 생략된 폭과 명시된 720px은 같은 배치 기준으로 처리한다", () => {
+    const state = fixture();
+    const currentPage = { ...state.currentPage, canvasW: 720 };
+    expect(resolveStudioFileImageAppend({ ...state, currentPage })).toBe(currentPage.elements);
+    expect(state.canApply).toHaveBeenCalledWith(state.currentTicket);
+  });
+
   it("기기 초안과 마스터 레이어에는 기존의 문서 세대 검사를 유지한다", () => {
     const state = fixture({ workId: null });
     expect(resolveStudioFileImageAppend({ ...state, ticket: { ...start, workId: null } })).toBeNull();

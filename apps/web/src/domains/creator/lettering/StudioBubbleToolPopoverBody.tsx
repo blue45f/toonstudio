@@ -454,6 +454,8 @@ export function StudioBubbleToolPopoverBody({
 
       <StudioSmartBubbleCharacterPanel
         onInsertBubble={insertBubble}
+        onInsertFrame={toolBelt.stableHandlers.addEditableFrame}
+        onApplyArtboard={toolBelt.stableHandlers.applyStudioArtboardSize}
         onInsertAsset={(asset) => {
           if (toolBelt.activeSurfaceReviewLocked || toolBelt.pageEditLocked || toolBelt.collaborationDocumentLocked) return false;
           return addCatalogElement(asset);

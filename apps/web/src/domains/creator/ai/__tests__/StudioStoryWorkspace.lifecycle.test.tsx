@@ -6,6 +6,8 @@ import { StudioStoryWorkspace } from "../StudioStoryWorkspace";
 import type { TgExportedFilePayload } from "../story-cut-splitter-suite";
 import { createStoryWorkspaceDocument, storyWorkspaceStorageKey } from "../story-workspace-document";
 import { createStoryStorageFixture } from "../__fixtures__/story-workspace-storage-fixture";
+import { STORY_WORKSPACE_NAMESPACE } from "../story-workspace-storage";
+import { awaitClosingStoryWrite } from "../story-workspace-close";
 import { useApp } from "@/shared/lib/store";
 
 const { encodeDocument, download, acquireDatabase } = vi.hoisted(() => ({ encodeDocument: vi.fn(), download: vi.fn(), acquireDatabase: vi.fn() }));
@@ -51,7 +53,15 @@ beforeEach(() => {
   storage = createStoryStorageFixture();
   acquireDatabase.mockResolvedValue(storage.database);
 });
-afterEach(() => { cleanup(); useApp.setState(initialAuth); });
+afterEach(async () => {
+  cleanup();
+  await act(async () => {
+    const keys = new Set(storage.database.kvGet.mock.calls
+      .filter(([namespace]) => namespace === STORY_WORKSPACE_NAMESPACE).map(([, key]) => key));
+    await Promise.all([...keys].map((key) => awaitClosingStoryWrite(key, () => true)));
+  });
+  useApp.setState(initialAuth);
+});
 
 describe("스토리 파일 작업의 문서 수명", () => {
   it("같은 문서라도 인증 세대가 바뀌면 이전 백업 읽기가 새 편집을 바꾸지 않는다", async () => {
@@ -130,6 +140,25 @@ describe("스토리 파일 작업의 문서 수명", () => {
     expectBody("현재 문서");
   });
 
+  it("같은 ID의 이전 초안을 복원한 뒤 끝난 인코딩은 다운로드하지 않는다", async () => {
+    const scope = "user-a:restored-export";
+    const key = storyWorkspaceStorageKey(scope); if (!key) throw new Error("복원 저장 범위가 없습니다.");
+    const original = createStoryWorkspaceDocument("내보내기 시작 원고");
+    storage.seed(scope, original);
+    const encoding = deferred<TgExportedFilePayload>(); encodeDocument.mockReturnValue(encoding.promise);
+    render(<StudioStoryWorkspace workspaceId={scope} />);
+    await waitFor(() => expectBody(original.canvasText));
+    fireEvent.click(screen.getByRole("button", { name: "본문 다운로드" }));
+    await waitFor(() => expect(encodeDocument).toHaveBeenCalledOnce());
+    localStorage.setItem(key, JSON.stringify({ ...original, canvasText: "선택해 복원한 원고" }));
+    fireEvent.click(screen.getByRole("button", { name: "이전 브라우저 초안 가져오기" }));
+    await waitFor(() => expectBody("선택해 복원한 원고"));
+    await act(async () => { encoding.resolve(filePayload); });
+    expect(download).not.toHaveBeenCalled();
+    expect(screen.queryByText("이전 원고.txt 다운로드를 시작했습니다.")).toBeNull();
+    expectBody("선택해 복원한 원고");
+  });
+
   it("현재 문서의 파일 인코딩이 끝나면 실제 다운로드를 요청한다", async () => {
     encodeDocument.mockResolvedValue(filePayload);
     render(<StudioStoryWorkspace scriptInput="현재 원고" />);
@@ -186,6 +215,7 @@ describe("스토리 파일 작업의 문서 수명", () => {
     expect(signal?.aborted).toBe(true);
     await act(async () => { response.resolve("이전 문서의 늦은 응답"); });
     expect(screen.queryByLabelText("생성 결과 검토")).toBeNull();
+    expect(screen.queryByText("이전 문서의 늦은 응답")).toBeNull();
     expectBody("복원한 문서");
   });
 });

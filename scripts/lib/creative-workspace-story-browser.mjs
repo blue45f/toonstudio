@@ -61,7 +61,7 @@ async function assertUi(page, expected) {
   assert.equal(await story.getByRole("textbox", { name: "C#1 컷 지문 편집", exact: true }).inputValue(), expected.editedCut);
   assert.equal(await story.getByRole("textbox", { name: "C#2 컷 지문 편집", exact: true }).inputValue(), expected.secondCut);
   assert.equal(await story.getByRole("button", { name: "원복", exact: true }).count(), 1);
-  assert.equal(await story.locator(":scope > details").evaluate((node) => node.open), false, "AI 생성 설정은 열거나 실행하지 않습니다.");
+  assert.equal(await story.getByTestId("story-generation-settings").evaluate((node) => node.open), false, "AI 생성 설정은 열거나 실행하지 않습니다.");
   assert.equal(await story.locator('[data-testid="tg-apply-split-cuts-to-storyboard-btn"]').count(), 0);
   assert.equal(await story.getByRole("button", { name: "스토리보드 컷 만들기", exact: true }).count(), 0);
   const stage = story.getByTestId("story-open-3d-cuts");

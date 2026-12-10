@@ -1,3 +1,4 @@
+import { parseCreatorStoryDocument } from "@toonstudio/contracts/creator-story-document";
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import {
   ArrowLeft,
@@ -124,6 +125,7 @@ export function CreateWorkPage() {
     () => resolveCreatorPublicationReaderPolicy(work?.doc),
     [work?.doc],
   );
+  const story = useMemo(() => parseCreatorStoryDocument(work?.doc.story), [work?.doc.story]);
   const shareable = work ? canShareCreatorWork(work, publicationPolicy.directive) : false;
   const publicCanonicalSlug =
     publicationPolicy.directive.visibility === "public"
@@ -517,7 +519,7 @@ export function CreateWorkPage() {
 
           {publicationPolicy.remixAllowed && !readerView ? (
             <Link
-              href={buildStudioHref({ remixId: work.id })}
+              href={story ? `/studio/remix/${encodeURIComponent(work.id)}/stories` : buildStudioHref({ remixId: work.id })}
               className={buttonClass({
                 size: "sm",
                 variant: "outline",
@@ -572,7 +574,7 @@ export function CreateWorkPage() {
                 비로그인 독자 보기
               </Link>
               <Link
-                href={buildStudioHref({ workId: work.id, mode: work.format === "upload" ? "upload" : null })}
+                href={story ? `/studio/work/${encodeURIComponent(work.id)}/stories` : buildStudioHref({ workId: work.id, mode: work.format === "upload" ? "upload" : null })}
                 className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5" })}
               >
                 <Pencil size={14} />
@@ -598,6 +600,8 @@ export function CreateWorkPage() {
         key={work.id}
         workId={work.id}
         pages={work.pages}
+        story={story}
+        cover={work.cover}
         fx={readWorkFx(work.doc)}
         title={work.title}
         policy={publicationPolicy}

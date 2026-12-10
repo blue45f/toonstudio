@@ -1,4 +1,6 @@
+import { assertStudioAuthoringDocument } from "@toonstudio/contracts/studio-authoring-reader";
 import { assertStudioAutoColorLayerPairElement } from "@toonstudio/contracts/studio-auto-color-layer-pair";
+import { STUDIO_CANVAS_MIN_WIDTH, STUDIO_CANVAS_MAX_WIDTH } from "@toonstudio/contracts/studio-authoring-geometry";
 import { assertStudioNormalLightingElement } from "./shading/studio-normal-lighting-document";
 import { STUDIO_PROJECT_MAX_PAGES } from "./page/studio-page-constants";
 import { assertStudioLegacyPigmentArchiveElement } from "@toonstudio/contracts/studio-legacy-pigment-archive";
@@ -63,6 +65,7 @@ const ProjectPageSchema = z
     elements: z.array(z.unknown()).max(10_000),
     bg: z.string(),
     bgGrad: z.array(z.string()).nullable(),
+    canvasW: z.number().int().min(STUDIO_CANVAS_MIN_WIDTH).max(STUDIO_CANVAS_MAX_WIDTH).optional(),
     canvasH: z.number().finite().positive().max(STUDIO_PROJECT_MAX_CANVAS_HEIGHT),
     shared3dStage: z.unknown().optional(),
     linked3dRender: z.unknown().optional(),
@@ -98,7 +101,7 @@ const CommonProjectSchema = z.object({
 });
 
 const CurrentProjectSchema = CommonProjectSchema.extend({
-  version: z.union([z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]),
+  version: z.union([z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7)]),
   savedAt: z.string().optional(),
   pagesList: z.array(ProjectPageSchema).min(1).max(STUDIO_PROJECT_MAX_PAGES),
 }).passthrough();
@@ -298,6 +301,7 @@ function canonicalizeProjectBg3dScenes(project: StudioProjectFile): StudioProjec
 }
 
 export function parseStudioProjectFile(value: unknown): StudioProjectFile {
+  assertStudioAuthoringDocument(value);
   const current = CurrentProjectSchema.safeParse(value);
   if (current.success) return canonicalizeProjectBg3dScenes(current.data);
   const legacy = LegacyProjectSchema.safeParse(value);
