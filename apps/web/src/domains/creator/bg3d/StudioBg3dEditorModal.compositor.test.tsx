@@ -83,6 +83,23 @@ function renderModal(h: StudioBg3dEditorModalHost) {
 }
 
 describe("BG3D modal compositor boundary", () => {
+  it("유효한 스토리 컷만 카메라 세부 탭으로 열고 통합 화면으로 돌아갈 수 있다", () => {
+    const href = window.location.href;
+    try {
+      window.history.replaceState(null, "", "/studio/bg3d#story-cues-v1=999999999");
+      const invalid = renderModal(host());
+      expect(screen.getByTestId("mock-scene-assistant")).toBeDefined();
+      invalid.unmount();
+      window.history.replaceState(null, "", "/studio/bg3d#story-cues-v1=220121241");
+      renderModal(host());
+      expect(screen.getByRole("dialog", { name: "정밀 3D 편집" })).toBeDefined();
+      fireEvent.click(screen.getByTestId("unified-stage-return-streamlined-btn"));
+      expect(screen.getByTestId("unified-inspector-stage-shot").getAttribute("aria-pressed")).toBe("true");
+    } finally {
+      window.history.replaceState(null, "", href);
+    }
+  });
+
   it("uses a dense readable scrim rather than sampling the underlying full-screen GPU canvas", () => {
     renderModal(host());
     const dialog = screen.getByRole("dialog", { name: "장면 도우미" });

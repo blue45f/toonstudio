@@ -5,17 +5,15 @@ import type { useStoryWorkspace } from "./useStoryWorkspace";
 
 const buttonClass = "min-h-11 min-w-11 rounded border border-line bg-raised px-2 py-1 text-xs text-fg disabled:opacity-50";
 
-export function StudioStoryRecovery({ workspace, download, onReplaced }: {
+export function StudioStoryRecovery({ workspace, download }: {
   readonly workspace: ReturnType<typeof useStoryWorkspace>;
   readonly download: (raw: string) => Promise<void>;
-  readonly onReplaced: () => void;
 }) {
   const t = useT();
   const [opened, setOpened] = useState(false);
   const [loading, setLoading] = useState(false);
   if (!workspace.key) return null;
   const disabled = !workspace.receipt || workspace.loading || workspace.saving || loading;
-  const replace = async (operation: Promise<boolean>) => { if (await operation) onReplaced(); };
   const load = async (more = false) => {
     setLoading(true);
     await workspace.loadRecovery(more);
@@ -25,7 +23,7 @@ export function StudioStoryRecovery({ workspace, download, onReplaced }: {
   return (
     <section className="flex min-w-0 flex-col gap-2" aria-label={t("studio.story.recoverySection", "스토리 복구")}>
       <div className="flex flex-wrap gap-1">
-        <button type="button" className={buttonClass} disabled={disabled} onClick={() => { void replace(workspace.importLegacy()); }}>
+        <button type="button" className={buttonClass} disabled={disabled} onClick={() => { void workspace.importLegacy(); }}>
           {t("studio.story.importLegacy", "이전 브라우저 초안 가져오기")}
         </button>
         <button type="button" className={buttonClass} disabled={disabled} onClick={() => { void load(); }}>
@@ -45,7 +43,7 @@ export function StudioStoryRecovery({ workspace, download, onReplaced }: {
             <button type="button" className={buttonClass} disabled={disabled} onClick={() => { void download(entry.raw); }}>
               {t("studio.story.downloadRecoveryCopy", "복구 원본 다운로드")}
             </button>
-            <button type="button" className={buttonClass} disabled={disabled || !entry.document} onClick={() => { void replace(workspace.restoreEntry(entry)); }}>
+            <button type="button" className={buttonClass} disabled={disabled || !entry.document} onClick={() => { void workspace.restoreEntry(entry); }}>
               {t("studio.story.restoreCopy", "현재 원고를 보존하고 이 원본 복원")}
             </button>
           </div>

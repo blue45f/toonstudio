@@ -4,6 +4,7 @@
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { useStudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDocumentState";
+import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import { studioBg3dCaptureCharacterAuthorityDraft, useStudioBg3dCutVrmSession } from "./useStudioBg3dCutVrmSession";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import type { Bg3dModelLibraryEntry, Bg3dTemplateLibraryEntry, BgCompositeCategory, BgPanelTab, BgSceneTemplateCategory, BgViewportApi, CaptureState, LtEditorSection, LtUserPresetLibraryStatus, LtUserPresetNotice, ModelRootCacheEntry, ModelThumbnailGpuLease, StudioBg3dBabylonDiagnosticState, StudioBg3dCameraSettings, StudioBg3dHistorySnapshot, StudioBg3dImmersiveStagePlan, StudioBg3dImportProgress, StudioBg3dLtPresetPayload, StudioBg3dMeasurementInferenceSuccess, StudioBg3dMeasurementVec3, StudioBg3dModalSession, StudioBg3dModelAttachment, StudioBg3dModelThumbnailCaptureController, StudioBg3dPhysicsGravityPreset, StudioBg3dPhysicsPhase, StudioBg3dPhysicsSession, StudioBg3dPhysicsTimelineWorkerSession, StudioBg3dPhysicsTransformSample, StudioBg3dPlacementPreviewAsset, StudioBg3dPlacementSessionState, StudioBg3dRigBakeReader, StudioBg3dRigSelectionState, StudioBg3dRoomSpec, StudioBg3dSectionPlaneState, StudioBg3dSharedCharacterCaptureAuthorityInput, StudioBg3dShotBatchPass, StudioBg3dShotBatchRecoveryScope, StudioBg3dShotBatchRecoverySession, StudioBg3dShotBatchRecoveryStore, StudioBg3dSnapSettings, StudioBg3dSunRigConfig, StudioBg3dWorldMeasurement, StudioGeneric3dClassification, StudioGeneric3dControlMode, StudioGeneric3dSourceFormat, StudioWebXrSessionController, StudioWebXrSessionState, StudioWebXrSupportSnapshot, TransformModeId, TransformSpace, ViewEditorSection } from "./studio-bg3d-editor-runtime-bindings";
@@ -142,7 +143,7 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
   // 소재 라이브러리 저장 성공 안내. blocking alert() 대신 논블로킹 인라인 배너로 노출한다.
   const [librarySaveNotice, setLibrarySaveNotice] = useState<string | null>(null);
   const [activePanelTab, setActivePanelTab] = useState<BgPanelTab>(
-    shouldStartOnSharedStageLayerTab ? "layers" : "shapes",
+    () => shouldStartOnSharedStageLayerTab ? "layers" : readStorySceneCues() ? "view" : "shapes",
   );
   const [modelsPanelActivated, setModelsPanelActivated] = useState(false);
   const [viewEditorSection, setViewEditorSection] = useState<ViewEditorSection>("camera");
