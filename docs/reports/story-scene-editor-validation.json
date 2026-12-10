@@ -3809,6 +3809,1450 @@
           "nextAttemptEvidencePolicy": "attempt2 별도 로그·영수증; 아직 성공 결과 없음"
         }
       ]
+    },
+    {
+      "id": "story-local-store-integration",
+      "status": "migration",
+      "timeZone": "Asia/Seoul",
+      "recordedAt": null,
+      "updatedOn": "2026-12-10",
+      "scope": "최신 main의 SQLite 저장·종료·복구 계약과 스토리 표지·대화·본문 버전·게시 연결 통합",
+      "historicalRecordPreservation": {
+        "originalTopLevelFieldsPreserved": true,
+        "previousContinuationRecordsPreserved": true,
+        "previousContinuationCount": 1,
+        "previousValidationFileSha256": "e00ce85b7401e7e40f16fedc66783b65f76d1166cd70837af19d92ef05e88586",
+        "note": "이전 빌드·제품 라우트·타입·실패 이력은 당시 스냅샷의 기록이다. 이번 최신 main 통합 결과로 재표기하지 않는다."
+      },
+      "integration": {
+        "implementationCommitSha": "478284c52b859f7b6cfa4ac0919236a446524aea",
+        "previousMainSha": "f82fb1c7c8adbc656d55438e1a1d5f3b2429eafc",
+        "incomingMainSha": "5f45d082f7fef8175a846aa210520dacf68ecfbb",
+        "incomingCommitsSincePreviousMain": 18,
+        "integrationCommitSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+        "integrationCommitParents": [
+          "478284c52b859f7b6cfa4ac0919236a446524aea",
+          "5f45d082f7fef8175a846aa210520dacf68ecfbb"
+        ],
+        "integrationCommitScope": "작업 브랜치의 로컬 통합 커밋. main 브랜치 병합·원격 업로드·운영 배포 아님.",
+        "status": "locally-committed",
+        "resolvedConflictPaths": [
+          "apps/web/src/domains/creator/ai/StudioStoryWorkspace.tsx",
+          "apps/web/src/domains/creator/ai/useStoryWorkspace.ts"
+        ],
+        "unresolvedConflicts": 0,
+        "aiIntegrationChangedPaths": 17,
+        "aiNewPaths": [
+          "apps/web/src/domains/creator/ai/StudioStoryStorageStatus.tsx",
+          "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.publication-storage.test.tsx"
+        ],
+        "latestMacSourceSnapshot": {
+          "comparisonBaseSha": "5f45d082f7fef8175a846aa210520dacf68ecfbb",
+          "changedPaths": 189,
+          "nonDocumentPaths": 185,
+          "sourceFingerprintSha256": "13c64e08a422164384cbe584d9b91d3c277f086a3a4554ac631715082ec153cd",
+          "preCommitIndexTree": "5a41f89194d7ad3a4df2c14f9d2fdf0f9c11c587",
+          "manifestPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-source-manifest.json",
+          "fingerprintDefinition": "기준 main 대비 경로순 비문서 변경 파일의 [상대 경로, 파일 바이트 SHA256] 배열을 공백 없는 UTF-8 JSON으로 직렬화한 SHA256",
+          "checkedAfterCommitHooks": true,
+          "postCommitSourceFingerprintSha256": "13c64e08a422164384cbe584d9b91d3c277f086a3a4554ac631715082ec153cd",
+          "sourceFilesChangedByCommitHooks": 0,
+          "workingTreeCleanAfterCommit": true,
+          "wholeCloudTreeMatchesIntegratedMain": false,
+          "cloudComparisonLimit": "Cloud 전체 트리를 최신 main 통합본과 비교한 결과가 아니다. Mac의 통합 작업본과 정상 커밋 후 재해시가 현재 근거다."
+        },
+        "implementationChanges": [
+          "main의 SQLite 실제 영수증·원문 CAS·인증 세대·종료 저장·미확정 ACK 재조정 유지",
+          "정상 SQLite read/save만 v2 서버 연결 보존; legacy·출처 불명 복구의 연결 제거와 복구 원문·해시 ID 유지",
+          "본문 revision 증가·상한 보호와 문서 전체 교체 세대 통일",
+          "SQLite 최초 읽기 완료 후 원격 작품 확인; 편집·복구한 원고 자동 교체 차단",
+          "서버 진입 중에도 로컬 저장 상태·원본 다운로드·재시도·복구 선택 제공",
+          "정식 작품 키 복사를 SQLite CAS로 변경하고 종료 저장을 기다린 뒤 실제 영수증만 사용",
+          "첫 CAS 전에 base 영수증을 보존하여 ACK와 확인 읽기 유실 재시도 지원",
+          "저장 완료 후 전체 문서 동일성을 확인하여 대화·버전 추가 편집 중 자동 이동 보류",
+          "요청 시작의 실제 인증 세대를 확인하여 A→B→A 후 늦은 binding·캐시·릴리스 차단",
+          "브라우저 검사에서 제품과 같은 SQLite ESM/WASM 위치를 사용하도록 optimizeDeps 제외 설정"
+        ],
+        "fixtureTypeFix": {
+          "path": "apps/web/src/domains/creator/canvas/studio-page-canvas-size.test.ts",
+          "diagnostic": "TS2559",
+          "change": "legacy fixture에 PageState 타입을 명시",
+          "runtimeCanvasWidthAdded": false,
+          "productBehaviorChanged": false,
+          "relatedRuntimeTestsPassed": 22,
+          "fullTypeValidation": "pending"
+        }
+      },
+      "commitRuns": [
+        {
+          "id": "implementation-normal-commit-attempt2",
+          "status": "passed",
+          "exitCode": 0,
+          "durationSeconds": 6.17,
+          "commitSha": "478284c52b859f7b6cfa4ac0919236a446524aea",
+          "hooksUsed": true,
+          "nonDocumentPaths": 177,
+          "sourceFingerprintSha256": "a6359a31780a144d3a7d7ad3c224e19fda0372b3aae9859e58a2d0e643d4af74",
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false,
+            "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-normal-commit-attempt2.log",
+            "receiptPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-normal-commit-attempt2-receipt.json"
+          }
+        },
+        {
+          "id": "main-integration-normal-commit-attempt1",
+          "status": "passed",
+          "exitCode": 0,
+          "durationSeconds": 18.55,
+          "commitSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+          "parentShas": [
+            "478284c52b859f7b6cfa4ac0919236a446524aea",
+            "5f45d082f7fef8175a846aa210520dacf68ecfbb"
+          ],
+          "hooksUsed": true,
+          "workingTreeClean": true,
+          "sourceFilesChangedByHooks": 0,
+          "postHookSourceFingerprintSha256": "13c64e08a422164384cbe584d9b91d3c277f086a3a4554ac631715082ec153cd",
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false,
+            "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-commit-attempt1.log",
+            "receiptPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-commit-attempt1-receipt.json"
+          }
+        },
+        {
+          "id": "type-fixes-normal-commit",
+          "status": "passed",
+          "exitCode": 0,
+          "durationSeconds": 7.4,
+          "commitSha": "74de8adfb84f7b79ed463ab71a6dbd78ef6d62fb",
+          "hooksUsed": true,
+          "sourceFilesChangedByHooks": 0,
+          "comparisonBaseSha": "5f45d082f7fef8175a846aa210520dacf68ecfbb",
+          "changedPaths": 190,
+          "nonDocumentPaths": 186,
+          "postHookSourceFingerprintSha256": "9b71bc80ad02c4636b9df276987dec385bd89900e615ad2d7ee4c4bb5e473355",
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false,
+            "logPath": null,
+            "receiptPath": null
+          },
+          "scope": "작업 브랜치의 로컬 타입 수정 커밋. 원격 push·main 병합·운영 배포 완료 결과가 아님."
+        },
+        {
+          "id": "reconciled-normal-commit",
+          "status": "passed",
+          "exitCode": 0,
+          "durationSeconds": 38.95,
+          "commitSha": "3d79f96f6d3c990b827694cd2c2717f1717b6214",
+          "parentShas": [
+            "74de8adfb84f7b79ed463ab71a6dbd78ef6d62fb",
+            "24e9c52747ff507f8eac2e60d589830a9384f46c"
+          ],
+          "hooksUsed": true,
+          "preCommitIndexTree": "7d646cd1495f5877b9c15d975717fc1cd9e77d25",
+          "postCommitTree": "7d646cd1495f5877b9c15d975717fc1cd9e77d25",
+          "sourceFilesChangedByHooks": 0,
+          "workingTreeClean": true,
+          "postHookSourceFingerprintSha256": "b656e84e141887fdfcbfbf77ade0c881a839440750f950364503e9c49df5a12c",
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          }
+        }
+      ],
+      "typeRuns": [
+        {
+          "id": "normal-push-web-types-12g",
+          "status": "interrupted",
+          "completion": false,
+          "exitCode": null,
+          "heapMiB": 12288,
+          "maxSourceBytes": 2097152,
+          "preflight": "passed",
+          "checkedFiles": 216,
+          "totalFiles": 35877,
+          "observedDiagnostics": 0,
+          "interruptionReason": "통합 담당자가 메모리 설정 조정을 위해 해당 작업의 실행만 중단",
+          "testedCommitSha": "478284c52b859f7b6cfa4ac0919236a446524aea",
+          "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-normal-push-12g-interrupted.log",
+          "checkpointPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-typecheck-12g-checkpoint.json",
+          "checkpointSha256": "fbe0c962e80049c847181486fc311b69434458cb19db83a8def0ba6f4d40af41",
+          "fullPassClaimed": false,
+          "remotePushCompleted": false
+        },
+        {
+          "id": "normal-push-web-types-16g-before-main-integration",
+          "status": "interrupted",
+          "completion": false,
+          "exitCode": null,
+          "heapMiB": 16384,
+          "maxSourceBytes": 2097152,
+          "preflight": "passed",
+          "checkedFiles": 7487,
+          "totalFiles": 35877,
+          "observedDiagnostics": 1,
+          "diagnostics": [
+            {
+              "code": "TS2559",
+              "path": "apps/web/src/domains/creator/canvas/studio-page-canvas-size.test.ts",
+              "fix": "explicit PageState fixture type",
+              "latestFullTypeRerun": "pending"
+            }
+          ],
+          "interruptionReason": "통합 담당자가 최신 main의 저장·복구 변경을 결합하기 위해 해당 작업의 실행만 중단",
+          "testedCommitSha": "478284c52b859f7b6cfa4ac0919236a446524aea",
+          "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-normal-push-16g.log",
+          "checkpointPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-typecheck-16g-before-main-integration.json",
+          "checkpointSha256": "295a349b139c14e4c9a5a9c69662fc28c29c2fe625ba8998efd13a433ca99f26",
+          "fullPassClaimed": false,
+          "remotePushCompleted": false,
+          "reuseLimit": "main 통합으로 타입 입력이 바뀌었으므로 이전 진행 수를 최신 통합본 검사 완료 수로 사용하지 않는다."
+        },
+        {
+          "id": "main-integration-web-types-completed-failure",
+          "status": "failed",
+          "completion": true,
+          "complete": true,
+          "exitCode": null,
+          "parentHarnessRunId": "main-integration-pre-push-gates-completed",
+          "parentHarnessExitCode": 1,
+          "parentHarnessDurationSeconds": 1591.14,
+          "testedCommitSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+          "sourceFingerprintSha256": "13c64e08a422164384cbe584d9b91d3c277f086a3a4554ac631715082ec153cd",
+          "sourceUnchanged": true,
+          "heapMiB": 16384,
+          "maxSourceBytes": 2097152,
+          "workerCount": 1,
+          "checkedFiles": 35901,
+          "totalFiles": 35901,
+          "observedDiagnostics": 8,
+          "finalSnapshot": {
+            "fastVerified": true
+          },
+          "typeInputFingerprintSha256": "9066a991471533addbf2d223b41d3593fc09edcac6e4b72834a8ac310903ce6b",
+          "diagnosticGroups": [
+            {
+              "path": "apps/web/src/domains/market/components/MarketReviewCurationControl.test.tsx",
+              "diagnosticCount": 1,
+              "category": "test-error-kind",
+              "origin": "incoming-main",
+              "problem": "테스트의 network 오류 kind가 현재 계약과 불일치",
+              "fix": "offline 오류 kind 사용"
+            },
+            {
+              "path": "apps/web/src/domains/creator/live/studio-authoring-source-sync.test.ts",
+              "diagnosticCount": 3,
+              "category": "empty-baseline-generic-inference",
+              "problem": "빈 CRDT baseline generic에서 never 추론",
+              "fix": "baseline 타입 명시"
+            },
+            {
+              "path": "apps/web/src/domains/creator/lettering/__tests__/studio-authoring-source-commands.test.ts",
+              "diagnosticCount": 2,
+              "category": "bubble-fixture-union-params",
+              "problem": "말풍선 fixture union의 params 타입 한정 필요",
+              "fix": "fixture 타입·helper로 한정"
+            },
+            {
+              "path": "apps/web/src/domains/creator/lettering/studio-authoring-insertion.ts",
+              "diagnosticCount": 1,
+              "category": "image-return-metadata",
+              "problem": "ImageEl 반환 타입의 name 메타데이터 불일치",
+              "fix": "반환 타입 Extract<El, { type: 'image' }> 사용",
+              "productionRuntimeChanged": false
+            },
+            {
+              "path": "apps/web/src/domains/creator/studio-cuttoon-editor/studio-procedural-source-transition.test.ts",
+              "diagnosticCount": 1,
+              "category": "image-fixture-metadata",
+              "problem": "ImageEl fixture의 name 메타데이터 불일치",
+              "fix": "fixture 메타데이터·타입 보완"
+            }
+          ],
+          "reportPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-web-types.json",
+          "reportSha256": "6d4278ab88dd1f7f7b04d30caa8187c1f115a4318c0c411a344d9560aaf0f3ff",
+          "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-pre-push-gates.log",
+          "fullPassClaimed": false,
+          "remotePushCompleted": false,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          },
+          "note": "전체 Web 입력을 완료한 실패다. fastVerified=true는 입력 스냅샷 확인이며 타입 통과를 뜻하지 않는다. 개별 Web 프로세스의 시간·exit code는 전달되지 않아 부모 하네스 값과 구분한다."
+        },
+        {
+          "id": "type-fixes-web-types-interrupted",
+          "harnessRunId": "type-fixes-pre-push-gates-interrupted",
+          "status": "interrupted",
+          "completion": false,
+          "checkedFiles": 4607,
+          "totalFiles": 35901,
+          "observedDiagnostics": 0,
+          "testedCommitSha": "74de8adfb84f7b79ed463ab71a6dbd78ef6d62fb",
+          "fullPassClaimed": false,
+          "remotePushCompleted": false,
+          "savedReportSha256": "ab275cb1d66410b556a6a1574f7dc116fa3987ffff3cd9d58f716d132644bc4f",
+          "interruptionReason": "24e9c527의 충돌 4개를 해결하고 통합하기 위해 중단"
+        }
+      ],
+      "dependencyInstallRuns": [
+        {
+          "id": "main-integration-frozen-install",
+          "command": [
+            "pnpm",
+            "install",
+            "--offline",
+            "--frozen-lockfile"
+          ],
+          "status": "passed",
+          "exitCode": 0,
+          "durationSeconds": 4.46,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false,
+            "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-install.log",
+            "receiptPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-install-receipt.json"
+          }
+        }
+      ],
+      "testRuns": [
+        {
+          "id": "main-integration-focused-attempt1",
+          "status": "passed",
+          "testFiles": 10,
+          "totalTests": 127,
+          "passedTests": 127,
+          "failedTests": 0,
+          "skippedTests": null,
+          "pendingTests": null,
+          "exitCode": 0,
+          "durationSeconds": 15.99,
+          "workerCount": 1,
+          "command": [
+            "pnpm",
+            "exec",
+            "vitest",
+            "run",
+            "--maxWorkers=1",
+            "--reporter=default",
+            "--reporter=json",
+            "--outputFile=/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-tests-attempt1.json",
+            "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.publication-storage.test.tsx",
+            "apps/web/src/domains/creator/ai/__tests__/story-workspace-close.test.ts",
+            "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.publication.test.tsx",
+            "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.test.tsx",
+            "apps/web/src/domains/creator/ai/__tests__/story-workspace-storage.test.ts",
+            "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.conversation.test.tsx",
+            "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.lifecycle.test.tsx",
+            "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.cover.test.tsx",
+            "apps/web/src/domains/creator/ai/__tests__/story-workspace-cloud-cache.test.ts",
+            "apps/web/src/domains/creator/canvas/studio-page-canvas-size.test.ts"
+          ],
+          "files": [
+            {
+              "path": "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.publication-storage.test.tsx",
+              "passedTests": 8
+            },
+            {
+              "path": "apps/web/src/domains/creator/ai/__tests__/story-workspace-close.test.ts",
+              "passedTests": 17
+            },
+            {
+              "path": "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.publication.test.tsx",
+              "passedTests": 13
+            },
+            {
+              "path": "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.test.tsx",
+              "passedTests": 15
+            },
+            {
+              "path": "apps/web/src/domains/creator/ai/__tests__/story-workspace-storage.test.ts",
+              "passedTests": 15
+            },
+            {
+              "path": "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.conversation.test.tsx",
+              "passedTests": 6
+            },
+            {
+              "path": "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.lifecycle.test.tsx",
+              "passedTests": 11
+            },
+            {
+              "path": "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.cover.test.tsx",
+              "passedTests": 6
+            },
+            {
+              "path": "apps/web/src/domains/creator/ai/__tests__/story-workspace-cloud-cache.test.ts",
+              "passedTests": 14
+            },
+            {
+              "path": "apps/web/src/domains/creator/canvas/studio-page-canvas-size.test.ts",
+              "passedTests": 22
+            }
+          ],
+          "executionHeadSha": "478284c52b859f7b6cfa4ac0919236a446524aea",
+          "incomingMainSha": "5f45d082f7fef8175a846aa210520dacf68ecfbb",
+          "preRunIndexTree": "b2a79372c0051e5cc5a644e05fdfe2237f244f0f",
+          "postRunIndexTree": "b2a79372c0051e5cc5a644e05fdfe2237f244f0f",
+          "runBeforeIntegrationCommit": true,
+          "aggregateAllowed": false,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false,
+            "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-tests-attempt1.log",
+            "receiptPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-tests-attempt1-receipt.json",
+            "reportPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-tests-attempt1.json"
+          },
+          "coverage": [
+            "SQLite 저장·복구·종료·캐시 CAS 및 미확정 ACK",
+            "표지·대화·본문 버전 보존과 동일 ID 교체 뒤 늦은 응답",
+            "초기 읽기·원격 hydrate·복구 UI와 게시 후 이동",
+            "실제 인증 세대 A→B→A와 캐시 대기 중 개인 기록 수정",
+            "페이지 크기 legacy fixture의 실제 fallback"
+          ]
+        },
+        {
+          "id": "type-fixes-focused-tests",
+          "status": "passed",
+          "testFiles": 4,
+          "totalTests": 29,
+          "passedTests": 29,
+          "failedTests": 0,
+          "skippedTests": null,
+          "pendingTests": null,
+          "exitCode": 0,
+          "durationSeconds": 12.96,
+          "vitestReportedDurationSeconds": 10.54,
+          "command": null,
+          "files": [
+            {
+              "path": "apps/web/src/domains/creator/lettering/__tests__/studio-authoring-source-commands.test.ts",
+              "passedTests": 10
+            },
+            {
+              "path": "apps/web/src/domains/market/components/MarketReviewCurationControl.test.tsx",
+              "passedTests": 10
+            },
+            {
+              "path": "apps/web/src/domains/creator/live/studio-authoring-source-sync.test.ts",
+              "passedTests": 4
+            },
+            {
+              "path": "apps/web/src/domains/creator/studio-cuttoon-editor/studio-procedural-source-transition.test.ts",
+              "passedTests": 5
+            }
+          ],
+          "executionHeadSha": null,
+          "resultingCommitSha": "74de8adfb84f7b79ed463ab71a6dbd78ef6d62fb",
+          "inputScope": "5개 타입 수정 파일의 작업 스냅샷. 실행 당시 HEAD는 별도 제공되지 않았으므로 결과 커밋의 실행으로 바꾸어 기록하지 않음.",
+          "aggregateAllowed": false,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false,
+            "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-type-fixes-tests.log",
+            "reportPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-type-fixes-tests.json",
+            "receiptPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-type-fixes-tests-receipt.json"
+          }
+        },
+        {
+          "id": "reconciled-tests",
+          "status": "passed",
+          "testFiles": 11,
+          "passedTests": 157,
+          "totalTests": 157,
+          "failedTests": 0,
+          "exitCode": 0,
+          "durationSeconds": 68.32,
+          "vitestReportedDurationSeconds": 65,
+          "indexTree": "de123e7feb485cfeefc68bab4503791a32243617",
+          "afterStoryReconciliation": true,
+          "beforeWidthFix": true,
+          "runBeforeIntegrationCommit": true,
+          "resultingCommitSha": "3d79f96f6d3c990b827694cd2c2717f1717b6214",
+          "aggregateAllowed": false,
+          "coverage": [
+            "useStoryWorkspace",
+            "SQLite controller",
+            "공개 UI",
+            "저장·복구"
+          ],
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false,
+            "pathPrefix": "/Users/hjunkim/Documents/Codex/story-scene-authoring-reconciled-tests"
+          }
+        },
+        {
+          "id": "reconciled-width",
+          "status": "passed",
+          "testFiles": 5,
+          "passedTests": 104,
+          "totalTests": 104,
+          "failedTests": 0,
+          "exitCode": 0,
+          "durationSeconds": 43.09,
+          "vitestReportedDurationSeconds": null,
+          "indexTree": null,
+          "afterStoryReconciliation": true,
+          "beforeWidthFix": false,
+          "runBeforeIntegrationCommit": true,
+          "resultingCommitSha": "3d79f96f6d3c990b827694cd2c2717f1717b6214",
+          "aggregateAllowed": false,
+          "coverage": [
+            "파일 이미지 추가·선화 추적의 페이지별 폭",
+            "폭 100·1920·미지정 720",
+            "가져오기 중 로컬·원격 폭 변경 거절"
+          ],
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false,
+            "pathPrefix": "/Users/hjunkim/Documents/Codex/story-scene-authoring-reconciled-width"
+          }
+        }
+      ],
+      "browserRuns": [
+        {
+          "id": "main-integration-browser-attempt1",
+          "status": "passed",
+          "exitCode": 0,
+          "durationSeconds": 12.57,
+          "command": [
+            "node",
+            "scripts/studio-authoring-browser-smoke.mjs"
+          ],
+          "chromiumExecutable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+          "scriptPath": "scripts/studio-authoring-browser-smoke.mjs",
+          "scriptSha256": "17857d643d18dde948b1c57222f56085a1351e76404c17342a9d068177ae15cb",
+          "reportPath": "/Users/hjunkim/Documents/Codex/toonstudio-story-scene-authoring/artifacts/studio-authoring/browser-smoke.json",
+          "reportSha256": "96398aa94388cbe08c0406ef8821fb1cf795567d9522bf62382c84c1f189696f",
+          "executionHeadSha": "478284c52b859f7b6cfa4ac0919236a446524aea",
+          "incomingMainSha": "5f45d082f7fef8175a846aa210520dacf68ecfbb",
+          "runBeforeIntegrationCommit": true,
+          "storage": "실제 SQLite Worker·OPFS",
+          "mockedBehavior": [
+            "AI 응답 고정 입력"
+          ],
+          "viewports": [
+            {
+              "name": "desktop",
+              "width": 1440,
+              "height": 900
+            },
+            {
+              "name": "mobile",
+              "width": 375,
+              "height": 812
+            }
+          ],
+          "themes": [
+            "dark",
+            "light"
+          ],
+          "contrastPreferences": [
+            "no-preference",
+            "more"
+          ],
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": [],
+          "overflowPx": 0,
+          "brokenImages": 0,
+          "smallControls": [],
+          "contrast": {
+            "rule": "color-contrast",
+            "storyPassesPerSetting": 53,
+            "editorPassesPerSetting": 39,
+            "violations": [],
+            "unresolved": [],
+            "measuredNativeSelectMinimum": 16.024703087632705,
+            "allAccessibilityRulesClaimed": false
+          },
+          "nativeChecks": {
+            "projectVersion": 7,
+            "width": 1920,
+            "height": 1080,
+            "sourceKind": "merged-bubble",
+            "frameCoordinateCount": 88,
+            "commitCount": 3
+          },
+          "screenshots": {
+            "reviewedBy": "root integrator",
+            "reviewed": [
+              "desktop-stories.png",
+              "mobile-stories.png"
+            ],
+            "result": "읽을 수 있고 관찰된 잘림·겹침 없음"
+          },
+          "scopeLimit": "실제 패널·문서·Paper·SVG Worker 검사. 전체 제품 Host·실서버 저장과 게시·유료 생성·원본 인증 기능 동등성 검사 아님.",
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false,
+            "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-browser-attempt1.log",
+            "receiptPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-browser-attempt1-receipt.json"
+          }
+        },
+        {
+          "id": "reconciled-panel-before-width",
+          "status": "passed",
+          "exitCode": 0,
+          "durationSeconds": 53.29,
+          "indexTree": "de123e7feb485cfeefc68bab4503791a32243617",
+          "afterStoryReconciliation": true,
+          "beforeWidthFix": true,
+          "runBeforeIntegrationCommit": true,
+          "reportPath": "artifacts/studio-authoring/browser-smoke.json",
+          "reportSha256": "96398aa94388cbe08c0406ef8821fb1cf795567d9522bf62382c84c1f189696f",
+          "priorScopeReference": "main-integration-browser-attempt1",
+          "sameRawReportSha256AsPriorRun": true,
+          "sqliteWorkerAndOpfs": true,
+          "viewports": [
+            "1440×900",
+            "375×812"
+          ],
+          "fixedResponses": [
+            "AI"
+          ],
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          },
+          "note": "스토리 통합 후 이전 패널과 같은 범위를 확인했다. 이 실행 뒤 적용한 폭 관련 4개 파일은 별도 회귀 기록을 따른다."
+        }
+      ],
+      "staticReviews": [
+        {
+          "id": "integration-review",
+          "kind": "read-only",
+          "finding": "새로 확정할 P0/P1 문제 없음",
+          "scope": "저장 영수증·CAS·종료 큐·원격 진입·복구·개인 기록 보존·인증 세대·이동 경계",
+          "runtimeOrTypeValidationClaimed": false,
+          "sourceMutated": false
+        }
+      ],
+      "buildRuns": [
+        {
+          "id": "main-integration-production-build",
+          "status": "passed",
+          "command": [
+            "pnpm",
+            "run",
+            "build:bundle"
+          ],
+          "executionHeadSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+          "exitCode": 0,
+          "durationSeconds": 504.55,
+          "buildMetadata": {
+            "gitSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+            "buildId": "9278b0249bd4",
+            "metadataSha256": "35797209ac783a27f83d53603f9d91499f2e50fb04e89f00804db5b8590f7941",
+            "path": "/Users/hjunkim/Documents/Codex/toonstudio-story-scene-authoring/dist/.vite/build-meta.json"
+          },
+          "postBuildChecks": {
+            "licenseManifest": {
+              "status": "passed",
+              "pnpmEntries": 614
+            },
+            "csp": {
+              "status": "passed",
+              "hashedInlineBlocks": 1
+            }
+          },
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false,
+            "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-production-build.log",
+            "receiptPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-build-receipt.json"
+          },
+          "outerWrapper": {
+            "completedWholeBuildAndBundleChain": false,
+            "exitCode": null,
+            "note": "빌드 성공 영수증을 기록한 뒤 원래 DC 세션의 부모가 종료되어 wrapper가 끝났다. 번들 게이트는 후속 별도 정상 실행으로 검증했다."
+          },
+          "scopeLimit": "제품 번들 생성·postbuild 검사 성공이며 전체 타입·정상 하네스 통과와 구분한다."
+        }
+      ],
+      "originalServiceObservationRuns": [
+        {
+          "id": "connected-plus-landing",
+          "status": "observed",
+          "operation": "inspect_web_page",
+          "endpoint": "http://127.0.0.1:59859",
+          "targetId": "B9C685C4778AB19FC306EEEB3B5E0008",
+          "origin": "https://plus.tooning.io",
+          "url": "https://plus.tooning.io/",
+          "evidenceId": "ev_ad2150e7de83c836d37495d8b0218a41277827bacc0864843e7b355a539241c5",
+          "evidencePath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-original-plus-rea-observation.json",
+          "evidenceSha256": "d980d04690f4b55abf6ac86e943cdf22e340c3ad88eccd29d93aaf231321e49b",
+          "interactionScope": "실행 중인 Tooning Chrome에 이 작업용 Plus 탭만 새로 생성; 기존 다른 페이지 변경 없음",
+          "authenticatedInternalsObserved": false
+        },
+        {
+          "id": "connected-plus-stories-login",
+          "status": "observed-login-required",
+          "operation": "inspect_web_page",
+          "endpoint": "http://127.0.0.1:59859",
+          "targetId": "B9C685C4778AB19FC306EEEB3B5E0008",
+          "origin": "https://plus.tooning.io",
+          "url": "https://plus.tooning.io/stories",
+          "observedAt": "2026-12-10T06:26:48.699Z",
+          "observedLabel": "투닝 플러스 통합 로그인",
+          "evidenceId": "ev_e908066387c01f8b0c126b530e78b877fb2cca7a90edc01678dd3ffef25e3770",
+          "evidencePath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-original-plus-stories-login-rea.json",
+          "evidenceSha256": "f59f757c1630a605d00fe84d54a479428593f44b54aa42266ad1ab886ecbc5bd",
+          "userInteraction": "공개 스토리즈 진입 후 시작하기 선택; 새 탭 로그인 비동기 요청",
+          "userReplyAtCheckpoint": null,
+          "authenticatedInternalsObserved": false,
+          "earlierSessionLoggedOutClaimed": false,
+          "limitation": "현재 이 탭의 로그인 화면 관찰이다. 이전 로그인 세션의 로그아웃이나 REA 전체 장애를 뜻하지 않는다."
+        },
+        {
+          "id": "plus-cdp-subsequent-read-refused",
+          "status": "endpoint-unreachable",
+          "endpoint": "http://127.0.0.1:59859",
+          "targetId": "B9C685C4778AB19FC306EEEB3B5E0008",
+          "operation": "later-read",
+          "observedAt": null,
+          "error": "ECONNREFUSED",
+          "previousSuccessfulObservationIds": [
+            "connected-plus-landing",
+            "connected-plus-stories-login"
+          ],
+          "ownedTabReachableAtCheckpoint": false,
+          "authenticatedInternalsObserved": false,
+          "earlierSessionLoggedOutClaimed": false,
+          "wholeReaUnavailableClaimed": false,
+          "userReplyAtCheckpoint": null,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          },
+          "limitation": "공개·로그인 화면을 앞서 관찰한 뒤 같은 endpoint를 다시 읽지 못했다. 로그인 상태 변화는 확인하지 않았다."
+        },
+        {
+          "id": "plus-extension-subsequent-context-required",
+          "status": "originating-browser-context-required",
+          "operation": "browser-extension-retry",
+          "observedAt": null,
+          "observedMessage": "originating browser context required",
+          "ownedTabReachableAtCheckpoint": false,
+          "authenticatedInternalsObserved": false,
+          "userReplyAtCheckpoint": null,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          },
+          "limitation": "확장 재시도도 원본 작업 탭 접근을 복구하지 못했다. 인증된 원본 기능 대조는 미확인이며 비동기 로그인 질문의 답변도 아직 없다."
+        }
+      ],
+      "finalVerification": {
+        "latestWebTypes": "pending",
+        "latestApiTypes": "pending",
+        "latestHarness": "running",
+        "productionBuild": "passed",
+        "studioBundleGate": "passed",
+        "productRouteRerun": "passed-limited-smoke",
+        "localIntegrationCommit": "passed",
+        "normalPush": "pending",
+        "remoteShaMatch": "pending",
+        "draftPullRequest": "pending",
+        "remoteCi": "pending",
+        "authenticatedOriginalParity": "not-verified",
+        "liveServerWorkflow": "not-verified"
+      },
+      "remoteState": {
+        "branch": "feat/story-scene-authoring-completion",
+        "localCommitSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+        "pushCompleted": false,
+        "remoteCommitSha": null,
+        "pullRequestUrl": null,
+        "mainBranchMergePerformed": false,
+        "productionDeployPerformed": false,
+        "note": "작업 브랜치 안의 로컬 main 통합 커밋과 원격 main 반영은 구분한다."
+      },
+      "remainingVerification": [
+        "새 main 통합본의 전체 Web/API 타입과 정상 하네스",
+        "정상 push·원격 SHA 일치·초안 PR·원격 CI",
+        "로그인된 원본의 스토리즈·3D 스튜디오·에디터 내부 기능 대조",
+        "실제 계정의 저장·표지·릴리스 게시·복구·팀 권한과 전체 Host 흐름"
+      ],
+      "aggregationPolicy": "각 실행은 자신의 기준 스냅샷으로 기록한다. 이전 334개·최근 127개 등 중복 실행 수를 합산하지 않고, 부분 타입 검사나 이전 빌드를 최신 통합본의 전체 통과로 표현하지 않는다.",
+      "harnessRuns": [
+        {
+          "id": "main-integration-pre-push-gates",
+          "status": "running",
+          "command": [
+            "pnpm",
+            "run",
+            "harness:verify",
+            "--pre-push"
+          ],
+          "executionHeadSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+          "environment": {
+            "TOONSTUDIO_TYPECHECK_HEAP_MB": "16384",
+            "TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES": "2097152"
+          },
+          "workerCount": 1,
+          "exitCode": null,
+          "durationSeconds": null,
+          "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-pre-push-gates.log",
+          "receiptPath": null,
+          "remotePushPerformed": false,
+          "note": "정상 push 전용 전체 게이트를 독립 실행 중이다. 이 명령은 원격 push가 아니며 아직 완료 결과가 없다."
+        },
+        {
+          "id": "main-integration-pre-push-gates-completed",
+          "completesRunId": "main-integration-pre-push-gates",
+          "status": "failed",
+          "completion": true,
+          "command": [
+            "pnpm",
+            "run",
+            "harness:verify",
+            "--pre-push"
+          ],
+          "executionHeadSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+          "sourceFingerprintSha256": "13c64e08a422164384cbe584d9b91d3c277f086a3a4554ac631715082ec153cd",
+          "sourceUnchanged": true,
+          "environment": {
+            "TOONSTUDIO_TYPECHECK_HEAP_MB": "16384",
+            "TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES": "2097152"
+          },
+          "workerCount": 1,
+          "exitCode": 1,
+          "durationSeconds": 1591.14,
+          "webTypesRunId": "main-integration-web-types-completed-failure",
+          "stages": {
+            "webTypes": "failed-complete",
+            "apiTypes": "not-run-after-web-failure",
+            "changedUnitTests": "not-run-after-web-failure"
+          },
+          "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-pre-push-gates.log",
+          "receiptPath": null,
+          "remotePushPerformed": false,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          },
+          "note": "기존 running 기록은 시작 시점 관찰로 보존하며 이 기록이 해당 실행의 완료 결과다."
+        },
+        {
+          "id": "type-fixes-pre-push-gates",
+          "status": "running",
+          "completion": false,
+          "command": [
+            "pnpm",
+            "run",
+            "harness:verify",
+            "--pre-push"
+          ],
+          "executionHeadSha": "74de8adfb84f7b79ed463ab71a6dbd78ef6d62fb",
+          "sourceFingerprintSha256": "9b71bc80ad02c4636b9df276987dec385bd89900e615ad2d7ee4c4bb5e473355",
+          "environment": {
+            "TOONSTUDIO_TYPECHECK_HEAP_MB": "16384",
+            "TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES": "2097152"
+          },
+          "workerCount": 1,
+          "exitCode": null,
+          "durationSeconds": null,
+          "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-type-fixes-pre-push-gates.log",
+          "receiptPath": null,
+          "remotePushPerformed": false,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          },
+          "completedResultAvailable": false,
+          "note": "5파일 수정과 정상 수정 커밋 후 동일 자원 설정으로 전체 정상 게이트를 재실행 중이다. 완료 결과나 원격 push 성공으로 기록하지 않는다."
+        },
+        {
+          "id": "type-fixes-pre-push-gates-interrupted",
+          "status": "interrupted",
+          "completion": false,
+          "command": [
+            "pnpm",
+            "run",
+            "harness:verify",
+            "--pre-push"
+          ],
+          "executionHeadSha": "74de8adfb84f7b79ed463ab71a6dbd78ef6d62fb",
+          "sourceFingerprintSha256": "9b71bc80ad02c4636b9df276987dec385bd89900e615ad2d7ee4c4bb5e473355",
+          "environment": {
+            "TOONSTUDIO_TYPECHECK_HEAP_MB": "16384",
+            "TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES": "2097152"
+          },
+          "workerCount": 1,
+          "exitCode": 143,
+          "durationSeconds": 725.66,
+          "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-type-fixes-pre-push-gates.log",
+          "receiptPath": null,
+          "remotePushPerformed": false,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          },
+          "completedResultAvailable": false,
+          "note": "새 main과 충돌 4개를 확인해 통합 담당자가 중단했다. 종료 상태는 확인했으나 Web 검사 미완료이며 진단 0개는 그 시점의 부분 관찰이다.",
+          "completesRunId": "type-fixes-pre-push-gates",
+          "checkedFiles": 4607,
+          "totalFiles": 35901,
+          "observedDiagnostics": 0,
+          "fullPassClaimed": false,
+          "savedReportSha256": "ab275cb1d66410b556a6a1574f7dc116fa3987ffff3cd9d58f716d132644bc4f",
+          "evidencePrefix": "/Users/hjunkim/Documents/Codex/story-scene-authoring-type-fixes-pre-push-gates"
+        }
+      ],
+      "bundleRuns": [
+        {
+          "id": "main-integration-bundle-gate-independent",
+          "status": "passed",
+          "command": [
+            "pnpm",
+            "run",
+            "check:studio-bundle"
+          ],
+          "executionHeadSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+          "exitCode": 0,
+          "durationSeconds": 2.86,
+          "separateExecutionAfterBuildWrapperEnded": true,
+          "structureGatePassed": true,
+          "sizeRatchet": {
+            "enabled": false,
+            "changedByThisTask": false
+          },
+          "baselineComparison": {
+            "within": 27,
+            "improved": 7,
+            "regressed": 0,
+            "unbaselined": 0
+          },
+          "nonBlockingReferenceSizeObservations": 15,
+          "sizesUnit": "KiB",
+          "sizes": [
+            {
+              "name": "Studio",
+              "chunks": 545,
+              "raw": 7534.6,
+              "gzip": 2501.1
+            },
+            {
+              "name": "StudioPage",
+              "chunks": null,
+              "raw": 2473,
+              "gzip": 766.8
+            },
+            {
+              "name": "afterApp",
+              "chunks": 491,
+              "raw": 6478.6,
+              "gzip": 2150.7
+            },
+            {
+              "name": "app",
+              "chunks": 54,
+              "raw": 1056,
+              "gzip": 350.4
+            }
+          ],
+          "sizesAreOverlapping": true,
+          "historicalRuntimeEagerObservationDate": "2026-10-01",
+          "runtimeEagerRemeasured": false,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false,
+            "logPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-bundle-gate.log",
+            "receiptPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-build-receipt.json"
+          }
+        }
+      ],
+      "productRouteRuns": [
+        {
+          "id": "main-integration-product-routes",
+          "status": "passed-limited-smoke",
+          "exitCode": 0,
+          "frontendOutcome": "passed-limited-smoke",
+          "serverOutcome": "not-verified",
+          "executionHeadSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+          "caseCount": 6,
+          "stepCount": 22,
+          "passedSteps": 22,
+          "scriptProcessDurationSeconds": 106.22,
+          "wrapperAndPreviewDurationSeconds": 109.22,
+          "rawReportStartedAt": "2026-12-10T06:50:08.791Z",
+          "rawReportFinishedAt": "2026-12-10T06:51:52.978Z",
+          "timingNote": "검사 프로세스 시간·preview를 포함한 wrapper 시간·원시 보고서의 시작/종료 시각을 각각 보존한다.",
+          "scriptPath": "scripts/studio-authoring-product-smoke.mts",
+          "preview": {
+            "origin": "http://127.0.0.1:50868",
+            "configuration": "기존 createLocalApiProxyConfig의 API 프록시·오프라인 fallback 포함",
+            "apiLessStaticServer": false,
+            "browserMockedResponses": [
+              "GET /api/auth/session → 게스트 응답"
+            ],
+            "zeroRawErrorsProvesBackend": false,
+            "note": "이전 API 없는 정적 preview와 설정이 다르므로 오류 수 감소를 실서버 저장·게시 성공의 근거로 삼지 않는다.",
+            "commandForm": "vite preview --config apps/web/vite.config.ts",
+            "exactCommand": null
+          },
+          "buildIdentity": {
+            "rawReportExpectedBuildShaVerified": false,
+            "rawReportModified": false,
+            "externalPythonWrapper": {
+              "verifiedBeforePreviewLaunch": true,
+              "expectedGitSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+              "observedGitSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+              "buildMetadata": {
+                "gitSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+                "buildId": "9278b0249bd4",
+                "metadataSha256": "35797209ac783a27f83d53603f9d91499f2e50fb04e89f00804db5b8590f7941",
+                "path": "/Users/hjunkim/Documents/Codex/toonstudio-story-scene-authoring/dist/.vite/build-meta.json"
+              }
+            },
+            "note": "원시 보고서 내부 검증 필드는 false 그대로다. dist build metadata의 Git SHA를 실행 전 확인한 외부 wrapper 근거를 별도로 기록한다."
+          },
+          "cases": [
+            {
+              "profile": "desktop",
+              "route": "/studio/stories",
+              "status": "passed",
+              "runtimeErrorCount": 0,
+              "rawConsoleErrorCount": 0,
+              "rawHttpFailureCount": 0,
+              "rawRequestFailureCount": 0,
+              "staticPreviewOnlyErrorCount": 0,
+              "frontendRuntimeErrorCount": 0,
+              "droppedDiagnostics": 0,
+              "layout": {
+                "overflowPx": 0,
+                "brokenVisibleImages": 0
+              },
+              "verified": {
+                "sqliteSave": true,
+                "reloadTitleAndBody": true,
+                "version2Backup": true,
+                "serverWorkflow": "not-verified"
+              }
+            },
+            {
+              "profile": "desktop",
+              "route": "/studio/canvas",
+              "status": "passed",
+              "runtimeErrorCount": 0,
+              "rawConsoleErrorCount": 0,
+              "rawHttpFailureCount": 0,
+              "rawRequestFailureCount": 0,
+              "staticPreviewOnlyErrorCount": 0,
+              "frontendRuntimeErrorCount": 0,
+              "droppedDiagnostics": 0,
+              "layout": {
+                "overflowPx": 0,
+                "brokenVisibleImages": 0
+              },
+              "verified": {
+                "actualHostSizeSummary": "1920×1080",
+                "allExportAndToolCombinations": "not-verified"
+              }
+            },
+            {
+              "profile": "desktop",
+              "route": "/studio/bg3d",
+              "status": "passed",
+              "runtimeErrorCount": 0,
+              "rawConsoleErrorCount": 0,
+              "rawHttpFailureCount": 0,
+              "rawRequestFailureCount": 0,
+              "staticPreviewOnlyErrorCount": 0,
+              "frontendRuntimeErrorCount": 0,
+              "droppedDiagnostics": 0,
+              "layout": {
+                "overflowPx": 0,
+                "brokenVisibleImages": 0
+              },
+              "verified": {
+                "activeEngine": "webgpu",
+                "readiness": "ready",
+                "fallbackVisible": false,
+                "canvas": {
+                  "width": 963,
+                  "height": 682
+                },
+                "pixelCorrectness": "not-verified"
+              }
+            },
+            {
+              "profile": "mobile",
+              "route": "/studio/stories",
+              "status": "passed",
+              "runtimeErrorCount": 0,
+              "rawConsoleErrorCount": 0,
+              "rawHttpFailureCount": 0,
+              "rawRequestFailureCount": 0,
+              "staticPreviewOnlyErrorCount": 0,
+              "frontendRuntimeErrorCount": 0,
+              "droppedDiagnostics": 0,
+              "layout": {
+                "overflowPx": 0,
+                "brokenVisibleImages": 0
+              },
+              "verified": {
+                "sqliteSave": true,
+                "reloadTitleAndBody": true,
+                "version2Backup": true,
+                "serverWorkflow": "not-verified"
+              }
+            },
+            {
+              "profile": "mobile",
+              "route": "/studio/canvas",
+              "status": "passed",
+              "runtimeErrorCount": 0,
+              "rawConsoleErrorCount": 0,
+              "rawHttpFailureCount": 0,
+              "rawRequestFailureCount": 0,
+              "staticPreviewOnlyErrorCount": 0,
+              "frontendRuntimeErrorCount": 0,
+              "droppedDiagnostics": 0,
+              "layout": {
+                "overflowPx": 0,
+                "brokenVisibleImages": 0
+              },
+              "verified": {
+                "actualHostSizeSummary": "1920×1080",
+                "allExportAndToolCombinations": "not-verified"
+              }
+            },
+            {
+              "profile": "mobile",
+              "route": "/studio/bg3d",
+              "status": "passed",
+              "runtimeErrorCount": 0,
+              "rawConsoleErrorCount": 0,
+              "rawHttpFailureCount": 0,
+              "rawRequestFailureCount": 0,
+              "staticPreviewOnlyErrorCount": 0,
+              "frontendRuntimeErrorCount": 0,
+              "droppedDiagnostics": 0,
+              "layout": {
+                "overflowPx": 0,
+                "brokenVisibleImages": 0
+              },
+              "verified": {
+                "activeEngine": "webgpu",
+                "readiness": "ready",
+                "fallbackVisible": false,
+                "canvas": {
+                  "width": 339,
+                  "height": 522
+                },
+                "pixelCorrectness": "not-verified"
+              }
+            }
+          ],
+          "ownedBrowserClosed": true,
+          "ownedPreviewStopped": true,
+          "ownedPreviewProcessId": 57929,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawReportReviewedByRoot": true,
+            "rawReportReviewedByDocumentationAgent": false,
+            "reportPath": "/Users/hjunkim/Documents/Codex/story-scene-production-route-evidence-main-integration/result.json",
+            "reportSha256": "27a2a2d0d3b2334d99ae5e350a89aab270d6d0ae307a54deab96f5663177f6b4",
+            "receiptPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-main-integration-product-routes-receipt.json"
+          },
+          "scopeLimit": "실제 제품 라우트의 게스트 제작 흐름 검사. 전체 Host·실서버·팀 권한·공개 게시·원본 기능 동등성과 3D 픽셀 정확성은 미검증."
+        }
+      ],
+      "typeFixRuns": [
+        {
+          "id": "main-integration-eight-diagnostic-fixes",
+          "status": "implemented-with-focused-tests-passed",
+          "resultingCommitSha": "74de8adfb84f7b79ed463ab71a6dbd78ef6d62fb",
+          "diagnosticRunId": "main-integration-web-types-completed-failure",
+          "changedFiles": 5,
+          "testFiles": 4,
+          "productionFiles": 1,
+          "cloudFilesTransferredToMac": true,
+          "diagnosticGroups": [
+            {
+              "path": "apps/web/src/domains/market/components/MarketReviewCurationControl.test.tsx",
+              "diagnosticCount": 1,
+              "category": "test-error-kind",
+              "origin": "incoming-main",
+              "problem": "테스트의 network 오류 kind가 현재 계약과 불일치",
+              "fix": "offline 오류 kind 사용"
+            },
+            {
+              "path": "apps/web/src/domains/creator/live/studio-authoring-source-sync.test.ts",
+              "diagnosticCount": 3,
+              "category": "empty-baseline-generic-inference",
+              "problem": "빈 CRDT baseline generic에서 never 추론",
+              "fix": "baseline 타입 명시"
+            },
+            {
+              "path": "apps/web/src/domains/creator/lettering/__tests__/studio-authoring-source-commands.test.ts",
+              "diagnosticCount": 2,
+              "category": "bubble-fixture-union-params",
+              "problem": "말풍선 fixture union의 params 타입 한정 필요",
+              "fix": "fixture 타입·helper로 한정"
+            },
+            {
+              "path": "apps/web/src/domains/creator/lettering/studio-authoring-insertion.ts",
+              "diagnosticCount": 1,
+              "category": "image-return-metadata",
+              "problem": "ImageEl 반환 타입의 name 메타데이터 불일치",
+              "fix": "반환 타입 Extract<El, { type: 'image' }> 사용",
+              "productionRuntimeChanged": false
+            },
+            {
+              "path": "apps/web/src/domains/creator/studio-cuttoon-editor/studio-procedural-source-transition.test.ts",
+              "diagnosticCount": 1,
+              "category": "image-fixture-metadata",
+              "problem": "ImageEl fixture의 name 메타데이터 불일치",
+              "fix": "fixture 메타데이터·타입 보완"
+            }
+          ],
+          "productionChange": {
+            "path": "apps/web/src/domains/creator/lettering/studio-authoring-insertion.ts",
+            "kind": "return-type-annotation",
+            "returnType": "Extract<El, { type: 'image' }>",
+            "runtimeChanged": false,
+            "runtimeEquivalence": {
+              "status": "passed",
+              "compiler": "TypeScript",
+              "compilerVersion": "6.0.3",
+              "beforeAfterJavaScriptIdentical": true,
+              "beforeJavaScriptSha256": "8c516bea8397901e76fb263c625d0c3bc4aec9e5a24fd8e490ebfacf5545d3a7",
+              "afterJavaScriptSha256": "8c516bea8397901e76fb263c625d0c3bc4aec9e5a24fd8e490ebfacf5545d3a7",
+              "receiptPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-type-fixes-runtime-equivalence.json",
+              "evidence": {
+                "kind": "integrator-execution-handoff",
+                "rawRunLogReviewedByDocumentationAgent": false
+              }
+            }
+          },
+          "focusedTestRunId": "type-fixes-focused-tests",
+          "fullTypeRerunId": "type-fixes-pre-push-gates",
+          "fullTypeRerunResult": "pending",
+          "buildEvidence": {
+            "latestActuallyBuiltCommitSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+            "newBuildOnResultingCommitPerformed": false,
+            "reuseReason": "생산 코드 변경은 타입 표기이며 TypeScript 6.0.3 변환 전후 JavaScript 바이트가 같음",
+            "limit": "생산 런타임 동일성 근거를 기존 a468 빌드와 함께 사용한다. 74de 커밋에서 빌드·제품 라우트가 새로 실행됐다는 주장은 하지 않음"
+          }
+        }
+      ],
+      "sourceSnapshotUpdates": [
+        {
+          "id": "type-fixes-post-commit-source",
+          "commitSha": "74de8adfb84f7b79ed463ab71a6dbd78ef6d62fb",
+          "comparisonBaseSha": "5f45d082f7fef8175a846aa210520dacf68ecfbb",
+          "changedPaths": 190,
+          "nonDocumentPaths": 186,
+          "sourceFingerprintSha256": "9b71bc80ad02c4636b9df276987dec385bd89900e615ad2d7ee4c4bb5e473355",
+          "manifestPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-type-fixes-source-manifest.json",
+          "sourceFilesChangedByCommitHooks": 0,
+          "wholeCloudTreeMatchesIntegratedMain": false,
+          "scope": "통합 담당자가 전달한 Mac의 타입 수정 후 커밋 스냅샷. 기존 a468 스냅샷은 그 기록 시점 값으로 보존.",
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          }
+        },
+        {
+          "id": "reconciled-post-commit-source",
+          "commitSha": "3d79f96f6d3c990b827694cd2c2717f1717b6214",
+          "comparisonBaseSha": "24e9c52747ff507f8eac2e60d589830a9384f46c",
+          "changedPaths": 195,
+          "nonDocumentPaths": 191,
+          "sourceFingerprintSha256": "b656e84e141887fdfcbfbf77ade0c881a839440750f950364503e9c49df5a12c",
+          "manifestPath": "/Users/hjunkim/Documents/Codex/story-scene-authoring-reconciled-source-manifest.json",
+          "sourceFilesChangedByCommitHooks": 0,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          }
+        }
+      ],
+      "visualReviewRuns": [
+        {
+          "id": "main-integration-product-captures-later-review",
+          "status": "observed",
+          "captureExecutionHeadSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+          "existingCapturesOnly": true,
+          "newBrowserRunPerformed": false,
+          "viewports": [
+            "desktop",
+            "mobile"
+          ],
+          "artifactSuffixes": [
+            "BG3D-final.png",
+            "Canvas-final.png"
+          ],
+          "observations": {
+            "bg3d": "선택된 장면 에셋 없이 렌더링된 시작 격자와 조작 UI",
+            "canvas": "1920×1080 요약과 크기 입력란"
+          },
+          "sceneAssetPlacementVerified": false,
+          "full3dFunctionalityVerified": false,
+          "pixelAccuracyVerified": false,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          },
+          "note": "통합 담당자가 기존 제품 캡처 4장을 열어 확인한 범위의 시각 검토이며 새 제품 검사가 아님."
+        }
+      ],
+      "checkpointUpdates": [
+        {
+          "id": "type-fixes-rechecking",
+          "recordedOn": "2026-12-10",
+          "timeZone": "Asia/Seoul",
+          "status": "migration",
+          "localHeadSha": "74de8adfb84f7b79ed463ab71a6dbd78ef6d62fb",
+          "comparisonBaseSha": "5f45d082f7fef8175a846aa210520dacf68ecfbb",
+          "sourceSnapshotId": "type-fixes-post-commit-source",
+          "sourceFingerprintSha256": "9b71bc80ad02c4636b9df276987dec385bd89900e615ad2d7ee4c4bb5e473355",
+          "historicalSnapshotFields": [
+            "integration.latestMacSourceSnapshot",
+            "finalVerification",
+            "remoteState",
+            "remainingVerification"
+          ],
+          "snapshotResolution": "위 필드와 기존 실행의 값은 각 기록 시점 그대로 보존한다. 최신 진행 상태는 이 배열의 마지막 항목과 그 항목이 참조하는 완료·진행 기록을 사용한다.",
+          "lastCompletedHarnessRunId": "main-integration-pre-push-gates-completed",
+          "lastCompletedHarnessStatus": "failed",
+          "currentHarnessRunId": "type-fixes-pre-push-gates",
+          "currentHarnessStatus": "running",
+          "latestWebTypes": "running-no-completed-result",
+          "latestApiTypes": "pending",
+          "latestChangedUnitTestsInHarness": "pending",
+          "failedHarnessLaterStages": {
+            "apiTypes": "not-run",
+            "changedUnitTests": "not-run"
+          },
+          "focusedTypeFixTests": {
+            "runId": "type-fixes-focused-tests",
+            "testFiles": 4,
+            "passedTests": 29
+          },
+          "lastActualBuildCommitSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+          "lastActualProductionBuild": "passed",
+          "lastActualStudioBundleGate": "passed",
+          "lastActualProductRoute": "passed-limited-smoke",
+          "newBuildOnCurrentHeadPerformed": false,
+          "productionRuntimeEquivalence": "passed",
+          "normalFixCommit": "passed",
+          "normalPush": "pending",
+          "remoteShaMatch": "pending",
+          "draftPullRequest": "pending",
+          "remoteCi": "pending",
+          "remoteState": {
+            "branch": "feat/story-scene-authoring-completion",
+            "localCommitSha": "74de8adfb84f7b79ed463ab71a6dbd78ef6d62fb",
+            "pushCompleted": false,
+            "remoteCommitSha": null,
+            "pullRequestUrl": null,
+            "mainBranchMergePerformed": false,
+            "productionDeployPerformed": false
+          },
+          "latestOriginalConnection": "owned-tab-unreachable",
+          "authenticatedOriginalParity": "not-verified",
+          "liveServerWorkflow": "not-verified",
+          "userReplyToNewTabLoginRequest": null,
+          "remainingVerification": [
+            "74de8adf의 전체 Web/API 타입·후속 변경 단위 검사·정상 하네스 완료",
+            "정상 push·원격 SHA 일치·초안 PR·원격 CI",
+            "작업 탭 접근 복구와 로그인된 원본 스토리즈·3D 스튜디오·에디터 기능 대조",
+            "실제 계정의 저장·표지·릴리스 게시·복구·팀 권한과 전체 Host 흐름"
+          ],
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          }
+        },
+        {
+          "id": "reconciled-before-push",
+          "recordedOn": "2026-12-10",
+          "timeZone": "Asia/Seoul",
+          "status": "migration",
+          "scope": "3d79f96f 로컬 통합 커밋 후 push 전 문서 기준점. 후속 원격 상태와 CI는 PR에서 추적.",
+          "localHeadSha": "3d79f96f6d3c990b827694cd2c2717f1717b6214",
+          "comparisonBaseSha": "24e9c52747ff507f8eac2e60d589830a9384f46c",
+          "sourceFingerprintSha256": "b656e84e141887fdfcbfbf77ade0c881a839440750f950364503e9c49df5a12c",
+          "sourceSnapshotId": "reconciled-post-commit-source",
+          "reconciliationRunId": "main-24e9-reconciled",
+          "previousHarnessRunId": "type-fixes-pre-push-gates-interrupted",
+          "previousHarnessStatus": "interrupted",
+          "currentHarnessRunId": null,
+          "currentHarnessStatus": "no-completed-result-at-cutoff",
+          "fullGatePassClaimed": false,
+          "latestWebTypes": "not-verified",
+          "latestApiTypes": "not-verified",
+          "latestChangedUnitTestsInHarness": "not-verified",
+          "focusedTestRunIds": [
+            "reconciled-tests",
+            "reconciled-width"
+          ],
+          "browserRunId": "reconciled-panel-before-width",
+          "normalIntegrationCommit": "passed",
+          "lastActualBuildCommitSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+          "lastActualProductRouteCommitSha": "a468b85f5f9c6570b00d50af8929978058311d6c",
+          "newBuildOnCurrentHeadPerformed": false,
+          "previousRuntimeEquivalenceCoversReconciliation": false,
+          "remoteState": {
+            "branch": "feat/story-scene-authoring-completion",
+            "localCommitSha": "3d79f96f6d3c990b827694cd2c2717f1717b6214",
+            "cutoff": "before-push",
+            "pushCompleted": false,
+            "remoteCommitSha": null,
+            "pullRequestUrl": null,
+            "ciStatusAtCutoff": "not-recorded",
+            "subsequentTracking": "pull-request",
+            "mainBranchMergePerformed": false,
+            "productionDeployPerformed": false
+          },
+          "authenticatedOriginalParity": "not-verified",
+          "liveServerWorkflow": "not-verified",
+          "aggregateTestCounts": false,
+          "snapshotResolution": "이 배열의 마지막 항목이 문서 기준점이다. 기존 running 등의 상태는 각 실행 관찰 시점의 이력으로 보존한다.",
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          }
+        }
+      ],
+      "reconciliationRuns": [
+        {
+          "id": "main-24e9-reconciled",
+          "previousBaseSha": "5f45d082f7fef8175a846aa210520dacf68ecfbb",
+          "incomingMainSha": "24e9c52747ff507f8eac2e60d589830a9384f46c",
+          "incomingCommitsSincePreviousMain": 27,
+          "workBranchBeforeIntegrationSha": "74de8adfb84f7b79ed463ab71a6dbd78ef6d62fb",
+          "mergeTreeConflictCount": 4,
+          "resolvedConflictPaths": [
+            "apps/web/src/domains/creator/ai/StudioStoryWorkspace.tsx",
+            "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.lifecycle.test.tsx",
+            "apps/web/src/domains/creator/ai/useStoryWorkspace.ts",
+            "packages/contracts/package.json"
+          ],
+          "unresolvedConflicts": 0,
+          "resultingCommitSha": "3d79f96f6d3c990b827694cd2c2717f1717b6214",
+          "changes": [
+            "저장 응답 유실 시 다시 읽기와 SQLite controller의 대기·종료 저장 처리 결합",
+            "정상 저장·재시도에서 cloudBinding 보존, 복구 원문 보관, 명시적 전환 전 이동용 백업",
+            "A→B 복구 확인에 실패하면 명시적 선택 전까지 A로 SQLite B를 덮는 재시도 차단",
+            "story와 stories 인증 처리 및 creative-workspace-story-browser의 story-generation-settings 범위 선택자",
+            "packages/contracts/package.json 양쪽 export 병합",
+            "파일 이미지 추가·선화 추적에서 페이지 폭 100·1920 지원, 폭 누락 시 720, 가져오기 대기 중 로컬·원격 폭 변경 감지 시 적용 거절"
+          ],
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedByDocumentationAgent": false
+          }
+        }
+      ]
     }
   ]
 }
