@@ -1,8 +1,8 @@
 import { useEffect, type RefObject } from "react";
 
-import type { DrawingClarityState } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
-import type { StudioInspectorRoute } from "./studio-inspector-layout";
-import type { StudioMobileSheet } from "./StudioMobileEditingDock";
+import type { DrawingClarityState } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
+import type { StudioInspectorRoute } from "../studio-inspector-layout";
+import type { StudioMobileSheet } from "../StudioMobileEditingDock";
 
 export const STUDIO_INSPECTOR_PANEL_OPEN_EVENT = "studio-inspector-panel-open";
 interface InspectorPanelOpenDetail {

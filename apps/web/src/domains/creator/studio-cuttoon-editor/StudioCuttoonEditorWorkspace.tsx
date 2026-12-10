@@ -20,7 +20,7 @@ import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status
 import { StudioCuttoonEditorSessionDialogs } from "./StudioCuttoonEditorSessionDialogs";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
-import { useStudioCompactInspectorOpen } from "../studio-inspector-route-open";
+import { useStudioCompactInspectorOpen } from "../inspector/studio-inspector-route-open";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import "./studio-cinematic-canvas-v4.css";

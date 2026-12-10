@@ -7,8 +7,8 @@ import {
   useStudioCompactInspectorOpen,
 } from "./studio-inspector-route-open";
 
-import type { DrawingClarityState } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
-import type { StudioMobileSheet } from "./StudioMobileEditingDock";
+import type { DrawingClarityState } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
+import type { StudioMobileSheet } from "../StudioMobileEditingDock";
 
 function clarity(): DrawingClarityState {
   return {

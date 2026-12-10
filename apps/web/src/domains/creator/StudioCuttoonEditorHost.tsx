@@ -498,7 +498,7 @@ import {
   type StudioInspectorLayout,
   type StudioInspectorRoute,
 } from "./studio-inspector-layout";
-import { openStudioInspectorRouteSurface } from "./studio-inspector-route-open";
+import { openStudioInspectorRouteSurface } from "./inspector/studio-inspector-route-open";
 import { resolveStudioInteractiveThreeDSurfaceAdmission } from "./studio-interactive-3d-surface";
 import { clampIsometricCellSize, setStudioGuideLattice, STUDIO_GUIDE_LATTICE_EVENT, studioGuideLatticeForDocument, type IsometricAxisRay, type StudioGuideLattice } from "./studio-isometric-grid";
 import type { ImageFilterFields } from "./render/studio-konva-filter-fields";
