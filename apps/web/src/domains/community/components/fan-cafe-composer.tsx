@@ -116,7 +116,7 @@ export function FanCafeComposerColumn({
                 {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "이어서 쓸 임시 글이 있어요")}
               </p>
               <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-fg-2">
-                {pendingDraft.title || pendingDraft.text.slice(0, 80) || pendingDraft.tags}
+                {pendingDraft.title || pendingDraft.text.slice(0, 80) || pendingDraft.tags || pendingDraft.attachments?.[0]?.fileName}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button

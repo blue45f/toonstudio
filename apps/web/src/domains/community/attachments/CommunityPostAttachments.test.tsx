@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, isInaccessible, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CommunityPostAttachments } from "./CommunityPostAttachments";
 import type { FanCafePost } from "@/shared/lib/types";
@@ -21,7 +21,7 @@ function deferred<T>() { let resolve: (value: T) => void = () => undefined; cons
 beforeEach(() => {
   vi.clearAllMocks(); mocks.actor = "actor-a"; mocks.revision = 0; mocks.createUrl.mockReturnValue("blob:community-test");
   mocks.read.mockResolvedValue(new Blob(["video"], { type: "video/webm" }));
-  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function () { this.dispatchEvent(new Event("pause")); });
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (this: HTMLMediaElement) { this.dispatchEvent(new Event("pause")); });
   const OriginalURL = globalThis.URL;
   vi.stubGlobal("URL", class extends OriginalURL { static createObjectURL = mocks.createUrl; static revokeObjectURL = mocks.revokeUrl; });
 });
@@ -35,11 +35,14 @@ describe("인증된 그룹 영상 표시와 URL 정리", () => {
     expect(mocks.read).toHaveBeenCalledWith(postId, attachment, { "x-user-id": "signed-test-session" }, expect.any(AbortSignal));
     const player = view.container.querySelector("video");
     expect(player?.hasAttribute("autoplay")).toBe(false); expect(player?.controls).toBe(false); expect(player?.muted).toBe(true);
-    expect(screen.getByText("무음 미리보기예요. 소리는 원본을 다운로드해 재생해 주세요. 업로드한 원본 파일은 변경하지 않아요.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "다운로드" })).toBeEnabled();
+    expect(player?.defaultMuted).toBe(true);
+    const description = screen.getByText("무음 미리보기예요. 소리는 원본을 다운로드해 재생해 주세요. 업로드한 원본 파일은 변경하지 않아요.");
+    expect(isInaccessible(description)).toBe(false);
+    expect(player?.getAttribute("aria-describedby")).toBe(description.id);
+    expect(screen.getByRole("button", { name: "다운로드" }).matches(":enabled")).toBe(true);
     if (!player) throw new Error("미리보기 영상이 없습니다.");
-    fireEvent.play(player); expect(screen.getByRole("button", { name: "미리보기 일시정지" })).toBeVisible();
-    fireEvent.pause(player); expect(screen.getByRole("button", { name: "미리보기 재생" })).toBeVisible();
+    fireEvent.play(player); expect(isInaccessible(screen.getByRole("button", { name: "미리보기 일시정지" }))).toBe(false);
+    fireEvent.pause(player); expect(isInaccessible(screen.getByRole("button", { name: "미리보기 재생" }))).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "영상 닫기" }));
     expect(mocks.revokeUrl).toHaveBeenCalledWith("blob:community-test"); expect(view.container.querySelector("video")).toBeNull();
   });
