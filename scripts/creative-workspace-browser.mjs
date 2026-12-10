@@ -68,17 +68,28 @@ async function capture(page, name, state, result, scopeSelector = '[data-testid=
   await page.evaluate(async () => { await document.fonts.ready; await new Promise((done) => requestAnimationFrame(done)); });
   const workspace = page.locator(scopeSelector);
   await workspace.scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => {
-    const images = [...document.images].filter((node) => {
-      const rect = node.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0 && !node.closest("[hidden]");
-    });
-    // 전체 페이지 캡처에서는 화면 아래에서 지연 로드되는 이미지도 검사한다.
-    for (const image of images) {
-      if (!image.complete && image.loading === "lazy") image.loading = "eager";
-    }
-    return images.every((image) => image.complete);
-  }, undefined, { timeout: 20000 });
+  try {
+    await page.waitForFunction(() => {
+      const images = [...document.images].filter((node) => {
+        const rect = node.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && !node.closest("[hidden]");
+      });
+      // 전체 페이지 캡처에서는 화면 아래에서 지연 로드되는 이미지도 검사한다.
+      for (const image of images) {
+        if (!image.complete && image.loading === "lazy") image.loading = "eager";
+      }
+      return images.every((image) => image.complete);
+    }, undefined, { timeout: 20000 });
+  } catch (cause) {
+    if (!(cause instanceof Error) || cause.name !== "TimeoutError") throw cause;
+    const pending = page.isClosed() ? null : await page.evaluate(() => [...document.images].flatMap((image) => {
+      const { width, height } = image.getBoundingClientRect();
+      return !image.complete && width > 0 && height > 0 && !image.closest("[hidden]")
+        ? [{ alt: image.alt, loading: image.loading }] : [];
+    })).catch(() => null);
+    const details = pending === null ? "이미지 상태를 읽지 못했어요." : JSON.stringify(pending);
+    throw new Error(`작화 화면(${state})의 이미지 준비 시간이 초과됐어요. ${details}`, { cause });
+  }
   const sceneImages = await page.evaluate(decodeWorkspaceSceneImages);
   const facts = await page.evaluate((selector) => {
     const scope = document.querySelector(selector);
