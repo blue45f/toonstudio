@@ -115,15 +115,12 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
     },
   );
 
-  it("현재 라우트 전체(선언 367건, 구체 확장 511건, 와일드카드 위임 5건)를 누락 없이 인벤토리화한다", async () => {
+  it("현재 앱 선언과 구체 Studio 경로를 누락 없이 인벤토리화한다", async () => {
     const report = await auditSitewideRouteInventory(REPO_ROOT);
+    const expandedRouteCount = 514;
 
-    // 기존 365개 선언에 community-creation-share와 market-cart가 추가됐다.
     expect(report.counts.appRouteDeclarations).toBe(367);
-    // Studio 정본의 /studio/canvas/poser와 캐릭터 호환 주소를 포함하고 중복은 제거한다.
-    // MCP·CLI 안내는 편집기 와일드카드와 별개인 /studio/mcp 앱 라우트로 포함한다.
-    // 기존 509개 URL에 공유 초안과 장바구니의 실제 앱 경로 2개를 더한다.
-    expect(report.counts.expandedRoutes).toBe(511);
+    expect(report.counts.expandedRoutes).toBe(expandedRouteCount);
     expect(report.counts.wildcardExclusions).toBe(5);
     expect(report.counts.studioRegistrationsAndAliases).toBe(58);
     expect(report.counts.studioManifestRoutes).toBeGreaterThanOrEqual(45);
@@ -154,8 +151,8 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
       expect(fs.statSync(path.join(REPO_ROOT, source)).isFile()).toBe(true);
     }
 
-    expect(report.allExpandedRoutes).toHaveLength(511);
-    expect(new Set(report.allExpandedRoutes).size).toBe(511);
+    expect(report.allExpandedRoutes).toHaveLength(expandedRouteCount);
+    expect(new Set(report.allExpandedRoutes).size).toBe(expandedRouteCount);
 
     for (const route of report.allExpandedRoutes) {
       expect(route.startsWith("/")).toBe(true);
@@ -193,6 +190,9 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
     expect(report.allExpandedRoutes).toContain("/studio");
     expect(report.allExpandedRoutes).toContain("/studio/mcp");
     expect(report.allExpandedRoutes).toContain("/studio/story-tools");
+    expect(report.allExpandedRoutes).toEqual(expect.arrayContaining([
+      "/studio/stories", "/studio/work/visual-audit/stories", "/studio/remix/visual-audit/stories",
+    ]));
     expect(report.allExpandedRoutes).toContain("/studio/canvas");
     expect(report.allExpandedRoutes).toContain("/studio/canvas/poser");
     expect(report.allExpandedRoutes).toContain("/brush-lab");
