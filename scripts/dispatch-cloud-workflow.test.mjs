@@ -168,6 +168,7 @@ test("bare gh CLI가 macOS x509 인증서 오류를 내면 gh auth token + curl 
   const calls = [];
   let runPollCount = 0;
   const runUrl = dispatchCloudWorkflow(fields, {
+    execEnv: {},
     watch: true,
     watchIntervalSec: 5,
     sleepSync: () => {},
@@ -214,6 +215,7 @@ test("bare gh CLI가 macOS x509 인증서 오류를 내면 gh auth token + curl 
 test("resolveOriginMainSha와 dispatchCloudWorkflowViaFetch는 x509 오류 시 gh auth token + native REST를 지원한다", async () => {
   const expectedSha = "c".repeat(40);
   const sha = resolveOriginMainSha({
+    execEnv: {},
     execFileImpl(program, args) {
       if (program === "gh" && args[0] === "api") {
         throw new Error("x509: unknown authority");
