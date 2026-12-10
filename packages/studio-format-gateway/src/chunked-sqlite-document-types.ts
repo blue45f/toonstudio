@@ -71,10 +71,12 @@ export interface ClipSqliteColumn {
    * 않는다. 엔진 메모리가 문제인 환경(32비트 wasm 힙 등)의 판독기는 바이트 길이(`octet_length(열)`, SQLite 3.43 이상. 셀을 엔진에 올리지
    * 않는다)로 먼저 크기를 보고, 상한보다 크면 셀을 읽지 않고 셀과 같은 형식의 표지 값(BLOB은 `limit`바이트 이하, TEXT는 UTF-16
    * `(textLimit ?? limit) × 4`단위 이하. `textLimit`이 0이면 빈 글자)을 돌려주는 식으로 구현해도 된다. 가져오기는 돌려받은 셀이 이 약속보다
-   * 길면 `reader-failed`로 멈춘다. 다만 앞부분을 값으로 쓰는 열(`TextLayerString`, 레이어 이름·UUID)에는 표지 값이 아니라 실제 앞부분을
-   * 돌려줘야 한다(표지 값을 돌려주면 그 값이 본문·이름으로 읽힌다). 이 저장소의 시험용 `node:sqlite` 판독기는 늘 실제 앞부분을 돌려준다.
-   * 호출자는 허용 상한보다 1 큰 값을 요청하는 곳(`Offscreen.Attribute`와 텍스트 칸 넷)에서만 돌려받은 길이가 그 값에 이르면 원래 셀이 상한을
-   * 넘었다고 판단한다. 이름·UUID·외부 ID와 정수 열은 정확히 허용 길이만 요청하며 넘침을 따로 알리지 않는다. 정수·실수 셀은 그대로 돌려준다.
+   * 길면 `reader-failed`로 멈춘다. 다만 앞부분을 값으로 쓰는 열(`TextLayerString`, 레이어 이름·UUID, `BrushStyle`의 효과 칸 열 15개,
+   * `BrushEffectorGraphData.ControlPoints`)에는 표지 값이 아니라 실제 앞부분을 돌려줘야 한다(표지 값을 돌려주면 그 값이 본문·이름·브러시 효과·
+   * 그래프 점으로 읽힌다). 이 저장소의 시험용 `node:sqlite` 판독기는 늘 실제 앞부분을 돌려준다. 호출자는 허용 상한보다 1 큰 값을 요청하는 곳
+   * (`Offscreen.Attribute`, 텍스트 칸 넷, 그래프의 `ControlPoints`)에서만 돌려받은 길이가 그 값에 이르면 원래 셀이 상한을 넘었다고 판단한다.
+   * 이름·UUID·외부 ID·브러시 효과 칸과 정수 열은 정확히 허용 길이만 요청하며 넘침을 따로 알리지 않는다(효과 칸은 CSP도 앞 40바이트 안쪽만
+   * 읽는다). 정수·실수 셀은 그대로 돌려준다.
    */
   readonly limit?: number;
   /**
@@ -202,8 +204,8 @@ export interface ClipDocumentImportOptions {
    */
   readonly vectorPointDetails?: boolean;
   /**
-   * 참이면 벡터 객체가 가리키는 브러시 설정(`brushStyleId`·`shapeBrushStyleIds`)을 읽어 결과의 `brushStyles`에 싣는다(28차 개정, 설계 문서
-   * 3.13절). 기본은 false(null).
+   * 참이면 벡터 객체가 가리키는 브러시 설정(`brushStyleId`와 `shapeBrushStyleIds`의 첫째)을 읽어 결과의 `brushStyles`에 싣는다(28차 개정, 설계
+   * 문서 3.13절). 기본은 false(null).
    */
   readonly vectorBrushStyles?: boolean;
 }
@@ -638,7 +640,15 @@ export interface ClipLayerGradient {
 // 글자 묶음 타입은 `chunked-sqlite-text-types.ts`에 있다(22차 개정에서 옮김).
 export type { ClipTextBounds, ClipTextContent, ClipTextGroup, ClipTextLayout, ClipTextRecord } from "./chunked-sqlite-text-types";
 // 브러시 설정 타입은 `chunked-sqlite-brush-types.ts`에 있다(28차 개정).
-export type { ClipBrushEffector, ClipBrushEffectorColumn, ClipBrushGraph, ClipBrushInput, ClipBrushStyle } from "./chunked-sqlite-brush-types";
+export type {
+  ClipBrushEffector,
+  ClipBrushEffectorColumn,
+  ClipBrushGraph,
+  ClipBrushInput,
+  ClipBrushIntegerColumn,
+  ClipBrushStyle,
+  ClipBrushValueColumn,
+} from "./chunked-sqlite-brush-types";
 
 // 벡터 목록 타입은 `chunked-sqlite-vector-types.ts`에 있다(28차 개정에서 옮김).
 export type { ClipVectorContent, ClipVectorCurve, ClipVectorList, ClipVectorObject, ClipVectorPointDetails, ClipVectorPoints } from "./chunked-sqlite-vector-types";
@@ -692,7 +702,8 @@ export interface ClipDocumentImportResult {
   readonly source: { readonly byteLength: number; readonly sha256: string };
   /**
    * 벡터 객체가 가리키는 브러시 설정(`BrushStyle.MainId` → 설정, 28차 개정). 가져오기의 `vectorBrushStyles`가 참일 때만 만들고 아니면 null이다.
-   * CSP처럼 `BrushStyleManager`의 사슬에 든 설정만 싣는다(찾지 못한 번호는 `clip-brush-style-unresolved`).
+   * CSP처럼 `Canvas.BrushStyleManager`가 가리키는 관리자 행의 사슬에 든 설정만 싣는다(찾지 못한 번호는 `clip-brush-style-unresolved`). 설정의 수
+   * 열은 늘 다 차 있고(없는 열과 NULL 칸은 CSP의 기본값), 이중 브러시의 둘째 설정은 `dualStyle`에 딸려 온다(29차 개정).
    */
   readonly brushStyles: ReadonlyMap<number, ClipBrushStyle> | null;
 }
