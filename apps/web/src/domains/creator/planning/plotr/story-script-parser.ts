@@ -21,6 +21,10 @@ export interface StoryScriptBucket {
   readonly source: string;
 }
 
+export function summarizeStoryScriptCut(bucket: StoryScriptBucket, orderIndex: number): string {
+  return bucket.actionParts.join(" ").trim() || bucket.dialogues[0]?.text || `${orderIndex + 1}번 장면`;
+}
+
 const QUOTE_ENDS: Readonly<Record<string, string>> = { '"': '"', "“": "”", "「": "」", "『": "』" };
 
 function closesQuote(text: string, quote: string): boolean {

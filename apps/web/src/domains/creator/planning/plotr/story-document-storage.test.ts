@@ -165,6 +165,56 @@ function delayedReplacementCommit() {
 }
 
 describe("원고 교체의 비동기 commit 연결", () => {
+  it("내용이 같은 교체는 마지막 백업을 유지하고 실제 저장 경로로 복원한다", async () => {
+    const original = { ...createEmptyPlotrDocument("p"), rawScript: "교체 전 원고" };
+    await savePlotrDocument(original);
+    const hook = renderHook(() => {
+      const story = useStoryDocument("p");
+      return { story, replacement: useStoryDocumentReplacement(story.read, story.commit, "p") };
+    });
+    await waitFor(() => expect(hook.result.current.story.saveState).toBe("saved"));
+    await act(async () => {
+      expect(await hook.result.current.replacement.replace((doc) => ({ ...doc, rawScript: "교체한 원고" }))).toBe(true);
+    });
+    await waitFor(() => expect(hook.result.current.story.saveState).toBe("saved"));
+    const writes = storage.writes.length;
+    await act(async () => {
+      expect(await hook.result.current.replacement.replace((doc) => ({ ...doc, updatedAtIso: "2026-12-10T00:00:00Z" }))).toBe(false);
+    });
+    expect(storage.writes).toHaveLength(writes);
+    expect((await readStoryDocumentBackup("p"))?.rawScript).toBe(original.rawScript);
+    await act(async () => { await hook.result.current.replacement.restore(); });
+    await waitFor(() => expect(hook.result.current.story.saveState).toBe("saved"));
+    expect((await loadPlotrDocument("p")).rawScript).toBe(original.rawScript);
+    expect((await readStoryDocumentBackup("p"))?.rawScript).toBe("교체한 원고");
+    hook.unmount();
+  });
+
+  it("같은 화면에서 A→B→A로 이동하면 보류 중이던 첫 A의 교체를 저장하지 않는다", async () => {
+    const original = { ...createEmptyPlotrDocument("a"), rawScript: "첫 A의 원고" };
+    await savePlotrDocument(original);
+    const hook = renderHook(({ projectId }) => {
+      const story = useStoryDocument(projectId);
+      return { story, replacement: useStoryDocumentReplacement(story.read, story.commit, projectId) };
+    }, { initialProps: { projectId: "a" } });
+    await waitFor(() => expect(hook.result.current.story.saveState).toBe("saved"));
+    let release = () => {};
+    storage.hold = new Promise<void>((resolve) => { release = resolve; });
+    let pending = Promise.resolve(false);
+    act(() => { pending = hook.result.current.replacement.replace((doc) => ({ ...doc, rawScript: "이전 A의 늦은 교체" })); });
+    expect(hook.result.current.replacement.busy).toBe(true);
+    hook.rerender({ projectId: "b" });
+    await waitFor(() => expect(hook.result.current.story.document.projectId).toBe("b"));
+    hook.rerender({ projectId: "a" });
+    await waitFor(() => {
+      expect(hook.result.current.story.document.projectId).toBe("a");
+      expect(hook.result.current.story.saveState).toBe("saved");
+    });
+    await act(async () => { release(); expect(await pending).toBe(false); });
+    expect((await loadPlotrDocument("a")).rawScript).toBe(original.rawScript);
+    hook.unmount();
+  });
+
   it("백업 뒤 commit Promise가 false이면 성공으로 끝내지 않고 대기 중 중복 교체도 막는다", async () => {
     const original = { ...createEmptyPlotrDocument("p"), title: "기존 원고" }; let current = original;
     const gate = delayedReplacementCommit();

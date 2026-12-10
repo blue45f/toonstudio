@@ -1,6 +1,6 @@
 import type { PlotrCutCard, PlotrCutDialogue, StoryCutImage } from "./plotr-types";
 import { retimeStoryCuts } from "./plotr-script-cut-engine";
-import { parseStoryScriptCutBody, scanStoryScript } from "./story-script-parser";
+import { parseStoryScriptCutBody, scanStoryScript, summarizeStoryScriptCut } from "./story-script-parser";
 
 function groupBy<T, K>(items: readonly T[], key: (item: T) => K | undefined): Map<K, T[]> {
   const groups = new Map<K, T[]>();
@@ -44,9 +44,12 @@ function changedSourceCut(previous: PlotrCutCard, parsed: PlotrCutCard, previous
   const sourceImages = [...bySource.values()];
   if (sourceImages.length > 200) throw new Error("보존할 생성 원본이 200개를 넘어요. 기존 컷을 보관한 뒤 다시 분해해 주세요.");
 
-  const sourceDialogues = typeof previous.scriptSource === "object"
-    ? previous.scriptSource.dialogues
-    : previousSource === undefined ? undefined : parseStoryScriptCutBody(previousSource).dialogues;
+  const previousBucket = previousSource === undefined ? undefined : parseStoryScriptCutBody(previousSource);
+  const storedAnalysis = typeof previous.scriptSource === "object" ? previous.scriptSource : undefined;
+  const sourceDialogues = storedAnalysis?.dialogues ?? previousBucket?.dialogues;
+  const sourceAction = storedAnalysis?.actionSummary
+    ?? (previousBucket && summarizeStoryScriptCut(previousBucket, previous.orderIndex));
+  const actionSummary = previous.actionSummary === sourceAction ? parsed.actionSummary : previous.actionSummary;
   const dialogues = sourceDialogues && JSON.stringify(dialogueContent(previous.dialogues)) === JSON.stringify(dialogueContent(sourceDialogues))
     ? parsed.dialogues
     : previous.dialogues;
@@ -63,6 +66,7 @@ function changedSourceCut(previous: PlotrCutCard, parsed: PlotrCutCard, previous
   return {
     ...parsed,
     id: previous.id,
+    actionSummary,
     dialogues,
     cameraShot,
     cameraSide,

@@ -177,7 +177,7 @@ export function PlotrStoryAtelierWorkbench({
       } finally { changeLock.current = false; }
     })();
   }, [story.readOnly, read, commit, trashScope, archiveBeforeChange]);
-  const replacement = useStoryDocumentReplacement(read, protectedCommit);
+  const replacement = useStoryDocumentReplacement(read, protectedCommit, projectId);
   const scriptAi = useStoryScriptAssistance(doc);
   const [expertMode, setExpertMode] = useState(false);
   const [activeTab, setActiveTab] = useState<ExpertSubTab>("cuts");
