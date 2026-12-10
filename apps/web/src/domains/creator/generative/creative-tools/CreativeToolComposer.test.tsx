@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState, type ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CreativeToolComposer } from "./CreativeToolComposer";
@@ -48,10 +49,15 @@ function button(name = "만들기"): HTMLButtonElement {
   if (!(result instanceof HTMLButtonElement)) throw new Error("실행 버튼을 찾지 못했어요.");
   return result;
 }
+function ComposerWithDraft(props: Omit<ComponentProps<typeof CreativeToolComposer>, "prompt" | "onPromptChange">) {
+  const [prompt, setPrompt] = useState("");
+  return <CreativeToolComposer {...props} prompt={prompt} onPromptChange={setPrompt} />;
+}
+
 function mount(toolId: string, options: { connected?: boolean; initialReference?: CreativeReference; route?: string } = {}) {
   const start = vi.fn<(request: CreativeRequest) => Promise<string | null>>().mockResolvedValue("job-created");
   const local = vi.fn<(artifact: CreativeArtifact) => void>();
-  const view = render(<MemoryRouter initialEntries={[options.route ?? "/studio/generate?view=tools"]}><CreativeToolComposer tool={creativeTool(toolId)} connected={options.connected ?? true} ready={options.connected !== false} busy={false}
+  const view = render(<MemoryRouter initialEntries={[options.route ?? "/studio/generate?view=tools"]}><ComposerWithDraft tool={creativeTool(toolId)} connected={options.connected ?? true} ready={options.connected !== false} busy={false}
     initialReference={options.initialReference} onStart={start} onLocalResult={local} /></MemoryRouter>);
   return { ...view, start, local };
 }
