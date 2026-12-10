@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { deviceKey, records } from "../planning/__tests__/planning-device-database";
 import type { StudioServerAiCompletion, StudioServerAiResult } from "../studio-server-ai-client";
+import { storyToolHistoryKey } from "./story-tool-history";
 import { createStoryToolRuntime } from "./story-tool-runtime";
 
 const live = vi.hoisted(() => ({
@@ -11,12 +13,12 @@ vi.mock("../studio-server-ai-client", () => ({ completeAutomaticFreeText: live.c
 vi.mock("../ai/studio-director-device-draft", () => ({ writeDirectorDeviceDraft: vi.fn() }));
 
 const response: StudioServerAiResult<StudioServerAiCompletion> = { ok: true, data: { content: "계정 A의 생성 원문", provider: "user", model: "fixture-provider" } };
-let data = new Map<string, string>();
+const localStorage = { getItem: vi.fn(() => null), setItem: vi.fn() };
 beforeEach(() => {
   live.scope = { userId: "A", authGeneration: 1, sessionToken: "session-one" };
   live.complete.mockReset();
-  data = new Map();
-  vi.stubGlobal("localStorage", { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); } });
+  localStorage.setItem.mockClear();
+  vi.stubGlobal("localStorage", localStorage);
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -28,8 +30,10 @@ describe("집필 런타임의 실제 완료 경로와 인증 경계", () => {
     expect(live.complete).toHaveBeenCalledOnce();
     expect(live.complete.mock.calls[0]?.[0]).toContain("Japanese");
     expect(runner.getSnapshot()).toMatchObject({ phase: "complete", result: { provider: "user", model: "fixture-provider", input: { language: "ja" } } });
-    expect([...data.values()].join(" ")).toContain("계정 A의 생성 원문");
-    expect([...data.values()].join(" ")).not.toContain("session-one");
+    const saved = records.get(deviceKey("studio-story-tool-history", storyToolHistoryKey("A")));
+    expect(saved).toContain("계정 A의 생성 원문");
+    expect(saved).not.toContain("session-one");
+    expect(localStorage.setItem).not.toHaveBeenCalled();
     runner.dispose();
   });
 
@@ -47,7 +51,7 @@ describe("집필 런타임의 실제 완료 경로와 인증 경계", () => {
     resolve(response);
     await running;
     expect(runner.getSnapshot().result).toBeNull();
-    expect(data.size).toBe(0);
+    expect(records.size).toBe(0);
     runner.dispose();
   });
 
@@ -57,7 +61,7 @@ describe("집필 런타임의 실제 완료 경로와 인증 경계", () => {
     live.scope = { userId: "B", authGeneration: 2, sessionToken: "session-two" };
     await running;
     expect(live.complete).not.toHaveBeenCalled();
-    expect(data.size).toBe(0);
+    expect(records.size).toBe(0);
     runner.dispose();
   });
 
@@ -66,7 +70,7 @@ describe("집필 런타임의 실제 완료 경로와 인증 경계", () => {
     const runner = createStoryToolRuntime({ ...live.scope });
     await runner.run("story-idea", { values: {}, language: "ko" });
     expect(runner.getSnapshot()).toMatchObject({ phase: "error", result: null, error: { ko: "로그인이 필요해요." } });
-    expect(data.size).toBe(0);
+    expect(records.size).toBe(0);
     runner.dispose();
   });
 });

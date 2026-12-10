@@ -13,7 +13,7 @@ const seed = () => createStudioAiComicDirectorSession({ id: "current-script", ti
 function fixture(overrides: Partial<StoryToolRunnerDependencies> = {}) {
   const complete = vi.fn<StoryToolRunnerDependencies["complete"]>().mockResolvedValue(response);
   const deps: StoryToolRunnerDependencies = { isCurrent: () => true, complete,
-    readHistory: async () => [], appendHistory: async entry => [entry], createComposeHandoff: () => async () => "/studio/compose/new-fixture",
+    readHistory: async () => [], readLegacyHistory: async () => [], appendHistory: async entry => [entry], createComposeHandoff: () => async () => "/studio/compose/new-fixture",
     createId: () => "writing-result", now: () => "2026-12-09T10:00:00.000Z", ...overrides };
   return { runner: createStoryToolRunner(deps), complete };
 }

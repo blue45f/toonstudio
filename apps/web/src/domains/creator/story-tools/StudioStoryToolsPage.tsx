@@ -50,6 +50,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
   useEffect(() => {
     runner.activate();
     void runner.loadHistory();
+    void runner.loadLegacyHistory();
     return () => runner.dispose();
   }, [runner]);
   const search = query.trim().toLocaleLowerCase();
@@ -173,8 +174,9 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
                 <button type="button" disabled={state.historyLoading || state.historySaving} className={retryClass} onClick={() => { void runner.loadHistory(); }}>{bt("기록 읽기 다시 시도", "Retry reading history")}</button>
               </div>
             </div>}
-            {state.historyLoading ? <p role="status" className="text-sm text-fg-2">{bt("기기 기록을 읽는 중…", "Reading device history…")}</p>
-              : state.history.length === 0 && <p className="text-sm text-fg-2">{bt("저장된 생성 기록이 아직 없어요.", "No saved generation history yet.")}</p>}
+            {state.historyLoading || state.legacyHistoryStatus === "loading" ? <p role="status" className="text-sm text-fg-2">{bt("기기 기록을 읽는 중…", "Reading device history…")}</p>
+              : !state.historyError && state.legacyHistoryStatus === "ready" && state.history.length === 0 && state.legacyHistory.length === 0
+                && <p className="text-sm text-fg-2">{bt("저장된 생성 기록이 아직 없어요.", "No saved generation history yet.")}</p>}
             <ol className="space-y-2">
               {state.history.map((entry) => {
                 const tool = getStoryToolDefinition(entry.input.presetId);
@@ -185,6 +187,26 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
                 </button></li>;
               })}
             </ol>
+            {state.legacyHistoryStatus === "error" && <div role="alert" className="space-y-2 text-sm text-fg">
+              <p>{bt("이전 집필 기록을 읽지 못했어요.", "Could not read older writing history.")}</p>
+              <button type="button" className={retryClass} onClick={() => { void runner.loadLegacyHistory(); }}>
+                {bt("이전 기록 읽기 다시 시도", "Retry reading older history")}
+              </button>
+            </div>}
+            {state.legacyHistory.length > 0 && <div className="space-y-2 border-t border-line pt-3">
+              <h3 className="text-sm font-semibold text-fg">{bt("이전 집필 기록 · 읽기 전용", "Older writing history · read only")}</h3>
+              <ol className="space-y-2">
+                {state.legacyHistory.map(entry => <li key={entry.id}>
+                  <details className="min-w-0 rounded-xl border border-line">
+                    <summary className="min-h-11 cursor-pointer rounded-xl px-3 py-2 text-sm text-fg focus-visible:ring-2 focus-visible:ring-accent">
+                      <span className="font-semibold">{bt(...entry.title)}</span>{" "}
+                      <time className="text-xs text-fg-2" dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time>
+                    </summary>
+                    <pre className="mx-3 mb-3 whitespace-pre-wrap rounded-lg bg-panel p-3 font-sans text-sm leading-relaxed text-fg [overflow-wrap:anywhere]">{entry.content}</pre>
+                  </details>
+                </li>)}
+              </ol>
+            </div>}
           </section>
           <StudioEpisodeFormatCompilerCard disabled={busy} seedManuscript={state.draftText} />
         </div>

@@ -1,4 +1,5 @@
 import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../studio-local-database-runtime";
+import { LEGACY_STORY_TOOL_TITLES } from "./legacy-story-tool-titles";
 import { normalizeStoryToolInput, type NormalizedStoryToolInput } from "./story-tool-prompts";
 
 export interface StoryToolResult {
@@ -9,6 +10,12 @@ export interface StoryToolResult {
   readonly provider: string;
   readonly model: string;
   readonly requestId?: string;
+}
+export interface LegacyStoryToolEntry {
+  readonly id: string;
+  readonly title: readonly [ko: string, en: string];
+  readonly createdAt: string;
+  readonly content: string;
 }
 export interface StoryToolHistoryStorage {
   getItem(key: string): string | null | Promise<string | null>;
@@ -24,6 +31,8 @@ export class StoryToolHistoryError extends Error {
 export const STORY_TOOL_HISTORY_LIMIT = 10;
 export const STORY_TOOL_HISTORY_RESULT_LIMIT = 60_000;
 const HISTORY_DOCUMENT_LIMIT = 800_000;
+const LEGACY_HISTORY_KEY = "toonstudio:story-tools:history";
+const LEGACY_HISTORY_RESULT_LIMIT = 64_000;
 const queue = new Map<string, Promise<void>>();
 
 export function storyToolHistoryKey(actorId: string | null): string {
@@ -58,7 +67,7 @@ async function resolveStorage(storage?: StoryToolHistoryStorage): Promise<StoryT
     return {
       async getItem(key) {
         const raw = await database.get(key);
-        // 구 기록은 같은 계정의 키에서만 읽고, 새 SQLite 기록을 만든 뒤에도 지우지 않는다.
+        // SQLite에 값이 없으면 같은 키의 localStorage 사본을 읽는다.
         return raw ?? globalThis.localStorage.getItem(key);
       },
       async setItem(key, value) {
@@ -88,7 +97,7 @@ function validatedResult(value: unknown): StoryToolResult {
     ...(value.requestId === undefined ? {} : { requestId: value.requestId }),
   };
 }
-async function read(storage: StoryToolHistoryStorage, key: string): Promise<readonly StoryToolResult[]> {
+async function readEntries(storage: StoryToolHistoryStorage, key: string, format: "version" | "schema"): Promise<readonly unknown[]> {
   let raw: string | null;
   try { raw = await storage.getItem(key); }
   catch { throw new StoryToolHistoryError("unavailable"); }
@@ -97,11 +106,41 @@ async function read(storage: StoryToolHistoryStorage, key: string): Promise<read
   let parsed: unknown;
   try { parsed = JSON.parse(raw); }
   catch { throw new StoryToolHistoryError("invalid"); }
-  if (!record(parsed) || parsed.version !== 1 || !Array.isArray(parsed.entries)
+  if (!record(parsed) || parsed[format] !== 1 || !Array.isArray(parsed.entries)
     || parsed.entries.length > STORY_TOOL_HISTORY_LIMIT) throw new StoryToolHistoryError("invalid");
-  const entries = parsed.entries.map(validatedResult);
-  if (new Set(entries.map((entry) => entry.id)).size !== entries.length) throw new StoryToolHistoryError("invalid");
+  return parsed.entries;
+}
+
+function requireDistinctIds<T extends { readonly id: string }>(entries: readonly T[]): readonly T[] {
+  if (new Set(entries.map(entry => entry.id)).size !== entries.length) throw new StoryToolHistoryError("invalid");
   return entries;
+}
+
+async function read(storage: StoryToolHistoryStorage, key: string): Promise<readonly StoryToolResult[]> {
+  return requireDistinctIds((await readEntries(storage, key, "version")).map(validatedResult));
+}
+
+function legacyEntry(value: unknown): LegacyStoryToolEntry {
+  if (!record(value) || !shortText(value.id, 128) || typeof value.toolId !== "string"
+    || typeof value.createdAt !== "string" || !Number.isFinite(Date.parse(value.createdAt))
+    || !shortText(value.content, LEGACY_HISTORY_RESULT_LIMIT) || !value.content.trim()) {
+    throw new StoryToolHistoryError("invalid");
+  }
+  const title = LEGACY_STORY_TOOL_TITLES.get(value.toolId);
+  if (!title) throw new StoryToolHistoryError("invalid");
+  return { id: value.id, title, createdAt: value.createdAt, content: value.content };
+}
+
+/** 옛 키가 기록의 소유 범위다. 계정 변경을 검사한 뒤 원문 표시용 필드만 읽는다. */
+export function readLegacyStoryToolHistory(actorId: string | null, canRead: () => boolean): Promise<readonly LegacyStoryToolEntry[]> {
+  const key = actorId === null ? LEGACY_HISTORY_KEY : `${LEGACY_HISTORY_KEY}:actor:${encodeURIComponent(actorId)}`;
+  return transaction(key, canRead, async () => {
+    const target = await resolveStorage();
+    assertCurrent(canRead);
+    const records = await readEntries(target, key, "schema");
+    assertCurrent(canRead);
+    return requireDistinctIds(records.map(legacyEntry));
+  });
 }
 
 export function readStoryToolHistory(
