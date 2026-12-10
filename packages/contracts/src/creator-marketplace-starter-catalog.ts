@@ -1,5 +1,6 @@
 import { CREATOR_MARKETPLACE_CC0_STARTER_RECORDS } from "./creator-marketplace-cc0-starter.generated";
 import { CREATOR_MARKETPLACE_GPT25_STARTER_RECORDS } from "./creator-marketplace-gpt25-starter.generated";
+import { CREATOR_MARKETPLACE_PROCEDURAL_STARTER_RECORDS } from "./creator-marketplace-procedural-starter-catalog";
 import {
   CREATOR_MARKETPLACE_BUILTIN_PREFIX_BY_KIND,
   CREATOR_MARKETPLACE_RUNTIME_BY_KIND,
@@ -714,6 +715,7 @@ export const CREATOR_MARKETPLACE_STARTER_RECORDS: readonly CreatorMarketplaceRes
     ...CREATOR_MARKETPLACE_CC0_STARTER_RECORDS,
     ...CREATOR_MARKETPLACE_GPT25_STARTER_RECORDS,
     ...OFFICIAL_STARTER_RECORDS,
+    ...CREATOR_MARKETPLACE_PROCEDURAL_STARTER_RECORDS,
   ]);
 
 /**
