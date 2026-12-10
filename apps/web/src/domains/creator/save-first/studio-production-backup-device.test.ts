@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createStudioProject, readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../studio-project-library-store";
-import { prepareStudioProductionBackup, restoreStudioProductionBackup } from "./studio-production-backup-device";
+import { prepareStudioProductionBackup, restoreStudioProductionBackup, type ProductionBackupDevicePorts } from "./studio-production-backup-device";
 import { importStudioProjectPackage } from "./studio-project-package-import";
 import { importedTestPorts } from "./studio-project-package-import-test-fixture";
 import { encodeStudioProductionBackup, decodeStudioProductionBackup, type DecodedStudioProductionBackup } from "./studio-production-backup-codec";
@@ -92,5 +92,33 @@ describe("기존 workspace 가져오기와 새 제작 프로젝트 복원", () =
   it("기존 목록 reader가 잘못된 항목을 빈 값으로 줄여도 백업은 손상을 알려 준다", () => {
     localStorage.setItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY, JSON.stringify({ schemaVersion: 1, updatedAt: BACKUP_DATE, projects: [{ id: "damaged" }] }));
     expect(() => readCheckedProductionBackupMetadata(localStorage, "damaged")).toThrow(/읽지 못한/u);
+  });
+  it("준비할 때 비어 있던 콘티가 새로 저장되면 기존 백업을 완료 처리하지 않는다", async () => {
+    createStudioProject(localStorage, { id: BACKUP_SCOPE.projectId, title: "원본 작품", kind: "storyboard" });
+    const h = ports();
+    const loadStory = vi.fn<NonNullable<ProductionBackupDevicePorts["loadStory"]>>().mockResolvedValue(null);
+    let unsaved = false;
+    const prepared = await prepareStudioProductionBackup({ scope: BACKUP_SCOPE, storage: localStorage, isCurrent: () => true }, {
+      video: h.repository, loadStory, storyIsUnsaved: () => unsaved, collectWorkspace: async () => [],
+      encode: (input) => encodeStudioProductionBackup(input, backupMediaPorts()),
+      exportColor: async () => ({ manifest: { schemaVersion: 1, records: [] }, assets: [], contentKey: "empty-color-fixture" }),
+    });
+    expect(prepared.draft.story).toBeNull();
+    expect(await prepared.validateSource()).toBe(true);
+    loadStory.mockResolvedValue(backupStory());
+    expect(await prepared.validateSource()).toBe(false);
+    loadStory.mockResolvedValue(null);
+    unsaved = true;
+    expect(await prepared.validateSource()).toBe(false);
+  });
+  it("최초 콘티 쓰기가 진행 중인 작품은 빈 원고로 백업하지 않는다", async () => {
+    createStudioProject(localStorage, { id: BACKUP_SCOPE.projectId, title: "첫 저장 대기", kind: "storyboard" });
+    const h = ports();
+    const encode = vi.fn(encodeStudioProductionBackup);
+    await expect(prepareStudioProductionBackup({ scope: BACKUP_SCOPE, storage: localStorage, isCurrent: () => true }, {
+      video: h.repository, loadStory: async () => null, storyIsUnsaved: () => true,
+      encode: (input) => encode(input, backupMediaPorts()),
+    })).rejects.toMatchObject({ code: "conflict" });
+    expect(encode).not.toHaveBeenCalled();
   });
 });
