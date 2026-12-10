@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { getNativeBundleReleaseCompletionBinding, loadNativeBundleRelease, prepareNativeBundleReleaseCompletion } from "../scripts/lib/creator-bundle-native-release.mjs";
+import { getNativeBundleReleaseCompletionBinding, loadNativeBundleRelease, LUMA_NATIVE_COMPOSITE_CONFIG_PATH, prepareNativeBundleReleaseCompletion } from "../scripts/lib/creator-bundle-native-release.mjs";
 import { BG3D_COMPONENT_UI_ROUTE, readBg3dComponentUiProfile } from "./helpers/studio-bg3d-component-ui-contract.mjs";
 import { runStudioBg3dComponentUi } from "./run-studio-bg3d-component-ui.mjs";
 
@@ -27,7 +27,11 @@ process.env.VITE_STUDIO_LIVE_DEV_PROXY_ENABLED = "false";
 const entryUrl = "/src/__studio-bg3d-component-ui.tsx";
 const entryId = path.join(sourceRoot, "apps/web/src/__studio-bg3d-component-ui.tsx");
 const fixture = path.join(ownRoot, "e2e/fixtures/studio-bg3d-component-ui.tsx");
-const release = loadNativeBundleRelease({ repoRoot: sourceRoot, webPublic: path.join(sourceRoot, "apps/web/public") });
+const release = loadNativeBundleRelease({
+  repoRoot: sourceRoot,
+  webPublic: path.join(sourceRoot, "apps/web/public"),
+  compositeConfigPath: LUMA_NATIVE_COMPOSITE_CONFIG_PATH,
+});
 const completion = getNativeBundleReleaseCompletionBinding(release.descriptor);
 const usedNonces = new Set();
 const html = `<!doctype html><html lang="ko"><head><meta charset="UTF-8"><meta name="color-scheme" content="dark light">
