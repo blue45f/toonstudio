@@ -86,14 +86,21 @@ export async function exerciseBg3dUiDuplicate(page, dialog, mobile, checkpoint) 
   await expect.poll(() => nodeIds(dialog)).toHaveLength(before.length + 1);
   const after = await nodeIds(dialog), duplicateSelection = await selected(dialog);
   expect(duplicateSelection).not.toBe(originalSelection);
-  if (!mobile) {
+  if (mobile) {
+    const more = dialog.getByTestId("bg3d-mobile-viewport-more-btn");
+    if (await more.getAttribute("aria-expanded") !== "true") await more.tap();
+    const menu = dialog.getByTestId("bg3d-mobile-viewport-more-popover");
+    const undo = menu.getByRole("button", { name: "장면 실행 취소", exact: true });
+    await expect(undo).toBeEnabled();
+    await undo.tap();
+    await expect(menu).toBeHidden();
+  } else {
     const more = viewport.getByTestId("bg3d-viewport-more-tools-btn");
     if (await more.getAttribute("aria-expanded") !== "true") await more.click();
+    const undo = viewport.getByRole("button", { name: "실행 취소", exact: true }).filter({ visible: true });
+    await expect(undo).toBeEnabled();
+    await undo.click();
   }
-  const history = mobile ? dialog.getByTestId("bg3d-mobile-viewport-toolbar") : viewport;
-  const undo = history.getByRole("button", { name: "실행 취소", exact: true }).filter({ visible: true });
-  await expect(undo).toBeEnabled();
-  if (mobile) await undo.tap(); else await undo.click();
   await expect.poll(() => nodeIds(dialog)).toEqual(before);
   return { before, after, undone: await nodeIds(dialog), originalSelection, duplicateSelection, placement,
     keyboard: "Control+d", confirmation: mobile ? "touch-aim-and-confirm" : "canvas-click", undo: mobile ? "touch-button" : "button" };
