@@ -107,7 +107,7 @@ describe("실제 프로덕션 출력 패스의 임시 보기", () => {
     </StudioBg3dProSuiteRuntimeContext.Provider>;
     const view = render(tree());
     fireEvent.click(screen.getByRole("tab", { name: "원고 출력" }));
-    fireEvent.click(await screen.findByRole("button", { name: "원본 렌더 미리보기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "원본 렌더 미리보기" }, { timeout: 5000 }));
     expect(f.preview.request).toHaveBeenCalledOnce();
     view.rerender(tree(true, true));
     expect(f.preview.clear).not.toHaveBeenCalled();

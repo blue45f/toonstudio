@@ -81,7 +81,8 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
   const effectiveEditorProps = props.open && restoredDraft
     ? { ...props, initialScene: restoredDraft.document }
     : props;
-  const h = Object.assign(useStudioBg3dEditorState(effectiveEditorProps), {
+  const h = useStudioBg3dEditorState(effectiveEditorProps);
+  const resourceRecoveryHost = Object.assign(h, {
     recoveryQuality: useStudioBg3dRecoveryQuality(currentDraftOpenKey),
   });
   h.unappliedDraftEligible = unappliedDraftEligible;
@@ -289,7 +290,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     setSelectedSharedCharacterElementId: h.setSelectedSharedCharacterElementId,
     setRefTick: h.setRefTick,
   });
-  h.resourceRecovery = useStudioBg3dResourceRecoveryHost(h);
+  h.resourceRecovery = useStudioBg3dResourceRecoveryHost(resourceRecoveryHost);
   h.sectionAuthoring = useStudioBg3dSectionAuthoring(h);
   h.objectClipboard = useStudioBg3dObjectClipboard({
     open: Boolean(h.open), session: h.modalAssetSessionRef, live: h.physicsRuntimeSourceRef, selectedIds: h.selectedIds,
