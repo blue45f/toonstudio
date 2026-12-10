@@ -3,7 +3,8 @@
  *
  * REA 역공학으로 내재화한 5대 서브시스템을 스튜디오 작업공간에 노출한다:
  * 1. 웹 필터 & 슈퍼 프리셋 (24개 카테고리, 고급 프로시저럴 6종 게이팅, 슈퍼 프리셋 필터)
- * 2. 퀵 액션(13종 비파괴 액션 + 가역적 히스토리 복원) & 조정 프리셋 V2(30종)
+ * 2. 레이어 퀵 액션 13종(선택한 그림 레이어를 기기 안에서 실제로 바꾼다 — StudioLayerQuickActionsSection)
+ *    & 조정 프리셋 V2(30종, 예시 픽셀로만 계산하는 미리보기)
  * 3. 레이어 스타일(10종 lfx2/lrFX, 글로벌 라이트 각도 동기화) & 썸네일 클리핑(doc/layer) & 래스터화 가드
  * 4. 얼굴 인식 유동화(Face-Aware Liquify) & 하모나이즈(Harmonize) & 오브젝트 세부 선택(Select Details)
  * 5. BatchPlay 액션 디스크립터 & 25종 블렌드 모드(8BIM 코드 매핑) & NGE 씬 임포터
@@ -35,13 +36,7 @@ import {
 } from "./studio-raster-liquify-harmonize";
 import {
   applyPhotoshopAdjustmentPresetV2ToRgba,
-  evaluatePhotoshopQuickActionEnablement,
-  executePhotoshopQuickAction,
   PHOTOSHOP_ADJUSTMENT_PRESETS_V2,
-  PHOTOSHOP_QUICK_ACTION_CATEGORIES,
-  type PhotoshopQuickActionId,
-  type PhotoshopQuickActionSessionState,
-  revertPhotoshopQuickAction,
 } from "./studio-raster-quick-actions";
 import {
   applyPhotoshopWebFilterPresetToRgba,
@@ -50,6 +45,10 @@ import {
   PHOTOSHOP_WEB_FILTER_CATEGORY_LABELS,
   type PhotoshopWebFilterCategory,
 } from "./studio-raster-web-filter-presets";
+import { StudioLayerQuickActionsSection, type StudioLayerQuickActionHost } from "./StudioLayerQuickActionsSection";
+import "./studio-photo-filter-actions-i18n";
+
+import { useT } from "@/shared/lib/i18n";
 
 type PhotoshopSuiteTabId =
   | "web-filters"
@@ -78,14 +77,17 @@ const SAMPLE_BG_RGBA = new Uint8ClampedArray([
 ]);
 
 export interface StudioPhotoshopFeatureSuitePanelProps {
+  /** 웹 필터 프리셋을 골랐을 때 알린다(예시 미리보기 선택일 뿐, 레이어에는 쓰지 않는다). */
   readonly onApplyFilterPreset?: (presetName: string, category: PhotoshopWebFilterCategory) => void;
-  readonly onExecuteQuickAction?: (actionId: PhotoshopQuickActionId) => void;
+  /** 퀵 액션이 바꿀 선택 레이어와 쓰기 경로. 없으면 퀵 액션 버튼은 이유와 함께 꺼진다. */
+  readonly quickActionHost?: StudioLayerQuickActionHost | null;
 }
 
 export function StudioPhotoshopFeatureSuitePanel({
   onApplyFilterPreset,
-  onExecuteQuickAction,
+  quickActionHost,
 }: StudioPhotoshopFeatureSuitePanelProps = {}): ReactElement {
+  const t = useT();
   const [activeTab, setActiveTab] = useState<PhotoshopSuiteTabId>("web-filters");
 
   // 1. Web Filters state
@@ -112,22 +114,7 @@ export function StudioPhotoshopFeatureSuitePanel({
     return applyPhotoshopWebFilterPresetToRgba(SAMPLE_RGBA, 2, 2, activePreset);
   }, [activePreset]);
 
-  // 2. Quick Actions & Adjustment Presets V2 state
-  const [quickSession, setQuickSession] = useState<PhotoshopQuickActionSessionState>({
-    historyEntryId: "hist-initial",
-    selectedLayerId: "layer-hero",
-    layers: [
-      {
-        id: "layer-hero",
-        name: "주인공 컷 레이어",
-        kind: "pixel",
-        visible: true,
-        opacity: 100,
-        hasUserMask: true,
-        maskApplied: false,
-      },
-    ],
-  });
+  // 2. Adjustment Presets V2 state(퀵 액션 상태는 StudioLayerQuickActionsSection이 가진다)
   const [selectedAdjustmentPresetId, setSelectedAdjustmentPresetId] = useState(
     "cinematic_cine_neutral",
   );
@@ -253,7 +240,7 @@ export function StudioPhotoshopFeatureSuitePanel({
             Adobe Photoshop 내재화 스튜디오 스위트
           </h2>
           <p className="text-xs text-fg-2">
-            프로시저럴 웹 필터 24종 · 비파괴 퀵 액션 13종 · 조정 프리셋 V2 · 10종 레이어 스타일 · 얼굴 인식 유동화 · BatchPlay 액션 엔진
+            프로시저럴 웹 필터 24종 · 레이어 퀵 액션 13종 · 조정 프리셋 V2 · 10종 레이어 스타일 · 얼굴 인식 유동화 · BatchPlay 액션 엔진
           </p>
         </div>
       </header>
@@ -331,11 +318,16 @@ export function StudioPhotoshopFeatureSuitePanel({
             </label>
           </div>
 
+          <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+            {t("studio.photoFilterActions.webFilter.sampleNote", "웹 필터 프리셋은 아래 예시 4픽셀로만 계산해 보여 줘요. 레이어에는 쓰지 않아요.")}
+          </p>
+
           <div className="flex flex-wrap gap-2">
             {visiblePresets.map((preset) => (
               <button
                 key={preset.name}
                 type="button"
+                aria-pressed={activePreset?.name === preset.name}
                 onClick={() => {
                   setSelectedPresetName(preset.name);
                   onApplyFilterPreset?.(preset.name, preset.category);
@@ -364,51 +356,7 @@ export function StudioPhotoshopFeatureSuitePanel({
           aria-label="퀵 액션 & 조정 V2 패널"
           className="flex flex-col gap-3 rounded-lg border border-line bg-card p-3"
         >
-          <div className="flex flex-wrap gap-2">
-            {PHOTOSHOP_QUICK_ACTION_CATEGORIES.flatMap((c) => c.actions).map((action) => {
-              const enablement = evaluatePhotoshopQuickActionEnablement(
-                {
-                  hasMultipleLayersSelected: false,
-                  viewOnly: false,
-                  noLayerSelected: false,
-                  isImageLayerSelected: true,
-                  isSmartObjectLayerSelected: false,
-                  isAdjustmentLayerSelected: false,
-                  isGroupLayerSelected: false,
-                  isLayerClipped: false,
-                  isLayerVisible: true,
-                  layerHasContent: true,
-                },
-                action,
-              );
-              return (
-                <button
-                  key={action.id}
-                  type="button"
-                  disabled={enablement.disabled}
-                  onClick={() => {
-                    const res = executePhotoshopQuickAction(quickSession, action.id);
-                    setQuickSession(res.state);
-                    onExecuteQuickAction?.(action.id);
-                  }}
-                  className="min-h-11 rounded-md border border-line bg-card px-3 py-1.5 text-xs text-fg hover:border-accent focus-visible:outline-none focus-visible:ring-2"
-                >
-                  {action.title}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setQuickSession((prev) => revertPhotoshopQuickAction(prev))}
-              className="min-h-11 rounded-md border border-line bg-card px-3 py-1.5 text-xs text-fg-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2"
-            >
-              마지막 퀵 액션 되돌리기
-            </button>
-          </div>
-
-          <div className="text-xs text-fg-2" data-testid="quick-action-session-summary">
-            레이어 수: {quickSession.layers.length} · 활성 히스토리: {quickSession.historyEntryId}
-          </div>
+          <StudioLayerQuickActionsSection host={quickActionHost} />
 
           <label className="flex items-center gap-2 text-xs text-fg-2">
             <span>조정 프리셋 V2</span>
@@ -424,9 +372,8 @@ export function StudioPhotoshopFeatureSuitePanel({
                 </option>
               ))}
             </select>
-            <span>
-              출력 RGB: {adjustmentPreviewRgba[0]}, {adjustmentPreviewRgba[1]},{" "}
-              {adjustmentPreviewRgba[2]}
+            <span data-testid="adjustment-sample-readout">
+              {t("studio.photoFilterActions.adjustmentSample.readout", { r: adjustmentPreviewRgba[0] ?? 0, g: adjustmentPreviewRgba[1] ?? 0, b: adjustmentPreviewRgba[2] ?? 0 }, "예시 색으로 계산한 RGB: {r}, {g}, {b} · 레이어에는 쓰지 않아요")}
             </span>
           </label>
         </div>

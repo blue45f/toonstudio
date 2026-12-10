@@ -3,12 +3,12 @@
  * 선택된 이미지의 포토 필터(Photo Filter) 보정 인스펙터 — 원클릭 색조 프리셋 +
  * 필터 색 + 농도(density) 슬라이더 + 광도 유지(preserveLuminosity) 체크박스.
  * studio-photo-filter 엔진의 PhotoFilter를 props로 읽고 onPatch/onApplyPreset/onReset으로만 쓴다.
- * StudioPage에서 분리한 순수 프레젠테이션 컴포넌트(상태 없음).
+ * 아래 "고급 웹 필터 · 퀵 액션 스위트"는 펼칠 때만 불러온다. 웹 필터 프리셋은 예시 픽셀 미리보기만 바꾸고(포토 필터
+ * 값도 건드리지 않는다), 퀵 액션은 quickActionHost가 가리키는 선택 레이어를 실제로 바꾼다(REA 16회차).
  */
 import { RotateCcw } from "lucide-react";
 import { Suspense, useState } from "react";
 
-import { StudioImageFilterSection, type ImageFilterSectionProps } from "../filter/StudioImageFilterSection";
 import { StudioCanonicalFilterNotice } from "../filter/StudioCanonicalFilterNotice";
 import { StudioSliderRow, StudioSwatchChip } from "../studio-panel-ui";
 import {
@@ -18,6 +18,9 @@ import {
   type PhotoFilter,
   normalizePhotoFilter,
 } from "./photo-filter";
+
+import type { StudioLayerQuickActionContext, StudioLayerQuickActionHost } from "../filter/StudioLayerQuickActionsSection";
+import type { El, ImageEl } from "../studio-element-model";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -32,16 +35,18 @@ export function StudioPhotoFilterPanel({
   onPatch,
   onApplyPreset,
   onReset,
+  quickActionHost,
 }: {
   value: PhotoFilter;
   onPatch: (patch: Partial<PhotoFilter>) => void;
   onApplyPreset: (v: PhotoFilter) => void;
   onReset: () => void;
+  /** 스위트의 레이어 퀵 액션이 바꿀 선택 레이어와 쓰기 경로. 없으면 퀵 액션은 이유와 함께 꺼진다. */
+  quickActionHost?: StudioLayerQuickActionHost | null;
 }): React.ReactElement {
   // 농도 0(보정 없음)이면 리셋 비활성 + "없음" 프리셋 칩을 활성으로 표시.
   const isIdentity = isIdentityPhotoFilter(value);
   const [featureSuiteOpen, setFeatureSuiteOpen] = useState(false);
-  const [lastAppliedSuiteAction, setLastAppliedSuiteAction] = useState<string | null>(null);
 
   return (
     <div className="space-y-2">
@@ -115,21 +120,8 @@ export function StudioPhotoFilterPanel({
         </summary>
         {featureSuiteOpen ? (
           <div className="space-y-2 border-t border-line p-2.5">
-            {lastAppliedSuiteAction ? (
-              <p role="status" className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2">
-                {lastAppliedSuiteAction}
-              </p>
-            ) : null}
             <Suspense fallback={<p className="text-xs text-fg-3">고급 웹 필터 스위트를 준비하고 있어요.</p>}>
-              <LazyStudioPhotoshopFeatureSuitePanel
-                onApplyFilterPreset={(presetName, category) => {
-                  setLastAppliedSuiteAction(`웹 필터 프리셋 적용: ${presetName} (${category})`);
-                  if (value.density === 0) onPatch({ density: 25 });
-                }}
-                onExecuteQuickAction={(actionId) => {
-                  setLastAppliedSuiteAction(`퀵 액션 실행됨: ${actionId}`);
-                }}
-              />
+              <LazyStudioPhotoshopFeatureSuitePanel quickActionHost={quickActionHost} />
             </Suspense>
           </div>
         ) : null}
@@ -139,13 +131,33 @@ export function StudioPhotoFilterPanel({
   );
 }
 
-export function StudioPhotoFilterSection(props: ImageFilterSectionProps) {
+export interface StudioPhotoFilterSectionProps {
+  readonly selected: ImageEl;
+  /** patchEl과 같은 계약(false = 거절). 퀵 액션은 거절을 보고 실패로 알린다. */
+  readonly onPatch: (patch: Partial<El>) => boolean | void;
+  /** 포토 필터 스위트의 레이어 퀵 액션이 쓸 읽기 주소·보호 이유·마스터 편집 여부. */
+  readonly quickActionContext?: StudioLayerQuickActionContext;
+}
+
+/**
+ * 레거시 호환 서랍의 포토 필터 칸. 공용 StudioImageFilterSection과 같은 값 정규화·적용을 하되, 스위트의 레이어 퀵 액션이
+ * 선택 레이어와 patchEl의 거절 신호(false)를 받아야 해서 패널에 quickActionHost를 직접 넘긴다.
+ */
+export function StudioPhotoFilterSection({ selected, onPatch, quickActionContext }: StudioPhotoFilterSectionProps) {
+  const value = normalizePhotoFilter(selected.photoFilter);
   return (
-    <StudioImageFilterSection
-      {...props}
-      field="photoFilter"
-      panel={StudioPhotoFilterPanel}
-      normalize={normalizePhotoFilter}
+    <StudioPhotoFilterPanel
+      value={value}
+      onPatch={(patch) => {
+        onPatch({ photoFilter: normalizePhotoFilter({ ...value, ...patch }) });
+      }}
+      onApplyPreset={(next) => {
+        onPatch({ photoFilter: next });
+      }}
+      onReset={() => {
+        onPatch({ photoFilter: undefined });
+      }}
+      quickActionHost={{ ...quickActionContext, selected, onPatch }}
     />
   );
 }
