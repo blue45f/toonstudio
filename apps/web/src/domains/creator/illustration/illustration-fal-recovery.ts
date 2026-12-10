@@ -1,10 +1,11 @@
-import { loadStudioFalApiKey } from "../ai/studio-lora-fal";
+import { getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
+import { cancelStudioFalJob, loadStudioFalApiKey } from "../ai/studio-lora-fal";
 import type { StudioLoraJobStorage } from "../ai/studio-lora-training";
 
 import { readIllustrationFalGeneratedImage } from "./illustration-fal-image";
 import {
   createIllustrationFalScopeGuard, IllustrationFalQueueError, illustrationFalQueueUrl,
-  readIllustrationFalQueueJson,
+  readIllustrationBoundedResponse, readIllustrationFalQueueJson,
   type IllustrationFalFetch, type IllustrationFalScopeGuard,
 } from "./illustration-fal-queue";
 import {
@@ -21,6 +22,7 @@ export type { IllustrationFalReceiptRow } from "./illustration-fal-receipts";
 export interface IllustrationFalRecoveryScope {
   readonly actorId: string;
   readonly accountScope: string;
+  readonly sessionRevision?: number;
   readonly signal?: AbortSignal;
 }
 
@@ -119,6 +121,7 @@ export async function queryIllustrationFalReceipt(
     if (payload.status === "IN_QUEUE") return finish("queued");
     if (payload.status === "IN_PROGRESS") return finish("running");
     if (payload.status !== "COMPLETED") throw new IllustrationFalQueueError("invalid-response", "알 수 없는 fal 요청 상태예요. 새로 제출하지 않았어요.");
+    if ("error_type" in payload && payload.error_type === "client_cancelled") return finish("cancelled");
     if ("error" in payload && payload.error !== undefined && payload.error !== null) return finish("failed");
     const output = await getQueueResponse(illustrationFalQueueUrl(snapshot.receipt.modelId, requestId, "result"), context);
     if (!output.found) return finish("not-found");
@@ -137,6 +140,51 @@ export async function queryIllustrationFalReceipt(
     assertReceiptCurrent();
     // 구형 영수증에 없는 도구·화풍·가중치·scale을 현재 선택 모델로 추정하지 않는다.
     return { state: "completed", assertReceiptCurrent, receipt: illustrationFalReceiptRow(receipt, input.accountScope), result: { ...image, model: receipt.modelId } };
+  } catch (error) { scope.assertCurrent(); throw error; }
+  finally { scope.dispose(); }
+}
+
+export function canCancelIllustrationFalReceipt(
+  receipt: Pick<IllustrationFalReceiptRow, "state" | "requestId" | "recoveryState">,
+): boolean {
+  return receipt.state === "submitted" && Boolean(receipt.requestId)
+    && (receipt.recoveryState === undefined || receipt.recoveryState === "queued" || receipt.recoveryState === "running");
+}
+
+/** 화면에서 확인한 요청 ID만 취소한다. 늦은 응답은 그 사이 변경된 기기 기록에 쓰지 않는다. */
+export async function cancelIllustrationFalReceipt(
+  input: IllustrationFalRecoveryScope,
+  target: Pick<IllustrationFalReceiptRow, "operationId" | "modelId" | "requestId">,
+  deps: IllustrationFalRecoveryDependencies = {},
+): Promise<void> {
+  const context = startRecovery({ ...input, sessionRevision: input.sessionRevision ?? getAuthSessionRevision() }, target.operationId, deps);
+  const { scope, snapshot, requestId } = context;
+  try {
+    const { receipt } = snapshot;
+    if (target.requestId !== requestId || target.modelId !== receipt.modelId) {
+      throw new IllustrationFalQueueError("receipt-conflict", "접수 기록이 바뀌었어요. 현재 요청 ID를 확인해 주세요.");
+    }
+    if (!canCancelIllustrationFalReceipt(receipt)) return;
+
+    const cancelUrl = illustrationFalQueueUrl(receipt.modelId, requestId, "result") + "/cancel";
+    const fetchImpl: IllustrationFalFetch = async (url, init) => {
+      scope.assertCurrent();
+      if (url !== cancelUrl || init?.method !== "PUT") {
+        throw new IllustrationFalQueueError("unsafe-queue-url", "허용되지 않은 요청 취소 주소예요.");
+      }
+      const response = await context.fetchImpl(url, init);
+      scope.assertCurrent();
+      const bytes = await readIllustrationBoundedResponse(response, 65_536, init.signal ?? scope.signal);
+      scope.assertCurrent();
+      return new Response(Uint8Array.from(bytes), { status: response.status, headers: response.headers });
+    };
+    const outcome = await cancelStudioFalJob({ fetchImpl, signal: scope.signal }, context.apiKey,
+      { modelId: receipt.modelId, requestId, cancelUrl });
+    scope.assertCurrent();
+    if (!outcome.ok) {
+      throw new IllustrationFalQueueError(outcome.code, "fal 취소 결과를 확인하지 못했어요. 기존 결과 조회로 상태를 확인해 주세요.");
+    }
+    recordIllustrationFalRecoveryState(snapshot, outcome.data === "requested" ? "cancel-requested" : outcome.data, scope);
   } catch (error) { scope.assertCurrent(); throw error; }
   finally { scope.dispose(); }
 }
