@@ -124,4 +124,39 @@ describe("원고 제목과 저장 정보의 일관성", () => {
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(trigger);
   });
+
+  it.each(["trigger", "panel"] as const)("데스크톱 제목 메뉴가 %s에서 Escape를 먼저 받아 제목으로 돌아간다", (origin) => {
+    const lowerEscape = vi.fn((event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) event.preventDefault();
+    });
+    document.addEventListener("keydown", lowerEscape);
+    try {
+      const { trigger, open } = documentMenu(session());
+      const panel = open();
+      const target = origin === "trigger" ? trigger : within(panel).getByRole("button", { name: "원고 정보 닫기" });
+      target.focus();
+
+      fireEvent.keyDown(target, { key: "Escape" });
+
+      expect(screen.queryByRole("group", { name: "문서" })).toBeNull();
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+      expect(document.activeElement).toBe(trigger);
+      expect(lowerEscape).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener("keydown", lowerEscape);
+    }
+  });
+
+  it("데스크톱 제목 메뉴가 바깥 Escape와 이름 입력 중 한글 조합 취소를 가로채지 않는다", () => {
+    const { trigger, open } = documentMenu(session());
+    const panel = open();
+    const title = within(panel).getByRole("textbox", { name: "작품 이름" });
+    title.focus();
+
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(true);
+    expect(fireEvent.keyDown(title, { key: "Escape", isComposing: true })).toBe(true);
+    expect(fireEvent.keyDown(title, { key: "Escape", keyCode: 229 })).toBe(true);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(title);
+  });
 });

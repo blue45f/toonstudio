@@ -38,7 +38,9 @@ export function StudioDrawingClarityMenuPopover({
   const panelId = useId();
   const open = anchor !== null;
   const close = () => setAnchor(null);
-  useStudioRowPopoverDismiss(open, close, [triggerRef, panelRef], () => triggerRef.current, (target) => target.closest(SUBMENU) !== null);
+  useStudioRowPopoverDismiss(open, close, [triggerRef, panelRef], () => triggerRef.current, {
+    alsoInside: (target) => target.closest(SUBMENU) !== null,
+  });
 
   // 하위 메뉴에서 명령을 고르면 `메뉴`도 닫는다. 명령이 대화상자로 초점을 옮기지 않았다면 `메뉴` 단추로 돌려준다.
   useEffect(() => {

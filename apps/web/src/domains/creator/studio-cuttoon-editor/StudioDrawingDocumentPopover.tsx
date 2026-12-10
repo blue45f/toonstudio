@@ -187,7 +187,7 @@ export function StudioDrawingDocumentPopover({ session: s, stages, onTroubleshoo
   const panelId = useId();
   const open = anchor !== null;
   const close = () => { setAnchor(null); };
-  useStudioRowPopoverDismiss(open, close, [triggerRef, panelRef], () => triggerRef.current);
+  useStudioRowPopoverDismiss(open, close, [triggerRef, panelRef], () => triggerRef.current, { escapeWithinSurface: true });
   const title = s.title.trim() || bt("제목 없는 원고", "Untitled draft");
   const pageLabel = s.studioMenubarActivePageLabel.trim() && s.studioMenubarActivePageLabel.trim() !== s.title.trim()
     ? s.studioMenubarActivePageLabel : `${bt("페이지", "Page")} ${s.activePageIndex + 1}`;
