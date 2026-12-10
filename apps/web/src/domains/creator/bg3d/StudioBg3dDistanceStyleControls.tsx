@@ -51,21 +51,21 @@ export function StudioBg3dDistanceLineControls({ line, onChange, referenceHeight
   readonly line: StudioBg3dLineOutputSettings; readonly onChange: (patch: Partial<StudioBg3dLineOutputSettings>) => void;
   readonly referenceHeight?: number; readonly disabled?: boolean;
 }) {
-  const t = useStudioBg3dDistanceStyleText();
+  const panelText = useStudioBg3dDistanceStyleText();
   const profile = line.distanceWidth;
   const blocked = disabled || !line.enabled;
   return <fieldset disabled={blocked} className="mt-3 rounded-xl border border-line p-3 [word-break:keep-all]">
-    <Toggle checked={profile != null} label={t("lineDistance")} onChange={(enabled) => onChange({ distanceWidth: enabled
+    <Toggle checked={profile != null} label={panelText("lineDistance")} onChange={(enabled) => onChange({ distanceWidth: enabled
       ? { nearPx: line.widthPx, farPx: 0.75, referenceMeters: 20 } : null })} />
-    <p className="text-xs leading-relaxed text-fg-2">{t("distanceNote")}</p>
+    <p className="text-xs leading-relaxed text-fg-2">{panelText("distanceNote")}</p>
     {profile ? <>
-      <StudioBg3dStyleNumber id="bg3d-distance-near-width" label={t("nearWidth")} value={profile.nearPx} min={0.25} max={8} step={0.05} unit="px" onCommit={(nearPx) => onChange({ distanceWidth: { ...profile, nearPx } })} />
-      <StudioBg3dStyleNumber id="bg3d-distance-far-width" label={t("farWidth")} value={profile.farPx} min={0.25} max={8} step={0.05} unit="px" onCommit={(farPx) => onChange({ distanceWidth: { ...profile, farPx } })} />
-      <StudioBg3dStyleNumber id="bg3d-line-reference-distance" label={t("reference")} value={profile.referenceMeters} min={0.01} max={100_000} step={0.1} unit="m" onCommit={(referenceMeters) => onChange({ distanceWidth: { ...profile, referenceMeters } })} />
+      <StudioBg3dStyleNumber id="bg3d-distance-near-width" label={panelText("nearWidth")} value={profile.nearPx} min={0.25} max={8} step={0.05} unit="px" onCommit={(nearPx) => onChange({ distanceWidth: { ...profile, nearPx } })} />
+      <StudioBg3dStyleNumber id="bg3d-distance-far-width" label={panelText("farWidth")} value={profile.farPx} min={0.25} max={8} step={0.05} unit="px" onCommit={(farPx) => onChange({ distanceWidth: { ...profile, farPx } })} />
+      <StudioBg3dStyleNumber id="bg3d-line-reference-distance" label={panelText("reference")} value={profile.referenceMeters} min={0.01} max={100_000} step={0.1} unit="m" onCommit={(referenceMeters) => onChange({ distanceWidth: { ...profile, referenceMeters } })} />
     </> : null}
-    <Toggle checked={!line.widthReferenceHeight} label={t("resolution")} onChange={(enabled) => onChange({ widthReferenceHeight: enabled ? null : Math.min(8192, Math.max(64, Math.round(referenceHeight))) })} />
-    <p className="text-xs leading-relaxed text-fg-2">{t("resolutionNote")}</p>
-    {line.widthReferenceHeight ? <StudioBg3dStyleNumber id="bg3d-line-reference-height" label={t("screenHeight")} value={line.widthReferenceHeight} min={64} max={8192} step={1} unit="px" onCommit={(widthReferenceHeight) => onChange({ widthReferenceHeight })} /> : null}
+    <Toggle checked={!line.widthReferenceHeight} label={panelText("resolution")} onChange={(enabled) => onChange({ widthReferenceHeight: enabled ? null : Math.min(8192, Math.max(64, Math.round(referenceHeight))) })} />
+    <p className="text-xs leading-relaxed text-fg-2">{panelText("resolutionNote")}</p>
+    {line.widthReferenceHeight ? <StudioBg3dStyleNumber id="bg3d-line-reference-height" label={panelText("screenHeight")} value={line.widthReferenceHeight} min={64} max={8192} step={1} unit="px" onCommit={(widthReferenceHeight) => onChange({ widthReferenceHeight })} /> : null}
   </fieldset>;
 }
 
@@ -73,7 +73,7 @@ export function StudioBg3dDistanceToneControls({ tone, onChange, disabled = fals
   readonly tone: StudioBg3dToneOutputSettings; readonly onChange: (patch: Partial<StudioBg3dToneOutputSettings>) => void; readonly disabled?: boolean;
   readonly contextKey?: object;
 }) {
-  const t = useStudioBg3dDistanceStyleText();
+  const panelText = useStudioBg3dDistanceStyleText();
   const profile = tone.distanceDensity;
   const [text, setText] = useState("");
   const [notice, setNotice] = useState("");
@@ -82,34 +82,34 @@ export function StudioBg3dDistanceToneControls({ tone, onChange, disabled = fals
   const copy = async () => {
     const epoch = ++clipboardEpoch.current;
     const encoded = serializeStudioBg3dToneClipboard(tone); setText(encoded);
-    try { await navigator.clipboard.writeText(encoded); if (epoch === clipboardEpoch.current) setNotice(t("copied")); }
-    catch { if (epoch === clipboardEpoch.current) setNotice(t("manualCopy")); }
+    try { await navigator.clipboard.writeText(encoded); if (epoch === clipboardEpoch.current) setNotice(panelText("copied")); }
+    catch { if (epoch === clipboardEpoch.current) setNotice(panelText("manualCopy")); }
   };
   const paste = async () => {
     const epoch = ++clipboardEpoch.current;
     let source = text;
-    if (!source.trim()) { try { source = await navigator.clipboard.readText(); } catch { if (epoch === clipboardEpoch.current) setNotice(t("invalid")); return; } }
+    if (!source.trim()) { try { source = await navigator.clipboard.readText(); } catch { if (epoch === clipboardEpoch.current) setNotice(panelText("invalid")); return; } }
     if (epoch !== clipboardEpoch.current || disabled) return;
     const parsed = parseStudioBg3dToneClipboard(source);
-    if (!parsed) { setNotice(t("invalid")); return; }
-    onChange(studioBg3dTonePastePatch(parsed)); setNotice(t("pasted"));
+    if (!parsed) { setNotice(panelText("invalid")); return; }
+    onChange(studioBg3dTonePastePatch(parsed)); setNotice(panelText("pasted"));
   };
   return <section className="mt-3 rounded-xl border border-line p-3 [word-break:keep-all]">
     <fieldset disabled={disabled || tone.mode === "none" || tone.type !== "pattern"}>
-      <Toggle checked={profile != null} label={t("toneDistance")} onChange={(enabled) => onChange({ distanceDensity: enabled
+      <Toggle checked={profile != null} label={panelText("toneDistance")} onChange={(enabled) => onChange({ distanceDensity: enabled
         ? { nearFrequency: tone.frequency, farFrequency: 30, referenceMeters: 20 } : null })} />
-      <p className="text-xs leading-relaxed text-fg-2">{t("toneNote")}</p>
+      <p className="text-xs leading-relaxed text-fg-2">{panelText("toneNote")}</p>
       {profile ? <>
-        <StudioBg3dStyleNumber id="bg3d-tone-near-density" label={t("nearDensity")} value={profile.nearFrequency} min={1} max={200} step={1} onCommit={(nearFrequency) => onChange({ distanceDensity: { ...profile, nearFrequency } })} />
-        <StudioBg3dStyleNumber id="bg3d-tone-far-density" label={t("farDensity")} value={profile.farFrequency} min={1} max={200} step={1} onCommit={(farFrequency) => onChange({ distanceDensity: { ...profile, farFrequency } })} />
-        <StudioBg3dStyleNumber id="bg3d-tone-reference-distance" label={t("reference")} value={profile.referenceMeters} min={0.01} max={100_000} step={0.1} unit="m" onCommit={(referenceMeters) => onChange({ distanceDensity: { ...profile, referenceMeters } })} />
+        <StudioBg3dStyleNumber id="bg3d-tone-near-density" label={panelText("nearDensity")} value={profile.nearFrequency} min={1} max={200} step={1} onCommit={(nearFrequency) => onChange({ distanceDensity: { ...profile, nearFrequency } })} />
+        <StudioBg3dStyleNumber id="bg3d-tone-far-density" label={panelText("farDensity")} value={profile.farFrequency} min={1} max={200} step={1} onCommit={(farFrequency) => onChange({ distanceDensity: { ...profile, farFrequency } })} />
+        <StudioBg3dStyleNumber id="bg3d-tone-reference-distance" label={panelText("reference")} value={profile.referenceMeters} min={0.01} max={100_000} step={0.1} unit="m" onCommit={(referenceMeters) => onChange({ distanceDensity: { ...profile, referenceMeters } })} />
       </> : null}
-      <StudioBg3dStyleNumber id="bg3d-tone-wave" label={t("wave")} value={tone.waveAmount ?? 0} min={0} max={1} step={0.01} onCommit={(waveAmount) => onChange({ waveAmount })} />
-      <StudioBg3dStyleNumber id="bg3d-tone-ink" label={t("ink")} value={tone.inkStrength ?? 1} min={0} max={1} step={0.01} onCommit={(inkStrength) => onChange({ inkStrength })} />
+      <StudioBg3dStyleNumber id="bg3d-tone-wave" label={panelText("wave")} value={tone.waveAmount ?? 0} min={0} max={1} step={0.01} onCommit={(waveAmount) => onChange({ waveAmount })} />
+      <StudioBg3dStyleNumber id="bg3d-tone-ink" label={panelText("ink")} value={tone.inkStrength ?? 1} min={0} max={1} step={0.01} onCommit={(inkStrength) => onChange({ inkStrength })} />
     </fieldset>
-    <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" className={button} disabled={disabled} onClick={() => void copy()}>{t("copy")}</button>
-      <button type="button" className={button} disabled={disabled} onClick={() => void paste()}>{t("paste")}</button></div>
-    <label className="mt-2 block text-xs text-fg-2">{t("clipboard")}<textarea value={text} disabled={disabled} onChange={(event) => setText(event.target.value)} maxLength={32768}
+    <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" className={button} disabled={disabled} onClick={() => void copy()}>{panelText("copy")}</button>
+      <button type="button" className={button} disabled={disabled} onClick={() => void paste()}>{panelText("paste")}</button></div>
+    <label className="mt-2 block text-xs text-fg-2">{panelText("clipboard")}<textarea value={text} disabled={disabled} onChange={(event) => setText(event.target.value)} maxLength={32768}
       className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card p-2 text-xs text-fg" /></label>
     <p role="status" className="mt-2 text-xs leading-relaxed text-fg-2">{notice}</p>
   </section>;
