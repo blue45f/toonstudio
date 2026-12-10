@@ -258,6 +258,8 @@ jobs:
             apps/web/src
             apps/web/public
             config
+            crates/studio-engine-vello/pkg
+            crates/studio-engine-vello/pkg-gpu
             deploy/cloudflare-realtime/src
             packages
             patches
