@@ -31,6 +31,17 @@ describe("영상 마스크의 원본 크기·구간·작업 한도", () => {
     const tiny = planCreativeVideoMask(source, { startSec: 0.001, endSec: 0.002 });
     expect(tiny.timeline.frames.filter((frame) => creativeVideoMaskFrameIsSelected(tiny, frame.timestampUs)).map((frame) => frame.durationUs)).toEqual([1000]);
   });
+  it("마이크로초보다 세밀한 구간은 안쪽으로 맞추고 모든 클러스터를 키프레임으로 탐색한다", () => {
+    const range = { startSec: 0.0300004, endSec: 0.0700006 };
+    const plan = planCreativeVideoMask(source, range);
+    expect(plan.startUs).toBe(30001); expect(plan.endUs).toBe(70000);
+    const selected = plan.timeline.frames.filter((frame) => creativeVideoMaskFrameIsSelected(plan, frame.timestampUs));
+    for (const frame of selected) {
+      expect(frame.timestampUs / 1_000_000).toBeGreaterThanOrEqual(range.startSec);
+      expect((frame.timestampUs + frame.durationUs) / 1_000_000).toBeLessThanOrEqual(range.endSec);
+    }
+    expect(plan.timeline.frames.every((frame) => frame.keyFrame)).toBe(true);
+  });
   it.each([{ durationSec: 20.0001 }, { durationSec: NaN }, { durationSec: 0 }, { width: 3840, height: 2160 }, { width: 4097, height: 100 }, { width: 0 }, { kind: "image" as const }])("지원 범위 밖 원본 %j를 축소하거나 자르지 않는다", (change) => {
     expect(() => inspectCreativeVideoMaskSource({ ...source, ...change })).toThrow();
   });

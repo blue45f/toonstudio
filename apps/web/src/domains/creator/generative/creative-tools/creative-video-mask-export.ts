@@ -104,7 +104,7 @@ export async function createCreativeVideoMask(source: CreativeReference, area: C
     onProgress(0);
     const handle = startWebCodecsVideoExport({ timeline: plan.timeline,
       config: { codec: codec.codecString, width: plan.width, height: plan.height, framerate: CREATIVE_VIDEO_MASK_LIMITS.fps, bitrate, bitrateMode: "variable", latencyMode: "quality", contentHint: "detail", hardwareAcceleration: codec.hardwarePreferenceAccepted ? "prefer-hardware" : "no-preference" },
-      webmCodecId: codec.webmCodecId, codecString: codec.codecString, timestampScaleNs: 100_000,
+      webmCodecId: codec.webmCodecId, codecString: codec.codecString, timestampScaleNs: 1_000,
       maxQueueSize: CREATIVE_VIDEO_MASK_LIMITS.encoderQueue, deps, onProgress: (progress) => { assertGeneratedVideoActive(work.signal); onProgress(Math.min(0.95, progress.ratio * 0.95)); },
     });
     cancelExport = () => handle.cancel();

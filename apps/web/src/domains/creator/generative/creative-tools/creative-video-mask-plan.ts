@@ -41,17 +41,19 @@ export function inspectCreativeVideoMaskSource(source: CreativeReference): Creat
 export function planCreativeVideoMask(source: CreativeReference, range: CreativeVideoMaskRange): CreativeVideoMaskPlan {
   const verified = inspectCreativeVideoMaskSource(source);
   const durationUs = Math.round(verified.durationSec * 1_000_000);
-  const startUs = Math.round(range.startSec * 1_000_000); const endUs = Math.round(range.endSec * 1_000_000);
+  // 마이크로초 미만 입력은 선택 구간 안쪽으로 좁혀 구간 밖 픽셀을 바꾸지 않는다.
+  const startUs = Math.ceil(range.startSec * 1_000_000); const endUs = Math.floor(range.endSec * 1_000_000);
   if (!Number.isFinite(range.startSec) || !Number.isFinite(range.endSec) || range.startSec < 0 || range.endSec > verified.durationSec
     || startUs < 0 || endUs > durationUs || endUs <= startUs || endUs - startUs < 1000) {
     throw new RangeError(t("수정 구간의 시작과 끝을 원본 안에서 0.001초 이상 간격으로 선택해 주세요.", "Choose a source interval at least 0.001 seconds long, with its start before its end."));
   }
   const base = planConstantRateTimeline({ frameCount: Math.ceil(verified.durationSec * CREATIVE_VIDEO_MASK_LIMITS.fps), fps: CREATIVE_VIDEO_MASK_LIMITS.fps });
   const times = [...new Set([0, startUs, endUs, durationUs, ...base.frames.map((frame) => frame.timestampUs).filter((time) => time < durationUs)])].sort((a, b) => a - b);
-  const keyTimes = new Set(base.frames.filter((frame) => frame.keyFrame).map((frame) => frame.timestampUs));
   const frames = times.slice(0, -1).map((timestampUs, index) => ({
     index, sourceIndex: index, timestampUs, durationUs: (times[index + 1] ?? durationUs) - timestampUs,
-    keyFrame: keyTimes.has(timestampUs) || timestampUs === startUs || timestampUs === endUs,
+    // 1µs WebM 시간 단위에서는 24fps 간격이 블록의 상대시간 범위를 넘는다.
+    // 각 프레임을 독립 키프레임으로 만들어 분할된 클러스터도 안전하게 탐색한다.
+    keyFrame: true,
   }));
   return { ...verified, startUs, endUs, timeline: { ...base, frames, durationUs } };
 }

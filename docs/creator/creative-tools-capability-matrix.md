@@ -32,7 +32,7 @@
 | Smart edit | `smart-edit` / 부분 편집 | 연결 · `image-inpaint` | 이미지에 직접 그린 흑백 마스크로 인페인팅. 공개 서비스의 선택·편집 동작 전체와 같다고 판정하지 않음 |
 | Creative upscale | `creative-upscale` / 선명하게 | 연결 · `image-upscale` | Clarity Upscaler 호출. 원본 세부를 확정적으로 복원하는 기능은 아님 |
 | Video recreator | `video-recreate` / 영상 재창작 | 레시피 · `video-reference` | 원본 영상을 참조로 새 클립 생성. 원본 프레임을 유지하는 결정적 편집은 아님 |
-| Edit segment | `segment-edit` / 영상 영역 수정 | 연결 · `video-inpaint` | 원본과 같은 크기·길이의 영상 마스크를 별도로 준비해야 함. 시간 구간 선택 UI와 영상 마스크 저작기는 미연결 |
+| Edit segment | `segment-edit` / 영상 영역 수정 | 연결 · `video-inpaint` | 원본 프레임에서 사각형·브러시 영역과 시간 구간을 정해 같은 크기·길이의 무음 WebM 마스크를 작성. 외부 마스크 업로드도 유지. 물체 추적과 공급자 결과의 구간 밖 영상·음성 보존은 별도 검증 |
 | Visual to prompt | `visual-prompt` / 이미지 설명 추출 | 연결 · `visual-prompt` | Florence-2의 설명 추정 결과. 원래 생성에 사용한 프롬프트 복원은 아님 |
 | Plugins & CLI | `plugins-cli` / MCP·CLI 연결 | 기존 경로 · `/studio/mcp` | 기존 툰스튜디오 연결 안내. 이번 14개 작업의 MCP·CLI 도구 등록을 추가한 것은 아님 |
 | Create video | `video-create` / 영상 만들기 | 연결 · `video-reference` / `video-frames` | 참조 생성과 첫·끝 프레임 생성 선택. 공급자별 입력·해상도·길이 계약 적용 |
@@ -44,7 +44,7 @@
 | Remove BG | `background-remove` / 배경 제거 | 연결 · `image-remove-background` | Bria 배경 제거 결과 회수 |
 | Image resizer | `image-resize` / 크기 변경 | 기기 내 · `resize` | contain/cover 방식과 PNG 출력. 결과는 현재 화면 상태에 있으며 자동으로 유료 작업 원장에 보관되지 않음 |
 | Expand image | `image-expand` / 이미지 확장 | 연결 · `image-expand` | 상하좌우 확장값으로 새 장면 생성 |
-| Separate layers | `layer-separate` / 레이어 분리 | 연결 · `image-layers` | Qwen 이미지 배열의 순서와 layerIndex 보존. 배경층 의미·원래 레이어 구조·벡터 편집성을 보장하지 않음 |
+| Separate layers | `layer-separate` / 레이어 분리 | 연결 · `image-layers` | Qwen 이미지 배열의 layerIndex를 검증하고 층 순서를 선택해 PSD 저장·기존 작화 원고에 새 폴더로 추가. 원본 파일은 보존. 생성된 배경층 의미·원래 제작 레이어 복원·벡터 편집성은 보장하지 않음 |
 | Recreate image | `image-recreate` / 이미지 재창작 | 연결 · `image-edit` | 여러 참조를 사용하는 이미지 편집 |
 | Look swap | `look-swap` / 의상·스타일 변경 | 레시피 · `image-edit` | 인물 보존과 의상 변경을 지시. 전용 가상 착용 모델은 미연결 |
 | Localize image | `image-localize` / 이미지 문구 바꾸기 | 레시피 · `image-edit` | 사용자가 지정한 문구·언어로 편집 요청. OCR·번역 검수·정확한 글자 보존 자동화는 미연결 |
@@ -90,13 +90,13 @@
 
 | 범주 | 현재 확인한 연결 | 부분 연결 또는 미구현 범위 |
 | --- | --- | --- |
-| Canvas | 기존 `/studio/canvas` 라우트와 생성형 제작의 선화·채색 작업실. 결과 이미지의 명시적 전달 버튼 연결 | 대상 서비스 Canvas 전체 동작의 재구현이 아님. 생성된 레이어 배열을 편집 가능한 다층 문서로 한 번에 복원하는 경로는 없음 |
+| Canvas | 기존 `/studio/canvas` 라우트와 생성형 제작의 선화·채색 작업실. 결과 이미지의 명시적 전달 버튼 연결 | 생성된 레이어 배열→PSD→기존 작화 원고의 새 폴더 추가를 연결. 사용자의 적용 확인과 저장 ACK 뒤 반영하며 기존 레이어·Undo·복구 사본을 보존. 외부 편집기 왕복과 대상 서비스 Canvas 전체 동등성은 별도 검증 |
 | AI Agent·다단계 생성 | 기존 `/studio/compose/:sessionId`의 AI 코믹 디렉터 표면과 사용자 주도의 결과 참조 재사용 | 14개 작업을 에이전트가 자동 계획·권한 확인·순차 실행하도록 등록한 연결은 이번 변경에 없음 |
 | Audio / Seed Audio 1.5 | 기존 `/studio/assets/audio` 오디오 소재 작업실. 새 아바타·립싱크 작업은 제공된 음성을 입력으로 사용 | 새 Seed Audio 1.5 어댑터, 텍스트 음성 합성, 자동 번역 더빙은 미연결. 음성 입력 지원을 음성 생성 엔진 확보로 표현하지 않음 |
 | Marketing Studio | 상품·포스터·광고용 생성 레시피 | 캠페인 프로젝트, 판매 채널 게시, 승인·검수, 성과 측정 전체 흐름은 새로 연결하지 않음 |
 | Drama Studio | 기존 모션 웹툰·시나리오 노드 작업실 링크 | 새 작업 이력을 대본·장면·대사 전체 파이프라인으로 자동 동기화하지 않음 |
 | AI Image / Seedream 5.5 | 이미지 생성·편집·마스크·확장·배경 제거·확대·레이어 작업 연결 | 모델별 대체 구현이며 이미지 생성·편집은 Seedream 4.5. Seedream 5.5를 내재화했다는 의미가 아님 |
-| AI Video | 참조·첫/끝 프레임·연장·영상 마스크·아바타·립싱크와 기존 영상 편집기 전달 | 공급자별 별도 계약. 공개 서비스의 모든 모델 선택, 시간 구간 편집, 자동 더빙과 같은 범위는 아님 |
+| AI Video | 참조·첫/끝 프레임·연장·영상 마스크·아바타·립싱크와 기존 영상 편집기 전달 | 공급자별 별도 계약. 시간·영역 마스크 저작은 연결했으나 공개 서비스의 모든 모델 선택, 물체 추적, 자동 번역 더빙과 같은 범위는 아님 |
 | Assets & Elements / Generative sessions | 계정·프로젝트·키 지문별 기기 내 원본·작업 이력, 결과 다운로드·참조 재사용·편집기 전달 | 대상 서비스의 클라우드 자산, 공유 라이브러리, 협업 세션, 기기 간 동기화는 새로 구현하지 않음 |
 | MCP & CLI | 기존 `/studio/mcp` 안내 페이지 링크 | 이번 실행기들의 외부 MCP 도구 또는 CLI 명령 등록은 별도 작업. 카탈로그 링크를 새 프로토콜 지원 완료로 세지 않음 |
 
@@ -166,3 +166,23 @@ finding 1,100개는 분석 도구의 관찰 항목 수이며 취약점 수 또�
 | 타입 | 해당 소스와 의존성의 focused strict TypeScript 검사 | 저장소 전체 CI·번들·아키텍처 게이트 통과 |
 
 **남은 확인:** 실제 개인 계정의 유료 접수·완료·실패·취소와 결과 품질, 전체 CI와 하네스, 전체 앱의 데스크톱·모바일 실브라우저 검증, 실제 저장 용량·코덱·권한 차이, 운영 배포 후 스모크다. 카탈로그·mock 테스트·부분 렌더링만으로 이 확인들을 완료로 표시하지 않는다. Panorama와 Clay renderer의 준비 중 상태 및 상위 작업실의 부분 연결은 그대로 남는다.
+
+
+## 레이어 인계와 영상 마스크의 추가 구현 경계
+
+2026-12-10 후속 구현은 기존 공급자 실행기, 작화 문서, PSD 출력기와 영상 마스크 입력을 연결한다. 이 절의 코드 구현과 실제 공급자의 유료 결과 검증은 별개다.
+
+- `CreativeLayerTransferActions`는 모든 분리 레이어의 인덱스·크기·파일 구조를 검증한다. PSD 저장과 작화 원고 전달을 구분하며 위/아래 층 순서를 명시적으로 선택한다. PNG는 Canvas를 통과시키지 않아 8비트 RGBA·반투명·완전투명 픽셀의 숨은 RGB를 보존한다. 16비트 PNG는 PSD 계약에 따라 8비트로 정규화한다. 저비트 PNG와 현재 디코더가 정확하게 처리하지 못하는 RGB/회색조 색상 키 투명도는 명확히 거절한다. JPEG·WebP는 네이티브 디코더를 사용하므로 PNG와 같은 픽셀 정확성을 포괄적으로 주장하지 않는다.
+- `LayeredStageIncomingPsdBanner`는 전달 즉시 현재 원고를 교체하지 않는다. 사용자 적용 확인 뒤 새로운 폴더에 레이어를 추가하고, 현재 원고의 식별자·revision·계정 수명과 저장 ACK를 확인한다. 취소가 저장 전인지 저장 ACK 뒤인지, 또는 응답이 유실됐는지를 구분한다. 화면 미적용 또는 저장 결과 미확정이면 자동 덮어쓰기를 중지하고 재열기를 안내한다. 기존 복구 사본·레시피와 Undo 기록을 보존하며 수신 메모리 예산에는 유지 중인 원고·Undo·검증 사본을 포함한다.
+- `CreativeVideoMaskEditor`는 선택한 원본 영상에서 한 프레임을 캡처해 공간 영역을 작성하고 시간 구간을 정한다. 마스크는 원본과 같은 크기·길이의 흑백 무음 WebM이며, 선택 시간 밖은 검정이다. 시간은 마이크로초 단위로 시작을 올림·끝을 내림하여 요청 범위를 넓히지 않는다. 원본 파일과 기존 음성은 수정하지 않는다. 물체를 따라가는 마스크, 공급자 산출물의 음성 유지, 구간 밖 프레임의 동일성은 이 마스크 작성기의 보장이 아니다.
+- 작업량 상한은 기존 계약을 따른다. 레이어 출력은 최대 10층·원본 합계 64MiB·추정 작업 메모리 192MiB, 영상 마스크는 최대 20초·2.07MP·256MiB 추정 메모리·8MiB 출력이다. 상한 초과는 실패로 안내하고 개별 원본 다운로드 경로를 유지한다.
+
+### 재현 가능한 검증
+
+`scripts/creator-handoff-browser.mjs`는 실제 Vite 앱·Chrome의 PDF Worker, PNG→PSD, 네이티브 WebP, WebCodecs 마스크, 생성 페이지의 명시적 적용과 SQLite/OPFS 저장·새로고침을 검사한다. 기존 오프라인 guest fixture와 합성 입력을 사용하므로 실계정 인증·제공자 생성·유료 결제·운영 서버 검증을 대신하지 않는다. 보고서의 소스 SHA와 변경 유무, 환경, 개별 검사·원본 해시·화면 자료를 함께 확인한다.
+
+```sh
+PLAYWRIGHT_EXECUTABLE_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' node scripts/creator-handoff-browser.mjs
+```
+
+밝음·어두움·고대비와 데스크톱·모바일의 6개 조합을 모두 실행한다. `CREATOR_HANDOFF_BROWSER_PROFILE` 또는 `CREATOR_HANDOFF_BROWSER_THEME`로 좁힌 실행은 해당 조합의 결과로만 기록한다. `--check`는 소스 존재 확인이며 실제 브라우저 통과가 아니다. 외부 편집기에서 PSD를 여는 검증, 유음 원본의 공급자 결과 비교, 실계정 생성과 운영 적용은 별도 증거가 필요하다.

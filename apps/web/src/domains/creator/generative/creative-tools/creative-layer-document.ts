@@ -6,6 +6,7 @@ import {
 } from "@toonstudio/studio-format-gateway/layered-psd-roundtrip";
 
 import { CREATIVE_LIMITS, type CreativeArtifact } from "./creative-provider-schema";
+import { decodeCreativeLayerPng } from "./creative-layer-png";
 
 export type CreativeLayerOrder = "first-at-bottom" | "first-at-top";
 export const CREATIVE_LAYER_DOCUMENT_LIMITS = Object.freeze({
@@ -52,6 +53,13 @@ function inspectDimensions(bytes: Uint8Array, mime: string): Dimensions {
     size = { width: view.getUint32(16, false), height: view.getUint32(20, false) };
     assertLayeredPsdDimensions(size.width, size.height);
     inspectStudioPngStructure(bytes, size.width, size.height);
+    if (bytes[24] !== 8 && bytes[24] !== 16) throw new Error("현재 레이어 PSD는 8·16비트 PNG를 지원해요. 저비트 PNG 원본은 개별 파일로 다운로드해 주세요.");
+    if (bytes[25] === 0 || bytes[25] === 2) {
+      // 현재 이미지 라이브러리는 RGB·회색조 tRNS를 알파 채널로 해석하지 않는다.
+      for (let offset = 8; offset < bytes.byteLength; offset += 12 + view.getUint32(offset, false)) {
+        if (String.fromCharCode(...bytes.subarray(offset + 4, offset + 8)) === "tRNS") throw new Error("색상 키 투명도 PNG는 투명 픽셀을 검증할 수 없어 묶지 않았어요. RGBA PNG나 개별 원본을 사용해 주세요.");
+      }
+    }
   } else if (mime === "image/jpeg") size = inspectStrictJpegDimensions(bytes);
   else if (mime === "image/webp") size = inspectStrictStaticWebpDimensions(bytes);
   else throw new Error("지원하지 않는 레이어 이미지 형식이에요.");
@@ -86,6 +94,8 @@ async function imageBitmap(blob: Blob, signal: AbortSignal): Promise<ImageBitmap
 }
 
 async function decodePixels(blob: Blob, size: Dimensions, signal: AbortSignal): Promise<Uint8Array> {
+  if (blob.type === "image/png") return decodeCreativeLayerPng(blob, size, signal);
+  // JPEG·WebP는 기존 브라우저 디코더를 유지한다. 원본 파일 바이트는 변경하지 않는다.
   const bitmap = await imageBitmap(blob, signal);
   const canvas = document.createElement("canvas");
   try {
@@ -127,8 +137,13 @@ export async function createCreativeLayerPsd(
     format: "psd", canvasWidth: first.width, canvasHeight: first.height, layers: sources.map(layerMetadata),
   });
   const sourceBytes = sources.reduce((total, source) => total + source.artifact.blob.size, 0);
-  // 디코드 RGBA, 현재 bitmap·canvas·읽기 사본, PSD와 Blob 사본을 함께 계산한다.
-  const workingBytes = sourceBytes + canvasPixels * 4 * (sources.length + 4) + plannedBytes * 2;
+  const largestSourceBytes = Math.max(...sources.map((source) => source.artifact.blob.size));
+  const largestPngBytes = Math.max(0, ...sources.filter((source) => source.artifact.blob.type === "image/png").map((source) => source.artifact.blob.size));
+  // 원본·검사 사본, PNG 입력/해제/16→8비트/색상/반환 버퍼, 보관 RGBA와 PSD·Blob을 함께 계산한다.
+  const decoderBuffers = largestPngBytes > 0 ? 10 : 4;
+  const workingBytes = sourceBytes + largestSourceBytes + largestPngBytes
+    + canvasPixels * 4 * (sources.length + decoderBuffers) + plannedBytes * 2
+    + (largestPngBytes > 0 ? 2 * 1024 * 1024 : 0);
   if (workingBytes > CREATIVE_LAYER_DOCUMENT_LIMITS.maxWorkingBytes) throw new Error("레이어를 함께 여는 데 필요한 메모리가 192MiB 한도를 넘어요. 개별 원본을 다운로드해 주세요.");
   const layers: LayeredPsdRasterInput[] = [];
   for (const source of sources) {

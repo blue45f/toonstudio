@@ -64,6 +64,24 @@ function bytesOf(file: File): Promise<Uint8Array> {
     }; reader.readAsArrayBuffer(file);
   });
 }
+function webmElements(bytes: Uint8Array): Array<{ id: number; data: Uint8Array }> {
+  const elements: Array<{ id: number; data: Uint8Array }> = [];
+  for (let offset = 0; offset < bytes.length;) {
+    const read = (keepMarker: boolean) => {
+      const first = bytes[offset]; if (!first) throw new Error("잘못된 EBML 헤더예요.");
+      let width = 1; let marker = 128;
+      while ((first & marker) === 0 && marker > 1) { width += 1; marker >>= 1; }
+      let value = keepMarker ? first : first & (marker - 1); offset += 1;
+      for (let index = 1; index < width; index += 1) { const next = bytes[offset++]; if (next === undefined) throw new Error("잘린 EBML 헤더예요."); value = value * 256 + next; }
+      return value;
+    };
+    const id = read(true); const size = read(false);
+    if (offset + size > bytes.length) throw new Error("잘린 EBML 데이터예요.");
+    elements.push({ id, data: bytes.subarray(offset, offset + size) }); offset += size;
+  }
+  return elements;
+}
+const webmUint = (bytes: Uint8Array) => bytes.reduce((value, byte) => value * 256 + byte, 0);
 beforeEach(() => {
   configs.length = 0; frames.length = 0; encoders.length = 0; contexts.clear(); duplicate = false; chunkBytes = 8; flushWork = async () => undefined;
   inputPixels = new Uint8ClampedArray([0, 0, 0, 255, 255, 255, 255, 255, 127, 127, 127, 255, 128, 128, 128, 255, 0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255]);
@@ -93,6 +111,35 @@ describe("기존 영상 인코더로 만드는 로컬 흑백 마스크", () => {
     expect(imageData).toMatchObject({ data: new Uint8ClampedArray([0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255]) });
     expect(progress).toHaveBeenLastCalledWith(1); expect([...contexts.keys()].every((canvas) => canvas.width === 0 && canvas.height === 0)).toBe(true);
     expect(source).toMatchObject({ name: "original.mp4", durationSec: 0.125, dataUrl: "data:video/mp4;base64,AAAAAGZ0eXBpc29t" });
+  });
+  it("실제 WebM 바이트의 1µs 시간 경계와 키프레임이 선택 구간을 반올림해 넓히지 않는다", async () => {
+    const precise = { startSec: 0.030049, endSec: 0.070051 };
+    await createCreativeVideoMask(source, area, precise, new AbortController().signal);
+    const file = mocks.read.mock.calls[0]?.[0]; if (!file) throw new Error("출력 파일이 필요해요.");
+    const segment = webmElements(await bytesOf(file)).find((entry) => entry.id === 0x18538067);
+    if (!segment) throw new Error("WebM 세그먼트가 필요해요.");
+    const entries = webmElements(segment.data); const info = entries.find((entry) => entry.id === 0x1549a966);
+    if (!info) throw new Error("WebM 시간 정보가 필요해요.");
+    const timing = webmElements(info.data); const scale = timing.find((entry) => entry.id === 0x2ad7b1);
+    const duration = timing.find((entry) => entry.id === 0x4489);
+    if (!scale || !duration) throw new Error("WebM 시간 단위와 길이가 필요해요.");
+    expect(webmUint(scale.data)).toBe(1000);
+    expect(new DataView(duration.data.buffer, duration.data.byteOffset, duration.data.byteLength).getFloat64(0, false)).toBe(125000);
+    const encoded = entries.filter((entry) => entry.id === 0x1f43b675).flatMap((entry) => {
+      const cluster = webmElements(entry.data); const timestamp = cluster.find((child) => child.id === 0xe7);
+      if (!timestamp) throw new Error("클러스터 시작 시간이 필요해요.");
+      return cluster.filter((child) => child.id === 0xa3).map((block) => ({
+        timestampUs: webmUint(timestamp.data) + new DataView(block.data.buffer, block.data.byteOffset, block.data.byteLength).getInt16(1, false),
+        keyFrame: ((block.data[3] ?? 0) & 128) !== 0, selected: block.data[4] === 255,
+      }));
+    });
+    expect(encoded.map((frame) => frame.timestampUs)).toEqual([0, 30049, 41667, 70051, 83333]);
+    expect(encoded.every((frame) => frame.keyFrame)).toBe(true);
+    encoded.forEach((frame, index) => {
+      if (!frame.selected) return;
+      expect(frame.timestampUs / 1_000_000).toBeGreaterThanOrEqual(precise.startSec);
+      expect((encoded[index + 1]?.timestampUs ?? 125000) / 1_000_000).toBeLessThanOrEqual(precise.endSec);
+    });
   });
   it("코덱 미지원은 외부 마스크 대안을 알리고 유사한 성공 파일을 반환하지 않는다", async () => {
     vi.stubGlobal("VideoEncoder", undefined);
