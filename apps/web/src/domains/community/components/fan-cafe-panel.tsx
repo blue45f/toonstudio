@@ -25,6 +25,7 @@ import {
   type FanCafeKindFilter,
 } from "./fan-cafe-constants";
 import { refreshFanCafeFeed } from "./fan-cafe-feed-refresh";
+import { CafeBoardFeed } from "./CafeBoardFeed";
 import { FanCafeFilterToggle } from "./fan-cafe-filter-toggle";
 import FanPostCard from "./fan-cafe-post-card";
 import { FanPostCardSkeleton } from "./fan-cafe-post-card-skeleton";
@@ -710,6 +711,21 @@ function FanCafePanelContent({
                 ) : null}
               </div>
             )
+          ) : scope === "cafe" && targetId ? (
+            <CafeBoardFeed key={requestSignature} slug={targetId} userId={userId} posts={posts} compact={compact}
+              busy={loading || loadingMore || Boolean(loadError)}
+              onReplyCreated={applyTopLevelReplyDelta}
+              onDeleted={(id) => setPosts((current) => current.filter((post) => post.id !== id))}
+              verifyMine={async (signal) => {
+                const params = new URLSearchParams(apiQuery);
+                params.set("mine", "true");
+                const data = await refreshFanCafeFeed({
+                  query: params.toString(), search: queryText, pages: loadedPagesRef.current,
+                  signal, headers: authHeaders, errorMessage: POSTS_LOAD_ERROR(),
+                });
+                return data.items;
+              }}
+            />
           ) : (
             <div key={`${filterKind}-${sort}-${selectedTag ?? "all"}`} className="ink-cascade flex flex-col gap-3" data-ink-stagger>
               {posts.map((post) => (
