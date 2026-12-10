@@ -104,7 +104,8 @@ export async function clickAndWaitForRenderer(page: Page, target: Locator): Prom
 
 /**
  * 플랫폼 규격을 고르면 프로젝트 도구가 인스펙터를 숨길 수 있다. 재렌더가 끝난 뒤 캔버스 설정을 다시 표시하고,
- * 목표 너비·높이 또는 거절 안내를 기다린다. 호출자가 표시된 치수·안내·URL을 읽어 최종 판정한다.
+ * 뷰포트 원본 치수가 목표에 도달하거나 거절 안내가 뜰 때까지 기다린다.
+ * 호출자는 원본 치수, 인스펙터 표시, 안내 및 URL을 확인한다.
  */
 export async function selectCanvasResizeRow(
   page: Page,
@@ -119,8 +120,8 @@ export async function selectCanvasResizeRow(
   await revealCanvasSize();
   await page.waitForFunction(
     ({ width, height, message }) =>
-      [...document.querySelectorAll(`span[data-studio-document-width="${width}"][aria-label="높이 ${height}px"]`)]
-        .some((node) => node.textContent?.trim() === String(height) && node.getClientRects().length > 0)
+      [...document.querySelectorAll(`[data-studio-logical-w="${width}"][data-studio-logical-h="${height}"]`)]
+        .some((node) => node.getClientRects().length > 0)
       || [...document.querySelectorAll('[role="alert"]')].some((alert) => alert.textContent?.includes(message)),
     { ...expected, message: authorityMessage },
     { timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS },
