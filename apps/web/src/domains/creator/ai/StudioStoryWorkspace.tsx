@@ -16,6 +16,7 @@ import { StudioStoryPublication } from "./StudioStoryPublication";
 import { STORY_FIELD_CLASS as fieldClass, STORY_BUTTON_CLASS as buttonClass, STORY_PRIMARY_CLASS as primaryClass } from "./story-workspace-ui";
 import { useStoryPublication, type StorySavedWork } from "./useStoryPublication";
 import { useStoryWorkspace } from "./useStoryWorkspace";
+import { StudioStoryStorageStatus } from "./StudioStoryStorageStatus";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useT } from "@/shared/lib/i18n";
@@ -86,10 +87,6 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
   const transferInFlight = useRef(false);
   const lifetime = useRef({ active: true, epoch: 0 });
   const importSequence = useRef(0);
-  const latestDocument = useRef(story);
-  latestDocument.current = story;
-  const latestGeneration = useRef(workspace.generation);
-  latestGeneration.current = workspace.generation;
   const [notice, setNotice] = useState<{ readonly error: boolean; readonly text: string } | null>(null);
   const staleCuts = story.canvasText !== story.splitSourceText;
   const scenePackage = useMemo(() => buildTgToTdExportPackage(story.id, story.title, story.cuts), [story.id, story.title, story.cuts]);
@@ -109,10 +106,10 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
 
   const captureOperationScope = () => {
     const epoch = lifetime.current.epoch;
-    const documentId = story.id;
-    const documentGeneration = workspace.generation;
+    const documentId = workspace.getDocument().id;
+    const documentGeneration = workspace.getDocumentGeneration();
     const isCurrent = () => lifetime.current.active && lifetime.current.epoch === epoch;
-    return { isCurrent, isDocumentCurrent: () => isCurrent() && latestDocument.current.id === documentId && latestGeneration.current === documentGeneration };
+    return { isCurrent, isDocumentCurrent: () => isCurrent() && workspace.getDocument().id === documentId && workspace.getDocumentGeneration() === documentGeneration };
   };
 
   const showFailure = (error: unknown) => setNotice({ error: true, text: describeError(error) });
@@ -145,14 +142,14 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
     if (!file) return;
     const sequence = ++importSequence.current;
     const scope = captureOperationScope();
-    const expectedDocument = story;
+    const expectedDocument = workspace.getDocument();
     const isLatest = () => scope.isCurrent() && importSequence.current === sequence;
     setNotice(null);
     try {
       if (file.size > STORY_BACKUP_MAX_BYTES) throw new Error(t("studio.story.largeBackup", "8MB 이하의 스토리 백업을 선택해 주세요."));
       const raw = await file.text();
       if (!isLatest()) return;
-      if (latestDocument.current !== expectedDocument) {
+      if (workspace.getDocument() !== expectedDocument) {
         throw new Error(t("studio.story.importChanged", "백업을 읽는 동안 본문이나 설정이 바뀌었습니다. 현재 편집을 보존했습니다. 백업을 다시 선택해 주세요."));
       }
       workspace.importDocument(raw);
@@ -188,7 +185,16 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
     }
   };
 
+  const storageStatus = <StudioStoryStorageStatus workspace={workspace} onReplaced={() => {
+    setNotice(null); publication.retryLoad();
+  }} download={async (raw) => {
+    const scope = captureOperationScope();
+    try { await downloadFile(raw, "text/plain;charset=utf-8", "story-recovery.txt", scope.isDocumentCurrent); }
+    catch (error) { if (scope.isDocumentCurrent()) showFailure(error); }
+  }} />;
+
   if (publication.entryState !== "ready") return <div className="flex min-w-0 flex-col gap-3 [word-break:keep-all]" data-testid="tooning-pillar-tg">
+    {storageStatus}
     <StudioStoryPublication publication={publication} actorId={actorId} authReady={authReady} provenance={story.provenance} onProvenanceChange={(provenance) => update({ provenance })} />
     <button type="button" className={buttonClass} onClick={() => { void backupDocument(); }}>{t("studio.story.backup", "스토리 백업")}</button>
     {notice && <p role={notice.error ? "alert" : "status"}>{notice.text}</p>}
@@ -212,33 +218,14 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
             <option value="movie">{t("studio.story.movie", "영화 시나리오")}</option>
           </select>
         </label>
-        <button type="button" className={buttonClass} disabled={!workspace.key || workspace.blocked} onClick={() => workspace.saveNow()}>
+        <button type="button" className={buttonClass} disabled={!workspace.key || workspace.blocked || workspace.loading || workspace.saving} onClick={() => { void workspace.saveNow(); }}>
           <Save size={13} aria-hidden />{t("studio.story.save", "지금 저장")}
         </button>
       </div>
-      <p className="text-xs text-fg-3" role="status">
-        {!workspace.key ? t("studio.story.sessionOnly", "임시 작업입니다. 다시 열려면 스토리 백업을 다운로드하세요.")
-          : workspace.blocked ? t("studio.story.saveBlocked", "자동 저장이 중지되었습니다. 기존 저장 내용을 보존하고 있습니다.")
-            : workspace.dirty ? t("studio.story.savePending", "이 브라우저에 자동 저장 대기 중…")
-              : t("studio.story.saved", "이 브라우저에 저장됨")}
-      </p>
-      {workspace.blocked && (
-        <div className="rounded border border-line p-2" role="alert">
-          <p>{workspace.error}</p>
-          <div className="mt-1 flex flex-wrap gap-1">
-            {workspace.recoveryRaw !== null && <button type="button" className={buttonClass} onClick={() => {
-              const scope = captureOperationScope();
-              void downloadFile(workspace.recoveryRaw ?? "", "text/plain;charset=utf-8", "story-recovery.txt", scope.isDocumentCurrent)
-                .catch((error: unknown) => { if (scope.isDocumentCurrent()) showFailure(error); });
-            }}>{t("studio.story.downloadRecovery", "기존 저장 원본 다운로드")}</button>}
-            <button type="button" className={buttonClass} onClick={() => workspace.recoverStorage()}>{t("studio.story.recoverStorage", "기존 원본을 별도 보존하고 현재 문서 저장")}</button>
-          </div>
-        </div>
-      )}
-      {!workspace.blocked && workspace.error && <p role="alert" className="text-danger">{workspace.error}</p>}
+      {storageStatus}
 
-      <StudioStoryCover key={`${story.id}:${workspace.generation}:cover`} story={story} onUpdate={update} />
-      <StudioStoryPublication key={`${story.id}:${workspace.generation}:publication`} publication={publication} actorId={actorId} authReady={authReady} provenance={story.provenance} onProvenanceChange={(provenance) => update({ provenance })} />
+      <StudioStoryCover key={`${story.id}:${workspace.documentGeneration}:cover`} story={story} onUpdate={update} />
+      <StudioStoryPublication key={`${story.id}:${workspace.documentGeneration}:publication`} publication={publication} actorId={actorId} authReady={authReady} provenance={story.provenance} onProvenanceChange={(provenance) => update({ provenance })} />
       {story.remixSource && <p className="rounded border border-line p-2">
         {t("studio.story.remixSource", { title: story.remixSource.title, author: story.remixSource.authorName }, "참조한 원작: {title} · {author}")}
       </p>}
@@ -277,7 +264,7 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
           <div className="flex flex-wrap gap-1">
             {TG_STARTER_PROMPT_SAMPLES.filter((sample) => sample.agentCategory === story.agentCategory).map((sample) => <button key={sample.id} type="button" className={buttonClass} onClick={() => update({ prompt: sample.promptText })}>{t("studio.story.sample", { title: sample.titleKo }, "예시: {title}")}</button>)}
           </div>
-          <StudioStoryConversation key={`${story.id}:${workspace.generation}:conversation`} story={story} onUpdate={update} onGenerate={onGenerateStory} />
+          <StudioStoryConversation key={`${story.id}:${workspace.documentGeneration}:conversation`} story={story} onUpdate={update} onGenerate={onGenerateStory} />
           <p className="rounded bg-accent-soft/30 p-2"><strong>{t("studio.story.localIdea", "로컬 전개 아이디어: ")}</strong>{localIdea.plotSuggestion}</p>
         </div>
       </details>

@@ -3,11 +3,30 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioStoryWorkspace, type StoryGenerationRequest } from "../StudioStoryWorkspace";
-import { createStoryWorkspaceDocument } from "../story-workspace-document";
+import { createStoryWorkspaceDocument, storyWorkspaceStorageKey } from "../story-workspace-document";
+import { createStoryStorageFixture } from "../__fixtures__/story-workspace-storage-fixture";
+import { STORY_WORKSPACE_NAMESPACE } from "../story-workspace-storage";
+import { awaitClosingStoryWrite } from "../story-workspace-close";
 import { deferredStoryResult } from "./story-workspace-test-fixtures";
 
-beforeEach(() => { localStorage.clear(); });
-afterEach(cleanup);
+const { acquireDatabase } = vi.hoisted(() => ({ acquireDatabase: vi.fn() }));
+vi.mock("../story-workspace-storage", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../story-workspace-storage")>();
+  return { ...original, storyWorkspaceStorage: original.createStoryWorkspaceStorage({ openDatabase: () => acquireDatabase() }) };
+});
+vi.mock("../../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: acquireDatabase }));
+let storage = createStoryStorageFixture();
+beforeEach(() => {
+  localStorage.clear(); storage = createStoryStorageFixture(); acquireDatabase.mockResolvedValue(storage.database);
+});
+afterEach(async () => {
+  cleanup();
+  await act(async () => {
+    const keys = new Set(storage.database.kvGet.mock.calls
+      .filter(([namespace]) => namespace === STORY_WORKSPACE_NAMESPACE).map(([, key]) => key));
+    await Promise.all([...keys].map((key) => awaitClosingStoryWrite(key, () => true)));
+  });
+});
 function openConversation() { fireEvent.click(screen.getByText("이야기 설정과 생성 요청")); }
 function prompt(value: string) { fireEvent.change(screen.getByLabelText("생성 요청"), { target: { value } }); }
 function expectBody(value: string) { expect(screen.getByLabelText("스토리 본문")).toHaveProperty("value", value); }
@@ -38,6 +57,41 @@ describe("스토리 추가 질문·수정 대화·버전", () => {
     fireEvent.click(screen.getByText(/^1번 본문 ·/u));
     fireEvent.click(screen.getByRole("button", { name: "1번 본문 버전 복원" }));
     expectBody("원래 본문");
+    expect(screen.getByText(/^2번 본문 ·/u)).toBeTruthy();
+  });
+
+  it("추가 질문과 보관한 본문 버전을 SQLite에 저장하고 다시 열어 복원한다", async () => {
+    const scope = "user-a:conversation-reopen";
+    const key = storyWorkspaceStorageKey(scope); if (!key) throw new Error("저장 키가 없습니다.");
+    storage.seed(scope, createStoryWorkspaceDocument("보관할 첫 본문"));
+    const view = render(<StudioStoryWorkspace workspaceId={scope} onGenerateStory={async () => "대화에만 보관할 답변"} />);
+    await waitFor(() => expectBody("보관할 첫 본문"));
+    openConversation(); prompt("본문을 바꾸지 않는 질문");
+    fireEvent.click(screen.getByRole("button", { name: "추가 질문" }));
+    await screen.findByText("대화에만 보관할 답변");
+    fireEvent.click(screen.getByText("본문 버전과 복원"));
+    fireEvent.click(screen.getByRole("button", { name: "현재 본문 버전 보관" }));
+    fireEvent.change(screen.getByLabelText("스토리 본문"), { target: { value: "저장할 현재 본문" } });
+    fireEvent.click(screen.getByRole("button", { name: "지금 저장" }));
+    await screen.findByText("이 브라우저에 저장됨");
+    const snapshot = await storage.store.read(key);
+    expect(snapshot.document).toMatchObject({
+      version: 2, canvasText: "저장할 현재 본문", bodyRevision: 1, prompt: "본문을 바꾸지 않는 질문",
+      conversation: [{ intent: "question", prompt: "본문을 바꾸지 않는 질문", response: "대화에만 보관할 답변", basisRevision: 0 }],
+      revisions: [{ body: "보관할 첫 본문", reason: "manual" }],
+    });
+    expect(localStorage.getItem(key)).toBeNull();
+    view.unmount();
+    render(<StudioStoryWorkspace workspaceId={scope} scriptInput="새 화면의 초기 대본" />);
+    await waitFor(() => expectBody("저장할 현재 본문"));
+    openConversation();
+    expect(screen.getByLabelText("생성 요청")).toHaveProperty("value", "본문을 바꾸지 않는 질문");
+    expect(screen.getByText("질문·수정 대화 1개")).toBeTruthy();
+    expect(screen.getByText("대화에만 보관할 답변")).toBeTruthy();
+    fireEvent.click(screen.getByText("본문 버전과 복원"));
+    fireEvent.click(screen.getByText(/^1번 본문 ·/u));
+    fireEvent.click(screen.getByRole("button", { name: "1번 본문 버전 복원" }));
+    expectBody("보관할 첫 본문");
     expect(screen.getByText(/^2번 본문 ·/u)).toBeTruthy();
   });
 

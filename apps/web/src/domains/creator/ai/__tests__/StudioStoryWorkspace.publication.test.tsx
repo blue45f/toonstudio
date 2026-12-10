@@ -3,7 +3,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioStoryWorkspace } from "../StudioStoryWorkspace";
-import { createStoryWorkspaceDocument, storyWorkspaceStorageKey } from "../story-workspace-document";
+import { createStoryWorkspaceDocument } from "../story-workspace-document";
+import { createStoryStorageFixture } from "../__fixtures__/story-workspace-storage-fixture";
+import { STORY_WORKSPACE_NAMESPACE } from "../story-workspace-storage";
+import { awaitClosingStoryWrite } from "../story-workspace-close";
 import { deferredStoryResult, storyPublicationFixture, storyReleaseFixture, storyWorkFixture } from "./story-workspace-test-fixtures";
 
 import type { WorkDetail } from "@/platform/creator-client";
@@ -11,11 +14,19 @@ import type { CreatorCommunityPublicationSummary } from "@/shared/lib/creator-co
 
 const api = vi.hoisted(() => ({ createWork: vi.fn(), updateWork: vi.fn(), getWork: vi.fn(), createWorkRelease: vi.fn() }));
 const publicationApi = vi.hoisted(() => ({ publishWorkRelease: vi.fn(), unpublishWork: vi.fn() }));
+const { acquireDatabase } = vi.hoisted(() => ({ acquireDatabase: vi.fn() }));
 vi.mock("@/platform/creator-client", () => api);
 vi.mock("@/platform/creator-self-publishing-client", () => publicationApi);
+vi.mock("../story-workspace-storage", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../story-workspace-storage")>();
+  return { ...original, storyWorkspaceStorage: original.createStoryWorkspaceStorage({ openDatabase: () => acquireDatabase() }) };
+});
+vi.mock("../../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: acquireDatabase }));
+let storage = createStoryStorageFixture();
 
 beforeEach(() => {
   localStorage.clear(); vi.resetAllMocks();
+  storage = createStoryStorageFixture(); acquireDatabase.mockResolvedValue(storage.database);
   api.createWork.mockResolvedValue(storyWorkFixture());
   api.getWork.mockResolvedValue(storyWorkFixture());
   api.updateWork.mockResolvedValue(storyWorkFixture({ revision: 2 }));
@@ -23,7 +34,14 @@ beforeEach(() => {
   publicationApi.publishWorkRelease.mockResolvedValue(storyPublicationFixture());
   publicationApi.unpublishWork.mockResolvedValue(storyPublicationFixture({ state: "unpublished" }));
 });
-afterEach(cleanup);
+afterEach(async () => {
+  cleanup();
+  await act(async () => {
+    const keys = new Set(storage.database.kvGet.mock.calls
+      .filter(([namespace]) => namespace === STORY_WORKSPACE_NAMESPACE).map(([, key]) => key));
+    await Promise.all([...keys].map((key) => awaitClosingStoryWrite(key, () => true)));
+  });
+});
 
 function setTitle(value = "내 원고") { fireEvent.change(screen.getByLabelText("작품 제목"), { target: { value } }); }
 function publishButton() { return screen.getByRole("button", { name: "현재 스토리 게시" }); }
@@ -104,6 +122,7 @@ describe("스토리 저장·게시 실제 연결", () => {
     const saved = deferredStoryResult<WorkDetail>();
     api.createWork.mockReturnValue(saved.promise);
     const view = render(<StudioStoryWorkspace workspaceId="a" actorId="user-a" scriptInput="A 원고" />);
+    await waitFor(() => expect(publishButton().hasAttribute("disabled")).toBe(false));
     setTitle(); fireEvent.click(publishButton());
     await waitFor(() => expect(api.createWork).toHaveBeenCalledOnce());
     view.rerender(<StudioStoryWorkspace workspaceId="b" actorId="user-b" scriptInput="B 원고" />);
@@ -115,11 +134,11 @@ describe("스토리 저장·게시 실제 연결", () => {
 
   it("같은 ID의 백업 교체는 이전 요청을 취소하고 old finally가 새 저장의 busy를 해제하지 않는다", async () => {
     const original = { ...createStoryWorkspaceDocument("이전 원고"), title: "이전 작품" };
-    const key = storyWorkspaceStorageKey("same-modal"); if (!key) throw new Error("저장 키가 없습니다.");
-    localStorage.setItem(key, JSON.stringify(original));
+    storage.seed("same-modal", original);
     const oldSave = deferredStoryResult<WorkDetail>(); const newSave = deferredStoryResult<WorkDetail>();
     api.createWork.mockReturnValueOnce(oldSave.promise).mockReturnValueOnce(newSave.promise);
     render(<StudioStoryWorkspace actorId="user-a" workspaceId="same-modal" />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "서버에 초안 저장" }).hasAttribute("disabled")).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "서버에 초안 저장" }));
     await waitFor(() => expect(api.createWork).toHaveBeenCalledOnce());
     const signal: unknown = api.createWork.mock.calls[0]?.[1];
@@ -150,10 +169,8 @@ describe("스토리 저장·게시 실제 연결", () => {
   });
 
   it("서버 최신 revision을 읽어도 오래된 로컬 편집의 충돌 기준을 바꾸지 않는다", async () => {
-    const key = storyWorkspaceStorageKey("own-work");
-    if (!key) throw new Error("저장 키가 없습니다.");
     const local = { ...createStoryWorkspaceDocument("보존할 로컬 편집"), title: "작업 중", cloudBinding: { actorId: "user-a", workId: "work-a", revision: 1 } };
-    localStorage.setItem(key, JSON.stringify(local));
+    storage.seed("own-work", local);
     api.getWork.mockResolvedValue(storyWorkFixture({ revision: 2 }));
     render(<StudioStoryWorkspace actorId="user-a" workId="work-a" workspaceId="own-work" />);
     await waitFor(() => expectBody("보존할 로컬 편집"));

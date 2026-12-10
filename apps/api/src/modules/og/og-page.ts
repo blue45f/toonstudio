@@ -1,4 +1,5 @@
 import { getTitle } from "../../../../../packages/core/src/catalog";
+import { publicShareImageUrl } from "@toonstudio/contracts/public-share-policy";
 
 import {
   resolvePublicShareOg,
@@ -9,12 +10,13 @@ import {
   resolvePublicOgPage,
   type PublicOgReaders,
 } from "./og-public-pages";
+import { assertPublicOgCatalogReady, PublicOgReadUnavailable, readPublicOgMetadata } from "./og-read";
 
 const DEFAULT_CANONICAL_HOST = "www.toonstudio.cloud";
 const NOINDEX_PRIVATE_ROBOTS = "noindex,nofollow,noarchive";
 const CANONICAL_HOST_PATTERN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/iu;
 const CRAWLER_USER_AGENT_PATTERN =
-  /bot|crawl|spider|facebookexternalhit|kakaotalk|slack|twitter|discord|whatsapp|telegram|line|pinterest|embedly|preview|naver|daum|skype|vkshare/iu;
+  /bot|crawl|spider|Google-InspectionTool|facebookexternalhit|kakaotalk|slack|twitter|discord|whatsapp|telegram|line|pinterest|embedly|preview|naver|daum|skype|vkshare/iu;
 const MARKET_RESOURCE_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\s\S])/iu;
 
@@ -31,6 +33,7 @@ type OgQuery = Readonly<Record<string, unknown>>;
 
 type TitleMetadata = Readonly<{
   title: string;
+  slug?: string;
   synopsis?: string;
   coverImage?: string;
   ageRating?: string;
@@ -64,6 +67,7 @@ type OgReaders = PublicShareOgReaders & PublicOgReaders & Readonly<{
 }>;
 
 export type OgPageResult = Readonly<{
+  status: 200 | 404 | 503;
   html: string;
   cacheControl: string;
   robots?: string;
@@ -92,6 +96,7 @@ type PageMetadata = Readonly<{
   imageAlt: string;
   type: string;
   robots?: string;
+  details?: readonly Readonly<{ label: string; value: string }>[];
 }>;
 
 function escapeHtml(value: unknown): string {
@@ -113,11 +118,23 @@ function queryValue(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function safeDecode(value: unknown): string {
+function canonicalTitleSlug(value: unknown): string | null {
+  if (
+    typeof value !== "string"
+    || !value.trim()
+    || value === "." || value === ".."
+    || value.length > 1_024
+    || value.includes("/") || value.includes("\\")
+    || Array.from(value).some((character) => {
+      const code = character.charCodeAt(0);
+      return code <= 0x1f || code === 0x7f;
+    })
+  ) return null;
   try {
-    return decodeURIComponent(queryValue(value));
+    encodeURIComponent(value);
+    return value;
   } catch {
-    return "";
+    return null;
   }
 }
 
@@ -129,6 +146,17 @@ function canonicalHost(value: string | undefined): string {
 }
 
 function renderHtml(metadata: PageMetadata, structuredData?: unknown): string {
+  // 본문은 공개 여부를 확인한 메타데이터만 사용한다. 원본 문서·비공개 필드는 전달받지 않는다.
+  const heading = metadata.title.replace(/ · 툰스튜디오$/u, "");
+  const details = metadata.details?.filter(({ value }) => value.trim()) ?? [];
+  const image = safePublicImage(metadata.image);
+  const body = `<main>
+      <h1>${escapeHtml(heading)}</h1>
+      <p>${escapeHtml(metadata.description)}</p>
+      ${details.length ? `<dl>${details.map(({ label, value }) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join("")}</dl>` : ""}
+      ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(metadata.imageAlt)}" />` : ""}
+      ${metadata.url ? `<p><a href="${escapeHtml(metadata.url)}">툰스튜디오에서 보기</a></p>` : ""}
+    </main>`;
   const jsonLd = structuredData === undefined
     ? ""
     : `<script type="application/ld+json">${JSON.stringify(structuredData).replace(/</gu, "\\u003c")}</script>`;
@@ -140,23 +168,51 @@ function renderHtml(metadata: PageMetadata, structuredData?: unknown): string {
     <title>${escapeHtml(metadata.title)}</title>
     <meta name="description" content="${escapeHtml(metadata.description)}" />
     ${metadata.robots ? `<meta name="robots" content="${escapeHtml(metadata.robots)}" />` : ""}
-    <link rel="canonical" href="${escapeHtml(metadata.url)}" />
+    ${metadata.url ? `<link rel="canonical" href="${escapeHtml(metadata.url)}" />` : ""}
     <meta property="og:type" content="${escapeHtml(metadata.type)}" />
     <meta property="og:site_name" content="툰스튜디오" />
     <meta property="og:title" content="${escapeHtml(metadata.title)}" />
     <meta property="og:description" content="${escapeHtml(metadata.description)}" />
-    <meta property="og:image" content="${escapeHtml(metadata.image)}" />
+    ${image ? `<meta property="og:image" content="${escapeHtml(image)}" />` : ""}
     <meta property="og:image:alt" content="${escapeHtml(metadata.imageAlt)}" />
-    <meta property="og:url" content="${escapeHtml(metadata.url)}" />
+    ${metadata.url ? `<meta property="og:url" content="${escapeHtml(metadata.url)}" />` : ""}
     <meta property="og:locale" content="ko_KR" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtml(metadata.title)}" />
     <meta name="twitter:description" content="${escapeHtml(metadata.description)}" />
-    <meta name="twitter:image" content="${escapeHtml(metadata.image)}" />
+    ${image ? `<meta name="twitter:image" content="${escapeHtml(image)}" />` : ""}
     ${jsonLd}
   </head>
-  <body></body>
+  <body>${body}</body>
 </html>`;
+}
+
+function safePublicImage(value: string): string | null {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function unavailablePage(status: 404 | 503): OgPageResult {
+  const temporary = status === 503;
+  return {
+    status,
+    html: renderHtml({
+      title: temporary ? "페이지를 잠시 불러올 수 없어요 · 툰스튜디오" : "페이지를 찾을 수 없어요 · 툰스튜디오",
+      description: temporary ? "잠시 후 다시 확인해 주세요." : "요청한 공개 페이지를 찾을 수 없습니다.",
+      url: "",
+      image: "",
+      imageAlt: "",
+      type: "website",
+      robots: NOINDEX_PRIVATE_ROBOTS,
+    }),
+    cacheControl: "no-store",
+    robots: NOINDEX_PRIVATE_ROBOTS,
+    source: "fallback",
+  };
 }
 
 function siteMetadata(origin: string): PageMetadata {
@@ -196,10 +252,8 @@ function validMarketplaceMetadata(value: unknown): value is MarketplaceMetadata 
 }
 
 function titleImage(coverImage: unknown, origin: string): string {
-  const value = cleanText(coverImage, 2_048);
-  if (!value) return `${origin}/og-web.png`;
-  if (/^https?:\/\//iu.test(value)) return value;
-  return `${origin}${value.startsWith("/") ? value : `/${value}`}`;
+  const value = publicShareImageUrl(cleanText(coverImage, 2_048));
+  return value ? new URL(value, origin).toString() : `${origin}/og-web.png`;
 }
 
 function marketLicenseUrl(license: string | undefined, origin: string): string {
@@ -225,6 +279,7 @@ function renderMarketLanding(origin: string, marketPage: string): OgPageResult {
     type: "website",
   };
   return {
+    status: 200,
     html: renderHtml(metadata, {
       "@context": "https://schema.org",
       "@type": isBrowse ? "SearchResultsPage" : "CollectionPage",
@@ -250,20 +305,10 @@ async function renderMarketResource(
 ): Promise<OgPageResult> {
   let resource: MarketplaceMetadata | null = null;
   if (MARKET_RESOURCE_ID_PATTERN.test(identifier) && reader) {
-    try {
-      const candidate = await reader(identifier);
-      resource = validMarketplaceMetadata(candidate) ? candidate : null;
-    } catch {
-      resource = null;
-    }
+    const candidate = await readPublicOgMetadata(reader, identifier);
+    resource = validMarketplaceMetadata(candidate) ? candidate : null;
   }
-  if (!resource) {
-    return {
-      html: renderHtml(siteMetadata(origin)),
-      cacheControl: "no-store",
-      source: "fallback",
-    };
-  }
+  if (!resource) return unavailablePage(404);
 
   const name = cleanText(resource.name, 80);
   const publisher = cleanText(resource.publisher.name, 120);
@@ -279,11 +324,18 @@ async function renderMarketResource(
     image: `${origin}/og-web.png`,
     imageAlt: `${name} 창작 리소스`,
     type: "article",
+    details: [
+      { label: "종류", value: kind },
+      { label: "제작자", value: publisher },
+      { label: "사용권", value: cleanText(resource.license, 80) },
+      { label: "버전", value: cleanText(resource.resourceVersion, 40) },
+    ],
   };
   const tags = Array.isArray(resource.tags)
     ? resource.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 8)
     : [];
   return {
+    status: 200,
     html: renderHtml(metadata, {
       "@context": "https://schema.org",
       "@graph": [
@@ -331,20 +383,9 @@ async function renderTitle(
   slug: string,
   reader: NonNullable<OgReaders["readTitle"]>,
 ): Promise<OgPageResult> {
-  let title: TitleMetadata | null;
-  try {
-    const candidate = await reader(slug);
-    title = validTitleMetadata(candidate) ? candidate : null;
-  } catch {
-    title = null;
-  }
-  if (!title) {
-    return {
-      html: renderHtml(siteMetadata(origin)),
-      cacheControl: "no-store",
-      source: "fallback",
-    };
-  }
+  const candidate = await readPublicOgMetadata(reader, slug);
+  const title = validTitleMetadata(candidate) ? candidate : null;
+  if (!title) return unavailablePage(404);
 
   const synopsis = cleanText(title.synopsis, 160)
     || `툰스튜디오에서 ${title.title}의 평점, 연재 플랫폼, 가격을 확인하세요.`;
@@ -355,7 +396,9 @@ async function renderTitle(
       : []),
   ].filter(Boolean).join(" · ");
   const description = subheading ? `${subheading} — ${synopsis}` : synopsis;
-  const url = `${origin}/title/${encodeURIComponent(slug)}`;
+  // 카탈로그는 id와 slug를 모두 찾지만 표준 주소는 브라우저·사이트맵과 같은 실제 slug다.
+  const canonicalSlug = canonicalTitleSlug(title.slug) ?? slug;
+  const url = `${origin}/title/${encodeURIComponent(canonicalSlug)}`;
   // HTML만 받는 크롤러에게도 작품 상세 화면과 같은 성인물 색인 제외 정책을 적용한다.
   const robots = title.ageRating === "19" ? NOINDEX_PRIVATE_ROBOTS : undefined;
   const image = titleImage(title.coverImage, origin);
@@ -383,6 +426,7 @@ async function renderTitle(
     };
   }
   return {
+    status: 200,
     html: renderHtml({
       title: `${title.title} · 툰스튜디오`,
       description,
@@ -391,6 +435,12 @@ async function renderTitle(
       imageAlt: `${title.title} 작품 표지`,
       type: "book",
       robots,
+      details: [
+        { label: "작가", value: cleanText(title.author, 120) },
+        { label: "장르", value: Array.isArray(title.genres) ? title.genres.filter((genre): genre is string => typeof genre === "string").slice(0, 8).map((genre) => cleanText(genre, 40)).join(" · ") : "" },
+        { label: "공개 연도", value: title.releaseYear ? String(title.releaseYear) : "" },
+        { label: "평점", value: ratingCount > 0 && ratingValue > 0 ? `${Math.round(ratingValue * 10) / 10} / 5 (${ratingCount}명 참여)` : "" },
+      ],
     }, {
       "@context": "https://schema.org",
       "@graph": [
@@ -421,12 +471,22 @@ export async function renderOgPage(input: OgPageInput = {}): Promise<OgPageResul
 
   if (!isCrawlerUserAgent(input.userAgent)) {
     return {
+      status: 200,
       html: renderHtml(siteMetadata(origin)),
       cacheControl: "no-store",
       source: "site",
     };
   }
 
+  try {
+    return await renderCrawlerPage(origin, query, input.readers ?? {});
+  } catch (error) {
+    if (error instanceof PublicOgReadUnavailable) return unavailablePage(503);
+    throw error;
+  }
+}
+
+async function renderCrawlerPage(origin: string, query: OgQuery, readers: OgReaders): Promise<OgPageResult> {
   const marketPage = cleanText(query.marketPage, 16);
   if (marketPage === "home" || marketPage === "browse") {
     return renderMarketLanding(origin, marketPage);
@@ -435,14 +495,13 @@ export async function renderOgPage(input: OgPageInput = {}): Promise<OgPageResul
   if (Object.hasOwn(query, "marketResourceId")) {
     return renderMarketResource(
       origin,
-      safeDecode(query.marketResourceId),
-      input.readers?.readMarketResource,
+      queryValue(query.marketResourceId),
+      readers.readMarketResource,
     );
   }
 
   if (Object.hasOwn(query, "publicPath")) {
     const rawPath = queryValue(query.publicPath);
-    const readers = input.readers ?? {};
     const publicPage = await resolvePublicOgPage(origin, rawPath, {
       readAuthor: readers.readAuthor ?? readers.readCatalogAuthor,
       readCreatorProfile: readers.readCreatorProfile,
@@ -455,40 +514,38 @@ export async function renderOgPage(input: OgPageInput = {}): Promise<OgPageResul
     });
     if (publicPage) {
       return {
+        status: 200,
         html: renderHtml(publicPage.metadata, publicPage.structuredData),
         cacheControl: publicPage.cacheControl,
         source: "public",
       };
     }
-    return {
-      html: renderHtml(siteMetadata(origin)),
-      cacheControl: "no-store",
-      source: "fallback",
-    };
+    return unavailablePage(404);
   }
 
   const publicShare = await resolvePublicShareOg({
     origin,
     query,
-    readers: input.readers,
+    readers,
   });
   if (publicShare.status === "resolved") {
     return {
+      status: 200,
       html: renderHtml(publicShare.metadata, publicShare.structuredData),
       cacheControl: publicShare.cacheControl,
       source: publicShare.source,
     };
   }
   if (publicShare.status === "fallback" || !Object.hasOwn(query, "slug")) {
-    return {
-      html: renderHtml(siteMetadata(origin)),
-      cacheControl: "no-store",
-      source: "fallback",
-    };
+    return unavailablePage(404);
   }
 
-  const slug = safeDecode(query.slug);
-  const readTitle = input.readers?.readTitle
-    ?? ((identifier: string) => getTitle(identifier) ?? null);
+  // Nest가 이미 파싱한 query를 재디코딩하면 이름의 '%' 또는 '%20'이 바뀐다.
+  const slug = canonicalTitleSlug(queryValue(query.slug));
+  if (!slug) return unavailablePage(404);
+  const readTitle = readers.readTitle ?? ((identifier: string) => {
+    assertPublicOgCatalogReady();
+    return getTitle(identifier) ?? null;
+  });
   return renderTitle(origin, slug, readTitle);
 }

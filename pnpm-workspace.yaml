@@ -148,7 +148,13 @@ overrides:
   'browserslist@>=4.0.0 <4.28.7': 4.28.7
   'smol-toml@>=1.0.0 <1.7.1': 1.7.1
   '@tootallnate/once@>=2.0.0 <2.0.1': 2.0.1
-  'protobufjs@>=7.5.0 <7.6.5': 7.6.5
+  # Dependabot #153(GHSA-85hq-9rm8-3w8q)·#154(GHSA-vr58-973w-rrxh):
+  # 필드·메시지 경계 외 디코딩과 Any.fromObject 무제한 재귀를 수정한 7.6.6으로 올린다.
+  'protobufjs@<=7.6.5': 7.6.6
+  # Dependabot #155(GHSA-9j36-46c5-8qff)·#156(GHSA-2xp8-p559-r942)·#157(GHSA-4x64-245j-54h4):
+  # @capacitor/assets -> node-html-parser -> css-select 경로의 선택자 스택 오버플로와
+  # 원시 CSS 구분자 주입을 수정한 8.1.0으로 올린다(Node >=24 require(esm) 호환).
+  'css-what@<8.1.0': 8.1.0
   'body-parser@>=1.0.0 <1.20.9': 1.20.9
   'body-parser@>=2.0.0 <2.4.0': 2.4.0
   'zod@<4.6.6': 4.6.7

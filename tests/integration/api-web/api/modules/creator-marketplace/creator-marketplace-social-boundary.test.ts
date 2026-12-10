@@ -1,12 +1,23 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { CREATOR_MARKETPLACE_SOCIAL_THREAD_PREFIX } from "@toonstudio/contracts/creator-marketplace-social-namespace";
 import { describe, expect, it } from "vitest";
+
+import { creatorMarketplaceCatalogSocialKey } from "../../../../../../apps/api/src/modules/creator-marketplace/creator-marketplace-catalog-metrics";
 
 const root = process.cwd();
 const service = readFileSync(resolve(
   root,
   "apps/api/src/modules/creator-marketplace/creator-marketplace-social.service.ts",
+), "utf8");
+const reviewContext = readFileSync(resolve(
+  root,
+  "apps/api/src/modules/creator-marketplace/creator-marketplace-review-context.ts",
+), "utf8");
+const catalogMetrics = readFileSync(resolve(
+  root,
+  "apps/api/src/modules/creator-marketplace/creator-marketplace-catalog-metrics.ts",
 ), "utf8");
 const controller = readFileSync(resolve(
   root,
@@ -35,25 +46,37 @@ const genericReviewFeed = readFileSync(resolve(
 
 describe("creator marketplace social boundaries", () => {
   it("stores package-level discussion under a collision-resistant identity", () => {
-    expect(service).toContain(
-      'const MARKET_SOCIAL_KEY_PREFIX = "toonspectrum:market-package:"',
-    );
-    expect(service).toContain("creatorMarketplacePackageIdentityPreimage");
-    expect(service).toContain('createHash("sha256")');
+    expect(service).toContain('from "./creator-marketplace-review-context"');
+    expect(service).toContain("const key = socialKey(resource)");
+    expect(reviewContext).toContain("creatorMarketplaceCatalogSocialKey(resource.publisher.id, resource.packageId)");
+    expect(catalogMetrics).toContain("creatorMarketplacePackageIdentityPreimage");
+    expect(catalogMetrics).toContain('createHash("sha256")');
+    expect(CREATOR_MARKETPLACE_SOCIAL_THREAD_PREFIX).toBe("toonspectrum:market-package:");
+    const key = creatorMarketplaceCatalogSocialKey("publisher", "official/brush/ink");
+    expect(key).toMatch(/^toonspectrum:market-package:[a-f0-9]{64}$/u);
+    expect(creatorMarketplaceCatalogSocialKey(" publisher ", " official/brush/ink ")).toBe(key);
+    expect(creatorMarketplaceCatalogSocialKey("publisher/official", "brush/ink")).not.toBe(key);
+    expect(creatorMarketplaceCatalogSocialKey("other", "official/brush/ink")).not.toBe(key);
     expect(service).toContain("reviewReplies.reviewId");
     expect(service).toContain("reviews.titleId");
     expect(service).toContain("reviewLikes.reviewId");
   });
 
   it("uses exact Studio evidence where the installer supports it and labels fallback honestly", () => {
-    const eligibility = service.slice(
-      service.indexOf("private async assertReviewEligible"),
-      service.indexOf("async page("),
+    const eligibility = reviewContext.slice(
+      reviewContext.indexOf("export async function assertMarketplaceReviewEligible"),
+      reviewContext.indexOf("export interface MarketplaceReviewUserRow"),
     );
-    expect(service).toContain("CREATOR_MARKETPLACE_STUDIO_CONFIRMABLE_KINDS");
-    expect(service).toContain(
+    expect(service).toContain("await assertMarketplaceReviewEligible(resource, userId)");
+    expect(service).toContain("loadMarketplaceReviewMembership(resource, authorIds)");
+    expect(reviewContext).toContain("CREATOR_MARKETPLACE_STUDIO_CONFIRMABLE_KINDS");
+    expect(reviewContext).toContain(
       "creatorMarketplaceLibraryItems.lastConfirmedResourceVersion",
     );
+    expect(reviewContext).toContain("eq(creatorMarketplaceLibraryItems.publisherId, resource.publisher.id)");
+    expect(reviewContext).toContain("eq(creatorMarketplaceLibraryItems.packageId, resource.packageId)");
+    expect(eligibility).toContain("if (resource.publisher.id === userId)");
+    expect(eligibility).toContain("if (!membership)");
     expect(eligibility).toContain("membership.studioInstallVerified");
     expect(eligibility).toContain("studioVerificationSupported(resource)");
     expect(eligibility).toContain('qualification: "studio"');

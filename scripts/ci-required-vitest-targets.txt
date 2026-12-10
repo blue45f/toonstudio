@@ -201,6 +201,10 @@ apps/web/src/domains/creator/StudioWriterRoomPanel.test.tsx
 apps/web/src/domains/creator/a11y/use-studio-window-keyboard-focus.test.tsx
 apps/web/src/domains/creator/ai/StudioAiProvenancePanel.test.tsx
 apps/web/src/domains/creator/ai/StudioAiSuperSuiteModal.test.tsx
+apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.lifecycle.test.tsx
+apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.test.tsx
+apps/web/src/domains/creator/ai/__tests__/story-workspace-close.test.ts
+apps/web/src/domains/creator/ai/__tests__/story-workspace-storage.test.ts
 apps/web/src/domains/creator/ai/canon/bundled-canon-avatars.test.ts
 apps/web/src/domains/creator/ai/studio-ai-client.test.ts
 apps/web/src/domains/creator/ai/studio-ai-codec-lazy-boundary.test.ts
@@ -552,6 +556,7 @@ apps/web/src/domains/creator/export/studio-svg-panel-clip.test.ts
 apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx
 apps/web/src/domains/creator/generative/LayeredStageLegacyImportControls.test.tsx
 apps/web/src/domains/creator/generative/LayeredStageStorageRecoveryControls.test.tsx
+apps/web/src/domains/creator/generative/MotionWorkflowPanel.test.tsx
 apps/web/src/domains/creator/generative/StudioCreativeImageWorkspace.test.tsx
 apps/web/src/domains/creator/generative/StudioGenerativePage.export.test.tsx
 apps/web/src/domains/creator/generative/StudioGenerativePage.test.tsx
@@ -561,11 +566,15 @@ apps/web/src/domains/creator/generative/creative-image-engine.test.ts
 apps/web/src/domains/creator/generative/creative-image-history.test.ts
 apps/web/src/domains/creator/generative/creative-image-pending.test.ts
 apps/web/src/domains/creator/generative/creative-tools/CreativeArtifactGallery.test.tsx
+apps/web/src/domains/creator/generative/creative-tools/CreativeJobHistory.test.tsx
 apps/web/src/domains/creator/generative/creative-tools/CreativeMaskEditor.test.tsx
 apps/web/src/domains/creator/generative/creative-tools/CreativeMediaWorkbench.test.tsx
 apps/web/src/domains/creator/generative/creative-tools/CreativeToolComposer.test.tsx
 apps/web/src/domains/creator/generative/creative-tools/creative-input.test.ts
+apps/web/src/domains/creator/generative/creative-tools/creative-job-legacy-check.test.ts
+apps/web/src/domains/creator/generative/creative-tools/creative-job-legacy-reader.test.ts
 apps/web/src/domains/creator/generative/creative-tools/creative-job-manager.test.ts
+apps/web/src/domains/creator/generative/creative-tools/creative-job-migration.test.ts
 apps/web/src/domains/creator/generative/creative-tools/creative-job-store.test.ts
 apps/web/src/domains/creator/generative/creative-tools/creative-provider.test.ts
 apps/web/src/domains/creator/generative/creative-tools/creative-tool-request.test.ts
@@ -578,6 +587,9 @@ apps/web/src/domains/creator/generative/layered-stage-document.test.ts
 apps/web/src/domains/creator/generative/layered-stage-sqlite-storage.test.ts
 apps/web/src/domains/creator/generative/layered-stage-storage-authority.test.ts
 apps/web/src/domains/creator/generative/layered-stage-storage-compatibility.test.ts
+apps/web/src/domains/creator/generative/motion-workflow-editor.test.ts
+apps/web/src/domains/creator/generative/motion-workflow-storage.test.ts
+apps/web/src/domains/creator/generative/motion-workflow.test.ts
 apps/web/src/domains/creator/generative/studio-collab-palette-recipe-bundle.test.ts
 apps/web/src/domains/creator/generative/use-layered-stage-document-recovery.test.tsx
 apps/web/src/domains/creator/generative/use-layered-stage-document.test.tsx

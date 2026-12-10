@@ -1,5 +1,6 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
+import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../../ai/studio-comic-auth-scope";
 import { parseCreativeRequest, type CreativeArtifact, type CreativeRequest } from "./creative-provider-schema";
 import { cancelCreativeTool, creativeRequestFingerprint, downloadCreativeTool, pollCreativeTool, submitCreativeTool } from "./creative-provider";
 import { createCreativeJobStore, type CreativeJob, type CreativeJobSummary, type CreativeJobStore } from "./creative-job-store";
@@ -25,6 +26,7 @@ interface Session {
   readonly key: string;
   readonly scope: string;
   readonly lifetime: AbortController;
+  readonly auth: ReturnType<typeof captureStudioComicAuthScope>;
 }
 export interface CreativeJobManagerOptions {
   readonly ownerId: string;
@@ -61,18 +63,18 @@ export function createCreativeJobManager(options: CreativeJobManagerOptions) {
   let snapshot: CreativeJobSnapshot = { ready: false, busy: false, jobs: [], error: "" };
   const operations = new Set<AbortController>();
   const listeners = new Set<() => void>();
-  const current = (context: Session) => !disposed && session === context && generation === context.generation && options.key().trim() === context.key;
+  const current = (context: Session) => !disposed && session === context && generation === context.generation && options.key().trim() === context.key && studioComicAuthScopeIsCurrent(context.auth);
   const emit = (patch: Partial<CreativeJobSnapshot>) => {
     if (disposed) return;
     snapshot = { ...snapshot, ...patch };
     for (const listener of listeners) listener();
   };
   const invalidate = (context: Session) => {
-    if (disposed || session !== context || options.key().trim() === context.key) return;
+    if (disposed || session !== context || options.key().trim() === context.key && studioComicAuthScopeIsCurrent(context.auth)) return;
     context.lifetime.abort();
     for (const operation of operations) operation.abort();
     operations.clear();
-    emit({ ready: false, busy: false, jobs: [], legacyImportAvailable: false, cleanupPending: false, error: t("API 키가 바뀌었어요. 새 범위의 작업을 다시 읽어 주세요.", "The API key changed. Reload jobs for the new scope.") });
+    emit({ ready: false, busy: false, jobs: [], legacyImportAvailable: false, cleanupPending: false, error: t("계정 또는 API 키가 바뀌었어요. 새 범위의 작업을 다시 읽어 주세요.", "The account or API key changed. Reload jobs for the new scope.") });
   };
   const active = (context: Session, signal: AbortSignal) => {
     if (!current(context) || signal.aborted) { invalidate(context); throw new DOMException("Aborted", "AbortError"); }
@@ -173,40 +175,59 @@ export function createCreativeJobManager(options: CreativeJobManagerOptions) {
     }
   }
 
+  async function initialize(): Promise<void> {
+    disposed = false;
+    session?.lifetime.abort();
+    for (const controller of operations) controller.abort();
+    operations.clear();
+    generation += 1;
+    emit({ ready: false, busy: true, jobs: [], legacyImportAvailable: false, cleanupPending: false, error: "" });
+    let context: Session | undefined;
+    try {
+      const key = options.key().trim();
+      context = { generation, key, scope: creativeJobScope(options.ownerId, options.projectId, key), lifetime: new AbortController(), auth: captureStudioComicAuthScope() };
+      session = context;
+      for (const [key, receipt] of pendingReceipts) {
+        if (receipt.scope !== context.scope) continue;
+        active(context, context.lifetime.signal);
+        const saved = await repository.update(context.scope, receipt.id,
+          { state: "queued", providerRequestId: receipt.providerRequestId, updatedAt: now(), error: undefined }, guard(context, context.lifetime.signal));
+        active(context, context.lifetime.signal);
+        if (saved.providerRequestId !== receipt.providerRequestId) throw new Error(t("접수 영수증을 복구하지 못했어요.", "Could not restore the submission receipt."));
+        pendingReceipts.delete(key);
+      }
+      await reload(context, context.lifetime.signal);
+    } catch (cause) {
+      if (!disposed && (!context || current(context))) emit({ ready: false, error: message(cause, context) });
+    } finally {
+      if (context) invalidate(context);
+      if (!disposed && (!context || current(context))) emit({ busy: operations.size > 0 });
+    }
+  }
   return {
     getSnapshot: () => snapshot,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    async initialize(): Promise<void> {
-      disposed = false;
-      session?.lifetime.abort();
-      for (const controller of operations) controller.abort();
-      operations.clear();
-      generation += 1;
-      emit({ ready: false, busy: true, jobs: [], legacyImportAvailable: false, cleanupPending: false, error: "" });
-      let context: Session | undefined;
+    initialize,
+    async retryInitialize(): Promise<void> {
+      if (disposed || snapshot.busy) return;
+      const version = generation; const key = options.key().trim(); const auth = captureStudioComicAuthScope();
+      const retryCurrent = () => !disposed && version === generation && options.key().trim() === key && studioComicAuthScopeIsCurrent(auth);
+      emit({ busy: true });
       try {
-        const key = options.key().trim();
-        context = { generation, key, scope: creativeJobScope(options.ownerId, options.projectId, key), lifetime: new AbortController() };
-        session = context;
-        for (const [key, receipt] of pendingReceipts) {
-          if (receipt.scope !== context.scope) continue;
-          active(context, context.lifetime.signal);
-          const saved = await repository.update(context.scope, receipt.id,
-            { state: "queued", providerRequestId: receipt.providerRequestId, updatedAt: now(), error: undefined }, guard(context, context.lifetime.signal));
-          active(context, context.lifetime.signal);
-          if (saved.providerRequestId !== receipt.providerRequestId) throw new Error(t("접수 영수증을 복구하지 못했어요.", "Could not restore the submission receipt."));
-          pendingReceipts.delete(key);
-        }
-        await reload(context, context.lifetime.signal);
-      } catch (cause) {
-        if (!disposed && (!context || current(context))) emit({ ready: false, error: message(cause, context) });
-      } finally {
-        if (context) invalidate(context);
-        if (!disposed && (!context || current(context))) emit({ busy: operations.size > 0 });
+        const { retryFailedStudioLocalDatabaseOpen } = await import("../../studio-local-database-runtime");
+        if (!retryCurrent()) return;
+        await retryFailedStudioLocalDatabaseOpen();
+        if (!retryCurrent()) return;
+        await initialize();
+      } catch (cause) { if (retryCurrent()) emit({ ready: false, error: message(cause, session) }); }
+      finally {
+        if (session) invalidate(session);
+        if (retryCurrent()) emit({ busy: operations.size > 0 });
       }
     },
     async start(value: CreativeRequest): Promise<string | null> {
       const id = await run(async (context, controller) => {
+        if (snapshot.legacyImportAvailable) throw new Error(t("새 작업 전에 이전 작업 확인을 눌러 주세요.", "Check previous jobs before starting a new job."));
         const captured = parseCreativeRequest(value);
         if (!captured.costConfirmed) throw new Error(t("이번 생성의 비용을 확인해 주세요.", "Confirm billing for this generation."));
         const input = parseCreativeRequest({ ...captured, costConfirmed: false });

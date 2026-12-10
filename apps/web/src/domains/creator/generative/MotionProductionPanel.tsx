@@ -5,6 +5,7 @@ import type { IncomingGeneratedVideo } from "./GeneratedClipEditor";
 import { MOTION_OPERATIONS, buildMotionPayload, initialMotionFields, motionOperation, motionScope, motionResourceIdSchema, type MotionJob, type MotionOperation } from "./motion-production-contract";
 import { motionFileData, readMotionCatalog, submitMotionRequest, uploadMotionInput, type MotionCatalog, type MotionCatalogItem } from "./motion-production-client";
 import { createMotionProductionManager, withMotionSubmissionLock, type MotionProductionManager, type MotionProductionSnapshot } from "./motion-production-manager";
+import { MotionDirectorAssistantCard } from "./MotionDirectorAssistantCard";
 
 const FIELD = "min-h-11 min-w-0 w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
@@ -164,6 +165,19 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
         <button type="button" className={BUTTON + " self-end"} disabled={busy || !apiKey} onClick={() => { setApiKey(""); setKeyDraft(""); resetInputs(); }}>{t("연결 해제", "Disconnect")}</button></div>
     </details>
     <div role="group" aria-label={t("제작 방식", "Production operation")} className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">{MOTION_OPERATIONS.map((item) => <button type="button" key={item.id} aria-pressed={operation === item.id} disabled={busy} onClick={() => select(item.id)} className={BUTTON + (operation === item.id ? " border-accent bg-accent/10" : "")}>{t(item.ko, item.en)}</button>)}</div>
+    {definition.fields.some((f) => ["prompt", "restyle_prompt", "sound_effect_content"].includes(f.name)) ? (
+      <MotionDirectorAssistantCard
+        operation={operation}
+        hasStartAndEndKeyframes={Boolean(fields.first_frame_img?.trim() && fields.last_frame_img?.trim())}
+        busy={busy}
+        onApplyCompiledPrompt={(compiled) => {
+          const target = ["prompt", "restyle_prompt", "sound_effect_content"].find((name) =>
+            definition.fields.some((f) => f.name === name),
+          );
+          if (target) change(target, compiled);
+        }}
+      />
+    ) : null}
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">{definition.fields.map((field) => <div key={field.name} className={"min-h-11 min-w-0 space-y-1 text-sm text-fg-2" + (field.type === "text" && field.name.includes("prompt") || field.type === "json" ? " sm:col-span-2" : "")}>
       <label htmlFor={id + "-" + field.name} className={field.type === "boolean" ? "inline-flex min-h-11 items-center" : "block"}>{t(field.ko, field.en)}{field.required ? " *" : ""}</label>
       {field.type === "boolean" ? <input id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className="ml-3 h-5 w-5 align-middle" type="checkbox" checked={fields[field.name] === "true"} disabled={busy} onChange={(event) => change(field.name, String(event.target.checked))} />

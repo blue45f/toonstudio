@@ -5,6 +5,7 @@ import {
 import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
 import { assertStudioAutosaveReaderSupported, parseStudioAutosave, serializeStudioAutosave } from "../studio-autosave";
 import { appendPageState, createBlankPage, duplicatePageState, insertBlankPageAt } from "../studio-pages";
+import type { PageState } from "../studio-page-state";
 import { summarizeStudioHistorySnapshot } from "../studio-pages-history-command-journal";
 import { buildStudioProjectThumbnailSvg, studioProjectThumbnailFingerprint } from "../studio-project-thumbnail";
 import { resolveStudioCanvasPresetSize, studioCanvasHeightPresets } from "./studio-canvas-size";
@@ -12,7 +13,7 @@ import {
   computeStudioMinimapClickScrollTarget, projectStudioHostClientPointToDocument, resolveStudioHostCanvasInsertionTarget,
 } from "../studio-cuttoon-edit/studio-host-view-and-resize-helpers";
 
-const legacy = { id: "legacy", elements: [], canvasH: 1080, bg: "#fff", bgGrad: null };
+const legacy: PageState = { id: "legacy", elements: [], canvasH: 1080, bg: "#fff", bgGrad: null };
 const wide = { ...legacy, id: "wide", canvasW: 1920 };
 
 describe("페이지 대지 크기 명령과 저장", () => {

@@ -16,6 +16,8 @@ on:
       - apps/web/src/**/*.css
       - apps/web/src/shared/lib/creator-marketplace*
       - apps/web/src/shared/lib/theme*
+      - apps/web/src/shared/lib/spatial-campus/**
+      - apps/web/src/app/spatial-campus/**
       - apps/web/src/shared/components/ActionableEmptyState*
       - apps/web/src/platform/api*.ts
       - apps/web/src/platform/runtime-api-base.ts
@@ -42,6 +44,8 @@ on:
       - apps/web/src/**/*.css
       - apps/web/src/shared/lib/creator-marketplace*
       - apps/web/src/shared/lib/theme*
+      - apps/web/src/shared/lib/spatial-campus/**
+      - apps/web/src/app/spatial-campus/**
       - apps/web/src/shared/components/ActionableEmptyState*
       - apps/web/src/platform/api*.ts
       - apps/web/src/platform/runtime-api-base.ts

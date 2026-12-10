@@ -60,14 +60,20 @@ function object(value: unknown): value is Record<string, unknown> {
 function validKey(input: string): string {
   if (typeof input !== "string") throw new MotionValidationError("A user-supplied PixVerse API key is required.", "apiKey");
   // 줄바꿈 등 제어 문자를 묵인하지 않는다.
-  if (/[\u0000-\u0020\u007f]/.test(input) || !/^[\u0021-\u007e]{8,512}$/.test(input)) {
+  if (input.length < 8 || input.length > 512 || Array.from(input).some((character) => {
+    const code = character.charCodeAt(0);
+    return code < 0x21 || code > 0x7e;
+  })) {
     throw new MotionValidationError("The API key has an invalid length or format.", "apiKey");
   }
   return input;
 }
 function safeText(value: unknown, maximum = 200): string | undefined {
   if (typeof value !== "string") return undefined;
-  return Array.from(value.replace(/[\u0000-\u001f\u007f]/g, " ")).slice(0, maximum).join("");
+  return Array.from(value).slice(0, maximum).map((character) => {
+    const code = character.charCodeAt(0);
+    return code < 0x20 || code === 0x7f ? " " : character;
+  }).join("");
 }
 function nonnegative(value: unknown): number | undefined {
   const number = typeof value === "number" ? value :
@@ -92,7 +98,10 @@ function requiredId(value: unknown, traceId: string, deliveryUnknown: boolean): 
 }
 /** API 키를 가진 공급자 클라이언트는 응답에 포함된 링크를 직접 요청하지 않는다. */
 export function safeMotionOutputUrl(value: unknown): string | undefined {
-  if (typeof value !== "string" || value.length > 4096 || /[\u0000-\u0020\u007f]/.test(value)) return undefined;
+  if (typeof value !== "string" || value.length > 4096 || Array.from(value).some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 0x20 || code === 0x7f;
+  })) return undefined;
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.hostname !== RESULT_HOST || url.username || url.password ||
@@ -141,7 +150,8 @@ export class MotionProviderClient {
 
   private async request(apiKey: string, method: "GET" | "POST", path: string, body?: string | FormData, upload = false): Promise<ProviderReply> {
     const key = validKey(apiKey);
-    if (!path.startsWith("/openapi/v2/") || path.startsWith("//") || path.includes("..") || /[\u0000-\u0020\\]/.test(path)) {
+    if (!path.startsWith("/openapi/v2/") || path.startsWith("//") || path.includes("..") || path.includes("\\") ||
+        Array.from(path).some((character) => character.charCodeAt(0) <= 0x20)) {
       throw new MotionValidationError("Invalid provider route.", "path");
     }
     const traceId = randomUUID();

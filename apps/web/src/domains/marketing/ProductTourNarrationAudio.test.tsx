@@ -3,13 +3,36 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProductTourNarrationAudio } from "./ProductTourNarrationAudio";
+import { PRODUCT_TOUR_RUNTIME_AUDIO } from "./product-tour-audio.generated";
+import { PRODUCT_TOUR_NARRATION_MEDIA_CUE_STARTS } from "./product-tour-narration-timeline";
 
-const frameState = vi.hoisted(() => ({ frame: 0 }));
+const frameState = vi.hoisted(() => ({ frame: 0, fps: 30 }));
 
 vi.mock("remotion", () => ({
   useCurrentFrame: () => frameState.frame,
-  useVideoConfig: () => ({ fps: 30 }),
+  useVideoConfig: () => ({ fps: frameState.fps }),
 }));
+
+const cues = PRODUCT_TOUR_RUNTIME_AUDIO.cues;
+
+function cueTimingAt(index: number) {
+  const cue = cues[index];
+  const mediaStart = PRODUCT_TOUR_NARRATION_MEDIA_CUE_STARTS[index];
+  if (cue === undefined || mediaStart === undefined) {
+    throw new Error(`Missing canonical narration cue or media anchor at index ${index}`);
+  }
+  return { cue, mediaStart };
+}
+
+function firstFrameInsideCue(index: number) {
+  return Math.floor(cueTimingAt(index).cue.start * frameState.fps) + 1;
+}
+
+function expectedTimeInsideCue(index: number, frame: number) {
+  // 큐 내부는 녹음의 자연 속도다. 실제 시간 지도 함수를 기대값 계산에 재사용하지 않는다.
+  const { cue, mediaStart } = cueTimingAt(index);
+  return mediaStart + frame / frameState.fps - cue.start;
+}
 
 const rafCallbacks: FrameRequestCallback[] = [];
 let nowValue = 1000;
@@ -68,11 +91,13 @@ describe("ProductTourNarrationAudio", () => {
     expect(container.querySelector("audio")).toBeNull();
   });
 
-  it("프레임이 전진하면 지도로 맞춘 시각에서 재생한다", () => {
-    frameState.frame = 30;
+  it.each([0, cues.length - 1])("%s번 큐에서 프레임이 전진하면 자연 속도 시각으로 맞춰 재생한다", (cueIndex) => {
+    const { cue } = cueTimingAt(cueIndex);
+    const frame = firstFrameInsideCue(cueIndex);
+    frameState.frame = frame - 1;
     const { container, rerender } = renderNarration();
     const audio = container.querySelector<HTMLAudioElement>("audio")!;
-    frameState.frame = 31;
+    frameState.frame = frame;
     rerender(
       <ProductTourNarrationAudio
         src="blob:toonstudio-product-tour-narration"
@@ -82,16 +107,20 @@ describe("ProductTourNarrationAudio", () => {
       />,
     );
     runRaf();
-    // 31프레임(1.033초)은 1번 큐 구간이다. 미디어 시각은 0.8 + 0.033초이다.
-    expect(audio.currentTime).toBeCloseTo(0.833, 2);
+    expect(frame / frameState.fps).toBeGreaterThan(cue.start);
+    expect(frame / frameState.fps).toBeLessThan(cue.start + cue.duration);
+    expect(audio.currentTime).toBeCloseTo(expectedTimeInsideCue(cueIndex, frame), 6);
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
   });
 
   it("사용자 탐색에서는 지도로 바로 이동한다", () => {
-    frameState.frame = 30;
+    const firstFrame = firstFrameInsideCue(0);
+    const nextFrame = firstFrameInsideCue(1);
+    expect(nextFrame - firstFrame).toBeGreaterThan(frameState.fps / 2);
+    frameState.frame = firstFrame - 1;
     const { container, rerender } = renderNarration();
     const audio = container.querySelector<HTMLAudioElement>("audio")!;
-    frameState.frame = 31;
+    frameState.frame = firstFrame;
     rerender(
       <ProductTourNarrationAudio
         src="blob:toonstudio-product-tour-narration"
@@ -101,7 +130,7 @@ describe("ProductTourNarrationAudio", () => {
       />,
     );
     runRaf();
-    frameState.frame = 234;
+    frameState.frame = nextFrame;
     rerender(
       <ProductTourNarrationAudio
         src="blob:toonstudio-product-tour-narration"
@@ -111,16 +140,37 @@ describe("ProductTourNarrationAudio", () => {
       />,
     );
     runRaf();
-    // 234프레임(7.8초)은 2번 큐 구간이다. 미디어 시각은 12.2 + 0.032초이다.
-    expect(audio.currentTime).toBeCloseTo(12.232, 2);
+    expect(audio.currentTime).toBeCloseTo(expectedTimeInsideCue(1, nextFrame), 6);
   });
 
   it("무음 구간에서는 탐색하지 않고 다음 큐 시작에서 맞춘다", () => {
-    frameState.frame = 180;
+    const { cue: firstCue, mediaStart: firstMediaStart } = cueTimingAt(0);
+    const { cue: nextCue } = cueTimingAt(1);
+    const firstCueEnd = firstCue.start + firstCue.duration;
+    const nextFrame = Math.ceil(nextCue.start * frameState.fps);
+    const gapFrame = Math.ceil(firstCueEnd * frameState.fps);
+    expect(gapFrame + 1).toBeLessThan(nextFrame);
+    frameState.frame = gapFrame;
     const { container, rerender } = renderNarration();
     const audio = container.querySelector<HTMLAudioElement>("audio")!;
-    audio.currentTime = 5;
-    frameState.frame = 181;
+    const heldTime = firstMediaStart + firstCue.duration / 2;
+    audio.currentTime = heldTime;
+    // 매번 한 프레임만 전진한다. 크게 점프해 사용자 탐색 분기가 이 검사를 대신
+    // 통과시키지 못하게 하고, 무음 전체에서 불필요한 재탐색이 없는지 확인한다.
+    for (let frame = gapFrame + 1; frame < nextFrame; frame += 1) {
+      frameState.frame = frame;
+      rerender(
+        <ProductTourNarrationAudio
+          src="blob:toonstudio-product-tour-narration"
+          enabled
+          volume={1}
+          onError={() => {}}
+        />,
+      );
+      runRaf();
+      expect(audio.currentTime).toBe(heldTime);
+    }
+    frameState.frame = nextFrame;
     rerender(
       <ProductTourNarrationAudio
         src="blob:toonstudio-product-tour-narration"
@@ -130,19 +180,7 @@ describe("ProductTourNarrationAudio", () => {
       />,
     );
     runRaf();
-    // 181프레임(6.033초)은 1번 큐와 2번 큐 사이 무음 구간이다. 탐색하지 않는다.
-    expect(audio.currentTime).toBe(5);
-    frameState.frame = 234;
-    rerender(
-      <ProductTourNarrationAudio
-        src="blob:toonstudio-product-tour-narration"
-        enabled
-        volume={1}
-        onError={() => {}}
-      />,
-    );
-    runRaf();
-    expect(audio.currentTime).toBeCloseTo(12.232, 2);
+    expect(audio.currentTime).toBeCloseTo(expectedTimeInsideCue(1, nextFrame), 6);
   });
 
   it("프레임이 멈추면 오디오를 멈춘다", () => {

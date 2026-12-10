@@ -2,6 +2,9 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "drizzle": false,
   "playwright": false,
+  "paths": {
+    "/src/*": ["./apps/web/src/*"]
+  },
   "ignoreDependencies": ["cloudflare", "opentype.js"],
   "ignoreUnresolved": [
     "^/offline-draw/cache\\.js$",

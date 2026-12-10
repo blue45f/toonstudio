@@ -26,7 +26,7 @@ export function StudioStoryPublication({ publication, actorId, authReady, proven
   if (linkScope.current.href !== publication.publicHref) linkScope.current = { href: publication.publicHref, epoch: linkScope.current.epoch + 1 };
   useEffect(() => { active.current = true; return () => { active.current = false; linkScope.current.epoch += 1; }; }, []);
   const publicUrl = publication.publicHref && typeof window !== "undefined" ? new URL(publication.publicHref, window.location.origin).href : null;
-  const canWrite = authReady && Boolean(actorId) && publication.entryState === "ready" && !publication.busy;
+  const canWrite = authReady && Boolean(actorId) && publication.entryState === "ready" && publication.storageReady && !publication.busy;
   const copyLink = async () => {
     if (!publicUrl) return;
     const epoch = linkScope.current.epoch;
@@ -67,7 +67,7 @@ export function StudioStoryPublication({ publication, actorId, authReady, proven
     </div>
     {publication.busy && <p role="status">{t("studio.story.serverWorking", "서버 응답을 확인하는 중…")}</p>}
     {publication.notice && <p role={publication.notice.error ? "alert" : "status"} className={publication.notice.error ? "text-danger" : "text-fg-2"}>{publication.notice.text}</p>}
-    {publication.savedWorkId && <div className="flex flex-wrap gap-2">
+    {publication.savedWorkId && !publication.busy && <div className="flex flex-wrap gap-2">
       <a className={STORY_BUTTON_CLASS} href={creatorWorkHref(publication.savedWorkId)}>{t("studio.story.manageWork", "서버 작품과 릴리스 관리")}</a>
       <a className={STORY_BUTTON_CLASS} href={storyEditorHref(publication.savedWorkId)}>{t("studio.story.reopenServerWork", "저장한 스토리 다시 열기")}</a>
     </div>}

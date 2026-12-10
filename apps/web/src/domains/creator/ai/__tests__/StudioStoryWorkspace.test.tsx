@@ -1,9 +1,23 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioStoryWorkspace, type StoryGenerationRequest } from "../StudioStoryWorkspace";
 import { createStoryWorkspaceDocument, storyWorkspaceStorageKey } from "../story-workspace-document";
+import { createStoryStorageFixture } from "../__fixtures__/story-workspace-storage-fixture";
+import { STORY_WORKSPACE_NAMESPACE } from "../story-workspace-storage";
+import { awaitClosingStoryWrite } from "../story-workspace-close";
+
+const { acquireDatabase } = vi.hoisted(() => ({ acquireDatabase: vi.fn() }));
+vi.mock("../story-workspace-storage", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../story-workspace-storage")>();
+  return { ...original, storyWorkspaceStorage: original.createStoryWorkspaceStorage({ openDatabase: () => acquireDatabase() }) };
+});
+vi.mock("../../studio-local-database-runtime", () => ({
+  acquireStudioLocalDatabase: acquireDatabase, retryFailedStudioLocalDatabaseOpen: async () => false,
+}));
+let storage = createStoryStorageFixture();
 
 function textarea(label: string): HTMLTextAreaElement {
   const element = screen.getByLabelText(label);
@@ -17,8 +31,17 @@ function storageKey(scope: string): string {
   return key;
 }
 
-beforeEach(() => { localStorage.clear(); });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+beforeEach(() => { localStorage.clear(); storage = createStoryStorageFixture(); acquireDatabase.mockResolvedValue(storage.database); });
+afterEach(async () => {
+  cleanup();
+  await act(async () => {
+    const keys = new Set(storage.database.kvGet.mock.calls
+      .filter(([namespace]) => namespace === STORY_WORKSPACE_NAMESPACE).map(([, key]) => key));
+    await Promise.all([...keys].map((key) => awaitClosingStoryWrite(key, () => true)));
+  });
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe("스토리 작성 작업", () => {
   it("외부 대본 변경이 편집 중인 본문과 컷을 덮어쓰지 않는다", () => {
@@ -44,16 +67,33 @@ describe("스토리 작성 작업", () => {
     expect(body().value).toBe("지켜야 할 원문");
   });
 
-  it("계정과 문서 범위별로 자동 저장하고 다시 열 때 초안을 복원한다", () => {
-    vi.useFakeTimers();
+  it("계정과 문서 범위별로 자동 저장하고 다시 열 때 초안을 복원한다", async () => {
     const view = render(<StudioStoryWorkspace workspaceId="user-a:doc-a" scriptInput="시작" />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "지금 저장" }).hasAttribute("disabled")).toBe(false));
+    vi.useFakeTimers();
     fireEvent.change(body(), { target: { value: "사용자 A의 수정" } });
-    act(() => { vi.advanceTimersByTime(3000); });
-    expect(JSON.parse(localStorage.getItem(storageKey("user-a:doc-a")) ?? "{}").canvasText).toBe("사용자 A의 수정");
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    expect(JSON.parse(storage.read(STORY_WORKSPACE_NAMESPACE, storageKey("user-a:doc-a")) ?? "{}").document.canvasText).toBe("사용자 A의 수정");
+    expect(localStorage.getItem(storageKey("user-a:doc-a"))).toBeNull();
+    vi.useRealTimers();
     view.rerender(<StudioStoryWorkspace workspaceId="user-b:doc-a" scriptInput="다른 사용자" />);
     expect(body().value).toBe("다른 사용자");
     view.rerender(<StudioStoryWorkspace workspaceId="user-a:doc-a" scriptInput="외부 새 대본" />);
-    expect(body().value).toBe("사용자 A의 수정");
+    await waitFor(() => expect(body().value).toBe("사용자 A의 수정"));
+  });
+
+  it("SQLite에서 연 본문 revision이 상한이면 원문과 저장본을 바꾸지 않는다", async () => {
+    const scope = "user-a:body-revision-limit";
+    const original = { ...createStoryWorkspaceDocument("상한에 도달한 원문"), bodyRevision: Number.MAX_SAFE_INTEGER };
+    storage.seed(scope, original);
+    const stored = storage.read(STORY_WORKSPACE_NAMESPACE, storageKey(scope));
+    render(<StudioStoryWorkspace workspaceId={scope} />);
+    await waitFor(() => expect(body().value).toBe(original.canvasText));
+    fireEvent.change(body(), { target: { value: "허용하지 않을 새 본문" } });
+    expect(body().value).toBe(original.canvasText);
+    expect(screen.getByRole("alert").textContent).toContain("본문 버전 한도");
+    expect(storage.database.kvCompareAndSet).not.toHaveBeenCalled();
+    expect(storage.read(STORY_WORKSPACE_NAMESPACE, storageKey(scope))).toBe(stored);
   });
 
   it("범위 없는 임시 작업은 브라우저 저장소에 쓰지 않는다", () => {
@@ -62,38 +102,155 @@ describe("스토리 작성 작업", () => {
     fireEvent.change(body(), { target: { value: "수정" } });
     act(() => { vi.advanceTimersByTime(3000); });
     view.unmount();
+    expect(storage.database.kvCompareAndSet).not.toHaveBeenCalled();
     expect(Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter((key) => key?.startsWith("toonstudio:story-workspace:"))).toEqual([]);
   });
 
-  it("손상된 저장본을 자동으로 덮지 않고 복구 시에도 별도 원본을 남긴다", () => {
-    vi.useFakeTimers();
-    const key = storageKey("user-a:damaged");
-    localStorage.setItem(key, "{손상된 원본");
-    render(<StudioStoryWorkspace workspaceId="user-a:damaged" scriptInput="안전한 현재 본문" />);
-    fireEvent.change(body(), { target: { value: "현재 편집" } });
-    act(() => { vi.advanceTimersByTime(4000); });
-    expect(localStorage.getItem(key)).toBe("{손상된 원본");
-    expect(screen.getByRole("button", { name: "지금 저장" }).hasAttribute("disabled")).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "기존 원본을 별도 보존하고 현재 문서 저장" }));
-    expect(JSON.parse(localStorage.getItem(key) ?? "{}").canvasText).toBe("현재 편집");
-    const recovery = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).find((item) => item?.startsWith(`${key}:recovery:`));
-    expect(recovery ? localStorage.getItem(recovery) : null).toBe("{손상된 원본");
+  it("자동 저장 대기 중 화면을 닫고 즉시 다시 열어도 마지막 편집을 복원한다", async () => {
+    const scope = "user-a:close-before-autosave";
+    storage.seed(scope, createStoryWorkspaceDocument("닫기 전 저장본"));
+    const view = render(<StudioStoryWorkspace workspaceId={scope} />);
+    await waitFor(() => expect(body().value).toBe("닫기 전 저장본"));
+    fireEvent.change(body(), { target: { value: "닫기 직전 마지막 편집" } });
+    view.unmount();
+    render(<StudioStoryWorkspace workspaceId={scope} scriptInput="새 초기 화면" />);
+    await waitFor(() => expect(body().value).toBe("닫기 직전 마지막 편집"));
+    expect(JSON.parse(storage.read(STORY_WORKSPACE_NAMESPACE, storageKey(scope)) ?? "{}").document.canvasText).toBe("닫기 직전 마지막 편집");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("다른 탭에서 바뀐 저장 내용을 덮어쓰지 않는다", () => {
+  it("StrictMode의 최초 cleanup은 수정하지 않은 초기 대본을 저장본과 충돌시키지 않는다", async () => {
+    const scope = "user-a:strict-mode-loading";
+    storage.seed(scope, createStoryWorkspaceDocument("실제 저장한 원고"));
+    render(<StrictMode><StudioStoryWorkspace workspaceId={scope} scriptInput="수정하지 않은 초기 대본" /></StrictMode>);
+    await waitFor(() => expect(body().value).toBe("실제 저장한 원고"));
+    expect(storage.database.kvCompareAndSet).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "지금 저장" }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("충돌한 화면을 닫고 다시 열어도 현재 편집과 다른 탭의 저장본을 함께 유지한다", async () => {
+    const scope = "user-a:conflict-close";
+    const key = storageKey(scope);
+    storage.seed(scope, createStoryWorkspaceDocument("처음 저장본"));
+    const view = render(<StudioStoryWorkspace workspaceId={scope} />);
+    await waitFor(() => expect(body().value).toBe("처음 저장본"));
+    fireEvent.change(body(), { target: { value: "이 화면의 미저장 편집" } });
+    storage.seed(scope, createStoryWorkspaceDocument("다른 탭의 확정 원고"), 2);
+    const remote = storage.read(STORY_WORKSPACE_NAMESPACE, key);
+    fireEvent.click(screen.getByRole("button", { name: "지금 저장" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("다른 탭"));
+    view.unmount();
+    render(<StudioStoryWorkspace workspaceId={scope} />);
+    await waitFor(() => expect(body().value).toBe("이 화면의 미저장 편집"));
+    await screen.findByRole("alert");
+    expect(screen.getByRole("button", { name: "지금 저장" }).hasAttribute("disabled")).toBe(true);
+    expect(storage.read(STORY_WORKSPACE_NAMESPACE, key)).toBe(remote);
+    const snapshot = await storage.store.read(key);
+    const recovery = await storage.store.listRecovery(snapshot.receipt);
+    expect(recovery.entries.some((entry) => entry.document?.canvasText === "이 화면의 미저장 편집")).toBe(true);
+  });
+
+  it("닫기 실패 원고를 명시 복구한 뒤 다시 저장하면 재개 때 가장 최근 확정 원고를 연다", async () => {
+    const scope = "user-a:resolved-close";
+    const key = storageKey(scope);
+    storage.seed(scope, createStoryWorkspaceDocument("이전 저장본"));
+    const first = render(<StudioStoryWorkspace workspaceId={scope} />);
+    await waitFor(() => expect(body().value).toBe("이전 저장본"));
+    fireEvent.change(body(), { target: { value: "닫기에서 실패할 편집" } });
+    storage.database.kvCompareAndSet.mockRejectedValueOnce(new Error("close quota"));
+    first.unmount();
+    const reopened = render(<StudioStoryWorkspace workspaceId={scope} />);
+    await waitFor(() => expect(body().value).toBe("닫기에서 실패할 편집"));
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "기존 원본을 별도 보존하고 현재 문서 저장" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "지금 저장" }).hasAttribute("disabled")).toBe(false));
+    fireEvent.change(body(), { target: { value: "복구 후 최종 확정 원고" } });
+    fireEvent.click(screen.getByRole("button", { name: "지금 저장" }));
+    await waitFor(() => expect(screen.getByText("이 브라우저에 저장됨")).toBeTruthy());
+    reopened.unmount();
+    render(<StudioStoryWorkspace workspaceId={scope} />);
+    await waitFor(() => expect(body().value).toBe("복구 후 최종 확정 원고"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(await awaitClosingStoryWrite(key, () => true)).toBeNull();
+    const snapshot = await storage.store.read(key);
+    const recovery = await storage.store.listRecovery(snapshot.receipt);
+    expect(recovery.entries.some((entry) => entry.document?.canvasText === "닫기에서 실패할 편집")).toBe(true);
+  });
+
+  it("손상된 저장본을 자동으로 덮지 않고 복구 시에도 별도 원본을 남긴다", async () => {
+    const key = storageKey("user-a:damaged");
+    storage.write(STORY_WORKSPACE_NAMESPACE, key, "{손상된 원본");
+    render(<StudioStoryWorkspace workspaceId="user-a:damaged" scriptInput="안전한 현재 본문" />);
+    await screen.findByRole("alert");
     vi.useFakeTimers();
+    fireEvent.change(body(), { target: { value: "현재 편집" } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+    expect(storage.read(STORY_WORKSPACE_NAMESPACE, key)).toBe("{손상된 원본");
+    expect(screen.getByRole("button", { name: "지금 저장" }).hasAttribute("disabled")).toBe(true);
+    vi.useRealTimers();
+    fireEvent.click(screen.getByRole("button", { name: "기존 원본을 별도 보존하고 현재 문서 저장" }));
+    await waitFor(() => expect(JSON.parse(storage.read(STORY_WORKSPACE_NAMESPACE, key) ?? "{}").document?.canvasText).toBe("현재 편집"));
+    const snapshot = await storage.store.read(key);
+    expect((await storage.store.listRecovery(snapshot.receipt)).entries.some((entry) => entry.raw === "{손상된 원본")).toBe(true);
+  });
+
+  it("다른 탭에서 바뀐 저장 내용을 덮어쓰지 않고 재확인만으로 쓰기를 허용하지 않는다", async () => {
     const scope = "user-a:shared";
     const key = storageKey(scope);
     const original = createStoryWorkspaceDocument("기존 본문");
-    localStorage.setItem(key, JSON.stringify(original));
+    storage.seed(scope, original);
     render(<StudioStoryWorkspace workspaceId={scope} />);
+    await waitFor(() => expect(body().value).toBe("기존 본문"));
+    vi.useFakeTimers();
     fireEvent.change(body(), { target: { value: "이 탭의 편집" } });
-    const otherTab = JSON.stringify({ ...original, canvasText: "다른 탭의 편집" });
-    localStorage.setItem(key, otherTab);
-    act(() => { vi.advanceTimersByTime(3000); });
-    expect(localStorage.getItem(key)).toBe(otherTab);
+    storage.seed(scope, { ...original, canvasText: "다른 탭의 편집" }, 2);
+    const otherTab = storage.read(STORY_WORKSPACE_NAMESPACE, key);
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    expect(storage.read(STORY_WORKSPACE_NAMESPACE, key)).toBe(otherTab);
     expect(body().value).toBe("이 탭의 편집");
     expect(screen.getByRole("alert").textContent).toContain("다른 탭");
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "저장소 다시 확인" })); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+    expect(storage.read(STORY_WORKSPACE_NAMESPACE, key)).toBe(otherTab);
+    expect(screen.getByRole("button", { name: "지금 저장" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("기존 스토리를 읽는 동안 편집하면 두 원본 중 하나를 자동 선택하지 않는다", async () => {
+    const scope = "user-a:pending"; const key = storageKey(scope);
+    storage.seed(scope, createStoryWorkspaceDocument("이전에 저장한 원고"));
+    let finish: (() => void) | undefined;
+    storage.database.kvGet.mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve(storage.read(STORY_WORKSPACE_NAMESPACE, key)); }));
+    render(<StudioStoryWorkspace workspaceId={scope} scriptInput="처음 화면" />);
+    await waitFor(() => expect(finish).toBeTypeOf("function"));
+    fireEvent.change(body(), { target: { value: "읽는 동안 편집" } });
+    await act(async () => { finish?.(); });
+    expect(body().value).toBe("읽는 동안 편집");
+    expect(screen.getByRole("button", { name: "지금 저장" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("alert").textContent).toContain("두 원본");
+    expect(storage.database.kvCompareAndSet).not.toHaveBeenCalled();
+  });
+
+  it("명시한 이전 초안을 가져오고 복구 목록에서 보존한 현재 원고를 다시 복원한다", async () => {
+    const scope = "user-a:legacy"; const key = storageKey(scope);
+    const raw = JSON.stringify(createStoryWorkspaceDocument("이전 브라우저 원고"));
+    localStorage.setItem(key, raw);
+    render(<StudioStoryWorkspace workspaceId={scope} scriptInput="현재 메모리 원고" />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "이전 브라우저 초안 가져오기" }).hasAttribute("disabled")).toBe(false));
+    expect(body().value).toBe("현재 메모리 원고");
+    fireEvent.click(screen.getByRole("button", { name: "이전 브라우저 초안 가져오기" }));
+    await waitFor(() => expect(body().value).toBe("이전 브라우저 원고"));
+    expect(localStorage.getItem(key)).toBe(raw);
+    fireEvent.click(screen.getByRole("button", { name: "보존한 스토리 보기" }));
+    await screen.findByText("현재 메모리 원고");
+    const original = screen.getByText("현재 메모리 원고").closest("details");
+    if (!original) throw new Error("현재 원고의 복구 항목이 없습니다.");
+    original.open = true;
+    fireEvent.click(within(original).getByRole("button", { name: "현재 원고를 보존하고 이 원본 복원" }));
+    await waitFor(() => expect(body().value).toBe("현재 메모리 원고"));
+    fireEvent.change(body(), { target: { value: "복원 후 계속 편집" } });
+    fireEvent.click(screen.getByRole("button", { name: "지금 저장" }));
+    await waitFor(() => expect(JSON.parse(storage.read(STORY_WORKSPACE_NAMESPACE, key) ?? "{}").document?.canvasText).toBe("복원 후 계속 편집"));
   });
 
   it("AI 결과를 검토한 뒤에만 본문에 적용하고 원본은 생성 중 보존한다", async () => {

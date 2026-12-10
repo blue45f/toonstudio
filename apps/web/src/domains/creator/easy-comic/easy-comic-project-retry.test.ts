@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEasyComicLibraryController, type EasyComicLibraryController } from "./easy-comic-project-controller";
+import { createStarterEasyComicProject } from "./easy-comic-director";
+import { readEasyComicLibrary, saveEasyComicProject } from "./easy-comic-project-library";
 
 const runtime = vi.hoisted(() => ({
   acquire: vi.fn(), ownership: vi.fn(), retry: vi.fn(),
@@ -13,12 +15,13 @@ vi.mock("../studio-local-database-runtime", () => ({
 
 const controllers: EasyComicLibraryController[] = [];
 const data = new Map<string, string>();
-const database = { asAsyncKeyValueStore: () => ({
+const database = { asAsyncKeyValueStore: vi.fn(() => ({
   get: async (key: string) => data.get(key),
   set: async (key: string, value: string) => { data.set(key, value); },
-}) };
+})) };
 beforeEach(() => {
   data.clear();
+  database.asAsyncKeyValueStore.mockClear();
   runtime.acquire.mockReset().mockResolvedValue(database);
   runtime.ownership.mockReset().mockResolvedValue(false);
   runtime.retry.mockReset().mockImplementation(async () => {
@@ -26,7 +29,7 @@ beforeEach(() => {
     return true;
   });
 });
-afterEach(() => { controllers.forEach(controller => controller.dispose()); controllers.length = 0; });
+afterEach(() => { controllers.forEach(controller => controller.dispose()); controllers.length = 0; vi.unstubAllGlobals(); });
 function create(isCurrent = () => true) {
   const controller = createEasyComicLibraryController({ actorId: "writer", isCurrent });
   controllers.push(controller);
@@ -35,6 +38,25 @@ function create(isCurrent = () => true) {
 }
 
 describe("쉬운 만화의 명시적 저장소 재시도", () => {
+  it("기본 원고 저장은 SQLite 포트만 사용하고 개방 실패를 browser KV로 바꾸지 않는다", async () => {
+    const local = { getItem: vi.fn(), setItem: vi.fn() };
+    const indexed = { open: vi.fn() };
+    vi.stubGlobal("localStorage", local);
+    vi.stubGlobal("indexedDB", indexed);
+    const project = createStarterEasyComicProject();
+    const saved = await saveEasyComicProject("writer", project, "현재 원고", null, () => true);
+    expect(saved.entry.project).toEqual(project);
+    expect(database.asAsyncKeyValueStore).toHaveBeenCalledWith("studio-easy-comic-projects");
+    expect((await readEasyComicLibrary("writer", () => true)).entries[0]?.project).toEqual(project);
+    const original = [...data.entries()];
+    runtime.acquire.mockRejectedValue(new Error("SQLite 개방 실패"));
+    await expect(saveEasyComicProject("writer", { ...project, title: "저장하지 못한 수정" }, "현재 원고", 1, () => true)).rejects.toThrow();
+    expect([...data.entries()]).toEqual(original);
+    expect(local.getItem).not.toHaveBeenCalled();
+    expect(local.setItem).not.toHaveBeenCalled();
+    expect(indexed.open).not.toHaveBeenCalled();
+  });
+
   it("일반 worker 개방 실패는 자동으로 반복 초기화하지 않고 다시 불러오기에서만 복구한다", async () => {
     runtime.acquire.mockRejectedValue(new Error("WASM 네트워크 실패"));
     const controller = create();
