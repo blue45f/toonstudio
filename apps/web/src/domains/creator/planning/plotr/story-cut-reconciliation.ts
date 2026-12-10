@@ -1,6 +1,6 @@
-import type { PlotrCutCard, StoryCutImage } from "./plotr-types";
+import type { PlotrCutCard, PlotrCutDialogue, StoryCutImage } from "./plotr-types";
 import { retimeStoryCuts } from "./plotr-script-cut-engine";
-import { scanStoryScript } from "./story-script-parser";
+import { parseStoryScriptCutBody, scanStoryScript } from "./story-script-parser";
 
 function groupBy<T, K>(items: readonly T[], key: (item: T) => K | undefined): Map<K, T[]> {
   const groups = new Map<K, T[]>();
@@ -15,27 +15,61 @@ function groupBy<T, K>(items: readonly T[], key: (item: T) => K | undefined): Ma
 }
 
 function storedSource(cut: PlotrCutCard): { source?: string; number?: number } {
-  if (cut.scriptSource === undefined) return { number: cut.scriptNumber };
-  const normalized = cut.scriptSource.replace(/\r\n?/gu, "\n").trim();
+  const legacyObject = typeof cut.scriptSource === "object" ? cut.scriptSource : undefined;
+  const raw = typeof cut.scriptSource === "string" ? cut.scriptSource : legacyObject?.raw;
+  const objectNumber = legacyObject?.markerNumber;
+  const number = cut.scriptNumber ?? objectNumber;
+  const conflictingNumbers = cut.scriptNumber !== undefined && objectNumber !== undefined && cut.scriptNumber !== objectNumber;
+  if (raw === undefined) return { number: conflictingNumbers ? undefined : number };
+  const normalized = raw.replace(/\r\n?/gu, "\n").trim();
   const legacy = scanStoryScript(normalized);
   // 예전 문서에 표기까지 저장된 경우에만 실제 경계에서 번호를 읽는다.
-  if (legacy?.length === 1) return { source: legacy[0]?.source.trim(), number: cut.scriptNumber ?? legacy[0]?.number };
-  return { source: normalized, number: cut.scriptNumber };
+  const bucket = legacy?.length === 1 ? legacy[0] : undefined;
+  return { source: bucket ? bucket.source.trim() : normalized, number: conflictingNumbers ? undefined : number ?? bucket?.number };
+}
+
+function dialogueContent(dialogues: readonly PlotrCutDialogue[]) {
+  return dialogues.map(({ speaker, text, kind }) => [speaker, text, kind]);
 }
 
 function contentKey(cut: PlotrCutCard): string {
-  return JSON.stringify([cut.actionSummary, cut.dialogues.map(({ speaker, text, kind }) => [speaker, text, kind])]);
+  const source = typeof cut.scriptSource === "object" ? cut.scriptSource : cut;
+  return JSON.stringify([source.actionSummary, dialogueContent(source.dialogues)]);
 }
 
-function changedSourceCut(previous: PlotrCutCard, parsed: PlotrCutCard): PlotrCutCard {
+function changedSourceCut(previous: PlotrCutCard, parsed: PlotrCutCard, previousSource: string | undefined): PlotrCutCard {
   const images = [...(previous.sourceImages ?? []), ...(previous.generatedImage ? [previous.generatedImage] : [])];
   const bySource = new Map<string, StoryCutImage>();
   for (const image of images) bySource.set(JSON.stringify(image), image);
   const sourceImages = [...bySource.values()];
   if (sourceImages.length > 200) throw new Error("보존할 생성 원본이 200개를 넘어요. 기존 컷을 보관한 뒤 다시 분해해 주세요.");
+
+  const sourceDialogues = typeof previous.scriptSource === "object"
+    ? previous.scriptSource.dialogues
+    : previousSource === undefined ? undefined : parseStoryScriptCutBody(previousSource).dialogues;
+  const dialogues = sourceDialogues && JSON.stringify(dialogueContent(previous.dialogues)) === JSON.stringify(dialogueContent(sourceDialogues))
+    ? parsed.dialogues
+    : previous.dialogues;
+  const camera = previous.parsedCamera;
+  const hasStagedCamera = previous.framingPreset !== undefined || previous.blocking3d !== undefined;
+  const cameraShot = camera && !hasStagedCamera && previous.cameraShot === camera.cameraShot ? parsed.cameraShot : previous.cameraShot;
+  const cameraSide = camera && !hasStagedCamera && previous.cameraSide === camera.cameraSide ? parsed.cameraSide : previous.cameraSide;
+  const cameraMoveCue = camera && !hasStagedCamera && previous.cameraMoveCue === camera.cameraMoveCue ? parsed.cameraMoveCue : previous.cameraMoveCue;
+  const parsedBrief = `${parsed.cameraShot} · ${parsed.actionSummary}`;
+  const compositionBrief = cameraShot !== parsed.cameraShot && parsed.compositionBrief.endsWith(parsedBrief)
+    ? `${parsed.compositionBrief.slice(0, -parsedBrief.length)}${cameraShot} · ${parsed.actionSummary}`
+    : parsed.compositionBrief;
+
   return {
     ...parsed,
     id: previous.id,
+    dialogues,
+    cameraShot,
+    cameraSide,
+    cameraMoveCue,
+    framingPreset: previous.framingPreset ?? parsed.framingPreset,
+    blocking3d: previous.blocking3d ?? parsed.blocking3d,
+    compositionBrief,
     generatedImage: undefined,
     renderReady: false,
     ...(sourceImages.length ? { sourceImages } : {}),
@@ -89,14 +123,17 @@ export function reconcileStoryCuts(previous: readonly PlotrCutCard[], parsed: re
       matched.add(old);
     }
   }
-  const legacyByContent = groupBy(previous.filter((cut) => cut.scriptSource === undefined && !matched.has(cut)), contentKey);
+  const legacyByContent = groupBy(previous.filter((cut) => sourceKey(cut) === undefined && !matched.has(cut)), contentKey);
   const unmatchedByContent = groupBy(parsed.filter((cut) => !matches.has(cut)), contentKey);
   for (const next of parsed) {
     if (matches.has(next)) continue;
     const key = contentKey(next);
     const candidates = legacyByContent.get(key) ?? [];
     const old = candidates[0];
-    if (old && candidates.length === 1 && unmatchedByContent.get(key)?.length === 1) {
+    const oldNumber = old && numberKey(old);
+    const nextNumber = numberKey(next);
+    if (old && candidates.length === 1 && unmatchedByContent.get(key)?.length === 1
+      && (oldNumber === undefined || nextNumber === undefined || oldNumber === nextNumber)) {
       matches.set(next, old);
       matched.add(old);
     }
@@ -141,11 +178,12 @@ export function reconcileStoryCuts(previous: readonly PlotrCutCard[], parsed: re
         ...next, ...old,
         scriptSource: next.scriptSource,
         scriptNumber: next.scriptNumber,
+        parsedCamera: old.parsedCamera,
         orderIndex: next.orderIndex,
         renderReady: Boolean(old.generatedImage),
       };
     }
-    const cut = old ? changedSourceCut(old, next) : next;
+    const cut = old ? changedSourceCut(old, next, sourceKey(old)) : next;
     return { ...cut, id: nextIds.get(next) ?? cut.id, referenceCutIds: remapReferences(cut.referenceCutIds) };
   }), false);
 }
