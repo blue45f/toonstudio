@@ -145,9 +145,11 @@ describe("가져오기 저장 경계와 취소", () => {
     const identity = hook.result.current.documentIdentity;
     const entered = deferred();
     const release = deferred();
-    deviceCompareAndSet.mockImplementationOnce(async (...args) => {
-      entered.resolve();
-      await release.promise;
+    deviceCompareAndSet.mockImplementation(async (...args) => {
+      if (args[0] === LAYERED_WORKBENCH_NAMESPACE && args[1] === workbenchStorageKey("actor-a")) {
+        entered.resolve();
+        await release.promise;
+      }
       return layeredTestDatabase().kvCompareAndSet(...args);
     });
     let importing = Promise.resolve();
@@ -211,11 +213,18 @@ describe("가져오기 저장 경계와 취소", () => {
     const controller = new AbortController();
     const assets = layeredTestAssets();
     const setOwnerRefs = assets.setOwnerRefs.bind(assets);
-    let referenceUpdates = 0;
+    let currentDocumentCommitted = false;
+    deviceCompareAndSet.mockImplementation(async (...args) => {
+      const committed = await layeredTestDatabase().kvCompareAndSet(...args);
+      if (args[0] === LAYERED_WORKBENCH_NAMESPACE && args[1] === workbenchStorageKey("actor-a")) {
+        currentDocumentCommitted = committed;
+      }
+      return committed;
+    });
     vi.spyOn(assets, "setOwnerRefs").mockImplementation(async (...args) => {
       const result = await setOwnerRefs(...args);
-      referenceUpdates += 1;
-      if (referenceUpdates === 2) { entered.resolve(); await release.promise; }
+      // 복구 사본의 참조 등록과 현재 원고의 저장 ACK를 혼동하지 않는다.
+      if (currentDocumentCommitted) { entered.resolve(); await release.promise; }
       return result;
     });
     let result: Promise<unknown> = Promise.resolve();
@@ -251,7 +260,10 @@ describe("가져오기 저장 경계와 취소", () => {
     const hook = await savedDocument();
     const before = hook.result.current.document;
     const controller = new AbortController();
-    deviceCompareAndSet.mockImplementationOnce(async (...args) => {
+    deviceCompareAndSet.mockImplementation(async (...args) => {
+      if (args[0] !== LAYERED_WORKBENCH_NAMESPACE || args[1] !== workbenchStorageKey("actor-a")) {
+        return layeredTestDatabase().kvCompareAndSet(...args);
+      }
       if (committed) expect(await layeredTestDatabase().kvCompareAndSet(...args)).toBe(true);
       controller.abort();
       throw new StudioLocalDatabaseCommitOutcomeUnknownError("kvCompareAndSet", new DOMException("응답을 받기 전에 취소했어요.", "AbortError"));
