@@ -80,6 +80,8 @@ apps/api/src/modules/integration-platform/integration-runtime.access.test.ts
 apps/api/src/modules/learning/learning.rate-limit.test.ts
 apps/api/src/modules/membership-wallet/membership-wallet.controller.claim.test.ts
 apps/api/src/modules/og/og-page.test.ts
+apps/api/src/modules/og/og-readers-series.test.ts
+apps/api/src/modules/og/og-readers.test.ts
 apps/api/src/modules/og/og.controller.test.ts
 apps/api/src/modules/production-collaboration/production-approval-command.test.ts
 apps/api/src/modules/production-collaboration/production-auth-http.integration.test.ts
