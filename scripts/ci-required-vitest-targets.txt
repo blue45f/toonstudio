@@ -231,9 +231,9 @@ apps/web/src/domains/creator/ai/StudioAiSuperSuiteModal.test.tsx
 apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.conversation.test.tsx
 apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.lifecycle.test.tsx
 apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.test.tsx
+apps/web/src/domains/creator/ai/__tests__/story-workspace-ai.test.ts
 apps/web/src/domains/creator/ai/__tests__/story-workspace-close.test.ts
 apps/web/src/domains/creator/ai/__tests__/story-workspace-storage.test.ts
-apps/web/src/domains/creator/ai/__tests__/story-workspace-ai.test.ts
 apps/web/src/domains/creator/ai/__tests__/useStoryWorkspace.test.tsx
 apps/web/src/domains/creator/ai/canon/bundled-canon-avatars.test.ts
 apps/web/src/domains/creator/ai/studio-ai-client.test.ts
