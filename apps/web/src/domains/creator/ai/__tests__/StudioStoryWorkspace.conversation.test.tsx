@@ -32,6 +32,102 @@ function prompt(value: string) { fireEvent.change(screen.getByLabelText("생성 
 function expectBody(value: string) { expect(screen.getByLabelText("스토리 본문")).toHaveProperty("value", value); }
 
 describe("스토리 추가 질문·수정 대화·버전", () => {
+  it("계속 작성은 새 문단만 검토하고 직접 고친 문단을 끝에 붙이며 이전 버전과 편집한 컷을 유지한다", async () => {
+    const original = "비가 그쳤다.\n";
+    const generate = vi.fn<(request: StoryGenerationRequest) => Promise<string>>().mockResolvedValue("비가 그쳤다.\n\n기차가 왔다.");
+    render(<StudioStoryWorkspace scriptInput={original} onGenerateStory={generate} onApplyScript={vi.fn()} />);
+    const transfer = screen.getByTestId("tg-apply-split-cuts-to-storyboard-btn");
+    fireEvent.change(screen.getByLabelText("C#1 컷 지문 편집"), { target: { value: "직접 편집한 컷" } });
+    expect(transfer.hasAttribute("disabled")).toBe(false);
+    openConversation();
+    fireEvent.click(screen.getByRole("button", { name: "계속 작성" }));
+    const review = await screen.findByLabelText("이어 쓸 문단 검토");
+    expect(generate).toHaveBeenCalledWith(expect.objectContaining({
+      intent: "continue", canvasText: original, prompt: expect.stringContaining("다음 장면"),
+    }));
+    expect(review).toHaveProperty("value", "기차가 왔다.");
+    expectBody(original);
+    expect(screen.queryByRole("button", { name: "검토한 결과로 본문 바꾸기" })).toBeNull();
+    fireEvent.change(review, { target: { value: "기차가 역으로 들어왔다." } });
+    fireEvent.click(screen.getByRole("button", { name: "본문 끝에 추가" }));
+    expectBody("비가 그쳤다.\n\n기차가 역으로 들어왔다.");
+    expect(screen.getByLabelText("제작 방식 공개")).toHaveProperty("value", "ai_assisted");
+    expect(screen.getByLabelText("C#1 컷 지문 편집")).toHaveProperty("value", "직접 편집한 컷");
+    expect(transfer.hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByLabelText("이어 쓸 문단 검토")).toBeNull();
+    fireEvent.click(screen.getByText("본문 버전과 복원"));
+    fireEvent.click(screen.getByText(/^1번 본문 ·/u));
+    fireEvent.click(screen.getByRole("button", { name: "1번 본문 버전 복원" }));
+    expectBody(original);
+    expect(transfer.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("이어 쓰기 검토를 닫고 대화에서 다시 연 뒤 기록을 지워도 SQLite에서 추가 방식과 작품 연결을 복원한다", async () => {
+    const scope = "continuation-reopen";
+    const key = storyWorkspaceStorageKey(scope); if (!key) throw new Error("저장 키가 없습니다.");
+    const cloudBinding = { actorId: "user-a", workId: "work-a", revision: 3 };
+    const original = "[C#1] 역에 도착했다.";
+    storage.seed(scope, { ...createStoryWorkspaceDocument(original), cloudBinding });
+    const view = render(<StudioStoryWorkspace workspaceId={scope} onGenerateStory={async () => "문이 열렸다."} />);
+    await waitFor(() => expectBody(original));
+    openConversation(); prompt("기차 안쪽을 보여 주세요.");
+    fireEvent.click(screen.getByRole("button", { name: "계속 작성" }));
+    fireEvent.click(await screen.findByRole("button", { name: "이어 쓰기 검토 닫기" }));
+    expect(screen.queryByLabelText("이어 쓸 문단 검토")).toBeNull();
+    expectBody(original);
+    fireEvent.click(screen.getByText("질문·수정 대화 1개"));
+    fireEvent.click(screen.getByRole("button", { name: "이어 쓸 문단 다시 열기" }));
+    fireEvent.change(screen.getByLabelText("이어 쓸 문단 검토"), { target: { value: "출입문이 열렸다." } });
+    fireEvent.click(screen.getByRole("button", { name: "대화 기록 지우기" }));
+    fireEvent.click(screen.getByRole("button", { name: "지금 저장" }));
+    await screen.findByText("이 브라우저에 저장됨");
+    view.unmount();
+    render(<StudioStoryWorkspace workspaceId={scope} />);
+    await waitFor(() => expectBody(original));
+    openConversation();
+    expect(screen.getByLabelText("이어 쓸 문단 검토")).toHaveProperty("value", "출입문이 열렸다.");
+    fireEvent.click(screen.getByRole("button", { name: "본문 끝에 추가" }));
+    expectBody(original + "\n-----\n출입문이 열렸다.");
+    fireEvent.click(screen.getByRole("button", { name: "지금 저장" }));
+    await screen.findByText("이 브라우저에 저장됨");
+    expect((await storage.store.read(key)).document).toMatchObject({ cloudBinding, conversation: [], bodyRevision: 1,
+      generatedText: "", generatedBasisRevision: null, revisions: [{ reason: "ai", body: original }] });
+  });
+
+  it("계속 작성 응답을 기다리며 본문을 바꿨다가 되돌려도 이전 제안을 추가할 수 없다", async () => {
+    const pending = deferredStoryResult<string>();
+    render(<StudioStoryWorkspace scriptInput="원래 문장" onGenerateStory={() => pending.promise} />);
+    openConversation(); prompt("다음 문단을 써 주세요.");
+    fireEvent.click(screen.getByRole("button", { name: "계속 작성" }));
+    fireEvent.change(screen.getByLabelText("스토리 본문"), { target: { value: "직접 편집" } });
+    fireEvent.change(screen.getByLabelText("스토리 본문"), { target: { value: "원래 문장" } });
+    await act(async () => { pending.resolve("늦은 문단"); });
+    const add = screen.getByRole("button", { name: "본문 끝에 추가" });
+    expect(add.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(add);
+    expectBody("원래 문장");
+  });
+
+  it("빈 원고에서는 계속 작성을 막고 취소한 요청의 늦은 응답은 새 검토안을 덮지 않는다", async () => {
+    const pending = deferredStoryResult<string>();
+    const generate = vi.fn<(request: StoryGenerationRequest) => Promise<string>>()
+      .mockReturnValueOnce(pending.promise).mockResolvedValueOnce("새 문단");
+    render(<StudioStoryWorkspace onGenerateStory={generate} />);
+    openConversation();
+    const next = screen.getByRole("button", { name: "계속 작성" });
+    expect(next.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(screen.getByLabelText("스토리 본문"), { target: { value: "첫 문장" } });
+    fireEvent.click(next);
+    fireEvent.click(screen.getByRole("button", { name: "생성 취소" }));
+    expect(generate.mock.calls[0]?.[0].signal?.aborted).toBe(true);
+    fireEvent.click(next);
+    await screen.findByLabelText("이어 쓸 문단 검토");
+    await act(async () => { pending.resolve("취소한 문단"); });
+    expect(screen.getByLabelText("이어 쓸 문단 검토")).toHaveProperty("value", "새 문단");
+    expect(screen.getByText("질문·수정 대화 1개")).toBeTruthy();
+    expectBody("첫 문장");
+  });
+
   it("추가 질문은 본문을 바꾸지 않고 다음 요청에 실제 대화를 넘긴다", async () => {
     const generate = vi.fn<(request: StoryGenerationRequest) => Promise<string>>().mockResolvedValue("갈등을 먼저 보여 주세요.");
     render(<StudioStoryWorkspace scriptInput="작성자의 원문" onGenerateStory={generate} />);

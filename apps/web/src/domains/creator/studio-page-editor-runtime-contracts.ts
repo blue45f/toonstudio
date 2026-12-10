@@ -184,7 +184,8 @@ export function filterSfxPresets(presets: readonly SfxPreset[], query: string): 
   return presets.filter((preset) => {
     const label = preset.label.replace(/\s+/g, "").toLowerCase();
     const text = preset.text.replace(/\s+/g, "").toLowerCase();
-    return label.includes(normalizedQuery) || text.includes(normalizedQuery);
+    return label.includes(normalizedQuery) || text.includes(normalizedQuery)
+      || (preset.keywords ?? []).some((keyword) => keyword.replace(/\s+/g, "").toLowerCase().includes(normalizedQuery));
   });
 }
 

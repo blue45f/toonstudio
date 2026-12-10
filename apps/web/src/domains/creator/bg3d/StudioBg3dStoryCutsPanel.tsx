@@ -1,6 +1,8 @@
 import { useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useApp } from "@/shared/lib/store";
+import { STORY_PROMPT_MAX_CUTS } from "../scene-3d/story-scene-prompts";
 import {
   TD_CAMERA_ANGLE_SPECS,
   TD_CAMERA_LENS_SPECS,
@@ -19,6 +21,7 @@ import {
   buildStoryLighting,
 } from "./studio-bg3d-story-cues";
 import type { StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
+import { StudioBg3dStoryImagePrompts } from "./StudioBg3dStoryImagePrompts";
 
 export interface StudioBg3dStoryCutsPanelProps {
   readonly cuts: readonly StorySceneCue[];
@@ -44,9 +47,11 @@ function compositionLabel(
 }
 
 export function StudioBg3dStoryCutsPanel(props: StudioBg3dStoryCutsPanelProps) {
-  if (!props.cuts.length) return null;
-  // 다른 스토리의 컷이 같은 순번에 들어와도 이전 선택과 실행 결과를 표시하지 않아요.
-  return <StoryCutControls key={JSON.stringify(props.cuts)} {...props} />;
+  const generation = useApp((state) => state.authGeneration);
+  const userId = useApp((state) => state.userId);
+  if (!props.cuts.length || props.cuts.length > STORY_PROMPT_MAX_CUTS) return null;
+  // 새 컷 목록이나 인증 세대에 이전 프롬프트와 생성 결과를 노출하지 않는다.
+  return <StoryCutControls key={JSON.stringify([generation, userId, props.cuts])} {...props} signedIn={Boolean(userId)} />;
 }
 
 function StoryCutControls({
@@ -55,9 +60,11 @@ function StoryCutControls({
   onInsertScenePrimitives,
   onApplyCamera,
   onApplyLighting,
-}: StudioBg3dStoryCutsPanelProps) {
+  signedIn,
+}: StudioBg3dStoryCutsPanelProps & { readonly signedIn: boolean }) {
   const bt = useBilingual("StudioBg3dStoryCutsPanel");
   const [index, setIndex] = useState(0);
+  const [generating, setGenerating] = useState(false);
   const [outcome, setOutcome] = useState<Action | "failed" | null>(null);
   const cue = cuts[index];
   if (!cue) return null;
@@ -118,10 +125,10 @@ function StoryCutControls({
           data-testid="bg3d-story-cut-select"
           className="min-h-11 min-w-11 max-w-[60%] rounded-lg border border-line bg-field px-2 text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           value={index}
-          disabled={disabled}
+          disabled={disabled || generating}
           onChange={(event) => {
             const next = event.currentTarget.selectedIndex;
-            if (disabled || !cuts[next]) return;
+            if (disabled || generating || !cuts[next]) return;
             setIndex(next);
             setOutcome(null);
           }}
@@ -162,6 +169,14 @@ function StoryCutControls({
       ) : !onInsertScenePrimitives ? (
         <p>{bt("지금은 인물과 배경을 배치할 수 없어요.", "Cast and backdrop placement is unavailable.")}</p>
       ) : null}
+      <StudioBg3dStoryImagePrompts
+        cuts={cuts}
+        index={index}
+        disabled={disabled}
+        signedIn={signedIn}
+        busy={generating}
+        onBusyChange={setGenerating}
+      />
     </section>
   );
 }

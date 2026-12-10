@@ -17,7 +17,7 @@ const cutSchema = z.object({
 export const STORY_CONVERSATION_MAX_TURNS = 40;
 export const STORY_REVISION_MAX_COUNT = 10;
 export const storyConversationSchema = z.object({
-  id: z.string().min(1), intent: z.enum(["generate", "question", "revise"]),
+  id: z.string().min(1), intent: z.enum(["generate", "question", "revise", "continue"]),
   prompt: z.string().max(6000), response: z.string().max(200_000),
   basisRevision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER), createdAt: z.string().datetime(),
 });
@@ -40,6 +40,8 @@ const storyDocumentSchema = z.object({
   prompt: z.string(), generatedText: z.string(), updatedAt: z.string().datetime(),
   bodyRevision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   generatedBasisRevision: z.number().int().nonnegative().nullable(),
+  // 기존 v2 검토안은 본문 교체용이다. 대화를 지운 뒤에도 이어 쓰기 적용 방법은 보존한다.
+  generatedMode: z.enum(["replace", "append"]).optional(),
   cover: storyCoverSchema.nullable(),
   conversation: z.array(storyConversationSchema).max(STORY_CONVERSATION_MAX_TURNS),
   revisions: z.array(revisionSchema).max(STORY_REVISION_MAX_COUNT),
@@ -60,7 +62,8 @@ const storyDocumentSchema = z.object({
     || new Set(value.revisions.map((revision) => revision.id)).size !== value.revisions.length) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "대화나 본문 버전 ID가 중복되었습니다." });
   }
-  if (value.generatedBasisRevision !== null && value.generatedBasisRevision > value.bodyRevision
+  if (value.generatedMode === "append" && value.generatedBasisRevision === null
+    || value.generatedBasisRevision !== null && value.generatedBasisRevision > value.bodyRevision
     || value.conversation.some((turn) => turn.basisRevision > value.bodyRevision)) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "본문 버전과 대화의 기준 버전이 맞지 않습니다." });
   }

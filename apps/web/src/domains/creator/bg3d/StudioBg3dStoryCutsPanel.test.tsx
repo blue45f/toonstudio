@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import * as clipboard from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n-core";
+import { useApp } from "@/shared/lib/store";
+import * as raster from "../planning/plotr/story-image-raster";
+import { buildStoryImagePrompts } from "../scene-3d/story-scene-prompts";
 import type { StorySceneCue } from "../scene-3d/story-scene-cues";
+import * as server from "../studio-server-ai-client";
 import * as builders from "./studio-bg3d-story-cues";
 import type { StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
 import {
@@ -190,5 +195,122 @@ describe("스토리 컷에서 3D 장면으로 적용", () => {
     expect(screen.getByRole("status").textContent).toBe("Lighting change requested.");
     expect(screen.getByRole("button", { name: "Apply camera" })).toBeTruthy();
     expect(host.onApplyLighting).toHaveBeenCalledTimes(1);
+  });
+});
+
+const initialAuth = (() => {
+  const { userId, authGeneration } = useApp.getState();
+  return { userId, authGeneration };
+})();
+
+function promptPanel(cuts: readonly StorySceneCue[], signedIn = false) {
+  useApp.setState({ userId: signedIn ? "story-cut-owner" : null, authGeneration: initialAuth.authGeneration + 1 });
+  const view = render(<StudioBg3dStoryCutsPanel cuts={cuts} disabled={false} {...commands()} />);
+  fireEvent.click(screen.getByTestId("bg3d-story-image-prompts"));
+  return view;
+}
+
+function freeImageTools() {
+  const data = { dataUrl: "data:image/png;base64,aW1hZ2U=", width: 1024, height: 1024, provider: "test", model: "test" };
+  const generate = vi.spyOn(server, "generateStudioServerFreeImage").mockResolvedValue({ ok: true, data });
+  const decode = vi.spyOn(raster, "decodeStoryImage").mockResolvedValue({ width: 1024, height: 1024 });
+  return { data, generate, decode };
+}
+
+describe("컷 프롬프트와 무료 이미지", () => {
+  afterEach(() => { useApp.setState(initialAuth); });
+
+  it("원문 필드는 무시하고 전체 60컷과 현재 컷의 번호·공통 스타일·개별 지시를 구분한다", () => {
+    const privateCue = { ...first, storyboardContent: "private-manuscript", characterNames: ["private-name"] };
+    const cues = [...Array.from({ length: 59 }, () => privateCue), second];
+    const options = { commonStyle: "Blue ink", commonNotes: "Rain", cutNotes: { 59: "Red scarf" }, selectedIndex: null };
+    const prompts = buildStoryImagePrompts(cues, options);
+    expect(prompts).toHaveLength(60);
+    expect(prompts.every(({ prompt }) => prompt.includes("Blue ink") && prompt.includes("Rain"))).toBe(true);
+    expect(JSON.stringify(prompts)).not.toContain("private-");
+    expect(prompts[0]?.prompt).not.toContain("Red scarf");
+    expect(prompts[59]?.prompt).toContain("Red scarf");
+    expect(prompts[59]?.cut).toBe(60);
+    expect(buildStoryImagePrompts(cues, { ...options, selectedIndex: 59 })).toEqual([prompts[59]]);
+    expect(buildStoryImagePrompts([...cues, second], options)).toEqual([]);
+    expect(buildStoryImagePrompts(cues, { ...options, selectedIndex: 60 })).toEqual([]);
+  });
+
+  it("로그인 전에도 두 컷을 검토·복사하고 실패 시 수동 복사를 안내하며 생성 요청은 보내지 않는다", async () => {
+    const { generate } = freeImageTools();
+    const copy = vi.spyOn(clipboard, "copyStudioText").mockResolvedValueOnce(false).mockResolvedValue(true);
+    promptPanel([first, second]);
+    fireEvent.change(screen.getByLabelText("공통 그림체"), { target: { value: "Watercolor" } });
+    fireEvent.change(screen.getByLabelText("공통 추가 지시"), { target: { value: "misty" } });
+    fireEvent.change(screen.getByLabelText("1컷 추가 지시"), { target: { value: "blue umbrella" } });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "1" } });
+    const preview = screen.getByLabelText<HTMLTextAreaElement>("프롬프트 미리보기");
+    expect(preview.value).toContain("3 characters");
+    expect(preview.value).not.toContain("blue umbrella");
+    click("전체 2컷");
+    expect(preview.value.match(/Watercolor/gu)).toHaveLength(2);
+    expect(preview.value.match(/misty/gu)).toHaveLength(2);
+    expect(preview.value.match(/blue umbrella/gu)).toHaveLength(1);
+    expect(preview.value).toContain("[Cut 2]");
+    click("프롬프트 복사");
+    expect((await screen.findByRole("alert")).textContent).toContain("직접 복사");
+    click("프롬프트 복사");
+    expect(await screen.findByText("복사했어요")).toBeTruthy();
+    expect(copy).toHaveBeenLastCalledWith(preview.value);
+    expect(screen.getByTestId("bg3d-story-generate-images")).toHaveProperty("disabled", true);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("명시적 요청 뒤에만 실행하고 한도에서 멈춘 다음 완성된 컷을 제외하고 이어서 만든다", async () => {
+    const { data, generate, decode } = freeImageTools();
+    generate.mockResolvedValueOnce({ ok: true, data: { ...data, userRemaining: 0 } });
+    promptPanel([first, second], true);
+    click("전체 2컷");
+    expect(generate).not.toHaveBeenCalled();
+    click("무료 이미지 2장 생성");
+    expect((await screen.findByRole("alert")).textContent).toContain("한도");
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate.mock.calls[0]?.[0].prompt).toContain("1 character, speaking");
+    expect(screen.getByRole("link", { name: "1컷 내려받기" }).getAttribute("download")).toBe("story-cut-1.png");
+    click("무료 이미지 1장 생성");
+    expect(await screen.findByRole("link", { name: "2컷 내려받기" })).toBeTruthy();
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(decode).toHaveBeenCalledTimes(2);
+    expect(generate.mock.calls[1]?.[0].prompt).toContain("3 characters, running");
+    expect(screen.getByRole("status").textContent).toContain("내려받아 주세요");
+  });
+
+  it("해독하지 못한 결과는 완료로 표시하거나 다음 컷으로 진행하지 않는다", async () => {
+    const { generate, decode } = freeImageTools();
+    decode.mockRejectedValueOnce(new Error("bad image"));
+    promptPanel([first, second], true);
+    click("전체 2컷");
+    click("무료 이미지 2장 생성");
+    expect((await screen.findByRole("alert")).textContent).toContain("만들지 못했어요");
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it.each(["사용자 중단", "계정 전환"])("%s 이후 늦은 응답과 후속 요청을 차단한다", async (reason) => {
+    const { data, generate, decode } = freeImageTools();
+    let resolveImage: (() => void) | undefined;
+    generate.mockImplementationOnce(() => new Promise((resolve) => {
+      resolveImage = () => resolve({ ok: true, data });
+    }));
+    promptPanel([first, second], true);
+    click("전체 2컷");
+    click("무료 이미지 2장 생성");
+    await waitFor(() => expect(generate).toHaveBeenCalledTimes(1));
+    const signal = generate.mock.calls[0]?.[1];
+    if (reason === "사용자 중단") {
+      fireEvent.click(screen.getByRole("button", { name: /생성 중단/u }));
+    } else {
+      act(() => { useApp.setState({ userId: "different-account", authGeneration: initialAuth.authGeneration + 2 }); });
+    }
+    expect(signal?.aborted).toBe(true);
+    await act(async () => { resolveImage?.(); });
+    expect(decode).not.toHaveBeenCalled();
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });
