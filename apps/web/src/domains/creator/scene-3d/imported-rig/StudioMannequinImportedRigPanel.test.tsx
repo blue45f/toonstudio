@@ -77,6 +77,37 @@ describe("검증한 사람형 모델의 실제 선택·수동 적용 수명", ()
     expect(f.dispose).toHaveBeenCalledTimes(1); expect(s.apply).not.toHaveBeenCalled();
     expect(s.onModelsChange).not.toHaveBeenCalled(); expect(s.onBusyChange).toHaveBeenLastCalledWith(false);
   });
+  it("후보를 확인한 뒤 사용 권한 체크를 해제하면 후보를 폐기한다", async () => {
+    const f = candidate(), s = setup();
+    calls.load.mockResolvedValue(f.value);
+    choose();
+    await screen.findByRole("button", { name: "중립 자세로 모델 적용" });
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "이 모델을 사용할 권한을 확인했어요" }));
+
+    expect(f.dispose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "중립 자세로 모델 적용" })).toBeNull();
+    expect(screen.getByLabelText("모델과 연결 파일 선택").matches(":disabled")).toBe(true);
+    expect(s.apply).not.toHaveBeenCalled();
+    expect(s.onModelsChange).not.toHaveBeenCalled();
+  });
+  it("파일을 읽는 중 사용 권한 체크를 해제하면 늦은 결과를 해제한다", async () => {
+    const f = candidate(), s = setup();
+    let finish: ((value: StudioMannequinImportedCandidate) => void) | undefined;
+    calls.load.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    choose();
+    const signal = calls.load.mock.calls[0]?.[1].signal;
+    expect(signal?.aborted).toBe(false);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "이 모델을 사용할 권한을 확인했어요" }));
+
+    expect(signal?.aborted).toBe(true);
+    const resolve = finish; if (!resolve) throw new Error("Import was not started");
+    await act(async () => { resolve(f.value); });
+    expect(f.dispose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "중립 자세로 모델 적용" })).toBeNull();
+    expect(s.onModelsChange).not.toHaveBeenCalled();
+  });
   it.each(["edit", "unmount"] as const)("로딩 중 %s 뒤 응답은 적용하지 않는다", async reason => {
     const f = candidate(), s = setup();
     let finish: ((value: StudioMannequinImportedCandidate) => void) | undefined;
@@ -86,12 +117,13 @@ describe("검증한 사람형 모델의 실제 선택·수동 적용 수명", ()
     await act(async () => { resolve(f.value); });
     expect(f.dispose).toHaveBeenCalledTimes(1); expect(s.apply).not.toHaveBeenCalled();
   });
-  it("문서 전환·disabled에서 후보를 버리고 새 문서에 적용하지 않는다", async () => {
+  it("문서를 전환하면 후보를 버리고 새 문서에서 권한을 다시 확인한다", async () => {
     const f = candidate(), s = setup(); calls.load.mockResolvedValue(f.value); choose();
     await screen.findByRole("button", { name: "중립 자세로 모델 적용" });
-    s.rerender(<StudioMannequinImportedRigPanel {...s.props} contextKey="document:b" disabled />);
+    s.rerender(<StudioMannequinImportedRigPanel {...s.props} contextKey="document:b" />);
     await waitFor(() => expect(f.dispose).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("button", { name: "중립 자세로 모델 적용" })).toBeNull();
+    expect(screen.getByLabelText("모델과 연결 파일 선택").matches(":disabled")).toBe(true);
     expect(s.apply).not.toHaveBeenCalled();
   });
   it("영문 사용자는 실제 파일 제한과 수동 적용 의미를 읽는다", () => {

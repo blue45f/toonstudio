@@ -124,6 +124,14 @@ function canvasProps(
 }
 
 describe("StudioInspectorCanvasControls", () => {
+  it("높이가 같은 플랫폼 규격도 현재 원고 너비를 구별해 표시한다", () => {
+    const view = render(<StudioInspectorCanvasControls {...canvasProps({ canvasWidth: 690, canvasHeight: 8000 })} />);
+    const indicator = () => screen.getByLabelText("높이 8000px");
+    expect(indicator().getAttribute("data-studio-document-width")).toBe("690");
+    view.rerender(<StudioInspectorCanvasControls {...canvasProps({ canvasWidth: 720, canvasHeight: 8000 })} />);
+    expect(indicator().getAttribute("data-studio-document-width")).toBe("720");
+  });
+
   it("종이 질감 선택을 부모 callback으로 전달한다", () => {
     const props = canvasProps();
     render(<StudioInspectorCanvasControls {...props} />);

@@ -173,6 +173,8 @@ function importedState(document: Record<string, unknown>) {
 }
 async function capturePng(page: Page, poser: Locator, info: TestInfo, label: string): Promise<Buffer> {
   await section(poser, "카메라·캡처");
+  // 저장 안내가 차지하는 높이가 픽셀 비교의 기준 프레임을 바꾸지 않도록 같은 안정 상태에서 캡처한다.
+  await expect(poser.getByText(/^(?:PNG로 저장했어요 \(|포즈 상태 저장 중$)/u)).toHaveCount(0, { timeout: 12_000 });
   // 포즈 JSON이 저장하지 않는 orbit/target 대신 모든 캡처에 같은 공개 화면 맞춤을 명시한다.
   await activate(poser.getByTitle("카메라 초기 위치로", { exact: true }));
   const action = poser.locator("button").filter({ hasText: /^PNG로 저장$/u });
@@ -269,6 +271,14 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         await expect(panel.getByRole("status").filter({ hasText: "모델 가져오기를 취소했어요. 현재 인물은 그대로예요." })).toBeVisible();
         const cancelled = await exportPose(page, poser, info, format + "-cancelled");
         expect(snapshot(cancelled.document)).toEqual(snapshot(beforeCandidate.document));
+        await chooseModel(page, panel, format);
+        const rights = panel.getByRole("checkbox", { name: "이 모델을 사용할 권한을 확인했어요", exact: true });
+        await activate(rights.locator(".."));
+        await expect(rights).not.toBeChecked();
+        await expect(panel.locator("fieldset")).toHaveCount(0);
+        await expect(panel.locator('input[type="file"]')).toBeDisabled();
+        const withdrawn = await exportPose(page, poser, info, format + "-withdrawn");
+        expect(snapshot(withdrawn.document)).toEqual(snapshot(beforeCandidate.document));
         const mapping = await chooseModel(page, panel, format);
         await reviewMapping(panel, mapping);
         await mapping.scrollIntoViewIfNeeded();

@@ -20,10 +20,13 @@ const style = z.object({
   traitRecipe: drawingStyleRecipeSchema.optional(),
 });
 const actor = z.object({ id: z.enum(["actor-a", "actor-b"]), labelKo: text, x: number, z: number });
+const dialogues = z.array(z.object({ id, speaker: text, text, kind: z.enum(["speech", "narration"]) })).max(500);
+const cameraSide = z.enum(["left", "center", "right"]);
+const scriptNumber = number.int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional();
 const cut = z.object({
   id, orderIndex: number.int().nonnegative(), sceneTitle: text, actionSummary: text,
-  dialogues: z.array(z.object({ id, speaker: text, text, kind: z.enum(["speech", "narration"]) })).max(500),
-  cameraShot: text, cameraSide: z.enum(["left", "center", "right"]), locationName: text,
+  dialogues,
+  cameraShot: text, cameraSide, locationName: text,
   emotionBeat: text, tensionScore: number.min(0).max(100), effectLine: z.enum(["none", "focus", "speed", "fall", "flash"]),
   sfxText: text, referencedAssetIds: ids, bubblesApplied: z.boolean(), panelBorderEnabled: z.boolean(),
   panelBorderWidthPx: number.min(0).max(100), renderReady: z.boolean(), compositionBrief: text,
@@ -32,8 +35,10 @@ const cut = z.object({
   durationSec: number.positive().max(3_600).optional(), foreshadowTag: text.optional(),
   blocking3d: z.object({ actors: z.tuple([actor, actor]), cameraAzimuthDeg: number, cameraElevationDeg: number, focalLengthMm: number.positive() }).optional(),
   cameraMoveCue: text.optional(), subtitleTimingLabel: text.optional(), generatedImage: generatedImage.optional(),
-  referenceCutIds: ids.optional(), scriptSource: text.optional(),
-  scriptNumber: number.int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
+  referenceCutIds: ids.optional(),
+  scriptSource: z.union([text, z.object({ markerNumber: scriptNumber, actionSummary: text, dialogues, raw: text.optional() })]).optional(),
+  scriptNumber,
+  parsedCamera: z.object({ cameraShot: text, cameraSide, cameraMoveCue: text.optional() }).optional(),
   sourceImages: z.array(generatedImage).max(200).optional(),
 });
 const asset = z.object({

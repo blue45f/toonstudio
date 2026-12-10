@@ -232,6 +232,11 @@ export function parseScriptToPlotrCuts(
     const contextPrefix = input.worldSettingNote?.trim()
       ? `[세계관 반영] ${input.worldSettingNote.trim().slice(0, 36)} · `
       : "";
+    const parsedCamera = {
+      cameraShot: meta.cameraShot,
+      cameraSide: meta.cameraSide,
+      ...(meta.cameraMoveCue ? { cameraMoveCue: meta.cameraMoveCue } : {}),
+    };
 
     const baseId = `plotr-cut-${bucket.number ?? idx + 1}`;
     let cutId = baseId;
@@ -246,8 +251,8 @@ export function parseScriptToPlotrCuts(
       sceneTitle: `${bucket.number ?? idx + 1}컷`,
       actionSummary,
       dialogues: Object.freeze(bucket.dialogues),
-      cameraShot: meta.cameraShot,
-      cameraSide: meta.cameraSide,
+      ...parsedCamera,
+      parsedCamera,
       locationName: matched.locationName || lastLocation,
       emotionBeat: meta.emotionBeat,
       tensionScore: meta.tensionScore,
@@ -260,7 +265,6 @@ export function parseScriptToPlotrCuts(
       renderReady: false,
       compositionBrief: `${contextPrefix}${meta.cameraShot} · ${actionSummary}`,
       ...(meta.durationSec !== undefined ? { durationSec: meta.durationSec } : {}),
-      ...(meta.cameraMoveCue ? { cameraMoveCue: meta.cameraMoveCue } : {}),
       ...(meta.subtitleTimingLabel ? { subtitleTimingLabel: meta.subtitleTimingLabel } : {}),
       ...(idx === buckets.length - 1 ? { foreshadowTag: "다음 화 클리프행어" } : {}),
     });
@@ -424,6 +428,7 @@ export function splitPlotrCut(
     ...target,
     scriptSource: undefined,
     scriptNumber: undefined,
+    parsedCamera: undefined,
     dialogues: Object.freeze(target.dialogues.slice(0, halfDlg)),
     ...(target.durationSec ? { durationSec: target.durationSec / 2 } : {}),
   });
@@ -431,6 +436,7 @@ export function splitPlotrCut(
     ...target,
     scriptSource: undefined,
     scriptNumber: undefined,
+    parsedCamera: undefined,
     id: `${target.id}-split-${cuts.length + 1}`,
     actionSummary: `${target.actionSummary} (이어지는 리액션)`,
     dialogues: Object.freeze(target.dialogues.slice(halfDlg)),
@@ -455,6 +461,7 @@ export function mergePlotrCutWithNext(
     ...a,
     scriptSource: undefined,
     scriptNumber: undefined,
+    parsedCamera: undefined,
     actionSummary: `${a.actionSummary} ${b.actionSummary}`.trim(),
     dialogues: Object.freeze([...a.dialogues, ...b.dialogues]),
     referencedAssetIds: Object.freeze(mergedRefs),

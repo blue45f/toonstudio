@@ -1,5 +1,6 @@
 import { isStudioProceduralSvgReference } from "@toonstudio/contracts/studio-procedural-svg";
 import { isStudioFramePolygonPoints, parseStudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
+import { isValidStudioCrdtTextLayoutProperty, STUDIO_CRDT_TEXT_LAYOUT_KEYS } from "@toonstudio/contracts/studio-authoring-reader";
 import { STUDIO_CRDT_BG3D_IMAGE_KEYS, validateStudioCrdtBg3dImageReference } from "./studio-crdt-bg3d-image-reference";
 import { parseStudioPsdSource } from "../export/studio-psd-source";
 import { parseStudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
@@ -123,6 +124,7 @@ export const STUDIO_CRDT_SCENE_ELEMENT_KEYS_BY_TYPE: Record<
     "shadowColor", "shadowBlur", "shadowOffsetX", "shadowOffsetY", "shadowOpacity",
     "fillType", "gradientColorStart", "gradientColorEnd", "gradientDirection", "gradient",
     "textPath", "skewX", "skewY", "stickyNotePresetId", "stickyNoteFill",
+    ...STUDIO_CRDT_TEXT_LAYOUT_KEYS,
     // 의도적 변경(2026-08-08): 루비(후리가나) 구간은 대사 요소(text·bubble)의 렌더·내보내기가
     // 이미 읽는 저작 상태다. 값 검증은 parseStudioCrdtRubySpans가 담당한다.
     "rubySpans",
@@ -327,6 +329,9 @@ export function validateStudioCrdtSceneElementPayload(
   const allowedKeys = STUDIO_CRDT_SCENE_ELEMENT_KEYS_BY_TYPE[payload.type];
   for (const key of Object.keys(props)) {
     if (!allowedKeys.has(key)) throw new Error(`${payload.type} 요소의 ${key} 속성은 동기화할 수 없어요.`);
+    if (payload.type === "text" && !isValidStudioCrdtTextLayoutProperty(key, props[key])) {
+      throw new Error(`글자 조판의 ${key} 값이 올바르지 않아요.`);
+    }
   }
   for (const key of STUDIO_CRDT_REQUIRED_SCENE_ELEMENT_KEYS[payload.type]) {
     if (!(key in props)) throw new Error(`${payload.type} 요소의 ${key} 속성이 필요해요.`);
