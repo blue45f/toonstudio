@@ -1,7 +1,8 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
-import { assertGeneratedVideoActive, openGeneratedVideo, seekGeneratedVideoFrame } from "../generated-video-media";
+import { assertGeneratedVideoActive, openGeneratedVideo } from "../generated-video-media";
 import { assertCreativeReferenceTotal, creativeReferenceBlob, decodeCreativeImage } from "./creative-input";
 import type { CreativeReference } from "./creative-provider-schema";
+import { seekCreativeVideoMaskFrame } from "./creative-video-mask-frame";
 import { assertMaskTravel, normalizeMaskPixels, type MaskOffset, type MaskPosition, type MaskTravel } from "./creative-video-mask-motion";
 import { CREATIVE_VIDEO_MASK_LIMITS, planCreativeVideoMask, type CreativeVideoMaskRange } from "./creative-video-mask-plan";
 
@@ -129,7 +130,7 @@ export async function trackMaskPositions(
     opened = await openGeneratedVideo(creativeReferenceBlob(source), work.signal);
     const { video, source: decoded } = opened;
     if (decoded.width !== plan.width || decoded.height !== plan.height || Math.abs(decoded.durationSec - plan.durationSec) > 0.001) throw uncertain();
-    await seekGeneratedVideoFrame(video, anchorUs / 1_000_000, work.signal);
+    await seekCreativeVideoMaskFrame(video, anchorUs / 1_000_000, work.signal);
     const pattern = maskPattern(sample(video), mask);
     const results: MaskPosition[] = [{ timeUs: anchorUs, x: 0, y: 0 }];
     let confidence = 1;
@@ -141,7 +142,7 @@ export async function trackMaskPositions(
       let timeUs = anchorUs;
       while (timeUs !== boundary) {
         timeUs += Math.sign(boundary - timeUs) * Math.min(SAMPLE_US, Math.abs(boundary - timeUs));
-        await seekGeneratedVideoFrame(video, timeUs / 1_000_000, work.signal);
+        await seekCreativeVideoMaskFrame(video, timeUs / 1_000_000, work.signal);
         const match = matchMask(pattern, sample(video), previous);
         const point = { timeUs, x: Math.round(match.x * plan.width / width), y: Math.round(match.y * plan.height / height) };
         assertMaskTravel(travel, [point]);

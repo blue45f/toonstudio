@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 
 import { drawMovingPattern, measureMovingMask } from "./creator-handoff-browser-tracking";
+import { inspectMaskFrames, trackTypes } from "./creator-handoff-browser-webm";
 import { creatorWorkflowBrowser } from "./creator-handoff-workflow";
 
 import type { CreativeArtifact, CreativeReference } from "@/domains/creator/generative/creative-tools/creative-provider-schema";
@@ -168,57 +169,29 @@ async function prepareVideoSource(moving = false) {
   } finally { if (encoder.state !== "closed") encoder.close(); canvas.width = 0; canvas.height = 0; }
 }
 
-/** 테스트 출력의 실제 EBML Tracks를 읽어 오디오 트랙 부재를 독립 확인한다. */
-function trackTypes(bytes: Uint8Array): number[] {
-  const vint = (at: number, marker: boolean) => {
-    const first = bytes[at]; if (first === undefined || first === 0) throw new Error("WebM 길이 헤더가 잘렸어요.");
-    let width = 1; while (width <= 8 && !(first & (0x80 >> (width - 1)))) width += 1;
-    if (width > 8 || at + width > bytes.length) throw new Error("WebM 정수 길이가 올바르지 않아요.");
-    let value = marker ? first : first & ((0x80 >> (width - 1)) - 1);
-    for (let index = 1; index < width; index += 1) value = value * 256 + (bytes[at + index] ?? 0);
-    return { value, width };
-  };
-  const elements = (start: number, end: number) => {
-    const found = []; let offset = start;
-    while (offset < end) {
-      const id = vint(offset, true); const size = vint(offset + id.width, false);
-      const body = offset + id.width + size.width; const next = body + size.value;
-      if (!Number.isSafeInteger(next) || next > end || next <= offset) throw new Error("WebM 구획 범위가 올바르지 않아요.");
-      found.push({ id: id.value, start: body, end: next }); offset = next;
-    }
-    return found;
-  };
-  const segment = elements(0, bytes.length).find((item) => item.id === 0x18538067);
-  if (!segment) throw new Error("WebM Segment가 없어요.");
-  const tracks = elements(segment.start, segment.end).find((item) => item.id === 0x1654ae6b);
-  if (!tracks) throw new Error("WebM Tracks가 없어요.");
-  return elements(tracks.start, tracks.end).filter((item) => item.id === 0xae).map((entry) => {
-    const type = elements(entry.start, entry.end).find((item) => item.id === 0x83);
-    if (!type) throw new Error("WebM 트랙 종류가 없어요.");
-    return [...bytes.subarray(type.start, type.end)].reduce((value, byte) => value * 256 + byte, 0);
-  });
-}
 async function inspectMask(mask: CreativeReference, moving = false) {
-  const [{ creativeReferenceBlob }, { openGeneratedVideo, seekGeneratedVideoFrame }] = await Promise.all([
+  const [{ creativeReferenceBlob }, { openGeneratedVideo }] = await Promise.all([
     import("@/domains/creator/generative/creative-tools/creative-input"), import("@/domains/creator/generative/generated-video-media"),
   ]);
   const blob = creativeReferenceBlob(mask); const bytes = new Uint8Array(await blob.arrayBuffer());
   const opened = await openGeneratedVideo(blob, new AbortController().signal);
-  const canvas = document.createElement("canvas"); canvas.width = opened.source.width; canvas.height = opened.source.height;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) { opened.dispose(); throw new Error("출력 마스크 픽셀을 읽지 못했어요."); }
+  const source = opened.source;
+  opened.dispose();
+  const canvas = document.createElement("canvas"); canvas.width = source.width; canvas.height = source.height;
   try {
-    const samples = [];
-    for (const time of moving ? [0.1, 0.26, 0.51, 1.01, 1.51, 1.76, 1.93] : [0.25, 1, 1.75]) {
-      await seekGeneratedVideoFrame(opened.video, time, new AbortController().signal);
-      context.drawImage(opened.video, 0, 0);
-      if (moving) { samples.push(measureMovingMask(context, time)); continue; }
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("출력 마스크 픽셀을 읽지 못했어요.");
+    const times = moving ? [0.1, 0.26, 0.51, 1.01, 1.51, 1.76, 1.93] : [0.25, 1, 1.75];
+    const decoded = await inspectMaskFrames(bytes, times, source.durationSec, (frame, time) => {
+      if (frame.displayWidth !== source.width || frame.displayHeight !== source.height) throw new Error("마스크 프레임 크기가 영상 크기와 달라요.");
+      context.drawImage(frame, 0, 0);
+      if (moving) return measureMovingMask(context, time);
       const center = [...context.getImageData(160, 90, 1, 1).data];
       const corner = [...context.getImageData(5, 5, 1, 1).data];
-      samples.push({ time, center, corner });
-    }
-    return { ...opened.source, bytes: bytes.length, sha256: await digest(bytes), tracks: trackTypes(bytes), samples };
-  } finally { opened.dispose(); canvas.width = 0; canvas.height = 0; }
+      return { time, center, corner };
+    });
+    return { ...source, bytes: bytes.length, sha256: await digest(bytes), ...decoded };
+  } finally { canvas.width = 0; canvas.height = 0; }
 }
 
 /** 무음 fixture에만 자막 규칙의 수동 판정 근거를 제공한다. 제품 영상 전체를 제외하지 않는다. */
