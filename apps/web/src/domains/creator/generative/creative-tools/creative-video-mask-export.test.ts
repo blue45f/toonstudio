@@ -87,7 +87,8 @@ beforeEach(() => {
   inputPixels = new Uint8ClampedArray([0, 0, 0, 255, 255, 255, 255, 255, 127, 127, 127, 255, 128, 128, 128, 255, 0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255]);
   mocks.decode.mockReset().mockResolvedValue(decodedImage()); mocks.read.mockReset().mockResolvedValue(output);
   vi.stubGlobal("VideoEncoder", TestEncoder); vi.stubGlobal("VideoFrame", TestFrame);
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
+  const canvas2dPrototype: { getContext(contextId: "2d"): CanvasRenderingContext2D | null } = HTMLCanvasElement.prototype;
+  vi.spyOn(canvas2dPrototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
     const context = contextFixture(); contexts.set(this, context);
     // 캔버스·코덱만 대역으로 두고 기존 WebM muxer·취소·타임스탬프 경로는 실제로 실행한다.
     return context as unknown as CanvasRenderingContext2D;

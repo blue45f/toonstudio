@@ -91,6 +91,8 @@ jobs:
           apps/web/src/domains/creator/generative/layered-stage-import-group.test.ts
           apps/web/src/domains/creator/generative/layered-stage-sqlite-storage.test.ts
           apps/web/src/domains/creator/generative/use-layered-stage-document.test.tsx
+          apps/web/src/domains/creator/generative/generated-video-frame.test.ts
+          apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx
           apps/web/src/domains/creator/generative/StudioGenerativePage.motion.test.tsx
           apps/web/src/domains/creator/generative/StudioCreativeImageWorkspace.test.tsx
           apps/web/src/domains/creator/generative/motion-workflow

@@ -53,7 +53,8 @@ beforeEach(() => {
     readonly pointerId: number;
     constructor(type: string, init: PointerEventInit = {}) { super(type, init); this.pointerId = init.pointerId ?? 0; }
   });
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
+  const canvas2dPrototype: { getContext(contextId: "2d"): CanvasRenderingContext2D | null } = HTMLCanvasElement.prototype;
+  vi.spyOn(canvas2dPrototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
     let value = contexts.get(this);
     if (!value) { value = contextFixture(); contexts.set(this, value); }
     // jsdom의 제한된 캔버스 대역이며 실제 픽셀 검증은 브라우저 검사가 맡는다.
