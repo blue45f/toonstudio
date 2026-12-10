@@ -1246,6 +1246,57 @@ function headPropOverlay(propId: string, fill: string, ink: string, shade: strin
       return inkedStroke("M26 34 L38 30 M27 37 L39 33", fill, 2.5);
     case "headband":
       return inkedStroke("M23 44 C30 38 50 38 57 44", fill, 3.5);
+    case "gat":
+      return (
+        <>
+          <ellipse cx={40} cy={36} fill={shade} rx={30} ry={5} stroke={ink} strokeOpacity={0.75} strokeWidth={1.1} />
+          <path d="M31 36 L32 16 Q40 13 48 16 L49 36 Q40 38 31 36 Z" {...solid} />
+          {inkedStroke("M24 40 Q26 62 35 74 M56 40 Q54 62 45 74", shade, 1)}
+        </>
+      );
+    case "binyeo":
+      // 쪽머리 뒤에 가로로 꽂혀 양옆으로 나온 핀 끝과 한쪽 꽃 장식.
+      return (
+        <>
+          {inkedStroke("M12 58 L23 56.5", fill, 2.2)}
+          {inkedStroke("M57 56.5 L65 55", fill, 2.2)}
+          <circle cx={68} cy={54.5} r={3.6} {...solid} />
+          <circle cx={68} cy={54.5} fill={PAPER} r={1.2} />
+        </>
+      );
+    case "tiara":
+      return (
+        <>
+          <path d="M25 40 Q40 32 55 40 L52 35 L47 34 L44 29 L40 24 L36 29 L33 34 L28 35 Z" {...solid} />
+          <circle cx={40} cy={31} fill={PAPER} r={1.8} stroke={ink} strokeOpacity={0.6} strokeWidth={0.8} />
+        </>
+      );
+    case "strawHat":
+      return (
+        <>
+          <ellipse cx={40} cy={38} rx={31} ry={6} {...solid} />
+          <path d="M26 38 C26 24 32 19 40 19 C48 19 54 24 54 38 Z" {...solid} />
+          <path d="M26.5 34 Q40 37 53.5 34 L54 38 Q40 41 26 38 Z" fill={shade} />
+        </>
+      );
+    case "gradCap":
+      return (
+        <>
+          <path d="M28 36 L28 44 Q40 49 52 44 L52 36 Z" fill={shade} stroke={ink} strokeOpacity={0.75} strokeWidth={1.1} />
+          <path d="M12 32 L40 22 L68 32 L40 42 Z" {...solid} />
+          {inkedStroke("M40 32 L62 34 L62 46", shade, 1.2)}
+          <rect fill={shade} height={6} rx={1} width={3} x={60.5} y={46} />
+        </>
+      );
+    case "bunnyEars":
+      return (
+        <>
+          <path d="M31 35 C25 22 25 6 30 4 C35 6 37 22 35 35 Z" {...solid} />
+          <path d="M49 35 C55 22 55 6 50 4 C45 6 43 22 45 35 Z" {...solid} />
+          <path d="M31 30 C28 21 28 11 30 9 C33 11 34 21 33 30 Z M49 30 C52 21 52 11 50 9 C47 11 46 21 47 30 Z" fill={shade} />
+          {inkedStroke("M23 44 C28 34 52 34 57 44", fill, 2.5)}
+        </>
+      );
     case "faceMask":
       return (
         <>

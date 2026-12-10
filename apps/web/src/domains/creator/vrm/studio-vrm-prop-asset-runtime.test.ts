@@ -30,6 +30,25 @@ function createSourceRoot() {
 }
 
 describe("Studio VRM prop GLTF asset runtime", () => {
+  it("Tripo 소품의 메시와 재질 이름을 캐시 원본에서 제거한다", async () => {
+    const source = createSourceRoot();
+    source.material.name = "exported-hair";
+    const runtime = createStudioVrmPropAssetRuntime({
+      loadRoot: async () => source.root,
+      cloneRoot: cloneStudioVrmPropAssetRoot,
+      disposeRoot: disposeStudioVrmPropAssetRoot,
+      scheduleCleanup: queueMicrotask,
+    });
+    const lease = await runtime.acquire("binyeo", { kind: "gltf", url: "/assets/3d/tripo_binyeo.glb" });
+    try {
+      expect(lease.object.children[0]?.name).toBe("");
+      expect(source.material.name).toBe("");
+    } finally {
+      lease.release();
+      await flushCleanup();
+    }
+  });
+
   it("keeps the default browser queueMicrotask call bound to its global host", async () => {
     const source = createSourceRoot();
     const pending: VoidFunction[] = [];

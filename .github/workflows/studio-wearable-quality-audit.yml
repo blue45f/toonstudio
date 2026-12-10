@@ -16,6 +16,8 @@ on:
       - 'apps/web/src/domains/creator/vrm/studio-vrm-prop-quality-policy.ts'
       - 'apps/web/src/domains/creator/vrm/studio-vrm-painted-prop*'
       - 'apps/web/public/assets/3d/meshy-painted-v1/**'
+      - 'apps/web/src/domains/creator/vrm/studio-vrm-tripo-prop*'
+      - 'apps/web/public/assets/3d/tripo*'
       - 'apps/web/src/domains/creator/vrm/StudioVrmGripContactRefine.tsx'
       - 'apps/web/src/domains/creator/vrm/StudioVrmWardrobePropsProjection.tsx'
       - 'apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.tsx'
@@ -84,7 +86,7 @@ jobs:
           import {createHash} from 'node:crypto';
           import validator from 'gltf-validator';
           // 매니페스트의 file은 그 매니페스트가 있는 폴더 기준이다.
-          const assets=['wearable-v5-manifest.json','meshy-painted-v1/painted-prop-manifest.json']
+          const assets=['wearable-v5-manifest.json','meshy-painted-v1/painted-prop-manifest.json','tripo-prop-manifest.json']
             .flatMap((manifest)=>JSON.parse(fs.readFileSync('apps/web/public/assets/3d/'+manifest,'utf8')).assets
               .map((asset)=>({...asset,file:manifest.slice(0,manifest.lastIndexOf('/')+1)+asset.file})));
           const reports=[];
@@ -98,7 +100,7 @@ jobs:
           fs.writeFileSync('.artifacts/wearable-glb-validation.json',JSON.stringify(reports,null,2));
           if(reports.some(report=>report.issues.numErrors))throw new Error('GLB validation errors');
           EOF
-          pnpm exec vitest run apps/web/src/domains/creator/vrm/studio-vrm-wearable-v5.test.ts apps/web/src/domains/creator/vrm/studio-vrm-props.test.ts apps/web/src/domains/creator/studio-everyday-props-pack-v4.test.ts apps/web/src/domains/creator/vrm/studio-vrm-painted-props.test.ts
+          pnpm exec vitest run apps/web/src/domains/creator/vrm/studio-vrm-wearable-v5.test.ts apps/web/src/domains/creator/vrm/studio-vrm-props.test.ts apps/web/src/domains/creator/studio-everyday-props-pack-v4.test.ts apps/web/src/domains/creator/vrm/studio-vrm-painted-props.test.ts apps/web/src/domains/creator/vrm/studio-vrm-tripo-props.test.ts
       - name: Inspect standalone and worn production renderers
         if: matrix.mode == 'catalog'
         run: pnpm exec tsx scripts/verify-studio-wearable-v5.mts ${{ github.event_name == 'pull_request' && '--headwear-only' || '' }}

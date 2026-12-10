@@ -9,6 +9,7 @@
 import { anchor, handAnchor, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import { buildOpenUmbrella, type UmbrellaGeometryFactory } from "./studio-vrm-open-umbrella";
 import { geometrySourceForPropId, paintedPropRevision, type PaintedPropRevisionId } from "./studio-vrm-prop-assets";
+import { TRIPO_PROP_BASES, TRIPO_PROP_PROFILES } from "./studio-vrm-tripo-prop-defs";
 
 export { BLENDER_PROP_GLTF_URLS, paintedVrmPropOriginalId, paintedVrmPropRevisionId } from "./studio-vrm-prop-assets";
 
@@ -247,6 +248,8 @@ const VRM_PROP_BASES = [
   { id: "blender_mech_turret", label: "메카 터렛", category: "body", defaultBone: "hips", defaultPosition: [-0.45, -0.85, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "에너지 터렛." },
   { id: "blender_tea_set", label: "티 세트", category: "body", defaultBone: "hips", defaultPosition: [0, -0.72, 0.35], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "찻주전자 티세트." },
   { id: "blender_hanging_sign", label: "매달린 간판", category: "body", defaultBone: "chest", defaultPosition: [0.55, 0.3, -0.4], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "가게 현판." },
+  // Tripo 채색 소품 팩: 새 안정 ID 12개(studio-vrm-tripo-prop-defs.ts).
+  ...TRIPO_PROP_BASES,
 ] as const satisfies readonly LegacyPropDef[];
 
 export type OriginalVrmPropId = (typeof VRM_PROP_BASES)[number]["id"];
@@ -700,6 +703,7 @@ const PROP_PROFILES: Record<OriginalVrmPropId, PropProfile> = {
     anchors: [anchor("top", "surface", [0, 0.2, 0])],
     fit: fit("avatarHeight", 1.65, 0.75, 1.5),
   },
+  ...TRIPO_PROP_PROFILES,
 };
 
 // Persisted IDs own both their original bytes and original attachment coordinates.
