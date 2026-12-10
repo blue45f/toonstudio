@@ -369,6 +369,11 @@
   list-style: none;
 }
 
+.hb-product-steps:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
 .hb-product-step {
   display: grid;
   flex: 0 0 auto;

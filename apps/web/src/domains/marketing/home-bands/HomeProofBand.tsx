@@ -37,7 +37,8 @@ export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boole
         </h2>
       </div>
       <p className="hb-product-caption">{bi("툰스튜디오 편집기 화면 일부(예제 원고)", "Parts of the ToonStudio editor (sample pages)")}</p>
-      <ol className="hb-product-steps" data-home-product-steps>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 예시 목록을 키보드로 가로 스크롤하려면 목록 자체에 초점이 필요하다. */}
+      <ol className="hb-product-steps" data-home-product-steps tabIndex={0} aria-labelledby="home-proof-title">
         {PRODUCT_STEPS.map(({ id, image, width, height, icon: Icon, ko, en }) => (
           <li key={id} className="hb-product-step" data-home-product-step={id}>
             <span className="hb-product-shot">

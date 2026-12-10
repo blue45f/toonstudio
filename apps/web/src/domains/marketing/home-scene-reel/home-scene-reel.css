@@ -246,6 +246,7 @@
 
 /* 첫 획의 꼬리가 멈춘 밑줄. 평소에는 그어진 채로 있고, 첫 획 때만 한 번(300ms) 그어진다. */
 .home-reel__start-label {
+  background-color: inherit;
   position: relative;
   display: inline-block;
 }
@@ -391,6 +392,10 @@
   .home-reel__resume-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
   .home-reel__start:hover > svg { translate: 3px 0; }
   .home-reel__browse:hover { text-decoration-color: var(--home-reel-on); }
+}
+
+@media (max-width: 767px) {
+  .home-reel { min-block-size: max(32rem, calc(100svh - 1rem)); }
 }
 
 /* 세로 태블릿: 폰 배치를 늘리지 않는다. 주 행동은 내용 폭, 보조 행동은 같은 줄에. */

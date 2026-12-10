@@ -142,6 +142,10 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
   it("증거 밴드는 실제 화면과 코드로 확인한 사실 세 줄을 구분한다", async () => {
     const root = await dashboard();
     const proof = screen.getByRole("region", { name: "웹툰은 이렇게 완성돼요" });
+    const examples = screen.getByRole("list", { name: "웹툰은 이렇게 완성돼요" });
+    expect(examples.tabIndex).toBe(0);
+    examples.focus();
+    expect(document.activeElement).toBe(examples);
     expect([...proof.querySelectorAll("[data-proof] strong")].map((item) => item.textContent)).toEqual([
       "설치 없이 브라우저에서",
       "이 브라우저에 먼저 저장",
