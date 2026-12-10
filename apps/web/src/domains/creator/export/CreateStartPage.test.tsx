@@ -710,8 +710,8 @@ describe("CreateStartPage — \"바로 그리기\"는 어디서나 같은 일", 
     openToolbox();
     fireEvent.click(screen.getByText("규격·제작 도구"));
     await screen.findByTestId("create-grand-atelier-presets");
-    const quickDraw = screen.getByRole("button", { name: "그리기", exact: true });
-    expect(screen.queryByRole("link", { name: "그리기", exact: true })).toBeNull();
+    const quickDraw = screen.getByRole("button", { name: /^그리기$/u });
+    expect(screen.queryByRole("link", { name: /^그리기$/u })).toBeNull();
     expect(projects()).toHaveLength(0);
     fireEvent.click(quickDraw);
     expect(projects()).toHaveLength(1);

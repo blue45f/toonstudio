@@ -198,7 +198,7 @@ describe("ProductionOperationsControlWorkspace", () => {
     const permissionSelects = screen.getAllByLabelText("권한");
     fireEvent.change(permissionSelects[0] as HTMLSelectElement, { target: { value: "viewer" } });
     // @ts-expect-error - @testing-library/react v16 fireEvent.click overload issue with getByRole (pre-existing)
-    fireEvent.click(screen.getByRole("button", { name: "30일", exact: true }) as HTMLButtonElement);
+    fireEvent.click(screen.getByRole("button", { name: /^30일$/u }) as HTMLButtonElement);
     fireEvent.click(screen.getByRole("button", { name: "외부 검수 링크 만들기" }));
 
     await waitFor(() => expect(execute).toHaveBeenCalledWith(

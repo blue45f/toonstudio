@@ -177,7 +177,7 @@ describe("ManuscriptPinFeedback", () => {
 
     // 미해결 필터
     // @ts-expect-error - @testing-library/react v16 fireEvent.click overload issue with getByRole (pre-existing)
-    fireEvent.click(screen.getByRole("button", { name: "미해결", exact: true }) as HTMLButtonElement);
+    fireEvent.click(screen.getByRole("button", { name: /^미해결$/u }) as HTMLButtonElement);
     expect(screen.getAllByRole("button", { name: /핀 \d,/ })).toHaveLength(1);
 
     // 내 핀 필터

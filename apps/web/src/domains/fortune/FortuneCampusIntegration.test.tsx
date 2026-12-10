@@ -49,9 +49,9 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe("observatory campus adapter", () => {
   it("운세 카드의 제목·설명·분류를 보이는 순서 그대로 단추 이름으로 읽는다", () => {
     render(<MemoryRouter initialEntries={["/fortune"]}><FortuneObservatory /></MemoryRouter>);
-    const cards = screen.getByRole("region", { name: "오늘은 무엇이 궁금한가요?", exact: true });
+    const cards = screen.getByRole("region", { name: "오늘은 무엇이 궁금한가요?" });
     for (const { title, subtitle, group } of FORTUNE_EXPERIENCES) {
-      expect(within(cards).getByRole("button", { name: `${title} ${subtitle} ${group}`, exact: true })).toBeTruthy();
+      expect(within(cards).getByRole("button", { name: `${title} ${subtitle} ${group}` })).toBeTruthy();
     }
   });
 
